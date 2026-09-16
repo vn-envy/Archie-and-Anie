@@ -1,13 +1,14 @@
 import type {Architecture} from './model';
+import {visualKind} from './shapes.ts';
 type Point={x:number;y:number};
 /** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
  * previously occupied tracks and crossings carry a cost so routes spread out. */
 export function routeEdges(a:Architecture,points:Map<string,Point>){
  const ps=[...points.values()];
  const xs=[...new Set(ps.flatMap(p=>[p.x-138,p.x-116,p.x+116,p.x+138]))].sort((a,b)=>a-b);
- const ys=[...new Set(ps.flatMap(p=>[p.y-76,p.y-58,p.y,p.y+164,p.y+182]))].sort((a,b)=>a-b);
- const blocked=(x:number,y:number)=>ps.some(p=>x>p.x-96&&x<p.x+96&&y>p.y-48&&y<p.y+148);
- const clear=(p:Point,q:Point)=>!ps.some(n=>p.x===q.x?p.x>n.x-96&&p.x<n.x+96&&Math.max(p.y,q.y)>n.y-48&&Math.min(p.y,q.y)<n.y+148:p.y>n.y-48&&p.y<n.y+148&&Math.max(p.x,q.x)>n.x-96&&Math.min(p.x,q.x)<n.x+96);
+ const ys=[...new Set(ps.flatMap(p=>[p.y-104,p.y-86,p.y,p.y+164,p.y+182]))].sort((a,b)=>a-b);
+ const blocked=(x:number,y:number)=>ps.some(p=>x>p.x-96&&x<p.x+96&&y>p.y-76&&y<p.y+148);
+ const clear=(p:Point,q:Point)=>!ps.some(n=>p.x===q.x?p.x>n.x-96&&p.x<n.x+96&&Math.max(p.y,q.y)>n.y-76&&Math.min(p.y,q.y)<n.y+148:p.y>n.y-76&&p.y<n.y+148&&Math.max(p.x,q.x)>n.x-96&&Math.min(p.x,q.x)<n.x+96);
  const used=new Map<string,number>(),visits=new Map<number,number>();const output=new Map<string,string>();
  const key=(i:number,j:number)=>i<j?`${i}:${j}`:`${j}:${i}`;
  const point=(id:number)=>({x:xs[id%xs.length],y:ys[Math.floor(id/xs.length)]});
@@ -28,7 +29,8 @@ export function routeEdges(a:Architecture,points:Map<string,Point>){
   if(final<0)throw new Error('No clear orthogonal route found');
   const ids:number[]=[];for(let v:number|undefined=final;v!==undefined;v=previous.get(v))ids.unshift(Math.floor(v/3));
   ids.forEach((id,i)=>{visits.set(id,(visits.get(id)||0)+1);if(i)used.set(key(ids[i-1],id),(used.get(key(ids[i-1],id))||0)+1);});
-  const route=[{x:s.x+76*direction,y:s.y},...ids.map(point),{x:t.x+(same?76:-76)*direction,y:t.y}];
+  const radius={client:55,service:44,database:49,queue:62,storage:62,external:65,pipeline:67,security:49};const sr=radius[visualKind(a.nodes.find(n=>n.id===e.source)!)],tr=radius[visualKind(a.nodes.find(n=>n.id===e.target)!)];
+  const route=[{x:s.x+sr*direction,y:s.y},...ids.map(point),{x:t.x+(same?tr:-tr)*direction,y:t.y}];
   output.set(e.id,route.map((p,i)=>i?(p.x===route[i-1].x?`V${p.y}`:`H${p.x}`):`M${p.x} ${p.y}`).join(' '));
  }
  return output;

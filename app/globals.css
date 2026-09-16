@@ -17,3 +17,9 @@
 @media(max-width:760px){.diagram{min-width:630px}.diagram-scroll{justify-content:flex-start}.diagram svg{max-height:none}.canvas-wrap{min-height:355px}.diagram-scroll{min-height:355px}.diagram{padding-bottom:70px}.canvas-caption{background:#f8f9fcdd;padding:6px;border-radius:5px;bottom:13px;left:12px}.dark-canvas .canvas-caption{background:#171923dd}}
 .diagram.zoomed svg{max-height:none}.edge-edit{grid-template-columns:minmax(0,1fr) 130px 25px 25px}
 @media(max-width:760px){.edge-edit{grid-template-columns:minmax(0,1fr) 80px 22px 22px}.inspector{padding:16px}.inspector .edge-edit input{padding:6px}.edit-fields{grid-template-columns:1fr}}
+
+.semantic-label{font-size:10px;color:#817c91;border:1px solid #e4e0ed;padding:6px 9px;border-radius:6px;white-space:nowrap}
+
+.role-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:8px 0}.role-grid>div{text-align:center;font-size:11px;font-weight:600;background:#f8f9fc;border-radius:9px;padding:8px}.role-grid svg{width:100%;height:80px;display:block}.packet-key{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:#74778b;border-top:1px solid #e6e7ec;padding-top:15px}.packet-key span{display:flex;align-items:center;gap:5px}.packet-key svg{width:20px;height:20px}
+
+.latest-benchmark{background:#f6f3fd;border:1px solid #e3daf6;border-radius:10px;padding:14px;font-size:12px;line-height:1.6}.latest-benchmark h3{font-size:13px;font-weight:600}.latest-benchmark a{color:#7053b9}

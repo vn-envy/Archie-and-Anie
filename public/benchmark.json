@@ -440,5 +440,77 @@
     "Costs are computed from provider-reported token usage and published standard API rates; hosting, egress, payment processing, and support are excluded.",
     "Prometheus document explicitly describes version 2.3.1,."
   ],
-  "rendererUpdatedAt": "2026-09-16T17:09:31.060Z"
+  "rendererUpdatedAt": "2026-09-16T17:09:31.060Z",
+  "latestVisualUpgrade": {
+    "at": "2026-09-16T17:30:36.238Z",
+    "pricing": {
+      "input": 0.25,
+      "cached": 0.025,
+      "output": 2,
+      "per": 1000000,
+      "verified": "2026-09-16",
+      "url": "https://platform.openai.com/docs/models/gpt-5-mini"
+    },
+    "records": [
+      {
+        "id": "supabase",
+        "source": "https://github.com/supabase/supabase/blob/8dc9206f569e823e715cbc391f25cb53f9938782/README.md",
+        "selection": "architecture sections",
+        "inputChars": 11512,
+        "inputHash": "c58c15bd63e38650d4b54eb5cafc25008a4d443029a111462d0cb31bd1f5a074",
+        "passed": true,
+        "usage": {
+          "model": "gpt-5-mini-2025-08-07",
+          "inputTokens": 4490,
+          "cachedTokens": 0,
+          "outputTokens": 2306,
+          "costUsd": 0.0057345,
+          "latencyMs": 53316,
+          "attempts": 1
+        },
+        "nodes": 10,
+        "edges": 12,
+        "kinds": [
+          "database",
+          "service",
+          "storage",
+          "external",
+          "client"
+        ],
+        "renderMs": 633.947917000005,
+        "svgBytes": 24689,
+        "htmlBytes": 34383
+      },
+      {
+        "id": "tauri",
+        "source": "https://github.com/tauri-apps/tauri/blob/990f77eb2f16b431dd5fd8b1059e6112647cca7a/ARCHITECTURE.md",
+        "selection": "full document",
+        "inputChars": 11024,
+        "inputHash": "0424bae5cc6cc9e35cf79bd3f3ab14168dff01ff3c5b2ec34d14c69f70d308d9",
+        "passed": true,
+        "usage": {
+          "model": "gpt-5-mini-2025-08-07",
+          "inputTokens": 3981,
+          "cachedTokens": 0,
+          "outputTokens": 2812,
+          "costUsd": 0.00661925,
+          "latencyMs": 42952,
+          "attempts": 1
+        },
+        "nodes": 12,
+        "edges": 12,
+        "kinds": [
+          "service",
+          "client",
+          "pipeline",
+          "external"
+        ],
+        "renderMs": 96.80695800000103,
+        "svgBytes": 30837,
+        "htmlBytes": 50636
+      }
+    ],
+    "totalCostUsd": 0.01235375,
+    "limitations": "Two fresh live generations, not a statistical accuracy benchmark. Token cost excludes hosting, payment fees, and support. Source validation does not establish semantic correctness. Reusable vector artwork and playback do not call AI."
+  }
 }
