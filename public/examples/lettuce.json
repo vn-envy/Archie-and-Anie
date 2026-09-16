@@ -1,0 +1,312 @@
+{
+  "architecture": {
+    "title": "Lettuce command flow (simplified)",
+    "summary": "Core components and their relationships showing how a Redis command is built, dispatched, encoded on the wire, decoded and completed in Lettuce.",
+    "nodes": [
+      {
+        "id": "public_api_flavors",
+        "label": "Public API (sync/async/reactiv",
+        "kind": "client",
+        "description": "The three parallel public API shapes (sync, async, reactive) under io.lettuce.core.api.",
+        "evidence": "The public surface exists in three parallel flavors, all under"
+      },
+      {
+        "id": "future_sync_invocation_handler",
+        "label": "FutureSyncInvocationHandler",
+        "kind": "service",
+        "description": "JDK dynamic proxy handler that maps sync calls to async and blocks on futures.",
+        "evidence": "- **Sync** — has **no implementation class**. `sync()` returns a **JDK dynamic"
+      },
+      {
+        "id": "async_impl",
+        "label": "Async implementation",
+        "kind": "service",
+        "description": "AbstractRedisAsyncCommands / RedisAsyncCommandsImpl that delegates to builder and dispatch().",
+        "evidence": "- **Async** — `AbstractRedisAsyncCommands` (concrete impl `RedisAsyncCommandsImpl`)"
+      },
+      {
+        "id": "reactive_impl",
+        "label": "Reactive implementation",
+        "kind": "service",
+        "description": "AbstractRedisReactiveCommands that builds Commands and dispatches via RedisPublisher.",
+        "evidence": "- **Reactive** — `AbstractRedisReactiveCommands` in `src/main/java/io/lettuce/core/`."
+      },
+      {
+        "id": "redis_command_builder",
+        "label": "RedisCommandBuilder",
+        "kind": "service",
+        "description": "Builds Command, CommandArgs and CommandOutput for requests.",
+        "evidence": "→ RedisCommandBuilder.get()           (builds Command + CommandArgs + Output)"
+      },
+      {
+        "id": "command_model",
+        "label": "Command model (Command / Async",
+        "kind": "service",
+        "description": "Command<K,V,T>, CommandArgs, CommandOutput and AsyncCommand (CompletableFuture wrapper).",
+        "evidence": "- **`Command<K,V,T>`** (`protocol/Command.java`) holds a `ProtocolKeyword type`, a"
+      },
+      {
+        "id": "codec",
+        "label": "RedisCodec",
+        "kind": "service",
+        "description": "Encodes/decodes keys and values and flows from client.connect through builder and outputs.",
+        "evidence": "`RedisCodec<K,V>` (`codec/`) has four methods: `encodeKey`, `encodeValue`"
+      },
+      {
+        "id": "connection_and_writer_chain",
+        "label": "Connection / writer chain",
+        "kind": "service",
+        "description": "Stateful connection and its decorator writer chain (CommandListenerWriter → CommandExpiryWriter → DefaultEndpoint).",
+        "evidence": "The writer seen by the connection is a **decorator chain**"
+      },
+      {
+        "id": "netty_pipeline_handlers",
+        "label": "Netty pipeline handlers",
+        "kind": "service",
+        "description": "Handlers added to the channel: CommandEncoder, CommandHandler, ConnectionWatchdog, etc.",
+        "evidence": "Handlers are built in `ConnectionBuilder.buildHandlers()` and added in"
+      },
+      {
+        "id": "command_encoder",
+        "label": "CommandEncoder",
+        "kind": "service",
+        "description": "Encodes Command into RESP bytes (protocol-version agnostic for requests).",
+        "evidence": "- **`CommandEncoder`** (`MessageToByteEncoder`) is **protocol-version agnostic** for"
+      },
+      {
+        "id": "redis_state_machine",
+        "label": "RedisStateMachine (decoder)",
+        "kind": "service",
+        "description": "Parses replies and auto-detects RESP2 vs RESP3 reply markers.",
+        "evidence": "- **`RedisStateMachine`** parses replies and **auto-discovers RESP2 vs RESP3** from"
+      },
+      {
+        "id": "command_handler",
+        "label": "CommandHandler (correlation)",
+        "kind": "service",
+        "description": "Maintains in-flight FIFO queue (stack) and matches inbound replies to sent commands.",
+        "evidence": "- **`CommandHandler`** is the correlation engine. RESP has **no request IDs**: each"
+      },
+      {
+        "id": "cluster_distribution_writer",
+        "label": "ClusterDistributionChannelWrit",
+        "kind": "service",
+        "description": "Cluster channel writer that extracts key, computes slot and routes to owning connection.",
+        "evidence": "**1. Single-key routing (the default).** The connection's `channelWriter` is a"
+      },
+      {
+        "id": "multi_node_execution",
+        "label": "MultiNodeExecution (aggregator",
+        "kind": "service",
+        "description": "Aggregates per-node replies for fan-out cluster commands.",
+        "evidence": "// fan out to all upstream (master) nodes, then aggregate the per-node replies"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "public_api_flavors",
+        "target": "future_sync_invocation_handler",
+        "label": "sync() proxy to handler",
+        "kind": "dependency",
+        "evidence": "- **Sync** — has **no implementation class**. `sync()` returns a **JDK dynamic",
+        "inferred": false
+      },
+      {
+        "id": "e2",
+        "source": "future_sync_invocation_handler",
+        "target": "async_impl",
+        "label": "maps sync calls to async methods",
+        "kind": "dependency",
+        "evidence": "`FutureSyncInvocationHandler` (`src/main/java/io/lettuce/core/`). The handler maps",
+        "inferred": false
+      },
+      {
+        "id": "e3",
+        "source": "async_impl",
+        "target": "redis_command_builder",
+        "label": "delegates to builder",
+        "kind": "dependency",
+        "evidence": "in `src/main/java/io/lettuce/core/`. Each method delegates to the command builder",
+        "inferred": false
+      },
+      {
+        "id": "e4",
+        "source": "reactive_impl",
+        "target": "redis_command_builder",
+        "label": "builds same Command objects via its own ",
+        "kind": "dependency",
+        "evidence": "A **fully separate hand-written implementation** that builds the *same* `Command`",
+        "inferred": false
+      },
+      {
+        "id": "e5",
+        "source": "redis_command_builder",
+        "target": "command_model",
+        "label": "constructs Command, CommandArgs, Output",
+        "kind": "dependency",
+        "evidence": "→ RedisCommandBuilder.get()           (builds Command + CommandArgs + Output)",
+        "inferred": false
+      },
+      {
+        "id": "e6",
+        "source": "command_model",
+        "target": "codec",
+        "label": "uses codec in CommandArgs / CommandOutp",
+        "kind": "dependency",
+        "evidence": "1. **Encode** — passed into `CommandArgs` when keys/values are added.",
+        "inferred": false
+      },
+      {
+        "id": "e7",
+        "source": "redis_command_builder",
+        "target": "connection_and_writer_chain",
+        "label": "dispatches built command to connection",
+        "kind": "request",
+        "evidence": "→ StatefulRedisConnectionImpl.dispatch()",
+        "inferred": false
+      },
+      {
+        "id": "e8",
+        "source": "connection_and_writer_chain",
+        "target": "cluster_distribution_writer",
+        "label": "cluster writer can sit in front of the  ",
+        "kind": "dependency",
+        "evidence": "The writer seen by the connection is a **decorator chain**",
+        "inferred": false
+      },
+      {
+        "id": "e9",
+        "source": "connection_and_writer_chain",
+        "target": "netty_pipeline_handlers",
+        "label": "connection assembles pipeline handlers",
+        "kind": "dependency",
+        "evidence": "Handlers are built in `ConnectionBuilder.buildHandlers()` and added in",
+        "inferred": false
+      },
+      {
+        "id": "e10",
+        "source": "netty_pipeline_handlers",
+        "target": "command_encoder",
+        "label": "pipeline includes CommandEncoder",
+        "kind": "dependency",
+        "evidence": "ChannelGroupListener → CommandEncoder → RedisHandshakeHandler (HELLO/negotiation)",
+        "inferred": false
+      },
+      {
+        "id": "e11",
+        "source": "netty_pipeline_handlers",
+        "target": "command_handler",
+        "label": "pipeline includes CommandHandler",
+        "kind": "dependency",
+        "evidence": "ChannelGroupListener → CommandEncoder → RedisHandshakeHandler (HELLO/negotiation)",
+        "inferred": false
+      },
+      {
+        "id": "e12",
+        "source": "command_model",
+        "target": "command_encoder",
+        "label": "Command.encode(ByteBuf) used by encoder",
+        "kind": "dependency",
+        "evidence": "`CommandArgs<K,V>`, and a `CommandOutput<K,V,T>`; `encode(ByteBuf)` writes RESP.",
+        "inferred": false
+      },
+      {
+        "id": "e13",
+        "source": "command_handler",
+        "target": "command_model",
+        "label": "enqueues written Command in in-flight st",
+        "kind": "dependency",
+        "evidence": "written command is enqueued on an in-flight FIFO queue (`stack`), and each inbound",
+        "inferred": false
+      },
+      {
+        "id": "e14",
+        "source": "netty_pipeline_handlers",
+        "target": "redis_state_machine",
+        "label": "decoder uses RedisStateMachine to parse",
+        "kind": "dependency",
+        "evidence": "- **`RedisStateMachine`** parses replies and **auto-discovers RESP2 vs RESP3** from",
+        "inferred": false
+      },
+      {
+        "id": "e15",
+        "source": "redis_state_machine",
+        "target": "command_model",
+        "label": "drives CommandOutput.set/complete to de",
+        "kind": "dependency",
+        "evidence": "→ CommandOutput (codec.decode…)       (bytes → K/V/T)",
+        "inferred": false
+      },
+      {
+        "id": "e16",
+        "source": "cluster_distribution_writer",
+        "target": "connection_and_writer_chain",
+        "label": "routes command to owning connection",
+        "kind": "request",
+        "evidence": "and routes the command to the connection owning that slot *before* it reaches a",
+        "inferred": false
+      },
+      {
+        "id": "e17",
+        "source": "multi_node_execution",
+        "target": "async_impl",
+        "label": "used by cluster async impl for fan-out",
+        "kind": "dependency",
+        "evidence": "// fan out to all upstream (master) nodes, then aggregate the per-node replies",
+        "inferred": false
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "label": "simple request dispatch (sync -> wire)",
+        "description": "Sync call mapped to async, built, dispatched, encoded and sent.",
+        "edgeIds": [
+          "e1",
+          "e2",
+          "e3",
+          "e5",
+          "e7",
+          "e9",
+          "e10",
+          "e12"
+        ]
+      },
+      {
+        "id": "f2",
+        "label": "reply decode and completion",
+        "description": "Inbound bytes are decoded by state machine, mapped to CommandOutput and complete future.",
+        "edgeIds": [
+          "e14",
+          "e15",
+          "e13"
+        ]
+      },
+      {
+        "id": "f3",
+        "label": "cluster single-key routing (dependency tour)",
+        "description": "Cluster writer computes slot and routes command to the owning connection.",
+        "edgeIds": [
+          "e8",
+          "e16"
+        ]
+      }
+    ],
+    "notes": [
+      "Nodes summarize key components from the document; many smaller classes (outputs, various endpoint classes) are omitted for brevity.",
+      "Some relationships (e.g., the writer chain calling CommandHandler.write()) are summarized at a higher level (connection_and_writer_chain → netty_pipeline_handlers) rather than enumerating every decorator.",
+      "I did not invent any components not named in the input; omitted developer tooling, tests, and other peripheral packages per instructions."
+    ]
+  },
+  "usage": {
+    "model": "gpt-5-mini-2025-08-07",
+    "inputTokens": 5630,
+    "cachedTokens": 0,
+    "outputTokens": 2655,
+    "costUsd": 0.0067175,
+    "latencyMs": 39967,
+    "attempts": 1
+  },
+  "source": "https://github.com/redis/lettuce/blob/f50f6671dd60da5021312b3f298bc5091f6dff29/.agents/docs/architecture.md"
+}

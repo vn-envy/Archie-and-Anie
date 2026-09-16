@@ -1,0 +1,40 @@
+export type Kind = 'client'|'service'|'database'|'queue'|'storage'|'external';
+export type Node = {id:string;label:string;kind:Kind;description:string;evidence:string};
+export type Edge = {id:string;source:string;target:string;label:string;kind:'request'|'event'|'dependency'|'storage';evidence:string;inferred:boolean};
+export type Flow = {id:string;label:string;description:string;edgeIds:string[]};
+export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];flows:Flow[];notes:string[]};
+export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number};
+export const MAX_CHARS=80000;
+export const PRICING={input:0.25,cached:0.025,output:2,per:1000000,verified:'2026-09-16',url:'https://platform.openai.com/docs/models/gpt-5-mini'};
+export const MODEL='gpt-5-mini-2025-08-07';
+const str={type:'string'};
+const object=(properties:Record<string,unknown>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+const short=(maxLength:number)=>({type:'string',maxLength});
+export const architectureSchema=object({title:short(70),summary:short(400),nodes:{type:'array',minItems:0,maxItems:15,items:object({id:short(40),label:short(30),kind:{type:'string',enum:['client','service','database','queue','storage','external']},description:short(200),evidence:{type:'integer',minimum:0}})},edges:{type:'array',maxItems:26,items:object({id:short(40),source:short(40),target:short(40),label:short(40),kind:{type:'string',enum:['request','event','dependency','storage']},evidence:{type:'integer',minimum:0},inferred:{type:'boolean'}})},flows:{type:'array',maxItems:3,items:object({id:short(40),label:short(60),description:short(250),edgeIds:{type:'array',minItems:1,maxItems:12,items:short(40)}})},notes:{type:'array',maxItems:6,items:short(300)}});
+const normalize=(s:string)=>s.replace(/\\(["'])/g,'$1').replace(/[*`_]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+export function validateArchitecture(value:unknown,document?:string):Architecture {
+ if(!value||typeof value!=='object')throw new Error('No architecture was returned.');
+ const a=value as Architecture;
+ if(typeof a.title!=='string'||!a.title.trim()||a.title.length>100||typeof a.summary!=='string'||a.summary.length>700)throw new Error(`Invalid title/summary: title type=${typeof a.title}, length=${a.title?.length}; summary type=${typeof a.summary}, length=${a.summary?.length}.`);
+ if(!Array.isArray(a.nodes)||a.nodes.length<2||a.nodes.length>15)throw new Error('The document must describe 2–15 identifiable components.');
+ if(!Array.isArray(a.edges)||a.edges.length<1||a.edges.length>26||!Array.isArray(a.flows)||a.flows.length>4||!Array.isArray(a.notes)||a.notes.some(n=>typeof n!=='string'||n.length>500))throw new Error('Invalid diagram relationships.');
+ const ids=new Set<string>(); const source=document?normalize(document):null;
+ for(const n of a.nodes){
+  if(!/^[a-z][a-z0-9_-]{0,40}$/.test(n.id)||ids.has(n.id)||typeof n.label!=='string'||!n.label.trim()||n.label.length>45||typeof n.description!=='string'||n.description.length>350||!['client','service','database','queue','storage','external'].includes(n.kind)||typeof n.evidence!=='string'||n.evidence.length<3||n.evidence.length>1200)throw new Error('Invalid or duplicate component.');
+  if(source&&!source.includes(normalize(n.evidence)))throw new Error(`Source evidence could not be verified for ${n.label}.`);
+  ids.add(n.id);
+ }
+ const edgeIds=new Set<string>();
+ for(const e of a.edges){
+  if(!/^[a-z][a-z0-9_-]{0,40}$/.test(e.id)||edgeIds.has(e.id)||!ids.has(e.source)||!ids.has(e.target)||e.source===e.target||typeof e.label!=='string'||e.label.length>55||!['request','event','dependency','storage'].includes(e.kind)||typeof e.inferred!=='boolean'||typeof e.evidence!=='string'||e.evidence.length>1200)throw new Error('Invalid connection.');
+  if(!e.inferred&&(!e.evidence||source&&!source.includes(normalize(e.evidence))))throw new Error(`Source evidence could not be verified for ${e.label}.`);
+  edgeIds.add(e.id);
+ }
+ const flowIds=new Set<string>();
+ for(const f of a.flows){
+  if(typeof f.id!=='string'||flowIds.has(f.id)||typeof f.label!=='string'||f.label.length>70||typeof f.description!=='string'||f.description.length>400||!Array.isArray(f.edgeIds)||f.edgeIds.length<1||f.edgeIds.length>12||new Set(f.edgeIds).size!==f.edgeIds.length||f.edgeIds.some(id=>!edgeIds.has(id)))throw new Error('Invalid animation sequence.');
+  flowIds.add(f.id);
+ }
+ return a;
+}
+export function calculateCost(input:number,cached:number,output:number){return ((input-cached)*PRICING.input+cached*PRICING.cached+output*PRICING.output)/PRICING.per;}

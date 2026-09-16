@@ -1,0 +1,7 @@
+{
+  "deno": {"requiredConcepts":["cli|deno.*binary","runtime","extension|ext/","deno_core|core","v8"],"review":"CLI composes the runtime and resolver; runtime composes core and extensions; core bridges to V8. Do not invent a cloud deployment."},
+  "tauri": {"requiredConcepts":["tauri","runtime","wry","tao","api|webview"],"review":"Tauri uses WRY/TAO; JS API messages reach Rust. Macro code depends on codegen; the runtime implementation uses WRY. Development tooling is secondary."},
+  "rust-analyzer": {"requiredConcepts":["rust.analyzer|lsp","ide|analysis","hir|semantic","syntax|parser"],"review":"The LSP adapter performs IO; analysis keeps inputs in memory. Syntax/semantic layers serve IDE functionality. Dependencies and request flow are different tours."},
+  "lettuce": {"requiredConcepts":["command|api","codec|encode","netty|channel|handler","redis"],"review":"Commands go from API through dispatch/encoding to the Netty channel and Redis. Responses decode and complete promises/futures; sync/reactive are API variants."},
+  "prometheus": {"requiredConcepts":["discovery","scrape","storage|tsdb","promql|query","rule"],"review":"Discovery updates scrape manager; scrape manager forwards samples to storage; query engine reads storage; rule manager evaluates queries and delivers alerts. Document is version 2.3.1."}
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "deno",
+    "name": "Deno",
+    "repo": "denoland/deno",
+    "commit": "685eb3b4b4ffaf2770480b8a99021e8b03292786",
+    "path": "doc/architecture.md",
+    "source": "https://github.com/denoland/deno/blob/685eb3b4b4ffaf2770480b8a99021e8b03292786/doc/architecture.md",
+    "sha256": "1e9a31ae0259967ffd8cc6a350e7d748d448ca3329786cb378c3fe546ae5f499",
+    "bytes": 6163
+  },
+  {
+    "id": "tauri",
+    "name": "Tauri",
+    "repo": "tauri-apps/tauri",
+    "commit": "0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb",
+    "path": "ARCHITECTURE.md",
+    "source": "https://github.com/tauri-apps/tauri/blob/0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb/ARCHITECTURE.md",
+    "sha256": "0424bae5cc6cc9e35cf79bd3f3ab14168dff01ff3c5b2ec34d14c69f70d308d9",
+    "bytes": 11024
+  },
+  {
+    "id": "rust-analyzer",
+    "name": "rust-analyzer",
+    "repo": "rust-lang/rust-analyzer",
+    "commit": "fa88768e772857f332bc8383e3a1c5a4212f9a6e",
+    "path": "docs/book/src/contributing/architecture.md",
+    "source": "https://github.com/rust-lang/rust-analyzer/blob/fa88768e772857f332bc8383e3a1c5a4212f9a6e/docs/book/src/contributing/architecture.md",
+    "sha256": "c75df88c432dd70eefac08c12d753520d778a0a7d16e322d09175eeedc53e143",
+    "bytes": 28013
+  },
+  {
+    "id": "lettuce",
+    "name": "Lettuce",
+    "repo": "redis/lettuce",
+    "commit": "f50f6671dd60da5021312b3f298bc5091f6dff29",
+    "path": ".agents/docs/architecture.md",
+    "source": "https://github.com/redis/lettuce/blob/f50f6671dd60da5021312b3f298bc5091f6dff29/.agents/docs/architecture.md",
+    "sha256": "28ee2054a4bbca723e25c2f5c02f436fd91bb6e8be24b0b6977829536f65748c",
+    "bytes": 16616
+  },
+  {
+    "id": "prometheus",
+    "name": "Prometheus",
+    "repo": "prometheus/prometheus",
+    "commit": "50461b669f0be3a9f0b31a94f72cde8e98f2779f",
+    "path": "documentation/internal_architecture.md",
+    "source": "https://github.com/prometheus/prometheus/blob/50461b669f0be3a9f0b31a94f72cde8e98f2779f/documentation/internal_architecture.md",
+    "sha256": "6879f9052b6124657e63728672a5479bfecadcf774129910cd6a9faf32e828af",
+    "bytes": 17517
+  }
+]

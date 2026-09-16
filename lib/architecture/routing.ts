@@ -1,0 +1,35 @@
+import type {Architecture} from './model';
+type Point={x:number;y:number};
+/** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
+ * previously occupied tracks and crossings carry a cost so routes spread out. */
+export function routeEdges(a:Architecture,points:Map<string,Point>){
+ const ps=[...points.values()];
+ const xs=[...new Set(ps.flatMap(p=>[p.x-138,p.x-116,p.x+116,p.x+138]))].sort((a,b)=>a-b);
+ const ys=[...new Set(ps.flatMap(p=>[p.y-76,p.y-58,p.y,p.y+164,p.y+182]))].sort((a,b)=>a-b);
+ const blocked=(x:number,y:number)=>ps.some(p=>x>p.x-96&&x<p.x+96&&y>p.y-48&&y<p.y+148);
+ const clear=(p:Point,q:Point)=>!ps.some(n=>p.x===q.x?p.x>n.x-96&&p.x<n.x+96&&Math.max(p.y,q.y)>n.y-48&&Math.min(p.y,q.y)<n.y+148:p.y>n.y-48&&p.y<n.y+148&&Math.max(p.x,q.x)>n.x-96&&Math.min(p.x,q.x)<n.x+96);
+ const used=new Map<string,number>(),visits=new Map<number,number>();const output=new Map<string,string>();
+ const key=(i:number,j:number)=>i<j?`${i}:${j}`:`${j}:${i}`;
+ const point=(id:number)=>({x:xs[id%xs.length],y:ys[Math.floor(id/xs.length)]});
+ for(const e of a.edges){
+  const s=points.get(e.source)!,t=points.get(e.target)!;
+  const direction=t.x>=s.x?1:-1;const same=s.x===t.x;
+  const start={x:s.x+116*direction,y:s.y},end={x:t.x+(same?116:-116)*direction,y:t.y};
+  const sid=ys.indexOf(start.y)*xs.length+xs.indexOf(start.x),tid=ys.indexOf(end.y)*xs.length+xs.indexOf(end.x);
+  const distance=new Map<number,number>([[sid*3,0]]),previous=new Map<number,number>();
+  const queue=[{state:sid*3,cost:0,score:0}];let final=-1;
+  while(queue.length){queue.sort((a,b)=>b.score-a.score);const cur=queue.pop()!;if(cur.cost!==distance.get(cur.state))continue;const id=Math.floor(cur.state/3),dir=cur.state%3,p=point(id);if(id===tid){final=cur.state;break;}
+   const x=id%xs.length,y=Math.floor(id/xs.length);
+   for(const [nx,ny,nd] of [[x-1,y,1],[x+1,y,1],[x,y-1,2],[x,y+1,2]]){if(nx<0||ny<0||nx>=xs.length||ny>=ys.length)continue;const next=ny*xs.length+nx,q=point(next);if(blocked(q.x,q.y)||!clear(p,q))continue;
+    const cost=cur.cost+Math.abs(q.x-p.x)+Math.abs(q.y-p.y)+(dir&&dir!==nd?34:0)+(used.get(key(id,next))||0)*220+(visits.get(next)||0)*18;const state=next*3+nd;
+    if(cost<(distance.get(state)??Infinity)){distance.set(state,cost);previous.set(state,cur.state);queue.push({state,cost,score:cost+Math.abs(q.x-end.x)+Math.abs(q.y-end.y)});}
+   }
+  }
+  if(final<0)throw new Error('No clear orthogonal route found');
+  const ids:number[]=[];for(let v:number|undefined=final;v!==undefined;v=previous.get(v))ids.unshift(Math.floor(v/3));
+  ids.forEach((id,i)=>{visits.set(id,(visits.get(id)||0)+1);if(i)used.set(key(ids[i-1],id),(used.get(key(ids[i-1],id))||0)+1);});
+  const route=[{x:s.x+76*direction,y:s.y},...ids.map(point),{x:t.x+(same?76:-76)*direction,y:t.y}];
+  output.set(e.id,route.map((p,i)=>i?(p.x===route[i-1].x?`V${p.y}`:`H${p.x}`):`M${p.x} ${p.y}`).join(' '));
+ }
+ return output;
+}

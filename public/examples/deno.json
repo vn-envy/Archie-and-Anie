@@ -1,0 +1,215 @@
+{
+  "architecture": {
+    "title": "Deno layered runtime architecture",
+    "summary": "Layered architecture showing CLI, runtime, extensions, core libs, and underlying V8/Tokio runtime.",
+    "nodes": [
+      {
+        "id": "cli",
+        "label": "CLI (deno crate)",
+        "kind": "client",
+        "description": "User-facing deno binary with subcommands, tooling and module loader.",
+        "evidence": "The `deno` crate in `cli/` is everything a user touches directly. It owns flag"
+      },
+      {
+        "id": "runtime",
+        "label": "deno_runtime",
+        "kind": "service",
+        "description": "Assembles a JS runtime from deno_core and a set of extensions for embedders.",
+        "evidence": "The `deno_runtime` crate assembles a working JavaScript runtime out of"
+      },
+      {
+        "id": "ext",
+        "label": "Extensions (ext/*)",
+        "kind": "service",
+        "description": "Rust crates that define ops and accompanying JS to expose native capabilities.",
+        "evidence": "Each directory under `ext/` is a self-contained extension: a Rust crate that"
+      },
+      {
+        "id": "libs_core",
+        "label": "deno_core (libs/core)",
+        "kind": "service",
+        "description": "Rust/V8 bridge owning JsRuntime, ops infra, module loader and snapshotting.",
+        "evidence": "- `libs/core` — `deno_core` itself: `JsRuntime`, op registration, the module"
+      },
+      {
+        "id": "libs_ops",
+        "label": "ops proc-macro (libs/ops)",
+        "kind": "service",
+        "description": "The #[op2] proc-macro that generates Rust/V8 glue for ops.",
+        "evidence": "- `libs/ops` — the `#[op2]` proc-macro that generates the Rust/V8 glue."
+      },
+      {
+        "id": "libs_serde_v8",
+        "label": "serde_v8 (libs/serde_v8)",
+        "kind": "service",
+        "description": "Serialization layer between Rust types and V8 values.",
+        "evidence": "- `libs/serde_v8` — zero-copy-ish serialization between Rust types and V8"
+      },
+      {
+        "id": "libs_resolver",
+        "label": "resolver & package libs",
+        "kind": "service",
+        "description": "Resolution and package-management building blocks used by the CLI.",
+        "evidence": "- `libs/resolver`, `libs/node_resolver`, `libs/npm`, `libs/npm_installer`,"
+      },
+      {
+        "id": "v8_tokio",
+        "label": "V8 + Tokio",
+        "kind": "external",
+        "description": "The JavaScript engine and async runtime providing isolates and event loop.",
+        "evidence": "|  V8 + Tokio      JavaScript engine and async runtime       |"
+      },
+      {
+        "id": "worker",
+        "label": "Worker (main / web)",
+        "kind": "service",
+        "description": "Isolated JS execution contexts constructed by the runtime with an isolate.",
+        "evidence": "- `runtime/worker.rs` — constructs the main worker: an isolate, the op set, and"
+      },
+      {
+        "id": "permissions",
+        "label": "Permissions model",
+        "kind": "service",
+        "description": "Rust-side permission checks enforced at op boundary for sensitive ops.",
+        "evidence": "- `runtime/permissions/` — the permission model that gates every sensitive op"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "cli",
+        "target": "runtime",
+        "label": "uses/embeds runtime",
+        "kind": "dependency",
+        "evidence": "the graph to the runtime.",
+        "inferred": false
+      },
+      {
+        "id": "e2",
+        "source": "cli",
+        "target": "libs_resolver",
+        "label": "uses resolver & package libs",
+        "kind": "dependency",
+        "evidence": "- `cli/module_loader.rs` — resolves and loads modules, bridging the resolver and",
+        "inferred": false
+      },
+      {
+        "id": "e3",
+        "source": "runtime",
+        "target": "libs_core",
+        "label": "assembled from deno_core",
+        "kind": "dependency",
+        "evidence": "The `deno_runtime` crate assembles a working JavaScript runtime out of",
+        "inferred": false
+      },
+      {
+        "id": "e4",
+        "source": "runtime",
+        "target": "ext",
+        "label": "composes extensions into runtime",
+        "kind": "dependency",
+        "evidence": "`deno_core` plus a curated set of extensions. It is the piece embedders use when",
+        "inferred": false
+      },
+      {
+        "id": "e5",
+        "source": "ext",
+        "target": "libs_ops",
+        "label": "implements #[op2] ops (uses proc-macro)",
+        "kind": "dependency",
+        "evidence": "1. Rust `#[op2]` functions that do the privileged work and take a permission",
+        "inferred": true
+      },
+      {
+        "id": "e6",
+        "source": "ext",
+        "target": "runtime",
+        "label": "registered into runtime worker",
+        "kind": "dependency",
+        "evidence": "3. Registration of the extension in `runtime/worker.rs` (and the CLI's snapshot)",
+        "inferred": false
+      },
+      {
+        "id": "e7",
+        "source": "libs_core",
+        "target": "libs_serde_v8",
+        "label": "uses serde_v8 serialization layer",
+        "kind": "dependency",
+        "evidence": "JsRuntime event loop, and the `serde_v8` serialization layer.",
+        "inferred": false
+      },
+      {
+        "id": "e8",
+        "source": "libs_core",
+        "target": "v8_tokio",
+        "label": "bridges to V8 and async runtime",
+        "kind": "dependency",
+        "evidence": "`libs/` holds `deno_core` and the crates merged in from the former standalone",
+        "inferred": false
+      },
+      {
+        "id": "e9",
+        "source": "worker",
+        "target": "v8_tokio",
+        "label": "relies on V8 isolate and event loop",
+        "kind": "dependency",
+        "evidence": "Web Workers); each has its own V8 isolate.",
+        "inferred": false
+      },
+      {
+        "id": "e10",
+        "source": "runtime",
+        "target": "worker",
+        "label": "constructs the main and web workers",
+        "kind": "dependency",
+        "evidence": "- `runtime/worker.rs` — constructs the main worker: an isolate, the op set, and",
+        "inferred": false
+      },
+      {
+        "id": "e11",
+        "source": "runtime",
+        "target": "permissions",
+        "label": "enforces permissions at op boundary",
+        "kind": "dependency",
+        "evidence": "- `runtime/permissions/` — the permission model that gates every sensitive op",
+        "inferred": false
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "label": "Run command dependency tour",
+        "description": "How the deno CLI uses lower layers to run JS: CLI -> runtime -> deno_core -> V8+Tokio.",
+        "edgeIds": [
+          "e1",
+          "e3",
+          "e8"
+        ]
+      },
+      {
+        "id": "f2",
+        "label": "Extension op integration tour",
+        "description": "Adding an op: extension implements ops (uses proc-macro) and is registered into the runtime.",
+        "edgeIds": [
+          "e5",
+          "e6"
+        ]
+      }
+    ],
+    "notes": [
+      "This diagram summarizes the codebase layers described in the document; many internal subcomponents (individual ext/* crates, individual libs/* crates beyond those listed) are grouped for brevity.",
+      "The edge ext -> libs_ops is marked inferred because the document names #[op2] usage and the proc-macro crate separately; their usage relationship is implied.",
+      "Module-level relationships inside libs/ (many resolver and npm-related crates) are summarized as 'resolver & package libs'."
+    ]
+  },
+  "usage": {
+    "model": "gpt-5-mini-2025-08-07",
+    "inputTokens": 2615,
+    "cachedTokens": 2560,
+    "outputTokens": 3646,
+    "costUsd": 0.00736975,
+    "latencyMs": 53722,
+    "attempts": 1
+  },
+  "source": "https://github.com/denoland/deno/blob/685eb3b4b4ffaf2770480b8a99021e8b03292786/doc/architecture.md"
+}

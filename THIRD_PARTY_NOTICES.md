@@ -1,0 +1,11 @@
+# Architecture example sources
+
+These Markdown documents are unmodified snapshots of their source repositories. Generated diagram JSON files are derived illustrations, not official project diagrams. Source code is not bundled or executed.
+
+- Deno: https://github.com/denoland/deno/blob/685eb3b4b4ffaf2770480b8a99021e8b03292786/doc/architecture.md (SHA-256 1e9a31ae0259967ffd8cc6a350e7d748d448ca3329786cb378c3fe546ae5f499)
+- Tauri: https://github.com/tauri-apps/tauri/blob/0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb/ARCHITECTURE.md (SHA-256 0424bae5cc6cc9e35cf79bd3f3ab14168dff01ff3c5b2ec34d14c69f70d308d9)
+- rust-analyzer: https://github.com/rust-lang/rust-analyzer/blob/fa88768e772857f332bc8383e3a1c5a4212f9a6e/docs/book/src/contributing/architecture.md (SHA-256 c75df88c432dd70eefac08c12d753520d778a0a7d16e322d09175eeedc53e143)
+- Lettuce: https://github.com/redis/lettuce/blob/f50f6671dd60da5021312b3f298bc5091f6dff29/.agents/docs/architecture.md (SHA-256 28ee2054a4bbca723e25c2f5c02f436fd91bb6e8be24b0b6977829536f65748c)
+- Prometheus: https://github.com/prometheus/prometheus/blob/50461b669f0be3a9f0b31a94f72cde8e98f2779f/documentation/internal_architecture.md (SHA-256 6879f9052b6124657e63728672a5479bfecadcf774129910cd6a9faf32e828af)
+
+Upstream license and notice texts are included in public/examples/licenses/. Prometheus documentation describes version 2.3.1. No affiliation or endorsement is implied.

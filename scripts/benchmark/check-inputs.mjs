@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {validateArchitecture} from '../../lib/architecture/model.ts';
+import {renderSvg,renderHtml,layout} from '../../lib/architecture/render.ts';
+const a={title:'Test <script>',summary:'Untrusted & escaped',nodes:[{id:'a',label:'A </text><script>x</script>',kind:'service',description:'A',evidence:'Component A'},{id:'b',label:'B',kind:'database',description:'B',evidence:'Component B'}],edges:[{id:'ab',source:'a',target:'b',label:'write',kind:'storage',evidence:'A writes B',inferred:false},{id:'ba',source:'b',target:'a',label:'reply',kind:'request',evidence:'B returns A',inferred:false}],flows:[{id:'f',label:'Flow',description:'Cycle',edgeIds:['ab','ba']}],notes:[]};
+validateArchitecture(a,'Component A, Component B. A writes B; B returns A');
+assert.throws(()=>validateArchitecture({...a,edges:[{...a.edges[0],target:'missing'}]}));
+assert.throws(()=>validateArchitecture({...a,nodes:[a.nodes[0],a.nodes[0]]}));
+assert.throws(()=>validateArchitecture(a,'Fabricated evidence'));
+assert.throws(()=>validateArchitecture({...a,flows:[{...a.flows[0],edgeIds:['missing']}]}));
+const svg=renderSvg(a,{animated:true});assert(!svg.includes('<script>'));assert(svg.includes('&lt;script&gt;'));assert(svg.includes('animateMotion'));assert(svg.includes('prefers-reduced-motion'));assert(!renderSvg(a).includes('animateMotion'));
+const p=layout(a);assert(Number.isFinite(p.width)&&p.width>0);assert(Number.isFinite(p.height)&&p.height>0);
+assert(!renderHtml(a).includes('<title>Test <script>'));
+console.log('PASS: graph validation, source grounding, cycles, SVG injection escaping, static/animated separation, reduced motion.');
