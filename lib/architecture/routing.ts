@@ -1,5 +1,4 @@
 import type {Architecture} from './model';
-import {nodeIcon} from './icon-catalog.ts';
 type Point={x:number;y:number};
 /** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
  * previously occupied tracks and crossings carry a cost so routes spread out. */

@@ -74,4 +74,3 @@ export function packetShape(kind:Edge['kind']){
  if(kind==='dependency')return `<circle r="6" fill="white" stroke="${c}" stroke-width="3"/><circle r="1.5" fill="${c}"/>`;
  return `<circle r="6" fill="${c}" stroke="white" stroke-width="1.5"/><circle cx="-2" cy="-2" r="1.6" fill="white" opacity=".75"/>`;
 }
-
