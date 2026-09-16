@@ -1,12 +1,22 @@
-import {env} from 'cloudflare:workers';
 import {generateArchitecture} from '@/lib/architecture/generate';
 import {MAX_CHARS} from '@/lib/architecture/model';
-const buckets=new Map<string,{count:number;reset:number}>();
+import {database,setting,ready,ipLimit,rateLimit} from '@/lib/commerce/runtime';
+import {walletFor,reserve,finish} from '@/lib/commerce/ledger';
+import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 export async function POST(request:Request){
- const origin=request.headers.get('origin');if(origin&&origin!==new URL(request.url).origin)return Response.json({error:'Cross-origin generation is not allowed.'},{status:403});
- if(Number(request.headers.get('content-length')||0)>400000)return Response.json({error:'Document is too large.'},{status:413});
- const id=request.headers.get('cf-connecting-ip')||'local';const now=Date.now();if(buckets.size>2000)for(const [key,b] of buckets)if(b.reset<now)buckets.delete(key);
- const bucket=buckets.get(id);if(bucket&&bucket.reset>now&&bucket.count>=12)return Response.json({error:'Please wait a few minutes before generating again.'},{status:429});
- buckets.set(id,{count:bucket&&bucket.reset>now?bucket.count+1:1,reset:bucket&&bucket.reset>now?bucket.reset:now+600000});
- try{const raw=await request.text();if(raw.length>MAX_CHARS+10000)return Response.json({error:'Document is too large.'},{status:413});const body=JSON.parse(raw);if(typeof body.document!=='string')return Response.json({error:'Choose or paste an architecture document.'},{status:400});const key=(env as unknown as Record<string,string>).OPENAI_API_KEY||process.env.OPENAI_API_KEY||'';return Response.json(await generateArchitecture(body.document,key),{headers:{'Cache-Control':'no-store'}});}catch(e){return Response.json({error:e instanceof Error?e.message:'Generation failed. Please try again.'},{status:422,headers:{'Cache-Control':'no-store'}});}
+ let job:string|undefined;
+ try{
+  sameOrigin(request,setting('SITE_ORIGIN'));
+  if(!ready())throw new HttpError(503,'Custom generation opens when checkout is connected. Try a free example below.');
+  if(setting('GENERATIONS_PAUSED')==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.');
+  const db=database(),wallet=await walletFor(db,request);
+  await ipLimit(request,'generate',30);await rateLimit(db,`generate:${wallet.id}`,6,600);await rateLimit(db,`generate-day:${wallet.id}`,120,86400);
+  const body=await bodyJson(request,330000);
+  if(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS)throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
+  const key=setting('OPENAI_API_KEY');if(!key)throw new HttpError(503,'Generation is temporarily unavailable. Your credits are safe.');
+  job=await reserve(db,wallet.id,body.requestId);
+  let result;try{result=await generateArchitecture(body.document,key);}catch{throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');}
+  if(!await finish(db,job,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
+  job=undefined;return json(result);
+ }catch(e){if(job){try{await finish(database(),job,false);}catch{/* Lease cleanup releases the reservation after five minutes. */}}return failure(e);}
 }
