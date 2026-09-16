@@ -1,5 +1,6 @@
+import {iconIds,type IconId} from './icon-catalog.ts';
 export type Kind = 'client'|'service'|'database'|'queue'|'storage'|'external'|'pipeline'|'security';
-export type Node = {id:string;label:string;kind:Kind;description:string;evidence:string};
+export type Node = {id:string;label:string;kind:Kind;icon?:IconId;description:string;evidence:string};
 export type Edge = {id:string;source:string;target:string;label:string;kind:'request'|'event'|'dependency'|'storage';evidence:string;inferred:boolean};
 export type Flow = {id:string;label:string;description:string;edgeIds:string[]};
 export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];flows:Flow[];notes:string[]};
@@ -10,7 +11,7 @@ export const MODEL='gpt-5-mini-2025-08-07';
 const str={type:'string'};
 const object=(properties:Record<string,unknown>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const short=(maxLength:number)=>({type:'string',maxLength});
-export const architectureSchema=object({title:short(70),summary:short(400),nodes:{type:'array',minItems:0,maxItems:15,items:object({id:short(40),label:short(30),kind:{type:'string',enum:['client','service','database','queue','storage','external','pipeline','security']},description:short(200),evidence:{type:'integer',minimum:0}})},edges:{type:'array',maxItems:26,items:object({id:short(40),source:short(40),target:short(40),label:short(40),kind:{type:'string',enum:['request','event','dependency','storage']},evidence:{type:'integer',minimum:0},inferred:{type:'boolean'}})},flows:{type:'array',maxItems:3,items:object({id:short(40),label:short(60),description:short(250),edgeIds:{type:'array',minItems:1,maxItems:12,items:short(40)}})},notes:{type:'array',maxItems:6,items:short(300)}});
+export const architectureSchema=object({title:short(70),summary:short(400),nodes:{type:'array',minItems:0,maxItems:15,items:object({id:short(40),label:short(30),kind:{type:'string',enum:['client','service','database','queue','storage','external','pipeline','security']},icon:{type:'string',enum:iconIds},description:short(200),evidence:{type:'integer',minimum:0}})},edges:{type:'array',maxItems:26,items:object({id:short(40),source:short(40),target:short(40),label:short(40),kind:{type:'string',enum:['request','event','dependency','storage']},evidence:{type:'integer',minimum:0},inferred:{type:'boolean'}})},flows:{type:'array',maxItems:3,items:object({id:short(40),label:short(60),description:short(250),edgeIds:{type:'array',minItems:1,maxItems:12,items:short(40)}})},notes:{type:'array',maxItems:6,items:short(300)}});
 const normalize=(s:string)=>s.replace(/\\(["'])/g,'$1').replace(/[*`_]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
 export function validateArchitecture(value:unknown,document?:string):Architecture {
  if(!value||typeof value!=='object')throw new Error('No architecture was returned.');
@@ -20,6 +21,7 @@ export function validateArchitecture(value:unknown,document?:string):Architectur
  if(!Array.isArray(a.edges)||a.edges.length<1||a.edges.length>26||!Array.isArray(a.flows)||a.flows.length>4||!Array.isArray(a.notes)||a.notes.some(n=>typeof n!=='string'||n.length>500))throw new Error('Invalid diagram relationships.');
  const ids=new Set<string>(); const source=document?normalize(document):null;
  for(const n of a.nodes){
+  if(n.icon!==undefined&&!iconIds.includes(n.icon))throw new Error('Unknown component icon.');
   if(!/^[a-z][a-z0-9_-]{0,40}$/.test(n.id)||ids.has(n.id)||typeof n.label!=='string'||!n.label.trim()||n.label.length>45||typeof n.description!=='string'||n.description.length>350||!['client','service','database','queue','storage','external','pipeline','security'].includes(n.kind)||typeof n.evidence!=='string'||n.evidence.length<3||n.evidence.length>1200)throw new Error('Invalid or duplicate component.');
   if(source&&!source.includes(normalize(n.evidence)))throw new Error(`Source evidence could not be verified for ${n.label}.`);
   ids.add(n.id);

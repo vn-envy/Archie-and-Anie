@@ -512,5 +512,411 @@
     ],
     "totalCostUsd": 0.01235375,
     "limitations": "Two fresh live generations, not a statistical accuracy benchmark. Token cost excludes hosting, payment fees, and support. Source validation does not establish semantic correctness. Reusable vector artwork and playback do not call AI."
+  },
+  "iconGranularity": {
+    "at": "2026-09-16T17:42:31.396Z",
+    "iconCount": 30,
+    "colorFamilies": 4,
+    "records": [
+      {
+        "id": "tauri",
+        "source": "https://github.com/tauri-apps/tauri/blob/0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb/ARCHITECTURE.md",
+        "sourceHash": "0424bae5cc6cc9e35cf79bd3f3ab14168dff01ff3c5b2ec34d14c69f70d308d9",
+        "usage": {
+          "model": "gpt-5-mini-2025-08-07",
+          "inputTokens": 4426,
+          "cachedTokens": 4352,
+          "outputTokens": 3142,
+          "costUsd": 0.0064113,
+          "latencyMs": 48391,
+          "attempts": 1
+        },
+        "nodes": 13,
+        "edges": 12,
+        "coarse": {
+          "distinct": 4,
+          "largestRepeatedGroup": 7,
+          "sameIconPairRate": 0.32051282051282054,
+          "counts": {
+            "service": 7,
+            "external": 2,
+            "pipeline": 1,
+            "client": 3
+          }
+        },
+        "detailed": {
+          "distinct": 9,
+          "largestRepeatedGroup": 2,
+          "sameIconPairRate": 0.05128205128205128,
+          "counts": {
+            "service": 1,
+            "bridge": 2,
+            "runtime": 1,
+            "library": 2,
+            "compiler": 2,
+            "pipeline": 2,
+            "client": 1,
+            "cli": 1,
+            "plugin": 1
+          }
+        },
+        "assignments": [
+          {
+            "label": "tauri crate",
+            "kind": "service",
+            "icon": "service",
+            "description": "Main crate that brings runtimes, macros, utilities and API together.",
+            "evidence": "#### [tauri](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri)"
+          },
+          {
+            "label": "tauri-runtime",
+            "kind": "service",
+            "icon": "bridge",
+            "description": "Glue layer between tauri and lower-level webview libraries.",
+            "evidence": "#### [tauri-runtime](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-runtime)"
+          },
+          {
+            "label": "tauri-runtime-wry",
+            "kind": "service",
+            "icon": "bridge",
+            "description": "WRY-specific runtime implementation providing system windowing features.",
+            "evidence": "#### [tauri-runtime-wry](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-runtime-wry)"
+          },
+          {
+            "label": "WRY webview",
+            "kind": "external",
+            "icon": "runtime",
+            "description": "Cross-platform WebView rendering library used to host HTML in windows.",
+            "evidence": "## [WRY](https://github.com/tauri-apps/wry)"
+          },
+          {
+            "label": "TAO windowing",
+            "kind": "external",
+            "icon": "library",
+            "description": "Cross-platform application window creation library (fork of winit).",
+            "evidence": "## [TAO](https://github.com/tauri-apps/tao)"
+          },
+          {
+            "label": "tauri-codegen",
+            "kind": "service",
+            "icon": "compiler",
+            "description": "Embeds assets and parses tauri.conf.json at compile time to generate config.",
+            "evidence": "#### [tauri-codegen](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-codegen)"
+          },
+          {
+            "label": "tauri-macros",
+            "kind": "service",
+            "icon": "compiler",
+            "description": "Creates macros for context, handlers, and commands using codegen.",
+            "evidence": "#### [tauri-macros](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-macros)"
+          },
+          {
+            "label": "tauri-build",
+            "kind": "pipeline",
+            "icon": "pipeline",
+            "description": "Applies macros at build time to enable cargo-specific build features.",
+            "evidence": "#### [tauri-build](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-build)"
+          },
+          {
+            "label": "Frontend / Webview",
+            "kind": "client",
+            "icon": "client",
+            "description": "HTML/JS frontend rendered inside the OS WebView window.",
+            "evidence": "Tauri is a polyglot and generic toolkit that is very composable and allows engineers to make a wide variety of applications. It is used for building applications for Desktop Computers using a combination of Rust tools and HTML rendered in a Webview. Apps built with Tauri can ship with any number of pieces of an optional JS API / Rust API so that webviews can control the system via message passing. In fact, developers can extend the default API with their own functionality and bridge the Webview and Rust-based backend easily."
+          },
+          {
+            "label": "@tauri-apps/api",
+            "kind": "client",
+            "icon": "library",
+            "description": "TypeScript/JavaScript library exposing APIs to frontends via WebView message passing.",
+            "evidence": "#### [@tauri-apps/api](https://github.com/tauri-apps/tauri/tree/dev/packages/api) [TS -> JS]"
+          },
+          {
+            "label": "tauri-bundler",
+            "kind": "service",
+            "icon": "pipeline",
+            "description": "Library that builds a Tauri App for the detected platform triple.",
+            "evidence": "#### [bundler](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-bundler) [RUST / SHELL]"
+          },
+          {
+            "label": "tauri-cli",
+            "kind": "client",
+            "icon": "cli",
+            "description": "Rust executable providing the CLI interface for Tauri activities.",
+            "evidence": "#### [tauri-cli](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri-cli) [RUST]"
+          },
+          {
+            "label": "Tauri plugins",
+            "kind": "service",
+            "icon": "plugin",
+            "description": "Third-party plugins that provide Rust code, integration glue and a JS API.",
+            "evidence": "Generally speaking, plugins are authored by third parties (even though there may be official, supported plugins). A plugin generally does 3 things:"
+          }
+        ],
+        "rawModelDetailed": {
+          "distinct": 8,
+          "largestRepeatedGroup": 4,
+          "sameIconPairRate": 0.10256410256410256,
+          "counts": {
+            "service": 4,
+            "external": 2,
+            "compiler": 1,
+            "plugin": 2,
+            "pipeline": 1,
+            "client": 1,
+            "library": 1,
+            "cli": 1
+          }
+        },
+        "refinements": [
+          {
+            "label": "tauri-runtime",
+            "from": "service",
+            "to": "bridge",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "tauri-runtime-wry",
+            "from": "service",
+            "to": "bridge",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "WRY webview",
+            "from": "external",
+            "to": "runtime",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "TAO windowing",
+            "from": "external",
+            "to": "library",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "tauri-macros",
+            "from": "plugin",
+            "to": "compiler",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "tauri-bundler",
+            "from": "service",
+            "to": "pipeline",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          }
+        ]
+      },
+      {
+        "id": "prometheus",
+        "source": "https://github.com/prometheus/prometheus/blob/50461b669f0be3a9f0b31a94f72cde8e98f2779f/documentation/internal_architecture.md",
+        "sourceHash": "6879f9052b6124657e63728672a5479bfecadcf774129910cd6a9faf32e828af",
+        "usage": {
+          "model": "gpt-5-mini-2025-08-07",
+          "inputTokens": 10800,
+          "cachedTokens": 0,
+          "outputTokens": 6032,
+          "costUsd": 0.014764,
+          "latencyMs": 101212,
+          "attempts": 2
+        },
+        "nodes": 13,
+        "edges": 15,
+        "coarse": {
+          "distinct": 5,
+          "largestRepeatedGroup": 9,
+          "sameIconPairRate": 0.46153846153846156,
+          "counts": {
+            "service": 9,
+            "database": 1,
+            "external": 1,
+            "queue": 1,
+            "client": 1
+          }
+        },
+        "detailed": {
+          "distinct": 11,
+          "largestRepeatedGroup": 2,
+          "sameIconPairRate": 0.02564102564102564,
+          "counts": {
+            "service": 2,
+            "discovery": 2,
+            "scraper": 1,
+            "bridge": 1,
+            "timeseries": 1,
+            "external": 1,
+            "queue": 1,
+            "query": 1,
+            "scheduler": 1,
+            "alert": 1,
+            "dashboard": 1
+          }
+        },
+        "assignments": [
+          {
+            "label": "main()",
+            "kind": "service",
+            "icon": "service",
+            "description": "Initializes and runs all other Prometheus server components.",
+            "evidence": "The [`main()` function](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L77-L600) initializes and runs all other Prometheus server components. It also connects interdependent components to each other."
+          },
+          {
+            "label": "Configuration subsystem",
+            "kind": "service",
+            "icon": "service",
+            "description": "Reads, validates, and applies YAML configuration and reloads it at runtime.",
+            "evidence": "The configuration subsystem is responsible for reading, validating, and applying the settings provided in the YAML-based configuration file as specified by the `--config.file` flag. [See the documentation](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) for a description of all configuration settings. Prometheus has functionality for reading and applying a configuration file, and it has a goroutine that watches for requests to reload the configuration from the same file. Both mechanisms are outlined below."
+          },
+          {
+            "label": "Scrape discovery manager",
+            "kind": "service",
+            "icon": "discovery",
+            "description": "Discovers and continuously updates the list of scrape targets.",
+            "evidence": "The scrape discovery manager is a [`discovery.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/manager.go#L73-L89) that uses Prometheus's service discovery functionality to find and continuously update the list of targets from which Prometheus should scrape metrics. It runs independently of the scrape manager (which performs the actual target scrapes) and feeds it with a stream of [target group](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/targetgroup/targetgroup.go#L24-L33) updates over a [synchronization channel](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L431)."
+          },
+          {
+            "label": "Scrape manager",
+            "kind": "service",
+            "icon": "scraper",
+            "description": "Runs scrape pools and scrape loops and processes target updates.",
+            "evidence": "The scrape manager is a [`scrape.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/scrape/manager.go#L47-L62) that is responsible for scraping metrics from discovered monitoring targets and forwarding the resulting samples to the storage subsystem."
+          },
+          {
+            "label": "Fanout storage",
+            "kind": "service",
+            "icon": "bridge",
+            "description": "Proxies and merges reads/writes across local and remote storage backends.",
+            "evidence": "The [fanout storage](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/fanout.go#L27-L32) is a [`storage.Storage`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/interface.go#L31-L44) implementation that proxies and abstracts away the details of the underlying local and remote storage subsystems for use by other components. For reads, it merges query results from local and remote sources, while writes are duplicated to all local and remote destinations. Internally, the fanout storage differentiates between a primary (local) storage and optional secondary (remote) storages, as they have different capabilities for optimized series ingestion."
+          },
+          {
+            "label": "Local TSDB",
+            "kind": "database",
+            "icon": "timeseries",
+            "description": "On-disk time series database for local storage of samples.",
+            "evidence": "About Prometheus's local on-disk time series database, please refer to [`github.com/prometheus/prometheus/tsdb.DB`](https://github.com/prometheus/prometheus/blob/main/tsdb/db.go). You can find more details about the TSDB's on-disk layout in the [local storage documentation](https://prometheus.io/docs/prometheus/latest/storage/)."
+          },
+          {
+            "label": "Remote storage",
+            "kind": "external",
+            "icon": "external",
+            "description": "Interfaces with remote read/write endpoints and creates queue managers.",
+            "evidence": "The remote storage is a [`remote.Storage`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/remote/storage.go#L31-L44) that implements the [`storage.Storage` interface](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/interface.go#L31-L44) and is responsible for interfacing with remote read and write endpoints."
+          },
+          {
+            "label": "Remote QueueManager",
+            "kind": "queue",
+            "icon": "queue",
+            "description": "Queues and shards sample writes to a remote_write endpoint.",
+            "evidence": "For each [`remote_write`](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#remote_write) section in the configuration file, the remote storage creates and runs one [`remote.QueueManager`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/remote/queue_manager.go#L141-L161), which in turn queues and sends samples to a specific remote write endpoint. Each queue manager parallelizes writes to the remote endpoint by running a dynamic number of shards based on current and past load observations. When a configuration reload is applied, all remote storage queues are shut down and new ones are created."
+          },
+          {
+            "label": "PromQL engine",
+            "kind": "service",
+            "icon": "query",
+            "description": "Parses and evaluates PromQL queries against available storage.",
+            "evidence": "The [PromQL engine](https://github.com/prometheus/prometheus/blob/v2.3.1/promql/engine.go#L164-L171) is responsible for evaluating [PromQL expression queries](https://prometheus.io/docs/prometheus/latest/querying/basics/) against Prometheus's time series database. The engine does not run as its own actor goroutine, but is used as a library from the web interface and the rule manager. PromQL evaluation happens in multiple phases: when a query is created, its expression is parsed into an abstract syntax tree and results in an executable query. The subsequent execution phase first looks up and creates iterators for the necessary time series from the underlying storage. It then evaluates the PromQL expression on the iterators. Actual time series bulk data retrieval happens lazily during evaluation (at least in the case of the local TSDB). Expression evaluation returns a PromQL expression type, which most commonly is an instant vector or range vector of time series."
+          },
+          {
+            "label": "Rule manager",
+            "kind": "service",
+            "icon": "scheduler",
+            "description": "Evaluates recording and alerting rules periodically and writes results.",
+            "evidence": "The rule manager is a [`rules.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/rules/manager.go#L410-L418) that is responsible for evaluating recording and alerting rules on a periodic basis (as configured using the `evaluation_interval` configuration file setting). It evaluates all rules on every iteration using PromQL and writes the resulting time series back into the storage."
+          },
+          {
+            "label": "Notifier",
+            "kind": "service",
+            "icon": "alert",
+            "description": "Enqueues alerts from rules and forwards them to Alertmanager instances.",
+            "evidence": "The notifier is a [`notifier.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/notifier/notifier.go#L104-L119) that takes alerts generated by the rule manager via its `Send()` method, enqueues them, and forwards them to all configured Alertmanager instances. The notifier serves to decouple generation of alerts from dispatching them to Alertmanager (which may fail or take time)."
+          },
+          {
+            "label": "Notifier discovery manager",
+            "kind": "service",
+            "icon": "discovery",
+            "description": "Discovers Alertmanager instances and feeds updates to the notifier.",
+            "evidence": "The notifier discovery manager is a [`discovery.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/manager.go#L73-L89) that uses Prometheus's service discovery functionality to find and continuously update the list of Alertmanager instances that the notifier should send alerts to. It runs independently of the notifier manager and feeds it with a stream of target group updates over a [synchronization channel](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L587)."
+          },
+          {
+            "label": "Web UI / API",
+            "kind": "client",
+            "icon": "dashboard",
+            "description": "Serves the web UI and /api/v1 endpoints for queries and server status.",
+            "evidence": "## Web UI and API"
+          }
+        ],
+        "rawModelDetailed": {
+          "distinct": 5,
+          "largestRepeatedGroup": 9,
+          "sameIconPairRate": 0.46153846153846156,
+          "counts": {
+            "service": 9,
+            "database": 1,
+            "external": 1,
+            "queue": 1,
+            "client": 1
+          }
+        },
+        "refinements": [
+          {
+            "label": "Scrape discovery manager",
+            "from": "service",
+            "to": "discovery",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Scrape manager",
+            "from": "service",
+            "to": "scraper",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Fanout storage",
+            "from": "service",
+            "to": "bridge",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Local TSDB",
+            "from": "database",
+            "to": "timeseries",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "PromQL engine",
+            "from": "service",
+            "to": "query",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Rule manager",
+            "from": "service",
+            "to": "scheduler",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Notifier",
+            "from": "service",
+            "to": "alert",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Notifier discovery manager",
+            "from": "service",
+            "to": "discovery",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          },
+          {
+            "label": "Web UI / API",
+            "from": "client",
+            "to": "dashboard",
+            "reason": "Explicit role in name/description; deterministic classifier, no new API call"
+          }
+        ]
+      }
+    ],
+    "totalCostUsd": 0.0211753,
+    "method": "Same generated graph, labels, positions and four-color palette rendered with eight broad shapes versus thirty role-specific shapes. Same-icon pair rate measures visual repetition, not factual correctness or readability. Shared roles should retain shared icons. Both are overview graphs capped at 15 nodes, not a stress test of arbitrarily large systems.",
+    "developmentNote": "An earlier Tauri generation completed but its PNG export failed on an unescaped ampersand in the legend. That bug is fixed. Its token usage was not persisted, so the cost below covers the two completed measured runs, not all development spend. Raw results are now saved before export."
   }
 }

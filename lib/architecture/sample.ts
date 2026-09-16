@@ -16,10 +16,10 @@ Components:
 `;
 export const sample:Architecture={title:'Document processing',summary:'From upload to insight. A resilient, asynchronous document pipeline.',nodes:[
 {id:'browser',label:'Browser',kind:'client',description:'Customer-facing web client',evidence:'Browser'},
-{id:'api',label:'API Gateway',kind:'service',description:'Authentication and upload endpoint',evidence:'API Gateway'},
+{id:'api',label:'API Gateway',kind:'service',icon:'gateway',description:'Authentication and upload endpoint',evidence:'API Gateway'},
 {id:'storage',label:'Object Storage',kind:'storage',description:'Original files and processed assets',evidence:'Object Storage'},
 {id:'queue',label:'Job Queue',kind:'queue',description:'Durable asynchronous jobs',evidence:'Job Queue'},
-{id:'worker',label:'Worker',kind:'service',description:'Document extraction and transformation',evidence:'Worker'},
+{id:'worker',label:'Worker',kind:'service',icon:'worker',description:'Document extraction and transformation',evidence:'Worker'},
 {id:'db',label:'PostgreSQL',kind:'database',description:'Document metadata and job status',evidence:'PostgreSQL'},
 {id:'notify',label:'Notifications',kind:'external',description:'Realtime completion updates',evidence:'Notification Service'}],edges:[
 {id:'upload',source:'browser',target:'api',label:'Upload document',kind:'request',evidence:'The Browser uploads a document to the API Gateway over HTTPS.',inferred:false},

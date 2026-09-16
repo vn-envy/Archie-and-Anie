@@ -1,0 +1,297 @@
+{
+  "architecture": {
+    "title": "Prometheus server (internal) - simplified",
+    "summary": "Major Prometheus server components and their runtime dependencies and interactions (based on v2.3.1 documentation).",
+    "nodes": [
+      {
+        "id": "main",
+        "label": "main()",
+        "kind": "service",
+        "icon": "service",
+        "description": "Initializes and runs all other Prometheus server components.",
+        "evidence": "The [`main()` function](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L77-L600) initializes and runs all other Prometheus server components. It also connects interdependent components to each other."
+      },
+      {
+        "id": "configuration",
+        "label": "Configuration subsystem",
+        "kind": "service",
+        "icon": "service",
+        "description": "Reads, validates, and applies YAML configuration and reloads it at runtime.",
+        "evidence": "The configuration subsystem is responsible for reading, validating, and applying the settings provided in the YAML-based configuration file as specified by the `--config.file` flag. [See the documentation](https://prometheus.io/docs/prometheus/latest/configuration/configuration/) for a description of all configuration settings. Prometheus has functionality for reading and applying a configuration file, and it has a goroutine that watches for requests to reload the configuration from the same file. Both mechanisms are outlined below."
+      },
+      {
+        "id": "scrape_discovery_manager",
+        "label": "Scrape discovery manager",
+        "kind": "service",
+        "icon": "discovery",
+        "description": "Discovers and continuously updates the list of scrape targets.",
+        "evidence": "The scrape discovery manager is a [`discovery.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/manager.go#L73-L89) that uses Prometheus's service discovery functionality to find and continuously update the list of targets from which Prometheus should scrape metrics. It runs independently of the scrape manager (which performs the actual target scrapes) and feeds it with a stream of [target group](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/targetgroup/targetgroup.go#L24-L33) updates over a [synchronization channel](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L431)."
+      },
+      {
+        "id": "scrape_manager",
+        "label": "Scrape manager",
+        "kind": "service",
+        "icon": "scraper",
+        "description": "Runs scrape pools and scrape loops and processes target updates.",
+        "evidence": "The scrape manager is a [`scrape.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/scrape/manager.go#L47-L62) that is responsible for scraping metrics from discovered monitoring targets and forwarding the resulting samples to the storage subsystem."
+      },
+      {
+        "id": "fanout_storage",
+        "label": "Fanout storage",
+        "kind": "service",
+        "icon": "bridge",
+        "description": "Proxies and merges reads/writes across local and remote storage backends.",
+        "evidence": "The [fanout storage](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/fanout.go#L27-L32) is a [`storage.Storage`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/interface.go#L31-L44) implementation that proxies and abstracts away the details of the underlying local and remote storage subsystems for use by other components. For reads, it merges query results from local and remote sources, while writes are duplicated to all local and remote destinations. Internally, the fanout storage differentiates between a primary (local) storage and optional secondary (remote) storages, as they have different capabilities for optimized series ingestion."
+      },
+      {
+        "id": "local_tsdb",
+        "label": "Local TSDB",
+        "kind": "database",
+        "icon": "timeseries",
+        "description": "On-disk time series database for local storage of samples.",
+        "evidence": "About Prometheus's local on-disk time series database, please refer to [`github.com/prometheus/prometheus/tsdb.DB`](https://github.com/prometheus/prometheus/blob/main/tsdb/db.go). You can find more details about the TSDB's on-disk layout in the [local storage documentation](https://prometheus.io/docs/prometheus/latest/storage/)."
+      },
+      {
+        "id": "remote_storage",
+        "label": "Remote storage",
+        "kind": "external",
+        "icon": "external",
+        "description": "Interfaces with remote read/write endpoints and creates queue managers.",
+        "evidence": "The remote storage is a [`remote.Storage`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/remote/storage.go#L31-L44) that implements the [`storage.Storage` interface](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/interface.go#L31-L44) and is responsible for interfacing with remote read and write endpoints."
+      },
+      {
+        "id": "remote_queue_manager",
+        "label": "Remote QueueManager",
+        "kind": "queue",
+        "icon": "queue",
+        "description": "Queues and shards sample writes to a remote_write endpoint.",
+        "evidence": "For each [`remote_write`](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#remote_write) section in the configuration file, the remote storage creates and runs one [`remote.QueueManager`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/remote/queue_manager.go#L141-L161), which in turn queues and sends samples to a specific remote write endpoint. Each queue manager parallelizes writes to the remote endpoint by running a dynamic number of shards based on current and past load observations. When a configuration reload is applied, all remote storage queues are shut down and new ones are created."
+      },
+      {
+        "id": "promql_engine",
+        "label": "PromQL engine",
+        "kind": "service",
+        "icon": "query",
+        "description": "Parses and evaluates PromQL queries against available storage.",
+        "evidence": "The [PromQL engine](https://github.com/prometheus/prometheus/blob/v2.3.1/promql/engine.go#L164-L171) is responsible for evaluating [PromQL expression queries](https://prometheus.io/docs/prometheus/latest/querying/basics/) against Prometheus's time series database. The engine does not run as its own actor goroutine, but is used as a library from the web interface and the rule manager. PromQL evaluation happens in multiple phases: when a query is created, its expression is parsed into an abstract syntax tree and results in an executable query. The subsequent execution phase first looks up and creates iterators for the necessary time series from the underlying storage. It then evaluates the PromQL expression on the iterators. Actual time series bulk data retrieval happens lazily during evaluation (at least in the case of the local TSDB). Expression evaluation returns a PromQL expression type, which most commonly is an instant vector or range vector of time series."
+      },
+      {
+        "id": "rule_manager",
+        "label": "Rule manager",
+        "kind": "service",
+        "icon": "scheduler",
+        "description": "Evaluates recording and alerting rules periodically and writes results.",
+        "evidence": "The rule manager is a [`rules.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/rules/manager.go#L410-L418) that is responsible for evaluating recording and alerting rules on a periodic basis (as configured using the `evaluation_interval` configuration file setting). It evaluates all rules on every iteration using PromQL and writes the resulting time series back into the storage."
+      },
+      {
+        "id": "notifier",
+        "label": "Notifier",
+        "kind": "service",
+        "icon": "alert",
+        "description": "Enqueues alerts from rules and forwards them to Alertmanager instances.",
+        "evidence": "The notifier is a [`notifier.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/notifier/notifier.go#L104-L119) that takes alerts generated by the rule manager via its `Send()` method, enqueues them, and forwards them to all configured Alertmanager instances. The notifier serves to decouple generation of alerts from dispatching them to Alertmanager (which may fail or take time)."
+      },
+      {
+        "id": "notifier_discovery",
+        "label": "Notifier discovery manager",
+        "kind": "service",
+        "icon": "discovery",
+        "description": "Discovers Alertmanager instances and feeds updates to the notifier.",
+        "evidence": "The notifier discovery manager is a [`discovery.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/manager.go#L73-L89) that uses Prometheus's service discovery functionality to find and continuously update the list of Alertmanager instances that the notifier should send alerts to. It runs independently of the notifier manager and feeds it with a stream of target group updates over a [synchronization channel](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L587)."
+      },
+      {
+        "id": "web_api_ui",
+        "label": "Web UI / API",
+        "kind": "client",
+        "icon": "dashboard",
+        "description": "Serves the web UI and /api/v1 endpoints for queries and server status.",
+        "evidence": "## Web UI and API"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "main",
+        "target": "configuration",
+        "label": "initializes and parses flags/config",
+        "kind": "dependency",
+        "evidence": "The [`main()` function](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L77-L600) initializes and runs all other Prometheus server components. It also connects interdependent components to each other.",
+        "inferred": false
+      },
+      {
+        "id": "e2",
+        "source": "main",
+        "target": "scrape_discovery_manager",
+        "label": "instantiates discovery components",
+        "kind": "dependency",
+        "evidence": "Next, `main()` instantiates all the major run-time components of Prometheus and connects them together using channels, references, or passing in contexts for later coordination and cancellation. These components include service discovery, target scraping, storage, and more (as laid out in the rest of this document).",
+        "inferred": false
+      },
+      {
+        "id": "e3",
+        "source": "main",
+        "target": "scrape_manager",
+        "label": "instantiates scrape manager",
+        "kind": "dependency",
+        "evidence": "Next, `main()` instantiates all the major run-time components of Prometheus and connects them together using channels, references, or passing in contexts for later coordination and cancellation. These components include service discovery, target scraping, storage, and more (as laid out in the rest of this document).",
+        "inferred": false
+      },
+      {
+        "id": "e4",
+        "source": "main",
+        "target": "web_api_ui",
+        "label": "coordinates startup/shutdown ordering",
+        "kind": "dependency",
+        "evidence": "Finally, the server [runs all components](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L366-L598) in an [actor-like model](https://www.brianstorti.com/the-actor-model/), using [`github.com/oklog/oklog/pkg/group`](https://pkg.go.dev/github.com/oklog/run) to coordinate the startup and shutdown of all interconnected actors. Multiple channels are used to enforce ordering constraints, such as not enabling the web interface before the storage is ready and the initial configuration file load has happened.",
+        "inferred": false
+      },
+      {
+        "id": "e5",
+        "source": "scrape_manager",
+        "target": "scrape_discovery_manager",
+        "label": "consumes target updates",
+        "kind": "dependency",
+        "evidence": "In the same way that the scrape discovery manager runs one discovery mechanism for each `scrape_config`, the scrape manager runs a corresponding scrape pool for each such section. Both identify these sections (e.g. across reloads and across the two components) via the section's `job_name` field, which has to be unique in a given configuration file. The discovery manager sends target updates for each `scrape_config` over a synchronization channel to the scrape manager, [which then applies those updates to the corresponding scrape pools](https://github.com/prometheus/prometheus/blob/v2.3.1/scrape/manager.go#L150-L173). Each scrape pool in turn runs one scrape loop for each target. The overall hierarchy looks like this:",
+        "inferred": false
+      },
+      {
+        "id": "e6",
+        "source": "scrape_manager",
+        "target": "fanout_storage",
+        "label": "forwards scraped samples to storage",
+        "kind": "dependency",
+        "evidence": "The scrape manager is a [`scrape.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/scrape/manager.go#L47-L62) that is responsible for scraping metrics from discovered monitoring targets and forwarding the resulting samples to the storage subsystem.",
+        "inferred": false
+      },
+      {
+        "id": "e7",
+        "source": "fanout_storage",
+        "target": "local_tsdb",
+        "label": "proxies reads/writes to primary local TS",
+        "kind": "dependency",
+        "evidence": "The [fanout storage](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/fanout.go#L27-L32) is a [`storage.Storage`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/interface.go#L31-L44) implementation that proxies and abstracts away the details of the underlying local and remote storage subsystems for use by other components. For reads, it merges query results from local and remote sources, while writes are duplicated to all local and remote destinations. Internally, the fanout storage differentiates between a primary (local) storage and optional secondary (remote) storages, as they have different capabilities for optimized series ingestion.",
+        "inferred": false
+      },
+      {
+        "id": "e8",
+        "source": "fanout_storage",
+        "target": "remote_storage",
+        "label": "proxies reads/writes to remote backends",
+        "kind": "dependency",
+        "evidence": "The [fanout storage](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/fanout.go#L27-L32) is a [`storage.Storage`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/interface.go#L31-L44) implementation that proxies and abstracts away the details of the underlying local and remote storage subsystems for use by other components. For reads, it merges query results from local and remote sources, while writes are duplicated to all local and remote destinations. Internally, the fanout storage differentiates between a primary (local) storage and optional secondary (remote) storages, as they have different capabilities for optimized series ingestion.",
+        "inferred": false
+      },
+      {
+        "id": "e9",
+        "source": "remote_storage",
+        "target": "remote_queue_manager",
+        "label": "creates and runs queue managers for each",
+        "kind": "dependency",
+        "evidence": "For each [`remote_write`](https://prometheus.io/docs/prometheus/latest/configuration/configuration/#remote_write) section in the configuration file, the remote storage creates and runs one [`remote.QueueManager`](https://github.com/prometheus/prometheus/blob/v2.3.1/storage/remote/queue_manager.go#L141-L161), which in turn queues and sends samples to a specific remote write endpoint. Each queue manager parallelizes writes to the remote endpoint by running a dynamic number of shards based on current and past load observations. When a configuration reload is applied, all remote storage queues are shut down and new ones are created.",
+        "inferred": false
+      },
+      {
+        "id": "e10",
+        "source": "web_api_ui",
+        "target": "promql_engine",
+        "label": "uses PromQL for query evaluation",
+        "kind": "dependency",
+        "evidence": "The [PromQL engine](https://github.com/prometheus/prometheus/blob/v2.3.1/promql/engine.go#L164-L171) is responsible for evaluating [PromQL expression queries](https://prometheus.io/docs/prometheus/latest/querying/basics/) against Prometheus's time series database. The engine does not run as its own actor goroutine, but is used as a library from the web interface and the rule manager. PromQL evaluation happens in multiple phases: when a query is created, its expression is parsed into an abstract syntax tree and results in an executable query. The subsequent execution phase first looks up and creates iterators for the necessary time series from the underlying storage. It then evaluates the PromQL expression on the iterators. Actual time series bulk data retrieval happens lazily during evaluation (at least in the case of the local TSDB). Expression evaluation returns a PromQL expression type, which most commonly is an instant vector or range vector of time series.",
+        "inferred": false
+      },
+      {
+        "id": "e11",
+        "source": "rule_manager",
+        "target": "promql_engine",
+        "label": "evaluates rules via PromQL",
+        "kind": "dependency",
+        "evidence": "The rule manager is a [`rules.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/rules/manager.go#L410-L418) that is responsible for evaluating recording and alerting rules on a periodic basis (as configured using the `evaluation_interval` configuration file setting). It evaluates all rules on every iteration using PromQL and writes the resulting time series back into the storage.",
+        "inferred": false
+      },
+      {
+        "id": "e12",
+        "source": "rule_manager",
+        "target": "fanout_storage",
+        "label": "writes rule evaluation results into TSDB",
+        "kind": "dependency",
+        "evidence": "The rule manager is a [`rules.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/rules/manager.go#L410-L418) that is responsible for evaluating recording and alerting rules on a periodic basis (as configured using the `evaluation_interval` configuration file setting). It evaluates all rules on every iteration using PromQL and writes the resulting time series back into the storage.",
+        "inferred": false
+      },
+      {
+        "id": "e13",
+        "source": "rule_manager",
+        "target": "notifier",
+        "label": "sends firing alerts to notifier",
+        "kind": "dependency",
+        "evidence": "- It sends firing alerts to the notifier (see below) and keeps sending resolved alerts for 15 minutes.",
+        "inferred": false
+      },
+      {
+        "id": "e14",
+        "source": "notifier",
+        "target": "notifier_discovery",
+        "label": "consumes discovered Alertmanager targets",
+        "kind": "dependency",
+        "evidence": "The notifier discovery manager is a [`discovery.Manager`](https://github.com/prometheus/prometheus/blob/v2.3.1/discovery/manager.go#L73-L89) that uses Prometheus's service discovery functionality to find and continuously update the list of Alertmanager instances that the notifier should send alerts to. It runs independently of the notifier manager and feeds it with a stream of target group updates over a [synchronization channel](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L587).",
+        "inferred": false
+      },
+      {
+        "id": "e15",
+        "source": "web_api_ui",
+        "target": "fanout_storage",
+        "label": "depends on storage readiness before UI",
+        "kind": "dependency",
+        "evidence": "Finally, the server [runs all components](https://github.com/prometheus/prometheus/blob/v2.3.1/cmd/prometheus/main.go#L366-L598) in an [actor-like model](https://www.brianstorti.com/the-actor-model/), using [`github.com/oklog/oklog/pkg/group`](https://pkg.go.dev/github.com/oklog/run) to coordinate the startup and shutdown of all interconnected actors. Multiple channels are used to enforce ordering constraints, such as not enabling the web interface before the storage is ready and the initial configuration file load has happened.",
+        "inferred": false
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "label": "Scrape sample path",
+        "description": "Target discovery to storage for scraped metrics.",
+        "edgeIds": [
+          "e5",
+          "e6",
+          "e7"
+        ]
+      },
+      {
+        "id": "f2",
+        "label": "Rule evaluation and alerting",
+        "description": "Rules evaluated using PromQL, results written and alerts sent.",
+        "edgeIds": [
+          "e11",
+          "e12",
+          "e13",
+          "e14"
+        ]
+      },
+      {
+        "id": "f3",
+        "label": "Query handling (dependency tour)",
+        "description": "Web UI/API depends on PromQL and storage readiness for queries.",
+        "edgeIds": [
+          "e10",
+          "e15"
+        ]
+      }
+    ],
+    "notes": [
+      "Nodes represent major runtime components described in the document (Prometheus v2.3.1).",
+      "Omitted low-level internal helpers, channels and actor-group coordination primitives for clarity.",
+      "Alertmanager itself is external to this diagram; notifier discovery provides discovered targets for it.",
+      "All evidence fields reference the input document line numbers that name or describe the components or relationships."
+    ]
+  },
+  "usage": {
+    "model": "gpt-5-mini-2025-08-07",
+    "inputTokens": 10800,
+    "cachedTokens": 0,
+    "outputTokens": 6032,
+    "costUsd": 0.014764,
+    "latencyMs": 101212,
+    "attempts": 2
+  },
+  "source": "https://github.com/prometheus/prometheus/blob/50461b669f0be3a9f0b31a94f72cde8e98f2779f/documentation/internal_architecture.md"
+}

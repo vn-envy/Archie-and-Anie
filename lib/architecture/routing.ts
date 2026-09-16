@@ -1,5 +1,5 @@
 import type {Architecture} from './model';
-import {visualKind} from './shapes.ts';
+import {nodeIcon} from './icon-catalog.ts';
 type Point={x:number;y:number};
 /** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
  * previously occupied tracks and crossings carry a cost so routes spread out. */
@@ -29,7 +29,7 @@ export function routeEdges(a:Architecture,points:Map<string,Point>){
   if(final<0)throw new Error('No clear orthogonal route found');
   const ids:number[]=[];for(let v:number|undefined=final;v!==undefined;v=previous.get(v))ids.unshift(Math.floor(v/3));
   ids.forEach((id,i)=>{visits.set(id,(visits.get(id)||0)+1);if(i)used.set(key(ids[i-1],id),(used.get(key(ids[i-1],id))||0)+1);});
-  const radius={client:55,service:44,database:49,queue:62,storage:62,external:65,pipeline:67,security:49};const sr=radius[visualKind(a.nodes.find(n=>n.id===e.source)!)],tr=radius[visualKind(a.nodes.find(n=>n.id===e.target)!)];
+  const ports:Record<string,number>={client:55,service:44,database:49,queue:62,storage:62,external:65,pipeline:67,security:49};const sr=ports[nodeIcon(a.nodes.find(n=>n.id===e.source)!)]||64,tr=ports[nodeIcon(a.nodes.find(n=>n.id===e.target)!)]||64;
   const route=[{x:s.x+sr*direction,y:s.y},...ids.map(point),{x:t.x+(same?tr:-tr)*direction,y:t.y}];
   output.set(e.id,route.map((p,i)=>i?(p.x===route[i-1].x?`V${p.y}`:`H${p.x}`):`M${p.x} ${p.y}`).join(' '));
  }
