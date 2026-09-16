@@ -1,0 +1,235 @@
+{
+  "id": "execution-flow",
+  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/dify-agent-runtime/README.md",
+  "sourceHash": "c636a722eabcfbcf3ca93c219cca1cd085b2d46f3d5476644d176b3f909149f7",
+  "architecture": {
+    "title": "Job run: pty vs stdio execution components",
+    "summary": "Architecture of the /v1/jobs/run endpoint and how jobs interact with tmux, stdio pipes, logs and input.",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "Client (caller)",
+        "kind": "client",
+        "icon": "client",
+        "description": "Caller that POSTs to /v1/jobs/run to start a job.",
+        "evidence": "`POST /v1/jobs/run` accepts an optional `mode` field:"
+      },
+      {
+        "id": "api_jobs_run",
+        "label": "POST /v1/jobs/run",
+        "kind": "service",
+        "icon": "gateway",
+        "description": "HTTP endpoint accepting an optional mode field to start jobs.",
+        "evidence": "`POST /v1/jobs/run` accepts an optional `mode` field:"
+      },
+      {
+        "id": "job_process",
+        "label": "Job process",
+        "kind": "service",
+        "icon": "worker",
+        "description": "The spawned job that executes user workload under tmux.",
+        "evidence": "- `pty` (default) keeps the interactive tmux PTY path. stdout and stderr are"
+      },
+      {
+        "id": "tmux_runtime",
+        "label": "tmux (lifecycle owner)",
+        "kind": "service",
+        "icon": "runtime",
+        "description": "tmux process that owns job lifecycle and provides PTY when used.",
+        "evidence": "- `stdio` keeps tmux as the lifecycle owner but gives the child `/dev/null` as"
+      },
+      {
+        "id": "pipes_stdio",
+        "label": "stdout/stderr pipes",
+        "kind": "queue",
+        "icon": "bridge",
+        "description": "Separate pipes used to capture stdout and stderr in stdio mode.",
+        "evidence": "- `stdio` keeps tmux as the lifecycle owner but gives the child `/dev/null` as"
+      },
+      {
+        "id": "output_log",
+        "label": "output.log",
+        "kind": "storage",
+        "icon": "storage",
+        "description": "Public output file containing stdout (and merged stdout/stderr in pty).",
+        "evidence": "merged, sanitized, and written to `output.log`; the job accepts `/input`."
+      },
+      {
+        "id": "stderr_log",
+        "label": "stderr.log",
+        "kind": "storage",
+        "icon": "storage",
+        "description": "Private diagnostics written to stderr in stdio mode.",
+        "evidence": "and pagination read stdout from `output.log`; private diagnostics are written"
+      },
+      {
+        "id": "input_path",
+        "label": "/input",
+        "kind": "storage",
+        "icon": "gateway",
+        "description": "Input interface accepted by jobs in pty mode.",
+        "evidence": "merged, sanitized, and written to `output.log`; the job accepts `/input`."
+      },
+      {
+        "id": "dev_null",
+        "label": "/dev/null (stdin)",
+        "kind": "external",
+        "icon": "external",
+        "description": "Given as child stdin for stdio mode (no interactive input).",
+        "evidence": "- `stdio` keeps tmux as the lifecycle owner but gives the child `/dev/null` as"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "client",
+        "target": "api_jobs_run",
+        "label": "calls POST /v1/jobs/run",
+        "kind": "request",
+        "evidence": "`POST /v1/jobs/run` accepts an optional `mode` field:",
+        "inferred": true
+      },
+      {
+        "id": "e2",
+        "source": "api_jobs_run",
+        "target": "job_process",
+        "label": "starts job process",
+        "kind": "request",
+        "evidence": "`POST /v1/jobs/run` accepts an optional `mode` field:",
+        "inferred": true
+      },
+      {
+        "id": "e3",
+        "source": "job_process",
+        "target": "tmux_runtime",
+        "label": "depends on tmux as lifecycle owner / PTY",
+        "kind": "dependency",
+        "evidence": "- `stdio` keeps tmux as the lifecycle owner but gives the child `/dev/null` as",
+        "inferred": false
+      },
+      {
+        "id": "e4",
+        "source": "job_process",
+        "target": "pipes_stdio",
+        "label": "writes stdout/stderr to pipes in stdio",
+        "kind": "request",
+        "evidence": "- `stdio` keeps tmux as the lifecycle owner but gives the child `/dev/null` as",
+        "inferred": true
+      },
+      {
+        "id": "e5",
+        "source": "job_process",
+        "target": "output_log",
+        "label": "writes public output",
+        "kind": "storage",
+        "evidence": "merged, sanitized, and written to `output.log`; the job accepts `/input`.",
+        "inferred": false
+      },
+      {
+        "id": "e6",
+        "source": "job_process",
+        "target": "stderr_log",
+        "label": "writes private diagnostics to stderr.log",
+        "kind": "storage",
+        "evidence": "and pagination read stdout from `output.log`; private diagnostics are written",
+        "inferred": false
+      },
+      {
+        "id": "e7",
+        "source": "job_process",
+        "target": "input_path",
+        "label": "accepts /input in pty mode",
+        "kind": "request",
+        "evidence": "merged, sanitized, and written to `output.log`; the job accepts `/input`.",
+        "inferred": false
+      },
+      {
+        "id": "e8",
+        "source": "job_process",
+        "target": "dev_null",
+        "label": "uses /dev/null as stdin in stdio mode",
+        "kind": "dependency",
+        "evidence": "- `stdio` keeps tmux as the lifecycle owner but gives the child `/dev/null` as",
+        "inferred": false
+      },
+      {
+        "id": "e9",
+        "source": "pipes_stdio",
+        "target": "output_log",
+        "label": "stdout captured and read from output.log",
+        "kind": "storage",
+        "evidence": "stdin and captures stdout and stderr through separate pipes. Public output",
+        "inferred": false
+      },
+      {
+        "id": "e10",
+        "source": "pipes_stdio",
+        "target": "stderr_log",
+        "label": "stderr captured and written to stderrlog",
+        "kind": "storage",
+        "evidence": "and pagination read stdout from `output.log`; private diagnostics are written",
+        "inferred": false
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "label": "Interactive (pty) job run",
+        "description": "Client starts a pty job which runs under tmux and accepts /input while writing merged output to output.log.",
+        "edgeIds": [
+          "e1",
+          "e2",
+          "e3",
+          "e7",
+          "e5"
+        ]
+      },
+      {
+        "id": "f2",
+        "label": "Non-interactive (stdio) job run",
+        "description": "Client starts a stdio job which uses /dev/null for stdin and captures stdout/stderr through pipes into separate logs.",
+        "edgeIds": [
+          "e1",
+          "e2",
+          "e3",
+          "e8",
+          "e4",
+          "e9",
+          "e10",
+          "e6"
+        ]
+      }
+    ],
+    "notes": [
+      "Nodes and edges are limited to items explicitly named or described in the source lines L1\u2013L15.",
+      "The edge api_jobs_run -> job_process (e2) is an inferred start action because the endpoint description implies starting a job but does not state the exact call sequence.",
+      "No external scheduling, load balancers, or storage backends are described in the document and therefore are omitted.",
+      "Icon assignments reviewed manually; raw extraction retained in the benchmark. This diagram is a component/interaction map, not a verified sequential execution trace."
+    ]
+  },
+  "usage": {
+    "model": "gpt-5-mini-2025-08-07",
+    "inputTokens": 1978,
+    "cachedTokens": 0,
+    "outputTokens": 2585,
+    "costUsd": 0.0056645,
+    "latencyMs": 25434,
+    "attempts": 1
+  },
+  "review": {
+    "status": "manually reviewed",
+    "iconCorrections": [
+      {
+        "node": "pipes_stdio",
+        "before": "queue",
+        "after": "bridge"
+      },
+      {
+        "node": "input_path",
+        "before": "form",
+        "after": "gateway"
+      }
+    ],
+    "rawResultFile": "execution-flow.json"
+  }
+}

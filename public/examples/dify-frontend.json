@@ -1,0 +1,307 @@
+{
+  "id": "frontend",
+  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/web/app/components/workflow/block-selector/README.md",
+  "sourceHash": "4b6ca286d52c33f33d7cb70ba60497ae2e89efd52e9c61f26fdb375aaa82e7da",
+  "architecture": {
+    "title": "Block Selector frontend component architecture",
+    "summary": "Architecture of the BlockSelector and its owned panels, preview, and popover integrations as described in the document.",
+    "nodes": [
+      {
+        "id": "block_selector",
+        "label": "BlockSelector",
+        "kind": "client",
+        "icon": "component",
+        "description": "Canonical entry component that owns open state and modal popover.",
+        "evidence": "`index.tsx` is the canonical entry for the main `BlockSelector` component and its `BlockSelectorProps`. Specialized selectors and shared contracts remain owned by their existing colocated modules; do not add forwarding entry files or compatibility aliases."
+      },
+      {
+        "id": "block_selector_panels",
+        "label": "BlockSelectorPanels",
+        "kind": "service",
+        "icon": "component",
+        "description": "Owns one mounted popup session and per-tab session state.",
+        "evidence": "`BlockSelectorPanels` owns one mounted popup session. Each tab keeps independent search and tag state for that session. Closing the popup unmounts the session and resets those values."
+      },
+      {
+        "id": "tool_panel",
+        "label": "ToolPanel",
+        "kind": "service",
+        "icon": "component",
+        "description": "Adapts installed-tool queries and delegates to the tool browser.",
+        "evidence": "- `ToolPanel` adapts installed-tool queries into `ToolBrowser`; `ToolBrowser` owns tool category, view, marketplace search, and tool-list presentation."
+      },
+      {
+        "id": "tool_browser",
+        "label": "ToolBrowser",
+        "kind": "service",
+        "icon": "component",
+        "description": "Owns tool category, view, marketplace search, and presentation.",
+        "evidence": "- `ToolPanel` adapts installed-tool queries into `ToolBrowser`; `ToolBrowser` owns tool category, view, marketplace search, and tool-list presentation."
+      },
+      {
+        "id": "data_sources",
+        "label": "DataSources",
+        "kind": "service",
+        "icon": "component",
+        "description": "Owns local source filtering and datasource marketplace search.",
+        "evidence": "- `DataSources` owns local source filtering and datasource marketplace search."
+      },
+      {
+        "id": "all_start_blocks",
+        "label": "AllStartBlocks",
+        "kind": "service",
+        "icon": "component",
+        "description": "Owns trigger providers and trigger-specific expansion state.",
+        "evidence": "- `AllStartBlocks` owns trigger providers and trigger-specific expansion state."
+      },
+      {
+        "id": "snippets_panel",
+        "label": "Snippets",
+        "kind": "service",
+        "icon": "component",
+        "description": "Owns snippet tags, pagination, insertion, and preview-card handle.",
+        "evidence": "- `Snippets` owns snippet tags, pagination, insertion, and its preview-card handle."
+      },
+      {
+        "id": "preview_card",
+        "label": "PreviewCard",
+        "kind": "client",
+        "icon": "tooltip",
+        "description": "Preview root owned by a preview-enabled list with a detached handle.",
+        "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`."
+      },
+      {
+        "id": "preview_card_trigger",
+        "label": "PreviewCardTrigger",
+        "kind": "client",
+        "icon": "click",
+        "description": "Focusable trigger payloads provided by rows to open previews.",
+        "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`."
+      },
+      {
+        "id": "popover_trigger",
+        "label": "PopoverTrigger (Dify UI)",
+        "kind": "pipeline",
+        "icon": "library",
+        "description": "Trigger primitive that BlockSelector's trigger must accept props and ref from.",
+        "evidence": "`trigger` must return one focusable button root that accepts the props and ref supplied by Dify UI `PopoverTrigger`. Compound or non-forwarding wrapper components are not valid trigger roots. Use `triggerAriaLabel` for icon-only triggers and `triggerTooltip` only when the visible control needs supplemental hover and focus help."
+      },
+      {
+        "id": "dify_ui_popover_api",
+        "label": "Dify UI popover API",
+        "kind": "pipeline",
+        "icon": "library",
+        "description": "Positioning and placement API used directly by the selector.",
+        "evidence": "Positioning uses the Dify UI popover API directly. Prefer `placement` alone. `sideOffset` and `alignOffset` are escape hatches for a call site with a verified geometric constraint; the selector does not translate custom offset shapes."
+      },
+      {
+        "id": "canvas_subscriptions",
+        "label": "Canvas subscriptions",
+        "kind": "client",
+        "icon": "observe",
+        "description": "Subscriptions to canvas/workflow state kept in mounted popup content.",
+        "evidence": "The component owns controlled or uncontrolled open state, disabled behavior, the modal popover, initial focus, Escape dismissal, focus return, and selection-driven close. Canvas subscriptions and available-item resolution live in the mounted popup content so a closed selector does not subscribe to workflow state."
+      },
+      {
+        "id": "remote_marketplace",
+        "label": "Remote marketplace",
+        "kind": "external",
+        "icon": "external",
+        "description": "Remote search endpoint for marketplace queries used by panels.",
+        "evidence": "Remote marketplace search is debounced at the section that issues the request. Local filtering uses the current input value. Data fetching and store synchronization do not belong in row components."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "block_selector",
+        "target": "popover_trigger",
+        "label": "uses trigger primitive",
+        "kind": "request",
+        "evidence": "`trigger` must return one focusable button root that accepts the props and ref supplied by Dify UI `PopoverTrigger`. Compound or non-forwarding wrapper components are not valid trigger roots. Use `triggerAriaLabel` for icon-only triggers and `triggerTooltip` only when the visible control needs supplemental hover and focus help.",
+        "inferred": true
+      },
+      {
+        "id": "e2",
+        "source": "block_selector",
+        "target": "dify_ui_popover_api",
+        "label": "uses popover positioning API",
+        "kind": "request",
+        "evidence": "Positioning uses the Dify UI popover API directly. Prefer `placement` alone. `sideOffset` and `alignOffset` are escape hatches for a call site with a verified geometric constraint; the selector does not translate custom offset shapes.",
+        "inferred": true
+      },
+      {
+        "id": "e3",
+        "source": "block_selector",
+        "target": "block_selector_panels",
+        "label": "hosts mounted popup panels",
+        "kind": "dependency",
+        "evidence": "`BlockSelectorPanels` owns one mounted popup session. Each tab keeps independent search and tag state for that session. Closing the popup unmounts the session and resets those values.",
+        "inferred": true
+      },
+      {
+        "id": "e4",
+        "source": "block_selector_panels",
+        "target": "tool_panel",
+        "label": "contains tool tab panel",
+        "kind": "dependency",
+        "evidence": "- `ToolPanel` adapts installed-tool queries into `ToolBrowser`; `ToolBrowser` owns tool category, view, marketplace search, and tool-list presentation.",
+        "inferred": true
+      },
+      {
+        "id": "e5",
+        "source": "tool_panel",
+        "target": "tool_browser",
+        "label": "adapts queries into",
+        "kind": "dependency",
+        "evidence": "- `ToolPanel` adapts installed-tool queries into `ToolBrowser`; `ToolBrowser` owns tool category, view, marketplace search, and tool-list presentation.",
+        "inferred": true
+      },
+      {
+        "id": "e6",
+        "source": "block_selector_panels",
+        "target": "data_sources",
+        "label": "contains sources tab panel",
+        "kind": "dependency",
+        "evidence": "- `DataSources` owns local source filtering and datasource marketplace search.",
+        "inferred": true
+      },
+      {
+        "id": "e7",
+        "source": "block_selector_panels",
+        "target": "all_start_blocks",
+        "label": "contains start tab panel",
+        "kind": "dependency",
+        "evidence": "- `AllStartBlocks` owns trigger providers and trigger-specific expansion state.",
+        "inferred": true
+      },
+      {
+        "id": "e8",
+        "source": "block_selector_panels",
+        "target": "snippets_panel",
+        "label": "contains snippets tab panel",
+        "kind": "dependency",
+        "evidence": "- `Snippets` owns snippet tags, pagination, insertion, and its preview-card handle.",
+        "inferred": true
+      },
+      {
+        "id": "e9",
+        "source": "block_selector_panels",
+        "target": "preview_card",
+        "label": "owns one preview-card per preview list",
+        "kind": "dependency",
+        "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`.",
+        "inferred": true
+      },
+      {
+        "id": "e10",
+        "source": "preview_card_trigger",
+        "target": "preview_card",
+        "label": "provides trigger payloads for",
+        "kind": "request",
+        "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`.",
+        "inferred": true
+      },
+      {
+        "id": "e11",
+        "source": "block_selector_panels",
+        "target": "canvas_subscriptions",
+        "label": "mounts subscriptions in popup content",
+        "kind": "dependency",
+        "evidence": "The component owns controlled or uncontrolled open state, disabled behavior, the modal popover, initial focus, Escape dismissal, focus return, and selection-driven close. Canvas subscriptions and available-item resolution live in the mounted popup content so a closed selector does not subscribe to workflow state.",
+        "inferred": true
+      },
+      {
+        "id": "e12",
+        "source": "data_sources",
+        "target": "remote_marketplace",
+        "label": "debounced marketplace search",
+        "kind": "request",
+        "evidence": "Remote marketplace search is debounced at the section that issues the request. Local filtering uses the current input value. Data fetching and store synchronization do not belong in row components.",
+        "inferred": true
+      }
+    ],
+    "flows": [
+      {
+        "id": "f1",
+        "label": "Illustrative component tour",
+        "description": "User opens selector -> popup mounts panels -> active panel search is focused.",
+        "edgeIds": [
+          "e3",
+          "e11"
+        ]
+      },
+      {
+        "id": "f2",
+        "label": "Illustrative component tour",
+        "description": "ToolPanel adapts queries into ToolBrowser for presenting tools.",
+        "edgeIds": [
+          "e4",
+          "e5"
+        ]
+      },
+      {
+        "id": "f3",
+        "label": "Illustrative component tour",
+        "description": "Rows provide PreviewCardTrigger payloads which open the PreviewCard.",
+        "edgeIds": [
+          "e10",
+          "e9"
+        ]
+      }
+    ],
+    "notes": [
+      "Reviewed summary of the linked README. Dashed connections are interpretations, not independently verified runtime calls.",
+      "This is a component tour, not an execution trace. Consult the source before publishing."
+    ]
+  },
+  "usage": {
+    "model": "gpt-5-mini-2025-08-07",
+    "inputTokens": 2754,
+    "cachedTokens": 1536,
+    "outputTokens": 2800,
+    "costUsd": 0.005942899999999999,
+    "latencyMs": 31268,
+    "attempts": 1
+  },
+  "review": {
+    "status": "manually reviewed summary",
+    "iconCorrections": [
+      {
+        "node": "block_selector",
+        "before": {
+          "icon": "client",
+          "kind": "client"
+        },
+        "after": {
+          "icon": "component",
+          "kind": "client"
+        }
+      },
+      {
+        "node": "preview_card",
+        "before": {
+          "icon": "component",
+          "kind": "service"
+        },
+        "after": {
+          "icon": "tooltip",
+          "kind": "client"
+        }
+      },
+      {
+        "node": "canvas_subscriptions",
+        "before": {
+          "icon": "observe",
+          "kind": "external"
+        },
+        "after": {
+          "icon": "observe",
+          "kind": "client"
+        }
+      }
+    ],
+    "allRelationshipsMarkedInferred": true,
+    "rawResultFile": "frontend.json"
+  }
+}

@@ -1,5 +1,5 @@
 import type {Kind,Node} from './model';
-export const iconIds=['client','service','database','queue','storage','external','pipeline','security','gateway','load_balancer','cache','worker','scheduler','container','cluster','function','cli','library','compiler','plugin','runtime','bridge','collector','scraper','timeseries','query','alert','dashboard','registry','discovery'] as const;
+export const iconIds=['client','service','database','queue','storage','external','pipeline','security','gateway','load_balancer','cache','worker','scheduler','container','cluster','function','cli','library','compiler','plugin','runtime','bridge','collector','scraper','timeseries','query','alert','dashboard','registry','discovery','click','keyboard','gesture','form','navigation','tooltip','state','session','search','media','refresh','component','start','step','decision','parallel','merge','approval','wait','retry','batch','transform','encryption','complete','model','retrieval','plan','decompose','tool','memory','observe','safety','context','evaluate','clarify','learn'] as const;
 export type IconId=typeof iconIds[number];
 export type Family='interface'|'compute'|'data'|'operations';
 export const families:Record<Family,{label:string;color:string;dark:string}>={interface:{label:'Interfaces & access',color:'#357ac9',dark:'#80b7f3'},compute:{label:'Execution & build',color:'#8060c9',dark:'#b49aef'},data:{label:'Data & persistence',color:'#208c8c',dark:'#6bc7c7'},operations:{label:'Coordination & operations',color:'#bd7d24',dark:'#e6b86f'}};
@@ -33,7 +33,46 @@ export const catalog:Record<IconId,{label:string;family:Family;secondary:Family;
  alert:{label:'Alerting',family:'operations',secondary:'interface',kind:'service',meaning:'Evaluates alert rules or routes notifications'},
  dashboard:{label:'Dashboard',family:'interface',secondary:'data',kind:'client',meaning:'Visualizes data or provides an administration interface'},
  registry:{label:'Registry / catalog',family:'data',secondary:'operations',kind:'storage',meaning:'Stores named packages, metadata or registered resources'},
- discovery:{label:'Service discovery',family:'operations',secondary:'interface',kind:'service',meaning:'Locates and tracks available targets or services'}
+ discovery:{label:'Service discovery',family:'operations',secondary:'interface',kind:'service',meaning:'Locates and tracks available targets or services'},
+ click:{label:'Click / tap',family:'interface',secondary:'interface',kind:'client',meaning:'Explicit pointer or touch activation'},
+ keyboard:{label:'Keyboard shortcut',family:'interface',secondary:'interface',kind:'client',meaning:'Keyboard input or shortcut action'},
+ gesture:{label:'Gesture',family:'interface',secondary:'interface',kind:'client',meaning:'Swipe or drag interaction'},
+ form:{label:'Form submission',family:'interface',secondary:'interface',kind:'client',meaning:'Submit structured user input'},
+ navigation:{label:'Navigation',family:'interface',secondary:'interface',kind:'client',meaning:'Transition between pages or views'},
+ tooltip:{label:'Contextual help',family:'interface',secondary:'interface',kind:'client',meaning:'Tooltip or contextual explanation'},
+ state:{label:'UI state change',family:'interface',secondary:'interface',kind:'client',meaning:'Toggle or update interface state'},
+ session:{label:'User session',family:'interface',secondary:'interface',kind:'client',meaning:'Active user session and its context'},
+ search:{label:'Search input',family:'interface',secondary:'interface',kind:'client',meaning:'User enters a search; distinct from database query engine'},
+ media:{label:'Media loading',family:'interface',secondary:'interface',kind:'client',meaning:'Image or media asset loading'},
+ refresh:{label:'Refresh',family:'interface',secondary:'interface',kind:'client',meaning:'User refreshes a view or its data'},
+ component:{label:'UI component',family:'interface',secondary:'interface',kind:'client',meaning:'Reusable interactive frontend component'},
+ start:{label:'Start / trigger',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Explicit workflow entry or trigger'},
+ step:{label:'Process step',family:'compute',secondary:'compute',kind:'pipeline',meaning:'One named action in a workflow'},
+ decision:{label:'Decision',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Conditional choice between mutually exclusive routes'},
+ parallel:{label:'Parallel split',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Start concurrent branches; not a conditional decision'},
+ merge:{label:'Join / merge',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Synchronize or combine incoming branches'},
+ approval:{label:'Human approval',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Human review gate before proceeding'},
+ wait:{label:'Wait / delay',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Pause until a time or condition is met'},
+ retry:{label:'Retry / correction',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Repeat a failed step or revise an output'},
+ batch:{label:'Batch processing',family:'compute',secondary:'compute',kind:'pipeline',meaning:'Process multiple items together'},
+ transform:{label:'Data transformation',family:'data',secondary:'data',kind:'pipeline',meaning:'Map or reshape data; distinct from code compilation'},
+ encryption:{label:'Encryption',family:'data',secondary:'data',kind:'security',meaning:'Encrypt or decrypt data; distinct from identity checks'},
+ complete:{label:'Completion',family:'operations',secondary:'operations',kind:'pipeline',meaning:'Terminal success or achieved milestone'},
+ model:{label:'Model inference',family:'compute',secondary:'compute',kind:'service',meaning:'Call a language or other inference model'},
+ retrieval:{label:'Knowledge retrieval',family:'data',secondary:'data',kind:'service',meaning:'Retrieve source material for a model'},
+ plan:{label:'Task planning',family:'compute',secondary:'compute',kind:'service',meaning:'Explicit emitted plan or sequence; never hidden model reasoning'},
+ decompose:{label:'Task decomposition',family:'compute',secondary:'compute',kind:'service',meaning:'Divide a task into smaller tasks'},
+ tool:{label:'Tool invocation',family:'compute',secondary:'compute',kind:'service',meaning:'Agent invokes a capability; distinct from the installed plugin itself'},
+ memory:{label:'Agent memory',family:'data',secondary:'data',kind:'storage',meaning:'Persist or retrieve agent memory'},
+ observe:{label:'Observation',family:'operations',secondary:'operations',kind:'service',meaning:'Receive an environment observation or event'},
+ safety:{label:'Safety check',family:'interface',secondary:'interface',kind:'security',meaning:'Evaluate or block unsafe input or output'},
+ context:{label:'Context window',family:'data',secondary:'data',kind:'service',meaning:'Bounded context supplied to a model'},
+ evaluate:{label:'Evaluation',family:'operations',secondary:'operations',kind:'service',meaning:'Score or compare output against criteria'},
+ clarify:{label:'Clarification',family:'interface',secondary:'interface',kind:'client',meaning:'Request missing information or resolve ambiguity'},
+ learn:{label:'Model training',family:'compute',secondary:'compute',kind:'pipeline',meaning:'Explicit training or learning stage; not implied by inference'}
 };
 export function nodeIcon(n:Node):IconId{return n.icon&&iconIds.includes(n.icon)?n.icon:n.kind;}
 export function iconColors(id:IconId,dark:boolean){const entry=catalog[id];return {primary:families[entry.family][dark?'dark':'color'],secondary:families[entry.secondary][dark?'dark':'color']};}
+
+export const iconGroups = {architecture: iconIds.slice(0,30), frontend: iconIds.slice(30,42), process: iconIds.slice(42,54), ai: iconIds.slice(54)};
+export const groupLabels = {architecture:"Architecture",frontend:"Frontend UX",process:"Process flows",ai:"AI workflows"};

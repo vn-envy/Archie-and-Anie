@@ -1,0 +1,1 @@
+Dify benchmark source documents are from https://github.com/langgenius/dify at revision 9c6c48b50ba99512801873350702326a44dc62de. See DIFY-LICENSE.txt. Generated diagrams are third-party interpretations, not official Dify architecture documentation. The studio examples were manually reviewed; unmodified extraction results and costs are available under /dify-benchmark/.

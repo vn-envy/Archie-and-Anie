@@ -1,0 +1,271 @@
+{
+  "id": "process",
+  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/dify-agent-runtime/README.md",
+  "sourceHash": "259abc9b463e88f35eace977f30fc2b862fb7109507075aa573699fdf0dae4b1",
+  "architecture": {
+    "title": "dify-agent-runtime (server and runtime components)",
+    "summary": "Go-based shellctl server and runtime tools for running sandboxed agent jobs and snapshot APIs.",
+    "nodes": [
+      {
+        "id": "shellctl_server",
+        "label": "shellctl server",
+        "kind": "service",
+        "icon": "service",
+        "description": "Main server binary exposing the agent HTTP API and job management.",
+        "evidence": "shellctl/          - main server binary (shellctl serve)"
+      },
+      {
+        "id": "runner",
+        "label": "process runner",
+        "kind": "service",
+        "icon": "worker",
+        "description": "Process runner that bootstraps and executes agent commands / jobs.",
+        "evidence": "runner/            - process runner to bootstrap agent commands"
+      },
+      {
+        "id": "sanitize_pty",
+        "label": "sanitize-pty",
+        "kind": "service",
+        "icon": "transform",
+        "description": "tmux pipe-pane PTY sanitizer (stdin→stdout filter) for interactive jobs.",
+        "evidence": "sanitize-pty/      - tmux pipe-pane PTY sanitizer (stdin→stdout filter)"
+      },
+      {
+        "id": "runner_exit_recorder",
+        "label": "runner-exit recorder",
+        "kind": "service",
+        "icon": "worker",
+        "description": "Post-drain SQLite exit recorder for runner exits.",
+        "evidence": "runner-exit/       - post-drain SQLite exit recorder"
+      },
+      {
+        "id": "internal_impl",
+        "label": "internal implementations",
+        "kind": "service",
+        "icon": "library",
+        "description": "Internal implementation packages used by the binaries.",
+        "evidence": "internal/            - internal implementations"
+      },
+      {
+        "id": "landlock_sandbox",
+        "label": "Landlock sandbox",
+        "kind": "security",
+        "icon": "security",
+        "description": "Filesystem sandbox restricting job filesystem access via Landlock.",
+        "evidence": "Each agent job runs inside a Landlock sandbox that restricts filesystem access:"
+      },
+      {
+        "id": "sqlite_driver",
+        "label": "modernc.org/sqlite",
+        "kind": "service",
+        "icon": "library",
+        "description": "Pure-Go SQLite driver dependency used for SQLite-backed recording.",
+        "evidence": "- `modernc.org/sqlite` (pure-Go SQLite driver, no CGO required)"
+      },
+      {
+        "id": "tmux",
+        "label": "tmux",
+        "kind": "external",
+        "icon": "external",
+        "description": "Runtime dependency used to provide PTY lifecycle and job management.",
+        "evidence": "- tmux (runtime dependency, not a build dependency)"
+      },
+      {
+        "id": "snapshot_api",
+        "label": "snapshot endpoints",
+        "kind": "service",
+        "icon": "service",
+        "description": "Home snapshot save/restore endpoints exposed by the runtime API.",
+        "evidence": "- `POST /v1/snapshot/save` — optional JSON body `{\"excludes\": [...]}`, gitignore"
+      },
+      {
+        "id": "home_storage",
+        "label": "Home filesystem",
+        "kind": "storage",
+        "icon": "storage",
+        "description": "The runtime user's $HOME tree targeted by snapshot save/restore.",
+        "evidence": "Native save/restore of the runtime's Home directory (`$HOME`) as a tar+zstd"
+      },
+      {
+        "id": "output_logs",
+        "label": "output / stderr logs",
+        "kind": "storage",
+        "icon": "storage",
+        "description": "Files such as output.log and stderr.log capturing job output.",
+        "evidence": "merged, sanitized, and written to `output.log`; the job accepts `/input`."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_server_manages_runner",
+        "source": "shellctl_server",
+        "target": "runner",
+        "label": "uses to run jobs",
+        "kind": "dependency",
+        "evidence": "runner/            - process runner to bootstrap agent commands",
+        "inferred": true
+      },
+      {
+        "id": "e_runner_uses_landlock",
+        "source": "runner",
+        "target": "landlock_sandbox",
+        "label": "runs jobs inside",
+        "kind": "dependency",
+        "evidence": "Each agent job runs inside a Landlock sandbox that restricts filesystem access:",
+        "inferred": true
+      },
+      {
+        "id": "e_runner_uses_tmux",
+        "source": "runner",
+        "target": "tmux",
+        "label": "depends on tmux runtime",
+        "kind": "dependency",
+        "evidence": "- tmux (runtime dependency, not a build dependency)",
+        "inferred": true
+      },
+      {
+        "id": "e_sanitize_used_for_pty",
+        "source": "shellctl_server",
+        "target": "sanitize_pty",
+        "label": "uses PTY sanitization",
+        "kind": "dependency",
+        "evidence": "sanitize-pty/      - tmux pipe-pane PTY sanitizer (stdin→stdout filter)",
+        "inferred": true
+      },
+      {
+        "id": "e_runner_writes_logs",
+        "source": "runner",
+        "target": "output_logs",
+        "label": "writes job stdout/stderr to logs",
+        "kind": "storage",
+        "evidence": "merged, sanitized, and written to `output.log`; the job accepts `/input`.",
+        "inferred": true
+      },
+      {
+        "id": "e_runner_exit_to_sqlite",
+        "source": "runner_exit_recorder",
+        "target": "sqlite_driver",
+        "label": "records exits into SQLite",
+        "kind": "dependency",
+        "evidence": "",
+        "inferred": true
+      },
+      {
+        "id": "e_server_exposes_snapshot",
+        "source": "shellctl_server",
+        "target": "snapshot_api",
+        "label": "exposes snapshot HTTP routes",
+        "kind": "request",
+        "evidence": "## API Routes",
+        "inferred": true
+      },
+      {
+        "id": "e_snapshot_reads_writes_home",
+        "source": "snapshot_api",
+        "target": "home_storage",
+        "label": "reads/writes Home for save/restore",
+        "kind": "storage",
+        "evidence": "Native save/restore of the runtime's Home directory (`$HOME`) as a tar+zstd",
+        "inferred": true
+      },
+      {
+        "id": "e_internal_used_by_server",
+        "source": "shellctl_server",
+        "target": "internal_impl",
+        "label": "relies on internal packages",
+        "kind": "dependency",
+        "evidence": "internal/            - internal implementations",
+        "inferred": true
+      },
+      {
+        "id": "e_runner_records_exit",
+        "source": "runner",
+        "target": "runner_exit_recorder",
+        "label": "uses exit recorder post-drain",
+        "kind": "dependency",
+        "evidence": "runner-exit/       - post-drain SQLite exit recorder",
+        "inferred": true
+      }
+    ],
+    "flows": [
+      {
+        "id": "flow_cli_run_job",
+        "label": "Illustrative component tour",
+        "description": "How a user-initiated job travels from CLI to execution and logs.",
+        "edgeIds": [
+          "e_server_manages_runner",
+          "e_runner_uses_landlock",
+          "e_runner_uses_tmux",
+          "e_runner_writes_logs",
+          "e_runner_records_exit",
+          "e_runner_exit_to_sqlite"
+        ]
+      },
+      {
+        "id": "flow_snapshot_save",
+        "label": "Illustrative component tour",
+        "description": "Client triggers a snapshot which the server streams from Home storage.",
+        "edgeIds": [
+          "e_server_exposes_snapshot",
+          "e_snapshot_reads_writes_home"
+        ]
+      }
+    ],
+    "notes": [
+      "Reviewed summary of the linked README. Dashed connections are interpretations, not independently verified runtime calls.",
+      "This is a component tour, not an execution trace. Consult the source before publishing."
+    ]
+  },
+  "usage": {
+    "model": "gpt-5-mini-2025-08-07",
+    "inputTokens": 3376,
+    "cachedTokens": 1536,
+    "outputTokens": 3198,
+    "costUsd": 0.006894399999999999,
+    "latencyMs": 35513,
+    "attempts": 1
+  },
+  "review": {
+    "status": "manually reviewed summary",
+    "iconCorrections": [
+      {
+        "node": "landlock_sandbox",
+        "before": {
+          "icon": "safety",
+          "kind": "security"
+        },
+        "after": {
+          "icon": "security",
+          "kind": "security"
+        }
+      },
+      {
+        "node": "sqlite_driver",
+        "before": {
+          "icon": "database",
+          "kind": "database"
+        },
+        "after": {
+          "icon": "library",
+          "kind": "service"
+        }
+      }
+    ],
+    "allRelationshipsMarkedInferred": true,
+    "rawResultFile": "process.json"
+  },
+  "comparison": {
+    "8": {
+      "distinct": 4,
+      "largestRepeatedGroup": 7
+    },
+    "30": {
+      "distinct": 6,
+      "largestRepeatedGroup": 3
+    },
+    "66": {
+      "distinct": 7,
+      "largestRepeatedGroup": 2
+    }
+  }
+}
