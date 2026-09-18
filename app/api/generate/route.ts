@@ -1,5 +1,5 @@
 import {generationStream} from '@/lib/security/generation-stream';
-import {generateArchitectureViaDeepSeek} from '@/lib/architecture/generate-deepseek';
+import {generateWithFallback} from '@/lib/architecture/provider';
 import {transcribeImage} from '@/lib/architecture/transcribe';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
@@ -19,7 +19,7 @@ export async function POST(request:Request){
   const body=await bodyJson(request,MAX_IMAGE_BYTES*4/3+260000);
   const fromImage=body.image!==undefined&&body.image!==null;
   if(!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS))throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
-  const typesafeKey=setting('TYPESAFE_API_KEY');if(!typesafeKey)throw new HttpError(503,'Generation is temporarily unavailable. Your credits are safe.');
+  const typesafeKey=setting('TYPESAFE_API_KEY');
   const visionKey=setting('DEEPSEEK_API_KEY');
   if(fromImage&&!visionKey)throw new HttpError(503,'Reading diagrams from images is not switched on. Paste your architecture as text instead.');
   // The image is checked before a credit is reserved, so a bad upload never costs anything.
@@ -38,7 +38,7 @@ export async function POST(request:Request){
    // real lines to cite and the grounding guarantee is unchanged.
    let document:string=typeof body.document==='string'?body.document:'',vision;
    if(fromImage){const read=await transcribeImage(body.image,visionKey,deadline);document=read.document;vision=read.usage;}
-   result=await generateArchitectureViaDeepSeek(document,{deepseek:visionKey,typesafe:typesafeKey},deadline);
+   result=await generateWithFallback(document,{deepseek:visionKey,typesafe:typesafeKey,openai:setting('OPENAI_API_KEY')},deadline);
    if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
   }catch(e:any){
    // Only validation exhaustion carries usage; anything else failed before the model produced a graph.
