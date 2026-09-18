@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "count": 66,
+  "count": 73,
   "groups": {
     "architecture": [
       "client",
@@ -32,7 +32,14 @@
       "alert",
       "dashboard",
       "registry",
-      "discovery"
+      "discovery",
+      "sink",
+      "fanout",
+      "probe",
+      "schema",
+      "builder",
+      "ingest",
+      "compositor"
     ],
     "frontend": [
       "click",
@@ -532,6 +539,55 @@
       "secondary": "interface",
       "kind": "client",
       "meaning": "Request missing information or resolve ambiguity"
+    },
+    "sink": {
+      "label": "Sink / egress",
+      "family": "data",
+      "secondary": "operations",
+      "kind": "storage",
+      "meaning": "Sends data out to a destination system; the counterpart to a collector, not where data is queried"
+    },
+    "fanout": {
+      "label": "Fan-out",
+      "family": "operations",
+      "secondary": "compute",
+      "kind": "queue",
+      "meaning": "Distributes one stream to many consumers; not a conditional branch and not a workflow split"
+    },
+    "probe": {
+      "label": "Health probe",
+      "family": "operations",
+      "secondary": "data",
+      "kind": "service",
+      "meaning": "Health, readiness or liveness check; not general metrics collection"
+    },
+    "schema": {
+      "label": "Data model",
+      "family": "data",
+      "secondary": "interface",
+      "kind": "database",
+      "meaning": "A data model, record type or value shape; not the store that holds it"
+    },
+    "builder": {
+      "label": "Builder",
+      "family": "compute",
+      "secondary": "operations",
+      "kind": "service",
+      "meaning": "Assembles or wires components together at startup; not a build pipeline and not code generation"
+    },
+    "ingest": {
+      "label": "Ingest endpoint",
+      "family": "interface",
+      "secondary": "data",
+      "kind": "service",
+      "meaning": "Endpoint that accepts data pushed in from outside; not an API gateway routing requests"
+    },
+    "compositor": {
+      "label": "Compositor",
+      "family": "interface",
+      "secondary": "compute",
+      "kind": "client",
+      "meaning": "Arranges panes, regions or layers on a surface; not a single reusable component"
     },
     "learn": {
       "label": "Model training",

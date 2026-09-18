@@ -330,5 +330,40 @@ export const iconFrames:Record<IconId,{scale:number;x:number;y:number}>={
     "scale": 1.10497,
     "x": 2.2099,
     "y": -14.0884
+  },
+  "sink": {
+    "scale": 1.08696,
+    "x": 0,
+    "y": 7.8804
+  },
+  "fanout": {
+    "scale": 1.07527,
+    "x": 0.5376,
+    "y": 0
+  },
+  "probe": {
+    "scale": 1.1236,
+    "x": -3.3708,
+    "y": 0.5618
+  },
+  "schema": {
+    "scale": 1.19048,
+    "x": 0,
+    "y": 0
+  },
+  "builder": {
+    "scale": 1.04167,
+    "x": 3.125,
+    "y": -4.4271
+  },
+  "ingest": {
+    "scale": 1.06383,
+    "x": 3.1915,
+    "y": 0
+  },
+  "compositor": {
+    "scale": 1,
+    "x": 0,
+    "y": 0
   }
 };

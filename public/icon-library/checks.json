@@ -2177,8 +2177,239 @@
           "centerY": 0
         }
       ]
+    },
+    {
+      "id": "sink",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": -0.25
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": -0.25
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": -0.25
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": -0.25
+        }
+      ]
+    },
+    {
+      "id": "fanout",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        }
+      ]
+    },
+    {
+      "id": "probe",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        }
+      ]
+    },
+    {
+      "id": "schema",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        }
+      ]
+    },
+    {
+      "id": "builder",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0.25
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0.25
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0.25
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0.25
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        }
+      ]
+    },
+    {
+      "id": "compositor",
+      "measurements": [
+        {
+          "dark": false,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": false,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": false,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        },
+        {
+          "dark": true,
+          "active": true,
+          "span": 100,
+          "centerX": 0,
+          "centerY": 0
+        }
+      ]
     }
   ],
-  "states": 264,
+  "states": 292,
   "additionalAiCostUsd": 0
 }

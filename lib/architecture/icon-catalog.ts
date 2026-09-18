@@ -1,5 +1,5 @@
 import type {Kind,Node} from './model';
-export const iconIds=['client','service','database','queue','storage','external','pipeline','security','gateway','load_balancer','cache','worker','scheduler','container','cluster','function','cli','library','compiler','plugin','runtime','bridge','collector','scraper','timeseries','query','alert','dashboard','registry','discovery','click','keyboard','gesture','form','navigation','tooltip','state','session','search','media','refresh','component','start','step','decision','parallel','merge','approval','wait','retry','batch','transform','encryption','complete','model','retrieval','plan','decompose','tool','memory','observe','safety','context','evaluate','clarify','learn'] as const;
+export const iconIds=['client','service','database','queue','storage','external','pipeline','security','gateway','load_balancer','cache','worker','scheduler','container','cluster','function','cli','library','compiler','plugin','runtime','bridge','collector','scraper','timeseries','query','alert','dashboard','registry','discovery','click','keyboard','gesture','form','navigation','tooltip','state','session','search','media','refresh','component','start','step','decision','parallel','merge','approval','wait','retry','batch','transform','encryption','complete','model','retrieval','plan','decompose','tool','memory','observe','safety','context','evaluate','clarify','learn','sink','fanout','probe','schema','builder','ingest','compositor'] as const;
 export type IconId=typeof iconIds[number];
 export type Family='interface'|'compute'|'data'|'operations';
 export const families:Record<Family,{label:string;color:string;dark:string}>={interface:{label:'Interfaces & access',color:'#357ac9',dark:'#80b7f3'},compute:{label:'Execution & build',color:'#8060c9',dark:'#b49aef'},data:{label:'Data & persistence',color:'#208c8c',dark:'#6bc7c7'},operations:{label:'Coordination & operations',color:'#bd7d24',dark:'#e6b86f'}};
@@ -69,10 +69,43 @@ export const catalog:Record<IconId,{label:string;family:Family;secondary:Family;
  context:{label:'Context window',family:'data',secondary:'data',kind:'service',meaning:'Bounded context supplied to a model'},
  evaluate:{label:'Evaluation',family:'operations',secondary:'operations',kind:'service',meaning:'Score or compare output against criteria'},
  clarify:{label:'Clarification',family:'interface',secondary:'interface',kind:'client',meaning:'Request missing information or resolve ambiguity'},
+ sink:{label:'Sink / egress',family:'data',secondary:'operations',kind:'storage',meaning:'Sends data out to a destination system; the counterpart to a collector, not where data is queried'},
+ fanout:{label:'Fan-out',family:'operations',secondary:'compute',kind:'queue',meaning:'Distributes one stream to many consumers; not a conditional branch and not a workflow split'},
+ probe:{label:'Health probe',family:'operations',secondary:'data',kind:'service',meaning:'Health, readiness or liveness check; not general metrics collection'},
+ schema:{label:'Data model',family:'data',secondary:'interface',kind:'database',meaning:'A data model, record type or value shape; not the store that holds it'},
+ builder:{label:'Builder',family:'compute',secondary:'operations',kind:'service',meaning:'Assembles or wires components together at startup; not a build pipeline and not code generation'},
+ ingest:{label:'Ingest endpoint',family:'interface',secondary:'data',kind:'service',meaning:'Endpoint that accepts data pushed in from outside; not an API gateway routing requests'},
+ compositor:{label:'Compositor',family:'interface',secondary:'compute',kind:'client',meaning:'Arranges panes, regions or layers on a surface; not a single reusable component'},
  learn:{label:'Model training',family:'compute',secondary:'compute',kind:'pipeline',meaning:'Explicit training or learning stage; not implied by inference'}
 };
 export function nodeIcon(n:Node):IconId{return n.icon&&iconIds.includes(n.icon)?n.icon:n.kind;}
 export function iconColors(id:IconId,dark:boolean){const entry=catalog[id];return {primary:families[entry.family][dark?'dark':'color'],secondary:families[entry.secondary][dark?'dark':'color']};}
 
-export const iconGroups = {architecture: iconIds.slice(0,30), frontend: iconIds.slice(30,42), process: iconIds.slice(42,54), ai: iconIds.slice(54)};
+// Explicit membership: iconIds is append-only so that slice(0,30) keeps its historical
+// meaning for the 8/30/66 granularity benchmarks, which these groups no longer track.
+export const iconGroups = {architecture: [...iconIds.slice(0,30),'sink','fanout','probe','schema','builder','ingest','compositor'] as readonly IconId[], frontend: iconIds.slice(30,42), process: iconIds.slice(42,54), ai: iconIds.slice(54,66)};
+// Semantic decomposition used for classification, kept separate from the four render
+// colours above. Measured to raise icon-choice confidence from 0.67 to 0.75 against a
+// colour-family hierarchy; see deliverables/jev-evaluation. Each label states what the
+// group excludes, because contrastive criteria are what make the first cut decisive.
+export const functionalGroups: Record<string,{label:string;icons:readonly IconId[]}> = {
+ entry_and_access:{label:'Entry and access \u2014 where requests or people enter the system, and the surfaces they arrive through. Clients, command-line entry points, gateways and ingest endpoints. Not the code that then runs.',
+  icons:['client','external','cli','gateway','load_balancer','dashboard','session','ingest']},
+ code_execution:{label:'Code execution \u2014 a thing that runs program code as a process, task or inference call. Not a package that is merely imported, and not the orchestration that decides when to run it.',
+  icons:['service','worker','function','runtime','container','cluster','step','batch','model','learn']},
+ code_artifact:{label:'Code artifact \u2014 packaged, generated or adapted code rather than a running process. Libraries, crates, SDKs, plugins, code generation and build stages.',
+  icons:['library','plugin','compiler','pipeline','bridge']},
+ data_at_rest:{label:'Data at rest \u2014 something whose purpose is holding data so it can be read back later. Databases, caches, object stores, registries and the shapes of the records themselves. Not a component that merely passes data along.',
+  icons:['database','storage','cache','timeseries','registry','memory','schema']},
+ data_in_motion:{label:'Data in motion \u2014 carries, buffers, reshapes or forwards data between other components. Queues, collectors, exporters and sinks. Not where the data finally lives.',
+  icons:['queue','transform','collector','scraper','retrieval','context','sink','fanout']},
+ read_and_search:{label:'Read and search \u2014 answers questions over stored data. Not the store itself.',
+  icons:['query','search']},
+ control_and_orchestration:{label:'Control and orchestration \u2014 decides what happens next, when, whether, or how things are arranged. Coordination rather than the work itself.',
+  icons:['scheduler','discovery','decision','parallel','merge','wait','retry','start','complete','approval','plan','decompose','tool','observe','evaluate','alert','probe','builder','compositor']},
+ trust_and_safety:{label:'Trust and safety \u2014 authentication, authorization, encryption or content-safety enforcement. Not a component that is merely internal.',
+  icons:['security','encryption','safety']},
+ user_interaction:{label:'User interaction \u2014 one specific action a person takes in an interface, or a piece of interface they act on.',
+  icons:['click','keyboard','gesture','form','navigation','tooltip','state','media','refresh','component','clarify']},
+};
 export const groupLabels = {architecture:"Architecture",frontend:"Frontend UX",process:"Process flows",ai:"AI workflows"};

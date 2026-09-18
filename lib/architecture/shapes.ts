@@ -69,6 +69,14 @@ function sculpture(id:import('./icon-catalog').IconId,color:string,secondary:str
  case 'evaluate':return l('M0-39V35M-34-20H34M-29-20-42 10H-16ZM29-20 16 10H42Z',2)+p('M-42 10Q-29 31-16 10Z',top)+p('M16 10Q29 31 42 10Z',top)+box(-25,35,50,9)+dot(0,-20,4);
  case 'clarify':return solid('M-43-35H43V22H3L-19 42V22H-43Z')+l('M-11-15Q-11-29 3-27Q23-23 6-10L0-5V0',2.5)+dot(0,10,2.5);
  case 'learn':return l('M-37 32V-29M-37 32H39M-27 18-9 4 6 12 33-22M18-22H33V-7',3)+[-27,-9,6,33].map((x,i)=>dot(x,[18,4,12,-22][i],4)).join('')+tile(9,40,29,7);
+ // Seven roles the catalogue could not previously draw; see deliverables/jev-evaluation.
+ case 'sink':return [-26,0,26].map(x=>l(`M${x} -46v18M${x-7} -34 ${x} -27 ${x+7} -34`,2.2)).join('')+solid('M-42-18H42L28 24H-28Z')+l('M-22 4H22',1.7)+dot(0,34,2.2);
+ case 'fanout':return disc(-30,0,13)+l('M-15 0H-2M-2 0V-28H14M-2 0H14M-2 0V28H14',2.2)+[-37,-9,19].map(y=>box(16,y,26,18)).join('')+dot(-30,0,2.6);
+ case 'probe':return disc(0,-12,30)+l('M-20-12H-11L-5-25 3 2 9-12H20',2.4)+l('M13 34 23 44 41 24',3.4)+dot(21,-33,2.2);
+ case 'schema':return box(-38,-36,76,72)+[-22,0,22].map(y=>p(`M-26 ${y-7}h13v13h-13Z`,top)+l(`M4 ${y}H26`,2)).join('')+dot(30,-28,1.8);
+ case 'builder':return [-34,34].map(x=>tile(x,-26,13,10)).join('')+l('M-26-6 -10 6M26-6 10 6',2.2)+solid('M-26 8H26V40H-26Z')+l('M-13 20H13',1.8)+dot(0,30,2.2);
+ case 'ingest':return [-20,0,20].map(y=>l(`M-46 ${y}H-18M-25 ${y-7} -18 ${y} -25 ${y+7}`,2.1)).join('')+solid('M-12-34H40V34H-12Z')+l('M-12-14H40',1.5)+dot(28,22,2.1);
+ case 'compositor':return solid('M-46-32H46V32H-46Z')+p('M-40-26H-6V26H-40Z',top)+p('M2-26H40V-4H2Z',side)+p('M2 4H40V26H2Z',side)+dot(-23,0,2.6);
 
  case 'client':return screen(l('M-23-9-32 0-23 9M23-9 32 0 23 9M5-11-5 11'),true);
  case 'service':return [-30,-3,24].map(y=>tile(0,y,39,15)+l(`M-29 ${y+9}l15 6M14 ${y+16}l15-6`,1.5)+dot(-7,y+19,1.8)).join('');

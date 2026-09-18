@@ -1,22 +1,55 @@
-import {generateArchitecture} from '@/lib/architecture/generate';
+import {generateArchitectureViaDeepSeek} from '@/lib/architecture/generate-deepseek';
+import {transcribeImage} from '@/lib/architecture/transcribe';
+import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
-import {database,setting,ready,ipLimit,rateLimit} from '@/lib/commerce/runtime';
-import {walletFor,reserve,finish} from '@/lib/commerce/ledger';
+import {database,setting,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
+import {walletFor,reserve,finish,saveResult,replayResult,wasFree,launchStatus} from '@/lib/commerce/ledger';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 export async function POST(request:Request){
  let job:string|undefined;
  try{
   sameOrigin(request,setting('SITE_ORIGIN'));
-  if(!ready())throw new HttpError(503,'Custom generation opens when checkout is connected. Try a free example below.');
+  if(!canGenerate())throw new HttpError(503,'Generation is not available yet. Try a free example below.');
   if(setting('GENERATIONS_PAUSED')==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.');
   const db=database(),wallet=await walletFor(db,request);
   await ipLimit(request,'generate',30);await rateLimit(db,`generate:${wallet.id}`,6,600);await rateLimit(db,`generate-day:${wallet.id}`,120,86400);
-  const body=await bodyJson(request,330000);
-  if(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS)throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
-  const key=setting('OPENAI_API_KEY');if(!key)throw new HttpError(503,'Generation is temporarily unavailable. Your credits are safe.');
+  // Sized for an image at the 4MB cap once base64 inflates it by a third; the stream is
+  // still bounded and cancelled mid-flight, and the image's own byte cap is enforced below.
+  const body=await bodyJson(request,MAX_IMAGE_BYTES*4/3+260000);
+  const fromImage=body.image!==undefined&&body.image!==null;
+  if(!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS))throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
+  const typesafeKey=setting('TYPESAFE_API_KEY');if(!typesafeKey)throw new HttpError(503,'Generation is temporarily unavailable. Your credits are safe.');
+  const visionKey=setting('DEEPSEEK_API_KEY');
+  if(fromImage&&!visionKey)throw new HttpError(503,'Reading diagrams from images is not switched on. Paste your architecture as text instead.');
+  // The image is checked before a credit is reserved, so a bad upload never costs anything.
+  if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
+  // A retry of a request that already succeeded returns the same diagram rather than charging again.
+  const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
+  if((await launchStatus(db,wallet.id)).free)await ipLimit(request,'launch-network',3,86400);
   job=await reserve(db,wallet.id,body.requestId);
-  let result;try{result=await generateArchitecture(body.document,key);}catch{throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');}
+  const free=await wasFree(db,job);
+  const deadline=AbortSignal.timeout(240000);
+  let result:any;try{
+   // An image becomes a numbered observation list first, so the extraction that follows has
+   // real lines to cite and the grounding guarantee is unchanged.
+   let document:string=typeof body.document==='string'?body.document:'',vision;
+   if(fromImage){const read=await transcribeImage(body.image,visionKey,deadline);document=read.document;vision=read.usage;}
+   result=await generateArchitectureViaDeepSeek(document,{deepseek:visionKey,typesafe:typesafeKey},deadline);
+   if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
+  }catch(e:any){
+   // Only validation exhaustion carries usage; anything else failed before the model produced a graph.
+   // The raw model output is deliberately not logged: it is derived from the customer's document.
+   const usage=e?.usage,name=e?.name||'';
+   console.error('generate failed '+JSON.stringify({wallet:wallet.id,job,name,usage,rawLength:typeof e?.raw==='string'?e.raw.length:0}));
+   if(name==='TimeoutError'||name==='AbortError')throw new HttpError(504,'Generation took too long. Your credit has been released. Try a shorter document.');
+   if(!usage)throw new HttpError(503,'Generation is temporarily unavailable. Your credit has been released. Please try again shortly.');
+   throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');
+  }
   if(!await finish(db,job,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
-  job=undefined;return json(result);
+  result.free=free;result.launch=await launchStatus(db,wallet.id);
+  const completed=job;job=undefined;
+  // Replay is a convenience. A generation that succeeded is never failed because storing it did not.
+  try{await saveResult(db,completed,wallet.id,String(body.requestId),JSON.stringify(result));}catch(e){console.error('result not stored for replay '+JSON.stringify({wallet:wallet.id,job:completed,detail:e instanceof Error?e.message:String(e)}));}
+  return json(result);
  }catch(e){if(job){try{await finish(database(),job,false);}catch{/* Lease cleanup releases the reservation after five minutes. */}}return failure(e);}
 }

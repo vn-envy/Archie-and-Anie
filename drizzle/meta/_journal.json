@@ -8,6 +8,20 @@
       "when": 1789590000747,
       "tag": "0000_lush_mentor",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1789634054888,
+      "tag": "0001_past_jasper_sitwell",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790000000000,
+      "tag": "0002_credit_expiry",
+      "breakpoints": true
     }
   ]
 }

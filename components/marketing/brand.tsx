@@ -1,3 +1,6 @@
+/** Two isometric slabs at the angle every icon in the set is drawn at: one lit face, one in
+ *  shade. No interior strokes, so it holds together down to a favicon, and the lower slab takes
+ *  `currentColor` so the mark follows the theme it sits in. */
 export function Brand(){
- return <a className="brand aa-brand" href="#" aria-label="Archie and Anie home"><svg className="aa-logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M8 38V20L24 10 40 20V38H30V29H18V38H8Z" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/><path d="M18 29V21L24 17 30 21V29" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" opacity=".4"/><path d="M8 24H18M30 24H40" stroke="currentColor" strokeWidth="2"/><circle className="aa-logo-packet" cx="40" cy="20" r="5" fill="#8060c9" stroke="white" strokeWidth="2"/></svg><span>archie<span className="brand-and">&</span>anie<span className="brand-dot">.</span></span></a>
+ return <a className="brand aa-brand" href="#" aria-label="Archie and Anie home"><svg className="aa-logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l16 9.2-16 9.2-16-9.2z" fill="#6348c9"/><path className="aa-logo-shade" d="M24 23.6l16 9.2-16 9.2-16-9.2z" fill="currentColor" opacity=".28"/></svg><span>archie<span className="brand-and">&</span>anie<span className="brand-dot">.</span></span></a>
 }

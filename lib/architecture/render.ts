@@ -13,21 +13,246 @@ export function layout(a:Architecture){
  const groupOf=new Map<string,number>();groups.forEach((g,i)=>g.forEach(id=>groupOf.set(id,i)));
  const ranks=new Map<number,number>();function rank(g:number):number{if(ranks.has(g))return ranks.get(g)!;const parents=a.edges.filter(e=>groupOf.get(e.target)===g&&groupOf.get(e.source)!==g).map(e=>groupOf.get(e.source)!);const r=parents.length?1+Math.max(...parents.map(rank)):0;ranks.set(g,r);return r;}
  groups.forEach((_,i)=>rank(i));const max=Math.max(...ranks.values());
- const cols=new Map<number,string[]>();a.nodes.forEach(n=>{const r=ranks.get(groupOf.get(n.id)!)!;const c=max>4?Math.floor(r*4/(max+1)):r;cols.set(c,[...(cols.get(c)||[]),n.id]);});
+ const cols=new Map<number,string[]>();a.nodes.forEach(n=>{const r=ranks.get(groupOf.get(n.id)!)!;const c=max>6?Math.floor(r*6/(max+1)):r;cols.set(c,[...(cols.get(c)||[]),n.id]);});
+ // Rank order alone is arbitrary within a column. Sweep barycentres so neighbours line up and edges stop crossing.
+ const ranked=[...cols.entries()].sort((x,y)=>x[0]-y[0]).map(([,ids])=>ids);
+ const rankOf=new Map<string,number>();ranked.forEach((ids,i)=>ids.forEach(id=>rankOf.set(id,i)));
+ const pos=new Map<string,number>();ranked.forEach(ids=>ids.forEach((id,i)=>pos.set(id,i)));
+ const near=new Map<string,string[]>();a.nodes.forEach(n=>near.set(n.id,[]));
+ a.edges.forEach(e=>{near.get(e.source)!.push(e.target);near.get(e.target)!.push(e.source);});
+ for(let sweep=0;sweep<4;sweep++)for(let i=0;i<ranked.length;i++){
+  const forward=sweep%2===0,k=forward?i:ranked.length-1-i,ref=forward?k-1:k+1;
+  if(ref<0||ref>=ranked.length)continue;
+  const bary=new Map<string,number>();
+  for(const id of ranked[k]){const peers=near.get(id)!.filter(m=>rankOf.get(m)===ref);
+   bary.set(id,peers.length?peers.reduce((sum,m)=>sum+pos.get(m)!,0)/peers.length:pos.get(id)!);}
+  ranked[k]=[...ranked[k]].sort((x,y)=>bary.get(x)!-bary.get(y)!);
+  ranked[k].forEach((id,j)=>pos.set(id,j));
+ }
+ // Placement. Columns are global so a rank still reads left to right, while rows are grouped
+ // into bands: one per top-level region, its child regions occupying contiguous row blocks
+ // inside it. That is what lets a region be drawn as one clean rectangle around its members.
+ // The flat path keeps its original 350 pitch: every existing diagram is tuned against it, and
+ // tightening it silently cost five edge labels. Banded diagrams sit closer because regions
+ // already separate them.
+ const COL=330,ROW=350,BAND_ROW=318,BLOCK_GAP=0.22,BAND_GAP=0.3,LANE_CAP=6;
+ // Without regions, keep the original placement: splitting a wide rank into several columns
+ // measurably reduces crossings, and every existing diagram is tuned against it. Region layout
+ // cannot use it, because a rank split across columns would not sit inside one clean rectangle.
+ if(!(a.boundaries||[]).length){
+  const flat=new Map<string,{x:number;y:number}>();
+  let column=0;ranked.forEach(ids=>{for(let start=0;start<ids.length;start+=3){const group=ids.slice(start,start+3);const col=column++;
+   group.forEach((id,row)=>flat.set(id,{x:col*COL,y:(row-(group.length-1)/2)*ROW}));}});
+  const fx=[...flat.values()].map(p=>p.x),fy=[...flat.values()].map(p=>p.y);
+  const fMinX=Math.min(...fx)-170,fMinY=Math.min(...fy)-220;
+  return {points:flat,boxes:[] as {id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[],
+   width:Math.max(...fx)-fMinX+170,height:Math.max(...fy)-fMinY+210,minX:fMinX,minY:fMinY};
+ }
+
+ const colOf=new Map<string,number>();ranked.forEach((ids,c)=>ids.forEach(id=>colOf.set(id,c)));
+ const order=new Map<string,number>();ranked.forEach(ids=>ids.forEach((id,i)=>order.set(id,i)));
+ const parentOf=new Map<string,string>();for(const b of a.boundaries||[])for(const id of b.nodeIds)parentOf.set(id,b.id);
+ const byId=new Map((a.boundaries||[]).map(b=>[b.id,b]));
+ const rootOf=(id:string)=>{const b=byId.get(parentOf.get(id)||'');return b?(b.parent||b.id):'';};
+ const childOf=(id:string)=>{const b=byId.get(parentOf.get(id)||'');return b&&b.parent?b.id:'';};
+ // Bands in first-appearance order, ungrouped components first.
+ const bandIds:string[]=[''];for(const n of a.nodes){const r=rootOf(n.id);if(r&&!bandIds.includes(r))bandIds.push(r);}
+ const rows=new Map<string,number>(),lane=new Map<string,number>();
+ const span=new Map<string,{top:number;height:number}>();
+ const blockKeyOf=(id:string)=>rootOf(id)+'\u0000'+childOf(id);
+ const regions:{id:string;label:string;depth:number;c0:number;c1:number;r0:number;r1:number}[]=[];
+ let cursor=0;
+ for(const band of bandIds){
+  const members=a.nodes.filter(n=>rootOf(n.id)===band).map(n=>n.id);
+  if(!members.length)continue;
+  // Bands stack vertically, so rows are the scarce dimension and lanes are nearly free. Stack a
+  // rank's members only as far as it takes to keep the band within LANE_CAP lanes; otherwise a
+  // two-component region becomes a tall thin box with the rest of the canvas empty beside it.
+  const slots=new Map<string,number>();
+  for(const id of members){const k=childOf(id)+'\u0000'+colOf.get(id);slots.set(k,(slots.get(k)||0)+1);}
+  const lanesAt=(h:number)=>[...slots.values()].reduce((sum,v)=>sum+Math.ceil(v/h),0);
+  let tall=1;while(tall<3&&lanesAt(tall)>LANE_CAP)tall++;
+  const bandTop=cursor;let bandBottom=cursor,nextLane=0;
+  const blocks:string[]=[''];for(const id of members){const c=childOf(id);if(c&&!blocks.includes(c))blocks.push(c);}
+  for(const block of blocks){
+   const inBlock=members.filter(id=>childOf(id)===block);
+   if(!inBlock.length)continue;
+   const blockTop=cursor;let tallest=0;const used:number[]=[];const inThis:string[]=[];
+   for(const c of [...new Set(inBlock.map(id=>colOf.get(id)!))].sort((x,y)=>x-y)){
+    const here=inBlock.filter(id=>colOf.get(id)===c).sort((x,y)=>order.get(x)!-order.get(y)!);
+    for(let start=0;start<here.length;start+=tall){
+     const chunk=here.slice(start,start+tall),at=nextLane++;
+     chunk.forEach((id,i)=>{rows.set(id,blockTop+i);lane.set(id,at);inThis.push(id);});
+     tallest=Math.max(tallest,chunk.length);used.push(at);
+    }
+   }
+   span.set(blockKeyOf(inThis[0]),{top:blockTop,height:tallest});
+   if(block) regions.push({id:block,label:byId.get(block)!.label,depth:1,c0:Math.min(...used),c1:Math.max(...used),r0:blockTop,r1:blockTop+tallest-1});
+   bandBottom=blockTop+tallest-1;cursor=blockTop+tallest+(block?BLOCK_GAP:0);
+  }
+  if(band){const cs=members.map(id=>lane.get(id)!);
+   regions.push({id:band,label:byId.get(band)!.label,depth:0,c0:Math.min(...cs),c1:Math.max(...cs),r0:bandTop,r1:bandBottom});}
+  cursor+=BAND_GAP;
+ }
+ // The barycentre sweep above ran on the flat layout, before banding existed, so the ordering it
+ // produced no longer matches where anything actually sits. Re-sweep against real rows: within one
+ // lane of one block, put each component nearest the average row of what it connects to.
+ const cells=new Map<string,string[]>();
+ for(const n of a.nodes){const k=blockKeyOf(n.id)+'\u0000'+lane.get(n.id);cells.set(k,[...(cells.get(k)||[]),n.id]);}
+ for(let sweep=0;sweep<6;sweep++)for(const [key,ids] of cells){
+  const block=span.get(key.slice(0,key.lastIndexOf('\u0000')));
+  if(!block)continue;
+  const pull=new Map(ids.map(id=>{
+   const peers=near.get(id)!.filter(m=>rows.has(m));
+   return [id,peers.length?peers.reduce((sum,m)=>sum+rows.get(m)!,0)/peers.length:rows.get(id)!];
+  }));
+  // Every row the block owns is available, so a lone component can drop towards what it connects
+  // to instead of being pinned to the top of its band.
+  const free=new Set(Array.from({length:block.height},(_,i)=>block.top+i));
+  for(const id of [...ids].sort((x,y)=>pull.get(x)!-pull.get(y)!)){
+   let best=block.top,gap=Infinity;
+   for(const row of free){const d=Math.abs(row-pull.get(id)!);if(d<gap){gap=d;best=row;}}
+   free.delete(best);rows.set(id,best);
+  }
+ }
+ // Lane order inside a band came from the flat barycentre sweep, which ran before banding existed —
+ // the same staleness the row sweep above fixes, on the other axis. Sweep it hierarchically: lanes
+ // move within their block and blocks move within their band, so a child region stays one
+ // contiguous rectangle however far its lanes travel.
+ for(let sweep=0;sweep<6;sweep++)for(const band of bandIds){
+  const members=a.nodes.filter(n=>rootOf(n.id)===band&&lane.has(n.id)).map(n=>n.id);
+  if(members.length<2)continue;
+  const inLane=new Map<number,string[]>();
+  for(const id of members)inLane.set(lane.get(id)!,[...(inLane.get(lane.get(id)!)||[]),id]);
+  const bary=(ids:string[])=>{const peers=ids.flatMap(id=>near.get(id)!).filter(m=>lane.has(m));
+   return peers.length?peers.reduce((sum,m)=>sum+lane.get(m)!,0)/peers.length:lane.get(ids[0])!;};
+  const grouped=new Map<string,number[]>();
+  for(const [at,ids] of inLane){const k=childOf(ids[0]);grouped.set(k,[...(grouped.get(k)||[]),at]);}
+  const ordered=[...grouped.values()].map(lanes=>{
+   const sorted=[...lanes].sort((x,y)=>bary(inLane.get(x)!)-bary(inLane.get(y)!));
+   return {sorted,pull:sorted.reduce((sum,at)=>sum+bary(inLane.get(at)!),0)/sorted.length};
+  }).sort((x,y)=>x.pull-y.pull);
+  let at=0;for(const blk of ordered)for(const was of blk.sorted){for(const id of inLane.get(was)!)lane.set(id,at);at++;}
+ }
+ // Close up every column and row nothing stands in. The sweep above leaves gaps behind, and a
+ // region stretched across empty positions is mostly air.
+ const squash=(vals:number[])=>{const u=[...new Set(vals)].sort((x,y)=>x-y);return new Map(u.map((v,i)=>[v,i]));};
+ const dense=squash([...lane.values()]);for(const [id,v] of lane)lane.set(id,dense.get(v)!);
+ // Compact rows inside each band, then restack the bands with the gap intact. Squashing across
+ // bands would flatten that gap and leave an outsider's caption lying on a region border.
+ let floorAt=0;
+ for(const band of bandIds){
+  const ids=a.nodes.filter(n=>rootOf(n.id)===band).map(n=>n.id).filter(id=>rows.has(id));
+  if(!ids.length)continue;
+  // Compact inside each block, then restack the blocks with BLOCK_GAP intact — for the same reason
+  // the bands keep theirs. Squashing straight across the band flattens the gap between two sibling
+  // regions, and their plinths then overlap at the corner.
+  const firstRow=(block:string)=>Math.min(...ids.filter(id=>childOf(id)===block).map(id=>rows.get(id)!));
+  const blocks=[...new Set(ids.map(id=>childOf(id)))].sort((x,y)=>firstRow(x)-firstRow(y));
+  let at=floorAt;
+  for(const block of blocks){
+   const mine=ids.filter(id=>childOf(id)===block);
+   const inBlock=squash(mine.map(id=>rows.get(id)!));
+   mine.forEach(id=>rows.set(id,at+inBlock.get(rows.get(id)!)!));
+   at+=inBlock.size+(block?BLOCK_GAP:0);
+  }
+  floorAt=at+BAND_GAP;
+ }
+ // Bands are laid out independently, so a two-component region hugs the left edge while the widest
+ // band fills the canvas — a staircase with half the frame empty. Centre each band on the widest one,
+ // in whole lanes so the routing channels stay aligned. Long edges between bands then travel through
+ // the middle of the diagram rather than around one side of it.
+ const spanOf=(band:string)=>{const ids=a.nodes.filter(n=>rootOf(n.id)===band&&lane.has(n.id));
+  return ids.length?Math.max(...ids.map(n=>lane.get(n.id)!))+1:0;};
+ const widest=Math.max(...bandIds.map(spanOf));
+ for(const band of bandIds){
+  const ids=a.nodes.filter(n=>rootOf(n.id)===band&&lane.has(n.id)).map(n=>n.id);
+  const shift=Math.round((widest-spanOf(band))/2);
+  if(ids.length&&shift)ids.forEach(id=>lane.set(id,lane.get(id)!+shift));
+ }
+ // A region is sized from where its members actually ended up, not from the rows its block reserved.
+ for(const r of regions){
+  const own=new Set(byId.get(r.id)!.nodeIds);
+  for(const kid of (a.boundaries||[]).filter(b=>b.parent===r.id))kid.nodeIds.forEach(id=>own.add(id));
+  const mine=[...own].filter(id=>lane.has(id));
+  if(!mine.length)continue;
+  r.c0=Math.min(...mine.map(id=>lane.get(id)!));r.c1=Math.max(...mine.map(id=>lane.get(id)!));
+  r.r0=Math.min(...mine.map(id=>rows.get(id)!));r.r1=Math.max(...mine.map(id=>rows.get(id)!));
+ }
  const points=new Map<string,{x:number;y:number}>();
- let column=0;[...cols.entries()].sort((a,b)=>a[0]-b[0]).forEach(([,ids])=>{for(let start=0;start<ids.length;start+=3){const group=ids.slice(start,start+3);const col=column++;group.forEach((id,row)=>points.set(id,{x:col*330,y:(row-(group.length-1)/2)*350}));}});
- const xs=[...points.values()].map(p=>p.x),ys=[...points.values()].map(p=>p.y);const minX=Math.min(...xs)-170,minY=Math.min(...ys)-220;
- return {points,width:Math.max(...xs)-minX+170,height:Math.max(...ys)-minY+210,minX,minY};
+ a.nodes.forEach(n=>points.set(n.id,{x:(lane.get(n.id)??0)*COL,y:(rows.get(n.id)??0)*BAND_ROW}));
+ // A region is only drawn when it truly encloses its own members and nothing else.
+ const boxes=regions.map(r=>{
+  const pad=r.depth?34:56,top=r.depth?70:84;
+  const x=r.c0*COL-165-pad,y=r.r0*BAND_ROW-118-top,w=(r.c1-r.c0)*COL+330+pad*2,h=(r.r1-r.r0)*BAND_ROW+250+top+pad;
+  return {id:r.id,label:r.label,depth:r.depth,x,y,w,h};
+ }).sort((x,y)=>x.depth-y.depth).filter(box=>{
+  const own=new Set((byId.get(box.id)!.nodeIds));
+  const kids=(a.boundaries||[]).filter(b=>b.parent===box.id).flatMap(b=>b.nodeIds);
+  kids.forEach(id=>own.add(id));
+  // A component is more than its centre: its icon and caption must clear the region too, or an
+  // outsider's label ends up sitting on the border.
+  return !a.nodes.some(n=>{if(own.has(n.id))return false;const p=points.get(n.id)!;
+   return p.x+104>box.x&&p.x-104<box.x+box.w&&p.y+156>box.y&&p.y-126<box.y+box.h;});
+ });
+ const xs=[...points.values()].map(p=>p.x),ys=[...points.values()].map(p=>p.y);
+ let minX=Math.min(...xs)-170,minY=Math.min(...ys)-220;
+ let maxX=Math.max(...xs)+170,maxY=Math.max(...ys)+210;
+ for(const b of boxes){minX=Math.min(minX,b.x-30);minY=Math.min(minY,b.y-30);maxX=Math.max(maxX,b.x+b.w+30);maxY=Math.max(maxY,b.y+b.h+30);}
+ return {points,boxes,width:maxX-minX,height:maxY-minY,minX,minY};
 }
 function lines(text:string,max=21){const words=text.split(/\s+/),out:string[]=[''];for(const word of words){const last=out.length-1;if((out[last]+' '+word).trim().length>max&&out[last])out.push(word);else out[last]+=(out[last]?' ':'')+word;}if(out.length>3)out[2]=out[2].replace(/[.,;:]$/,'')+'…';return out.slice(0,3);}
+// Routed paths come back as M/H/V strings; read them back to place a label on the longest run.
+function pathPoints(d:string){const t=d.split(' ');const pts=[{x:parseFloat(t[0].slice(1)),y:parseFloat(t[1])}];
+ for(let i=2;i<t.length;i++){const last=pts[pts.length-1],v=parseFloat(t[i].slice(1));pts.push(t[i][0]==='H'?{x:v,y:last.y}:{x:last.x,y:v});}return pts;}
+export type Placed={cx:number;cy:number;w:number;h:number};
+export const hits=(a:Placed,b:Placed)=>Math.abs(a.cx-b.cx)<(a.w+b.w)/2&&Math.abs(a.cy-b.cy)<(a.h+b.h)/2;
+// Candidates along every run long enough to hold the plate, longest run first, so a blocked
+// midpoint can slide along its own edge before the label is given up entirely.
+export function labelAnchors(d:string,text:string){
+ if(!text)return [];const pts=pathPoints(d),width=text.length*5.6+14,out:{x:number;y:number;width:number;len:number}[]=[];
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);
+  if(len<width+18)continue;
+  for(const at of [0.5,0.34,0.66])out.push({x:a.x+(b.x-a.x)*at,y:a.y+(b.y-a.y)*at,width,len});}
+ return out.sort((p,q)=>q.len-p.len);}
 export function renderSvg(a:Architecture,o:RenderOptions={}){
- const {points,width,height:baseHeight,minX,minY}=layout(a);const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);const height=baseHeight+Math.ceil(4/legendCols)*24+Math.ceil(4/packetCols)*24+45;const accent=/^#[0-9a-f]{6}$/i.test(o.accent||'')?o.accent!:'#7861db';const dark=!!o.dark;const bg=dark?'#171923':'#f8f9fc',fg=dark?'#edf0fb':'#252838',muted=dark?'#959bb3':'#6e7588',edge=dark?'#41465d':'#c9cede',top=dark?'#30364b':'#ffffff',left=dark?'#24293c':'#e9edf5',right=dark?'#1e2334':'#dfe5f0';
- const flow=a.flows.find(f=>f.id===o.flowId)||a.flows[0];const selected=flow?.edgeIds||[];const duration=Math.max(6,selected.length*2.6+1)/(o.speed||1);const animated=!!o.animated;const frame=selected.length+.4;
+ const {points,boxes,width,height:baseHeight,minX,minY}=layout(a);
+ // Advertise only what the image contains. Packets exist solely in the animation, so a static
+ // export that lists four packet shapes is describing something the viewer cannot see.
+ const shownFamilies=Object.entries(families).filter(([id])=>a.nodes.some(n=>catalog[nodeIcon(n)].family===id));
+ const shownPackets=o.animated?Object.entries(packetRoles).filter(([id])=>a.edges.some(e=>e.kind===id)):[];
+ const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);
+ const familyRows=Math.ceil(shownFamilies.length/legendCols),packetRows=Math.ceil(shownPackets.length/packetCols);
+ const height=baseHeight+familyRows*24+(packetRows?packetRows*24+12:0)+33;const accent=/^#[0-9a-f]{6}$/i.test(o.accent||'')?o.accent!:'#7861db';const dark=!!o.dark;const bg=dark?'#171923':'#f8f9fc',fg=dark?'#edf0fb':'#252838',muted=dark?'#959bb3':'#6e7588',edge=dark?'#41465d':'#c9cede',top=dark?'#30364b':'#ffffff',left=dark?'#24293c':'#e9edf5',right=dark?'#1e2334':'#dfe5f0';
+ const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];const selected=flow?.edgeIds||[];const duration=Math.max(6,selected.length*2.6+1)/(o.speed||1);const animated=!!o.animated;const frame=selected.length+.4;
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="img" aria-labelledby="diagram-title diagram-desc" style="max-width:100%;height:auto"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
  `<defs><filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feGaussianBlur stdDeviation="9"/></filter><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${edge}" stroke-width="1.4"/></marker><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${dark?'#363b4c':'#d8dce7'}"/></pattern></defs><style>text{font-family:Inter,Arial,sans-serif}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
- const paths=routeEdges(a,points);
- a.edges.forEach(e=>{parts.push(`<path data-edge="${escapeXml(e.id)}" id="edge-${escapeXml(e.id)}" d="${paths.get(e.id)}" fill="none" stroke="${edge}" stroke-width="1.6" ${e.inferred?'stroke-dasharray="5 5"':''} marker-end="url(#arrow)"><title>${escapeXml(e.label)}${e.inferred?' (inferred)':''}</title></path>`);});
+ // Regions are drawn first, behind every connection and component: a surface the components
+ // stand on rather than a box drawn over them. Neutral, one shade deeper when nested, and the
+ // same six-unit extrusion the icons use so it belongs to the same material system.
+ for(const box of boxes){
+  const face=dark?(box.depth?'#1d2231':'#1a1f2c'):(box.depth?'#f1f3f9':'#f4f6fb');
+  const side=dark?'#12161f':'#e4e8f2',line=dark?(box.depth?'#3a4157':'#333a4d'):(box.depth?'#d3d9e8':'#dde2ee');
+  const tag=dark?'#7d879e':'#9aa2b6';
+  parts.push(`<g data-region="${escapeXml(box.id)}" data-depth="${box.depth}">`+
+   `<path d="M${box.x+6} ${box.y+4}h${box.w}v${box.h}h${-box.w}Z" fill="${side}"/>`+
+   `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="18" fill="${face}" stroke="${line}" stroke-width="1.5"/>`+
+   `<path d="M${box.x} ${box.y+34}h${box.w}" stroke="${line}" stroke-width="1" stroke-opacity=".55"/>`+
+   `<text x="${box.x+20}" y="${box.y+23}" font-size="11" letter-spacing="1.3" fill="${tag}">${escapeXml(box.label.toUpperCase())}</text></g>`);
+ }
+ const routeStats={fallbacks:[] as string[]};const paths=routeEdges(a,points,routeStats);
+ a.edges.forEach(e=>{parts.push(`<path data-edge="${escapeXml(e.id)}" id="edge-${escapeXml(e.id)}"${routeStats.fallbacks.includes(e.id)?' data-fallback="1"':''} d="${paths.get(e.id)}" fill="none" stroke="${edge}" stroke-width="1.6" ${e.inferred?'stroke-dasharray="5 5"':''} marker-end="url(#arrow)"><title>${escapeXml(e.label)}${e.inferred?' (inferred)':''}</title></path>`);});
+ // Node captions are reserved first; an edge label that cannot find clear space keeps its tooltip.
+ // Region name tags are reserved too, so an edge label cannot land on one.
+ const taken:Placed[]=boxes.map(b=>({cx:b.x+20+b.label.length*3.4,cy:b.y+19,w:b.label.length*6.8+40,h:30}));
+ taken.push(...a.nodes.flatMap(n=>{const p=points.get(n.id)!,rows=lines(n.label).length;
+  return [{cx:p.x,cy:p.y-4,w:136,h:128},{cx:p.x,cy:p.y+96+(rows-1)*9,w:206,h:46+(rows-1)*18}];}));
+ a.edges.forEach(e=>{
+  const at=labelAnchors(paths.get(e.id)||'',e.label).find(c=>!taken.some(t=>hits({cx:c.x,cy:c.y,w:c.width+10,h:22},t)));
+  if(!at)return;
+  taken.push({cx:at.x,cy:at.y,w:at.width+10,h:22});
+  parts.push(`<g data-edge-label="${escapeXml(e.id)}">${o.transparent?'':`<rect x="${at.x-at.width/2}" y="${at.y-9}" width="${at.width}" height="18" rx="4" fill="${bg}"/>`}<text x="${at.x}" y="${at.y+4}" text-anchor="middle" font-size="11" fill="${muted}">${escapeXml(e.label)}</text></g>`);});
  a.nodes.forEach(n=>{const p=points.get(n.id)!,kind=nodeIcon(n),colors=iconColors(kind,dark),role={...catalog[kind],color:colors.primary};parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" transform="translate(${p.x} ${p.y})"><title>${escapeXml(n.description)} · ${role.label}</title><ellipse cy="45" rx="62" ry="21" fill="${role.color}" opacity=".12" filter="url(#shadow)"/>${iconShape(kind,role.color,colors.secondary,dark)}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${fg}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text><text x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="10" letter-spacing="1.3" fill="${role.color}">${role.label.toUpperCase()}</text></g>`);});
  if(animated){selected.forEach((id,i)=>{
   const path=paths.get(id),e=a.edges.find(e=>e.id===id);if(!path||!e)return;
@@ -42,9 +267,9 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  });}
  const legendY=minY+baseHeight+8;
  parts.push(`<g aria-label="Component and flow legend"><text x="${minX+24}" y="${legendY-12}" font-size="10" fill="${muted}" letter-spacing="1.4">COMPONENT ROLES</text>`);
- Object.entries(families).forEach(([kind,role],i)=>{const x=minX+24+(i%legendCols)*235,y=legendY+Math.floor(i/legendCols)*24;parts.push(`<circle cx="${x+4}" cy="${y}" r="4" fill="${dark?role.dark:role.color}"/><text x="${x+16}" y="${y+4}" font-size="12" fill="${fg}">${escapeXml(role.label)}</text>`);});
- const packetY=legendY+Math.ceil(4/legendCols)*24+12;
- Object.entries(packetRoles).forEach(([kind,role],i)=>{const x=minX+24+(i%packetCols)*(width-48)/packetCols,y=packetY+Math.floor(i/packetCols)*24;parts.push(`<g transform="translate(${x+6} ${y})">${packetShape(kind as keyof typeof packetRoles)}</g><text x="${x+20}" y="${y+4}" font-size="10" fill="${muted}">${escapeXml(role.label)}</text>`);});parts.push('</g>');
+ shownFamilies.forEach(([kind,role],i)=>{const x=minX+24+(i%legendCols)*235,y=legendY+Math.floor(i/legendCols)*24;parts.push(`<circle cx="${x+4}" cy="${y}" r="4" fill="${dark?role.dark:role.color}"/><text x="${x+16}" y="${y+4}" font-size="12" fill="${fg}">${escapeXml(role.label)}</text>`);});
+ const packetY=legendY+familyRows*24+12;
+ shownPackets.forEach(([kind,role],i)=>{const x=minX+24+(i%packetCols)*(width-48)/packetCols,y=packetY+Math.floor(i/packetCols)*24;parts.push(`<g transform="translate(${x+6} ${y})">${packetShape(kind as keyof typeof packetRoles)}</g><text x="${x+20}" y="${y+4}" font-size="10" fill="${muted}">${escapeXml(role.label)}</text>`);});parts.push('</g>');
  parts.push('</svg>');return parts.join('');
 }
 export function renderHtml(a:Architecture,o:RenderOptions={}){
