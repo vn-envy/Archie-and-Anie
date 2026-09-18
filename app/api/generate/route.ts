@@ -1,3 +1,4 @@
+import {generationStream} from '@/lib/security/generation-stream';
 import {generateArchitectureViaDeepSeek} from '@/lib/architecture/generate-deepseek';
 import {transcribeImage} from '@/lib/architecture/transcribe';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
@@ -27,8 +28,11 @@ export async function POST(request:Request){
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
   if((await launchStatus(db,wallet.id)).free)await ipLimit(request,'launch-network',3,86400);
   job=await reserve(db,wallet.id,body.requestId);
+  const reservedJob=job;
   const free=await wasFree(db,job);
-  const deadline=AbortSignal.timeout(240000);
+  return generationStream(async signal=>{
+  try{
+  const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
   let result:any;try{
    // An image becomes a numbered observation list first, so the extraction that follows has
    // real lines to cite and the grounding guarantee is unchanged.
@@ -45,11 +49,13 @@ export async function POST(request:Request){
    if(!usage)throw new HttpError(503,'Generation is temporarily unavailable. Your credit has been released. Please try again shortly.');
    throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');
   }
-  if(!await finish(db,job,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
+  if(!await finish(db,reservedJob,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
   result.free=free;result.launch=await launchStatus(db,wallet.id);
-  const completed=job;job=undefined;
+  const completed=reservedJob;job=undefined;
   // Replay is a convenience. A generation that succeeded is never failed because storing it did not.
   try{await saveResult(db,completed,wallet.id,String(body.requestId),JSON.stringify(result));}catch(e){console.error('result not stored for replay '+JSON.stringify({wallet:wallet.id,job:completed,detail:e instanceof Error?e.message:String(e)}));}
-  return json(result);
+  return result;
+  }catch(e){if(job){try{await finish(db,job,false);}catch{}}return await failure(e).json();}
+  },request.signal);
  }catch(e){if(job){try{await finish(database(),job,false);}catch{/* Lease cleanup releases the reservation after five minutes. */}}return failure(e);}
 }

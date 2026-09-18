@@ -8,9 +8,9 @@ const until=(ms:number)=>new Date(ms).toLocaleDateString(undefined,{day:'numeric
 type Status={enabled:boolean;checkout?:boolean;hasWallet:boolean;balance:number;free?:number;remaining?:number;expires?:number|null;backedUp?:boolean;siteKey:string};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
 declare global{interface Window{turnstile?:Turnstile;}}
-export function CreditWallet({open,onOpenChange,onBalance}:{open:boolean;onOpenChange:(value:boolean)=>void;onBalance:(value:number)=>void}){
+export function CreditWallet({open,onOpenChange,onBalance}:{open:boolean;onOpenChange:(value:boolean)=>void;onBalance:(value:number,free:number)=>void}){
  const [status,setStatus]=useState<Status|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[recovery,setRecovery]=useState(''),[restore,setRestore]=useState(''),[token,setToken]=useState(''),[challengeVersion,setChallengeVersion]=useState(0),[checkout,setCheckout]=useState('');const widget=useRef<HTMLDivElement>(null);
- async function refresh(){setError('');try{const r=await fetch('/api/wallet');const data=await r.json() as Status & {error?:string};if(!r.ok)throw new Error(data.error);setStatus(data);onBalance(data.balance);}catch(e){setError(e instanceof Error?e.message:'Could not load wallet.');}}
+ async function refresh(){setError('');try{const r=await fetch('/api/wallet');const data=await r.json() as Status & {error?:string};if(!r.ok)throw new Error(data.error);setStatus(data);onBalance(data.balance,data.free||0);}catch(e){setError(e instanceof Error?e.message:'Could not load wallet.');}}
  useEffect(()=>{if(open)void refresh();},[open]);
  useEffect(()=>{
   if(!open||!status?.siteKey||!widget.current)return;
