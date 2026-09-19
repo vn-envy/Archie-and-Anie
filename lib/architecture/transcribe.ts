@@ -22,7 +22,7 @@ export function deepseekCost(input: number, cached: number, output: number, now 
 
 export const SYSTEM = `You transcribe a hand-drawn or screenshotted diagram into a plain observation list. You are reading, not designing.
 
-Output one observation per line, as a bare list with no numbering, no bullets, no markdown and no commentary. Each line must stand alone and describe exactly one thing you can see.
+Write observations in English, preserving quoted labels verbatim in their original language. Output one observation per line, as a bare list with no numbering, no bullets, no markdown and no commentary. Each line must stand alone and describe exactly one thing you can see.
 
 Record, in this order: every labelled box or node and the text written in it, verbatim; every connector, naming the two things it joins and which way any arrowhead points; every visible grouping, container, swimlane or boundary and what sits inside it; and any legend or annotation text.
 

@@ -1,6 +1,7 @@
 'use client';
-import {useMemo} from 'react';
+import {useMemo,useState} from 'react';
 import {ArrowRight,Code2,FileImage,PenTool,Check,ArrowUpRight} from 'lucide-react';
+import type {Architecture} from '@/lib/architecture/model';
 import {sample} from '@/lib/architecture/sample';
 import {renderHtml} from '@/lib/architecture/render';
 import {iconShape} from '@/lib/architecture/shapes';
@@ -9,27 +10,24 @@ import {plans,launch} from '@/lib/commerce/offer';
 
 function RoleIcon({id}:{id:IconId}){const colors=iconColors(id,false);return <svg viewBox="-65 -65 130 130" aria-hidden="true" dangerouslySetInnerHTML={{__html:iconShape(id,colors.primary,colors.secondary,false)}}/>}
 export function HomepageHero(){
- const demo=useMemo(()=>{
-  const ids=['browser','api','queue','worker','db'];const edgeIds=['upload','enqueue','consume','write'];
-  const architecture={...sample,title:'From upload to insight',nodes:ids.map(id=>sample.nodes.find(n=>n.id===id)!),edges:sample.edges.filter(e=>edgeIds.includes(e.id)),flows:[{id:'demo',label:'A simplified document pipeline',description:'Upload, queue, process, save.',edgeIds}]};
-  return renderHtml(architecture,{flowId:'demo'}).replace('</style>','html,body{height:100%;overflow:hidden}main{height:100%;display:flex;flex-direction:column;max-width:none}svg{flex:1;min-height:0;width:100%;height:calc(100% - 56px)}footer{box-sizing:border-box;min-height:56px;border-top:1px solid #e4e6ed;font-size:12px}footer button{font-size:12px;white-space:nowrap}@media(max-width:500px){footer{padding:10px 12px}footer span{max-width:60%}}</style>');
- },[]);
- return <>
- <section className="launch-hero" aria-labelledby="launch-title">
-  <div className="hero-copy"><div><p className="launch-eyebrow"><span/> FOR THE THINGS YOU BUILD BEHIND THE SCENES</p><h1 id="launch-title">Your backend<br/>deserves a <em>frontend.</em></h1></div><div className="hero-aside"><p>Great systems shouldn’t live as seven grey boxes in a forgotten README.</p><p>Turn your architecture into a diagram people can follow. Then put it anywhere.</p><div className="hero-actions"><a className="launch-button" href="#studio">Bring yours to life <ArrowRight size={17}/></a><a className="quiet-link" href="#pricing">Your first one is free <ArrowUpRight size={14}/></a></div><span className="hero-footnote">No account. Three exports. A little more “oh, I get it.”</span></div></div>
-  <div className="hero-demo" id="in-motion"><div className="demo-topline"><span><i/> THIS IS THE OUTPUT. ALREADY IN MOTION.</span><span>01 / DOCUMENT PIPELINE</span></div><div className="hero-viewport" tabIndex={0} role="region" aria-label="Live diagram. Scroll horizontally on small screens to follow the flow."><iframe title="Live architecture animation: document upload to storage" srcDoc={demo} sandbox="allow-scripts"/></div><div className="demo-caption"><span>Follow the packet. Each stop tells its part of the story.</span><a href="#studio">Try the controls <ArrowRight size={14}/></a></div></div>
-  <div className="proof-strip"><span>Tested with architecture documents from</span><div><b>Deno</b><b>Tauri</b><b>rust-analyzer</b><b>Lettuce</b><b>Prometheus</b></div><small>Open-source examples, not endorsements.</small></div>
- </section>
- <section className="how-strip" aria-label="How it works"><div><span>01</span><p><strong>Bring the blueprint.</strong> Upload Markdown or paste a public GitHub link.</p></div><div><span>02</span><p><strong>Give it a once-over.</strong> Review the connections, labels, and source evidence.</p></div><div><span>03</span><p><strong>Take it with you.</strong> Export a vector, an image, and a working animation.</p></div></section>
- </>;
+ const [dark,setDark]=useState(false),[speed,setSpeed]=useState(1),[chosen,setChosen]=useState('pipeline'),[architecture,setArchitecture]=useState(sample),[error,setError]=useState('');
+ const demo=useMemo(()=>renderHtml(architecture,{dark,speed}).replace('</style>','html,body{height:100%;overflow:hidden}main{height:100%;display:flex;flex-direction:column;max-width:none}svg{flex:1;min-height:0;width:100%}footer{font-size:12px;flex-shrink:0}</style>'),[architecture,dark,speed]);
+ async function choose(id:string){setError('');if(id==='pipeline'){setArchitecture(sample);setChosen(id);return;}try{const r=await fetch(`/examples/${id}${['tauri','prometheus'].includes(id)?'-detailed':''}.json`);if(!r.ok)throw Error();const data=await r.json() as {architecture:Architecture};setArchitecture(data.architecture);setChosen(id);}catch{setError('Could not load this example. Please try again.');}}
+ return <section className="launch-hero" aria-labelledby="launch-title">
+ <div className="hero-split"><div className="hero-copy"><p className="launch-eyebrow">Isometric architecture diagrams</p><h1 id="launch-title">Paste a repo.<br/>Get a diagram<br/>that moves.</h1><p className="hero-description">A GitHub link or a Markdown file. About a minute later you have a vector, an image, and one HTML file that animates anywhere you put it.</p><div className="hero-actions"><a className="launch-button" href="#studio">Make mine — free</a><a className="outline-link" href="#how">See how it works</a></div><dl className="hero-facts"><div><dt>Input</dt><dd>Repo · Markdown</dd></div><div><dt>Time</dt><dd>About a minute; larger documents vary</dd></div><div><dt>Output</dt><dd>SVG · PNG 2400px · animated HTML</dd></div><div><dt>Today</dt><dd>First <b>2,000</b> free, one per wallet</dd></div><div><dt>After</dt><dd>As low as 16 cents per generation<small>125 for $19.99 when packs open</small></dd></div></dl></div>
+ <div className="hero-demo"><iframe title="Live architecture export" srcDoc={demo} sandbox="allow-scripts"/><p className="demo-caption">This is the export, playing · {architecture.title}</p><div className="demo-controls"><span>Canvas</span>{[false,true].map(v=><button key={String(v)} aria-pressed={dark===v} onClick={()=>setDark(v)}>{v?'Dark':'Light'}</button>)}<span>Speed</span>{[.5,1,1.5,2].map(v=><button key={v} aria-pressed={speed===v} onClick={()=>setSpeed(v)}>{v}×</button>)}</div></div></div>
+ <div className="hero-examples"><p className="launch-eyebrow">Try another one</p><div>{[['pipeline','Document pipeline'],['cluster-pipeline','Cluster boundaries'],['tauri','Tauri'],['prometheus','Prometheus'],['dify-ux-flow','Dify workflow']].map(([id,label])=><button key={id} aria-pressed={chosen===id} onClick={()=>void choose(id)}>{label}</button>)}</div>{error&&<p role="alert">{error}</p>}</div>
+ <section className="how-strip" id="how" aria-label="How it works"><div><span>1</span><p><strong>Bring it.</strong> Paste a public repo link or drop an architecture.md.</p></div><div><span>2</span><p><strong>Review it.</strong> Check components, connections and citations against your own words.</p></div><div><span>3</span><p><strong>Take it away.</strong> SVG for Figma, PNG for the deck, HTML that plays with nothing installed.</p></div></section>
+ </section>;
 }
 export function HomepageDetails({onPurchase}:{onPurchase:()=>void}){
  return <>
- <section className="outcomes" id="why"><div className="section-heading"><p className="launch-eyebrow">GOOD WORK DESERVES A GOOD EXPLANATION</p><h2>For your next<br/><em>“here’s how it works.”</em></h2></div><div className="outcome-grid">
- <article><RoleIcon id="dashboard"/><span className="audience">PRODUCT DESIGNERS</span><h3>The brief: “Show the backend.”<br/>The attachment: 12 pages.</h3><p>Start with a diagram you can put in your design. Keep the SVG sharp, from a tiny feature panel to the big reveal.</p><span className="outcome-format"><PenTool size={15}/> SVG → your design canvas</span></article>
- <article><RoleIcon id="runtime"/><span className="audience">FRONTEND DEVELOPERS</span><h3>“Can we make this move?”<br/>Already handled.</h3><p>Download the self-contained animation and embed it. No animation library to install. No API call every time it plays.</p><span className="outcome-format"><Code2 size={15}/> HTML → your website</span></article>
- <article><RoleIcon id="gateway"/><span className="audience">FOUNDERS & BUILDERS</span><h3>Less “it’s complicated.”<br/>More “let me show you.”</h3><p>Show customers what happens after the click. Give the infrastructure that makes your product work a speaking part.</p><span className="outcome-format"><FileImage size={15}/> PNG → your next deck</span></article>
- </div></section>
+ <section className="outcomes" id="why"><div className="section-heading"><p className="launch-eyebrow">Who it is for</p><p>Four people with the same problem: the system is real, and the picture of it is not.</p></div><div className="outcome-grid">{[
+ ['01','Vibe coders','You shipped it. You never drew it.','An app built over a weekend. A queue, Postgres, an S3 bucket. It works, and the only record of how is the chat history. Bring the architecture document and get the diagram you skipped.'],
+ ['02','Solo builders','No design team. Still needs to look like there was one.','One person, four services, a README that explains it and nothing that shows it. Give your docs a diagram people can follow.'],
+ ['03','Product & web designers','The brief says “show the backend”. The attachment is twelve pages.','Take the SVG into Figma. Keep it sharp from a small feature panel to a full-width header.'],
+ ['04','Founders','Slide nine is “architecture”.','A photographed whiteboard reads as unfinished. A forty-box chart reads as unfocused. Show the components that explain what your product does.']
+ ].map(([n,role,title,description])=><article key={n}><span className="audience"><b>{n}</b> {role}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
  <section className="credit-pricing" id="pricing" aria-labelledby="pricing-title"><div className="section-heading"><p className="launch-eyebrow">LAUNCH DAY</p><h2 id="pricing-title">The first {launch.total.toLocaleString()} diagrams<br/><em>are on us.</em></h2><p>One free diagram each, no card, no account. Bring a public repo or an architecture document and take away all three files.</p></div>
  <div className="launch-offer">
   <article className="offer-card">
@@ -41,8 +39,8 @@ export function HomepageDetails({onPurchase}:{onPurchase:()=>void}){
   </article>
   <article className="offer-card offer-quiet">
    <span className="offer-label">AFTERWARDS</span>
-   <h3>Packs of {Object.values(plans).map(p=>p.credits).join(', ')}</h3>
-   <p>Credit packs open after launch week. Nothing to pay today, and nothing to cancel.</p>
+   <h3>As low as 16 cents</h3>
+   <p>Per generation with Pro: 125 for $19.99, usable for 180 days. Packs of 5 and 25 will also be available. Checkout opens after launch; nothing to pay today.</p>
    <span className="coming-soon">Coming soon</span>
   </article>
   <article className="offer-card offer-quiet">

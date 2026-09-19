@@ -22,7 +22,7 @@ export const launch={
  url:'https://x.com/UnCorped',
  /** What a diagram will cost once packs open. Shown so the free run reads as a real price
   *  waived, not as a thing with no value. Never show what a generation costs us. */
- priceAfter:20,
+ priceAfter:16,
 } as const;
 export const cents=(v:number)=>v<100?`${v}¢`:`$${(v/100).toFixed(2)}`;
 export const shareText=(title:string)=>

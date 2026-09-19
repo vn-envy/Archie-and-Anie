@@ -228,18 +228,18 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="img" aria-labelledby="diagram-title diagram-desc" style="max-width:100%;height:auto"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
  `<defs><filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feGaussianBlur stdDeviation="9"/></filter><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${edge}" stroke-width="1.4"/></marker><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${dark?'#363b4c':'#d8dce7'}"/></pattern></defs><style>text{font-family:Inter,Arial,sans-serif}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
- // Regions are drawn first, behind every connection and component: a surface the components
- // stand on rather than a box drawn over them. Neutral, one shade deeper when nested, and the
- // same six-unit extrusion the icons use so it belongs to the same material system.
+ // Region surfaces preserve the layout's reserved header and nesting geometry.
+ // Purple identifies grouping only; component colors continue to communicate roles.
  for(const box of boxes){
-  const face=dark?(box.depth?'#1d2231':'#1a1f2c'):(box.depth?'#f1f3f9':'#f4f6fb');
-  const side=dark?'#12161f':'#e4e8f2',line=dark?(box.depth?'#3a4157':'#333a4d'):(box.depth?'#d3d9e8':'#dde2ee');
-  const tag=dark?'#7d879e':'#9aa2b6';
+  const face=dark?(box.depth?'#28233d':'#201d30'):(box.depth?'#eee9fa':'#f6f3fd');
+  const side=dark?'#13101f':'#ddd4f0',line=dark?'#ad96ed':'#8064bd';
+  const tag=dark?'#eee5ff':'#513780';
   parts.push(`<g data-region="${escapeXml(box.id)}" data-depth="${box.depth}">`+
+   `<title>${escapeXml(box.label)} · ${box.depth?'Nested boundary':'Architecture boundary'}</title>`+
    `<path d="M${box.x+6} ${box.y+4}h${box.w}v${box.h}h${-box.w}Z" fill="${side}"/>`+
-   `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="18" fill="${face}" stroke="${line}" stroke-width="1.5"/>`+
-   `<path d="M${box.x} ${box.y+34}h${box.w}" stroke="${line}" stroke-width="1" stroke-opacity=".55"/>`+
-   `<text x="${box.x+20}" y="${box.y+23}" font-size="11" letter-spacing="1.3" fill="${tag}">${escapeXml(box.label.toUpperCase())}</text></g>`);
+   `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="18" fill="${face}" stroke="${line}" stroke-width="${box.depth?2:2.5}"${box.depth?' stroke-dasharray="8 4"':''}/>`+
+   `<path d="M${box.x+1} ${box.y+34}h${box.w-2}" stroke="${line}" stroke-width="1" stroke-opacity=".65"/>`+
+   `<text x="${box.x+20}" y="${box.y+23}" font-size="11" font-weight="700" letter-spacing="1.3" fill="${tag}">${escapeXml(box.label.toUpperCase())}</text></g>`);
  }
  const routeStats={fallbacks:[] as string[]};const paths=routeEdges(a,points,routeStats);
  a.edges.forEach(e=>{parts.push(`<path data-edge="${escapeXml(e.id)}" id="edge-${escapeXml(e.id)}"${routeStats.fallbacks.includes(e.id)?' data-fallback="1"':''} d="${paths.get(e.id)}" fill="none" stroke="${edge}" stroke-width="1.6" ${e.inferred?'stroke-dasharray="5 5"':''} marker-end="url(#arrow)"><title>${escapeXml(e.label)}${e.inferred?' (inferred)':''}</title></path>`);});
