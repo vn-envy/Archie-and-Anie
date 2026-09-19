@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Archie & Anie — Your backend deserves a frontend",
+  title: "Archie & Anie — Architecture diagrams that move",
   description: "Turn architecture documents into SVG, PNG, and animated isometric diagrams for your website.",
   icons: {
     icon: "/favicon.svg",
