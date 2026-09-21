@@ -3,8 +3,32 @@ import {routeEdges} from './routing.ts';
 import {iconShape,packetShape,packetRoles} from './shapes.ts';
 import {catalog,nodeIcon,iconColors,families} from './icon-catalog.ts';
 export const escapeXml=(s:string)=>s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!));
-export type RenderOptions={animated?:boolean;dark?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean};
-export function layout(a:Architecture){
+export type RenderOptions={animated?:boolean;dark?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean};
+export type Layout={points:Map<string,{x:number;y:number}>;boxes:{id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[];width:number;height:number;minX:number;minY:number};
+export function layout(a:Architecture,positions?:Record<string,{x:number;y:number}>):Layout{
+ if(!a.nodes.length)return {points:new Map<string,{x:number;y:number}>(),boxes:[] as {id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[],width:900,height:560,minX:-450,minY:-280};
+ if(positions&&Object.keys(positions).length){
+  const original=layout(a),points=new Map(original.points);
+  for(const n of a.nodes){const p=positions[n.id];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))points.set(n.id,p);}
+  const boxes=original.boxes.map(b=>{
+   const region=a.boundaries.find(r=>r.id===b.id)!;
+   const own=new Set([...region.nodeIds,...a.boundaries.filter(r=>r.parent===b.id).flatMap(r=>r.nodeIds)]);
+   const ids=[...own].filter(id=>points.has(id)),before=ids.map(id=>original.points.get(id)!),after=ids.map(id=>points.get(id)!);
+   const lo=(ps:{x:number;y:number}[],axis:'x'|'y')=>Math.min(...ps.map(p=>p[axis]));
+   const hi=(ps:{x:number;y:number}[],axis:'x'|'y')=>Math.max(...ps.map(p=>p[axis]));
+   const box={...b,x:b.x+lo(after,'x')-lo(before,'x'),y:b.y+lo(after,'y')-lo(before,'y'),w:b.w+hi(after,'x')-lo(after,'x')-hi(before,'x')+lo(before,'x'),h:b.h+hi(after,'y')-lo(after,'y')-hi(before,'y')+lo(before,'y')};
+   if(a.nodes.some(n=>{const p=points.get(n.id)!;return !own.has(n.id)&&p.x+104>box.x&&p.x-104<box.x+box.w&&p.y+156>box.y&&p.y-126<box.y+box.h;}))throw Error('That position would put an unrelated component inside a boundary. Leave more space between groups.');
+   return box;
+  });
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const b=boxes[i],c=boxes[j];if(a.boundaries.find(r=>r.id===b.id)?.parent===c.id||a.boundaries.find(r=>r.id===c.id)?.parent===b.id)continue;
+   if(b.x<c.x+c.w&&b.x+b.w>c.x&&b.y<c.y+c.h&&b.y+b.h>c.y)throw Error('Group boundaries need more space. Move the component away from the other group.');
+  }
+  const ps=[...points.values()],minX=Math.min(...ps.map(p=>p.x-170),...boxes.map(b=>b.x-30)),minY=Math.min(...ps.map(p=>p.y-220),...boxes.map(b=>b.y-30));
+  const maxX=Math.max(...ps.map(p=>p.x+170),...boxes.map(b=>b.x+b.w+30)),maxY=Math.max(...ps.map(p=>p.y+210),...boxes.map(b=>b.y+b.h+30));
+  return {points,boxes,minX,minY,width:maxX-minX,height:maxY-minY};
+ }
+
  // Condense cycles before ranking so feedback loops cannot cause unbounded layout.
  const adj=new Map(a.nodes.map(n=>[n.id,a.edges.filter(e=>e.source===n.id).map(e=>e.target)]));
  let index=0;const stack:string[]=[];const on=new Set<string>();const idx=new Map<string,number>();const low=new Map<string,number>();const groups:string[][]=[];
@@ -218,9 +242,10 @@ export function labelAnchors(d:string,text:string){
 // Theme, playback speed and export format do not change geometry. Cache per immutable
 // graph so these controls do not repeat the visibility-grid search for every edge.
 const geometryCache=new WeakMap<Architecture,ReturnType<typeof layout>&{paths:Map<string,string>;routeStats:{fallbacks:string[]}}>();
-function geometryFor(a:Architecture){let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};geometryCache.set(a,value);}return value;}
+function geometryFor(a:Architecture,positions?:RenderOptions['positions']){if(positions&&Object.keys(positions).length){const geometry=layout(a,positions),routeStats={fallbacks:[] as string[]};return {...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};}let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};geometryCache.set(a,value);}return value;}
+export function animationDuration(a:Architecture,o:RenderOptions={}){const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];return Math.max(6,(flow?.edgeIds.length||0)*2.6+1)/(o.speed||1);}
 export function renderSvg(a:Architecture,o:RenderOptions={}){
- const {points,boxes,width,height:baseHeight,minX,minY,paths,routeStats}=geometryFor(a);
+ const {points,boxes,width,height:baseHeight,minX,minY,paths,routeStats}=geometryFor(a,o.positions);
  // Advertise only what the image contains. Packets exist solely in the animation, so a static
  // export that lists four packet shapes is describing something the viewer cannot see.
  const shownFamilies=Object.entries(families).filter(([id])=>a.nodes.some(n=>catalog[nodeIcon(n)].family===id));
@@ -228,8 +253,8 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);
  const familyRows=Math.ceil(shownFamilies.length/legendCols),packetRows=Math.ceil(shownPackets.length/packetCols);
  const height=baseHeight+familyRows*24+(packetRows?packetRows*24+12:0)+33;const accent=/^#[0-9a-f]{6}$/i.test(o.accent||'')?o.accent!:'#7861db';const dark=!!o.dark;const bg=dark?'#171923':'#f8f9fc',fg=dark?'#edf0fb':'#252838',muted=dark?'#bac3d7':'#5c657c',edge=dark?'#67728e':'#a5aec4',top=dark?'#30364b':'#ffffff',left=dark?'#24293c':'#e9edf5',right=dark?'#1e2334':'#dfe5f0';
- const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];const selected=flow?.edgeIds||[];const duration=Math.max(6,selected.length*2.6+1)/(o.speed||1);const animated=!!o.animated;const frame=selected.length+.4;
- const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="img" aria-labelledby="diagram-title diagram-desc" style="max-width:100%;height:auto"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
+ const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];const selected=flow?.edgeIds||[];const duration=animationDuration(a,o);const animated=!!o.animated;const frame=selected.length+.4;
+ const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="${o.interactive?'group':'img'}" aria-labelledby="diagram-title diagram-desc" style="max-width:100%;height:auto"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
  `<defs><filter id="shadow" x="-50%" y="-50%" width="200%" height="220%"><feGaussianBlur stdDeviation="9"/></filter><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${edge}" stroke-width="1.4"/></marker><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${dark?'#363b4c':'#d8dce7'}"/></pattern></defs><style>text{font-family:Inter,Arial,sans-serif}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
  // Region surfaces preserve the layout's reserved header and nesting geometry.
@@ -245,7 +270,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
    `<path d="M${box.x+1} ${box.y+34}h${box.w-2}" stroke="${line}" stroke-width="1" stroke-opacity=".65"/>`+
    `<text x="${box.x+20}" y="${box.y+23}" font-size="11" font-weight="700" letter-spacing="1.3" fill="${tag}">${escapeXml(box.label.toUpperCase())}</text></g>`);
  }
- a.edges.forEach(e=>{parts.push(`<path data-edge="${escapeXml(e.id)}" id="edge-${escapeXml(e.id)}"${routeStats.fallbacks.includes(e.id)?' data-fallback="1"':''} d="${paths.get(e.id)}" fill="none" stroke="${edge}" stroke-width="1.6" ${e.inferred?'stroke-dasharray="5 5"':''} marker-end="url(#arrow)"><title>${escapeXml(e.label)}${e.inferred?' (inferred)':''}</title></path>`);});
+ a.edges.forEach(e=>{if(o.interactive)parts.push(`<path data-edge="${escapeXml(e.id)}" d="${paths.get(e.id)}" fill="none" stroke="transparent" stroke-width="22" pointer-events="stroke" tabindex="0" role="button" aria-label="Connection: ${escapeXml(e.label)}"/>`);parts.push(`<path data-edge="${escapeXml(e.id)}" id="edge-${escapeXml(e.id)}"${routeStats.fallbacks.includes(e.id)?' data-fallback="1"':''} d="${paths.get(e.id)}" fill="none" stroke="${edge}" stroke-width="1.6" ${e.inferred?'stroke-dasharray="5 5"':''} marker-end="url(#arrow)"><title>${escapeXml(e.label)}${e.inferred?' (inferred)':''}</title></path>`);});
  // Node captions are reserved first; an edge label that cannot find clear space keeps its tooltip.
  // Region name tags are reserved too, so an edge label cannot land on one.
  const taken:Placed[]=boxes.map(b=>({cx:b.x+20+b.label.length*3.4,cy:b.y+19,w:b.label.length*6.8+40,h:30}));
@@ -256,7 +281,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
   if(!at)return;
   taken.push({cx:at.x,cy:at.y,w:at.width+10,h:22});
   parts.push(`<g data-edge-label="${escapeXml(e.id)}">${o.transparent?'':`<rect x="${at.x-at.width/2}" y="${at.y-9}" width="${at.width}" height="18" rx="4" fill="${bg}"/>`}<text x="${at.x}" y="${at.y+4}" text-anchor="middle" font-size="11" fill="${muted}">${escapeXml(e.label)}</text></g>`);});
- a.nodes.forEach(n=>{const p=points.get(n.id)!,kind=nodeIcon(n),colors=iconColors(kind,dark),role={...catalog[kind],color:colors.primary};parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" transform="translate(${p.x} ${p.y})"><title>${escapeXml(n.description)} · ${role.label}</title><ellipse cy="45" rx="62" ry="21" fill="${role.color}" opacity=".12" filter="url(#shadow)"/>${iconShape(kind,role.color,colors.secondary,dark,false,animated,o.speed)}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${fg}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text><text x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="10" letter-spacing="1.3" fill="${role.color}">${role.label.toUpperCase()}</text></g>`);});
+ a.nodes.forEach(n=>{const p=points.get(n.id)!,kind=nodeIcon(n),colors=iconColors(kind,dark),role={...catalog[kind],color:colors.primary};parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" transform="translate(${p.x} ${p.y})"${o.interactive?` tabindex="0" role="button" aria-label="Component: ${escapeXml(n.label)}"`:''}>${o.interactive?'<rect class="node-hit" x="-108" y="-78" width="216" height="234" rx="18" fill="transparent" stroke="transparent" stroke-width="2"/>':''}<title>${escapeXml(n.description)} · ${role.label}</title><ellipse cy="45" rx="62" ry="21" fill="${role.color}" opacity=".12" filter="url(#shadow)"/>${iconShape(kind,role.color,colors.secondary,dark,false,animated,o.speed)}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${fg}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text><text x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="10" letter-spacing="1.3" fill="${role.color}">${role.label.toUpperCase()}</text></g>`);});
  if(animated){selected.forEach((id,i)=>{
   const path=paths.get(id),e=a.edges.find(e=>e.id===id);if(!path||!e)return;
   const n=a.nodes.find(n=>n.id===e.target)!,p=points.get(n.id)!,kind=nodeIcon(n),colors=iconColors(kind,dark),accent=colors.primary;
@@ -264,7 +289,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
   const times=`0;${start};${arrival};${depart};${end};1`;
   parts.push(`<g class="aa-packet" data-packet-kind="${e.kind}">${packetShape(e.kind)}<animate attributeName="opacity" values="0;1;1;1;0;0" keyTimes="${times}" dur="${duration}s" repeatCount="indefinite"/><animateMotion dur="${duration}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1;1;1" keyTimes="${times}" calcMode="linear"/></g>`);
   const pulse=`<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;${arrival};${lit};${depart};${end};1" dur="${duration}s" repeatCount="indefinite"/>`;
-  parts.push(`<g class="aa-active" data-active-node="${escapeXml(n.id)}" opacity="0" transform="translate(${p.x} ${p.y})">${pulse}${iconShape(kind,accent,colors.secondary,dark,true,true,o.speed)}</g>`);
+  parts.push(`<g class="aa-active" data-active-node="${escapeXml(n.id)}" pointer-events="none" opacity="0" transform="translate(${p.x} ${p.y})">${pulse}${iconShape(kind,accent,colors.secondary,dark,true,true,o.speed)}</g>`);
   const copy=lines(n.description,34);
   parts.push(`<g class="aa-active aa-callout" data-callout="${escapeXml(n.id)}" opacity="0" transform="translate(${p.x} ${p.y-195})" pointer-events="none">${pulse}<rect x="-126" y="0" width="252" height="116" rx="12" fill="${top}" stroke="${accent}" stroke-opacity=".45"/><path d="M-7 116 0 124 7 116" fill="${top}" stroke="${accent}" stroke-opacity=".45"/><circle cx="-108" cy="21" r="3" fill="${accent}"/><text x="-96" y="25" font-size="11" font-weight="600" fill="${accent}">STEP ${i+1} · ${escapeXml(e.label.slice(0,27))}</text><text x="-108" y="48" font-size="13" font-weight="600" fill="${fg}">${escapeXml(n.label.slice(0,30))}</text><text x="-108" y="69" font-size="12" fill="${muted}">${copy.map((l,j)=>`<tspan x="-108" dy="${j?16:0}">${escapeXml(l)}</tspan>`).join('')}</text></g>`);
  });}
@@ -276,6 +301,6 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  parts.push('</svg>');return parts.join('');
 }
 export function renderHtml(a:Architecture,o:RenderOptions={}){
- const svg=renderSvg(a,{...o,animated:true});
+ const svg=renderSvg(a,{...o,animated:true,interactive:false});
  return `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeXml(a.title)}</title><style>html,body{margin:0;background:${o.dark?'#171923':'#f8f9fc'};font-family:Arial,sans-serif;color:${o.dark?'#edf0fb':'#252838'}}main{max-width:1400px;margin:auto}svg{display:block;width:100%;height:auto}footer{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;gap:16px;font-size:14px}button{font:inherit;color:inherit;background:transparent;border:1px solid #8b8ea3;border-radius:7px;padding:8px 16px;cursor:pointer}@media(prefers-reduced-motion:reduce){.aa-packet{display:none}}</style></head><body><main>${svg}<footer><span>${escapeXml(a.title)} · ${escapeXml(a.flows.find(f=>f.id===o.flowId)?.label||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0]?.label||'Architecture overview')}</span><button id="play" aria-pressed="false">Pause animation</button></footer></main><script>const svg=document.querySelector('svg'),b=document.getElementById('play');let visible=true;const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let paused=motionPreference.matches;motionPreference.addEventListener('change',()=>{if(motionPreference.matches)paused=true;sync()});function sync(){const stop=paused||document.hidden||!visible;stop?svg.pauseAnimations():svg.unpauseAnimations();b.textContent=paused?'Play animation':'Pause animation';b.setAttribute('aria-pressed',String(paused))}b.onclick=()=>{paused=!paused;sync()};document.addEventListener('visibilitychange',sync);new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()}).observe(svg);sync();</script></body></html>`;
 }

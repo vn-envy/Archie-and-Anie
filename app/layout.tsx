@@ -5,8 +5,8 @@ export const metadata: Metadata = {
   title: "Archie & Anie — Architecture diagrams that move",
   description: "Turn architecture, UX and business workflow documents into SVG, PNG, and animated isometric diagrams. Explore 193 classified components.",
   icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
+    icon: "/brand/favicon-v3.svg",
+    shortcut: "/brand/favicon-v3.svg",
   },
 };
 
