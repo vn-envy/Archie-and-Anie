@@ -11,6 +11,7 @@ import {launch,shareText} from '@/lib/commerce/offer';
 import {disconnectedSteps,fromArchitecture} from '@/lib/story/model';
 import {scopeFlow} from '@/lib/story/scope';
 import {Brand} from '@/components/marketing/brand';
+import {BrandStory} from '@/components/marketing/brand-story';
 import {HomepageHero,HomepageDetails} from '@/components/marketing/homepage';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {readGeneration} from '@/lib/security/generation-stream';
@@ -62,7 +63,7 @@ export default function Home(){
  async function embed(){const html=renderHtml(diagramArchitecture,options);const encoded=html.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');const code=`<iframe title="Architecture animation" style="width:100%;aspect-ratio:16/10;border:0" loading="lazy" sandbox="allow-scripts" srcdoc="${encoded}"></iframe>`;try{await navigator.clipboard.writeText(code);setMessage('Self-contained embed copied. Paste it into your website HTML.');}catch{download(code,stem+'-embed.txt','text/plain');setMessage('Embed code downloaded.');}}
  function updateNode(field:'label'|'description',value:string){setArchitecture(a=>({...a,nodes:a.nodes.map(n=>n.id===currentNode.id?{...n,[field]:value}:n)}));}
  return <main className={`studio${dark?' dark-canvas':''}${studioOpen?' focus-studio':''}`}>
-  <header className="topbar"><Brand/><nav className="launch-nav" aria-label="Main navigation">{studioOpen?<a href="#" className="back-home">← Home</a>:<><a href="#studio">Open studio</a><a href="#why">Who it is for</a><a href="#pricing">Pricing</a></>}<button onClick={()=>setWalletOpen(true)} className="wallet-nav">{freeRuns>0&&!creditBalance?'Free diagram ready':`Credits${creditBalance>0?` · ${creditBalance}`:''}`}</button></nav></header>
+  <header className="topbar"><Brand/><nav className="launch-nav" aria-label="Main navigation">{studioOpen?<a href="#" className="back-home">← Home</a>:<><a href="#studio">Open studio</a><a href="#story">Our story</a><a href="/icon-library/index.html">Catalogue</a><a href="#pricing">Pricing</a></>}<button onClick={()=>setWalletOpen(true)} className="wallet-nav">{freeRuns>0&&!creditBalance?'Free diagram ready':`Credits${creditBalance>0?` · ${creditBalance}`:''}`}</button></nav></header>
   {!studioOpen&&<HomepageHero/>}
   <div className="studio-shell" hidden={!studioOpen}>
   <div className="studio-heading" id="studio"><div><p className="eyebrow">THE STUDIO</p><h1>What does your system look like?</h1></div><span>One architecture. Three ready-to-use exports.</span></div>
@@ -96,6 +97,7 @@ export default function Home(){
    </div>
   </section>
   </div>
+  {!studioOpen&&<BrandStory/>}
   {!studioOpen&&<HomepageDetails onPurchase={()=>setWalletOpen(true)}/>}
   <CreditWallet open={walletOpen} onOpenChange={setWalletOpen} onBalance={(balance,free)=>{setCreditBalance(balance);setFreeRuns(free)}}/>
   {!studioOpen&&<footer className="page-footer"><span><Layers size={14}/>Built for the way systems connect.</span><span>Vector sharp. Website ready.<span className="footer-separator">/</span>Made with a little motion.</span></footer>}

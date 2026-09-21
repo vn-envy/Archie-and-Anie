@@ -1,0 +1,72 @@
+{
+  "invoice-to-cash": {
+    "label": "Invoice to cash",
+    "description": "Track the handover from an agreed deal to a recorded payment.",
+    "ids": [
+      "deal",
+      "invoice",
+      "approval",
+      "transfer",
+      "ledger"
+    ]
+  },
+  "order-to-door": {
+    "label": "Order to doorstep",
+    "description": "Connect the customer experience to a physical fulfilment journey.",
+    "ids": [
+      "checkout",
+      "inventory",
+      "packaging",
+      "line_haul",
+      "last_mile",
+      "tracking"
+    ]
+  },
+  "idea-to-customer": {
+    "label": "Idea to customer",
+    "description": "Choose pieces for a launch, acquisition and conversion story.",
+    "ids": [
+      "strategy",
+      "campaign",
+      "reach",
+      "lead",
+      "conversion",
+      "customer"
+    ]
+  },
+  "hire-to-pay": {
+    "label": "Hire to first payday",
+    "description": "Show the people and approvals involved in bringing someone aboard.",
+    "ids": [
+      "hiring",
+      "approval",
+      "team",
+      "payroll",
+      "transfer"
+    ]
+  },
+  "voice-assistant": {
+    "label": "Voice to useful answer",
+    "description": "Make a mobile AI interaction legible from input to response.",
+    "ids": [
+      "mobile",
+      "voice",
+      "model",
+      "retrieval",
+      "citation",
+      "audio_output"
+    ]
+  },
+  "agent-work": {
+    "label": "Agent to delivered work",
+    "description": "Separate orchestration, tool access, execution and human review.",
+    "ids": [
+      "orchestrator",
+      "file_access",
+      "sandbox",
+      "evaluate",
+      "approval",
+      "download"
+    ]
+  }
+}

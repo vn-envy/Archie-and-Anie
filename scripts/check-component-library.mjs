@@ -7,10 +7,10 @@ import {sample} from '../lib/architecture/sample.ts';
 import {architectureSchema} from '../lib/architecture/model.ts';
 const sharp=(await import(process.env.ICON_SHARP_MODULE||'/Users/kshitijvatsa/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp/dist/index.cjs')).default;
 const out='../outputs/isometry-library',index=JSON.parse(await readFile('assets/isometry/index.json','utf8'));
-assert.equal(iconIds.length,121);assert.equal(new Set(iconIds).size,121);assert.deepEqual(new Set(iconIds),new Set(index.icons.map(i=>i.id)));
-const grouped=Object.values(iconGroups).flat();assert.equal(grouped.length,121);assert.equal(new Set(grouped).size,121);
+assert.equal(iconIds.length,193);assert.equal(new Set(iconIds).size,193);assert.deepEqual(new Set(iconIds),new Set(index.icons.map(i=>i.id)));
+const grouped=Object.values(iconGroups).flat();assert.equal(grouped.length,193);assert.equal(new Set(grouped).size,193);
 const classified=Object.values(functionalGroups).flatMap(g=>g.icons);assert(iconIds.every(id=>classified.includes(id)));
-assert.equal(architectureSchema.properties.nodes.items.properties.icon.enum.length,121);
+assert.equal(architectureSchema.properties.nodes.items.properties.icon.enum.length,193);
 let variants=0;for(const state of index.states)for(const id of iconIds){
  const clean=await readFile(`${out}/svg/${state}/${id}.svg`,'utf8'),motion=await readFile(`${out}/animated/${state}/${id}.svg`,'utf8');
  assert(!clean.includes('<animate'));assert(motion.includes('<animate'));
@@ -21,6 +21,6 @@ let variants=0;for(const state of index.states)for(const id of iconIds){
 const staticSvg=renderSvg(sample),movingSvg=renderSvg(sample,{animated:true});assert(!staticSvg.includes('<animate'));assert(movingSvg.includes('aa-icon-loop'));assert(movingSvg.includes('aa-icon-still'));assert(movingSvg.includes('prefers-reduced-motion'));assert(movingSvg.includes('data-packet-kind'));
 assert(iconShape('voice','','',false,false,true,2).includes('dur="1.8s"'));
 await writeFile(`${out}/integration-static.svg`,staticSvg);await writeFile(`${out}/integration-animated.html`,renderHtml(sample));
-// Every supplied role, including the 27 additions, must render in an actual diagram.
+// Every supplied role, including the expanded business and cognition set, must render in an actual diagram.
 for(let offset=0;offset<iconIds.length;offset+=12){const ids=iconIds.slice(offset,offset+12);const a={...sample,nodes:ids.map((id,i)=>({id:'node'+i,icon:id,kind:catalog[id].kind,label:catalog[id].label,description:catalog[id].meaning,evidence:'Test fixture'})),edges:[],flows:[],boundaries:[]};assert(renderSvg(a).includes('data-node'));}
-const report={icons:121,groups:Object.fromEntries(Object.entries(iconGroups).map(([k,v])=>[k,v.length])),staticVariants:variants,animatedVariants:variants,sourceArtUnchanged:true,staticExportHasNoAnimation:true,reducedMotionFallback:true};await writeFile(`${out}/validation.json`,JSON.stringify(report,null,2));console.log(report);
+const report={icons:193,groups:Object.fromEntries(Object.entries(iconGroups).map(([k,v])=>[k,v.length])),staticVariants:variants,animatedVariants:variants,sourceArtUnchanged:true,staticExportHasNoAnimation:true,reducedMotionFallback:true};await writeFile(`${out}/validation.json`,JSON.stringify(report,null,2));console.log(report);

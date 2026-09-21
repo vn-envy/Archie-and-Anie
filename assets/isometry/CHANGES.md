@@ -158,7 +158,64 @@ rises out of the hatch, eye appearing last.
 **Cleanup.** 121 components × 4 states × clean/animated = 968 files, every animated file
 carries motion, no NaN/undefined coordinates, index and folders agree. Old manifests removed;
 the generator is `tools/isogen.js` + `icons-v7-{arch,frontend,ai}.js` + `icons-v7b-redesign.js`
-+ `icons-v8-future.js`, loaded in that order (later files override by id).
++ `icons-v8-future.js` + `icons-v9-business.js` + `icons-v9-growth-org-cognition.js`, loaded in that order (later files override by id).
+
+## Business suite (this round) — 193 components
+
+Seventy-two new components in five groups so the set covers a whole operating business, not just
+its software: **finance** (teal, 16), **operations & supply chain** (amber, 17), **growth —
+marketing & sales** (violet, 15), **org, governance & strategy** (blue, 11) and **cognition —
+agent memory & research constructs** (teal, 13). Design system and motion rules are unchanged;
+only components were added. Three new motifs: a PERSON (cylinder body, outlined head — customer,
+courier, team, hire), MONEY is a gold coin (a new `gold` palette tone used only for coins, so cash reads the same in every family), and a TRUCK (cargo box, cab, three wheels)
+for anything that moves goods. Groups were chosen against the standard vocabularies — SCOR's
+plan / source / make / deliver / return for operations, BPMN's events / activities / gateways
+(already covered by the process group), the marketing funnel, and the episodic / semantic /
+procedural / working-memory taxonomy that the 2025–26 agent-memory surveys converge on.
+
+Finance — revenue: coin drops onto the stack · expense: top coin peels off the stack and leaves along the out-arrow · cashflow:
+coins run an open channel · profit: green margin grows on the cost bar · debt: red weight bears
+down on the slab · loan: bank hands a coin to a person, a smaller one returns · invoice: bill
+rises out of the terminal slot · transfer: coin arcs between two accounts · budget: coins dealt
+into three bins in different amounts · forecast: dashed projection grows beside solid history · ledger: entry
+written on the right page · tax: top coin taken off the stack into the collector · reserve:
+tank with a sight glass, the level breathes · pricing: hanging tag swings · investment: coins go
+into the ground, an asset rises out of it · subscription: coin circles the recurring ring.
+
+Operations — supplier: factory pushes a crate out of its door · sourcing: selector settles on
+one of three vendors · assembly: base passes under the gantry and receives its top · quality:
+lens passes over the item, pass light · inventory: one box pulled forward on the rack ·
+warehouse: crate in through the roller door · packaging: item drops in, flaps fold shut
+(boxR, hinged) · first_mile: parcel from sender's door onto the truck · line_haul: truck runs
+the road · cross_dock: in one dock, out the other · last_mile: courier carries the parcel from
+van to door, bell lights · storefront: awning, customer walks in · tracking: pin bobs, ping ·
+returns: parcel back along the lane into the hatch · bottleneck: items queue at the gate and
+pass singly · capacity: rack fills in steps to the dashed limit, full light · air_freight:
+plane taxis, rotates and climbs away.
+
+Growth — funnel: three in at the top, one out at the bottom · campaign: poster slides onto the
+billboard · ad_spend: gold coins into the ad slot, poster lights · reach: mast broadcasts over an audience · lead: magnet draws the prospect · conversion:
+visitor passes the gate and comes out green · customer: person with bag · segment: one audience
+splits in two · churn: one walks off the edge · referral: token passed, receiver lights · deal:
+contract settles between the parties with a green seal · brand: flag waves (morphed profile) ·
+ab_test: B lifts and lights · rating: stars fill in turn · launch: rocket lifts off the pad.
+
+Org — team · hiring: newcomer takes the dashed spot · meeting: three speak in turn · compliance:
+shield, check confirms · risk: block teeters on its edge under a hot mark · kpi: standing gauge,
+needle swings into the green · strategy: compass needle finds its heading (in-plane rotation) ·
+gantt: staggered bars fill in sequence · escalation: issue climbs the tiers, alarm lights ·
+regulation: gavel strikes twice · payroll: coin lands on each person.
+
+Cognition — episodic: one event card on the timeline is recalled · semantic: graph gains a
+node and links · procedural: skill cartridge slots into the rack · working_memory: scratchpad
+fills then wipes · consolidation: three cards compress into one block · forgetting: oldest card
+slides out from under the stack and fades · vector_store: query pulses, nearest neighbours link
+· world_model: dashed twin hovers over the world · search_tree: chosen path lights root to leaf
+· benchmark: three agents on a podium, the leader bounces under a gold star · synthetic_data: model prints cards onto a stack ·
+long_context: sheet unrolls from the scroll · reasoning: chain lights in order, last is green.
+
+Definitions in `tools/icons-v9-business.js` (finance, operations) and
+`tools/icons-v9-growth-org-cognition.js`, loaded after `icons-v8-future.js`.
 
 ## System (unchanged)
 
@@ -296,3 +353,75 @@ by the wrapper (`iso-icon.js` / `IsoIcon.jsx`).
 | wait | Wait / delay | process | amber |
 | wearable | Wearable interface | frontend | blue |
 | worker | Background worker | architecture | violet |
+| ab_test | A/B test | growth | violet |
+| ad_spend | Ad spend | growth | violet |
+| reach | Reach / audience | growth | violet |
+| air_freight | Air freight / launch cargo | operations | amber |
+| assembly | Assembly line | operations | amber |
+| benchmark | Benchmark / leaderboard | cognition | teal |
+| bottleneck | Bottleneck / constraint | operations | amber |
+| brand | Brand | growth | violet |
+| budget | Budget allocation | finance | teal |
+| campaign | Campaign | growth | violet |
+| capacity | Capacity / utilisation | operations | amber |
+| cashflow | Cash flow | finance | teal |
+| churn | Churn | growth | violet |
+| compliance | Compliance | org | blue |
+| consolidation | Memory consolidation | cognition | teal |
+| conversion | Conversion | growth | violet |
+| cross_dock | Cross-dock / hub | operations | amber |
+| customer | Customer / user | growth | violet |
+| deal | Deal / contract | growth | violet |
+| debt | Debt / liability | finance | teal |
+| episodic | Episodic memory | cognition | teal |
+| escalation | Escalation | org | blue |
+| expense | Expense / cost | finance | teal |
+| first_mile | First mile / pickup | operations | amber |
+| forecast | Forecast | finance | teal |
+| forgetting | Forgetting / decay | cognition | teal |
+| funnel | Marketing funnel | growth | violet |
+| gantt | Timeline / plan | org | blue |
+| hiring | Hiring / onboarding | org | blue |
+| inventory | Inventory / stock | operations | amber |
+| investment | Investment / capex | finance | teal |
+| invoice | Invoice / billing | finance | teal |
+| kpi | KPI / target | org | blue |
+| last_mile | Last mile / delivery | operations | amber |
+| launch | Launch | growth | violet |
+| lead | Lead generation | growth | violet |
+| ledger | Ledger / accounting | finance | teal |
+| line_haul | Line haul / freight | operations | amber |
+| loan | Loan / credit | finance | teal |
+| long_context | Long context | cognition | teal |
+| meeting | Meeting / sync | org | blue |
+| packaging | Packaging | operations | amber |
+| payroll | Payroll / compensation | org | blue |
+| pricing | Pricing | finance | teal |
+| procedural | Procedural memory / skill | cognition | teal |
+| profit | Profit / margin | finance | teal |
+| quality | Quality inspection | operations | amber |
+| rating | Rating / feedback | growth | violet |
+| reasoning | Reasoning chain | cognition | teal |
+| referral | Referral | growth | violet |
+| regulation | Regulation / legal | org | blue |
+| reserve | Cash reserve / balance | finance | teal |
+| returns | Returns / reverse logistics | operations | amber |
+| revenue | Revenue / income | finance | teal |
+| risk | Risk | org | blue |
+| search_tree | Search tree / planning | cognition | teal |
+| segment | Segmentation | growth | violet |
+| semantic | Semantic memory | cognition | teal |
+| sourcing | Sourcing / vendor selection | operations | amber |
+| storefront | Store / point of sale | operations | amber |
+| strategy | Strategy / direction | org | blue |
+| subscription | Subscription / recurring | finance | teal |
+| supplier | Supplier / factory | operations | amber |
+| synthetic_data | Synthetic data | cognition | teal |
+| tax | Tax | finance | teal |
+| team | Team | org | blue |
+| tracking | Tracking / visibility | operations | amber |
+| transfer | Transfer / settlement | finance | teal |
+| vector_store | Vector store | cognition | teal |
+| warehouse | Warehouse / inbound | operations | amber |
+| working_memory | Working memory / scratchpad | cognition | teal |
+| world_model | World model / simulation | cognition | teal |

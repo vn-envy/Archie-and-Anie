@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Archie & Anie — Architecture diagrams that move",
-  description: "Turn architecture documents into SVG, PNG, and animated isometric diagrams for your website.",
+  description: "Turn architecture, UX and business workflow documents into SVG, PNG, and animated isometric diagrams. Explore 193 classified components.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

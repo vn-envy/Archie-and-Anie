@@ -1,9 +1,7 @@
 {
-  "archive": "Icon animation for isometry.zip",
-  "sha256": "59d7a6f998e2ec5c3bfe5b50321865ebb5200eb9ad9e392ad603baf4a1c4f299",
-  "count": 121,
-  "staticSource": "icons/clean/{state}/{id}.svg",
-  "animationSource": "preview/{state}/{id}.txt",
-  "reason": "All 484 icons/animated SVG files lack SMIL tags; all 484 preview mirrors preserve the authored animation.",
-  "artworkModified": false
+  "source": "Icon animation for isometry.zip",
+  "sha256": "183cbc9e7b64d200a9b78adeb39d63638b82465613a31a6954a7008e2fd3ac32",
+  "count": 193,
+  "animationRecovery": "Regenerated from the included pure geometry source; all clean renders must match the supplied SVG geometry before accepting animations. Exported animated SVGs were flattened.",
+  "groups": "Derived from entries; supplied top-level groups omitted the five new categories."
 }

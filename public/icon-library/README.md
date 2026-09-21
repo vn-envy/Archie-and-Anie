@@ -1,11 +1,7 @@
-# Archie & Anie — user-authored isometric library
+# Archie & Anie — isometric component library
 
-121 components across six groups. 484 clean SVGs, 484 animated SVGs and 484 transparent PNGs. Original viewBox, palettes, timing and geometry are preserved.
+193 components across 11 categories. 772 clean SVGs, 772 animated SVGs and 772 transparent PNGs.
 
-- svg/: original clean assets, including active states.
-- animated/: preserved SMIL animations recovered from the supplied preview text mirrors.
-- png/: rasterizations of the clean assets.
-- index.json: author-provided IDs, labels, categories and families.
-- import-provenance.json: source ZIP hash and recovery details.
+Open index.html to browse and compare use cases. REGISTRY.md contains the complete selection guide; catalog.json and recipes.json are machine-readable. Original geometry, colours and timing are preserved. Authored loops are recovered from the source included in the supplied archive; all 772 clean variants match its supplied artwork exactly.
 
-The application uses inline artwork so pause, restart and playback speed control the component loops along with the flow. Reduced-motion displays the clean artwork. Standalone animated SVGs require a host that honors reduced motion if that behavior is desired; the gallery handles it.
+The application uses inline artwork so playback controls and reduced motion apply to components and flow. Standalone animated SVGs require a motion-aware host; the catalogue automatically shows stills for reduced motion.

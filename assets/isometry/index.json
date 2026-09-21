@@ -1,5 +1,5 @@
 {
-  "count": 121,
+  "count": 193,
   "states": [
     "light",
     "dark",
@@ -8,10 +8,28 @@
   ],
   "icons": [
     {
+      "id": "ab_test",
+      "label": "A/B test",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
       "id": "accelerator",
       "label": "Accelerator / GPU",
       "group": "training",
       "family": "violet"
+    },
+    {
+      "id": "ad_spend",
+      "label": "Ad spend",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "air_freight",
+      "label": "Air freight / launch cargo",
+      "group": "operations",
+      "family": "amber"
     },
     {
       "id": "alert",
@@ -23,6 +41,12 @@
       "id": "approval",
       "label": "Human approval",
       "group": "process",
+      "family": "amber"
+    },
+    {
+      "id": "assembly",
+      "label": "Assembly line",
+      "group": "operations",
       "family": "amber"
     },
     {
@@ -50,6 +74,24 @@
       "family": "violet"
     },
     {
+      "id": "benchmark",
+      "label": "Benchmark / leaderboard",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "bottleneck",
+      "label": "Bottleneck / constraint",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "brand",
+      "label": "Brand",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
       "id": "bridge",
       "label": "Adapter / bridge",
       "group": "architecture",
@@ -60,6 +102,12 @@
       "label": "Browser use",
       "group": "agentic",
       "family": "amber"
+    },
+    {
+      "id": "budget",
+      "label": "Budget allocation",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "builder",
@@ -80,10 +128,28 @@
       "family": "blue"
     },
     {
+      "id": "campaign",
+      "label": "Campaign",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
       "id": "cancel",
       "label": "Stop / cancel",
       "group": "process",
       "family": "amber"
+    },
+    {
+      "id": "capacity",
+      "label": "Capacity / utilisation",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "cashflow",
+      "label": "Cash flow",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "checkout",
@@ -95,6 +161,12 @@
       "id": "checkpoint",
       "label": "Checkpoint",
       "group": "training",
+      "family": "violet"
+    },
+    {
+      "id": "churn",
+      "label": "Churn",
+      "group": "growth",
       "family": "violet"
     },
     {
@@ -158,6 +230,12 @@
       "family": "amber"
     },
     {
+      "id": "compliance",
+      "label": "Compliance",
+      "group": "org",
+      "family": "blue"
+    },
+    {
       "id": "component",
       "label": "UI component",
       "group": "frontend",
@@ -176,6 +254,12 @@
       "family": "amber"
     },
     {
+      "id": "consolidation",
+      "label": "Memory consolidation",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
       "id": "container",
       "label": "Container",
       "group": "architecture",
@@ -186,6 +270,24 @@
       "label": "Context window",
       "group": "ai",
       "family": "teal"
+    },
+    {
+      "id": "conversion",
+      "label": "Conversion",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "cross_dock",
+      "label": "Cross-dock / hub",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "customer",
+      "label": "Customer / user",
+      "group": "growth",
+      "family": "violet"
     },
     {
       "id": "dashboard",
@@ -204,6 +306,18 @@
       "label": "Training dataset",
       "group": "training",
       "family": "violet"
+    },
+    {
+      "id": "deal",
+      "label": "Deal / contract",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "debt",
+      "label": "Debt / liability",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "decision",
@@ -284,10 +398,28 @@
       "family": "amber"
     },
     {
+      "id": "episodic",
+      "label": "Episodic memory",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "escalation",
+      "label": "Escalation",
+      "group": "org",
+      "family": "blue"
+    },
+    {
       "id": "evaluate",
       "label": "Evaluation",
       "group": "ai",
       "family": "amber"
+    },
+    {
+      "id": "expense",
+      "label": "Expense / cost",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "experts",
@@ -326,6 +458,24 @@
       "family": "violet"
     },
     {
+      "id": "first_mile",
+      "label": "First mile / pickup",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "forecast",
+      "label": "Forecast",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "forgetting",
+      "label": "Forgetting / decay",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
       "id": "form",
       "label": "Form submission",
       "group": "frontend",
@@ -336,6 +486,18 @@
       "label": "Function",
       "group": "architecture",
       "family": "violet"
+    },
+    {
+      "id": "funnel",
+      "label": "Marketing funnel",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "gantt",
+      "label": "Timeline / plan",
+      "group": "org",
+      "family": "blue"
     },
     {
       "id": "gateway",
@@ -368,10 +530,34 @@
       "family": "violet"
     },
     {
+      "id": "hiring",
+      "label": "Hiring / onboarding",
+      "group": "org",
+      "family": "blue"
+    },
+    {
       "id": "ingest",
       "label": "Ingest endpoint",
       "group": "architecture",
       "family": "blue"
+    },
+    {
+      "id": "inventory",
+      "label": "Inventory / stock",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "investment",
+      "label": "Investment / capex",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "invoice",
+      "label": "Invoice / billing",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "keyboard",
@@ -380,10 +566,40 @@
       "family": "blue"
     },
     {
+      "id": "kpi",
+      "label": "KPI / target",
+      "group": "org",
+      "family": "blue"
+    },
+    {
+      "id": "last_mile",
+      "label": "Last mile / delivery",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "launch",
+      "label": "Launch",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "lead",
+      "label": "Lead generation",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
       "id": "learn",
       "label": "Model training",
       "group": "ai",
       "family": "violet"
+    },
+    {
+      "id": "ledger",
+      "label": "Ledger / accounting",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "library",
@@ -392,15 +608,39 @@
       "family": "violet"
     },
     {
+      "id": "line_haul",
+      "label": "Line haul / freight",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
       "id": "load_balancer",
       "label": "Load balancer",
       "group": "architecture",
       "family": "blue"
     },
     {
+      "id": "loan",
+      "label": "Loan / credit",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "long_context",
+      "label": "Long context",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
       "id": "media",
       "label": "Media loading",
       "group": "frontend",
+      "family": "blue"
+    },
+    {
+      "id": "meeting",
+      "label": "Meeting / sync",
+      "group": "org",
       "family": "blue"
     },
     {
@@ -452,10 +692,22 @@
       "family": "amber"
     },
     {
+      "id": "packaging",
+      "label": "Packaging",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
       "id": "parallel",
       "label": "Parallel split",
       "group": "process",
       "family": "amber"
+    },
+    {
+      "id": "payroll",
+      "label": "Payroll / compensation",
+      "group": "org",
+      "family": "blue"
     },
     {
       "id": "pipeline",
@@ -482,9 +734,33 @@
       "family": "blue"
     },
     {
+      "id": "pricing",
+      "label": "Pricing",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
       "id": "probe",
       "label": "Health probe",
       "group": "architecture",
+      "family": "amber"
+    },
+    {
+      "id": "procedural",
+      "label": "Procedural memory / skill",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "profit",
+      "label": "Profit / margin",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "quality",
+      "label": "Quality inspection",
+      "group": "operations",
       "family": "amber"
     },
     {
@@ -498,6 +774,30 @@
       "label": "Message queue",
       "group": "architecture",
       "family": "amber"
+    },
+    {
+      "id": "rating",
+      "label": "Rating / feedback",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "reach",
+      "label": "Reach / audience",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
+      "id": "reasoning",
+      "label": "Reasoning chain",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "referral",
+      "label": "Referral",
+      "group": "growth",
+      "family": "violet"
     },
     {
       "id": "reflect",
@@ -518,10 +818,22 @@
       "family": "teal"
     },
     {
+      "id": "regulation",
+      "label": "Regulation / legal",
+      "group": "org",
+      "family": "blue"
+    },
+    {
       "id": "remote_control",
       "label": "Remote control",
       "group": "frontend",
       "family": "blue"
+    },
+    {
+      "id": "reserve",
+      "label": "Cash reserve / balance",
+      "group": "finance",
+      "family": "teal"
     },
     {
       "id": "retrieval",
@@ -534,6 +846,24 @@
       "label": "Retry / correction",
       "group": "process",
       "family": "amber"
+    },
+    {
+      "id": "returns",
+      "label": "Returns / reverse logistics",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "revenue",
+      "label": "Revenue / income",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "risk",
+      "label": "Risk",
+      "group": "org",
+      "family": "blue"
     },
     {
       "id": "rlhf",
@@ -590,16 +920,34 @@
       "family": "blue"
     },
     {
+      "id": "search_tree",
+      "label": "Search tree / planning",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
       "id": "security",
       "label": "Identity / policy",
       "group": "architecture",
       "family": "blue"
     },
     {
+      "id": "segment",
+      "label": "Segmentation",
+      "group": "growth",
+      "family": "violet"
+    },
+    {
       "id": "self_improve",
       "label": "Self-improvement",
       "group": "agentic",
       "family": "amber"
+    },
+    {
+      "id": "semantic",
+      "label": "Semantic memory",
+      "group": "cognition",
+      "family": "teal"
     },
     {
       "id": "service",
@@ -618,6 +966,12 @@
       "label": "Sink / egress",
       "group": "architecture",
       "family": "teal"
+    },
+    {
+      "id": "sourcing",
+      "label": "Sourcing / vendor selection",
+      "group": "operations",
+      "family": "amber"
     },
     {
       "id": "spawn",
@@ -650,16 +1004,58 @@
       "family": "teal"
     },
     {
+      "id": "storefront",
+      "label": "Store / point of sale",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "strategy",
+      "label": "Strategy / direction",
+      "group": "org",
+      "family": "blue"
+    },
+    {
       "id": "stream",
       "label": "Streaming response",
       "group": "ai",
       "family": "violet"
     },
     {
+      "id": "subscription",
+      "label": "Subscription / recurring",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "supplier",
+      "label": "Supplier / factory",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
       "id": "swarm",
       "label": "Agent swarm",
       "group": "agentic",
       "family": "amber"
+    },
+    {
+      "id": "synthetic_data",
+      "label": "Synthetic data",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "tax",
+      "label": "Tax",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "team",
+      "label": "Team",
+      "group": "org",
+      "family": "blue"
     },
     {
       "id": "timeseries",
@@ -686,6 +1082,18 @@
       "family": "blue"
     },
     {
+      "id": "tracking",
+      "label": "Tracking / visibility",
+      "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "transfer",
+      "label": "Transfer / settlement",
+      "group": "finance",
+      "family": "teal"
+    },
+    {
       "id": "transform",
       "label": "Data transformation",
       "group": "process",
@@ -710,6 +1118,12 @@
       "family": "blue"
     },
     {
+      "id": "vector_store",
+      "label": "Vector store",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
       "id": "voice",
       "label": "Voice input",
       "group": "frontend",
@@ -719,6 +1133,12 @@
       "id": "wait",
       "label": "Wait / delay",
       "group": "process",
+      "family": "amber"
+    },
+    {
+      "id": "warehouse",
+      "label": "Warehouse / inbound",
+      "group": "operations",
       "family": "amber"
     },
     {
@@ -732,6 +1152,18 @@
       "label": "Background worker",
       "group": "architecture",
       "family": "violet"
+    },
+    {
+      "id": "working_memory",
+      "label": "Working memory / scratchpad",
+      "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "world_model",
+      "label": "World model / simulation",
+      "group": "cognition",
+      "family": "teal"
     }
   ],
   "groups": [
@@ -740,6 +1172,11 @@
     "process",
     "ai",
     "training",
-    "agentic"
+    "agentic",
+    "finance",
+    "operations",
+    "growth",
+    "org",
+    "cognition"
   ]
 }

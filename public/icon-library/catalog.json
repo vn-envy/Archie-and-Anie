@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "count": 121,
+  "version": 5,
+  "count": 193,
   "states": [
     "light",
     "dark",
@@ -140,9 +140,105 @@
       "self_improve",
       "spawn",
       "swarm"
+    ],
+    "finance": [
+      "budget",
+      "cashflow",
+      "debt",
+      "expense",
+      "forecast",
+      "investment",
+      "invoice",
+      "ledger",
+      "loan",
+      "pricing",
+      "profit",
+      "reserve",
+      "revenue",
+      "subscription",
+      "tax",
+      "transfer"
+    ],
+    "operations": [
+      "air_freight",
+      "assembly",
+      "bottleneck",
+      "capacity",
+      "cross_dock",
+      "first_mile",
+      "inventory",
+      "last_mile",
+      "line_haul",
+      "packaging",
+      "quality",
+      "returns",
+      "sourcing",
+      "storefront",
+      "supplier",
+      "tracking",
+      "warehouse"
+    ],
+    "growth": [
+      "ab_test",
+      "ad_spend",
+      "brand",
+      "campaign",
+      "churn",
+      "conversion",
+      "customer",
+      "deal",
+      "funnel",
+      "launch",
+      "lead",
+      "rating",
+      "reach",
+      "referral",
+      "segment"
+    ],
+    "org": [
+      "compliance",
+      "escalation",
+      "gantt",
+      "hiring",
+      "kpi",
+      "meeting",
+      "payroll",
+      "regulation",
+      "risk",
+      "strategy",
+      "team"
+    ],
+    "cognition": [
+      "benchmark",
+      "consolidation",
+      "episodic",
+      "forgetting",
+      "long_context",
+      "procedural",
+      "reasoning",
+      "search_tree",
+      "semantic",
+      "synthetic_data",
+      "vector_store",
+      "working_memory",
+      "world_model"
     ]
   },
   "icons": {
+    "ab_test": {
+      "id": "ab_test",
+      "label": "A/B test",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/ab_test.svg",
+        "animated": "animated/light/ab_test.svg",
+        "png": "png/light/ab_test.png"
+      },
+      "object": "B lifts and lights",
+      "useWhen": "experiment, split test",
+      "distinguish": "`compare`, `evaluate`"
+    },
     "accelerator": {
       "id": "accelerator",
       "label": "Accelerator / GPU",
@@ -152,7 +248,38 @@
         "svg": "svg/light/accelerator.svg",
         "animated": "animated/light/accelerator.svg",
         "png": "png/light/accelerator.png"
-      }
+      },
+      "object": "chip with pins, die pulses",
+      "useWhen": "GPU/TPU",
+      "distinguish": "`runtime`"
+    },
+    "ad_spend": {
+      "id": "ad_spend",
+      "label": "Ad spend",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/ad_spend.svg",
+        "animated": "animated/light/ad_spend.svg",
+        "png": "png/light/ad_spend.png"
+      },
+      "object": "gold coins into the ad slot, poster lights",
+      "useWhen": "paid media budget",
+      "distinguish": "`expense` (generic), `campaign`"
+    },
+    "air_freight": {
+      "id": "air_freight",
+      "label": "Air freight / launch cargo",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/air_freight.svg",
+        "animated": "animated/light/air_freight.svg",
+        "png": "png/light/air_freight.png"
+      },
+      "object": "plane taxis, rotates, climbs",
+      "useWhen": "air cargo, launch cargo, any flight leg",
+      "distinguish": "`launch` (product/rocket launch), `line_haul`"
     },
     "alert": {
       "id": "alert",
@@ -163,7 +290,10 @@
         "svg": "svg/light/alert.svg",
         "animated": "animated/light/alert.svg",
         "png": "png/light/alert.png"
-      }
+      },
+      "object": "beacon lamp, red",
+      "useWhen": "paging, incidents, threshold breaches",
+      "distinguish": "`probe` (routine health), `escalation` (human chain)"
     },
     "approval": {
       "id": "approval",
@@ -174,7 +304,24 @@
         "svg": "svg/light/approval.svg",
         "animated": "animated/light/approval.svg",
         "png": "png/light/approval.png"
-      }
+      },
+      "object": "green seal stamped on a document",
+      "useWhen": "human approval gate",
+      "distinguish": "`compliance` (standing rule), `deal` (two-party)"
+    },
+    "assembly": {
+      "id": "assembly",
+      "label": "Assembly line",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/assembly.svg",
+        "animated": "animated/light/assembly.svg",
+        "png": "png/light/assembly.png"
+      },
+      "object": "base receives its top under the gantry",
+      "useWhen": "manufacturing, make step",
+      "distinguish": "`pipeline`, `builder`"
     },
     "attach": {
       "id": "attach",
@@ -185,7 +332,10 @@
         "svg": "svg/light/attach.svg",
         "animated": "animated/light/attach.svg",
         "png": "png/light/attach.png"
-      }
+      },
+      "object": "clip on a document",
+      "useWhen": "attach context/files",
+      "distinguish": "`multimodal`"
     },
     "attention": {
       "id": "attention",
@@ -196,7 +346,10 @@
         "svg": "svg/light/attention.svg",
         "animated": "animated/light/attention.svg",
         "png": "png/light/attention.png"
-      }
+      },
+      "object": "focus ring steps along coins",
+      "useWhen": "attention mechanism",
+      "distinguish": "`observe`"
     },
     "audio_output": {
       "id": "audio_output",
@@ -207,7 +360,10 @@
         "svg": "svg/light/audio_output.svg",
         "animated": "animated/light/audio_output.svg",
         "png": "png/light/audio_output.png"
-      }
+      },
+      "object": "speaker + equaliser",
+      "useWhen": "spoken/audio response",
+      "distinguish": "`voice` (input)"
     },
     "batch": {
       "id": "batch",
@@ -218,7 +374,52 @@
         "svg": "svg/light/batch.svg",
         "animated": "animated/light/batch.svg",
         "png": "png/light/batch.png"
-      }
+      },
+      "object": "tray of items lifted together",
+      "useWhen": "batch processing",
+      "distinguish": "`parallel`"
+    },
+    "benchmark": {
+      "id": "benchmark",
+      "label": "Benchmark / leaderboard",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/benchmark.svg",
+        "animated": "animated/light/benchmark.svg",
+        "png": "png/light/benchmark.png"
+      },
+      "object": "podium, leader bounces under a gold star",
+      "useWhen": "leaderboard, benchmark ranking",
+      "distinguish": "`evaluate` (scoring one), `kpi`"
+    },
+    "bottleneck": {
+      "id": "bottleneck",
+      "label": "Bottleneck / constraint",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/bottleneck.svg",
+        "animated": "animated/light/bottleneck.svg",
+        "png": "png/light/bottleneck.png"
+      },
+      "object": "items queue at the gate, pass singly",
+      "useWhen": "constraint, throughput limit",
+      "distinguish": "`queue` (buffer), `capacity`"
+    },
+    "brand": {
+      "id": "brand",
+      "label": "Brand",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/brand.svg",
+        "animated": "animated/light/brand.svg",
+        "png": "png/light/brand.png"
+      },
+      "object": "flag waves",
+      "useWhen": "brand, identity",
+      "distinguish": "`campaign`, `launch`"
     },
     "bridge": {
       "id": "bridge",
@@ -229,7 +430,10 @@
         "svg": "svg/light/bridge.svg",
         "animated": "animated/light/bridge.svg",
         "png": "png/light/bridge.png"
-      }
+      },
+      "object": "plug seating into a block",
+      "useWhen": "a shim between two systems that otherwise fit",
+      "distinguish": "`plugin` (extends a host), `external` (the far system itself)"
     },
     "browser_use": {
       "id": "browser_use",
@@ -240,7 +444,24 @@
         "svg": "svg/light/browser_use.svg",
         "animated": "animated/light/browser_use.svg",
         "png": "png/light/browser_use.png"
-      }
+      },
+      "object": "pointer crosses a page, presses",
+      "useWhen": "agent browses",
+      "distinguish": "`click` (human)"
+    },
+    "budget": {
+      "id": "budget",
+      "label": "Budget allocation",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/budget.svg",
+        "animated": "animated/light/budget.svg",
+        "png": "png/light/budget.png"
+      },
+      "object": "coins dealt into three bins",
+      "useWhen": "allocation, planning envelopes",
+      "distinguish": "`forecast`"
     },
     "builder": {
       "id": "builder",
@@ -251,7 +472,10 @@
         "svg": "svg/light/builder.svg",
         "animated": "animated/light/builder.svg",
         "png": "png/light/builder.png"
-      }
+      },
+      "object": "block dropping onto a stack",
+      "useWhen": "build step, image/artefact assembly",
+      "distinguish": "`compiler` (source → binary), `pipeline` (whole CI chain)"
     },
     "cache": {
       "id": "cache",
@@ -262,7 +486,10 @@
         "svg": "svg/light/cache.svg",
         "animated": "animated/light/cache.svg",
         "png": "png/light/cache.png"
-      }
+      },
+      "object": "hot layer in front of a store; request bounces off",
+      "useWhen": "any read-through cache, CDN edge",
+      "distinguish": "`database` (source of truth), `memory` (agent state)"
     },
     "camera_input": {
       "id": "camera_input",
@@ -273,7 +500,24 @@
         "svg": "svg/light/camera_input.svg",
         "animated": "animated/light/camera_input.svg",
         "png": "png/light/camera_input.png"
-      }
+      },
+      "object": "camera, shutter iris",
+      "useWhen": "photo/video capture",
+      "distinguish": "`screen_read` (agent reads screen)"
+    },
+    "campaign": {
+      "id": "campaign",
+      "label": "Campaign",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/campaign.svg",
+        "animated": "animated/light/campaign.svg",
+        "png": "png/light/campaign.png"
+      },
+      "object": "poster slides onto the billboard",
+      "useWhen": "campaign, promotion, content push",
+      "distinguish": "`ad_spend`, `brand`"
     },
     "cancel": {
       "id": "cancel",
@@ -284,7 +528,38 @@
         "svg": "svg/light/cancel.svg",
         "animated": "animated/light/cancel.svg",
         "png": "png/light/cancel.png"
-      }
+      },
+      "object": "stop sign",
+      "useWhen": "stop/abort",
+      "distinguish": "`safety` (guardrail)"
+    },
+    "capacity": {
+      "id": "capacity",
+      "label": "Capacity / utilisation",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/capacity.svg",
+        "animated": "animated/light/capacity.svg",
+        "png": "png/light/capacity.png"
+      },
+      "object": "rack fills to the dashed limit, full light",
+      "useWhen": "utilisation, headroom",
+      "distinguish": "`reserve` (cash), `bottleneck`"
+    },
+    "cashflow": {
+      "id": "cashflow",
+      "label": "Cash flow",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/cashflow.svg",
+        "animated": "animated/light/cashflow.svg",
+        "png": "png/light/cashflow.png"
+      },
+      "object": "coins run an open channel",
+      "useWhen": "cash moving through the business, working capital",
+      "distinguish": "`transfer` (one payment)"
     },
     "checkout": {
       "id": "checkout",
@@ -295,7 +570,10 @@
         "svg": "svg/light/checkout.svg",
         "animated": "animated/light/checkout.svg",
         "png": "png/light/checkout.png"
-      }
+      },
+      "object": "card swipes through a reader, green light",
+      "useWhen": "payment step in a UI flow",
+      "distinguish": "`storefront` (physical POS), `transfer` (money moves)"
     },
     "checkpoint": {
       "id": "checkpoint",
@@ -306,7 +584,24 @@
         "svg": "svg/light/checkpoint.svg",
         "animated": "animated/light/checkpoint.svg",
         "png": "png/light/checkpoint.png"
-      }
+      },
+      "object": "flag post saves a dashed copy",
+      "useWhen": "checkpointing",
+      "distinguish": "`milestone`-type meaning → `gantt`"
+    },
+    "churn": {
+      "id": "churn",
+      "label": "Churn",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/churn.svg",
+        "animated": "animated/light/churn.svg",
+        "png": "png/light/churn.png"
+      },
+      "object": "one walks off the edge",
+      "useWhen": "churn, attrition",
+      "distinguish": "`forgetting`, `cancel`"
     },
     "citation": {
       "id": "citation",
@@ -317,7 +612,10 @@
         "svg": "svg/light/citation.svg",
         "animated": "animated/light/citation.svg",
         "png": "png/light/citation.png"
-      }
+      },
+      "object": "tab out of a book",
+      "useWhen": "source citation",
+      "distinguish": "`retrieval`"
     },
     "clarify": {
       "id": "clarify",
@@ -328,7 +626,10 @@
         "svg": "svg/light/clarify.svg",
         "animated": "animated/light/clarify.svg",
         "png": "png/light/clarify.png"
-      }
+      },
+      "object": "dashed ghost becomes solid",
+      "useWhen": "clarifying question",
+      "distinguish": "`tooltip`"
     },
     "cli": {
       "id": "cli",
@@ -339,7 +640,10 @@
         "svg": "svg/light/cli.svg",
         "animated": "animated/light/cli.svg",
         "png": "png/light/cli.png"
-      }
+      },
+      "object": "dark terminal, blinking cursor",
+      "useWhen": "command-line tool, shell access",
+      "distinguish": "`computer_use` (agent driving a machine)"
     },
     "click": {
       "id": "click",
@@ -350,7 +654,10 @@
         "svg": "svg/light/click.svg",
         "animated": "animated/light/click.svg",
         "png": "png/light/click.png"
-      }
+      },
+      "object": "cursor pressing a button",
+      "useWhen": "tap/click interaction",
+      "distinguish": "`browser_use` (agent clicks)"
     },
     "client": {
       "id": "client",
@@ -361,7 +668,10 @@
         "svg": "svg/light/client.svg",
         "animated": "animated/light/client.svg",
         "png": "png/light/client.png"
-      }
+      },
+      "object": "browser panel, card slides in",
+      "useWhen": "web frontend as a system box",
+      "distinguish": "`mobile` (phone), `component` (one widget)"
     },
     "cluster": {
       "id": "cluster",
@@ -372,7 +682,10 @@
         "svg": "svg/light/cluster.svg",
         "animated": "animated/light/cluster.svg",
         "png": "png/light/cluster.png"
-      }
+      },
+      "object": "three linked cubes",
+      "useWhen": "a pool of identical nodes, k8s cluster",
+      "distinguish": "`swarm` (agents), `load_balancer` (the distributor)"
     },
     "collector": {
       "id": "collector",
@@ -383,7 +696,10 @@
         "svg": "svg/light/collector.svg",
         "animated": "animated/light/collector.svg",
         "png": "png/light/collector.png"
-      }
+      },
+      "object": "samples fall into a gauge box",
+      "useWhen": "metrics/telemetry ingestion",
+      "distinguish": "`ingest` (data endpoint), `dashboard` (display)"
     },
     "compare": {
       "id": "compare",
@@ -394,7 +710,10 @@
         "svg": "svg/light/compare.svg",
         "animated": "animated/light/compare.svg",
         "png": "png/light/compare.png"
-      }
+      },
+      "object": "balance scale",
+      "useWhen": "user compares options",
+      "distinguish": "`ab_test` (experiment), `decision` (process branch)"
     },
     "compiler": {
       "id": "compiler",
@@ -405,7 +724,10 @@
         "svg": "svg/light/compiler.svg",
         "animated": "animated/light/compiler.svg",
         "png": "png/light/compiler.png"
-      }
+      },
+      "object": "sheets in, dense brick out",
+      "useWhen": "compile, transpile, codegen",
+      "distinguish": "`builder`, `transform` (data reshaping)"
     },
     "complete": {
       "id": "complete",
@@ -416,7 +738,24 @@
         "svg": "svg/light/complete.svg",
         "animated": "animated/light/complete.svg",
         "png": "png/light/complete.png"
-      }
+      },
+      "object": "chequered flag rising",
+      "useWhen": "end / done",
+      "distinguish": "`goal` (target reached)"
+    },
+    "compliance": {
+      "id": "compliance",
+      "label": "Compliance",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/compliance.svg",
+        "animated": "animated/light/compliance.svg",
+        "png": "png/light/compliance.png"
+      },
+      "object": "shield, check confirms",
+      "useWhen": "standing policy, certification, regulatory conformance",
+      "distinguish": "`approval` (one gate), `safety` (agent guardrail)"
     },
     "component": {
       "id": "component",
@@ -427,7 +766,10 @@
         "svg": "svg/light/component.svg",
         "animated": "animated/light/component.svg",
         "png": "png/light/component.png"
-      }
+      },
+      "object": "brick on a baseplate",
+      "useWhen": "a UI component",
+      "distinguish": "`client` (whole frontend)"
     },
     "compositor": {
       "id": "compositor",
@@ -438,7 +780,10 @@
         "svg": "svg/light/compositor.svg",
         "animated": "animated/light/compositor.svg",
         "png": "png/light/compositor.png"
-      }
+      },
+      "object": "three slabs registering",
+      "useWhen": "rendering/compositing layers, merging views",
+      "distinguish": "`merge` (process join)"
     },
     "computer_use": {
       "id": "computer_use",
@@ -449,7 +794,24 @@
         "svg": "svg/light/computer_use.svg",
         "animated": "animated/light/computer_use.svg",
         "png": "png/light/computer_use.png"
-      }
+      },
+      "object": "laptop, pointer + key press",
+      "useWhen": "agent operates a computer",
+      "distinguish": "`cli`"
+    },
+    "consolidation": {
+      "id": "consolidation",
+      "label": "Memory consolidation",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/consolidation.svg",
+        "animated": "animated/light/consolidation.svg",
+        "png": "png/light/consolidation.png"
+      },
+      "object": "three cards compress into one block",
+      "useWhen": "consolidation, summarisation, compaction",
+      "distinguish": "`merge`, `distill`"
     },
     "container": {
       "id": "container",
@@ -460,7 +822,10 @@
         "svg": "svg/light/container.svg",
         "animated": "animated/light/container.svg",
         "png": "png/light/container.png"
-      }
+      },
+      "object": "ribbed shipping container",
+      "useWhen": "Docker/OCI container, packaged runtime",
+      "distinguish": "`sandbox` (isolation for agents), `line_haul` (physical freight)"
     },
     "context": {
       "id": "context",
@@ -471,7 +836,52 @@
         "svg": "svg/light/context.svg",
         "animated": "animated/light/context.svg",
         "png": "png/light/context.png"
-      }
+      },
+      "object": "window filling",
+      "useWhen": "context window",
+      "distinguish": "`long_context`, `working_memory`"
+    },
+    "conversion": {
+      "id": "conversion",
+      "label": "Conversion",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/conversion.svg",
+        "animated": "animated/light/conversion.svg",
+        "png": "png/light/conversion.png"
+      },
+      "object": "visitor passes the gate, comes out green",
+      "useWhen": "conversion event, sign-up, purchase",
+      "distinguish": "`transform`, `gateway`"
+    },
+    "cross_dock": {
+      "id": "cross_dock",
+      "label": "Cross-dock / hub",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/cross_dock.svg",
+        "animated": "animated/light/cross_dock.svg",
+        "png": "png/light/cross_dock.png"
+      },
+      "object": "in one dock, out the other",
+      "useWhen": "hub, sortation, transhipment",
+      "distinguish": "`warehouse`, `gateway`"
+    },
+    "customer": {
+      "id": "customer",
+      "label": "Customer / user",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/customer.svg",
+        "animated": "animated/light/customer.svg",
+        "png": "png/light/customer.png"
+      },
+      "object": "person with bag",
+      "useWhen": "customer, user, buyer",
+      "distinguish": "`team` (staff), `lead`"
     },
     "dashboard": {
       "id": "dashboard",
@@ -482,7 +892,10 @@
         "svg": "svg/light/dashboard.svg",
         "animated": "animated/light/dashboard.svg",
         "png": "png/light/dashboard.png"
-      }
+      },
+      "object": "panel with three live bars",
+      "useWhen": "BI / ops dashboards",
+      "distinguish": "`kpi` (one target), `timeseries` (the store)"
     },
     "database": {
       "id": "database",
@@ -493,7 +906,10 @@
         "svg": "svg/light/database.svg",
         "animated": "animated/light/database.svg",
         "png": "png/light/database.png"
-      }
+      },
+      "object": "three discs, a write drops in",
+      "useWhen": "relational/document DB",
+      "distinguish": "`storage` (blobs), `timeseries`, `vector_store`"
     },
     "dataset": {
       "id": "dataset",
@@ -504,7 +920,38 @@
         "svg": "svg/light/dataset.svg",
         "animated": "animated/light/dataset.svg",
         "png": "png/light/dataset.png"
-      }
+      },
+      "object": "stack of cards, top one drawn off",
+      "useWhen": "training data",
+      "distinguish": "`synthetic_data`, `ledger`"
+    },
+    "deal": {
+      "id": "deal",
+      "label": "Deal / contract",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/deal.svg",
+        "animated": "animated/light/deal.svg",
+        "png": "png/light/deal.png"
+      },
+      "object": "contract settles, green seal",
+      "useWhen": "closed deal, contract, partnership",
+      "distinguish": "`approval`, `regulation`"
+    },
+    "debt": {
+      "id": "debt",
+      "label": "Debt / liability",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/debt.svg",
+        "animated": "animated/light/debt.svg",
+        "png": "png/light/debt.png"
+      },
+      "object": "red weight bears down on the slab",
+      "useWhen": "liabilities, loans owed, leverage",
+      "distinguish": "`loan` (the lending act)"
     },
     "decision": {
       "id": "decision",
@@ -515,7 +962,10 @@
         "svg": "svg/light/decision.svg",
         "animated": "animated/light/decision.svg",
         "png": "png/light/decision.png"
-      }
+      },
+      "object": "signpost, token alternates",
+      "useWhen": "XOR branch",
+      "distinguish": "`compare` (user), `search_tree` (agent)"
     },
     "decoder": {
       "id": "decoder",
@@ -526,7 +976,10 @@
         "svg": "svg/light/decoder.svg",
         "animated": "animated/light/decoder.svg",
         "png": "png/light/decoder.png"
-      }
+      },
+      "object": "narrow → wide funnel",
+      "useWhen": "decoder",
+      "distinguish": "`encoder`"
     },
     "decompose": {
       "id": "decompose",
@@ -537,7 +990,10 @@
         "svg": "svg/light/decompose.svg",
         "animated": "animated/light/decompose.svg",
         "png": "png/light/decompose.png"
-      }
+      },
+      "object": "cube splits in four",
+      "useWhen": "task decomposition",
+      "distinguish": "`plan`"
     },
     "diff": {
       "id": "diff",
@@ -548,7 +1004,10 @@
         "svg": "svg/light/diff.svg",
         "animated": "animated/light/diff.svg",
         "png": "png/light/diff.png"
-      }
+      },
+      "object": "red row out, green row in",
+      "useWhen": "review changes",
+      "distinguish": "`undo`"
     },
     "discovery": {
       "id": "discovery",
@@ -559,7 +1018,10 @@
         "svg": "svg/light/discovery.svg",
         "animated": "animated/light/discovery.svg",
         "png": "png/light/discovery.png"
-      }
+      },
+      "object": "radar sweep + blip",
+      "useWhen": "service discovery, DNS, registry lookup",
+      "distinguish": "`registry` (the catalogue), `search` (user search box)"
     },
     "distill": {
       "id": "distill",
@@ -570,7 +1032,10 @@
         "svg": "svg/light/distill.svg",
         "animated": "animated/light/distill.svg",
         "png": "png/light/distill.png"
-      }
+      },
+      "object": "teacher drips into student",
+      "useWhen": "distillation",
+      "distinguish": "`consolidation`"
     },
     "download": {
       "id": "download",
@@ -581,7 +1046,10 @@
         "svg": "svg/light/download.svg",
         "animated": "animated/light/download.svg",
         "png": "png/light/download.png"
-      }
+      },
+      "object": "sheet drops into the tray",
+      "useWhen": "file download",
+      "distinguish": "`sink`, `upload`"
     },
     "editor": {
       "id": "editor",
@@ -592,7 +1060,10 @@
         "svg": "svg/light/editor.svg",
         "animated": "animated/light/editor.svg",
         "png": "png/light/editor.png"
-      }
+      },
+      "object": "pencil drawing a line",
+      "useWhen": "compose / edit text",
+      "distinguish": "`form` (submit)"
     },
     "embedding": {
       "id": "embedding",
@@ -603,7 +1074,10 @@
         "svg": "svg/light/embedding.svg",
         "animated": "animated/light/embedding.svg",
         "png": "png/light/embedding.png"
-      }
+      },
+      "object": "card becomes a point in 3-axis space",
+      "useWhen": "embedding",
+      "distinguish": "`vector_store`"
     },
     "empty": {
       "id": "empty",
@@ -614,7 +1088,10 @@
         "svg": "svg/light/empty.svg",
         "animated": "animated/light/empty.svg",
         "png": "png/light/empty.png"
-      }
+      },
+      "object": "dashed placeholder on a tray",
+      "useWhen": "empty state",
+      "distinguish": "`clarify`"
     },
     "encoder": {
       "id": "encoder",
@@ -625,7 +1102,10 @@
         "svg": "svg/light/encoder.svg",
         "animated": "animated/light/encoder.svg",
         "png": "png/light/encoder.png"
-      }
+      },
+      "object": "wide → narrow funnel",
+      "useWhen": "encoder",
+      "distinguish": "`tokenizer`"
     },
     "encryption": {
       "id": "encryption",
@@ -636,7 +1116,10 @@
         "svg": "svg/light/encryption.svg",
         "animated": "animated/light/encryption.svg",
         "png": "png/light/encryption.png"
-      }
+      },
+      "object": "key turns in a strongbox",
+      "useWhen": "encrypt/decrypt",
+      "distinguish": "`security`"
     },
     "environment": {
       "id": "environment",
@@ -647,7 +1130,38 @@
         "svg": "svg/light/environment.svg",
         "animated": "animated/light/environment.svg",
         "png": "png/light/environment.png"
-      }
+      },
+      "object": "bot hops tile to tile",
+      "useWhen": "RL environment",
+      "distinguish": "`world_model` (the sim)"
+    },
+    "episodic": {
+      "id": "episodic",
+      "label": "Episodic memory",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/episodic.svg",
+        "animated": "animated/light/episodic.svg",
+        "png": "png/light/episodic.png"
+      },
+      "object": "one event card on the timeline is recalled",
+      "useWhen": "episodic memory, interaction history",
+      "distinguish": "`memory` (generic), `dataset`"
+    },
+    "escalation": {
+      "id": "escalation",
+      "label": "Escalation",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/escalation.svg",
+        "animated": "animated/light/escalation.svg",
+        "png": "png/light/escalation.png"
+      },
+      "object": "issue climbs the tiers, alarm lights",
+      "useWhen": "escalation path, tiered support",
+      "distinguish": "`alert`, `handoff`"
     },
     "evaluate": {
       "id": "evaluate",
@@ -658,7 +1172,24 @@
         "svg": "svg/light/evaluate.svg",
         "animated": "animated/light/evaluate.svg",
         "png": "png/light/evaluate.png"
-      }
+      },
+      "object": "three lights filling",
+      "useWhen": "evals / grading",
+      "distinguish": "`benchmark` (leaderboard), `quality` (goods)"
+    },
+    "expense": {
+      "id": "expense",
+      "label": "Expense / cost",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/expense.svg",
+        "animated": "animated/light/expense.svg",
+        "png": "png/light/expense.png"
+      },
+      "object": "top coin leaves the stack along a red arrow",
+      "useWhen": "cost, opex, spend line",
+      "distinguish": "`ad_spend` (marketing specifically), `tax`"
     },
     "experts": {
       "id": "experts",
@@ -669,7 +1200,10 @@
         "svg": "svg/light/experts.svg",
         "animated": "animated/light/experts.svg",
         "png": "png/light/experts.png"
-      }
+      },
+      "object": "router drops coins into three models",
+      "useWhen": "mixture of experts",
+      "distinguish": "`load_balancer`"
     },
     "external": {
       "id": "external",
@@ -680,7 +1214,10 @@
         "svg": "svg/light/external.svg",
         "animated": "animated/light/external.svg",
         "png": "png/light/external.png"
-      }
+      },
+      "object": "cube outside a dashed boundary",
+      "useWhen": "third-party system, vendor API",
+      "distinguish": "`supplier` (physical goods), `bridge` (the adapter)"
     },
     "fanout": {
       "id": "fanout",
@@ -691,7 +1228,10 @@
         "svg": "svg/light/fanout.svg",
         "animated": "animated/light/fanout.svg",
         "png": "png/light/fanout.png"
-      }
+      },
+      "object": "hub throwing four tokens",
+      "useWhen": "pub/sub broadcast, webhooks to many",
+      "distinguish": "`parallel` (process split), `load_balancer` (one of N)"
     },
     "file_access": {
       "id": "file_access",
@@ -702,7 +1242,10 @@
         "svg": "svg/light/file_access.svg",
         "animated": "animated/light/file_access.svg",
         "png": "png/light/file_access.png"
-      }
+      },
+      "object": "sheet drawn from a folder",
+      "useWhen": "agent reads/writes files",
+      "distinguish": "`download`"
     },
     "filter": {
       "id": "filter",
@@ -713,7 +1256,10 @@
         "svg": "svg/light/filter.svg",
         "animated": "animated/light/filter.svg",
         "png": "png/light/filter.png"
-      }
+      },
+      "object": "funnel, one drop passes",
+      "useWhen": "filter/sort controls",
+      "distinguish": "`funnel` (marketing stages)"
     },
     "fine_tune": {
       "id": "fine_tune",
@@ -724,7 +1270,52 @@
         "svg": "svg/light/fine_tune.svg",
         "animated": "animated/light/fine_tune.svg",
         "png": "png/light/fine_tune.png"
-      }
+      },
+      "object": "dial on the model, ready light",
+      "useWhen": "fine-tuning",
+      "distinguish": "`learn`"
+    },
+    "first_mile": {
+      "id": "first_mile",
+      "label": "First mile / pickup",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/first_mile.svg",
+        "animated": "animated/light/first_mile.svg",
+        "png": "png/light/first_mile.png"
+      },
+      "object": "parcel from sender's door onto the truck",
+      "useWhen": "pickup, collection",
+      "distinguish": "`last_mile`, `upload`"
+    },
+    "forecast": {
+      "id": "forecast",
+      "label": "Forecast",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/forecast.svg",
+        "animated": "animated/light/forecast.svg",
+        "png": "png/light/forecast.png"
+      },
+      "object": "dashed projection grows beside history",
+      "useWhen": "projection, plan vs actual",
+      "distinguish": "`timeseries`, `gantt`"
+    },
+    "forgetting": {
+      "id": "forgetting",
+      "label": "Forgetting / decay",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/forgetting.svg",
+        "animated": "animated/light/forgetting.svg",
+        "png": "png/light/forgetting.png"
+      },
+      "object": "oldest card slides out and fades",
+      "useWhen": "decay, eviction, TTL",
+      "distinguish": "`sink`, `churn`"
     },
     "form": {
       "id": "form",
@@ -735,7 +1326,10 @@
         "svg": "svg/light/form.svg",
         "animated": "animated/light/form.svg",
         "png": "png/light/form.png"
-      }
+      },
+      "object": "sheet into a slot",
+      "useWhen": "form submission",
+      "distinguish": "`invoice` (billing doc), `ingest`"
     },
     "function": {
       "id": "function",
@@ -746,7 +1340,38 @@
         "svg": "svg/light/function.svg",
         "animated": "animated/light/function.svg",
         "png": "png/light/function.png"
-      }
+      },
+      "object": "hex block, input drops in, output leaves",
+      "useWhen": "serverless function, lambda",
+      "distinguish": "`service` (long-running), `tool` (agent-invoked)"
+    },
+    "funnel": {
+      "id": "funnel",
+      "label": "Marketing funnel",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/funnel.svg",
+        "animated": "animated/light/funnel.svg",
+        "png": "png/light/funnel.png"
+      },
+      "object": "three in at the top, one out the bottom",
+      "useWhen": "marketing/sales funnel stages",
+      "distinguish": "`filter` (UI), `conversion` (one step)"
+    },
+    "gantt": {
+      "id": "gantt",
+      "label": "Timeline / plan",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/gantt.svg",
+        "animated": "animated/light/gantt.svg",
+        "png": "png/light/gantt.png"
+      },
+      "object": "staggered bars fill in sequence",
+      "useWhen": "timeline, roadmap, schedule",
+      "distinguish": "`pipeline`, `scheduler`"
     },
     "gateway": {
       "id": "gateway",
@@ -757,7 +1382,10 @@
         "svg": "svg/light/gateway.svg",
         "animated": "animated/light/gateway.svg",
         "png": "png/light/gateway.png"
-      }
+      },
+      "object": "arch, request passes",
+      "useWhen": "API gateway, ingress, reverse proxy",
+      "distinguish": "`security` (auth policy), `conversion` (sales gate)"
     },
     "gesture": {
       "id": "gesture",
@@ -768,7 +1396,10 @@
         "svg": "svg/light/gesture.svg",
         "animated": "animated/light/gesture.svg",
         "png": "png/light/gesture.png"
-      }
+      },
+      "object": "fingertip swiping a trail",
+      "useWhen": "swipe/gesture",
+      "distinguish": "`click`"
     },
     "goal": {
       "id": "goal",
@@ -779,7 +1410,10 @@
         "svg": "svg/light/goal.svg",
         "animated": "animated/light/goal.svg",
         "png": "png/light/goal.png"
-      }
+      },
+      "object": "coin drops on a bullseye",
+      "useWhen": "objective reached",
+      "distinguish": "`kpi` (business target), `complete`"
     },
     "gradient": {
       "id": "gradient",
@@ -790,7 +1424,10 @@
         "svg": "svg/light/gradient.svg",
         "animated": "animated/light/gradient.svg",
         "png": "png/light/gradient.png"
-      }
+      },
+      "object": "ball settles in a valley",
+      "useWhen": "optimisation",
+      "distinguish": "—"
     },
     "handoff": {
       "id": "handoff",
@@ -801,7 +1438,24 @@
         "svg": "svg/light/handoff.svg",
         "animated": "animated/light/handoff.svg",
         "png": "png/light/handoff.png"
-      }
+      },
+      "object": "baton between two agents",
+      "useWhen": "agent hand-off",
+      "distinguish": "`referral` (people)"
+    },
+    "hiring": {
+      "id": "hiring",
+      "label": "Hiring / onboarding",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/hiring.svg",
+        "animated": "animated/light/hiring.svg",
+        "png": "png/light/hiring.png"
+      },
+      "object": "newcomer takes the dashed spot",
+      "useWhen": "hiring, onboarding, headcount",
+      "distinguish": "`spawn`"
     },
     "ingest": {
       "id": "ingest",
@@ -812,7 +1466,52 @@
         "svg": "svg/light/ingest.svg",
         "animated": "animated/light/ingest.svg",
         "png": "png/light/ingest.png"
-      }
+      },
+      "object": "card entering a port",
+      "useWhen": "data intake endpoint, ETL source",
+      "distinguish": "`collector` (metrics), `upload` (user action)"
+    },
+    "inventory": {
+      "id": "inventory",
+      "label": "Inventory / stock",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/inventory.svg",
+        "animated": "animated/light/inventory.svg",
+        "png": "png/light/inventory.png"
+      },
+      "object": "one box pulled from the rack",
+      "useWhen": "stock on hand, SKUs",
+      "distinguish": "`warehouse` (the site), `storage`"
+    },
+    "investment": {
+      "id": "investment",
+      "label": "Investment / capex",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/investment.svg",
+        "animated": "animated/light/investment.svg",
+        "png": "png/light/investment.png"
+      },
+      "object": "coins into the ground, an asset rises",
+      "useWhen": "capex, funding, R&D spend",
+      "distinguish": "`loan`, `launch`"
+    },
+    "invoice": {
+      "id": "invoice",
+      "label": "Invoice / billing",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/invoice.svg",
+        "animated": "animated/light/invoice.svg",
+        "png": "png/light/invoice.png"
+      },
+      "object": "bill rises out of the terminal",
+      "useWhen": "billing, AR/AP documents",
+      "distinguish": "`form`, `checkout`"
     },
     "keyboard": {
       "id": "keyboard",
@@ -823,7 +1522,66 @@
         "svg": "svg/light/keyboard.svg",
         "animated": "animated/light/keyboard.svg",
         "png": "png/light/keyboard.png"
-      }
+      },
+      "object": "keys, one presses",
+      "useWhen": "shortcut, typing",
+      "distinguish": "`computer_use`"
+    },
+    "kpi": {
+      "id": "kpi",
+      "label": "KPI / target",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/kpi.svg",
+        "animated": "animated/light/kpi.svg",
+        "png": "png/light/kpi.png"
+      },
+      "object": "standing gauge, needle into the green",
+      "useWhen": "KPI, OKR, target",
+      "distinguish": "`dashboard` (many), `goal` (agent)"
+    },
+    "last_mile": {
+      "id": "last_mile",
+      "label": "Last mile / delivery",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/last_mile.svg",
+        "animated": "animated/light/last_mile.svg",
+        "png": "png/light/last_mile.png"
+      },
+      "object": "courier from van to door, bell lights",
+      "useWhen": "final delivery",
+      "distinguish": "`navigation`, `first_mile`"
+    },
+    "launch": {
+      "id": "launch",
+      "label": "Launch",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/launch.svg",
+        "animated": "animated/light/launch.svg",
+        "png": "png/light/launch.png"
+      },
+      "object": "rocket lifts off the pad",
+      "useWhen": "product launch, go-live, (literal) launch",
+      "distinguish": "`start` (process trigger), `air_freight`"
+    },
+    "lead": {
+      "id": "lead",
+      "label": "Lead generation",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/lead.svg",
+        "animated": "animated/light/lead.svg",
+        "png": "png/light/lead.png"
+      },
+      "object": "magnet draws the prospect",
+      "useWhen": "lead gen, top of funnel",
+      "distinguish": "`customer`"
     },
     "learn": {
       "id": "learn",
@@ -834,7 +1592,24 @@
         "svg": "svg/light/learn.svg",
         "animated": "animated/light/learn.svg",
         "png": "png/light/learn.png"
-      }
+      },
+      "object": "bars growing",
+      "useWhen": "learning / training as a concept",
+      "distinguish": "`fine_tune`"
+    },
+    "ledger": {
+      "id": "ledger",
+      "label": "Ledger / accounting",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/ledger.svg",
+        "animated": "animated/light/ledger.svg",
+        "png": "png/light/ledger.png"
+      },
+      "object": "entry written in an open book",
+      "useWhen": "accounting, bookkeeping, audit trail",
+      "distinguish": "`dataset`, `memory`"
     },
     "library": {
       "id": "library",
@@ -845,7 +1620,24 @@
         "svg": "svg/light/library.svg",
         "animated": "animated/light/library.svg",
         "png": "png/light/library.png"
-      }
+      },
+      "object": "three books",
+      "useWhen": "SDK, shared library",
+      "distinguish": "`procedural` (agent skill library), `registry`"
+    },
+    "line_haul": {
+      "id": "line_haul",
+      "label": "Line haul / freight",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/line_haul.svg",
+        "animated": "animated/light/line_haul.svg",
+        "png": "png/light/line_haul.png"
+      },
+      "object": "truck runs the road",
+      "useWhen": "trunk transport, freight leg",
+      "distinguish": "`air_freight`, `container`"
     },
     "load_balancer": {
       "id": "load_balancer",
@@ -856,7 +1648,38 @@
         "svg": "svg/light/load_balancer.svg",
         "animated": "animated/light/load_balancer.svg",
         "png": "png/light/load_balancer.png"
-      }
+      },
+      "object": "distributor dropping onto two receivers",
+      "useWhen": "L4/L7 balancing",
+      "distinguish": "`fanout` (to all), `orchestrator` (agents)"
+    },
+    "loan": {
+      "id": "loan",
+      "label": "Loan / credit",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/loan.svg",
+        "animated": "animated/light/loan.svg",
+        "png": "png/light/loan.png"
+      },
+      "object": "bank hands a coin to a person, smaller one returns",
+      "useWhen": "credit, lending, financing",
+      "distinguish": "`debt` (the burden), `investment`"
+    },
+    "long_context": {
+      "id": "long_context",
+      "label": "Long context",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/long_context.svg",
+        "animated": "animated/light/long_context.svg",
+        "png": "png/light/long_context.png"
+      },
+      "object": "sheet unrolls from the scroll",
+      "useWhen": "long context, document length",
+      "distinguish": "`context`"
     },
     "media": {
       "id": "media",
@@ -867,7 +1690,24 @@
         "svg": "svg/light/media.svg",
         "animated": "animated/light/media.svg",
         "png": "png/light/media.png"
-      }
+      },
+      "object": "play wedge + progress",
+      "useWhen": "media loading/playback",
+      "distinguish": "`stream` (tokens)"
+    },
+    "meeting": {
+      "id": "meeting",
+      "label": "Meeting / sync",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/meeting.svg",
+        "animated": "animated/light/meeting.svg",
+        "png": "png/light/meeting.png"
+      },
+      "object": "three speak in turn",
+      "useWhen": "meeting, sync, committee",
+      "distinguish": "`orchestrator`"
     },
     "memory": {
       "id": "memory",
@@ -878,7 +1718,10 @@
         "svg": "svg/light/memory.svg",
         "animated": "animated/light/memory.svg",
         "png": "png/light/memory.png"
-      }
+      },
+      "object": "memo board",
+      "useWhen": "agent memory, generic",
+      "distinguish": "`episodic` / `semantic` / `procedural` (specific kinds)"
     },
     "merge": {
       "id": "merge",
@@ -889,7 +1732,10 @@
         "svg": "svg/light/merge.svg",
         "animated": "animated/light/merge.svg",
         "png": "png/light/merge.png"
-      }
+      },
+      "object": "two lanes into one",
+      "useWhen": "join/synchronise",
+      "distinguish": "`consolidation` (memory), `compositor`"
     },
     "mobile": {
       "id": "mobile",
@@ -900,7 +1746,10 @@
         "svg": "svg/light/mobile.svg",
         "animated": "animated/light/mobile.svg",
         "png": "png/light/mobile.png"
-      }
+      },
+      "object": "phone, notification slides in",
+      "useWhen": "mobile app / push",
+      "distinguish": "`wearable`, `client`"
     },
     "model": {
       "id": "model",
@@ -911,7 +1760,10 @@
         "svg": "svg/light/model.svg",
         "animated": "animated/light/model.svg",
         "png": "png/light/model.png"
-      }
+      },
+      "object": "three layers with nodes",
+      "useWhen": "model inference",
+      "distinguish": "`transformer`"
     },
     "multimodal": {
       "id": "multimodal",
@@ -922,7 +1774,10 @@
         "svg": "svg/light/multimodal.svg",
         "animated": "animated/light/multimodal.svg",
         "png": "png/light/multimodal.png"
-      }
+      },
+      "object": "disc, cube, wedge",
+      "useWhen": "mixed input modalities",
+      "distinguish": "`attach`"
     },
     "navigation": {
       "id": "navigation",
@@ -933,7 +1788,10 @@
         "svg": "svg/light/navigation.svg",
         "animated": "animated/light/navigation.svg",
         "png": "png/light/navigation.png"
-      }
+      },
+      "object": "token along a route to a pin",
+      "useWhen": "in-app navigation, wayfinding",
+      "distinguish": "`last_mile` (physical delivery), `tracking`"
     },
     "observe": {
       "id": "observe",
@@ -944,7 +1802,10 @@
         "svg": "svg/light/observe.svg",
         "animated": "animated/light/observe.svg",
         "png": "png/light/observe.png"
-      }
+      },
+      "object": "eye",
+      "useWhen": "observation step",
+      "distinguish": "`screen_read`"
     },
     "orchestrator": {
       "id": "orchestrator",
@@ -955,7 +1816,24 @@
         "svg": "svg/light/orchestrator.svg",
         "animated": "animated/light/orchestrator.svg",
         "png": "png/light/orchestrator.png"
-      }
+      },
+      "object": "conductor dispatches to three",
+      "useWhen": "multi-agent orchestrator",
+      "distinguish": "`load_balancer`, `meeting`"
+    },
+    "packaging": {
+      "id": "packaging",
+      "label": "Packaging",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/packaging.svg",
+        "animated": "animated/light/packaging.svg",
+        "png": "png/light/packaging.png"
+      },
+      "object": "item drops in, flaps fold",
+      "useWhen": "pack step, kitting",
+      "distinguish": "`container`"
     },
     "parallel": {
       "id": "parallel",
@@ -966,7 +1844,24 @@
         "svg": "svg/light/parallel.svg",
         "animated": "animated/light/parallel.svg",
         "png": "png/light/parallel.png"
-      }
+      },
+      "object": "three tokens from one bar",
+      "useWhen": "AND split",
+      "distinguish": "`fanout` (messaging)"
+    },
+    "payroll": {
+      "id": "payroll",
+      "label": "Payroll / compensation",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/payroll.svg",
+        "animated": "animated/light/payroll.svg",
+        "png": "png/light/payroll.png"
+      },
+      "object": "coin lands on each person",
+      "useWhen": "payroll, compensation, benefits",
+      "distinguish": "`transfer`"
     },
     "pipeline": {
       "id": "pipeline",
@@ -977,7 +1872,10 @@
         "svg": "svg/light/pipeline.svg",
         "animated": "animated/light/pipeline.svg",
         "png": "png/light/pipeline.png"
-      }
+      },
+      "object": "three ascending steps",
+      "useWhen": "CI/CD, build & delivery chain",
+      "distinguish": "`assembly` (physical line), `gantt` (schedule)"
     },
     "plan": {
       "id": "plan",
@@ -988,7 +1886,10 @@
         "svg": "svg/light/plan.svg",
         "animated": "animated/light/plan.svg",
         "png": "png/light/plan.png"
-      }
+      },
+      "object": "path across stepping stones",
+      "useWhen": "task planning",
+      "distinguish": "`search_tree`, `strategy`"
     },
     "plugin": {
       "id": "plugin",
@@ -999,7 +1900,10 @@
         "svg": "svg/light/plugin.svg",
         "animated": "animated/light/plugin.svg",
         "png": "png/light/plugin.png"
-      }
+      },
+      "object": "plug into a socket",
+      "useWhen": "extension, add-on",
+      "distinguish": "`bridge` (adapter), `tool` (agent tool call)"
     },
     "preview": {
       "id": "preview",
@@ -1010,7 +1914,24 @@
         "svg": "svg/light/preview.svg",
         "animated": "animated/light/preview.svg",
         "png": "png/light/preview.png"
-      }
+      },
+      "object": "card lifts and expands",
+      "useWhen": "detail preview, hover card",
+      "distinguish": "`tooltip`"
+    },
+    "pricing": {
+      "id": "pricing",
+      "label": "Pricing",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/pricing.svg",
+        "animated": "animated/light/pricing.svg",
+        "png": "png/light/pricing.png"
+      },
+      "object": "hanging tag swings",
+      "useWhen": "price, tariff, discount",
+      "distinguish": "`checkout`"
     },
     "probe": {
       "id": "probe",
@@ -1021,7 +1942,52 @@
         "svg": "svg/light/probe.svg",
         "animated": "animated/light/probe.svg",
         "png": "png/light/probe.png"
-      }
+      },
+      "object": "heartbeat trace",
+      "useWhen": "health check, liveness",
+      "distinguish": "`alert` (when it fails), `tracking` (parcels)"
+    },
+    "procedural": {
+      "id": "procedural",
+      "label": "Procedural memory / skill",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/procedural.svg",
+        "animated": "animated/light/procedural.svg",
+        "png": "png/light/procedural.png"
+      },
+      "object": "skill cartridge slots into the rack",
+      "useWhen": "procedural memory, skills, playbooks",
+      "distinguish": "`library`, `tool`"
+    },
+    "profit": {
+      "id": "profit",
+      "label": "Profit / margin",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/profit.svg",
+        "animated": "animated/light/profit.svg",
+        "png": "png/light/profit.png"
+      },
+      "object": "green margin grows on the cost bar",
+      "useWhen": "margin, EBITDA, bottom line",
+      "distinguish": "`revenue`"
+    },
+    "quality": {
+      "id": "quality",
+      "label": "Quality inspection",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/quality.svg",
+        "animated": "animated/light/quality.svg",
+        "png": "png/light/quality.png"
+      },
+      "object": "lens passes over the item, pass light",
+      "useWhen": "QA/QC inspection",
+      "distinguish": "`evaluate` (models), `compliance`"
     },
     "query": {
       "id": "query",
@@ -1032,7 +1998,10 @@
         "svg": "svg/light/query.svg",
         "animated": "animated/light/query.svg",
         "png": "png/light/query.png"
-      }
+      },
+      "object": "request card in, result card out of a store",
+      "useWhen": "query engine, SQL layer",
+      "distinguish": "`search` (UI), `retrieval` (agent RAG)"
     },
     "queue": {
       "id": "queue",
@@ -1043,7 +2012,66 @@
         "svg": "svg/light/queue.svg",
         "animated": "animated/light/queue.svg",
         "png": "png/light/queue.png"
-      }
+      },
+      "object": "cubes on a rail",
+      "useWhen": "message queue, backlog",
+      "distinguish": "`bottleneck` (constrained throughput), `stream` (continuous)"
+    },
+    "rating": {
+      "id": "rating",
+      "label": "Rating / feedback",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/rating.svg",
+        "animated": "animated/light/rating.svg",
+        "png": "png/light/rating.png"
+      },
+      "object": "stars fill in turn",
+      "useWhen": "reviews, NPS, CSAT",
+      "distinguish": "`rlhf`, `evaluate`"
+    },
+    "reach": {
+      "id": "reach",
+      "label": "Reach / audience",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/reach.svg",
+        "animated": "animated/light/reach.svg",
+        "png": "png/light/reach.png"
+      },
+      "object": "mast broadcasts over an audience",
+      "useWhen": "reach, impressions, awareness",
+      "distinguish": "`fanout` (systems), `remote_control`"
+    },
+    "reasoning": {
+      "id": "reasoning",
+      "label": "Reasoning chain",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/reasoning.svg",
+        "animated": "animated/light/reasoning.svg",
+        "png": "png/light/reasoning.png"
+      },
+      "object": "chain lights in order, last is green",
+      "useWhen": "explicit, documented reasoning stages or published explanations",
+      "distinguish": "`plan` (task planning); never infer hidden model reasoning"
+    },
+    "referral": {
+      "id": "referral",
+      "label": "Referral",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/referral.svg",
+        "animated": "animated/light/referral.svg",
+        "png": "png/light/referral.png"
+      },
+      "object": "token passed, receiver lights",
+      "useWhen": "referral, word of mouth",
+      "distinguish": "`handoff` (agents)"
     },
     "reflect": {
       "id": "reflect",
@@ -1054,7 +2082,10 @@
         "svg": "svg/light/reflect.svg",
         "animated": "animated/light/reflect.svg",
         "png": "png/light/reflect.png"
-      }
+      },
+      "object": "bot and its dashed mirror image",
+      "useWhen": "reflection",
+      "distinguish": "`self_improve`"
     },
     "refresh": {
       "id": "refresh",
@@ -1065,7 +2096,10 @@
         "svg": "svg/light/refresh.svg",
         "animated": "animated/light/refresh.svg",
         "png": "png/light/refresh.png"
-      }
+      },
+      "object": "turntable",
+      "useWhen": "refresh/reload",
+      "distinguish": "`retry` (after failure)"
     },
     "registry": {
       "id": "registry",
@@ -1076,7 +2110,24 @@
         "svg": "svg/light/registry.svg",
         "animated": "animated/light/registry.svg",
         "png": "png/light/registry.png"
-      }
+      },
+      "object": "cabinet, drawer slides",
+      "useWhen": "catalogue, artefact/schema registry",
+      "distinguish": "`discovery` (lookup), `library`"
+    },
+    "regulation": {
+      "id": "regulation",
+      "label": "Regulation / legal",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/regulation.svg",
+        "animated": "animated/light/regulation.svg",
+        "png": "png/light/regulation.png"
+      },
+      "object": "gavel strikes",
+      "useWhen": "law, legal, court, ruling",
+      "distinguish": "`compliance`, `deal`"
     },
     "remote_control": {
       "id": "remote_control",
@@ -1087,7 +2138,24 @@
         "svg": "svg/light/remote_control.svg",
         "animated": "animated/light/remote_control.svg",
         "png": "png/light/remote_control.png"
-      }
+      },
+      "object": "handset signal to a device",
+      "useWhen": "remote control, IoT",
+      "distinguish": "`reach` (broadcast to people)"
+    },
+    "reserve": {
+      "id": "reserve",
+      "label": "Cash reserve / balance",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/reserve.svg",
+        "animated": "animated/light/reserve.svg",
+        "png": "png/light/reserve.png"
+      },
+      "object": "tank with a sight glass, level breathes",
+      "useWhen": "cash balance, runway, treasury",
+      "distinguish": "`capacity` (goods)"
     },
     "retrieval": {
       "id": "retrieval",
@@ -1098,7 +2166,10 @@
         "svg": "svg/light/retrieval.svg",
         "animated": "animated/light/retrieval.svg",
         "png": "png/light/retrieval.png"
-      }
+      },
+      "object": "cube lifted by a claw",
+      "useWhen": "RAG retrieval",
+      "distinguish": "`query`, `vector_store`"
     },
     "retry": {
       "id": "retry",
@@ -1109,7 +2180,52 @@
         "svg": "svg/light/retry.svg",
         "animated": "animated/light/retry.svg",
         "png": "png/light/retry.png"
-      }
+      },
+      "object": "car lapping a circuit",
+      "useWhen": "retry/correction loop",
+      "distinguish": "`refresh`, `self_improve`"
+    },
+    "returns": {
+      "id": "returns",
+      "label": "Returns / reverse logistics",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/returns.svg",
+        "animated": "animated/light/returns.svg",
+        "png": "png/light/returns.png"
+      },
+      "object": "parcel back along the lane into the hatch",
+      "useWhen": "RMA, reverse logistics",
+      "distinguish": "`undo`, `retry`"
+    },
+    "revenue": {
+      "id": "revenue",
+      "label": "Revenue / income",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/revenue.svg",
+        "animated": "animated/light/revenue.svg",
+        "png": "png/light/revenue.png"
+      },
+      "object": "coin drops onto the stack",
+      "useWhen": "income, sales revenue, top line",
+      "distinguish": "`profit` (after cost), `cashflow` (movement)"
+    },
+    "risk": {
+      "id": "risk",
+      "label": "Risk",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/risk.svg",
+        "animated": "animated/light/risk.svg",
+        "png": "png/light/risk.png"
+      },
+      "object": "block teeters under a hot mark",
+      "useWhen": "risk, exposure, fragility",
+      "distinguish": "`alert` (already firing)"
     },
     "rlhf": {
       "id": "rlhf",
@@ -1120,7 +2236,10 @@
         "svg": "svg/light/rlhf.svg",
         "animated": "animated/light/rlhf.svg",
         "png": "png/light/rlhf.png"
-      }
+      },
+      "object": "green reward drops onto the model",
+      "useWhen": "RLHF / preference",
+      "distinguish": "`rating` (users)"
     },
     "runtime": {
       "id": "runtime",
@@ -1131,7 +2250,10 @@
         "svg": "svg/light/runtime.svg",
         "animated": "animated/light/runtime.svg",
         "png": "png/light/runtime.png"
-      }
+      },
+      "object": "engine block with pistons",
+      "useWhen": "VM/runtime/engine",
+      "distinguish": "`service`, `worker`"
     },
     "safety": {
       "id": "safety",
@@ -1142,7 +2264,10 @@
         "svg": "svg/light/safety.svg",
         "animated": "animated/light/safety.svg",
         "png": "png/light/safety.png"
-      }
+      },
+      "object": "boom gate",
+      "useWhen": "guardrail",
+      "distinguish": "`compliance`"
     },
     "sandbox": {
       "id": "sandbox",
@@ -1153,7 +2278,10 @@
         "svg": "svg/light/sandbox.svg",
         "animated": "animated/light/sandbox.svg",
         "png": "png/light/sandbox.png"
-      }
+      },
+      "object": "bot inside a see-through enclosure",
+      "useWhen": "isolated execution",
+      "distinguish": "`container`"
     },
     "scheduler": {
       "id": "scheduler",
@@ -1164,7 +2292,10 @@
         "svg": "svg/light/scheduler.svg",
         "animated": "animated/light/scheduler.svg",
         "png": "png/light/scheduler.png"
-      }
+      },
+      "object": "alarm clock",
+      "useWhen": "cron, timers",
+      "distinguish": "`wait` (delay step), `gantt` (plan)"
     },
     "schema": {
       "id": "schema",
@@ -1175,7 +2306,10 @@
         "svg": "svg/light/schema.svg",
         "animated": "animated/light/schema.svg",
         "png": "png/light/schema.png"
-      }
+      },
+      "object": "two tables, link draws",
+      "useWhen": "data model, ERD",
+      "distinguish": "`semantic` (knowledge graph), `embedding`"
     },
     "scraper": {
       "id": "scraper",
@@ -1186,7 +2320,10 @@
         "svg": "svg/light/scraper.svg",
         "animated": "animated/light/scraper.svg",
         "png": "png/light/scraper.png"
-      }
+      },
+      "object": "rows lifted off a page into a box",
+      "useWhen": "web scraping, export",
+      "distinguish": "`ingest`, `browser_use` (agent)"
     },
     "screen_read": {
       "id": "screen_read",
@@ -1197,7 +2334,10 @@
         "svg": "svg/light/screen_read.svg",
         "animated": "animated/light/screen_read.svg",
         "png": "png/light/screen_read.png"
-      }
+      },
+      "object": "scan line sweeps a screen",
+      "useWhen": "agent reads screen",
+      "distinguish": "`camera_input`"
     },
     "search": {
       "id": "search",
@@ -1208,7 +2348,24 @@
         "svg": "svg/light/search.svg",
         "animated": "animated/light/search.svg",
         "png": "png/light/search.png"
-      }
+      },
+      "object": "lens over 2×2 cells",
+      "useWhen": "search box",
+      "distinguish": "`query` (engine), `discovery`"
+    },
+    "search_tree": {
+      "id": "search_tree",
+      "label": "Search tree / planning",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/search_tree.svg",
+        "animated": "animated/light/search_tree.svg",
+        "png": "png/light/search_tree.png"
+      },
+      "object": "chosen path lights root to leaf",
+      "useWhen": "tree search, MCTS, planning over branches",
+      "distinguish": "`plan`, `decision`"
     },
     "security": {
       "id": "security",
@@ -1219,7 +2376,24 @@
         "svg": "svg/light/security.svg",
         "animated": "animated/light/security.svg",
         "png": "png/light/security.png"
-      }
+      },
+      "object": "padlock, shackle lifts",
+      "useWhen": "identity, auth, policy",
+      "distinguish": "`encryption` (data at rest), `compliance` (governance)"
+    },
+    "segment": {
+      "id": "segment",
+      "label": "Segmentation",
+      "group": "growth",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/segment.svg",
+        "animated": "animated/light/segment.svg",
+        "png": "png/light/segment.png"
+      },
+      "object": "one audience splits in two",
+      "useWhen": "segmentation, cohorts, personas",
+      "distinguish": "`decompose`, `parallel`"
     },
     "self_improve": {
       "id": "self_improve",
@@ -1230,7 +2404,24 @@
         "svg": "svg/light/self_improve.svg",
         "animated": "animated/light/self_improve.svg",
         "png": "png/light/self_improve.png"
-      }
+      },
+      "object": "output loops into its own head",
+      "useWhen": "self-improvement loop",
+      "distinguish": "`retry`, `reflect`"
+    },
+    "semantic": {
+      "id": "semantic",
+      "label": "Semantic memory",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/semantic.svg",
+        "animated": "animated/light/semantic.svg",
+        "png": "png/light/semantic.png"
+      },
+      "object": "graph gains a node and links",
+      "useWhen": "semantic memory, facts, knowledge graph",
+      "distinguish": "`schema`"
     },
     "service": {
       "id": "service",
@@ -1241,7 +2432,10 @@
         "svg": "svg/light/service.svg",
         "animated": "animated/light/service.svg",
         "png": "png/light/service.png"
-      }
+      },
+      "object": "rack with LEDs",
+      "useWhen": "a microservice / backend service",
+      "distinguish": "`runtime`, `worker`"
     },
     "session": {
       "id": "session",
@@ -1252,7 +2446,10 @@
         "svg": "svg/light/session.svg",
         "animated": "animated/light/session.svg",
         "png": "png/light/session.png"
-      }
+      },
+      "object": "keycard tapping a pad",
+      "useWhen": "login/session",
+      "distinguish": "`security`"
     },
     "sink": {
       "id": "sink",
@@ -1263,7 +2460,24 @@
         "svg": "svg/light/sink.svg",
         "animated": "animated/light/sink.svg",
         "png": "png/light/sink.png"
-      }
+      },
+      "object": "token down a drain",
+      "useWhen": "egress, dead-letter, log sink",
+      "distinguish": "`download` (user), `forgetting` (memory decay)"
+    },
+    "sourcing": {
+      "id": "sourcing",
+      "label": "Sourcing / vendor selection",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/sourcing.svg",
+        "animated": "animated/light/sourcing.svg",
+        "png": "png/light/sourcing.png"
+      },
+      "object": "selector settles on one of three",
+      "useWhen": "procurement, vendor selection",
+      "distinguish": "`decision`"
     },
     "spawn": {
       "id": "spawn",
@@ -1274,7 +2488,10 @@
         "svg": "svg/light/spawn.svg",
         "animated": "animated/light/spawn.svg",
         "png": "png/light/spawn.png"
-      }
+      },
+      "object": "child rises from a hatch",
+      "useWhen": "spawn sub-agent",
+      "distinguish": "`hiring` (people)"
     },
     "start": {
       "id": "start",
@@ -1285,7 +2502,10 @@
         "svg": "svg/light/start.svg",
         "animated": "animated/light/start.svg",
         "png": "png/light/start.png"
-      }
+      },
+      "object": "traffic light goes green",
+      "useWhen": "start/trigger event",
+      "distinguish": "`launch` (product/rocket)"
     },
     "state": {
       "id": "state",
@@ -1296,7 +2516,10 @@
         "svg": "svg/light/state.svg",
         "animated": "animated/light/state.svg",
         "png": "png/light/state.png"
-      }
+      },
+      "object": "slide toggle",
+      "useWhen": "UI state change",
+      "distinguish": "`decision`"
     },
     "step": {
       "id": "step",
@@ -1307,7 +2530,10 @@
         "svg": "svg/light/step.svg",
         "animated": "animated/light/step.svg",
         "png": "png/light/step.png"
-      }
+      },
+      "object": "gate on a rail",
+      "useWhen": "generic process step",
+      "distinguish": "`assembly`"
     },
     "storage": {
       "id": "storage",
@@ -1318,7 +2544,38 @@
         "svg": "svg/light/storage.svg",
         "animated": "animated/light/storage.svg",
         "png": "png/light/storage.png"
-      }
+      },
+      "object": "2×2 cubes",
+      "useWhen": "object/blob storage",
+      "distinguish": "`database`, `warehouse` (goods)"
+    },
+    "storefront": {
+      "id": "storefront",
+      "label": "Store / point of sale",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/storefront.svg",
+        "animated": "animated/light/storefront.svg",
+        "png": "png/light/storefront.png"
+      },
+      "object": "awning, customer walks in",
+      "useWhen": "retail store, POS site, branch",
+      "distinguish": "`checkout` (UI), `customer`"
+    },
+    "strategy": {
+      "id": "strategy",
+      "label": "Strategy / direction",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/strategy.svg",
+        "animated": "animated/light/strategy.svg",
+        "png": "png/light/strategy.png"
+      },
+      "object": "compass needle finds its heading",
+      "useWhen": "strategy, direction, north star",
+      "distinguish": "`plan` (agent), `navigation`"
     },
     "stream": {
       "id": "stream",
@@ -1329,7 +2586,38 @@
         "svg": "svg/light/stream.svg",
         "animated": "animated/light/stream.svg",
         "png": "png/light/stream.png"
-      }
+      },
+      "object": "rows arriving",
+      "useWhen": "streaming tokens",
+      "distinguish": "`media`"
+    },
+    "subscription": {
+      "id": "subscription",
+      "label": "Subscription / recurring",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/subscription.svg",
+        "animated": "animated/light/subscription.svg",
+        "png": "png/light/subscription.png"
+      },
+      "object": "coin circles the recurring ring",
+      "useWhen": "recurring billing, SaaS revenue",
+      "distinguish": "`revenue`"
+    },
+    "supplier": {
+      "id": "supplier",
+      "label": "Supplier / factory",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/supplier.svg",
+        "animated": "animated/light/supplier.svg",
+        "png": "png/light/supplier.png"
+      },
+      "object": "factory pushes a crate out",
+      "useWhen": "vendor, plant, origin of goods",
+      "distinguish": "`external` (software), `sourcing` (choosing)"
     },
     "swarm": {
       "id": "swarm",
@@ -1340,7 +2628,52 @@
         "svg": "svg/light/swarm.svg",
         "animated": "animated/light/swarm.svg",
         "png": "png/light/swarm.png"
-      }
+      },
+      "object": "message circulates between three bots",
+      "useWhen": "agent swarm",
+      "distinguish": "`cluster`, `team`"
+    },
+    "synthetic_data": {
+      "id": "synthetic_data",
+      "label": "Synthetic data",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/synthetic_data.svg",
+        "animated": "animated/light/synthetic_data.svg",
+        "png": "png/light/synthetic_data.png"
+      },
+      "object": "model prints cards onto a stack",
+      "useWhen": "synthetic/generated data",
+      "distinguish": "`dataset`"
+    },
+    "tax": {
+      "id": "tax",
+      "label": "Tax",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/tax.svg",
+        "animated": "animated/light/tax.svg",
+        "png": "png/light/tax.png"
+      },
+      "object": "top coin into the collector's slot",
+      "useWhen": "tax, duties, levies",
+      "distinguish": "`expense`"
+    },
+    "team": {
+      "id": "team",
+      "label": "Team",
+      "group": "org",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/team.svg",
+        "animated": "animated/light/team.svg",
+        "png": "png/light/team.png"
+      },
+      "object": "three people, ripple",
+      "useWhen": "team, department, staff",
+      "distinguish": "`swarm`, `customer`"
     },
     "timeseries": {
       "id": "timeseries",
@@ -1351,7 +2684,10 @@
         "svg": "svg/light/timeseries.svg",
         "animated": "animated/light/timeseries.svg",
         "png": "png/light/timeseries.png"
-      }
+      },
+      "object": "four live bars",
+      "useWhen": "metrics/time-series store",
+      "distinguish": "`dashboard` (display), `forecast`"
     },
     "tokenizer": {
       "id": "tokenizer",
@@ -1362,7 +2698,10 @@
         "svg": "svg/light/tokenizer.svg",
         "animated": "animated/light/tokenizer.svg",
         "png": "png/light/tokenizer.png"
-      }
+      },
+      "object": "blade cuts a bar into coins",
+      "useWhen": "tokenisation",
+      "distinguish": "`decompose`"
     },
     "tool": {
       "id": "tool",
@@ -1373,7 +2712,10 @@
         "svg": "svg/light/tool.svg",
         "animated": "animated/light/tool.svg",
         "png": "png/light/tool.png"
-      }
+      },
+      "object": "wrench on a bolt",
+      "useWhen": "tool call",
+      "distinguish": "`plugin`, `function`"
     },
     "tooltip": {
       "id": "tooltip",
@@ -1384,7 +2726,38 @@
         "svg": "svg/light/tooltip.svg",
         "animated": "animated/light/tooltip.svg",
         "png": "png/light/tooltip.png"
-      }
+      },
+      "object": "info tag over a button",
+      "useWhen": "contextual help",
+      "distinguish": "`preview`, `clarify`"
+    },
+    "tracking": {
+      "id": "tracking",
+      "label": "Tracking / visibility",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/tracking.svg",
+        "animated": "animated/light/tracking.svg",
+        "png": "png/light/tracking.png"
+      },
+      "object": "pin bobs over the parcel",
+      "useWhen": "shipment visibility, ETA",
+      "distinguish": "`probe`, `discovery`"
+    },
+    "transfer": {
+      "id": "transfer",
+      "label": "Transfer / settlement",
+      "group": "finance",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/transfer.svg",
+        "animated": "animated/light/transfer.svg",
+        "png": "png/light/transfer.png"
+      },
+      "object": "coin arcs between two accounts",
+      "useWhen": "payment, settlement, remittance",
+      "distinguish": "`cashflow`, `payroll`"
     },
     "transform": {
       "id": "transform",
@@ -1395,7 +2768,10 @@
         "svg": "svg/light/transform.svg",
         "animated": "animated/light/transform.svg",
         "png": "png/light/transform.png"
-      }
+      },
+      "object": "cube through a membrane comes out bigger",
+      "useWhen": "data transformation",
+      "distinguish": "`compiler`, `conversion`"
     },
     "transformer": {
       "id": "transformer",
@@ -1406,7 +2782,10 @@
         "svg": "svg/light/transformer.svg",
         "animated": "animated/light/transformer.svg",
         "png": "png/light/transformer.png"
-      }
+      },
+      "object": "hex layers on a rail",
+      "useWhen": "transformer architecture",
+      "distinguish": "`model`"
     },
     "undo": {
       "id": "undo",
@@ -1417,7 +2796,10 @@
         "svg": "svg/light/undo.svg",
         "animated": "animated/light/undo.svg",
         "png": "png/light/undo.png"
-      }
+      },
+      "object": "eraser wiping a bar",
+      "useWhen": "undo/restore",
+      "distinguish": "`diff`, `retry`"
     },
     "upload": {
       "id": "upload",
@@ -1428,7 +2810,24 @@
         "svg": "svg/light/upload.svg",
         "animated": "animated/light/upload.svg",
         "png": "png/light/upload.png"
-      }
+      },
+      "object": "sheet rises out of the tray",
+      "useWhen": "file upload",
+      "distinguish": "`ingest` (system side)"
+    },
+    "vector_store": {
+      "id": "vector_store",
+      "label": "Vector store",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/vector_store.svg",
+        "animated": "animated/light/vector_store.svg",
+        "png": "png/light/vector_store.png"
+      },
+      "object": "query pulses, nearest neighbours link",
+      "useWhen": "vector DB, ANN index",
+      "distinguish": "`embedding`, `database`"
     },
     "voice": {
       "id": "voice",
@@ -1439,7 +2838,10 @@
         "svg": "svg/light/voice.svg",
         "animated": "animated/light/voice.svg",
         "png": "png/light/voice.png"
-      }
+      },
+      "object": "microphone",
+      "useWhen": "voice input",
+      "distinguish": "`audio_output`"
     },
     "wait": {
       "id": "wait",
@@ -1450,7 +2852,24 @@
         "svg": "svg/light/wait.svg",
         "animated": "animated/light/wait.svg",
         "png": "png/light/wait.png"
-      }
+      },
+      "object": "hourglass",
+      "useWhen": "delay, timer event",
+      "distinguish": "`scheduler`"
+    },
+    "warehouse": {
+      "id": "warehouse",
+      "label": "Warehouse / inbound",
+      "group": "operations",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/warehouse.svg",
+        "animated": "animated/light/warehouse.svg",
+        "png": "png/light/warehouse.png"
+      },
+      "object": "crate in through the roller door",
+      "useWhen": "DC, fulfilment centre, inbound",
+      "distinguish": "`inventory`, `cross_dock`"
     },
     "wearable": {
       "id": "wearable",
@@ -1461,7 +2880,10 @@
         "svg": "svg/light/wearable.svg",
         "animated": "animated/light/wearable.svg",
         "png": "png/light/wearable.png"
-      }
+      },
+      "object": "slim watch, notification pulses",
+      "useWhen": "watch/wearable",
+      "distinguish": "`mobile`"
     },
     "worker": {
       "id": "worker",
@@ -1472,7 +2894,38 @@
         "svg": "svg/light/worker.svg",
         "animated": "animated/light/worker.svg",
         "png": "png/light/worker.png"
-      }
+      },
+      "object": "gear on a machine",
+      "useWhen": "background job, worker pool",
+      "distinguish": "`service`, `orchestrator`"
+    },
+    "working_memory": {
+      "id": "working_memory",
+      "label": "Working memory / scratchpad",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/working_memory.svg",
+        "animated": "animated/light/working_memory.svg",
+        "png": "png/light/working_memory.png"
+      },
+      "object": "scratchpad fills then wipes",
+      "useWhen": "scratchpad, short-term state",
+      "distinguish": "`context`"
+    },
+    "world_model": {
+      "id": "world_model",
+      "label": "World model / simulation",
+      "group": "cognition",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/world_model.svg",
+        "animated": "animated/light/world_model.svg",
+        "png": "png/light/world_model.png"
+      },
+      "object": "dashed twin hovers over the world",
+      "useWhen": "world model, simulator, digital twin",
+      "distinguish": "`environment`"
     }
   }
 }

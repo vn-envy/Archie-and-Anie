@@ -1,0 +1,967 @@
+{
+  "alert": {
+    "object": "beacon lamp, red",
+    "useWhen": "paging, incidents, threshold breaches",
+    "distinguish": "`probe` (routine health), `escalation` (human chain)"
+  },
+  "bridge": {
+    "object": "plug seating into a block",
+    "useWhen": "a shim between two systems that otherwise fit",
+    "distinguish": "`plugin` (extends a host), `external` (the far system itself)"
+  },
+  "builder": {
+    "object": "block dropping onto a stack",
+    "useWhen": "build step, image/artefact assembly",
+    "distinguish": "`compiler` (source → binary), `pipeline` (whole CI chain)"
+  },
+  "cache": {
+    "object": "hot layer in front of a store; request bounces off",
+    "useWhen": "any read-through cache, CDN edge",
+    "distinguish": "`database` (source of truth), `memory` (agent state)"
+  },
+  "cli": {
+    "object": "dark terminal, blinking cursor",
+    "useWhen": "command-line tool, shell access",
+    "distinguish": "`computer_use` (agent driving a machine)"
+  },
+  "client": {
+    "object": "browser panel, card slides in",
+    "useWhen": "web frontend as a system box",
+    "distinguish": "`mobile` (phone), `component` (one widget)"
+  },
+  "cluster": {
+    "object": "three linked cubes",
+    "useWhen": "a pool of identical nodes, k8s cluster",
+    "distinguish": "`swarm` (agents), `load_balancer` (the distributor)"
+  },
+  "collector": {
+    "object": "samples fall into a gauge box",
+    "useWhen": "metrics/telemetry ingestion",
+    "distinguish": "`ingest` (data endpoint), `dashboard` (display)"
+  },
+  "compiler": {
+    "object": "sheets in, dense brick out",
+    "useWhen": "compile, transpile, codegen",
+    "distinguish": "`builder`, `transform` (data reshaping)"
+  },
+  "compositor": {
+    "object": "three slabs registering",
+    "useWhen": "rendering/compositing layers, merging views",
+    "distinguish": "`merge` (process join)"
+  },
+  "container": {
+    "object": "ribbed shipping container",
+    "useWhen": "Docker/OCI container, packaged runtime",
+    "distinguish": "`sandbox` (isolation for agents), `line_haul` (physical freight)"
+  },
+  "dashboard": {
+    "object": "panel with three live bars",
+    "useWhen": "BI / ops dashboards",
+    "distinguish": "`kpi` (one target), `timeseries` (the store)"
+  },
+  "database": {
+    "object": "three discs, a write drops in",
+    "useWhen": "relational/document DB",
+    "distinguish": "`storage` (blobs), `timeseries`, `vector_store`"
+  },
+  "discovery": {
+    "object": "radar sweep + blip",
+    "useWhen": "service discovery, DNS, registry lookup",
+    "distinguish": "`registry` (the catalogue), `search` (user search box)"
+  },
+  "external": {
+    "object": "cube outside a dashed boundary",
+    "useWhen": "third-party system, vendor API",
+    "distinguish": "`supplier` (physical goods), `bridge` (the adapter)"
+  },
+  "fanout": {
+    "object": "hub throwing four tokens",
+    "useWhen": "pub/sub broadcast, webhooks to many",
+    "distinguish": "`parallel` (process split), `load_balancer` (one of N)"
+  },
+  "function": {
+    "object": "hex block, input drops in, output leaves",
+    "useWhen": "serverless function, lambda",
+    "distinguish": "`service` (long-running), `tool` (agent-invoked)"
+  },
+  "gateway": {
+    "object": "arch, request passes",
+    "useWhen": "API gateway, ingress, reverse proxy",
+    "distinguish": "`security` (auth policy), `conversion` (sales gate)"
+  },
+  "ingest": {
+    "object": "card entering a port",
+    "useWhen": "data intake endpoint, ETL source",
+    "distinguish": "`collector` (metrics), `upload` (user action)"
+  },
+  "library": {
+    "object": "three books",
+    "useWhen": "SDK, shared library",
+    "distinguish": "`procedural` (agent skill library), `registry`"
+  },
+  "load_balancer": {
+    "object": "distributor dropping onto two receivers",
+    "useWhen": "L4/L7 balancing",
+    "distinguish": "`fanout` (to all), `orchestrator` (agents)"
+  },
+  "pipeline": {
+    "object": "three ascending steps",
+    "useWhen": "CI/CD, build & delivery chain",
+    "distinguish": "`assembly` (physical line), `gantt` (schedule)"
+  },
+  "plugin": {
+    "object": "plug into a socket",
+    "useWhen": "extension, add-on",
+    "distinguish": "`bridge` (adapter), `tool` (agent tool call)"
+  },
+  "probe": {
+    "object": "heartbeat trace",
+    "useWhen": "health check, liveness",
+    "distinguish": "`alert` (when it fails), `tracking` (parcels)"
+  },
+  "query": {
+    "object": "request card in, result card out of a store",
+    "useWhen": "query engine, SQL layer",
+    "distinguish": "`search` (UI), `retrieval` (agent RAG)"
+  },
+  "queue": {
+    "object": "cubes on a rail",
+    "useWhen": "message queue, backlog",
+    "distinguish": "`bottleneck` (constrained throughput), `stream` (continuous)"
+  },
+  "registry": {
+    "object": "cabinet, drawer slides",
+    "useWhen": "catalogue, artefact/schema registry",
+    "distinguish": "`discovery` (lookup), `library`"
+  },
+  "runtime": {
+    "object": "engine block with pistons",
+    "useWhen": "VM/runtime/engine",
+    "distinguish": "`service`, `worker`"
+  },
+  "scheduler": {
+    "object": "alarm clock",
+    "useWhen": "cron, timers",
+    "distinguish": "`wait` (delay step), `gantt` (plan)"
+  },
+  "schema": {
+    "object": "two tables, link draws",
+    "useWhen": "data model, ERD",
+    "distinguish": "`semantic` (knowledge graph), `embedding`"
+  },
+  "scraper": {
+    "object": "rows lifted off a page into a box",
+    "useWhen": "web scraping, export",
+    "distinguish": "`ingest`, `browser_use` (agent)"
+  },
+  "security": {
+    "object": "padlock, shackle lifts",
+    "useWhen": "identity, auth, policy",
+    "distinguish": "`encryption` (data at rest), `compliance` (governance)"
+  },
+  "service": {
+    "object": "rack with LEDs",
+    "useWhen": "a microservice / backend service",
+    "distinguish": "`runtime`, `worker`"
+  },
+  "sink": {
+    "object": "token down a drain",
+    "useWhen": "egress, dead-letter, log sink",
+    "distinguish": "`download` (user), `forgetting` (memory decay)"
+  },
+  "storage": {
+    "object": "2×2 cubes",
+    "useWhen": "object/blob storage",
+    "distinguish": "`database`, `warehouse` (goods)"
+  },
+  "timeseries": {
+    "object": "four live bars",
+    "useWhen": "metrics/time-series store",
+    "distinguish": "`dashboard` (display), `forecast`"
+  },
+  "worker": {
+    "object": "gear on a machine",
+    "useWhen": "background job, worker pool",
+    "distinguish": "`service`, `orchestrator`"
+  },
+  "audio_output": {
+    "object": "speaker + equaliser",
+    "useWhen": "spoken/audio response",
+    "distinguish": "`voice` (input)"
+  },
+  "camera_input": {
+    "object": "camera, shutter iris",
+    "useWhen": "photo/video capture",
+    "distinguish": "`screen_read` (agent reads screen)"
+  },
+  "checkout": {
+    "object": "card swipes through a reader, green light",
+    "useWhen": "payment step in a UI flow",
+    "distinguish": "`storefront` (physical POS), `transfer` (money moves)"
+  },
+  "click": {
+    "object": "cursor pressing a button",
+    "useWhen": "tap/click interaction",
+    "distinguish": "`browser_use` (agent clicks)"
+  },
+  "compare": {
+    "object": "balance scale",
+    "useWhen": "user compares options",
+    "distinguish": "`ab_test` (experiment), `decision` (process branch)"
+  },
+  "component": {
+    "object": "brick on a baseplate",
+    "useWhen": "a UI component",
+    "distinguish": "`client` (whole frontend)"
+  },
+  "diff": {
+    "object": "red row out, green row in",
+    "useWhen": "review changes",
+    "distinguish": "`undo`"
+  },
+  "download": {
+    "object": "sheet drops into the tray",
+    "useWhen": "file download",
+    "distinguish": "`sink`, `upload`"
+  },
+  "editor": {
+    "object": "pencil drawing a line",
+    "useWhen": "compose / edit text",
+    "distinguish": "`form` (submit)"
+  },
+  "empty": {
+    "object": "dashed placeholder on a tray",
+    "useWhen": "empty state",
+    "distinguish": "`clarify`"
+  },
+  "filter": {
+    "object": "funnel, one drop passes",
+    "useWhen": "filter/sort controls",
+    "distinguish": "`funnel` (marketing stages)"
+  },
+  "form": {
+    "object": "sheet into a slot",
+    "useWhen": "form submission",
+    "distinguish": "`invoice` (billing doc), `ingest`"
+  },
+  "gesture": {
+    "object": "fingertip swiping a trail",
+    "useWhen": "swipe/gesture",
+    "distinguish": "`click`"
+  },
+  "keyboard": {
+    "object": "keys, one presses",
+    "useWhen": "shortcut, typing",
+    "distinguish": "`computer_use`"
+  },
+  "media": {
+    "object": "play wedge + progress",
+    "useWhen": "media loading/playback",
+    "distinguish": "`stream` (tokens)"
+  },
+  "mobile": {
+    "object": "phone, notification slides in",
+    "useWhen": "mobile app / push",
+    "distinguish": "`wearable`, `client`"
+  },
+  "multimodal": {
+    "object": "disc, cube, wedge",
+    "useWhen": "mixed input modalities",
+    "distinguish": "`attach`"
+  },
+  "navigation": {
+    "object": "token along a route to a pin",
+    "useWhen": "in-app navigation, wayfinding",
+    "distinguish": "`last_mile` (physical delivery), `tracking`"
+  },
+  "preview": {
+    "object": "card lifts and expands",
+    "useWhen": "detail preview, hover card",
+    "distinguish": "`tooltip`"
+  },
+  "refresh": {
+    "object": "turntable",
+    "useWhen": "refresh/reload",
+    "distinguish": "`retry` (after failure)"
+  },
+  "remote_control": {
+    "object": "handset signal to a device",
+    "useWhen": "remote control, IoT",
+    "distinguish": "`reach` (broadcast to people)"
+  },
+  "search": {
+    "object": "lens over 2×2 cells",
+    "useWhen": "search box",
+    "distinguish": "`query` (engine), `discovery`"
+  },
+  "session": {
+    "object": "keycard tapping a pad",
+    "useWhen": "login/session",
+    "distinguish": "`security`"
+  },
+  "state": {
+    "object": "slide toggle",
+    "useWhen": "UI state change",
+    "distinguish": "`decision`"
+  },
+  "tooltip": {
+    "object": "info tag over a button",
+    "useWhen": "contextual help",
+    "distinguish": "`preview`, `clarify`"
+  },
+  "undo": {
+    "object": "eraser wiping a bar",
+    "useWhen": "undo/restore",
+    "distinguish": "`diff`, `retry`"
+  },
+  "upload": {
+    "object": "sheet rises out of the tray",
+    "useWhen": "file upload",
+    "distinguish": "`ingest` (system side)"
+  },
+  "voice": {
+    "object": "microphone",
+    "useWhen": "voice input",
+    "distinguish": "`audio_output`"
+  },
+  "wearable": {
+    "object": "slim watch, notification pulses",
+    "useWhen": "watch/wearable",
+    "distinguish": "`mobile`"
+  },
+  "approval": {
+    "object": "green seal stamped on a document",
+    "useWhen": "human approval gate",
+    "distinguish": "`compliance` (standing rule), `deal` (two-party)"
+  },
+  "batch": {
+    "object": "tray of items lifted together",
+    "useWhen": "batch processing",
+    "distinguish": "`parallel`"
+  },
+  "cancel": {
+    "object": "stop sign",
+    "useWhen": "stop/abort",
+    "distinguish": "`safety` (guardrail)"
+  },
+  "complete": {
+    "object": "chequered flag rising",
+    "useWhen": "end / done",
+    "distinguish": "`goal` (target reached)"
+  },
+  "decision": {
+    "object": "signpost, token alternates",
+    "useWhen": "XOR branch",
+    "distinguish": "`compare` (user), `search_tree` (agent)"
+  },
+  "encryption": {
+    "object": "key turns in a strongbox",
+    "useWhen": "encrypt/decrypt",
+    "distinguish": "`security`"
+  },
+  "merge": {
+    "object": "two lanes into one",
+    "useWhen": "join/synchronise",
+    "distinguish": "`consolidation` (memory), `compositor`"
+  },
+  "parallel": {
+    "object": "three tokens from one bar",
+    "useWhen": "AND split",
+    "distinguish": "`fanout` (messaging)"
+  },
+  "retry": {
+    "object": "car lapping a circuit",
+    "useWhen": "retry/correction loop",
+    "distinguish": "`refresh`, `self_improve`"
+  },
+  "start": {
+    "object": "traffic light goes green",
+    "useWhen": "start/trigger event",
+    "distinguish": "`launch` (product/rocket)"
+  },
+  "step": {
+    "object": "gate on a rail",
+    "useWhen": "generic process step",
+    "distinguish": "`assembly`"
+  },
+  "transform": {
+    "object": "cube through a membrane comes out bigger",
+    "useWhen": "data transformation",
+    "distinguish": "`compiler`, `conversion`"
+  },
+  "wait": {
+    "object": "hourglass",
+    "useWhen": "delay, timer event",
+    "distinguish": "`scheduler`"
+  },
+  "attach": {
+    "object": "clip on a document",
+    "useWhen": "attach context/files",
+    "distinguish": "`multimodal`"
+  },
+  "citation": {
+    "object": "tab out of a book",
+    "useWhen": "source citation",
+    "distinguish": "`retrieval`"
+  },
+  "clarify": {
+    "object": "dashed ghost becomes solid",
+    "useWhen": "clarifying question",
+    "distinguish": "`tooltip`"
+  },
+  "context": {
+    "object": "window filling",
+    "useWhen": "context window",
+    "distinguish": "`long_context`, `working_memory`"
+  },
+  "decompose": {
+    "object": "cube splits in four",
+    "useWhen": "task decomposition",
+    "distinguish": "`plan`"
+  },
+  "evaluate": {
+    "object": "three lights filling",
+    "useWhen": "evals / grading",
+    "distinguish": "`benchmark` (leaderboard), `quality` (goods)"
+  },
+  "handoff": {
+    "object": "baton between two agents",
+    "useWhen": "agent hand-off",
+    "distinguish": "`referral` (people)"
+  },
+  "learn": {
+    "object": "bars growing",
+    "useWhen": "learning / training as a concept",
+    "distinguish": "`fine_tune`"
+  },
+  "memory": {
+    "object": "memo board",
+    "useWhen": "agent memory, generic",
+    "distinguish": "`episodic` / `semantic` / `procedural` (specific kinds)"
+  },
+  "model": {
+    "object": "three layers with nodes",
+    "useWhen": "model inference",
+    "distinguish": "`transformer`"
+  },
+  "observe": {
+    "object": "eye",
+    "useWhen": "observation step",
+    "distinguish": "`screen_read`"
+  },
+  "plan": {
+    "object": "path across stepping stones",
+    "useWhen": "task planning",
+    "distinguish": "`search_tree`, `strategy`"
+  },
+  "retrieval": {
+    "object": "cube lifted by a claw",
+    "useWhen": "RAG retrieval",
+    "distinguish": "`query`, `vector_store`"
+  },
+  "safety": {
+    "object": "boom gate",
+    "useWhen": "guardrail",
+    "distinguish": "`compliance`"
+  },
+  "stream": {
+    "object": "rows arriving",
+    "useWhen": "streaming tokens",
+    "distinguish": "`media`"
+  },
+  "tool": {
+    "object": "wrench on a bolt",
+    "useWhen": "tool call",
+    "distinguish": "`plugin`, `function`"
+  },
+  "accelerator": {
+    "object": "chip with pins, die pulses",
+    "useWhen": "GPU/TPU",
+    "distinguish": "`runtime`"
+  },
+  "attention": {
+    "object": "focus ring steps along coins",
+    "useWhen": "attention mechanism",
+    "distinguish": "`observe`"
+  },
+  "checkpoint": {
+    "object": "flag post saves a dashed copy",
+    "useWhen": "checkpointing",
+    "distinguish": "`milestone`-type meaning → `gantt`"
+  },
+  "dataset": {
+    "object": "stack of cards, top one drawn off",
+    "useWhen": "training data",
+    "distinguish": "`synthetic_data`, `ledger`"
+  },
+  "decoder": {
+    "object": "narrow → wide funnel",
+    "useWhen": "decoder",
+    "distinguish": "`encoder`"
+  },
+  "distill": {
+    "object": "teacher drips into student",
+    "useWhen": "distillation",
+    "distinguish": "`consolidation`"
+  },
+  "embedding": {
+    "object": "card becomes a point in 3-axis space",
+    "useWhen": "embedding",
+    "distinguish": "`vector_store`"
+  },
+  "encoder": {
+    "object": "wide → narrow funnel",
+    "useWhen": "encoder",
+    "distinguish": "`tokenizer`"
+  },
+  "experts": {
+    "object": "router drops coins into three models",
+    "useWhen": "mixture of experts",
+    "distinguish": "`load_balancer`"
+  },
+  "fine_tune": {
+    "object": "dial on the model, ready light",
+    "useWhen": "fine-tuning",
+    "distinguish": "`learn`"
+  },
+  "gradient": {
+    "object": "ball settles in a valley",
+    "useWhen": "optimisation",
+    "distinguish": "—"
+  },
+  "rlhf": {
+    "object": "green reward drops onto the model",
+    "useWhen": "RLHF / preference",
+    "distinguish": "`rating` (users)"
+  },
+  "tokenizer": {
+    "object": "blade cuts a bar into coins",
+    "useWhen": "tokenisation",
+    "distinguish": "`decompose`"
+  },
+  "transformer": {
+    "object": "hex layers on a rail",
+    "useWhen": "transformer architecture",
+    "distinguish": "`model`"
+  },
+  "browser_use": {
+    "object": "pointer crosses a page, presses",
+    "useWhen": "agent browses",
+    "distinguish": "`click` (human)"
+  },
+  "computer_use": {
+    "object": "laptop, pointer + key press",
+    "useWhen": "agent operates a computer",
+    "distinguish": "`cli`"
+  },
+  "environment": {
+    "object": "bot hops tile to tile",
+    "useWhen": "RL environment",
+    "distinguish": "`world_model` (the sim)"
+  },
+  "file_access": {
+    "object": "sheet drawn from a folder",
+    "useWhen": "agent reads/writes files",
+    "distinguish": "`download`"
+  },
+  "goal": {
+    "object": "coin drops on a bullseye",
+    "useWhen": "objective reached",
+    "distinguish": "`kpi` (business target), `complete`"
+  },
+  "orchestrator": {
+    "object": "conductor dispatches to three",
+    "useWhen": "multi-agent orchestrator",
+    "distinguish": "`load_balancer`, `meeting`"
+  },
+  "reflect": {
+    "object": "bot and its dashed mirror image",
+    "useWhen": "reflection",
+    "distinguish": "`self_improve`"
+  },
+  "sandbox": {
+    "object": "bot inside a see-through enclosure",
+    "useWhen": "isolated execution",
+    "distinguish": "`container`"
+  },
+  "screen_read": {
+    "object": "scan line sweeps a screen",
+    "useWhen": "agent reads screen",
+    "distinguish": "`camera_input`"
+  },
+  "self_improve": {
+    "object": "output loops into its own head",
+    "useWhen": "self-improvement loop",
+    "distinguish": "`retry`, `reflect`"
+  },
+  "spawn": {
+    "object": "child rises from a hatch",
+    "useWhen": "spawn sub-agent",
+    "distinguish": "`hiring` (people)"
+  },
+  "swarm": {
+    "object": "message circulates between three bots",
+    "useWhen": "agent swarm",
+    "distinguish": "`cluster`, `team`"
+  },
+  "revenue": {
+    "object": "coin drops onto the stack",
+    "useWhen": "income, sales revenue, top line",
+    "distinguish": "`profit` (after cost), `cashflow` (movement)"
+  },
+  "expense": {
+    "object": "top coin leaves the stack along a red arrow",
+    "useWhen": "cost, opex, spend line",
+    "distinguish": "`ad_spend` (marketing specifically), `tax`"
+  },
+  "cashflow": {
+    "object": "coins run an open channel",
+    "useWhen": "cash moving through the business, working capital",
+    "distinguish": "`transfer` (one payment)"
+  },
+  "profit": {
+    "object": "green margin grows on the cost bar",
+    "useWhen": "margin, EBITDA, bottom line",
+    "distinguish": "`revenue`"
+  },
+  "debt": {
+    "object": "red weight bears down on the slab",
+    "useWhen": "liabilities, loans owed, leverage",
+    "distinguish": "`loan` (the lending act)"
+  },
+  "loan": {
+    "object": "bank hands a coin to a person, smaller one returns",
+    "useWhen": "credit, lending, financing",
+    "distinguish": "`debt` (the burden), `investment`"
+  },
+  "invoice": {
+    "object": "bill rises out of the terminal",
+    "useWhen": "billing, AR/AP documents",
+    "distinguish": "`form`, `checkout`"
+  },
+  "transfer": {
+    "object": "coin arcs between two accounts",
+    "useWhen": "payment, settlement, remittance",
+    "distinguish": "`cashflow`, `payroll`"
+  },
+  "budget": {
+    "object": "coins dealt into three bins",
+    "useWhen": "allocation, planning envelopes",
+    "distinguish": "`forecast`"
+  },
+  "forecast": {
+    "object": "dashed projection grows beside history",
+    "useWhen": "projection, plan vs actual",
+    "distinguish": "`timeseries`, `gantt`"
+  },
+  "ledger": {
+    "object": "entry written in an open book",
+    "useWhen": "accounting, bookkeeping, audit trail",
+    "distinguish": "`dataset`, `memory`"
+  },
+  "tax": {
+    "object": "top coin into the collector's slot",
+    "useWhen": "tax, duties, levies",
+    "distinguish": "`expense`"
+  },
+  "reserve": {
+    "object": "tank with a sight glass, level breathes",
+    "useWhen": "cash balance, runway, treasury",
+    "distinguish": "`capacity` (goods)"
+  },
+  "pricing": {
+    "object": "hanging tag swings",
+    "useWhen": "price, tariff, discount",
+    "distinguish": "`checkout`"
+  },
+  "investment": {
+    "object": "coins into the ground, an asset rises",
+    "useWhen": "capex, funding, R&D spend",
+    "distinguish": "`loan`, `launch`"
+  },
+  "subscription": {
+    "object": "coin circles the recurring ring",
+    "useWhen": "recurring billing, SaaS revenue",
+    "distinguish": "`revenue`"
+  },
+  "supplier": {
+    "object": "factory pushes a crate out",
+    "useWhen": "vendor, plant, origin of goods",
+    "distinguish": "`external` (software), `sourcing` (choosing)"
+  },
+  "sourcing": {
+    "object": "selector settles on one of three",
+    "useWhen": "procurement, vendor selection",
+    "distinguish": "`decision`"
+  },
+  "assembly": {
+    "object": "base receives its top under the gantry",
+    "useWhen": "manufacturing, make step",
+    "distinguish": "`pipeline`, `builder`"
+  },
+  "quality": {
+    "object": "lens passes over the item, pass light",
+    "useWhen": "QA/QC inspection",
+    "distinguish": "`evaluate` (models), `compliance`"
+  },
+  "inventory": {
+    "object": "one box pulled from the rack",
+    "useWhen": "stock on hand, SKUs",
+    "distinguish": "`warehouse` (the site), `storage`"
+  },
+  "warehouse": {
+    "object": "crate in through the roller door",
+    "useWhen": "DC, fulfilment centre, inbound",
+    "distinguish": "`inventory`, `cross_dock`"
+  },
+  "packaging": {
+    "object": "item drops in, flaps fold",
+    "useWhen": "pack step, kitting",
+    "distinguish": "`container`"
+  },
+  "first_mile": {
+    "object": "parcel from sender's door onto the truck",
+    "useWhen": "pickup, collection",
+    "distinguish": "`last_mile`, `upload`"
+  },
+  "line_haul": {
+    "object": "truck runs the road",
+    "useWhen": "trunk transport, freight leg",
+    "distinguish": "`air_freight`, `container`"
+  },
+  "cross_dock": {
+    "object": "in one dock, out the other",
+    "useWhen": "hub, sortation, transhipment",
+    "distinguish": "`warehouse`, `gateway`"
+  },
+  "last_mile": {
+    "object": "courier from van to door, bell lights",
+    "useWhen": "final delivery",
+    "distinguish": "`navigation`, `first_mile`"
+  },
+  "storefront": {
+    "object": "awning, customer walks in",
+    "useWhen": "retail store, POS site, branch",
+    "distinguish": "`checkout` (UI), `customer`"
+  },
+  "tracking": {
+    "object": "pin bobs over the parcel",
+    "useWhen": "shipment visibility, ETA",
+    "distinguish": "`probe`, `discovery`"
+  },
+  "returns": {
+    "object": "parcel back along the lane into the hatch",
+    "useWhen": "RMA, reverse logistics",
+    "distinguish": "`undo`, `retry`"
+  },
+  "bottleneck": {
+    "object": "items queue at the gate, pass singly",
+    "useWhen": "constraint, throughput limit",
+    "distinguish": "`queue` (buffer), `capacity`"
+  },
+  "capacity": {
+    "object": "rack fills to the dashed limit, full light",
+    "useWhen": "utilisation, headroom",
+    "distinguish": "`reserve` (cash), `bottleneck`"
+  },
+  "air_freight": {
+    "object": "plane taxis, rotates, climbs",
+    "useWhen": "air cargo, launch cargo, any flight leg",
+    "distinguish": "`launch` (product/rocket launch), `line_haul`"
+  },
+  "funnel": {
+    "object": "three in at the top, one out the bottom",
+    "useWhen": "marketing/sales funnel stages",
+    "distinguish": "`filter` (UI), `conversion` (one step)"
+  },
+  "campaign": {
+    "object": "poster slides onto the billboard",
+    "useWhen": "campaign, promotion, content push",
+    "distinguish": "`ad_spend`, `brand`"
+  },
+  "ad_spend": {
+    "object": "gold coins into the ad slot, poster lights",
+    "useWhen": "paid media budget",
+    "distinguish": "`expense` (generic), `campaign`"
+  },
+  "reach": {
+    "object": "mast broadcasts over an audience",
+    "useWhen": "reach, impressions, awareness",
+    "distinguish": "`fanout` (systems), `remote_control`"
+  },
+  "lead": {
+    "object": "magnet draws the prospect",
+    "useWhen": "lead gen, top of funnel",
+    "distinguish": "`customer`"
+  },
+  "conversion": {
+    "object": "visitor passes the gate, comes out green",
+    "useWhen": "conversion event, sign-up, purchase",
+    "distinguish": "`transform`, `gateway`"
+  },
+  "customer": {
+    "object": "person with bag",
+    "useWhen": "customer, user, buyer",
+    "distinguish": "`team` (staff), `lead`"
+  },
+  "segment": {
+    "object": "one audience splits in two",
+    "useWhen": "segmentation, cohorts, personas",
+    "distinguish": "`decompose`, `parallel`"
+  },
+  "churn": {
+    "object": "one walks off the edge",
+    "useWhen": "churn, attrition",
+    "distinguish": "`forgetting`, `cancel`"
+  },
+  "referral": {
+    "object": "token passed, receiver lights",
+    "useWhen": "referral, word of mouth",
+    "distinguish": "`handoff` (agents)"
+  },
+  "deal": {
+    "object": "contract settles, green seal",
+    "useWhen": "closed deal, contract, partnership",
+    "distinguish": "`approval`, `regulation`"
+  },
+  "brand": {
+    "object": "flag waves",
+    "useWhen": "brand, identity",
+    "distinguish": "`campaign`, `launch`"
+  },
+  "ab_test": {
+    "object": "B lifts and lights",
+    "useWhen": "experiment, split test",
+    "distinguish": "`compare`, `evaluate`"
+  },
+  "rating": {
+    "object": "stars fill in turn",
+    "useWhen": "reviews, NPS, CSAT",
+    "distinguish": "`rlhf`, `evaluate`"
+  },
+  "launch": {
+    "object": "rocket lifts off the pad",
+    "useWhen": "product launch, go-live, (literal) launch",
+    "distinguish": "`start` (process trigger), `air_freight`"
+  },
+  "team": {
+    "object": "three people, ripple",
+    "useWhen": "team, department, staff",
+    "distinguish": "`swarm`, `customer`"
+  },
+  "hiring": {
+    "object": "newcomer takes the dashed spot",
+    "useWhen": "hiring, onboarding, headcount",
+    "distinguish": "`spawn`"
+  },
+  "meeting": {
+    "object": "three speak in turn",
+    "useWhen": "meeting, sync, committee",
+    "distinguish": "`orchestrator`"
+  },
+  "compliance": {
+    "object": "shield, check confirms",
+    "useWhen": "standing policy, certification, regulatory conformance",
+    "distinguish": "`approval` (one gate), `safety` (agent guardrail)"
+  },
+  "risk": {
+    "object": "block teeters under a hot mark",
+    "useWhen": "risk, exposure, fragility",
+    "distinguish": "`alert` (already firing)"
+  },
+  "kpi": {
+    "object": "standing gauge, needle into the green",
+    "useWhen": "KPI, OKR, target",
+    "distinguish": "`dashboard` (many), `goal` (agent)"
+  },
+  "strategy": {
+    "object": "compass needle finds its heading",
+    "useWhen": "strategy, direction, north star",
+    "distinguish": "`plan` (agent), `navigation`"
+  },
+  "gantt": {
+    "object": "staggered bars fill in sequence",
+    "useWhen": "timeline, roadmap, schedule",
+    "distinguish": "`pipeline`, `scheduler`"
+  },
+  "escalation": {
+    "object": "issue climbs the tiers, alarm lights",
+    "useWhen": "escalation path, tiered support",
+    "distinguish": "`alert`, `handoff`"
+  },
+  "regulation": {
+    "object": "gavel strikes",
+    "useWhen": "law, legal, court, ruling",
+    "distinguish": "`compliance`, `deal`"
+  },
+  "payroll": {
+    "object": "coin lands on each person",
+    "useWhen": "payroll, compensation, benefits",
+    "distinguish": "`transfer`"
+  },
+  "episodic": {
+    "object": "one event card on the timeline is recalled",
+    "useWhen": "episodic memory, interaction history",
+    "distinguish": "`memory` (generic), `dataset`"
+  },
+  "semantic": {
+    "object": "graph gains a node and links",
+    "useWhen": "semantic memory, facts, knowledge graph",
+    "distinguish": "`schema`"
+  },
+  "procedural": {
+    "object": "skill cartridge slots into the rack",
+    "useWhen": "procedural memory, skills, playbooks",
+    "distinguish": "`library`, `tool`"
+  },
+  "working_memory": {
+    "object": "scratchpad fills then wipes",
+    "useWhen": "scratchpad, short-term state",
+    "distinguish": "`context`"
+  },
+  "consolidation": {
+    "object": "three cards compress into one block",
+    "useWhen": "consolidation, summarisation, compaction",
+    "distinguish": "`merge`, `distill`"
+  },
+  "forgetting": {
+    "object": "oldest card slides out and fades",
+    "useWhen": "decay, eviction, TTL",
+    "distinguish": "`sink`, `churn`"
+  },
+  "vector_store": {
+    "object": "query pulses, nearest neighbours link",
+    "useWhen": "vector DB, ANN index",
+    "distinguish": "`embedding`, `database`"
+  },
+  "world_model": {
+    "object": "dashed twin hovers over the world",
+    "useWhen": "world model, simulator, digital twin",
+    "distinguish": "`environment`"
+  },
+  "search_tree": {
+    "object": "chosen path lights root to leaf",
+    "useWhen": "tree search, MCTS, planning over branches",
+    "distinguish": "`plan`, `decision`"
+  },
+  "benchmark": {
+    "object": "podium, leader bounces under a gold star",
+    "useWhen": "leaderboard, benchmark ranking",
+    "distinguish": "`evaluate` (scoring one), `kpi`"
+  },
+  "synthetic_data": {
+    "object": "model prints cards onto a stack",
+    "useWhen": "synthetic/generated data",
+    "distinguish": "`dataset`"
+  },
+  "long_context": {
+    "object": "sheet unrolls from the scroll",
+    "useWhen": "long context, document length",
+    "distinguish": "`context`"
+  },
+  "reasoning": {
+    "object": "chain lights in order, last is green",
+    "useWhen": "chain of thought, multi-step reasoning",
+    "distinguish": "`plan`, `pipeline`"
+  }
+}

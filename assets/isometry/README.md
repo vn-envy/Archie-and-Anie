@@ -1,12 +1,13 @@
-# Isometric Icon Set — 121 animated components
+# Isometric Icon Set — 193 animated components
 
-Isometric (30°) icons for architecture, frontend, process, AI, model-training and agentic
-diagrams. Each icon ships in four colour states, as a still and as a self-contained animated SVG.
+Isometric (30°) icons for architecture, frontend, process, AI, model-training, agentic, finance,
+operations / supply-chain, growth, org and agent-cognition diagrams — enough to draw a service
+architecture, a P&L, a last-mile network or a memory paper on one grid. Each icon ships in four colour states, as a still and as a self-contained animated SVG.
 
 ## Files
 
 ```
-icons/index.json                 id, label, group, family for all 121 icons
+icons/index.json                 id, label, group, family for all 193 icons
 icons/clean/<state>/<id>.svg     still
 icons/animated/<state>/<id>.svg  same geometry + SMIL motion (loops, 3.6s)
 iso-icon.js                      <iso-icon src="…"> web component (inlines the SVG, hover lift,
@@ -14,11 +15,12 @@ iso-icon.js                      <iso-icon src="…"> web component (inlines the
 IsoIcon.jsx                      React wrapper with the same behaviour
 tools/                           generator — isogen.js core + icon definitions; concatenate in
                                  the order listed in CHANGES.md and call buildAll(states)
-CHANGES.md                       design system, rules, and what every icon is
+REGISTRY.md                      catalogue: every component, when to use it, which neighbour to pick instead
+CHANGES.md                       design system, rules, and changelog
 ```
 
 `<state>` is one of `light`, `dark`, `light-active`, `dark-active`. Groups: `architecture`,
-`frontend`, `process`, `ai`, `training`, `agentic`. Families (colour): `blue`, `violet`, `teal`,
+`frontend`, `process`, `ai`, `training`, `agentic`, `finance`, `operations`, `growth`, `org`, `cognition`. Families (colour): `blue`, `violet`, `teal`,
 `amber`; a red (`hot`) and green (`go`) accent appear only where the real object is that colour.
 
 ## Use
