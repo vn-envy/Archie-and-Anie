@@ -240,7 +240,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
   const tag=dark?'#eee5ff':'#513780';
   parts.push(`<g data-region="${escapeXml(box.id)}" data-depth="${box.depth}">`+
    `<title>${escapeXml(box.label)} · ${box.depth?'Nested boundary':'Architecture boundary'}</title>`+
-   `<path d="M${box.x+6} ${box.y+4}h${box.w}v${box.h}h${-box.w}Z" fill="${side}"/>`+
+   `<rect x="${box.x+6}" y="${box.y+4}" width="${box.w}" height="${box.h}" rx="18" fill="${side}"/>`+
    `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="18" fill="${face}" stroke="${line}" stroke-width="${box.depth?2:2.5}"${box.depth?' stroke-dasharray="8 4"':''}/>`+
    `<path d="M${box.x+1} ${box.y+34}h${box.w-2}" stroke="${line}" stroke-width="1" stroke-opacity=".65"/>`+
    `<text x="${box.x+20}" y="${box.y+23}" font-size="11" font-weight="700" letter-spacing="1.3" fill="${tag}">${escapeXml(box.label.toUpperCase())}</text></g>`);
