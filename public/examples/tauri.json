@@ -1,131 +1,163 @@
 {
   "architecture": {
-    "title": "Tauri high-level architecture",
-    "summary": "Major Tauri crates, tooling, runtimes, and upstream libraries and how they depend on each other for building desktop webview apps.",
+    "title": "Tauri Architecture: Core, Webview, WRY and TAO",
+    "summary": "Tauri is a Rust toolkit that renders HTML in the OS webview, where webview frontends call a JS API that messages a Rust core built over runtime glue, WRY and TAO.",
     "nodes": [
       {
-        "id": "tauri_crate",
-        "label": "tauri crate",
+        "id": "tauri",
+        "label": "Tauri Core",
         "kind": "service",
-        "description": "Main Rust crate that brings runtimes, macros, utilities and API together.",
-        "evidence": "#### [tauri](https://github.com/tauri-apps/tauri/tree/dev/crates/tauri)"
-      },
-      {
-        "id": "tauri_codegen",
-        "label": "tauri-codegen",
-        "kind": "service",
-        "description": "Embed/compress assets and parse tauri.conf.json at compile time to generate config.",
-        "evidence": "- Parse `tauri.conf.json` at compile time and generate the Config struct."
-      },
-      {
-        "id": "tauri_macros",
-        "label": "tauri-macros",
-        "kind": "service",
-        "description": "Provides macros for context, handler and commands leveraging codegen.",
-        "evidence": "Create macros for the context, handler, and commands by leveraging the `tauri-codegen` crate."
+        "icon": "builder",
+        "description": "Major crate that assembles runtimes, macros, utilities and the API into one product.",
+        "evidence": "This is the major crate that holds everything together. It brings the runtimes, macros, utilities and API into one final product. It reads the `tauri.conf.json` file at compile time in order to bring in features and undertake actual configuration of the app (and even the `Cargo.toml` file in the project's folder). It handles script injection (for polyfills / prototype revision) at runtime, hosts the API for systems interaction, and even manages updating."
       },
       {
         "id": "tauri_runtime",
         "label": "tauri-runtime",
         "kind": "service",
-        "description": "Glue layer between tauri and lower-level webview libraries.",
+        "icon": "bridge",
+        "description": "Glue layer between Tauri Core and lower-level webview libraries.",
         "evidence": "This is the glue layer between tauri itself and lower level webview libraries."
       },
       {
         "id": "tauri_runtime_wry",
         "label": "tauri-runtime-wry",
         "kind": "service",
-        "description": "Runtime implementation exposing system-level interactions for WRY.",
+        "icon": "bridge",
+        "description": "tauri-runtime implementation for WRY handling windowing and system-level tasks.",
         "evidence": "This crate opens up direct systems-level interactions specifically for WRY, such as printing, monitor detection, and other windowing related tasks. `tauri-runtime` implementation for WRY."
       },
       {
-        "id": "tauri_utils",
-        "label": "tauri-utils",
+        "id": "wry",
+        "label": "WRY",
         "kind": "service",
-        "description": "Common utilities for parsing config, CSP injection and asset management.",
-        "evidence": "This is common code that is reused in many places and offers useful utilities like parsing configuration files, detecting platform triples, injecting the CSP, and managing assets."
+        "icon": "library",
+        "description": "Cross-platform WebView rendering library; determines which webview is used.",
+        "evidence": "WRY is a cross-platform WebView rendering library in Rust that supports all major desktop platforms like Windows, macOS, and Linux."
       },
       {
-        "id": "api_ts",
-        "label": "@tauri-apps/api (TS/JS)",
-        "kind": "client",
-        "description": "TypeScript/JavaScript API used by frontends to call and listen to backend activity.",
+        "id": "tao",
+        "label": "TAO",
+        "kind": "service",
+        "icon": "library",
+        "description": "Cross-platform Rust library for creating and managing application windows.",
+        "evidence": "Cross-platform application window creation library in Rust that supports all major platforms like Windows, macOS, Linux, iOS and Android. Written in Rust, it is a fork of [winit](https://github.com/rust-windowing/winit) that we have extended for our own needs like menu bar and system tray."
+      },
+      {
+        "id": "webview",
+        "label": "OS Webview",
+        "kind": "external",
+        "icon": "runtime",
+        "description": "OS-provided webview that renders HTML and exchanges messages with the host.",
+        "evidence": "Tauri is a polyglot and generic toolkit that is very composable and allows engineers to make a wide variety of applications. It is used for building applications for Desktop Computers using a combination of Rust tools and HTML rendered in a Webview. Apps built with Tauri can ship with any number of pieces of an optional JS API / Rust API so that webviews can control the system via message passing. In fact, developers can extend the default API with their own functionality and bridge the Webview and Rust-based backend easily."
+      },
+      {
+        "id": "tauri_api",
+        "label": "@tauri-apps/api",
+        "kind": "service",
+        "icon": "library",
+        "description": "TypeScript library giving the frontend JS endpoints to call backend activity.",
         "evidence": "A TypeScript library that creates `cjs` and `esm` JavaScript endpoints for you to import into your Frontend framework so that the Webview can call and listen to backend activity. We also ship the pure TypeScript, because for some frameworks this is more optimal. It uses the message passing of webviews to their hosts."
       },
       {
-        "id": "bundler",
-        "label": "bundler",
+        "id": "tauri_macros",
+        "label": "tauri-macros",
         "kind": "service",
+        "icon": "compiler",
+        "description": "Creates context, handler and command macros by using tauri-codegen.",
+        "evidence": "Create macros for the context, handler, and commands by leveraging the `tauri-codegen` crate."
+      },
+      {
+        "id": "tauri_codegen",
+        "label": "tauri-codegen",
+        "kind": "service",
+        "icon": "compiler",
+        "description": "Embeds assets and generates the Config struct from tauri.conf.json at build time.",
+        "evidence": "- Parse `tauri.conf.json` at compile time and generate the Config struct."
+      },
+      {
+        "id": "tauri_cli",
+        "label": "tauri-cli",
+        "kind": "service",
+        "icon": "cli",
+        "description": "Rust executable providing the full command-line interface for Tauri activities.",
+        "evidence": "This rust executable provides the full interface to all of the required activities for which the CLI is required. It will run on macOS, Windows, and Linux."
+      },
+      {
+        "id": "bundler",
+        "label": "Tauri Bundler",
+        "kind": "pipeline",
+        "icon": "pipeline",
         "description": "Library that builds a Tauri app for the detected platform triple.",
         "evidence": "The bundler is a library that builds a Tauri App for the platform triple it detects / is told. At the moment it currently supports macOS, Windows and Linux - but in the near future will support mobile platforms as well. May be used outside of Tauri projects."
       },
       {
-        "id": "tauri_cli_package",
-        "label": "@tauri-apps/cli (JS)",
-        "kind": "service",
-        "description": "JS wrapper around the native tauri-cli to produce platform packages.",
-        "evidence": "It is a wrapper around [tauri-cli](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri-cli) using [napi-rs](https://github.com/napi-rs/napi-rs) to produce NPM packages for each platform."
-      },
-      {
-        "id": "tauri_cli_rust",
-        "label": "tauri-cli (Rust)",
-        "kind": "service",
-        "description": "Rust executable providing the CLI interface for building and managing apps.",
-        "evidence": "This rust executable provides the full interface to all of the required activities for which the CLI is required. It will run on macOS, Windows, and Linux."
-      },
-      {
-        "id": "tao",
-        "label": "TAO (upstream crate)",
+        "id": "update_server",
+        "label": "Update Server",
         "kind": "external",
-        "description": "Cross-platform window creation library extended from winit, used for windows and tray.",
-        "evidence": "Cross-platform application window creation library in Rust that supports all major platforms like Windows, macOS, Linux, iOS and Android. Written in Rust, it is a fork of [winit](https://github.com/rust-windowing/winit) that we have extended for our own needs like menu bar and system tray."
-      },
-      {
-        "id": "wry",
-        "label": "WRY (upstream crate)",
-        "kind": "external",
-        "description": "Cross-platform WebView rendering library used by Tauri to host webviews.",
-        "evidence": "WRY is a cross-platform WebView rendering library in Rust that supports all major desktop platforms like Windows, macOS, and Linux."
-      },
-      {
-        "id": "plugins",
-        "label": "Tauri plugins",
-        "kind": "service",
-        "description": "Third-party crates providing Rust functionality and JS APIs to integrate into apps.",
-        "evidence": "Generally speaking, plugins are authored by third parties (even though there may be official, supported plugins). A plugin generally does 3 things:"
+        "icon": "external",
+        "description": "Server configured in tauri.conf.json where signed release artifacts are published.",
+        "evidence": "When a new version is ready, the developer publishes the new signed artifacts to a server (that they have configured within `tauri.conf.json`)."
       }
     ],
     "edges": [
       {
-        "id": "e1",
-        "source": "tauri_crate",
+        "id": "e_webview_api",
+        "source": "webview",
+        "target": "tauri_api",
+        "label": "imports JS endpoints",
+        "kind": "dependency",
+        "evidence": "A TypeScript library that creates `cjs` and `esm` JavaScript endpoints for you to import into your Frontend framework so that the Webview can call and listen to backend activity. We also ship the pure TypeScript, because for some frameworks this is more optimal. It uses the message passing of webviews to their hosts.",
+        "inferred": false
+      },
+      {
+        "id": "e_api_core",
+        "source": "tauri_api",
+        "target": "tauri",
+        "label": "message passing to host",
+        "kind": "request",
+        "evidence": "A TypeScript library that creates `cjs` and `esm` JavaScript endpoints for you to import into your Frontend framework so that the Webview can call and listen to backend activity. We also ship the pure TypeScript, because for some frameworks this is more optimal. It uses the message passing of webviews to their hosts.",
+        "inferred": true
+      },
+      {
+        "id": "e_core_rt",
+        "source": "tauri",
         "target": "tauri_runtime",
-        "label": "uses runtimes and glue",
+        "label": "brings in runtimes",
         "kind": "dependency",
         "evidence": "This is the major crate that holds everything together. It brings the runtimes, macros, utilities and API into one final product. It reads the `tauri.conf.json` file at compile time in order to bring in features and undertake actual configuration of the app (and even the `Cargo.toml` file in the project's folder). It handles script injection (for polyfills / prototype revision) at runtime, hosts the API for systems interaction, and even manages updating.",
         "inferred": false
       },
       {
-        "id": "e2",
-        "source": "tauri_runtime",
+        "id": "e_core_rtwry",
+        "source": "tauri",
         "target": "tauri_runtime_wry",
-        "label": "has WRY runtime implementation",
+        "label": "brings in WRY runtime",
+        "kind": "dependency",
+        "evidence": "This is the major crate that holds everything together. It brings the runtimes, macros, utilities and API into one final product. It reads the `tauri.conf.json` file at compile time in order to bring in features and undertake actual configuration of the app (and even the `Cargo.toml` file in the project's folder). It handles script injection (for polyfills / prototype revision) at runtime, hosts the API for systems interaction, and even manages updating.",
+        "inferred": true
+      },
+      {
+        "id": "e_rtwry_rt",
+        "source": "tauri_runtime_wry",
+        "target": "tauri_runtime",
+        "label": "implements tauri-runtime",
         "kind": "dependency",
         "evidence": "This crate opens up direct systems-level interactions specifically for WRY, such as printing, monitor detection, and other windowing related tasks. `tauri-runtime` implementation for WRY.",
         "inferred": false
       },
       {
-        "id": "e3",
+        "id": "e_rtwry_wry",
         "source": "tauri_runtime_wry",
         "target": "wry",
-        "label": "implements on top of WRY",
+        "label": "WRY-specific interactions",
         "kind": "dependency",
         "evidence": "This crate opens up direct systems-level interactions specifically for WRY, such as printing, monitor detection, and other windowing related tasks. `tauri-runtime` implementation for WRY.",
         "inferred": false
       },
       {
-        "id": "e4",
-        "source": "tauri_crate",
+        "id": "e_core_wry",
+        "source": "tauri",
         "target": "wry",
         "label": "directly uses WRY",
         "kind": "dependency",
@@ -133,8 +165,8 @@
         "inferred": false
       },
       {
-        "id": "e5",
-        "source": "tauri_crate",
+        "id": "e_core_tao",
+        "source": "tauri",
         "target": "tao",
         "label": "directly uses TAO",
         "kind": "dependency",
@@ -142,16 +174,25 @@
         "inferred": false
       },
       {
-        "id": "e6",
-        "source": "tauri_crate",
+        "id": "e_wry_webview",
+        "source": "wry",
+        "target": "webview",
+        "label": "drives the webview",
+        "kind": "dependency",
+        "evidence": "Tauri uses WRY as the abstract layer responsible to determine which webview is used (and how interactions are made).",
+        "inferred": false
+      },
+      {
+        "id": "e_core_macros",
+        "source": "tauri",
         "target": "tauri_macros",
-        "label": "uses macros at compile time",
+        "label": "brings in macros",
         "kind": "dependency",
         "evidence": "This is the major crate that holds everything together. It brings the runtimes, macros, utilities and API into one final product. It reads the `tauri.conf.json` file at compile time in order to bring in features and undertake actual configuration of the app (and even the `Cargo.toml` file in the project's folder). It handles script injection (for polyfills / prototype revision) at runtime, hosts the API for systems interaction, and even manages updating.",
         "inferred": false
       },
       {
-        "id": "e7",
+        "id": "e_macros_codegen",
         "source": "tauri_macros",
         "target": "tauri_codegen",
         "label": "leverages tauri-codegen",
@@ -160,97 +201,107 @@
         "inferred": false
       },
       {
-        "id": "e8",
-        "source": "tauri_crate",
-        "target": "tauri_codegen",
-        "label": "relies on codegen for config & assets",
+        "id": "e_cli_bundler",
+        "source": "tauri_cli",
+        "target": "bundler",
+        "label": "bundles app builds",
         "kind": "dependency",
-        "evidence": "- Parse `tauri.conf.json` at compile time and generate the Config struct.",
-        "inferred": false
+        "evidence": "pnpm tauri build",
+        "inferred": true
       },
       {
-        "id": "e9",
-        "source": "tauri_crate",
-        "target": "tauri_utils",
-        "label": "uses shared utilities",
-        "kind": "dependency",
-        "evidence": "This is the major crate that holds everything together. It brings the runtimes, macros, utilities and API into one final product. It reads the `tauri.conf.json` file at compile time in order to bring in features and undertake actual configuration of the app (and even the `Cargo.toml` file in the project's folder). It handles script injection (for polyfills / prototype revision) at runtime, hosts the API for systems interaction, and even manages updating.",
-        "inferred": false
-      },
-      {
-        "id": "e10",
-        "source": "api_ts",
-        "target": "tauri_crate",
-        "label": "calls/listens to backend via webview",
+        "id": "e_core_update",
+        "source": "tauri",
+        "target": "update_server",
+        "label": "polls for new release",
         "kind": "request",
-        "evidence": "A TypeScript library that creates `cjs` and `esm` JavaScript endpoints for you to import into your Frontend framework so that the Webview can call and listen to backend activity. We also ship the pure TypeScript, because for some frameworks this is more optimal. It uses the message passing of webviews to their hosts.",
-        "inferred": true
-      },
-      {
-        "id": "e11",
-        "source": "bundler",
-        "target": "tauri_crate",
-        "label": "builds Tauri apps (depends on core crate",
-        "kind": "dependency",
-        "evidence": "",
-        "inferred": true
-      },
-      {
-        "id": "e12",
-        "source": "tauri_cli_package",
-        "target": "tauri_cli_rust",
-        "label": "wraps the native tauri-cli",
-        "kind": "dependency",
-        "evidence": "It is a wrapper around [tauri-cli](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri-cli) using [napi-rs](https://github.com/napi-rs/napi-rs) to produce NPM packages for each platform.",
+        "evidence": "The application can poll this server to see if there is a new release. When there is a new release, the user is prompted to update. The application update is downloaded, verified (checksum & signature), updated, closed, and restarted.",
         "inferred": false
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "b_core",
+        "label": "Tauri Core",
+        "parent": "",
+        "nodeIds": [
+          "tauri",
+          "tauri_runtime",
+          "tauri_runtime_wry",
+          "tauri_macros",
+          "tauri_codegen"
+        ],
+        "evidence": "### Tauri Core [STABLE RUST]"
       },
       {
-        "id": "e13",
-        "source": "plugins",
-        "target": "tauri_crate",
-        "label": "integrates with Tauri app/runtime",
-        "kind": "dependency",
-        "evidence": "",
-        "inferred": true
+        "id": "b_tooling",
+        "label": "Tauri Tooling",
+        "parent": "",
+        "nodeIds": [
+          "tauri_api",
+          "tauri_cli",
+          "bundler"
+        ],
+        "evidence": "### Tauri Tooling"
+      },
+      {
+        "id": "b_external",
+        "label": "External Crates",
+        "parent": "",
+        "nodeIds": [
+          "wry",
+          "tao"
+        ],
+        "evidence": "# External Crates"
       }
     ],
     "flows": [
       {
-        "id": "f1",
-        "label": "Dev workflow (build+run)",
-        "description": "Developer runs CLI to build/dev, the bundler/cli use tauri crate which uses runtimes and webview.",
+        "id": "round_trip",
+        "label": "Webview and host dependency tour",
+        "description": "An illustrative dependency tour across the JavaScript API, host, runtime adapter and OS webview; not a traced runtime request.",
         "edgeIds": [
-          "e12",
-          "e11",
-          "e1",
-          "e4"
+          "e_webview_api",
+          "e_api_core",
+          "e_core_rtwry",
+          "e_rtwry_wry",
+          "e_wry_webview"
         ]
       },
       {
-        "id": "f2",
-        "label": "Frontend-to-backend API call",
-        "description": "Frontend uses @tauri-apps/api to message the Tauri backend hosted in the webview runtime.",
+        "id": "codegen_tour",
+        "label": "Macro and codegen dependency tour",
+        "description": "Tauri Core pulls in the macro crate, and tauri-macros leverages tauri-codegen for config parsing and asset embedding.",
         "edgeIds": [
-          "e10",
-          "e1",
-          "e3"
+          "e_core_macros",
+          "e_macros_codegen"
+        ]
+      },
+      {
+        "id": "update_check",
+        "label": "Update check path",
+        "description": "The frontend API messages Tauri Core, which polls the configured update server to discover a new signed release.",
+        "edgeIds": [
+          "e_api_core",
+          "e_core_update"
         ]
       }
     ],
     "notes": [
-      "Nodes are high-level components drawn directly from the provided doc; lower-level internal modules and CI/action tooling are mostly omitted except where they are core to producing artifacts.",
-      "Several dependency directions (e.g., bundler -> tauri, plugins -> tauri, API -> tauri) are inferred from described roles rather than a single explicit line, so those edges are marked inferred and use evidence=0 per instructions.",
-      "The diagram omits many small crates and developer tools (create-tauri-app, tauri-action, create-pull-request, VS Code extension) to keep focus on the runtime, core crates, tooling and upstream libraries."
+      "tauri-build and tauri-utils are named in the document but omitted so the diagram shows only major subsystems.",
+      "Plugins are described generically as Rust code plus integration glue plus a JS API, so they are not modelled as a component.",
+      "Developer scaffolding and CI tooling (create-tauri-app, tauri-action, vue-cli-plugin-tauri, tauri-vscode) are left out.",
+      "The webview is supplied by the operating system and Tauri ships no runtime of its own.",
+      "Inferred edges: Tauri Core building the WRY runtime, frontend API message passing to the host, and the CLI invoking the bundler."
     ]
   },
-  "usage": {
-    "model": "gpt-5-mini-2025-08-07",
-    "inputTokens": 3923,
-    "cachedTokens": 0,
-    "outputTokens": 2934,
-    "costUsd": 0.00684875,
-    "latencyMs": 43938,
-    "attempts": 1
-  },
-  "source": "https://github.com/tauri-apps/tauri/blob/0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb/ARCHITECTURE.md"
+  "source": "https://github.com/tauri-apps/tauri/blob/0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb/ARCHITECTURE.md",
+  "generatedAt": "2026-09-21T06:29:53.516Z",
+  "review": {
+    "connectedPaths": true,
+    "sourceGraphPreserved": true,
+    "edits": [
+      "Renamed mixed-dependency flow to avoid claiming a traced runtime round trip."
+    ]
+  }
 }

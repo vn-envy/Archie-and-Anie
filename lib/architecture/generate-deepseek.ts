@@ -32,7 +32,7 @@ export async function generateArchitectureViaDeepSeek(document:string,keys:{deep
  const numbered=sourceLines.map((line,i)=>`[L${i+1}] ${line}`).join('\n');
  const started=Date.now();
  const usage:Usage={model:EXTRACT_MODEL,inputTokens:0,cachedTokens:0,outputTokens:0,costUsd:0,latencyMs:0,attempts:0,softenedEdges:0};
- let lastError='',lastOutput='',verification:VerifyReport|null=null,verificationCost=0;
+ let lastError='',lastOutput='',verification:VerifyReport|null=null,verificationCost=0,boundedReasoning=false;
 
  for(let attempt=0;attempt<2;attempt++){
   signal.throwIfAborted();
@@ -41,7 +41,7 @@ export async function generateArchitectureViaDeepSeek(document:string,keys:{deep
   for(let transient=0;;transient++){
    response=await fetch(EXTRACT_ENDPOINT,{method:'POST',
     headers:{Authorization:`Bearer ${keys.deepseek}`,'Content-Type':'application/json'},
-    body:JSON.stringify({model:EXTRACT_MODEL,max_tokens:MAX_OUTPUT,temperature:0,stream:false,
+    body:JSON.stringify({model:EXTRACT_MODEL,max_tokens:MAX_OUTPUT,temperature:0,stream:false,...(boundedReasoning?{reasoning_effort:'low'}:{}),
      response_format:{type:'json_object'},
      messages:[
       {role:'system',content:`${SYSTEM}\n\n${SHAPE}${lastError?`\n\nYour previous answer failed validation: ${lastError}. That answer follows the document below. Return the same extraction with only this fault corrected: keep every component, connection, label, icon, description and flow exactly as it was unless the fault requires changing it. Use valid nonempty line numbers.`:''}`},
@@ -64,11 +64,12 @@ export async function generateArchitectureViaDeepSeek(document:string,keys:{deep
   const choice=result.choices?.[0];
   const text:string=choice?.message?.content||'';
   lastOutput=text;
-  // Reasoning and content share max_tokens on this model, so a turn can end with the budget gone
-  // and an empty string. A repair attempt cannot help — the second turn truncates exactly like the
-  // first — so this fails now, with the one instruction that does help.
+  // An empty, budget-exhausted answer is not invalid JSON to repair. Retry once with
+  // lower reasoning effort so tokens remain for the graph; normal validation still applies.
+  // https://api-docs.deepseek.com/guides/thinking_mode/
   if(choice?.finish_reason==='length'&&!text){
    usage.latencyMs=Date.now()-started;
+   if(attempt===0){boundedReasoning=true;continue;}
    const stop=new Error('This document was too dense to extract in one pass. Trim it to the architecture overview, or split it in two.') as Error&{usage:Usage;raw:string};
    stop.usage=usage;stop.raw='';throw stop;
   }

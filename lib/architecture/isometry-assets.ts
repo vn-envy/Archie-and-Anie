@@ -1,0 +1,11 @@
+import artwork from './isometry-data.json';
+import type {IconId} from './icon-catalog';
+/** Inline SMIL shares the diagram clock; clean drawings provide deterministic exports and reduced motion. */
+export function isometryShape(id:IconId,dark:boolean,active=false,animated=false,speed=1):string{
+ const state=`${dark?'dark':'light'}${active?'-active':''}` as keyof typeof artwork;
+ const asset=artwork[state][id];
+ if(!animated)return asset.clean;
+ const rate=Number.isFinite(speed)&&speed>0?speed:1;
+ const motion=rate===1?asset.animated:asset.animated.replace(/\b(dur|begin)="([\d.]+)s"/g,(_match,attr,value)=>`${attr}="${Number(value)/rate}s"`);
+ return `<style>.aa-icon-still{display:none}@media(prefers-reduced-motion:reduce){.aa-icon-loop{display:none}.aa-icon-still{display:inline}}</style><g class="aa-icon-loop">${motion}</g><g class="aa-icon-still">${asset.clean}</g>`;
+}

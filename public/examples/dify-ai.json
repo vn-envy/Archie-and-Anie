@@ -1,281 +1,244 @@
 {
-  "id": "ai",
-  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/README.md",
-  "sourceHash": "51647e1180794278e006c7e1925eec056d5b68a036893143849ef83ad695e7e2",
   "architecture": {
-    "title": "Dify \u2014 high-level platform architecture",
-    "summary": "Core components of the Dify LLM app platform and their relationships, as described in the README.",
+    "title": "Dify LLM App Development Platform",
+    "summary": "Dify is an open-source LLM app development platform whose dashboard combines workflow authoring, RAG, agents with tools, model integration, LLMOps and backend APIs.",
     "nodes": [
       {
-        "id": "browser_client",
-        "label": "Browser",
+        "id": "dify_dashboard",
+        "label": "Dify Dashboard",
         "kind": "client",
-        "icon": "client",
-        "description": "User's browser accessing the Dify dashboard and cloud.",
+        "icon": "dashboard",
+        "description": "Browser dashboard where users access and initialize Dify.",
         "evidence": "After running, you can access the Dify dashboard in your browser at [http://localhost/install](http://localhost/install) and start the initialization process."
       },
       {
-        "id": "dify_dashboard",
-        "label": "Dify dashboard",
+        "id": "workflow_canvas",
+        "label": "Workflow Canvas",
         "kind": "client",
-        "icon": "dashboard",
-        "description": "Web dashboard you access at /install and the visual canvas for workflows.",
-        "evidence": "After running, you can access the Dify dashboard in your browser at [http://localhost/install](http://localhost/install) and start the initialization process."
+        "icon": "editor",
+        "description": "Visual canvas for building and testing AI workflows.",
+        "evidence": "Build and test powerful AI workflows on a visual canvas, leveraging all the following features and beyond."
       },
       {
         "id": "prompt_ide",
         "label": "Prompt IDE",
         "kind": "client",
-        "icon": "component",
+        "icon": "compare",
         "description": "Interface for crafting prompts and comparing model performance.",
-        "evidence": "**3. Prompt IDE**:"
+        "evidence": "Intuitive interface for crafting prompts, comparing model performance, and adding additional features such as text-to-speech to a chat-based app."
       },
       {
-        "id": "dify_server",
-        "label": "Dify server",
+        "id": "model_integration",
+        "label": "Model Integration",
         "kind": "service",
-        "icon": "service",
-        "description": "Platform backend that hosts workflows, agents, RAG, APIs and integrations.",
-        "evidence": "Dify is an open-source LLM app development platform. Its intuitive interface combines AI workflow, RAG pipeline, agent capabilities, model management, observability features (including [Opik](https://www.comet.com/docs/opik/integrations/dify), [Langfuse](https://docs.langfuse.com), and [Arize Phoenix](https://docs.arize.com/phoenix)) and more, letting you quickly go from prototype to production. Here's a list of the core features:"
-      },
-      {
-        "id": "backend_api",
-        "label": "Backend APIs",
-        "kind": "service",
-        "icon": "gateway",
-        "description": "APIs provided as Backend-as-a-Service for integrating Dify into apps.",
-        "evidence": "**7. Backend-as-a-Service**:"
+        "icon": "bridge",
+        "description": "Integration layer for hundreds of proprietary and open-source LLMs.",
+        "evidence": "Seamless integration with hundreds of proprietary / open-source LLMs from dozens of inference providers and self-hosted solutions, covering GPT, Mistral, Llama3, and any OpenAI API-compatible models. A full list of supported model providers can be found [here](https://docs.dify.ai/getting-started/readme/model-providers)."
       },
       {
         "id": "rag_pipeline",
-        "label": "RAG pipeline",
-        "kind": "pipeline",
-        "icon": "retrieval",
-        "description": "Document ingestion and retrieval pipeline for retrieval-augmented generation.",
-        "evidence": "**4. RAG Pipeline**:"
-      },
-      {
-        "id": "agent_capabilities",
-        "label": "Agent capabilities",
+        "label": "RAG Pipeline",
         "kind": "service",
-        "icon": "service",
-        "description": "Agent definitions (Function Calling/ReAct) and orchestration for tools.",
-        "evidence": "**5. Agent capabilities**:"
+        "icon": "retrieval",
+        "description": "RAG capabilities covering document ingestion through retrieval.",
+        "evidence": "Extensive RAG capabilities that cover everything from document ingestion to retrieval, with out-of-box support for text extraction from PDFs, PPTs, and other common document formats."
       },
       {
-        "id": "agent_tools",
-        "label": "Agent tools",
+        "id": "agent_runtime",
+        "label": "Agent Runtime",
+        "kind": "service",
+        "icon": "runtime",
+        "description": "Defines agents on LLM Function Calling or ReAct and runs their tools.",
+        "evidence": "You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL·E, Stable Diffusion and WolframAlpha."
+      },
+      {
+        "id": "builtin_tools",
+        "label": "Built-in Tools",
         "kind": "service",
         "icon": "plugin",
-        "description": "Pre-built or custom tools available to agents (Google Search, DALL\u00b7E, WolframAlpha).",
-        "evidence": "You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL\u00b7E, Stable Diffusion and WolframAlpha."
+        "description": "50+ built-in agent tools such as Google Search and WolframAlpha.",
+        "evidence": "You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL·E, Stable Diffusion and WolframAlpha."
       },
       {
-        "id": "model_providers",
-        "label": "Model providers",
+        "id": "llmops",
+        "label": "LLMOps",
+        "kind": "service",
+        "icon": "dashboard",
+        "description": "Monitors and analyzes application logs and performance over time.",
+        "evidence": "Monitor and analyze application logs and performance over time. You could continuously improve prompts, datasets, and models based on production data and annotations."
+      },
+      {
+        "id": "b2s_api",
+        "label": "Backend-as-a-Service API",
+        "kind": "service",
+        "icon": "gateway",
+        "description": "APIs for every Dify offering, used to integrate own business logic.",
+        "evidence": "All of Dify's offerings come with corresponding APIs, so you could effortlessly integrate Dify into your own business logic."
+      },
+      {
+        "id": "external_llm_providers",
+        "label": "External LLM Providers",
         "kind": "external",
         "icon": "model",
-        "description": "External LLM providers and self-hosted inference backends (GPT, Llama3, Mistral, OpenAI-compatible).",
-        "evidence": "**2. Comprehensive model support**:"
-      },
-      {
-        "id": "llmops_observability",
-        "label": "LLMOps / Observability",
-        "kind": "service",
-        "icon": "collector",
-        "description": "Monitoring and analysis tooling (Opik, Langfuse, Arize Phoenix) for logs and performance.",
-        "evidence": "Dify is an open-source LLM app development platform. Its intuitive interface combines AI workflow, RAG pipeline, agent capabilities, model management, observability features (including [Opik](https://www.comet.com/docs/opik/integrations/dify), [Langfuse](https://docs.langfuse.com), and [Arize Phoenix](https://docs.arize.com/phoenix)) and more, letting you quickly go from prototype to production. Here's a list of the core features:"
+        "description": "Proprietary, open-source and self-hosted inference providers.",
+        "evidence": "Seamless integration with hundreds of proprietary / open-source LLMs from dozens of inference providers and self-hosted solutions, covering GPT, Mistral, Llama3, and any OpenAI API-compatible models. A full list of supported model providers can be found [here](https://docs.dify.ai/getting-started/readme/model-providers)."
       }
     ],
     "edges": [
       {
         "id": "e1",
-        "source": "browser_client",
-        "target": "dify_dashboard",
-        "label": "accesses dashboard",
+        "source": "dify_dashboard",
+        "target": "b2s_api",
+        "label": "Calls platform APIs",
         "kind": "request",
-        "evidence": "After running, you can access the Dify dashboard in your browser at [http://localhost/install](http://localhost/install) and start the initialization process.",
+        "evidence": "All of Dify's offerings come with corresponding APIs, so you could effortlessly integrate Dify into your own business logic.",
         "inferred": true
       },
       {
         "id": "e2",
-        "source": "dify_dashboard",
-        "target": "dify_server",
-        "label": "calls backend",
+        "source": "b2s_api",
+        "target": "agent_runtime",
+        "label": "Exposes agent offering",
         "kind": "request",
-        "evidence": "After running, you can access the Dify dashboard in your browser at [http://localhost/install](http://localhost/install) and start the initialization process.",
+        "evidence": "All of Dify's offerings come with corresponding APIs, so you could effortlessly integrate Dify into your own business logic.",
         "inferred": true
       },
       {
         "id": "e3",
-        "source": "prompt_ide",
-        "target": "backend_api",
-        "label": "uses BaaS APIs",
-        "kind": "request",
-        "evidence": "**7. Backend-as-a-Service**:",
-        "inferred": true
+        "source": "workflow_canvas",
+        "target": "model_integration",
+        "label": "Leverages model support",
+        "kind": "dependency",
+        "evidence": "Build and test powerful AI workflows on a visual canvas, leveraging all the following features and beyond.",
+        "inferred": false
       },
       {
         "id": "e4",
-        "source": "backend_api",
-        "target": "dify_server",
-        "label": "implemented by",
+        "source": "workflow_canvas",
+        "target": "agent_runtime",
+        "label": "Leverages agent capabilities",
         "kind": "dependency",
-        "evidence": "Dify is an open-source LLM app development platform. Its intuitive interface combines AI workflow, RAG pipeline, agent capabilities, model management, observability features (including [Opik](https://www.comet.com/docs/opik/integrations/dify), [Langfuse](https://docs.langfuse.com), and [Arize Phoenix](https://docs.arize.com/phoenix)) and more, letting you quickly go from prototype to production. Here's a list of the core features:",
-        "inferred": true
+        "evidence": "Build and test powerful AI workflows on a visual canvas, leveraging all the following features and beyond.",
+        "inferred": false
       },
       {
         "id": "e5",
-        "source": "dify_server",
-        "target": "rag_pipeline",
-        "label": "uses RAG pipeline",
+        "source": "agent_runtime",
+        "target": "builtin_tools",
+        "label": "Adds tools to the agent",
         "kind": "dependency",
-        "evidence": "**4. RAG Pipeline**:",
-        "inferred": true
+        "evidence": "You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL·E, Stable Diffusion and WolframAlpha.",
+        "inferred": false
       },
       {
         "id": "e6",
-        "source": "dify_server",
-        "target": "agent_capabilities",
-        "label": "hosts agents",
+        "source": "agent_runtime",
+        "target": "model_integration",
+        "label": "Agents based on LLM calls",
         "kind": "dependency",
-        "evidence": "**5. Agent capabilities**:",
-        "inferred": true
+        "evidence": "You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL·E, Stable Diffusion and WolframAlpha.",
+        "inferred": false
       },
       {
         "id": "e7",
-        "source": "agent_capabilities",
-        "target": "agent_tools",
-        "label": "invokes tools",
-        "kind": "request",
-        "evidence": "You can define agents based on LLM Function Calling or ReAct, and add pre-built or custom tools for the agent. Dify provides 50+ built-in tools for AI agents, such as Google Search, DALL\u00b7E, Stable Diffusion and WolframAlpha.",
-        "inferred": true
+        "source": "model_integration",
+        "target": "external_llm_providers",
+        "label": "Integrates provider models",
+        "kind": "dependency",
+        "evidence": "Seamless integration with hundreds of proprietary / open-source LLMs from dozens of inference providers and self-hosted solutions, covering GPT, Mistral, Llama3, and any OpenAI API-compatible models. A full list of supported model providers can be found [here](https://docs.dify.ai/getting-started/readme/model-providers).",
+        "inferred": false
       },
       {
         "id": "e8",
-        "source": "backend_api",
-        "target": "model_providers",
-        "label": "calls external models",
-        "kind": "request",
-        "evidence": "**2. Comprehensive model support**:",
+        "source": "prompt_ide",
+        "target": "model_integration",
+        "label": "Compares model performance",
+        "kind": "dependency",
+        "evidence": "Intuitive interface for crafting prompts, comparing model performance, and adding additional features such as text-to-speech to a chat-based app.",
         "inferred": true
       },
       {
         "id": "e9",
-        "source": "dify_server",
-        "target": "llmops_observability",
-        "label": "sends telemetry",
+        "source": "llmops",
+        "target": "prompt_ide",
+        "label": "Improves prompts from production data",
         "kind": "dependency",
-        "evidence": "**6. LLMOps**:",
+        "evidence": "Monitor and analyze application logs and performance over time. You could continuously improve prompts, datasets, and models based on production data and annotations.",
         "inferred": true
+      },
+      {
+        "id": "e10",
+        "source": "llmops",
+        "target": "dify_dashboard",
+        "label": "Shows monitoring results",
+        "kind": "event",
+        "evidence": "Monitor and analyze application logs and performance over time. You could continuously improve prompts, datasets, and models based on production data and annotations.",
+        "inferred": true
+      },
+      {
+        "id": "e11",
+        "source": "workflow_canvas",
+        "target": "rag_pipeline",
+        "label": "Leverages RAG capabilities",
+        "kind": "dependency",
+        "evidence": "Build and test powerful AI workflows on a visual canvas, leveraging all the following features and beyond.",
+        "inferred": false
       }
     ],
+    "boundaries": [],
     "flows": [
       {
         "id": "f1",
-        "label": "Illustrative component tour",
-        "description": "User opens the dashboard and interacts with backend APIs and server features.",
+        "label": "Dashboard to agent tools",
+        "description": "A user works through the Dify dashboard and its APIs until an agent can run its built-in tools.",
         "edgeIds": [
           "e1",
           "e2",
-          "e3",
-          "e4"
+          "e5"
         ]
       },
       {
-        "id": "f2",
-        "label": "Illustrative component tour",
-        "description": "Backend API triggers server RAG pipeline and external model providers for responses.",
+        "id": "f2_part1",
+        "label": "Workflow Canvas → External LLM Providers",
+        "description": "Connected path: Leverages model support → Integrates provider models.",
         "edgeIds": [
           "e3",
-          "e5",
-          "e8"
-        ]
-      },
-      {
-        "id": "f3",
-        "label": "Illustrative component tour",
-        "description": "Server-hosted agents invoke external tools as part of agent capabilities.",
-        "edgeIds": [
-          "e6",
           "e7"
+        ]
+      },
+      {
+        "id": "f2_part2",
+        "label": "Workflow Canvas → Model Integration",
+        "description": "Connected path: Leverages agent capabilities → Agents based on LLM calls.",
+        "edgeIds": [
+          "e4",
+          "e6"
+        ]
+      },
+      {
+        "id": "f2_part3",
+        "label": "Workflow Canvas → Built-in Tools",
+        "description": "Connected path: Leverages agent capabilities → Adds tools to the agent.",
+        "edgeIds": [
+          "e4",
+          "e5"
         ]
       }
     ],
     "notes": [
-      "Reviewed summary of the linked README. Dashed connections are interpretations, not independently verified runtime calls.",
-      "This is a component tour, not an execution trace. Consult the source before publishing."
+      "README is a product overview; internal deployment topology, queues and data stores are not described.",
+      "Docker Compose quick-start commands and self-hosting steps were omitted as developer tooling.",
+      "Dify Cloud, community and enterprise editions are deployment options rather than separate components.",
+      "Edges marked inferred reflect capability usage implied by the README, not documented calls.",
+      "RAG storage or a vector database is never named, so no data store is shown.",
+      "Branching tours were split into connected paths. All relationships remain in the full-system view."
     ]
   },
-  "usage": {
-    "model": "gpt-5-mini-2025-08-07",
-    "inputTokens": 5641,
-    "cachedTokens": 1536,
-    "outputTokens": 2850,
-    "costUsd": 0.00676465,
-    "latencyMs": 32185,
-    "attempts": 1
-  },
+  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/README.md",
+  "generatedAt": "2026-09-21T06:29:53.516Z",
   "review": {
-    "status": "manually reviewed summary",
-    "iconCorrections": [
-      {
-        "node": "dify_dashboard",
-        "before": {
-          "icon": "component",
-          "kind": "client"
-        },
-        "after": {
-          "icon": "dashboard",
-          "kind": "client"
-        }
-      },
-      {
-        "node": "rag_pipeline",
-        "before": {
-          "icon": "pipeline",
-          "kind": "pipeline"
-        },
-        "after": {
-          "icon": "retrieval",
-          "kind": "pipeline"
-        }
-      },
-      {
-        "node": "agent_capabilities",
-        "before": {
-          "icon": "tool",
-          "kind": "service"
-        },
-        "after": {
-          "icon": "service",
-          "kind": "service"
-        }
-      },
-      {
-        "node": "agent_tools",
-        "before": {
-          "icon": "tool",
-          "kind": "external"
-        },
-        "after": {
-          "icon": "plugin",
-          "kind": "service"
-        }
-      },
-      {
-        "node": "llmops_observability",
-        "before": {
-          "icon": "observe",
-          "kind": "security"
-        },
-        "after": {
-          "icon": "collector",
-          "kind": "service"
-        }
-      }
-    ],
-    "allRelationshipsMarkedInferred": true,
-    "rawResultFile": "ai.json"
+    "connectedPaths": true,
+    "sourceGraphPreserved": true,
+    "edits": []
   }
 }

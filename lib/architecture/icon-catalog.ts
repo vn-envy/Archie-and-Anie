@@ -1,9 +1,13 @@
+import {isometryNewIds,isometryCatalog,isometryIndex} from './isometry-catalog.ts';
+import {uxIconIds,uxCatalog} from './ux-components.ts';
 import type {Kind,Node} from './model';
-export const iconIds=['client','service','database','queue','storage','external','pipeline','security','gateway','load_balancer','cache','worker','scheduler','container','cluster','function','cli','library','compiler','plugin','runtime','bridge','collector','scraper','timeseries','query','alert','dashboard','registry','discovery','click','keyboard','gesture','form','navigation','tooltip','state','session','search','media','refresh','component','start','step','decision','parallel','merge','approval','wait','retry','batch','transform','encryption','complete','model','retrieval','plan','decompose','tool','memory','observe','safety','context','evaluate','clarify','learn','sink','fanout','probe','schema','builder','ingest','compositor'] as const;
+export const iconIds=['client','service','database','queue','storage','external','pipeline','security','gateway','load_balancer','cache','worker','scheduler','container','cluster','function','cli','library','compiler','plugin','runtime','bridge','collector','scraper','timeseries','query','alert','dashboard','registry','discovery','click','keyboard','gesture','form','navigation','tooltip','state','session','search','media','refresh','component','start','step','decision','parallel','merge','approval','wait','retry','batch','transform','encryption','complete','model','retrieval','plan','decompose','tool','memory','observe','safety','context','evaluate','clarify','learn','sink','fanout','probe','schema','builder','ingest','compositor',...uxIconIds,...isometryNewIds] as const;
 export type IconId=typeof iconIds[number];
 export type Family='interface'|'compute'|'data'|'operations';
 export const families:Record<Family,{label:string;color:string;dark:string}>={interface:{label:'Interfaces & access',color:'#357ac9',dark:'#80b7f3'},compute:{label:'Execution & build',color:'#8060c9',dark:'#b49aef'},data:{label:'Data & persistence',color:'#208c8c',dark:'#6bc7c7'},operations:{label:'Coordination & operations',color:'#bd7d24',dark:'#e6b86f'}};
 export const catalog:Record<IconId,{label:string;family:Family;secondary:Family;kind:Kind;meaning:string}>={
+ ...uxCatalog,
+ ...isometryCatalog,
  client:{label:'Frontend',family:'interface',secondary:'compute',kind:'client',meaning:'Browser or customer-facing application'},
  service:{label:'Service',family:'compute',secondary:'compute',kind:'service',meaning:'General server or service; use when no more specific role applies'},
  database:{label:'Database',family:'data',secondary:'data',kind:'database',meaning:'General relational or document database'},
@@ -78,17 +82,22 @@ export const catalog:Record<IconId,{label:string;family:Family;secondary:Family;
  compositor:{label:'Compositor',family:'interface',secondary:'compute',kind:'client',meaning:'Arranges panes, regions or layers on a surface; not a single reusable component'},
  learn:{label:'Model training',family:'compute',secondary:'compute',kind:'pipeline',meaning:'Explicit training or learning stage; not implied by inference'}
 };
+// Respect the supplied labels and colour families for every replacement.
+const importedFamilies={blue:'interface',violet:'compute',teal:'data',amber:'operations'} as const;
+for(const entry of isometryIndex){catalog[entry.id].label=entry.label;catalog[entry.id].family=importedFamilies[entry.family];catalog[entry.id].secondary=importedFamilies[entry.family];}
 export function nodeIcon(n:Node):IconId{return n.icon&&iconIds.includes(n.icon)?n.icon:n.kind;}
 export function iconColors(id:IconId,dark:boolean){const entry=catalog[id];return {primary:families[entry.family][dark?'dark':'color'],secondary:families[entry.secondary][dark?'dark':'color']};}
 
 // Explicit membership: iconIds is append-only so that slice(0,30) keeps its historical
 // meaning for the 8/30/66 granularity benchmarks, which these groups no longer track.
-export const iconGroups = {architecture: [...iconIds.slice(0,30),'sink','fanout','probe','schema','builder','ingest','compositor'] as readonly IconId[], frontend: iconIds.slice(30,42), process: iconIds.slice(42,54), ai: iconIds.slice(54,66)};
+export const iconGroups = {"architecture": ["alert", "bridge", "builder", "cache", "cli", "client", "cluster", "collector", "compiler", "compositor", "container", "dashboard", "database", "discovery", "external", "fanout", "function", "gateway", "ingest", "library", "load_balancer", "pipeline", "plugin", "probe", "query", "queue", "registry", "runtime", "scheduler", "schema", "scraper", "security", "service", "sink", "storage", "timeseries", "worker"], "frontend": ["audio_output", "camera_input", "checkout", "click", "compare", "component", "diff", "download", "editor", "empty", "filter", "form", "gesture", "keyboard", "media", "mobile", "multimodal", "navigation", "preview", "refresh", "remote_control", "search", "session", "state", "tooltip", "undo", "upload", "voice", "wearable"], "process": ["approval", "batch", "cancel", "complete", "decision", "encryption", "merge", "parallel", "retry", "start", "step", "transform", "wait"], "ai": ["attach", "citation", "clarify", "context", "decompose", "evaluate", "handoff", "learn", "memory", "model", "observe", "plan", "retrieval", "safety", "stream", "tool"], "training": ["accelerator", "attention", "checkpoint", "dataset", "decoder", "distill", "embedding", "encoder", "experts", "fine_tune", "gradient", "rlhf", "tokenizer", "transformer"], "agentic": ["browser_use", "computer_use", "environment", "file_access", "goal", "orchestrator", "reflect", "sandbox", "screen_read", "self_improve", "spawn", "swarm"]} as const;
 // Semantic decomposition used for classification, kept separate from the four render
 // colours above. Measured to raise icon-choice confidence from 0.67 to 0.75 against a
 // colour-family hierarchy; see deliverables/jev-evaluation. Each label states what the
 // group excludes, because contrastive criteria are what make the first cut decisive.
 export const functionalGroups: Record<string,{label:string;icons:readonly IconId[]}> = {
+ model_training:{label:'Model training and internals — explicit model architecture, training, optimization or hardware stages.',icons:iconGroups.training},
+ agentic_actions:{label:'Agentic actions — explicit tools, agent coordination and environments, not private model reasoning.',icons:iconGroups.agentic},
  entry_and_access:{label:'Entry and access \u2014 where requests or people enter the system, and the surfaces they arrive through. Clients, command-line entry points, gateways and ingest endpoints. Not the code that then runs.',
   icons:['client','external','cli','gateway','load_balancer','dashboard','session','ingest']},
  code_execution:{label:'Code execution \u2014 a thing that runs program code as a process, task or inference call. Not a package that is merely imported, and not the orchestration that decides when to run it.',
@@ -102,10 +111,10 @@ export const functionalGroups: Record<string,{label:string;icons:readonly IconId
  read_and_search:{label:'Read and search \u2014 answers questions over stored data. Not the store itself.',
   icons:['query','search']},
  control_and_orchestration:{label:'Control and orchestration \u2014 decides what happens next, when, whether, or how things are arranged. Coordination rather than the work itself.',
-  icons:['scheduler','discovery','decision','parallel','merge','wait','retry','start','complete','approval','plan','decompose','tool','observe','evaluate','alert','probe','builder','compositor']},
+  icons:['scheduler','discovery','decision','parallel','merge','wait','retry','start','complete','approval','plan','decompose','tool','observe','evaluate','alert','probe','builder','compositor','handoff','cancel']},
  trust_and_safety:{label:'Trust and safety \u2014 authentication, authorization, encryption or content-safety enforcement. Not a component that is merely internal.',
   icons:['security','encryption','safety']},
  user_interaction:{label:'User interaction \u2014 one specific action a person takes in an interface, or a piece of interface they act on.',
-  icons:['click','keyboard','gesture','form','navigation','tooltip','state','media','refresh','component','clarify']},
+  icons:['click','keyboard','gesture','form','navigation','tooltip','state','media','refresh','component','clarify','filter','compare','preview','upload','editor','checkout','empty','attach','voice','multimodal','stream','citation','diff','undo','mobile','camera_input','remote_control','wearable','audio_output','download']},
 };
-export const groupLabels = {architecture:"Architecture",frontend:"Frontend UX",process:"Process flows",ai:"AI workflows"};
+export const groupLabels = {architecture:"Architecture",frontend:"Frontend UX",process:"Process flows",ai:"AI workflows",training:"Model training",agentic:"Agentic actions"};

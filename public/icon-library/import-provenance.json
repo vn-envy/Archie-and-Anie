@@ -1,0 +1,9 @@
+{
+  "archive": "Icon animation for isometry.zip",
+  "sha256": "59d7a6f998e2ec5c3bfe5b50321865ebb5200eb9ad9e392ad603baf4a1c4f299",
+  "count": 121,
+  "staticSource": "icons/clean/{state}/{id}.svg",
+  "animationSource": "preview/{state}/{id}.txt",
+  "reason": "All 484 icons/animated SVG files lack SMIL tags; all 484 preview mirrors preserve the authored animation.",
+  "artworkModified": false
+}

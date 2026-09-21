@@ -1,231 +1,239 @@
 {
   "architecture": {
-    "title": "rust-analyzer (high-level)",
-    "summary": "Simplified architecture of rust-analyzer showing client inputs, core analysis layers, syntax/parsing, VFS and proc-macro isolation.",
+    "title": "rust-analyzer crate architecture",
+    "summary": "rust-analyzer's LSP server delegates IDE features to the ide layer, which builds on the hir semantic model over salsa input queries, syntax trees, the parser and cargo-derived project loading.",
     "nodes": [
       {
-        "id": "client",
-        "label": "Editor / Client",
+        "id": "vscode_plugin",
+        "label": "VS Code plugin",
         "kind": "client",
-        "description": "Sends source and incremental changes to the analyzer.",
-        "evidence": "On the highest level, rust-analyzer is a thing which accepts input source code from the client and produces a structured semantic model of the code."
+        "icon": "plugin",
+        "description": "VS Code editor plugin shipped under editors/code.",
+        "evidence": "VS Code plugin."
       },
       {
-        "id": "rust_analyzer_binary",
-        "label": "rust-analyzer (binary)",
+        "id": "ra_server",
+        "label": "rust-analyzer server",
         "kind": "service",
-        "description": "The language server binary and main entry point implementing LSP.",
+        "icon": "gateway",
+        "description": "Binary entry point implementing the LSP server and JSON serialization.",
         "evidence": "This crate defines the `rust-analyzer` binary, so it is the **entry point**."
       },
       {
-        "id": "ide_crate",
-        "label": "ide crate",
+        "id": "ide",
+        "label": "ide feature layer",
         "kind": "service",
-        "description": "Provides high-level IDE features and LSP-facing API surface.",
+        "icon": "service",
+        "description": "High-level IDE features built on the hir semantic model.",
         "evidence": "The `ide` crate builds on top of `hir` semantic model to provide high-level IDE features like completion or goto definition."
       },
       {
-        "id": "hir_crate",
-        "label": "hir crate",
+        "id": "hir",
+        "label": "hir semantic model",
         "kind": "service",
-        "description": "Facade API over internal HIR providing resolved view of code.",
-        "evidence": "### `crates/hir`"
-      },
-      {
-        "id": "hir_xxx",
-        "label": "hir-* crates",
-        "kind": "service",
-        "description": "Internal compiler-like crates (hir-def/hir-expand/hir_ty) performing name resolution and type inference.",
-        "evidence": "### `crates/hir-expand`, `crates/hir-def`, `crates/hir_ty`"
+        "icon": "service",
+        "description": "Name resolution, macro expansion and type inference on resolved code.",
+        "evidence": "Name resolution, macro expansion and type inference all happen here."
       },
       {
         "id": "base_db",
-        "label": "base-db (salsa)",
+        "label": "base-db input layer",
+        "kind": "database",
+        "icon": "database",
+        "description": "Salsa infrastructure defining the client-supplied input queries.",
+        "evidence": "The `base-db` crate provides basic infrastructure for interacting with salsa."
+      },
+      {
+        "id": "syntax",
+        "label": "syntax trees",
         "kind": "service",
-        "description": "Incremental database and definitions of input queries (salsa-based).",
-        "evidence": "### `crates/base-db`"
+        "icon": "library",
+        "description": "Rust syntax tree structure and parser built on rowan.",
+        "evidence": "Rust syntax tree structure and parser."
       },
       {
-        "id": "crate_graph",
-        "label": "CrateGraph (project model)",
-        "kind": "storage",
-        "description": "Representation of project structure and crate dependencies supplied as input.",
-        "evidence": "More specifically, input data consists of a set of test files (`(PathBuf, String)` pairs) and information about project structure, captured in the so called `CrateGraph`."
-      },
-      {
-        "id": "parser_crate",
-        "label": "parser crate",
+        "id": "parser",
+        "label": "Recursive descent parser",
         "kind": "service",
-        "description": "Hand-written recursive-descent parser producing event streams for syntax.",
-        "evidence": "### `crates/parser`"
+        "icon": "library",
+        "description": "Hand-written parser emitting a flat event stream, never failing.",
+        "evidence": "It is a hand-written recursive descent parser, which produces a sequence of events like \"start node X\", \"finish node Y\"."
       },
       {
-        "id": "syntax_crate",
-        "label": "syntax crate",
+        "id": "project_loading",
+        "label": "Project loading",
         "kind": "service",
-        "description": "Syntax tree layer built on rowan and generated AST API.",
-        "evidence": "### `crates/syntax`"
+        "icon": "cli",
+        "description": "Crates that load projects from cargo and report compiler errors.",
+        "evidence": "These crates deal with invoking `cargo` to learn about project structure and get compiler errors for the \"check on save\" feature."
       },
       {
-        "id": "vfs",
-        "label": "virtual file system",
-        "kind": "storage",
-        "description": "Virtual FS providing consistent snapshots and path insulation.",
-        "evidence": "### `crates/vfs`, `crates/vfs-notify`, `crates/paths`"
+        "id": "cargo",
+        "label": "Cargo",
+        "kind": "external",
+        "icon": "external",
+        "description": "External build tool queried for project structure and errors.",
+        "evidence": "These crates deal with invoking `cargo` to learn about project structure and get compiler errors for the \"check on save\" feature."
       },
       {
         "id": "proc_macro_srv",
         "label": "proc-macro server",
-        "kind": "external",
-        "description": "Separate process that loads and runs proc-macros to isolate crashes.",
+        "kind": "service",
+        "icon": "compiler",
+        "description": "Separate process that loads and runs proc-macro dynamic libraries.",
         "evidence": "We start a separate process  (`proc-macro-srv-cli`) which loads and runs the proc-macros for us."
       }
     ],
     "edges": [
       {
-        "id": "e1",
-        "source": "client",
-        "target": "rust_analyzer_binary",
-        "label": "sends source & requests",
+        "id": "e_plugin_server",
+        "source": "vscode_plugin",
+        "target": "ra_server",
+        "label": "sends LSP requests",
         "kind": "request",
-        "evidence": "On the highest level, rust-analyzer is a thing which accepts input source code from the client and produces a structured semantic model of the code.",
-        "inferred": false
-      },
-      {
-        "id": "e2",
-        "source": "client",
-        "target": "base_db",
-        "label": "supplies input facts",
-        "kind": "dependency",
-        "evidence": "Crucially, it defines most of the \"input\" queries: facts supplied by the client of the analyzer.",
-        "inferred": false
-      },
-      {
-        "id": "e3",
-        "source": "client",
-        "target": "crate_graph",
-        "label": "provides CrateGraph input",
-        "kind": "dependency",
-        "evidence": "More specifically, input data consists of a set of test files (`(PathBuf, String)` pairs) and information about project structure, captured in the so called `CrateGraph`.",
-        "inferred": false
-      },
-      {
-        "id": "e4",
-        "source": "rust_analyzer_binary",
-        "target": "ide_crate",
-        "label": "uses IDE features API",
-        "kind": "dependency",
-        "evidence": "",
+        "evidence": "`crates/rust-analyzer/src/handlers/request.rs` implements all LSP requests and is a great place to start if you are already familiar with LSP.",
         "inferred": true
       },
       {
-        "id": "e5",
-        "source": "ide_crate",
-        "target": "hir_crate",
-        "label": "builds on top of / uses HIR",
+        "id": "e_server_ide",
+        "source": "ra_server",
+        "target": "ide",
+        "label": "serves IDE features",
+        "kind": "request",
+        "evidence": "Although at the moment it has only one consumer, the LSP server, LSP *does not* influence its API design.",
+        "inferred": false
+      },
+      {
+        "id": "e_server_project",
+        "source": "ra_server",
+        "target": "project_loading",
+        "label": "loads project data",
+        "kind": "dependency",
+        "evidence": "This crate exposes several utilities for loading projects, used by the main `rust-analyzer` crate",
+        "inferred": false
+      },
+      {
+        "id": "e_project_cargo",
+        "source": "project_loading",
+        "target": "cargo",
+        "label": "invokes cargo",
+        "kind": "dependency",
+        "evidence": "These crates deal with invoking `cargo` to learn about project structure and get compiler errors for the \"check on save\" feature.",
+        "inferred": false
+      },
+      {
+        "id": "e_ide_hir",
+        "source": "ide",
+        "target": "hir",
+        "label": "builds on semantic model",
         "kind": "dependency",
         "evidence": "The `ide` crate builds on top of `hir` semantic model to provide high-level IDE features like completion or goto definition.",
         "inferred": false
       },
       {
-        "id": "e6",
-        "source": "hir_crate",
-        "target": "hir_xxx",
-        "label": "wraps/internal HIR implementation",
-        "kind": "dependency",
-        "evidence": "It wraps ECS-style internal API into a more OO-flavored API (with an extra `db` argument for each call).",
-        "inferred": false
-      },
-      {
-        "id": "e7",
-        "source": "hir_xxx",
+        "id": "e_hir_basedb",
+        "source": "hir",
         "target": "base_db",
-        "label": "integrates with salsa DB",
+        "label": "queries input facts",
         "kind": "dependency",
         "evidence": "`hir-xxx` crates have a strong [ECS](https://en.wikipedia.org/wiki/Entity_component_system) flavor, in that they work with raw ids and directly query the database.",
         "inferred": false
       },
       {
-        "id": "e8",
-        "source": "parser_crate",
-        "target": "syntax_crate",
-        "label": "bridged into syntax trees",
-        "kind": "dependency",
-        "evidence": "`TreeSink` and `TokenSource` traits bridge the tree-agnostic parser from `grammar` with `rowan` trees.",
-        "inferred": false
-      },
-      {
-        "id": "e9",
-        "source": "syntax_crate",
-        "target": "base_db",
-        "label": "syntax is an entry point to the analyzer",
-        "kind": "dependency",
-        "evidence": "You can view the `syntax` crate as an entry point to rust-analyzer.",
-        "inferred": false
-      },
-      {
-        "id": "e10",
-        "source": "rust_analyzer_binary",
-        "target": "vfs",
-        "label": "uses virtual file system",
-        "kind": "dependency",
-        "evidence": "### `crates/vfs`, `crates/vfs-notify`, `crates/paths`",
-        "inferred": false
-      },
-      {
-        "id": "e11",
-        "source": "rust_analyzer_binary",
+        "id": "e_hir_procmacro",
+        "source": "hir",
         "target": "proc_macro_srv",
-        "label": "invokes proc-macro server process",
+        "label": "requests macro expansion",
         "kind": "request",
         "evidence": "We start a separate process  (`proc-macro-srv-cli`) which loads and runs the proc-macros for us.",
+        "inferred": true
+      },
+      {
+        "id": "e_hir_syntax",
+        "source": "hir",
+        "target": "syntax",
+        "label": "maps syntax to HIR",
+        "kind": "dependency",
+        "evidence": "`hir` also handles the delicate task of going from syntax to the corresponding `hir`.",
         "inferred": false
+      },
+      {
+        "id": "e_ide_syntax",
+        "source": "ide",
+        "target": "syntax",
+        "label": "uses syntax trees",
+        "kind": "dependency",
+        "evidence": "In particular, syntax trees and hir types are generally absent from the API (but are used heavily in the implementation).",
+        "inferred": true
+      },
+      {
+        "id": "e_syntax_parser",
+        "source": "syntax",
+        "target": "parser",
+        "label": "builds trees from events",
+        "kind": "dependency",
+        "evidence": "`TreeSink` and `TokenSource` traits bridge the tree-agnostic parser from `grammar` with `rowan` trees.",
+        "inferred": true
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "proc_macro_process",
+        "label": "Separate proc-macro process",
+        "parent": "",
+        "nodeIds": [
+          "proc_macro_srv"
+        ],
+        "evidence": "We start a separate process  (`proc-macro-srv-cli`) which loads and runs the proc-macros for us."
       }
     ],
     "flows": [
       {
-        "id": "f1",
-        "label": "Edit -> Update Model",
-        "description": "Client edits file, supplies CrateGraph and file contents; base-db records inputs; parser builds syntax; hir/hir-* compute semantics; ide serves features via rust-analyzer.",
+        "id": "flow_lsp_request",
+        "label": "Editor and analysis dependency tour",
+        "description": "Follow the editor interface and analysis-layer dependencies; this overview does not specify a runtime call sequence.",
         "edgeIds": [
-          "e3",
-          "e2",
-          "e8",
-          "e9",
-          "e7",
-          "e6",
-          "e5",
-          "e4",
-          "e1"
+          "e_plugin_server",
+          "e_server_ide",
+          "e_ide_hir",
+          "e_hir_syntax",
+          "e_syntax_parser"
         ]
       },
       {
-        "id": "f2",
-        "label": "Completion request",
-        "description": "Client requests completion -> rust-analyzer routes to ide -> ide queries hir -> hir reads hir-* and base-db to compute results.",
+        "id": "flow_macro_expansion",
+        "label": "Macro expansion tour",
+        "description": "The server asks ide for a feature, hir computes it and expands macros through the separate proc-macro process.",
         "edgeIds": [
-          "e1",
-          "e4",
-          "e5",
-          "e6",
-          "e7"
+          "e_server_ide",
+          "e_ide_hir",
+          "e_hir_procmacro"
+        ]
+      },
+      {
+        "id": "flow_project_loading",
+        "label": "Project structure from cargo",
+        "description": "The server loads project data through the cargo-integration crates, which invoke cargo.",
+        "edgeIds": [
+          "e_server_project",
+          "e_project_cargo"
         ]
       }
     ],
     "notes": [
-      "Nodes omitted: many small utility crates (xtask, stdx, profile, intern, etc.) and external libs (rowan, chalk) for brevity.",
-      "The edge rust-analyzer -> ide is an inferred dependency: the doc describes rust-analyzer implementing the language server and ide being the right API for IDE features but does not state the exact call site (inferred). Evidence lines are given where explicit.",
-      "Some relationships are high-level summaries of many internal interactions (e.g., hir-* <-> base-db and ide <-> hir are broad integration points). If you want more granular edges (e.g., AnalysisHost/Analysis types), provide guidance and I'll expand."
+      "Only crates central to analysis are shown; xtask build/codegen, vfs, stdx, profile, span and testing infrastructure are omitted.",
+      "Edges marked inferred (editor to server, hir to proc-macro server, ide to syntax, syntax to parser) follow from the described components rather than a stated call.",
+      "The documented 'API boundaries' ide, hir and syntax are interface roles, not deployment regions, so no container boundary was drawn for them.",
+      "The proc-macro server is drawn as a boundary because the document states proc macros run in a separate process for isolation."
     ]
   },
-  "usage": {
-    "model": "gpt-5-mini-2025-08-07",
-    "inputTokens": 8729,
-    "cachedTokens": 0,
-    "outputTokens": 2655,
-    "costUsd": 0.00749225,
-    "latencyMs": 40178,
-    "attempts": 1
-  },
-  "source": "https://github.com/rust-lang/rust-analyzer/blob/fa88768e772857f332bc8383e3a1c5a4212f9a6e/docs/book/src/contributing/architecture.md"
+  "source": "https://github.com/rust-lang/rust-analyzer/blob/fa88768e772857f332bc8383e3a1c5a4212f9a6e/docs/book/src/contributing/architecture.md",
+  "generatedAt": "2026-09-21T06:29:53.516Z",
+  "review": {
+    "connectedPaths": true,
+    "sourceGraphPreserved": true,
+    "edits": [
+      "Distinguished crate dependencies from a proven runtime call sequence."
+    ]
+  }
 }

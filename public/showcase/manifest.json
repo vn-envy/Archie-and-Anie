@@ -1,0 +1,255 @@
+[
+  {
+    "id": "deno",
+    "label": "Deno",
+    "flavour": "Runtime layers",
+    "title": "Deno layered architecture: CLI, runtime, extensions, core",
+    "source": "https://github.com/denoland/deno/blob/685eb3b4b4ffaf2770480b8a99021e8b03292786/doc/architecture.md",
+    "nodes": 10,
+    "edges": 11,
+    "flows": 4,
+    "icons": [
+      "cli",
+      "bridge",
+      "runtime",
+      "security",
+      "plugin",
+      "compiler",
+      "library"
+    ],
+    "boundaries": 4,
+    "splitTours": true,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  },
+  {
+    "id": "tauri",
+    "label": "Tauri",
+    "flavour": "Desktop dependencies",
+    "title": "Tauri Architecture: Core, Webview, WRY and TAO",
+    "source": "https://github.com/tauri-apps/tauri/blob/0a28d9b7644d2ecf0fa6613f35a8a7aa8b2ea3eb/ARCHITECTURE.md",
+    "nodes": 12,
+    "edges": 13,
+    "flows": 3,
+    "icons": [
+      "builder",
+      "bridge",
+      "library",
+      "runtime",
+      "compiler",
+      "cli",
+      "pipeline",
+      "external"
+    ],
+    "boundaries": 3,
+    "splitTours": false,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": [
+      "Renamed mixed-dependency flow to avoid claiming a traced runtime round trip."
+    ]
+  },
+  {
+    "id": "rust-analyzer",
+    "label": "rust-analyzer",
+    "flavour": "Language tooling",
+    "title": "rust-analyzer crate architecture",
+    "source": "https://github.com/rust-lang/rust-analyzer/blob/fa88768e772857f332bc8383e3a1c5a4212f9a6e/docs/book/src/contributing/architecture.md",
+    "nodes": 10,
+    "edges": 10,
+    "flows": 3,
+    "icons": [
+      "plugin",
+      "gateway",
+      "service",
+      "database",
+      "library",
+      "cli",
+      "external",
+      "compiler"
+    ],
+    "boundaries": 1,
+    "splitTours": false,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": [
+      "Distinguished crate dependencies from a proven runtime call sequence."
+    ]
+  },
+  {
+    "id": "lettuce",
+    "label": "Lettuce",
+    "flavour": "Async client",
+    "title": "Lettuce Redis Client Command Architecture",
+    "source": "https://github.com/redis/lettuce/blob/f50f6671dd60da5021312b3f298bc5091f6dff29/.agents/docs/architecture.md",
+    "nodes": 13,
+    "edges": 15,
+    "flows": 3,
+    "icons": [
+      "bridge",
+      "service",
+      "builder",
+      "schema",
+      "transform",
+      "encoder",
+      "queue",
+      "decoder",
+      "gateway",
+      "fanout",
+      "wait",
+      "refresh"
+    ],
+    "boundaries": 2,
+    "splitTours": false,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  },
+  {
+    "id": "prometheus",
+    "label": "Prometheus",
+    "flavour": "Metrics pipeline · 2.3.1 docs",
+    "title": "Prometheus server internal architecture",
+    "source": "https://github.com/prometheus/prometheus/blob/50461b669f0be3a9f0b31a94f72cde8e98f2779f/documentation/internal_architecture.md",
+    "nodes": 15,
+    "edges": 18,
+    "flows": 4,
+    "icons": [
+      "builder",
+      "schema",
+      "refresh",
+      "discovery",
+      "plugin",
+      "scraper",
+      "worker",
+      "fanout",
+      "timeseries",
+      "sink",
+      "query",
+      "scheduler",
+      "alert",
+      "dashboard"
+    ],
+    "boundaries": 0,
+    "splitTours": true,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  },
+  {
+    "id": "dify-deployment",
+    "label": "Dify · deployment",
+    "flavour": "Services & storage",
+    "title": "Dify Docker Compose Deployment Architecture",
+    "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/docker/README.md",
+    "nodes": 10,
+    "edges": 10,
+    "flows": 4,
+    "icons": [
+      "gateway",
+      "client",
+      "service",
+      "encryption",
+      "database",
+      "cache",
+      "queue",
+      "storage",
+      "collector"
+    ],
+    "boundaries": 1,
+    "splitTours": true,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  },
+  {
+    "id": "dify-ux-flow",
+    "label": "Dify · UX",
+    "flavour": "Keyboard & preview",
+    "title": "Block Selector interaction flow",
+    "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/web/app/components/workflow/block-selector/README.md",
+    "nodes": 11,
+    "edges": 10,
+    "flows": 4,
+    "icons": [
+      "component",
+      "navigation",
+      "search",
+      "click",
+      "state",
+      "preview",
+      "tooltip"
+    ],
+    "boundaries": 0,
+    "splitTours": true,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  },
+  {
+    "id": "dify-execution-flow",
+    "label": "Dify · execution",
+    "flavour": "PTY & stream capture",
+    "title": "Job Execution Modes: pty and stdio",
+    "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/dify-agent-runtime/README.md",
+    "nodes": 7,
+    "edges": 8,
+    "flows": 4,
+    "icons": [
+      "gateway",
+      "runtime",
+      "transform",
+      "storage"
+    ],
+    "boundaries": 0,
+    "splitTours": true,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  },
+  {
+    "id": "dify-ai",
+    "label": "Dify · AI",
+    "flavour": "Models & agent tools",
+    "title": "Dify LLM App Development Platform",
+    "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/README.md",
+    "nodes": 10,
+    "edges": 11,
+    "flows": 4,
+    "icons": [
+      "dashboard",
+      "editor",
+      "compare",
+      "bridge",
+      "retrieval",
+      "runtime",
+      "plugin",
+      "gateway",
+      "model"
+    ],
+    "boundaries": 0,
+    "splitTours": true,
+    "geometry": {
+      "routingFallbacks": 0,
+      "orthogonal": true
+    },
+    "edits": []
+  }
+]

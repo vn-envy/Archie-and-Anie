@@ -1,6 +1,87 @@
-// Generated optical bounds from raw silhouettes; fixed at a 100-unit maximum span.
+// Optical bounds normalized to a 100-unit maximum span. Existing frames preserved.
+import {isometryNewIds} from './isometry-catalog';
 import type {IconId} from './icon-catalog';
-export const iconFrames:Record<IconId,{scale:number;x:number;y:number}>={
+export const iconFrames:Record<IconId,{scale:number;x:number;y:number}>={...Object.fromEntries(isometryNewIds.map(id=>[id,{scale:1,x:0,y:0}])) as Record<typeof isometryNewIds[number],{scale:number;x:number;y:number}>,
+  "filter": {
+    "scale": 1.16279,
+    "x": 3.48837,
+    "y": 0
+  },
+  "compare": {
+    "scale": 1.02564,
+    "x": 0,
+    "y": 2.05128
+  },
+  "preview": {
+    "scale": 1.15607,
+    "x": -1.7341,
+    "y": 4.04624
+  },
+  "upload": {
+    "scale": 1.06952,
+    "x": 0,
+    "y": 0
+  },
+  "editor": {
+    "scale": 1.12676,
+    "x": -0.70423,
+    "y": 2.25352
+  },
+  "checkout": {
+    "scale": 1.15607,
+    "x": 3.46821,
+    "y": -0.57803
+  },
+  "empty": {
+    "scale": 1.0929,
+    "x": 3.27869,
+    "y": -1.63934
+  },
+  "attach": {
+    "scale": 1.14943,
+    "x": -2.01149,
+    "y": 0.57471
+  },
+  "voice": {
+    "scale": 1.16279,
+    "x": 3.48837,
+    "y": -4.94186
+  },
+  "multimodal": {
+    "scale": 1.0582,
+    "x": 0.5291,
+    "y": 6.87831
+  },
+  "stream": {
+    "scale": 1.15274,
+    "x": 5.04323,
+    "y": -3.45821
+  },
+  "citation": {
+    "scale": 1.15607,
+    "x": -2.89017,
+    "y": -0.57803
+  },
+  "handoff": {
+    "scale": 1.06952,
+    "x": 3.20856,
+    "y": -4.94652
+  },
+  "diff": {
+    "scale": 1.04712,
+    "x": 0,
+    "y": 0
+  },
+  "cancel": {
+    "scale": 1.0929,
+    "x": 2.18579,
+    "y": -0.13661
+  },
+  "undo": {
+    "scale": 1.12994,
+    "x": -3.38983,
+    "y": -1.9774
+  },
   "client": {
     "scale": 0.9434,
     "x": 0,
@@ -365,5 +446,30 @@ export const iconFrames:Record<IconId,{scale:number;x:number;y:number}>={
     "scale": 1,
     "x": 0,
     "y": 0
+  },
+  "mobile": {
+    "scale": 1.0929,
+    "x": 2.18579,
+    "y": 0
+  },
+  "camera_input": {
+    "scale": 1.14286,
+    "x": 0,
+    "y": 1.71429
+  },
+  "remote_control": {
+    "scale": 1.0929,
+    "x": 0,
+    "y": 0
+  },
+  "wearable": {
+    "scale": 1.04712,
+    "x": 0,
+    "y": 0
+  },
+  "audio_output": {
+    "scale": 1.26984,
+    "x": 0.47619,
+    "y": 4.44444
   }
 };

@@ -1,249 +1,246 @@
 {
-  "id": "deployment",
-  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/docker/README.md",
-  "sourceHash": "ad4ed57b7901e35efb10a189ce6fe01b610a164885639a23a555f4e28d3e23d9",
   "architecture": {
-    "title": "Dify Docker Compose Deployment Overview",
-    "summary": "Core components and configuration relationships involved in deploying Dify with Docker Compose.",
+    "title": "Dify Docker Compose Deployment Architecture",
+    "summary": "Docker Compose deployment of Dify: an Nginx-fronted API and web frontend with PostgreSQL/MySQL, Redis, an interchangeable vector store, object storage, a Celery broker, Certbot-managed TLS and an OpenTelemetry collector.",
     "nodes": [
       {
-        "id": "docker_compose_file",
-        "label": "docker-compose.yaml",
-        "kind": "pipeline",
-        "icon": "pipeline",
-        "description": "Primary Docker Compose file that defines and starts containers and services.",
-        "evidence": "- **Unified Vector Database Services**: All vector database services are now managed from a single Docker Compose file `docker-compose.yaml`. You can switch between different vector databases by setting the `VECTOR_STORE` environment variable in your `.env` file."
+        "id": "nginx",
+        "label": "Nginx Gateway",
+        "kind": "service",
+        "icon": "gateway",
+        "description": "Compose service fronting the deployment, with env vars referenced in docker-compose.yaml.",
+        "evidence": "- Each service like `nginx`, `redis`, `db`, and vector databases have specific environment variables that are directly referenced in the `docker-compose.yaml`."
       },
       {
-        "id": "certbot_container",
-        "label": "Certbot container",
+        "id": "web",
+        "label": "Dify Web Frontend",
+        "kind": "client",
+        "icon": "client",
+        "description": "Web frontend whose public and internal URLs are set through the deployment environment.",
+        "evidence": "- **API and Web Services**: Users can define URLs and other settings that affect how the API and web frontend operate."
+      },
+      {
+        "id": "api",
+        "label": "Dify API Service",
         "kind": "service",
-        "icon": "container",
-        "description": "Container managed by Compose to obtain and renew SSL certificates.",
+        "icon": "service",
+        "description": "Dify API reachable internally at http://api:5001 for server-side requests.",
+        "evidence": "- `SERVER_CONSOLE_API_URL`: internal API origin used by web server-side requests and, when `INTERNAL_FILES_URL` is unset, as the default fallback for API-side internal file URL generation. Keep the default `http://api:5001` for standard Docker Compose deployments, and only change it when services must reach the API through a different internal address."
+      },
+      {
+        "id": "certbot",
+        "label": "Certbot SSL Container",
+        "kind": "security",
+        "icon": "encryption",
+        "description": "Container managing and renewing SSL certificates for secure HTTPS connections.",
         "evidence": "- **Certbot Container**: `docker-compose.yaml` now contains `certbot` for managing SSL certificates. This container automatically renews certificates and ensures secure HTTPS connections.\\"
       },
       {
-        "id": "vector_databases",
-        "label": "Vector database services",
+        "id": "postgres",
+        "label": "PostgreSQL / MySQL",
         "kind": "database",
         "icon": "database",
-        "description": "Selectable vector DB services (weaviate, milvus, opensearch) managed by Compose.",
-        "evidence": "- **Unified Vector Database Services**: All vector database services are now managed from a single Docker Compose file `docker-compose.yaml`. You can switch between different vector databases by setting the `VECTOR_STORE` environment variable in your `.env` file."
-      },
-      {
-        "id": "middleware_compose_file",
-        "label": "docker-compose.middleware.yaml",
-        "kind": "pipeline",
-        "icon": "pipeline",
-        "description": "Compose file for middleware services like DBs and caches used in development.",
-        "evidence": "- Use the `docker-compose.middleware.yaml` for setting up essential middleware services like databases and caches."
-      },
-      {
-        "id": "postgres_mysql",
-        "label": "PostgreSQL/MySQL",
-        "kind": "database",
-        "icon": "database",
-        "description": "Relational database service selected by DB_TYPE in middleware compose.",
+        "description": "Relational database selected by DB_TYPE, configured with host and credentials.",
         "evidence": "- Execute `docker compose --env-file middleware.env -f docker-compose.middleware.yaml -p dify up -d` to start PostgreSQL/MySQL (per `DB_TYPE`) plus the bundled Weaviate instance."
       },
       {
-        "id": "weaviate_bundle",
-        "label": "Bundled Weaviate",
+        "id": "redis",
+        "label": "Redis Cache",
+        "kind": "database",
+        "icon": "cache",
+        "description": "Redis server for keys, topics, streams and Celery Redis transport artifacts.",
+        "evidence": "- `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`: Redis server connection settings."
+      },
+      {
+        "id": "celery_broker",
+        "label": "Celery Broker",
+        "kind": "queue",
+        "icon": "queue",
+        "description": "Celery message broker configured through CELERY_BROKER_URL.",
+        "evidence": "- `CELERY_BROKER_URL`: Configuration for Celery message broker."
+      },
+      {
+        "id": "vector_db",
+        "label": "Vector Database",
         "kind": "database",
         "icon": "database",
-        "description": "Weaviate instance included in the middleware compose setup.",
-        "evidence": "- Execute `docker compose --env-file middleware.env -f docker-compose.middleware.yaml -p dify up -d` to start PostgreSQL/MySQL (per `DB_TYPE`) plus the bundled Weaviate instance."
+        "description": "Vector store chosen via VECTOR_STORE, such as weaviate, milvus or opensearch.",
+        "evidence": "- `VECTOR_STORE`: Type of vector database (e.g., `weaviate`, `milvus`). See `envs/vectorstores/` for the full list of supported options."
       },
       {
-        "id": "env_files",
-        "label": ".env and envs/",
+        "id": "object_storage",
+        "label": "Object Storage",
         "kind": "storage",
         "icon": "storage",
-        "description": "Local and optional env files that provide startup configuration values.",
-        "evidence": "- **Persistent Environment Variables**: Essential startup defaults are provided in `.env.example`, while local values are stored in `.env`, ensuring that your configurations persist across deployments."
+        "description": "Storage backend such as S3, Azure Blob, Google Storage or local files.",
+        "evidence": "- **Storage Services**: Depending on the storage type (`STORAGE_TYPE`), users can configure specific settings for S3, Azure Blob, Google Storage, etc."
       },
       {
-        "id": "dify_env_sync",
-        "label": "dify-env-sync.sh",
-        "kind": "client",
-        "icon": "cli",
-        "description": "Optional synchronization script that merges new vars from .env.example into .env.",
-        "evidence": "#### `dify-env-sync.sh` (Optional)"
-      },
-      {
-        "id": "api_web_services",
-        "label": "API and Web services",
+        "id": "otel_collector",
+        "label": "OpenTelemetry Collector",
         "kind": "service",
-        "icon": "service",
-        "description": "API and frontend services whose URLs and behavior are configured by env variables.",
-        "evidence": "- `CONSOLE_API_URL`, `CONSOLE_WEB_URL`, `SERVICE_API_URL`, `APP_API_URL`, `APP_WEB_URL`: public URLs for the API and frontend services."
-      },
-      {
-        "id": "storage_backends",
-        "label": "Storage backends (S3/Blob/etc)",
-        "kind": "storage",
-        "icon": "storage",
-        "description": "Pluggable object/file storage backends selected by STORAGE_TYPE and envs.",
-        "evidence": "- **Vector Database Services**: Depending on the type of vector database used (`VECTOR_STORE`), users can set specific endpoints, ports, and authentication details."
-      },
-      {
-        "id": "nginx_config",
-        "label": "nginx config",
-        "kind": "service",
-        "icon": "service",
-        "description": "Nginx configuration that may be customized and reflected into .env values.",
-        "evidence": "- If you have customized configurations such as `docker-compose.yaml`, `ssrf_proxy/squid.conf`, or `nginx/conf.d/default.conf`, you will need to reflect these changes in the `.env` file you create."
+        "icon": "collector",
+        "description": "OpenTelemetry collector enabled in the API, exporting to an OTLP endpoint.",
+        "evidence": "- `ENABLE_OTEL`: Enable OpenTelemetry collector in api."
       }
     ],
     "edges": [
       {
-        "id": "e1",
-        "source": "docker_compose_file",
-        "target": "certbot_container",
-        "label": "defines/contains",
+        "id": "e_nginx_api",
+        "source": "nginx",
+        "target": "api",
+        "label": "routes requests to API",
+        "kind": "request",
+        "evidence": "",
+        "inferred": true
+      },
+      {
+        "id": "e_nginx_certbot",
+        "source": "nginx",
+        "target": "certbot",
+        "label": "uses certificates for HTTPS",
         "kind": "dependency",
         "evidence": "- **Certbot Container**: `docker-compose.yaml` now contains `certbot` for managing SSL certificates. This container automatically renews certificates and ensures secure HTTPS connections.\\",
         "inferred": true
       },
       {
-        "id": "e2",
-        "source": "docker_compose_file",
-        "target": "vector_databases",
-        "label": "manages vector DB services",
-        "kind": "dependency",
-        "evidence": "- **Unified Vector Database Services**: All vector database services are now managed from a single Docker Compose file `docker-compose.yaml`. You can switch between different vector databases by setting the `VECTOR_STORE` environment variable in your `.env` file.",
+        "id": "e_web_api",
+        "source": "web",
+        "target": "api",
+        "label": "server-side API requests",
+        "kind": "request",
+        "evidence": "- `SERVER_CONSOLE_API_URL`: internal API origin used by web server-side requests and, when `INTERNAL_FILES_URL` is unset, as the default fallback for API-side internal file URL generation. Keep the default `http://api:5001` for standard Docker Compose deployments, and only change it when services must reach the API through a different internal address.",
+        "inferred": false
+      },
+      {
+        "id": "e_api_postgres",
+        "source": "api",
+        "target": "postgres",
+        "label": "reads and writes data",
+        "kind": "storage",
+        "evidence": "- `DB_USERNAME`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`: PostgreSQL database credentials and connection details.",
         "inferred": true
       },
       {
-        "id": "e3",
-        "source": "docker_compose_file",
-        "target": "env_files",
-        "label": "reads environment values",
-        "kind": "dependency",
-        "evidence": "Docker Compose reads `envs/*.env` files when present, then reads `.env` last so values in `.env` take precedence.",
+        "id": "e_api_redis",
+        "source": "api",
+        "target": "redis",
+        "label": "cache and key prefix access",
+        "kind": "storage",
+        "evidence": "- `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`: Redis server connection settings.",
         "inferred": true
       },
       {
-        "id": "e4",
-        "source": "vector_databases",
-        "target": "env_files",
-        "label": "configured by VECTOR_STORE in .env",
-        "kind": "dependency",
-        "evidence": "- To specify a vector database, set the `VECTOR_STORE` variable in your `.env` file to your desired vector database service, such as `milvus`, `weaviate`, or `opensearch`. See `envs/vectorstores/` for the full list of supported options.",
+        "id": "e_api_celery",
+        "source": "api",
+        "target": "celery_broker",
+        "label": "enqueues background jobs",
+        "kind": "request",
+        "evidence": "- `CELERY_BROKER_URL`: Configuration for Celery message broker.",
         "inferred": true
       },
       {
-        "id": "e5",
-        "source": "middleware_compose_file",
-        "target": "postgres_mysql",
-        "label": "starts relational DB per DB_TYPE",
+        "id": "e_celery_redis",
+        "source": "celery_broker",
+        "target": "redis",
+        "label": "uses Redis transport",
         "kind": "dependency",
-        "evidence": "- Execute `docker compose --env-file middleware.env -f docker-compose.middleware.yaml -p dify up -d` to start PostgreSQL/MySQL (per `DB_TYPE`) plus the bundled Weaviate instance.",
+        "evidence": "- `REDIS_KEY_PREFIX`: Optional global namespace prefix for Redis keys, topics, streams, and Celery Redis transport artifacts.",
         "inferred": true
       },
       {
-        "id": "e6",
-        "source": "middleware_compose_file",
-        "target": "weaviate_bundle",
-        "label": "includes bundled Weaviate",
-        "kind": "dependency",
-        "evidence": "- Execute `docker compose --env-file middleware.env -f docker-compose.middleware.yaml -p dify up -d` to start PostgreSQL/MySQL (per `DB_TYPE`) plus the bundled Weaviate instance.",
+        "id": "e_api_vectordb",
+        "source": "api",
+        "target": "vector_db",
+        "label": "queries selected vector store",
+        "kind": "request",
+        "evidence": "- `VECTOR_STORE`: Type of vector database (e.g., `weaviate`, `milvus`). See `envs/vectorstores/` for the full list of supported options.",
         "inferred": true
       },
       {
-        "id": "e7",
-        "source": "dify_env_sync",
-        "target": "env_files",
-        "label": "synchronizes from .env.example to .env",
-        "kind": "dependency",
-        "evidence": "- Synchronizes newly added environment variables from `.env.example`",
+        "id": "e_api_storage",
+        "source": "api",
+        "target": "object_storage",
+        "label": "stores and serves files",
+        "kind": "storage",
+        "evidence": "- **Storage Services**: Depending on the storage type (`STORAGE_TYPE`), users can configure specific settings for S3, Azure Blob, Google Storage, etc.",
         "inferred": true
       },
       {
-        "id": "e8",
-        "source": "dify_env_sync",
-        "target": "env_files",
-        "label": "backs up current .env before changes",
-        "kind": "dependency",
-        "evidence": "Before synchronization, the current `.env` file is saved to the `env-backup/` directory with a timestamped filename",
+        "id": "e_api_otel",
+        "source": "api",
+        "target": "otel_collector",
+        "label": "emits OTLP telemetry",
+        "kind": "event",
+        "evidence": "- `OTLP_BASE_ENDPOINT`: Endpoint for your OTLP exporter.",
         "inferred": true
-      },
+      }
+    ],
+    "boundaries": [
       {
-        "id": "e10",
-        "source": "api_web_services",
-        "target": "env_files",
-        "label": "uses public and internal URL env vars",
-        "kind": "dependency",
-        "evidence": "- `CONSOLE_API_URL`, `CONSOLE_WEB_URL`, `SERVICE_API_URL`, `APP_API_URL`, `APP_WEB_URL`: public URLs for the API and frontend services.",
-        "inferred": true
-      },
-      {
-        "id": "e11",
-        "source": "storage_backends",
-        "target": "env_files",
-        "label": "configured by storage settings",
-        "kind": "dependency",
-        "evidence": "- **Vector Database Services**: Depending on the type of vector database used (`VECTOR_STORE`), users can set specific endpoints, ports, and authentication details.",
-        "inferred": true
-      },
-      {
-        "id": "e12",
-        "source": "nginx_config",
-        "target": "env_files",
-        "label": "configuration reflected in env",
-        "kind": "dependency",
-        "evidence": "- If you have customized configurations such as `docker-compose.yaml`, `ssrf_proxy/squid.conf`, or `nginx/conf.d/default.conf`, you will need to reflect these changes in the `.env` file you create.",
-        "inferred": true
+        "id": "middleware_stack",
+        "label": "Middleware Compose Stack",
+        "parent": "",
+        "nodeIds": [
+          "postgres",
+          "redis",
+          "vector_db"
+        ],
+        "evidence": "- Execute `docker compose --env-file middleware.env -f docker-compose.middleware.yaml -p dify up -d` to start PostgreSQL/MySQL (per `DB_TYPE`) plus the bundled Weaviate instance."
       }
     ],
     "flows": [
       {
-        "id": "f1",
-        "label": "Illustrative component tour",
-        "description": "Shows core configuration and services that Compose relies on to start Dify.",
+        "id": "request_dependency_tour_part3",
+        "label": "Dify Web Frontend → PostgreSQL / MySQL",
+        "description": "Connected path: server-side API requests → reads and writes data.",
         "edgeIds": [
-          "e3",
-          "e2",
-          "e1"
+          "e_web_api",
+          "e_api_postgres"
         ]
       },
       {
-        "id": "f2",
-        "label": "Illustrative component tour",
-        "description": "Middleware compose starts relational DB and bundled Weaviate for development.",
+        "id": "request_dependency_tour_part4",
+        "label": "Nginx Gateway → Redis Cache",
+        "description": "Connected path: routes requests to API → cache and key prefix access.",
         "edgeIds": [
-          "e5",
-          "e6"
+          "e_nginx_api",
+          "e_api_redis"
         ]
       },
       {
-        "id": "f3",
-        "label": "Illustrative component tour",
-        "description": "Env sync updates .env and OTEL and services read configuration from env files.",
+        "id": "request_dependency_tour_part5",
+        "label": "Nginx Gateway → Vector Database",
+        "description": "Connected path: routes requests to API → queries selected vector store.",
         "edgeIds": [
-          "e7",
-          "e10"
+          "e_nginx_api",
+          "e_api_vectordb"
+        ]
+      },
+      {
+        "id": "request_dependency_tour_part6",
+        "label": "Nginx Gateway → Object Storage",
+        "description": "Connected path: routes requests to API → stores and serves files.",
+        "edgeIds": [
+          "e_nginx_api",
+          "e_api_storage"
         ]
       }
     ],
     "notes": [
-      "Reviewed summary of the linked README. Dashed connections are interpretations, not independently verified runtime calls.",
-      "This is a component tour, not an execution trace. Consult the source before publishing."
+      "This is a deployment README; most run-time connections are inferred from environment-variable settings rather than described request paths.",
+      "The optional dify-env-sync.sh script and the .env / .env.example files are deployment tooling and are not modeled as components.",
+      "The vector store is interchangeable (weaviate, milvus, opensearch and others) and selected with VECTOR_STORE.",
+      "No Celery worker or queue consumer is described beyond CELERY_BROKER_URL and Redis transport artifacts.",
+      "Nginx routing to the API and its dependence on Certbot certificates are inferred; the README only lists nginx as a composed service.",
+      "Branching tours were split into connected paths. All relationships remain in the full-system view."
     ]
   },
-  "usage": {
-    "model": "gpt-5-mini-2025-08-07",
-    "inputTokens": 4621,
-    "cachedTokens": 0,
-    "outputTokens": 3026,
-    "costUsd": 0.00720725,
-    "latencyMs": 33880,
-    "attempts": 1
-  },
+  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/docker/README.md",
+  "generatedAt": "2026-09-21T06:29:53.516Z",
   "review": {
-    "status": "manually reviewed summary",
-    "iconCorrections": [],
-    "allRelationshipsMarkedInferred": true,
-    "rawResultFile": "deployment.json"
+    "connectedPaths": true,
+    "sourceGraphPreserved": true,
+    "edits": []
   }
 }

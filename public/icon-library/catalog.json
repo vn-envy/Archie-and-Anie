@@ -1,600 +1,1478 @@
 {
-  "version": 2,
-  "count": 73,
+  "version": 4,
+  "count": 121,
+  "states": [
+    "light",
+    "dark",
+    "light-active",
+    "dark-active"
+  ],
   "groups": {
     "architecture": [
-      "client",
-      "service",
-      "database",
-      "queue",
-      "storage",
-      "external",
-      "pipeline",
-      "security",
-      "gateway",
-      "load_balancer",
-      "cache",
-      "worker",
-      "scheduler",
-      "container",
-      "cluster",
-      "function",
-      "cli",
-      "library",
-      "compiler",
-      "plugin",
-      "runtime",
-      "bridge",
-      "collector",
-      "scraper",
-      "timeseries",
-      "query",
       "alert",
-      "dashboard",
-      "registry",
-      "discovery",
-      "sink",
-      "fanout",
-      "probe",
-      "schema",
+      "bridge",
       "builder",
+      "cache",
+      "cli",
+      "client",
+      "cluster",
+      "collector",
+      "compiler",
+      "compositor",
+      "container",
+      "dashboard",
+      "database",
+      "discovery",
+      "external",
+      "fanout",
+      "function",
+      "gateway",
       "ingest",
-      "compositor"
+      "library",
+      "load_balancer",
+      "pipeline",
+      "plugin",
+      "probe",
+      "query",
+      "queue",
+      "registry",
+      "runtime",
+      "scheduler",
+      "schema",
+      "scraper",
+      "security",
+      "service",
+      "sink",
+      "storage",
+      "timeseries",
+      "worker"
     ],
     "frontend": [
+      "audio_output",
+      "camera_input",
+      "checkout",
       "click",
-      "keyboard",
-      "gesture",
+      "compare",
+      "component",
+      "diff",
+      "download",
+      "editor",
+      "empty",
+      "filter",
       "form",
-      "navigation",
-      "tooltip",
-      "state",
-      "session",
-      "search",
+      "gesture",
+      "keyboard",
       "media",
+      "mobile",
+      "multimodal",
+      "navigation",
+      "preview",
       "refresh",
-      "component"
+      "remote_control",
+      "search",
+      "session",
+      "state",
+      "tooltip",
+      "undo",
+      "upload",
+      "voice",
+      "wearable"
     ],
     "process": [
+      "approval",
+      "batch",
+      "cancel",
+      "complete",
+      "decision",
+      "encryption",
+      "merge",
+      "parallel",
+      "retry",
       "start",
       "step",
-      "decision",
-      "parallel",
-      "merge",
-      "approval",
-      "wait",
-      "retry",
-      "batch",
       "transform",
-      "encryption",
-      "complete"
+      "wait"
     ],
     "ai": [
-      "model",
-      "retrieval",
-      "plan",
-      "decompose",
-      "tool",
-      "memory",
-      "observe",
-      "safety",
-      "context",
-      "evaluate",
+      "attach",
+      "citation",
       "clarify",
-      "learn"
+      "context",
+      "decompose",
+      "evaluate",
+      "handoff",
+      "learn",
+      "memory",
+      "model",
+      "observe",
+      "plan",
+      "retrieval",
+      "safety",
+      "stream",
+      "tool"
+    ],
+    "training": [
+      "accelerator",
+      "attention",
+      "checkpoint",
+      "dataset",
+      "decoder",
+      "distill",
+      "embedding",
+      "encoder",
+      "experts",
+      "fine_tune",
+      "gradient",
+      "rlhf",
+      "tokenizer",
+      "transformer"
+    ],
+    "agentic": [
+      "browser_use",
+      "computer_use",
+      "environment",
+      "file_access",
+      "goal",
+      "orchestrator",
+      "reflect",
+      "sandbox",
+      "screen_read",
+      "self_improve",
+      "spawn",
+      "swarm"
     ]
   },
   "icons": {
-    "client": {
-      "label": "Frontend",
-      "family": "interface",
-      "secondary": "compute",
-      "kind": "client",
-      "meaning": "Browser or customer-facing application"
-    },
-    "service": {
-      "label": "Service",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "General server or service; use when no more specific role applies"
-    },
-    "database": {
-      "label": "Database",
-      "family": "data",
-      "secondary": "data",
-      "kind": "database",
-      "meaning": "General relational or document database"
-    },
-    "queue": {
-      "label": "Message queue",
-      "family": "operations",
-      "secondary": "data",
-      "kind": "queue",
-      "meaning": "Buffered asynchronous messages or jobs"
-    },
-    "storage": {
-      "label": "Object storage",
-      "family": "data",
-      "secondary": "data",
-      "kind": "storage",
-      "meaning": "Files, blobs, or object storage"
-    },
-    "external": {
-      "label": "External system",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "external",
-      "meaning": "System outside the architecture boundary"
-    },
-    "pipeline": {
-      "label": "Build / delivery",
-      "family": "compute",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Build, bundling, release or CI/CD stages"
-    },
-    "security": {
-      "label": "Identity / policy",
-      "family": "interface",
-      "secondary": "data",
-      "kind": "security",
-      "meaning": "Authentication, authorization or permission enforcement"
-    },
-    "gateway": {
-      "label": "API gateway",
-      "family": "interface",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Entry point routing API requests to services"
-    },
-    "load_balancer": {
-      "label": "Load balancer",
-      "family": "interface",
-      "secondary": "operations",
-      "kind": "service",
-      "meaning": "Distributes requests among replicas"
-    },
-    "cache": {
-      "label": "Cache",
-      "family": "data",
-      "secondary": "compute",
-      "kind": "database",
-      "meaning": "Fast ephemeral or in-memory data cache"
-    },
-    "worker": {
-      "label": "Background worker",
-      "family": "compute",
-      "secondary": "operations",
-      "kind": "service",
-      "meaning": "Consumes jobs or performs background work"
-    },
-    "scheduler": {
-      "label": "Scheduler",
-      "family": "operations",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Schedules periodic or future work"
-    },
-    "container": {
-      "label": "Container",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "An explicitly described isolated container"
-    },
-    "cluster": {
-      "label": "Cluster",
-      "family": "compute",
-      "secondary": "operations",
-      "kind": "service",
-      "meaning": "A group of coordinated replicas or machines"
-    },
-    "function": {
-      "label": "Function",
-      "family": "compute",
-      "secondary": "interface",
-      "kind": "service",
-      "meaning": "An explicitly described serverless function or function execution unit"
-    },
-    "cli": {
-      "label": "Command line",
-      "family": "interface",
-      "secondary": "compute",
-      "kind": "client",
-      "meaning": "Command-line entry point or developer command tool"
-    },
-    "library": {
-      "label": "Library / SDK",
-      "family": "compute",
-      "secondary": "interface",
-      "kind": "service",
-      "meaning": "Reusable package, utility library or client SDK"
-    },
-    "compiler": {
-      "label": "Compiler / codegen",
-      "family": "compute",
-      "secondary": "data",
-      "kind": "service",
-      "meaning": "Transforms source, macros or schemas into code"
-    },
-    "plugin": {
-      "label": "Plugin / extension",
-      "family": "compute",
-      "secondary": "interface",
-      "kind": "service",
-      "meaning": "Pluggable capability or extension module"
-    },
-    "runtime": {
-      "label": "Runtime / engine",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Executes code or manages an event loop; includes browser/webview engines"
-    },
-    "bridge": {
-      "label": "Adapter / bridge",
-      "family": "interface",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Binds or adapts two interfaces, runtimes or languages"
-    },
-    "collector": {
-      "label": "Metrics collector",
-      "family": "operations",
-      "secondary": "data",
-      "kind": "service",
-      "meaning": "Receives or ingests telemetry samples"
-    },
-    "scraper": {
-      "label": "Scraper / exporter",
-      "family": "operations",
-      "secondary": "interface",
-      "kind": "service",
-      "meaning": "Pulls metrics from targets or exposes metrics to a scraper"
-    },
-    "timeseries": {
-      "label": "Time-series store",
-      "family": "data",
-      "secondary": "operations",
-      "kind": "database",
-      "meaning": "Stores timestamped metric samples"
-    },
-    "query": {
-      "label": "Query engine",
-      "family": "data",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Parses, plans or evaluates data queries"
+    "accelerator": {
+      "id": "accelerator",
+      "label": "Accelerator / GPU",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/accelerator.svg",
+        "animated": "animated/light/accelerator.svg",
+        "png": "png/light/accelerator.png"
+      }
     },
     "alert": {
+      "id": "alert",
       "label": "Alerting",
-      "family": "operations",
-      "secondary": "interface",
-      "kind": "service",
-      "meaning": "Evaluates alert rules or routes notifications"
-    },
-    "dashboard": {
-      "label": "Dashboard",
-      "family": "interface",
-      "secondary": "data",
-      "kind": "client",
-      "meaning": "Visualizes data or provides an administration interface"
-    },
-    "registry": {
-      "label": "Registry / catalog",
-      "family": "data",
-      "secondary": "operations",
-      "kind": "storage",
-      "meaning": "Stores named packages, metadata or registered resources"
-    },
-    "discovery": {
-      "label": "Service discovery",
-      "family": "operations",
-      "secondary": "interface",
-      "kind": "service",
-      "meaning": "Locates and tracks available targets or services"
-    },
-    "click": {
-      "label": "Click / tap",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Explicit pointer or touch activation"
-    },
-    "keyboard": {
-      "label": "Keyboard shortcut",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Keyboard input or shortcut action"
-    },
-    "gesture": {
-      "label": "Gesture",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Swipe or drag interaction"
-    },
-    "form": {
-      "label": "Form submission",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Submit structured user input"
-    },
-    "navigation": {
-      "label": "Navigation",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Transition between pages or views"
-    },
-    "tooltip": {
-      "label": "Contextual help",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Tooltip or contextual explanation"
-    },
-    "state": {
-      "label": "UI state change",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Toggle or update interface state"
-    },
-    "session": {
-      "label": "User session",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Active user session and its context"
-    },
-    "search": {
-      "label": "Search input",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "User enters a search; distinct from database query engine"
-    },
-    "media": {
-      "label": "Media loading",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Image or media asset loading"
-    },
-    "refresh": {
-      "label": "Refresh",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "User refreshes a view or its data"
-    },
-    "component": {
-      "label": "UI component",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Reusable interactive frontend component"
-    },
-    "start": {
-      "label": "Start / trigger",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Explicit workflow entry or trigger"
-    },
-    "step": {
-      "label": "Process step",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "pipeline",
-      "meaning": "One named action in a workflow"
-    },
-    "decision": {
-      "label": "Decision",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Conditional choice between mutually exclusive routes"
-    },
-    "parallel": {
-      "label": "Parallel split",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Start concurrent branches; not a conditional decision"
-    },
-    "merge": {
-      "label": "Join / merge",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Synchronize or combine incoming branches"
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/alert.svg",
+        "animated": "animated/light/alert.svg",
+        "png": "png/light/alert.png"
+      }
     },
     "approval": {
+      "id": "approval",
       "label": "Human approval",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Human review gate before proceeding"
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/approval.svg",
+        "animated": "animated/light/approval.svg",
+        "png": "png/light/approval.png"
+      }
     },
-    "wait": {
-      "label": "Wait / delay",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Pause until a time or condition is met"
+    "attach": {
+      "id": "attach",
+      "label": "Attach context",
+      "group": "ai",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/attach.svg",
+        "animated": "animated/light/attach.svg",
+        "png": "png/light/attach.png"
+      }
     },
-    "retry": {
-      "label": "Retry / correction",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Repeat a failed step or revise an output"
+    "attention": {
+      "id": "attention",
+      "label": "Attention",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/attention.svg",
+        "animated": "animated/light/attention.svg",
+        "png": "png/light/attention.png"
+      }
+    },
+    "audio_output": {
+      "id": "audio_output",
+      "label": "Spoken response",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/audio_output.svg",
+        "animated": "animated/light/audio_output.svg",
+        "png": "png/light/audio_output.png"
+      }
     },
     "batch": {
+      "id": "batch",
       "label": "Batch processing",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "pipeline",
-      "meaning": "Process multiple items together"
+      "group": "process",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/batch.svg",
+        "animated": "animated/light/batch.svg",
+        "png": "png/light/batch.png"
+      }
     },
-    "transform": {
-      "label": "Data transformation",
-      "family": "data",
-      "secondary": "data",
-      "kind": "pipeline",
-      "meaning": "Map or reshape data; distinct from code compilation"
+    "bridge": {
+      "id": "bridge",
+      "label": "Adapter / bridge",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/bridge.svg",
+        "animated": "animated/light/bridge.svg",
+        "png": "png/light/bridge.png"
+      }
     },
-    "encryption": {
-      "label": "Encryption",
-      "family": "data",
-      "secondary": "data",
-      "kind": "security",
-      "meaning": "Encrypt or decrypt data; distinct from identity checks"
-    },
-    "complete": {
-      "label": "Completion",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "pipeline",
-      "meaning": "Terminal success or achieved milestone"
-    },
-    "model": {
-      "label": "Model inference",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Call a language or other inference model"
-    },
-    "retrieval": {
-      "label": "Knowledge retrieval",
-      "family": "data",
-      "secondary": "data",
-      "kind": "service",
-      "meaning": "Retrieve source material for a model"
-    },
-    "plan": {
-      "label": "Task planning",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Explicit emitted plan or sequence; never hidden model reasoning"
-    },
-    "decompose": {
-      "label": "Task decomposition",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Divide a task into smaller tasks"
-    },
-    "tool": {
-      "label": "Tool invocation",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "service",
-      "meaning": "Agent invokes a capability; distinct from the installed plugin itself"
-    },
-    "memory": {
-      "label": "Agent memory",
-      "family": "data",
-      "secondary": "data",
-      "kind": "storage",
-      "meaning": "Persist or retrieve agent memory"
-    },
-    "observe": {
-      "label": "Observation",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "service",
-      "meaning": "Receive an environment observation or event"
-    },
-    "safety": {
-      "label": "Safety check",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "security",
-      "meaning": "Evaluate or block unsafe input or output"
-    },
-    "context": {
-      "label": "Context window",
-      "family": "data",
-      "secondary": "data",
-      "kind": "service",
-      "meaning": "Bounded context supplied to a model"
-    },
-    "evaluate": {
-      "label": "Evaluation",
-      "family": "operations",
-      "secondary": "operations",
-      "kind": "service",
-      "meaning": "Score or compare output against criteria"
-    },
-    "clarify": {
-      "label": "Clarification",
-      "family": "interface",
-      "secondary": "interface",
-      "kind": "client",
-      "meaning": "Request missing information or resolve ambiguity"
-    },
-    "sink": {
-      "label": "Sink / egress",
-      "family": "data",
-      "secondary": "operations",
-      "kind": "storage",
-      "meaning": "Sends data out to a destination system; the counterpart to a collector, not where data is queried"
-    },
-    "fanout": {
-      "label": "Fan-out",
-      "family": "operations",
-      "secondary": "compute",
-      "kind": "queue",
-      "meaning": "Distributes one stream to many consumers; not a conditional branch and not a workflow split"
-    },
-    "probe": {
-      "label": "Health probe",
-      "family": "operations",
-      "secondary": "data",
-      "kind": "service",
-      "meaning": "Health, readiness or liveness check; not general metrics collection"
-    },
-    "schema": {
-      "label": "Data model",
-      "family": "data",
-      "secondary": "interface",
-      "kind": "database",
-      "meaning": "A data model, record type or value shape; not the store that holds it"
+    "browser_use": {
+      "id": "browser_use",
+      "label": "Browser use",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/browser_use.svg",
+        "animated": "animated/light/browser_use.svg",
+        "png": "png/light/browser_use.png"
+      }
     },
     "builder": {
+      "id": "builder",
       "label": "Builder",
-      "family": "compute",
-      "secondary": "operations",
-      "kind": "service",
-      "meaning": "Assembles or wires components together at startup; not a build pipeline and not code generation"
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/builder.svg",
+        "animated": "animated/light/builder.svg",
+        "png": "png/light/builder.png"
+      }
     },
-    "ingest": {
-      "label": "Ingest endpoint",
-      "family": "interface",
-      "secondary": "data",
-      "kind": "service",
-      "meaning": "Endpoint that accepts data pushed in from outside; not an API gateway routing requests"
+    "cache": {
+      "id": "cache",
+      "label": "Cache",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/cache.svg",
+        "animated": "animated/light/cache.svg",
+        "png": "png/light/cache.png"
+      }
+    },
+    "camera_input": {
+      "id": "camera_input",
+      "label": "Camera capture",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/camera_input.svg",
+        "animated": "animated/light/camera_input.svg",
+        "png": "png/light/camera_input.png"
+      }
+    },
+    "cancel": {
+      "id": "cancel",
+      "label": "Stop / cancel",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/cancel.svg",
+        "animated": "animated/light/cancel.svg",
+        "png": "png/light/cancel.png"
+      }
+    },
+    "checkout": {
+      "id": "checkout",
+      "label": "Checkout",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/checkout.svg",
+        "animated": "animated/light/checkout.svg",
+        "png": "png/light/checkout.png"
+      }
+    },
+    "checkpoint": {
+      "id": "checkpoint",
+      "label": "Checkpoint",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/checkpoint.svg",
+        "animated": "animated/light/checkpoint.svg",
+        "png": "png/light/checkpoint.png"
+      }
+    },
+    "citation": {
+      "id": "citation",
+      "label": "Source citation",
+      "group": "ai",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/citation.svg",
+        "animated": "animated/light/citation.svg",
+        "png": "png/light/citation.png"
+      }
+    },
+    "clarify": {
+      "id": "clarify",
+      "label": "Clarification",
+      "group": "ai",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/clarify.svg",
+        "animated": "animated/light/clarify.svg",
+        "png": "png/light/clarify.png"
+      }
+    },
+    "cli": {
+      "id": "cli",
+      "label": "Command line",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/cli.svg",
+        "animated": "animated/light/cli.svg",
+        "png": "png/light/cli.png"
+      }
+    },
+    "click": {
+      "id": "click",
+      "label": "Click / tap",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/click.svg",
+        "animated": "animated/light/click.svg",
+        "png": "png/light/click.png"
+      }
+    },
+    "client": {
+      "id": "client",
+      "label": "Frontend",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/client.svg",
+        "animated": "animated/light/client.svg",
+        "png": "png/light/client.png"
+      }
+    },
+    "cluster": {
+      "id": "cluster",
+      "label": "Cluster",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/cluster.svg",
+        "animated": "animated/light/cluster.svg",
+        "png": "png/light/cluster.png"
+      }
+    },
+    "collector": {
+      "id": "collector",
+      "label": "Metrics collector",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/collector.svg",
+        "animated": "animated/light/collector.svg",
+        "png": "png/light/collector.png"
+      }
+    },
+    "compare": {
+      "id": "compare",
+      "label": "Compare options",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/compare.svg",
+        "animated": "animated/light/compare.svg",
+        "png": "png/light/compare.png"
+      }
+    },
+    "compiler": {
+      "id": "compiler",
+      "label": "Compiler / codegen",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/compiler.svg",
+        "animated": "animated/light/compiler.svg",
+        "png": "png/light/compiler.png"
+      }
+    },
+    "complete": {
+      "id": "complete",
+      "label": "Completion",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/complete.svg",
+        "animated": "animated/light/complete.svg",
+        "png": "png/light/complete.png"
+      }
+    },
+    "component": {
+      "id": "component",
+      "label": "UI component",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/component.svg",
+        "animated": "animated/light/component.svg",
+        "png": "png/light/component.png"
+      }
     },
     "compositor": {
+      "id": "compositor",
       "label": "Compositor",
-      "family": "interface",
-      "secondary": "compute",
-      "kind": "client",
-      "meaning": "Arranges panes, regions or layers on a surface; not a single reusable component"
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/compositor.svg",
+        "animated": "animated/light/compositor.svg",
+        "png": "png/light/compositor.png"
+      }
+    },
+    "computer_use": {
+      "id": "computer_use",
+      "label": "Computer use",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/computer_use.svg",
+        "animated": "animated/light/computer_use.svg",
+        "png": "png/light/computer_use.png"
+      }
+    },
+    "container": {
+      "id": "container",
+      "label": "Container",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/container.svg",
+        "animated": "animated/light/container.svg",
+        "png": "png/light/container.png"
+      }
+    },
+    "context": {
+      "id": "context",
+      "label": "Context window",
+      "group": "ai",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/context.svg",
+        "animated": "animated/light/context.svg",
+        "png": "png/light/context.png"
+      }
+    },
+    "dashboard": {
+      "id": "dashboard",
+      "label": "Dashboard",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/dashboard.svg",
+        "animated": "animated/light/dashboard.svg",
+        "png": "png/light/dashboard.png"
+      }
+    },
+    "database": {
+      "id": "database",
+      "label": "Database",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/database.svg",
+        "animated": "animated/light/database.svg",
+        "png": "png/light/database.png"
+      }
+    },
+    "dataset": {
+      "id": "dataset",
+      "label": "Training dataset",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/dataset.svg",
+        "animated": "animated/light/dataset.svg",
+        "png": "png/light/dataset.png"
+      }
+    },
+    "decision": {
+      "id": "decision",
+      "label": "Decision",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/decision.svg",
+        "animated": "animated/light/decision.svg",
+        "png": "png/light/decision.png"
+      }
+    },
+    "decoder": {
+      "id": "decoder",
+      "label": "Decoder",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/decoder.svg",
+        "animated": "animated/light/decoder.svg",
+        "png": "png/light/decoder.png"
+      }
+    },
+    "decompose": {
+      "id": "decompose",
+      "label": "Task decomposition",
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/decompose.svg",
+        "animated": "animated/light/decompose.svg",
+        "png": "png/light/decompose.png"
+      }
+    },
+    "diff": {
+      "id": "diff",
+      "label": "Review changes",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/diff.svg",
+        "animated": "animated/light/diff.svg",
+        "png": "png/light/diff.png"
+      }
+    },
+    "discovery": {
+      "id": "discovery",
+      "label": "Service discovery",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/discovery.svg",
+        "animated": "animated/light/discovery.svg",
+        "png": "png/light/discovery.png"
+      }
+    },
+    "distill": {
+      "id": "distill",
+      "label": "Distillation",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/distill.svg",
+        "animated": "animated/light/distill.svg",
+        "png": "png/light/distill.png"
+      }
+    },
+    "download": {
+      "id": "download",
+      "label": "File download",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/download.svg",
+        "animated": "animated/light/download.svg",
+        "png": "png/light/download.png"
+      }
+    },
+    "editor": {
+      "id": "editor",
+      "label": "Edit / compose",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/editor.svg",
+        "animated": "animated/light/editor.svg",
+        "png": "png/light/editor.png"
+      }
+    },
+    "embedding": {
+      "id": "embedding",
+      "label": "Embedding",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/embedding.svg",
+        "animated": "animated/light/embedding.svg",
+        "png": "png/light/embedding.png"
+      }
+    },
+    "empty": {
+      "id": "empty",
+      "label": "Empty state",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/empty.svg",
+        "animated": "animated/light/empty.svg",
+        "png": "png/light/empty.png"
+      }
+    },
+    "encoder": {
+      "id": "encoder",
+      "label": "Encoder",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/encoder.svg",
+        "animated": "animated/light/encoder.svg",
+        "png": "png/light/encoder.png"
+      }
+    },
+    "encryption": {
+      "id": "encryption",
+      "label": "Encryption",
+      "group": "process",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/encryption.svg",
+        "animated": "animated/light/encryption.svg",
+        "png": "png/light/encryption.png"
+      }
+    },
+    "environment": {
+      "id": "environment",
+      "label": "Environment",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/environment.svg",
+        "animated": "animated/light/environment.svg",
+        "png": "png/light/environment.png"
+      }
+    },
+    "evaluate": {
+      "id": "evaluate",
+      "label": "Evaluation",
+      "group": "ai",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/evaluate.svg",
+        "animated": "animated/light/evaluate.svg",
+        "png": "png/light/evaluate.png"
+      }
+    },
+    "experts": {
+      "id": "experts",
+      "label": "Mixture of experts",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/experts.svg",
+        "animated": "animated/light/experts.svg",
+        "png": "png/light/experts.png"
+      }
+    },
+    "external": {
+      "id": "external",
+      "label": "External system",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/external.svg",
+        "animated": "animated/light/external.svg",
+        "png": "png/light/external.png"
+      }
+    },
+    "fanout": {
+      "id": "fanout",
+      "label": "Fan-out",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/fanout.svg",
+        "animated": "animated/light/fanout.svg",
+        "png": "png/light/fanout.png"
+      }
+    },
+    "file_access": {
+      "id": "file_access",
+      "label": "File access",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/file_access.svg",
+        "animated": "animated/light/file_access.svg",
+        "png": "png/light/file_access.png"
+      }
+    },
+    "filter": {
+      "id": "filter",
+      "label": "Filter / sort",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/filter.svg",
+        "animated": "animated/light/filter.svg",
+        "png": "png/light/filter.png"
+      }
+    },
+    "fine_tune": {
+      "id": "fine_tune",
+      "label": "Fine-tuning",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/fine_tune.svg",
+        "animated": "animated/light/fine_tune.svg",
+        "png": "png/light/fine_tune.png"
+      }
+    },
+    "form": {
+      "id": "form",
+      "label": "Form submission",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/form.svg",
+        "animated": "animated/light/form.svg",
+        "png": "png/light/form.png"
+      }
+    },
+    "function": {
+      "id": "function",
+      "label": "Function",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/function.svg",
+        "animated": "animated/light/function.svg",
+        "png": "png/light/function.png"
+      }
+    },
+    "gateway": {
+      "id": "gateway",
+      "label": "API gateway",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/gateway.svg",
+        "animated": "animated/light/gateway.svg",
+        "png": "png/light/gateway.png"
+      }
+    },
+    "gesture": {
+      "id": "gesture",
+      "label": "Gesture",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/gesture.svg",
+        "animated": "animated/light/gesture.svg",
+        "png": "png/light/gesture.png"
+      }
+    },
+    "goal": {
+      "id": "goal",
+      "label": "Goal",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/goal.svg",
+        "animated": "animated/light/goal.svg",
+        "png": "png/light/goal.png"
+      }
+    },
+    "gradient": {
+      "id": "gradient",
+      "label": "Gradient descent",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/gradient.svg",
+        "animated": "animated/light/gradient.svg",
+        "png": "png/light/gradient.png"
+      }
+    },
+    "handoff": {
+      "id": "handoff",
+      "label": "Agent handoff",
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/handoff.svg",
+        "animated": "animated/light/handoff.svg",
+        "png": "png/light/handoff.png"
+      }
+    },
+    "ingest": {
+      "id": "ingest",
+      "label": "Ingest endpoint",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/ingest.svg",
+        "animated": "animated/light/ingest.svg",
+        "png": "png/light/ingest.png"
+      }
+    },
+    "keyboard": {
+      "id": "keyboard",
+      "label": "Keyboard shortcut",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/keyboard.svg",
+        "animated": "animated/light/keyboard.svg",
+        "png": "png/light/keyboard.png"
+      }
     },
     "learn": {
+      "id": "learn",
       "label": "Model training",
-      "family": "compute",
-      "secondary": "compute",
-      "kind": "pipeline",
-      "meaning": "Explicit training or learning stage; not implied by inference"
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/learn.svg",
+        "animated": "animated/light/learn.svg",
+        "png": "png/light/learn.png"
+      }
+    },
+    "library": {
+      "id": "library",
+      "label": "Library / SDK",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/library.svg",
+        "animated": "animated/light/library.svg",
+        "png": "png/light/library.png"
+      }
+    },
+    "load_balancer": {
+      "id": "load_balancer",
+      "label": "Load balancer",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/load_balancer.svg",
+        "animated": "animated/light/load_balancer.svg",
+        "png": "png/light/load_balancer.png"
+      }
+    },
+    "media": {
+      "id": "media",
+      "label": "Media loading",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/media.svg",
+        "animated": "animated/light/media.svg",
+        "png": "png/light/media.png"
+      }
+    },
+    "memory": {
+      "id": "memory",
+      "label": "Agent memory",
+      "group": "ai",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/memory.svg",
+        "animated": "animated/light/memory.svg",
+        "png": "png/light/memory.png"
+      }
+    },
+    "merge": {
+      "id": "merge",
+      "label": "Join / merge",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/merge.svg",
+        "animated": "animated/light/merge.svg",
+        "png": "png/light/merge.png"
+      }
+    },
+    "mobile": {
+      "id": "mobile",
+      "label": "Mobile interface",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/mobile.svg",
+        "animated": "animated/light/mobile.svg",
+        "png": "png/light/mobile.png"
+      }
+    },
+    "model": {
+      "id": "model",
+      "label": "Model inference",
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/model.svg",
+        "animated": "animated/light/model.svg",
+        "png": "png/light/model.png"
+      }
+    },
+    "multimodal": {
+      "id": "multimodal",
+      "label": "Multimodal input",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/multimodal.svg",
+        "animated": "animated/light/multimodal.svg",
+        "png": "png/light/multimodal.png"
+      }
+    },
+    "navigation": {
+      "id": "navigation",
+      "label": "Navigation",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/navigation.svg",
+        "animated": "animated/light/navigation.svg",
+        "png": "png/light/navigation.png"
+      }
+    },
+    "observe": {
+      "id": "observe",
+      "label": "Observation",
+      "group": "ai",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/observe.svg",
+        "animated": "animated/light/observe.svg",
+        "png": "png/light/observe.png"
+      }
+    },
+    "orchestrator": {
+      "id": "orchestrator",
+      "label": "Orchestrator",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/orchestrator.svg",
+        "animated": "animated/light/orchestrator.svg",
+        "png": "png/light/orchestrator.png"
+      }
+    },
+    "parallel": {
+      "id": "parallel",
+      "label": "Parallel split",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/parallel.svg",
+        "animated": "animated/light/parallel.svg",
+        "png": "png/light/parallel.png"
+      }
+    },
+    "pipeline": {
+      "id": "pipeline",
+      "label": "Build / delivery",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/pipeline.svg",
+        "animated": "animated/light/pipeline.svg",
+        "png": "png/light/pipeline.png"
+      }
+    },
+    "plan": {
+      "id": "plan",
+      "label": "Task planning",
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/plan.svg",
+        "animated": "animated/light/plan.svg",
+        "png": "png/light/plan.png"
+      }
+    },
+    "plugin": {
+      "id": "plugin",
+      "label": "Plugin / extension",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/plugin.svg",
+        "animated": "animated/light/plugin.svg",
+        "png": "png/light/plugin.png"
+      }
+    },
+    "preview": {
+      "id": "preview",
+      "label": "Detail preview",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/preview.svg",
+        "animated": "animated/light/preview.svg",
+        "png": "png/light/preview.png"
+      }
+    },
+    "probe": {
+      "id": "probe",
+      "label": "Health probe",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/probe.svg",
+        "animated": "animated/light/probe.svg",
+        "png": "png/light/probe.png"
+      }
+    },
+    "query": {
+      "id": "query",
+      "label": "Query engine",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/query.svg",
+        "animated": "animated/light/query.svg",
+        "png": "png/light/query.png"
+      }
+    },
+    "queue": {
+      "id": "queue",
+      "label": "Message queue",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/queue.svg",
+        "animated": "animated/light/queue.svg",
+        "png": "png/light/queue.png"
+      }
+    },
+    "reflect": {
+      "id": "reflect",
+      "label": "Reflection",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/reflect.svg",
+        "animated": "animated/light/reflect.svg",
+        "png": "png/light/reflect.png"
+      }
+    },
+    "refresh": {
+      "id": "refresh",
+      "label": "Refresh",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/refresh.svg",
+        "animated": "animated/light/refresh.svg",
+        "png": "png/light/refresh.png"
+      }
+    },
+    "registry": {
+      "id": "registry",
+      "label": "Registry / catalog",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/registry.svg",
+        "animated": "animated/light/registry.svg",
+        "png": "png/light/registry.png"
+      }
+    },
+    "remote_control": {
+      "id": "remote_control",
+      "label": "Remote control",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/remote_control.svg",
+        "animated": "animated/light/remote_control.svg",
+        "png": "png/light/remote_control.png"
+      }
+    },
+    "retrieval": {
+      "id": "retrieval",
+      "label": "Knowledge retrieval",
+      "group": "ai",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/retrieval.svg",
+        "animated": "animated/light/retrieval.svg",
+        "png": "png/light/retrieval.png"
+      }
+    },
+    "retry": {
+      "id": "retry",
+      "label": "Retry / correction",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/retry.svg",
+        "animated": "animated/light/retry.svg",
+        "png": "png/light/retry.png"
+      }
+    },
+    "rlhf": {
+      "id": "rlhf",
+      "label": "RLHF",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/rlhf.svg",
+        "animated": "animated/light/rlhf.svg",
+        "png": "png/light/rlhf.png"
+      }
+    },
+    "runtime": {
+      "id": "runtime",
+      "label": "Runtime / engine",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/runtime.svg",
+        "animated": "animated/light/runtime.svg",
+        "png": "png/light/runtime.png"
+      }
+    },
+    "safety": {
+      "id": "safety",
+      "label": "Safety check",
+      "group": "ai",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/safety.svg",
+        "animated": "animated/light/safety.svg",
+        "png": "png/light/safety.png"
+      }
+    },
+    "sandbox": {
+      "id": "sandbox",
+      "label": "Code sandbox",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/sandbox.svg",
+        "animated": "animated/light/sandbox.svg",
+        "png": "png/light/sandbox.png"
+      }
+    },
+    "scheduler": {
+      "id": "scheduler",
+      "label": "Scheduler",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/scheduler.svg",
+        "animated": "animated/light/scheduler.svg",
+        "png": "png/light/scheduler.png"
+      }
+    },
+    "schema": {
+      "id": "schema",
+      "label": "Data model",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/schema.svg",
+        "animated": "animated/light/schema.svg",
+        "png": "png/light/schema.png"
+      }
+    },
+    "scraper": {
+      "id": "scraper",
+      "label": "Scraper / exporter",
+      "group": "architecture",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/scraper.svg",
+        "animated": "animated/light/scraper.svg",
+        "png": "png/light/scraper.png"
+      }
+    },
+    "screen_read": {
+      "id": "screen_read",
+      "label": "Screen reading",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/screen_read.svg",
+        "animated": "animated/light/screen_read.svg",
+        "png": "png/light/screen_read.png"
+      }
+    },
+    "search": {
+      "id": "search",
+      "label": "Search input",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/search.svg",
+        "animated": "animated/light/search.svg",
+        "png": "png/light/search.png"
+      }
+    },
+    "security": {
+      "id": "security",
+      "label": "Identity / policy",
+      "group": "architecture",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/security.svg",
+        "animated": "animated/light/security.svg",
+        "png": "png/light/security.png"
+      }
+    },
+    "self_improve": {
+      "id": "self_improve",
+      "label": "Self-improvement",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/self_improve.svg",
+        "animated": "animated/light/self_improve.svg",
+        "png": "png/light/self_improve.png"
+      }
+    },
+    "service": {
+      "id": "service",
+      "label": "Service",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/service.svg",
+        "animated": "animated/light/service.svg",
+        "png": "png/light/service.png"
+      }
+    },
+    "session": {
+      "id": "session",
+      "label": "User session",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/session.svg",
+        "animated": "animated/light/session.svg",
+        "png": "png/light/session.png"
+      }
+    },
+    "sink": {
+      "id": "sink",
+      "label": "Sink / egress",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/sink.svg",
+        "animated": "animated/light/sink.svg",
+        "png": "png/light/sink.png"
+      }
+    },
+    "spawn": {
+      "id": "spawn",
+      "label": "Spawn sub-agent",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/spawn.svg",
+        "animated": "animated/light/spawn.svg",
+        "png": "png/light/spawn.png"
+      }
+    },
+    "start": {
+      "id": "start",
+      "label": "Start / trigger",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/start.svg",
+        "animated": "animated/light/start.svg",
+        "png": "png/light/start.png"
+      }
+    },
+    "state": {
+      "id": "state",
+      "label": "UI state change",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/state.svg",
+        "animated": "animated/light/state.svg",
+        "png": "png/light/state.png"
+      }
+    },
+    "step": {
+      "id": "step",
+      "label": "Process step",
+      "group": "process",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/step.svg",
+        "animated": "animated/light/step.svg",
+        "png": "png/light/step.png"
+      }
+    },
+    "storage": {
+      "id": "storage",
+      "label": "Object storage",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/storage.svg",
+        "animated": "animated/light/storage.svg",
+        "png": "png/light/storage.png"
+      }
+    },
+    "stream": {
+      "id": "stream",
+      "label": "Streaming response",
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/stream.svg",
+        "animated": "animated/light/stream.svg",
+        "png": "png/light/stream.png"
+      }
+    },
+    "swarm": {
+      "id": "swarm",
+      "label": "Agent swarm",
+      "group": "agentic",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/swarm.svg",
+        "animated": "animated/light/swarm.svg",
+        "png": "png/light/swarm.png"
+      }
+    },
+    "timeseries": {
+      "id": "timeseries",
+      "label": "Time-series store",
+      "group": "architecture",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/timeseries.svg",
+        "animated": "animated/light/timeseries.svg",
+        "png": "png/light/timeseries.png"
+      }
+    },
+    "tokenizer": {
+      "id": "tokenizer",
+      "label": "Tokenizer",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/tokenizer.svg",
+        "animated": "animated/light/tokenizer.svg",
+        "png": "png/light/tokenizer.png"
+      }
+    },
+    "tool": {
+      "id": "tool",
+      "label": "Tool invocation",
+      "group": "ai",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/tool.svg",
+        "animated": "animated/light/tool.svg",
+        "png": "png/light/tool.png"
+      }
+    },
+    "tooltip": {
+      "id": "tooltip",
+      "label": "Contextual help",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/tooltip.svg",
+        "animated": "animated/light/tooltip.svg",
+        "png": "png/light/tooltip.png"
+      }
+    },
+    "transform": {
+      "id": "transform",
+      "label": "Data transformation",
+      "group": "process",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/transform.svg",
+        "animated": "animated/light/transform.svg",
+        "png": "png/light/transform.png"
+      }
+    },
+    "transformer": {
+      "id": "transformer",
+      "label": "Transformer",
+      "group": "training",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/transformer.svg",
+        "animated": "animated/light/transformer.svg",
+        "png": "png/light/transformer.png"
+      }
+    },
+    "undo": {
+      "id": "undo",
+      "label": "Undo / restore",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/undo.svg",
+        "animated": "animated/light/undo.svg",
+        "png": "png/light/undo.png"
+      }
+    },
+    "upload": {
+      "id": "upload",
+      "label": "File upload",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/upload.svg",
+        "animated": "animated/light/upload.svg",
+        "png": "png/light/upload.png"
+      }
+    },
+    "voice": {
+      "id": "voice",
+      "label": "Voice input",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/voice.svg",
+        "animated": "animated/light/voice.svg",
+        "png": "png/light/voice.png"
+      }
+    },
+    "wait": {
+      "id": "wait",
+      "label": "Wait / delay",
+      "group": "process",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/wait.svg",
+        "animated": "animated/light/wait.svg",
+        "png": "png/light/wait.png"
+      }
+    },
+    "wearable": {
+      "id": "wearable",
+      "label": "Wearable interface",
+      "group": "frontend",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/wearable.svg",
+        "animated": "animated/light/wearable.svg",
+        "png": "png/light/wearable.png"
+      }
+    },
+    "worker": {
+      "id": "worker",
+      "label": "Background worker",
+      "group": "architecture",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/worker.svg",
+        "animated": "animated/light/worker.svg",
+        "png": "png/light/worker.png"
+      }
     }
   }
 }

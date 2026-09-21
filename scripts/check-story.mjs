@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {components,templates,parseStory,publicStory,fromArchitecture,disconnectedSteps,storySchema} from '../lib/story/model.ts';
+import {renderStorySvg,renderStoryHtml} from '../lib/story/render.ts';
+import {chatgptStory,chatgptRecovery,chatgptArchitecture} from '../lib/story/chatgpt-fixture.ts';
+import {importEraser} from '../lib/story/eraser.ts';
+import {validateArchitecture} from '../lib/architecture/model.ts';
+import {renderSvg} from '../lib/architecture/render.ts';
+import {zip} from '../lib/story/export.ts';
+import {scopeFlow} from '../lib/story/scope.ts';
+const out='../outputs/ux-stories';await mkdir(out,{recursive:true});let checks=0;function test(name,fn){fn();checks++;console.log('PASS',name)}
+test('complex graph validates and its three execution paths connect',()=>{validateArchitecture(chatgptArchitecture);for(const f of chatgptArchitecture.flows)assert.deepEqual(disconnectedSteps(chatgptArchitecture,fromArchitecture(chatgptArchitecture,f.id).scenes),[])});
+test('focused view preserves selected edges and leaves the source intact',()=>{const before=JSON.stringify(chatgptArchitecture);const scoped=scopeFlow(chatgptArchitecture,'mcp-loop');assert.equal(scoped.nodes.length,5);assert.equal(scoped.edges.length,5);validateArchitecture(scoped);assert.equal(JSON.stringify(chatgptArchitecture),before)});
+test('all templates and authored complex scenarios roundtrip',()=>{for(const s of [...Object.values(templates),chatgptStory,chatgptRecovery])assert.deepEqual(parseStory(JSON.stringify(s)),s)});
+test('customer outputs strip system context, edge IDs and unknown fields',()=>{const s={...chatgptStory,audience:'customer',secret:'internal',scenes:chatgptStory.scenes.map(x=>({...x,system:'SECRET_INTERNAL_HOST',edgeId:'PRIVATE_EDGE'}))};const html=renderStoryHtml(s),project=JSON.stringify(publicStory(s));for(const v of [html,project]){assert(!v.includes('SECRET_INTERNAL_HOST'));assert(!v.includes('PRIVATE_EDGE'));assert(!v.includes('internal'));}});
+test('technical project preserves architecture links',()=>{const s=fromArchitecture(chatgptArchitecture,'mcp-loop');assert.equal(publicStory(s).scenes[0].edgeId,s.scenes[0].edgeId)});
+test('hostile copy stays text in HTML, SVG and script data',()=>{const s=structuredClone(templates.onboarding);s.title='</script><script>alert(1)</script>';s.scenes[0].title='<img onerror="alert(1)">';const html=renderStoryHtml(s);assert.equal((html.match(/<script>/g)||[]).length,1);assert(!html.includes('<img onerror'));assert(!renderStorySvg(s).includes('<script>'));});
+test('invalid and oversized projects fail closed',()=>{assert.throws(()=>parseStory('{'));assert.throws(()=>parseStory('x'.repeat(200001)));assert.throws(()=>storySchema.parse({...chatgptStory,accent:'url(https://evil.test)'}));assert.throws(()=>storySchema.parse({...chatgptStory,scenes:[chatgptStory.scenes[0],chatgptStory.scenes[0]]}));});
+test('strict Eraser import preserves nodes, labels, directions and groups',()=>{const {architecture:a}=importEraser('Client [label: "Public UI"]\nBackend {\n API\n Data\n}\nClient > API: request\nData < API: read');assert.equal(a.nodes[0].label,'Public UI');assert.equal(a.boundaries[0].nodeIds.length,2);assert.equal(a.edges[1].source,a.nodes[1].id);assert.equal(a.edges[1].target,a.nodes[2].id)});
+test('unsupported Eraser semantics never silently disappear',()=>{for(const s of ['A <> B','A > B > C','A > B, C','A -- B','legend {\n}'])assert.throws(()=>importEraser(s));});
+test('disconnected story steps are flagged',()=>{const s=fromArchitecture(chatgptArchitecture,'mcp-loop');[s.scenes[1],s.scenes[3]]=[s.scenes[3],s.scenes[1]];assert(disconnectedSteps(chatgptArchitecture,s.scenes).length>0)});
+for(const [key,s] of Object.entries({...templates,'chatgpt-codex':chatgptStory,'chatgpt-recovery':chatgptRecovery})){await writeFile(`${out}/${key}.html`,renderStoryHtml(s));await writeFile(`${out}/${key}.archie.json`,JSON.stringify(s,null,2));for(const format of ['hero','docs','slide'])await writeFile(`${out}/${key}-${format}.svg`,renderStorySvg({...s,format}));}
+await writeFile(`${out}/chatgpt-architecture.svg`,renderSvg(chatgptArchitecture,{animated:false}));await writeFile(`${out}/chatgpt-architecture.json`,JSON.stringify(chatgptArchitecture,null,2));
+let gallery='<html><meta charset="utf-8"><title>UX component library</title><style>body{margin:32px;background:#f5f3fa;font:16px Arial;color:#292637}main{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}svg{width:100%;height:auto}article{background:white;border-radius:12px;overflow:hidden}h2{font-size:14px;padding:12px}@media(max-width:800px){main{grid-template-columns:1fr}}</style><h1>18 reusable UX components</h1><p>Deterministic SVG screens · shared geometry · limited colour families</p><main>';
+for(const [id,label] of Object.entries(components)){const s={...templates.onboarding,title:label,scenes:[{...templates.onboarding.scenes[0],component:id,title:label,fields:['Product brief','Ready for the next step']}]};const svg=renderStorySvg(s);assert(!svg.includes('undefined'));gallery+=`<article><h2>${label}</h2>${svg}</article>`;}await writeFile(`${out}/components.html`,gallery+'</main></html>');
+await writeFile(`${out}/test.zip`,new Uint8Array(await zip([{name:'fixture.json',bytes:new TextEncoder().encode(JSON.stringify(chatgptStory))}]).arrayBuffer()));
+console.log(`${checks} checks passed; rendered 18 components and 6 story scenarios.`);

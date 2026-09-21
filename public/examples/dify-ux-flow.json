@@ -1,65 +1,62 @@
 {
-  "id": "ux-flow",
-  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/web/app/components/workflow/block-selector/README.md",
-  "sourceHash": "a627910bb15e6bdd0214b064b534044acb19764040f451c48d5bc606bbb5b0b8",
   "architecture": {
-    "title": "Block Selector interaction components",
-    "summary": "Frontend interaction components and their relationships for the Block Selector UI and preview behavior.",
+    "title": "Block Selector interaction flow",
+    "summary": "Frontend interaction contract for the Block Selector: tab list and panel focus order, three row structures, and the preview card composition owned by each list.",
     "nodes": [
       {
-        "id": "opening_selector",
-        "label": "Opening selector",
-        "kind": "client",
-        "icon": "start",
-        "description": "User action that opens the Block Selector.",
-        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
-      },
-      {
-        "id": "active_panel_search",
-        "label": "Active panel search field",
-        "kind": "client",
-        "icon": "search",
-        "description": "The focused search input inside the active panel.",
-        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
-      },
-      {
-        "id": "tabs",
-        "label": "Tabs list",
-        "kind": "client",
-        "icon": "navigation",
-        "description": "Ordered tab list: Blocks, Tools, Sources, Start, Snippets.",
-        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
-      },
-      {
-        "id": "tab_keyboard_navigation",
-        "label": "Tab keyboard navigation",
-        "kind": "client",
-        "icon": "keyboard",
-        "description": "Arrow keys move focus and Enter/Space activates a tab.",
-        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
-      },
-      {
-        "id": "rows",
-        "label": "Rows",
+        "id": "block_selector",
+        "label": "Block Selector",
         "kind": "client",
         "icon": "component",
-        "description": "List rows that use one of three DOM structures.",
+        "description": "Root Block Selector surface that hosts the tab list, panel and rows.",
+        "evidence": "# Block Selector interaction flow"
+      },
+      {
+        "id": "tab_list",
+        "label": "Tab list",
+        "kind": "client",
+        "icon": "navigation",
+        "description": "Tab list ordered Blocks, Tools, Sources, Start and Snippets.",
+        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
+      },
+      {
+        "id": "active_panel",
+        "label": "Active panel",
+        "kind": "client",
+        "icon": "component",
+        "description": "Panel content shown for the currently selected tab.",
+        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
+      },
+      {
+        "id": "search_field",
+        "label": "Search field",
+        "kind": "client",
+        "icon": "search",
+        "description": "Panel search field focused when the selector opens.",
+        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab."
+      },
+      {
+        "id": "block_row",
+        "label": "Block row",
+        "kind": "client",
+        "icon": "component",
+        "description": "Row carrying one selection or insertion action.",
         "evidence": "Rows use one of three DOM structures:"
       },
       {
-        "id": "single_action_button",
-        "label": "Single action button row",
+        "id": "single_action_row",
+        "label": "Single action row",
         "kind": "client",
         "icon": "click",
-        "description": "A row implemented as one native button.",
+        "description": "Row whose single action is one native button.",
         "evidence": "- A single action is one native button."
       },
       {
         "id": "collapsible_group",
-        "label": "Independently expandable group",
+        "label": "Expandable group",
         "kind": "client",
-        "icon": "component",
-        "description": "A Collapsible with a native trigger and panel.",
+        "icon": "state",
+        "description": "Independently expandable row group with native trigger and panel.",
         "evidence": "- An independently expandable group uses `Collapsible` with a native trigger and an associated panel."
       },
       {
@@ -67,211 +64,184 @@
         "label": "Compound row",
         "kind": "client",
         "icon": "component",
-        "description": "Non-interactive container with separate primary and secondary buttons.",
+        "description": "Compound row with separate primary and secondary controls.",
         "evidence": "- A compound row uses a non-interactive container with separate primary and secondary buttons or links. Interactive elements must never be nested."
       },
       {
-        "id": "native_row_buttons",
-        "label": "Native row buttons",
+        "id": "preview_card",
+        "label": "PreviewCard root",
         "kind": "client",
-        "icon": "click",
-        "description": "Row-level native buttons used for selection/insertion.",
-        "evidence": "Block Selector deliberately composes those triggers with native row buttons rather than links. This is a feature-owned visual enhancement, not an extension of the shared Dify UI primitive contract. The row retains the complete selection or insertion action. Preview availability must not depend on an optional description; a card may show nonessential read-only context such as the item name, icon, author, or block types, but that context must not affect whether users can identify or activate the row. Preview content contains no independent interactions and never adds a second action. If any preview-only context becomes necessary for choosing an item, surface it in the row or replace this feature-level composition with an accessible disclosure."
-      },
-      {
-        "id": "preview_card_root",
-        "label": "PreviewCard root & handle",
-        "kind": "client",
-        "icon": "tooltip",
-        "description": "Single PreviewCard root and detached handle owned by a preview-enabled list.",
+        "icon": "preview",
+        "description": "Single PreviewCard root owned by each preview-enabled list.",
         "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`."
       },
       {
-        "id": "preview_card_trigger",
+        "id": "preview_trigger",
         "label": "PreviewCardTrigger",
         "kind": "client",
-        "icon": "click",
-        "description": "Focusable trigger payloads provided by rows to show previews.",
+        "icon": "tooltip",
+        "description": "Focusable PreviewCardTrigger payload provided by rows.",
         "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`."
       },
       {
         "id": "preview_content",
-        "label": "Preview content",
+        "label": "Preview card content",
         "kind": "client",
-        "icon": "tooltip",
-        "description": "Preview content displayed in the preview card (read-only context).",
+        "icon": "component",
+        "description": "BlockSelectorPreviewCardContent with read-only item context.",
         "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`."
       }
     ],
     "edges": [
       {
-        "id": "e1",
-        "source": "opening_selector",
-        "target": "active_panel_search",
-        "label": "focuses",
+        "id": "ed_open_focus",
+        "source": "block_selector",
+        "target": "search_field",
+        "label": "focuses search field on open",
         "kind": "request",
         "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab.",
         "inferred": false
       },
       {
-        "id": "e2",
-        "source": "tab_keyboard_navigation",
-        "target": "tabs",
-        "label": "moves focus between",
+        "id": "ed_shift_tab",
+        "source": "search_field",
+        "target": "tab_list",
+        "label": "Shift+Tab returns focus to tabs",
         "kind": "request",
         "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab.",
         "inferred": false
       },
       {
-        "id": "e3",
-        "source": "tab_keyboard_navigation",
-        "target": "tabs",
-        "label": "activates focused tab with Enter/Space",
+        "id": "ed_activate_tab",
+        "source": "tab_list",
+        "target": "active_panel",
+        "label": "switches the active panel",
         "kind": "request",
         "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab.",
-        "inferred": false
+        "inferred": true
       },
       {
-        "id": "e4",
-        "source": "active_panel_search",
-        "target": "tabs",
-        "label": "DOM order follows tab list",
+        "id": "ed_panel_rows",
+        "source": "active_panel",
+        "target": "block_row",
+        "label": "shows selectable rows",
         "kind": "dependency",
-        "evidence": "Tabs follow this order: Blocks, Tools, Sources, Start, Snippets. The tab list precedes the active panel in DOM order. Opening the selector focuses the active panel search field; `Shift+Tab` returns to the active tab. Arrow keys move focus between tabs and `Enter` or `Space` activates the focused tab.",
-        "inferred": false
+        "evidence": "",
+        "inferred": true
       },
       {
-        "id": "e5",
-        "source": "rows",
-        "target": "single_action_button",
-        "label": "may be implemented as",
+        "id": "ed_row_button",
+        "source": "block_row",
+        "target": "single_action_row",
+        "label": "single action is native button",
         "kind": "dependency",
         "evidence": "- A single action is one native button.",
-        "inferred": false
+        "inferred": true
       },
       {
-        "id": "e6",
-        "source": "rows",
+        "id": "ed_row_collapsible",
+        "source": "block_row",
         "target": "collapsible_group",
-        "label": "may be implemented as",
+        "label": "expandable group uses Collapsible",
         "kind": "dependency",
         "evidence": "- An independently expandable group uses `Collapsible` with a native trigger and an associated panel.",
-        "inferred": false
+        "inferred": true
       },
       {
-        "id": "e7",
-        "source": "rows",
+        "id": "ed_row_compound",
+        "source": "block_row",
         "target": "compound_row",
-        "label": "may be implemented as",
+        "label": "compound row splits controls",
         "kind": "dependency",
         "evidence": "- A compound row uses a non-interactive container with separate primary and secondary buttons or links. Interactive elements must never be nested.",
-        "inferred": false
+        "inferred": true
       },
       {
-        "id": "e8",
-        "source": "rows",
-        "target": "preview_card_trigger",
-        "label": "provide focusable triggers",
-        "kind": "request",
+        "id": "ed_row_trigger",
+        "source": "block_row",
+        "target": "preview_trigger",
+        "label": "rows provide trigger payloads",
+        "kind": "dependency",
         "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`.",
         "inferred": false
       },
       {
-        "id": "e9",
-        "source": "preview_card_trigger",
-        "target": "preview_card_root",
-        "label": "uses owned PreviewCard root",
+        "id": "ed_trigger_card",
+        "source": "preview_trigger",
+        "target": "preview_card",
+        "label": "trigger opens preview card",
         "kind": "dependency",
         "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`.",
         "inferred": true
       },
       {
-        "id": "e10",
-        "source": "preview_content",
-        "target": "preview_card_root",
-        "label": "preview content uses",
+        "id": "ed_card_content",
+        "source": "preview_card",
+        "target": "preview_content",
+        "label": "renders preview content",
         "kind": "dependency",
         "evidence": "Each preview-enabled list owns one `PreviewCard` root and one detached handle. Rows provide focusable `PreviewCardTrigger` payloads with `delay={150}` and `closeDelay={150}`, and preview content uses `BlockSelectorPreviewCardContent`.",
-        "inferred": true
-      },
-      {
-        "id": "e11",
-        "source": "rows",
-        "target": "native_row_buttons",
-        "label": "composes triggers with",
-        "kind": "dependency",
-        "evidence": "Block Selector deliberately composes those triggers with native row buttons rather than links. This is a feature-owned visual enhancement, not an extension of the shared Dify UI primitive contract. The row retains the complete selection or insertion action. Preview availability must not depend on an optional description; a card may show nonessential read-only context such as the item name, icon, author, or block types, but that context must not affect whether users can identify or activate the row. Preview content contains no independent interactions and never adds a second action. If any preview-only context becomes necessary for choosing an item, surface it in the row or replace this feature-level composition with an accessible disclosure.",
         "inferred": false
       }
     ],
+    "boundaries": [],
     "flows": [
       {
-        "id": "f1",
-        "label": "Open selector and activate tab",
-        "description": "User opens the selector, focus goes to search, then uses keyboard to focus and activate a tab.",
+        "id": "keyboard_preview_tour",
+        "label": "Keyboard navigation and preview tour",
+        "description": "Opening the selector focuses search, Shift+Tab returns to the tabs, a tab activates its panel, and a row trigger opens the preview card content.",
         "edgeIds": [
-          "e1",
-          "e2",
-          "e3"
+          "ed_open_focus",
+          "ed_shift_tab",
+          "ed_activate_tab",
+          "ed_panel_rows",
+          "ed_row_trigger",
+          "ed_trigger_card",
+          "ed_card_content"
         ]
       },
       {
-        "id": "f2",
-        "label": "Row preview display",
-        "description": "A row provides a PreviewCardTrigger that invokes the owned PreviewCard root to show read-only preview content.",
+        "id": "row_structure_tour_part1",
+        "label": "Active panel → Single action row",
+        "description": "Connected path: shows selectable rows → single action is native button.",
         "edgeIds": [
-          "e8",
-          "e9",
-          "e10"
+          "ed_panel_rows",
+          "ed_row_button"
         ]
       },
       {
-        "id": "f3",
-        "label": "Row structure types",
-        "description": "Rows may be one of three DOM structures (single button, collapsible group, or compound row) and compose with native row buttons.",
+        "id": "row_structure_tour_part2",
+        "label": "Active panel → Expandable group",
+        "description": "Connected path: shows selectable rows → expandable group uses Collapsible.",
         "edgeIds": [
-          "e5",
-          "e6",
-          "e7",
-          "e11"
+          "ed_panel_rows",
+          "ed_row_collapsible"
+        ]
+      },
+      {
+        "id": "row_structure_tour_part3",
+        "label": "Active panel → Compound row",
+        "description": "Connected path: shows selectable rows → compound row splits controls.",
+        "edgeIds": [
+          "ed_panel_rows",
+          "ed_row_compound"
         ]
       }
     ],
     "notes": [
-      "All nodes and edges are derived from explicit sentences in the provided document lines.",
-      "No runtime services, servers, or external systems are present in the source text, so none were added.",
-      "I interpreted 'The tab list precedes the active panel in DOM order' as a structural dependency (active panel related to tabs).",
-      "Icon assignments reviewed manually; raw extraction retained in the benchmark. This diagram is a component/interaction map, not a verified sequential execution trace."
+      "The document is a frontend interaction contract; no backend services, storage, deployment stages or cloud resources are described.",
+      "Boundaries are omitted because no VPC, region, subnet, cluster or network zone is named.",
+      "Panel-to-row containment and tab-to-panel switching are inferred; the text states DOM order and tab activation rather than panel wiring.",
+      "The shared two-pixel accent focus indicator and ARIA/DOM ordering rules are styling constraints and are not modelled as components.",
+      "Rows deliberately compose PreviewCardTrigger with native row buttons instead of links, a feature-owned visual enhancement rather than a shared UI primitive (L17).",
+      "Branching tours were split into connected paths. All relationships remain in the full-system view."
     ]
   },
-  "usage": {
-    "model": "gpt-5-mini-2025-08-07",
-    "inputTokens": 2182,
-    "cachedTokens": 0,
-    "outputTokens": 2723,
-    "costUsd": 0.0059915,
-    "latencyMs": 26913,
-    "attempts": 1
-  },
+  "source": "https://github.com/langgenius/dify/blob/9c6c48b50ba99512801873350702326a44dc62de/web/app/components/workflow/block-selector/README.md",
+  "generatedAt": "2026-09-21T06:29:53.516Z",
   "review": {
-    "status": "manually reviewed",
-    "iconCorrections": [
-      {
-        "node": "active_panel_search",
-        "before": "form",
-        "after": "search"
-      },
-      {
-        "node": "preview_card_root",
-        "before": "component",
-        "after": "tooltip"
-      },
-      {
-        "node": "preview_content",
-        "before": "media",
-        "after": "tooltip"
-      }
-    ],
-    "rawResultFile": "ux-flow.json"
+    "connectedPaths": true,
+    "sourceGraphPreserved": true,
+    "edits": []
   }
 }

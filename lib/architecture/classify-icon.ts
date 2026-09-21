@@ -11,6 +11,21 @@ export function classifyIcon(n:Node):IconId{
  if(/webview/.test(label)&&!/frontend|client|ui\b/.test(label))return 'runtime';
  if(/exporter/.test(label)&&/send|forward|destination|downstream|export\w*\s+to/.test(description))return 'sink';
  if(n.icon&&!['client','service','database','storage','external'].includes(n.icon))return n.icon;
+ if(n.kind==='client'){
+  const uxRules:[RegExp,IconId][]=[
+   [/\b(camera capture|camera input|live camera)\b/,'camera_input'],[/\b(remote control|remote controller)\b/,'remote_control'],
+   [/\b(wearable|smartwatch|watch interface)\b/,'wearable'],[/\b(spoken response|audio output|voice playback)\b/,'audio_output'],
+   [/\b(mobile app|mobile interface|phone interface)\b/,'mobile'],
+   [/\b(filter controls?|filter results?|sort results?)\b/,'filter'],[/\b(compare options?|product comparison)\b/,'compare'],
+   [/\b(detail preview|item preview)\b/,'preview'],[/\b(file upload|upload form|dropzone)\b/,'upload'],
+   [/\b(content editor|text editor|document editor)\b/,'editor'],[/\bcheckout\b/,'checkout'],[/\bempty state\b/,'empty'],
+   [/\b(attach context|context attachment)\b/,'attach'],[/\b(voice input|microphone input)\b/,'voice'],
+   [/\bmultimodal input\b/,'multimodal'],[/\b(streaming response|streaming answer)\b/,'stream'],
+   [/\b(source citation|citation display)\b/,'citation'],[/\b(review changes|diff viewer)\b/,'diff'],[/\b(undo|restore previous)\b/,'undo'],
+  ];for(const [pattern,icon] of uxRules)if(pattern.test(label))return icon;
+ }
+ if(n.kind==='pipeline'&&/\bagent handoff\b/.test(label))return 'handoff';
+ if(n.kind==='pipeline'&&/\b(stop request|cancel task)\b/.test(label))return 'cancel';
  const rules:[RegExp,IconId][]=[
   [/\bdiscovery\b/,'discovery'],[/alertmanager|alert manager|alerting/,'alert'],[/scrap(e|er|ing)|exporter/,'scraper'],
   [/time.series|\btsdb\b/,'timeseries'],[/query engine|promql/,'query'],[/metrics collector|telemetry collector/,'collector'],
