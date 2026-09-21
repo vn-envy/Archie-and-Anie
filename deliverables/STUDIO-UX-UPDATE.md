@@ -6,6 +6,7 @@ The two supplied HTML references informed navigation and direct editing. The exi
 
 - Approved animated two-character header mark; versioned light/dark favicon.
 - Calmer type scale, spacing and controls.
+- Outcome-led hero: “Make complex workflows easy to follow.” Supporting copy covers architecture, user journeys, AI agents and business processes.
 - Examples grouped into Architecture, UX journeys, AI & agents and Process flows.
 - “Make this yours” opens the displayed example in the studio with its Markdown source.
 
