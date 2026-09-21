@@ -13,10 +13,11 @@ const Canvas=memo(function Canvas({svg}:{svg:string}){return <div className="edi
 function save(data:string|Blob,name:string,type:string){const url=URL.createObjectURL(typeof data==='string'?new Blob([data],{type}):data);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const fresh=(prefix:string)=>`${prefix}-${crypto.randomUUID().slice(0,8)}`;
 const groupOf=(id:IconId)=>Object.entries(iconGroups).find(([,ids])=>(ids as readonly string[]).includes(id))?.[0]||'architecture';
-export function DiagramStudio({architecture,sourcePanel,active,notify}:{architecture:Architecture;sourcePanel:ReactNode;active:boolean;notify:(s:string)=>void}){
+export function DiagramStudio({architecture,sourcePanel,sourceRequest=0,active,notify}:{architecture:Architecture;sourcePanel:ReactNode;sourceRequest?:number;active:boolean;notify:(s:string)=>void}){
  const [history,setHistory]=useState(()=>({past:[] as Project[],present:project(architecture),future:[] as Project[]}));
  const p=history.present,a=p.architecture;
  const [selection,setSelection]=useState<Selection>(null),[tab,setTab]=useState<'source'|'components'>('source'),[query,setQuery]=useState(''),[group,setGroup]=useState('all'),[panel,setPanel]=useState<'canvas'|'library'|'properties'>('canvas'),[playing,setPlaying]=useState(true),[time,setTime]=useState(0),[zoom,setZoom]=useState(1),[focus,setFocus]=useState(false),[connecting,setConnecting]=useState(''),[error,setError]=useState(''),[exporting,setExporting]=useState(false),[exportOpen,setExportOpen]=useState(false),[saved,setSaved]=useState(true);
+ useEffect(()=>{if(sourceRequest){setTab('source');setPanel('library');}},[sourceRequest]);
  const scrollArea=useRef<HTMLDivElement>(null),previousZoom=useRef(1);
  const holder=useRef<HTMLDivElement>(null),projectInput=useRef<HTMLInputElement>(null),menu=useRef<HTMLDivElement>(null),incoming=useRef(architecture),lastEdit=useRef({key:'',at:0});
  const commit=useCallback((next:Project,key='')=>{const grouped=!!key&&lastEdit.current.key===key&&Date.now()-lastEdit.current.at<1000;lastEdit.current={key,at:Date.now()};setHistory(h=>next===h.present?h:{past:grouped?h.past:[...h.past,h.present].slice(-60),present:next,future:[]});setSaved(false);setError('');},[]);
