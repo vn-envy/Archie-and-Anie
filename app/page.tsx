@@ -8,7 +8,6 @@ import {Tabs,TabsList,TabsTrigger} from '@/components/ui/tabs';
 import {DiagramStudio} from '@/components/studio/diagram-studio';
 import {CreditWallet} from '@/components/marketing/credit-wallet';
 import {Brand} from '@/components/marketing/brand';
-import {BrandStory} from '@/components/marketing/brand-story';
 import {HomepageHero,HomepageDetails} from '@/components/marketing/homepage';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {readGeneration} from '@/lib/security/generation-stream';
@@ -59,10 +58,9 @@ export default function Home(){
     <div className="generate-area">{error&&<div className="error" role="alert">{error}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}<Button className="generate-button" onClick={generate} disabled={busy||importing||readingPicture||(mode==='image'?!picture:mode==='github'||text.trim().length<80)}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={17}/>} {busy?'Drawing your architecture…':freeRuns>0?'Draw it · free':creditBalance>0?'Draw it · 1 credit':'Draw it · open wallet'}{!busy&&<ArrowRight size={17}/>}</Button><p>{freeRuns>0?'Free launch generation. All exports included.':'One credit on success. All exports included.'}</p><details className="provider-note"><summary>How your input is processed</summary><p>DeepSeek + TypeSafe by default; OpenAI if extraction fails. Images are transcribed by DeepSeek first. Results and source excerpts are cached for retries for 24 hours; expired entries are removed during later requests.</p></details></div></div>
    </aside>);
  return <main className={`studio${studioOpen?' focus-studio':''}`}>
-  <header className="topbar"><Brand/><nav className="launch-nav" aria-label="Main navigation">{studioOpen?<a href="#" className="back-home">← Home</a>:<><a href="#studio">Open studio</a><a href="#story">Our story</a><a href="/icon-library/index.html">Catalogue</a><a href="#pricing">Pricing</a></>}<button onClick={()=>setWalletOpen(true)} className="wallet-nav">{freeRuns>0&&!creditBalance?'Free diagram ready':`Credits${creditBalance>0?` · ${creditBalance}`:''}`}</button></nav></header>
+  <header className="topbar"><Brand/><nav className="launch-nav" aria-label="Main navigation">{studioOpen?<a href="#" className="back-home">← Home</a>:<><a href="#studio">Open studio</a><a href="#why">For you</a><a href="/icon-library/index.html">Catalogue</a><a href="#pricing">Pricing</a></>}<button onClick={()=>setWalletOpen(true)} className="wallet-nav">{freeRuns>0&&!creditBalance?'Free diagram ready':`Credits${creditBalance>0?` · ${creditBalance}`:''}`}</button></nav></header>
   {!studioOpen&&<HomepageHero onStart={source=>{setMode(source);setSourceRequest(n=>n+1);setError('');window.location.hash='studio';}} onEdit={(a,id)=>{setArchitecture(a);setMode('document');setSource('');setExample(id==='pipeline'?'':id);setFilename(id==='pipeline'?'architecture.md':id+'/architecture.md');if(id==='pipeline')setText(sampleDocument);else {setText('');void fetch('/examples/'+id+'.md').then(r=>r.ok?r.text():Promise.reject()).then(setText).catch(()=>setError('The example diagram opened, but its source document could not be loaded.'));}window.location.hash='studio';}}/>}
   <div className="studio-shell" hidden={!studioOpen}><DiagramStudio architecture={architecture} sourcePanel={sourcePanel} sourceRequest={sourceRequest} active={studioOpen} notify={setMessage}/></div>
-  {!studioOpen&&<BrandStory/>}
   {!studioOpen&&<HomepageDetails onPurchase={()=>setWalletOpen(true)}/>}
   <CreditWallet open={walletOpen} onOpenChange={setWalletOpen} onBalance={(balance,free)=>{setCreditBalance(balance);setFreeRuns(free)}}/>
   {!studioOpen&&<footer className="page-footer"><span><Layers size={14}/>Built for the way systems connect.</span><span>Vector sharp. Website ready.<span className="footer-separator">/</span>Made with a little motion.</span></footer>}
