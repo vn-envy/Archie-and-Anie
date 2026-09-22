@@ -2,6 +2,8 @@
 
 A single-page architecture studio. Paste Markdown, upload a local document, or import a public GitHub architecture file. Generate an editable architecture graph and export SVG, 2400px PNG, or a self-contained animated HTML embed.
 
+Future product directions are tracked in [ROADMAP.md](ROADMAP.md).
+
 ## Run
 
 Node 22.13+ is required. Install dependencies with `npm ci`. Configure `OPENAI_API_KEY` in the environment, then `npm run dev`. In the original workspace the approved key is in the parent `.env.local`; run `node --env-file=../.env.local scripts/run-framework.mjs dev` there. Never commit a key. Hosted deployments use a Sites secret.
