@@ -1,0 +1,58 @@
+{
+  "sourceValidationPassed": true,
+  "projectRoundTripPassed": true,
+  "knownIcons": true,
+  "nodes": 12,
+  "edges": 10,
+  "flows": 3,
+  "orthogonalRoutes": true,
+  "routeFailures": [],
+  "edgeAnimationCoverage": {
+    "animated": 7,
+    "total": 10,
+    "omitted": [
+      {
+        "id": "e1",
+        "from": "Tricks and hacks",
+        "to": "Old routines"
+      },
+      {
+        "id": "e6",
+        "from": "Screw-it mindset",
+        "to": "Consistency"
+      },
+      {
+        "id": "e9",
+        "from": "Phone-free work",
+        "to": "Deep work"
+      }
+    ]
+  },
+  "nodeAnimationCoverage": {
+    "animated": 8,
+    "total": 12,
+    "omitted": [
+      "Tricks and hacks",
+      "Old routines",
+      "Screw-it mindset",
+      "Phone-free work"
+    ]
+  },
+  "defaultFlow": {
+    "id": "morning_to_consistency",
+    "label": "Calm morning to consistency",
+    "description": "An offline morning builds mental stillness that carries into hard work and then into lasting consistency.",
+    "edgeIds": [
+      "e4",
+      "e5",
+      "e10"
+    ]
+  },
+  "verificationQuestions": 0,
+  "liveCalls": 1,
+  "provider": "deepseek-typesafe",
+  "fallback": false,
+  "generationSeconds": 65.93782062499999,
+  "costUsd": 0.00907665,
+  "semanticAndVisualReview": "See independent-review.md; structural success does not imply semantic or publication quality."
+}

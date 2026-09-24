@@ -1,0 +1,262 @@
+{
+  "architecture": {
+    "title": "Lasting Discipline: Why Tricks Fail and Habits Hold",
+    "summary": "The article's practices — a bigger why, slow offline mornings, a screw-it attitude, body care and less phone time — feed deep work and lasting consistency.",
+    "nodes": [
+      {
+        "id": "tricks",
+        "label": "Tricks and hacks",
+        "kind": "pipeline",
+        "icon": "idea",
+        "description": "Two-minute starts and rewards that only work for a few days.",
+        "evidence": "**Tricks ≠ lasting change.**"
+      },
+      {
+        "id": "old_routines",
+        "label": "Old routines",
+        "kind": "pipeline",
+        "icon": "undo",
+        "description": "Old habits resume once the novelty wears off.",
+        "evidence": "But then the novelty would wear off and I’d go right back to my old routines."
+      },
+      {
+        "id": "big_why",
+        "label": "The Big Why",
+        "kind": "pipeline",
+        "icon": "goal",
+        "description": "A reason strong enough that the brain won't argue it away.",
+        "evidence": "Tricks focus on the *how*, but discipline requires a *why*."
+      },
+      {
+        "id": "visual_cues",
+        "label": "Visual cues of the why",
+        "kind": "pipeline",
+        "icon": "poster",
+        "description": "Physical reminders of the why at home or on the lock screen.",
+        "evidence": "- **The action:** Put physical cues of your “Big Why” around your house or on your phone lock screen."
+      },
+      {
+        "id": "offline_morning",
+        "label": "Offline mornings",
+        "kind": "pipeline",
+        "icon": "paper",
+        "description": "Morning spent offline reading a physical book or journal.",
+        "evidence": "- **The action:** Spend your morning offline. Read a physical book or journal."
+      },
+      {
+        "id": "calm_buffer",
+        "label": "Calm buffer",
+        "kind": "pipeline",
+        "icon": "reserve",
+        "description": "Calm, intentional state stored as a buffer for hard moments.",
+        "evidence": "Slowing down isn’t about being “zen.” It’s about building a buffer."
+      },
+      {
+        "id": "screw_it",
+        "label": "Screw-it mindset",
+        "kind": "pipeline",
+        "icon": "cancel",
+        "description": "Acting on the task while ignoring the mind's complaints.",
+        "evidence": "- **The action:** Practice being detached. When your brain starts complaining, say “screw it” and do the task anyway."
+      },
+      {
+        "id": "body_health",
+        "label": "Sleep, exercise, diet",
+        "kind": "pipeline",
+        "icon": "heart",
+        "description": "Sleep, exercise and diet treated as non-negotiable.",
+        "evidence": "- **The action:** Treat your sleep, exercise, and diet as non-negotiables."
+      },
+      {
+        "id": "prefrontal_cortex",
+        "label": "Prefrontal cortex",
+        "kind": "external",
+        "icon": "neuron",
+        "description": "Brain region for discipline; shuts down when sleep-deprived.",
+        "evidence": "Remember, if you aren’t sleeping, your prefrontal cortex, the part of the brain that handles discipline, literally shuts down."
+      },
+      {
+        "id": "phone_free_work",
+        "label": "Phone-free work",
+        "kind": "pipeline",
+        "icon": "mobile",
+        "description": "Phone left in another room; distracting apps removed.",
+        "evidence": "- **The action:** Stop taking your phone everywhere. Put it in another room when you work."
+      },
+      {
+        "id": "deep_work",
+        "label": "Deep work",
+        "kind": "pipeline",
+        "icon": "practice_loop",
+        "description": "Ability to sit and focus for long stretches.",
+        "evidence": "If you can’t stand in line for two minutes without checking your phone, you will never be able to sit for two hours to do deep work."
+      },
+      {
+        "id": "consistency",
+        "label": "Consistency",
+        "kind": "pipeline",
+        "icon": "complete",
+        "description": "Acting regardless of feelings, so change lasts.",
+        "evidence": "Once you realize that your body can move regardless of what your brain is whining about, you become consistent."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "tricks",
+        "target": "old_routines",
+        "label": "Novelty fades, routines return",
+        "kind": "event",
+        "evidence": "But then the novelty would wear off and I’d go right back to my old routines.",
+        "inferred": false
+      },
+      {
+        "id": "e2",
+        "source": "big_why",
+        "target": "visual_cues",
+        "label": "Post cues of the why",
+        "kind": "event",
+        "evidence": "- **The action:** Put physical cues of your “Big Why” around your house or on your phone lock screen.",
+        "inferred": false
+      },
+      {
+        "id": "e3",
+        "source": "visual_cues",
+        "target": "consistency",
+        "label": "Ends inner negotiation",
+        "kind": "event",
+        "evidence": "When you have a visual reminder of your goal, you stop the internal negotiation before it starts.",
+        "inferred": true
+      },
+      {
+        "id": "e4",
+        "source": "offline_morning",
+        "target": "calm_buffer",
+        "label": "Builds mental stillness",
+        "kind": "event",
+        "evidence": "When you start the day in a calm, intentional state, you develop mental stillness.",
+        "inferred": false
+      },
+      {
+        "id": "e5",
+        "source": "calm_buffer",
+        "target": "deep_work",
+        "label": "Stillness at hard moments",
+        "kind": "event",
+        "evidence": "Later, when work gets difficult, you can access that stillness instead of reacting to the first impulse to quit.",
+        "inferred": true
+      },
+      {
+        "id": "e6",
+        "source": "screw_it",
+        "target": "consistency",
+        "label": "Act despite thoughts",
+        "kind": "event",
+        "evidence": "Once you realize that your body can move regardless of what your brain is whining about, you become consistent.",
+        "inferred": false
+      },
+      {
+        "id": "e7",
+        "source": "prefrontal_cortex",
+        "target": "body_health",
+        "label": "Needs sleep and fuel",
+        "kind": "dependency",
+        "evidence": "Remember, if you aren’t sleeping, your prefrontal cortex, the part of the brain that handles discipline, literally shuts down.",
+        "inferred": false
+      },
+      {
+        "id": "e8",
+        "source": "body_health",
+        "target": "deep_work",
+        "label": "Hard things feel light",
+        "kind": "event",
+        "evidence": "Fix the biology, and the “hard” things suddenly feel light.",
+        "inferred": false
+      },
+      {
+        "id": "e9",
+        "source": "phone_free_work",
+        "target": "deep_work",
+        "label": "Quiet mind for focus",
+        "kind": "event",
+        "evidence": "You cannot have a quiet, focused mind if you are feeding it hits of dopamine all day.",
+        "inferred": true
+      },
+      {
+        "id": "e10",
+        "source": "deep_work",
+        "target": "consistency",
+        "label": "Sustained effort endures",
+        "kind": "event",
+        "evidence": "It just requires you to stay uncomfortable without escaping.",
+        "inferred": true
+      }
+    ],
+    "boundaries": [],
+    "flows": [
+      {
+        "id": "morning_to_consistency",
+        "label": "Calm morning to consistency",
+        "description": "An offline morning builds mental stillness that carries into hard work and then into lasting consistency.",
+        "edgeIds": [
+          "e4",
+          "e5",
+          "e10"
+        ]
+      },
+      {
+        "id": "why_to_consistency",
+        "label": "Big Why drives consistency",
+        "description": "The larger purpose is posted as physical cues, which ends the internal negotiation before it starts.",
+        "edgeIds": [
+          "e2",
+          "e3"
+        ]
+      },
+      {
+        "id": "body_fuels_hard_work",
+        "label": "Body fuels hard work",
+        "description": "Sleep and health keep the discipline region online, so hard tasks feel light.",
+        "edgeIds": [
+          "e7",
+          "e8"
+        ]
+      }
+    ],
+    "notes": [
+      "Source is a personal-productivity essay; the diagram maps its stated practices and causal claims, not a verified scientific model.",
+      "The prefrontal-cortex and dopamine statements are the author's assertions and are not validated by this diagram.",
+      "Quick-hack examples such as the two-minute rule and rewards are grouped into a single 'Tricks' node.",
+      "The essay names no regions, organisations or tiers, so no boundaries are drawn."
+    ]
+  },
+  "usage": {
+    "model": "deepseek-flash",
+    "inputTokens": 14463,
+    "cachedTokens": 12800,
+    "outputTokens": 14648,
+    "costUsd": 0.00907665,
+    "latencyMs": 65937,
+    "attempts": 1,
+    "softenedEdges": 0
+  },
+  "verification": {
+    "repairs": [],
+    "dropped": [],
+    "asked": 0,
+    "usage": {
+      "model": "jev-latest",
+      "inputTokens": 0,
+      "cachedTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0,
+      "latencyMs": 0,
+      "attempts": 0,
+      "softenedEdges": 0
+    }
+  },
+  "provider": "deepseek-typesafe",
+  "fallbackUsed": false,
+  "generationMs": 65937.820625,
+  "inputChars": 4155
+}

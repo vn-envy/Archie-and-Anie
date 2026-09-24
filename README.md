@@ -4,6 +4,8 @@ A single-page architecture studio. Paste Markdown, upload a local document, or i
 
 Future product directions are tracked in [ROADMAP.md](ROADMAP.md).
 
+The next planned build is [meaning-first visual generation](docs/next-phase-meaning-first.md). Current build evidence is in [V3 release validation](docs/v3-validation/README.md); the [article generalisation test](docs/evaluations/consistency-article/README.md) preserves the unedited output and the gaps this next phase must address. The new phase is a specification, not an implemented feature.
+
 ## Run
 
 Node 22.13+ is required. Install dependencies with `npm ci`. Configure `OPENAI_API_KEY` in the environment, then `npm run dev`. In the original workspace the approved key is in the parent `.env.local`; run `node --env-file=../.env.local scripts/run-framework.mjs dev` there. Never commit a key. Hosted deployments use a Sites secret.

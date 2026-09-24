@@ -2,6 +2,18 @@
 
 These are product directions, not release commitments. The current browser studio and downloadable SVG, PNG, and animated HTML remain the baseline.
 
+## Next build phase: meaning-first visual generation
+
+**Priority:** next phase. **Status:** specified; implementation has not started.
+
+Extend the engine from architecture and operational workflows to faithful explanations of unfamiliar subjects. Separate concept meaning from component IDs, select visuals with context, choose a suitable explanation structure, and review semantic correctness before rendering. Expand with approved visual compositions and a focused human-behaviour pack after measuring the gaps.
+
+The implementation sequence, acceptance criteria, compatibility requirements and evaluation plan are in [the next-phase specification](docs/next-phase-meaning-first.md). The [untouched article test](docs/evaluations/consistency-article/README.md) is the initial failure baseline; the [V3 release validation](docs/v3-validation/README.md) records the existing build's strengths and regression baseline.
+
+**First release is ready when:** the article's misleading component choices, missing story coverage and false connector junctions are addressed; held-out mixed-domain examples improve against the same rubric; old projects and exports remain compatible; and actual cost, latency and remaining limitations are reported. Success does not mean claiming universal accuracy.
+
+This phase establishes shared meaning and project contracts for the directions below. GitHub sync, API/MCP and private packs remain on the roadmap with their existing acceptance criteria.
+
 ## GitHub diagram sync
 
 Keep a diagram current as code changes. Start with a GitHub Action that runs after changes reach a selected branch, stores the editable `.archie.json` project in the customer's repository, and proposes updated assets for review. Preserve component IDs, positions, icon choices, and manual edits. Only advance the source commit checkpoint after a validated update succeeds. A GitHub App can later make installation and live embeds easier.
