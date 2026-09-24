@@ -1,0 +1,294 @@
+{
+  "architecture": {
+    "title": "Classroom phenology: observation becomes a quiz",
+    "summary": "A teacher's concept card frames field observation of a tree; leaf growth and temperature are recorded, uploaded, submitted to a public database, graphed, discussed and quizzed, with a feedback retry loop.",
+    "nodes": [
+      {
+        "id": "teacher",
+        "label": "Teacher",
+        "kind": "external",
+        "icon": "lecture",
+        "description": "Teacher introduces the phenology concept card and leads the class outdoors.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "students",
+        "label": "Students",
+        "kind": "external",
+        "icon": "team",
+        "description": "Class group that observes the selected tree and keeps records.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "concept_card",
+        "label": "Phenology concept card",
+        "kind": "external",
+        "icon": "concept_card",
+        "description": "Concept card that introduces phenology and is revisited on feedback.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "tree_obs",
+        "label": "Tree field observation",
+        "kind": "external",
+        "icon": "observation",
+        "description": "Field observation of a selected tree by the class.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "leaf_growth",
+        "label": "Leaf growth",
+        "kind": "external",
+        "icon": "plant_growth",
+        "description": "Leaf growth treated as a biological phenomenon, not a proven effect.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "thermometer",
+        "label": "Thermometer",
+        "kind": "external",
+        "icon": "thermometer",
+        "description": "Instrument giving the temperature readings recorded in the field.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "notebook",
+        "label": "Field notebook",
+        "kind": "storage",
+        "icon": "lab_notebook",
+        "description": "Notebook holding recorded leaf growth and temperature readings.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "data_entry",
+        "label": "Class data entry",
+        "kind": "service",
+        "icon": "ingest",
+        "description": "Class data-entry step that accepts the uploaded notebook.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "pheno_db",
+        "label": "Phenology database",
+        "kind": "external",
+        "icon": "database",
+        "description": "Public phenology database receiving the submitted observations.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "graph",
+        "label": "Growth-temperature graph",
+        "kind": "external",
+        "icon": "graph_curve",
+        "description": "Graph plotting measured leaf growth and temperature data.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "discussion",
+        "label": "Class discussion",
+        "kind": "external",
+        "icon": "discussion",
+        "description": "Class discusses the relationship seen in the plotted data.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "quiz",
+        "label": "Observation vs cause quiz",
+        "kind": "pipeline",
+        "icon": "quiz",
+        "description": "Quiz checks whether students separate observation from causal explanation.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      },
+      {
+        "id": "feedback",
+        "label": "Feedback loop",
+        "kind": "pipeline",
+        "icon": "feedback_loop",
+        "description": "Incomplete answers loop back to the concept card for another attempt.",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_teacher_card",
+        "source": "teacher",
+        "target": "concept_card",
+        "label": "introduces concept card",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_teacher_class",
+        "source": "teacher",
+        "target": "students",
+        "label": "takes class to observe",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_class_obs",
+        "source": "students",
+        "target": "tree_obs",
+        "label": "observe selected tree",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_obs_note",
+        "source": "tree_obs",
+        "target": "notebook",
+        "label": "record field observation",
+        "kind": "storage",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": true
+      },
+      {
+        "id": "e_growth_note",
+        "source": "leaf_growth",
+        "target": "notebook",
+        "label": "record leaf growth",
+        "kind": "storage",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_temp_note",
+        "source": "thermometer",
+        "target": "notebook",
+        "label": "record temperature",
+        "kind": "storage",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_note_entry",
+        "source": "notebook",
+        "target": "data_entry",
+        "label": "upload notebook",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_entry_db",
+        "source": "data_entry",
+        "target": "pheno_db",
+        "label": "submit observations",
+        "kind": "storage",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_note_graph",
+        "source": "notebook",
+        "target": "graph",
+        "label": "plot measured data",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_graph_discuss",
+        "source": "graph",
+        "target": "discussion",
+        "label": "discuss relationship",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_discuss_quiz",
+        "source": "discussion",
+        "target": "quiz",
+        "label": "quiz checks understanding",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_quiz_fb",
+        "source": "quiz",
+        "target": "feedback",
+        "label": "incomplete answer",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_fb_card",
+        "source": "feedback",
+        "target": "concept_card",
+        "label": "return to concept card",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": false
+      },
+      {
+        "id": "e_card_quiz",
+        "source": "concept_card",
+        "target": "quiz",
+        "label": "another quiz attempt",
+        "kind": "event",
+        "evidence": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+        "inferred": true
+      }
+    ],
+    "boundaries": [],
+    "flows": [
+      {
+        "id": "f_lesson",
+        "label": "Concept card to field observation and graph",
+        "description": "The teacher's concept card frames the lesson, the class observes a tree, records it, plots the measured data and moves into discussion and the quiz.",
+        "edgeIds": [
+          "e_teacher_class",
+          "e_class_obs",
+          "e_obs_note",
+          "e_note_graph",
+          "e_graph_discuss",
+          "e_discuss_quiz"
+        ]
+      },
+      {
+        "id": "f_data",
+        "label": "Recorded growth to public database",
+        "description": "Recorded leaf growth moves from the field notebook through the class data-entry step into the public phenology database.",
+        "edgeIds": [
+          "e_growth_note",
+          "e_note_entry",
+          "e_entry_db"
+        ]
+      },
+      {
+        "id": "f_retry",
+        "label": "Feedback retry loop",
+        "description": "An incomplete quiz answer enters the feedback loop, returns to the concept card and leads to another quiz attempt.",
+        "edgeIds": [
+          "e_quiz_fb",
+          "e_fb_card",
+          "e_card_quiz"
+        ]
+      }
+    ],
+    "notes": [
+      "Source is a composed benchmark classroom scenario; all evidence comes from line 5.",
+      "The lesson explicitly does not claim temperature alone caused the observed leaf growth, so the graph-discussion step shows correlation only.",
+      "No named regions or tiers appear, so no boundaries are emitted.",
+      "Uploading the notebook is modelled as a data handover, not movement of physical goods."
+    ]
+  },
+  "source": "",
+  "provider": "deepseek-typesafe",
+  "usage": {
+    "model": "deepseek-flash",
+    "inputTokens": 13154,
+    "cachedTokens": 12800,
+    "outputTokens": 10981,
+    "costUsd": 0.0066801,
+    "latencyMs": 46201,
+    "attempts": 1,
+    "softenedEdges": 0
+  }
+}

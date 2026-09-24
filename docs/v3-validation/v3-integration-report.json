@@ -1,0 +1,1302 @@
+{
+  "at": "2026-09-24T20:17:33.827Z",
+  "run": "v3-integration",
+  "selectedCases": [
+    "01-plant-ai-quality",
+    "02-teacher-phenology",
+    "03-researcher-water",
+    "04-sustainability-inventory",
+    "05-ops-food-recovery"
+  ],
+  "totalRuns": 5,
+  "automaticallyPassed": 5,
+  "totalReportedProviderCostUsd": 0.029851127999999998,
+  "costComplete": true,
+  "reportedCostIsLowerBound": false,
+  "pricing": {
+    "primary": {
+      "model": "deepseek-flash",
+      "rates": {
+        "offPeak": {
+          "input": 0.15,
+          "cached": 0.003,
+          "output": 0.6
+        },
+        "peak": {
+          "input": 0.3,
+          "cached": 0.006,
+          "output": 1.2
+        },
+        "per": 1000000,
+        "verified": "2026-09-17",
+        "url": "https://api-docs.deepseek.com/quick_start/pricing"
+      }
+    },
+    "verification": {
+      "model": "jev-latest",
+      "rates": {
+        "input": 0.042,
+        "output": 0,
+        "per": 1000000,
+        "verified": "2026-09-17",
+        "url": "https://docs.typesafe.ai/models"
+      }
+    },
+    "fallback": {
+      "model": "gpt-5-mini-2025-08-07",
+      "rates": {
+        "input": 0.25,
+        "cached": 0.025,
+        "output": 2,
+        "per": 1000000,
+        "verified": "2026-09-16",
+        "url": "https://platform.openai.com/docs/models/gpt-5-mini"
+      }
+    }
+  },
+  "records": [
+    {
+      "id": "01-plant-ai-quality",
+      "title": "Metal additive manufacturing: measured quality with an AI review loop",
+      "personas": [
+        "Plant engineer",
+        "AI engineer"
+      ],
+      "generated": true,
+      "automaticChecksPassed": true,
+      "reviewRequired": true,
+      "publicationApproved": false,
+      "provider": "deepseek-typesafe",
+      "fallbackUsed": false,
+      "costComplete": true,
+      "usage": {
+        "model": "deepseek-flash",
+        "inputTokens": 12861,
+        "cachedTokens": 0,
+        "outputTokens": 8304,
+        "costUsd": 0.006911549999999999,
+        "latencyMs": 36396,
+        "attempts": 1,
+        "softenedEdges": 0
+      },
+      "primaryUsage": null,
+      "generationMs": 36398.871792,
+      "renderMs": 9.697291000004043,
+      "checkMs": 7.871124999997846,
+      "elapsedMs": 36417.911583,
+      "inputSha256": "330b81b210d9460dec7a7c2683441b254a8456a841a7414b13573bd6c6e33daf",
+      "inputChars": 911,
+      "nodes": 13,
+      "edges": 13,
+      "flows": 3,
+      "boundaries": 0,
+      "inferredEdges": 0,
+      "artifactBytes": {
+        "lightSvg": 36922,
+        "darkSvg": 36922,
+        "lightHtml": 117101,
+        "darkHtml": 117101
+      },
+      "checks": {
+        "passed": true,
+        "failures": [],
+        "warnings": [
+          {
+            "code": "some_edge_labels_tooltip_only",
+            "subjects": [
+              "12"
+            ]
+          }
+        ],
+        "flowChecks": [
+          {
+            "id": "ai_review_loop",
+            "edges": 7,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "accept_path",
+            "edges": 3,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "reject_path",
+            "edges": 2,
+            "missing": [],
+            "jumps": []
+          }
+        ],
+        "geometry": {
+          "nodePositions": {
+            "sensors": {
+              "x": 0,
+              "y": 0
+            },
+            "collector": {
+              "x": 330,
+              "y": 0
+            },
+            "dataset": {
+              "x": 660,
+              "y": 0
+            },
+            "defect_model": {
+              "x": 990,
+              "y": 0
+            },
+            "pbf_machine": {
+              "x": 1320,
+              "y": -350
+            },
+            "evaluation": {
+              "x": 1320,
+              "y": 0
+            },
+            "inspection": {
+              "x": 1320,
+              "y": 350
+            },
+            "operator": {
+              "x": 1650,
+              "y": -175
+            },
+            "control_panel": {
+              "x": 1650,
+              "y": 175
+            },
+            "metrology": {
+              "x": 1980,
+              "y": -175
+            },
+            "release": {
+              "x": 1980,
+              "y": 175
+            },
+            "packaging": {
+              "x": 2310,
+              "y": -175
+            },
+            "scrap_bin": {
+              "x": 2310,
+              "y": 175
+            }
+          },
+          "boundaries": [],
+          "width": 2650,
+          "height": 1130,
+          "orthogonal": true,
+          "routeSegments": 31,
+          "routeFallbacks": [],
+          "edgeCrossings": 3,
+          "sharedEdgeTracks": 0,
+          "visibleEdgeLabels": 12,
+          "routes": {
+            "e1": "M1373 -386 H1864 V-175 H1927",
+            "e2": "M1373 -314 H1436 V314 H1373",
+            "e3": "M1373 386 H1864 V175 H1927",
+            "e4": "M2033 157 H2096 V-175 H2257",
+            "e5": "M2033 193 H2194 V175 H2257",
+            "e6": "M53 0 H277",
+            "e7": "M383 0 H607",
+            "e8": "M713 0 H937",
+            "e9": "M1043 0 H1267",
+            "e10": "M1373 350 H1458 V18 H1373",
+            "e11": "M1373 -18 H1534 V-175 H1597",
+            "e12": "M1703 -175 H1766 V175 H1703",
+            "e13": "M1597 175 H1512 V-350 H1373"
+          }
+        },
+        "iconCoverage": {
+          "used": [
+            "powder_bed",
+            "metrology",
+            "quality",
+            "decision",
+            "packaging",
+            "scrap",
+            "sensor",
+            "collector",
+            "dataset",
+            "model",
+            "evaluate",
+            "operator",
+            "control_panel"
+          ],
+          "groups": [
+            "manufacturing",
+            "operations",
+            "process",
+            "architecture",
+            "training",
+            "ai"
+          ],
+          "newIcons": [
+            "powder_bed",
+            "metrology",
+            "scrap",
+            "sensor",
+            "operator",
+            "control_panel"
+          ],
+          "existingIcons": [
+            "quality",
+            "decision",
+            "packaging",
+            "collector",
+            "dataset",
+            "model",
+            "evaluate"
+          ],
+          "expected": [
+            "powder_bed",
+            "sensor",
+            "collector",
+            "dataset",
+            "model",
+            "evaluate",
+            "operator",
+            "control_panel",
+            "metrology",
+            "quality",
+            "decision",
+            "packaging",
+            "scrap"
+          ],
+          "missingExpected": []
+        }
+      },
+      "manualReviewChecklist": [
+        "Use powder_bed rather than laser_cut or printer_3d for this specific process.",
+        "Keep metrology, quality, and evaluate distinct: measurement, goods inspection, and model assessment.",
+        "Retain the operator-controlled feedback loop and both release branches.",
+        "Do not invent a fully autonomous release system, accuracy percentage, or NIST deployment claim."
+      ],
+      "sourceFactStatus": "Public domain facts are separate from composed workflow relationships.",
+      "sources": [
+        {
+          "id": "NIST_FUSION",
+          "title": "NIST: In-process data fusion for process monitoring and control of metal additive manufacturing",
+          "url": "https://www.nist.gov/publications/process-data-fusion-process-monitoring-and-control-metal-additive-manufacturing",
+          "fact": "The paper presents multi-scale sensor-data fusion for laser powder bed fusion, including anomaly detection, defect isolation, and part-quality prediction. It discusses applicability to process control and repair."
+        },
+        {
+          "id": "NIST_METROLOGY",
+          "title": "NIST: Metrology for real-time monitoring of additive manufacturing",
+          "url": "https://www.nist.gov/programs-projects/metrology-real-time-monitoring-additive-manufacturing",
+          "fact": "The project studies in-situ monitoring, calibration, and the relationship between process signatures and final part quality; it describes limitations in available measurement methods."
+        }
+      ],
+      "artifacts": "public-candidate/v3-integration/01-plant-ai-quality"
+    },
+    {
+      "id": "02-teacher-phenology",
+      "title": "Classroom phenology: observations become a lesson and a quiz",
+      "personas": [
+        "Teacher"
+      ],
+      "generated": true,
+      "automaticChecksPassed": true,
+      "reviewRequired": true,
+      "publicationApproved": false,
+      "provider": "deepseek-typesafe",
+      "fallbackUsed": false,
+      "costComplete": true,
+      "usage": {
+        "model": "deepseek-flash",
+        "inputTokens": 12861,
+        "cachedTokens": 12544,
+        "outputTokens": 11828,
+        "costUsd": 0.007181982,
+        "latencyMs": 50743,
+        "attempts": 1,
+        "softenedEdges": 0
+      },
+      "primaryUsage": null,
+      "generationMs": 50743.68029099999,
+      "renderMs": 15.980209000001196,
+      "checkMs": 11.949374999996508,
+      "elapsedMs": 50773.07829099999,
+      "inputSha256": "be39dc6aa52a7b9032b79752a4c3d93c9ace2826d0d66ea0a51cd4db69ac7eeb",
+      "inputChars": 869,
+      "nodes": 13,
+      "edges": 14,
+      "flows": 3,
+      "boundaries": 1,
+      "inferredEdges": 1,
+      "artifactBytes": {
+        "lightSvg": 37224,
+        "darkSvg": 37224,
+        "lightHtml": 117668,
+        "darkHtml": 117668
+      },
+      "checks": {
+        "passed": true,
+        "failures": [],
+        "warnings": [
+          {
+            "code": "some_edge_labels_tooltip_only",
+            "subjects": [
+              "13"
+            ]
+          },
+          {
+            "code": "expected_icons_need_semantic_review",
+            "subjects": [
+              "observation",
+              "upload"
+            ]
+          }
+        ],
+        "flowChecks": [
+          {
+            "id": "flow_field_data",
+            "edges": 4,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "flow_plot_quiz",
+            "edges": 3,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "flow_retry",
+            "edges": 2,
+            "missing": [],
+            "jumps": []
+          }
+        ],
+        "geometry": {
+          "nodePositions": {
+            "teacher": {
+              "x": 660,
+              "y": 318
+            },
+            "students": {
+              "x": 330,
+              "y": 318
+            },
+            "concept_card": {
+              "x": 1320,
+              "y": 731.4
+            },
+            "tree": {
+              "x": 990,
+              "y": 318
+            },
+            "leaf_growth": {
+              "x": 0,
+              "y": 318
+            },
+            "thermometer": {
+              "x": 0,
+              "y": 0
+            },
+            "notebook": {
+              "x": 990,
+              "y": 0
+            },
+            "data_entry": {
+              "x": 1320,
+              "y": 0
+            },
+            "phenology_db": {
+              "x": 1650,
+              "y": 0
+            },
+            "graph": {
+              "x": 990,
+              "y": 731.4
+            },
+            "discussion": {
+              "x": 330,
+              "y": 731.4
+            },
+            "quiz": {
+              "x": 1650,
+              "y": 731.4
+            },
+            "feedback": {
+              "x": 660,
+              "y": 731.4
+            }
+          },
+          "boundaries": [
+            {
+              "id": "classroom",
+              "label": "Classroom",
+              "depth": 0,
+              "x": 109,
+              "y": 529.4,
+              "w": 1762,
+              "h": 390
+            }
+          ],
+          "width": 2071,
+          "height": 1169.4,
+          "orthogonal": true,
+          "routeSegments": 54,
+          "routeFallbacks": [],
+          "edgeCrossings": 18,
+          "sharedEdgeTracks": 0,
+          "visibleEdgeLabels": 13,
+          "routes": {
+            "e1": "M607 318 H446 V300 H383",
+            "e2": "M713 318 H776 V645.4 H1204 V713.4 H1267",
+            "e3": "M383 336 H544 V232 H874 V318 H937",
+            "e4": "M277 336 H116 V318 H53",
+            "e5": "M277 300 H214 V0 H53",
+            "e6": "M383 264 H446 V0 H937",
+            "e7": "M1043 0 H1267",
+            "e8": "M1373 0 H1597",
+            "e9": "M383 372 H446 V627.4 H874 V713.4 H937",
+            "e10": "M937 749.4 H776 V645.4 H446 V713.4 H383",
+            "e11": "M383 749.4 H446 V895.4 H1534 V695.4 H1597",
+            "e12": "M1597 731.4 H1436 V584.9333333333333 H798 V695.4 H713",
+            "e13": "M713 731.4 H874 V913.4 H1204 V749.4 H1267",
+            "e14": "M713 767.4 H852 V542.4666666666667 H1512 V767.4 H1597"
+          }
+        },
+        "iconCoverage": {
+          "used": [
+            "lecture",
+            "learn",
+            "concept_card",
+            "tree",
+            "plant_growth",
+            "thermometer",
+            "lab_notebook",
+            "form",
+            "database",
+            "graph_curve",
+            "discussion",
+            "quiz",
+            "feedback_loop"
+          ],
+          "groups": [
+            "learning",
+            "ai",
+            "ecology",
+            "life_science",
+            "physics",
+            "research",
+            "frontend",
+            "architecture",
+            "maths"
+          ],
+          "newIcons": [
+            "lecture",
+            "concept_card",
+            "tree",
+            "plant_growth",
+            "thermometer",
+            "lab_notebook",
+            "graph_curve",
+            "discussion",
+            "quiz",
+            "feedback_loop"
+          ],
+          "existingIcons": [
+            "learn",
+            "form",
+            "database"
+          ],
+          "expected": [
+            "concept_card",
+            "tree",
+            "plant_growth",
+            "observation",
+            "thermometer",
+            "lab_notebook",
+            "upload",
+            "database",
+            "graph_curve",
+            "discussion",
+            "quiz",
+            "feedback_loop"
+          ],
+          "missingExpected": [
+            "observation",
+            "upload"
+          ]
+        }
+      },
+      "manualReviewChecklist": [
+        "Use observation rather than observe for a scientific field observation.",
+        "Use quiz rather than evaluate for a student assessment.",
+        "Keep biological plant_growth distinct from AI learn.",
+        "Preserve the feedback cycle, public-data step, and absence of an unsupported causal arrow from temperature to growth."
+      ],
+      "sourceFactStatus": "Public domain facts are separate from composed workflow relationships.",
+      "sources": [
+        {
+          "id": "GLOBE_PROTOCOL",
+          "title": "GLOBE: Green-Up / Green-Down",
+          "url": "https://www.globe.gov/web/biosphere/protocols/green-up-green-down",
+          "fact": "GLOBE offers protocols for observing leaf growth and color change, plus data sheets and learning activities that use graphs of seasonal plant changes."
+        },
+        {
+          "id": "GLOBE_CAMPAIGN",
+          "title": "GLOBE: North American Phenology Campaign",
+          "url": "https://www.globe.gov/web/north-america/home/north-america-phenology-campaign",
+          "fact": "Participants monitor leaves, record growth or color changes, and submit observations through the app or desktop entry to a public database."
+        },
+        {
+          "id": "GLOBE_CLIMATE",
+          "title": "GLOBE: Phenology and Climate overview",
+          "url": "https://www.globe.gov/web/phenology-and-climate/overview",
+          "fact": "The project encourages observations of plants alongside temperature and precipitation measurements to study relationships with the growing season."
+        }
+      ],
+      "artifacts": "public-candidate/v3-integration/02-teacher-phenology"
+    },
+    {
+      "id": "03-researcher-water",
+      "title": "Watershed study: lab titration and public sensor records to a paper",
+      "personas": [
+        "Researcher"
+      ],
+      "generated": true,
+      "automaticChecksPassed": true,
+      "reviewRequired": true,
+      "publicationApproved": false,
+      "provider": "deepseek-typesafe",
+      "fallbackUsed": false,
+      "costComplete": true,
+      "usage": {
+        "model": "deepseek-flash",
+        "inputTokens": 12896,
+        "cachedTokens": 12544,
+        "outputTokens": 9130,
+        "costUsd": 0.005568432,
+        "latencyMs": 39173,
+        "attempts": 1,
+        "softenedEdges": 0
+      },
+      "primaryUsage": null,
+      "generationMs": 39173.7365,
+      "renderMs": 21.34991699999955,
+      "checkMs": 18.065416999990703,
+      "elapsedMs": 39215.056125,
+      "inputSha256": "5d90ba3884f502ed396b8a45b5ad6943ecd930d1cdd0bca08c214218dfd931d5",
+      "inputChars": 1029,
+      "nodes": 13,
+      "edges": 13,
+      "flows": 3,
+      "boundaries": 2,
+      "inferredEdges": 1,
+      "artifactBytes": {
+        "lightSvg": 39249,
+        "darkSvg": 39249,
+        "lightHtml": 101256,
+        "darkHtml": 101256
+      },
+      "checks": {
+        "passed": true,
+        "failures": [],
+        "warnings": [
+          {
+            "code": "some_edge_labels_tooltip_only",
+            "subjects": [
+              "12"
+            ]
+          },
+          {
+            "code": "expected_icons_need_semantic_review",
+            "subjects": [
+              "river",
+              "ingest"
+            ]
+          }
+        ],
+        "flowChecks": [
+          {
+            "id": "f_lab_lane",
+            "edges": 4,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "f_publication",
+            "edges": 3,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "f_review",
+            "edges": 2,
+            "missing": [],
+            "jumps": []
+          }
+        ],
+        "geometry": {
+          "nodePositions": {
+            "field_staff": {
+              "x": 330,
+              "y": 731.4
+            },
+            "samples": {
+              "x": 660,
+              "y": 731.4
+            },
+            "titration": {
+              "x": 1320,
+              "y": 731.4
+            },
+            "lab_notebook": {
+              "x": 990,
+              "y": 731.4
+            },
+            "ingest_service": {
+              "x": 990,
+              "y": 1144.8
+            },
+            "usgs_api": {
+              "x": 0,
+              "y": 318
+            },
+            "study_dataset": {
+              "x": 330,
+              "y": 318
+            },
+            "variable_graph": {
+              "x": 660,
+              "y": 0
+            },
+            "finding": {
+              "x": 990,
+              "y": 0
+            },
+            "research_team": {
+              "x": 1320,
+              "y": 0
+            },
+            "paper": {
+              "x": 0,
+              "y": 0
+            },
+            "citations": {
+              "x": 990,
+              "y": 318
+            },
+            "peer_review": {
+              "x": 1650,
+              "y": 0
+            }
+          },
+          "boundaries": [
+            {
+              "id": "b_lab_lane",
+              "label": "Field lab lane",
+              "depth": 0,
+              "x": 109,
+              "y": 529.4,
+              "w": 1432,
+              "h": 390
+            },
+            {
+              "id": "b_sensor_lane",
+              "label": "Sensor lane",
+              "depth": 0,
+              "x": 769,
+              "y": 942.8,
+              "w": 442,
+              "h": 390
+            }
+          ],
+          "width": 1990,
+          "height": 1582.8,
+          "orthogonal": true,
+          "routeSegments": 49,
+          "routeFallbacks": [],
+          "edgeCrossings": 10,
+          "sharedEdgeTracks": 0,
+          "visibleEdgeLabels": 12,
+          "routes": {
+            "e_collect": "M383 731.4 H607",
+            "e_titrate": "M713 731.4 H776 V645.4 H1204 V713.4 H1267",
+            "e_record": "M1267 749.4 H1106 V731.4 H1043",
+            "e_read_api": "M937 1126.8 H116 V318 H53",
+            "e_lab_join": "M937 731.4 H874 V318 H383",
+            "e_sensor_join": "M937 1162.8 H446 V354 H383",
+            "e_compare": "M607 0 H446 V282 H383",
+            "e_finding": "M937 -18 H776 V0 H713",
+            "e_draft": "M1267 0 H1204 V-86 H116 V-54 H53",
+            "e_cite": "M53 54 H116 V232 H874 V318 H937",
+            "e_submit": "M53 -27 H544 V-104 H1534 V-18 H1597",
+            "e_review_return": "M1597 18 H1534 V164 H138 V0 H53",
+            "e_report": "M53 27 H544 V182 H874 V18 H937"
+          }
+        },
+        "iconCoverage": {
+          "used": [
+            "operator",
+            "test_tubes",
+            "titration",
+            "lab_notebook",
+            "collector",
+            "external",
+            "dataset",
+            "graph_curve",
+            "finding",
+            "team",
+            "paper",
+            "citation",
+            "peer_review"
+          ],
+          "groups": [
+            "manufacturing",
+            "chemistry",
+            "research",
+            "architecture",
+            "training",
+            "maths",
+            "org",
+            "ai"
+          ],
+          "newIcons": [
+            "operator",
+            "test_tubes",
+            "titration",
+            "lab_notebook",
+            "graph_curve",
+            "finding",
+            "paper",
+            "peer_review"
+          ],
+          "existingIcons": [
+            "collector",
+            "external",
+            "dataset",
+            "team",
+            "citation"
+          ],
+          "expected": [
+            "river",
+            "test_tubes",
+            "titration",
+            "lab_notebook",
+            "external",
+            "ingest",
+            "dataset",
+            "graph_curve",
+            "finding",
+            "paper",
+            "citation",
+            "peer_review"
+          ],
+          "missingExpected": [
+            "river",
+            "ingest"
+          ]
+        }
+      },
+      "manualReviewChecklist": [
+        "Use river for physical water, not stream, which denotes streaming output.",
+        "Use titration for measured chemical addition rather than a generic transform.",
+        "Keep public monitoring records and locally collected samples as distinct inputs.",
+        "Use peer_review rather than approval; preserve revision without implying guaranteed acceptance.",
+        "No fabricated numerical finding, station reading, or claim that the example is an actual USGS study."
+      ],
+      "sourceFactStatus": "Public domain facts are separate from composed workflow relationships.",
+      "sources": [
+        {
+          "id": "USGS_API",
+          "title": "USGS: Getting started with Water Data OGC APIs",
+          "url": "https://api.waterdata.usgs.gov/docs/ogcapi",
+          "fact": "The APIs expose continuous sensor measurements, daily summaries, and metadata about monitoring locations and time series."
+        },
+        {
+          "id": "USGS_ALK",
+          "title": "USGS: Alkalinity and acid neutralizing capacity",
+          "url": "https://www.usgs.gov/publications/chapter-a6-section-66-alkalinity-and-acid-neutralizing-capacity",
+          "fact": "The field manual describes alkalinity and acid-neutralizing-capacity determination, including inflection-point and Gran-function approaches. Filtered and whole-water samples represent different measurements."
+        },
+        {
+          "id": "USGS_CALC",
+          "title": "USGS: Alkalinity Calculator",
+          "url": "https://www.usgs.gov/tools/alkalinity-calculator",
+          "fact": "The calculator analyzes titration curves to calculate alkalinity or acid neutralizing capacity using one or more methods."
+        }
+      ],
+      "artifacts": "public-candidate/v3-integration/03-researcher-water"
+    },
+    {
+      "id": "04-sustainability-inventory",
+      "title": "Factory emissions inventory with a separate reduction proposal",
+      "personas": [
+        "Sustainability lead"
+      ],
+      "generated": true,
+      "automaticChecksPassed": true,
+      "reviewRequired": true,
+      "publicationApproved": false,
+      "provider": "deepseek-typesafe",
+      "fallbackUsed": false,
+      "costComplete": true,
+      "usage": {
+        "model": "deepseek-flash",
+        "inputTokens": 12869,
+        "cachedTokens": 12544,
+        "outputTokens": 11328,
+        "costUsd": 0.006883182,
+        "latencyMs": 47991,
+        "attempts": 1,
+        "softenedEdges": 0
+      },
+      "primaryUsage": null,
+      "generationMs": 47991.32766699999,
+      "renderMs": 28.924041999998735,
+      "checkMs": 29.469458000006853,
+      "elapsedMs": 48051.25275,
+      "inputSha256": "e8cf5814af8f26b1d97c9afbd8d4ef549cada66cbf6f4d32cc6ba574c4d4cad5",
+      "inputChars": 1017,
+      "nodes": 13,
+      "edges": 15,
+      "flows": 3,
+      "boundaries": 0,
+      "inferredEdges": 6,
+      "artifactBytes": {
+        "lightSvg": 38964,
+        "darkSvg": 38964,
+        "lightHtml": 105169,
+        "darkHtml": 105169
+      },
+      "checks": {
+        "passed": true,
+        "failures": [],
+        "warnings": [
+          {
+            "code": "some_edge_labels_tooltip_only",
+            "subjects": [
+              "13"
+            ]
+          },
+          {
+            "code": "expected_icons_need_semantic_review",
+            "subjects": [
+              "supplier",
+              "dataset",
+              "emissions"
+            ]
+          }
+        ],
+        "flowChecks": [
+          {
+            "id": "flow_inventory",
+            "edges": 3,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "flow_energy",
+            "edges": 3,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "flow_proposal",
+            "edges": 3,
+            "missing": [],
+            "jumps": []
+          }
+        ],
+        "geometry": {
+          "nodePositions": {
+            "fuel_use": {
+              "x": 0,
+              "y": -350
+            },
+            "elec_invoices": {
+              "x": 0,
+              "y": 0
+            },
+            "freight_activity": {
+              "x": 0,
+              "y": 350
+            },
+            "forecast": {
+              "x": 330,
+              "y": 0
+            },
+            "emissions_dataset": {
+              "x": 660,
+              "y": -350
+            },
+            "solar_option": {
+              "x": 660,
+              "y": 0
+            },
+            "wind_option": {
+              "x": 660,
+              "y": 350
+            },
+            "direct_calc": {
+              "x": 990,
+              "y": -350
+            },
+            "energy_calc": {
+              "x": 990,
+              "y": 0
+            },
+            "value_chain_calc": {
+              "x": 990,
+              "y": 350
+            },
+            "budget_proposal": {
+              "x": 1320,
+              "y": 0
+            },
+            "board_dashboard": {
+              "x": 1650,
+              "y": -175
+            },
+            "approval_gate": {
+              "x": 1650,
+              "y": 175
+            }
+          },
+          "boundaries": [],
+          "width": 1990,
+          "height": 1130,
+          "orthogonal": true,
+          "routeSegments": 55,
+          "routeFallbacks": [],
+          "edgeCrossings": 9,
+          "sharedEdgeTracks": 0,
+          "visibleEdgeLabels": 13,
+          "routes": {
+            "e1": "M53 -350 H544 V-386 H607",
+            "e2": "M53 0 H116 V-314 H544 V-350 H607",
+            "e3": "M53 350 H544 V-314 H607",
+            "e4": "M713 -386 H874 V-350 H937",
+            "e5": "M713 -350 H776 V0 H937",
+            "e6": "M713 -314 H874 V350 H937",
+            "e7": "M1043 -350 H1534 V-229 H1597",
+            "e8": "M1043 0 H1106 V-193 H1597",
+            "e9": "M1043 350 H1534 V-121 H1597",
+            "e10": "M1373 -18 H1436 V-157 H1597",
+            "e11": "M713 0 H776 V7 H852 V-86 H1204 V-18 H1267",
+            "e12": "M713 350 H776 V164 H1204 V18 H1267",
+            "e13": "M1373 18 H1436 V175 H1597",
+            "e14": "M383 -18 H446 V0 H607",
+            "e15": "M383 18 H446 V357 H544 V350 H607"
+          }
+        },
+        "iconCoverage": {
+          "used": [
+            "burner",
+            "invoice",
+            "line_haul",
+            "database",
+            "transform",
+            "dashboard",
+            "budget",
+            "approval",
+            "forecast",
+            "solar_panel",
+            "wind_turbine"
+          ],
+          "groups": [
+            "chemistry",
+            "finance",
+            "operations",
+            "architecture",
+            "process",
+            "resources"
+          ],
+          "newIcons": [
+            "burner",
+            "solar_panel",
+            "wind_turbine"
+          ],
+          "existingIcons": [
+            "invoice",
+            "line_haul",
+            "database",
+            "transform",
+            "dashboard",
+            "budget",
+            "approval",
+            "forecast"
+          ],
+          "expected": [
+            "supplier",
+            "invoice",
+            "line_haul",
+            "dataset",
+            "emissions",
+            "dashboard",
+            "budget",
+            "approval",
+            "solar_panel",
+            "wind_turbine",
+            "forecast"
+          ],
+          "missingExpected": [
+            "supplier",
+            "dataset",
+            "emissions"
+          ]
+        }
+      },
+      "manualReviewChecklist": [
+        "Use emissions rather than cloud for greenhouse-gas output.",
+        "Retain three explicitly labeled emissions branches; repeated icon types are allowed.",
+        "Keep measured dashboard values separate from forecast scenarios.",
+        "Do not label purchased electricity as direct emissions or all freight universally as value-chain emissions; the fictional freight is contracted.",
+        "Do not add a carbon_sink subtraction, a quantified reduction, or a net-zero claim unsupported by evidence."
+      ],
+      "sourceFactStatus": "Public domain facts are separate from composed workflow relationships.",
+      "sources": [
+        {
+          "id": "GHG_SCOPE2",
+          "title": "GHG Protocol: Scope 2 Guidance",
+          "url": "https://ghgprotocol.org/scope-2-guidance",
+          "fact": "Scope 2 concerns purchased electricity and other purchased energy. The guidance addresses energy contracts and transparent disclosure; efficiency improvements and lower-carbon supply are reduction approaches."
+        },
+        {
+          "id": "GHG_SCOPE3",
+          "title": "GHG Protocol: Scope 3 calculation guidance introduction",
+          "url": "https://ghgprotocol.org/sites/default/files/standards/Scope3_Calculation_Guidance_0.pdf",
+          "fact": "The guidance distinguishes direct sources, purchased-energy emissions, and value-chain categories including transport and distribution. Categories are designed to avoid double counting."
+        }
+      ],
+      "artifacts": "public-candidate/v3-integration/04-sustainability-inventory"
+    },
+    {
+      "id": "05-ops-food-recovery",
+      "title": "Retail food recovery: a branching operations plan",
+      "personas": [
+        "Ops lead"
+      ],
+      "generated": true,
+      "automaticChecksPassed": true,
+      "reviewRequired": true,
+      "publicationApproved": false,
+      "provider": "deepseek-typesafe",
+      "fallbackUsed": false,
+      "costComplete": true,
+      "usage": {
+        "model": "deepseek-flash",
+        "inputTokens": 12881,
+        "cachedTokens": 12544,
+        "outputTokens": 5363,
+        "costUsd": 0.0033059819999999994,
+        "latencyMs": 21752,
+        "attempts": 1,
+        "softenedEdges": 0
+      },
+      "primaryUsage": null,
+      "generationMs": 21752.89079199999,
+      "renderMs": 9.399167000025045,
+      "checkMs": 4.87400000001071,
+      "elapsedMs": 21768.771916999976,
+      "inputSha256": "e1cbf9c70aa1038837bf6f48b665b62c087a397cfd9e8df80693e73c8e08141e",
+      "inputChars": 1011,
+      "nodes": 10,
+      "edges": 14,
+      "flows": 3,
+      "boundaries": 0,
+      "inferredEdges": 2,
+      "artifactBytes": {
+        "lightSvg": 42808,
+        "darkSvg": 42808,
+        "lightHtml": 168300,
+        "darkHtml": 168300
+      },
+      "checks": {
+        "passed": true,
+        "failures": [],
+        "warnings": [
+          {
+            "code": "expected_icons_need_semantic_review",
+            "subjects": [
+              "harvest",
+              "warehouse"
+            ]
+          }
+        ],
+        "flowChecks": [
+          {
+            "id": "flow_donation",
+            "edges": 7,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "flow_compost",
+            "edges": 2,
+            "missing": [],
+            "jumps": []
+          },
+          {
+            "id": "flow_digester",
+            "edges": 2,
+            "missing": [],
+            "jumps": []
+          }
+        ],
+        "geometry": {
+          "nodePositions": {
+            "crop_field": {
+              "x": 0,
+              "y": -350
+            },
+            "warehouse_inventory": {
+              "x": 0,
+              "y": 0
+            },
+            "storefront": {
+              "x": 0,
+              "y": 350
+            },
+            "excess_records": {
+              "x": 330,
+              "y": -350
+            },
+            "ops_review": {
+              "x": 330,
+              "y": 0
+            },
+            "rescue_team": {
+              "x": 330,
+              "y": 350
+            },
+            "compost_op": {
+              "x": 660,
+              "y": -350
+            },
+            "digester": {
+              "x": 660,
+              "y": 0
+            },
+            "landfill": {
+              "x": 660,
+              "y": 350
+            },
+            "dashboard": {
+              "x": 990,
+              "y": 0
+            }
+          },
+          "boundaries": [],
+          "width": 1330,
+          "height": 1130,
+          "orthogonal": true,
+          "routeSegments": 48,
+          "routeFallbacks": [],
+          "edgeCrossings": 9,
+          "sharedEdgeTracks": 0,
+          "visibleEdgeLabels": 14,
+          "routes": {
+            "e1": "M53 -332 H116 V-36 H53",
+            "e2": "M53 36 H116 V368 H53",
+            "e3": "M53 332 H214 V-350 H277",
+            "e4": "M383 -350 H446 V-54 H383",
+            "e5": "M383 27 H446 V332 H383",
+            "e6": "M383 -27 H544 V-332 H607",
+            "e7": "M383 0 H607",
+            "e8": "M383 54 H544 V350 H607",
+            "e9": "M607 -368 H544 V-436 H116 V-368 H53",
+            "e10": "M383 368 H522 V164 H874 V27 H937",
+            "e11": "M713 -350 H874 V-54 H937",
+            "e12": "M713 0 H874 V-27 H937",
+            "e13": "M713 350 H776 V54 H937",
+            "e14": "M937 0 H874 V27 H776 V-86 H138 V0 H53"
+          }
+        },
+        "iconCoverage": {
+          "used": [
+            "crop_field",
+            "inventory",
+            "storefront",
+            "observation",
+            "decision",
+            "team",
+            "decay",
+            "reactor",
+            "landfill",
+            "dashboard"
+          ],
+          "groups": [
+            "resources",
+            "operations",
+            "research",
+            "process",
+            "org",
+            "ecology",
+            "manufacturing",
+            "architecture"
+          ],
+          "newIcons": [
+            "crop_field",
+            "observation",
+            "decay",
+            "reactor",
+            "landfill"
+          ],
+          "existingIcons": [
+            "inventory",
+            "storefront",
+            "decision",
+            "team",
+            "dashboard"
+          ],
+          "expected": [
+            "crop_field",
+            "harvest",
+            "warehouse",
+            "inventory",
+            "storefront",
+            "decision",
+            "team",
+            "decay",
+            "reactor",
+            "landfill",
+            "dashboard"
+          ],
+          "missingExpected": [
+            "harvest",
+            "warehouse"
+          ]
+        }
+      },
+      "manualReviewChecklist": [
+        "Keep composting and anaerobic digestion as parallel alternatives; no compost-to-digester chain.",
+        "Use landfill for waste disposal rather than sink, which is a data egress icon.",
+        "Use inventory for stock records and warehouse for the physical facility.",
+        "Keep the soil-amendment loop and prevention feedback visible.",
+        "Do not invent eligibility rules or present landfill as an environmentally preferred endpoint."
+      ],
+      "sourceFactStatus": "Public domain facts are separate from composed workflow relationships.",
+      "sources": [
+        {
+          "id": "EPA_FOOD",
+          "title": "EPA: Wasted Food Scale",
+          "url": "https://www.epa.gov/sustainable-management-food/wasted-food-scale",
+          "fact": "EPA prioritizes prevention, donation, and upcycling. Composting produces a soil amendment; anaerobic digestion produces biogas and digestate. Landfill is among the least preferred pathways. The ranking excludes economic and social factors."
+        },
+        {
+          "id": "EPA_MAP",
+          "title": "EPA: Excess Food Opportunities Map",
+          "url": "https://www.epa.gov/sciencematters/epas-excess-food-opportunities-map-national-tool-divert-excess-food-landfills",
+          "fact": "The map can connect businesses with potential donation recipients, compost operations, and anaerobic digestion facilities."
+        }
+      ],
+      "artifacts": "public-candidate/v3-integration/05-ops-food-recovery"
+    }
+  ],
+  "limitations": [
+    "One generation per selected synthetic document is a small regression sample, not a broad reliability estimate.",
+    "Costs are application estimates from provider token usage and application pricing; billing, hosting, payment costs, and currency conversion are excluded.",
+    "Fallback cost may be incomplete when the production provider cannot report the failed primary attempt. Failure costs are reported as a known lower bound.",
+    "Exact evidence text checks do not verify semantic support, causal direction, omissions, or scientific correctness. Human review is required.",
+    "Static geometry checks cover conservative node/label rectangles and routed paths, not a browser-rendered visual inspection or every animation frame.",
+    "Inputs are public-source-informed composed scenarios. Their exact workflow relationships are not verified descriptions of the source organizations.",
+    "The production function is called directly; hosted wallet, CAPTCHA, credit accounting, and deployment behavior are outside this run."
+  ]
+}

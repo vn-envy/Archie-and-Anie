@@ -1,10 +1,12 @@
 {
-  "count": 193,
+  "count": 385,
   "states": [
     "light",
     "dark",
     "light-active",
-    "dark-active"
+    "dark-active",
+    "mono-light",
+    "mono-dark"
   ],
   "icons": [
     {
@@ -38,16 +40,46 @@
       "family": "amber"
     },
     {
+      "id": "analogy",
+      "label": "Analogy",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "andon",
+      "label": "Andon / status light",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "angle",
+      "label": "Angle / geometry",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
       "id": "approval",
       "label": "Human approval",
       "group": "process",
       "family": "amber"
     },
     {
+      "id": "aquifer",
+      "label": "Aquifer / groundwater",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "assembly",
       "label": "Assembly line",
       "group": "operations",
       "family": "amber"
+    },
+    {
+      "id": "atom",
+      "label": "Atom",
+      "group": "physics",
+      "family": "teal"
     },
     {
       "id": "attach",
@@ -74,9 +106,39 @@
       "family": "violet"
     },
     {
+      "id": "beaker",
+      "label": "Beaker / solution",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "before_after",
+      "label": "Before / after",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
       "id": "benchmark",
       "label": "Benchmark / leaderboard",
       "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "bending",
+      "label": "Bending / press brake",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "biodiversity",
+      "label": "Biodiversity",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "bird",
+      "label": "Bird",
+      "group": "ecology",
       "family": "teal"
     },
     {
@@ -116,6 +178,18 @@
       "family": "violet"
     },
     {
+      "id": "burner",
+      "label": "Burner / heat",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "butterfly",
+      "label": "Butterfly / insect",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
       "id": "cache",
       "label": "Cache",
       "group": "architecture",
@@ -146,9 +220,39 @@
       "family": "amber"
     },
     {
+      "id": "carbon_sink",
+      "label": "Carbon sink",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
       "id": "cashflow",
       "label": "Cash flow",
       "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "casting",
+      "label": "Casting / mould fill",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "catalyst",
+      "label": "Catalyst",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "cause_effect",
+      "label": "Cause and effect",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "cell_division",
+      "label": "Cell division",
+      "group": "life_science",
       "family": "teal"
     },
     {
@@ -170,6 +274,12 @@
       "family": "violet"
     },
     {
+      "id": "circuit",
+      "label": "Circuit / current",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
       "id": "citation",
       "label": "Source citation",
       "group": "ai",
@@ -179,6 +289,12 @@
       "id": "clarify",
       "label": "Clarification",
       "group": "ai",
+      "family": "blue"
+    },
+    {
+      "id": "cleanroom",
+      "label": "Cleanroom",
+      "group": "manufacturing",
       "family": "blue"
     },
     {
@@ -200,16 +316,46 @@
       "family": "blue"
     },
     {
+      "id": "cloud",
+      "label": "Cloud",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "cluster",
       "label": "Cluster",
       "group": "architecture",
       "family": "violet"
     },
     {
+      "id": "cnc_mill",
+      "label": "CNC mill",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "coal",
+      "label": "Coal",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "coating",
+      "label": "Coating / paint",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "collector",
       "label": "Metrics collector",
       "group": "architecture",
       "family": "amber"
+    },
+    {
+      "id": "collision",
+      "label": "Collision / momentum",
+      "group": "physics",
+      "family": "teal"
     },
     {
       "id": "compare",
@@ -254,6 +400,12 @@
       "family": "amber"
     },
     {
+      "id": "concept_card",
+      "label": "Concept / definition",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
       "id": "consolidation",
       "label": "Memory consolidation",
       "group": "cognition",
@@ -272,10 +424,40 @@
       "family": "teal"
     },
     {
+      "id": "control_panel",
+      "label": "Control panel (PLC / HMI)",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "conversion",
       "label": "Conversion",
       "group": "growth",
       "family": "violet"
+    },
+    {
+      "id": "conveyor",
+      "label": "Conveyor",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "coral_reef",
+      "label": "Coral reef",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "crane",
+      "label": "Overhead crane",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "crop_field",
+      "label": "Crop field",
+      "group": "resources",
+      "family": "blue"
     },
     {
       "id": "cross_dock",
@@ -284,10 +466,34 @@
       "family": "amber"
     },
     {
+      "id": "crusher",
+      "label": "Crusher / mill",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "crystal",
+      "label": "Crystallisation",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "curing",
+      "label": "UV curing",
+      "group": "manufacturing",
+      "family": "violet"
+    },
+    {
       "id": "customer",
       "label": "Customer / user",
       "group": "growth",
       "family": "violet"
+    },
+    {
+      "id": "dam",
+      "label": "Dam / reservoir",
+      "group": "resources",
+      "family": "blue"
     },
     {
       "id": "dashboard",
@@ -308,6 +514,12 @@
       "family": "violet"
     },
     {
+      "id": "day_night",
+      "label": "Day and night",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "deal",
       "label": "Deal / contract",
       "group": "growth",
@@ -317,6 +529,12 @@
       "id": "debt",
       "label": "Debt / liability",
       "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "decay",
+      "label": "Decay / decomposition",
+      "group": "ecology",
       "family": "teal"
     },
     {
@@ -338,6 +556,36 @@
       "family": "violet"
     },
     {
+      "id": "deforestation",
+      "label": "Deforestation",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "deposition",
+      "label": "Deposition (CVD / PVD)",
+      "group": "manufacturing",
+      "family": "blue"
+    },
+    {
+      "id": "dice",
+      "label": "Dice / probability",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
+      "id": "dicing",
+      "label": "Wafer dicing",
+      "group": "manufacturing",
+      "family": "blue"
+    },
+    {
+      "id": "die_bond",
+      "label": "Die attach / chip packaging",
+      "group": "manufacturing",
+      "family": "blue"
+    },
+    {
       "id": "diff",
       "label": "Review changes",
       "group": "frontend",
@@ -350,15 +598,45 @@
       "family": "amber"
     },
     {
+      "id": "discussion",
+      "label": "Discussion / debate",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
       "id": "distill",
       "label": "Distillation",
       "group": "training",
       "family": "violet"
     },
     {
+      "id": "distillation",
+      "label": "Distillation / separation",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "dna",
+      "label": "DNA / genetics",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
       "id": "download",
       "label": "File download",
       "group": "frontend",
+      "family": "blue"
+    },
+    {
+      "id": "dune",
+      "label": "Dune / desert",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "earthquake",
+      "label": "Earthquake",
+      "group": "earth",
       "family": "blue"
     },
     {
@@ -368,10 +646,22 @@
       "family": "blue"
     },
     {
+      "id": "electrolysis",
+      "label": "Electrolysis",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
       "id": "embedding",
       "label": "Embedding",
       "group": "training",
       "family": "violet"
+    },
+    {
+      "id": "emissions",
+      "label": "Emissions",
+      "group": "resources",
+      "family": "blue"
     },
     {
       "id": "empty",
@@ -392,6 +682,12 @@
       "family": "teal"
     },
     {
+      "id": "energy",
+      "label": "Energy / bounce",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
       "id": "environment",
       "label": "Environment",
       "group": "agentic",
@@ -404,9 +700,33 @@
       "family": "teal"
     },
     {
+      "id": "equation",
+      "label": "Equation / algebra",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
+      "id": "equilibrium",
+      "label": "Equilibrium / reversible",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "erosion",
+      "label": "Erosion",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "escalation",
       "label": "Escalation",
       "group": "org",
+      "family": "blue"
+    },
+    {
+      "id": "etching",
+      "label": "Etching",
+      "group": "manufacturing",
       "family": "blue"
     },
     {
@@ -416,9 +736,21 @@
       "family": "amber"
     },
     {
+      "id": "example",
+      "label": "Example / instance",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
       "id": "expense",
       "label": "Expense / cost",
       "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "experiment",
+      "label": "Experiment / control",
+      "group": "research",
       "family": "teal"
     },
     {
@@ -434,10 +766,34 @@
       "family": "blue"
     },
     {
+      "id": "extinction",
+      "label": "Extinction",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "extruder",
+      "label": "Extruder",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "fanout",
       "label": "Fan-out",
       "group": "architecture",
       "family": "amber"
+    },
+    {
+      "id": "fastening",
+      "label": "Fastening / screwdriving",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "feedback_loop",
+      "label": "Feedback loop",
+      "group": "learning",
+      "family": "teal"
     },
     {
       "id": "file_access",
@@ -452,6 +808,12 @@
       "family": "blue"
     },
     {
+      "id": "finding",
+      "label": "Finding / result",
+      "group": "research",
+      "family": "teal"
+    },
+    {
       "id": "fine_tune",
       "label": "Fine-tuning",
       "group": "training",
@@ -464,10 +826,58 @@
       "family": "amber"
     },
     {
+      "id": "fish",
+      "label": "Fish",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "fishery",
+      "label": "Fishery",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "flashcard",
+      "label": "Flashcard / recall",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "flask",
+      "label": "Flask / colour change",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "flood",
+      "label": "Flood",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "flower",
+      "label": "Flower / bloom",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "food_chain",
+      "label": "Food chain / ecosystem",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
       "id": "forecast",
       "label": "Forecast",
       "group": "finance",
       "family": "teal"
+    },
+    {
+      "id": "forest",
+      "label": "Forest",
+      "group": "resources",
+      "family": "blue"
     },
     {
       "id": "forgetting",
@@ -476,10 +886,22 @@
       "family": "teal"
     },
     {
+      "id": "forklift",
+      "label": "Forklift",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "form",
       "label": "Form submission",
       "group": "frontend",
       "family": "blue"
+    },
+    {
+      "id": "fraction",
+      "label": "Fraction / proportion",
+      "group": "maths",
+      "family": "teal"
     },
     {
       "id": "function",
@@ -488,15 +910,39 @@
       "family": "violet"
     },
     {
+      "id": "fungus",
+      "label": "Fungus",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
       "id": "funnel",
       "label": "Marketing funnel",
       "group": "growth",
       "family": "violet"
     },
     {
+      "id": "furnace",
+      "label": "Furnace",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "gantt",
       "label": "Timeline / plan",
       "group": "org",
+      "family": "blue"
+    },
+    {
+      "id": "gas_piston",
+      "label": "Gas and piston / pressure",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
+      "id": "gas_supply",
+      "label": "Process gas supply",
+      "group": "manufacturing",
       "family": "blue"
     },
     {
@@ -506,9 +952,21 @@
       "family": "blue"
     },
     {
+      "id": "geothermal",
+      "label": "Geothermal",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
       "id": "gesture",
       "label": "Gesture",
       "group": "frontend",
+      "family": "blue"
+    },
+    {
+      "id": "glacier",
+      "label": "Glacier / ice melt",
+      "group": "earth",
       "family": "blue"
     },
     {
@@ -524,10 +982,46 @@
       "family": "violet"
     },
     {
+      "id": "graph_curve",
+      "label": "Graph / function",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
+      "id": "greenhouse",
+      "label": "Greenhouse",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "grinding",
+      "label": "Grinding / polishing",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "handoff",
       "label": "Agent handoff",
       "group": "ai",
       "family": "violet"
+    },
+    {
+      "id": "harvest",
+      "label": "Harvest",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "heart",
+      "label": "Heart / circulation",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
+      "id": "heat_treat",
+      "label": "Heat treatment / oven",
+      "group": "manufacturing",
+      "family": "amber"
     },
     {
       "id": "hiring",
@@ -536,10 +1030,46 @@
       "family": "blue"
     },
     {
+      "id": "hopper",
+      "label": "Hopper / raw material feed",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "hydro_power",
+      "label": "Hydro power",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "hypothesis",
+      "label": "Hypothesis",
+      "group": "research",
+      "family": "teal"
+    },
+    {
+      "id": "idea",
+      "label": "Idea / insight",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "inclined_plane",
+      "label": "Inclined plane",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
       "id": "ingest",
       "label": "Ingest endpoint",
       "group": "architecture",
       "family": "blue"
+    },
+    {
+      "id": "injection_mold",
+      "label": "Injection moulding",
+      "group": "manufacturing",
+      "family": "amber"
     },
     {
       "id": "inventory",
@@ -560,6 +1090,18 @@
       "family": "teal"
     },
     {
+      "id": "irrigation",
+      "label": "Irrigation",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "kanban",
+      "label": "Kanban board",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "keyboard",
       "label": "Keyboard shortcut",
       "group": "frontend",
@@ -572,9 +1114,45 @@
       "family": "blue"
     },
     {
+      "id": "lab_notebook",
+      "label": "Lab notebook",
+      "group": "research",
+      "family": "teal"
+    },
+    {
+      "id": "ladle",
+      "label": "Ladle / pour",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "lake",
+      "label": "Lake",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "landfill",
+      "label": "Landfill / waste",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "laser_cut",
+      "label": "Laser cutter",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "last_mile",
       "label": "Last mile / delivery",
       "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "lathe",
+      "label": "Lathe / turning",
+      "group": "manufacturing",
       "family": "amber"
     },
     {
@@ -596,9 +1174,27 @@
       "family": "violet"
     },
     {
+      "id": "lecture",
+      "label": "Lecture / teacher",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
       "id": "ledger",
       "label": "Ledger / accounting",
       "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "lens",
+      "label": "Lens / focus",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
+      "id": "lever",
+      "label": "Lever / torque",
+      "group": "physics",
       "family": "teal"
     },
     {
@@ -608,10 +1204,34 @@
       "family": "violet"
     },
     {
+      "id": "lightning",
+      "label": "Storm / lightning",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "line_haul",
       "label": "Line haul / freight",
       "group": "operations",
       "family": "amber"
+    },
+    {
+      "id": "literature_review",
+      "label": "Literature review",
+      "group": "research",
+      "family": "teal"
+    },
+    {
+      "id": "lithography",
+      "label": "Lithography",
+      "group": "manufacturing",
+      "family": "blue"
+    },
+    {
+      "id": "livestock",
+      "label": "Livestock / pasture",
+      "group": "resources",
+      "family": "blue"
     },
     {
       "id": "load_balancer",
@@ -626,9 +1246,27 @@
       "family": "teal"
     },
     {
+      "id": "logging",
+      "label": "Logging / timber",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
       "id": "long_context",
       "label": "Long context",
       "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "magnet",
+      "label": "Magnet / field",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
+      "id": "mastery_steps",
+      "label": "Mastery / levels",
+      "group": "learning",
       "family": "teal"
     },
     {
@@ -650,9 +1288,51 @@
       "family": "teal"
     },
     {
+      "id": "mentor",
+      "label": "Mentor / tutor",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
       "id": "merge",
       "label": "Join / merge",
       "group": "process",
+      "family": "amber"
+    },
+    {
+      "id": "metrology",
+      "label": "Metrology (CMM)",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "microscope",
+      "label": "Microscope",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
+      "id": "migration",
+      "label": "Migration",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "mine",
+      "label": "Mine",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "misconception",
+      "label": "Misconception / correction",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "mixer",
+      "label": "Mixer",
+      "group": "manufacturing",
       "family": "amber"
     },
     {
@@ -668,6 +1348,24 @@
       "family": "violet"
     },
     {
+      "id": "molecule",
+      "label": "Molecule",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "moon",
+      "label": "Moon / phases",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "mountain",
+      "label": "Mountain",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "multimodal",
       "label": "Multimodal input",
       "group": "frontend",
@@ -680,10 +1378,58 @@
       "family": "blue"
     },
     {
+      "id": "nest",
+      "label": "Nest / hatching",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "neuron",
+      "label": "Neuron / signal",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
+      "id": "number_line",
+      "label": "Number line / counting",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
+      "id": "observation",
+      "label": "Observation / record",
+      "group": "research",
+      "family": "teal"
+    },
+    {
       "id": "observe",
       "label": "Observation",
       "group": "ai",
       "family": "amber"
+    },
+    {
+      "id": "offshore_rig",
+      "label": "Offshore rig / gas",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "oil_well",
+      "label": "Oil well",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "operator",
+      "label": "Operator / workstation",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "orbit",
+      "label": "Orbit / gravity",
+      "group": "physics",
+      "family": "teal"
     },
     {
       "id": "orchestrator",
@@ -692,10 +1438,22 @@
       "family": "amber"
     },
     {
+      "id": "ore",
+      "label": "Ore / minerals",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
       "id": "packaging",
       "label": "Packaging",
       "group": "operations",
       "family": "amber"
+    },
+    {
+      "id": "paper",
+      "label": "Paper / manuscript",
+      "group": "research",
+      "family": "teal"
     },
     {
       "id": "parallel",
@@ -710,6 +1468,42 @@
       "family": "blue"
     },
     {
+      "id": "peer_review",
+      "label": "Peer review",
+      "group": "research",
+      "family": "teal"
+    },
+    {
+      "id": "pendulum",
+      "label": "Pendulum / oscillation",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
+      "id": "periodic_table",
+      "label": "Periodic table / element",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "petri_dish",
+      "label": "Petri dish / culture",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
+      "id": "ph_indicator",
+      "label": "pH indicator",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "photosynthesis",
+      "label": "Photosynthesis",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
       "id": "pipeline",
       "label": "Build / delivery",
       "group": "architecture",
@@ -722,10 +1516,46 @@
       "family": "violet"
     },
     {
+      "id": "plant_growth",
+      "label": "Plant growth",
+      "group": "life_science",
+      "family": "teal"
+    },
+    {
       "id": "plugin",
       "label": "Plugin / extension",
       "group": "architecture",
       "family": "violet"
+    },
+    {
+      "id": "pollination",
+      "label": "Pollination",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "poster",
+      "label": "Poster session",
+      "group": "research",
+      "family": "teal"
+    },
+    {
+      "id": "powder_bed",
+      "label": "Powder bed (SLS / SLM)",
+      "group": "manufacturing",
+      "family": "violet"
+    },
+    {
+      "id": "practice_loop",
+      "label": "Practice loop",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "press",
+      "label": "Press / stamping",
+      "group": "manufacturing",
+      "family": "amber"
     },
     {
       "id": "preview",
@@ -737,6 +1567,18 @@
       "id": "pricing",
       "label": "Pricing",
       "group": "finance",
+      "family": "teal"
+    },
+    {
+      "id": "printer_3d",
+      "label": "3D printer (FDM)",
+      "group": "manufacturing",
+      "family": "violet"
+    },
+    {
+      "id": "prism",
+      "label": "Prism / dispersion",
+      "group": "physics",
       "family": "teal"
     },
     {
@@ -758,9 +1600,45 @@
       "family": "teal"
     },
     {
+      "id": "projectile",
+      "label": "Projectile motion",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
+      "id": "proof",
+      "label": "Proof",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
+      "id": "protected_area",
+      "label": "Protected area / conservation",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "pulley",
+      "label": "Pulley",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
       "id": "quality",
       "label": "Quality inspection",
       "group": "operations",
+      "family": "amber"
+    },
+    {
+      "id": "quarry",
+      "label": "Quarry",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "quench",
+      "label": "Quench / cooling",
+      "group": "manufacturing",
       "family": "amber"
     },
     {
@@ -776,6 +1654,18 @@
       "family": "amber"
     },
     {
+      "id": "quiz",
+      "label": "Quiz / assessment",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "rain",
+      "label": "Rain",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "rating",
       "label": "Rating / feedback",
       "group": "growth",
@@ -786,6 +1676,18 @@
       "label": "Reach / audience",
       "group": "growth",
       "family": "violet"
+    },
+    {
+      "id": "reaction",
+      "label": "Reaction A + B → AB",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "reactor",
+      "label": "Reactor / vessel",
+      "group": "manufacturing",
+      "family": "blue"
     },
     {
       "id": "reasoning",
@@ -830,6 +1732,12 @@
       "family": "blue"
     },
     {
+      "id": "replication",
+      "label": "Replication",
+      "group": "research",
+      "family": "teal"
+    },
+    {
       "id": "reserve",
       "label": "Cash reserve / balance",
       "group": "finance",
@@ -866,10 +1774,28 @@
       "family": "blue"
     },
     {
+      "id": "river",
+      "label": "River",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "rlhf",
       "label": "RLHF",
       "group": "training",
       "family": "violet"
+    },
+    {
+      "id": "robot_arm",
+      "label": "Robot arm",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "rolling_mill",
+      "label": "Rolling mill",
+      "group": "manufacturing",
+      "family": "amber"
     },
     {
       "id": "runtime",
@@ -882,6 +1808,12 @@
       "label": "Safety check",
       "group": "ai",
       "family": "blue"
+    },
+    {
+      "id": "sample",
+      "label": "Sample / sampling",
+      "group": "research",
+      "family": "teal"
     },
     {
       "id": "sandbox",
@@ -900,6 +1832,18 @@
       "label": "Data model",
       "group": "architecture",
       "family": "teal"
+    },
+    {
+      "id": "score",
+      "label": "Score / progress",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "scrap",
+      "label": "Scrap / recycling",
+      "group": "manufacturing",
+      "family": "amber"
     },
     {
       "id": "scraper",
@@ -926,10 +1870,22 @@
       "family": "teal"
     },
     {
+      "id": "seasons",
+      "label": "Seasons",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
       "id": "security",
       "label": "Identity / policy",
       "group": "architecture",
       "family": "blue"
+    },
+    {
+      "id": "seeds",
+      "label": "Seeds / dispersal",
+      "group": "ecology",
+      "family": "teal"
     },
     {
       "id": "segment",
@@ -950,6 +1906,18 @@
       "family": "teal"
     },
     {
+      "id": "sensor",
+      "label": "Sensor / detection",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "sequence",
+      "label": "Sequence / pattern",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
       "id": "service",
       "label": "Service",
       "group": "architecture",
@@ -962,10 +1930,28 @@
       "family": "blue"
     },
     {
+      "id": "silo",
+      "label": "Silo / bulk store",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
       "id": "sink",
       "label": "Sink / egress",
       "group": "architecture",
       "family": "teal"
+    },
+    {
+      "id": "snow",
+      "label": "Snow",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "solar_panel",
+      "label": "Solar panel",
+      "group": "resources",
+      "family": "blue"
     },
     {
       "id": "sourcing",
@@ -978,6 +1964,18 @@
       "label": "Spawn sub-agent",
       "group": "agentic",
       "family": "amber"
+    },
+    {
+      "id": "spool",
+      "label": "Filament spool / feedstock",
+      "group": "manufacturing",
+      "family": "violet"
+    },
+    {
+      "id": "spring_mass",
+      "label": "Spring and mass",
+      "group": "physics",
+      "family": "teal"
     },
     {
       "id": "start",
@@ -1010,6 +2008,12 @@
       "family": "amber"
     },
     {
+      "id": "strata",
+      "label": "Strata / geology",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "strategy",
       "label": "Strategy / direction",
       "group": "org",
@@ -1028,10 +2032,22 @@
       "family": "teal"
     },
     {
+      "id": "sun",
+      "label": "Sun / sunlight",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "supplier",
       "label": "Supplier / factory",
       "group": "operations",
       "family": "amber"
+    },
+    {
+      "id": "survey",
+      "label": "Survey",
+      "group": "research",
+      "family": "teal"
     },
     {
       "id": "swarm",
@@ -1040,9 +2056,21 @@
       "family": "amber"
     },
     {
+      "id": "symmetry",
+      "label": "Symmetry / reflection",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
       "id": "synthetic_data",
       "label": "Synthetic data",
       "group": "cognition",
+      "family": "teal"
+    },
+    {
+      "id": "talk",
+      "label": "Talk / presentation",
+      "group": "research",
       "family": "teal"
     },
     {
@@ -1058,9 +2086,33 @@
       "family": "blue"
     },
     {
+      "id": "test_tubes",
+      "label": "Test tubes / samples",
+      "group": "chemistry",
+      "family": "teal"
+    },
+    {
+      "id": "thermometer",
+      "label": "Thermometer / temperature",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
+      "id": "tide",
+      "label": "Tide / shore",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
       "id": "timeseries",
       "label": "Time-series store",
       "group": "architecture",
+      "family": "teal"
+    },
+    {
+      "id": "titration",
+      "label": "Titration",
+      "group": "chemistry",
       "family": "teal"
     },
     {
@@ -1106,6 +2158,12 @@
       "family": "violet"
     },
     {
+      "id": "tree",
+      "label": "Tree / growth",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
       "id": "undo",
       "label": "Undo / restore",
       "group": "frontend",
@@ -1118,15 +2176,51 @@
       "family": "blue"
     },
     {
+      "id": "valve",
+      "label": "Valve / flow control",
+      "group": "manufacturing",
+      "family": "blue"
+    },
+    {
+      "id": "vector",
+      "label": "Vector",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
       "id": "vector_store",
       "label": "Vector store",
       "group": "cognition",
       "family": "teal"
     },
     {
+      "id": "venn",
+      "label": "Venn / sets",
+      "group": "maths",
+      "family": "teal"
+    },
+    {
       "id": "voice",
       "label": "Voice input",
       "group": "frontend",
+      "family": "blue"
+    },
+    {
+      "id": "volcano",
+      "label": "Volcano",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "wafer",
+      "label": "Wafer",
+      "group": "manufacturing",
+      "family": "blue"
+    },
+    {
+      "id": "wafer_test",
+      "label": "Wafer test / probe",
+      "group": "manufacturing",
       "family": "blue"
     },
     {
@@ -1142,9 +2236,63 @@
       "family": "amber"
     },
     {
+      "id": "water_cycle",
+      "label": "Water cycle",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "waterfall",
+      "label": "Waterfall",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "wave",
+      "label": "Wave",
+      "group": "physics",
+      "family": "teal"
+    },
+    {
       "id": "wearable",
       "label": "Wearable interface",
       "group": "frontend",
+      "family": "blue"
+    },
+    {
+      "id": "welding",
+      "label": "Welding",
+      "group": "manufacturing",
+      "family": "amber"
+    },
+    {
+      "id": "well",
+      "label": "Well / water supply",
+      "group": "resources",
+      "family": "blue"
+    },
+    {
+      "id": "wetland",
+      "label": "Wetland",
+      "group": "ecology",
+      "family": "teal"
+    },
+    {
+      "id": "whiteboard",
+      "label": "Whiteboard / explanation",
+      "group": "learning",
+      "family": "teal"
+    },
+    {
+      "id": "wind",
+      "label": "Wind",
+      "group": "earth",
+      "family": "blue"
+    },
+    {
+      "id": "wind_turbine",
+      "label": "Wind turbine",
+      "group": "resources",
       "family": "blue"
     },
     {
@@ -1164,6 +2312,12 @@
       "label": "World model / simulation",
       "group": "cognition",
       "family": "teal"
+    },
+    {
+      "id": "zoom_scale",
+      "label": "Zoom / scale",
+      "group": "learning",
+      "family": "teal"
     }
   ],
   "groups": [
@@ -1177,6 +2331,16 @@
     "operations",
     "growth",
     "org",
-    "cognition"
+    "cognition",
+    "manufacturing",
+    "physics",
+    "chemistry",
+    "life_science",
+    "maths",
+    "learning",
+    "research",
+    "earth",
+    "resources",
+    "ecology"
   ]
 }

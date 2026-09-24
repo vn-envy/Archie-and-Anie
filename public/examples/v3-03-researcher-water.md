@@ -1,0 +1,5 @@
+# Watershed study: lab titration and public sensor records to a paper
+
+This is a composed benchmark scenario grounded in public domain sources.
+
+The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.

@@ -1,0 +1,289 @@
+{
+  "architecture": {
+    "title": "Watershed study: titration and sensor records to a paper",
+    "summary": "Field titration and USGS sensor records join in a study dataset, feed a variable graph and a cautious finding, then a draft paper through peer review and revision.",
+    "nodes": [
+      {
+        "id": "field_staff",
+        "label": "Field sampling staff",
+        "kind": "external",
+        "icon": "operator",
+        "description": "Field staff collect river-water samples in labeled laboratory tubes.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "samples",
+        "label": "Labeled water samples",
+        "kind": "external",
+        "icon": "test_tubes",
+        "description": "Labeled laboratory tubes holding the river-water samples.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "titration",
+        "label": "Alkalinity titration",
+        "kind": "pipeline",
+        "icon": "titration",
+        "description": "Alkalinity titration performed on each water sample.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "notebook",
+        "label": "Lab notebook records",
+        "kind": "storage",
+        "icon": "lab_notebook",
+        "description": "Lab notebook recording titration methods and results.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "usgs_api",
+        "label": "USGS Water Data API",
+        "kind": "external",
+        "icon": "external",
+        "description": "Public API serving continuous-monitoring records for the watershed.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "ingestion",
+        "label": "Research ingestion service",
+        "kind": "service",
+        "icon": "ingest",
+        "description": "Research service that reads public monitoring records from the API.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "dataset",
+        "label": "Study dataset",
+        "kind": "database",
+        "icon": "database",
+        "description": "Study dataset joining both lanes, keeping time, site, units and method.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "graph",
+        "label": "Variable comparison graph",
+        "kind": "pipeline",
+        "icon": "graph_curve",
+        "description": "Graph comparing the measured variables across sites and times.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "finding",
+        "label": "Cautious finding",
+        "kind": "pipeline",
+        "icon": "finding",
+        "description": "Cautiously worded finding supported by the comparison.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "citations",
+        "label": "Method and data citations",
+        "kind": "external",
+        "icon": "citation",
+        "description": "Citations for the titration methods and the public data sources.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "paper",
+        "label": "Draft paper",
+        "kind": "pipeline",
+        "icon": "paper",
+        "description": "Draft study paper written by the research team.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "peer_review",
+        "label": "Peer review",
+        "kind": "pipeline",
+        "icon": "peer_review",
+        "description": "Peer review of the submitted watershed study manuscript.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      },
+      {
+        "id": "revision",
+        "label": "Paper revision",
+        "kind": "pipeline",
+        "icon": "retry",
+        "description": "Revision of the paper in response to review comments.",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_collect",
+        "source": "field_staff",
+        "target": "samples",
+        "label": "collects labeled water samples",
+        "kind": "transfer",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_titrate",
+        "source": "samples",
+        "target": "titration",
+        "label": "sample taken for titration",
+        "kind": "transfer",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_record",
+        "source": "titration",
+        "target": "notebook",
+        "label": "methods and results recorded",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_lab_join",
+        "source": "notebook",
+        "target": "dataset",
+        "label": "lab lane entries joined",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_api_read",
+        "source": "usgs_api",
+        "target": "ingestion",
+        "label": "public monitoring records",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_api_join",
+        "source": "ingestion",
+        "target": "dataset",
+        "label": "continuous records ingested",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_analyse",
+        "source": "dataset",
+        "target": "graph",
+        "label": "measured variables compared",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_find",
+        "source": "graph",
+        "target": "finding",
+        "label": "supports cautious finding",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_write",
+        "source": "finding",
+        "target": "paper",
+        "label": "finding written into draft",
+        "kind": "storage",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_cite",
+        "source": "citations",
+        "target": "paper",
+        "label": "citations attached",
+        "kind": "event",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_submit",
+        "source": "paper",
+        "target": "peer_review",
+        "label": "submitted for peer review",
+        "kind": "event",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_comments",
+        "source": "peer_review",
+        "target": "revision",
+        "label": "review comments return",
+        "kind": "event",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      },
+      {
+        "id": "e_resubmit",
+        "source": "revision",
+        "target": "paper",
+        "label": "revised paper returned",
+        "kind": "event",
+        "evidence": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+        "inferred": false
+      }
+    ],
+    "boundaries": [],
+    "flows": [
+      {
+        "id": "flow_lab_to_review",
+        "label": "Lab lane to peer review",
+        "description": "Field staff collect tubes, titration results go into the notebook and dataset, the graph yields a cautious finding, and the draft paper goes to peer review.",
+        "edgeIds": [
+          "e_collect",
+          "e_titrate",
+          "e_record",
+          "e_lab_join",
+          "e_analyse",
+          "e_find",
+          "e_write",
+          "e_submit"
+        ]
+      },
+      {
+        "id": "flow_public_lane",
+        "label": "Public sensor lane into the dataset",
+        "description": "The ingestion service reads public monitoring records from the USGS API and loads them into the study dataset for comparison.",
+        "edgeIds": [
+          "e_api_read",
+          "e_api_join",
+          "e_analyse"
+        ]
+      },
+      {
+        "id": "flow_revision_loop",
+        "label": "Peer review revision loop",
+        "description": "The submitted paper is reviewed, comments return as a revision, and the revised paper comes back to the paper.",
+        "edgeIds": [
+          "e_submit",
+          "e_comments",
+          "e_resubmit"
+        ]
+      }
+    ],
+    "notes": [
+      "Composed benchmark scenario grounded in public-domain sources; no measured result is asserted.",
+      "Alkalinity and pH are kept as distinct measurements, as the source requires.",
+      "The paper node stands in for the research team's drafting work; no separate team actor is drawn.",
+      "The USGS Water Data API is an external data source; peer review and publication belong to the study workflow, not the API.",
+      "Ingestion, dataset, graph and finding flow as data records; submission, review return and resubmission are shown as handover events.",
+      "No region or boundary is named in the source, so no boundary is drawn."
+    ]
+  },
+  "source": "",
+  "provider": "deepseek-typesafe",
+  "usage": {
+    "model": "deepseek-flash",
+    "inputTokens": 13189,
+    "cachedTokens": 12800,
+    "outputTokens": 6845,
+    "costUsd": 0.00420375,
+    "latencyMs": 30268,
+    "attempts": 1,
+    "softenedEdges": 0
+  }
+}

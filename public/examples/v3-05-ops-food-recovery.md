@@ -1,0 +1,5 @@
+# Retail food recovery: a branching operations plan
+
+This is a composed benchmark scenario grounded in public domain sources.
+
+A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.

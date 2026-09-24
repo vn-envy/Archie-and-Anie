@@ -2,7 +2,7 @@ import {iconIds,type IconId} from './icon-catalog.ts';
 /** The eight component roles and the four connection kinds. Exported as values because the
  *  schema, the validator and the verification layer must all enumerate exactly the same set. */
 export const KINDS=['client','service','database','queue','storage','external','pipeline','security'] as const;
-export const EDGE_KINDS=['request','event','dependency','storage'] as const;
+export const EDGE_KINDS=['request','event','dependency','storage','transfer'] as const;
 export type Kind = (typeof KINDS)[number];
 export type Node = {id:string;label:string;kind:Kind;icon?:IconId;description:string;evidence:string};
 export type Edge = {id:string;source:string;target:string;label:string;kind:(typeof EDGE_KINDS)[number];evidence:string;inferred:boolean};

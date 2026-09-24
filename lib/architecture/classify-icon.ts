@@ -4,6 +4,9 @@ import type {IconId} from './icon-catalog';
  * create components or relationships. The editor can override the saved result. */
 export function classifyIcon(n:Node):IconId{
  const label=n.label.toLowerCase(),description=n.description.toLowerCase();
+ if(n.icon==='learn'&&/\b(student|students|classroom|school class|student class)\b/.test(label)&&!/\b(model|neural|machine|training data)\b/.test(label))return 'team';
+ // Subject-specific choices outrank software keywords (e.g. a carbon sink or field observation).
+ if(n.icon&&!['client','service','database','storage','external','plugin','runtime','scraper'].includes(n.icon))return n.icon;
  // A procedural macro transforms code; it is not a runtime plugin.
  if(/\b(codegen|compiler|macros?)\b/.test(label))return 'compiler';
  if(/\b(bundler|ci\/cd|build pipeline|deployment pipeline)\b/.test(label))return 'pipeline';

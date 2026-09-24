@@ -1,0 +1,325 @@
+{
+  "architecture": {
+    "title": "Factory emissions inventory and reduction proposal",
+    "summary": "Three activity records feed an emissions dataset and scope calculations summarized on a board dashboard that informs an approval-gated solar and wind proposal, with a separate forecast.",
+    "nodes": [
+      {
+        "id": "fuel_records",
+        "label": "On-site fuel records",
+        "kind": "storage",
+        "icon": "burner",
+        "description": "Labeled activity record of on-site fuel use with its inventory boundary.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "power_invoices",
+        "label": "Electricity invoices",
+        "kind": "storage",
+        "icon": "invoice",
+        "description": "Labeled activity record of purchased electricity invoices.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "freight_records",
+        "label": "Freight activity records",
+        "kind": "storage",
+        "icon": "line_haul",
+        "description": "Labeled activity record of contracted freight activity.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "emissions_dataset",
+        "label": "Emissions dataset",
+        "kind": "database",
+        "icon": "dataset",
+        "description": "Dataset holding each activity record with its source and inventory boundary.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "direct_calc",
+        "label": "Direct emissions calc",
+        "kind": "service",
+        "icon": "emissions",
+        "description": "Calculates the direct emissions scope from the dataset.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "energy_calc",
+        "label": "Purchased-energy calc",
+        "kind": "service",
+        "icon": "emissions",
+        "description": "Calculates the purchased-energy emissions scope from the dataset.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "valuechain_calc",
+        "label": "Value-chain calc",
+        "kind": "service",
+        "icon": "emissions",
+        "description": "Calculates the value-chain emissions scope from the dataset.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "board_dashboard",
+        "label": "Board dashboard",
+        "kind": "service",
+        "icon": "dashboard",
+        "description": "Summarizes the three emissions scope results for the board.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "proposal",
+        "label": "Reduction proposal",
+        "kind": "service",
+        "icon": "budget",
+        "description": "Budget proposal for on-site solar and a wind-electricity purchase option.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "approval_gate",
+        "label": "Board approval gate",
+        "kind": "service",
+        "icon": "approval",
+        "description": "Board gate deciding whether the proposed investments proceed.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "solar_option",
+        "label": "Solar installation",
+        "kind": "pipeline",
+        "icon": "solar_panel",
+        "description": "Proposed on-site solar installation, pending board approval.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "wind_option",
+        "label": "Wind purchase option",
+        "kind": "pipeline",
+        "icon": "wind_turbine",
+        "description": "Proposed wind-electricity purchase option, pending board approval.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      },
+      {
+        "id": "post_forecast",
+        "label": "Post-change forecast",
+        "kind": "service",
+        "icon": "forecast",
+        "description": "Estimated future emissions after approved changes, kept apart from measured inventory.",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_fuel_ds",
+        "source": "fuel_records",
+        "target": "emissions_dataset",
+        "label": "recorded with boundary",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_power_ds",
+        "source": "power_invoices",
+        "target": "emissions_dataset",
+        "label": "recorded with boundary",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_freight_ds",
+        "source": "freight_records",
+        "target": "emissions_dataset",
+        "label": "recorded with boundary",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_ds_direct",
+        "source": "emissions_dataset",
+        "target": "direct_calc",
+        "label": "feeds direct calc",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_ds_energy",
+        "source": "emissions_dataset",
+        "target": "energy_calc",
+        "label": "feeds energy calc",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_ds_value",
+        "source": "emissions_dataset",
+        "target": "valuechain_calc",
+        "label": "feeds value-chain calc",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_direct_dash",
+        "source": "direct_calc",
+        "target": "board_dashboard",
+        "label": "summarized on dashboard",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_energy_dash",
+        "source": "energy_calc",
+        "target": "board_dashboard",
+        "label": "summarized on dashboard",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_value_dash",
+        "source": "valuechain_calc",
+        "target": "board_dashboard",
+        "label": "summarized on dashboard",
+        "kind": "storage",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_dash_prop",
+        "source": "board_dashboard",
+        "target": "proposal",
+        "label": "informs proposal",
+        "kind": "event",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_prop_appr",
+        "source": "proposal",
+        "target": "approval_gate",
+        "label": "investments reviewed",
+        "kind": "event",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_appr_solar",
+        "source": "approval_gate",
+        "target": "solar_option",
+        "label": "approved investment proceeds",
+        "kind": "event",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_appr_wind",
+        "source": "approval_gate",
+        "target": "wind_option",
+        "label": "approved option proceeds",
+        "kind": "event",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": false
+      },
+      {
+        "id": "e_solar_fc",
+        "source": "solar_option",
+        "target": "post_forecast",
+        "label": "change enters forecast",
+        "kind": "event",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": true
+      },
+      {
+        "id": "e_wind_fc",
+        "source": "wind_option",
+        "target": "post_forecast",
+        "label": "change enters forecast",
+        "kind": "event",
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+        "inferred": true
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "inventory",
+        "label": "Emissions inventory",
+        "parent": "",
+        "nodeIds": [
+          "fuel_records",
+          "power_invoices",
+          "freight_records",
+          "emissions_dataset",
+          "direct_calc",
+          "energy_calc",
+          "valuechain_calc",
+          "board_dashboard"
+        ],
+        "evidence": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero."
+      }
+    ],
+    "flows": [
+      {
+        "id": "flow_fuel",
+        "label": "Fuel record to post-change forecast",
+        "description": "On-site fuel use is recorded with its boundary, becomes the direct-emissions figure, informs the board proposal, passes the approval gate and enters the post-change forecast.",
+        "edgeIds": [
+          "e_fuel_ds",
+          "e_ds_direct",
+          "e_direct_dash",
+          "e_dash_prop",
+          "e_prop_appr",
+          "e_appr_solar",
+          "e_solar_fc"
+        ]
+      },
+      {
+        "id": "flow_power",
+        "label": "Electricity invoices to wind option",
+        "description": "Purchased electricity invoices feed the purchased-energy calculation and dashboard, then the proposal, board gate and the approved wind purchase option that enters the forecast.",
+        "edgeIds": [
+          "e_power_ds",
+          "e_ds_energy",
+          "e_energy_dash",
+          "e_dash_prop",
+          "e_prop_appr",
+          "e_appr_wind",
+          "e_wind_fc"
+        ]
+      },
+      {
+        "id": "flow_freight",
+        "label": "Freight to value-chain dashboard view",
+        "description": "Contracted freight activity is recorded, calculated as value-chain emissions and summarized on the board dashboard without claiming offset.",
+        "edgeIds": [
+          "e_freight_ds",
+          "e_ds_value",
+          "e_value_dash"
+        ]
+      }
+    ],
+    "notes": [
+      "The source is a composed benchmark scenario given as a single narrative line, so several nodes share the same evidence line.",
+      "Proposal and forecast are kept outside the inventory boundary, as the document requires; the boundary groups records, dataset, scope calculations and dashboard.",
+      "Forecast scenario edges are drawn forward from the approved changes; their direction is an interpretation and marked inferred.",
+      "No claim is made that solar, wind or any offset cancels freight emissions or proves net zero."
+    ]
+  },
+  "source": "",
+  "provider": "deepseek-typesafe",
+  "usage": {
+    "model": "deepseek-flash",
+    "inputTokens": 13162,
+    "cachedTokens": 12800,
+    "outputTokens": 10656,
+    "costUsd": 0.0064862999999999995,
+    "latencyMs": 44474,
+    "attempts": 1,
+    "softenedEdges": 0
+  }
+}

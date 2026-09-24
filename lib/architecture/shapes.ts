@@ -15,13 +15,14 @@ export function visualKind(n:Node):Kind{
 export function rawIconShape(id:import('./icon-catalog').IconId,_color:string,_secondary:string,dark:boolean,active=false):string{
  return isometryShape(id,dark,active);
 }
-export function iconShape(id:import('./icon-catalog').IconId,_color:string,_secondary:string,dark:boolean,active=false,animated=false,speed=1):string{
- return isometryShape(id,dark,active,animated,speed);
+export function iconShape(id:import('./icon-catalog').IconId,_color:string,_secondary:string,dark:boolean,active=false,animated=false,speed=1,mono=false):string{
+ return isometryShape(id,dark,active,animated,speed,mono);
 }
 export function shape(kind:Kind,color:string,dark:boolean,active=false,secondary=color){return iconShape(kind,color,secondary,dark,active);}
-export const packetRoles={request:{color:'#357ac9',label:'Request · sphere'},event:{color:'#bd7d24',label:'Event · diamond'},storage:{color:'#208c8c',label:'Data · document'},dependency:{color:'#8060c9',label:'Dependency · ring'}};
+export const packetRoles={request:{color:'#357ac9',label:'Request · sphere'},event:{color:'#bd7d24',label:'Event · diamond'},storage:{color:'#208c8c',label:'Data · document'},dependency:{color:'#8060c9',label:'Dependency · ring'},transfer:{color:'#bd7d24',label:'Material / energy · cube'}};
 export function packetShape(kind:Edge['kind']){
  const c=packetRoles[kind].color;
+ if(kind==='transfer')return `<path d="M0-8 7-4V4L0 8-7 4V-4Z" fill="${c}" stroke="white" stroke-width="1.3"/><path d="M-7-4 0 0 7-4M0 0V8" fill="none" stroke="white" stroke-width="1.1"/>`;
  if(kind==='event')return `<path d="M0-8 8 0 0 8-8 0Z" fill="${c}" stroke="white" stroke-width="1.5"/>`;
  if(kind==='storage')return `<path d="M-6-8H2L7-3V8H-6Z" fill="${c}" stroke="white" stroke-width="1.4"/><path d="M2-8v5h5M-3 1h6M-3 4h6" fill="none" stroke="white"/>`;
  if(kind==='dependency')return `<circle r="6" fill="white" stroke="${c}" stroke-width="3"/><circle r="1.5" fill="${c}"/>`;

@@ -1,0 +1,288 @@
+{
+  "architecture": {
+    "title": "Powder-bed fusion quality with AI review loop",
+    "summary": "Parts from a powder-bed fusion machine pass metrology and quality inspection for release or scrap, while sensor data feeds an advisory defect model whose evaluation a human operator reviews to revise machine settings.",
+    "nodes": [
+      {
+        "id": "n_machine",
+        "label": "Powder-bed fusion machine",
+        "kind": "pipeline",
+        "icon": "powder_bed",
+        "description": "Prints metal parts by powder-bed fusion and runs subsequent prints.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_metrology",
+        "label": "Dimensional metrology",
+        "kind": "pipeline",
+        "icon": "metrology",
+        "description": "Measures finished parts for dimensional accuracy.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_quality",
+        "label": "Goods-quality inspection",
+        "kind": "pipeline",
+        "icon": "quality",
+        "description": "Inspects finished parts and produces the goods-quality result.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_release",
+        "label": "Release decision",
+        "kind": "pipeline",
+        "icon": "decision",
+        "description": "Sends accepted parts to packaging and rejected parts to scrap.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_packaging",
+        "label": "Packaging",
+        "kind": "pipeline",
+        "icon": "packaging",
+        "description": "Packs accepted parts for dispatch.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_scrap",
+        "label": "Scrap bin",
+        "kind": "pipeline",
+        "icon": "scrap",
+        "description": "Collects rejected parts as scrap.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_sensors",
+        "label": "Process sensors",
+        "kind": "pipeline",
+        "icon": "sensor",
+        "description": "Measure machine process conditions while the machine operates.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_collector",
+        "label": "Telemetry collector",
+        "kind": "service",
+        "icon": "collector",
+        "description": "Receives process measurements from the machine sensors.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_dataset",
+        "label": "Labeled training dataset",
+        "kind": "database",
+        "icon": "dataset",
+        "description": "Stores collected measurements as labeled training data.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_model",
+        "label": "Advisory defect model",
+        "kind": "service",
+        "icon": "model",
+        "description": "Reads the dataset and produces defect predictions.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_eval",
+        "label": "Model evaluation",
+        "kind": "service",
+        "icon": "evaluate",
+        "description": "Compares model predictions with goods-quality inspection results.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_operator",
+        "label": "Human operator",
+        "kind": "external",
+        "icon": "operator",
+        "description": "Reviews the evaluation and may authorize a revised setting.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      },
+      {
+        "id": "n_panel",
+        "label": "Machine control panel",
+        "kind": "service",
+        "icon": "control_panel",
+        "description": "Applies the authorized setting to a subsequent print.",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_machine_metro",
+        "source": "n_machine",
+        "target": "n_metrology",
+        "label": "finished parts to metrology",
+        "kind": "transfer",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_metro_quality",
+        "source": "n_metrology",
+        "target": "n_quality",
+        "label": "measured parts to inspection",
+        "kind": "transfer",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": true
+      },
+      {
+        "id": "e_quality_release",
+        "source": "n_quality",
+        "target": "n_release",
+        "label": "inspection result gates release",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_release_pack",
+        "source": "n_release",
+        "target": "n_packaging",
+        "label": "accepted parts to packaging",
+        "kind": "transfer",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_release_scrap",
+        "source": "n_release",
+        "target": "n_scrap",
+        "label": "rejected parts to scrap",
+        "kind": "transfer",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_sensors_collector",
+        "source": "n_sensors",
+        "target": "n_collector",
+        "label": "measurements to collector",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_collector_dataset",
+        "source": "n_collector",
+        "target": "n_dataset",
+        "label": "measurements recorded in dataset",
+        "kind": "storage",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_dataset_model",
+        "source": "n_dataset",
+        "target": "n_model",
+        "label": "training data feeds model",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_model_eval",
+        "source": "n_model",
+        "target": "n_eval",
+        "label": "predictions sent for comparison",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_quality_eval",
+        "source": "n_quality",
+        "target": "n_eval",
+        "label": "inspection results for comparison",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_eval_operator",
+        "source": "n_eval",
+        "target": "n_operator",
+        "label": "evaluation presented to operator",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_operator_panel",
+        "source": "n_operator",
+        "target": "n_panel",
+        "label": "authorizes revised setting",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      },
+      {
+        "id": "e_panel_machine",
+        "source": "n_panel",
+        "target": "n_machine",
+        "label": "setting applied to next print",
+        "kind": "event",
+        "evidence": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+        "inferred": false
+      }
+    ],
+    "boundaries": [],
+    "flows": [
+      {
+        "id": "f_review_loop",
+        "label": "Sensor-to-model review loop",
+        "description": "Process measurements become training data, the advisory model is evaluated against inspection, and an operator-authorized setting returns to the machine for the next print.",
+        "edgeIds": [
+          "e_sensors_collector",
+          "e_collector_dataset",
+          "e_dataset_model",
+          "e_model_eval",
+          "e_eval_operator",
+          "e_operator_panel",
+          "e_panel_machine"
+        ]
+      },
+      {
+        "id": "f_accepted_parts",
+        "label": "Accepted part journey",
+        "description": "Finished parts are measured and inspected, then released to packaging.",
+        "edgeIds": [
+          "e_machine_metro",
+          "e_metro_quality",
+          "e_quality_release",
+          "e_release_pack"
+        ]
+      },
+      {
+        "id": "f_rejected_parts",
+        "label": "Rejected part journey",
+        "description": "Finished parts that fail inspection are released to the scrap bin instead of packaging.",
+        "edgeIds": [
+          "e_machine_metro",
+          "e_metro_quality",
+          "e_quality_release",
+          "e_release_scrap"
+        ]
+      }
+    ],
+    "notes": [
+      "Source is a composed benchmark scenario, not a deployed production line; no vendor or facility details are given.",
+      "The document lists metrology and goods-quality inspection as recipients of finished parts without stating a strict order; the metrology-to-inspection handover is marked inferred.",
+      "Model predictions are deliberately not connected to release or scrap, matching the source instruction to separate material movement from data and control.",
+      "The control loop is human-gated: the operator authorizes the revised setting before the panel applies it."
+    ]
+  },
+  "source": "",
+  "provider": "deepseek-typesafe",
+  "usage": {
+    "model": "deepseek-flash",
+    "inputTokens": 13154,
+    "cachedTokens": 0,
+    "outputTokens": 5583,
+    "costUsd": 0.005322899999999999,
+    "latencyMs": 23141,
+    "attempts": 1,
+    "softenedEdges": 0
+  }
+}

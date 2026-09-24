@@ -1,0 +1,65 @@
+{
+  "accessed": "2026-09-25",
+  "sources": {
+    "NIST_FUSION": {
+      "title": "NIST: In-process data fusion for process monitoring and control of metal additive manufacturing",
+      "url": "https://www.nist.gov/publications/process-data-fusion-process-monitoring-and-control-metal-additive-manufacturing",
+      "fact": "The paper presents multi-scale sensor-data fusion for laser powder bed fusion, including anomaly detection, defect isolation, and part-quality prediction. It discusses applicability to process control and repair."
+    },
+    "NIST_METROLOGY": {
+      "title": "NIST: Metrology for real-time monitoring of additive manufacturing",
+      "url": "https://www.nist.gov/programs-projects/metrology-real-time-monitoring-additive-manufacturing",
+      "fact": "The project studies in-situ monitoring, calibration, and the relationship between process signatures and final part quality; it describes limitations in available measurement methods."
+    },
+    "GLOBE_PROTOCOL": {
+      "title": "GLOBE: Green-Up / Green-Down",
+      "url": "https://www.globe.gov/web/biosphere/protocols/green-up-green-down",
+      "fact": "GLOBE offers protocols for observing leaf growth and color change, plus data sheets and learning activities that use graphs of seasonal plant changes."
+    },
+    "GLOBE_CAMPAIGN": {
+      "title": "GLOBE: North American Phenology Campaign",
+      "url": "https://www.globe.gov/web/north-america/home/north-america-phenology-campaign",
+      "fact": "Participants monitor leaves, record growth or color changes, and submit observations through the app or desktop entry to a public database."
+    },
+    "GLOBE_CLIMATE": {
+      "title": "GLOBE: Phenology and Climate overview",
+      "url": "https://www.globe.gov/web/phenology-and-climate/overview",
+      "fact": "The project encourages observations of plants alongside temperature and precipitation measurements to study relationships with the growing season."
+    },
+    "USGS_API": {
+      "title": "USGS: Getting started with Water Data OGC APIs",
+      "url": "https://api.waterdata.usgs.gov/docs/ogcapi",
+      "fact": "The APIs expose continuous sensor measurements, daily summaries, and metadata about monitoring locations and time series."
+    },
+    "USGS_ALK": {
+      "title": "USGS: Alkalinity and acid neutralizing capacity",
+      "url": "https://www.usgs.gov/publications/chapter-a6-section-66-alkalinity-and-acid-neutralizing-capacity",
+      "fact": "The field manual describes alkalinity and acid-neutralizing-capacity determination, including inflection-point and Gran-function approaches. Filtered and whole-water samples represent different measurements."
+    },
+    "USGS_CALC": {
+      "title": "USGS: Alkalinity Calculator",
+      "url": "https://www.usgs.gov/tools/alkalinity-calculator",
+      "fact": "The calculator analyzes titration curves to calculate alkalinity or acid neutralizing capacity using one or more methods."
+    },
+    "GHG_SCOPE2": {
+      "title": "GHG Protocol: Scope 2 Guidance",
+      "url": "https://ghgprotocol.org/scope-2-guidance",
+      "fact": "Scope 2 concerns purchased electricity and other purchased energy. The guidance addresses energy contracts and transparent disclosure; efficiency improvements and lower-carbon supply are reduction approaches."
+    },
+    "GHG_SCOPE3": {
+      "title": "GHG Protocol: Scope 3 calculation guidance introduction",
+      "url": "https://ghgprotocol.org/sites/default/files/standards/Scope3_Calculation_Guidance_0.pdf",
+      "fact": "The guidance distinguishes direct sources, purchased-energy emissions, and value-chain categories including transport and distribution. Categories are designed to avoid double counting."
+    },
+    "EPA_FOOD": {
+      "title": "EPA: Wasted Food Scale",
+      "url": "https://www.epa.gov/sustainable-management-food/wasted-food-scale",
+      "fact": "EPA prioritizes prevention, donation, and upcycling. Composting produces a soil amendment; anaerobic digestion produces biogas and digestate. Landfill is among the least preferred pathways. The ranking excludes economic and social factors."
+    },
+    "EPA_MAP": {
+      "title": "EPA: Excess Food Opportunities Map",
+      "url": "https://www.epa.gov/sciencematters/epas-excess-food-opportunities-map-national-tool-divert-excess-food-landfills",
+      "fact": "The map can connect businesses with potential donation recipients, compost operations, and anaerobic digestion facilities."
+    }
+  }
+}

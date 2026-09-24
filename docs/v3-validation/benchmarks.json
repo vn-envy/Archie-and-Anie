@@ -1,0 +1,1152 @@
+{
+  "created": "2026-09-25",
+  "reference_count": 385,
+  "baseline_count": 193,
+  "relationship_policy": "Every exact edge is composed; source facts are separated in sources.json.",
+  "benchmarks": [
+    {
+      "id": "01-plant-ai-quality",
+      "title": "Metal additive manufacturing: measured quality with an AI review loop",
+      "personas": [
+        "Plant engineer",
+        "AI engineer"
+      ],
+      "sources": [
+        "NIST_FUSION",
+        "NIST_METROLOGY"
+      ],
+      "brief": "Create a shift-handover and design-review diagram for a fictional metal-printing pilot. Separate the physical part route from sensor data and operator control. The classifier is an experimental advisory model, not a claim about a NIST deployed production system.",
+      "input": "A powder-bed fusion machine produces metal parts. Finished parts pass to dimensional metrology and a goods-quality inspection. The release decision sends accepted parts to packaging and rejected parts to the scrap bin. While the machine operates, process sensors send measurements to a telemetry collector and then to a labeled training dataset. An advisory defect model reads the dataset. Model evaluation compares its predictions with the goods-quality inspection results. A human operator reviews the evaluation and may authorize a revised setting in the machine control panel. The control panel applies that setting to a subsequent print. Show material movement separately from data and control; do not connect a model prediction directly to release or scrap.",
+      "checks": [
+        "Use powder_bed rather than laser_cut or printer_3d for this specific process.",
+        "Keep metrology, quality, and evaluate distinct: measurement, goods inspection, and model assessment.",
+        "Retain the operator-controlled feedback loop and both release branches.",
+        "Do not invent a fully autonomous release system, accuracy percentage, or NIST deployment claim."
+      ],
+      "nodes": [
+        {
+          "id": "print",
+          "icon": "powder_bed",
+          "label": "Powder-bed fusion",
+          "group": "manufacturing",
+          "v3_addition": true
+        },
+        {
+          "id": "sensor",
+          "icon": "sensor",
+          "label": "Process sensors",
+          "group": "manufacturing",
+          "v3_addition": true
+        },
+        {
+          "id": "collector",
+          "icon": "collector",
+          "label": "Telemetry intake",
+          "group": "architecture",
+          "v3_addition": false
+        },
+        {
+          "id": "data",
+          "icon": "dataset",
+          "label": "Labeled dataset",
+          "group": "training",
+          "v3_addition": false
+        },
+        {
+          "id": "model",
+          "icon": "model",
+          "label": "Advisory defect model",
+          "group": "ai",
+          "v3_addition": false
+        },
+        {
+          "id": "eval",
+          "icon": "evaluate",
+          "label": "Model evaluation",
+          "group": "ai",
+          "v3_addition": false
+        },
+        {
+          "id": "operator",
+          "icon": "operator",
+          "label": "Operator review",
+          "group": "manufacturing",
+          "v3_addition": true
+        },
+        {
+          "id": "panel",
+          "icon": "control_panel",
+          "label": "Machine settings",
+          "group": "manufacturing",
+          "v3_addition": true
+        },
+        {
+          "id": "measure",
+          "icon": "metrology",
+          "label": "Dimensional measurement",
+          "group": "manufacturing",
+          "v3_addition": true
+        },
+        {
+          "id": "quality",
+          "icon": "quality",
+          "label": "Goods inspection",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "release",
+          "icon": "decision",
+          "label": "Release decision",
+          "group": "process",
+          "v3_addition": false
+        },
+        {
+          "id": "pack",
+          "icon": "packaging",
+          "label": "Accepted parts",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "scrap",
+          "icon": "scrap",
+          "label": "Rejected parts",
+          "group": "manufacturing",
+          "v3_addition": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "print",
+          "to": "sensor",
+          "label": "process observations",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "sensor",
+          "to": "collector",
+          "label": "measurements",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "collector",
+          "to": "data",
+          "label": "labeled records",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "data",
+          "to": "model",
+          "label": "model input",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "model",
+          "to": "eval",
+          "label": "predictions",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "quality",
+          "to": "eval",
+          "label": "reference outcomes",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "eval",
+          "to": "operator",
+          "label": "evaluation report",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "operator",
+          "to": "panel",
+          "label": "authorized settings",
+          "kind": "control",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "panel",
+          "to": "print",
+          "label": "next build settings",
+          "kind": "control",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "print",
+          "to": "measure",
+          "label": "finished part",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "measure",
+          "to": "quality",
+          "label": "measured part",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "quality",
+          "to": "release",
+          "label": "inspection result",
+          "kind": "control",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "release",
+          "to": "pack",
+          "label": "accepted",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "release",
+          "to": "scrap",
+          "label": "rejected",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        }
+      ],
+      "source_status": "Primary public sources read on 2026-09-25; benchmark scenario is independently composed.",
+      "groups": [
+        "ai",
+        "architecture",
+        "manufacturing",
+        "operations",
+        "process",
+        "training"
+      ],
+      "new_groups": [
+        "manufacturing"
+      ],
+      "old_groups": [
+        "ai",
+        "architecture",
+        "operations",
+        "process",
+        "training"
+      ],
+      "relationship_policy": "Every exact topology edge below is a composed benchmark requirement. Sources support only the listed domain facts, not this organization, implementation, test result, or full workflow.",
+      "generation_status": "not_run"
+    },
+    {
+      "id": "02-teacher-phenology",
+      "title": "Classroom phenology: observations become a lesson and a quiz",
+      "personas": [
+        "Teacher"
+      ],
+      "sources": [
+        "GLOBE_PROTOCOL",
+        "GLOBE_CAMPAIGN",
+        "GLOBE_CLIMATE"
+      ],
+      "brief": "Create a classroom-project explanation combining environmental observation, public data entry, and a teacher-composed learning loop. The assessment flow is fictional; GLOBE sources establish the observation/data basis.",
+      "input": "A teacher introduces a phenology concept card, then takes the class to observe a selected tree. Students record leaf growth and thermometer readings in their field notebook. The notebook is uploaded to the class data-entry step and submitted to a public phenology database. Back in class, students plot leaf growth and temperature on a graph and discuss the relationship. A quiz checks whether students distinguish observation from a causal explanation. An incomplete answer enters a feedback loop, returns to the concept card, and leads to another quiz attempt. Show leaf growth as a biological phenomenon and the graph as a representation of measured data. The lesson does not claim temperature alone caused the observed growth.",
+      "checks": [
+        "Use observation rather than observe for a scientific field observation.",
+        "Use quiz rather than evaluate for a student assessment.",
+        "Keep biological plant_growth distinct from AI learn.",
+        "Preserve the feedback cycle, public-data step, and absence of an unsupported causal arrow from temperature to growth."
+      ],
+      "nodes": [
+        {
+          "id": "concept",
+          "icon": "concept_card",
+          "label": "Phenology concept",
+          "group": "learning",
+          "v3_addition": true
+        },
+        {
+          "id": "tree",
+          "icon": "tree",
+          "label": "Selected tree",
+          "group": "ecology",
+          "v3_addition": true
+        },
+        {
+          "id": "growth",
+          "icon": "plant_growth",
+          "label": "Leaf growth",
+          "group": "life_science",
+          "v3_addition": true
+        },
+        {
+          "id": "obs",
+          "icon": "observation",
+          "label": "Field observation",
+          "group": "research",
+          "v3_addition": true
+        },
+        {
+          "id": "temp",
+          "icon": "thermometer",
+          "label": "Temperature reading",
+          "group": "physics",
+          "v3_addition": true
+        },
+        {
+          "id": "notes",
+          "icon": "lab_notebook",
+          "label": "Field notebook",
+          "group": "research",
+          "v3_addition": true
+        },
+        {
+          "id": "entry",
+          "icon": "upload",
+          "label": "Data entry",
+          "group": "frontend",
+          "v3_addition": false
+        },
+        {
+          "id": "db",
+          "icon": "database",
+          "label": "Phenology database",
+          "group": "architecture",
+          "v3_addition": false
+        },
+        {
+          "id": "graph",
+          "icon": "graph_curve",
+          "label": "Growth and temperature",
+          "group": "maths",
+          "v3_addition": true
+        },
+        {
+          "id": "discussion",
+          "icon": "discussion",
+          "label": "Interpret the pattern",
+          "group": "learning",
+          "v3_addition": true
+        },
+        {
+          "id": "quiz",
+          "icon": "quiz",
+          "label": "Check understanding",
+          "group": "learning",
+          "v3_addition": true
+        },
+        {
+          "id": "feedback",
+          "icon": "feedback_loop",
+          "label": "Explain and retry",
+          "group": "learning",
+          "v3_addition": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "concept",
+          "to": "obs",
+          "label": "prepare to observe",
+          "kind": "learning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "tree",
+          "to": "growth",
+          "label": "phenomenon",
+          "kind": "natural",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "growth",
+          "to": "obs",
+          "label": "record growth",
+          "kind": "observation",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "obs",
+          "to": "notes",
+          "label": "field record",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "temp",
+          "to": "notes",
+          "label": "temperature record",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "notes",
+          "to": "entry",
+          "label": "recorded observations",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "entry",
+          "to": "db",
+          "label": "submit",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "db",
+          "to": "graph",
+          "label": "plot observations",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "graph",
+          "to": "discussion",
+          "label": "interpretation",
+          "kind": "learning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "discussion",
+          "to": "quiz",
+          "label": "understanding check",
+          "kind": "learning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "quiz",
+          "to": "feedback",
+          "label": "incomplete answer",
+          "kind": "learning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "feedback",
+          "to": "concept",
+          "label": "revisit concept",
+          "kind": "learning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "concept",
+          "to": "quiz",
+          "label": "retry after explanation",
+          "kind": "learning",
+          "provenance": "composed_benchmark_relationship"
+        }
+      ],
+      "source_status": "Primary public sources read on 2026-09-25; benchmark scenario is independently composed.",
+      "groups": [
+        "architecture",
+        "ecology",
+        "frontend",
+        "learning",
+        "life_science",
+        "maths",
+        "physics",
+        "research"
+      ],
+      "new_groups": [
+        "ecology",
+        "learning",
+        "life_science",
+        "maths",
+        "physics",
+        "research"
+      ],
+      "old_groups": [
+        "architecture",
+        "frontend"
+      ],
+      "relationship_policy": "Every exact topology edge below is a composed benchmark requirement. Sources support only the listed domain facts, not this organization, implementation, test result, or full workflow.",
+      "generation_status": "not_run"
+    },
+    {
+      "id": "03-researcher-water",
+      "title": "Watershed study: lab titration and public sensor records to a paper",
+      "personas": [
+        "Researcher"
+      ],
+      "sources": [
+        "USGS_API",
+        "USGS_ALK",
+        "USGS_CALC"
+      ],
+      "brief": "Create a methods-figure concept for a fictional watershed study combining field samples with public monitoring data. No live environmental measurements or numerical study findings are supplied.",
+      "input": "The watershed study has two input lanes. First, field staff collect river-water samples in labeled laboratory tubes, perform alkalinity titration, and record methods and titration results in a lab notebook. Second, a research ingestion service reads public continuous-monitoring records from the USGS Water Data API. Both lanes enter a study dataset; preserve sampling time, site identity, units, and measurement method when joining them. A graph compares measured variables and supports a cautiously worded finding. The research team drafts a paper, attaches citations for the methods and data sources, and submits it for peer review. Review comments return to the paper for revision. Treat publication and peer review as this proposed study workflow, not as activities performed by the USGS data API. Do not manufacture a result or claim alkalinity and pH are the same measurement.",
+      "checks": [
+        "Use river for physical water, not stream, which denotes streaming output.",
+        "Use titration for measured chemical addition rather than a generic transform.",
+        "Keep public monitoring records and locally collected samples as distinct inputs.",
+        "Use peer_review rather than approval; preserve revision without implying guaranteed acceptance.",
+        "No fabricated numerical finding, station reading, or claim that the example is an actual USGS study."
+      ],
+      "nodes": [
+        {
+          "id": "river",
+          "icon": "river",
+          "label": "River study site",
+          "group": "earth",
+          "v3_addition": true
+        },
+        {
+          "id": "samples",
+          "icon": "test_tubes",
+          "label": "Labeled water samples",
+          "group": "chemistry",
+          "v3_addition": true
+        },
+        {
+          "id": "analysis",
+          "icon": "titration",
+          "label": "Alkalinity titration",
+          "group": "chemistry",
+          "v3_addition": true
+        },
+        {
+          "id": "notes",
+          "icon": "lab_notebook",
+          "label": "Methods and results",
+          "group": "research",
+          "v3_addition": true
+        },
+        {
+          "id": "api",
+          "icon": "external",
+          "label": "USGS Water Data API",
+          "group": "architecture",
+          "v3_addition": false
+        },
+        {
+          "id": "ingest",
+          "icon": "ingest",
+          "label": "Research ingestion",
+          "group": "architecture",
+          "v3_addition": false
+        },
+        {
+          "id": "data",
+          "icon": "dataset",
+          "label": "Joined study records",
+          "group": "training",
+          "v3_addition": false
+        },
+        {
+          "id": "graph",
+          "icon": "graph_curve",
+          "label": "Measured relationships",
+          "group": "maths",
+          "v3_addition": true
+        },
+        {
+          "id": "finding",
+          "icon": "finding",
+          "label": "Tentative finding",
+          "group": "research",
+          "v3_addition": true
+        },
+        {
+          "id": "paper",
+          "icon": "paper",
+          "label": "Study manuscript",
+          "group": "research",
+          "v3_addition": true
+        },
+        {
+          "id": "citations",
+          "icon": "citation",
+          "label": "Methods and data sources",
+          "group": "ai",
+          "v3_addition": false
+        },
+        {
+          "id": "review",
+          "icon": "peer_review",
+          "label": "Peer review",
+          "group": "research",
+          "v3_addition": true
+        }
+      ],
+      "edges": [
+        {
+          "from": "river",
+          "to": "samples",
+          "label": "sample collection",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "samples",
+          "to": "analysis",
+          "label": "sample analysis",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "analysis",
+          "to": "notes",
+          "label": "method and result",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "notes",
+          "to": "data",
+          "label": "field results",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "api",
+          "to": "ingest",
+          "label": "monitoring records",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "ingest",
+          "to": "data",
+          "label": "aligned records",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "data",
+          "to": "graph",
+          "label": "analysis",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "graph",
+          "to": "finding",
+          "label": "interpretation",
+          "kind": "research",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "finding",
+          "to": "paper",
+          "label": "reported result",
+          "kind": "research",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "citations",
+          "to": "paper",
+          "label": "source support",
+          "kind": "evidence",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "paper",
+          "to": "review",
+          "label": "submission",
+          "kind": "research",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "review",
+          "to": "paper",
+          "label": "revision comments",
+          "kind": "research",
+          "provenance": "composed_benchmark_relationship"
+        }
+      ],
+      "source_status": "Primary public sources read on 2026-09-25; benchmark scenario is independently composed.",
+      "groups": [
+        "ai",
+        "architecture",
+        "chemistry",
+        "earth",
+        "maths",
+        "research",
+        "training"
+      ],
+      "new_groups": [
+        "chemistry",
+        "earth",
+        "maths",
+        "research"
+      ],
+      "old_groups": [
+        "ai",
+        "architecture",
+        "training"
+      ],
+      "relationship_policy": "Every exact topology edge below is a composed benchmark requirement. Sources support only the listed domain facts, not this organization, implementation, test result, or full workflow.",
+      "generation_status": "not_run"
+    },
+    {
+      "id": "04-sustainability-inventory",
+      "title": "Factory emissions inventory with a separate reduction proposal",
+      "personas": [
+        "Sustainability lead"
+      ],
+      "sources": [
+        "GHG_SCOPE2",
+        "GHG_SCOPE3"
+      ],
+      "brief": "Create a board-pack process map for a fictional company. This is an explanation of data flow and decision ownership, not a calculation template or a compliance opinion.",
+      "input": "The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.",
+      "checks": [
+        "Use emissions rather than cloud for greenhouse-gas output.",
+        "Retain three explicitly labeled emissions branches; repeated icon types are allowed.",
+        "Keep measured dashboard values separate from forecast scenarios.",
+        "Do not label purchased electricity as direct emissions or all freight universally as value-chain emissions; the fictional freight is contracted.",
+        "Do not add a carbon_sink subtraction, a quantified reduction, or a net-zero claim unsupported by evidence."
+      ],
+      "nodes": [
+        {
+          "id": "factory",
+          "icon": "supplier",
+          "label": "Factory fuel-use record",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "power",
+          "icon": "invoice",
+          "label": "Purchased electricity",
+          "group": "finance",
+          "v3_addition": false
+        },
+        {
+          "id": "freight",
+          "icon": "line_haul",
+          "label": "Contracted freight activity",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "data",
+          "icon": "dataset",
+          "label": "Activity and boundary records",
+          "group": "training",
+          "v3_addition": false
+        },
+        {
+          "id": "s1",
+          "icon": "emissions",
+          "label": "Direct emissions",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "s2",
+          "icon": "emissions",
+          "label": "Purchased-energy emissions",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "s3",
+          "icon": "emissions",
+          "label": "Value-chain emissions",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "dashboard",
+          "icon": "dashboard",
+          "label": "Historical inventory",
+          "group": "architecture",
+          "v3_addition": false
+        },
+        {
+          "id": "budget",
+          "icon": "budget",
+          "label": "Reduction proposal budget",
+          "group": "finance",
+          "v3_addition": false
+        },
+        {
+          "id": "approval",
+          "icon": "approval",
+          "label": "Board decision",
+          "group": "process",
+          "v3_addition": false
+        },
+        {
+          "id": "solar",
+          "icon": "solar_panel",
+          "label": "Proposed on-site solar",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "wind",
+          "icon": "wind_turbine",
+          "label": "Wind electricity option",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "forecast",
+          "icon": "forecast",
+          "label": "Estimated future emissions",
+          "group": "finance",
+          "v3_addition": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "factory",
+          "to": "data",
+          "label": "fuel-use activity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "power",
+          "to": "data",
+          "label": "purchased-energy activity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "freight",
+          "to": "data",
+          "label": "contracted freight activity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "data",
+          "to": "s1",
+          "label": "owned or controlled sources",
+          "kind": "calculation",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "data",
+          "to": "s2",
+          "label": "purchased energy",
+          "kind": "calculation",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "data",
+          "to": "s3",
+          "label": "defined value-chain boundary",
+          "kind": "calculation",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "s1",
+          "to": "dashboard",
+          "label": "historical result",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "s2",
+          "to": "dashboard",
+          "label": "historical result",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "s3",
+          "to": "dashboard",
+          "label": "historical result",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "dashboard",
+          "to": "budget",
+          "label": "priorities",
+          "kind": "planning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "budget",
+          "to": "approval",
+          "label": "request",
+          "kind": "governance",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "approval",
+          "to": "solar",
+          "label": "if approved",
+          "kind": "planning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "approval",
+          "to": "wind",
+          "label": "if approved",
+          "kind": "planning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "solar",
+          "to": "forecast",
+          "label": "scenario assumption",
+          "kind": "planning",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "wind",
+          "to": "forecast",
+          "label": "scenario assumption",
+          "kind": "planning",
+          "provenance": "composed_benchmark_relationship"
+        }
+      ],
+      "source_status": "Primary public sources read on 2026-09-25; benchmark scenario is independently composed.",
+      "groups": [
+        "architecture",
+        "finance",
+        "operations",
+        "process",
+        "resources",
+        "training"
+      ],
+      "new_groups": [
+        "resources"
+      ],
+      "old_groups": [
+        "architecture",
+        "finance",
+        "operations",
+        "process",
+        "training"
+      ],
+      "relationship_policy": "Every exact topology edge below is a composed benchmark requirement. Sources support only the listed domain facts, not this organization, implementation, test result, or full workflow.",
+      "generation_status": "not_run"
+    },
+    {
+      "id": "05-ops-food-recovery",
+      "title": "Retail food recovery: a branching operations plan",
+      "personas": [
+        "Ops lead"
+      ],
+      "sources": [
+        "EPA_FOOD",
+        "EPA_MAP"
+      ],
+      "brief": "Create an onboarding SOP for a fictional grocer deciding what to do with excess food. The company routes, checks, partner contracts, and dashboard are composed; EPA supplies the environmental pathway distinctions.",
+      "input": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+      "checks": [
+        "Keep composting and anaerobic digestion as parallel alternatives; no compost-to-digester chain.",
+        "Use landfill for waste disposal rather than sink, which is a data egress icon.",
+        "Use inventory for stock records and warehouse for the physical facility.",
+        "Keep the soil-amendment loop and prevention feedback visible.",
+        "Do not invent eligibility rules or present landfill as an environmentally preferred endpoint."
+      ],
+      "nodes": [
+        {
+          "id": "field",
+          "icon": "crop_field",
+          "label": "Crop production",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "harvest",
+          "icon": "harvest",
+          "label": "Harvested produce",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "warehouse",
+          "icon": "warehouse",
+          "label": "Distribution warehouse",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "stock",
+          "icon": "inventory",
+          "label": "Stock on hand",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "shop",
+          "icon": "storefront",
+          "label": "Grocery store",
+          "group": "operations",
+          "v3_addition": false
+        },
+        {
+          "id": "review",
+          "icon": "decision",
+          "label": "Excess-food routing",
+          "group": "process",
+          "v3_addition": false
+        },
+        {
+          "id": "partner",
+          "icon": "team",
+          "label": "Food-rescue partner",
+          "group": "org",
+          "v3_addition": false
+        },
+        {
+          "id": "compost",
+          "icon": "decay",
+          "label": "Managed composting",
+          "group": "ecology",
+          "v3_addition": true
+        },
+        {
+          "id": "digester",
+          "icon": "reactor",
+          "label": "Anaerobic digester",
+          "group": "manufacturing",
+          "v3_addition": true
+        },
+        {
+          "id": "landfill",
+          "icon": "landfill",
+          "label": "Residual disposal",
+          "group": "resources",
+          "v3_addition": true
+        },
+        {
+          "id": "dashboard",
+          "icon": "dashboard",
+          "label": "Route quantities",
+          "group": "architecture",
+          "v3_addition": false
+        }
+      ],
+      "edges": [
+        {
+          "from": "field",
+          "to": "harvest",
+          "label": "produce",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "harvest",
+          "to": "warehouse",
+          "label": "received goods",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "warehouse",
+          "to": "stock",
+          "label": "stock records",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "stock",
+          "to": "shop",
+          "label": "replenish goods",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "shop",
+          "to": "review",
+          "label": "excess inventory",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "review",
+          "to": "partner",
+          "label": "usable surplus offered",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "review",
+          "to": "compost",
+          "label": "accepted organics",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "review",
+          "to": "digester",
+          "label": "accepted feedstock",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "review",
+          "to": "landfill",
+          "label": "residual disposal",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "compost",
+          "to": "field",
+          "label": "soil amendment",
+          "kind": "material",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "partner",
+          "to": "dashboard",
+          "label": "recorded quantity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "compost",
+          "to": "dashboard",
+          "label": "recorded quantity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "digester",
+          "to": "dashboard",
+          "label": "recorded quantity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "landfill",
+          "to": "dashboard",
+          "label": "recorded quantity",
+          "kind": "data",
+          "provenance": "composed_benchmark_relationship"
+        },
+        {
+          "from": "dashboard",
+          "to": "stock",
+          "label": "prevention planning",
+          "kind": "control",
+          "provenance": "composed_benchmark_relationship"
+        }
+      ],
+      "source_status": "Primary public sources read on 2026-09-25; benchmark scenario is independently composed.",
+      "groups": [
+        "architecture",
+        "ecology",
+        "manufacturing",
+        "operations",
+        "org",
+        "process",
+        "resources"
+      ],
+      "new_groups": [
+        "ecology",
+        "manufacturing",
+        "resources"
+      ],
+      "old_groups": [
+        "architecture",
+        "operations",
+        "org",
+        "process"
+      ],
+      "relationship_policy": "Every exact topology edge below is a composed benchmark requirement. Sources support only the listed domain facts, not this organization, implementation, test result, or full workflow.",
+      "generation_status": "not_run"
+    }
+  ]
+}

@@ -1,11 +1,13 @@
 {
   "version": 5,
-  "count": 193,
+  "count": 385,
   "states": [
     "light",
     "dark",
     "light-active",
-    "dark-active"
+    "dark-active",
+    "mono-light",
+    "mono-dark"
   ],
   "groups": {
     "architecture": [
@@ -222,6 +224,218 @@
       "vector_store",
       "working_memory",
       "world_model"
+    ],
+    "manufacturing": [
+      "andon",
+      "bending",
+      "casting",
+      "cleanroom",
+      "cnc_mill",
+      "coating",
+      "control_panel",
+      "conveyor",
+      "crane",
+      "crusher",
+      "curing",
+      "deposition",
+      "dicing",
+      "die_bond",
+      "etching",
+      "extruder",
+      "fastening",
+      "forklift",
+      "furnace",
+      "gas_supply",
+      "grinding",
+      "heat_treat",
+      "hopper",
+      "injection_mold",
+      "kanban",
+      "ladle",
+      "laser_cut",
+      "lathe",
+      "lithography",
+      "metrology",
+      "mixer",
+      "operator",
+      "powder_bed",
+      "press",
+      "printer_3d",
+      "quench",
+      "reactor",
+      "robot_arm",
+      "rolling_mill",
+      "scrap",
+      "sensor",
+      "silo",
+      "spool",
+      "valve",
+      "wafer",
+      "wafer_test",
+      "welding"
+    ],
+    "physics": [
+      "atom",
+      "circuit",
+      "collision",
+      "energy",
+      "gas_piston",
+      "inclined_plane",
+      "lens",
+      "lever",
+      "magnet",
+      "orbit",
+      "pendulum",
+      "prism",
+      "projectile",
+      "pulley",
+      "spring_mass",
+      "thermometer",
+      "wave"
+    ],
+    "chemistry": [
+      "beaker",
+      "burner",
+      "catalyst",
+      "crystal",
+      "distillation",
+      "electrolysis",
+      "equilibrium",
+      "flask",
+      "molecule",
+      "periodic_table",
+      "ph_indicator",
+      "reaction",
+      "test_tubes",
+      "titration"
+    ],
+    "life_science": [
+      "cell_division",
+      "dna",
+      "food_chain",
+      "heart",
+      "microscope",
+      "neuron",
+      "petri_dish",
+      "plant_growth"
+    ],
+    "maths": [
+      "angle",
+      "dice",
+      "equation",
+      "fraction",
+      "graph_curve",
+      "number_line",
+      "proof",
+      "sequence",
+      "symmetry",
+      "vector",
+      "venn"
+    ],
+    "learning": [
+      "analogy",
+      "before_after",
+      "cause_effect",
+      "concept_card",
+      "discussion",
+      "example",
+      "feedback_loop",
+      "flashcard",
+      "idea",
+      "lecture",
+      "mastery_steps",
+      "mentor",
+      "misconception",
+      "practice_loop",
+      "quiz",
+      "score",
+      "whiteboard",
+      "zoom_scale"
+    ],
+    "research": [
+      "experiment",
+      "finding",
+      "hypothesis",
+      "lab_notebook",
+      "literature_review",
+      "observation",
+      "paper",
+      "peer_review",
+      "poster",
+      "replication",
+      "sample",
+      "survey",
+      "talk"
+    ],
+    "earth": [
+      "aquifer",
+      "cloud",
+      "day_night",
+      "dune",
+      "earthquake",
+      "erosion",
+      "flood",
+      "glacier",
+      "lake",
+      "lightning",
+      "moon",
+      "mountain",
+      "rain",
+      "river",
+      "snow",
+      "strata",
+      "sun",
+      "tide",
+      "volcano",
+      "water_cycle",
+      "waterfall",
+      "wind"
+    ],
+    "resources": [
+      "coal",
+      "crop_field",
+      "dam",
+      "deforestation",
+      "emissions",
+      "fishery",
+      "forest",
+      "geothermal",
+      "greenhouse",
+      "harvest",
+      "hydro_power",
+      "irrigation",
+      "landfill",
+      "livestock",
+      "logging",
+      "mine",
+      "offshore_rig",
+      "oil_well",
+      "ore",
+      "quarry",
+      "solar_panel",
+      "well",
+      "wind_turbine"
+    ],
+    "ecology": [
+      "biodiversity",
+      "bird",
+      "butterfly",
+      "carbon_sink",
+      "coral_reef",
+      "decay",
+      "extinction",
+      "fish",
+      "flower",
+      "fungus",
+      "migration",
+      "nest",
+      "photosynthesis",
+      "pollination",
+      "protected_area",
+      "seasons",
+      "seeds",
+      "tree",
+      "wetland"
     ]
   },
   "icons": {
@@ -295,6 +509,48 @@
       "useWhen": "paging, incidents, threshold breaches",
       "distinguish": "`probe` (routine health), `escalation` (human chain)"
     },
+    "analogy": {
+      "id": "analogy",
+      "label": "Analogy",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/analogy.svg",
+        "animated": "animated/light/analogy.svg",
+        "png": "png/light/analogy.png"
+      },
+      "object": "a pulse passes between two unlike things",
+      "useWhen": "analogy, metaphor, \"this is like that\"",
+      "distinguish": "`bridge` (an adapter), `compare`"
+    },
+    "andon": {
+      "id": "andon",
+      "label": "Andon / status light",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/andon.svg",
+        "animated": "animated/light/andon.svg",
+        "png": "png/light/andon.png"
+      },
+      "object": "light tower: green, amber, red in turn",
+      "useWhen": "machine status, downtime, andon call",
+      "distinguish": "`alert` (software paging)"
+    },
+    "angle": {
+      "id": "angle",
+      "label": "Angle / geometry",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/angle.svg",
+        "animated": "animated/light/angle.svg",
+        "png": "png/light/angle.png"
+      },
+      "object": "one arm opens, the arc grows",
+      "useWhen": "geometry, angles, rotation",
+      "distinguish": "`decision`"
+    },
     "approval": {
       "id": "approval",
       "label": "Human approval",
@@ -309,6 +565,20 @@
       "useWhen": "human approval gate",
       "distinguish": "`compliance` (standing rule), `deal` (two-party)"
     },
+    "aquifer": {
+      "id": "aquifer",
+      "label": "Aquifer / groundwater",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/aquifer.svg",
+        "animated": "animated/light/aquifer.svg",
+        "png": "png/light/aquifer.png"
+      },
+      "object": "water table in a porous layer, a well draws it up",
+      "useWhen": "groundwater, aquifer, water table",
+      "distinguish": "`well` (the structure), `strata`"
+    },
     "assembly": {
       "id": "assembly",
       "label": "Assembly line",
@@ -322,6 +592,20 @@
       "object": "base receives its top under the gantry",
       "useWhen": "manufacturing, make step",
       "distinguish": "`pipeline`, `builder`"
+    },
+    "atom": {
+      "id": "atom",
+      "label": "Atom",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/atom.svg",
+        "animated": "animated/light/atom.svg",
+        "png": "png/light/atom.png"
+      },
+      "object": "nucleus with two electrons on crossed orbits",
+      "useWhen": "atomic structure, particles, nuclear",
+      "distinguish": "`molecule` (bonded atoms)"
     },
     "attach": {
       "id": "attach",
@@ -379,6 +663,34 @@
       "useWhen": "batch processing",
       "distinguish": "`parallel`"
     },
+    "beaker": {
+      "id": "beaker",
+      "label": "Beaker / solution",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/beaker.svg",
+        "animated": "animated/light/beaker.svg",
+        "png": "png/light/beaker.png"
+      },
+      "object": "liquid stirred, bubbles rise",
+      "useWhen": "a solution, mixing, dissolving",
+      "distinguish": "`mixer` (industrial), `reactor` (vessel)"
+    },
+    "before_after": {
+      "id": "before_after",
+      "label": "Before / after",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/before_after.svg",
+        "animated": "animated/light/before_after.svg",
+        "png": "png/light/before_after.png"
+      },
+      "object": "rough thing left, finished one rises on the right",
+      "useWhen": "before/after, transformation, improvement",
+      "distinguish": "`transform` (data), `diff`"
+    },
     "benchmark": {
       "id": "benchmark",
       "label": "Benchmark / leaderboard",
@@ -392,6 +704,48 @@
       "object": "podium, leader bounces under a gold star",
       "useWhen": "leaderboard, benchmark ranking",
       "distinguish": "`evaluate` (scoring one), `kpi`"
+    },
+    "bending": {
+      "id": "bending",
+      "label": "Bending / press brake",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/bending.svg",
+        "animated": "animated/light/bending.svg",
+        "png": "png/light/bending.png"
+      },
+      "object": "punch descends, both wings fold up",
+      "useWhen": "press brake, bending, folding sheet metal",
+      "distinguish": "`press`"
+    },
+    "biodiversity": {
+      "id": "biodiversity",
+      "label": "Biodiversity",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/biodiversity.svg",
+        "animated": "animated/light/biodiversity.svg",
+        "png": "png/light/biodiversity.png"
+      },
+      "object": "tree, flower, bird, fungus, shell appear in turn",
+      "useWhen": "biodiversity, richness of species, an ecosystem's variety",
+      "distinguish": "`multimodal`, `segment`"
+    },
+    "bird": {
+      "id": "bird",
+      "label": "Bird",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/bird.svg",
+        "animated": "animated/light/bird.svg",
+        "png": "png/light/bird.png"
+      },
+      "object": "flies across, wings beating",
+      "useWhen": "a bird, flight, wildlife",
+      "distinguish": "`migration` (many), `air_freight`"
     },
     "bottleneck": {
       "id": "bottleneck",
@@ -477,6 +831,34 @@
       "useWhen": "build step, image/artefact assembly",
       "distinguish": "`compiler` (source → binary), `pipeline` (whole CI chain)"
     },
+    "burner": {
+      "id": "burner",
+      "label": "Burner / heat",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/burner.svg",
+        "animated": "animated/light/burner.svg",
+        "png": "png/light/burner.png"
+      },
+      "object": "flame flickers",
+      "useWhen": "heating, energy input, combustion",
+      "distinguish": "`furnace` (industrial)"
+    },
+    "butterfly": {
+      "id": "butterfly",
+      "label": "Butterfly / insect",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/butterfly.svg",
+        "animated": "animated/light/butterfly.svg",
+        "png": "png/light/butterfly.png"
+      },
+      "object": "rests on a stem, wings beating",
+      "useWhen": "insects, pollinators, metamorphosis",
+      "distinguish": "`pollination`, `bird`"
+    },
     "cache": {
       "id": "cache",
       "label": "Cache",
@@ -547,6 +929,20 @@
       "useWhen": "utilisation, headroom",
       "distinguish": "`reserve` (cash), `bottleneck`"
     },
+    "carbon_sink": {
+      "id": "carbon_sink",
+      "label": "Carbon sink",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/carbon_sink.svg",
+        "animated": "animated/light/carbon_sink.svg",
+        "png": "png/light/carbon_sink.png"
+      },
+      "object": "tree takes up carbon",
+      "useWhen": "carbon sink, sequestration, offset",
+      "distinguish": "`emissions` (the output), `forest`"
+    },
     "cashflow": {
       "id": "cashflow",
       "label": "Cash flow",
@@ -560,6 +956,62 @@
       "object": "coins run an open channel",
       "useWhen": "cash moving through the business, working capital",
       "distinguish": "`transfer` (one payment)"
+    },
+    "casting": {
+      "id": "casting",
+      "label": "Casting / mould fill",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/casting.svg",
+        "animated": "animated/light/casting.svg",
+        "png": "png/light/casting.png"
+      },
+      "object": "open mould, molten level rises",
+      "useWhen": "casting, continuous casting, mould fill",
+      "distinguish": "`injection_mold` (polymer)"
+    },
+    "catalyst": {
+      "id": "catalyst",
+      "label": "Catalyst",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/catalyst.svg",
+        "animated": "animated/light/catalyst.svg",
+        "png": "png/light/catalyst.png"
+      },
+      "object": "reactant crosses the catalyst and leaves changed",
+      "useWhen": "catalysis, enzymes, an unchanged enabler",
+      "distinguish": "`transform` (data)"
+    },
+    "cause_effect": {
+      "id": "cause_effect",
+      "label": "Cause and effect",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/cause_effect.svg",
+        "animated": "animated/light/cause_effect.svg",
+        "png": "png/light/cause_effect.png"
+      },
+      "object": "dominoes fall in sequence",
+      "useWhen": "cause and effect, chains of consequence, mechanisms",
+      "distinguish": "`pipeline`, `escalation`"
+    },
+    "cell_division": {
+      "id": "cell_division",
+      "label": "Cell division",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/cell_division.svg",
+        "animated": "animated/light/cell_division.svg",
+        "png": "png/light/cell_division.png"
+      },
+      "object": "one cell pinches into two",
+      "useWhen": "mitosis, growth, reproduction",
+      "distinguish": "`decompose` (a task split)"
     },
     "checkout": {
       "id": "checkout",
@@ -603,6 +1055,20 @@
       "useWhen": "churn, attrition",
       "distinguish": "`forgetting`, `cancel`"
     },
+    "circuit": {
+      "id": "circuit",
+      "label": "Circuit / current",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/circuit.svg",
+        "animated": "animated/light/circuit.svg",
+        "png": "png/light/circuit.png"
+      },
+      "object": "battery, wire loop, bulb lights",
+      "useWhen": "electricity, current, closed circuit",
+      "distinguish": "`pipeline`, `plugin`"
+    },
     "citation": {
       "id": "citation",
       "label": "Source citation",
@@ -630,6 +1096,20 @@
       "object": "dashed ghost becomes solid",
       "useWhen": "clarifying question",
       "distinguish": "`tooltip`"
+    },
+    "cleanroom": {
+      "id": "cleanroom",
+      "label": "Cleanroom",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/cleanroom.svg",
+        "animated": "animated/light/cleanroom.svg",
+        "png": "png/light/cleanroom.png"
+      },
+      "object": "sealed see-through room, filtered air streams down",
+      "useWhen": "cleanroom, controlled environment",
+      "distinguish": "`sandbox` (agents)"
     },
     "cli": {
       "id": "cli",
@@ -673,6 +1153,20 @@
       "useWhen": "web frontend as a system box",
       "distinguish": "`mobile` (phone), `component` (one widget)"
     },
+    "cloud": {
+      "id": "cloud",
+      "label": "Cloud",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/cloud.svg",
+        "animated": "animated/light/cloud.svg",
+        "png": "png/light/cloud.png"
+      },
+      "object": "lozenge slab drifting over its shadow",
+      "useWhen": "cloud, sky, weather in general",
+      "distinguish": "`rain`, `emissions` (smoke)"
+    },
     "cluster": {
       "id": "cluster",
       "label": "Cluster",
@@ -687,6 +1181,48 @@
       "useWhen": "a pool of identical nodes, k8s cluster",
       "distinguish": "`swarm` (agents), `load_balancer` (the distributor)"
     },
+    "cnc_mill": {
+      "id": "cnc_mill",
+      "label": "CNC mill",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/cnc_mill.svg",
+        "animated": "animated/light/cnc_mill.svg",
+        "png": "png/light/cnc_mill.png"
+      },
+      "object": "spindle plunges into the workpiece",
+      "useWhen": "milling, drilling, machining centre",
+      "distinguish": "`lathe` (turning), `printer_3d`"
+    },
+    "coal": {
+      "id": "coal",
+      "label": "Coal",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/coal.svg",
+        "animated": "animated/light/coal.svg",
+        "png": "png/light/coal.png"
+      },
+      "object": "lumps drop off the chute onto the heap",
+      "useWhen": "coal, fossil fuel stock, bulk solid fuel",
+      "distinguish": "`hopper`, `silo`"
+    },
+    "coating": {
+      "id": "coating",
+      "label": "Coating / paint",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/coating.svg",
+        "animated": "animated/light/coating.svg",
+        "png": "png/light/coating.png"
+      },
+      "object": "gun sprays, the part takes the colour",
+      "useWhen": "painting, powder coat, galvanising, plating",
+      "distinguish": "`deposition` (thin film on wafer)"
+    },
     "collector": {
       "id": "collector",
       "label": "Metrics collector",
@@ -700,6 +1236,20 @@
       "object": "samples fall into a gauge box",
       "useWhen": "metrics/telemetry ingestion",
       "distinguish": "`ingest` (data endpoint), `dashboard` (display)"
+    },
+    "collision": {
+      "id": "collision",
+      "label": "Collision / momentum",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/collision.svg",
+        "animated": "animated/light/collision.svg",
+        "png": "png/light/collision.png"
+      },
+      "object": "one puck stops, the other moves off",
+      "useWhen": "momentum, conservation, elastic collision",
+      "distinguish": "`merge`"
     },
     "compare": {
       "id": "compare",
@@ -799,6 +1349,20 @@
       "useWhen": "agent operates a computer",
       "distinguish": "`cli`"
     },
+    "concept_card": {
+      "id": "concept_card",
+      "label": "Concept / definition",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/concept_card.svg",
+        "animated": "animated/light/concept_card.svg",
+        "png": "png/light/concept_card.png"
+      },
+      "object": "card on a stand, definition lines appear",
+      "useWhen": "a concept, a definition, a term to learn",
+      "distinguish": "`flashcard` (recall)"
+    },
     "consolidation": {
       "id": "consolidation",
       "label": "Memory consolidation",
@@ -841,6 +1405,20 @@
       "useWhen": "context window",
       "distinguish": "`long_context`, `working_memory`"
     },
+    "control_panel": {
+      "id": "control_panel",
+      "label": "Control panel (PLC / HMI)",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/control_panel.svg",
+        "animated": "animated/light/control_panel.svg",
+        "png": "png/light/control_panel.png"
+      },
+      "object": "cabinet with a screen, status lights step",
+      "useWhen": "PLC, HMI, SCADA, machine controller",
+      "distinguish": "`dashboard` (BI)"
+    },
     "conversion": {
       "id": "conversion",
       "label": "Conversion",
@@ -854,6 +1432,62 @@
       "object": "visitor passes the gate, comes out green",
       "useWhen": "conversion event, sign-up, purchase",
       "distinguish": "`transform`, `gateway`"
+    },
+    "conveyor": {
+      "id": "conveyor",
+      "label": "Conveyor",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/conveyor.svg",
+        "animated": "animated/light/conveyor.svg",
+        "png": "png/light/conveyor.png"
+      },
+      "object": "dark belt, items ride along it",
+      "useWhen": "belt transfer between stations, any material flow",
+      "distinguish": "`pipeline` (software), `line_haul` (truck)"
+    },
+    "coral_reef": {
+      "id": "coral_reef",
+      "label": "Coral reef",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/coral_reef.svg",
+        "animated": "animated/light/coral_reef.svg",
+        "png": "png/light/coral_reef.png"
+      },
+      "object": "fish pass through the coral",
+      "useWhen": "reef, marine ecosystem, ocean biodiversity",
+      "distinguish": "`fish`, `biodiversity`"
+    },
+    "crane": {
+      "id": "crane",
+      "label": "Overhead crane",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/crane.svg",
+        "animated": "animated/light/crane.svg",
+        "png": "png/light/crane.png"
+      },
+      "object": "trolley carries the load along the beam",
+      "useWhen": "overhead crane, hoist, heavy lifting",
+      "distinguish": "`forklift`"
+    },
+    "crop_field": {
+      "id": "crop_field",
+      "label": "Crop field",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/crop_field.svg",
+        "animated": "animated/light/crop_field.svg",
+        "png": "png/light/crop_field.png"
+      },
+      "object": "crop comes up in rows",
+      "useWhen": "agriculture, arable farming, a field",
+      "distinguish": "`plant_growth` (one plant), `harvest`"
     },
     "cross_dock": {
       "id": "cross_dock",
@@ -869,6 +1503,48 @@
       "useWhen": "hub, sortation, transhipment",
       "distinguish": "`warehouse`, `gateway`"
     },
+    "crusher": {
+      "id": "crusher",
+      "label": "Crusher / mill",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/crusher.svg",
+        "animated": "animated/light/crusher.svg",
+        "png": "png/light/crusher.png"
+      },
+      "object": "rock drops in the top, gravel leaves the front",
+      "useWhen": "crushing, milling, size reduction, ore prep",
+      "distinguish": "`grinding` (surface finish), `tokenizer`"
+    },
+    "crystal": {
+      "id": "crystal",
+      "label": "Crystallisation",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/crystal.svg",
+        "animated": "animated/light/crystal.svg",
+        "png": "png/light/crystal.png"
+      },
+      "object": "hex crystal grows out of the dish",
+      "useWhen": "crystallisation, solidification, lattice",
+      "distinguish": "`storage`"
+    },
+    "curing": {
+      "id": "curing",
+      "label": "UV curing",
+      "group": "manufacturing",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/curing.svg",
+        "animated": "animated/light/curing.svg",
+        "png": "png/light/curing.png"
+      },
+      "object": "UV hood lights, the part sets",
+      "useWhen": "UV / resin curing, post-cure",
+      "distinguish": "`heat_treat` (thermal)"
+    },
     "customer": {
       "id": "customer",
       "label": "Customer / user",
@@ -882,6 +1558,20 @@
       "object": "person with bag",
       "useWhen": "customer, user, buyer",
       "distinguish": "`team` (staff), `lead`"
+    },
+    "dam": {
+      "id": "dam",
+      "label": "Dam / reservoir",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/dam.svg",
+        "animated": "animated/light/dam.svg",
+        "png": "png/light/dam.png"
+      },
+      "object": "wall holds the reservoir, water runs the spillway",
+      "useWhen": "dam, reservoir, water storage, flood control",
+      "distinguish": "`hydro_power` (the electricity), `gateway`"
     },
     "dashboard": {
       "id": "dashboard",
@@ -925,6 +1615,20 @@
       "useWhen": "training data",
       "distinguish": "`synthetic_data`, `ledger`"
     },
+    "day_night": {
+      "id": "day_night",
+      "label": "Day and night",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/day_night.svg",
+        "animated": "animated/light/day_night.svg",
+        "png": "png/light/day_night.png"
+      },
+      "object": "sun and moon cross the sky in turn",
+      "useWhen": "day and night, diurnal cycle, time of day",
+      "distinguish": "`scheduler`, `sun`"
+    },
     "deal": {
       "id": "deal",
       "label": "Deal / contract",
@@ -952,6 +1656,20 @@
       "object": "red weight bears down on the slab",
       "useWhen": "liabilities, loans owed, leverage",
       "distinguish": "`loan` (the lending act)"
+    },
+    "decay": {
+      "id": "decay",
+      "label": "Decay / decomposition",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/decay.svg",
+        "animated": "animated/light/decay.svg",
+        "png": "png/light/decay.png"
+      },
+      "object": "leaf litter breaks down into soil",
+      "useWhen": "decomposition, nutrient cycling, compost",
+      "distinguish": "`forgetting`, `fungus`"
     },
     "decision": {
       "id": "decision",
@@ -995,6 +1713,76 @@
       "useWhen": "task decomposition",
       "distinguish": "`plan`"
     },
+    "deforestation": {
+      "id": "deforestation",
+      "label": "Deforestation",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/deforestation.svg",
+        "animated": "animated/light/deforestation.svg",
+        "png": "png/light/deforestation.png"
+      },
+      "object": "trees vanish one by one, stumps remain",
+      "useWhen": "deforestation, habitat loss, clearing",
+      "distinguish": "`logging` (the activity), `extinction`"
+    },
+    "deposition": {
+      "id": "deposition",
+      "label": "Deposition (CVD / PVD)",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/deposition.svg",
+        "animated": "animated/light/deposition.svg",
+        "png": "png/light/deposition.png"
+      },
+      "object": "showerhead rains, a film grows",
+      "useWhen": "CVD, PVD, ALD, epitaxy, ion implant (label it)",
+      "distinguish": "`coating` (paint on a part)"
+    },
+    "dice": {
+      "id": "dice",
+      "label": "Dice / probability",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/dice.svg",
+        "animated": "animated/light/dice.svg",
+        "png": "png/light/dice.png"
+      },
+      "object": "die hops and lands on a new face",
+      "useWhen": "probability, chance, randomness",
+      "distinguish": "`ab_test`"
+    },
+    "dicing": {
+      "id": "dicing",
+      "label": "Wafer dicing",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/dicing.svg",
+        "animated": "animated/light/dicing.svg",
+        "png": "png/light/dicing.png"
+      },
+      "object": "blade saws the wafer along a street",
+      "useWhen": "dicing, singulation",
+      "distinguish": "`tokenizer`"
+    },
+    "die_bond": {
+      "id": "die_bond",
+      "label": "Die attach / chip packaging",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/die_bond.svg",
+        "animated": "animated/light/die_bond.svg",
+        "png": "png/light/die_bond.png"
+      },
+      "object": "die placed on the substrate, lid closes",
+      "useWhen": "die attach, packaging, encapsulation",
+      "distinguish": "`packaging` (cartons)"
+    },
     "diff": {
       "id": "diff",
       "label": "Review changes",
@@ -1023,6 +1811,20 @@
       "useWhen": "service discovery, DNS, registry lookup",
       "distinguish": "`registry` (the catalogue), `search` (user search box)"
     },
+    "discussion": {
+      "id": "discussion",
+      "label": "Discussion / debate",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/discussion.svg",
+        "animated": "animated/light/discussion.svg",
+        "png": "png/light/discussion.png"
+      },
+      "object": "two people take turns speaking",
+      "useWhen": "discussion, debate, Socratic dialogue",
+      "distinguish": "`meeting` (a sync), `swarm`"
+    },
     "distill": {
       "id": "distill",
       "label": "Distillation",
@@ -1036,6 +1838,34 @@
       "object": "teacher drips into student",
       "useWhen": "distillation",
       "distinguish": "`consolidation`"
+    },
+    "distillation": {
+      "id": "distillation",
+      "label": "Distillation / separation",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/distillation.svg",
+        "animated": "animated/light/distillation.svg",
+        "png": "png/light/distillation.png"
+      },
+      "object": "vapour rises, runs the condenser, drips down",
+      "useWhen": "separation, purification, phase change",
+      "distinguish": "`filter`"
+    },
+    "dna": {
+      "id": "dna",
+      "label": "DNA / genetics",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/dna.svg",
+        "animated": "animated/light/dna.svg",
+        "png": "png/light/dna.png"
+      },
+      "object": "double helix turns",
+      "useWhen": "genetics, heredity, code of life",
+      "distinguish": "`schema`"
     },
     "download": {
       "id": "download",
@@ -1051,6 +1881,34 @@
       "useWhen": "file download",
       "distinguish": "`sink`, `upload`"
     },
+    "dune": {
+      "id": "dune",
+      "label": "Dune / desert",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/dune.svg",
+        "animated": "animated/light/dune.svg",
+        "png": "png/light/dune.png"
+      },
+      "object": "sand carried over two mounds",
+      "useWhen": "desert, dunes, arid land, sand",
+      "distinguish": "`hopper`, `wind`"
+    },
+    "earthquake": {
+      "id": "earthquake",
+      "label": "Earthquake",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/earthquake.svg",
+        "animated": "animated/light/earthquake.svg",
+        "png": "png/light/earthquake.png"
+      },
+      "object": "ground splits, one side shakes",
+      "useWhen": "earthquake, seismic risk, fault",
+      "distinguish": "`risk` (generic), `erosion`"
+    },
     "editor": {
       "id": "editor",
       "label": "Edit / compose",
@@ -1065,6 +1923,20 @@
       "useWhen": "compose / edit text",
       "distinguish": "`form` (submit)"
     },
+    "electrolysis": {
+      "id": "electrolysis",
+      "label": "Electrolysis",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/electrolysis.svg",
+        "animated": "animated/light/electrolysis.svg",
+        "png": "png/light/electrolysis.png"
+      },
+      "object": "two electrodes in a bath, gas bubbles off both",
+      "useWhen": "electrolysis, electrochemistry, batteries",
+      "distinguish": "`circuit`"
+    },
     "embedding": {
       "id": "embedding",
       "label": "Embedding",
@@ -1078,6 +1950,20 @@
       "object": "card becomes a point in 3-axis space",
       "useWhen": "embedding",
       "distinguish": "`vector_store`"
+    },
+    "emissions": {
+      "id": "emissions",
+      "label": "Emissions",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/emissions.svg",
+        "animated": "animated/light/emissions.svg",
+        "png": "png/light/emissions.png"
+      },
+      "object": "stack puffs",
+      "useWhen": "emissions, pollution, carbon output",
+      "distinguish": "`carbon_sink` (uptake), `supplier` (a factory)"
     },
     "empty": {
       "id": "empty",
@@ -1121,6 +2007,20 @@
       "useWhen": "encrypt/decrypt",
       "distinguish": "`security`"
     },
+    "energy": {
+      "id": "energy",
+      "label": "Energy / bounce",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/energy.svg",
+        "animated": "animated/light/energy.svg",
+        "png": "png/light/energy.png"
+      },
+      "object": "bouncing ball loses height",
+      "useWhen": "energy transfer, dissipation, damping",
+      "distinguish": "`gradient`"
+    },
     "environment": {
       "id": "environment",
       "label": "Environment",
@@ -1149,6 +2049,48 @@
       "useWhen": "episodic memory, interaction history",
       "distinguish": "`memory` (generic), `dataset`"
     },
+    "equation": {
+      "id": "equation",
+      "label": "Equation / algebra",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/equation.svg",
+        "animated": "animated/light/equation.svg",
+        "png": "png/light/equation.png"
+      },
+      "object": "a term crosses the equals sign",
+      "useWhen": "algebra, rearranging, solving",
+      "distinguish": "`transfer`"
+    },
+    "equilibrium": {
+      "id": "equilibrium",
+      "label": "Equilibrium / reversible",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/equilibrium.svg",
+        "animated": "animated/light/equilibrium.svg",
+        "png": "png/light/equilibrium.png"
+      },
+      "object": "particles shuttle both ways between two piles",
+      "useWhen": "reversible reaction, dynamic equilibrium, balance",
+      "distinguish": "`transfer` (money), `compare`"
+    },
+    "erosion": {
+      "id": "erosion",
+      "label": "Erosion",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/erosion.svg",
+        "animated": "animated/light/erosion.svg",
+        "png": "png/light/erosion.png"
+      },
+      "object": "cliff loses blocks to the waves",
+      "useWhen": "erosion, weathering, coastal retreat",
+      "distinguish": "`forgetting` (memory), `scrap`"
+    },
     "escalation": {
       "id": "escalation",
       "label": "Escalation",
@@ -1162,6 +2104,20 @@
       "object": "issue climbs the tiers, alarm lights",
       "useWhen": "escalation path, tiered support",
       "distinguish": "`alert`, `handoff`"
+    },
+    "etching": {
+      "id": "etching",
+      "label": "Etching",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/etching.svg",
+        "animated": "animated/light/etching.svg",
+        "png": "png/light/etching.png"
+      },
+      "object": "etchant drips, the layer is eaten away",
+      "useWhen": "wet / dry etch, material removal on a wafer",
+      "distinguish": "`deposition` (the reverse)"
     },
     "evaluate": {
       "id": "evaluate",
@@ -1177,6 +2133,20 @@
       "useWhen": "evals / grading",
       "distinguish": "`benchmark` (leaderboard), `quality` (goods)"
     },
+    "example": {
+      "id": "example",
+      "label": "Example / instance",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/example.svg",
+        "animated": "animated/light/example.svg",
+        "png": "png/light/example.png"
+      },
+      "object": "a concrete cube drops into the rule's dashed outline",
+      "useWhen": "an example, an instance of a rule, abstract → concrete",
+      "distinguish": "`sample`"
+    },
     "expense": {
       "id": "expense",
       "label": "Expense / cost",
@@ -1190,6 +2160,20 @@
       "object": "top coin leaves the stack along a red arrow",
       "useWhen": "cost, opex, spend line",
       "distinguish": "`ad_spend` (marketing specifically), `tax`"
+    },
+    "experiment": {
+      "id": "experiment",
+      "label": "Experiment / control",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/experiment.svg",
+        "animated": "animated/light/experiment.svg",
+        "png": "png/light/experiment.png"
+      },
+      "object": "control and treatment, the treated one responds",
+      "useWhen": "an experiment, intervention vs control",
+      "distinguish": "`ab_test` (product), `test_tubes`"
     },
     "experts": {
       "id": "experts",
@@ -1219,6 +2203,34 @@
       "useWhen": "third-party system, vendor API",
       "distinguish": "`supplier` (physical goods), `bridge` (the adapter)"
     },
+    "extinction": {
+      "id": "extinction",
+      "label": "Extinction",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/extinction.svg",
+        "animated": "animated/light/extinction.svg",
+        "png": "png/light/extinction.png"
+      },
+      "object": "animal fades, only its outline remains",
+      "useWhen": "extinction, species loss, endangered",
+      "distinguish": "`deforestation`, `forgetting`"
+    },
+    "extruder": {
+      "id": "extruder",
+      "label": "Extruder",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/extruder.svg",
+        "animated": "animated/light/extruder.svg",
+        "png": "png/light/extruder.png"
+      },
+      "object": "profile pushed out of the die plate",
+      "useWhen": "extrusion (metal, polymer, ceramic)",
+      "distinguish": "`printer_3d`"
+    },
     "fanout": {
       "id": "fanout",
       "label": "Fan-out",
@@ -1232,6 +2244,34 @@
       "object": "hub throwing four tokens",
       "useWhen": "pub/sub broadcast, webhooks to many",
       "distinguish": "`parallel` (process split), `load_balancer` (one of N)"
+    },
+    "fastening": {
+      "id": "fastening",
+      "label": "Fastening / screwdriving",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/fastening.svg",
+        "animated": "animated/light/fastening.svg",
+        "png": "png/light/fastening.png"
+      },
+      "object": "driver runs the screw down",
+      "useWhen": "screwdriving, bolting, riveting",
+      "distinguish": "`welding`"
+    },
+    "feedback_loop": {
+      "id": "feedback_loop",
+      "label": "Feedback loop",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/feedback_loop.svg",
+        "animated": "animated/light/feedback_loop.svg",
+        "png": "png/light/feedback_loop.png"
+      },
+      "object": "token circles attempt → feedback",
+      "useWhen": "feedback, iteration, correction cycles",
+      "distinguish": "`retry`"
     },
     "file_access": {
       "id": "file_access",
@@ -1261,6 +2301,20 @@
       "useWhen": "filter/sort controls",
       "distinguish": "`funnel` (marketing stages)"
     },
+    "finding": {
+      "id": "finding",
+      "label": "Finding / result",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/finding.svg",
+        "animated": "animated/light/finding.svg",
+        "png": "png/light/finding.png"
+      },
+      "object": "one point stands out of the data",
+      "useWhen": "a finding, a result, a discovery",
+      "distinguish": "`goal`, `kpi`"
+    },
     "fine_tune": {
       "id": "fine_tune",
       "label": "Fine-tuning",
@@ -1289,6 +2343,104 @@
       "useWhen": "pickup, collection",
       "distinguish": "`last_mile`, `upload`"
     },
+    "fish": {
+      "id": "fish",
+      "label": "Fish",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/fish.svg",
+        "animated": "animated/light/fish.svg",
+        "png": "png/light/fish.png"
+      },
+      "object": "swims through the water, tail beating",
+      "useWhen": "a fish, aquatic life",
+      "distinguish": "`fishery` (the catch), `coral_reef`"
+    },
+    "fishery": {
+      "id": "fishery",
+      "label": "Fishery",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/fishery.svg",
+        "animated": "animated/light/fishery.svg",
+        "png": "png/light/fishery.png"
+      },
+      "object": "line down from a boat, the catch comes up",
+      "useWhen": "fishing, fisheries, marine harvest",
+      "distinguish": "`fish` (the animal), `last_mile`"
+    },
+    "flashcard": {
+      "id": "flashcard",
+      "label": "Flashcard / recall",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/flashcard.svg",
+        "animated": "animated/light/flashcard.svg",
+        "png": "png/light/flashcard.png"
+      },
+      "object": "card flips to its answer",
+      "useWhen": "recall, memorisation, spaced repetition",
+      "distinguish": "`concept_card`"
+    },
+    "flask": {
+      "id": "flask",
+      "label": "Flask / colour change",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/flask.svg",
+        "animated": "animated/light/flask.svg",
+        "png": "png/light/flask.png"
+      },
+      "object": "contents change colour",
+      "useWhen": "a reaction observed, a result, colour change",
+      "distinguish": "`titration` (measured addition)"
+    },
+    "flood": {
+      "id": "flood",
+      "label": "Flood",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/flood.svg",
+        "animated": "animated/light/flood.svg",
+        "png": "png/light/flood.png"
+      },
+      "object": "water rises around the house",
+      "useWhen": "flood, inundation, rising water",
+      "distinguish": "`tide`, `risk`"
+    },
+    "flower": {
+      "id": "flower",
+      "label": "Flower / bloom",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/flower.svg",
+        "animated": "animated/light/flower.svg",
+        "png": "png/light/flower.png"
+      },
+      "object": "petals open",
+      "useWhen": "flowering, bloom, spring",
+      "distinguish": "`pollination`, `seeds`"
+    },
+    "food_chain": {
+      "id": "food_chain",
+      "label": "Food chain / ecosystem",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/food_chain.svg",
+        "animated": "animated/light/food_chain.svg",
+        "png": "png/light/food_chain.png"
+      },
+      "object": "energy passes up three sizes",
+      "useWhen": "ecosystems, trophic levels, dependencies",
+      "distinguish": "`pipeline`"
+    },
     "forecast": {
       "id": "forecast",
       "label": "Forecast",
@@ -1302,6 +2454,20 @@
       "object": "dashed projection grows beside history",
       "useWhen": "projection, plan vs actual",
       "distinguish": "`timeseries`, `gantt`"
+    },
+    "forest": {
+      "id": "forest",
+      "label": "Forest",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/forest.svg",
+        "animated": "animated/light/forest.svg",
+        "png": "png/light/forest.png"
+      },
+      "object": "four trees, canopies stir",
+      "useWhen": "forest, woodland, timber stock",
+      "distinguish": "`tree` (one, growing), `protected_area`"
     },
     "forgetting": {
       "id": "forgetting",
@@ -1317,6 +2483,20 @@
       "useWhen": "decay, eviction, TTL",
       "distinguish": "`sink`, `churn`"
     },
+    "forklift": {
+      "id": "forklift",
+      "label": "Forklift",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/forklift.svg",
+        "animated": "animated/light/forklift.svg",
+        "png": "png/light/forklift.png"
+      },
+      "object": "lifts the load on its forks",
+      "useWhen": "in-plant transport, pallet handling",
+      "distinguish": "`line_haul` (truck), `crane`"
+    },
     "form": {
       "id": "form",
       "label": "Form submission",
@@ -1330,6 +2510,20 @@
       "object": "sheet into a slot",
       "useWhen": "form submission",
       "distinguish": "`invoice` (billing doc), `ingest`"
+    },
+    "fraction": {
+      "id": "fraction",
+      "label": "Fraction / proportion",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/fraction.svg",
+        "animated": "animated/light/fraction.svg",
+        "png": "png/light/fraction.png"
+      },
+      "object": "sector of a disc fills",
+      "useWhen": "fractions, proportion, percentage",
+      "distinguish": "`segment` (audience split)"
     },
     "function": {
       "id": "function",
@@ -1345,6 +2539,20 @@
       "useWhen": "serverless function, lambda",
       "distinguish": "`service` (long-running), `tool` (agent-invoked)"
     },
+    "fungus": {
+      "id": "fungus",
+      "label": "Fungus",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/fungus.svg",
+        "animated": "animated/light/fungus.svg",
+        "png": "png/light/fungus.png"
+      },
+      "object": "mushrooms come up",
+      "useWhen": "fungi, decomposers, soil life",
+      "distinguish": "`decay`, `plant_growth`"
+    },
     "funnel": {
       "id": "funnel",
       "label": "Marketing funnel",
@@ -1358,6 +2566,20 @@
       "object": "three in at the top, one out the bottom",
       "useWhen": "marketing/sales funnel stages",
       "distinguish": "`filter` (UI), `conversion` (one step)"
+    },
+    "furnace": {
+      "id": "furnace",
+      "label": "Furnace",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/furnace.svg",
+        "animated": "animated/light/furnace.svg",
+        "png": "png/light/furnace.png"
+      },
+      "object": "tall body, door glows, stack",
+      "useWhen": "furnace, blast furnace, arc furnace, smelting",
+      "distinguish": "`heat_treat` (tunnel oven for parts)"
     },
     "gantt": {
       "id": "gantt",
@@ -1373,6 +2595,34 @@
       "useWhen": "timeline, roadmap, schedule",
       "distinguish": "`pipeline`, `scheduler`"
     },
+    "gas_piston": {
+      "id": "gas_piston",
+      "label": "Gas and piston / pressure",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/gas_piston.svg",
+        "animated": "animated/light/gas_piston.svg",
+        "png": "png/light/gas_piston.png"
+      },
+      "object": "piston squeezes particles in a chamber",
+      "useWhen": "pressure, gas laws, thermodynamics",
+      "distinguish": "`press` (stamping)"
+    },
+    "gas_supply": {
+      "id": "gas_supply",
+      "label": "Process gas supply",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/gas_supply.svg",
+        "animated": "animated/light/gas_supply.svg",
+        "png": "png/light/gas_supply.png"
+      },
+      "object": "two bottles, gas runs down the line",
+      "useWhen": "process gas, oxygen lance supply, utilities",
+      "distinguish": "`valve`"
+    },
     "gateway": {
       "id": "gateway",
       "label": "API gateway",
@@ -1387,6 +2637,20 @@
       "useWhen": "API gateway, ingress, reverse proxy",
       "distinguish": "`security` (auth policy), `conversion` (sales gate)"
     },
+    "geothermal": {
+      "id": "geothermal",
+      "label": "Geothermal",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/geothermal.svg",
+        "animated": "animated/light/geothermal.svg",
+        "png": "png/light/geothermal.png"
+      },
+      "object": "heat from below comes up as steam",
+      "useWhen": "geothermal energy, ground heat",
+      "distinguish": "`volcano`, `heat_treat`"
+    },
     "gesture": {
       "id": "gesture",
       "label": "Gesture",
@@ -1400,6 +2664,20 @@
       "object": "fingertip swiping a trail",
       "useWhen": "swipe/gesture",
       "distinguish": "`click`"
+    },
+    "glacier": {
+      "id": "glacier",
+      "label": "Glacier / ice melt",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/glacier.svg",
+        "animated": "animated/light/glacier.svg",
+        "png": "png/light/glacier.png"
+      },
+      "object": "ice shrinks into meltwater",
+      "useWhen": "glacier, ice melt, climate change",
+      "distinguish": "`quench` (cooling), `snow`"
     },
     "goal": {
       "id": "goal",
@@ -1429,6 +2707,48 @@
       "useWhen": "optimisation",
       "distinguish": "—"
     },
+    "graph_curve": {
+      "id": "graph_curve",
+      "label": "Graph / function",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/graph_curve.svg",
+        "animated": "animated/light/graph_curve.svg",
+        "png": "png/light/graph_curve.png"
+      },
+      "object": "curve drawn on upright axes",
+      "useWhen": "functions, plotting, relationships between variables",
+      "distinguish": "`timeseries`, `forecast`"
+    },
+    "greenhouse": {
+      "id": "greenhouse",
+      "label": "Greenhouse",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/greenhouse.svg",
+        "animated": "animated/light/greenhouse.svg",
+        "png": "png/light/greenhouse.png"
+      },
+      "object": "plants grow under glass",
+      "useWhen": "greenhouse, controlled cultivation, horticulture",
+      "distinguish": "`cleanroom`, `crop_field`"
+    },
+    "grinding": {
+      "id": "grinding",
+      "label": "Grinding / polishing",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/grinding.svg",
+        "animated": "animated/light/grinding.svg",
+        "png": "png/light/grinding.png"
+      },
+      "object": "wheel turns on the surface, sparks",
+      "useWhen": "grinding, polishing, lapping, CMP",
+      "distinguish": "`crusher` (size reduction)"
+    },
     "handoff": {
       "id": "handoff",
       "label": "Agent handoff",
@@ -1442,6 +2762,48 @@
       "object": "baton between two agents",
       "useWhen": "agent hand-off",
       "distinguish": "`referral` (people)"
+    },
+    "harvest": {
+      "id": "harvest",
+      "label": "Harvest",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/harvest.svg",
+        "animated": "animated/light/harvest.svg",
+        "png": "png/light/harvest.png"
+      },
+      "object": "harvester passes, crop behind is cut",
+      "useWhen": "harvest, yield, reaping",
+      "distinguish": "`crop_field`, `batch`"
+    },
+    "heart": {
+      "id": "heart",
+      "label": "Heart / circulation",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/heart.svg",
+        "animated": "animated/light/heart.svg",
+        "png": "png/light/heart.png"
+      },
+      "object": "beats",
+      "useWhen": "circulation, pulse, physiology",
+      "distinguish": "`probe` (heartbeat trace)"
+    },
+    "heat_treat": {
+      "id": "heat_treat",
+      "label": "Heat treatment / oven",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/heat_treat.svg",
+        "animated": "animated/light/heat_treat.svg",
+        "png": "png/light/heat_treat.png"
+      },
+      "object": "part goes through the tunnel oven, comes out glowing",
+      "useWhen": "annealing, tempering, sintering, curing ovens, reflow",
+      "distinguish": "`furnace` (melting), `curing` (UV)"
     },
     "hiring": {
       "id": "hiring",
@@ -1457,6 +2819,76 @@
       "useWhen": "hiring, onboarding, headcount",
       "distinguish": "`spawn`"
     },
+    "hopper": {
+      "id": "hopper",
+      "label": "Hopper / raw material feed",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/hopper.svg",
+        "animated": "animated/light/hopper.svg",
+        "png": "png/light/hopper.png"
+      },
+      "object": "open hopper on legs, granules run out of the neck",
+      "useWhen": "raw-material feed, dosing, pellets/powder intake",
+      "distinguish": "`silo` (bulk store), `ingest` (data)"
+    },
+    "hydro_power": {
+      "id": "hydro_power",
+      "label": "Hydro power",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/hydro_power.svg",
+        "animated": "animated/light/hydro_power.svg",
+        "png": "png/light/hydro_power.png"
+      },
+      "object": "falling water turns the wheel",
+      "useWhen": "hydro-electric power, water energy",
+      "distinguish": "`dam`, `waterfall`"
+    },
+    "hypothesis": {
+      "id": "hypothesis",
+      "label": "Hypothesis",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/hypothesis.svg",
+        "animated": "animated/light/hypothesis.svg",
+        "png": "png/light/hypothesis.png"
+      },
+      "object": "dashed claim on the sheet becomes solid",
+      "useWhen": "a hypothesis, a claim to test",
+      "distinguish": "`idea`, `clarify`"
+    },
+    "idea": {
+      "id": "idea",
+      "label": "Idea / insight",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/idea.svg",
+        "animated": "animated/light/idea.svg",
+        "png": "png/light/idea.png"
+      },
+      "object": "bulb lights",
+      "useWhen": "insight, the aha moment, an idea",
+      "distinguish": "`hypothesis` (a testable claim)"
+    },
+    "inclined_plane": {
+      "id": "inclined_plane",
+      "label": "Inclined plane",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/inclined_plane.svg",
+        "animated": "animated/light/inclined_plane.svg",
+        "png": "png/light/inclined_plane.png"
+      },
+      "object": "block slides down a ramp",
+      "useWhen": "forces on a slope, friction, resolving vectors",
+      "distinguish": "`gradient` (optimisation)"
+    },
     "ingest": {
       "id": "ingest",
       "label": "Ingest endpoint",
@@ -1470,6 +2902,20 @@
       "object": "card entering a port",
       "useWhen": "data intake endpoint, ETL source",
       "distinguish": "`collector` (metrics), `upload` (user action)"
+    },
+    "injection_mold": {
+      "id": "injection_mold",
+      "label": "Injection moulding",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/injection_mold.svg",
+        "animated": "animated/light/injection_mold.svg",
+        "png": "png/light/injection_mold.png"
+      },
+      "object": "mould opens, part drops out, closes",
+      "useWhen": "injection moulding, die casting",
+      "distinguish": "`casting` (open mould)"
     },
     "inventory": {
       "id": "inventory",
@@ -1513,6 +2959,34 @@
       "useWhen": "billing, AR/AP documents",
       "distinguish": "`form`, `checkout`"
     },
+    "irrigation": {
+      "id": "irrigation",
+      "label": "Irrigation",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/irrigation.svg",
+        "animated": "animated/light/irrigation.svg",
+        "png": "png/light/irrigation.png"
+      },
+      "object": "sprinkler line waters the rows",
+      "useWhen": "irrigation, water use in farming",
+      "distinguish": "`rain`, `valve`"
+    },
+    "kanban": {
+      "id": "kanban",
+      "label": "Kanban board",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/kanban.svg",
+        "animated": "animated/light/kanban.svg",
+        "png": "png/light/kanban.png"
+      },
+      "object": "card moves across three columns",
+      "useWhen": "kanban, WIP board, pull signal, scheduling",
+      "distinguish": "`gantt` (timeline)"
+    },
     "keyboard": {
       "id": "keyboard",
       "label": "Keyboard shortcut",
@@ -1541,6 +3015,76 @@
       "useWhen": "KPI, OKR, target",
       "distinguish": "`dashboard` (many), `goal` (agent)"
     },
+    "lab_notebook": {
+      "id": "lab_notebook",
+      "label": "Lab notebook",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/lab_notebook.svg",
+        "animated": "animated/light/lab_notebook.svg",
+        "png": "png/light/lab_notebook.png"
+      },
+      "object": "entry written into the bound book",
+      "useWhen": "lab notes, records, documentation",
+      "distinguish": "`memory`, `editor`"
+    },
+    "ladle": {
+      "id": "ladle",
+      "label": "Ladle / pour",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/ladle.svg",
+        "animated": "animated/light/ladle.svg",
+        "png": "png/light/ladle.png"
+      },
+      "object": "ladle pours a molten stream into the mould",
+      "useWhen": "tapping, pouring, transfer of molten metal",
+      "distinguish": "`casting` (the mould filling)"
+    },
+    "lake": {
+      "id": "lake",
+      "label": "Lake",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/lake.svg",
+        "animated": "animated/light/lake.svg",
+        "png": "png/light/lake.png"
+      },
+      "object": "still water with ripples, a tree on the shore",
+      "useWhen": "lake, pond, standing water",
+      "distinguish": "`reserve` (money), `tide`"
+    },
+    "landfill": {
+      "id": "landfill",
+      "label": "Landfill / waste",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/landfill.svg",
+        "animated": "animated/light/landfill.svg",
+        "png": "png/light/landfill.png"
+      },
+      "object": "heap grows with every load",
+      "useWhen": "landfill, waste, disposal",
+      "distinguish": "`scrap` (recycling), `sink`"
+    },
+    "laser_cut": {
+      "id": "laser_cut",
+      "label": "Laser cutter",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/laser_cut.svg",
+        "animated": "animated/light/laser_cut.svg",
+        "png": "png/light/laser_cut.png"
+      },
+      "object": "head runs the gantry, cut line follows",
+      "useWhen": "laser / plasma / waterjet cutting",
+      "distinguish": "`powder_bed` (laser sintering)"
+    },
     "last_mile": {
       "id": "last_mile",
       "label": "Last mile / delivery",
@@ -1554,6 +3098,20 @@
       "object": "courier from van to door, bell lights",
       "useWhen": "final delivery",
       "distinguish": "`navigation`, `first_mile`"
+    },
+    "lathe": {
+      "id": "lathe",
+      "label": "Lathe / turning",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/lathe.svg",
+        "animated": "animated/light/lathe.svg",
+        "png": "png/light/lathe.png"
+      },
+      "object": "bar spins about its axis, tool traverses",
+      "useWhen": "turning, lathe work",
+      "distinguish": "`cnc_mill`"
     },
     "launch": {
       "id": "launch",
@@ -1597,6 +3155,20 @@
       "useWhen": "learning / training as a concept",
       "distinguish": "`fine_tune`"
     },
+    "lecture": {
+      "id": "lecture",
+      "label": "Lecture / teacher",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/lecture.svg",
+        "animated": "animated/light/lecture.svg",
+        "png": "png/light/lecture.png"
+      },
+      "object": "speaker at the lectern, a bubble pops",
+      "useWhen": "the teacher, a lecture, telling",
+      "distinguish": "`talk` (research presentation), `meeting`"
+    },
     "ledger": {
       "id": "ledger",
       "label": "Ledger / accounting",
@@ -1610,6 +3182,34 @@
       "object": "entry written in an open book",
       "useWhen": "accounting, bookkeeping, audit trail",
       "distinguish": "`dataset`, `memory`"
+    },
+    "lens": {
+      "id": "lens",
+      "label": "Lens / focus",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/lens.svg",
+        "animated": "animated/light/lens.svg",
+        "png": "png/light/lens.png"
+      },
+      "object": "parallel rays converge to a focus",
+      "useWhen": "optics, refraction, focal length",
+      "distinguish": "`search` (magnifier UI), `zoom_scale`"
+    },
+    "lever": {
+      "id": "lever",
+      "label": "Lever / torque",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/lever.svg",
+        "animated": "animated/light/lever.svg",
+        "png": "png/light/lever.png"
+      },
+      "object": "beam tilts on a fulcrum",
+      "useWhen": "torque, moments, balance of forces",
+      "distinguish": "`compare` (a scale weighing two options)"
     },
     "library": {
       "id": "library",
@@ -1625,6 +3225,20 @@
       "useWhen": "SDK, shared library",
       "distinguish": "`procedural` (agent skill library), `registry`"
     },
+    "lightning": {
+      "id": "lightning",
+      "label": "Storm / lightning",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/lightning.svg",
+        "animated": "animated/light/lightning.svg",
+        "png": "png/light/lightning.png"
+      },
+      "object": "bolt flashes from a dark cloud",
+      "useWhen": "storm, thunder, severe weather",
+      "distinguish": "`alert` (system), `energy`"
+    },
     "line_haul": {
       "id": "line_haul",
       "label": "Line haul / freight",
@@ -1638,6 +3252,48 @@
       "object": "truck runs the road",
       "useWhen": "trunk transport, freight leg",
       "distinguish": "`air_freight`, `container`"
+    },
+    "literature_review": {
+      "id": "literature_review",
+      "label": "Literature review",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/literature_review.svg",
+        "animated": "animated/light/literature_review.svg",
+        "png": "png/light/literature_review.png"
+      },
+      "object": "scan passes over a shelf of sources",
+      "useWhen": "literature review, prior work, survey of the field",
+      "distinguish": "`library`, `search`"
+    },
+    "lithography": {
+      "id": "lithography",
+      "label": "Lithography",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/lithography.svg",
+        "animated": "animated/light/lithography.svg",
+        "png": "png/light/lithography.png"
+      },
+      "object": "light through the mask prints the pattern",
+      "useWhen": "photolithography, exposure, patterning",
+      "distinguish": "`curing`"
+    },
+    "livestock": {
+      "id": "livestock",
+      "label": "Livestock / pasture",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/livestock.svg",
+        "animated": "animated/light/livestock.svg",
+        "png": "png/light/livestock.png"
+      },
+      "object": "animal grazes in a fenced pasture",
+      "useWhen": "livestock, grazing, animal farming",
+      "distinguish": "`food_chain`, `extinction`"
     },
     "load_balancer": {
       "id": "load_balancer",
@@ -1667,6 +3323,20 @@
       "useWhen": "credit, lending, financing",
       "distinguish": "`debt` (the burden), `investment`"
     },
+    "logging": {
+      "id": "logging",
+      "label": "Logging / timber",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/logging.svg",
+        "animated": "animated/light/logging.svg",
+        "png": "png/light/logging.png"
+      },
+      "object": "tree falls, stump stays, cut log",
+      "useWhen": "logging, timber harvest, felling",
+      "distinguish": "`deforestation` (the loss), `scrap`"
+    },
     "long_context": {
       "id": "long_context",
       "label": "Long context",
@@ -1680,6 +3350,34 @@
       "object": "sheet unrolls from the scroll",
       "useWhen": "long context, document length",
       "distinguish": "`context`"
+    },
+    "magnet": {
+      "id": "magnet",
+      "label": "Magnet / field",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/magnet.svg",
+        "animated": "animated/light/magnet.svg",
+        "png": "png/light/magnet.png"
+      },
+      "object": "bar magnet in its field lines, iron drawn to it",
+      "useWhen": "magnetism, attraction, fields",
+      "distinguish": "`discovery` (radar)"
+    },
+    "mastery_steps": {
+      "id": "mastery_steps",
+      "label": "Mastery / levels",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/mastery_steps.svg",
+        "animated": "animated/light/mastery_steps.svg",
+        "png": "png/light/mastery_steps.png"
+      },
+      "object": "a learner climbs four levels",
+      "useWhen": "mastery, levels, progression",
+      "distinguish": "`pipeline`, `mastery`"
     },
     "media": {
       "id": "media",
@@ -1723,6 +3421,20 @@
       "useWhen": "agent memory, generic",
       "distinguish": "`episodic` / `semantic` / `procedural` (specific kinds)"
     },
+    "mentor": {
+      "id": "mentor",
+      "label": "Mentor / tutor",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/mentor.svg",
+        "animated": "animated/light/mentor.svg",
+        "png": "png/light/mentor.png"
+      },
+      "object": "knowledge passes from the taller to the shorter figure",
+      "useWhen": "mentoring, tutoring, coaching",
+      "distinguish": "`handoff`, `hiring`"
+    },
     "merge": {
       "id": "merge",
       "label": "Join / merge",
@@ -1736,6 +3448,90 @@
       "object": "two lanes into one",
       "useWhen": "join/synchronise",
       "distinguish": "`consolidation` (memory), `compositor`"
+    },
+    "metrology": {
+      "id": "metrology",
+      "label": "Metrology (CMM)",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/metrology.svg",
+        "animated": "animated/light/metrology.svg",
+        "png": "png/light/metrology.png"
+      },
+      "object": "probe touches the part at two points",
+      "useWhen": "CMM, dimensional inspection, measurement",
+      "distinguish": "`quality` (pass/fail lens)"
+    },
+    "microscope": {
+      "id": "microscope",
+      "label": "Microscope",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/microscope.svg",
+        "animated": "animated/light/microscope.svg",
+        "png": "png/light/microscope.png"
+      },
+      "object": "slide goes under the objective",
+      "useWhen": "magnification, observation of the very small",
+      "distinguish": "`observe` (eye), `zoom_scale`"
+    },
+    "migration": {
+      "id": "migration",
+      "label": "Migration",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/migration.svg",
+        "animated": "animated/light/migration.svg",
+        "png": "png/light/migration.png"
+      },
+      "object": "the flock passes over",
+      "useWhen": "migration, seasonal movement, routes",
+      "distinguish": "`bird`, `navigation`"
+    },
+    "mine": {
+      "id": "mine",
+      "label": "Mine",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/mine.svg",
+        "animated": "animated/light/mine.svg",
+        "png": "png/light/mine.png"
+      },
+      "object": "cart comes out of the hill",
+      "useWhen": "mining, a mine, underground extraction",
+      "distinguish": "`quarry` (open pit), `ore`"
+    },
+    "misconception": {
+      "id": "misconception",
+      "label": "Misconception / correction",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/misconception.svg",
+        "animated": "animated/light/misconception.svg",
+        "png": "png/light/misconception.png"
+      },
+      "object": "wrong dashed idea struck out, right one takes its place",
+      "useWhen": "misconceptions, correction, unlearning",
+      "distinguish": "`cancel`, `diff`"
+    },
+    "mixer": {
+      "id": "mixer",
+      "label": "Mixer",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/mixer.svg",
+        "animated": "animated/light/mixer.svg",
+        "png": "png/light/mixer.png"
+      },
+      "object": "open drum, paddle turns in the mouth",
+      "useWhen": "mixing, blending, compounding, batching",
+      "distinguish": "`reactor` (closed vessel with chemistry)"
     },
     "mobile": {
       "id": "mobile",
@@ -1765,6 +3561,48 @@
       "useWhen": "model inference",
       "distinguish": "`transformer`"
     },
+    "molecule": {
+      "id": "molecule",
+      "label": "Molecule",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/molecule.svg",
+        "animated": "animated/light/molecule.svg",
+        "png": "png/light/molecule.png"
+      },
+      "object": "ball-and-stick turning on a stand",
+      "useWhen": "molecular structure, bonds, compounds",
+      "distinguish": "`atom`, `cluster`"
+    },
+    "moon": {
+      "id": "moon",
+      "label": "Moon / phases",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/moon.svg",
+        "animated": "animated/light/moon.svg",
+        "png": "png/light/moon.png"
+      },
+      "object": "phases turn",
+      "useWhen": "the moon, lunar cycle, night",
+      "distinguish": "`day_night`, `orbit`"
+    },
+    "mountain": {
+      "id": "mountain",
+      "label": "Mountain",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/mountain.svg",
+        "animated": "animated/light/mountain.svg",
+        "png": "png/light/mountain.png"
+      },
+      "object": "snow-capped peak, cloud in front",
+      "useWhen": "mountains, terrain, elevation",
+      "distinguish": "`mine` (a hill with an entrance), `volcano`"
+    },
     "multimodal": {
       "id": "multimodal",
       "label": "Multimodal input",
@@ -1793,6 +3631,62 @@
       "useWhen": "in-app navigation, wayfinding",
       "distinguish": "`last_mile` (physical delivery), `tracking`"
     },
+    "nest": {
+      "id": "nest",
+      "label": "Nest / hatching",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/nest.svg",
+        "animated": "animated/light/nest.svg",
+        "png": "png/light/nest.png"
+      },
+      "object": "egg hatches",
+      "useWhen": "nesting, hatching, birth, breeding season",
+      "distinguish": "`spawn`, `tree`"
+    },
+    "neuron": {
+      "id": "neuron",
+      "label": "Neuron / signal",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/neuron.svg",
+        "animated": "animated/light/neuron.svg",
+        "png": "png/light/neuron.png"
+      },
+      "object": "signal runs the axon to the terminals",
+      "useWhen": "nervous system, signalling, biological networks",
+      "distinguish": "`model` (neural net), `semantic`"
+    },
+    "number_line": {
+      "id": "number_line",
+      "label": "Number line / counting",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/number_line.svg",
+        "animated": "animated/light/number_line.svg",
+        "png": "png/light/number_line.png"
+      },
+      "object": "counter hops the ticks",
+      "useWhen": "counting, integers, arithmetic",
+      "distinguish": "`gantt` (timeline)"
+    },
+    "observation": {
+      "id": "observation",
+      "label": "Observation / record",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/observation.svg",
+        "animated": "animated/light/observation.svg",
+        "png": "png/light/observation.png"
+      },
+      "object": "ring pulses on the subject, the record fills",
+      "useWhen": "observation, data collection, field notes",
+      "distinguish": "`observe` (agent), `collector`"
+    },
     "observe": {
       "id": "observe",
       "label": "Observation",
@@ -1806,6 +3700,62 @@
       "object": "eye",
       "useWhen": "observation step",
       "distinguish": "`screen_read`"
+    },
+    "offshore_rig": {
+      "id": "offshore_rig",
+      "label": "Offshore rig / gas",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/offshore_rig.svg",
+        "animated": "animated/light/offshore_rig.svg",
+        "png": "png/light/offshore_rig.png"
+      },
+      "object": "platform on legs, flare burns",
+      "useWhen": "offshore oil and gas, a platform",
+      "distinguish": "`oil_well`, `reactor`"
+    },
+    "oil_well": {
+      "id": "oil_well",
+      "label": "Oil well",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/oil_well.svg",
+        "animated": "animated/light/oil_well.svg",
+        "png": "png/light/oil_well.png"
+      },
+      "object": "pump jack nods",
+      "useWhen": "oil, petroleum extraction, onshore drilling",
+      "distinguish": "`offshore_rig`, `gas_supply`"
+    },
+    "operator": {
+      "id": "operator",
+      "label": "Operator / workstation",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/operator.svg",
+        "animated": "animated/light/operator.svg",
+        "png": "png/light/operator.png"
+      },
+      "object": "person at the bench works the part",
+      "useWhen": "manual station, operator, technician",
+      "distinguish": "`team`, `customer`"
+    },
+    "orbit": {
+      "id": "orbit",
+      "label": "Orbit / gravity",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/orbit.svg",
+        "animated": "animated/light/orbit.svg",
+        "png": "png/light/orbit.png"
+      },
+      "object": "body circles its primary",
+      "useWhen": "gravity, planetary motion, satellites",
+      "distinguish": "`refresh` (turntable), `retry`"
     },
     "orchestrator": {
       "id": "orchestrator",
@@ -1821,6 +3771,20 @@
       "useWhen": "multi-agent orchestrator",
       "distinguish": "`load_balancer`, `meeting`"
     },
+    "ore": {
+      "id": "ore",
+      "label": "Ore / minerals",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/ore.svg",
+        "animated": "animated/light/ore.svg",
+        "png": "png/light/ore.png"
+      },
+      "object": "rock with a metal vein, a chunk lifts",
+      "useWhen": "ore, minerals, raw metal",
+      "distinguish": "`ingot`-like steel in `casting`, `storage`"
+    },
     "packaging": {
       "id": "packaging",
       "label": "Packaging",
@@ -1834,6 +3798,20 @@
       "object": "item drops in, flaps fold",
       "useWhen": "pack step, kitting",
       "distinguish": "`container`"
+    },
+    "paper": {
+      "id": "paper",
+      "label": "Paper / manuscript",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/paper.svg",
+        "animated": "animated/light/paper.svg",
+        "png": "png/light/paper.png"
+      },
+      "object": "manuscript on a stand, a highlight runs down it",
+      "useWhen": "a paper, a publication, reading",
+      "distinguish": "`dataset`, `invoice`"
     },
     "parallel": {
       "id": "parallel",
@@ -1863,6 +3841,90 @@
       "useWhen": "payroll, compensation, benefits",
       "distinguish": "`transfer`"
     },
+    "peer_review": {
+      "id": "peer_review",
+      "label": "Peer review",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/peer_review.svg",
+        "animated": "animated/light/peer_review.svg",
+        "png": "png/light/peer_review.png"
+      },
+      "object": "reviewers mark the manuscript, then it is accepted",
+      "useWhen": "peer review, refereeing, acceptance",
+      "distinguish": "`approval`, `compliance`"
+    },
+    "pendulum": {
+      "id": "pendulum",
+      "label": "Pendulum / oscillation",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/pendulum.svg",
+        "animated": "animated/light/pendulum.svg",
+        "png": "png/light/pendulum.png"
+      },
+      "object": "bob swings from a frame",
+      "useWhen": "oscillation, period, simple harmonic motion",
+      "distinguish": "`wait` (a timer), `scheduler`"
+    },
+    "periodic_table": {
+      "id": "periodic_table",
+      "label": "Periodic table / element",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/periodic_table.svg",
+        "animated": "animated/light/periodic_table.svg",
+        "png": "png/light/periodic_table.png"
+      },
+      "object": "grid of tiles, one lit at a time",
+      "useWhen": "elements, the periodic table, classification",
+      "distinguish": "`schema`"
+    },
+    "petri_dish": {
+      "id": "petri_dish",
+      "label": "Petri dish / culture",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/petri_dish.svg",
+        "animated": "animated/light/petri_dish.svg",
+        "png": "png/light/petri_dish.png"
+      },
+      "object": "colonies grow one after another",
+      "useWhen": "culture, microbiology, growth over time",
+      "distinguish": "`spawn`"
+    },
+    "ph_indicator": {
+      "id": "ph_indicator",
+      "label": "pH indicator",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/ph_indicator.svg",
+        "animated": "animated/light/ph_indicator.svg",
+        "png": "png/light/ph_indicator.png"
+      },
+      "object": "strip dips and takes a colour",
+      "useWhen": "pH, acids and bases, a test that reads out",
+      "distinguish": "`quality` (inspection)"
+    },
+    "photosynthesis": {
+      "id": "photosynthesis",
+      "label": "Photosynthesis",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/photosynthesis.svg",
+        "animated": "animated/light/photosynthesis.svg",
+        "png": "png/light/photosynthesis.png"
+      },
+      "object": "light in, oxygen bubbles out of the leaf",
+      "useWhen": "photosynthesis, primary production",
+      "distinguish": "`plant_growth`, `solar_panel`"
+    },
     "pipeline": {
       "id": "pipeline",
       "label": "Build / delivery",
@@ -1891,6 +3953,20 @@
       "useWhen": "task planning",
       "distinguish": "`search_tree`, `strategy`"
     },
+    "plant_growth": {
+      "id": "plant_growth",
+      "label": "Plant growth",
+      "group": "life_science",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/plant_growth.svg",
+        "animated": "animated/light/plant_growth.svg",
+        "png": "png/light/plant_growth.png"
+      },
+      "object": "shoot rises and unfolds leaves",
+      "useWhen": "photosynthesis, growth, development",
+      "distinguish": "`learn` (bars)"
+    },
     "plugin": {
       "id": "plugin",
       "label": "Plugin / extension",
@@ -1904,6 +3980,76 @@
       "object": "plug into a socket",
       "useWhen": "extension, add-on",
       "distinguish": "`bridge` (adapter), `tool` (agent tool call)"
+    },
+    "pollination": {
+      "id": "pollination",
+      "label": "Pollination",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/pollination.svg",
+        "animated": "animated/light/pollination.svg",
+        "png": "png/light/pollination.png"
+      },
+      "object": "bee goes flower to flower",
+      "useWhen": "pollination, pollinators, mutual dependence",
+      "distinguish": "`handoff`, `butterfly`"
+    },
+    "poster": {
+      "id": "poster",
+      "label": "Poster session",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/poster.svg",
+        "animated": "animated/light/poster.svg",
+        "png": "png/light/poster.png"
+      },
+      "object": "easel board, the presenter points at panels",
+      "useWhen": "poster session, a poster",
+      "distinguish": "`talk`, `dashboard`"
+    },
+    "powder_bed": {
+      "id": "powder_bed",
+      "label": "Powder bed (SLS / SLM)",
+      "group": "manufacturing",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/powder_bed.svg",
+        "animated": "animated/light/powder_bed.svg",
+        "png": "png/light/powder_bed.png"
+      },
+      "object": "laser sinters a track across the powder",
+      "useWhen": "SLS, SLM, DMLS, binder jetting",
+      "distinguish": "`laser_cut`"
+    },
+    "practice_loop": {
+      "id": "practice_loop",
+      "label": "Practice loop",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/practice_loop.svg",
+        "animated": "animated/light/practice_loop.svg",
+        "png": "png/light/practice_loop.png"
+      },
+      "object": "token rounds three stations",
+      "useWhen": "learn – practise – review, deliberate practice",
+      "distinguish": "`feedback_loop`, `self_improve`"
+    },
+    "press": {
+      "id": "press",
+      "label": "Press / stamping",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/press.svg",
+        "animated": "animated/light/press.svg",
+        "png": "png/light/press.png"
+      },
+      "object": "ram comes down on the blank",
+      "useWhen": "stamping, forging, pressing, punching",
+      "distinguish": "`compiler` (software), `bending`"
     },
     "preview": {
       "id": "preview",
@@ -1932,6 +4078,34 @@
       "object": "hanging tag swings",
       "useWhen": "price, tariff, discount",
       "distinguish": "`checkout`"
+    },
+    "printer_3d": {
+      "id": "printer_3d",
+      "label": "3D printer (FDM)",
+      "group": "manufacturing",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/printer_3d.svg",
+        "animated": "animated/light/printer_3d.svg",
+        "png": "png/light/printer_3d.png"
+      },
+      "object": "part grows under the head, head lifts with it",
+      "useWhen": "FDM / FFF printing, any additive step",
+      "distinguish": "`powder_bed`, `extruder`"
+    },
+    "prism": {
+      "id": "prism",
+      "label": "Prism / dispersion",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/prism.svg",
+        "animated": "animated/light/prism.svg",
+        "png": "png/light/prism.png"
+      },
+      "object": "one beam in, three out",
+      "useWhen": "dispersion, spectrum, splitting into components",
+      "distinguish": "`parallel` (process split)"
     },
     "probe": {
       "id": "probe",
@@ -1975,6 +4149,62 @@
       "useWhen": "margin, EBITDA, bottom line",
       "distinguish": "`revenue`"
     },
+    "projectile": {
+      "id": "projectile",
+      "label": "Projectile motion",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/projectile.svg",
+        "animated": "animated/light/projectile.svg",
+        "png": "png/light/projectile.png"
+      },
+      "object": "ball flies a parabola to a target",
+      "useWhen": "kinematics, trajectory, gravity on a moving body",
+      "distinguish": "`goal` (a target reached), `launch`"
+    },
+    "proof": {
+      "id": "proof",
+      "label": "Proof",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/proof.svg",
+        "animated": "animated/light/proof.svg",
+        "png": "png/light/proof.png"
+      },
+      "object": "statements step up to a sealed conclusion",
+      "useWhen": "proof, deduction, QED",
+      "distinguish": "`reasoning` (agent chain), `approval`"
+    },
+    "protected_area": {
+      "id": "protected_area",
+      "label": "Protected area / conservation",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/protected_area.svg",
+        "animated": "animated/light/protected_area.svg",
+        "png": "png/light/protected_area.png"
+      },
+      "object": "dashed boundary around the trees, a sign",
+      "useWhen": "conservation, a reserve, protected land",
+      "distinguish": "`external` (a system boundary), `compliance`"
+    },
+    "pulley": {
+      "id": "pulley",
+      "label": "Pulley",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/pulley.svg",
+        "animated": "animated/light/pulley.svg",
+        "png": "png/light/pulley.png"
+      },
+      "object": "rope over a wheel lifts a load",
+      "useWhen": "mechanical advantage, tension",
+      "distinguish": "`crane` (industrial lifting)"
+    },
     "quality": {
       "id": "quality",
       "label": "Quality inspection",
@@ -1988,6 +4218,34 @@
       "object": "lens passes over the item, pass light",
       "useWhen": "QA/QC inspection",
       "distinguish": "`evaluate` (models), `compliance`"
+    },
+    "quarry": {
+      "id": "quarry",
+      "label": "Quarry",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/quarry.svg",
+        "animated": "animated/light/quarry.svg",
+        "png": "png/light/quarry.png"
+      },
+      "object": "block lifted out of a stepped pit",
+      "useWhen": "quarrying, stone, aggregate, open-pit extraction",
+      "distinguish": "`mine`, `crusher`"
+    },
+    "quench": {
+      "id": "quench",
+      "label": "Quench / cooling",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/quench.svg",
+        "animated": "animated/light/quench.svg",
+        "png": "png/light/quench.png"
+      },
+      "object": "hot part lowered into the tank, steam",
+      "useWhen": "quenching, cooling bath, plating / washing bath (label it)",
+      "distinguish": "`reserve` (tank of cash)"
     },
     "query": {
       "id": "query",
@@ -2017,6 +4275,34 @@
       "useWhen": "message queue, backlog",
       "distinguish": "`bottleneck` (constrained throughput), `stream` (continuous)"
     },
+    "quiz": {
+      "id": "quiz",
+      "label": "Quiz / assessment",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/quiz.svg",
+        "animated": "animated/light/quiz.svg",
+        "png": "png/light/quiz.png"
+      },
+      "object": "answers ticked one by one",
+      "useWhen": "a quiz, a test, checking understanding",
+      "distinguish": "`evaluate` (agent), `survey`"
+    },
+    "rain": {
+      "id": "rain",
+      "label": "Rain",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/rain.svg",
+        "animated": "animated/light/rain.svg",
+        "png": "png/light/rain.png"
+      },
+      "object": "drops from a cloud into a puddle",
+      "useWhen": "rain, precipitation, rainfall",
+      "distinguish": "`irrigation` (man-made), `snow`"
+    },
     "rating": {
       "id": "rating",
       "label": "Rating / feedback",
@@ -2044,6 +4330,34 @@
       "object": "mast broadcasts over an audience",
       "useWhen": "reach, impressions, awareness",
       "distinguish": "`fanout` (systems), `remote_control`"
+    },
+    "reaction": {
+      "id": "reaction",
+      "label": "Reaction A + B → AB",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/reaction.svg",
+        "animated": "animated/light/reaction.svg",
+        "png": "png/light/reaction.png"
+      },
+      "object": "A and B slide together and become AB",
+      "useWhen": "synthesis, chemical change, combining",
+      "distinguish": "`merge` (process join)"
+    },
+    "reactor": {
+      "id": "reactor",
+      "label": "Reactor / vessel",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/reactor.svg",
+        "animated": "animated/light/reactor.svg",
+        "png": "png/light/reactor.png"
+      },
+      "object": "stirred closed vessel, bubbles in the sight glass",
+      "useWhen": "chemical reactor, electrolysis cell, digester",
+      "distinguish": "`mixer` (open drum)"
     },
     "reasoning": {
       "id": "reasoning",
@@ -2143,6 +4457,20 @@
       "useWhen": "remote control, IoT",
       "distinguish": "`reach` (broadcast to people)"
     },
+    "replication": {
+      "id": "replication",
+      "label": "Replication",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/replication.svg",
+        "animated": "animated/light/replication.svg",
+        "png": "png/light/replication.png"
+      },
+      "object": "second lab reproduces the result, the two match",
+      "useWhen": "replication, reproducibility",
+      "distinguish": "`cluster`, `compare`"
+    },
     "reserve": {
       "id": "reserve",
       "label": "Cash reserve / balance",
@@ -2227,6 +4555,20 @@
       "useWhen": "risk, exposure, fragility",
       "distinguish": "`alert` (already firing)"
     },
+    "river": {
+      "id": "river",
+      "label": "River",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/river.svg",
+        "animated": "animated/light/river.svg",
+        "png": "png/light/river.png"
+      },
+      "object": "water runs the meander",
+      "useWhen": "river, stream, flow of water across land",
+      "distinguish": "`stream` (data), `pipeline`"
+    },
     "rlhf": {
       "id": "rlhf",
       "label": "RLHF",
@@ -2240,6 +4582,34 @@
       "object": "green reward drops onto the model",
       "useWhen": "RLHF / preference",
       "distinguish": "`rating` (users)"
+    },
+    "robot_arm": {
+      "id": "robot_arm",
+      "label": "Robot arm",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/robot_arm.svg",
+        "animated": "animated/light/robot_arm.svg",
+        "png": "png/light/robot_arm.png"
+      },
+      "object": "arm swings between two stations",
+      "useWhen": "industrial robot, pick-and-place, automation cell",
+      "distinguish": "`assembly` (the line)"
+    },
+    "rolling_mill": {
+      "id": "rolling_mill",
+      "label": "Rolling mill",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/rolling_mill.svg",
+        "animated": "animated/light/rolling_mill.svg",
+        "png": "png/light/rolling_mill.png"
+      },
+      "object": "thick slab in between the rolls, thin sheet out",
+      "useWhen": "rolling, calendering, thickness reduction",
+      "distinguish": "`press` (stamping), `extruder`"
     },
     "runtime": {
       "id": "runtime",
@@ -2268,6 +4638,20 @@
       "object": "boom gate",
       "useWhen": "guardrail",
       "distinguish": "`compliance`"
+    },
+    "sample": {
+      "id": "sample",
+      "label": "Sample / sampling",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/sample.svg",
+        "animated": "animated/light/sample.svg",
+        "png": "png/light/sample.png"
+      },
+      "object": "three cubes lifted from a grid of nine",
+      "useWhen": "sampling, a sample of a population, statistics",
+      "distinguish": "`example`, `test_tubes`"
     },
     "sandbox": {
       "id": "sandbox",
@@ -2310,6 +4694,34 @@
       "object": "two tables, link draws",
       "useWhen": "data model, ERD",
       "distinguish": "`semantic` (knowledge graph), `embedding`"
+    },
+    "score": {
+      "id": "score",
+      "label": "Score / progress",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/score.svg",
+        "animated": "animated/light/score.svg",
+        "png": "png/light/score.png"
+      },
+      "object": "progress bar fills to the star",
+      "useWhen": "a score, progress, achievement",
+      "distinguish": "`kpi`, `rating`"
+    },
+    "scrap": {
+      "id": "scrap",
+      "label": "Scrap / recycling",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/scrap.svg",
+        "animated": "animated/light/scrap.svg",
+        "png": "png/light/scrap.png"
+      },
+      "object": "offcuts drop off the chute into the bin",
+      "useWhen": "scrap, offcuts, recycling loop, yield loss",
+      "distinguish": "`returns` (customer returns)"
     },
     "scraper": {
       "id": "scraper",
@@ -2367,6 +4779,20 @@
       "useWhen": "tree search, MCTS, planning over branches",
       "distinguish": "`plan`, `decision`"
     },
+    "seasons": {
+      "id": "seasons",
+      "label": "Seasons",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/seasons.svg",
+        "animated": "animated/light/seasons.svg",
+        "png": "png/light/seasons.png"
+      },
+      "object": "canopy fills and bares, leaves fall",
+      "useWhen": "seasons, annual cycle, phenology",
+      "distinguish": "`day_night`, `scheduler`"
+    },
     "security": {
       "id": "security",
       "label": "Identity / policy",
@@ -2380,6 +4806,20 @@
       "object": "padlock, shackle lifts",
       "useWhen": "identity, auth, policy",
       "distinguish": "`encryption` (data at rest), `compliance` (governance)"
+    },
+    "seeds": {
+      "id": "seeds",
+      "label": "Seeds / dispersal",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/seeds.svg",
+        "animated": "animated/light/seeds.svg",
+        "png": "png/light/seeds.png"
+      },
+      "object": "seeds blow off the head",
+      "useWhen": "seed dispersal, spreading, propagation",
+      "distinguish": "`spawn`, `fanout`"
     },
     "segment": {
       "id": "segment",
@@ -2423,6 +4863,34 @@
       "useWhen": "semantic memory, facts, knowledge graph",
       "distinguish": "`schema`"
     },
+    "sensor": {
+      "id": "sensor",
+      "label": "Sensor / detection",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/sensor.svg",
+        "animated": "animated/light/sensor.svg",
+        "png": "png/light/sensor.png"
+      },
+      "object": "item breaks the beam as it passes",
+      "useWhen": "sensors, detection, counting, IoT edge",
+      "distinguish": "`probe` (health), `quality`"
+    },
+    "sequence": {
+      "id": "sequence",
+      "label": "Sequence / pattern",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/sequence.svg",
+        "animated": "animated/light/sequence.svg",
+        "png": "png/light/sequence.png"
+      },
+      "object": "1, 2, 3 stacks and the next term appears",
+      "useWhen": "sequences, patterns, induction",
+      "distinguish": "`learn`"
+    },
     "service": {
       "id": "service",
       "label": "Service",
@@ -2451,6 +4919,20 @@
       "useWhen": "login/session",
       "distinguish": "`security`"
     },
+    "silo": {
+      "id": "silo",
+      "label": "Silo / bulk store",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/silo.svg",
+        "animated": "animated/light/silo.svg",
+        "png": "png/light/silo.png"
+      },
+      "object": "tall bin with a sight glass, level drops through the outlet",
+      "useWhen": "bulk storage of powder, grain, cement, pellets",
+      "distinguish": "`reserve` (cash), `storage` (blobs)"
+    },
     "sink": {
       "id": "sink",
       "label": "Sink / egress",
@@ -2464,6 +4946,34 @@
       "object": "token down a drain",
       "useWhen": "egress, dead-letter, log sink",
       "distinguish": "`download` (user), `forgetting` (memory decay)"
+    },
+    "snow": {
+      "id": "snow",
+      "label": "Snow",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/snow.svg",
+        "animated": "animated/light/snow.svg",
+        "png": "png/light/snow.png"
+      },
+      "object": "flakes settle on a white ground",
+      "useWhen": "snow, winter, cold",
+      "distinguish": "`glacier` (ice), `rain`"
+    },
+    "solar_panel": {
+      "id": "solar_panel",
+      "label": "Solar panel",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/solar_panel.svg",
+        "animated": "animated/light/solar_panel.svg",
+        "png": "png/light/solar_panel.png"
+      },
+      "object": "tilted panel, light in, current out",
+      "useWhen": "solar power, photovoltaics",
+      "distinguish": "`sun`, `accelerator` (chip)"
     },
     "sourcing": {
       "id": "sourcing",
@@ -2492,6 +5002,34 @@
       "object": "child rises from a hatch",
       "useWhen": "spawn sub-agent",
       "distinguish": "`hiring` (people)"
+    },
+    "spool": {
+      "id": "spool",
+      "label": "Filament spool / feedstock",
+      "group": "manufacturing",
+      "family": "violet",
+      "files": {
+        "svg": "svg/light/spool.svg",
+        "animated": "animated/light/spool.svg",
+        "png": "png/light/spool.png"
+      },
+      "object": "filament spool unwinding, flange turns",
+      "useWhen": "filament / wire / feedstock reel (FDM, wire feed)",
+      "distinguish": "`hopper` (loose material)"
+    },
+    "spring_mass": {
+      "id": "spring_mass",
+      "label": "Spring and mass",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/spring_mass.svg",
+        "animated": "animated/light/spring_mass.svg",
+        "png": "png/light/spring_mass.png"
+      },
+      "object": "block on a coil that compresses and extends",
+      "useWhen": "Hooke's law, elasticity, restoring force",
+      "distinguish": "`pendulum`"
     },
     "start": {
       "id": "start",
@@ -2563,6 +5101,20 @@
       "useWhen": "retail store, POS site, branch",
       "distinguish": "`checkout` (UI), `customer`"
     },
+    "strata": {
+      "id": "strata",
+      "label": "Strata / geology",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/strata.svg",
+        "animated": "animated/light/strata.svg",
+        "png": "png/light/strata.png"
+      },
+      "object": "layered block, one band picked out",
+      "useWhen": "geology, rock layers, sediment, deep time",
+      "distinguish": "`aquifer`, `dataset`"
+    },
     "strategy": {
       "id": "strategy",
       "label": "Strategy / direction",
@@ -2605,6 +5157,20 @@
       "useWhen": "recurring billing, SaaS revenue",
       "distinguish": "`revenue`"
     },
+    "sun": {
+      "id": "sun",
+      "label": "Sun / sunlight",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/sun.svg",
+        "animated": "animated/light/sun.svg",
+        "png": "png/light/sun.png"
+      },
+      "object": "red-hot disc, rays breathe",
+      "useWhen": "sunlight, solar energy input, daytime, heat",
+      "distinguish": "`idea` (a bulb), `day_night`"
+    },
     "supplier": {
       "id": "supplier",
       "label": "Supplier / factory",
@@ -2618,6 +5184,20 @@
       "object": "factory pushes a crate out",
       "useWhen": "vendor, plant, origin of goods",
       "distinguish": "`external` (software), `sourcing` (choosing)"
+    },
+    "survey": {
+      "id": "survey",
+      "label": "Survey",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/survey.svg",
+        "animated": "animated/light/survey.svg",
+        "png": "png/light/survey.png"
+      },
+      "object": "respondents each send an answer to the form",
+      "useWhen": "survey, questionnaire, polling",
+      "distinguish": "`quiz`, `rating`"
     },
     "swarm": {
       "id": "swarm",
@@ -2633,6 +5213,20 @@
       "useWhen": "agent swarm",
       "distinguish": "`cluster`, `team`"
     },
+    "symmetry": {
+      "id": "symmetry",
+      "label": "Symmetry / reflection",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/symmetry.svg",
+        "animated": "animated/light/symmetry.svg",
+        "png": "png/light/symmetry.png"
+      },
+      "object": "shape folds over the axis onto its image",
+      "useWhen": "symmetry, reflection, transformations",
+      "distinguish": "`reflect` (agent), `compare`"
+    },
     "synthetic_data": {
       "id": "synthetic_data",
       "label": "Synthetic data",
@@ -2646,6 +5240,20 @@
       "object": "model prints cards onto a stack",
       "useWhen": "synthetic/generated data",
       "distinguish": "`dataset`"
+    },
+    "talk": {
+      "id": "talk",
+      "label": "Talk / presentation",
+      "group": "research",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/talk.svg",
+        "animated": "animated/light/talk.svg",
+        "png": "png/light/talk.png"
+      },
+      "object": "presenter and a screen whose chart builds",
+      "useWhen": "a talk, conference presentation",
+      "distinguish": "`lecture` (teaching), `meeting`"
     },
     "tax": {
       "id": "tax",
@@ -2675,6 +5283,48 @@
       "useWhen": "team, department, staff",
       "distinguish": "`swarm`, `customer`"
     },
+    "test_tubes": {
+      "id": "test_tubes",
+      "label": "Test tubes / samples",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/test_tubes.svg",
+        "animated": "animated/light/test_tubes.svg",
+        "png": "png/light/test_tubes.png"
+      },
+      "object": "rack of three, a drop fills one",
+      "useWhen": "samples, trials, comparing conditions",
+      "distinguish": "`sample` (statistical)"
+    },
+    "thermometer": {
+      "id": "thermometer",
+      "label": "Thermometer / temperature",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/thermometer.svg",
+        "animated": "animated/light/thermometer.svg",
+        "png": "png/light/thermometer.png"
+      },
+      "object": "column rises and falls",
+      "useWhen": "temperature, heat",
+      "distinguish": "`kpi` (a gauge of a target)"
+    },
+    "tide": {
+      "id": "tide",
+      "label": "Tide / shore",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/tide.svg",
+        "animated": "animated/light/tide.svg",
+        "png": "png/light/tide.png"
+      },
+      "object": "water comes up the shore and back",
+      "useWhen": "tide, coast, sea level",
+      "distinguish": "`wave` (physics), `flood`"
+    },
     "timeseries": {
       "id": "timeseries",
       "label": "Time-series store",
@@ -2688,6 +5338,20 @@
       "object": "four live bars",
       "useWhen": "metrics/time-series store",
       "distinguish": "`dashboard` (display), `forecast`"
+    },
+    "titration": {
+      "id": "titration",
+      "label": "Titration",
+      "group": "chemistry",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/titration.svg",
+        "animated": "animated/light/titration.svg",
+        "png": "png/light/titration.png"
+      },
+      "object": "drops from a burette, indicator turns",
+      "useWhen": "quantitative analysis, measured addition to an end point",
+      "distinguish": "`flask`"
     },
     "tokenizer": {
       "id": "tokenizer",
@@ -2787,6 +5451,20 @@
       "useWhen": "transformer architecture",
       "distinguish": "`model`"
     },
+    "tree": {
+      "id": "tree",
+      "label": "Tree / growth",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/tree.svg",
+        "animated": "animated/light/tree.svg",
+        "png": "png/light/tree.png"
+      },
+      "object": "grows from a sapling",
+      "useWhen": "a tree, growth, maturity",
+      "distinguish": "`forest`, `plant_growth`"
+    },
     "undo": {
       "id": "undo",
       "label": "Undo / restore",
@@ -2815,6 +5493,34 @@
       "useWhen": "file upload",
       "distinguish": "`ingest` (system side)"
     },
+    "valve": {
+      "id": "valve",
+      "label": "Valve / flow control",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/valve.svg",
+        "animated": "animated/light/valve.svg",
+        "png": "png/light/valve.png"
+      },
+      "object": "flow in the pipe, handwheel turns a quarter",
+      "useWhen": "valve, flow control, any pipe junction",
+      "distinguish": "`gateway` (software)"
+    },
+    "vector": {
+      "id": "vector",
+      "label": "Vector",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/vector.svg",
+        "animated": "animated/light/vector.svg",
+        "png": "png/light/vector.png"
+      },
+      "object": "arrow turns in the plane",
+      "useWhen": "vectors, direction and magnitude, forces as arrows",
+      "distinguish": "`navigation`"
+    },
     "vector_store": {
       "id": "vector_store",
       "label": "Vector store",
@@ -2829,6 +5535,20 @@
       "useWhen": "vector DB, ANN index",
       "distinguish": "`embedding`, `database`"
     },
+    "venn": {
+      "id": "venn",
+      "label": "Venn / sets",
+      "group": "maths",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/venn.svg",
+        "animated": "animated/light/venn.svg",
+        "png": "png/light/venn.png"
+      },
+      "object": "two sets slide together, the overlap appears",
+      "useWhen": "sets, intersection, logic",
+      "distinguish": "`merge`, `compare`"
+    },
     "voice": {
       "id": "voice",
       "label": "Voice input",
@@ -2842,6 +5562,48 @@
       "object": "microphone",
       "useWhen": "voice input",
       "distinguish": "`audio_output`"
+    },
+    "volcano": {
+      "id": "volcano",
+      "label": "Volcano",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/volcano.svg",
+        "animated": "animated/light/volcano.svg",
+        "png": "png/light/volcano.png"
+      },
+      "object": "lava rises from the crater",
+      "useWhen": "volcano, eruption, geothermal heat at source",
+      "distinguish": "`furnace`, `geothermal` (harnessed)"
+    },
+    "wafer": {
+      "id": "wafer",
+      "label": "Wafer",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/wafer.svg",
+        "animated": "animated/light/wafer.svg",
+        "png": "png/light/wafer.png"
+      },
+      "object": "die grid, the stepper visits one die after another",
+      "useWhen": "wafer as an object, wafer start, lot",
+      "distinguish": "`dataset`"
+    },
+    "wafer_test": {
+      "id": "wafer_test",
+      "label": "Wafer test / probe",
+      "group": "manufacturing",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/wafer_test.svg",
+        "animated": "animated/light/wafer_test.svg",
+        "png": "png/light/wafer_test.png"
+      },
+      "object": "probe card touches down, pass light",
+      "useWhen": "wafer probe, final test, electrical test",
+      "distinguish": "`quality` (visual inspection), `probe` (health check)"
     },
     "wait": {
       "id": "wait",
@@ -2871,6 +5633,48 @@
       "useWhen": "DC, fulfilment centre, inbound",
       "distinguish": "`inventory`, `cross_dock`"
     },
+    "water_cycle": {
+      "id": "water_cycle",
+      "label": "Water cycle",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/water_cycle.svg",
+        "animated": "animated/light/water_cycle.svg",
+        "png": "png/light/water_cycle.png"
+      },
+      "object": "evaporation off the sea, rain over the mountain",
+      "useWhen": "the water cycle, evaporation and precipitation",
+      "distinguish": "`refresh`, `feedback_loop`"
+    },
+    "waterfall": {
+      "id": "waterfall",
+      "label": "Waterfall",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/waterfall.svg",
+        "animated": "animated/light/waterfall.svg",
+        "png": "png/light/waterfall.png"
+      },
+      "object": "water drops off a ledge into a pool",
+      "useWhen": "waterfall, drop, hydraulic head",
+      "distinguish": "`hydro_power` (harnessed), `sink`"
+    },
+    "wave": {
+      "id": "wave",
+      "label": "Wave",
+      "group": "physics",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/wave.svg",
+        "animated": "animated/light/wave.svg",
+        "png": "png/light/wave.png"
+      },
+      "object": "travelling wave on a rope",
+      "useWhen": "wave motion, frequency, wavelength, sound",
+      "distinguish": "`stream` (data), `probe` (heartbeat)"
+    },
     "wearable": {
       "id": "wearable",
       "label": "Wearable interface",
@@ -2884,6 +5688,90 @@
       "object": "slim watch, notification pulses",
       "useWhen": "watch/wearable",
       "distinguish": "`mobile`"
+    },
+    "welding": {
+      "id": "welding",
+      "label": "Welding",
+      "group": "manufacturing",
+      "family": "amber",
+      "files": {
+        "svg": "svg/light/welding.svg",
+        "animated": "animated/light/welding.svg",
+        "png": "png/light/welding.png"
+      },
+      "object": "torch runs the seam, arc flickers",
+      "useWhen": "welding, brazing, joining",
+      "distinguish": "`fastening` (mechanical join)"
+    },
+    "well": {
+      "id": "well",
+      "label": "Well / water supply",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/well.svg",
+        "animated": "animated/light/well.svg",
+        "png": "png/light/well.png"
+      },
+      "object": "bucket comes up the shaft",
+      "useWhen": "a well, water supply, drawing water",
+      "distinguish": "`aquifer` (the source), `storage`"
+    },
+    "wetland": {
+      "id": "wetland",
+      "label": "Wetland",
+      "group": "ecology",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/wetland.svg",
+        "animated": "animated/light/wetland.svg",
+        "png": "png/light/wetland.png"
+      },
+      "object": "reeds in shallow water, a heron",
+      "useWhen": "wetland, marsh, habitat",
+      "distinguish": "`lake`, `river`"
+    },
+    "whiteboard": {
+      "id": "whiteboard",
+      "label": "Whiteboard / explanation",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/whiteboard.svg",
+        "animated": "animated/light/whiteboard.svg",
+        "png": "png/light/whiteboard.png"
+      },
+      "object": "marker writes across the board",
+      "useWhen": "an explanation, a lesson, working something out",
+      "distinguish": "`editor` (a UI)"
+    },
+    "wind": {
+      "id": "wind",
+      "label": "Wind",
+      "group": "earth",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/wind.svg",
+        "animated": "animated/light/wind.svg",
+        "png": "png/light/wind.png"
+      },
+      "object": "streaks pass, a flag waves",
+      "useWhen": "wind, air movement, weather front",
+      "distinguish": "`wind_turbine` (energy), `stream`"
+    },
+    "wind_turbine": {
+      "id": "wind_turbine",
+      "label": "Wind turbine",
+      "group": "resources",
+      "family": "blue",
+      "files": {
+        "svg": "svg/light/wind_turbine.svg",
+        "animated": "animated/light/wind_turbine.svg",
+        "png": "png/light/wind_turbine.png"
+      },
+      "object": "rotor turns",
+      "useWhen": "wind power, renewable energy",
+      "distinguish": "`wind` (the weather), `refresh`"
     },
     "worker": {
       "id": "worker",
@@ -2926,6 +5814,20 @@
       "object": "dashed twin hovers over the world",
       "useWhen": "world model, simulator, digital twin",
       "distinguish": "`environment`"
+    },
+    "zoom_scale": {
+      "id": "zoom_scale",
+      "label": "Zoom / scale",
+      "group": "learning",
+      "family": "teal",
+      "files": {
+        "svg": "svg/light/zoom_scale.svg",
+        "animated": "animated/light/zoom_scale.svg",
+        "png": "png/light/zoom_scale.png"
+      },
+      "object": "small thing grows to fill the frame",
+      "useWhen": "scale, zooming in, micro ↔ macro",
+      "distinguish": "`lens`, `preview`"
     }
   }
 }

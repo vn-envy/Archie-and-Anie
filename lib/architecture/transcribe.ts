@@ -8,7 +8,7 @@ import {checkImage} from './image.ts';
 export const VISION_MODEL = 'deepseek-flash';
 export const VISION_ENDPOINT = 'https://api.deepseek.com/chat/completions';
 /** deepseek-flash list price per 1M tokens, the same for text and vision. Peak is 01:00-04:00 and 06:00-10:00 UTC, Mon-Fri. */
-export const DEEPSEEK_PRICING = {offPeak: {input: 0.15, cached: 0.003, output: 0.60}, peak: {input: 0.30, cached: 0.006, output: 1.20}, per: 1_000_000, verified: '2026-09-17', url: 'https://api-docs.deepseek.com/quick_start/pricing'};
+export const DEEPSEEK_PRICING = {offPeak: {input: 0.15, cached: 0.003, output: 0.60}, peak: {input: 0.30, cached: 0.006, output: 1.20}, per: 1_000_000, verified: '2026-09-25', url: 'https://api-docs.deepseek.com/quick_start/pricing'};
 
 export function deepseekRate(now = new Date()) {
  const day = now.getUTCDay(), hour = now.getUTCHours();

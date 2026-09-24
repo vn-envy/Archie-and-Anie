@@ -1,8 +1,8 @@
 import artwork from './isometry-data.json';
 import type {IconId} from './icon-catalog';
 /** Inline SMIL shares the diagram clock; clean drawings provide deterministic exports and reduced motion. */
-export function isometryShape(id:IconId,dark:boolean,active=false,animated=false,speed=1):string{
- const state=`${dark?'dark':'light'}${active?'-active':''}` as keyof typeof artwork;
+export function isometryShape(id:IconId,dark:boolean,active=false,animated=false,speed=1,mono=false):string{
+ const state=`${mono?'mono-':''}${dark?'dark':'light'}${active&&!mono?'-active':''}` as keyof typeof artwork;
  const asset=artwork[state][id];
  if(!animated)return asset.clean;
  const rate=Number.isFinite(speed)&&speed>0?speed:1;

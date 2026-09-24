@@ -1,7 +1,19 @@
 {
-  "source": "Icon animation for isometry.zip",
-  "sha256": "183cbc9e7b64d200a9b78adeb39d63638b82465613a31a6954a7008e2fd3ac32",
-  "count": 193,
-  "animationRecovery": "Regenerated from the included pure geometry source; all clean renders must match the supplied SVG geometry before accepting animations. Exported animated SVGs were flattened.",
-  "groups": "Derived from entries; supplied top-level groups omitted the five new categories."
+  "source": "archie-anie-v3",
+  "sourceIndexSha256": "03f35cd0399c9564029ddef71fe708e2c5e795c68eb9979f49640511d2e8cb2b",
+  "count": 385,
+  "states": [
+    "light",
+    "dark",
+    "light-active",
+    "dark-active",
+    "mono-light",
+    "mono-dark"
+  ],
+  "groups": 21,
+  "animationRecovery": "All 2,310 supplied icons/animated SVGs are flattened. Restored the intact authored SMIL directly from supplied preview/*.txt SVG mirrors, without executing supplied JavaScript. Every mirror matches its supplied animated SVG geometry exactly after removing animation elements.",
+  "cleanAssets": "Supplied clean geometry and colors preserved exactly. Nonvisual C2PA metadata removed from normalized assets and retained byte-for-byte in source/icons.",
+  "groupsCorrection": "Source top-level groups lists 6 names; normalized 21 groups from all 385 indexed entries and REGISTRY.md.",
+  "sourceSnapshot": "source/icons and source/preview are exact copies of supplied assets.",
+  "inspectionReport": "../../inspection-report.json"
 }

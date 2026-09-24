@@ -1,0 +1,286 @@
+{
+  "architecture": {
+    "title": "Retail food recovery: donation and prevention routes",
+    "summary": "A grocer routes surplus food from warehouse inventory through an operations review to donation, compost, digestion or landfill, with dashboard feedback to prevent future excess.",
+    "nodes": [
+      {
+        "id": "crop_field",
+        "label": "Crop field",
+        "kind": "external",
+        "icon": "crop_field",
+        "description": "Harvested produce originates in the crop field.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "warehouse_inventory",
+        "label": "Warehouse inventory",
+        "kind": "external",
+        "icon": "warehouse",
+        "description": "Grocer receives produce here and supplies the storefront.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "storefront",
+        "label": "Storefront",
+        "kind": "external",
+        "icon": "storefront",
+        "description": "Retail outlet supplied from warehouse inventory.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "excess_records",
+        "label": "Excess-stock records",
+        "kind": "storage",
+        "icon": "observation",
+        "description": "Daily recorded quantities of surplus stock.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "ops_review",
+        "label": "Operations review",
+        "kind": "pipeline",
+        "icon": "decision",
+        "description": "Review point that decides the route for usable surplus and residue.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "rescue_partner",
+        "label": "Food-rescue partner",
+        "kind": "external",
+        "icon": "team",
+        "description": "Partner team that receives offered usable surplus.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "compost_op",
+        "label": "Compost operation",
+        "kind": "external",
+        "icon": "decay",
+        "description": "Approved composting route for non-donated food.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "digester",
+        "label": "Anaerobic digester",
+        "kind": "external",
+        "icon": "reactor",
+        "description": "Alternative approved digestion route for non-donated food.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "landfill",
+        "label": "Landfill",
+        "kind": "external",
+        "icon": "landfill",
+        "description": "Residual disposal destination for remaining food.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "ops_dashboard",
+        "label": "Operations dashboard",
+        "kind": "service",
+        "icon": "dashboard",
+        "description": "Records route quantities and emits planning feedback.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      },
+      {
+        "id": "operating_plan",
+        "label": "Local operating plan",
+        "kind": "pipeline",
+        "icon": "plan",
+        "description": "Grocer's local plan governing which routes may be assigned.",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_produce",
+        "source": "crop_field",
+        "target": "warehouse_inventory",
+        "label": "harvested produce received",
+        "kind": "transfer",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_supply",
+        "source": "warehouse_inventory",
+        "target": "storefront",
+        "label": "supplies storefront",
+        "kind": "transfer",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_excess",
+        "source": "warehouse_inventory",
+        "target": "excess_records",
+        "label": "daily excess recorded",
+        "kind": "storage",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": true
+      },
+      {
+        "id": "e_review",
+        "source": "excess_records",
+        "target": "ops_review",
+        "label": "records reach review",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_donate",
+        "source": "ops_review",
+        "target": "rescue_partner",
+        "label": "usable surplus offered",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_compost",
+        "source": "ops_review",
+        "target": "compost_op",
+        "label": "non-donated food assigned",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_digest",
+        "source": "ops_review",
+        "target": "digester",
+        "label": "non-donated food assigned",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_landfill",
+        "source": "ops_review",
+        "target": "landfill",
+        "label": "residual disposal",
+        "kind": "transfer",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_amendment",
+        "source": "compost_op",
+        "target": "crop_field",
+        "label": "compost as soil amendment",
+        "kind": "transfer",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_dash_donate",
+        "source": "rescue_partner",
+        "target": "ops_dashboard",
+        "label": "donation quantities",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_dash_compost",
+        "source": "compost_op",
+        "target": "ops_dashboard",
+        "label": "compost route quantities",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_dash_digest",
+        "source": "digester",
+        "target": "ops_dashboard",
+        "label": "digester route quantities",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_dash_landfill",
+        "source": "landfill",
+        "target": "ops_dashboard",
+        "label": "landfill route quantities",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_feedback",
+        "source": "ops_dashboard",
+        "target": "warehouse_inventory",
+        "label": "planning feedback on purchasing",
+        "kind": "event",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": false
+      },
+      {
+        "id": "e_plan",
+        "source": "ops_review",
+        "target": "operating_plan",
+        "label": "routes governed by local plan",
+        "kind": "dependency",
+        "evidence": "A grocer receives harvested produce from a crop field into warehouse inventory and then supplies its storefront. Daily excess-stock records reach an operations review decision. Usable surplus is offered to a food-rescue partner team. Food not selected for that route may be assigned to an approved compost operation or an anaerobic digester under the grocer's local operating plan; residual disposal goes to landfill. Compost is returned as a soil amendment to crop production. The digester and compost routes are alternatives, not sequential stages. The operations dashboard records quantities in each route and sends planning feedback to warehouse inventory so purchasing can be adjusted to prevent future excess. Show donation and prevention prominently. No route is a universal rule for every food item; actual eligibility and local acceptance are separate operating constraints.",
+        "inferred": true
+      }
+    ],
+    "boundaries": [],
+    "flows": [
+      {
+        "id": "flow_donation",
+        "label": "Donation and prevention loop",
+        "description": "Produce reaches inventory, excess is recorded and reviewed, usable surplus is offered for donation, and recorded quantities feed planning feedback back to inventory.",
+        "edgeIds": [
+          "e_produce",
+          "e_excess",
+          "e_review",
+          "e_donate",
+          "e_dash_donate",
+          "e_feedback"
+        ]
+      },
+      {
+        "id": "flow_compost",
+        "label": "Compost route returns to soil",
+        "description": "Food not selected for donation may be assigned to the compost operation, whose compost returns to the crop field as a soil amendment.",
+        "edgeIds": [
+          "e_compost",
+          "e_amendment"
+        ]
+      },
+      {
+        "id": "flow_digest",
+        "label": "Anaerobic digestion reporting",
+        "description": "One alternative to composting is anaerobic digestion; its route quantities are recorded by the operations dashboard.",
+        "edgeIds": [
+          "e_digest",
+          "e_dash_digest"
+        ]
+      }
+    ],
+    "notes": [
+      "Compost and anaerobic digestion are drawn as parallel alternatives, never as sequential stages.",
+      "The residual landfill route is drawn but not toured in a flow; it is a third disposal alternative.",
+      "Eligibility of each food item and local acceptance are operating constraints not modelled as separate nodes; they are treated as part of the local operating plan.",
+      "Source gives no measured quantities, so route volumes and reductions are not diagrammed.",
+      "The dashboard-to-inventory link is the prevention feedback described in the source, not a physical material flow."
+    ]
+  },
+  "source": "",
+  "provider": "deepseek-typesafe",
+  "usage": {
+    "model": "deepseek-flash",
+    "inputTokens": 13174,
+    "cachedTokens": 12800,
+    "outputTokens": 6962,
+    "costUsd": 0.0042717,
+    "latencyMs": 28366,
+    "attempts": 1,
+    "softenedEdges": 0
+  }
+}

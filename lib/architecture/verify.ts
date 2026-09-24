@@ -13,7 +13,7 @@ import {catalog,iconIds} from './icon-catalog.ts';
 export const VERIFY_MODEL='jev-latest';
 export const VERIFY_ENDPOINT='https://api.typesafe.ai/v1/systemone';
 /** Jev bills input only; output tokens are free. */
-export const VERIFY_PRICING={input:0.042,output:0,per:1_000_000,verified:'2026-09-17',url:'https://docs.typesafe.ai/models'};
+export const VERIFY_PRICING={input:0.042,output:0,per:1_000_000,verified:'2026-09-25',url:'https://docs.typesafe.ai/models'};
 export const verifyCost=(input:number)=>input*VERIFY_PRICING.input/VERIFY_PRICING.per;
 /** Below this the chosen line is treated as no answer. A component dropped for want of evidence
  *  is a smaller loss than one that cites a line chosen on a coin flip. */
@@ -22,7 +22,8 @@ const MAX_CANDIDATES=8;
 
 const EDGE_MEANING:Record<string,string>={
  request:'A caller invoking a receiver and waiting on its answer.',
- event:'A producer emitting something a consumer reacts to on its own schedule.',
+ event:'A producer emitting an event, or a documented workflow handover or state transition.',
+ transfer:'Physical material, goods or energy moving from its source to its recipient. Not an API call or a recorded measurement.',
  dependency:'One component depending on another that it uses, imports or is built upon.',
  storage:'Reading or writing data that is kept.',
 };
@@ -99,8 +100,8 @@ export async function verifyExtraction(parsed:any,sourceLines:string[],key:strin
   const at=`node_${n.id}`;
   kindState[at]={label:String(n.label??''),description:String(n.description??''),rejected_value:String(n.kind??'')};
   kindQuestions[at]={type:'choice',
-   instructions:`Choose the one role that best describes the component at \`${at}\` in a software architecture diagram. Judge it by its label and description; \`${at}.rejected_value\` is the value the extractor produced and is not one of the permitted roles.`,
-   criteria:Object.fromEntries(KINDS.map(k=>[k,catalog[k as keyof typeof catalog]?.meaning||k]))};
+   instructions:`Choose the one role that best describes the component at \`${at}\` in an architecture, industrial, business, scientific or learning diagram. Judge it by its label and description; \`${at}.rejected_value\` is the value the extractor produced and is not one of the permitted roles.`,
+   criteria:Object.fromEntries(KINDS.map(k=>[k,k==='pipeline'?'A named process, manufacturing or learning step; also software build and deployment stages.':k==='external'?'An external actor, physical entity, material or natural phenomenon.':catalog[k as keyof typeof catalog]?.meaning||k]))};
  }
  for(const e of edges){
   if((EDGE_KINDS as readonly string[]).includes(e.kind))continue;

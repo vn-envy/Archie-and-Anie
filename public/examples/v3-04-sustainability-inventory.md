@@ -1,0 +1,5 @@
+# Factory emissions inventory with a separate reduction proposal
+
+This is a composed benchmark scenario grounded in public domain sources.
+
+The factory inventory collects three separately labeled activity records: on-site fuel use, purchased electricity invoices, and contracted freight activity. Record each in the emissions dataset with its source and inventory boundary. The dataset feeds separate direct, purchased-energy, and value-chain emissions calculations, which are summarized in the board dashboard. The dashboard informs a budget proposal for an on-site solar installation and a wind-electricity purchase option. A board approval gate decides whether those proposed investments proceed. A forecast displays estimated future emissions after the approved changes, while the dashboard continues to display measured historical inventory. Keep proposals and forecasts separate from observed emissions. Do not depict a solar panel or a forest as automatically cancelling freight emissions or proving net zero.

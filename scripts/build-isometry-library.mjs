@@ -15,11 +15,11 @@ await writeFile(`${out}/catalog.json`,JSON.stringify(manifest,null,2)+'\n');
 for(const name of ['index.json','import-provenance.json'])await copyFile(`${source}/${name}`,`${out}/${name}`);
 await writeFile(`${out}/README.md`, `# Archie & Anie — isometric component library
 
-193 components across 11 categories. 772 clean SVGs, 772 animated SVGs and 772 transparent PNGs.
+${index.count} components across ${index.groups.length} categories. ${index.count*index.states.length} clean SVGs, animated SVGs and transparent PNGs each.
 
-Open index.html to browse and compare use cases. REGISTRY.md contains the complete selection guide; catalog.json and recipes.json are machine-readable. Original geometry, colours and timing are preserved. Authored loops are recovered from the source included in the supplied archive; all 772 clean variants match its supplied artwork exactly.
+Open index.html to browse and compare use cases. REGISTRY.md contains the complete selection guide; catalog.json and recipes.json are machine-readable. Original geometry, colours and timing are preserved. Authored loops are restored from validated SVG preview mirrors in the supplied archive. Every still preserves supplied geometry; all animation mirrors match their flattened source geometry.
 
 The application uses inline artwork so playback controls and reduced motion apply to components and flow. Standalone animated SVGs require a motion-aware host; the catalogue automatically shows stills for reduced motion.
 `);
 await import('./build-classified-catalogue.mjs');
-console.log('Built 193 components, 1544 SVGs + 772 PNGs, and inline renderer data.');
+console.log(`Built ${index.count} components in ${index.states.length} variants, plus inline renderer data.`);

@@ -1,9 +1,9 @@
-# Component registry — 193 components
+# Component registry — 385 components
 
 One entry per component: what the object is, when to use it, and which neighbour to pick instead
 when the meaning is close. Ids match `icons/index.json` and the filenames in `icons/`. Groups:
 architecture · frontend · process · ai · training · agentic · finance · operations · growth · org
-· cognition. Colour family is fixed per group (blue / violet / teal / amber); `hot` red and `go`
+· cognition · manufacturing · physics · chemistry · life_science · maths · learning · research · earth · resources · ecology. Colour family is fixed per group (blue / violet / teal / amber); `hot` red and `go`
 green appear only where the real object is that colour; coins are always gold.
 
 ## How to choose
@@ -265,3 +265,291 @@ green appear only where the real object is that colour; coins are always gold.
 | synthetic_data | model prints cards onto a stack | synthetic/generated data | `dataset` |
 | long_context | sheet unrolls from the scroll | long context, document length | `context` |
 | reasoning | chain lights in order, last is green | chain of thought, multi-step reasoning | `plan`, `pipeline` |
+
+## Manufacturing (amber; additive violet; semiconductor & process chemistry blue) — 47
+
+Covers a factory end to end — 3D printing, chip fabrication, steel — at the level of a process
+diagram: one box per machine or station. `hot` red marks only what is literally molten, glowing or
+a laser; `go` green only a pass light. Pair with the operations group for the supply chain around
+the plant (`supplier`, `warehouse`, `quality`, `inventory`, `packaging`).
+
+### Material & feed
+
+| id | object | use when | not |
+|---|---|---|---|
+| hopper | open hopper on legs, granules run out of the neck | raw-material feed, dosing, pellets/powder intake | `silo` (bulk store), `ingest` (data) |
+| spool | filament spool unwinding, flange turns | filament / wire / feedstock reel (FDM, wire feed) | `hopper` (loose material) |
+| silo | tall bin with a sight glass, level drops through the outlet | bulk storage of powder, grain, cement, pellets | `reserve` (cash), `storage` (blobs) |
+| crusher | rock drops in the top, gravel leaves the front | crushing, milling, size reduction, ore prep | `grinding` (surface finish), `tokenizer` |
+| mixer | open drum, paddle turns in the mouth | mixing, blending, compounding, batching | `reactor` (closed vessel with chemistry) |
+| conveyor | dark belt, items ride along it | belt transfer between stations, any material flow | `pipeline` (software), `line_haul` (truck) |
+
+### Heat & forming
+
+| id | object | use when | not |
+|---|---|---|---|
+| furnace | tall body, door glows, stack | furnace, blast furnace, arc furnace, smelting | `heat_treat` (tunnel oven for parts) |
+| ladle | ladle pours a molten stream into the mould | tapping, pouring, transfer of molten metal | `casting` (the mould filling) |
+| casting | open mould, molten level rises | casting, continuous casting, mould fill | `injection_mold` (polymer) |
+| rolling_mill | thick slab in between the rolls, thin sheet out | rolling, calendering, thickness reduction | `press` (stamping), `extruder` |
+| press | ram comes down on the blank | stamping, forging, pressing, punching | `compiler` (software), `bending` |
+| extruder | profile pushed out of the die plate | extrusion (metal, polymer, ceramic) | `printer_3d` |
+| injection_mold | mould opens, part drops out, closes | injection moulding, die casting | `casting` (open mould) |
+| heat_treat | part goes through the tunnel oven, comes out glowing | annealing, tempering, sintering, curing ovens, reflow | `furnace` (melting), `curing` (UV) |
+| quench | hot part lowered into the tank, steam | quenching, cooling bath, plating / washing bath (label it) | `reserve` (tank of cash) |
+| bending | punch descends, both wings fold up | press brake, bending, folding sheet metal | `press` |
+
+### Machining
+
+| id | object | use when | not |
+|---|---|---|---|
+| cnc_mill | spindle plunges into the workpiece | milling, drilling, machining centre | `lathe` (turning), `printer_3d` |
+| lathe | bar spins about its axis, tool traverses | turning, lathe work | `cnc_mill` |
+| laser_cut | head runs the gantry, cut line follows | laser / plasma / waterjet cutting | `powder_bed` (laser sintering) |
+| welding | torch runs the seam, arc flickers | welding, brazing, joining | `fastening` (mechanical join) |
+| grinding | wheel turns on the surface, sparks | grinding, polishing, lapping, CMP | `crusher` (size reduction) |
+
+### Additive
+
+| id | object | use when | not |
+|---|---|---|---|
+| printer_3d | part grows under the head, head lifts with it | FDM / FFF printing, any additive step | `powder_bed`, `extruder` |
+| powder_bed | laser sinters a track across the powder | SLS, SLM, DMLS, binder jetting | `laser_cut` |
+| curing | UV hood lights, the part sets | UV / resin curing, post-cure | `heat_treat` (thermal) |
+
+### Semiconductor & process chemistry
+
+| id | object | use when | not |
+|---|---|---|---|
+| wafer | die grid, the stepper visits one die after another | wafer as an object, wafer start, lot | `dataset` |
+| lithography | light through the mask prints the pattern | photolithography, exposure, patterning | `curing` |
+| etching | etchant drips, the layer is eaten away | wet / dry etch, material removal on a wafer | `deposition` (the reverse) |
+| deposition | showerhead rains, a film grows | CVD, PVD, ALD, epitaxy, ion implant (label it) | `coating` (paint on a part) |
+| cleanroom | sealed see-through room, filtered air streams down | cleanroom, controlled environment | `sandbox` (agents) |
+| dicing | blade saws the wafer along a street | dicing, singulation | `tokenizer` |
+| die_bond | die placed on the substrate, lid closes | die attach, packaging, encapsulation | `packaging` (cartons) |
+| wafer_test | probe card touches down, pass light | wafer probe, final test, electrical test | `quality` (visual inspection), `probe` (health check) |
+| gas_supply | two bottles, gas runs down the line | process gas, oxygen lance supply, utilities | `valve` |
+| reactor | stirred closed vessel, bubbles in the sight glass | chemical reactor, electrolysis cell, digester | `mixer` (open drum) |
+| valve | flow in the pipe, handwheel turns a quarter | valve, flow control, any pipe junction | `gateway` (software) |
+
+### Floor — handling, control, people
+
+| id | object | use when | not |
+|---|---|---|---|
+| robot_arm | arm swings between two stations | industrial robot, pick-and-place, automation cell | `assembly` (the line) |
+| fastening | driver runs the screw down | screwdriving, bolting, riveting | `welding` |
+| coating | gun sprays, the part takes the colour | painting, powder coat, galvanising, plating | `deposition` (thin film on wafer) |
+| forklift | lifts the load on its forks | in-plant transport, pallet handling | `line_haul` (truck), `crane` |
+| crane | trolley carries the load along the beam | overhead crane, hoist, heavy lifting | `forklift` |
+| control_panel | cabinet with a screen, status lights step | PLC, HMI, SCADA, machine controller | `dashboard` (BI) |
+| sensor | item breaks the beam as it passes | sensors, detection, counting, IoT edge | `probe` (health), `quality` |
+| metrology | probe touches the part at two points | CMM, dimensional inspection, measurement | `quality` (pass/fail lens) |
+| scrap | offcuts drop off the chute into the bin | scrap, offcuts, recycling loop, yield loss | `returns` (customer returns) |
+| operator | person at the bench works the part | manual station, operator, technician | `team`, `customer` |
+| andon | light tower: green, amber, red in turn | machine status, downtime, andon call | `alert` (software paging) |
+| kanban | card moves across three columns | kanban, WIP board, pull signal, scheduling | `gantt` (timeline) |
+
+## Knowledge & learning (all teal) — 81
+
+Six groups for explaining things: a teacher walking a class through a concept, a student's notes, a
+researcher laying out a study. One family for the whole suite so a lesson reads as one thing beside a
+blue system or an amber process. Pair with `clarify` (a question), `plan`, `compare`, `dataset`,
+`citation`, `observe` and `reasoning` from the earlier groups.
+
+### Physics
+
+| id | object | use when | not |
+|---|---|---|---|
+| pendulum | bob swings from a frame | oscillation, period, simple harmonic motion | `wait` (a timer), `scheduler` |
+| spring_mass | block on a coil that compresses and extends | Hooke's law, elasticity, restoring force | `pendulum` |
+| inclined_plane | block slides down a ramp | forces on a slope, friction, resolving vectors | `gradient` (optimisation) |
+| pulley | rope over a wheel lifts a load | mechanical advantage, tension | `crane` (industrial lifting) |
+| lever | beam tilts on a fulcrum | torque, moments, balance of forces | `compare` (a scale weighing two options) |
+| projectile | ball flies a parabola to a target | kinematics, trajectory, gravity on a moving body | `goal` (a target reached), `launch` |
+| collision | one puck stops, the other moves off | momentum, conservation, elastic collision | `merge` |
+| wave | travelling wave on a rope | wave motion, frequency, wavelength, sound | `stream` (data), `probe` (heartbeat) |
+| lens | parallel rays converge to a focus | optics, refraction, focal length | `search` (magnifier UI), `zoom_scale` |
+| prism | one beam in, three out | dispersion, spectrum, splitting into components | `parallel` (process split) |
+| magnet | bar magnet in its field lines, iron drawn to it | magnetism, attraction, fields | `discovery` (radar) |
+| circuit | battery, wire loop, bulb lights | electricity, current, closed circuit | `pipeline`, `plugin` |
+| orbit | body circles its primary | gravity, planetary motion, satellites | `refresh` (turntable), `retry` |
+| gas_piston | piston squeezes particles in a chamber | pressure, gas laws, thermodynamics | `press` (stamping) |
+| thermometer | column rises and falls | temperature, heat | `kpi` (a gauge of a target) |
+| atom | nucleus with two electrons on crossed orbits | atomic structure, particles, nuclear | `molecule` (bonded atoms) |
+| energy | bouncing ball loses height | energy transfer, dissipation, damping | `gradient` |
+
+### Chemistry
+
+| id | object | use when | not |
+|---|---|---|---|
+| beaker | liquid stirred, bubbles rise | a solution, mixing, dissolving | `mixer` (industrial), `reactor` (vessel) |
+| flask | contents change colour | a reaction observed, a result, colour change | `titration` (measured addition) |
+| test_tubes | rack of three, a drop fills one | samples, trials, comparing conditions | `sample` (statistical) |
+| burner | flame flickers | heating, energy input, combustion | `furnace` (industrial) |
+| reaction | A and B slide together and become AB | synthesis, chemical change, combining | `merge` (process join) |
+| equilibrium | particles shuttle both ways between two piles | reversible reaction, dynamic equilibrium, balance | `transfer` (money), `compare` |
+| molecule | ball-and-stick turning on a stand | molecular structure, bonds, compounds | `atom`, `cluster` |
+| periodic_table | grid of tiles, one lit at a time | elements, the periodic table, classification | `schema` |
+| titration | drops from a burette, indicator turns | quantitative analysis, measured addition to an end point | `flask` |
+| distillation | vapour rises, runs the condenser, drips down | separation, purification, phase change | `filter` |
+| crystal | hex crystal grows out of the dish | crystallisation, solidification, lattice | `storage` |
+| catalyst | reactant crosses the catalyst and leaves changed | catalysis, enzymes, an unchanged enabler | `transform` (data) |
+| ph_indicator | strip dips and takes a colour | pH, acids and bases, a test that reads out | `quality` (inspection) |
+| electrolysis | two electrodes in a bath, gas bubbles off both | electrolysis, electrochemistry, batteries | `circuit` |
+
+### Life science
+
+| id | object | use when | not |
+|---|---|---|---|
+| cell_division | one cell pinches into two | mitosis, growth, reproduction | `decompose` (a task split) |
+| dna | double helix turns | genetics, heredity, code of life | `schema` |
+| neuron | signal runs the axon to the terminals | nervous system, signalling, biological networks | `model` (neural net), `semantic` |
+| plant_growth | shoot rises and unfolds leaves | photosynthesis, growth, development | `learn` (bars) |
+| heart | beats | circulation, pulse, physiology | `probe` (heartbeat trace) |
+| microscope | slide goes under the objective | magnification, observation of the very small | `observe` (eye), `zoom_scale` |
+| petri_dish | colonies grow one after another | culture, microbiology, growth over time | `spawn` |
+| food_chain | energy passes up three sizes | ecosystems, trophic levels, dependencies | `pipeline` |
+
+### Maths
+
+| id | object | use when | not |
+|---|---|---|---|
+| graph_curve | curve drawn on upright axes | functions, plotting, relationships between variables | `timeseries`, `forecast` |
+| equation | a term crosses the equals sign | algebra, rearranging, solving | `transfer` |
+| vector | arrow turns in the plane | vectors, direction and magnitude, forces as arrows | `navigation` |
+| fraction | sector of a disc fills | fractions, proportion, percentage | `segment` (audience split) |
+| angle | one arm opens, the arc grows | geometry, angles, rotation | `decision` |
+| dice | die hops and lands on a new face | probability, chance, randomness | `ab_test` |
+| venn | two sets slide together, the overlap appears | sets, intersection, logic | `merge`, `compare` |
+| proof | statements step up to a sealed conclusion | proof, deduction, QED | `reasoning` (agent chain), `approval` |
+| number_line | counter hops the ticks | counting, integers, arithmetic | `gantt` (timeline) |
+| symmetry | shape folds over the axis onto its image | symmetry, reflection, transformations | `reflect` (agent), `compare` |
+| sequence | 1, 2, 3 stacks and the next term appears | sequences, patterns, induction | `learn` |
+
+### Learning & teaching
+
+| id | object | use when | not |
+|---|---|---|---|
+| whiteboard | marker writes across the board | an explanation, a lesson, working something out | `editor` (a UI) |
+| lecture | speaker at the lectern, a bubble pops | the teacher, a lecture, telling | `talk` (research presentation), `meeting` |
+| idea | bulb lights | insight, the aha moment, an idea | `hypothesis` (a testable claim) |
+| concept_card | card on a stand, definition lines appear | a concept, a definition, a term to learn | `flashcard` (recall) |
+| example | a concrete cube drops into the rule's dashed outline | an example, an instance of a rule, abstract → concrete | `sample` |
+| flashcard | card flips to its answer | recall, memorisation, spaced repetition | `concept_card` |
+| quiz | answers ticked one by one | a quiz, a test, checking understanding | `evaluate` (agent), `survey` |
+| score | progress bar fills to the star | a score, progress, achievement | `kpi`, `rating` |
+| feedback_loop | token circles attempt → feedback | feedback, iteration, correction cycles | `retry` |
+| practice_loop | token rounds three stations | learn – practise – review, deliberate practice | `feedback_loop`, `self_improve` |
+| mastery_steps | a learner climbs four levels | mastery, levels, progression | `pipeline`, `mastery` |
+| misconception | wrong dashed idea struck out, right one takes its place | misconceptions, correction, unlearning | `cancel`, `diff` |
+| mentor | knowledge passes from the taller to the shorter figure | mentoring, tutoring, coaching | `handoff`, `hiring` |
+| discussion | two people take turns speaking | discussion, debate, Socratic dialogue | `meeting` (a sync), `swarm` |
+| cause_effect | dominoes fall in sequence | cause and effect, chains of consequence, mechanisms | `pipeline`, `escalation` |
+| analogy | a pulse passes between two unlike things | analogy, metaphor, "this is like that" | `bridge` (an adapter), `compare` |
+| zoom_scale | small thing grows to fill the frame | scale, zooming in, micro ↔ macro | `lens`, `preview` |
+| before_after | rough thing left, finished one rises on the right | before/after, transformation, improvement | `transform` (data), `diff` |
+
+### Research
+
+| id | object | use when | not |
+|---|---|---|---|
+| hypothesis | dashed claim on the sheet becomes solid | a hypothesis, a claim to test | `idea`, `clarify` |
+| experiment | control and treatment, the treated one responds | an experiment, intervention vs control | `ab_test` (product), `test_tubes` |
+| observation | ring pulses on the subject, the record fills | observation, data collection, field notes | `observe` (agent), `collector` |
+| sample | three cubes lifted from a grid of nine | sampling, a sample of a population, statistics | `example`, `test_tubes` |
+| lab_notebook | entry written into the bound book | lab notes, records, documentation | `memory`, `editor` |
+| paper | manuscript on a stand, a highlight runs down it | a paper, a publication, reading | `dataset`, `invoice` |
+| peer_review | reviewers mark the manuscript, then it is accepted | peer review, refereeing, acceptance | `approval`, `compliance` |
+| literature_review | scan passes over a shelf of sources | literature review, prior work, survey of the field | `library`, `search` |
+| poster | easel board, the presenter points at panels | poster session, a poster | `talk`, `dashboard` |
+| talk | presenter and a screen whose chart builds | a talk, conference presentation | `lecture` (teaching), `meeting` |
+| replication | second lab reproduces the result, the two match | replication, reproducibility | `cluster`, `compare` |
+| finding | one point stands out of the data | a finding, a result, a discovery | `goal`, `kpi` |
+| survey | respondents each send an answer to the form | survey, questionnaire, polling | `quiz`, `rating` |
+
+## Nature & natural resources — 64
+
+Earth and resources are blue (water is always water-coloured), ecology is teal. Pair with `supplier`,
+`warehouse` and `line_haul` for a supply chain that starts in the ground, with `plant_growth`,
+`food_chain` and `cell_division` (life science) for biology, and with `risk`, `alert` and
+`compliance` for environmental governance.
+
+### Earth — land, water, weather (blue)
+
+| id | object | use when | not |
+|---|---|---|---|
+| sun | red-hot disc, rays breathe | sunlight, solar energy input, daytime, heat | `idea` (a bulb), `day_night` |
+| cloud | lozenge slab drifting over its shadow | cloud, sky, weather in general | `rain`, `emissions` (smoke) |
+| rain | drops from a cloud into a puddle | rain, precipitation, rainfall | `irrigation` (man-made), `snow` |
+| snow | flakes settle on a white ground | snow, winter, cold | `glacier` (ice), `rain` |
+| wind | streaks pass, a flag waves | wind, air movement, weather front | `wind_turbine` (energy), `stream` |
+| lightning | bolt flashes from a dark cloud | storm, thunder, severe weather | `alert` (system), `energy` |
+| mountain | snow-capped peak, cloud in front | mountains, terrain, elevation | `mine` (a hill with an entrance), `volcano` |
+| volcano | lava rises from the crater | volcano, eruption, geothermal heat at source | `furnace`, `geothermal` (harnessed) |
+| earthquake | ground splits, one side shakes | earthquake, seismic risk, fault | `risk` (generic), `erosion` |
+| river | water runs the meander | river, stream, flow of water across land | `stream` (data), `pipeline` |
+| lake | still water with ripples, a tree on the shore | lake, pond, standing water | `reserve` (money), `tide` |
+| tide | water comes up the shore and back | tide, coast, sea level | `wave` (physics), `flood` |
+| glacier | ice shrinks into meltwater | glacier, ice melt, climate change | `quench` (cooling), `snow` |
+| waterfall | water drops off a ledge into a pool | waterfall, drop, hydraulic head | `hydro_power` (harnessed), `sink` |
+| aquifer | water table in a porous layer, a well draws it up | groundwater, aquifer, water table | `well` (the structure), `strata` |
+| water_cycle | evaporation off the sea, rain over the mountain | the water cycle, evaporation and precipitation | `refresh`, `feedback_loop` |
+| dune | sand carried over two mounds | desert, dunes, arid land, sand | `hopper`, `wind` |
+| strata | layered block, one band picked out | geology, rock layers, sediment, deep time | `aquifer`, `dataset` |
+| moon | phases turn | the moon, lunar cycle, night | `day_night`, `orbit` |
+| day_night | sun and moon cross the sky in turn | day and night, diurnal cycle, time of day | `scheduler`, `sun` |
+| erosion | cliff loses blocks to the waves | erosion, weathering, coastal retreat | `forgetting` (memory), `scrap` |
+| flood | water rises around the house | flood, inundation, rising water | `tide`, `risk` |
+
+### Natural resources & land use (blue)
+
+| id | object | use when | not |
+|---|---|---|---|
+| forest | four trees, canopies stir | forest, woodland, timber stock | `tree` (one, growing), `protected_area` |
+| logging | tree falls, stump stays, cut log | logging, timber harvest, felling | `deforestation` (the loss), `scrap` |
+| deforestation | trees vanish one by one, stumps remain | deforestation, habitat loss, clearing | `logging` (the activity), `extinction` |
+| mine | cart comes out of the hill | mining, a mine, underground extraction | `quarry` (open pit), `ore` |
+| quarry | block lifted out of a stepped pit | quarrying, stone, aggregate, open-pit extraction | `mine`, `crusher` |
+| ore | rock with a metal vein, a chunk lifts | ore, minerals, raw metal | `ingot`-like steel in `casting`, `storage` |
+| coal | lumps drop off the chute onto the heap | coal, fossil fuel stock, bulk solid fuel | `hopper`, `silo` |
+| oil_well | pump jack nods | oil, petroleum extraction, onshore drilling | `offshore_rig`, `gas_supply` |
+| offshore_rig | platform on legs, flare burns | offshore oil and gas, a platform | `oil_well`, `reactor` |
+| crop_field | crop comes up in rows | agriculture, arable farming, a field | `plant_growth` (one plant), `harvest` |
+| irrigation | sprinkler line waters the rows | irrigation, water use in farming | `rain`, `valve` |
+| harvest | harvester passes, crop behind is cut | harvest, yield, reaping | `crop_field`, `batch` |
+| livestock | animal grazes in a fenced pasture | livestock, grazing, animal farming | `food_chain`, `extinction` |
+| fishery | line down from a boat, the catch comes up | fishing, fisheries, marine harvest | `fish` (the animal), `last_mile` |
+| well | bucket comes up the shaft | a well, water supply, drawing water | `aquifer` (the source), `storage` |
+| dam | wall holds the reservoir, water runs the spillway | dam, reservoir, water storage, flood control | `hydro_power` (the electricity), `gateway` |
+| hydro_power | falling water turns the wheel | hydro-electric power, water energy | `dam`, `waterfall` |
+| wind_turbine | rotor turns | wind power, renewable energy | `wind` (the weather), `refresh` |
+| solar_panel | tilted panel, light in, current out | solar power, photovoltaics | `sun`, `accelerator` (chip) |
+| geothermal | heat from below comes up as steam | geothermal energy, ground heat | `volcano`, `heat_treat` |
+| greenhouse | plants grow under glass | greenhouse, controlled cultivation, horticulture | `cleanroom`, `crop_field` |
+| landfill | heap grows with every load | landfill, waste, disposal | `scrap` (recycling), `sink` |
+| emissions | stack puffs | emissions, pollution, carbon output | `carbon_sink` (uptake), `supplier` (a factory) |
+
+### Ecology — living nature (teal)
+
+| id | object | use when | not |
+|---|---|---|---|
+| tree | grows from a sapling | a tree, growth, maturity | `forest`, `plant_growth` |
+| flower | petals open | flowering, bloom, spring | `pollination`, `seeds` |
+| seeds | seeds blow off the head | seed dispersal, spreading, propagation | `spawn`, `fanout` |
+| pollination | bee goes flower to flower | pollination, pollinators, mutual dependence | `handoff`, `butterfly` |
+| bird | flies across, wings beating | a bird, flight, wildlife | `migration` (many), `air_freight` |
+| fish | swims through the water, tail beating | a fish, aquatic life | `fishery` (the catch), `coral_reef` |
+| butterfly | rests on a stem, wings beating | insects, pollinators, metamorphosis | `pollination`, `bird` |
+| fungus | mushrooms come up | fungi, decomposers, soil life | `decay`, `plant_growth` |
+| coral_reef | fish pass through the coral | reef, marine ecosystem, ocean biodiversity | `fish`, `biodiversity` |
+| migration | the flock passes over | migration, seasonal movement, routes | `bird`, `navigation` |
+| nest | egg hatches | nesting, hatching, birth, breeding season | `spawn`, `tree` |
+| biodiversity | tree, flower, bird, fungus, shell appear in turn | biodiversity, richness of species, an ecosystem's variety | `multimodal`, `segment` |
+| wetland | reeds in shallow water, a heron | wetland, marsh, habitat | `lake`, `river` |
+| decay | leaf litter breaks down into soil | decomposition, nutrient cycling, compost | `forgetting`, `fungus` |
+| photosynthesis | light in, oxygen bubbles out of the leaf | photosynthesis, primary production | `plant_growth`, `solar_panel` |
+| carbon_sink | tree takes up carbon | carbon sink, sequestration, offset | `emissions` (the output), `forest` |
+| seasons | canopy fills and bares, leaves fall | seasons, annual cycle, phenology | `day_night`, `scheduler` |
+| extinction | animal fades, only its outline remains | extinction, species loss, endangered | `deforestation`, `forgetting` |
+| protected_area | dashed boundary around the trees, a sign | conservation, a reserve, protected land | `external` (a system boundary), `compliance` |

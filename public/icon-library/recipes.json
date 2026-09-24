@@ -68,5 +68,52 @@
       "approval",
       "download"
     ]
+  },
+  "factory-quality": {
+    "label": "Factory quality loop",
+    "description": "Connect physical production, sensors, AI assistance and human release.",
+    "ids": [
+      "powder_bed",
+      "metrology",
+      "model",
+      "quality",
+      "approval",
+      "packaging"
+    ]
+  },
+  "classroom-fieldwork": {
+    "label": "Fieldwork to findings",
+    "description": "Connect outdoor observations with classroom analysis and discussion.",
+    "ids": [
+      "tree",
+      "observation",
+      "mobile",
+      "dataset",
+      "dashboard",
+      "discussion"
+    ]
+  },
+  "lab-to-paper": {
+    "label": "Lab to published work",
+    "description": "Separate a hypothesis, method, observations and review.",
+    "ids": [
+      "hypothesis",
+      "experiment",
+      "observation",
+      "finding",
+      "paper",
+      "peer_review"
+    ]
+  },
+  "resource-accounting": {
+    "label": "Resources to accounting",
+    "description": "Track documented measurements without implying offsets or certification.",
+    "ids": [
+      "assembly",
+      "emissions",
+      "ledger",
+      "compliance",
+      "kpi"
+    ]
   }
 }

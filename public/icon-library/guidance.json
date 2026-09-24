@@ -963,5 +963,965 @@
     "object": "chain lights in order, last is green",
     "useWhen": "chain of thought, multi-step reasoning",
     "distinguish": "`plan`, `pipeline`"
+  },
+  "hopper": {
+    "object": "open hopper on legs, granules run out of the neck",
+    "useWhen": "raw-material feed, dosing, pellets/powder intake",
+    "distinguish": "`silo` (bulk store), `ingest` (data)"
+  },
+  "spool": {
+    "object": "filament spool unwinding, flange turns",
+    "useWhen": "filament / wire / feedstock reel (FDM, wire feed)",
+    "distinguish": "`hopper` (loose material)"
+  },
+  "silo": {
+    "object": "tall bin with a sight glass, level drops through the outlet",
+    "useWhen": "bulk storage of powder, grain, cement, pellets",
+    "distinguish": "`reserve` (cash), `storage` (blobs)"
+  },
+  "crusher": {
+    "object": "rock drops in the top, gravel leaves the front",
+    "useWhen": "crushing, milling, size reduction, ore prep",
+    "distinguish": "`grinding` (surface finish), `tokenizer`"
+  },
+  "mixer": {
+    "object": "open drum, paddle turns in the mouth",
+    "useWhen": "mixing, blending, compounding, batching",
+    "distinguish": "`reactor` (closed vessel with chemistry)"
+  },
+  "conveyor": {
+    "object": "dark belt, items ride along it",
+    "useWhen": "belt transfer between stations, any material flow",
+    "distinguish": "`pipeline` (software), `line_haul` (truck)"
+  },
+  "furnace": {
+    "object": "tall body, door glows, stack",
+    "useWhen": "furnace, blast furnace, arc furnace, smelting",
+    "distinguish": "`heat_treat` (tunnel oven for parts)"
+  },
+  "ladle": {
+    "object": "ladle pours a molten stream into the mould",
+    "useWhen": "tapping, pouring, transfer of molten metal",
+    "distinguish": "`casting` (the mould filling)"
+  },
+  "casting": {
+    "object": "open mould, molten level rises",
+    "useWhen": "casting, continuous casting, mould fill",
+    "distinguish": "`injection_mold` (polymer)"
+  },
+  "rolling_mill": {
+    "object": "thick slab in between the rolls, thin sheet out",
+    "useWhen": "rolling, calendering, thickness reduction",
+    "distinguish": "`press` (stamping), `extruder`"
+  },
+  "press": {
+    "object": "ram comes down on the blank",
+    "useWhen": "stamping, forging, pressing, punching",
+    "distinguish": "`compiler` (software), `bending`"
+  },
+  "extruder": {
+    "object": "profile pushed out of the die plate",
+    "useWhen": "extrusion (metal, polymer, ceramic)",
+    "distinguish": "`printer_3d`"
+  },
+  "injection_mold": {
+    "object": "mould opens, part drops out, closes",
+    "useWhen": "injection moulding, die casting",
+    "distinguish": "`casting` (open mould)"
+  },
+  "heat_treat": {
+    "object": "part goes through the tunnel oven, comes out glowing",
+    "useWhen": "annealing, tempering, sintering, curing ovens, reflow",
+    "distinguish": "`furnace` (melting), `curing` (UV)"
+  },
+  "quench": {
+    "object": "hot part lowered into the tank, steam",
+    "useWhen": "quenching, cooling bath, plating / washing bath (label it)",
+    "distinguish": "`reserve` (tank of cash)"
+  },
+  "bending": {
+    "object": "punch descends, both wings fold up",
+    "useWhen": "press brake, bending, folding sheet metal",
+    "distinguish": "`press`"
+  },
+  "cnc_mill": {
+    "object": "spindle plunges into the workpiece",
+    "useWhen": "milling, drilling, machining centre",
+    "distinguish": "`lathe` (turning), `printer_3d`"
+  },
+  "lathe": {
+    "object": "bar spins about its axis, tool traverses",
+    "useWhen": "turning, lathe work",
+    "distinguish": "`cnc_mill`"
+  },
+  "laser_cut": {
+    "object": "head runs the gantry, cut line follows",
+    "useWhen": "laser / plasma / waterjet cutting",
+    "distinguish": "`powder_bed` (laser sintering)"
+  },
+  "welding": {
+    "object": "torch runs the seam, arc flickers",
+    "useWhen": "welding, brazing, joining",
+    "distinguish": "`fastening` (mechanical join)"
+  },
+  "grinding": {
+    "object": "wheel turns on the surface, sparks",
+    "useWhen": "grinding, polishing, lapping, CMP",
+    "distinguish": "`crusher` (size reduction)"
+  },
+  "printer_3d": {
+    "object": "part grows under the head, head lifts with it",
+    "useWhen": "FDM / FFF printing, any additive step",
+    "distinguish": "`powder_bed`, `extruder`"
+  },
+  "powder_bed": {
+    "object": "laser sinters a track across the powder",
+    "useWhen": "SLS, SLM, DMLS, binder jetting",
+    "distinguish": "`laser_cut`"
+  },
+  "curing": {
+    "object": "UV hood lights, the part sets",
+    "useWhen": "UV / resin curing, post-cure",
+    "distinguish": "`heat_treat` (thermal)"
+  },
+  "wafer": {
+    "object": "die grid, the stepper visits one die after another",
+    "useWhen": "wafer as an object, wafer start, lot",
+    "distinguish": "`dataset`"
+  },
+  "lithography": {
+    "object": "light through the mask prints the pattern",
+    "useWhen": "photolithography, exposure, patterning",
+    "distinguish": "`curing`"
+  },
+  "etching": {
+    "object": "etchant drips, the layer is eaten away",
+    "useWhen": "wet / dry etch, material removal on a wafer",
+    "distinguish": "`deposition` (the reverse)"
+  },
+  "deposition": {
+    "object": "showerhead rains, a film grows",
+    "useWhen": "CVD, PVD, ALD, epitaxy, ion implant (label it)",
+    "distinguish": "`coating` (paint on a part)"
+  },
+  "cleanroom": {
+    "object": "sealed see-through room, filtered air streams down",
+    "useWhen": "cleanroom, controlled environment",
+    "distinguish": "`sandbox` (agents)"
+  },
+  "dicing": {
+    "object": "blade saws the wafer along a street",
+    "useWhen": "dicing, singulation",
+    "distinguish": "`tokenizer`"
+  },
+  "die_bond": {
+    "object": "die placed on the substrate, lid closes",
+    "useWhen": "die attach, packaging, encapsulation",
+    "distinguish": "`packaging` (cartons)"
+  },
+  "wafer_test": {
+    "object": "probe card touches down, pass light",
+    "useWhen": "wafer probe, final test, electrical test",
+    "distinguish": "`quality` (visual inspection), `probe` (health check)"
+  },
+  "gas_supply": {
+    "object": "two bottles, gas runs down the line",
+    "useWhen": "process gas, oxygen lance supply, utilities",
+    "distinguish": "`valve`"
+  },
+  "reactor": {
+    "object": "stirred closed vessel, bubbles in the sight glass",
+    "useWhen": "chemical reactor, electrolysis cell, digester",
+    "distinguish": "`mixer` (open drum)"
+  },
+  "valve": {
+    "object": "flow in the pipe, handwheel turns a quarter",
+    "useWhen": "valve, flow control, any pipe junction",
+    "distinguish": "`gateway` (software)"
+  },
+  "robot_arm": {
+    "object": "arm swings between two stations",
+    "useWhen": "industrial robot, pick-and-place, automation cell",
+    "distinguish": "`assembly` (the line)"
+  },
+  "fastening": {
+    "object": "driver runs the screw down",
+    "useWhen": "screwdriving, bolting, riveting",
+    "distinguish": "`welding`"
+  },
+  "coating": {
+    "object": "gun sprays, the part takes the colour",
+    "useWhen": "painting, powder coat, galvanising, plating",
+    "distinguish": "`deposition` (thin film on wafer)"
+  },
+  "forklift": {
+    "object": "lifts the load on its forks",
+    "useWhen": "in-plant transport, pallet handling",
+    "distinguish": "`line_haul` (truck), `crane`"
+  },
+  "crane": {
+    "object": "trolley carries the load along the beam",
+    "useWhen": "overhead crane, hoist, heavy lifting",
+    "distinguish": "`forklift`"
+  },
+  "control_panel": {
+    "object": "cabinet with a screen, status lights step",
+    "useWhen": "PLC, HMI, SCADA, machine controller",
+    "distinguish": "`dashboard` (BI)"
+  },
+  "sensor": {
+    "object": "item breaks the beam as it passes",
+    "useWhen": "sensors, detection, counting, IoT edge",
+    "distinguish": "`probe` (health), `quality`"
+  },
+  "metrology": {
+    "object": "probe touches the part at two points",
+    "useWhen": "CMM, dimensional inspection, measurement",
+    "distinguish": "`quality` (pass/fail lens)"
+  },
+  "scrap": {
+    "object": "offcuts drop off the chute into the bin",
+    "useWhen": "scrap, offcuts, recycling loop, yield loss",
+    "distinguish": "`returns` (customer returns)"
+  },
+  "operator": {
+    "object": "person at the bench works the part",
+    "useWhen": "manual station, operator, technician",
+    "distinguish": "`team`, `customer`"
+  },
+  "andon": {
+    "object": "light tower: green, amber, red in turn",
+    "useWhen": "machine status, downtime, andon call",
+    "distinguish": "`alert` (software paging)"
+  },
+  "kanban": {
+    "object": "card moves across three columns",
+    "useWhen": "kanban, WIP board, pull signal, scheduling",
+    "distinguish": "`gantt` (timeline)"
+  },
+  "pendulum": {
+    "object": "bob swings from a frame",
+    "useWhen": "oscillation, period, simple harmonic motion",
+    "distinguish": "`wait` (a timer), `scheduler`"
+  },
+  "spring_mass": {
+    "object": "block on a coil that compresses and extends",
+    "useWhen": "Hooke's law, elasticity, restoring force",
+    "distinguish": "`pendulum`"
+  },
+  "inclined_plane": {
+    "object": "block slides down a ramp",
+    "useWhen": "forces on a slope, friction, resolving vectors",
+    "distinguish": "`gradient` (optimisation)"
+  },
+  "pulley": {
+    "object": "rope over a wheel lifts a load",
+    "useWhen": "mechanical advantage, tension",
+    "distinguish": "`crane` (industrial lifting)"
+  },
+  "lever": {
+    "object": "beam tilts on a fulcrum",
+    "useWhen": "torque, moments, balance of forces",
+    "distinguish": "`compare` (a scale weighing two options)"
+  },
+  "projectile": {
+    "object": "ball flies a parabola to a target",
+    "useWhen": "kinematics, trajectory, gravity on a moving body",
+    "distinguish": "`goal` (a target reached), `launch`"
+  },
+  "collision": {
+    "object": "one puck stops, the other moves off",
+    "useWhen": "momentum, conservation, elastic collision",
+    "distinguish": "`merge`"
+  },
+  "wave": {
+    "object": "travelling wave on a rope",
+    "useWhen": "wave motion, frequency, wavelength, sound",
+    "distinguish": "`stream` (data), `probe` (heartbeat)"
+  },
+  "lens": {
+    "object": "parallel rays converge to a focus",
+    "useWhen": "optics, refraction, focal length",
+    "distinguish": "`search` (magnifier UI), `zoom_scale`"
+  },
+  "prism": {
+    "object": "one beam in, three out",
+    "useWhen": "dispersion, spectrum, splitting into components",
+    "distinguish": "`parallel` (process split)"
+  },
+  "magnet": {
+    "object": "bar magnet in its field lines, iron drawn to it",
+    "useWhen": "magnetism, attraction, fields",
+    "distinguish": "`discovery` (radar)"
+  },
+  "circuit": {
+    "object": "battery, wire loop, bulb lights",
+    "useWhen": "electricity, current, closed circuit",
+    "distinguish": "`pipeline`, `plugin`"
+  },
+  "orbit": {
+    "object": "body circles its primary",
+    "useWhen": "gravity, planetary motion, satellites",
+    "distinguish": "`refresh` (turntable), `retry`"
+  },
+  "gas_piston": {
+    "object": "piston squeezes particles in a chamber",
+    "useWhen": "pressure, gas laws, thermodynamics",
+    "distinguish": "`press` (stamping)"
+  },
+  "thermometer": {
+    "object": "column rises and falls",
+    "useWhen": "temperature, heat",
+    "distinguish": "`kpi` (a gauge of a target)"
+  },
+  "atom": {
+    "object": "nucleus with two electrons on crossed orbits",
+    "useWhen": "atomic structure, particles, nuclear",
+    "distinguish": "`molecule` (bonded atoms)"
+  },
+  "energy": {
+    "object": "bouncing ball loses height",
+    "useWhen": "energy transfer, dissipation, damping",
+    "distinguish": "`gradient`"
+  },
+  "beaker": {
+    "object": "liquid stirred, bubbles rise",
+    "useWhen": "a solution, mixing, dissolving",
+    "distinguish": "`mixer` (industrial), `reactor` (vessel)"
+  },
+  "flask": {
+    "object": "contents change colour",
+    "useWhen": "a reaction observed, a result, colour change",
+    "distinguish": "`titration` (measured addition)"
+  },
+  "test_tubes": {
+    "object": "rack of three, a drop fills one",
+    "useWhen": "samples, trials, comparing conditions",
+    "distinguish": "`sample` (statistical)"
+  },
+  "burner": {
+    "object": "flame flickers",
+    "useWhen": "heating, energy input, combustion",
+    "distinguish": "`furnace` (industrial)"
+  },
+  "reaction": {
+    "object": "A and B slide together and become AB",
+    "useWhen": "synthesis, chemical change, combining",
+    "distinguish": "`merge` (process join)"
+  },
+  "equilibrium": {
+    "object": "particles shuttle both ways between two piles",
+    "useWhen": "reversible reaction, dynamic equilibrium, balance",
+    "distinguish": "`transfer` (money), `compare`"
+  },
+  "molecule": {
+    "object": "ball-and-stick turning on a stand",
+    "useWhen": "molecular structure, bonds, compounds",
+    "distinguish": "`atom`, `cluster`"
+  },
+  "periodic_table": {
+    "object": "grid of tiles, one lit at a time",
+    "useWhen": "elements, the periodic table, classification",
+    "distinguish": "`schema`"
+  },
+  "titration": {
+    "object": "drops from a burette, indicator turns",
+    "useWhen": "quantitative analysis, measured addition to an end point",
+    "distinguish": "`flask`"
+  },
+  "distillation": {
+    "object": "vapour rises, runs the condenser, drips down",
+    "useWhen": "separation, purification, phase change",
+    "distinguish": "`filter`"
+  },
+  "crystal": {
+    "object": "hex crystal grows out of the dish",
+    "useWhen": "crystallisation, solidification, lattice",
+    "distinguish": "`storage`"
+  },
+  "catalyst": {
+    "object": "reactant crosses the catalyst and leaves changed",
+    "useWhen": "catalysis, enzymes, an unchanged enabler",
+    "distinguish": "`transform` (data)"
+  },
+  "ph_indicator": {
+    "object": "strip dips and takes a colour",
+    "useWhen": "pH, acids and bases, a test that reads out",
+    "distinguish": "`quality` (inspection)"
+  },
+  "electrolysis": {
+    "object": "two electrodes in a bath, gas bubbles off both",
+    "useWhen": "electrolysis, electrochemistry, batteries",
+    "distinguish": "`circuit`"
+  },
+  "cell_division": {
+    "object": "one cell pinches into two",
+    "useWhen": "mitosis, growth, reproduction",
+    "distinguish": "`decompose` (a task split)"
+  },
+  "dna": {
+    "object": "double helix turns",
+    "useWhen": "genetics, heredity, code of life",
+    "distinguish": "`schema`"
+  },
+  "neuron": {
+    "object": "signal runs the axon to the terminals",
+    "useWhen": "nervous system, signalling, biological networks",
+    "distinguish": "`model` (neural net), `semantic`"
+  },
+  "plant_growth": {
+    "object": "shoot rises and unfolds leaves",
+    "useWhen": "photosynthesis, growth, development",
+    "distinguish": "`learn` (bars)"
+  },
+  "heart": {
+    "object": "beats",
+    "useWhen": "circulation, pulse, physiology",
+    "distinguish": "`probe` (heartbeat trace)"
+  },
+  "microscope": {
+    "object": "slide goes under the objective",
+    "useWhen": "magnification, observation of the very small",
+    "distinguish": "`observe` (eye), `zoom_scale`"
+  },
+  "petri_dish": {
+    "object": "colonies grow one after another",
+    "useWhen": "culture, microbiology, growth over time",
+    "distinguish": "`spawn`"
+  },
+  "food_chain": {
+    "object": "energy passes up three sizes",
+    "useWhen": "ecosystems, trophic levels, dependencies",
+    "distinguish": "`pipeline`"
+  },
+  "graph_curve": {
+    "object": "curve drawn on upright axes",
+    "useWhen": "functions, plotting, relationships between variables",
+    "distinguish": "`timeseries`, `forecast`"
+  },
+  "equation": {
+    "object": "a term crosses the equals sign",
+    "useWhen": "algebra, rearranging, solving",
+    "distinguish": "`transfer`"
+  },
+  "vector": {
+    "object": "arrow turns in the plane",
+    "useWhen": "vectors, direction and magnitude, forces as arrows",
+    "distinguish": "`navigation`"
+  },
+  "fraction": {
+    "object": "sector of a disc fills",
+    "useWhen": "fractions, proportion, percentage",
+    "distinguish": "`segment` (audience split)"
+  },
+  "angle": {
+    "object": "one arm opens, the arc grows",
+    "useWhen": "geometry, angles, rotation",
+    "distinguish": "`decision`"
+  },
+  "dice": {
+    "object": "die hops and lands on a new face",
+    "useWhen": "probability, chance, randomness",
+    "distinguish": "`ab_test`"
+  },
+  "venn": {
+    "object": "two sets slide together, the overlap appears",
+    "useWhen": "sets, intersection, logic",
+    "distinguish": "`merge`, `compare`"
+  },
+  "proof": {
+    "object": "statements step up to a sealed conclusion",
+    "useWhen": "proof, deduction, QED",
+    "distinguish": "`reasoning` (agent chain), `approval`"
+  },
+  "number_line": {
+    "object": "counter hops the ticks",
+    "useWhen": "counting, integers, arithmetic",
+    "distinguish": "`gantt` (timeline)"
+  },
+  "symmetry": {
+    "object": "shape folds over the axis onto its image",
+    "useWhen": "symmetry, reflection, transformations",
+    "distinguish": "`reflect` (agent), `compare`"
+  },
+  "sequence": {
+    "object": "1, 2, 3 stacks and the next term appears",
+    "useWhen": "sequences, patterns, induction",
+    "distinguish": "`learn`"
+  },
+  "whiteboard": {
+    "object": "marker writes across the board",
+    "useWhen": "an explanation, a lesson, working something out",
+    "distinguish": "`editor` (a UI)"
+  },
+  "lecture": {
+    "object": "speaker at the lectern, a bubble pops",
+    "useWhen": "the teacher, a lecture, telling",
+    "distinguish": "`talk` (research presentation), `meeting`"
+  },
+  "idea": {
+    "object": "bulb lights",
+    "useWhen": "insight, the aha moment, an idea",
+    "distinguish": "`hypothesis` (a testable claim)"
+  },
+  "concept_card": {
+    "object": "card on a stand, definition lines appear",
+    "useWhen": "a concept, a definition, a term to learn",
+    "distinguish": "`flashcard` (recall)"
+  },
+  "example": {
+    "object": "a concrete cube drops into the rule's dashed outline",
+    "useWhen": "an example, an instance of a rule, abstract → concrete",
+    "distinguish": "`sample`"
+  },
+  "flashcard": {
+    "object": "card flips to its answer",
+    "useWhen": "recall, memorisation, spaced repetition",
+    "distinguish": "`concept_card`"
+  },
+  "quiz": {
+    "object": "answers ticked one by one",
+    "useWhen": "a quiz, a test, checking understanding",
+    "distinguish": "`evaluate` (agent), `survey`"
+  },
+  "score": {
+    "object": "progress bar fills to the star",
+    "useWhen": "a score, progress, achievement",
+    "distinguish": "`kpi`, `rating`"
+  },
+  "feedback_loop": {
+    "object": "token circles attempt → feedback",
+    "useWhen": "feedback, iteration, correction cycles",
+    "distinguish": "`retry`"
+  },
+  "practice_loop": {
+    "object": "token rounds three stations",
+    "useWhen": "learn – practise – review, deliberate practice",
+    "distinguish": "`feedback_loop`, `self_improve`"
+  },
+  "mastery_steps": {
+    "object": "a learner climbs four levels",
+    "useWhen": "mastery, levels, progression",
+    "distinguish": "`pipeline`, `mastery`"
+  },
+  "misconception": {
+    "object": "wrong dashed idea struck out, right one takes its place",
+    "useWhen": "misconceptions, correction, unlearning",
+    "distinguish": "`cancel`, `diff`"
+  },
+  "mentor": {
+    "object": "knowledge passes from the taller to the shorter figure",
+    "useWhen": "mentoring, tutoring, coaching",
+    "distinguish": "`handoff`, `hiring`"
+  },
+  "discussion": {
+    "object": "two people take turns speaking",
+    "useWhen": "discussion, debate, Socratic dialogue",
+    "distinguish": "`meeting` (a sync), `swarm`"
+  },
+  "cause_effect": {
+    "object": "dominoes fall in sequence",
+    "useWhen": "cause and effect, chains of consequence, mechanisms",
+    "distinguish": "`pipeline`, `escalation`"
+  },
+  "analogy": {
+    "object": "a pulse passes between two unlike things",
+    "useWhen": "analogy, metaphor, \"this is like that\"",
+    "distinguish": "`bridge` (an adapter), `compare`"
+  },
+  "zoom_scale": {
+    "object": "small thing grows to fill the frame",
+    "useWhen": "scale, zooming in, micro ↔ macro",
+    "distinguish": "`lens`, `preview`"
+  },
+  "before_after": {
+    "object": "rough thing left, finished one rises on the right",
+    "useWhen": "before/after, transformation, improvement",
+    "distinguish": "`transform` (data), `diff`"
+  },
+  "hypothesis": {
+    "object": "dashed claim on the sheet becomes solid",
+    "useWhen": "a hypothesis, a claim to test",
+    "distinguish": "`idea`, `clarify`"
+  },
+  "experiment": {
+    "object": "control and treatment, the treated one responds",
+    "useWhen": "an experiment, intervention vs control",
+    "distinguish": "`ab_test` (product), `test_tubes`"
+  },
+  "observation": {
+    "object": "ring pulses on the subject, the record fills",
+    "useWhen": "observation, data collection, field notes",
+    "distinguish": "`observe` (agent), `collector`"
+  },
+  "sample": {
+    "object": "three cubes lifted from a grid of nine",
+    "useWhen": "sampling, a sample of a population, statistics",
+    "distinguish": "`example`, `test_tubes`"
+  },
+  "lab_notebook": {
+    "object": "entry written into the bound book",
+    "useWhen": "lab notes, records, documentation",
+    "distinguish": "`memory`, `editor`"
+  },
+  "paper": {
+    "object": "manuscript on a stand, a highlight runs down it",
+    "useWhen": "a paper, a publication, reading",
+    "distinguish": "`dataset`, `invoice`"
+  },
+  "peer_review": {
+    "object": "reviewers mark the manuscript, then it is accepted",
+    "useWhen": "peer review, refereeing, acceptance",
+    "distinguish": "`approval`, `compliance`"
+  },
+  "literature_review": {
+    "object": "scan passes over a shelf of sources",
+    "useWhen": "literature review, prior work, survey of the field",
+    "distinguish": "`library`, `search`"
+  },
+  "poster": {
+    "object": "easel board, the presenter points at panels",
+    "useWhen": "poster session, a poster",
+    "distinguish": "`talk`, `dashboard`"
+  },
+  "talk": {
+    "object": "presenter and a screen whose chart builds",
+    "useWhen": "a talk, conference presentation",
+    "distinguish": "`lecture` (teaching), `meeting`"
+  },
+  "replication": {
+    "object": "second lab reproduces the result, the two match",
+    "useWhen": "replication, reproducibility",
+    "distinguish": "`cluster`, `compare`"
+  },
+  "finding": {
+    "object": "one point stands out of the data",
+    "useWhen": "a finding, a result, a discovery",
+    "distinguish": "`goal`, `kpi`"
+  },
+  "survey": {
+    "object": "respondents each send an answer to the form",
+    "useWhen": "survey, questionnaire, polling",
+    "distinguish": "`quiz`, `rating`"
+  },
+  "sun": {
+    "object": "red-hot disc, rays breathe",
+    "useWhen": "sunlight, solar energy input, daytime, heat",
+    "distinguish": "`idea` (a bulb), `day_night`"
+  },
+  "cloud": {
+    "object": "lozenge slab drifting over its shadow",
+    "useWhen": "cloud, sky, weather in general",
+    "distinguish": "`rain`, `emissions` (smoke)"
+  },
+  "rain": {
+    "object": "drops from a cloud into a puddle",
+    "useWhen": "rain, precipitation, rainfall",
+    "distinguish": "`irrigation` (man-made), `snow`"
+  },
+  "snow": {
+    "object": "flakes settle on a white ground",
+    "useWhen": "snow, winter, cold",
+    "distinguish": "`glacier` (ice), `rain`"
+  },
+  "wind": {
+    "object": "streaks pass, a flag waves",
+    "useWhen": "wind, air movement, weather front",
+    "distinguish": "`wind_turbine` (energy), `stream`"
+  },
+  "lightning": {
+    "object": "bolt flashes from a dark cloud",
+    "useWhen": "storm, thunder, severe weather",
+    "distinguish": "`alert` (system), `energy`"
+  },
+  "mountain": {
+    "object": "snow-capped peak, cloud in front",
+    "useWhen": "mountains, terrain, elevation",
+    "distinguish": "`mine` (a hill with an entrance), `volcano`"
+  },
+  "volcano": {
+    "object": "lava rises from the crater",
+    "useWhen": "volcano, eruption, geothermal heat at source",
+    "distinguish": "`furnace`, `geothermal` (harnessed)"
+  },
+  "earthquake": {
+    "object": "ground splits, one side shakes",
+    "useWhen": "earthquake, seismic risk, fault",
+    "distinguish": "`risk` (generic), `erosion`"
+  },
+  "river": {
+    "object": "water runs the meander",
+    "useWhen": "river, stream, flow of water across land",
+    "distinguish": "`stream` (data), `pipeline`"
+  },
+  "lake": {
+    "object": "still water with ripples, a tree on the shore",
+    "useWhen": "lake, pond, standing water",
+    "distinguish": "`reserve` (money), `tide`"
+  },
+  "tide": {
+    "object": "water comes up the shore and back",
+    "useWhen": "tide, coast, sea level",
+    "distinguish": "`wave` (physics), `flood`"
+  },
+  "glacier": {
+    "object": "ice shrinks into meltwater",
+    "useWhen": "glacier, ice melt, climate change",
+    "distinguish": "`quench` (cooling), `snow`"
+  },
+  "waterfall": {
+    "object": "water drops off a ledge into a pool",
+    "useWhen": "waterfall, drop, hydraulic head",
+    "distinguish": "`hydro_power` (harnessed), `sink`"
+  },
+  "aquifer": {
+    "object": "water table in a porous layer, a well draws it up",
+    "useWhen": "groundwater, aquifer, water table",
+    "distinguish": "`well` (the structure), `strata`"
+  },
+  "water_cycle": {
+    "object": "evaporation off the sea, rain over the mountain",
+    "useWhen": "the water cycle, evaporation and precipitation",
+    "distinguish": "`refresh`, `feedback_loop`"
+  },
+  "dune": {
+    "object": "sand carried over two mounds",
+    "useWhen": "desert, dunes, arid land, sand",
+    "distinguish": "`hopper`, `wind`"
+  },
+  "strata": {
+    "object": "layered block, one band picked out",
+    "useWhen": "geology, rock layers, sediment, deep time",
+    "distinguish": "`aquifer`, `dataset`"
+  },
+  "moon": {
+    "object": "phases turn",
+    "useWhen": "the moon, lunar cycle, night",
+    "distinguish": "`day_night`, `orbit`"
+  },
+  "day_night": {
+    "object": "sun and moon cross the sky in turn",
+    "useWhen": "day and night, diurnal cycle, time of day",
+    "distinguish": "`scheduler`, `sun`"
+  },
+  "erosion": {
+    "object": "cliff loses blocks to the waves",
+    "useWhen": "erosion, weathering, coastal retreat",
+    "distinguish": "`forgetting` (memory), `scrap`"
+  },
+  "flood": {
+    "object": "water rises around the house",
+    "useWhen": "flood, inundation, rising water",
+    "distinguish": "`tide`, `risk`"
+  },
+  "forest": {
+    "object": "four trees, canopies stir",
+    "useWhen": "forest, woodland, timber stock",
+    "distinguish": "`tree` (one, growing), `protected_area`"
+  },
+  "logging": {
+    "object": "tree falls, stump stays, cut log",
+    "useWhen": "logging, timber harvest, felling",
+    "distinguish": "`deforestation` (the loss), `scrap`"
+  },
+  "deforestation": {
+    "object": "trees vanish one by one, stumps remain",
+    "useWhen": "deforestation, habitat loss, clearing",
+    "distinguish": "`logging` (the activity), `extinction`"
+  },
+  "mine": {
+    "object": "cart comes out of the hill",
+    "useWhen": "mining, a mine, underground extraction",
+    "distinguish": "`quarry` (open pit), `ore`"
+  },
+  "quarry": {
+    "object": "block lifted out of a stepped pit",
+    "useWhen": "quarrying, stone, aggregate, open-pit extraction",
+    "distinguish": "`mine`, `crusher`"
+  },
+  "ore": {
+    "object": "rock with a metal vein, a chunk lifts",
+    "useWhen": "ore, minerals, raw metal",
+    "distinguish": "`ingot`-like steel in `casting`, `storage`"
+  },
+  "coal": {
+    "object": "lumps drop off the chute onto the heap",
+    "useWhen": "coal, fossil fuel stock, bulk solid fuel",
+    "distinguish": "`hopper`, `silo`"
+  },
+  "oil_well": {
+    "object": "pump jack nods",
+    "useWhen": "oil, petroleum extraction, onshore drilling",
+    "distinguish": "`offshore_rig`, `gas_supply`"
+  },
+  "offshore_rig": {
+    "object": "platform on legs, flare burns",
+    "useWhen": "offshore oil and gas, a platform",
+    "distinguish": "`oil_well`, `reactor`"
+  },
+  "crop_field": {
+    "object": "crop comes up in rows",
+    "useWhen": "agriculture, arable farming, a field",
+    "distinguish": "`plant_growth` (one plant), `harvest`"
+  },
+  "irrigation": {
+    "object": "sprinkler line waters the rows",
+    "useWhen": "irrigation, water use in farming",
+    "distinguish": "`rain`, `valve`"
+  },
+  "harvest": {
+    "object": "harvester passes, crop behind is cut",
+    "useWhen": "harvest, yield, reaping",
+    "distinguish": "`crop_field`, `batch`"
+  },
+  "livestock": {
+    "object": "animal grazes in a fenced pasture",
+    "useWhen": "livestock, grazing, animal farming",
+    "distinguish": "`food_chain`, `extinction`"
+  },
+  "fishery": {
+    "object": "line down from a boat, the catch comes up",
+    "useWhen": "fishing, fisheries, marine harvest",
+    "distinguish": "`fish` (the animal), `last_mile`"
+  },
+  "well": {
+    "object": "bucket comes up the shaft",
+    "useWhen": "a well, water supply, drawing water",
+    "distinguish": "`aquifer` (the source), `storage`"
+  },
+  "dam": {
+    "object": "wall holds the reservoir, water runs the spillway",
+    "useWhen": "dam, reservoir, water storage, flood control",
+    "distinguish": "`hydro_power` (the electricity), `gateway`"
+  },
+  "hydro_power": {
+    "object": "falling water turns the wheel",
+    "useWhen": "hydro-electric power, water energy",
+    "distinguish": "`dam`, `waterfall`"
+  },
+  "wind_turbine": {
+    "object": "rotor turns",
+    "useWhen": "wind power, renewable energy",
+    "distinguish": "`wind` (the weather), `refresh`"
+  },
+  "solar_panel": {
+    "object": "tilted panel, light in, current out",
+    "useWhen": "solar power, photovoltaics",
+    "distinguish": "`sun`, `accelerator` (chip)"
+  },
+  "geothermal": {
+    "object": "heat from below comes up as steam",
+    "useWhen": "geothermal energy, ground heat",
+    "distinguish": "`volcano`, `heat_treat`"
+  },
+  "greenhouse": {
+    "object": "plants grow under glass",
+    "useWhen": "greenhouse, controlled cultivation, horticulture",
+    "distinguish": "`cleanroom`, `crop_field`"
+  },
+  "landfill": {
+    "object": "heap grows with every load",
+    "useWhen": "landfill, waste, disposal",
+    "distinguish": "`scrap` (recycling), `sink`"
+  },
+  "emissions": {
+    "object": "stack puffs",
+    "useWhen": "emissions, pollution, carbon output",
+    "distinguish": "`carbon_sink` (uptake), `supplier` (a factory)"
+  },
+  "tree": {
+    "object": "grows from a sapling",
+    "useWhen": "a tree, growth, maturity",
+    "distinguish": "`forest`, `plant_growth`"
+  },
+  "flower": {
+    "object": "petals open",
+    "useWhen": "flowering, bloom, spring",
+    "distinguish": "`pollination`, `seeds`"
+  },
+  "seeds": {
+    "object": "seeds blow off the head",
+    "useWhen": "seed dispersal, spreading, propagation",
+    "distinguish": "`spawn`, `fanout`"
+  },
+  "pollination": {
+    "object": "bee goes flower to flower",
+    "useWhen": "pollination, pollinators, mutual dependence",
+    "distinguish": "`handoff`, `butterfly`"
+  },
+  "bird": {
+    "object": "flies across, wings beating",
+    "useWhen": "a bird, flight, wildlife",
+    "distinguish": "`migration` (many), `air_freight`"
+  },
+  "fish": {
+    "object": "swims through the water, tail beating",
+    "useWhen": "a fish, aquatic life",
+    "distinguish": "`fishery` (the catch), `coral_reef`"
+  },
+  "butterfly": {
+    "object": "rests on a stem, wings beating",
+    "useWhen": "insects, pollinators, metamorphosis",
+    "distinguish": "`pollination`, `bird`"
+  },
+  "fungus": {
+    "object": "mushrooms come up",
+    "useWhen": "fungi, decomposers, soil life",
+    "distinguish": "`decay`, `plant_growth`"
+  },
+  "coral_reef": {
+    "object": "fish pass through the coral",
+    "useWhen": "reef, marine ecosystem, ocean biodiversity",
+    "distinguish": "`fish`, `biodiversity`"
+  },
+  "migration": {
+    "object": "the flock passes over",
+    "useWhen": "migration, seasonal movement, routes",
+    "distinguish": "`bird`, `navigation`"
+  },
+  "nest": {
+    "object": "egg hatches",
+    "useWhen": "nesting, hatching, birth, breeding season",
+    "distinguish": "`spawn`, `tree`"
+  },
+  "biodiversity": {
+    "object": "tree, flower, bird, fungus, shell appear in turn",
+    "useWhen": "biodiversity, richness of species, an ecosystem's variety",
+    "distinguish": "`multimodal`, `segment`"
+  },
+  "wetland": {
+    "object": "reeds in shallow water, a heron",
+    "useWhen": "wetland, marsh, habitat",
+    "distinguish": "`lake`, `river`"
+  },
+  "decay": {
+    "object": "leaf litter breaks down into soil",
+    "useWhen": "decomposition, nutrient cycling, compost",
+    "distinguish": "`forgetting`, `fungus`"
+  },
+  "photosynthesis": {
+    "object": "light in, oxygen bubbles out of the leaf",
+    "useWhen": "photosynthesis, primary production",
+    "distinguish": "`plant_growth`, `solar_panel`"
+  },
+  "carbon_sink": {
+    "object": "tree takes up carbon",
+    "useWhen": "carbon sink, sequestration, offset",
+    "distinguish": "`emissions` (the output), `forest`"
+  },
+  "seasons": {
+    "object": "canopy fills and bares, leaves fall",
+    "useWhen": "seasons, annual cycle, phenology",
+    "distinguish": "`day_night`, `scheduler`"
+  },
+  "extinction": {
+    "object": "animal fades, only its outline remains",
+    "useWhen": "extinction, species loss, endangered",
+    "distinguish": "`deforestation`, `forgetting`"
+  },
+  "protected_area": {
+    "object": "dashed boundary around the trees, a sign",
+    "useWhen": "conservation, a reserve, protected land",
+    "distinguish": "`external` (a system boundary), `compliance`"
   }
 }

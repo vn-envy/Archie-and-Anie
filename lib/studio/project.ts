@@ -3,7 +3,7 @@ import {KINDS,EDGE_KINDS,type Architecture} from '../architecture/model';
 import {iconIds} from '../architecture/icon-catalog';
 import {layout} from '../architecture/render';
 export type Positions=Record<string,{x:number;y:number}>;
-export type Project={version:1;architecture:Architecture;positions:Positions;dark:boolean;flowId:string;speed:number};
+export type Project={version:1;architecture:Architecture;positions:Positions;dark:boolean;mono:boolean;flowId:string;speed:number};
 const id=z.string().regex(/^[a-z][a-z0-9_-]{0,40}$/).refine(v=>!['__proto__','prototype','constructor'].includes(v));
 const point=z.object({x:z.number().finite().min(-15000).max(15000),y:z.number().finite().min(-15000).max(15000)}).strict();
 const graph=z.object({
@@ -13,8 +13,8 @@ const graph=z.object({
  boundaries:z.array(z.object({id,label:z.string().trim().min(1).max(60),parent:z.union([z.literal(''),id]),nodeIds:z.array(id).max(15),evidence:z.string().max(1200)}).strict()).max(6),
  flows:z.array(z.object({id,label:z.string().max(70),description:z.string().max(400),edgeIds:z.array(id).min(1).max(26)}).strict()).max(676),notes:z.array(z.string().max(500)).max(30)
 }).strict();
-const schema=z.object({version:z.literal(1),architecture:graph,positions:z.record(id,point),dark:z.boolean(),flowId:z.string().max(41),speed:z.union([z.literal(.5),z.literal(1),z.literal(1.5),z.literal(2)])}).strict();
-export function project(a:Architecture):Project{const architecture=cleanGraph(a);return {version:1,architecture,positions:{},dark:false,flowId:architecture.flows[0]?.id||'',speed:1};}
+const schema=z.object({version:z.literal(1),architecture:graph,positions:z.record(id,point),dark:z.boolean(),mono:z.boolean().default(false),flowId:z.string().max(41),speed:z.union([z.literal(.5),z.literal(1),z.literal(1.5),z.literal(2)])}).strict();
+export function project(a:Architecture):Project{const architecture=cleanGraph(a);return {version:1,architecture,positions:{},dark:false,mono:false,flowId:architecture.flows[0]?.id||'',speed:1};}
 export function parseProject(text:string):Project{
  if(text.length>250000)throw Error('Use an Archie & Anie project under 250 KB.');
  const result=schema.safeParse(JSON.parse(text));if(!result.success)throw Error('This is not a supported Archie & Anie project. Choose a .archie.json file saved from the studio.');
