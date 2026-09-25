@@ -18,6 +18,8 @@ export type V3HomepageProps={
   onWallet:()=>void;
   onLibrary?:()=>void;
   initialTheme?:Theme;
+  pageTheme?:Theme;
+  onThemeChange?:(theme:Theme)=>void;
   assetBase?:string;
   offer?:Partial<HomepageOffer>;
 };
@@ -241,7 +243,7 @@ function faqContent(offer:HomepageOffer){return [
   {id:'recover',topic:1,q:'How do I keep my credits without an account?',a:'Your private recovery code restores your wallet on another browser. Save it before buying. Each pack runs for its own number of days from purchase, shown in your wallet. Restoring replaces the recovery code and signs out the previous session. Treat it like a password; we cannot restore access from a name or receipt alone.'},
   {id:'expiry',topic:1,q:'How long do credits last?',a:`Starter runs ${offer.starterDays} days, Builder ${offer.builderDays} days and Pro ${offer.proDays} days from purchase, with the date shown in your wallet. Generations draw from whichever pack expires soonest.`},
   {id:'account',topic:2,q:'Do I need an account?',a:'No Archie & Anie account is needed. Dodo Payments handles checkout when credit packs open and may ask for billing details and an email for your receipt.'},
-  {id:'privacy',topic:2,q:'What happens to my document?',a:'Your input is processed on our server by DeepSeek. TypeSafe may receive component descriptions and selected source lines to repair invalid classifications or citations. If this default path fails, OpenAI may process your document as a fallback. We cache the result, including source excerpts and an image transcript where applicable, for retries for 24 hours. Expired entries are removed during subsequent generation requests, so deletion can occur later if there is no traffic. Editing and exports happen in your browser. Provider retention policies also apply. Payment records, hashed wallet credentials, credit balances and temporary abuse counters are stored separately.'},
+  {id:'privacy',topic:2,q:'What happens to my document?',a:'Your input is processed on our server by DeepSeek. TypeSafe may receive component descriptions and selected source lines to repair invalid classifications or citations. If this default path fails, OpenAI may process your document as a fallback. We cache the result, including source excerpts and an image transcript where applicable, for retries for 24 hours. Expired entries are removed during subsequent generation requests, so deletion can occur later if there is no traffic. Editing and exports happen in your browser. If you choose public sharing, we store a copy of the visible diagram and its preview until you remove it; source evidence is excluded. Provider retention policies also apply. Payment records, hashed wallet credentials, credit balances and temporary abuse counters are stored separately.'},
   {id:'inputs',topic:2,q:'What can I bring into the studio?',a:'Paste Markdown, upload a text document, import a public GitHub architecture document, or upload a labelled diagram as a PNG, JPEG or WebP image. We read architecture.md first, then architectural sections in README.md. For a private repository, upload or paste its architecture document. Repository code is never executed.'},
 ];}
 function PricingAndFaq({offer,onWallet,theme,assetBase,reduced}:{offer:HomepageOffer;onWallet:()=>void;theme:Theme;assetBase:string;reduced:boolean}){
@@ -251,8 +253,8 @@ function PricingAndFaq({offer,onWallet,theme,assetBase,reduced}:{offer:HomepageO
     <section className="v3-section v3-faq" id="v3-questions" aria-labelledby="v3-faq-title"><div className="v3-faq-intro"><p className="v3-eyebrow">A few things, up front.</p><h2 id="v3-faq-title">Good questions.<br/><em>Clear answers.</em></h2><img src={iconUrl(assetBase,'clarify',theme,!reduced)} width="144" height="144" alt="" loading="lazy"/></div><div className="v3-faq-body"><div className="v3-faq-topics" role="group" aria-label="Question topics">{['Start here','Credits','Privacy & access'].map((label,index)=><button type="button" key={label} aria-pressed={topic===index} onClick={()=>{setTopic(index);setOpened(questions.find(q=>q.topic===index)!.id);}}>{label}</button>)}</div><div className="v3-faq-list" key={topic}>{questions.filter(q=>q.topic===topic).map((question,i)=>{const open=opened===question.id;return <div className="v3-faq-item" key={question.id}><h3><button type="button" aria-expanded={open} aria-controls={`${id}-${question.id}`} onClick={()=>setOpened(open?null:question.id)}><small>0{i+1}</small><span>{question.q}</span><b style={{transform:open?'rotate(45deg)':'none'}}>+</b></button></h3><div className="v3-faq-answer" id={`${id}-${question.id}`} hidden={!open}><p>{question.a}</p></div></div>;})}</div></div></section></>;
 }
 
-export default function V3Homepage({onStudio,onExample,onExport,onWallet,onLibrary,initialTheme='dark',assetBase='/icon-library',offer:overrides}:V3HomepageProps){
-  const [theme,setTheme]=useState<Theme>(initialTheme),[tickerPlaying,setTickerPlaying]=useState(true);
+export default function V3Homepage({onStudio,onExample,onExport,onWallet,onLibrary,pageTheme,onThemeChange,initialTheme='dark',assetBase='/icon-library',offer:overrides}:V3HomepageProps){
+  const [localTheme,setLocalTheme]=useState<Theme>(initialTheme),[tickerPlaying,setTickerPlaying]=useState(true);const theme=pageTheme||localTheme;const setTheme=(value:Theme)=>{setLocalTheme(value);onThemeChange?.(value)};
   const {reduced,foreground}=useMotionPreference();
   const offer={...DEFAULT_OFFER,...overrides};
   const ticker=useMemo(()=>Array.from({length:40},(_,i)=>ICONS[(i*37+11)%ICONS.length]),[]);

@@ -22,3 +22,7 @@ export const limits=sqliteTable('limits',{
 export const paymentHolds=sqliteTable('payment_holds',{
  paymentId:text('payment_id').primaryKey(),reason:text('reason').notNull(),createdAt:integer('created_at').notNull(),
 });
+// Published only on an explicit Share action; source excerpts are stripped before storage.
+export const diagramShares=sqliteTable('diagram_shares',{
+ id:text('id').primaryKey(),project:text('project').notNull(),ownerHash:text('owner_hash').notNull(),createdAt:integer('created_at').notNull(),
+});
