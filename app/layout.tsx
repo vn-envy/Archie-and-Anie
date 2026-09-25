@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./product-polish.css";
+import {ProductMotion} from '@/components/product-motion';
 
 export const metadata: Metadata = {
   title: "Archie & Anie — Animated diagrams for complex workflows",
@@ -17,7 +19,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">{children}</body>
+      <body className="antialiased"><ProductMotion/>{children}</body>
     </html>
   );
 }

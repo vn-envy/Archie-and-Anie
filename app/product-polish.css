@@ -1,0 +1,21 @@
+:root{--motion-out:cubic-bezier(.23,1,.32,1);--motion-inout:cubic-bezier(.65,0,.35,1);--motion-press:120ms;--motion-overlay:180ms}
+/* Shared motion includes portaled controls outside the studio DOM. */
+body :is(button,[role=button]:not([data-node]):not([data-edge])){transition-property:background-color,border-color,color,opacity,box-shadow,transform;transition-duration:140ms;transition-timing-function:var(--motion-out)}
+body :is([data-slot=popover-content],[data-slot=select-content],[data-slot=dropdown-menu-content],[data-slot=dialog-content],[data-slot=tooltip-content]){animation-duration:var(--motion-overlay);animation-timing-function:var(--motion-out)}
+body :is([data-slot=popover-content],[data-slot=select-content],[data-slot=dropdown-menu-content],[data-slot=dialog-content],[data-slot=tooltip-content])[data-state=closed]{animation-duration:120ms}
+body [data-slot=dialog-overlay]{background:#05050966;backdrop-filter:blur(4px);animation-duration:160ms}
+body [data-slot=tooltip-content][data-state=instant-open]{animation:none}
+body :is([data-slot=popover-content],[data-slot=select-content],[data-slot=dropdown-menu-content],[data-slot=dialog-content]) :is(button,input,textarea){transition-property:background-color,border-color,color,opacity,box-shadow,transform;transition-duration:140ms}
+.toast{font:14px/1.5 'IBM Plex Sans',Inter,Arial,sans-serif!important;padding:11px 15px!important;border-radius:10px!important;border:1px solid #ffffff24!important;box-shadow:0 6px 24px #0002!important;backdrop-filter:blur(12px);max-width:calc(100vw - 32px);animation:product-feedback-in 180ms var(--motion-out)}
+body .v3-homepage .v3-theme-toggle button,body .v3-homepage .v3-faq-topics button,body .v3-homepage .v3-segmented button{transition:background-color 150ms ease,color 150ms ease,transform 120ms var(--motion-out)}
+body .v3-homepage .v3-faq-item b{transition:transform 180ms var(--motion-out),background-color 140ms ease}
+body .v3-homepage .v3-faq-item button[aria-expanded=true] b{transform:rotate(45deg);background:var(--v3-surf)}
+body .v3-homepage .v3-faq-answer p{animation-duration:180ms}
+body .v3-homepage .v3-persona-card{transition:transform 280ms var(--motion-out),opacity 180ms ease,background-color 180ms ease}
+body .v3-homepage .v3-persona-detail,body .v3-homepage .v3-persona-diagram{animation-duration:180ms}
+body .v3-homepage .v3-preview-toolbar{animation:product-feedback-in 180ms var(--motion-out)}
+html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-edge]),input,textarea,[data-slot=switch-thumb],[data-slot=popover-content],[data-slot=select-content],[data-slot=dropdown-menu-content],[data-slot=dialog-content],[data-slot=dialog-overlay],[data-slot=tooltip-content],.editor-library,.editor-properties,.editor-settings-content,.v3-persona-card,.v3-persona-detail,.v3-persona-diagram,.v3-faq-answer p,.v3-faq-list,.toast){animation:none!important;transition:none!important}
+html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-edge])):active{transform:none!important}
+@keyframes product-feedback-in{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(hover:none){body :is(button,[role=button]:not([data-node]):not([data-edge])):hover{box-shadow:none}body .v3-homepage .v3-primary:hover{box-shadow:none}}
+@media(prefers-reduced-motion:reduce){body :is(button,[role=button]:not([data-node]):not([data-edge]),[data-slot=switch-thumb],[data-slot=dialog-overlay],[data-slot=dialog-content],[data-slot=popover-content],[data-slot=select-content],[data-slot=dropdown-menu-content],[data-slot=tooltip-content],.toast){animation:none!important;transition:none!important}body :is(button,[role=button]:not([data-node]):not([data-edge])):active{transform:none!important}}
