@@ -28,15 +28,15 @@ export type PlayerConfig = {
 };
 export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig { const positions = layout(p.architecture, p.positions).points; return { nodes: p.architecture.nodes.map(n => ({ id: n.id, label: n.label, description: n.description, ...positions.get(n.id)!, dwell: p.presentation.dwell[n.id] || 3.5 })), edges: p.architecture.edges.map(e => ({ id: e.id, source: e.source, target: e.target, label: e.label, packet: packetShape(e.kind) })), edgeIds: p.architecture.flows.find(f => f.id === p.flowId)?.edgeIds || [], ...p.presentation, mode, speed: p.speed, dark: p.dark }; }
 /** Self-contained: the same player runs in the editor, downloadable HTML and public presentation. */
-export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate?: (s: {
+export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((s: {
     time: number;
     duration: number;
     mode: string;
     playing: boolean;
     step: number;
-}) => void) {
+}) => void) | undefined, detailsHost: HTMLElement) {
     const svg = host.querySelector('svg') as SVGSVGElement;
-    if (!svg)
+    if (!svg || !detailsHost)
         return null;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)'), ns = 'http://www.w3.org/2000/svg';
     let mode = config.mode, playing = mode !== 'compose' && !reduce.matches, time = 0, frame = 0, last = 0, hidden = false, step = -1, disposed = false, lastNotify = 0;
@@ -54,15 +54,86 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate?: (
     packet.classList.add('journey-packet');
     packet.setAttribute('pointer-events', 'none');
     svg.appendChild(packet);
+    // Details have their own layout slot, outside the SVG and its zoom/pan surface.
+    const dock = detailsHost;
+    dock.classList.add('journey-detail-slot');
+    dock.dataset.theme = config.dark ? 'dark' : 'light';
+    dock.hidden = !config.popups;
+    const idle = document.createElement('span');
+    idle.className = 'journey-detail-idle';
+    idle.textContent = 'Explore a component. Its details appear here.';
     const popup = document.createElement('div');
     popup.className = 'journey-popup';
     popup.setAttribute('role', 'status');
     popup.setAttribute('aria-live', 'polite');
-    const meta = document.createElement('small'), title = document.createElement('strong'), copy = document.createElement('p');
-    popup.appendChild(meta);
-    popup.appendChild(title);
-    popup.appendChild(copy);
-    host.appendChild(popup);
+    popup.setAttribute('aria-atomic', 'true');
+    const badge = document.createElement('span'), body = document.createElement('div'), heading = document.createElement('div');
+    const meta = document.createElement('small'), title = document.createElement('strong'), copy = document.createElement('p'), expand = document.createElement('button');
+    badge.className = 'journey-detail-badge';
+    badge.setAttribute('aria-hidden', 'true');
+    body.className = 'journey-detail-body';
+    heading.className = 'journey-detail-heading';
+    expand.className = 'journey-detail-expand';
+    expand.type = 'button';
+    expand.textContent = '+';
+    expand.setAttribute('aria-label', 'Read full description');
+    expand.setAttribute('aria-expanded', 'false');
+    heading.appendChild(title); heading.appendChild(meta);
+    body.appendChild(heading); body.appendChild(copy);
+    popup.appendChild(badge); popup.appendChild(body); popup.appendChild(expand);
+    dock.appendChild(idle); dock.appendChild(popup);
+    let inspected = '', focused = '', pinned = '', contentKey = '', expanded = false, resumeAfterDetails = false, clearHover = 0;
+    const nativeTitles: {el: SVGGElement; title: SVGTitleElement; description: string | null; label: string | null}[] = [];
+    // The styled detail rail replaces browser-native hover balloons; keep the description available to assistive technology.
+    nodeEls.forEach((el, id) => {
+        const native = el.querySelector<SVGTitleElement>('title');
+        if (native) {
+            nativeTitles.push({el, title: native, description: el.getAttribute('aria-description'), label: el.getAttribute('aria-label')});
+            el.setAttribute('aria-description', native.textContent || nodes.get(id)?.description || '');
+            if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', nodes.get(id)?.label || id);
+            native.remove();
+        }
+    });
+    function cancelHover() { clearTimeout(clearHover); }
+    function clearInspection() { inspected = ''; paint(); }
+    function leaveNode() { cancelHover(); clearHover = window.setTimeout(clearInspection, 160); }
+    const listeners: (() => void)[] = [];
+    nodeEls.forEach((el, id) => {
+        const enter = (e: PointerEvent) => { if (e.pointerType === 'touch') return; cancelHover(); inspected = id; paint(); };
+        const focus = () => { cancelHover(); focused = id; paint(); };
+        const blur = (e: FocusEvent) => { if (dock.contains(e.relatedTarget as globalThis.Node)) return; focused = ''; paint(); };
+        el.addEventListener('pointerenter', enter); el.addEventListener('pointerleave', leaveNode);
+        el.addEventListener('focus', focus); el.addEventListener('blur', blur);
+        listeners.push(() => { el.removeEventListener('pointerenter', enter); el.removeEventListener('pointerleave', leaveNode); el.removeEventListener('focus', focus); el.removeEventListener('blur', blur); });
+    });
+    const leaveDock = () => { if (!expanded) { inspected = ''; paint(); } };
+    const blurDock = (e: FocusEvent) => { if (!dock.contains(e.relatedTarget as globalThis.Node)) { focused = ''; if (!expanded) paint(); } };
+    dock.addEventListener('pointerenter', cancelHover); dock.addEventListener('pointerleave', leaveDock); dock.addEventListener('focusout', blurDock);
+    expand.onclick = () => {
+        expanded = !expanded;
+        if (expanded) { pinned = focused || inspected || sequence[step] || ''; resumeAfterDetails = playing; playing = false; }
+        else { pinned = ''; if (resumeAfterDetails && mode !== 'compose') playing = !reduce.matches; resumeAfterDetails = false; }
+        dock.dataset.expanded = String(expanded);
+        expand.textContent = expanded ? '−' : '+';
+        expand.setAttribute('aria-label', expanded ? 'Collapse description' : 'Read full description');
+        expand.setAttribute('aria-expanded', String(expanded));
+        copy.tabIndex = expanded ? 0 : -1;
+        paint(); measureDetails(); signal();
+    };
+    function resetDetails() {
+        expanded = false; pinned = ''; resumeAfterDetails = false; inspected = ''; focused = '';
+        dock.dataset.expanded = 'false'; expand.textContent = '+'; expand.setAttribute('aria-expanded', 'false');
+        expand.setAttribute('aria-label', 'Read full description'); copy.tabIndex = -1;
+    }
+    function measureDetails() {
+        if (popup.hidden) return;
+        // Keep the affordance space reserved so its visibility cannot change text wrapping.
+        const needed = expanded || copy.scrollHeight > copy.clientHeight + 1 || title.scrollWidth > title.clientWidth + 1;
+        expand.style.visibility = needed ? 'visible' : 'hidden';
+        expand.disabled = !needed;
+        expand.tabIndex = needed ? 0 : -1;
+        expand.setAttribute('aria-hidden', String(!needed));
+    }
     let packetFor = '', cameraMoving = true, paintTime = -1;
     const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
     const signal = () => onUpdate?.({ time, duration: total, mode, playing, step });
@@ -74,15 +145,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate?: (
         if (i < 0)
             i = sequence.length - 1;
         const t = timings[i], id = sequence[i], node = nodes.get(id), connect = !!t && time >= t.read && !complete && i < sequence.length - 1, isStory = mode === 'story', past = new Set(sequence.slice(0, i));
-        if (step !== i) {
-            step = i;
-            if (node) {
-                title.textContent = node.label;
-                copy.textContent = node.description;
-                meta.textContent = `${String(i + 1).padStart(2, '0')} / ${String(sequence.length).padStart(2, '0')} · WHAT IT DOES`;
-            }
-        }
-        ;
+        step = i;
         nodeEls.forEach((el, nid) => { const visible = !isStory || complete || past.has(nid) || nid === id, now = nid === id; el.classList.toggle('journey-current', mode !== 'compose' && now && !connect && !complete); el.style.opacity = visible ? (isStory && !complete && !now && config.focus ? '.32' : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); el.tabIndex = visible ? 0 : -1; if (isStory && now && !complete && !reduce.matches) {
             const k = clamp((time - t.start) / .55, 0, 1);
             el.style.opacity = String(1 - (1 - k) ** 3);
@@ -111,7 +174,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate?: (
         if (isStory && config.focus && !complete && node) {
             const subject = point || node;
             const ratio = Math.max(.5, box.width / Math.max(1, box.height)), h = 430, w = Math.max(360, h * ratio);
-            target.splice(0, 4, subject.x - w / 2, subject.y - h * .61, w, h);
+            target.splice(0, 4, subject.x - w / 2, subject.y - h * (point ? .5 : .43), w, h);
         }
         const ease = reduce.matches || !dt ? 1 : 1 - Math.exp(-dt * 9);
         for (let j = 0; j < 4; j++)
@@ -119,14 +182,24 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate?: (
         svg.setAttribute('viewBox', view.join(' '));
         cameraMoving = view.some((v, j) => Math.abs(v - target[j]) > .1);
         paintTime = time;
-        const show = mode !== 'compose' && config.popups && !!node && !complete && !connect && time - t.start > .25;
+        const previewId = pinned || focused || inspected, detail = nodes.get(previewId) || node;
+        const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !connect && time - t.start > .25));
         popup.hidden = !show;
-        if (show) {
-            const m = svg.getScreenCTM();
-            if (m) {
-                const x = m.a * node.x + m.c * node.y + m.e - box.left, y = m.b * node.x + m.d * node.y + m.f - box.top;
-                popup.style.left = clamp(x - popup.offsetWidth / 2, 12, Math.max(12, box.width - popup.offsetWidth - 12)) + 'px';
-                popup.style.top = clamp(y - 75 * Math.abs(m.a) - popup.offsetHeight, 12, Math.max(12, box.height - popup.offsetHeight - 12)) + 'px';
+        idle.hidden = show;
+        const idleText = connect && mode !== 'compose' ? 'Following the connection…' : mode === 'compose' ? 'Hover or focus a component to explore it.' : complete ? 'The complete picture. Explore any component.' : 'A little structure. A little motion.';
+        if (idle.textContent !== idleText) idle.textContent = idleText;
+        if (show && detail) {
+            const key = `${previewId ? 'inspect' : i}:${detail.id}`;
+            if (key !== contentKey) {
+                contentKey = key;
+                title.textContent = detail.label;
+                copy.textContent = detail.description;
+                copy.scrollTop = 0;
+                badge.textContent = previewId ? '↗' : String(i + 1).padStart(2, '0');
+                meta.textContent = previewId ? 'Component' : `${i + 1} / ${sequence.length}`;
+                measureDetails();
+                // Hover and keyboard previews are immediate; only automatic arrivals gently fade in.
+                popup.dataset.instant = String(!!previewId);
             }
         }
         try {
@@ -170,19 +243,50 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate?: (
     reduce.addEventListener('change', motion);
     const observer = new IntersectionObserver(es => { hidden = !es[0].isIntersecting; last = 0; });
     observer.observe(host);
+    let resizeFrame = 0;
+    const resize = new ResizeObserver(() => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+            if (disposed) return;
+            dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
+            paint(); measureDetails();
+        });
+    });
+    dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
+    resize.observe(host); resize.observe(dock);
     paint();
     signal();
     frame = requestAnimationFrame(tick);
-    return { play(value: boolean) { playing = value && !!total; signal(); }, seek(value: number) { time = clamp(value, 0, total); playing = false; paint(); signal(); }, step(direction: number) { if (timings.length) {
+    return { play(value: boolean) { if (expanded) resetDetails(); playing = value && !!total; signal(); }, seek(value: number) { resetDetails(); time = clamp(value, 0, total); playing = false; paint(); signal(); }, step(direction: number) { resetDetails(); if (timings.length) {
             time = timings[clamp(step + direction, 0, timings.length - 1)].reveal + .1;
             playing = false;
             paint();
             signal();
-        } }, go(index: number) { if (timings[index]) {
+        } }, go(index: number) { resetDetails(); if (timings[index]) {
             time = timings[index].reveal + .1;
             playing = false;
             paint();
             signal();
-        } }, restart() { time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
+        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
 }
-export const playerCss = `[data-story-managed]>.aa-packet,[data-story-managed]>.aa-active{display:none!important}.journey-popup{position:absolute;width:250px;max-width:calc(100% - 24px);background:var(--journey-surface,#fff);color:var(--journey-ink,#252838);box-shadow:0 6px 28px #151b3420;border:1px solid #8060c930;border-radius:14px;padding:15px 17px;pointer-events:none;z-index:4;text-align:left}.journey-popup small{display:block;color:var(--journey-accent,#785bb2);font:10px/1.5 ui-monospace,monospace;letter-spacing:.05em;margin-bottom:6px}.journey-popup strong{display:block;font:600 14px/1.35 Arial,sans-serif}.journey-popup p{font:14px/1.5 Arial,sans-serif;opacity:.75;margin:5px 0 0}.journey-popup[hidden]{display:none}.journey-packet{pointer-events:none}.journey-current>.node-hit{stroke:#9278dc;stroke-width:2;fill:#9278dc10}.journey-current{filter:drop-shadow(0 0 8px #9278dc45)}@media(prefers-reduced-motion:reduce){.journey-packet{display:none}}`;
+export const playerCss = `
+[data-story-managed]>.aa-packet,[data-story-managed]>.aa-active{display:none!important}
+.journey-detail-slot{--detail-bg:#ffffffbd;--detail-ink:#252838;--detail-muted:#686778;--detail-accent:#8060c9;--detail-line:#8060c918;flex:none;position:relative;height:104px;box-sizing:border-box;padding:8px 16px 12px;display:flex;align-items:stretch;justify-content:center;isolation:isolate;container-type:inline-size;color:var(--detail-ink);user-select:text;touch-action:auto}
+.journey-detail-slot[data-theme=dark]{--detail-bg:#242536bd;--detail-ink:#eeeaf8;--detail-muted:#b0acc0;--detail-accent:#b5a3eb;--detail-line:#b5a3eb20}
+.journey-detail-slot[data-compact=true]{height:104px;padding:7px 10px 10px}
+.journey-detail-slot[data-expanded=true]{height:166px}
+.journey-detail-slot[hidden],.journey-popup[hidden],.journey-detail-idle[hidden],.journey-detail-expand[hidden]{display:none!important}
+.journey-detail-idle{align-self:center;color:var(--detail-muted);opacity:.72;font:12px/1.5 'IBM Plex Sans',Inter,Arial,sans-serif;text-align:center}
+.journey-popup{position:relative;display:flex;align-items:flex-start;gap:12px;width:min(100%,760px);min-width:0;box-sizing:border-box;border:1px solid var(--detail-line);border-radius:16px;background:var(--detail-bg);color:var(--detail-ink);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 3px 8px #151b3404,0 9px 24px -16px #151b3440,inset 0 1px 0 #ffffff18;padding:10px 14px;text-align:left;pointer-events:auto;user-select:text;touch-action:auto;transition:opacity 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}
+@starting-style{.journey-popup:not([data-instant=true]){opacity:0;transform:translateY(3px)}}
+.journey-detail-badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:11px;background:color-mix(in srgb,var(--detail-accent) 11%,transparent);color:var(--detail-accent);font:12px/1 'IBM Plex Mono',Consolas,monospace;margin-top:2px;box-shadow:inset 0 1px 0 #ffffff30}
+.journey-detail-body{flex:1;min-width:0;overflow:hidden}.journey-detail-heading{display:flex;align-items:baseline;gap:12px;min-width:0}.journey-popup strong{display:block;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/1.4 'IBM Plex Sans',Inter,Arial,sans-serif}.journey-popup small{flex:none;color:var(--detail-muted);font:11px/1.4 'IBM Plex Mono',Consolas,monospace;white-space:nowrap}
+.journey-popup p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:13px/1.45 'IBM Plex Sans',Inter,Arial,sans-serif;color:var(--detail-muted);margin:3px 0 0;max-height:2.9em}
+.journey-detail-expand{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0!important;border:1px solid var(--detail-line)!important;border-radius:50%!important;background:transparent!important;color:var(--detail-muted)!important;font:19px/1 Arial,sans-serif!important;cursor:pointer;box-shadow:none!important}
+.journey-detail-expand:hover{background:color-mix(in srgb,var(--detail-accent) 9%,transparent)!important;color:var(--detail-ink)!important}.journey-detail-expand:focus-visible,.journey-popup p:focus-visible{outline:2px solid var(--detail-accent);outline-offset:2px}
+.journey-detail-slot[data-expanded=true] .journey-detail-body{display:flex;flex-direction:column;height:100%}.journey-detail-slot[data-expanded=true] .journey-detail-heading{flex:none}.journey-detail-slot[data-expanded=true] .journey-popup p{display:block;flex:1;min-height:0;max-height:100px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:5px}.journey-detail-slot[data-expanded=true] .journey-popup strong{white-space:normal;max-height:2.8em;overflow:auto}
+.journey-detail-slot[data-compact=true] .journey-popup{gap:9px;padding:10px 11px;border-radius:14px}.journey-detail-slot[data-compact=true] .journey-detail-badge{width:26px;height:26px;border-radius:9px;font-size:11px}.journey-detail-slot[data-compact=true] .journey-popup small{font-size:10px}.journey-detail-slot[data-compact=true] .journey-detail-heading{gap:7px}.journey-detail-slot[data-compact=true] .journey-popup p{line-height:1.5;max-height:3em}.journey-detail-slot[data-expanded=true][data-compact=true] .journey-popup p{max-height:90px}
+.journey-packet{pointer-events:none}.journey-current>.node-hit{stroke:#9278dc;stroke-width:2;fill:#9278dc10}.journey-current{filter:drop-shadow(0 0 8px #9278dc45)}
+@media(max-height:540px){.journey-detail-slot{height:90px;padding-block:5px}.journey-popup{padding-block:8px}.journey-detail-slot[data-compact=true]{height:90px}.journey-detail-slot[data-expanded=true]{height:130px}.journey-detail-slot[data-expanded=true] .journey-popup p,.journey-detail-slot[data-expanded=true][data-compact=true] .journey-popup p{max-height:65px}}
+@media(prefers-reduced-motion:reduce){.journey-packet{display:none}.journey-popup{transition:none!important;transform:none!important;opacity:1!important}}
+`;

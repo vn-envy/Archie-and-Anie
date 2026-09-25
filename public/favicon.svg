@@ -2,4 +2,4 @@
 <title>Archie &amp; Anie — structure becomes motion</title><desc>A blue hollow hexagonal frame lifts a square information packet to a violet hollow cylindrical ring centred directly above it. The packet becomes a circle and makes one orbit before resting.</desc>
   <g fill="none" stroke-width="16" stroke-linejoin="round"><path d="M190 132.967 L257.55 155.483 L257.55 200.517 L190 223.033 L122.45 200.517 L122.45 155.483Z" stroke="#3c76b9"/><ellipse cx="190" cy="91" rx="72" ry="41.57" stroke="#7861b9"/></g>
 
-  </svg>
+  <style>@media(prefers-color-scheme:dark){path{stroke:#8bbaee}ellipse{stroke:#b5a3eb}}</style></svg>

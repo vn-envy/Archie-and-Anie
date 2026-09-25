@@ -1,4 +1,4 @@
-/** The approved Archie + Anie handover, with its built-in reduced-motion fallback. */
-export function Brand({dark=false}:{dark?:boolean}){
- return <a className="brand aa-brand" href="#" aria-label="Archie and Anie home"><img className="aa-logo" src={`/brand/archie-anie-${dark?'dark':'light'}-animated.svg`} width="54" height="54" alt=""/><span>archie<span className="brand-and">&</span>anie<span className="brand-dot">.</span></span></a>
+/** Use the small master for navigation; reserve the full animation for story visuals. */
+export function Brand({dark=false,href='#',className='brand aa-brand'}:{dark?:boolean;href?:string;className?:string}){
+ return <a className={className} href={href} aria-label="Archie & Anie home"><img className="aa-logo" src={`/brand/archie-anie-${dark?'dark':'light'}-small.svg`} width="36" height="36" alt=""/><span>Archie <em>&amp;</em> Anie</span></a>
 }
