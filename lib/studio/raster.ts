@@ -11,7 +11,7 @@ export async function rasterize(svg: string, preview = false, dark = false): Pro
         const ctx = c.getContext('2d');
         if (!ctx)
             throw Error('Image export is unavailable in this browser.');
-        ctx.fillStyle = dark ? '#171923' : '#f8f9fc';
+        ctx.fillStyle = svg.match(/data-surface="(#[0-9a-f]{6})"/i)?.[1] || (dark ? '#171923' : '#f8f9fc');
         ctx.fillRect(0, 0, c.width, c.height);
         const s = Math.min(c.width / image.width, c.height / image.height);
         ctx.drawImage(image, (c.width - image.width * s) / 2, (c.height - image.height * s) / 2, image.width * s, image.height * s);

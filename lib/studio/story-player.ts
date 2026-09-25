@@ -1,6 +1,8 @@
 import type { Project } from './project';
 import { layout } from '../architecture/render';
 import { packetShape } from '../architecture/shapes';
+import {diagramPalette,componentColors} from '../architecture/palette';
+import {nodeIcon} from '../architecture/icon-catalog';
 export type PlayerConfig = {
     nodes: {
         id: string;
@@ -9,6 +11,7 @@ export type PlayerConfig = {
         x: number;
         y: number;
         dwell: number;
+        accent?: string;
     }[];
     edges: {
         id: string;
@@ -25,8 +28,14 @@ export type PlayerConfig = {
     loop: boolean;
     speed: number;
     dark: boolean;
+    colors?: ReturnType<typeof diagramPalette>;
 };
-export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig { const positions = layout(p.architecture, p.positions).points; return { nodes: p.architecture.nodes.map(n => ({ id: n.id, label: n.label, description: n.description, ...positions.get(n.id)!, dwell: p.presentation.dwell[n.id] || 3.5 })), edges: p.architecture.edges.map(e => ({ id: e.id, source: e.source, target: e.target, label: e.label, packet: packetShape(e.kind) })), edgeIds: p.architecture.flows.find(f => f.id === p.flowId)?.edgeIds || [], ...p.presentation, mode, speed: p.speed, dark: p.dark }; }
+export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig {
+ const positions=layout(p.architecture,p.positions).points;
+ const colors=diagramPalette(p.dark,p.componentPalette);
+ const nodeColors=(id:string)=>componentColors(nodeIcon(p.architecture.nodes.find(n=>n.id===id)!),p.nodePalettes[id]||p.componentPalette);
+ return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,mode,speed:p.speed,dark:p.dark,colors};
+}
 /** Self-contained: the same player runs in the editor, downloadable HTML and public presentation. */
 export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((s: {
     time: number;
@@ -58,6 +67,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     const dock = detailsHost;
     dock.classList.add('journey-detail-slot');
     dock.dataset.theme = config.dark ? 'dark' : 'light';
+    if(config.colors){const c=config.colors;dock.style.setProperty('--detail-ink',c.ink);dock.style.setProperty('--detail-muted',c.muted);dock.style.setProperty('--detail-accent',c.accent);dock.style.setProperty('--detail-line',c.accent+'25');dock.style.setProperty('--detail-bg',c.surface+'ed');}
     dock.hidden = !config.popups;
     const idle = document.createElement('span');
     idle.className = 'journey-detail-idle';
@@ -192,6 +202,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             const key = `${previewId ? 'inspect' : i}:${detail.id}`;
             if (key !== contentKey) {
                 contentKey = key;
+                if(detail.accent)dock.style.setProperty('--detail-accent',detail.accent);
                 title.textContent = detail.label;
                 copy.textContent = detail.description;
                 copy.scrollTop = 0;
@@ -286,7 +297,7 @@ export const playerCss = `
 .journey-detail-expand:hover{background:color-mix(in srgb,var(--detail-accent) 9%,transparent)!important;color:var(--detail-ink)!important}.journey-detail-expand:focus-visible,.journey-popup p:focus-visible{outline:2px solid var(--detail-accent);outline-offset:2px}
 .journey-detail-slot[data-expanded=true] .journey-detail-body{display:flex;flex-direction:column;height:100%}.journey-detail-slot[data-expanded=true] .journey-detail-heading{flex:none}.journey-detail-slot[data-expanded=true] .journey-popup p{display:block;flex:1;min-height:0;max-height:100px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:5px}.journey-detail-slot[data-expanded=true] .journey-popup strong{white-space:normal;max-height:2.8em;overflow:auto}
 .journey-detail-slot[data-compact=true] .journey-popup{gap:9px;padding:10px 11px;border-radius:14px}.journey-detail-slot[data-compact=true] .journey-detail-badge{width:26px;height:26px;border-radius:9px;font-size:11px}.journey-detail-slot[data-compact=true] .journey-popup small{font-size:10px}.journey-detail-slot[data-compact=true] .journey-detail-heading{gap:7px}.journey-detail-slot[data-compact=true] .journey-popup p{line-height:1.5;max-height:3em}.journey-detail-slot[data-expanded=true][data-compact=true] .journey-popup p{max-height:90px}
-.journey-packet{pointer-events:none}.journey-current>.node-hit{stroke:#9278dc;stroke-width:2;fill:#9278dc10}.journey-current{filter:drop-shadow(0 0 8px #9278dc45)}
+.journey-packet{pointer-events:none}.journey-current>.node-hit{stroke:var(--node-accent,#9278dc);stroke-width:2;fill:color-mix(in srgb,var(--node-accent,#9278dc) 7%,transparent)}.journey-current{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--node-accent,#9278dc) 28%,transparent))}
 @media(max-height:540px){.journey-detail-slot{height:90px;padding-block:5px}.journey-popup{padding-block:8px}.journey-detail-slot[data-compact=true]{height:90px}.journey-detail-slot[data-expanded=true]{height:130px}.journey-detail-slot[data-expanded=true] .journey-popup p,.journey-detail-slot[data-expanded=true][data-compact=true] .journey-popup p{max-height:65px}}
 @media(prefers-reduced-motion:reduce){.journey-packet{display:none}.journey-popup{transition:none!important;transform:none!important;opacity:1!important}}
 `;
