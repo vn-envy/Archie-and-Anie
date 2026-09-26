@@ -75,9 +75,11 @@
 .studio-switch-row{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:58px;padding:10px 0}
 .diagram-studio .studio-switch-row label{display:block;margin:0;font-size:14px;line-height:20px;cursor:pointer;flex:1}
 .studio-switch-row small{display:block;font-size:12px;line-height:18px;font-weight:400;color:var(--control-muted);margin-top:3px}
-.diagram-studio .studio-switch{height:20px;width:34px;min-width:34px;padding:2px;border:0;border-radius:999px;background:var(--ed-line);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ed-fg) 12%,transparent);transition:background-color 140ms ease;transform:none!important}
+.diagram-studio .studio-switch{display:inline-flex;align-items:center;justify-content:flex-start;flex:none;box-sizing:border-box;height:20px;width:34px;min-width:34px;padding:2px;border:0;border-radius:999px;background:var(--ed-line);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ed-fg) 12%,transparent);transition:background-color 140ms ease;transform:none!important}
 .diagram-studio .studio-switch[data-state=checked]{background:var(--ed-fg)}
-.diagram-studio .studio-switch [data-slot=switch-thumb]{translate:none;width:16px;height:16px;background:var(--ed-bg);box-shadow:0 1px 2px #0002;transition:transform 160ms var(--motion-out);transform:translateX(0)}
+/* The primitive's production utility also translates the thumb. Cancel that
+   independent property so our bounded 14px transform is the only movement. */
+.diagram-studio .studio-switch [data-slot=switch-thumb]{translate:none!important;flex:none;width:16px;height:16px;background:var(--ed-bg);box-shadow:0 1px 2px #0002;transition:transform 160ms var(--motion-out);transform:translateX(0)}
 .diagram-studio .studio-switch[data-state=checked] [data-slot=switch-thumb]{transform:translateX(14px)}
 .studio-playback-settings{margin-bottom:16px}
 .studio-tooltip{padding:6px 9px;font-size:12px;line-height:18px;pointer-events:none;max-width:230px;border-radius:6px;z-index:80}
