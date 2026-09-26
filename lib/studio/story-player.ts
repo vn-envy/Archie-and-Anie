@@ -78,7 +78,8 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     popup.setAttribute('aria-live', 'polite');
     popup.setAttribute('aria-atomic', 'true');
     const badge = document.createElement('span'), body = document.createElement('div'), heading = document.createElement('div');
-    const meta = document.createElement('small'), title = document.createElement('strong'), copy = document.createElement('p'), expand = document.createElement('button');
+    const meta = document.createElement('small'), title = document.createElement('strong'), copy = document.createElement('p'), expand = document.createElement('button'), context = document.createElement('div');
+    context.className = 'journey-detail-context';
     badge.className = 'journey-detail-badge';
     badge.setAttribute('aria-hidden', 'true');
     body.className = 'journey-detail-body';
@@ -89,10 +90,48 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     expand.setAttribute('aria-label', 'Read full description');
     expand.setAttribute('aria-expanded', 'false');
     heading.appendChild(title); heading.appendChild(meta);
-    body.appendChild(heading); body.appendChild(copy);
+    body.appendChild(context); body.appendChild(heading); body.appendChild(copy);
     popup.appendChild(badge); popup.appendChild(body); popup.appendChild(expand);
     dock.appendChild(idle); dock.appendChild(popup);
     let inspected = '', focused = '', pinned = '', contentKey = '', expanded = false, resumeAfterDetails = false, clearHover = 0;
+    // The editor reserves a top shelf. The leader lives outside its zoomed SVG.
+    // Keep this optional and self-contained: the player is also serialized for HTML exports.
+    const anchorSpace = dock.hasAttribute('data-anchored') ? dock.parentElement : null;
+    const scrollSurface = host.closest('.editor-canvas-scroll');
+    const leader = document.createElementNS(ns, 'svg'), leaderPath = document.createElementNS(ns, 'path'), leaderPin = document.createElementNS(ns, 'circle');
+    leader.classList.add('journey-detail-leader'); leader.setAttribute('aria-hidden', 'true');
+    leaderPath.setAttribute('fill', 'none'); leaderPin.setAttribute('r', '4');
+    leader.appendChild(leaderPath); leader.appendChild(leaderPin);
+    if (anchorSpace) anchorSpace.appendChild(leader);
+    let anchorDirty = true, anchoredId = '', arrival: Animation | undefined;
+    function positionDetails(id: string) {
+        if (!anchorSpace) return;
+        const target = nodeEls.get(id), viewport = scrollSurface?.getBoundingClientRect() || host.getBoundingClientRect();
+        const outer = anchorSpace.getBoundingClientRect(), shelf = dock.getBoundingClientRect(), rect = target?.getBoundingClientRect();
+        // Read layout dimensions, not the temporary transform used by the arrival pop.
+        const card = {left:shelf.left + popup.offsetLeft, right:shelf.left + popup.offsetLeft + popup.offsetWidth, bottom:shelf.top + popup.offsetTop + popup.offsetHeight, width:popup.offsetWidth};
+        const visible = rect && rect.width > 0 && card.width > 0 && rect.top >= viewport.top && rect.bottom <= viewport.bottom && rect.right > viewport.left && rect.left < viewport.right;
+        leader.style.display = visible ? '' : 'none';
+        if (!visible || !rect) return;
+        const accent = nodes.get(id)?.accent || config.colors?.accent || '#8060c9';
+        leader.style.color = accent;
+        leader.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
+        const point = (x: number, y: number) => ({x: x - outer.left, y: y - outer.top});
+        const start = point(Math.max(card.left + 24, Math.min(card.right - 24, rect.left + rect.width / 2)), card.bottom + 2);
+        const end = point(rect.left + rect.width / 2, rect.top - 5), bend = Math.max(start.y + 6, viewport.top - outer.top + 7);
+        const obstacles = [...nodeEls].filter(([key, el]) => key !== id && el.style.opacity !== '0').map(([, el]) => el.getBoundingClientRect());
+        const clear = (points: {x: number; y: number}[]) => points.slice(1).every((b, i) => {
+            const a = points[i];
+            return obstacles.every(r => Math.max(a.x, b.x) < r.left - outer.left - 3 || Math.min(a.x, b.x) > r.right - outer.left + 3 || Math.max(a.y, b.y) < r.top - outer.top - 3 || Math.min(a.y, b.y) > r.bottom - outer.top + 3);
+        });
+        const lanes = [end.x, ...obstacles.flatMap(r => [r.left - outer.left - 12, r.right - outer.left + 12])].filter(x => x > viewport.left - outer.left + 6 && x < viewport.right - outer.left - 6);
+        const length = (points: {x:number;y:number}[]) => points.slice(1).reduce((sum,p,i) => sum + Math.abs(p.x-points[i].x) + Math.abs(p.y-points[i].y),0);
+        const candidates = lanes.map(x => [start, {x:start.x,y:bend}, {x,y:bend}, {x,y:end.y-10}, {x:end.x,y:end.y-10}, end]);
+        const route = candidates.sort((a,b) => length(a)-length(b)).find(points => clear(points) && length(points) < Math.abs(start.x-end.x)+Math.abs(start.y-end.y)+240);
+        leaderPath.setAttribute('d', route ? route.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ') : '');
+        leaderPin.setAttribute('cx', String(end.x)); leaderPin.setAttribute('cy', String(end.y));
+        anchorDirty = false; anchoredId = id;
+    }
     const nativeTitles: {el: SVGGElement; title: SVGTitleElement; description: string | null; label: string | null}[] = [];
     // The styled detail rail replaces browser-native hover balloons; keep the description available to assistive technology.
     nodeEls.forEach((el, id) => {
@@ -196,6 +235,9 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !connect && time - t.start > .25));
         popup.hidden = !show;
         idle.hidden = show;
+        dock.dataset.visible = String(show);
+        nodeEls.forEach((el, nid) => el.classList.toggle('journey-detail-target', !!show && nid === detail?.id));
+        if (!show) { leader.style.display = 'none'; anchorDirty = true; }
         const idleText = connect && mode !== 'compose' ? 'Following the connection…' : mode === 'compose' ? 'Hover or focus a component to explore it.' : complete ? 'The complete picture. Explore any component.' : 'A little structure. A little motion.';
         if (idle.textContent !== idleText) idle.textContent = idleText;
         if (show && detail) {
@@ -205,13 +247,20 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
                 if(detail.accent)dock.style.setProperty('--detail-accent',detail.accent);
                 title.textContent = detail.label;
                 copy.textContent = detail.description;
+                const incoming = !previewId && i > 0 ? tour[i - 1] : null;
+                context.textContent = previewId ? 'Exploring this component' : incoming ? `${nodes.get(incoming.source)?.label || 'Previous step'} → ${incoming.label}` : 'Start of this flow';
                 copy.scrollTop = 0;
                 badge.textContent = previewId ? '↗' : String(i + 1).padStart(2, '0');
                 meta.textContent = previewId ? 'Component' : `${i + 1} / ${sequence.length}`;
                 measureDetails();
                 // Hover and keyboard previews are immediate; only automatic arrivals gently fade in.
-                popup.dataset.instant = String(!!previewId);
+                const instant = !!previewId || !playing;
+                popup.dataset.instant = String(instant);
+                arrival?.cancel();
+                if (!instant && !reduce.matches) arrival = popup.animate([{opacity:0,transform:'translateY(5px) scale(.985)',filter:'blur(2px)'},{opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}],{duration:190,easing:'cubic-bezier(.23,1,.32,1)'});
+                anchorDirty = true;
             }
+            if (anchorDirty || anchoredId !== detail.id || cameraMoving) positionDetails(detail.id);
         }
         try {
             svg.setCurrentTime(reduce.matches || mode === 'compose' ? .35 : time);
@@ -255,10 +304,13 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     const observer = new IntersectionObserver(es => { hidden = !es[0].isIntersecting; last = 0; });
     observer.observe(host);
     let resizeFrame = 0;
+    const reposition = () => { anchorDirty = true; paint(); };
+    scrollSurface?.addEventListener('scroll', reposition, {passive:true});
     const resize = new ResizeObserver(() => {
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
             if (disposed) return;
+            anchorDirty = true;
             dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
             paint(); measureDetails();
         });
@@ -278,10 +330,11 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             playing = false;
             paint();
             signal();
-        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
+        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; arrival?.cancel(); leader.remove(); scrollSurface?.removeEventListener('scroll', reposition); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); delete dock.dataset.visible; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
 }
 export const playerCss = `
 [data-story-managed]>.aa-packet,[data-story-managed]>.aa-active{display:none!important}
+.journey-detail-context{display:none}
 .journey-detail-slot{--detail-bg:#ffffffbd;--detail-ink:#252838;--detail-muted:#686778;--detail-accent:#8060c9;--detail-line:#8060c918;flex:none;position:relative;height:104px;box-sizing:border-box;padding:8px 16px 12px;display:flex;align-items:stretch;justify-content:center;isolation:isolate;container-type:inline-size;color:var(--detail-ink);user-select:text;touch-action:auto}
 .journey-detail-slot[data-theme=dark]{--detail-bg:#242536bd;--detail-ink:#eeeaf8;--detail-muted:#b0acc0;--detail-accent:#b5a3eb;--detail-line:#b5a3eb20}
 .journey-detail-slot[data-compact=true]{height:104px;padding:7px 10px 10px}
