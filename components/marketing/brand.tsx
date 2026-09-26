@@ -1,4 +1,5 @@
-/** Use the small master for navigation; reserve the full animation for story visuals. */
+/** One approved animated master, with an explicit reduced-motion alternative. */
 export function Brand({dark=false,href='#',className='brand aa-brand'}:{dark?:boolean;href?:string;className?:string}){
- return <a className={className} href={href} aria-label="Archie & Anie home"><img className="aa-logo" src={`/brand/archie-anie-${dark?'dark':'light'}-small.svg`} width="36" height="36" alt=""/><span>Archie <em>&amp;</em> Anie</span></a>
+ const theme=dark?'dark':'light';
+ return <a className={className} href={href} aria-label="Archie & Anie home"><picture className="aa-mark"><source media="(prefers-reduced-motion: reduce)" srcSet={`/brand/archie-anie-${theme}-static.svg`}/><img className="aa-logo" src={`/brand/archie-anie-${theme}-animated.svg`} width="40" height="40" alt=""/></picture><span>Archie <em>&amp;</em> Anie</span></a>
 }

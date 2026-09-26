@@ -1,0 +1,36 @@
+'use client';
+
+import type {ReactNode} from 'react';
+import {RotateCcw} from 'lucide-react';
+import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
+import {Button} from '@/components/ui/button';
+import type {Project} from '@/lib/studio/project';
+import {ThemeToggle,PalettePicker,SettingSwitch,StudioSelect} from './controls';
+
+export type SettingsTab='canvas'|'playback'|'details';
+export function CanvasSettings({value,onChange,pageTheme,onPageThemeChange,tab,onTabChange,onArrange,children}:{
+ value:Project;onChange:(next:Project)=>void;pageTheme:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;
+ tab:SettingsTab;onTabChange:(tab:SettingsTab)=>void;onArrange:()=>void;children:ReactNode;
+}){
+ return <Tabs className="studio-settings" value={tab} onValueChange={v=>onTabChange(v as SettingsTab)}>
+  <TabsList className="studio-settings-tabs" aria-label="Settings sections">
+   <TabsTrigger value="canvas">Canvas</TabsTrigger><TabsTrigger value="playback">Playback</TabsTrigger><TabsTrigger value="details">Details</TabsTrigger>
+  </TabsList>
+  <TabsContent value="canvas" className="studio-settings-page">
+   <div className="studio-settings-row"><span>Page theme</span><ThemeToggle label="Page" value={pageTheme} onValueChange={v=>onPageThemeChange?.(v)}/></div>
+   <div className="studio-settings-row"><span>Canvas theme</span><ThemeToggle label="Canvas" value={value.dark?'dark':'light'} onValueChange={v=>onChange({...value,dark:v==='dark'})}/></div>
+   <div className="studio-settings-section"><div className="studio-section-label">Component style</div><PalettePicker value={value.componentPalette} onValueChange={v=>onChange({...value,componentPalette:v,mono:false})}/><p className="studio-settings-note">Connectors and labels follow this style.</p></div>
+   <div className="studio-settings-section studio-arrange-row"><div><span>Layout</span><p className="studio-settings-note">Space and align the components.</p></div><Button variant="outline" className="editor-secondary" onClick={onArrange}><RotateCcw size={14}/>Arrange</Button></div>
+  </TabsContent>
+  <TabsContent value="playback" className="studio-settings-page">
+   <div className="studio-settings-row"><span>Speed</span><StudioSelect aria-label="Animation speed" value={value.speed} onValueChange={v=>onChange({...value,speed:Number(v)})}>{[.5,1,1.5,2].map(speed=><option key={speed} value={speed}>{speed}×</option>)}</StudioSelect></div>
+   <div className="studio-settings-section studio-playback-options">{([
+    ['focus','Follow the action','Keep the active component in focus.'],
+    ['popups','Show explanations','Explain each step as the pulse arrives.'],
+    ['loop','Loop animation','Replay the selected flow.'],
+    ['afterStory','End with the full flow','Show the complete system after the story.'],
+   ] as const).map(([key,label,description])=><SettingSwitch key={key} label={label} description={description} checked={value.presentation[key]} onCheckedChange={v=>onChange({...value,presentation:{...value.presentation,[key]:v}})}/>)}</div>
+  </TabsContent>
+  <TabsContent value="details" className="studio-settings-page studio-scene-details">{children}</TabsContent>
+ </Tabs>;
+}
