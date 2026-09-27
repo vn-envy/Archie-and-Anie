@@ -16,7 +16,7 @@ This phase establishes shared meaning and project contracts for the directions b
 
 ## GitHub diagram sync
 
-Keep a diagram current as code changes. Start with a GitHub Action that runs after changes reach a selected branch, stores the editable `.archie.json` project in the customer's repository, and proposes updated assets for review. Preserve component IDs, positions, icon choices, and manual edits. Only advance the source commit checkpoint after a validated update succeeds. A GitHub App can later make installation and live embeds easier.
+Keep a diagram current as code changes. A local, transport-independent diff prototype now proposes source-bound patches from pinned GitHub changes; see [research and pilot results](docs/github-sync/README.md). Use a read-only GitHub App for the hosted multi-repository product, with Actions as an optional customer-owned transport. Production integration remains gated on the evaluation and persistence work in that report. Preserve component IDs, positions, icon choices, and manual edits. Only advance the source commit checkpoint after a validated update succeeds. A GitHub App can later make installation and live embeds easier.
 
 **First release is ready when:** a meaningful architecture change updates the affected parts and animation, an unrelated change leaves the diagram alone, and a failed or ambiguous update preserves the previous version. The user can see what changed and how many credits were used.
 

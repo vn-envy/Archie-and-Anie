@@ -1,0 +1,133 @@
+{
+  "notes": [
+    "Verified from public GitHub REST API GET results. Never execute source contents.",
+    "Expected effects are manually inferred from code patches and are not test results.",
+    "All pairs are a commit's first parent versus that commit. Prometheus #16710 uses its first rebased commit only to isolate StaticProvider removal."
+  ],
+  "fixtures": [
+    {
+      "id": "prometheus-docs-noop",
+      "repository": "prometheus/prometheus",
+      "pr_number": 19271,
+      "pr_url": "https://github.com/prometheus/prometheus/pull/19271",
+      "merged_at": "2026-07-28T11:26:03Z",
+      "comparison_kind": "adjacent_upstream_commits",
+      "base_sha": "087ef21433184112559ba850c48db2eda56b1725",
+      "head_sha": "76f12aeac2b14e759ecb3ac5299fc79ad23b672e",
+      "commit_url": "https://github.com/prometheus/prometheus/commit/76f12aeac2b14e759ecb3ac5299fc79ad23b672e",
+      "compare_url": "https://github.com/prometheus/prometheus/compare/087ef21433184112559ba850c48db2eda56b1725...76f12aeac2b14e759ecb3ac5299fc79ad23b672e",
+      "title": "Merge pull request #19271 from ZayanKhan-12/fix-release-dependabot-link",
+      "stats": {
+        "total": 2,
+        "additions": 1,
+        "deletions": 1
+      },
+      "expected": {
+        "classification": "architecture_noop",
+        "effects": [
+          "No component, module dependency, deployment, storage, endpoint, or transport change. The only change corrects a documentation link."
+        ]
+      }
+    },
+    {
+      "id": "prometheus-unused-api-removal",
+      "repository": "prometheus/prometheus",
+      "pr_number": 16710,
+      "pr_url": "https://github.com/prometheus/prometheus/pull/16710",
+      "merged_at": "2025-07-09T16:10:14Z",
+      "comparison_kind": "adjacent_upstream_commits",
+      "base_sha": "1d79f0f47eb2b83532e2c3499329fcbc0d443520",
+      "head_sha": "020e803ee0713e3f21dfe69c5ccb495dbc05c066",
+      "commit_url": "https://github.com/prometheus/prometheus/commit/020e803ee0713e3f21dfe69c5ccb495dbc05c066",
+      "compare_url": "https://github.com/prometheus/prometheus/compare/1d79f0f47eb2b83532e2c3499329fcbc0d443520...020e803ee0713e3f21dfe69c5ccb495dbc05c066",
+      "title": "chore(discovery): remove unused StaticProvider struct, library users can easily define it on their side",
+      "stats": {
+        "total": 16,
+        "additions": 0,
+        "deletions": 16
+      },
+      "expected": {
+        "classification": "architecture_noop",
+        "effects": [
+          "StaticProvider and its Run method disappear from the library API, but the declaration is unused and no service-discovery wiring changes. High-level runtime architecture is unchanged."
+        ]
+      }
+    },
+    {
+      "id": "tauri-invoke-method-rename",
+      "repository": "tauri-apps/tauri",
+      "pr_number": 15731,
+      "pr_url": "https://github.com/tauri-apps/tauri/pull/15731",
+      "merged_at": "2026-07-16T11:48:23Z",
+      "comparison_kind": "adjacent_upstream_commits",
+      "base_sha": "c3d21bd60c3355b284b23dee1a181c3423231182",
+      "head_sha": "0bf71877259fb351bc7291ed0c6c4dcaf9b1fff5",
+      "commit_url": "https://github.com/tauri-apps/tauri/commit/0bf71877259fb351bc7291ed0c6c4dcaf9b1fff5",
+      "compare_url": "https://github.com/tauri-apps/tauri/compare/c3d21bd60c3355b284b23dee1a181c3423231182...0bf71877259fb351bc7291ed0c6c4dcaf9b1fff5",
+      "title": "refactor: rename `extend_api` to `run_invoke_handler` (#15731)",
+      "stats": {
+        "total": 24,
+        "additions": 13,
+        "deletions": 11
+      },
+      "expected": {
+        "classification": "architecture_noop",
+        "effects": [
+          "Preserve Webview → AppManager → PluginStore → Plugin invoke flow. Two internal methods are renamed; public Plugin::extend_api remains.",
+          "An unrelated match-to-unwrap_or_else refactor changes no module or transport relationship."
+        ]
+      }
+    },
+    {
+      "id": "n8n-zabbix-credential-addition",
+      "repository": "n8n-io/n8n",
+      "pr_number": 11489,
+      "pr_url": "https://github.com/n8n-io/n8n/pull/11489",
+      "merged_at": "2024-11-22T11:24:31Z",
+      "comparison_kind": "adjacent_upstream_commits",
+      "base_sha": "0cbb46c8b95d20e027344d6426ab2871b230356b",
+      "head_sha": "fbd1ecfb29461fee393914bc200ec72c654d8944",
+      "commit_url": "https://github.com/n8n-io/n8n/commit/fbd1ecfb29461fee393914bc200ec72c654d8944",
+      "compare_url": "https://github.com/n8n-io/n8n/compare/0cbb46c8b95d20e027344d6426ab2871b230356b...fbd1ecfb29461fee393914bc200ec72c654d8944",
+      "title": "feat: Add Zabbix credential only node (#11489)",
+      "stats": {
+        "total": 80,
+        "additions": 80,
+        "deletions": 0
+      },
+      "expected": {
+        "classification": "integration_addition",
+        "effects": [
+          "Add registered Zabbix API credential type to nodes-base, consumable through the existing HTTP Request integration framework.",
+          "ZabbixApi declares bearer-token authentication and a credential test POST to configured /api_jsonrpc.php using JSON-RPC host.get. This is a new supported external integration, not a new always-running service."
+        ]
+      }
+    },
+    {
+      "id": "tauri-process-ipc-removal",
+      "repository": "tauri-apps/tauri",
+      "pr_number": 6905,
+      "pr_url": "https://github.com/tauri-apps/tauri/pull/6905",
+      "merged_at": "2023-05-09T15:00:42Z",
+      "comparison_kind": "adjacent_upstream_commits",
+      "base_sha": "c4171152c1846f425a937e82f8af1759bcc8c9ac",
+      "head_sha": "60cf9ed2fcd7be4df41e86cf18735efe9b6cb254",
+      "commit_url": "https://github.com/tauri-apps/tauri/commit/60cf9ed2fcd7be4df41e86cf18735efe9b6cb254",
+      "compare_url": "https://github.com/tauri-apps/tauri/compare/c4171152c1846f425a937e82f8af1759bcc8c9ac...60cf9ed2fcd7be4df41e86cf18735efe9b6cb254",
+      "title": "refactor(core): move `process` endpoints to plugins-workspace (#6905)",
+      "stats": {
+        "total": 142,
+        "additions": 10,
+        "deletions": 132
+      },
+      "expected": {
+        "classification": "architecture_removal",
+        "effects": [
+          "Remove process API module from the JavaScript package export surface.",
+          "Remove core Process IPC command module, exit/relaunch command dispatch, and the associated JS→core Process endpoint path.",
+          "The changelog states the feature moved to another repository's plugin; the replacement plugin is outside these snapshots and must not be invented as observed code."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "luna": {
+    "knownAllocatedUSD": 0.21782768900000002,
+    "noCacheEstimateUSD": 0.2252237339999999,
+    "noCacheDeepSeekPeakEstimateUSD": 0.2252237339999999,
+    "knownPerAnalyzedRunUSD": 0.0017287911825396827,
+    "noCachePerAnalyzedRunUSD": 0.0017874899523809516,
+    "noCachePeakPerAnalyzedRunUSD": 0.0017874899523809516
+  },
+  "deepseek": {
+    "knownAllocatedUSD": 0.24076846200000004,
+    "noCacheEstimateUSD": 0.36322299,
+    "noCacheDeepSeekPeakEstimateUSD": 0.62980209,
+    "knownPerAnalyzedRunUSD": 0.0019108608095238099,
+    "noCachePerAnalyzedRunUSD": 0.002882722142857143,
+    "noCachePeakPerAnalyzedRunUSD": 0.004998429285714286
+  }
+}

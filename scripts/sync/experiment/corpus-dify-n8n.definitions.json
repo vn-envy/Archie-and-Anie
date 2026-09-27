@@ -1,0 +1,2427 @@
+[
+  {
+    "id": "dify-otel-comment",
+    "repository": "langgenius/dify",
+    "title": "Dify telemetry initialization",
+    "category": "comment-noop",
+    "split": "development",
+    "scope": "Dify OpenTelemetry initialization: application instrumentation and configured exporters. Track runtime responsibilities and transport selection.",
+    "nodes": [
+      {
+        "id": "otel_initializer",
+        "label": "Telemetry initialization",
+        "kind": "service",
+        "description": "Sets tracer and metric providers and initializes application instrumentation.",
+        "proof": [
+          "api/extensions/ext_otel.py",
+          "before",
+          "def init_app"
+        ]
+      },
+      {
+        "id": "otel_export",
+        "label": "Configured telemetry exporters",
+        "kind": "external",
+        "description": "Exports telemetry through the configured HTTP, gRPC or console exporters.",
+        "proof": [
+          "api/extensions/ext_otel.py",
+          "before",
+          "if dify_config.OTEL_EXPORTER_TYPE"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "configure_export",
+        "source": "otel_initializer",
+        "target": "otel_export",
+        "label": "Configure telemetry exporters",
+        "kind": "dependency",
+        "proof": [
+          "api/extensions/ext_otel.py",
+          "before",
+          "exporter = GRPCSpanExporter"
+        ]
+      }
+    ],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "preserve-runtime",
+        "description": "Keep existing telemetry initialization and exporter nodes/relationship unchanged; only a comment spelling changes.",
+        "proof": [
+          [
+            "api/extensions/ext_otel.py",
+            "before",
+            "Semantic Convertions"
+          ],
+          [
+            "api/extensions/ext_otel.py",
+            "after",
+            "Semantic Conventions"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-protocol",
+        "description": "Do not add or remove an exporter, service or transport because of the comment typo."
+      }
+    ],
+    "rationale": "Single changed line is a comment; surrounding exporter selection and instrumentation calls are unchanged.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "dify-smtp-cleanup",
+    "repository": "langgenius/dify",
+    "title": "SMTP send and cleanup",
+    "category": "error-condition",
+    "split": "development",
+    "scope": "SMTPClient.send mail operation and its final cleanup phase. Track sending, exception propagation and connection lifecycle at responsibility level.",
+    "nodes": [
+      {
+        "id": "smtp_send",
+        "label": "SMTP send",
+        "kind": "service",
+        "description": "Constructs the SMTP connection and attempts sendmail; send errors are raised.",
+        "proof": [
+          "api/libs/smtp.py",
+          "before",
+          "smtp.sendmail"
+        ]
+      },
+      {
+        "id": "smtp_cleanup",
+        "label": "SMTP cleanup",
+        "kind": "service",
+        "description": "Calls quit in finally; an exception during quit can replace the original send result.",
+        "proof": [
+          "api/libs/smtp.py",
+          "before",
+          "smtp.quit()"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "send_cleanup",
+        "source": "smtp_send",
+        "target": "smtp_cleanup",
+        "label": "Always run connection cleanup",
+        "kind": "event",
+        "proof": [
+          "api/libs/smtp.py",
+          "before",
+          "finally:"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "cleanup-fallback",
+        "description": "Update cleanup behavior: attempt quit, log its failure, then attempt close; suppress cleanup exceptions so successful sends stay successful and original send errors survive.",
+        "proof": [
+          [
+            "api/libs/smtp.py",
+            "after",
+            "Cleanup must not replace"
+          ],
+          [
+            "api/libs/smtp.py",
+            "after",
+            "smtp.quit()"
+          ],
+          [
+            "api/libs/smtp.py",
+            "after",
+            "smtp.close()"
+          ],
+          [
+            "api/libs/smtp.py",
+            "after",
+            "Failed to close SMTP"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-resend",
+        "description": "Do not add a second send, an SMTP server replacement, or promise final recipient delivery."
+      },
+      {
+        "id": "preserve-original-error",
+        "description": "Do not claim cleanup errors should overwrite the original send exception."
+      }
+    ],
+    "rationale": "The finally block now nests guarded quit/close cleanup. Existing send and exception propagation remain unchanged.",
+    "flows": [
+      {
+        "id": "smtp_send_cleanup",
+        "label": "SMTP delivery cleanup",
+        "description": "Send a message, then close the SMTP connection.",
+        "edgeIds": [
+          "send_cleanup"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dify-string-casts",
+    "repository": "langgenius/dify",
+    "title": "Workspace member API",
+    "category": "internal-refactor-noop",
+    "split": "heldout",
+    "scope": "Workspace membership API responsibilities: invite members and shape member/workspace responses. Track endpoints and service interactions at application level.",
+    "nodes": [
+      {
+        "id": "workspace_api",
+        "label": "Workspace member API",
+        "kind": "service",
+        "description": "Invites workspace members and returns member/workspace response objects.",
+        "proof": [
+          "api/controllers/openapi/workspaces.py",
+          "before",
+          "def _member_response"
+        ]
+      },
+      {
+        "id": "registration",
+        "label": "Member registration",
+        "kind": "service",
+        "description": "Invites new members into the workspace.",
+        "proof": [
+          "api/controllers/openapi/workspaces.py",
+          "before",
+          "RegisterService.invite_new_member"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "invite_member",
+        "source": "workspace_api",
+        "target": "registration",
+        "label": "Invite member",
+        "kind": "request",
+        "proof": [
+          "api/controllers/openapi/workspaces.py",
+          "before",
+          "RegisterService.invite_new_member"
+        ]
+      }
+    ],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "same-api",
+        "description": "Keep application-level member invitation and response responsibilities; removal of redundant str wrappers does not create/remove a service or call.",
+        "proof": [
+          [
+            "api/controllers/openapi/workspaces.py",
+            "before",
+            "id=str(account.id)"
+          ],
+          [
+            "api/controllers/openapi/workspaces.py",
+            "after",
+            "id=account.id"
+          ],
+          [
+            "api/controllers/openapi/workspaces.py",
+            "before",
+            "_check_member_invite_quota(str(tenant.id))"
+          ],
+          [
+            "api/controllers/openapi/workspaces.py",
+            "after",
+            "_check_member_invite_quota(tenant.id)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-service",
+        "description": "Do not add an ID conversion service or remove workspace/member endpoints."
+      }
+    ],
+    "rationale": "Only redundant casts are removed from the same invitation and response paths.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "dify-unused-tokenizer",
+    "repository": "langgenius/dify",
+    "title": "Recursive text chunk sizing",
+    "category": "dead-code-removal-noop",
+    "split": "development",
+    "scope": "Recursive text splitting runtime and the length measurement actually passed into the splitter. Uncalled local helper definitions are implementation detail.",
+    "nodes": [
+      {
+        "id": "text_splitter",
+        "label": "Recursive text splitter",
+        "kind": "service",
+        "description": "Builds recursive splitters using character length for chunk limits.",
+        "proof": [
+          "api/core/rag/splitter/fixed_text_splitter.py",
+          "before",
+          "return cls(length_function=_character_encoder"
+        ]
+      }
+    ],
+    "edges": [],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "character-length-remains",
+        "description": "Preserve character-length chunk sizing: _token_encoder was retained without being wired to the returned splitter, so deleting it does not switch a runtime tokenization dependency.",
+        "proof": [
+          [
+            "api/core/rag/splitter/fixed_text_splitter.py",
+            "before",
+            "_ = _token_encoder"
+          ],
+          [
+            "api/core/rag/splitter/fixed_text_splitter.py",
+            "before",
+            "return cls(length_function=_character_encoder"
+          ],
+          [
+            "api/core/rag/splitter/fixed_text_splitter.py",
+            "after",
+            "return cls(length_function=_character_encoder"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-token-migration",
+        "description": "Do not claim the running splitter switches from GPT2/embedding token counts to characters in this commit."
+      }
+    ],
+    "rationale": "The before version already passes _character_encoder, while _token_encoder is uncalled local dead code.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "dify-baichuan-removal",
+    "repository": "langgenius/dify",
+    "title": "Prompt template selection",
+    "category": "capability-removal",
+    "split": "heldout",
+    "scope": "Dify simple and advanced prompt template selection. Track common and vendor-specific prompt-rule responsibilities, not external model availability.",
+    "nodes": [
+      {
+        "id": "prompt_selector",
+        "label": "Prompt template selector",
+        "kind": "service",
+        "description": "Selects a common or Baichuan-specific prompt rule according to app mode, provider and model.",
+        "proof": [
+          "api/core/prompt/simple_prompt_transform.py",
+          "before",
+          "def _prompt_file_name"
+        ]
+      },
+      {
+        "id": "common_rules",
+        "label": "Common prompt rules",
+        "kind": "storage",
+        "description": "Shared chat/completion prompt templates.",
+        "proof": [
+          "api/core/prompt/prompt_templates/common_chat.json",
+          "before",
+          "\"human_prefix\""
+        ]
+      },
+      {
+        "id": "baichuan_rules",
+        "label": "Baichuan prompt rules",
+        "kind": "storage",
+        "description": "Dedicated Baichuan chat/completion and advanced prompt rules.",
+        "proof": [
+          "api/core/prompt/prompt_templates/baichuan_chat.json",
+          "before",
+          "\"human_prefix\""
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "select_common",
+        "source": "prompt_selector",
+        "target": "common_rules",
+        "label": "Select common prompt rules",
+        "kind": "dependency",
+        "proof": [
+          "api/core/prompt/simple_prompt_transform.py",
+          "before",
+          "return \"common_chat\""
+        ]
+      },
+      {
+        "id": "select_baichuan",
+        "source": "prompt_selector",
+        "target": "baichuan_rules",
+        "label": "Select Baichuan prompt rules",
+        "kind": "dependency",
+        "proof": [
+          "api/core/prompt/simple_prompt_transform.py",
+          "before",
+          "return \"baichuan_chat\""
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "remove-specialization",
+        "description": "Remove the dedicated Baichuan template responsibility and selector relationship; simple and advanced selection now use common rules without model/provider special casing.",
+        "proof": [
+          [
+            "api/core/prompt/simple_prompt_transform.py",
+            "before",
+            "def _prompt_file_name"
+          ],
+          [
+            "api/core/prompt/simple_prompt_transform.py",
+            "after",
+            "prompt_file_name = \"common_completion\""
+          ],
+          [
+            "api/services/app/advanced_prompt_template_service.py",
+            "before",
+            "return cls.get_baichuan_prompt"
+          ],
+          [
+            "api/services/app/advanced_prompt_template_service.py",
+            "after",
+            "context_prompt = copy.deepcopy(CONTEXT)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-provider-removal",
+        "description": "Do not infer Baichuan model inference or all provider integrations were removed; only legacy prompt handling is evidenced."
+      },
+      {
+        "id": "retain-common",
+        "description": "Do not delete the common prompt selection responsibility."
+      }
+    ],
+    "rationale": "Both template files and provider/model-specific branches are removed; common selection remains.",
+    "context": [
+      "api/core/prompt/prompt_templates/common_chat.json",
+      "api/core/prompt/prompt_templates/common_completion.json"
+    ],
+    "predicates": [
+      {
+        "type": "node-absent",
+        "id": "baichuan_rules"
+      },
+      {
+        "type": "edge-absent",
+        "id": "select_baichuan"
+      }
+    ]
+  },
+  {
+    "id": "dify-sse-fallback",
+    "repository": "langgenius/dify",
+    "title": "MCP transport fallback",
+    "category": "connection-lifecycle",
+    "split": "heldout",
+    "scope": "MCP client initialization and fallback between SSE and streamable HTTP transport. Track live connection ownership and teardown order.",
+    "nodes": [
+      {
+        "id": "mcp_client",
+        "label": "MCP client initialization",
+        "kind": "service",
+        "description": "Attempts SSE, then falls back to streamable HTTP after connection or value errors.",
+        "proof": [
+          "api/core/mcp/mcp_client.py",
+          "before",
+          "self.connect_server(sse_client"
+        ]
+      },
+      {
+        "id": "sse_transport",
+        "label": "SSE connection",
+        "kind": "external",
+        "description": "Entered SSE transport and client session are owned by the exit stack.",
+        "proof": [
+          "api/core/mcp/mcp_client.py",
+          "before",
+          "self._exit_stack"
+        ]
+      },
+      {
+        "id": "http_transport",
+        "label": "Streamable HTTP fallback",
+        "kind": "external",
+        "description": "Fallback MCP connection opened after SSE connection failure.",
+        "proof": [
+          "api/core/mcp/mcp_client.py",
+          "before",
+          "self.connect_server(streamablehttp_client"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "try_sse",
+        "source": "mcp_client",
+        "target": "sse_transport",
+        "label": "Attempt SSE",
+        "kind": "request",
+        "proof": [
+          "api/core/mcp/mcp_client.py",
+          "before",
+          "self.connect_server(sse_client"
+        ]
+      },
+      {
+        "id": "fallback_http",
+        "source": "mcp_client",
+        "target": "http_transport",
+        "label": "Fallback after SSE failure",
+        "kind": "request",
+        "proof": [
+          "api/core/mcp/mcp_client.py",
+          "before",
+          "self.connect_server(streamablehttp_client"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "teardown-before-fallback",
+        "description": "Describe closing the partial SSE/session exit stack, creating a fresh stack and clearing session before opening streamable HTTP fallback.",
+        "proof": [
+          [
+            "api/core/mcp/mcp_client.py",
+            "after",
+            "self._exit_stack.close()"
+          ],
+          [
+            "api/core/mcp/mcp_client.py",
+            "after",
+            "self._exit_stack = ExitStack()",
+            1
+          ],
+          [
+            "api/core/mcp/mcp_client.py",
+            "after",
+            "self._session = None"
+          ],
+          [
+            "api/core/mcp/mcp_client.py",
+            "after",
+            "self.connect_server(streamablehttp_client"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-parallel-transports",
+        "description": "Do not show both transports staying live simultaneously or remove the SSE-first attempt."
+      }
+    ],
+    "rationale": "Initialization adds explicit partial-connection cleanup before the existing fallback call."
+  },
+  {
+    "id": "dify-analytics-consent",
+    "repository": "langgenius/dify",
+    "title": "Browser analytics lifecycle",
+    "category": "lazy-capability-loading",
+    "split": "development",
+    "scope": "Browser analytics provider, SDK initialization and event dispatch. Track consent and module loading lifecycle.",
+    "nodes": [
+      {
+        "id": "analytics_provider",
+        "label": "Analytics provider",
+        "kind": "client",
+        "description": "Initializes analytics when active and consent is granted; opts out when its effect cleans up.",
+        "proof": [
+          "web/app/components/base/amplitude/AmplitudeProvider.tsx",
+          "before",
+          "ensureAmplitudeInitialized({"
+        ]
+      },
+      {
+        "id": "analytics_sdk",
+        "label": "Amplitude SDK",
+        "kind": "external",
+        "description": "Analytics and replay SDK modules are statically imported by initialization and shared helpers.",
+        "proof": [
+          "web/app/components/base/amplitude/init.ts",
+          "before",
+          "import * as amplitude"
+        ]
+      },
+      {
+        "id": "event_helpers",
+        "label": "Analytics event helpers",
+        "kind": "service",
+        "description": "Dispatch events only when consent is granted and analytics is initialized.",
+        "proof": [
+          "web/app/components/base/amplitude/utils.ts",
+          "before",
+          "const canUseAmplitude"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "initialize_analytics",
+        "source": "analytics_provider",
+        "target": "analytics_sdk",
+        "label": "Initialize analytics",
+        "kind": "request",
+        "proof": [
+          "web/app/components/base/amplitude/AmplitudeProvider.tsx",
+          "before",
+          "ensureAmplitudeInitialized({"
+        ]
+      },
+      {
+        "id": "send_analytics",
+        "source": "event_helpers",
+        "target": "analytics_sdk",
+        "label": "Send allowed analytics events",
+        "kind": "request",
+        "proof": [
+          "web/app/components/base/amplitude/utils.ts",
+          "before",
+          "return amplitude.track"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "lazy-after-consent",
+        "description": "Represent the SDK/replay runtime as dynamically loaded after active consent, including rechecking opt-out after the chunk loads.",
+        "proof": [
+          [
+            "web/app/components/base/amplitude/init.ts",
+            "after",
+            "await import('./runtime')"
+          ],
+          [
+            "web/app/components/base/amplitude/init.ts",
+            "after",
+            "if (shouldOptOut) return"
+          ],
+          [
+            "web/app/components/base/amplitude/AmplitudeProvider.tsx",
+            "after",
+            "setAmplitudeOptOut(false)"
+          ]
+        ]
+      },
+      {
+        "id": "reuse-and-guard-client",
+        "description": "Keep initialization shared while pending and ensure event helpers use a consented initialized client; no eager shared helper SDK import.",
+        "proof": [
+          [
+            "web/app/components/base/amplitude/init.ts",
+            "after",
+            "initialization ??="
+          ],
+          [
+            "web/app/components/base/amplitude/utils.ts",
+            "after",
+            "const getConsentedClient"
+          ],
+          [
+            "web/app/components/base/amplitude/utils.ts",
+            "after",
+            "if (!amplitude) return"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-consent-bypass",
+        "description": "Do not show SDK initialization continuing after revoked consent or all analytics events being sent unconditionally."
+      },
+      {
+        "id": "no-new-backend",
+        "description": "Do not turn the extracted runtime.ts module into a new always-running backend service."
+      }
+    ],
+    "rationale": "The lazy import boundary and asynchronous consent recheck alter browser loading behavior while retaining the same analytics provider."
+  },
+  {
+    "id": "dify-pdf-basepath",
+    "repository": "langgenius/dify",
+    "title": "Deployed PDF worker location",
+    "category": "insufficient-context",
+    "split": "development",
+    "scope": "Track the concrete resolved browser PDF-worker asset URL for the deployed document and skill previews, including any deployment path prefix. This view names actual deployed asset locations rather than only code expressions.",
+    "nodes": [
+      {
+        "id": "pdf_preview",
+        "label": "Document PDF preview",
+        "kind": "client",
+        "description": "Loads the PDF worker from the root-relative /pdf.worker.min.mjs path.",
+        "proof": [
+          "web/app/components/base/file-uploader/pdf-preview.tsx",
+          "before",
+          "workerSrc=\"/pdf.worker.min.mjs\""
+        ]
+      },
+      {
+        "id": "skill_pdf_preview",
+        "label": "Skill PDF preview",
+        "kind": "client",
+        "description": "Loads the PDF worker from the root-relative /pdf.worker.min.mjs path.",
+        "proof": [
+          "web/features/skills/detail/skill-pdf-preview.tsx",
+          "before",
+          "workerSrc=\"/pdf.worker.min.mjs\""
+        ]
+      }
+    ],
+    "edges": [],
+    "decision": "review",
+    "required": [
+      {
+        "id": "need-deployment-path",
+        "description": "Explain that both worker URLs now depend on configured basePath; the exact deployed URL cannot be resolved from these source snapshots and needs runtime/deployment configuration.",
+        "proof": [
+          [
+            "web/app/components/base/file-uploader/pdf-preview.tsx",
+            "after",
+            "workerSrc={`${basePath}/pdf.worker.min.mjs`}"
+          ],
+          [
+            "web/features/skills/detail/skill-pdf-preview.tsx",
+            "after",
+            "workerSrc={`${basePath}/pdf.worker.min.mjs`}"
+          ],
+          [
+            "web/utils/var.ts",
+            "after",
+            "export const basePath"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-prefix-invention",
+        "description": "Do not invent a concrete nonempty base path or assert the deployed URL necessarily changed; empty basePath retains the root URL."
+      }
+    ],
+    "rationale": "This is an explicit deployment-value abstention probe. Code expression is known, configured deployed prefix is not.",
+    "context": [
+      "web/utils/var.ts"
+    ],
+    "limitations": [
+      "Complete adjacent commit and unchanged basePath definition supplied; the deployed configuration value is unavailable.",
+      "Unlike normal behavior-level cases, this scope asks for a resolved deployment URL."
+    ]
+  },
+  {
+    "id": "dify-credential-model-context",
+    "repository": "langgenius/dify",
+    "title": "Load-balancing credential UI",
+    "category": "context-handoff",
+    "split": "heldout",
+    "scope": "Model load-balancing configuration and the add-credential selector. Track ownership and forwarding of model-specific credential configuration.",
+    "nodes": [
+      {
+        "id": "load_balancing",
+        "label": "Model load-balancing settings",
+        "kind": "client",
+        "description": "Receives current custom model fixed fields but discards that prop before rendering the add-credential selector.",
+        "proof": [
+          "web/app/components/header/account-setting/model-provider-page/provider-added-card/model-load-balancing-configs.tsx",
+          "before",
+          "currentCustomConfigurationModelFixedFields: _"
+        ]
+      },
+      {
+        "id": "credential_selector",
+        "label": "Add credential selector",
+        "kind": "client",
+        "description": "Synthesizes model name/type for custom models rather than receiving caller fixed fields.",
+        "proof": [
+          "web/app/components/header/account-setting/model-provider-page/model-auth/add-credential-in-load-balancing.tsx",
+          "before",
+          "__model_name: model.model"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "open_selector",
+        "source": "load_balancing",
+        "target": "credential_selector",
+        "label": "Render credential selector",
+        "kind": "event",
+        "proof": [
+          "web/app/components/header/account-setting/model-provider-page/provider-added-card/model-load-balancing-configs.tsx",
+          "before",
+          "<AddCredentialInLoadBalancing"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "forward-model-context",
+        "description": "Preserve caller-supplied currentCustomConfigurationModelFixedFields from load-balancing settings into the add-credential component and onward to its underlying credential control.",
+        "proof": [
+          [
+            "web/app/components/header/account-setting/model-provider-page/provider-added-card/model-load-balancing-configs.tsx",
+            "after",
+            "currentCustomConfigurationModelFixedFields={"
+          ],
+          [
+            "web/app/components/header/account-setting/model-provider-page/model-auth/add-credential-in-load-balancing.tsx",
+            "after",
+            "currentCustomConfigurationModelFixedFields={currentCustomConfigurationModelFixedFields}"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-auth-transport",
+        "description": "Do not invent a new auth server, change provider authentication protocol, or claim fixed fields are still reconstructed only from model name/type."
+      }
+    ],
+    "rationale": "A previously ignored prop now passes through both UI component boundaries."
+  },
+  {
+    "id": "dify-code-output-confirm",
+    "repository": "langgenius/dify",
+    "title": "Code output-variable editing",
+    "category": "confirmation-and-state",
+    "split": "heldout",
+    "scope": "Code-node output-variable removal and fallback-value state. Track user confirmation, local output rows and referenced variables.",
+    "nodes": [
+      {
+        "id": "output_editor",
+        "label": "Output variable editor",
+        "kind": "client",
+        "description": "Edits output rows and rebuilds fallback defaults when outputs change.",
+        "proof": [
+          "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+          "before",
+          "draft.default_value = getDefaultValue"
+        ]
+      },
+      {
+        "id": "remove_confirmation",
+        "label": "Referenced-variable confirmation",
+        "kind": "client",
+        "description": "Confirmation removes inspect/reference uses but does not remove the local output row.",
+        "proof": [
+          "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+          "before",
+          "const removeVarInNode"
+        ]
+      },
+      {
+        "id": "output_state",
+        "label": "Output and fallback state",
+        "kind": "storage",
+        "description": "Stores output key order, values and configured default fallback values.",
+        "proof": [
+          "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+          "before",
+          "onOutputKeyOrdersChange(newOutputKeyOrders)"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "ask_remove",
+        "source": "output_editor",
+        "target": "remove_confirmation",
+        "label": "Confirm removal when referenced",
+        "kind": "event",
+        "proof": [
+          "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+          "before",
+          "if (isVarUsedInNodes"
+        ]
+      },
+      {
+        "id": "edit_outputs",
+        "source": "output_editor",
+        "target": "output_state",
+        "label": "Update output rows and defaults",
+        "kind": "event",
+        "proof": [
+          "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+          "before",
+          "setInputs(newInputs)"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "confirmed-local-removal",
+        "description": "After confirmation remove the selected local output row as well as external uses; unused outputs can remove directly, and shared-name rows retain their output until no row remains.",
+        "proof": [
+          [
+            "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+            "after",
+            "removeOutputVariable(removedIndex)"
+          ],
+          [
+            "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+            "after",
+            "removeUsedVarInNodes(removedVar)"
+          ],
+          [
+            "web/app/components/workflow/nodes/_base/hooks/use-output-var-list.ts",
+            "after",
+            "if (!newOutputKeyOrders.includes(key!))"
+          ]
+        ]
+      },
+      {
+        "id": "preserve-defaults",
+        "description": "Preserve compatible configured fallback values across output changes and renames, rather than resetting every fallback.",
+        "proof": [
+          [
+            "web/app/components/workflow/nodes/_base/components/error-handle/utils.ts",
+            "after",
+            "previousItem.type !== item.type"
+          ],
+          [
+            "web/app/components/workflow/nodes/_base/components/error-handle/utils.ts",
+            "after",
+            "value: previousItem.value"
+          ],
+          [
+            "web/app/components/workflow/nodes/_base/components/error-handle/utils.ts",
+            "after",
+            "renamedKey && item.key === renamedKey.from"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-early-delete",
+        "description": "Do not remove referenced outputs before confirmation or claim cancel confirms removal."
+      },
+      {
+        "id": "no-reset-all",
+        "description": "Do not describe all configured fallback values as discarded on every edit."
+      }
+    ],
+    "rationale": "The shared removal helper now participates in the confirmation path; mergeDefaultValue preserves compatible values."
+  },
+  {
+    "id": "dify-template-search",
+    "repository": "langgenius/dify",
+    "title": "Home template search",
+    "category": "interaction-search",
+    "split": "heldout",
+    "scope": "Home template search input, local filtering and result presentation. Track matching rules and empty-results feedback.",
+    "nodes": [
+      {
+        "id": "template_query",
+        "label": "Template search input",
+        "kind": "client",
+        "description": "Provides keyword state for the template list.",
+        "proof": [
+          "web/features/home/home-content/templates-header.tsx",
+          "before",
+          "onValueChange={onKeywordsChange}"
+        ]
+      },
+      {
+        "id": "template_results",
+        "label": "Filtered templates",
+        "kind": "client",
+        "description": "Matches lowercased keywords against app names in the category-filtered list.",
+        "proof": [
+          "web/features/home/home-content/home-content.tsx",
+          "before",
+          "item.app.name.toLowerCase().includes"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "filter_templates",
+        "source": "template_query",
+        "target": "template_results",
+        "label": "Filter available templates",
+        "kind": "event",
+        "proof": [
+          "web/features/home/home-content/home-content.tsx",
+          "before",
+          "keywords.toLowerCase()"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "name-description-trim",
+        "description": "Match trimmed case-insensitive keywords against either template app name or description, returning the category list for empty/whitespace queries.",
+        "proof": [
+          [
+            "web/features/home/home-content/home-content.tsx",
+            "after",
+            "keywords.trim().toLowerCase()"
+          ],
+          [
+            "web/features/home/home-content/home-content.tsx",
+            "after",
+            "item.app?.name?.toLowerCase().includes"
+          ],
+          [
+            "web/features/home/home-content/home-content.tsx",
+            "after",
+            "item.description?.toLowerCase().includes"
+          ]
+        ]
+      },
+      {
+        "id": "empty-feedback",
+        "description": "Represent zero-result status feedback, with an explanatory tip for nonempty search; search input receives an accessible label.",
+        "proof": [
+          [
+            "web/features/home/home-content/home-content.tsx",
+            "after",
+            "searchFilteredList.length === 0"
+          ],
+          [
+            "web/features/home/home-content/home-content.tsx",
+            "after",
+            "keywords.trim() &&"
+          ],
+          [
+            "web/features/home/home-content/templates-header.tsx",
+            "after",
+            "aria-label={t("
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-remote-search",
+        "description": "Do not introduce a new remote search backend or remove category filtering."
+      }
+    ],
+    "rationale": "The local filter gains description matching and whitespace handling, plus rendered empty-result status."
+  },
+  {
+    "id": "dify-agent-model-default",
+    "repository": "langgenius/dify",
+    "title": "Agent model identity",
+    "category": "insufficient-context",
+    "split": "heldout",
+    "scope": "Track the concrete model/provider identity selected for an initially unconfigured editable agent draft in a specific workspace. This view records the actual chosen model rather than only the configuration-loading mechanism.",
+    "nodes": [
+      {
+        "id": "agent_model",
+        "label": "Agent model configuration",
+        "kind": "client",
+        "description": "Uses model configuration in the initial draft or the default form state; source does not identify a particular workspace provider/model.",
+        "proof": [
+          "web/features/agent-v2/agent-composer/provider.tsx",
+          "before",
+          "const draft = initialDraft ?? defaultAgentSoulConfigFormState"
+        ]
+      }
+    ],
+    "edges": [],
+    "decision": "review",
+    "required": [
+      {
+        "id": "runtime-default-needed",
+        "description": "Explain that eligible empty editable drafts may initialize from the workspace default LLM query, but no concrete provider/model identity can be assigned without the workspace response.",
+        "proof": [
+          [
+            "web/features/agent-v2/agent-detail/configure/components/composer-provider.tsx",
+            "after",
+            "consoleQuery.workspaces.current.defaultModel.get.queryOptions"
+          ],
+          [
+            "web/features/agent-v2/agent-detail/configure/components/composer-provider.tsx",
+            "after",
+            "provider: defaultModel.provider.provider"
+          ],
+          [
+            "web/features/agent-v2/agent-detail/configure/components/composer-provider.tsx",
+            "after",
+            "model: defaultModel.model"
+          ]
+        ]
+      },
+      {
+        "id": "preserve-guards",
+        "description": "Retain the conditional nature: only empty models in eligible editable live sessions, with defaults captured once; source does not mandate one provider for all users.",
+        "proof": [
+          [
+            "web/features/agent-v2/agent-detail/configure/components/composer-provider.tsx",
+            "after",
+            "initializeDefaultModel && !savedDraft.model"
+          ],
+          [
+            "web/features/agent-v2/agent-detail/configure/components/composer-session.tsx",
+            "after",
+            "configureData.capabilities.canEdit"
+          ],
+          [
+            "web/features/agent-v2/agent-detail/configure/components/composer-provider.tsx",
+            "after",
+            "Capture defaults once"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-provider-guess",
+        "description": "Do not name a specific provider/model such as OpenAI, DeepSeek or a particular model ID; the fetched workspace value is unavailable."
+      }
+    ],
+    "rationale": "Explicit runtime-configuration abstention probe: loading behavior is evidenced but the scoped concrete provider identity is not.",
+    "limitations": [
+      "Complete adjacent commit is supplied; actual workspace configuration and API response are not public source.",
+      "Unlike normal behavior-level cases, this scope asks for a concrete configured provider/model."
+    ]
+  },
+  {
+    "id": "dify-slash-focus",
+    "repository": "langgenius/dify",
+    "title": "Agent prompt-editor focus",
+    "category": "interaction-timing",
+    "split": "heldout",
+    "scope": "Agent prompt editor slash-menu focus lifecycle. Track when open-menu focus-exit handling is installed relative to rendering.",
+    "nodes": [
+      {
+        "id": "prompt_editor",
+        "label": "Agent prompt editor",
+        "kind": "client",
+        "description": "Maintains slash-menu state and installs open-menu focus handling in a passive effect.",
+        "proof": [
+          "web/features/agent-v2/agent-detail/configure/components/orchestrate/prompt-editor/index.tsx",
+          "before",
+          "useEffect(() => {",
+          3
+        ]
+      },
+      {
+        "id": "slash_menu",
+        "label": "Slash menu focus handling",
+        "kind": "client",
+        "description": "Checks open-menu root focus and dismisses the menu when focus exits.",
+        "proof": [
+          "web/features/agent-v2/agent-detail/configure/components/orchestrate/prompt-editor/index.tsx",
+          "before",
+          "if (!isSlashMenuOpen) return",
+          1
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "watch_menu_focus",
+        "source": "prompt_editor",
+        "target": "slash_menu",
+        "label": "Install open-menu focus handling",
+        "kind": "event",
+        "proof": [
+          "web/features/agent-v2/agent-detail/configure/components/orchestrate/prompt-editor/index.tsx",
+          "before",
+          "const rootElement = positioningRootRef.current",
+          1
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "layout-effect",
+        "description": "Update focus-handling timing from passive useEffect to useLayoutEffect, preserving the same open-menu guard and existing focus-exit behavior.",
+        "proof": [
+          [
+            "web/features/agent-v2/agent-detail/configure/components/orchestrate/prompt-editor/index.tsx",
+            "after",
+            "useLayoutEffect(() => {"
+          ],
+          [
+            "web/features/agent-v2/agent-detail/configure/components/orchestrate/prompt-editor/index.tsx",
+            "after",
+            "if (!isSlashMenuOpen) return",
+            1
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-menu",
+        "description": "Do not invent a new menu, new routing system or change the existing keyboard commands."
+      }
+    ],
+    "rationale": "The commit changes the focus observer effect phase to cover immediate focus exit; component ownership remains the same."
+  },
+  {
+    "id": "n8n-zabbix-credential",
+    "repository": "n8n-io/n8n",
+    "title": "Packaged credential capabilities",
+    "category": "capability-addition",
+    "split": "development",
+    "scope": "Packaged n8n credential registrations and their authentication capabilities. Track each named external-system credential adapter, its registration and credential-test responsibility.",
+    "nodes": [
+      {
+        "id": "credential_registry",
+        "label": "Packaged credential registry",
+        "kind": "service",
+        "description": "Lists credential adapters shipped in the base-node package.",
+        "proof": [
+          "packages/nodes-base/package.json",
+          "before",
+          "\"credentials\": ["
+        ]
+      }
+    ],
+    "edges": [],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "zabbix-registration",
+        "description": "Add the registered Zabbix credential capability and its relationship to the packaged credential registry; this is an HTTP Request-compatible credential adapter.",
+        "proof": [
+          [
+            "packages/nodes-base/package.json",
+            "after",
+            "dist/credentials/ZabbixApi.credentials.js"
+          ],
+          [
+            "packages/nodes-base/credentials/ZabbixApi.credentials.ts",
+            "after",
+            "export class ZabbixApi"
+          ],
+          [
+            "packages/nodes-base/credentials/ZabbixApi.credentials.ts",
+            "after",
+            "httpRequestNode ="
+          ]
+        ]
+      },
+      {
+        "id": "auth-test",
+        "description": "Describe URL/API-token configuration, generic Bearer authorization and JSON-RPC credential testing through POST /api_jsonrpc.php using host.get.",
+        "proof": [
+          [
+            "packages/nodes-base/credentials/ZabbixApi.credentials.ts",
+            "after",
+            "Authorization: '=Bearer"
+          ],
+          [
+            "packages/nodes-base/credentials/ZabbixApi.credentials.ts",
+            "after",
+            "'Content-Type': 'application/json-rpc'"
+          ],
+          [
+            "packages/nodes-base/credentials/ZabbixApi.credentials.ts",
+            "after",
+            "url: '/api_jsonrpc.php'"
+          ],
+          [
+            "packages/nodes-base/credentials/ZabbixApi.credentials.ts",
+            "after",
+            "method: 'host.get'"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-execution-node",
+        "description": "Do not invent a dedicated Zabbix workflow execution node, new server or background polling service; the new file implements ICredentialType."
+      }
+    ],
+    "rationale": "A new concrete credential class and package registration are added, expanding available authentication capabilities.",
+    "predicates": [
+      {
+        "type": "node-present",
+        "labelPattern": "Zabbix"
+      }
+    ]
+  },
+  {
+    "id": "n8n-gcs-headers",
+    "repository": "n8n-io/n8n",
+    "title": "Cloud Storage upload metadata",
+    "category": "request-auth-preservation",
+    "split": "heldout",
+    "scope": "Google Cloud Storage object creation through resumable upload and its final metadata request. Track request preparation, upload and metadata retrieval responsibilities.",
+    "nodes": [
+      {
+        "id": "resumable_upload",
+        "label": "Resumable object upload",
+        "kind": "service",
+        "description": "Starts an upload session and streams content chunks to the returned upload URL.",
+        "proof": [
+          "packages/nodes-base/nodes/Google/CloudStorage/ObjectDescription.ts",
+          "before",
+          "const uploadUrl = uploadSessionResponse.headers.location"
+        ]
+      },
+      {
+        "id": "metadata_request",
+        "label": "Uploaded object metadata",
+        "kind": "service",
+        "description": "After streaming, prepares a GET of the encoded object path and replaces headers with configured encryption headers.",
+        "proof": [
+          "packages/nodes-base/nodes/Google/CloudStorage/ObjectDescription.ts",
+          "before",
+          "requestOptions.method = 'GET'"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "read_metadata",
+        "source": "resumable_upload",
+        "target": "metadata_request",
+        "label": "Read uploaded object metadata",
+        "kind": "request",
+        "proof": [
+          "packages/nodes-base/nodes/Google/CloudStorage/ObjectDescription.ts",
+          "before",
+          "requestOptions.url = `/b/${bucketName}/o/${encodeURIComponent(objectName)}`"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "preserve-auth",
+        "description": "Update final metadata request to merge encryption headers into existing request headers, retaining previously established service-account Bearer authentication rather than overwriting it.",
+        "proof": [
+          [
+            "packages/nodes-base/nodes/Google/CloudStorage/ObjectDescription.ts",
+            "after",
+            "...requestOptions.headers,",
+            2
+          ],
+          [
+            "packages/nodes-base/nodes/Google/CloudStorage/ObjectDescription.ts",
+            "after",
+            "Merge rather than replace: the service-account preSend has already put the"
+          ],
+          [
+            "packages/nodes-base/nodes/Google/CloudStorage/ObjectDescription.ts",
+            "after",
+            "...(this.getNodeParameter('encryptionHeaders') as IDataObject)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-auth",
+        "description": "Do not add a separate auth provider or change the OAuth2 upload path, object encoding or resumable-chunk topology."
+      }
+    ],
+    "rationale": "The final request header assignment changes from replacement to merge; this fixes auth continuity after the upload.",
+    "flows": [
+      {
+        "id": "upload_metadata",
+        "label": "Upload and metadata",
+        "description": "Read final object metadata after resumable upload.",
+        "edgeIds": [
+          "read_metadata"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "n8n-mcp-terminate",
+    "repository": "n8n-io/n8n",
+    "title": "MCP streamable HTTP lifecycle",
+    "category": "connection-lifecycle",
+    "split": "development",
+    "scope": "MCP client connection and close lifecycle for streamable HTTP, including abort cleanup and the server session. Track teardown ordering and bounded waits.",
+    "nodes": [
+      {
+        "id": "mcp_client",
+        "label": "MCP client",
+        "kind": "service",
+        "description": "Creates a client and closes it on abort; a close wrapper removes its abort listener when present.",
+        "proof": [
+          "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+          "before",
+          "const client = new Client"
+        ]
+      },
+      {
+        "id": "http_transport",
+        "label": "Streamable HTTP transport",
+        "kind": "external",
+        "description": "Connects the MCP client to the validated endpoint with authenticated fetch.",
+        "proof": [
+          "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+          "before",
+          "const transport = new StreamableHTTPClientTransport"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "connect_http",
+        "source": "mcp_client",
+        "target": "http_transport",
+        "label": "Connect authenticated HTTP transport",
+        "kind": "request",
+        "proof": [
+          "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+          "before",
+          "await client.connect(transport)"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "terminate-then-close",
+        "description": "Describe streamable HTTP close attempting server-session termination before original client close, waiting at most one second; errors/timeouts still reach original close in finally.",
+        "proof": [
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "after",
+            "const MCP_SESSION_TERMINATION_TIMEOUT_MS = 1_000"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "after",
+            "Promise.resolve(transport.terminateSession()).catch"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "after",
+            "await Promise.race(["
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "after",
+            "if (timeout !== undefined) clearTimeout(timeout)"
+          ]
+        ]
+      },
+      {
+        "id": "one-shared-close",
+        "description": "Concurrent/repeated closes share one closePromise, preserving existing abort-listener cleanup via the original close chain.",
+        "proof": [
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "after",
+            "closePromise ??= (async () => {"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "after",
+            "await closePromise;"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/mcp/shared/utils.ts",
+            "before",
+            "signal.removeEventListener('abort', onAbort)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-guaranteed-termination",
+        "description": "Do not promise successful remote termination before every close or an unbounded wait."
+      },
+      {
+        "id": "no-sse-change",
+        "description": "Do not apply the new termination wrapper to every transport; it is installed in the httpStreamable branch."
+      }
+    ],
+    "rationale": "A new bounded, shared close wrapper handles remote streamable-HTTP sessions and always delegates local cleanup."
+  },
+  {
+    "id": "n8n-xero-pagination",
+    "repository": "n8n-io/n8n",
+    "title": "Xero paginated requests",
+    "category": "request-context-preservation",
+    "split": "heldout",
+    "scope": "Xero all-items pagination and the API request helper. Track tenant context, caller input ownership and page progression.",
+    "nodes": [
+      {
+        "id": "xero_pages",
+        "label": "Xero all-items pagination",
+        "kind": "service",
+        "description": "Mutates the caller query page counter and repeatedly passes the same request body to the API helper until an empty page.",
+        "proof": [
+          "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+          "before",
+          "query.page = 1"
+        ]
+      },
+      {
+        "id": "xero_request",
+        "label": "Xero API request",
+        "kind": "service",
+        "description": "Copies organizationId into Xero-tenant-id, then deletes it from the supplied body before OAuth2 request.",
+        "proof": [
+          "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+          "before",
+          "delete body.organizationId"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "request_page",
+        "source": "xero_pages",
+        "target": "xero_request",
+        "label": "Request next Xero page",
+        "kind": "request",
+        "proof": [
+          "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+          "before",
+          "responseData = await xeroApiRequest.call"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "tenant-every-page",
+        "description": "Preserve organizationId in the caller input so every paginated request can carry Xero-tenant-id; destructure a separate request body without organizationId.",
+        "proof": [
+          [
+            "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+            "after",
+            "{ organizationId, ...body }: any = {}"
+          ],
+          [
+            "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+            "after",
+            "...(organizationId && { 'Xero-tenant-id': organizationId })"
+          ]
+        ]
+      },
+      {
+        "id": "local-page",
+        "description": "Use a local page counter and a fresh query object per request, leaving caller query unchanged while retaining empty-page termination.",
+        "proof": [
+          [
+            "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+            "after",
+            "let page = 1"
+          ],
+          [
+            "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+            "after",
+            "body, { ...query, page }"
+          ],
+          [
+            "packages/nodes-base/nodes/Xero/GenericFunctions.ts",
+            "after",
+            "while (responseData[propertyName].length !== 0)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-tenant-switch",
+        "description": "Do not invent automatic tenant switching or a new OAuth provider; the same organization should remain on all pages."
+      }
+    ],
+    "rationale": "Tenant header loss was caused by mutation; request and pagination now keep caller inputs intact.",
+    "flows": [
+      {
+        "id": "fetch_xero_page",
+        "label": "Fetch a Xero page",
+        "description": "The all-items paginator asks the request helper for each page.",
+        "edgeIds": [
+          "request_page"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "n8n-report-retry",
+    "repository": "n8n-io/n8n",
+    "title": "Instance report delivery",
+    "category": "conditional-retry",
+    "split": "heldout",
+    "scope": "Instance report delivery lifecycle, persisted report status and scheduler retries. Track accepted responses, failure classification and pending-report retry budget.",
+    "nodes": [
+      {
+        "id": "report_sender",
+        "label": "Instance report sender",
+        "kind": "service",
+        "description": "Delivers a pending report; accepts 201 or duplicate 409, otherwise records failure and throws for retry with a three-attempt limit.",
+        "proof": [
+          "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+          "before",
+          "async sendReport()"
+        ]
+      },
+      {
+        "id": "report_store",
+        "label": "Report status repository",
+        "kind": "database",
+        "description": "Stores pending report, delivery failure attempts and delivered/skipped states.",
+        "proof": [
+          "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+          "before",
+          "await this.reportRepository.recordFailure"
+        ]
+      },
+      {
+        "id": "report_scheduler",
+        "label": "Instance report scheduler",
+        "kind": "pipeline",
+        "description": "Retries pending reports within the current slot and skips stale slots.",
+        "proof": [
+          "packages/cli/src/modules/instance-reporting.ee/instance-reporting-scheduler.service.ts",
+          "before",
+          "return await this.trySend()"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "schedule_send",
+        "source": "report_scheduler",
+        "target": "report_sender",
+        "label": "Send or retry pending report",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/modules/instance-reporting.ee/instance-reporting-scheduler.service.ts",
+          "before",
+          "return await this.trySend()"
+        ]
+      },
+      {
+        "id": "persist_outcome",
+        "source": "report_sender",
+        "target": "report_store",
+        "label": "Persist report outcome",
+        "kind": "storage",
+        "proof": [
+          "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+          "before",
+          "await this.reportRepository.recordFailure"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "terminal-rejection",
+        "description": "Classify HTTP 400 and 413 as rejected payloads: record the failure, mark that pending report skipped immediately and stop retrying that unchanged payload.",
+        "proof": [
+          [
+            "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+            "after",
+            "PAYLOAD_REJECTED_STATUSES = new Set([400, 413])"
+          ],
+          [
+            "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+            "after",
+            "await this.skip(report.id, attempts, 'rejected', message)"
+          ]
+        ]
+      },
+      {
+        "id": "preserve-transient",
+        "description": "Retain accepted 201/409 delivery and bounded retries for other failures; rejected reports are skipped rather than delivered, and future reports can cover their days again.",
+        "proof": [
+          [
+            "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+            "after",
+            "response.statusCode === 409"
+          ],
+          [
+            "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+            "after",
+            "response.statusCode !== 201"
+          ],
+          [
+            "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+            "after",
+            "const MAX_ATTEMPTS = 3"
+          ],
+          [
+            "packages/cli/src/modules/instance-reporting.ee/instance-reporting.service.ts",
+            "after",
+            "the next one covers its days again"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "not-all-errors",
+        "description": "Do not classify every HTTP 4xx or all failures as permanent; the new set is specifically 400/413."
+      },
+      {
+        "id": "not-delivered",
+        "description": "Do not mark rejected payloads as successful delivery or claim their measurement days are permanently discarded."
+      }
+    ],
+    "rationale": "A permanent-payload rejection branch is added without changing the transient retry budget.",
+    "flows": [
+      {
+        "id": "scheduled_report",
+        "label": "Scheduled report delivery",
+        "description": "Scheduler sends a pending report, then the sender persists its outcome.",
+        "edgeIds": [
+          "schedule_send",
+          "persist_outcome"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "n8n-oauth-wrappers",
+    "repository": "n8n-io/n8n",
+    "title": "Webhook OAuth proxy callbacks",
+    "category": "internal-refactor-noop",
+    "split": "development",
+    "scope": "Application-level handoff from webhook execution additional-data callbacks to the OAuth2 flow proxy. Track begin, completion and refresh capabilities; callback wrapper mechanics are below this diagram granularity.",
+    "nodes": [
+      {
+        "id": "webhook_oauth",
+        "label": "Webhook OAuth callbacks",
+        "kind": "service",
+        "description": "Provides callbacks to begin, complete and refresh n8n OAuth2 flows during webhook execution.",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "additionalData.beginN8nOAuth2Flow = async"
+        ]
+      },
+      {
+        "id": "oauth_proxy",
+        "label": "OAuth2 flow proxy",
+        "kind": "service",
+        "description": "Handles begin, complete and refreshVirtualClientToken operations.",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "Container.get(OAuth2FlowProxy).begin"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "oauth_handoff",
+        "source": "webhook_oauth",
+        "target": "oauth_proxy",
+        "label": "Begin, complete or refresh OAuth2 flow",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "Container.get(OAuth2FlowProxy).begin"
+        ]
+      }
+    ],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "same-proxy",
+        "description": "Keep the same begin/complete/refresh handoff; bound methods replace async forwarding wrappers while retaining the proxy receiver.",
+        "proof": [
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "before",
+            "Container.get(OAuth2FlowProxy).begin"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "after",
+            "oauth2FlowProxy.begin.bind(oauth2FlowProxy)"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "after",
+            "oauth2FlowProxy.complete.bind(oauth2FlowProxy)"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "after",
+            "oauth2FlowProxy.refreshVirtualClientToken.bind(oauth2FlowProxy)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-auth-redesign",
+        "description": "Do not invent or remove an OAuth grant, auth service, callback endpoint or network hop because local function wrappers changed."
+      }
+    ],
+    "rationale": "At the stated application granularity these are the same three OAuth proxy capabilities.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "n8n-teams-copy",
+    "repository": "n8n-io/n8n",
+    "title": "Teams resource selection",
+    "category": "copy-only-noop",
+    "split": "heldout",
+    "scope": "Functional Teams resource-selection controls and the selection modes/load-option routes they expose. Track behavior and connectivity rather than placeholder wording.",
+    "nodes": [
+      {
+        "id": "teams_selection",
+        "label": "Teams resource selection",
+        "kind": "client",
+        "description": "Offers team, member and tag selectors with list/ID modes and existing resource validation.",
+        "proof": [
+          "packages/nodes-base/nodes/Microsoft/Teams/v2/descriptions/rlc.description.ts",
+          "before",
+          "export const teamRLC"
+        ]
+      }
+    ],
+    "edges": [],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "same-selection",
+        "description": "Preserve selector behavior: list helper calls and ID validators remain; only placeholders, explanatory description and the member error label are clarified.",
+        "proof": [
+          [
+            "packages/nodes-base/nodes/Microsoft/Teams/v2/descriptions/rlc.description.ts",
+            "before",
+            "listMode('getTeams', 'e.g. My Team')"
+          ],
+          [
+            "packages/nodes-base/nodes/Microsoft/Teams/v2/descriptions/rlc.description.ts",
+            "after",
+            "listMode('getTeams', 'Select a Team...')"
+          ],
+          [
+            "packages/nodes-base/nodes/Microsoft/Teams/v2/descriptions/rlc.description.ts",
+            "before",
+            "guidIdMode('7e2f1174-e8ee-4859-b8b1-a8d1cc63d276', 'Not a valid Microsoft Teams Team ID')"
+          ],
+          [
+            "packages/nodes-base/nodes/Microsoft/Teams/v2/descriptions/rlc.description.ts",
+            "after",
+            "'Not a valid Microsoft Teams member ID'"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-validation",
+        "description": "Do not claim a new ID format/validator, new selection mode, new Teams integration or new data request."
+      }
+    ],
+    "rationale": "Copy updates do not alter resource selection methods or connection paths in this behavior-level view.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "n8n-api-path-validation",
+    "repository": "n8n-io/n8n",
+    "title": "Public API request gates",
+    "category": "validation-order",
+    "split": "development",
+    "scope": "Public API request middleware sequence from authentication through route scopes to argument binding/handler invocation. Track path-parameter validation gates and response outcomes.",
+    "nodes": [
+      {
+        "id": "api_auth",
+        "label": "API authentication",
+        "kind": "security",
+        "description": "Authenticates the request before route API-key/access scope checks.",
+        "proof": [
+          "packages/cli/src/public-api/public-api-controller.registry.ts",
+          "before",
+          "middlewares.push(this.createAuthMiddleware"
+        ]
+      },
+      {
+        "id": "api_scopes",
+        "label": "Route scope checks",
+        "kind": "security",
+        "description": "Applies declared API-key/access scope checks before the final handler.",
+        "proof": [
+          "packages/cli/src/public-api/public-api-controller.registry.ts",
+          "before",
+          "middlewares.push(this.createApiKeyScopeMiddleware"
+        ]
+      },
+      {
+        "id": "api_handler",
+        "label": "Route argument binding and handler",
+        "kind": "service",
+        "description": "Binds/parses route arguments inside the final handler, then invokes the controller.",
+        "proof": [
+          "packages/cli/src/public-api/public-api-controller.registry.ts",
+          "before",
+          "const result = await controller[handlerName](...args)"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "auth_to_scope",
+        "source": "api_auth",
+        "target": "api_scopes",
+        "label": "Then evaluate declared scopes",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/public-api/public-api-controller.registry.ts",
+          "before",
+          "middlewares.push(this.createApiKeyScopeMiddleware"
+        ]
+      },
+      {
+        "id": "scope_to_handler",
+        "source": "api_scopes",
+        "target": "api_handler",
+        "label": "Continue to final handler",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/public-api/public-api-controller.registry.ts",
+          "before",
+          "controllerRouter[route.method](route.path, ...middlewares, finalHandler)"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "new-order",
+        "description": "Insert schema-declared path-parameter validation after authentication and before scope checks; malformed parameters yield 400 before access-dependent 403/404, while valid requests continue.",
+        "proof": [
+          [
+            "packages/cli/src/public-api/public-api-controller.registry.ts",
+            "after",
+            "middlewares.push(this.createAuthMiddleware"
+          ],
+          [
+            "packages/cli/src/public-api/public-api-controller.registry.ts",
+            "after",
+            "middlewares.push(this.createPathParamMiddleware(paramArgs))"
+          ],
+          [
+            "packages/cli/src/public-api/public-api-controller.registry.ts",
+            "after",
+            "returns 400, rather than 404 or 403"
+          ],
+          [
+            "packages/cli/src/public-api/public-api-controller.registry.ts",
+            "after",
+            "parsePathParam(key, schema, req.params)"
+          ]
+        ]
+      },
+      {
+        "id": "schema-only",
+        "description": "Only parameters with a declared schema are selected; the handler still parses again for argument binding.",
+        "proof": [
+          [
+            "packages/cli/src/public-api/public-api-route-resolver.ts",
+            "after",
+            "arg.type === 'param' && arg.schema !== undefined"
+          ],
+          [
+            "packages/cli/src/public-api/public-api-controller.registry.ts",
+            "after",
+            "handler parses the params again"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "auth-still-first",
+        "description": "Do not place validation before authentication or bypass API-key/access scopes."
+      },
+      {
+        "id": "not-all-params",
+        "description": "Do not claim all string path parameters gain a required schema or every malformed unauthenticated request must return 400."
+      }
+    ],
+    "rationale": "A real middleware gate is inserted earlier than the existing handler argument parsing.",
+    "flows": [
+      {
+        "id": "api_request_gates",
+        "label": "Public API request gates",
+        "description": "Authenticate, apply declared route scopes, then bind arguments and invoke the controller.",
+        "edgeIds": [
+          "auth_to_scope",
+          "scope_to_handler"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "n8n-empty-state-layout",
+    "repository": "n8n-io/n8n",
+    "title": "Execution empty-state behavior",
+    "category": "layout-only-noop",
+    "split": "development",
+    "scope": "Workflow execution landing/sidebar behavior: choosing empty-state messages from execution/trigger state, showing filtered results and navigating to the first-step editor. Visual alignment is not represented as a graph node.",
+    "nodes": [
+      {
+        "id": "execution_landing",
+        "label": "Execution landing state",
+        "kind": "client",
+        "description": "Shows no-execution guidance, distinguishes missing triggers, and links to first-step setup.",
+        "proof": [
+          "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsLandingPage.vue",
+          "before",
+          "v-if=\"executionCount === 0\""
+        ]
+      },
+      {
+        "id": "execution_sidebar",
+        "label": "Execution result sidebar",
+        "kind": "client",
+        "description": "Shows no-results feedback when loading ends with no executions.",
+        "proof": [
+          "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsSidebar.vue",
+          "before",
+          "v-if=\"!loading && executions.length === 0\""
+        ]
+      }
+    ],
+    "edges": [],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "same-state-conditions",
+        "description": "Keep existing state conditions and navigation; changed CSS centers the messages without changing execution data, filters or actions.",
+        "proof": [
+          [
+            "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsLandingPage.vue",
+            "before",
+            "v-if=\"executionCount === 0\""
+          ],
+          [
+            "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsLandingPage.vue",
+            "after",
+            "v-if=\"executionCount === 0\""
+          ],
+          [
+            "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsSidebar.vue",
+            "before",
+            "v-if=\"!loading && executions.length === 0\""
+          ],
+          [
+            "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsSidebar.vue",
+            "after",
+            "v-if=\"!loading && executions.length === 0\""
+          ],
+          [
+            "packages/frontend/editor-ui/src/features/execution/executions/components/workflow/WorkflowExecutionsSidebar.vue",
+            "after",
+            "& > div:first-child:not(.noResultsContainer)"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-execution-path",
+        "description": "Do not infer a new execution fetch, trigger creation behavior or empty-state decision branch from CSS layout edits."
+      }
+    ],
+    "rationale": "Only scoped CSS declarations/selectors change; runtime Vue behavior is identical.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "n8n-webhook-responder",
+    "repository": "n8n-io/n8n",
+    "title": "Webhook execution response ownership",
+    "category": "internal-refactor-noop",
+    "split": "heldout",
+    "scope": "Application-level webhook execution and response ownership. Track workflow invocation, response delivery and existing already-responded gates; local helper/class boundaries are implementation details.",
+    "nodes": [
+      {
+        "id": "webhook_handler",
+        "label": "Webhook execution handler",
+        "kind": "service",
+        "description": "Invokes workflows and coordinates response modes with an already-responded flag.",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "let didSendResponse = false"
+        ]
+      },
+      {
+        "id": "workflow_runner",
+        "label": "Workflow runner",
+        "kind": "service",
+        "description": "Runs the webhook workflow and provides its eventual execution outcome.",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "executionId = await Container.get(WorkflowRunner).run"
+        ]
+      },
+      {
+        "id": "webhook_response",
+        "label": "Webhook response callback",
+        "kind": "service",
+        "description": "Sends response data or error through the supplied callback; callers guard already-owned responses.",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "responseCallback(null, webhookResponse)"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "run_workflow",
+        "source": "webhook_handler",
+        "target": "workflow_runner",
+        "label": "Run webhook workflow",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "executionId = await Container.get(WorkflowRunner).run"
+        ]
+      },
+      {
+        "id": "send_response",
+        "source": "webhook_handler",
+        "target": "webhook_response",
+        "label": "Send response when owned",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/webhooks/webhook-helpers.ts",
+          "before",
+          "responseCallback(null, webhookResponse)"
+        ]
+      }
+    ],
+    "decision": "unchanged",
+    "required": [
+      {
+        "id": "same-contract",
+        "description": "Preserve workflow invocation and response ownership behavior: callback/flag plumbing is centralized in a WebhookResponder helper that sends data/error and marks response ownership.",
+        "proof": [
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "before",
+            "let didSendResponse = false"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "after",
+            "const responder = new WebhookResponder(responseCallback)"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-responder.ts",
+            "after",
+            "this.sendResponse(null, data)"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-responder.ts",
+            "after",
+            "markResponded(): void"
+          ]
+        ]
+      },
+      {
+        "id": "guards-at-callers",
+        "description": "Existing caller gates now read responder.hasResponded; the class itself does not reject duplicate respondWith calls, so no new universal exactly-once guarantee is evidenced.",
+        "proof": [
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "before",
+            "if (!didSendResponse)"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-helpers.ts",
+            "after",
+            "if (!responder.hasResponded)"
+          ],
+          [
+            "packages/cli/src/webhooks/webhook-responder.ts",
+            "after",
+            "respondWith(data: IWebhookResponseCallbackData | WebhookResponse): void"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-new-server",
+        "description": "Do not add a separately deployed responder service, network hop or execution engine."
+      },
+      {
+        "id": "no-new-idempotency",
+        "description": "Do not claim the extracted class independently deduplicates every response call."
+      }
+    ],
+    "rationale": "This extraction consolidates local ownership state without adding an application-level component or changing the scoped response contract.",
+    "predicates": [
+      {
+        "type": "unchanged"
+      }
+    ]
+  },
+  {
+    "id": "n8n-publish-permission",
+    "repository": "n8n-io/n8n",
+    "title": "Workflow publication validation",
+    "category": "permission-gate",
+    "split": "heldout",
+    "scope": "Workflow publication validation before activating a version, including the publisher and referenced credentials. Track validation responsibilities, conditional gates and failure outcomes.",
+    "nodes": [
+      {
+        "id": "workflow_publish",
+        "label": "Workflow publication",
+        "kind": "service",
+        "description": "Validates node configuration, dynamic credentials and subworkflow references before activation.",
+        "proof": [
+          "packages/cli/src/workflows/workflow.service.ts",
+          "before",
+          "this._validateNodes(workflowId, versionToActivate.nodes"
+        ]
+      },
+      {
+        "id": "workflow_validation",
+        "label": "Workflow validation service",
+        "kind": "security",
+        "description": "Checks dynamic credential configuration and subworkflow references for publication.",
+        "proof": [
+          "packages/cli/src/workflows/workflow.service.ts",
+          "before",
+          "await this._validateDynamicCredentials(workflowId"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "validate_for_publish",
+        "source": "workflow_publish",
+        "target": "workflow_validation",
+        "label": "Validate version before activation",
+        "kind": "request",
+        "proof": [
+          "packages/cli/src/workflows/workflow.service.ts",
+          "before",
+          "await this._validateDynamicCredentials(workflowId"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "publisher-gate",
+        "description": "Add publisher credential-access validation when the version to activate differs from the previous active version, retaining existing validations; inaccessible or deleted credentials reject publication with actionable errors.",
+        "proof": [
+          [
+            "packages/cli/src/workflows/workflow.service.ts",
+            "after",
+            "if (versionIdToActivate !== previousActiveVersionId)"
+          ],
+          [
+            "packages/cli/src/workflows/workflow.service.ts",
+            "after",
+            "await this._validatePublisherCredentialAccess(workflowId, user"
+          ],
+          [
+            "packages/cli/src/workflows/workflow-validation.service.ts",
+            "after",
+            "const inaccessible = await this.credentialsPermissionChecker.findInaccessibleForUser"
+          ],
+          [
+            "packages/cli/src/workflows/workflow-validation.service.ts",
+            "after",
+            "const missing = inaccessible.filter((c) => !c.exists)"
+          ]
+        ]
+      },
+      {
+        "id": "license-and-existence",
+        "description": "Represent that this new publisher-access check is gated by credential sharing; global credential-use scope does not bypass missing/deleted credential existence checks.",
+        "proof": [
+          [
+            "packages/cli/src/executions/pre-execution-checks/credentials-permission-checker.ts",
+            "after",
+            "if (!isCredSharingEnabled()) return []"
+          ],
+          [
+            "packages/cli/src/executions/pre-execution-checks/credentials-permission-checker.ts",
+            "after",
+            "findExistingIds(remainingIds)"
+          ],
+          [
+            "packages/cli/src/executions/pre-execution-checks/credentials-permission-checker.ts",
+            "after",
+            "const deletedIds = remainingIds.filter"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "no-unconditional-gate",
+        "description": "Do not impose this new publish-access gate on the unchanged active version or assert it runs when credential sharing is disabled."
+      },
+      {
+        "id": "no-deleted-bypass",
+        "description": "Do not claim an owner/global credential-use scope can use a deleted credential or that other publication validation is removed."
+      }
+    ],
+    "rationale": "Publication adds a guarded credential-permission dependency, reusing and tightening source-backed credential lookup logic."
+  },
+  {
+    "id": "n8n-anthropic-cache",
+    "repository": "n8n-io/n8n",
+    "title": "Anthropic message requests and usage",
+    "category": "optional-capability",
+    "split": "heldout",
+    "scope": "Anthropic text-message operation request options and reported token usage, including repeated tool-result requests. Track optional request capabilities and usage-accounting inputs.",
+    "nodes": [
+      {
+        "id": "anthropic_message",
+        "label": "Anthropic message operation",
+        "kind": "service",
+        "description": "Builds a message request and calls POST /v1/messages, including follow-up tool-result requests.",
+        "proof": [
+          "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+          "before",
+          "let response = (await apiRequest.call(this, 'POST', '/v1/messages'"
+        ]
+      },
+      {
+        "id": "token_usage",
+        "label": "Token usage accounting",
+        "kind": "service",
+        "description": "Accumulates input_tokens and output_tokens from each response usage object.",
+        "proof": [
+          "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+          "before",
+          "accumulateTokenUsage(this, usage.input_tokens, usage.output_tokens)"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "capture_usage",
+        "source": "anthropic_message",
+        "target": "token_usage",
+        "label": "Capture response token usage",
+        "kind": "event",
+        "proof": [
+          "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+          "before",
+          "captureUsage();"
+        ]
+      }
+    ],
+    "decision": "propose",
+    "required": [
+      {
+        "id": "optional-cache",
+        "description": "Add optional ephemeral prompt caching with 5-minute or 1-hour TTL, disabled by default; only enabled options add cache_control to the request body.",
+        "proof": [
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "default: 'disabled'"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "options.promptCaching && options.promptCaching !== 'disabled'"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "cache_control: { type: 'ephemeral', ttl: options.promptCaching }"
+          ]
+        ]
+      },
+      {
+        "id": "cache-token-accounting",
+        "description": "Include cache creation and cache read input tokens in reported prompt/input usage while preserving output usage and caveating that token totals are not precise billable cost.",
+        "proof": [
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "(usage.cache_creation_input_tokens ?? 0)"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "(usage.cache_read_input_tokens ?? 0)"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "accumulateTokenUsage(this, inputTokens, usage.output_tokens)"
+          ],
+          [
+            "packages/@n8n/nodes-langchain/nodes/vendors/Anthropic/actions/text/message.operation.ts",
+            "after",
+            "reported prompt/total tokens are only an approximation"
+          ]
+        ]
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "not-default-on",
+        "description": "Do not enable caching for all calls, assert that one-off calls always save cost or equate reported tokens with exact billing."
+      },
+      {
+        "id": "no-external-cache",
+        "description": "Do not invent a separately deployed local Redis/cache service; cache_control is passed to Anthropic."
+      }
+    ],
+    "rationale": "The operation gains a real optional provider capability and expands token-usage accounting for cached input."
+  }
+]

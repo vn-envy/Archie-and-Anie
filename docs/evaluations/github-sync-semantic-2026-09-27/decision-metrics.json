@@ -1,0 +1,18 @@
+{
+  "luna": {
+    "expectedChangeAttempts": 102,
+    "correctChangeDrafts": 50,
+    "correctClearedChanges": 8,
+    "requiredEffectsAllPlannedChanges": 192,
+    "representedRequiredEffectsBeforeGate": 112,
+    "representedRequiredEffectsInClearedResults": 10
+  },
+  "deepseek": {
+    "expectedChangeAttempts": 102,
+    "correctChangeDrafts": 40,
+    "correctClearedChanges": 5,
+    "requiredEffectsAllPlannedChanges": 192,
+    "representedRequiredEffectsBeforeGate": 87,
+    "representedRequiredEffectsInClearedResults": 5
+  }
+}

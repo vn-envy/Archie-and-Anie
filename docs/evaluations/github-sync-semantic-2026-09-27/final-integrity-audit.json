@@ -1,0 +1,461 @@
+{
+  "version": 1,
+  "auditedAt": "2026-09-27T12:12:12.727706+00:00",
+  "scope": "Local read-only verification of final report against frozen cases, raw results, blinded review joins, ledger receipts, summary and auxiliary reporting artifacts. No network calls, provider reruns, frozen-source edits or label changes. This report audit follows the earlier source-only label audit; it is not blinded to results.",
+  "priorIntegrityAudit": {
+    "checksPassed": 76,
+    "issues": [],
+    "coverage": [
+      "Frozen main300 and ablation60 matrices",
+      "Complete blinded review joins and provider/group denominators",
+      "Cleared-result numerators and false-clear IDs",
+      "Independent repricing of all1603 known-usage ledger calls and1605 unique IDs",
+      "Shared upstream allocation and no lost calls in main/ablation",
+      "Matched ablation10cases60slots",
+      "Raw/audited challenge ratios and hash-bound exclusion lists",
+      "Independent wall times and pipeline median/p95"
+    ],
+    "provenance": "Performed in the preceding audit turn against raw saved files; checks passed66 accounting assertions plus10 independent wall/latency assertions. No prior numerical discrepancy was found."
+  },
+  "reportAudit": {
+    "status": "pass",
+    "checksPassed": 48,
+    "checksFailed": 0,
+    "checks": [
+      {
+        "check": "50 immutable source cases",
+        "pass": true,
+        "actual": 50,
+        "expected": 50
+      },
+      {
+        "check": "reference split",
+        "pass": true,
+        "actual": {
+          "development": 20,
+          "heldout": 30
+        },
+        "expected": {
+          "development": 20,
+          "heldout": 30
+        }
+      },
+      {
+        "check": "reference decision mix",
+        "pass": true,
+        "actual": {
+          "propose": 34,
+          "review": 4,
+          "unchanged": 12
+        },
+        "expected": {
+          "propose": 34,
+          "unchanged": 12,
+          "review": 4
+        }
+      },
+      {
+        "check": "baselines with ordered flows",
+        "pass": true,
+        "actual": 8,
+        "expected": 8
+      },
+      {
+        "check": "manifest settings and disabled retry/fallback",
+        "pass": true,
+        "actual": {
+          "trials": 3,
+          "upstream": true,
+          "fallback": false,
+          "networkRetry": false
+        },
+        "expected": {
+          "trials": 3,
+          "upstream": true,
+          "fallback": false,
+          "networkRetry": false
+        }
+      },
+      {
+        "check": "extractor calls",
+        "pass": true,
+        "actual": 252,
+        "expected": 252
+      },
+      {
+        "check": "preflight no-call slots",
+        "pass": true,
+        "actual": 48,
+        "expected": 48
+      },
+      {
+        "check": "preflight evidence bounds",
+        "pass": true,
+        "actual": 42,
+        "expected": 42
+      },
+      {
+        "check": "preflight credential holds",
+        "pass": true,
+        "actual": 6,
+        "expected": 6
+      },
+      {
+        "check": "luna report all-started median seconds",
+        "pass": true,
+        "actual": 3.22,
+        "expected": 3.22
+      },
+      {
+        "check": "luna report all-started p95 seconds",
+        "pass": true,
+        "actual": 5.39,
+        "expected": 5.39
+      },
+      {
+        "check": "luna all-required denominators and results",
+        "pass": true,
+        "actual": {
+          "expectedChangeAttempts": 102,
+          "correctChangeDrafts": 50,
+          "correctClearedChanges": 8,
+          "requiredEffectsAllPlannedChanges": 192,
+          "representedRequiredEffectsBeforeGate": 112,
+          "representedRequiredEffectsInClearedResults": 10
+        },
+        "expected": {
+          "expectedChangeAttempts": 102,
+          "correctChangeDrafts": 50,
+          "correctClearedChanges": 8,
+          "requiredEffectsAllPlannedChanges": 192,
+          "representedRequiredEffectsBeforeGate": 112,
+          "representedRequiredEffectsInClearedResults": 10
+        }
+      },
+      {
+        "check": "luna knownAllocatedUSD",
+        "pass": true,
+        "actual": 0.21782768900000002,
+        "expected": 0.21782768900000002
+      },
+      {
+        "check": "luna noCacheEstimateUSD",
+        "pass": true,
+        "actual": 0.22522373400000012,
+        "expected": 0.2252237339999999
+      },
+      {
+        "check": "luna noCacheDeepSeekPeakEstimateUSD",
+        "pass": true,
+        "actual": 0.22522373400000012,
+        "expected": 0.2252237339999999
+      },
+      {
+        "check": "luna knownPerAnalyzedRunUSD",
+        "pass": true,
+        "actual": 0.0017287911825396827,
+        "expected": 0.0017287911825396827
+      },
+      {
+        "check": "luna noCachePerAnalyzedRunUSD",
+        "pass": true,
+        "actual": 0.0017874899523809534,
+        "expected": 0.0017874899523809516
+      },
+      {
+        "check": "luna noCachePeakPerAnalyzedRunUSD",
+        "pass": true,
+        "actual": 0.0017874899523809534,
+        "expected": 0.0017874899523809516
+      },
+      {
+        "check": "luna heldout slots and correct clears",
+        "pass": true,
+        "actual": [
+          90,
+          4,
+          4
+        ],
+        "expected": [
+          90,
+          4,
+          4
+        ]
+      },
+      {
+        "check": "deepseek report all-started median seconds",
+        "pass": true,
+        "actual": 5.06,
+        "expected": 5.06
+      },
+      {
+        "check": "deepseek report all-started p95 seconds",
+        "pass": true,
+        "actual": 18.9,
+        "expected": 18.9
+      },
+      {
+        "check": "deepseek all-required denominators and results",
+        "pass": true,
+        "actual": {
+          "expectedChangeAttempts": 102,
+          "correctChangeDrafts": 40,
+          "correctClearedChanges": 5,
+          "requiredEffectsAllPlannedChanges": 192,
+          "representedRequiredEffectsBeforeGate": 87,
+          "representedRequiredEffectsInClearedResults": 5
+        },
+        "expected": {
+          "expectedChangeAttempts": 102,
+          "correctChangeDrafts": 40,
+          "correctClearedChanges": 5,
+          "requiredEffectsAllPlannedChanges": 192,
+          "representedRequiredEffectsBeforeGate": 87,
+          "representedRequiredEffectsInClearedResults": 5
+        }
+      },
+      {
+        "check": "deepseek knownAllocatedUSD",
+        "pass": true,
+        "actual": 0.24076846200000002,
+        "expected": 0.24076846200000004
+      },
+      {
+        "check": "deepseek noCacheEstimateUSD",
+        "pass": true,
+        "actual": 0.3632229900000001,
+        "expected": 0.36322299
+      },
+      {
+        "check": "deepseek noCacheDeepSeekPeakEstimateUSD",
+        "pass": true,
+        "actual": 0.6298020899999999,
+        "expected": 0.62980209
+      },
+      {
+        "check": "deepseek knownPerAnalyzedRunUSD",
+        "pass": true,
+        "actual": 0.0019108608095238097,
+        "expected": 0.0019108608095238099
+      },
+      {
+        "check": "deepseek noCachePerAnalyzedRunUSD",
+        "pass": true,
+        "actual": 0.0028827221428571435,
+        "expected": 0.002882722142857143
+      },
+      {
+        "check": "deepseek noCachePeakPerAnalyzedRunUSD",
+        "pass": true,
+        "actual": 0.004998429285714285,
+        "expected": 0.004998429285714286
+      },
+      {
+        "check": "deepseek heldout slots and correct clears",
+        "pass": true,
+        "actual": [
+          90,
+          4,
+          4
+        ],
+        "expected": [
+          90,
+          4,
+          4
+        ]
+      },
+      {
+        "check": "median speed reduction rounded percent",
+        "pass": true,
+        "actual": 36,
+        "expected": 36
+      },
+      {
+        "check": "measured standalone cost reduction rounded percent",
+        "pass": true,
+        "actual": 9.5,
+        "expected": 9.5
+      },
+      {
+        "check": "main wall time rounded seconds",
+        "pass": true,
+        "actual": 316,
+        "expected": 316
+      },
+      {
+        "check": "ablation wall time rounded seconds",
+        "pass": true,
+        "actual": 78,
+        "expected": 78
+      },
+      {
+        "check": "matched ablation correct counts",
+        "pass": true,
+        "actual": [
+          [
+            16,
+            16
+          ],
+          [
+            13,
+            12
+          ]
+        ],
+        "expected": [
+          [
+            16,
+            16
+          ],
+          [
+            13,
+            12
+          ]
+        ]
+      },
+      {
+        "check": "report rounded main spend",
+        "pass": true,
+        "actual": 0.409032,
+        "expected": 0.409032
+      },
+      {
+        "check": "report rounded ablation spend",
+        "pass": true,
+        "actual": 0.05989,
+        "expected": 0.05989
+      },
+      {
+        "check": "report rounded challenge spend",
+        "pass": true,
+        "actual": 0.05248,
+        "expected": 0.05248
+      },
+      {
+        "check": "report rounded challenge-development-format spend",
+        "pass": true,
+        "actual": 0.052403,
+        "expected": 0.052403
+      },
+      {
+        "check": "report rounded fallback spend",
+        "pass": true,
+        "actual": 0.004133,
+        "expected": 0.004133
+      },
+      {
+        "check": "report rounded smoke/diagnostic spend",
+        "pass": true,
+        "actual": 0.093459,
+        "expected": 0.093459
+      },
+      {
+        "check": "unknown usage receipts",
+        "pass": true,
+        "actual": [
+          2,
+          0
+        ],
+        "expected": [
+          2,
+          0
+        ]
+      },
+      {
+        "check": "unknown calls are TypeSafe context rejections",
+        "pass": true,
+        "actual": [
+          [
+            "typesafe",
+            400
+          ],
+          [
+            "typesafe",
+            400
+          ]
+        ],
+        "expected": [
+          [
+            "typesafe",
+            400
+          ],
+          [
+            "typesafe",
+            400
+          ]
+        ]
+      },
+      {
+        "check": "fallback selected/recovered/cleared",
+        "pass": true,
+        "actual": [
+          6,
+          6,
+          1
+        ],
+        "expected": [
+          6,
+          6,
+          1
+        ]
+      },
+      {
+        "check": "fallback only development",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "check": "fallback clear is gold no-change",
+        "pass": true,
+        "actual": [
+          "unchanged"
+        ],
+        "expected": [
+          "unchanged"
+        ]
+      },
+      {
+        "check": "325 successful first-trial export sets",
+        "pass": true,
+        "actual": [
+          325,
+          325,
+          true
+        ],
+        "expected": [
+          325,
+          325,
+          true
+        ]
+      },
+      {
+        "check": "CSV delivered",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      },
+      {
+        "check": "report docs copy byte identical",
+        "pass": true,
+        "actual": true,
+        "expected": true
+      }
+    ],
+    "issues": [],
+    "qualitativeAssessment": "The report distinguishes conditional draft quality from coverage and gate precision, keeps unknown charges separate, acknowledges model-assisted/correlated judgments, discloses post-run label-audit aggregate knowledge, and does not claim production readiness or a causal/general upstream gain. No unsupported semantic-safety claim found.",
+    "verificationLimits": [
+      "Prior24+26 engine checks and23 mocked harness checks are carried forward from observed completed test runs; this final audit did not rerun them.",
+      "Export counts verify saved successful check records, not a new browser/device test.",
+      "Rates are reconciled to recorded local pricing; no fresh external price or invoice verification was performed.",
+      "The two illustrative SVG visual inspections are reported by the parent; this audit did not repeat them."
+    ]
+  },
+  "artifacts": {
+    "outputs/sync-semantic-2026-09-27/REPORT.md": "4880c610a05fcfb672908f12d62ca8ece67fa02653a4c536615790f6e080f9f9",
+    "app/docs/github-sync/semantic-results-2026-09-27.md": "4880c610a05fcfb672908f12d62ca8ece67fa02653a4c536615790f6e080f9f9",
+    "outputs/sync-semantic-2026-09-27/summary.json": "9599d50e2a4003fabc30cf38a36eacff937276c724b6d9a01bf6492f4bed9598",
+    "outputs/sync-semantic-2026-09-27/cache-sensitivity.json": "185a76a9a48c1760d73d89c8dabb5f2de5406a969834df07dc001c2d7d83f46c",
+    "outputs/sync-semantic-2026-09-27/decision-metrics.json": "e4288e62056a831242fa0b432486a4ea53fa859f567c7108b94ecdbfb564a58e",
+    "outputs/sync-semantic-2026-09-27/challenge-source-audit.json": "ade6c64b07ea96ca4054dce8800b2e22a9e7f600a129a8622ec47aff3049316b"
+  }
+}

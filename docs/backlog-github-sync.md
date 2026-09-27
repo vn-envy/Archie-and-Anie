@@ -1,6 +1,6 @@
 # Backlog: diagrams that follow shipped code
 
-Status: backlog, requested 26 September 2026. Not part of the studio design release.
+Status: local prototype built and tested 26 September 2026; not connected to production. Research, implementation, real-source results and release gates are in [the diff-engine report](github-sync/README.md).
 
 Connect a selected repository through a read-only GitHub App. Track a branch, retain the diagram and its source-file/commit mapping, inspect relevant changes, and propose a versioned graph patch. Preserve stable component IDs, positions, labels and user-locked edits. Review before publishing is the first release default; a stable live link can follow the accepted version. Downloaded exports remain snapshots. Branch updates must not be described as deployed code; release/deployment triggers are a separate option.
 

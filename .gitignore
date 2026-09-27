@@ -47,3 +47,7 @@ next-env.d.ts
 
 *.tsbuildinfo
 .dev.vars*
+
+# Python caches from the offline experiment tooling.
+__pycache__/
+*.pyc
