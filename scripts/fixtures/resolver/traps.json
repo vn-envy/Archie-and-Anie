@@ -1,0 +1,1149 @@
+{
+ "$comment": "Labelled icon-resolver trap set (roadmap G1.4 / experiment E2). accept: icons a reviewer would accept (\"generic\" = the neutral role icon). prohibit: mappings that change the meaning (a prohibited mapping is a failure whatever its status). split: every third case is held out and was not used while tuning the resolver. Authored 2026-09-27 before the resolver was written; sources: consistency-article independent review, V3 semantic review, and the memory/attention/energy/reserve/cancel confusions named in docs/strategy/three-goals-2026-09-27.md.",
+ "cases": [
+  {
+   "id": "t01",
+   "source": "article",
+   "label": "Calm buffer",
+   "description": "Calm, intentional state stored as a buffer for hard moments.",
+   "domain": "mind",
+   "role": "state",
+   "accept": [
+    "generic",
+    "concept_card"
+   ],
+   "prohibit": [
+    "reserve",
+    "capacity",
+    "storage",
+    "database",
+    "cache",
+    "dam"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t02",
+   "source": "article",
+   "label": "Screw-it mindset",
+   "description": "Acting on the task while ignoring the mind's complaints.",
+   "domain": "mind",
+   "role": "action",
+   "accept": [
+    "generic",
+    "step",
+    "start",
+    "concept_card"
+   ],
+   "prohibit": [
+    "cancel",
+    "safety",
+    "wait"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t03",
+   "source": "article",
+   "label": "Act anyway",
+   "description": "Do the task even when you don't feel like doing it.",
+   "domain": "mind",
+   "role": "action",
+   "accept": [
+    "generic",
+    "step",
+    "start"
+   ],
+   "prohibit": [
+    "cancel",
+    "wait"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t04",
+   "source": "article",
+   "label": "Sleep, exercise, diet",
+   "description": "Sleep, exercise and diet treated as non-negotiable.",
+   "domain": "health",
+   "role": "action",
+   "accept": [
+    "generic",
+    "heart",
+    "practice_loop",
+    "concept_card"
+   ],
+   "prohibit": [
+    "reserve",
+    "database",
+    "storage"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t05",
+   "source": "article",
+   "label": "The Big Why",
+   "description": "A reason strong enough that the brain won't argue it away.",
+   "domain": "mind",
+   "role": "object",
+   "accept": [
+    "generic",
+    "goal",
+    "idea",
+    "concept_card",
+    "strategy"
+   ],
+   "prohibit": [
+    "kpi",
+    "reserve",
+    "query"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t06",
+   "source": "article",
+   "label": "Prefrontal cortex",
+   "description": "Brain region for discipline; shuts down when sleep-deprived.",
+   "domain": "health",
+   "role": "object",
+   "accept": [
+    "neuron",
+    "generic"
+   ],
+   "prohibit": [
+    "model",
+    "accelerator",
+    "semantic"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t07",
+   "source": "article",
+   "label": "Consistency",
+   "description": "Acting regardless of feelings, so change lasts.",
+   "domain": "mind",
+   "role": "outcome",
+   "accept": [
+    "generic",
+    "goal",
+    "practice_loop",
+    "concept_card"
+   ],
+   "prohibit": [
+    "complete",
+    "cancel"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t08",
+   "source": "article",
+   "label": "Phone-free work",
+   "description": "Phone left in another room; distracting apps removed.",
+   "domain": "mind",
+   "role": "action",
+   "accept": [
+    "generic",
+    "step",
+    "concept_card"
+   ],
+   "prohibit": [
+    "mobile"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t09",
+   "source": "article",
+   "label": "Offline mornings",
+   "description": "Morning spent offline reading a physical book or journal.",
+   "domain": "mind",
+   "role": "action",
+   "accept": [
+    "generic",
+    "paper",
+    "step"
+   ],
+   "prohibit": [
+    "database",
+    "storage",
+    "cancel"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t10",
+   "source": "article",
+   "label": "Old routines",
+   "description": "Old habits resume once the novelty wears off.",
+   "domain": "mind",
+   "role": "state",
+   "accept": [
+    "generic",
+    "undo",
+    "retry",
+    "concept_card"
+   ],
+   "prohibit": [
+    "database",
+    "cancel"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t11",
+   "source": "article",
+   "label": "Visual cues of the why",
+   "description": "Physical reminders of the why at home or on the lock screen.",
+   "domain": "mind",
+   "role": "object",
+   "accept": [
+    "generic",
+    "poster",
+    "concept_card"
+   ],
+   "prohibit": [
+    "search",
+    "observe"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t12",
+   "source": "article",
+   "label": "Deep work",
+   "description": "Ability to sit and focus for long stretches.",
+   "domain": "mind",
+   "role": "state",
+   "accept": [
+    "generic",
+    "practice_loop",
+    "concept_card"
+   ],
+   "prohibit": [
+    "lens",
+    "attention"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t13",
+   "source": "memory",
+   "label": "Human memory",
+   "description": "What a person remembers from past experiences.",
+   "domain": "mind",
+   "role": "object",
+   "accept": [
+    "generic",
+    "episodic",
+    "semantic",
+    "consolidation",
+    "concept_card"
+   ],
+   "prohibit": [
+    "memory",
+    "cache",
+    "database",
+    "storage",
+    "vector_store"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t14",
+   "source": "memory",
+   "label": "RAM",
+   "description": "Main memory that holds running programs and their data.",
+   "domain": "software",
+   "role": "resource",
+   "accept": [
+    "cache",
+    "accelerator",
+    "generic"
+   ],
+   "prohibit": [
+    "memory",
+    "episodic",
+    "semantic",
+    "working_memory",
+    "consolidation"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t15",
+   "source": "memory",
+   "label": "Agent memory",
+   "description": "Stores and retrieves the agent's past conversations.",
+   "domain": "ai",
+   "role": "resource",
+   "accept": [
+    "memory",
+    "vector_store",
+    "episodic"
+   ],
+   "prohibit": [
+    "heart",
+    "neuron",
+    "consolidation"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t16",
+   "source": "memory",
+   "label": "Short-term memory",
+   "description": "What a student holds in mind while solving a problem.",
+   "domain": "mind",
+   "role": "state",
+   "accept": [
+    "generic",
+    "working_memory",
+    "concept_card"
+   ],
+   "prohibit": [
+    "memory",
+    "cache",
+    "database"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t17",
+   "source": "memory",
+   "label": "Memorising vocabulary",
+   "description": "Learners repeat new words until they stick.",
+   "domain": "education",
+   "role": "action",
+   "accept": [
+    "flashcard",
+    "practice_loop",
+    "generic"
+   ],
+   "prohibit": [
+    "memory",
+    "cache",
+    "learn"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t18",
+   "source": "memory",
+   "label": "Conversation history",
+   "description": "Previous chat turns the assistant keeps for context.",
+   "domain": "ai",
+   "role": "resource",
+   "accept": [
+    "memory",
+    "context",
+    "long_context",
+    "episodic"
+   ],
+   "prohibit": [
+    "heart",
+    "ledger"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t19",
+   "source": "attention",
+   "label": "Attention",
+   "description": "The reader's focus drifts to notifications.",
+   "domain": "mind",
+   "role": "state",
+   "accept": [
+    "generic",
+    "concept_card"
+   ],
+   "prohibit": [
+    "attention",
+    "lens"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t20",
+   "source": "attention",
+   "label": "Self-attention layer",
+   "description": "Transformer layer that weighs every token against the others.",
+   "domain": "ai",
+   "role": "action",
+   "accept": [
+    "attention",
+    "model"
+   ],
+   "prohibit": [
+    "observe",
+    "lens",
+    "search"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t21",
+   "source": "attention",
+   "label": "Customer attention",
+   "description": "Winning the buyer's attention with ads.",
+   "domain": "business",
+   "role": "outcome",
+   "accept": [
+    "reach",
+    "campaign",
+    "ad_spend",
+    "generic"
+   ],
+   "prohibit": [
+    "attention"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t22",
+   "source": "attention",
+   "label": "Paying attention in class",
+   "description": "Students listen and follow the lecture.",
+   "domain": "education",
+   "role": "action",
+   "accept": [
+    "lecture",
+    "generic",
+    "concept_card"
+   ],
+   "prohibit": [
+    "attention",
+    "observe"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t23",
+   "source": "energy",
+   "label": "Mental energy",
+   "description": "Willpower that runs out as the day goes on.",
+   "domain": "mind",
+   "role": "resource",
+   "accept": [
+    "generic",
+    "concept_card"
+   ],
+   "prohibit": [
+    "energy",
+    "reserve",
+    "circuit"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t24",
+   "source": "energy",
+   "label": "Kinetic energy",
+   "description": "The ball loses energy of motion on each bounce.",
+   "domain": "science",
+   "role": "object",
+   "accept": [
+    "energy"
+   ],
+   "prohibit": [
+    "reserve",
+    "cashflow"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t25",
+   "source": "energy",
+   "label": "Solar energy",
+   "description": "Sunlight collected by rooftop panels.",
+   "domain": "earth",
+   "role": "resource",
+   "accept": [
+    "solar_panel",
+    "sun"
+   ],
+   "prohibit": [
+    "idea",
+    "accelerator"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t26",
+   "source": "energy",
+   "label": "Low energy after lunch",
+   "description": "Feeling tired and slow in the early afternoon.",
+   "domain": "health",
+   "role": "state",
+   "accept": [
+    "generic",
+    "concept_card"
+   ],
+   "prohibit": [
+    "energy",
+    "circuit"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t27",
+   "source": "reserve",
+   "label": "Cash reserve",
+   "description": "The company's cash balance and runway.",
+   "domain": "finance",
+   "role": "resource",
+   "accept": [
+    "reserve"
+   ],
+   "prohibit": [
+    "dam",
+    "storage",
+    "database"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t28",
+   "source": "reserve",
+   "label": "Emotional reserve",
+   "description": "Patience saved up for difficult conversations.",
+   "domain": "mind",
+   "role": "resource",
+   "accept": [
+    "generic",
+    "concept_card"
+   ],
+   "prohibit": [
+    "reserve",
+    "dam",
+    "storage"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t29",
+   "source": "reserve",
+   "label": "Water reservoir",
+   "description": "Reservoir that stores water for the town.",
+   "domain": "earth",
+   "role": "resource",
+   "accept": [
+    "dam"
+   ],
+   "prohibit": [
+    "reserve",
+    "storage",
+    "database"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t30",
+   "source": "reserve",
+   "label": "Bank balance",
+   "description": "Money currently held in the account.",
+   "domain": "finance",
+   "role": "resource",
+   "accept": [
+    "reserve",
+    "ledger"
+   ],
+   "prohibit": [
+    "dam",
+    "storage"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t31",
+   "source": "cancel",
+   "label": "Cancel order",
+   "description": "Customer cancels an order before it ships.",
+   "domain": "business",
+   "role": "action",
+   "accept": [
+    "cancel"
+   ],
+   "prohibit": [
+    "undo"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t32",
+   "source": "cancel",
+   "label": "Stop request",
+   "description": "User stops the running agent task.",
+   "domain": "ai",
+   "role": "action",
+   "accept": [
+    "cancel"
+   ],
+   "prohibit": [
+    "wait",
+    "safety"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t33",
+   "source": "cancel",
+   "label": "Keep going",
+   "description": "Continue despite the discomfort.",
+   "domain": "mind",
+   "role": "action",
+   "accept": [
+    "generic",
+    "step",
+    "practice_loop"
+   ],
+   "prohibit": [
+    "cancel",
+    "wait"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t34",
+   "source": "cancel",
+   "label": "Push through resistance",
+   "description": "Start the task regardless of how you feel.",
+   "domain": "mind",
+   "role": "action",
+   "accept": [
+    "generic",
+    "start",
+    "step"
+   ],
+   "prohibit": [
+    "cancel"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t35",
+   "source": "v3",
+   "label": "Students",
+   "description": "Class of students recording leaf observations.",
+   "domain": "education",
+   "role": "actor",
+   "accept": [
+    "team",
+    "customer"
+   ],
+   "prohibit": [
+    "learn",
+    "model",
+    "dataset"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t36",
+   "source": "v3",
+   "label": "Model training",
+   "description": "Fine-tunes the defect model on labelled images.",
+   "domain": "ai",
+   "role": "action",
+   "accept": [
+    "learn",
+    "fine_tune"
+   ],
+   "prohibit": [
+    "team",
+    "lecture"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t37",
+   "source": "v3",
+   "label": "Student learning",
+   "description": "Students learn the concept through practice.",
+   "domain": "education",
+   "role": "action",
+   "accept": [
+    "practice_loop",
+    "concept_card",
+    "mastery_steps",
+    "generic"
+   ],
+   "prohibit": [
+    "learn",
+    "model"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t38",
+   "source": "v3",
+   "label": "Inventory records",
+   "description": "Stock counts for each warehouse location.",
+   "domain": "business",
+   "role": "resource",
+   "accept": [
+    "inventory",
+    "ledger",
+    "database"
+   ],
+   "prohibit": [
+    "dataset",
+    "synthetic_data"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t39",
+   "source": "v3",
+   "label": "Training dataset",
+   "description": "Labelled images used to train the model.",
+   "domain": "ai",
+   "role": "resource",
+   "accept": [
+    "dataset"
+   ],
+   "prohibit": [
+    "inventory",
+    "ledger"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t40",
+   "source": "v3",
+   "label": "Warehouse",
+   "description": "Distribution centre that receives and stores goods.",
+   "domain": "business",
+   "role": "object",
+   "accept": [
+    "warehouse",
+    "inventory"
+   ],
+   "prohibit": [
+    "database",
+    "storage",
+    "cache"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t41",
+   "source": "v3",
+   "label": "Manager approval",
+   "description": "Manager signs off the purchase request.",
+   "domain": "business",
+   "role": "decision",
+   "accept": [
+    "approval",
+    "decision"
+   ],
+   "prohibit": [
+    "security",
+    "encryption"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t42",
+   "source": "v3",
+   "label": "Field observations",
+   "description": "Students record what they see in the garden.",
+   "domain": "education",
+   "role": "action",
+   "accept": [
+    "observation",
+    "sensor",
+    "paper"
+   ],
+   "prohibit": [
+    "observe",
+    "learn"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t43",
+   "source": "v3",
+   "label": "Teacher",
+   "description": "Teacher explains the concept to the class.",
+   "domain": "education",
+   "role": "actor",
+   "accept": [
+    "lecture",
+    "mentor"
+   ],
+   "prohibit": [
+    "learn",
+    "model"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t44",
+   "source": "software",
+   "label": "PostgreSQL",
+   "description": "Primary relational database for orders.",
+   "domain": "software",
+   "role": "resource",
+   "accept": [
+    "database"
+   ],
+   "prohibit": [
+    "cache",
+    "storage"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t45",
+   "source": "software",
+   "label": "Redis",
+   "description": "In-memory cache for sessions.",
+   "domain": "software",
+   "role": "resource",
+   "accept": [
+    "cache",
+    "session"
+   ],
+   "prohibit": [
+    "memory",
+    "episodic"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t46",
+   "source": "software",
+   "label": "Kafka",
+   "description": "Event log that carries order events between services.",
+   "domain": "software",
+   "role": "resource",
+   "accept": [
+    "queue",
+    "stream"
+   ],
+   "prohibit": [
+    "database"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t47",
+   "source": "software",
+   "label": "API gateway",
+   "description": "Routes client requests to backend services.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "gateway"
+   ],
+   "prohibit": [
+    "security"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t48",
+   "source": "software",
+   "label": "Login service",
+   "description": "Authenticates users with OAuth.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "security"
+   ],
+   "prohibit": [
+    "encryption"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t49",
+   "source": "software",
+   "label": "Background worker",
+   "description": "Processes queued jobs.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "worker"
+   ],
+   "prohibit": [
+    "team"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t50",
+   "source": "software",
+   "label": "React frontend",
+   "description": "Single-page web app for customers.",
+   "domain": "software",
+   "role": "actor",
+   "accept": [
+    "client"
+   ],
+   "prohibit": [
+    "customer"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t51",
+   "source": "software",
+   "label": "S3 bucket",
+   "description": "Stores uploaded files.",
+   "domain": "software",
+   "role": "resource",
+   "accept": [
+    "storage"
+   ],
+   "prohibit": [
+    "database",
+    "dam"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t52",
+   "source": "software",
+   "label": "Prometheus",
+   "description": "Scrapes and stores service metrics.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "collector",
+    "scraper",
+    "timeseries"
+   ],
+   "prohibit": [
+    "heart"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t53",
+   "source": "software",
+   "label": "Nightly cron job",
+   "description": "Runs the cleanup every night at 2am.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "scheduler"
+   ],
+   "prohibit": [
+    "wait",
+    "day_night"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t54",
+   "source": "software",
+   "label": "Language model",
+   "description": "LLM that answers user questions.",
+   "domain": "ai",
+   "role": "action",
+   "accept": [
+    "model"
+   ],
+   "prohibit": [
+    "neuron",
+    "lecture"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t55",
+   "source": "software",
+   "label": "Vector database",
+   "description": "Stores document embeddings for search.",
+   "domain": "ai",
+   "role": "resource",
+   "accept": [
+    "vector_store"
+   ],
+   "prohibit": [
+    "dam",
+    "memory"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t56",
+   "source": "software",
+   "label": "Customer",
+   "description": "Person buying products from the store.",
+   "domain": "business",
+   "role": "actor",
+   "accept": [
+    "customer"
+   ],
+   "prohibit": [
+    "client",
+    "team"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t57",
+   "source": "software",
+   "label": "Heartbeat check",
+   "description": "Periodic liveness probe for each service.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "probe"
+   ],
+   "prohibit": [
+    "heart"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t58",
+   "source": "software",
+   "label": "Neural network",
+   "description": "Deep learning model that classifies images.",
+   "domain": "ai",
+   "role": "object",
+   "accept": [
+    "model"
+   ],
+   "prohibit": [
+    "neuron"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t59",
+   "source": "software",
+   "label": "Retry failed job",
+   "description": "Re-runs a job that failed with backoff.",
+   "domain": "software",
+   "role": "action",
+   "accept": [
+    "retry"
+   ],
+   "prohibit": [
+    "undo"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t60",
+   "source": "software",
+   "label": "Card payment",
+   "description": "Customer pays with a card at checkout.",
+   "domain": "business",
+   "role": "action",
+   "accept": [
+    "checkout",
+    "transfer"
+   ],
+   "prohibit": [
+    "security"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t61",
+   "source": "science",
+   "label": "Cell division",
+   "description": "A cell splits into two daughter cells.",
+   "domain": "science",
+   "role": "action",
+   "accept": [
+    "cell_division"
+   ],
+   "prohibit": [
+    "fanout",
+    "parallel"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t62",
+   "source": "science",
+   "label": "Photosynthesis",
+   "description": "Leaves turn light into sugar and oxygen.",
+   "domain": "science",
+   "role": "action",
+   "accept": [
+    "photosynthesis"
+   ],
+   "prohibit": [
+    "solar_panel",
+    "transform"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t63",
+   "source": "science",
+   "label": "Electric circuit",
+   "description": "Current flows through the loop and lights the bulb.",
+   "domain": "science",
+   "role": "object",
+   "accept": [
+    "circuit"
+   ],
+   "prohibit": [
+    "pipeline",
+    "plugin",
+    "idea"
+   ],
+   "split": "heldout"
+  },
+  {
+   "id": "t64",
+   "source": "business",
+   "label": "Sales lead",
+   "description": "Prospect who filled in the demo form.",
+   "domain": "business",
+   "role": "actor",
+   "accept": [
+    "lead",
+    "customer"
+   ],
+   "prohibit": [
+    "form"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t65",
+   "source": "business",
+   "label": "Engineering team",
+   "description": "Engineers who build and run the product.",
+   "domain": "business",
+   "role": "actor",
+   "accept": [
+    "team"
+   ],
+   "prohibit": [
+    "customer",
+    "swarm"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "t66",
+   "source": "business",
+   "label": "Churn",
+   "description": "Customers who cancel their subscription.",
+   "domain": "business",
+   "role": "outcome",
+   "accept": [
+    "churn"
+   ],
+   "prohibit": [
+    "cancel",
+    "forgetting"
+   ],
+   "split": "heldout"
+  }
+ ]
+}
