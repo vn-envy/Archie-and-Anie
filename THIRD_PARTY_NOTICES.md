@@ -9,3 +9,30 @@ These Markdown documents are unmodified snapshots of their source repositories. 
 - Prometheus: https://github.com/prometheus/prometheus/blob/50461b669f0be3a9f0b31a94f72cde8e98f2779f/documentation/internal_architecture.md (SHA-256 6879f9052b6124657e63728672a5479bfecadcf774129910cd6a9faf32e828af)
 
 Upstream license and notice texts are included in public/examples/licenses/. Prometheus documentation describes version 2.3.1. No affiliation or endorsement is implied.
+
+# Bundled client libraries (video export)
+
+Loaded on demand in the browser for MP4/GIF export only; not part of the Worker bundle.
+
+- mp4-muxer 5.2.2 (https://github.com/Vanilagy/mp4-muxer), MIT License, Copyright (c) 2023 Vanilagy.
+- gifenc 1.0.3 (https://github.com/mattdesl/gifenc), MIT License, Copyright (c) 2017 Matt DesLauriers.
+
+Both are distributed under the MIT License:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.

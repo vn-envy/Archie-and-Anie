@@ -1,6 +1,6 @@
 'use client';
 import {memo,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode,type CSSProperties,type PointerEvent as ReactPointerEvent} from 'react';
-import {ArrowDownToLine,ArrowLeft,ArrowRight,Check,ChevronDown,Copy,FileJson,FolderOpen,FileText,ListTree,Hand,Palette,Link2,Maximize2,Minus,Moon,MousePointer2,Pause,Play,Plus,Redo2,RotateCcw,Search,SlidersHorizontal,Sun,Trash2,Undo2,X} from 'lucide-react';
+import {ArrowDownToLine,ArrowLeft,ArrowRight,Check,Clapperboard,ChevronDown,Copy,FileJson,FolderOpen,FileText,ListTree,Hand,Palette,Link2,Maximize2,Minus,Moon,MousePointer2,Pause,Play,Plus,Redo2,RotateCcw,Search,SlidersHorizontal,Sun,Trash2,Undo2,X} from 'lucide-react';
 import {catalog,iconIds,iconGroups,groupLabels,nodeIcon,families,type IconId} from '@/lib/architecture/icon-catalog';
 import {EDGE_KINDS,type Architecture,type Node,type Edge} from '@/lib/architecture/model';
 import {renderSvg,layout,type ComponentPalette} from '@/lib/architecture/render';
@@ -8,6 +8,7 @@ import {mountStory,playerConfig,playerCss} from '@/lib/studio/story-player';
 import {renderPresentation} from '@/lib/studio/presentation';
 import {rasterize} from '@/lib/studio/raster';
 import {ShareDialog} from './share-dialog';
+import {VideoDialog} from './video-dialog';
 import {cleanGraph,parseProject,placeNode,project,removeItem,insertComponent,type Project} from '@/lib/studio/project';
 import {Collapsible,CollapsibleContent,CollapsibleTrigger} from '@/components/ui/collapsible';
 import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
@@ -38,10 +39,10 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  useEffect(()=>{if(sourceRequest){setTab('source');setPanel('library');}},[sourceRequest]);
  // On a phone the source drawer covers the canvas; close it so the build-up can be watched.
  const building=!!overlay;useEffect(()=>{if(building&&window.matchMedia('(max-width: 760px)').matches)setPanel('canvas');},[building]);
- const [mode,setMode]=useState<'compose'|'story'|'flow'>('flow'),[duration,setDuration]=useState(0),[step,setStep]=useState(0),[shareOpen,setShareOpen]=useState(false),[inserting,setInserting]=useState('');
+ const [mode,setMode]=useState<'compose'|'story'|'flow'>('flow'),[duration,setDuration]=useState(0),[step,setStep]=useState(0),[shareOpen,setShareOpen]=useState(false),[videoOpen,setVideoOpen]=useState(false),[inserting,setInserting]=useState('');
  const [tool,setTool]=useState<'select'|'pan'|'connect'>('select'),[settingsTab,setSettingsTab]=useState<SettingsTab>('canvas');
  const settingsOpener=useRef('editor-settings-toggle');
- const shareButton=useRef<HTMLButtonElement>(null),restoreCanvasFocus=useRef<{type:string;id:string}|null>(null);
+ const shareButton=useRef<HTMLButtonElement>(null),videoButton=useRef<HTMLButtonElement>(null),restoreCanvasFocus=useRef<{type:string;id:string}|null>(null);
  const entry=useRef({active,theme:pageTheme}),importedAppearance=useRef(false);
 
  const player=useRef<ReturnType<typeof mountStory>>(null);
@@ -101,11 +102,12 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  return <StudioControls theme={pageTheme}><section className={`diagram-studio page-${pageTheme} mode-${mode}${p.dark?' canvas-dark':''}`} data-palette={p.componentPalette} style={{'--canvas-bg':colors.background,'--diagram-ink':colors.ink,'--diagram-accent':colors.accent} as CSSProperties} aria-label="Diagram studio">
   <style>{playerCss}</style>
   <ShareDialog open={shareOpen} onOpenChange={setShareOpen} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={shareButton}/>
+  <VideoDialog open={videoOpen} onOpenChange={setVideoOpen} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={videoButton}/>
   <div className="editor-header"><Brand dark={pageTheme==='dark'}/>
    <div className="editor-document"><Input aria-label="Diagram title" value={a.title} maxLength={100} onChange={e=>commit({...p,architecture:{...a,title:e.target.value||'Untitled diagram'}},'title')}/><span className="editor-save-dot" title={saved?'Your canvas':'Unsaved edits — save from Project'} aria-label={saved?'Your canvas':'Unsaved edits'} data-saved={saved}/></div>
    <label className="editor-mode-menu"><span className="sr-only">Studio mode</span><StudioSelect aria-label="Studio mode" value={mode} onValueChange={value=>changeMode(value as typeof mode)}><option value="compose">Compose</option><option value="story">Story</option><option value="flow">Full flow</option></StudioSelect></label>
    <div className="editor-header-actions">
-    <div className="editor-downloads" role="group" aria-label="Download diagram"><span>Download</span>{(['svg','png','html'] as const).map(kind=><button key={kind} disabled={exporting||!!drawing.error||!a.nodes.length} onClick={()=>void exportFile(kind)}><ArrowDownToLine size={14}/>{kind==='html'?'Animation':kind.toUpperCase()}</button>)}</div>
+    <div className="editor-downloads" role="group" aria-label="Download diagram"><span>Download</span>{(['svg','png','html'] as const).map(kind=><button key={kind} disabled={exporting||!!drawing.error||!a.nodes.length} onClick={()=>void exportFile(kind)}><ArrowDownToLine size={14}/>{kind==='html'?'Animation':kind.toUpperCase()}</button>)}<button ref={videoButton} disabled={exporting||!!drawing.error||!a.nodes.length} onClick={()=>setVideoOpen(true)}><Clapperboard size={14}/>Video</button></div>
     <Button ref={shareButton} className="editor-primary editor-share-button" disabled={!a.nodes.length||!!drawing.error} onClick={()=>setShareOpen(true)}>Share ↗</Button>
     <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}><DropdownMenuTrigger asChild><button className="editor-secondary editor-project-menu" aria-label="Project menu"><span>Project</span><ChevronDown size={14}/></button></DropdownMenuTrigger><DropdownMenuContent align="end" className={`editor-project-popover ${pageTheme==='dark'?'is-dark':''}`}>
      <DropdownMenuItem onSelect={()=>void exportFile('project')}><FileJson size={16}/>Save editable project</DropdownMenuItem>

@@ -1,0 +1,362 @@
+{
+ "date": "2026-09-27T22:23:59.869Z",
+ "base": "http://127.0.0.1:8787",
+ "example": "deno",
+ "environment": {
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.0.0 Safari/537.36",
+  "webcodecs": true,
+  "hardwareConcurrency": 4,
+  "codecs": {
+   "avc1.640028": false,
+   "avc1.4d0028": false,
+   "avc1.420028": false,
+   "vp09.00.41.08": true,
+   "av01.0.09M.08": true
+  }
+ },
+ "results": [
+  {
+   "format": "mp4",
+   "preset": "16:9",
+   "codec": "vp09.00.41.08",
+   "realtime": false,
+   "width": 1920,
+   "height": 1080,
+   "fps": 30,
+   "frames": 974,
+   "duration": 32.467,
+   "ms": 36633,
+   "realtimeFactor": 0.89,
+   "bytes": 11096262,
+   "mb": 10.58,
+   "fileHash": "d90af7e8",
+   "stats": {
+    "snapshots": 276,
+    "setupMs": 158,
+    "renderMs": 18628,
+    "encodeWaitMs": 8162
+   },
+   "check": {
+    "duration": 32.466667,
+    "videoWidth": 1920,
+    "videoHeight": 1080,
+    "decodedTitle": {
+     "mean": 44.7,
+     "stddev": 21.8
+    },
+    "decodedMid": {
+     "mean": 243.7,
+     "stddev": 15.9
+    },
+    "decodedEnd": {
+     "mean": 41.7,
+     "stddev": 14.1
+    }
+   }
+  },
+  {
+   "format": "mp4",
+   "preset": "1:1",
+   "codec": "vp09.00.41.08",
+   "realtime": false,
+   "width": 1080,
+   "height": 1080,
+   "fps": 30,
+   "frames": 974,
+   "duration": 32.467,
+   "ms": 31834,
+   "realtimeFactor": 1.02,
+   "bytes": 7901084,
+   "mb": 7.54,
+   "fileHash": "6c50dd93",
+   "stats": {
+    "snapshots": 276,
+    "setupMs": 70,
+    "renderMs": 15993,
+    "encodeWaitMs": 6440
+   },
+   "check": {
+    "duration": 32.466667,
+    "videoWidth": 1080,
+    "videoHeight": 1080,
+    "decodedTitle": {
+     "mean": 44.1,
+     "stddev": 32.7
+    },
+    "decodedMid": {
+     "mean": 240.3,
+     "stddev": 25.8
+    },
+    "decodedEnd": {
+     "mean": 38.6,
+     "stddev": 17.6
+    }
+   }
+  },
+  {
+   "format": "mp4",
+   "preset": "4:5",
+   "codec": "vp09.00.41.08",
+   "realtime": false,
+   "width": 1080,
+   "height": 1350,
+   "fps": 30,
+   "frames": 974,
+   "duration": 32.467,
+   "ms": 30531,
+   "realtimeFactor": 1.06,
+   "bytes": 9574421,
+   "mb": 9.13,
+   "fileHash": "38027ffc",
+   "stats": {
+    "snapshots": 277,
+    "setupMs": 60,
+    "renderMs": 15479,
+    "encodeWaitMs": 7181
+   },
+   "check": {
+    "duration": 32.466667,
+    "videoWidth": 1080,
+    "videoHeight": 1350,
+    "decodedTitle": {
+     "mean": 45.4,
+     "stddev": 34
+    },
+    "decodedMid": {
+     "mean": 240.6,
+     "stddev": 25.4
+    },
+    "decodedEnd": {
+     "mean": 39.3,
+     "stddev": 17.3
+    }
+   }
+  },
+  {
+   "format": "mp4",
+   "preset": "9:16",
+   "codec": "vp09.00.41.08",
+   "realtime": false,
+   "width": 1080,
+   "height": 1920,
+   "fps": 30,
+   "frames": 974,
+   "duration": 32.467,
+   "ms": 37912,
+   "realtimeFactor": 0.86,
+   "bytes": 12798728,
+   "mb": 12.21,
+   "fileHash": "2ea299f7",
+   "stats": {
+    "snapshots": 278,
+    "setupMs": 60,
+    "renderMs": 19557,
+    "encodeWaitMs": 8221
+   },
+   "check": {
+    "duration": 32.466667,
+    "videoWidth": 1080,
+    "videoHeight": 1920,
+    "decodedTitle": {
+     "mean": 44,
+     "stddev": 28.2
+    },
+    "decodedMid": {
+     "mean": 238.9,
+     "stddev": 27.7
+    },
+    "decodedEnd": {
+     "mean": 39.7,
+     "stddev": 14.2
+    }
+   }
+  },
+  {
+   "format": "mp4",
+   "preset": "16:9",
+   "codec": "vp09.00.41.08",
+   "realtime": false,
+   "width": 1920,
+   "height": 1080,
+   "fps": 24,
+   "frames": 779,
+   "duration": 32.458,
+   "ms": 28376,
+   "realtimeFactor": 1.14,
+   "bytes": 9440276,
+   "mb": 9,
+   "fileHash": "a8a0b53b",
+   "stats": {
+    "snapshots": 222,
+    "setupMs": 71,
+    "renderMs": 14157,
+    "encodeWaitMs": 6194
+   },
+   "check": {
+    "duration": 32.458333,
+    "videoWidth": 1920,
+    "videoHeight": 1080,
+    "decodedTitle": {
+     "mean": 44.9,
+     "stddev": 21.8
+    },
+    "decodedMid": {
+     "mean": 243.7,
+     "stddev": 15.9
+    },
+    "decodedEnd": {
+     "mean": 41.7,
+     "stddev": 14.1
+    }
+   }
+  },
+  {
+   "format": "gif",
+   "preset": "16:9",
+   "codec": "gif",
+   "realtime": false,
+   "width": 854,
+   "height": 480,
+   "fps": 12,
+   "frames": 389,
+   "duration": 32.417,
+   "ms": 10991,
+   "realtimeFactor": 2.95,
+   "bytes": 2114145,
+   "mb": 2.02,
+   "fileHash": "824e325e",
+   "stats": {
+    "snapshots": 123
+   },
+   "check": {
+    "naturalWidth": 854,
+    "naturalHeight": 480
+   }
+  },
+  {
+   "format": "gif",
+   "preset": "1:1",
+   "codec": "gif",
+   "realtime": false,
+   "width": 480,
+   "height": 480,
+   "fps": 12,
+   "frames": 389,
+   "duration": 32.417,
+   "ms": 10283,
+   "realtimeFactor": 3.15,
+   "bytes": 1723449,
+   "mb": 1.64,
+   "fileHash": "f1c8d14b",
+   "stats": {
+    "snapshots": 121
+   },
+   "check": {
+    "naturalWidth": 480,
+    "naturalHeight": 480
+   }
+  },
+  {
+   "format": "gif",
+   "preset": "4:5",
+   "codec": "gif",
+   "realtime": false,
+   "width": 480,
+   "height": 600,
+   "fps": 12,
+   "frames": 389,
+   "duration": 32.417,
+   "ms": 9670,
+   "realtimeFactor": 3.35,
+   "bytes": 2009772,
+   "mb": 1.92,
+   "fileHash": "bb5eff20",
+   "stats": {
+    "snapshots": 121
+   },
+   "check": {
+    "naturalWidth": 480,
+    "naturalHeight": 600
+   }
+  },
+  {
+   "format": "gif",
+   "preset": "9:16",
+   "codec": "gif",
+   "realtime": false,
+   "width": 480,
+   "height": 854,
+   "fps": 12,
+   "frames": 389,
+   "duration": 32.417,
+   "ms": 10289,
+   "realtimeFactor": 3.15,
+   "bytes": 2654141,
+   "mb": 2.53,
+   "fileHash": "98a5fbc3",
+   "stats": {
+    "snapshots": 122
+   },
+   "check": {
+    "naturalWidth": 480,
+    "naturalHeight": 854
+   }
+  }
+ ],
+ "determinism": [
+  {
+   "format": "mp4",
+   "preset": "16:9",
+   "frames": 974,
+   "identicalFrames": true,
+   "firstDiff": null,
+   "identicalFileBytes": false,
+   "frameSetHash": "23be233bc271bbef"
+  },
+  {
+   "format": "gif",
+   "preset": "9:16",
+   "frames": 389,
+   "identicalFrames": true,
+   "firstDiff": null,
+   "identicalFileBytes": true,
+   "frameSetHash": "e08ed3a4af6aae50"
+  }
+ ],
+ "fallback": {
+  "format": "mp4",
+  "preset": "16:9",
+  "codec": "webm (MediaRecorder)",
+  "realtime": true,
+  "width": 640,
+  "height": 360,
+  "fps": 30,
+  "frames": 974,
+  "duration": 32.467,
+  "ms": 32769,
+  "realtimeFactor": 0.99,
+  "bytes": 542204,
+  "mb": 0.52,
+  "fileHash": "554b6aa5",
+  "stats": {
+   "snapshots": 97
+  },
+  "check": {
+   "duration": 29.889404,
+   "videoWidth": 640,
+   "videoHeight": 360,
+   "decodedTitle": {
+    "mean": 45.5,
+    "stddev": 22.6
+   },
+   "decodedMid": {
+    "mean": 245.7,
+    "stddev": 11.3
+   },
+   "decodedEnd": {
+    "mean": 246.3,
+    "stddev": 12.9
+   }
+  }
+ }
+}

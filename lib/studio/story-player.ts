@@ -183,7 +183,9 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         expand.tabIndex = needed ? 0 : -1;
         expand.setAttribute('aria-hidden', String(!needed));
     }
-    let packetFor = '', cameraMoving = true, paintTime = -1;
+    // Scripted: the video exporter owns the clock, so rAF never advances or repaints and reduced motion is not applied to the file.
+    let packetFor = '', cameraMoving = true, paintTime = -1, scripted = false;
+    const still = () => reduce.matches && !scripted;
     const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
     const signal = () => onUpdate?.({ time, duration: total, mode, playing, step });
     function paint(dt = 0) {
@@ -195,7 +197,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             i = sequence.length - 1;
         const t = timings[i], id = sequence[i], node = nodes.get(id), connect = !!t && time >= t.read && !complete && i < sequence.length - 1, isStory = mode === 'story', past = new Set(sequence.slice(0, i));
         step = i;
-        nodeEls.forEach((el, nid) => { const visible = !isStory || complete || past.has(nid) || nid === id, now = nid === id; el.classList.toggle('journey-current', mode !== 'compose' && now && !connect && !complete); el.style.opacity = visible ? (isStory && !complete && !now && config.focus ? '.32' : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); el.tabIndex = visible ? 0 : -1; if (isStory && now && !complete && !reduce.matches) {
+        nodeEls.forEach((el, nid) => { const visible = !isStory || complete || past.has(nid) || nid === id, now = nid === id; el.classList.toggle('journey-current', mode !== 'compose' && now && !connect && !complete); el.style.opacity = visible ? (isStory && !complete && !now && config.focus ? '.32' : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); el.tabIndex = visible ? 0 : -1; if (isStory && now && !complete && !still()) {
             const k = clamp((time - t.start) / .55, 0, 1);
             el.style.opacity = String(1 - (1 - k) ** 3);
         } });
@@ -218,14 +220,14 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             }
             packet.setAttribute('transform', `translate(${point.x} ${point.y})`);
         }
-        packet.style.opacity = connect && mode !== 'compose' && !reduce.matches ? '1' : '0';
+        packet.style.opacity = connect && mode !== 'compose' && !still() ? '1' : '0';
         const box = host.getBoundingClientRect(), target = [...base];
         if (isStory && config.focus && !complete && node) {
             const subject = point || node;
             const ratio = Math.max(.5, box.width / Math.max(1, box.height)), h = 430, w = Math.max(360, h * ratio);
             target.splice(0, 4, subject.x - w / 2, subject.y - h * (point ? .5 : .43), w, h);
         }
-        const ease = reduce.matches || !dt ? 1 : 1 - Math.exp(-dt * 9);
+        const ease = still() || !dt ? 1 : 1 - Math.exp(-dt * 9);
         for (let j = 0; j < 4; j++)
             view[j] += (target[j] - view[j]) * ease;
         svg.setAttribute('viewBox', view.join(' '));
@@ -257,17 +259,17 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
                 const instant = !!previewId || !playing;
                 popup.dataset.instant = String(instant);
                 arrival?.cancel();
-                if (!instant && !reduce.matches) arrival = popup.animate([{opacity:0,transform:'translateY(5px) scale(.985)',filter:'blur(2px)'},{opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}],{duration:190,easing:'cubic-bezier(.23,1,.32,1)'});
+                if (!instant && !still()) arrival = popup.animate([{opacity:0,transform:'translateY(5px) scale(.985)',filter:'blur(2px)'},{opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}],{duration:190,easing:'cubic-bezier(.23,1,.32,1)'});
                 anchorDirty = true;
             }
             if (anchorDirty || anchoredId !== detail.id || cameraMoving) positionDetails(detail.id);
         }
         try {
-            svg.setCurrentTime(reduce.matches || mode === 'compose' ? .35 : time);
+            svg.setCurrentTime(still() || mode === 'compose' ? .35 : time);
         }
         catch { }
     }
-    function tick(now: number) { const dt = last ? Math.min((now - last) / 1000, .06) : 0; last = now; if (playing && !document.hidden && !hidden && total && mode !== 'compose') {
+    function tick(now: number) { if (scripted) return; const dt = last ? Math.min((now - last) / 1000, .06) : 0; last = now; if (playing && !document.hidden && !hidden && total && mode !== 'compose') {
         time += dt * config.speed;
         if (time >= total) {
             if (mode === 'flow') {
@@ -297,19 +299,20 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         lastNotify = now;
         signal();
     } frame = requestAnimationFrame(tick); }
-    const visibility = () => last = 0, motion = () => { if (reduce.matches)
+    const visibility = () => last = 0, motion = () => { if (scripted) return; if (reduce.matches)
         playing = false; paint(); signal(); };
     document.addEventListener('visibilitychange', visibility);
     reduce.addEventListener('change', motion);
     const observer = new IntersectionObserver(es => { hidden = !es[0].isIntersecting; last = 0; });
     observer.observe(host);
     let resizeFrame = 0;
-    const reposition = () => { anchorDirty = true; paint(); };
+    const reposition = () => { if (scripted) return; anchorDirty = true; paint(); };
     scrollSurface?.addEventListener('scroll', reposition, {passive:true});
     const resize = new ResizeObserver(() => {
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
-            if (disposed) return;
+            // A scripted clock owns every paint: an async resize repaint (dt=0 snaps the camera) would make frames depend on timing.
+            if (disposed || scripted) return;
             anchorDirty = true;
             dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
             paint(); measureDetails();
@@ -320,7 +323,8 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     paint();
     signal();
     frame = requestAnimationFrame(tick);
-    return { play(value: boolean) { if (expanded) resetDetails(); playing = value && !!total; signal(); }, seek(value: number) { resetDetails(); time = clamp(value, 0, total); playing = false; paint(); signal(); }, step(direction: number) { resetDetails(); if (timings.length) {
+    return { /** Paints exactly `value` (player seconds), easing the camera by `dt` as live playback would; stops the live clock for good. */
+        renderAt(value: number, dt = 0) { if (!scripted) { scripted = true; cancelAnimationFrame(frame); resetDetails(); } playing = false; time = clamp(value, 0, total); paint(dt); return { duration: total, step, complete: time >= total }; }, play(value: boolean) { if (expanded) resetDetails(); playing = value && !!total; signal(); }, seek(value: number) { resetDetails(); time = clamp(value, 0, total); playing = false; paint(); signal(); }, step(direction: number) { resetDetails(); if (timings.length) {
             time = timings[clamp(step + direction, 0, timings.length - 1)].reveal + .1;
             playing = false;
             paint();
