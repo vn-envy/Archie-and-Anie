@@ -38,8 +38,10 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  const [selection,setSelection]=useState<Selection>(null),[tab,setTab]=useState<'source'|'components'|'steps'>('source'),[query,setQuery]=useState(''),[group,setGroup]=useState('all'),[panel,setPanel]=useState<'canvas'|'library'|'properties'>('canvas'),[playing,setPlaying]=useState(true),[time,setTime]=useState(0),[zoom,setZoom]=useState(1),[connecting,setConnecting]=useState(''),[error,setError]=useState(''),[exporting,setExporting]=useState(false),[exportOpen,setExportOpen]=useState(false),[saved,setSaved]=useState(true);
  useEffect(()=>{if(sourceRequest){setTab('source');setPanel('library');}},[sourceRequest]);
  // On a phone the source drawer covers the canvas; close it so the build-up can be watched.
- const building=!!overlay;useEffect(()=>{if(building&&window.matchMedia('(max-width: 760px)').matches)setPanel('canvas');},[building]);
- const [mode,setMode]=useState<'compose'|'story'|'flow'>('flow'),[duration,setDuration]=useState(0),[step,setStep]=useState(0),[shareOpen,setShareOpen]=useState(false),[videoOpen,setVideoOpen]=useState(false),[inserting,setInserting]=useState('');
+ // Adjusted during render when the build starts, React's pattern for state that follows a prop.
+ const building=!!overlay,[wasBuilding,setWasBuilding]=useState(false);
+ if(building!==wasBuilding){setWasBuilding(building);if(building&&typeof window!=='undefined'&&window.matchMedia('(max-width: 760px)').matches)setPanel('canvas');}
+ const [mode,setMode]=useState<'compose'|'story'|'flow'>('flow'),[duration,setDuration]=useState(0),[step,setStep]=useState(0),[shareOpen,setShareOpen]=useState(false),[videoOpen,setVideoOpen]=useState(false),[videoPreset,setVideoPreset]=useState<{format:'mp4'|'gif';preset:'16:9'|'1:1'|'4:5'|'9:16'}|undefined>(),[inserting,setInserting]=useState('');
  const [tool,setTool]=useState<'select'|'pan'|'connect'>('select'),[settingsTab,setSettingsTab]=useState<SettingsTab>('canvas');
  const settingsOpener=useRef('editor-settings-toggle');
  const shareButton=useRef<HTMLButtonElement>(null),videoButton=useRef<HTMLButtonElement>(null),restoreCanvasFocus=useRef<{type:string;id:string}|null>(null);
@@ -101,8 +103,11 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  const editingFlow=mode==='compose'?<label>Editing flow<StudioSelect aria-label="Selected flow" value={flow?.id||''} onValueChange={value=>{commit({...p,flowId:value});setTime(0);}}>{a.flows.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}{!a.flows.length&&<option value="">Connect components to create a flow</option>}</StudioSelect></label>:null;
  return <StudioControls theme={pageTheme}><section className={`diagram-studio page-${pageTheme} mode-${mode}${p.dark?' canvas-dark':''}`} data-palette={p.componentPalette} style={{'--canvas-bg':colors.background,'--diagram-ink':colors.ink,'--diagram-accent':colors.accent} as CSSProperties} aria-label="Diagram studio">
   <style>{playerCss}</style>
-  <ShareDialog open={shareOpen} onOpenChange={setShareOpen} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={shareButton}/>
-  <VideoDialog open={videoOpen} onOpenChange={setVideoOpen} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={videoButton}/>
+  <ShareDialog open={shareOpen} onOpenChange={setShareOpen} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={shareButton} video={{label:'Video for this network',run:network=>{
+  // Each feed's native shape: X plays 16:9, LinkedIn's feed favours 4:5, a README takes a GIF, and
+  // everything else (Stories, Reels, Shorts) is vertical.
+  setVideoPreset(network==='x'?{format:'mp4',preset:'16:9'}:network==='linkedin'?{format:'mp4',preset:'4:5'}:network==='readme'?{format:'gif',preset:'16:9'}:{format:'mp4',preset:'9:16'});setShareOpen(false);setVideoOpen(true);}}}/>
+  <VideoDialog key={videoPreset?`${videoPreset.format}-${videoPreset.preset}`:'default'} initial={videoPreset} open={videoOpen} onOpenChange={v=>{setVideoOpen(v);if(!v)setVideoPreset(undefined);}} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={videoButton}/>
   <div className="editor-header"><Brand dark={pageTheme==='dark'}/>
    <div className="editor-document"><Input aria-label="Diagram title" value={a.title} maxLength={100} onChange={e=>commit({...p,architecture:{...a,title:e.target.value||'Untitled diagram'}},'title')}/><span className="editor-save-dot" title={saved?'Your canvas':'Unsaved edits — save from Project'} aria-label={saved?'Your canvas':'Unsaved edits'} data-saved={saved}/></div>
    <label className="editor-mode-menu"><span className="sr-only">Studio mode</span><StudioSelect aria-label="Studio mode" value={mode} onValueChange={value=>changeMode(value as typeof mode)}><option value="compose">Compose</option><option value="story">Story</option><option value="flow">Full flow</option></StudioSelect></label>

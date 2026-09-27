@@ -8,8 +8,9 @@ import './video-dialog.css';
 
 const presets:[VideoPreset,string][]=[['16:9','Landscape'],['1:1','Square'],['4:5','Portrait'],['9:16','Vertical']];
 /** One entry point for MP4/GIF. The encoder module is imported on demand so it never reaches the Worker bundle. */
-export function VideoDialog({open,onOpenChange,project,dark,triggerRef}:{open:boolean;onOpenChange:(v:boolean)=>void;project:Project;dark:boolean;triggerRef?:RefObject<HTMLButtonElement|null>}){
- const [format,setFormat]=useState<VideoFormat>('mp4'),[preset,setPreset]=useState<VideoPreset>('16:9'),[progress,setProgress]=useState<number|null>(null),[note,setNote]=useState(''),[error,setError]=useState('');
+/** `initial` is the format and preset a share kit asks for (per network); the viewer can still change them. */
+export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial}:{open:boolean;onOpenChange:(v:boolean)=>void;project:Project;dark:boolean;triggerRef?:RefObject<HTMLButtonElement|null>;initial?:{format:VideoFormat;preset:VideoPreset}}){
+ const [format,setFormat]=useState<VideoFormat>(initial?.format??'mp4'),[preset,setPreset]=useState<VideoPreset>(initial?.preset??'16:9'),[progress,setProgress]=useState<number|null>(null),[note,setNote]=useState(''),[error,setError]=useState('');
  const job=useRef<AbortController|null>(null);
  useEffect(()=>()=>job.current?.abort(),[]);
  function close(v:boolean){if(!v)job.current?.abort();onOpenChange(v);}
