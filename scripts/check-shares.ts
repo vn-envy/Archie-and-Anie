@@ -62,6 +62,10 @@ pass();
 // The full page may only be framed by the site; the embed player by anyone, and it says so in CSP.
 assert.match(page.headers.get('content-security-policy') || '', /frame-ancestors 'self'/);
 assert.equal(page.headers.get('x-frame-options'), 'DENY');
+// The /e exclusion in next.config.ts must not open the homepage (studio and wallet) to framing.
+const home = await fetch(`${base}/`);
+assert.equal(home.headers.get('x-frame-options'), 'DENY', 'homepage must not be frameable');
+assert.match(home.headers.get('content-security-policy') || '', /frame-ancestors 'none'/);
 assert.match(html, /<link rel="alternate" type="application\/json\+oembed" href="[^"]+\/api\/oembed\?url=/);
 assert.match(html, /og:site_name/);
 assert.match(html, /twitter:description/);
