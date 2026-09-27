@@ -26,7 +26,9 @@ if(verbose)for(const r of rows)console.log(`${r.prohibited?'âœ—':r.acceptable?'â
 const agreement:{project:string;label:string;shipped:string;resolved:string;status:string}[]=[];
 for(const f of readdirSync('public/examples').filter(f=>f.endsWith('.json')&&f!=='deno.json')){
  const {architecture:a}=JSON.parse(readFileSync(`public/examples/${f}`,'utf8'));
- for(const n of a?.nodes??[]){if(!n.icon)continue;const r:IconResolution=resolveIcon({label:n.label,description:n.description,kind:n.kind});agreement.push({project:f.replace('.json',''),label:n.label,shipped:n.icon,resolved:r.icon,status:r.status});}
+ // Document context stands in for the domain an extractor states per concept.
+ const context=[a?.title,a?.summary,...(a?.nodes??[]).map((n:{label:string})=>n.label)].join(' ');
+ for(const n of a?.nodes??[]){if(!n.icon)continue;const r:IconResolution=resolveIcon({label:n.label,description:n.description,kind:n.kind,context});agreement.push({project:f.replace('.json',''),label:n.label,shipped:n.icon,resolved:r.icon,status:r.status});}
 }
 const agree=(xs:typeof agreement)=>({nodes:xs.length,same:xs.filter(x=>x.shipped===x.resolved).length,exact:xs.filter(x=>x.status==='exact').length,exactSame:xs.filter(x=>x.status==='exact'&&x.shipped===x.resolved).length,review:xs.filter(x=>x.status==='needs-review').length,generic:xs.filter(x=>x.status==='generic').length});
 const summary={thresholds:THRESHOLDS,traps:bySplit,examples:{all:agree(agreement),v3:agree(agreement.filter(x=>x.project.startsWith('v3-')))}};

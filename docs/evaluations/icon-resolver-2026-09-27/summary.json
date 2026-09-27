@@ -1,0 +1,43 @@
+{
+ "thresholds": {
+  "exact": 14,
+  "review": 12,
+  "margin": 0.18
+ },
+ "traps": {
+  "dev": {
+   "cases": 44,
+   "prohibited": 0,
+   "acceptable": 44,
+   "exact": 27,
+   "review": 2,
+   "generic": 15
+  },
+  "heldout": {
+   "cases": 22,
+   "prohibited": 0,
+   "acceptable": 20,
+   "exact": 17,
+   "review": 0,
+   "generic": 5
+  }
+ },
+ "examples": {
+  "all": {
+   "nodes": 204,
+   "same": 89,
+   "exact": 152,
+   "exactSame": 76,
+   "review": 39,
+   "generic": 13
+  },
+  "v3": {
+   "nodes": 63,
+   "same": 44,
+   "exact": 49,
+   "exactSame": 37,
+   "review": 13,
+   "generic": 1
+  }
+ }
+}

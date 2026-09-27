@@ -51,3 +51,6 @@ next-env.d.ts
 # Python caches from the offline experiment tooling.
 __pycache__/
 *.pyc
+
+# Agent worktrees created by Claude Code sessions.
+/.claude/worktrees/

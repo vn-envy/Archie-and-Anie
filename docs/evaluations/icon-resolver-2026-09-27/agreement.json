@@ -1,0 +1,1430 @@
+[
+ {
+  "project": "cluster-pipeline",
+  "label": "API Gateway",
+  "shipped": "gateway",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "cluster-pipeline",
+  "label": "Worker",
+  "shipped": "worker",
+  "resolved": "worker",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Dify Dashboard",
+  "shipped": "dashboard",
+  "resolved": "dashboard",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Workflow Canvas",
+  "shipped": "editor",
+  "resolved": "pipeline",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Prompt IDE",
+  "shipped": "compare",
+  "resolved": "client",
+  "status": "generic"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Model Integration",
+  "shipped": "bridge",
+  "resolved": "model",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-ai",
+  "label": "RAG Pipeline",
+  "shipped": "retrieval",
+  "resolved": "retrieval",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Agent Runtime",
+  "shipped": "runtime",
+  "resolved": "runtime",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Built-in Tools",
+  "shipped": "plugin",
+  "resolved": "tool",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ai",
+  "label": "LLMOps",
+  "shipped": "dashboard",
+  "resolved": "sink",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-ai",
+  "label": "Backend-as-a-Service API",
+  "shipped": "gateway",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ai",
+  "label": "External LLM Providers",
+  "shipped": "model",
+  "resolved": "model",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Nginx Gateway",
+  "shipped": "gateway",
+  "resolved": "load_balancer",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Dify Web Frontend",
+  "shipped": "client",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Dify API Service",
+  "shipped": "service",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Certbot SSL Container",
+  "shipped": "encryption",
+  "resolved": "container",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "PostgreSQL / MySQL",
+  "shipped": "database",
+  "resolved": "database",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Redis Cache",
+  "shipped": "cache",
+  "resolved": "cache",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Celery Broker",
+  "shipped": "queue",
+  "resolved": "queue",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Vector Database",
+  "shipped": "database",
+  "resolved": "database",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "Object Storage",
+  "shipped": "storage",
+  "resolved": "storage",
+  "status": "exact"
+ },
+ {
+  "project": "dify-deployment",
+  "label": "OpenTelemetry Collector",
+  "shipped": "collector",
+  "resolved": "collector",
+  "status": "exact"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "Jobs API /v1/jobs/run",
+  "shipped": "gateway",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "pty mode",
+  "shipped": "runtime",
+  "resolved": "worker",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "stdio mode",
+  "shipped": "runtime",
+  "resolved": "camera_input",
+  "status": "exact"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "tmux lifecycle owner",
+  "shipped": "runtime",
+  "resolved": "worker",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "Output sanitizer",
+  "shipped": "transform",
+  "resolved": "audio_output",
+  "status": "exact"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "output.log",
+  "shipped": "storage",
+  "resolved": "audio_output",
+  "status": "exact"
+ },
+ {
+  "project": "dify-execution-flow",
+  "label": "stderr.log",
+  "shipped": "storage",
+  "resolved": "sink",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "BlockSelector",
+  "shipped": "component",
+  "resolved": "empty",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "BlockSelectorPanels",
+  "shipped": "component",
+  "resolved": "session",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "ToolPanel",
+  "shipped": "component",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "ToolBrowser",
+  "shipped": "component",
+  "resolved": "search",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "DataSources",
+  "shipped": "component",
+  "resolved": "filter",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "AllStartBlocks",
+  "shipped": "component",
+  "resolved": "start",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "Snippets",
+  "shipped": "component",
+  "resolved": "preview",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "PreviewCard",
+  "shipped": "tooltip",
+  "resolved": "preview",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "PreviewCardTrigger",
+  "shipped": "click",
+  "resolved": "start",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "PopoverTrigger (Dify UI)",
+  "shipped": "library",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "Dify UI popover API",
+  "shipped": "library",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "Canvas subscriptions",
+  "shipped": "observe",
+  "resolved": "subscription",
+  "status": "exact"
+ },
+ {
+  "project": "dify-frontend",
+  "label": "Remote marketplace",
+  "shipped": "external",
+  "resolved": "remote_control",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "shellctl server",
+  "shipped": "service",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "process runner",
+  "shipped": "worker",
+  "resolved": "batch",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-process",
+  "label": "sanitize-pty",
+  "shipped": "transform",
+  "resolved": "filter",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "runner-exit recorder",
+  "shipped": "worker",
+  "resolved": "database",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "internal implementations",
+  "shipped": "library",
+  "resolved": "service",
+  "status": "generic"
+ },
+ {
+  "project": "dify-process",
+  "label": "Landlock sandbox",
+  "shipped": "security",
+  "resolved": "sandbox",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "modernc.org/sqlite",
+  "shipped": "library",
+  "resolved": "database",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "tmux",
+  "shipped": "external",
+  "resolved": "runtime",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "snapshot endpoints",
+  "shipped": "service",
+  "resolved": "ingest",
+  "status": "exact"
+ },
+ {
+  "project": "dify-process",
+  "label": "Home filesystem",
+  "shipped": "storage",
+  "resolved": "undo",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-process",
+  "label": "output / stderr logs",
+  "shipped": "storage",
+  "resolved": "audio_output",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Block Selector",
+  "shipped": "component",
+  "resolved": "client",
+  "status": "generic"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Tab list",
+  "shipped": "navigation",
+  "resolved": "start",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Active panel",
+  "shipped": "component",
+  "resolved": "client",
+  "status": "generic"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Search field",
+  "shipped": "search",
+  "resolved": "search",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Block row",
+  "shipped": "component",
+  "resolved": "sourcing",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Single action row",
+  "shipped": "click",
+  "resolved": "upload",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Expandable group",
+  "shipped": "state",
+  "resolved": "start",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Compound row",
+  "shipped": "component",
+  "resolved": "mixer",
+  "status": "needs-review"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "PreviewCard root",
+  "shipped": "preview",
+  "resolved": "preview",
+  "status": "exact"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "PreviewCardTrigger",
+  "shipped": "tooltip",
+  "resolved": "client",
+  "status": "generic"
+ },
+ {
+  "project": "dify-ux-flow",
+  "label": "Preview card content",
+  "shipped": "component",
+  "resolved": "preview",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "Sync API proxy",
+  "shipped": "bridge",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "Async commands impl",
+  "shipped": "service",
+  "resolved": "cli",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "Reactive commands impl",
+  "shipped": "service",
+  "resolved": "cli",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "Command builder",
+  "shipped": "builder",
+  "resolved": "builder",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "Command model",
+  "shipped": "schema",
+  "resolved": "cli",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "RedisCodec",
+  "shipped": "transform",
+  "resolved": "audio_output",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "CommandEncoder",
+  "shipped": "encoder",
+  "resolved": "service",
+  "status": "generic"
+ },
+ {
+  "project": "lettuce",
+  "label": "CommandHandler FIFO",
+  "shipped": "queue",
+  "resolved": "queue",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "RedisStateMachine",
+  "shipped": "decoder",
+  "resolved": "service",
+  "status": "generic"
+ },
+ {
+  "project": "lettuce",
+  "label": "Cluster slot router",
+  "shipped": "gateway",
+  "resolved": "cluster",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "Broadcast aggregation",
+  "shipped": "fanout",
+  "resolved": "fanout",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "CommandExpiryWriter",
+  "shipped": "wait",
+  "resolved": "cli",
+  "status": "exact"
+ },
+ {
+  "project": "lettuce",
+  "label": "ConnectionWatchdog",
+  "shipped": "refresh",
+  "resolved": "pipeline",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "main() bootstrap",
+  "shipped": "builder",
+  "resolved": "service",
+  "status": "generic"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Configuration subsystem",
+  "shipped": "schema",
+  "resolved": "file_access",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Reload handler",
+  "shipped": "refresh",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Scrape discovery manager",
+  "shipped": "discovery",
+  "resolved": "discovery",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Discovery mechanisms",
+  "shipped": "plugin",
+  "resolved": "discovery",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Scrape manager",
+  "shipped": "scraper",
+  "resolved": "storage",
+  "status": "needs-review"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Scrape pool and loops",
+  "shipped": "worker",
+  "resolved": "cluster",
+  "status": "needs-review"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Fanout storage",
+  "shipped": "fanout",
+  "resolved": "fanout",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Local TSDB",
+  "shipped": "timeseries",
+  "resolved": "timeseries",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Remote storage",
+  "shipped": "sink",
+  "resolved": "remote_control",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "PromQL engine",
+  "shipped": "query",
+  "resolved": "query",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Rule manager",
+  "shipped": "scheduler",
+  "resolved": "alert",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Notifier",
+  "shipped": "alert",
+  "resolved": "alert",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Notifier discovery",
+  "shipped": "discovery",
+  "resolved": "discovery",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus-detailed",
+  "label": "Web UI and API",
+  "shipped": "dashboard",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "main() bootstrap",
+  "shipped": "builder",
+  "resolved": "service",
+  "status": "generic"
+ },
+ {
+  "project": "prometheus",
+  "label": "Configuration subsystem",
+  "shipped": "schema",
+  "resolved": "file_access",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Reload handler",
+  "shipped": "refresh",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Scrape discovery manager",
+  "shipped": "discovery",
+  "resolved": "discovery",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Discovery mechanisms",
+  "shipped": "plugin",
+  "resolved": "discovery",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Scrape manager",
+  "shipped": "scraper",
+  "resolved": "storage",
+  "status": "needs-review"
+ },
+ {
+  "project": "prometheus",
+  "label": "Scrape pool and loops",
+  "shipped": "worker",
+  "resolved": "cluster",
+  "status": "needs-review"
+ },
+ {
+  "project": "prometheus",
+  "label": "Fanout storage",
+  "shipped": "fanout",
+  "resolved": "fanout",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Local TSDB",
+  "shipped": "timeseries",
+  "resolved": "timeseries",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Remote storage",
+  "shipped": "sink",
+  "resolved": "remote_control",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "PromQL engine",
+  "shipped": "query",
+  "resolved": "query",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Rule manager",
+  "shipped": "scheduler",
+  "resolved": "alert",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Notifier",
+  "shipped": "alert",
+  "resolved": "alert",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Notifier discovery",
+  "shipped": "discovery",
+  "resolved": "discovery",
+  "status": "exact"
+ },
+ {
+  "project": "prometheus",
+  "label": "Web UI and API",
+  "shipped": "dashboard",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "VS Code plugin",
+  "shipped": "plugin",
+  "resolved": "plugin",
+  "status": "exact"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "rust-analyzer server",
+  "shipped": "gateway",
+  "resolved": "service",
+  "status": "generic"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "ide feature layer",
+  "shipped": "service",
+  "resolved": "compositor",
+  "status": "needs-review"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "hir semantic model",
+  "shipped": "service",
+  "resolved": "model",
+  "status": "exact"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "base-db input layer",
+  "shipped": "database",
+  "resolved": "query",
+  "status": "exact"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "syntax trees",
+  "shipped": "library",
+  "resolved": "search_tree",
+  "status": "needs-review"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "Recursive descent parser",
+  "shipped": "library",
+  "resolved": "stream",
+  "status": "needs-review"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "Project loading",
+  "shipped": "cli",
+  "resolved": "media",
+  "status": "exact"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "Cargo",
+  "shipped": "external",
+  "resolved": "air_freight",
+  "status": "exact"
+ },
+ {
+  "project": "rust-analyzer",
+  "label": "proc-macro server",
+  "shipped": "compiler",
+  "resolved": "library",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "Tauri Core",
+  "shipped": "builder",
+  "resolved": "gateway",
+  "status": "needs-review"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "tauri-runtime",
+  "shipped": "bridge",
+  "resolved": "runtime",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "tauri-runtime-wry",
+  "shipped": "bridge",
+  "resolved": "runtime",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "WRY",
+  "shipped": "library",
+  "resolved": "library",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "TAO",
+  "shipped": "library",
+  "resolved": "library",
+  "status": "needs-review"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "OS Webview",
+  "shipped": "runtime",
+  "resolved": "queue",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "@tauri-apps/api",
+  "shipped": "library",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "tauri-macros",
+  "shipped": "compiler",
+  "resolved": "compiler",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "tauri-codegen",
+  "shipped": "compiler",
+  "resolved": "compiler",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "tauri-cli",
+  "shipped": "cli",
+  "resolved": "cli",
+  "status": "exact"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "Tauri Bundler",
+  "shipped": "pipeline",
+  "resolved": "library",
+  "status": "needs-review"
+ },
+ {
+  "project": "tauri-detailed",
+  "label": "Update Server",
+  "shipped": "external",
+  "resolved": "external",
+  "status": "generic"
+ },
+ {
+  "project": "tauri",
+  "label": "Tauri Core",
+  "shipped": "builder",
+  "resolved": "gateway",
+  "status": "needs-review"
+ },
+ {
+  "project": "tauri",
+  "label": "tauri-runtime",
+  "shipped": "bridge",
+  "resolved": "runtime",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "tauri-runtime-wry",
+  "shipped": "bridge",
+  "resolved": "runtime",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "WRY",
+  "shipped": "library",
+  "resolved": "library",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "TAO",
+  "shipped": "library",
+  "resolved": "library",
+  "status": "needs-review"
+ },
+ {
+  "project": "tauri",
+  "label": "OS Webview",
+  "shipped": "runtime",
+  "resolved": "queue",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "@tauri-apps/api",
+  "shipped": "library",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "tauri-macros",
+  "shipped": "compiler",
+  "resolved": "compiler",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "tauri-codegen",
+  "shipped": "compiler",
+  "resolved": "compiler",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "tauri-cli",
+  "shipped": "cli",
+  "resolved": "cli",
+  "status": "exact"
+ },
+ {
+  "project": "tauri",
+  "label": "Tauri Bundler",
+  "shipped": "pipeline",
+  "resolved": "library",
+  "status": "needs-review"
+ },
+ {
+  "project": "tauri",
+  "label": "Update Server",
+  "shipped": "external",
+  "resolved": "external",
+  "status": "generic"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Powder-bed fusion machine",
+  "shipped": "powder_bed",
+  "resolved": "hopper",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Dimensional metrology",
+  "shipped": "metrology",
+  "resolved": "metrology",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Goods-quality inspection",
+  "shipped": "quality",
+  "resolved": "quality",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Release decision",
+  "shipped": "decision",
+  "resolved": "decision",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Packaging",
+  "shipped": "packaging",
+  "resolved": "packaging",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Scrap bin",
+  "shipped": "scrap",
+  "resolved": "scrap",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Process sensors",
+  "shipped": "sensor",
+  "resolved": "sensor",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Telemetry collector",
+  "shipped": "collector",
+  "resolved": "collector",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Labeled training dataset",
+  "shipped": "dataset",
+  "resolved": "dataset",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Advisory defect model",
+  "shipped": "model",
+  "resolved": "model",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Model evaluation",
+  "shipped": "evaluate",
+  "resolved": "evaluate",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Human operator",
+  "shipped": "operator",
+  "resolved": "customer",
+  "status": "exact"
+ },
+ {
+  "project": "v3-01-plant-ai-quality",
+  "label": "Machine control panel",
+  "shipped": "control_panel",
+  "resolved": "control_panel",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Teacher",
+  "shipped": "lecture",
+  "resolved": "lecture",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Students",
+  "shipped": "team",
+  "resolved": "team",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Phenology concept card",
+  "shipped": "concept_card",
+  "resolved": "concept_card",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Tree field observation",
+  "shipped": "observation",
+  "resolved": "observation",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Leaf growth",
+  "shipped": "plant_growth",
+  "resolved": "plant_growth",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Thermometer",
+  "shipped": "thermometer",
+  "resolved": "thermometer",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Field notebook",
+  "shipped": "lab_notebook",
+  "resolved": "observation",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Class data entry",
+  "shipped": "ingest",
+  "resolved": "transform",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Phenology database",
+  "shipped": "database",
+  "resolved": "database",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Growth-temperature graph",
+  "shipped": "graph_curve",
+  "resolved": "graph_curve",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Class discussion",
+  "shipped": "discussion",
+  "resolved": "discussion",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Observation vs cause quiz",
+  "shipped": "quiz",
+  "resolved": "quiz",
+  "status": "exact"
+ },
+ {
+  "project": "v3-02-teacher-phenology",
+  "label": "Feedback loop",
+  "shipped": "feedback_loop",
+  "resolved": "feedback_loop",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Field sampling staff",
+  "shipped": "operator",
+  "resolved": "sample",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Labeled water samples",
+  "shipped": "test_tubes",
+  "resolved": "river",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Alkalinity titration",
+  "shipped": "titration",
+  "resolved": "titration",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Lab notebook records",
+  "shipped": "lab_notebook",
+  "resolved": "lab_notebook",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "USGS Water Data API",
+  "shipped": "external",
+  "resolved": "gateway",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Research ingestion service",
+  "shipped": "ingest",
+  "resolved": "collector",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Study dataset",
+  "shipped": "database",
+  "resolved": "merge",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Variable comparison graph",
+  "shipped": "graph_curve",
+  "resolved": "graph_curve",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Cautious finding",
+  "shipped": "finding",
+  "resolved": "finding",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Method and data citations",
+  "shipped": "citation",
+  "resolved": "citation",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Draft paper",
+  "shipped": "paper",
+  "resolved": "paper",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Peer review",
+  "shipped": "peer_review",
+  "resolved": "peer_review",
+  "status": "exact"
+ },
+ {
+  "project": "v3-03-researcher-water",
+  "label": "Paper revision",
+  "shipped": "retry",
+  "resolved": "paper",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "On-site fuel records",
+  "shipped": "burner",
+  "resolved": "observation",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Electricity invoices",
+  "shipped": "invoice",
+  "resolved": "invoice",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Freight activity records",
+  "shipped": "line_haul",
+  "resolved": "line_haul",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Emissions dataset",
+  "shipped": "dataset",
+  "resolved": "emissions",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Direct emissions calc",
+  "shipped": "emissions",
+  "resolved": "emissions",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Purchased-energy calc",
+  "shipped": "emissions",
+  "resolved": "emissions",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Value-chain calc",
+  "shipped": "emissions",
+  "resolved": "reasoning",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Board dashboard",
+  "shipped": "dashboard",
+  "resolved": "dashboard",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Reduction proposal",
+  "shipped": "budget",
+  "resolved": "step",
+  "status": "generic"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Board approval gate",
+  "shipped": "approval",
+  "resolved": "approval",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Solar installation",
+  "shipped": "solar_panel",
+  "resolved": "solar_panel",
+  "status": "exact"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Wind purchase option",
+  "shipped": "wind_turbine",
+  "resolved": "compare",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-04-sustainability-inventory",
+  "label": "Post-change forecast",
+  "shipped": "forecast",
+  "resolved": "forecast",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Crop field",
+  "shipped": "crop_field",
+  "resolved": "crop_field",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Warehouse inventory",
+  "shipped": "warehouse",
+  "resolved": "inventory",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Storefront",
+  "shipped": "storefront",
+  "resolved": "client",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Excess-stock records",
+  "shipped": "observation",
+  "resolved": "observation",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Operations review",
+  "shipped": "decision",
+  "resolved": "diff",
+  "status": "needs-review"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Food-rescue partner",
+  "shipped": "team",
+  "resolved": "team",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Compost operation",
+  "shipped": "decay",
+  "resolved": "decay",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Anaerobic digester",
+  "shipped": "reactor",
+  "resolved": "reactor",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Landfill",
+  "shipped": "landfill",
+  "resolved": "landfill",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Operations dashboard",
+  "shipped": "dashboard",
+  "resolved": "dashboard",
+  "status": "exact"
+ },
+ {
+  "project": "v3-05-ops-food-recovery",
+  "label": "Local operating plan",
+  "shipped": "plan",
+  "resolved": "gantt",
+  "status": "needs-review"
+ }
+]

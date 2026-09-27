@@ -18,7 +18,9 @@ import {KIND_OF_ROLE,type Role} from './model.ts';
 export type IconStatus='exact'|'needs-review'|'generic';
 export type IconCandidate={icon:IconId;score:number};
 export type IconResolution={icon:IconId;kind:Kind;status:IconStatus;score:number;margin:number;candidates:IconCandidate[];domain:Domain|null;reason:string};
-export type ConceptInput={label:string;description?:string;domain?:string;role?:Role;kind?:Kind;evidence?:string};
+/** `context` is document-level text (title, summary) used only to infer a domain when the concept
+ *  has none of its own; the concept's words alone decide the icon. */
+export type ConceptInput={label:string;description?:string;domain?:string;role?:Role;kind?:Kind;evidence?:string;context?:string};
 
 export const DOMAINS=['software','ai','business','finance','people','mind','health','education','science','physical','earth'] as const;
 export type Domain=(typeof DOMAINS)[number];
@@ -67,13 +69,14 @@ const groupsOf=new Map<IconId,Group[]>();
 for(const [g,ids] of Object.entries(iconGroups) as [Group,readonly IconId[]][])for(const id of ids)groupsOf.set(id,[...(groupsOf.get(id)??[]),g]);
 
 const STOP=new Set('a an the of for to and or in on at by with from into as is are be been use used using when this that its it their your you our via per each one two any all not no step when where which who what how than then there these those some such very more most also only just about over under between both e g i'.split(' '));
-/** Words too general to carry an icon's meaning: prepositions of time and place, and everyday
- *  verbs. Left in, "after lunch" drew Before / after and "phone-free work" drew a whiteboard. */
-const VAGUE=new Set('after before during while until across around through again within another other left right new old good main thing way part time day make get take keep go come work'.split(' '));
+/** Words too general to carry an icon's meaning: prepositions of time and place, everyday verbs,
+ *  and software's generic head nouns. Left in, "after lunch" drew Before / after, "phone-free
+ *  work" a whiteboard and "Login service" Service discovery. Service stays the generic fallback. */
+const VAGUE=new Set('after before during while until across around through again within another other left right new old good main thing way part time day make get take keep go come work service system module component'.split(' '));
 const stem=(w:string)=>w.length<=3?w:w.replace(/ies$/,'y').replace(/(ss)$/,'$1').replace(/([^su])s$/,'$1').replace(/(.{4,})ing$/,'$1').replace(/(.{4,})ed$/,'$1');
 export const words=(text:string)=>(text.toLowerCase().normalize('NFKD').replace(/[`'’]/g,'').match(/[a-z0-9]+/g)??[]).filter(w=>!STOP.has(w)&&!VAGUE.has(w)).map(stem);
 
-type Entry={id:IconId;terms:Map<string,number>;phrases:string[][];confusable:IconId[];size:number};
+type Entry={id:IconId;terms:Map<string,number>;phrases:string[][];confusable:IconId[];size:number;compound:Set<string>};
 let index:{entries:Entry[];idf:Map<string,number>}|null=null;
 /** Built once per isolate. Field weights: what the catalogue calls it and when to use it are the
  *  meaning; the artwork description (`object`) is the picture, so it counts for little. */
@@ -86,8 +89,12 @@ function build(){
   // Older entries carry their meaning in the catalogue only; isometry entries repeat guidance there.
   add(gd.useWhen?'':c.meaning,2);add(gd.object,0.6);
   const phrases=c.label.split('/').map(p=>words(p)).filter(p=>p.length);
+  // Words that name this component only inside a compound ("audio output", "remote control",
+  // "gradient descent", "air freight"): alone they mean something else.
+  const alone=new Set([...phrases.filter(p=>p.length===1).flat(),...words(gd.useWhen??c.meaning)]);
+  const compound=new Set(phrases.filter(p=>p.length>1).flat().filter(t=>!alone.has(t)));
   const confusable=[...(gd.distinguish??'').matchAll(/`([a-z0-9_]+)`/g)].map(m=>m[1]).filter((x):x is IconId=>(iconIds as readonly string[]).includes(x));
-  return {id,terms,phrases,confusable,size:terms.size};
+  return {id,terms,phrases,confusable,size:terms.size,compound};
  });
  // `distinguish` glosses describe the *other* component: in neuron's "`model` (neural net)" the
  // words "neural net" are evidence for model. Credited there, at below the owner's own fields.
@@ -146,6 +153,9 @@ export function resolveIcon(c:ConceptInput):IconResolution{
  index??=build();
  const label=c.label??'',description=c.description??'',text=`${label} ${description}`,low=text.toLowerCase();
  const domain=normaliseDomain(c.domain)??inferDomain(text);
+ // Document context is only a prior: mixed documents (a water study that calls an API) must not
+ // lose their subject's components because one line sounds like software.
+ const prior=domain?null:inferDomain(c.context??''),preferred=prior?new Set(ALLOWED[prior]):null;
  const role:Role=c.role??(c.kind==='client'||c.kind==='external'?'actor':c.kind==='database'||c.kind==='storage'||c.kind==='queue'?'resource':'action');
  const missing=negated(text);
  const q=new Map<string,number>();
@@ -153,7 +163,12 @@ export function resolveIcon(c:ConceptInput):IconResolution{
  for(const t of words(label))if(!missing.has(t))q.set(t,2);
  const labelWords=words(label).filter(t=>!missing.has(t)).join(' ');
  const boosts=new Map<IconId,{score:number;why:string}>();
- const hint=hintFor(label);if(hint&&!missing.has(stem(label.toLowerCase().split(/\W+/)[0]??'')))boosts.set(hint.icon,{score:20,why:'named product or role'});
+ // The person hint names who someone is; a concept stated as an outcome or resource that merely
+ // mentions customers ("Customer attention") is not a person.
+ const hint=hintFor(label),personHint=hint?.icon==='customer'&&c.role!==undefined&&c.role!=='actor';
+ if(hint&&!personHint&&!missing.has(stem(label.toLowerCase().split(/\W+/)[0]??'')))boosts.set(hint.icon,{score:30,why:'named product or role'});
+ // A product named only in the description is good evidence, not a decision.
+ const described=hintFor(description);if(described&&!boosts.has(described.icon)&&described.icon!=='customer')boosts.set(described.icon,{score:15,why:'named in description'});
  // A person named as an actor is drawn as people, a group as a team; lexical matches on what the
  // people do ("students recording observations") must not turn them into the activity.
  if(role==='actor'&&PERSON.test(label.toLowerCase())){const group=/\b(class|team|staff|group|department|crew|students|people|users|customers|employees|learners|teachers)\b/i.test(label);boosts.set(group?'team':'customer',{score:40,why:'people as actor'});}
@@ -167,10 +182,13 @@ export function resolveIcon(c:ConceptInput):IconResolution{
   const need=REQUIRES[e.id];if(need&&!need.test(low))continue;
   if(persist&&(e.id==='cancel'||e.id==='wait'||e.id==='safety'))continue;
   if([...missing].some(m=>e.phrases.some(p=>p.includes(m))))continue;
-  let s=0;for(const [t,w] of q){const iw=e.terms.get(t);if(iw)s+=w*iw*(index.idf.get(t)??0);}
-  // A whole catalogue name inside the label ("cell division", "cash reserve") is decisive.
-  for(const p of e.phrases){const ph=p.join(' ');if(p.length>1&&` ${labelWords} `.includes(` ${ph} `))s+=10;else if(p.length===1&&labelWords===ph)s+=6;}
+  // A whole catalogue name inside the label ("cell division", "cash reserve") is decisive; one
+  // word of a compound on its own counts as ordinary evidence, not as the name.
+  let s=0,named=false;
+  for(const p of e.phrases){const ph=p.join(' ');if(p.length>1&&` ${labelWords} `.includes(` ${ph} `)){s+=10;named=true;}else if(p.length===1&&labelWords===ph)s+=6;}
+  for(const [t,w] of q){let iw=e.terms.get(t);if(!iw)continue;if(!named&&e.compound.has(t))iw=Math.min(iw,0.6);s+=w*iw*(index.idf.get(t)??0);}
   s+=boosts.get(e.id)?.score??0;
+  if(preferred&&(groupsOf.get(e.id)??[]).some(g=>preferred.has(g)))s*=1.15;
   if(s>0)scored.push({icon:e.id,score:+s.toFixed(3)});
  }
  scored.sort((a,b)=>b.score-a.score||a.icon.localeCompare(b.icon));
@@ -178,13 +196,17 @@ export function resolveIcon(c:ConceptInput):IconResolution{
  const abstract=domain!==null&&!['software','ai'].includes(domain);
  const generic=(why:string):IconResolution=>{
   const icon=c.kind&&!abstract?c.kind:(abstract?(role==='actor'&&PERSON.test(low)?'customer':GENERIC_ABSTRACT[role]):GENERIC_SYSTEM[role]);
-  return {icon,kind:kindFor(c,icon),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:why};
+  return {icon,kind:kindFor(c,icon,true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:why};
  };
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');
  const boosted=boosts.has(top.icon);
+ // A product or person named in the label is the strongest evidence there is: it decides.
+ const decisive=[...boosts].find(([id,b])=>b.score>=30&&scored.some(x=>x.icon===id));
+ if(decisive){const [icon,b]=decisive;return {icon,kind:kindFor(c,icon),status:'exact',score:scored.find(x=>x.icon===icon)!.score,margin,candidates:scored.slice(0,4),domain,reason:b.why};}
  if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted))return {icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosted?boosts.get(top.icon)!.why:'clear lexical match'};
  // Close calls go to review with the catalogue's own confusables kept in the short list.
  const list=scored.slice(0,3);for(const x of index.entries.find(e=>e.id===top.icon)!.confusable){const hit=scored.find(s=>s.icon===x);if(hit&&!list.includes(hit)&&list.length<4)list.push(hit);}
  return {icon:top.icon,kind:kindFor(c,top.icon),status:'needs-review',score:top.score,margin,candidates:list,domain,reason:top.score<THRESHOLDS.exact?'weak match':`close to ${second?.icon}`};
 }
-function kindFor(c:ConceptInput,icon:IconId):Kind{return c.kind??(c.role?KIND_OF_ROLE[c.role]:catalog[icon].kind);}
+/** A matched component knows its own kind; a role's kind is only for neutral icons. */
+function kindFor(c:ConceptInput,icon:IconId,generic=false):Kind{return c.kind??(generic&&c.role?KIND_OF_ROLE[c.role]:catalog[icon].kind);}
