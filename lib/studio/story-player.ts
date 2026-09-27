@@ -299,19 +299,20 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         lastNotify = now;
         signal();
     } frame = requestAnimationFrame(tick); }
-    const visibility = () => last = 0, motion = () => { if (reduce.matches)
+    const visibility = () => last = 0, motion = () => { if (scripted) return; if (reduce.matches)
         playing = false; paint(); signal(); };
     document.addEventListener('visibilitychange', visibility);
     reduce.addEventListener('change', motion);
     const observer = new IntersectionObserver(es => { hidden = !es[0].isIntersecting; last = 0; });
     observer.observe(host);
     let resizeFrame = 0;
-    const reposition = () => { anchorDirty = true; paint(); };
+    const reposition = () => { if (scripted) return; anchorDirty = true; paint(); };
     scrollSurface?.addEventListener('scroll', reposition, {passive:true});
     const resize = new ResizeObserver(() => {
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
-            if (disposed) return;
+            // A scripted clock owns every paint: an async resize repaint (dt=0 snaps the camera) would make frames depend on timing.
+            if (disposed || scripted) return;
             anchorDirty = true;
             dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
             paint(); measureDetails();
