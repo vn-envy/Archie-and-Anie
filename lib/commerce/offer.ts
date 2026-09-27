@@ -25,5 +25,6 @@ export const launch={
  priceAfter:16,
 } as const;
 export const cents=(v:number)=>v<100?`${v}¢`:`$${(v/100).toFixed(2)}`;
-export const shareText=(title:string)=>
- `Turned my architecture into an isometric diagram in about a minute, with an animation I can drop anywhere.\n\n"${title}"\n\n@${launch.handle}`;
+/** The mention is an X handle, so it only belongs in an X post; elsewhere it would be dead text. */
+export const shareText=(title:string,network:'x'|'linkedin'|'other'='x')=>
+ `Turned my architecture into an isometric diagram in about a minute, with an animation I can drop anywhere.\n\n"${title}"${network==='x'?`\n\n@${launch.handle}`:''}`;
