@@ -2,18 +2,27 @@ import type {Architecture} from '../architecture/model.ts';
 import {compileIr} from '../ir/compile.ts';
 import type {IrDocument} from '../ir/model.ts';
 import {parseIr} from '../ir/text.ts';
+import {importActions} from './actions.ts';
 import {importCompose} from './compose.ts';
+import {importKubernetes} from './kubernetes.ts';
 import {importMermaid} from './mermaid.ts';
+import {importOpenApi} from './openapi.ts';
+import type {Imported} from './source.ts';
+import {importTerraform} from './terraform.ts';
 import {importDify,importN8n} from './workflows.ts';
 
 export {detectFormat,FORMATS,type Format} from './detect.ts';
 import {detectFormat,type Format} from './detect.ts';
 
+const IMPORTERS:Record<Format,(text:string)=>Imported<IrDocument>>={
+ archie:text=>({ir:parseIr(text),warnings:[]}),mermaid:importMermaid,compose:importCompose,n8n:importN8n,dify:importDify,
+ kubernetes:importKubernetes,terraform:importTerraform,openapi:importOpenApi,actions:importActions,
+};
 export type ImportResult={format:Format;architecture:Architecture;ir:IrDocument;warnings:string[]};
 export function importSource(text:string,filename=''):ImportResult{
  const format=detectFormat(text,filename);
- if(!format)throw new Error('Paste a Mermaid flowchart, docker-compose file, n8n or Dify workflow export, or Archie IR.');
- const {ir,warnings}=format==='mermaid'?importMermaid(text):format==='compose'?importCompose(text):format==='n8n'?importN8n(text):format==='dify'?importDify(text):{ir:parseIr(text),warnings:[] as string[]};
+ if(!format)throw new Error('Paste a Mermaid flowchart, docker-compose, Kubernetes, Terraform, OpenAPI, GitHub Actions, n8n or Dify source, or Archie IR.');
+ const {ir,warnings}=IMPORTERS[format](text);
  const compiled=compileIr(ir);
  return {format,architecture:compiled.architecture,ir,warnings:[...warnings,...compiled.warnings]};
 }
