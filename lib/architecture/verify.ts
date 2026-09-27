@@ -1,5 +1,6 @@
 import {KINDS,EDGE_KINDS,type Usage} from './model.ts';
 import {catalog,iconIds} from './icon-catalog.ts';
+import {estimateTokens,type SpendBudget} from './budget.ts';
 
 /** Verification layer for extractors that cannot be held to a strict JSON Schema.
  *
@@ -33,8 +34,10 @@ export type VerifyReport={repairs:Repair[];dropped:string[];asked:number;usage:U
 
 type Answer={choice?:string;confidence?:number};
 
-async function askJev(state:unknown,questions:Record<string,unknown>,key:string,usage:Usage,signal?:AbortSignal){
+async function askJev(state:unknown,questions:Record<string,unknown>,key:string,usage:Usage,signal?:AbortSignal,budget?:SpendBudget){
  if(!Object.keys(questions).length)return {} as Record<string,Answer>;
+ // Jev bills input only, so the guard needs just the input estimate; output is free.
+ budget?.allow('verification',{input:VERIFY_PRICING.input,output:0,per:VERIFY_PRICING.per},estimateTokens(JSON.stringify({state,questions})),1,1);
  usage.attempts++;
  let response!:Response;
  for(let transient=0;;transient++){
@@ -52,6 +55,7 @@ async function askJev(state:unknown,questions:Record<string,unknown>,key:string,
  usage.inputTokens+=result.usage?.input_tokens||0;
  usage.outputTokens+=result.usage?.output_tokens||0;
  usage.costUsd=verifyCost(usage.inputTokens);
+ budget?.settle('verification',verifyCost(result.usage?.input_tokens||0),0);
  return (result.answers||{}) as Record<string,Answer>;
 }
 
@@ -79,7 +83,7 @@ const evidenceMissing=(value:unknown,sourceLines:string[])=>
 /** Repairs a loosely-schema'd extraction in place and reports every change it made.
  *  Runs two rounds: one for values that fell outside a closed set, one for citations that
  *  point at nothing. Anything it cannot ground is dropped, not guessed. */
-export async function verifyExtraction(parsed:any,sourceLines:string[],key:string,signal?:AbortSignal):Promise<VerifyReport>{
+export async function verifyExtraction(parsed:any,sourceLines:string[],key:string,signal?:AbortSignal,budget?:SpendBudget):Promise<VerifyReport>{
  if(!key)throw new Error('Verification is not configured. Please contact the site owner.');
  const started=Date.now();
  const usage:Usage={model:VERIFY_MODEL,inputTokens:0,cachedTokens:0,outputTokens:0,costUsd:0,latencyMs:0,attempts:0,softenedEdges:0};
@@ -112,7 +116,7 @@ export async function verifyExtraction(parsed:any,sourceLines:string[],key:strin
    criteria:EDGE_MEANING};
  }
  asked+=Object.keys(kindQuestions).length;
- const kindAnswers=await askJev(kindState,kindQuestions,key,usage,signal);
+ const kindAnswers=await askJev(kindState,kindQuestions,key,usage,signal,budget);
  for(const n of nodes){
   const a=kindAnswers[`node_${n.id}`];if(!a?.choice)continue;
   repairs.push({field:'kind',subject:n.label||n.id,was:String(n.kind??''),now:a.choice,confidence:a.confidence??0});
@@ -148,7 +152,7 @@ export async function verifyExtraction(parsed:any,sourceLines:string[],key:strin
  for(const n of nodes)if(evidenceMissing(n.evidence,sourceLines))queue(n,String(n.label??''),String(n.description??''),false);
  for(const b of boundaries)if(evidenceMissing(b.evidence,sourceLines))queue(b,String(b.label??''),'',true);
  asked+=Object.keys(evQuestions).length;
- const evAnswers=await askJev(evState,evQuestions,key,usage,signal);
+ const evAnswers=await askJev(evState,evQuestions,key,usage,signal,budget);
  const lost=new Set<string>();
  for(const {at,subject,label,isBoundary} of pending){
   const a=evAnswers[at];

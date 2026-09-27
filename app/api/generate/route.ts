@@ -1,5 +1,6 @@
 import {generationStream} from '@/lib/security/generation-stream';
 import {generateWithFallback} from '@/lib/architecture/provider';
+import {budgetFrom} from '@/lib/architecture/budget';
 import {transcribeImage} from '@/lib/architecture/transcribe';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
@@ -33,18 +34,21 @@ export async function POST(request:Request){
   return generationStream(async signal=>{
   try{
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
+  // One budget spans image reading, extraction, its repair, verification and the fallback.
+  const budget=budgetFrom(setting);
   let result:any;try{
    // An image becomes a numbered observation list first, so the extraction that follows has
    // real lines to cite and the grounding guarantee is unchanged.
    let document:string=typeof body.document==='string'?body.document:'',vision;
-   if(fromImage){const read=await transcribeImage(body.image,visionKey,deadline);document=read.document;vision=read.usage;}
-   result=await generateWithFallback(document,{deepseek:visionKey,typesafe:typesafeKey,openai:setting('OPENAI_API_KEY')},deadline);
+   if(fromImage){const read=await transcribeImage(body.image,visionKey,deadline,budget);document=read.document;vision=read.usage;}
+   result=await generateWithFallback(document,{deepseek:visionKey,typesafe:typesafeKey,openai:setting('OPENAI_API_KEY')},deadline,undefined,budget);
    if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
+   result.budget=budget.report;
   }catch(e:any){
    // Only validation exhaustion carries usage; anything else failed before the model produced a graph.
    // The raw model output is deliberately not logged: it is derived from the customer's document.
    const usage=e?.usage,name=e?.name||'';
-   console.error('generate failed '+JSON.stringify({wallet:wallet.id,job,name,usage,rawLength:typeof e?.raw==='string'?e.raw.length:0}));
+   console.error('generate failed '+JSON.stringify({wallet:wallet.id,job,name,usage,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0}));
    if(name==='TimeoutError'||name==='AbortError')throw new HttpError(504,'Generation took too long. Your credit has been released. Try a shorter document.');
    if(!usage)throw new HttpError(503,'Generation is temporarily unavailable. Your credit has been released. Please try again shortly.');
    throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');
