@@ -150,8 +150,8 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   const lit=f.kind==='title'?0:state.complete||f.kind!=='story'?steps:state.step+1;
   if(alpha>=1){card.key='';const sig=`card:${f.kind}`;if(sig===painted)return false;painted=sig;cardFrame(ctx,f.kind==='title'?'title':'end',1);return true;}
    // Rasterising the SVG is the dominant cost (~15 ms parse + raster); dwell frames repeat the last snapshot. ViewBox rounding
-   // to 0.1 unit (~0.2 px) lets the camera's exponential ease settle into identical snapshots instead of creeping forever.
-   const view=svg.getAttribute('viewBox')!.split(/\s+/).map(n=>Math.round(+n*10)/10);svg.setAttribute('viewBox',view.join(' '));
+   // to 0.5 unit (~1 px at story zoom) lets the camera's exponential ease settle into identical snapshots instead of creeping forever.
+   const view=svg.getAttribute('viewBox')!.split(/\s+/).map(n=>Math.round(+n*2)/2);svg.setAttribute('viewBox',view.join(' '));
    const xml=serializer.serializeToString(svg);
    if(xml!==snap){const img=await svgImage(xml);layerCtx.clearRect(0,0,D.w,D.h);layerCtx.drawImage(img,0,0,D.w,D.h);snap=xml;stats.snapshots++;}
    const c=captionState(f.t),sig=`${stats.snapshots}|${c.sig}|${lit}|${alpha}`;
@@ -219,7 +219,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},fastStart:'in-memory',firstTimestampBehavior:'offset'});
   let failure:unknown=null;
   const encoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{failure=e;}});
-  encoder.configure(codec.config);let renderMs=0,waitMs=0,held:VideoFrame|null=null;
+  encoder.configure(codec.config);let renderMs=0,waitMs=0,held:VideoFrame|null=null,yielded=performance.now();
   try{
    for(let i=0;i<r.frames;i++){
     if(signal?.aborted)throw aborted();if(failure)throw failure;
@@ -230,7 +230,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
     const frame=new VideoFrame(held,timing);encoder.encode(frame,{keyFrame:i%(fps*2)===0});frame.close();renderMs+=performance.now()-t;t=performance.now();
     // Backpressure: let the encoder drain so frames are not all held in memory at once.
     while(encoder.encodeQueueSize>3&&!failure)await new Promise(res=>{encoder.addEventListener('dequeue',res,{once:true});setTimeout(res,20);});
-    waitMs+=performance.now()-t;progress((i+1)/r.frames*.98);if(i%4===0)await yieldToLoop();
+    waitMs+=performance.now()-t;progress((i+1)/r.frames*.98);if(performance.now()-yielded>40){await yieldToLoop();yielded=performance.now();}
    }
    const t=performance.now();await encoder.flush();waitMs+=performance.now()-t;if(failure)throw failure;
   }finally{held?.close();if(encoder.state!=='closed')encoder.close();}
