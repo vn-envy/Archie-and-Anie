@@ -19,7 +19,7 @@ The [three-goals analysis](docs/strategy/three-goals-2026-09-27.md) records the 
 
 ### Deterministic diagram compiler
 
-**Priority:** next, and it underpins everything below. **Status:** proposed; no implementation has started.
+**Priority:** next, and it underpins everything below. **Status (27 September, `develop`):** IR v1, the tour planner, and the router lint at 0 corner touches are built. Tier 0 importers are built for Mermaid, docker-compose, n8n, Dify, Kubernetes, Terraform, OpenAPI and GitHub Actions ([results](docs/evaluations/tier0-importers-2026-09-27/README.md)); GitHub repo import draws these before it reads a README. The deterministic icon resolver made 0 prohibited mappings on a 66-case trap set ([results](docs/evaluations/icon-resolver-2026-09-27/README.md)). The compact tier 1 extractor is built behind `EXTRACTOR=compact`, streams its build-up and runs under a per-generation spending guard ($0.05 default). **Its measurement against the current path (E1) is ready as one command but has not run: no provider keys were available** ([E1](docs/evaluations/e1-extractor-2026-09-27/README.md)).
 
 The plan has four parts:
 
@@ -50,6 +50,8 @@ This phase establishes shared meaning and project contracts for the directions b
 
 ### Instant motion and a simpler studio
 
+**Status (27 September, `develop`):** new diagrams open playing; the compact extractor streams grounded components and connections onto the canvas; the default surface is Play, Customize and Share, with 28 → 19 visible controls at 1440 × 900 ([results](docs/evaluations/studio-simplification-2026-09-27/README.md)). Not yet done: timing instrumentation and the five-person first-use test.
+
 The changes:
 
 - **Motion from the start.** Open new diagrams playing instead of frozen in Compose, and resume the pending generation after a wallet is created.
@@ -62,6 +64,14 @@ The changes:
 - A five-person first-use test reaches play and share without help.
 
 ### Feed-native sharing and the remix loop
+
+**Status (27 September, `develop`):** built:
+
+- MP4 and GIF in four shapes, deterministic frame by frame ([results](docs/evaluations/video-export-2026-09-27/README.md)). A 30 s 1080p30 MP4 exported at 0.86–1.06× real time in a shared container with no GPU and no H.264 encoder. That is short of the target; GPU hardware is not yet measured.
+- The per-network post kit, LinkedIn carousel PDF, README animated SVG, branded card, `/e/{id}` embed and oEmbed ([results](docs/evaluations/share-kit-2026-09-27/README.md)).
+- Remix and `ref` attribution, which were already in place.
+
+Live rendering on GitHub, X, LinkedIn and Notion awaits a deploy.
 
 **Formats:**
 
