@@ -1,5 +1,7 @@
-/** Keep long model calls alive through proxies. Only a final event carries customer content. */
-export function generationStream(run:(signal:AbortSignal)=>Promise<unknown>,requestSignal:AbortSignal){
+/** Keep long model calls alive through proxies. `build` events carry each grounded component and
+ *  connection as the extractor writes it, so the studio can draw the diagram while it is being
+ *  made; the final `result` event is still the only one the client trusts. */
+export function generationStream(run:(signal:AbortSignal,build:(event:unknown)=>void)=>Promise<unknown>,requestSignal:AbortSignal){
  const abort=new AbortController(),encoder=new TextEncoder();
  let stopped=false,timer:ReturnType<typeof setInterval>|undefined;
  const signal=AbortSignal.any([abort.signal,requestSignal]);
@@ -8,7 +10,7 @@ export function generationStream(run:(signal:AbortSignal)=>Promise<unknown>,requ
    const send=(value:string)=>{if(!stopped)controller.enqueue(encoder.encode(value));};
    send(': working\n\n');
    timer=setInterval(()=>send(': working\n\n'),5000);
-   try{const result=await run(signal);send(`event: result\ndata: ${JSON.stringify(result)}\n\n`);}
+   try{const result=await run(signal,event=>send(`event: build\ndata: ${JSON.stringify(event)}\n\n`));send(`event: result\ndata: ${JSON.stringify(result)}\n\n`);}
    catch{send('event: result\ndata: {"error":"Generation was interrupted. Please retry the same document."}\n\n');}
    finally{clearInterval(timer);if(!stopped){stopped=true;controller.close();}}
   },
@@ -17,7 +19,7 @@ export function generationStream(run:(signal:AbortSignal)=>Promise<unknown>,requ
 }
 
 /** Handles fresh streamed jobs and ordinary JSON responses (validation errors and replays). */
-export async function readGeneration(response:Response):Promise<any>{
+export async function readGeneration<E=unknown>(response:Response,onBuild?:(event:E)=>void):Promise<any>{
  if(!response.headers.get('content-type')?.includes('text/event-stream')){
   if(!response.headers.get('content-type')?.includes('application/json'))throw new Error('The connection was interrupted. Retry this document to check the same generation.');
   return response.json();
@@ -32,6 +34,8 @@ export async function readGeneration(response:Response):Promise<any>{
    while((at=buffer.indexOf('\n\n'))>=0){
     const event=buffer.slice(0,at);buffer=buffer.slice(at+2);
     if(event.startsWith('event: result\n'))return JSON.parse(event.slice(event.indexOf('data: ')+6));
+    // A malformed or late build event only costs the preview; the result stays authoritative.
+    if(event.startsWith('event: build\n')&&onBuild){try{onBuild(JSON.parse(event.slice(event.indexOf('data: ')+6)));}catch{}}
    }
    if(done)throw new Error('The connection was interrupted. Retry this document to check the same generation.');
   }

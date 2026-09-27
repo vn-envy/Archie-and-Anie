@@ -1,0 +1,21 @@
+title Consistency without tricks
+summary Five practices support acting regardless of feelings, which is what makes change last.
+concept act "Act anyway" role=action kind=pipeline domain=mind ev=L62 desc="Do the task when the brain complains."
+concept consistency "Consistency" role=outcome kind=pipeline domain=mind ev=L66 desc="The author argues acting regardless of feelings makes you consistent."
+rel act -> consistency supports "builds" ev=L66
+concept big_why "Big Why" role=object kind=external domain=mind ev=L28 desc="A reason important enough to fight for."
+rel big_why -> act supports "ends the negotiation" ev=L30
+concept calm_buffer "Calm buffer" role=state kind=external domain=mind ev=L44 desc="Stillness built in slow mornings, drawn on later."
+concept offline_morning "Offline mornings" role=action kind=pipeline domain=mind ev=L42 desc="Read or journal before any notifications."
+rel offline_morning -> calm_buffer supports "builds" ev=L46
+rel calm_buffer -> act supports "steadies" ev=L48
+concept body "Sleep, exercise, diet" role=action kind=pipeline domain=health ev=L76 desc="Treated as non-negotiable."
+rel body -> act supports "fuels" ev=L80
+concept phone_free "Phone-free work" role=action kind=pipeline domain=mind ev=L88 desc="Phone in another room while working."
+rel phone_free -> act supports "protects focus" ev=L86
+concept tricks "Tricks and hacks" role=object kind=external domain=mind ev=L999 desc="Two-minute starts and rewards."
+rel tricks -> act contrasts "only for a few days" ev=L12
+rel consistency -> act feedback "repeat" ev=L0 inferred
+this line is not IR
+group practices "Five practices" ev=L18 : big_why offline_morning body phone_free
+note The article is one author's advice; claims are attributed, not verified.

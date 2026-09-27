@@ -31,7 +31,7 @@ export async function POST(request:Request){
   job=await reserve(db,wallet.id,body.requestId);
   const reservedJob=job;
   const free=await wasFree(db,job);
-  return generationStream(async signal=>{
+  return generationStream(async (signal,build)=>{
   try{
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
   // One budget spans image reading, extraction, its repair, verification and the fallback.
@@ -41,7 +41,7 @@ export async function POST(request:Request){
    // real lines to cite and the grounding guarantee is unchanged.
    let document:string=typeof body.document==='string'?body.document:'',vision;
    if(fromImage){const read=await transcribeImage(body.image,visionKey,deadline,budget);document=read.document;vision=read.usage;}
-   result=await generateWithFallback(document,{deepseek:visionKey,typesafe:typesafeKey,openai:setting('OPENAI_API_KEY')},deadline,undefined,budget);
+   result=await generateWithFallback(document,{deepseek:visionKey,typesafe:typesafeKey,openai:setting('OPENAI_API_KEY')},deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build});
    if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
    result.budget=budget.report;
   }catch(e:any){
