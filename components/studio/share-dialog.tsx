@@ -1,35 +1,98 @@
 'use client';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { renderSvg } from '@/lib/architecture/render';
 import { publicProject } from '@/lib/studio/presentation';
-import { rasterize } from '@/lib/studio/raster';
+import { rasterizeExact } from '@/lib/studio/raster';
+import { cardSvg, carouselPages, tourEdges, CARD, PAGE } from '@/lib/studio/card';
+import { readmeSvg, readmeMarkdown } from '@/lib/studio/readme-svg';
+import { caption as captionFor, withLink, composerUrl, slug, type Network } from '@/lib/studio/post-kit';
+import type { KitEvent, KIT_ACTIONS } from '@/lib/studio/referrals';
 import type { Project } from '@/lib/studio/project';
+import './share-kit.css';
 type Shared = {
     id: string;
     url: string;
     token: string;
     fingerprint: string;
 };
-export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef }: {
+/** VIDEO EXPORT HOOK. MP4/GIF export (lib/studio/video-export.ts) lands separately; pass this to
+ *  put a live "Video" action in every network's kit. Without it the kit shows a disabled entry. */
+export type VideoKitAction = { label: string; run: (network: Network, project: Project) => Promise<void> | void };
+const NETWORKS: { id: Network; name: string; asset: string }[] = [
+    { id: 'x', name: 'X', asset: 'Link card, 1200 × 627. X shows it under your post.' },
+    { id: 'linkedin', name: 'LinkedIn', asset: 'Link card, plus a document carousel you upload as a PDF: one page per story step.' },
+    { id: 'readme', name: 'README', asset: 'Animated SVG that plays inside a GitHub README. No script, so GitHub renders it as an image.' },
+    { id: 'other', name: 'Other', asset: 'Link card image for any app, with the link in the caption.' },
+];
+/** Anonymous per-network counts; a closed event name and nothing else leaves the browser. */
+function track(action: (typeof KIT_ACTIONS)[number], network: Network) { void fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: `kit-${action}-${network}` satisfies KitEvent }), keepalive: true }).catch(() => { }); }
+function download(blob: Blob, name: string) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
+export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, video }: {
     open: boolean;
     onOpenChange: (v: boolean) => void;
     project: Project;
     dark: boolean;
     triggerRef?: RefObject<HTMLButtonElement | null>;
+    video?: VideoKitAction;
 }) {
-    const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [shared, setShared] = useState<Shared | null>(null), [target, setTarget] = useState<'x' | 'linkedin' | null>(null);
+    const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [shared, setShared] = useState<Shared | null>(null);
+    const [network, setNetwork] = useState<Network>('x'), [edits, setEdits] = useState<Partial<Record<Network, string>>>({});
     const [storageWarning, setStorageWarning] = useState(false);
-    const [previous, setPrevious] = useState<Shared[]>([]);
-    useEffect(() => { if (open)
+    const [card, setCard] = useState<{ fingerprint: string; blob: Blob; url: string } | null>(null);
+    // The public snapshot is what every asset is drawn from, so nothing private reaches an image either.
+    // The studio hands over a fresh object every render; key everything on the serialised snapshot
+    // so a playing canvas does not keep restarting the card drawing.
+    const fingerprint = JSON.stringify(publicProject(p)), clean = useMemo(() => JSON.parse(fingerprint) as Project, [fingerprint]);
+    const empty = !p.architecture.nodes.length, title = p.architecture.title, live = shared?.fingerprint === fingerprint ? shared : null;
+    // Re-read on open and after each publish or removal; the list lives in this browser only.
+    const previous = useMemo<Shared[]>(() => { if (!open || typeof localStorage === 'undefined') return []; try {
+        return JSON.parse(localStorage.getItem('aa-shared-diagrams') || '[]');
+    }
+    catch {
+        return [];
+    } }, [open, shared]); // eslint-disable-line react-hooks/exhaustive-deps -- `shared` is the refresh signal
+    useEffect(() => { if (open) track('open', network); }, [open, network]);
+    // Draw the card once per diagram state while the dialog is open: it is the preview shown here,
+    // the image copied or shared, and the og:image uploaded on publish.
+    useEffect(() => {
+        if (!open || empty || card?.fingerprint === fingerprint) return;
+        let cancelled = false;
+        void cardBlob(clean).then(blob => { if (cancelled) return; setCard(old => { if (old) URL.revokeObjectURL(old.url); return { fingerprint, blob, url: URL.createObjectURL(blob) }; }); }).catch(() => { if (!cancelled) setMessage('The preview card could not be drawn in this browser.'); });
+        return () => { cancelled = true; };
+    }, [open, empty, fingerprint, clean, card]);
+    const svgUrl = useMemo(() => open && network === 'readme' && !empty ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(readmeSvg(clean)) : '', [open, network, empty, clean]);
+    async function cardBlob(project: Project) { return rasterizeExact(cardSvg(project), CARD.width, CARD.height); }
+    async function currentCard() { return card?.fingerprint === fingerprint ? card.blob : cardBlob(clean); }
+    const text = edits[network] ?? captionFor(network, title), fullText = withLink(network, text, live?.url);
+    async function ensurePublished(): Promise<Shared> {
+        if (live) return live;
+        const blob = await currentCard();
+        const preview = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(Error('Preview could not be created.')); reader.readAsDataURL(blob); });
+        const response = await fetch('/api/shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish: true, project: clean, preview }) });
+        const data = await response.json() as {
+            id: string;
+            url: string;
+            token: string;
+            error?: string;
+        };
+        if (!response.ok)
+            throw Error(data.error || 'Sharing failed. Your local diagram is safe.');
+        const item = { id: data.id, url: data.url, token: data.token, fingerprint };
+        setShared(item);
         try {
-            setPrevious(JSON.parse(localStorage.getItem('aa-shared-diagrams') || '[]'));
+            const saved = JSON.parse(localStorage.getItem('aa-shared-diagrams') || '[]');
+            localStorage.setItem('aa-shared-diagrams', JSON.stringify([...saved, { id: data.id, url: data.url, token: data.token }]));
         }
-        catch { } }, [open, shared]);
-    const text = `${p.architecture.title} — built with Archie & Anie. A diagram that tells the story.`;
-    function composer(platform: 'x' | 'linkedin', url: string) { return platform === 'x' ? `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}` : `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`; }
-    async function publish(platform: 'x' | 'linkedin' | null) {
-        const composerWindow = platform ? window.open('', '_blank') : null;
+        catch {
+            setStorageWarning(true);
+        }
+        return item;
+    }
+    /** The one action that publishes. Its label says so; everything else in the kit is local. */
+    async function publish() {
+        const target = network === 'x' || network === 'linkedin' ? network : null;
+        // Open the composer inside the click so popup blockers allow it, then point it at the link.
+        const composerWindow = target ? window.open('', '_blank') : null;
         if (composerWindow) {
             composerWindow.opener = null;
             composerWindow.document.title = 'Preparing your diagram';
@@ -37,45 +100,18 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef }
         }
         setBusy(true);
         setMessage('');
-        setTarget(platform);
         try {
-            const clean = publicProject(p), fingerprint = JSON.stringify(clean);
-            let item = shared;
-            if (!item || item.fingerprint !== fingerprint) {
-                const blob = await rasterize(renderSvg(clean.architecture, { dark: clean.dark, componentPalette: clean.componentPalette, nodePalettes: clean.nodePalettes, positions: clean.positions }), true, clean.dark);
-                const preview = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(Error('Preview could not be created.')); reader.readAsDataURL(blob); });
-                const response = await fetch('/api/shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish: true, project: clean, preview }) });
-                const data = await response.json() as {
-                    id: string;
-                    url: string;
-                    token: string;
-                    error?: string;
-                };
-                if (!response.ok)
-                    throw Error(data.error || 'Sharing failed. Your local diagram is safe.');
-                item = { ...data, fingerprint };
-                setShared(item);
-                try {
-                    const saved = JSON.parse(localStorage.getItem('aa-shared-diagrams') || '[]');
-                    localStorage.setItem('aa-shared-diagrams', JSON.stringify([...saved, { id: data.id, url: data.url, token: data.token }]));
-                }
-                catch {
-                    setStorageWarning(true);
-                }
+            const item = await ensurePublished();
+            if (target) {
+                track('composer', target);
+                composerWindow?.location.replace(composerUrl(target, text, item.url));
+                setMessage(target === 'linkedin' ? 'Link ready. Paste the caption into LinkedIn; if the composer was blocked, use the buttons below.' : 'Your presentation is ready. If your browser blocked the composer, use the link below.');
             }
-            if (platform) {
-                if (composerWindow)
-                    composerWindow.location.replace(composer(platform, item!.url));
-                setMessage('Your presentation is ready. If your browser blocked the composer, use the link below.');
+            else if (network === 'readme') {
+                await copy(readmeMarkdown(title, `${item.url}/animated.svg`, item.url), 'markdown', 'README snippet copied. Paste it into your README.md.');
             }
             else {
-                try {
-                    await navigator.clipboard.writeText(item!.url);
-                    setMessage('Public presentation link copied.');
-                }
-                catch {
-                    setMessage('Your public link is ready below.');
-                }
+                await copy(item.url, 'link', 'Public presentation link copied.');
             }
         }
         catch (e) {
@@ -86,6 +122,86 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef }
             setBusy(false);
         }
     }
+    async function copy(value: string, action: 'caption' | 'link' | 'markdown', done: string) {
+        track(action, network);
+        try {
+            await navigator.clipboard.writeText(value);
+            setMessage(done);
+        }
+        catch {
+            setMessage('Copying is blocked here. Select the text and copy it yourself.');
+        }
+    }
+    async function copyImage() {
+        setBusy(true);
+        track('image', network);
+        try {
+            const blob = await currentCard();
+            try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                setMessage('Card image copied. Paste it into your post.');
+            }
+            catch {
+                // Firefox and older Safari cannot put images on the clipboard; a file is the next best thing.
+                download(blob, `${slug(title)}-card.png`);
+                setMessage('This browser cannot copy images, so the card was downloaded instead.');
+            }
+        }
+        catch (e) {
+            setMessage((e as Error).message);
+        }
+        finally {
+            setBusy(false);
+        }
+    }
+    async function carousel() {
+        setBusy(true);
+        setMessage('Drawing carousel pages…');
+        track('pdf', network);
+        try {
+            // Loaded on demand: the PDF writer is only needed by people who export a carousel.
+            const { jpegPdf } = await import('@/lib/studio/pdf');
+            const pages = [];
+            for (const svg of carouselPages(clean, live?.url || location.origin))
+                pages.push({ jpeg: new Uint8Array(await (await rasterizeExact(svg, PAGE.width, PAGE.height, 'image/jpeg', .86)).arrayBuffer()) });
+            const pdf = jpegPdf(pages, `${title} · Archie & Anie`);
+            download(new Blob([pdf], { type: 'application/pdf' }), `${slug(title)}-carousel.pdf`);
+            setMessage(`Carousel downloaded: ${pages.length} pages, ${Math.round(pdf.length / 1024)} KB. On LinkedIn, start a post, choose “Add a document” and upload it.${live ? '' : ' Publish first to print your diagram’s own link on the last page.'}`);
+        }
+        catch (e) {
+            setMessage((e as Error).message || 'The carousel could not be created.');
+        }
+        finally {
+            setBusy(false);
+        }
+    }
+    function downloadSvg() {
+        track('svg', network);
+        try {
+            download(new Blob([readmeSvg(clean)], { type: 'image/svg+xml' }), `${slug(title)}.svg`);
+            setMessage('Animated SVG downloaded. Commit it to your repository and reference it from the README.');
+        }
+        catch (e) {
+            setMessage((e as Error).message);
+        }
+    }
+    async function nativeShare() { setBusy(true); track('native', network); try {
+        const file = new File([await currentCard()], `${slug(title)}.png`, { type: 'image/png' });
+        if (navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ files: [file], title, text: fullText });
+        }
+        else {
+            download(file, file.name);
+            setMessage('Social image downloaded. Attach it directly to your post; no diagram was published.');
+        }
+    }
+    catch (e) {
+        if ((e as Error).name !== 'AbortError')
+            setMessage((e as Error).message);
+    }
+    finally {
+        setBusy(false);
+    } }
     async function remove() { if (!shared)
         return; setBusy(true); try {
         const r = await fetch(`/api/shares/${shared.id}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: shared.token }) });
@@ -107,31 +223,29 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef }
     finally {
         setBusy(false);
     } }
-    async function nativeShare() { setBusy(true); try {
-        const blob = await rasterize(renderSvg(p.architecture, { dark: p.dark, componentPalette: p.componentPalette, nodePalettes: p.nodePalettes, positions: p.positions }), true, p.dark);
-        const file = new File([blob], 'archie-anie-diagram.png', { type: 'image/png' });
-        if (navigator.canShare?.({ files: [file] })) {
-            await navigator.share({ files: [file], title: p.architecture.title, text });
-        }
-        else {
-            const a = document.createElement('a'), url = URL.createObjectURL(file);
-            a.href = url;
-            a.download = file.name;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 30000);
-            setMessage('Social image downloaded. Attach it directly to your post; no diagram was published.');
-        }
-    }
-    catch (e) {
-        if ((e as Error).name !== 'AbortError')
-            setMessage((e as Error).message);
-    }
-    finally {
-        setBusy(false);
-    } }
-    return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent onCloseAutoFocus={event=>{if(triggerRef?.current){event.preventDefault();triggerRef.current.focus();}}} className={`studio-share ${dark ? 'share-dark' : ''}`}><DialogTitle>Show what you built.</DialogTitle><DialogDescription>Share a diagram preview to the feed. Readers can open it to play the animation.</DialogDescription><div className="share-preview"><span>MADE WITH ARCHIE & ANIE</span><strong>{p.architecture.title}</strong><small>{p.architecture.nodes.length} components · {p.architecture.flows.length} flows</small></div><p className="share-consent">These buttons create a public copy of this diagram and open a draft post. Labels and descriptions are included. Source documents and evidence are excluded. Interactive HTML cannot play inside social feeds.</p><div className="share-actions"><button disabled={busy || !p.architecture.nodes.length} onClick={() => void publish('x')}>Share to X ↗</button><button disabled={busy || !p.architecture.nodes.length} onClick={() => void publish('linkedin')}>Share to LinkedIn ↗</button><button disabled={busy || !p.architecture.nodes.length} onClick={() => void nativeShare()}>Share / download image</button><button disabled={busy || !p.architecture.nodes.length} onClick={() => void publish(null)}>Copy public link</button></div>{storageWarning && <p role="alert">Your browser could not save the removal key. Save the private removal key below before leaving.</p>}{busy && <p role="status">Preparing your diagram…</p>}{message && <p role="status">{message}</p>}{shared && <div className="share-result"><a href={shared.url} target="_blank" rel="noreferrer">View shared presentation ↗</a>{target && <a href={composer(target, shared.url)} target="_blank" rel="noreferrer">Open {target === 'x' ? 'X' : 'LinkedIn'} composer ↗</a>}<button disabled={busy} onClick={() => void remove()}>Remove this public copy</button><button onClick={() => { const url = URL.createObjectURL(new Blob([JSON.stringify({ id: shared.id, token: shared.token })], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'archie-anie-share-removal-key.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); }}>Save private removal key</button><small>This copy stays public until removed. Other shared copies can be managed below on this device.</small></div>}{previous.length > 0 && <label className="share-manage">Manage shares on this device<select aria-label="Previously shared diagrams" value="" onChange={e => { const item = previous.find(s => s.id === e.target.value); if (item) {
+    const info = NETWORKS.find(n => n.id === network)!, steps = tourEdges(clean).length;
+    const publishLabel = network === 'x' ? (live ? 'Open X composer ↗' : 'Publish public copy & open X ↗') : network === 'linkedin' ? (live ? 'Open LinkedIn composer ↗' : 'Publish public copy & open LinkedIn ↗') : network === 'readme' ? (live ? 'Copy README snippet' : 'Publish public copy & copy README snippet') : (live ? 'Copy public link' : 'Publish public copy & copy link');
+    const markdown = live ? readmeMarkdown(title, `${live.url}/animated.svg`, live.url) : '';
+    return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent onCloseAutoFocus={event=>{if(triggerRef?.current){event.preventDefault();triggerRef.current.focus();}}} className={`studio-share share-kit ${dark ? 'share-dark' : ''}`}><DialogTitle>Show what you built.</DialogTitle><DialogDescription>A post kit per network: the right image, a caption and the link. Readers open the link to play the animation.</DialogDescription>
+    <div className="kit-tabs" role="tablist" aria-label="Where are you posting?">{NETWORKS.map(n => <button key={n.id} role="tab" id={`kit-tab-${n.id}`} aria-controls="kit-panel" aria-selected={network === n.id} tabIndex={network === n.id ? 0 : -1} onClick={() => { setNetwork(n.id); setMessage(''); }} onKeyDown={e => { const i = NETWORKS.findIndex(x => x.id === network), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); const next = NETWORKS[(i + d + NETWORKS.length) % NETWORKS.length]; setNetwork(next.id); document.getElementById(`kit-tab-${next.id}`)?.focus(); } }}>{n.name}</button>)}</div>
+    <div className="kit-panel" role="tabpanel" id="kit-panel" aria-labelledby={`kit-tab-${network}`}>
+    <figure className="kit-asset">{network === 'readme' ? (svgUrl ? <img src={svgUrl} alt={`Animated diagram: ${title}`}/> : <span className="kit-placeholder">Add a component to preview.</span>) : card?.fingerprint === fingerprint ? <img src={card.url} alt={`Link preview card: ${title}, Archie & Anie`} width={CARD.width} height={CARD.height}/> : <span className="kit-placeholder">{empty ? 'Add a component to preview.' : 'Drawing the card…'}</span>}<figcaption>{info.asset}</figcaption></figure>
+    {network === 'readme' ? <label className="kit-field">Markdown for your README<textarea readOnly rows={3} value={markdown || 'Publish a public copy to get a hosted image link, or download the SVG and commit it.'}/></label>
+        : <label className="kit-field">Caption{live && <small>{network === 'x' ? 'The composer adds the link.' : 'Copy caption adds the link below it.'}</small>}<textarea rows={5} value={text} onChange={e => setEdits({ ...edits, [network]: e.target.value })}/></label>}
+    <div className="kit-link">{live ? <><input readOnly aria-label="Public link" value={live.url} onFocus={e => e.currentTarget.select()}/><button disabled={busy} onClick={() => void copy(live.url, 'link', 'Link copied.')}>Copy link</button></> : <small>No public link yet. The button below creates one.</small>}</div>
+    <div className="kit-tools">
+        {network === 'readme' ? <><button disabled={busy || empty} onClick={downloadSvg}>Download animated SVG</button><button disabled={busy || !markdown} onClick={() => void copy(markdown, 'markdown', 'README snippet copied.')}>Copy Markdown</button></>
+            : <><button disabled={busy} onClick={() => void copy(fullText, 'caption', 'Caption copied.')}>Copy caption</button><button disabled={busy || empty} onClick={() => void copyImage()}>Copy image</button></>}
+        {network === 'linkedin' && <button disabled={busy || empty} onClick={() => void carousel()}>Carousel PDF · {steps + 2} pages</button>}
+        {network === 'other' && <button disabled={busy || empty} onClick={() => void nativeShare()}>Share / download image</button>}
+        {/* VIDEO EXPORT HOOK: wired by the coordinator once lib/studio/video-export.ts lands. */}
+        {video ? <button disabled={busy || empty} onClick={() => void video.run(network, clean)}>{video.label}</button> : <button disabled title="MP4 and GIF export is on its way" className="kit-soon">Video · coming soon</button>}
+    </div>
+    <p className="share-consent">{live ? 'This diagram has a public copy. Labels and descriptions are included; source documents and evidence are not.' : 'The button below creates a public copy of this diagram at a shareable link. Labels and descriptions are included. Source documents and evidence are excluded. Everything above stays on this device.'} Interactive HTML cannot play inside social feeds; the link opens the animation.</p>
+    <div className="share-actions kit-publish"><button disabled={busy || empty} onClick={() => void publish()}>{publishLabel}</button></div>
+    </div>
+    {storageWarning && <p role="alert">Your browser could not save the removal key. Save the private removal key below before leaving.</p>}{busy && <p role="status">Preparing your diagram…</p>}{message && <p role="status">{message}</p>}{shared && <div className="share-result"><a href={shared.url} target="_blank" rel="noreferrer">View shared presentation ↗</a>{live && (network === 'x' || network === 'linkedin') && <a href={composerUrl(network, text, live.url)} target="_blank" rel="noreferrer" onClick={() => track('composer', network)}>Open {network === 'x' ? 'X' : 'LinkedIn'} composer ↗</a>}<button disabled={busy} onClick={() => void remove()}>Remove this public copy</button><button onClick={() => download(new Blob([JSON.stringify({ id: shared.id, token: shared.token })], { type: 'application/json' }), 'archie-anie-share-removal-key.json')}>Save private removal key</button><small>This copy stays public until removed. Other shared copies can be managed below on this device.</small></div>}{previous.length > 0 && <label className="share-manage">Manage shares on this device<select aria-label="Previously shared diagrams" value="" onChange={e => { const item = previous.find(s => s.id === e.target.value); if (item) {
         setShared({ ...item, fingerprint: '' });
-        setTarget(null);
         setMessage('Previous public copy selected. You can view or remove it above.');
     } }}><option value="">Choose a shared copy…</option>{previous.map(s => <option value={s.id} key={s.id}>Shared diagram · {s.id.slice(0, 8)}</option>)}</select></label>}<label className="share-manage">Restore a private removal key<input aria-label="Restore share removal key" type="file" accept=".json" onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file)
         return; try {
