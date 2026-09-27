@@ -1,0 +1,22 @@
+{
+  "name": "Lead qualification agent",
+  "nodes": [
+    {"id": "1", "name": "New lead webhook", "type": "n8n-nodes-base.webhook", "parameters": {}},
+    {"id": "2", "name": "Qualify lead", "type": "@n8n/n8n-nodes-langchain.agent", "parameters": {}},
+    {"id": "3", "name": "OpenAI Chat Model", "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi", "parameters": {}},
+    {"id": "4", "name": "Lead memory", "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow", "parameters": {}},
+    {"id": "5", "name": "CRM lookup", "type": "@n8n/n8n-nodes-langchain.toolHttpRequest", "parameters": {}},
+    {"id": "6", "name": "Is qualified?", "type": "n8n-nodes-base.if", "parameters": {}},
+    {"id": "7", "name": "Notify sales", "type": "n8n-nodes-base.slack", "parameters": {}},
+    {"id": "8", "name": "Save to sheet", "type": "n8n-nodes-base.googleSheets", "parameters": {}},
+    {"id": "9", "name": "Note", "type": "n8n-nodes-base.stickyNote", "parameters": {"content": "Hand-written fixture"}}
+  ],
+  "connections": {
+    "New lead webhook": {"main": [[{"node": "Qualify lead", "type": "main", "index": 0}]]},
+    "OpenAI Chat Model": {"ai_languageModel": [[{"node": "Qualify lead", "type": "ai_languageModel", "index": 0}]]},
+    "Lead memory": {"ai_memory": [[{"node": "Qualify lead", "type": "ai_memory", "index": 0}]]},
+    "CRM lookup": {"ai_tool": [[{"node": "Qualify lead", "type": "ai_tool", "index": 0}]]},
+    "Qualify lead": {"main": [[{"node": "Is qualified?", "type": "main", "index": 0}]]},
+    "Is qualified?": {"main": [[{"node": "Notify sales", "type": "main", "index": 0}], [{"node": "Save to sheet", "type": "main", "index": 0}]]}
+  }
+}

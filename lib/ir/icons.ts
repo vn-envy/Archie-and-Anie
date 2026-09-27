@@ -32,9 +32,11 @@ const NAMED:[RegExp,IconId,Kind][]=[
  [/\b(webhook|trigger|start)\b/,'start','pipeline'],
 ];
 
-export function hintFor(text:string):{icon:IconId;kind:Kind}|null{
+/** `exact` refuses a match followed by a hyphen, for package and image names where
+ *  `postgres-meta` or `redis-commander` is a different product from `postgres` or `redis`. */
+export function hintFor(text:string,exact=false):{icon:IconId;kind:Kind}|null{
  const low=text.toLowerCase();
- for(const [pattern,icon,kind] of NAMED)if(pattern.test(low))return {icon,kind};
+ for(const [pattern,icon,kind] of NAMED)if((exact?new RegExp(`${pattern.source}(?!-)`):pattern).test(low))return {icon,kind};
  return null;
 }
 export function resolveConcept(c:IrConcept,hintText=''):{kind:Kind;icon:IconId}{

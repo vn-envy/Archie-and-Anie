@@ -1,0 +1,20 @@
+---
+title: Support ticket triage
+---
+flowchart LR
+  %% Hand-written fixture covering shapes, labels, chains, fan-in and nested subgraphs.
+  user((Customer)) -->|opens ticket| portal[Support portal]
+  subgraph intake [Intake]
+    portal --> api[Ticket API]
+    subgraph checks [Automated checks]
+      api --> classify{Urgent?}
+    end
+  end
+  classify -- yes --> pager[[Page on-call]]
+  classify -- no --> queue>Ticket queue]
+  api --> db[(Tickets DB)]
+  pager & queue --> agent([Support agent])
+  agent -.-> kb[/Knowledge base/]
+  agent --> db
+  classDef hot fill:#f96;
+  class pager hot;
