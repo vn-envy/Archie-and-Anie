@@ -2,7 +2,22 @@ import type {Architecture} from './model';
 type Point={x:number;y:number};
 /** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
  * previously occupied tracks and crossings carry a cost so routes spread out. */
-export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:{fallbacks:string[]}){
+export type RouteStats={fallbacks:string[];relaxed?:string[]};
+export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteStats){
+ // Try the original grid first so diagrams that already route cleanly keep identical paths. Only
+ // when a connection cannot keep clear of unrelated routes, open more spare channels between
+ // columns and rows and keep whichever attempt leaves the fewest compromised connections.
+ let best:{routes:Map<string,string>;stats:Required<RouteStats>}|null=null;
+ for(const spare of [2,4,6]){
+  const attempt={fallbacks:[] as string[],relaxed:[] as string[]};
+  const routes=routeOnGrid(a,points,attempt,spare);
+  if(!best||attempt.fallbacks.length+attempt.relaxed.length<best.stats.fallbacks.length+best.stats.relaxed.length)best={routes,stats:attempt};
+  if(!attempt.fallbacks.length&&!attempt.relaxed.length)break;
+ }
+ stats?.fallbacks.push(...best!.stats.fallbacks);stats?.relaxed?.push(...best!.stats.relaxed);
+ return best!.routes;
+}
+function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number){
  const ps=[...points.values()];
  // Sides are decided before the grid exists so each port can claim its own track.
  const geom=a.edges.map(e=>{const s=points.get(e.source)!,t=points.get(e.target)!;const direction=t.x>=s.x?1:-1;const same=s.x===t.x;
@@ -24,31 +39,52 @@ export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:{fallb
   for(let i=0;i<v.length;i++){out.push(v[i]);const d=i+1<v.length?v[i+1]-v[i]:0;
    if(d>gap)for(let k=1;k<=count;k++)out.push(v[i]+d*k/(count+1));}
   return out;};
- const xs=channel([...new Set(ps.flatMap(p=>[p.x-138,p.x-116,p.x+116,p.x+138]))].sort((a,b)=>a-b),60,2);
- const ys=channel([...new Set([...ps.flatMap(p=>[p.y-104,p.y-86,p.y,p.y+164,p.y+182]),...portYs])].sort((a,b)=>a-b),60,2);
+ const xs=channel([...new Set(ps.flatMap(p=>[p.x-138,p.x-116,p.x+116,p.x+138]))].sort((a,b)=>a-b),60,spare);
+ const ys=channel([...new Set([...ps.flatMap(p=>[p.y-104,p.y-86,p.y,p.y+164,p.y+182]),...portYs])].sort((a,b)=>a-b),60,spare);
  const blocked=(x:number,y:number)=>ps.some(p=>x>p.x-96&&x<p.x+96&&y>p.y-76&&y<p.y+148);
  const clear=(p:Point,q:Point)=>!ps.some(n=>p.x===q.x?p.x>n.x-96&&p.x<n.x+96&&Math.max(p.y,q.y)>n.y-76&&Math.min(p.y,q.y)<n.y+148:p.y>n.y-76&&p.y<n.y+148&&Math.max(p.x,q.x)>n.x-96&&Math.min(p.x,q.x)<n.x+96);
  const used=new Map<string,number>(),visits=new Map<number,number>();const output=new Map<string,string>();
+ // Where earlier routes run and where they turn, by edge. Two connections that share no component
+ // must never meet at a bend or run along the same track: either reads as a junction that does
+ // not exist. A plain perpendicular crossing stays legal, because it reads as a crossing.
+ const through=new Map<number|string,Set<string>>(),turns=new Map<number|string,Set<string>>(),tracks=new Map<number|string,Set<string>>();
+ const ends=new Map(a.edges.map(e=>[e.id,[e.source,e.target]]));
  const key=(i:number,j:number)=>i<j?`${i}:${j}`:`${j}:${i}`;
  const point=(id:number)=>({x:xs[id%xs.length],y:ys[Math.floor(id/xs.length)]});
  for(const {e,s,t,direction,same,sy,ty} of geom){
   const start={x:s.x+116*direction,y:sy},end={x:t.x+(same?116:-116)*direction,y:ty};
   const sid=ys.indexOf(start.y)*xs.length+xs.indexOf(start.x),tid=ys.indexOf(end.y)*xs.length+xs.indexOf(end.x);
-  const distance=new Map<number,number>([[sid*3,0]]),previous=new Map<number,number>();
-  const queue=[{state:sid*3,cost:0,score:0}];let final=-1;
-  while(queue.length){queue.sort((a,b)=>b.score-a.score);const cur=queue.pop()!;if(cur.cost!==distance.get(cur.state))continue;const id=Math.floor(cur.state/3),dir=cur.state%3,p=point(id);if(id===tid){final=cur.state;break;}
-   const x=id%xs.length,y=Math.floor(id/xs.length);
-   for(const [nx,ny,nd] of [[x-1,y,1],[x+1,y,1],[x,y-1,2],[x,y+1,2]]){if(nx<0||ny<0||nx>=xs.length||ny>=ys.length)continue;const next=ny*xs.length+nx,q=point(next);if(blocked(q.x,q.y)||!clear(p,q))continue;
-    const cost=cur.cost+Math.abs(q.x-p.x)+Math.abs(q.y-p.y)+(dir&&dir!==nd?34:0)+(used.get(key(id,next))||0)*220+(visits.get(next)||0)*18;const state=next*3+nd;
-    if(cost<(distance.get(state)??Infinity)){distance.set(state,cost);previous.set(state,cur.state);queue.push({state,cost,score:cost+Math.abs(q.x-end.x)+Math.abs(q.y-end.y)});}
+  const mine=ends.get(e.id)!,stranger=(other:string)=>!ends.get(other)!.some(n=>mine.includes(n));
+  const foreign=(map:Map<number|string,Set<string>>,at:number|string)=>[...(map.get(at)||[])].some(stranger);
+  // Ports leave and arrive horizontally, so a vertical first or last step turns at the port too.
+  const search=(strict:boolean)=>{
+   const distance=new Map<number,number>([[sid*3,0]]),previous=new Map<number,number>();
+   const queue=[{state:sid*3,cost:0,score:0}];
+   while(queue.length){queue.sort((a,b)=>b.score-a.score);const cur=queue.pop()!;if(cur.cost!==distance.get(cur.state))continue;const id=Math.floor(cur.state/3),dir=cur.state%3,p=point(id);
+    if(id===tid){if(strict&&dir===2&&foreign(through,tid))continue;return {final:cur.state,previous};}
+    const x=id%xs.length,y=Math.floor(id/xs.length);
+    for(const [nx,ny,nd] of [[x-1,y,1],[x+1,y,1],[x,y-1,2],[x,y+1,2]]){if(nx<0||ny<0||nx>=xs.length||ny>=ys.length)continue;const next=ny*xs.length+nx,q=point(next);if(blocked(q.x,q.y)||!clear(p,q))continue;
+     if(strict&&(((dir||1)!==nd&&foreign(through,id))||foreign(turns,next)||foreign(tracks,key(id,next))))continue;
+     const cost=cur.cost+Math.abs(q.x-p.x)+Math.abs(q.y-p.y)+(dir&&dir!==nd?34:0)+(used.get(key(id,next))||0)*220+(visits.get(next)||0)*18;const state=next*3+nd;
+     if(cost<(distance.get(state)??Infinity)){distance.set(state,cost);previous.set(state,cur.state);queue.push({state,cost,score:cost+Math.abs(q.x-end.x)+Math.abs(q.y-end.y)});}
+    }
    }
-  }
+   return null;
+  };
+  // A route that cannot keep clear of every stranger still beats losing the connection: fall back
+  // to the original penalised search and report it, so a lint can find the diagram.
+  let found=search(true);if(!found){found=search(false);if(found)stats.relaxed.push(e.id);}
+  const final=found?found.final:-1,previous=found?found.previous:new Map<number,number>();
   // A pair the grid cannot serve falls back to a Z path. An ugly edge beats losing the diagram.
   let mid:Point[];
-  if(final<0){stats?.fallbacks.push(e.id);const m=(start.x+end.x)/2;mid=start.y===end.y?[start,end]:[start,{x:m,y:start.y},{x:m,y:end.y},end];}
+  if(final<0){stats.fallbacks.push(e.id);const m=(start.x+end.x)/2;mid=start.y===end.y?[start,end]:[start,{x:m,y:start.y},{x:m,y:end.y},end];}
   else{
    const ids:number[]=[];for(let v:number|undefined=final;v!==undefined;v=previous.get(v))ids.unshift(Math.floor(v/3));
    ids.forEach((id,i)=>{visits.set(id,(visits.get(id)||0)+1);if(i)used.set(key(ids[i-1],id),(used.get(key(ids[i-1],id))||0)+1);});
+   const claim=(map:Map<number|string,Set<string>>,at:number|string)=>map.set(at,(map.get(at)||new Set()).add(e.id));
+   const axis=(i:number,j:number)=>point(ids[i]).y===point(ids[j]).y?1:2;
+   ids.forEach((id,i)=>{claim(through,id);if(i)claim(tracks,key(ids[i-1],id));
+    const before=i?axis(i-1,i):1,after=i<ids.length-1?axis(i,i+1):1;if(before!==after)claim(turns,id);});
    mid=ids.map(point);
   }
   const sr=53,tr=53;

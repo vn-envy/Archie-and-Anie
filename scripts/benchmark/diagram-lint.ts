@@ -8,7 +8,8 @@ import type {Architecture} from '../../lib/architecture/model.ts';
  *  - Corner touch: that contact sits on a bend of either route, so it reads as a junction that
  *    does not exist (the defect the article review found at (446,-86) and (446,0)).
  *  - Tour coverage: connections and components reached by at least one animated tour.
- *  Usage: node --import tsx scripts/benchmark/diagram-lint.ts [project.json ...] */
+ *  Usage: node --import tsx scripts/benchmark/diagram-lint.ts [--gate] [project.json ...]
+ *  --gate exits nonzero on any corner touch or router fallback, so it can block a release. */
 type P={x:number;y:number};type Seg=[P,P];
 const polyline=(d:string)=>{const out:P[]=[];let at:P={x:0,y:0};
  for(const m of d.matchAll(/([MHV])\s*(-?[\d.]+)(?:\s+(-?[\d.]+))?/g)){
@@ -26,7 +27,7 @@ function touch(a:Seg,b:Seg):P|null{
  return Math.max(a0,b0)<=Math.min(a1,b1)?{[axis]:Math.max(a0,b0),[other]:a[0][other]} as P:null;
 }
 export function lint(a:Architecture,positions?:Record<string,P>){
- const stats={fallbacks:[] as string[]};
+ const stats={fallbacks:[] as string[],relaxed:[] as string[]};
  const routes=routeEdges(a,layout(a,positions).points,stats);
  const path=new Map(a.edges.map(e=>[e.id,polyline(routes.get(e.id)!)]));
  let contacts=0,corners=0;
@@ -40,20 +41,22 @@ export function lint(a:Architecture,positions?:Record<string,P>){
  }
  const toured=new Set(a.flows.flatMap(f=>f.edgeIds));
  const reached=new Set(a.edges.filter(e=>toured.has(e.id)).flatMap(e=>[e.source,e.target]));
- return {nodes:a.nodes.length,edges:a.edges.length,contacts,corners,fallbacks:stats.fallbacks.length,
+ return {nodes:a.nodes.length,edges:a.edges.length,contacts,corners,fallbacks:stats.fallbacks.length,relaxed:stats.relaxed.length,
   touredEdges:toured.size,touredNodes:reached.size};
 }
-const files=process.argv.slice(2).length?process.argv.slice(2):[
+const gate=process.argv.includes('--gate'),named=process.argv.slice(2).filter(a=>a!=='--gate');
+const files=named.length?named:[
  ...readdirSync('public/examples').filter(n=>n.endsWith('.json')).map(n=>`public/examples/${n}`),
  'docs/evaluations/consistency-article/consistency.archie.json'];
-const total={projects:0,edges:0,nodes:0,contacts:0,corners:0,withCorners:0,fallbacks:0,touredEdges:0,touredNodes:0,fullyToured:0};
+const total={projects:0,edges:0,nodes:0,contacts:0,corners:0,withCorners:0,fallbacks:0,relaxed:0,touredEdges:0,touredNodes:0,fullyToured:0};
 for(const file of files){
  const saved=JSON.parse(readFileSync(file,'utf8'));if(!saved.architecture)continue;
  const r=lint(saved.architecture,saved.positions);
- console.log(`${file.split('/').pop()}\tnodes ${r.nodes}\tedges ${r.edges}\tunrelated contacts ${r.contacts}\tcorner touches ${r.corners}\ttoured edges ${r.touredEdges}/${r.edges}\ttoured nodes ${r.touredNodes}/${r.nodes}\trouter fallbacks ${r.fallbacks}`);
- total.projects++;total.edges+=r.edges;total.nodes+=r.nodes;total.contacts+=r.contacts;total.corners+=r.corners;total.fallbacks+=r.fallbacks;
+ console.log(`${file.split('/').pop()}\tnodes ${r.nodes}\tedges ${r.edges}\tunrelated contacts ${r.contacts}\tcorner touches ${r.corners}\ttoured edges ${r.touredEdges}/${r.edges}\ttoured nodes ${r.touredNodes}/${r.nodes}\trouter fallbacks ${r.fallbacks}\tcompromised routes ${r.relaxed}`);
+ total.projects++;total.edges+=r.edges;total.nodes+=r.nodes;total.contacts+=r.contacts;total.corners+=r.corners;total.fallbacks+=r.fallbacks;total.relaxed+=r.relaxed;
  total.touredEdges+=r.touredEdges;total.touredNodes+=r.touredNodes;if(r.corners)total.withCorners++;if(r.touredEdges===r.edges)total.fullyToured++;
 }
 const pct=(a:number,b:number)=>`${Math.round(100*a/b)}%`;
-console.log(`\n${total.projects} projects, ${total.edges} connections: ${total.contacts} unrelated contacts, ${total.corners} corner touches in ${total.withCorners} projects, ${total.fallbacks} router fallbacks.`);
+console.log(`\n${total.projects} projects, ${total.edges} connections: ${total.contacts} unrelated contacts, ${total.corners} corner touches in ${total.withCorners} projects, ${total.fallbacks} router fallbacks, ${total.relaxed} compromised routes.`);
 console.log(`Tours reach ${total.touredEdges}/${total.edges} connections (${pct(total.touredEdges,total.edges)}) and ${total.touredNodes}/${total.nodes} components (${pct(total.touredNodes,total.nodes)}); ${total.fullyToured}/${total.projects} projects have every connection in a tour.`);
+if(gate&&(total.corners||total.fallbacks)){console.error('Gate failed: false junctions or router fallbacks present.');process.exit(1);}
