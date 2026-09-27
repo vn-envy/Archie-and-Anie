@@ -26,20 +26,22 @@ assert.equal(clamp({GENERATION_BUDGET_USD:'5'}).capUsd,DEFAULT_BUDGET.usd,'a typ
 // Worst case end to end: DeepSeek spends its whole ceiling twice with unusable answers, then the
 // gpt-5-mini fallback does the same. A long document maximises input.
 const doc=Array.from({length:900},(_,i)=>`Line ${i}: the ingestion service writes events to the queue and the worker reads them back.`).join('\n').slice(0,79000);
-// Every call is billed at peak rates: DeepSeek's cost function is time-of-day dependent, so the
-// test pins the peak clock.
-const RealDate=Date;class PeakDate extends RealDate{constructor(...a:any[]){super(...(a.length?a:['2026-09-28T02:00:00Z']) as [any]);}static now(){return new RealDate('2026-09-28T02:00:00Z').getTime();}}
+// Billed at DeepSeek's peak rate, the worst hour, so the run is deterministic. The guard itself
+// never reads the clock: it always reserves at peak, so its bound holds at any time of day.
+const PEAK=new Date('2026-09-28T02:00:00Z'),RealDate=Date;
+class PeakDate extends RealDate{constructor(value?:number|string|Date){super(value??PEAK.getTime());}static override now(){return PEAK.getTime();}}
+type Failure=Error&{usage?:{costUsd:number}};
 const run=async(budget?:SpendBudget,document=doc)=>{
- const calls:{url:string;max:number;usd:number}[]=[];const real=globalThis.fetch;(globalThis as any).Date=PeakDate;
- globalThis.fetch=(async(url:string,init:any)=>{
-  const body=JSON.parse(init.body),input=estimateTokens(JSON.stringify(body.messages||body.input||body));
-  if(url===EXTRACT_ENDPOINT){calls.push({url:'deepseek',max:body.max_tokens,usd:deepseekCost(input,0,body.max_tokens)});return Response.json({usage:{prompt_tokens:input,prompt_cache_hit_tokens:0,completion_tokens:body.max_tokens},choices:[{finish_reason:'stop',message:{content:'{"nodes":'}}]});}
+ const calls:{url:string;max:number;usd:number}[]=[];const real=globalThis.fetch;globalThis.Date=PeakDate as unknown as DateConstructor;
+ globalThis.fetch=(async(url:string,init:RequestInit)=>{
+  const body=JSON.parse(String(init.body)),input=estimateTokens(JSON.stringify(body.messages||body.input||body));
+  if(url===EXTRACT_ENDPOINT){calls.push({url:'deepseek',max:body.max_tokens,usd:deepseekCost(input,0,body.max_tokens,PEAK)});return Response.json({usage:{prompt_tokens:input,prompt_cache_hit_tokens:0,completion_tokens:body.max_tokens},choices:[{finish_reason:'stop',message:{content:'{"nodes":'}}]});}
   if(url===VERIFY_ENDPOINT){calls.push({url:'typesafe',max:0,usd:verifyCost(input)});return Response.json({usage:{input_tokens:input},answers:{}});}
   calls.push({url:'openai',max:body.max_output_tokens,usd:calculateCost(input,0,body.max_output_tokens)});return Response.json({status:'incomplete',usage:{input_tokens:input,output_tokens:body.max_output_tokens},output:[]});
  }) as typeof fetch;
  try{await generateWithFallback(document,{deepseek:'k',typesafe:'k',openai:'k'},new AbortController().signal,undefined,budget);assert.fail('the adversarial provider never succeeds');}
- catch(e:any){return {error:e,calls,cost:e?.usage?.costUsd??0};}
- finally{globalThis.fetch=real;(globalThis as any).Date=RealDate;}
+ catch(e){const error=e as Failure;return {error,calls,cost:error.usage?.costUsd??0};}
+ finally{globalThis.fetch=real;globalThis.Date=RealDate;}
 };
 const before=await run();
 const guard=new SpendBudget();const after=await run(guard);

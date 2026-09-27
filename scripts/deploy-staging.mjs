@@ -1,5 +1,5 @@
 import {spawnSync} from 'node:child_process';
-import {existsSync,readFileSync,writeFileSync,statSync,readdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,statSync,readdirSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import path from 'node:path';
