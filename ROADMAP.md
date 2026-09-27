@@ -89,6 +89,8 @@ The changes:
 
 Keep a diagram current as code changes. A local, transport-independent diff prototype now proposes source-bound patches from pinned GitHub changes; see [research and pilot results](docs/github-sync/README.md). Use a read-only GitHub App for the hosted multi-repository product, with Actions as an optional customer-owned transport. Production integration remains gated on the evaluation and persistence work in that report. Preserve component IDs, positions, icon choices, and manual edits. Only advance the source commit checkpoint after a validated update succeeds. A GitHub App can later make installation and live embeds easier.
 
+**Status (27 September, `develop`):** the fact-first engine is built and measured. On the frozen 50-change corpus it flagged all 38 real changes, cleared 7 of 12 no-ops at $0 and located 66 of 69 required clauses. On this repository's history it updated the diagram on 4 of 6 commits from code evidence alone. See [Pro alignment](docs/strategy/pro-alignment-2026-09-27.md). Hosted transport, narration and accounts remain.
+
 **Base it on facts, not a model reading diffs.** The [27 September experiment](docs/github-sync/semantic-results-2026-09-27.md) cleared only 8 of 102 actual changes correctly with the best pipeline. The next engine will:
 
 - **Build a code fact graph** deterministically, cached by blob SHA, from manifests, infrastructure code, API contracts and tree-sitter import/symbol graphs.
