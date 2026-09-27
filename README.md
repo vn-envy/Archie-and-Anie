@@ -2,7 +2,7 @@
 
 A single-page architecture studio. Paste Markdown, upload a local document, or import a public GitHub architecture file. Generate an editable architecture graph and export SVG, 2400px PNG, or a self-contained animated HTML embed.
 
-Future product directions are tracked in [ROADMAP.md](ROADMAP.md).
+Future product directions are tracked in [ROADMAP.md](ROADMAP.md), organised around three goals analysed in [the three-goals roadmap](docs/strategy/three-goals-2026-09-27.md).
 
 The next planned build is [meaning-first visual generation](docs/next-phase-meaning-first.md). Current build evidence is in [V3 release validation](docs/v3-validation/README.md); the [article generalisation test](docs/evaluations/consistency-article/README.md) preserves the unedited output and the gaps this next phase must address. The new phase is a specification, not an implemented feature.
 
