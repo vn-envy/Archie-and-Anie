@@ -37,7 +37,7 @@ export type VideoLayout={width:number;height:number;scale:number;header:Rect;dia
 /** Everything scales from the short side; vertical presets get bigger type because they are watched on phones at ~⅓ size. */
 export function videoLayout(preset:VideoPreset,short=1080):VideoLayout{
  const {width,height}=videoSize(preset,short),s=Math.min(width,height)/1080,tall=height>width;
- const k={'16:9':{head:96,cap:176,foot:0,title:34,body:24,lines:2,tl:1},'1:1':{head:132,cap:230,foot:0,title:42,body:32,lines:2,tl:2},'4:5':{head:150,cap:280,foot:0,title:46,body:34,lines:3,tl:2},'9:16':{head:250,cap:360,foot:120,title:56,body:38,lines:3,tl:2}}[preset];
+ const k={'16:9':{head:96,cap:176,foot:0,title:34,body:24,lines:2,tl:1},'1:1':{head:132,cap:230,foot:0,title:42,body:32,lines:2,tl:2},'4:5':{head:180,cap:270,foot:96,title:46,body:34,lines:3,tl:2},'9:16':{head:250,cap:360,foot:120,title:56,body:38,lines:3,tl:2}}[preset];
  const m=Math.round((tall?56:40)*s),head=Math.round(k.head*s),cap=Math.round(k.cap*s),foot=Math.round(k.foot*s),bar=Math.max(2,Math.round(6*s));
  const header={x:m,y:0,w:width-2*m,h:head},footer=foot?{x:m,y:height-foot-bar,w:width-2*m,h:foot}:null;
  const caption={x:m,y:height-bar-foot-cap,w:width-2*m,h:cap};

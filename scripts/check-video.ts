@@ -50,7 +50,7 @@ for(const p of VIDEO_PRESETS)for(const s of [480,1080]){
  if(p==='9:16'||p==='4:5')ok(pt>=11.5,`${p} caption ≥11.5 pt on a phone (got ${pt.toFixed(1)})`);
  if(p==='1:1')ok(pt>=11,`1:1 caption ≥11 pt on a phone (got ${pt.toFixed(1)})`);
 }
-ok(videoLayout('9:16').footer&&!videoLayout('16:9').footer,'only 9:16 gets a brand footer');
+ok(videoLayout('9:16').footer&&videoLayout('4:5').footer&&!videoLayout('16:9').footer&&!videoLayout('1:1').footer,'portrait presets carry the brand in a footer');
 
 // Wrapping: respects the width, the line cap, and ellipsises what does not fit.
 const mono=(s:string)=>s.length*10;

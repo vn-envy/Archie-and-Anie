@@ -75,13 +75,13 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  function chrome(ctx:CanvasRenderingContext2D,lit:number){
   const H=L.header,t=L.type;
   ctx.fillStyle=colors.background;ctx.fillRect(0,0,L.width,L.height);
-  // Header: title (+ flow) with the brand; on 9:16 the brand moves to the footer so the title can use the full width.
-  const titleFont=`700 ${t.title}px ${FONT}`,titleW=tall?H.w:H.w-t.brand*9.5,title=fit(ctx,a.title,titleFont,titleW,L.titleLines),sub=flow?.label||'';
+  // Header: title (+ flow) with the brand; on portrait presets the brand moves to the footer so the title can use the full width.
+  const titleFont=`700 ${t.title}px ${FONT}`,titleW=L.footer?H.w:H.w-t.brand*9.5,title=fit(ctx,a.title,titleFont,titleW,L.titleLines),sub=flow?.label||'';
   const block=title.length*t.title*1.18+(sub?t.sub*1.5:0),y0=H.y+(H.h-block)/2+t.title*.9;
   ctx.textAlign=tall?'center':'left';ctx.textBaseline='alphabetic';ctx.fillStyle=colors.ink;ctx.font=titleFont;
   const tx=tall?L.width/2:H.x;title.forEach((l,i)=>ctx.fillText(l,tx,y0+i*t.title*1.18));
   if(sub){ctx.font=`500 ${t.sub}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.fillText(fit(ctx,sub,ctx.font,titleW,1)[0]||'',tx,y0+(title.length-1)*t.title*1.18+t.sub*1.55);}
-  if(!tall)brand(ctx,H.x+H.w,H.y+H.h/2,t.brand,colors.ink,brandTheme,'right');
+  if(!L.footer)brand(ctx,H.x+H.w,H.y+H.h/2,t.brand,colors.ink,brandTheme,'right');
   if(L.footer){const F=L.footer;brand(ctx,L.width/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),L.width/2,F.y+F.h*.8);}
   const P=L.progress,n=Math.max(1,steps),gap=Math.max(2,Math.round(4*L.scale)),w=(P.w-gap*(n-1))/n;
   for(let i=0;i<n;i++){ctx.fillStyle=i<lit?colors.accent:colors.accent+'26';ctx.fillRect(P.x+i*(w+gap),P.y,w,P.h);}
