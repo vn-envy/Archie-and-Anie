@@ -8,6 +8,14 @@ import type {Project} from '@/lib/studio/project';
 import {ThemeToggle,PalettePicker,SettingSwitch,StudioSelect} from './controls';
 
 export type SettingsTab='canvas'|'playback'|'details';
+/** Three appearance layers (page, canvas, components) were three separate choices; a look sets all
+ *  three at once, and the per-layer controls stay under Advanced for anyone who wants a mix. */
+const LOOKS=[
+ {id:'ink-dark',label:'Ink on dark',page:'dark',canvas:'dark',palette:'mono-dark'},
+ {id:'ink-light',label:'Ink on paper',page:'light',canvas:'light',palette:'mono-light'},
+ {id:'colour-dark',label:'Colour on dark',page:'dark',canvas:'dark',palette:'dark'},
+ {id:'colour-light',label:'Colour on light',page:'light',canvas:'light',palette:'light'},
+] as const;
 export function CanvasSettings({value,onChange,pageTheme,onPageThemeChange,tab,onTabChange,onArrange,children}:{
  value:Project;onChange:(next:Project)=>void;pageTheme:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;
  tab:SettingsTab;onTabChange:(tab:SettingsTab)=>void;onArrange:()=>void;children:ReactNode;
@@ -17,9 +25,15 @@ export function CanvasSettings({value,onChange,pageTheme,onPageThemeChange,tab,o
    <TabsTrigger value="canvas">Canvas</TabsTrigger><TabsTrigger value="playback">Playback</TabsTrigger><TabsTrigger value="details">Details</TabsTrigger>
   </TabsList>
   <TabsContent value="canvas" className="studio-settings-page">
+   <div className="studio-settings-section"><div className="studio-section-label">Look</div>
+    <div className="studio-looks" role="radiogroup" aria-label="Look">{LOOKS.map(l=>{const on=pageTheme===l.page&&value.dark===(l.canvas==='dark')&&value.componentPalette===l.palette;
+     return <button key={l.id} role="radio" aria-checked={on} className="studio-look" data-look={l.id} onClick={()=>{onPageThemeChange?.(l.page);onChange({...value,dark:l.canvas==='dark',componentPalette:l.palette,mono:false});}}><span className={`studio-palette-swatch swatch-${l.palette}`} aria-hidden="true"><i/><i/><i/></span><span>{l.label}</span></button>;})}</div>
+    <p className="studio-settings-note">Page, canvas and components together. Fine-tune each under Advanced.</p></div>
+   <details className="studio-settings-advanced"><summary>Advanced</summary>
    <div className="studio-settings-row"><span>Page theme</span><ThemeToggle label="Page" value={pageTheme} onValueChange={v=>onPageThemeChange?.(v)}/></div>
    <div className="studio-settings-row"><span>Canvas theme</span><ThemeToggle label="Canvas" value={value.dark?'dark':'light'} onValueChange={v=>onChange({...value,dark:v==='dark'})}/></div>
    <div className="studio-settings-section"><div className="studio-section-label">Component style</div><PalettePicker value={value.componentPalette} onValueChange={v=>onChange({...value,componentPalette:v,mono:false})}/><p className="studio-settings-note">Connectors and labels follow this style.</p></div>
+   </details>
    <div className="studio-settings-section studio-arrange-row"><div><span>Layout</span><p className="studio-settings-note">Space and align the components.</p></div><Button variant="outline" className="editor-secondary" onClick={onArrange}><RotateCcw size={14}/>Arrange</Button></div>
   </TabsContent>
   <TabsContent value="playback" className="studio-settings-page">
