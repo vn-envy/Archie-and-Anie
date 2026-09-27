@@ -1,0 +1,12 @@
+{"doc":"v3-01-plant-ai-quality","recorded":"public/examples/v3-01-plant-ai-quality.json","referenceNodes":"13/13","referenceEdges":"9/14","directedEdges":"9/14","tourCoverage":"12/13","rubric":0.815}
+{"doc":"v3-02-teacher-phenology","recorded":"public/examples/v3-02-teacher-phenology.json","referenceNodes":"9/12","referenceEdges":"4/13","directedEdges":"4/13","tourCoverage":"12/14","rubric":0.52}
+{"doc":"v3-03-researcher-water","recorded":"public/examples/v3-03-researcher-water.json","referenceNodes":"11/12","referenceEdges":"3/12","directedEdges":"3/12","tourCoverage":"12/13","rubric":0.583}
+{"doc":"v3-04-sustainability-inventory","recorded":"public/examples/v3-04-sustainability-inventory.json","referenceNodes":"13/13","referenceEdges":"3/15","directedEdges":"2/15","tourCoverage":"15/15","rubric":0.536}
+{"doc":"v3-05-ops-food-recovery","recorded":"public/examples/v3-05-ops-food-recovery.json","referenceNodes":"8/11","referenceEdges":"6/15","directedEdges":"6/15","tourCoverage":"10/15","rubric":0.538}
+{"doc":"deno","recorded":"public/examples/deno.json","concepts":"5/5","tourCoverage":"9/11","rubric":1}
+{"doc":"tauri","recorded":"public/examples/tauri.json","concepts":"5/5","tourCoverage":"8/13","rubric":1}
+{"doc":"rust-analyzer","recorded":"public/examples/rust-analyzer.json","concepts":"4/4","tourCoverage":"8/10","rubric":1}
+{"doc":"lettuce","recorded":"public/examples/lettuce.json","concepts":"4/4","tourCoverage":"11/15","rubric":1}
+{"doc":"prometheus","recorded":"public/examples/prometheus.json","concepts":"5/5","tourCoverage":"9/18","rubric":1}
+{"doc":"article","recorded":"docs/evaluations/consistency-article/raw-result.json","concepts":"6/6","supportsIntoTarget":"5/5","prohibitedIcons":4,"tourCoverage":"7/10","rubric":1}
+{"doc":"chatgpt-codex","recorded":null}
