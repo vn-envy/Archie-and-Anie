@@ -1,4 +1,4 @@
-import { renderSvg, escapeXml } from '../architecture/render';
+import { renderSvg, escapeXml, layout } from '../architecture/render';
 import { diagramPalette } from '../architecture/palette';
 import { brandMarkDataUri } from '../brand-assets';
 import type { Project } from './project';
@@ -28,9 +28,22 @@ const brandLine = (x: number, y: number, size: number, dark: boolean, ink: strin
 /** The diagram as a nested viewport: its own viewBox keeps geometry intact while it is scaled
  *  into the given box. Editor framing (interactive) is tight and carries no legend, which is
  *  noise at thumbnail size. Extra CSS lets carousel pages spotlight one step. */
-export function diagramInto(p: Project, box: { x: number; y: number; width: number; height: number }, css = '') {
-    const svg = renderSvg(p.architecture, { dark: p.dark, componentPalette: p.componentPalette, nodePalettes: p.nodePalettes, positions: p.positions, interactive: true, transparent: true });
+export function diagramInto(p: Project, box: { x: number; y: number; width: number; height: number }, css = '', focus?: string[]) {
+    let svg = renderSvg(p.architecture, { dark: p.dark, componentPalette: p.componentPalette, nodePalettes: p.nodePalettes, positions: p.positions, interactive: true, transparent: true });
+    if (focus) svg = svg.replace(/viewBox="([^"]+)"/, (m, view: string) => { const v = zoomTo(p, focus, view.split(' ').map(Number), box.width / box.height); return v ? `viewBox="${v.join(' ')}"` : m; });
     return svg.replace(/^<svg\b([^>]*)>/, (_m, attrs: string) => `<svg${attrs.replace(/\s(?:width|height|role|aria-labelledby|style)="[^"]*"/g, '')} x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" aria-hidden="true">`).replace('</defs>', `</defs>${css ? `<style>${css}</style>` : ''}`);
+}
+/** A viewBox around the given components (icon, caption and a little context), stretched to the
+ *  panel's aspect ratio and kept inside the full drawing. Portrait carousel pages would otherwise
+ *  shrink a wide diagram until one step's labels are unreadable. */
+function zoomTo(p: Project, ids: string[], [x0, y0, w0, h0]: number[], aspect: number) {
+    const points = layout(p.architecture, p.positions).points, at = ids.map(id => points.get(id)).filter((v): v is { x: number; y: number } => !!v);
+    if (!at.length) return null;
+    let x = Math.min(...at.map(v => v.x)) - 250, y = Math.min(...at.map(v => v.y)) - 230, w = Math.max(...at.map(v => v.x)) + 250 - x, h = Math.max(...at.map(v => v.y)) + 230 - y;
+    if (w / h < aspect) { const grow = h * aspect - w; x -= grow / 2; w += grow; } else { const grow = w / aspect - h; y -= grow / 2; h += grow; }
+    if (w >= w0 * .9 || h >= h0 * .9) return null;
+    x = Math.min(Math.max(x, x0), x0 + w0 - w); y = Math.min(Math.max(y, y0), y0 + h0 - h);
+    return [x, y, w, h].map(v => Math.round(v));
 }
 function backdrop(width: number, height: number, p: Project) {
     const c = diagramPalette(p.dark, p.componentPalette);
@@ -47,7 +60,8 @@ export function cardSvg(p: Project) {
     const panel = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="${c.surface}" fill-opacity=".72" stroke="${c.accent}" stroke-opacity=".22"/>`
         + (graph ? graph.replace(/ x="0" y="0" width="1" height="1"/, ` x="${x + 16}" y="${y + 14}" width="${w - 32}" height="${h - 28}"`) : '');
     const heading = (x: number, y: number, size: number, lines: string[]) => `<text font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-.5" fill="${c.ink}">${lines.map((l, i) => `<tspan x="${x}" y="${y + i * size * 1.14}">${escapeXml(l)}</tspan>`).join('')}</text>`;
-    const out = open(W, H, `${title} · Archie & Anie`) + backdrop(W, H, p) + `<rect width="${W}" height="10" fill="${c.accent}"/>`;
+    // The accent rule is brand colour; a mono palette's accent is plain ink and would read as a glitch.
+    const out = open(W, H, `${title} · Archie & Anie`) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="10" fill="${c.accent}"/>`);
     const sideScale = Math.min(656 / dw, 535 / dh), size = title.length > 44 ? 42 : 52, lines = wrap(title, Math.floor(1080 / (size * .56)), 2);
     const top = 140 + (lines.length - 1) * size * 1.14 + 30, stackScale = Math.min(1088 / dw, (H - top - 52) / dh);
     if (sideScale > stackScale * 1.15) {
@@ -73,7 +87,7 @@ function textBlock(x: number, y: number, lines: string[], size: number, fill: st
 export function carouselPages(p: Project, link: string) {
     const { width: W, height: H } = PAGE, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture, steps = tourEdges(p);
     const label = (id: string) => a.nodes.find(n => n.id === id)?.label || id, host = link.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const frame = (inner: string, page: number) => open(W, H, a.title) + backdrop(W, H, p) + `<rect width="${W}" height="12" fill="${c.accent}"/>` + inner
+    const frame = (inner: string, page: number) => open(W, H, a.title) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="12" fill="${c.accent}"/>`) + inner
         + brandLine(64, H - 58, 34, p.dark, c.ink) + `<text x="${W - 64}" y="${H - 60}" text-anchor="end" font-family="${FONT}" font-size="22" fill="${c.muted}">${page} / ${steps.length + 2}</text></svg>`;
     const kicker = (text: string) => `<text x="64" y="120" font-family="${FONT}" font-size="22" font-weight="700" letter-spacing="3" fill="${c.accent}">${text}</text>`;
     const titleLines = wrap(a.title, 30, 3), summary = wrap(a.summary, 58, 4), summaryTop = 200 + titleLines.length * 83 + 12, shotTop = summaryTop + summary.length * 36 + 30;
@@ -83,11 +97,11 @@ export function carouselPages(p: Project, link: string) {
     steps.forEach((e, i) => {
         const on = [sel('data-node', e.source), sel('data-node', e.target), sel('data-edge', e.id), sel('data-edge-label', e.id)].join(',');
         const css = `[data-node],[data-edge],[data-edge-label],[data-region]{opacity:.16}${on}{opacity:1}${sel('data-edge', e.id)}{stroke-width:5;stroke-opacity:1}`;
-        const target = a.nodes.find(n => n.id === e.target), heading = wrap(`${label(e.source)} → ${label(e.target)}`, 32, 2), sub = wrap(e.label, 50, 2);
+        const target = a.nodes.find(n => n.id === e.target), heading = wrap(`${label(e.source)} → ${label(e.target)}`, 32, 2), sub = e.label.trim() && !heading.join(' ').replace(/\s+/g, ' ').includes(e.label.trim()) ? wrap(e.label, 50, 2) : [];
         const story = wrap(target?.description || '', 60, 3), top = 190 + heading.length * 68 + sub.length * 39 + 10, bottom = 1200 - story.length * 36 - 30;
         pages.push(frame(kicker(`STEP ${i + 1} OF ${steps.length}`) + textBlock(64, 190, heading, 52, c.ink, 700) + textBlock(64, 190 + heading.length * 68 + 6, sub, 30, c.accent, 600)
             + `<rect x="40" y="${top}" width="${W - 80}" height="${bottom - top}" rx="22" fill="${c.surface}" fill-opacity=".72" stroke="${c.accent}" stroke-opacity=".22"/>`
-            + diagramInto(p, { x: 56, y: top + 14, width: W - 112, height: bottom - top - 28 }, css)
+            + diagramInto(p, { x: 56, y: top + 14, width: W - 112, height: bottom - top - 28 }, css, [e.source, e.target])
             + textBlock(64, bottom + 56, story, 28, c.ink), i + 2));
     });
     const invite = wrap(`Play the animated version of ${a.title}`, 30, 4);

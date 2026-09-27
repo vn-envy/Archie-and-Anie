@@ -11,7 +11,7 @@
 .share-kit .kit-asset{margin:0;display:flex;flex-direction:column;gap:6px}
 .share-kit .kit-asset img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;border-radius:9px;border:1px solid var(--kit-line);background:var(--kit-soft)}
 .share-kit .kit-placeholder{display:grid;place-items:center;aspect-ratio:1200/627;max-height:260px;border-radius:9px;border:1px dashed var(--kit-line);color:var(--kit-muted);font-size:13px}
-.share-kit .kit-asset figcaption,.share-kit .kit-link small,.share-kit .kit-field small{font-size:12px;line-height:1.5;color:var(--kit-muted)}
+.share-kit .kit-asset figcaption,.share-kit .kit-link small,.share-kit .kit-field small,.share-kit .kit-note{font-size:12px;line-height:1.5;color:var(--kit-muted)}
 .share-kit .kit-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500}
 .share-kit .kit-field small{font-weight:400}
 .share-kit .kit-field textarea{font:13px/1.5 'IBM Plex Sans',Inter,Arial,sans-serif;color:inherit;background:transparent;border:1px solid var(--kit-line);border-radius:8px;padding:8px 10px;resize:vertical;min-height:72px}
@@ -24,7 +24,7 @@
 .share-kit .kit-tools button:hover:not(:disabled),.share-kit .kit-link button:hover:not(:disabled){background:var(--kit-soft)}
 .share-kit .kit-tools button:disabled{opacity:.5;cursor:not-allowed}
 .share-kit .kit-tools .kit-soon{border-style:dashed}
-.share-kit .share-consent{margin:0}
+.share-kit .share-consent,.share-kit .kit-note{margin:0}
 .share-kit .kit-publish{grid-template-columns:1fr}
 .share-kit .kit-publish button{min-height:42px!important;font-weight:600}
 @media(max-width:540px){.share-kit .kit-asset img,.share-kit .kit-placeholder{max-height:190px}.share-kit .kit-tools button{flex:1 1 calc(50% - 8px)}}
