@@ -1,5 +1,6 @@
 import {emptyIr,slug,type IrDocument,type IrRelation,type Relation} from '../ir/model.ts';
 import {SourceLines,type Imported} from './source.ts';
+import {hintFor} from '../ir/icons.ts';
 
 /** Mermaid flowchart subset: node shapes, labelled and chained links, `&` fan-in/out and two
  *  levels of subgraphs. Styling statements are skipped with a note; anything else is rejected with
@@ -25,7 +26,7 @@ export function importMermaid(text:string):Imported<IrDocument>{
   const id=nodeId(raw);let c=concepts.get(id);
   if(!c){c={id,label:label??raw,evidence:at};concepts.set(id,c);if(stack.length)stack[stack.length-1].members.push(id);}
   if(label!==undefined&&c.label===raw)c.label=label;
-  if(shape==='database')c.kind='database';else if(shape==='decision'||shape==='hexagon')c.icon='decision';else if(shape==='circle'&&!c.icon)c.icon='start';
+  if(shape==='database')c.kind='database';else if(shape==='decision'||shape==='hexagon')c.icon='decision';else if(shape==='circle'&&!c.icon&&!hintFor(c.label))c.icon='start';
   return id;
  };
  // One side of a link: `A`, `A[Label]`, or `A & B[Label]`.

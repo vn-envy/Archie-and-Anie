@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {continuousFlows} from '../lib/architecture/flows.ts';
+import {completeTours} from '../lib/ir/tours.ts';
 import {sample} from '../lib/architecture/sample.ts';
 import {generateWithFallback} from '../lib/architecture/provider.ts';
 import {generateArchitectureViaDeepSeek} from '../lib/architecture/generate-deepseek.ts';
@@ -8,7 +9,9 @@ import {renderHtml} from '../lib/architecture/render.ts';
 const a={...sample,flows:[{id:'branch',label:'Branch',description:'',edgeIds:['upload','save','enqueue','consume','write','complete','notify_browser']}]};
 const fixed=continuousFlows(a);assert.deepEqual(fixed.edges,a.edges);assert.deepEqual(continuousFlows(fixed),fixed);assert(fixed.flows.some(f=>f.edgeIds.join(',')==='upload,enqueue,consume,complete,notify_browser'));for(const f of fixed.flows)for(let i=1;i<f.edgeIds.length;i++)assert.equal(a.edges.find(e=>e.id===f.edgeIds[i-1]).target,a.edges.find(e=>e.id===f.edgeIds[i]).source);
 const usage={model:'test',inputTokens:1,cachedTokens:0,outputTokens:1,costUsd:.01,latencyMs:1,attempts:1,softenedEdges:0};
-const result=await generateWithFallback('x'.repeat(100),{deepseek:'test',typesafe:'test',openai:'test'},new AbortController().signal,{primary:async()=>{throw Object.assign(new Error('failed'),{usage})},fallback:async()=>({architecture:a,usage})});assert.equal(result.usage.costUsd,.02);assert.equal(result.fallbackUsed,true);assert.deepEqual(result.architecture,fixed);
+const result=await generateWithFallback('x'.repeat(100),{deepseek:'test',typesafe:'test',openai:'test'},new AbortController().signal,{primary:async()=>{throw Object.assign(new Error('failed'),{usage})},fallback:async()=>({architecture:a,usage})});assert.equal(result.usage.costUsd,.02);assert.equal(result.fallbackUsed,true);
+// The model's connected tours are kept first; planned tours then cover what they missed.
+assert.deepEqual(result.architecture,completeTours(fixed));assert.deepEqual(result.architecture.flows.slice(0,fixed.flows.length),fixed.flows);assert.deepEqual(result.architecture.edges,a.edges);
 const controller=new AbortController();controller.abort();let fallback=false;await assert.rejects(()=>generateWithFallback('x'.repeat(100),{deepseek:'test',typesafe:'test',openai:'test'},controller.signal,{primary:async()=>{throw Error()},fallback:async()=>{fallback=true}}));assert(!fallback);
 // Reproduce an empty 16k response followed by a valid schema answer; no live network here.
 const originalFetch=globalThis.fetch,bodies=[];const parsed={title:'Example',summary:'Example',nodes:[{id:'a',label:'Alpha',kind:'client',icon:'client',description:'Client',evidence:1},{id:'b',label:'Beta',kind:'service',icon:'service',description:'Server',evidence:2}],edges:[{id:'e',source:'a',target:'b',label:'Calls',kind:'request',evidence:3,inferred:false}],boundaries:[],flows:[],notes:[]};

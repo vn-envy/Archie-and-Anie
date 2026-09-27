@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: {
         if (!row)
             return new Response('This shared diagram is no longer available.', { status: 404 });
         const url = `${setting('SITE_ORIGIN') || new URL(request.url).origin}/s/${id}`, nonce = crypto.randomUUID().replaceAll('-', '');
-        const html = renderPresentation(JSON.parse(row.project) as Project, { url, preview: url + '/preview.png' }).replace('<script>', `<script nonce="${nonce}">`);
+        const html = renderPresentation(JSON.parse(row.project) as Project, { url, preview: url + '/preview.png', origin: setting('SITE_ORIGIN') || new URL(request.url).origin, ref: 'shared-diagram', remixId: id }).replace('<script>', `<script nonce="${nonce}">`);
         return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'` } });
     }
     catch {

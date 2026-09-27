@@ -1,4 +1,4 @@
-import {sqliteTable,text,integer,index,uniqueIndex} from 'drizzle-orm/sqlite-core';
+import {sqliteTable,text,integer,index,uniqueIndex,primaryKey} from 'drizzle-orm/sqlite-core';
 export const wallets=sqliteTable('wallets',{
  id:text('id').primaryKey(),sessionHash:text('session_hash').notNull().unique(),recoveryHash:text('recovery_hash').notNull().unique(),sessionExpires:integer('session_expires').notNull(),backedUp:integer('backed_up').notNull().default(0),blocked:integer('blocked').notNull().default(0),createdAt:integer('created_at').notNull(),
 });
@@ -26,3 +26,7 @@ export const paymentHolds=sqliteTable('payment_holds',{
 export const diagramShares=sqliteTable('diagram_shares',{
  id:text('id').primaryKey(),project:text('project').notNull(),ownerHash:text('owner_hash').notNull(),createdAt:integer('created_at').notNull(),
 });
+/** Aggregate funnel counts by day, surface and event. No wallet, IP, content or free text. */
+export const referralCounts=sqliteTable('referral_counts',{
+ day:integer('day').notNull(),ref:text('ref').notNull(),event:text('event').notNull(),count:integer('count').notNull(),
+},t=>[primaryKey({columns:[t.day,t.ref,t.event]})]);

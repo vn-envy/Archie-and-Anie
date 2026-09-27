@@ -26,6 +26,8 @@ const NAMED:[RegExp,IconId,Kind][]=[
  [/\b(ollama|vllm|llm|openai|anthropic|claude|gpt|model (server|inference)|inference)\b/,'model','external'],
  [/\b(embedding)s?\b/,'embedding','service'],
  [/\b(frontend|web ?app|web ui|ui|spa|next\.?js|react|vue|svelte|browser)\b/,'client','client'],
+ [/\b(portal|website|web site|storefront)\b/,'client','client'],
+ [/\b(knowledge base|kb|docs search|faq)\b/,'retrieval','database'],
  [/\b(mobile|ios|android)\b/,'mobile','client'],
  [/\b(user|customer|visitor|end user)s?\b/,'customer','external'],
  [/\b(ssrf proxy|squid|proxy)\b/,'gateway','service'],

@@ -64,7 +64,9 @@ export function importCompose(text:string):Imported<IrDocument>{
  if(published.length){
   const outside=slug('outside_traffic',taken);
   ir.concepts.unshift({id:outside,label:'Outside traffic',kind:'external',icon:'customer',description:'Requests reaching published ports',evidence:src.quote(/^\s+ports:/,servicesAt)||'ports'});
-  for(const n of published){const ports=(doc.services![n].ports??[]).map(p=>typeof p==='object'&&p?String((p as {published?:unknown}).published??''):String(p).split(':').slice(-2)[0]).filter(Boolean);
+  // Label with the container port. Either side may be ${VAR:-default}; use the default.
+  const port=(p:unknown)=>typeof p==='object'&&p?String((p as {target?:unknown}).target??''):String(p).replace(/\$\{[^}:]*:?-([^}]*)\}/g,'$1').replace(/\$\{[^}]*\}/g,'').split(':').pop()!.replace(/\/(tcp|udp)$/,'');
+  for(const n of published){const ports=[...new Set((doc.services![n].ports??[]).map(port).filter(v=>/^\d+(-\d+)?$/.test(v)))];
    add(outside,ids.get(n)!,'request',ports.length?`port ${ports.slice(0,3).join(', ')}`:'published port',within(n,/^\s+ports:/));}
  }
  // Named volumes hold data; bind mounts of repository paths do not describe architecture.
