@@ -26,7 +26,7 @@ const only=arg('--only')?.split(',');
 type Rubric={concepts?:string[];nodes?:string[];edges?:[string,string][];prohibited?:[string,string[]][];supports?:{practices:string[];target:string;min:number}};
 const v3=JSON.parse(readFileSync('docs/v3-validation/benchmarks.json','utf8')).benchmarks as {id:string;nodes:{id:string;label:string}[];edges:{from:string;to:string}[]}[];
 const semantic=JSON.parse(readFileSync('scripts/benchmark/semantic-rubric.json','utf8')) as Record<string,{requiredConcepts:string[]}>;
-const DOCS:{id:string;path:string;rubric:Rubric}[]=[
+const ALL:{id:string;path:string;rubric:Rubric}[]=[
  ...v3.map(b=>({id:`v3-${b.id}`,path:`public/examples/v3-${b.id}.md`,rubric:{nodes:b.nodes.map(n=>n.label),edges:b.edges.map(e=>[b.nodes.find(n=>n.id===e.from)!.label,b.nodes.find(n=>n.id===e.to)!.label] as [string,string])}})),
  ...['deno','tauri','rust-analyzer','lettuce','prometheus'].map(id=>({id,path:`public/examples/${id}.md`,rubric:{concepts:semantic[id].requiredConcepts}})),
  {id:'article',path:'docs/evaluations/consistency-article/article.md',rubric:{
@@ -36,7 +36,8 @@ const DOCS:{id:string;path:string;rubric:Rubric}[]=[
  {id:'chatgpt-codex',path:'docs/chatgpt-codex-architecture.md',rubric:{
   concepts:['user','chatgpt|interface','codex|task','skill','context','inference|model','dispatch|tool','permission','mcp','computer','workspace|code','test|preview','deploy|sites','stream','result'],
   edges:[['user','chatgpt|interface'],['permission','mcp|computer|workspace'],['test|preview','deploy|sites'],['stream','result']]}},
-].filter(d=>!only||only.includes(d.id));
+];
+const DOCS=ALL.filter(d=>!only||only.includes(d.id));
 
 const text=(n:{label:string;description:string})=>`${n.label} ${n.description}`.toLowerCase();
 const words=(s:string)=>new Set(s.toLowerCase().match(/[a-z0-9]+/g)??[]);
