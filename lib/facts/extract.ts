@@ -75,11 +75,11 @@ function braceSymbols(path:string,code:string,lang:Lang):Fact[]{
   for(let j=i+1;j<lines.length;j++){
    if(depths[j]>d)deeper=true;
    else if(deeper)return j-1;
-   else if(open<=0&&(!/^\s|^[)\]}.?:|&]/.test(lines[j])||!lines[j].trim())){
+   else if(open<=0&&(!/^\s|^[)\].?:|&]/.test(lines[j])||!lines[j].trim())){
     // No body opened: a one-statement declaration, possibly continued on indented lines. A blank
     // line ends it only when what follows is not an indented continuation.
     const next=lines.slice(j).find(l=>l.trim());
-    if(lines[j].trim()||!next||!/^\s|^[)\]}.?:|&]/.test(next))return j-1;
+    if(lines[j].trim()||!next||!/^\s|^[)\].?:|&]/.test(next))return j-1;
    }
    if(!deeper)open+=parens(lines[j]);
   }
@@ -175,7 +175,7 @@ function routes(path:string,code:string,lang:Lang,symbols:Fact[]):Fact[]{
  return out;
 }
 
-const ENV=/process\.env\.([A-Z][A-Z0-9_]+)|process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]|import\.meta\.env\.([A-Z][A-Z0-9_]+)|os\.(?:getenv|environ\.get)\(\s*['"]([A-Z][A-Z0-9_]+)|os\.environ\[['"]([A-Z][A-Z0-9_]+)|os\.(?:Getenv|LookupEnv)\("([A-Z][A-Z0-9_]+)"|env::var(?:_os)?\("([A-Z][A-Z0-9_]+)"|\bsetting\(\s*['"]([A-Z][A-Z0-9_]+)['"]\)|\benv\.([A-Z][A-Z0-9_]{2,})\b/g;
+const ENV=/process\.env\.([A-Z][A-Z0-9_]+)|process\.env\[['"]([A-Z][A-Z0-9_]+)['"]\]|import\.meta\.env\.([A-Z][A-Z0-9_]+)|os\.(?:getenv|environ\.get)\(\s*['"]([A-Z][A-Z0-9_]+)|os\.environ\[['"]([A-Z][A-Z0-9_]+)|os\.(?:Getenv|LookupEnv)\("([A-Z][A-Z0-9_]+)"|env::var(?:_os)?\("([A-Z][A-Z0-9_]+)"|\bsetting\(\s*['"]([A-Z][A-Z0-9_]+)['"]\)|\benv\.([A-Z][A-Z0-9_]+)\b/g;
 const IGNORED_HOSTS=/^(localhost|127\.0\.0\.1|0\.0\.0\.0|example\.(com|org|net)|www\.w3\.org|schemas\.|json-schema\.org|xmlns\.)/;
 function environment(path:string,code:string):Fact[]{
  const out:Fact[]=[];

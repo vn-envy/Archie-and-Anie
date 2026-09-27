@@ -1,0 +1,182 @@
+{
+ "summary": {
+  "base": "0a508ea",
+  "head": "dcbf4eb",
+  "commits": 6,
+  "baselineMs": 1457,
+  "baseline": {
+   "components": 23,
+   "connections": 30,
+   "lint": {
+    "nodes": 23,
+    "edges": 30,
+    "contacts": 41,
+    "corners": 0,
+    "fallbacks": 0,
+    "relaxed": 0,
+    "touredEdges": 19,
+    "touredNodes": 17
+   }
+  },
+  "final": {
+   "components": 26,
+   "connections": 35,
+   "lint": {
+    "nodes": 26,
+    "edges": 35,
+    "contacts": 63,
+    "corners": 0,
+    "fallbacks": 0,
+    "relaxed": 0,
+    "touredEdges": 24,
+    "touredNodes": 19
+   }
+  },
+  "applied": 4,
+  "unchanged": 2,
+  "held": 0,
+  "operations": 8,
+  "reviewItems": 15,
+  "modelCalls": 0,
+  "costUsd": 0,
+  "totalMs": 7087
+ },
+ "steps": [
+  {
+   "commit": "504934b",
+   "title": "Run the compiled Worker on the local Cloudflare runtime",
+   "files": 2,
+   "items": 10,
+   "structural": 5,
+   "behavioural": 5,
+   "noise": 0,
+   "cosmetic": 0,
+   "autoApplied": [],
+   "notes": [],
+   "outside": 9,
+   "operations": 0,
+   "review": 1,
+   "outcome": "no diagram change",
+   "checkpoint": "504934b",
+   "ms": 57.9,
+   "modelCalls": 0,
+   "costUsd": 0
+  },
+  {
+   "commit": "71b85d0",
+   "title": "Keep unrelated connections from meeting at a bend",
+   "files": 2,
+   "items": 7,
+   "structural": 2,
+   "behavioural": 5,
+   "noise": 0,
+   "cosmetic": 0,
+   "autoApplied": [],
+   "notes": [],
+   "outside": 4,
+   "operations": 0,
+   "review": 1,
+   "outcome": "no diagram change",
+   "checkpoint": "71b85d0",
+   "ms": 51.9,
+   "modelCalls": 0,
+   "costUsd": 0
+  },
+  {
+   "commit": "f7af7de",
+   "title": "Add Archie IR v1 and a deterministic tour planner",
+   "files": 6,
+   "items": 63,
+   "structural": 48,
+   "behavioural": 15,
+   "noise": 0,
+   "cosmetic": 0,
+   "autoApplied": [
+    "new component lib/ir (5 files)",
+    "ir → architecture: imports"
+   ],
+   "notes": [],
+   "outside": 13,
+   "operations": 2,
+   "review": 0,
+   "outcome": "applied",
+   "checkpoint": "f7af7de",
+   "ms": 97.1,
+   "modelCalls": 0,
+   "costUsd": 0
+  },
+  {
+   "commit": "84eff2a",
+   "title": "Import Mermaid, docker-compose, n8n and Dify with no model call",
+   "files": 21,
+   "items": 86,
+   "structural": 48,
+   "behavioural": 38,
+   "noise": 0,
+   "cosmetic": 11,
+   "autoApplied": [
+    "new component lib/import (5 files)",
+    "import → ir: imports",
+    "import → architecture: imports"
+   ],
+   "notes": [],
+   "outside": 28,
+   "operations": 3,
+   "review": 4,
+   "outcome": "applied",
+   "checkpoint": "84eff2a",
+   "ms": 313.5,
+   "modelCalls": 0,
+   "costUsd": 0
+  },
+  {
+   "commit": "0f25a48",
+   "title": "Draw graph sources instantly, open diagrams playing, add the remix loop",
+   "files": 18,
+   "items": 43,
+   "structural": 30,
+   "behavioural": 13,
+   "noise": 3,
+   "cosmetic": 1,
+   "autoApplied": [
+    "web_app → import: imports",
+    "architecture → ir: imports"
+   ],
+   "notes": [
+    "New entry point POST /api/events on Web app.",
+    "Web app now reads configuration SITE_ORIGIN.",
+    "New entry point GET /s/[id]/project.json on Web app."
+   ],
+   "outside": 3,
+   "operations": 2,
+   "review": 9,
+   "outcome": "applied",
+   "checkpoint": "0f25a48",
+   "ms": 341.5,
+   "modelCalls": 0,
+   "costUsd": 0
+  },
+  {
+   "commit": "dcbf4eb",
+   "title": "Add a deterministic code fact diff and replay it on the change corpus",
+   "files": 6,
+   "items": 55,
+   "structural": 26,
+   "behavioural": 29,
+   "noise": 0,
+   "cosmetic": 2,
+   "autoApplied": [
+    "new component lib/facts (3 files)"
+   ],
+   "notes": [],
+   "outside": 16,
+   "operations": 1,
+   "review": 0,
+   "outcome": "applied",
+   "checkpoint": "dcbf4eb",
+   "ms": 107.8,
+   "modelCalls": 0,
+   "costUsd": 0
+  }
+ ]
+}
