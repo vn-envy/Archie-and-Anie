@@ -1,7 +1,16 @@
 {
   "$comment": "Cloudflare staging environment. Separate Worker, D1 and R2 from production (production is the OpenAI Sites deployment in .openai/hosting.json and is never touched by deploy:staging). d1DatabaseId is filled in by `npm run deploy:staging -- --setup`. Secrets are never stored here: RATE_LIMIT_SECRET goes in with `wrangler secret put`.",
   "worker": "archie-anie-staging",
-  "d1": { "binding": "DB", "name": "archie-anie-staging", "id": "" },
-  "r2": { "binding": "BUCKET", "name": "archie-anie-staging" },
-  "vars": { "PAYMENTS_ENABLED": "false" }
+  "d1": {
+    "binding": "DB",
+    "name": "archie-anie-staging",
+    "id": "b64a78e0-07e0-4399-a547-4709bc332506"
+  },
+  "r2": {
+    "binding": "BUCKET",
+    "name": "archie-anie-staging"
+  },
+  "vars": {
+    "PAYMENTS_ENABLED": "false"
+  }
 }
