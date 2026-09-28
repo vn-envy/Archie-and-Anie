@@ -5,8 +5,8 @@ import {HttpError,hash} from '../security/http.ts';
 export const setting=(name:string)=>{const value=Reflect.get(env,name);return typeof value==='string'?value:process.env[name]||'';};
 export function database(){if(!env.DB)throw new HttpError(503,'Credit wallets are not connected yet. You can still explore the free examples.');return env.DB;}
 /** The studio runs on the launch offer alone, so generating no longer waits on checkout. */
-// The compact extractor (EXTRACTOR=compact) grounds and resolves deterministically, so it needs no TypeSafe key.
-export const canGenerate=()=>!!(env.DB&&((setting('DEEPSEEK_API_KEY')&&(setting('TYPESAFE_API_KEY')||setting('EXTRACTOR')==='compact'))||setting('OPENAI_API_KEY'))&&setting('SITE_ORIGIN')&&setting('TURNSTILE_SECRET_KEY')&&setting('TURNSTILE_SITE_KEY')&&setting('RATE_LIMIT_SECRET'));
+// Generation runs on GPT-6 Luna. TypeSafe verification is used when its key is set, never required.
+export const canGenerate=()=>!!(env.DB&&setting('OPENAI_API_KEY')&&setting('SITE_ORIGIN')&&setting('TURNSTILE_SECRET_KEY')&&setting('TURNSTILE_SITE_KEY')&&setting('RATE_LIMIT_SECRET'));
 /** Buying credits needs everything above plus a connected payment provider. */
 export const ready=()=>!!(canGenerate()&&setting('PAYMENTS_ENABLED')==='true'&&setting('DODO_PAYMENTS_API_KEY')&&setting('DODO_PAYMENTS_WEBHOOK_KEY')&&setting('DODO_BUSINESS_ID')&&setting('DODO_PRODUCT_STARTER')&&setting('DODO_PRODUCT_BUILDER')&&setting('DODO_PRODUCT_PRO'));
 export async function ipLimit(request:Request,action:string,max:number,seconds=600){

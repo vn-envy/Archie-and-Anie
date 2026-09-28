@@ -1,26 +1,27 @@
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {generateWithFallback} from '../../lib/architecture/provider.ts';
+import {generateWithFallback,compact,legacy,type Extract} from '../../lib/architecture/provider.ts';
 import {SpendBudget} from '../../lib/architecture/budget.ts';
 import {renderSvg} from '../../lib/architecture/render.ts';
-import {EXTRACT_ENDPOINT} from '../../lib/architecture/generate-deepseek.ts';
+import {LUNA_ENDPOINT} from '../../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT} from '../../lib/architecture/verify.ts';
 import type {Architecture} from '../../lib/architecture/model.ts';
 
-/** Experiment E1 (docs/strategy/three-goals-2026-09-27.md §8): the current extraction path against
- *  the compact IR extractor on the same 12 documents, 3 repeats each.
- *    node --import tsx scripts/benchmark/e1-extractor.ts            live; needs DEEPSEEK_API_KEY and
- *                                                                    TYPESAFE_API_KEY
+/** Experiment E1 (docs/strategy/three-goals-2026-09-27.md §8): the full-graph extraction path
+ *  (strict schema + TypeSafe) against the compact IR extractor, both on GPT-6 Luna, on the same
+ *  12 documents, 3 repeats each.
+ *    node --import tsx scripts/benchmark/e1-extractor.ts            live; needs OPENAI_API_KEY, and
+ *                                                                    TYPESAFE_API_KEY for the full-graph path
  *    node --import tsx scripts/benchmark/e1-extractor.ts --mock     plumbing check, synthetic answers
  *  Options: --repeats N (3), --only id,id, --out dir, --cap USD (2.00, hard).
  *  Each generation runs under its own $0.05 SpendBudget and the ledger refuses to start a run that
- *  could take the total past the cap, so the experiment cannot spend more than the cap. Only the
- *  primary provider runs (no OpenAI fallback) so each path is measured on its own.
+ *  could take the total past the cap, so the experiment cannot spend more than the cap. The fallback is
+ *  disabled so each path is measured on its own.
  *  Rubrics below were fixed before any live run; they are automated proxies, and every run's SVG
  *  is written under an anonymous label for a blind human review. */
 const arg=(k:string,d?:string)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1];};
 const mock=process.argv.includes('--mock'),repeats=Number(arg('--repeats','3')),cap=Math.min(Number(arg('--cap','2')),2);
-const out=arg('--out',mock?'.wrangler/e1-mock':'docs/evaluations/e1-extractor-2026-09-27')!;
+const out=arg('--out',mock?'.wrangler/e1-mock':'docs/evaluations/e1-extractor-luna')!;
 const only=arg('--only')?.split(',');
 
 type Rubric={concepts?:string[];nodes?:string[];edges?:[string,string][];prohibited?:[string,string[]][];supports?:{practices:string[];target:string;min:number}};
@@ -64,13 +65,13 @@ function installMock(){
  globalThis.fetch=(async(url:string,init:RequestInit)=>{
   const body=JSON.parse(String(init.body));
   if(url===VERIFY_ENDPOINT)return Response.json({usage:{input_tokens:800},answers:{}});
-  if(url!==EXTRACT_ENDPOINT)return real(url,init);
-  const doc:string=body.messages[1].content,lines=doc.split('\n').map((l,i)=>({n:i+1,t:l.replace(/^\[L\d+\]\s?/,'').trim()})).filter(l=>l.t.length>20&&!l.t.startsWith('#')).slice(0,5);
+  if(url!==LUNA_ENDPOINT)return real(url,init);
+  const doc:string=body.input[0].content,lines=doc.split('\n').map((l,i)=>({n:i+1,t:l.replace(/^\[L\d+\]\s?/,'').trim()})).filter(l=>l.t.length>20&&!l.t.startsWith('#')).slice(0,5);
   const ids=lines.map((_,i)=>`c${i+1}`);
   if(body.stream){const ir=['title Mock',...lines.map((l,i)=>`concept ${ids[i]} "${l.t.slice(0,20).replace(/"/g,'')}" role=action kind=service domain=software ev=L${l.n}`),...ids.slice(1).map((id,i)=>`rel ${ids[i]} -> ${id} sequence "next" ev=L${lines[i+1].n}`)].join('\n');
-   return new Response(`data: ${JSON.stringify({choices:[{delta:{content:ir}}]})}\n\ndata: ${JSON.stringify({choices:[],usage:{prompt_tokens:1500,prompt_cache_hit_tokens:0,completion_tokens:600}})}\n\n`);}
+   return new Response(`data: ${JSON.stringify({type:'response.output_text.delta',delta:ir})}\n\ndata: ${JSON.stringify({type:'response.completed',response:{status:'completed',usage:{input_tokens:1500,output_tokens:600}}})}\n\n`);}
   const json={title:'Mock',summary:'Mock.',nodes:lines.map((l,i)=>({id:ids[i],label:l.t.slice(0,20),kind:'service',icon:'service',description:'x',evidence:l.n})),edges:ids.slice(1).map((id,i)=>({id:`e${i}`,source:ids[i],target:id,label:'next',kind:'request',evidence:lines[i+1].n,inferred:false})),boundaries:[],flows:[],notes:[]};
-  return Response.json({usage:{prompt_tokens:13000,prompt_cache_hit_tokens:12500,completion_tokens:7000},choices:[{finish_reason:'stop',message:{content:JSON.stringify(json)}}]});
+  return Response.json({status:'completed',usage:{input_tokens:13000,input_tokens_details:{cached_tokens:12500},output_tokens:3500},output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(json)}]}]});
  }) as typeof fetch;
 }
 
@@ -83,20 +84,21 @@ if(process.argv.includes('--reference')){
  for(const r of res)console.log(JSON.stringify(r));process.exit(0);
 }
 if(mock)installMock();
-else{const need=['DEEPSEEK_API_KEY','TYPESAFE_API_KEY'].filter(k=>!process.env[k]);if(need.length){console.log(`E1 not run: set ${need.join(' and ')} (values are read from the environment and never written). Everything else is ready: this command runs the whole experiment under a hard $${cap} cap.`);process.exit(0);}}
+else{const need=['OPENAI_API_KEY','TYPESAFE_API_KEY'].filter(k=>!process.env[k]);if(need.length){console.log(`E1 not run: set ${need.join(' and ')} (values are read from the environment and never written). Everything else is ready: this command runs the whole experiment under a hard $${cap} cap.`);process.exit(0);}}
 mkdirSync(`${out}/svg`,{recursive:true});
 const ledgerPath=`${out}/ledger.json`;
 const ledger:{cap:number;spentUsd:number;runs:number}=existsSync(ledgerPath)&&!mock?JSON.parse(readFileSync(ledgerPath,'utf8')):{cap,spentUsd:0,runs:0};
 const PER_RUN=0.05;
 const rows:Record<string,unknown>[]=[];
-const keys={deepseek:process.env.DEEPSEEK_API_KEY??'mock',typesafe:process.env.TYPESAFE_API_KEY??'mock',openai:''};
+const keys={openai:process.env.OPENAI_API_KEY??'mock',typesafe:process.env.TYPESAFE_API_KEY??'mock'};
+const alone=(primary:Extract)=>({primary,fallback:(async()=>{throw Error('fallback disabled in E1');}) as Extract});
 const anon=(s:string)=>createHash('sha256').update(`e1:${s}`).digest('hex').slice(0,8);
 outer:for(let rep=1;rep<=repeats;rep++)for(const d of DOCS)for(const path of ['legacy','compact'] as const){
  if(ledger.spentUsd+PER_RUN>cap){console.log(`Stopping: the next run could take spend past $${cap} (spent $${ledger.spentUsd.toFixed(4)}).`);break outer;}
  const document=readFileSync(d.path,'utf8'),budget=new SpendBudget(PER_RUN),started=Date.now();
  let row:Record<string,unknown>={doc:d.id,path,rep};
  try{
-  const r=await generateWithFallback(document,keys,AbortSignal.timeout(240000),undefined,budget,{extractor:path});
+  const r=await generateWithFallback(document,keys,AbortSignal.timeout(240000),alone(path==='compact'?compact:legacy),budget,{extractor:path});
   const a=r.architecture as Architecture,blind=anon(`${d.id}:${path}:${rep}`);
   writeFileSync(`${out}/svg/${d.id}-${blind}.svg`,renderSvg(a));
   row={...row,ok:true,blind,ms:Date.now()-started,input:r.usage.inputTokens,cached:r.usage.cachedTokens,output:r.usage.outputTokens,usd:+budget.spentUsd.toFixed(6),attempts:r.usage.attempts,softened:r.usage.softenedEdges,nodes:a.nodes.length,edges:a.edges.length,flows:a.flows.length,

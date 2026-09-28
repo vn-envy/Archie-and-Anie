@@ -1,8 +1,8 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {generateArchitecture} from '../../lib/architecture/generate.ts';
+import {generateArchitectureViaLuna} from '../../lib/architecture/generate-luna.ts';
 import {renderSvg,renderHtml,layout} from '../../lib/architecture/render.ts';
-import {MODEL,PRICING} from '../../lib/architecture/model.ts';
+import {LUNA_MODEL as MODEL,LUNA_PRICING as PRICING} from '../../lib/architecture/luna.ts';
 // Never log the API key or include it in saved benchmark data.
 const env=readFileSync('../.env.local','utf8');const key=env.match(/^OPENAI_API_KEY=(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g,'');
 if(!key)throw new Error('No API key configured');
@@ -13,7 +13,7 @@ for(let iteration=1;iteration<=runs;iteration++){
  await Promise.all(manifest.map(async repo=>{
  const document=readFileSync(`public/examples/${repo.id}.md`,'utf8');const begin=Date.now();
  try{
-  const result=await generateArchitecture(document,key);const a=result.architecture;const beginRender=performance.now();const svg=renderSvg(a);const html=renderHtml(a);const renderMs=performance.now()-beginRender;const positions=layout(a);let overlap=false;const nodes=[...positions.points.values()];for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(Math.abs(nodes[i].x-nodes[j].x)<155&&Math.abs(nodes[i].y-nodes[j].y)<155)overlap=true;
+  const result=await generateArchitectureViaLuna(document,{openai:key,typesafe:process.env.TYPESAFE_API_KEY||''});const a=result.architecture;const beginRender=performance.now();const svg=renderSvg(a);const html=renderHtml(a);const renderMs=performance.now()-beginRender;const positions=layout(a);let overlap=false;const nodes=[...positions.points.values()];for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(Math.abs(nodes[i].x-nodes[j].x)<155&&Math.abs(nodes[i].y-nodes[j].y)<155)overlap=true;
   const record={id:repo.id,iteration,passed:!overlap,usage:result.usage,renderMs,nodes:a.nodes.length,edges:a.edges.length,inferredEdges:a.edges.filter(e=>e.inferred).length,svgBytes:Buffer.byteLength(svg),htmlBytes:Buffer.byteLength(html),nodeOverlap:overlap,sourceHash:createHash('sha256').update(document).digest('hex')};records.push(record);
   writeFileSync(`${out}/${repo.id}-${iteration}.json`,JSON.stringify({...repo,...result,checks:record},null,2));writeFileSync(`${out}/${repo.id}-${iteration}.svg`,svg);writeFileSync(`${out}/${repo.id}-${iteration}.html`,html);
   if(iteration===1)writeFileSync(`public/examples/${repo.id}.json`,JSON.stringify({...result,source:repo.source},null,2));

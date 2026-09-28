@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import {SpendBudget,BudgetExceeded,budgetFrom,estimateTokens,DEFAULT_BUDGET} from '../lib/architecture/budget.ts';
 import {generateWithFallback} from '../lib/architecture/provider.ts';
-import {EXTRACT_ENDPOINT} from '../lib/architecture/generate-deepseek.ts';
+import {LUNA_ENDPOINT,lunaCost} from '../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT,verifyCost} from '../lib/architecture/verify.ts';
-import {deepseekCost} from '../lib/architecture/transcribe.ts';
-import {calculateCost} from '../lib/architecture/model.ts';
 
 /** Per-generation spending guard, against mocked providers only (no network, no keys).
  *  The adversarial provider bills the full output ceiling on every call and never returns a
@@ -23,44 +21,42 @@ const clamp=(v:Record<string,string>)=>budgetFrom(n=>v[n]||'');
 assert.equal(clamp({}).capUsd,DEFAULT_BUDGET.usd);assert.equal(clamp({GENERATION_BUDGET_USD:'0.02'}).capUsd,0.02);
 assert.equal(clamp({GENERATION_BUDGET_USD:'5'}).capUsd,DEFAULT_BUDGET.usd,'a typo cannot lift the guard');assert.equal(clamp({GENERATION_BUDGET_USD:'0'}).capUsd,DEFAULT_BUDGET.usd);
 
-// Worst case end to end: DeepSeek spends its whole ceiling twice with unusable answers, then the
-// gpt-5-mini fallback does the same. A long document maximises input.
+// Worst case end to end: every GPT-6 Luna call bills its whole output ceiling and returns an
+// unusable answer — both attempts of the full-graph path, then both of the compact fallback.
+// A long document maximises input.
 const doc=Array.from({length:900},(_,i)=>`Line ${i}: the ingestion service writes events to the queue and the worker reads them back.`).join('\n').slice(0,79000);
-// Billed at DeepSeek's peak rate, the worst hour, so the run is deterministic. The guard itself
-// never reads the clock: it always reserves at peak, so its bound holds at any time of day.
-const PEAK=new Date('2026-09-28T02:00:00Z'),RealDate=Date;
-class PeakDate extends RealDate{constructor(value?:number|string|Date){super(value??PEAK.getTime());}static override now(){return PEAK.getTime();}}
 type Failure=Error&{usage?:{costUsd:number}};
 const run=async(budget?:SpendBudget,document=doc)=>{
- const calls:{url:string;max:number;usd:number}[]=[];const real=globalThis.fetch;globalThis.Date=PeakDate as unknown as DateConstructor;
+ const calls:{url:string;max:number;usd:number}[]=[];const real=globalThis.fetch;
  globalThis.fetch=(async(url:string,init:RequestInit)=>{
-  const body=JSON.parse(String(init.body)),input=estimateTokens(JSON.stringify(body.messages||body.input||body));
-  if(url===EXTRACT_ENDPOINT){calls.push({url:'deepseek',max:body.max_tokens,usd:deepseekCost(input,0,body.max_tokens,PEAK)});return Response.json({usage:{prompt_tokens:input,prompt_cache_hit_tokens:0,completion_tokens:body.max_tokens},choices:[{finish_reason:'stop',message:{content:'{"nodes":'}}]});}
+  const body=JSON.parse(String(init.body)),input=estimateTokens(JSON.stringify(body.input||body)+(body.instructions||''));
   if(url===VERIFY_ENDPOINT){calls.push({url:'typesafe',max:0,usd:verifyCost(input)});return Response.json({usage:{input_tokens:input},answers:{}});}
-  calls.push({url:'openai',max:body.max_output_tokens,usd:calculateCost(input,0,body.max_output_tokens)});return Response.json({status:'incomplete',usage:{input_tokens:input,output_tokens:body.max_output_tokens},output:[]});
+  assert.equal(url,LUNA_ENDPOINT);
+  // Billed as cache writes, the dearest input rate, so the worst case really is the worst case.
+  const usage={input_tokens:input,input_tokens_details:{cached_tokens:0,cache_write_tokens:input},output_tokens:body.max_output_tokens};
+  calls.push({url:body.stream?'luna-compact':'luna',max:body.max_output_tokens,usd:lunaCost(usage)});
+  if(body.stream)return new Response(`data: ${JSON.stringify({type:'response.output_text.delta',delta:'garbage\n'})}\n\ndata: ${JSON.stringify({type:'response.completed',response:{status:'completed',usage}})}\n\n`);
+  return Response.json({status:'completed',usage,output:[{type:'message',content:[{type:'output_text',text:'{"nodes":'}]}]});
  }) as typeof fetch;
- try{await generateWithFallback(document,{deepseek:'k',typesafe:'k',openai:'k'},new AbortController().signal,undefined,budget);assert.fail('the adversarial provider never succeeds');}
+ try{await generateWithFallback(document,{openai:'k',typesafe:'k'},new AbortController().signal,undefined,budget);assert.fail('the adversarial provider never succeeds');}
  catch(e){const error=e as Failure;return {error,calls,cost:error.usage?.costUsd??0};}
- finally{globalThis.fetch=real;globalThis.Date=RealDate;}
+ finally{globalThis.fetch=real;}
 };
+const total=(r:{calls:{usd:number}[]})=>+r.calls.reduce((n,c)=>n+c.usd,0).toFixed(5);
 const before=await run();
+// At Luna's prices the whole worst case fits inside the default cap: the guard lets it run.
 const guard=new SpendBudget();const after=await run(guard);
-// Before: the ceilings alone let one failed generation run two full DeepSeek passes and two full
-// fallback passes. The primary's usage is folded into the fallback error only on success, so the
-// unguarded total is summed from the mock's own billing.
-const billed=(r:typeof before)=>r.calls.length,total=(r:typeof before)=>+r.calls.reduce((n,c)=>n+c.usd,0).toFixed(4);
-console.log(JSON.stringify({unguarded:{calls:before.calls,billedUsd:total(before)},guarded:{calls:after.calls,report:guard.report,error:after.error?.name}},null,0));
-assert.equal(after.error.name,'BudgetExceeded','the guard, not the provider, ended the run');
+console.log(JSON.stringify({unguarded:{calls:before.calls,billedUsd:total(before)},guarded:{report:guard.report,error:after.error?.name}},null,0));
+assert.deepEqual(before.calls.map(c=>c.url),['luna','luna','luna-compact','luna-compact'],'two full-graph attempts, then the compact fallback twice');
+assert.equal(before.calls[0].max,9000);assert.equal(before.calls[2].max,4000);
 assert.ok(guard.spentUsd<=guard.capUsd*1.02,`spent ${guard.spentUsd} over cap ${guard.capUsd}`);
-assert.ok(guard.outputTokens<=guard.capOutputTokens);
-assert.ok(after.calls.length<billed(before),'fewer billable calls than unguarded');
-assert.ok(after.calls.every(c=>c.url!=='openai'||c.max<=7000));
-assert.ok(after.error.usage,'a budget stop carries usage so the route releases the credit as a failed generation');
-// A normal generation is untouched: one 16k DeepSeek call fits well inside the default cap.
-const first=after.calls.find(c=>c.url==='deepseek');assert.equal(first?.max,16000);
-// A typical 3k-character document keeps its repair attempt; only the fallback is squeezed out.
-const typical=new SpendBudget();const ty=await run(typical,doc.slice(0,3000));assert.deepEqual(ty.calls.map(c=>c.url),['deepseek','deepseek'],JSON.stringify(ty.calls));assert.ok(typical.spentUsd<=typical.capUsd*1.02);
-// A tight operator cap shrinks the first call rather than refusing it outright.
-const tight=new SpendBudget(0.02);const t=await run(tight);assert.ok(t.calls[0].max<16000&&t.calls[0].max>=4000,`tight cap first call ${t.calls[0]?.max}`);assert.ok(tight.spentUsd<=0.02*1.02);
-assert.ok(total(before)>guard.capUsd,'the unguarded worst case really exceeds the cap');
-console.log(`PASS: budget unit rules, clamped settings, worst-case run stopped at $${guard.spentUsd.toFixed(4)} of $${guard.capUsd} (${after.calls.length} calls vs ${before.calls.length} unguarded costing $${total(before)}), tight cap shrinks max_tokens to ${t.calls[0].max}.`);
+assert.ok(after.error.usage,'a failed generation carries usage so the route releases the credit');
+// A tight operator cap stops the run and shrinks calls rather than refusing the first outright.
+const tight=new SpendBudget(0.01);const t=await run(tight);
+assert.equal(t.error.name,'BudgetExceeded','the guard, not the provider, ended the run');
+assert.ok(tight.spentUsd<=0.01*1.02,`tight spent ${tight.spentUsd}`);
+assert.ok(t.calls.length<before.calls.length,'fewer billable calls than unguarded');
+assert.ok(t.error.usage,'a budget stop carries usage');
+// A typical 3k-character document runs the full chain for a fraction of a cent.
+const typical=new SpendBudget();const ty=await run(typical,doc.slice(0,3000));assert.equal(ty.calls.length,4);assert.ok(typical.spentUsd<0.02);
+console.log(`PASS: budget unit rules, clamped settings. Worst-case failed generation on Luna: $${total(before)} unguarded (${before.calls.length} calls), within the $${guard.capUsd} cap; a $0.01 cap stops it at $${tight.spentUsd.toFixed(4)} after ${t.calls.length} calls; a typical document's full failure chain costs $${typical.spentUsd.toFixed(4)}.`);

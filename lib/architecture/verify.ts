@@ -2,15 +2,14 @@ import {KINDS,EDGE_KINDS,type Usage} from './model.ts';
 import {catalog,iconIds} from './icon-catalog.ts';
 import {estimateTokens,type SpendBudget} from './budget.ts';
 
-/** Verification layer for extractors that cannot be held to a strict JSON Schema.
+/** Verification layer for the full-graph extraction path.
  *
- *  gpt-5-mini answers under `strict: true`, so an off-enum value is impossible and this layer
- *  has nothing to do. DeepSeek offers only a loose `json_object` mode, and the moment that
- *  guarantee is gone the same two faults appear: a component carrying an icon name in its role
- *  field, and a component citing a line that does not exist. Jev's Choice primitive cannot
- *  return a value outside its own option set, so the first fault becomes structurally
- *  impossible; the second becomes a selection over real candidate lines rather than a
- *  generated number. Both are repairs of a claim, so both are reported, never silent. */
+ *  GPT-6 Luna answers under a strict JSON Schema, so an off-enum value cannot come back; the
+ *  kind repair below is kept for any answer that did not come through the schema. What a schema
+ *  cannot rule out is a component citing a line that does not exist. Jev's Choice primitive turns
+ *  that into a selection over real candidate lines rather than a generated number, and cannot
+ *  return a value outside its own option set. Both are repairs of a claim, so both are reported,
+ *  never silent. */
 export const VERIFY_MODEL='jev-latest';
 export const VERIFY_ENDPOINT='https://api.typesafe.ai/v1/systemone';
 /** Jev bills input only; output tokens are free. */

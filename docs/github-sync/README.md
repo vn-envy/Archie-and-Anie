@@ -20,7 +20,7 @@ Pipeline:
 2. A serialized worker resolves the **current** tracked head. Coalesce pushes, deduplicate results, and compare with the last accepted checkpoint. Do not trust delivery ordering or use webhook `before` as the diagram baseline.
 3. Read a complete changed-file list and immutable before/after snapshots. Compare file caps, divergent history or missing relevant patches produce review/resnapshot, not partial success.
 4. Use source-to-component bindings to focus analysis. Ignore configured unbound release/test/generated/lockfile noise. A bound file always overrides that ignore rule.
-5. DeepSeek proposes operations using references to supplied source lines. The engine resolves those references, validates changed-line evidence, bindings, IDs, locks, graph topology, positions and flow continuity. TypeSafe supplies a separate semantic opinion.
+5. GPT-6 Luna proposes operations using references to supplied source lines. The engine resolves those references, validates changed-line evidence, bindings, IDs, locks, graph topology, positions and flow continuity. TypeSafe supplies a separate semantic opinion.
 6. Present the patch and evidence for review. Acceptance checks the original state hash, revision, source digest and proposal ID again; then writes the new diagram/checkpoint together. Failed or ambiguous work retains the prior version. Downloads remain snapshots.
 
 GitHub documents the [App webhook model](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/using-webhooks-with-github-apps), [push events](https://docs.github.com/en/webhooks/webhook-events-and-payloads#push), [delivery validation](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries), and [delivery best practices](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks). Use Contents: read, and optionally Pull requests: read. No write permission is needed to maintain diagrams outside a customer repository.
@@ -34,7 +34,7 @@ The Compare API returns at most 300 changed files; commit pagination does not re
 | `lib/sync/model.ts` | Versioned source bindings, locks, bounded operations and proposal types |
 | `lib/sync/github.ts` | Public-repository API adapter, pinned snapshots, branch head resolution, signed push verification |
 | `lib/sync/evidence.ts` | Relevant-file selection; reconstructs every relevant head file from complete patches; verifies exact citations |
-| `lib/sync/analyze.ts` | Bounded DeepSeek delta analysis and TypeSafe second opinion; no automatic retries or fallback spending |
+| `lib/sync/analyze.ts` | Bounded GPT-6 Luna delta analysis and TypeSafe second opinion; no automatic retries or fallback spending |
 | `lib/sync/engine.ts` | Deterministic graph patching, preserved positions/styles, source-bound acceptance and stale-update refusal |
 | `scripts/sync/cli.ts` | Local check and explicit acceptance; a file lock and atomic rename protect state writes |
 | `scripts/sync/check.ts` | 24 source, graph, webhook, concurrency and failure regressions |

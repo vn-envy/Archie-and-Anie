@@ -1,7 +1,7 @@
 import {readFileSync,mkdirSync,writeFileSync,readdirSync,renameSync} from 'node:fs';
 import {parseEnv} from 'node:util';
 import {randomUUID} from 'node:crypto';
-import {deepseekCost,DEEPSEEK_PRICING} from '../../../lib/architecture/transcribe';
+import {deepseekCost,DEEPSEEK_PRICING} from './deepseek-pricing';
 export const PRICES={luna:{input:.10,cached:.01,cacheWrite:.125,output:.50},deepseek:DEEPSEEK_PRICING,typesafe:{input:.042,output:0},verified:'2026-09-27'};
 export const API_LIMITS={maxStateChars:75000,maxBodyChars:160000};
 export type Provider='luna'|'deepseek'|'typesafe';

@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {renderSvg,renderHtml} from '../../lib/architecture/render.ts';
-import {PRICING} from '../../lib/architecture/model.ts';
+import {LUNA_PRICING as PRICING} from '../../lib/architecture/luna.ts';
 import sharp from 'sharp';
 const out='../outputs/visual-upgrade-benchmark';mkdirSync(out,{recursive:true});
 const supabase=JSON.parse(readFileSync('../work/supabase-import.json','utf8'));

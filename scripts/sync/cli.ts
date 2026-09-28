@@ -14,7 +14,7 @@ if(command==='check'){
  if(head===state.checkpoint){console.log('Already at the tracked commit. No API analysis or diagram update needed.');process.exit(0);}
  const out=resolve(arg||'../outputs/github-sync-check');mkdirSync(out,{recursive:true});
  const bundle=await fetchGithubDiff(state.repository,state.checkpoint,head,process.env.GITHUB_TOKEN);
- const result=await analyze(state,bundle,{deepseek:process.env.DEEPSEEK_API_KEY||'',typesafe:process.env.TYPESAFE_API_KEY||''});
+ const result=await analyze(state,bundle,{openai:process.env.OPENAI_API_KEY||'',typesafe:process.env.TYPESAFE_API_KEY||''});
  writeFileSync(resolve(out,'bundle.json'),JSON.stringify(bundle,null,2));writeFileSync(resolve(out,'proposal.json'),JSON.stringify(result,null,2));
  if(result.candidate)writeFileSync(resolve(out,'candidate.archie.json'),JSON.stringify(result.candidate,null,2));
  console.log(JSON.stringify({status:result.status,proposalId:result.id,reason:result.answer.reason,issues:result.issues,apiCostUsd:result.usage.reduce((s,u)=>s+u.costUsd,0),output:out,stateUnchanged:true},null,2));

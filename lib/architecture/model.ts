@@ -13,8 +13,6 @@ export type Boundary = {id:string;label:string;parent:string;nodeIds:string[];ev
 export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[]};
 export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number;softenedEdges:number};
 export const MAX_CHARS=80000;
-export const PRICING={input:0.25,cached:0.025,output:2,per:1000000,verified:'2026-09-16',url:'https://platform.openai.com/docs/models/gpt-5-mini'};
-export const MODEL='gpt-5-mini-2025-08-07';
 const str={type:'string'};
 const object=(properties:Record<string,unknown>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 const short=(maxLength:number)=>({type:'string',maxLength});
@@ -74,4 +72,3 @@ export function validateArchitecture(value:unknown,document?:string):Architectur
  }
  return a;
 }
-export function calculateCost(input:number,cached:number,output:number){return ((input-cached)*PRICING.input+cached*PRICING.cached+output*PRICING.output)/PRICING.per;}

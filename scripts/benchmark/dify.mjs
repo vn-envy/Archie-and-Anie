@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import {generateArchitecture} from '../../lib/architecture/generate.ts';
+import {generateArchitectureViaLuna} from '../../lib/architecture/generate-luna.ts';
 import {renderSvg,renderHtml,layout} from '../../lib/architecture/render.ts';
 import {iconIds,nodeIcon} from '../../lib/architecture/icon-catalog.ts';
 process.loadEnvFile('../.env.local');
@@ -12,7 +12,7 @@ const views=[['deployment','docker/README.md'],['frontend','web/app/components/w
 const records=await Promise.all(views.map(async([id,path])=>{
 const file=out+'/'+id+'.json';if(existsSync(file))return JSON.parse(readFileSync(file,'utf8'));
 const document=readFileSync('../work/dify/'+path.replaceAll('/','__'),'utf8');
-const result=await generateArchitecture(document,process.env.OPENAI_API_KEY);const record={id,source:(sources.find(s=>s.path===path)||sources.find(s=>s.path===(id==='ux-flow'?'web/app/components/workflow/block-selector/README.md':'dify-agent-runtime/README.md'))).url,sourceHash:createHash('sha256').update(document).digest('hex'),...result};writeFileSync(file,JSON.stringify(record,null,2));writeFileSync(out+'/'+id+'.md',document);console.log(JSON.stringify({id,usage:result.usage,nodes:result.architecture.nodes.length}));return record;
+const result=await generateArchitectureViaLuna(document,{openai:process.env.OPENAI_API_KEY,typesafe:process.env.TYPESAFE_API_KEY||''});const record={id,source:(sources.find(s=>s.path===path)||sources.find(s=>s.path===(id==='ux-flow'?'web/app/components/workflow/block-selector/README.md':'dify-agent-runtime/README.md'))).url,sourceHash:createHash('sha256').update(document).digest('hex'),...result};writeFileSync(file,JSON.stringify(record,null,2));writeFileSync(out+'/'+id+'.md',document);console.log(JSON.stringify({id,usage:result.usage,nodes:result.architecture.nodes.length}));return record;
 }));
 function stats(a){const counts={};a.nodes.forEach(n=>{const id=nodeIcon(n);counts[id]=(counts[id]||0)+1});return {distinct:Object.keys(counts).length,largestRepeatedGroup:Math.max(...Object.values(counts)),counts};}
 for(const r of records){const a=r.architecture;r.comparison={};for(const [variant,graph] of [['8', {...a,nodes:a.nodes.map(n=>({...n,icon:n.kind}))}],['30',{...a,nodes:a.nodes.map(n=>({...n,icon:iconIds.slice(0,30).includes(n.icon)?n.icon:n.kind}))}],['66',a]]){assert.deepEqual(graph.edges,a.edges);assert.deepEqual(layout(graph),layout(a));r.comparison[variant]=stats(graph);const svg=renderSvg(graph);writeFileSync(`${out}/${r.id}-${variant}.svg`,svg);writeFileSync(`${out}/${r.id}-${variant}.html`,renderHtml(graph));await sharp(Buffer.from(svg)).resize({width:2400}).png().toFile(`${out}/${r.id}-${variant}.png`);}r.newIcons=[...new Set(a.nodes.map(nodeIcon).filter(id=>!iconIds.slice(0,30).includes(id)))];writeFileSync(`public/examples/dify-${r.id}.json`,JSON.stringify(r,null,2));writeFileSync(`public/examples/dify-${r.id}.md`,readFileSync(`${out}/${r.id}.md`));}

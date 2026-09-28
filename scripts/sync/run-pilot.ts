@@ -18,7 +18,7 @@ for(const f of manifest.fixtures){
  writeFileSync(resolve(dir,'state.json'),JSON.stringify(state,null,2));writeFileSync(resolve(dir,'bundle.json'),JSON.stringify(bundle,null,2));
  const selection=preflight(state,bundle);console.log(JSON.stringify({id:f.id,relevant:selection.relevant.map(x=>x.path),ignored:selection.ignored}));
  if(!live)continue;if(spent>.20)throw Error('Pilot budget reached');
- const result=await analyze(state,bundle,{deepseek:process.env.DEEPSEEK_API_KEY||'',typesafe:process.env.TYPESAFE_API_KEY||''});
+ const result=await analyze(state,bundle,{openai:process.env.OPENAI_API_KEY||'',typesafe:process.env.TYPESAFE_API_KEY||''});
  spent+=result.usage.reduce((s,u)=>s+u.costUsd,0);
  writeFileSync(resolve(dir,'proposal.json'),JSON.stringify(result,null,2));
  // Only simulate acceptance in this local evaluation output. Never update the production studio.

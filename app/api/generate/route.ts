@@ -20,9 +20,9 @@ export async function POST(request:Request){
   const body=await bodyJson(request,MAX_IMAGE_BYTES*4/3+260000);
   const fromImage=body.image!==undefined&&body.image!==null;
   if(!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS))throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
-  const typesafeKey=setting('TYPESAFE_API_KEY');
-  const visionKey=setting('DEEPSEEK_API_KEY');
-  if(fromImage&&!visionKey)throw new HttpError(503,'Reading diagrams from images is not switched on. Paste your architecture as text instead.');
+  // GPT-6 Luna reads images and extracts; TypeSafe Jev verifies evidence on the full-graph path.
+  const keys={openai:setting('OPENAI_API_KEY'),typesafe:setting('TYPESAFE_API_KEY')};
+  if(fromImage&&!keys.openai)throw new HttpError(503,'Reading diagrams from images is not switched on. Paste your architecture as text instead.');
   // The image is checked before a credit is reserved, so a bad upload never costs anything.
   if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
@@ -40,8 +40,8 @@ export async function POST(request:Request){
    // An image becomes a numbered observation list first, so the extraction that follows has
    // real lines to cite and the grounding guarantee is unchanged.
    let document:string=typeof body.document==='string'?body.document:'',vision;
-   if(fromImage){const read=await transcribeImage(body.image,visionKey,deadline,budget);document=read.document;vision=read.usage;}
-   result=await generateWithFallback(document,{deepseek:visionKey,typesafe:typesafeKey,openai:setting('OPENAI_API_KEY')},deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build});
+   if(fromImage){const read=await transcribeImage(body.image,keys.openai,deadline,budget);document=read.document;vision=read.usage;}
+   result=await generateWithFallback(document,keys,deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build});
    if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
    result.budget=budget.report;
   }catch(e:any){
