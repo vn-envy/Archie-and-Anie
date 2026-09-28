@@ -2,13 +2,15 @@
 
 Implemented locally, September 17, 2026. Cloudflare Workers + D1. No signup. Dodo one-time payments. No changes to a live merchant account or deployment were made.
 
+Provider decision, 28 September 2026: **Dodo Payments is the default payments partner.** It is a merchant of record, so it handles global VAT, GST and sales tax, and it onboards Indian individuals. It also supports credits, seats and subscriptions for the Pro phase. Polar is the backup to get approved in parallel. Next step: one end-to-end purchase in Dodo test mode before `PAYMENTS_ENABLED=true`.
+
 ## Customer journey
 
 1. Explore free sample architectures and their exports.
 2. Upload/paste Markdown or import a public GitHub architecture document.
 3. On Generate, a customer without credits opens a guest credit wallet. A Turnstile check protects wallet creation and recovery.
 4. Download the private recovery code and confirm it is saved before paying.
-5. Choose Single ($1.99 introductory; regular $2.99), Builder ($9.99 / 20) or Pro ($19.99 / 100). All purchased credits have no expiration. The same three formats are included in every tier.
+5. Choose Starter ($3.99 / 5 credits, 60 days), Builder ($9.99 / 25, 120 days) or Pro ($19.99 / 125, 180 days), as defined in `lib/commerce/offer.ts`. Each pack's expiry is frozen onto the order at checkout. The same formats are included in every pack. These packs are provisional: pricing is being reworked once GPT-6 Luna costs are measured (experiment E1).
 6. Dodo checkout opens in a separate tab, keeping the architecture document in browser memory. Return to the studio and refresh the balance after payment. Only a verified webhook grants credits; the return URL cannot.
 7. Generate reserves one credit atomically. Success consumes it; failure releases it. Edit and download SVG, PNG, and animated HTML without a second charge.
 
@@ -43,10 +45,10 @@ Local route smoke checks: homepage 200, unavailable wallet reports enabled:false
 Apply the generated D1 migration and connect DB. Use the merchant dashboard and server-side secret storage for:
 
 - SITE_ORIGIN: exact HTTPS production origin, no trailing slash.
-- OPENAI_API_KEY: existing API key.
+- OPENAI_API_KEY: GPT-6 Luna, which does all model work. TYPESAFE_API_KEY is optional (evidence checking).
 - DODO_PAYMENTS_API_KEY and DODO_PAYMENTS_WEBHOOK_KEY.
 - DODO_BUSINESS_ID.
-- DODO_PRODUCT_SINGLE, DODO_PRODUCT_BUILDER, DODO_PRODUCT_PRO: one-time USD products, quantities fixed to one, tax-exclusive. Match 199, 999 and 1999 cents exactly. To end the introductory offer, change the Single product and the server/public plan cents together to 299.
+- DODO_PRODUCT_STARTER, DODO_PRODUCT_BUILDER, DODO_PRODUCT_PRO: one-time USD products, quantities fixed to one, tax-exclusive. Match 399, 999 and 1999 cents exactly (`plans` in `lib/commerce/offer.ts`); change a product and its plan cents together.
 - DODO_PAYMENTS_ENVIRONMENT: test_mode initially, live_mode only after end-to-end testing.
 - TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY: widget restricted to the production hostname; server requires action=wallet and the correct hostname.
 - RATE_LIMIT_SECRET: independently generated high-entropy secret for hashing abuse counter identifiers.
