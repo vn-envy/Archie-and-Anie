@@ -1,0 +1,4 @@
+import http from 'node:http';import {readFile} from 'node:fs/promises';import {extname,join,normalize} from 'node:path';
+const root=new URL('.',import.meta.url).pathname;const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.woff2':'font/woff2','.m4a':'audio/mp4','.svg':'image/svg+xml'};
+export function serve(port=8123){return new Promise(ok=>{const s=http.createServer(async(q,r)=>{try{const p=normalize(join(root,decodeURIComponent(q.url.split('?')[0])==='/'?'index.html':decodeURIComponent(q.url.split('?')[0])));if(!p.startsWith(root))throw 0;const body=await readFile(p);r.writeHead(200,{'content-type':types[extname(p)]||'application/octet-stream'});r.end(body);}catch{r.writeHead(404);r.end();}});s.listen(port,()=>ok(s));});}
+if(process.argv[1]===new URL(import.meta.url).pathname){await serve(+process.argv[2]||8123);console.log('serving');}

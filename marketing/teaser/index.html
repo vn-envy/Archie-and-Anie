@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Archie & Anie — Launch Teaser</title>
+<style>
+@font-face{font-family:'Instrument Serif';font-style:normal;font-weight:400;src:url(node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Instrument Serif';font-style:italic;font-weight:400;src:url(node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:400;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:500;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:600;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Sans';font-weight:700;src:url(node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;src:url(node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2) format('woff2')}
+:root{--ink:#f4f2fb;--muted:#9a97ab;--violet:#b49aef;--violet2:#8f78e6;--blue:#80b7f3;--mint:#8fe3c0;--bg:#060609}
+html,body{margin:0;background:var(--bg);overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg);transform-origin:0 0}
+#gl{position:absolute;inset:0;width:1920px;height:1080px}
+#ov{position:absolute;inset:0;pointer-events:none;color:var(--ink);font-family:'IBM Plex Sans',sans-serif}
+#veil{position:absolute;inset:0;pointer-events:none;background:#fff;opacity:0}
+#black{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0}
+#ov>.t{display:none}
+.t{position:absolute;will-change:transform,opacity,filter;white-space:nowrap}
+.serif{font-family:'Instrument Serif',serif;font-weight:400;letter-spacing:-.02em;line-height:1}
+.mono{font-family:'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase}
+.sans{font-family:'IBM Plex Sans',sans-serif}
+i,.it{font-style:italic;color:var(--violet)}
+.m{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .08em .12em;margin:0 -.08em -.12em}
+.w{display:inline-block;will-change:transform}
+.center{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+.chip{display:inline-flex;align-items:center;gap:.6em;padding:.55em 1em;border:1px solid #ffffff26;border-radius:999px;background:#ffffff0d;backdrop-filter:blur(6px)}
+.dot{width:.5em;height:.5em;border-radius:50%;background:var(--violet);display:inline-block;box-shadow:0 0 12px var(--violet)}
+.rail{font-family:'IBM Plex Mono',monospace;font-size:21px;letter-spacing:.02em}
+.rail .row{display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:12px;margin-bottom:8px;border:1px solid transparent;transition:none}
+.rail .hash{color:var(--violet);min-width:100px}
+.rail .ttl{color:#d9d6e6;font-family:'IBM Plex Sans',sans-serif;font-size:20px;letter-spacing:0;max-width:430px;overflow:hidden;text-overflow:ellipsis}
+.rail .badge{margin-left:auto;font-size:14px;letter-spacing:.12em;padding:5px 10px;border-radius:6px;text-transform:uppercase}
+.pr{width:600px;border-radius:18px;border:1px solid #ffffff22;background:#0e0e15e6;box-shadow:0 30px 80px #000a,0 0 0 1px #b49aef22 inset;padding:26px 30px;font-size:19px;line-height:1.55;color:#d8d5e6;white-space:normal}
+.pr h4{margin:0 0 12px;font:500 15px 'IBM Plex Mono',monospace;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.pr .h{font:600 22px 'IBM Plex Sans';color:#fff;margin-bottom:10px}
+.pr .ok{color:var(--mint)}
+.pr code{font-family:'IBM Plex Mono';font-size:17px;color:var(--violet)}
+.stepcard{width:700px;border-radius:18px;border:1px solid #ffffff2a;background:#15161ee8;box-shadow:0 20px 60px #0009;padding:22px 26px;display:flex;gap:22px;align-items:center;white-space:normal}
+.stepcard .n{font:500 24px 'IBM Plex Mono';border:1px solid #ffffff30;border-radius:10px;padding:10px 12px;color:#fff}
+.stepcard .k{font:400 16px 'IBM Plex Mono';color:var(--muted);letter-spacing:.04em}
+.stepcard .l{font:600 30px 'IBM Plex Sans';color:#fff;margin:4px 0}
+.stepcard .d{font:400 21px 'IBM Plex Sans';color:#c9c6d6}
+.big{font-size:260px}
+.stat .num{font-family:'Instrument Serif';font-size:330px;line-height:.9;letter-spacing:-.03em}
+.stat .cap{font-family:'IBM Plex Sans';font-size:40px;color:#d8d5e6;margin-top:18px}
+.stat .sub{font-family:'IBM Plex Mono';font-size:18px;letter-spacing:.16em;color:var(--muted);margin-top:18px;text-transform:uppercase}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"><canvas id="gl" width="1920" height="1080"></canvas><div id="ov"></div><div id="black"></div><div id="veil"></div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
