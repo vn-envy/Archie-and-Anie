@@ -5,7 +5,7 @@ import {transcribeImage} from '@/lib/architecture/transcribe';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
 import {database,setting,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
-import {walletFor,reserve,finish,saveResult,replayResult,wasFree,launchStatus} from '@/lib/commerce/ledger';
+import {walletFor,reserve,finish,saveResult,replayResult,creditSummary} from '@/lib/commerce/ledger';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 export async function POST(request:Request){
  let job:string|undefined;
@@ -27,10 +27,8 @@ export async function POST(request:Request){
   if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
-  if((await launchStatus(db,wallet.id)).free)await ipLimit(request,'launch-network',3,86400);
   job=await reserve(db,wallet.id,body.requestId);
   const reservedJob=job;
-  const free=await wasFree(db,job);
   return generationStream(async (signal,build)=>{
   try{
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
@@ -54,7 +52,7 @@ export async function POST(request:Request){
    throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');
   }
   if(!await finish(db,reservedJob,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
-  result.free=free;result.launch=await launchStatus(db,wallet.id);
+  result.balance=(await creditSummary(db,wallet.id)).balance;
   const completed=reservedJob;job=undefined;
   // Replay is a convenience. A generation that succeeded is never failed because storing it did not.
   try{await saveResult(db,completed,wallet.id,String(body.requestId),JSON.stringify(result));}catch(e){console.error('result not stored for replay '+JSON.stringify({wallet:wallet.id,job:completed,detail:e instanceof Error?e.message:String(e)}));}

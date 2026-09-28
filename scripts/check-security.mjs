@@ -1,147 +1,162 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
-import {createWallet,restoreWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,wasFree,reserve,finish,saveResult,replayResult} from '../lib/commerce/ledger.ts';
-import {launch} from '../lib/commerce/offer.ts';
-import {applyPayment} from '../lib/commerce/payments.ts';
+import {createWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,reserve,finish,saveResult,replayResult,createSession,endSession,topUp,planFor,cycle,addMonths} from '../lib/commerce/ledger.ts';
+import {signIn,issueToken,redeemToken,normaliseEmail} from '../lib/commerce/accounts.ts';
+import {applyEvent,startCheckout,syncSubscription} from '../lib/commerce/subscriptions.ts';
+import {launch,tiers} from '../lib/commerce/offer.ts';
 import {sameOrigin,boundedText,verifyWebhook} from '../lib/security/http.ts';
 import {rateLimit} from '../lib/security/limits.ts';
+
+/** Money and identity, against a real Miniflare D1 with every migration applied. No network:
+ *  Dodo's API is mocked below, and every mocked answer is what the real API would return. */
 const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',d1Databases:{DB:'security-tests'}});
 let checks=0;const pass=()=>checks++;
+const DAY=86400000,FAR=253402300799000;
 try{
  const db=await mf.getD1Database('DB');
  const journal=JSON.parse(await readFile('drizzle/meta/_journal.json','utf8'));
  for(const entry of journal.entries)for(const sql of (await readFile(`drizzle/${entry.tag}.sql`,'utf8')).split('--> statement-breakpoint').filter(s=>s.trim()))await db.prepare(sql).run();
- const useFree=async id=>{const j=await reserve(db,id,crypto.randomUUID());await finish(db,j,true);return j;};
- const w=await createWallet(db),req=new Request('https://archie.test/api/wallet',{headers:{cookie:walletCookie(new Request('https://archie.test'),w.session)}});
- assert.equal((await walletFor(db,req)).id,w.id);assert.match(walletCookie(req,w.session),/HttpOnly; SameSite=Strict.*Secure/);pass();
- await assert.rejects(()=>walletFor(db,new Request(req.url,{headers:{cookie:'__Host-aa-wallet='+ 'f'.repeat(64)}})));pass();
- assert.equal(await balance(db,w.id),0);
- // The launch run is free and comes before any pack, so it is spent first in these fixtures.
- assert.equal(await wasFree(db,await useFree(w.id)),true);
- await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()));pass();
- async function order(id,credits=20,cents=999,wallet=w.id,days=120){await db.prepare('INSERT INTO orders(id,wallet_id,product_id,cents,credits,expiry_days,created_at) VALUES(?,?,?,?,?,?,?)').bind(id,wallet,'pdt_builder',cents,credits,days,Date.now()).run();}
- function event(id='pay_1',orderId='order_1',cents=999){return {type:'payment.succeeded',business_id:'biz_1',data:{business_id:'biz_1',payment_id:id,status:'succeeded',currency:'USD',total_amount:cents+100,tax:100,metadata:{order_id:orderId},product_cart:[{product_id:'pdt_builder',quantity:1}]}};}
- await order('order_1');const paid=event();await applyPayment(db,paid,'biz_1');await applyPayment(db,paid,'biz_1');assert.equal(await balance(db,w.id),20);pass();
- for(const patch of [{currency:'EUR'},{total_amount:199},{status:'processing'},{product_cart:[{product_id:'pdt_other',quantity:1}]},{product_cart:[{product_id:'pdt_builder',quantity:2}]},{metadata:{order_id:'fake'}}])await assert.rejects(()=>applyPayment(db,{...paid,data:{...paid.data,...patch}},'biz_1'));pass();
- await assert.rejects(()=>applyPayment(db,{...paid,business_id:'imposter'},'biz_1'));pass();
- const requestId=crypto.randomUUID();const attempts=await Promise.allSettled(Array.from({length:8},()=>reserve(db,w.id,requestId)));assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1);const job=attempts.find(r=>r.status==='fulfilled').value;assert.equal(await balance(db,w.id),19);pass();
- await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()));pass();
- await finish(db,job,false);assert.equal(await balance(db,w.id),20);await assert.rejects(()=>reserve(db,w.id,requestId));pass();
- const completed=await reserve(db,w.id,crypto.randomUUID());await finish(db,completed,true);assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,completed,false),null);pass();
- const abandoned=await reserve(db,w.id,crypto.randomUUID());await db.prepare('UPDATE jobs SET created_at=? WHERE id=?').bind(Date.now()-310000,abandoned).run();assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,abandoned,true),null);pass();
- const restored=await restoreWallet(db,w.recovery);assert.equal(restored.id,w.id);await assert.rejects(()=>walletFor(db,req));await assert.rejects(()=>restoreWallet(db,w.recovery));assert.equal(await balance(db,w.id),19);pass();
- await applyPayment(db,{business_id:'biz_1',type:'refund.succeeded',data:{payment_id:'pay_1'}},'biz_1');await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()));pass();
- const second=await createWallet(db);await useFree(second.id);await order('order_2',20,999,second.id);await applyPayment(db,{business_id:'biz_1',type:'dispute.opened',data:{payment_id:'pay_2'}},'biz_1');await applyPayment(db,event('pay_2','order_2'),'biz_1');await assert.rejects(()=>reserve(db,second.id,crypto.randomUUID()));pass();
- await rateLimit(db,'test-ip',2,600);await rateLimit(db,'test-ip',2,600);await assert.rejects(()=>rateLimit(db,'test-ip',2,600));pass();
- const origin='https://archie.test';sameOrigin(new Request(origin,{headers:{origin,'content-type':'application/json'}}),origin);for(const originValue of ['', 'https://evil.test'])assert.throws(()=>sameOrigin(new Request(origin,{headers:{origin:originValue,'content-type':'application/json'}}),origin));pass();
- await assert.rejects(()=>boundedText(new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(100));c.enqueue(new Uint8Array(100));c.close();}})),150));pass();
- const secret=crypto.getRandomValues(new Uint8Array(32)),base64=Buffer.from(secret).toString('base64'),raw=JSON.stringify(paid),timestamp=String(Math.floor(Date.now()/1000)),id='evt_test';const key=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);const signature=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`${id}.${timestamp}.${raw}`))).toString('base64');const headers=new Headers({'webhook-id':id,'webhook-timestamp':timestamp,'webhook-signature':`v1,${signature}`});await verifyWebhook(raw,headers,'whsec_'+base64);await assert.rejects(()=>verifyWebhook(raw+' ',headers,'whsec_'+base64));await assert.rejects(()=>verifyWebhook(raw,headers,'whsec_'+base64,Date.now()+360000));pass();
- const scarce=await createWallet(db);await useFree(scarce.id);await order('order_scarce',1,999,scarce.id);await applyPayment(db,event('pay_scarce','order_scarce'),'biz_1');const competitors=await Promise.allSettled(Array.from({length:8},()=>reserve(db,scarce.id,crypto.randomUUID())));assert.equal(competitors.filter(x=>x.status==='fulfilled').length,1);await finish(db,competitors.find(x=>x.status==='fulfilled').value,true);assert.equal(await balance(db,scarce.id),0);await assert.rejects(()=>reserve(db,scarce.id,crypto.randomUUID()));pass();
- const forever=await createWallet(db);await useFree(forever.id);await order('order_forever',100,999,forever.id);await applyPayment(db,event('pay_forever','order_forever'),'biz_1');await db.prepare('UPDATE grants SET created_at=0 WHERE wallet_id=?').bind(forever.id).run();assert.equal(await balance(db,forever.id),100);pass();
- const pending=await reserve(db,forever.id,crypto.randomUUID());await db.batch(Array.from({length:999},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'failed',?)").bind('cap-'+i,forever.id,'cap-'+i,Date.now())));await finish(db,pending,false);await assert.rejects(()=>reserve(db,forever.id,crypto.randomUUID()));pass();
- const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id']);pass();
- // Short-lived replay: a dropped connection after a successful generation must not cost the credit.
- // The global-cap scenario above left 1,000 jobs inside the 24h window; clear them so reserve can run.
- await db.prepare("DELETE FROM jobs WHERE id LIKE 'cap-%'").run();
- // --- launch offer ---------------------------------------------------------------------------
- // One free run per wallet, drawn from no pack, and the pool is finite.
- const guest=await createWallet(db);
- const before=await launchStatus(db,guest.id);
- assert.equal(before.free,1,'a new wallet has its launch run');
- const firstRun=await reserve(db,guest.id,crypto.randomUUID());
- assert.equal(await wasFree(db,firstRun),true,'it must not be drawn from a pack');
- await finish(db,firstRun,true);
- assert.equal((await launchStatus(db,guest.id)).free,0,'and only one');
- assert.equal(await balance(db,guest.id),0,'a free run is not a credit balance');
- await assert.rejects(()=>reserve(db,guest.id,crypto.randomUUID()));pass();
+ const grant=(wallet,id,credits,days=30,source='test')=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,?,?)").bind(id,wallet,credits,Date.now()+days*DAY,source,Date.now()).run();
+ const cookieFor=token=>new Request('https://archie.test/api/me',{headers:{cookie:walletCookie(new Request('https://archie.test'),token)}});
 
- // A run that failed did not use the offer up.
- const retry=await createWallet(db);
- const flop=await reserve(db,retry.id,crypto.randomUUID());await finish(db,flop,false);
- assert.equal((await launchStatus(db,retry.id)).free,1,'a failed run gives the offer back');
- const second2=await reserve(db,retry.id,crypto.randomUUID());await finish(db,second2,true);
- assert.equal((await launchStatus(db,retry.id)).free,0);pass();
+ // --- sessions --------------------------------------------------------------------------------
+ const w=await createWallet(db),s1=await createSession(db,w.id),s2=await createSession(db,w.id);
+ assert.equal((await walletFor(db,cookieFor(s1))).id,w.id);assert.equal((await walletFor(db,cookieFor(s2))).id,w.id,'a second device does not sign out the first');
+ assert.match(walletCookie(cookieFor(s1),s1),/HttpOnly; SameSite=Strict.*Secure/);
+ await endSession(db,cookieFor(s1));await assert.rejects(()=>walletFor(db,cookieFor(s1)));assert.equal((await walletFor(db,cookieFor(s2))).id,w.id,'signing out ends only this browser');
+ await assert.rejects(()=>walletFor(db,new Request('https://archie.test',{headers:{cookie:'__Host-aa-wallet='+'f'.repeat(64)}})));pass();
 
- // Concurrency: eight simultaneous first runs from one wallet still yield exactly one.
- const eager=await createWallet(db);
- const rush=await Promise.allSettled(Array.from({length:8},()=>reserve(db,eager.id,crypto.randomUUID())));
- assert.equal(rush.filter(r=>r.status==='fulfilled').length,1,'the per-wallet limit is not racy');
- await finish(db,rush.find(r=>r.status==='fulfilled').value,true);pass();
+ // --- the ledger: atomic claims, releases, leases, the daily cap ------------------------------
+ assert.equal(await balance(db,w.id),0);await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()),'no credits, no generation');
+ await grant(w.id,'g_20',20,120);assert.equal(await balance(db,w.id),20);
+ const requestId=crypto.randomUUID();const attempts=await Promise.allSettled(Array.from({length:8},()=>reserve(db,w.id,requestId)));
+ assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1,'one request id, one charge');const job=attempts.find(r=>r.status==='fulfilled').value;assert.equal(await balance(db,w.id),19);
+ await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()),'one generation in flight per wallet');
+ await finish(db,job,false);assert.equal(await balance(db,w.id),20,'a failed diagram gives the credit back');await assert.rejects(()=>reserve(db,w.id,requestId));pass();
+ const done=await reserve(db,w.id,crypto.randomUUID());await finish(db,done,true);assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,done,false),null);pass();
+ const abandoned=await reserve(db,w.id,crypto.randomUUID());await db.prepare('UPDATE jobs SET created_at=? WHERE id=?').bind(Date.now()-310000,abandoned).run();assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,abandoned,true),null,'a stale lease cannot complete');pass();
+ const scarce=await createWallet(db);await grant(scarce.id,'g_one',1);const competitors=await Promise.allSettled(Array.from({length:8},()=>reserve(db,scarce.id,crypto.randomUUID())));
+ assert.equal(competitors.filter(x=>x.status==='fulfilled').length,1,'the last credit is spent once');await finish(db,competitors.find(x=>x.status==='fulfilled').value,true);assert.equal(await balance(db,scarce.id),0);pass();
+ const capped=await createWallet(db);await grant(capped.id,'g_cap',100,365);const pending=await reserve(db,capped.id,crypto.randomUUID());
+ await db.batch(Array.from({length:999},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'failed',?)").bind('cap-'+i,capped.id,'cap-'+i,Date.now())));
+ await finish(db,pending,false);await assert.rejects(()=>reserve(db,capped.id,crypto.randomUUID()),'1,000 generations a day across the service');await db.prepare("DELETE FROM jobs WHERE id LIKE 'cap-%'").run();pass();
+ const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id'],'jobs stay content-free');pass();
 
- // The pool is finite: with it full, a fresh wallet gets nothing free, and a paid pack still works.
- const claimed=(await launchStatus(db,guest.id)).claimed;
- await db.batch(Array.from({length:launch.total-claimed},(_,i)=>
-  db.prepare("INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at) VALUES(?,?,NULL,?,'complete',?)")
-   .bind('pool-'+i,guest.id,'pool-'+i,Date.now()-90000000)));
- const late=await createWallet(db);
- const status=await launchStatus(db,late.id);
- assert.equal(status.remaining,0,'the pool is spent');
- assert.equal(status.free,0,'so a late arrival gets no free run');
- await assert.rejects(()=>reserve(db,late.id,crypto.randomUUID()));
- await order('order_late_guest',5,399,late.id,60);
- await applyPayment(db,event('pay_late_guest','order_late_guest',399),'biz_1');
- const fromPack=await reserve(db,late.id,crypto.randomUUID());
- assert.equal(await wasFree(db,fromPack),false,'a pack still works once the offer is gone');
- await finish(db,fromPack,true);assert.equal(await balance(db,late.id),4);pass();
- await db.prepare("DELETE FROM jobs WHERE id LIKE 'pool-%'").run();
-
- // --- credit expiry -------------------------------------------------------------------------
- // A pack is bought for a fixed number of days, and the term is frozen onto the order, so
- // changing the plan table later cannot move credits already sold.
- const lapse=await createWallet(db);await useFree(lapse.id);await order('order_lapse',5,399,lapse.id,60);
- await applyPayment(db,event('pay_lapse','order_lapse',399),'biz_1');
- const lapseGrant=await db.prepare('SELECT expires,created_at FROM grants WHERE payment_id=?').bind('pay_lapse').first();
- assert.equal(lapseGrant.expires-lapseGrant.created_at,60*86400000,'the grant must expire exactly 60 days after it was made');
- assert.equal(await balance(db,lapse.id),5);
- const summary=await creditSummary(db,lapse.id);
- assert.equal(summary.balance,5);assert.equal(summary.expires,lapseGrant.expires,'the wallet must be able to name the date');pass();
-
- // Past its day the pack is gone, and so is the ability to spend it.
- const spent=await reserve(db,lapse.id,crypto.randomUUID());await finish(db,spent,true);
- assert.equal(await balance(db,lapse.id),4);
- await db.prepare('UPDATE grants SET expires=? WHERE payment_id=?').bind(Date.now()-1000,'pay_lapse').run();
- assert.equal(await balance(db,lapse.id),0,'an expired pack leaves nothing behind');
- assert.equal((await creditSummary(db,lapse.id)).expires,null);
- await assert.rejects(()=>reserve(db,lapse.id,crypto.randomUUID()));pass();
-
- // The trap this design exists to avoid: the four generations already drawn from the dead pack
- // must not be charged again to a pack bought afterwards.
- await order('order_fresh',5,399,lapse.id,60);await applyPayment(db,event('pay_fresh','order_fresh',399),'biz_1');
- assert.equal(await balance(db,lapse.id),5,'a new pack arrives whole, however much the expired one had spent');pass();
-
- // With two live packs, spend comes out of the one expiring soonest.
- const two=await createWallet(db);await useFree(two.id);
- await order('order_soon',5,399,two.id,60);await applyPayment(db,event('pay_soon','order_soon',399),'biz_1');
- await order('order_late',25,999,two.id,180);await applyPayment(db,event('pay_late','order_late',999),'biz_1');
- assert.equal(await balance(db,two.id),30);
+ // --- expiry: spend the grant that lapses first; a lapsed grant takes only its own credits -----
+ const two=await createWallet(db);await grant(two.id,'g_soon',5,20);await grant(two.id,'g_late',25,60);assert.equal(await balance(db,two.id),30);
  const drawn=await reserve(db,two.id,crypto.randomUUID());await finish(db,drawn,true);
- assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(drawn).first()).grant_id,'pay_soon','spend must come from the pack that lapses first');
- assert.equal(await balance(db,two.id),29);
- // When the near pack lapses, only its four unspent credits go.
- await db.prepare('UPDATE grants SET expires=? WHERE payment_id=?').bind(Date.now()-1000,'pay_soon').run();
- assert.equal(await balance(db,two.id),25,'the surviving pack keeps every one of its credits');pass();
+ assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(drawn).first()).grant_id,'g_soon');
+ await db.prepare('UPDATE grants SET expires=? WHERE payment_id=?').bind(Date.now()-1000,'g_soon').run();assert.equal(await balance(db,two.id),25);
+ assert.equal((await creditSummary(db,two.id)).expires,(await db.prepare("SELECT expires FROM grants WHERE payment_id='g_late'").first()).expires,'the balance can name its date');pass();
 
- // A released credit returns to its own pack, not to the wallet at large.
- const released=await reserve(db,two.id,crypto.randomUUID());
- assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(released).first()).grant_id,'pay_late');
- await finish(db,released,false);assert.equal(await balance(db,two.id),25);pass();
+ // --- accounts and the launch pool ------------------------------------------------------------
+ assert.equal(normaliseEmail(' Ada@Example.COM '),'ada@example.com');assert.equal(normaliseEmail('not an email'),null);assert.equal(normaliseEmail('a@b'),null);
+ const ada=await signIn(db,{email:'ada@example.com',name:'Ada'});
+ assert.equal(ada.created,true);assert.equal(ada.bonus,true);assert.equal(await balance(db,ada.account.wallet_id),launch.credits,'the first accounts get two AI diagrams');
+ const again=await signIn(db,{email:'ADA@example.com'});assert.equal(again.account.id,ada.account.id);assert.equal(again.bonus,false,'no second bonus on sign-in');
+ const gh=await signIn(db,{githubId:'4242',email:'ada@example.com',name:'Ada L'});assert.equal(gh.account.id,ada.account.id,'GitHub with the same verified email links to the same account');
+ assert.equal((await signIn(db,{githubId:'4242'})).account.id,ada.account.id);assert.equal(await balance(db,ada.account.wallet_id),launch.credits);pass();
+ // A browser's unowned wallet is adopted, with its credits; a wallet on hold is not.
+ const guest=await createWallet(db);await grant(guest.id,'g_guest',3);const adopted=await signIn(db,{email:'bob@example.com'},guest.id);
+ assert.equal(adopted.account.wallet_id,guest.id);assert.equal(await balance(db,guest.id),3+launch.credits);
+ const other=await signIn(db,{email:'eve@example.com'},guest.id);assert.notEqual(other.account.wallet_id,guest.id,'another account cannot adopt an owned wallet');
+ const held=await createWallet(db);await db.prepare('UPDATE wallets SET blocked=1 WHERE id=?').bind(held.id).run();assert.notEqual((await signIn(db,{email:'mal@example.com'},held.id)).account.wallet_id,held.id);pass();
+ await assert.rejects(()=>signIn(db,{}));await assert.rejects(()=>signIn(db,{githubId:'12x'}));pass();
+ // The pool is finite, and the last places cannot be raced past.
+ const {claimed}=await launchStatus(db);
+ await db.batch(Array.from({length:launch.accounts-claimed-1},(_,i)=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,2,?,'bonus',?)").bind('bonus:fill-'+i,w.id,FAR,Date.now())));
+ assert.equal((await launchStatus(db)).remaining,1);
+ const rush=await Promise.all(Array.from({length:8},(_,i)=>signIn(db,{email:`rush${i}@example.com`})));
+ assert.equal(rush.filter(r=>r.bonus).length,1,'exactly one of eight simultaneous sign-ups gets the last place');
+ assert.equal((await launchStatus(db)).remaining,0);const late=await signIn(db,{email:'late@example.com'});assert.equal(late.bonus,false);assert.equal(await balance(db,late.account.wallet_id),0);pass();
 
- // A purchase with no agreed term is a broken order, not a pack that never dies.
- await db.prepare('INSERT INTO orders(id,wallet_id,product_id,cents,credits,expiry_days,created_at) VALUES(?,?,?,?,?,?,?)').bind('order_termless',two.id,'pdt_builder',999,20,0,Date.now()).run();
- await assert.rejects(()=>applyPayment(db,event('pay_termless','order_termless'),'biz_1'),/credit term/);
- assert.equal(await balance(db,two.id),25);pass();
+ // --- single-use tokens -------------------------------------------------------------------------
+ const token=await issueToken(db,'email','ada@example.com',900000);assert.equal(await redeemToken(db,'email',token),'ada@example.com');
+ await assert.rejects(()=>redeemToken(db,'email',token),/already used/);
+ const state=await issueToken(db,'oauth','github',600000);await assert.rejects(()=>redeemToken(db,'email',state),'a token only works for its purpose');
+ const stale=await issueToken(db,'email','x@example.com',1);await new Promise(r=>setTimeout(r,5));await assert.rejects(()=>redeemToken(db,'email',stale));
+ await assert.rejects(()=>redeemToken(db,'email','nope'));pass();
 
- const rw=await createWallet(db);await useFree(rw.id);await order('order_replay',1,999,rw.id);await applyPayment(db,event('pay_replay','order_replay'),'biz_1');
- const rid=crypto.randomUUID(),rjob=await reserve(db,rw.id,rid);await finish(db,rjob,true);
- await saveResult(db,rjob,rw.id,rid,JSON.stringify({architecture:{title:'Kept'},usage:{costUsd:0.007}}));
- assert.equal((await replayResult(db,rw.id,rid)).architecture.title,'Kept');pass();
- assert.equal(await replayResult(db,rw.id,crypto.randomUUID()),null);pass();
- const stranger=await createWallet(db);assert.equal(await replayResult(db,stranger.id,rid),null);pass();
- await db.prepare('UPDATE job_results SET expires=? WHERE job_id=?').bind(Date.now()-1,rjob).run();
- assert.equal(await replayResult(db,rw.id,rid),null);pass();
- await saveResult(db,rjob,rw.id,rid,JSON.stringify({architecture:{title:'Fresh'}}));
- assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM job_results WHERE expires<?').bind(Date.now()).first()).n,0);pass();
- assert.equal(await replayResult(db,rw.id,'not-a-uuid'),null);pass();
- console.log(`PASS: ${checks} security scenarios (D1 atomic credit claims, launch pool, per-pack credit expiry, replay, payment mismatch, recovery rotation, holds, leases, rates, CSRF, bounded streams, webhook HMAC). No external payments or AI calls.`);
+ // --- subscriptions ---------------------------------------------------------------------------
+ const dodo={apiKey:'k',mode:'test_mode',business:'biz_1',products:{'latte:month':'pdt_lm','latte:year':'pdt_ly','affogato:month':'pdt_am','affogato:year':'pdt_ay'}};
+ const remote=new Map(),payments=new Map(),posted=[];const realFetch=globalThis.fetch;
+ globalThis.fetch=async(url,init={})=>{
+  const u=new URL(String(url));assert.equal(u.hostname,'test.dodopayments.com');
+  if(u.pathname==='/checkouts'){posted.push(JSON.parse(init.body));return Response.json({session_id:'cks_1',checkout_url:'https://test.checkout.dodopayments.com/s/1'});}
+  const sub=u.pathname.match(/^\/subscriptions\/(.+)$/);if(sub){const s=remote.get(decodeURIComponent(sub[1]));return s?Response.json(s):new Response('{}',{status:404});}
+  const pay=u.pathname.match(/^\/payments\/(.+)$/);if(pay)return Response.json(payments.get(decodeURIComponent(pay[1]))||{});
+  return new Response('{}',{status:404});
+ };
+ try{
+  const cara=(await signIn(db,{email:'cara@example.com'})).account;const anchor=Date.UTC(2026,8,1,12);
+  const put=(id,patch)=>remote.set(id,{subscription_id:id,status:'active',product_id:'pdt_lm',created_at:new Date(anchor).toISOString(),next_billing_date:new Date(addMonths(anchor,1)).toISOString(),metadata:{account_id:cara.id},customer:{customer_id:'cus_cara'},...remote.get(id),...patch});
+  // Checkout: signed-in account, our product, no pinned currency (so India and PPP prices apply).
+  const url=await startCheckout(db,dodo,cara,'latte','month','https://archie.test');assert.match(url,/^https:\/\/test\.checkout\.dodopayments\.com\//);
+  assert.deepEqual(posted[0].product_cart,[{product_id:'pdt_lm',quantity:1}]);assert.equal(posted[0].metadata.account_id,cara.id);assert.equal(posted[0].billing_currency,undefined);
+  await assert.rejects(()=>startCheckout(db,dodo,cara,'mocha','month','https://archie.test'));await assert.rejects(()=>startCheckout(db,dodo,cara,'latte','week','https://archie.test'));pass();
+  // Activation is read back from Dodo, never taken from the webhook body.
+  put('sub_c');await applyEvent(db,dodo,{type:'subscription.active',business_id:'biz_1',data:{subscription_id:'sub_c',status:'active',product_id:'pdt_ay',metadata:{account_id:'someone-else'}}});
+  const row=await db.prepare('SELECT * FROM subscriptions WHERE id=?').bind('sub_c').first();
+  assert.equal(row.tier,'latte','the tier comes from the API object, not the webhook body');assert.equal(row.account_id,cara.id);assert.equal(row.customer_id,'cus_cara');
+  await assert.rejects(()=>startCheckout(db,dodo,cara,'latte','year','https://archie.test'),/already have/,'no second Latte');pass();
+  // Monthly credits are issued lazily, once per cycle, and expire with the cycle.
+  const cw=cara.wallet_id,start=await balance(db,cw);
+  await topUp(db,cw,anchor+DAY);await topUp(db,cw,anchor+2*DAY);
+  const cycle0=await db.prepare("SELECT credits,expires FROM grants WHERE payment_id=?").bind('sub:sub_c:0:latte').first();
+  assert.equal(cycle0.credits,tiers.latte.credits);assert.equal(cycle0.expires,addMonths(anchor,1),'this month’s credits end with the month');
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id LIKE 'sub:sub_c:%'").first()).n,1,'issued exactly once');
+  assert.equal((await planFor(db,cw,anchor+DAY)).tier,'latte');pass();
+  assert.equal(start,tiers.latte.credits,'reading the balance tops up the live month (this account signed up after the pool filled)');
+  // Month math: the 31st rolls to the end of a short month, not into the next.
+  const jan31=Date.UTC(2027,0,31);assert.equal(new Date(addMonths(jan31,1)).getUTCDate(),28);assert.equal(cycle(jan31,Date.UTC(2027,1,28,1)).k,1);assert.equal(cycle(jan31,Date.UTC(2027,1,27)).k,0);pass();
+  // Renewal: the payment nudges a re-read, paid_until moves forward, next month's grant appears.
+  put('sub_c',{next_billing_date:new Date(addMonths(anchor,2)).toISOString(),previous_billing_date:new Date(addMonths(anchor,1)).toISOString()});
+  await applyEvent(db,dodo,{type:'payment.succeeded',business_id:'biz_1',data:{payment_id:'pay_r1',subscription_id:'sub_c'}});
+  await topUp(db,cw,addMonths(anchor,1)+DAY);assert.ok(await db.prepare("SELECT 1 FROM grants WHERE payment_id='sub:sub_c:1:latte'").first(),'next cycle granted after renewal');pass();
+  // Without a renewal, credits stop after the grace period; on hold stops them at once.
+  await topUp(db,cw,addMonths(anchor,2)+3*DAY);assert.equal(await db.prepare("SELECT 1 FROM grants WHERE payment_id='sub:sub_c:2:latte'").first(),null,'no renewal, no new month');
+  put('sub_c',{status:'on_hold'});await applyEvent(db,dodo,{type:'subscription.on_hold',business_id:'biz_1',data:{subscription_id:'sub_c'}});
+  assert.equal((await planFor(db,cw,addMonths(anchor,1)+DAY)).tier,'espresso','on hold is not paid');pass();
+  // Cancelled keeps what was paid for, then ends.
+  put('sub_c',{status:'cancelled'});await applyEvent(db,dodo,{type:'subscription.cancelled',business_id:'biz_1',data:{subscription_id:'sub_c'}});
+  assert.equal((await planFor(db,cw,addMonths(anchor,2)-DAY)).tier,'latte');assert.equal((await planFor(db,cw,addMonths(anchor,2)+DAY)).tier,'espresso');pass();
+  // Annual Affogato refreshes monthly and outranks Latte.
+  const dan=(await signIn(db,{email:'dan@example.com'})).account;
+  remote.set('sub_d',{subscription_id:'sub_d',status:'active',product_id:'pdt_ay',created_at:new Date(anchor).toISOString(),next_billing_date:new Date(addMonths(anchor,12)).toISOString(),metadata:{account_id:dan.id},customer:{customer_id:'cus_dan'}});
+  await applyEvent(db,dodo,{type:'subscription.active',business_id:'biz_1',data:{subscription_id:'sub_d'}});
+  for(const m of [0,1,5,11])await topUp(db,dan.wallet_id,addMonths(anchor,m)+DAY);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id LIKE 'sub:sub_d:%'").first()).n,4,'one grant per month on an annual plan');
+  assert.equal((await db.prepare("SELECT credits FROM grants WHERE payment_id='sub:sub_d:5:affogato'").first()).credits,tiers.affogato.credits);
+  remote.set('sub_d2',{...remote.get('sub_d'),subscription_id:'sub_d2',product_id:'pdt_lm'});await syncSubscription(db,dodo,'sub_d2');
+  assert.equal((await planFor(db,dan.wallet_id,anchor+DAY)).tier,'affogato','the better live plan wins');pass();
+  // Forgeries and strangers change nothing.
+  await assert.rejects(()=>applyEvent(db,dodo,{type:'subscription.active',business_id:'imposter',data:{subscription_id:'sub_d'}}),/Wrong payment business/);
+  remote.set('sub_x',{subscription_id:'sub_x',status:'active',product_id:'pdt_lm',created_at:new Date(anchor).toISOString(),next_billing_date:new Date(addMonths(anchor,1)).toISOString(),metadata:{account_id:'no-such-account'}});
+  await assert.rejects(()=>applyEvent(db,dodo,{type:'subscription.active',business_id:'biz_1',data:{subscription_id:'sub_x'}}),/not linked/);
+  remote.set('sub_y',{subscription_id:'sub_z',status:'active',product_id:'pdt_lm'});await assert.rejects(()=>syncSubscription(db,dodo,'sub_y'),/could not be verified/,'the API must return the subscription asked for');
+  remote.set('sub_o',{...remote.get('sub_d'),subscription_id:'sub_o',product_id:'pdt_other'});assert.equal(await syncSubscription(db,dodo,'sub_o'),null,'another product on the business is ignored');
+  await assert.rejects(()=>syncSubscription(db,dodo,'../payments/x'));
+  assert.deepEqual(await applyEvent(db,dodo,{type:'payment.succeeded',business_id:'biz_1',data:{payment_id:'pay_one_time'}}),{ignored:'payment.succeeded'});pass();
+  // A refund or dispute on a subscription payment holds the account's wallet.
+  payments.set('pay_d1',{payment_id:'pay_d1',subscription_id:'sub_d'});
+  await applyEvent(db,dodo,{type:'dispute.opened',business_id:'biz_1',data:{payment_id:'pay_d1'}});
+  await assert.rejects(()=>reserve(db,dan.wallet_id,crypto.randomUUID()),'a held wallet cannot spend');
+  assert.ok(await db.prepare("SELECT 1 FROM payment_holds WHERE payment_id='pay_d1'").first());pass();
+ }finally{globalThis.fetch=realFetch;}
+
+ // --- replay, rate limits, same-origin, bounded bodies, webhook signatures --------------------
+ const rw=await createWallet(db);await grant(rw.id,'g_replay',1);const rid=crypto.randomUUID(),rjob=await reserve(db,rw.id,rid);await finish(db,rjob,true);
+ await saveResult(db,rjob,rw.id,rid,JSON.stringify({architecture:{title:'Kept'}}));assert.equal((await replayResult(db,rw.id,rid)).architecture.title,'Kept');
+ assert.equal(await replayResult(db,rw.id,crypto.randomUUID()),null);assert.equal(await replayResult(db,(await createWallet(db)).id,rid),null,'another wallet cannot replay it');
+ await db.prepare('UPDATE job_results SET expires=? WHERE job_id=?').bind(Date.now()-1,rjob).run();assert.equal(await replayResult(db,rw.id,rid),null);assert.equal(await replayResult(db,rw.id,'not-a-uuid'),null);pass();
+ await rateLimit(db,'test-ip',2,600);await rateLimit(db,'test-ip',2,600);await assert.rejects(()=>rateLimit(db,'test-ip',2,600));pass();
+ const origin='https://archie.test';sameOrigin(new Request(origin,{headers:{origin,'content-type':'application/json'}}),origin);
+ for(const o of ['','https://evil.test'])assert.throws(()=>sameOrigin(new Request(origin,{headers:{origin:o,'content-type':'application/json'}}),origin));pass();
+ await assert.rejects(()=>boundedText(new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(100));c.enqueue(new Uint8Array(100));c.close();}})),150));pass();
+ const secret=crypto.getRandomValues(new Uint8Array(32)),base64=Buffer.from(secret).toString('base64'),raw=JSON.stringify({type:'subscription.active',business_id:'biz_1',data:{subscription_id:'sub_c'}}),timestamp=String(Math.floor(Date.now()/1000)),id='evt_test';
+ const key=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);const signature=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`${id}.${timestamp}.${raw}`))).toString('base64');
+ const headers=new Headers({'webhook-id':id,'webhook-timestamp':timestamp,'webhook-signature':`v1,${signature}`});
+ await verifyWebhook(raw,headers,'whsec_'+base64);await assert.rejects(()=>verifyWebhook(raw+' ',headers,'whsec_'+base64));await assert.rejects(()=>verifyWebhook(raw,headers,'whsec_'+base64,Date.now()+360000));pass();
+ console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, leases, daily cap, expiry order, accounts and linking, wallet adoption, race-safe launch pool, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC). No external payments or model calls.`);
 }finally{await mf.dispose();}

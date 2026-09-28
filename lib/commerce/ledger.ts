@@ -1,5 +1,5 @@
 import {HttpError,hash,randomToken} from '../security/http.ts';
-import {launch} from './offer.ts';
+import {launch,tiers,rank,type TierId} from './offer.ts';
 export type Wallet={id:string;backed_up:number;blocked:number};
 /** Credits live inside the pack that bought them, so the balance is counted pack by pack: what a
  *  live grant still has left, summed. Counting grants and spend separately would be wrong the
@@ -11,12 +11,18 @@ export function cookieName(request:Request){return new URL(request.url).protocol
 export function walletCookie(request:Request,token:string){return `${cookieName(request)}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000${new URL(request.url).protocol==='https:'?'; Secure':''}`;}
 export async function walletFor(db:D1Database,request:Request){
  const token=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName(request)+'='))?.split('=')[1];
- if(!token||!/^[a-f0-9]{64}$/.test(token))throw new HttpError(401,'Open your credit wallet or restore it with your recovery code.');
- const wallet=await db.prepare('SELECT id,backed_up,blocked FROM wallets WHERE session_hash=? AND session_expires>?').bind(await hash(token),Date.now()).first<Wallet>();
- if(!wallet)throw new HttpError(401,'Restore your wallet with your recovery code.');
+ if(!token||!/^[a-f0-9]{64}$/.test(token))throw new HttpError(401,'Sign in to use your credits.');
+ const hashed=await hash(token),now=Date.now();
+ const wallet=await db.prepare('SELECT w.id,w.backed_up,w.blocked FROM sessions s JOIN wallets w ON w.id=s.wallet_id WHERE s.hash=? AND s.expires>?').bind(hashed,now).first<Wallet>()
+  ??await db.prepare('SELECT id,backed_up,blocked FROM wallets WHERE session_hash=? AND session_expires>?').bind(hashed,now).first<Wallet>();
+ if(!wallet)throw new HttpError(401,'Sign in to use your credits.');
  if(wallet.blocked)throw new HttpError(403,'This wallet is on hold while a payment issue is reviewed.');return wallet;
 }
 export async function createWallet(db:D1Database){const session=randomToken(),recovery=randomToken(),id=crypto.randomUUID();await db.prepare('INSERT INTO wallets(id,session_hash,recovery_hash,session_expires,created_at) VALUES(?,?,?,?,?)').bind(id,await hash(session),await hash(recovery),Date.now()+2592000000,Date.now()).run();return {id,session,recovery};}
+/** One row per signed-in browser, so signing in on a second device does not sign out the first. */
+export const SESSION_MS=2592000000;
+export async function createSession(db:D1Database,wallet:string){const token=randomToken();await db.batch([db.prepare('DELETE FROM sessions WHERE expires<?').bind(Date.now()),db.prepare('INSERT INTO sessions(hash,wallet_id,expires,created_at) VALUES(?,?,?,?)').bind(await hash(token),wallet,Date.now()+SESSION_MS,Date.now())]);return token;}
+export async function endSession(db:D1Database,request:Request){const token=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName(request)+'='))?.split('=')[1];if(token&&/^[a-f0-9]{64}$/.test(token)){const h=await hash(token);await db.batch([db.prepare('DELETE FROM sessions WHERE hash=?').bind(h),db.prepare('UPDATE wallets SET session_expires=0 WHERE session_hash=?').bind(h)]);}}
 export async function restoreWallet(db:D1Database,recovery:unknown){
  if(typeof recovery!=='string'||!/^[a-f0-9]{64}$/.test(recovery))throw new HttpError(401,'Recovery code is invalid.');
  const session=randomToken(),next=randomToken();
@@ -24,20 +30,48 @@ export async function restoreWallet(db:D1Database,recovery:unknown){
  if(!wallet)throw new HttpError(401,'Recovery code is invalid or the wallet is unavailable.');return {id:wallet.id,session,recovery:next};
 }
 export async function expireReservations(db:D1Database){await db.prepare("UPDATE jobs SET status='failed' WHERE status='reserved' AND created_at<?").bind(Date.now()-300000).run();}
-const FREE_SQL="grant_id IS NULL AND status IN ('reserved','complete')";
-/** How much of the launch pool is left, and whether this wallet still has its one free run. */
-export async function launchStatus(db:D1Database,wallet:string){
- const row=await db.prepare(`SELECT (SELECT COUNT(*) FROM jobs WHERE ${FREE_SQL}) AS claimed,
-  (SELECT COUNT(*) FROM jobs WHERE wallet_id=? AND ${FREE_SQL}) AS mine`).bind(wallet).first<{claimed:number;mine:number}>();
- const claimed=row?.claimed||0,mine=row?.mine||0;
- const remaining=Math.max(0,launch.total-claimed);
- return {claimed,remaining,free:mine>=launch.perWallet||!remaining?0:1};
+/** How much of the launch pool is left: the first 2,000 accounts get two AI diagrams each. */
+export async function launchStatus(db:D1Database){
+ const row=await db.prepare("SELECT COUNT(*) AS claimed FROM grants WHERE source='bonus'").first<{claimed:number}>();
+ const claimed=row?.claimed||0;return {claimed,remaining:Math.max(0,launch.accounts-claimed)};
 }
-export async function balance(db:D1Database,id:string){await expireReservations(db);const row=await db.prepare(`SELECT ${balanceSql()} AS balance FROM wallets w WHERE id=?`).bind(id).first<{balance:number}>();return Math.max(0,row?.balance||0);}
+/** The bonus is granted in the same statement that counts the pool, so it cannot be raced past. */
+export async function grantLaunchBonus(db:D1Database,account:string,wallet:string){
+ const row=await db.prepare(`INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at)
+ SELECT ?,NULL,?,?,253402300799000,'bonus',? WHERE (SELECT COUNT(*) FROM grants WHERE source='bonus')<${launch.accounts}
+ ON CONFLICT DO NOTHING RETURNING payment_id`).bind(`bonus:${account}`,wallet,launch.credits,Date.now()).first<{payment_id:string}>();
+ if(row)await db.prepare('UPDATE accounts SET bonus=1 WHERE id=?').bind(account).run();
+ return !!row;
+}
+
+/** A subscription is live while it is paid up. Past-due keeps a short grace so a delayed renewal
+ *  webhook does not strand a paying customer; a cancellation keeps what was already paid for. */
+export const GRACE_MS=2*86400000;
+export const liveSql=(now:number)=>`((status IN ('active','past_due') AND paid_until+${GRACE_MS}>${at(now)}) OR (status IN ('cancelled','expired') AND paid_until>${at(now)}))`;
+export function addMonths(t:number,n:number){const d=new Date(t),day=d.getUTCDate();const x=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1,d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds(),d.getUTCMilliseconds()));const last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(day,last));return x.getTime();}
+/** Which monthly cycle `now` falls in, counted from the subscription's start. Annual plans refresh
+ *  monthly too, so each cycle gets its own grant, keyed so it is issued exactly once. */
+export function cycle(anchor:number,now:number){let k=Math.max(0,(new Date(now).getUTCFullYear()-new Date(anchor).getUTCFullYear())*12+new Date(now).getUTCMonth()-new Date(anchor).getUTCMonth()-1);while(addMonths(anchor,k+1)<=now)k++;return {k,start:addMonths(anchor,k),end:addMonths(anchor,k+1)};}
+type Sub={id:string;tier:TierId;anchor:number;paid_until:number};
+/** Issues this month's credits for every live subscription on the wallet's account. Lazy and
+ *  idempotent: called wherever the balance is read, so no scheduled job is needed. */
+export async function topUp(db:D1Database,wallet:string,now=Date.now()){
+ const subs=(await db.prepare(`SELECT s.id,s.tier,s.anchor,s.paid_until FROM subscriptions s JOIN accounts a ON a.id=s.account_id WHERE a.wallet_id=? AND ${liveSql(now)}`).bind(wallet).all<Sub>()).results;
+ const due=subs.filter(s=>s.tier in tiers&&tiers[s.tier].credits>0&&now>=s.anchor);if(!due.length)return;
+ await db.batch(due.map(s=>{const c=cycle(s.anchor,now);
+  return db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,'subscription',?) ON CONFLICT DO NOTHING").bind(`sub:${s.id}:${c.k}:${s.tier}`,wallet,tiers[s.tier].credits,c.end,now);}));
+}
+/** The best tier the account behind a wallet is paying for right now. */
+export async function planFor(db:D1Database,wallet:string,now=Date.now()){
+ const subs=(await db.prepare(`SELECT s.id,s.tier,s.interval,s.status,s.paid_until,s.customer_id FROM subscriptions s JOIN accounts a ON a.id=s.account_id WHERE a.wallet_id=? AND ${liveSql(now)}`).bind(wallet).all<{id:string;tier:TierId;interval:string;status:string;paid_until:number;customer_id:string}>()).results;
+ const best=subs.sort((a,b)=>rank(b.tier)-rank(a.tier))[0];
+ return best?{tier:best.tier,interval:best.interval,status:best.status,renews:best.paid_until,subscription:best.id,customer:best.customer_id}:{tier:'espresso' as TierId,interval:null,status:null,renews:null,subscription:null,customer:null};
+}
+export async function balance(db:D1Database,id:string){await expireReservations(db);await topUp(db,id);const row=await db.prepare(`SELECT ${balanceSql()} AS balance FROM wallets w WHERE id=?`).bind(id).first<{balance:number}>();return Math.max(0,row?.balance||0);}
 /** The balance plus the date the soonest of those credits runs out, so the wallet can say what is
  *  about to lapse rather than making someone work it out from a receipt. */
 export async function creditSummary(db:D1Database,id:string){
- await expireReservations(db);const now=Date.now();
+ await expireReservations(db);const now=Date.now();await topUp(db,id,now);
  const row=await db.prepare(`SELECT ${balanceSql(now)} AS balance,
   (SELECT MIN(g.expires) FROM grants g WHERE g.wallet_id=w.id AND g.expires>${at(now)}
    AND g.credits>(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete'))) AS expires
@@ -47,20 +81,7 @@ export async function creditSummary(db:D1Database,id:string){
 }
 export async function reserve(db:D1Database,wallet:string,requestId:unknown){
  if(typeof requestId!=='string'||!/^[-a-f0-9]{36}$/.test(requestId))throw new HttpError(400,'A valid generation request ID is required.');
- await expireReservations(db);const id=crypto.randomUUID(),now=Date.now();
- // The launch run comes first: it costs the customer nothing, so spending a paid credit while one
- // is still going begging would be the wrong way round. Both the per-wallet limit and the size of
- // the pool are guards inside this one insert, so neither can be raced past.
- const gift=await db.prepare(`INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at)
- SELECT ?,w.id,NULL,?,'reserved',? FROM wallets w
- WHERE w.id=? AND w.blocked=0
- AND (SELECT COUNT(*) FROM jobs WHERE wallet_id=w.id AND ${FREE_SQL})<${launch.perWallet}
- AND (SELECT COUNT(*) FROM jobs WHERE ${FREE_SQL})<${launch.total}
- AND NOT EXISTS(SELECT 1 FROM jobs WHERE wallet_id=w.id AND status='reserved')
- AND NOT EXISTS(SELECT 1 FROM jobs WHERE wallet_id=w.id AND request_id=?)
- AND (SELECT COUNT(*) FROM jobs WHERE created_at>?)<1000
- RETURNING id`).bind(id,requestId,now,wallet,requestId,now-86400000).first<{id:string}>();
- if(gift)return id;
+ await expireReservations(db);const id=crypto.randomUUID(),now=Date.now();await topUp(db,wallet,now);
  // A single conditional insert still serializes spend and concurrency checks in D1. It now also
  // chooses the pack to draw from — the live one expiring soonest that has a credit left — so
  // nothing lapses while a later pack is spent ahead of it.
@@ -76,7 +97,7 @@ export async function reserve(db:D1Database,wallet:string,requestId:unknown){
  RETURNING id`).bind(id,requestId,now,wallet,requestId,now-86400000).first<{id:string}>();
  if(!row)throw new HttpError(409,'No available credit, a request is already in progress, or the service is at its daily safety limit. Repeated requests are not charged again.');return id;
 }
-/** Whether a job was drawn from the launch pool rather than a pack. */
+/** Whether a job was drawn from no grant (the retired one-free-run launch offer). */
 export async function wasFree(db:D1Database,id:string){
  const row=await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(id).first<{grant_id:string|null}>();
  return !!row&&!row.grant_id;

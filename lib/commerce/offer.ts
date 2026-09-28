@@ -1,30 +1,34 @@
-/** Credits are sold in packs and each pack carries its own life. `days` is frozen onto the order
- *  at checkout, so changing a pack here never moves the expiry of credits already sold. */
-export const plans = {
- starter:{name:'Starter',cents:399,credits:5,days:60,description:'Five diagrams, two months to use them.'},
- builder:{name:'Builder',cents:999,credits:25,days:120,description:'A diagram a week for a whole quarter.'},
- pro:{name:'Pro',cents:1999,credits:125,days:180,description:'Every service you own, drawn twice over.'},
+/** The coffee menu (docs/strategy/pricing-2026-09-28.md). Three tiers, four rules:
+ *  one credit is one AI diagram; a failed diagram gives the credit back; credits refresh monthly
+ *  and do not roll over; cancel any time. Instant imports never use credits. Prices are shown
+ *  here for the page; what a customer is charged is set on the Dodo product (list price, the
+ *  India localized price and the PPP band), and a payment is matched by product, never amount. */
+export const tiers={
+ espresso:{name:'Espresso',line:'A quick shot, on us',credits:0,edit:false,badge:true,repos:0,usd:{month:0,year:0},inr:{month:0,year:0}},
+ latte:{name:'Latte',line:'Smooth, every day',credits:50,edit:true,badge:false,repos:0,usd:{month:12,year:120},inr:{month:449,year:4490}},
+ affogato:{name:'Affogato',line:'The good stuff, with code on top',credits:200,edit:true,badge:false,repos:3,usd:{month:29,year:290},inr:{month:999,year:9990}},
 } as const;
-export type PlanId=keyof typeof plans;
-export const planIds=Object.keys(plans) as PlanId[];
-export const offer={currency:'USD',provider:'Dodo Payments',name:'Architecture asset set'} as const;
-export const dollars=(cents:number)=>`$${(cents/100).toFixed(2)}`;
-/** What one generation works out at, which is the number the packs are actually compared on. */
-export const perCredit=(id:PlanId)=>{const each=plans[id].cents/plans[id].credits;return each<100?`${Math.round(each)}¢`:dollars(Math.round(each));};
+export type TierId=keyof typeof tiers;
+export type PaidTier=Exclude<TierId,'espresso'>;
+export type Interval='month'|'year';
+export const paidTiers:PaidTier[]=['latte','affogato'];
+export const intervals:Interval[]=['month','year'];
+/** A paid tier outranks the one below it: an account with two live subscriptions gets the better one. */
+export const rank=(t:TierId)=>t==='affogato'?2:t==='latte'?1:0;
+/** Dodo product setting for a tier and billing interval, e.g. DODO_PRODUCT_LATTE_MONTHLY. */
+export const productSetting=(t:PaidTier,i:Interval)=>`DODO_PRODUCT_${t.toUpperCase()}_${i==='month'?'MONTHLY':'ANNUAL'}`;
+export const offer={currency:'USD',provider:'Dodo Payments',contact:'foundingteam@kritxlabs.com'} as const;
 export const DAY_MS=86400000;
-/** Launch offer. Checkout stays closed; the first run is on us, one to a wallet, until the pool
- *  is gone. The pool is counted from the jobs themselves — a generation drawn from no pack is a
- *  free one — so there is no separate tally to drift out of step with reality. */
+/** Launch: the first 2,000 accounts get two AI diagrams. Counted from accounts themselves, and
+ *  granted inside the same insert that checks the count, so the pool cannot be raced past. */
 export const launch={
- total:2000,
- perWallet:1,
+ accounts:2000,
+ credits:2,
  handle:'UnCorped',
  url:'https://x.com/UnCorped',
- /** What a diagram will cost once packs open. Shown so the free run reads as a real price
-  *  waived, not as a thing with no value. Never show what a generation costs us. */
- priceAfter:16,
 } as const;
 export const cents=(v:number)=>v<100?`${v}¢`:`$${(v/100).toFixed(2)}`;
+export const dollars=(cents:number)=>`$${(cents/100).toFixed(2)}`;
 /** The mention is an X handle, so it only belongs in an X post; elsewhere it would be dead text. */
 export const shareText=(title:string,network:'x'|'linkedin'|'other'='x')=>
  `Turned my architecture into an isometric diagram in about a minute, with an animation I can drop anywhere.\n\n"${title}"${network==='x'?`\n\n@${launch.handle}`:''}`;

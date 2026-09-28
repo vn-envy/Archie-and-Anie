@@ -5,7 +5,9 @@ import {catalog,nodeIcon,families} from './icon-catalog.ts';
 export const escapeXml=(s:string)=>s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!));
 import {diagramPalette,componentColors,type ComponentPalette} from './palette.ts';
 export type {ComponentPalette} from './palette.ts';
-export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Record<string,ComponentPalette>;animated?:boolean;dark?:boolean;mono?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean};
+export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Record<string,ComponentPalette>;animated?:boolean;dark?:boolean;mono?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean;
+ /** Espresso downloads carry a small "Made with Archie & Anie" mark in the corner. */
+ badge?:boolean};
 export type Layout={points:Map<string,{x:number;y:number}>;boxes:{id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[];width:number;height:number;minX:number;minY:number};
 export function layout(a:Architecture,positions?:Record<string,{x:number;y:number}>):Layout{
  if(!a.nodes.length)return {points:new Map<string,{x:number;y:number}>(),boxes:[] as {id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[],width:900,height:560,minX:-450,minY:-280};
@@ -312,6 +314,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  shownFamilies.forEach(([kind,role],i)=>{const x=minX+24+(i%legendCols)*235,y=legendY+Math.floor(i/legendCols)*24;parts.push(`<circle cx="${x+4}" cy="${y}" r="4" fill="${tokens.mono?tokens.ink:palette.endsWith('dark')?role.dark:role.color}"/><text x="${x+16}" y="${y+4}" font-size="12" fill="${fg}">${escapeXml(role.label)}</text>`);});
  const packetY=legendY+familyRows*24+12;
  shownPackets.forEach(([kind,role],i)=>{const x=minX+24+(i%packetCols)*(width-48)/packetCols,y=packetY+Math.floor(i/packetCols)*24;parts.push(`<g transform="translate(${x+6} ${y})">${packetShape(kind as keyof typeof packetRoles,{fill:tokens.mono?tokens.ink:role.color,stroke:tokens.packetRim})}</g><text x="${x+20}" y="${y+4}" font-size="10" fill="${muted}">${escapeXml(role.label)}</text>`);});parts.push('</g>');}
+ if(o.badge){const bx=minX+width-20,by=minY+height-20,ink=o.dark?'#f3f5f8':'#282a35',chip=o.dark?'#1f2130':'#ffffff';parts.push(`<g data-badge="archie-anie" font-family="Inter,Arial,sans-serif"><rect x="${bx-232}" y="${by-34}" width="232" height="34" rx="17" fill="${chip}" fill-opacity=".92" stroke="#b49aef" stroke-opacity=".55"/><circle cx="${bx-213}" cy="${by-17}" r="5" fill="#8060c9"/><text x="${bx-200}" y="${by-12}" font-size="13" fill="${ink}">Made with <tspan font-weight="700">Archie &amp; Anie</tspan></text></g>`);}
  parts.push('</svg>');const svg=parts.join('');
  // Resolve colours in the exported vector itself so PNG, embeds and print share the same palette.
  return o.mono?svg.replace(/#[0-9a-f]{6}\b/gi,hex=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const shade=Math.round(c[0]*.2126+c[1]*.7152+c[2]*.0722).toString(16).padStart(2,'0');return '#'+shade.repeat(3)}):svg;

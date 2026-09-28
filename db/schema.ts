@@ -5,9 +5,26 @@ export const wallets=sqliteTable('wallets',{
 export const orders=sqliteTable('orders',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),productId:text('product_id').notNull(),cents:integer('cents').notNull(),credits:integer('credits').notNull(),expiryDays:integer('expiry_days').notNull(),createdAt:integer('created_at').notNull(),
 },t=>[index('orders_wallet').on(t.walletId)]);
+// A grant is where credits come from: a subscription month, the launch bonus, or a retired pack.
 export const grants=sqliteTable('grants',{
- paymentId:text('payment_id').primaryKey(),orderId:text('order_id').notNull().unique().references(()=>orders.id),walletId:text('wallet_id').notNull().references(()=>wallets.id),credits:integer('credits').notNull(),expires:integer('expires').notNull(),createdAt:integer('created_at').notNull(),
+ paymentId:text('payment_id').primaryKey(),orderId:text('order_id').unique().references(()=>orders.id),walletId:text('wallet_id').notNull().references(()=>wallets.id),credits:integer('credits').notNull(),expires:integer('expires').notNull(),source:text('source').notNull().default('pack'),createdAt:integer('created_at').notNull(),
 },t=>[index('grants_wallet').on(t.walletId),index('grants_live').on(t.walletId,t.expires)]);
+/** Who owns a wallet. Sign-in is GitHub or a one-time email link; no passwords are stored. */
+export const accounts=sqliteTable('accounts',{
+ id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),githubId:text('github_id'),email:text('email'),name:text('name').notNull().default(''),bonus:integer('bonus').notNull().default(0),createdAt:integer('created_at').notNull(),
+},t=>[uniqueIndex('accounts_wallet_unique').on(t.walletId),uniqueIndex('accounts_github_unique').on(t.githubId),uniqueIndex('accounts_email_unique').on(t.email),index('accounts_bonus').on(t.bonus)]);
+/** One row per signed-in browser; only the token hash is stored. */
+export const sessions=sqliteTable('sessions',{
+ hash:text('hash').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),expires:integer('expires').notNull(),createdAt:integer('created_at').notNull(),
+},t=>[index('sessions_wallet').on(t.walletId),index('sessions_expires').on(t.expires)]);
+/** Single-use email links and OAuth state, stored hashed. */
+export const authTokens=sqliteTable('auth_tokens',{
+ hash:text('hash').primaryKey(),purpose:text('purpose').notNull(),subject:text('subject').notNull(),expires:integer('expires').notNull(),createdAt:integer('created_at').notNull(),
+},t=>[index('auth_tokens_expires').on(t.expires)]);
+/** Dodo subscriptions as last read from Dodo's API. Monthly credits are issued lazily from here. */
+export const subscriptions=sqliteTable('subscriptions',{
+ id:text('id').primaryKey(),accountId:text('account_id').notNull().references(()=>accounts.id),customerId:text('customer_id').notNull().default(''),productId:text('product_id').notNull(),tier:text('tier').notNull(),interval:text('interval').notNull(),status:text('status').notNull(),anchor:integer('anchor').notNull(),paidUntil:integer('paid_until').notNull(),updatedAt:integer('updated_at').notNull(),
+},t=>[index('subscriptions_account').on(t.accountId,t.status)]);
 export const jobs=sqliteTable('jobs',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),grantId:text('grant_id'),requestId:text('request_id').notNull(),status:text('status').notNull(),createdAt:integer('created_at').notNull(),
 },t=>[uniqueIndex('jobs_request').on(t.walletId,t.requestId),index('jobs_wallet_status').on(t.walletId,t.status),index('jobs_created').on(t.createdAt),index('jobs_grant').on(t.grantId,t.status)]);

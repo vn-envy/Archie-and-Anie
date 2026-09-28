@@ -31,7 +31,7 @@ export function HomepageHero({onEdit,onStart}:{onEdit:(a:Architecture,id:string)
 export function HomepageDetails({onPurchase}:{onPurchase:()=>void}){
  return <>
  <PersonaStories/>
- <section className="credit-pricing" id="pricing" aria-labelledby="pricing-title"><div className="section-heading"><p className="launch-eyebrow">LAUNCH DAY</p><h2 id="pricing-title">The first {launch.total.toLocaleString()} diagrams<br/><em>are on us.</em></h2><p>One free diagram each, no card, no account. Bring a public repo or an architecture document and take away all three files.</p></div>
+ <section className="credit-pricing" id="pricing" aria-labelledby="pricing-title"><div className="section-heading"><p className="launch-eyebrow">LAUNCH DAY</p><h2 id="pricing-title">The first {launch.accounts.toLocaleString()} diagrams<br/><em>are on us.</em></h2><p>One free diagram each, no card, no account. Bring a public repo or an architecture document and take away all three files.</p></div>
  <div className="launch-offer">
   <article className="offer-card">
    <span className="offer-label">FREE · ONE PER WALLET</span>
