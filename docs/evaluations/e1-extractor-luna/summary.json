@@ -1,0 +1,32 @@
+{
+ "mock": false,
+ "repeats": 3,
+ "cap": 2,
+ "ledger": {
+  "cap": 2,
+  "spentUsd": 0.063016145,
+  "runs": 72
+ },
+ "summary": {
+  "legacy": {
+   "runs": 36,
+   "ok": 36,
+   "meanUsd": 0.001112,
+   "meanOutput": 1772,
+   "p50ms": 18650,
+   "p95ms": 26315,
+   "meanRubric": 0.844,
+   "prohibitedIcons": 2
+  },
+  "compact": {
+   "runs": 36,
+   "ok": 36,
+   "meanUsd": 0.000639,
+   "meanOutput": 977,
+   "p50ms": 9595,
+   "p95ms": 14560,
+   "meanRubric": 0.811,
+   "prohibitedIcons": 0
+  }
+ }
+}
