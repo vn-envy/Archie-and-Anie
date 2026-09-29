@@ -4,10 +4,17 @@ import type {ReactNode} from 'react';
 import {RotateCcw} from 'lucide-react';
 import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
 import {Button} from '@/components/ui/button';
-import type {Project} from '@/lib/studio/project';
+import type {Project,Presentation,Lens} from '@/lib/studio/project';
 import {ThemeToggle,PalettePicker,SettingSwitch,StudioSelect} from './controls';
 
 export type SettingsTab='canvas'|'playback'|'details';
+/** The story camera. Shallow focus keeps the frame still and pulls focus along the journey. */
+const LENSES:{id:Lens;label:string;note:string}[]=[
+ {id:'shallow',label:'Shallow focus',note:'Whole diagram in frame; focus follows the journey.'},
+ {id:'deep',label:'Everything sharp',note:'Whole diagram in frame and in focus.'},
+ {id:'follow',label:'Close-up',note:'The camera moves in on each step.'},
+];
+const lensOf=(p:Presentation):Lens=>p.lens??(p.focus?'shallow':'deep');
 /** Three appearance layers (page, canvas, components) were three separate choices; a look sets all
  *  three at once, and the per-layer controls stay under Advanced for anyone who wants a mix. */
 const LOOKS=[
@@ -38,8 +45,8 @@ export function CanvasSettings({value,onChange,pageTheme,onPageThemeChange,tab,o
   </TabsContent>
   <TabsContent value="playback" className="studio-settings-page">
    <div className="studio-settings-row"><span>Speed</span><StudioSelect aria-label="Animation speed" value={value.speed} onValueChange={v=>onChange({...value,speed:Number(v)})}>{[.5,1,1.5,2].map(speed=><option key={speed} value={speed}>{speed}×</option>)}</StudioSelect></div>
+   <div className="studio-settings-row"><div><span>Story camera</span><p className="studio-settings-note">{LENSES.find(l=>l.id===lensOf(value.presentation))?.note}</p></div><StudioSelect aria-label="Story camera" value={lensOf(value.presentation)} onValueChange={v=>onChange({...value,presentation:{...value.presentation,lens:v as Lens,focus:v!=='deep'}})}>{LENSES.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</StudioSelect></div>
    <div className="studio-settings-section studio-playback-options">{([
-    ['focus','Follow the action','Keep the active component in focus.'],
     ['popups','Show explanations','Explain each step as the pulse arrives.'],
     ['loop','Loop animation','Replay the selected flow.'],
     ['afterStory','End with the full flow','Show the complete system after the story.'],

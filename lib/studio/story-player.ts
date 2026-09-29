@@ -24,6 +24,9 @@ export type PlayerConfig = {
     mode: 'compose' | 'story' | 'flow';
     afterStory: boolean;
     focus: boolean;
+    /** Story camera. shallow: the whole diagram stays framed and focus is pulled along the journey;
+     *  deep: framed and everything sharp; follow: the camera moves in on each step. */
+    lens: 'shallow' | 'deep' | 'follow';
     popups: boolean;
     loop: boolean;
     speed: number;
@@ -34,7 +37,7 @@ export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.
  const positions=layout(p.architecture,p.positions).points;
  const colors=diagramPalette(p.dark,p.componentPalette);
  const nodeColors=(id:string)=>componentColors(nodeIcon(p.architecture.nodes.find(n=>n.id===id)!),p.nodePalettes[id]||p.componentPalette);
- return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,mode,speed:p.speed,dark:p.dark,colors};
+ return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,lens:p.presentation.lens??(p.presentation.focus?'shallow':'deep'),mode,speed:p.speed,dark:p.dark,colors};
 }
 /** Self-contained: the same player runs in the editor, downloadable HTML and public presentation. */
 export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((s: {
@@ -63,6 +66,23 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     packet.classList.add('journey-packet');
     packet.setAttribute('pointer-events', 'none');
     svg.appendChild(packet);
+    // The lens: one Gaussian blur per component and per connection, pulled toward the subject each
+    // frame, plus a vignette. Filters live inside the SVG so video snapshots carry the same focus.
+    const uid = 'dof' + Math.random().toString(36).slice(2, 8), lensDefs = document.createElementNS(ns, 'defs'), blurs = new Map<string, { blur: SVGFEGaussianBlurElement; value: number; els: SVGElement[]; x: number; y: number; }>();
+    const unit = Math.max(base[2], base[3]) / 1100, pad = Math.max(base[2], base[3]) * .1;
+    const lensFilter = (key: string, els: SVGElement[], x: number, y: number) => { const f = document.createElementNS(ns, 'filter'), blur = document.createElementNS(ns, 'feGaussianBlur'); f.id = `${uid}-${blurs.size}`; f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('color-interpolation-filters', 'sRGB'); [['x', base[0] - pad], ['y', base[1] - pad], ['width', base[2] + pad * 2], ['height', base[3] + pad * 2]].forEach(([k, v]) => f.setAttribute(String(k), String(v))); blur.setAttribute('stdDeviation', '0'); f.appendChild(blur); lensDefs.appendChild(f); blurs.set(key, { blur, value: 0, els, x, y }); };
+    const vignette = document.createElementNS(ns, 'rect');
+    if (config.lens === 'shallow') {
+        const ink = config.colors?.background || (config.dark ? '#171923' : '#f8f9fc');
+        lensDefs.innerHTML = `<radialGradient id="${uid}-v" cx="50%" cy="50%" r="80%"><stop offset=".6" stop-color="${ink}" stop-opacity="0"/><stop offset="1" stop-color="${ink}" stop-opacity=".78"/></radialGradient>`;
+        svg.querySelectorAll<SVGGElement>('[data-node]').forEach(el => { const n = nodes.get(el.dataset.node!); if (n) lensFilter('n:' + n.id, [el], n.x, n.y); });
+        edges.forEach(e => { const a = nodes.get(e.source), b = nodes.get(e.target), els = [...svg.querySelectorAll<SVGElement>(`[data-edge="${CSS.escape(e.id)}"]:not([role=button]),[data-edge-label="${CSS.escape(e.id)}"]`)]; if (a && b && els.length) lensFilter('e:' + e.id, els, (a.x + b.x) / 2, (a.y + b.y) / 2); });
+        svg.querySelectorAll<SVGElement>('[data-region]').forEach((el, i) => { let r: DOMRect | undefined; try { r = (el as SVGGraphicsElement).getBBox(); } catch { r = undefined; } lensFilter('r:' + i, [el], r ? r.x + r.width / 2 : base[0] + base[2] / 2, r ? r.y + r.height / 2 : base[1] + base[3] / 2); });
+        [['x', base[0] - pad], ['y', base[1] - pad], ['width', base[2] + pad * 2], ['height', base[3] + pad * 2]].forEach(([k, v]) => vignette.setAttribute(String(k), String(v)));
+        vignette.setAttribute('fill', `url(#${uid}-v)`); vignette.setAttribute('pointer-events', 'none'); vignette.setAttribute('opacity', '0');
+        svg.insertBefore(lensDefs, svg.firstChild); svg.insertBefore(vignette, packet);
+    }
+    const focal = { x: base[0] + base[2] / 2, y: base[1] + base[3] / 2, depth: 0 };
     // Details have their own layout slot, outside the SVG and its zoom/pan surface.
     const dock = detailsHost;
     dock.classList.add('journey-detail-slot');
@@ -197,14 +217,15 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             i = sequence.length - 1;
         const t = timings[i], id = sequence[i], node = nodes.get(id), connect = !!t && time >= t.read && !complete && i < sequence.length - 1, isStory = mode === 'story', past = new Set(sequence.slice(0, i));
         step = i;
-        nodeEls.forEach((el, nid) => { const visible = !isStory || complete || past.has(nid) || nid === id, now = nid === id; el.classList.toggle('journey-current', mode !== 'compose' && now && !connect && !complete); el.style.opacity = visible ? (isStory && !complete && !now && config.focus ? '.32' : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); el.tabIndex = visible ? 0 : -1; if (isStory && now && !complete && !still()) {
+        const shallow = isStory && config.lens === 'shallow', framed = isStory && config.lens !== 'follow';
+        nodeEls.forEach((el, nid) => { const visible = !isStory || framed || complete || past.has(nid) || nid === id, now = nid === id; el.classList.toggle('journey-current', mode !== 'compose' && now && !connect && !complete); el.style.opacity = visible ? (isStory && !complete && !now ? (shallow ? (past.has(nid) ? '.94' : '.78') : framed ? (past.has(nid) ? '1' : '.42') : '.32') : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); el.tabIndex = visible ? 0 : -1; if (isStory && now && !complete && !still() && !framed) {
             const k = clamp((time - t.start) / .55, 0, 1);
             el.style.opacity = String(1 - (1 - k) ** 3);
         } });
         const passed = new Set(tour.slice(0, i).map(e => e.id)), current = tour[i];
-        edgeEls.forEach(el => { const eid = el.getAttribute('data-edge') || el.getAttribute('data-edge-label')!, visible = !isStory || complete || passed.has(eid) || (connect && current?.id === eid); el.style.opacity = visible ? (isStory && !complete ? '.6' : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); if (el.getAttribute('role') === 'button')
+        edgeEls.forEach(el => { const eid = el.getAttribute('data-edge') || el.getAttribute('data-edge-label')!, visible = !isStory || framed || complete || passed.has(eid) || (connect && current?.id === eid); el.style.opacity = visible ? (isStory && !complete ? (framed && !(connect && current?.id === eid) ? (passed.has(eid) ? '.6' : '.42') : '.6') : '1') : '0'; el.style.pointerEvents = visible ? '' : 'none'; el.setAttribute('aria-hidden', String(!visible)); if (el.getAttribute('role') === 'button')
             el.tabIndex = visible ? 0 : -1; });
-        regions.forEach(el => el.style.opacity = isStory && !complete ? '.12' : '1');
+        regions.forEach(el => el.style.opacity = isStory && !complete ? (framed ? '.7' : '.12') : '1');
         if (legend)
             legend.style.opacity = isStory && !complete ? '0' : '1';
         const path = current ? svg.querySelector<SVGPathElement>(`#edge-${CSS.escape(current.id)}`) : null;
@@ -222,7 +243,29 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         }
         packet.style.opacity = connect && mode !== 'compose' && !still() ? '1' : '0';
         const box = host.getBoundingClientRect(), target = [...base];
-        if (isStory && config.focus && !complete && node) {
+        // Focus pull: the focal point rides the packet between steps, so the next component sharpens as it arrives.
+        let lensMoving = false;
+        if (blurs.size) {
+            const on = shallow && !complete && !!node, subject = point || node, k = still() || !dt ? 1 : 1 - Math.exp(-dt * 7), span = Math.max(base[2], base[3]) * .55;
+            if (subject) { focal.x += (subject.x - focal.x) * k; focal.y += (subject.y - focal.y) * k; }
+            focal.depth += ((on ? 1 : 0) - focal.depth) * (still() || !dt ? 1 : 1 - Math.exp(-dt * 3.2));
+            const onPath = new Set(sequence);
+            blurs.forEach((b, key) => {
+                const [kind, ref] = [key.slice(0, 1), key.slice(2)];
+                // The subject is always sharp; the rest softens with distance from it, more for what the story has not reached.
+                const sharp = (kind === 'n' && ref === id && !connect) || (kind === 'e' && connect && current?.id === ref);
+                const floor = kind === 'n' ? (past.has(ref) ? .45 : onPath.has(ref) ? .9 : 1.3) : kind === 'e' ? (passed.has(ref) ? .6 : 1.1) : 1.1;
+                const optical = Math.min(1, Math.hypot((b.x - focal.x) * .55, b.y - focal.y) / span);
+                const target = on && !sharp ? (floor + optical * 2.3) * (kind === 'n' && connect && current?.target === ref ? optical : 1) : 0;
+                b.value += (target - b.value) * k; if (Math.abs(target - b.value) > .02) lensMoving = true;
+                const v = b.value * focal.depth * unit, filter = v > .04 ? `url(#${b.blur.parentElement!.id})` : '';
+                const sd = v.toFixed(2); if (b.blur.getAttribute('stdDeviation') !== sd) b.blur.setAttribute('stdDeviation', sd);
+                b.els.forEach(el => { if (el.style.filter !== filter) el.style.filter = filter; });
+            });
+            vignette.setAttribute('opacity', (focal.depth * .9).toFixed(3));
+            if (Math.abs((on ? 1 : 0) - focal.depth) > .01 || (subject && Math.hypot(subject.x - focal.x, subject.y - focal.y) > .5)) lensMoving = true;
+        }
+        if (isStory && config.lens === 'follow' && !complete && node) {
             const subject = point || node;
             const ratio = Math.max(.5, box.width / Math.max(1, box.height)), h = 430, w = Math.max(360, h * ratio);
             target.splice(0, 4, subject.x - w / 2, subject.y - h * (point ? .5 : .43), w, h);
@@ -231,7 +274,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         for (let j = 0; j < 4; j++)
             view[j] += (target[j] - view[j]) * ease;
         svg.setAttribute('viewBox', view.join(' '));
-        cameraMoving = view.some((v, j) => Math.abs(v - target[j]) > .1);
+        cameraMoving = lensMoving || view.some((v, j) => Math.abs(v - target[j]) > .1);
         paintTime = time;
         const previewId = pinned || focused || inspected, detail = nodes.get(previewId) || node;
         const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !connect && time - t.start > .25));
@@ -334,7 +377,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             playing = false;
             paint();
             signal();
-        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; arrival?.cancel(); leader.remove(); scrollSurface?.removeEventListener('scroll', reposition); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); delete dock.dataset.visible; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
+        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; arrival?.cancel(); leader.remove(); scrollSurface?.removeEventListener('scroll', reposition); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); delete dock.dataset.visible; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); blurs.forEach(b => b.els.forEach(el => el.style.filter = '')); lensDefs.remove(); vignette.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
 }
 export const playerCss = `
 [data-story-managed]>.aa-packet,[data-story-managed]>.aa-active{display:none!important}
