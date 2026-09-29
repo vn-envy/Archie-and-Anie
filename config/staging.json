@@ -1,5 +1,5 @@
 {
-  "$comment": "Cloudflare staging environment. Separate Worker, D1 and R2 from production (production is the OpenAI Sites deployment in .openai/hosting.json and is never touched by deploy:staging). d1DatabaseId is filled in by `npm run deploy:staging -- --setup`. Secrets are never stored here: RATE_LIMIT_SECRET goes in with `wrangler secret put`.",
+  "$comment": "Cloudflare staging environment. Separate Worker, D1 and R2 from production (production is the OpenAI Sites deployment in .openai/hosting.json and is never touched by deploy:staging). d1DatabaseId is filled in by `npm run deploy:staging -- --setup`. Secrets are never stored here: RATE_LIMIT_SECRET goes in with `wrangler secret put`. Dodo product ids and mode are plain vars (not secrets); API key, webhook secret, business id and GitHub OAuth credentials are Worker secrets.",
   "worker": "archie-anie-staging",
   "d1": {
     "binding": "DB",
@@ -11,6 +11,11 @@
     "name": "archie-anie-staging"
   },
   "vars": {
-    "PAYMENTS_ENABLED": "false"
+    "PAYMENTS_ENABLED": "false",
+    "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
+    "DODO_PRODUCT_LATTE_MONTHLY": "pdt_0NoePBnJYL6DaNtLmBiub",
+    "DODO_PRODUCT_LATTE_ANNUAL": "pdt_0NoePBuOVm1g5roqsXdyF",
+    "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoePC1ejpTkB2rTd2v5y",
+    "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoePC8Qmh6iXYX2dUHNk"
   }
 }
