@@ -7,7 +7,7 @@ import {importKubernetes} from '../lib/import/kubernetes.ts';
 import {importTerraform} from '../lib/import/terraform.ts';
 import {importOpenApi} from '../lib/import/openapi.ts';
 import {importActions} from '../lib/import/actions.ts';
-import {pickTier0Sources,joinSources} from '../lib/import/repo.ts';
+import {pickTier0Sources,joinSources,planRepoImport} from '../lib/import/repo.ts';
 import {project,parseProject} from '../lib/studio/project.ts';
 import {renderSvg} from '../lib/architecture/render.ts';
 import {lint} from './benchmark/diagram-lint.ts';
@@ -260,6 +260,12 @@ assert.deepEqual(pick(['infra/prod/main.tf','api/openapi.yaml','node_modules/x/s
 assert.deepEqual(pick(['.github/workflows/ci.yml','.github/workflows/deploy.yml','.github/workflows/lint.yml']),['actions:.github/workflows/deploy.yml'],'deploy workflows first');
 assert.deepEqual(pick(['README.md','src/index.ts']),[],'no tier 0 source falls back to README');
 assert.equal(pickTier0Sources([{path:'k8s/huge.yaml',type:'blob',size:300000}]).length,0,'oversized files are not fetched');
+// A repository root is read from its architecture.md or README; a CI workflow or compose file never replaces that read.
+const plan=(paths:string[])=>{const p=planRepoImport(paths.map(path=>({path,type:'blob',size:1000})));return {explicit:p.explicit.map(x=>x.label),alternatives:p.alternatives.map(x=>x.label)};};
+assert.deepEqual(plan(['README.md','.github/workflows/ci.yml','docker-compose.yml']),{explicit:[],alternatives:['docker-compose.yml','.github/workflows/ci.yml']},'workflow and compose files are offered, not drawn in place of the README');
+assert.deepEqual(plan(['README.md','architecture.archie','.github/workflows/ci.yml']).explicit,['architecture.archie'],'an Archie IR file is the architecture');
+assert.deepEqual(plan(['README.md','diagrams/architecture.mmd','flow.mmd']).explicit,['diagrams/architecture.mmd'],'Mermaid named architecture is the architecture');
+assert.deepEqual(plan(['README.md','flow.mmd']).explicit,[],'other Mermaid is only an alternative');
 const joined=joinSources('kubernetes',[{path:'k8s/a.yaml',text:read('guestbook.k8s.yaml')},{path:'k8s/b.yaml',text:read('bank-of-anthos-accounts-db.k8s.yaml')}]);
 assert.equal(importSource(joined,'k8s/').architecture.nodes.length,guestbook.nodes.length+accounts.architecture.nodes.length,'joined manifests import as one');
 assert.equal(importSource(joinSources('terraform',[{path:'a.tf',text:read('rds-complete-postgres.main.tf')},{path:'b.tf',text:'resource "aws_sqs_queue" "q" {\n  kms_master_key_id = module.kms.key_arn\n}\n'}]),'infra/').format,'terraform');

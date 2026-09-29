@@ -60,3 +60,4 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 .account-dialog .account-note{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#8060c9 12%,transparent);color:inherit}
 @media(max-width:860px){.coffee-cards{grid-template-columns:1fr}.coffee-rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.coffee-rules{grid-template-columns:1fr}.coffee-interval{align-self:stretch}.coffee-interval button{flex:1}}
+.github-alternatives{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:-6px 0 12px}.github-alternatives .fine-print{margin:0;font-size:11px}.github-alternatives button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;justify-content:flex-start;font-size:12px}

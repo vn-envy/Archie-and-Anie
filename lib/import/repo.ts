@@ -52,6 +52,16 @@ export function pickTier0Sources(tree:TreeEntry[]):Tier0Pick[]{
  return out;
 }
 
+/** At a repository root, only a source written as the architecture (an Archie IR file, or Mermaid
+ *  named architecture) outranks the repository's own architecture.md or README. A compose file,
+ *  manifests, Terraform or an OpenAPI spec describe one slice of the system and CI describes the
+ *  build, so those are offered as instant alternatives instead of silently replacing the read. */
+export const isArchitectureSource=(pick:Tier0Pick)=>pick.format==='archie'||(pick.format==='mermaid'&&/architecture/i.test(base(pick.paths[0])));
+export function planRepoImport(tree:TreeEntry[]){
+ const picks=pickTier0Sources(tree),explicit=picks.filter(isArchitectureSource);
+ return {picks,explicit,alternatives:picks.filter(p=>!explicit.includes(p))};
+}
+
 /** Joined text for a multi-file pick, marking where each file begins with a comment the format allows. */
 export function joinSources(format:Format,files:{path:string;text:string}[]){
  if(files.length===1)return files[0].text;
