@@ -18,5 +18,8 @@ assert.equal(playerConfig(project(sample)).lens,'shallow');
 assert.equal(playerConfig({...p,presentation:{...p.presentation,focus:false}}).lens,'deep');
 for(const lens of ['shallow','deep','follow'] as const){const v={...p,presentation:{...p.presentation,lens}};assert.equal(parseProject(JSON.stringify(v)).presentation.lens,lens);}
 tamper(v=>v.presentation.lens='tilt');
+assert.deepEqual([playerConfig(project(sample)).aperture,playerConfig(project(sample)).push],[1,true],'standard focus strength and push-in by default');
+{const v={...p,presentation:{...p.presentation,aperture:1.7,push:false}};assert.deepEqual(parseProject(JSON.stringify(v)).presentation,v.presentation);}
+tamper(v=>v.presentation.aperture=5);tamper(v=>v.presentation.push='yes');
 const size=pngSize(340,30430);assert(size.width*size.height<=24000000);assert(size.height<=10000);assert(size.width<=2400);
 console.log(`Studio checks passed: ${checked} example round-trips, empty draft, immutable deletion, unique split flows, position/export parity, collision guard, unsafe imports, story camera, bounded PNG.`);

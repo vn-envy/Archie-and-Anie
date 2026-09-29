@@ -184,3 +184,4 @@
 .studio-settings-advanced>summary{cursor:pointer;font-size:12px;color:var(--control-muted);margin-bottom:10px}
 .studio-settings-advanced[open]{display:flex;flex-direction:column;gap:14px}
 .editor-download-menu{display:inline-flex;align-items:center}
+.studio-aperture{display:flex;flex-direction:column;gap:10px}.studio-aperture-head{display:flex;align-items:baseline;justify-content:space-between;font-size:13px}.studio-aperture-head small{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}.studio-aperture-scale{display:flex;justify-content:space-between;font-size:10px;opacity:.6}

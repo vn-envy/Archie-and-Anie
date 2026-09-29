@@ -6,6 +6,7 @@ import {Tabs,TabsContent,TabsList,TabsTrigger} from '@/components/ui/tabs';
 import {Button} from '@/components/ui/button';
 import type {Project,Presentation,Lens} from '@/lib/studio/project';
 import {ThemeToggle,PalettePicker,SettingSwitch,StudioSelect} from './controls';
+import {Slider} from '@/components/ui/slider';
 
 export type SettingsTab='canvas'|'playback'|'details';
 /** The story camera. Shallow focus keeps the frame still and pulls focus along the journey. */
@@ -14,6 +15,7 @@ const LENSES:{id:Lens;label:string;note:string}[]=[
  {id:'deep',label:'Everything sharp',note:'Whole diagram in frame and in focus.'},
  {id:'follow',label:'Close-up',note:'The camera moves in on each step.'},
 ];
+const apertureName=(v:number)=>v<.8?'Subtle':v<1.3?'Standard':v<1.7?'Strong':'Dramatic';
 const lensOf=(p:Presentation):Lens=>p.lens??(p.focus?'shallow':'deep');
 /** Three appearance layers (page, canvas, components) were three separate choices; a look sets all
  *  three at once, and the per-layer controls stay under Advanced for anyone who wants a mix. */
@@ -46,6 +48,8 @@ export function CanvasSettings({value,onChange,pageTheme,onPageThemeChange,tab,o
   <TabsContent value="playback" className="studio-settings-page">
    <div className="studio-settings-row"><span>Speed</span><StudioSelect aria-label="Animation speed" value={value.speed} onValueChange={v=>onChange({...value,speed:Number(v)})}>{[.5,1,1.5,2].map(speed=><option key={speed} value={speed}>{speed}×</option>)}</StudioSelect></div>
    <div className="studio-settings-row"><div><span>Story camera</span><p className="studio-settings-note">{LENSES.find(l=>l.id===lensOf(value.presentation))?.note}</p></div><StudioSelect aria-label="Story camera" value={lensOf(value.presentation)} onValueChange={v=>onChange({...value,presentation:{...value.presentation,lens:v as Lens,focus:v!=='deep'}})}>{LENSES.map(l=><option key={l.id} value={l.id}>{l.label}</option>)}</StudioSelect></div>
+   {lensOf(value.presentation)==='shallow'&&<div className="studio-settings-section studio-aperture"><div className="studio-aperture-head"><span>Focus strength</span><small>{apertureName(value.presentation.aperture??1)}</small></div><Slider aria-label="Focus strength" min={.5} max={2} step={.1} value={[value.presentation.aperture??1]} onValueChange={([v])=>onChange({...value,presentation:{...value.presentation,aperture:Math.round(v*10)/10}})}/><div className="studio-aperture-scale" aria-hidden="true"><span>Subtle</span><span>Dramatic</span></div></div>}
+   {lensOf(value.presentation)!=='follow'&&<SettingSwitch label="Slow push-in" description="Ease gently toward each step, then settle back." checked={value.presentation.push??true} onCheckedChange={v=>onChange({...value,presentation:{...value.presentation,push:v}})}/>}
    <div className="studio-settings-section studio-playback-options">{([
     ['popups','Show explanations','Explain each step as the pulse arrives.'],
     ['loop','Loop animation','Replay the selected flow.'],

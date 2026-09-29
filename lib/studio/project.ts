@@ -4,7 +4,7 @@ import {iconIds} from '../architecture/icon-catalog';
 import {layout,type ComponentPalette} from '../architecture/render';
 export type Positions=Record<string,{x:number;y:number}>;
 export type Lens='shallow'|'deep'|'follow';
-export type Presentation={mode:'story'|'flow';afterStory:boolean;focus:boolean;lens?:Lens;popups:boolean;loop:boolean;dwell:Record<string,number>};
+export type Presentation={mode:'story'|'flow';afterStory:boolean;focus:boolean;lens?:Lens;aperture?:number;push?:boolean;popups:boolean;loop:boolean;dwell:Record<string,number>};
 export type Project={componentPalette:ComponentPalette;nodePalettes:Record<string,ComponentPalette>;presentation:Presentation;version:1;architecture:Architecture;positions:Positions;dark:boolean;mono:boolean;flowId:string;speed:number};
 const id=z.string().regex(/^[a-z][a-z0-9_-]{0,40}$/).refine(v=>!['__proto__','prototype','constructor'].includes(v));
 const point=z.object({x:z.number().finite().min(-15000).max(15000),y:z.number().finite().min(-15000).max(15000)}).strict();
@@ -16,7 +16,7 @@ const graph=z.object({
  flows:z.array(z.object({id,label:z.string().max(70),description:z.string().max(400),edgeIds:z.array(id).min(1).max(300)}).strict()).max(300),notes:z.array(z.string().max(500)).max(30)
 }).strict();
 const palette=z.enum(['light','dark','mono-light','mono-dark']);
-const presentation=z.object({mode:z.enum(['story','flow']).default('story'),afterStory:z.boolean().default(true),focus:z.boolean().default(true),lens:z.enum(['shallow','deep','follow']).optional(),popups:z.boolean().default(true),loop:z.boolean().default(true),dwell:z.record(id,z.number().finite().min(2).max(7)).default({})}).strict().default({mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}});
+const presentation=z.object({mode:z.enum(['story','flow']).default('story'),afterStory:z.boolean().default(true),focus:z.boolean().default(true),lens:z.enum(['shallow','deep','follow']).optional(),aperture:z.number().finite().min(.5).max(2).optional(),push:z.boolean().optional(),popups:z.boolean().default(true),loop:z.boolean().default(true),dwell:z.record(id,z.number().finite().min(2).max(7)).default({})}).strict().default({mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}});
 const schema=z.object({componentPalette:palette.optional(),nodePalettes:z.record(id,palette).default({}),presentation,version:z.literal(1),architecture:graph,positions:z.record(id,point),dark:z.boolean(),mono:z.boolean().default(false),flowId:z.string().max(41),speed:z.union([z.literal(.5),z.literal(1),z.literal(1.5),z.literal(2)])}).strict();
 export function project(a:Architecture,pageTheme?:'light'|'dark'):Project{const architecture=cleanGraph(a);return {version:1,componentPalette:pageTheme?(pageTheme==='dark'?'mono-dark':'mono-light'):'light',nodePalettes:{},presentation:{mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}},architecture,positions:{},dark:pageTheme==='dark',mono:false,flowId:architecture.flows[0]?.id||'',speed:1};}
 export function parseProject(text:string):Project{

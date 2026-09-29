@@ -27,6 +27,10 @@ export type PlayerConfig = {
     /** Story camera. shallow: the whole diagram stays framed and focus is pulled along the journey;
      *  deep: framed and everything sharp; follow: the camera moves in on each step. */
     lens: 'shallow' | 'deep' | 'follow';
+    /** Focus strength for the shallow lens: .5 subtle, 1 standard, 2 dramatic. */
+    aperture: number;
+    /** A slow, eased push toward each step while the frame otherwise holds still. */
+    push: boolean;
     popups: boolean;
     loop: boolean;
     speed: number;
@@ -37,7 +41,7 @@ export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.
  const positions=layout(p.architecture,p.positions).points;
  const colors=diagramPalette(p.dark,p.componentPalette);
  const nodeColors=(id:string)=>componentColors(nodeIcon(p.architecture.nodes.find(n=>n.id===id)!),p.nodePalettes[id]||p.componentPalette);
- return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,lens:p.presentation.lens??(p.presentation.focus?'shallow':'deep'),mode,speed:p.speed,dark:p.dark,colors};
+ return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,lens:p.presentation.lens??(p.presentation.focus?'shallow':'deep'),aperture:p.presentation.aperture??1,push:p.presentation.push??true,mode,speed:p.speed,dark:p.dark,colors};
 }
 /** Self-contained: the same player runs in the editor, downloadable HTML and public presentation. */
 export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((s: {
@@ -70,8 +74,10 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     // frame, plus a vignette. Filters live inside the SVG so video snapshots carry the same focus.
     const uid = 'dof' + Math.random().toString(36).slice(2, 8), lensDefs = document.createElementNS(ns, 'defs'), blurs = new Map<string, { blur: SVGFEGaussianBlurElement; value: number; els: SVGElement[]; x: number; y: number; }>();
     const unit = Math.max(base[2], base[3]) / 1100, pad = Math.max(base[2], base[3]) * .1;
+    function clampAperture(v: number) { return Number.isFinite(v) ? Math.max(.5, Math.min(2, v)) : 1; }
     const lensFilter = (key: string, els: SVGElement[], x: number, y: number) => { const f = document.createElementNS(ns, 'filter'), blur = document.createElementNS(ns, 'feGaussianBlur'); f.id = `${uid}-${blurs.size}`; f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('color-interpolation-filters', 'sRGB'); [['x', base[0] - pad], ['y', base[1] - pad], ['width', base[2] + pad * 2], ['height', base[3] + pad * 2]].forEach(([k, v]) => f.setAttribute(String(k), String(v))); blur.setAttribute('stdDeviation', '0'); f.appendChild(blur); lensDefs.appendChild(f); blurs.set(key, { blur, value: 0, els, x, y }); };
-    const vignette = document.createElementNS(ns, 'rect');
+    const vignette = document.createElementNS(ns, 'rect'), bokeh = document.createElementNS(ns, 'g');
+    const aperture = clampAperture(config.aperture);
     if (config.lens === 'shallow') {
         const ink = config.colors?.background || (config.dark ? '#171923' : '#f8f9fc');
         lensDefs.innerHTML = `<radialGradient id="${uid}-v" cx="50%" cy="50%" r="80%"><stop offset=".6" stop-color="${ink}" stop-opacity="0"/><stop offset="1" stop-color="${ink}" stop-opacity=".78"/></radialGradient>`;
@@ -80,8 +86,13 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         svg.querySelectorAll<SVGElement>('[data-region]').forEach((el, i) => { let r: DOMRect | undefined; try { r = (el as SVGGraphicsElement).getBBox(); } catch { r = undefined; } lensFilter('r:' + i, [el], r ? r.x + r.width / 2 : base[0] + base[2] / 2, r ? r.y + r.height / 2 : base[1] + base[3] / 2); });
         [['x', base[0] - pad], ['y', base[1] - pad], ['width', base[2] + pad * 2], ['height', base[3] + pad * 2]].forEach(([k, v]) => vignette.setAttribute(String(k), String(v)));
         vignette.setAttribute('fill', `url(#${uid}-v)`); vignette.setAttribute('pointer-events', 'none'); vignette.setAttribute('opacity', '0');
-        svg.insertBefore(lensDefs, svg.firstChild); svg.insertBefore(vignette, packet);
+        lensDefs.insertAdjacentHTML('beforeend', `<filter id="${uid}-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="${(7 * unit).toFixed(2)}"/></filter><filter id="${uid}-disc" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="${(1.1 * unit).toFixed(2)}"/></filter>`);
+        // Bokeh: a soft halo on the packet and out-of-focus discs trailing it, like highlights on a film lens.
+        bokeh.setAttribute('pointer-events', 'none'); bokeh.style.opacity = '0';
+        bokeh.innerHTML = `<circle r="${(20 * unit).toFixed(1)}" filter="url(#${uid}-glow)"/>` + [0, 1, 2, 3].map(j => `<circle r="${((5 + j * 2.4) * unit).toFixed(1)}" stroke-width="${(1.1 * unit).toFixed(2)}" filter="url(#${uid}-disc)"/>`).join('');
+        svg.insertBefore(lensDefs, svg.firstChild); svg.insertBefore(vignette, packet); svg.insertBefore(bokeh, packet);
     }
+    const camVelocity = [0, 0, 0, 0];
     const focal = { x: base[0] + base[2] / 2, y: base[1] + base[3] / 2, depth: 0 };
     // Details have their own layout slot, outside the SVG and its zoom/pan surface.
     const dock = detailsHost;
@@ -242,6 +253,22 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             packet.setAttribute('transform', `translate(${point.x} ${point.y})`);
         }
         packet.style.opacity = connect && mode !== 'compose' && !still() ? '1' : '0';
+        if (bokeh.parentNode) {
+            const lit = connect && isStory && point && path && !still(), accent = (current && nodes.get(current.target)?.accent) || config.colors?.accent || '#9278dc';
+            bokeh.style.opacity = lit ? String(Math.min(1, .55 + aperture * .25)) : '0';
+            if (lit) {
+                // Light on a light canvas reads as a smudge, so bokeh is quieter there.
+                const glow = config.dark ? '.38' : '.12', soft = config.dark ? 1 : .5, length = path!.getTotalLength(), k = clamp((time - t.read) / 1.3, 0, 1), rings = bokeh.children;
+                rings[0].setAttribute('fill', accent); rings[0].setAttribute('opacity', glow); rings[0].setAttribute('cx', String(point!.x)); rings[0].setAttribute('cy', String(point!.y));
+                for (let j = 1; j < rings.length; j++) {
+                    // Each disc lags further behind, grows and fades: nearer the camera's focus, smaller and brighter.
+                    const at = path!.getPointAtLength(length * clamp(k - j * .065, 0, 1)), fade = clamp(k * 6 - j * .4, 0, 1) * (1 - j * .2) * soft;
+                    rings[j].setAttribute('cx', String(at.x)); rings[j].setAttribute('cy', String(at.y)); rings[j].setAttribute('fill', accent); rings[j].setAttribute('stroke', accent);
+                    rings[j].setAttribute('fill-opacity', (.16 * fade).toFixed(3)); rings[j].setAttribute('stroke-opacity', (.5 * fade).toFixed(3));
+                    rings[j].setAttribute('transform', `translate(${at.x} ${at.y}) scale(${(.8 + aperture * .2).toFixed(3)}) translate(${-at.x} ${-at.y})`);
+                }
+            }
+        }
         const box = host.getBoundingClientRect(), target = [...base];
         // Focus pull: the focal point rides the packet between steps, so the next component sharpens as it arrives.
         let lensMoving = false;
@@ -256,13 +283,13 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
                 const sharp = (kind === 'n' && ref === id && !connect) || (kind === 'e' && connect && current?.id === ref);
                 const floor = kind === 'n' ? (past.has(ref) ? .45 : onPath.has(ref) ? .9 : 1.3) : kind === 'e' ? (passed.has(ref) ? .6 : 1.1) : 1.1;
                 const optical = Math.min(1, Math.hypot((b.x - focal.x) * .55, b.y - focal.y) / span);
-                const target = on && !sharp ? (floor + optical * 2.3) * (kind === 'n' && connect && current?.target === ref ? optical : 1) : 0;
+                const target = on && !sharp ? aperture * (floor + optical * 2.3) * (kind === 'n' && connect && current?.target === ref ? optical : 1) : 0;
                 b.value += (target - b.value) * k; if (Math.abs(target - b.value) > .02) lensMoving = true;
                 const v = b.value * focal.depth * unit, filter = v > .04 ? `url(#${b.blur.parentElement!.id})` : '';
                 const sd = v.toFixed(2); if (b.blur.getAttribute('stdDeviation') !== sd) b.blur.setAttribute('stdDeviation', sd);
                 b.els.forEach(el => { if (el.style.filter !== filter) el.style.filter = filter; });
             });
-            vignette.setAttribute('opacity', (focal.depth * .9).toFixed(3));
+            vignette.setAttribute('opacity', (focal.depth * Math.min(1, .55 + aperture * .35)).toFixed(3));
             if (Math.abs((on ? 1 : 0) - focal.depth) > .01 || (subject && Math.hypot(subject.x - focal.x, subject.y - focal.y) > .5)) lensMoving = true;
         }
         if (isStory && config.lens === 'follow' && !complete && node) {
@@ -270,11 +297,36 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             const ratio = Math.max(.5, box.width / Math.max(1, box.height)), h = 430, w = Math.max(360, h * ratio);
             target.splice(0, 4, subject.x - w / 2, subject.y - h * (point ? .5 : .43), w, h);
         }
-        const ease = still() || !dt ? 1 : 1 - Math.exp(-dt * 9);
-        for (let j = 0; j < 4; j++)
-            view[j] += (target[j] - view[j]) * ease;
+        // Push-in: a slow, eased move toward the subject across its dwell. Between steps the camera only
+        // partly releases while it glides toward the next subject, so the move never stops or jumps;
+        // every phase starts and ends at rest (ease in-out). Driven by story time, not frame time, so
+        // it is identical live and in a video export.
+        let pushing = false;
+        if (framed && config.push && !complete && node && t && !still()) {
+            const inOut = (x: number) => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2, next = nodes.get(sequence[i + 1]);
+            let ax = node.x, ay = node.y, level: number;
+            if (connect && next) { const v = inOut(clamp((time - t.read) / Math.max(.1, t.end - t.read), 0, 1)); ax += (next.x - node.x) * v; ay += (next.y - node.y) * v; level = 1 - .6 * v; }
+            else { const from = i ? .4 : 0; level = from + (1 - from) * inOut(clamp((time - t.start) / Math.max(.1, t.read - t.start), 0, 1)); }
+            // The anchor holds its place on screen while the frame closes in around it.
+            const zoom = 1 - .045 * level, cx = ax + (base[0] + base[2] / 2 - ax) * zoom, cy = ay + (base[1] + base[3] / 2 - ay) * zoom;
+            target.splice(0, 4, cx - base[2] * zoom / 2, cy - base[3] * zoom / 2, base[2] * zoom, base[3] * zoom);
+            pushing = true;
+        }
+        if (framed) {
+            // Settling back (story end, pause on a step) uses a critically damped spring: it leaves from rest.
+            const w = 3.2;
+            for (let j = 0; j < 4; j++) {
+                if (pushing || still() || !dt) { view[j] = target[j]; camVelocity[j] = 0; continue; }
+                camVelocity[j] += (w * w * (target[j] - view[j]) - 2 * w * camVelocity[j]) * dt; view[j] += camVelocity[j] * dt;
+            }
+        }
+        else {
+            const ease = still() || !dt ? 1 : 1 - Math.exp(-dt * 9);
+            for (let j = 0; j < 4; j++)
+                view[j] += (target[j] - view[j]) * ease;
+        }
         svg.setAttribute('viewBox', view.join(' '));
-        cameraMoving = lensMoving || view.some((v, j) => Math.abs(v - target[j]) > .1);
+        cameraMoving = lensMoving || pushing || view.some((v, j) => Math.abs(v - target[j]) > .1);
         paintTime = time;
         const previewId = pinned || focused || inspected, detail = nodes.get(previewId) || node;
         const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !connect && time - t.start > .25));
@@ -377,7 +429,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             playing = false;
             paint();
             signal();
-        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; arrival?.cancel(); leader.remove(); scrollSurface?.removeEventListener('scroll', reposition); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); delete dock.dataset.visible; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); blurs.forEach(b => b.els.forEach(el => el.style.filter = '')); lensDefs.remove(); vignette.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
+        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; arrival?.cancel(); leader.remove(); scrollSurface?.removeEventListener('scroll', reposition); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); delete dock.dataset.visible; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); blurs.forEach(b => b.els.forEach(el => el.style.filter = '')); lensDefs.remove(); vignette.remove(); bokeh.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
 }
 export const playerCss = `
 [data-story-managed]>.aa-packet,[data-story-managed]>.aa-active{display:none!important}
