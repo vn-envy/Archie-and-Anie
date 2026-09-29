@@ -39,7 +39,10 @@ export default function Home(){
  // A visitor from a share, download or embed: remember the surface for this session, count the
  // visit once, and open a remixed diagram in the studio.
  useEffect(()=>{const q=new URLSearchParams(window.location.search),ref=q.get('ref'),remix=q.get('remix');
+  // Every browser session counts one anonymous visit; a fresh share, download or embed source counts again.
+  let counted=false;try{counted=!!sessionStorage.getItem('aa-visit');sessionStorage.setItem('aa-visit','1')}catch{}
   if(ref&&REFS.includes(ref)){let fresh=true;try{fresh=sessionStorage.getItem(REF_KEY)!==ref;sessionStorage.setItem(REF_KEY,ref)}catch{}if(fresh)track('visit');}
+  else if(!counted)track('visit');
   if(remix&&/^[a-f0-9]{32}$/.test(remix))void fetch(`/s/${remix}/project.json`).then(async r=>{const data=await r.json() as {error?:string};if(!r.ok)throw new Error(data.error);const {parseProject}=await import('@/lib/studio/project');const next=parseProject(JSON.stringify(data));setRemixProject(next);setArchitecture(next.architecture);setExample('');window.location.hash='studio';setMessage('Remixing a shared diagram. Edits and exports are free.');track('remix');}).catch(e=>setError(e instanceof Error?e.message:'That shared diagram could not be opened.'));
   if(ref||remix)history.replaceState(null,'',window.location.pathname+window.location.hash);
  },[]);

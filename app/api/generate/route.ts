@@ -5,7 +5,7 @@ import {transcribeImage} from '@/lib/architecture/transcribe';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
 import {database,setting,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
-import {walletFor,reserve,finish,saveResult,replayResult,creditSummary} from '@/lib/commerce/ledger';
+import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob} from '@/lib/commerce/ledger';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 export async function POST(request:Request){
  let job:string|undefined;
@@ -28,7 +28,7 @@ export async function POST(request:Request){
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
   job=await reserve(db,wallet.id,body.requestId);
-  const reservedJob=job;
+  const reservedJob=job,started=Date.now(),input:'text'|'image'=fromImage?'image':'text';
   return generationStream(async (signal,build)=>{
   try{
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
@@ -46,12 +46,14 @@ export async function POST(request:Request){
    // Only validation exhaustion carries usage; anything else failed before the model produced a graph.
    // The raw model output is deliberately not logged: it is derived from the customer's document.
    const usage=e?.usage,name=e?.name||'';
+   await recordJob(db,reservedJob,{costUsd:usage?.costUsd,latencyMs:Date.now()-started,input,error:name==='TimeoutError'||name==='AbortError'?'timeout':!usage?'unavailable':'invalid'});
    console.error('generate failed '+JSON.stringify({wallet:wallet.id,job,name,usage,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0}));
    if(name==='TimeoutError'||name==='AbortError')throw new HttpError(504,'Generation took too long. Your credit has been released. Try a shorter document.');
    if(!usage)throw new HttpError(503,'Generation is temporarily unavailable. Your credit has been released. Please try again shortly.');
    throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');
   }
   if(!await finish(db,reservedJob,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
+  await recordJob(db,reservedJob,{costUsd:result.usage?.costUsd,latencyMs:Date.now()-started,input});
   result.balance=(await creditSummary(db,wallet.id)).balance;
   const completed=reservedJob;job=undefined;
   // Replay is a convenience. A generation that succeeded is never failed because storing it did not.

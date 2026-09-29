@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import {readFile,writeFile} from 'node:fs/promises';
+import {Miniflare} from 'miniflare';
+import {createWallet,createSession,walletCookie} from '../lib/commerce/ledger.ts';
+import {isAdmin,requireAdmin} from '../lib/admin/auth.ts';
+import {overview,users,user,integrations,workerAnalytics} from '../lib/admin/data.ts';
+import {visitorFrom,recordVisit,touchAccount,deviceOf,browserOf,osOf} from '../lib/telemetry/visitor.ts';
+
+/** The admin dashboard: who may see it, what it counts, and what telemetry captures (and does not).
+ *  Pass --fixture <path> to write the seeded overview and users as JSON for UI checks. */
+const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',d1Databases:{DB:'admin-tests'}});
+let checks=0;const pass=()=>checks++;const DAY=86400000;
+try{
+ const db=await mf.getD1Database('DB');
+ const journal=JSON.parse(await readFile('drizzle/meta/_journal.json','utf8'));
+ for(const entry of journal.entries)for(const sql of (await readFile(`drizzle/${entry.tag}.sql`,'utf8')).split('--> statement-breakpoint').filter(s=>s.trim()))await db.prepare(sql).run();
+ const now=Date.now(),settings={ADMIN_EMAILS:'Owner@Example.com, other@example.com',ADMIN_GITHUB_IDS:'42'},setting=k=>settings[k]||'';
+
+ // --- the gate --------------------------------------------------------------------------------
+ assert.equal(isAdmin({email:'owner@example.com',github_id:null},setting),true,'emails compare case-insensitively');
+ assert.equal(isAdmin({email:null,github_id:'42'},setting),true);
+ assert.equal(isAdmin({email:'someone@example.com',github_id:'7'},setting),false);
+ assert.equal(isAdmin({email:'owner@example.com',github_id:null},()=>''),false,'nobody is an admin until one is configured');
+ assert.equal(isAdmin(null,setting),false);pass();
+ const people=[['Owner','owner@example.com','42','IN','Bengaluru','desktop','Chrome','macOS'],['Ada','ada@example.com',null,'US','Austin','mobile','Safari','iOS'],['Lin','lin@example.com','9','DE','Berlin','desktop','Firefox','Linux'],['Ravi',null,'11','IN','Pune','mobile','Chrome','Android']];
+ const made=[];
+ for(const [i,[name,email,gh,country,city,device,browser,os]] of people.entries()){
+  const w=await createWallet(db),id=crypto.randomUUID(),created=now-(i*5+1)*DAY;
+  await db.prepare('INSERT INTO accounts(id,wallet_id,github_id,email,name,bonus,created_at,country,city,device,browser,os,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,w.id,gh,email,name,i<3?1:0,created,country,city,device,browser,os,now-i*DAY).run();
+  if(i<3)await db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,2,?,'bonus',?)").bind('bonus:'+id,w.id,now+60*DAY,created).run();
+  made.push({id,wallet:w.id,session:await createSession(db,w.id)});
+ }
+ const req=(token,url='https://archie.test/api/admin/overview')=>new Request(url,{headers:token?{cookie:walletCookie(new Request(url),token)}:{}});
+ assert.equal((await requireAdmin(db,req(made[0].session),setting)).name,'Owner');
+ await assert.rejects(()=>requireAdmin(db,req(made[1].session),setting),e=>e.status===404,'a signed-in non-admin sees a 404');
+ await assert.rejects(()=>requireAdmin(db,req(null),setting),e=>e.status===404,'signed out sees a 404');
+ await db.prepare('UPDATE wallets SET blocked=1 WHERE id=?').bind(made[0].wallet).run();
+ await assert.rejects(()=>requireAdmin(db,req(made[0].session),setting),e=>e.status===404,'a held wallet loses admin');
+ await db.prepare('UPDATE wallets SET blocked=0 WHERE id=?').bind(made[0].wallet).run();pass();
+
+ // --- telemetry capture -------------------------------------------------------------------------
+ assert.deepEqual([deviceOf('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148'),deviceOf('Mozilla/5.0 (iPad; CPU OS 17_0)'),deviceOf('Googlebot/2.1'),deviceOf('')],['mobile','tablet','bot','unknown']);
+ assert.equal(browserOf('Mozilla/5.0 (Windows NT 10.0) Chrome/120 Safari/537 Edg/120'),'Edge');assert.equal(osOf('Mozilla/5.0 (Linux; Android 14) Mobile'),'Android');
+ const visit=new Request('https://archie.test/',{headers:{'user-agent':'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit Chrome/120 Safari/537','cf-ipcountry':'in','cf-ray':'8c1d2e3f4a5b6c7d-BOM','cf-connecting-ip':'203.0.113.9'}});
+ Object.defineProperty(visit,'cf',{value:{city:'Mumbai',region:'Maharashtra',timezone:'Asia/Kolkata',asOrganization:'Example ISP\u0000'}});
+ const v=visitorFrom(visit);assert.deepEqual([v.country,v.colo,v.city,v.asOrg,v.device,v.browser,v.os],['IN','BOM','Mumbai','Example ISP','desktop','Chrome','macOS']);
+ assert.ok(!JSON.stringify(v).includes('203.0.113.9'),'the IP address is never part of what is captured');
+ assert.equal(visitorFrom(new Request('https://archie.test/',{headers:{'cf-ipcountry':'XX'}})).country,'','unknown and Tor country codes are dropped');
+ for(let i=0;i<3;i++)await recordVisit(db,visit,i===0);
+ const counted=await db.prepare("SELECT metric,key,count FROM metrics_daily ORDER BY metric,key").all();
+ assert.deepEqual(counted.results.find(r=>r.metric==='visit.country'),{metric:'visit.country',key:'IN',count:3});
+ assert.equal(counted.results.filter(r=>r.metric==='visit.auth').length,2);
+ assert.ok(!JSON.stringify(counted.results).includes('203.0.113.9'));pass();
+ await db.prepare('UPDATE accounts SET country=NULL,last_seen_at=NULL WHERE id=?').bind(made[1].id).run();
+ await touchAccount(db,made[1].id,visit,now);
+ let a=await db.prepare('SELECT country,city,last_seen_at,last_country FROM accounts WHERE id=?').bind(made[1].id).first();
+ assert.deepEqual([a.country,a.city,a.last_seen_at,a.last_country],['IN','Austin',now,'IN'],'first-seen fields fill only when empty');
+ await touchAccount(db,made[1].id,new Request('https://archie.test/',{headers:{'cf-ipcountry':'FR'}}),now+60000);
+ a=await db.prepare('SELECT last_seen_at,last_country FROM accounts WHERE id=?').bind(made[1].id).first();assert.deepEqual([a.last_seen_at,a.last_country],[now,'IN'],'refreshed at most hourly');
+ await touchAccount(db,made[1].id,new Request('https://archie.test/',{headers:{'cf-ipcountry':'FR'}}),now+3700000);
+ a=await db.prepare('SELECT country,last_country FROM accounts WHERE id=?').bind(made[1].id).first();assert.deepEqual([a.country,a.last_country],['IN','FR']);pass();
+
+ // --- what the dashboard counts -----------------------------------------------------------------
+ const job=(wallet,status,daysAgo,cost,latency,input='text',error=null)=>db.prepare('INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros,latency_ms,input,error,finished_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),wallet,status==='complete'?'bonus:'+made.find(m=>m.wallet===wallet).id:null,crypto.randomUUID(),status,now-daysAgo*DAY,cost,latency,input,error,now-daysAgo*DAY).run();
+ await job(made[0].wallet,'complete',1,18000,41000);await job(made[0].wallet,'complete',2,21000,52000,'image');await job(made[1].wallet,'complete',3,16000,38000);
+ await job(made[1].wallet,'failed',3,9000,90000,'text','invalid');await job(made[2].wallet,'failed',4,null,240000,'text','timeout');await job(made[2].wallet,'complete',40,20000,45000);
+ await db.prepare("INSERT INTO subscriptions(id,account_id,customer_id,product_id,tier,interval,status,anchor,paid_until,updated_at) VALUES('sub_1',?,'cus_1','p','latte','month','active',?,?,?),('sub_2',?,'cus_2','p','affogato','year','active',?,?,?),('sub_3',?,'cus_3','p','latte','month','cancelled',?,?,?)")
+  .bind(made[0].id,now-10*DAY,now+20*DAY,now-DAY,made[1].id,now-5*DAY,now+360*DAY,now-2*DAY,made[2].id,now-60*DAY,now-DAY,now-3*DAY).run();
+ const day=Math.floor(now/DAY);
+ await db.prepare("INSERT INTO referral_counts(day,ref,event,count) VALUES(?,'direct','visit',40),(?,'shared-diagram','visit',12),(?,'direct','import',9),(?,'direct','share',3),(?,'direct','visit',20),(?,'direct','kit-open-x',2)").bind(day,day-1,day-2,day-2,day-40,day).run();
+ const o=await overview(db,30,now);
+ assert.equal(o.series.length,30);assert.equal(o.series.at(-1).visits,40);
+ assert.deepEqual([o.kpis.visits.total,o.kpis.visits.prev],[52,20],'this range against the one before');
+ assert.deepEqual([o.kpis.generations.complete,o.kpis.generations.failed,o.kpis.generations.prev],[3,2,1]);
+ assert.equal(o.kpis.cost.usd,0.064,'failed generations with usage still cost money');
+ assert.equal(o.kpis.revenue.paying,2,'a cancelled plan past its paid date is not paying');
+ assert.equal(o.kpis.revenue.mrrUsd,36.17,'annual plans count at a twelfth of list price');
+ assert.deepEqual(o.failures,[{key:'invalid',count:1},{key:'timeout',count:1}]);
+ assert.deepEqual(o.funnel.map(f=>f.count),[52,9,3,3]);
+ assert.equal(o.kpis.instant.kit,2);assert.equal(o.kpis.launch.claimed,3);
+ assert.equal(o.geo.visits[0].key,'IN');pass();
+ const list=await users(db,{q:'',page:0,sort:'recent'},now);
+ assert.equal(list.total,4);assert.equal(list.users[0].name,'Owner');
+ const owner=list.users.find(u=>u.name==='Owner');assert.deepEqual([owner.plan,owner.generated,owner.balance,owner.cost],['latte',2,0,0.039]);
+ assert.equal((await users(db,{q:'ada@',page:0,sort:'recent'},now)).users.length,1,'search by email');
+ assert.equal((await users(db,{q:'de',page:0,sort:'recent'},now)).users[0].name,'Lin','search by country code');
+ assert.equal((await users(db,{q:'%',page:0,sort:'recent'},now)).total,0,'LIKE wildcards are literal');
+ assert.equal((await users(db,{q:'',page:0,sort:'usage'},now)).users[0].name,'Owner');
+ const detail=await user(db,made[1].id,now);
+ assert.equal(detail.subscriptions[0].tier,'affogato');assert.equal(detail.jobs.length,2);assert.equal(detail.sessions.live,1);
+ assert.ok(!('wallet_id' in detail.account),'internal wallet id stays server-side');
+ await assert.rejects(()=>user(db,'nope',now),e=>e.status===404);pass();
+ const status=integrations(k=>({OPENAI_API_KEY:'sk-secret',PAYMENTS_ENABLED:'true',DODO_PAYMENTS_API_KEY:'x'})[k]||'');
+ assert.ok(!JSON.stringify(status).includes('sk-secret'),'integration status never returns a value');
+ assert.deepEqual((await workerAnalytics(()=>'',30)),{connected:false});pass();
+ const fixture=process.argv.indexOf('--fixture');
+ if(fixture>0)await writeFile(process.argv[fixture+1],JSON.stringify({overview:{...o,cloudflare:{connected:false},integrations:status,viewer:{name:'Owner',email:'owner@example.com'}},users:list,detail}));
+ console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status).`);
+}finally{await mf.dispose();}

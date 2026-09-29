@@ -12,6 +12,7 @@ export const grants=sqliteTable('grants',{
 /** Who owns a wallet. Sign-in is GitHub or a one-time email link; no passwords are stored. */
 export const accounts=sqliteTable('accounts',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),githubId:text('github_id'),email:text('email'),name:text('name').notNull().default(''),bonus:integer('bonus').notNull().default(0),createdAt:integer('created_at').notNull(),
+ country:text('country'),region:text('region'),city:text('city'),timezone:text('timezone'),colo:text('colo'),asOrg:text('as_org'),device:text('device'),browser:text('browser'),os:text('os'),lastSeenAt:integer('last_seen_at'),lastCountry:text('last_country'),
 },t=>[uniqueIndex('accounts_wallet_unique').on(t.walletId),uniqueIndex('accounts_github_unique').on(t.githubId),uniqueIndex('accounts_email_unique').on(t.email),index('accounts_bonus').on(t.bonus)]);
 /** One row per signed-in browser; only the token hash is stored. */
 export const sessions=sqliteTable('sessions',{
@@ -27,6 +28,7 @@ export const subscriptions=sqliteTable('subscriptions',{
 },t=>[index('subscriptions_account').on(t.accountId,t.status)]);
 export const jobs=sqliteTable('jobs',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),grantId:text('grant_id'),requestId:text('request_id').notNull(),status:text('status').notNull(),createdAt:integer('created_at').notNull(),
+ costMicros:integer('cost_micros'),latencyMs:integer('latency_ms'),input:text('input'),error:text('error'),finishedAt:integer('finished_at'),
 },t=>[uniqueIndex('jobs_request').on(t.walletId,t.requestId),index('jobs_wallet_status').on(t.walletId,t.status),index('jobs_created').on(t.createdAt),index('jobs_grant').on(t.grantId,t.status)]);
 // Kept deliberately separate from `jobs` so that table stays provably content-free and this one
 // carries the whole retention boundary: every row has an expiry and is swept on write.
@@ -47,3 +49,7 @@ export const diagramShares=sqliteTable('diagram_shares',{
 export const referralCounts=sqliteTable('referral_counts',{
  day:integer('day').notNull(),ref:text('ref').notNull(),event:text('event').notNull(),count:integer('count').notNull(),
 },t=>[primaryKey({columns:[t.day,t.ref,t.event]})]);
+/** Daily aggregates for the admin dashboard: a closed metric name and a short key. No identifiers. */
+export const metricsDaily=sqliteTable('metrics_daily',{
+ day:integer('day').notNull(),metric:text('metric').notNull(),key:text('key').notNull(),count:integer('count').notNull(),
+},t=>[primaryKey({columns:[t.day,t.metric,t.key]})]);

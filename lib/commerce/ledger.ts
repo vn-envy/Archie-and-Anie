@@ -102,6 +102,10 @@ export async function wasFree(db:D1Database,id:string){
  const row=await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(id).first<{grant_id:string|null}>();
  return !!row&&!row.grant_id;
 }
+/** Cost, time and input kind of a finished generation, for the admin dashboard. Best effort. */
+export async function recordJob(db:D1Database,id:string,f:{costUsd?:number;latencyMs:number;input:'text'|'image';error?:string}){
+ try{await db.prepare('UPDATE jobs SET cost_micros=?,latency_ms=?,input=?,error=?,finished_at=? WHERE id=?').bind(f.costUsd===undefined?null:Math.round(f.costUsd*1e6),Math.round(f.latencyMs),f.input,f.error??null,Date.now(),id).run();}catch(e){console.error('job telemetry not recorded '+(e instanceof Error?e.message:String(e)));}
+}
 export async function finish(db:D1Database,id:string,success:boolean){return db.prepare("UPDATE jobs SET status=? WHERE id=? AND status='reserved' RETURNING id").bind(success?'complete':'failed',id).first<{id:string}>();}
 /** A completed generation is held just long enough that a dropped connection does not cost the credit.
  *  It is not a diagram library: rows expire and are swept on every write. */

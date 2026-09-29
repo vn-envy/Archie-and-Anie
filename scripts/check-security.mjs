@@ -41,7 +41,8 @@ try{
  const capped=await createWallet(db);await grant(capped.id,'g_cap',100,365);const pending=await reserve(db,capped.id,crypto.randomUUID());
  await db.batch(Array.from({length:999},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'failed',?)").bind('cap-'+i,capped.id,'cap-'+i,Date.now())));
  await finish(db,pending,false);await assert.rejects(()=>reserve(db,capped.id,crypto.randomUUID()),'1,000 generations a day across the service');await db.prepare("DELETE FROM jobs WHERE id LIKE 'cap-%'").run();pass();
- const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id'],'jobs stay content-free');pass();
+ const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();// Telemetry columns are numbers and closed enums (input: text|image; error: timeout|unavailable|invalid).
+ assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id','cost_micros','latency_ms','input','error','finished_at'],'jobs stay content-free');pass();
 
  // --- expiry: spend the grant that lapses first; a lapsed grant takes only its own credits -----
  const two=await createWallet(db);await grant(two.id,'g_soon',5,20);await grant(two.id,'g_late',25,60);assert.equal(await balance(db,two.id),30);
