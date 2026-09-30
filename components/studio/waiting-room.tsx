@@ -25,12 +25,18 @@ export function WaitingRoom({busy,palette,dark,onBringSource,onComponents,compon
  useEffect(()=>{const t=setInterval(()=>setJoke(j=>j+1),6200);return()=>clearInterval(t);},[]);
  useEffect(()=>{if(!busy)return;const started=Date.now();const t=setInterval(()=>setElapsed(Math.floor((Date.now()-started)/1000)),1000);return()=>{clearInterval(t);setElapsed(0);};},[busy]);
  const at=(i:number)=>reel[((i%reel.length)+reel.length)%reel.length];
+ // Fetch the animated files a few steps ahead, so a component never arrives in focus blank.
+ useEffect(()=>{if(still)return;for(let d=1;d<=SLOTS+2;d++){const img=new Image();img.src=`/icon-library/animated/${palette}/${at(head+d)}.svg`;}
+ // eslint-disable-next-line react-hooks/exhaustive-deps -- at() reads the memoised reel
+ },[head,palette,still]);
  const focus=at(head),line=jokes[joke%jokes.length];
  const post=`https://x.com/intent/post?text=${encodeURIComponent(`${line}\n\nWaiting for my diagram to animate itself on Archie & Anie.`)}`;
  const items=[];for(let d=-SLOTS-1;d<=SLOTS+1;d++){const i=head+d,id=at(i),off=Math.abs(d);
   // Each step away from the centre is smaller, dimmer and further out of focus.
   items.push(<div key={i} className="wr-item" aria-hidden={d!==0} style={{transform:`translate(-50%,-50%) translateX(calc(${d} * var(--wr-gap))) scale(${Math.max(.3,1-off*.17)})`,filter:still||!off?'none':`blur(${off*3.2}px)`,opacity:off>SLOTS?0:Math.max(.12,1-off*.24),zIndex:10-off}}>
-   <img src={`/icon-library/svg/${palette}/${id}.svg`} alt="" width="140" height="140" draggable={false}/>
+   {/* The spot in focus and its neighbours play the component's own animated loop; the far, heavily
+       blurred ones stay still, so the swap happens out of sight and the page is not re-blurring motion. */}
+   <img src={`/icon-library/${!still&&off<=2?'animated':'svg'}/${palette}/${id}.svg`} alt="" width="140" height="140" draggable={false}/>
   </div>);}
  return <div className={`waiting-room${busy?' is-busy':''}${dark?' is-dark':''}${still?' is-still':''}`} role={busy?'status':undefined} aria-live={busy?'polite':undefined}>
   <div className="wr-stage">
