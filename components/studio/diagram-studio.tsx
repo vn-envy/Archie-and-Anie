@@ -35,13 +35,17 @@ const Canvas=memo(function Canvas({svg}:{svg:string}){return <div className="edi
 function save(data:string|Blob,name:string,type:string){const url=URL.createObjectURL(typeof data==='string'?new Blob([data],{type}):data);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const fresh=(prefix:string)=>`${prefix}-${crypto.randomUUID().slice(0,8)}`;
 const groupOf=(id:IconId)=>Object.entries(iconGroups).find(([,ids])=>(ids as readonly string[]).includes(id))?.[0]||'architecture';
-export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sourceRequest=0,active,notify,overlay,pageTheme='dark',onPageThemeChange,onWallet,creditLabel='Credits',canEdit=true,badge=false,onUpgrade,unlock=null,projectRef,planChip,waiting=false}:{architecture:Architecture;incomingProject?:Project|null;sourcePanel:ReactNode;overlay?:ReactNode;sourceRequest?:number;active:boolean;pageTheme?:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;onWallet?:()=>void;creditLabel?:string;notify:(s:string)=>void;
+export function DiagramStudio({architecture,incomingProject=null,restore=null,onTitle,sourcePanel,sourceRequest=0,active,notify,overlay,pageTheme='dark',onPageThemeChange,onWallet,creditLabel='Credits',canEdit=true,badge=false,onUpgrade,unlock=null,projectRef,planChip,waiting=false}:{architecture:Architecture;incomingProject?:Project|null;sourcePanel:ReactNode;overlay?:ReactNode;sourceRequest?:number;active:boolean;pageTheme?:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;onWallet?:()=>void;creditLabel?:string;notify:(s:string)=>void;
  /** Plan gates (docs/strategy/pricing-2026-09-28.md): editing is Latte and up; Espresso downloads carry the badge. */
  canEdit?:boolean;badge?:boolean;onUpgrade?:(intent:Intent)=>void;
  /** After an upgrade completes, carry on with what was attempted (a new nonce each time). */
  unlock?:{intent:Intent;nonce:number}|null;
  /** The current project, for the page to keep across a sign-in round trip. */
  projectRef?:MutableRefObject<Project|null>;
+ /** A studio tab coming back: the canvas exactly as it was left (edits included), instead of a fresh project. */
+ restore?:Project|null;
+ /** The diagram's title as it changes, for the studio's tab strip. */
+ onTitle?:(title:string)=>void;
  /** Plan and credits, with the upgrade entry point, shown in the header. */
  planChip?:ReactNode;
  /** A diagram is being drawn and nothing has streamed in yet: the waiting room covers the canvas. */
@@ -50,7 +54,7 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  // changes the diagram opens the upgrade dialog for that intent instead of slipping into Edit.
  const locked=!canEdit;
  function gate(intent:Intent){if(!locked)return false;onUpgrade?.(intent);return true;}
- const [history,setHistory]=useState(()=>({past:[] as Project[],present:project(architecture,pageTheme),future:[] as Project[]}));
+ const [history,setHistory]=useState(()=>({past:[] as Project[],present:restore??project(architecture,pageTheme),future:[] as Project[]}));
  const p=history.present,a=p.architecture;
  const [selection,setSelection]=useState<Selection>(null),[tab,setTab]=useState<'source'|'components'|'steps'>('source'),[query,setQuery]=useState(''),[group,setGroup]=useState('all'),[panel,setPanel]=useState<'canvas'|'library'|'properties'>('canvas'),[playing,setPlaying]=useState(true),[time,setTime]=useState(0),[zoom,setZoom]=useState(1),[connecting,setConnecting]=useState(''),[error,setError]=useState(''),[exporting,setExporting]=useState(false),[exportOpen,setExportOpen]=useState(false),[saved,setSaved]=useState(true);
  useEffect(()=>{if(sourceRequest){setTab('source');setPanel('library');}},[sourceRequest]);
@@ -90,9 +94,11 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  // A new diagram arrives moving: open it in Full flow and playing, unless the viewer asked for
  // reduced motion. Editing tools stay one click away in Compose.
  useEffect(()=>{if(projectRef)projectRef.current=p;},[p,projectRef]);
+ useEffect(()=>{onTitle?.(p.architecture.title);},[p.architecture.title,onTitle]);
  const arrive=useCallback((next:Project)=>{commit(next);setSelection(null);setMode('flow');setConnecting('');setZoom(1);setPanel('canvas');setPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);},[commit]);
  useEffect(()=>{if(incoming.current===architecture)return;incoming.current=architecture;importedAppearance.current=false;arrive(project(architecture,pageTheme));},[architecture,arrive,pageTheme]);
- const remixed=useRef<Project|null>(null);
+ // A restored tab has already taken in its remix; it must not be applied over the edits again.
+ const remixed=useRef<Project|null>(restore?incomingProject:null);
  useEffect(()=>{if(!incomingProject||remixed.current===incomingProject)return;remixed.current=incomingProject;importedAppearance.current=true;arrive(incomingProject);},[incomingProject,arrive]);
  function undo(){lastEdit.current={key:'',at:0};setHistory(h=>!h.past.length?h:{past:h.past.slice(0,-1),present:h.past.at(-1)!,future:[h.present,...h.future].slice(0,60)});setSelection(null);setConnecting('');setError('');setSaved(false);}
  function redo(){lastEdit.current={key:'',at:0};setHistory(h=>!h.future.length?h:{past:[...h.past,h.present],present:h.future[0],future:h.future.slice(1)});setSelection(null);setConnecting('');setError('');setSaved(false);}

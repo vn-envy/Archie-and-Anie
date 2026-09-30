@@ -1,0 +1,31 @@
+/* Studio tabs: a browser-style strip above the canvas. Inactive tabs sit on the strip, split by hairline bars; the
+   tab on screen takes the canvas colour and joins it. Built from the studio's own tokens, so both themes follow. */
+.focus-studio .studio-shell{flex-direction:column}
+.studio-tab-stage{flex:1;min-height:0;min-width:0;display:flex}
+.studio-tabs{display:flex;align-items:flex-end;gap:2px;flex:none;height:40px;padding:6px 12px 0;background:var(--ed-soft);border-bottom:1px solid var(--ed-line);font:13px/1 var(--ed-sans);color:var(--ed-secondary);user-select:none}
+.studio-tab-list{display:flex;align-items:flex-end;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+.studio-tab-list::-webkit-scrollbar{display:none}
+.studio-tab{position:relative;display:flex;align-items:center;flex:0 1 224px;min-width:96px;height:34px;padding:0 6px 0 12px;border-radius:10px 10px 0 0;margin-bottom:-1px;transition:background 140ms ease,color 140ms ease}
+.studio-tab::before{content:'';position:absolute;left:0;top:10px;bottom:9px;width:1px;background:var(--ed-line);transition:opacity 140ms ease}
+.studio-tab:first-child::before,.studio-tab.is-active::before,.studio-tab.is-active+.studio-tab::before,.studio-tab:hover::before,.studio-tab:hover+.studio-tab::before{opacity:0}
+.studio-tab:hover:not(.is-active){background:var(--ed-hover)}
+.studio-tab.is-active{z-index:1;background:var(--ed-bg);color:var(--ed-fg);box-shadow:0 -1px 0 var(--ed-line)}
+.studio-tab>[role=tab]{display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;outline:none}
+.studio-tab>[role=tab]:focus-visible{box-shadow:0 0 0 2px var(--ed-accent);border-radius:6px}
+.studio-tab-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.studio-tab-status{display:grid;place-items:center;flex:none;width:14px;height:14px;color:var(--ed-muted)}
+.studio-tab.is-active .studio-tab-status{color:var(--ed-accent)}
+.studio-tab.is-drawing .studio-tab-status{color:var(--ed-accent)}
+.studio-tab-status .lucide-circle-alert{color:#d9544f}
+.studio-tab-dot{width:7px;height:7px;border-radius:50%;background:var(--ed-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--ed-accent) 22%,transparent)}
+.studio-tab-close{display:grid;place-items:center;flex:none;width:20px;height:20px;margin-left:4px;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;opacity:0;transition:opacity 120ms ease,background 120ms ease}
+.studio-tab.is-active .studio-tab-close,.studio-tab:hover .studio-tab-close,.studio-tab-close:focus-visible{opacity:.7}
+.studio-tab-close:hover{opacity:1;background:var(--ed-hover)}
+.studio-tab-close:focus-visible{outline:2px solid var(--ed-accent);outline-offset:1px}
+.studio-tab-new{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;margin:0 2px 3px 4px;padding:0;border:0;border-radius:50%;background:none;color:var(--ed-secondary);cursor:pointer}
+.studio-tab-new:hover{background:var(--ed-hover);color:var(--ed-fg)}
+.studio-tab-new:focus-visible{outline:2px solid var(--ed-accent);outline-offset:1px}
+.studio-tab-lock{position:absolute;right:2px;bottom:2px;padding:1px;border-radius:50%;background:var(--ed-accent);color:#fff;box-sizing:content-box}
+.studio-tab-count{margin:0 0 10px auto;padding-left:10px;font:500 11px/1 var(--ed-mono,'IBM Plex Mono',monospace);letter-spacing:.06em;color:var(--ed-muted);white-space:nowrap}
+@media(max-width:760px){.studio-tabs{padding:5px 8px 0;height:38px}.studio-tab{flex-basis:150px;min-width:84px;padding-left:10px}.studio-tab-count{display:none}}
+@media(prefers-reduced-motion:reduce){.studio-tab,.studio-tab::before,.studio-tab-close{transition:none}}

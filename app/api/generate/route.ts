@@ -4,8 +4,9 @@ import {budgetFrom} from '@/lib/architecture/budget';
 import {transcribeImage} from '@/lib/architecture/transcribe';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
-import {database,setting,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
-import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob} from '@/lib/commerce/ledger';
+import {database,setting,ready,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
+import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob,planFor} from '@/lib/commerce/ledger';
+import {tiers} from '@/lib/commerce/offer';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 export async function POST(request:Request){
  let job:string|undefined;
@@ -27,7 +28,9 @@ export async function POST(request:Request){
   if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
-  job=await reserve(db,wallet.id,body.requestId);
+  // As many diagrams may draw at once as the plan has studio tabs; before plans are on sale, the studio is fully open.
+  const parallel=ready()?tiers[(await planFor(db,wallet.id)).tier].parallel:tiers.affogato.parallel;
+  job=await reserve(db,wallet.id,body.requestId,parallel);
   const reservedJob=job,started=Date.now(),input:'text'|'image'=fromImage?'image':'text';
   return generationStream(async (signal,build)=>{
   try{

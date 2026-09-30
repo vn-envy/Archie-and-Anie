@@ -38,6 +38,12 @@ try{
  const abandoned=await reserve(db,w.id,crypto.randomUUID());await db.prepare('UPDATE jobs SET created_at=? WHERE id=?').bind(Date.now()-310000,abandoned).run();assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,abandoned,true),null,'a stale lease cannot complete');pass();
  const scarce=await createWallet(db);await grant(scarce.id,'g_one',1);const competitors=await Promise.allSettled(Array.from({length:8},()=>reserve(db,scarce.id,crypto.randomUUID())));
  assert.equal(competitors.filter(x=>x.status==='fulfilled').length,1,'the last credit is spent once');await finish(db,competitors.find(x=>x.status==='fulfilled').value,true);assert.equal(await balance(db,scarce.id),0);pass();
+ // Studio tabs: a plan draws as many diagrams at once as it has tabs, raced in one insert, and never past its credits.
+ const tabs=await createWallet(db);await grant(tabs.id,'g_tabs',20);const race=await Promise.allSettled(Array.from({length:8},()=>reserve(db,tabs.id,crypto.randomUUID(),3)));
+ assert.equal(race.filter(r=>r.status==='fulfilled').length,3,'three tabs draw at once on Latte');await assert.rejects(()=>reserve(db,tabs.id,crypto.randomUUID(),3),'a fourth waits');
+ await finish(db,race.find(r=>r.status==='fulfilled').value,true);await reserve(db,tabs.id,crypto.randomUUID(),3);
+ const few=await createWallet(db);await grant(few.id,'g_few',2);const fewRace=await Promise.allSettled(Array.from({length:6},()=>reserve(db,few.id,crypto.randomUUID(),5)));
+ assert.equal(fewRace.filter(r=>r.status==='fulfilled').length,2,'parallel tabs never spend credits that are not there');pass();
  const capped=await createWallet(db);await grant(capped.id,'g_cap',100,365);const pending=await reserve(db,capped.id,crypto.randomUUID());
  await db.batch(Array.from({length:999},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'failed',?)").bind('cap-'+i,capped.id,'cap-'+i,Date.now())));
  await finish(db,pending,false);await assert.rejects(()=>reserve(db,capped.id,crypto.randomUUID()),'1,000 generations a day across the service');await db.prepare("DELETE FROM jobs WHERE id LIKE 'cap-%'").run();pass();

@@ -9,8 +9,8 @@ import {CoffeeCup} from './coffee-cups';
  *  everywhere; annual is half the monthly price and is what the menu opens on. */
 const FEATURES:Record<TierId,string[]>={
  espresso:[`${launch.credits} AI diagrams for the first ${launch.accounts.toLocaleString()} to sign up`,'Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Play, share and download, with our badge'],
- latte:[`${tiers.latte.credits} AI diagrams a month`,'Unlimited studio editing','Every download and video, no badge','Everything in Espresso'],
- affogato:[`${tiers.affogato.credits} AI diagrams a month`,`Code diff on up to ${tiers.affogato.repos} GitHub repositories: the diagram keeps up with every push`,'PR architecture comments, drift alerts, rules and a time-lapse changelog','Everything in Latte'],
+ latte:[`${tiers.latte.credits} AI diagrams a month`,`${tiers.latte.parallel} diagrams at once in studio tabs`,'Unlimited studio editing','Every download and video, no badge','Everything in Espresso'],
+ affogato:[`${tiers.affogato.credits} AI diagrams a month`,`${tiers.affogato.parallel} diagrams at once in studio tabs`,`Code diff on up to ${tiers.affogato.repos} GitHub repositories: the diagram keeps up with every push`,'PR architecture comments, drift alerts, rules and a time-lapse changelog','Everything in Latte'],
 };
 export const RULES=['One credit is one AI diagram. Instant imports never use one.','A failed diagram gives the credit back.','Credits refresh every month and don’t carry over.',`Cancel any time. Annual is ${annualSaving('latte')}% off.`];
 export type MenuAction=(tier:TierId,interval:Interval)=>void;

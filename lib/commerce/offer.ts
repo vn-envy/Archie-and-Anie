@@ -4,10 +4,11 @@
  *  One price in US dollars everywhere, no regional prices. Annual is half the monthly price,
  *  billed once a year. What a customer is charged is set on the Dodo product, and a payment is
  *  matched by product, never amount. `year` is the yearly total. */
+/** `parallel` is how many diagrams a plan can have open as studio tabs, and so drawing at once. */
 export const tiers={
- espresso:{name:'Espresso',line:'A quick shot, on us',credits:0,edit:false,badge:true,repos:0,usd:{month:0,year:0}},
- latte:{name:'Latte',line:'Smooth, every day',credits:25,edit:true,badge:false,repos:0,usd:{month:9.99,year:59.88}},
- affogato:{name:'Affogato',line:'The good stuff, with code on top',credits:100,edit:true,badge:false,repos:3,usd:{month:19.99,year:119.88}},
+ espresso:{name:'Espresso',line:'A quick shot, on us',credits:0,edit:false,badge:true,repos:0,parallel:1,usd:{month:0,year:0}},
+ latte:{name:'Latte',line:'Smooth, every day',credits:25,edit:true,badge:false,repos:0,parallel:3,usd:{month:9.99,year:59.88}},
+ affogato:{name:'Affogato',line:'The good stuff, with code on top',credits:100,edit:true,badge:false,repos:3,parallel:5,usd:{month:19.99,year:119.88}},
 } as const;
 export type TierId=keyof typeof tiers;
 export type PaidTier=Exclude<TierId,'espresso'>;

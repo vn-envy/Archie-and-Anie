@@ -79,7 +79,9 @@ export async function creditSummary(db:D1Database,id:string){
  const remaining=Math.max(0,row?.balance||0);
  return {balance:remaining,expires:remaining&&row?.expires&&row.expires<253402300799000?row.expires:null};
 }
-export async function reserve(db:D1Database,wallet:string,requestId:unknown){
+/** Reserves a credit for one generation. `parallel` is how many may be drawing at once for this wallet (the
+ *  plan's studio tabs); the count is checked inside the same insert, so parallel requests cannot race past it. */
+export async function reserve(db:D1Database,wallet:string,requestId:unknown,parallel=1){
  if(typeof requestId!=='string'||!/^[-a-f0-9]{36}$/.test(requestId))throw new HttpError(400,'A valid generation request ID is required.');
  await expireReservations(db);const id=crypto.randomUUID(),now=Date.now();await topUp(db,wallet,now);
  // A single conditional insert still serializes spend and concurrency checks in D1. It now also
@@ -90,12 +92,12 @@ export async function reserve(db:D1Database,wallet:string,requestId:unknown){
  WHERE w.id=? AND w.blocked=0
  AND g.expires>${at(now)}
  AND g.credits>(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete'))
- AND NOT EXISTS(SELECT 1 FROM jobs WHERE wallet_id=w.id AND status='reserved')
+ AND (SELECT COUNT(*) FROM jobs WHERE wallet_id=w.id AND status='reserved')<?
  AND NOT EXISTS(SELECT 1 FROM jobs WHERE wallet_id=w.id AND request_id=?)
  AND (SELECT COUNT(*) FROM jobs WHERE created_at>?)<1000
  ORDER BY g.expires,g.created_at LIMIT 1
- RETURNING id`).bind(id,requestId,now,wallet,requestId,now-86400000).first<{id:string}>();
- if(!row)throw new HttpError(409,'No available credit, a request is already in progress, or the service is at its daily safety limit. Repeated requests are not charged again.');return id;
+ RETURNING id`).bind(id,requestId,now,wallet,Math.max(1,Math.floor(parallel)),requestId,now-86400000).first<{id:string}>();
+ if(!row)throw new HttpError(409,'No available credit, your plan’s diagrams are all drawing, or the service is at its daily safety limit. Repeated requests are not charged again.');return id;
 }
 /** Whether a job was drawn from no grant (the retired one-free-run launch offer). */
 export async function wasFree(db:D1Database,id:string){

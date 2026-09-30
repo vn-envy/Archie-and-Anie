@@ -62,9 +62,9 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
    {stage==='success'?<div className="upg-success">
     <span className="upg-success-mark" aria-hidden="true"><PartyPopper size={26}/></span>
     <DialogTitle className="upg-title">Welcome to {tiers[tier].name}</DialogTitle>
-    <DialogDescription className="upg-lede">{intent==='edit'||intent==='add'?'Editing is unlocked. Your canvas is exactly where you left it.':intent==='customize'?'Look and playback are unlocked.':intent==='badge'?'Downloads and videos now leave without the badge.':'Everything in your plan is ready.'} {tiers[tier].credits} AI diagrams are in your account.</DialogDescription>
+    <DialogDescription className="upg-lede">{intent==='edit'||intent==='add'?'Editing is unlocked. Your canvas is exactly where you left it.':intent==='customize'?'Look and playback are unlocked.':intent==='tabs'||intent==='more-tabs'?`Up to ${tiers[tier].parallel} diagrams can now draw side by side.`:intent==='badge'?'Downloads and videos now leave without the badge.':'Everything in your plan is ready.'} {tiers[tier].credits} AI diagrams are in your account.</DialogDescription>
     <ul className="upg-list is-center">{planHighlights[tier].slice(0,3).map(h=><li key={h}><Check size={15} aria-hidden="true"/>{h}</li>)}</ul>
-    <button className="upg-primary" autoFocus onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>{intent==='edit'?'Start editing':intent==='add'?'Add a component':intent==='customize'?'Open settings':'Back to my diagram'}</button>
+    <button className="upg-primary" autoFocus onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>{intent==='edit'?'Start editing':intent==='add'?'Add a component':intent==='customize'?'Open settings':intent==='tabs'||intent==='more-tabs'?'Open a new tab':'Back to my diagram'}</button>
    </div>:<div className="upg-grid">
     <section className="upg-pitch">
      <span className="upg-eyebrow"><Lock size={12} aria-hidden="true"/>{info.eyebrow} · {tiers[info.tier].name}</span>
@@ -84,10 +84,10 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
      </div>:<>
       <div className="upg-interval" role="radiogroup" aria-label="Billing">{(['year','month'] as Interval[]).map(i=><button key={i} role="radio" aria-checked={billing===i} onClick={()=>setBilling(i)}>{i==='month'?'Monthly':<>Annual <em>Save {annualSaving(tier)}%</em></>}</button>)}</div>
       <div className="upg-plans" role="radiogroup" aria-label="Plan">{(['latte','affogato'] as PaidTier[]).map(t=>{const locked=rank(t)<rank(info.tier),mine=rank(current)>=rank(t);return <button key={t} role="radio" aria-checked={tier===t} disabled={locked||mine} className="upg-plan" onClick={()=>setTier(t)}>
-       <span className="upg-plan-head"><strong>{tiers[t].name}</strong>{t===info.tier&&!mine&&<small className="upg-tag">{intent==='repos'?'Needed':'Recommended'}</small>}{mine&&<small className="upg-tag is-muted">Current</small>}</span>
+       <span className="upg-plan-head"><strong>{tiers[t].name}</strong>{t===info.tier&&!mine&&<small className="upg-tag">{intent==='repos'||intent==='more-tabs'?'Needed':'Recommended'}</small>}{mine&&<small className="upg-tag is-muted">Current</small>}</span>
        <span className="upg-price">{billing==='year'&&<s>{usd(tiers[t].usd.month)}</s>}<b>{usd(perMonth(t,billing))}</b><span>/month{billing==='year'?` · billed ${usd(tiers[t].usd.year)} yearly`:''}</span></span>
        <span className="upg-plan-line">{`${tiers[t].credits} AI diagrams at ${usd(perDiagram(t,billing))} each · `}{t==='latte'?'full editing · no badge':`code sync on ${tiers.affogato.repos} repos`}</span>
-       {locked&&<span className="upg-plan-line is-note">Code sync needs Affogato.</span>}
+       {locked&&<span className="upg-plan-line is-note">{intent==='more-tabs'?`${tiers.affogato.parallel} tabs need Affogato.`:'Code sync needs Affogato.'}</span>}
       </button>;})}</div>
       {error&&<p className="upg-error" role="alert">{error}</p>}
       {!ready?<p className="upg-note">Plans open soon. Everything in Espresso stays free until then.</p>
