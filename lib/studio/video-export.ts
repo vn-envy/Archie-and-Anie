@@ -4,7 +4,7 @@ import type {ComponentPalette} from '../architecture/render';
 import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
-import {soundtrack,type CueEvent} from './story-sound';
+import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
 import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
@@ -229,9 +229,10 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
    }
    const t=performance.now();await encoder.flush();waitMs+=performance.now()-t;if(failure)throw failure;
   }finally{held?.close();if(encoder.state!=='closed')encoder.close();}
-  // The soundtrack: the title card's riser, then every cue the story fired, synthesized offline on the video clock.
-  // A browser that cannot encode audio still gets its video.
-  const audio=o.sound===false?null:await soundtrack([...(r.line.segments[0]?.kind==='title'?[{cue:'reveal' as const,at:.15,n:0}]:[]),...r.cues],r.frames/fps).then(b=>b&&encodeAudio(b)).catch(()=>null);
+  // The soundtrack: the reveal opening just as the title card hands over to the diagram, then every cue the story
+  // fired, rendered offline on the video clock. A browser that cannot encode audio still gets its video.
+  const title=r.line.segments[0]?.kind==='title'?r.line.segments[0]:null;
+  const audio=o.sound===false?null:await soundtrack([...(title?[{cue:'reveal' as const,at:title.end-REVEAL_OPEN,n:0}]:[]),...r.cues],r.frames/fps).then(b=>b&&encodeAudio(b)).catch(()=>null);
   const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},...(audio?{audio:{codec:audio.codec,numberOfChannels:2,sampleRate:audio.sampleRate}}:{}),fastStart:'in-memory',firstTimestampBehavior:'offset'});
   videoChunks.forEach(c=>muxer.addVideoChunk(c.chunk,c.meta));audio?.chunks.forEach(c=>muxer.addAudioChunk(c.chunk,c.meta));
   muxer.finalize();progress(1);
