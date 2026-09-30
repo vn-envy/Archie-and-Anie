@@ -133,23 +133,25 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         if (line) { let last = line; while (last.length > 1 && measure(last, size, weight, family) > max) last = last.slice(0, -1); out.push(last === line ? line : last.trimEnd() + '…'); }
         return out;
     }
-    // Caption card, in on-screen pixels (the group is scaled into diagram units every frame).
-    const W = 292, P = 14;
+    // Caption box, in on-screen pixels (the group is scaled into diagram units every frame). It is drawn the way the
+    // diagram draws itself: a leader runs out of the component like an edge, then the outline traces from that port.
+    const W = 272, P = 14;
     const cap = make('g', { class: 'journey-caption', opacity: 0 }, layer);
-    const shade = make('rect', { x: 1, y: 3, width: W - 2, rx: 12, fill: '#000', 'fill-opacity': config.dark ? .28 : .06 }, cap);
-    const plate = make('rect', { width: W, rx: 12, fill: surface, 'fill-opacity': .95, 'stroke-width': 1 }, cap);
-    const band = make('rect', { x: 1, width: W - 2, height: 19, opacity: 0 }, cap), bar = make('rect', { x: 0, width: 2, height: 19, rx: 1, opacity: 0 }, cap);
-    const sweep = make('rect', { width: W, rx: 12, fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', pathLength: 100, 'stroke-dasharray': '14 86', opacity: 0 }, cap);
-    const eyebrow = make('text', { x: P, y: P + 9 }, cap), stepText = make('tspan', {}, eyebrow), contextText = make('tspan', { dx: 8 }, eyebrow);
-    font(eyebrow, mono, 10, 500, 1); contextText.setAttribute('fill', muted); contextText.setAttribute('letter-spacing', '0');
-    const status = make('g', { transform: `translate(${W - P - 5} ${P + 5.5})` }, cap);
+    const plate = make('rect', { rx: 2, fill: surface, 'fill-opacity': 0 }, cap);
+    const edges2 = [0, 1].map(() => make('path', { fill: 'none', 'stroke-width': 1.2, 'stroke-linejoin': 'miter', pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1 }, cap));
+    const eyebrow = make('text', { x: P, y: P + 9 }, cap);
+    font(eyebrow, mono, 10, 500, 1);
+    const status = make('g', {}, cap);
     const spinner = make('path', { d: 'M0 -4.5A4.5 4.5 0 1 1 -4.5 0', fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, status);
     const check = make('path', { d: 'M-4 .2 -1.3 2.9 4 -2.7', fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, status);
-    const title = make('text', { fill: ink }, cap), body = make('text', { fill: muted }, cap), caret = make('rect', { width: 1.6, height: 14, rx: .8, opacity: 0 }, cap);
-    font(title, sans, 15, 600); font(body, sans, 13, 400);
+    const body = make('text', { fill: ink }, cap), caret = make('rect', { width: 1.6, height: 14, rx: .8, opacity: 0 }, cap);
+    font(body, sans, 13, 400);
+    // The leader lives in diagram units, like the edges it echoes, with a port dot at each end.
+    const leader = make('path', { fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1, opacity: 0 }, layer);
+    const portA = make('circle', { r: 3, opacity: 0 }, layer), portB = make('circle', { r: 3, opacity: 0 }, layer);
     // The connection's name rides with the packet: it decodes as it leaves and turns into a check on arrival.
     const payload = make('g', { class: 'journey-payload', opacity: 0 }, layer);
-    const payPlate = make('rect', { height: 22, rx: 7, fill: surface, 'fill-opacity': .95, 'stroke-width': 1 }, payload);
+    const payPlate = make('rect', { height: 22, rx: 2, fill: surface, 'fill-opacity': .95, 'stroke-width': 1 }, payload);
     const payText = make('text', { x: 9, y: 15 }, payload), payStatus = make('g', {}, payload);
     font(payText, mono, 11, 500);
     const paySpin = make('path', { d: 'M0 -4A4 4 0 1 1 -4 0', fill: 'none', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, payStatus);
@@ -163,7 +165,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         const host = nodeEls.get(id); if (!host) return;
         const label = String(j + 1).padStart(2, '0'), w = 40;
         const tag = make('g', { class: 'journey-step-tag', transform: 'translate(0 -94)', opacity: 0, 'pointer-events': 'none', 'aria-hidden': 'true' }, host);
-        make('rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 9, fill: surface, 'fill-opacity': .9, stroke: nodes.get(id)?.accent || brand, 'stroke-opacity': .35 }, tag);
+        make('rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 2, fill: surface, 'fill-opacity': .9, stroke: nodes.get(id)?.accent || brand, 'stroke-opacity': .35 }, tag);
         const t = make('text', { x: -w / 2 + 8, y: 3.6, fill: muted }, tag); font(t, mono, 10, 500, .5); t.textContent = label;
         make('path', { d: `M${w / 2 - 15} .3l2.4 2.5 4.6 -5`, fill: 'none', stroke: nodes.get(id)?.accent || brand, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, tag);
         tags.set(id, tag);
@@ -175,47 +177,61 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     host.appendChild(live);
     let inspected = '', focused = '', clearHover = 0;
     // Caption state for the component on show.
-    let capKey = '', capLines: SVGElement[] = [], capText: string[] = [], capTotal = 0, capHeight = 0, capSide = 0, capFull = false, capAccent = brand, capRate = 60, payFor = '', payLabel = '', payWidth = 0;
+    let capKey = '', capLines: SVGElement[] = [], capText: string[] = [], capTotal = 0, capWidth = W, capHeight = 0, capSide = 0, capFull = false, capAccent = brand, capRate = 60, payFor = '', payLabel = '', payWidth = 0;
     function clear(e: Element) { while (e.firstChild) (e.firstChild as Element).remove(); }
+    /** Only what the step does: the step number, then the description. The component names itself on the canvas. */
     function compose(detail: PlayerConfig['nodes'][number], i: number, inspect: boolean) {
-        const incoming = !inspect && i > 0 ? tour[i - 1] : null, max = W - P * 2;
+        const max = W - P * 2;
         capAccent = detail.accent || brand;
-        stepText.textContent = inspect ? 'COMPONENT' : `${String(i + 1).padStart(2, '0')} / ${String(sequence.length).padStart(2, '0')}`;
-        stepText.setAttribute('fill', capAccent);
-        const room = max - measure(stepText.textContent, 10, 500, mono) - 24;
-        let context = incoming?.label ? `← ${incoming.label}` : !inspect && i === 0 ? 'start' : '';
-        while (context.length > 2 && measure(context, 10, 500, mono) > room) context = context.slice(0, -2) + '…';
-        contextText.textContent = context;
-        clear(title); clear(body);
-        const heading = wrap(detail.label, max, 15, 600, sans, 2), prose = wrap(detail.description || '', max, 13, 400, sans, 7);
-        let y = P + 9 + 23;
-        heading.forEach((line, j) => { const s = make('tspan', { x: P, y: y + j * 19 }, title); s.textContent = line; });
-        y += (heading.length - 1) * 19 + (prose.length ? 22 : 0);
-        capLines = prose.map((_, j) => make('tspan', { x: P, y: y + j * 19 }, body));
+        eyebrow.textContent = inspect ? '' : `${String(i + 1).padStart(2, '0')} / ${String(sequence.length).padStart(2, '0')}`;
+        eyebrow.setAttribute('fill', capAccent);
+        clear(body);
+        const prose = wrap(detail.description || detail.label, max, 13, 400, sans, 7), top = inspect ? P + 13 : P + 9 + 22;
+        capLines = prose.map((_, j) => make('tspan', { x: P, y: top + j * 19 }, body));
         capText = prose; capTotal = prose.reduce((n, l) => n + l.length, 0);
-        capHeight = (prose.length ? y + (prose.length - 1) * 19 : y) + P + 1;
-        [shade, plate, sweep].forEach(r => r.setAttribute('height', String(capHeight)));
-        plate.setAttribute('stroke', capAccent); plate.setAttribute('stroke-opacity', '.3'); sweep.setAttribute('stroke', capAccent);
-        band.setAttribute('fill', capAccent); bar.setAttribute('fill', capAccent); caret.setAttribute('fill', capAccent);
-        spinner.setAttribute('stroke', capAccent); check.setAttribute('stroke', capAccent);
+        // The box hugs its text, so short steps get short boxes.
+        capWidth = Math.max(inspect ? 120 : 150, Math.min(W, Math.ceil(Math.max(0, ...prose.map(l => measure(l, 13, 400, sans)))) + P * 2 + 4));
+        capHeight = top + (prose.length - 1) * 19 + P - 1;
+        plate.setAttribute('width', String(capWidth)); plate.setAttribute('height', String(capHeight));
+        status.setAttribute('transform', `translate(${capWidth - P - 4} ${P + 5.5})`);
+        edges2.forEach(e => e.setAttribute('stroke', capAccent));
+        [leader, portA, portB].forEach(e => { e.setAttribute(e === leader ? 'stroke' : 'fill', capAccent); });
+        caret.setAttribute('fill', capAccent); spinner.setAttribute('stroke', capAccent); check.setAttribute('stroke', capAccent);
         // Typing finishes within about half the dwell, however long the description is.
         capRate = Math.max(55, capTotal / Math.max(.8, detail.dwell * .5));
         capFull = false;
     }
-    /** Beside the component where it is clearest: right, left, above or below, judged where the card would really land
-     *  (pulled inside the frame), so it never covers the component it describes and avoids the story's next stop. */
-    function spots(detail: PlayerConfig['nodes'][number], w: number, h: number) { return [[detail.x + 118, detail.y - 72], [detail.x - 118 - w, detail.y - 72], [detail.x - w / 2, detail.y - 90 - h], [detail.x - w / 2, detail.y + 166]].map(([x, y]) => inside(x, y, w, h, Math.max(1e-6, w / W))); }
-    function inside(x: number, y: number, w: number, h: number, u: number) { return [clamp(x, view[0] + 10 * u, view[0] + view[2] - 10 * u - w), clamp(y, view[1] + 10 * u, view[1] + view[3] - 10 * u - h)]; }
+    /** Straight out from the component: level with it to the right or left, or centred above or below, so the leader
+     *  is one clean line. Returns the box, the leader's two ends (units) and the port on the box (box pixels). */
+    function place(detail: PlayerConfig['nodes'][number], j: number, s: number) {
+        const w = capWidth * s, h = capHeight * s, gap = 30 * s, m = 10 * s, vx = view[0] + m, vy = view[1] + m, vw = view[0] + view[2] - m, vh = view[1] + view[3] - m;
+        if (j < 2) {
+            const x = j === 0 ? detail.x + 104 + gap : detail.x - 104 - gap - w, y = clamp(detail.y - 4 - h / 2, vy, Math.max(vy, vh - h));
+            const ly = clamp(detail.y - 4, y + 12 * s, y + h - 12 * s), from = detail.x + (j === 0 ? 104 : -104), to = j === 0 ? x : x + w;
+            return { x, y, w, h, a: [from, ly], b: [to, ly], port: [j === 0 ? 0 : capWidth, (ly - y) / s], side: j };
+        }
+        const x = clamp(detail.x - w / 2, vx, Math.max(vx, vw - w)), y = j === 2 ? detail.y - 84 - gap - h : detail.y + 160 + gap;
+        const lx = clamp(detail.x, x + 12 * s, x + w - 12 * s);
+        return { x, y, w, h, a: [lx, j === 2 ? detail.y - 84 : detail.y + 160], b: [lx, j === 2 ? y + h : y], port: [(lx - x) / s, j === 2 ? capHeight : 0], side: j };
+    }
+    /** The clearest side: inside the frame, off the component itself and away from the story's next stop. */
     function side(detail: PlayerConfig['nodes'][number], s: number, next?: string) {
-        const w = W * s, h = capHeight * s;
-        const cover = (x: number, y: number, n: PlayerConfig['nodes'][number]) => Math.max(0, Math.min(x + w, n.x + 108) - Math.max(x, n.x - 108)) * Math.max(0, Math.min(y + h, n.y + 156) - Math.max(y, n.y - 78));
         let best = 0, low = Infinity;
-        spots(detail, w, h).forEach(([x, y], j) => {
-            let score = j * 40 * s * s;
-            nodes.forEach(n => { if (nodeEls.get(n.id)?.style.opacity === '0') return; score += cover(x, y, n) * (n.id === detail.id ? 6 : n.id === next ? 2 : 1); });
+        for (let j = 0; j < 4; j++) {
+            const r = place(detail, j, s);
+            const outside = Math.max(0, view[0] - r.x) + Math.max(0, r.x + r.w - view[0] - view[2]) + Math.max(0, view[1] - r.y) + Math.max(0, r.y + r.h - view[1] - view[3]);
+            let score = j * 30 * s * s + outside * (r.w + r.h) * 4;
+            nodes.forEach(n => { if (nodeEls.get(n.id)?.style.opacity === '0') return; const c = Math.max(0, Math.min(r.x + r.w, n.x + 108) - Math.max(r.x, n.x - 108)) * Math.max(0, Math.min(r.y + r.h, n.y + 156) - Math.max(r.y, n.y - 78)); score += c * (n.id === detail.id ? 6 : n.id === next ? 2 : 1); });
             if (score < low) { low = score; best = j; }
-        });
+        }
         return best;
+    }
+    /** Two halves of the outline, from the leader's port round to the opposite side, so the box traces itself. */
+    function outline(r: ReturnType<typeof place>) {
+        const w = capWidth, h = capHeight, [px, py] = r.port;
+        const halves = r.side === 0 ? [`M0 ${py}V0H${w}V${py}`, `M0 ${py}V${h}H${w}V${py}`] : r.side === 1 ? [`M${w} ${py}V0H0V${py}`, `M${w} ${py}V${h}H0V${py}`]
+            : r.side === 2 ? [`M${px} ${h}H0V0H${px}`, `M${px} ${h}H${w}V0H${px}`] : [`M${px} 0H0V${h}H${px}`, `M${px} 0H${w}V${h}H${px}`];
+        edges2.forEach((e, k) => { if (e.getAttribute('d') !== halves[k]) e.setAttribute('d', halves[k]); });
     }
     const units = () => { const r = svg.getBoundingClientRect(), k = Math.min(r.width / view[2], r.height / view[3]); return k > 0 && Number.isFinite(k) ? 1 / k : view[2] / 1000; };
     const scramble = '#*+=/\\<>%&$@';
@@ -359,9 +375,10 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         paintTime = time;
         const previewId = focused || inspected, detail = nodes.get(previewId) || node, u = units(), s = u * textScale;
         const fit = (x: number, y: number, w: number, h: number) => [clamp(x, view[0] + 10 * u, view[0] + view[2] - 10 * u - w), clamp(y, view[1] + 10 * u, view[1] + view[3] - 10 * u - h)];
-        // Caption: arrives just after its component, types its description, and steps aside as the packet leaves.
-        const leaving = connect ? clamp((time - t.read) / .45, 0, 1) : 0;
-        const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !!t && time - t.start > .12 && leaving < 1));
+        // Caption: a leader runs out of the component, the box outline traces from its port, then the step types in.
+        // Leaving, it un-draws in reverse as the packet sets off. Hover, pause and reduced motion draw it whole.
+        const leaving = connect ? clamp((time - t.read) / .5, 0, 1) : 0;
+        const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !!t && time - t.start > .08 && leaving < 1));
         nodeEls.forEach((el, nid) => el.classList.toggle('journey-detail-target', show && !!previewId && nid === detail?.id));
         if (show && detail) {
             const key = `${previewId ? 'inspect' : i}:${detail.id}`;
@@ -369,35 +386,42 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
                 capKey = key; compose(detail, i, !!previewId); capSide = side(detail, s, previewId ? undefined : sequence[i + 1]);
                 if (!previewId && (playing || scripted)) live.textContent = `Step ${i + 1} of ${sequence.length}. ${detail.label}. ${detail.description}`;
             }
-            // Hovering, pausing, stepping by hand and reduced motion show the whole caption at once; once whole it stays whole.
             if (previewId || still() || (!playing && !scripted)) capFull = true;
-            const since = time - t.start - .35, typed = capFull ? capTotal : clamp(Math.floor(since * capRate), 0, capTotal), typing = typed < capTotal;
-            const doneFor = capFull ? 9 : since - capTotal / capRate;
+            const inOut = (x: number) => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2, seg = (v: number, a: number, b: number) => clamp((v - a) / (b - a), 0, 1);
+            const built = capFull ? 9 : time - t.start, since = built - .9;
+            const lead = inOut(seg(built, .1, .4)) * (1 - inOut(seg(leaving, .55, 1))), edge = inOut(seg(built, .34, .84)) * (1 - inOut(seg(leaving, .2, .7)));
+            const fill = seg(built, .5, .9) * (1 - seg(leaving, .15, .6)), words = seg(built, .7, .9) * (1 - seg(leaving, 0, .3));
+            const r = place(detail, capSide, s);
+            outline(r);
+            cap.setAttribute('transform', `translate(${r.x.toFixed(2)} ${r.y.toFixed(2)}) scale(${s.toFixed(4)})`);
+            cap.setAttribute('opacity', '1');
+            edges2.forEach(e => e.setAttribute('stroke-dashoffset', (1 - edge).toFixed(4)));
+            plate.setAttribute('fill-opacity', (.94 * fill).toFixed(3));
+            leader.setAttribute('d', `M${r.a[0].toFixed(2)} ${r.a[1].toFixed(2)}L${r.b[0].toFixed(2)} ${r.b[1].toFixed(2)}`);
+            leader.setAttribute('stroke-width', (1.4 * s).toFixed(3)); leader.setAttribute('stroke-dashoffset', (1 - lead).toFixed(4)); leader.setAttribute('opacity', lead > 0 ? '.75' : '0');
+            portA.setAttribute('cx', r.a[0].toFixed(2)); portA.setAttribute('cy', r.a[1].toFixed(2)); portB.setAttribute('cx', r.b[0].toFixed(2)); portB.setAttribute('cy', r.b[1].toFixed(2));
+            portA.setAttribute('r', (2.6 * s).toFixed(2)); portB.setAttribute('r', (2.6 * s).toFixed(2));
+            portA.setAttribute('opacity', lead > 0 ? '1' : '0'); portB.setAttribute('opacity', lead >= .98 ? '1' : '0');
+            const typed = capFull ? capTotal : clamp(Math.floor(since * capRate), 0, capTotal), typing = typed < capTotal, doneFor = capFull ? 9 : since - capTotal / capRate;
             let left = typed, line = -1, lineText = '';
             capLines.forEach((el, j) => { const shown = capText[j].slice(0, Math.max(0, left)); left -= capText[j].length; if (el.textContent !== shown) el.textContent = shown; if (line < 0 && shown.length < capText[j].length) { line = j; lineText = shown; } });
             if (line < 0) { line = capLines.length - 1; lineText = capText[line] || ''; }
-            const lineY = capLines.length ? Number(capLines[line].getAttribute('y')) : P + 32, glow = typing ? 1 : clamp(1 - doneFor / .6, 0, 1);
-            band.setAttribute('y', String(lineY - 14)); bar.setAttribute('y', String(lineY - 14));
-            band.setAttribute('opacity', (.09 * glow).toFixed(3)); bar.setAttribute('opacity', glow.toFixed(3));
-            sweep.setAttribute('opacity', (.85 * glow).toFixed(3)); sweep.setAttribute('stroke-dashoffset', (-(time * 55) % 100).toFixed(2));
+            const lineY = capLines.length ? Number(capLines[line].getAttribute('y')) : P + 31;
+            [eyebrow, body, status].forEach(e => e.setAttribute('opacity', words.toFixed(3)));
             const blink = typing || (doneFor < 1.2 && Math.floor(doneFor * 2.6) % 2 === 0);
-            caret.setAttribute('opacity', capLines.length && blink && !capFull ? '1' : '0');
+            caret.setAttribute('opacity', capLines.length && blink && !capFull && words > .5 ? '1' : '0');
             caret.setAttribute('x', String(P + measure(lineText, 13, 400, sans) + 1.5)); caret.setAttribute('y', String(lineY - 11));
-            status.setAttribute('opacity', previewId ? '0' : '1');
+            if (previewId) status.setAttribute('opacity', '0');
             spinner.setAttribute('opacity', typing ? '1' : '0'); check.setAttribute('opacity', typing ? '0' : '1');
             spinner.setAttribute('transform', `rotate(${((time * 400) % 360).toFixed(1)})`);
-            const [x, y] = spots(detail, W * s, capHeight * s)[capSide];
-            const appear = previewId || still() ? 1 : 1 - (1 - clamp((time - t.start - .12) / .3, 0, 1)) ** 3;
-            cap.setAttribute('transform', `translate(${x.toFixed(2)} ${(y + (1 - appear) * 6 * s).toFixed(2)}) scale(${s.toFixed(4)})`);
-            cap.setAttribute('opacity', (appear * (1 - leaving)).toFixed(3));
-        } else { cap.setAttribute('opacity', '0'); capKey = ''; }
+        } else { cap.setAttribute('opacity', '0'); [leader, portA, portB].forEach(e => e.setAttribute('opacity', '0')); capKey = ''; }
         // Payload: the connection's name leaves with the packet, decoding as it goes, and lands with a check.
         let pay: { edge: PlayerConfig['edges'][number]; k: number; at: { x: number; y: number }; alpha: number } | null = null;
         if (mode !== 'compose' && !still() && !complete && t) {
             if (connect && current && point) { const k = clamp((time - t.read) / 1.3, 0, 1); pay = { edge: current, k, at: point, alpha: clamp(k / .08, 0, 1) }; }
-            else if (i > 0 && time - t.start < .75) {
+            else if (i > 0 && time - t.start < .35) {
                 const prev = tour[i - 1], prevPath = prev && svg.querySelector<SVGPathElement>(`#edge-${CSS.escape(prev.id)}`);
-                if (prevPath) pay = { edge: prev, k: 1, at: prevPath.getPointAtLength(prevPath.getTotalLength()), alpha: 1 - clamp((time - t.start - .45) / .3, 0, 1) };
+                if (prevPath) pay = { edge: prev, k: 1, at: prevPath.getPointAtLength(prevPath.getTotalLength()), alpha: 1 - clamp((time - t.start - .1) / .25, 0, 1) };
             }
         }
         if (pay && pay.edge.label && pay.alpha > 0) {
