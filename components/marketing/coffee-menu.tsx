@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import {Check,Minus} from 'lucide-react';
 import {tiers,launch,offer,perMonth,perDiagram,annualSaving,usd,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {comparison,checked} from '@/lib/commerce/compare';
@@ -33,28 +33,29 @@ export function CoffeeMenu({current,onChoose,busy,compact}:{current?:TierId;onCh
  </div>;
 }
 
-/** How a cup compares with its two closest alternatives, as their own pricing pages list them. */
-export function PriceCompare(){
+/** The FAQ's Compare tab: price, allowance, cost per AI diagram (with a small bar, so cost reads at
+ *  a glance) and the two features buyers ask about, against the two closest alternatives as their
+ *  own pricing pages list them. */
+export function CompareTable(){
  const [tier,setTier]=useState<PaidTier>('latte');
  const {ours,others}=comparison(tier),all=[ours,...others],max=Math.max(...all.map(x=>x.each));
- const yes=(v:boolean|null,label='Not listed')=>v?<span className="cmp-yes"><Check size={15} aria-hidden="true"/>Yes</span>:<span className="cmp-no"><Minus size={14} aria-hidden="true"/>{v===false?'Affogato':label}</span>;
- return <section className="price-compare" aria-labelledby="cmp-title">
-  <div className="cmp-head"><div><p className="coffee-line">How it compares</p><h3 id="cmp-title">More diagram for the dollar</h3></div>
-   <div className="coffee-interval" role="group" aria-label="Compare plan">{(['latte','affogato'] as PaidTier[]).map(t=><button type="button" key={t} aria-pressed={tier===t} onClick={()=>setTier(t)}>{tiers[t].name}</button>)}</div></div>
-  <div className="cmp-bars" role="img" aria-label={`Cost per AI diagram on annual billing: ${all.map(x=>`${x.name} ${usd(x.each)}${x.unit==='AI credits'?' per credit':''}`).join(', ')}`}>
-   {all.map(x=><div key={x.name} className={`cmp-bar${x===ours?' is-ours':''}`}><span className="cmp-bar-name">{x.name}<small>{x.plan}</small></span><span className="cmp-bar-track"><span style={{width:`${Math.max(6,x.each/max*100)}%`}}/></span><strong>{usd(x.each)}<small>{x.unit==='AI credits'?' per credit':' per diagram'}</small></strong></div>)}
-  </div>
+ const cell=(x:typeof all[number],body:ReactNode)=><td key={x.name} className={x===ours?'is-ours':''}>{body}</td>;
+ const feature=(v:boolean|null,fallback='Not listed')=>v?<span className="cmp-yes"><Check size={15} aria-hidden="true"/>Yes</span>:<span className="cmp-no"><Minus size={14} aria-hidden="true"/>{fallback}</span>;
+ return <div className="faq-compare">
+  <div className="coffee-interval" role="group" aria-label="Compare plan">{(['latte','affogato'] as PaidTier[]).map(t=><button type="button" key={t} aria-pressed={tier===t} onClick={()=>setTier(t)}>{t==='latte'?'Everyday plans':'Plans with code sync'}</button>)}</div>
   <div className="cmp-table-wrap"><table className="cmp-table">
-   <thead><tr><th scope="col"><span className="sr-only">Feature</span></th>{all.map(x=><th scope="col" key={x.name} className={x===ours?'is-ours':''}>{x.name}<small>{x.plan}</small></th>)}</tr></thead>
+   <thead><tr><th scope="col"><span className="sr-only">Compared</span></th>{all.map(x=><th scope="col" key={x.name} className={x===ours?'is-ours':''}>{x.name}<small>{x.plan}</small></th>)}</tr></thead>
    <tbody>
-    <tr><th scope="row">Billed monthly</th>{all.map(x=><td key={x.name} className={x===ours?'is-ours':''}>{x.monthly===null?<span className="cmp-no">Yearly only</span>:`${usd(x.monthly)}/mo`}</td>)}</tr>
-    <tr><th scope="row">Billed yearly, per month</th>{all.map(x=><td key={x.name} className={x===ours?'is-ours':''}>{usd(x.annual)}/mo{x.perMember?<small> per member</small>:null}</td>)}</tr>
-    <tr><th scope="row">AI allowance a month</th>{all.map(x=><td key={x.name} className={x===ours?'is-ours':''}>{x.allowance} {x.unit}</td>)}</tr>
-    <tr><th scope="row">Cost per AI diagram, yearly</th>{all.map(x=><td key={x.name} className={x===ours?'is-ours':''}><strong>{usd(x.each)}</strong>{x.unit==='AI credits'?<small> per credit</small>:null}</td>)}</tr>
-    <tr><th scope="row">Animated flows, story mode, MP4 and GIF</th>{all.map(x=><td key={x.name} className={x===ours?'is-ours':''}>{yes(x.motion)}</td>)}</tr>
-    <tr><th scope="row">Syncs with your GitHub code</th>{all.map(x=><td key={x.name} className={x===ours?'is-ours':''}>{x===ours&&!x.codeSync?<span className="cmp-no"><Minus size={14} aria-hidden="true"/>With Affogato</span>:yes(x.codeSync)}</td>)}</tr>
+    <tr className="cmp-group"><th scope="rowgroup" colSpan={all.length+1}>Cost</th></tr>
+    <tr><th scope="row">Per month, billed yearly</th>{all.map(x=>cell(x,<>{usd(x.annual)}{x.perMember?<small> per member</small>:null}</>))}</tr>
+    <tr><th scope="row">Per month, billed monthly</th>{all.map(x=>cell(x,x.monthly===null?<span className="cmp-no">Yearly only</span>:usd(x.monthly)))}</tr>
+    <tr><th scope="row">AI each month</th>{all.map(x=>cell(x,`${x.allowance} ${x.unit==='AI credits'?'credits':'diagrams'}`))}</tr>
+    <tr><th scope="row">Cost per AI diagram</th>{all.map(x=>cell(x,<span className="cmp-each"><strong>{usd(x.each)}</strong>{x.unit==='AI credits'?<small> per credit</small>:null}<i aria-hidden="true"><b style={{width:`${Math.max(8,x.each/max*100)}%`}}/></i></span>))}</tr>
+    <tr className="cmp-group"><th scope="rowgroup" colSpan={all.length+1}>Features</th></tr>
+    <tr><th scope="row">Animated flows, story mode, MP4 and GIF</th>{all.map(x=>cell(x,feature(x.motion)))}</tr>
+    <tr><th scope="row">Stays in sync with your GitHub code</th>{all.map(x=>cell(x,x===ours&&!x.codeSync?<span className="cmp-no"><Minus size={14} aria-hidden="true"/>With Affogato</span>:feature(x.codeSync)))}</tr>
    </tbody>
   </table></div>
-  <p className="coffee-region">Competitor figures as listed on <a href={others[0].url} target="_blank" rel="noopener noreferrer">{others[0].name}</a> and <a href={others[1].url} target="_blank" rel="noopener noreferrer">{others[1].name}</a> pricing pages on {checked}. “Not listed” means the pricing page does not mention it. Miro sells AI credits, not diagrams, and prices per member; a diagram can take more than one credit.</p>
- </section>;
+  <p className="cmp-note">As listed on the <a href={others[0].url} target="_blank" rel="noopener noreferrer">{others[0].name}</a> and <a href={others[1].url} target="_blank" rel="noopener noreferrer">{others[1].name}</a> pricing pages on {checked}. “Not listed” means their page does not mention it. Miro sells AI credits, not diagrams, and prices per member.</p>
+ </div>;
 }

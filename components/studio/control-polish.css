@@ -185,3 +185,36 @@
 .studio-settings-advanced[open]{display:flex;flex-direction:column;gap:14px}
 .editor-download-menu{display:inline-flex;align-items:center}
 .studio-aperture{display:flex;flex-direction:column;gap:10px}.studio-aperture-head{display:flex;align-items:baseline;justify-content:space-between;font-size:13px}.studio-aperture-head small{font-size:11px;opacity:.7;font-variant-numeric:tabular-nums}.studio-aperture-scale{display:flex;justify-content:space-between;font-size:10px;opacity:.6}
+/* The rail holds the studio's controls: icons by default, icons and labels when expanded. */
+.editor-instrument-rail{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;transition:flex-basis 220ms cubic-bezier(.23,1,.32,1),width 220ms cubic-bezier(.23,1,.32,1)}
+.editor-instrument-rail::-webkit-scrollbar{display:none}
+.editor-instrument-rail .rail-label,.editor-rail-heading{display:none}
+.editor-rail-top{display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid var(--ed-line);width:100%}
+.editor-rail-brand{display:inline-flex;align-items:center;gap:7px;font:400 18px/1 var(--ed-serif);color:var(--ed-fg);text-decoration:none;white-space:nowrap}
+.editor-rail-brand .aa-logo{width:30px;height:30px}
+.editor-rail-brand>span:not(.aa-mark){display:none}
+.editor-rail-group{display:flex;flex-direction:column;align-items:center;gap:5px}
+.editor-rail-group>.editor-icon,.editor-rail-top>.editor-icon{width:38px;height:38px;border-radius:9px}
+.editor-rail-upgrade{color:var(--ed-accent)!important}
+.editor-instrument-rail.is-open{flex-basis:212px;width:212px;align-items:stretch;padding:10px}
+.editor-instrument-rail.is-open .editor-rail-top{flex-direction:row;justify-content:space-between;padding:0 2px 8px}
+.editor-instrument-rail.is-open .editor-rail-brand>span:not(.aa-mark){display:inline}
+.editor-instrument-rail.is-open .editor-rail-group{align-items:stretch}
+.editor-instrument-rail.is-open .editor-icon:not(.editor-rail-toggle){width:100%!important;height:36px;justify-content:flex-start;gap:10px;padding:0 10px}
+.editor-instrument-rail.is-open .rail-label{display:inline-flex;align-items:center;gap:6px;font:500 13px/1 var(--ed-sans);white-space:nowrap;min-width:0}
+.editor-instrument-rail.is-open .rail-label small{font-weight:400;color:var(--ed-muted);margin-left:2px}
+.editor-instrument-rail.is-open .editor-rail-heading{display:block;padding:10px 10px 2px;font:500 10px/1.4 var(--ed-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ed-muted)}
+.editor-instrument-rail.is-open .editor-rail-divider{width:100%}
+.editor-instrument-rail.is-open .editor-rail-upgrade{background:var(--ed-accent);color:var(--ed-inverse)!important}
+.editor-instrument-rail.is-open .editor-rail-upgrade:hover{background:var(--ed-accent);opacity:.9}
+.editor-instrument-rail.is-open~.editor-library{left:220px}
+@media (max-width:760px){.editor-instrument-rail.is-open{position:absolute;inset:0 auto 0 0;z-index:40;box-shadow:20px 0 60px #0003}.editor-instrument-rail.is-open~.editor-library{left:60px}}
+/* The header keeps the title and Download only. */
+.editor-header{justify-content:space-between}
+.editor-header .editor-document{max-width:min(520px,60%)}
+.editor-instrument-rail.is-open .editor-rail-brand{font-size:15px;min-width:0;overflow:hidden;gap:6px}
+.editor-instrument-rail.is-open .editor-rail-brand .aa-logo{width:26px;height:26px}
+.editor-instrument-rail.is-open .editor-rail-toggle{flex:none}
+.editor-instrument-rail.is-open [data-locked]::after{display:none}
+@media (max-width:760px){.editor-header{flex-wrap:nowrap!important;height:50px;min-height:50px;padding:6px 10px}.editor-header-actions{width:auto!important;flex:none}.editor-header .editor-document{max-width:none;flex:1;min-width:0}}
+@media (max-width:760px){.editor-header{display:flex!important;align-items:center;grid-template-columns:none!important}.editor-header-actions{width:auto!important;margin-left:auto}}

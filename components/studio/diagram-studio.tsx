@@ -1,6 +1,6 @@
 'use client';
 import {memo,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,type ReactNode,type CSSProperties,type MutableRefObject,type PointerEvent as ReactPointerEvent} from 'react';
-import {ArrowDownToLine,ArrowLeft,ArrowRight,Check,Clapperboard,ChevronDown,Copy,FileJson,FolderOpen,FileText,ListTree,Hand,Lock,Palette,Link2,Maximize2,Minus,Moon,MousePointer2,Pause,Play,Plus,Redo2,RotateCcw,Search,Sun,Trash2,Undo2,X} from 'lucide-react';
+import {ArrowDownToLine,ArrowLeft,ArrowRight,Check,Clapperboard,ChevronDown,Copy,FileJson,FolderOpen,FileText,ListTree,Hand,Lock,Palette,Link2,PanelLeftOpen,PanelLeftClose,BookOpen,Waves,Share2,FolderKanban,CircleHelp,Maximize2,Minus,Moon,MousePointer2,Pause,Play,Plus,Redo2,RotateCcw,Search,Sun,Trash2,Undo2,X} from 'lucide-react';
 import {catalog,iconIds,iconGroups,groupLabels,nodeIcon,families,type IconId} from '@/lib/architecture/icon-catalog';
 import {EDGE_KINDS,type Architecture,type Node,type Edge} from '@/lib/architecture/model';
 import {renderSvg,layout,type ComponentPalette} from '@/lib/architecture/render';
@@ -17,11 +17,11 @@ import {Brand} from '@/components/marketing/brand';
 import {EdgeAccent} from '@/components/marketing/v3/edge-accent';
 import {CanvasSettings,type SettingsTab} from './canvas-settings';
 import {StudioControls,StudioSelect,ToolButton,ComponentPicker} from './controls';
-import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
 import {PlanPill,LockedCard} from '@/components/upgrade/locks';
 import {WaitingRoom} from './waiting-room';
+import {StudioTour,TOUR_KEY} from './studio-tour';
 import type {Intent} from '@/lib/commerce/features';
 import './studio.css';
 import './control-polish.css';
@@ -61,6 +61,13 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
  const [mode,setMode]=useState<'compose'|'story'|'flow'>('flow'),[duration,setDuration]=useState(0),[step,setStep]=useState(0),[shareOpen,setShareOpen]=useState(false),[videoOpen,setVideoOpen]=useState(false),[videoPreset,setVideoPreset]=useState<{format:'mp4'|'gif';preset:'16:9'|'1:1'|'4:5'|'9:16'}|undefined>(),[inserting,setInserting]=useState('');
  const [tool,setTool]=useState<'select'|'pan'|'connect'>('select'),[settingsTab,setSettingsTab]=useState<SettingsTab>('canvas');
  const settingsOpener=useRef('editor-settings-toggle');
+ // The rail is icons by default; expanded, it shows labels. Remembered per browser.
+ const [railOpen,setRailOpen]=useState(false),[tourOpen,setTourOpen]=useState(false);
+ useEffect(()=>{const t=setTimeout(()=>{try{setRailOpen(localStorage.getItem('aa-rail-open')==='1');}catch{/* Private mode: collapsed. */}},0);return()=>clearTimeout(t);},[]);
+ // First visit: the tour plays once the studio is on screen, unless a shared or kept project brought them here.
+ useEffect(()=>{if(!active||incomingProject)return;let seen=true;try{seen=localStorage.getItem(TOUR_KEY)==='done';}catch{/* Private mode: no tour. */}if(seen)return;const t=setTimeout(()=>{setPanel('canvas');setTourOpen(true);},800);return()=>clearTimeout(t);},[active,incomingProject]);
+ function endTour(){setTourOpen(false);try{localStorage.setItem(TOUR_KEY,'done');}catch{/* Shows again next visit. */}}
+ function toggleRail(){setRailOpen(open=>{try{localStorage.setItem('aa-rail-open',open?'0':'1');}catch{/* Not remembered. */}return !open;});}
  const shareButton=useRef<HTMLButtonElement>(null),videoButton=useRef<HTMLButtonElement>(null),restoreCanvasFocus=useRef<{type:string;id:string}|null>(null);
  const entry=useRef({active,theme:pageTheme}),importedAppearance=useRef(false);
 
@@ -137,12 +144,9 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
   // everything else (Stories, Reels, Shorts) is vertical.
   setVideoPreset(network==='x'?{format:'mp4',preset:'16:9'}:network==='linkedin'?{format:'mp4',preset:'4:5'}:network==='readme'?{format:'gif',preset:'16:9'}:{format:'mp4',preset:'9:16'});setShareOpen(false);setVideoOpen(true);}}}/>
   <VideoDialog badge={badge} key={videoPreset?`${videoPreset.format}-${videoPreset.preset}`:'default'} initial={videoPreset} open={videoOpen} onOpenChange={v=>{setVideoOpen(v);if(!v)setVideoPreset(undefined);}} project={{...p,presentation:{...p.presentation,mode:mode==='compose'?p.presentation.mode:mode}}} dark={pageTheme==='dark'} triggerRef={videoButton}/>
-  <div className="editor-header"><Brand dark={pageTheme==='dark'}/>
+  <div className="editor-header">
    <div className="editor-document"><Input aria-label="Diagram title" value={a.title} maxLength={100} readOnly={locked} title={locked?'Renaming is part of Latte':undefined} onChange={e=>commit({...p,architecture:{...a,title:e.target.value||'Untitled diagram'}},'title')}/><span className="editor-save-dot" title={saved?'Your canvas':'Unsaved edits — save from Project'} aria-label={saved?'Your canvas':'Unsaved edits'} data-saved={saved}/></div>
-   <label className="editor-mode-menu"><span className="sr-only">Studio mode</span><StudioSelect aria-label="Studio mode" value={mode} onValueChange={value=>changeMode(value as typeof mode)}><option value="compose">{locked?'Edit · Latte':'Edit'}</option><option value="story">Story</option><option value="flow">Full flow</option></StudioSelect></label>
-   <div className="editor-header-actions">
-    {planChip}
-    {/* One Download menu instead of four buttons: the header keeps Play (mode), Share and Project. */}
+   <div className="editor-header-actions" data-tour="download">
     <DropdownMenu><DropdownMenuTrigger asChild><button ref={videoButton} aria-label="Download" className="editor-secondary editor-project-menu editor-download-menu" disabled={exporting||!!drawing.error||!a.nodes.length}><ArrowDownToLine size={14}/><span>Download</span><ChevronDown size={14}/></button></DropdownMenuTrigger><DropdownMenuContent align="end" className={`editor-project-popover ${pageTheme==='dark'?'is-dark':''}`}>
      <DropdownMenuItem onSelect={()=>setVideoOpen(true)}><Clapperboard size={16}/>Video · MP4 or GIF</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>void exportFile('html')}><Play size={16}/>Animation · HTML</DropdownMenuItem>
@@ -150,8 +154,36 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
      <DropdownMenuItem onSelect={()=>void exportFile('svg')}><ArrowDownToLine size={16}/>Vector · SVG</DropdownMenuItem>
      {badge&&<><DropdownMenuSeparator/><DropdownMenuItem onSelect={()=>{gate('badge');}} className="editor-menu-upsell"><Lock size={15}/>Remove the badge<PlanPill/></DropdownMenuItem></>}
     </DropdownMenuContent></DropdownMenu>
-    <Button ref={shareButton} className="editor-primary editor-share-button" disabled={!a.nodes.length||!!drawing.error} onClick={()=>setShareOpen(true)}>Share ↗</Button>
-    <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}><DropdownMenuTrigger asChild><button className="editor-secondary editor-project-menu" aria-label="Project menu"><span>Project</span><ChevronDown size={14}/></button></DropdownMenuTrigger><DropdownMenuContent align="end" className={`editor-project-popover ${pageTheme==='dark'?'is-dark':''}`}>
+    <input type="file" ref={projectInput} hidden accept=".json" onChange={e=>{void openProject(e.target.files?.[0]);e.target.value=''}}/>
+   </div>
+  </div>
+  <div className={`editor-body panel-${panel}`}>
+
+   <nav className={`editor-instrument-rail${railOpen?' is-open':''}`} aria-label="Studio">
+    {/* Everything but the title and Download lives here: icons, with labels when expanded. */}
+    <div className="editor-rail-top"><Brand dark={pageTheme==='dark'} className="brand aa-brand editor-rail-brand"/>
+     <ToolButton className="editor-icon editor-rail-toggle" title={railOpen?'Collapse the panel':'Expand the panel'} aria-label={railOpen?'Collapse the panel':'Expand the panel'} aria-expanded={railOpen} onClick={()=>toggleRail()}>{railOpen?<PanelLeftClose size={18}/>:<PanelLeftOpen size={18}/>}</ToolButton></div>
+    <span className="editor-rail-heading">View</span>
+    <div className="editor-rail-group" data-tour="modes">
+     <ToolButton className="editor-icon" title="Full flow: the whole system moving" aria-label="Full flow" aria-pressed={mode==='flow'} onClick={()=>changeMode('flow')}><Waves size={18}/><span className="rail-label">Full flow</span></ToolButton>
+     <ToolButton className="editor-icon" title="Story: one step at a time" aria-label="Story" aria-pressed={mode==='story'} onClick={()=>changeMode('story')}><BookOpen size={18}/><span className="rail-label">Story</span></ToolButton>
+    </div>
+    <ToolButton className="editor-icon" data-tour="edit" data-locked={locked||undefined} title={locked?'Edit · part of Latte':mode==='compose'?'Select and edit':'Edit this diagram'} aria-label={mode==='compose'?'Select and edit':'Edit'} aria-pressed={tool==='select'&&mode==='compose'} onClick={()=>{setTool('select');changeMode('compose');}}><MousePointer2 size={18}/><span className="rail-label">Edit{locked&&<PlanPill/>}</span></ToolButton>
+    {mode==='compose'&&<>
+    <ToolButton className="editor-icon" title="Pan canvas" aria-label="Pan canvas" aria-pressed={tool==='pan'} onClick={()=>{setTool(tool==='pan'?'select':'pan');setConnecting('');setPanel('canvas');}}><Hand size={18}/><span className="rail-label">Pan</span></ToolButton>
+    <span className="editor-rail-divider"/>
+    <ToolButton id="editor-tool-components" className="editor-icon" title="Add component" aria-label="Add component" aria-expanded={panel==='library'&&tab==='components'} aria-controls="editor-library" onClick={()=>{setTab('components');setPanel(panel==='library'&&tab==='components'?'canvas':'library')}}><Plus size={19}/><span className="rail-label">Add component</span></ToolButton>
+    <ToolButton className="editor-icon" title="Connect components" aria-label="Connect components" aria-pressed={tool==='connect'} onClick={()=>{changeMode('compose');setTool(tool==='connect'?'select':'connect');setConnecting('');}}><Link2 size={18}/><span className="rail-label">Connect</span></ToolButton>
+    </>}
+    <span className="editor-rail-heading">Build</span>
+    <ToolButton id="editor-tool-source" data-tour="source" className="editor-icon" title="Source document" aria-label="Source document" aria-expanded={panel==='library'&&tab==='source'} aria-controls="editor-library" onClick={()=>{setTab('source');setPanel(panel==='library'&&tab==='source'?'canvas':'library')}}><FileText size={18}/><span className="rail-label">Source</span></ToolButton>
+    <ToolButton id="editor-tool-steps" className="editor-icon" title="Story outline" aria-label="Story outline" aria-expanded={panel==='library'&&tab==='steps'} aria-controls="editor-library" onClick={()=>{setTab('steps');setPanel(panel==='library'&&tab==='steps'?'canvas':'library')}}><ListTree size={18}/><span className="rail-label">Story outline</span></ToolButton>
+    {mode==='compose'&&<><span className="editor-rail-divider"/>
+    <ToolButton className="editor-icon" title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 size={18}/><span className="rail-label">Undo</span></ToolButton>
+    <ToolButton className="editor-icon" title="Redo (⇧⌘Z / Ctrl+Shift+Z)" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 size={18}/><span className="rail-label">Redo</span></ToolButton></>}
+    <div className="editor-rail-spacer"/>
+    <ToolButton ref={shareButton} className="editor-icon editor-rail-share" data-tour="share" title="Share a live link" aria-label="Share" disabled={!a.nodes.length||!!drawing.error} onClick={()=>setShareOpen(true)}><Share2 size={18}/><span className="rail-label">Share</span></ToolButton>
+    <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}><DropdownMenuTrigger asChild><ToolButton className="editor-icon" title="Project: save, open, embed, new" aria-label="Project menu" data-tour="project"><FolderKanban size={18}/><span className="rail-label">Project</span></ToolButton></DropdownMenuTrigger><DropdownMenuContent side="right" align="end" sideOffset={10} onCloseAutoFocus={e=>e.preventDefault()} className={`editor-project-popover ${pageTheme==='dark'?'is-dark':''}`}>
      <DropdownMenuItem onSelect={()=>void exportFile('project')}><FileJson size={16}/>Save editable project</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>{if(!gate('project'))projectInput.current?.click();}}><FolderOpen size={16}/>Open editable project{locked&&<PlanPill/>}</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>onWallet?.()}>{creditLabel}</DropdownMenuItem>
@@ -159,27 +191,9 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
      <DropdownMenuItem disabled={!a.nodes.length||!!drawing.error} onSelect={()=>void exportFile('embed')}><Copy size={16}/>Copy website embed</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>{if(gate('project'))return;importedAppearance.current=false;commit(project({title:'Untitled diagram',summary:'',nodes:[],edges:[],flows:[],boundaries:[],notes:[]},pageTheme));setSelection(null);setConnecting('');setInserting('');setMode('compose');setZoom(1);setTab('components');setPanel('library');notify('Blank canvas ready. Undo restores your previous project.');}}><Plus size={16}/>New blank canvas{locked&&<PlanPill/>}</DropdownMenuItem>
     </DropdownMenuContent></DropdownMenu>
-    <input type="file" ref={projectInput} hidden accept=".json" onChange={e=>{void openProject(e.target.files?.[0]);e.target.value=''}}/>
-   </div>
-  </div>
-  <div className={`editor-body panel-${panel}`}>
-
-   <nav className="editor-instrument-rail" aria-label="Editor tools">
-    {/* While playing, the rail is Edit, Source, Story and Customize; editing tools appear in Edit mode. */}
-    <ToolButton className="editor-icon" data-locked={locked||undefined} title={locked?'Edit · part of Latte':mode==='compose'?'Select and edit':'Edit this diagram'} aria-label={mode==='compose'?'Select and edit':'Edit'} aria-pressed={tool==='select'&&mode==='compose'} onClick={()=>{setTool('select');changeMode('compose');}}><MousePointer2 size={18}/></ToolButton>
-    {mode==='compose'&&<>
-    <ToolButton className="editor-icon" title="Pan canvas" aria-label="Pan canvas" aria-pressed={tool==='pan'} onClick={()=>{setTool(tool==='pan'?'select':'pan');setConnecting('');setPanel('canvas');}}><Hand size={18}/></ToolButton>
-    <span className="editor-rail-divider"/>
-    <ToolButton id="editor-tool-components" className="editor-icon" title="Add component" aria-label="Add component" aria-expanded={panel==='library'&&tab==='components'} aria-controls="editor-library" onClick={()=>{setTab('components');setPanel(panel==='library'&&tab==='components'?'canvas':'library')}}><Plus size={19}/></ToolButton>
-    <ToolButton className="editor-icon" title="Connect components" aria-label="Connect components" aria-pressed={tool==='connect'} onClick={()=>{changeMode('compose');setTool(tool==='connect'?'select':'connect');setConnecting('');}}><Link2 size={18}/></ToolButton>
-    </>}
-    <ToolButton id="editor-tool-source" className="editor-icon" title="Source document" aria-label="Source document" aria-expanded={panel==='library'&&tab==='source'} aria-controls="editor-library" onClick={()=>{setTab('source');setPanel(panel==='library'&&tab==='source'?'canvas':'library')}}><FileText size={18}/></ToolButton>
-    <ToolButton id="editor-tool-steps" className="editor-icon" title="Story outline" aria-label="Story outline" aria-expanded={panel==='library'&&tab==='steps'} aria-controls="editor-library" onClick={()=>{setTab('steps');setPanel(panel==='library'&&tab==='steps'?'canvas':'library')}}><ListTree size={18}/></ToolButton>
-    {mode==='compose'&&<><span className="editor-rail-divider"/>
-    <ToolButton className="editor-icon" title="Undo (⌘Z / Ctrl+Z)" aria-label="Undo" disabled={!history.past.length} onClick={undo}><Undo2 size={18}/></ToolButton>
-    <ToolButton className="editor-icon" title="Redo (⇧⌘Z / Ctrl+Shift+Z)" aria-label="Redo" disabled={!history.future.length} onClick={redo}><Redo2 size={18}/></ToolButton></>}
-    <div className="editor-rail-spacer"/>
-    <ToolButton id="editor-settings-toggle" className="editor-icon" title={locked?"Customize · part of Latte":"Customize: look, playback and details"} aria-label="Customize" data-locked={locked||undefined} aria-expanded={panel==='properties'&&!selection} aria-controls="editor-properties" onClick={()=>{if(gate('customize'))return;settingsOpener.current='editor-settings-toggle';if(!(panel==='properties'&&!selection))setSettingsTab('canvas');setPanel(panel==='properties'&&!selection?'canvas':'properties');setSelection(null);}}><Palette size={18}/></ToolButton>
+    {planChip}
+    <ToolButton className="editor-icon" title="Take the studio tour" aria-label="Studio tour" onClick={()=>{setPanel('canvas');setTourOpen(true);}}><CircleHelp size={18}/><span className="rail-label">Studio tour</span></ToolButton>
+    <ToolButton id="editor-settings-toggle" className="editor-icon" title={locked?"Customize · part of Latte":"Customize: look, playback and details"} aria-label="Customize" data-locked={locked||undefined} aria-expanded={panel==='properties'&&!selection} aria-controls="editor-properties" onClick={()=>{if(gate('customize'))return;settingsOpener.current='editor-settings-toggle';if(!(panel==='properties'&&!selection))setSettingsTab('canvas');setPanel(panel==='properties'&&!selection?'canvas':'properties');setSelection(null);}}><Palette size={18}/><span className="rail-label">Customize{locked&&<PlanPill/>}</span></ToolButton>
    </nav>
 
    <aside className="editor-library" id="editor-library" aria-label="Source and component library" hidden={panel!=='library'}><div className="editor-drawer-heading"><h2>{tab==='source'?'Your starting point':tab==='components'?'Component library':'Story outline'}</h2><button className="editor-icon" aria-label="Close library" onClick={closePanel}><X size={17}/></button></div><div className="editor-rail-tabs" aria-label="Source or component library"><button aria-pressed={tab==='steps'} onClick={()=>setTab('steps')}>Story</button><button aria-pressed={tab==='source'} onClick={()=>setTab('source')}>Source</button><button aria-pressed={tab==='components'} onClick={()=>setTab('components')}>Components <span>{iconIds.length}</span></button></div>{tab==='source'?sourcePanel:tab==='steps'?<div className="editor-story-steps"><p>One component at a time. Then the complete picture.</p>{sequence.map((id,i)=>{const node=a.nodes.find(n=>n.id===id)!;return <button key={`${id}-${i}`} aria-current={i===step?'step':undefined} onClick={()=>{if(mode==='compose'){setMode('story');player.current?.setMode('story')}player.current?.go(i);setPanel('canvas')}}><span>{String(i+1).padStart(2,'0')}</span><img src={`/icon-library/svg/${p.nodePalettes[id]||p.componentPalette}/${nodeIcon(node)}.svg`} alt=""/><span>{node.label}<small>{node.description}</small></span></button>})}{!sequence.length&&<p>Connect components to make a story. Use Compose to start.</p>}<button className="editor-secondary editor-wide" onClick={()=>{if(gate('add'))return;setTab('components');changeMode('compose');setPanel('library');}}>Add a component {locked?<PlanPill/>:'+'}</button></div>:<><div className="editor-library-filter"><label><Search size={15}/><Input placeholder="Search components…" aria-label="Search components" value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label="Clear search" onClick={()=>setQuery('')}><X size={13}/></button>}</label><StudioSelect aria-label="Component category" value={group} onValueChange={value=>setGroup(value)}><option value="all">All categories · {iconIds.length}</option>{Object.entries(iconGroups).map(([id,ids])=><option key={id} value={id}>{groupLabels[id as keyof typeof groupLabels]} · {ids.length}</option>)}</StudioSelect><p>{locked?<>Browse all {iconIds.length} components. Adding them is part of Latte <PlanPill/></>:inserting?'Choose a component to insert into this connection.':'Click a component to add it to your canvas.'}</p>{inserting&&<button className="editor-quiet" onClick={()=>setInserting('')}>Cancel insertion</button>}</div><div className="editor-icon-grid">{visibleIcons.map(id=><button key={id} onClick={()=>addNode(id)} aria-label={locked?`${catalog[id].label}: adding components is part of Latte`:`Add ${catalog[id].label}`} title={catalog[id].meaning}><img src={`/icon-library/svg/${p.componentPalette}/${id}.svg`} alt="" loading="lazy" width="64" height="64"/><span>{catalog[id].label}</span>{locked?<Lock className="add-sign" size={12}/>:<Plus className="add-sign" size={13}/>}</button>)}{!visibleIcons.length&&<p className="editor-no-results">No matches. Try a broader word or another category.</p>}</div><div className="editor-library-foot"><span>{visibleIcons.length} components</span><a href="/icon-library/index.html" target="_blank" rel="noreferrer">Full catalogue ↗</a></div></>}</aside>
@@ -210,5 +224,6 @@ export function DiagramStudio({architecture,incomingProject=null,sourcePanel,sou
   </div>
 
 
+ <StudioTour open={tourOpen} locked={locked} onClose={endTour} onStart={how=>{endTour();setTab('source');setPanel('library');if(how==='example')setTimeout(()=>(document.querySelector('select[aria-label="Load an example workflow"]') as HTMLElement|null)?.focus(),200);}}/>
  </section></StudioControls>;
 }
