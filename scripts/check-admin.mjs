@@ -74,7 +74,7 @@ try{
  assert.deepEqual([o.kpis.generations.complete,o.kpis.generations.failed,o.kpis.generations.prev],[3,2,1]);
  assert.equal(o.kpis.cost.usd,0.064,'failed generations with usage still cost money');
  assert.equal(o.kpis.revenue.paying,2,'a cancelled plan past its paid date is not paying');
- assert.equal(o.kpis.revenue.mrrUsd,36.17,'annual plans count at a twelfth of list price');
+ assert.equal(o.kpis.revenue.mrrUsd,19.98,'annual plans count at a twelfth of list price');
  assert.deepEqual(o.failures,[{key:'invalid',count:1},{key:'timeout',count:1}]);
  assert.deepEqual(o.funnel.map(f=>f.count),[52,9,3,3]);
  assert.equal(o.kpis.instant.kit,2);assert.equal(o.kpis.launch.claimed,3);

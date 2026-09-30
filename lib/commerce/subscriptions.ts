@@ -25,8 +25,7 @@ async function dodo<T>(c:Dodo,path:string,init?:{method?:string;body?:unknown}):
 }
 export const tierOf=(c:Dodo,product:unknown)=>{for(const [k,v] of Object.entries(c.products))if(v===product){const [tier,interval]=k.split(':');return {tier:tier as PaidTier,interval:interval as Interval};}return null;};
 
-/** Opens a hosted checkout for a tier. No currency is pinned, so Dodo can apply the India
- *  price, the PPP band and local currency to the product. */
+/** Opens a hosted checkout for a tier, in US dollars. Taxes are added by Dodo where they apply. */
 export async function startCheckout(db:D1Database,c:Dodo,account:Account,tier:unknown,interval:unknown,origin:string){
  if(typeof tier!=='string'||!(paidTiers as string[]).includes(tier))throw new HttpError(400,'Choose Latte or Affogato.');
  if(typeof interval!=='string'||!(intervals as string[]).includes(interval))throw new HttpError(400,'Choose monthly or annual billing.');
@@ -36,7 +35,8 @@ export async function startCheckout(db:D1Database,c:Dodo,account:Account,tier:un
  const result=await dodo<{checkout_url?:string}>(c,'/checkouts',{method:'POST',body:{
   product_cart:[{product_id:product,quantity:1}],
   ...(account.email?{customer:{email:account.email,name:account.name||account.email}}:{}),
-  feature_flags:{allow_currency_selection:true,allow_discount_code:true},
+  // One price in US dollars everywhere: no currency switching at checkout.
+  feature_flags:{allow_currency_selection:false,allow_discount_code:true},
   return_url:`${origin}/?billing=returned#studio`,
   metadata:{account_id:account.id},
  }});

@@ -1,17 +1,24 @@
-/** The coffee menu (docs/strategy/pricing-2026-09-28.md). Three tiers, four rules:
+/** The coffee menu (docs/strategy/pricing-2026-09-30.md). Three tiers, four rules:
  *  one credit is one AI diagram; a failed diagram gives the credit back; credits refresh monthly
- *  and do not roll over; cancel any time. Instant imports never use credits. Prices are shown
- *  here for the page; what a customer is charged is set on the Dodo product (list price, the
- *  India localized price and the PPP band), and a payment is matched by product, never amount. */
+ *  and do not roll over; cancel any time. Instant imports never use credits.
+ *  One price in US dollars everywhere, no regional prices. Annual is half the monthly price,
+ *  billed once a year. What a customer is charged is set on the Dodo product, and a payment is
+ *  matched by product, never amount. `year` is the yearly total. */
 export const tiers={
- espresso:{name:'Espresso',line:'A quick shot, on us',credits:0,edit:false,badge:true,repos:0,usd:{month:0,year:0},inr:{month:0,year:0}},
- latte:{name:'Latte',line:'Smooth, every day',credits:50,edit:true,badge:false,repos:0,usd:{month:12,year:120},inr:{month:449,year:4490}},
- affogato:{name:'Affogato',line:'The good stuff, with code on top',credits:200,edit:true,badge:false,repos:3,usd:{month:29,year:290},inr:{month:999,year:9990}},
+ espresso:{name:'Espresso',line:'A quick shot, on us',credits:0,edit:false,badge:true,repos:0,usd:{month:0,year:0}},
+ latte:{name:'Latte',line:'Smooth, every day',credits:25,edit:true,badge:false,repos:0,usd:{month:9.99,year:59.88}},
+ affogato:{name:'Affogato',line:'The good stuff, with code on top',credits:100,edit:true,badge:false,repos:3,usd:{month:19.99,year:119.88}},
 } as const;
 export type TierId=keyof typeof tiers;
 export type PaidTier=Exclude<TierId,'espresso'>;
 export type Interval='month'|'year';
 export const paidTiers:PaidTier[]=['latte','affogato'];
+/** What a plan costs per month on each billing, and per AI diagram. Cents are rounded, never floored. */
+export const perMonth=(t:TierId,i:Interval)=>Math.round((i==='year'?tiers[t].usd.year/12:tiers[t].usd.month)*100)/100;
+export const perDiagram=(t:PaidTier,i:Interval)=>Math.round(perMonth(t,i)/tiers[t].credits*100)/100;
+/** Annual's saving against paying monthly for a year, as a whole percentage. */
+export const annualSaving=(t:PaidTier)=>Math.round((1-tiers[t].usd.year/(tiers[t].usd.month*12))*100);
+export const usd=(v:number)=>`$${Number.isInteger(v)?v:v.toFixed(2)}`;
 export const intervals:Interval[]=['month','year'];
 /** A paid tier outranks the one below it: an account with two live subscriptions gets the better one. */
 export const rank=(t:TierId)=>t==='affogato'?2:t==='latte'?1:0;
