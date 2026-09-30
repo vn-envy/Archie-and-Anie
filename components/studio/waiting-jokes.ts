@@ -1,0 +1,38 @@
+/** Lines for the waiting room. Affectionate, never aimed at a person or a product: the joke is
+ *  on the diagrams we have all inherited. Kept short enough for one line on a phone and a post. */
+export const JOKES=[
+ 'final_architecture_v7_REAL_final (2).png',
+ 'The whiteboard photo from 2019 is still the source of truth.',
+ 'Arrows pointing both ways. Just to be safe.',
+ 'Somewhere, a box labelled “Magic” is doing 40% of the work.',
+ 'That Confluence diagram was last edited by someone who left in 2021.',
+ 'Step 1: ask Dave. Step 2: Dave is on leave.',
+ 'Legend: blue means important. So does red. And green.',
+ 'Our onboarding doc is a screenshot of a screenshot.',
+ 'Fourteen approvals. Zero owners.',
+ '“Can you zoom in?” It’s a JPEG.',
+ 'More lines than services. Very microservices.',
+ 'The sticky note holding production together just fell off.',
+ 'A cloud icon, helpfully labelled “the cloud”.',
+ 'It’s not spaghetti. It’s organically evolved.',
+ 'Don’t move that box. Everything is anchored to it.',
+ 'v1, v2, v2-new, v2-new-actual, USE THIS ONE.',
+ 'The real architecture diagram lives in someone’s head. They’re on a beach.',
+ 'Arrows crossing arrows crossing arrows. Honestly, modern art.',
+ 'A meeting to explain the diagram. A second meeting to explain the first.',
+ 'Clip-art server, circa 2003, still in the deck.',
+ 'The link to the process doc expired. So did the process.',
+ 'Legacy system: nobody touches it, everybody depends on it.',
+ 'One day the diagram will match production. Today is not that day.',
+ 'SmartArt: neither smart nor art.',
+ 'Swimlanes so long they need lifeguards.',
+ 'We aligned the boxes. Nobody aligned the teams.',
+ 'Last exported: before the pandemic.',
+ 'Twelve shades of grey and one very confident arrow.',
+ '“It’s all in the diagram.” The diagram: three boxes and a question mark.',
+ 'Rendered at 72 dpi, presented on a 4K screen, explained by pointing.',
+ 'The flowchart has a loop. So does the meeting about it.',
+ 'Every box is “Service”. Every arrow is “calls”.',
+];
+/** While a diagram is being drawn. Honest about the wait, never about progress it cannot see. */
+export const DRAWING=['Reading your document','Finding the components','Tracing who talks to whom','Picking the story','Choosing the angles','Polishing the arrows'];

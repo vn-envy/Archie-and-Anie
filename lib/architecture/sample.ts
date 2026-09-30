@@ -14,6 +14,8 @@ Components:
 - PostgreSQL: document metadata and job status.
 - Notification Service: realtime completion updates.
 `;
+/** What the studio opens on: nothing, so a visitor never mistakes an example for their own diagram. */
+export const emptyArchitecture:Architecture={title:'Untitled diagram',summary:'',nodes:[],edges:[],flows:[],boundaries:[],notes:[]};
 export const sample:Architecture={title:'Document processing',summary:'From upload to insight. A resilient, asynchronous document pipeline.',nodes:[
 {id:'browser',label:'Browser',kind:'client',description:'Customer-facing web client',evidence:'Browser'},
 {id:'api',label:'API Gateway',kind:'service',icon:'gateway',description:'Authentication and upload endpoint',evidence:'API Gateway'},
