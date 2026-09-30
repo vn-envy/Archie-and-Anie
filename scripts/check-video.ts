@@ -41,12 +41,12 @@ eq(gifDelay(0,12,5),420,'merged frames carry their whole span');
 
 // Layout: bands stack top-to-bottom inside the frame; vertical presets keep captions readable on a phone.
 for(const p of VIDEO_PRESETS)for(const s of [480,1080]){
- const L=videoLayout(p,s),bands=[L.header,L.diagram,L.caption,...(L.footer?[L.footer]:[]),L.progress];
+ const L=videoLayout(p,s),bands=[L.header,L.diagram,...(L.footer?[L.footer]:[]),L.progress];
  bands.forEach(b=>ok(b.x>=0&&b.y>=0&&b.w>0&&b.h>0&&b.x+b.w<=L.width&&b.y+b.h<=L.height,`${p}@${s} band inside frame`));
  for(let i=1;i<bands.length;i++)ok(bands[i].y>=bands[i-1].y+bands[i-1].h-1e-9,`${p}@${s} bands do not overlap`);
  ok(L.diagram.h>=L.height*.45,`${p}@${s} diagram keeps at least 45% of the height`);
- // At a 390 pt phone width, caption body text in points:
- const pt=L.type.body/L.width*390;
+ // At a 390 pt phone width, the in-diagram caption's body text (13 px × textScale) in points:
+ const pt=13*L.textScale/L.width*390;
  if(p==='9:16'||p==='4:5')ok(pt>=11.5,`${p} caption ≥11.5 pt on a phone (got ${pt.toFixed(1)})`);
  if(p==='1:1')ok(pt>=11,`1:1 caption ≥11 pt on a phone (got ${pt.toFixed(1)})`);
 }

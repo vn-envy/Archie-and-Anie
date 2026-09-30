@@ -33,17 +33,18 @@ export function cardAlpha(f:{kind:SegmentKind;local:number;length:number},fade=.
 }
 /** GIF delays are centiseconds; rounding each frame's end (not its length) keeps the total from drifting. */
 export function gifDelay(i:number,fps:number,span=1){return (Math.round((i+span)*100/fps)-Math.round(i*100/fps))*10;}
-export type VideoLayout={width:number;height:number;scale:number;header:Rect;diagram:Rect;caption:Rect;footer:Rect|null;progress:Rect;type:{title:number;sub:number;card:number;body:number;brand:number;hero:number};titleLines:number;bodyLines:number};
+/** `textScale` sizes the captions the player draws inside the diagram (1 = the studio's 13 px body). */
+export type VideoLayout={width:number;height:number;scale:number;header:Rect;diagram:Rect;footer:Rect|null;progress:Rect;type:{title:number;sub:number;body:number;brand:number;hero:number};titleLines:number;textScale:number};
 /** Everything scales from the short side; vertical presets get bigger type because they are watched on phones at ~⅓ size. */
 export function videoLayout(preset:VideoPreset,short=1080):VideoLayout{
  const {width,height}=videoSize(preset,short),s=Math.min(width,height)/1080,tall=height>width;
- const k={'16:9':{head:96,cap:176,foot:0,title:34,body:24,lines:2,tl:1},'1:1':{head:132,cap:230,foot:0,title:42,body:32,lines:2,tl:2},'4:5':{head:180,cap:270,foot:96,title:46,body:34,lines:3,tl:2},'9:16':{head:250,cap:360,foot:120,title:56,body:38,lines:3,tl:2}}[preset];
- const m=Math.round((tall?56:40)*s),head=Math.round(k.head*s),cap=Math.round(k.cap*s),foot=Math.round(k.foot*s),bar=Math.max(2,Math.round(6*s));
+ const k={'16:9':{head:96,foot:0,title:34,body:24,tl:1},'1:1':{head:132,foot:0,title:42,body:32,tl:2},'4:5':{head:180,foot:96,title:46,body:34,tl:2},'9:16':{head:250,foot:120,title:56,body:38,tl:2}}[preset];
+ const m=Math.round((tall?56:40)*s),head=Math.round(k.head*s),foot=Math.round(k.foot*s),bar=Math.max(2,Math.round(6*s));
  const header={x:m,y:0,w:width-2*m,h:head},footer=foot?{x:m,y:height-foot-bar,w:width-2*m,h:foot}:null;
- const caption={x:m,y:height-bar-foot-cap,w:width-2*m,h:cap};
- const diagram={x:0,y:head,w:width,h:caption.y-head};
- return {width,height,scale:s,header,diagram,caption,footer,progress:{x:0,y:height-bar,w:width,h:bar},titleLines:k.tl,bodyLines:k.lines,
-  type:{title:Math.round(k.title*s),sub:Math.round(k.title*.62*s),card:Math.round(k.body*1.18*s),body:Math.round(k.body*s),brand:Math.round((tall?30:24)*s),hero:Math.round((tall?84:preset==='16:9'?72:76)*s)}};
+ // Captions live inside the diagram now, so the diagram runs down to the footer (or the progress bar).
+ const diagram={x:0,y:head,w:width,h:height-bar-foot-head},body=Math.round(k.body*s);
+ return {width,height,scale:s,header,diagram,footer,progress:{x:0,y:height-bar,w:width,h:bar},titleLines:k.tl,textScale:body/13,
+  type:{title:Math.round(k.title*s),sub:Math.round(k.title*.62*s),body,brand:Math.round((tall?30:24)*s),hero:Math.round((tall?84:preset==='16:9'?72:76)*s)}};
 }
 /** Greedy word wrap against any measure (canvas in the browser, a stub in tests); the last line gets an ellipsis. */
 export function wrapText(text:string,max:number,measure:(s:string)=>number,lines=2){

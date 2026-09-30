@@ -36,6 +36,8 @@ export type PlayerConfig = {
     speed: number;
     dark: boolean;
     colors?: ReturnType<typeof diagramPalette>;
+    /** On-screen size of captions and connection names; 1 is the studio's own size (13 px body). Video raises it. */
+    textScale?: number;
 };
 export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig {
  const positions=layout(p.architecture,p.positions).points;
@@ -50,9 +52,9 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     mode: string;
     playing: boolean;
     step: number;
-}) => void) | undefined, detailsHost: HTMLElement) {
+}) => void) | undefined) {
     const svg = host.querySelector('svg') as SVGSVGElement;
-    if (!svg || !detailsHost)
+    if (!svg)
         return null;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)'), ns = 'http://www.w3.org/2000/svg';
     let mode = config.mode, playing = mode !== 'compose' && !reduce.matches, time = 0, frame = 0, last = 0, hidden = false, step = -1, disposed = false, lastNotify = 0;
@@ -94,77 +96,131 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     }
     const camVelocity = [0, 0, 0, 0];
     const focal = { x: base[0] + base[2] / 2, y: base[1] + base[3] / 2, depth: 0 };
-    // Details have their own layout slot, outside the SVG and its zoom/pan surface.
-    const dock = detailsHost;
-    dock.classList.add('journey-detail-slot');
-    dock.dataset.theme = config.dark ? 'dark' : 'light';
-    if(config.colors){const c=config.colors;dock.style.setProperty('--detail-ink',c.ink);dock.style.setProperty('--detail-muted',c.muted);dock.style.setProperty('--detail-accent',c.accent);dock.style.setProperty('--detail-line',c.accent+'25');dock.style.setProperty('--detail-bg',c.surface+'ed');}
-    dock.hidden = !config.popups;
-    const idle = document.createElement('span');
-    idle.className = 'journey-detail-idle';
-    idle.textContent = 'Explore a component. Its details appear here.';
-    const popup = document.createElement('div');
-    popup.className = 'journey-popup';
-    popup.setAttribute('role', 'status');
-    popup.setAttribute('aria-live', 'polite');
-    popup.setAttribute('aria-atomic', 'true');
-    const badge = document.createElement('span'), body = document.createElement('div'), heading = document.createElement('div');
-    const meta = document.createElement('small'), title = document.createElement('strong'), copy = document.createElement('p'), expand = document.createElement('button'), context = document.createElement('div');
-    context.className = 'journey-detail-context';
-    badge.className = 'journey-detail-badge';
-    badge.setAttribute('aria-hidden', 'true');
-    body.className = 'journey-detail-body';
-    heading.className = 'journey-detail-heading';
-    expand.className = 'journey-detail-expand';
-    expand.type = 'button';
-    expand.textContent = '+';
-    expand.setAttribute('aria-label', 'Read full description');
-    expand.setAttribute('aria-expanded', 'false');
-    heading.appendChild(title); heading.appendChild(meta);
-    body.appendChild(context); body.appendChild(heading); body.appendChild(copy);
-    popup.appendChild(badge); popup.appendChild(body); popup.appendChild(expand);
-    dock.appendChild(idle); dock.appendChild(popup);
-    let inspected = '', focused = '', pinned = '', contentKey = '', expanded = false, resumeAfterDetails = false, clearHover = 0;
-    // The editor reserves a top shelf. The leader lives outside its zoomed SVG.
-    // Keep this optional and self-contained: the player is also serialized for HTML exports.
-    const anchorSpace = dock.hasAttribute('data-anchored') ? dock.parentElement : null;
-    const scrollSurface = host.closest('.editor-canvas-scroll');
-    const leader = document.createElementNS(ns, 'svg'), leaderPath = document.createElementNS(ns, 'path'), leaderPin = document.createElementNS(ns, 'circle');
-    leader.classList.add('journey-detail-leader'); leader.setAttribute('aria-hidden', 'true');
-    leaderPath.setAttribute('fill', 'none'); leaderPin.setAttribute('r', '4');
-    leader.appendChild(leaderPath); leader.appendChild(leaderPin);
-    if (anchorSpace) anchorSpace.appendChild(leader);
-    let anchorDirty = true, anchoredId = '', arrival: Animation | undefined;
-    function positionDetails(id: string) {
-        if (!anchorSpace) return;
-        const target = nodeEls.get(id), viewport = scrollSurface?.getBoundingClientRect() || host.getBoundingClientRect();
-        const outer = anchorSpace.getBoundingClientRect(), shelf = dock.getBoundingClientRect(), rect = target?.getBoundingClientRect();
-        // Read layout dimensions, not the temporary transform used by the arrival pop.
-        const card = {left:shelf.left + popup.offsetLeft, right:shelf.left + popup.offsetLeft + popup.offsetWidth, bottom:shelf.top + popup.offsetTop + popup.offsetHeight, width:popup.offsetWidth};
-        const visible = rect && rect.width > 0 && card.width > 0 && rect.top >= viewport.top && rect.bottom <= viewport.bottom && rect.right > viewport.left && rect.left < viewport.right;
-        leader.style.display = visible ? '' : 'none';
-        if (!visible || !rect) return;
-        const accent = nodes.get(id)?.accent || config.colors?.accent || '#8060c9';
-        leader.style.color = accent;
-        leader.setAttribute('viewBox', `0 0 ${outer.width} ${outer.height}`);
-        const point = (x: number, y: number) => ({x: x - outer.left, y: y - outer.top});
-        const start = point(Math.max(card.left + 24, Math.min(card.right - 24, rect.left + rect.width / 2)), card.bottom + 2);
-        const end = point(rect.left + rect.width / 2, rect.top - 5), bend = Math.max(start.y + 6, viewport.top - outer.top + 7);
-        const obstacles = [...nodeEls].filter(([key, el]) => key !== id && el.style.opacity !== '0').map(([, el]) => el.getBoundingClientRect());
-        const clear = (points: {x: number; y: number}[]) => points.slice(1).every((b, i) => {
-            const a = points[i];
-            return obstacles.every(r => Math.max(a.x, b.x) < r.left - outer.left - 3 || Math.min(a.x, b.x) > r.right - outer.left + 3 || Math.max(a.y, b.y) < r.top - outer.top - 3 || Math.min(a.y, b.y) > r.bottom - outer.top + 3);
-        });
-        const lanes = [end.x, ...obstacles.flatMap(r => [r.left - outer.left - 12, r.right - outer.left + 12])].filter(x => x > viewport.left - outer.left + 6 && x < viewport.right - outer.left - 6);
-        const length = (points: {x:number;y:number}[]) => points.slice(1).reduce((sum,p,i) => sum + Math.abs(p.x-points[i].x) + Math.abs(p.y-points[i].y),0);
-        const candidates = lanes.map(x => [start, {x:start.x,y:bend}, {x,y:bend}, {x,y:end.y-10}, {x:end.x,y:end.y-10}, end]);
-        const route = candidates.sort((a,b) => length(a)-length(b)).find(points => clear(points) && length(points) < Math.abs(start.x-end.x)+Math.abs(start.y-end.y)+240);
-        leaderPath.setAttribute('d', route ? route.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ') : '');
-        leaderPin.setAttribute('cx', String(end.x)); leaderPin.setAttribute('cy', String(end.y));
-        anchorDirty = false; anchoredId = id;
+    // Live text: the story's words are drawn inside the diagram, beside the component they describe, at a
+    // steady on-screen size. Machine text (step counters, connection names) is monospace; names and prose are
+    // Plex Sans. Everything below is a pure function of story time, so a video frame types exactly as live.
+    const mono = "'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace", sans = "'IBM Plex Sans',Inter,Arial,sans-serif";
+    const ink = config.colors?.ink || (config.dark ? '#eeeaf8' : '#252838'), muted = config.colors?.muted || (config.dark ? '#b0acc0' : '#686778'), surface = config.colors?.surface || (config.dark ? '#242536' : '#ffffff'), brand = config.colors?.accent || '#8060c9';
+    const textScale = Number.isFinite(config.textScale) ? Math.max(.5, Math.min(4, config.textScale!)) : 1;
+    const make = (tag: string, attrs: Record<string, string | number> = {}, parent?: Element) => { const e = document.createElementNS(ns, tag) as SVGElement; for (const k in attrs) e.setAttribute(k, String(attrs[k])); if (parent) parent.appendChild(e); return e; };
+    const font = (e: SVGElement, family: string, size: number, weight = 400, spacing = 0) => { e.setAttribute('font-size', String(size)); e.setAttribute('font-weight', String(weight)); if (spacing) e.setAttribute('letter-spacing', String(spacing)); e.style.fontFamily = family; };
+    const layer = make('g', { class: 'journey-text', 'pointer-events': 'none', 'aria-hidden': 'true' });
+    const meter = make('text', { x: -99999, y: -99999, opacity: 0 });
+    const widths = new Map<string, number>();
+    function measure(text: string, size: number, weight: number, family: string) {
+        const key = `${size}|${weight}|${family === mono ? 'm' : 's'}|${text}`;
+        let w = widths.get(key);
+        if (w === undefined) {
+            if (widths.size > 4000) widths.clear();
+            font(meter, family, size, weight); meter.textContent = text;
+            const m = meter as unknown as { getComputedTextLength?: () => number };
+            w = typeof m.getComputedTextLength === 'function' ? m.getComputedTextLength() : 0;
+            // Hidden or detached hosts report 0; an average advance keeps layout sane there.
+            if (!w && text) w = text.length * size * (family === mono ? .6 : .54);
+            widths.set(key, w);
+        }
+        return w;
     }
+    function wrap(text: string, max: number, size: number, weight: number, family: string, limit: number) {
+        const words = text.trim().split(/\s+/).filter(Boolean), out: string[] = [];
+        let line = '';
+        for (let j = 0; j < words.length; j++) {
+            const next = line ? line + ' ' + words[j] : words[j];
+            if (measure(next, size, weight, family) <= max || !line) { line = next; continue; }
+            out.push(line); line = words[j];
+            if (out.length === limit) { line = ''; let last = [out.pop(), ...words.slice(j)].join(' '); while (last && measure(last + '…', size, weight, family) > max) last = last.slice(0, -1); out.push(last.trimEnd() + '…'); return out; }
+        }
+        if (line) { let last = line; while (last.length > 1 && measure(last, size, weight, family) > max) last = last.slice(0, -1); out.push(last === line ? line : last.trimEnd() + '…'); }
+        return out;
+    }
+    // Caption card, in on-screen pixels (the group is scaled into diagram units every frame).
+    const W = 292, P = 14;
+    const cap = make('g', { class: 'journey-caption', opacity: 0 }, layer);
+    const shade = make('rect', { x: 1, y: 3, width: W - 2, rx: 12, fill: '#000', 'fill-opacity': config.dark ? .28 : .06 }, cap);
+    const plate = make('rect', { width: W, rx: 12, fill: surface, 'fill-opacity': .95, 'stroke-width': 1 }, cap);
+    const band = make('rect', { x: 1, width: W - 2, height: 19, opacity: 0 }, cap), bar = make('rect', { x: 0, width: 2, height: 19, rx: 1, opacity: 0 }, cap);
+    const sweep = make('rect', { width: W, rx: 12, fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', pathLength: 100, 'stroke-dasharray': '14 86', opacity: 0 }, cap);
+    const eyebrow = make('text', { x: P, y: P + 9 }, cap), stepText = make('tspan', {}, eyebrow), contextText = make('tspan', { dx: 8 }, eyebrow);
+    font(eyebrow, mono, 10, 500, 1); contextText.setAttribute('fill', muted); contextText.setAttribute('letter-spacing', '0');
+    const status = make('g', { transform: `translate(${W - P - 5} ${P + 5.5})` }, cap);
+    const spinner = make('path', { d: 'M0 -4.5A4.5 4.5 0 1 1 -4.5 0', fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round' }, status);
+    const check = make('path', { d: 'M-4 .2 -1.3 2.9 4 -2.7', fill: 'none', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, status);
+    const title = make('text', { fill: ink }, cap), body = make('text', { fill: muted }, cap), caret = make('rect', { width: 1.6, height: 14, rx: .8, opacity: 0 }, cap);
+    font(title, sans, 15, 600); font(body, sans, 13, 400);
+    // The connection's name rides with the packet: it decodes as it leaves and turns into a check on arrival.
+    const payload = make('g', { class: 'journey-payload', opacity: 0 }, layer);
+    const payPlate = make('rect', { height: 22, rx: 7, fill: surface, 'fill-opacity': .95, 'stroke-width': 1 }, payload);
+    const payText = make('text', { x: 9, y: 15 }, payload), payStatus = make('g', {}, payload);
+    font(payText, mono, 11, 500);
+    const paySpin = make('path', { d: 'M0 -4A4 4 0 1 1 -4 0', fill: 'none', 'stroke-width': 1.4, 'stroke-linecap': 'round' }, payStatus);
+    const payCheck = make('path', { d: 'M-3.6 .2 -1.1 2.6 3.6 -2.4', fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, payStatus);
+    svg.appendChild(meter); svg.appendChild(layer);
+    // The transcript: each component the story has passed keeps its step number, dimmed, with a check.
+    const order = new Map<string, number>();
+    sequence.forEach((id, j) => { if (!order.has(id)) order.set(id, j); });
+    const tags = new Map<string, SVGElement>();
+    order.forEach((j, id) => {
+        const host = nodeEls.get(id); if (!host) return;
+        const label = String(j + 1).padStart(2, '0'), w = 40;
+        const tag = make('g', { class: 'journey-step-tag', transform: 'translate(0 -94)', opacity: 0, 'pointer-events': 'none', 'aria-hidden': 'true' }, host);
+        make('rect', { x: -w / 2, y: -9, width: w, height: 18, rx: 9, fill: surface, 'fill-opacity': .9, stroke: nodes.get(id)?.accent || brand, 'stroke-opacity': .35 }, tag);
+        const t = make('text', { x: -w / 2 + 8, y: 3.6, fill: muted }, tag); font(t, mono, 10, 500, .5); t.textContent = label;
+        make('path', { d: `M${w / 2 - 15} .3l2.4 2.5 4.6 -5`, fill: 'none', stroke: nodes.get(id)?.accent || brand, 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, tag);
+        tags.set(id, tag);
+    });
+    // Screen readers hear each step once, when it arrives, never letter by letter.
+    const live = document.createElement('div');
+    live.className = 'journey-live'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
+    live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+    host.appendChild(live);
+    let inspected = '', focused = '', clearHover = 0;
+    // Caption state for the component on show.
+    let capKey = '', capLines: SVGElement[] = [], capText: string[] = [], capTotal = 0, capHeight = 0, capSide = 0, capFull = false, capAccent = brand, capRate = 60, payFor = '', payLabel = '', payWidth = 0;
+    function clear(e: Element) { while (e.firstChild) (e.firstChild as Element).remove(); }
+    function compose(detail: PlayerConfig['nodes'][number], i: number, inspect: boolean) {
+        const incoming = !inspect && i > 0 ? tour[i - 1] : null, max = W - P * 2;
+        capAccent = detail.accent || brand;
+        stepText.textContent = inspect ? 'COMPONENT' : `${String(i + 1).padStart(2, '0')} / ${String(sequence.length).padStart(2, '0')}`;
+        stepText.setAttribute('fill', capAccent);
+        const room = max - measure(stepText.textContent, 10, 500, mono) - 24;
+        let context = incoming?.label ? `← ${incoming.label}` : !inspect && i === 0 ? 'start' : '';
+        while (context.length > 2 && measure(context, 10, 500, mono) > room) context = context.slice(0, -2) + '…';
+        contextText.textContent = context;
+        clear(title); clear(body);
+        const heading = wrap(detail.label, max, 15, 600, sans, 2), prose = wrap(detail.description || '', max, 13, 400, sans, 7);
+        let y = P + 9 + 23;
+        heading.forEach((line, j) => { const s = make('tspan', { x: P, y: y + j * 19 }, title); s.textContent = line; });
+        y += (heading.length - 1) * 19 + (prose.length ? 22 : 0);
+        capLines = prose.map((_, j) => make('tspan', { x: P, y: y + j * 19 }, body));
+        capText = prose; capTotal = prose.reduce((n, l) => n + l.length, 0);
+        capHeight = (prose.length ? y + (prose.length - 1) * 19 : y) + P + 1;
+        [shade, plate, sweep].forEach(r => r.setAttribute('height', String(capHeight)));
+        plate.setAttribute('stroke', capAccent); plate.setAttribute('stroke-opacity', '.3'); sweep.setAttribute('stroke', capAccent);
+        band.setAttribute('fill', capAccent); bar.setAttribute('fill', capAccent); caret.setAttribute('fill', capAccent);
+        spinner.setAttribute('stroke', capAccent); check.setAttribute('stroke', capAccent);
+        // Typing finishes within about half the dwell, however long the description is.
+        capRate = Math.max(55, capTotal / Math.max(.8, detail.dwell * .5));
+        capFull = false;
+    }
+    /** Beside the component where it is clearest: right, left, above or below, judged where the card would really land
+     *  (pulled inside the frame), so it never covers the component it describes and avoids the story's next stop. */
+    function spots(detail: PlayerConfig['nodes'][number], w: number, h: number) { return [[detail.x + 118, detail.y - 72], [detail.x - 118 - w, detail.y - 72], [detail.x - w / 2, detail.y - 90 - h], [detail.x - w / 2, detail.y + 166]].map(([x, y]) => inside(x, y, w, h, Math.max(1e-6, w / W))); }
+    function inside(x: number, y: number, w: number, h: number, u: number) { return [clamp(x, view[0] + 10 * u, view[0] + view[2] - 10 * u - w), clamp(y, view[1] + 10 * u, view[1] + view[3] - 10 * u - h)]; }
+    function side(detail: PlayerConfig['nodes'][number], s: number, next?: string) {
+        const w = W * s, h = capHeight * s;
+        const cover = (x: number, y: number, n: PlayerConfig['nodes'][number]) => Math.max(0, Math.min(x + w, n.x + 108) - Math.max(x, n.x - 108)) * Math.max(0, Math.min(y + h, n.y + 156) - Math.max(y, n.y - 78));
+        let best = 0, low = Infinity;
+        spots(detail, w, h).forEach(([x, y], j) => {
+            let score = j * 40 * s * s;
+            nodes.forEach(n => { if (nodeEls.get(n.id)?.style.opacity === '0') return; score += cover(x, y, n) * (n.id === detail.id ? 6 : n.id === next ? 2 : 1); });
+            if (score < low) { low = score; best = j; }
+        });
+        return best;
+    }
+    const units = () => { const r = svg.getBoundingClientRect(), k = Math.min(r.width / view[2], r.height / view[3]); return k > 0 && Number.isFinite(k) ? 1 / k : view[2] / 1000; };
+    const scramble = '#*+=/\\<>%&$@';
     const nativeTitles: {el: SVGGElement; title: SVGTitleElement; description: string | null; label: string | null}[] = [];
-    // The styled detail rail replaces browser-native hover balloons; keep the description available to assistive technology.
+    // Captions replace browser-native hover balloons; keep the description available to assistive technology.
     nodeEls.forEach((el, id) => {
         const native = el.querySelector<SVGTitleElement>('title');
         if (native) {
@@ -181,39 +237,12 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     nodeEls.forEach((el, id) => {
         const enter = (e: PointerEvent) => { if (e.pointerType === 'touch') return; cancelHover(); inspected = id; paint(); };
         const focus = () => { cancelHover(); focused = id; paint(); };
-        const blur = (e: FocusEvent) => { if (dock.contains(e.relatedTarget as globalThis.Node)) return; focused = ''; paint(); };
+        const blur = () => { focused = ''; paint(); };
         el.addEventListener('pointerenter', enter); el.addEventListener('pointerleave', leaveNode);
         el.addEventListener('focus', focus); el.addEventListener('blur', blur);
         listeners.push(() => { el.removeEventListener('pointerenter', enter); el.removeEventListener('pointerleave', leaveNode); el.removeEventListener('focus', focus); el.removeEventListener('blur', blur); });
     });
-    const leaveDock = () => { if (!expanded) { inspected = ''; paint(); } };
-    const blurDock = (e: FocusEvent) => { if (!dock.contains(e.relatedTarget as globalThis.Node)) { focused = ''; if (!expanded) paint(); } };
-    dock.addEventListener('pointerenter', cancelHover); dock.addEventListener('pointerleave', leaveDock); dock.addEventListener('focusout', blurDock);
-    expand.onclick = () => {
-        expanded = !expanded;
-        if (expanded) { pinned = focused || inspected || sequence[step] || ''; resumeAfterDetails = playing; playing = false; }
-        else { pinned = ''; if (resumeAfterDetails && mode !== 'compose') playing = !reduce.matches; resumeAfterDetails = false; }
-        dock.dataset.expanded = String(expanded);
-        expand.textContent = expanded ? '−' : '+';
-        expand.setAttribute('aria-label', expanded ? 'Collapse description' : 'Read full description');
-        expand.setAttribute('aria-expanded', String(expanded));
-        copy.tabIndex = expanded ? 0 : -1;
-        paint(); measureDetails(); signal();
-    };
-    function resetDetails() {
-        expanded = false; pinned = ''; resumeAfterDetails = false; inspected = ''; focused = '';
-        dock.dataset.expanded = 'false'; expand.textContent = '+'; expand.setAttribute('aria-expanded', 'false');
-        expand.setAttribute('aria-label', 'Read full description'); copy.tabIndex = -1;
-    }
-    function measureDetails() {
-        if (popup.hidden) return;
-        // Keep the affordance space reserved so its visibility cannot change text wrapping.
-        const needed = expanded || copy.scrollHeight > copy.clientHeight + 1 || title.scrollWidth > title.clientWidth + 1;
-        expand.style.visibility = needed ? 'visible' : 'hidden';
-        expand.disabled = !needed;
-        expand.tabIndex = needed ? 0 : -1;
-        expand.setAttribute('aria-hidden', String(!needed));
-    }
+    function resetDetails() { inspected = ''; focused = ''; }
     // Scripted: the video exporter owns the clock, so rAF never advances or repaints and reduced motion is not applied to the file.
     let packetFor = '', cameraMoving = true, paintTime = -1, scripted = false;
     const still = () => reduce.matches && !scripted;
@@ -328,37 +357,70 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         svg.setAttribute('viewBox', view.join(' '));
         cameraMoving = lensMoving || pushing || view.some((v, j) => Math.abs(v - target[j]) > .1);
         paintTime = time;
-        const previewId = pinned || focused || inspected, detail = nodes.get(previewId) || node;
-        const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !connect && time - t.start > .25));
-        popup.hidden = !show;
-        idle.hidden = show;
-        dock.dataset.visible = String(show);
-        nodeEls.forEach((el, nid) => el.classList.toggle('journey-detail-target', !!show && nid === detail?.id));
-        if (!show) { leader.style.display = 'none'; anchorDirty = true; }
-        const idleText = connect && mode !== 'compose' ? 'Following the connection…' : mode === 'compose' ? 'Hover or focus a component to explore it.' : complete ? 'The complete picture. Explore any component.' : 'A little structure. A little motion.';
-        if (idle.textContent !== idleText) idle.textContent = idleText;
+        const previewId = focused || inspected, detail = nodes.get(previewId) || node, u = units(), s = u * textScale;
+        const fit = (x: number, y: number, w: number, h: number) => [clamp(x, view[0] + 10 * u, view[0] + view[2] - 10 * u - w), clamp(y, view[1] + 10 * u, view[1] + view[3] - 10 * u - h)];
+        // Caption: arrives just after its component, types its description, and steps aside as the packet leaves.
+        const leaving = connect ? clamp((time - t.read) / .45, 0, 1) : 0;
+        const show = config.popups && !!detail && (!!previewId || (mode !== 'compose' && !complete && !!t && time - t.start > .12 && leaving < 1));
+        nodeEls.forEach((el, nid) => el.classList.toggle('journey-detail-target', show && !!previewId && nid === detail?.id));
         if (show && detail) {
             const key = `${previewId ? 'inspect' : i}:${detail.id}`;
-            if (key !== contentKey) {
-                contentKey = key;
-                if(detail.accent)dock.style.setProperty('--detail-accent',detail.accent);
-                title.textContent = detail.label;
-                copy.textContent = detail.description;
-                const incoming = !previewId && i > 0 ? tour[i - 1] : null;
-                context.textContent = previewId ? 'Exploring this component' : incoming ? `${nodes.get(incoming.source)?.label || 'Previous step'} → ${incoming.label}` : 'Start of this flow';
-                copy.scrollTop = 0;
-                badge.textContent = previewId ? '↗' : String(i + 1).padStart(2, '0');
-                meta.textContent = previewId ? 'Component' : `${i + 1} / ${sequence.length}`;
-                measureDetails();
-                // Hover and keyboard previews are immediate; only automatic arrivals gently fade in.
-                const instant = !!previewId || !playing;
-                popup.dataset.instant = String(instant);
-                arrival?.cancel();
-                if (!instant && !still()) arrival = popup.animate([{opacity:0,transform:'translateY(5px) scale(.985)',filter:'blur(2px)'},{opacity:1,transform:'translateY(0) scale(1)',filter:'blur(0)'}],{duration:190,easing:'cubic-bezier(.23,1,.32,1)'});
-                anchorDirty = true;
+            if (key !== capKey) {
+                capKey = key; compose(detail, i, !!previewId); capSide = side(detail, s, previewId ? undefined : sequence[i + 1]);
+                if (!previewId && (playing || scripted)) live.textContent = `Step ${i + 1} of ${sequence.length}. ${detail.label}. ${detail.description}`;
             }
-            if (anchorDirty || anchoredId !== detail.id || cameraMoving) positionDetails(detail.id);
+            // Hovering, pausing, stepping by hand and reduced motion show the whole caption at once; once whole it stays whole.
+            if (previewId || still() || (!playing && !scripted)) capFull = true;
+            const since = time - t.start - .35, typed = capFull ? capTotal : clamp(Math.floor(since * capRate), 0, capTotal), typing = typed < capTotal;
+            const doneFor = capFull ? 9 : since - capTotal / capRate;
+            let left = typed, line = -1, lineText = '';
+            capLines.forEach((el, j) => { const shown = capText[j].slice(0, Math.max(0, left)); left -= capText[j].length; if (el.textContent !== shown) el.textContent = shown; if (line < 0 && shown.length < capText[j].length) { line = j; lineText = shown; } });
+            if (line < 0) { line = capLines.length - 1; lineText = capText[line] || ''; }
+            const lineY = capLines.length ? Number(capLines[line].getAttribute('y')) : P + 32, glow = typing ? 1 : clamp(1 - doneFor / .6, 0, 1);
+            band.setAttribute('y', String(lineY - 14)); bar.setAttribute('y', String(lineY - 14));
+            band.setAttribute('opacity', (.09 * glow).toFixed(3)); bar.setAttribute('opacity', glow.toFixed(3));
+            sweep.setAttribute('opacity', (.85 * glow).toFixed(3)); sweep.setAttribute('stroke-dashoffset', (-(time * 55) % 100).toFixed(2));
+            const blink = typing || (doneFor < 1.2 && Math.floor(doneFor * 2.6) % 2 === 0);
+            caret.setAttribute('opacity', capLines.length && blink && !capFull ? '1' : '0');
+            caret.setAttribute('x', String(P + measure(lineText, 13, 400, sans) + 1.5)); caret.setAttribute('y', String(lineY - 11));
+            status.setAttribute('opacity', previewId ? '0' : '1');
+            spinner.setAttribute('opacity', typing ? '1' : '0'); check.setAttribute('opacity', typing ? '0' : '1');
+            spinner.setAttribute('transform', `rotate(${((time * 400) % 360).toFixed(1)})`);
+            const [x, y] = spots(detail, W * s, capHeight * s)[capSide];
+            const appear = previewId || still() ? 1 : 1 - (1 - clamp((time - t.start - .12) / .3, 0, 1)) ** 3;
+            cap.setAttribute('transform', `translate(${x.toFixed(2)} ${(y + (1 - appear) * 6 * s).toFixed(2)}) scale(${s.toFixed(4)})`);
+            cap.setAttribute('opacity', (appear * (1 - leaving)).toFixed(3));
+        } else { cap.setAttribute('opacity', '0'); capKey = ''; }
+        // Payload: the connection's name leaves with the packet, decoding as it goes, and lands with a check.
+        let pay: { edge: PlayerConfig['edges'][number]; k: number; at: { x: number; y: number }; alpha: number } | null = null;
+        if (mode !== 'compose' && !still() && !complete && t) {
+            if (connect && current && point) { const k = clamp((time - t.read) / 1.3, 0, 1); pay = { edge: current, k, at: point, alpha: clamp(k / .08, 0, 1) }; }
+            else if (i > 0 && time - t.start < .75) {
+                const prev = tour[i - 1], prevPath = prev && svg.querySelector<SVGPathElement>(`#edge-${CSS.escape(prev.id)}`);
+                if (prevPath) pay = { edge: prev, k: 1, at: prevPath.getPointAtLength(prevPath.getTotalLength()), alpha: 1 - clamp((time - t.start - .45) / .3, 0, 1) };
+            }
         }
+        if (pay && pay.edge.label && pay.alpha > 0) {
+            const e = pay.edge, len = e.label.length;
+            if (payFor !== e.id) {
+                payFor = e.id; payLabel = e.label; payWidth = measure(e.label, 11, 500, mono) + 40;
+                const accent = nodes.get(e.target)?.accent || brand;
+                payPlate.setAttribute('width', String(payWidth)); payPlate.setAttribute('stroke', accent); payPlate.setAttribute('stroke-opacity', '.4');
+                payText.setAttribute('fill', ink); paySpin.setAttribute('stroke', accent); payCheck.setAttribute('stroke', accent);
+                payStatus.setAttribute('transform', `translate(${payWidth - 14} 11)`);
+            }
+            const seed = Math.floor(time * 24), shown = [...payLabel].map((c, j) => c === ' ' || pay!.k >= .06 + (j / Math.max(1, len)) * .34 ? c : scramble[(j * 7 + seed * 13 + j * seed) % scramble.length]).join('');
+            if (payText.textContent !== shown) payText.textContent = shown;
+            const landed = pay.k >= .92;
+            paySpin.setAttribute('opacity', landed ? '0' : '1'); payCheck.setAttribute('opacity', landed ? '1' : '0');
+            paySpin.setAttribute('transform', `rotate(${((time * 420) % 360).toFixed(1)})`);
+            const [x, y] = fit(pay.at.x - payWidth * s / 2, pay.at.y - 36 * s, payWidth * s, 22 * s);
+            payload.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${s.toFixed(4)})`);
+            payload.setAttribute('opacity', pay.alpha.toFixed(3));
+            // The travelling name replaces the fixed label on that connection while it is on the move.
+            edgeEls.forEach(el => { if (el.getAttribute('data-edge-label') === e.id) el.style.opacity = '0'; });
+        } else payload.setAttribute('opacity', '0');
+        tags.forEach((tag, id) => { const j = order.get(id)!, on = isStory && (complete || j < i); tag.setAttribute('opacity', on ? '.8' : '0'); if (on) tag.setAttribute('transform', `translate(0 ${(-84 - 10 * s).toFixed(2)}) scale(${s.toFixed(4)})`); });
         try {
             svg.setCurrentTime(still() || mode === 'compose' ? .35 : time);
         }
@@ -401,25 +463,22 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     const observer = new IntersectionObserver(es => { hidden = !es[0].isIntersecting; last = 0; });
     observer.observe(host);
     let resizeFrame = 0;
-    const reposition = () => { if (scripted) return; anchorDirty = true; paint(); };
-    scrollSurface?.addEventListener('scroll', reposition, {passive:true});
+    // Captions keep a steady on-screen size, so a resize or canvas zoom repaints them.
     const resize = new ResizeObserver(() => {
         cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
             // A scripted clock owns every paint: an async resize repaint (dt=0 snaps the camera) would make frames depend on timing.
             if (disposed || scripted) return;
-            anchorDirty = true;
-            dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
-            paint(); measureDetails();
+            capKey = '';
+            paint();
         });
     });
-    dock.dataset.compact = String(dock.getBoundingClientRect().width < 600);
-    resize.observe(host); resize.observe(dock);
+    resize.observe(host);
     paint();
     signal();
     frame = requestAnimationFrame(tick);
     return { /** Paints exactly `value` (player seconds), easing the camera by `dt` as live playback would; stops the live clock for good. */
-        renderAt(value: number, dt = 0) { if (!scripted) { scripted = true; cancelAnimationFrame(frame); resetDetails(); } playing = false; time = clamp(value, 0, total); paint(dt); return { duration: total, step, complete: time >= total }; }, play(value: boolean) { if (expanded) resetDetails(); playing = value && !!total; signal(); }, seek(value: number) { resetDetails(); time = clamp(value, 0, total); playing = false; paint(); signal(); }, step(direction: number) { resetDetails(); if (timings.length) {
+        renderAt(value: number, dt = 0) { if (!scripted) { scripted = true; cancelAnimationFrame(frame); resetDetails(); } playing = false; time = clamp(value, 0, total); paint(dt); return { duration: total, step, complete: time >= total }; }, play(value: boolean) { playing = value && !!total; paintTime = -1; signal(); }, seek(value: number) { resetDetails(); time = clamp(value, 0, total); playing = false; paint(); signal(); }, step(direction: number) { resetDetails(); if (timings.length) {
             time = timings[clamp(step + direction, 0, timings.length - 1)].reveal + .1;
             playing = false;
             paint();
@@ -429,27 +488,11 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             playing = false;
             paint();
             signal();
-        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; arrival?.cancel(); leader.remove(); scrollSurface?.removeEventListener('scroll', reposition); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); delete dock.dataset.visible; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); dock.removeEventListener('pointerenter', cancelHover); dock.removeEventListener('pointerleave', leaveDock); dock.removeEventListener('focusout', blurDock); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); idle.remove(); dock.classList.toggle('journey-detail-slot', false); dock.hidden = false; delete dock.dataset.expanded; document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); popup.remove(); packet.remove(); blurs.forEach(b => b.els.forEach(el => el.style.filter = '')); lensDefs.remove(); vignette.remove(); bokeh.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
+        } }, restart() { resetDetails(); time = 0; mode = 'story'; playing = !!total && !reduce.matches; paint(); signal(); }, setMode(value: 'compose' | 'story' | 'flow') { resetDetails(); mode = value; time = 0; playing = !!total && value !== 'compose' && !reduce.matches; paint(); signal(); }, dispose() { disposed = true; cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); cancelAnimationFrame(resizeFrame); cancelHover(); listeners.forEach(remove => remove()); nodeEls.forEach(el => el.classList.remove('journey-detail-target')); nativeTitles.forEach(({el, title, description, label}) => { el.insertBefore(title, el.firstChild); if (description === null) el.removeAttribute('aria-description'); else el.setAttribute('aria-description', description); if (label === null) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', label); }); document.removeEventListener('visibilitychange', visibility); reduce.removeEventListener('change', motion); tags.forEach(tag => tag.remove()); layer.remove(); meter.remove(); live.remove(); packet.remove(); blurs.forEach(b => b.els.forEach(el => el.style.filter = '')); lensDefs.remove(); vignette.remove(); bokeh.remove(); svg.removeAttribute('data-story-managed'); svg.setAttribute('viewBox', base.join(' ')); } };
 }
 export const playerCss = `
 [data-story-managed]>.aa-packet,[data-story-managed]>.aa-active{display:none!important}
-.journey-detail-context{display:none}
-.journey-detail-slot{--detail-bg:#ffffffbd;--detail-ink:#252838;--detail-muted:#686778;--detail-accent:#8060c9;--detail-line:#8060c918;flex:none;position:relative;height:104px;box-sizing:border-box;padding:8px 16px 12px;display:flex;align-items:stretch;justify-content:center;isolation:isolate;container-type:inline-size;color:var(--detail-ink);user-select:text;touch-action:auto}
-.journey-detail-slot[data-theme=dark]{--detail-bg:#242536bd;--detail-ink:#eeeaf8;--detail-muted:#b0acc0;--detail-accent:#b5a3eb;--detail-line:#b5a3eb20}
-.journey-detail-slot[data-compact=true]{height:104px;padding:7px 10px 10px}
-.journey-detail-slot[data-expanded=true]{height:166px}
-.journey-detail-slot[hidden],.journey-popup[hidden],.journey-detail-idle[hidden],.journey-detail-expand[hidden]{display:none!important}
-.journey-detail-idle{align-self:center;color:var(--detail-muted);opacity:.72;font:12px/1.5 'IBM Plex Sans',Inter,Arial,sans-serif;text-align:center}
-.journey-popup{position:relative;display:flex;align-items:flex-start;gap:12px;width:min(100%,760px);min-width:0;box-sizing:border-box;border:1px solid var(--detail-line);border-radius:16px;background:var(--detail-bg);color:var(--detail-ink);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 3px 8px #151b3404,0 9px 24px -16px #151b3440,inset 0 1px 0 #ffffff18;padding:10px 14px;text-align:left;pointer-events:auto;user-select:text;touch-action:auto;transition:opacity 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1)}
-@starting-style{.journey-popup:not([data-instant=true]){opacity:0;transform:translateY(3px)}}
-.journey-detail-badge{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:11px;background:color-mix(in srgb,var(--detail-accent) 11%,transparent);color:var(--detail-accent);font:12px/1 'IBM Plex Mono',Consolas,monospace;margin-top:2px;box-shadow:inset 0 1px 0 #ffffff30}
-.journey-detail-body{flex:1;min-width:0;overflow:hidden}.journey-detail-heading{display:flex;align-items:baseline;gap:12px;min-width:0}.journey-popup strong{display:block;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 14px/1.4 'IBM Plex Sans',Inter,Arial,sans-serif}.journey-popup small{flex:none;color:var(--detail-muted);font:11px/1.4 'IBM Plex Mono',Consolas,monospace;white-space:nowrap}
-.journey-popup p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:13px/1.45 'IBM Plex Sans',Inter,Arial,sans-serif;color:var(--detail-muted);margin:3px 0 0;max-height:2.9em}
-.journey-detail-expand{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0!important;border:1px solid var(--detail-line)!important;border-radius:50%!important;background:transparent!important;color:var(--detail-muted)!important;font:19px/1 Arial,sans-serif!important;cursor:pointer;box-shadow:none!important}
-.journey-detail-expand:hover{background:color-mix(in srgb,var(--detail-accent) 9%,transparent)!important;color:var(--detail-ink)!important}.journey-detail-expand:focus-visible,.journey-popup p:focus-visible{outline:2px solid var(--detail-accent);outline-offset:2px}
-.journey-detail-slot[data-expanded=true] .journey-detail-body{display:flex;flex-direction:column;height:100%}.journey-detail-slot[data-expanded=true] .journey-detail-heading{flex:none}.journey-detail-slot[data-expanded=true] .journey-popup p{display:block;flex:1;min-height:0;max-height:100px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:5px}.journey-detail-slot[data-expanded=true] .journey-popup strong{white-space:normal;max-height:2.8em;overflow:auto}
-.journey-detail-slot[data-compact=true] .journey-popup{gap:9px;padding:10px 11px;border-radius:14px}.journey-detail-slot[data-compact=true] .journey-detail-badge{width:26px;height:26px;border-radius:9px;font-size:11px}.journey-detail-slot[data-compact=true] .journey-popup small{font-size:10px}.journey-detail-slot[data-compact=true] .journey-detail-heading{gap:7px}.journey-detail-slot[data-compact=true] .journey-popup p{line-height:1.5;max-height:3em}.journey-detail-slot[data-expanded=true][data-compact=true] .journey-popup p{max-height:90px}
-.journey-packet{pointer-events:none}.journey-current>.node-hit{stroke:var(--node-accent,#9278dc);stroke-width:2;fill:color-mix(in srgb,var(--node-accent,#9278dc) 7%,transparent)}.journey-current{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--node-accent,#9278dc) 28%,transparent))}
-@media(max-height:540px){.journey-detail-slot{height:90px;padding-block:5px}.journey-popup{padding-block:8px}.journey-detail-slot[data-compact=true]{height:90px}.journey-detail-slot[data-expanded=true]{height:130px}.journey-detail-slot[data-expanded=true] .journey-popup p,.journey-detail-slot[data-expanded=true][data-compact=true] .journey-popup p{max-height:65px}}
-@media(prefers-reduced-motion:reduce){.journey-packet{display:none}.journey-popup{transition:none!important;transform:none!important;opacity:1!important}}
+.journey-packet,.journey-text,.journey-step-tag{pointer-events:none}.journey-current>.node-hit{stroke:var(--node-accent,#9278dc);stroke-width:2;fill:color-mix(in srgb,var(--node-accent,#9278dc) 7%,transparent)}.journey-current{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--node-accent,#9278dc) 28%,transparent))}
+.journey-detail-target>.node-hit{stroke:var(--node-accent,#9278dc);stroke-width:2;fill:color-mix(in srgb,var(--node-accent,#9278dc) 5%,transparent)}
+@media(prefers-reduced-motion:reduce){.journey-packet{display:none}}
 `;

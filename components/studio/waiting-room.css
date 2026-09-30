@@ -46,4 +46,3 @@
 .waiting-room.is-still .wr-item{transition:opacity 400ms ease}
 @media (max-width:760px){.wr-head h2{font-size:27px}.wr-joke blockquote{font-size:17px}.wr-head p{font-size:13px}.waiting-room{gap:10px}}
 @media (max-height:620px){.wr-joke{display:none}}
-.editor-details.is-empty{display:none!important}

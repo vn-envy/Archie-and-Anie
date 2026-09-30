@@ -4,7 +4,7 @@ import type {ComponentPalette} from '../architecture/render';
 import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
-import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,type VideoFormat,type VideoPreset,type VideoLayout,type Rect} from './video-layout';
+import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
  format:VideoFormat;preset:VideoPreset;
@@ -34,28 +34,27 @@ async function image(src:string){const img=new Image();img.decoding='sync';img.s
 async function svgImage(svg:string){const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));try{return await image(url);}finally{URL.revokeObjectURL(url);}}
 const theme=(p:ComponentPalette,dark:boolean)=>p.replace(/light$|dark$/,dark?'dark':'light') as ComponentPalette;
 
-function roundRect(ctx:CanvasRenderingContext2D,r:Rect,radius:number){ctx.beginPath();ctx.roundRect(r.x,r.y,r.w,r.h,radius);}
 function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lines:number){ctx.font=font;return wrapText(text,max,s=>ctx.measureText(s).width,lines);}
 
 /** Renders frame i of a project deterministically: the player clock is set to i/fps, never read from wall time. */
 async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fps:number){
  const dark=o.dark??input.dark,p:Project={...input,dark,componentPalette:theme(input.componentPalette,dark),nodePalettes:Object.fromEntries(Object.entries(input.nodePalettes).map(([k,v])=>[k,theme(v,dark)]))};
- const a=p.architecture,colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div'),dock=document.createElement('div');
+ const a=p.architecture,colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
  // Offscreen but laid out: the player frames its camera from the host's box and reads edge geometry from the live SVG.
  host.style.cssText=`position:fixed;left:-${D.w+4000}px;top:0;width:${D.w}px;height:${D.h}px;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict`;
  host.setAttribute('aria-hidden','true');host.innerHTML=renderSvg(a,{dark,componentPalette:p.componentPalette,nodePalettes:p.nodePalettes,positions:p.positions,flowId:p.flowId,speed:1,animated:false,interactive:true});
- dock.style.cssText='position:fixed;left:-9999px;top:0;width:900px;visibility:hidden';
- document.body.appendChild(host);document.body.appendChild(dock);
+ document.body.appendChild(host);
  const svg=host.querySelector('svg')!;svg.setAttribute('width',String(D.w));svg.setAttribute('height',String(D.h));svg.style.maxWidth='none';svg.style.width=D.w+'px';svg.style.height=D.h+'px';
  svg.querySelector('style')?.append(SNAPSHOT_CSS);
- const player=mountStory(host,playerConfig(p,'story'),undefined,dock);
- if(!player){host.remove();dock.remove();throw new Error('This diagram cannot be played. Add components first.');}
+ // Captions and connection names are drawn by the player inside the diagram, sized for the frame.
+ const player=mountStory(host,{...playerConfig(p,'story'),textScale:L.textScale},undefined);
+ if(!player){host.remove();throw new Error('This diagram cannot be played. Add components first.');}
  player.setMode('story');
  const storyClock=player.renderAt(0).duration,speed=p.speed||1,storySeconds=storyClock/speed,line=timeline(storySeconds),frames=frameCount(line.total,fps);
  const [brandDark,brandTheme]=await Promise.all(['dark',dark?'dark':'light'].map(t=>image(`/brand/archie-anie-${t}-static.svg`).catch(()=>null)));
  if(document.fonts?.ready)await document.fonts.ready;
  const flow=a.flows.find(f=>f.id===p.flowId)||a.flows[0],serializer=new XMLSerializer(),tall=L.height>L.width;
- let card={key:'',since:0},snap='';const stats={snapshots:0};
+ let snap='';const stats={snapshots:0};
  const layer=document.createElement('canvas');layer.width=D.w;layer.height=D.h;const layerCtx=layer.getContext('2d')!;
  // The dot grid is a bitmap pattern on the canvas, not in the snapshot: hundreds of anti-aliased SVG circles doubled raster time.
  const surface=svg.querySelector('rect[fill="url(#dots)"]'),extent=surface?['x','y','width','height'].map(k=>+surface.getAttribute(k)!):null;
@@ -87,36 +86,6 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   if(L.footer&&o.badge!==false){const F=L.footer;brand(ctx,L.width/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),L.width/2,F.y+F.h*.8);}
   const P=L.progress,n=Math.max(1,steps),gap=Math.max(2,Math.round(4*L.scale)),w=(P.w-gap*(n-1))/n;
   for(let i=0;i<n;i++){ctx.fillStyle=i<lit?colors.accent:colors.accent+'26';ctx.fillRect(P.x+i*(w+gap),P.y,w,P.h);}
- }
- type Caption={sig:string;idle?:string;label?:string;body?:string;meta?:string;badge?:string;accent?:string;ease?:number};
- /** Reads the player's detail dock (the same copy the live player shows) and advances the card's fade clock once per frame. */
- function captionState(t:number):Caption{
-  const popup=dock.querySelector<HTMLElement>('.journey-popup'),idle=dock.querySelector<HTMLElement>('.journey-detail-idle');
-  if(!p.presentation.popups)return {sig:'off'};
-  if(!popup||popup.hidden){card.key='';const text=idle&&!idle.hidden?(idle.textContent||'').replace(/ Explore any component\.$/,''):'';return {sig:'idle:'+text,idle:text};}
-  const label=popup.querySelector('strong')?.textContent||'',body=popup.querySelector('p')?.textContent||'',meta=popup.querySelector('small')?.textContent||'',badge=popup.querySelector('.journey-detail-badge')?.textContent||'',accent=dock.style.getPropertyValue('--detail-accent')||colors.accent,key=label+meta;
-  if(key!==card.key)card={key,since:t};
-  const k=Math.min(1,(t-card.since)/.22),ease=Math.round((1-(1-k)**3)*1000)/1000;
-  return {sig:`${key}:${badge}:${ease}`,label,body,meta,badge,accent,ease};
- }
- function caption(ctx:CanvasRenderingContext2D,c:Caption){
-  const C=L.caption,s=L.scale,T=L.type;
-  if(c.idle!==undefined){if(c.idle){ctx.font=`500 ${T.body}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.globalAlpha=.8;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.idle,C.x+C.w/2,C.y+C.h/2);ctx.globalAlpha=1;}return;}
-  if(c.ease===undefined)return;
-  const {label='',body='',meta='',badge='',accent=colors.accent,ease}=c,pad=Math.round(24*s),bs=Math.round(T.card*1.9),w=Math.min(C.w,Math.round(1500*s)),inner=w-pad*3-bs;
-  const lines=fit(ctx,body,`400 ${T.body}px ${FONT}`,inner,L.bodyLines),h=Math.min(C.h-pad,pad*2+T.card*1.35+lines.length*T.body*1.42);
-  const r={x:C.x+(C.w-w)/2,y:C.y+(C.h-h)/2+(1-ease)*8*s,w,h};
-  // Stacked translucent plates instead of shadowBlur: a Gaussian blur per frame is the costliest op in software raster.
-  ctx.save();ctx.globalAlpha=ease;ctx.fillStyle='#151b340b';for(const k of [3,7,12]){roundRect(ctx,{x:r.x-k*s*.5,y:r.y+k*s*.6,w:r.w+k*s,h:r.h+k*s*.5},(20+k)*s);ctx.fill();}
-  roundRect(ctx,r,20*s);ctx.fillStyle=colors.surface;ctx.fill();
-  ctx.lineWidth=Math.max(1,1.5*s);ctx.strokeStyle=accent+'55';ctx.stroke();
-  roundRect(ctx,{x:r.x+pad,y:r.y+pad,w:bs,h:bs},bs*.32);ctx.fillStyle=accent+'22';ctx.fill();
-  ctx.fillStyle=accent;ctx.font=`600 ${Math.round(T.card*.85)}px 'IBM Plex Mono',Consolas,monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(badge,r.x+pad+bs/2,r.y+pad+bs/2);
-  const x=r.x+pad*2+bs;ctx.textAlign='left';ctx.textBaseline='alphabetic';
-  ctx.font=`500 ${Math.round(T.body*.85)}px 'IBM Plex Mono',Consolas,monospace`;const mw=ctx.measureText(meta).width;ctx.fillStyle=colors.muted;ctx.fillText(meta,r.x+r.w-pad-mw,r.y+pad+T.card*.95);
-  ctx.fillStyle=colors.ink;ctx.fillText(fit(ctx,label,`600 ${T.card}px ${FONT}`,inner-mw-pad,1)[0]||'',x,r.y+pad+T.card*.95);
-  ctx.font=`400 ${T.body}px ${FONT}`;ctx.fillStyle=colors.muted;lines.forEach((l,i)=>ctx.fillText(l,x,r.y+pad+T.card*1.35+T.body*1.1+i*T.body*1.42));
-  ctx.restore();
  }
  // Cards are static: paint each once and blend the cached bitmap (full-frame gradients cost ~10 ms a frame in software raster).
  const cards:Partial<Record<'title'|'end',HTMLCanvasElement>>={};
@@ -150,19 +119,19 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  async function draw(ctx:CanvasRenderingContext2D,i:number,dt:number){
   const f=frameAt(i,fps,line),alpha=Math.round(cardAlpha(f)*1000)/1000,state=player!.renderAt(f.storyTime*speed,dt);
   const lit=f.kind==='title'?0:state.complete||f.kind!=='story'?steps:state.step+1;
-  if(alpha>=1){card.key='';const sig=`card:${f.kind}`;if(sig===painted)return false;painted=sig;cardFrame(ctx,f.kind==='title'?'title':'end',1);return true;}
+  if(alpha>=1){const sig=`card:${f.kind}`;if(sig===painted)return false;painted=sig;cardFrame(ctx,f.kind==='title'?'title':'end',1);return true;}
    // Rasterising the SVG is the dominant cost (~15 ms parse + raster); dwell frames repeat the last snapshot. ViewBox rounding
    // to 0.5 unit (~1 px at story zoom) lets the camera's exponential ease settle into identical snapshots instead of creeping forever.
    const view=svg.getAttribute('viewBox')!.split(/\s+/).map(n=>Math.round(+n*2)/2);svg.setAttribute('viewBox',view.join(' '));
    const xml=serializer.serializeToString(svg);
    if(xml!==snap){const img=await svgImage(xml);layerCtx.clearRect(0,0,D.w,D.h);layerCtx.drawImage(img,0,0,D.w,D.h);snap=xml;stats.snapshots++;}
-   const c=captionState(f.t),sig=`${stats.snapshots}|${c.sig}|${lit}|${alpha}`;
+   const sig=`${stats.snapshots}|${lit}|${alpha}`;
    if(sig===painted)return false;painted=sig;
-   chrome(ctx,lit);dots(ctx,view);ctx.drawImage(layer,D.x,D.y);caption(ctx,c);
+   chrome(ctx,lit);dots(ctx,view);ctx.drawImage(layer,D.x,D.y);
    if(alpha>0)cardFrame(ctx,f.kind==='title'?'title':'end',alpha);
    return true;
  }
- return {frames,line,draw,stats,reset(){painted='';},dispose(){player.dispose();host.remove();dock.remove();}};
+ return {frames,line,draw,stats,reset(){painted='';},dispose(){player.dispose();host.remove();}};
 }
 
 type Codec={codec:string;mux:'avc'|'vp9'|'av1';config:VideoEncoderConfig};
