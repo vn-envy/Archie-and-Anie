@@ -4,6 +4,7 @@ import type {ComponentPalette} from '../architecture/render';
 import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
+import {soundtrack,type CueEvent} from './story-sound';
 import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
@@ -19,10 +20,14 @@ export type VideoExportOptions={
  onFrame?:(index:number,ctx:CanvasRenderingContext2D,frames:number)=>void|Promise<void>;
  /** Skip WebCodecs and record in real time (what browsers without VideoEncoder get). */
  realtime?:boolean;
+ /** MP4 only: a soundtrack voiced from the story's own moments (default on). GIFs are always silent. */
+ sound?:boolean;
 };
 export type VideoExportResult={blob:Blob;mime:string;filename:string;frames:number;ms:number;duration:number;width:number;height:number;fps:number;codec:string;realtime:boolean;
  /** Diagnostics: distinct diagram rasters, main-thread render time and time spent waiting on the encoder (MP4 only). */
- stats:{snapshots:number;setupMs?:number;renderMs?:number;encodeWaitMs?:number}};
+ stats:{snapshots:number;setupMs?:number;renderMs?:number;encodeWaitMs?:number};
+ /** The audio codec in the file, when it has sound. */
+ audio?:string};
 
 const FONT="'IBM Plex Sans',Inter,Arial,sans-serif",BRAND={deep:'#15111f',mid:'#2a2050',accent:'#b49aef',ink:'#f3f0fb',muted:'#b9b2cf'};
 // Paint the "current step" emphasis inside the snapshot: the live player gets it from page CSS, which an SVG image cannot see.
@@ -47,10 +52,13 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  const svg=host.querySelector('svg')!;svg.setAttribute('width',String(D.w));svg.setAttribute('height',String(D.h));svg.style.maxWidth='none';svg.style.width=D.w+'px';svg.style.height=D.h+'px';
  svg.querySelector('style')?.append(SNAPSHOT_CSS);
  // Captions and connection names are drawn by the player inside the diagram, sized for the frame.
- const player=mountStory(host,{...playerConfig(p,'story'),textScale:L.textScale},undefined);
+ // Sound cues arrive in player seconds; they are placed on the video clock once the timeline is known.
+ let storyStart=0,speedK=1;const cues:CueEvent[]=[];
+ const player=mountStory(host,{...playerConfig(p,'story'),textScale:L.textScale},undefined,(cue,at,n)=>cues.push({cue,at:storyStart+at/speedK,n}));
  if(!player){host.remove();throw new Error('This diagram cannot be played. Add components first.');}
  player.setMode('story');
  const storyClock=player.renderAt(0).duration,speed=p.speed||1,storySeconds=storyClock/speed,line=timeline(storySeconds),frames=frameCount(line.total,fps);
+ storyStart=line.segments.find(s=>s.kind==='story')?.start||0;speedK=speed;
  const [brandDark,brandTheme]=await Promise.all(['dark',dark?'dark':'light'].map(t=>image(`/brand/archie-anie-${t}-static.svg`).catch(()=>null)));
  if(document.fonts?.ready)await document.fonts.ready;
  const flow=a.flows.find(f=>f.id===p.flowId)||a.flows[0],serializer=new XMLSerializer(),tall=L.height>L.width;
@@ -131,7 +139,22 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
    if(alpha>0)cardFrame(ctx,f.kind==='title'?'title':'end',alpha);
    return true;
  }
- return {frames,line,draw,stats,reset(){painted='';},dispose(){player.dispose();host.remove();}};
+ return {frames,line,draw,stats,cues,reset(){painted='';cues.length=0;},dispose(){player.dispose();host.remove();}};
+}
+
+/** AAC where the browser has it (plays everywhere), else Opus; null without WebCodecs audio. */
+async function encodeAudio(buffer:AudioBuffer){
+ if(typeof AudioEncoder==='undefined')return null;
+ const base={sampleRate:buffer.sampleRate,numberOfChannels:2,bitrate:128000};let pick:{codec:'aac'|'opus';config:AudioEncoderConfig}|null=null;
+ for(const c of [{codec:'aac' as const,config:{...base,codec:'mp4a.40.2'}},{codec:'opus' as const,config:{...base,codec:'opus'}}]){try{if((await AudioEncoder.isConfigSupported(c.config)).supported){pick=c;break;}}catch{}}
+ if(!pick)return null;
+ const chunks:{chunk:EncodedAudioChunk;meta?:EncodedAudioChunkMetadata}[]=[];let failure:unknown=null;
+ const encoder=new AudioEncoder({output:(chunk,meta)=>chunks.push({chunk,meta}),error:e=>{failure=e;}});encoder.configure(pick.config);
+ const left=buffer.getChannelData(0),right=buffer.getChannelData(1),step=4800;
+ for(let i=0;i<buffer.length;i+=step){const n=Math.min(step,buffer.length-i),data=new Float32Array(n*2);data.set(left.subarray(i,i+n),0);data.set(right.subarray(i,i+n),n);
+  const frame=new AudioData({format:'f32-planar',sampleRate:buffer.sampleRate,numberOfFrames:n,numberOfChannels:2,timestamp:Math.round(i/buffer.sampleRate*1e6),data});encoder.encode(frame);frame.close();}
+ await encoder.flush();encoder.close();if(failure)throw failure;
+ return {codec:pick.codec,sampleRate:buffer.sampleRate,chunks};
 }
 
 type Codec={codec:string;mux:'avc'|'vp9'|'av1';config:VideoEncoderConfig};
@@ -187,9 +210,10 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
    return done(blob,'video/webm','webm (MediaRecorder)',true,'webm');
   }
   const {Muxer,ArrayBufferTarget}=await import('mp4-muxer');
-  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  // Video chunks wait here: the muxer needs the audio track's format up front, and the soundtrack is only known once every frame has played.
+  const videoChunks:{chunk:EncodedVideoChunk;meta?:EncodedVideoChunkMetadata}[]=[];
   let failure:unknown=null;
-  const encoder=new VideoEncoder({output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),error:e=>{failure=e;}});
+  const encoder=new VideoEncoder({output:(chunk,meta)=>videoChunks.push({chunk,meta}),error:e=>{failure=e;}});
   encoder.configure(codec.config);let renderMs=0,waitMs=0,held:VideoFrame|null=null,yielded=performance.now();
   try{
    for(let i=0;i<r.frames;i++){
@@ -205,7 +229,12 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
    }
    const t=performance.now();await encoder.flush();waitMs+=performance.now()-t;if(failure)throw failure;
   }finally{held?.close();if(encoder.state!=='closed')encoder.close();}
+  // The soundtrack: the title card's riser, then every cue the story fired, synthesized offline on the video clock.
+  // A browser that cannot encode audio still gets its video.
+  const audio=o.sound===false?null:await soundtrack([...(r.line.segments[0]?.kind==='title'?[{cue:'reveal' as const,at:.15,n:0}]:[]),...r.cues],r.frames/fps).then(b=>b&&encodeAudio(b)).catch(()=>null);
+  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},...(audio?{audio:{codec:audio.codec,numberOfChannels:2,sampleRate:audio.sampleRate}}:{}),fastStart:'in-memory',firstTimestampBehavior:'offset'});
+  videoChunks.forEach(c=>muxer.addVideoChunk(c.chunk,c.meta));audio?.chunks.forEach(c=>muxer.addAudioChunk(c.chunk,c.meta));
   muxer.finalize();progress(1);
-  return {...done(new Blob([muxer.target.buffer],{type:'video/mp4'}),'video/mp4',codec.codec,false,'mp4'),stats:{snapshots:r.stats.snapshots,setupMs,renderMs:Math.round(renderMs),encodeWaitMs:Math.round(waitMs)}};
+  return {...done(new Blob([muxer.target.buffer],{type:'video/mp4'}),'video/mp4',codec.codec,false,'mp4'),audio:audio?.codec,stats:{snapshots:r.stats.snapshots,setupMs,renderMs:Math.round(renderMs),encodeWaitMs:Math.round(waitMs)}};
  }finally{r.dispose();}
 }

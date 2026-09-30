@@ -52,7 +52,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     mode: string;
     playing: boolean;
     step: number;
-}) => void) | undefined) {
+}) => void) | undefined, onCue?: (cue: 'arrive' | 'tick' | 'depart' | 'land' | 'complete', at: number, n: number) => void) {
     const svg = host.querySelector('svg') as SVGSVGElement;
     if (!svg)
         return null;
@@ -177,7 +177,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     host.appendChild(live);
     let inspected = '', focused = '', clearHover = 0;
     // Caption state for the component on show.
-    let capKey = '', capLines: SVGElement[] = [], capText: string[] = [], capTotal = 0, capWidth = W, capHeight = 0, capSide = 0, capFull = false, capAccent = brand, capRate = 60, payFor = '', payLabel = '', payWidth = 0;
+    let capWords: number[] = [], capKey = '', capLines: SVGElement[] = [], capText: string[] = [], capTotal = 0, capWidth = W, capHeight = 0, capSide = 0, capFull = false, capAccent = brand, capRate = 60, payFor = '', payLabel = '', payWidth = 0;
     function clear(e: Element) { while (e.firstChild) (e.firstChild as Element).remove(); }
     /** Only what the step does: the step number, then the description. The component names itself on the canvas. */
     function compose(detail: PlayerConfig['nodes'][number], i: number, inspect: boolean) {
@@ -189,6 +189,8 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         const prose = wrap(detail.description || detail.label, max, 13, 400, sans, 7), top = inspect ? P + 13 : P + 9 + 22;
         capLines = prose.map((_, j) => make('tspan', { x: P, y: top + j * 19 }, body));
         capText = prose; capTotal = prose.reduce((n, l) => n + l.length, 0);
+        // Where each word starts in the typed text (lines lose the space they broke on): one key sound per word.
+        capWords = []; let at = 0; prose.forEach(line => { [...line].forEach((c, k) => { if (c !== ' ' && (k === 0 || line[k - 1] === ' ')) capWords.push(at + k); }); at += line.length; });
         // The box hugs its text, so short steps get short boxes.
         capWidth = Math.max(inspect ? 120 : 150, Math.min(W, Math.ceil(Math.max(0, ...prose.map(l => measure(l, 13, 400, sans)))) + P * 2 + 4));
         capHeight = top + (prose.length - 1) * 19 + P - 1;
@@ -260,7 +262,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     });
     function resetDetails() { inspected = ''; focused = ''; }
     // Scripted: the video exporter owns the clock, so rAF never advances or repaints and reduced motion is not applied to the file.
-    let packetFor = '', cameraMoving = true, paintTime = -1, scripted = false;
+    let packetFor = '', cameraMoving = true, paintTime = -1, scripted = false, cueTime = 0;
     const still = () => reduce.matches && !scripted;
     const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
     const signal = () => onUpdate?.({ time, duration: total, mode, playing, step });
@@ -444,12 +446,23 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             // The travelling name replaces the fixed label on that connection while it is on the move.
             edgeEls.forEach(el => { if (el.getAttribute('data-edge-label') === e.id) el.style.opacity = '0'; });
         } else payload.setAttribute('opacity', '0');
+        // Sound cues: every moment crossed since the last paint, stamped with the story time it happens at, so live
+        // playback and a video export hear the same thing. Seeks, loops and jumps never fire a burst of cues.
+        if (onCue && mode !== 'compose' && !still() && time > cueTime && time - cueTime < .5) {
+            const emit = (at: number, cue: 'arrive' | 'tick' | 'depart' | 'land' | 'complete', n: number) => { if (at > cueTime && at <= time) onCue(cue, at, n); };
+            timings.forEach((tt, j) => { if (config.popups) emit(tt.start + .1, 'arrive', j); if (j < sequence.length - 1) { emit(tt.read, 'depart', j); emit(tt.read + 1.3 * .92, 'land', j); } });
+            if (show && !previewId && !capFull && t) capWords.forEach((k, j) => emit(t.start + .9 + k / capRate, 'tick', i * 31 + j));
+            if (mode === 'story') emit(total, 'complete', 0);
+        }
+        cueTime = time;
         tags.forEach((tag, id) => { const j = order.get(id)!, on = isStory && (complete || j < i); tag.setAttribute('opacity', on ? '.8' : '0'); if (on) tag.setAttribute('transform', `translate(0 ${(-84 - 10 * s).toFixed(2)}) scale(${s.toFixed(4)})`); });
         try {
             svg.setCurrentTime(still() || mode === 'compose' ? .35 : time);
         }
         catch { }
     }
+    // The story's last beat, when the clock is about to wrap before a paint could see it end.
+    const storyDone = () => { if (onCue && !still()) onCue('complete', total, 0); cueTime = 0; };
     function tick(now: number) { if (scripted) return; const dt = last ? Math.min((now - last) / 1000, .06) : 0; last = now; if (playing && !document.hidden && !hidden && total && mode !== 'compose') {
         time += dt * config.speed;
         if (time >= total) {
@@ -463,12 +476,15 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
                 }
             }
             else if (config.afterStory) {
+                storyDone();
                 mode = 'flow';
                 time = 0;
                 signal();
             }
-            else if (config.loop)
+            else if (config.loop) {
+                storyDone();
                 time = 0;
+            }
             else {
                 time = total;
                 playing = false;

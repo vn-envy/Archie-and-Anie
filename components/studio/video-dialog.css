@@ -10,3 +10,5 @@
 .video-progress button{padding:7px 14px;border:1px solid #9278c955;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
 .video-note{font-size:12px;opacity:.75;overflow-wrap:anywhere;margin:0}.video-error{font-size:13px;color:#c2413b;margin:0}
 @media(max-width:420px){.video-shapes{grid-template-columns:1fr 1fr}}
+
+.video-sound{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border:1px solid #9278c933;border-radius:12px;cursor:pointer}.video-sound input{margin-top:3px;accent-color:#7454b8}.video-sound span{display:flex;flex-direction:column;gap:1px}.video-sound strong{font-size:13px}.video-sound small{font-size:11px;opacity:.65}
