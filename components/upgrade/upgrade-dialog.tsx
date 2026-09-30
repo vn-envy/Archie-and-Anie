@@ -1,0 +1,109 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {Check,ExternalLink,Loader2,Lock,Mail,PartyPopper,ShieldCheck} from 'lucide-react';
+import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
+import {tiers,rank,type Interval,type PaidTier} from '@/lib/commerce/offer';
+import {intents,planHighlights,type Intent} from '@/lib/commerce/features';
+import type {Me} from '@/components/marketing/account-dialog';
+import './upgrade.css';
+
+export const GithubMark=({size=16}:{size?:number})=><svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>;
+type Stage='choose'|'opening'|'waiting'|'success';
+const price=(t:PaidTier,i:Interval)=>tiers[t].usd[i==='month'?'month':'year'];
+const perMonth=(t:PaidTier,i:Interval)=>i==='year'?Math.round(tiers[t].usd.year/12*100)/100:tiers[t].usd.month;
+
+/** One focused step from a locked feature to paying for it. The dialog names what was being
+ *  attempted and the plan that unlocks it, takes one click to checkout (in a new tab, so the
+ *  canvas stays put), waits for Dodo to confirm, and hands the person back to what they were doing.
+ *  Signing in first is part of the same flow: the canvas and intent survive the GitHub round trip. */
+export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn,onComparePlans,onUnlocked}:{
+ open:boolean;intent:Intent;me:Me|null;dark:boolean;onOpenChange:(v:boolean)=>void;
+ /** Re-reads /api/me and returns it. */
+ refresh:()=>Promise<Me|null>;
+ /** Keeps the canvas and intent, then navigates to sign-in. */
+ onSignIn:(method:'github'|'email')=>void;
+ onComparePlans:()=>void;
+ onUnlocked:(intent:Intent)=>void;
+}){
+ const info=intents[intent];
+ const [tier,setTier]=useState<PaidTier>(info.tier),[billing,setBilling]=useState<Interval>('month'),[stage,setStage]=useState<Stage>('choose'),[error,setError]=useState(''),[url,setUrl]=useState('');
+ const poll=useRef<ReturnType<typeof setInterval>|null>(null),started=useRef(0);
+ // Each time the dialog opens it starts from the plan this intent needs.
+ useEffect(()=>{if(!open)return;const t=setTimeout(()=>{setTier(intents[intent].tier);setStage(s=>s==='success'?'choose':s);setError('');},0);return()=>clearTimeout(t);},[open,intent]);
+ useEffect(()=>()=>{if(poll.current)clearInterval(poll.current);},[]);
+ const current=me?.plan??'espresso',covered=rank(current)>=rank(tier);
+
+ function watch(){
+  if(poll.current)clearInterval(poll.current);started.current=Date.now();
+  // Dodo confirms by webhook; /api/me reflects it within seconds. Stop after 20 minutes.
+  poll.current=setInterval(async()=>{
+   if(Date.now()-started.current>1200000){clearInterval(poll.current!);poll.current=null;return;}
+   const next=await refresh().catch(()=>null);
+   if(next&&rank(next.plan)>=rank(tier)){clearInterval(poll.current!);poll.current=null;setStage('success');}
+  },3000);
+ }
+ async function checkout(){
+  setError('');setStage('opening');
+  // Open the tab inside the click so popup blockers allow it, then point it at checkout.
+  const tab=window.open('about:blank','_blank');
+  try{
+   const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tier,interval:billing})});
+   const data=await r.json() as {url?:string;error?:string};
+   if(!r.ok||!data.url)throw new Error(data.error||'Checkout could not start. Nothing was charged.');
+   setUrl(data.url);
+   if(tab&&!tab.closed){tab.opener=null;tab.location.href=data.url;}
+   setStage('waiting');watch();
+  }catch(e){tab?.close();setError(e instanceof Error?e.message:'Checkout could not start. Nothing was charged.');setStage('choose');}
+ }
+ async function checkNow(){const next=await refresh().catch(()=>null);if(next&&rank(next.plan)>=rank(tier))setStage('success');else setError('No payment yet. It can take a few seconds after checkout completes.');}
+ function close(v:boolean){if(!v&&poll.current&&stage!=='waiting'){clearInterval(poll.current);poll.current=null;}onOpenChange(v);}
+
+ const signedIn=!!me?.signedIn,ready=!!me?.checkout;
+ return <Dialog open={open} onOpenChange={close}>
+  <DialogContent className="upg p-0 gap-0 border-0 bg-transparent shadow-none" style={{maxWidth:`min(${stage==='success'?480:820}px, calc(100% - 2rem))`}} data-theme={dark?'dark':'light'} onOpenAutoFocus={e=>e.preventDefault()}>
+   {stage==='success'?<div className="upg-success">
+    <span className="upg-success-mark" aria-hidden="true"><PartyPopper size={26}/></span>
+    <DialogTitle className="upg-title">Welcome to {tiers[tier].name}</DialogTitle>
+    <DialogDescription className="upg-lede">{intent==='edit'||intent==='add'?'Editing is unlocked. Your canvas is exactly where you left it.':intent==='customize'?'Look and playback are unlocked.':intent==='badge'?'Downloads and videos now leave without the badge.':'Everything in your plan is ready.'} {tiers[tier].credits} AI diagrams are in your account.</DialogDescription>
+    <ul className="upg-list is-center">{planHighlights[tier].slice(0,3).map(h=><li key={h}><Check size={15} aria-hidden="true"/>{h}</li>)}</ul>
+    <button className="upg-primary" autoFocus onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>{intent==='edit'?'Start editing':intent==='add'?'Add a component':intent==='customize'?'Open settings':'Back to my diagram'}</button>
+   </div>:<div className="upg-grid">
+    <section className="upg-pitch">
+     <span className="upg-eyebrow"><Lock size={12} aria-hidden="true"/>{info.eyebrow} · {tiers[info.tier].name}</span>
+     <DialogTitle className="upg-title">{info.title}</DialogTitle>
+     <DialogDescription className="upg-lede">{info.body}</DialogDescription>
+     <ul className="upg-list">{planHighlights[tier].map(h=><li key={h}><Check size={15} aria-hidden="true"/>{h}</li>)}</ul>
+     <p className="upg-trust"><ShieldCheck size={14} aria-hidden="true"/>Secure checkout by Dodo Payments. Local price and taxes shown before you pay. Cancel anytime.</p>
+    </section>
+    <section className="upg-buy" aria-label="Choose a plan">
+     {stage==='waiting'?<div className="upg-wait" role="status">
+      <Loader2 className="upg-spin" size={22} aria-hidden="true"/>
+      <h3>Finish checkout in the new tab</h3>
+      <p>This window updates on its own as soon as Dodo confirms your payment. Your canvas stays right here.</p>
+      <div className="upg-wait-actions"><a className="upg-secondary" href={url} target="_blank" rel="noopener noreferrer">Reopen checkout <ExternalLink size={13}/></a><button className="upg-link" onClick={()=>void checkNow()}>I have paid, check now</button></div>
+      {error&&<p className="upg-note">{error}</p>}
+      <button className="upg-link is-quiet" onClick={()=>{if(poll.current){clearInterval(poll.current);poll.current=null;}setStage('choose');setError('');}}>Choose a different plan</button>
+     </div>:<>
+      <div className="upg-interval" role="radiogroup" aria-label="Billing">{(['month','year'] as Interval[]).map(i=><button key={i} role="radio" aria-checked={billing===i} onClick={()=>setBilling(i)}>{i==='month'?'Monthly':<>Annual <em>2 months free</em></>}</button>)}</div>
+      <div className="upg-plans" role="radiogroup" aria-label="Plan">{(['latte','affogato'] as PaidTier[]).map(t=>{const locked=rank(t)<rank(info.tier),mine=rank(current)>=rank(t);return <button key={t} role="radio" aria-checked={tier===t} disabled={locked||mine} className="upg-plan" onClick={()=>setTier(t)}>
+       <span className="upg-plan-head"><strong>{tiers[t].name}</strong>{t===info.tier&&!mine&&<small className="upg-tag">{intent==='repos'?'Needed':'Recommended'}</small>}{mine&&<small className="upg-tag is-muted">Current</small>}</span>
+       <span className="upg-price"><b>${perMonth(t,billing)}</b><span>/month{billing==='year'?`, $${price(t,billing)} billed yearly`:''}</span></span>
+       <span className="upg-plan-line">{t==='latte'?`${tiers.latte.credits} AI diagrams · full editing · no badge`:`${tiers.affogato.credits} AI diagrams · code sync on ${tiers.affogato.repos} repos`}</span>
+       {locked&&<span className="upg-plan-line is-note">Code sync needs Affogato.</span>}
+      </button>;})}</div>
+      {error&&<p className="upg-error" role="alert">{error}</p>}
+      {!ready?<p className="upg-note">Plans open soon. Everything in Espresso stays free until then.</p>
+      :covered?<button className="upg-primary" onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>You already have {tiers[current].name}. Continue</button>
+      :signedIn?<button className="upg-primary" disabled={stage==='opening'} onClick={()=>void checkout()}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>Opening checkout…</>:<>Continue to checkout <span className="upg-primary-price">${billing==='year'?price(tier,billing):perMonth(tier,billing)}/{billing==='year'?'year':'month'}</span></>}</button>
+      :<div className="upg-signin">
+        {me?.signIn.github&&<button className="upg-primary" onClick={()=>onSignIn('github')}><GithubMark/>Continue with GitHub</button>}
+        {me?.signIn.email&&<button className="upg-secondary is-wide" onClick={()=>onSignIn('email')}><Mail size={15} aria-hidden="true"/>Continue with email</button>}
+        <p className="upg-note">Sign in first. Your diagram is kept and checkout opens right after.</p>
+       </div>}
+      <button className="upg-link is-quiet" onClick={onComparePlans}>Compare all plans</button>
+     </>}
+    </section>
+   </div>}
+  </DialogContent>
+ </Dialog>;
+}

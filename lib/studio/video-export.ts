@@ -12,6 +12,8 @@ export type VideoExportOptions={
  height?:number;fps?:number;dark?:boolean;
  /** Shown on the end card; defaults to location.origin. */
  link?:string;
+ /** false on Latte and Affogato: no Archie & Anie mark in the frame and a title card at the end. */
+ badge?:boolean;
  onProgress?:(progress:number)=>void;signal?:AbortSignal;
  /** Inspection hook (benchmarks, tests): sees each composed frame before it is encoded. */
  onFrame?:(index:number,ctx:CanvasRenderingContext2D,frames:number)=>void|Promise<void>;
@@ -81,8 +83,8 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   ctx.textAlign=tall?'center':'left';ctx.textBaseline='alphabetic';ctx.fillStyle=colors.ink;ctx.font=titleFont;
   const tx=tall?L.width/2:H.x;title.forEach((l,i)=>ctx.fillText(l,tx,y0+i*t.title*1.18));
   if(sub){ctx.font=`500 ${t.sub}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.fillText(fit(ctx,sub,ctx.font,titleW,1)[0]||'',tx,y0+(title.length-1)*t.title*1.18+t.sub*1.55);}
-  if(!L.footer)brand(ctx,H.x+H.w,H.y+H.h/2,t.brand,colors.ink,brandTheme,'right');
-  if(L.footer){const F=L.footer;brand(ctx,L.width/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),L.width/2,F.y+F.h*.8);}
+  if(!L.footer&&o.badge!==false)brand(ctx,H.x+H.w,H.y+H.h/2,t.brand,colors.ink,brandTheme,'right');
+  if(L.footer&&o.badge!==false){const F=L.footer;brand(ctx,L.width/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),L.width/2,F.y+F.h*.8);}
   const P=L.progress,n=Math.max(1,steps),gap=Math.max(2,Math.round(4*L.scale)),w=(P.w-gap*(n-1))/n;
   for(let i=0;i<n;i++){ctx.fillStyle=i<lit?colors.accent:colors.accent+'26';ctx.fillRect(P.x+i*(w+gap),P.y,w,P.h);}
  }
@@ -127,13 +129,13 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   const g=ctx.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,BRAND.deep);g.addColorStop(1,BRAND.mid);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const glow=ctx.createRadialGradient(W*.78,H*.18,0,W*.78,H*.18,Math.max(W,H)*.6);glow.addColorStop(0,'#8060c955');glow.addColorStop(1,'#8060c900');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  if(kind==='title'){
+  if(kind==='title'||o.badge===false){
    const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2);
    const label=Math.round(T.hero*.24),block=label*2.2+hero.length*T.hero*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(H-block)/2+label;
    ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText('ARCHITECTURE, ANIMATED',W/2,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
    ctx.font=`700 ${T.hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*1.1;});
    ctx.font=`400 ${Math.round(T.hero*.36)}px ${FONT}`;ctx.fillStyle=BRAND.muted;y+=T.hero*.2;summary.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*.36*1.45;});
-   brand(ctx,W/2,H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
+   if(o.badge!==false)brand(ctx,W/2,H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
   }else{
    const logo=brandDark,ls=Math.round(Math.min(W,H)*.2),hero=Math.round(T.hero*.9);let y=H/2-(ls+hero*2.6)/2;
    if(logo){ctx.drawImage(logo,W/2-ls*logo.width/logo.height/2,y,ls*logo.width/logo.height,ls);}y+=ls+hero*1.1;

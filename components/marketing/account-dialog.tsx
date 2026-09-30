@@ -16,7 +16,7 @@ const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POS
 
 /** Sign in, see your plan and credits, and choose a cup. Replaces the anonymous wallet and its
  *  recovery code: credits now belong to an account (GitHub or a one-time email link). */
-export function AccountDialog({open,onOpenChange,onMe,reason}:{open:boolean;onOpenChange:(v:boolean)=>void;onMe:(me:Me)=>void;reason?:'credits'|'edit'|null}){
+export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}:{quietArrival?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;onMe:(me:Me)=>void;reason?:'credits'|'edit'|null}){
  const [me,setMe]=useState<Me|null>(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[email,setEmail]=useState(''),[token,setToken]=useState(''),[checkout,setCheckout]=useState('');
  const widget=useRef<HTMLDivElement>(null);
  async function refresh(){try{const r=await fetch('/api/me');const data=await r.json() as Me&{error?:string};if(!r.ok)throw new Error(data.error);setMe(data);onMe(data);}catch(e){setError(e instanceof Error?e.message:'Could not load your account.');}}
@@ -29,7 +29,7 @@ export function AccountDialog({open,onOpenChange,onMe,reason}:{open:boolean;onOp
   if(!link&&!back&&!failed&&!billing)return;
   history.replaceState(null,'',location.pathname+location.hash);
   if(link&&/^[a-f0-9]{64}$/.test(link))void post('/api/auth/email',{action:'verify',token:link}).then(d=>{setNote((d as {created?:boolean}).created?'Welcome! Your account is ready.':'Signed in.');onOpenChange(true);return refresh();}).catch(e=>{setError(e.message);onOpenChange(true);});
-  if(back){setNote(back==='new'?'Welcome! Your account is ready.':'Signed in.');onOpenChange(true);}
+  if(back){setNote(back==='new'?'Welcome! Your account is ready.':'Signed in.');if(quietArrival)void refresh();else onOpenChange(true);}
   if(failed){setError('Sign-in did not complete. Please try again.');onOpenChange(true);}
   if(billing){setNote('Payment received. Your plan appears here as soon as Dodo confirms it.');onOpenChange(true);setTimeout(()=>void refresh(),4000);}
 

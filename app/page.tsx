@@ -7,9 +7,13 @@ import {Input} from '@/components/ui/input';
 import {Tabs,TabsList,TabsTrigger} from '@/components/ui/tabs';
 const DiagramStudio=lazy(()=>import('@/components/studio/diagram-studio').then(m=>({default:m.DiagramStudio})));
 import {AccountDialog,type Me} from '@/components/marketing/account-dialog';
+import {UpgradeDialog} from '@/components/upgrade/upgrade-dialog';
+import {PlanChip} from '@/components/upgrade/locks';
+import {intents,type Intent} from '@/lib/commerce/features';
+import {stash,take,peek} from '@/lib/studio/resume';
 import V3Homepage from '@/components/marketing/v3/v3-homepage';
 import {PERSONAS,SCENES} from '@/components/marketing/v3/v3-scenes';
-import {launch,tiers,offer} from '@/lib/commerce/offer';
+import {launch,tiers,offer,rank} from '@/lib/commerce/offer';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {readGeneration} from '@/lib/security/generation-stream';
 import {BuildPreview} from '@/components/studio/build-preview';
@@ -50,10 +54,30 @@ export default function Home(){
  const [walletOpen,setWalletOpen]=useState(false),[creditBalance,setCreditBalance]=useState(0),[me,setMe]=useState<Me|null>(null),[accountReason,setAccountReason]=useState<'credits'|'edit'|null>(null);
  // Editing is gated only once plans are on sale, so the studio stays fully open before launch.
  const canEdit=!me?.checkout||!!me.entitlements.edit,badge=me?me.entitlements.badge:true;
+ // Upgrades: one dialog for every paid feature, opened with what was being attempted.
+ const [upgrade,setUpgrade]=useState<{open:boolean;intent:Intent}>({open:false,intent:'plan'}),[unlock,setUnlock]=useState<{intent:Intent;nonce:number}|null>(null);
+ const projectRef=useRef<Project|null>(null),[resumeIntent,setResumeIntent]=useState<Intent|null>(null);
+ // Read once on arrival: a kept canvas means the upgrade dialog, not the account dialog, greets them.
+ const [resuming]=useState(()=>typeof window!=='undefined'&&!!peek()&&new URLSearchParams(window.location.search).has('signed_in'));
+ function openUpgrade(intent:Intent){setWalletOpen(false);setUpgrade({open:true,intent});}
+ async function refreshMe(){try{const r=await fetch('/api/me',{cache:'no-store'});const m=await r.json() as Me;if(!r.ok)return null;setMe(m);setCreditBalance(m.balance);return m;}catch{return null;}}
+ function signInToUpgrade(method:'github'|'email'){
+  if(projectRef.current)stash(projectRef.current,upgrade.intent);
+  if(method==='github'){window.location.assign('/api/auth/github');return;}
+  setUpgrade(u=>({...u,open:false}));setAccountReason(null);setWalletOpen(true);
+ }
+ // Back from GitHub with a kept canvas: restore it, then reopen the upgrade where it stopped.
+ useEffect(()=>{const q=new URLSearchParams(window.location.search);if(!q.get('signed_in'))return;const kept=take();if(!kept)return;
+  const t=setTimeout(()=>setResumeIntent(kept.intent),0);
+  void (async()=>{try{const {parseProject}=await import('@/lib/studio/project');setRemixProject(parseProject(kept.project));window.location.hash='studio';}catch{/* A stale or invalid project is dropped. */}})();
+  return()=>clearTimeout(t);
+ },[]);
+ // Whichever arrives last, the account or the kept intent, reopens the upgrade.
+ useEffect(()=>{if(!resumeIntent||!me?.signedIn)return;const t=setTimeout(()=>{setResumeIntent(null);if(me.checkout&&rank(me.plan)<rank(intents[resumeIntent].tier))setUpgrade({open:true,intent:resumeIntent});},0);return()=>clearTimeout(t);},[me,resumeIntent]);
  const pendingGeneration=useRef<{inputKey:string;requestId:string}|null>(null),resumeAfterWallet=useRef(false),walletFunds=useRef(0);
  const input=useRef<HTMLInputElement>(null);
  useEffect(()=>{if(message){const t=setTimeout(()=>setMessage(''),4500);return()=>clearTimeout(t)}},[message]);
- async function generate(){if(mode==='image'&&!picture)return;const inputKey=mode==='image'?'image:'+picture!.dataUrl:'text:'+text;const payload=mode==='image'?{image:picture!.dataUrl}:{document:text};setError('');setBusy(true);if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;try{const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){resumeAfterWallet.current=account.enabled;setAccountReason('credits');setWalletOpen(true);return;}pendingGeneration.current??={inputKey,requestId:crypto.randomUUID()};setBuildEvents([]);const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})});const data:any=await readGeneration(r,(e:BuildEvent)=>setBuildEvents(list=>list.length<200?[...list,e]:list));if(!r.ok||data.error){if(r.status!==409)pendingGeneration.current=null;throw new Error(data.error||'Generation failed.');}pendingGeneration.current=null;setCreditBalance(n=>typeof data.balance==='number'?data.balance:Math.max(0,n-1));setRemixProject(null);setArchitecture(data.architecture);setMessage('Your diagram is ready. Review connections before publishing.');track('generate');}catch(e){setError(e instanceof Error?e.message:'Generation failed.')}finally{setBusy(false);setBuildEvents([]);}}
+ async function generate(){if(mode==='image'&&!picture)return;const inputKey=mode==='image'?'image:'+picture!.dataUrl:'text:'+text;const payload=mode==='image'?{image:picture!.dataUrl}:{document:text};setError('');setBusy(true);if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;try{const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){openUpgrade('credits');return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){resumeAfterWallet.current=account.enabled;setAccountReason('credits');setWalletOpen(true);return;}pendingGeneration.current??={inputKey,requestId:crypto.randomUUID()};setBuildEvents([]);const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})});const data:any=await readGeneration(r,(e:BuildEvent)=>setBuildEvents(list=>list.length<200?[...list,e]:list));if(!r.ok||data.error){if(r.status!==409)pendingGeneration.current=null;throw new Error(data.error||'Generation failed.');}pendingGeneration.current=null;setCreditBalance(n=>typeof data.balance==='number'?data.balance:Math.max(0,n-1));setRemixProject(null);setArchitecture(data.architecture);setMessage('Your diagram is ready. Review connections before publishing.');track('generate');}catch(e){setError(e instanceof Error?e.message:'Generation failed.')}finally{setBusy(false);setBuildEvents([]);}}
  /** Tier 0: a pasted or uploaded graph source is drawn in the browser. No wallet, no model call. */
  async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const {importSource}=await import('@/lib/import');const result=importSource(text,filename);setRemixProject(null);setArchitecture(result.architecture);setSource('');
   setMessage(`Drawn from your ${FORMATS[result.format]} instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');}
@@ -97,11 +121,14 @@ export default function Home(){
  return <div data-page-theme={pageTheme} className={studioOpen?'studio focus-studio':'v3-host'}>
 
   {!studioOpen&&<V3Homepage pageTheme={pageTheme} onThemeChange={changePageTheme} offer={{accounts:launch.accounts,bonus:launch.credits,latte:tiers.latte.usd.month,affogato:tiers.affogato.usd.month,handle:launch.handle,socialUrl:launch.url,contact:offer.contact}} onStudio={source=>{setMode(source||'document');setSourceRequest(n=>n+1);setError('');window.location.hash='studio';}} onExample={id=>{void (async()=>{setError('');if(personaExamples[id]){await loadExample(personaExamples[id]);}else{const persona=PERSONAS.find(p=>p.id===id),scene=SCENES.find(s=>s.id===persona?.scene);if(!scene)return;const {sceneToArchitecture}=await import('@/lib/marketing/scene');const a=sceneToArchitecture(scene);setArchitecture(a);setText(`# ${scene.title}\n\nIllustrative workflow template. Adapt it to your own process.\n\n`+a.nodes.map(n=>`${n.label}: ${n.description}`).join('\n')+'\n\n'+a.edges.map(e=>`${a.nodes.find(n=>n.id===e.source)!.label} connects to ${a.nodes.find(n=>n.id===e.target)!.label}.`).join('\n'));setFilename(scene.id+'.md');setMode('document');setSource('');setExample('');}window.location.hash='studio';})().catch(()=>setMessage('This example could not be opened. Try the studio example picker.'));}} onExport={async(format,scene,options)=>{const [{sceneToArchitecture},{exportDiagram}]=await Promise.all([import('@/lib/marketing/scene'),import('@/lib/studio/export')]);await exportDiagram(sceneToArchitecture(scene),format,{dark:options.theme==='dark',mono:options.mono,speed:options.speed});}} onWallet={()=>setWalletOpen(true)} onLibrary={()=>{window.location.href='/icon-library/index.html';}}/>}
-  <div className="studio-shell" hidden={!studioOpen}>{studioVisited&&<Suspense fallback={<p className="studio-loading" role="status">Opening your canvas…</p>}><DiagramStudio architecture={architecture} incomingProject={remixProject} sourcePanel={sourcePanel} overlay={busy&&buildEvents.length>0?<BuildPreview events={buildEvents} dark={pageTheme==='dark'}/>:null} sourceRequest={sourceRequest} active={studioOpen} pageTheme={pageTheme} onPageThemeChange={changePageTheme} onWallet={()=>{setAccountReason(null);setWalletOpen(true);}} creditLabel={me?.signedIn?`${tiers[me.plan].name} · ${creditBalance}`:'Sign in'} notify={setMessage} canEdit={canEdit} badge={badge} onUpgrade={()=>{setAccountReason('edit');setWalletOpen(true);}}/></Suspense>}</div>
-  <AccountDialog open={walletOpen} reason={accountReason} onOpenChange={open=>{setWalletOpen(open);if(!open)setAccountReason(null);
+  <div className="studio-shell" hidden={!studioOpen}>{studioVisited&&<Suspense fallback={<p className="studio-loading" role="status">Opening your canvas…</p>}><DiagramStudio architecture={architecture} incomingProject={remixProject} sourcePanel={sourcePanel} overlay={busy&&buildEvents.length>0?<BuildPreview events={buildEvents} dark={pageTheme==='dark'}/>:null} sourceRequest={sourceRequest} active={studioOpen} pageTheme={pageTheme} onPageThemeChange={changePageTheme} onWallet={()=>{setAccountReason(null);setWalletOpen(true);}} creditLabel={me?.signedIn?`${tiers[me.plan].name} · ${creditBalance}`:'Sign in'} notify={setMessage} canEdit={canEdit} badge={badge} onUpgrade={openUpgrade} unlock={unlock} projectRef={projectRef} planChip={me?.checkout?<PlanChip plan={me.plan} credits={creditBalance} signedIn={!!me.signedIn} onUpgrade={()=>openUpgrade('plan')} onAccount={()=>{setAccountReason(null);setWalletOpen(true);}}/>:null}/></Suspense>}</div>
+  <AccountDialog quietArrival={resuming} open={walletOpen} reason={accountReason} onOpenChange={open=>{setWalletOpen(open);if(!open)setAccountReason(null);
    // Generation opened the dialog: once there is a credit, carry on drawing instead of making the
    // visitor find the button again.
    if(!open&&resumeAfterWallet.current){resumeAfterWallet.current=false;if(walletFunds.current>0)void generate();}}} onMe={m=>{setMe(m);setCreditBalance(m.balance);walletFunds.current=m.signedIn?m.balance:0;}}/>
+  <UpgradeDialog open={upgrade.open} intent={upgrade.intent} me={me} dark={pageTheme==='dark'} onOpenChange={open=>setUpgrade(u=>({...u,open}))} refresh={refreshMe} onSignIn={signInToUpgrade}
+   onComparePlans={()=>{setUpgrade(u=>({...u,open:false}));setAccountReason(null);setWalletOpen(true);}}
+   onUnlocked={intent=>{if(intent==='credits'){void generate();return;}setUnlock({intent,nonce:Date.now()});if(!studioOpen)window.location.hash='studio';}}/>
   {message&&<div className="toast" role="status"><Check size={16}/>{message}</div>}
  </div>
 }

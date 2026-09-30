@@ -9,7 +9,7 @@ import './video-dialog.css';
 const presets:[VideoPreset,string][]=[['16:9','Landscape'],['1:1','Square'],['4:5','Portrait'],['9:16','Vertical']];
 /** One entry point for MP4/GIF. The encoder module is imported on demand so it never reaches the Worker bundle. */
 /** `initial` is the format and preset a share kit asks for (per network); the viewer can still change them. */
-export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial}:{open:boolean;onOpenChange:(v:boolean)=>void;project:Project;dark:boolean;triggerRef?:RefObject<HTMLButtonElement|null>;initial?:{format:VideoFormat;preset:VideoPreset}}){
+export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial,badge=true}:{badge?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;project:Project;dark:boolean;triggerRef?:RefObject<HTMLButtonElement|null>;initial?:{format:VideoFormat;preset:VideoPreset}}){
  const [format,setFormat]=useState<VideoFormat>(initial?.format??'mp4'),[preset,setPreset]=useState<VideoPreset>(initial?.preset??'16:9'),[progress,setProgress]=useState<number|null>(null),[note,setNote]=useState(''),[error,setError]=useState('');
  const job=useRef<AbortController|null>(null);
  useEffect(()=>()=>job.current?.abort(),[]);
@@ -20,7 +20,7 @@ export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial}:
    // The SSR build folds this to a throw, so the encoder chunk is never emitted into the Worker (3 MB limit).
    if(import.meta.env.SSR)throw Error('Video export runs in the browser.');
    const {exportVideo}=await import('@/lib/studio/video-export');
-   const r=await exportVideo(project,{format,preset,signal:controller.signal,onProgress:n=>{if(n-shown>=.01||n===1){shown=n;setProgress(n);}}});
+   const r=await exportVideo(project,{format,preset,badge,signal:controller.signal,onProgress:n=>{if(n-shown>=.01||n===1){shown=n;setProgress(n);}}});
    saveAsset(r.blob,r.filename,r.mime);
    setNote(`${r.filename} · ${r.width}×${r.height} · ${r.duration.toFixed(1)} s · ${(r.blob.size/1048576).toFixed(1)} MB · made in ${(r.ms/1000).toFixed(1)} s`+(r.realtime?'. This browser has no WebCodecs encoder, so it was recorded in real time as WebM.':''));
   }catch(e){if(!controller.signal.aborted)setError((e as Error).message||'Video export failed. Try GIF or the animated HTML download.');}

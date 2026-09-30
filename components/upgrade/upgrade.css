@@ -1,0 +1,98 @@
+/* Upgrade surfaces. The dialog renders in a portal outside the studio, so it carries its own
+   tokens (matching the studio's --ed-* values); pills, chips and locked cards inside the studio
+   read the studio's tokens directly. */
+.upg{
+ --u-bg:#ffffff;--u-soft:#f6f6f7;--u-line:#e4e4e7;--u-fg:#0b0b0c;--u-2:#52525b;--u-muted:#777781;--u-accent:#8060c9;--u-accent-soft:#f1ecfb;--u-inverse:#fff;
+ --u-serif:'Instrument Serif',Georgia,'Times New Roman',serif;--u-sans:'IBM Plex Sans',Inter,Arial,sans-serif;
+ font-family:var(--u-sans);color:var(--u-fg);
+}
+.upg[data-theme=dark]{--u-bg:#0c0c0e;--u-soft:#141417;--u-line:#27272b;--u-fg:#f4f4f5;--u-2:#a1a1aa;--u-muted:#8b8b95;--u-accent:#b5a3eb;--u-accent-soft:#221d33;--u-inverse:#09090a}
+.upg{transition-property:opacity,transform!important}
+.upg>button[data-slot=dialog-close]{color:var(--u-2);top:18px;right:18px;z-index:2}
+.upg-grid,.upg-success{background:var(--u-bg);border:1px solid var(--u-line);border-radius:20px;overflow:hidden;box-shadow:0 30px 80px #0000003d,0 2px 6px #0000001a}
+.upg-grid{display:grid;grid-template-columns:1.05fr 1fr}
+.upg-pitch{padding:34px 32px 28px;display:flex;flex-direction:column;gap:14px;background:linear-gradient(160deg,var(--u-accent-soft),transparent 62%),var(--u-bg);border-right:1px solid var(--u-line)}
+.upg-eyebrow{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--u-accent)}
+.upg-title{font:400 38px/1.05 var(--u-serif)!important;letter-spacing:-.01em;margin:0;color:var(--u-fg)}
+.upg-lede{font-size:14.5px!important;line-height:1.6;color:var(--u-2)!important;margin:0}
+.upg-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.upg-list li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45}
+.upg-list svg{flex:none;margin-top:2px;color:var(--u-accent)}
+.upg-list.is-center{align-self:center;margin:4px 0 8px}
+.upg-trust{margin-top:auto!important;padding-top:10px;display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.5;color:var(--u-muted)}
+.upg-trust svg{flex:none;margin-top:1px}
+.upg-buy{padding:30px 28px 22px;display:flex;flex-direction:column;gap:14px}
+.upg-interval{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:var(--u-soft);border:1px solid var(--u-line)}
+.upg-interval button{border:0;background:none;border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;color:var(--u-2);cursor:pointer}
+.upg-interval button em{font-style:normal;font-size:11px;color:var(--u-accent);margin-left:4px}
+.upg-interval button[aria-checked=true]{background:var(--u-bg);color:var(--u-fg);font-weight:600;box-shadow:0 1px 3px #0000001a,0 0 0 1px var(--u-line)}
+.upg-plans{display:flex;flex-direction:column;gap:10px}
+.upg-plan{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--u-line);background:var(--u-bg);color:var(--u-fg);font:inherit;cursor:pointer;transition:border-color 150ms ease,box-shadow 150ms ease,transform 120ms ease}
+.upg-plan:hover:not(:disabled){border-color:color-mix(in srgb,var(--u-accent) 45%,var(--u-line))}
+.upg-plan[aria-checked=true]{border-color:var(--u-accent);box-shadow:0 0 0 1px var(--u-accent) inset,0 6px 18px color-mix(in srgb,var(--u-accent) 14%,transparent)}
+.upg-plan:disabled{opacity:.5;cursor:default}
+.upg-plan-head{display:flex;align-items:center;gap:8px}
+.upg-plan-head strong{font:400 24px/1 var(--u-serif)}
+.upg-tag{font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:var(--u-accent-soft);color:var(--u-accent)}
+.upg-tag.is-muted{background:var(--u-soft);color:var(--u-muted)}
+.upg-price{display:flex;align-items:baseline;gap:4px;font-size:12.5px;color:var(--u-muted)}
+.upg-price b{font-size:22px;color:var(--u-fg);font-weight:650;letter-spacing:-.02em}
+.upg-plan-line{font-size:12.5px;color:var(--u-2)}
+.upg-plan-line.is-note{color:var(--u-muted);font-style:italic}
+.upg-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--u-fg);color:var(--u-inverse);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:opacity 150ms ease,transform 120ms ease}
+.upg-primary:hover:not(:disabled){opacity:.9}
+.upg-primary:active:not(:disabled){transform:scale(.985)}
+.upg-primary:disabled{opacity:.6;cursor:default}
+.upg-primary-price{font-weight:500;opacity:.7}
+.upg-secondary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 14px;border-radius:11px;border:1px solid var(--u-line);background:var(--u-soft);color:var(--u-fg);font:inherit;font-size:13.5px;font-weight:550;cursor:pointer;text-decoration:none}
+.upg-secondary.is-wide{width:100%}
+.upg-link{border:0;background:none;padding:2px;color:var(--u-accent);font:inherit;font-size:13px;font-weight:550;cursor:pointer;align-self:center}
+.upg-link.is-quiet{color:var(--u-muted);font-weight:500}
+.upg-link:hover{text-decoration:underline;text-underline-offset:3px}
+.upg-signin{display:flex;flex-direction:column;gap:8px}
+.upg-note{font-size:12.5px!important;line-height:1.5;color:var(--u-muted)!important;text-align:center;margin:0}
+.upg-error{font-size:13px;color:#c43c3c;background:color-mix(in srgb,#c43c3c 9%,transparent);border-radius:10px;padding:9px 11px;margin:0}
+.upg-wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:24px 6px}
+.upg-wait h3{margin:4px 0 0;font:400 26px/1.1 var(--u-serif)}
+.upg-wait p{margin:0;font-size:14px;line-height:1.6;color:var(--u-2)}
+.upg-wait-actions{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:6px}
+.upg-spin{animation:upg-spin .9s linear infinite;color:var(--u-accent)}
+@keyframes upg-spin{to{transform:rotate(360deg)}}
+.upg-success{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:44px 36px 30px;width:100%;background:radial-gradient(120% 70% at 50% 0%,var(--u-accent-soft),transparent 70%),var(--u-bg)}
+.upg-success-mark{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:var(--u-accent);color:var(--u-inverse);box-shadow:0 10px 30px color-mix(in srgb,var(--u-accent) 40%,transparent);animation:upg-pop 420ms cubic-bezier(.2,1.4,.4,1)}
+@keyframes upg-pop{from{transform:scale(.6);opacity:0}}
+.upg-success .upg-primary{margin-top:6px}
+@media (max-width:760px){.upg-grid{grid-template-columns:1fr}.upg-pitch{border-right:0;border-bottom:1px solid var(--u-line);padding:26px 22px 18px}.upg-pitch .upg-list,.upg-trust{display:none}.upg-title{font-size:30px!important}.upg-buy{padding:20px 22px 18px}}
+@media (prefers-reduced-motion:reduce){.upg *{animation:none!important;transition:none!important}}
+
+/* In the studio: pills, the plan chip and locked cards use the studio's own tokens. */
+.upg-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 6px;border-radius:999px;font:600 10.5px/1.4 var(--ed-sans,inherit);letter-spacing:.02em;color:var(--ed-accent,#8060c9);background:color-mix(in srgb,var(--ed-accent,#8060c9) 12%,transparent);white-space:nowrap;vertical-align:middle}
+.upg-pill.is-affogato{color:#c2632f;background:color-mix(in srgb,#c2632f 12%,transparent)}
+.upg-chip-group{display:inline-flex;align-items:center;gap:6px}
+.upg-chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:10px;border:1px solid var(--ed-line,#e4e4e7);background:var(--ed-soft,#f6f6f7);color:var(--ed-fg,#0b0b0c);font:500 12.5px/1 var(--ed-sans,inherit);cursor:pointer;white-space:nowrap}
+.upg-chip:hover{background:var(--ed-hover,#ededef)}
+.upg-chip-credits{color:var(--ed-muted,#777781);font-weight:400;padding-left:7px;border-left:1px solid var(--ed-line,#e4e4e7)}
+.upg-chip.is-upgrade{border-color:transparent;background:var(--ed-accent,#8060c9);color:var(--ed-inverse,#fff);font-weight:600}
+.upg-chip.is-upgrade:hover{background:var(--ed-accent,#8060c9);opacity:.9}
+.upg-locked{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--ed-accent,#8060c9) 35%,var(--ed-line,#e4e4e7));background:linear-gradient(150deg,color-mix(in srgb,var(--ed-accent,#8060c9) 10%,transparent),transparent 70%)}
+.upg-locked-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.upg-locked-head strong{font-size:13.5px;font-weight:600;color:var(--ed-fg,#0b0b0c)}
+.upg-locked p{margin:0;font-size:12.5px;line-height:1.55;color:var(--ed-secondary,#52525b)}
+.upg-locked-button{align-self:flex-start;height:32px;padding:0 12px;border:0;border-radius:9px;background:var(--ed-fg,#0b0b0c);color:var(--ed-inverse,#fff);font:600 12.5px/1 var(--ed-sans,inherit);cursor:pointer}
+.upg-locked-button:hover{opacity:.9}
+@media (max-width:760px){.upg-chip-credits{display:none}.upg-chip-group .upg-chip:not(.is-upgrade) span,.upg-chip:not(.is-upgrade)>span{display:none}.upg-chip{padding:0 9px}}
+/* The studio's view-only inspector and lock markers for free plans. */
+.editor-readonly{display:flex;flex-direction:column;gap:12px}
+.editor-readonly h3{margin:2px 0 0;font:400 24px/1.15 var(--ed-serif,Georgia,serif);color:var(--ed-fg)}
+.editor-readonly>p{margin:0;font-size:13.5px;line-height:1.6;color:var(--ed-secondary)}
+.editor-readonly-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:10px 12px;border:1px solid var(--ed-line);border-radius:12px;background:var(--ed-soft)}
+.editor-readonly-facts dt{font-size:11px;color:var(--ed-muted)}
+.editor-readonly-facts dd{margin:1px 0 0;font-size:12.5px;font-weight:550;color:var(--ed-fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editor-readonly-tag{margin-left:8px;font:500 11px/1 var(--ed-sans);color:var(--ed-muted);padding:3px 7px;border:1px solid var(--ed-line);border-radius:999px;vertical-align:middle}
+.editor-instrument-rail [data-locked]{position:relative}
+.editor-instrument-rail [data-locked]::after{content:'';position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:99px;background:var(--ed-accent);box-shadow:0 0 0 2px var(--ed-bg)}
+.editor-icon-grid .add-sign.lucide-lock{color:var(--ed-accent)}
+.editor-menu-upsell{color:var(--ed-accent,#8060c9)!important}
+.editor-menu-upsell .upg-pill{margin-left:auto}
+[role=menuitem] .upg-pill{margin-left:auto}
+.editor-library-filter p .upg-pill{margin-left:4px}
