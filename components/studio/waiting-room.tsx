@@ -51,7 +51,8 @@ export function WaitingRoom({busy,palette,dark,onBringSource,onComponents,compon
    </div>
    :<div className="wr-head">
     <h2>Your diagram lands here</h2>
-    <p>Paste an architecture, drop a file, link a repo or pick an example. We’ll bring it to life.</p>
+    {/* With the source drawer open, it already says how; the canvas only names where the diagram lands. */}
+    {onBringSource&&<p>Paste an architecture, drop a file, link a repo or pick an example. We’ll bring it to life.</p>}
     <div className="wr-actions">{onBringSource&&<button className="editor-primary" onClick={onBringSource}>Bring your architecture <ArrowRight size={14}/></button>}{onComponents&&<button className="editor-secondary" onClick={onComponents}>Build from components{componentsLocked?<span className="wr-lock">Latte</span>:null}</button>}</div>
    </div>}
   <figure className="wr-joke" key={joke}>

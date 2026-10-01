@@ -1,0 +1,69 @@
+/* The studio's source panel, simplified: three modes on a sliding segmented control, one editor that also takes
+   files, four example chips and a single line under the button. Motion follows a few rules: enter with a strong
+   ease-out, never ease-in; 150–260 ms; transform and opacity only; a .97 press; nothing under reduced motion. */
+.focus-studio{--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1)}
+.focus-studio .editor-library aside.source-panel{gap:14px;padding:12px 16px 16px;overflow:auto}
+.source-modes{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border:1px solid var(--ed-line);border-radius:999px;background:var(--ed-soft);isolation:isolate}
+.source-modes-thumb{position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);border-radius:999px;background:var(--ed-fg);transform:translateX(calc(var(--i,0)*100%));transition:transform 260ms var(--ease-out)}
+.focus-studio .editor-library .source-modes button{min-height:32px;padding:0 8px;border:0;border-radius:999px;background:none;color:var(--ed-secondary);font:500 13px var(--ed-sans);cursor:pointer;transition:color 200ms var(--ease-out),transform 160ms var(--ease-out)}
+.focus-studio .editor-library .source-modes button[aria-selected=true]{color:var(--ed-inverse)}
+.focus-studio .editor-library .source-modes button:not([aria-selected=true]):hover{color:var(--ed-fg)}
+.source-modes button:active{transform:scale(.97)}
+.source-modes button:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+.source-modes button:disabled{cursor:wait;opacity:.6}
+.focus-studio .editor-library .source-panel .source-content{display:flex;flex-direction:column;gap:10px;padding:0;min-height:0;flex:1}
+.source-content>*{animation:source-in 220ms var(--ease-out) both}
+@keyframes source-in{from{opacity:0;transform:translateY(4px)}}
+.source-editor{display:flex;flex-direction:column;flex:1;min-height:220px;border:1px solid var(--ed-line);border-radius:14px;background:var(--ed-bg);overflow:hidden;transition:border-color 160ms var(--ease-out),box-shadow 160ms var(--ease-out)}
+.source-editor:focus-within{border-color:color-mix(in srgb,var(--ed-accent) 55%,var(--ed-line));box-shadow:0 0 0 3px color-mix(in srgb,var(--ed-accent) 14%,transparent)}
+.source-editor.is-dragging,.picture-panel.is-dragging .picture-drop{border-color:var(--ed-accent);border-style:dashed;box-shadow:0 0 0 4px color-mix(in srgb,var(--ed-accent) 16%,transparent)}
+.focus-studio .editor-library .source-editor .document-editor{flex:1;min-height:180px;border:0;border-radius:0;padding:14px;resize:none;box-shadow:none;font:13px/1.65 var(--ed-mono)}
+.source-editor .document-editor::placeholder{color:var(--ed-muted);white-space:pre-line}
+.source-editor-bar{display:flex;align-items:center;gap:6px;white-space:nowrap;min-height:38px;padding:0 8px 0 6px;border-top:1px solid var(--ed-line);background:var(--ed-soft);font:11px var(--ed-mono);color:var(--ed-muted)}
+.focus-studio .editor-library .source-open{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--ed-secondary);font:500 12px var(--ed-sans);cursor:pointer;transition:background 160ms var(--ease-out),transform 160ms var(--ease-out)}
+.source-open:hover{background:var(--ed-hover);color:var(--ed-fg)}.source-open:active{transform:scale(.97)}
+.source-format{display:inline-flex;min-width:0;overflow:hidden;text-overflow:ellipsis;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:color-mix(in srgb,var(--ed-accent) 14%,transparent);color:var(--ed-accent);font-weight:600;animation:source-in 200ms var(--ease-out)}
+.source-count{margin-left:auto;flex:none}
+.source-format~.source-count{display:none}
+.source-editor-bar a{display:grid;place-items:center;color:var(--ed-muted)}
+.source-repo{display:flex;flex-direction:column;gap:8px}
+.source-repo label{display:flex;align-items:center;gap:7px;font:500 13px var(--ed-sans);color:var(--ed-fg)!important}
+.source-repo-row{display:flex;gap:8px}.source-repo-row input{flex:1;min-height:40px;border-radius:12px}
+.source-repo-row button{width:40px;height:40px;padding:0;border-radius:12px;transition:transform 160ms var(--ease-out)}.source-repo-row button:active{transform:scale(.97)}
+.source-hint{margin:0;font-size:12px;color:var(--ed-muted)!important}
+.focus-studio .editor-library .picture-panel{flex:1;display:flex;flex-direction:column;gap:10px}
+.focus-studio .editor-library .picture-drop{flex:1;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed var(--ed-line);border-radius:14px;background:var(--ed-soft);color:var(--ed-secondary);cursor:pointer;transition:border-color 160ms var(--ease-out),transform 160ms var(--ease-out),box-shadow 160ms var(--ease-out)}
+.focus-studio .editor-library .picture-drop:hover{border-color:color-mix(in srgb,var(--ed-accent) 55%,var(--ed-line))}
+.focus-studio .editor-library .picture-drop:active{transform:scale(.99)}
+.picture-drop strong{font:500 14px var(--ed-sans);color:var(--ed-fg)}.picture-drop small{font-size:12px;color:var(--ed-muted)}
+.picture-meta{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ed-muted)}.picture-meta strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ed-fg);font-weight:500}
+.picture-meta button{border:0;background:none;color:var(--ed-secondary);font:500 12px var(--ed-sans);cursor:pointer;padding:4px 6px;border-radius:8px}.picture-meta button:hover{background:var(--ed-hover)}
+.source-examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.source-examples>span{width:100%;font:500 10.5px var(--ed-mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--ed-muted)}
+.focus-studio .editor-library .source-chip{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--ed-line);border-radius:999px;background:var(--ed-bg);color:var(--ed-secondary);font:500 12px var(--ed-sans);cursor:pointer;transition:transform 160ms var(--ease-out),border-color 160ms var(--ease-out),background 160ms var(--ease-out),color 160ms var(--ease-out)}
+.source-chip:hover{border-color:color-mix(in srgb,var(--ed-fg) 30%,var(--ed-line));color:var(--ed-fg);transform:translateY(-1px)}
+.source-chip:active{transform:scale(.97)}
+.source-chip[aria-pressed=true]{background:var(--ed-fg);border-color:var(--ed-fg);color:var(--ed-inverse)}
+.source-chip:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+.source-chip:disabled{cursor:wait;opacity:.6;transform:none}
+.github-alternatives{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.github-alternatives p{width:100%;margin:0;font-size:12px}
+.source-go{display:flex;flex-direction:column;gap:8px}
+.focus-studio .editor-library .source-go .generate-button{width:100%;min-height:44px;transition:transform 160ms var(--ease-out),opacity 200ms var(--ease-out)}
+.focus-studio .editor-library .source-go .generate-button:active:not(:disabled){transform:scale(.97)}
+.generate-arrow{transition:transform 200ms var(--ease-out)}.generate-button:hover:not(:disabled) .generate-arrow{transform:translateX(2px)}
+.source-note{margin:0;font-size:12px;line-height:1.5;color:var(--ed-muted)!important;text-align:center}
+.source-privacy{display:inline}.source-privacy summary{display:inline;cursor:pointer;color:var(--ed-secondary);text-decoration:underline dotted;text-underline-offset:3px;list-style:none}
+.source-privacy summary::-webkit-details-marker{display:none}
+.source-privacy[open] span{display:block;margin-top:6px;text-align:left;animation:source-in 200ms var(--ease-out)}
+/* The floating Download: top-right of the canvas, over the diagram, like the zoom pill below it. */
+.editor-floating-actions{position:absolute;z-index:6;top:12px;right:14px;display:flex;gap:6px}
+.editor-floating-download{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 13px;border:1px solid var(--ed-line);border-radius:999px;background:color-mix(in srgb,var(--ed-bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ed-fg);font:500 13px var(--ed-sans);cursor:pointer;box-shadow:0 1px 2px #0000000d,0 8px 20px -12px #00000040;transition:transform 160ms var(--ease-out),background 160ms var(--ease-out),opacity 200ms var(--ease-out)}
+@starting-style{.editor-floating-download{opacity:0;transform:translateY(-4px)}}
+.editor-floating-download:hover:not(:disabled){background:var(--ed-bg)}
+.editor-floating-download:active:not(:disabled){transform:scale(.97)}
+.editor-floating-download:disabled{opacity:.45;cursor:default}
+.editor-floating-download:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+.editor-floating-download .lucide-chevron-down{transition:transform 200ms var(--ease-out)}.editor-floating-download[data-state=open] .lucide-chevron-down{transform:rotate(180deg)}
+.diagram-studio .editor-center .editor-floating-zoom{top:auto}
+@media(max-width:760px){.editor-floating-download span{display:none}.editor-floating-download{width:36px;padding:0;justify-content:center}.editor-floating-download .lucide-chevron-down{display:none}.editor-floating-actions{top:10px;right:10px}}
+@media(prefers-reduced-motion:reduce){.source-modes-thumb,.source-modes button,.source-content>*,.source-format,.source-editor,.source-chip,.source-open,.generate-arrow,.editor-floating-download,.source-privacy[open] span{animation:none!important;transition:none!important}}
