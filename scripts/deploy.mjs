@@ -87,11 +87,12 @@ const dep=wrangler(['deploy','--config',staged],{inherit:true});
 if(dep.status!==0){console.error('Deploy failed. If the error names script size, the Worker bundle is over the plan limit.');process.exit(dep.status??1);}
 // Secrets: each name in the config is filled from the first environment variable that is set. Values are piped
 // to wrangler, never printed. Names with no value here are left as they are on the Worker.
-const have=new Set(JSON.parse(wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true}).stdout||'[]').map(s=>s.name));
+const have=new Set(JSON.parse(wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true}).stdout||'[]').map(s=>s.name)),bulk={};
 for(const [name,sources] of Object.entries(cfg.secrets||{})){
  const value=sources.map(v=>process.env[v]).find(Boolean);
- if(value){wrangler(['secret','put',name,'--config',staged],{input:value});console.log(`secret ${name} set`);}
- else if(!have.has(name))console.log(`secret ${name} not set (no ${sources.join(' or ')} in the environment)`);
+ if(value)bulk[name]=value;else if(!have.has(name))console.log(`secret ${name} not set (no ${sources.join(' or ')} in the environment)`);
 }
-if(!have.has('RATE_LIMIT_SECRET')){wrangler(['secret','put','RATE_LIMIT_SECRET','--config',staged],{input:randomBytes(32).toString('hex')});console.log('RATE_LIMIT_SECRET set (generated, not printed).');}
+if(!have.has('RATE_LIMIT_SECRET'))bulk.RATE_LIMIT_SECRET=randomBytes(32).toString('hex');
+// One bulk upload (a single new Worker version) instead of one per secret, which the API throttles.
+if(Object.keys(bulk).length){wrangler(['secret','bulk','--config',staged],{input:JSON.stringify(bulk)});console.log(`secrets set: ${Object.keys(bulk).join(', ')}`);}
 console.log(`${envName}: ${origin}`);
