@@ -1,63 +1,63 @@
 {
- "$comment": "Cloudflare production: the main branch, at https://archieanie.app (www redirects to it). Its own Worker, D1 and R2; live Dodo payments. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); TURNSTILE_SECRET_KEY, DODO_PAYMENTS_WEBHOOK_KEY, ADMIN_EMAILS and RATE_LIMIT_SECRET are set once on the Worker and kept. Values never live in this file.",
- "worker": "archie-anie",
- "branch": "main",
- "origin": "https://archieanie.app",
- "domains": [
-  "archieanie.app",
-  "www.archieanie.app"
- ],
- "d1": {
-  "binding": "DB",
-  "name": "archie-anie-production",
-  "id": ""
- },
- "r2": {
-  "binding": "BUCKET",
-  "name": "archie-anie-production"
- },
- "vars": {
-  "PAYMENTS_ENABLED": "true",
-  "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
-  "DODO_PRODUCT_LATTE_MONTHLY": "pdt_0Noiec3t4CzZmKsM1wnNY",
-  "DODO_PRODUCT_LATTE_ANNUAL": "pdt_0NoiecAGvyuYafpUwdUgE",
-  "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoiecHxbhf5dy47RzAcC",
-  "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
-  "CF_WORKER_NAME": "archie-anie",
-  "TURNSTILE_SITE_KEY": "0x4AAAAAAE7dR89NxbjXUX0g"
- },
- "secrets": {
-  "OPENAI_API_KEY": [
-   "PROD_OPENAI_API_KEY",
-   "OPENAI_API_KEY"
+  "$comment": "Cloudflare production: the main branch, at https://archieanie.app (www redirects to it). Its own Worker, D1 and R2; live Dodo payments. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); TURNSTILE_SECRET_KEY, DODO_PAYMENTS_WEBHOOK_KEY, ADMIN_EMAILS and RATE_LIMIT_SECRET are set once on the Worker and kept. Values never live in this file.",
+  "worker": "archie-anie",
+  "branch": "main",
+  "origin": "https://archieanie.app",
+  "domains": [
+    "archieanie.app",
+    "www.archieanie.app"
   ],
-  "TYPESAFE_API_KEY": [
-   "PROD_TYPESAFE_API_KEY",
-   "TYPESAFE_API_KEY"
-  ],
-  "DODO_PAYMENTS_API_KEY": [
-   "PROD_DODO_PAYMENTS_API_KEY",
-   "DODO_PAYMENTS_API_KEY"
-  ],
-  "DODO_BUSINESS_ID": [
-   "PROD_DODO_BUSINESS_ID",
-   "DODO_BUSINESS_ID"
-  ],
-  "GITHUB_CLIENT_ID": [
-   "PROD_GITHUB_CLIENT_ID",
-   "GITHUB_CLIENT_ID"
-  ],
-  "GITHUB_CLIENT_SECRET": [
-   "PROD_GITHUB_CLIENT_SECRET",
-   "GITHUB_CLIENT_SECRET"
-  ],
-  "GOOGLE_CLIENT_ID": [
-   "PROD_GOOGLE_CLIENT_ID",
-   "GOOGLE_CLIENT_ID"
-  ],
-  "GOOGLE_CLIENT_SECRET": [
-   "PROD_GOOGLE_CLIENT_SECRET",
-   "GOOGLE_CLIENT_SECRET"
-  ]
- }
+  "d1": {
+    "binding": "DB",
+    "name": "archie-anie-production",
+    "id": "48bbd7ea-6219-4b57-9a9d-f821ccea3897"
+  },
+  "r2": {
+    "binding": "BUCKET",
+    "name": "archie-anie-production"
+  },
+  "vars": {
+    "PAYMENTS_ENABLED": "true",
+    "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
+    "DODO_PRODUCT_LATTE_MONTHLY": "pdt_0Noiec3t4CzZmKsM1wnNY",
+    "DODO_PRODUCT_LATTE_ANNUAL": "pdt_0NoiecAGvyuYafpUwdUgE",
+    "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoiecHxbhf5dy47RzAcC",
+    "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
+    "CF_WORKER_NAME": "archie-anie",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAE7dR89NxbjXUX0g"
+  },
+  "secrets": {
+    "OPENAI_API_KEY": [
+      "PROD_OPENAI_API_KEY",
+      "OPENAI_API_KEY"
+    ],
+    "TYPESAFE_API_KEY": [
+      "PROD_TYPESAFE_API_KEY",
+      "TYPESAFE_API_KEY"
+    ],
+    "DODO_PAYMENTS_API_KEY": [
+      "PROD_DODO_PAYMENTS_API_KEY",
+      "DODO_PAYMENTS_API_KEY"
+    ],
+    "DODO_BUSINESS_ID": [
+      "PROD_DODO_BUSINESS_ID",
+      "DODO_BUSINESS_ID"
+    ],
+    "GITHUB_CLIENT_ID": [
+      "PROD_GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_ID"
+    ],
+    "GITHUB_CLIENT_SECRET": [
+      "PROD_GITHUB_CLIENT_SECRET",
+      "GITHUB_CLIENT_SECRET"
+    ],
+    "GOOGLE_CLIENT_ID": [
+      "PROD_GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_ID"
+    ],
+    "GOOGLE_CLIENT_SECRET": [
+      "PROD_GOOGLE_CLIENT_SECRET",
+      "GOOGLE_CLIENT_SECRET"
+    ]
+  }
 }
