@@ -12,7 +12,7 @@ export const canGenerate=()=>!!(env.DB&&setting('OPENAI_API_KEY')&&setting('SITE
 export const ready=()=>!!(canGenerate()&&setting('PAYMENTS_ENABLED')==='true'&&dodoConfig(setting));
 export const dodo=()=>{const c=dodoConfig(setting);if(!c||setting('PAYMENTS_ENABLED')!=='true')throw new HttpError(503,'Plans are not on sale yet.');return c;};
 /** Sign-in methods switch on independently: GitHub OAuth, and email links through Resend. */
-export const signInMethods=()=>({github:!!(setting('GITHUB_CLIENT_ID')&&setting('GITHUB_CLIENT_SECRET')),email:!!(setting('RESEND_API_KEY')&&setting('EMAIL_FROM'))});
+export const signInMethods=()=>({google:!!(setting('GOOGLE_CLIENT_ID')&&setting('GOOGLE_CLIENT_SECRET')),github:!!(setting('GITHUB_CLIENT_ID')&&setting('GITHUB_CLIENT_SECRET')),email:!!(setting('RESEND_API_KEY')&&setting('EMAIL_FROM'))});
 export async function ipLimit(request:Request,action:string,max:number,seconds=600){
  const secret=setting('RATE_LIMIT_SECRET');if(!secret)throw new HttpError(503,'Abuse protection is not configured yet.');
  // CF-Connecting-IP is set by Cloudflare. Never use client-supplied forwarded headers.

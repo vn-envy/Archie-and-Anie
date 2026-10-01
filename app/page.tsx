@@ -44,9 +44,9 @@ export default function Home(){
  const [resuming]=useState(()=>typeof window!=='undefined'&&!!peek()&&new URLSearchParams(window.location.search).has('signed_in'));
  function openUpgrade(intent:Intent){setWalletOpen(false);setUpgrade({open:true,intent});}
  async function refreshMe(){try{const r=await fetch('/api/me',{cache:'no-store'});const m=await r.json() as Me;if(!r.ok)return null;setMe(m);setCreditBalance(m.balance);return m;}catch{return null;}}
- function signInToUpgrade(method:'github'|'email'){
+ function signInToUpgrade(method:'google'|'github'|'email'){
   const kept=handles.current.get(activeRef.current)?.project();if(kept)stash(kept,upgrade.intent);
-  if(method==='github'){window.location.assign('/api/auth/github');return;}
+  if(method!=='email'){window.location.assign(`/api/auth/${method}`);return;}
   setUpgrade(u=>({...u,open:false}));setAccountReason(null);setWalletOpen(true);
  }
  // Back from GitHub with a kept canvas: restore it, then reopen the upgrade where it stopped.

@@ -1,0 +1,97 @@
+import {spawnSync} from 'node:child_process';
+import {readFileSync,writeFileSync,statSync,readdirSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
+import path from 'node:path';
+import './sites-env.mjs';
+
+/** Builds and deploys one environment to Cloudflare. Two environments, two branches:
+ *    staging     develop → archie-anie-staging.<account>.workers.dev  (payments off)
+ *    production  main    → https://archieanie.app (and www, redirected)  (live payments)
+ *  Each has its own Worker, D1 database, R2 bucket and secrets (config/<env>.json); nothing is shared.
+ *
+ *    node scripts/deploy.mjs <env> --setup      create its D1 and R2 (idempotent), record the D1 id
+ *    node scripts/deploy.mjs <env>              build, migrate D1, deploy, sync secrets from the environment
+ *    node scripts/deploy.mjs <env> --dry-run    build and bundle report only, no account calls
+ *  Flags: --no-build (reuse dist/), --any-branch (staging only: deploy a feature branch).
+ *  Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Production refuses anything but a clean main that
+ *  matches origin/main (or the main branch in GitHub Actions). Secret values are read from environment
+ *  variables named in the config and piped to wrangler; they are never printed or written to disk. */
+const [envName,...rest]=process.argv.slice(2),args=new Set(rest),dry=args.has('--dry-run');
+if(!['staging','production'].includes(envName)){console.error('Usage: node scripts/deploy.mjs staging|production [--setup|--dry-run|--no-build]');process.exit(2);}
+const cfgPath=`config/${envName}.json`,cfg=JSON.parse(readFileSync(cfgPath,'utf8'));
+const wrangler=(argv,opts={})=>{const r=spawnSync(process.execPath,['./node_modules/wrangler/bin/wrangler.js',...argv],{encoding:'utf8',stdio:opts.input!==undefined?['pipe','pipe','pipe']:opts.inherit?'inherit':'pipe',input:opts.input});if(opts.inherit)return r;const out=(r.stdout||'')+(r.stderr||'');if(r.status!==0&&!opts.allowFail)throw new Error(`wrangler ${argv[0]} ${argv[1]||''} failed:\n${out}`);return {...r,out};};
+const git=a=>spawnSync('git',a,{encoding:'utf8'}).stdout.trim();
+const need=()=>{for(const v of ['CLOUDFLARE_API_TOKEN','CLOUDFLARE_ACCOUNT_ID'])if(!process.env[v])throw new Error(`Set ${v} (a token with Workers Scripts, Workers Routes, D1, R2 and DNS edit on the account).`);};
+const api=async p=>{const r=await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}${p}`,{headers:{authorization:`Bearer ${process.env.CLOUDFLARE_API_TOKEN}`}});return r.json();};
+
+// Branch guard: what is deployed is always what the branch says.
+if(!dry&&!args.has('--setup')){
+ const ci=process.env.GITHUB_ACTIONS==='true',branch=ci?(process.env.GITHUB_REF||'').replace('refs/heads/',''):git(['rev-parse','--abbrev-ref','HEAD']);
+ if(branch!==cfg.branch&&!(envName==='staging'&&args.has('--any-branch')))throw new Error(`${envName} deploys from ${cfg.branch}; this is ${branch}.`);
+ if(envName==='production'&&!ci){
+  if(git(['status','--porcelain']))throw new Error('Production deploys from a clean tree. Commit or stash first.');
+  spawnSync('git',['fetch','-q','origin',cfg.branch]);
+  if(git(['rev-parse','HEAD'])!==git(['rev-parse',`origin/${cfg.branch}`]))throw new Error(`Local ${cfg.branch} must match origin/${cfg.branch}: push or pull first.`);
+ }
+}
+
+if(args.has('--setup')){
+ need();
+ if(!cfg.d1.id){
+  // `d1 list --json` makes setup idempotent: an existing database of the same name is reused.
+  const found=JSON.parse(wrangler(['d1','list','--json']).stdout).find(d=>d.name===cfg.d1.name);
+  cfg.d1.id=found?.uuid||/database_id"?\s*[:=]\s*"([0-9a-f-]{36})"/.exec(wrangler(['d1','create',cfg.d1.name]).out)?.[1]||'';
+  if(!cfg.d1.id)throw new Error('Could not read the new D1 id.');
+  writeFileSync(cfgPath,JSON.stringify(cfg,null,2)+'\n');console.log(`D1 ${cfg.d1.name} = ${cfg.d1.id} (recorded in ${cfgPath}; commit it, it is not a secret)`);
+ }
+ const r=wrangler(['r2','bucket','create',cfg.r2.name],{allowFail:true});if(r.status!==0&&!/already exists/i.test(r.out))throw new Error(r.out);console.log(`R2 ${cfg.r2.name} ready`);
+ process.exit(0);
+}
+
+if(!args.has('--no-build')){const b=spawnSync(process.execPath,['scripts/run-framework.mjs','build'],{stdio:'inherit'});if(b.status!==0)process.exit(b.status??1);}
+const built=JSON.parse(readFileSync('dist/server/wrangler.json','utf8'));
+let origin=cfg.origin||'';
+if(!dry){
+ need();if(!cfg.d1.id)throw new Error(`Run node scripts/deploy.mjs ${envName} --setup first.`);
+ if(!origin){const sub=await api('/workers/subdomain');if(!sub.success||!sub.result?.subdomain)throw new Error('This account has no workers.dev subdomain yet: open Workers & Pages in the Cloudflare dashboard once.');origin=`https://${cfg.worker}.${sub.result.subdomain}.workers.dev`;}
+}
+// Custom domains get a small wrapper: any www. host is sent to the bare domain with a 301, everything else
+// goes to the app untouched (named exports, such as Durable Objects, pass through).
+let main=built.main;
+if(cfg.domains?.length){
+ main='edge.js';
+ writeFileSync('dist/server/edge.js',`import app from './${built.main}';\nexport * from './${built.main}';\nexport default {...app,async fetch(request,env,ctx){const url=new URL(request.url);if(url.hostname.startsWith('www.')){url.hostname=url.hostname.slice(4);return Response.redirect(url.href,301);}return app.fetch(request,env,ctx);}};\n`);
+}
+// Derived from the build's own wrangler.json so bindings, compatibility and assets stay exactly what
+// vinext produced; only identity, bindings' targets, routes and plain vars change.
+const out={...built,main,name:cfg.worker,topLevelName:cfg.worker,workers_dev:!cfg.domains?.length,
+ ...(cfg.domains?.length?{routes:cfg.domains.map(pattern=>({pattern,custom_domain:true}))}:{}),
+ d1_databases:[{binding:cfg.d1.binding,database_name:cfg.d1.name,database_id:cfg.d1.id||'00000000-0000-4000-8000-000000000000',migrations_dir:path.relative('dist/server',path.resolve('drizzle'))}],
+ r2_buckets:[{binding:cfg.r2.binding,bucket_name:cfg.r2.name}],
+ vars:{...built.vars,...cfg.vars,...(origin?{SITE_ORIGIN:origin}:{})}};
+// Secrets are set below (or by hand); the build's own secret declarations would make deploys fail without them.
+delete out.secrets;
+const staged=`dist/server/wrangler.${envName}.json`;writeFileSync(staged,JSON.stringify(out));
+
+const bundle=()=>{let files=0,bytes=0,gz=0;const walk=d=>{for(const n of readdirSync(d,{withFileTypes:true})){const p=path.join(d,n.name);if(n.isDirectory())walk(p);else if(/\.(m?js|wasm|json)$/.test(n.name)&&!n.name.startsWith('wrangler')){files++;const b=readFileSync(p);bytes+=b.length;gz+=gzipSync(b).length;}}};walk('dist/server');let assets=0,big=0;const count=d=>{for(const n of readdirSync(d,{withFileTypes:true})){const p=path.join(d,n.name);if(n.isDirectory())count(p);else{assets++;if(statSync(p).size>25*1024*1024)big++;}}};count('dist/client');return {files,mb:(bytes/1048576).toFixed(2),gzMb:(gz/1048576).toFixed(2),assets,over25mb:big};};
+const size=bundle();
+console.log(`Worker modules: ${size.files} files, ${size.mb} MB raw, ~${size.gzMb} MB gzipped (free plan 3 MB, paid 10 MB). Static assets: ${size.assets} (limit 20,000), ${size.over25mb} over 25 MB.`);
+if(dry){const r=wrangler(['deploy','--dry-run','--config',staged,'--outdir',`.wrangler/${envName}-dry-run`],{allowFail:true});console.log(r.out.split('\n').filter(l=>/Total Upload|gzip|error|✘/i.test(l)).join('\n'));process.exit(r.status??0);}
+
+// Migrations are tracked by wrangler in the d1_migrations table, so reruns apply only new files.
+console.log(`Applying drizzle/ migrations to the remote ${envName} D1…`);
+if(wrangler(['d1','migrations','apply',cfg.d1.binding,'--remote','--config',staged],{inherit:true}).status!==0)process.exit(1);
+console.log(`Deploying ${cfg.worker}…`);
+const dep=wrangler(['deploy','--config',staged],{inherit:true});
+if(dep.status!==0){console.error('Deploy failed. If the error names script size, the Worker bundle is over the plan limit.');process.exit(dep.status??1);}
+// Secrets: each name in the config is filled from the first environment variable that is set. Values are piped
+// to wrangler, never printed. Names with no value here are left as they are on the Worker.
+const have=new Set(JSON.parse(wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true}).stdout||'[]').map(s=>s.name));
+for(const [name,sources] of Object.entries(cfg.secrets||{})){
+ const value=sources.map(v=>process.env[v]).find(Boolean);
+ if(value){wrangler(['secret','put',name,'--config',staged],{input:value});console.log(`secret ${name} set`);}
+ else if(!have.has(name))console.log(`secret ${name} not set (no ${sources.join(' or ')} in the environment)`);
+}
+if(!have.has('RATE_LIMIT_SECRET')){wrangler(['secret','put','RATE_LIMIT_SECRET','--config',staged],{input:randomBytes(32).toString('hex')});console.log('RATE_LIMIT_SECRET set (generated, not printed).');}
+console.log(`${envName}: ${origin}`);

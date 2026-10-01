@@ -11,9 +11,9 @@ export const grants=sqliteTable('grants',{
 },t=>[index('grants_wallet').on(t.walletId),index('grants_live').on(t.walletId,t.expires)]);
 /** Who owns a wallet. Sign-in is GitHub or a one-time email link; no passwords are stored. */
 export const accounts=sqliteTable('accounts',{
- id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),githubId:text('github_id'),email:text('email'),name:text('name').notNull().default(''),bonus:integer('bonus').notNull().default(0),createdAt:integer('created_at').notNull(),
+ id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),githubId:text('github_id'),googleId:text('google_id'),email:text('email'),name:text('name').notNull().default(''),bonus:integer('bonus').notNull().default(0),createdAt:integer('created_at').notNull(),
  country:text('country'),region:text('region'),city:text('city'),timezone:text('timezone'),colo:text('colo'),asOrg:text('as_org'),device:text('device'),browser:text('browser'),os:text('os'),lastSeenAt:integer('last_seen_at'),lastCountry:text('last_country'),
-},t=>[uniqueIndex('accounts_wallet_unique').on(t.walletId),uniqueIndex('accounts_github_unique').on(t.githubId),uniqueIndex('accounts_email_unique').on(t.email),index('accounts_bonus').on(t.bonus)]);
+},t=>[uniqueIndex('accounts_wallet_unique').on(t.walletId),uniqueIndex('accounts_github_unique').on(t.githubId),uniqueIndex('accounts_google_unique').on(t.googleId),uniqueIndex('accounts_email_unique').on(t.email),index('accounts_bonus').on(t.bonus)]);
 /** One row per signed-in browser; only the token hash is stored. */
 export const sessions=sqliteTable('sessions',{
  hash:text('hash').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),expires:integer('expires').notNull(),createdAt:integer('created_at').notNull(),

@@ -1,4 +1,5 @@
 'use client';
+import {GoogleMark} from '@/components/ui/google-mark';
 import {useEffect,useRef,useState} from 'react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
@@ -6,7 +7,7 @@ import {Input} from '@/components/ui/input';
 import {tiers,type Interval,type TierId} from '@/lib/commerce/offer';
 import {CoffeeMenu} from './coffee-menu';
 
-export type Me={enabled:boolean;checkout:boolean;signIn:{github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
+export type Me={enabled:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
  account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;
  entitlements:{edit:boolean;badge:boolean;repos:number;credits:number};balance:number;expires:number|null;launch:{remaining:number;credits:number}};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
@@ -66,9 +67,10 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     {me.plan!=='espresso'&&me.renews&&<p className="fine-print">{plan.name} · {me.interval==='year'?'annual':'monthly'} · renews {day(me.renews)}</p>}
     <div className="account-actions">{me.billing&&<Button variant="outline" disabled={busy} onClick={billing}>Manage billing ↗</Button>}<Button variant="ghost" disabled={busy} onClick={signOut}>Sign out</Button></div>
    </div>:<div className="account-signin">
-    {me.signIn.github&&<a className="launch-button" href="/api/auth/github">Continue with GitHub</a>}
+    {me.signIn.google&&<a className="launch-button account-google" href="/api/auth/google"><GoogleMark/>Continue with Google</a>}
+    {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
     {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={widget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
-    {!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
+    {!me.signIn.google&&!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
     {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first 2,000 free places left.</p>}
    </div>}
    {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} onChoose={choose}/>:<p className="wallet-soon">Latte and Affogato open soon. Espresso is free today.</p>}

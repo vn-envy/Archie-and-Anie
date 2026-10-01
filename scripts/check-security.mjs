@@ -64,6 +64,10 @@ try{
  const again=await signIn(db,{email:'ADA@example.com'});assert.equal(again.account.id,ada.account.id);assert.equal(again.bonus,false,'no second bonus on sign-in');
  const gh=await signIn(db,{githubId:'4242',email:'ada@example.com',name:'Ada L'});assert.equal(gh.account.id,ada.account.id,'GitHub with the same verified email links to the same account');
  assert.equal((await signIn(db,{githubId:'4242'})).account.id,ada.account.id);assert.equal(await balance(db,ada.account.wallet_id),launch.credits);pass();
+ // Google: a new subject makes an account; the same subject returns it; a verified email links it to the GitHub account.
+ const gg=await signIn(db,{googleId:'109876543210987654321',email:'grace@example.com',name:'Grace'});assert.equal(gg.created,true);assert.equal((await signIn(db,{googleId:'109876543210987654321'})).account.id,gg.account.id,'the same Google subject returns the same account');
+ const linked=await signIn(db,{googleId:'100000000000000000001',email:'ADA@example.com'});assert.equal(linked.account.id,ada.account.id,'Google with the same verified email links to the existing account');assert.equal((await signIn(db,{googleId:'100000000000000000001'})).account.id,ada.account.id,'and stays linked');
+ await assert.rejects(()=>signIn(db,{googleId:'not-a-subject'}),'a malformed Google id is no identity');pass();
  // A browser's unowned wallet is adopted, with its credits; a wallet on hold is not.
  const guest=await createWallet(db);await grant(guest.id,'g_guest',3);const adopted=await signIn(db,{email:'bob@example.com'},guest.id);
  assert.equal(adopted.account.wallet_id,guest.id);assert.equal(await balance(db,guest.id),3+launch.credits);

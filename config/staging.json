@@ -1,23 +1,48 @@
 {
-  "$comment": "Cloudflare staging environment. Separate Worker, D1 and R2 from production (production is the OpenAI Sites deployment in .openai/hosting.json and is never touched by deploy:staging). d1DatabaseId is filled in by `npm run deploy:staging -- --setup`. Secrets are never stored here: RATE_LIMIT_SECRET goes in with `wrangler secret put`. Dodo product ids and mode are plain vars (not secrets); API key, webhook secret, business id and GitHub OAuth credentials are Worker secrets.",
-  "worker": "archie-anie-staging",
-  "d1": {
-    "binding": "DB",
-    "name": "archie-anie-staging",
-    "id": "b64a78e0-07e0-4399-a547-4709bc332506"
-  },
-  "r2": {
-    "binding": "BUCKET",
-    "name": "archie-anie-staging"
-  },
-  "vars": {
-    "PAYMENTS_ENABLED": "true",
-    "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
-    "DODO_PRODUCT_LATTE_MONTHLY": "pdt_0Noiec3t4CzZmKsM1wnNY",
-    "DODO_PRODUCT_LATTE_ANNUAL": "pdt_0NoiecAGvyuYafpUwdUgE",
-    "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoiecHxbhf5dy47RzAcC",
-    "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAFJStKe8qHXgXsZH",
-    "CF_WORKER_NAME": "archie-anie-staging"
-  }
+ "$comment": "Cloudflare staging: the develop branch, at archie-anie-staging.<account>.workers.dev. Its own Worker, D1 and R2, separate from production (config/production.json). Payments are off here so a test build can never charge a card. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); values never live in this file.",
+ "worker": "archie-anie-staging",
+ "branch": "develop",
+ "d1": {
+  "binding": "DB",
+  "name": "archie-anie-staging",
+  "id": "b64a78e0-07e0-4399-a547-4709bc332506"
+ },
+ "r2": {
+  "binding": "BUCKET",
+  "name": "archie-anie-staging"
+ },
+ "vars": {
+  "PAYMENTS_ENABLED": "false",
+  "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
+  "DODO_PRODUCT_LATTE_MONTHLY": "pdt_0Noiec3t4CzZmKsM1wnNY",
+  "DODO_PRODUCT_LATTE_ANNUAL": "pdt_0NoiecAGvyuYafpUwdUgE",
+  "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoiecHxbhf5dy47RzAcC",
+  "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
+  "TURNSTILE_SITE_KEY": "0x4AAAAAAFJStKe8qHXgXsZH",
+  "CF_WORKER_NAME": "archie-anie-staging"
+ },
+ "secrets": {
+  "OPENAI_API_KEY": [
+   "STAGING_OPENAI_API_KEY",
+   "OPENAI_API_KEY"
+  ],
+  "TYPESAFE_API_KEY": [
+   "STAGING_TYPESAFE_API_KEY",
+   "TYPESAFE_API_KEY"
+  ],
+  "GITHUB_CLIENT_ID": [
+   "STAGING_GITHUB_CLIENT_ID"
+  ],
+  "GITHUB_CLIENT_SECRET": [
+   "STAGING_GITHUB_CLIENT_SECRET"
+  ],
+  "GOOGLE_CLIENT_ID": [
+   "STAGING_GOOGLE_CLIENT_ID",
+   "GOOGLE_CLIENT_ID"
+  ],
+  "GOOGLE_CLIENT_SECRET": [
+   "STAGING_GOOGLE_CLIENT_SECRET",
+   "GOOGLE_CLIENT_SECRET"
+  ]
+ }
 }

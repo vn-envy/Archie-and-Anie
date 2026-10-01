@@ -1,0 +1,30 @@
+# develop → staging, main → production (https://archieanie.app). Each push runs the type check and the
+# security suite, then deploys its environment with scripts/deploy.mjs. App secrets live on the Workers and
+# are never needed here; Actions only needs the two Cloudflare repository secrets.
+name: Deploy
+on:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: node scripts/check-security.mjs
+      - run: node scripts/deploy.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -2,37 +2,39 @@ import {HttpError,hash,randomToken} from '../security/http.ts';
 import {createWallet,grantLaunchBonus} from './ledger.ts';
 
 /** Accounts sit on top of wallets: a wallet still holds the credits and the sessions, an account
- *  says who owns it. Sign-in is GitHub (which Affogato needs for repositories anyway) or a
+ *  says who owns it. Sign-in is Google, GitHub (which Affogato needs for repositories anyway) or a
  *  one-time email link. No passwords are stored anywhere. */
-export type Identity={githubId?:string;email?:string;name?:string};
-export type Account={id:string;wallet_id:string;github_id:string|null;email:string|null;name:string;bonus:number};
+export type Identity={githubId?:string;googleId?:string;email?:string;name?:string};
+export type Account={id:string;wallet_id:string;github_id:string|null;google_id?:string|null;email:string|null;name:string;bonus:number};
 
 export const normaliseEmail=(v:unknown)=>{
  if(typeof v!=='string')return null;const e=v.trim().toLowerCase();
  return e.length<=254&&/^[^\s@<>()[\]\\,;:"]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(e)?e:null;
 };
 
-/** Finds the account for an identity, linking GitHub to an existing email account when GitHub
+/** Finds the account for an identity, linking GitHub or Google to an existing account when the provider
  *  vouches for that same (verified) email, or creates one. A browser that already holds an
  *  unowned wallet keeps its credits: that wallet becomes the new account's wallet. */
 export async function signIn(db:D1Database,who:Identity,browserWallet?:string|null){
- const email=who.email?normaliseEmail(who.email):null,githubId=who.githubId&&/^\d{1,20}$/.test(who.githubId)?who.githubId:null;
- if(!email&&!githubId)throw new HttpError(400,'Sign-in did not return an identity.');
+ const email=who.email?normaliseEmail(who.email):null,githubId=who.githubId&&/^\d{1,20}$/.test(who.githubId)?who.githubId:null,googleId=who.googleId&&/^\d{1,30}$/.test(who.googleId)?who.googleId:null;
+ if(!email&&!githubId&&!googleId)throw new HttpError(400,'Sign-in did not return an identity.');
  const name=(who.name||'').slice(0,80);
  let account=githubId?await db.prepare('SELECT * FROM accounts WHERE github_id=?').bind(githubId).first<Account>():null;
+ if(!account&&googleId)account=await db.prepare('SELECT * FROM accounts WHERE google_id=?').bind(googleId).first<Account>();
  if(!account&&email)account=await db.prepare('SELECT * FROM accounts WHERE email=?').bind(email).first<Account>();
  if(account){
   if(githubId&&!account.github_id)await db.prepare('UPDATE accounts SET github_id=? WHERE id=? AND github_id IS NULL').bind(githubId,account.id).run();
+  if(googleId&&!account.google_id)await db.prepare('UPDATE accounts SET google_id=? WHERE id=? AND google_id IS NULL').bind(googleId,account.id).run();
   if(email&&!account.email)await db.prepare('UPDATE accounts SET email=? WHERE id=? AND email IS NULL AND NOT EXISTS(SELECT 1 FROM accounts WHERE email=?)').bind(email,account.id,email).run();
-  return {account:{...account,github_id:account.github_id??githubId},created:false,bonus:false};
+  return {account:{...account,github_id:account.github_id??githubId,google_id:account.google_id??googleId},created:false,bonus:false};
  }
  // Adopt the browser's wallet only when nobody owns it and it is not on hold.
  let wallet=browserWallet?await db.prepare('SELECT w.id FROM wallets w WHERE w.id=? AND w.blocked=0 AND NOT EXISTS(SELECT 1 FROM accounts a WHERE a.wallet_id=w.id)').bind(browserWallet).first<{id:string}>():null;
  if(!wallet)wallet={id:(await createWallet(db)).id};
  const id=crypto.randomUUID();
- await db.prepare('INSERT INTO accounts(id,wallet_id,github_id,email,name,bonus,created_at) VALUES(?,?,?,?,?,0,?)').bind(id,wallet.id,githubId,email,name,Date.now()).run();
+ await db.prepare('INSERT INTO accounts(id,wallet_id,github_id,google_id,email,name,bonus,created_at) VALUES(?,?,?,?,?,?,0,?)').bind(id,wallet.id,githubId,googleId,email,name,Date.now()).run();
  const bonus=await grantLaunchBonus(db,id,wallet.id);
- return {account:{id,wallet_id:wallet.id,github_id:githubId,email,name,bonus:bonus?1:0} as Account,created:true,bonus};
+ return {account:{id,wallet_id:wallet.id,github_id:githubId,google_id:googleId,email,name,bonus:bonus?1:0} as Account,created:true,bonus};
 }
 
 export async function accountForWallet(db:D1Database,wallet:string){return db.prepare('SELECT * FROM accounts WHERE wallet_id=?').bind(wallet).first<Account>();}
@@ -63,6 +65,20 @@ export async function githubIdentity(code:string,clientId:string,secret:string,r
  const primary=Array.isArray(emails)?emails.find(e=>e.primary&&e.verified)?.email:undefined;
  if(!user.id)throw new HttpError(401,'GitHub sign-in was not completed.');
  return {githubId:String(user.id),email:primary,name:user.name||user.login||''};
+}
+
+/** Google OAuth (OpenID Connect): exchange the code, then read the subject id and email. Google's email is
+ *  used for linking only when Google marks it verified; the user info is read over TLS from Google itself. */
+export async function googleIdentity(code:string,clientId:string,secret:string,redirect:string):Promise<Identity>{
+ const tokenResponse=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams({code,client_id:clientId,client_secret:secret,redirect_uri:redirect,grant_type:'authorization_code'}).toString(),signal:AbortSignal.timeout(10000)});
+ const {access_token:token}=await tokenResponse.json() as {access_token?:string};
+ if(!token)throw new HttpError(401,'Google sign-in was not completed.');
+ const userResponse=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(10000)});
+ if(!userResponse.ok)throw new HttpError(401,'Google sign-in was not completed.');
+ const user=await userResponse.json() as {sub?:string;email?:string;email_verified?:boolean|string;name?:string;given_name?:string};
+ if(!user.sub)throw new HttpError(401,'Google sign-in was not completed.');
+ const verified=user.email_verified===true||user.email_verified==='true';
+ return {googleId:String(user.sub),email:verified?user.email:undefined,name:user.name||user.given_name||''};
 }
 
 /** Sends the one-time sign-in link through Resend. */

@@ -98,3 +98,8 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 .cmp-no{display:inline-flex;align-items:center;gap:5px;color:var(--cm-muted)}
 .cmp-note{margin:0;font-size:12.5px;line-height:1.55;color:var(--cm-muted)}
 .cmp-note a{color:var(--cm-accent)}
+
+/* Sign-in: Google first (most people have it), GitHub beside it for developers. */
+.account-signin .launch-button{display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.account-signin .launch-button.is-secondary{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 28%,transparent)}
+.account-signin .launch-button.is-secondary:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
