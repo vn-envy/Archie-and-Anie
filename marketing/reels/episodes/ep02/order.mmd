@@ -1,0 +1,8 @@
+flowchart LR
+  web[Storefront] --> api[Orders API]
+  api --> pay[Payments]
+  api --> db[(Orders DB)]
+  api --> q[[Fulfilment queue]]
+  q --> worker[Fulfilment worker]
+  worker --> stock[(Inventory)]
+  worker --> notify[Notifications]
