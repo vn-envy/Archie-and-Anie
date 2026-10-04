@@ -1,0 +1,143 @@
+{
+ "number": "01",
+ "theme": "dark",
+ "title": "We killed the static diagram",
+ "shots": [
+  {
+   "type": "text",
+   "len": 2.6,
+   "enter": "fade",
+   "kicker": "We killed",
+   "lines": "the static diagram.",
+   "strike": 1.35,
+   "bg": "episodes/ep01/studio.png",
+   "bgcam": [
+    [
+     1440,
+     900,
+     1.07
+    ],
+    [
+     1300,
+     900,
+     1.25
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "len": 1.7,
+   "enter": "punch",
+   "lines": "Now it tells<br>the story."
+  },
+  {
+   "type": "video",
+   "len": 2.6,
+   "src": "episodes/ep01/story.mp4",
+   "from": 2.9,
+   "speed": 1.15,
+   "cam": [
+    [
+     640,
+     1120,
+     1.3
+    ],
+    [
+     640,
+     1140,
+     1.5
+    ]
+   ],
+   "chip": "Story mode",
+   "head": "Step by step."
+  },
+  {
+   "type": "video",
+   "len": 2.4,
+   "src": "episodes/ep01/story.mp4",
+   "from": 8.6,
+   "speed": 1.2,
+   "cam": [
+    [
+     420,
+     1080,
+     1.32
+    ],
+    [
+     430,
+     1100,
+     1.18
+    ]
+   ],
+   "chip": "Live captions",
+   "head": "It explains<br>itself."
+  },
+  {
+   "type": "video",
+   "len": 2.4,
+   "src": "episodes/ep01/story.mp4",
+   "from": 17.2,
+   "speed": 1.1,
+   "cam": [
+    [
+     720,
+     1040,
+     1.75
+    ],
+    [
+     690,
+     1060,
+     1.4
+    ]
+   ],
+   "chip": "Payloads",
+   "head": "Data in<br>motion."
+  },
+  {
+   "type": "video",
+   "len": 2.6,
+   "src": "episodes/ep01/story.mp4",
+   "from": 25.6,
+   "speed": 1.0,
+   "cam": [
+    [
+     620,
+     1100,
+     1.25
+    ],
+    [
+     540,
+     1080,
+     1.0
+    ]
+   ],
+   "chip": "Every beat voiced",
+   "head": "With sound."
+  },
+  {
+   "type": "image",
+   "len": 2.4,
+   "src": "episodes/ep01/video-dialog.png",
+   "cam": [
+    [
+     1440,
+     1080,
+     1.0
+    ],
+    [
+     1720,
+     1060,
+     1.6
+    ]
+   ],
+   "chip": "MP4 \u00b7 9:16 \u00b7 Sound",
+   "head": "One click.<br>Any shape."
+  },
+  {
+   "type": "end",
+   "len": 3.0,
+   "enter": "fade",
+   "tagline": "Your architecture, animated."
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+title Order platform
+concept web "Storefront" kind=client icon=storefront desc="Shoppers browse the catalog and place an order."
+concept api "Orders API" kind=service icon=gateway desc="Checks the cart, prices it and opens the order."
+concept pay "Payments" kind=external icon=checkout desc="Charges the card and confirms the payment."
+concept db "Orders database" kind=database icon=database desc="Keeps every order and where it is."
+concept queue "Fulfilment queue" kind=queue icon=queue desc="Holds paid orders until a worker is free."
+concept worker "Fulfilment worker" kind=service icon=worker desc="Reserves the stock and books the courier."
+concept stock "Inventory" kind=database icon=inventory desc="Counts what is on the shelf, item by item."
+concept notify "Notifications" kind=service icon=tracking desc="Tells the shopper it is on its way."
+rel web -> api request "place order" id=r1
+rel api -> pay request "charge card" id=r2
+rel api -> db write "save order" id=r3
+rel api -> queue event "order paid" id=r4
+rel queue -> worker event "next order" id=r5
+rel worker -> stock write "reserve stock" id=r6
+rel worker -> notify event "shipped" id=r7
+story main "From cart to doorstep" : r1 r4 r5 r7
