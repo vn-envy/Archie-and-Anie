@@ -1,0 +1,144 @@
+{
+ "number": "04",
+ "theme": "light",
+ "title": "We killed the screenshot in your docs",
+ "shots": [
+  {
+   "type": "text",
+   "len": 2.8,
+   "enter": "fade",
+   "kicker": "We killed",
+   "lines": "the screenshot<br>in your docs.",
+   "strike": 1.45,
+   "bg": "episodes/ep04/cap/docs-still.png",
+   "bgcam": [
+    [
+     1440,
+     900,
+     1.07
+    ],
+    [
+     1440,
+     900,
+     1.22
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "len": 1.7,
+   "enter": "punch",
+   "lines": "Paste a living<br>diagram."
+  },
+  {
+   "type": "image",
+   "len": 2.0,
+   "src": "episodes/ep04/cap/projmenu.png",
+   "cam": [
+    [
+     360,
+     1330,
+     1.5
+    ],
+    [
+     330,
+     1420,
+     2.1
+    ]
+   ],
+   "chip": "Project menu",
+   "head": "Copy the<br>embed."
+  },
+  {
+   "type": "video",
+   "len": 2.4,
+   "src": "episodes/ep04/cap/docs-embed.webm",
+   "w": 2880,
+   "h": 1800,
+   "frame": true,
+   "from": 1.0,
+   "speed": 1.0,
+   "cam": [
+    [
+     1440,
+     1180,
+     0.37
+    ],
+    [
+     1440,
+     1080,
+     0.55
+    ]
+   ],
+   "chip": "acme / docs",
+   "head": "Drop it in<br>your docs."
+  },
+  {
+   "type": "video",
+   "len": 2.4,
+   "src": "episodes/ep04/cap/docs-embed.webm",
+   "w": 2880,
+   "h": 1800,
+   "from": 6.4,
+   "speed": 1.0,
+   "cam": [
+    [
+     1100,
+     1300,
+     1.25
+    ],
+    [
+     1250,
+     1280,
+     1.05
+    ]
+   ],
+   "chip": "Live story",
+   "head": "It plays<br>in place."
+  },
+  {
+   "type": "image",
+   "len": 2.4,
+   "src": "episodes/ep04/cap/readme.png",
+   "cam": [
+    [
+     1440,
+     800,
+     1.15
+    ],
+    [
+     1420,
+     1000,
+     1.4
+    ]
+   ],
+   "chip": "README",
+   "head": "Even in a<br>GitHub README."
+  },
+  {
+   "type": "image",
+   "len": 2.0,
+   "src": "episodes/ep04/cap/dlmenu.png",
+   "cam": [
+    [
+     2620,
+     600,
+     1.4
+    ],
+    [
+     2600,
+     540,
+     2.1
+    ]
+   ],
+   "chip": "HTML \u00b7 PNG \u00b7 SVG",
+   "head": "Or a crisp<br>still."
+  },
+  {
+   "type": "end",
+   "len": 3.0,
+   "enter": "fade",
+   "tagline": "Your architecture, animated."
+  }
+ ]
+}

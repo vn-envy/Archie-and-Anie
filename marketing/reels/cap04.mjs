@@ -1,0 +1,21 @@
+// Episode 04 footage: Project menu (website embed), Download menu, the Share dialog, and the real embed code playing in a docs page.
+import {chromium} from 'playwright-core';import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+const [base,theme,src,out]=process.argv.slice(2);mkdirSync(out,{recursive:true});
+const me={enabled:true,checkout:true,signIn:{github:true,email:false},siteKey:'',contact:'x',signedIn:true,account:{name:'N',email:'n@x',github:true,bonus:true},plan:'affogato',entitlements:{credits:25,edit:true,badge:false,repos:3,parallel:5},balance:9,expires:null,launch:{remaining:1,credits:2}};
+const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium-1194/chrome-linux/chrome'});
+const ctx=await b.newContext({viewport:{width:1440,height:900},deviceScaleFactor:2,colorScheme:theme,acceptDownloads:true,permissions:['clipboard-read','clipboard-write']});
+await ctx.addInitScript(s=>{try{localStorage.setItem('aa-page-theme',s);localStorage.setItem('aa-tour-v1','done');}catch{}},theme);
+const p=await ctx.newPage();p.on('pageerror',e=>console.log('pageerror',e.message));await p.route('**/api/me',r=>r.fulfill({json:me}));await p.route('**/api/events',r=>r.fulfill({json:{ok:true}}));
+await p.goto(base+'/#studio');await p.waitForSelector('.studio-tabs',{timeout:30000});
+await p.getByRole('button',{name:/Bring your architecture/}).click();await p.waitForTimeout(400);
+await p.locator('.document-editor').fill(readFileSync(src,'utf8'));await p.getByRole('button',{name:/Draw it · instant, free/}).click();
+await p.waitForSelector('.editor-canvas svg [data-node]');await p.waitForTimeout(4500);
+await p.screenshot({path:`${out}/studio.png`});
+await p.getByRole('button',{name:'Project menu'}).click();await p.waitForTimeout(400);await p.screenshot({path:`${out}/projmenu.png`});
+await p.getByText('Copy website embed').click();await p.waitForTimeout(800);
+const code=await p.evaluate(()=>navigator.clipboard.readText());writeFileSync(`${out}/embed.txt`,code);console.log('embed',code.length);
+await p.screenshot({path:`${out}/copied.png`});
+await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.waitForTimeout(400);await p.screenshot({path:`${out}/dlmenu.png`});await p.keyboard.press('Escape');await p.waitForTimeout(300);
+await p.getByRole('button',{name:'Share'}).first().click();await p.waitForTimeout(2500);await p.screenshot({path:`${out}/share0.png`});
+await p.waitForTimeout(3000);await p.screenshot({path:`${out}/share1.png`});
+await b.close();console.log('ok');

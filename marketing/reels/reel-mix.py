@@ -37,7 +37,8 @@ for i,s in enumerate(e['shots']):
   if s.get('head'):
     put('arrive3',a+.1,.25)
     for k in range(nwords(s['head'])):tick(a+.18+k*.07,.45)
-  if s['type']=='video':
+  # Footage without its own sound (a screencast) keeps only the cut's SFX.
+  if s['type']=='video' and 'Audio:' in subprocess.run(['ffmpeg','-hide_banner','-i',s['src']],capture_output=True,text=True).stderr:
     sp=s.get('speed',1);tmp=f"{ep_dir}/.shot{i}.wav"
     subprocess.run(['ffmpeg','-y','-loglevel','error','-ss',str(s['from']),'-t',str(s['len']*sp),'-i',s['src'],'-vn','-ac','2','-ar',str(R),'-af',f'atempo={sp}','-c:a','pcm_s16le',tmp],check=True)
     v=load(tmp);f=int(.12*R);v[:f]*=np.linspace(0,1,f)[:,None];v[-f:]*=np.linspace(1,0,f)[:,None];put(v,a,.9,boost=1)
