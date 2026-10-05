@@ -54,7 +54,10 @@ function trans(el,t,a,b,kind){const kin=seg(t,a,a+.28),kout=seg(t,b-.22,b);let y
 window.load=async function(ep){EP=ep;window.DURATION=ep.duration;$('seriesn').textContent=ep.number;
  let t=0;for(const s of ep.shots){s.a=t;s.b=t+s.len;t+=s.len;
   const el=document.createElement('div');el.className='shot'+(s.type==='end'?' end':'');s.el=el;$('root').appendChild(el);
-  if(s.type==='video'||s.type==='image'){const m=document.createElement(s.type==='video'?'video':'img');m.className='media '+s.type;if(s.type==='video'){m.muted=true;m.preload='auto';}m.src=s.src||s.srcs[0];el.appendChild(m);s.m=m;el.insertAdjacentHTML('beforeend','<div class="topscrim"></div>');
+  if(s.type==='video'||s.type==='image'){const m=document.createElement(s.type==='video'?'video':'img');m.className='media '+s.type;if(s.type==='video'){m.muted=true;m.preload='auto';}m.src=s.src||s.srcs[0];if(s.w){m.style.width=s.w+'px';m.style.height=s.h+'px';}
+   // A framed shot shows the media's own shape: a hairline and rounded corners, as the file would sit in a feed.
+   if(s.frame){m.style.border='3px solid var(--line)';m.style.borderRadius='28px';m.style.boxShadow='0 60px 140px -40px rgba(0,0,0,.6)';}
+   el.appendChild(m);s.m=m;el.insertAdjacentHTML('beforeend','<div class="topscrim"></div>');
    // An image sequence (typing, a state change) swaps frames inside one camera move; all frames are decoded up front.
    if(s.srcs)s.pre=await Promise.all(s.srcs.map(u=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(i);i.src=u;})));}
   if(s.type==='text'){el.innerHTML=(s.bg?`<img class="media" src="${s.bg}" style="opacity:.12;filter:blur(7px) grayscale(1)">`:'')+`<div class="center"><div>${s.kicker?`<div class="kicker" style="margin-bottom:34px">${s.kicker}</div>`:''}<div class="serif big" style="position:relative;display:inline-block"><span class="ln${s.strike!==undefined?' struck':''}"></span></div>${s.after?`<div class="serif big after" style="font-style:italic;color:var(--muted)"></div>`:''}</div></div>`;s.m=el.querySelector('img');}
