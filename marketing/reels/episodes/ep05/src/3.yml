@@ -1,0 +1,13 @@
+services:
+  web:
+    image: ghost:5
+    depends_on: [db, cache]
+  db:
+    image: mysql:8
+  cache:
+    image: redis:7
+  mail:
+    image: mailhog/mailhog
+  proxy:
+    image: caddy:2
+    depends_on: [web]

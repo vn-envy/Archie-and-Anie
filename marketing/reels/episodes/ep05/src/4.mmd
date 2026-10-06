@@ -1,0 +1,8 @@
+flowchart LR
+  apps[Event sources] --> ingest[Ingest API]
+  ingest --> stream[[Event stream]]
+  stream --> etl[Transform jobs]
+  etl --> lake[(Data lake)]
+  etl --> wh[(Warehouse)]
+  wh --> bi[Dashboards]
+  lake --> ml[Model training]

@@ -1,0 +1,144 @@
+{
+ "number": "05",
+ "theme": "dark",
+ "title": "We killed waiting",
+ "shots": [
+  {
+   "type": "text",
+   "len": 2.5,
+   "enter": "fade",
+   "kicker": "We killed",
+   "lines": "waiting.",
+   "strike": 1.15,
+   "bg": "episodes/ep05/cap/five.png",
+   "bgcam": [
+    [
+     1440,
+     700,
+     1.07
+    ],
+    [
+     1440,
+     700,
+     1.25
+    ]
+   ]
+  },
+  {
+   "type": "text",
+   "len": 1.7,
+   "enter": "punch",
+   "lines": "Five diagrams.<br>At once."
+  },
+  {
+   "type": "image",
+   "len": 2.8,
+   "src": "episodes/ep05/cap/renamed.png",
+   "cam": [
+    [
+     420,
+     135,
+     2.4
+    ],
+    [
+     1300,
+     135,
+     2.4
+    ]
+   ],
+   "chip": "Studio tabs",
+   "head": "Side by side."
+  },
+  {
+   "type": "image",
+   "len": 2.6,
+   "srcs": [
+    "episodes/ep05/cap/hop0.png",
+    "episodes/ep05/cap/hop1.png",
+    "episodes/ep05/cap/hop2.png",
+    "episodes/ep05/cap/hop3.png",
+    "episodes/ep05/cap/hop4.png"
+   ],
+   "swap": [
+    0,
+    0.2,
+    0.4,
+    0.6,
+    0.8
+   ],
+   "cam": [
+    [
+     900,
+     780,
+     1.1
+    ],
+    [
+     1800,
+     800,
+     1.22
+    ]
+   ],
+   "chip": "One click away",
+   "head": "Hop between<br>them."
+  },
+  {
+   "type": "image",
+   "len": 2.2,
+   "srcs": [
+    "episodes/ep05/cap/rename00.png",
+    "episodes/ep05/cap/rename04.png",
+    "episodes/ep05/cap/rename08.png",
+    "episodes/ep05/cap/rename12.png",
+    "episodes/ep05/cap/rename16.png",
+    "episodes/ep05/cap/renamed.png"
+   ],
+   "swap": [
+    0,
+    0.14,
+    0.28,
+    0.42,
+    0.56,
+    0.75
+   ],
+   "cam": [
+    [
+     1080,
+     113,
+     3.0
+    ],
+    [
+     1100,
+     108,
+     3.4
+    ]
+   ],
+   "chip": "Double-click a tab",
+   "head": "Name it<br>in the tab."
+  },
+  {
+   "type": "image",
+   "len": 2.2,
+   "src": "episodes/ep05/cap/full.png",
+   "cam": [
+    [
+     2560,
+     175,
+     2.6
+    ],
+    [
+     2760,
+     146,
+     3.2
+    ]
+   ],
+   "chip": "Latte 3 \u00b7 Affogato 5",
+   "head": "Five at once."
+  },
+  {
+   "type": "end",
+   "len": 3.0,
+   "enter": "fade",
+   "tagline": "Your architecture, animated."
+  }
+ ]
+}

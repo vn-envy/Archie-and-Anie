@@ -1,0 +1,7 @@
+flowchart LR
+  user[Customer] --> chat[Support chat]
+  chat --> bot[Answer bot]
+  bot --> kb[(Help centre)]
+  bot --> llm[Language model]
+  bot --> agent[Human agent]
+  agent --> crm[(CRM)]

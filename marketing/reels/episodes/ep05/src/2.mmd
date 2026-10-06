@@ -1,0 +1,8 @@
+flowchart LR
+  app[Mobile app] --> gw[API gateway]
+  gw --> auth[Auth service]
+  auth --> users[(Users DB)]
+  gw --> pay[Payments API]
+  pay --> psp[Card processor]
+  pay --> ledger[(Ledger)]
+  pay --> events[[Payment events]]
