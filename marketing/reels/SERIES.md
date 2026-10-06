@@ -49,7 +49,7 @@ One episode every 12 hours. Every reel ends on the Archie & Anie card with "Comi
 **06: We killed boxes and arrows**
 > We killed boxes and arrows.
 >
-> Every service gets an isometric component that says what it is, in colour or mono, light or dark.
+> Every service gets an isometric component that says what it is: 385 of them, in colour or ink, light or dark.
 
 **07: We killed the architecture deck**
 > We killed the 40-slide architecture deck.
