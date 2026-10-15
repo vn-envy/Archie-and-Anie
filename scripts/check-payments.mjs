@@ -328,6 +328,9 @@ try{
  assert.match(await plan("UPDATE jobs SET status='failed' WHERE status='reserved' AND created_at<1"),/USING INDEX jobs_reserved/);
  assert.match(await plan("SELECT id FROM checkouts WHERE account_id='a' AND status='open' AND created_at>1 ORDER BY created_at DESC LIMIT 3"),/USING INDEX checkouts_account/);
  assert.match(await plan("SELECT id FROM subscriptions WHERE account_id='a' AND ((status IN ('active','past_due') AND paid_until<2) OR (status IN ('pending','on_hold') AND paid_until>1)) AND checked_at<3 LIMIT 3"),/USING INDEX subscriptions_account/);
+ // Fair use reads one account's drawings since midnight, and the rescue cap only that account's rescued jobs this month.
+ assert.match(await plan("SELECT COUNT(*) FROM jobs d WHERE d.wallet_id='w' AND d.created_at>=1 AND d.status IN ('reserved','complete')"),/USING INDEX jobs_wallet_created/);
+ assert.match(await plan("SELECT COALESCE(SUM(rescue_micros),0) AS micros FROM jobs WHERE wallet_id='w' AND created_at>=1 AND rescue_micros>0"),/USING INDEX jobs_rescue/);
  const w=await createWallet(db),before=(await launchStatus(db)).claimed;
  await db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES('bonus:extra',NULL,?,2,253402300799000,'bonus',?)").bind(w.id,Date.now()).run();
  assert.equal((await launchStatus(db,60000)).claimed,before,'a page view reuses the count for a minute');
