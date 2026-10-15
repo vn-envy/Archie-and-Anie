@@ -1,6 +1,5 @@
 import { readShare } from '@/lib/studio/shares';
 import { planOembed, oembedJson } from '@/lib/studio/oembed';
-import type { Project } from '@/lib/studio/project';
 import { setting } from '@/lib/commerce/runtime';
 /** oEmbed discovery endpoint. Public and read-only like /s/{id} (which is not rate-limited
  *  either); responses are cacheable, and CORS is open because the data is the public page's. */
@@ -11,8 +10,7 @@ export async function GET(request: Request) {
     try {
         const row = await readShare(plan.id);
         if (!row) return Response.json({ error: 'This shared diagram is no longer available.' }, { status: 404, headers: headers('public, max-age=60') });
-        const title = (JSON.parse(row.project) as Project).architecture?.title || '';
-        return Response.json(oembedJson(plan, title, origin), { headers: headers('public, max-age=300') });
+        return Response.json(oembedJson(plan, row.title, origin), { headers: headers('public, max-age=300') });
     }
     catch {
         return Response.json({ error: 'The service is temporarily unavailable.' }, { status: 503, headers: headers('no-store') });

@@ -11,6 +11,14 @@ const even=(n:number)=>Math.max(2,Math.round(n/2)*2);
 /** `short` is the shorter side, so 1080 means 1920×1080, 1080×1080, 1080×1350 and 1080×1920 (the social platforms' own sizes). */
 export function videoSize(preset:VideoPreset,short=1080){const [a,b]=ratios[preset],s=Math.min(a,b);return {width:even(short*a/s),height:even(short*b/s)};}
 export const videoDefaults={mp4:{short:1080,fps:30},gif:{short:480,fps:12}} as const;
+/** GIF bytes grow with pixels × seconds: about 0.8 bytes per pixel-second at 12 fps (10.7 MB for a 32 s, 854×480
+ *  story). The largest size and rate expected to land under `budget`; 8 MB keeps clear of GitHub's 10 MB image limit. */
+export function gifPlan(preset:VideoPreset,seconds:number,budget=8e6){
+ for(const fps of [12,10])for(const short of [480,420,360,320]){const {width,height}=videoSize(preset,short);if(.8*width*height*Math.max(1,seconds)*fps/12<=budget)return {short,fps};}
+ return {short:270,fps:8};
+}
+/** GitHub and most chat apps refuse images over 10 MB. */
+export const GIF_LIMIT=10*1048576;
 /** Title card, the story (its build-up is the reveal itself), a held complete picture, then the end card. */
 export function timeline(storySeconds:number,o:{title?:number;hold?:number;end?:number}={}):{segments:Segment[];total:number}{
  const parts:[SegmentKind,number][]=[['title',o.title??2.5],['story',Math.max(0,storySeconds)],['hold',o.hold??1.5],['end',o.end??3]];

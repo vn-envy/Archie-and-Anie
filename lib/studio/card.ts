@@ -49,10 +49,16 @@ function backdrop(width: number, height: number, p: Project) {
     const c = diagramPalette(p.dark, p.componentPalette);
     return `<defs><pattern id="card-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="${c.dots}"/></pattern></defs><rect width="${width}" height="${height}" fill="${c.background}"/><rect width="${width}" height="${height}" fill="url(#card-dots)"/>`;
 }
+/** Rough rendered width of a line: capitals, arrows and other symbols run wider than the average glyph wrap()
+ *  assumes, so a title full of them is set smaller rather than run into the diagram or off the card. */
+const ink = (line: string, size: number) => [...line].reduce((w, ch) => w + (/[MW]|[^\x00-\x7f]/.test(ch) ? .95 : /[mw]/.test(ch) ? .82 : /[A-Z0-9]/.test(ch) ? .7 : /[\sil.,:;'|!]/.test(ch) ? .3 : .56), 0) * size;
+const fit = (lines: string[], size: number, room: number) => Math.min(size, Math.floor(room * size / Math.max(1, ...lines.map(l => ink(l, size)))));
 const open = (w: number, h: number, label: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeXml(label)}">`;
 /** 1200×627 link-preview card: brand, a title large enough to read in a phone feed, then the
- *  diagram. Wide diagrams sit under the title; tall ones beside it, whichever draws them larger. */
-export function cardSvg(p: Project) {
+ *  diagram. Wide diagrams sit under the title; tall ones beside it, whichever draws them larger.
+ *  `badge: false` (Latte and Affogato) leaves the brand off: beside a tall diagram the title moves up into its
+ *  place; above a wide one the component count takes it, so the title never runs into that line. */
+export function cardSvg(p: Project, o: { badge?: boolean } = {}) {
     const { width: W, height: H } = CARD, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture;
     const title = a.title.trim() || 'Architecture diagram', graph = a.nodes.length ? diagramInto(p, { x: 0, y: 0, width: 1, height: 1 }) : '';
     const [dw, dh] = (graph.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/)?.slice(1) || ['16', '9']).map(Number);
@@ -62,14 +68,15 @@ export function cardSvg(p: Project) {
     const heading = (x: number, y: number, size: number, lines: string[]) => `<text font-family="${FONT}" font-size="${size}" font-weight="700" letter-spacing="-.5" fill="${c.ink}">${lines.map((l, i) => `<tspan x="${x}" y="${y + i * size * 1.14}">${escapeXml(l)}</tspan>`).join('')}</text>`;
     // The accent rule is brand colour; a mono palette's accent is plain ink and would read as a glitch.
     const out = open(W, H, `${title} · Archie & Anie`) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="10" fill="${c.accent}"/>`);
-    const sideScale = Math.min(656 / dw, 535 / dh), size = title.length > 44 ? 42 : 52, lines = wrap(title, Math.floor(1080 / (size * .56)), 2);
+    const brand = o.badge !== false, lift = brand ? 0 : 56;
+    const sideScale = Math.min(656 / dw, 535 / dh), wanted = title.length > 44 ? 42 : 52, lines = wrap(title, Math.floor(1080 / (wanted * .56)), 2), size = fit(lines, wanted, W - 112);
     const top = 140 + (lines.length - 1) * size * 1.14 + 30, stackScale = Math.min(1088 / dw, (H - top - 52) / dh);
     if (sideScale > stackScale * 1.15) {
-        const side = wrap(title, 15, 4), s = side.length > 3 ? 44 : 52;
-        return out + brandLine(56, 80, 36, p.dark, c.ink) + heading(56, 190, s, side)
+        const side = wrap(title, 15, 4), s = fit(side, side.length > 3 ? 44 : 52, 416);
+        return out + (brand ? brandLine(56, 80, 36, p.dark, c.ink) : '') + heading(56, 190 - lift * 1.3, s, side)
             + `<text x="56" y="${H - 60}" font-family="${FONT}" font-size="20" fill="${c.muted}">${escapeXml(meta)}</text>` + panel(488, 36, 676, H - 72) + '</svg>';
     }
-    return out + brandLine(56, 72, 36, p.dark, c.ink) + `<text x="${W - 56}" y="70" text-anchor="end" font-family="${FONT}" font-size="20" fill="${c.muted}">${escapeXml(meta)}</text>`
+    return out + (brand ? brandLine(56, 72, 36, p.dark, c.ink) : '') + `<text x="${brand ? W - 56 : 56}" y="70"${brand ? ' text-anchor="end"' : ''} font-family="${FONT}" font-size="20" fill="${c.muted}">${escapeXml(meta)}</text>`
         + heading(56, 140, size, lines) + panel(40, top, W - 80, H - top - 24) + '</svg>';
 }
 /** The tour a carousel walks: the chosen flow, else the longest, matching the renderer. */
@@ -83,12 +90,13 @@ function textBlock(x: number, y: number, lines: string[], size: number, fill: st
     return `<text font-family="${family}" font-size="${size}" font-weight="${weight}" fill="${fill}">${lines.map((l, i) => `<tspan x="${x}" y="${y + i * size * 1.3}">${escapeXml(l)}</tspan>`).join('')}</text>`;
 }
 /** LinkedIn document carousel: a title page, one page per tour step with that connection and
- *  its two components lit, and an end page with the brand and link. 1080×1350 (4:5) pages. */
-export function carouselPages(p: Project, link: string) {
+ *  its two components lit, and an end page with the brand and link. 1080×1350 (4:5) pages.
+ *  `badge: false` (Latte and Affogato) drops the brand from every footer and from the end page. */
+export function carouselPages(p: Project, link: string, o: { badge?: boolean } = {}) {
     const { width: W, height: H } = PAGE, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture, steps = tourEdges(p);
     const label = (id: string) => a.nodes.find(n => n.id === id)?.label || id, host = link.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const frame = (inner: string, page: number) => open(W, H, a.title) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="12" fill="${c.accent}"/>`) + inner
-        + brandLine(64, H - 58, 34, p.dark, c.ink) + `<text x="${W - 64}" y="${H - 60}" text-anchor="end" font-family="${FONT}" font-size="22" fill="${c.muted}">${page} / ${steps.length + 2}</text></svg>`;
+    const brand = o.badge !== false, frame = (inner: string, page: number) => open(W, H, a.title) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="12" fill="${c.accent}"/>`) + inner
+        + (brand ? brandLine(64, H - 58, 34, p.dark, c.ink) : '') + `<text x="${W - 64}" y="${H - 60}" text-anchor="end" font-family="${FONT}" font-size="22" fill="${c.muted}">${page} / ${steps.length + 2}</text></svg>`;
     const kicker = (text: string) => `<text x="64" y="120" font-family="${FONT}" font-size="22" font-weight="700" letter-spacing="3" fill="${c.accent}">${text}</text>`;
     const titleLines = wrap(a.title, 30, 3), summary = wrap(a.summary, 58, 4), summaryTop = 200 + titleLines.length * 83 + 12, shotTop = summaryTop + summary.length * 36 + 30;
     const pages = [frame(kicker('ARCHITECTURE WALKTHROUGH') + textBlock(64, 200, titleLines, 64, c.ink, 700) + textBlock(64, summaryTop, summary, 28, c.muted)
@@ -106,8 +114,8 @@ export function carouselPages(p: Project, link: string) {
     });
     const invite = wrap(`Play the animated version of ${a.title}`, 30, 4);
     pages.push(frame(kicker('SEE IT MOVE') + textBlock(64, 220, invite, 60, c.ink, 700) + textBlock(64, 220 + invite.length * 78 + 30, [host], 34, c.accent, 600)
-        + brandMark(W / 2 - 140, 720, 280, p.dark)
+        + (brand ? brandMark(W / 2 - 140, 720, 280, p.dark)
         + `<text x="${W / 2}" y="1110" text-anchor="middle" font-family="${SERIF}" font-size="56" fill="${c.ink}">Archie <tspan font-style="italic">&amp;</tspan> Anie</text>`
-        + `<text x="${W / 2}" y="1156" text-anchor="middle" font-family="${FONT}" font-size="24" fill="${c.muted}">Architecture diagrams that tell the story</text>`, steps.length + 2));
+        + `<text x="${W / 2}" y="1156" text-anchor="middle" font-family="${FONT}" font-size="24" fill="${c.muted}">Architecture diagrams that tell the story</text>` : (a.nodes.length ? diagramInto(p, { x: 48, y: 640, width: W - 96, height: 560 }) : '')), steps.length + 2));
     return pages;
 }

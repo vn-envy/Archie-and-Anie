@@ -20,6 +20,7 @@
   "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
   "TURNSTILE_SITE_KEY": "0x4AAAAAAFJStKe8qHXgXsZH",
   "CF_WORKER_NAME": "archie-anie-staging",
+  "SOUND_SOURCE": "synth",
   "MODEL_PROVIDER": "luna",
   "CLAUDE_MODEL": ""
  },

@@ -19,6 +19,8 @@ const localBindingConfig = {
   // enable_request_signal: request.signal aborts when the visitor disconnects, so a generation they
   // left stops spending and releases its credit at once (lib/security/generation-stream.ts).
   compatibility_flags: ["nodejs_compat", "enable_request_signal"],
+  // The sound sprite goes through the Worker first so it is served only with SOUND_SOURCE=licensed (proxy.ts).
+  assets: { binding: "ASSETS", run_worker_first: ["/sfx/*"] },
   d1_databases: d1
     ? [
         {

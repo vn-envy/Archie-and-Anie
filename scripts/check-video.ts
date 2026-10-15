@@ -3,13 +3,19 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
-import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults} from '../lib/studio/video-layout.ts';
+import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
 let checks=0;const ok=(v:unknown,msg:string)=>{assert.ok(v,msg);checks++;};const eq=(a:unknown,b:unknown,msg:string)=>{assert.deepEqual(a,b,msg);checks++;};
 
 // Sizes: platform-native 1080-class frames, always even (H.264 4:2:0).
 eq(VIDEO_PRESETS.map(p=>videoSize(p,1080)),[{width:1920,height:1080},{width:1080,height:1080},{width:1080,height:1350},{width:1080,height:1920}],'1080p preset sizes');
 for(const p of VIDEO_PRESETS)for(const s of [240,480,481,719,720,1080]){const z=videoSize(p,s);ok(z.width%2===0&&z.height%2===0,`${p}@${s} even`);ok(Math.abs(Math.min(z.width,z.height)-s)<=1,`${p}@${s} short side`);}
 eq(videoDefaults.mp4,{short:1080,fps:30},'MP4 default');ok(videoDefaults.gif.short<=720&&videoDefaults.gif.fps<=15,'GIF stays modest');
+// GIF size follows the story's length: short stories keep 480p/12 fps, long ones shrink to stay under ~8 MB (VID-2).
+eq(gifPlan('16:9',12),{short:480,fps:12},'a short story keeps the default GIF');
+const gifBytes=(p:Parameters<typeof gifPlan>[0],s:number)=>{const g=gifPlan(p,s),z=videoSize(p,g.short);return .8*z.width*z.height*s*g.fps/12;};
+ok(gifBytes('16:9',32.4)<8e6&&gifPlan('16:9',32.4).short<480,'the audit\'s 32 s story (10.7 MB at 480p) is drawn smaller');
+for(const p of VIDEO_PRESETS)for(const s of [10,30,60,90])ok(gifBytes(p,s)<GIF_LIMIT||gifPlan(p,s).short===270,`${p} ${s}s GIF planned under the 10 MB limit`);
+eq(GIF_LIMIT,10*1048576,'GitHub image limit');
 
 // Timeline: title → story → hold → end, contiguous; a diagram without a tour skips the story segment.
 const line=timeline(25.45);
