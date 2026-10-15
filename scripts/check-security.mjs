@@ -7,6 +7,7 @@ import {applyEvent,choosePlan,syncSubscription} from '../lib/commerce/subscripti
 import {launch,tiers} from '../lib/commerce/offer.ts';
 import {sameOrigin,boundedText,verifyWebhook} from '../lib/security/http.ts';
 import {rateLimit} from '../lib/security/limits.ts';
+import {outcome} from '../lib/commerce/outcome.ts';
 
 /** Money and identity, against a real Miniflare D1 with every migration applied. No network:
  *  Dodo's API is mocked below, and every mocked answer is what the real API would return. */
@@ -218,7 +219,10 @@ try{
  const rw=await createWallet(db);await grant(rw.id,'g_replay',1);const rid=crypto.randomUUID(),rjob=await reserve(db,rw.id,rid);await finish(db,rjob,true);
  await saveResult(db,rjob,rw.id,rid,JSON.stringify({architecture:{title:'Kept'}}));assert.equal((await replayResult(db,rw.id,rid)).architecture.title,'Kept');
  assert.equal(await replayResult(db,rw.id,crypto.randomUUID()),null);assert.equal(await replayResult(db,(await createWallet(db)).id,rid),null,'another wallet cannot replay it');
+ // How a draw ended (GET /api/generate/result, for a tab reloaded mid-draw) is told to the same wallet only.
+ assert.equal((await outcome(db,rw.id,rid)).status,'complete');assert.deepEqual(await outcome(db,(await createWallet(db)).id,rid),{status:'none'},'another wallet learns nothing of how it ended');
  await db.prepare('UPDATE job_results SET expires=? WHERE job_id=?').bind(Date.now()-1,rjob).run();assert.equal(await replayResult(db,rw.id,rid),null);assert.equal(await replayResult(db,rw.id,'not-a-uuid'),null);pass();
+ assert.equal((await outcome(db,rw.id,rid,Date.now()+301000)).status,'gone','a spent draw whose result is gone is never offered as free');pass();
  await rateLimit(db,'test-ip',2,600);await rateLimit(db,'test-ip',2,600);await assert.rejects(()=>rateLimit(db,'test-ip',2,600));pass();
  const origin='https://archie.test';sameOrigin(new Request(origin,{headers:{origin,'content-type':'application/json'}}),origin);
  for(const o of ['','https://evil.test'])assert.throws(()=>sameOrigin(new Request(origin,{headers:{origin:o,'content-type':'application/json'}}),origin));pass();

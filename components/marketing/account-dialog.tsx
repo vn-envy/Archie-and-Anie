@@ -77,7 +77,8 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  // Open the tab inside the click so popup blockers (Safari, iOS) allow it, then point it at the portal.
  // Where no tab opens (a blocker, an in-app browser) a link is shown instead: this tab keeps the canvas.
  async function billing(){const tab=window.open('about:blank','_blank');setBusy(true);setError('');setPortal('');try{const d=await post('/api/billing',{});if(!d.url)throw new Error('Billing could not open. Please try again.');if(tab&&!tab.closed){tab.opener=null;tab.location.href=d.url;}else setPortal(d.url);}catch(e){tab?.close();setError((e as Error).message);}finally{setBusy(false);}}
- async function signOut(){setBusy(true);try{await post('/api/auth/signout',{});setNote('Signed out on this browser.');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ // Signing out also clears the studio tabs kept in this browser (lib/studio/drafts.ts), for the next person on a shared computer.
+ async function signOut(){setBusy(true);try{await post('/api/auth/signout',{});await (await import('@/lib/studio/drafts')).clearDrafts();setNote('Signed out on this browser. Diagrams kept here were cleared.');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const plan=me?tiers[me.plan]:tiers.espresso;
  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="wallet-dialog account-dialog"><DialogHeader>
   <DialogTitle>{me?.signedIn?`Your ${plan.name}`:'Pick your cup'}</DialogTitle>
