@@ -2,6 +2,7 @@ import {tiers,launch,paidTiers,type PaidTier} from '../commerce/offer.ts';
 import {liveSql,balanceSql} from '../commerce/ledger.ts';
 import {selling} from '../commerce/subscriptions.ts';
 import {HttpError} from '../security/http.ts';
+import {claudeFrom} from '../architecture/claude.ts';
 
 /** Everything the admin dashboard reads. Each query is bounded by a date range or a page size, and
  *  results are aggregates except in the users view, which only admins can reach (lib/admin/auth). */
@@ -137,6 +138,7 @@ export async function workerAnalytics(setting:(k:string)=>string,range:Range,now
 /** Which integrations are switched on; values are never returned, only whether each is set. */
 export const integrations=(setting:(k:string)=>string)=>[
  {key:'OpenAI (GPT-6 Luna)',on:!!setting('OPENAI_API_KEY')},{key:'TypeSafe verification',on:!!setting('TYPESAFE_API_KEY')},
+ ...[claudeFrom(setting)].map(c=>({key:'Anthropic (Claude)',on:!!c,label:c?.model})),
  {key:'Turnstile',on:!!(setting('TURNSTILE_SITE_KEY')&&setting('TURNSTILE_SECRET_KEY'))},{key:'GitHub sign-in',on:!!(setting('GITHUB_CLIENT_ID')&&setting('GITHUB_CLIENT_SECRET'))},
  {key:'Email sign-in (Resend)',on:!!(setting('RESEND_API_KEY')&&setting('EMAIL_FROM'))},{key:'Dodo payments',on:selling(setting)&&!!setting('DODO_PAYMENTS_API_KEY')},
  {key:'Dodo mode',on:setting('DODO_PAYMENTS_ENVIRONMENT')==='live_mode',label:setting('DODO_PAYMENTS_ENVIRONMENT')||'unset'},{key:'Cloudflare analytics',on:!!(setting('CF_ANALYTICS_TOKEN')&&setting('CF_ACCOUNT_ID')&&setting('CF_WORKER_NAME'))},
