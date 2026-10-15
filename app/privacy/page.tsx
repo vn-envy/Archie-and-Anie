@@ -21,9 +21,10 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
    <tr><th scope="row">Sign-in links</th><td>If you sign in by email, your address and a one-time code, stored only as a hash, valid for 15 minutes.</td></tr>
   </tbody></table>
   <h3>If you publish a share link</h3>
-  <p>A copy of the visible diagram (its components, connections, captions and look, without your source evidence) and a preview image, stored until you remove the share or we take it down. Anyone with the link can see it. The share is tied to a removal key kept in your browser, not to your account.</p>
+  <p>A copy of the visible diagram (its components, connections, captions and look, without your source evidence) and a preview image, stored until you remove the share or we take it down. Anyone with the link can see it. The share is tied to a removal key kept in your browser. If you are signed in when you publish, it is also linked to your account, never shown on the page, so we can act on abuse reports. If you are not signed in, Cloudflare Turnstile checks your browser before the share is published.</p>
+  <p>If someone reports a share, we keep the reason they chose and any words they add, with nothing that identifies who sent it, and keep it after a takedown as the record of why the share was removed.</p>
   <h3>To keep the service safe</h3>
-  <p>Rate limits use a keyed hash of your IP address that changes every day and is deleted within about a day. When you ask for an email sign-in link, Cloudflare Turnstile may check that the request comes from a person.</p>
+  <p>Rate limits use a keyed hash of your IP address that changes every day and is deleted within about a day. When you ask for an email sign-in link, an AI diagram or a GitHub import, Cloudflare Turnstile may check that the request comes from a person.</p>
  </Section>
  <Section id="ai" title="What happens to what you draw">
   <p>When you ask for an AI diagram, the text, document, image or public GitHub architecture document you chose is sent from our server to our AI providers to draw it, and some component descriptions and short source lines may go to TypeSafe to check the diagram’s citations. We keep the finished result, including source excerpts and, for an image, its transcript, for 24 hours so that retrying the same request does not charge you again. Expired results are deleted the next time someone generates a diagram, so deletion can happen a little later when the site is quiet. Our providers’ own retention rules also apply.</p>
@@ -34,7 +35,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
    <tr><th scope="row"><code>__Host-aa-wallet</code></th><td>Keeps you signed in and holds your credits. HttpOnly and Secure, sent only to archieanie.app, lasts 30 days.</td></tr>
    <tr><th scope="row"><code>__Host-aa-oauth</code></th><td>Protects a GitHub or Google sign-in while it is in progress. Lasts 10 minutes.</td></tr>
    <tr><th scope="row">Cloudflare</th><td>Turnstile, when shown, runs in a frame from Cloudflare and may use its own storage to tell people from bots.</td></tr>
-   <tr><th scope="row">Browser storage</th><td>Your theme and studio preferences (sound, the welcome tour, panel layout), removal keys for shares you published, the visit and the link that brought you for this session, the canvas kept across a sign-in, and, where the studio keeps one, a draft of your work so a reload does not lose it. These stay in your browser; clearing site data removes them.</td></tr>
+   <tr><th scope="row">Browser storage</th><td>Your theme and studio preferences (sound, the welcome tour, panel layout), removal keys for shares you published, the visit and the link that brought you for this session, the canvas kept across a sign-in, and your studio tabs (what you pasted and the diagram), kept for up to a week so a reload does not lose them, with a short fingerprint of the account they were kept under; closing a studio tab or signing out removes them. These stay in your browser; clearing site data removes them.</td></tr>
   </tbody></table>
  </Section>
  <Section id="why" title="Why we use it">
@@ -50,7 +51,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
   <table className="legal-table"><tbody>
    <tr><th scope="row">Cloudflare</th><td>Hosting, database, file storage, network security and Turnstile. Handles everything you send to the site.</td></tr>
    <tr><th scope="row">OpenAI</th><td>Draws AI diagrams. Receives the text, image or document you asked to draw.</td></tr>
-   <tr><th scope="row">Anthropic</th><td>Draws AI diagrams with Claude models where we use them. Receives the same.</td></tr>
+   <tr><th scope="row">Anthropic</th><td>Draws AI diagrams where we use it. Receives the text, image or document you asked to draw.</td></tr>
    <tr><th scope="row">TypeSafe</th><td>Checks the citations in AI diagrams. Receives component descriptions and short source lines.</td></tr>
    <tr><th scope="row">Dodo Payments</th><td>Our merchant of record: checkout, billing, tax and receipts. We send your account id, name and email when you start checkout; Dodo is responsible for the payment details you give it.</td></tr>
    <tr><th scope="row">GitHub and Google</th><td>Sign-in. They tell us your account id, name and email when you choose them.</td></tr>
