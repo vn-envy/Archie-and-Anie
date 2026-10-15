@@ -26,7 +26,11 @@ export const compact:Extract=(d,k,s,b,emit)=>generateCompact(d,k,s,b,emit);
 export const legacy:Extract=(d,k,s,b)=>generateArchitectureViaLuna(d,k,s,b);
 export const viaClaude=(config:ClaudeConfig):Extract=>(d,_k,s,b,emit)=>generateCompactViaClaude(d,config,s,b,emit);
 
-const fellBack=(from:string,to:string,error:unknown,usage?:Usage)=>console.warn(`${from} fell back to ${to} `+JSON.stringify({reason:error instanceof ProviderUnavailable?error.reason:'invalid',status:error instanceof ProviderUnavailable?error.status??null:null,costUsd:usage?.costUsd??0}));
+const fellBack=(from:string,to:string,error:unknown,usage?:Usage)=>{
+ console.warn(`${from} fell back to ${to} `+JSON.stringify({reason:error instanceof ProviderUnavailable?error.reason:'invalid',status:error instanceof ProviderUnavailable?error.status??null:null,costUsd:usage?.costUsd??0}));
+ // Credit, key or permission trouble on Claude moves every generation to Luna until the owner fixes it.
+ if(error instanceof ProviderUnavailable&&/^(billing|auth|permission)$/.test(error.reason))console.error({event:'provider_account',provider:'anthropic',reason:error.reason,status:error.status??null});
+};
 
 export async function generateWithFallback(document:string,keys:Keys,signal:AbortSignal,implementations?:{primary:Extract;fallback:Extract},budget?:SpendBudget,opts:ExtractorOptions={}){
  if(document.trim().length<80||document.length>MAX_CHARS)throw new Error('Use an architecture overview between 80 and 80,000 characters.');

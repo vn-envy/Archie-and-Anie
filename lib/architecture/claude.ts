@@ -198,5 +198,5 @@ export async function transcribeImageViaClaude(image:unknown,config:ClaudeConfig
  usage.inputTokens=t.input;usage.cachedTokens=t.cached;usage.outputTokens=t.output;usage.costUsd=claudeCost(config.model,message.usage);usage.latencyMs=Date.now()-started;
  budget?.settle('image reading',usage.costUsd,usage.outputTokens,maxTokens);
  try{finished(message);}catch(e){throw Object.assign(e as ProviderUnavailable,{usage});}
- return {document:transcriptDocument(message.content.flatMap(b=>b.type==='text'?[b.text]:[]).join(''),checked),usage};
+ return {document:transcriptDocument(message.content.flatMap(b=>b.type==='text'?[b.text]:[]).join(''),checked,usage),usage};
 }

@@ -18,6 +18,13 @@ export class ProviderUnavailable extends Error{
  override name='ProviderUnavailable';usage?:Usage;raw?:string;readonly reason:string;readonly status?:number;
  constructor(message:string,reason:string,status?:number){super(message);this.reason=reason;this.status=status;}
 }
+/** The input itself cannot become a diagram as given: a picture that is not one, or too detailed to read; a
+ *  document too dense for one pass. The message is written for the person, so the studio shows it as it is
+ *  rather than calling it an outage and inviting the same retry. `usage` is what reading it billed. */
+export class UnusableInput extends Error{
+ override name='UnusableInput';usage?:Usage;raw?:string;
+ constructor(message:string,usage?:Usage){super(message);this.usage=usage;}
+}
 export const MAX_CHARS=80000;
 const str={type:'string'};
 const object=(properties:Record<string,unknown>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});

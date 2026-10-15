@@ -24,18 +24,30 @@ export function lunaCost(u:LunaUsage|undefined){
 
 /** The parts of a Responses answer this code reads. */
 export type LunaResponse={status?:string;incomplete_details?:{reason?:string}|null;usage?:LunaUsage;output?:{type?:string;content?:{type?:string;text?:string}[]}[]};
+/** A Luna call OpenAI would not answer, and why: `billing` (credit or a spend limit ran out) and `auth`
+ *  (the key) are the owner's to fix, `rate_limited` and `upstream` pass. Not a ProviderUnavailable: Luna is
+ *  the last provider in the chain, so its failures end the generation rather than cue a fallback. */
+export class LunaError extends Error{
+ override name='LunaError';readonly reason:'billing'|'auth'|'rate_limited'|'upstream';readonly status:number;
+ constructor(message:string,reason:LunaError['reason'],status:number){super(message);this.reason=reason;this.status=status;}
+}
 /** Posts one Responses request, with one bounded retry on a rate limit or upstream error.
- *  Failures become customer-safe messages; the document is never echoed. */
+ *  Failures become customer-safe messages; the document is never echoed. An account problem is also
+ *  logged as a structured `provider_account` event, so a Workers Logs alert reaches the owner. */
 export async function lunaRequest(key:string,body:Record<string,unknown>,signal:AbortSignal,what='Generation'):Promise<Response>{
  for(let transient=0;;transient++){
   const response=await fetch(LUNA_ENDPOINT,{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
    body:JSON.stringify({model:LUNA_MODEL,store:false,...body}),signal});
   if(response.ok)return response;
   const error=await response.json().catch(()=>({})) as {error?:{code?:string}};
-  if(error?.error?.code==='insufficient_quota'||response.status===401||response.status===402)throw new Error(`The ${what.toLowerCase()} account needs API credit. Your document has not been changed.`);
+  if(error?.error?.code==='insufficient_quota'||response.status===401||response.status===402){
+   const reason=response.status===401?'auth':'billing';
+   console.error({event:'provider_account',provider:'openai',reason,status:response.status,code:error?.error?.code??null,what});
+   throw new LunaError(`The ${what.toLowerCase()} account needs API credit. Your document has not been changed.`,reason,response.status);
+  }
   if(transient<1&&(response.status===429||response.status>=500)){await new Promise(r=>setTimeout(r,1200+Math.random()*800));continue;}
-  if(response.status===429)throw new Error(`${what} is busy. Please try again in a minute.`);
-  throw new Error(`${what} service returned ${response.status}. Please try again.`);
+  if(response.status===429)throw new LunaError(`${what} is busy. Please try again in a minute.`,'rate_limited',429);
+  throw new LunaError(`${what} service returned ${response.status}. Please try again.`,'upstream',response.status);
  }
 }
 

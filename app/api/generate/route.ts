@@ -1,26 +1,41 @@
+import {waitUntil} from 'cloudflare:workers';
 import {generationStream} from '@/lib/security/generation-stream';
 import {generateWithFallback,transcribeWithFallback} from '@/lib/architecture/provider';
 import {budgetFrom} from '@/lib/architecture/budget';
 import {claudeFrom} from '@/lib/architecture/claude';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
-import {MAX_CHARS} from '@/lib/architecture/model';
-import {database,setting,ready,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
-import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob,planFor} from '@/lib/commerce/ledger';
+import {MAX_CHARS,UnusableInput,type Usage} from '@/lib/architecture/model';
+import {database,setting,ready,canGenerate,ipLimit,rateLimit,humanCheck} from '@/lib/commerce/runtime';
+import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob,planFor,dailyCaps} from '@/lib/commerce/ledger';
 import {tiers} from '@/lib/commerce/offer';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
+/** Why a generation failed, as one word: the job's telemetry, the structured log an alert keys on, and the
+ *  message the studio shows. `cancelled` is the visitor leaving; `account` is the model provider's credit
+ *  or key, which only the owner can fix. */
+function reasonFor(e:unknown,left:boolean){
+ const name=(e as {name?:string})?.name||'',reason=(e as {reason?:string})?.reason;
+ if(left)return 'cancelled';
+ if(name==='TimeoutError'||name==='AbortError')return 'timeout';
+ if(e instanceof UnusableInput)return 'unusable';
+ if(reason==='billing'||reason==='auth')return 'account';
+ return (e as {usage?:Usage})?.usage?'invalid':'unavailable';
+}
 export async function POST(request:Request){
  let job:string|undefined;
  try{
   sameOrigin(request,setting('SITE_ORIGIN'));
   if(!canGenerate())throw new HttpError(503,'Generation is not available yet. Try a free example below.');
-  if(setting('GENERATIONS_PAUSED')==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.');
+  if(setting('GENERATIONS_PAUSED')==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.','paused');
   const db=database(),wallet=await walletFor(db,request);
   await ipLimit(request,'generate',30);await rateLimit(db,`generate:${wallet.id}`,6,600);await rateLimit(db,`generate-day:${wallet.id}`,120,86400);
   // Sized for an image at the 4MB cap once base64 inflates it by a third; the stream is
   // still bounded and cancelled mid-flight, and the image's own byte cap is enforced below.
-  const body=await bodyJson(request,MAX_IMAGE_BYTES*4/3+260000);
+  const body=await bodyJson(request,MAX_IMAGE_BYTES*4/3+260000).catch(e=>{throw e instanceof HttpError&&e.status===413?new HttpError(413,'This is over the size limit: a picture can be up to 4 MB and a document up to 80,000 characters. Resize the picture to about 1600 pixels on its longest side, or trim the document.'):e;});
   const fromImage=body.image!==undefined&&body.image!==null;
-  if(!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS))throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
+  if(!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80))throw new HttpError(400,'Add at least 80 characters describing your components and how they connect.');
+  // Said with the real length, so a long source is trimmed knowingly rather than cut off unseen. Graph
+  // sources (Kubernetes, compose, Terraform, OpenAPI, Mermaid) are drawn instantly in the studio instead.
+  if(!fromImage&&(body.document as string).length>MAX_CHARS)throw new HttpError(400,`This document is ${(body.document as string).length.toLocaleString('en-GB')} characters, and AI drawing reads up to ${MAX_CHARS.toLocaleString('en-GB')}. Trim it to the architecture overview, or split it in two.`);
   // GPT-6 Luna reads images and extracts; TypeSafe Jev verifies evidence on the full-graph path.
   // With MODEL_PROVIDER=claude, Claude leads both and Luna is the fallback, so its key stays required.
   const keys={openai:setting('OPENAI_API_KEY'),typesafe:setting('TYPESAFE_API_KEY')},claude=claudeFrom(setting);
@@ -30,40 +45,48 @@ export async function POST(request:Request){
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
   // As many diagrams may draw at once as the plan has studio tabs; before plans are on sale, the studio is fully open.
-  const parallel=ready()?tiers[(await planFor(db,wallet.id)).tier].parallel:tiers.affogato.parallel;
-  job=await reserve(db,wallet.id,body.requestId,parallel);
+  const plan=ready()?(await planFor(db,wallet.id)).tier:null,parallel=tiers[plan??'affogato'].parallel;
+  // Free drawing is what a script would farm, so it passes Turnstile now and then; a paying plan never does.
+  if(!plan||plan==='espresso')await humanCheck(request,'generate',wallet.id);
+  job=await reserve(db,wallet.id,body.requestId,parallel,dailyCaps(setting));
   const reservedJob=job,started=Date.now(),input:'text'|'image'=fromImage?'image':'text';
   return generationStream(async (signal,build)=>{
   try{
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
   // One budget spans image reading, extraction, its repair, verification and the fallback.
   const budget=budgetFrom(setting);
-  let result:any;try{
+  let result:any,vision:Usage|undefined;try{
    // An image becomes a numbered observation list first, so the extraction that follows has
    // real lines to cite and the grounding guarantee is unchanged.
-   let document:string=typeof body.document==='string'?body.document:'',vision;
+   let document:string=typeof body.document==='string'?body.document:'';
    if(fromImage){const read=await transcribeWithFallback(body.image,keys,deadline,budget,claude);document=read.document;vision=read.usage;}
    result=await generateWithFallback(document,keys,deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build,claude});
    if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
    result.budget=budget.report;
   }catch(e:any){
-   // Only validation exhaustion carries usage; anything else failed before the model produced a graph.
-   // The raw model output is deliberately not logged: it is derived from the customer's document.
-   const usage=e?.usage,name=e?.name||'';
-   await recordJob(db,reservedJob,{costUsd:usage?.costUsd,latencyMs:Date.now()-started,input,error:name==='TimeoutError'||name==='AbortError'?'timeout':!usage?'unavailable':'invalid'});
-   console.error('generate failed '+JSON.stringify({wallet:wallet.id,job,name,usage,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0}));
-   if(name==='TimeoutError'||name==='AbortError')throw new HttpError(504,'Generation took too long. Your credit has been released. Try a shorter document.');
-   if(!usage)throw new HttpError(503,'Generation is temporarily unavailable. Your credit has been released. Please try again shortly.');
-   throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.');
+   // Validation exhaustion and an unusable input carry usage; anything else failed before the model produced a graph.
+   // What a picture's reading billed counts even when the extraction after it failed.
+   // The raw model output and error text are deliberately not logged: they derive from the customer's document.
+   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),cost=usage||vision?(usage?.costUsd??0)+(vision?.costUsd??0):undefined;
+   await recordJob(db,reservedJob,{costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
+   // A structured line (Workers Logs indexes its fields), so the owner can alert on event and reason.
+   (reason==='cancelled'||reason==='unusable'?console.warn:console.error)({event:'generation_failed',reason,wallet:wallet.id,job:reservedJob,input,name:e?.name||'Error',providerReason:e?.reason??null,status:e?.status??null,costUsd:cost??null,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0});
+   if(reason==='cancelled')throw new HttpError(499,'The drawing stopped when the page closed. Your credit has been released.','cancelled');
+   if(reason==='timeout')throw new HttpError(504,'Generation took too long. Your credit has been released. Try a shorter document.','timeout');
+   if(reason==='unusable')throw new HttpError(422,`${e.message} Your credit has been released.`,'unusable');
+   if(reason==='account')throw new HttpError(503,'AI drawing is paused while we sort out the model provider account. Your credit has been released; please try again later.','provider_account');
+   if(reason==='unavailable')throw new HttpError(503,'Generation is temporarily unavailable. Your credit has been released. Please try again shortly.','unavailable');
+   throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.','invalid');
   }
-  if(!await finish(db,reservedJob,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.');
+  if(!await finish(db,reservedJob,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.','expired');
   await recordJob(db,reservedJob,{costUsd:result.usage?.costUsd,latencyMs:Date.now()-started,input});
   result.balance=(await creditSummary(db,wallet.id)).balance;
   const completed=reservedJob;job=undefined;
   // Replay is a convenience. A generation that succeeded is never failed because storing it did not.
-  try{await saveResult(db,completed,wallet.id,String(body.requestId),JSON.stringify(result));}catch(e){console.error('result not stored for replay '+JSON.stringify({wallet:wallet.id,job:completed,detail:e instanceof Error?e.message:String(e)}));}
+  try{await saveResult(db,completed,wallet.id,String(body.requestId),JSON.stringify(result));}catch(e){console.error({event:'result_not_stored',wallet:wallet.id,job:completed,detail:e instanceof Error?e.message:String(e)});}
   return result;
   }catch(e){if(job){try{await finish(db,job,false);}catch{}}return await failure(e).json();}
-  },request.signal);
+  // waitUntil keeps the run alive past a disconnect, so its catch above always releases the credit.
+  },request.signal,waitUntil);
  }catch(e){if(job){try{await finish(database(),job,false);}catch{/* Lease cleanup releases the reservation after five minutes. */}}return failure(e);}
 }

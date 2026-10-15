@@ -40,6 +40,36 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
 | DODO_PAYMENTS_WEBHOOK_KEY | its own endpoint (disabled while payments are off) | production endpoint `https://archieanie.app/api/webhooks/dodo` |
 | TURNSTILE_SECRET_KEY | staging widget | "Archie & Anie production" widget (archieanie.app) |
 | ADMIN_EMAILS, RATE_LIMIT_SECRET | set once | set once |
+| GITHUB_TOKEN (optional) | a fine-grained token, public repositories, read-only | same, its own token |
+
+## Generation safety settings and alerts
+
+- **Daily safety limit**, per rolling day, in two pools: `GENERATION_DAILY_CAP_FREE` (launch-bonus credit,
+  default 1000) and `GENERATION_DAILY_CAP_PAID` (plans and packs, default 3000). Work that may have cost
+  something counts: drawings in flight or finished, failures the providers charged for, and draws cut short
+  (the visitor left, the four-minute deadline, a run that died), since the provider can still bill a call we
+  stopped waiting for. Only an attempt that billed nothing, such as an outage or a provider account refusal,
+  gives its place back. Both caps are plain Worker variables, so they change without a deploy; `0` closes a
+  pool ("AI drawing is paused for now"), and a value that is not a number is ignored. The load is kept as
+  hourly counters in the `limits` table, so a reservation reads about 50 rows whatever the day's volume.
+- **Per-wallet failures**: a wallet whose drawings did not finish (billed failures and draws cut short, as
+  above) 10 times in a day on free credit, or 40 on paid, waits until the next. Its credits are untouched.
+- **Free credit** is a grant whose `source` is listed in `FREE_SOURCES` (`lib/commerce/ledger.ts`), today
+  only `bonus`. A new free allowance (Espresso's monthly credits) must be added there, or it draws from the
+  paid pool.
+- **GITHUB_TOKEN** lifts repository import from the 60 calls an hour Cloudflare's shared addresses get to
+  5,000 for the token. It is sent to api.github.com only; a token GitHub rejects is logged and skipped.
+  Put it on the Worker directly (`wrangler secret put GITHUB_TOKEN`); do not map it from the CI variable of
+  the same name, which is the Actions token.
+- **Turnstile** guards AI drawing on the free plan and repository-root import (once per wallet or address
+  every 12 hours, through `lib/security/human-fetch.ts`). It is on wherever `TURNSTILE_SECRET_KEY` is set;
+  the var `HUMAN_CHECK=off` stops asking without touching the key, which generation still needs. Use it if
+  the studio cannot show the widget (free drawing then answers "Complete the quick security check").
+  Tabs opened before the deploy that turned it on show that message until they are reloaded.
+- **Workers Logs alerts**: each is one structured line with an `event` field. `provider_account` (OpenAI,
+  Anthropic or TypeSafe credit or key; act at once), `generation_cap_reached` and `generation_cap_near`
+  (80% of a pool, once a day), `generation_failed` (with `reason`), `github_rate_limited` (add or check GITHUB_TOKEN),
+  `github_token_rejected`, `verification_skipped` and `turnstile_unavailable`.
 
 ## Model provider: Claude first, GPT-6 Luna as the fallback
 
@@ -132,6 +162,16 @@ merging a change to `lib/architecture`.
 
   Put its ID and secret in the environment as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then redeploy
   (or ask Claude to). The Google button appears as soon as both are set.
+- **GitHub import token** (github.com → Settings → Developer settings → Fine-grained tokens): resource owner
+  your account, repository access "Public repositories (read-only)", no extra permissions, a year's expiry.
+  `npx wrangler secret put GITHUB_TOKEN --name archie-anie` (and `--name archie-anie-staging`). Then import
+  one repository root on production to check it.
+- **Alerts** (Cloudflare → Workers & Pages → archie-anie → Logs, Workers Logs on): notify on `event` =
+  `provider_account` (any), `generation_cap_reached` (any) and `github_rate_limited` (more than a few an hour).
+- **Turnstile widgets**: check each widget is in Managed (or Invisible) mode and lists its Worker's hostname
+  (archieanie.app, and the staging workers.dev host); the studio renders it unseen unless a click is needed.
+- **WAF** (optional, Security → WAF → Rate limiting rules): a per-IP rule on `/api/generate` and
+  `/api/github` in front of the Worker's own limits.
 
 ## Done on 1 October 2026
 

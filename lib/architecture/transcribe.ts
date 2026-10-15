@@ -1,4 +1,4 @@
-import type {Usage} from './model';
+import {UnusableInput, type Usage} from './model.ts';
 import {checkImage} from './image.ts';
 import {estimateTokens, type SpendBudget} from './budget.ts';
 import {LUNA_MODEL, LUNA_RATE, lunaCost, lunaRequest, lunaText, lunaTokens} from './luna.ts';
@@ -50,17 +50,17 @@ export async function transcribeImage(image: unknown, key: string, signal?: Abor
  // Reasoning and the answer share max_output_tokens: running out before any text is a different
  // failure from an unreadable picture and must not be reported as one.
  const text: string = lunaText(result);
- if (result.status === 'incomplete' && !text) throw new Error('That diagram was too detailed to read in one pass. Crop it to the part you want drawn, or paste your architecture as text.');
- return {document: transcriptDocument(text, checked), usage};
+ if (result.status === 'incomplete' && !text) throw new UnusableInput('That diagram was too detailed to read in one pass. Crop it to the part you want drawn, or paste your architecture as text.', usage);
+ return {document: transcriptDocument(text, checked, usage), usage};
 }
 
 /** The observation list as a document the extractor can cite, whichever model read the image.
- *  Throws a customer-safe message when the picture gave nothing usable. */
-export function transcriptDocument(text: string, checked: {width: number; height: number; mime: string}): string {
+ *  Throws a customer-safe message, carrying what the reading billed, when the picture gave nothing usable. */
+export function transcriptDocument(text: string, checked: {width: number; height: number; mime: string}, usage?: Usage): string {
  const lines = text.split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
- if (!lines.length) throw new Error('Nothing could be read from that image. Try a sharper photograph, or paste your architecture as text.');
- if (lines.some(l => /^NO DIAGRAM FOUND$/i.test(l))) throw new Error('That image does not look like an architecture diagram. Upload a sketch of your components and how they connect, or paste your architecture as text.');
+ if (!lines.length) throw new UnusableInput('Nothing could be read from that image. Try a sharper photograph, or paste your architecture as text.', usage);
+ if (lines.some(l => /^NO DIAGRAM FOUND$/i.test(l))) throw new UnusableInput('That image does not look like an architecture diagram. Upload a sketch of your components and how they connect, or paste your architecture as text.', usage);
  const document = [`Transcribed from an uploaded ${checked.width}x${checked.height} ${checked.mime.replace('image/', '').toUpperCase()} sketch.`, ...lines].join('\n');
- if (document.trim().length < 80) throw new Error('Too little could be read from that image to build a diagram. Try a sharper photograph, or paste your architecture as text.');
+ if (document.trim().length < 80) throw new UnusableInput('Too little could be read from that image to build a diagram. Try a sharper photograph, or paste your architecture as text.', usage);
  return document;
 }

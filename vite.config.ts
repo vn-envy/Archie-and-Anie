@@ -16,7 +16,9 @@ const managedLinux = readExecutionProfile() === "managed-linux";
 const localBindingConfig = {
   main: "vinext/server/fetch-handler",
   secrets: { required: ["OPENAI_API_KEY"] },
-  compatibility_flags: ["nodejs_compat"],
+  // enable_request_signal: request.signal aborts when the visitor disconnects, so a generation they
+  // left stops spending and releases its credit at once (lib/security/generation-stream.ts).
+  compatibility_flags: ["nodejs_compat", "enable_request_signal"],
   d1_databases: d1
     ? [
         {

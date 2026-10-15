@@ -61,7 +61,7 @@ export function decodeDataUrl(value: unknown): {bytes: Uint8Array; declared: str
  const match = /^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(value.trim());
  if (!match) throw new Error('The image must be a base64 data URL.');
  // Refuse on the encoded length first, so an oversized payload is never decoded.
- if (match[2].length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 4) throw new Error('That image is too large. Resize it to 1600 pixels on its longest side and try again.');
+ if (match[2].length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 4) throw new Error('That image is too large: the limit is 4 MB. Resize it to about 1600 pixels on its longest side, or save it as a JPEG, and try again.');
  let binary: string;
  try { binary = atob(match[2]); } catch { throw new Error('The image could not be decoded.'); }
  const bytes = new Uint8Array(binary.length);
@@ -73,13 +73,13 @@ export function decodeDataUrl(value: unknown): {bytes: Uint8Array; declared: str
  *  sniffed type rather than the caller's claim. Throws a message fit to show a customer. */
 export function checkImage(value: unknown): {dataUrl: string; mime: ImageMime; width: number; height: number; bytes: number} {
  const {bytes} = decodeDataUrl(value);
- if (bytes.length > MAX_IMAGE_BYTES) throw new Error('That image is too large. Resize it to 1600 pixels on its longest side and try again.');
+ if (bytes.length > MAX_IMAGE_BYTES) throw new Error('That image is too large: the limit is 4 MB. Resize it to about 1600 pixels on its longest side, or save it as a JPEG, and try again.');
  if (looksLikeMarkup(bytes)) throw new Error('SVG and other markup files are not accepted. Export your sketch as a PNG or JPEG.');
  const seen = sniffImage(bytes);
  if (!seen) throw new Error('That file is not a PNG, JPEG or WebP image.');
  if (!ALLOWED_MIME.includes(seen.mime)) throw new Error('That file is not a PNG, JPEG or WebP image.');
  if (seen.width < MIN_IMAGE_SIDE || seen.height < MIN_IMAGE_SIDE) throw new Error('That image is too small to read. Use one at least 64 pixels on each side.');
- if (seen.width > MAX_IMAGE_SIDE || seen.height > MAX_IMAGE_SIDE) throw new Error('That image is too large. Resize it to 1600 pixels on its longest side and try again.');
+ if (seen.width > MAX_IMAGE_SIDE || seen.height > MAX_IMAGE_SIDE) throw new Error(`That image is too large: ${seen.width} by ${seen.height} pixels, and the limit is 8,192 on a side. Resize it to about 1600 pixels on its longest side and try again.`);
  let binary = '';
  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
  return {dataUrl: `data:${seen.mime};base64,${btoa(binary)}`, mime: seen.mime, width: seen.width, height: seen.height, bytes: bytes.length};
