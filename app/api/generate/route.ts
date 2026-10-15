@@ -49,11 +49,12 @@ export async function POST(request:Request){
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
   // The plan sets what AI may cost and do (offer.ai: the cap per credit, the rescue, fair use) whether or not plans are
-  // on sale. As many diagrams may draw at once as it has studio tabs; before plans are on sale, the studio is fully open.
-  const plan=(await planFor(db,wallet.id)).tier,selling=ready(),parallel=tiers[selling?plan:'affogato'].parallel;
+  // in force. As many diagrams may draw at once as it has studio tabs; before plans are in force, the studio is fully
+  // open. Pausing sales changes neither.
+  const plan=(await planFor(db,wallet.id)).tier,plans=ready(),parallel=tiers[plans?plan:'affogato'].parallel;
   if(paused==='free'&&plan==='espresso')throw new HttpError(503,'Free AI drawing is paused for now. Your credits are safe; please try again later, or choose a plan to draw now.','paused');
   // Free drawing is what a script would farm, so it passes Turnstile now and then; a paying plan never does.
-  if(!selling||plan==='espresso')await humanCheck(request,'generate',wallet.id);
+  if(!plans||plan==='espresso')await humanCheck(request,'generate',wallet.id);
   job=await reserve(db,wallet.id,body.requestId,parallel,dailyCaps(setting),{day:ai.fairUseDay[plan]});
   const reservedJob=job,started=Date.now(),input:'text'|'image'=fromImage?'image':'text';
   // A paid plan's rescue may spend what is left of its month's allowance (none left sends it to Luna); Espresso never gets one.

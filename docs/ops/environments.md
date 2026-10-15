@@ -93,6 +93,10 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   the var `HUMAN_CHECK=off` stops asking without touching the key, which generation still needs. Use it if
   the studio cannot show the widget (free drawing then answers "Complete the quick security check").
   Tabs opened before the deploy that turned it on show that message until they are reloaded.
+- **Sales** (`CHECKOUT_ENABLED`, a plain Worker variable; `PAYMENTS_ENABLED` is the older name): `false` answers
+  checkout and upgrades with 503 and hides the menu, while every plan's credits, tabs, editing and Turnstile stay
+  as they are, and webhooks, renewals and the billing portal keep working. `PAYMENTS_ENABLED=false` with no
+  `CHECKOUT_ENABLED=true` opens the whole studio to everyone, as before launch.
 - **Workers Logs alerts**: each is one structured line with an `event` field. `provider_account` (OpenAI,
   Anthropic or TypeSafe credit or key; act at once), `generation_cap_reached` and `generation_cap_near`
   (80% of a pool, once a day), `generation_failed` (with `reason`), `github_rate_limited` (add or check GITHUB_TOKEN),

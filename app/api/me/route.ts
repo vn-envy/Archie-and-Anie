@@ -1,4 +1,4 @@
-import {database,setting,ready,canGenerate,signInMethods,ipLimit,dodoSettings} from '@/lib/commerce/runtime';
+import {database,setting,ready,onSale,canGenerate,signInMethods,ipLimit,dodoSettings} from '@/lib/commerce/runtime';
 import {walletFor,creditSummary,launchStatus,planFor} from '@/lib/commerce/ledger';
 import {accountForWallet} from '@/lib/commerce/accounts';
 import {recover,billingFor,why} from '@/lib/commerce/subscriptions';
@@ -6,11 +6,12 @@ import {tiers,launch,offer} from '@/lib/commerce/offer';
 import {json,failure,HttpError} from '@/lib/security/http';
 import {touchAccount} from '@/lib/telemetry/visitor';
 /** Everything the page needs to decide what to show: who is signed in, their plan and what it
- *  unlocks, credits, and whether sign-in and checkout are switched on. Editing, the badge and
+ *  unlocks, credits, and whether sign-in, plans (`plans`) and checkout (`checkout`, the menu and upgrades; off while
+ *  sales are paused, when plans stay in force) are switched on. Editing, the badge and
  *  downloads are gated in the browser (they cost us nothing); AI credits and repositories are
  *  enforced on the server. A wallet on hold still sees all of this, and Billing, but cannot spend. */
 export async function GET(request:Request){
- const base={enabled:canGenerate(),checkout:ready(),signIn:signInMethods(),siteKey:setting('TURNSTILE_SITE_KEY'),contact:offer.contact};
+ const base={enabled:canGenerate(),plans:ready(),checkout:onSale(),signIn:signInMethods(),siteKey:setting('TURNSTILE_SITE_KEY'),contact:offer.contact};
  if(!base.enabled)return json({...base,signedIn:false,plan:'espresso',entitlements:tiers.espresso,balance:0,expires:null,launch:{remaining:0,credits:launch.credits}});
  try{
   const db=database();await ipLimit(request,'me',60,60);const pool=await launchStatus(db,60000);

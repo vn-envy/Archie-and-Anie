@@ -7,7 +7,7 @@ import {Input} from '@/components/ui/input';
 import {tiers,launch,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {CoffeeMenu} from './coffee-menu';
 
-export type Me={enabled:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
+export type Me={enabled:boolean;plans:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
  account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;planStatus?:string|null;paymentIssue?:string|null;held?:boolean;
  entitlements:{edit:boolean;badge:boolean;credits:number};balance:number;expires:number|null;expiring?:number|null;launch:{remaining:number;credits:number}};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
@@ -108,7 +108,7 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first {launch.accounts.toLocaleString()} founding places left.</p>}
     <p className="fine-print">By signing in you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
    </div>}
-   {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} founding={!me.signedIn&&me.launch.remaining>0} onChoose={choose}/>:<p className="wallet-soon">Latte and Affogato open soon. Espresso is free today.</p>}
+   {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} founding={!me.signedIn&&me.launch.remaining>0} onChoose={choose}/>:<p className="wallet-soon">{me.plans?'New plans and upgrades are paused for now. Every plan and its credits carry on as usual.':'Latte and Affogato open soon. Espresso is free today.'}</p>}
    {upgrade&&<div className="wallet-checkout"><p>Upgrade to {tiers[upgrade.tier].name} ({upgrade.interval==='year'?'annual':'monthly'}) now? {upgrade.amount?`${money(upgrade.amount,upgrade.currency)} is charged today to the card on your ${tiers[upgrade.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[upgrade.from].name} plan covers it`}{upgrade.renews?`, and it renews on ${day(upgrade.renews)}`:''}.</p><div className="account-actions"><Button autoFocus disabled={busy} onClick={()=>void choose(upgrade.tier,upgrade.interval,true)}>{upgrade.amount?`Upgrade and pay ${money(upgrade.amount,upgrade.currency)}`:`Upgrade to ${tiers[upgrade.tier].name}`}</Button><Button variant="ghost" disabled={busy} onClick={()=>setUpgrade(null)}>Not now</Button></div></div>}
    {checkout&&<div className="wallet-checkout"><a className="launch-button" href={checkout} target="_blank" rel="noopener noreferrer">Open secure checkout ↗</a><p>Checkout opens in a new tab, so your work stays here. Your plan appears once Dodo confirms the payment.</p></div>}
    {me.checkout&&<p className="fine-print">Paying means you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/refund" target="_blank" rel="noopener">Refund &amp; cancellation policy</a>. Dodo Payments is our merchant of record.</p>}

@@ -8,8 +8,12 @@ export function database(){if(!env.DB)throw new HttpError(503,'Credit wallets ar
 /** The studio runs on the launch offer alone, so generating no longer waits on checkout. */
 // Generation runs on GPT-6 Luna. TypeSafe verification is used when its key is set, never required.
 export const canGenerate=()=>!!(env.DB&&setting('OPENAI_API_KEY')&&setting('SITE_ORIGIN')&&setting('TURNSTILE_SECRET_KEY')&&setting('TURNSTILE_SITE_KEY')&&setting('RATE_LIMIT_SECRET'));
-/** Subscriptions need everything above plus Dodo and all four Latte/Affogato products. */
-export const ready=()=>!!(canGenerate()&&selling(setting)&&dodoConfig(setting));
+/** Plans are in force (each plan's credits, tabs, editing and Turnstile) with everything above, Dodo and all four
+ *  Latte/Affogato products, once PAYMENTS_ENABLED or CHECKOUT_ENABLED is 'true'. PAYMENTS_ENABLED=false alone opens the
+ *  whole studio to everyone, as before launch; pausing sales with CHECKOUT_ENABLED=false leaves every plan as it is. */
+export const ready=()=>!!(canGenerate()&&(setting('PAYMENTS_ENABLED')==='true'||selling(setting))&&dodoConfig(setting));
+/** Plans in force and on sale: what the menu and the upgrade prompts offer. */
+export const onSale=()=>ready()&&selling(setting);
 /** New purchases and upgrades: off while sales are paused (CHECKOUT_ENABLED, or the older PAYMENTS_ENABLED). */
 export const dodo=()=>{const c=dodoConfig(setting);if(!c||!selling(setting))throw new HttpError(503,'Plans are not on sale yet.');return c;};
 /** Webhooks, recovery and the billing portal: on whenever Dodo is configured, so pausing sales never

@@ -73,7 +73,7 @@ if(['127.0.0.1','localhost'].includes(new URL(base).hostname)){
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
 const {chromium}=require('playwright-core');
 const browser=await chromium.launch({executablePath:process.env.CHROME||undefined});
-const plan=(tier,signedIn,balance)=>({enabled:true,checkout:true,signIn:{google:false,github:true,email:false},siteKey:'',contact:'hello@example.com',signedIn,
+const plan=(tier,signedIn,balance)=>({enabled:true,plans:true,checkout:true,signIn:{google:false,github:true,email:false},siteKey:'',contact:'hello@example.com',signedIn,
  account:signedIn?{name:'Test',email:'test@example.com',github:true,bonus:true}:null,plan:tier,interval:null,renews:null,billing:false,
  entitlements:{credits:0,edit:tier!=='espresso',badge:tier==='espresso',repos:0},balance,expires:null,launch:{remaining:1990,credits:2}});
 const example=JSON.parse(await (await fetch(`${base}/examples/v3-02-teacher-phenology.json`)).text()).architecture;

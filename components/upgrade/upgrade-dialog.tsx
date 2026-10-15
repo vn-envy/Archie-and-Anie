@@ -97,7 +97,7 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
        {locked&&<span className="upg-plan-line is-note">{`${tiers.affogato.parallel} tabs need Affogato.`}</span>}
       </button>;})}</div>
       {error&&<p className="upg-error" role="alert">{error}</p>}
-      {!ready?<p className="upg-note">Plans open soon. Espresso stays free.</p>
+      {!ready?<p className="upg-note">{me?.plans?'New plans and upgrades are paused for now. Please check back soon.':'Plans open soon. Espresso stays free.'}</p>
       :covered?<button className="upg-primary" onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>You already have {tiers[current].name}. Continue</button>
       :signedIn&&quoted?<><p className="upg-note">{quoted.amount?`${money(quoted.amount,quoted.currency)} is charged today to the card on your ${tiers[quoted.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[quoted.from].name} plan covers it`}{quoted.renews?`, then ${billing==='year'?`${usd(tiers[tier].usd.year)} a year`:`${usd(perMonth(tier,billing))} a month`} from ${new Date(quoted.renews).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}`:''}. One subscription, one bill.</p>
        <button className="upg-primary" autoFocus disabled={stage==='opening'} onClick={()=>void checkout(true)}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>Upgrading…</>:quoted.amount?`Upgrade and pay ${money(quoted.amount,quoted.currency)}`:`Upgrade to ${tiers[tier].name}`}</button>
