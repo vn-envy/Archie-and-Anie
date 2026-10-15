@@ -1,7 +1,7 @@
 import {database,setting,ready,canGenerate,signInMethods,ipLimit,dodoSettings} from '@/lib/commerce/runtime';
 import {walletFor,creditSummary,launchStatus,planFor} from '@/lib/commerce/ledger';
 import {accountForWallet} from '@/lib/commerce/accounts';
-import {recover,billingFor} from '@/lib/commerce/subscriptions';
+import {recover,billingFor,why} from '@/lib/commerce/subscriptions';
 import {tiers,launch,offer} from '@/lib/commerce/offer';
 import {json,failure,HttpError} from '@/lib/security/http';
 import {touchAccount} from '@/lib/telemetry/visitor';
@@ -16,8 +16,9 @@ export async function GET(request:Request){
   const db=database();await ipLimit(request,'me',60,60);const pool=await launchStatus(db,60000);
   let wallet;try{wallet=await walletFor(db,request,true);}catch(e){if(e instanceof HttpError&&e.status===401)return json({...base,signedIn:false,plan:'espresso',entitlements:tiers.espresso,balance:0,expires:null,launch:{remaining:pool.remaining,credits:launch.credits}});throw e;}
   const account=await accountForWallet(db,wallet.id),c=account?dodoSettings():null;
-  // A missed or late webhook: a recent checkout or a due renewal is re-read from Dodo, throttled per row.
-  if(account&&c)try{await recover(db,c,account.id);}catch(e){console.error('billing not recovered '+(e instanceof Error?e.message:String(e)));}
+  // A missed or late webhook: a recent checkout or a due renewal is re-read from Dodo, throttled per row,
+  // within three seconds in all; whatever is left over is picked up by the next poll.
+  if(account&&c)try{await recover(db,c,account.id,{budget:3000});}catch(e){console.error('billing not recovered '+why(e));}
   const [plan,credits,bill]=await Promise.all([planFor(db,wallet.id),creditSummary(db,wallet.id),billingFor(db,wallet.id)]);
   // Where the account was first seen and when it was last active; never blocks the response.
   if(account)try{await touchAccount(db,account.id,request);}catch(e){console.error('account not touched '+(e instanceof Error?e.message:String(e)));}

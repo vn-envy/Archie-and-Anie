@@ -65,11 +65,20 @@ type Sub={id:string;tier:TierId;anchor:number;paid_until:number};
 /** Issues this month's credits for every live subscription on the wallet's account. Lazy and
  *  idempotent: called wherever the balance is read, so no scheduled job is needed. A month is issued
  *  only once it is paid for: it must start inside the paid period (a day's slack for Dodo's dates), so
- *  the grace after a renewal date keeps the plan on without handing out the next month unpaid. */
+ *  the grace after a renewal date keeps the plan on without handing out the next month unpaid.
+ *  A tier change in place within a month adds only what Dodo charged for: the difference between the
+ *  tiers for the part of the month left when it is first seen, and nothing for a move down. */
 export async function topUp(db:D1Database,wallet:string,now=Date.now()){
  const subs=(await db.prepare(`SELECT s.id,s.tier,s.anchor,s.paid_until FROM subscriptions s JOIN accounts a ON a.id=s.account_id WHERE a.wallet_id=? AND ${liveSql(now)}`).bind(wallet).all<Sub>()).results;
  const due=subs.filter(s=>s.tier in tiers&&tiers[s.tier].credits>0&&now>=s.anchor).map(s=>({s,c:cycle(s.anchor,now)})).filter(({s,c})=>c.start+86400000<s.paid_until);if(!due.length)return;
- await db.batch(due.map(({s,c})=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,'subscription',?) ON CONFLICT DO NOTHING").bind(`sub:${s.id}:${c.k}:${s.tier}`,wallet,tiers[s.tier].credits,c.end,now)));
+ // This month's grants are all still live, so they are the only ones read.
+ const issued=(await db.prepare("SELECT payment_id FROM grants WHERE wallet_id=? AND expires>? AND source='subscription'").bind(wallet,at(now)).all<{payment_id:string}>()).results.map(r=>r.payment_id);
+ const todo=due.filter(({s,c})=>!issued.includes(`sub:${s.id}:${c.k}:${s.tier}`));if(!todo.length)return;
+ const credits=(s:Sub,c:{k:number;start:number;end:number})=>{
+  const before=Math.max(0,...issued.filter(p=>p.startsWith(`sub:${s.id}:${c.k}:`)).map(p=>tiers[p.split(':')[3] as TierId]?.credits??0));
+  return before?Math.max(0,Math.ceil((tiers[s.tier].credits-before)*(c.end-now)/(c.end-c.start))):tiers[s.tier].credits;
+ };
+ await db.batch(todo.map(({s,c})=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,'subscription',?) ON CONFLICT DO NOTHING").bind(`sub:${s.id}:${c.k}:${s.tier}`,wallet,credits(s,c),c.end,now)));
 }
 /** The best tier the account behind a wallet is paying for right now. */
 export async function planFor(db:D1Database,wallet:string,now=Date.now()){

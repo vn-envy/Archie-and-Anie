@@ -1,5 +1,5 @@
 import {database,setting,dodoBilling} from '@/lib/commerce/runtime';
-import {applyEvent,note} from '@/lib/commerce/subscriptions';
+import {applyEvent,note,why} from '@/lib/commerce/subscriptions';
 import {boundedText,verifyWebhook,json,failure,HttpError} from '@/lib/security/http';
 /** Signed with Standard Webhooks. The body only says which subscription or payment to re-read;
  *  applyEvent fetches the authoritative object from Dodo before changing anything. Stays on while
@@ -16,7 +16,7 @@ export async function POST(request:Request){
   return json({received:true,...result});
  }catch(e){
   // Every rejection is logged with what finds the delivery in Dodo's logs, never the body.
-  console.error(JSON.stringify({event:'dodo_webhook_rejected',status:e instanceof HttpError?e.status:503,reason:e instanceof Error?e.message:String(e),type,delivery}));
+  console.error(JSON.stringify({event:'dodo_webhook_rejected',status:e instanceof HttpError?e.status:503,reason:why(e),type,delivery}));
   return failure(e);
  }
 }

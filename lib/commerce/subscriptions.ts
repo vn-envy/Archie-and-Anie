@@ -1,6 +1,6 @@
 import {HttpError,boundedText} from '../security/http.ts';
-import {intervals,paidTiers,productSetting,rank,tiers,DAY_MS,type Interval,type PaidTier} from './offer.ts';
-import {addMonths} from './ledger.ts';
+import {intervals,paidTiers,productSetting,rank,tiers,offer,DAY_MS,type Interval,type PaidTier} from './offer.ts';
+import {addMonths,liveSql} from './ledger.ts';
 import type {Account} from './accounts.ts';
 
 /** Dodo subscriptions for Latte and Affogato. Two rules keep this safe with regional prices:
@@ -10,7 +10,8 @@ import type {Account} from './accounts.ts';
  *    all change what a customer pays; what they bought is the product, and the product is ours.
  *  Credits are not granted here. The ledger issues each month's grant lazily from the stored
  *  subscription (ledger.topUp), so renewals, annual plans and late webhooks need no scheduler. */
-export type Dodo={apiKey:string;mode:string;business:string;products:Record<string,string>;base?:string};
+/** `deadline` bounds every call made with this config: a page view gives Dodo a few seconds, never twenty. */
+export type Dodo={apiKey:string;mode:string;business:string;products:Record<string,string>;base?:string;deadline?:number};
 export function dodoConfig(setting:(k:string)=>string):Dodo|null{
  const products:Record<string,string>={};
  for(const t of paidTiers)for(const i of intervals){const v=setting(productSetting(t,i));if(!v)return null;products[`${t}:${i}`]=v;}
@@ -25,32 +26,47 @@ export function dodoConfig(setting:(k:string)=>string):Dodo|null{
 export const selling=(setting:(k:string)=>string)=>(setting('CHECKOUT_ENABLED')||setting('PAYMENTS_ENABLED'))==='true';
 /** One structured line per billing decision, for Workers logs. Identifiers only, never a body. */
 export const note=(event:string,fields:Record<string,unknown>)=>console.log(JSON.stringify({event,...fields}));
+/** What a log line may say about an error: our own messages, never a fragment of someone else's response. */
+export const why=(e:unknown)=>e instanceof HttpError?e.message:e instanceof SyntaxError?'unreadable response':e instanceof Error?`${e.name}: ${e.message}`.slice(0,200):'unknown';
 const base=(c:Dodo)=>c.base||`https://${c.mode==='live_mode'?'live':'test'}.dodopayments.com`;
 const ID=/^[A-Za-z0-9_-]{1,120}$/;
 async function dodo<T>(c:Dodo,path:string,init?:{method?:string;body?:unknown;refusals?:Record<number,string>}):Promise<T>{
- const response=await fetch(base(c)+path,{method:init?.method||'GET',headers:{Authorization:`Bearer ${c.apiKey}`,'Content-Type':'application/json'},body:init?.body?JSON.stringify(init.body):undefined,signal:AbortSignal.timeout(20000)});
+ const left=c.deadline?c.deadline-Date.now():20000;if(left<=0)throw new HttpError(503,'Out of time for the payment provider.');
+ const response=await fetch(base(c)+path,{method:init?.method||'GET',headers:{Authorization:`Bearer ${c.apiKey}`,'Content-Type':'application/json'},body:init?.body?JSON.stringify(init.body):undefined,signal:AbortSignal.timeout(Math.min(20000,left))});
  if(!response.ok){const said=init?.refusals?.[response.status];throw new HttpError(said?409:502,said||'The payment provider did not respond. Nothing was charged.');}
- return JSON.parse(await boundedText(response,262144)) as T;
+ try{return JSON.parse(await boundedText(response,262144)) as T;}catch{throw new HttpError(502,'The payment provider sent an unreadable response. Nothing was charged.');}
 }
 export const tierOf=(c:Dodo,product:unknown)=>{for(const [k,v] of Object.entries(c.products))if(v===product){const [tier,interval]=k.split(':');return {tier:tier as PaidTier,interval:interval as Interval};}return null;};
 
-type Held={id:string;tier:PaidTier;interval:Interval;status:string;paid_until:number;anchor:number};
+type Held={id:string;tier:PaidTier;interval:Interval;status:string;paid_until:number;anchor:number;refunded:number;live:number};
+// `live` is the ledger's own rule (paid up, not refunded), so this page and the plan shown never disagree.
+const heldBy=async(db:D1Database,account:string,now:number)=>(await db.prepare(`SELECT id,tier,interval,status,paid_until,anchor,(refunded_until IS NOT NULL AND paid_until<=refunded_until) AS refunded,(${liveSql(now)}) AS live FROM subscriptions WHERE account_id=? ORDER BY updated_at DESC LIMIT 20`).bind(account).all<Held>()).results;
 /** Latte or Affogato for a signed-in account. A new customer gets a hosted checkout, in US dollars
- *  (taxes are added by Dodo where they apply). An active subscriber moving up a tier is changed in
- *  place, so there is only ever one subscription to bill; anything else is settled in Billing. */
-export async function choosePlan(db:D1Database,c:Dodo,account:Account,tier:unknown,interval:unknown,origin:string,now=Date.now()){
+ *  (taxes are added by Dodo where they apply). A paid-up subscriber moving up a tier is changed in
+ *  place, so there is only ever one subscription to bill: the first request returns Dodo's exact
+ *  charge, and the card is charged only by a second request that carries `confirm`. Anything else
+ *  is settled in Billing. */
+export async function choosePlan(db:D1Database,c:Dodo,account:Account,tier:unknown,interval:unknown,origin:string,now=Date.now(),confirm=false){
  if(typeof tier!=='string'||!(paidTiers as string[]).includes(tier))throw new HttpError(400,'Choose Latte or Affogato.');
  if(typeof interval!=='string'||!(intervals as string[]).includes(interval))throw new HttpError(400,'Choose monthly or annual billing.');
- const want=tier as PaidTier,subs=(await db.prepare('SELECT id,tier,interval,status,paid_until,anchor FROM subscriptions WHERE account_id=? ORDER BY updated_at DESC LIMIT 20').bind(account.id).all<Held>()).results;
+ const want=tier as PaidTier;let subs=await heldBy(db,account.id,now);
+ // A renewal date passed with no word from Dodo, a payment still pending, a card on hold: re-read
+ // those first (five seconds at most), so a missed webhook never sells a second subscription or
+ // refuses a paid-up one.
+ const stale=subs.filter(s=>!s.live&&!s.refunded&&(s.status==='active'||s.status==='past_due'||(s.status==='pending'||s.status==='on_hold')&&s.paid_until>now-30*DAY_MS)).slice(0,3);
+ if(stale.length){const quick={...c,deadline:Date.now()+5000};for(const s of stale)await syncSubscription(db,quick,s.id,{account:account.id}).catch(e=>note('dodo_recover_failed',{subscription:s.id,reason:why(e)}));subs=await heldBy(db,account.id,now);}
  // A failed renewal is fixed by updating the card, not by buying the plan a second time.
  const failed=subs.find(s=>(s.status==='on_hold'||s.status==='past_due')&&s.paid_until>now-30*DAY_MS);
  if(failed)throw new HttpError(409,`Your last ${tiers[failed.tier].name} payment did not go through. Update your card from Billing to carry on.`);
  if(subs.some(s=>s.status==='paused'))throw new HttpError(409,'Your plan is paused. Resume it from Billing.');
  if(subs.some(s=>s.status==='pending'&&s.anchor>now-2*DAY_MS))throw new HttpError(409,'Your last payment is still being confirmed. Your plan appears here as soon as it clears.');
- const active=subs.filter(s=>s.status==='active').sort((a,b)=>rank(b.tier)-rank(a.tier)),top=active[0];
+ const top=subs.filter(s=>s.live&&s.status==='active').sort((a,b)=>rank(b.tier)-rank(a.tier))[0];
  if(top&&rank(top.tier)>=rank(want))throw new HttpError(409,top.tier===want?'You already have this plan. Manage it from Billing.':`You already have ${tiers[top.tier].name}. Change plans from Billing.`);
- if(subs.some(s=>(s.status==='cancelled'||s.status==='expired')&&s.paid_until>now&&rank(s.tier)>=rank(want)))throw new HttpError(409,'Your plan is cancelled but stays on until the end of the period you paid for. You can choose it again once that ends.');
- if(top)return {changed:await changePlan(db,c,account,top,want,interval as Interval)};
+ // Refunded but still billing in Dodo: neither a second subscription nor a change in place, which would charge the card for a period that was given back.
+ const refunded=subs.find(s=>s.refunded&&s.status==='active');
+ if(refunded)throw new HttpError(409,`Your ${tiers[refunded.tier].name} payment was refunded, so that plan is off for now. Manage it from Billing, or write to ${offer.contact}, before choosing a plan again.`);
+ if(subs.some(s=>s.live&&(s.status==='cancelled'||s.status==='expired')&&rank(s.tier)>=rank(want)))throw new HttpError(409,'Your plan is cancelled but stays on until the end of the period you paid for. You can choose it again once that ends.');
+ if(top)return confirm?{changed:await changePlan(db,c,account,top,want,interval as Interval,now)}:{confirm:await previewChange(c,top,want,interval as Interval)};
  return {url:await openCheckout(db,c,account,want,interval as Interval,origin,now)};
 }
 async function openCheckout(db:D1Database,c:Dodo,account:Account,tier:PaidTier,interval:Interval,origin:string,now:number){
@@ -71,18 +87,37 @@ async function openCheckout(db:D1Database,c:Dodo,account:Account,tier:PaidTier,i
   db.prepare("INSERT OR IGNORE INTO checkouts(id,account_id,tier,interval,status,checked_at,created_at) VALUES(?,?,?,?,'open',?,?)").bind(result.session_id,account.id,tier,interval,now,now)]);
  return url.href;
 }
-/** Moves an active subscription to another product in place. Dodo charges the saved card for the time
- *  left at the new price, keeping the renewal date, and leaves the old plan in place if that charge fails. */
-async function changePlan(db:D1Database,c:Dodo,account:Account,from:Held,tier:PaidTier,interval:Interval){
- // Dodo cannot keep the cycle on a move to a shorter interval, so that one is prorated from today.
- const mode=from.interval==='year'&&interval==='month'?'prorated_immediately':'prorated_immediately_keep_cycle';
- await dodo(c,`/subscriptions/${encodeURIComponent(from.id)}/change-plan`,{method:'POST',body:{product_id:c.products[`${tier}:${interval}`],quantity:1,proration_billing_mode:mode,on_payment_failure:'prevent_change'},
-  refusals:{409:'An upgrade is already being processed. It appears here as soon as the payment clears.',422:'This plan cannot be changed in place right now. Manage it from Billing.'}});
+/** The one change-plan request, previewed and made alike. The same billing interval keeps the renewal
+ *  date and charges the difference for the time left. Dodo cannot keep the cycle across intervals (a
+ *  shorter one is refused, a longer one resets anyway), so those say so: prorated from today, with a
+ *  new renewal date, which the quote shows. The old plan stays in place if the charge fails. */
+const changeBody=(c:Dodo,from:Held,tier:PaidTier,interval:Interval)=>({product_id:c.products[`${tier}:${interval}`],quantity:1,proration_billing_mode:from.interval===interval?'prorated_immediately_keep_cycle':'prorated_immediately',on_payment_failure:'prevent_change'});
+const REFUSALS={409:'An upgrade is already being processed. It appears here as soon as the payment clears.',422:'This plan cannot be changed in place right now. Manage it from Billing.'};
+type Preview={immediate_charge?:{summary?:{total_amount?:unknown;currency?:unknown}};new_plan?:{next_billing_date?:string}};
+/** What the change would charge today and when the plan would next renew, from Dodo's own preview. */
+async function previewChange(c:Dodo,from:Held,tier:PaidTier,interval:Interval){
+ const p=await dodo<Preview>(c,`/subscriptions/${encodeURIComponent(from.id)}/change-plan/preview`,{method:'POST',body:changeBody(c,from,tier,interval),refusals:REFUSALS});
+ const amount=p.immediate_charge?.summary?.total_amount,currency=p.immediate_charge?.summary?.currency,renews=Date.parse(p.new_plan?.next_billing_date||'');
+ if(typeof amount!=='number'||!Number.isInteger(amount)||amount<0||typeof currency!=='string'||!/^[A-Z]{3}$/.test(currency))throw new HttpError(502,'The upgrade price could not be confirmed. Nothing was charged.');
+ return {from:from.tier,tier,interval,amount,currency,renews:Number.isFinite(renews)?renews:null};
+}
+/** Moves a paid-up subscription to another product in place, once the customer has seen the charge.
+ *  One change per subscription at a time: two tabs confirming together make one request to Dodo. */
+async function changePlan(db:D1Database,c:Dodo,account:Account,from:Held,tier:PaidTier,interval:Interval,now:number){
+ const claim=`change:${from.id}`;
+ if(!await db.prepare(`INSERT INTO checkouts(id,account_id,tier,interval,status,subscription_id,checked_at,created_at) VALUES(?1,?2,?3,?4,'open',?5,?6,?6)
+  ON CONFLICT(id) DO UPDATE SET tier=excluded.tier,interval=excluded.interval,status='open',checked_at=excluded.checked_at,created_at=excluded.created_at WHERE checkouts.status<>'open' OR checkouts.created_at<?6-120000 RETURNING id`)
+  .bind(claim,account.id,tier,interval,from.id,now).first())throw new HttpError(409,REFUSALS[409]);
+ const mode=changeBody(c,from,tier,interval).proration_billing_mode;
+ // Only Dodo's own refusal frees the claim. "Already pending", a timeout or a 5xx may mean the change is
+ // under way, so the claim stays open and recovery follows it until the new plan shows.
+ try{await dodo(c,`/subscriptions/${encodeURIComponent(from.id)}/change-plan`,{method:'POST',body:changeBody(c,from,tier,interval),refusals:REFUSALS});}
+ catch(e){if(e instanceof HttpError&&e.message===REFUSALS[422])await db.prepare("UPDATE checkouts SET status='failed' WHERE id=?").bind(claim).run();throw e;}
  note('dodo_plan_change',{subscription:from.id,from:from.tier,to:tier,interval,mode});
  // The change applies once the charge clears, so this read may still show the old plan. Until it shows
- // the new one, recovery re-reads it like a checkout, in case the plan_changed webhook never arrives.
- const synced=await syncSubscription(db,c,from.id,{account:account.id}).catch(()=>null),now=Date.now();
- if(synced?.tier!==tier)await db.prepare("INSERT OR IGNORE INTO checkouts(id,account_id,tier,interval,status,subscription_id,checked_at,created_at) VALUES(?,?,?,?,'open',?,?,?)").bind(`change:${from.id}:${now}`,account.id,tier,interval,from.id,now,now).run();
+ // the new one, recovery re-reads it, in case the plan_changed webhook never arrives.
+ const synced=await syncSubscription(db,c,from.id,{account:account.id}).catch(()=>null);
+ if(synced?.tier===tier&&synced.status==='active')await db.prepare("UPDATE checkouts SET status='linked' WHERE id=?").bind(claim).run();
  return {tier:synced?.tier??from.tier,status:synced?.status??from.status};
 }
 
@@ -114,30 +149,37 @@ export async function syncSubscription(db:D1Database,c:Dodo,id:unknown,link?:{ac
 
 /** Recovery for a webhook that was missed or is late, run when a signed-in customer loads the page or
  *  returns from checkout. A checkout we opened in the last two days is traced to its subscription
- *  (session, then payment, then subscription), an upgrade in place is re-read until it shows, and a
- *  renewal that has come due is re-read. Each row is
- *  claimed before Dodo is called, so polling never multiplies calls, and an abandoned checkout is
- *  checked less often as it ages. Granting stays idempotent: credits follow the stored subscription. */
-export async function recover(db:D1Database,c:Dodo,account:string,{now=Date.now(),force=false}:{now?:number;force?:boolean}={}){
+ *  (session, then payment, then subscription) until that subscription is past pending, an upgrade in
+ *  place is re-read until it shows, and a renewal that has come due, a payment still pending or a
+ *  card on hold is re-read. Each row is claimed before Dodo is called, so polling never multiplies
+ *  calls, and an abandoned checkout is checked less often as it ages. `force` (the return page and
+ *  "check now") skips that wait for checkouts opened in the last hour; `budget` caps the whole pass,
+ *  so a slow Dodo never holds up a page. Granting stays idempotent: credits follow the stored subscription. */
+export async function recover(db:D1Database,c:Dodo,account:string,{now=Date.now(),force=false,budget=0}:{now?:number;force?:boolean;budget?:number}={}){
+ const d:Dodo=budget?{...c,deadline:Date.now()+budget}:c,late=()=>!!d.deadline&&Date.now()>=d.deadline;
+ const fresh=force?now-3600000:now+1,recheck=now-(force?60000:600000);
  const [open,due]=await Promise.all([
-  db.prepare("SELECT id,tier,subscription_id FROM checkouts WHERE account_id=? AND status='open' AND created_at>? ORDER BY created_at DESC LIMIT 3").bind(account,now-2*DAY_MS).all<{id:string;tier:string;subscription_id:string|null}>(),
-  db.prepare("SELECT id FROM subscriptions WHERE account_id=? AND status IN ('active','past_due') AND paid_until<? AND paid_until>? LIMIT 3").bind(account,now,now-7*DAY_MS).all<{id:string}>()]);
- let synced=0;
- for(const {id,tier,subscription_id:changing} of open.results)try{
-  if(!force&&!await db.prepare('UPDATE checkouts SET checked_at=? WHERE id=? AND checked_at<=?-MAX(20000,(?-created_at)/10) RETURNING id').bind(now,id,now,now).first())continue;
-  if(changing){if((await syncSubscription(db,c,changing,{account}))?.tier===tier){await db.prepare("UPDATE checkouts SET status='linked' WHERE id=?").bind(id).run();synced++;}continue;}
-  const session=await dodo<{payment_id?:string|null;payment_status?:string|null}>(c,`/checkouts/${encodeURIComponent(id)}`);
+  db.prepare("SELECT id,tier,subscription_id FROM checkouts WHERE account_id=?1 AND status='open' AND created_at>?2 AND (created_at>?3 OR checked_at<=?4-MAX(20000,(?4-created_at)/10)) ORDER BY created_at DESC LIMIT 3").bind(account,now-2*DAY_MS,fresh,now).all<{id:string;tier:string;subscription_id:string|null}>(),
+  db.prepare("SELECT id FROM subscriptions WHERE account_id=?1 AND ((status IN ('active','past_due') AND paid_until<?2) OR (status IN ('pending','on_hold') AND paid_until>?2-?3)) AND checked_at<?4 LIMIT 3").bind(account,now,30*DAY_MS,recheck).all<{id:string}>()]);
+ let synced=0;const seen=new Set<string>();
+ for(const {id,tier,subscription_id:changing} of open.results){if(late())break;try{
+  if(!await db.prepare('UPDATE checkouts SET checked_at=?1 WHERE id=?2 AND (created_at>?3 OR checked_at<=?1-MAX(20000,(?1-created_at)/10)) RETURNING id').bind(now,id,fresh).first())continue;
+  if(changing){seen.add(changing);const r=await syncSubscription(db,d,changing,{account});if(r?.tier===tier&&r.status==='active'){await db.prepare("UPDATE checkouts SET status='linked' WHERE id=?").bind(id).run();synced++;}continue;}
+  const session=await dodo<{payment_id?:string|null;payment_status?:string|null}>(d,`/checkouts/${encodeURIComponent(id)}`);
   if(typeof session.payment_id!=='string'||!ID.test(session.payment_id))continue;// Still at checkout.
-  const payment=await dodo<{subscription_id?:string|null;status?:string|null}>(c,`/payments/${encodeURIComponent(session.payment_id)}`);
-  if(typeof payment.subscription_id==='string'&&await syncSubscription(db,c,payment.subscription_id,{account,trusted:true})){
+  const payment=await dodo<{subscription_id?:string|null}>(d,`/payments/${encodeURIComponent(session.payment_id)}`);
+  const r=typeof payment.subscription_id==='string'?(seen.add(payment.subscription_id),await syncSubscription(db,d,payment.subscription_id,{account,trusted:true})):null;
+  // Linked, and left alone, only once Dodo has settled it. A payment still processing (UPI, netbanking) or
+  // one that failed stays open and is traced again: a retry in the same session is a new payment.
+  if(r&&r.status!=='pending'&&r.status!=='failed'){
    await db.prepare("UPDATE checkouts SET status='linked',subscription_id=? WHERE id=?").bind(payment.subscription_id,id).run();synced++;
    note('dodo_recovered',{checkout:id,subscription:payment.subscription_id});
-  }else if(session.payment_status==='failed'||payment.status==='failed')await db.prepare("UPDATE checkouts SET status='failed' WHERE id=?").bind(id).run();
- }catch(e){note('dodo_recover_failed',{checkout:id,reason:e instanceof Error?e.message:String(e)});}
- for(const {id} of due.results)try{
-  if(!force&&!await db.prepare('UPDATE subscriptions SET checked_at=? WHERE id=? AND checked_at<? RETURNING id').bind(now,id,now-600000).first())continue;
-  if(await syncSubscription(db,c,id,{account}))synced++;
- }catch(e){note('dodo_recover_failed',{subscription:id,reason:e instanceof Error?e.message:String(e)});}
+  }
+ }catch(e){note('dodo_recover_failed',{checkout:id,reason:why(e)});}}
+ for(const {id} of due.results){if(late()||seen.has(id))continue;try{
+  if(!await db.prepare('UPDATE subscriptions SET checked_at=? WHERE id=? AND checked_at<? RETURNING id').bind(now,id,recheck).first())continue;
+  if(await syncSubscription(db,d,id,{account}))synced++;
+ }catch(e){note('dodo_recover_failed',{subscription:id,reason:why(e)});}}
  return synced;
 }
 /** Whether the account behind a wallet has a Dodo customer (so Billing can open, whatever the plan's
@@ -148,11 +190,12 @@ export async function billingFor(db:D1Database,wallet:string){
  return {customer:row?.customer||'',issue:row?.status==='on_hold'||row?.status==='past_due'?row.status:null};
 }
 
-type Payment={payment_id?:string;subscription_id?:string|null;refund_status?:string|null;created_at?:string};
+type Payment={payment_id?:string;subscription_id?:string|null;refund_status?:string|null;created_at?:string;disputes?:{dispute_status?:string}[]|null};
 /** A dispute holds spending while it is open and lifts when it ends. A full refund, or a dispute the
  *  customer wins, ends what that payment paid for: the plan for that period, and the credits from it
  *  that were not used yet. Credits already used stay used, nothing else is locked, and the billing
- *  portal stays reachable throughout. A partial refund is goodwill and changes nothing. */
+ *  portal stays reachable throughout. A partial refund is goodwill and changes nothing. Dispute events
+ *  can arrive out of order, so the payment's own list of disputes decides whether one is still open. */
 const OPEN=['dispute.opened','dispute.challenged'],CLEARED=['dispute.won','dispute.cancelled','dispute.expired'],LOST=['dispute.lost','dispute.accepted'];
 async function walletOf(db:D1Database,paymentId:string,subscription:string|null|undefined){
  const row=await db.prepare('SELECT a.wallet_id AS id FROM accounts a JOIN subscriptions s ON s.account_id=a.id WHERE s.id=? UNION ALL SELECT wallet_id FROM grants WHERE payment_id=? LIMIT 1').bind(subscription||'',paymentId).first<{id:string}>();
@@ -164,7 +207,9 @@ async function hold(db:D1Database,paymentId:string,reason:string,wallet:string|n
   db.prepare('UPDATE wallets SET blocked=1 WHERE id=?').bind(wallet||''),
  ]);
 }
-async function release(db:D1Database,paymentId:string,wallet:string|null){
+async function release(db:D1Database,paymentId:string,found:string|null){
+ // The wallet recorded with the hold, not whoever the payment maps to now.
+ const wallet=(await db.prepare('SELECT wallet_id FROM payment_holds WHERE payment_id=?').bind(paymentId).first<{wallet_id:string|null}>())?.wallet_id||found;
  await db.batch([
   db.prepare('DELETE FROM payment_holds WHERE payment_id=?').bind(paymentId),
   // Another open dispute on the same wallet keeps it held.
@@ -173,8 +218,11 @@ async function release(db:D1Database,paymentId:string,wallet:string|null){
 }
 async function revoke(db:D1Database,paymentId:string,payment:Payment,wallet:string|null,now=Date.now()){
  const sub=payment.subscription_id?await db.prepare('SELECT id,interval,paid_until FROM subscriptions WHERE id=?').bind(payment.subscription_id).first<{id:string;interval:Interval;paid_until:number}>():null;
- // Only the payment for the current period ends it; refunding an older month changes nothing now.
- const paidAt=Date.parse(payment.created_at||''),current=!!sub&&(!Number.isFinite(paidAt)||paidAt>=addMonths(sub.paid_until,sub.interval==='year'?-12:-1)-DAY_MS);
+ // Only the payment that opened the current period ends it: one made at its start, with a few days for a
+ // retried renewal. An older month's payment, or one made mid-period (an upgrade's prorated charge),
+ // changes nothing now; it is logged, and the plan the customer paid for stays.
+ const paidAt=Date.parse(payment.created_at||''),start=sub?addMonths(sub.paid_until,sub.interval==='year'?-12:-1):0;
+ const current=!!sub&&(!Number.isFinite(paidAt)||(paidAt>=start-DAY_MS&&paidAt<=start+3*DAY_MS));
  const prefix=`sub:${sub?.id}:`;
  const statements=[db.prepare(`UPDATE grants SET credits=MIN(credits,(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=grants.payment_id AND j.status IN ('reserved','complete')))
   WHERE wallet_id=? AND expires>? AND (payment_id=?${current?' OR substr(payment_id,1,?)=?':''})`).bind(wallet||'',now,paymentId,...(current?[prefix.length,prefix]:[]))];
@@ -189,9 +237,14 @@ export async function applyEvent(db:D1Database,c:Dodo,event:{type?:unknown;busin
  if(type==='refund.succeeded'||type.startsWith('dispute.')){
   if(typeof data.payment_id!=='string'||!/^[A-Za-z0-9_-]{1,200}$/.test(data.payment_id))throw new HttpError(400,'Missing payment identifier.');
   const id=data.payment_id,payment=await dodo<Payment>(c,`/payments/${encodeURIComponent(id)}`),wallet=await walletOf(db,id,payment.subscription_id);
-  if(OPEN.includes(type)){await hold(db,id,type,wallet);note('dodo_hold',{type,payment:id,wallet:!!wallet});return {held:true};}
-  if(CLEARED.includes(type)){await release(db,id,wallet);note('dodo_release',{type,payment:id});return {released:true};}
-  if(LOST.includes(type)){await release(db,id,wallet);const revoked=await revoke(db,id,payment,wallet);note('dodo_revoke',{type,payment:id,revoked});return {released:true,revoked};}
+  if(OPEN.includes(type)||CLEARED.includes(type)||LOST.includes(type)){
+   // The event type decides only while Dodo lists no dispute on the payment yet.
+   const listed=Array.isArray(payment.disputes)&&payment.disputes.length?payment.disputes.map(x=>x?.dispute_status):null;
+   const open=listed?listed.some(x=>x==='dispute_opened'||x==='dispute_challenged'):OPEN.includes(type);
+   if(open){await hold(db,id,type,wallet);note('dodo_hold',{type,payment:id,wallet:!!wallet});}else{await release(db,id,wallet);note('dodo_release',{type,payment:id});}
+   if(!LOST.includes(type))return open?{held:true}:{released:true};
+   const revoked=await revoke(db,id,payment,wallet);note('dodo_revoke',{type,payment:id,revoked});return {...open?{held:true}:{released:true},revoked};
+  }
   if(type==='refund.succeeded'){
    const full=payment.refund_status==='full',revoked=full?await revoke(db,id,payment,wallet):false;
    note('dodo_refund',{payment:id,refund:payment.refund_status??'unknown',revoked});return {refunded:full?'full':'partial',revoked};

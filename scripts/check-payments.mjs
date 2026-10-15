@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
-import {createWallet,createSession,walletFor,walletCookie,balance,launchStatus,reserve,finish,topUp,planFor,addMonths} from '../lib/commerce/ledger.ts';
+import {createWallet,createSession,walletFor,walletCookie,balance,launchStatus,reserve,finish,topUp,planFor,addMonths,cycle} from '../lib/commerce/ledger.ts';
 import {signIn} from '../lib/commerce/accounts.ts';
 import {applyEvent,choosePlan,syncSubscription,recover,billingFor,portalLink,dodoConfig,selling} from '../lib/commerce/subscriptions.ts';
 import {tiers} from '../lib/commerce/offer.ts';
 
 /** Billing upkeep, against a real Miniflare D1 with every migration applied and Dodo's API mocked
  *  (each mocked answer is shaped like the real one). Every date is relative to the real clock, so the
- *  suite passes on any day it runs. Covers: missed-webhook recovery, upgrades in place, failed
- *  renewals, refunds and disputes, unpaid renewals, out-of-order re-reads, the sales switch, logs and indexes. */
+ *  suite passes on any day it runs. Covers: missed-webhook recovery, upgrades in place (quoted, then
+ *  confirmed, once, with prorated credits), refunded plans, failed renewals, refunds and disputes in
+ *  any order, unpaid renewals, out-of-order re-reads, a slow Dodo, the sales switch, logs and indexes. */
 const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',d1Databases:{DB:'payments-tests'}});
 let checks=0;const pass=()=>checks++;
 const DAY=86400000,sleep=ms=>new Promise(r=>setTimeout(r,ms)),iso=t=>new Date(t).toISOString();
@@ -32,9 +33,16 @@ try{
 
  // --- the Dodo mock -----------------------------------------------------------------------------
  const dodo={apiKey:'k',mode:'test_mode',business:'biz_1',products:{'latte:month':'pdt_lm','latte:year':'pdt_ly','affogato:month':'pdt_am','affogato:year':'pdt_ay'}};
- const subs=new Map(),payments=new Map(),sessions=new Map(),calls=[],delays=[];let changeReply=null,n=0;const realFetch=globalThis.fetch;
+ const subs=new Map(),payments=new Map(),sessions=new Map(),raw=new Map(),calls=[],delays=[];let changeReply=null,previewReply=null,hang=false,n=0;const realFetch=globalThis.fetch;
  globalThis.fetch=async(url,init={})=>{
   const u=new URL(String(url)),method=init.method||'GET';assert.equal(u.hostname,'test.dodopayments.com');calls.push(`${method} ${u.pathname}`);
+  // Dodo accepts the connection and never answers: only the client's own deadline ends the call.
+  if(hang)return new Promise((_,reject)=>init.signal.addEventListener('abort',()=>reject(init.signal.reason)));
+  if(raw.has(u.pathname))return new Response(raw.get(u.pathname));
+  // The preview prices keep-cycle the way Dodo documents it: (new − old) × the share of the cycle left.
+  const preview=u.pathname.match(/^\/subscriptions\/(.+)\/change-plan\/preview$/);if(preview&&method==='POST'){const body=JSON.parse(init.body);calls.push({preview:body});const r=previewReply?.()??200;if(r!==200)return new Response('{}',{status:r});
+   const s=subs.get(decodeURIComponent(preview[1])),price={pdt_lm:999,pdt_ly:5988,pdt_am:1999,pdt_ay:11988},end=Date.parse(s.next_billing_date),start=Date.parse(s.previous_billing_date||s.created_at),left=(end-Date.now())/(end-start);
+   return Response.json({immediate_charge:{effective_at:iso(Date.now()),line_items:[],summary:{total_amount:Math.round((price[body.product_id]-price[s.product_id])*left),currency:'USD',settlement_amount:0,settlement_currency:'USD',customer_credits:0,customer_credits_currency:'USD'}},new_plan:{...s,product_id:body.product_id}});}
   if(method==='POST'&&u.pathname==='/checkouts'){const id=`cks_${++n}`;sessions.set(id,{id,payment_id:null,payment_status:null});return Response.json({session_id:id,checkout_url:`https://test.checkout.dodopayments.com/s/${id}`});}
   const change=u.pathname.match(/^\/subscriptions\/(.+)\/change-plan$/);if(change&&method==='POST'){const body=JSON.parse(init.body);calls.push(body);const r=changeReply?.(decodeURIComponent(change[1]),body)??200;return r===200?Response.json({payment_id:null,payment_link:null,client_secret:null,expires_on:null}):new Response('{}',{status:r});}
   const sub=u.pathname.match(/^\/subscriptions\/([^/]+)$/);if(sub){const s=subs.get(decodeURIComponent(sub[1]));const snap=s&&structuredClone(s),d=delays.shift()||0;if(d)await sleep(d);return snap?Response.json(snap):new Response('{}',{status:404});}
@@ -52,22 +60,55 @@ try{
   const ana=await fresh('ana@example.com');remote('sub_a',ana.id);await event('subscription.active',{subscription_id:'sub_a'});
   assert.equal(await balance(db,ana.wallet_id),ana.bonus+tiers.latte.credits);
   changeReply=(id,body)=>{remote(id,null,{product_id:body.product_id});return 200;};calls.length=0;
-  const up=await choosePlan(db,dodo,ana,'affogato','month','https://archie.test');
+  // First the price: Dodo's own preview of the same change, and nothing charged.
+  const {confirm:quote}=await choosePlan(db,dodo,ana,'affogato','month','https://archie.test');
+  const body={product_id:'pdt_am',quantity:1,proration_billing_mode:'prorated_immediately_keep_cycle',on_payment_failure:'prevent_change'};
+  assert.deepEqual(calls.find(c=>typeof c==='object'),{preview:body});assert.ok(!calls.includes('POST /subscriptions/sub_a/change-plan'),'a quote charges nothing');
+  assert.equal(quote.from,'latte');assert.equal(quote.tier,'affogato');assert.equal(quote.currency,'USD');assert.equal(quote.renews,addMonths(anchor,1),'the renewal date is kept');
+  assert.ok(quote.amount>0&&quote.amount<1000,'about $10 for the month left, not a full Affogato month');
+  calls.length=0;const up=await choosePlan(db,dodo,ana,'affogato','month','https://archie.test',Date.now(),true);
   assert.equal(up.url,undefined,'no second checkout');assert.equal(calls.filter(c=>c==='POST /checkouts').length,0);
-  assert.deepEqual(calls.find(c=>typeof c==='object'),{product_id:'pdt_am',quantity:1,proration_billing_mode:'prorated_immediately_keep_cycle',on_payment_failure:'prevent_change'},'prorated, renewal date kept, old plan kept if the charge fails');
+  assert.deepEqual(calls.find(c=>typeof c==='object'),body,'prorated, renewal date kept, old plan kept if the charge fails');
   assert.equal(up.changed.tier,'affogato');assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM subscriptions WHERE account_id=?').bind(ana.id).first()).n,1,'still one subscription');
-  assert.equal((await planFor(db,ana.wallet_id)).tier,'affogato');assert.equal(await balance(db,ana.wallet_id),ana.bonus+tiers.latte.credits+tiers.affogato.credits,'the upgrade month brings Affogato’s credits');pass();
+  assert.equal((await db.prepare("SELECT status FROM checkouts WHERE id='change:sub_a'").first()).status,'linked','the change showed at once, so nothing is left to follow');
+  // Credits follow what was paid: the difference between the tiers, for the part of the month left.
+  const t=Date.now(),c0=cycle(anchor,t);await topUp(db,ana.wallet_id,t);const extra=Math.ceil((tiers.affogato.credits-tiers.latte.credits)*(c0.end-t)/(c0.end-c0.start));
+  assert.equal((await db.prepare("SELECT credits FROM grants WHERE payment_id='sub:sub_a:0:affogato'").first()).credits,extra);assert.ok(extra<tiers.affogato.credits-tiers.latte.credits);
+  assert.equal((await planFor(db,ana.wallet_id)).tier,'affogato');assert.equal(await balance(db,ana.wallet_id),ana.bonus+tiers.latte.credits+extra,'no second full month of credits');pass();
+  // Twelve hours before renewal the upgrade costs cents, and brings a couple of credits, not a hundred.
+  // (Stepped forward an hour at a time, so month-end clamping never puts that renewal in the past.)
+  const pia=await fresh('pia@example.com');let late=addMonths(Date.now()+12*3600000,-1);while(addMonths(late,1)<Date.now()+6*3600000)late+=3600000;
+  remote('sub_pia',pia.id,{created_at:iso(late),previous_billing_date:iso(late),next_billing_date:iso(addMonths(late,1))});
+  await event('subscription.active',{subscription_id:'sub_pia'});const piaBefore=await balance(db,pia.wallet_id);
+  assert.ok((await choosePlan(db,dodo,pia,'affogato','month','https://archie.test')).confirm.amount<100,'cents, as Dodo will charge');
+  await choosePlan(db,dodo,pia,'affogato','month','https://archie.test',Date.now(),true);assert.ok(await balance(db,pia.wallet_id)-piaBefore<=3,'a few credits for half a day');
+  // Moving down in the portal mid-month adds nothing until the next month.
+  const quin=await fresh('quin@example.com');remote('sub_quin',quin.id,{product_id:'pdt_am'});await event('subscription.active',{subscription_id:'sub_quin'});const quinBefore=await balance(db,quin.wallet_id);
+  remote('sub_quin',null,{product_id:'pdt_lm'});await event('subscription.plan_changed',{subscription_id:'sub_quin'});
+  assert.equal(await balance(db,quin.wallet_id),quinBefore);assert.equal((await db.prepare("SELECT credits FROM grants WHERE payment_id='sub:sub_quin:0:latte'").first()).credits,0);
+  // Monthly to annual cannot keep the renewal date: the request says so, and the quote carries Dodo's new date.
+  calls.length=0;await choosePlan(db,dodo,quin,'affogato','year','https://archie.test');assert.equal(calls.find(c=>c.preview).preview.proration_billing_mode,'prorated_immediately');pass();
+  // Two tabs confirming at once make one request to Dodo; the other is told it is under way.
+  const ola=await fresh('ola@example.com');remote('sub_ola',ola.id);await event('subscription.active',{subscription_id:'sub_ola'});changeReply=()=>200;calls.length=0;
+  const both=await Promise.allSettled([1,2].map(()=>choosePlan(db,dodo,ola,'affogato','month','https://archie.test',Date.now(),true)));
+  assert.equal(calls.filter(c=>c==='POST /subscriptions/sub_ola/change-plan').length,1);assert.equal(both.filter(r=>r.status==='rejected'&&/already being processed/.test(r.reason.message)).length,1);pass();
   // A charge that has not cleared yet: the change is re-read by recovery until it shows, even with no webhook.
   const ben=await fresh('ben@example.com');remote('sub_b',ben.id,{product_id:'pdt_ly',next_billing_date:iso(addMonths(anchor,12))});await event('subscription.active',{subscription_id:'sub_b'});
-  changeReply=()=>200;calls.length=0;const pending=await choosePlan(db,dodo,ben,'affogato','month','https://archie.test');
+  changeReply=()=>200;calls.length=0;const pending=await choosePlan(db,dodo,ben,'affogato','month','https://archie.test',Date.now(),true);
   assert.equal(calls.find(c=>typeof c==='object').proration_billing_mode,'prorated_immediately','annual to monthly cannot keep the cycle');assert.equal(pending.changed.tier,'latte');
   remote('sub_b',null,{product_id:'pdt_am'});assert.equal(await recover(db,dodo,ben.id,{force:true}),1);assert.equal((await planFor(db,ben.wallet_id)).tier,'affogato');
   assert.equal((await db.prepare("SELECT status FROM checkouts WHERE subscription_id='sub_b'").first()).status,'linked');pass();
   await assert.rejects(()=>choosePlan(db,dodo,ben,'latte','month','https://archie.test'),/already have Affogato\. Change plans from Billing/,'no downgrade by a second purchase');
-  changeReply=()=>409;
   const cy=await fresh('cy@example.com');remote('sub_cy',cy.id);await event('subscription.active',{subscription_id:'sub_cy'});
-  await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test'),e=>e.status===409&&/already being processed/.test(e.message),'Dodo’s pending-change refusal reads as such');
-  changeReply=()=>422;await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test'),/Manage it from Billing/);changeReply=null;pass();
+  previewReply=()=>422;await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test'),/Manage it from Billing/,'no price, no upgrade');previewReply=null;
+  // A timeout or a 5xx may mean the change went through: the claim stays open and recovery follows it.
+  changeReply=()=>500;await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test',Date.now(),true),e=>e.status===502);
+  assert.equal((await db.prepare("SELECT status FROM checkouts WHERE id='change:sub_cy'").first()).status,'open');
+  changeReply=()=>422;await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test',Date.now()+180000,true),/Manage it from Billing/);
+  assert.equal((await db.prepare("SELECT status FROM checkouts WHERE id='change:sub_cy'").first()).status,'failed','a refusal frees it');
+  changeReply=()=>409;await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test',Date.now(),true),e=>e.status===409&&/already being processed/.test(e.message),'Dodo’s pending-change refusal reads as such');
+  calls.length=0;await assert.rejects(()=>choosePlan(db,dodo,cy,'affogato','month','https://archie.test',Date.now(),true),/already being processed/);
+  assert.ok(!calls.includes('POST /subscriptions/sub_cy/change-plan'),'while Dodo has a change pending, it is not asked again');changeReply=null;pass();
 
   // --- a cancelled or paused plan is not bought twice (PAY-16) -----------------------------------
   remote('sub_cy',null,{status:'cancelled'});await event('subscription.cancelled',{subscription_id:'sub_cy'});
@@ -81,7 +122,15 @@ try{
   assert.equal((await planFor(db,eli.wallet_id)).tier,'espresso');assert.deepEqual(await billingFor(db,eli.wallet_id),{customer:'cus_sub_eli',issue:'on_hold'},'Billing still opens, and says why');
   assert.match(await portalLink(dodo,(await billingFor(db,eli.wallet_id)).customer,'https://archie.test'),/^https:\/\//);
   for(const t of ['latte','affogato'])await assert.rejects(()=>choosePlan(db,dodo,eli,t,'month','https://archie.test'),/did not go through\. Update your card/);
-  assert.deepEqual(await billingFor(db,(await createWallet(db)).id),{customer:'',issue:null});pass();
+  assert.deepEqual(await billingFor(db,(await createWallet(db)).id),{customer:'',issue:null});
+  // The card is updated in the portal and the reactivation webhook is missed: recovery re-reads a plan on hold.
+  remote('sub_eli',null,{status:'active'});calls.length=0;assert.equal(await recover(db,dodo,eli.id),1);assert.deepEqual(calls,['GET /subscriptions/sub_eli']);
+  assert.equal((await planFor(db,eli.wallet_id)).tier,'latte');assert.equal((await billingFor(db,eli.wallet_id)).issue,null);pass();
+  // A renewal that passed with no webhook is re-read before anything is sold, so no second subscription.
+  const wes=await fresh('wes@example.com');remote('sub_wes',wes.id);await event('subscription.active',{subscription_id:'sub_wes'});
+  remote('sub_wes',null,{next_billing_date:iso(addMonths(anchor,2))});calls.length=0;
+  await assert.rejects(()=>choosePlan(db,dodo,wes,'latte','month','https://archie.test',addMonths(anchor,1)+3*DAY),/already have this plan/);
+  assert.deepEqual(calls,['GET /subscriptions/sub_wes'],'read once, no checkout opened');pass();
 
   // --- a missed webhook is recovered from the checkout (PAY-2) ----------------------------------
   const fay=await fresh('fay@example.com'),{url}=await choosePlan(db,dodo,fay,'latte','month','https://archie.test');
@@ -120,6 +169,32 @@ try{
   calls.length=0;await recover(db,dodo,gus.id);assert.equal(calls.length,0,'ten hours old, checked half an hour ago: not yet');
   await recover(db,dodo,gus.id,{now:Date.now()+2400000});assert.deepEqual(calls,['GET /checkouts/cks_old'],'then once');
   assert.equal((await db.prepare("SELECT status FROM checkouts WHERE id='cks_old'").first()).status,'open','and still open');pass();
+  // A payment still processing at the return (UPI, netbanking): traced but kept open until Dodo settles it.
+  const tia=await fresh('tia@example.com'),ts=new URL((await choosePlan(db,dodo,tia,'latte','month','https://archie.test')).url).pathname.split('/').pop();
+  sessions.set(ts,{id:ts,payment_id:'pay_t1',payment_status:'processing'});payments.set('pay_t1',{payment_id:'pay_t1',subscription_id:'sub_t',status:'processing'});
+  remote('sub_t',null,{status:'pending',metadata:{}});assert.equal(await recover(db,dodo,tia.id,{force:true}),0);
+  assert.equal((await db.prepare('SELECT status FROM checkouts WHERE id=?').bind(ts).first()).status,'open','pending is not settled');
+  assert.equal((await db.prepare("SELECT status FROM subscriptions WHERE id='sub_t'").first()).status,'pending');
+  await assert.rejects(()=>choosePlan(db,dodo,tia,'latte','month','https://archie.test'),/still being confirmed/,'and not bought twice meanwhile');
+  remote('sub_t',null,{status:'active'});calls.length=0;// Dodo activates it; the webhook is missed.
+  assert.equal(await recover(db,dodo,tia.id,{now:Date.now()+60000}),1);assert.equal((await planFor(db,tia.wallet_id)).tier,'latte');
+  assert.equal(calls.filter(c=>c==='GET /subscriptions/sub_t').length,1,'read once a pass, by the checkout trace');
+  assert.equal((await db.prepare('SELECT status FROM checkouts WHERE id=?').bind(ts).first()).status,'linked');
+  // Past the checkout's two days, a subscription still pending is re-read on its own, so the block lifts only once Dodo answers.
+  const uma=await fresh('uma@example.com'),us=new URL((await choosePlan(db,dodo,uma,'latte','month','https://archie.test')).url).pathname.split('/').pop();
+  sessions.set(us,{id:us,payment_id:'pay_u1',payment_status:'processing'});payments.set('pay_u1',{payment_id:'pay_u1',subscription_id:'sub_u',status:'processing'});
+  remote('sub_u',null,{status:'pending',metadata:{}});await recover(db,dodo,uma.id,{force:true});remote('sub_u',null,{status:'active'});
+  calls.length=0;const later=Date.now()+3*DAY;assert.equal(await recover(db,dodo,uma.id,{now:later}),1);assert.deepEqual(calls,['GET /subscriptions/sub_u']);
+  assert.equal((await planFor(db,uma.wallet_id,later)).tier,'latte');pass();
+  // A renewal whose webhook was missed is found however late the customer comes back.
+  const vic=await fresh('vic@example.com');remote('sub_vic',vic.id);await event('subscription.active',{subscription_id:'sub_vic'});remote('sub_vic',null,{next_billing_date:iso(addMonths(anchor,2))});
+  const back=addMonths(anchor,1)+10*DAY;assert.equal(await recover(db,dodo,vic.id,{now:back}),1);assert.equal((await planFor(db,vic.wallet_id,back)).tier,'latte');pass();
+  // A slow Dodo never holds up the page: the pass stops at its budget, and the rows wait for the next one.
+  const yan=await fresh('yan@example.com');for(const i of [1,2])await db.prepare("INSERT INTO checkouts(id,account_id,tier,interval,status,checked_at,created_at) VALUES(?,?,'latte','month','open',0,?)").bind(`cks_y${i}`,yan.id,Date.now()-60000*i).run();
+  hang=true;const began=Date.now();await recover(db,dodo,yan.id,{budget:300});hang=false;assert.ok(Date.now()-began<1500,`stopped after ${Date.now()-began} ms`);
+  // An unreadable answer is logged as such, never quoted.
+  raw.set('/checkouts/cks_y1','<html>Contact jane.doe@example.com');await recover(db,dodo,yan.id,{force:true});raw.clear();
+  assert.ok(logs.some(l=>l.event==='dodo_recover_failed'&&l.checkout==='cks_y1'&&l.reason==='The payment provider sent an unreadable response. Nothing was charged.'));pass();
 
   // --- no credits for a renewal that has not been paid (PAY-9) ----------------------------------
   const ivy=await fresh('ivy@example.com');remote('sub_ivy',ivy.id,{product_id:'pdt_ay',next_billing_date:iso(addMonths(anchor,12))});await event('subscription.active',{subscription_id:'sub_ivy'});
@@ -143,6 +218,10 @@ try{
   const kept=await db.prepare("SELECT credits FROM grants WHERE payment_id='sub:sub_jo:0:latte'").first(),used=(await db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE grant_id='sub:sub_jo:0:latte' AND status='complete'").first()).n;
   assert.equal(kept.credits,used,'only unspent credits are taken back; used ones stay used');assert.equal(await balance(db,jo.wallet_id),spent-(tiers.latte.credits-used));
   assert.match(await portalLink(dodo,(await billingFor(db,jo.wallet_id)).customer,'https://archie.test'),/^https:/,'Billing stays reachable');
+  // Refunded but still billing in Dodo: no second subscription, and above all no charge to the saved card.
+  calls.length=0;await assert.rejects(()=>choosePlan(db,dodo,jo,'latte','month','https://archie.test'),/was refunded.*Billing/,'the same plan points to Billing, not a dead end');
+  await assert.rejects(()=>choosePlan(db,dodo,jo,'affogato','month','https://archie.test',Date.now(),true),/was refunded/,'even a confirmed upgrade is refused');
+  assert.equal(calls.filter(c=>typeof c==='string'&&c.startsWith('POST')).length,0,'nothing sent to Dodo');
   // Billed again next month: the plan comes back for the period that was paid.
   remote('sub_jo',null,{next_billing_date:iso(addMonths(anchor,2))});await event('payment.succeeded',{payment_id:'pay_j2',subscription_id:'sub_jo'});
   const next=addMonths(anchor,1)+DAY;assert.equal((await planFor(db,jo.wallet_id,next)).tier,'latte');await topUp(db,jo.wallet_id,next);
@@ -150,6 +229,20 @@ try{
   // Refunding an older month changes nothing about the current one.
   payments.set('pay_j0',{payment_id:'pay_j0',subscription_id:'sub_jo',refund_status:'full',created_at:iso(anchor-40*DAY)});
   assert.equal((await event('refund.succeeded',{payment_id:'pay_j0'})).revoked,false);pass();
+  // Refunding only an upgrade's prorated charge, mid-period, keeps the plan the customer paid for.
+  const sam=await fresh('sam@example.com'),sa=Date.now()-30*DAY;remote('sub_sam',sam.id,{product_id:'pdt_ly',created_at:iso(sa),previous_billing_date:iso(sa),next_billing_date:iso(addMonths(sa,12))});
+  await event('subscription.active',{subscription_id:'sub_sam'});changeReply=(id,body)=>{remote(id,null,{product_id:body.product_id});return 200;};
+  await choosePlan(db,dodo,sam,'affogato','year','https://archie.test',Date.now(),true);changeReply=null;const samBefore=await balance(db,sam.wallet_id);
+  payments.set('pay_up',{payment_id:'pay_up',subscription_id:'sub_sam',refund_status:'full',created_at:iso(Date.now()-60000)});
+  assert.deepEqual(await event('refund.succeeded',{payment_id:'pay_up'}),{refunded:'full',revoked:false});
+  assert.equal((await planFor(db,sam.wallet_id)).tier,'affogato');assert.equal(await balance(db,sam.wallet_id),samBefore);
+  // A renewal retried a couple of days into the period is still that period's payment.
+  payments.set('pay_s0',{payment_id:'pay_s0',subscription_id:'sub_sam',refund_status:'full',created_at:iso(sa+2*DAY)});assert.equal((await event('refund.succeeded',{payment_id:'pay_s0'})).revoked,true);pass();
+  // A refunded annual plan that was also cancelled is over: monthly Latte can be bought again at once.
+  const rae=await fresh('rae@example.com');remote('sub_rae',rae.id,{product_id:'pdt_ly',next_billing_date:iso(addMonths(anchor,12))});await event('subscription.active',{subscription_id:'sub_rae'});
+  payments.set('pay_r1',{payment_id:'pay_r1',subscription_id:'sub_rae',refund_status:'full',created_at:iso(anchor)});await event('refund.succeeded',{payment_id:'pay_r1'});
+  remote('sub_rae',null,{status:'cancelled'});await event('subscription.cancelled',{subscription_id:'sub_rae'});
+  assert.equal((await planFor(db,rae.wallet_id)).tier,'espresso');assert.match((await choosePlan(db,dodo,rae,'latte','month','https://archie.test')).url,/^https:\/\/test\.checkout\./);pass();
   // A dispute holds spending while open, and lifts when it ends; a second open dispute keeps the hold.
   payments.set('pay_k1',{payment_id:'pay_k1',subscription_id:'sub_a'});payments.set('pay_k2',{payment_id:'pay_k2',subscription_id:'sub_a'});
   const as=await createSession(db,ana.wallet_id);
@@ -166,6 +259,16 @@ try{
   payments.set('pay_k3',{payment_id:'pay_k3',subscription_id:'sub_a',created_at:iso(anchor)});await event('dispute.opened',{payment_id:'pay_k3'});
   assert.deepEqual(await event('dispute.lost',{payment_id:'pay_k3'}),{released:true,revoked:true});
   assert.equal((await walletFor(db,cookieFor(as))).blocked,0);assert.equal((await planFor(db,ana.wallet_id)).tier,'espresso');pass();
+  // A retried dispute.opened that lands after the dispute was won does not hold the wallet again.
+  payments.set('pay_k4',{payment_id:'pay_k4',subscription_id:'sub_a',disputes:[{dispute_status:'dispute_won'}]});
+  assert.deepEqual(await event('dispute.opened',{payment_id:'pay_k4'}),{released:true});assert.equal((await walletFor(db,cookieFor(as))).blocked,0);
+  // And a dispute.won while another dispute on that payment is still open keeps it held.
+  payments.set('pay_k5',{payment_id:'pay_k5',subscription_id:'sub_a',disputes:[{dispute_status:'dispute_won'},{dispute_status:'dispute_challenged'}]});
+  assert.deepEqual(await event('dispute.won',{payment_id:'pay_k5'}),{held:true});payments.set('pay_k5',{...payments.get('pay_k5'),disputes:[{dispute_status:'dispute_won'},{dispute_status:'dispute_won'}]});
+  await event('dispute.won',{payment_id:'pay_k5'});assert.equal((await walletFor(db,cookieFor(as))).blocked,0);
+  // The hold lifts on the wallet it was recorded against, even if the payment no longer names its subscription.
+  payments.set('pay_k6',{payment_id:'pay_k6',subscription_id:'sub_a'});await event('dispute.opened',{payment_id:'pay_k6'});
+  payments.set('pay_k6',{payment_id:'pay_k6',subscription_id:null});await event('dispute.won',{payment_id:'pay_k6'});assert.equal((await walletFor(db,cookieFor(as))).blocked,0);pass();
   await assert.rejects(()=>event('refund.succeeded',{payment_id:'pay_missing'}),e=>e.status===502,'an unreadable payment is retried by Dodo, not guessed');
 
   // --- out-of-order re-reads never roll state back (PAY-15) -------------------------------------
@@ -181,6 +284,7 @@ try{
   // --- structured logs: one line per decision, identifiers only (PAY-17) ------------------------
   const refund=logs.find(l=>l.event==='dodo_refund'&&l.refund==='full');assert.deepEqual(Object.keys(refund).sort(),['event','payment','refund','revoked']);
   assert.ok(logs.some(l=>l.event==='dodo_hold')&&logs.some(l=>l.event==='dodo_release')&&logs.some(l=>l.event==='dodo_plan_change')&&logs.some(l=>l.event==='dodo_recovered'));
+  assert.ok(logs.filter(l=>l.event==='dodo_recover_failed').every(l=>!/[{<]/.test(l.reason)),'no response fragments in reasons');
   assert.ok(!JSON.stringify(logs).includes('@example.com'),'no emails in logs');pass();
  }finally{globalThis.fetch=realFetch;}
 
@@ -189,11 +293,11 @@ try{
  assert.match(await plan("SELECT COUNT(*) FROM grants WHERE source='bonus'"),/USING COVERING INDEX grants_source/);
  assert.match(await plan("UPDATE jobs SET status='failed' WHERE status='reserved' AND created_at<1"),/USING INDEX jobs_reserved/);
  assert.match(await plan("SELECT id FROM checkouts WHERE account_id='a' AND status='open' AND created_at>1 ORDER BY created_at DESC LIMIT 3"),/USING INDEX checkouts_account/);
- assert.match(await plan("SELECT id FROM subscriptions WHERE account_id='a' AND status IN ('active','past_due') AND paid_until<2 AND paid_until>1 LIMIT 3"),/USING INDEX subscriptions_account/);
+ assert.match(await plan("SELECT id FROM subscriptions WHERE account_id='a' AND ((status IN ('active','past_due') AND paid_until<2) OR (status IN ('pending','on_hold') AND paid_until>1)) AND checked_at<3 LIMIT 3"),/USING INDEX subscriptions_account/);
  const w=await createWallet(db),before=(await launchStatus(db)).claimed;
  await db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES('bonus:extra',NULL,?,2,253402300799000,'bonus',?)").bind(w.id,Date.now()).run();
  assert.equal((await launchStatus(db,60000)).claimed,before,'a page view reuses the count for a minute');
  assert.equal((await launchStatus(db)).claimed,before+1,'the default always counts');pass();
  console.log=realLog;
- console.log(`PASS: ${checks} payment scenarios (sales switch, upgrades in place, no double purchase, failed renewals, missed-webhook recovery, linking by checkout, due renewals, unpaid renewals, refunds, disputes, out-of-order reads, logs, indexes). No network.`);
+ console.log(`PASS: ${checks} payment scenarios (sales switch, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
 }finally{console.log=realLog;await mf.dispose();}
