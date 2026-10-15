@@ -31,6 +31,8 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
  useEffect(()=>{if(!open)return;const t=setTimeout(()=>{setTier(intents[intent].tier);setStage(s=>s==='success'?'choose':s);setError('');},0);return()=>clearTimeout(t);},[open,intent]);
  useEffect(()=>()=>{if(poll.current)clearInterval(poll.current);},[]);
  const current=me?.plan??'espresso',covered=rank(current)>=rank(tier);
+ // An active paid plan is upgraded in place on the saved card: no checkout tab, one subscription.
+ const inPlace=current!=='espresso'&&me?.planStatus==='active';
 
  function watch(){
   if(poll.current)clearInterval(poll.current);started.current=Date.now();
@@ -44,17 +46,19 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
  async function checkout(){
   setError('');setStage('opening');
   // Open the tab inside the click so popup blockers allow it, then point it at checkout.
-  const tab=window.open('about:blank','_blank');
+  const tab=inPlace?null:window.open('about:blank','_blank');
   try{
    const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tier,interval:billing})});
-   const data=await r.json() as {url?:string;error?:string};
-   if(!r.ok||!data.url)throw new Error(data.error||'Checkout could not start. Nothing was charged.');
-   setUrl(data.url);
-   if(tab&&!tab.closed){tab.opener=null;tab.location.href=data.url;}
+   const data=await r.json() as {url?:string;changed?:{tier:PaidTier};error?:string};
+   if(!r.ok||!data.url&&!data.changed)throw new Error(data.error||'Checkout could not start. Nothing was charged.');
+   if(data.changed){tab?.close();setUrl('');if(rank(data.changed.tier)>=rank(tier)){await refresh();setStage('success');}else{setStage('waiting');watch();}return;}
+   const next=data.url||'';setUrl(next);
+   if(tab&&!tab.closed){tab.opener=null;tab.location.href=next;}
    setStage('waiting');watch();
   }catch(e){tab?.close();setError(e instanceof Error?e.message:'Checkout could not start. Nothing was charged.');setStage('choose');}
  }
- async function checkNow(){const next=await refresh().catch(()=>null);if(next&&rank(next.plan)>=rank(tier))setStage('success');else setError('No payment yet. It can take a few seconds after checkout completes.');}
+ // Asks the server to re-read Dodo first, so a missed webhook is not the end of it.
+ async function checkNow(){await fetch('/api/billing/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>null);const next=await refresh().catch(()=>null);if(next&&rank(next.plan)>=rank(tier))setStage('success');else setError('No payment yet. It can take a few seconds after checkout completes.');}
  function close(v:boolean){if(!v&&poll.current&&stage!=='waiting'){clearInterval(poll.current);poll.current=null;}onOpenChange(v);}
 
  const signedIn=!!me?.signedIn,ready=!!me?.checkout;
@@ -77,9 +81,9 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
     <section className="upg-buy" aria-label="Choose a plan">
      {stage==='waiting'?<div className="upg-wait" role="status">
       <Loader2 className="upg-spin" size={22} aria-hidden="true"/>
-      <h3>Finish checkout in the new tab</h3>
-      <p>This window updates on its own as soon as Dodo confirms your payment. Your canvas stays right here.</p>
-      <div className="upg-wait-actions"><a className="upg-secondary" href={url} target="_blank" rel="noopener noreferrer">Reopen checkout <ExternalLink size={13}/></a><button className="upg-link" onClick={()=>void checkNow()}>I have paid, check now</button></div>
+      <h3>{url?'Finish checkout in the new tab':`Upgrading to ${tiers[tier].name}`}</h3>
+      <p>{url?'This window updates on its own as soon as Dodo confirms your payment.':'Dodo is charging the card on your current plan. This window updates on its own as soon as it clears.'} Your canvas stays right here.</p>
+      <div className="upg-wait-actions">{url&&<a className="upg-secondary" href={url} target="_blank" rel="noopener noreferrer">Reopen checkout <ExternalLink size={13}/></a>}<button className="upg-link" onClick={()=>void checkNow()}>{url?'I have paid, check now':'Check now'}</button></div>
       {error&&<p className="upg-note">{error}</p>}
       <button className="upg-link is-quiet" onClick={()=>{if(poll.current){clearInterval(poll.current);poll.current=null;}setStage('choose');setError('');}}>Choose a different plan</button>
      </div>:<>
@@ -93,7 +97,8 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
       {error&&<p className="upg-error" role="alert">{error}</p>}
       {!ready?<p className="upg-note">Plans open soon. Everything in Espresso stays free until then.</p>
       :covered?<button className="upg-primary" onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>You already have {tiers[current].name}. Continue</button>
-      :signedIn?<button className="upg-primary" disabled={stage==='opening'} onClick={()=>void checkout()}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>Opening checkout…</>:<>Continue to checkout <span className="upg-primary-price">{billing==='year'?`${usd(tiers[tier].usd.year)}/year`:`${usd(perMonth(tier,billing))}/month`}</span></>}</button>
+      :signedIn?<><button className="upg-primary" disabled={stage==='opening'} onClick={()=>void checkout()}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>{inPlace?'Upgrading…':'Opening checkout…'}</>:<>{inPlace?`Upgrade to ${tiers[tier].name}`:'Continue to checkout'} <span className="upg-primary-price">{billing==='year'?`${usd(tiers[tier].usd.year)}/year`:`${usd(perMonth(tier,billing))}/month`}</span></>}</button>
+       {inPlace&&<p className="upg-note">Charged to the card on your {tiers[current].name} plan today, prorated for the time left on it. One subscription, one bill.</p>}</>
       :<div className="upg-signin">
         {me?.signIn.google&&<button className="upg-primary" onClick={()=>onSignIn('google')}><GoogleMark/>Continue with Google</button>}
         {me?.signIn.github&&<button className={me.signIn.google?'upg-secondary is-wide':'upg-primary'} onClick={()=>onSignIn('github')}><GithubMark/>Continue with GitHub</button>}
