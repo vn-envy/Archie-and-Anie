@@ -2,7 +2,7 @@ import {continuousFlows} from './flows.ts';
 import {completeTours} from '../ir/tours.ts';
 import {generateArchitectureViaLuna} from './generate-luna.ts';
 import {generateCompact,type BuildEvent} from './generate-compact.ts';
-import {generateCompactViaClaude,transcribeImageViaClaude,type ClaudeConfig} from './claude.ts';
+import {claudeOutcome,claudePaused,generateCompactViaClaude,transcribeImageViaClaude,type ClaudeConfig} from './claude.ts';
 import {transcribeImage} from './transcribe.ts';
 import {MAX_CHARS,ProviderUnavailable,type Architecture,type Usage} from './model.ts';
 import {BudgetExceeded,type SpendBudget} from './budget.ts';
@@ -18,7 +18,7 @@ import {BudgetExceeded,type SpendBudget} from './budget.ts';
  *  so a Claude failure (overload, rate limit, 5xx, timeout, refusal, an answer cut off at
  *  max_tokens, a key, billing or request problem: ProviderUnavailable, which carries what it
  *  billed) falls back as well as an invalid answer. A client abort or a budget stop still ends
- *  the generation. */
+ *  the generation. While Claude is paused after repeated failures (claudeOutcome) Luna leads. */
 export type Keys={openai:string;typesafe:string};
 export type Extract=(document:string,keys:Keys,signal:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void)=>Promise<{architecture:Architecture;usage:Usage;[k:string]:unknown}>;
 export type ExtractorOptions={extractor?:'legacy'|'compact';emit?:(e:BuildEvent)=>void;claude?:ClaudeConfig|null};
@@ -32,17 +32,19 @@ export async function generateWithFallback(document:string,keys:Keys,signal:Abor
  if(document.trim().length<80||document.length>MAX_CHARS)throw new Error('Use an architecture overview between 80 and 80,000 characters.');
  signal.throwIfAborted();
  if(!keys.openai)throw new Error('Primary provider is not configured.');
- const compactFirst=opts.extractor==='compact';
+ const compactFirst=opts.extractor==='compact',claude=implementations||claudePaused()?null:opts.claude;
  const luna=compactFirst?{primary:compact,fallback:legacy}:{primary:legacy,fallback:compact};
- const chain=implementations??(opts.claude?{primary:viaClaude(opts.claude),fallback:luna.primary}:luna);
- const names=[...opts.claude?['claude-compact']:[],...compactFirst?['luna-compact','luna-typesafe']:['luna-typesafe','luna-compact']];
+ const chain=implementations??(claude?{primary:viaClaude(claude),fallback:luna.primary}:luna);
+ const names=[...claude?['claude-compact']:[],...compactFirst?['luna-compact','luna-typesafe']:['luna-typesafe','luna-compact']];
  const started=Date.now();
  try{
   const result=await chain.primary(document,keys,AbortSignal.any([signal,AbortSignal.timeout(150000)]),budget,opts.emit);
+  if(claude)claudeOutcome();
   return {...result,architecture:completeTours(continuousFlows(result.architecture)),provider:names[0],fallbackUsed:false};
  }catch(error){
   // Never spend on another attempt after the visitor disconnects or the whole job expires.
   signal.throwIfAborted();
+  if(claude)claudeOutcome(error);
   const primaryUsage=(error as {usage?:Usage})?.usage;
   if(!primaryUsage||error instanceof BudgetExceeded)throw error;
   fellBack(names[0],names[1],error,primaryUsage);
@@ -57,10 +59,11 @@ export async function generateWithFallback(document:string,keys:Keys,signal:Abor
 /** Image reading follows the same chain: Claude vision when it is configured, Luna vision when
  *  Claude cannot answer. A picture with nothing readable in it is not retried elsewhere. */
 export async function transcribeWithFallback(image:unknown,keys:Keys,signal:AbortSignal,budget?:SpendBudget,claude?:ClaudeConfig|null){
- if(!claude)return transcribeImage(image,keys.openai,signal,budget);
- try{return await transcribeImageViaClaude(image,claude,signal,budget);}
+ if(!claude||claudePaused())return transcribeImage(image,keys.openai,signal,budget);
+ try{const read=await transcribeImageViaClaude(image,claude,signal,budget);claudeOutcome();return read;}
  catch(error){
   signal.throwIfAborted();
+  claudeOutcome(error);
   if(!(error instanceof ProviderUnavailable))throw error;
   fellBack(`${claude.model} vision`,'luna vision',error,error.usage);
   const read=await transcribeImage(image,keys.openai,signal,budget);
