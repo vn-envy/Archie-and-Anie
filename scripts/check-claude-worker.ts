@@ -30,6 +30,10 @@ const legacy=JSON.stringify({title:'Shop orders',summary:'Orders flow from the w
 // An image is read into an observation list first; the extraction then cites that list's lines.
 const png=new Uint8Array(33);png.set([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0,0,0,13,0x49,0x48,0x44,0x52,0,0,0,200,0,0,0,120,8,2,0,0,0]);
 const image=`data:image/png;base64,${Buffer.from(png).toString('base64')}`;
+// 8100 px wide: checkImage takes it (8192), Claude's API would not (8000).
+const wide=new Uint8Array(png);wide.set([0,0,0x1f,0xa4],16);const wideImage=`data:image/png;base64,${Buffer.from(wide).toString('base64')}`;
+// Under the 80,000-character cap, but numbered it could pass Haiku's 100,000-token prompt price break.
+const longDoc=`${doc}\n${'架构'.repeat(37000)}`;
 const seenOnImage='Box labelled "Web app"\nBox labelled "API service"\nArrow from "Web app" to "API service", arrowhead at "API service"\nBox labelled "Postgres"\nArrow from "API service" to "Postgres", arrowhead at "Postgres"';
 const imageIr=['title Web app and API','summary A web app calls an API service that writes to Postgres.','concept web "Web app" role=actor kind=client domain=software ev=L2 desc="The front end."','concept api "API service" role=actor kind=service domain=software ev=L3 desc="Receives calls."','rel web -> api request "calls" ev=L4','concept db "Postgres" role=resource kind=database domain=software ev=L5 desc="Stores data."','rel api -> db write "writes" ev=L6',''].join('\n');
 
@@ -44,7 +48,7 @@ const outbound=async(request:Request)=>{
  return new Response('unexpected host',{status:599});
 };
 
-type Run={status:number;builds:{type:string}[];result:Record<string,unknown>&{provider?:string;fallbackUsed?:boolean;error?:string;usage?:{model:string;costUsd:number};vision?:{model:string};primaryUsage?:{costUsd:number}};logs:string;job:Record<string,unknown>|undefined;anthropic:number;openai:number};
+type Run={status:number;ms:number;builds:{type:string}[];result:Record<string,unknown>&{provider?:string;fallbackUsed?:boolean;error?:string;usage?:{model:string;costUsd:number};vision?:{model:string};primaryUsage?:{costUsd:number}};logs:string;job:Record<string,unknown>|undefined;anthropic:number;openai:number};
 async function scenario(vars:Record<string,string>,scenes:Scene[],body:Record<string,unknown>,abortAfterBuild=false):Promise<Run>{
  claude.play(scenes);hosts.length=0;let logs='';
  const mf=new Miniflare({modulesRoot:root,modules,compatibilityDate:'2026-05-15',compatibilityFlags:['nodejs_compat'],d1Databases:{DB:'e2e-db'},r2Buckets:{BUCKET:'e2e-bucket'},
@@ -56,7 +60,7 @@ async function scenario(vars:Record<string,string>,scenes:Scene[],body:Record<st
   for(const sql of migrations)await db.prepare(sql).run();
   const w=await createWallet(db);const token=await createSession(db,w.id);
   await db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES('e2e',NULL,?,5,253402300799000,'test',?)").bind(w.id,Date.now()).run();
-  const abort=new AbortController();
+  const abort=new AbortController(),started=Date.now();
   const response=await fetch(`${ORIGIN}/api/generate`,{method:'POST',signal:abort.signal,headers:{Origin:ORIGIN,'Content-Type':'application/json',Cookie:`aa-wallet-local=${token}`},body:JSON.stringify({requestId:crypto.randomUUID(),...body})});
   const builds:{type:string}[]=[];let result:Run['result']={};
   if(response.headers.get('content-type')?.includes('text/event-stream')){
@@ -67,16 +71,17 @@ async function scenario(vars:Record<string,string>,scenes:Scene[],body:Record<st
      if(event.startsWith('event: result\n'))result=JSON.parse(data);}
     if(done)break;}}catch(e){if(!abortAfterBuild)throw e;}
   }else result=await response.json();
+  const ms=Date.now()-started;
   // A disconnect leaves the Worker to finish its own bookkeeping; give it a moment.
   if(abortAfterBuild)await new Promise(r=>setTimeout(r,3000));
   const job=(await db.prepare('SELECT status,error,cost_micros FROM jobs').first()) as Record<string,unknown>|undefined;
-  return {status:response.status,builds,result,logs,job,anthropic:hosts.filter(h=>h==='api.anthropic.com').length,openai:hosts.filter(h=>h==='api.openai.com').length};
+  return {status:response.status,ms,builds,result,logs,job,anthropic:hosts.filter(h=>h==='api.anthropic.com').length,openai:hosts.filter(h=>h==='api.openai.com').length};
  }finally{await mf.dispose();}
 }
 
 const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-test'};
 const rows:Record<string,unknown>[]=[];
-const record=(name:string,r:Run)=>{rows.push({scenario:name,status:r.status,provider:r.result.provider??null,fallbackUsed:r.result.fallbackUsed??null,model:r.result.usage?.model??null,vision:r.result.vision?.model??null,builds:r.builds.length,claudeCalls:r.anthropic,lunaCalls:r.openai,job:r.job?.status,error:r.result.error??null});return r;};
+const record=(name:string,r:Run)=>{rows.push({scenario:name,status:r.status,ms:r.ms,provider:r.result.provider??null,fallbackUsed:r.result.fallbackUsed??null,model:r.result.usage?.model??null,vision:r.result.vision?.model??null,builds:r.builds.length,claudeCalls:r.anthropic,lunaCalls:r.openai,job:r.job?.status,error:r.result.error??null});return r;};
 const ok=(r:Run,provider:string,fallback:boolean)=>{assert.equal(r.result.error,undefined,String(r.result.error));assert.equal(r.result.provider,provider);assert.equal(r.result.fallbackUsed,fallback);assert.equal(r.job?.status,'complete');};
 try{
  let r=record('MODEL_PROVIDER unset (default)',await scenario({},[{text:ir}],{document:doc}));ok(r,'luna-typesafe',false);assert.equal(r.anthropic,0);
@@ -98,6 +103,16 @@ try{
  r=record('claude: image read by Claude vision',await scenario(on,[{text:seenOnImage},{text:imageIr}],{image}));ok(r,'claude-compact',false);assert.equal(r.anthropic,2);assert.equal(r.openai,0);assert.equal(r.result.vision?.model,'claude-haiku-5-5');
  r=record('claude: vision refusal, Luna reads the image',await scenario(on,[{text:'',stop:'refusal'},{text:imageIr}],{image}));ok(r,'claude-compact',false);assert.equal(r.anthropic,2);assert.equal(r.openai,1);assert.equal(r.result.vision?.model,'gpt-6-luna');
  r=record('luna default: image read by Luna',await scenario({},[{text:''}],{image}));assert.equal(r.anthropic,0);assert.equal(r.result.vision?.model,'gpt-6-luna');
+ // A Claude stream that stops part-way falls back like any other Claude failure, and the job's
+ // recorded cost includes what Claude streamed before it stopped.
+ for(const [name,scene] of [['claude stream loses its connection',{text:ir,cut:'destroy'}],['claude stream ends without message_stop',{text:ir,cut:'close'}],['claude stream sends an unreadable event',{text:ir,garble:true}]] as [string,Scene][]){
+  r=record(name,await scenario(on,[scene],{document:doc}));ok(r,'luna-typesafe',true);assert.equal(r.anthropic,1);assert.match(r.logs,/claude-compact fell back to luna-typesafe \{"reason":"interrupted"/);
+  assert((r.result.primaryUsage?.costUsd??0)>0,`${name}: Claude's spend is kept`);assert.equal(Number(r.job?.cost_micros),Math.round((r.result.usage?.costUsd??0)*1e6));assert(Number(r.job?.cost_micros)>Math.round((r.result.primaryUsage?.costUsd??0)*1e6));
+ }
+ r=record('claude 429 with retry-after: 30',await scenario(on,[{status:429,type:'rate_limit_error',headers:{'retry-after':'30'}}],{document:doc}));ok(r,'luna-typesafe',true);assert.equal(r.anthropic,1,'a rate limit is not retried');assert(r.ms<10000,`answered in ${r.ms} ms, not after retry-after`);assert.match(r.logs,/"reason":"rate_limited","status":429/);
+ r=record('claude credits run out (400)',await scenario(on,[{status:400,type:'invalid_request_error',message:'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'}],{document:doc}));ok(r,'luna-typesafe',true);assert.match(r.logs,/"reason":"billing","status":400/);
+ r=record('claude + haiku: prompt could pass 100K tokens',await scenario(on,[{text:ir}],{document:longDoc}));ok(r,'luna-typesafe',true);assert.equal(r.anthropic,0);assert.match(r.logs,/"reason":"long_prompt"/);
+ r=record('claude: image over 8000 px, Luna reads it',await scenario(on,[{text:imageIr}],{image:wideImage}));ok(r,'claude-compact',false);assert.equal(r.anthropic,1);assert.equal(r.openai,1);assert.equal(r.result.vision?.model,'gpt-6-luna');assert.match(r.logs,/"reason":"image_too_large"/);
  r=record('claude: client disconnects mid-stream',await scenario(on,[{text:ir,delayMs:300}],{document:doc},true));assert.equal(r.openai,0,'no Luna spend after the visitor leaves');assert.equal(r.anthropic,1);
 }finally{claude.close();console.table(rows);}
-console.log(`PASS: ${rows.length} provider switches end to end on the built Worker (MODEL_PROVIDER unset/luna/claude, all three Claude models, missing or unpriced CLAUDE_MODEL, missing key, 529, mid-stream overload, refusal, max_tokens, 401, EXTRACTOR=compact, budget, image on Claude and Luna vision, client disconnect).`);
+console.log(`PASS: ${rows.length} provider switches end to end on the built Worker (MODEL_PROVIDER unset/luna/claude, all three Claude models, missing or unpriced CLAUDE_MODEL, missing key, 529, mid-stream overload, refusal, max_tokens, 401, EXTRACTOR=compact, budget, image on Claude and Luna vision, a stream that drops, ends early or is unreadable, 429 with retry-after, credits run out, a long prompt, an over-wide image, client disconnect).`);

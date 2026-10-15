@@ -5,8 +5,13 @@ import type {AddressInfo} from 'node:net';
  *  JSON as the API documents them, for the official SDK to be pointed at through baseURL. Each
  *  request plays the next scene (the last one repeats). It caches a system prefix the way the API
  *  does: the first request with a breakpoint writes it, an identical later prefix reads it. Token
- *  counts are characters/4, which is all a check needs. */
-export type Scene={text?:string;stop?:string;status?:number;type?:string;midError?:string;delayMs?:number;output?:number|'max'};
+ *  counts are characters/4, which is all a check needs. Half-way through the text a stream can
+ *  send an error event (`midError`), end without its final events (`cut:'close'`), lose its
+ *  connection (`cut:'destroy'`) or send an event that is not JSON (`garble`); `empty` ends a 200
+ *  stream before any event, and `cut` also stops a plain JSON answer half-way. `blocks` splits the
+ *  answer over several text blocks. `delayMs` waits before each streamed delta, or before a plain
+ *  JSON answer. */
+export type Scene={text?:string;blocks?:string[];stop?:string;status?:number;type?:string;message?:string;headers?:Record<string,string>;midError?:string;cut?:'close'|'destroy';garble?:boolean;empty?:boolean;delayMs?:number;output?:number|'max'};
 export type Block={type:string;text?:string;source?:unknown;cache_control?:unknown};
 export type Body={model:string;stream?:boolean;max_tokens:number;system?:Block[]|string;messages:{role:string;content:Block[]}[];output_config?:unknown;[k:string]:unknown};
 
@@ -20,31 +25,45 @@ export async function anthropicMock(){
   if(req.method!=='POST'||req.url!=='/v1/messages'){res.writeHead(404,{'content-type':'application/json'});res.end(JSON.stringify({type:'error',error:{type:'not_found_error',message:'mock'}}));return;}
   const body=JSON.parse(raw) as Body;seen.push({body,headers:req.headers});
   const scene=scenes.length>1?scenes.shift()!:scenes[0];
-  if(scene.status){res.writeHead(scene.status,{'content-type':'application/json','request-id':'req_mock'});res.end(JSON.stringify({type:'error',error:{type:scene.type,message:'mock'}}));return;}
+  if(scene.status){res.writeHead(scene.status,{'content-type':'application/json','request-id':'req_mock',...scene.headers});res.end(JSON.stringify({type:'error',error:{type:scene.type,message:scene.message??'mock'}}));return;}
   const system=Array.isArray(body.system)?body.system:[],mark=system.findIndex(b=>b.cache_control);
   let writes=0,reads=0;
   if(mark>=0){const prefix=JSON.stringify({model:body.model,system:system.slice(0,mark+1).map(b=>({type:b.type,text:b.text}))}),tokens=Math.ceil(prefix.length/4);if(tokens>=512){if(cache.has(prefix))reads=tokens;else{cache.add(prefix);writes=tokens;}}}
   const plain=Math.ceil(JSON.stringify(body.messages).length/4)+(mark<0?Math.ceil(JSON.stringify(body.system??'').length/4):0);
-  const text=scene.text??'',stop=scene.stop??'end_turn',output=scene.output==='max'?body.max_tokens:scene.output??Math.ceil(text.length/4)+40;
+  const parts=scene.blocks??[scene.text??''],text=parts.join(''),stop=scene.stop??'end_turn',output=scene.output==='max'?body.max_tokens:scene.output??Math.ceil(text.length/4)+40;
   const usage={input_tokens:plain,cache_creation_input_tokens:writes,cache_read_input_tokens:reads,output_tokens:output};
-  const message={id:'msg_mock',type:'message',role:'assistant',model:body.model,content:[{type:'text',text}],stop_reason:stop,stop_sequence:null,usage};
-  if(!body.stream){res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(message));return;}
+  const message={id:'msg_mock',type:'message',role:'assistant',model:body.model,content:parts.map(t=>({type:'text',text:t})),stop_reason:stop,stop_sequence:null,usage};
+  if(!body.stream){
+   if(scene.delayMs)await sleep(scene.delayMs);if(res.destroyed)return;
+   const json=JSON.stringify(message);res.writeHead(200,{'content-type':'application/json','content-length':String(Buffer.byteLength(json))});
+   if(scene.cut){res.write(json.slice(0,json.length/2));await sleep(100);if(scene.cut==='destroy')res.destroy();else res.end();return;}
+   res.end(json);return;
+  }
   res.writeHead(200,{'content-type':'text/event-stream'});
+  if(scene.empty){res.end();return;}
   const send=(event:string,data:unknown)=>{if(!res.destroyed&&!res.writableEnded)res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);};
   send('message_start',{type:'message_start',message:{...message,content:[],stop_reason:null,usage:{...usage,output_tokens:1}}});
-  // Adaptive thinking comes first and, with display omitted, carries only a signature.
-  send('content_block_start',{type:'content_block_start',index:0,content_block:{type:'thinking',thinking:'',signature:''}});
-  send('content_block_delta',{type:'content_block_delta',index:0,delta:{type:'signature_delta',signature:'mock-signature'}});
-  send('content_block_stop',{type:'content_block_stop',index:0});
-  send('content_block_start',{type:'content_block_start',index:1,content_block:{type:'text',text:''}});
-  // Deltas deliberately split lines mid-way, as a real stream does.
-  for(let i=0;i<text.length;i+=37){
-   if(scene.midError&&i>=text.length/2){send('error',{type:'error',error:{type:scene.midError,message:'mock'}});res.end();return;}
-   send('content_block_delta',{type:'content_block_delta',index:1,delta:{type:'text_delta',text:text.slice(i,i+37)}});
-   if(scene.delayMs)await sleep(scene.delayMs);
-   if(res.destroyed)return;
+  // Adaptive thinking comes first (and between text blocks) and, with display omitted, carries only a signature.
+  const thinking=(index:number)=>{send('content_block_start',{type:'content_block_start',index,content_block:{type:'thinking',thinking:'',signature:''}});send('content_block_delta',{type:'content_block_delta',index,delta:{type:'signature_delta',signature:'mock-signature'}});send('content_block_stop',{type:'content_block_stop',index});};
+  let index=0,sent=0;thinking(index++);
+  for(const part of parts){
+   if(index>1)thinking(index++);
+   send('content_block_start',{type:'content_block_start',index,content_block:{type:'text',text:''}});
+   // Deltas deliberately split lines mid-way, as a real stream does.
+   for(let i=0;i<part.length;i+=37){
+    if((scene.midError||scene.cut||scene.garble)&&sent>=text.length/2){
+     if(scene.midError)send('error',{type:'error',error:{type:scene.midError,message:'mock'}});
+     if(scene.garble)res.write('event: content_block_delta\ndata: {"type":"content_block_delta","index":\n\n');
+     // Let what was sent reach the client before the connection goes.
+     await sleep(100);if(scene.cut==='destroy')res.destroy();else res.end();
+     return;
+    }
+    send('content_block_delta',{type:'content_block_delta',index,delta:{type:'text_delta',text:part.slice(i,i+37)}});sent+=part.slice(i,i+37).length;
+    if(scene.delayMs)await sleep(scene.delayMs);
+    if(res.destroyed)return;
+   }
+   send('content_block_stop',{type:'content_block_stop',index});index++;
   }
-  send('content_block_stop',{type:'content_block_stop',index:1});
   send('message_delta',{type:'message_delta',delta:{stop_reason:stop,stop_sequence:null},usage:{output_tokens:output}});
   send('message_stop',{type:'message_stop'});res.end();
  });
