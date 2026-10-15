@@ -6,7 +6,7 @@
 | URL | https://archie-anie-staging.vatsaneekhil.workers.dev | https://archieanie.app (www redirects with a 301) |
 | Worker | `archie-anie-staging` | `archie-anie` |
 | D1 / R2 | `archie-anie-staging` | `archie-anie-production` |
-| Payments | off (`PAYMENTS_ENABLED=false`); plans show, nobody can be charged | live Dodo products |
+| Payments | off (`PAYMENTS_ENABLED=false`); plans show, nobody can be charged. Dodo `test_mode`, no products until test-mode ones exist | live Dodo products (each setting: the one on sale, then the 30 September one) |
 | Config | `config/staging.json` | `config/production.json` |
 
 Nothing is shared between the two: separate Worker, database, bucket, secrets, Turnstile widget and Dodo
@@ -36,7 +36,7 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
 | ANTHROPIC_API_KEY | `ANTHROPIC_API_KEY` (or `STAGING_ANTHROPIC_API_KEY`) | `ANTHROPIC_API_KEY` (or `PROD_ANTHROPIC_API_KEY`) |
 | GITHUB_CLIENT_ID / _SECRET | `STAGING_GITHUB_CLIENT_ID` / `_SECRET` (a second OAuth app) | `GITHUB_CLIENT_ID` / `_SECRET` (the existing app) |
 | GOOGLE_CLIENT_ID / _SECRET | `GOOGLE_CLIENT_ID` / `_SECRET` (one Google client, both redirect URIs) | same |
-| DODO_PAYMENTS_API_KEY, DODO_BUSINESS_ID | not needed (payments off) | `DODO_PAYMENTS_API_KEY`, `DODO_BUSINESS_ID` |
+| DODO_PAYMENTS_API_KEY, DODO_BUSINESS_ID | a test-mode key, once the test-mode products exist; never the live key | `DODO_PAYMENTS_API_KEY`, `DODO_BUSINESS_ID` |
 | DODO_PAYMENTS_WEBHOOK_KEY | its own endpoint (disabled while payments are off) | production endpoint `https://archieanie.app/api/webhooks/dodo` |
 | TURNSTILE_SECRET_KEY | staging widget | "Archie & Anie production" widget (archieanie.app) |
 | ADMIN_EMAILS, RATE_LIMIT_SECRET | set once | set once |

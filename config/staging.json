@@ -1,5 +1,5 @@
 {
- "$comment": "Cloudflare staging: the develop branch, at archie-anie-staging.<account>.workers.dev. Its own Worker, D1 and R2, separate from production (config/production.json). Payments are off here so a test build can never charge a card. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); values never live in this file.",
+ "$comment": "Cloudflare staging: the develop branch, at archie-anie-staging.<account>.workers.dev. Its own Worker, D1 and R2, separate from production (config/production.json). Payments are off here so a test build can never charge a card, and Dodo is test mode with no product of production's: test-mode products go in DODO_PRODUCT_* once they exist. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); values never live in this file.",
  "worker": "archie-anie-staging",
  "branch": "develop",
  "d1": {
@@ -13,11 +13,7 @@
  },
  "vars": {
   "PAYMENTS_ENABLED": "false",
-  "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
-  "DODO_PRODUCT_LATTE_MONTHLY": "pdt_0NpmktGIkTaLdBMpLvMab",
-  "DODO_PRODUCT_LATTE_ANNUAL": "pdt_0NpmktNW0DPQPAxg58pSs",
-  "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NpmktUiTzjTMvyux9tNU",
-  "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0Npmktc4npFyZxICaYtpj",
+  "DODO_PAYMENTS_ENVIRONMENT": "test_mode",
   "TURNSTILE_SITE_KEY": "0x4AAAAAAFJStKe8qHXgXsZH",
   "CF_WORKER_NAME": "archie-anie-staging",
   "SOUND_SOURCE": "synth",
