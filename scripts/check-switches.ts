@@ -1,0 +1,444 @@
+import assert from 'node:assert/strict';
+import {mkdirSync,readFileSync,rmSync,writeFileSync,existsSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {deflateSync} from 'node:zlib';
+import {anthropicMock,type Scene,type Body,type Usage} from './anthropic-mock.ts';
+import {boot,person,credits,jobs,api,draw,hook,dodoMock,dodoVars,luna,lunaJson,lunaSse,sleep,DAY,PRODUCTS,doc,ir,withRegion,image,imageIr,seenOnImage,invalidIr,
+ type Boot,type Claude,type Worker,type Drawn,type Person,type DodoMock,type LunaBody} from './switch-worker.ts';
+import {LUNA_PRICING} from '../lib/architecture/luna.ts';
+import {addMonths} from '../lib/commerce/ledger.ts';
+import {project} from '../lib/studio/project.ts';
+import {sample} from '../lib/architecture/sample.ts';
+import {edgeRoutes} from '../lib/architecture/render.ts';
+
+/** The build plan's switch matrix (every switch and kill switch with each of its values and what it must do), the
+ *  extra rows of the Phase 0 gate and Phase 1 exit criterion 5, end to end on the BUILT Worker (scripts/switch-worker.ts:
+ *  dist/server on the local Workers runtime, a fresh Worker per check with its own bindings, D1 with every migration, and
+ *  an injected clock where a check needs another month). Models, payments, Turnstile, GitHub, Google and Resend are local
+ *  mocks; nothing leaves the machine.
+ *  A value passes only when its assertion ran against the Worker. Rows for features that do not exist yet are
+ *  not-applicable, with the reason; a value that needs the browser comes from the Chromium pass
+ *  (scripts/check-switches-browser.mjs), run after the API checks unless --no-browser. Writes the table as JSON.
+ *    npm run -s build && npm run -s check:switches [-- --jobs 3 --port 8831 --only <regex> --no-browser --out <dir> --shots <dir>] */
+const arg=(name:string,fallback:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
+const PORT=Number(arg('--port','8831')),JOBS=Math.max(1,Math.min(8,Number(arg('--jobs','3')))),ONLY=new RegExp(arg('--only','.'),'i'),OUT=arg('--out','.wrangler/check-switches');
+const A='api.anthropic.com',O='api.openai.com',T='api.typesafe.ai',S='challenges.cloudflare.com';
+const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-matrix-key'};
+
+// --- the runner --------------------------------------------------------------------------------------------------
+type Result='pass'|'fail'|'not-applicable'|'not-run';
+type Lane={port:number;claude:Claude;worker?:Worker;odd:string[];boot:(vars?:Record<string,string>,o?:Omit<Boot,'port'|'claude'|'vars'>)=>Promise<Worker>;play:(s:Scene[])=>void;bodies:()=>Body[];usage:()=>Usage[]};
+type Check={row:string;value:string;run:(l:Lane)=>Promise<string>;result?:Result;evidence?:string;ms?:number};
+const checks:Check[]=[],links:{row:string;value:string;from:string;fromValue:RegExp}[]=[],absent:{row:string;values:string;reason:string}[]=[];
+const check=(row:string,value:string,run:Check['run'])=>{checks.push({row,value,run});};
+/** A value whose assertion lives in another row's check (or the browser pass), reported with that check's result. */
+const same=(row:string,value:string,from:string,fromValue:RegExp)=>{links.push({row,value,from,fromValue});};
+const notApplicable=(row:string,values:string,reason:string)=>{absent.push({row,values,reason});};
+const order:string[]=[];const row=(name:string)=>{order.push(name);return name;};
+
+// --- assertions ----------------------------------------------------------------------------------------------------
+const ok=(d:Drawn,provider:string,fallback=false)=>{assert.equal(d.result.error,undefined,`${d.status} ${d.result.code??''} ${d.result.error??''}`);assert.equal(d.result.provider,provider,`provider ${d.result.provider}, expected ${provider}`);assert.equal(d.result.fallbackUsed,fallback,`fallbackUsed ${d.result.fallbackUsed}`);};
+const refused=(d:Drawn,status:number,code:string)=>{assert.equal(d.result.code,code,`${d.status} ${d.result.code} ${d.result.error}`);assert.equal(d.status,status);};
+const calls=(w:Worker)=>`Anthropic ${w.count(A)}, Luna ${w.count(O)}`;
+/** The Worker's log once `re` shows in it: stdout reaches us a moment after the answer does, later on a busy machine. */
+const logs=async(w:Worker,re:RegExp)=>{for(let i=0;i<50&&!re.test(w.logs());i++)await sleep(100);return w.logs();};
+const fell=async(w:Worker)=>(await logs(w,/fell back to/)).match(/fell back to [\w-]+ \{"reason":"(\w+)"/)?.[1];
+// List prices per million tokens, from the Claude API reference (claude-api skill, models and migration notes).
+const LIST:Record<string,{input:number;output:number;read:number;'5m':number;'1h':number}>={'claude-haiku-5-5':{input:.10,output:.50,read:.01,'5m':.125,'1h':.20},'claude-sonnet-5-5':{input:2,output:10,read:.20,'5m':2.5,'1h':4}};
+const listCost=(model:string,u:Usage)=>{const p=LIST[model];return (u.input_tokens*p.input+u.cache_read_input_tokens*p.read+u.cache_creation.ephemeral_5m_input_tokens*p['5m']+u.cache_creation.ephemeral_1h_input_tokens*p['1h']+u.output_tokens*p.output)/1e6;};
+const lunaCost=(u:{input_tokens:number;input_tokens_details?:{cached_tokens?:number};output_tokens:number})=>{const cached=u.input_tokens_details?.cached_tokens??0;return ((u.input_tokens-cached)*LUNA_PRICING.input+cached*LUNA_PRICING.cached+u.output_tokens*LUNA_PRICING.output)/LUNA_PRICING.per;};
+const near=(actual:number,expected:number,share:number,what:string)=>assert.ok(Math.abs(actual-expected)<=expected*share,`${what}: recorded ${actual} micros, usage math ${Math.round(expected)} micros (off by ${(Math.abs(actual-expected)/expected*100).toFixed(1)}%, allowed ${share*100}%)`);
+const month=(t:number)=>{const d=new Date(t);return `${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,'0')}`;};
+const grants=async(w:Worker,wallet:string)=>(await w.db.prepare('SELECT payment_id,credits,expires,source,created_at FROM grants WHERE wallet_id=? ORDER BY created_at').bind(wallet).all<{payment_id:string;credits:number;expires:number;source:string;created_at:number}>()).results;
+const me=(w:Worker,who?:{cookie:string})=>api(w,'/api/me',{cookie:who?.cookie});
+const seedJobs=(w:Worker,wallet:string,n:number,at:number,extra='')=>w.db.batch(Array.from({length:n},()=>w.db.prepare(`INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at${extra?',rescue_micros,cost_micros':''}) VALUES(?,?,NULL,?,'complete',?${extra?`,${extra},${extra}`:''})`).bind(crypto.randomUUID(),wallet,`seed:${crypto.randomUUID()}`,at)));
+const sinceMidnight=(w:Worker)=>Math.max(Math.floor(w.now()/DAY)*DAY+1000,w.now()-60000);
+const slow=(ms:number)=>async(body:LunaBody)=>{await sleep(ms);return luna(body);};
+
+// =================================================================================================================
+const R1=row('MODEL_PROVIDER');
+check(R1,'unset (default): Luna only',async l=>{const w=await l.boot();const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);const [j]=await jobs(w,p.wallet);assert.equal(j.provider,'luna');return `${d.result.provider}; ${calls(w)}; job provider ${j.provider}`;});
+check(R1,'luna with Claude configured: 0 Anthropic calls',async l=>{const w=await l.boot({...on,MODEL_PROVIDER:'luna'});const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);return `${d.result.provider}; ${calls(w)}`;});
+check(R1,'claude: 1 Anthropic call, 0 Luna, same studio stream as Luna compact',async l=>{
+ let w=await l.boot(on);let p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(w.count(A),1);assert.equal(w.count(O),0);const claude=calls(w);
+ w=await l.boot({EXTRACTOR:'compact'});p=await person(w);const e=await draw(w,p,{document:doc});ok(e,'luna-compact');
+ assert.deepEqual(d.builds,e.builds,'the build events Claude streams are the ones Luna compact streams');assert.deepEqual(d.result.architecture.nodes.map((n:{id:string})=>n.id),e.result.architecture.nodes.map((n:{id:string})=>n.id));
+ return `${claude}; ${d.builds.length} build events identical to luna-compact (${d.builds.map(b=>b.type).join(',')})`;});
+
+const R2=row('CLAUDE_MODEL');
+check(R2,'claude-haiku-5-5: thinking disabled at effort low',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');const [b]=l.bodies();
+ assert.equal(b.model,'claude-haiku-5-5');assert.deepEqual([b.thinking,b.output_config],[{type:'disabled'},{effort:'low'}]);assert.equal(d.result.usage.model,'claude-haiku-5-5-compact');return `body thinking ${JSON.stringify(b.thinking)}, effort low; ${calls(w)}`;});
+check(R2,'claude-sonnet-5-5: between_tools, never disabled',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-sonnet-5-5'});const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');const [b]=l.bodies();
+ assert.deepEqual(b.thinking,{type:'between_tools'});assert.equal(d.result.usage.model,'claude-sonnet-5-5-compact');return `body thinking ${JSON.stringify(b.thinking)}; the mock's 400 for disabled was not hit`;});
+check(R2,'unset: Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:''});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/MODEL_PROVIDER=claude ignored: CLAUDE_MODEL is not set/),/MODEL_PROVIDER=claude ignored: CLAUDE_MODEL is not set/);return `${calls(w)}; logged "CLAUDE_MODEL is not set"`;});
+check(R2,'unpriced (claude-haiku-4-5): Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-haiku-4-5'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/is not one of/),/is not one of/);return `${calls(w)}; logged "is not one of"`;});
+check(R2,'claude-opus-5-5: refused on credited routes',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-opus-5-5'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);
+ const i=await draw(w,p,{image});assert.equal(i.result.error,undefined);assert.equal(w.count(A),0,'nor for a picture');assert.match(await logs(w,/claude-opus-5-5 never serves a credited generation/),/claude-opus-5-5 never serves a credited generation/);return `text and image: ${calls(w)}; logged "never serves a credited generation"`;});
+
+const R3=row('CLAUDE_ESCALATION_MODEL');
+const rescue={...on,CLAUDE_ESCALATION_MODEL:'claude-sonnet-5-5'};
+const rescued=async(l:Lane,vars:Record<string,string>,tier:'latte'|'affogato'|undefined,spent=0)=>{const w=await l.boot(vars);const p=await person(w,{tier,account:!!tier});if(spent)await seedJobs(w,p.wallet,1,w.now()-60000,String(spent));
+ l.play([{text:invalidIr},{text:ir}]);const d=await draw(w,p,{document:doc});return {w,p,d,models:l.bodies().map(b=>b.model),j:(await jobs(w,p.wallet))[0]};};
+check(R3,'unset: Latte repairs on Haiku, no Sonnet',async l=>{const {w,d,models}=await rescued(l,on,'latte');ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-haiku-5-5']);return `models ${models.join(' → ')}; ${calls(w)}`;});
+for(const tier of ['latte','affogato'] as const)check(R3,`claude-sonnet-5-5: ${tier} gets exactly 1 Sonnet rescue on invalid output`,async l=>{const {w,d,models,j}=await rescued(l,rescue,tier);ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-sonnet-5-5']);
+ const b=l.bodies()[1];assert.deepEqual(b.thinking,{type:'between_tools'});assert.equal((b.system as {cache_control?:unknown}[])[0].cache_control,undefined,'no breakpoint on the rescue');assert.ok(b.max_tokens<=6000);assert.ok(Number(j.rescue_micros)>0);assert.equal(w.count(O),0);
+ return `models ${models.join(' → ')}; rescue between_tools, no cache_control, max_tokens ${b.max_tokens}; rescue_micros ${j.rescue_micros}`;});
+check(R3,'claude-sonnet-5-5: Espresso gets 0 Sonnet calls',async l=>{const {w,d,models,j}=await rescued(l,rescue,undefined);ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-haiku-5-5']);assert.equal(j.rescue_micros,null);return `models ${models.join(' → ')}; ${calls(w)}`;});
+for(const [tier,cap] of [['latte',500000],['affogato',1500000]] as const)check(R3,`claude-sonnet-5-5: ${tier} with the month's rescue cap spent goes to Luna`,async l=>{const {w,d,models}=await rescued(l,rescue,tier,cap);ok(d,'luna-compact',true);assert.deepEqual(models,['claude-haiku-5-5']);assert.equal(await fell(w),'rescue_declined');return `$${cap/1e6} spent this month: models ${models.join(' → ')}, then luna-compact (rescue_declined)`;});
+
+const R4=row('FORCE_LUNA (kill switch)');
+check(R4,'unset: Claude answers (control)',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(w.count(A),1);return calls(w);});
+for(const v of ['true','1','yes'])check(R4,`${v}: 0 Anthropic calls on every route`,async l=>{
+ const w=await l.boot({...on,FORCE_LUNA:v,CLAUDE_ESCALATION_MODEL:'claude-sonnet-5-5'});const p=await person(w,{credits:9,tier:'latte',account:true});l.play([{text:ir}]);
+ const text=await draw(w,p,{document:doc}),picture=await draw(w,p,{image}),github=await api(w,'/api/github',{body:{url:'github.com/octocat/Hello-World'},token:'pass:github'}),repo=await draw(w,p,{document:github.body.document});
+ ok(text,'luna-typesafe');ok(picture,'luna-typesafe');assert.equal(picture.result.vision.model,'gpt-6-luna');assert.equal(repo.result.error,undefined);assert.match(repo.result.provider,/^luna-/);
+ const other=[await me(w,p),await api(w,'/api/generate/result',{body:{requestId:crypto.randomUUID()},cookie:p.cookie})];
+ assert.equal(w.count(A),0);assert.match(await logs(w,/ignored: FORCE_LUNA is set/),/ignored: FORCE_LUNA is set/);return `text (${text.result.provider}), image (vision ${picture.result.vision.model}), README import + draw (${repo.result.provider}), /api/me, /api/generate/result (${other.map(r=>r.status).join(',')}): ${calls(w)}`;});
+check(R4,'survives a redeploy (config: deploy.mjs never writes it)',async()=>{const run=spawnSync(process.execPath,['scripts/deploy.mjs','production','--dry-run','--no-build'],{encoding:'utf8',env:clean()});
+ const staged=JSON.parse(readFileSync('dist/server/wrangler.production.json','utf8')) as {vars:Record<string,string>;keep_vars?:boolean};rmSync('dist/server/wrangler.production.json',{force:true});
+ for(const k of ['FORCE_LUNA','GENERATIONS_PAUSED'])assert.ok(!(k in staged.vars),`${k} is written by deploy`);
+ for(const f of ['config/production.json','config/staging.json']){const c=JSON.parse(readFileSync(f,'utf8'));for(const k of ['FORCE_LUNA','GENERATIONS_PAUSED'])assert.ok(!(k in c.vars)&&!(k in (c.secrets??{})),`${f} names ${k}`);}
+ return `deploy dry run (exit ${run.status}) writes ${Object.keys(staged.vars).length} vars, none of them FORCE_LUNA or GENERATIONS_PAUSED; keep_vars ${staged.keep_vars??'unset'}, so only a Worker secret survives (a dashboard plain var is replaced by wrangler deploy): an owner step`;});
+
+const R5=row('CLAUDE_CACHE_TTL');
+const ttl=async(l:Lane,vars:Record<string,string>,model='claude-haiku-5-5')=>{const w=await l.boot(vars);const p=await person(w);l.play([{text:ir}]);const first=await draw(w,p,{document:doc});const [b1]=l.bodies(),[u1]=l.usage();
+ l.play([{text:ir}]);const second=await draw(w,p,{document:doc});const [u2]=l.usage(),js=await jobs(w,p.wallet);ok(first,'claude-compact');ok(second,'claude-compact');
+ return {w,b1,u1,u2,first,second,costs:[js[1].cost_micros,js[0].cost_micros].map(Number),expected:[listCost(model,u1),listCost(model,u2)].map(x=>x*1e6)};};
+check(R5,'1h (unset): breakpoint ttl 1h, write at 2x, a repeat reads the cache',async l=>{const r=await ttl(l,on);assert.deepEqual((r.b1.system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'1h'});
+ assert.ok(r.u1.cache_creation.ephemeral_1h_input_tokens>0);assert.ok(r.second.result.usage.cachedTokens>0);r.costs.forEach((c,i)=>near(c,r.expected[i],.01,i?'read':'write'));return `wrote ${r.u1.cache_creation.ephemeral_1h_input_tokens} (1h), read ${r.u2.cache_read_input_tokens}; cost_micros ${r.costs.join(', ')} vs list ${r.expected.map(Math.round).join(', ')}`;});
+check(R5,'5m: breakpoint ttl 5m, write at 1.25x, a repeat reads the cache',async l=>{const r=await ttl(l,{...on,CLAUDE_CACHE_TTL:'5m'});assert.deepEqual((r.b1.system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'5m'});
+ assert.ok(r.u1.cache_creation.ephemeral_5m_input_tokens>0);assert.ok(r.second.result.usage.cachedTokens>0);r.costs.forEach((c,i)=>near(c,r.expected[i],.01,i?'read':'write'));return `wrote ${r.u1.cache_creation.ephemeral_5m_input_tokens} (5m), read ${r.u2.cache_read_input_tokens}; cost_micros ${r.costs.join(', ')} vs list ${r.expected.map(Math.round).join(', ')}`;});
+check(R5,'off: no breakpoint, nothing cached',async l=>{const r=await ttl(l,{...on,CLAUDE_CACHE_TTL:'off'});assert.equal((r.b1.system as {cache_control?:unknown}[])[0].cache_control,undefined);assert.equal(r.second.result.usage.cachedTokens,0);r.costs.forEach((c,i)=>near(c,r.expected[i],.01,'uncached'));return `no cache_control; cachedTokens 0; cost_micros ${r.costs.join(', ')}`;});
+check(R5,'unknown value: logged, 1h used',async l=>{const w=await l.boot({...on,CLAUDE_CACHE_TTL:'2h'});const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');assert.deepEqual((l.bodies()[0].system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'1h'});assert.match(await logs(w,/CLAUDE_CACHE_TTL "2h" is not 1h, 5m or off/),/CLAUDE_CACHE_TTL "2h" is not 1h, 5m or off/);return 'logged; breakpoint ttl 1h';});
+check(R5,'no breakpoint on vision or the rescue',async l=>{const w=await l.boot(rescue);const p=await person(w,{tier:'latte',account:true});l.play([{text:seenOnImage},{text:invalidIr},{text:ir}]);ok(await draw(w,p,{image}),'claude-compact');
+ const [v,,r]=l.bodies(),system=(b:Body)=>Array.isArray(b.system)?b.system:[];assert.ok(Array.isArray(v.messages[0].content)&&v.messages[0].content.some(c=>c.type==='image'));assert.ok(system(v).every(s=>!s.cache_control),'vision');assert.equal(r.model,'claude-sonnet-5-5');assert.ok(system(r).every(s=>!s.cache_control),'rescue');
+ return `vision body: no cache_control; rescue (${r.model}) body: no cache_control`;});
+check(R5,'Sonnet lead: a cache read is priced at list',async l=>{const r=await ttl(l,{...on,CLAUDE_MODEL:'claude-sonnet-5-5'},'claude-sonnet-5-5');assert.ok(r.u2.cache_read_input_tokens>0);near(r.costs[0],r.expected[0],.01,'Sonnet write');near(r.costs[1],r.expected[1],.01,`Sonnet repeat reading ${r.u2.cache_read_input_tokens} cached tokens (list $0.20/MTok)`);return `cost_micros ${r.costs.join(', ')} vs list ${r.expected.map(Math.round).join(', ')}`;});
+
+const R6=row('CLAUDE_VISION');
+check(R6,'on (default): Claude reads the picture',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:seenOnImage},{text:imageIr}]);const d=await draw(w,p,{image});ok(d,'claude-compact');assert.equal(d.result.vision.model,'claude-haiku-5-5');assert.equal(w.count(A),2);assert.equal(w.count(O),0);return `vision ${d.result.vision.model}; ${calls(w)}`;});
+check(R6,'off: Luna reads the picture, Claude extracts',async l=>{const w=await l.boot({...on,CLAUDE_VISION:'off'});const p=await person(w);l.play([{text:imageIr}]);const d=await draw(w,p,{image});ok(d,'claude-compact');assert.equal(d.result.vision.model,'gpt-6-luna');assert.equal(w.count(A),1);assert.equal(w.count(O),1);return `vision ${d.result.vision.model}; ${calls(w)}`;});
+// A 529 is retried once by the SDK before it counts as a failure.
+for(const [name,scenes] of [['529',[{status:529,type:'overloaded_error'},{status:529,type:'overloaded_error'}]],['refusal',[{text:'',stop:'refusal'}]]] as [string,Scene[]][])check(R6,`on, Claude vision fails (${name}): Luna reads it, once`,async l=>{const w=await l.boot(on);const p=await person(w);l.play([...scenes,{text:imageIr}]);const d=await draw(w,p,{image});ok(d,'claude-compact');
+ assert.equal(d.result.vision.model,'gpt-6-luna');assert.equal(w.count(O),1,'Luna read it once');assert.match(await logs(w,/vision fell back to luna vision/),/vision fell back to luna vision/);return `vision ${d.result.vision.model}; ${calls(w)}`;});
+
+const R7=row('Claude fault matrix');
+const faults:[string,Scene[],string,number][]=[['400',[{status:400,type:'invalid_request_error',message:'mock: messages: bad shape'}],'bad_request',1],['401',[{status:401,type:'authentication_error'}],'auth',1],['402',[{status:402,type:'billing_error'}],'billing',1],
+ ['429',[{status:429,type:'rate_limit_error',headers:{'retry-after':'30'}}],'rate_limited',1],['500',[{status:500,type:'api_error'}],'server_error',2],['529',[{status:529,type:'overloaded_error'}],'overloaded',2],
+ ['mid-stream error',[{text:ir,midError:'overloaded_error'}],'overloaded',1],['refusal',[{text:'',stop:'refusal'}],'refusal',1],['max_tokens',[{text:ir.slice(0,200),stop:'max_tokens',output:'max'}],'max_tokens',1],
+ ['timeout (60 s per call)',[{text:ir,delayMs:61000}],'timeout',1],['invalid output (after the repair)',[{text:invalidIr},{text:invalidIr}],'invalid',2]];
+for(const [name,scenes,reason,claudeCalls] of faults)check(R7,name,async l=>{const w=await l.boot(on);const p=await person(w);l.play(scenes);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
+ ok(d,'luna-typesafe',true);assert.equal(w.count(O),1,'Luna answered once');assert.equal(w.count(A),claudeCalls,'Claude calls');assert.equal(await fell(w),reason,'reason logged');
+ const [j]=await jobs(w,p.wallet);assert.deepEqual([j.status,j.provider,j.model],['complete','claude','gpt-6-luna']);assert.equal(before-await credits(w,p.wallet),1,'charged one credit');
+ assert.equal(Number(j.primary_micros??0)+Number(j.rescue_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');return `fell back to luna-typesafe {"reason":"${reason}"}; ${calls(w)}; ${d.ms} ms; one credit; job claude → gpt-6-luna`;});
+check(R7,'client abort mid-stream: releases the credit, calls nothing more',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir,delayMs:300}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc},{leave:true});
+ assert.ok(d.builds.length>=1);assert.equal(w.count(O),0,'no Luna after the visitor left');assert.equal(w.count(A),1);const [j]=await jobs(w,p.wallet);assert.deepEqual([j.status,j.error],['failed','cancelled']);assert.equal(await credits(w,p.wallet),before,'credit released');
+ return `left after ${d.builds.length} build event(s): ${calls(w)}; job failed/cancelled; credits ${before} → ${await credits(w,p.wallet)}`;});
+
+const R8=row('ANTHROPIC_API_KEY');
+check(R8,'set: Claude answers',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');assert.equal(l.bodies().length,1);return calls(w);});
+check(R8,'unset: Luna only, logged',async l=>{const w=await l.boot({...on,ANTHROPIC_API_KEY:''});const p=await person(w);ok(await draw(w,p,{document:doc}),'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/ANTHROPIC_API_KEY is not set/),/ANTHROPIC_API_KEY is not set/);return calls(w);});
+check(R8,'invalid: one 401, then Luna and an alert; the key never logged',async l=>{const key=`sk-ant-invalid-${crypto.randomUUID()}`;const w=await l.boot({...on,ANTHROPIC_API_KEY:key});const p=await person(w);l.play([{status:401,type:'authentication_error',message:'invalid x-api-key'}]);
+ ok(await draw(w,p,{document:doc}),'luna-typesafe',true);assert.equal(w.count(A),1);assert.match(await logs(w,/provider_account[\s\S]*provider: 'anthropic'[\s\S]*reason: 'auth'/),/provider_account[\s\S]*provider: 'anthropic'[\s\S]*reason: 'auth'/);assert.ok(!w.logs().includes(key)&&!w.logs().includes(key.slice(-12)),'the key appears in the logs');
+ assert.equal(l.bodies().length,1);return `${calls(w)}; provider_account alert (anthropic, auth); key absent from ${w.logs().length} bytes of logs`;});
+check(R8,'ANTHROPIC_BASE_URL (gateway): calls go there, not to the API host',async l=>{const w=await l.boot({...on,ANTHROPIC_BASE_URL:l.claude.baseURL});const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');assert.equal(w.count(A),0);assert.equal(l.bodies().length,1);return `the mock at ANTHROPIC_BASE_URL took 1 request; api.anthropic.com 0`;});
+
+const R9=row('OPENAI_API_KEY (Luna)');
+check(R9,'set: Luna answers',async l=>{const w=await l.boot();const p=await person(w);ok(await draw(w,p,{document:doc}),'luna-typesafe');return calls(w);});
+check(R9,'unset: generation off (also with Claude on)',async l=>{const w=await l.boot({...on,OPENAI_API_KEY:''});const p=await person(w);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});assert.equal(d.status,503);assert.equal((await me(w)).body.enabled,false);assert.equal(w.count(A)+w.count(O),0);assert.equal(await credits(w,p.wallet),before);return `POST /api/generate ${d.status} "${d.result.error}"; /api/me enabled false`;});
+check(R9,'Luna down: Claude still works',async l=>{const w=await l.boot(on,{mocks:{luna:()=>Response.json({error:{message:'mock down'}},{status:500})}});const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');assert.equal(w.count(O),0);return calls(w);});
+check(R9,'both down: 503, credit untouched',async l=>{const w=await l.boot(on,{mocks:{luna:()=>Response.json({error:{message:'mock down'}},{status:500})}});const p=await person(w);l.play([{status:529,type:'overloaded_error'}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
+ assert.equal(d.result.code,'unavailable',JSON.stringify(d.result));assert.equal(await credits(w,p.wallet),before);const [j]=await jobs(w,p.wallet);assert.equal(j.status,'failed');return `result ${d.result.code} ("${d.result.error}"); ${calls(w)}; credits ${before} → ${await credits(w,p.wallet)}; job ${j.status}/${j.error}`;});
+
+const R10=row('EXTRACTOR, TYPESAFE_API_KEY');
+check(R10,'legacy (default): full graph leads, compact backs it',async l=>{const w=await l.boot({},{mocks:{luna:b=>b.stream?lunaSse(ir):lunaJson('{"nodes":[]}')}});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-compact',true);return `invalid full graph → ${d.result.provider}; ${calls(w)}`;});
+check(R10,'compact: compact leads, full graph backs it',async l=>{const w=await l.boot({EXTRACTOR:'compact'},{mocks:{luna:b=>b.stream?lunaSse(invalidIr):luna(b)}});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe',true);return `invalid compact → ${d.result.provider}; ${calls(w)}`;});
+for(const [x,provider] of [['legacy','luna-typesafe'],['compact','luna-compact']])check(R10,`${x} behind Claude: a Claude failure falls back to ${provider}`,async l=>{const w=await l.boot({...on,EXTRACTOR:x});const p=await person(w);l.play([{status:529,type:'overloaded_error'}]);ok(await draw(w,p,{document:doc}),provider,true);return calls(w);});
+check(R10,'TypeSafe up: verifies',async l=>{const w=await l.boot({TYPESAFE_API_KEY:'ts-matrix-key'},{mocks:{luna:b=>luna(b,{graphJson:withRegion})}});const p=await person(w);ok(await draw(w,p,{document:doc}),'luna-typesafe');assert.ok(w.count(T)>=1);assert.doesNotMatch(w.logs(),/verification_skipped/);return `TypeSafe ${w.count(T)} call(s); ${calls(w)}`;});
+check(R10,'TypeSafe down: reported as skipped, the diagram draws, no second extraction',async l=>{const w=await l.boot({TYPESAFE_API_KEY:'ts-matrix-key'},{mocks:{luna:b=>luna(b,{graphJson:withRegion}),typesafe:()=>new Response('{"error":"down"}',{status:500})}});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');
+ assert.match(await logs(w,/verification_skipped/),/verification_skipped/);assert.equal(w.count(O),1);assert.equal((await jobs(w,p.wallet))[0].status,'complete');return `verification_skipped logged; TypeSafe ${w.count(T)} (one retry); ${calls(w)}; job complete`;});
+check(R10,'TypeSafe hanging: answered without it',async l=>{const w=await l.boot({TYPESAFE_API_KEY:'ts-matrix-key'},{mocks:{luna:b=>luna(b,{graphJson:withRegion}),typesafe:async()=>{await sleep(40000);return Response.json({});}}});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.ok(d.ms<25000,`${d.ms} ms`);assert.equal(w.count(O),1);return `${d.ms} ms with TypeSafe hanging; ${calls(w)}`;});
+check(R10,'TypeSafe unset: never called',async l=>{const w=await l.boot({},{mocks:{luna:b=>luna(b,{graphJson:withRegion})}});const p=await person(w);ok(await draw(w,p,{document:doc}),'luna-typesafe');assert.equal(w.count(T),0);return `TypeSafe 0 calls; ${calls(w)}`;});
+
+const R11=row('Budget caps');
+// Every model answers at its maximum output: the picture read, an invalid extraction, its repair (or the rescue), then Luna.
+const worst=async(l:Lane,vars:Record<string,string>,tier?:'latte'|'affogato')=>{const w=await l.boot({...vars,TYPESAFE_API_KEY:'ts-matrix-key'},{mocks:{luna:b=>luna(b,{graphJson:withRegion,usage:{input_tokens:Math.ceil(JSON.stringify(b).length/3),output_tokens:b.max_output_tokens??32000}})}});
+ const p=await person(w,{tier,account:!!tier});l.play([{text:seenOnImage,output:'max'},{text:invalidIr,output:'max'},{text:invalidIr,output:'max'}]);const d=await draw(w,p,{image});const [j]=await jobs(w,p.wallet);return {w,d,j,models:l.bodies().map(b=>`${b.model.replace('claude-','')}:${b.max_tokens}`)};};
+for(const [tier,cap] of [[undefined,.05],['latte',.08],['affogato',.08]] as const)check(R11,`${tier??'espresso'}: $${cap} a credit holds for the worst chain at maximum output`,async l=>{const {w,d,j,models}=await worst(l,rescue,tier);
+ if(d.result.budget)assert.equal(d.result.budget.capUsd,cap);assert.ok(Number(j.cost_micros)>0);assert.ok(Number(j.cost_micros)<=cap*1e6,`spent ${j.cost_micros} micros against a ${cap*1e6} cap`);
+ return `${models.join(' → ')} → Luna ${w.count(O)} (max output): cost_micros ${j.cost_micros} ≤ ${cap*1e6}; job ${j.status}${j.error?`/${j.error}`:''}`;});
+for(const [v,cap] of [['0.02',.02],['1',.05],['abc',.05]] as const)check(R11,`GENERATION_BUDGET_USD=${v}: cap ${cap} (it can only lower the plan's)`,async l=>{const w=await l.boot({...on,GENERATION_BUDGET_USD:v});const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(d.result.budget.capUsd,cap);return `budget.capUsd ${d.result.budget.capUsd}`;});
+
+const R12=row('GENERATIONS_PAUSED (kill switch)');
+for(const [value,tier,paused] of [['unset',undefined,false],['free',undefined,true],['free','latte',false],['true',undefined,true],['true','latte',true]] as const)check(R12,`${value} (${tier??'espresso'}): ${paused?'503 paused, no charge':'draws'}`,async l=>{
+ const w=await l.boot({...on,...value==='unset'?{}:{GENERATIONS_PAUSED:value}});const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
+ if(!paused){ok(d,'claude-compact');return `draws; ${calls(w)}`;}
+ refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return `503 paused before Turnstile or reservation; credits ${before} → ${await credits(w,p.wallet)}; ${calls(w)}`;});
+same(R12,'true: instant imports still draw (Chromium)','Browser pass (Chromium)',/instant imports/);
+
+const R13=row('PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)');
+const sales=async(l:Lane,vars:Record<string,string>,clock=0,persist?:string,fresh=true,mock=dodoMock())=>({w:await l.boot({...dodoVars(mock),...vars},{clock,persist,fresh,mocks:{dodo:mock}}),mock});
+check(R13,'CHECKOUT_ENABLED=true: a new checkout opens',async l=>{const {w,mock}=await sales(l,{CHECKOUT_ENABLED:'true'});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
+ assert.equal(r.status,200,JSON.stringify(r.body));assert.match(r.body.url,/^https:\/\/test\.checkout\.dodopayments\.com\//);assert.equal(mock.calls.filter(c=>c.path==='/checkouts').length,1);assert.equal((await me(w,p)).body.checkout,true);return `checkout ${new URL(r.body.url).host}; /api/me checkout true`;});
+check(R13,'PAYMENTS_ENABLED=true (older name): sales open',async l=>{const {w}=await sales(l,{PAYMENTS_ENABLED:'true'});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});assert.equal(r.status,200);return 'checkout opens';});
+check(R13,'off (CHECKOUT_ENABLED and PAYMENTS_ENABLED false; SALES_OPEN set has no effect): no new checkout',async l=>{const {w,mock}=await sales(l,{CHECKOUT_ENABLED:'false',PAYMENTS_ENABLED:'false',SALES_OPEN:'true'});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
+ assert.equal(r.status,503);assert.equal(mock.calls.length,0,'Dodo not called');assert.equal((await me(w,p)).body.checkout,false);return `POST /api/subscribe ${r.status} "${r.body.error}"; Dodo 0 calls; SALES_OPEN is not read (the switch is CHECKOUT_ENABLED)`;});
+check(R13,'off: webhooks, renewals, the portal and the return page keep working',async l=>{const dir=`${OUT}/state/sales-off`;rmSync(dir,{recursive:true,force:true});const mock=dodoMock(),vars={CHECKOUT_ENABLED:'false',PAYMENTS_ENABLED:'false'};
+ let {w}=await sales(l,vars,0,dir,true,mock);const p=await person(w,{account:true,credits:0});const t0=w.now(),{sub}=mock.pay({account:p.account!,product:'pdt_lm',at:t0});
+ const h=await hook(w,'subscription.active',{subscription_id:sub});assert.equal(h.status,200,JSON.stringify(h.body));let m=(await me(w,p)).body;assert.deepEqual([m.plan,m.balance,m.checkout],['latte',40,false]);
+ const portal=await api(w,'/api/billing',{body:{},cookie:p.cookie});assert.equal(portal.status,200);assert.match(portal.body.url,/^https:\/\//);
+ const sync=await api(w,'/api/billing/sync',{body:{subscription_id:sub},cookie:p.cookie});assert.deepEqual([sync.status,sync.body.plan],[200,'latte']);
+ const clock=addMonths(t0,1)+DAY-t0;({w}=await sales(l,vars,clock,dir,false,mock));const pay=mock.renew(sub,w.now());const r=await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:pay});assert.equal(r.status,200);
+ m=(await me(w,p)).body;assert.equal(m.plan,'latte');assert.equal(m.balance,80,'the renewed month was granted, with last month carried');return `webhook ${h.status}; plan latte (checkout false); portal ${portal.status}; return-page sync ${sync.status}; renewal webhook ${r.status} a month on: balance ${m.balance}`;});
+check(R13,'PAYMENTS off: the studio is fully open (5 tabs)',async l=>{const w=await l.boot({},{mocks:{luna:slow(3000)}});const p=await person(w,{credits:9});const all=await Promise.all(Array.from({length:6},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc}))));
+ const codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,5,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);assert.equal((await me(w,p)).body.checkout,false);return `6 at once on Espresso with sales off: ${codes.join(', ')}`;});
+
+const R14=row('Dodo environment and products');
+const cfg=(f:string)=>JSON.parse(readFileSync(f,'utf8')) as {vars:Record<string,string>};
+check(R14,'config: production is live_mode',async()=>{assert.equal(cfg('config/production.json').vars.DODO_PAYMENTS_ENVIRONMENT,'live_mode');return 'config/production.json DODO_PAYMENTS_ENVIRONMENT=live_mode';});
+check(R14,'config: staging is test_mode',async()=>{const v=cfg('config/staging.json').vars;assert.equal(v.DODO_PAYMENTS_ENVIRONMENT,'test_mode',`config/staging.json DODO_PAYMENTS_ENVIRONMENT=${v.DODO_PAYMENTS_ENVIRONMENT} (PAYMENTS_ENABLED=${v.PAYMENTS_ENABLED})`);return 'test_mode';});
+check(R14,'config: no product id shared by production and staging',async()=>{const ids=(v:Record<string,string>)=>Object.entries(v).filter(([k])=>k.startsWith('DODO_PRODUCT_')).flatMap(([,x])=>x.split(',').map(s=>s.trim()));const prod=new Set(ids(cfg('config/production.json').vars)),shared=ids(cfg('config/staging.json').vars).filter(x=>prod.has(x));
+ assert.deepEqual(shared,[],`${shared.length} of staging's product ids are production's live ids: ${shared.join(', ')}`);return 'none shared';});
+for(const mode of ['test_mode','live_mode'])check(R14,`${mode}: the Worker calls ${mode==='live_mode'?'live':'test'}.dodopayments.com`,async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock),DODO_PAYMENTS_ENVIRONMENT:mode,CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock}});const p=await person(w,{account:true});
+ const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});assert.equal(r.status,200,JSON.stringify(r.body));assert.deepEqual([...new Set(mock.calls.map(c=>c.host))],[mode==='live_mode'?'live.dodopayments.com':'test.dodopayments.com']);return `Dodo host ${mock.calls[0].host}; checkout ${new URL(r.body.url).host}`;});
+check(R14,'one id: checkout sells it',async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock),CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock}});const p=await person(w,{account:true});await api(w,'/api/subscribe',{body:{tier:'affogato',interval:'year'},cookie:p.cookie});
+ assert.equal((mock.calls[0].body as {product_cart:{product_id:string}[]}).product_cart[0].product_id,'pdt_ay');return 'product_cart pdt_ay';});
+check(R14,'comma list: the first id sells, a founding id keeps its tier',async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock,{...PRODUCTS,DODO_PRODUCT_LATTE_MONTHLY:'pdt_lm, pdt_lm_founding'}),CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock}});const p=await person(w,{account:true});
+ await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});assert.equal((mock.calls[0].body as {product_cart:{product_id:string}[]}).product_cart[0].product_id,'pdt_lm');
+ const q=await person(w,{account:true,credits:0}),{sub}=mock.pay({account:q.account!,product:'pdt_lm_founding'});assert.equal((await hook(w,'subscription.active',{subscription_id:sub})).status,200);const m=(await me(w,q)).body;assert.deepEqual([m.plan,m.interval],['latte','month']);return `checkout pdt_lm; a pdt_lm_founding subscription is ${m.plan} ${m.interval}`;});
+check(R14,'a product missing: sales stay closed',async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock,{...PRODUCTS,DODO_PRODUCT_AFFOGATO_ANNUAL:''}),CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock}});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
+ assert.equal(r.status,503);assert.equal((await me(w,p)).body.checkout,false);assert.equal(mock.calls.length,0);return `/api/subscribe ${r.status}; checkout false`;});
+
+const R15=row('Dodo lifecycle');
+/** A Latte (or other) subscriber made the way production makes one: checkout, payment, then Dodo's webhook. */
+const subscribed=async(w:Worker,mock:DodoMock,product='pdt_lm',p?:Person)=>{p??=await person(w,{account:true,credits:0});const r=await api(w,'/api/subscribe',{body:{tier:/^pdt_a/.test(product)?'affogato':'latte',interval:/y$/.test(product)?'year':'month'},cookie:p.cookie});assert.equal(r.status,200,JSON.stringify(r.body));
+ const session=[...mock.checkouts.keys()].at(-1)!,paid=mock.pay({account:p.account!,product,session,at:w.now()});const h=await hook(w,'subscription.active',{subscription_id:paid.sub});assert.equal(h.status,200,JSON.stringify(h.body));
+ // Back on the site from checkout: the return page reads the plan.
+ assert.equal((await api(w,'/api/billing/sync',{body:{subscription_id:paid.sub},cookie:p.cookie})).status,200);await me(w,p);return {p,...paid};};
+const life=async(l:Lane,name:string)=>{const dir=`${OUT}/state/${name}`;rmSync(dir,{recursive:true,force:true});const mock=dodoMock(),vars={...dodoVars(mock),CHECKOUT_ENABLED:'true'};
+ const at=async(clock:number,fresh=false)=>l.boot(vars,{clock,persist:dir,fresh,mocks:{dodo:mock}});return {mock,at,first:await at(0,true)};};
+const subRows=async(w:Worker,account:string)=>(await w.db.prepare('SELECT id,tier,status,paid_until FROM subscriptions WHERE account_id=?').bind(account).all<{id:string;tier:string;status:string;paid_until:number}>()).results;
+check(R15,'purchase: checkout, payment, webhook',async l=>{const {first:w,mock}=await life(l,'purchase');const {p,sub}=await subscribed(w,mock);const m=(await me(w,p)).body;assert.deepEqual([m.plan,m.balance],['latte',40]);return `${sub}: plan ${m.plan}, ${m.balance} credits`;});
+check(R15,'renewal: the next month is granted',async l=>{const {first,mock,at}=await life(l,'renewal');let w=first;const {p,sub}=await subscribed(w,mock),t0=w.now();w=await at(addMonths(t0,1)+DAY-t0);const pay=mock.renew(sub,w.now());
+ const r=await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:pay});assert.equal(r.status,200);const [s]=await subRows(w,p.account!);assert.ok(s.paid_until>w.now(),'paid_until moved on');const m=(await me(w,p)).body;assert.deepEqual([m.plan,m.balance],['latte',80]);
+ assert.ok((await grants(w,p.wallet)).some(g=>g.payment_id===`sub:${sub}:1:latte`));return `a month on: webhook ${r.status}, paid until ${new Date(s.paid_until).toISOString().slice(0,10)}, grant sub:…:1:latte, balance ${m.balance}`;});
+check(R15,'on_hold: a failed renewal grants nothing, Billing stays',async l=>{const {first,mock,at}=await life(l,'onhold');let w=first;const {p,sub}=await subscribed(w,mock),t0=w.now();w=await at(addMonths(t0,1)+DAY-t0);mock.set(sub,{status:'on_hold'});
+ const r=await hook(w,'subscription.on_hold',{subscription_id:sub});assert.equal(r.status,200);const m=(await me(w,p)).body;assert.ok(!(await grants(w,p.wallet)).some(g=>g.payment_id.startsWith(`sub:${sub}:1:`)),'no grant for the unpaid month');
+ assert.deepEqual([m.paymentIssue,m.billing],['on_hold',true]);const portal=await api(w,'/api/billing',{body:{},cookie:p.cookie});assert.equal(portal.status,200);return `plan ${m.plan}, paymentIssue ${m.paymentIssue}, no month-2 grant, balance ${m.balance} (last month's carried); portal ${portal.status}`;});
+check(R15,'cancel: the plan runs to the end of the period, then Espresso',async l=>{const {first,mock,at}=await life(l,'cancel');let w=first;const {p,sub}=await subscribed(w,mock),t0=w.now();mock.set(sub,{status:'cancelled'});assert.equal((await hook(w,'subscription.cancelled',{subscription_id:sub})).status,200);
+ let m=(await me(w,p)).body;assert.equal(m.plan,'latte');w=await at(addMonths(t0,1)+DAY-t0);m=(await me(w,p)).body;assert.equal(m.plan,'espresso');assert.equal(m.balance,3+40,'last month carried, plus this month free');return `after the webhook: latte; a month on: ${m.plan} with ${m.balance} credits`;});
+check(R15,'refund (full): downgrades without a lock',async l=>{const {first:w,mock}=await life(l,'refund');const {p,payment}=await subscribed(w,mock);await draw(w,p,{document:doc},{token:''});mock.payments.get(payment)!.refund_status='full';
+ const r=await hook(w,'refund.succeeded',{payment_id:payment});assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.revoked,true);const m=(await me(w,p)).body;assert.deepEqual([m.plan,m.held],['espresso',false]);
+ const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');const portal=await api(w,'/api/billing',{body:{},cookie:p.cookie});assert.equal(portal.status,200);return `revoked; plan ${m.plan}, held ${m.held}, balance ${m.balance} (free monthly); draws (${d.result.provider}); portal ${portal.status}`;});
+check(R15,'refund (partial): changes nothing',async l=>{const {first:w,mock}=await life(l,'partial');const {p,payment}=await subscribed(w,mock);mock.payments.get(payment)!.refund_status='partial';const r=await hook(w,'refund.succeeded',{payment_id:payment});
+ assert.equal(r.body.refunded,'partial');const m=(await me(w,p)).body;assert.deepEqual([m.plan,m.balance],['latte',40]);return `plan ${m.plan}, ${m.balance} credits`;});
+check(R15,'dispute: opened holds spending, won releases it, lost ends the period',async l=>{const {first:w,mock}=await life(l,'dispute');const {p,payment}=await subscribed(w,mock);mock.payments.get(payment)!.disputes=[{dispute_status:'dispute_opened'}];
+ assert.equal((await hook(w,'dispute.opened',{payment_id:payment})).body.held,true);let m=(await me(w,p)).body;assert.equal(m.held,true);const held=await draw(w,p,{document:doc});assert.equal(held.status,403);
+ mock.payments.get(payment)!.disputes=[{dispute_status:'dispute_won'}];assert.equal((await hook(w,'dispute.won',{payment_id:payment})).body.released,true);m=(await me(w,p)).body;assert.deepEqual([m.held,m.plan],[false,'latte']);ok(await draw(w,p,{document:doc}),'luna-typesafe');
+ mock.payments.get(payment)!.disputes=[{dispute_status:'dispute_lost'}];const lost=await hook(w,'dispute.lost',{payment_id:payment});assert.equal(lost.body.revoked,true);m=(await me(w,p)).body;assert.deepEqual([m.held,m.plan],[false,'espresso']);
+ return `opened: held, POST /api/generate ${held.status}; won: released, draws; lost: revoked, plan ${m.plan}, held ${m.held}`;});
+check(R15,'upgrade: change-plan with the quote, exactly one subscription after',async l=>{const {first:w,mock}=await life(l,'upgrade');const {p,sub}=await subscribed(w,mock);const quote=await api(w,'/api/subscribe',{body:{tier:'affogato',interval:'month'},cookie:p.cookie});
+ assert.equal(quote.status,200,JSON.stringify(quote.body));assert.ok(Number.isInteger(quote.body.confirm?.amount)&&quote.body.confirm.amount>0,JSON.stringify(quote.body));assert.equal(mock.subs.get(sub)!.product_id,'pdt_lm','nothing changed before confirm');
+ const done=await api(w,'/api/subscribe',{body:{tier:'affogato',interval:'month',confirm:true},cookie:p.cookie});assert.equal(done.status,200,JSON.stringify(done.body));assert.equal(done.body.changed?.tier,'affogato');
+ const rows=await subRows(w,p.account!),m=(await me(w,p)).body;assert.equal(rows.length,1);assert.equal(mock.subs.size,1);assert.equal(mock.calls.filter(c=>c.path==='/checkouts').length,1,'no second checkout');assert.equal(m.plan,'affogato');
+ const change=mock.calls.find(c=>c.path.endsWith('/change-plan'))!.body as {proration_billing_mode:string;on_payment_failure:string};assert.deepEqual([change.proration_billing_mode,change.on_payment_failure],['prorated_immediately_keep_cycle','prevent_change']);
+ return `quote ${quote.body.confirm.amount} ${quote.body.confirm.currency}; confirm → ${done.body.changed.tier}; ${rows.length} subscription (Dodo ${mock.subs.size}); balance ${m.balance}`;});
+check(R15,'duplicate: a second purchase is refused, a repeated webhook changes nothing',async l=>{const {first:w,mock}=await life(l,'duplicate');const {p,sub}=await subscribed(w,mock);const again=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
+ assert.equal(again.status,409);const id=`evt_${crypto.randomUUID()}`,h1=await hook(w,'subscription.active',{subscription_id:sub},{id}),h2=await hook(w,'subscription.active',{subscription_id:sub},{id});assert.deepEqual([h1.status,h2.status],[200,200]);
+ const m=(await me(w,p)).body;assert.equal((await subRows(w,p.account!)).length,1);assert.equal(m.balance,40);assert.equal(mock.calls.filter(c=>c.path==='/checkouts').length,1);return `second checkout ${again.status} "${again.body.error}"; the same delivery twice: ${h1.status}, ${h2.status}; 1 subscription, ${m.balance} credits`;});
+check(R15,'a forged webhook is refused',async l=>{const {first:w,mock}=await life(l,'forged');const {sub}=mock.pay({account:'nobody',product:'pdt_lm'});const r=await hook(w,'subscription.active',{subscription_id:sub},{secret:`whsec_${Buffer.from(crypto.randomUUID()).toString('base64')}`});assert.equal(r.status,401);assert.match(await logs(w,/dodo_webhook_rejected/),/dodo_webhook_rejected/);return `401; dodo_webhook_rejected logged`;});
+
+const R16=row('Turnstile');
+const human=async(l:Lane,token:string)=>{const w=await l.boot(on);const p=await person(w,{account:true});l.play([{text:ir}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc},{token});return {w,p,d,before,after:await credits(w,p.wallet),reserved:(await jobs(w,p.wallet)).length};};
+check(R16,'valid: draws',async l=>{const {w,d}=await human(l,'pass:generate');ok(d,'claude-compact');assert.equal(w.count(S),1);return `siteverify ${w.count(S)}; ${calls(w)}`;});
+for(const [name,token] of [['missing',''],['failing','fail'],['mismatched hostname','host:generate'],['mismatched action','pass:github'],['timeout (siteverify does not answer)','hang']])check(R16,`${name}: 403 before any reservation or model call`,async l=>{const {w,d,before,after,reserved}=await human(l,token);
+ assert.equal(d.status,403,`answered ${d.status} ${d.result.code??''} ${d.result.provider??''}${/turnstile_unavailable/.test(w.logs())?' (turnstile_unavailable logged: runtime.ts humanCheck lets the request through when siteverify cannot be reached)':''}`);assert.equal(d.result.code,'challenge_required');
+ assert.equal(reserved,0);assert.equal(after,before);assert.equal(w.count(A)+w.count(O),0);return `403 challenge_required; siteverify ${w.count(S)}; 0 jobs; credits unchanged; ${calls(w)}`;});
+
+const R17=row('Sign-in methods');
+const people={gh:{github:4242,email:'shared@example.test',name:'Gita'},gg:{google:'118000000000000000001',email:'shared@example.test',name:'Gita'},other:{github:5151,email:'other@example.test'}};
+const signin={GITHUB_CLIENT_ID:'gh-client',GITHUB_CLIENT_SECRET:'gh-secret',GOOGLE_CLIENT_ID:'gg-client',GOOGLE_CLIENT_SECRET:'gg-secret',RESEND_API_KEY:'re-matrix-key',EMAIL_FROM:'Archie <hi@example.test>'};
+const jar=(h:Headers)=>h.getSetCookie().map(c=>c.split(';')[0].trim()).filter(c=>/=./.test(c)).join('; ');
+/** One OAuth round trip as the browser makes it: start, the provider sends the code back, the callback signs in. */
+const oauth=async(w:Worker,provider:'github'|'google',code:string,cookie='')=>{const start=await api(w,`/api/auth/${provider}`,{cookie});const to=new URL(start.headers.get('location')||'');assert.equal(start.status,302);
+ assert.equal(to.hostname,provider==='github'?'github.com':'accounts.google.com',`started at ${to.href}`);const state=to.searchParams.get('state')!,c=[cookie,jar(start.headers)].filter(Boolean).join('; ');
+ const back=await api(w,`/api/auth/${provider}/callback?code=${code}&state=${state}`,{cookie:c});assert.equal(back.status,302);assert.match(back.headers.get('location')||'',/signed_in=(new|back)/,back.headers.get('location')||'');
+ const wallet=jar(back.headers).split('; ').find(x=>x.startsWith('aa-wallet-local='))!;return {cookie:wallet,location:back.headers.get('location')!};};
+check(R17,'all off: none listed, the routes refuse',async l=>{const w=await l.boot();const m=(await me(w)).body;assert.deepEqual(m.signIn,{google:false,github:false,email:false});const gh=await api(w,'/api/auth/github');assert.match(gh.headers.get('location')||'',/signin_error=github_unavailable/);
+ const email=await api(w,'/api/auth/email',{body:{action:'send',email:'a@example.test',token:'pass:signin'}});assert.equal(email.status,503);return `signIn ${JSON.stringify(m.signIn)}; GitHub → ${gh.headers.get('location')}; email ${email.status}`;});
+for(const only of ['github','google','email'] as const)check(R17,`only ${only} on: only ${only} listed`,async l=>{const vars:Record<string,string>=only==='github'?{GITHUB_CLIENT_ID:'x',GITHUB_CLIENT_SECRET:'y'}:only==='google'?{GOOGLE_CLIENT_ID:'x',GOOGLE_CLIENT_SECRET:'y'}:{RESEND_API_KEY:'x',EMAIL_FROM:'a@example.test'};const w=await l.boot(vars);
+ const m=(await me(w)).body;assert.deepEqual(m.signIn,{google:only==='google',github:only==='github',email:only==='email'});return JSON.stringify(m.signIn);});
+check(R17,'GitHub round trip',async l=>{const w=await l.boot(signin,{mocks:{people}});const r=await oauth(w,'github','gh');const m=(await me(w,{cookie:r.cookie})).body;assert.deepEqual([m.signedIn,m.account.github,m.account.email],[true,true,'shared@example.test']);return `${r.location}; signed in, bonus ${m.account.bonus}, balance ${m.balance}`;});
+check(R17,'Google round trip',async l=>{const w=await l.boot(signin,{mocks:{people}});const r=await oauth(w,'google','gg');const m=(await me(w,{cookie:r.cookie})).body;assert.deepEqual([m.signedIn,m.account.email],[true,'shared@example.test']);return `${r.location}; signed in, balance ${m.balance}`;});
+check(R17,'email link round trip (Turnstile on the send)',async l=>{const w=await l.boot(signin);const bare=await api(w,'/api/auth/email',{body:{action:'send',email:'mail@example.test',token:''}});assert.equal(bare.status,403);
+ const sent=await api(w,'/api/auth/email',{body:{action:'send',email:'mail@example.test',token:'pass:signin'}});assert.equal(sent.status,200,JSON.stringify(sent.body));const link=new URL(w.mocks.emails[0].text.match(/https?:\/\/\S+/)![0]);
+ const verify=await api(w,'/api/auth/email',{body:{action:'verify',token:link.searchParams.get('signin')}});assert.equal(verify.status,200);const cookie=jar(verify.headers);const m=(await me(w,{cookie})).body;assert.deepEqual([m.signedIn,m.account.email],[true,'mail@example.test']);
+ const reuse=await api(w,'/api/auth/email',{body:{action:'verify',token:link.searchParams.get('signin')}});assert.equal(reuse.status,400);return `no token ${bare.status}; link ${link.pathname}${link.search.replace(/=[a-f0-9]+/,'=…')}${link.hash}; verified; reused link ${reuse.status}`;});
+same(R17,'only enabled buttons show (Chromium)','Browser pass (Chromium)',/only enabled sign-in buttons/);
+same(R17,'a pasted document survives every round trip (Chromium)','Browser pass (Chromium)',/pasted document survives/);
+
+const R18=row('GITHUB_TOKEN');
+const repo=(r:Answer)=>`${r.status} "${r.body.error??'ok'}"`;type Answer=Awaited<ReturnType<typeof api>>;
+check(R18,'unset: no Authorization header',async l=>{const w=await l.boot();const r=await api(w,'/api/github',{body:{url:'github.com/octocat/Hello-World'},token:'pass:github'});assert.equal(r.status,200);assert.ok(w.calls.filter(c=>c.host==='api.github.com').every(c=>c.auth===null));return `imported; ${w.count('api.github.com')} API calls, none with a token`;});
+check(R18,'set: Bearer token to api.github.com only',async l=>{const w=await l.boot({GITHUB_TOKEN:'ghp_matrix'});const r=await api(w,'/api/github',{body:{url:'github.com/octocat/Hello-World'},token:'pass:github'});assert.equal(r.status,200);
+ assert.ok(w.calls.filter(c=>c.host==='api.github.com').every(c=>c.auth==='Bearer ghp_matrix'));assert.ok(w.calls.filter(c=>c.host==='raw.githubusercontent.com').every(c=>c.auth===null));return 'api.github.com: Bearer; raw.githubusercontent.com: none';});
+for(const token of ['unset','set'])check(R18,`${token}: a rate limit reads as "try later", distinct from "repository not found"`,async l=>{const reset=Math.floor(Date.now()/1000)+600;let answer=()=>new Response('{"message":"API rate limit exceeded"}',{status:403,headers:{'x-ratelimit-remaining':'0','x-ratelimit-reset':String(reset)}});
+ const w=await l.boot(token==='set'?{GITHUB_TOKEN:'ghp_matrix'}:{},{mocks:{github:(_r,url)=>url.hostname==='api.github.com'?answer():new Response('404',{status:404})}});const limited=await api(w,'/api/github',{body:{url:'github.com/octocat/Hello-World'},token:'pass:github'});
+ answer=()=>new Response('{}',{status:429,headers:{'retry-after':'60'}});const secondary=await api(w,'/api/github',{body:{url:'github.com/octocat/Hello-World'}});answer=()=>Response.json({message:'Not Found'},{status:404});const gone=await api(w,'/api/github',{body:{url:'github.com/octocat/Nope'}});
+ assert.equal(limited.status,429);assert.match(limited.body.error,/about 10 minutes/);assert.equal(secondary.status,429);assert.equal(gone.status,404);assert.match(gone.body.error,/Repository not found/);assert.notEqual(limited.body.error,gone.body.error);return `rate limit ${repo(limited)}; secondary ${repo(secondary)}; not found ${repo(gone)}`;});
+
+const R19=row('Admin, rate limits, analytics');
+const adminRoutes=['/api/admin/overview','/api/admin/users','/api/admin/shares'];
+check(R19,'ADMIN_EMAILS match: 200',async l=>{const w=await l.boot({ADMIN_EMAILS:'Boss@Example.test, other@example.test'});const p=await person(w,{account:true,email:'boss@example.test'});const r=await Promise.all(adminRoutes.map(x=>api(w,x,{cookie:p.cookie})));assert.deepEqual(r.map(x=>x.status),[200,200,200]);return adminRoutes.map((x,i)=>`${x} ${r[i].status}`).join(', ');});
+check(R19,'ADMIN_GITHUB_IDS match: 200',async l=>{const w=await l.boot({...signin,ADMIN_GITHUB_IDS:'4242'},{mocks:{people}});const r=await oauth(w,'github','gh');const o=await api(w,'/api/admin/overview',{cookie:r.cookie});assert.equal(o.status,200);return `/api/admin/overview ${o.status}`;});
+check(R19,'no match, or signed out: 404',async l=>{const w=await l.boot({ADMIN_EMAILS:'boss@example.test'});const p=await person(w,{account:true});const r=await Promise.all([...adminRoutes.map(x=>api(w,x,{cookie:p.cookie})),...adminRoutes.map(x=>api(w,x))]);
+ assert.deepEqual(r.map(x=>x.status),[404,404,404,404,404,404]);const page=await api(w,'/admin',{cookie:p.cookie});return `signed-in non-admin and anonymous: ${r.map(x=>x.status).join(',')}; /admin page shell ${page.status} (holds no data)`;});
+check(R19,'RATE_LIMIT_SECRET unset: 503',async l=>{const w=await l.boot({RATE_LIMIT_SECRET:''});const p=await person(w);const d=await draw(w,p,{document:doc});assert.equal(d.status,503);const g=await api(w,'/api/github',{body:{url:'github.com/a/b'},token:'pass:github'});assert.equal(g.status,503);return `generate ${d.status}, github ${g.status}`;});
+check(R19,'CF_ANALYTICS_TOKEN unset: the tile says not connected',async l=>{const w=await l.boot({ADMIN_EMAILS:'boss@example.test'});const p=await person(w,{account:true,email:'boss@example.test'});const o=await api(w,'/api/admin/overview',{cookie:p.cookie});assert.equal(o.status,200);assert.deepEqual(o.body.cloudflare,{connected:false});return JSON.stringify(o.body.cloudflare);});
+check(R19,'CF_ANALYTICS_TOKEN set, Cloudflare failing: reported, never an error',async l=>{const w=await l.boot({ADMIN_EMAILS:'boss@example.test',CF_ANALYTICS_TOKEN:'cf-matrix',CF_ACCOUNT_ID:'acct',CF_WORKER_NAME:'archie-anie'});const p=await person(w,{account:true,email:'boss@example.test'});const o=await api(w,'/api/admin/overview',{cookie:p.cookie});
+ assert.equal(o.status,200);assert.equal(o.body.cloudflare.connected,true);assert.equal(typeof o.body.cloudflare.error,'string');return `200; cloudflare ${JSON.stringify(o.body.cloudflare)}`;});
+check(R19,'default profile: 30 accounts behind one network each draw',async l=>{const w=await l.boot();const ip='203.0.113.30',all=await Promise.all(Array.from({length:30},async(_,i)=>{await sleep(i*40);const p=await person(w,{account:true});return draw(w,p,{document:doc},{ip});}));
+ const codes=all.map(d=>d.result.code??(d.result.error?d.status:'ok'));assert.deepEqual(codes.filter(c=>c!=='ok'),[],codes.join(','));return `30 of 30 drew from ${ip} (the per-network generate limit is 30 per 10 minutes, so a 31st is refused)`;});
+notApplicable(R19,'classroom profile (P5)','The classroom rate-limit profile is Phase 5 work and does not exist: no setting selects a profile (ipLimit allows 30 generations per network per 10 minutes for everyone).');
+
+const R20=row('SOUND_SOURCE');
+const story=readFileSync('dist/client/sfx/story.mp3');
+check(R20,'synth (default): the raw sprite is not served',async l=>{const w=await l.boot();const r=await fetch(`${w.origin}/sfx/story.mp3`);assert.equal(r.status,404);await r.arrayBuffer();return `/sfx/story.mp3 ${r.status}`;});
+check(R20,'licensed: the sprite is served',async l=>{const w=await l.boot({SOUND_SOURCE:'licensed'});const r=await fetch(`${w.origin}/sfx/story.mp3`);assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),story);return `/sfx/story.mp3 ${r.status}, ${story.length} bytes, ${r.headers.get('content-type')}`;});
+same(R20,'synth: an MP4 export carries the synthesized track (Chromium)','Browser pass (Chromium)',/synthesized track/);
+
+const R21=row('EXPLAIN, DEPICT, EXPLAINERS');
+notApplicable(R21,'off, staff, beta, on','None of these flags exists yet (Phase 2-6 features): the Worker reads no EXPLAIN, DEPICT or EXPLAINERS setting and has no lesson, depiction or explainer route.');
+
+const R22=row('Plan gates');
+check(R22,'credits: Espresso 3 a month with a verified account, none without one',async l=>{const w=await l.boot();const p=await person(w,{account:true,credits:0}),q=await person(w,{credits:0});const [mp,mq]=[(await me(w,p)).body,(await me(w,q)).body];
+ assert.equal(mp.balance,3);assert.equal(mq.balance,0);const g=(await grants(w,p.wallet))[0];assert.equal(g.payment_id,`free:${p.account}:${month(w.now())}`);return `account ${mp.balance} (${g.payment_id.replace(p.account!,'<account>')}), wallet without an account ${mq.balance}`;});
+for(const [tier,n] of [['latte',40],['affogato',150]] as const)check(R22,`credits: ${tier} ${n} a month, replacing the free ones`,async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock),CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock}});const {p}=await subscribed(w,mock,tier==='latte'?'pdt_lm':'pdt_am');const m=(await me(w,p)).body;assert.equal(m.balance,n);assert.equal(m.entitlements.credits,n);return `balance ${m.balance}, no free grant`;});
+check(R22,'founding: 10 credits for 90 days, on top of the cap',async l=>{const dir=`${OUT}/state/founding`;rmSync(dir,{recursive:true,force:true});const at=(clock:number,fresh=false)=>l.boot(signin,{clock,persist:dir,fresh,mocks:{people}});
+ let w=await at(0,true);const r=await oauth(w,'github','gh'),wallet=(await w.db.prepare("SELECT wallet_id FROM accounts WHERE github_id='4242'").first<{wallet_id:string}>())!.wallet_id;const m=(await me(w,{cookie:r.cookie})).body;
+ const bonus=(await grants(w,wallet)).find(g=>g.source==='bonus')!;assert.equal(bonus.credits,10);assert.equal(bonus.expires-bonus.created_at,90*DAY);assert.equal(m.balance,13,'3 free + 10 founding');
+ const fix=async(clock:number)=>{w=await at(clock);return (await me(w,{cookie:r.cookie})).body;};
+ const d89=await fix(89*DAY),d91=await fix(91*DAY);assert.equal(d89.balance,13);assert.equal(d91.balance,3,'founding credits lapsed at 90 days');return `granted 10 expiring +90 d; day 0 ${m.balance}, day 89 ${d89.balance}, day 91 ${d91.balance}`;});
+const roll=async(l:Lane,name:string,first:string,later:string[])=>{const dir=`${OUT}/state/${name}`;rmSync(dir,{recursive:true,force:true});const mock=dodoMock(),vars={...dodoVars(mock),CHECKOUT_ENABLED:'true'};
+ let w=await l.boot(vars,{persist:dir,mocks:{dodo:mock}});const {p,sub}=await subscribed(w,mock,first),t0=w.now(),seen=[(await me(w,p)).body.balance];
+ for(const [i,product] of later.entries()){w=await l.boot(vars,{clock:addMonths(t0,i+1)+DAY-t0,persist:dir,fresh:false,mocks:{dodo:mock}});
+  mock.set(sub,{product_id:product});const pay=mock.renew(sub,w.now());assert.equal((await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:pay})).status,200);seen.push((await me(w,p)).body.balance);}
+ return seen;};
+for(const [tier,product,cap] of [['latte','pdt_lm',80],['affogato','pdt_am',300]] as const)check(R22,`rollover: ${tier} caps at ${cap}`,async l=>{const seen=await roll(l,`roll-${tier}`,product,[product,product,product]);assert.deepEqual(seen,[cap/2,cap,cap,cap]);return `balance by month, nothing spent: ${seen.join(' → ')}`;});
+check(R22,'rollover: a month the customer never opened still carries over',async l=>{const dir=`${OUT}/state/roll-skip`;rmSync(dir,{recursive:true,force:true});const mock=dodoMock(),vars={...dodoVars(mock),CHECKOUT_ENABLED:'true'};
+ let w=await l.boot(vars,{persist:dir,mocks:{dodo:mock}});const {p,sub}=await subscribed(w,mock),t0=w.now();
+ // Month 2 renews (the webhook arrives) but nobody opens the site; month 3 they come back.
+ for(const k of [1,2]){w=await l.boot(vars,{clock:addMonths(t0,k)+DAY-t0,persist:dir,fresh:false,mocks:{dodo:mock}});const pay=mock.renew(sub,w.now());assert.equal((await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:pay})).status,200);}
+ const m=(await me(w,p)).body,g=(await grants(w,p.wallet)).filter(x=>x.source==='subscription').map(x=>x.payment_id.split(':')[2]);
+ assert.equal(m.balance,80,`month 3 balance ${m.balance}: month grants issued ${g.join(',')} (month 2's 40 was never issued, so it could not carry over)`);return `balance ${m.balance}`;});
+check(R22,'rollover: Affogato moving to Latte at renewal keeps 80',async l=>{const seen=await roll(l,'roll-down','pdt_am',['pdt_lm']);assert.deepEqual(seen,[150,80]);return `${seen.join(' → ')} (150 carried, trimmed to 40, plus Latte's 40)`;});
+for(const [tier,cap] of [[undefined,.05],['latte',.08],['affogato',.08]] as const)check(R22,`quality ladder: ${tier??'espresso'} $${cap} a credit`,async l=>{const w=await l.boot(on);const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(d.result.budget.capUsd,cap);return `budget.capUsd ${d.result.budget.capUsd}`;});
+same(R22,'quality ladder: Sonnet rescue 0 / 1 / 1 within $0 / $0.50 / $1.50 a month','CLAUDE_ESCALATION_MODEL',/./);
+for(const [tier,fair] of [[undefined,10],['latte',100],['affogato',300]] as const)check(R22,`fair use: ${tier??'espresso'} ${fair} a day`,async l=>{const w=await l.boot();const p=await person(w,{tier,account:!!tier,credits:5});await seedJobs(w,p.wallet,fair-1,sinceMidnight(w));
+ ok(await draw(w,p,{document:doc}),'luna-typesafe');const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});refused(d,429,'fair_use');assert.equal(await credits(w,p.wallet),before);return `the ${fair}th of the day drew, the ${fair+1}th: 429 fair_use, credits unchanged`;});
+check(R22,'pools: a paid request reserves while 1,000 free jobs saturate the free pool',async l=>{const w=await l.boot();const free=await Promise.all(Array.from({length:220},()=>person(w,{credits:5,source:'bonus'})));let drawn=0,taken=0;const errors:string[]=[];
+ // A connection the local server drops under the burst is sent again with the same request ID: a replay, never a second charge.
+ const once=async(p:Person,o:{ip:string;token:string;requestId:string})=>{for(let t=0;;t++){try{return await draw(w,p,{document:doc},o);}catch(e){if(t>=2)throw e;await sleep(500);}}};
+ // Free wallets draw until the pool stops them; a few more are in flight when it fills, and the cap holds them out.
+ await Promise.all(Array.from({length:12},async()=>{for(;taken<free.length&&drawn<1000;){const i=taken++;for(let k=0;k<5&&drawn<1000;k++){const d=await once(free[i],{ip:`10.9.${i>>8}.${i&255}`,token:k?'':'pass:generate',requestId:crypto.randomUUID()});if(d.result.error)errors.push(String(d.result.code));else drawn++;}}}));
+ // The pool is read just before each insert, so drawings in flight as it fills can pass it by a few (ledger.ts: a safety
+ // limit, not a ledger); at most the 12 in flight, and every one of them is counted.
+ const load=(await w.db.prepare("SELECT COALESCE(SUM(count),0) AS n FROM limits WHERE key LIKE 'load:free:%'").first<{n:number}>())!.n,odd=errors.filter(c=>c!=='daily_limit');
+ assert.ok(drawn>=1000&&drawn<=1012,`${drawn} drew; refusals ${errors.join(',')}`);assert.equal(load,drawn);
+ const late=await person(w,{credits:5,source:'bonus'}),full=await draw(w,late,{document:doc},{ip:'10.9.200.1'});refused(full,503,'daily_limit');
+ const paying=await person(w,{credits:5,source:'subscription'}),paid=await draw(w,paying,{document:doc},{ip:'10.9.200.2'});ok(paid,'luna-typesafe');return `${drawn} free drawings against the 1,000 cap (free pool counter ${load}${drawn>1000?`: ${drawn-1000} in flight as it filled got through`:''}; ${errors.length-odd.length} more refused daily_limit${odd.length?`; ${odd.length} failed on their own and gave their place back: ${odd.join(',')}`:''}); the next free one: 503 daily_limit; a paid one: drawn`;});
+check(R22,'breaker: free monthly credits pause at $60, paid never wait',async l=>{const w=await l.boot();await w.db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,60000000,?)').bind(`spend:free:${month(w.now())}`,Math.floor(w.now()/1000)+86400).run();
+ const p=await person(w,{source:'free',account:true}),d=await draw(w,p,{document:doc});refused(d,503,'free_paused');assert.equal(w.count(O),0);const q=await person(w,{source:'subscription'});ok(await draw(w,q,{document:doc}),'luna-typesafe');return `free: 503 free_paused ("${d.result.error}"); paid draws`;});
+check(R22,'breaker: founding credits pause at $100 on Espresso only',async l=>{const w=await l.boot();await w.db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,100000000,?)').bind(`spend:founding:${month(w.now())}`,Math.floor(w.now()/1000)+86400).run();
+ const e=await person(w,{source:'bonus',credits:10}),d=await draw(w,e,{document:doc});refused(d,503,'free_paused');assert.match(d.result.error,/90 days keep running/);
+ const p=await person(w,{source:'bonus',credits:10,tier:'latte',grantExpires:w.now()+5*DAY});const ok2=await draw(w,p,{document:doc});ok(ok2,'luna-typesafe');const [j]=await jobs(w,p.wallet);assert.equal(j.grant_id,`bonus:${p.wallet}`);return `Espresso: 503 free_paused; Latte: drew from its founding grant`;});
+for(const [tier,n] of [[undefined,1],['latte',3],['affogato',5]] as const)check(R22,`tabs: ${tier??'espresso'} draws ${n} at once, the next is refused`,async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock),CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock,luna:slow(3000)}});const p=await person(w,{tier,account:!!tier,credits:9});
+ const all=await Promise.all(Array.from({length:n+1},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc})))),codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,n,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);
+ assert.equal((await me(w,p)).body.entitlements.parallel,n);return `${n+1} at once: ${codes.join(', ')}`;});
+same(R22,'tabs: 5 when payments are not ready','PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)',/5 tabs/);
+same(R22,'tabs: the next tab locks with an upgrade prompt (Chromium)','Browser pass (Chromium)',/upgrade dialog/);
+check(R22,'editing: Espresso view-only, paid plans full',async l=>{const w=await l.boot();const r=await Promise.all([undefined,'latte','affogato'].map(async t=>(await me(w,await person(w,{tier:t as 'latte',account:true}))).body.entitlements.edit));assert.deepEqual(r,[false,true,true]);return `entitlements.edit ${r.join('/')} from /api/me`;});
+same(R22,'editing: the studio gates Espresso and lets Latte edit (Chromium)','Browser pass (Chromium)',/editing/);
+const pngFile=(()=>{const crc=(b:Buffer)=>{let c=0xffffffff;for(const n of b){c^=n;for(let i=0;i<8;i++)c=c&1?0xedb88320^(c>>>1):c>>>1;}return (c^0xffffffff)>>>0;};const chunk=(type:string,data:Buffer)=>{const t=Buffer.from(type),len=Buffer.alloc(4),sum=Buffer.alloc(4);len.writeUInt32BE(data.length);sum.writeUInt32BE(crc(Buffer.concat([t,data])));return Buffer.concat([len,t,data,sum]);};
+ const head=Buffer.alloc(13);head.writeUInt32BE(1200);head.writeUInt32BE(627,4);head[8]=8;head[9]=2;const pixels=Buffer.alloc((1200*3+1)*627,240);for(let i=0;i<627;i++)pixels[i*(1200*3+1)]=0;
+ return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',deflateSync(pixels)),chunk('IEND',Buffer.alloc(0))]);})();
+check(R22,'badge: Espresso shares carry it, paid shares, embeds and README images do not',async l=>{const w=await l.boot();const p=project(sample),body={publish:true,project:p,routes:edgeRoutes(p.architecture,p.positions),preview:`data:image/png;base64,${pngFile.toString('base64')}`};const seen:string[]=[];
+ for(const tier of [undefined,'latte','affogato'] as const){const who=await person(w,{tier,account:true});const r=await api(w,'/api/shares',{body,cookie:who.cookie,ip:`192.0.2.${seen.length+1}`});assert.equal(r.status,201,JSON.stringify(r.body));
+  const pages=await Promise.all([`/s/${r.body.id}`,`/e/${r.body.id}`,`/s/${r.body.id}/animated.svg`].map(async x=>(await fetch(w.origin+x)).text()));const marked=pages.map(t=>t.includes('Made with'));assert.deepEqual(marked,tier?[false,false,false]:[true,true,true],`${tier??'espresso'}: page, embed, README`);seen.push(`${tier??'espresso'} ${marked.map(Number).join('')}`);}
+ return `"Made with" on page/embed/README: ${seen.join('; ')}`;});
+
+const R23=row('Instant imports');
+same(R23,'9 formats draw with 0 calls to /api/generate while paused (Chromium)','Browser pass (Chromium)',/instant imports/);
+
+// --- recommendation §11 (the Phase 0 gate) and Phase 1 exit criterion 5 ----------------------------------------------
+const X=row('Recommendation §11: inputs, plans and assertions');
+check(X,'inputs: README from GitHub, drawn by Claude',async l=>{const w=await l.boot(on);const p=await person(w);const g=await api(w,'/api/github',{body:{url:'github.com/octocat/Hello-World'},token:'pass:github'});assert.equal(g.status,200);l.play([{text:ir}]);const d=await draw(w,p,{document:g.body.document});ok(d,'claude-compact');return `README ${String(g.body.document).length} chars → ${d.result.provider}; ${calls(w)}`;});
+check(X,'plans: anonymous cannot spend',async l=>{const w=await l.boot(on);const d=await draw(w,{cookie:''},{document:doc});assert.equal(d.status,401);assert.equal(w.count(A)+w.count(O),0);return `401 "${d.result.error}"`;});
+check(X,'plans: Espresso draws from founding, then free monthly credits',async l=>{const w=await l.boot();const end=Date.UTC(new Date(w.now()).getUTCFullYear(),new Date(w.now()).getUTCMonth()+1,1),p=await person(w,{source:'bonus',credits:1,account:true,grantExpires:Math.min(w.now()+5*DAY,end-3600000)});ok(await draw(w,p,{document:doc}),'luna-typesafe');ok(await draw(w,p,{document:doc},{token:''}),'luna-typesafe');
+ const used=(await jobs(w,p.wallet)).map(j=>j.grant_id?.split(':')[0]);assert.deepEqual(used,['free','bonus']);return `grants used, oldest first: ${used.reverse().join(' → ')}`;});
+check(X,'assertions: the provider label is recorded on each job, and cost_micros is within 5% of the usage math',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');const [u]=l.usage(),[cj]=await jobs(w,p.wallet);
+ const w2=await l.boot();const q=await person(w2);ok(await draw(w2,q,{document:doc}),'luna-typesafe');const [lj]=await jobs(w2,q.wallet);
+ near(Number(cj.cost_micros),listCost('claude-haiku-5-5',u)*1e6,.05,'Claude');near(Number(lj.cost_micros),lunaCost({input_tokens:3000,input_tokens_details:{cached_tokens:2000},output_tokens:800})*1e6,.05,'Luna');assert.deepEqual([cj.provider,lj.provider],['claude','luna']);
+ return `claude job ${cj.cost_micros} µ$ (list ${Math.round(listCost('claude-haiku-5-5',u)*1e6)}), luna job ${lj.cost_micros} µ$`;});
+// About 20,000 tokens of input: Haiku's first attempt fits $0.005, its repair no longer does.
+const bigDoc=`${doc}\n${Array.from({length:1400},(_,i)=>`Step ${i}: the API service writes order ${i} to Postgres.`).join('\n')}`.slice(0,40000);
+check(X,'assertions: nothing is spent after a BudgetExceeded',async l=>{const w=await l.boot({...on,GENERATION_BUDGET_USD:'0.005'});const p=await person(w);l.play([{text:invalidIr,output:'max'},{text:ir}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:bigDoc});
+ assert.ok(d.result.error,`${d.result.provider}`);assert.equal(w.count(O),0,'no Luna after the budget stopped it');assert.equal(l.bodies().length,1,'no repair');assert.match(await logs(w,/generation_failed[\s\S]*name: 'BudgetExceeded'/),/generation_failed[\s\S]*name: 'BudgetExceeded'/);assert.equal(await credits(w,p.wallet),before);const [j]=await jobs(w,p.wallet);assert.ok(Number(j.cost_micros)>0);
+ return `Haiku spent ${j.cost_micros} µ$ then the repair did not fit: ${d.result.code}; ${calls(w)}; credit released`;});
+check(X,'assertions: the credit is refunded on every failure path',async l=>{const seen:string[]=[];const down=()=>Response.json({error:{message:'mock down'}},{status:500});
+ const paths:[string,Record<string,string>,Scene[],Partial<{luna:(b:LunaBody)=>Response|Promise<Response>}>,Record<string,unknown>,boolean][]=[['both providers down',on,[{status:529,type:'overloaded_error'}],{luna:down},{document:doc},false],
+  ['Claude and Luna both invalid',on,[{text:invalidIr},{text:invalidIr}],{luna:b=>luna(b,{graphJson:'{"nodes":[]}'})},{document:doc},false],['OpenAI out of credit',{},[],{luna:()=>Response.json({error:{code:'insufficient_quota',message:'quota'}},{status:429})},{document:doc},false],
+  ['a picture that is not a diagram',{},[],{luna:b=>luna(b,{seen:'NO DIAGRAM FOUND'})},{image},false],['the visitor leaves mid-draw',on,[{text:ir,delayMs:300}],{},{document:doc},true]];
+ for(const [name,vars,scenes,mocks,body,leave] of paths){const w=await l.boot(vars,{mocks});const p=await person(w);l.play(scenes);const before=await credits(w,p.wallet),d=await draw(w,p,body,{leave});const [j]=await jobs(w,p.wallet);
+  assert.equal(j?.status,'failed',`${name}: ${JSON.stringify(d.result).slice(0,200)}`);assert.equal(await credits(w,p.wallet),before,`${name}: credit kept`);seen.push(`${name}: ${leave?'left':d.result.code} (${j.error})`);}
+ return `credits unchanged on ${seen.join('; ')}`;});
+same(X,'assertions: the per-credit cap holds across attempts','Budget caps',/worst chain/);
+check(X,'assertions: free credits once per account per month, across two identities',async l=>{const dir=`${OUT}/state/free-month`;rmSync(dir,{recursive:true,force:true});const at=(clock:number,fresh=false)=>l.boot(signin,{clock,persist:dir,fresh,mocks:{people}});
+ let w=await at(0,true);const a=await oauth(w,'github','gh'),b=await oauth(w,'google','gg');const wallet=(await w.db.prepare("SELECT wallet_id FROM accounts WHERE github_id='4242' AND google_id IS NOT NULL").first<{wallet_id:string}>())?.wallet_id;assert.ok(wallet,'Google linked to the GitHub account');
+ await Promise.all([a,b,a,b,a,b,a,b].map(x=>me(w,x)));let free=(await grants(w,wallet)).filter(g=>g.source==='free');assert.equal(free.length,1,'one grant for both identities and 8 racing reads');
+ const t0=w.now();w=await at(addMonths(Date.UTC(new Date(t0).getUTCFullYear(),new Date(t0).getUTCMonth(),1),1)+DAY-t0);
+ await Promise.all([a,b].map(x=>me(w,x)));free=(await grants(w,wallet)).filter(g=>g.source==='free');assert.equal(free.length,2);const m=(await me(w,a)).body;assert.equal(m.balance,13,'3 this month + 10 founding');
+ return `GitHub and Google (same verified email) share one account: ${free.map(g=>g.payment_id.split(':').pop()).join(', ')}; balance next month ${m.balance}`;});
+same(X,'assertions: the bonus expires at 90 days','Plan gates',/^founding:/);
+same(X,'assertions: rollover caps at 2x the allowance','Plan gates',/rollover: (latte|affogato) caps/);
+same(X,'assertions: upgrades go through changePlan and never open a second subscription','Dodo lifecycle',/upgrade/);
+same(X,'Luna faults: ok, down','OPENAI_API_KEY (Luna)',/./);
+same(X,'plans: Affogato with the Sonnet cap exhausted','CLAUDE_ESCALATION_MODEL',/affogato with the month/);
+
+const P1=row('Phase 1 exit criterion 5');
+same(P1,'Sonnet is called 0 times for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);
+same(P1,'the free grant is issued once per account per month across two linked identities',X,/two identities/);
+same(P1,'rollover caps at 80 and 300','Plan gates',/rollover: (latte|affogato) caps/);
+same(P1,'a paid request reserves while 1,000 free jobs saturate the free pool','Plan gates',/1,000 free jobs/);
+same(P1,'pools, breaker, Turnstile, plan gates and Dodo states green','Plan gates',/./);same(P1,'Turnstile rows green','Turnstile',/./);same(P1,'Dodo states green','Dodo lifecycle',/./);
+
+// --- run ------------------------------------------------------------------------------------------------------------
+function clean(){const env={...process.env};for(const k of Object.keys(env))if(/KEY|TOKEN|SECRET|BUSINESS_ID|ACCOUNT_ID|CLIENT_ID|BASE_URL|^DODO_|^ANTHROPIC_|^OPENAI_|^CLOUDFLARE_|^CF_|^RESEND_|^GITHUB_|^GOOGLE_|^TYPESAFE_/.test(k))delete env[k];return env;}
+// The Worker reads process.env as a fallback for settings, so a key in this shell must never reach it.
+const scrubbed=clean();for(const k of Object.keys(process.env))if(!(k in scrubbed))delete process.env[k];process.env.WRANGLER_SEND_METRICS='false';
+mkdirSync(OUT,{recursive:true});
+const todo=checks.filter(c=>ONLY.test(`${c.row} ${c.value}`));
+const lanes:Lane[]=await Promise.all(Array.from({length:JOBS},async(_,i)=>{const claude=await anthropicMock();const l:Lane={port:PORT+i,claude,odd:[],
+ async boot(vars={},o={}){if(l.worker){l.odd.push(...l.worker.unexpected());await l.worker.dispose();l.worker=undefined;}claude.play([{text:ir}]);if(!o.persist||o.fresh!==false)claude.reset();l.worker=await boot({port:l.port,claude,vars,...o});return l.worker;},
+ play:s=>claude.play(s),bodies:()=>claude.seen.map(x=>x.body),usage:()=>claude.seen.flatMap(x=>x.usage?[x.usage]:[])};return l;}));
+let next=0;const started=Date.now();
+await Promise.all(lanes.map(async l=>{for(;next<todo.length;){const c=todo[next++],t=Date.now();l.odd=[];
+ try{const evidence=await Promise.race([c.run(l),sleep(240000).then(()=>{throw new Error('timed out after 240 s');})]);if(l.worker)l.odd.push(...l.worker.unexpected());assert.deepEqual(l.odd,[],'outbound calls to unmocked hosts');c.result='pass';c.evidence=evidence;}
+ catch(e){c.result='fail';c.evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);}
+ finally{if(l.worker){await l.worker.dispose().catch(()=>{});l.worker=undefined;}c.ms=Date.now()-t;console.log(`${c.result==='pass'?'pass':'FAIL'}  ${c.row} | ${c.value} (${(c.ms/1000).toFixed(1)} s)${c.result==='pass'?'':`\n      ${c.evidence}`}`);}}}));
+for(const l of lanes)l.claude.close();
+// The browser pass: its own Worker and Chromium, after the API checks.
+let browser:{name:string;result:Result;evidence:string}[]=[];
+if(!process.argv.includes('--no-browser')&&ONLY.test('Browser pass (Chromium)')){const run=spawnSync(process.execPath,['--import','tsx','scripts/check-switches-browser.mjs','--port',String(PORT+JOBS),'--out',OUT,...process.argv.includes('--shots')?['--shots',arg('--shots','')]:[]],{stdio:'inherit',env:clean()});
+ try{browser=JSON.parse(readFileSync(`${OUT}/browser.json`,'utf8'));}catch{browser=[{name:'browser pass',result:'fail',evidence:`check-switches-browser exited ${run.status} without results`}];}}
+const BROWSER='Browser pass (Chromium)';order.push(BROWSER);
+const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.map(c=>({row:c.row,value:c.value,result:c.result!,evidence:c.evidence!})),...browser.map(b=>({row:BROWSER,value:b.name,result:b.result,evidence:b.evidence}))];
+for(const s of links){const from=table.filter(t=>t.row===s.from&&s.fromValue.test(t.value));table.push({row:s.row,value:s.value,result:!from.length?'not-run':from.some(t=>t.result==='fail')?'fail':from.every(t=>t.result==='pass')?'pass':'not-run',evidence:from.length?`as ${s.from}: ${from.map(t=>`${t.value} (${t.result})`).join('; ')}`.slice(0,600):`${s.from} did not run`});}
+for(const a of absent)table.push({row:a.row,value:a.values,result:'not-applicable',evidence:a.reason});
+const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='not-applicable')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});
+const build=readFileSync('dist/server/BUILD_ID','utf8').trim();
+writeFileSync(`${OUT}/matrix.json`,JSON.stringify({build,at:new Date().toISOString(),seconds:Math.round((Date.now()-started)/1000),rows},null,1));
+console.log('\n'+rows.map(r=>`${r.result.padEnd(14)} ${r.row}  (${r.values.filter(v=>v.result==='pass').length}/${r.values.length} values pass)`).join('\n'));
+const failed=table.filter(t=>t.result==='fail');
+console.log(`\n${failed.length?'FAIL':'PASS'}: ${table.filter(t=>t.result==='pass').length} values pass, ${failed.length} fail, ${table.filter(t=>t.result==='not-run').length} not run, ${table.filter(t=>t.result==='not-applicable').length} not applicable, across ${rows.length} rows, in ${Math.round((Date.now()-started)/1000)} s on build ${build}. Table: ${OUT}/matrix.json`);
+process.exit(failed.length||!existsSync(`${OUT}/matrix.json`)?1:0);

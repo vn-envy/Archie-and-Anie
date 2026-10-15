@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import path from 'node:path';
+import {anthropicMock} from './anthropic-mock.ts';
+import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker.ts';
+
+/** The switch matrix's browser pass (scripts/check-switches.ts runs it after the API checks): Chromium against the
+ *  BUILT Worker on the local runtime, with the same mocks, so the studio really signs in, draws and quotes an upgrade here and
+ *  nothing reaches a provider. Turnstile's script is a stub that solves at once (siteverify is mocked on the Worker),
+ *  GitHub's and Google's consent pages answer with a code straight back to the callback, and Dodo is the in-memory
+ *  mock. Every other outside request from the page is refused and listed. Screenshots go to --shots.
+ *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> CHROME=<chromium binary> npm run -s check:switches:browser
+ *  Only Chromium is driven here; WebKit and Firefox are not claimed. */
+const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
+const PORT=Number(arg('--port','8834')),OUT=arg('--out','.wrangler/check-switches'),SHOTS=arg('--shots',`${OUT}/browser`);mkdirSync(SHOTS,{recursive:true});
+const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
+const {chromium}=require('playwright-core');
+const results=[];
+const ONLY=new RegExp(arg('--only','.'),'i');let last=null;
+/** One browser check; a failure keeps a screenshot of the page it was on. */
+const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run();results.push({name,result:'pass',evidence});console.log(`pass  browser | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`);}
+ catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);if(last)await last.screenshot({path:`${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});results.push({name,result:'fail',evidence});console.log(`FAIL  browser | ${name}\n      ${evidence}`);}};
+const fixture=f=>readFileSync(`scripts/fixtures/${f}`,'utf8');
+// The document the model mocks answer for (their lines cite it), so a drawing grounds.
+const DOC=doc;
+const MERMAID='flowchart LR\n  web[Web app] --> api[Orders API]\n  api --> db[(Orders DB)]\n  api --> queue[Event queue]\n  queue --> worker[Fulfilment worker]';
+const people={'gh-b':{github:7001,email:'ghb@example.test',name:'Gil'},'gg-b':{google:'117000000000000000002',email:'ggb@example.test',name:'Gwen'}};
+const signin={GITHUB_CLIENT_ID:'gh-client',GITHUB_CLIENT_SECRET:'gh-secret',GOOGLE_CLIENT_ID:'gg-client',GOOGLE_CLIENT_SECRET:'gg-secret',RESEND_API_KEY:'re-matrix-key',EMAIL_FROM:'Archie <hi@example.test>'};
+const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-matrix-key'};
+
+const claude=await anthropicMock();
+// No proxy and a resolver that knows only this machine: a redirect the page follows (routes do not see redirects) cannot leave it.
+const browser=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
+const outside=[],refused=[];
+/** A browser context on `w`: Turnstile solves itself, the OAuth consent pages send `code` back, everything else outside is refused. */
+async function context(w,{code='',width=1440,height=900}={}){
+ const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
+ await ctx.addInitScript(()=>{try{localStorage.setItem('aa-tour-v1','done');}catch{}});
+ await ctx.route(url=>!url.href.startsWith(w.origin),async r=>{const u=new URL(r.request().url());
+  if(u.href.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js'))return r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(el,o){setTimeout(()=>o.callback&&o.callback('pass:'+(o.action||'generate')),40);return 'w'+Math.random();},remove(){},reset(){}};"});
+  refused.push(`${r.request().method()} ${u.host}${u.pathname}`);return r.abort();});
+ // The consent page: the Worker's sign-in start sends the browser to GitHub or Google, who send `code` straight back.
+ await ctx.route(url=>/^\/api\/auth\/(github|google)$/.test(url.pathname),async r=>{const res=await r.fetch({maxRedirects:0}),to=new URL(res.headers().location||'',w.origin),provider=new URL(r.request().url()).pathname.split('/')[3];
+  if(!['github.com','accounts.google.com'].includes(to.hostname))return r.fulfill({response:res});
+  return r.fulfill({response:res,headers:{...res.headers(),location:`${w.origin}/api/auth/${provider}/callback?code=${code}&state=${to.searchParams.get('state')}`}});});
+ return ctx;
+}
+const studio=async(w,ctx)=>{const p=await ctx.newPage();last=p;const errors=[],generate=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>void d.accept());p.on('request',r=>{if(new URL(r.url()).pathname==='/api/generate')generate.push(r.method());});
+ await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});await p.waitForTimeout(500);return {p,errors,generate};};
+async function sourcePanel(p){if(await p.locator('.document-editor').isVisible().catch(()=>false))return;const bring=p.getByRole('button',{name:/Bring your architecture/});if(await bring.first().isVisible().catch(()=>false))await bring.first().click();else await p.locator('#editor-tool-source').click();await p.locator('.document-editor').waitFor();}
+const nodes=p=>p.locator('.editor-canvas svg [data-node]').count();
+const drawn=(p,n=1,timeout=60000)=>p.waitForFunction(k=>document.querySelectorAll('.editor-canvas svg [data-node]').length>=k,n,{timeout});
+const shot=async(p,name)=>{await p.screenshot({path:`${SHOTS}/${name}.png`});return `${SHOTS}/${name}.png`;};
+const cookie=async(ctx,token)=>ctx.addCookies([{name:'aa-wallet-local',value:token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+const wallet=async p=>{await p.locator('.v3-footer').getByRole('button',{name:'Your wallet'}).click();const d=p.locator('.account-dialog');await d.waitFor();await p.waitForTimeout(700);return d;};
+
+let w;const dispose=async()=>{if(w){outside.push(...w.unexpected().map(x=>`worker: ${x}`));await w.dispose();w=undefined;}};
+try{
+ // --- Worker A: everything on: Claude, the three sign-in methods, Dodo with sales open. ---------------------------
+ const mock=dodoMock();claude.play([{text:ir,delayMs:40}]);
+ w=await boot({port:PORT,claude,vars:{...on,...signin,...dodoVars(mock),CHECKOUT_ENABLED:'true'},mocks:{people,dodo:mock}});const A=w;
+ await step('signed-out pricing page',async()=>{const ctx=await context(A);const p=await ctx.newPage();await p.goto(`${A.origin}/`);await p.locator('#v3-pricing').scrollIntoViewIfNeeded();await p.waitForTimeout(900);
+  const text=await p.locator('#v3-pricing').innerText();for(const s of ['Espresso','Latte','Affogato','$12','$24'])assert.ok(text.includes(s),`pricing shows ${s}`);const a=await shot(p,'pricing-signed-out-1440');
+  const phone=await context(A,{width:390,height:844}),q=await phone.newPage();await q.goto(`${A.origin}/`);await q.locator('#v3-pricing').scrollIntoViewIfNeeded();await q.waitForTimeout(900);assert.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no sideways scroll at 390 px');const b=await shot(q,'pricing-signed-out-390');
+  await ctx.close();await phone.close();return `Espresso, Latte $12, Affogato $24 shown signed out; 390 px fits; ${a}, ${b}`;});
+ await step('only enabled sign-in buttons show (all three on)',async()=>{const ctx=await context(A);const p=await ctx.newPage();await p.goto(`${A.origin}/`);const d=await wallet(p);
+  const shown=[await d.getByRole('link',{name:'Continue with Google'}).count(),await d.getByRole('link',{name:'Continue with GitHub'}).count(),await d.getByRole('button',{name:'Email me a sign-in link'}).count()];assert.deepEqual(shown,[1,1,1]);await shot(p,'signin-all-methods-1440');await ctx.close();return 'Google, GitHub and email shown';});
+ await step('Espresso studio draw with mocked models',async()=>{const who=await person(A,{account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors,generate}=await studio(A,ctx);claude.play([{text:ir,delayMs:40}]);
+  await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await p.getByRole('button',{name:/Draw it · 1 credit/}).click();await drawn(p,5);await p.waitForTimeout(1500);const file=await shot(p,'studio-espresso-draw-1440');
+  assert.equal(claude.seen.length,1,'one Claude call');assert.equal(claude.seen[0].body.model,'claude-haiku-5-5');assert.equal(generate.length>=1,true);assert.deepEqual(errors,[]);
+  const me=(await api(A,'/api/me',{cookie:who.cookie})).body,n=await nodes(p);await ctx.close();return `${n} components drawn; Claude ${claude.seen.length} call (${claude.seen[0].body.model}); POST /api/generate ${generate.length} (Turnstile stub solved); balance ${me.balance}; ${file}`;});
+ for(const method of ['GitHub','Google','email'])await step(`pasted document survives the sign-in round trip (${method})`,async()=>{const code=method==='GitHub'?'gh-b':'gg-b';const ctx=await context(A,{code});const {p,errors}=await studio(A,ctx);claude.play([{text:ir}]);const text=`${DOC}\n\nKept across ${method} sign-in ${crypto.randomUUID().slice(0,8)}.`;
+  await sourcePanel(p);await p.locator('.document-editor').fill(text);await p.waitForTimeout(600);await p.getByRole('button',{name:'Draw it · sign in'}).click();
+  if(method==='email'){const box=p.getByLabel('Email address');await box.waitFor();await box.fill('mailb@example.test');const send=p.getByRole('button',{name:'Email me a sign-in link'});await p.waitForFunction(()=>!document.querySelector('.account-email button')?.disabled,undefined,{timeout:10000}).catch(async()=>{const seen=await p.evaluate(()=>({script:!!document.querySelector('script[data-aa-turnstile]'),turnstile:'turnstile' in window}));
+    throw new Error(`"Email me a sign-in link" stays disabled: the account dialog never rendered its Turnstile widget (script tag ${seen.script?'present':'never added'}, window.turnstile ${seen.turnstile?'set':'unset'}), so no token is set`);});await send.click();
+   await p.getByText('Check mailb@example.test for your sign-in link').waitFor();const link=A.mocks.emails.at(-1).text.match(/https?:\/\/\S+/)[0];await p.goto(link);}
+  else await p.getByRole('link',{name:`Continue with ${method}`}).click();
+  await p.waitForURL(/#studio/,{timeout:30000});await p.waitForSelector('.studio-tabs');await drawn(p,5,60000).catch(()=>{});await p.waitForTimeout(1200);
+  const signedIn=(await p.evaluate(async()=>(await (await fetch('/api/me')).json()).signedIn));assert.equal(signedIn,true,'signed in');await sourcePanel(p);const kept=await p.locator('.document-editor').inputValue();assert.equal(kept,text,'the pasted document came back');
+  const n=await nodes(p);const file=await shot(p,`signin-roundtrip-${method.toLowerCase()}-1440`);assert.deepEqual(errors,[]);await ctx.close();return `signed in by ${method}; the pasted text came back verbatim; ${n} components drawn after the return; ${file}`;});
+ await step('reload restores tabs',async()=>{const who=await person(A,{tier:'latte',account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
+  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);
+  await p.getByRole('button',{name:'New diagram tab'}).click();await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await p.waitForTimeout(1500);
+  const titles=()=>p.locator('.studio-tab-title').allInnerTexts(),before=await titles();await p.reload();await p.waitForSelector('.studio-tabs');await p.locator('.toast',{hasText:'Restored your diagrams.'}).waitFor({timeout:15000});
+  const after=await titles();assert.deepEqual(after,before);await p.locator('.document-editor').waitFor({state:'visible',timeout:5000});assert.equal(await p.locator('.document-editor').inputValue(),DOC);const file=await shot(p,'reload-restores-tabs-1440');
+  await p.locator('.studio-tab button[role=tab]').first().click();await drawn(p,5);assert.deepEqual(errors,[]);await ctx.close();return `tabs ${JSON.stringify(before)} came back in order with the pasted text and the drawn canvas; ${file}`;});
+ await step('editing: the studio gates Espresso and lets Latte edit',async()=>{const seen=[];
+  for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
+   await p.locator('[data-tour="edit"]').click();await p.waitForTimeout(1200);const prompt=await p.locator('.upg').isVisible().catch(()=>false),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed');
+   if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');}else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true');await shot(p,'editing-espresso-locked-1440');}
+   assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt, canvas unchanged':'edit mode'}`);await ctx.close();}
+  return seen.join('; ');});
+ await step('upgrade dialog shows the change-plan quote',async()=>{const who=await person(A,{account:true,credits:0});const {sub}=mock.pay({account:who.account,product:'pdt_lm'});assert.equal((await hook(A,'subscription.active',{subscription_id:sub})).status,200);
+  const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);for(let i=0;i<2;i++){await p.getByRole('button',{name:'New diagram tab'}).click();await p.waitForTimeout(300);}
+  await p.getByRole('button',{name:'Open another tab (upgrade)'}).click();const dialog=p.locator('.upg');await dialog.waitFor({timeout:10000});await p.waitForTimeout(500);await dialog.getByRole('button',{name:/Upgrade to Affogato/}).click();
+  const note=dialog.locator('.upg-note',{hasText:'is charged today'});await note.waitFor({timeout:15000});const quote=await note.innerText();const preview=mock.calls.filter(c=>c.path.endsWith('/change-plan/preview'));
+  assert.equal(preview.length,1,'Dodo previewed the change');assert.equal(mock.calls.filter(c=>c.path.endsWith('/change-plan')).length,0,'nothing changed before confirming');assert.match(quote,/\$\d+\.\d\d is charged today to the card on your Latte plan/);
+  const file=await shot(p,'upgrade-quote-1440');assert.deepEqual(errors,[]);await ctx.close();return `"${quote.replace(/\s+/g,' ').slice(0,160)}"; 1 preview, 0 changes; ${file}`;});
+ await step('account dialog shows credits and expiry',async()=>{const who=await person(A,{account:true,source:'bonus',credits:10,grantExpires:Date.now()+90*DAY});const ctx=await context(A);await cookie(ctx,who.token);const p=await ctx.newPage();await p.goto(`${A.origin}/`);const d=await wallet(p);
+  const text=(await d.innerText()).replace(/\s+/g,' '),me=(await api(A,'/api/me',{cookie:who.cookie})).body,day=new Date(me.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  assert.ok(text.includes(`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),`${text.slice(0,240)} (balance ${me.balance}, ${me.expiring} on ${day})`);const file=await shot(p,'account-credits-expiry-1440');await ctx.close();return `"${me.balance} AI diagrams · ${me.expiring} expire on ${day}"; ${file}`;});
+ await step('synth: an MP4 export carries the synthesized track',async()=>{const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
+  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(800);
+  await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.waitForTimeout(300);await p.getByText('Video · MP4 or GIF').click();await p.waitForTimeout(400);
+  const download=p.waitForEvent('download',{timeout:240000});await p.getByRole('button',{name:/^Create MP4/}).click();const d=await download;const file=`${SHOTS}/export-synth.mp4`;await d.saveAs(file);
+  const mp4=readFileSync(file),hdlr=[...mp4.toString('latin1').matchAll(/hdlr[\s\S]{8}(vide|soun)/g)].map(m=>m[1]);assert.ok(hdlr.includes('soun'),`tracks: ${hdlr.join(',')||'none found'}`);assert.ok(sprite.every(s=>s===404),`sprite answers ${sprite.join(',')}`);
+  assert.deepEqual(errors,[]);await ctx.close();return `${(mp4.length/1024).toFixed(0)} KiB MP4 with tracks ${hdlr.join(' + ')}; /sfx/story.mp3 answered ${sprite.join(',')||'not requested'}; ${file}`;});
+ await dispose();
+ // --- Worker B: GENERATIONS_PAUSED=true, GitHub sign-in only. --------------------------------------------------------
+ w=await boot({port:PORT,claude,vars:{...on,GENERATIONS_PAUSED:'true',GITHUB_CLIENT_ID:'gh-client',GITHUB_CLIENT_SECRET:'gh-secret'}});const B=w;
+ await step('only enabled sign-in buttons show (GitHub only)',async()=>{const ctx=await context(B);const p=await ctx.newPage();await p.goto(`${B.origin}/`);const d=await wallet(p);
+  const shown=[await d.getByRole('link',{name:'Continue with Google'}).count(),await d.getByRole('link',{name:'Continue with GitHub'}).count(),await d.getByLabel('Email address').count()];assert.deepEqual(shown,[0,1,0]);await shot(p,'signin-github-only-1440');await ctx.close();return 'GitHub only: no Google button, no email field';});
+ const formats=[['Mermaid','import/support.mmd'],['docker-compose','import/supabase.compose.yml'],['Kubernetes','import/guestbook.k8s.yaml'],['Terraform','import/rds-complete-postgres.main.tf'],['OpenAPI','import/swagger-petstore.openapi.yaml'],
+  ['GitHub Actions','import/vite-ci.workflow.yml'],['n8n','import/n8n-starter.workflow.json'],['Dify','import/dify.loop_contains_answer.yml'],['Archie IR',null]];
+ await step('instant imports: 9 formats draw with 0 calls to /api/generate while paused',async()=>{const seen=[];let calls=0;
+  for(const [name,file] of formats){const ctx=await context(B);const {p,errors,generate}=await studio(B,ctx);await sourcePanel(p);await p.locator('.document-editor').fill(file?fixture(file):ir);const go=p.getByRole('button',{name:/Draw it · instant, free/});await go.waitFor({timeout:10000});await go.click();
+   await drawn(p,2,60000);await p.waitForTimeout(700);const n=await nodes(p);calls+=generate.length;assert.equal(generate.length,0,`${name}: /api/generate called`);assert.deepEqual(errors,[],name);seen.push(`${name} ${n}`);await shot(p,`instant-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-paused`);await ctx.close();}
+  const ctx=await context(B);const p=await ctx.newPage();await p.goto(`${B.origin}/`);const paused=await p.evaluate(async()=>{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return {status:r.status,body:await r.json()};});await ctx.close();
+  assert.deepEqual([paused.status,paused.body.code],[503,'paused']);return `components drawn: ${seen.join(', ')}; /api/generate requests ${calls}; a direct POST answers ${paused.status} ${paused.body.code}`;});
+ await dispose();
+}finally{await dispose();await browser.close();claude.close();
+ // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.
+ results.push({name:'no request left this machine',result:outside.length?'fail':'pass',evidence:outside.length?`the Worker called unmocked hosts: ${[...new Set(outside)].join('; ')}`.slice(0,600):`the Worker reached only its mocks; the page's outside requests were stubbed (Turnstile script, OAuth consent) or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`.slice(0,400):' (none)'}`});
+ writeFileSync(`${OUT}/browser.json`,JSON.stringify(results,null,1));}
+const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in Chromium on the built Worker. Screenshots: ${SHOTS}`);
+process.exit(failed.length?1:0);

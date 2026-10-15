@@ -182,6 +182,13 @@ mock); `npm run build && npm run check:claude-worker` runs every switch end to e
 Neither runs in GitHub Actions, which runs only the type check and the security suite; run both before
 merging a change to `lib/architecture`.
 
+The whole switch matrix runs with `npm run build && npm run check:switches`: every switch and kill switch, the
+Claude fault matrix, the per-credit caps, pools, fair use and breakers, the ledger's months (on an injected clock),
+Dodo's lifecycle, Turnstile, sign-in, GitHub, admin and sound, each value on a fresh built Worker in the local runtime
+with every provider mocked, then a Chromium pass on the same Worker (`npm run check:switches:browser`, with `PW_ROOT`
+and `CHROME` naming Playwright and the browser). It writes `.wrangler/check-switches/matrix.json`; a value passes only
+when its assertion ran, and a feature that does not exist yet is listed as not applicable.
+
 ## Steps only the owner can do
 
 - **GitHub repository secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` and

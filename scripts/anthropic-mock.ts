@@ -6,30 +6,37 @@ import type {AddressInfo} from 'node:net';
  *  request plays the next scene (the last one repeats). It caches a system prefix the way the API
  *  does: the first request with a breakpoint writes it (reported by TTL in cache_creation, 5m unless
  *  the breakpoint asks for 1h), an identical later prefix reads it. It answers thinking the way each
- *  model does: a 400 for `disabled` on Sonnet 5.5, for `between_tools` on any other model, and for
- *  either at effort xhigh or max; thinking blocks come only when thinking is on. Token
+ *  model does: a 400 for `disabled` on Sonnet 5.5, for `between_tools` on any other model or with
+ *  another field beside it, and for either at effort xhigh or max; thinking blocks come only when
+ *  thinking is on. It refuses what the 5.5 models refuse: manual thinking budgets, sampling
+ *  parameters, an assistant prefill, a `fallbacks` list on Haiku and a forced tool_choice on Sonnet.
+ *  Each request's `seen` entry keeps the usage it was answered with. Token
  *  counts are characters/4, which is all a check needs. Half-way through the text a stream can
  *  send an error event (`midError`), end without its final events (`cut:'close'`), lose its
  *  connection (`cut:'destroy'`) or send an event that is not JSON (`garble`); `empty` ends a 200
  *  stream before any event, and `cut` also stops a plain JSON answer half-way. `blocks` splits the
  *  answer over several text blocks. `delayMs` waits before each streamed delta, or before a plain
- *  JSON answer. */
+ *  JSON answer. `reset` empties the cache. */
 export type Scene={text?:string;blocks?:string[];stop?:string;status?:number;type?:string;message?:string;headers?:Record<string,string>;midError?:string;cut?:'close'|'destroy';garble?:boolean;empty?:boolean;delayMs?:number;output?:number|'max'};
 export type Block={type:string;text?:string;source?:unknown;cache_control?:{type:string;ttl?:string}};
 export type Body={model:string;stream?:boolean;max_tokens:number;system?:Block[]|string;messages:{role:string;content:Block[]}[];output_config?:{effort?:string};thinking?:{type:string};[k:string]:unknown};
+export type Usage={input_tokens:number;cache_creation_input_tokens:number;cache_creation:{ephemeral_5m_input_tokens:number;ephemeral_1h_input_tokens:number};cache_read_input_tokens:number;output_tokens:number};
 
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 export async function anthropicMock(){
- const seen:{body:Body;headers:IncomingHttpHeaders}[]=[];
+ const seen:{body:Body;headers:IncomingHttpHeaders;usage?:Usage}[]=[];
  let scenes:Scene[]=[{text:''}];const cache=new Set<string>();
  const server=createServer(async(req,res)=>{
   res.on('error',()=>{});
   let raw='';for await(const c of req)raw+=c;
   if(req.method!=='POST'||req.url!=='/v1/messages'){res.writeHead(404,{'content-type':'application/json'});res.end(JSON.stringify({type:'error',error:{type:'not_found_error',message:'mock'}}));return;}
-  const body=JSON.parse(raw) as Body;seen.push({body,headers:req.headers});
-  const off=body.thinking?.type==='disabled'||body.thinking?.type==='between_tools',high=/^(xhigh|max)$/.test(body.output_config?.effort??'');
-  const refused=body.thinking?.type==='disabled'&&body.model==='claude-sonnet-5-5'?'"thinking.type.disabled" is not supported for this model. Use "thinking.type.between_tools" for the lowest thinking setting.'
-   :body.thinking?.type==='between_tools'&&body.model!=='claude-sonnet-5-5'?'"thinking.type.between_tools" is not supported for this model.':off&&high?`output_config.effort '${body.output_config?.effort}' is not supported when thinking is disabled on this model.`:'';
+  const body=JSON.parse(raw) as Body,entry:{body:Body;headers:IncomingHttpHeaders;usage?:Usage}={body,headers:req.headers};seen.push(entry);
+  const off=body.thinking?.type==='disabled'||body.thinking?.type==='between_tools',high=/^(xhigh|max)$/.test(body.output_config?.effort??''),sonnet=body.model==='claude-sonnet-5-5';
+  const refused=body.thinking?.type==='disabled'&&sonnet?'"thinking.type.disabled" is not supported for this model. Use "thinking.type.between_tools" for the lowest thinking setting.'
+   :body.thinking?.type==='between_tools'&&!sonnet?'"thinking.type.between_tools" is not supported for this model.':body.thinking?.type==='between_tools'&&Object.keys(body.thinking).length>1?'thinking: Extra inputs are not permitted.'
+   :off&&high?`output_config.effort '${body.output_config?.effort}' is not supported when thinking is disabled on this model.`:body.thinking?.type==='enabled'?'"thinking.type.enabled" is not supported for this model. Use "thinking.type.adaptive" and "output_config.effort" to control thinking behavior.'
+   :['temperature','top_p','top_k'].some(k=>k in body)?'Sampling parameters are not supported for this model.':body.messages?.at(-1)?.role==='assistant'?'This model does not support assistant message prefill. The conversation must end with a user message.'
+   :'fallbacks' in body&&!sonnet?'fallbacks: Extra inputs are not permitted.':sonnet&&/^(any|tool)$/.test((body.tool_choice as {type?:string}|undefined)?.type??'')?'tool_choice: type "tool" and "any" are not supported for this model.':'';
   if(refused){res.writeHead(400,{'content-type':'application/json'});res.end(JSON.stringify({type:'error',error:{type:'invalid_request_error',message:refused}}));return;}
   const scene=scenes.length>1?scenes.shift()!:scenes[0];
   if(scene.status){res.writeHead(scene.status,{'content-type':'application/json','request-id':'req_mock',...scene.headers});res.end(JSON.stringify({type:'error',error:{type:scene.type,message:scene.message??'mock'}}));return;}
@@ -38,7 +45,7 @@ export async function anthropicMock(){
   if(mark>=0){const prefix=JSON.stringify({model:body.model,ttl,system:system.slice(0,mark+1).map(b=>({type:b.type,text:b.text}))}),tokens=Math.ceil(prefix.length/4);if(tokens>=512){if(cache.has(prefix))reads=tokens;else{cache.add(prefix);writes=tokens;}}}
   const plain=Math.ceil(JSON.stringify(body.messages).length/4)+(mark<0?Math.ceil(JSON.stringify(body.system??'').length/4):0);
   const parts=scene.blocks??[scene.text??''],text=parts.join(''),stop=scene.stop??'end_turn',output=scene.output==='max'?body.max_tokens:scene.output??Math.ceil(text.length/4)+40;
-  const usage={input_tokens:plain,cache_creation_input_tokens:writes,cache_creation:{ephemeral_5m_input_tokens:ttl==='5m'?writes:0,ephemeral_1h_input_tokens:ttl==='1h'?writes:0},cache_read_input_tokens:reads,output_tokens:output};
+  const usage:Usage={input_tokens:plain,cache_creation_input_tokens:writes,cache_creation:{ephemeral_5m_input_tokens:ttl==='5m'?writes:0,ephemeral_1h_input_tokens:ttl==='1h'?writes:0},cache_read_input_tokens:reads,output_tokens:output};entry.usage=usage;
   const message={id:'msg_mock',type:'message',role:'assistant',model:body.model,content:parts.map(t=>({type:'text',text:t})),stop_reason:stop,stop_sequence:null,usage};
   if(!body.stream){
    if(scene.delayMs)await sleep(scene.delayMs);if(res.destroyed)return;
@@ -77,5 +84,7 @@ export async function anthropicMock(){
  await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
  return {baseURL:`http://127.0.0.1:${(server.address() as AddressInfo).port}`,seen,
   play(next:Scene[]){scenes=next;seen.length=0;},
+  /** Forgets every cached prefix, for a check that must start cold whatever ran before it. */
+  reset(){cache.clear();},
   close(){server.closeAllConnections();server.close();}};
 }
