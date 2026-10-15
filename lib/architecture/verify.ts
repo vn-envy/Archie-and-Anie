@@ -33,6 +33,20 @@ export type VerifyReport={repairs:Repair[];dropped:string[];asked:number;usage:U
 
 type Answer={choice?:string;confidence?:number};
 
+/** TypeSafe is never required (generate-luna.ts goes on unverified without it). Each call is held to
+ *  VERIFY_CALL_MS rather than a minute, and after a failure verification is skipped for VERIFY_PAUSE_MS,
+ *  so an outage costs one short wait for this isolate, not a wait on every generation. */
+export const VERIFY_CALL_MS=15000,VERIFY_PAUSE_MS=60000;
+let verifyDownUntil=0;
+export const verifierDown=()=>Date.now()<verifyDownUntil;
+export function verifierFailed(error:unknown){
+ verifyDownUntil=Date.now()+VERIFY_PAUSE_MS;
+ const status=(error as {status?:number})?.status??null,name=(error as {name?:string})?.name||'Error';
+ // An account problem (key or billing) is the owner's to fix; anything else is a passing outage.
+ if(status===401||status===402)console.error({event:'provider_account',provider:'typesafe',status});
+ else console.warn({event:'verification_skipped',provider:'typesafe',name,status,pauseMs:VERIFY_PAUSE_MS});
+}
+
 async function askJev(state:unknown,questions:Record<string,unknown>,key:string,usage:Usage,signal?:AbortSignal,budget?:SpendBudget){
  if(!Object.keys(questions).length)return {} as Record<string,Answer>;
  // Jev bills input only, so the guard needs just the input estimate; output is free.
@@ -42,13 +56,13 @@ async function askJev(state:unknown,questions:Record<string,unknown>,key:string,
  for(let transient=0;;transient++){
   response=await fetch(VERIFY_ENDPOINT,{method:'POST',
    headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},
-   body:JSON.stringify({model:VERIFY_MODEL,state,questions}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(60000)]):AbortSignal.timeout(60000)});
+   body:JSON.stringify({model:VERIFY_MODEL,state,questions}),signal:signal?AbortSignal.any([signal,AbortSignal.timeout(VERIFY_CALL_MS)]):AbortSignal.timeout(VERIFY_CALL_MS)});
   if(response.ok)break;
   // One bounded retry absorbs a transient rate limit or upstream blip.
   if(transient<1&&(response.status===429||response.status>=500)){await new Promise(r=>setTimeout(r,900+Math.random()*700));continue;}
-  if(response.status===401||response.status===402)throw new Error('The verification account is not available. Your document has not been changed.');
-  if(response.status===429)throw new Error('Verification is busy. Please try again in a minute.');
-  throw new Error(`Verification service returned ${response.status}. Please try again.`);
+  if(response.status===401||response.status===402)throw Object.assign(new Error('The verification account is not available. Your document has not been changed.'),{status:response.status});
+  if(response.status===429)throw Object.assign(new Error('Verification is busy. Please try again in a minute.'),{status:429});
+  throw Object.assign(new Error(`Verification service returned ${response.status}. Please try again.`),{status:response.status});
  }
  const result:any=await response.json();
  usage.inputTokens+=result.usage?.input_tokens||0;

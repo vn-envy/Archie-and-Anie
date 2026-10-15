@@ -1,9 +1,9 @@
 import {classifyIcon} from './classify-icon.ts';
-import {architectureSchema,MAX_CHARS,validateArchitecture,type Usage} from './model.ts';
+import {architectureSchema,MAX_CHARS,UnusableInput,validateArchitecture,type Usage} from './model.ts';
 import {BudgetExceeded,estimateTokens,type SpendBudget} from './budget.ts';
 import {SYSTEM,resolveEvidence} from './generate.ts';
 import {LUNA_MODEL,LUNA_RATE,lunaCost,lunaRequest,lunaText,lunaTokens,type LunaResponse} from './luna.ts';
-import {verifyExtraction,type VerifyReport} from './verify.ts';
+import {verifierDown,verifierFailed,verifyExtraction,type VerifyReport} from './verify.ts';
 
 /** The full-graph extraction path: Luna writes the whole architecture under a strict JSON
  *  Schema, and TypeSafe Jev re-selects any evidence line that does not exist. Everything after
@@ -47,14 +47,18 @@ export async function generateArchitectureViaLuna(document:string,keys:{openai:s
   // Out of room before any answer is not invalid JSON to repair: the same call would fail again.
   if(result.status==='incomplete'&&!text){
    usage.latencyMs=Date.now()-started;
-   const stop=new Error('This document was too dense to extract in one pass. Trim it to the architecture overview, or split it in two.') as Error&{usage:Usage;raw:string};
-   stop.usage=usage;stop.raw='';throw stop;
+   const stop=new UnusableInput('This document was too dense to extract in one pass. Trim it to the architecture overview, or split it in two.',usage);
+   stop.raw='';throw stop;
   }
   try{
    if(result.status!=='completed'||!text)throw new Error('The model did not finish a usable diagram.');
    const parsed=JSON.parse(text);
    // Jev re-selects evidence lines that do not exist. The schema already rules out off-enum values.
-   if(keys.typesafe){verification=await verifyExtraction(parsed,sourceLines,keys.typesafe,signal,budget);usage.costUsd+=verification.usage.costUsd;}
+   // It is never required: when TypeSafe fails or is slow the extraction goes on unverified, and
+   // resolveEvidence and validateArchitecture below still decide what is grounded, so an outage
+   // there is not mistaken for an invalid answer and the extraction is not paid for twice.
+   if(keys.typesafe&&!verifierDown()){try{verification=await verifyExtraction(parsed,sourceLines,keys.typesafe,signal,budget);usage.costUsd+=verification.usage.costUsd;}
+    catch(e){signal.throwIfAborted();if(e instanceof BudgetExceeded)throw e;verifierFailed(e);}}
    usage.softenedEdges=resolveEvidence(parsed,sourceLines);
    const architecture=validateArchitecture(parsed,document);
    architecture.nodes=architecture.nodes.map(n=>({...n,icon:classifyIcon(n)}));
