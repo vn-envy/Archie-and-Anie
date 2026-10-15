@@ -55,11 +55,26 @@ Generation runs on GPT-6 Luna until Claude is switched on. Both configs ship wit
 
 With Claude on, the compact extractor and image reading run on Claude. The Luna path that `EXTRACTOR`
 selects (full graph by default) answers instead when Claude fails in a way Luna does not share: 529
-overload, 429, 5xx, a timeout (60 s per call), a refusal, an answer cut off at `max_tokens`, a key,
+overload, 429, 5xx, a timeout (60 s per call), a stream that stops part-way (connection lost, ended
+early, an unreadable event: reason `interrupted`), a refusal, an answer cut off at `max_tokens`, a key,
 billing or request error, or an answer that does not validate after one repair. A visitor who disconnects
 or a generation that hits its spending limit is never retried elsewhere. Each fallback is logged as
 `claude-compact fell back to luna-typesafe {"reason":…}`, and the result keeps `provider`, `fallbackUsed`
-and `primaryUsage` as before. The SDK retries once before falling back.
+and `primaryUsage` as before; a failed Claude call still counts what it billed, at least the text it
+streamed. The SDK retries once (408, 409, 5xx, a lost connection) after its half-second backoff; a
+`retry-after` header is never waited out, and a 429 is not retried at all, so a rate-limited account
+costs no more than a round trip before Luna answers.
+
+- **Pause.** After three Claude failures in a row that the next visitor would meet too (outage, rate
+  limit, key, billing, timeout, cut stream), that Worker isolate skips Claude for a minute and Luna
+  answers at once: `Claude paused for 60 s after 3 failures in a row {"reason":…}` in the log.
+- **Long prompts.** Claude Haiku 5.5 bills every token 5x ($0.50 / $2.50) when a prompt is over 100,000
+  tokens. A document whose numbered prompt could get there (over 50,000 tokens by the guard's bytes/3
+  estimate: long CJK text, or thousands of very short lines) is not sent to Claude, and Luna answers it
+  (reason `long_prompt`). Images over 8000 px a side go straight to Luna vision (`image_too_large`).
+- **Credits running out.** The API answers 400 "credit balance is too low" (or a spend-limit 400), logged
+  as reason `billing`. Alert on `"reason":"billing"` or on the fall-back rate: generation keeps working on
+  Luna, so nothing else will show it.
 
 Cost per generation at list price, from E1's measured compact usage (2,834 input tokens of which 1,692
 cached, 977 output; low-effort thinking comes on top, which `scripts/eval-claude.ts` measures):
@@ -71,7 +86,10 @@ cached, 977 output; low-effort thinking comes on top, which `scripts/eval-claude
 | `claude-sonnet-5-5` | $2 / $10 | $0.10 | ~$0.012 | ~16,000 |
 | `claude-opus-5-5` | $4 / $20 | $0.20 | ~$0.024 | ~8,000 |
 
-Haiku keeps cost per generation where it is today. The spending guard (`GENERATION_BUDGET_USD`, default
+Haiku has the same list price as Luna. The per-generation figures are estimates from Luna's token counts:
+they leave out adaptive-thinking tokens and Haiku 5.5's tokenizer, which counts the same text as about
+30% more tokens than Haiku 4.5 did. Run the eval before relying on "same cost per generation"; its
+`usdPerGeneration` is the measured figure. The spending guard (`GENERATION_BUDGET_USD`, default
 $0.05) prices every call at its worst case. Under the default, Haiku takes every document up to the
 80,000-character limit; Sonnet takes documents up to about 39,000 characters; Opus takes only about
 11,000 and gets under 2,000 output tokens even on a short document, so it will often stop at
@@ -79,13 +97,24 @@ $0.05) prices every call at its worst case. Under the default, Haiku takes every
 `GENERATION_BUDGET_USD=0.10` Sonnet takes everything and Opus about 39,000 characters.
 
 To switch on: choose the model with data first (`ANTHROPIC_API_KEY=… OPENAI_API_KEY=… node --import tsx
-scripts/eval-claude.ts`, about $1–3 for all models on the twelve fixtures, hard cap $5), set
-`MODEL_PROVIDER` and `CLAUDE_MODEL` in `config/staging.json`, put the key in the environment, deploy
-staging and run a few generations, then do the same for production. Switch off by setting
-`MODEL_PROVIDER` back to `luna` and deploying.
+scripts/eval-claude.ts`, about $1–3 for all models on the twelve fixtures, hard cap $5; it calls
+api.anthropic.com and ignores any `ANTHROPIC_BASE_URL` in your shell unless you pass `--base-url`). Then
+put the key on the Worker yourself: `npx wrangler secret put ANTHROPIC_API_KEY --name archie-anie-staging`
+(and `--name archie-anie` for production), or run a manual deploy (`npm run deploy:staging`) with
+`ANTHROPIC_API_KEY` or `STAGING_ANTHROPIC_API_KEY` in your shell. A GitHub Actions deploy never uploads it:
+Actions holds only the Cloudflare secrets, and existing Worker secrets are left as they are. Set
+`MODEL_PROVIDER` and `CLAUDE_MODEL` in `config/staging.json`, deploy staging and run a few text and image
+generations, then do the same for production. Switch off by setting `MODEL_PROVIDER` back to `luna` and
+deploying.
+
+Privacy: with Claude on, every document and uploaded image goes to Anthropic. The FAQ, the homepage
+privacy answer and the studio's privacy note name both OpenAI and Anthropic; the Privacy Policy's
+processor table must list Anthropic too before production is switched on.
 
 Checks: `npm run check:engine` includes `scripts/check-claude.ts` (the SDK against a local Messages API
 mock); `npm run build && npm run check:claude-worker` runs every switch end to end on the built Worker.
+Neither runs in GitHub Actions, which runs only the type check and the security suite; run both before
+merging a change to `lib/architecture`.
 
 ## Steps only the owner can do
 

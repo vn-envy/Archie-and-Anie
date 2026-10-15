@@ -13,13 +13,17 @@ import type {Architecture} from '../lib/architecture/model.ts';
  *  production traffic does). Not run by CI. Live calls only: needs ANTHROPIC_API_KEY, and
  *  OPENAI_API_KEY for the Luna rows (TYPESAFE_API_KEY is used if set).
  *    node --import tsx scripts/eval-claude.ts [--docs 12] [--repeats 1] [--models claude-haiku-5-5,...,luna-compact,luna-typesafe]
- *                                             [--effort low|medium|high] [--budget 0.05] [--cap 5] [--out .wrangler/eval-claude]
+ *                                             [--effort low|medium|high] [--budget 0.05] [--cap 5] [--out .wrangler/eval-claude] [--base-url URL]
  *  Each generation runs under its own spending guard (the production default unless --budget), and
- *  a run that could take the total past --cap (hard maximum $20) is not started. */
+ *  a run that could take the total past --cap (hard maximum $20) is not started. The key goes to
+ *  api.anthropic.com unless --base-url names another host: ANTHROPIC_BASE_URL in the shell (set by
+ *  some tools for their own proxy) is deliberately not read. */
 const arg=(k:string,d:string)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1];};
 const ALL=[...Object.keys(CLAUDE_PRICING),'luna-compact','luna-typesafe'];
 const models=arg('--models',ALL.join(',')).split(',').filter(m=>ALL.includes(m)),effort=arg('--effort','low') as ClaudeConfig['effort'];
-const repeats=Math.max(1,Number(arg('--repeats','1'))),perRun=Math.min(Number(arg('--budget',String(DEFAULT_BUDGET.usd))),0.25),cap=Math.min(Number(arg('--cap','5')),20),out=arg('--out','.wrangler/eval-claude');
+const repeats=Math.max(1,Number(arg('--repeats','1'))),perRun=Math.min(Number(arg('--budget',String(DEFAULT_BUDGET.usd))),0.25),cap=Math.min(Number(arg('--cap','5')),20),out=arg('--out','.wrangler/eval-claude'),baseURL=arg('--base-url','')||undefined;
+// A non-number would disable the cap check (NaN compares false) and give the guard NaN max_tokens.
+if(!(perRun>=0.005)||!(cap>0)||!(repeats>=1)){console.error('--budget must be at least 0.005, --cap above 0 and --repeats at least 1.');process.exit(1);}
 const keys={anthropic:process.env.ANTHROPIC_API_KEY??'',openai:process.env.OPENAI_API_KEY??'',typesafe:process.env.TYPESAFE_API_KEY??''};
 if(!keys.anthropic){console.log('eval-claude not run: set ANTHROPIC_API_KEY (and OPENAI_API_KEY for the Luna rows). Values are read from the environment and never written.');process.exit(0);}
 
@@ -38,7 +42,7 @@ function versusGold(a:Architecture,g:Gold){
  return {goldNodes:g.nodes.length,goldEdges:g.edges.length,matchedNodes:[...id.values()].filter(Boolean).length,matchedEdges:edges};
 }
 
-const run=(model:string):Extract|null=>model==='luna-compact'?(keys.openai?compact:null):model==='luna-typesafe'?(keys.openai?legacy:null):viaClaude({apiKey:keys.anthropic,model:model as ClaudeModel,baseURL:process.env.ANTHROPIC_BASE_URL||undefined,effort});
+const run=(model:string):Extract|null=>model==='luna-compact'?(keys.openai?compact:null):model==='luna-typesafe'?(keys.openai?legacy:null):viaClaude({apiKey:keys.anthropic,model:model as ClaudeModel,baseURL,effort});
 mkdirSync(out,{recursive:true});
 const rows:Record<string,unknown>[]=[];let spent=0;
 outer:for(let rep=1;rep<=repeats;rep++)for(const model of models){
