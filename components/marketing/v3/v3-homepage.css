@@ -21,3 +21,5 @@
 @media(prefers-reduced-motion:reduce){.v3-homepage *,.v3-homepage *:before,.v3-homepage *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 @media(max-width:360px){.v3-homepage .v3-nav-inner{gap:8px}.v3-homepage .v3-brand{font-size:18px}.v3-homepage .v3-nav-actions{gap:5px}.v3-homepage .v3-nav-cta{padding:9px 10px}.v3-homepage .v3-persona-detail h3{font-size:24px}}
+.v3-homepage .v3-hero-lede{max-width:52ch;margin-top:20px;font-size:17px;line-height:1.55;color:var(--v3-ink2);text-wrap:pretty}
+@media(max-width:480px){.v3-homepage .v3-hero-lede{margin-top:16px;font-size:15px}}

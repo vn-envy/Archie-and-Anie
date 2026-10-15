@@ -7,7 +7,7 @@ import {Input} from '@/components/ui/input';
 import type {Me} from '@/components/marketing/account-dialog';
 import {BuildPreview} from '@/components/studio/build-preview';
 import type {Intent} from '@/lib/commerce/features';
-import {tiers} from '@/lib/commerce/offer';
+import {tiers,launch} from '@/lib/commerce/offer';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {readGeneration} from '@/lib/security/generation-stream';
 import type {BuildEvent} from '@/lib/architecture/generate-compact';
@@ -130,7 +130,7 @@ export function StudioTab({id,shown,active,fresh=false,command,register,onState,
      {error&&<div className="error" role="alert">{error}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}
      {detected&&mode==='document'?<Button className="generate-button" onClick={drawInstant} disabled={busy||importing||readingPicture}>{busy?<LoaderCircle className="spin"/>:<Zap size={16}/>}{busy?'Drawing…':'Draw it · instant, free'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>
      :<Button className="generate-button" onClick={generate} disabled={busy||importing||readingPicture||!ready}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={16}/>}{busy?'Drawing your diagram…':!me?.signedIn?'Draw it · sign in':creditBalance>0?'Draw it · 1 credit':'Draw it · choose a plan'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>}
-     <p className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':'Sign in to draw with AI. The first 2,000 accounts get two free.'}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed.</span></details></p>
+     <p className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':`Sign in to draw with AI: ${tiers.espresso.credits} free a month, plus ${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts.`}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed.</span></details></p>
     </div>
    </aside>);
  if(!shown)return null;

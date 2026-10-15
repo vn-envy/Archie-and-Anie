@@ -32,7 +32,7 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 @keyframes aa-build-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.aa-build-new{animation:none}}
 
-/* Coffee menu: homepage pricing and the account dialog (docs/strategy/pricing-2026-09-28.md). */
+/* Coffee menu: homepage pricing and the account dialog (docs/strategy/pricing-2026-10-15.md). */
 .coffee-menu{--cm-ink:var(--v3-ink,#282a35);--cm-line:var(--v3-line,#e4e4e7);--cm-surf:var(--v3-surf,#f6f6f7);--cm-accent:var(--v3-anie,#8060c9);--cm-muted:color-mix(in srgb,var(--cm-ink) 62%,transparent);display:flex;flex-direction:column;gap:22px;color:var(--cm-ink)}
 .coffee-interval{display:inline-flex;align-self:flex-start;padding:4px;border:1px solid var(--cm-line);border-radius:999px;gap:4px}
 .coffee-interval button{border:0;background:none;color:var(--cm-muted);font:500 13px/1 var(--v3-sans,inherit);padding:9px 14px;border-radius:999px}
@@ -73,6 +73,19 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 .coffee-card .coffee-cup{position:absolute;top:10px;right:10px;overflow:visible;pointer-events:none}
 .coffee-card:hover .coffee-cup{transform:translateY(-2px) rotate(-2deg);transition:transform 320ms cubic-bezier(.23,1,.32,1)}
 .coffee-menu.is-compact .coffee-card .coffee-cup{top:6px;right:6px}
+/* Who each cup is for, the founding-price chip, and what is coming: plain text, no ticks or prices. */
+.coffee-line b{font-weight:600;color:var(--cm-ink)}
+.coffee-card .coffee-line{padding-right:84px}.coffee-menu.is-compact .coffee-card .coffee-line{padding-right:54px}
+.coffee-founding{align-self:flex-start;margin:-4px 0 0;padding:5px 10px;border-radius:12px;background:color-mix(in srgb,var(--cm-accent) 12%,transparent);color:var(--cm-accent);font:500 12px/1.35 var(--v3-sans,inherit)}
+.coffee-first{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--cm-muted)}
+.coffee-first span,.coffee-soon>p{font:500 10.5px/1.3 var(--v3-mono,monospace);letter-spacing:.1em;text-transform:uppercase}
+.coffee-first span{padding:3px 8px;border:1px dashed var(--cm-line);border-radius:999px}
+.coffee-soon{display:flex;flex-direction:column;gap:12px;padding:18px 20px;border:1px dashed var(--cm-line);border-radius:16px}
+.coffee-soon>p{margin:0;color:var(--cm-accent)}
+.coffee-soon dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.coffee-soon dt{font:600 13px/1.4 var(--v3-sans,inherit);margin-bottom:4px}
+.coffee-soon dd{margin:0;font-size:13px;line-height:1.55;color:var(--cm-muted)}
+@media(max-width:860px){.coffee-soon dl{grid-template-columns:1fr;gap:12px}}
 /* The FAQ's Compare tab: one table, cost then features, our column tinted. */
 .faq-compare{--cm-ink:var(--v3-ink,#282a35);--cm-line:var(--v3-line,#e4e4e7);--cm-accent:var(--v3-anie,#8060c9);--cm-muted:color-mix(in srgb,var(--cm-ink) 62%,transparent);display:flex;flex-direction:column;gap:16px;color:var(--cm-ink)}
 .faq-compare .coffee-interval{align-self:flex-start}

@@ -4,12 +4,12 @@ import {useEffect,useRef,useState} from 'react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {tiers,type Interval,type TierId} from '@/lib/commerce/offer';
+import {tiers,launch,type Interval,type TierId} from '@/lib/commerce/offer';
 import {CoffeeMenu} from './coffee-menu';
 
 export type Me={enabled:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
  account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;
- entitlements:{edit:boolean;badge:boolean;repos:number;credits:number};balance:number;expires:number|null;launch:{remaining:number;credits:number}};
+ entitlements:{edit:boolean;badge:boolean;credits:number};balance:number;expires:number|null;launch:{remaining:number;credits:number}};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
 declare global{interface Window{turnstile?:Turnstile;}}
 const day=(ms:number)=>new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
@@ -58,7 +58,7 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  const plan=me?tiers[me.plan]:tiers.espresso;
  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="wallet-dialog account-dialog"><DialogHeader>
   <DialogTitle>{me?.signedIn?`Your ${plan.name}`:'Pick your cup'}</DialogTitle>
-  <DialogDescription>{reason==='edit'?'Editing in the studio comes with Latte and Affogato.':reason==='credits'?'AI diagrams need a credit. Instant imports are always free.':me?.signedIn?'Your plan, credits and billing.':`Sign in to get ${me?.launch.remaining?`${me.launch.credits} free AI diagrams`:'started'} and keep your work.`}</DialogDescription></DialogHeader>
+  <DialogDescription>{reason==='edit'?'Editing in the studio comes with Latte and Affogato.':reason==='credits'?'AI diagrams need a credit. Instant imports are always free.':me?.signedIn?'Your plan, credits and billing.':`Sign in to get ${tiers.espresso.credits} AI diagrams a month${me?.launch.remaining?`, plus ${me.launch.credits} founding credits,`:''} and keep your work.`}</DialogDescription></DialogHeader>
   {error&&<p className="error" role="alert">{error}</p>}{note&&<p className="account-note" role="status">{note}</p>}
   {!me?<p>Loading…</p>:!me.enabled?<p>The studio is opening soon. Explore the free examples in the meantime.</p>:<>
    {me.signedIn?<div className="account-summary">
@@ -71,7 +71,7 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
     {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={widget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
     {!me.signIn.google&&!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
-    {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first 2,000 free places left.</p>}
+    {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first {launch.accounts.toLocaleString()} founding places left.</p>}
    </div>}
    {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} onChoose={choose}/>:<p className="wallet-soon">Latte and Affogato open soon. Espresso is free today.</p>}
    {checkout&&<div className="wallet-checkout"><a className="launch-button" href={checkout} target="_blank" rel="noopener noreferrer">Open secure checkout ↗</a><p>Checkout opens in a new tab, so your work stays here. Your plan appears once Dodo confirms the payment.</p></div>}
