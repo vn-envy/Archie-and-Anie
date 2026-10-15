@@ -100,7 +100,9 @@ try{
   return new Response('{}',{status:404});
  };
  try{
-  const cara=(await signIn(db,{email:'cara@example.com'})).account;const anchor=Date.UTC(2026,8,1,12);
+  // Anchored a day before the real clock, so the suite never ages out: the functions that read the
+  // wall clock (balance, reserve) see a live first month on any date CI runs it.
+  const cara=(await signIn(db,{email:'cara@example.com'})).account;const anchor=Date.now()-DAY;
   const put=(id,patch)=>remote.set(id,{subscription_id:id,status:'active',product_id:'pdt_lm',created_at:new Date(anchor).toISOString(),next_billing_date:new Date(addMonths(anchor,1)).toISOString(),metadata:{account_id:cara.id},customer:{customer_id:'cus_cara'},...remote.get(id),...patch});
   // Checkout: signed-in account, our product, no pinned currency (so India and PPP prices apply).
   const url=await startCheckout(db,dodo,cara,'latte','month','https://archie.test');assert.match(url,/^https:\/\/test\.checkout\.dodopayments\.com\//);
