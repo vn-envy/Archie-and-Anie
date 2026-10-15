@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
 import {createWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,reserve,finish,saveResult,replayResult,createSession,endSession,topUp,planFor,cycle,addMonths} from '../lib/commerce/ledger.ts';
 import {signIn,issueToken,redeemToken,normaliseEmail} from '../lib/commerce/accounts.ts';
-import {applyEvent,startCheckout,syncSubscription} from '../lib/commerce/subscriptions.ts';
+import {applyEvent,choosePlan,syncSubscription} from '../lib/commerce/subscriptions.ts';
 import {launch,tiers} from '../lib/commerce/offer.ts';
 import {sameOrigin,boundedText,verifyWebhook} from '../lib/security/http.ts';
 import {rateLimit} from '../lib/security/limits.ts';
@@ -105,14 +105,14 @@ try{
   const cara=(await signIn(db,{email:'cara@example.com'})).account;const anchor=Date.now()-DAY;
   const put=(id,patch)=>remote.set(id,{subscription_id:id,status:'active',product_id:'pdt_lm',created_at:new Date(anchor).toISOString(),next_billing_date:new Date(addMonths(anchor,1)).toISOString(),metadata:{account_id:cara.id},customer:{customer_id:'cus_cara'},...remote.get(id),...patch});
   // Checkout: signed-in account, our product, no pinned currency (so India and PPP prices apply).
-  const url=await startCheckout(db,dodo,cara,'latte','month','https://archie.test');assert.match(url,/^https:\/\/test\.checkout\.dodopayments\.com\//);
+  const {url}=await choosePlan(db,dodo,cara,'latte','month','https://archie.test');assert.match(url,/^https:\/\/test\.checkout\.dodopayments\.com\//);
   assert.deepEqual(posted[0].product_cart,[{product_id:'pdt_lm',quantity:1}]);assert.equal(posted[0].metadata.account_id,cara.id);assert.equal(posted[0].billing_currency,undefined);
-  await assert.rejects(()=>startCheckout(db,dodo,cara,'mocha','month','https://archie.test'));await assert.rejects(()=>startCheckout(db,dodo,cara,'latte','week','https://archie.test'));pass();
+  await assert.rejects(()=>choosePlan(db,dodo,cara,'mocha','month','https://archie.test'));await assert.rejects(()=>choosePlan(db,dodo,cara,'latte','week','https://archie.test'));pass();
   // Activation is read back from Dodo, never taken from the webhook body.
   put('sub_c');await applyEvent(db,dodo,{type:'subscription.active',business_id:'biz_1',data:{subscription_id:'sub_c',status:'active',product_id:'pdt_ay',metadata:{account_id:'someone-else'}}});
   const row=await db.prepare('SELECT * FROM subscriptions WHERE id=?').bind('sub_c').first();
   assert.equal(row.tier,'latte','the tier comes from the API object, not the webhook body');assert.equal(row.account_id,cara.id);assert.equal(row.customer_id,'cus_cara');
-  await assert.rejects(()=>startCheckout(db,dodo,cara,'latte','year','https://archie.test'),/already have/,'no second Latte');pass();
+  await assert.rejects(()=>choosePlan(db,dodo,cara,'latte','year','https://archie.test'),/already have/,'no second Latte');pass();
   // Monthly credits are issued lazily, once per cycle, and expire with the cycle.
   const cw=cara.wallet_id,start=await balance(db,cw);
   await topUp(db,cw,anchor+DAY);await topUp(db,cw,anchor+2*DAY);
@@ -127,6 +127,9 @@ try{
   put('sub_c',{next_billing_date:new Date(addMonths(anchor,2)).toISOString(),previous_billing_date:new Date(addMonths(anchor,1)).toISOString()});
   await applyEvent(db,dodo,{type:'payment.succeeded',business_id:'biz_1',data:{payment_id:'pay_r1',subscription_id:'sub_c'}});
   await topUp(db,cw,addMonths(anchor,1)+DAY);assert.ok(await db.prepare("SELECT 1 FROM grants WHERE payment_id='sub:sub_c:1:latte'").first(),'next cycle granted after renewal');pass();
+  // A renewal that has not been paid yet keeps the plan through the grace, but not next month's credits.
+  await topUp(db,cw,addMonths(anchor,2)+3600000);assert.equal((await planFor(db,cw,addMonths(anchor,2)+3600000)).tier,'latte','grace keeps the plan');
+  assert.equal(await db.prepare("SELECT 1 FROM grants WHERE payment_id='sub:sub_c:2:latte'").first(),null,'an unpaid renewal delivers no credits');pass();
   // Without a renewal, credits stop after the grace period; on hold stops them at once.
   await topUp(db,cw,addMonths(anchor,2)+3*DAY);assert.equal(await db.prepare("SELECT 1 FROM grants WHERE payment_id='sub:sub_c:2:latte'").first(),null,'no renewal, no new month');
   put('sub_c',{status:'on_hold'});await applyEvent(db,dodo,{type:'subscription.on_hold',business_id:'biz_1',data:{subscription_id:'sub_c'}});

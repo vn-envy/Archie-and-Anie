@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p .
       - run: node scripts/check-security.mjs
+      - run: node scripts/check-payments.mjs
       - run: node scripts/deploy.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
