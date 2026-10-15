@@ -12,7 +12,8 @@ import {LUNA_MODEL,LUNA_RATE,lunaCost,lunaLines,lunaRequest,lunaTokens,type Luna
  *  icon choice (lib/ir/resolve-icon.ts), tours (lib/ir/tours.ts), layout and rendering. No
  *  385-item catalogue or icon enum in the prompt, reasoning kept low, and an output budget sized
  *  for about 45 short lines plus low-effort reasoning. Lines stream, so the studio can draw each
- *  component as it is grounded. Behind the EXTRACTOR=compact flag until experiment E1 is run. */
+ *  component as it is grounded. Behind the EXTRACTOR=compact flag until experiment E1 is run.
+ *  With MODEL_PROVIDER=claude the same extractor runs on Claude first (lib/architecture/claude.ts). */
 export const COMPACT_MAX_OUTPUT=4000;
 const LIMITS={concepts:15,relations:26,groups:6};
 

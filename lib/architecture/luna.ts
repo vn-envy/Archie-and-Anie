@@ -1,7 +1,7 @@
 import type {Rate} from './budget.ts';
 
-/** GPT-6 Luna through the OpenAI Responses API: the one model behind generation, image reading
- *  and sync analysis. Chosen over DeepSeek flash on the 27 September 50-change experiment
+/** GPT-6 Luna through the OpenAI Responses API: the model behind generation, image reading and
+ *  sync analysis, and the fallback when MODEL_PROVIDER=claude puts Claude first (claude.ts). Chosen over DeepSeek flash on the 27 September 50-change experiment
  *  (docs/evaluations/github-sync-semantic-2026-09-27): 3 contract failures against 18, p95
  *  latency 5.4 s against 18.9 s, and no peak-hour price. Unlike DeepSeek's `json_object`, Luna
  *  honours a strict JSON Schema, so an off-enum value cannot come back at all. */
