@@ -22,7 +22,7 @@ const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POS
  *  recovery code: credits now belong to an account (GitHub or a one-time email link). */
 export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}:{quietArrival?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;onMe:(me:Me)=>void;reason?:'credits'|'edit'|null}){
  const [me,setMe]=useState<Me|null>(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[email,setEmail]=useState(''),[token,setToken]=useState(''),[checkout,setCheckout]=useState(''),[portal,setPortal]=useState(''),[upgrade,setUpgrade]=useState<Quote|null>(null);
- const widget=useRef<HTMLDivElement>(null);
+ const widget=useRef<HTMLDivElement>(null),signin=useRef<HTMLDivElement>(null);
  async function refresh(){try{const r=await fetch('/api/me');const data=await r.json() as Me&{error?:string};if(!r.ok)throw new Error(data.error);setMe(data);onMe(data);}catch(e){setError(e instanceof Error?e.message:'Could not load your account.');}}
  // Deferred a tick so the effect itself never sets state synchronously.
  useEffect(()=>{const t=setTimeout(()=>{if(open)setError('');void refresh();},0);return()=>clearTimeout(t);
@@ -65,8 +65,10 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  async function sendLink(){setBusy(true);setError('');try{await post('/api/auth/email',{action:'send',email,token});setNote(`Check ${email} for your sign-in link. It works once, for 15 minutes.`);}catch(e){setError((e as Error).message);}finally{setBusy(false);setToken('');}}
  async function choose(tier:TierId,interval:Interval,confirmed=false){
   setError('');setCheckout('');
-  if(tier==='espresso'){if(!me?.signedIn)setNote('Sign in above to start with Espresso.');else onOpenChange(false);return;}
-  if(!me?.signedIn){setNote(`Sign in first, then choose ${tiers[tier].name}.`);return;}
+  // Instant diagrams need no account, so a signed-out Start free goes straight to the studio. Anything that does
+  // need an account brings the sign-in buttons into view: on a phone they sit far above the cards.
+  if(tier==='espresso'&&(me?.signedIn||reason!=='credits')){onOpenChange(false);if(!me?.signedIn)location.hash='studio';return;}
+  if(!me?.signedIn){setNote(tier==='espresso'?'Sign in to start with Espresso.':`Sign in first, then choose ${tiers[tier].name}.`);requestAnimationFrame(()=>{signin.current?.scrollIntoView({behavior:'smooth',block:'center'});signin.current?.querySelector<HTMLElement>('a,button,input')?.focus({preventScroll:true});});return;}
   // A paid-up plan moves up in place on the saved card. The server answers first with Dodo's exact
   // charge, and charges only when asked again with confirm, so nothing is billed without being seen.
   setUpgrade(null);setBusy(true);try{const d=await post('/api/subscribe',{tier,interval,...confirmed?{confirm:true}:{}});
@@ -93,16 +95,18 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     {me.held&&<p className="account-note" role="status">AI diagrams are paused while a payment dispute is reviewed. Everything else, including Billing, still works.</p>}
     <div className="account-actions">{me.billing&&<Button variant={me.paymentIssue?'default':'outline'} disabled={busy} onClick={billing}>{me.paymentIssue?'Update payment ↗':'Manage billing ↗'}</Button>}<Button variant="ghost" disabled={busy} onClick={signOut}>Sign out</Button></div>
     {portal&&<p className="fine-print"><a href={portal} target="_blank" rel="noopener noreferrer">Open Billing in a new tab ↗</a></p>}
-   </div>:<div className="account-signin">
+   </div>:<div className="account-signin" ref={signin}>
     {me.signIn.google&&<a className="launch-button account-google" href="/api/auth/google"><GoogleMark/>Continue with Google</a>}
     {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
     {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={widget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
     {!me.signIn.google&&!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
     {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first 2,000 free places left.</p>}
+    <p className="fine-print">By signing in you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
    </div>}
    {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} onChoose={choose}/>:<p className="wallet-soon">Latte and Affogato open soon. Espresso is free today.</p>}
    {upgrade&&<div className="wallet-checkout"><p>Upgrade to {tiers[upgrade.tier].name} ({upgrade.interval==='year'?'annual':'monthly'}) now? {upgrade.amount?`${money(upgrade.amount,upgrade.currency)} is charged today to the card on your ${tiers[upgrade.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[upgrade.from].name} plan covers it`}{upgrade.renews?`, and it renews on ${day(upgrade.renews)}`:''}.</p><div className="account-actions"><Button autoFocus disabled={busy} onClick={()=>void choose(upgrade.tier,upgrade.interval,true)}>{upgrade.amount?`Upgrade and pay ${money(upgrade.amount,upgrade.currency)}`:`Upgrade to ${tiers[upgrade.tier].name}`}</Button><Button variant="ghost" disabled={busy} onClick={()=>setUpgrade(null)}>Not now</Button></div></div>}
    {checkout&&<div className="wallet-checkout"><a className="launch-button" href={checkout} target="_blank" rel="noopener noreferrer">Open secure checkout ↗</a><p>Checkout opens in a new tab, so your work stays here. Your plan appears once Dodo confirms the payment.</p></div>}
+   {me.checkout&&<p className="fine-print">Paying means you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/refund" target="_blank" rel="noopener">Refund &amp; cancellation policy</a>. Dodo Payments is our merchant of record.</p>}
   </>}
  </DialogContent></Dialog>;
 }

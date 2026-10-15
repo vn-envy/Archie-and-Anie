@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {tiers,perMonth,perDiagram,annualSaving,usd,paidTiers} from '../lib/commerce/offer.ts';
 import {comparison,competitors,checked} from '../lib/commerce/compare.ts';
 import {monthlyList} from '../lib/admin/data.ts';
+import {planHighlights,comingSoon,intents} from '../lib/commerce/features.ts';
 
 /** The menu's numbers, as customers and the admin dashboard read them. */
 let checks=0;const ok=()=>checks++;
@@ -17,5 +18,7 @@ for(const t of paidTiers){const c=comparison(t);assert.equal(c.ours.name,'Archie
  for(const o of c.others)assert.equal(o.each,Math.round(o.annual/o.allowance*100)/100);}ok();
 assert.deepEqual(comparison('latte').others.map(o=>o.each),[.38,.32]);assert.deepEqual(comparison('affogato').others.map(o=>o.each),[.18,.4]);ok();
 assert.ok(competitors.every(c=>c.url.startsWith('https://')),'every competitor figure has a source');assert.match(checked,/2026/);ok();
-assert.ok(competitors.every(c=>Object.values(c.tiers).every(o=>o.motion!==false&&o.codeSync!==false)),'competitor features are "listed" or "not listed", never a claimed "no"');ok();
-console.log(`PASS: ${checks} pricing checks (per-month prices, 50% annual, credits, per-diagram cost, admin revenue, sourced comparison).`);
+assert.ok(competitors.every(c=>Object.values(c.tiers).every(o=>o.motion!==false)),'competitor features are "listed" or "not listed", never a claimed "no"');ok();
+// Only what ships is sold: code sync appears once, as coming soon, and in no plan, intent or comparison row.
+assert.ok(Object.values(planHighlights).flat().every(h=>!/sync|drift|PR |changelog|repositor/i.test(h))&&/^Coming soon: code sync/.test(comingSoon)&&!('repos' in intents)&&!('codeSync' in comparison('affogato').ours),'no unshipped feature is sold');ok();
+console.log(`PASS: ${checks} pricing checks (per-month prices, 50% annual, credits, per-diagram cost, admin revenue, sourced comparison, nothing unshipped sold).`);

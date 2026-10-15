@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {renderSvg} from '../lib/architecture/render.ts';
+import {importSource} from '../lib/import/index.ts';
+import {sample} from '../lib/architecture/sample.ts';
+import type {Architecture} from '../lib/architecture/model.ts';
+
+/** Arrowheads Safari can paint (SAF-1) and no software vocabulary on non-software diagrams (PQ-8).
+ *  WebKit ignores stroke="context-stroke", so every arrowhead must name its colour, and every edge must point at
+ *  the marker of its own colour. Run: node --import tsx scripts/check-render-markers.ts */
+let checks=0;const ok=()=>checks++;
+const markers=(svg:string)=>new Map([...svg.matchAll(/<marker id="([^"]+)"[^>]*><path [^>]*stroke="([^"]+)"/g)].map(m=>[m[1],m[2]]));
+function arrows(svg:string,what:string,edges:number){
+ assert(!svg.includes('context-stroke'),`${what}: no context-stroke`);
+ const defined=markers(svg),drawn=[...svg.matchAll(/<path data-edge="[^"]*" id="[^"]*"[^>]* stroke="([^"]+)"[^>]*marker-end="url\(#([^)]+)\)"/g)];
+ assert.equal(drawn.length,edges,`${what}: every edge has an arrowhead`);
+ for(const m of drawn)assert.equal(defined.get(m[2]),m[1],`${what}: edge stroke ${m[1]} uses its own arrowhead`);
+ assert.equal(new Set(defined.keys()).size,[...svg.matchAll(/<marker id=/g)].length,`${what}: one marker per colour`);
+}
+const graphs:[string,Architecture][]=[['sample',sample],...readdirSync('public/examples').filter(n=>n.endsWith('.json')).slice(0,6).map(f=>[f,JSON.parse(readFileSync('public/examples/'+f,'utf8')).architecture] as [string,Architecture]).filter(([,a])=>a)];
+// The last look repaints coloured palettes in mono: two hues of the same luminance must still share one marker.
+for(const [name,a] of graphs)for(const o of [{},{dark:true},{animated:true},{interactive:true},{mono:true},{dark:true,mono:true},{mono:true,componentPalette:'light' as const,nodePalettes:Object.fromEntries(a.nodes.map((n,i)=>[n.id,i%2?'dark' as const:'light' as const]))}]){
+ const svg=renderSvg(a,o);arrows(svg,`${name} ${JSON.stringify(o)}`,a.edges.length);
+ // Mono repaints colours after rendering, so the marker stroke is grey and its id names that grey.
+ if(o.mono)for(const [id,stroke] of markers(svg))assert.equal(id,`arrow-${stroke.slice(1)}`);
+}
+ok();
+const graph=(src:string)=>(importSource(src) as {architecture:Architecture}).architecture;
+const science=graph('flowchart LR\n  L[Learner] --> T[Teacher]\n  T --> Q[Quiz]\n  S[Sunlight] --> F[Leaf]\n  F --> O[Oxygen]');
+const software=graph('flowchart LR\n  C[Customer] --> W[Web app]\n  W --> A[API]\n  A --> D[(Postgres)]');
+// Every node here falls back to the generic icon; the labels alone say it is software.
+const services=graph('flowchart LR\n  A[Orders service] --> B[Payments service]\n  B --> C[Shipping service]');
+for(const o of [{},{animated:true}]){
+ const s=renderSvg(science,o),w=renderSvg(software,o),v=renderSvg(services,o);arrows(s,'science',science.edges.length);arrows(w,'software',software.edges.length);
+ assert(!/>SERVICE</.test(s)&&!s.includes('· Service</title>'),'a lesson gets no SERVICE subtitles or tooltips');
+ assert(s.includes('COMPONENT ROLES')&&s.includes('Systems &amp; transformation'),'its colour key stays: the role names fit any subject');
+ assert(w.includes('COMPONENT ROLES')&&/>SERVICE</.test(w)&&/>DATABASE</.test(w),'a software diagram keeps both');
+ assert.equal(v.match(/>SERVICE</g)?.length,3,'services named as such keep their subtitle');
+}
+ok();
+console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 7 looks: explicit arrowhead colours, one marker per painted colour, mono ids; no SERVICE subtitles on a lesson, which keeps its colour key).`);

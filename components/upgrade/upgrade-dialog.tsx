@@ -91,10 +91,10 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
      </div>:<>
       <div className="upg-interval" role="radiogroup" aria-label="Billing">{(['year','month'] as Interval[]).map(i=><button key={i} role="radio" aria-checked={billing===i} onClick={()=>setBilling(i)}>{i==='month'?'Monthly':<>Annual <em>Save {annualSaving(tier)}%</em></>}</button>)}</div>
       <div className="upg-plans" role="radiogroup" aria-label="Plan">{(['latte','affogato'] as PaidTier[]).map(t=>{const locked=rank(t)<rank(info.tier),mine=rank(current)>=rank(t);return <button key={t} role="radio" aria-checked={tier===t} disabled={locked||mine} className="upg-plan" onClick={()=>setTier(t)}>
-       <span className="upg-plan-head"><strong>{tiers[t].name}</strong>{t===info.tier&&!mine&&<small className="upg-tag">{intent==='repos'||intent==='more-tabs'?'Needed':'Recommended'}</small>}{mine&&<small className="upg-tag is-muted">Current</small>}</span>
+       <span className="upg-plan-head"><strong>{tiers[t].name}</strong>{t===info.tier&&!mine&&<small className="upg-tag">{intent==='more-tabs'?'Needed':'Recommended'}</small>}{mine&&<small className="upg-tag is-muted">Current</small>}</span>
        <span className="upg-price">{billing==='year'&&<s>{usd(tiers[t].usd.month)}</s>}<b>{usd(perMonth(t,billing))}</b><span>/month{billing==='year'?` · billed ${usd(tiers[t].usd.year)} yearly`:''}</span></span>
-       <span className="upg-plan-line">{`${tiers[t].credits} AI diagrams at ${usd(perDiagram(t,billing))} each · `}{t==='latte'?'full editing · no badge':`code sync on ${tiers.affogato.repos} repos`}</span>
-       {locked&&<span className="upg-plan-line is-note">{intent==='more-tabs'?`${tiers.affogato.parallel} tabs need Affogato.`:'Code sync needs Affogato.'}</span>}
+       <span className="upg-plan-line">{`${tiers[t].credits} AI diagrams at ${usd(perDiagram(t,billing))} each · `}{t==='latte'?'full editing · no badge':`${tiers.affogato.parallel} tabs at once`}</span>
+       {locked&&<span className="upg-plan-line is-note">{`${tiers.affogato.parallel} tabs need Affogato.`}</span>}
       </button>;})}</div>
       {error&&<p className="upg-error" role="alert">{error}</p>}
       {!ready?<p className="upg-note">Plans open soon. Everything in Espresso stays free until then.</p>
@@ -110,6 +110,7 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
         {me?.signIn.email&&<button className="upg-secondary is-wide" onClick={()=>onSignIn('email')}><Mail size={15} aria-hidden="true"/>Continue with email</button>}
         <p className="upg-note">Sign in first. Your diagram is kept and checkout opens right after.</p>
        </div>}
+      {ready&&!covered&&<p className="upg-legal">By continuing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a>, <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/refund" target="_blank" rel="noopener">Refund &amp; cancellation policy</a>.</p>}
       <button className="upg-link is-quiet" onClick={onComparePlans}>Compare all plans</button>
      </>}
     </section>

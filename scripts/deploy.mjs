@@ -4,6 +4,7 @@ import {randomBytes} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import path from 'node:path';
 import './sites-env.mjs';
+import {edgeWrapper} from './edge-wrapper.mjs';
 
 /** Builds and deploys one environment to Cloudflare. Two environments, two branches:
  *    staging     develop → archie-anie-staging.<account>.workers.dev  (payments off)
@@ -56,12 +57,12 @@ if(!dry){
  need();if(!cfg.d1.id)throw new Error(`Run node scripts/deploy.mjs ${envName} --setup first.`);
  if(!origin){const sub=await api('/workers/subdomain');if(!sub.success||!sub.result?.subdomain)throw new Error('This account has no workers.dev subdomain yet: open Workers & Pages in the Cloudflare dashboard once.');origin=`https://${cfg.worker}.${sub.result.subdomain}.workers.dev`;}
 }
-// Custom domains get a small wrapper: any www. host is sent to the bare domain with a 301, everything else
-// goes to the app untouched (named exports, such as Durable Objects, pass through).
+// Custom domains get a small wrapper (scripts/edge-wrapper.mjs): any www. host is sent to the bare domain with a 301,
+// everything else goes to the app untouched. Production also gets http→https and HSTS there.
 let main=built.main;
 if(cfg.domains?.length){
  main='edge.js';
- writeFileSync('dist/server/edge.js',`import app from './${built.main}';\nexport * from './${built.main}';\nexport default {...app,async fetch(request,env,ctx){const url=new URL(request.url);if(url.hostname.startsWith('www.')){url.hostname=url.hostname.slice(4);return Response.redirect(url.href,301);}return app.fetch(request,env,ctx);}};\n`);
+ writeFileSync('dist/server/edge.js',edgeWrapper(built.main,envName==='production'));
 }
 // Derived from the build's own wrangler.json so bindings, compatibility and assets stay exactly what
 // vinext produced; only identity, bindings' targets, routes and plain vars change.
