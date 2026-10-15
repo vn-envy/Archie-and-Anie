@@ -5,10 +5,11 @@ import type { Project } from './project';
  *  image proxy as an <img>: SMIL and CSS animation run there, scripts and external fetches never
  *  do. The renderer already animates with SMIL alone; this adds a credit line and refuses to
  *  return anything that would be stripped or blocked on the way. */
-export function readmeSvg(p: Project) {
-    const svg = renderSvg(p.architecture, { dark: p.dark, componentPalette: p.componentPalette, nodePalettes: p.nodePalettes, positions: p.positions, flowId: p.flowId, speed: p.speed || 1, animated: true });
+export function readmeSvg(p: Project, o: { badge?: boolean; routes?: Record<string, string>; svg?: string } = {}) {
+    const svg = o.svg ?? renderSvg(p.architecture, { dark: p.dark, componentPalette: p.componentPalette, nodePalettes: p.nodePalettes, positions: p.positions, routes: o.routes, flowId: p.flowId, speed: p.speed || 1, animated: true });
     const box = svg.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/)!.slice(1).map(Number), c = diagramPalette(p.dark, p.componentPalette);
-    const credit = `<text x="${box[0] + box[2] - 24}" y="${box[1] + box[3] - 14}" text-anchor="end" font-size="11" fill="${c.muted}">Made with Archie &amp; Anie</text>`;
+    // Latte and Affogato images leave without the credit line, like every other export.
+    const credit = o.badge === false ? '' : `<text x="${box[0] + box[2] - 24}" y="${box[1] + box[3] - 14}" text-anchor="end" font-size="11" fill="${c.muted}">Made with Archie &amp; Anie</text>`;
     // An <img> ignores max-width:100% set on itself, and a README column is narrow: drop it so
     // the width/height attributes size the image and GitHub scales it down.
     const out = svg.replace(/style="max-width:100%;height:auto;/, 'style="').replace(/<\/svg>$/, `${credit}</svg>`);

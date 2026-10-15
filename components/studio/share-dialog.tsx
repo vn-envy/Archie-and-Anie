@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { publicProject } from '@/lib/studio/presentation';
+import { publicProject, shareProblem } from '@/lib/studio/presentation';
+import { edgeRoutes } from '@/lib/architecture/render';
 import { rasterizeExact } from '@/lib/studio/raster';
 import { cardSvg, carouselPages, tourEdges, CARD, PAGE } from '@/lib/studio/card';
 import { readmeSvg, readmeMarkdown } from '@/lib/studio/readme-svg';
@@ -27,7 +28,18 @@ const NETWORKS: { id: Network; name: string; asset: string }[] = [
 /** Anonymous per-network counts; a closed event name and nothing else leaves the browser. */
 function track(action: (typeof KIT_ACTIONS)[number], network: Network) { void fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event: `kit-${action}-${network}` satisfies KitEvent }), keepalive: true }).catch(() => { }); }
 function download(blob: Blob, name: string) { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); }
-export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, video }: {
+/** Safari only lets the clipboard be written while the click is still being handled, and publishing waits on the
+ *  network. So the write starts inside the click with the text as a promise, which ClipboardItem accepts; where it
+ *  cannot, writeText after the wait is the fallback (Chromium and Firefox allow it). Resolves to whether it copied. */
+function copyWhenReady(text: Promise<string>): Promise<boolean> {
+    let started: Promise<void> | null = null;
+    try { if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) started = navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })]); }
+    catch { started = null; }
+    return (started ?? Promise.reject(Error())).then(() => true, async () => { try { await navigator.clipboard.writeText(await text); return true; } catch { return false; } });
+}
+export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, video, badge = true }: {
+    /** false on Latte and Affogato: the card, carousel, README image and the hosted copy leave without our credit. */
+    badge?: boolean;
     open: boolean;
     onOpenChange: (v: boolean) => void;
     project: Project;
@@ -42,8 +54,8 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     // The public snapshot is what every asset is drawn from, so nothing private reaches an image either.
     // The studio hands over a fresh object every render; key everything on the serialised snapshot
     // so a playing canvas does not keep restarting the card drawing.
-    const fingerprint = JSON.stringify(publicProject(p)), clean = useMemo(() => JSON.parse(fingerprint) as Project, [fingerprint]);
-    const empty = !p.architecture.nodes.length, title = p.architecture.title, live = shared?.fingerprint === fingerprint ? shared : null;
+    const fingerprint = JSON.stringify(publicProject(p)), clean = useMemo(() => JSON.parse(fingerprint) as Project, [fingerprint]), cardKey = fingerprint + (badge ? '' : '|no-badge');
+    const empty = !p.architecture.nodes.length, title = p.architecture.title, live = shared?.fingerprint === fingerprint ? shared : null, tooBig = useMemo(() => shareProblem(clean), [clean]);
     // Re-read on open and after each publish or removal; the list lives in this browser only.
     const previous = useMemo<Shared[]>(() => { if (!open || typeof localStorage === 'undefined') return []; try {
         return JSON.parse(localStorage.getItem('aa-shared-diagrams') || '[]');
@@ -55,20 +67,21 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     // Draw the card once per diagram state while the dialog is open: it is the preview shown here,
     // the image copied or shared, and the og:image uploaded on publish.
     useEffect(() => {
-        if (!open || empty || card?.fingerprint === fingerprint) return;
+        if (!open || empty || card?.fingerprint === cardKey) return;
         let cancelled = false;
-        void cardBlob(clean).then(blob => { if (cancelled) return; setCard(old => { if (old) URL.revokeObjectURL(old.url); return { fingerprint, blob, url: URL.createObjectURL(blob) }; }); }).catch(() => { if (!cancelled) setMessage('The preview card could not be drawn in this browser.'); });
+        void cardBlob(clean, badge).then(blob => { if (cancelled) return; setCard(old => { if (old) URL.revokeObjectURL(old.url); return { fingerprint: cardKey, blob, url: URL.createObjectURL(blob) }; }); }).catch(() => { if (!cancelled) setMessage('The preview card could not be drawn in this browser.'); });
         return () => { cancelled = true; };
-    }, [open, empty, fingerprint, clean, card]);
-    const svgUrl = useMemo(() => open && network === 'readme' && !empty ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(readmeSvg(clean)) : '', [open, network, empty, clean]);
-    async function cardBlob(project: Project) { return rasterizeExact(cardSvg(project), CARD.width, CARD.height); }
-    async function currentCard() { return card?.fingerprint === fingerprint ? card.blob : cardBlob(clean); }
+    }, [open, empty, cardKey, clean, card, badge]);
+    const svgUrl = useMemo(() => open && network === 'readme' && !empty ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(readmeSvg(clean, { badge })) : '', [open, network, empty, clean, badge]);
+    async function cardBlob(project: Project, credit: boolean) { return rasterizeExact(cardSvg(project, { badge: credit }), CARD.width, CARD.height); }
+    async function currentCard() { return card?.fingerprint === cardKey ? card.blob : cardBlob(clean, badge); }
     const text = edits[network] ?? captionFor(network, title), fullText = withLink(network, text, live?.url);
     async function ensurePublished(): Promise<Shared> {
         if (live) return live;
         const blob = await currentCard();
         const preview = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(Error('Preview could not be created.')); reader.readAsDataURL(blob); });
-        const response = await fetch('/api/shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish: true, project: clean, preview }) });
+        // The routes this browser drew are sent with the copy, so the Worker can draw the page once without the route search.
+        const response = await fetch('/api/shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish: true, project: clean, routes: edgeRoutes(clean.architecture, clean.positions), preview }) });
         const data = await response.json() as {
             id: string;
             url: string;
@@ -100,18 +113,19 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
         }
         setBusy(true);
         setMessage('');
+        const pending = ensurePublished(), readme = network === 'readme';
+        // The copy starts now, inside the click, and finishes when the link exists (see copyWhenReady).
+        const copied = target ? null : copyWhenReady(pending.then(item => readme ? readmeMarkdown(title, `${item.url}/animated.svg`, item.url) : item.url));
         try {
-            const item = await ensurePublished();
+            const item = await pending;
             if (target) {
                 track('composer', target);
                 composerWindow?.location.replace(composerUrl(target, text, item.url));
                 setMessage(target === 'linkedin' ? 'Link ready. Paste the caption into LinkedIn; if the composer was blocked, use the buttons below.' : 'Your presentation is ready. If your browser blocked the composer, use the link below.');
             }
-            else if (network === 'readme') {
-                await copy(readmeMarkdown(title, `${item.url}/animated.svg`, item.url), 'markdown', 'README snippet copied. Paste it into your README.md.');
-            }
             else {
-                await copy(item.url, 'link', 'Public presentation link copied.');
+                track(readme ? 'markdown' : 'link', network);
+                setMessage(await copied ? (readme ? 'README snippet copied. Paste it into your README.md.' : 'Public presentation link copied.') : readme ? 'Published. Use Copy Markdown below to copy the snippet.' : 'Published. Use Copy link below to copy it.');
             }
         }
         catch (e) {
@@ -135,16 +149,17 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     async function copyImage() {
         setBusy(true);
         track('image', network);
+        // Handed over as a promise inside the click, so Safari keeps the permission while the card is drawn.
+        const blob = currentCard();
         try {
-            const blob = await currentCard();
             try {
                 await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
                 setMessage('Card image copied. Paste it into your post.');
             }
             catch {
-                // Firefox and older Safari cannot put images on the clipboard; a file is the next best thing.
-                download(blob, `${slug(title)}-card.png`);
-                setMessage('This browser cannot copy images, so the card was downloaded instead.');
+                // Older Firefox cannot put images on the clipboard; a file is the next best thing.
+                download(await blob, `${slug(title)}-card.png`);
+                setMessage('The image could not be copied here, so the card was downloaded instead.');
             }
         }
         catch (e) {
@@ -162,7 +177,7 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
             // Loaded on demand: the PDF writer is only needed by people who export a carousel.
             const { jpegPdf } = await import('@/lib/studio/pdf');
             const pages = [];
-            for (const svg of carouselPages(clean, live?.url || location.origin))
+            for (const svg of carouselPages(clean, live?.url || location.origin, { badge }))
                 pages.push({ jpeg: new Uint8Array(await (await rasterizeExact(svg, PAGE.width, PAGE.height, 'image/jpeg', .86)).arrayBuffer()) });
             const pdf = jpegPdf(pages, `${title} · Archie & Anie`);
             download(new Blob([pdf], { type: 'application/pdf' }), `${slug(title)}-carousel.pdf`);
@@ -186,7 +201,8 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
         }
     }
     async function nativeShare() { setBusy(true); track('native', network); try {
-        const file = new File([await currentCard()], `${slug(title)}.png`, { type: 'image/png' });
+        // The card drawn when the kit opened lets the share sheet open inside the tap; Safari refuses it after a wait.
+        const file = new File([card?.fingerprint === cardKey ? card.blob : await currentCard()], `${slug(title)}.png`, { type: 'image/png' });
         if (navigator.canShare?.({ files: [file] })) {
             await navigator.share({ files: [file], title, text: fullText });
         }
@@ -229,7 +245,7 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent onCloseAutoFocus={event=>{if(triggerRef?.current){event.preventDefault();triggerRef.current.focus();}}} className={`studio-share share-kit ${dark ? 'share-dark' : ''}`}><DialogTitle>Show what you built.</DialogTitle><DialogDescription>A post kit per network: the right image, a caption and the link. Readers open the link to play the animation.</DialogDescription>
     <div className="kit-tabs" role="tablist" aria-label="Where are you posting?">{NETWORKS.map(n => <button key={n.id} role="tab" id={`kit-tab-${n.id}`} aria-controls="kit-panel" aria-selected={network === n.id} tabIndex={network === n.id ? 0 : -1} onClick={() => { setNetwork(n.id); setMessage(''); }} onKeyDown={e => { const i = NETWORKS.findIndex(x => x.id === network), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); const next = NETWORKS[(i + d + NETWORKS.length) % NETWORKS.length]; setNetwork(next.id); document.getElementById(`kit-tab-${next.id}`)?.focus(); } }}>{n.name}</button>)}</div>
     <div className="kit-panel" role="tabpanel" id="kit-panel" aria-labelledby={`kit-tab-${network}`}>
-    <figure className="kit-asset">{network === 'readme' ? (svgUrl ? <img src={svgUrl} alt={`Animated diagram: ${title}`}/> : <span className="kit-placeholder">Add a component to preview.</span>) : card?.fingerprint === fingerprint ? <img src={card.url} alt={`Link preview card: ${title}, Archie & Anie`} width={CARD.width} height={CARD.height}/> : <span className="kit-placeholder">{empty ? 'Add a component to preview.' : 'Drawing the card…'}</span>}<figcaption>{info.asset}</figcaption></figure>
+    <figure className="kit-asset">{network === 'readme' ? (svgUrl ? <img src={svgUrl} alt={`Animated diagram: ${title}`}/> : <span className="kit-placeholder">Add a component to preview.</span>) : card?.fingerprint === cardKey ? <img src={card.url} alt={`Link preview card: ${title}, Archie & Anie`} width={CARD.width} height={CARD.height}/> : <span className="kit-placeholder">{empty ? 'Add a component to preview.' : 'Drawing the card…'}</span>}<figcaption>{info.asset}</figcaption></figure>
     {network === 'readme' ? (markdown ? <label className="kit-field">Markdown for your README<textarea readOnly rows={3} value={markdown}/></label> : <p className="kit-note">Download the SVG and commit it next to your README, or publish a public copy to get a hosted image link and a ready Markdown snippet.</p>)
         : <label className="kit-field">Caption{live && <small>{network === 'x' ? 'The composer adds the link.' : 'Copy caption adds the link below it.'}</small>}<textarea rows={5} value={text} onChange={e => setEdits({ ...edits, [network]: e.target.value })}/></label>}
     <div className="kit-link">{live ? <><input readOnly aria-label="Public link" value={live.url} onFocus={e => e.currentTarget.select()}/><button disabled={busy} onClick={() => void copy(live.url, 'link', 'Link copied.')}>Copy link</button></> : <small>No public link yet. The button below creates one.</small>}</div>
@@ -241,8 +257,9 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
         {/* VIDEO EXPORT HOOK: wired by the coordinator once lib/studio/video-export.ts lands. */}
         {video ? <button disabled={busy || empty} onClick={() => void video.run(network, clean)}>{video.label}</button> : <button disabled title="MP4 and GIF export is on its way" className="kit-soon">Video · coming soon</button>}
     </div>
+    {tooBig && !live && <p className="kit-note" role="note">{tooBig}</p>}
     <p className="share-consent">{live ? 'This diagram has a public copy with its labels and descriptions; source documents and evidence were left out.' : 'Everything above stays on this device. The button below creates a public copy at a shareable link, with labels and descriptions; source documents and evidence are left out.'} Feeds cannot play the animation, so the link opens it.</p>
-    <div className="share-actions kit-publish"><button disabled={busy || empty} onClick={() => void publish()}>{publishLabel}</button></div>
+    <div className="share-actions kit-publish"><button disabled={busy || empty || (!!tooBig && !live)} onClick={() => void publish()}>{publishLabel}</button></div>
     </div>
     {storageWarning && <p role="alert">Your browser could not save the removal key. Save the private removal key below before leaving.</p>}{busy && <p role="status">Preparing your diagram…</p>}{message && <p role="status">{message}</p>}{shared && <div className="share-result"><a href={shared.url} target="_blank" rel="noreferrer">View shared presentation ↗</a>{live && (network === 'x' || network === 'linkedin') && <a href={composerUrl(network, text, live.url)} target="_blank" rel="noreferrer" onClick={() => track('composer', network)}>Open {network === 'x' ? 'X' : 'LinkedIn'} composer ↗</a>}<button disabled={busy} onClick={() => void remove()}>Remove this public copy</button><button onClick={() => download(new Blob([JSON.stringify({ id: shared.id, token: shared.token })], { type: 'application/json' }), 'archie-anie-share-removal-key.json')}>Save private removal key</button><small>This copy stays public until removed. Other shared copies can be managed below on this device.</small></div>}{previous.length > 0 && <label className="share-manage">Manage shares on this device<select aria-label="Previously shared diagrams" value="" onChange={e => { const item = previous.find(s => s.id === e.target.value); if (item) {
         setShared({ ...item, fingerprint: '' });

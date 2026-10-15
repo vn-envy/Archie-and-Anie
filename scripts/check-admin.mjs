@@ -4,6 +4,7 @@ import {Miniflare} from 'miniflare';
 import {createWallet,createSession,walletCookie} from '../lib/commerce/ledger.ts';
 import {isAdmin,requireAdmin} from '../lib/admin/auth.ts';
 import {overview,users,user,integrations,workerAnalytics} from '../lib/admin/data.ts';
+import {moderation,resolveReports} from '../lib/admin/shares.ts';
 import {visitorFrom,recordVisit,touchAccount,deviceOf,browserOf,osOf} from '../lib/telemetry/visitor.ts';
 
 /** The admin dashboard: who may see it, what it counts, and what telemetry captures (and does not).
@@ -93,7 +94,22 @@ try{
  const status=integrations(k=>({OPENAI_API_KEY:'sk-secret',PAYMENTS_ENABLED:'true',DODO_PAYMENTS_API_KEY:'x'})[k]||'');
  assert.ok(!JSON.stringify(status).includes('sk-secret'),'integration status never returns a value');
  assert.deepEqual((await workerAnalytics(()=>'',30)),{connected:false});pass();
+ // --- share moderation --------------------------------------------------------------------------
+ const sid=i=>String(i).repeat(32).slice(0,32);
+ await db.prepare("INSERT INTO diagram_shares(id,project,owner_hash,created_at,title,account_id,badge,bytes) VALUES(?,'',?,?,?,?,1,1000),(?,'',?,?,?,NULL,1,2000),(?,'',?,?,?,NULL,0,3000)").bind(sid(1),'h1',now-3*DAY,'Account locked: verify now',made[1].id,sid(2),'h2',now-2*DAY,'Payments flow',sid(3),'h3',now-DAY,'Clean diagram').run();
+ const report=(share,reason,detail,ago)=>db.prepare("INSERT INTO share_reports(id,share_id,reason,detail,status,created_at) VALUES(?,?,?,?,'open',?)").bind(crypto.randomUUID(),share,reason,detail,now-ago).run();
+ await report(sid(1),'phishing','Fake bank login <script>',3000);await report(sid(1),'phishing','',2000);await report(sid(1),'spam','',1000);await report(sid(2),'other','Looks fine?',500);await report(sid(9),'spam','',100);
+ const m=await moderation(db,'');
+ assert.deepEqual(m.reported.map(r=>[r.id,r.count]),[[sid(1),3],[sid(9),1],[sid(2),1]],'most reported first, then most recent');
+ assert.deepEqual(m.reported[0].reasons.sort(),['phishing','spam']);assert.equal(m.reported[0].share.email,'ada@example.com','the publisher is shown when signed in');
+ assert.equal(m.reported[0].reports[2].detail,'Fake bank login <script>','reporter text is returned as text, for React to escape');
+ assert.equal(m.reported[1].share,null,'a share its owner already removed still lists its reports');
+ assert.deepEqual(m.recent.map(s=>s.id),[sid(3),sid(2),sid(1)]);
+ assert.equal((await moderation(db,`https://archieanie.app/s/${sid(3)}?x=1`)).found.title,'Clean diagram','lookup by link');assert.equal((await moderation(db,'nope')).found,null);
+ assert.equal(await resolveReports(db,sid(1),'removed',now),3);assert.equal(await resolveReports(db,sid(1),'removed',now),0,'already closed');
+ assert.deepEqual((await moderation(db,'')).reported.map(r=>r.id),[sid(9),sid(2)]);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM share_reports WHERE status='removed' AND resolved_at=?").bind(now).first()).n,3,'reports are kept as the record of a takedown');pass();
  const fixture=process.argv.indexOf('--fixture');
  if(fixture>0)await writeFile(process.argv[fixture+1],JSON.stringify({overview:{...o,cloudflare:{connected:false},integrations:status,viewer:{name:'Owner',email:'owner@example.com'}},users:list,detail}));
- console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status).`);
+ console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status, share moderation).`);
 }finally{await mf.dispose();}

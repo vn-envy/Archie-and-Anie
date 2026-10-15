@@ -1,4 +1,4 @@
-import {rateLimit} from '../security/limits.ts';
+import {rateLimit,networkOf} from '../security/limits.ts';
 export {rateLimit} from '../security/limits.ts';
 import {env} from 'cloudflare:workers';
 import {HttpError,hash} from '../security/http.ts';
@@ -16,7 +16,7 @@ export const signInMethods=()=>({google:!!(setting('GOOGLE_CLIENT_ID')&&setting(
 export async function ipLimit(request:Request,action:string,max:number,seconds=600){
  const secret=setting('RATE_LIMIT_SECRET');if(!secret)throw new HttpError(503,'Abuse protection is not configured yet.');
  // CF-Connecting-IP is set by Cloudflare. Never use client-supplied forwarded headers.
- const ip=request.headers.get('cf-connecting-ip')||'local';const day=Math.floor(Date.now()/86400000);
+ const ip=networkOf(request.headers.get('cf-connecting-ip')||'local');const day=Math.floor(Date.now()/86400000);
  await rateLimit(database(),`${action}:${await hash(`${secret}:${day}:${ip}`)}`,max,seconds);
 }
 export async function challenge(request:Request,token:unknown,action:string){

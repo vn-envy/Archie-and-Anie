@@ -7,7 +7,9 @@ import {diagramPalette,componentColors,type ComponentPalette} from './palette.ts
 export type {ComponentPalette} from './palette.ts';
 export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Record<string,ComponentPalette>;animated?:boolean;dark?:boolean;mono?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean;
  /** Espresso downloads carry a small "Made with Archie & Anie" mark in the corner. */
- badge?:boolean};
+ badge?:boolean;
+ /** Edge paths already routed for this graph and these positions (see edgeRoutes): skips the route search. */
+ routes?:Record<string,string>};
 export type Layout={points:Map<string,{x:number;y:number}>;boxes:{id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[];width:number;height:number;minX:number;minY:number};
 export function layout(a:Architecture,positions?:Record<string,{x:number;y:number}>):Layout{
  if(!a.nodes.length)return {points:new Map<string,{x:number;y:number}>(),boxes:[] as {id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[],width:900,height:560,minX:-450,minY:-280};
@@ -248,10 +250,12 @@ export function labelAnchors(d:string,text:string){
 // Theme, playback speed and export format do not change geometry. Cache per immutable
 // graph so these controls do not repeat the visibility-grid search for every edge.
 const geometryCache=new WeakMap<Architecture,ReturnType<typeof layout>&{paths:Map<string,string>;routeStats:{fallbacks:string[]}}>();
-function geometryFor(a:Architecture,positions?:RenderOptions['positions']){if(positions&&Object.keys(positions).length){const geometry=layout(a,positions),routeStats={fallbacks:[] as string[]};return {...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};}let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};geometryCache.set(a,value);}return value;}
+function geometryFor(a:Architecture,positions?:RenderOptions['positions'],routes?:RenderOptions['routes']){if(routes)return {...layout(a,positions),routeStats:{fallbacks:[] as string[]},paths:new Map(a.edges.map(e=>[e.id,routes[e.id]||'']))};if(positions&&Object.keys(positions).length){const geometry=layout(a,positions),routeStats={fallbacks:[] as string[]};return {...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};}let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};geometryCache.set(a,value);}return value;}
+/** The routed path of every edge, so a page rendered elsewhere (a published share) can skip routing. */
+export const edgeRoutes=(a:Architecture,positions?:RenderOptions['positions'])=>Object.fromEntries(geometryFor(a,positions).paths);
 export function animationDuration(a:Architecture,o:RenderOptions={}){const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];return Math.max(6,(flow?.edgeIds.length||0)*2.6+1)/(o.speed||1);}
 export function renderSvg(a:Architecture,o:RenderOptions={}){
- const geometry=geometryFor(a,o.positions);
+ const geometry=geometryFor(a,o.positions,o.routes);
  const {points,boxes,paths,routeStats}=geometry;
  // Reserve labels before sizing the canvas: return paths can extend beyond the node layout.
  const taken:Placed[]=boxes.map(b=>({cx:b.x+20+b.label.length*3.4,cy:b.y+19,w:b.label.length*6.8+40,h:30}));

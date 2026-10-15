@@ -41,10 +41,18 @@ export const limits=sqliteTable('limits',{
 export const paymentHolds=sqliteTable('payment_holds',{
  paymentId:text('payment_id').primaryKey(),reason:text('reason').notNull(),createdAt:integer('created_at').notNull(),
 });
-// Published only on an explicit Share action; source excerpts are stripped before storage.
+// Published only on an explicit Share action; source excerpts are stripped before storage. `project` is empty for
+// shares made since 0008: their project and renders live in R2 under shares/<id>/.
 export const diagramShares=sqliteTable('diagram_shares',{
  id:text('id').primaryKey(),project:text('project').notNull(),ownerHash:text('owner_hash').notNull(),createdAt:integer('created_at').notNull(),
-});
+ title:text('title').notNull().default(''),accountId:text('account_id'),badge:integer('badge').notNull().default(1),bytes:integer('bytes').notNull().default(0),
+},t=>[index('diagram_shares_created').on(t.createdAt)]);
+/** One row (id 1): live shares and the bytes they store, kept in step with every publication and removal. */
+export const shareTotals=sqliteTable('share_totals',{id:integer('id').primaryKey(),shares:integer('shares').notNull(),bytes:integer('bytes').notNull()});
+/** Reports from the Report link on shared pages: a closed reason, optional detail, no reporter identity. */
+export const shareReports=sqliteTable('share_reports',{
+ id:text('id').primaryKey(),shareId:text('share_id').notNull(),reason:text('reason').notNull(),detail:text('detail').notNull().default(''),status:text('status').notNull().default('open'),createdAt:integer('created_at').notNull(),resolvedAt:integer('resolved_at'),
+},t=>[index('share_reports_status').on(t.status,t.createdAt),index('share_reports_share').on(t.shareId)]);
 /** Aggregate funnel counts by day, surface and event. No wallet, IP, content or free text. */
 export const referralCounts=sqliteTable('referral_counts',{
  day:integer('day').notNull(),ref:text('ref').notNull(),event:text('event').notNull(),count:integer('count').notNull(),
