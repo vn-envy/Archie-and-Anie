@@ -16,6 +16,8 @@ const FEATURES:Record<TierId,string[]>={
  latte:[...planHighlights.latte,'Everything in Espresso'],
  affogato:planHighlights.affogato,
 };
+/** Custom Blend's one promise, said the same way here and in the FAQ: a reply, not a component. */
+export const CUSTOM_BLEND='Ask us for a component we don’t draw yet; we’ll tell you if and when we can draw it.';
 export const RULES=['One credit is one AI diagram, from a doc, README or photo. Instant imports, edits, remixes and exports never use one.','A failed diagram gives the credit back.','Credits refresh every month. Paid plans carry unused credits over for one month.',`Cancel any time. Annual is three months free (${annualSaving('latte')}% off).`];
 export type MenuAction=(tier:TierId,interval:Interval)=>void;
 export function CoffeeMenu({current,onChoose,busy,compact,founding=true}:{current?:TierId;onChoose:MenuAction;busy?:boolean;compact?:boolean;founding?:boolean}){
@@ -35,7 +37,7 @@ export function CoffeeMenu({current,onChoose,busy,compact,founding=true}:{curren
    </article>;})}</div>
   {!compact&&<div className="coffee-soon" role="group" aria-label="Coming soon"><p>Coming soon</p><dl>{comingSoon.map(g=><div key={g.when}><dt>{g.when}</dt>{g.items.map(item=><dd key={item}>{item}</dd>)}</div>)}</dl><p className="coffee-soon-join">To join a waitlist, email <a href={`mailto:${offer.contact}?subject=Waitlist`}>{offer.contact}</a>.</p></div>}
   <ol className="coffee-rules">{RULES.map(r=><li key={r}>{r}</li>)}</ol>
-  <p className="coffee-custom"><strong>Custom Blend.</strong> Need a component we don’t draw yet? We design it for you. <a href={`mailto:${offer.contact}?subject=Custom%20Blend%20request`}>Talk to us →</a></p>
+  <p className="coffee-custom"><strong>Custom Blend.</strong> {CUSTOM_BLEND} <a href={`mailto:${offer.contact}?subject=Custom%20Blend%20request`}>Talk to us →</a></p>
   <p className="coffee-region">One price everywhere, in US dollars. Taxes such as VAT or GST are added at checkout where they apply.</p>
  </div>;
 }

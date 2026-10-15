@@ -7,7 +7,7 @@ import {tiers,launch,ai,perMonth,perDiagram,annualSaving,monthsFree,creditCap,us
 import {intents,planHighlights,comingSoon,firstOn} from '../lib/commerce/features.ts';
 import {comparison,competitors,checked} from '../lib/commerce/compare.ts';
 import {monthlyList} from '../lib/admin/data.ts';
-import {CoffeeMenu,CompareTable,RULES} from '../components/marketing/coffee-menu.tsx';
+import {CoffeeMenu,CompareTable,RULES,CUSTOM_BLEND} from '../components/marketing/coffee-menu.tsx';
 import {expiryNote} from '../components/marketing/account-dialog.tsx';
 import {PERSONAS} from '../components/marketing/v3/v3-scenes.ts';
 
@@ -26,7 +26,7 @@ for(const t of paidTiers)for(const i of ['month','year'] as const)assert.ok(Math
 assert.ok(!('inr' in tiers.latte),'no regional price table remains');ok();
 assert.deepEqual(ids.map(t=>[tiers[t].kind,tiers[t].line]),[['Free','A quick shot, on us'],['Creator','Smooth, every day'],['Studio','The good stuff, by the series']]);assert.deepEqual(ids.filter(t=>tiers[t].founding),['affogato'],'only Affogato carries the founding price');assert.deepEqual(ids.map(t=>tiers[t].parallel),[1,3,5]);ok();
 // What AI may spend, for the ledger and the provider.
-assert.deepEqual(ai,{perCreditUsd:{espresso:.05,latte:.08,affogato:.08},rescueUsdMonth:{espresso:0,latte:.5,affogato:1.5},fairUseDay:{espresso:10,latte:100,affogato:300},freePoolUsdMonth:60});ok();
+assert.deepEqual(ai,{perCreditUsd:{espresso:.05,latte:.08,affogato:.08},rescueUsdMonth:{espresso:0,latte:.5,affogato:1.5},fairUseDay:{espresso:10,latte:100,affogato:300},freePoolUsdMonth:60,foundingPoolUsdMonth:100});ok();
 // Comparison: figures as the competitors list them, our column first and cheapest per diagram.
 for(const t of paidTiers){const c=comparison(t);assert.equal(c.ours.name,'Archie & Anie');assert.equal(c.others.length,2);assert.ok(c.cheapest,`${t}: cheapest per AI diagram`);
  for(const o of c.others)assert.equal(o.each,Math.round(o.annual/o.allowance*100)/100);assert.ok(!('codeSync' in c.ours)&&c.others.every(o=>!('codeSync' in o)),'no code sync row');}ok();
@@ -41,7 +41,7 @@ assert.match(html,/<button type="button" aria-pressed="true">Annual <em>· 3 mon
 const cards=html.split('<article').slice(1).map(c=>c.split('</article>')[0]),bullets=cards.map(c=>[...c.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>text(m[1])));
 assert.deepEqual(bullets,[
  ['3 AI diagrams a month when you sign in, from a doc, README or whiteboard photo','+10 founding credits for the first 2,000 accounts (use within 90 days)','Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, MP4 at 1080p and GIF, in 16:9, 1:1, 4:5 and 9:16), with our badge'],
- ['40 AI diagrams a month. Unused credits carry over one month','Edit everything: all 385 components, themes, story camera and timing','Downloads and videos without the badge','3 diagrams at once in studio tabs','Open saved projects and start blank canvases','Everything in Espresso'],
+ ['40 AI diagrams a month. Unused credits carry over one month','Edit everything: all 385 components, themes, story camera and timing','Downloads and videos without the badge','3 diagrams at once in studio tabs','Start blank canvases and edit saved projects','Everything in Espresso'],
  ['150 AI diagrams a month. Unused credits carry over one month','5 diagrams at once in studio tabs','Custom Blend: ask us for a component we don’t draw yet','Everything in Latte'],
 ],'card bullets');ok();
 assert.deepEqual(cards.map(c=>c.match(/<p class="coffee-line">([\s\S]*?)<\/p>/)![1]),['<b>Free</b> A quick shot, on us','<b>Creator</b> Smooth, every day','<b>Studio</b> The good stuff, by the series'],'kind over line on every card');
@@ -53,7 +53,13 @@ const gone=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{},foundi
 const paying=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{},current:'latte',compact:true})).match(/<button[^>]*class="coffee-choose"[^>]*>[^<]*<\/button>/g)!;
 assert.deepEqual(paying,['<button type="button" class="coffee-choose" disabled="">Included</button>','<button type="button" class="coffee-choose" disabled="">Your plan</button>','<button type="button" class="coffee-choose">Upgrade to Affogato</button>'],'a paid plan sees Espresso as included, not as something to start, and a higher cup as an upgrade');ok();
 assert.deepEqual(RULES,['One credit is one AI diagram, from a doc, README or photo. Instant imports, edits, remixes and exports never use one.','A failed diagram gives the credit back.','Credits refresh every month. Paid plans carry unused credits over for one month.','Cancel any time. Annual is three months free (25% off).'],'the rules, and free credits are never said to carry over');
-assert.ok(html.includes('<strong>Custom Blend.</strong>')&&html.includes('One price everywhere, in US dollars.'),'Custom Blend and the one-price line stay');ok();
+assert.ok(html.includes('<strong>Custom Blend.</strong>')&&html.includes('One price everywhere, in US dollars.'),'Custom Blend and the one-price line stay');
+assert.ok(text(html).includes(`Custom Blend. ${CUSTOM_BLEND}`)&&!/we design|design it for you/i.test(text(html)),'Custom Blend promises a reply, not a design');ok();
+// Espresso reopens saved projects, so no plan sells that; Latte adds blank canvases and editing.
+assert.ok(Object.values(planHighlights).flat().concat(Object.values(intents).flatMap(i=>[i.title,i.body])).every(t=>!/\b(re)?open(ing)? (saved )?projects?\b|open and start/i.test(t)),'opening a saved project is never sold');
+assert.equal(intents.project.body,'Start blank canvases and edit saved projects whenever you need one.');
+// Annual plans are billed yearly, and credits still refresh monthly.
+assert.ok(/refreshed monthly .*annual billing/.test(intents.credits.body)&&!/billing date/.test(intents.credits.body),'the credits prompt says monthly, not "on your billing date"');ok();
 const strip=html.match(/<div class="coffee-soon"[^>]*>([\s\S]*?)<\/dl>/)?.[1]??'',first=html.match(/<p class="coffee-first">([\s\S]*?)<\/p>/)?.[1]??'';
 const PRICE=/\$|¢|\bUSD\b|\bper (month|year|diagram)\b|\bcredits?\b/i,DATE=/\b(19|20)\d{2}\b|\bQ[1-4]\b|\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/;
 assert.deepEqual(comingSoon.map(g=>g.when),['Next','Later','Waitlist']);
@@ -90,12 +96,13 @@ const home=readFileSync('components/marketing/v3/v3-homepage.tsx','utf8'),layout
 assert.ok(home.includes('Show how it <em>works.</em>')&&home.includes('Animated, accurate, ready to post.')&&home.includes(line)&&layout.includes(line),'tagline, supporting line and one-liner on the homepage and in the meta description');
 const chapters=home.match(/const CHAPTERS=(\[[\s\S]*?\]\]);/)?.[1]??'';assert.ok(chapters&&!/\banything\b|world around you/i.test(chapters),'the hero chapters claim no more than systems, products, workflows and processes');ok();
 // Free credits are promised with their one limit: the monthly free-AI budget can pause them.
-assert.ok((home.match(/If free AI use passes our monthly budget, free AI diagrams pause until the next month/g)||[]).length===1&&home.includes('On Espresso they pause with other free AI diagrams if free AI use passes our monthly budget, and the ${offer.bonusDays} days keep running.'),'the FAQ says free and founding credits can pause, and that the 90 days do not');ok();
+assert.ok((home.match(/If free AI use passes our monthly budget, free AI diagrams pause until the next month/g)||[]).length===1&&home.includes('On Espresso they have a monthly budget of their own: if founding use passes it, founding credits pause until the next month, and the ${offer.bonusDays} days keep running. On a paid plan they never pause.')&&!home.includes('pause with other free AI diagrams'),'the FAQ says free and founding credits pause on budgets of their own, that the 90 days do not, and that paid plans never pause');
+assert.ok(home.includes('Paid plans replace Espresso’s ${offer.free} free monthly credits with their own allowance.'),'a paid plan’s credits replace the free monthly ones, not add to them');ok();
 // The input answer is the one people read to see whether their file will work: it names what the studio accepts.
 const inputs=home.match(/\{id:'inputs'[^\n]*/)?.[0]??'',accepted=readFileSync('components/studio/studio-tab.tsx','utf8');
 assert.ok(['.md','.txt','PNG, JPEG or WebP','PDF and Word files can’t be uploaded'].every(t=>inputs.includes(t))&&!/upload (a|the|any) document/i.test(inputs),'the FAQ names the file types, never "upload a document"');
 assert.ok(accepted.includes('accept=".md,.mdx,.txt,')&&accepted.includes('accept="image/png,image/jpeg,image/webp"'),'the studio accepts what the FAQ says');ok();
-assert.ok(!home.includes('we’ll design it')&&home.includes('Yes, on request. That’s Custom Blend')&&home.includes('Unused credits aren’t refunded')&&home.includes('so plan credits can reach')&&home.includes('comes with ${offer.latteCredits} AI diagrams a month'),'Custom Blend promises a reply, refunds and caps are stated plainly');ok();
+assert.ok(!home.includes('we’ll design it')&&home.includes('Yes, on request. That’s Custom Blend: ${CUSTOM_BLEND}')&&!home.includes('opening saved projects')&&home.includes('Unused credits aren’t refunded')&&home.includes('so plan credits can reach')&&home.includes('comes with ${offer.latteCredits} AI diagrams a month'),'Custom Blend promises a reply, refunds and caps are stated plainly');ok();
 // Credits from different grants lapse on different dates: "left until" only when the whole balance lapses then.
 const at=Date.UTC(2026,9,31,12),date=new Date(at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 assert.deepEqual([expiryNote({balance:13,expires:at,expiring:3,plan:'espresso'}),expiryNote({balance:3,expires:at,expiring:3,plan:'espresso'}),expiryNote({balance:13,expires:at,plan:'espresso'}),expiryNote({balance:1,expires:at,expiring:1,plan:'latte'}),expiryNote({balance:80,expires:at,expiring:1,plan:'latte'}),expiryNote({balance:0,expires:null,plan:'espresso'})],
