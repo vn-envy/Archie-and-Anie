@@ -68,8 +68,10 @@ check(R1,'claude: 1 Anthropic call, 0 Luna, same studio stream as Luna compact',
 const R2=row('CLAUDE_MODEL');
 check(R2,'claude-haiku-5-5: thinking disabled at effort low',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');const [b]=l.bodies();
  assert.equal(b.model,'claude-haiku-5-5');assert.deepEqual([b.thinking,b.output_config],[{type:'disabled'},{effort:'low'}]);assert.equal(d.result.usage.model,'claude-haiku-5-5-compact');return `body thinking ${JSON.stringify(b.thinking)}, effort low; ${calls(w)}`;});
-check(R2,'claude-sonnet-5-5: between_tools, never disabled',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-sonnet-5-5'});const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');const [b]=l.bodies();
+check(R2,'claude-sonnet-5-5: between_tools, never disabled (Latte)',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-sonnet-5-5'});const p=await person(w,{tier:'latte',account:true});l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');const [b]=l.bodies();
  assert.deepEqual(b.thinking,{type:'between_tools'});assert.equal(d.result.usage.model,'claude-sonnet-5-5-compact');return `body thinking ${JSON.stringify(b.thinking)}; the mock's 400 for disabled was not hit`;});
+check(R2,'claude-sonnet-5-5 on Espresso: Haiku leads, Sonnet is never called',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-sonnet-5-5'});const p=await person(w,{account:true});l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');const [b]=l.bodies();
+ assert.equal(b.model,'claude-haiku-5-5');assert.deepEqual(b.thinking,{type:'disabled'});assert.ok(l.bodies().every(x=>x.model!=='claude-sonnet-5-5'));return `body model ${b.model}; ${calls(w)}`;});
 check(R2,'unset: Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:''});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/MODEL_PROVIDER=claude ignored: CLAUDE_MODEL is not set/),/MODEL_PROVIDER=claude ignored: CLAUDE_MODEL is not set/);return `${calls(w)}; logged "CLAUDE_MODEL is not set"`;});
 check(R2,'unpriced (claude-haiku-4-5): Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-haiku-4-5'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/is not one of/),/is not one of/);return `${calls(w)}; logged "is not one of"`;});
 check(R2,'claude-opus-5-5: refused on credited routes',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-opus-5-5'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);
@@ -101,7 +103,7 @@ check(R4,'survives a redeploy (config: deploy.mjs never writes it)',async()=>{co
  return `deploy dry run (exit ${run.status}) writes ${Object.keys(staged.vars).length} vars, none of them FORCE_LUNA or GENERATIONS_PAUSED; keep_vars ${staged.keep_vars??'unset'}, so only a Worker secret survives (a dashboard plain var is replaced by wrangler deploy): an owner step`;});
 
 const R5=row('CLAUDE_CACHE_TTL');
-const ttl=async(l:Lane,vars:Record<string,string>,model='claude-haiku-5-5')=>{const w=await l.boot(vars);const p=await person(w);l.play([{text:ir}]);const first=await draw(w,p,{document:doc});const [b1]=l.bodies(),[u1]=l.usage();
+const ttl=async(l:Lane,vars:Record<string,string>,model='claude-haiku-5-5',tier?:'latte')=>{const w=await l.boot(vars);const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const first=await draw(w,p,{document:doc});const [b1]=l.bodies(),[u1]=l.usage();
  l.play([{text:ir}]);const second=await draw(w,p,{document:doc});const [u2]=l.usage(),js=await jobs(w,p.wallet);ok(first,'claude-compact');ok(second,'claude-compact');
  return {w,b1,u1,u2,first,second,costs:[js[1].cost_micros,js[0].cost_micros].map(Number),expected:[listCost(model,u1),listCost(model,u2)].map(x=>x*1e6)};};
 check(R5,'1h (unset): breakpoint ttl 1h, write at 2x, a repeat reads the cache',async l=>{const r=await ttl(l,on);assert.deepEqual((r.b1.system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'1h'});
@@ -113,7 +115,7 @@ check(R5,'unknown value: logged, 1h used',async l=>{const w=await l.boot({...on,
 check(R5,'no breakpoint on vision or the rescue',async l=>{const w=await l.boot(rescue);const p=await person(w,{tier:'latte',account:true});l.play([{text:seenOnImage},{text:invalidIr},{text:ir}]);ok(await draw(w,p,{image}),'claude-compact');
  const [v,,r]=l.bodies(),system=(b:Body)=>Array.isArray(b.system)?b.system:[];assert.ok(Array.isArray(v.messages[0].content)&&v.messages[0].content.some(c=>c.type==='image'));assert.ok(system(v).every(s=>!s.cache_control),'vision');assert.equal(r.model,'claude-sonnet-5-5');assert.ok(system(r).every(s=>!s.cache_control),'rescue');
  return `vision body: no cache_control; rescue (${r.model}) body: no cache_control`;});
-check(R5,'Sonnet lead: a cache read is priced at list',async l=>{const r=await ttl(l,{...on,CLAUDE_MODEL:'claude-sonnet-5-5'},'claude-sonnet-5-5');assert.ok(r.u2.cache_read_input_tokens>0);near(r.costs[0],r.expected[0],.01,'Sonnet write');near(r.costs[1],r.expected[1],.01,`Sonnet repeat reading ${r.u2.cache_read_input_tokens} cached tokens (list $0.20/MTok)`);return `cost_micros ${r.costs.join(', ')} vs list ${r.expected.map(Math.round).join(', ')}`;});
+check(R5,'Sonnet lead (Latte): a cache read is priced at list',async l=>{const r=await ttl(l,{...on,CLAUDE_MODEL:'claude-sonnet-5-5'},'claude-sonnet-5-5','latte');assert.ok(r.u2.cache_read_input_tokens>0);near(r.costs[0],r.expected[0],.01,'Sonnet write');near(r.costs[1],r.expected[1],.01,`Sonnet repeat reading ${r.u2.cache_read_input_tokens} cached tokens (list $0.20/MTok)`);return `cost_micros ${r.costs.join(', ')} vs list ${r.expected.map(Math.round).join(', ')}`;});
 
 const R6=row('CLAUDE_VISION');
 check(R6,'on (default): Claude reads the picture',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:seenOnImage},{text:imageIr}]);const d=await draw(w,p,{image});ok(d,'claude-compact');assert.equal(d.result.vision.model,'claude-haiku-5-5');assert.equal(w.count(A),2);assert.equal(w.count(O),0);return `vision ${d.result.vision.model}; ${calls(w)}`;});
@@ -411,7 +413,7 @@ same(X,'Luna faults: ok, down','OPENAI_API_KEY (Luna)',/./);
 same(X,'plans: Affogato with the Sonnet cap exhausted','CLAUDE_ESCALATION_MODEL',/affogato with the month/);
 
 const P1=row('Phase 1 exit criterion 5');
-same(P1,'Sonnet is called 0 times for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);
+same(P1,'Sonnet is called 0 times for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);same(P1,'Sonnet is called 0 times for Espresso, whatever CLAUDE_MODEL says','CLAUDE_MODEL',/on Espresso: Haiku leads/);
 same(P1,'the free grant is issued once per account per month across two linked identities',X,/two identities/);
 same(P1,'rollover caps at 80 and 300','Plan gates',/rollover: (latte|affogato) caps/);
 same(P1,'a paid request reserves while 1,000 free jobs saturate the free pool','Plan gates',/1,000 free jobs/);

@@ -42,7 +42,7 @@ export async function POST(request:Request){
   if(!fromImage&&(body.document as string).length>MAX_CHARS)throw new HttpError(400,`This document is ${(body.document as string).length.toLocaleString('en-GB')} characters, and AI drawing reads up to ${MAX_CHARS.toLocaleString('en-GB')}. Trim it to the architecture overview, or split it in two.`);
   // GPT-6 Luna reads images and extracts; TypeSafe Jev verifies evidence on the full-graph path.
   // With MODEL_PROVIDER=claude, Claude leads both and Luna is the fallback, so its key stays required.
-  const keys={openai:setting('OPENAI_API_KEY'),typesafe:setting('TYPESAFE_API_KEY')},claude=claudeFrom(setting);
+  const keys={openai:setting('OPENAI_API_KEY'),typesafe:setting('TYPESAFE_API_KEY')},configured=claudeFrom(setting);
   if(fromImage&&!keys.openai)throw new HttpError(503,'Reading diagrams from images is not switched on. Paste your architecture as text instead.');
   // The image is checked before a credit is reserved, so a bad upload never costs anything.
   if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
@@ -52,6 +52,8 @@ export async function POST(request:Request){
   // in force. As many diagrams may draw at once as it has studio tabs; before plans are in force, the studio is fully
   // open. Pausing sales changes neither.
   const plan=(await planFor(db,wallet.id)).tier,plans=ready(),parallel=tiers[plans?plan:'affogato'].parallel;
+  // Espresso never calls Sonnet: with CLAUDE_MODEL=claude-sonnet-5-5, Haiku leads its drawings.
+  const claude=configured&&plan==='espresso'&&configured.model!=='claude-haiku-5-5'?{...configured,model:'claude-haiku-5-5' as const}:configured;
   if(paused==='free'&&plan==='espresso')throw new HttpError(503,'Free AI drawing is paused for now. Your credits are safe; please try again later, or choose a plan to draw now.','paused');
   // Free drawing is what a script would farm, so it passes Turnstile now and then; a paying plan never does.
   if(!plans||plan==='espresso')await humanCheck(request,'generate',wallet.id);

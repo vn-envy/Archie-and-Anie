@@ -12,7 +12,7 @@ import {SYSTEM as VISION_SYSTEM,transcriptDocument} from './transcribe.ts';
  *  draws a Luna one. Only the models priced below can be configured: an unpriced model could not
  *  be held to the spending guard, and Opus, priced for offline work, never serves a credited one. List
  *  prices per 1M tokens from the pricing page; a cache write bills 1.25x input for the 5-minute TTL and 2x
- *  for the hour, a cache read 0.1x on Haiku and 0.05x on Sonnet and Opus.
+ *  for the hour, a cache read 0.1x on Haiku and Sonnet and 0.05x on Opus.
  *  Claude Haiku 5.5 has a second rate card, 5x, for a request whose prompt is over 100,000 tokens
  *  (cache reads and writes count towards it), and every token of that request bills at it. A
  *  numbered document of short lines, or of CJK text, can get there under the 80,000-character cap:
@@ -20,7 +20,7 @@ import {SYSTEM as VISION_SYSTEM,transcriptDocument} from './transcribe.ts';
 export type ClaudePrice={input:number;output:number;cacheRead:number;long?:{above:number;input:number;output:number;cacheRead:number}};
 export const CLAUDE_PRICING={
  'claude-haiku-5-5':{input:0.10,output:0.50,cacheRead:0.01,long:{above:100_000,input:0.50,output:2.50,cacheRead:0.05}},
- 'claude-sonnet-5-5':{input:2,output:10,cacheRead:0.10},
+ 'claude-sonnet-5-5':{input:2,output:10,cacheRead:0.20},
  'claude-opus-5-5':{input:4,output:20,cacheRead:0.20},
 } as const satisfies Record<string,ClaudePrice>;
 export const CLAUDE_PRICES={verified:'2026-10-15',per:1_000_000,cacheWrite:{'5m':1.25,'1h':2},url:'https://platform.claude.com/docs/en/about-claude/pricing'};

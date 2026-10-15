@@ -66,10 +66,10 @@ try{
  const u={input_tokens:1000,cache_creation_input_tokens:2000,cache_read_input_tokens:3000,output_tokens:500} as Parameters<typeof claudeCost>[1];
  const near=(a:number,b:number)=>assert(Math.abs(a-b)<1e-12,`${a} != ${b}`);
  near(claudeCost('claude-haiku-5-5',u,'5m'),(1000*0.10+2000*0.125+3000*0.01+500*0.50)/1e6);
- near(claudeCost('claude-sonnet-5-5',u,'5m'),(1000*2+2000*2.5+3000*0.10+500*10)/1e6);
+ near(claudeCost('claude-sonnet-5-5',u,'5m'),(1000*2+2000*2.5+3000*0.20+500*10)/1e6);
  near(claudeCost('claude-opus-5-5',u,'5m'),(1000*4+2000*5+3000*0.20+500*20)/1e6);
  // A one-hour write bills 2x input; the usage's split by TTL wins over what the call asked for.
- near(claudeCost('claude-haiku-5-5',u),(1000*0.10+2000*0.20+3000*0.01+500*0.50)/1e6);near(claudeCost('claude-sonnet-5-5',u,'1h'),(1000*2+2000*4+3000*0.10+500*10)/1e6);
+ near(claudeCost('claude-haiku-5-5',u),(1000*0.10+2000*0.20+3000*0.01+500*0.50)/1e6);near(claudeCost('claude-sonnet-5-5',u,'1h'),(1000*2+2000*4+3000*0.20+500*10)/1e6);
  near(claudeCost('claude-haiku-5-5',{...u,cache_creation:{ephemeral_1h_input_tokens:500,ephemeral_5m_input_tokens:1500}} as typeof u,'5m'),(1000*0.10+500*0.20+1500*0.125+3000*0.01+500*0.50)/1e6);
  // The guard reserves input at the write rate of the breakpoint the call sets: 2x for an hour, 1.25x for five minutes, plain without one.
  assert.deepEqual([claudeRate('claude-haiku-5-5'),claudeRate('claude-haiku-5-5','5m'),claudeRate('claude-haiku-5-5','off')],[{input:0.2,output:0.5,per:1e6},{input:0.125,output:0.5,per:1e6},{input:0.1,output:0.5,per:1e6}]);
@@ -78,7 +78,7 @@ try{
  const over={input_tokens:60000,cache_creation_input_tokens:20000,cache_read_input_tokens:20001,output_tokens:500} as Parameters<typeof claudeCost>[1];
  near(claudeCost('claude-haiku-5-5',over,'5m'),(60000*0.50+20000*0.625+20001*0.05+500*2.50)/1e6);
  near(claudeCost('claude-haiku-5-5',{...over,cache_read_input_tokens:20000} as typeof over,'5m'),(60000*0.10+20000*0.125+20000*0.01+500*0.50)/1e6);
- near(claudeCost('claude-sonnet-5-5',over,'5m'),(60000*2+20000*2.5+20001*0.10+500*10)/1e6);
+ near(claudeCost('claude-sonnet-5-5',over,'5m'),(60000*2+20000*2.5+20001*0.20+500*10)/1e6);
  assert.equal(claudeFits('claude-haiku-5-5',50000),true);assert.equal(claudeFits('claude-haiku-5-5',50001),false);assert.equal(claudeFits('claude-sonnet-5-5',900000),true);
  assert.deepEqual(Object.keys(CLAUDE_PRICING),['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']);
 
