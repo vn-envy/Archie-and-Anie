@@ -24,3 +24,5 @@
 .v3-homepage .v3-hero-lede{max-width:52ch;margin-top:20px;font-size:17px;line-height:1.55;color:var(--v3-ink2);text-wrap:pretty}
 @media(max-width:480px){.v3-homepage .v3-hero-lede{margin-top:16px;font-size:15px}}
 .v3-homepage .v3-faq-answer a{color:color-mix(in srgb,var(--v3-anie) 75%,var(--v3-ink));font-weight:500;text-decoration:underline;text-underline-offset:2px}
+/* The CTA subline wraps as whole formats, never one orphaned word. */
+.v3-homepage .v3-hero-action p{text-wrap:balance}

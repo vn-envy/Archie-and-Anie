@@ -8,6 +8,8 @@ import {intents,planHighlights,comingSoon,firstOn} from '../lib/commerce/feature
 import {comparison,competitors,checked} from '../lib/commerce/compare.ts';
 import {monthlyList} from '../lib/admin/data.ts';
 import {CoffeeMenu,CompareTable,RULES} from '../components/marketing/coffee-menu.tsx';
+import {expiryNote} from '../components/marketing/account-dialog.tsx';
+import {PERSONAS} from '../components/marketing/v3/v3-scenes.ts';
 
 /** The menu's numbers, as customers and the admin dashboard read them, and a copy guard: nothing a
  *  customer reads may sell what does not exist yet. */
@@ -38,7 +40,7 @@ const html=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{}})),tex
 assert.match(html,/<button type="button" aria-pressed="true">Annual <em>· 3 months free<\/em><\/button><button type="button" aria-pressed="false">Monthly<\/button>/,'the toggle reads "Annual · 3 months free | Monthly" and opens on annual');ok();
 const cards=html.split('<article').slice(1).map(c=>c.split('</article>')[0]),bullets=cards.map(c=>[...c.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>text(m[1])));
 assert.deepEqual(bullets,[
- ['3 AI diagrams a month from a doc, README or whiteboard photo','+10 founding credits for the first 2,000 accounts (use within 90 days)','Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, MP4 at 1080p and GIF, in 16:9, 1:1, 4:5 and 9:16), with our badge'],
+ ['3 AI diagrams a month when you sign in, from a doc, README or whiteboard photo','+10 founding credits for the first 2,000 accounts (use within 90 days)','Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, MP4 at 1080p and GIF, in 16:9, 1:1, 4:5 and 9:16), with our badge'],
  ['40 AI diagrams a month. Unused credits carry over one month','Edit everything: all 385 components, themes, story camera and timing','Downloads and videos without the badge','3 diagrams at once in studio tabs','Open saved projects and start blank canvases','Everything in Espresso'],
  ['150 AI diagrams a month. Unused credits carry over one month','5 diagrams at once in studio tabs','Custom Blend: ask us for a component we don’t draw yet','Everything in Latte'],
 ],'card bullets');ok();
@@ -48,6 +50,8 @@ assert.deepEqual(cards.map(c=>text(c.match(/<button[^>]*class="coffee-choose"[^>
 assert.ok(cards[2].includes('<p class="coffee-founding">Founding price, locked while you stay subscribed</p>')&&!cards[1].includes('coffee-founding'));
 assert.ok(cards[2].indexOf('coffee-founding')>cards[2].indexOf('coffee-billing'),'the founding chip sits under the price, so the price rows line up');ok();
 const gone=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{},founding:false}));assert.ok(!gone.includes('founding credits')&&gone.includes('Founding price'),'once the founding places are gone, Espresso stops offering them');ok();
+const paying=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{},current:'latte',compact:true})).match(/<button[^>]*class="coffee-choose"[^>]*>[^<]*<\/button>/g)!;
+assert.deepEqual(paying,['<button type="button" class="coffee-choose" disabled="">Included</button>','<button type="button" class="coffee-choose" disabled="">Your plan</button>','<button type="button" class="coffee-choose">Choose Affogato</button>'],'a paid plan sees Espresso as included, not as something to start');ok();
 assert.deepEqual(RULES,['One credit is one AI diagram, from a doc, README or photo. Instant imports, edits, remixes and exports never use one.','A failed diagram gives the credit back.','Credits refresh every month. Paid plans carry unused credits over for one month.','Cancel any time. Annual is three months free (25% off).'],'the rules, and free credits are never said to carry over');
 assert.ok(html.includes('<strong>Custom Blend.</strong>')&&html.includes('One price everywhere, in US dollars.'),'Custom Blend and the one-price line stay');ok();
 const strip=html.match(/<div class="coffee-soon"[^>]*>([\s\S]*?)<\/dl>/)?.[1]??'',first=html.match(/<p class="coffee-first">([\s\S]*?)<\/p>/)?.[1]??'';
@@ -59,7 +63,8 @@ assert.ok(first&&text(first)==='Coming soon'+firstOn.affogato&&!first.includes('
 assert.ok(html.includes('<p class="coffee-soon-join">To join a waitlist, email <a href="mailto:foundingteam@kritxlabs.com?subject=Waitlist">'),'the waitlist says how to join');
 assert.ok(!/code sync/i.test(text(html.replace(/<div class="coffee-soon"[\s\S]*?<\/dl>/,''))),'code sync shows only in the Waitlist row');ok();
 // The Compare tab says only what the competitors list: a missing figure is "Not listed", never a claim about them.
-const table=renderToStaticMarkup(createElement(CompareTable));assert.ok(!/Yearly only|>No</.test(table)&&table.includes('Not listed')&&!/code sync|GitHub code/i.test(text(table)),'the Compare tab makes no claim a competitor page does not');ok();
+const table=renderToStaticMarkup(createElement(CompareTable));assert.ok(!/Yearly only|>No</.test(table)&&table.includes('Not listed')&&!/code sync|GitHub code/i.test(text(table)),'the Compare tab makes no claim a competitor page does not');
+assert.ok(table.includes('>AI included<')&&!table.includes('AI each month')&&table.includes('>Cost per AI diagram, billed yearly<')&&text(table).includes('“Not listed” means their pricing page does not print it.'),'allowances carry no period a competitor does not print, and the yearly cost row says so');ok();
 // Inputs claimed today are only the ones that work today; lessons and films are coming soon.
 for(const b of bullets.flat().concat(Object.values(planHighlights).flat(),RULES,Object.values(intents).map(i=>i.body)))assert.ok(!/lesson|explainer film|\btopic\b|\bscript\b|\boutline\b|\bsound\b|\baudio\b|\bmusic\b|\b4K\b/i.test(b),`plan copy only claims what works today: ${b}`);ok();
 
@@ -72,12 +77,12 @@ const scanned=[...readdirSync('lib/commerce').filter(f=>f.endsWith('.ts')).map(f
 const waitlist=comingSoon.find(g=>g.when==='Waitlist')!.items,allowed=waitlist.filter(i=>/code sync/i.test(i));assert.deepEqual(allowed,['Code sync for GitHub repos']);
 assert.equal(readFileSync('lib/commerce/features.ts','utf8').split(`'${allowed[0]}'`).length,2,'the Waitlist entry is written once, in features.ts');
 assert.ok(comingSoon.filter(g=>g.when!=='Waitlist').every(g=>g.items.every(i=>!/code sync|team plan/i.test(i))),'code sync and the Team plan are waitlist only');
-const CLAIMS:[RegExp,string][]=[[/code[ -]?(sync|diff)|\bsync(s|ed|ing)? with (your )?(GitHub )?(code|repo)/i,'code sync'],[/\b(PR|pull[- ]?requests?)( architecture)? (comments?|reviews?)\b|\bcomments? on (every |each )?(PR|pull[- ]?request)/i,'PR comments'],[/\bdrift\b/i,'drift alerts'],[/time[- ]?lapse/i,'a time-lapse'],[/every push/i,'updates on every push'],[/anything works|show how anything/i,'"anything works"']];
-const PLAN_ONLY:[RegExp,string][]=[[/\bwith sound\b|\bsound(track)?s?\b(?!_)/i,'sound'],[/\b4K\b/,'4K']];
+const CLAIMS:[RegExp,string][]=[[/code[ -]?(sync|diff)|\bsync(s|ed|ing)? with (your )?(GitHub )?(code|repo)/i,'code sync'],[/\b(PR|pull[- ]?requests?)( architecture)? (comments?|reviews?)\b|\bcomments? on (every |each )?(PR|pull[- ]?request)/i,'PR comments'],[/\bdrift\b/i,'drift alerts'],[/time[- ]?lapse/i,'a time-lapse'],[/every push/i,'updates on every push'],[/anything works|show how (anything|everything)|explains? anything|\bany (topic|subject)\b/i,'"anything works"'],[/auto[- ]?(updat|sync)|\bsync(s|ed|ing)? with (your )?GitHub\b|keeps? (your |the )?(diagrams?|docs?|architecture) (up to date|in sync|current)|(diagrams?|docs?|architecture) (that )?(updates?|refresh(es)?) (itself|themselves|on (its|their) own)/i,'self-updating diagrams']];
+const PLAN_ONLY:[RegExp,string][]=[[/\bwith sound\b|\bsound(track)?s?\b(?!_)/i,'sound'],[/\b(audio|music|voice[- ]?overs?|voiced)\b/i,'audio or voice'],[/\b4K\b/,'4K']];
 const claims=(f:string,forbidden:[RegExp,string][])=>{let raw=readFileSync(f,'utf8');if(f==='lib/commerce/features.ts')raw=raw.split(`'${allowed[0]}'`).join("''");
  for(const src of [raw,raw.replace(/<[^<>]*>/g,'')])for(const [re,what] of forbidden){const m=src.match(re);assert.ok(!m,`${f} claims ${what}: "${m?.[0]}"`);}};
 for(const f of scanned)claims(f,[...CLAIMS,...PLAN_ONLY]);
-// The studio has its own sound control, so only the plan claims apply to the rest of it.
+// The studio has its own sound and music controls, so only the plan claims apply to the rest of it.
 for(const f of files('components/studio'))claims(f,CLAIMS);ok();
 assert.ok(scanned.length>20&&scanned.includes('components/marketing/v3/v3-homepage.tsx')&&scanned.includes('components/upgrade/upgrade-dialog.tsx'),'the guard reads the homepage, menu and upgrade copy');ok();
 // Positioning: the launch tagline, and a one-liner limited to inputs that work today.
@@ -85,5 +90,16 @@ const home=readFileSync('components/marketing/v3/v3-homepage.tsx','utf8'),layout
 assert.ok(home.includes('Show how it <em>works.</em>')&&home.includes('Animated, accurate, ready to post.')&&home.includes(line)&&layout.includes(line),'tagline, supporting line and one-liner on the homepage and in the meta description');
 const chapters=home.match(/const CHAPTERS=(\[[\s\S]*?\]\]);/)?.[1]??'';assert.ok(chapters&&!/\banything\b|world around you/i.test(chapters),'the hero chapters claim no more than systems, products, workflows and processes');ok();
 // Free credits are promised with their one limit: the monthly free-AI budget can pause them.
-assert.ok((home.match(/If free AI use passes our monthly budget, free AI diagrams pause until the next month/g)||[]).length===1&&home.includes('they pause if free AI use passes our monthly budget'),'the FAQ says free and founding credits can pause');ok();
+assert.ok((home.match(/If free AI use passes our monthly budget, free AI diagrams pause until the next month/g)||[]).length===1&&home.includes('On Espresso they pause with other free AI diagrams if free AI use passes our monthly budget, and the ${offer.bonusDays} days keep running.'),'the FAQ says free and founding credits can pause, and that the 90 days do not');ok();
+// The input answer is the one people read to see whether their file will work: it names what the studio accepts.
+const inputs=home.match(/\{id:'inputs'[^\n]*/)?.[0]??'',accepted=readFileSync('components/studio/studio-tab.tsx','utf8');
+assert.ok(['.md','.txt','PNG, JPEG or WebP','PDF and Word files can’t be uploaded'].every(t=>inputs.includes(t))&&!/upload (a|the|any) document/i.test(inputs),'the FAQ names the file types, never "upload a document"');
+assert.ok(accepted.includes('accept=".md,.mdx,.txt,')&&accepted.includes('accept="image/png,image/jpeg,image/webp"'),'the studio accepts what the FAQ says');ok();
+assert.ok(!home.includes('we’ll design it')&&home.includes('Yes, on request. That’s Custom Blend')&&home.includes('Unused credits aren’t refunded')&&home.includes('so plan credits can reach')&&home.includes('comes with ${offer.latteCredits} AI diagrams a month'),'Custom Blend promises a reply, refunds and caps are stated plainly');ok();
+// Credits from different grants lapse on different dates: "left until" only when the whole balance lapses then.
+const at=Date.UTC(2026,9,31,12),date=new Date(at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+assert.deepEqual([expiryNote({balance:13,expires:at,expiring:3,plan:'espresso'}),expiryNote({balance:3,expires:at,expiring:3,plan:'espresso'}),expiryNote({balance:13,expires:at,plan:'espresso'}),expiryNote({balance:1,expires:at,expiring:1,plan:'latte'}),expiryNote({balance:80,expires:at,expiring:1,plan:'latte'}),expiryNote({balance:0,expires:null,plan:'espresso'})],
+ [`· 3 expire on ${date}`,`left until ${date}`,`· next expiry ${date}`,`left until ${date}`,`· 1 expires on ${date}`,'Instant imports are unlimited'],'the wallet never says a whole balance lapses on the soonest date');ok();
+// Recommendation section 15: no biology or civics persona before the Phase 2 exit.
+assert.ok(PERSONAS.length===9&&PERSONAS.every(p=>!['lesson','water','netzero','research'].includes(p.scene)&&!/plant[- ]life|nature|carbon|civics|biology/i.test(`${p.world} ${p.from} ${p.story}`)),'the persona carousel markets no biology or civics topic yet');ok();
 console.log(`PASS: ${checks} pricing checks (prices, 25% annual, credits and rollover, founding credits, per-diagram cost, AI limits, admin revenue, sourced comparison, rendered menu, copy guard).`);

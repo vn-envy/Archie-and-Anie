@@ -9,9 +9,10 @@ import {CoffeeCup} from './coffee-cups';
 /** The whole pricing page: three cups, four rules, one custom option, then what is coming. One price
  *  in US dollars everywhere; annual is three months free and is what the menu opens on. What is
  *  coming is plain text under the cards: never ticked, priced or dated. `founding` is false once
- *  the founding places are gone, which drops that line from Espresso. */
+ *  the founding places are gone, which drops that line from Espresso. On a paid plan Espresso is
+ *  already included, so its button says so instead of offering to start. */
 const FEATURES:Record<TierId,string[]>={
- espresso:[`${tiers.espresso.credits} AI diagrams a month from a doc, README or whiteboard photo`,`+${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts (use within ${launch.days} days)`,'Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, MP4 at 1080p and GIF, in 16:9, 1:1, 4:5 and 9:16), with our badge'],
+ espresso:[`${tiers.espresso.credits} AI diagrams a month when you sign in, from a doc, README or whiteboard photo`,`+${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts (use within ${launch.days} days)`,'Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, MP4 at 1080p and GIF, in 16:9, 1:1, 4:5 and 9:16), with our badge'],
  latte:[...planHighlights.latte,'Everything in Espresso'],
  affogato:planHighlights.affogato,
 };
@@ -21,7 +22,7 @@ export function CoffeeMenu({current,onChoose,busy,compact,founding=true}:{curren
  const [interval,setInterval]=useState<Interval>('year');
  return <div className={`coffee-menu${compact?' is-compact':''}`}>
   <div className="coffee-interval" role="group" aria-label="Billing">{(['year','month'] as Interval[]).map(i=><button type="button" key={i} aria-pressed={interval===i} onClick={()=>setInterval(i)}>{i==='month'?'Monthly':<>Annual <em>· {monthsFree('latte')} months free</em></>}</button>)}</div>
-  <div className="coffee-cards">{(Object.keys(tiers) as TierId[]).map(id=>{const t=tiers[id],paid=id!=='espresso',isCurrent=current===id;
+  <div className="coffee-cards">{(Object.keys(tiers) as TierId[]).map(id=>{const t=tiers[id],paid=id!=='espresso',isCurrent=current===id,included=!paid&&!!current&&current!=='espresso';
    return <article key={id} className={`coffee-card coffee-${id}${id==='latte'?' is-featured':''}`}>
     <CoffeeCup tier={id} size={compact?60:92}/>
     <p className="coffee-line"><b>{t.kind}</b> {t.line}</p><h3>{t.name}</h3>
@@ -30,7 +31,7 @@ export function CoffeeMenu({current,onChoose,busy,compact,founding=true}:{curren
     {t.founding&&<p className="coffee-founding">Founding price, locked while you stay subscribed</p>}
     <ul>{FEATURES[id].filter(f=>founding||!f.includes('founding')).map(f=><li key={f}><Check size={15}/>{f}</li>)}</ul>
     {firstOn[id]&&<p className="coffee-first"><span>Coming soon</span>{firstOn[id]}</p>}
-    <button type="button" className="coffee-choose" disabled={busy||isCurrent} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':id==='espresso'?'Start free':`Choose ${t.name}`}</button>
+    <button type="button" className="coffee-choose" disabled={busy||isCurrent||included} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':included?'Included':id==='espresso'?'Start free':`Choose ${t.name}`}</button>
    </article>;})}</div>
   {!compact&&<div className="coffee-soon" role="group" aria-label="Coming soon"><p>Coming soon</p><dl>{comingSoon.map(g=><div key={g.when}><dt>{g.when}</dt>{g.items.map(item=><dd key={item}>{item}</dd>)}</div>)}</dl><p className="coffee-soon-join">To join a waitlist, email <a href={`mailto:${offer.contact}?subject=Waitlist`}>{offer.contact}</a>.</p></div>}
   <ol className="coffee-rules">{RULES.map(r=><li key={r}>{r}</li>)}</ol>
@@ -54,12 +55,12 @@ export function CompareTable(){
     <tr className="cmp-group"><th scope="rowgroup" colSpan={all.length+1}>Cost</th></tr>
     <tr><th scope="row">Per month, billed yearly</th>{all.map(x=>cell(x,<>{usd(x.annual)}{x.perMember?<small> per member</small>:null}</>))}</tr>
     <tr><th scope="row">Per month, billed monthly</th>{all.map(x=>cell(x,x.monthly===null?<span className="cmp-no">Not listed</span>:<>{usd(x.monthly)}{x.perMember?<small> per member</small>:null}</>))}</tr>
-    <tr><th scope="row">AI each month</th>{all.map(x=>cell(x,`${x.allowance} ${x.unit==='AI credits'?'credits':'diagrams'}`))}</tr>
-    <tr><th scope="row">Cost per AI diagram</th>{all.map(x=>cell(x,<span className="cmp-each"><strong>{usd(x.each)}</strong>{x.unit==='AI credits'?<small> per credit</small>:null}<i aria-hidden="true"><b style={{width:`${Math.max(8,x.each/max*100)}%`}}/></i></span>))}</tr>
+    <tr><th scope="row">AI included</th>{all.map(x=>cell(x,`${x.allowance} ${x.unit==='AI credits'?'credits':'diagrams'}`))}</tr>
+    <tr><th scope="row">Cost per AI diagram, billed yearly</th>{all.map(x=>cell(x,<span className="cmp-each"><strong>{usd(x.each)}</strong>{x.unit==='AI credits'?<small> per credit</small>:null}<i aria-hidden="true"><b style={{width:`${Math.max(8,x.each/max*100)}%`}}/></i></span>))}</tr>
     <tr className="cmp-group"><th scope="rowgroup" colSpan={all.length+1}>Features</th></tr>
     <tr><th scope="row">Animated flows, story mode, MP4 and GIF</th>{all.map(x=>cell(x,feature(x.motion)))}</tr>
    </tbody>
   </table></div>
-  <p className="cmp-note">As listed on the <a href={others[0].url} target="_blank" rel="noopener noreferrer">{others[0].name}</a> and <a href={others[1].url} target="_blank" rel="noopener noreferrer">{others[1].name}</a> pricing pages on {checked}. “Not listed” means their page does not mention it. Both price per member; Miro sells AI credits, not diagrams.</p>
+  <p className="cmp-note">As listed on the <a href={others[0].url} target="_blank" rel="noopener noreferrer">{others[0].name}</a> and <a href={others[1].url} target="_blank" rel="noopener noreferrer">{others[1].name}</a> pricing pages on {checked}. “Not listed” means their pricing page does not print it. Both price per member; Miro sells AI credits, not diagrams.</p>
  </div>;
 }

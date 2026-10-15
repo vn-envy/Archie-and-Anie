@@ -35,17 +35,17 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 /* Coffee menu: homepage pricing and the account dialog (docs/strategy/pricing-2026-10-15.md). */
 .coffee-menu{--cm-ink:var(--v3-ink,#282a35);--cm-line:var(--v3-line,#e4e4e7);--cm-surf:var(--v3-surf,#f6f6f7);--cm-accent:var(--v3-anie,#8060c9);--cm-muted:color-mix(in srgb,var(--cm-ink) 62%,transparent);--cm-accent-text:color-mix(in srgb,var(--cm-accent) 75%,var(--cm-ink));display:flex;flex-direction:column;gap:22px;color:var(--cm-ink)}
 .coffee-interval{display:inline-flex;align-self:flex-start;padding:4px;border:1px solid var(--cm-line);border-radius:999px;gap:4px}
-.coffee-interval button{border:0;background:none;color:var(--cm-muted);font:500 13px/1 var(--v3-sans,inherit);padding:9px 14px;border-radius:999px;white-space:nowrap}
+.coffee-interval button{border:0;background:none;color:var(--cm-muted);font:500 13px/1 sans-serif;font-family:var(--v3-sans,inherit);padding:9px 14px;border-radius:999px;white-space:nowrap}
 .coffee-interval button[aria-pressed=true]{background:var(--cm-ink);color:var(--v3-page,#fff)}
 .coffee-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .coffee-card{display:flex;flex-direction:column;gap:12px;padding:24px;border:1px solid var(--cm-line);border-radius:22px;background:var(--cm-surf)}
 .coffee-card.is-featured{border-color:var(--cm-accent);box-shadow:0 0 0 1px var(--cm-accent) inset}
 .coffee-line{margin:0;font:500 11px/1.4 var(--v3-mono,monospace);letter-spacing:.12em;text-transform:uppercase;color:var(--cm-muted)}
 .coffee-card h3{margin:0;font:400 38px/1 var(--v3-serif,Georgia,serif);letter-spacing:-.02em}
-.coffee-price{margin:0;display:flex;align-items:baseline;gap:4px}.coffee-price strong{font:600 30px/1 var(--v3-sans,inherit);letter-spacing:-.02em}.coffee-price small{color:var(--cm-muted);font-size:13px}
+.coffee-price{margin:0;display:flex;align-items:baseline;gap:4px}.coffee-price strong{font:600 30px/1 sans-serif;font-family:var(--v3-sans,inherit);letter-spacing:-.02em}.coffee-price small{color:var(--cm-muted);font-size:13px}
 .coffee-card ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1}
 .coffee-card li{display:flex;gap:8px;font-size:14px;line-height:1.5}.coffee-card li svg{flex:none;margin-top:3px;color:var(--cm-accent)}
-.coffee-choose{margin-top:6px;height:44px;border-radius:999px;border:1px solid var(--cm-ink);background:none;color:var(--cm-ink);font:500 14px/1 var(--v3-sans,inherit)}
+.coffee-choose{margin-top:6px;height:44px;border-radius:999px;border:1px solid var(--cm-ink);background:none;color:var(--cm-ink);font:500 14px/1 sans-serif;font-family:var(--v3-sans,inherit)}
 .coffee-card.is-featured .coffee-choose{background:var(--cm-ink);color:var(--v3-page,#fff)}
 .coffee-choose:disabled{opacity:.55;cursor:default}
 .coffee-rules{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:rule}
@@ -59,12 +59,12 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 .account-dialog .account-email{display:flex;flex-direction:column;gap:8px}.account-dialog .account-actions{display:flex;gap:8px;flex-wrap:wrap}
 .account-dialog .account-note{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#8060c9 12%,transparent);color:inherit}
 @media(max-width:860px){.coffee-cards{grid-template-columns:1fr}.coffee-rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.coffee-rules{grid-template-columns:1fr}.coffee-interval{align-self:stretch}.coffee-interval button{flex:1 1 auto}}
+@media(max-width:480px){.coffee-rules,.coffee-menu.is-compact .coffee-rules{grid-template-columns:1fr}.coffee-interval{align-self:stretch}.coffee-interval button{flex:1 1 auto}}
 .github-alternatives{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:-6px 0 12px}.github-alternatives .fine-print{margin:0;font-size:11px}.github-alternatives button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;justify-content:flex-start;font-size:12px}
 /* Annual first: the monthly price struck through, the per-diagram cost under the price. */
 .coffee-interval em{font-style:normal;font-size:11px;font-weight:600;margin-left:5px;color:var(--cm-accent)}
 .coffee-interval button[aria-pressed=true] em{color:inherit;opacity:.8}
-.coffee-price s{font:500 17px/1 var(--v3-sans,inherit);color:var(--cm-muted);margin-right:6px}
+.coffee-price s{font:500 17px/1 sans-serif;font-family:var(--v3-sans,inherit);color:var(--cm-muted);margin-right:6px}
 .coffee-billing{margin:-6px 0 0;font-size:12.5px;color:var(--cm-muted)}
 .coffee-menu.is-compact .coffee-price s{font-size:14px}
 /* The cups: library line art, coloured by the page theme, coffee tones fixed. */
@@ -81,14 +81,14 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 .coffee-card{container:cup/inline-size}
 @container cup (max-width:305px){.coffee-menu:not(.is-compact) .coffee-line{min-height:4.2em}}
 @container cup (max-width:275px){.coffee-menu.is-compact .coffee-line{min-height:4.2em}}
-.coffee-founding{align-self:flex-start;margin:-2px 0 0;padding:5px 10px;border-radius:12px;background:color-mix(in srgb,var(--cm-accent) 12%,transparent);color:var(--cm-accent-text);font:500 12px/1.35 var(--v3-sans,inherit)}
+.coffee-founding{align-self:flex-start;margin:-2px 0 0;padding:5px 10px;border-radius:12px;background:color-mix(in srgb,var(--cm-accent) 12%,transparent);color:var(--cm-accent-text);font:500 12px/1.35 sans-serif;font-family:var(--v3-sans,inherit)}
 .coffee-first{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:13px;color:var(--cm-muted)}
 .coffee-first span,.coffee-soon>p:first-child{font:500 10.5px/1.3 var(--v3-mono,monospace);letter-spacing:.1em;text-transform:uppercase}
 .coffee-first span{padding:3px 8px;border:1px dashed var(--cm-line);border-radius:999px}
 .coffee-soon{display:flex;flex-direction:column;gap:12px;padding:18px 20px;border:1px dashed var(--cm-line);border-radius:16px}
 .coffee-soon>p:first-child{margin:0;color:var(--cm-accent)}
 .coffee-soon dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.coffee-soon dt{font:600 13px/1.4 var(--v3-sans,inherit);margin-bottom:4px}
+.coffee-soon dt{font:600 13px/1.4 sans-serif;font-family:var(--v3-sans,inherit);margin-bottom:4px}
 .coffee-soon dd{margin:0;font-size:13px;line-height:1.55;color:var(--cm-muted)}.coffee-soon dd+dd{margin-top:4px}
 .coffee-soon .coffee-soon-join{margin:0;font-size:12.5px;color:var(--cm-muted)}.coffee-soon .coffee-soon-join a{color:var(--cm-accent-text);font-weight:500;text-decoration:underline;text-underline-offset:2px}
 /* The account dialog styles every <p> (globals.css .wallet-dialog p); inside the menu, the menu's own type wins.

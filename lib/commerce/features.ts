@@ -23,7 +23,7 @@ export const planHighlights:Record<PaidTier,string[]>={
  *  and never part of a plan until it ships. `firstOn` is the one a plan gets before the others.
  *  Waitlist entries are joined by email (`offer.contact`). */
 export const comingSoon:{when:'Next'|'Later'|'Waitlist';items:string[]}[]=[
- {when:'Next',items:['Lesson mode (topic, script or outline to a diagram)','New shapes for people, health, civics, food and science','Cycle, journey and timeline layouts','Narration lines and SRT/VTT captions','Remixable templates']},
+ {when:'Next',items:['Lesson mode (topic, script or outline to a diagram)','New shapes for people, health, civics, food and science','Cycle, journey and timeline layouts','Narration text and SRT/VTT captions','Remixable templates']},
  {when:'Later',items:['Explainer films from reviewed topic packs (Affogato first)','9:16 series export (one clip per chapter)','Compose your own shape']},
  {when:'Waitlist',items:['Team plan with pooled credits','Code sync for GitHub repos']},
 ];
