@@ -113,5 +113,12 @@ await assert.rejects(() => verifyExtraction(extraction(), lines, ''), /not confi
 // Jev bills input only.
 assert.equal(verifyCost(1_000_000).toFixed(3), '0.042');
 
+// When the second round fails, what the first round billed travels with the error, so the generation still records it.
+let round = 0;
+globalThis.fetch = async () => ++round === 1
+ ? {ok: true, status: 200, json: async () => ({model: 'jev-latest', answers: {}, usage: {input_tokens: 120, output_tokens: 0}})}
+ : {ok: false, status: 400, json: async () => ({})};
+await assert.rejects(() => verifyExtraction(extraction(), lines, 'test-key'), e => e.status === 400 && e.verifyUsage.costUsd === verifyCost(120));
+
 globalThis.fetch = realFetch;
-console.log('PASS: verification layer — off-enum roles and connection kinds repaired and reported, unknown icons dropped without a question, ungrounded components dropped with their edges and stories, low-confidence citations refused, clean extractions cost nothing.');
+console.log('PASS: verification layer — off-enum roles and connection kinds repaired and reported, unknown icons dropped without a question, ungrounded components dropped with their edges and stories, low-confidence citations refused, clean extractions cost nothing, a failed round keeps what earlier rounds billed.');

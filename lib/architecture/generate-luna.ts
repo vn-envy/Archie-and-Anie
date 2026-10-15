@@ -58,7 +58,7 @@ export async function generateArchitectureViaLuna(document:string,keys:{openai:s
    // resolveEvidence and validateArchitecture below still decide what is grounded, so an outage
    // there is not mistaken for an invalid answer and the extraction is not paid for twice.
    if(keys.typesafe&&!verifierDown()){try{verification=await verifyExtraction(parsed,sourceLines,keys.typesafe,signal,budget);usage.costUsd+=verification.usage.costUsd;}
-    catch(e){signal.throwIfAborted();if(e instanceof BudgetExceeded)throw e;verifierFailed(e);}}
+    catch(e){usage.costUsd+=(e as {verifyUsage?:Usage}).verifyUsage?.costUsd??0;signal.throwIfAborted();if(e instanceof BudgetExceeded)throw e;verifierFailed(e);}}
    usage.softenedEdges=resolveEvidence(parsed,sourceLines);
    const architecture=validateArchitecture(parsed,document);
    architecture.nodes=architecture.nodes.map(n=>({...n,icon:classifyIcon(n)}));

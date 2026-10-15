@@ -47,6 +47,9 @@ export function verifierFailed(error:unknown){
  else console.warn({event:'verification_skipped',provider:'typesafe',name,status,pauseMs:VERIFY_PAUSE_MS});
 }
 
+/** A failed call carries what the calls before it billed (`verifyUsage`), so the generation still records that cost. */
+const billed=(e:unknown,usage:Usage)=>Object.assign(e instanceof Error?e:new Error(String(e)),{verifyUsage:usage});
+
 async function askJev(state:unknown,questions:Record<string,unknown>,key:string,usage:Usage,signal?:AbortSignal,budget?:SpendBudget){
  if(!Object.keys(questions).length)return {} as Record<string,Answer>;
  // Jev bills input only, so the guard needs just the input estimate; output is free.
@@ -129,7 +132,7 @@ export async function verifyExtraction(parsed:any,sourceLines:string[],key:strin
    criteria:EDGE_MEANING};
  }
  asked+=Object.keys(kindQuestions).length;
- const kindAnswers=await askJev(kindState,kindQuestions,key,usage,signal,budget);
+ const kindAnswers=await askJev(kindState,kindQuestions,key,usage,signal,budget).catch(e=>{throw billed(e,usage);});
  for(const n of nodes){
   const a=kindAnswers[`node_${n.id}`];if(!a?.choice)continue;
   repairs.push({field:'kind',subject:n.label||n.id,was:String(n.kind??''),now:a.choice,confidence:a.confidence??0});
@@ -165,7 +168,7 @@ export async function verifyExtraction(parsed:any,sourceLines:string[],key:strin
  for(const n of nodes)if(evidenceMissing(n.evidence,sourceLines))queue(n,String(n.label??''),String(n.description??''),false);
  for(const b of boundaries)if(evidenceMissing(b.evidence,sourceLines))queue(b,String(b.label??''),'',true);
  asked+=Object.keys(evQuestions).length;
- const evAnswers=await askJev(evState,evQuestions,key,usage,signal,budget);
+ const evAnswers=await askJev(evState,evQuestions,key,usage,signal,budget).catch(e=>{throw billed(e,usage);});
  const lost=new Set<string>();
  for(const {at,subject,label,isBoundary} of pending){
   const a=evAnswers[at];

@@ -14,10 +14,10 @@ const reach=(url:string,init:RequestInit)=>fetch(url,{...init,signal:AbortSignal
  *  revoked one cannot take imports down. A renamed repository answers with its new address once. */
 async function api(path:string){
  const token=setting('GITHUB_TOKEN'),call=(url:string,auth:boolean)=>reach(url,{headers:auth?{...headers,Authorization:`Bearer ${token}`}:headers,redirect:'manual'});
- let response=await call(`https://api.github.com${path}`,!!token);
- if(response.status===401&&token){console.error({event:'github_token_rejected',status:401});response=await call(`https://api.github.com${path}`,false);}
+ let auth=!!token,response=await call(`https://api.github.com${path}`,auth);
+ if(response.status===401&&auth){console.error({event:'github_token_rejected',status:401});auth=false;response=await call(`https://api.github.com${path}`,false);}
  const moved=response.headers.get('location')||'';
- if([301,302,307,308].includes(response.status)&&moved.startsWith('https://api.github.com/'))response=await call(moved,!!token);
+ if([301,302,307,308].includes(response.status)&&moved.startsWith('https://api.github.com/'))response=await call(moved,auth);
  return response;
 }
 /** Every file read goes through here: raw host only, no redirects, bounded time and size. */

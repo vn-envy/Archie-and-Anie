@@ -22,18 +22,23 @@ export async function ipLimit(request:Request,action:string,max:number,seconds=6
 export async function challenge(request:Request,token:unknown,action:string){
  if(typeof token!=='string'||token.length>2048||!token)throw new HttpError(403,'Complete the security check and try again.','challenge_required');
  const secret=setting('TURNSTILE_SECRET_KEY');if(!secret)throw new HttpError(503,'Security verification is not configured yet.');
- const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response:token,remoteip:request.headers.get('cf-connecting-ip')||undefined}),signal:AbortSignal.timeout(10000)});
+ // Siteverify not answering (no connection, a timeout, a 5xx page) is marked, so humanCheck can tell it from a failed check.
+ const unreachable=(cause:unknown)=>Object.assign(new Error('Security verification could not be reached.'),{unreachable:true,cause});
+ const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({secret,response:token,remoteip:request.headers.get('cf-connecting-ip')||undefined}),signal:AbortSignal.timeout(10000)}).catch(e=>{throw unreachable(e);});
+ if(response.status>=500)throw unreachable(response.status);
  const result=await response.json() as {success?:boolean;hostname?:string;action?:string};
  if(!result.success||result.hostname!==new URL(setting('SITE_ORIGIN')).hostname||result.action!==action)throw new HttpError(403,'Security check expired or failed. Please try again.','challenge_required');
 }
-/** Turnstile on the costly endpoints (AI drawing on the free plan, GitHub import) whenever its secret is set. A passed
+/** Turnstile on the costly endpoints (AI drawing on the free plan, GitHub import) whenever its secret is set and
+ *  HUMAN_CHECK is not 'off' (the switch for a studio that cannot run the widget; generation still needs the key). A passed
  *  check is remembered for `subject` (a wallet, or else the hashed address) for HUMAN_TTL seconds, so a person meets it
  *  a couple of times a day at most. With no token the answer is 403 challenge_required, which human-fetch.ts meets by
  *  running the widget and sending the request once more with X-Turnstile-Token. If siteverify itself cannot be reached
- *  the request goes through, logged: the rate limits still hold, and Turnstile being down should not stop drawing. */
+ *  the request goes through, logged: the rate limits still hold, and Turnstile being down should not stop drawing. Any
+ *  other error (a bad answer, a misconfigured origin) still refuses. */
 export const HUMAN_TTL=43200;
 export async function humanCheck(request:Request,action:string,subject?:string){
- if(!setting('TURNSTILE_SECRET_KEY'))return;
+ if(!setting('TURNSTILE_SECRET_KEY')||setting('HUMAN_CHECK')==='off')return;
  const db=database(),now=Math.floor(Date.now()/1000);
  subject??=await hash(`${setting('RATE_LIMIT_SECRET')}:${Math.floor(now/86400)}:${request.headers.get('cf-connecting-ip')||'local'}`);
  const key=`human:${action}:${subject}`;
@@ -41,6 +46,6 @@ export async function humanCheck(request:Request,action:string,subject?:string){
  const token=request.headers.get('x-turnstile-token');
  if(!token)throw new HttpError(403,'Complete the quick security check to continue.','challenge_required');
  try{await challenge(request,token,action);}
- catch(e){if(e instanceof HttpError)throw e;console.warn({event:'turnstile_unavailable',action,name:e instanceof Error?e.name:'Error'});return;}
+ catch(e){const {unreachable,cause}=(e??{}) as {unreachable?:boolean;cause?:unknown};if(!unreachable)throw e;console.warn({event:'turnstile_unavailable',action,name:typeof cause==='number'?`status ${cause}`:(cause as Error)?.name||'Error'});return;}
  await db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires').bind(key,now+HUMAN_TTL).run();
 }
