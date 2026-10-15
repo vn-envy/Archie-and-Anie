@@ -1,6 +1,6 @@
 import {HttpError,boundedText} from '../security/http.ts';
 import {intervals,paidTiers,productSetting,rank,tiers,offer,DAY_MS,type Interval,type PaidTier} from './offer.ts';
-import {addMonths,liveSql} from './ledger.ts';
+import {addMonths,cycle,liveSql} from './ledger.ts';
 import type {Account} from './accounts.ts';
 
 /** Dodo subscriptions for Latte and Affogato. Two rules keep this safe with regional prices:
@@ -10,11 +10,15 @@ import type {Account} from './accounts.ts';
  *    all change what a customer pays; what they bought is the product, and the product is ours.
  *  Credits are not granted here. The ledger issues each month's grant lazily from the stored
  *  subscription (ledger.topUp), so renewals, annual plans and late webhooks need no scheduler. */
-/** `deadline` bounds every call made with this config: a page view gives Dodo a few seconds, never twenty. */
+/** `deadline` bounds every call made with this config: a page view gives Dodo a few seconds, never twenty.
+ *  A DODO_PRODUCT_* setting is one product id or a comma list: the first is the one checkout and upgrades sell,
+ *  and any of them maps to the tier, so a product retired from sale (a founding price) keeps its subscribers. */
 export type Dodo={apiKey:string;mode:string;business:string;products:Record<string,string>;base?:string;deadline?:number};
+const listed=(v:string)=>v.split(',').map(x=>x.trim()).filter(Boolean);
+export const productFor=(c:Dodo,tier:PaidTier,interval:Interval)=>listed(c.products[`${tier}:${interval}`])[0];
 export function dodoConfig(setting:(k:string)=>string):Dodo|null{
  const products:Record<string,string>={};
- for(const t of paidTiers)for(const i of intervals){const v=setting(productSetting(t,i));if(!v)return null;products[`${t}:${i}`]=v;}
+ for(const t of paidTiers)for(const i of intervals){const v=listed(setting(productSetting(t,i)));if(!v.length)return null;products[`${t}:${i}`]=v.join(',');}
  const apiKey=setting('DODO_PAYMENTS_API_KEY'),business=setting('DODO_BUSINESS_ID'),mode=setting('DODO_PAYMENTS_ENVIRONMENT')||'test_mode';
  if(!apiKey||!business||!['test_mode','live_mode'].includes(mode))return null;
  // Local end-to-end runs point the client at a mock on this machine; nothing else can redirect the key.
@@ -36,7 +40,7 @@ async function dodo<T>(c:Dodo,path:string,init?:{method?:string;body?:unknown;re
  if(!response.ok){const said=init?.refusals?.[response.status];throw new HttpError(said?409:502,said||'The payment provider did not respond. Nothing was charged.');}
  try{return JSON.parse(await boundedText(response,262144)) as T;}catch{throw new HttpError(502,'The payment provider sent an unreadable response. Nothing was charged.');}
 }
-export const tierOf=(c:Dodo,product:unknown)=>{for(const [k,v] of Object.entries(c.products))if(v===product){const [tier,interval]=k.split(':');return {tier:tier as PaidTier,interval:interval as Interval};}return null;};
+export const tierOf=(c:Dodo,product:unknown)=>{for(const [k,v] of Object.entries(c.products))if(typeof product==='string'&&listed(v).includes(product)){const [tier,interval]=k.split(':');return {tier:tier as PaidTier,interval:interval as Interval};}return null;};
 
 type Held={id:string;tier:PaidTier;interval:Interval;status:string;paid_until:number;anchor:number;refunded:number;live:number};
 // `live` is the ledger's own rule (paid up, not refunded), so this page and the plan shown never disagree.
@@ -71,7 +75,7 @@ export async function choosePlan(db:D1Database,c:Dodo,account:Account,tier:unkno
 }
 async function openCheckout(db:D1Database,c:Dodo,account:Account,tier:PaidTier,interval:Interval,origin:string,now:number){
  const result=await dodo<{session_id?:string;checkout_url?:string}>(c,'/checkouts',{method:'POST',body:{
-  product_cart:[{product_id:c.products[`${tier}:${interval}`],quantity:1}],
+  product_cart:[{product_id:productFor(c,tier,interval),quantity:1}],
   ...(account.email?{customer:{email:account.email,name:account.name||account.email}}:{}),
   // One price in US dollars everywhere: no currency switching at checkout.
   feature_flags:{allow_currency_selection:false,allow_discount_code:true},
@@ -91,7 +95,7 @@ async function openCheckout(db:D1Database,c:Dodo,account:Account,tier:PaidTier,i
  *  date and charges the difference for the time left. Dodo cannot keep the cycle across intervals (a
  *  shorter one is refused, a longer one resets anyway), so those say so: prorated from today, with a
  *  new renewal date, which the quote shows. The old plan stays in place if the charge fails. */
-const changeBody=(c:Dodo,from:Held,tier:PaidTier,interval:Interval)=>({product_id:c.products[`${tier}:${interval}`],quantity:1,proration_billing_mode:from.interval===interval?'prorated_immediately_keep_cycle':'prorated_immediately',on_payment_failure:'prevent_change'});
+const changeBody=(c:Dodo,from:Held,tier:PaidTier,interval:Interval)=>({product_id:productFor(c,tier,interval),quantity:1,proration_billing_mode:from.interval===interval?'prorated_immediately_keep_cycle':'prorated_immediately',on_payment_failure:'prevent_change'});
 const REFUSALS={409:'An upgrade is already being processed. It appears here as soon as the payment clears.',422:'This plan cannot be changed in place right now. Manage it from Billing.'};
 type Preview={immediate_charge?:{summary?:{total_amount?:unknown;currency?:unknown}};new_plan?:{next_billing_date?:string}};
 /** What the change would charge today and when the plan would next renew, from Dodo's own preview. */
@@ -217,15 +221,17 @@ async function release(db:D1Database,paymentId:string,found:string|null){
  ]);
 }
 async function revoke(db:D1Database,paymentId:string,payment:Payment,wallet:string|null,now=Date.now()){
- const sub=payment.subscription_id?await db.prepare('SELECT id,interval,paid_until FROM subscriptions WHERE id=?').bind(payment.subscription_id).first<{id:string;interval:Interval;paid_until:number}>():null;
+ const sub=payment.subscription_id?await db.prepare('SELECT id,interval,paid_until,anchor FROM subscriptions WHERE id=?').bind(payment.subscription_id).first<{id:string;interval:Interval;paid_until:number;anchor:number}>():null;
  // Only the payment that opened the current period ends it: one made at its start, with a few days for a
  // retried renewal. An older month's payment, or one made mid-period (an upgrade's prorated charge),
  // changes nothing now; it is logged, and the plan the customer paid for stays.
  const paidAt=Date.parse(payment.created_at||''),start=sub?addMonths(sub.paid_until,sub.interval==='year'?-12:-1):0;
  const current=!!sub&&(!Number.isFinite(paidAt)||(paidAt>=start-DAY_MS&&paidAt<=start+3*DAY_MS));
- const prefix=`sub:${sub?.id}:`;
+ // That period's months only (sub:<id>:<month>:<tier>, from the month it opened): the month before it, still live as
+ // carried-over credits, was paid by an earlier payment.
+ const prefix=`sub:${sub?.id}:`,first=sub?cycle(sub.anchor,start+DAY_MS).k:0;
  const statements=[db.prepare(`UPDATE grants SET credits=MIN(credits,(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=grants.payment_id AND j.status IN ('reserved','complete')))
-  WHERE wallet_id=? AND expires>? AND (payment_id=?${current?' OR substr(payment_id,1,?)=?':''})`).bind(wallet||'',now,paymentId,...(current?[prefix.length,prefix]:[]))];
+  WHERE wallet_id=? AND expires>? AND (payment_id=?${current?' OR substr(payment_id,1,?)=? AND CAST(substr(payment_id,?) AS INTEGER)>=?':''})`).bind(wallet||'',now,paymentId,...(current?[prefix.length,prefix,prefix.length+1,first]:[]))];
  if(current)statements.push(db.prepare('UPDATE subscriptions SET refunded_until=paid_until WHERE id=?').bind(sub!.id));
  await db.batch(statements);
  return current;

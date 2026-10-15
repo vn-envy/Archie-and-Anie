@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
-import {createWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,reserve,finish,saveResult,replayResult,createSession,endSession,topUp,planFor,cycle,addMonths,recordJob,dailyCaps,DAILY_CAPS,FAILED_PER_DAY} from '../lib/commerce/ledger.ts';
+import {createWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,reserve,finish,saveResult,replayResult,createSession,endSession,topUp,planFor,cycle,addMonths,recordJob,dailyCaps,DAILY_CAPS,FAILED_PER_DAY,FREE_SOURCES,POOLS,month,rescueSpent,poolSpend} from '../lib/commerce/ledger.ts';
 import {signIn,issueToken,redeemToken,normaliseEmail} from '../lib/commerce/accounts.ts';
 import {applyEvent,choosePlan,syncSubscription} from '../lib/commerce/subscriptions.ts';
-import {launch,tiers} from '../lib/commerce/offer.ts';
+import {launch,tiers,ai} from '../lib/commerce/offer.ts';
 import {sameOrigin,boundedText,verifyWebhook} from '../lib/security/http.ts';
 import {rateLimit} from '../lib/security/limits.ts';
 import {outcome} from '../lib/commerce/outcome.ts';
@@ -101,8 +101,8 @@ try{
  await failures(FAILED_PER_DAY.free+5,12000,'invalid');await failures(30,null,'unavailable');await finish(db,await reserve(db,flaky.id,crypto.randomUUID()),false);
  await failures(FAILED_PER_DAY.paid-FAILED_PER_DAY.free-6,12000,'invalid');
  await refused(()=>reserve(db,flaky.id,crypto.randomUUID()),429,'failed_today',`${FAILED_PER_DAY.paid} on paid credit`);assert.equal(await balance(db,flaky.id),5);await age();pass();
- const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();// Telemetry columns are numbers and closed enums (input: text|image; error: timeout|unavailable|invalid|cancelled).
- assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id','cost_micros','latency_ms','input','error','finished_at'],'jobs stay content-free');pass();
+ const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();// Telemetry columns are numbers and closed enums (input: text|image; error: timeout|unavailable|invalid|cancelled; provider: claude|luna; model: a model id).
+ assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id','cost_micros','latency_ms','input','error','finished_at','provider','model','primary_micros','rescue_micros','fallback_micros'],'jobs stay content-free');pass();
 
  // --- expiry: spend the grant that lapses first; a lapsed grant takes only its own credits -----
  const two=await createWallet(db);await grant(two.id,'g_soon',5,20);await grant(two.id,'g_late',25,60);assert.equal(await balance(db,two.id),30);
@@ -114,17 +114,17 @@ try{
  // --- accounts and the launch pool ------------------------------------------------------------
  assert.equal(normaliseEmail(' Ada@Example.COM '),'ada@example.com');assert.equal(normaliseEmail('not an email'),null);assert.equal(normaliseEmail('a@b'),null);
  const ada=await signIn(db,{email:'ada@example.com',name:'Ada'});
- assert.equal(ada.created,true);assert.equal(ada.bonus,true);assert.equal(await balance(db,ada.account.wallet_id),launch.credits,'the first accounts get two AI diagrams');
+ assert.equal(ada.created,true);assert.equal(ada.bonus,true);assert.equal(await balance(db,ada.account.wallet_id),launch.credits+tiers.espresso.credits,'the first accounts get founding credits on top of the free monthly ones');
  const again=await signIn(db,{email:'ADA@example.com'});assert.equal(again.account.id,ada.account.id);assert.equal(again.bonus,false,'no second bonus on sign-in');
  const gh=await signIn(db,{githubId:'4242',email:'ada@example.com',name:'Ada L'});assert.equal(gh.account.id,ada.account.id,'GitHub with the same verified email links to the same account');
- assert.equal((await signIn(db,{githubId:'4242'})).account.id,ada.account.id);assert.equal(await balance(db,ada.account.wallet_id),launch.credits);pass();
+ assert.equal((await signIn(db,{githubId:'4242'})).account.id,ada.account.id);assert.equal(await balance(db,ada.account.wallet_id),launch.credits+tiers.espresso.credits);pass();
  // Google: a new subject makes an account; the same subject returns it; a verified email links it to the GitHub account.
  const gg=await signIn(db,{googleId:'109876543210987654321',email:'grace@example.com',name:'Grace'});assert.equal(gg.created,true);assert.equal((await signIn(db,{googleId:'109876543210987654321'})).account.id,gg.account.id,'the same Google subject returns the same account');
  const linked=await signIn(db,{googleId:'100000000000000000001',email:'ADA@example.com'});assert.equal(linked.account.id,ada.account.id,'Google with the same verified email links to the existing account');assert.equal((await signIn(db,{googleId:'100000000000000000001'})).account.id,ada.account.id,'and stays linked');
  await assert.rejects(()=>signIn(db,{googleId:'not-a-subject'}),'a malformed Google id is no identity');pass();
  // A browser's unowned wallet is adopted, with its credits; a wallet on hold is not.
  const guest=await createWallet(db);await grant(guest.id,'g_guest',3);const adopted=await signIn(db,{email:'bob@example.com'},guest.id);
- assert.equal(adopted.account.wallet_id,guest.id);assert.equal(await balance(db,guest.id),3+launch.credits);
+ assert.equal(adopted.account.wallet_id,guest.id);assert.equal(await balance(db,guest.id),3+launch.credits+tiers.espresso.credits);
  const other=await signIn(db,{email:'eve@example.com'},guest.id);assert.notEqual(other.account.wallet_id,guest.id,'another account cannot adopt an owned wallet');
  const held=await createWallet(db);await db.prepare('UPDATE wallets SET blocked=1 WHERE id=?').bind(held.id).run();assert.notEqual((await signIn(db,{email:'mal@example.com'},held.id)).account.wallet_id,held.id);pass();
  await assert.rejects(()=>signIn(db,{}));await assert.rejects(()=>signIn(db,{githubId:'12x'}));pass();
@@ -134,7 +134,72 @@ try{
  assert.equal((await launchStatus(db)).remaining,1);
  const rush=await Promise.all(Array.from({length:8},(_,i)=>signIn(db,{email:`rush${i}@example.com`})));
  assert.equal(rush.filter(r=>r.bonus).length,1,'exactly one of eight simultaneous sign-ups gets the last place');
- assert.equal((await launchStatus(db)).remaining,0);const late=await signIn(db,{email:'late@example.com'});assert.equal(late.bonus,false);assert.equal(await balance(db,late.account.wallet_id),0);pass();
+ assert.equal((await launchStatus(db)).remaining,0);const late=await signIn(db,{email:'late@example.com'});assert.equal(late.bonus,false);assert.equal(await balance(db,late.account.wallet_id),tiers.espresso.credits,'past the pool, only the free monthly credits');pass();
+
+ // --- free monthly credits, founding expiry, fair use and the monthly free budgets ---------------
+ const now0=Date.now(),m0=month(now0),gget=id=>db.prepare('SELECT payment_id,credits,expires,source,created_at FROM grants WHERE payment_id=?').bind(id).first();
+ const adaFree=await gget(`free:${ada.account.id}:${m0.key}`);
+ assert.deepEqual([adaFree.credits,adaFree.source,adaFree.expires],[tiers.espresso.credits,'free',m0.end],'3 free credits, keyed by account and UTC month, ending with the month');
+ const adaBonus=await gget(`bonus:${ada.account.id}`);assert.equal(adaBonus.expires,adaBonus.created_at+launch.days*DAY,'founding credits lapse 90 days after the grant');
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id LIKE ?").bind(`free:${ada.account.id}:%`).first()).n,1,'GitHub and Google linked to one account: one free month');
+ // Racing reads issue it once; a wallet with no account gets none; the next month brings a new one and nothing carries over.
+ const kim=(await signIn(db,{email:'kim@example.com'})).account;await Promise.all(Array.from({length:8},()=>balance(db,kim.wallet_id)));
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE wallet_id=? AND source='free'").bind(kim.wallet_id).first()).n,1,'eight racing reads, one grant');
+ const anon=await createWallet(db);assert.equal(await balance(db,anon.id),0,'no account, no free credits');
+ const nextMonth=m0.end+DAY;await topUp(db,kim.wallet_id,nextMonth);assert.ok(await gget(`free:${kim.id}:${month(nextMonth).key}`),'a new UTC month, a new grant');
+ assert.equal((await gget(`free:${kim.id}:${m0.key}`)).expires,m0.end,'last month’s free credits end with it');
+ // Free monthly draws are free credit: the free daily pool, the free failure budget.
+ assert.ok(FREE_SOURCES.includes('free')&&FREE_SOURCES.includes('bonus'));
+ const kj=await reserve(db,kim.wallet_id,crypto.randomUUID());assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(kj).first()).grant_id,`free:${kim.id}:${m0.key}`,'the grant lapsing first is spent first');
+ assert.ok(await db.prepare(`SELECT 1 FROM limits WHERE key=? AND count>0`).bind(`load:free:${String(Math.floor(Date.now()/3600000)).padStart(8,'0')}`).first(),'free monthly draws count in the free pool');await finish(db,kj,false);pass();
+ // Fair use: drawings started since midnight UTC, drawing or drawn; failures give their place back; raced in the insert.
+ const busy=await createWallet(db);await grant(busy.id,'g_busy',30,30,'subscription');
+ for(let i=0;i<2;i++)await finish(db,await reserve(db,busy.id,crypto.randomUUID(),5,DAILY_CAPS,{day:3}),true);
+ await finish(db,await reserve(db,busy.id,crypto.randomUUID(),5,DAILY_CAPS,{day:3}),false);
+ const third=await reserve(db,busy.id,crypto.randomUUID(),5,DAILY_CAPS,{day:3});
+ await refused(()=>reserve(db,busy.id,crypto.randomUUID(),5,DAILY_CAPS,{day:3}),429,'fair_use','fair use counts drawings in flight and drawn, not failures');await finish(db,third,true);
+ const crowded=await createWallet(db);await grant(crowded.id,'g_crowded',30,30,'subscription');
+ const rushed=await Promise.allSettled(Array.from({length:8},()=>reserve(db,crowded.id,crypto.randomUUID(),5,DAILY_CAPS,{day:2})));
+ assert.equal(rushed.filter(r=>r.status==='fulfilled').length,2,'eight tabs at once cannot pass fair use');
+ await db.prepare('UPDATE jobs SET created_at=? WHERE wallet_id=?').bind(Math.floor(Date.now()/DAY)*DAY-60000,busy.id).run();
+ await finish(db,await reserve(db,busy.id,crypto.randomUUID(),5,DAILY_CAPS,{day:3}),true);assert.deepEqual(Object.values(ai.fairUseDay),[10,100,300]);pass();
+ // The monthly budgets: free monthly credit stops at its pool's budget, founding credit on Espresso at its own, and
+ // what each drawing cost is added once, to the pool its credit came from.
+ const pools={free:.01,founding:.01},count=k=>db.prepare('SELECT count FROM limits WHERE key=?').bind(`spend:${k}:${m0.key}`).first().then(r=>r?.count??0);
+ // Earlier scenarios' founding grants on wallets with no plan have already added to the founding pool; budgets here are set from it.
+ const base={free:await count('free'),founding:await count('founding')},pooled=async k=>await count(k)-base[k];pools.free+=base.free/1e6;pools.founding+=base.founding/1e6;
+ assert.deepEqual(POOLS,{free:60,founding:100},'$60 for free monthly credits, $100 for founding ones');
+ const lee=(await signIn(db,{email:'lee@example.com'})).account;await grant(lee.wallet_id,`bonus:${lee.id}`,10,90,'bonus');assert.equal(await balance(db,lee.wallet_id),10+tiers.espresso.credits);
+ const freeJob=await reserve(db,lee.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools});assert.match((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(freeJob).first()).grant_id,/^free:/);
+ await recordJob(db,freeJob,{costUsd:.006,latencyMs:5,input:'text'});await recordJob(db,freeJob,{costUsd:.006,latencyMs:5,input:'text'});await finish(db,freeJob,true);
+ assert.equal(await pooled('free'),6000,'a drawing’s cost is added to its pool once');
+ const lunaJob=await reserve(db,lee.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools});await recordJob(db,lunaJob,{costUsd:.006,latencyMs:5,input:'text'});await finish(db,lunaJob,true);
+ const fj=await reserve(db,lee.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools:{...pools,founding:pools.founding+1}});
+ assert.match((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(fj).first()).grant_id,/^bonus:/,'free monthly paused at its budget, founding credits still draw');await recordJob(db,fj,{costUsd:.011,latencyMs:5,input:'text'});await finish(db,fj,true);
+ assert.equal(await pooled('founding'),11000,'founding credit on Espresso adds to its own pool');
+ await refused(()=>reserve(db,lee.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools}),503,'free_paused','both pools spent: Espresso’s free AI pauses, credits untouched');
+ assert.match(await reserve(db,lee.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools}).catch(e=>e.message),/^Free AI diagrams are paused until next month.*founding credits too, and their 90 days keep running/,'the pause says the 90 days run on');
+ const ivy=(await signIn(db,{email:'ivy@example.com'})).account;await balance(db,ivy.wallet_id);await db.prepare("UPDATE grants SET credits=0 WHERE wallet_id=? AND source='free'").bind(ivy.wallet_id).run();await grant(ivy.wallet_id,`bonus:${ivy.id}`,10,90,'bonus');
+ assert.match(await reserve(db,ivy.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools}).catch(e=>`${e.status} ${e.message}`),/^503 Founding credits are paused until next month.*90 days keep running/,'founding credits alone');
+ await grant(lee.wallet_id,'g_lee_pack',2,200,'pack');const pj=await reserve(db,lee.wallet_id,crypto.randomUUID(),1,DAILY_CAPS,{pools});
+ assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(pj).first()).grant_id,'g_lee_pack','paid credit never waits on the free budgets');await recordJob(db,pj,{costUsd:.02,latencyMs:5,input:'text'});await finish(db,pj,true);
+ assert.equal(await pooled('founding'),11000,'paid credit adds to neither pool');assert.deepEqual(await poolSpend(db),{free:await count('free')/1e6,founding:await count('founding')/1e6});pass();
+ // A paid plan: founding credits never pause and add nothing to the founding pool; no free monthly grant either.
+ const pat=(await signIn(db,{email:'pat@example.com'})).account;await db.prepare("INSERT INTO subscriptions(id,account_id,customer_id,product_id,tier,interval,status,anchor,paid_until,updated_at) VALUES('sub_pat',?,'cus_pat','pdt_lm','latte','month','active',?,?,?)").bind(pat.id,Date.now()-DAY,addMonths(Date.now()-DAY,1),Date.now()).run();
+ await db.prepare("DELETE FROM grants WHERE wallet_id=? AND source='free'").bind(pat.wallet_id).run();await grant(pat.wallet_id,`bonus:${pat.id}`,10,1,'bonus');await balance(db,pat.wallet_id);
+ assert.equal(await gget(`free:${pat.id}:${m0.key}`),null,'a paid plan replaces the free monthly credits');
+ const pb=await reserve(db,pat.wallet_id,crypto.randomUUID(),3,DAILY_CAPS,{pools});assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(pb).first()).grant_id,`bonus:${pat.id}`,'founding credits on a paid plan draw while the founding pool is spent');
+ await recordJob(db,pb,{costUsd:.01,latencyMs:5,input:'text'});await finish(db,pb,true);assert.equal(await pooled('founding'),11000);pass();
+ // The balance names how many credits lapse on its soonest date, so the wallet never says the whole balance does.
+ const mix=await createWallet(db);await grant(mix.id,'g_mix_a',3,10);await db.prepare('UPDATE grants SET expires=(SELECT expires FROM grants WHERE payment_id=?) WHERE payment_id=?').bind('g_mix_a','g_mix_a').run();
+ await grant(mix.id,'g_mix_b',2,10);await db.prepare("UPDATE grants SET expires=(SELECT expires FROM grants WHERE payment_id='g_mix_a') WHERE payment_id='g_mix_b'").run();await grant(mix.id,'g_mix_c',10,80);
+ const sum=await creditSummary(db,mix.id);assert.deepEqual([sum.balance,sum.expiring,sum.expires],[15,5,(await gget('g_mix_a')).expires],'5 of 15 lapse on the soonest date');
+ const only=await createWallet(db);await grant(only.id,'g_only',4,10);assert.equal((await creditSummary(db,only.id)).expiring,4,'all of it, so the wallet may say "left until"');
+ assert.deepEqual(await creditSummary(db,(await createWallet(db)).id),{balance:0,expires:null,expiring:null});pass();
+ // Rescue spend this month, read only from the jobs that recorded one.
+ const res=await createWallet(db);await grant(res.id,'g_res',5,30,'subscription');for(const [usd,at] of [[.03,Date.now()],[.02,Date.now()],[.5,m0.start-DAY]]){const j=await reserve(db,res.id,crypto.randomUUID(),5);await db.prepare('UPDATE jobs SET created_at=? WHERE id=?').bind(at,j).run();await recordJob(db,j,{costUsd:usd,rescueUsd:usd,latencyMs:5,input:'text',provider:'claude',model:'claude-sonnet-5-5'});await finish(db,j,true);}
+ assert.ok(Math.abs(await rescueSpent(db,res.id)-.05)<1e-9,'this UTC month only');
+ assert.deepEqual(await db.prepare('SELECT provider,model,cost_micros,rescue_micros,primary_micros FROM jobs WHERE wallet_id=? AND rescue_micros=30000').bind(res.id).first(),{provider:'claude',model:'claude-sonnet-5-5',cost_micros:30000,rescue_micros:30000,primary_micros:null});pass();
 
  // --- single-use tokens -------------------------------------------------------------------------
  const token=await issueToken(db,'email','ada@example.com',900000);assert.equal(await redeemToken(db,'email',token),'ada@example.com');
@@ -167,11 +232,11 @@ try{
   const row=await db.prepare('SELECT * FROM subscriptions WHERE id=?').bind('sub_c').first();
   assert.equal(row.tier,'latte','the tier comes from the API object, not the webhook body');assert.equal(row.account_id,cara.id);assert.equal(row.customer_id,'cus_cara');
   await assert.rejects(()=>choosePlan(db,dodo,cara,'latte','year','https://archie.test'),/already have/,'no second Latte');pass();
-  // Monthly credits are issued lazily, once per cycle, and expire with the cycle.
+  // Monthly credits are issued lazily, once per cycle, and carry over one cycle past their own.
   const cw=cara.wallet_id,start=await balance(db,cw);
   await topUp(db,cw,anchor+DAY);await topUp(db,cw,anchor+2*DAY);
   const cycle0=await db.prepare("SELECT credits,expires FROM grants WHERE payment_id=?").bind('sub:sub_c:0:latte').first();
-  assert.equal(cycle0.credits,tiers.latte.credits);assert.equal(cycle0.expires,addMonths(anchor,1),'this month’s credits end with the month');
+  assert.equal(cycle0.credits,tiers.latte.credits);assert.equal(cycle0.expires,addMonths(anchor,2),'this month’s credits carry over one month');
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id LIKE 'sub:sub_c:%'").first()).n,1,'issued exactly once');
   assert.equal((await planFor(db,cw,anchor+DAY)).tier,'latte');pass();
   assert.equal(start,tiers.latte.credits,'reading the balance tops up the live month (this account signed up after the pool filled)');
@@ -251,5 +316,5 @@ try{
   const stop=new AbortController(),left=humanFetch('/api/github',{method:'POST',headers:{},signal:stop.signal},'github');
   while(!script?.listeners.load)await tick();stop.abort();await assert.rejects(left,e=>e.name==='AbortError','a caller that gave up is answered as fetch would');
  }finally{globalThis.fetch=plainFetch;for(const k of ['window','document','turnstile'])delete globalThis[k];}pass();
- console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, retry after a failed attempt, refusals that say why, leases, daily cap in free and paid pools counting work that may have billed (abandoned draws included) from hourly counters, per-wallet failure budget per pool, expiry order, accounts and linking, wallet adoption, race-safe launch pool, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC, Turnstile in the studio). No external payments or model calls.`);
+ console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, retry after a failed attempt, refusals that say why, leases, daily cap in free and paid pools counting work that may have billed (abandoned draws included) from hourly counters, per-wallet failure budget per pool, expiry order, accounts and linking, wallet adoption, race-safe launch pool, free monthly credits once per account and month, founding expiry, fair use per day, the free and founding monthly budgets, expiring counts, rescue spend, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC, Turnstile in the studio). No external payments or model calls.`);
 }finally{await mf.dispose();}

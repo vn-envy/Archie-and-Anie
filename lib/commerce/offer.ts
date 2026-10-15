@@ -49,15 +49,18 @@ export const launch={
  *  within the account's monthly rescue cap. People never pick a model, so plan copy never names one.
  *  - `perCreditUsd`: the most one credit may spend across every attempt.
  *  - `rescueUsdMonth`: the most an account's rescues may spend in a month.
- *  - `fairUseDay`: AI diagrams one account may start in a day.
- *  - `freePoolUsdMonth`: once free accounts have spent this in a month, free AI pauses until the
- *    next one. Instant imports never pause. */
+ *  - `fairUseDay`: AI diagrams one account may start in a UTC day, drawing or drawn (failures give theirs back).
+ *  - `freePoolUsdMonth`: once free monthly credits have spent this in a UTC month, they pause until the
+ *    next one. Instant imports never pause, and paid credits never wait on free ones.
+ *  - `foundingPoolUsdMonth`: the same for founding credits on Espresso accounts, a budget of their own; on a
+ *    paid plan founding credits never pause. */
 export const ai={
  perCreditUsd:{espresso:.05,latte:.08,affogato:.08},
  rescueUsdMonth:{espresso:0,latte:.5,affogato:1.5},
  fairUseDay:{espresso:10,latte:100,affogato:300},
  freePoolUsdMonth:60,
-} as const satisfies {perCreditUsd:Record<TierId,number>;rescueUsdMonth:Record<TierId,number>;fairUseDay:Record<TierId,number>;freePoolUsdMonth:number};
+ foundingPoolUsdMonth:100,
+} as const satisfies {perCreditUsd:Record<TierId,number>;rescueUsdMonth:Record<TierId,number>;fairUseDay:Record<TierId,number>;freePoolUsdMonth:number;foundingPoolUsdMonth:number};
 export const cents=(v:number)=>v<100?`${v}¢`:`$${(v/100).toFixed(2)}`;
 export const dollars=(cents:number)=>`$${(cents/100).toFixed(2)}`;
 /** The mention is an X handle, so it only belongs in an X post; elsewhere it would be dead text. */

@@ -24,6 +24,6 @@ export async function GET(request:Request){
   if(account)try{await touchAccount(db,account.id,request);}catch(e){console.error('account not touched '+(e instanceof Error?e.message:String(e)));}
   return json({...base,signedIn:!!account,account:account?{name:account.name,email:account.email,github:!!account.github_id,bonus:!!account.bonus}:null,
    plan:plan.tier,interval:plan.interval,renews:plan.renews,planStatus:plan.status,billing:!!bill.customer,paymentIssue:bill.issue,held:!!wallet.blocked,entitlements:tiers[plan.tier],
-   balance:credits.balance,expires:credits.expires,launch:{remaining:pool.remaining,credits:launch.credits}});
+   balance:credits.balance,expires:credits.expires,expiring:credits.expiring,launch:{remaining:pool.remaining,credits:launch.credits}});
  }catch(e){return failure(e);}
 }

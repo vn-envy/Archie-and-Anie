@@ -48,7 +48,8 @@ if(has('--list')){
 }
 
 const who=(flag('--for')||'').trim();if(!who||who.length>80)fail('Say who the code is for and how they were verified, in 80 characters or fewer: --for "Jane Doe, school email checked 15 Oct".');
-const products=kind.products.map(v=>{const id=vars[v];if(!/^pdt_[A-Za-z0-9]+$/.test(id||''))fail(`${v} is missing from config/${envName}.json.`);return id;});
+// A setting can list several products (the first is the one on sale): a code is for the product on sale.
+const products=kind.products.map(v=>{const id=String(vars[v]||'').split(',')[0].trim();if(!/^pdt_[A-Za-z0-9]+$/.test(id))fail(`${v} is missing from config/${envName}.json.`);return id;});
 const ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',code=(flag('--code')||`${kind.prefix}-${Array.from({length:8},()=>ALPHABET[randomInt(ALPHABET.length)]).join('')}`).toUpperCase();
 if(!code.startsWith(kind.prefix+'-')||!/^[A-Z0-9-]{6,40}$/.test(code))fail(`${kind.prefix} codes start with ${kind.prefix}- and use only letters, digits and dashes.`);
 const days=Number(flag('--expires-days')??30);if(!Number.isInteger(days)||days<0||days>365)fail('--expires-days is a whole number from 0 to 365.');

@@ -6,7 +6,7 @@ export const wallets=sqliteTable('wallets',{
 export const orders=sqliteTable('orders',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),productId:text('product_id').notNull(),cents:integer('cents').notNull(),credits:integer('credits').notNull(),expiryDays:integer('expiry_days').notNull(),createdAt:integer('created_at').notNull(),
 },t=>[index('orders_wallet').on(t.walletId)]);
-// A grant is where credits come from: a subscription month, the launch bonus, or a retired pack.
+// A grant is where credits come from: a subscription month, the founding bonus, a free month, or a retired pack.
 export const grants=sqliteTable('grants',{
  paymentId:text('payment_id').primaryKey(),orderId:text('order_id').unique().references(()=>orders.id),walletId:text('wallet_id').notNull().references(()=>wallets.id),credits:integer('credits').notNull(),expires:integer('expires').notNull(),source:text('source').notNull().default('pack'),createdAt:integer('created_at').notNull(),
 },t=>[index('grants_wallet').on(t.walletId),index('grants_live').on(t.walletId,t.expires),index('grants_source').on(t.source)]);
@@ -32,10 +32,14 @@ export const subscriptions=sqliteTable('subscriptions',{
 export const checkouts=sqliteTable('checkouts',{
  id:text('id').primaryKey(),accountId:text('account_id').notNull().references(()=>accounts.id),tier:text('tier').notNull(),interval:text('interval').notNull(),status:text('status').notNull().default('open'),subscriptionId:text('subscription_id'),checkedAt:integer('checked_at').notNull().default(0),createdAt:integer('created_at').notNull(),
 },t=>[index('checkouts_account').on(t.accountId,t.createdAt),index('checkouts_created').on(t.createdAt)]);
+// `provider` led the generation (claude or luna); `model` drew the answer. The micros split cost_micros by stage:
+// the lead's own attempts, the Claude Sonnet rescue, and GPT-6 Luna's share when Claude led.
 export const jobs=sqliteTable('jobs',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),grantId:text('grant_id'),requestId:text('request_id').notNull(),status:text('status').notNull(),createdAt:integer('created_at').notNull(),
  costMicros:integer('cost_micros'),latencyMs:integer('latency_ms'),input:text('input'),error:text('error'),finishedAt:integer('finished_at'),
-},t=>[uniqueIndex('jobs_request').on(t.walletId,t.requestId),index('jobs_wallet_status').on(t.walletId,t.status),index('jobs_created').on(t.createdAt),index('jobs_grant').on(t.grantId,t.status),index('jobs_reserved').on(t.createdAt).where(sql`status='reserved'`)]);
+ provider:text('provider'),model:text('model'),primaryMicros:integer('primary_micros'),rescueMicros:integer('rescue_micros'),fallbackMicros:integer('fallback_micros'),
+},t=>[uniqueIndex('jobs_request').on(t.walletId,t.requestId),index('jobs_wallet_status').on(t.walletId,t.status),index('jobs_created').on(t.createdAt),index('jobs_grant').on(t.grantId,t.status),index('jobs_reserved').on(t.createdAt).where(sql`status='reserved'`),
+ index('jobs_wallet_created').on(t.walletId,t.createdAt),index('jobs_rescue').on(t.walletId,t.createdAt).where(sql`rescue_micros>0`)]);
 // Kept deliberately separate from `jobs` so that table stays provably content-free and this one
 // carries the whole retention boundary: every row has an expiry and is swept on write.
 export const jobResults=sqliteTable('job_results',{

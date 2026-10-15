@@ -35,7 +35,10 @@ try{
  const as=token=>new Request('https://archieanie.app/api/me',{headers:{cookie:walletCookie(https,token)}});
  // A Latte subscriber who has made three AI diagrams this month, paid for by `payment`.
  async function subscriber(email,payment){
-  const a=(await signIn(db,{email})).account,bonus=await balance(db,a.wallet_id),id=`sub_${payment}`;
+  const a=(await signIn(db,{email})).account,id=`sub_${payment}`;
+  // This month's free credits are spent on Espresso first, so the three diagrams below come from the plan.
+  for(let i=0;i<tiers.espresso.credits;i++)await finish(db,await reserve(db,a.wallet_id,crypto.randomUUID()),true);
+  const bonus=await balance(db,a.wallet_id);
   subs.set(id,{subscription_id:id,status:'active',product_id:'pdt_lm',created_at:iso(anchor),next_billing_date:iso(addMonths(anchor,1)),previous_billing_date:iso(anchor),metadata:{account_id:a.id},customer:{customer_id:`cus_${id}`}});
   payments.set(payment,{payment_id:payment,subscription_id:id,created_at:iso(anchor),refund_status:null});await event('subscription.active',{subscription_id:id});
   for(let i=0;i<3;i++)await finish(db,await reserve(db,a.wallet_id,crypto.randomUUID(),3),true);
