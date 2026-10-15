@@ -49,10 +49,15 @@ function backdrop(width: number, height: number, p: Project) {
     const c = diagramPalette(p.dark, p.componentPalette);
     return `<defs><pattern id="card-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".9" fill="${c.dots}"/></pattern></defs><rect width="${width}" height="${height}" fill="${c.background}"/><rect width="${width}" height="${height}" fill="url(#card-dots)"/>`;
 }
+/** Rough rendered width of a line: capitals, arrows and other symbols run wider than the average glyph wrap()
+ *  assumes, so a title full of them is set smaller rather than run into the diagram or off the card. */
+const ink = (line: string, size: number) => [...line].reduce((w, ch) => w + (/[MW]|[^\x00-\x7f]/.test(ch) ? .95 : /[mw]/.test(ch) ? .82 : /[A-Z0-9]/.test(ch) ? .7 : /[\sil.,:;'|!]/.test(ch) ? .3 : .56), 0) * size;
+const fit = (lines: string[], size: number, room: number) => Math.min(size, Math.floor(room * size / Math.max(1, ...lines.map(l => ink(l, size)))));
 const open = (w: number, h: number, label: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeXml(label)}">`;
 /** 1200×627 link-preview card: brand, a title large enough to read in a phone feed, then the
  *  diagram. Wide diagrams sit under the title; tall ones beside it, whichever draws them larger.
- *  `badge: false` (Latte and Affogato) leaves the brand off and moves the title up into its place. */
+ *  `badge: false` (Latte and Affogato) leaves the brand off: beside a tall diagram the title moves up into its
+ *  place; above a wide one the component count takes it, so the title never runs into that line. */
 export function cardSvg(p: Project, o: { badge?: boolean } = {}) {
     const { width: W, height: H } = CARD, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture;
     const title = a.title.trim() || 'Architecture diagram', graph = a.nodes.length ? diagramInto(p, { x: 0, y: 0, width: 1, height: 1 }) : '';
@@ -64,15 +69,15 @@ export function cardSvg(p: Project, o: { badge?: boolean } = {}) {
     // The accent rule is brand colour; a mono palette's accent is plain ink and would read as a glitch.
     const out = open(W, H, `${title} · Archie & Anie`) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="10" fill="${c.accent}"/>`);
     const brand = o.badge !== false, lift = brand ? 0 : 56;
-    const sideScale = Math.min(656 / dw, 535 / dh), size = title.length > 44 ? 42 : 52, lines = wrap(title, Math.floor(1080 / (size * .56)), 2);
-    const top = 140 - lift + (lines.length - 1) * size * 1.14 + 30, stackScale = Math.min(1088 / dw, (H - top - 52) / dh);
+    const sideScale = Math.min(656 / dw, 535 / dh), wanted = title.length > 44 ? 42 : 52, lines = wrap(title, Math.floor(1080 / (wanted * .56)), 2), size = fit(lines, wanted, W - 112);
+    const top = 140 + (lines.length - 1) * size * 1.14 + 30, stackScale = Math.min(1088 / dw, (H - top - 52) / dh);
     if (sideScale > stackScale * 1.15) {
-        const side = wrap(title, 15, 4), s = side.length > 3 ? 44 : 52;
+        const side = wrap(title, 15, 4), s = fit(side, side.length > 3 ? 44 : 52, 416);
         return out + (brand ? brandLine(56, 80, 36, p.dark, c.ink) : '') + heading(56, 190 - lift * 1.3, s, side)
             + `<text x="56" y="${H - 60}" font-family="${FONT}" font-size="20" fill="${c.muted}">${escapeXml(meta)}</text>` + panel(488, 36, 676, H - 72) + '</svg>';
     }
-    return out + (brand ? brandLine(56, 72, 36, p.dark, c.ink) : '') + `<text x="${W - 56}" y="70" text-anchor="end" font-family="${FONT}" font-size="20" fill="${c.muted}">${escapeXml(meta)}</text>`
-        + heading(56, 140 - lift, size, lines) + panel(40, top, W - 80, H - top - 24) + '</svg>';
+    return out + (brand ? brandLine(56, 72, 36, p.dark, c.ink) : '') + `<text x="${brand ? W - 56 : 56}" y="70"${brand ? ' text-anchor="end"' : ''} font-family="${FONT}" font-size="20" fill="${c.muted}">${escapeXml(meta)}</text>`
+        + heading(56, 140, size, lines) + panel(40, top, W - 80, H - top - 24) + '</svg>';
 }
 /** The tour a carousel walks: the chosen flow, else the longest, matching the renderer. */
 export function tourEdges(p: Project) {

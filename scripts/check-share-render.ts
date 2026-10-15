@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { project, parseProject, type Project } from '../lib/studio/project';
 import { sample } from '../lib/architecture/sample';
 import { edgeRoutes, layout } from '../lib/architecture/render';
 import { renderPresentation, presentationSvg, publicProject, shareProblem, routesFor, renderStill, removedPage, reportPage, SHARE_LIMITS, DEFAULT_ORIGIN } from '../lib/studio/presentation';
 import { readmeSvg, readmeSvgProblem } from '../lib/studio/readme-svg';
-import { cardSvg, carouselPages } from '../lib/studio/card';
+import { cardSvg, carouselPages, CARD } from '../lib/studio/card';
 import { networkOf } from '../lib/security/limits';
 /** Shares are drawn once on the Worker from routes the publishing browser computed. This checks that those routes
  *  draw exactly what the Worker's own route search would, that the Worker only accepts well-formed routes, the size
- *  caps, the badge per plan, and the CPU a publication costs at the caps. Run: node --import tsx scripts/check-share-render.ts */
+ *  caps, the badge per plan, the link card's layout, the CPU a publication costs at the caps, and that a change to what
+ *  stored renders contain comes with a new RENDER_VERSION. Run: node --import tsx scripts/check-share-render.ts
+ *  (--update records the current renders for the RENDER_VERSION in lib/studio/shares.ts). */
 let count = 0;
 const pass = () => count++;
 const base = project(sample);
@@ -75,18 +78,50 @@ assert(cardSvg(base).includes('Anie</text>') && !cardSvg(base, { badge: false })
 assert(carouselPages(base, 'https://x.test/s/a').every(s => s.includes('Anie</text>')) && carouselPages(base, 'https://x.test/s/a', { badge: false }).every(s => !s.includes('Anie</text>')), 'carousel brand');
 pass();
 
+// The link card (every share's og:image): the title, the count line and the brand never touch each other, the diagram
+// or the card's edge, with and without the brand, beside a tall diagram or above a wide one. Text boxes use a generous
+// glyph width (capitals, arrows and other symbols wider) so they over- rather than under-estimate; Chromium agrees.
+const cardClashes = (svg: string) => {
+    type Box = { s: string; x: number; y: number; w: number; h: number };
+    let depth = 0, top = '';
+    for (const part of svg.split(/(?=<svg\b)|(?<=<\/svg>)/)) { if (part.startsWith('<svg')) depth++; if (depth === 1) top += part; else if (depth === 2 && /^<svg\b[^>]* width="\d{1,2}"/.test(part)) top += part.match(/^<svg\b[^>]*>/)![0].replace('<svg', '<mark'); if (part.endsWith('</svg>')) depth--; }
+    const num = (a: string, k: string) => Number(a.match(new RegExp(` ${k}="([-\\d.]+)"`))?.[1] ?? NaN), plain = (t: string) => t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    const em = (t: string) => [...t].reduce((w, ch) => w + (/[MW]|[^\x00-\x7f]/.test(ch) ? 1 : /[mw]/.test(ch) ? .84 : /[A-Z0-9]/.test(ch) ? .72 : /[\sil.,:;'|!]/.test(ch) ? .3 : .58), 0);
+    const boxes: Box[] = [];
+    for (const [, attrs, inner] of top.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+        const size = num(attrs, 'font-size'), end = attrs.includes('text-anchor="end"');
+        const lines = inner.includes('<tspan x=') ? [...inner.matchAll(/<tspan x="([-\d.]+)" y="([-\d.]+)">([\s\S]*?)<\/tspan>/g)].map(m => ({ x: +m[1], y: +m[2], t: plain(m[3]) })) : [{ x: num(attrs, 'x'), y: num(attrs, 'y'), t: plain(inner) }];
+        for (const l of lines) { const w = em(l.t) * size; boxes.push({ s: l.t, x: end ? l.x - w : l.x, y: l.y - .9 * size, w, h: 1.12 * size }); }
+    }
+    for (const [, attrs] of top.matchAll(/<mark\b([^>]*)>/g)) boxes.push({ s: 'brand mark', x: num(attrs, 'x'), y: num(attrs, 'y'), w: num(attrs, 'width'), h: num(attrs, 'height') });
+    const pm = top.match(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)" height="([-\d.]+)" rx="18"/)!, panel = { s: 'diagram', x: +pm[1], y: +pm[2], w: +pm[3], h: +pm[4] };
+    const hit = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h, out: string[] = [];
+    boxes.forEach((a, i) => { if (a.x < 0 || a.x + a.w > CARD.width) out.push(`"${a.s}" leaves the card`); if (hit(a, panel)) out.push(`"${a.s}" runs into the diagram`); boxes.slice(i + 1).forEach(b => { if (hit(a, b)) out.push(`"${a.s}" overlaps "${b.s}"`); }); });
+    return out;
+};
+const shaped = (n: number, wide: boolean, title: string): Project => { const nodes = Array.from({ length: n }, (_, i) => ({ id: `n${i}`, label: `Service ${i}`, kind: 'service' as const, description: '', evidence: '' })), edges = nodes.slice(1).map((x, i) => ({ id: `e${i}`, source: `n${i}`, target: x.id, label: 'calls', kind: 'request' as const, evidence: '', inferred: false })); return { ...base, architecture: { ...base.architecture, title, nodes, edges, boundaries: [], flows: [{ id: 'f', label: 'Main', description: '', edgeIds: edges.map(e => e.id) }] }, positions: Object.fromEntries(nodes.map((x, i) => [x.id, wide ? { x: i * 260, y: 0 } : { x: 0, y: i * 200 }])), flowId: 'f' }; };
+// The review's failing case first: a paid plan's card for a wide diagram whose title reached the count line.
+const reviewCase = cardSvg(shaped(6, true, 'Order processing platform overview'), { badge: false });
+assert.deepEqual(cardClashes(reviewCase), [], 'paid card, wide diagram');
+assert.match(reviewCase, /<text x="56" y="70" font-family="[^"]+" font-size="20"[^>]*>6 components · 1 flow · press play<\/text>/, 'without the brand, the count line takes its place');
+const cardTitles = ['Payments', 'Order processing overview ok', 'Order processing platform overview for EMEA', 'A very long architecture diagram title that wraps onto two lines for sure and then some more words', 'AWS ECS, RDS and S3 reference architecture', 'API Gateway → Lambda → DynamoDB → SQS → SNS', 'GDPR DATA FLOW FOR THE CRM SYSTEM', 'WWWWWWWWWW MMMMMMMMMM WWWWWWWWWW MMMM'];
+for (const [shape, make] of [['wide', (t: string) => shaped(6, true, t)], ['tall', (t: string) => shaped(6, false, t)], ['square', (t: string) => shaped(4, true, t)], ['sample', (t: string) => ({ ...base, architecture: { ...base.architecture, title: t } })]] as const)
+    for (const t of cardTitles) for (const badge of [true, false]) assert.deepEqual(cardClashes(cardSvg(make(t), { badge })), [], `${shape} card, ${badge ? 'with' : 'without'} the brand: ${t}`);
+for (const { f, p } of examples) for (const badge of [true, false]) assert.deepEqual(cardClashes(cardSvg(p, { badge })), [], `${f} card`);
+pass();
+
 // Hosted pages: report link and acceptable-use line, noindex, the one inline script, and the fallback origin.
 assert.match(page(), /<meta name="robots" content="noindex">/);
-assert.match(page(), /acceptable use terms<\/a>\. <a href="https:\/\/x\.test\/s\/a\/report"/);
+assert.match(page(), /<a href="https:\/\/x\.test\/terms#use" target="_blank" rel="noopener">acceptable use terms<\/a>\. <a href="https:\/\/x\.test\/s\/a\/report"/);
 assert.match(embed(), /class="embed-report" href="https:\/\/x\.test\/s\/a\/report"/);
 assert.equal(page().match(/<script>/g)?.length, 1);
 assert.equal(DEFAULT_ORIGIN, 'https://archieanie.app');
 assert(renderPresentation(base).includes('href="https://archieanie.app/?ref=download#studio"'));
 const still = renderStill(base, { url: 'https://x.test/s/a', origin: 'https://x.test', id: 'a'.repeat(32), badge: true, report: 'https://x.test/s/a/report' });
-assert(!still.includes('<script') && still.includes('/preview.png') && still.includes('?remix=' + 'a'.repeat(32)));
+assert(!still.includes('<script') && still.includes('/preview.png') && still.includes('?remix=' + 'a'.repeat(32)) && still.includes('Play it in the studio'));
 assert(removedPage('https://x.test', 'embed').includes('no longer available') && !removedPage('https://x.test', 'embed').includes('<script'));
 const report = reportPage('https://x.test', 'a'.repeat(32), '<b>Title</b>');
-assert(report.includes('&lt;b&gt;Title') && report.match(/<script>/g)?.length === 1 && report.includes("fetch('/api/shares/" + 'a'.repeat(32) + "/report'"));
+assert(report.includes('&lt;b&gt;Title') && report.match(/<script>/g)?.length === 1 && report.includes("fetch('/api/shares/" + 'a'.repeat(32) + "/report'") && report.includes('https://x.test/terms#use'));
 pass();
 
 // Rate limits count an IPv6 /64 once; IPv4 addresses stay separate.
@@ -95,5 +130,21 @@ assert.notEqual(networkOf('2001:db8:1:2::1'), networkOf('2001:db8:1:3::1'));
 assert.equal(networkOf('2001:db8::1'), '2001:db8:0:0::/64');
 assert.equal(networkOf('::1'), '0:0:0:0::/64');
 assert.equal(networkOf('198.51.100.9'), '198.51.100.9');
+assert.equal(networkOf('::ffff:198.51.100.9'), '198.51.100.9', 'an IPv4 address written IPv6-style is that IPv4 address');
+assert.notEqual(networkOf('::FFFF:198.51.100.9'), networkOf('::ffff:198.51.100.10'));
 pass();
-console.log(`PASS: ${count} share render checks (browser routes match the route search, route validation, caps, CPU at the caps, badge per plan, report and acceptable-use links, IPv6 /64 limits).`);
+
+// Stored renders are served until RENDER_VERSION changes, so whatever changes them (the renderer, palette, player or
+// page wrappers) must come with a new version. Their digest for a fixed set of shares is recorded per version.
+const version = Number(readFileSync('lib/studio/shares.ts', 'utf8').match(/export const RENDER_VERSION = (\d+);/)![1]), fixture = 'scripts/fixtures/share-renders.json';
+const renders = [base, ...examples.filter(e => ['prometheus.json', 'tauri.json', 'v3-01-plant-ai-quality.json'].includes(e.f)).map(e => e.p)].flatMap(p => [true, false].flatMap(badge => {
+    const routes = edgeRoutes(p.architecture, p.positions), svg = presentationSvg(p, routes), url = 'https://x.test/s/' + 'a'.repeat(32), report = url + '/report';
+    return [renderPresentation(p, { url, preview: url + '/preview.png', origin: 'https://x.test', ref: 'shared-diagram', remixId: 'a'.repeat(32), badge, routes, report, svg }), renderPresentation(p, { url, origin: 'https://x.test', ref: 'embed', embed: true, badge, routes, report, svg }), readmeSvg(p, { badge, routes, svg }), renderStill(p, { url, origin: 'https://x.test', id: 'a'.repeat(32), badge, report })];
+}));
+const digest = createHash('sha256').update(renders.join('\u0000')).digest('hex');
+if (process.argv.includes('--update')) writeFileSync(fixture, JSON.stringify({ version, digest }, null, 1) + '\n');
+const recorded = JSON.parse(readFileSync(fixture, 'utf8')) as { version: number; digest: string };
+assert(recorded.version === version, `RENDER_VERSION is ${version} but ${fixture} records ${recorded.version}: run this check with --update to record the new renders.`);
+assert(recorded.digest === digest, `Stored share renders changed without a new RENDER_VERSION: shares already published would keep the old render. Bump RENDER_VERSION in lib/studio/shares.ts, then run this check with --update.`);
+pass();
+console.log(`PASS: ${count} share render checks (browser routes match the route search, route validation, caps, CPU at the caps, badge per plan, link card layout, report and acceptable-use links, IPv6 /64 limits, render version).`);
