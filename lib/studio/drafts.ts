@@ -36,8 +36,13 @@ export function flushDrafts(){return Promise.all([...queued.keys()].filter(id=>q
 export function dropDraft(id:string){clearTimeout(queued.get(id)?.timer);queued.delete(id);mark(id,false);void tx('readwrite',s=>s.delete(`${session()}:${id}`)).catch(()=>{});}
 /** Whether any change is not yet kept, for the page's leave warning (a useSyncExternalStore source). */
 export const draftsUnsaved={subscribe(f:()=>void){listeners.add(f);return()=>{listeners.delete(f);};},get:()=>unsaved};
-/** This window's tabs from before a reload or sign-in; a fresh window takes over the newest set nobody has open. */
-export async function restoreDrafts():Promise<Draft[]>{
+/** This window's tabs from before a reload or sign-in; a fresh window takes over the newest set nobody has open.
+ *  Storage that never answers (some Safari builds hang opening IndexedDB) gives a fresh studio after 3 s, under a
+ *  new set, so nothing written later can touch the one that could not be read. */
+export async function restoreDrafts():Promise<Draft[]>{let done=false;
+ return Promise.race([read().finally(()=>{done=true;}),new Promise<Draft[]>(resolve=>setTimeout(()=>{if(!done){renew();resolve([]);}},3000))]);
+}
+async function read():Promise<Draft[]>{
  try{
   const own=session(),rows=((await tx<Row[]>('readonly',s=>s.getAll()))||[]),now=Date.now(),old=rows.filter(r=>!(now-r.at<WEEK));
   if(old.length)void tx('readwrite',s=>{old.forEach(r=>s.delete(r.key));}).catch(()=>{});

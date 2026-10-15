@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {randomBytes,createHash} from 'node:crypto';
 import {readFile,mkdtemp} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {tmpdir} from 'node:os';
@@ -10,8 +12,9 @@ import {createWallet,reserve,finish,saveResult} from '../lib/commerce/ledger.ts'
 /** The studio keeps its work: tabs survive a reload, the pasted document survives the sign-in round trip and the draw
  *  resumes, a draw cut off by a reload or a dropped connection is recovered without a second credit, failures are
  *  visible with a retry, phone photos are downscaled, and Espresso reopens a saved project.
- *  Part one checks the result lookup against a real Miniflare D1. Part two drives the built studio on the local
- *  Workers runtime with /api/me, /api/generate and /api/generate/result mocked, so nothing spends money.
+ *  Part one checks the result lookup against a real Miniflare D1, then (for a local base) the real endpoint on the
+ *  runtime against its local D1. Part two drives the built studio on the local Workers runtime with /api/me,
+ *  /api/generate and /api/generate/result mocked, so nothing spends money.
  *  Usage: npm run build && npm run cf:local -- --port 8813, then
  *  PW_ROOT=<dir holding node_modules/playwright-core> CHROME=<chromium binary> node scripts/check-persistence.mjs http://127.0.0.1:8813
  *  The base must be the runtime's SITE_ORIGIN. With no base, only part one runs. */
@@ -39,6 +42,23 @@ try{
  for(const id of [crypto.randomUUID(),'not-a-uuid',undefined,42])assert.deepEqual(await outcome(db,w.id,id),{status:'none'});pass();
 }finally{await mf.dispose();}
 if(!base){console.log(`PASS: ${checks} result-lookup scenarios. Pass the local runtime's origin to run the studio checks.`);process.exit(0);}
+
+// --- the real endpoint on the local runtime, against its local D1 (a throwaway wallet, removed afterwards) -----------
+if(['127.0.0.1','localhost'].includes(new URL(base).hostname)){
+ const token=randomBytes(32).toString('hex'),hash=createHash('sha256').update(token).digest('hex'),w='w-persistence-check',now=Date.now();
+ const ids={complete:crypto.randomUUID(),drawing:crypto.randomUUID(),failed:crypto.randomUUID()};
+ const sql=command=>{const r=spawnSync(process.execPath,['--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--persist-to','.wrangler/state','--config','dist/server/wrangler.json','--yes','--command',command],{encoding:'utf8'});if(r.status!==0)throw new Error(r.stderr||r.stdout);};
+ const clean=`DELETE FROM job_results WHERE wallet_id='${w}';DELETE FROM jobs WHERE wallet_id='${w}';DELETE FROM wallets WHERE id='${w}';`;
+ sql(clean+`INSERT INTO wallets(id,session_hash,recovery_hash,session_expires,created_at) VALUES('${w}','${hash}','r${hash.slice(1)}',${now+3600000},${now});
+  INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES('${w}-1','${w}','${ids.complete}','complete',${now}),('${w}-2','${w}','${ids.drawing}','reserved',${now}),('${w}-3','${w}','${ids.failed}','failed',${now});
+  INSERT INTO job_results(job_id,wallet_id,request_id,payload,expires) VALUES('${w}-1','${w}','${ids.complete}','{"architecture":{"title":"Kept"}}',${now+86400000});`);
+ const ask=(id,cookie=true)=>fetch(`${base}/api/generate/result?requestId=${id}`,{headers:cookie?{cookie:`aa-wallet-local=${token}`}:{}}).then(async r=>({status:r.status,body:await r.json()}));
+ try{
+  const done=await ask(ids.complete);assert.equal(done.status,200);assert.deepEqual(done.body,{status:'complete',result:{architecture:{title:'Kept'}}});
+  assert.equal((await ask(ids.drawing)).body.status,'drawing');assert.equal((await ask(ids.failed)).body.status,'failed');assert.equal((await ask(crypto.randomUUID())).body.status,'none');
+  assert.equal((await ask(ids.complete,false)).status,401,'another browser cannot read it');pass();
+ }finally{sql(clean);}
+}
 
 // --- part two: the studio in a browser -----------------------------------------------------------------------------
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
@@ -177,6 +197,13 @@ try{
   await a.close();const c=await page(ctx);await c.waitForSelector('.editor-canvas svg [data-node]');assert.ok(await nodes(c)>0,'after it closes, its tabs come back in the next window');pass();
   await ctx.close();}
 
+ // 8. Storage that never answers still opens the studio, and then leaving with work in it warns.
+ {const s={me:plan('latte',true,5),generate:r=>r.abort(),result:()=>({status:'none'})};const ctx=await studio(s);
+  await ctx.addInitScript(()=>{Object.defineProperty(window,'indexedDB',{configurable:true,value:{open:()=>({})}});});
+  const p=await page(ctx);await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await settle(p);
+  p.dialogs.length=0;await p.reload();await p.waitForSelector('.studio-tabs',{timeout:10000});assert.deepEqual(p.dialogs,['beforeunload'],'nothing could be kept, so leaving warns');pass();
+  await ctx.close();}
+
  assert.deepEqual(errors,[],'no page errors');
- console.log(`PASS: ${checks} persistence scenarios (result lookup by wallet, reload restores tabs/edits/text, accurate leave warning, closed tab forgotten, sign-in round trip resumes the draw, visible errors with retry, no double charge on retry or reload, Espresso reopens projects, photo downscale, window isolation). No model calls.`);
+ console.log(`PASS: ${checks} persistence scenarios (result lookup by wallet in D1 and on the runtime, reload restores tabs/edits/text, accurate leave warning, closed tab forgotten, sign-in round trip resumes the draw, visible errors with retry, no double charge on retry or reload, Espresso reopens projects, photo downscale, window isolation, storage that never answers). No model calls.`);
 }finally{await browser.close();}
