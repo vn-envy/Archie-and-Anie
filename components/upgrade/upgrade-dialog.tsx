@@ -4,7 +4,7 @@ import {Check,ExternalLink,Loader2,Lock,Mail,PartyPopper,ShieldCheck} from 'luci
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {tiers,rank,perMonth,perDiagram,annualSaving,usd,type Interval,type PaidTier} from '@/lib/commerce/offer';
 import {intents,planHighlights,type Intent} from '@/lib/commerce/features';
-import type {Me} from '@/components/marketing/account-dialog';
+import {money,type Me,type Quote} from '@/components/marketing/account-dialog';
 import './upgrade.css';
 import {GoogleMark} from '@/components/ui/google-mark';
 
@@ -25,14 +25,15 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
  onUnlocked:(intent:Intent)=>void;
 }){
  const info=intents[intent];
- const [tier,setTier]=useState<PaidTier>(info.tier),[billing,setBilling]=useState<Interval>('year'),[stage,setStage]=useState<Stage>('choose'),[error,setError]=useState(''),[url,setUrl]=useState('');
+ const [tier,setTier]=useState<PaidTier>(info.tier),[billing,setBilling]=useState<Interval>('year'),[stage,setStage]=useState<Stage>('choose'),[error,setError]=useState(''),[url,setUrl]=useState(''),[quote,setQuote]=useState<Quote|null>(null);
  const poll=useRef<ReturnType<typeof setInterval>|null>(null),started=useRef(0);
  // Each time the dialog opens it starts from the plan this intent needs.
- useEffect(()=>{if(!open)return;const t=setTimeout(()=>{setTier(intents[intent].tier);setStage(s=>s==='success'?'choose':s);setError('');},0);return()=>clearTimeout(t);},[open,intent]);
+ useEffect(()=>{if(!open)return;const t=setTimeout(()=>{setTier(intents[intent].tier);setStage(s=>s==='success'?'choose':s);setError('');setQuote(null);},0);return()=>clearTimeout(t);},[open,intent]);
  useEffect(()=>()=>{if(poll.current)clearInterval(poll.current);},[]);
  const current=me?.plan??'espresso',covered=rank(current)>=rank(tier);
- // An active paid plan is upgraded in place on the saved card: no checkout tab, one subscription.
- const inPlace=current!=='espresso'&&me?.planStatus==='active';
+ // A paid-up plan is upgraded in place on the saved card: no checkout tab, one subscription. This only
+ // decides whether to open a tab; the server says which it is, and what it costs, before any charge.
+ const inPlace=current!=='espresso'&&me?.planStatus==='active',quoted=quote&&quote.tier===tier&&quote.interval===billing?quote:null;
 
  function watch(){
   if(poll.current)clearInterval(poll.current);started.current=Date.now();
@@ -43,19 +44,20 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
    if(next&&rank(next.plan)>=rank(tier)){clearInterval(poll.current!);poll.current=null;setStage('success');}
   },3000);
  }
- async function checkout(){
+ async function checkout(confirmed=false){
   setError('');setStage('opening');
   // Open the tab inside the click so popup blockers allow it, then point it at checkout.
-  const tab=inPlace?null:window.open('about:blank','_blank');
+  const tab=inPlace||confirmed?null:window.open('about:blank','_blank');
   try{
-   const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tier,interval:billing})});
-   const data=await r.json() as {url?:string;changed?:{tier:PaidTier};error?:string};
-   if(!r.ok||!data.url&&!data.changed)throw new Error(data.error||'Checkout could not start. Nothing was charged.');
-   if(data.changed){tab?.close();setUrl('');if(rank(data.changed.tier)>=rank(tier)){await refresh();setStage('success');}else{setStage('waiting');watch();}return;}
+   const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tier,interval:billing,...confirmed?{confirm:true}:{}})});
+   const data=await r.json() as {url?:string;changed?:{tier:PaidTier};confirm?:Quote;error?:string};
+   if(!r.ok||!data.url&&!data.changed&&!data.confirm)throw new Error(data.error||'Checkout could not start. Nothing was charged.');
+   if(data.confirm){tab?.close();setQuote(data.confirm);setStage('choose');return;}
+   if(data.changed){setQuote(null);setUrl('');if(rank(data.changed.tier)>=rank(tier)){await refresh();setStage('success');}else{setStage('waiting');watch();}return;}
    const next=data.url||'';setUrl(next);
    if(tab&&!tab.closed){tab.opener=null;tab.location.href=next;}
    setStage('waiting');watch();
-  }catch(e){tab?.close();setError(e instanceof Error?e.message:'Checkout could not start. Nothing was charged.');setStage('choose');}
+  }catch(e){tab?.close();setQuote(null);setError(e instanceof Error?e.message:'Checkout could not start. Nothing was charged.');setStage('choose');}
  }
  // Asks the server to re-read Dodo first, so a missed webhook is not the end of it.
  async function checkNow(){await fetch('/api/billing/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>null);const next=await refresh().catch(()=>null);if(next&&rank(next.plan)>=rank(tier))setStage('success');else setError('No payment yet. It can take a few seconds after checkout completes.');}
@@ -76,7 +78,7 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
      <DialogTitle className="upg-title">{info.title}</DialogTitle>
      <DialogDescription className="upg-lede">{info.body}</DialogDescription>
      <ul className="upg-list">{planHighlights[tier].map(h=><li key={h}><Check size={15} aria-hidden="true"/>{h}</li>)}</ul>
-     <p className="upg-trust"><ShieldCheck size={14} aria-hidden="true"/>Secure checkout by Dodo Payments. Local price and taxes shown before you pay. Cancel anytime.</p>
+     <p className="upg-trust"><ShieldCheck size={14} aria-hidden="true"/>{inPlace?'Billed by Dodo Payments to the card on your plan. The exact charge is shown before you confirm. Cancel anytime.':'Secure checkout by Dodo Payments. Local price and taxes shown before you pay. Cancel anytime.'}</p>
     </section>
     <section className="upg-buy" aria-label="Choose a plan">
      {stage==='waiting'?<div className="upg-wait" role="status">
@@ -97,8 +99,11 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
       {error&&<p className="upg-error" role="alert">{error}</p>}
       {!ready?<p className="upg-note">Plans open soon. Everything in Espresso stays free until then.</p>
       :covered?<button className="upg-primary" onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>You already have {tiers[current].name}. Continue</button>
-      :signedIn?<><button className="upg-primary" disabled={stage==='opening'} onClick={()=>void checkout()}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>{inPlace?'Upgrading…':'Opening checkout…'}</>:<>{inPlace?`Upgrade to ${tiers[tier].name}`:'Continue to checkout'} <span className="upg-primary-price">{billing==='year'?`${usd(tiers[tier].usd.year)}/year`:`${usd(perMonth(tier,billing))}/month`}</span></>}</button>
-       {inPlace&&<p className="upg-note">Charged to the card on your {tiers[current].name} plan today, prorated for the time left on it. One subscription, one bill.</p>}</>
+      :signedIn&&quoted?<><p className="upg-note">{quoted.amount?`${money(quoted.amount,quoted.currency)} is charged today to the card on your ${tiers[quoted.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[quoted.from].name} plan covers it`}{quoted.renews?`, then ${billing==='year'?`${usd(tiers[tier].usd.year)} a year`:`${usd(perMonth(tier,billing))} a month`} from ${new Date(quoted.renews).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}`:''}. One subscription, one bill.</p>
+       <button className="upg-primary" autoFocus disabled={stage==='opening'} onClick={()=>void checkout(true)}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>Upgrading…</>:quoted.amount?`Upgrade and pay ${money(quoted.amount,quoted.currency)}`:`Upgrade to ${tiers[tier].name}`}</button>
+       <button className="upg-link" disabled={stage==='opening'} onClick={()=>setQuote(null)}>Not now</button></>
+      :signedIn?<><button className="upg-primary" disabled={stage==='opening'} onClick={()=>void checkout()}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>{inPlace?'Checking the price…':'Opening checkout…'}</>:<>{inPlace?`Upgrade to ${tiers[tier].name}`:'Continue to checkout'} <span className="upg-primary-price">{billing==='year'?`${usd(tiers[tier].usd.year)}/year`:`${usd(perMonth(tier,billing))}/month`}</span></>}</button>
+       {inPlace&&<p className="upg-note">Upgrades the plan you have, on the card it uses. You see today’s exact charge before anything is billed. One subscription, one bill.</p>}</>
       :<div className="upg-signin">
         {me?.signIn.google&&<button className="upg-primary" onClick={()=>onSignIn('google')}><GoogleMark/>Continue with Google</button>}
         {me?.signIn.github&&<button className={me.signIn.google?'upg-secondary is-wide':'upg-primary'} onClick={()=>onSignIn('github')}><GithubMark/>Continue with GitHub</button>}
