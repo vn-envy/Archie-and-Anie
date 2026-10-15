@@ -90,8 +90,9 @@ try{
  assert.equal(detail.subscriptions[0].tier,'affogato');assert.equal(detail.jobs.length,2);assert.equal(detail.sessions.live,1);
  assert.ok(!('wallet_id' in detail.account),'internal wallet id stays server-side');
  await assert.rejects(()=>user(db,'nope',now),e=>e.status===404);pass();
- const status=integrations(k=>({OPENAI_API_KEY:'sk-secret',PAYMENTS_ENABLED:'true',DODO_PAYMENTS_API_KEY:'x'})[k]||'');
- assert.ok(!JSON.stringify(status).includes('sk-secret'),'integration status never returns a value');
+ const status=integrations(k=>({OPENAI_API_KEY:'sk-secret',PAYMENTS_ENABLED:'true',DODO_PAYMENTS_API_KEY:'x',MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-secret'})[k]||'');
+ assert.ok(!/sk-secret|sk-ant-secret/.test(JSON.stringify(status)),'integration status never returns a value');
+ assert.deepEqual(status.find(i=>i.key==='Anthropic (Claude)'),{key:'Anthropic (Claude)',on:true,label:'claude-haiku-5-5'},'Claude shows its model when it leads');
  assert.deepEqual((await workerAnalytics(()=>'',30)),{connected:false});pass();
  const fixture=process.argv.indexOf('--fixture');
  if(fixture>0)await writeFile(process.argv[fixture+1],JSON.stringify({overview:{...o,cloudflare:{connected:false},integrations:status,viewer:{name:'Owner',email:'owner@example.com'}},users:list,detail}));
