@@ -23,13 +23,15 @@ export const Operator=()=>LEGAL_ENTITY?<>{LEGAL_ENTITY}</>:<>the Archie &amp; An
 export const Mail=()=><a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>;
 export function Section({id,title,children}:{id:string;title:string;children:ReactNode}){return <section id={id} aria-labelledby={`${id}-title`}><h2 id={`${id}-title`}>{title}</h2>{children}</section>;}
 
+/** Runs before the page is parsed, so a visitor who chose light on the homepage never sees a dark first frame. */
+const THEME_FIRST="try{var t=localStorage.getItem('aa-page-theme');if(t==='light'||t==='dark')document.documentElement.dataset.pageTheme=t}catch(e){}";
 export function LegalPage({path,title,lede,toc,children}:{path:string;title:string;lede:ReactNode;toc:[string,string][];children:ReactNode}){
- return <LegalShell links={legalLinks} current={path} contact={LEGAL_CONTACT}><article className="legal-doc">
+ return <><script dangerouslySetInnerHTML={{__html:THEME_FIRST}}/><LegalShell links={legalLinks} current={path} contact={LEGAL_CONTACT}><article className="legal-doc">
   {!LEGAL_REVIEWED&&<p className="legal-draft" role="note"><strong>Draft — pending review.</strong> This page describes how Archie &amp; Anie works today. A lawyer has not reviewed it yet, so the wording may change before it is final. Questions are welcome at <Mail/>.</p>}
   <p className="legal-eyebrow">Legal · Updated {LEGAL_UPDATED}</p>
   <h1>{title}</h1>
   <p className="legal-lede">{lede}</p>
   <nav className="legal-toc" aria-label="On this page">{toc.map(([id,label])=><a key={id} href={`#${id}`}>{label}</a>)}</nav>
   {children}
- </article></LegalShell>;
+ </article></LegalShell></>;
 }

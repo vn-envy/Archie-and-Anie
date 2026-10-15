@@ -9,7 +9,7 @@ export function LegalShell({links,current,contact,children}:{links:readonly {hre
  const [theme,setTheme]=useState<Theme>('dark');
  // Deferred a tick so the effect itself never sets state synchronously.
  useEffect(()=>{const t=setTimeout(()=>{try{const saved=localStorage.getItem('aa-page-theme');if(saved==='light'||saved==='dark')setTheme(saved);}catch{}},0);return()=>clearTimeout(t);},[]);
- function change(value:Theme){setTheme(value);try{localStorage.setItem('aa-page-theme',value);}catch{}}
+ function change(value:Theme){setTheme(value);document.documentElement.setAttribute('data-page-theme',value);try{localStorage.setItem('aa-page-theme',value);}catch{}}
  return <div className="legal-page" data-theme={theme}>
   <nav className="legal-nav" aria-label="Main navigation"><div className="legal-wrap legal-nav-inner"><Brand dark={theme==='dark'} href="/" className="legal-brand"/><div className="legal-nav-actions"><div className="legal-theme" role="group" aria-label="Page appearance">{(['light','dark'] as const).map(value=><button type="button" key={value} title={`${value} mode`} aria-label={`${value} mode`} aria-pressed={theme===value} onClick={()=>change(value)}>{value==='light'?'☀':'☾'}</button>)}</div>
    {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- the studio lives on the homepage; a full load is what it expects */}

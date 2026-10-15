@@ -1,6 +1,7 @@
 /* Terms, Privacy and Refunds: the homepage's tokens, type and footer at reading width. Fonts fall back locally. */
 .legal-page{--lg-page:#fff;--lg-surf:#f6f6f7;--lg-line:#e4e4e7;--lg-ink:#0b0b0c;--lg-ink2:#52525b;--lg-ink3:#777781;--lg-inv:#0b0b0c;--lg-inv-ink:#fff;--lg-archie:#357ac9;--lg-anie:#8060c9;--lg-warn:#bd7d24;--lg-serif:'Instrument Serif',Georgia,'Times New Roman',serif;--lg-sans:'IBM Plex Sans',Inter,Arial,sans-serif;--lg-mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;min-height:100vh;background:var(--lg-page);color:var(--lg-ink);font:15px/1.65 var(--lg-sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
-.legal-page[data-theme=dark]{--lg-page:#09090a;--lg-surf:#121214;--lg-line:#26262a;--lg-ink:#f4f4f5;--lg-ink2:#a1a1aa;--lg-ink3:#92929c;--lg-inv:#f4f4f5;--lg-inv-ink:#09090a;--lg-archie:#8bbaee;--lg-anie:#b5a3eb;--lg-warn:#e6b86f}
+/* Until the shell has read the saved theme, the choice set on <html> before the first paint wins. */
+:root:not([data-page-theme=light]) .legal-page[data-theme=dark]{--lg-page:#09090a;--lg-surf:#121214;--lg-line:#26262a;--lg-ink:#f4f4f5;--lg-ink2:#a1a1aa;--lg-ink3:#92929c;--lg-inv:#f4f4f5;--lg-inv-ink:#09090a;--lg-archie:#8bbaee;--lg-anie:#b5a3eb;--lg-warn:#e6b86f}
 .legal-page *{box-sizing:border-box}
 .legal-page a{color:var(--lg-archie);text-underline-offset:3px}
 .legal-page a:focus-visible,.legal-page button:focus-visible{outline:2px solid var(--lg-anie);outline-offset:4px}
