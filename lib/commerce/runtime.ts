@@ -42,9 +42,9 @@ export async function challenge(request:Request,token:unknown,action:string){
  *  HUMAN_CHECK is not 'off' (the switch for a studio that cannot run the widget; generation still needs the key). A passed
  *  check is remembered for `subject` (a wallet, or else the hashed address) for HUMAN_TTL seconds, so a person meets it
  *  a couple of times a day at most. With no token the answer is 403 challenge_required, which human-fetch.ts meets by
- *  running the widget and sending the request once more with X-Turnstile-Token. If siteverify itself cannot be reached
- *  the request goes through, logged: the rate limits still hold, and Turnstile being down should not stop drawing. Any
- *  other error (a bad answer, a misconfigured origin) still refuses. */
+ *  running the widget and sending the request once more with X-Turnstile-Token. Every failure refuses before anything
+ *  is reserved, siteverify not answering included (logged as turnstile_unavailable, with the same 403 so the studio
+ *  offers the check again): an unverified token never draws. */
 export const HUMAN_TTL=43200;
 export async function humanCheck(request:Request,action:string,subject?:string){
  if(!setting('TURNSTILE_SECRET_KEY')||setting('HUMAN_CHECK')==='off')return;
@@ -55,6 +55,7 @@ export async function humanCheck(request:Request,action:string,subject?:string){
  const token=request.headers.get('x-turnstile-token');
  if(!token)throw new HttpError(403,'Complete the quick security check to continue.','challenge_required');
  try{await challenge(request,token,action);}
- catch(e){const {unreachable,cause}=(e??{}) as {unreachable?:boolean;cause?:unknown};if(!unreachable)throw e;console.warn({event:'turnstile_unavailable',action,name:typeof cause==='number'?`status ${cause}`:(cause as Error)?.name||'Error'});return;}
+ catch(e){const {unreachable,cause}=(e??{}) as {unreachable?:boolean;cause?:unknown};if(!unreachable)throw e;console.warn({event:'turnstile_unavailable',action,name:typeof cause==='number'?`status ${cause}`:(cause as Error)?.name||'Error'});
+  throw new HttpError(403,'The security check could not be completed just now. Please try again in a minute.','challenge_required');}
  await db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET expires=excluded.expires').bind(key,now+HUMAN_TTL).run();
 }

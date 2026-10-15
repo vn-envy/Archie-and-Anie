@@ -92,7 +92,9 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   every 12 hours, through `lib/security/human-fetch.ts`). It is on wherever `TURNSTILE_SECRET_KEY` is set;
   the var `HUMAN_CHECK=off` stops asking without touching the key, which generation still needs. Use it if
   the studio cannot show the widget (free drawing then answers "Complete the quick security check").
-  Tabs opened before the deploy that turned it on show that message until they are reloaded.
+  Tabs opened before the deploy that turned it on show that message until they are reloaded. Every failed
+  check is a 403 before anything is reserved, siteverify not answering (10 s) included, which also logs
+  `turnstile_unavailable`.
 - **Sales** (`CHECKOUT_ENABLED`, a plain Worker variable; `PAYMENTS_ENABLED` is the older name): `false` answers
   checkout and upgrades with 503 and hides the menu, while every plan's credits, tabs, editing and Turnstile stay
   as they are, and webhooks, renewals and the billing portal keep working. `PAYMENTS_ENABLED=false` with no
