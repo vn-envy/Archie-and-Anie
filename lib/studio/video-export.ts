@@ -1,11 +1,11 @@
 /** Client-only MP4/GIF export. Load it with `import()` from the UI: the muxer and encoders must stay out of the Worker bundle. */
 import type {Project} from './project';
 import type {ComponentPalette} from '../architecture/render';
-import {renderSvg} from '../architecture/render';
+import {renderSvg,animationDuration} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
-import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
+import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
  format:VideoFormat;preset:VideoPreset;
@@ -142,11 +142,16 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  return {frames,line,draw,stats,cues,reset(){painted='';cues.length=0;},dispose(){player.dispose();host.remove();}};
 }
 
-/** AAC where the browser has it (plays everywhere), else Opus; null without WebCodecs audio. */
-async function encodeAudio(buffer:AudioBuffer){
+const audioConfigs=(sampleRate:number)=>[{codec:'aac' as const,config:{sampleRate,numberOfChannels:2,bitrate:128000,codec:'mp4a.40.2'}},{codec:'opus' as const,config:{sampleRate,numberOfChannels:2,bitrate:128000,codec:'opus'}}];
+async function audioCodec(sampleRate:number,opus:boolean){
  if(typeof AudioEncoder==='undefined')return null;
- const base={sampleRate:buffer.sampleRate,numberOfChannels:2,bitrate:128000};let pick:{codec:'aac'|'opus';config:AudioEncoderConfig}|null=null;
- for(const c of [{codec:'aac' as const,config:{...base,codec:'mp4a.40.2'}},{codec:'opus' as const,config:{...base,codec:'opus'}}]){try{if((await AudioEncoder.isConfigSupported(c.config)).supported){pick=c;break;}}catch{}}
+ for(const c of audioConfigs(sampleRate))if(c.codec==='aac'||opus){try{if((await AudioEncoder.isConfigSupported(c.config)).supported)return c;}catch{}}
+ return null;
+}
+/** AAC where the browser has it (plays everywhere). Opus only beside VP9/AV1 video: inside an H.264 MP4 it would
+ *  break the file on iPhone, QuickTime and X, the very places H.264 is for. null: the video goes out silent. */
+async function encodeAudio(buffer:AudioBuffer,opus:boolean){
+ const pick=await audioCodec(buffer.sampleRate,opus);
  if(!pick)return null;
  const chunks:{chunk:EncodedAudioChunk;meta?:EncodedAudioChunkMetadata}[]=[];let failure:unknown=null;
  const encoder=new AudioEncoder({output:(chunk,meta)=>chunks.push({chunk,meta}),error:e=>{failure=e;}});encoder.configure(pick.config);
@@ -172,8 +177,18 @@ async function pickCodec(width:number,height:number,bitrate:number,fps:number):P
  return null;
 }
 
+/** What an MP4 from this browser will hold, so the dialog can say so before anything is made: H.264 + AAC plays
+ *  everywhere; VP9 or AV1 (Firefox, Chromium without proprietary codecs) plays in browsers but not on iPhone,
+ *  in QuickTime or Keynote, and X refuses it. video null: no WebCodecs encoder (real-time WebM instead). */
+export async function mp4Support(preset:VideoPreset='16:9'){
+ const L=videoLayout(preset,videoDefaults.mp4.short),codec=typeof VideoEncoder==='undefined'?null:await pickCodec(L.width,L.height,6e6,videoDefaults.mp4.fps);
+ const audio=codec?await audioCodec(48000,codec.mux!=='avc'):null;
+ return {video:codec?.mux??null,audio:audio?.codec??null};
+}
 export async function exportVideo(project:Project,o:VideoExportOptions):Promise<VideoExportResult>{
- const started=performance.now(),d=videoDefaults[o.format],fps=Math.max(1,Math.min(60,Math.round(o.fps||d.fps))),L=videoLayout(o.preset,o.height||d.short),signal=o.signal;
+ // GIFs without an explicit size are sized from the story's length so they stay under ~8 MB (see gifPlan).
+ const gif=o.format==='gif'&&!o.height&&!o.fps?gifPlan(o.preset,animationDuration(project.architecture,{flowId:project.flowId,speed:project.speed||1})+7):null;
+ const started=performance.now(),d=videoDefaults[o.format],fps=Math.max(1,Math.min(60,Math.round(o.fps||gif?.fps||d.fps))),L=videoLayout(o.preset,o.height||gif?.short||d.short),signal=o.signal;
  if(signal?.aborted)throw aborted();
  const r=await frameRenderer(project,o,L,fps),setupMs=Math.round(performance.now()-started);
  const canvas=document.createElement('canvas');canvas.width=L.width;canvas.height=L.height;
@@ -232,7 +247,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   // The soundtrack: the reveal opening just as the title card hands over to the diagram, then every cue the story
   // fired, rendered offline on the video clock. A browser that cannot encode audio still gets its video.
   const title=r.line.segments[0]?.kind==='title'?r.line.segments[0]:null;
-  const audio=o.sound===false?null:await soundtrack([...(title?[{cue:'reveal' as const,at:title.end-REVEAL_OPEN,n:0}]:[]),...r.cues],r.frames/fps).then(b=>b&&encodeAudio(b)).catch(()=>null);
+  const audio=o.sound===false?null:await soundtrack([...(title?[{cue:'reveal' as const,at:title.end-REVEAL_OPEN,n:0}]:[]),...r.cues],r.frames/fps).then(b=>b&&encodeAudio(b,codec.mux!=='avc')).catch(()=>null);
   const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},...(audio?{audio:{codec:audio.codec,numberOfChannels:2,sampleRate:audio.sampleRate}}:{}),fastStart:'in-memory',firstTimestampBehavior:'offset'});
   videoChunks.forEach(c=>muxer.addVideoChunk(c.chunk,c.meta));audio?.chunks.forEach(c=>muxer.addAudioChunk(c.chunk,c.meta));
   muxer.finalize();progress(1);
