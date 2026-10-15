@@ -1,3 +1,4 @@
+import {sql} from 'drizzle-orm';
 import {sqliteTable,text,integer,index,uniqueIndex,primaryKey} from 'drizzle-orm/sqlite-core';
 export const wallets=sqliteTable('wallets',{
  id:text('id').primaryKey(),sessionHash:text('session_hash').notNull().unique(),recoveryHash:text('recovery_hash').notNull().unique(),sessionExpires:integer('session_expires').notNull(),backedUp:integer('backed_up').notNull().default(0),blocked:integer('blocked').notNull().default(0),createdAt:integer('created_at').notNull(),
@@ -8,7 +9,7 @@ export const orders=sqliteTable('orders',{
 // A grant is where credits come from: a subscription month, the launch bonus, or a retired pack.
 export const grants=sqliteTable('grants',{
  paymentId:text('payment_id').primaryKey(),orderId:text('order_id').unique().references(()=>orders.id),walletId:text('wallet_id').notNull().references(()=>wallets.id),credits:integer('credits').notNull(),expires:integer('expires').notNull(),source:text('source').notNull().default('pack'),createdAt:integer('created_at').notNull(),
-},t=>[index('grants_wallet').on(t.walletId),index('grants_live').on(t.walletId,t.expires)]);
+},t=>[index('grants_wallet').on(t.walletId),index('grants_live').on(t.walletId,t.expires),index('grants_source').on(t.source)]);
 /** Who owns a wallet. Sign-in is GitHub or a one-time email link; no passwords are stored. */
 export const accounts=sqliteTable('accounts',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),githubId:text('github_id'),googleId:text('google_id'),email:text('email'),name:text('name').notNull().default(''),bonus:integer('bonus').notNull().default(0),createdAt:integer('created_at').notNull(),
@@ -25,11 +26,16 @@ export const authTokens=sqliteTable('auth_tokens',{
 /** Dodo subscriptions as last read from Dodo's API. Monthly credits are issued lazily from here. */
 export const subscriptions=sqliteTable('subscriptions',{
  id:text('id').primaryKey(),accountId:text('account_id').notNull().references(()=>accounts.id),customerId:text('customer_id').notNull().default(''),productId:text('product_id').notNull(),tier:text('tier').notNull(),interval:text('interval').notNull(),status:text('status').notNull(),anchor:integer('anchor').notNull(),paidUntil:integer('paid_until').notNull(),updatedAt:integer('updated_at').notNull(),
+ refundedUntil:integer('refunded_until'),checkedAt:integer('checked_at').notNull().default(0),
 },t=>[index('subscriptions_account').on(t.accountId,t.status)]);
+/** Checkouts we opened, so a payment whose webhook never arrives can still be traced to its account. */
+export const checkouts=sqliteTable('checkouts',{
+ id:text('id').primaryKey(),accountId:text('account_id').notNull().references(()=>accounts.id),tier:text('tier').notNull(),interval:text('interval').notNull(),status:text('status').notNull().default('open'),subscriptionId:text('subscription_id'),checkedAt:integer('checked_at').notNull().default(0),createdAt:integer('created_at').notNull(),
+},t=>[index('checkouts_account').on(t.accountId,t.createdAt),index('checkouts_created').on(t.createdAt)]);
 export const jobs=sqliteTable('jobs',{
  id:text('id').primaryKey(),walletId:text('wallet_id').notNull().references(()=>wallets.id),grantId:text('grant_id'),requestId:text('request_id').notNull(),status:text('status').notNull(),createdAt:integer('created_at').notNull(),
  costMicros:integer('cost_micros'),latencyMs:integer('latency_ms'),input:text('input'),error:text('error'),finishedAt:integer('finished_at'),
-},t=>[uniqueIndex('jobs_request').on(t.walletId,t.requestId),index('jobs_wallet_status').on(t.walletId,t.status),index('jobs_created').on(t.createdAt),index('jobs_grant').on(t.grantId,t.status)]);
+},t=>[uniqueIndex('jobs_request').on(t.walletId,t.requestId),index('jobs_wallet_status').on(t.walletId,t.status),index('jobs_created').on(t.createdAt),index('jobs_grant').on(t.grantId,t.status),index('jobs_reserved').on(t.createdAt).where(sql`status='reserved'`)]);
 // Kept deliberately separate from `jobs` so that table stays provably content-free and this one
 // carries the whole retention boundary: every row has an expiry and is swept on write.
 export const jobResults=sqliteTable('job_results',{
@@ -39,8 +45,8 @@ export const limits=sqliteTable('limits',{
  key:text('key').primaryKey(),count:integer('count').notNull(),expires:integer('expires').notNull(),
 },t=>[index('limits_expires').on(t.expires)]);
 export const paymentHolds=sqliteTable('payment_holds',{
- paymentId:text('payment_id').primaryKey(),reason:text('reason').notNull(),createdAt:integer('created_at').notNull(),
-});
+ paymentId:text('payment_id').primaryKey(),reason:text('reason').notNull(),createdAt:integer('created_at').notNull(),walletId:text('wallet_id'),
+},t=>[index('payment_holds_wallet').on(t.walletId)]);
 // Published only on an explicit Share action; source excerpts are stripped before storage.
 export const diagramShares=sqliteTable('diagram_shares',{
  id:text('id').primaryKey(),project:text('project').notNull(),ownerHash:text('owner_hash').notNull(),createdAt:integer('created_at').notNull(),

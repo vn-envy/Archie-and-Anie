@@ -4,35 +4,51 @@ import {useEffect,useRef,useState} from 'react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {tiers,type Interval,type TierId} from '@/lib/commerce/offer';
+import {tiers,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {CoffeeMenu} from './coffee-menu';
 
 export type Me={enabled:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
- account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;
+ account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;planStatus?:string|null;paymentIssue?:string|null;held?:boolean;
  entitlements:{edit:boolean;badge:boolean;repos:number;credits:number};balance:number;expires:number|null;launch:{remaining:number;credits:number}};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
 declare global{interface Window{turnstile?:Turnstile;}}
 const day=(ms:number)=>new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
-const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json() as {error?:string;url?:string};if(!r.ok)throw new Error(data.error||'Something went wrong. Please try again.');return data;};
+/** What an upgrade in place charges today, from Dodo's preview, in the currency the subscription bills in. */
+export type Quote={from:PaidTier;tier:PaidTier;interval:Interval;amount:number;currency:string;renews:number|null};
+export const money=(minor:number,currency:string)=>{const f=new Intl.NumberFormat(undefined,{style:'currency',currency});return f.format(minor/10**(f.resolvedOptions().maximumFractionDigits??2));};
+const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json() as {error?:string;url?:string;changed?:{tier:TierId};confirm?:Quote;status?:string|null;plan?:TierId};if(!r.ok)throw new Error(data.error||'Something went wrong. Please try again.');return data;};
 
 /** Sign in, see your plan and credits, and choose a cup. Replaces the anonymous wallet and its
  *  recovery code: credits now belong to an account (GitHub or a one-time email link). */
 export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}:{quietArrival?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;onMe:(me:Me)=>void;reason?:'credits'|'edit'|null}){
- const [me,setMe]=useState<Me|null>(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[email,setEmail]=useState(''),[token,setToken]=useState(''),[checkout,setCheckout]=useState('');
+ const [me,setMe]=useState<Me|null>(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[email,setEmail]=useState(''),[token,setToken]=useState(''),[checkout,setCheckout]=useState(''),[portal,setPortal]=useState(''),[upgrade,setUpgrade]=useState<Quote|null>(null);
  const widget=useRef<HTMLDivElement>(null);
  async function refresh(){try{const r=await fetch('/api/me');const data=await r.json() as Me&{error?:string};if(!r.ok)throw new Error(data.error);setMe(data);onMe(data);}catch(e){setError(e instanceof Error?e.message:'Could not load your account.');}}
  // Deferred a tick so the effect itself never sets state synchronously.
  useEffect(()=>{const t=setTimeout(()=>{if(open)setError('');void refresh();},0);return()=>clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh reads nothing from render scope that should retrigger this
  },[open]);
- // Arriving from an email link or a GitHub/checkout return.
- useEffect(()=>{const t=setTimeout(()=>{const q=new URLSearchParams(location.search),link=q.get('signin'),back=q.get('signed_in'),failed=q.get('signin_error'),billing=q.get('billing');
+ // The checkout return. Dodo appends subscription_id and status, but the status is only a hint: the
+ // server re-reads the subscription from Dodo (and recovers a missed webhook) before anything is said.
+ async function settle(subscription:string|null,hint:string|null){
+  const d=await post('/api/billing/sync',subscription&&/^[A-Za-z0-9_-]{1,120}$/.test(subscription)?{subscription_id:subscription}:{}).catch(()=>null);
+  // If Dodo could not be asked, the URL's status is not repeated as fact; the plan simply appears once confirmed.
+  const status=d?d.status??hint:null,paid=d?.plan&&d.plan!=='espresso'?tiers[d.plan].name:null;
+  setNote(status==='active'||(!status&&paid)?(paid?`Payment received. Welcome to ${paid}.`:'Payment received. Your plan appears here as soon as Dodo confirms it.')
+   :status==='pending'||status==='processing'?'Your payment is processing. Some banks take up to two days; your plan appears here as soon as Dodo confirms it.'
+   :status==='failed'?'The payment did not go through, so you were not charged. Try again, or use another card.'
+   :status==='on_hold'||status==='past_due'?'Your payment needs attention. Update your card from Billing to keep your plan.'
+   :'Your plan appears here as soon as Dodo confirms the payment.');
+  await refresh();
+ }
+ // Arriving from an email link or a GitHub/checkout return. An older return URL put Dodo's parameters after #studio.
+ useEffect(()=>{const t=setTimeout(()=>{const q=new URLSearchParams([...new URLSearchParams(location.search),...new URLSearchParams(location.hash.replace(/^#[^?&]*[?&]?/,''))]),link=q.get('signin'),back=q.get('signed_in'),failed=q.get('signin_error'),billing=q.get('billing');
   if(!link&&!back&&!failed&&!billing)return;
-  history.replaceState(null,'',location.pathname+location.hash);
+  history.replaceState(null,'',location.pathname+(billing?'':location.hash.replace(/[?&].*$/,'')));
   if(link&&/^[a-f0-9]{64}$/.test(link))void post('/api/auth/email',{action:'verify',token:link}).then(d=>{setNote((d as {created?:boolean}).created?'Welcome! Your account is ready.':'Signed in.');onOpenChange(true);return refresh();}).catch(e=>{setError(e.message);onOpenChange(true);});
   if(back){setNote(back==='new'?'Welcome! Your account is ready.':'Signed in.');if(quietArrival)void refresh();else onOpenChange(true);}
   if(failed){setError('Sign-in did not complete. Please try again.');onOpenChange(true);}
-  if(billing){setNote('Payment received. Your plan appears here as soon as Dodo confirms it.');onOpenChange(true);setTimeout(()=>void refresh(),4000);}
+  if(billing){setNote('Checking your payment with Dodo…');onOpenChange(true);window.location.hash='studio';void settle(q.get('subscription_id'),q.get('status'));}
 
  },0);return()=>clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on arrival
@@ -47,13 +63,20 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-render the widget only when these change
  },[open,me?.siteKey,me?.signedIn,me?.signIn.email]);
  async function sendLink(){setBusy(true);setError('');try{await post('/api/auth/email',{action:'send',email,token});setNote(`Check ${email} for your sign-in link. It works once, for 15 minutes.`);}catch(e){setError((e as Error).message);}finally{setBusy(false);setToken('');}}
- async function choose(tier:TierId,interval:Interval){
+ async function choose(tier:TierId,interval:Interval,confirmed=false){
   setError('');setCheckout('');
   if(tier==='espresso'){if(!me?.signedIn)setNote('Sign in above to start with Espresso.');else onOpenChange(false);return;}
   if(!me?.signedIn){setNote(`Sign in first, then choose ${tiers[tier].name}.`);return;}
-  setBusy(true);try{const d=await post('/api/subscribe',{tier,interval});setCheckout(d.url||'');}catch(e){setError((e as Error).message);}finally{setBusy(false);}
+  // A paid-up plan moves up in place on the saved card. The server answers first with Dodo's exact
+  // charge, and charges only when asked again with confirm, so nothing is billed without being seen.
+  setUpgrade(null);setBusy(true);try{const d=await post('/api/subscribe',{tier,interval,...confirmed?{confirm:true}:{}});
+   if(d.confirm)setUpgrade(d.confirm);
+   else if(d.changed){await refresh();setNote(d.changed.tier===tier?`Welcome to ${tiers[tier].name}.`:`Upgrading to ${tiers[tier].name}. It shows here as soon as Dodo confirms the payment.`);}else setCheckout(d.url||'');
+  }catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
- async function billing(){setBusy(true);setError('');try{const d=await post('/api/billing',{});if(d.url)window.open(d.url,'_blank','noopener');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ // Open the tab inside the click so popup blockers (Safari, iOS) allow it, then point it at the portal.
+ // Where no tab opens (a blocker, an in-app browser) a link is shown instead: this tab keeps the canvas.
+ async function billing(){const tab=window.open('about:blank','_blank');setBusy(true);setError('');setPortal('');try{const d=await post('/api/billing',{});if(!d.url)throw new Error('Billing could not open. Please try again.');if(tab&&!tab.closed){tab.opener=null;tab.location.href=d.url;}else setPortal(d.url);}catch(e){tab?.close();setError((e as Error).message);}finally{setBusy(false);}}
  async function signOut(){setBusy(true);try{await post('/api/auth/signout',{});setNote('Signed out on this browser.');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const plan=me?tiers[me.plan]:tiers.espresso;
  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="wallet-dialog account-dialog"><DialogHeader>
@@ -65,7 +88,10 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     <p><strong>{me.account?.name||me.account?.email||'Signed in'}</strong>{me.account?.email&&me.account.name?<small> · {me.account.email}</small>:null}</p>
     <strong className="wallet-balance">{me.balance} AI {me.balance===1?'diagram':'diagrams'} <small>{me.expires?`left until ${day(me.expires)}`:me.plan==='espresso'?'Instant imports are unlimited':''}</small></strong>
     {me.plan!=='espresso'&&me.renews&&<p className="fine-print">{plan.name} · {me.interval==='year'?'annual':'monthly'} · renews {day(me.renews)}</p>}
-    <div className="account-actions">{me.billing&&<Button variant="outline" disabled={busy} onClick={billing}>Manage billing ↗</Button>}<Button variant="ghost" disabled={busy} onClick={signOut}>Sign out</Button></div>
+    {me.paymentIssue&&<p className="error" role="alert">Your last payment did not go through. Update your card to keep your plan.</p>}
+    {me.held&&<p className="account-note" role="status">AI diagrams are paused while a payment dispute is reviewed. Everything else, including Billing, still works.</p>}
+    <div className="account-actions">{me.billing&&<Button variant={me.paymentIssue?'default':'outline'} disabled={busy} onClick={billing}>{me.paymentIssue?'Update payment ↗':'Manage billing ↗'}</Button>}<Button variant="ghost" disabled={busy} onClick={signOut}>Sign out</Button></div>
+    {portal&&<p className="fine-print"><a href={portal} target="_blank" rel="noopener noreferrer">Open Billing in a new tab ↗</a></p>}
    </div>:<div className="account-signin">
     {me.signIn.google&&<a className="launch-button account-google" href="/api/auth/google"><GoogleMark/>Continue with Google</a>}
     {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
@@ -74,6 +100,7 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first 2,000 free places left.</p>}
    </div>}
    {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} onChoose={choose}/>:<p className="wallet-soon">Latte and Affogato open soon. Espresso is free today.</p>}
+   {upgrade&&<div className="wallet-checkout"><p>Upgrade to {tiers[upgrade.tier].name} ({upgrade.interval==='year'?'annual':'monthly'}) now? {upgrade.amount?`${money(upgrade.amount,upgrade.currency)} is charged today to the card on your ${tiers[upgrade.from].name} plan`:`Nothing is charged today; the credit left on your ${tiers[upgrade.from].name} plan covers it`}{upgrade.renews?`, and it renews on ${day(upgrade.renews)}`:''}.</p><div className="account-actions"><Button autoFocus disabled={busy} onClick={()=>void choose(upgrade.tier,upgrade.interval,true)}>{upgrade.amount?`Upgrade and pay ${money(upgrade.amount,upgrade.currency)}`:`Upgrade to ${tiers[upgrade.tier].name}`}</Button><Button variant="ghost" disabled={busy} onClick={()=>setUpgrade(null)}>Not now</Button></div></div>}
    {checkout&&<div className="wallet-checkout"><a className="launch-button" href={checkout} target="_blank" rel="noopener noreferrer">Open secure checkout ↗</a><p>Checkout opens in a new tab, so your work stays here. Your plan appears once Dodo confirms the payment.</p></div>}
   </>}
  </DialogContent></Dialog>;

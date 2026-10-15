@@ -2,15 +2,20 @@ import {rateLimit} from '../security/limits.ts';
 export {rateLimit} from '../security/limits.ts';
 import {env} from 'cloudflare:workers';
 import {HttpError,hash} from '../security/http.ts';
-import {dodoConfig} from './subscriptions.ts';
+import {dodoConfig,selling} from './subscriptions.ts';
 export const setting=(name:string)=>{const value=Reflect.get(env,name);return typeof value==='string'?value:process.env[name]||'';};
 export function database(){if(!env.DB)throw new HttpError(503,'Credit wallets are not connected yet. You can still explore the free examples.');return env.DB;}
 /** The studio runs on the launch offer alone, so generating no longer waits on checkout. */
 // Generation runs on GPT-6 Luna. TypeSafe verification is used when its key is set, never required.
 export const canGenerate=()=>!!(env.DB&&setting('OPENAI_API_KEY')&&setting('SITE_ORIGIN')&&setting('TURNSTILE_SECRET_KEY')&&setting('TURNSTILE_SITE_KEY')&&setting('RATE_LIMIT_SECRET'));
 /** Subscriptions need everything above plus Dodo and all four Latte/Affogato products. */
-export const ready=()=>!!(canGenerate()&&setting('PAYMENTS_ENABLED')==='true'&&dodoConfig(setting));
-export const dodo=()=>{const c=dodoConfig(setting);if(!c||setting('PAYMENTS_ENABLED')!=='true')throw new HttpError(503,'Plans are not on sale yet.');return c;};
+export const ready=()=>!!(canGenerate()&&selling(setting)&&dodoConfig(setting));
+/** New purchases and upgrades: off while sales are paused (CHECKOUT_ENABLED, or the older PAYMENTS_ENABLED). */
+export const dodo=()=>{const c=dodoConfig(setting);if(!c||!selling(setting))throw new HttpError(503,'Plans are not on sale yet.');return c;};
+/** Webhooks, recovery and the billing portal: on whenever Dodo is configured, so pausing sales never
+ *  strands an existing subscriber's renewal, cancellation or card update. */
+export const dodoBilling=()=>{const c=dodoConfig(setting);if(!c)throw new HttpError(503,'Billing is not connected yet.');return c;};
+export const dodoSettings=()=>dodoConfig(setting);
 /** Sign-in methods switch on independently: GitHub OAuth, and email links through Resend. */
 export const signInMethods=()=>({google:!!(setting('GOOGLE_CLIENT_ID')&&setting('GOOGLE_CLIENT_SECRET')),github:!!(setting('GITHUB_CLIENT_ID')&&setting('GITHUB_CLIENT_SECRET')),email:!!(setting('RESEND_API_KEY')&&setting('EMAIL_FROM'))});
 export async function ipLimit(request:Request,action:string,max:number,seconds=600){

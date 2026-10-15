@@ -1,7 +1,7 @@
 'use client';
 import {useState,type ReactNode} from 'react';
 import {Check,Minus} from 'lucide-react';
-import {tiers,launch,offer,perMonth,perDiagram,annualSaving,usd,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
+import {tiers,launch,offer,perMonth,perDiagram,annualSaving,usd,rank,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {comparison,checked} from '@/lib/commerce/compare';
 import {CoffeeCup} from './coffee-cups';
 
@@ -25,7 +25,7 @@ export function CoffeeMenu({current,onChoose,busy,compact}:{current?:TierId;onCh
     <p className="coffee-price">{paid?<>{interval==='year'&&<s aria-label={`Monthly price ${usd(t.usd.month)}`}>{usd(t.usd.month)}</s>}<strong>{usd(perMonth(id,interval))}</strong><small>/month</small></>:<strong>Free</strong>}</p>
     {paid&&<p className="coffee-billing">{interval==='year'?`Billed ${usd(t.usd.year)} once a year`:'Billed monthly'} · {usd(perDiagram(id as PaidTier,interval))} per AI diagram</p>}
     <ul>{FEATURES[id].map(f=><li key={f}><Check size={15}/>{f}</li>)}</ul>
-    <button type="button" className="coffee-choose" disabled={busy||isCurrent} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':id==='espresso'?'Start free':`Choose ${t.name}`}</button>
+    <button type="button" className="coffee-choose" disabled={busy||isCurrent} onClick={()=>onChoose(id,interval)}>{isCurrent?'Your plan':id==='espresso'?'Start free':current&&current!=='espresso'&&rank(id)>rank(current)?`Upgrade to ${t.name}`:`Choose ${t.name}`}</button>
    </article>;})}</div>
   <ol className="coffee-rules">{RULES.map(r=><li key={r}>{r}</li>)}</ol>
   <p className="coffee-custom"><strong>Custom Blend.</strong> Need a component we don’t draw yet? We design it for you. <a href={`mailto:${offer.contact}?subject=Custom%20Blend%20request`}>Talk to us →</a></p>
