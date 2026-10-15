@@ -23,7 +23,8 @@ export const perDiagram=(t:PaidTier,i:Interval)=>Math.round(perMonth(t,i)/tiers[
 /** Annual's saving against paying monthly for a year, as a whole percentage, and as months free. */
 export const annualSaving=(t:PaidTier)=>Math.round((1-tiers[t].usd.year/(tiers[t].usd.month*12))*100);
 export const monthsFree=(t:PaidTier)=>Math.round(12-tiers[t].usd.year/tiers[t].usd.month);
-/** The most credits a balance can hold: this month's plus what carried over. */
+/** The most plan credits a balance can hold: this month's plus what carried over. Founding credits
+ *  (`launch`) sit on top and are never clamped by it, so an Espresso account can hold 3 + 10. */
 export const creditCap=(t:TierId)=>tiers[t].credits*(1+tiers[t].rollover);
 export const usd=(v:number)=>`$${Number.isInteger(v)?v:v.toFixed(2)}`;
 export const intervals:Interval[]=['month','year'];
@@ -61,4 +62,4 @@ export const cents=(v:number)=>v<100?`${v}¢`:`$${(v/100).toFixed(2)}`;
 export const dollars=(cents:number)=>`$${(cents/100).toFixed(2)}`;
 /** The mention is an X handle, so it only belongs in an X post; elsewhere it would be dead text. */
 export const shareText=(title:string,network:'x'|'linkedin'|'other'='x')=>
- `Made an animated isometric diagram that shows how it works, in about a minute, ready to post anywhere.\n\n"${title}"${network==='x'?`\n\n@${launch.handle}`:''}`;
+ `Made this animated isometric diagram in about a minute, ready to post anywhere.\n\n"${title}"${network==='x'?`\n\n@${launch.handle}`:''}`;

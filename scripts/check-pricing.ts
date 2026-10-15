@@ -7,7 +7,7 @@ import {tiers,launch,ai,perMonth,perDiagram,annualSaving,monthsFree,creditCap,us
 import {intents,planHighlights,comingSoon,firstOn} from '../lib/commerce/features.ts';
 import {comparison,competitors,checked} from '../lib/commerce/compare.ts';
 import {monthlyList} from '../lib/admin/data.ts';
-import {CoffeeMenu,RULES} from '../components/marketing/coffee-menu.tsx';
+import {CoffeeMenu,CompareTable,RULES} from '../components/marketing/coffee-menu.tsx';
 
 /** The menu's numbers, as customers and the admin dashboard read them, and a copy guard: nothing a
  *  customer reads may sell what does not exist yet. */
@@ -38,35 +38,52 @@ const html=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{}})),tex
 assert.match(html,/<button type="button" aria-pressed="true">Annual <em>· 3 months free<\/em><\/button><button type="button" aria-pressed="false">Monthly<\/button>/,'the toggle reads "Annual · 3 months free | Monthly" and opens on annual');ok();
 const cards=html.split('<article').slice(1).map(c=>c.split('</article>')[0]),bullets=cards.map(c=>[...c.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>text(m[1])));
 assert.deepEqual(bullets,[
- ['3 AI diagrams a month from a doc, README or whiteboard photo','+10 founding credits for the first 2,000 accounts (use within 90 days)','Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, 1080p MP4 and GIF in 16:9, 1:1, 4:5 and 9:16), with our badge'],
- ['40 AI diagrams a month. Unused credits carry over one month','Edit everything: all 385 components, themes, story camera and timing','Downloads and videos without the badge','3 diagrams at once in studio tabs','Open and save projects','Everything in Espresso'],
+ ['3 AI diagrams a month from a doc, README or whiteboard photo','+10 founding credits for the first 2,000 accounts (use within 90 days)','Unlimited instant diagrams from Mermaid, compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify','Story mode with live captions','Every export (PNG, SVG, animated SVG and HTML, embed, carousel PDF, MP4 at 1080p and GIF, in 16:9, 1:1, 4:5 and 9:16), with our badge'],
+ ['40 AI diagrams a month. Unused credits carry over one month','Edit everything: all 385 components, themes, story camera and timing','Downloads and videos without the badge','3 diagrams at once in studio tabs','Open saved projects and start blank canvases','Everything in Espresso'],
  ['150 AI diagrams a month. Unused credits carry over one month','5 diagrams at once in studio tabs','Custom Blend: ask us for a component we don’t draw yet','Everything in Latte'],
 ],'card bullets');ok();
-assert.deepEqual(cards.map(c=>text(c.match(/<p class="coffee-line">([\s\S]*?)<\/p>/)![1])),['Free · A quick shot, on us','Creator · Smooth, every day','Studio · The good stuff, by the series']);
+assert.deepEqual(cards.map(c=>c.match(/<p class="coffee-line">([\s\S]*?)<\/p>/)![1]),['<b>Free</b> A quick shot, on us','<b>Creator</b> Smooth, every day','<b>Studio</b> The good stuff, by the series'],'kind over line on every card');
 assert.deepEqual(cards.map(c=>text(c.match(/<p class="coffee-billing">([\s\S]*?)<\/p>/)?.[1]??'')),['','Billed $108 once a year · $0.23 per AI diagram','Billed $216 once a year · $0.12 per AI diagram']);
 assert.deepEqual(cards.map(c=>text(c.match(/<button[^>]*class="coffee-choose"[^>]*>([\s\S]*?)<\/button>/)![1])),['Start free','Choose Latte','Choose Affogato']);
-assert.ok(cards[2].includes('<p class="coffee-founding">Founding price, locked while you stay subscribed</p>')&&!cards[1].includes('coffee-founding'));ok();
-assert.deepEqual(RULES,['One credit is one AI diagram, from a doc, README or photo. Instant imports, edits, remixes and exports never use one.','A failed diagram gives the credit back.','Credits refresh every month. Unused credits carry over for one month.','Cancel any time. Annual is three months free (25% off).']);
+assert.ok(cards[2].includes('<p class="coffee-founding">Founding price, locked while you stay subscribed</p>')&&!cards[1].includes('coffee-founding'));
+assert.ok(cards[2].indexOf('coffee-founding')>cards[2].indexOf('coffee-billing'),'the founding chip sits under the price, so the price rows line up');ok();
+const gone=renderToStaticMarkup(createElement(CoffeeMenu,{onChoose:()=>{},founding:false}));assert.ok(!gone.includes('founding credits')&&gone.includes('Founding price'),'once the founding places are gone, Espresso stops offering them');ok();
+assert.deepEqual(RULES,['One credit is one AI diagram, from a doc, README or photo. Instant imports, edits, remixes and exports never use one.','A failed diagram gives the credit back.','Credits refresh every month. Paid plans carry unused credits over for one month.','Cancel any time. Annual is three months free (25% off).'],'the rules, and free credits are never said to carry over');
 assert.ok(html.includes('<strong>Custom Blend.</strong>')&&html.includes('One price everywhere, in US dollars.'),'Custom Blend and the one-price line stay');ok();
-const strip=html.match(/<div class="coffee-soon"[^>]*>([\s\S]*?)<\/dl><\/div>/)?.[1]??'',first=html.match(/<p class="coffee-first">([\s\S]*?)<\/p>/)?.[1]??'';
+const strip=html.match(/<div class="coffee-soon"[^>]*>([\s\S]*?)<\/dl>/)?.[1]??'',first=html.match(/<p class="coffee-first">([\s\S]*?)<\/p>/)?.[1]??'';
 const PRICE=/\$|¢|\bUSD\b|\bper (month|year|diagram)\b|\bcredits?\b/i,DATE=/\b(19|20)\d{2}\b|\bQ[1-4]\b|\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/;
 assert.deepEqual(comingSoon.map(g=>g.when),['Next','Later','Waitlist']);
-for(const g of comingSoon)for(const item of g.items){assert.ok(text(strip).includes(item),`coming soon is shown: ${item}`);assert.ok(!DATE.test(item),`no date on ${item}`);assert.ok(!/\$|¢|\bper (month|year)\b/.test(item),`no price on ${item}`);}
+for(const g of comingSoon)for(const item of g.items){assert.ok(strip.includes(`<dd>${item.replace(/&/g,'&amp;')}</dd>`),`coming soon is shown, one item a line: ${item}`);assert.ok(!DATE.test(item),`no date on ${item}`);assert.ok(!/\$|¢|\bper (month|year)\b/.test(item),`no price on ${item}`);}
 assert.ok(strip&&!strip.includes('<svg')&&!strip.includes('<li')&&!/\$|¢/.test(text(strip))&&!DATE.test(text(strip)),'the coming-soon strip has no ticks, prices or dates');
-assert.ok(first&&text(first)==='Coming soon'+firstOn.affogato&&!first.includes('<svg')&&!PRICE.test(text(first)),'the Affogato chip is marked coming soon, never ticked or priced');ok();
+assert.ok(first&&text(first)==='Coming soon'+firstOn.affogato&&!first.includes('<svg')&&!PRICE.test(text(first)),'the Affogato chip is marked coming soon, never ticked or priced');
+assert.ok(html.includes('<p class="coffee-soon-join">To join a waitlist, email <a href="mailto:foundingteam@kritxlabs.com?subject=Waitlist">'),'the waitlist says how to join');
+assert.ok(!/code sync/i.test(text(html.replace(/<div class="coffee-soon"[\s\S]*?<\/dl>/,''))),'code sync shows only in the Waitlist row');ok();
+// The Compare tab says only what the competitors list: a missing figure is "Not listed", never a claim about them.
+const table=renderToStaticMarkup(createElement(CompareTable));assert.ok(!/Yearly only|>No</.test(table)&&table.includes('Not listed')&&!/code sync|GitHub code/i.test(text(table)),'the Compare tab makes no claim a competitor page does not');ok();
 // Inputs claimed today are only the ones that work today; lessons and films are coming soon.
 for(const b of bullets.flat().concat(Object.values(planHighlights).flat(),RULES,Object.values(intents).map(i=>i.body)))assert.ok(!/lesson|explainer film|\btopic\b|\bscript\b|\boutline\b|\bsound\b|\baudio\b|\bmusic\b|\b4K\b/i.test(b),`plan copy only claims what works today: ${b}`);ok();
 
 // Copy guard: customer-facing copy never sells code sync, PR comments, drift alerts, a time-lapse,
-// sound, 4K or "anything works". The one exception is the Waitlist entry in the coming-soon strip.
+// sound, 4K or "anything works". The one exception is the Waitlist entry in the coming-soon list,
+// allowed once and only in lib/commerce/features.ts. Source is read as written and with JSX tags
+// stripped, so `Show how anything <em>works.</em>` reads as the sentence it renders.
 const files=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(dir,e.name)):/\.(tsx?|jsx?|mjs)$/.test(e.name)?[join(dir,e.name)]:[]);
-const scanned=[...readdirSync('lib/commerce').filter(f=>f.endsWith('.ts')).map(f=>join('lib/commerce',f)),...files('components/marketing'),...files('components/upgrade'),'app/page.tsx','app/layout.tsx'];
+const scanned=[...readdirSync('lib/commerce').filter(f=>f.endsWith('.ts')).map(f=>join('lib/commerce',f)),...files('components/marketing'),...files('components/upgrade'),'components/studio/studio-tab.tsx','app/page.tsx','app/layout.tsx'];
 const waitlist=comingSoon.find(g=>g.when==='Waitlist')!.items,allowed=waitlist.filter(i=>/code sync/i.test(i));assert.deepEqual(allowed,['Code sync for GitHub repos']);
+assert.equal(readFileSync('lib/commerce/features.ts','utf8').split(`'${allowed[0]}'`).length,2,'the Waitlist entry is written once, in features.ts');
 assert.ok(comingSoon.filter(g=>g.when!=='Waitlist').every(g=>g.items.every(i=>!/code sync|team plan/i.test(i))),'code sync and the Team plan are waitlist only');
-const FORBIDDEN:[RegExp,string][]=[[/code[ -]?(sync|diff)/i,'code sync'],[/\b(PR|pull request)( architecture)? comments?\b/i,'PR comments'],[/\bdrift\b/i,'drift alerts'],[/time-?lapse/i,'a time-lapse'],[/every push/i,'updates on every push'],[/anything works/i,'"anything works"'],[/\bwith sound\b|\bsound(track)?s?\b(?!_)/i,'sound'],[/\b4K\b/,'4K']];
-for(const f of scanned){let src=readFileSync(f,'utf8');for(const a of allowed)src=src.split(`'${a}'`).join("''");for(const [re,what] of FORBIDDEN){const m=src.match(re);assert.ok(!m,`${f} claims ${what}: "${m?.[0]}"`);}}ok();
+const CLAIMS:[RegExp,string][]=[[/code[ -]?(sync|diff)|\bsync(s|ed|ing)? with (your )?(GitHub )?(code|repo)/i,'code sync'],[/\b(PR|pull[- ]?requests?)( architecture)? (comments?|reviews?)\b|\bcomments? on (every |each )?(PR|pull[- ]?request)/i,'PR comments'],[/\bdrift\b/i,'drift alerts'],[/time[- ]?lapse/i,'a time-lapse'],[/every push/i,'updates on every push'],[/anything works|show how anything/i,'"anything works"']];
+const PLAN_ONLY:[RegExp,string][]=[[/\bwith sound\b|\bsound(track)?s?\b(?!_)/i,'sound'],[/\b4K\b/,'4K']];
+const claims=(f:string,forbidden:[RegExp,string][])=>{let raw=readFileSync(f,'utf8');if(f==='lib/commerce/features.ts')raw=raw.split(`'${allowed[0]}'`).join("''");
+ for(const src of [raw,raw.replace(/<[^<>]*>/g,'')])for(const [re,what] of forbidden){const m=src.match(re);assert.ok(!m,`${f} claims ${what}: "${m?.[0]}"`);}};
+for(const f of scanned)claims(f,[...CLAIMS,...PLAN_ONLY]);
+// The studio has its own sound control, so only the plan claims apply to the rest of it.
+for(const f of files('components/studio'))claims(f,CLAIMS);ok();
 assert.ok(scanned.length>20&&scanned.includes('components/marketing/v3/v3-homepage.tsx')&&scanned.includes('components/upgrade/upgrade-dialog.tsx'),'the guard reads the homepage, menu and upgrade copy');ok();
 // Positioning: the launch tagline, and a one-liner limited to inputs that work today.
 const home=readFileSync('components/marketing/v3/v3-homepage.tsx','utf8'),layout=readFileSync('app/layout.tsx','utf8'),line='turns a doc, README, whiteboard photo or config into an accurate, animated isometric diagram';
-assert.ok(home.includes('Show how it <em>works.</em>')&&home.includes('Animated, accurate, ready to post.')&&home.includes(line)&&layout.includes(line),'tagline, supporting line and one-liner on the homepage and in the meta description');ok();
+assert.ok(home.includes('Show how it <em>works.</em>')&&home.includes('Animated, accurate, ready to post.')&&home.includes(line)&&layout.includes(line),'tagline, supporting line and one-liner on the homepage and in the meta description');
+const chapters=home.match(/const CHAPTERS=(\[[\s\S]*?\]\]);/)?.[1]??'';assert.ok(chapters&&!/\banything\b|world around you/i.test(chapters),'the hero chapters claim no more than systems, products, workflows and processes');ok();
+// Free credits are promised with their one limit: the monthly free-AI budget can pause them.
+assert.ok((home.match(/If free AI use passes our monthly budget, free AI diagrams pause until the next month/g)||[]).length===1&&home.includes('they pause if free AI use passes our monthly budget'),'the FAQ says free and founding credits can pause');ok();
 console.log(`PASS: ${checks} pricing checks (prices, 25% annual, credits and rollover, founding credits, per-diagram cost, AI limits, admin revenue, sourced comparison, rendered menu, copy guard).`);

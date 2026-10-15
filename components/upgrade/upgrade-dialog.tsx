@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {Fragment,useEffect,useRef,useState} from 'react';
 import {Check,ExternalLink,Loader2,Lock,Mail,PartyPopper,ShieldCheck} from 'lucide-react';
 import {Dialog,DialogContent,DialogDescription,DialogTitle} from '@/components/ui/dialog';
 import {tiers,rank,perMonth,perDiagram,monthsFree,usd,type Interval,type PaidTier} from '@/lib/commerce/offer';
@@ -72,7 +72,7 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
      <DialogTitle className="upg-title">{info.title}</DialogTitle>
      <DialogDescription className="upg-lede">{info.body}</DialogDescription>
      <ul className="upg-list">{planHighlights[tier].map(h=><li key={h}><Check size={15} aria-hidden="true"/>{h}</li>)}</ul>
-     <p className="upg-trust"><ShieldCheck size={14} aria-hidden="true"/>Secure checkout by Dodo Payments. Prices in US dollars, taxes shown before you pay. Cancel anytime.</p>
+     <p className="upg-trust"><ShieldCheck size={14} aria-hidden="true"/>Secure checkout by Dodo Payments. Prices in US dollars, taxes shown before you pay. Cancel any time.</p>
     </section>
     <section className="upg-buy" aria-label="Choose a plan">
      {stage==='waiting'?<div className="upg-wait" role="status">
@@ -87,11 +87,11 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
       <div className="upg-plans" role="radiogroup" aria-label="Plan">{(['latte','affogato'] as PaidTier[]).map(t=>{const locked=rank(t)<rank(info.tier),mine=rank(current)>=rank(t);return <button key={t} role="radio" aria-checked={tier===t} disabled={locked||mine} className="upg-plan" onClick={()=>setTier(t)}>
        <span className="upg-plan-head"><strong>{tiers[t].name}</strong>{t===info.tier&&!mine&&<small className="upg-tag">{intent==='more-tabs'?'Needed':'Recommended'}</small>}{mine&&<small className="upg-tag is-muted">Current</small>}</span>
        <span className="upg-price">{billing==='year'&&<s>{usd(tiers[t].usd.month)}</s>}<b>{usd(perMonth(t,billing))}</b><span>/month{billing==='year'?` · billed ${usd(tiers[t].usd.year)} yearly`:''}</span></span>
-       <span className="upg-plan-line">{`${tiers[t].credits} AI diagrams at ${usd(perDiagram(t,billing))} each · `}{t==='latte'?'full editing · no badge':`${tiers.affogato.parallel} tabs at once · founding price`}</span>
+       <span className="upg-plan-line">{[`${tiers[t].credits} AI diagrams at ${usd(perDiagram(t,billing))} each`,...t==='latte'?['full editing','no badge']:[`${tiers.affogato.parallel} tabs at once`,'price locked while subscribed']].map((s,i)=><Fragment key={s}>{i?' ':''}<span>{i?'· ':''}{s}</span></Fragment>)}</span>
        {locked&&<span className="upg-plan-line is-note">{`${tiers.affogato.parallel} tabs need Affogato.`}</span>}
       </button>;})}</div>
       {error&&<p className="upg-error" role="alert">{error}</p>}
-      {!ready?<p className="upg-note">Plans open soon. Everything in Espresso stays free until then.</p>
+      {!ready?<p className="upg-note">Plans open soon. Espresso stays free.</p>
       :covered?<button className="upg-primary" onClick={()=>{onOpenChange(false);onUnlocked(intent);}}>You already have {tiers[current].name}. Continue</button>
       :signedIn?<button className="upg-primary" disabled={stage==='opening'} onClick={()=>void checkout()}>{stage==='opening'?<><Loader2 className="upg-spin" size={16}/>Opening checkout…</>:<>Continue to checkout <span className="upg-primary-price">{billing==='year'?`${usd(tiers[tier].usd.year)}/year`:`${usd(perMonth(tier,billing))}/month`}</span></>}</button>
       :<div className="upg-signin">
