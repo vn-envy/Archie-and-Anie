@@ -19,7 +19,7 @@ const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POS
  *  recovery code: credits now belong to an account (GitHub or a one-time email link). */
 export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}:{quietArrival?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;onMe:(me:Me)=>void;reason?:'credits'|'edit'|null}){
  const [me,setMe]=useState<Me|null>(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[email,setEmail]=useState(''),[token,setToken]=useState(''),[checkout,setCheckout]=useState('');
- const widget=useRef<HTMLDivElement>(null);
+ const widget=useRef<HTMLDivElement>(null),signin=useRef<HTMLDivElement>(null);
  async function refresh(){try{const r=await fetch('/api/me');const data=await r.json() as Me&{error?:string};if(!r.ok)throw new Error(data.error);setMe(data);onMe(data);}catch(e){setError(e instanceof Error?e.message:'Could not load your account.');}}
  // Deferred a tick so the effect itself never sets state synchronously.
  useEffect(()=>{const t=setTimeout(()=>{if(open)setError('');void refresh();},0);return()=>clearTimeout(t);
@@ -49,8 +49,10 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  async function sendLink(){setBusy(true);setError('');try{await post('/api/auth/email',{action:'send',email,token});setNote(`Check ${email} for your sign-in link. It works once, for 15 minutes.`);}catch(e){setError((e as Error).message);}finally{setBusy(false);setToken('');}}
  async function choose(tier:TierId,interval:Interval){
   setError('');setCheckout('');
-  if(tier==='espresso'){if(!me?.signedIn)setNote('Sign in above to start with Espresso.');else onOpenChange(false);return;}
-  if(!me?.signedIn){setNote(`Sign in first, then choose ${tiers[tier].name}.`);return;}
+  // Instant diagrams need no account, so a signed-out Start free goes straight to the studio. Anything that does
+  // need an account brings the sign-in buttons into view: on a phone they sit far above the cards.
+  if(tier==='espresso'&&(me?.signedIn||reason!=='credits')){onOpenChange(false);if(!me?.signedIn)location.hash='studio';return;}
+  if(!me?.signedIn){setNote(tier==='espresso'?'Sign in to start with Espresso.':`Sign in first, then choose ${tiers[tier].name}.`);requestAnimationFrame(()=>{signin.current?.scrollIntoView({behavior:'smooth',block:'center'});signin.current?.querySelector<HTMLElement>('a,button,input')?.focus({preventScroll:true});});return;}
   setBusy(true);try{const d=await post('/api/subscribe',{tier,interval});setCheckout(d.url||'');}catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
  async function billing(){setBusy(true);setError('');try{const d=await post('/api/billing',{});if(d.url)window.open(d.url,'_blank','noopener');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
@@ -66,15 +68,17 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
     <strong className="wallet-balance">{me.balance} AI {me.balance===1?'diagram':'diagrams'} <small>{me.expires?`left until ${day(me.expires)}`:me.plan==='espresso'?'Instant imports are unlimited':''}</small></strong>
     {me.plan!=='espresso'&&me.renews&&<p className="fine-print">{plan.name} · {me.interval==='year'?'annual':'monthly'} · renews {day(me.renews)}</p>}
     <div className="account-actions">{me.billing&&<Button variant="outline" disabled={busy} onClick={billing}>Manage billing ↗</Button>}<Button variant="ghost" disabled={busy} onClick={signOut}>Sign out</Button></div>
-   </div>:<div className="account-signin">
+   </div>:<div className="account-signin" ref={signin}>
     {me.signIn.google&&<a className="launch-button account-google" href="/api/auth/google"><GoogleMark/>Continue with Google</a>}
     {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
     {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={widget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
     {!me.signIn.google&&!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
     {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first 2,000 free places left.</p>}
+    <p className="fine-print">By signing in you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
    </div>}
    {me.checkout?<CoffeeMenu compact current={me.signedIn?me.plan:undefined} busy={busy} onChoose={choose}/>:<p className="wallet-soon">Latte and Affogato open soon. Espresso is free today.</p>}
    {checkout&&<div className="wallet-checkout"><a className="launch-button" href={checkout} target="_blank" rel="noopener noreferrer">Open secure checkout ↗</a><p>Checkout opens in a new tab, so your work stays here. Your plan appears once Dodo confirms the payment.</p></div>}
+   {me.checkout&&<p className="fine-print">Paying means you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/refund" target="_blank" rel="noopener">Refund &amp; cancellation policy</a>. Dodo Payments is our merchant of record.</p>}
   </>}
  </DialogContent></Dialog>;
 }
