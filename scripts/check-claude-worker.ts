@@ -12,6 +12,7 @@ import {anthropicMock,type Scene} from './anthropic-mock.ts';
  *  Messages API mock (the SDK keeps its real base URL) and api.openai.com by a GPT-6 Luna mock.
  *    npm run -s build && node --import tsx scripts/check-claude-worker.ts [--port 8811] */
 const root='dist/server';if(!existsSync(`${root}/index.js`))throw new Error('Run npm run -s build first.');
+const built=JSON.parse(readFileSync(`${root}/wrangler.json`,'utf8')) as {compatibility_date:string;compatibility_flags:string[]};
 const PORT=Number(process.argv.includes('--port')?process.argv[process.argv.indexOf('--port')+1]:8811),ORIGIN=`http://127.0.0.1:${PORT}`;
 const modules:{type:'ESModule';path:string}[]=[];
 const walk=(d:string)=>{for(const n of readdirSync(d,{withFileTypes:true})){const f=path.join(d,n.name);if(n.isDirectory())walk(f);else if(/\.m?js$/.test(n.name)&&n.name!=='edge.js')modules.push({type:'ESModule',path:f});}};
@@ -43,6 +44,8 @@ const lunaSse=(text:string)=>new Response(`data: ${JSON.stringify({type:'respons
 const outbound=async(request:Request)=>{
  const url=new URL(request.url);hosts.push(url.hostname);
  if(url.hostname==='api.anthropic.com')return fetch(claude.baseURL+url.pathname,{method:request.method,headers:request.headers,body:await request.text()});
+ // Free drawing passes Turnstile once (humanCheck): the token below is answered as solved.
+ if(url.hostname==='challenges.cloudflare.com')return Response.json({success:true,hostname:'127.0.0.1',action:'generate'});
  if(url.hostname==='api.openai.com'){const body=await request.json() as {stream?:boolean;input?:{content?:unknown}[]};if(body.stream)return lunaSse(ir);
   return Response.json({status:'completed',usage:lunaUsage,output:[{type:'message',content:[{type:'output_text',text:Array.isArray(body.input?.[0]?.content)?seenOnImage:legacy}]}]});}
  return new Response('unexpected host',{status:599});
@@ -51,7 +54,7 @@ const outbound=async(request:Request)=>{
 type Run={status:number;ms:number;builds:{type:string}[];result:Record<string,unknown>&{provider?:string;fallbackUsed?:boolean;error?:string;usage?:{model:string;costUsd:number};vision?:{model:string};primaryUsage?:{costUsd:number}};logs:string;job:Record<string,unknown>|undefined;anthropic:number;openai:number};
 async function scenario(vars:Record<string,string>,scenes:Scene[],body:Record<string,unknown>,abortAfterBuild=false):Promise<Run>{
  claude.play(scenes);hosts.length=0;let logs='';
- const mf=new Miniflare({modulesRoot:root,modules,compatibilityDate:'2026-05-15',compatibilityFlags:['nodejs_compat'],d1Databases:{DB:'e2e-db'},r2Buckets:{BUCKET:'e2e-bucket'},
+ const mf=new Miniflare({modulesRoot:root,modules,compatibilityDate:built.compatibility_date,compatibilityFlags:built.compatibility_flags,d1Databases:{DB:'e2e-db'},r2Buckets:{BUCKET:'e2e-bucket'},
   bindings:{SITE_ORIGIN:ORIGIN,OPENAI_API_KEY:'sk-fake',TURNSTILE_SECRET_KEY:'x',TURNSTILE_SITE_KEY:'x',RATE_LIMIT_SECRET:'y'.repeat(64),...vars},
   outboundService:outbound,host:'127.0.0.1',port:PORT,
   handleRuntimeStdio(stdout,stderr){for(const s of [stdout,stderr])s.on('data',(c:Buffer)=>{logs+=c.toString();});}});
@@ -61,7 +64,7 @@ async function scenario(vars:Record<string,string>,scenes:Scene[],body:Record<st
   const w=await createWallet(db);const token=await createSession(db,w.id);
   await db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES('e2e',NULL,?,5,253402300799000,'test',?)").bind(w.id,Date.now()).run();
   const abort=new AbortController(),started=Date.now();
-  const response=await fetch(`${ORIGIN}/api/generate`,{method:'POST',signal:abort.signal,headers:{Origin:ORIGIN,'Content-Type':'application/json',Cookie:`aa-wallet-local=${token}`},body:JSON.stringify({requestId:crypto.randomUUID(),...body})});
+  const response=await fetch(`${ORIGIN}/api/generate`,{method:'POST',signal:abort.signal,headers:{Origin:ORIGIN,'Content-Type':'application/json',Cookie:`aa-wallet-local=${token}`,'X-Turnstile-Token':'e2e'},body:JSON.stringify({requestId:crypto.randomUUID(),...body})});
   const builds:{type:string}[]=[];let result:Run['result']={};
   if(response.headers.get('content-type')?.includes('text/event-stream')){
    const reader=response.body!.getReader(),decoder=new TextDecoder();let buffer='';
