@@ -19,7 +19,8 @@
   "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoiecHxbhf5dy47RzAcC",
   "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
   "TURNSTILE_SITE_KEY": "0x4AAAAAAFJStKe8qHXgXsZH",
-  "CF_WORKER_NAME": "archie-anie-staging"
+  "CF_WORKER_NAME": "archie-anie-staging",
+  "SOUND_SOURCE": "synth"
  },
  "secrets": {
   "OPENAI_API_KEY": [

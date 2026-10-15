@@ -1,9 +1,8 @@
 /** Story sound. The player announces moments (a step arriving, a word typed, a packet leaving or landing, the story
- *  finishing); this module voices them with the licensed sprite in /public/sfx, live in the studio and rendered
- *  offline into MP4 exports so every sound lands on its exact frame.
- *  Safety switch: with the Worker setting SOUND_SOURCE=synth, /sfx/story.mp3 answers 404 (proxy.ts)
- *  and both the studio and exports fall back to the synthesized set in story-synth.ts. Any sprite that cannot be
- *  loaded falls back the same way, so a video never goes out silent because the file was withdrawn. */
+ *  finishing); this module voices them live in the studio and renders them offline into MP4 exports so every sound
+ *  lands on its exact frame. /sfx/story.mp3 is served only with the Worker setting SOUND_SOURCE=licensed (proxy.ts);
+ *  otherwise it answers 404 and both the studio and exports use the synthesized set in story-synth.ts. Any sprite
+ *  that cannot be loaded falls back the same way, so a video never goes out silent because the file was withdrawn. */
 import {synthCue, synthBus} from './story-synth';
 export type Cue = 'arrive' | 'tick' | 'depart' | 'land' | 'complete' | 'reveal';
 /** `at` is in seconds on whatever clock the caller uses; `n` picks a variation deterministically. */
@@ -36,7 +35,7 @@ export function studioSound(src = SOUND_SRC) {
   if (typeof AudioContext === 'undefined') return;
   if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination); }
   if (ctx.state === 'suspended') void ctx.resume();
-  // No sprite (withdrawn with SOUND_SOURCE=synth, or unreachable): voice the synthesized set instead.
+  // No sprite (withdrawn unless SOUND_SOURCE=licensed, or unreachable): voice the synthesized set instead.
   loading ??= fetch(src).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))).then(b => ctx!.decodeAudioData(b)).then(b => { buffer = b; }).catch(() => { synth = synthBus(ctx!, master!); });
  }
  return {

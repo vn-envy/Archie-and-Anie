@@ -1,6 +1,6 @@
 /** The synthesized story sounds: no samples, nothing anyone can extract, so they may go into anything a customer
  *  makes. Restored from cdcfd8d, where exports used them because the sample library's licence does not cover sound
- *  inside end-user-made videos. SOUND_SOURCE=synth makes them the only set (see story-sound.ts). */
+ *  inside end-user-made videos. They are the only set unless SOUND_SOURCE=licensed (see story-sound.ts). */
 import type {CueEvent} from './story-sound';
 
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
