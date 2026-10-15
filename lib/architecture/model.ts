@@ -12,6 +12,12 @@ export type Flow = {id:string;label:string;description:string;edgeIds:string[]};
 export type Boundary = {id:string;label:string;parent:string;nodeIds:string[];evidence:string};
 export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[]};
 export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number;softenedEdges:number};
+/** A provider that could not answer: an outage, an overload, a refusal, an answer cut off. A second
+ *  provider does not share the failure, so this is a fallback's cue; `usage` is what it billed. */
+export class ProviderUnavailable extends Error{
+ override name='ProviderUnavailable';usage?:Usage;raw?:string;readonly reason:string;readonly status?:number;
+ constructor(message:string,reason:string,status?:number){super(message);this.reason=reason;this.status=status;}
+}
 export const MAX_CHARS=80000;
 const str={type:'string'};
 const object=(properties:Record<string,unknown>)=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});

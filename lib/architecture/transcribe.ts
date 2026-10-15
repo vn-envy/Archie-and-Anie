@@ -51,10 +51,16 @@ export async function transcribeImage(image: unknown, key: string, signal?: Abor
  // failure from an unreadable picture and must not be reported as one.
  const text: string = lunaText(result);
  if (result.status === 'incomplete' && !text) throw new Error('That diagram was too detailed to read in one pass. Crop it to the part you want drawn, or paste your architecture as text.');
+ return {document: transcriptDocument(text, checked), usage};
+}
+
+/** The observation list as a document the extractor can cite, whichever model read the image.
+ *  Throws a customer-safe message when the picture gave nothing usable. */
+export function transcriptDocument(text: string, checked: {width: number; height: number; mime: string}): string {
  const lines = text.split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
  if (!lines.length) throw new Error('Nothing could be read from that image. Try a sharper photograph, or paste your architecture as text.');
  if (lines.some(l => /^NO DIAGRAM FOUND$/i.test(l))) throw new Error('That image does not look like an architecture diagram. Upload a sketch of your components and how they connect, or paste your architecture as text.');
  const document = [`Transcribed from an uploaded ${checked.width}x${checked.height} ${checked.mime.replace('image/', '').toUpperCase()} sketch.`, ...lines].join('\n');
  if (document.trim().length < 80) throw new Error('Too little could be read from that image to build a diagram. Try a sharper photograph, or paste your architecture as text.');
- return {document, usage};
+ return document;
 }

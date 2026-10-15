@@ -1,7 +1,7 @@
 import {generationStream} from '@/lib/security/generation-stream';
-import {generateWithFallback} from '@/lib/architecture/provider';
+import {generateWithFallback,transcribeWithFallback} from '@/lib/architecture/provider';
 import {budgetFrom} from '@/lib/architecture/budget';
-import {transcribeImage} from '@/lib/architecture/transcribe';
+import {claudeFrom} from '@/lib/architecture/claude';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS} from '@/lib/architecture/model';
 import {database,setting,ready,canGenerate,ipLimit,rateLimit} from '@/lib/commerce/runtime';
@@ -22,7 +22,8 @@ export async function POST(request:Request){
   const fromImage=body.image!==undefined&&body.image!==null;
   if(!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80||body.document.length>MAX_CHARS))throw new HttpError(400,'Use an architecture overview between 80 and 80,000 characters.');
   // GPT-6 Luna reads images and extracts; TypeSafe Jev verifies evidence on the full-graph path.
-  const keys={openai:setting('OPENAI_API_KEY'),typesafe:setting('TYPESAFE_API_KEY')};
+  // With MODEL_PROVIDER=claude, Claude leads both and Luna is the fallback, so its key stays required.
+  const keys={openai:setting('OPENAI_API_KEY'),typesafe:setting('TYPESAFE_API_KEY')},claude=claudeFrom(setting);
   if(fromImage&&!keys.openai)throw new HttpError(503,'Reading diagrams from images is not switched on. Paste your architecture as text instead.');
   // The image is checked before a credit is reserved, so a bad upload never costs anything.
   if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
@@ -41,8 +42,8 @@ export async function POST(request:Request){
    // An image becomes a numbered observation list first, so the extraction that follows has
    // real lines to cite and the grounding guarantee is unchanged.
    let document:string=typeof body.document==='string'?body.document:'',vision;
-   if(fromImage){const read=await transcribeImage(body.image,keys.openai,deadline,budget);document=read.document;vision=read.usage;}
-   result=await generateWithFallback(document,keys,deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build});
+   if(fromImage){const read=await transcribeWithFallback(body.image,keys,deadline,budget,claude);document=read.document;vision=read.usage;}
+   result=await generateWithFallback(document,keys,deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build,claude});
    if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
    result.budget=budget.report;
   }catch(e:any){

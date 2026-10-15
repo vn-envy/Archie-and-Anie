@@ -24,12 +24,18 @@
     "DODO_PRODUCT_AFFOGATO_MONTHLY": "pdt_0NoiecHxbhf5dy47RzAcC",
     "DODO_PRODUCT_AFFOGATO_ANNUAL": "pdt_0NoiecOYKGf7vJGlZs6mC",
     "CF_WORKER_NAME": "archie-anie",
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAE7dR89NxbjXUX0g"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAE7dR89NxbjXUX0g",
+    "MODEL_PROVIDER": "luna",
+    "CLAUDE_MODEL": ""
   },
   "secrets": {
     "OPENAI_API_KEY": [
       "PROD_OPENAI_API_KEY",
       "OPENAI_API_KEY"
+    ],
+    "ANTHROPIC_API_KEY": [
+      "PROD_ANTHROPIC_API_KEY",
+      "ANTHROPIC_API_KEY"
     ],
     "TYPESAFE_API_KEY": [
       "PROD_TYPESAFE_API_KEY",
