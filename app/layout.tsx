@@ -4,7 +4,7 @@ import "./product-polish.css";
 import {ProductMotion} from '@/components/product-motion';
 
 const title="Archie & Anie — Animated diagrams for complex workflows";
-const description="Make complex workflows easy to follow. Turn architecture, user journeys, business processes, science and learning into SVG, PNG and animated isometric diagrams with 385 classified components.";
+const description="Archie & Anie turns a doc, README, whiteboard photo or config into an accurate, animated isometric diagram that tells its own story, captioned and ready to post, teach from or ship as 1080p video.";
 // The link card for archieanie.app on X, LinkedIn, Slack and the rest. Share pages (/s/{id}) set their own.
 const card={url:"/og.png",width:1200,height:630,alt:"Archie & Anie: Show how it works. A refund flow drawn as an animated isometric diagram."};
 

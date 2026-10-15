@@ -22,8 +22,8 @@
 .upg-trust{margin-top:auto!important;padding-top:10px;display:flex;gap:7px;align-items:flex-start;font-size:12px;line-height:1.5;color:var(--u-muted)}
 .upg-trust svg{flex:none;margin-top:1px}
 .upg-buy{padding:30px 28px 22px;display:flex;flex-direction:column;gap:14px}
-.upg-interval{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:var(--u-soft);border:1px solid var(--u-line)}
-.upg-interval button{border:0;background:none;border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;color:var(--u-2);cursor:pointer}
+.upg-interval{display:grid;grid-template-columns:minmax(max-content,1fr) 1fr;padding:3px;border-radius:12px;background:var(--u-soft);border:1px solid var(--u-line)}
+.upg-interval button{border:0;background:none;border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;color:var(--u-2);cursor:pointer;white-space:nowrap}
 .upg-interval button em{font-style:normal;font-size:11px;color:var(--u-accent);margin-left:4px}
 .upg-interval button[aria-checked=true]{background:var(--u-bg);color:var(--u-fg);font-weight:600;box-shadow:0 1px 3px #0000001a,0 0 0 1px var(--u-line)}
 .upg-plans{display:flex;flex-direction:column;gap:10px}
@@ -38,6 +38,8 @@
 .upg-price{display:flex;align-items:baseline;gap:4px;font-size:12.5px;color:var(--u-muted)}
 .upg-price b{font-size:22px;color:var(--u-fg);font-weight:650;letter-spacing:-.02em}
 .upg-plan-line{font-size:12.5px;color:var(--u-2)}
+/* Each part keeps to one line, so a wrap never leaves a dangling separator. */
+.upg-plan-line>span,.upg-price>span>span{white-space:nowrap}
 .upg-plan-line.is-note{color:var(--u-muted);font-style:italic}
 .upg-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;border:0;border-radius:12px;background:var(--u-fg);color:var(--u-inverse);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;transition:opacity 150ms ease,transform 120ms ease}
 .upg-primary:hover:not(:disabled){opacity:.9}

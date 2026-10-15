@@ -2,13 +2,13 @@ import {tiers,perMonth,perDiagram,usd,type PaidTier} from './offer.ts';
 
 /** Our two closest alternatives, as their own pricing pages list them. Only what those pages say is
  *  shown; anything they do not list reads "Not listed", never "No". Re-check before changing a
- *  figure, and update `checked`. Miro sells AI credits, not diagrams, and prices per member. */
-export const checked='30 September 2026';
+ *  figure, and update `checked`. Both price per member; Miro sells AI credits, not diagrams. */
+export const checked='15 October 2026';
 type Offer={plan:string;monthly:number|null;annual:number;allowance:number;unit:'AI diagrams'|'AI credits';perMember?:boolean;motion:boolean|null};
 export const competitors:{name:string;url:string;tiers:Record<PaidTier,Offer>}[]=[
  {name:'Eraser',url:'https://www.eraser.io/pricing',tiers:{
-  latte:{plan:'Starter',monthly:20,annual:15,allowance:40,unit:'AI diagrams',motion:null},
-  affogato:{plan:'Business',monthly:60,annual:45,allowance:250,unit:'AI diagrams',motion:null},
+  latte:{plan:'Starter',monthly:20,annual:15,allowance:40,unit:'AI diagrams',perMember:true,motion:null},
+  affogato:{plan:'Business',monthly:60,annual:45,allowance:250,unit:'AI diagrams',perMember:true,motion:null},
  }},
  {name:'Miro',url:'https://miro.com/pricing/',tiers:{
   latte:{plan:'Starter',monthly:null,annual:8,allowance:25,unit:'AI credits',perMember:true,motion:null},

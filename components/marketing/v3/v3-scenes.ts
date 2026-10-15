@@ -1504,40 +1504,40 @@ export const PERSONAS:Persona[] = [
     "id": "plant-engineer"
   },
   {
-    "role": "Teacher",
+    "role": "Computing teacher",
     "world": "Knowledge",
     "icon": "whiteboard",
-    "scene": "lesson",
+    "scene": "train",
     "kind": "MD",
-    "from": "plant-life-notes.md",
+    "from": "how-models-learn.md",
     "use": "Class projector · worksheet",
     "hook": "A lesson that moves while you talk.",
-    "story": "Paste Tuesday’s notes. Light and water go in, a new plant comes out — and the class watches it happen instead of copying it down.",
-    "id": "teacher"
+    "story": "Paste Tuesday’s notes on how a model learns. Data goes in, the model trains, is tested and fine-tuned, and the class watches it happen instead of copying it down.",
+    "id": "computing-teacher"
   },
   {
-    "role": "Researcher",
-    "world": "Knowledge",
-    "icon": "microscope",
-    "scene": "research",
+    "role": "Growth marketer",
+    "world": "Business",
+    "icon": "campaign",
+    "scene": "funnel",
     "kind": "MD",
-    "from": "methods.md",
-    "use": "Conference talk · paper",
-    "hook": "Your method, in one figure.",
-    "story": "From hypothesis to replication, straight from the methods section you already wrote. Animated for the talk, vector-sharp for the paper.",
-    "id": "researcher"
+    "from": "launch-campaign.md",
+    "use": "Campaign brief · team update",
+    "hook": "Show where the customers come from.",
+    "story": "Paste the campaign plan. The team follows the budget from the first ad to a lead, a sale and the referral that brings in the next customer.",
+    "id": "growth-marketer"
   },
   {
-    "role": "Sustainability lead",
-    "world": "Nature",
-    "icon": "wind_turbine",
-    "scene": "netzero",
+    "role": "Support lead",
+    "world": "Business",
+    "icon": "approval",
+    "scene": "refund",
     "kind": "MD",
-    "from": "net-zero-plan.md",
-    "use": "Board pack · annual report",
-    "hook": "Where the carbon goes, and how it comes back.",
-    "story": "Solar, freight and forests on the same grid. The board follows the plan from the first panel to net zero, no legend required.",
-    "id": "sustainability-lead"
+    "from": "refund-playbook.md",
+    "use": "Agent training · help centre",
+    "hook": "Every refund, handled the same way.",
+    "story": "Paste the refund playbook. New agents watch a request pass the policy check, the order lookup and the approval before the reply goes out.",
+    "id": "support-lead"
   }
 ];
 export const ICONS:IconEntry[] = [

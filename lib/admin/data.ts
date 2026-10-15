@@ -13,8 +13,8 @@ export const rangeOf=(v:string|null):Range=>RANGES.find(r=>String(r)===v)??30;
 const dayOf=(ms:number)=>Math.floor(ms/DAY);
 const pct=(values:number[],p:number)=>{if(!values.length)return null;const s=[...values].sort((a,b)=>a-b);return s[Math.min(s.length-1,Math.floor(p*(s.length-1)+.5))];};
 const rows=async<T>(q:D1PreparedStatement)=>(await q.all<T>()).results;
-/** A list price per month, in US dollars: the annual plan counts at a twelfth. Regional prices mean
- *  what Dodo actually collects is lower in India and emerging markets; this is labelled an estimate. */
+/** A list price per month, in US dollars: the annual plan counts at a twelfth. Discount codes mean
+ *  what Dodo actually collects can be lower; this is labelled an estimate. */
 export const monthlyList=(tier:PaidTier,interval:string)=>interval==='year'?tiers[tier].usd.year/12:tiers[tier].usd.month;
 
 export async function overview(db:D1Database,range:Range,now=Date.now()){
