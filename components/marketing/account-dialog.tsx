@@ -54,7 +54,8 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
   setBusy(true);try{const d=await post('/api/subscribe',{tier,interval});setCheckout(d.url||'');}catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
  async function billing(){setBusy(true);setError('');try{const d=await post('/api/billing',{});if(d.url)window.open(d.url,'_blank','noopener');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- async function signOut(){setBusy(true);try{await post('/api/auth/signout',{});setNote('Signed out on this browser.');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+ // Signing out also clears the studio tabs kept in this browser (lib/studio/drafts.ts), for the next person on a shared computer.
+ async function signOut(){setBusy(true);try{await post('/api/auth/signout',{});await (await import('@/lib/studio/drafts')).clearDrafts();setNote('Signed out on this browser. Diagrams kept here were cleared.');await refresh();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
  const plan=me?tiers[me.plan]:tiers.espresso;
  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="wallet-dialog account-dialog"><DialogHeader>
   <DialogTitle>{me?.signedIn?`Your ${plan.name}`:'Pick your cup'}</DialogTitle>

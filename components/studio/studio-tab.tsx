@@ -25,6 +25,8 @@ const MODES=[['document','Paste'],['github','Repo'],['image','Image']] as const;
 /** A picture over the 4 MB cap (a phone photo of a whiteboard) is redrawn here as a JPEG at 2,048 px on its longest
  *  side, then 1,600 px if that is still too big, on white. The server's own cap and checks are unchanged. */
 async function shrink(file:File){
+ // Past this, decoding alone could run a phone out of memory.
+ if(file.size>40000000)throw new Error('Use a picture under 40 MB.');
  let bitmap:ImageBitmap;try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});}catch{throw new Error('This picture could not be opened. Export it as PNG or JPEG and try again.');}
  try{for(const side of [2048,1600]){const scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);const g=canvas.getContext('2d');if(!g)break;g.fillStyle='#fff';g.fillRect(0,0,canvas.width,canvas.height);g.drawImage(bitmap,0,0,canvas.width,canvas.height);const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',.85));if(blob&&blob.size<=MAX_IMAGE_BYTES)return blob;}}
  finally{bitmap.close();}
@@ -32,16 +34,20 @@ async function shrink(file:File){
 }
 
 /** What the page can ask of a tab: the homepage's example and source buttons, a remix or kept canvas, and a retry
- *  once credits arrive. Commands wait in `command` until the tab is mounted, so none is lost on first open. */
+ *  once credits arrive. Commands wait in `commands` until the tab is mounted, so none is lost on first open. */
 export type TabHandle={openSource(mode:string):void;loadExample(id:string):Promise<void>;loadDraft(d:{architecture:Architecture;text:string;filename:string}):void;openProject(p:Project,message?:string):void;generate():Promise<void>;project():Project|null;park():void;rename(title:string):void};
 export type TabCommand={tab:string;nonce:number;run:(h:TabHandle)=>void};
-export type TabState={title:string;drawing:boolean;empty:boolean;failed:boolean};
+/** `pasted`: a document or picture is waiting in the source panel, so the tab is not empty even without a canvas. */
+export type TabState={title:string;drawing:boolean;empty:boolean;pasted:boolean;failed:boolean};
+/** How a kept draw ended, as the tab learnt it: `unknown` when the server could not be asked. */
+type Recovered='complete'|'failed'|'gone'|'none'|'unknown';
+const FAILED='That draw did not finish. Your credit was given back.',GONE='That draw finished, but its diagram could not be brought back. Drawing again uses a credit.',UNSURE='Could not find out how your last draw ended. Try again: it is not charged twice.';
 
 /** One studio tab: its own source (paste, file, repo or picture), its own generation and its own canvas. A tab
  *  keeps drawing while another is on screen; only the tab on screen mounts the canvas, which is parked and
  *  restored exactly as it was left when you switch. */
-export function StudioTab({id,shown,active,fresh=false,draft=null,command,register,onState,needCredits,pageTheme,onPageThemeChange,me,setMe,creditBalance,setCreditBalance,notify,track,onWallet,canEdit,badge,onUpgrade,unlock,planChip}:{
- id:string;shown:boolean;active:boolean;fresh?:boolean;command:TabCommand|null;
+export function StudioTab({id,shown,active,fresh=false,draft=null,commands,register,onState,needCredits,pageTheme,onPageThemeChange,me,setMe,creditBalance,setCreditBalance,notify,track,onWallet,canEdit,badge,onUpgrade,unlock,planChip}:{
+ id:string;shown:boolean;active:boolean;fresh?:boolean;commands:TabCommand[];
  /** This tab as it was kept in the browser before a reload or sign-in (lib/studio/drafts.ts). */
  draft?:Draft|null;
  register:(id:string,h:TabHandle|null)=>void;onState:(id:string,s:TabState)=>void;
@@ -51,42 +57,59 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,command,regist
  notify:(m:string)=>void;track:(e:FunnelEvent)=>void;onWallet:()=>void;canEdit:boolean;badge:boolean;onUpgrade:(i:Intent)=>void;unlock:{intent:Intent;nonce:number}|null;planChip:ReactNode;
 }){
  const [buildEvents,setBuildEvents]=useState<BuildEvent[]>([]);
- const [text,setText]=useState(draft?.text??''),[architecture,setArchitecture]=useState<Architecture>(draft?.project?.architecture??draft?.architecture??emptyArchitecture),[drawing,setDrawing]=useState(false),[mode,setMode]=useState(draft?.mode??'document'),[sourceRequest,setSourceRequest]=useState(fresh?1:0),[github,setGithub]=useState(''),[alternatives,setAlternatives]=useState<{label:string;format:string}[]>([]),[busy,setBusy]=useState(false),[importing,setImporting]=useState(false),[error,setError]=useState(''),[drawError,setDrawError]=useState(''),[filename,setFilename]=useState(draft?.filename??'architecture.md'),[source,setSource]=useState(draft?.source??''),[example,setExample]=useState('');
+ const [text,setText]=useState(draft?.text??''),[architecture,setArchitecture]=useState<Architecture>(draft?.project?.architecture??draft?.architecture??emptyArchitecture),[drawing,setDrawing]=useState(false),[mode,setMode]=useState(draft?.mode??'document'),[sourceRequest,setSourceRequest]=useState(fresh?1:0),[github,setGithub]=useState(''),[alternatives,setAlternatives]=useState<{label:string;format:string}[]>([]),[busy,setBusy]=useState(!!draft?.pending),[importing,setImporting]=useState(false),[error,setError]=useState(''),[drawError,setDrawError]=useState(''),[filename,setFilename]=useState(draft?.filename??'architecture.md'),[source,setSource]=useState(draft?.source??''),[example,setExample]=useState('');
  const [renameReq,setRenameReq]=useState<{title:string;nonce:number}|null>(null),[remixProject,setRemixProject]=useState<Project|null>(null),[snapshot,setSnapshot]=useState<Project|null>(draft?.project??null),[title,setTitle]=useState(draft?.title??'');
  const detected=useMemo(()=>mode==='document'||mode==='file'?detectFormat(text,filename):null,[mode,text,filename]);
  const [picture,setPicture]=useState<Picture|null>(draft?.picture??null),[readingPicture,setReadingPicture]=useState(false);
  const pictureInput=useRef<HTMLInputElement>(null),input=useRef<HTMLInputElement>(null),mine=useRef<Project|null>(draft?.project??null) as MutableRefObject<Project|null>;
  // Kept with the tab's draft, so a reload or a dropped connection asks about the same request instead of paying again.
- const pendingGeneration=useRef<{inputKey:string;requestId:string}|null>(draft?.pending??null);
+ const pendingGeneration=useRef<{inputKey:string;requestId:string}|null>(draft?.pending??null),running=useRef(false),recovering=useRef<Promise<Recovered>|null>(null);
  // Closing a tab while it draws cancels its request; the server then releases the credit.
  const inFlight=useRef<AbortController|null>(null),alive=useRef(true);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;inFlight.current?.abort();};},[]);
+ // This render's handle, set after every render; nothing reads it before then.
+ const latest=useRef<TabHandle&{draft():Draft|null}>(null!);
  /** Keep this tab in the browser after `wait` ms of quiet (a closed tab keeps nothing). */
  const keep=useCallback((wait?:number)=>{if(alive.current)queueDraft(id,()=>latest.current.draft(),wait);},[id]);
  /** A new diagram for this tab: it replaces the parked canvas, so switching back shows the new one. */
  function arrive(a:Architecture){mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);}
  /** A draw kept across a reload or a dropped connection: ask how it ended before anything is spent. A finished
-  *  diagram comes back free, one still drawing is waited for (`wait` shows it), one that failed gave its credit back. */
- async function recover(wait?:()=>void){
-  const kept=pendingGeneration.current;if(!kept)return false;
-  for(const started=Date.now();alive.current&&pendingGeneration.current===kept;){
-   let data:{status?:string;result?:{architecture?:Architecture}};
-   try{const r=await fetch(`/api/generate/result?requestId=${kept.requestId}`,{cache:'no-store'});if(!r.ok)return false;data=await r.json();}catch{return false;}
-   if(data.status==='complete'&&data.result?.architecture){pendingGeneration.current=null;arrive(data.result.architecture);keep(0);notify('Your diagram is back. No new credit used.');return true;}
-   if(data.status!=='drawing'||Date.now()-started>330000){if(data.status!=='none'){pendingGeneration.current=null;keep();}return false;}
-   wait?.();wait=undefined;await new Promise(t=>setTimeout(t,5000));
+  *  diagram comes back free, one still drawing is waited for (`wait` shows it), one that failed gave its credit back.
+  *  One lookup at a time: a click or a resumed draw meanwhile waits for the same answer, so nothing is drawn twice.
+  *  `patient` (a restored tab, with nobody waiting on a button) rides out a busy server or a lost signal, backing off. */
+ function recover(wait?:()=>void,patient=false){return recovering.current??=lookup(wait,patient).finally(()=>{recovering.current=null;});}
+ async function lookup(wait:(()=>void)|undefined,patient:boolean):Promise<Recovered>{
+  const kept=pendingGeneration.current;if(!kept)return 'none';
+  for(let waited=0,pause=5000;alive.current&&pendingGeneration.current===kept;){
+   let data:{status?:string;result?:{architecture?:Architecture;balance?:number}}|null=null;
+   try{const r=await fetch(`/api/generate/result?requestId=${kept.requestId}`,{cache:'no-store'});if(r.ok)data=await r.json();else if(r.status!==429&&r.status<500)return 'none';}catch{/* Offline for a moment. */}
+   if(!data&&!patient)return 'unknown';
+   if(data?.status==='complete'&&data.result?.architecture){pendingGeneration.current=null;arrive(data.result.architecture);if(typeof data.result.balance==='number')setCreditBalance(data.result.balance);keep(0);notify('Your diagram is back. No new credit used.');track('generate');return 'complete';}
+   if(data&&data.status!=='drawing'){if(data.status!=='failed'&&data.status!=='gone')return 'none';pendingGeneration.current=null;keep();return data.status;}
+   // Past the five-minute lease a draw has ended either way, so a tab still unsure by then stops asking.
+   if(waited>330000)return 'unknown';
+   if(data){wait?.();wait=undefined;}
+   const gap=data?5000:pause;await new Promise(t=>setTimeout(t,gap));waited+=gap;if(!data)pause=Math.min(pause*2,60000);
   }
-  return false;
+  return 'unknown';
  }
- async function generate(){if(mode==='image'&&!picture)return;const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:{document:text};setError('');setBusy(true);if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;try{const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){needCredits(id,'upgrade',true);return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
+ /** What a lookup means for a draw about to start: true when the diagram is already here. */
+ const settled=(how:Recovered)=>{if(how==='gone')throw new Error(GONE);return how==='complete';};
+ async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:{document:text};setError('');setBusy(true);try{
+  // A restored tab may still be asking how its last draw ended: that answer comes first, so one document is never paid for twice.
+  let asked=false;if(recovering.current){setDrawing(true);asked=true;if(settled(await recovering.current))return;}
+  if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){needCredits(id,'upgrade',true);return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
   // Signing in leaves the page: the tab is kept now and draws once they are back.
   if(account.enabled&&!account.signedIn){drawAfterSignIn(id);keep(0);}needCredits(id,'wallet',account.enabled);return;}
-  setBuildEvents([]);setDrawing(true);if(pendingGeneration.current&&await recover())return;
+  setBuildEvents([]);setDrawing(true);if(pendingGeneration.current&&!asked&&settled(await recover()))return;
   pendingGeneration.current??={inputKey,requestId:crypto.randomUUID()};keep(0);const cancel=new AbortController();inFlight.current=cancel;const r=await fetch('/api/generate',{signal:cancel.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})});const data:any=await readGeneration(r,(e:BuildEvent)=>setBuildEvents(list=>list.length<200?[...list,e]:list));if(!r.ok||data.error){if(r.status!==409)pendingGeneration.current=null;throw new Error(data.error||'Generation failed.');}pendingGeneration.current=null;setCreditBalance(n=>typeof data.balance==='number'?data.balance:Math.max(0,n-1));arrive(data.architecture);keep(0);notify('Your diagram is ready. Review connections before publishing.');track('generate');}
   // A failed draw reopens the source panel, where the reason and a retry sit under the button.
-  catch(e){const message=e instanceof Error?e.message:'Generation failed.';setError(message);setDrawError(message);setSourceRequest(n=>n+1);keep();}finally{setBusy(false);setDrawing(false);setBuildEvents([]);}}
- // Restored with a draw still waiting: see how it ended before offering to draw (and charge) again.
- useEffect(()=>{if(!draft?.pending)return;const t=setTimeout(()=>{let waiting=false;void recover(()=>{waiting=true;setBusy(true);setDrawing(true);}).finally(()=>{if(waiting){setBusy(false);setDrawing(false);}});},0);return()=>clearTimeout(t);
+  catch(e){const message=e instanceof Error?e.message:'Generation failed.';setError(message);setDrawError(message);setSourceRequest(n=>n+1);keep();}finally{running.current=false;setBusy(false);setDrawing(false);setBuildEvents([]);}}
+ // Restored with a draw still waiting: see how it ended before offering to draw (and charge) again. The button is busy
+ // from the start; a draw that did not finish, or whose diagram is gone, says so with a retry. A draw started
+ // meanwhile (a resumed one) takes the answer instead.
+ useEffect(()=>{if(!draft?.pending)return;const t=setTimeout(()=>{void recover(()=>setDrawing(true),true).then(how=>{if(running.current||!alive.current)return;setBusy(false);setDrawing(false);
+  const lost=how==='failed'?FAILED:how==='gone'?GONE:how==='unknown'?UNSURE:'';if(lost){setError(lost);setDrawError(lost);setSourceRequest(n=>n+1);}});},0);return()=>clearTimeout(t);
  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the draft this tab was restored from
  },[]);
  /** Tier 0: a pasted or uploaded graph source is drawn in the browser. No wallet, no model call. */
@@ -95,9 +118,11 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,command,regist
   catch(e){setError(e instanceof Error?e.message:'This source could not be read.')}finally{setBusy(false)}}
  async function loadExample(id:string){setError('');setImporting(true);try{const [doc,result]=await Promise.all([fetch(`/examples/${id}.md`),fetch(`/examples/${id}${['tauri','prometheus'].includes(id)?'-detailed':''}.json`)]);if(!doc.ok)throw new Error('Example could not be loaded.');setText(await doc.text());setFilename(`${id}/architecture.md`);setExample(id);setMode('document');if(result.ok){const data:any=await result.json();arrive(data.architecture);setSource(data.source);}else setSource('');}catch(e){setError(e instanceof Error?e.message:'Could not load example.')}finally{setImporting(false)}}
  async function upload(file?:File){if(!file||busy)return;setError('');if(!/\.(md|mdx|txt|mmd|mermaid|archie|ya?ml|json|tf)$/i.test(file.name)){setError('Choose a Markdown, text, Mermaid, YAML, JSON or Terraform file.');return;}
-  // A saved .archie.json reopens as the project it is, on every plan: no model, no credit.
-  if(/\.json$/i.test(file.name)&&file.size<=500000){const content=await file.text();if(/"version"\s*:\s*1\b/.test(content)&&/"architecture"\s*:/.test(content)){try{const {parseProject}=await import('@/lib/studio/project');reopen(parseProject(content),'Project opened. No credit used.');setSource('');}catch(e){setError(e instanceof SyntaxError?'This file is not valid JSON. Choose a saved .archie.json project.':e instanceof Error?e.message:'This project could not be opened.');}return;}}
-  if(file.size>320000){setError('Use a document under 80,000 characters.');return;}const content=await file.text();if(content.length>MAX_CHARS){setError('Use a document under 80,000 characters.');return;}setText(content);setFilename(file.name);setSource('');setExample('');const format=detectFormat(content,file.name);notify(format?`${FORMATS[format]} recognised. Draw it instantly, free.`:'Document loaded. Generate to update your diagram.');}
+  const json=/\.json$/i.test(file.name);if(file.size>(json?500000:320000)){setError('Use a document under 80,000 characters.');return;}const content=await file.text();
+  // A saved .archie.json reopens as the project it is, on every plan: no model, no credit. Other JSON that only
+  // looks like one (an OpenAPI file with an "architecture" field) is read as a document below.
+  if(json&&/"version"\s*:\s*1\b/.test(content)&&/"architecture"\s*:/.test(content)){try{const {parseProject}=await import('@/lib/studio/project');reopen(parseProject(content),'Project opened. No credit used.');setSource('');return;}catch(e){if(/\.archie\.json$/i.test(file.name)){setError(e instanceof SyntaxError?'This file is not valid JSON. Choose a saved .archie.json project.':e instanceof Error?e.message:'This project could not be opened.');return;}}}
+  if(content.length>MAX_CHARS){setError('Use a document under 80,000 characters.');return;}setText(content);setFilename(file.name);setSource('');setExample('');const format=detectFormat(content,file.name);notify(format?`${FORMATS[format]} recognised. Draw it instantly, free.`:'Document loaded. Generate to update your diagram.');}
  async function uploadPicture(file?:File){
   if(!file||busy||readingPicture)return;setError('');setReadingPicture(true);
   try{
@@ -125,15 +150,14 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,command,regist
   // What a reload would need: the canvas as edited (the shown canvas reports into `mine`), its source and a waiting draw.
   draft(){const project=mine.current??snapshot??remixProject;return !architecture.nodes.length&&!project?.architecture.nodes.length&&!text.trim()&&!picture&&!pendingGeneration.current?null:{id,shown,title,mode,text,filename,source,picture,architecture,project,pending:pendingGeneration.current};},
  };
- const latest=useRef(handle);
  useEffect(()=>{latest.current=handle;});
  useEffect(()=>{keep();},[keep,shown,title,mode,text,filename,source,picture,architecture,remixProject,snapshot]);
  const onCanvas=useCallback(()=>keep(),[keep]);
  const proxy=useMemo<TabHandle>(()=>({openSource:m=>latest.current.openSource(m),loadExample:i=>latest.current.loadExample(i),loadDraft:d=>latest.current.loadDraft(d),openProject:(p,m)=>latest.current.openProject(p,m),generate:()=>latest.current.generate(),project:()=>latest.current.project(),park:()=>latest.current.park(),rename:t=>latest.current.rename(t)}),[]);
  useEffect(()=>{register(id,proxy);return()=>register(id,null);},[id,proxy,register]);
  const done=useRef(0);
- useEffect(()=>{if(!command||command.tab!==id||command.nonce===done.current)return;done.current=command.nonce;command.run(proxy);},[command,id,proxy]);
- useEffect(()=>{onState(id,{title:title||architecture.title,drawing,empty:!architecture.nodes.length&&!remixProject,failed:!!error});},[id,title,architecture,drawing,remixProject,error,onState]);
+ useEffect(()=>{for(const c of commands)if(c.tab===id&&c.nonce>done.current){done.current=c.nonce;c.run(proxy);}},[commands,id,proxy]);
+ useEffect(()=>{onState(id,{title:title||architecture.title,drawing,empty:!architecture.nodes.length&&!remixProject,pasted:!!text.trim()||!!picture,failed:!!error});},[id,title,architecture,drawing,remixProject,text,picture,error,onState]);
  const onTitle=useCallback((t:string)=>setTitle(t),[]);
  // The source panel: one box for text and files (a dropped picture goes to Image), a repo field, a picture drop,
  // four examples, and one line under the button. Everything else is in the placeholder or the privacy note.
@@ -175,7 +199,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,command,regist
      {error&&<div className="error" role="alert">{error}{error===drawError&&<Button variant="outline" size="xs" disabled={busy||importing||readingPicture||!ready} onClick={()=>void generate()}>Try again</Button>}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}
      {detected&&mode==='document'?<Button className="generate-button" onClick={drawInstant} disabled={busy||importing||readingPicture}>{busy?<LoaderCircle className="spin"/>:<Zap size={16}/>}{busy?'Drawing…':'Draw it · instant, free'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>
      :<Button className="generate-button" onClick={generate} disabled={busy||importing||readingPicture||!ready}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={16}/>}{busy?'Drawing your diagram…':!me?.signedIn?'Draw it · sign in':creditBalance>0?'Draw it · 1 credit':'Draw it · choose a plan'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>}
-     <p className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':'Sign in to draw with AI. The first 2,000 accounts get two free.'}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed.</span></details></p>
+     <p className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':'Sign in to draw with AI. The first 2,000 accounts get two free.'}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed. Your tabs stay in this browser for up to a week, so a reload brings them back; closing a studio tab or signing out removes them.</span></details></p>
     </div>
    </aside>);
  if(!shown)return null;
