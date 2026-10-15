@@ -51,7 +51,7 @@ try{
  const u={input_tokens:1000,cache_creation_input_tokens:2000,cache_read_input_tokens:3000,output_tokens:500} as Parameters<typeof claudeCost>[1];
  const near=(a:number,b:number)=>assert(Math.abs(a-b)<1e-12,`${a} != ${b}`);
  near(claudeCost('claude-haiku-5-5',u),(1000*0.10+2000*0.125+3000*0.01+500*0.50)/1e6);
- near(claudeCost('claude-sonnet-5-5',u),(1000*2+2000*2.5+3000*0.20+500*10)/1e6);
+ near(claudeCost('claude-sonnet-5-5',u),(1000*2+2000*2.5+3000*0.10+500*10)/1e6);
  near(claudeCost('claude-opus-5-5',u),(1000*4+2000*5+3000*0.20+500*20)/1e6);
  assert.deepEqual(claudeRate('claude-haiku-5-5'),{input:0.125,output:0.5,per:1e6});
  assert.deepEqual(Object.keys(CLAUDE_PRICING),['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']);

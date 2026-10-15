@@ -68,7 +68,7 @@ cached, 977 output; low-effort thinking comes on top, which `scripts/eval-claude
 |---|---|---|---|---|
 | GPT-6 Luna (compact, measured) | $0.10 / $0.50 | $0.01 | $0.00064 | ~310,000 |
 | `claude-haiku-5-5` | $0.10 / $0.50 | $0.01 | ~$0.0006 | ~320,000 |
-| `claude-sonnet-5-5` | $2 / $10 | $0.20 | ~$0.012 | ~16,000 |
+| `claude-sonnet-5-5` | $2 / $10 | $0.10 | ~$0.012 | ~16,000 |
 | `claude-opus-5-5` | $4 / $20 | $0.20 | ~$0.024 | ~8,000 |
 
 Haiku keeps cost per generation where it is today. The spending guard (`GENERATION_BUDGET_USD`, default

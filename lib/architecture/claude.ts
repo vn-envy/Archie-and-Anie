@@ -10,12 +10,13 @@ import {SYSTEM as VISION_SYSTEM,transcriptDocument} from './transcribe.ts';
  *  Luna is the fallback (lib/architecture/provider.ts). It writes the same Archie IR lines as the
  *  Luna compact path, through the same grounding, so the studio draws a Claude answer exactly as it
  *  draws a Luna one. Only the models priced below can be configured: an unpriced model could not
- *  be held to the spending guard. List prices per 1M tokens; a cache write (5-minute TTL) bills
- *  1.25x input. Claude Haiku 5.5 doubles its rates above a 100K-token prompt, which the
- *  80,000-character document cap never reaches. */
+ *  be held to the spending guard. List prices per 1M tokens from the pricing page; a cache write
+ *  (5-minute TTL) bills 1.25x input, a cache read 0.1x on Haiku and 0.05x on Sonnet and Opus.
+ *  Claude Haiku 5.5 bills 5x above a 100K-token prompt, which the 80,000-character document cap
+ *  never reaches. */
 export const CLAUDE_PRICING={
  'claude-haiku-5-5':{input:0.10,output:0.50,cacheRead:0.01},
- 'claude-sonnet-5-5':{input:2,output:10,cacheRead:0.20},
+ 'claude-sonnet-5-5':{input:2,output:10,cacheRead:0.10},
  'claude-opus-5-5':{input:4,output:20,cacheRead:0.20},
 } as const;
 export const CLAUDE_PRICES={verified:'2026-10-15',per:1_000_000,cacheWrite:1.25,url:'https://platform.claude.com/docs/en/about-claude/pricing'};
