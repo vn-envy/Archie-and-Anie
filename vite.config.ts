@@ -17,6 +17,8 @@ const localBindingConfig = {
   main: "vinext/server/fetch-handler",
   secrets: { required: ["OPENAI_API_KEY"] },
   compatibility_flags: ["nodejs_compat"],
+  // The sound sprite goes through the Worker first so SOUND_SOURCE=synth can withdraw it (proxy.ts).
+  assets: { binding: "ASSETS", run_worker_first: ["/sfx/*"] },
   d1_databases: d1
     ? [
         {

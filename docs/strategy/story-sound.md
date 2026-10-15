@@ -14,7 +14,9 @@ The story player announces moments; `lib/studio/story-sound.ts` voices them with
 
 - Studio: off by default, speaker toggle in the timeline, remembered as `aa-sound`. Never under reduced motion.
 - MP4: sound on by default ("Sound" in the video dialog), rendered offline on the video clock through a gentle bus
-  compressor, AAC where the browser can encode it, else Opus. If the sprite cannot load, the video exports silent.
+  compressor, AAC where the browser can encode it. Opus only goes beside VP9/AV1 video (Firefox, Chromium without
+  proprietary codecs): inside an H.264 MP4 it would break playback on iPhone, QuickTime and X, so a browser with
+  H.264 but no AAC exports silent and the dialog says so. If the sprite cannot load, the synthesized set is used.
   GIF and the real-time WebM fallback stay silent.
 - Unused from the library for now: Pop Win 1–2, Positive Success 2–3 (candidates for the
   first diagram arriving or an upgrade succeeding).
@@ -22,7 +24,26 @@ The story player announces moments; `lib/studio/story-sound.ts` voices them with
 ## Licence
 
 The clips are Envato Elements downloads. The owner confirmed (30 September 2026) that the licence covers them in the
-studio and in exported videos.
+studio and in exported videos. The launch audit (LIC-1, LIC-2) reads the Elements licence differently: clause 12(c)
+excludes tools where end users make their own end products, which is what an exported video is, and clauses 12(b)
+and 12(e) exclude serving the cut clips as a file anyone can download. Until Envato confirms in writing, keep the
+switch below in mind.
+
+## Safety switch: `SOUND_SOURCE`
+
+One Worker setting decides where story sound comes from, with no release:
+
+| `SOUND_SOURCE` | `/sfx/story.mp3` | Studio and MP4 exports |
+|---|---|---|
+| unset or `licensed` (default) | served | the licensed sprite |
+| `synth` | 404 | the synthesized set in `lib/studio/story-synth.ts` (restored from cdcfd8d) |
+
+`/sfx/*` reaches the Worker before the static files (`assets.run_worker_first` in `vite.config.ts`) and passes through
+`proxy.ts`, which answers 404 when the setting is `synth`. The studio and the exporter fall back to the synthesized set
+whenever the sprite does not load, so withdrawing it never silences a video. To switch: add `"SOUND_SOURCE": "synth"`
+to `vars` in `config/production.json` (and staging) and deploy, or, to switch at once, set the variable on the Worker in the
+Cloudflare dashboard as well (the next deploy applies whatever `config/` says). Videos already exported keep the sound
+they were made with.
 
 ## Rebuilding `public/sfx/story.mp3`
 
