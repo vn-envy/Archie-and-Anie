@@ -236,10 +236,10 @@ when its assertion ran, and a feature that does not exist yet is listed as not a
 
 ## Notes
 
-- The Worker bundle is 3,026 KiB gzipped against the free plan's 3,072 KiB (3 MB) limit, 46 KiB of
-  headroom: the Anthropic SDK added 64 KiB (2,961 KiB before, `node scripts/deploy.mjs production
-  --dry-run`). The Workers Paid plan (10 MB) removes that ceiling; otherwise the next large dependency
-  needs to move out of the bundle.
+- The Worker bundle is 3,073 KiB gzipped (`node scripts/deploy.mjs production --dry-run`, 15 October), over the
+  free plan's 3,072 KiB (3 MB) limit, so a deploy on Workers Free is refused: move the account to Workers
+  Paid (10 MB) first. Most of it is the icon art (`lib/architecture/isometry-data.json`), bundled twice, once
+  for server rendering and once for share pages and route handlers, at about 1.15 MB gzipped each.
 - The old OpenAI Sites deployment (`.openai/hosting.json`) is no longer production.
 - Bursts of deploys can hit Cloudflare's API rate limit (error 971/429): each deploy checks about 7,000
   static assets. Wait a few minutes and rerun; deploys and secret uploads are idempotent.
