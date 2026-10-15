@@ -87,7 +87,7 @@ function OverviewTab({o}:{o:Overview}){
     {o.subscriptions.recent.length?<ul className="adm-feed">{o.subscriptions.recent.map(s=><li key={s.id}><span className={`adm-dot adm-status-${s.status}`} aria-hidden="true"/><div><strong>{s.name||s.email||'Account'}</strong><span>{planBadge(s.tier,s.interval)} <em className={`adm-status adm-status-${s.status}`}>{titleCase(s.status)}</em></span></div><time>{ago(s.updated_at)}</time></li>)}</ul>:<p className="adm-empty">No subscriptions yet.</p>}
    </Card>
    <Card title="Why AI diagrams failed" sub="Every failure returns the credit">
-    <BarList rows={rows(o.failures,k=>({timeout:'Took too long',unavailable:'Model unavailable',invalid:'No usable diagram',unrecorded:'Before telemetry'} as Record<string,string>)[k]||k)} color="var(--critical)" empty="No failures in this range."/>
+    <BarList rows={rows(o.failures,k=>({timeout:'Took too long',unavailable:'Model unavailable',invalid:'No usable diagram',cancelled:'Visitor left',unrecorded:'Before telemetry'} as Record<string,string>)[k]||k)} color="var(--critical)" empty="No failures in this range."/>
    </Card>
   </div>
  </>;

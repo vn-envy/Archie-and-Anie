@@ -79,25 +79,75 @@ export async function creditSummary(db:D1Database,id:string){
  const remaining=Math.max(0,row?.balance||0);
  return {balance:remaining,expires:remaining&&row?.expires&&row.expires<253402300799000?row.expires:null};
 }
+/** The service-wide safety limit, per rolling day, in two pools: free credit (the launch bonus) and paid credit
+ *  (plans and packs), so a run on free accounts can never stop a paying customer. Only work that cost something
+ *  counts: drawings in flight or finished, and failures the providers billed. An abandoned, refused or outage
+ *  attempt costs nothing and is not counted. GENERATION_DAILY_CAP_FREE / _PAID override the defaults. */
+export const DAILY_CAPS={free:1000,paid:3000};
+export const dailyCaps=(setting:(name:string)=>string)=>({free:Math.floor(Number(setting('GENERATION_DAILY_CAP_FREE')))||DAILY_CAPS.free,paid:Math.floor(Number(setting('GENERATION_DAILY_CAP_PAID')))||DAILY_CAPS.paid});
+/** A failed drawing gives its credit back, so one wallet's billed failures are bounded too: past this many in a
+ *  day it waits, rather than turning one credit into unlimited spend. */
+export const FAILED_PER_DAY=20;
+// Free credit is the launch bonus, granted as bonus:<account> (grantLaunchBonus), and a job with no grant is the
+// retired free run; the key alone tells the pools apart, so counting a day needs no join.
+const counted="(j.status IN ('reserved','complete') OR j.cost_micros>0)",free=(grant:string)=>`(${grant} IS NULL OR ${grant} LIKE 'bonus:%')`;
+type Load={free:number;paid:number};
 /** Reserves a credit for one generation. `parallel` is how many may be drawing at once for this wallet (the
- *  plan's studio tabs); the count is checked inside the same insert, so parallel requests cannot race past it. */
-export async function reserve(db:D1Database,wallet:string,requestId:unknown,parallel=1){
+ *  plan's studio tabs); the count is checked inside the same insert, so parallel requests cannot race past it.
+ *  A request ID holds one live job: retrying one whose earlier attempt failed (a dropped connection, an outage)
+ *  draws again, while one still drawing or already drawn is refused. A refusal says which of those it was. */
+export async function reserve(db:D1Database,wallet:string,requestId:unknown,parallel=1,caps=DAILY_CAPS){
  if(typeof requestId!=='string'||!/^[-a-f0-9]{36}$/.test(requestId))throw new HttpError(400,'A valid generation request ID is required.');
- await expireReservations(db);const id=crypto.randomUUID(),now=Date.now();await topUp(db,wallet,now);
+ await expireReservations(db);const id=crypto.randomUUID(),now=Date.now(),day=now-86400000;await topUp(db,wallet,now);
+ const slots=Math.max(1,Math.floor(parallel));
+ // The day's billed work in both pools, one pass over jobs_created. It is read just before the insert, so a
+ // burst can pass a limit by the few requests in flight at that instant: a safety limit, not a ledger.
+ const day0=await db.prepare(`SELECT COALESCE(SUM(${free('j.grant_id')}),0) AS free,COUNT(*) AS total FROM jobs j WHERE j.created_at>? AND ${counted}`).bind(day).first<{free:number;total:number}>();
+ const load:Load={free:day0?.free??0,paid:(day0?.total??0)-(day0?.free??0)};
  // A single conditional insert still serializes spend and concurrency checks in D1. It now also
  // chooses the pack to draw from — the live one expiring soonest that has a credit left — so
- // nothing lapses while a later pack is spent ahead of it.
- const row=await db.prepare(`INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at)
+ // nothing lapses while a later pack is spent ahead of it. A pack whose pool is full for the day is
+ // passed over. In the same transaction, earlier failed attempts of this request step aside (renamed,
+ // their telemetry kept) so the retry can take the request ID.
+ const [,inserted]=await db.batch([db.prepare("UPDATE jobs SET request_id=request_id||':'||id WHERE wallet_id=? AND request_id=? AND status='failed'").bind(wallet,requestId),
+  db.prepare(`INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at)
  SELECT ?,w.id,g.payment_id,?,'reserved',? FROM wallets w JOIN grants g ON g.wallet_id=w.id
  WHERE w.id=? AND w.blocked=0
  AND g.expires>${at(now)}
  AND g.credits>(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete'))
  AND (SELECT COUNT(*) FROM jobs WHERE wallet_id=w.id AND status='reserved')<?
  AND NOT EXISTS(SELECT 1 FROM jobs WHERE wallet_id=w.id AND request_id=?)
- AND (SELECT COUNT(*) FROM jobs WHERE created_at>?)<1000
+ AND (SELECT COUNT(*) FROM jobs WHERE wallet_id=w.id AND status='failed' AND cost_micros>0 AND created_at>?)<${FAILED_PER_DAY}
+ AND (CASE WHEN ${free('g.payment_id')} THEN ? ELSE ? END)
  ORDER BY g.expires,g.created_at LIMIT 1
- RETURNING id`).bind(id,requestId,now,wallet,Math.max(1,Math.floor(parallel)),requestId,now-86400000).first<{id:string}>();
- if(!row)throw new HttpError(409,'No available credit, your plan’s diagrams are all drawing, or the service is at its daily safety limit. Repeated requests are not charged again.');return id;
+ RETURNING id,${free('grant_id')} AS free`).bind(id,requestId,now,wallet,slots,requestId,day,load.free<caps.free?1:0,load.paid<caps.paid?1:0)]);
+ const row=inserted.results[0] as {id:string;free:number}|undefined;
+ if(row){const pool=row.free?'free':'paid';
+  // An alert on this line warns the owner before the limit is reached (it is a setting, no deploy needed).
+  if(load[pool]+1>=caps[pool]*0.8)console.warn({event:'generation_cap_near',pool,load:load[pool]+1,cap:caps[pool]});
+  return id;}
+ throw await refusal(db,wallet,requestId,slots,caps,load,now);
+}
+/** Why a reservation was refused, read after the fact; the insert above stays the only thing that decides. */
+async function refusal(db:D1Database,wallet:string,requestId:string,parallel:number,caps:Load,load:Load,now:number){
+ const w=await db.prepare(`SELECT w.blocked,(SELECT status FROM jobs WHERE wallet_id=w.id AND request_id=?) AS earlier,
+  (SELECT COUNT(*) FROM jobs WHERE wallet_id=w.id AND status='reserved') AS drawing,
+  (SELECT COUNT(*) FROM jobs WHERE wallet_id=w.id AND status='failed' AND cost_micros>0 AND created_at>?) AS failed,
+  (SELECT ${free('g.payment_id')} FROM grants g WHERE g.wallet_id=w.id AND g.expires>${at(now)} AND g.credits>(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete')) ORDER BY g.expires,g.created_at LIMIT 1) AS free
+  FROM wallets w WHERE w.id=?`).bind(requestId,now-86400000,wallet).first<{blocked:number;earlier:string|null;drawing:number;failed:number;free:number|null}>();
+ if(!w||w.blocked)return new HttpError(403,'This wallet is on hold while a payment issue is reviewed.','on_hold');
+ if(w.earlier==='reserved')return new HttpError(409,'This document is still drawing from your earlier attempt. It carries on without you; try again in a moment and you will not be charged twice.','in_progress');
+ // Finished, but its result is no longer kept for replay: a 410 tells the studio to start a fresh request.
+ if(w.earlier==='complete')return new HttpError(410,'This drawing finished earlier, but its result is no longer kept. Draw again to make a new one.','already_drawn');
+ // A credit held by a drawing in another tab comes back if that drawing fails, so "busy" is the truer answer.
+ if(w.drawing>=parallel)return new HttpError(409,parallel===1?'Your other diagram is still drawing. Try again when it finishes.':`All ${parallel} of your plan’s diagrams are drawing. Try again when one finishes.`,'busy');
+ if(w.free===null)return new HttpError(402,'You have no AI credits left. Instant sources still draw free.','no_credit');
+ if(w.failed>=FAILED_PER_DAY)return new HttpError(429,`${FAILED_PER_DAY} drawings on this account could not be made into a diagram today, so AI drawing is paused for it until tomorrow. Your credits are safe, and instant sources still draw free.`,'failed_today');
+ const pool=w.free?'free':'paid';
+ // Nothing above applies, so another request changed the wallet in between: a plain retry will do.
+ if(load[pool]<caps[pool])return new HttpError(409,'Your credits changed while this was being checked. Please try again.','retry');
+ console.error({event:'generation_cap_reached',pool,load:load[pool],cap:caps[pool]});
+ return new HttpError(503,pool==='free'?'Free AI drawing has reached its safety limit for today. Your credits are safe; please try again later, or choose a plan to draw now.':'AI drawing has reached its safety limit for today. Your credits are safe; please try again in a few hours.','daily_limit');
 }
 /** Whether a job was drawn from no grant (the retired one-free-run launch offer). */
 export async function wasFree(db:D1Database,id:string){

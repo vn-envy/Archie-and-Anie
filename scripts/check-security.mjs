@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
-import {createWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,reserve,finish,saveResult,replayResult,createSession,endSession,topUp,planFor,cycle,addMonths} from '../lib/commerce/ledger.ts';
+import {createWallet,walletFor,walletCookie,balance,creditSummary,launchStatus,reserve,finish,saveResult,replayResult,createSession,endSession,topUp,planFor,cycle,addMonths,recordJob,dailyCaps,DAILY_CAPS,FAILED_PER_DAY} from '../lib/commerce/ledger.ts';
 import {signIn,issueToken,redeemToken,normaliseEmail} from '../lib/commerce/accounts.ts';
 import {applyEvent,startCheckout,syncSubscription} from '../lib/commerce/subscriptions.ts';
 import {launch,tiers} from '../lib/commerce/offer.ts';
@@ -19,6 +19,8 @@ try{
  for(const entry of journal.entries)for(const sql of (await readFile(`drizzle/${entry.tag}.sql`,'utf8')).split('--> statement-breakpoint').filter(s=>s.trim()))await db.prepare(sql).run();
  const grant=(wallet,id,credits,days=30,source='test')=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,?,?)").bind(id,wallet,credits,Date.now()+days*DAY,source,Date.now()).run();
  const cookieFor=token=>new Request('https://archie.test/api/me',{headers:{cookie:walletCookie(new Request('https://archie.test'),token)}});
+ // A refusal names its case, so the studio can tell "still drawing" from "no credit" from "the daily limit".
+ const refused=(fn,status,code,message)=>assert.rejects(fn,e=>{assert.equal(e.status,status,message);assert.equal(e.code,code,message);return true;});
 
  // --- sessions --------------------------------------------------------------------------------
  const w=await createWallet(db),s1=await createSession(db,w.id),s2=await createSession(db,w.id);
@@ -28,26 +30,57 @@ try{
  await assert.rejects(()=>walletFor(db,new Request('https://archie.test',{headers:{cookie:'__Host-aa-wallet='+'f'.repeat(64)}})));pass();
 
  // --- the ledger: atomic claims, releases, leases, the daily cap ------------------------------
- assert.equal(await balance(db,w.id),0);await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()),'no credits, no generation');
+ assert.equal(await balance(db,w.id),0);await refused(()=>reserve(db,w.id,crypto.randomUUID()),402,'no_credit','no credits, no generation');
  await grant(w.id,'g_20',20,120);assert.equal(await balance(db,w.id),20);
  const requestId=crypto.randomUUID();const attempts=await Promise.allSettled(Array.from({length:8},()=>reserve(db,w.id,requestId)));
  assert.equal(attempts.filter(r=>r.status==='fulfilled').length,1,'one request id, one charge');const job=attempts.find(r=>r.status==='fulfilled').value;assert.equal(await balance(db,w.id),19);
- await assert.rejects(()=>reserve(db,w.id,crypto.randomUUID()),'one generation in flight per wallet');
- await finish(db,job,false);assert.equal(await balance(db,w.id),20,'a failed diagram gives the credit back');await assert.rejects(()=>reserve(db,w.id,requestId));pass();
- const done=await reserve(db,w.id,crypto.randomUUID());await finish(db,done,true);assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,done,false),null);pass();
+ await refused(()=>reserve(db,w.id,crypto.randomUUID()),409,'busy','one generation in flight per wallet');await refused(()=>reserve(db,w.id,requestId),409,'in_progress','the same request still drawing is refused as such');
+ await finish(db,job,false);assert.equal(await balance(db,w.id),20,'a failed diagram gives the credit back');
+ // Retrying a request whose attempt failed (a dropped connection, an outage) draws again, charged once; the failed attempt keeps its telemetry.
+ const retry=await reserve(db,w.id,requestId);assert.notEqual(retry,job);assert.equal(await balance(db,w.id),19,'the retry is charged once');
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE id=? AND status='failed' AND request_id=?").bind(job,`${requestId}:${job}`).first()).n,1,'the failed attempt steps aside, kept');
+ await refused(()=>reserve(db,w.id,requestId),409,'in_progress');await finish(db,retry,false);assert.equal(await balance(db,w.id),20);pass();
+ const drawn0=crypto.randomUUID(),done=await reserve(db,w.id,drawn0);await finish(db,done,true);assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,done,false),null);
+ await refused(()=>reserve(db,w.id,drawn0),410,'already_drawn','a request already drawn is never charged again');assert.equal(await balance(db,w.id),19);pass();
  const abandoned=await reserve(db,w.id,crypto.randomUUID());await db.prepare('UPDATE jobs SET created_at=? WHERE id=?').bind(Date.now()-310000,abandoned).run();assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,abandoned,true),null,'a stale lease cannot complete');pass();
  const scarce=await createWallet(db);await grant(scarce.id,'g_one',1);const competitors=await Promise.allSettled(Array.from({length:8},()=>reserve(db,scarce.id,crypto.randomUUID())));
  assert.equal(competitors.filter(x=>x.status==='fulfilled').length,1,'the last credit is spent once');await finish(db,competitors.find(x=>x.status==='fulfilled').value,true);assert.equal(await balance(db,scarce.id),0);pass();
  // Studio tabs: a plan draws as many diagrams at once as it has tabs, raced in one insert, and never past its credits.
  const tabs=await createWallet(db);await grant(tabs.id,'g_tabs',20);const race=await Promise.allSettled(Array.from({length:8},()=>reserve(db,tabs.id,crypto.randomUUID(),3)));
- assert.equal(race.filter(r=>r.status==='fulfilled').length,3,'three tabs draw at once on Latte');await assert.rejects(()=>reserve(db,tabs.id,crypto.randomUUID(),3),'a fourth waits');
+ assert.equal(race.filter(r=>r.status==='fulfilled').length,3,'three tabs draw at once on Latte');await refused(()=>reserve(db,tabs.id,crypto.randomUUID(),3),409,'busy','a fourth waits');
  await finish(db,race.find(r=>r.status==='fulfilled').value,true);await reserve(db,tabs.id,crypto.randomUUID(),3);
  const few=await createWallet(db);await grant(few.id,'g_few',2);const fewRace=await Promise.allSettled(Array.from({length:6},()=>reserve(db,few.id,crypto.randomUUID(),5)));
  assert.equal(fewRace.filter(r=>r.status==='fulfilled').length,2,'parallel tabs never spend credits that are not there');pass();
+ // The daily safety limit counts only work that cost something, and free credit (the launch bonus) has its own pool,
+ // so neither abandoned attempts nor a run on free accounts can stop a paying customer.
+ const age=()=>db.prepare('UPDATE jobs SET created_at=created_at-?').bind(2*DAY).run();await age();
+ const filler=await createWallet(db);await grant(filler.id,'bonus:fill-pool',0,30,'bonus');await grant(filler.id,'g_fill_paid',0,30,'subscription');
+ const fill=(n,grantId,status,micros=null)=>db.batch(Array.from({length:n},()=>db.prepare('INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros) VALUES(?,?,?,?,?,?,?)').bind(crypto.randomUUID(),filler.id,grantId,crypto.randomUUID(),status,Date.now(),micros)));
  const capped=await createWallet(db);await grant(capped.id,'g_cap',100,365);const pending=await reserve(db,capped.id,crypto.randomUUID());
  await db.batch(Array.from({length:999},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'failed',?)").bind('cap-'+i,capped.id,'cap-'+i,Date.now())));
- await finish(db,pending,false);await assert.rejects(()=>reserve(db,capped.id,crypto.randomUUID()),'1,000 generations a day across the service');await db.prepare("DELETE FROM jobs WHERE id LIKE 'cap-%'").run();pass();
- const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();// Telemetry columns are numbers and closed enums (input: text|image; error: timeout|unavailable|invalid).
+ await finish(db,pending,false);await finish(db,await reserve(db,capped.id,crypto.randomUUID()),false);pass();// 1,000 abandoned or outage attempts billed nothing: no longer a lockout.
+ await fill(DAILY_CAPS.free,'bonus:fill-pool','complete',4000);
+ const launched=await createWallet(db);await grant(launched.id,'bonus:launched',2,30,'bonus');
+ await refused(()=>reserve(db,launched.id,crypto.randomUUID()),503,'daily_limit','1,000 free generations a day across the service');
+ await finish(db,await reserve(db,capped.id,crypto.randomUUID()),true);pass();// A paying customer still draws.
+ await age();const caps={free:3,paid:2},seen=[],warn=console.warn;
+ const free1=await createWallet(db),paid1=await createWallet(db),both=await createWallet(db);
+ await grant(free1.id,'bonus:free1',10,30,'bonus');await grant(paid1.id,'g_paid1',10,30,'subscription');await grant(both.id,'bonus:both',10,10,'bonus');await grant(both.id,'g_both_paid',10,60,'pack');
+ await fill(2,'bonus:fill-pool','complete',4000);await fill(1,'bonus:fill-pool','failed',9000);await fill(5,'bonus:fill-pool','failed');await fill(5,'g_fill_paid','failed');
+ await refused(()=>reserve(db,free1.id,crypto.randomUUID(),1,caps),503,'daily_limit','two drawn and one billed failure fill a free pool of three; five unbilled failures do not count');
+ console.warn=x=>seen.push(x);
+ try{const p1=await reserve(db,paid1.id,crypto.randomUUID(),1,caps),b1=await reserve(db,both.id,crypto.randomUUID(),1,caps);
+  assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(b1).first()).grant_id,'g_both_paid','a full free pool passes over to the paid pack');
+  assert.deepEqual(seen.map(x=>x.event),['generation_cap_near'],'the owner is warned at 80% of a pool');
+  await refused(()=>reserve(db,paid1.id,crypto.randomUUID(),5,caps),503,'daily_limit','drawings in flight count');for(const j of [p1,b1])await finish(db,j,false);}finally{console.warn=warn;}
+ assert.ok(await reserve(db,paid1.id,crypto.randomUUID(),1,caps),'a failure that billed nothing gives its place back');pass();
+ assert.deepEqual(dailyCaps(n=>({GENERATION_DAILY_CAP_FREE:'40',GENERATION_DAILY_CAP_PAID:'nope'})[n]||''),{free:40,paid:DAILY_CAPS.paid},'the caps are settings');pass();
+ // One wallet's billed failures are bounded too: a refunded credit cannot buy unlimited spend.
+ await age();const flaky=await createWallet(db);await grant(flaky.id,'g_flaky',5,30,'subscription');
+ await db.batch(Array.from({length:FAILED_PER_DAY+5},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros) VALUES(?,?,'g_flaky',?,'failed',?,?)").bind(crypto.randomUUID(),flaky.id,crypto.randomUUID(),Date.now(),i<FAILED_PER_DAY-1?12000:null)));
+ const last=await reserve(db,flaky.id,crypto.randomUUID());await finish(db,last,false);await recordJob(db,last,{costUsd:0.012,latencyMs:900,input:'text',error:'invalid'});
+ await refused(()=>reserve(db,flaky.id,crypto.randomUUID()),429,'failed_today',`${FAILED_PER_DAY} billed failures a day, then the wallet waits`);assert.equal(await balance(db,flaky.id),5);await age();pass();
+ const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();// Telemetry columns are numbers and closed enums (input: text|image; error: timeout|unavailable|invalid|cancelled).
  assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id','cost_micros','latency_ms','input','error','finished_at'],'jobs stay content-free');pass();
 
  // --- expiry: spend the grant that lapses first; a lapsed grant takes only its own credits -----
@@ -171,5 +204,5 @@ try{
  const key=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);const signature=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`${id}.${timestamp}.${raw}`))).toString('base64');
  const headers=new Headers({'webhook-id':id,'webhook-timestamp':timestamp,'webhook-signature':`v1,${signature}`});
  await verifyWebhook(raw,headers,'whsec_'+base64);await assert.rejects(()=>verifyWebhook(raw+' ',headers,'whsec_'+base64));await assert.rejects(()=>verifyWebhook(raw,headers,'whsec_'+base64,Date.now()+360000));pass();
- console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, leases, daily cap, expiry order, accounts and linking, wallet adoption, race-safe launch pool, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC). No external payments or model calls.`);
+ console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, retry after a failed attempt, refusals that say why, leases, daily cap in free and paid pools counting only billed work, per-wallet failure budget, expiry order, accounts and linking, wallet adoption, race-safe launch pool, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC). No external payments or model calls.`);
 }finally{await mf.dispose();}
