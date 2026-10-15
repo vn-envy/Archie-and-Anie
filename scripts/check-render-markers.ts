@@ -18,18 +18,24 @@ function arrows(svg:string,what:string,edges:number){
  assert.equal(new Set(defined.keys()).size,[...svg.matchAll(/<marker id=/g)].length,`${what}: one marker per colour`);
 }
 const graphs:[string,Architecture][]=[['sample',sample],...readdirSync('public/examples').filter(n=>n.endsWith('.json')).slice(0,6).map(f=>[f,JSON.parse(readFileSync('public/examples/'+f,'utf8')).architecture] as [string,Architecture]).filter(([,a])=>a)];
-for(const [name,a] of graphs)for(const o of [{},{dark:true},{animated:true},{interactive:true},{mono:true},{dark:true,mono:true}]){
+// The last look repaints coloured palettes in mono: two hues of the same luminance must still share one marker.
+for(const [name,a] of graphs)for(const o of [{},{dark:true},{animated:true},{interactive:true},{mono:true},{dark:true,mono:true},{mono:true,componentPalette:'light' as const,nodePalettes:Object.fromEntries(a.nodes.map((n,i)=>[n.id,i%2?'dark' as const:'light' as const]))}]){
  const svg=renderSvg(a,o);arrows(svg,`${name} ${JSON.stringify(o)}`,a.edges.length);
  // Mono repaints colours after rendering, so the marker stroke is grey and its id names that grey.
  if(o.mono)for(const [id,stroke] of markers(svg))assert.equal(id,`arrow-${stroke.slice(1)}`);
 }
 ok();
-const science=(importSource('flowchart LR\n  L[Learner] --> T[Teacher]\n  T --> Q[Quiz]\n  S[Sunlight] --> F[Leaf]\n  F --> O[Oxygen]') as {architecture:Architecture}).architecture;
-const software=(importSource('flowchart LR\n  C[Customer] --> W[Web app]\n  W --> A[API]\n  A --> D[(Postgres)]') as {architecture:Architecture}).architecture;
+const graph=(src:string)=>(importSource(src) as {architecture:Architecture}).architecture;
+const science=graph('flowchart LR\n  L[Learner] --> T[Teacher]\n  T --> Q[Quiz]\n  S[Sunlight] --> F[Leaf]\n  F --> O[Oxygen]');
+const software=graph('flowchart LR\n  C[Customer] --> W[Web app]\n  W --> A[API]\n  A --> D[(Postgres)]');
+// Every node here falls back to the generic icon; the labels alone say it is software.
+const services=graph('flowchart LR\n  A[Orders service] --> B[Payments service]\n  B --> C[Shipping service]');
 for(const o of [{},{animated:true}]){
- const s=renderSvg(science,o),w=renderSvg(software,o);arrows(s,'science',science.edges.length);arrows(w,'software',software.edges.length);
- assert(!s.includes('COMPONENT ROLES')&&!/>SERVICE</.test(s),'a lesson gets no software legend or SERVICE subtitles');
+ const s=renderSvg(science,o),w=renderSvg(software,o),v=renderSvg(services,o);arrows(s,'science',science.edges.length);arrows(w,'software',software.edges.length);
+ assert(!/>SERVICE</.test(s)&&!s.includes('· Service</title>'),'a lesson gets no SERVICE subtitles or tooltips');
+ assert(s.includes('COMPONENT ROLES')&&s.includes('Systems &amp; transformation'),'its colour key stays: the role names fit any subject');
  assert(w.includes('COMPONENT ROLES')&&/>SERVICE</.test(w)&&/>DATABASE</.test(w),'a software diagram keeps both');
+ assert.equal(v.match(/>SERVICE</g)?.length,3,'services named as such keep their subtitle');
 }
 ok();
-console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 6 looks: explicit arrowhead colours, one marker per colour, mono ids; no software vocabulary on a lesson).`);
+console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 7 looks: explicit arrowhead colours, one marker per painted colour, mono ids; no SERVICE subtitles on a lesson, which keeps its colour key).`);

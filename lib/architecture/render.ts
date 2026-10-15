@@ -5,8 +5,10 @@ import {catalog,nodeIcon,families,iconGroups} from './icon-catalog.ts';
 export const escapeXml=(s:string)=>s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!));
 /** Mono exports repaint every colour as its luminance grey. */
 const grey=(hex:string)=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const shade=Math.round(c[0]*.2126+c[1]*.7152+c[2]*.0722).toString(16).padStart(2,'0');return '#'+shade.repeat(3)};
-/** Icon families that only software diagrams use; `service` is left out because it is also the generic default. */
+/** Icon families that only software diagrams use; `service` is left out because it is also the generic default. A label
+ *  that names software (Orders service, Payments API) counts too, since the importer gives those the generic icon. */
 const SOFTWARE=new Set<string>((['architecture','frontend','ai','training','agentic','cognition'] as const).flatMap(g=>iconGroups[g]));
+const SOFTWARE_WORDS=/\b(micro)?services?\b|\b(apis?|servers?|backends?|endpoints?|apps?|sdks?|daemons?|lambdas?)\b/i;
 import {diagramPalette,componentColors,type ComponentPalette} from './palette.ts';
 export type {ComponentPalette} from './palette.ts';
 export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Record<string,ComponentPalette>;animated?:boolean;dark?:boolean;mono?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean;
@@ -271,10 +273,10 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const width=maxX-minX,baseHeight=maxY-minY;
  // Advertise only what the image contains. Packets exist solely in the animation, so a static
  // export that lists four packet shapes is describing something the viewer cannot see.
- // A diagram with no software in it (a lesson, a life cycle, a kitchen) gets no software vocabulary: the
- // role legend is left out, and a node that could only be called a generic service loses that subtitle.
- const software=a.nodes.some(n=>{const k=nodeIcon(n);return k!=='service'&&SOFTWARE.has(k);});
- const shownFamilies=software?Object.entries(families).filter(([id])=>a.nodes.some(n=>catalog[nodeIcon(n)].family===id)):[];
+ const shownFamilies=Object.entries(families).filter(([id])=>a.nodes.some(n=>catalog[nodeIcon(n)].family===id));
+ // A diagram with no software in it (a lesson, a life cycle, a kitchen) gets no software vocabulary: a node that
+ // could only be called a generic service loses that subtitle. The role legend's words fit any subject, so it stays.
+ const software=a.nodes.some(n=>{const k=nodeIcon(n);return k!=='service'&&SOFTWARE.has(k)||SOFTWARE_WORDS.test(n.label);});
  const shownPackets=o.animated?Object.entries(packetRoles).filter(([id])=>a.edges.some(e=>e.kind===id)):[];
  const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);
  const familyRows=Math.ceil(shownFamilies.length/legendCols),packetRows=Math.ceil(shownPackets.length/packetCols);
@@ -288,7 +290,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const arrowId=(c:string)=>`arrow-${(o.mono?c.replace(/#[0-9a-f]{6}\b/gi,grey):c).replace(/[^a-z0-9]/gi,'')}`;
  const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];const selected=flow?.edgeIds||[];const duration=animationDuration(a,o);const animated=!!o.animated;const frame=selected.length+.4;
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="${o.interactive?'group':'img'}" aria-labelledby="diagram-title diagram-desc" data-surface="${bg}" style="max-width:100%;height:auto;--diagram-accent:${tokens.accent}"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
- `<defs>${[...new Set(a.edges.map(e=>nodeColors(e.target).primary))].map(c=>`<marker id="${arrowId(c)}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${c}" stroke-width="1.4"/></marker>`).join('')}<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${tokens.dots}"/></pattern></defs><style>text{font-family:'IBM Plex Sans',Inter,Arial,sans-serif}.aa-mono{font-family:'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
+ `<defs>${[...new Map(a.edges.map(e=>{const c=nodeColors(e.target).primary;return [arrowId(c),c];}))].map(([id,c])=>`<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${c}" stroke-width="1.4"/></marker>`).join('')}<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${tokens.dots}"/></pattern></defs><style>text{font-family:'IBM Plex Sans',Inter,Arial,sans-serif}.aa-mono{font-family:'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
  // Region surfaces preserve the layout's reserved header and nesting geometry.
  // Boundaries share the chosen component palette.
@@ -322,7 +324,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
   parts.push(`<g class="aa-active aa-callout" data-callout="${escapeXml(n.id)}" opacity="0" transform="translate(${p.x} ${p.y-195})" pointer-events="none">${pulse}<rect x="-126" y="0" width="252" height="116" rx="12" fill="${top}" stroke="${accent}" stroke-opacity=".45"/><path d="M-7 116 0 124 7 116" fill="${top}" stroke="${accent}" stroke-opacity=".45"/><circle cx="-108" cy="21" r="3" fill="${accent}"/><text class="aa-mono" x="-96" y="25" font-size="10" font-weight="500" letter-spacing=".6" fill="${accent}">${String(i+1).padStart(2,'0')} · ${escapeXml(clip(e.label,28))}</text><text x="-108" y="48" font-size="13" font-weight="600" fill="${fg}">${escapeXml(clip(n.label,30))}</text><text x="-108" y="69" font-size="12" fill="${muted}">${copy.map((l,j)=>`<tspan x="-108" dy="${j?16:0}">${escapeXml(l)}</tspan>`).join('')}</text></g>`);
  });}
  const legendY=minY+baseHeight+8;
- if(!o.interactive&&(shownFamilies.length||shownPackets.length)){parts.push(`<g aria-label="Component and flow legend">${shownFamilies.length?`<text class="aa-mono" x="${minX+24}" y="${legendY-12}" font-size="10" fill="${muted}" letter-spacing="1.4">COMPONENT ROLES</text>`:''}`);
+ if(!o.interactive){parts.push(`<g aria-label="Component and flow legend"><text class="aa-mono" x="${minX+24}" y="${legendY-12}" font-size="10" fill="${muted}" letter-spacing="1.4">COMPONENT ROLES</text>`);
  shownFamilies.forEach(([kind,role],i)=>{const x=minX+24+(i%legendCols)*235,y=legendY+Math.floor(i/legendCols)*24;parts.push(`<circle cx="${x+4}" cy="${y}" r="4" fill="${tokens.mono?tokens.ink:palette.endsWith('dark')?role.dark:role.color}"/><text x="${x+16}" y="${y+4}" font-size="12" fill="${fg}">${escapeXml(role.label)}</text>`);});
  const packetY=legendY+familyRows*24+12;
  shownPackets.forEach(([kind,role],i)=>{const x=minX+24+(i%packetCols)*(width-48)/packetCols,y=packetY+Math.floor(i/packetCols)*24;parts.push(`<g transform="translate(${x+6} ${y})">${packetShape(kind as keyof typeof packetRoles,{fill:tokens.mono?tokens.ink:role.color,stroke:tokens.packetRim})}</g><text x="${x+20}" y="${y+4}" font-size="10" fill="${muted}">${escapeXml(role.label)}</text>`);});parts.push('</g>');}
