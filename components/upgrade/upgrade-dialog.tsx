@@ -100,6 +100,7 @@ export function UpgradeDialog({open,intent,me,dark,onOpenChange,refresh,onSignIn
         {me?.signIn.email&&<button className="upg-secondary is-wide" onClick={()=>onSignIn('email')}><Mail size={15} aria-hidden="true"/>Continue with email</button>}
         <p className="upg-note">Sign in first. Your diagram is kept and checkout opens right after.</p>
        </div>}
+      {ready&&!covered&&<p className="upg-legal">By continuing you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a>, <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="/refund" target="_blank" rel="noopener">Refund &amp; cancellation policy</a>.</p>}
       <button className="upg-link is-quiet" onClick={onComparePlans}>Compare all plans</button>
      </>}
     </section>

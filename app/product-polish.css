@@ -55,6 +55,9 @@ html[data-input=keyboard] :is(button,[role=button]:not([data-node]):not([data-ed
 .coffee-region{margin:0;font-size:12px;color:var(--cm-muted)}
 /* Planned work under the cards: plain text, no tick, no price. */
 .coffee-coming{margin:0;font-size:13px;line-height:1.5;color:var(--cm-muted)}
+/* Terms, privacy and refund links beside sign-in and checkout: quiet, but plainly links. */
+.account-dialog .fine-print a,.upg-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.upg-legal{margin:0;font-size:11.5px;line-height:1.5;text-align:center;color:var(--u-muted)}
 .coffee-menu.is-compact .coffee-cards{gap:10px}.coffee-menu.is-compact .coffee-card{padding:16px;border-radius:16px}.coffee-menu.is-compact .coffee-card h3{font-size:28px}.coffee-menu.is-compact .coffee-price strong{font-size:22px}.coffee-menu.is-compact .coffee-card li{font-size:12.5px}.coffee-menu.is-compact .coffee-rules{grid-template-columns:repeat(2,minmax(0,1fr))}
 .account-dialog{max-width:860px!important}
 .account-dialog .account-summary,.account-dialog .account-signin{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--border,#e5e5ec);border-radius:14px}
