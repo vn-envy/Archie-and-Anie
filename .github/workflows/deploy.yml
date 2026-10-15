@@ -23,6 +23,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit -p .
+      - run: npm run -s check:web
       - run: node scripts/check-security.mjs
       - run: node scripts/deploy.mjs ${{ github.ref_name == 'main' && 'production' || 'staging' }}
         env:
