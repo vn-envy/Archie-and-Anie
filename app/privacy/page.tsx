@@ -62,7 +62,7 @@ export default function PrivacyPage(){return <LegalPage path="/privacy" title="P
   <ul>
    <li>Account, credits, AI job records and subscription: while your account exists.</li>
    <li>Signed-in sessions: 30 days, or until you sign out.</li>
-   <li>Email sign-in codes: 15 minutes, then deleted.</li>
+   <li>Email sign-in codes: valid for 15 minutes. A code is deleted when it is used; an unused one is deleted the next time anyone asks for a sign-in link, so that can happen later.</li>
    <li>AI results: 24 hours, then deleted.</li>
    <li>Share links: until you remove them or we take them down.</li>
    <li>Rate-limit records: about a day.</li>
