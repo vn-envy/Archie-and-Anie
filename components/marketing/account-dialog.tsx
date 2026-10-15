@@ -27,7 +27,7 @@ const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POS
  *  recovery code: credits now belong to an account (GitHub or a one-time email link). */
 export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}:{quietArrival?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;onMe:(me:Me)=>void;reason?:'credits'|'edit'|null}){
  const [me,setMe]=useState<Me|null>(null),[error,setError]=useState(''),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[email,setEmail]=useState(''),[token,setToken]=useState(''),[checkout,setCheckout]=useState(''),[portal,setPortal]=useState(''),[upgrade,setUpgrade]=useState<Quote|null>(null);
- const widget=useRef<HTMLDivElement>(null),signin=useRef<HTMLDivElement>(null);
+ const signin=useRef<HTMLDivElement>(null),[widget,setWidget]=useState<HTMLDivElement|null>(null);
  async function refresh(){try{const r=await fetch('/api/me');const data=await r.json() as Me&{error?:string};if(!r.ok)throw new Error(data.error);setMe(data);onMe(data);}catch(e){setError(e instanceof Error?e.message:'Could not load your account.');}}
  // Deferred a tick so the effect itself never sets state synchronously.
  useEffect(()=>{const t=setTimeout(()=>{if(open)setError('');void refresh();},0);return()=>clearTimeout(t);
@@ -58,15 +58,16 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
  },0);return()=>clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on arrival
  },[]);
+ // The widget's box is state, not a ref: the dialog's content mounts a render after it opens, and the box's arrival is what runs this.
  useEffect(()=>{
-  if(!open||!me?.siteKey||me.signedIn||!me.signIn.email||!widget.current)return;
-  let stopped=false,id:string|undefined;const element=widget.current;
+  if(!open||!me?.siteKey||me.signedIn||!me.signIn.email||!widget)return;
+  let stopped=false,id:string|undefined;const element=widget;
   function mount(){if(!stopped&&window.turnstile)id=window.turnstile.render(element,{sitekey:me!.siteKey,action:'signin',callback:(v:string)=>setToken(v),'expired-callback':()=>setToken(''),'error-callback':()=>setToken('')});}
   let script=document.querySelector<HTMLScriptElement>('script[data-aa-turnstile]');
   if(window.turnstile)mount();else{if(!script){script=document.createElement('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.dataset.aaTurnstile='true';document.head.appendChild(script);}script.addEventListener('load',mount);}
   return()=>{stopped=true;if(id&&window.turnstile)window.turnstile.remove(id);script?.removeEventListener('load',mount);setToken('');};
  // eslint-disable-next-line react-hooks/exhaustive-deps -- re-render the widget only when these change
- },[open,me?.siteKey,me?.signedIn,me?.signIn.email]);
+ },[open,widget,me?.siteKey,me?.signedIn,me?.signIn.email]);
  async function sendLink(){setBusy(true);setError('');try{await post('/api/auth/email',{action:'send',email,token});setNote(`Check ${email} for your sign-in link. It works once, for 15 minutes.`);}catch(e){setError((e as Error).message);}finally{setBusy(false);setToken('');}}
  async function choose(tier:TierId,interval:Interval,confirmed=false){
   setError('');setCheckout('');
@@ -103,7 +104,7 @@ export function AccountDialog({open,onOpenChange,onMe,reason,quietArrival=false}
    </div>:<div className="account-signin" ref={signin}>
     {me.signIn.google&&<a className="launch-button account-google" href="/api/auth/google"><GoogleMark/>Continue with Google</a>}
     {me.signIn.github&&<a className={`launch-button${me.signIn.google?' is-secondary':''}`} href="/api/auth/github">Continue with GitHub</a>}
-    {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={widget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
+    {me.signIn.email&&<div className="account-email"><Input type="email" autoComplete="email" aria-label="Email address" placeholder="you@company.com" value={email} onChange={e=>setEmail(e.target.value)}/><div ref={setWidget}/><Button disabled={busy||!token||!/.+@.+\..+/.test(email)} onClick={sendLink}>Email me a sign-in link</Button></div>}
     {!me.signIn.google&&!me.signIn.github&&!me.signIn.email&&<p>Sign-in opens shortly.</p>}
     {me.launch.remaining>0&&<p className="fine-print">{me.launch.remaining.toLocaleString()} of the first {launch.accounts.toLocaleString()} founding places left.</p>}
     <p className="fine-print">By signing in you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>

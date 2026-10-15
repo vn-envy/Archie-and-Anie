@@ -13,7 +13,7 @@ import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker
  *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> CHROME=<chromium binary> npm run -s check:switches:browser
  *  Only Chromium is driven here; WebKit and Firefox are not claimed. */
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
-const PORT=Number(arg('--port','8834')),OUT=arg('--out','.wrangler/check-switches'),SHOTS=arg('--shots',`${OUT}/browser`);mkdirSync(SHOTS,{recursive:true});
+const PORT=Number(arg('--port','8834')),OUT=arg('--out','.wrangler/check-switches'),SHOTS=arg('--shots',`${OUT}/browser`);mkdirSync(SHOTS,{recursive:true});mkdirSync(OUT,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
 const {chromium}=require('playwright-core');
 const results=[];
