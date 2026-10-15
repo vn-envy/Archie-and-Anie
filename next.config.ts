@@ -9,14 +9,16 @@ const noFraming=[
   {key:'Content-Security-Policy',value:"frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://*.dodopayments.com"},
 ];
 
+const basics=[
+  {key:'X-Content-Type-Options',value:'nosniff'},
+  {key:'Referrer-Policy',value:'no-referrer'},
+  {key:'Permissions-Policy',value:'camera=(), microphone=(), geolocation=()'},
+];
+
 const nextConfig: NextConfig = {
   async headers(){return [
-    {source:'/:path*',headers:[
-      {key:'X-Content-Type-Options',value:'nosniff'},
-      {key:'Referrer-Policy',value:'no-referrer'},
-      {key:'Permissions-Policy',value:'camera=(), microphone=(), geolocation=()'},
-    ]},
-    // '/' is listed on its own: the first pattern needs at least one character after the slash.
+    // '/' is listed on its own in both: the other patterns need at least one character after the slash.
+    ...['/:path*','/'].map(source=>({source,headers:basics})),
     ...['/','/:p([^e].*)','/e','/e:p([^/].*)'].map(source=>({source,headers:noFraming})),
   ];},
 };
