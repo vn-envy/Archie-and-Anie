@@ -44,10 +44,11 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
 
 ## Generation safety settings and alerts
 
-- **Kill switches**, plain Worker variables: `GENERATIONS_PAUSED=true` answers every AI drawing with 503
-  `paused`, and `GENERATIONS_PAUSED=free` only Espresso's; nothing is reserved, no credit is touched, and
-  instant sources (drawn in the browser) keep drawing. `FORCE_LUNA` (any value but empty, `0`, `false`,
-  `off` or `no`) makes no Anthropic call on any route, text or picture, whatever `MODEL_PROVIDER` says.
+- **Kill switches**, plain Worker variables: `GENERATIONS_PAUSED=true` (or any value that is on, as for
+  `FORCE_LUNA`) answers every AI drawing with 503 `paused`, and `GENERATIONS_PAUSED=free` only Espresso's;
+  nothing is reserved, no credit is touched, and instant sources (drawn in the browser) keep drawing.
+  `FORCE_LUNA` (any value but empty, `0`, `false`, `off` or `no`) makes no Anthropic call on any route, text
+  or picture, whatever `MODEL_PROVIDER` says.
 - **Daily safety limit**, per rolling day, in two pools: `GENERATION_DAILY_CAP_FREE` (founding and free monthly
   credit, default 1000) and `GENERATION_DAILY_CAP_PAID` (plans and packs, default 3000). Work that may have cost
   something counts: drawings in flight or finished, failures the providers charged for, and draws cut short

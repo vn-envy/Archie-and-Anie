@@ -135,7 +135,8 @@ for(const [name,scenes,reason,claudeCalls] of faults)check(R7,name,async l=>{con
  assert.equal(Number(j.primary_micros??0)+Number(j.rescue_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');return `fell back to luna-typesafe {"reason":"${reason}"}; ${calls(w)}; ${d.ms} ms; one credit; job claude → gpt-6-luna`;});
 check(R7,'client abort mid-stream: releases the credit, calls nothing more',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir,delayMs:300}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc},{leave:true});
  assert.ok(d.builds.length>=1);assert.equal(w.count(O),0,'no Luna after the visitor left');assert.equal(w.count(A),1);const [j]=await jobs(w,p.wallet);assert.deepEqual([j.status,j.error],['failed','cancelled']);assert.equal(await credits(w,p.wallet),before,'credit released');
- return `left after ${d.builds.length} build event(s): ${calls(w)}; job failed/cancelled; credits ${before} → ${await credits(w,p.wallet)}`;});
+ assert.ok(Number(j.cost_micros)>0,`what the cut stream billed is recorded (cost_micros ${j.cost_micros})`);assert.equal(j.primary_micros,j.cost_micros);
+ return `left after ${d.builds.length} build event(s): ${calls(w)}; job failed/cancelled, cost_micros ${j.cost_micros} (what the stream billed); credits ${before} → ${await credits(w,p.wallet)}`;});
 
 const R8=row('ANTHROPIC_API_KEY');
 check(R8,'set: Claude answers',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');assert.equal(l.bodies().length,1);return calls(w);});
@@ -172,7 +173,7 @@ for(const [tier,cap] of [[undefined,.05],['latte',.08],['affogato',.08]] as cons
 for(const [v,cap] of [['0.02',.02],['1',.05],['abc',.05]] as const)check(R11,`GENERATION_BUDGET_USD=${v}: cap ${cap} (it can only lower the plan's)`,async l=>{const w=await l.boot({...on,GENERATION_BUDGET_USD:v});const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(d.result.budget.capUsd,cap);return `budget.capUsd ${d.result.budget.capUsd}`;});
 
 const R12=row('GENERATIONS_PAUSED (kill switch)');
-for(const [value,tier,paused] of [['unset',undefined,false],['free',undefined,true],['free','latte',false],['true',undefined,true],['true','latte',true]] as const)check(R12,`${value} (${tier??'espresso'}): ${paused?'503 paused, no charge':'draws'}`,async l=>{
+for(const [value,tier,paused] of [['unset',undefined,false],['free',undefined,true],['free','latte',false],['true',undefined,true],['true','latte',true],['TRUE',undefined,true],['1','latte',true],['FREE',undefined,true]] as const)check(R12,`${value} (${tier??'espresso'}): ${paused?'503 paused, no charge':'draws'}`,async l=>{
  const w=await l.boot({...on,...value==='unset'?{}:{GENERATIONS_PAUSED:value}});const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
  if(!paused){ok(d,'claude-compact');return `draws; ${calls(w)}`;}
  refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return `503 paused before Turnstile or reservation; credits ${before} → ${await credits(w,p.wallet)}; ${calls(w)}`;});

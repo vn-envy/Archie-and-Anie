@@ -71,7 +71,7 @@ export const claudeThinking=(model:ClaudeModel):{thinking?:Anthropic.ThinkingCon
 
 let ignored='',noted='';
 /** A switch is on for any value but empty, 0, false, off or no. */
-const on=(v:string)=>!/^(|0|false|off|no)$/i.test(v.trim());
+export const on=(v:string)=>!/^(|0|false|off|no)$/i.test(v.trim());
 /** MODEL_PROVIDER=claude switches Claude on. A missing or unpriced CLAUDE_MODEL, Opus, or no
  *  ANTHROPIC_API_KEY, leaves generation on Luna alone and says so in the log: there is no default
  *  model, because a silent default would change cost and quality without anyone choosing it.

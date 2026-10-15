@@ -47,7 +47,8 @@ export const launch={
 /** What AI may cost us, per plan, in US dollars. Claude Haiku 5.5 answers first and GPT-6 Luna is
  *  the fallback; on paid plans a diagram that fails validation gets one Claude Sonnet 5.5 rescue,
  *  within the account's monthly rescue cap. People never pick a model, so plan copy never names one.
- *  - `perCreditUsd`: the most one credit may spend across every attempt.
+ *  - `perCreditUsd`: the most one drawing may spend across every attempt. A drawing that fails gives its credit
+ *    back, so one credit can pay for another try, up to the wallet's daily failure limit.
  *  - `rescueUsdMonth`: the most an account's rescues may spend in a month.
  *  - `fairUseDay`: AI diagrams one account may start in a UTC day, drawing or drawn (failures give theirs back).
  *  - `freePoolUsdMonth`: once free monthly credits have spent this in a UTC month, they pause until the

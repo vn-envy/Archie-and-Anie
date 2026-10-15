@@ -2,7 +2,7 @@ import {waitUntil} from 'cloudflare:workers';
 import {generationStream} from '@/lib/security/generation-stream';
 import {generateWithFallback,transcribeWithFallback,stages} from '@/lib/architecture/provider';
 import {budgetFrom} from '@/lib/architecture/budget';
-import {claudeFrom,claudePaused} from '@/lib/architecture/claude';
+import {claudeFrom,claudePaused,on} from '@/lib/architecture/claude';
 import {LUNA_MODEL} from '@/lib/architecture/luna';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS,UnusableInput,type Usage} from '@/lib/architecture/model';
@@ -26,10 +26,10 @@ export async function POST(request:Request){
  try{
   sameOrigin(request,setting('SITE_ORIGIN'));
   if(!canGenerate())throw new HttpError(503,'Generation is not available yet. Try a free example below.');
-  // GENERATIONS_PAUSED: 'true' stops all AI drawing and 'free' stops it on Espresso, before anything is reserved, so
-  // no credit is touched; instant sources never come here and keep drawing.
-  const paused=setting('GENERATIONS_PAUSED').trim();
-  if(paused==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.','paused');
+  // GENERATIONS_PAUSED: 'free' stops AI drawing on Espresso and any other value that is on ('true', 'TRUE', '1', 'yes')
+  // stops all of it, before anything is reserved, so no credit is touched; instant sources never come here and keep drawing.
+  const paused=setting('GENERATIONS_PAUSED').trim().toLowerCase();
+  if(paused!=='free'&&on(paused))throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.','paused');
   const db=database(),wallet=await walletFor(db,request);
   await ipLimit(request,'generate',30);await rateLimit(db,`generate:${wallet.id}`,6,600);await rateLimit(db,`generate-day:${wallet.id}`,120,86400);
   // Sized for an image at the 4MB cap once base64 inflates it by a third; the stream is
@@ -83,8 +83,9 @@ export async function POST(request:Request){
    // What a picture's reading billed counts even when the extraction after it failed, and so does what the first
    // provider billed when the fallback failed too.
    // The raw model output and error text are deliberately not logged: they derive from the customer's document.
-   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),lead=e?.lead??lead0,split=stages(lead,leadModel(lead),e,vision),cost=usage||vision||e?.primaryUsage?split.costUsd:undefined;
-   await recordJob(db,reservedJob,{...split,costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
+   // A draw cut short (the visitor left, the deadline) carries no usage, but what its calls billed was settled in the budget.
+   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),lead=e?.lead??lead0,split=stages(lead,leadModel(lead),e,vision),billed=!!(usage||vision||e?.primaryUsage),cost=billed?split.costUsd:budget.spentUsd||undefined;
+   await recordJob(db,reservedJob,{...split,...billed?{}:{primaryUsd:cost},costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
    // A structured line (Workers Logs indexes its fields), so the owner can alert on event and reason.
    (reason==='cancelled'||reason==='unusable'?console.warn:console.error)({event:'generation_failed',reason,wallet:wallet.id,job:reservedJob,input,name:e?.name||'Error',providerReason:e?.reason??null,status:e?.status??null,costUsd:cost??null,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0});
    if(reason==='cancelled')throw new HttpError(499,'The drawing stopped when the page closed. Your credit has been released.','cancelled');
