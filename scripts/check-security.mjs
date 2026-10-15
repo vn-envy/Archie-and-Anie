@@ -38,7 +38,7 @@ try{
  await finish(db,job,false);assert.equal(await balance(db,w.id),20,'a failed diagram gives the credit back');
  // Retrying a request whose attempt failed (a dropped connection, an outage) draws again, charged once; the failed attempt keeps its telemetry.
  const retry=await reserve(db,w.id,requestId);assert.notEqual(retry,job);assert.equal(await balance(db,w.id),19,'the retry is charged once');
- assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE id=? AND status='failed' AND request_id=?").bind(job,`${requestId}:${job}`).first()).n,1,'the failed attempt steps aside, kept');
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE id=? AND status='failed' AND request_id=?").bind(job,`${requestId}:${retry}`).first()).n,1,'the failed attempt steps aside, kept');
  await refused(()=>reserve(db,w.id,requestId),409,'in_progress');await finish(db,retry,false);assert.equal(await balance(db,w.id),20);pass();
  const drawn0=crypto.randomUUID(),done=await reserve(db,w.id,drawn0);await finish(db,done,true);assert.equal(await balance(db,w.id),19);assert.equal(await finish(db,done,false),null);
  await refused(()=>reserve(db,w.id,drawn0),410,'already_drawn','a request already drawn is never charged again');assert.equal(await balance(db,w.id),19);pass();
@@ -51,35 +51,55 @@ try{
  await finish(db,race.find(r=>r.status==='fulfilled').value,true);await reserve(db,tabs.id,crypto.randomUUID(),3);
  const few=await createWallet(db);await grant(few.id,'g_few',2);const fewRace=await Promise.allSettled(Array.from({length:6},()=>reserve(db,few.id,crypto.randomUUID(),5)));
  assert.equal(fewRace.filter(r=>r.status==='fulfilled').length,2,'parallel tabs never spend credits that are not there');pass();
- // The daily safety limit counts only work that cost something, and free credit (the launch bonus) has its own pool,
- // so neither abandoned attempts nor a run on free accounts can stop a paying customer.
- const age=()=>db.prepare('UPDATE jobs SET created_at=created_at-?').bind(2*DAY).run();await age();
- const filler=await createWallet(db);await grant(filler.id,'bonus:fill-pool',0,30,'bonus');await grant(filler.id,'g_fill_paid',0,30,'subscription');
- const fill=(n,grantId,status,micros=null)=>db.batch(Array.from({length:n},()=>db.prepare('INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros) VALUES(?,?,?,?,?,?,?)').bind(crypto.randomUUID(),filler.id,grantId,crypto.randomUUID(),status,Date.now(),micros)));
- const capped=await createWallet(db);await grant(capped.id,'g_cap',100,365);const pending=await reserve(db,capped.id,crypto.randomUUID());
- await db.batch(Array.from({length:999},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'failed',?)").bind('cap-'+i,capped.id,'cap-'+i,Date.now())));
- await finish(db,pending,false);await finish(db,await reserve(db,capped.id,crypto.randomUUID()),false);pass();// 1,000 abandoned or outage attempts billed nothing: no longer a lockout.
- await fill(DAILY_CAPS.free,'bonus:fill-pool','complete',4000);
- const launched=await createWallet(db);await grant(launched.id,'bonus:launched',2,30,'bonus');
- await refused(()=>reserve(db,launched.id,crypto.randomUUID()),503,'daily_limit','1,000 free generations a day across the service');
- await finish(db,await reserve(db,capped.id,crypto.randomUUID()),true);pass();// A paying customer still draws.
- await age();const caps={free:3,paid:2},seen=[],warn=console.warn;
- const free1=await createWallet(db),paid1=await createWallet(db),both=await createWallet(db);
- await grant(free1.id,'bonus:free1',10,30,'bonus');await grant(paid1.id,'g_paid1',10,30,'subscription');await grant(both.id,'bonus:both',10,10,'bonus');await grant(both.id,'g_both_paid',10,60,'pack');
- await fill(2,'bonus:fill-pool','complete',4000);await fill(1,'bonus:fill-pool','failed',9000);await fill(5,'bonus:fill-pool','failed');await fill(5,'g_fill_paid','failed');
- await refused(()=>reserve(db,free1.id,crypto.randomUUID(),1,caps),503,'daily_limit','two drawn and one billed failure fill a free pool of three; five unbilled failures do not count');
+ // A retry refused (here for want of credit) leaves the failed attempt where it was, so the request still reads as failed.
+ const spent=await createWallet(db);await grant(spent.id,'g_spent',1);const lost=crypto.randomUUID(),j1=await reserve(db,spent.id,lost);
+ await recordJob(db,j1,{latencyMs:5,input:'text',error:'unavailable'});await finish(db,j1,false);await finish(db,await reserve(db,spent.id,crypto.randomUUID()),true);
+ await refused(()=>reserve(db,spent.id,lost),402,'no_credit');assert.equal((await db.prepare('SELECT id FROM jobs WHERE wallet_id=? AND request_id=?').bind(spent.id,lost).first())?.id,j1,'the refused retry stepped back');
+ // Credits held by the wallet's own drawings in other tabs may come back, so that is "busy", which keeps the request.
+ const tied=await createWallet(db);await grant(tied.id,'g_tied',2);const h=[await reserve(db,tied.id,crypto.randomUUID(),3),await reserve(db,tied.id,crypto.randomUUID(),3)];
+ await refused(()=>reserve(db,tied.id,crypto.randomUUID(),3),409,'busy','credits held by drawings still running');for(const j of h)await finish(db,j,false);pass();
+ // The daily safety limit counts work that may have cost something, in two pools, free credit (the launch bonus) and
+ // paid, so a run on free accounts cannot stop a paying customer. An attempt that billed nothing gives its place back;
+ // one cut short (the visitor left, a timeout, a lease that ran out) keeps it, as its call may still be billed.
+ const age=async()=>{await db.prepare('UPDATE jobs SET created_at=created_at-?').bind(2*DAY).run();await db.prepare("DELETE FROM limits WHERE key LIKE 'load:%' OR key LIKE 'warned:%'").run();};await age();
+ const ends={complete:{costUsd:.004},billed:{costUsd:.009,error:'invalid'},outage:{error:'unavailable'},cancelled:{error:'cancelled'},timeout:{error:'timeout'}};
+ // One attempt as the route ends it: telemetry first, then the job; 'lease' is a run that died with nothing recorded.
+ const attempt=async(wallet,end,caps,parallel=1)=>{const id=await reserve(db,wallet,crypto.randomUUID(),parallel,caps);
+  if(end==='lease'){await db.prepare('UPDATE jobs SET created_at=? WHERE id=?').bind(Date.now()-310000,id).run();return id;}
+  if(end!=='reserved'){await recordJob(db,id,{latencyMs:900,input:'text',...ends[end]});await finish(db,id,end==='complete');}return id;};
+ const caps={free:3,paid:2},seen=[],warn=console.warn;
+ const freeA=await createWallet(db),freeB=await createWallet(db),paid1=await createWallet(db),both=await createWallet(db);
+ await grant(freeA.id,'bonus:freeA',10,30,'bonus');await grant(freeB.id,'bonus:freeB',10,30,'bonus');await grant(paid1.id,'g_paid1',10,30,'subscription');await grant(both.id,'bonus:both',10,10,'bonus');await grant(both.id,'g_both_paid',10,60,'pack');
  console.warn=x=>seen.push(x);
- try{const p1=await reserve(db,paid1.id,crypto.randomUUID(),1,caps),b1=await reserve(db,both.id,crypto.randomUUID(),1,caps);
+ try{await attempt(freeA.id,'complete',caps);await attempt(freeA.id,'billed',caps);for(let i=0;i<5;i++)await attempt(freeA.id,'outage',caps);await attempt(freeB.id,'cancelled',caps);
+  await refused(()=>reserve(db,freeB.id,crypto.randomUUID(),1,caps),503,'daily_limit','one drawn, one billed failure and one visitor who left fill a free pool of three; five outages do not count');
+  const p1=await attempt(paid1.id,'reserved',caps),b1=await attempt(both.id,'reserved',caps);
   assert.equal((await db.prepare('SELECT grant_id FROM jobs WHERE id=?').bind(b1).first()).grant_id,'g_both_paid','a full free pool passes over to the paid pack');
-  assert.deepEqual(seen.map(x=>x.event),['generation_cap_near'],'the owner is warned at 80% of a pool');
-  await refused(()=>reserve(db,paid1.id,crypto.randomUUID(),5,caps),503,'daily_limit','drawings in flight count');for(const j of [p1,b1])await finish(db,j,false);}finally{console.warn=warn;}
- assert.ok(await reserve(db,paid1.id,crypto.randomUUID(),1,caps),'a failure that billed nothing gives its place back');pass();
- assert.deepEqual(dailyCaps(n=>({GENERATION_DAILY_CAP_FREE:'40',GENERATION_DAILY_CAP_PAID:'nope'})[n]||''),{free:40,paid:DAILY_CAPS.paid},'the caps are settings');pass();
- // One wallet's billed failures are bounded too: a refunded credit cannot buy unlimited spend.
- await age();const flaky=await createWallet(db);await grant(flaky.id,'g_flaky',5,30,'subscription');
- await db.batch(Array.from({length:FAILED_PER_DAY+5},(_,i)=>db.prepare("INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros) VALUES(?,?,'g_flaky',?,'failed',?,?)").bind(crypto.randomUUID(),flaky.id,crypto.randomUUID(),Date.now(),i<FAILED_PER_DAY-1?12000:null)));
- const last=await reserve(db,flaky.id,crypto.randomUUID());await finish(db,last,false);await recordJob(db,last,{costUsd:0.012,latencyMs:900,input:'text',error:'invalid'});
- await refused(()=>reserve(db,flaky.id,crypto.randomUUID()),429,'failed_today',`${FAILED_PER_DAY} billed failures a day, then the wallet waits`);assert.equal(await balance(db,flaky.id),5);await age();pass();
+  await refused(()=>reserve(db,paid1.id,crypto.randomUUID(),5,caps),503,'daily_limit','drawings in flight count');
+  for(const j of [p1,b1]){await recordJob(db,j,{latencyMs:5,input:'text',error:'unavailable'});await finish(db,j,false);await recordJob(db,j,{latencyMs:5,input:'text',error:'unavailable'});}
+  assert.deepEqual(seen.filter(x=>x?.event==='generation_cap_near').map(x=>x.pool),['free','paid'],'the owner is warned once a day as each pool passes 80%');}finally{console.warn=warn;}
+ await attempt(paid1.id,'lease',caps);await attempt(paid1.id,'timeout',caps,5);
+ await refused(()=>reserve(db,paid1.id,crypto.randomUUID(),5,caps),503,'daily_limit','an outage gives its place back once, however often it is recorded; a lease that ran out and a timeout keep theirs');pass();
+ // The day's load is a pair of hourly counters, so a reservation never reads the day's jobs (D1 bills rows read).
+ const crowd=await createWallet(db);await db.batch(Array.from({length:3000},()=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at) VALUES(?,?,?,'complete',?)").bind(crypto.randomUUID(),crowd.id,crypto.randomUUID(),Date.now()-60000)));
+ let read=0;const metered={prepare:sql=>{const wrap=st=>({inner:st,bind:(...a)=>wrap(st.bind(...a)),all:async()=>{const r=await st.all();read+=r.meta?.rows_read??0;return r;},run:async()=>{const r=await st.run();read+=r.meta?.rows_read??0;return r;},first:async()=>{const r=await st.all();read+=r.meta?.rows_read??0;return r.results[0]??null;}});return wrap(db.prepare(sql));},
+  batch:async list=>{const r=await db.batch(list.map(x=>x.inner));for(const x of r)read+=x.meta?.rows_read??0;return r;}};
+ const quiet=await createWallet(db);await grant(quiet.id,'g_quiet',1,30,'subscription');await finish(db,await reserve(metered,quiet.id,crypto.randomUUID()),true);
+ assert.ok(read>0&&read<300,`a reservation read ${read} rows with 3,000 drawings that day`);pass();
+ assert.deepEqual(dailyCaps(n=>({GENERATION_DAILY_CAP_FREE:'40',GENERATION_DAILY_CAP_PAID:'nope'})[n]||''),{free:40,paid:DAILY_CAPS.paid},'the caps are settings');
+ assert.deepEqual(dailyCaps(n=>({GENERATION_DAILY_CAP_FREE:'0',GENERATION_DAILY_CAP_PAID:'-5'})[n]||''),{free:0,paid:DAILY_CAPS.paid},'0 closes a pool; a negative is ignored');assert.deepEqual(dailyCaps(()=>''),DAILY_CAPS);
+ await age();const closed=await createWallet(db);await grant(closed.id,'bonus:closed',2,30,'bonus');await refused(()=>reserve(db,closed.id,crypto.randomUUID(),1,{free:0,paid:5}),503,'paused','a closed pool says it is paused');pass();
+ // One wallet's costly failures are bounded too, so a refunded credit cannot buy unlimited attempts: on free credit a
+ // visitor who keeps leaving mid-draw (taking the drawing as it streams) waits after ten, with the credit untouched.
+ const farm=await createWallet(db);await grant(farm.id,'bonus:farm',1,30,'bonus');
+ for(const end of ['cancelled','cancelled','cancelled','outage','timeout','billed','lease','outage','cancelled','cancelled','cancelled','timeout'])await attempt(farm.id,end);
+ await refused(()=>reserve(db,farm.id,crypto.randomUUID()),429,'failed_today',`${FAILED_PER_DAY.free} costly failures a day on free credit, then the wallet waits; outages are not counted`);assert.equal(await balance(db,farm.id),1);
+ // Paid credit has more room for a provider fault before the same pause.
+ const flaky=await createWallet(db);await grant(flaky.id,'g_flaky',5,30,'subscription');
+ const failures=(n,micros,error)=>db.batch(Array.from({length:n},()=>db.prepare("INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros,error) VALUES(?,?,'g_flaky',?,'failed',?,?,?)").bind(crypto.randomUUID(),flaky.id,crypto.randomUUID(),Date.now(),micros,error)));
+ await failures(FAILED_PER_DAY.free+5,12000,'invalid');await failures(30,null,'unavailable');await finish(db,await reserve(db,flaky.id,crypto.randomUUID()),false);
+ await failures(FAILED_PER_DAY.paid-FAILED_PER_DAY.free-6,12000,'invalid');
+ await refused(()=>reserve(db,flaky.id,crypto.randomUUID()),429,'failed_today',`${FAILED_PER_DAY.paid} on paid credit`);assert.equal(await balance(db,flaky.id),5);await age();pass();
  const columns=await db.prepare("SELECT name FROM pragma_table_info('jobs')").all();// Telemetry columns are numbers and closed enums (input: text|image; error: timeout|unavailable|invalid|cancelled).
  assert.deepEqual(columns.results.map(c=>c.name),['id','wallet_id','request_id','status','created_at','grant_id','cost_micros','latency_ms','input','error','finished_at'],'jobs stay content-free');pass();
 
@@ -204,5 +224,25 @@ try{
  const key=await crypto.subtle.importKey('raw',secret,{name:'HMAC',hash:'SHA-256'},false,['sign']);const signature=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(`${id}.${timestamp}.${raw}`))).toString('base64');
  const headers=new Headers({'webhook-id':id,'webhook-timestamp':timestamp,'webhook-signature':`v1,${signature}`});
  await verifyWebhook(raw,headers,'whsec_'+base64);await assert.rejects(()=>verifyWebhook(raw+' ',headers,'whsec_'+base64));await assert.rejects(()=>verifyWebhook(raw,headers,'whsec_'+base64,Date.now()+360000));pass();
- console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, retry after a failed attempt, refusals that say why, leases, daily cap in free and paid pools counting only billed work, per-wallet failure budget, expiry order, accounts and linking, wallet adoption, race-safe launch pool, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC). No external payments or model calls.`);
+ // Turnstile in the studio: AI drawing and repository import go through humanFetch, which a merge must keep (without
+ // it free drawing asks for a check nobody is shown). A 403 challenge_required runs the widget and sends once more with
+ // its token; a widget script that will not load, or a caller that gave up, ends the wait at once.
+ const studio=await readFile('components/studio/studio-tab.tsx','utf8');
+ assert.match(studio,/humanFetch\('\/api\/generate',[^;]*'generate'\)/,'the studio draws through humanFetch');assert.match(studio,/humanFetch\('\/api\/github',[^;]*'github'\)/,'and imports through it');
+ const {humanFetch}=await import('../lib/security/human-fetch.ts');
+ const plainFetch=globalThis.fetch,sent=[],tick=()=>new Promise(r=>setTimeout(r,5));let widget=null,script=null;
+ const element=()=>({dataset:{},listeners:{},setAttribute(){},remove(){if(this===script)script=null;},addEventListener(t,f){(this.listeners[t]??=[]).push(f);},removeEventListener(t,f){this.listeners[t]=(this.listeners[t]||[]).filter(x=>x!==f);},fire(t){for(const f of this.listeners[t]||[])f();}});
+ Object.assign(globalThis,{window:globalThis,document:{createElement:element,body:{appendChild(){}},head:{appendChild(el){script=el;}},querySelector:()=>script}});
+ globalThis.fetch=async(url,init={})=>{const token=init.headers?.['X-Turnstile-Token']??null;sent.push(token);if(url==='/api/me')return Response.json({siteKey:'site'});
+  return token?Response.json({ok:true}):Response.json({error:'Complete the quick security check to continue.',code:'challenge_required'},{status:403});};
+ try{
+  globalThis.turnstile={render:(el,o)=>{widget=o;queueMicrotask(()=>o.callback('tok'));return 'w1';},remove(){}};
+  const solved=await humanFetch('/api/generate',{method:'POST',headers:{}},'generate');assert.equal(solved.status,200);assert.equal(widget.action,'generate');assert.deepEqual(sent,[null,null,'tok'],'sent once more with the token');
+  delete globalThis.turnstile;const started=Date.now(),blocked=humanFetch('/api/generate',{method:'POST',headers:{}},'generate');
+  while(!script?.listeners.error)await tick();script.fire('error');const b=await blocked;
+  assert.equal(b.status,403);assert.match((await b.json()).error,/could not load/);assert.ok(Date.now()-started<2000,'no two-minute wait');assert.equal(script,null,'the dead script is taken out');
+  const stop=new AbortController(),left=humanFetch('/api/github',{method:'POST',headers:{},signal:stop.signal},'github');
+  while(!script?.listeners.load)await tick();stop.abort();await assert.rejects(left,e=>e.name==='AbortError','a caller that gave up is answered as fetch would');
+ }finally{globalThis.fetch=plainFetch;for(const k of ['window','document','turnstile'])delete globalThis[k];}pass();
+ console.log(`PASS: ${checks} security scenarios (sessions per device, atomic credit claims, retry after a failed attempt, refusals that say why, leases, daily cap in free and paid pools counting work that may have billed (abandoned draws included) from hourly counters, per-wallet failure budget per pool, expiry order, accounts and linking, wallet adoption, race-safe launch pool, single-use tokens, subscription checkout, API-verified activation, lazy monthly credits, renewal, grace, hold, cancellation, annual refresh, forgeries, dispute holds, replay, rates, CSRF, bounded streams, webhook HMAC, Turnstile in the studio). No external payments or model calls.`);
 }finally{await mf.dispose();}

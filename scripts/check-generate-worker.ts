@@ -7,7 +7,7 @@ import {anthropicMock} from './anthropic-mock.ts';
 
 /** Generation reliability end to end on the BUILT Worker (dist/server, with the compatibility date and flags it
  *  ships with), in Miniflare with a local D1. A visitor who leaves mid-draw, a retry with the same request ID,
- *  refusals that say why (still drawing, no credit, the daily limit per pool), Turnstile on free drawing and on
+ *  refusals that say why (still drawing, no credit, the daily limit per pool, which abandoned draws count toward), Turnstile on free drawing and on
  *  repository import, the GitHub import's URL forms, token and errors, and failures reported as what they are (an
  *  unreadable picture, TypeSafe down or hanging, the OpenAI account out of credit). Outbound fetches never leave
  *  the machine: OpenAI, TypeSafe, Turnstile's siteverify and GitHub are answered by the mocks below.
@@ -114,18 +114,23 @@ try{
    const long=await generate(me.cookie,{document:doc+'\n'+'x'.repeat(90000)});assert.equal(long.status,400);assert.match(long.body.error!,/This document is 90,\d{3} characters, and AI drawing reads up to 80,000/);
    record('document over 80,000 characters',{status:long.status,error:long.body.error});
   }finally{await w.dispose();}}
- // --- STU-3 / SEC-3 / OPS-3: the daily limit is per pool and counts only billed work --------------------------------
- {const w=await worker({GENERATION_DAILY_CAP_FREE:'2'});
+ // --- STU-3 / SEC-3 / OPS-3: the daily limit is per pool; a draw the visitor left keeps its place, an outage does not ---
+ {const w=await worker({GENERATION_DAILY_CAP_FREE:'3'});
   try{
-   mock=fastLuna;const filler=await wallet(w.db,0);
-   await w.db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES('bonus:fill',NULL,?,0,253402300799000,'bonus',?)").bind(filler.id,Date.now()).run();
-   const fill=(status:string,micros:number|null)=>w.db.prepare('INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at,cost_micros) VALUES(?,?,?,?,?,?,?)').bind(crypto.randomUUID(),filler.id,'bonus:fill',crypto.randomUUID(),status,Date.now(),micros).run();
-   for(let i=0;i<50;i++)await fill('failed',null);await fill('complete',4000);
-   const free=await wallet(w.db,2,'bonus'),ok=await generate(free.cookie,{document:doc});assert.equal(ok.body.error,undefined,'fifty abandoned attempts take no place in the pool');
+   const pool=async()=>(await w.db.prepare("SELECT COALESCE(SUM(count),0) AS n FROM limits WHERE key LIKE 'load:free:%'").first<{n:number}>())!.n;
+   // Two draws abandoned 1.5 s in: the credit comes back each time, but the call was made, so each keeps its place.
+   const leaver=await wallet(w.db,1,'bonus');mock=slowLuna(12000);
+   for(let i=0;i<2;i++){await generate(leaver.cookie,{document:doc},{leaveAfterMs:1500});const id=(await w.db.prepare("SELECT id FROM jobs WHERE wallet_id=? ORDER BY created_at DESC").bind(leaver.id).first<{id:string}>())!.id;assert.equal((await settled(w.db,id)).error,'cancelled');}
+   assert.equal(await balance(w.db,leaver.id),1,'the credit is back');assert.equal(await pool(),2,'two abandoned draws count toward the free pool');
+   // Two refused by the provider before any answer billed nothing, so they hand their places back.
+   mock=(_r,url)=>url.hostname==='api.openai.com'?Response.json({error:{code:'insufficient_quota',message:'You exceeded your current quota.'}},{status:429}):new Response('unexpected host',{status:599});
+   for(let i=0;i<2;i++)assert.equal((await generate(leaver.cookie,{document:doc})).body.code,'provider_account');
+   assert.equal(await pool(),2,'outages take no place');
+   mock=fastLuna;const free=await wallet(w.db,2,'bonus'),ok=await generate(free.cookie,{document:doc});assert.equal(ok.body.error,undefined,String(ok.body.error));
    const full=await generate(free.cookie,{document:doc});assert.equal(full.status,503);assert.equal(full.body.code,'daily_limit');assert.match(full.body.error!,/Free AI drawing has reached its safety limit/);
    assert.match(w.logs(),/generation_cap_reached[\s\S]*pool: 'free'/);
    const paying=await wallet(w.db,25,'subscription'),paid=await generate(paying.cookie,{document:doc});assert.equal(paid.body.error,undefined,'a paying customer still draws');
-   record('daily limit per pool (free cap 2)',{free:full.status,code:full.body.code,paid:paid.status});
+   record('daily limit per pool (free cap 3): abandoned draws count, outages do not',{abandoned:2,outages:2,drawn:1,free:full.status,code:full.body.code,paid:paid.status});
   }finally{await w.dispose();}}
  // --- STU-15 / SEC-7: Turnstile on free drawing ------------------------------------------------------------------------
  {const w=await worker();
@@ -138,7 +143,10 @@ try{
    assert.equal(count('challenges.cloudflare.com'),2);
    record('Turnstile on free drawing',{noToken:bare.status,wrongAction:wrong.status,solved:solved.status,remembered:later.status});
   }finally{await w.dispose();}
-  const off=await worker({TURNSTILE_SECRET_KEY:''});try{const me=await wallet(off.db,1);const r=await generate(me.cookie,{document:doc},{token:''});assert.equal(r.status,503,'without the secret generation stays off, as before');}finally{await off.dispose();}}
+  const off=await worker({TURNSTILE_SECRET_KEY:''});try{const me=await wallet(off.db,1);const r=await generate(me.cookie,{document:doc},{token:''});assert.equal(r.status,503,'without the secret generation stays off, as before');}finally{await off.dispose();}
+  // HUMAN_CHECK=off stops asking while the key stays set, for a studio that cannot show the widget.
+  const unasked=await worker({HUMAN_CHECK:'off'});try{mock=fastLuna;const me=await wallet(unasked.db,1,'bonus');const r=await generate(me.cookie,{document:doc},{token:''});assert.equal(r.body.error,undefined,String(r.body.error));assert.equal(count('challenges.cloudflare.com'),0);
+   record('HUMAN_CHECK=off',{status:r.status,siteverifyCalls:0});}finally{await unasked.dispose();}}
  // --- STU-10 / STU-14 / STU-16: failures reported as what they are -----------------------------------------------------
  {const w=await worker({TYPESAFE_API_KEY:'ts-key'});
   try{
@@ -200,6 +208,9 @@ try{
    assert.ok(calls.filter(c=>c.host==='raw.githubusercontent.com').every(c=>c.auth===null),'the token goes to api.github.com only');
    mock=github(request=>request.headers.get('authorization')?Response.json({message:'Bad credentials'},{status:401}):tree.clone());
    const revoked=await importing('github.com/octocat/Hello-World');assert.equal(revoked.status,200,'a rejected token is skipped, not fatal');assert.match(w.logs(),/github_token_rejected/);
+   // A renamed repository answers with its new address; a token already rejected is not sent there again.
+   mock=github((request,url)=>request.headers.get('authorization')?Response.json({message:'Bad credentials'},{status:401}):url.pathname.startsWith('/repos/octocat/Old/')?new Response(null,{status:301,headers:{location:'https://api.github.com/repositories/1/git/trees/HEAD?recursive=1'}}):tree.clone());
+   const renamed=await importing('github.com/octocat/Old');assert.equal(renamed.status,200,`a renamed repository imports after a rejected token: ${renamed.body.error}`);
    const reset=Math.floor(Date.now()/1000)+600;
    mock=github(()=>new Response('{"message":"API rate limit exceeded"}',{status:403,headers:{'x-ratelimit-remaining':'0','x-ratelimit-reset':String(reset)}}));
    const limited=await importing('github.com/octocat/Hello-World');assert.equal(limited.status,429);assert.match(limited.body.error!,/used up for about 10 minutes/);assert.match(w.logs(),/github_rate_limited/);
@@ -209,7 +220,7 @@ try{
    const gone=await importing('github.com/octocat/Nope');assert.equal(gone.status,404);assert.match(gone.body.error!,/Repository not found/);
    mock=github(()=>Response.json({message:'Repository access blocked'},{status:403}));
    const blocked=await importing('github.com/octocat/Blocked');assert.equal(blocked.status,403);assert.match(blocked.body.error!,/refused access/);
-   record('GitHub token, rate limits and refusals',{token:'api only',revoked:revoked.status,rateLimit:limited.status,secondary:secondary.status,notFound:gone.status,forbidden:blocked.status});
+   record('GitHub token, rate limits and refusals',{token:'api only',revoked:revoked.status,renamedAfterRejected:renamed.status,rateLimit:limited.status,secondary:secondary.status,notFound:gone.status,forbidden:blocked.status});
   }finally{await w.dispose();}}
 }finally{claude.close();for(const row of rows)console.log(JSON.stringify(row));}
-console.log(`PASS: ${rows.length} generation reliability scenarios end to end on the built Worker (a visitor leaving mid-draw, with and without the request signal; the retry after it; the same request while it draws and after; no credit; an over-long document; the daily limit per pool; Turnstile on free drawing; an unreadable picture; TypeSafe down and hanging; OpenAI out of credit; Claude out of credit with Luna answering; GitHub URL forms, token, rate limits and refusals).`);
+console.log(`PASS: ${rows.length} generation reliability scenarios end to end on the built Worker (a visitor leaving mid-draw, with and without the request signal; the retry after it; the same request while it draws and after; no credit; an over-long document; the daily limit per pool, counting abandoned draws and not outages; Turnstile on free drawing, and its off switch; an unreadable picture; TypeSafe down and hanging; OpenAI out of credit; Claude out of credit with Luna answering; GitHub URL forms, token (not resent to a renamed repository once rejected), rate limits and refusals).`);
