@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { publicProject, shareProblem } from '@/lib/studio/presentation';
 import { edgeRoutes } from '@/lib/architecture/render';
@@ -51,11 +51,29 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     const [network, setNetwork] = useState<Network>('x'), [edits, setEdits] = useState<Partial<Record<Network, string>>>({});
     const [storageWarning, setStorageWarning] = useState(false);
     const [card, setCard] = useState<{ fingerprint: string; blob: Blob; url: string } | null>(null);
+    const [routed, setRouted] = useState<{ fingerprint: string; routes: Record<string, string> } | null>(null);
+    // Signed in, publishing draws on the account's own budget; anyone else passes a Turnstile check first.
+    const [check, setCheck] = useState<{ siteKey: string; signedIn: boolean } | null>(null), [token, setToken] = useState(''), [checkFailed, setCheckFailed] = useState(false), [round, setRound] = useState(0), widget = useRef<HTMLDivElement>(null);
+    useEffect(() => { if (!open) return; let cancelled = false; void fetch('/api/me').then(r => r.json() as Promise<{ siteKey?: string; signedIn?: boolean }>).then(m => { if (!cancelled) setCheck({ siteKey: m.siteKey || '', signedIn: !!m.signedIn }); }, () => { if (!cancelled) setCheck({ siteKey: '', signedIn: false }); }); return () => { cancelled = true; }; }, [open]);
+    const needsCheck = !!check && !check.signedIn && !!check.siteKey;
     // The public snapshot is what every asset is drawn from, so nothing private reaches an image either.
     // The studio hands over a fresh object every render; key everything on the serialised snapshot
     // so a playing canvas does not keep restarting the card drawing.
     const fingerprint = JSON.stringify(publicProject(p)), clean = useMemo(() => JSON.parse(fingerprint) as Project, [fingerprint]), cardKey = fingerprint + (badge ? '' : '|no-badge');
     const empty = !p.architecture.nodes.length, title = p.architecture.title, live = shared?.fingerprint === fingerprint ? shared : null, tooBig = useMemo(() => shareProblem(clean), [clean]);
+    // One Turnstile widget while there is something to publish, invisible unless Cloudflare wants a click. Each token
+    // works once, so every attempt to publish starts a fresh round.
+    useEffect(() => {
+        if (!open || !needsCheck || live || !widget.current) return;
+        let stopped = false, id: string | undefined;
+        const element = widget.current, failed = () => { setToken(''); setCheckFailed(true); };
+        function mount() { if (!stopped && window.turnstile) id = window.turnstile.render(element, { sitekey: check!.siteKey, action: 'share', appearance: 'interaction-only', callback: (v: string) => { setToken(v); setCheckFailed(false); }, 'expired-callback': () => setToken(''), 'error-callback': failed }); }
+        let script = document.querySelector<HTMLScriptElement>('script[data-aa-turnstile]');
+        if (window.turnstile) mount();
+        else { if (!script) { script = document.createElement('script'); script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; script.async = true; script.dataset.aaTurnstile = 'true'; document.head.appendChild(script); } script.addEventListener('load', mount); script.addEventListener('error', failed); }
+        return () => { stopped = true; if (id && window.turnstile) window.turnstile.remove(id); script?.removeEventListener('load', mount); script?.removeEventListener('error', failed); setToken(''); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `live` matters only as present or not; `round` asks for a fresh token
+    }, [open, needsCheck, !!live, round, check?.siteKey]);
     // Re-read on open and after each publish or removal; the list lives in this browser only.
     const previous = useMemo<Shared[]>(() => { if (!open || typeof localStorage === 'undefined') return []; try {
         return JSON.parse(localStorage.getItem('aa-shared-diagrams') || '[]');
@@ -66,6 +84,8 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     useEffect(() => { if (open) track('open', network); }, [open, network]);
     // Draw the card once per diagram state while the dialog is open: it is the preview shown here,
     // the image copied or shared, and the og:image uploaded on publish.
+    // The route search runs once the dialog has settled, not inside the publish click (a large diagram takes a second).
+    useEffect(() => { if (!open || empty || routed?.fingerprint === fingerprint) return; const t = setTimeout(() => setRouted({ fingerprint, routes: edgeRoutes(clean.architecture, clean.positions) }), 400); return () => clearTimeout(t); }, [open, empty, fingerprint, clean, routed]);
     useEffect(() => {
         if (!open || empty || card?.fingerprint === cardKey) return;
         let cancelled = false;
@@ -81,7 +101,9 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
         const blob = await currentCard();
         const preview = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(Error('Preview could not be created.')); reader.readAsDataURL(blob); });
         // The routes this browser drew are sent with the copy, so the Worker can draw the page once without the route search.
-        const response = await fetch('/api/shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish: true, project: clean, routes: edgeRoutes(clean.architecture, clean.positions), preview }) });
+        const routes = routed?.fingerprint === fingerprint ? routed.routes : edgeRoutes(clean.architecture, clean.positions);
+        const response = await fetch('/api/shares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publish: true, project: clean, routes, preview, ...(needsCheck ? { token } : {}) }) });
+        if (needsCheck) setRound(r => r + 1);
         const data = await response.json() as {
             id: string;
             url: string;
@@ -241,7 +263,7 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     } }
     const info = NETWORKS.find(n => n.id === network)!, steps = tourEdges(clean).length;
     const publishLabel = network === 'x' ? (live ? 'Open X composer ↗' : 'Publish public copy & open X ↗') : network === 'linkedin' ? (live ? 'Open LinkedIn composer ↗' : 'Publish public copy & open LinkedIn ↗') : network === 'readme' ? (live ? 'Copy README snippet' : 'Publish public copy & copy README snippet') : (live ? 'Copy public link' : 'Publish public copy & copy link');
-    const markdown = live ? readmeMarkdown(title, `${live.url}/animated.svg`, live.url) : '';
+    const markdown = live ? readmeMarkdown(title, `${live.url}/animated.svg`, live.url) : '', waiting = !live && (!check || (needsCheck && !token));
     return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent onCloseAutoFocus={event=>{if(triggerRef?.current){event.preventDefault();triggerRef.current.focus();}}} className={`studio-share share-kit ${dark ? 'share-dark' : ''}`}><DialogTitle>Show what you built.</DialogTitle><DialogDescription>A post kit per network: the right image, a caption and the link. Readers open the link to play the animation.</DialogDescription>
     <div className="kit-tabs" role="tablist" aria-label="Where are you posting?">{NETWORKS.map(n => <button key={n.id} role="tab" id={`kit-tab-${n.id}`} aria-controls="kit-panel" aria-selected={network === n.id} tabIndex={network === n.id ? 0 : -1} onClick={() => { setNetwork(n.id); setMessage(''); }} onKeyDown={e => { const i = NETWORKS.findIndex(x => x.id === network), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); const next = NETWORKS[(i + d + NETWORKS.length) % NETWORKS.length]; setNetwork(next.id); document.getElementById(`kit-tab-${next.id}`)?.focus(); } }}>{n.name}</button>)}</div>
     <div className="kit-panel" role="tabpanel" id="kit-panel" aria-labelledby={`kit-tab-${network}`}>
@@ -258,8 +280,9 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
         {video ? <button disabled={busy || empty} onClick={() => void video.run(network, clean)}>{video.label}</button> : <button disabled title="MP4 and GIF export is on its way" className="kit-soon">Video · coming soon</button>}
     </div>
     {tooBig && !live && <p className="kit-note" role="note">{tooBig}</p>}
-    <p className="share-consent">{live ? 'This diagram has a public copy with its labels and descriptions; source documents and evidence were left out.' : 'Everything above stays on this device. The button below creates a public copy at a shareable link, with labels and descriptions; source documents and evidence are left out.'} Feeds cannot play the animation, so the link opens it.</p>
-    <div className="share-actions kit-publish"><button disabled={busy || empty || (!!tooBig && !live)} onClick={() => void publish()}>{publishLabel}</button></div>
+    <p className="share-consent">{live ? 'This diagram has a public copy with its labels and descriptions; source documents and evidence were left out.' : 'Everything above stays on this device. The button below creates a public copy at a shareable link, with labels and descriptions; source documents and evidence are left out.'}{check?.signedIn ? ' Copies you publish while signed in are linked to your account, never shown on the page, so we can act on reports.' : ''} Feeds cannot play the animation, so the link opens it.</p>
+    {needsCheck && !live && <div className="kit-check" ref={widget}>{checkFailed ? <small role="alert">The security check could not load. Reload the page, or sign in to publish without it.</small> : !token && <small>Checking this browser before publishing…</small>}</div>}
+    <div className="share-actions kit-publish"><button disabled={busy || empty || (!!tooBig && !live) || waiting} onClick={() => void publish()}>{publishLabel}</button></div>
     </div>
     {storageWarning && <p role="alert">Your browser could not save the removal key. Save the private removal key below before leaving.</p>}{busy && <p role="status">Preparing your diagram…</p>}{message && <p role="status">{message}</p>}{shared && <div className="share-result"><a href={shared.url} target="_blank" rel="noreferrer">View shared presentation ↗</a>{live && (network === 'x' || network === 'linkedin') && <a href={composerUrl(network, text, live.url)} target="_blank" rel="noreferrer" onClick={() => track('composer', network)}>Open {network === 'x' ? 'X' : 'LinkedIn'} composer ↗</a>}<button disabled={busy} onClick={() => void remove()}>Remove this public copy</button><button onClick={() => download(new Blob([JSON.stringify({ id: shared.id, token: shared.token })], { type: 'application/json' }), 'archie-anie-share-removal-key.json')}>Save private removal key</button><small>This copy stays public until removed. Other shared copies can be managed below on this device.</small></div>}{previous.length > 0 && <label className="share-manage">Manage shares on this device<select aria-label="Previously shared diagrams" value="" onChange={e => { const item = previous.find(s => s.id === e.target.value); if (item) {
         setShared({ ...item, fingerprint: '' });

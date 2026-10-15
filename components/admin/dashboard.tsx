@@ -139,37 +139,50 @@ function UserDrawer({id,onClose}:{id:string;onClose:()=>void}){
 const REASONS:Record<string,string>={phishing:'Phishing or scam',spam:'Spam',impersonation:'Impersonation',illegal:'Illegal or harmful',other:'Other'};
 const mb=(bytes:number)=>`${(bytes/1048576).toFixed(bytes<10485760?1:0)} MB`;
 
-/** Reported shares first, then a lookup and the newest shares. Taking one down deletes it everywhere at once. */
+/** Reported shares first, then a lookup and the newest shares. Taking one down deletes it everywhere at once; a sweep
+ *  takes down a whole spam wave (one account's shares, or anonymous ones from a recent window). */
+const WINDOWS=[[1,'the last hour'],[6,'the last 6 hours'],[24,'the last 24 hours'],[168,'the last 7 days']] as const;
+const sweepBody=(by:{account:string}|{hours:number})=>{const now=Date.now();return 'account' in by?{action:'sweep',account:by.account}:{action:'sweep',from:now-by.hours*3600000,to:now+60000};};
 function SharesTab(){
- const [q,setQ]=useState(''),[query,setQuery]=useState(''),[data,setData]=useState<Moderation|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[note,setNote]=useState('');
+ const [q,setQ]=useState(''),[query,setQuery]=useState(''),[data,setData]=useState<Moderation|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(''),[note,setNote]=useState(''),[hours,setHours]=useState(24);
  const load=useCallback(()=>{get<Moderation>(`/api/admin/shares?q=${encodeURIComponent(query)}`).then(d=>{setData(d);setError('');}).catch(e=>setError(e.message));},[query]);
  useEffect(()=>{const t=setTimeout(()=>setQuery(q),250);return()=>clearTimeout(t);},[q]);
  useEffect(()=>{const t=setTimeout(load,0);return()=>clearTimeout(t);},[load]);
- async function act(id:string,action:'remove'|'dismiss'){
-  if(action==='remove'&&!confirm('Take this share down? Its page, embed, README image and preview stop working for everyone. This cannot be undone.'))return;
+ async function act(id:string,action:'remove'|'dismiss',live=true){
+  // A share its owner already removed only has reports left to close: nothing to confirm.
+  if(action==='remove'&&live&&!confirm('Take this share down? Its page, embed, README image and preview stop working for everyone. This cannot be undone.'))return;
   setBusy(id);setNote('');
   try{const r=await fetch('/api/admin/shares',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action})}),d=await r.json() as {error?:string;removed?:boolean;closed?:number};if(!r.ok)throw new Error(d.error||'That did not work. Please try again.');
    setNote(action==='dismiss'?`${d.closed} ${d.closed===1?'report':'reports'} dismissed.`:d.removed?`Share ${id.slice(0,8)} taken down.`:`Share ${id.slice(0,8)} was already gone; its reports are closed.`);load();}
   catch(e){setNote((e as Error).message);}finally{setBusy('');}
  }
+ /** Repeats while the server says there may be more (it takes 200 a call), so one click clears the whole wave. */
+ async function sweep(by:{account:string}|{hours:number},what:string){
+  if(!confirm(`Take down ${what}? Their pages, embeds, README images and previews stop working for everyone. This cannot be undone.`))return;
+  setBusy('account' in by?by.account:'window');setNote('');
+  const body=sweepBody(by);let removed=0,closed=0;
+  try{for(let round=0;round<50;round++){const r=await fetch('/api/admin/shares',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json() as {error?:string;removed?:number;closed?:number;more?:boolean};if(!r.ok)throw new Error(d.error||'That did not work. Please try again.');removed+=d.removed||0;closed+=d.closed||0;if(!d.more)break;}
+   setNote(`${n(removed)} ${removed===1?'share':'shares'} taken down${closed?`; ${n(closed)} ${closed===1?'report':'reports'} closed`:''}.`);load();}
+  catch(e){setNote(`${(e as Error).message}${removed?` ${n(removed)} taken down before it stopped.`:''}`);}finally{setBusy('');}
+ }
  type Share=Moderation['recent'][number];
  const who=(s:Share)=>s.account_id?<span>{s.name||s.email||'Account'}{s.email&&s.name?<small className="adm-muted"> · {s.email}</small>:null}</span>:<span className="adm-muted">Anonymous</span>;
- const actions=(id:string,live:boolean,reported=false)=><div className="adm-toolbar">{live&&<a className="adm-button adm-link" href={`/s/${id}`} target="_blank" rel="noreferrer">Open ↗</a>}<button className="adm-button adm-danger" disabled={busy===id} onClick={()=>void act(id,'remove')}>{live?'Take down':'Close reports'}</button>{reported&&live&&<button className="adm-button" disabled={busy===id} onClick={()=>void act(id,'dismiss')}>Dismiss</button>}</div>;
+ const actions=(id:string,live:boolean,reported=false,account:string|null=null)=><div className="adm-toolbar">{live&&<a className="adm-button adm-link" href={`/s/${id}`} target="_blank" rel="noreferrer">Open ↗</a>}<button className="adm-button adm-danger" disabled={busy===id} onClick={()=>void act(id,'remove',live)}>{live?'Take down':'Close reports'}</button>{reported&&live&&<button className="adm-button" disabled={busy===id} onClick={()=>void act(id,'dismiss')}>Dismiss</button>}{account&&<button className="adm-button adm-danger" disabled={busy===account} onClick={()=>void sweep({account},'every share this account has published')}>All by this account</button>}</div>;
  return <div className="adm-grid-2">
   {note&&<p className="adm-note adm-span-2" role="status">{note}</p>}
   {error&&<p className="adm-error adm-span-2" role="alert">{error}</p>}
-  <Card title="Reported shares" sub={data?`${n(data.reported.length)} with open reports · ${n(data.totals.shares)} live shares · ${mb(data.totals.bytes)} stored`:'Loading…'} className="adm-span-2">
+  <Card title="Reported shares" sub={data?`${n(data.waiting)} with open reports · ${n(data.totals.shares)} live shares · ${mb(data.totals.bytes)} stored`:'Loading…'} className="adm-span-2">
    {data?.reported.length?<div className="adm-table-wrap"><table className="adm-table"><thead><tr><th>Share</th><th className="num">Reports</th><th>Why</th><th>What reporters said</th><th>Latest</th><th/></tr></thead><tbody>{data.reported.map(r=><tr key={r.id}>
     <td><strong>{r.share?.title||'Already removed'}</strong><br/><code className="adm-muted">{r.id.slice(0,12)}…</code>{r.share?<><br/>{who(r.share)}</>:null}</td><td className="num">{n(r.count)}</td>
     <td>{r.reasons.map(x=><span key={x} className="adm-chip"><Flag size={11} aria-hidden="true"/>{REASONS[x]||x}</span>)}</td>
     <td>{r.reports.filter(x=>x.detail).map((x,i)=><p key={i} className="adm-quote">“{x.detail}”</p>)}{r.reports.every(x=>!x.detail)?<span className="adm-muted">No detail</span>:null}</td>
-    <td>{ago(r.latest)}</td><td>{actions(r.id,!!r.share,true)}</td></tr>)}</tbody></table></div>:<p className="adm-empty">{data?'No open reports.':'Loading…'}</p>}
+    <td>{ago(r.latest)}</td><td>{actions(r.id,!!r.share,true,r.share?.account_id)}</td></tr>)}</tbody></table></div>:<p className="adm-empty">{data?'No open reports.':'Loading…'}</p>}
   </Card>
   <Card title="Find a share" sub="Paste a share link or its id" className="adm-span-2" action={<label className="adm-search"><Search size={15} aria-hidden="true"/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="https://archieanie.app/s/…" aria-label="Find a share by link or id"/></label>}>
-   {data?.query?data.found?<table className="adm-table adm-compact"><tbody><tr><td><strong>{data.found.title}</strong><br/><code className="adm-muted">{data.found.id}</code></td><td>{who(data.found)}</td><td>{date(data.found.created_at)}</td><td>{data.found.badge?'With credit':'No credit (paid)'}</td><td className="num">{mb(data.found.bytes)}</td><td>{actions(data.found.id,true)}</td></tr></tbody></table>:<p className="adm-empty">No live share with that id.</p>:<p className="adm-empty">Reports by email or from a platform name a link; paste it here to take the share down.</p>}
+   {data?.query?data.found?<table className="adm-table adm-compact"><tbody><tr><td><strong>{data.found.title}</strong><br/><code className="adm-muted">{data.found.id}</code></td><td>{who(data.found)}</td><td>{date(data.found.created_at)}</td><td>{data.found.badge?'With credit':'No credit (paid)'}</td><td className="num">{mb(data.found.bytes)}</td><td>{actions(data.found.id,true,false,data.found.account_id)}</td></tr></tbody></table>:<p className="adm-empty">No live share with that id.</p>:<p className="adm-empty">Reports by email or from a platform name a link; paste it here to take the share down.</p>}
   </Card>
-  <Card title="Newest shares" sub="The latest 25 public copies" className="adm-span-2">
-   {data?.recent.length?<div className="adm-table-wrap"><table className="adm-table adm-compact"><thead><tr><th>Share</th><th>Published by</th><th>When</th><th>Credit</th><th className="num">Size</th><th/></tr></thead><tbody>{data.recent.map(s=><tr key={s.id}><td><strong>{s.title||'Untitled'}</strong><br/><code className="adm-muted">{s.id.slice(0,12)}…</code></td><td>{who(s)}</td><td>{ago(s.created_at)}</td><td>{s.badge?'Yes':'No'}</td><td className="num">{mb(s.bytes)}</td><td>{actions(s.id,true)}</td></tr>)}</tbody></table></div>:<p className="adm-empty">{data?'Nothing shared yet.':'Loading…'}</p>}
+  <Card title="Newest shares" sub="The latest 25 public copies" className="adm-span-2" action={<div className="adm-toolbar"><select className="adm-select" aria-label="Window for taking down anonymous shares" value={hours} onChange={e=>setHours(Number(e.target.value))}>{WINDOWS.map(([h,l])=><option key={h} value={h}>{l[0].toUpperCase()+l.slice(1)}</option>)}</select><button className="adm-button adm-danger" disabled={busy==='window'} onClick={()=>void sweep({hours},`every anonymous share published in ${WINDOWS.find(w=>w[0]===hours)![1]}`)}>Take down anonymous</button></div>}>
+   {data?.recent.length?<div className="adm-table-wrap"><table className="adm-table adm-compact"><thead><tr><th>Share</th><th>Published by</th><th>When</th><th>Credit</th><th className="num">Size</th><th/></tr></thead><tbody>{data.recent.map(s=><tr key={s.id}><td><strong>{s.title||'Untitled'}</strong><br/><code className="adm-muted">{s.id.slice(0,12)}…</code></td><td>{who(s)}</td><td>{ago(s.created_at)}</td><td>{s.badge?'Yes':'No'}</td><td className="num">{mb(s.bytes)}</td><td>{actions(s.id,true,false,s.account_id)}</td></tr>)}</tbody></table></div>:<p className="adm-empty">{data?'Nothing shared yet.':'Loading…'}</p>}
   </Card>
  </div>;
 }

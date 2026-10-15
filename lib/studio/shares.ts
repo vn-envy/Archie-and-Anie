@@ -1,10 +1,9 @@
 import { env } from 'cloudflare:workers';
-import { database, setting, ipLimit, rateLimit } from '../commerce/runtime';
+import { database, setting, ipLimit, rateLimit, challenge } from '../commerce/runtime';
 import { HttpError, bodyJson, sameOrigin, randomToken, hash } from '../security/http';
 import { walletFor, planFor } from '../commerce/ledger';
 import { accountForWallet } from '../commerce/accounts';
 import { tiers } from '../commerce/offer';
-import { edgeRoutes } from '../architecture/render';
 import { parseProject, type Project } from './project';
 import { publicProject, presentationSvg, renderPresentation, renderStill, shareProblem, routesFor } from './presentation';
 import { readmeSvg } from './readme-svg';
@@ -15,10 +14,12 @@ export const RENDER_VERSION = 1;
 export type Artifact = 'page' | 'embed' | 'readme';
 const FILES: Record<Artifact, string> = { page: 'page.html', embed: 'embed.html', readme: 'animated.svg' };
 const file = (id: string, kind: Artifact, version = RENDER_VERSION) => `shares/${id}/r${version}/${FILES[kind]}`;
-/** Ceilings for anonymous publishing (OPS-6): per network per hour and per day, everyone per day, and everything
- *  stored at once. The totals are settings so the owner can raise them without a release. */
-const CAPS = { hour: 8, day: 20, everyone: 1000 };
-const totalsCap = () => ({ shares: Number(setting('SHARE_MAX_COUNT')) || 20000, bytes: (Number(setting('SHARE_MAX_MB')) || 4096) * 1048576 });
+/** Publishing ceilings (OPS-6): per network per hour for everyone; per account per day once signed in; per network
+ *  per day and across all anonymous publishing per day otherwise; and everything stored at once. The totals are
+ *  settings so the owner can raise them without a release; signed-in publishing keeps a quarter more room than
+ *  anonymous, so an anonymous spam wave that fills the store never locks out people who signed in. */
+const CAPS = { hour: 8, day: 20, account: 30, everyone: 1000 };
+const totalsCap = (room: number) => ({ shares: (Number(setting('SHARE_MAX_COUNT')) || 20000) * room, bytes: (Number(setting('SHARE_MAX_MB')) || 4096) * 1048576 * room });
 /** The plan behind the publishing browser decides the credit: Latte and Affogato shares carry none. */
 async function publisher(db: D1Database, request: Request) {
     try { const wallet = await walletFor(db, request), [account, plan] = await Promise.all([accountForWallet(db, wallet.id), planFor(db, wallet.id)]); return { account: account?.id ?? null, badge: tiers[plan.tier].badge }; }
@@ -47,11 +48,10 @@ const keepSource = (id: string, project: Project, routes: Record<string, string>
 function base64Bytes(b64: string) { const s = atob(b64), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
 export async function publishShare(request: Request) {
     sameOrigin(request, setting('SITE_ORIGIN'));
-    // Per network (an IPv6 /64 counts once), then across everyone, so no script can fill D1 or the bucket.
+    // Per network (an IPv6 /64 counts once) before anything is read. Every other ceiling waits until the request is a
+    // valid share, so junk can only ever use up its own network's hour.
     await ipLimit(request, 'share', CAPS.hour, 3600);
-    await ipLimit(request, 'share-day', CAPS.day, 86400);
     const db = database();
-    await rateLimit(db, 'share-everyone', CAPS.everyone, 86400);
     if (!env.BUCKET)
         throw new HttpError(503, 'Sharing is not connected yet. You can still download your animation.');
     const body = await bodyJson(request, 1400000);
@@ -106,10 +106,20 @@ export async function publishShare(request: Request) {
     }
     if (!imageData || !ended)
         throw new HttpError(400, 'Incomplete PNG preview.');
-    const totals = await db.prepare('SELECT shares, bytes FROM share_totals WHERE id = 1').first<{ shares: number; bytes: number }>(), cap = totalsCap();
+    // Signed in: the account's own daily budget, outside the anonymous pool. Anonymous: a Turnstile check, then the
+    // network's day and the ceiling across all anonymous publishing, so only verified, valid shares count.
+    const who = await publisher(db, request);
+    if (who.account)
+        await rateLimit(db, `share-account:${who.account}`, CAPS.account, 86400);
+    else {
+        await challenge(request, body.token, 'share');
+        await ipLimit(request, 'share-day', CAPS.day, 86400);
+        await rateLimit(db, 'share-everyone', CAPS.everyone, 86400);
+    }
+    const totals = await db.prepare('SELECT shares, bytes FROM share_totals WHERE id = 1').first<{ shares: number; bytes: number }>(), cap = totalsCap(who.account ? 1.25 : 1);
     if (totals && (totals.shares >= cap.shares || totals.bytes >= cap.bytes))
         throw new HttpError(503, 'Public sharing is paused for now. You can still download your animation.');
-    const who = await publisher(db, request), id = randomToken().slice(0, 32), token = randomToken(), now = Date.now();
+    const id = randomToken().slice(0, 32), token = randomToken(), now = Date.now();
     const origin = setting('SITE_ORIGIN') || new URL(request.url).origin, c: Context = { id, origin, badge: who.badge, routes };
     // Drawn here, once, from one diagram render: the page and the embed. The README image waits for its first request.
     const svg = presentationSvg(p, routes), [page, embed] = await Promise.all([draw(p, 'page', c, svg), draw(p, 'embed', c, svg)]);
@@ -134,8 +144,8 @@ export async function readShare(id: string) { if (!/^[a-f0-9]{32}$/.test(id))
     badge: number;
     fresh: number;
 }>(); }
-/** The public project and its edge routes: from R2 for shares published since 0008 (and old ones already drawn
- *  once), else the project column of an older share, which has no routes yet. */
+/** The public project and its edge routes: from R2 for shares published since 0009 (and older ones whose routes were
+ *  backfilled), else the project column of an older share, which has no routes yet. */
 export async function shareSource(id: string, fresh: boolean): Promise<{ project: Project; routes?: Record<string, string> } | null> {
     const stored = await env.BUCKET?.get(`shares/${id}/source.json`);
     if (stored) { const s = await stored.json<{ project: unknown; routes: unknown }>(), project = parseProject(JSON.stringify(s.project)); return { project, routes: routesFor(project, s.routes) ?? undefined }; }
@@ -146,7 +156,7 @@ export async function shareSource(id: string, fresh: boolean): Promise<{ project
 /** Headers for a stored share page: its inline script is allowed by hash, nothing is fetched, `frame` says who may frame it. */
 export const shareHeaders = (script: string, frame: string) => ({ 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': `default-src 'none'; script-src ${script || "'none'"}; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors ${frame}` });
 /** A share's page, embed or README image, from R2 when it was drawn for this renderer and origin. Otherwise it is
- *  drawn now and kept: shares published before render caching backfill on their first view. null: not published. */
+ *  drawn now, from the stored routes, and kept. null: not published. */
 export async function shareArtifact(id: string, kind: Artifact, origin: string): Promise<{ body: ReadableStream | string; script: string; cached: boolean; still: boolean } | null> {
     const [row, stored] = await Promise.all([readShare(id), /^[a-f0-9]{32}$/.test(id) ? env.BUCKET?.get(file(id, kind)) : null]);
     if (!row) { await stored?.body.cancel(); return null; }
@@ -154,20 +164,19 @@ export async function shareArtifact(id: string, kind: Artifact, origin: string):
     await stored?.body.cancel();
     const source = await shareSource(id, !!row.fresh);
     if (!source) return null;
-    // An old share over today's caps could route for seconds (the audit's 100-component share pinned the runtime
-    // for minutes): it gets a still page, never a route search. Within the caps it is routed once, here, and the
-    // routes are kept beside it so its other renders, and any later renderer version, never route again.
-    const still = !source.routes && shareProblem(source.project) !== '';
+    // The Worker never runs the route search: even a 15-component diagram can take 400 ms of CPU (the audit's
+    // 100-component share pinned the runtime for minutes). A share published before routes were stored gets a still
+    // page until scripts/backfill-share-routes.ts stores its routes; that script also clears the stored still.
+    const still = !source.routes;
     if (still && kind === 'readme') return { body: '', script: '', cached: false, still };
-    let routes = source.routes;
-    if (!routes && !still) { routes = edgeRoutes(source.project.architecture, source.project.positions); await keepSource(id, source.project, routes).catch(() => console.warn('Share routes could not be stored.')); }
-    const d = await draw(source.project, kind, { id, origin, badge: !!row.badge, routes }, undefined, still);
+    const d = await draw(source.project, kind, { id, origin, badge: !!row.badge, routes: source.routes }, undefined, still);
     await store(id, kind, origin, d, still).catch(() => console.warn('Share render could not be stored; it will be drawn again.'));
+    // Taken down while this was drawn: what was just stored must not outlive the row.
+    if (!await readShare(id)) { await removeFiles(id).catch(() => { }); return null; }
     return { body: d.body, script: d.script, cached: false, still };
 }
-async function removeFiles(id: string) {
-    await env.BUCKET?.delete([`shares/${id}.png`, `shares/${id}/source.json`, ...Array.from({ length: RENDER_VERSION }, (_, v) => (Object.keys(FILES) as Artifact[]).map(k => file(id, k, v + 1))).flat()]);
-}
+const fileKeys = (id: string) => [`shares/${id}.png`, `shares/${id}/source.json`, ...Array.from({ length: RENDER_VERSION }, (_, v) => (Object.keys(FILES) as Artifact[]).map(k => file(id, k, v + 1))).flat()];
+async function removeFiles(id: string) { await env.BUCKET?.delete(fileKeys(id)); }
 /** Takes a share down: the row first (with its part of the totals), so every route 404s at once, then its files. */
 export async function removeShare(id: string, ownerHash?: string) {
     if (!/^[a-f0-9]{32}$/.test(id)) return false;
@@ -183,22 +192,40 @@ export async function removeShare(id: string, ownerHash?: string) {
     }
     return !!row;
 }
-export async function revokeShare(request: Request, id: string) { sameOrigin(request, setting('SITE_ORIGIN')); await ipLimit(request, 'share-delete', 30); const b = await bodyJson(request); if (typeof b.token !== 'string' || !/^[a-f0-9]{64}$/.test(b.token) || !/^[a-f0-9]{32}$/.test(id))
+/** Takes down a spam wave in one action: every share one account published, or every anonymous share published in a
+ *  time window. At most `limit` per call (R2 deletes go 1000 keys at a time); `more` says there may be others. */
+export async function removeShares(by: { account: string } | { from: number; to: number }, limit = 200) {
+    const db = database(), account = 'account' in by;
+    const gone = (await db.prepare(`DELETE FROM diagram_shares WHERE id IN (SELECT id FROM diagram_shares WHERE ${account ? 'account_id = ?' : 'account_id IS NULL AND created_at >= ? AND created_at < ?'} LIMIT ?) RETURNING id, bytes`).bind(...(account ? [by.account] : [by.from, by.to]), limit).all<{ id: string; bytes: number }>()).results;
+    if (gone.length) await db.prepare('UPDATE share_totals SET shares = MAX(0, shares - ?), bytes = MAX(0, bytes - ?) WHERE id = 1').bind(gone.length, gone.reduce((n, r) => n + r.bytes, 0)).run();
+    const keys = gone.flatMap(r => fileKeys(r.id));
+    try {
+        for (let i = 0; i < keys.length; i += 1000)
+            await env.BUCKET?.delete(keys.slice(i, i + 1000));
+    }
+    catch {
+        console.warn('Shared files cleanup failed after removal.');
+    }
+    return { ids: gone.map(r => r.id), more: gone.length === limit };
+}
+export async function revokeShare(request: Request, id: string) { sameOrigin(request, setting('SITE_ORIGIN')); await ipLimit(request, 'share-delete', 30); const b = await bodyJson(request); if (typeof b?.token !== 'string' || !/^[a-f0-9]{64}$/.test(b.token) || !/^[a-f0-9]{32}$/.test(id))
     throw new HttpError(403, 'This device does not have the removal key.'); if (!await removeShare(id, await hash(b.token)) && await readShare(id))
     throw new HttpError(403, 'The removal key is invalid.'); }
 /** Report reasons, a closed set; free text goes in `detail`, at most 500 characters. */
 export const REPORT_REASONS = ['phishing', 'spam', 'impersonation', 'illegal', 'other'] as const;
+/** Open reports kept per share: enough to put it at the top of the queue. Further reports while those are open are
+ *  accepted and dropped, so a flood against one share can neither bury the others nor fill the table, and there is
+ *  no ceiling across everyone for anybody to use up. */
+export const OPEN_REPORTS = 10;
 export async function reportShare(request: Request, id: string) {
     sameOrigin(request, setting('SITE_ORIGIN'));
     await ipLimit(request, 'share-report', 5, 3600);
-    const db = database();
-    await rateLimit(db, 'share-report-everyone', 500, 86400);
     const b = await bodyJson(request, 4096);
-    if (!REPORT_REASONS.includes(b.reason as (typeof REPORT_REASONS)[number]) || (b.detail !== undefined && typeof b.detail !== 'string'))
+    if (!b || typeof b !== 'object' || !REPORT_REASONS.includes(b.reason as (typeof REPORT_REASONS)[number]) || (b.detail !== undefined && typeof b.detail !== 'string'))
         throw new HttpError(400, 'Choose what is wrong with this diagram.');
     if (!await readShare(id))
         throw new HttpError(404, 'This shared diagram is no longer available.');
     // Control characters out, length capped: the admin list shows it as plain text.
     const detail = String(b.detail || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 500);
-    await db.prepare("INSERT INTO share_reports (id, share_id, reason, detail, status, created_at) VALUES (?, ?, ?, ?, 'open', ?)").bind(crypto.randomUUID(), id, b.reason, detail, Date.now()).run();
+    await database().prepare("INSERT INTO share_reports (id, share_id, reason, detail, status, created_at) SELECT ?, ?, ?, ?, 'open', ? WHERE (SELECT COUNT(*) FROM share_reports WHERE share_id = ? AND status = 'open') < ?").bind(crypto.randomUUID(), id, b.reason, detail, Date.now(), id, OPEN_REPORTS).run();
 }

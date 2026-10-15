@@ -4,7 +4,7 @@ import {Miniflare} from 'miniflare';
 import {createWallet,createSession,walletCookie} from '../lib/commerce/ledger.ts';
 import {isAdmin,requireAdmin} from '../lib/admin/auth.ts';
 import {overview,users,user,integrations,workerAnalytics} from '../lib/admin/data.ts';
-import {moderation,resolveReports} from '../lib/admin/shares.ts';
+import {moderation,resolveReports,resolveMany} from '../lib/admin/shares.ts';
 import {visitorFrom,recordVisit,touchAccount,deviceOf,browserOf,osOf} from '../lib/telemetry/visitor.ts';
 
 /** The admin dashboard: who may see it, what it counts, and what telemetry captures (and does not).
@@ -100,7 +100,7 @@ try{
  const report=(share,reason,detail,ago)=>db.prepare("INSERT INTO share_reports(id,share_id,reason,detail,status,created_at) VALUES(?,?,?,?,'open',?)").bind(crypto.randomUUID(),share,reason,detail,now-ago).run();
  await report(sid(1),'phishing','Fake bank login <script>',3000);await report(sid(1),'phishing','',2000);await report(sid(1),'spam','',1000);await report(sid(2),'other','Looks fine?',500);await report(sid(9),'spam','',100);
  const m=await moderation(db,'');
- assert.deepEqual(m.reported.map(r=>[r.id,r.count]),[[sid(1),3],[sid(9),1],[sid(2),1]],'most reported first, then most recent');
+ assert.deepEqual(m.reported.map(r=>[r.id,r.count]),[[sid(1),3],[sid(9),1],[sid(2),1]],'most reported first, then most recent');assert.equal(m.waiting,3);
  assert.deepEqual(m.reported[0].reasons.sort(),['phishing','spam']);assert.equal(m.reported[0].share.email,'ada@example.com','the publisher is shown when signed in');
  assert.equal(m.reported[0].reports[2].detail,'Fake bank login <script>','reporter text is returned as text, for React to escape');
  assert.equal(m.reported[1].share,null,'a share its owner already removed still lists its reports');
@@ -109,6 +109,14 @@ try{
  assert.equal(await resolveReports(db,sid(1),'removed',now),3);assert.equal(await resolveReports(db,sid(1),'removed',now),0,'already closed');
  assert.deepEqual((await moderation(db,'')).reported.map(r=>r.id),[sid(9),sid(2)]);
  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM share_reports WHERE status='removed' AND resolved_at=?").bind(now).first()).n,3,'reports are kept as the record of a takedown');pass();
+ // Grouped in SQL: a flood of reports on many shares cannot push the most reported one out of view, and a sweep
+ // closes the reports of every share it took down in one statement (more ids than D1 binds at once).
+ for(let i=0;i<60;i++)await report(`f${String(i).padStart(31,'0')}`,'spam','',10);
+ for(let i=0;i<4;i++)await report(sid(2),'phishing','',20+i);
+ const flooded=await moderation(db,'');
+ assert.equal(flooded.reported.length,50);assert.equal(flooded.waiting,62);assert.deepEqual([flooded.reported[0].id,flooded.reported[0].count,flooded.reported[0].reports.length],[sid(2),5,5]);
+ assert.equal(await resolveMany(db,[...Array.from({length:60},(_,i)=>`f${String(i).padStart(31,'0')}`),sid(9)],'removed',now),61);assert.equal(await resolveMany(db,[],'removed'),0);
+ assert.deepEqual((await moderation(db,'')).reported.map(r=>r.id),[sid(2)]);pass();
  const fixture=process.argv.indexOf('--fixture');
  if(fixture>0)await writeFile(process.argv[fixture+1],JSON.stringify({overview:{...o,cloudflare:{connected:false},integrations:status,viewer:{name:'Owner',email:'owner@example.com'}},users:list,detail}));
  console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status, share moderation).`);

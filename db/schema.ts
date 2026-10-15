@@ -42,7 +42,7 @@ export const paymentHolds=sqliteTable('payment_holds',{
  paymentId:text('payment_id').primaryKey(),reason:text('reason').notNull(),createdAt:integer('created_at').notNull(),
 });
 // Published only on an explicit Share action; source excerpts are stripped before storage. `project` is empty for
-// shares made since 0008: their project and renders live in R2 under shares/<id>/.
+// shares made since 0009: their project and renders live in R2 under shares/<id>/.
 export const diagramShares=sqliteTable('diagram_shares',{
  id:text('id').primaryKey(),project:text('project').notNull(),ownerHash:text('owner_hash').notNull(),createdAt:integer('created_at').notNull(),
  title:text('title').notNull().default(''),accountId:text('account_id'),badge:integer('badge').notNull().default(1),bytes:integer('bytes').notNull().default(0),

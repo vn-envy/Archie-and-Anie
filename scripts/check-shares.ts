@@ -6,13 +6,19 @@ import { project } from '../lib/studio/project';
 import { sample } from '../lib/architecture/sample';
 import { edgeRoutes } from '../lib/architecture/render';
 /** Sharing end to end on a local Worker: publication, the stored render every view is served from, privacy, embeds,
- *  oEmbed, the README image, rate limits per IPv6 /64, reports, admin takedown and the branded 404, and the credit
- *  per plan. Usage: node --import tsx scripts/check-shares.ts http://127.0.0.1:8787 [--state .wrangler/state]
- *  With --state (the runtime's --persist-to directory, started with --var ADMIN_EMAILS:admin@example.test), it also
- *  seeds a Latte account and an admin to check the credit per plan and the takedown. */
-const base = process.argv[2] || 'http://localhost:5189', state = process.argv.includes('--state') ? process.argv[process.argv.indexOf('--state') + 1] : '';
+ *  oEmbed, the README image, rate limits per IPv6 /64, reports, owner removal, admin takedown and sweeps, the branded
+ *  404, the credit per plan, shares from before 0009 (a still page until scripts/backfill-share-routes.ts stores their
+ *  routes) and the sound switch. Usage:
+ *    node --import tsx scripts/check-shares.ts http://127.0.0.1:8787 --state .wrangler/state [--sound licensed]
+ *  --state is the runtime's --persist-to directory (start it with --var ADMIN_EMAILS:admin@example.test). It is
+ *  required: anonymous publishing needs a Turnstile check a local runtime cannot pass, so the shares here are
+ *  published by accounts seeded through wrangler (Espresso, Latte and an admin). --sound licensed: the runtime was
+ *  started with --var SOUND_SOURCE:licensed, so the sprite must be served; otherwise it must answer 404. */
+const base = process.argv[2] || 'http://localhost:5189', state = process.argv.includes('--state') ? process.argv[process.argv.indexOf('--state') + 1] : '', licensed = process.argv[process.argv.indexOf('--sound') + 1] === 'licensed' && process.argv.includes('--sound');
 if (!['localhost', '127.0.0.1'].includes(new URL(base).hostname))
     throw Error('This test is restricted to a local Worker.');
+if (!state)
+    throw Error('Pass --state <the runtime\'s --persist-to directory>: shares are published by seeded accounts.');
 let count = 0;
 const pass = () => count++;
 const crc = (b: Buffer) => { let c = 0xffffffff; for (const n of b) {
@@ -41,12 +47,17 @@ const ip = `198.51.${randomBytes(1)[0]}.${randomBytes(1)[0]}`;
 // ("worker restarted mid-request") and never retries POSTs itself; that is the dev proxy, not the
 // Worker, so retry exactly that response once.
 const send = async (path: string, data: unknown, o: { origin?: string; ip?: string; cookie?: string; method?: string } = {}): Promise<Response> => { for (let attempt = 0;; attempt++) { await new Promise(r => setTimeout(r, 300)); const r = await fetch(base + path, { method: o.method || 'POST', headers: { 'Content-Type': 'application/json', origin: o.origin || base, connection: 'close', 'cf-connecting-ip': o.ip || ip, ...(o.cookie ? { cookie: `aa-wallet-local=${o.cookie}` } : {}) }, body: JSON.stringify(data) }); const text = await r.text(); if (r.status === 503 && text.includes('restarted mid-request') && !attempt) continue; return new Response(text, { status: r.status, headers: r.headers }); } };
-const post = (data: unknown, origin = base, cookie?: string) => send('/api/shares', data, { origin, cookie });
+const post = (data: unknown, origin = base, cookie?: string, from?: string) => send('/api/shares', data, { origin, cookie, ip: from });
 // Seeding through wrangler takes seconds, long enough for the dev proxy to drop an idle pooled socket: retry once.
 const get = (url: string, init?: RequestInit) => fetch(url, init).catch(() => fetch(url, init));
 const sha = (s: string) => createHash('sha256').update(s).digest();
 /** The CSP must allow exactly the page's one inline script, by hash. */
 const scriptAllowed = (html: string, csp: string) => { const at = html.indexOf('<script>'), script = html.slice(at + 8, html.indexOf('</script>', at)); return csp.includes(`'sha256-${sha(script).toString('base64')}'`); };
+const wrangler = (sql: string) => { const r = spawnSync(process.execPath, ['./node_modules/wrangler/bin/wrangler.js', 'd1', 'execute', 'DB', '--local', '--persist-to', state, '--config', 'dist/server/wrangler.json', '--json', '--command', sql], { encoding: 'utf8' }); if (r.status !== 0) throw Error(r.stderr || r.stdout); return JSON.parse(r.stdout)[0].results as Record<string, unknown>[]; };
+// Accounts signed in by session cookie (only the token's hash is stored). An address the runtime treats specially (the
+// admin) is given up by an earlier run's account first, since emails are unique.
+const seed = (email: string, tier: string | null) => { const token = randomBytes(32).toString('hex'), wallet = crypto.randomUUID(), account = crypto.randomUUID(), now = Date.now(); wrangler(`UPDATE accounts SET email = NULL WHERE email = '${email}'; INSERT INTO wallets(id,session_hash,recovery_hash,session_expires,created_at) VALUES('${wallet}','${sha(token).toString('hex')}','${randomBytes(32).toString('hex')}',${now + 86400000},${now}); INSERT INTO accounts(id,wallet_id,email,name,bonus,created_at) VALUES('${account}','${wallet}','${email}','Seeded',0,${now})${tier ? `; INSERT INTO subscriptions(id,account_id,customer_id,product_id,tier,interval,status,anchor,paid_until,updated_at) VALUES('sub_${randomBytes(6).toString('hex')}','${account}','cus_x','p','${tier}','month','active',${now - 86400000},${now + 20 * 86400000},${now})` : ''}`); return { token, account }; };
+const elsewhere = () => `192.0.2.${randomBytes(1)[0]}`;
 assert.equal((await post(body, 'https://other.test')).status, 403);
 pass();
 const invalid = await post(null);
@@ -68,7 +79,15 @@ const tooBig = await post({ ...body, project: big, routes: Object.fromEntries(bi
 assert.equal(tooBig.status, 413);
 assert.match(await tooBig.text(), /up to 30 components/);
 pass();
-const published = await post(body);
+// Anonymous publishing needs a Turnstile token; junk never reaches the pool across everyone.
+const everyone = () => Number(wrangler("SELECT COALESCE(SUM(count), 0) AS n FROM limits WHERE substr(key, 1, 15) = 'share-everyone:'")[0].n);
+const pool = everyone(), anonymous = await post(body, base, undefined, elsewhere());
+assert.equal(anonymous.status, 403, await anonymous.clone().text());
+assert.match(await anonymous.text(), /security check/);
+assert.equal(everyone(), pool, 'refused and junk requests are not counted across everyone');
+pass();
+const espresso = seed(`espresso-${randomBytes(4).toString('hex')}@example.test`, null);
+const published = await post(body, base, espresso.token);
 assert.equal(published.status, 201, await published.clone().text());
 const data = await published.json() as {
     id: string;
@@ -88,7 +107,7 @@ assert(!html.includes('PRIVATE_NOTE_TEST'));
 assert.match(page.headers.get('cache-control') || '', /public, max-age=60/);
 assert.match(html, /<meta name="robots" content="noindex">/);
 assert.match(html, /acceptable use terms<\/a>\. <a href="[^"]+\/s\/[a-f0-9]{32}\/report"/);
-assert(html.includes('Made with</small> Archie'), 'an anonymous share carries the credit');
+assert(html.includes('Made with</small> Archie'), 'an Espresso share carries the credit');
 const timings: number[] = [];
 for (let i = 0; i < 5; i++) { const t = performance.now(), again = await fetch(data.url); assert.equal(again.headers.get('x-share-render'), 'stored'); assert.equal(await again.text(), html); timings.push(performance.now() - t); }
 console.log(`stored page views: ${timings.map(t => t.toFixed(0)).join(', ')} ms wall (local runtime)`);
@@ -159,21 +178,32 @@ assert(reportHtml.includes(p.architecture.title) && reportHtml.includes('name="r
 const report = (data: unknown, id = (data as { id?: string }).id || '', o: { origin?: string; ip?: string } = {}) => send(`/api/shares/${id}/report`, data, o);
 assert.equal((await report({ reason: 'phishing' }, data.id, { origin: 'https://other.test' })).status, 403);
 assert.equal((await report({ reason: 'bad' }, data.id)).status, 400);
+assert.equal((await report(null, data.id)).status, 400, 'a JSON null body is a bad request');
 assert.equal((await report({ reason: 'spam' }, 'f'.repeat(32))).status, 404);
 assert.equal((await report({ reason: 'phishing', detail: 'Fake bank sign-in' }, data.id)).status, 201);
 const reporter = `203.0.113.${randomBytes(1)[0]}`;
 for (let i = 0; i < 5; i++) assert.equal((await report({ reason: 'spam' }, data.id, { ip: reporter })).status, 201);
 assert.equal((await report({ reason: 'spam' }, data.id, { ip: reporter })).status, 429, 'five reports an hour per network');
+// At most ten open reports per share: more are accepted and dropped, and there is no ceiling across everyone.
+for (let i = 0; i < 5; i++) assert.equal((await report({ reason: 'other' }, data.id, { ip: elsewhere() })).status, 201);
+assert.equal(wrangler(`SELECT COUNT(*) AS n FROM share_reports WHERE share_id = '${data.id}' AND status = 'open'`)[0].n, 10);
 pass();
-const wrangler = (sql: string) => { const r = spawnSync(process.execPath, ['./node_modules/wrangler/bin/wrangler.js', 'd1', 'execute', 'DB', '--local', '--persist-to', state, '--config', 'dist/server/wrangler.json', '--json', '--command', sql], { encoding: 'utf8' }); if (r.status !== 0) throw Error(r.stderr || r.stdout); return JSON.parse(r.stdout)[0].results as Record<string, unknown>[]; };
-if (state) {
-    // A Latte account and an admin, signed in by session cookie (only the token's hash is stored).
-    // The admin's address is the one the runtime allows, so an earlier run's admin gives it up first (emails are unique).
-    const seed = (email: string, tier: string | null) => { const token = randomBytes(32).toString('hex'), wallet = crypto.randomUUID(), account = crypto.randomUUID(), now = Date.now(); wrangler(`UPDATE accounts SET email = NULL WHERE email = '${email}'; INSERT INTO wallets(id,session_hash,recovery_hash,session_expires,created_at) VALUES('${wallet}','${sha(token).toString('hex')}','${randomBytes(32).toString('hex')}',${now + 86400000},${now}); INSERT INTO accounts(id,wallet_id,email,name,bonus,created_at) VALUES('${account}','${wallet}','${email}','Seeded',0,${now})${tier ? `; INSERT INTO subscriptions(id,account_id,customer_id,product_id,tier,interval,status,anchor,paid_until,updated_at) VALUES('sub_${randomBytes(6).toString('hex')}','${account}','cus_x','p','${tier}','month','active',${now - 86400000},${now + 20 * 86400000},${now})` : ''}`); return token; };
-    const latte = seed('latte@example.test', 'latte');
+// The owner's removal key (kept in the browser that published): a wrong one changes nothing.
+{
+    const own = await (await post(body, base, espresso.token, elsewhere())).json() as typeof data, remove = (token: string) => send('/api/shares/' + own.id, { token }, { method: 'DELETE' });
+    assert.equal((await remove('f'.repeat(64))).status, 403);
+    const kept = await fetch(own.url);
+    assert.deepEqual([kept.status, kept.headers.get('x-share-render')], [200, 'stored'], 'a wrong key leaves the share and its stored files alone');
+    assert.equal((await remove(own.token)).status, 200);
+    assert.equal((await fetch(own.url)).status, 404);
+    assert.equal((await send('/api/shares/' + own.id, null, { method: 'DELETE' })).status, 403, 'a JSON null body is refused, not a 503');
+    pass();
+}
+{
+    const latte = seed('latte@example.test', 'latte').token;
     const totals = () => wrangler('SELECT shares, bytes FROM share_totals WHERE id = 1')[0] as { shares: number; bytes: number };
     const before = totals();
-    const paid = await post(body, base, latte);
+    const paid = await post(body, base, latte, elsewhere());
     assert.equal(paid.status, 201, await paid.clone().text());
     const paidShare = await paid.json() as typeof data, paidHtml = await (await fetch(paidShare.url)).text(), paidEmbed = await (await fetch(`${base}/e/${paidShare.id}`)).text(), paidSvg = await (await fetch(paidShare.url + '/animated.svg')).text();
     assert(!paidHtml.includes('Made with') && !paidEmbed.includes('Made with') && !paidSvg.includes('Made with'), 'a Latte share carries no credit on the page, the embed or the README image');
@@ -183,48 +213,53 @@ if (state) {
     assert.equal(after.shares, before.shares + 1);
     assert.equal(after.bytes, before.bytes + Number(row.bytes));
     pass();
-    // Shares published before render caching (project in D1, nothing in R2) are drawn on their first view, once.
+    // Shares published before 0009 (project in D1, no routes) are never routed on the Worker: a still page, and the
+    // README image is the card, until the backfill script stores their routes; then they play. Over the caps, still.
     const legacy = (id: string, proj: unknown) => wrangler(`INSERT INTO diagram_shares (id, project, owner_hash, created_at, title, bytes) VALUES ('${id}', '${JSON.stringify(proj).replaceAll("'", "''")}', 'x', ${Date.now()}, 'Legacy', 0); UPDATE share_totals SET shares = shares + 1 WHERE id = 1`);
     const old = randomBytes(16).toString('hex'), huge = randomBytes(16).toString('hex');
     legacy(old, { ...p, architecture: { ...p.architecture, notes: [], nodes: p.architecture.nodes.map(n => ({ ...n, evidence: '' })) } });
-    const first = await get(`${base}/s/${old}`), firstHtml = await first.text(), second = await get(`${base}/s/${old}`);
-    assert.deepEqual([first.status, first.headers.get('x-share-render'), second.headers.get('x-share-render')], [200, 'drawn', 'stored']);
-    assert(scriptAllowed(firstHtml, first.headers.get('content-security-policy') || '') && firstHtml.includes('Made with</small>') && await second.text() === firstHtml);
-    const oldEmbed = await get(`${base}/e/${old}`);
-    assert.equal(oldEmbed.headers.get('x-share-render'), 'drawn');
-    assert.equal(wrangler(`SELECT COUNT(*) AS n FROM diagram_shares WHERE id = '${old}'`)[0].n, 1);
-    // An old share over today's caps is never routed on the Worker: a still page, and the README image is its card.
     legacy(huge, big);
-    const still = await get(`${base}/s/${huge}`), stillHtml = await still.text();
-    assert.equal(still.status, 200);
-    assert(stillHtml.includes('too large to play here') && stillHtml.includes(`/s/${huge}/preview.png`) && !stillHtml.includes('<script'), 'a still page');
-    assert.match(still.headers.get('content-security-policy') || '', /script-src 'none'/);
-    const stillSvg = await fetch(`${base}/s/${huge}/animated.svg`, { redirect: 'manual' });
-    assert.deepEqual([stillSvg.status, stillSvg.headers.get('location')], [302, `/s/${huge}/preview.png`]);
-    for (const id of [old, huge]) assert.equal((await send('/api/admin/shares', { action: 'remove', id }, { cookie: seed('admin@example.test', null) })).status, 200);
+    for (const id of [old, huge]) {
+        const still = await get(`${base}/s/${id}`), stillHtml = await still.text(), again = await get(`${base}/s/${id}`);
+        assert.deepEqual([still.status, still.headers.get('x-share-render'), again.headers.get('x-share-render')], [200, 'drawn', 'stored']);
+        assert(stillHtml.includes('Play it in the studio') && stillHtml.includes(`/s/${id}/preview.png`) && !stillHtml.includes('<script'), 'a still page');
+        assert.match(still.headers.get('content-security-policy') || '', /script-src 'none'/);
+        const stillSvg = await fetch(`${base}/s/${id}/animated.svg`, { redirect: 'manual' });
+        assert.deepEqual([stillSvg.status, stillSvg.headers.get('location')], [302, `/s/${id}/preview.png`]);
+    }
+    const backfill = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/backfill-share-routes.ts', '--local', 'dist/server/wrangler.json', state, '--apply'], { encoding: 'utf8' });
+    assert.equal(backfill.status, 0, backfill.stderr);
+    assert(backfill.stdout.includes(`${old}  routes stored`) && backfill.stdout.includes(`${huge}  over the caps, stays still`), backfill.stdout);
+    const played = await get(`${base}/s/${old}`), playedHtml = await played.text();
+    assert.deepEqual([played.status, played.headers.get('x-share-render')], [200, 'drawn']);
+    assert(scriptAllowed(playedHtml, played.headers.get('content-security-policy') || '') && playedHtml.includes('Made with</small>') && !playedHtml.includes('Play it in the studio'), 'animated from the stored routes');
+    assert.equal((await get(`${base}/s/${old}`)).headers.get('x-share-render'), 'stored');
+    assert.equal((await get(`${base}/s/${old}/animated.svg`)).status, 200);
+    assert((await (await get(`${base}/s/${huge}`)).text()).includes('Play it in the studio'), 'over the caps stays still');
+    const admin = seed('admin@example.test', null).token;
+    for (const id of [old, huge]) assert.equal((await send('/api/admin/shares', { action: 'remove', id }, { cookie: admin })).status, 200);
+    pass();
+    // A sweep through the admin route: everything one account published, in one action.
+    const spammer = seed(`spam-${randomBytes(4).toString('hex')}@example.test`, null), spam = [];
+    for (let i = 0; i < 2; i++) spam.push(await (await post(body, base, spammer.token, elsewhere())).json() as typeof data);
+    const swept = await send('/api/admin/shares', { action: 'sweep', account: spammer.account }, { cookie: admin });
+    assert.deepEqual(await swept.json(), { removed: 2, closed: 0, more: false });
+    for (const s of spam) assert.equal((await fetch(s.url)).status, 404);
+    assert.equal((await send('/api/admin/shares', { action: 'sweep', account: spammer.account }, { cookie: latte })).status, 404, 'only an admin sweeps');
+    assert.equal((await send('/api/admin/shares', null, { cookie: admin })).status, 400, 'a JSON null body is a bad request');
     pass();
     // Report → admin list → takedown → the branded 404 everywhere.
-    const admin = seed('admin@example.test', null);
     const list = await get(`${base}/api/admin/shares`, { headers: { cookie: `aa-wallet-local=${admin}`, connection: 'close' } }), queue = await list.json() as { reported: { id: string; count: number }[] };
     assert.equal(list.status, 200, 'start the runtime with --var ADMIN_EMAILS:admin@example.test');
-    assert(queue.reported.some(r => r.id === data.id && r.count >= 6), 'the report is in the admin queue');
+    assert(queue.reported.some(r => r.id === data.id && r.count === 10), 'the reports are in the admin queue');
     assert.equal((await get(`${base}/api/admin/shares`, { headers: { connection: 'close' } })).status, 404, 'signed out sees a 404');
     assert.equal((await get(`${base}/api/admin/shares`, { headers: { cookie: `aa-wallet-local=${latte}`, connection: 'close' } })).status, 404, 'a non-admin sees a 404');
     assert.equal((await send('/api/admin/shares', { action: 'remove', id: data.id }, { cookie: admin, origin: 'https://other.test' })).status, 403, 'takedown needs the site origin');
     const removed = await send('/api/admin/shares', { action: 'remove', id: data.id }, { cookie: admin });
     assert.equal(removed.status, 200, await removed.clone().text());
-    assert.deepEqual(await removed.json(), { removed: true, closed: 6 });
-    assert.equal(wrangler(`SELECT COUNT(*) AS n FROM share_reports WHERE share_id = '${data.id}' AND status = 'removed'`)[0].n, 6);
+    assert.deepEqual(await removed.json(), { removed: true, closed: 10 });
+    assert.equal(wrangler(`SELECT COUNT(*) AS n FROM share_reports WHERE share_id = '${data.id}' AND status = 'removed'`)[0].n, 10);
     assert.equal(totals().shares, after.shares - 1, 'a takedown frees its place in the totals');
-    pass();
-}
-else {
-    const remove = (token: string) => send('/api/shares/' + data.id, { token }, { method: 'DELETE' });
-    assert.equal((await remove('f'.repeat(64))).status, 403);
-    const kept = await fetch(data.url);
-    assert.deepEqual([kept.status, kept.headers.get('x-share-render')], [200, 'stored'], 'a wrong key leaves the share and its stored files alone');
-    assert.equal((await fetch(data.url + '/preview.png')).status, 200);
-    assert.equal((await remove(data.token)).status, 200);
     pass();
 }
 const gone = await fetch(data.url), goneHtml = await gone.text();
@@ -240,4 +275,12 @@ assert.equal((await fetch(`${base}/api/oembed?url=${encodeURIComponent(data.url)
 pass();
 assert.equal((await send('/api/shares/' + data.id, { token: data.token }, { method: 'DELETE' })).status, 200, 'removal is idempotent');
 pass();
-console.log(`PASS: ${count} sharing checks (CSRF, malformed input, routes required, caps, PNG framing, publication drawn once and served stored, CSP hashes, privacy, card metadata, image storage, embed framing, oEmbed, README image cached, IPv6 /64 limits, reports${state ? ', credit per plan, storage totals, admin takedown' : ', owner removal'}, branded 404 and idempotent removal).`);
+// The sound switch: the Envato sprite is served only with SOUND_SOURCE=licensed, and no spelling of its path gets round it.
+const sprite = await fetch(base + '/sfx/story.mp3');
+if (licensed) assert.deepEqual([sprite.status, sprite.headers.get('content-type')], [200, 'audio/mpeg']);
+else {
+    assert.equal(sprite.status, 404);
+    for (const path of ['/%73fx/story.mp3', '/sfx%2Fstory.mp3', '//sfx/story.mp3', '/sfx/story.mp3/', '/sfx/./story.mp3', '/sfx/x/../story.mp3', '/SFX/story.mp3', '/sfx/story.mp3?x=1']) { const r = await fetch(base + path); assert(!(r.status === 200 && /audio/.test(r.headers.get('content-type') || '')), `${path} served the sprite`); await r.body?.cancel(); }
+}
+pass();
+console.log(`PASS: ${count} sharing checks (CSRF, malformed input, routes required, caps, PNG framing, Turnstile before anonymous publishing, publication drawn once and served stored, CSP hashes, privacy, card metadata, image storage, embed framing, oEmbed, README image cached, IPv6 /64 limits, reports capped per share, owner removal, credit per plan, storage totals, old shares still until backfilled, admin sweep and takedown, branded 404, idempotent removal, sound ${licensed ? 'served (licensed)' : 'withdrawn'}).`);
