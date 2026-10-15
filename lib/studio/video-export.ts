@@ -1,7 +1,7 @@
 /** Client-only MP4/GIF export. Load it with `import()` from the UI: the muxer and encoders must stay out of the Worker bundle. */
 import type {Project} from './project';
 import type {ComponentPalette} from '../architecture/render';
-import {renderSvg,animationDuration} from '../architecture/render';
+import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
@@ -186,11 +186,13 @@ export async function mp4Support(preset:VideoPreset='16:9'){
  return {video:codec?.mux??null,audio:audio?.codec??null};
 }
 export async function exportVideo(project:Project,o:VideoExportOptions):Promise<VideoExportResult>{
- // GIFs without an explicit size are sized from the story's length so they stay under ~8 MB (see gifPlan).
- const gif=o.format==='gif'&&!o.height&&!o.fps?gifPlan(o.preset,animationDuration(project.architecture,{flowId:project.flowId,speed:project.speed||1})+7):null;
- const started=performance.now(),d=videoDefaults[o.format],fps=Math.max(1,Math.min(60,Math.round(o.fps||gif?.fps||d.fps))),L=videoLayout(o.preset,o.height||gif?.short||d.short),signal=o.signal;
+ const started=performance.now(),d=videoDefaults[o.format],signal=o.signal;let fps=Math.max(1,Math.min(60,Math.round(o.fps||d.fps))),L=videoLayout(o.preset,o.height||d.short);
  if(signal?.aborted)throw aborted();
- const r=await frameRenderer(project,o,L,fps),setupMs=Math.round(performance.now()-started);
+ let r=await frameRenderer(project,o,L,fps);
+ // A GIF without an explicit size is sized from the video's real length so it stays under ~8 MB (see gifPlan).
+ const gif=o.format==='gif'&&!o.height&&!o.fps?gifPlan(o.preset,r.line.total):null;
+ if(gif&&(gif.short!==d.short||gif.fps!==fps)){r.dispose();fps=gif.fps;L=videoLayout(o.preset,gif.short);r=await frameRenderer(project,o,L,fps);}
+ const setupMs=Math.round(performance.now()-started);
  const canvas=document.createElement('canvas');canvas.width=L.width;canvas.height=L.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:o.format==='gif',alpha:false})!;
  const progress=(n:number)=>o.onProgress?.(Math.max(0,Math.min(1,n)));
