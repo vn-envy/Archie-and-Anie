@@ -63,7 +63,7 @@ export function addMonths(t:number,n:number){const d=new Date(t),day=d.getUTCDat
 /** Which monthly cycle `now` falls in, counted from the subscription's start. Annual plans refresh
  *  monthly too, so each cycle gets its own grant, keyed so it is issued exactly once. */
 export function cycle(anchor:number,now:number){let k=Math.max(0,(new Date(now).getUTCFullYear()-new Date(anchor).getUTCFullYear())*12+new Date(now).getUTCMonth()-new Date(anchor).getUTCMonth()-1);while(addMonths(anchor,k+1)<=now)k++;return {k,start:addMonths(anchor,k),end:addMonths(anchor,k+1)};}
-type Sub={id:string;tier:TierId;anchor:number;paid_until:number};
+type Sub={id:string;tier:TierId;anchor:number;paid_until:number;refunded_until:number|null};
 /** The UTC calendar month `t` falls in: its key (YYYYMM) and where it starts and ends. */
 export const month=(t:number)=>{const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();return {key:`${y}${String(m+1).padStart(2,'0')}`,start:Date.UTC(y,m,1),end:Date.UTC(y,m+1,1)};};
 /** Espresso's free monthly credits: tiers.espresso.credits for each UTC calendar month an account (signed in with
@@ -84,24 +84,36 @@ export async function grantFreeMonthly(db:D1Database,wallet:string,now=Date.now(
  *  difference between the tiers for the part of the month left when it is first seen, and nothing for a
  *  move down. A month's grant lasts `rollover` cycles past its own end, so what is left carries over;
  *  issuing a new month trims what carried over so the plan credits stay within creditCap (founding and
- *  free credits are not plan credits and are never trimmed). */
+ *  free credits are not plan credits and are never trimmed). A paid month in which nobody read the balance is
+ *  issued with the month after it, so its credits carry over as if it had been seen. */
 export async function topUp(db:D1Database,wallet:string,now=Date.now()){
  await grantFreeMonthly(db,wallet,now);
- const subs=(await db.prepare(`SELECT s.id,s.tier,s.anchor,s.paid_until FROM subscriptions s JOIN accounts a ON a.id=s.account_id WHERE a.wallet_id=? AND ${liveSql(now)}`).bind(wallet).all<Sub>()).results;
+ const subs=(await db.prepare(`SELECT s.id,s.tier,s.anchor,s.paid_until,s.refunded_until FROM subscriptions s JOIN accounts a ON a.id=s.account_id WHERE a.wallet_id=? AND ${liveSql(now)}`).bind(wallet).all<Sub>()).results;
  const due=subs.filter(s=>s.tier in tiers&&tiers[s.tier].credits>0&&now>=s.anchor).map(s=>({s,c:cycle(s.anchor,now)})).filter(({s,c})=>c.start+86400000<s.paid_until);if(!due.length)return;
- // This month's grants, and last month's carried over, are all still live, so they are the only ones read.
- const live=(await db.prepare(`SELECT g.payment_id,MAX(0,g.credits-(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete'))) AS unused FROM grants g WHERE g.wallet_id=? AND g.expires>? AND g.source='subscription' ORDER BY g.expires DESC,g.created_at DESC`).bind(wallet,at(now)).all<{payment_id:string;unused:number}>()).results,issued=live.map(r=>r.payment_id);
+ // This month's grants, and last month's carried over, are all still live; those that lapsed in the last 32 days are read
+ // too, so last month's grant from before credits carried over (it ended with its own cycle) still counts as issued.
+ const rows=(await db.prepare(`SELECT g.payment_id,g.expires,MAX(0,g.credits-(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete'))) AS unused FROM grants g WHERE g.wallet_id=? AND g.expires>? AND g.source='subscription' ORDER BY g.expires DESC,g.created_at DESC`).bind(wallet,at(now)-32*DAY_MS).all<{payment_id:string;expires:number;unused:number}>()).results;
+ const live=rows.filter(r=>r.expires>now),issued=rows.map(r=>r.payment_id);
  const todo=due.filter(({s,c})=>!issued.includes(`sub:${s.id}:${c.k}:${s.tier}`));if(!todo.length)return;
  const credits=(s:Sub,c:{k:number;start:number;end:number})=>{
   const before=Math.max(0,...issued.filter(p=>p.startsWith(`sub:${s.id}:${c.k}:`)).map(p=>tiers[p.split(':')[3] as TierId]?.credits??0));
   return before?Math.max(0,Math.ceil((tiers[s.tier].credits-before)*(c.end-now)/(c.end-c.start))):tiers[s.tier].credits;
  };
+ const fresh=todo.filter(({s,c})=>!issued.some(p=>p.startsWith(`sub:${s.id}:${c.k}:`)));
+ // The months a new one finds unissued within its rollover (nobody opened the site then), paid for unless refunded: issued
+ // now at this tier, each lasting to its own date, before the trim.
+ const missed=fresh.flatMap(({s,c})=>Array.from({length:Math.min(c.k,tiers[s.tier].rollover)},(_,i)=>c.k-1-i)
+  .filter(k=>!issued.some(p=>p.startsWith(`sub:${s.id}:${k}:`))&&!(s.refunded_until&&addMonths(s.anchor,k+1)<s.refunded_until+DAY_MS))
+  .map(k=>({payment_id:`sub:${s.id}:${k}:${s.tier}`,expires:addMonths(s.anchor,k+1+tiers[s.tier].rollover),unused:tiers[s.tier].credits})));
  // A new month keeps at most creditCap minus its own credits of what carried over (a plan moved down at renewal),
- // the latest-lasting first. Credits already drawn stay drawn; the trim only lowers what is left.
- const trims=todo.filter(({s,c})=>!issued.some(p=>p.startsWith(`sub:${s.id}:${c.k}:`))).flatMap(({s,c})=>{let keep=creditCap(s.tier)-credits(s,c);
-  return live.filter(r=>!r.payment_id.startsWith(`sub:${s.id}:${c.k}:`)).flatMap(r=>{const kept=Math.max(0,Math.min(r.unused,keep));keep-=kept;
+ // the latest-lasting first. Credits already drawn stay drawn; the trim only lowers what is left. Each live
+ // subscription's own current month was paid for now, so it never counts as carried over.
+ const current=subs.map(o=>`sub:${o.id}:${cycle(o.anchor,now).k}:`),carried=[...live,...missed].filter(r=>!current.some(p=>r.payment_id.startsWith(p))).sort((a,b)=>b.expires-a.expires);
+ const trims=fresh.flatMap(({s,c})=>{let keep=creditCap(s.tier)-credits(s,c);
+  return carried.flatMap(r=>{const kept=Math.max(0,Math.min(r.unused,keep));keep-=kept;
    return kept<r.unused?[db.prepare("UPDATE grants SET credits=MIN(credits,(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=grants.payment_id AND j.status IN ('reserved','complete'))+?) WHERE payment_id=?").bind(kept,r.payment_id)]:[];});});
- await db.batch([...todo.map(({s,c})=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,'subscription',?) ON CONFLICT DO NOTHING").bind(`sub:${s.id}:${c.k}:${s.tier}`,wallet,credits(s,c),addMonths(s.anchor,c.k+1+tiers[s.tier].rollover),now)),...trims]);
+ const grant=(id:string,n:number,expires:number)=>db.prepare("INSERT INTO grants(payment_id,order_id,wallet_id,credits,expires,source,created_at) VALUES(?,NULL,?,?,?,'subscription',?) ON CONFLICT DO NOTHING").bind(id,wallet,n,expires,now);
+ await db.batch([...missed.map(m=>grant(m.payment_id,m.unused,m.expires)),...todo.map(({s,c})=>grant(`sub:${s.id}:${c.k}:${s.tier}`,credits(s,c),addMonths(s.anchor,c.k+1+tiers[s.tier].rollover))),...trims]);
 }
 /** The best tier the account behind a wallet is paying for right now. */
 export async function planFor(db:D1Database,wallet:string,now=Date.now()){

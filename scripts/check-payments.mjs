@@ -206,7 +206,7 @@ try{
   for(const m of [0,6,11])await topUp(db,ivy.wallet_id,addMonths(anchor,m)+DAY);
   const graceAt=addMonths(anchor,12)+3600000;await topUp(db,ivy.wallet_id,graceAt);
   assert.equal((await planFor(db,ivy.wallet_id,graceAt)).tier,'affogato','the grace keeps the plan');
-  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id LIKE 'sub:sub_ivy:%'").first()).n,3,'month 13 waits for the renewal');pass();
+  assert.deepEqual((await db.prepare("SELECT payment_id FROM grants WHERE payment_id LIKE 'sub:sub_ivy:%'").all()).results.map(r=>Number(r.payment_id.split(':')[2])).sort((x,y)=>x-y),[0,5,6,10,11],'month 13 waits for the renewal (months 5 and 10, never opened, came with the next)');pass();
 
   // --- plan credits carry over one month, within creditCap; a refund takes back only its own period --
   const planLeft=async(wallet,t)=>(await db.prepare("SELECT COALESCE(SUM(MAX(0,g.credits-(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete')))),0) AS n FROM grants g WHERE g.wallet_id=?1 AND g.source='subscription' AND g.expires>?2 AND g.created_at<=?2").bind(wallet,t).first()).n;
@@ -231,6 +231,20 @@ try{
   const pip=await fresh('pip@example.com');remote('sub_pip',pip.id);await event('subscription.active',{subscription_id:'sub_pip'});await topUp(db,pip.wallet_id,anchor+DAY);
   remote('sub_pip',null,{status:'on_hold'});await syncSubscription(db,dodo,'sub_pip');await topUp(db,pip.wallet_id,m1);
   assert.equal(await db.prepare("SELECT 1 FROM grants WHERE payment_id='sub:sub_pip:1:latte'").first(),null,'failed renewal, no new month');assert.equal(await planLeft(pip.wallet_id,m1),tiers.latte.credits,'last month’s credits carry over as promised');pass();
+  // A paid month nobody opened the site in still carries over: it comes with the next one. A refunded one does not.
+  const kit=await fresh('kit@example.com');remote('sub_kit',kit.id);await event('subscription.active',{subscription_id:'sub_kit'});await topUp(db,kit.wallet_id,anchor+DAY);
+  remote('sub_kit',null,{next_billing_date:iso(addMonths(anchor,3))});await syncSubscription(db,dodo,'sub_kit');await topUp(db,kit.wallet_id,m2);
+  assert.equal(await planLeft(kit.wallet_id,m2),creditCap('latte'),'month 1, never opened, carries over into month 2');assert.equal((await credit('sub:sub_kit:1:latte')).expires,addMonths(anchor,3),'to its own date');
+  const lee=await fresh('lee@example.com');remote('sub_lee',lee.id);await event('subscription.active',{subscription_id:'sub_lee'});await topUp(db,lee.wallet_id,anchor+DAY);
+  remote('sub_lee',null,{next_billing_date:iso(addMonths(anchor,2))});await syncSubscription(db,dodo,'sub_lee');
+  payments.set('pay_lee1',{payment_id:'pay_lee1',subscription_id:'sub_lee',refund_status:'full',created_at:iso(addMonths(anchor,1))});assert.equal((await event('refund.succeeded',{payment_id:'pay_lee1'})).revoked,true);
+  remote('sub_lee',null,{next_billing_date:iso(addMonths(anchor,3))});await syncSubscription(db,dodo,'sub_lee');await topUp(db,lee.wallet_id,m2);
+  assert.equal(await db.prepare("SELECT 1 FROM grants WHERE payment_id LIKE 'sub:sub_lee:1:%'").first(),null,'the refunded month is not issued later');assert.equal(await planLeft(lee.wallet_id,m2),tiers.latte.credits);pass();
+  // Two live plans on one account: a renewal trims only what carried over, never the other plan's month just paid for.
+  const two=await fresh('two@example.com');remote('sub_two_l',two.id);remote('sub_two_a',two.id,{product_id:'pdt_am',created_at:iso(anchor+14*DAY),next_billing_date:iso(addMonths(anchor+14*DAY,1))});
+  await event('subscription.active',{subscription_id:'sub_two_l'});await event('subscription.active',{subscription_id:'sub_two_a'});await topUp(db,two.wallet_id,anchor+15*DAY);
+  remote('sub_two_l',null,{next_billing_date:iso(addMonths(anchor,2))});await syncSubscription(db,dodo,'sub_two_l');await topUp(db,two.wallet_id,m1);
+  assert.equal((await credit('sub:sub_two_a:0:affogato')).credits,tiers.affogato.credits,'the Affogato month stays whole');assert.equal(await planLeft(two.wallet_id,m1),tiers.affogato.credits+creditCap('latte'));pass();
   // The list's first product is the one sold; one listed later still maps to the plan when Dodo reports it.
   const quo=await fresh('quo@example.com'),cfg={...dodo,products:{...dodo.products,'latte:month':'pdt_lm2,pdt_lm'}};carts.length=0;await choosePlan(db,cfg,quo,'latte','month','https://archie.test');
   assert.deepEqual(carts[0],[{product_id:'pdt_lm2',quantity:1}],'checkout sells the first id');
@@ -336,5 +350,5 @@ try{
  assert.equal((await launchStatus(db,60000)).claimed,before,'a page view reuses the count for a minute');
  assert.equal((await launchStatus(db)).claimed,before+1,'the default always counts');pass();
  console.log=realLog;
- console.log(`PASS: ${checks} payment scenarios (sales switch, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
+ console.log(`PASS: ${checks} payment scenarios (sales switch, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
 }finally{console.log=realLog;await mf.dispose();}

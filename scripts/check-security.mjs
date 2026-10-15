@@ -261,7 +261,7 @@ try{
   remote.set('sub_d',{subscription_id:'sub_d',status:'active',product_id:'pdt_ay',created_at:new Date(anchor).toISOString(),next_billing_date:new Date(addMonths(anchor,12)).toISOString(),metadata:{account_id:dan.id},customer:{customer_id:'cus_dan'}});
   await applyEvent(db,dodo,{type:'subscription.active',business_id:'biz_1',data:{subscription_id:'sub_d'}});
   for(const m of [0,1,5,11])await topUp(db,dan.wallet_id,addMonths(anchor,m)+DAY);
-  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id LIKE 'sub:sub_d:%'").first()).n,4,'one grant per month on an annual plan');
+  assert.deepEqual((await db.prepare("SELECT payment_id FROM grants WHERE payment_id LIKE 'sub:sub_d:%'").all()).results.map(r=>Number(r.payment_id.split(':')[2])).sort((x,y)=>x-y),[0,1,4,5,10,11],'one grant per month on an annual plan, and a month nobody opened comes with the next');
   assert.equal((await db.prepare("SELECT credits FROM grants WHERE payment_id='sub:sub_d:5:affogato'").first()).credits,tiers.affogato.credits);
   remote.set('sub_d2',{...remote.get('sub_d'),subscription_id:'sub_d2',product_id:'pdt_lm'});await syncSubscription(db,dodo,'sub_d2');
   assert.equal((await planFor(db,dan.wallet_id,anchor+DAY)).tier,'affogato','the better live plan wins');pass();

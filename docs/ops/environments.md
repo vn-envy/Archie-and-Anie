@@ -65,8 +65,10 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   - Espresso: 3 a UTC calendar month per account (`free:<account>:<YYYYMM>`), only while it has no live
     paid plan, ending with the month. Linked GitHub, Google and email identities share one account.
   - Plans: each month's grant lasts one cycle past its own end, so unused credits carry over once; a new
-    month trims what carried over so plan credits stay within `creditCap` (80 Latte, 300 Affogato). A
-    full refund or lost dispute takes back only the refunded period's unspent credits.
+    month trims what carried over so plan credits stay within `creditCap` (80 Latte, 300 Affogato). A paid
+    month nobody opened the site in is issued with the next one, so it still carries over. A second live
+    subscription's own month is never trimmed. A full refund or lost dispute takes back only the refunded
+    period's unspent credits.
   - Founding: 10, lapsing 90 days after the grant (migration 0010 gave existing ones the same 90 days),
     on top of the cap.
   - Spend order: the grant that lapses soonest first.
