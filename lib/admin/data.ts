@@ -1,5 +1,5 @@
-import {tiers,launch,paidTiers,type PaidTier} from '../commerce/offer.ts';
-import {liveSql,balanceSql} from '../commerce/ledger.ts';
+import {tiers,launch,paidTiers,ai,type PaidTier} from '../commerce/offer.ts';
+import {liveSql,balanceSql,poolSpend} from '../commerce/ledger.ts';
 import {selling} from '../commerce/subscriptions.ts';
 import {HttpError} from '../security/http.ts';
 import {claudeFrom} from '../architecture/claude.ts';
@@ -19,11 +19,11 @@ export const monthlyList=(tier:PaidTier,interval:string)=>interval==='year'?tier
 
 export async function overview(db:D1Database,range:Range,now=Date.now()){
  const today=dayOf(now),from=today-range+1,prevFrom=from-range,fromMs=from*DAY,prevMs=prevFrom*DAY;
- const [accounts,visits,events,jobs,prevJobs,grants,subs,metrics,accountGeo,sources,failures,recentSubs,holds,shares]=await Promise.all([
+ const [accounts,visits,events,jobs,prevJobs,grants,subs,metrics,accountGeo,sources,failures,recentSubs,holds,shares,pools]=await Promise.all([
   db.prepare(`SELECT COUNT(*) AS total,SUM(created_at>=?) AS fresh,SUM(created_at>=? AND created_at<?) AS prev,SUM(last_seen_at>=?) AS active,SUM(github_id IS NOT NULL) AS github,SUM(email IS NOT NULL) AS email,SUM(bonus) AS bonus FROM accounts`).bind(fromMs,prevMs,fromMs,fromMs).first<{total:number;fresh:number;prev:number;active:number;github:number;email:number;bonus:number}>(),
   rows<{day:number;count:number}>(db.prepare(`SELECT day,SUM(count) AS count FROM referral_counts WHERE event='visit' AND day>=? GROUP BY day`).bind(prevFrom)),
   rows<{event:string;count:number;prev:number}>(db.prepare(`SELECT event,SUM(CASE WHEN day>=? THEN count ELSE 0 END) AS count,SUM(CASE WHEN day<? THEN count ELSE 0 END) AS prev FROM referral_counts WHERE day>=? GROUP BY event`).bind(from,from,prevFrom)),
-  rows<{day:number;status:string;input:string|null;cost:number|null;latency:number|null;error:string|null}>(db.prepare(`SELECT created_at/${DAY} AS day,status,input,cost_micros AS cost,latency_ms AS latency,error FROM jobs WHERE created_at>=? LIMIT 20000`).bind(fromMs)),
+  rows<{day:number;status:string;input:string|null;cost:number|null;latency:number|null;error:string|null;provider:string|null;lead:number|null;rescue:number|null;fallback:number|null}>(db.prepare(`SELECT created_at/${DAY} AS day,status,input,cost_micros AS cost,latency_ms AS latency,error,provider,primary_micros AS lead,rescue_micros AS rescue,fallback_micros AS fallback FROM jobs WHERE created_at>=? LIMIT 20000`).bind(fromMs)),
   db.prepare(`SELECT SUM(status='complete') AS complete,COALESCE(SUM(cost_micros),0) AS cost FROM jobs WHERE created_at>=? AND created_at<?`).bind(prevMs,fromMs).first<{complete:number;cost:number}>(),
   rows<{source:string;credits:number}>(db.prepare(`SELECT source,SUM(credits) AS credits FROM grants WHERE created_at>=? GROUP BY source`).bind(fromMs)),
   rows<{tier:PaidTier;interval:string;status:string;live:number;n:number}>(db.prepare(`SELECT tier,interval,status,${liveSql(now).replace(/\bs\./g,'')} AS live,COUNT(*) AS n FROM subscriptions GROUP BY tier,interval,status,live`)),
@@ -34,6 +34,7 @@ export async function overview(db:D1Database,range:Range,now=Date.now()){
   rows<{id:string;tier:string;interval:string;status:string;updated_at:number;paid_until:number;name:string;email:string|null;account_id:string}>(db.prepare(`SELECT s.id,s.tier,s.interval,s.status,s.updated_at,s.paid_until,a.name,a.email,a.id AS account_id FROM subscriptions s JOIN accounts a ON a.id=s.account_id ORDER BY s.updated_at DESC LIMIT 8`)),
   db.prepare(`SELECT COUNT(*) AS n FROM payment_holds`).first<{n:number}>(),
   db.prepare(`SELECT COUNT(*) AS total,SUM(created_at>=?) AS fresh FROM diagram_shares`).bind(fromMs).first<{total:number;fresh:number}>(),
+  poolSpend(db,now),
  ]);
  const signups=await rows<{day:number;n:number}>(db.prepare(`SELECT created_at/${DAY} AS day,COUNT(*) AS n FROM accounts WHERE created_at>=? GROUP BY 1`).bind(fromMs));
  const eventDays=await rows<{day:number;event:string;count:number}>(db.prepare(`SELECT day,event,SUM(count) AS count FROM referral_counts WHERE day>=? AND event IN ('import','share','generate') GROUP BY day,event`).bind(from));
@@ -54,6 +55,10 @@ export async function overview(db:D1Database,range:Range,now=Date.now()){
  const mrr=live.reduce((s,x)=>s+monthlyList(x.tier,x.interval)*x.n,0);
  const group=(metric:string,limit=8)=>{const list=metrics.filter(m=>m.metric===metric);const top=list.slice(0,limit),rest=list.slice(limit).reduce((s,m)=>s+m.count,0);return rest?[...top.map(({key,count})=>({key,count})),{key:'Other',count:rest}]:top.map(({key,count})=>({key,count}));};
  const kit=events.filter(e=>e.event.startsWith('kit-')).reduce((s,e)=>s+e.count,0);
+ // Model spend by provider: a job's own attempts go to the provider that led it, a rescue to Claude, and Luna's share
+ // of a job Claude led to Luna. Jobs from before the split was recorded ran on Luna alone.
+ const split=jobs.reduce((t,j)=>{if(!j.provider){t.luna+=j.cost||0;return t;}t[j.provider==='claude'?'claude':'luna']+=j.lead||0;t.rescue+=j.rescue||0;t.luna+=j.fallback||0;return t;},{claude:0,rescue:0,luna:0});
+ const four=(usd:number)=>Math.round(usd*10000)/10000;
  return {
   range,generatedAt:now,
   kpis:{
@@ -73,6 +78,8 @@ export async function overview(db:D1Database,range:Range,now=Date.now()){
   devices:{device:group('visit.device'),browser:group('visit.browser',6),os:group('visit.os',6),auth:group('visit.auth')},
   subscriptions:{byPlan:paidTiers.flatMap(t=>(['month','year'] as const).map(i=>({tier:t,interval:i,live:live.filter(s=>s.tier===t&&s.interval===i).reduce((n,s)=>n+s.n,0)}))),byStatus:Object.entries(subs.reduce<Record<string,number>>((m,s)=>{m[s.status]=(m[s.status]||0)+s.n;return m;},{})).map(([key,count])=>({key,count})),recent:recentSubs},
   failures:failures.map(f=>({key:f.error,count:f.n})),
+  spend:{byProvider:[{key:'claude',label:'Claude',usd:four(split.claude/1e6)},{key:'rescue',label:'Claude rescue',usd:four(split.rescue/1e6)},{key:'luna',label:'GPT-6 Luna',usd:four(split.luna/1e6)}],
+   rescued:jobs.filter(j=>(j.rescue||0)>0).length,pools:{free:{usd:four(pools.free),cap:ai.freePoolUsdMonth},founding:{usd:four(pools.founding),cap:ai.foundingPoolUsdMonth}}},
  };
 }
 

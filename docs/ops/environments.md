@@ -44,8 +44,12 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
 
 ## Generation safety settings and alerts
 
-- **Daily safety limit**, per rolling day, in two pools: `GENERATION_DAILY_CAP_FREE` (launch-bonus credit,
-  default 1000) and `GENERATION_DAILY_CAP_PAID` (plans and packs, default 3000). Work that may have cost
+- **Kill switches**, plain Worker variables: `GENERATIONS_PAUSED=true` answers every AI drawing with 503
+  `paused`, and `GENERATIONS_PAUSED=free` only Espresso's; nothing is reserved, no credit is touched, and
+  instant sources (drawn in the browser) keep drawing. `FORCE_LUNA` (any value but empty, `0`, `false`,
+  `off` or `no`) makes no Anthropic call on any route, text or picture, whatever `MODEL_PROVIDER` says.
+- **Daily safety limit**, per rolling day, in two pools: `GENERATION_DAILY_CAP_FREE` (founding and free monthly
+  credit, default 1000) and `GENERATION_DAILY_CAP_PAID` (plans and packs, default 3000). Work that may have cost
   something counts: drawings in flight or finished, failures the providers charged for, and draws cut short
   (the visitor left, the four-minute deadline, a run that died), since the provider can still bill a call we
   stopped waiting for. Only an attempt that billed nothing, such as an outage or a provider account refusal,
@@ -54,9 +58,30 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   hourly counters in the `limits` table, so a reservation reads about 50 rows whatever the day's volume.
 - **Per-wallet failures**: a wallet whose drawings did not finish (billed failures and draws cut short, as
   above) 10 times in a day on free credit, or 40 on paid, waits until the next. Its credits are untouched.
-- **Free credit** is a grant whose `source` is listed in `FREE_SOURCES` (`lib/commerce/ledger.ts`), today
-  only `bonus`. A new free allowance (Espresso's monthly credits) must be added there, or it draws from the
-  paid pool.
+- **Free credit** is a grant whose `source` is listed in `FREE_SOURCES` (`lib/commerce/ledger.ts`): `bonus`
+  (founding) and `free` (Espresso's monthly credits). A new free allowance must be added there, or it draws
+  from the paid pool.
+- **Credits** (`lib/commerce/ledger.ts`, all lazy, issued where the balance is read):
+  - Espresso: 3 a UTC calendar month per account (`free:<account>:<YYYYMM>`), only while it has no live
+    paid plan, ending with the month. Linked GitHub, Google and email identities share one account.
+  - Plans: each month's grant lasts one cycle past its own end, so unused credits carry over once; a new
+    month trims what carried over so plan credits stay within `creditCap` (80 Latte, 300 Affogato). A
+    full refund or lost dispute takes back only the refunded period's unspent credits.
+  - Founding: 10, lapsing 90 days after the grant (migration 0010 gave existing ones the same 90 days),
+    on top of the cap.
+  - Spend order: the grant that lapses soonest first.
+- **Fair use**: AI diagrams started per account per UTC day, drawing or drawn (failures give their place
+  back), across every tab and device: 10 Espresso, 100 Latte, 300 Affogato (`offer.ai.fairUseDay`); then
+  429 `fair_use` until midnight UTC.
+- **Monthly free budgets**: free monthly credits stop at $60 of model spend in a UTC month and founding
+  credits on accounts with no paid plan at $100 (`offer.ai`); then 503 `free_paused` until the month
+  ends, while paid credits draw as usual and founding credits on a paid plan never pause. Spend is kept
+  per pool and month in `limits` (`spend:free:<YYYYMM>`, `spend:founding:<YYYYMM>`, in micros) and shows
+  on /admin under Model spend by provider.
+- **Cap per credit**: every attempt of one credit (image reading, extraction, its repair or rescue,
+  verification, the fallback) shares one budget, $0.05 on Espresso and $0.08 on a paid plan
+  (`offer.ai.perCreditUsd`), each call priced at its own model's rate. `GENERATION_BUDGET_USD` can
+  only lower it.
 - **GITHUB_TOKEN** lifts repository import from the 60 calls an hour Cloudflare's shared addresses get to
   5,000 for the token. It is sent to api.github.com only; a token GitHub rejects is logged and skipped.
   Put it on the Worker directly (`wrangler secret put GITHUB_TOKEN`); do not map it from the CI variable of
@@ -73,15 +98,27 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
 
 ## Model provider: Claude first, GPT-6 Luna as the fallback
 
-Generation runs on GPT-6 Luna until Claude is switched on. Both configs ship with Claude off.
+Generation runs on GPT-6 Luna until Claude is switched on. Staging ships with Claude on
+(`MODEL_PROVIDER=claude`, `CLAUDE_MODEL=claude-haiku-5-5`); production stays on Luna until the live eval
+passes, with `CLAUDE_MODEL` already set. Both cache for an hour and have no rescue.
 
 | Setting | Where | Value |
 |---|---|---|
 | `MODEL_PROVIDER` | `vars` in `config/<env>.json` | `luna` (default) or `claude` |
-| `CLAUDE_MODEL` | `vars` | `claude-haiku-5-5`, `claude-sonnet-5-5` or `claude-opus-5-5`. There is no default: with `MODEL_PROVIDER=claude` and no model, an unpriced model or no key, the Worker logs `MODEL_PROVIDER=claude ignored: …` and stays on Luna. |
+| `CLAUDE_MODEL` | `vars` | `claude-haiku-5-5` or `claude-sonnet-5-5`. There is no default: with `MODEL_PROVIDER=claude` and no model, an unpriced model, `claude-opus-5-5` (offline work only, never a credited generation) or no key, the Worker logs `MODEL_PROVIDER=claude ignored: …` and stays on Luna. |
+| `CLAUDE_CACHE_TTL` | `vars` | `1h` (unset), `5m` or `off`: the breakpoint on the static system prompt. The guard reserves its write at 2x input for an hour and 1.25x for five minutes; a value that is not one of these is logged and read as `1h`. |
+| `CLAUDE_VISION` | `vars` | on (unset) or `off`: pictures are read by Claude, or by Luna. Either way a read that fails falls back once. |
+| `CLAUDE_ESCALATION_MODEL` | `vars` | unset (default: no rescue) or `claude-sonnet-5-5`. On a paid plan an answer that fails validation then gets one Sonnet attempt in place of Haiku's repair: compact path, uncached, `max_tokens` at most 6,000, only if its worst case fits the credit's cap and what is left of the account's monthly rescue allowance ($0.50 Latte, $1.50 Affogato, from the rescue spend jobs recorded this UTC month). Otherwise Luna's compact path takes it. Espresso never calls Sonnet. |
+| `FORCE_LUNA` | Worker variable or secret | the kill switch: any value that is on keeps every route off Claude. |
 | `ANTHROPIC_API_KEY` | Worker secret (table above) | the Claude Console key the monthly credits sit on |
 | `ANTHROPIC_BASE_URL` | optional var | unset is api.anthropic.com; set it only for a Cloudflare AI Gateway |
 | `OPENAI_API_KEY` | Worker secret | still required: Luna is the fallback, and generation stays off without it |
+
+Each call sets thinking explicitly: Haiku `{"type":"disabled"}` and Sonnet `{"type":"between_tools"}`
+(Sonnet answers `disabled` with a 400), both at effort `low`. Every job records `provider` (the one that
+led: `claude` or `luna`), `model` (whose answer was drawn), and `primary_micros`, `rescue_micros` and
+`fallback_micros` (the lead's attempts, the rescue, and Luna's share when Claude led), which add up to
+`cost_micros`; /admin splits model spend by provider from them.
 
 With Claude on, the compact extractor and image reading run on Claude. The Luna path that `EXTRACTOR`
 selects (full graph by default) answers instead when Claude fails in a way Luna does not share: 529
@@ -119,12 +156,11 @@ cached, 977 output; low-effort thinking comes on top, which `scripts/eval-claude
 Haiku has the same list price as Luna. The per-generation figures are estimates from Luna's token counts:
 they leave out adaptive-thinking tokens and Haiku 5.5's tokenizer, which counts the same text as about
 30% more tokens than Haiku 4.5 did. Run the eval before relying on "same cost per generation"; its
-`usdPerGeneration` is the measured figure. The spending guard (`GENERATION_BUDGET_USD`, default
-$0.05) prices every call at its worst case. Under the default, Haiku takes every document up to the
-80,000-character limit; Sonnet takes documents up to about 39,000 characters; Opus takes only about
-11,000 and gets under 2,000 output tokens even on a short document, so it will often stop at
-`max_tokens`. Above those sizes the guard refuses Claude before anything is spent and Luna answers. At
-`GENERATION_BUDGET_USD=0.10` Sonnet takes everything and Opus about 39,000 characters.
+`usdPerGeneration` is the measured figure. The spending guard (the credit's cap: $0.05 on Espresso,
+$0.08 paid; `GENERATION_BUDGET_USD` can only lower it) prices every call at its worst case. Under the
+Espresso cap Haiku takes every document up to the 80,000-character limit. A long document may not fit
+Sonnet's prices, as the lead or as the rescue; the guard then refuses Sonnet before anything is spent
+and Luna answers.
 
 To switch on: choose the model with data first (`ANTHROPIC_API_KEY=… OPENAI_API_KEY=… node --import tsx
 scripts/eval-claude.ts`, about $1–3 for all models on the twelve fixtures, hard cap $5; it calls

@@ -1,13 +1,14 @@
 import {waitUntil} from 'cloudflare:workers';
 import {generationStream} from '@/lib/security/generation-stream';
-import {generateWithFallback,transcribeWithFallback} from '@/lib/architecture/provider';
+import {generateWithFallback,transcribeWithFallback,stages} from '@/lib/architecture/provider';
 import {budgetFrom} from '@/lib/architecture/budget';
-import {claudeFrom} from '@/lib/architecture/claude';
+import {claudeFrom,claudePaused} from '@/lib/architecture/claude';
+import {LUNA_MODEL} from '@/lib/architecture/luna';
 import {checkImage,MAX_IMAGE_BYTES} from '@/lib/architecture/image';
 import {MAX_CHARS,UnusableInput,type Usage} from '@/lib/architecture/model';
 import {database,setting,ready,canGenerate,ipLimit,rateLimit,humanCheck} from '@/lib/commerce/runtime';
-import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob,planFor,dailyCaps} from '@/lib/commerce/ledger';
-import {tiers} from '@/lib/commerce/offer';
+import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob,planFor,dailyCaps,rescueSpent} from '@/lib/commerce/ledger';
+import {tiers,ai} from '@/lib/commerce/offer';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 /** Why a generation failed, as one word: the job's telemetry, the structured log an alert keys on, and the
  *  message the studio shows. `cancelled` is the visitor leaving; `account` is the model provider's credit
@@ -25,7 +26,10 @@ export async function POST(request:Request){
  try{
   sameOrigin(request,setting('SITE_ORIGIN'));
   if(!canGenerate())throw new HttpError(503,'Generation is not available yet. Try a free example below.');
-  if(setting('GENERATIONS_PAUSED')==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.','paused');
+  // GENERATIONS_PAUSED: 'true' stops all AI drawing and 'free' stops it on Espresso, before anything is reserved, so
+  // no credit is touched; instant sources never come here and keep drawing.
+  const paused=setting('GENERATIONS_PAUSED').trim();
+  if(paused==='true')throw new HttpError(503,'Generation is temporarily paused. Your credits are safe.','paused');
   const db=database(),wallet=await walletFor(db,request);
   await ipLimit(request,'generate',30);await rateLimit(db,`generate:${wallet.id}`,6,600);await rateLimit(db,`generate-day:${wallet.id}`,120,86400);
   // Sized for an image at the 4MB cap once base64 inflates it by a third; the stream is
@@ -44,31 +48,40 @@ export async function POST(request:Request){
   if(fromImage){try{checkImage(body.image);}catch(e){throw new HttpError(400,e instanceof Error?e.message:'That image could not be read.');}}
   // A retry of a request that already succeeded returns the same diagram rather than charging again.
   const earlier=await replayResult(db,wallet.id,body.requestId);if(earlier)return json(earlier);
-  // As many diagrams may draw at once as the plan has studio tabs; before plans are on sale, the studio is fully open.
-  const plan=ready()?(await planFor(db,wallet.id)).tier:null,parallel=tiers[plan??'affogato'].parallel;
+  // The plan sets what AI may cost and do (offer.ai: the cap per credit, the rescue, fair use) whether or not plans are
+  // on sale. As many diagrams may draw at once as it has studio tabs; before plans are on sale, the studio is fully open.
+  const plan=(await planFor(db,wallet.id)).tier,selling=ready(),parallel=tiers[selling?plan:'affogato'].parallel;
+  if(paused==='free'&&plan==='espresso')throw new HttpError(503,'Free AI drawing is paused for now. Your credits are safe; please try again later, or choose a plan to draw now.','paused');
   // Free drawing is what a script would farm, so it passes Turnstile now and then; a paying plan never does.
-  if(!plan||plan==='espresso')await humanCheck(request,'generate',wallet.id);
-  job=await reserve(db,wallet.id,body.requestId,parallel,dailyCaps(setting));
+  if(!selling||plan==='espresso')await humanCheck(request,'generate',wallet.id);
+  job=await reserve(db,wallet.id,body.requestId,parallel,dailyCaps(setting),{day:ai.fairUseDay[plan]});
   const reservedJob=job,started=Date.now(),input:'text'|'image'=fromImage?'image':'text';
+  // A paid plan's rescue may spend what is left of its month's allowance (none left sends it to Luna); Espresso never gets one.
+  const rescueUsd=claude?.rescue&&ai.rescueUsdMonth[plan]>0?ai.rescueUsdMonth[plan]-await rescueSpent(db,wallet.id):undefined;
+  // Who leads, until the provider says: Claude unless it is off or paused in this isolate.
+  const lead0=claude&&!claudePaused()?'claude' as const:'luna' as const,leadModel=(lead:'claude'|'luna')=>lead==='claude'&&claude?claude.model:LUNA_MODEL;
   return generationStream(async (signal,build)=>{
   try{
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(240000)]);
-  // One budget spans image reading, extraction, its repair, verification and the fallback.
-  const budget=budgetFrom(setting);
-  let result:any,vision:Usage|undefined;try{
+  // One budget spans image reading, extraction, its repair or rescue, verification and the fallback: the plan's
+  // cap per credit, each call priced at the rate of the model it goes to.
+  const budget=budgetFrom(setting,ai.perCreditUsd[plan]);
+  let result:any,spend:ReturnType<typeof stages>,vision:{document:string;usage:Usage;primaryUsage?:Usage}|undefined;try{
    // An image becomes a numbered observation list first, so the extraction that follows has
    // real lines to cite and the grounding guarantee is unchanged.
    let document:string=typeof body.document==='string'?body.document:'';
-   if(fromImage){const read=await transcribeWithFallback(body.image,keys,deadline,budget,claude);document=read.document;vision=read.usage;}
-   result=await generateWithFallback(document,keys,deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build,claude});
-   if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.costUsd};result.vision=vision;result.transcript=document;}
+   if(fromImage){vision=await transcribeWithFallback(body.image,keys,deadline,budget,claude);document=vision.document;}
+   result=await generateWithFallback(document,keys,deadline,undefined,budget,{extractor:setting('EXTRACTOR')==='compact'?'compact':'legacy',emit:build,claude,rescueUsd});
+   spend=stages(result.lead,leadModel(result.lead),result,vision,true);
+   if(vision){result.usage={...result.usage,costUsd:result.usage.costUsd+vision.usage.costUsd};result.vision=vision.usage;result.transcript=document;}
    result.budget=budget.report;
   }catch(e:any){
    // Validation exhaustion and an unusable input carry usage; anything else failed before the model produced a graph.
-   // What a picture's reading billed counts even when the extraction after it failed.
+   // What a picture's reading billed counts even when the extraction after it failed, and so does what the first
+   // provider billed when the fallback failed too.
    // The raw model output and error text are deliberately not logged: they derive from the customer's document.
-   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),cost=usage||vision?(usage?.costUsd??0)+(vision?.costUsd??0):undefined;
-   await recordJob(db,reservedJob,{costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
+   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),lead=e?.lead??lead0,split=stages(lead,leadModel(lead),e,vision),cost=usage||vision||e?.primaryUsage?split.costUsd:undefined;
+   await recordJob(db,reservedJob,{...split,costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
    // A structured line (Workers Logs indexes its fields), so the owner can alert on event and reason.
    (reason==='cancelled'||reason==='unusable'?console.warn:console.error)({event:'generation_failed',reason,wallet:wallet.id,job:reservedJob,input,name:e?.name||'Error',providerReason:e?.reason??null,status:e?.status??null,costUsd:cost??null,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0});
    if(reason==='cancelled')throw new HttpError(499,'The drawing stopped when the page closed. Your credit has been released.','cancelled');
@@ -79,7 +92,7 @@ export async function POST(request:Request){
    throw new HttpError(422,'We could not generate a usable diagram. Your credit has been released. Review the document and try again.','invalid');
   }
   if(!await finish(db,reservedJob,true))throw new HttpError(409,'This request expired. Your credit was released; please try again.','expired');
-  await recordJob(db,reservedJob,{costUsd:result.usage?.costUsd,latencyMs:Date.now()-started,input});
+  await recordJob(db,reservedJob,{...spend,costUsd:result.usage?.costUsd,latencyMs:Date.now()-started,input});
   result.balance=(await creditSummary(db,wallet.id)).balance;
   const completed=reservedJob;job=undefined;
   // Replay is a convenience. A generation that succeeded is never failed because storing it did not.

@@ -27,7 +27,8 @@
     "SOUND_SOURCE": "synth",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAE7dR89NxbjXUX0g",
     "MODEL_PROVIDER": "luna",
-    "CLAUDE_MODEL": ""
+    "CLAUDE_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CACHE_TTL": "1h"
   },
   "secrets": {
     "OPENAI_API_KEY": [

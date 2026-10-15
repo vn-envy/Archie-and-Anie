@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {anthropicMock,type Scene} from './anthropic-mock.ts';
-import {generateWithFallback,transcribeWithFallback} from '../lib/architecture/provider.ts';
+import {generateWithFallback,transcribeWithFallback,stages} from '../lib/architecture/provider.ts';
 import {generateCompact,COMPACT_SYSTEM,type BuildEvent} from '../lib/architecture/generate-compact.ts';
-import {CLAUDE_COMPACT_MAX_OUTPUT,CLAUDE_PAUSE,CLAUDE_PRICING,claudeCost,claudeFits,claudeFrom,claudeRate,generateCompactViaClaude,resetClaudePause,type ClaudeConfig,type ClaudeModel} from '../lib/architecture/claude.ts';
+import {CLAUDE_COMPACT_MAX_OUTPUT,CLAUDE_PAUSE,CLAUDE_PRICING,claudeCost,claudeFits,claudeFrom,claudeRate,claudeThinking,generateCompactViaClaude,resetClaudePause,type ClaudeConfig,type ClaudeModel} from '../lib/architecture/claude.ts';
 import {BudgetExceeded,SpendBudget,estimateTokens} from '../lib/architecture/budget.ts';
 import {LUNA_ENDPOINT,lunaCost} from '../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT} from '../lib/architecture/verify.ts';
@@ -34,7 +34,7 @@ const warnings:string[]=[],errors:string[]=[];const {warn,error}=console;
 console.warn=(...a:unknown[])=>{warnings.push(a.join(' '));};console.error=(...a:unknown[])=>{errors.push(a.join(' '));};
 const reset=(next:Scene[])=>{mock.play(next);luna.calls=0;luna.bodies.length=0;luna.fail=0;warnings.length=0;resetClaudePause();};
 const fell=<T extends {fallbackUsed:boolean}>(r:T)=>{assert(r.fallbackUsed&&'primaryUsage' in r&&'costComplete' in r,'the fallback answered');return r as T&{primaryUsage:{costUsd:number};costComplete:boolean};};
-const run=(opts:{claude?:ClaudeConfig|null;extractor?:'legacy'|'compact';budget?:SpendBudget;signal?:AbortSignal;emit?:(e:BuildEvent)=>void}={})=>generateWithFallback(document,{openai:'k',typesafe:''},opts.signal??new AbortController().signal,undefined,opts.budget,{extractor:opts.extractor,emit:opts.emit,claude:opts.claude===undefined?claude():opts.claude});
+const run=(opts:{claude?:ClaudeConfig|null;extractor?:'legacy'|'compact';budget?:SpendBudget;signal?:AbortSignal;emit?:(e:BuildEvent)=>void;rescueUsd?:number}={})=>generateWithFallback(document,{openai:'k',typesafe:''},opts.signal??new AbortController().signal,undefined,opts.budget,{extractor:opts.extractor,emit:opts.emit,claude:opts.claude===undefined?claude():opts.claude,rescueUsd:opts.rescueUsd});
 
 try{
  // 0. Settings: Luna unless MODEL_PROVIDER=claude names a priced model and a key; never a silent default.
@@ -44,24 +44,41 @@ try{
  assert.equal(env({MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-4-5',ANTHROPIC_API_KEY:'k'}),null,'an unpriced model is refused');
  assert.equal(env({MODEL_PROVIDER:'claude',CLAUDE_MODEL:'toString',ANTHROPIC_API_KEY:'k'}),null);
  assert.equal(env({MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-sonnet-5-5'}),null,'no key, no Claude');
- assert.deepEqual(env({MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-sonnet-5-5',ANTHROPIC_API_KEY:'k'}),{apiKey:'k',model:'claude-sonnet-5-5',baseURL:undefined});
+ const plain={cache:'1h',vision:true,rescue:null};
+ assert.deepEqual(env({MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-sonnet-5-5',ANTHROPIC_API_KEY:'k'}),{apiKey:'k',model:'claude-sonnet-5-5',baseURL:undefined,...plain});
  assert(!errors.some(e=>e.includes('test-key')||/"k"/.test(e)),'the key is never logged');
  // Spacing and case in the settings do not silently leave Claude off, and a bad config is said once.
- assert.deepEqual(env({MODEL_PROVIDER:' Claude ',CLAUDE_MODEL:' claude-haiku-5-5 ',ANTHROPIC_API_KEY:'k\n'}),{apiKey:'k',model:'claude-haiku-5-5',baseURL:undefined});
+ assert.deepEqual(env({MODEL_PROVIDER:' Claude ',CLAUDE_MODEL:' claude-haiku-5-5 ',ANTHROPIC_API_KEY:'k\n'}),{apiKey:'k',model:'claude-haiku-5-5',baseURL:undefined,...plain});
  errors.length=0;env({MODEL_PROVIDER:'claude',ANTHROPIC_API_KEY:'k'});env({MODEL_PROVIDER:'claude',ANTHROPIC_API_KEY:'k'});assert.equal(errors.length,1,'logged once per isolate, not per generation');
+ // Opus never serves a credited generation; FORCE_LUNA, on at any value but empty/0/false/off/no, keeps Claude off whatever else is set.
+ const haiku={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'k'};errors.length=0;
+ assert.equal(env({...haiku,CLAUDE_MODEL:'claude-opus-5-5'}),null);assert(errors.some(e=>/claude-opus-5-5 never serves a credited generation\. Generating on GPT-6 Luna only/.test(e)));
+ for(const v of ['true','1','yes','on'])assert.equal(env({...haiku,FORCE_LUNA:v}),null,`FORCE_LUNA=${v}`);assert(errors.some(e=>/ignored: FORCE_LUNA is set/.test(e)));
+ for(const v of ['','false','0','off','no'])assert.notEqual(env({...haiku,FORCE_LUNA:v}),null,`FORCE_LUNA=${JSON.stringify(v)} leaves Claude on`);
+ // The cache lifetime, pictures and the rescue are settings of their own; a value that is not one of theirs is said once and ignored.
+ assert.deepEqual(['5m','off','OFF','1h',''].map(v=>env({...haiku,CLAUDE_CACHE_TTL:v})?.cache),['5m','off','off','1h','1h']);
+ errors.length=0;assert.equal(env({...haiku,CLAUDE_CACHE_TTL:'2h'})?.cache,'1h');env({...haiku,CLAUDE_CACHE_TTL:'2h'});assert.equal(errors.filter(e=>/CLAUDE_CACHE_TTL "2h" is not 1h, 5m or off/.test(e)).length,1);
+ assert.deepEqual(['off','false','on',''].map(v=>env({...haiku,CLAUDE_VISION:v})?.vision),[false,false,true,true]);
+ assert.equal(env({...haiku,CLAUDE_ESCALATION_MODEL:'claude-sonnet-5-5'})?.rescue,'claude-sonnet-5-5');
+ for(const v of ['claude-opus-5-5','claude-haiku-5-5','sonnet'])assert.equal(env({...haiku,CLAUDE_ESCALATION_MODEL:v})?.rescue,null,`no rescue on ${v}`);assert(errors.some(e=>/CLAUDE_ESCALATION_MODEL "claude-opus-5-5" is not claude-sonnet-5-5: no rescue/.test(e)));
 
  // 1. Prices: plain input, 1.25x cache writes, cache reads, output; the guard reserves at the write rate.
  const u={input_tokens:1000,cache_creation_input_tokens:2000,cache_read_input_tokens:3000,output_tokens:500} as Parameters<typeof claudeCost>[1];
  const near=(a:number,b:number)=>assert(Math.abs(a-b)<1e-12,`${a} != ${b}`);
- near(claudeCost('claude-haiku-5-5',u),(1000*0.10+2000*0.125+3000*0.01+500*0.50)/1e6);
- near(claudeCost('claude-sonnet-5-5',u),(1000*2+2000*2.5+3000*0.10+500*10)/1e6);
- near(claudeCost('claude-opus-5-5',u),(1000*4+2000*5+3000*0.20+500*20)/1e6);
- assert.deepEqual(claudeRate('claude-haiku-5-5'),{input:0.125,output:0.5,per:1e6});
+ near(claudeCost('claude-haiku-5-5',u,'5m'),(1000*0.10+2000*0.125+3000*0.01+500*0.50)/1e6);
+ near(claudeCost('claude-sonnet-5-5',u,'5m'),(1000*2+2000*2.5+3000*0.10+500*10)/1e6);
+ near(claudeCost('claude-opus-5-5',u,'5m'),(1000*4+2000*5+3000*0.20+500*20)/1e6);
+ // A one-hour write bills 2x input; the usage's split by TTL wins over what the call asked for.
+ near(claudeCost('claude-haiku-5-5',u),(1000*0.10+2000*0.20+3000*0.01+500*0.50)/1e6);near(claudeCost('claude-sonnet-5-5',u,'1h'),(1000*2+2000*4+3000*0.10+500*10)/1e6);
+ near(claudeCost('claude-haiku-5-5',{...u,cache_creation:{ephemeral_1h_input_tokens:500,ephemeral_5m_input_tokens:1500}} as typeof u,'5m'),(1000*0.10+500*0.20+1500*0.125+3000*0.01+500*0.50)/1e6);
+ // The guard reserves input at the write rate of the breakpoint the call sets: 2x for an hour, 1.25x for five minutes, plain without one.
+ assert.deepEqual([claudeRate('claude-haiku-5-5'),claudeRate('claude-haiku-5-5','5m'),claudeRate('claude-haiku-5-5','off')],[{input:0.2,output:0.5,per:1e6},{input:0.125,output:0.5,per:1e6},{input:0.1,output:0.5,per:1e6}]);
+ assert.deepEqual(claudeRate('claude-sonnet-5-5','1h'),{input:4,output:10,per:1e6});
  // Haiku over 100,000 prompt tokens (cache reads and writes included) bills every token at its long-prompt card.
  const over={input_tokens:60000,cache_creation_input_tokens:20000,cache_read_input_tokens:20001,output_tokens:500} as Parameters<typeof claudeCost>[1];
- near(claudeCost('claude-haiku-5-5',over),(60000*0.50+20000*0.625+20001*0.05+500*2.50)/1e6);
- near(claudeCost('claude-haiku-5-5',{...over,cache_read_input_tokens:20000} as typeof over),(60000*0.10+20000*0.125+20000*0.01+500*0.50)/1e6);
- near(claudeCost('claude-sonnet-5-5',over),(60000*2+20000*2.5+20001*0.10+500*10)/1e6);
+ near(claudeCost('claude-haiku-5-5',over,'5m'),(60000*0.50+20000*0.625+20001*0.05+500*2.50)/1e6);
+ near(claudeCost('claude-haiku-5-5',{...over,cache_read_input_tokens:20000} as typeof over,'5m'),(60000*0.10+20000*0.125+20000*0.01+500*0.50)/1e6);
+ near(claudeCost('claude-sonnet-5-5',over,'5m'),(60000*2+20000*2.5+20001*0.10+500*10)/1e6);
  assert.equal(claudeFits('claude-haiku-5-5',50000),true);assert.equal(claudeFits('claude-haiku-5-5',50001),false);assert.equal(claudeFits('claude-sonnet-5-5',900000),true);
  assert.deepEqual(Object.keys(CLAUDE_PRICING),['claude-haiku-5-5','claude-sonnet-5-5','claude-opus-5-5']);
 
@@ -77,9 +94,9 @@ try{
  assert.equal(new Set(p.architecture.flows.flatMap(f=>f.edgeIds)).size,p.architecture.edges.length,'tours cover every connection');
  const [{body,headers}]=seen;
  assert.equal(seen.length,1);assert.equal(body.model,'claude-haiku-5-5');assert.equal(body.stream,true);assert.equal(body.max_tokens,CLAUDE_COMPACT_MAX_OUTPUT);
- assert.deepEqual(body.output_config,{effort:'low'},'effort is set explicitly');
- for(const k of ['thinking','temperature','top_p','top_k'])assert.equal(body[k],undefined,`${k} is not sent`);
- assert.deepEqual(body.system,[{type:'text',text:COMPACT_SYSTEM,cache_control:{type:'ephemeral'}}],'the stable system prompt carries the breakpoint');
+ assert.deepEqual(body.output_config,{effort:'low'},'effort is set explicitly');assert.deepEqual(body.thinking,{type:'disabled'},'Haiku: thinking off, explicitly');
+ for(const k of ['temperature','top_p','top_k'])assert.equal(body[k],undefined,`${k} is not sent`);
+ assert.deepEqual(body.system,[{type:'text',text:COMPACT_SYSTEM,cache_control:{type:'ephemeral',ttl:'1h'}}],'the stable system prompt carries the breakpoint, an hour by default');
  assert.equal(body.messages.length,1);assert.equal(body.messages[0].role,'user');assert.match(body.messages[0].content[0].text??'',/^\[L1\] /);
  assert.equal(headers['x-api-key'],'test-key');assert.ok(headers['anthropic-version']);assert.equal(headers.authorization,undefined);
  assert.equal(p.usage.model,'claude-haiku-5-5-compact');
@@ -88,13 +105,14 @@ try{
  // and budget follow the price table exactly.
  const first=p.usage,firstSpent=budget.spentUsd;near(first.costUsd,firstSpent);
  reset([{text:ir}]);const again=new SpendBudget();const q=await run({budget:again});
- const call=(i:number)=>({plain:Math.ceil(JSON.stringify(seen[i].body.messages).length/4),prefix:Math.ceil(JSON.stringify({model:seen[i].body.model,system:[{type:'text',text:COMPACT_SYSTEM}]}).length/4)});
+ const call=(i:number)=>({plain:Math.ceil(JSON.stringify(seen[i].body.messages).length/4),prefix:Math.ceil(JSON.stringify({model:seen[i].body.model,ttl:'1h',system:[{type:'text',text:COMPACT_SYSTEM}]}).length/4)});
  const c0=call(0);assert(c0.prefix>=512,'the compact system prompt is long enough to cache');
  assert.equal(q.usage.cachedTokens,c0.prefix,'second generation reads the system prompt from the cache');
  assert.equal(q.usage.inputTokens,c0.plain+c0.prefix,'input is the whole prompt, cached part included');
  near(q.usage.costUsd,claudeCost('claude-haiku-5-5',{input_tokens:c0.plain,cache_creation_input_tokens:0,cache_read_input_tokens:c0.prefix,output_tokens:Math.ceil(ir.length/4)+40} as Parameters<typeof claudeCost>[1]));
  near(again.spentUsd,q.usage.costUsd);assert(q.usage.costUsd<first.costUsd,'a cache read is cheaper than the first write');
- assert.equal(first.cachedTokens,0);
+ assert.equal(first.cachedTokens,0);near(first.costUsd,claudeCost('claude-haiku-5-5',{input_tokens:c0.plain,cache_creation_input_tokens:c0.prefix,cache_creation:{ephemeral_1h_input_tokens:c0.prefix,ephemeral_5m_input_tokens:0},cache_read_input_tokens:0,output_tokens:Math.ceil(ir.length/4)+40} as Parameters<typeof claudeCost>[1]));
+ assert(first.costUsd>claudeCost('claude-haiku-5-5',{input_tokens:c0.plain,cache_creation_input_tokens:c0.prefix,cache_read_input_tokens:0,output_tokens:Math.ceil(ir.length/4)+40} as Parameters<typeof claudeCost>[1],'5m'),'the hour’s write is billed at 2x');
 
  // 4. Repair stays on Claude and keeps the cached prefix: the system prompt is byte-identical, the
  // note and the previous answer go in the user turn, and only the first attempt streams.
@@ -220,7 +238,7 @@ try{
  const runLong=(c:ClaudeConfig,b?:SpendBudget)=>generateWithFallback(long,{openai:'k',typesafe:''},new AbortController().signal,undefined,b,{claude:c});
  reset([{text:ir}]);const lp=fell(await runLong(claude()));
  assert.equal(seen.length,0);assert.equal(lp.provider,'luna-typesafe');assert.equal(lp.primaryUsage.costUsd,0);assert(warnings.some(w=>/"reason":"long_prompt"/.test(w)));
- reset([{text:ir}]);const sonnet=await runLong(claude('claude-sonnet-5-5'),new SpendBudget(0.25));assert.equal(seen.length,1);assert.equal(sonnet.provider,'claude-compact');
+ reset([{text:ir}]);const sonnet=await runLong(claude('claude-sonnet-5-5',{cache:'5m'}),new SpendBudget(0.25));assert.equal(seen.length,1);assert.equal(sonnet.provider,'claude-compact');
  // An image wider than Claude's 8000 px (checkImage allows 8192) goes to Luna without a wasted call.
  const wide=new Uint8Array(png);wide.set([0,0,0x1f,0xa4],16);const wideImage=`data:image/png;base64,${Buffer.from(wide).toString('base64')}`;
  reset([{text:observations}]);const wr=await transcribeWithFallback(wideImage,{openai:'k',typesafe:''},new AbortController().signal,new SpendBudget(),claude());
@@ -241,6 +259,65 @@ try{
   reset([{status:529,type:'overloaded_error'},{status:529,type:'overloaded_error'},{status:529,type:'overloaded_error'},{status:529,type:'overloaded_error'},{text:ir},{status:401,type:'authentication_error'}]);
   await run();await run();await run();await run();assert.equal(seen.length,6,'two failures, an answer, then failures count from zero again');assert(!warnings.some(w=>/^Claude paused/.test(w)));
  }finally{CLAUDE_PAUSE.ms=ms;resetClaudePause();}
+ // 22. Thinking is set per model, at effort low: Haiku `disabled`, Sonnet `between_tools` (its `disabled` is a 400,
+ // which the mock answers as the API does and no call above or here meets), on text and pictures; Opus gets neither.
+ reset([{text:ir}]);assert.equal((await run({claude:claude('claude-sonnet-5-5'),budget:new SpendBudget(0.25)})).provider,'claude-compact');
+ assert.deepEqual([seen[0].body.thinking,seen[0].body.output_config],[{type:'between_tools'},{effort:'low'}]);
+ for(const [model,thinking] of [['claude-sonnet-5-5',{type:'between_tools'}],['claude-haiku-5-5',{type:'disabled'}]] as const){
+  reset([{text:observations}]);assert.equal((await transcribeWithFallback(image,{openai:'k',typesafe:''},new AbortController().signal,new SpendBudget(),claude(model))).usage.model,model);
+  assert.deepEqual(seen[0].body.thinking,thinking,`${model} vision`);assert.equal(typeof seen[0].body.system,'string','no breakpoint on the short vision prompt');}
+ assert(!warnings.some(w=>/"reason":"bad_request"/.test(w)),'no request shape was refused');assert.deepEqual(claudeThinking('claude-opus-5-5'),{});
+ for(const [model,thinking] of [['claude-sonnet-5-5',{type:'disabled'}],['claude-haiku-5-5',{type:'between_tools'}]] as const)
+  assert.equal((await real(`${baseURL}/v1/messages`,{method:'POST',body:JSON.stringify({model,max_tokens:10,thinking,messages:[]})})).status,400,`the mock refuses ${thinking.type} on ${model}, as the API does`);
+
+ // 23. CLAUDE_CACHE_TTL: the breakpoint carries the TTL, the write is billed at its rate, a repeat reads it back; off sets none.
+ const prefixOf=(i:number,ttl:string)=>Math.ceil(JSON.stringify({model:seen[i].body.model,ttl,system:[{type:'text',text:COMPACT_SYSTEM}]}).length/4);
+ reset([{text:ir}]);const w5=await run({claude:claude('claude-haiku-5-5',{cache:'5m'})}),r5=await run({claude:claude('claude-haiku-5-5',{cache:'5m'})});
+ assert.deepEqual((seen[0].body.system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'5m'});assert.equal(w5.usage.cachedTokens,0);assert.equal(r5.usage.cachedTokens,prefixOf(1,'5m'),'a repeat within the TTL reads it');
+ near(w5.usage.costUsd,claudeCost('claude-haiku-5-5',{input_tokens:Math.ceil(JSON.stringify(seen[0].body.messages).length/4),cache_creation_input_tokens:prefixOf(0,'5m'),cache_read_input_tokens:0,output_tokens:Math.ceil(ir.length/4)+40} as Parameters<typeof claudeCost>[1],'5m'));
+ reset([{text:ir}]);const o1=await run({claude:claude('claude-haiku-5-5',{cache:'off'})}),o2=await run({claude:claude('claude-haiku-5-5',{cache:'off'})});
+ assert.equal((seen[0].body.system as {cache_control?:unknown}[])[0].cache_control,undefined);assert.equal(o1.usage.cachedTokens+o2.usage.cachedTokens,0,'no breakpoint, nothing cached');
+ // CLAUDE_VISION=off: Luna reads the picture and Claude is not asked.
+ reset([{text:observations}]);luna.vision=observations;const offRead=await transcribeWithFallback(image,{openai:'k',typesafe:''},new AbortController().signal,new SpendBudget(),claude('claude-haiku-5-5',{vision:false}));
+ assert.equal(seen.length,0);assert.equal(luna.calls,1);assert.equal(offRead.usage.model,'gpt-6-luna');
+
+ // 24. The rescue, for a paid plan with CLAUDE_ESCALATION_MODEL set: one Sonnet attempt replaces Haiku's repair, on the
+ // compact path, uncached, with max_tokens at most 6000, and what it billed is kept apart.
+ const rescuer=claude('claude-haiku-5-5',{rescue:'claude-sonnet-5-5'}),bad:Scene={text:'title Nothing here\nnote The model rambled.\n'};
+ reset([bad,{text:ir}]);const rs=await run({claude:rescuer,rescueUsd:.5,budget:new SpendBudget(.08)});
+ assert.equal(rs.provider,'claude-compact');assert.equal(rs.fallbackUsed,false);assert.equal(luna.calls,0);assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5','claude-sonnet-5-5']);
+ const rb=seen[1].body;assert.deepEqual(rb.thinking,{type:'between_tools'});assert.equal((rb.system as {cache_control?:unknown}[])[0].cache_control,undefined,'no breakpoint on the rescue');
+ assert(rb.max_tokens<=6000);assert.match(rb.messages[0].content.at(-1)?.text??'',/could not be used/);
+ assert.equal(rs.usage.model,'claude-sonnet-5-5-compact');assert((rs.usage.rescueUsd??0)>0&&(rs.usage.rescueUsd??0)<rs.usage.costUsd);
+ near(rs.usage.rescueUsd!,claudeCost('claude-sonnet-5-5',{input_tokens:Math.ceil(JSON.stringify(rb.messages).length/4)+Math.ceil(JSON.stringify(rb.system).length/4),cache_creation_input_tokens:0,cache_read_input_tokens:0,output_tokens:Math.ceil(ir.length/4)+40} as Parameters<typeof claudeCost>[1],'off'));
+ // Espresso (no rescue money given) repairs on Haiku, as before; Sonnet is never called.
+ reset([bad,{text:ir}]);const es=await run({claude:rescuer});assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5','claude-haiku-5-5']);assert.equal(es.usage.rescueUsd,undefined);
+ // The month's rescue money spent or too little left, or too little of the credit's cap, for its worst case: Luna's compact path takes it.
+ for(const [left,cap] of [[0,.08],[-.2,.08],[.001,.08],[.5,.012]] as const){reset([bad,{text:ir}]);const d=fell(await run({claude:rescuer,rescueUsd:left,budget:new SpendBudget(cap)}));
+  assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5'],`left ${left}, cap ${cap}: no Sonnet call`);assert.equal(d.provider,'luna-compact');assert(luna.bodies[0].stream,'on the compact path');
+  assert(warnings.some(w=>/claude-compact fell back to luna-compact \{"reason":"rescue_declined"/.test(w)));}
+ // A rescue that answers invalid falls back to the EXTRACTOR path; the job's spend splits into the three stages.
+ reset([bad,bad]);const sf=fell(await run({claude:rescuer,rescueUsd:.5,budget:new SpendBudget(.08)}));
+ assert.equal(sf.provider,'luna-typesafe');assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5','claude-sonnet-5-5']);
+ const sp=stages('claude','claude-haiku-5-5',sf as Parameters<typeof stages>[2],undefined,true),pu=sf.primaryUsage as {costUsd:number;rescueUsd?:number};
+ assert.equal(sp.model,'gpt-6-luna');near(sp.rescueUsd!,pu.rescueUsd!);near(sp.primaryUsd,pu.costUsd-pu.rescueUsd!);near(sp.fallbackUsd!,lunaCost(lunaUsage));near(sp.costUsd,sf.usage.costUsd);
+
+ // 25. Stage spend with a picture: Claude's read is the lead's; Luna's (CLAUDE_VISION=off, or after Claude failed) is Luna's share.
+ const u0=(model:string,costUsd:number)=>({model,inputTokens:0,cachedTokens:0,outputTokens:0,costUsd,latencyMs:0,attempts:1,softenedEdges:0});
+ const ext={usage:u0('claude-haiku-5-5-compact',.5)},row=(primaryUsd:number,fallbackUsd?:number,rescueUsd?:number,model='claude-haiku-5-5',provider='claude')=>({provider,model,primaryUsd,rescueUsd,fallbackUsd,costUsd:primaryUsd+(rescueUsd??0)+(fallbackUsd??0)});
+ assert.deepEqual(stages('claude','claude-haiku-5-5',ext,{usage:u0('claude-haiku-5-5',.25)},true),row(.75));
+ assert.deepEqual(stages('claude','claude-haiku-5-5',ext,{usage:u0('gpt-6-luna',.25)},true),row(.5,.25),'CLAUDE_VISION=off: Luna read it');
+ assert.deepEqual(stages('claude','claude-haiku-5-5',ext,{usage:u0('gpt-6-luna',.75),primaryUsage:u0('claude-haiku-5-5',.25)},true),row(.75,.5),'Claude vision failed, then Luna');
+ assert.deepEqual(stages('luna','gpt-6-luna',{usage:u0('gpt-6-luna',.5)},{usage:u0('gpt-6-luna',.25)},true),row(.75,undefined,undefined,'gpt-6-luna','luna'));
+ assert.deepEqual(stages('claude','claude-haiku-5-5',{usage:u0('gpt-6-luna',.5),primaryUsage:{...u0('claude-haiku-5-5-compact',.75),rescueUsd:.25}}),row(.5,.5,.25),'both failed: the lead model, every stage counted');
+ assert.deepEqual(stages('claude','claude-haiku-5-5',undefined),row(0),'nothing billed');
+
+ // 26. The cap per credit holds across every attempt at maximum output: Espresso's chain (Haiku, its repair, Luna and
+ // its repair) within $0.05, and a paid plan's (Haiku, the rescue, Luna) within $0.08.
+ const good=luna.legacy;luna.legacy='{}';
+ for(const [cap,opts] of [[.05,{}],[.08,{claude:rescuer,rescueUsd:1.5}]] as const){reset([{text:'garbage\n',output:'max'}]);const b=new SpendBudget(cap);
+  await assert.rejects(()=>run({...opts,budget:b}));assert(b.spentUsd>0&&b.spentUsd<=cap*1.02,`spent ${b.spentUsd} of ${cap}`);}
+ luna.legacy=good;
 }finally{globalThis.fetch=real;console.warn=warn;console.error=error;mock.close();}
 
-console.log(`PASS: Claude primary on the official SDK against a local Messages API mock — settings (no default model, unpriced and keyless configs refused, trimmed, logged once), price table with cache reads, 1.25x writes and Haiku's long-prompt card, streamed IR identical to the Luna compact path, explicit low effort, cached system prompt read on the next generation and the repair, fallback to Luna on 529 (after one retry), mid-stream overload, 429, 500, refusal, max_tokens, a bad key, credits run out, a stream cut, dropped, unreadable or empty, a repair that cannot be answered and the per-call timeout, retry-after never waited out, text over several blocks, long prompts and over-wide images kept off Claude, a pause after repeated failures, no fallback after a client abort or a budget stop, Luna when Opus cannot fit the budget, Luna only without CLAUDE_MODEL, Claude vision with a Luna fallback.`);
+console.log(`PASS: Claude primary on the official SDK against a local Messages API mock — settings (no default model, unpriced and keyless configs refused, trimmed, logged once), price table with cache reads, 1.25x writes and Haiku's long-prompt card, streamed IR identical to the Luna compact path, explicit low effort, cached system prompt read on the next generation and the repair, fallback to Luna on 529 (after one retry), mid-stream overload, 429, 500, refusal, max_tokens, a bad key, credits run out, a stream cut, dropped, unreadable or empty, a repair that cannot be answered and the per-call timeout, retry-after never waited out, text over several blocks, long prompts and over-wide images kept off Claude, a pause after repeated failures, no fallback after a client abort or a budget stop, Luna when Opus cannot fit the budget, Luna only without CLAUDE_MODEL, Claude vision with a Luna fallback, Opus refused and FORCE_LUNA, thinking per model, CLAUDE_CACHE_TTL 1h/5m/off with 2x and 1.25x writes, CLAUDE_VISION, the paid rescue within its month and the credit's cap, stage spend, and the cap per credit across every attempt.`);

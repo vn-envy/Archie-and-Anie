@@ -92,6 +92,11 @@ function acceptLine(raw:string,state:Accepted,source:string[],emit?:(e:BuildEven
 export type CompactAsk={text:string[];body:Record<string,unknown>};
 export type CompactFinal={tokens?:{input:number;cached:number;output:number};costUsd?:number;truncated?:boolean};
 export type CompactModel={name:string;rate:Rate;maxOutput:number;prompt:(numbered:string,repair:{error:string;previous:string}|null)=>CompactAsk;send:(ask:CompactAsk,maxTokens:number,signal:AbortSignal,final:CompactFinal)=>AsyncIterable<string>};
+/** A paid plan's rescue: when the first answer fails validation, one attempt on a stronger model replaces the
+ *  repair. It runs only if its worst case fits both the generation's budget and `left`, what the account's
+ *  rescues may still spend this month (USD); otherwise ProviderUnavailable('rescue_declined') hands the document
+ *  to the fallback, having spent nothing more. What it billed is kept apart as usage.rescueUsd. */
+export type CompactRescue={model:CompactModel;left:number};
 
 /** GPT-6 Luna: the repair note joins the instructions, the previous answer follows the document. */
 export const lunaCompact=(key:string):CompactModel=>({name:`${LUNA_MODEL}-compact`,rate:LUNA_RATE,maxOutput:COMPACT_MAX_OUTPUT,
@@ -106,7 +111,7 @@ export const lunaCompact=(key:string):CompactModel=>({name:`${LUNA_MODEL}-compac
   final.tokens=lunaTokens(f.usage);final.costUsd=lunaCost(f.usage);final.truncated=f.status==='incomplete'&&f.incomplete==='max_output_tokens';
  }});
 
-export async function generateCompact(document:string,keys:{openai:string},signal?:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void,model?:CompactModel):Promise<CompactResult>{
+export async function generateCompact(document:string,keys:{openai:string},signal?:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void,model?:CompactModel,rescue?:CompactRescue):Promise<CompactResult>{
  if(document.trim().length<80)throw new Error('Add at least 80 characters describing your components and how they connect.');
  if(document.length>MAX_CHARS)throw new Error('This document is too long. Use an architecture overview under 80,000 characters.');
  if(!model&&!keys.openai)throw new Error('Architecture generation is not configured. Please contact the site owner.');
@@ -118,17 +123,23 @@ export async function generateCompact(document:string,keys:{openai:string},signa
  let lastError='',lastText='';
  for(let attempt=0;attempt<2;attempt++){
   signal.throwIfAborted();usage.attempts++;
-  const ask=model.prompt(numbered,lastError?{error:lastError,previous:lastText}:null);
-  let maxTokens=model.maxOutput;
-  try{if(budget)maxTokens=budget.allow('compact extraction',model.rate,estimateTokens(...ask.text),model.maxOutput,1200);}
-  catch(e){if(e instanceof BudgetExceeded){usage.latencyMs=Date.now()-started;throw Object.assign(e,{usage,raw:lastText});}throw e;}
+  const m:CompactModel=attempt&&rescue?rescue.model:model,label=m===model?'compact extraction':'rescue';
+  const ask=m.prompt(numbered,lastError?{error:lastError,previous:lastText}:null),input=estimateTokens(...ask.text);
+  let maxTokens=m.maxOutput;
+  try{if(budget)maxTokens=budget.allow(label,m.rate,input,m.maxOutput,1200);
+   // The rescue's worst case must also fit the month's rescue money.
+   if(m!==model&&(maxTokens=Math.min(maxTokens,Math.floor((rescue!.left-input*m.rate.input/m.rate.per)*m.rate.per/m.rate.output)))<1200)throw new BudgetExceeded('The rescue does not fit this month’s rescue budget.',budget?.spentUsd??0);}
+  catch(e){if(e instanceof BudgetExceeded){usage.latencyMs=Date.now()-started;
+   if(m!==model)throw Object.assign(new ProviderUnavailable(`${m.name} does not fit this generation’s or this month’s budget.`,'rescue_declined'),{usage,raw:lastText});
+   throw Object.assign(e,{usage,raw:lastText});}throw e;}
   const final:CompactFinal={};
   const state:Accepted={ir:emptyIr(),warnings:[],icons:[],emitted:new Set(),softened:0};const lines:string[]=[];
   // Only the first attempt streams to the studio: a repair redraws from the final result instead.
   let failed:unknown;
-  try{for await(const line of model.send(ask,maxTokens,signal,final)){lines.push(line);acceptLine(line,state,source,attempt===0?emit:undefined);}}catch(e){failed=e;}
+  try{for await(const line of m.send(ask,maxTokens,signal,final)){lines.push(line);acceptLine(line,state,source,attempt===0?emit:undefined);}}catch(e){failed=e;}
   // What a call billed counts even when it then failed, so a fallback adds to it rather than hiding it.
-  if(final.tokens){usage.inputTokens+=final.tokens.input;usage.cachedTokens+=final.tokens.cached;usage.outputTokens+=final.tokens.output;usage.costUsd+=final.costUsd??0;budget?.settle('compact extraction',final.costUsd??0,final.tokens.output,maxTokens);}
+  if(final.tokens){usage.inputTokens+=final.tokens.input;usage.cachedTokens+=final.tokens.cached;usage.outputTokens+=final.tokens.output;usage.costUsd+=final.costUsd??0;budget?.settle(label,final.costUsd??0,final.tokens.output,maxTokens);
+   if(m!==model)usage.rescueUsd=(usage.rescueUsd??0)+(final.costUsd??0);}
   lastText=lines.join('\n');
   if(failed){if(failed instanceof ProviderUnavailable){usage.latencyMs=Date.now()-started;Object.assign(failed,{usage,raw:lastText});}throw failed;}
   try{
@@ -149,7 +160,7 @@ export async function generateCompact(document:string,keys:{openai:string},signa
    usage.softenedEdges=state.softened;
    // The same grounding contract as every other path: evidence must be verbatim source text.
    const checked=validateArchitecture(architecture,document);
-   usage.latencyMs=Date.now()-started;
+   usage.latencyMs=Date.now()-started;usage.model=m.name;
    return {architecture:checked,usage,ir:state.ir,icons:state.icons,warnings:[...state.warnings,...warnings],irText:lastText};
   }catch(e){signal.throwIfAborted();lastError=e instanceof Error?e.message:'invalid IR';}
  }

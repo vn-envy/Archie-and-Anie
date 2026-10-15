@@ -39,9 +39,10 @@ export class SpendBudget{
  get report(){return {capUsd:this.capUsd,spentUsd:+this.spentUsd.toFixed(6),outputTokens:this.outputTokens,calls:this.log.length};}
 }
 
-/** GENERATION_BUDGET_USD overrides the cap; values outside [0.005, 0.25] fall back to the default
- *  so a typo cannot silently disable the guard or starve every generation. */
-export function budgetFrom(setting:(name:string)=>string){
+/** `capUsd` is the plan's cap per credit (offer.ai.perCreditUsd), across every attempt of that credit.
+ *  GENERATION_BUDGET_USD can only lower it; values outside [0.005, 0.25] are ignored so a typo cannot
+ *  silently disable the guard or starve every generation. */
+export function budgetFrom(setting:(name:string)=>string,capUsd=DEFAULT_BUDGET.usd){
  const usd=Number(setting('GENERATION_BUDGET_USD')),tokens=Number(setting('GENERATION_BUDGET_OUTPUT_TOKENS'));
- return new SpendBudget(usd>=0.005&&usd<=0.25?usd:DEFAULT_BUDGET.usd,tokens>=2000&&tokens<=200000?tokens:DEFAULT_BUDGET.outputTokens);
+ return new SpendBudget(usd>=0.005&&usd<=0.25?Math.min(usd,capUsd):capUsd,tokens>=2000&&tokens<=200000?tokens:DEFAULT_BUDGET.outputTokens);
 }

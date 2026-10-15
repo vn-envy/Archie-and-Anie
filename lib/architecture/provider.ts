@@ -18,13 +18,18 @@ import {BudgetExceeded,type SpendBudget} from './budget.ts';
  *  so a Claude failure (overload, rate limit, 5xx, timeout, refusal, an answer cut off at
  *  max_tokens, a key, billing or request problem: ProviderUnavailable, which carries what it
  *  billed) falls back as well as an invalid answer. A client abort or a budget stop still ends
- *  the generation. While Claude is paused after repeated failures (claudeOutcome) Luna leads. */
+ *  the generation. While Claude is paused after repeated failures (claudeOutcome) Luna leads.
+ *
+ *  Chain per credit: Claude, its repair, then Luna. On a paid plan with CLAUDE_ESCALATION_MODEL set
+ *  (`rescueUsd`, given only for a paid plan: what its rescues may still spend this month), the repair
+ *  is one attempt on the rescue model instead; one that does not fit the budgets, a spent month
+ *  included, goes to Luna's compact path instead. */
 export type Keys={openai:string;typesafe:string};
 export type Extract=(document:string,keys:Keys,signal:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void)=>Promise<{architecture:Architecture;usage:Usage;[k:string]:unknown}>;
-export type ExtractorOptions={extractor?:'legacy'|'compact';emit?:(e:BuildEvent)=>void;claude?:ClaudeConfig|null};
+export type ExtractorOptions={extractor?:'legacy'|'compact';emit?:(e:BuildEvent)=>void;claude?:ClaudeConfig|null;rescueUsd?:number};
 export const compact:Extract=(d,k,s,b,emit)=>generateCompact(d,k,s,b,emit);
 export const legacy:Extract=(d,k,s,b)=>generateArchitectureViaLuna(d,k,s,b);
-export const viaClaude=(config:ClaudeConfig):Extract=>(d,_k,s,b,emit)=>generateCompactViaClaude(d,config,s,b,emit);
+export const viaClaude=(config:ClaudeConfig,rescueUsd?:number):Extract=>(d,_k,s,b,emit)=>generateCompactViaClaude(d,config,s,b,emit,rescueUsd);
 
 const fellBack=(from:string,to:string,error:unknown,usage?:Usage)=>{
  console.warn(`${from} fell back to ${to} `+JSON.stringify({reason:error instanceof ProviderUnavailable?error.reason:'invalid',status:error instanceof ProviderUnavailable?error.status??null:null,costUsd:usage?.costUsd??0}));
@@ -38,39 +43,56 @@ export async function generateWithFallback(document:string,keys:Keys,signal:Abor
  if(!keys.openai)throw new Error('Primary provider is not configured.');
  const compactFirst=opts.extractor==='compact',claude=implementations||claudePaused()?null:opts.claude;
  const luna=compactFirst?{primary:compact,fallback:legacy}:{primary:legacy,fallback:compact};
- const chain=implementations??(claude?{primary:viaClaude(claude),fallback:luna.primary}:luna);
- const names=[...claude?['claude-compact']:[],...compactFirst?['luna-compact','luna-typesafe']:['luna-typesafe','luna-compact']];
+ const chain=implementations??(claude?{primary:viaClaude(claude,opts.rescueUsd),fallback:luna.primary}:luna);
+ const names=[...claude?['claude-compact']:[],...compactFirst?['luna-compact','luna-typesafe']:['luna-typesafe','luna-compact']],lead=claude?'claude' as const:'luna' as const;
  const started=Date.now();
  try{
   const result=await chain.primary(document,keys,AbortSignal.any([signal,AbortSignal.timeout(150000)]),budget,opts.emit);
   if(claude)claudeOutcome();
-  return {...result,architecture:completeTours(continuousFlows(result.architecture)),provider:names[0],fallbackUsed:false};
+  return {...result,architecture:completeTours(continuousFlows(result.architecture)),provider:names[0],fallbackUsed:false,lead};
  }catch(error){
   // Never spend on another attempt after the visitor disconnects or the whole job expires.
   signal.throwIfAborted();
   if(claude)claudeOutcome(error);
   const primaryUsage=(error as {usage?:Usage})?.usage;
-  if(!primaryUsage||error instanceof BudgetExceeded)throw error;
-  fellBack(names[0],names[1],error,primaryUsage);
-  // The studio already drew the streamed attempt; the fallback's result replaces it whole.
-  const result=await chain.fallback(document,keys,signal,budget);
-  return {...result,architecture:completeTours(continuousFlows(result.architecture)),provider:names[1],fallbackUsed:true,
-   primaryUsage,costComplete:true,
+  if(!primaryUsage||error instanceof BudgetExceeded)throw Object.assign(error as object,{lead});
+  // A rescue that did not fit its budgets leaves the second attempt to Luna's compact path, the cheapest one.
+  const declined=!implementations&&error instanceof ProviderUnavailable&&error.reason==='rescue_declined',fallback=declined?compact:chain.fallback,name=declined?'luna-compact':names[1];
+  fellBack(names[0],name,error,primaryUsage);
+  // The studio already drew the streamed attempt; the fallback's result replaces it whole. If it fails too, the
+  // error keeps what the first provider billed, so the job's cost counts both.
+  const result=await fallback(document,keys,signal,budget).catch(e=>{throw Object.assign(e as object,{primaryUsage,lead});});
+  return {...result,architecture:completeTours(continuousFlows(result.architecture)),provider:name,fallbackUsed:true,lead,
+   primaryUsage,fallbackUsage:result.usage,costComplete:true,
    usage:{...result.usage,costUsd:result.usage.costUsd+primaryUsage.costUsd,latencyMs:Date.now()-started}};
  }
 }
+/** What each stage of one generation spent, for its job (recordJob): `primaryUsd` is the lead provider's attempts and
+ *  the picture when it read it, `rescueUsd` the rescue's one attempt, `fallbackUsd` GPT-6 Luna's share when Claude
+ *  led (its fallback, or a picture Luna read). `run` is a result or a thrown error; a run that fell back and then
+ *  failed carries Luna's usage as its own and the lead's as primaryUsage. `model` is the model whose answer was
+ *  drawn, or the lead's when none was. */
+type Run={usage?:Usage;primaryUsage?:Usage;fallbackUsage?:Usage};
+export function stages(lead:'claude'|'luna',leadModel:string,run:Run|undefined,vision?:{usage:Usage;primaryUsage?:Usage},drawn=false){
+ const fell=!!run?.primaryUsage,first=fell?run!.primaryUsage:run?.usage,second=fell?run!.fallbackUsage??run!.usage:undefined;
+ const read=!vision?0:lead==='luna'?vision.usage.costUsd:vision.primaryUsage?.costUsd??(vision.usage.model.startsWith('claude')?vision.usage.costUsd:0);
+ const lunaRead=vision?vision.usage.costUsd-read:0,rescueUsd=first?.rescueUsd,fallbackUsd=second||lunaRead?(second?.costUsd??0)+lunaRead:undefined;
+ const primaryUsd=(first?.costUsd??0)-(rescueUsd??0)+read;
+ return {provider:lead,model:(drawn&&(second??first)?.model||leadModel).replace(/-compact$/,''),primaryUsd,rescueUsd,fallbackUsd,costUsd:primaryUsd+(rescueUsd??0)+(fallbackUsd??0)};
+}
 
-/** Image reading follows the same chain: Claude vision when it is configured, Luna vision when
- *  Claude cannot answer. A picture with nothing readable in it is not retried elsewhere. */
-export async function transcribeWithFallback(image:unknown,keys:Keys,signal:AbortSignal,budget?:SpendBudget,claude?:ClaudeConfig|null){
- if(!claude||claudePaused())return transcribeImage(image,keys.openai,signal,budget);
+/** Image reading follows the same chain: Claude vision when it is configured and CLAUDE_VISION is
+ *  not off, Luna vision when Claude cannot answer (once). A picture with nothing readable in it is
+ *  not retried elsewhere. `primaryUsage` is what Claude billed before Luna read it. */
+export async function transcribeWithFallback(image:unknown,keys:Keys,signal:AbortSignal,budget?:SpendBudget,claude?:ClaudeConfig|null):Promise<{document:string;usage:Usage;primaryUsage?:Usage}>{
+ if(!claude||claude.vision===false||claudePaused())return transcribeImage(image,keys.openai,signal,budget);
  try{const read=await transcribeImageViaClaude(image,claude,signal,budget);claudeOutcome();return read;}
  catch(error){
   signal.throwIfAborted();
   claudeOutcome(error);
   if(!(error instanceof ProviderUnavailable))throw error;
   fellBack(`${claude.model} vision`,'luna vision',error,error.usage);
-  const read=await transcribeImage(image,keys.openai,signal,budget);
-  return {...read,usage:{...read.usage,costUsd:read.usage.costUsd+(error.usage?.costUsd??0)}};
+  const read=await transcribeImage(image,keys.openai,signal,budget).catch(e=>{throw Object.assign(e as object,{primaryUsage:error.usage});});
+  return {...read,primaryUsage:error.usage,usage:{...read.usage,costUsd:read.usage.costUsd+(error.usage?.costUsd??0)}};
  }
 }

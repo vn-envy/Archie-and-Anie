@@ -43,7 +43,7 @@ function Segmented<T extends string|number>({value,options,onChange,label}:{valu
 }
 const planBadge=(plan:string,interval?:string|null)=><span className={`adm-plan adm-plan-${plan}`}><Coffee size={12} aria-hidden="true"/>{titleCase(plan)}{interval?<small>{interval==='year'?'annual':'monthly'}</small>:null}</span>;
 
-const METRICS=[{value:'visits',label:'Visits',format:n},{value:'signups',label:'Sign-ups',format:n},{value:'generated',label:'AI diagrams',format:n},{value:'imports',label:'Instant diagrams',format:n},{value:'costUsd',label:'Luna spend',format:usd}] as const;
+const METRICS=[{value:'visits',label:'Visits',format:n},{value:'signups',label:'Sign-ups',format:n},{value:'generated',label:'AI diagrams',format:n},{value:'imports',label:'Instant diagrams',format:n},{value:'costUsd',label:'Model spend',format:usd}] as const;
 type MetricKey=(typeof METRICS)[number]['value'];
 
 function OverviewTab({o}:{o:Overview}){
@@ -56,7 +56,7 @@ function OverviewTab({o}:{o:Overview}){
    <Kpi icon={<Activity size={15}/>} label="Visits" value={n(k.visits.total)} spark={spark('visits')} foot={<Delta now={k.visits.total} prev={k.visits.prev}/>}/>
    <Kpi icon={<Users size={15}/>} label="New accounts" value={n(k.accounts.fresh)} spark={spark('signups')} foot={<><Delta now={k.accounts.fresh} prev={k.accounts.prev}/><span className="adm-muted">{n(k.accounts.total)} total · {n(k.accounts.active)} active</span></>}/>
    <Kpi icon={<Sparkles size={15}/>} label="AI diagrams" value={n(k.generations.complete)} spark={spark('generated')} foot={<><Delta now={k.generations.complete} prev={k.generations.prev}/><span className="adm-muted">{k.generations.successRate==null?'No attempts':`${Math.round(k.generations.successRate*100)}% succeed`}</span></>}/>
-   <Kpi icon={<Cpu size={15}/>} label="Luna spend" value={usd(k.cost.usd)} spark={spark('costUsd')} foot={<><Delta now={k.cost.usd} prev={k.cost.prevUsd} invert/><span className="adm-muted">{k.cost.perDiagram==null?'—':`${usd(k.cost.perDiagram)} per diagram`}</span></>}/>
+   <Kpi icon={<Cpu size={15}/>} label="Model spend" value={usd(k.cost.usd)} spark={spark('costUsd')} foot={<><Delta now={k.cost.usd} prev={k.cost.prevUsd} invert/><span className="adm-muted">{k.cost.perDiagram==null?'—':`${usd(k.cost.perDiagram)} per diagram`}</span></>}/>
    <Kpi icon={<Coffee size={15}/>} label="Est. MRR" value={usd(k.revenue.mrrUsd)} foot={<span className="adm-muted">{n(k.revenue.paying)} paying{k.revenue.holds?` · ${k.revenue.holds} on hold`:''} · list price</span>}/>
    <Kpi icon={<Zap size={15}/>} label="Launch pool" value={<>{n(k.launch.claimed)}<small> / {n(k.launch.pool)}</small></>} foot={<span className="adm-muted">{n(k.launch.remaining)} free places left</span>}><Meter value={k.launch.claimed} max={k.launch.pool} label="Launch places claimed"/></Kpi>
   </div>
@@ -68,6 +68,9 @@ function OverviewTab({o}:{o:Overview}){
    <Card title="AI diagram outcomes" sub={<>{n(k.generations.complete)} succeeded · {n(k.generations.failed)} failed · p50 {secs(k.cost.p50Ms)}, p95 {secs(k.cost.p95Ms)}</>}>
     <StackedBars data={o.series} format={n} series={[{key:'generated',label:'Succeeded',color:'var(--series-1)'},{key:'failed',label:'Failed',color:'var(--critical)'}]}/>
     <div className="adm-legend"><span><i style={{background:'var(--series-1)'}}/>Succeeded</span><span><i style={{background:'var(--critical)'}}/>Failed (credit returned)</span></div>
+   </Card>
+   <Card title="Model spend by provider" sub={<>Last {o.range} days · {n(o.spend.rescued)} rescued · this month’s free AI {usd(o.spend.pools.free.usd)} of {usd(o.spend.pools.free.cap)}, founding {usd(o.spend.pools.founding.usd)} of {usd(o.spend.pools.founding.cap)}</>}>
+    <BarList rows={o.spend.byProvider.map(p=>({key:p.key,label:p.label,count:p.usd}))} format={usd} empty="No model spend in this range yet."/>
    </Card>
    <Card title="Funnel" sub={`Last ${o.range} days, sessions to shares`}><Funnel steps={o.funnel}/></Card>
    <Card title="Where people are" sub={geo==='visits'?'Visits by country (Cloudflare)':'Accounts by country first seen'} action={<Segmented label="Geography" value={geo} onChange={setGeo} options={[{value:'visits',label:'Visits'},{value:'accounts',label:'Accounts'}]}/>}>

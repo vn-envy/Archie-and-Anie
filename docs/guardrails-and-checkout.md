@@ -53,7 +53,7 @@ Apply the generated D1 migration and connect DB. Use the merchant dashboard and 
 - TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY: widget restricted to the production hostname; server requires action=wallet and the correct hostname.
 - RATE_LIMIT_SECRET: independently generated high-entropy secret for hashing abuse counter identifiers.
 - PAYMENTS_ENABLED=true only when integration tests against Dodo test mode and Cloudflare configuration are complete.
-- GENERATIONS_PAUSED=true to stop new custom generations without losing credits.
+- GENERATIONS_PAUSED=true to stop new custom generations without losing credits, or GENERATIONS_PAUSED=free to stop only Espresso's; FORCE_LUNA keeps every route off Claude.
 
 Configure Dodo webhook endpoint /api/webhooks/dodo, subscribing to payment.succeeded, refund.succeeded and dispute events. Configure Cloudflare edge/WAF rate limits and bot protection for /api/* before the Worker to absorb floods before they cause D1 work. These edge controls and the Turnstile widget have NOT been created in the Cloudflare account by this local implementation.
 

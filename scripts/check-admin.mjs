@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
-import {createWallet,createSession,walletCookie} from '../lib/commerce/ledger.ts';
+import {createWallet,createSession,walletCookie,month} from '../lib/commerce/ledger.ts';
 import {isAdmin,requireAdmin} from '../lib/admin/auth.ts';
 import {overview,users,user,integrations,workerAnalytics} from '../lib/admin/data.ts';
 import {moderation,resolveReports,resolveMany} from '../lib/admin/shares.ts';
@@ -91,6 +91,15 @@ try{
  assert.equal(detail.subscriptions[0].tier,'affogato');assert.equal(detail.jobs.length,2);assert.equal(detail.sessions.live,1);
  assert.ok(!('wallet_id' in detail.account),'internal wallet id stays server-side');
  await assert.rejects(()=>user(db,'nope',now),e=>e.status===404);pass();
+ // Model spend by provider: each job's own attempts go to the provider that led it, a rescue to Claude, Luna's share to Luna;
+ // jobs from before the split count as Luna. The month's free and founding spend sit beside their budgets.
+ const spent=(provider,lead,rescue,fallback)=>db.prepare("INSERT INTO jobs(id,wallet_id,request_id,status,created_at,cost_micros,provider,primary_micros,rescue_micros,fallback_micros) VALUES(?,?,?,'failed',?,?,?,?,?,?)").bind(crypto.randomUUID(),made[3].wallet,crypto.randomUUID(),now-DAY,lead+(rescue||0)+(fallback||0),provider,lead,rescue,fallback).run();
+ await spent('claude',3000,30000,null);await spent('claude',1000,null,2000);await spent('luna',4000,null,500);
+ await db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,1234567,?)').bind(`spend:free:${month(now).key}`,Math.floor(now/1000)+86400).run();
+ const o2=await overview(db,30,now);
+ assert.deepEqual(o2.spend.byProvider.map(p=>[p.key,p.usd]),[['claude',0.004],['rescue',0.03],['luna',0.0705]]);assert.equal(o2.spend.rescued,1);
+ assert.deepEqual(o2.spend.pools,{free:{usd:1.2346,cap:60},founding:{usd:0,cap:100}});
+ assert.ok(Math.abs(o2.spend.byProvider.reduce((t,p)=>t+p.usd,0)-o2.kpis.cost.usd)<1e-9,'the split adds up to the total');pass();
  const status=integrations(k=>({OPENAI_API_KEY:'sk-secret',PAYMENTS_ENABLED:'true',DODO_PAYMENTS_API_KEY:'x',MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-secret'})[k]||'');
  assert.ok(!/sk-secret|sk-ant-secret/.test(JSON.stringify(status)),'integration status never returns a value');
  assert.deepEqual(status.find(i=>i.key==='Anthropic (Claude)'),{key:'Anthropic (Claude)',on:true,label:'claude-haiku-5-5'},'Claude shows its model when it leads');
@@ -120,5 +129,5 @@ try{
  assert.deepEqual((await moderation(db,'')).reported.map(r=>r.id),[sid(2)]);pass();
  const fixture=process.argv.indexOf('--fixture');
  if(fixture>0)await writeFile(process.argv[fixture+1],JSON.stringify({overview:{...o,cloudflare:{connected:false},integrations:status,viewer:{name:'Owner',email:'owner@example.com'}},users:list,detail}));
- console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status, share moderation).`);
+ console.log(`PASS: ${checks} admin checks (allowlist gate and 404s, IP-free capture, hourly account touch, range totals and deltas, cost and MRR, funnel, search, detail, integration status, model spend by provider and the free budgets, share moderation).`);
 }finally{await mf.dispose();}

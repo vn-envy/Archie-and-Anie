@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {SpendBudget,BudgetExceeded,budgetFrom,estimateTokens,DEFAULT_BUDGET} from '../lib/architecture/budget.ts';
+import {ai,paidTiers} from '../lib/commerce/offer.ts';
 import {generateWithFallback} from '../lib/architecture/provider.ts';
 import {LUNA_ENDPOINT,lunaCost} from '../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT,verifyCost} from '../lib/architecture/verify.ts';
@@ -20,6 +21,9 @@ assert.ok(estimateTokens('héllo 世界')>=4);
 const clamp=(v:Record<string,string>)=>budgetFrom(n=>v[n]||'');
 assert.equal(clamp({}).capUsd,DEFAULT_BUDGET.usd);assert.equal(clamp({GENERATION_BUDGET_USD:'0.02'}).capUsd,0.02);
 assert.equal(clamp({GENERATION_BUDGET_USD:'5'}).capUsd,DEFAULT_BUDGET.usd,'a typo cannot lift the guard');assert.equal(clamp({GENERATION_BUDGET_USD:'0'}).capUsd,DEFAULT_BUDGET.usd);
+// The plan's cap per credit (offer.ai.perCreditUsd: $0.05 free, $0.08 paid); the setting can only lower it.
+assert.deepEqual(paidTiers.map(t=>budgetFrom(()=>'',ai.perCreditUsd[t]).capUsd),[.08,.08]);assert.equal(budgetFrom(()=>'',ai.perCreditUsd.espresso).capUsd,DEFAULT_BUDGET.usd);
+assert.equal(budgetFrom(n=>n==='GENERATION_BUDGET_USD'?'0.2':'',.08).capUsd,.08,'the setting never lifts a plan’s cap');assert.equal(budgetFrom(n=>n==='GENERATION_BUDGET_USD'?'0.02':'',.08).capUsd,.02);
 
 // Worst case end to end: every GPT-6 Luna call bills its whole output ceiling and returns an
 // unusable answer — both attempts of the full-graph path, then both of the compact fallback.

@@ -11,7 +11,8 @@ export type Flow = {id:string;label:string;description:string;edgeIds:string[]};
  *  nesting is capped at two levels, so a boundary with a parent may not itself be a parent. */
 export type Boundary = {id:string;label:string;parent:string;nodeIds:string[];evidence:string};
 export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[]};
-export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number;softenedEdges:number};
+/** `rescueUsd` is the part of costUsd a rescue billed (generate-compact.ts), when one ran. */
+export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number;softenedEdges:number;rescueUsd?:number};
 /** A provider that could not answer: an outage, an overload, a refusal, an answer cut off. A second
  *  provider does not share the failure, so this is a fallback's cue; `usage` is what it billed. */
 export class ProviderUnavailable extends Error{

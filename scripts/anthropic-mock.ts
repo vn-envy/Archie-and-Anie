@@ -4,7 +4,10 @@ import type {AddressInfo} from 'node:net';
 /** A local stand-in for the Anthropic Messages API (POST /v1/messages), streamed SSE and plain
  *  JSON as the API documents them, for the official SDK to be pointed at through baseURL. Each
  *  request plays the next scene (the last one repeats). It caches a system prefix the way the API
- *  does: the first request with a breakpoint writes it, an identical later prefix reads it. Token
+ *  does: the first request with a breakpoint writes it (reported by TTL in cache_creation, 5m unless
+ *  the breakpoint asks for 1h), an identical later prefix reads it. It answers thinking the way each
+ *  model does: a 400 for `disabled` on Sonnet 5.5, for `between_tools` on any other model, and for
+ *  either at effort xhigh or max; thinking blocks come only when thinking is on. Token
  *  counts are characters/4, which is all a check needs. Half-way through the text a stream can
  *  send an error event (`midError`), end without its final events (`cut:'close'`), lose its
  *  connection (`cut:'destroy'`) or send an event that is not JSON (`garble`); `empty` ends a 200
@@ -12,8 +15,8 @@ import type {AddressInfo} from 'node:net';
  *  answer over several text blocks. `delayMs` waits before each streamed delta, or before a plain
  *  JSON answer. */
 export type Scene={text?:string;blocks?:string[];stop?:string;status?:number;type?:string;message?:string;headers?:Record<string,string>;midError?:string;cut?:'close'|'destroy';garble?:boolean;empty?:boolean;delayMs?:number;output?:number|'max'};
-export type Block={type:string;text?:string;source?:unknown;cache_control?:unknown};
-export type Body={model:string;stream?:boolean;max_tokens:number;system?:Block[]|string;messages:{role:string;content:Block[]}[];output_config?:unknown;[k:string]:unknown};
+export type Block={type:string;text?:string;source?:unknown;cache_control?:{type:string;ttl?:string}};
+export type Body={model:string;stream?:boolean;max_tokens:number;system?:Block[]|string;messages:{role:string;content:Block[]}[];output_config?:{effort?:string};thinking?:{type:string};[k:string]:unknown};
 
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 export async function anthropicMock(){
@@ -24,14 +27,18 @@ export async function anthropicMock(){
   let raw='';for await(const c of req)raw+=c;
   if(req.method!=='POST'||req.url!=='/v1/messages'){res.writeHead(404,{'content-type':'application/json'});res.end(JSON.stringify({type:'error',error:{type:'not_found_error',message:'mock'}}));return;}
   const body=JSON.parse(raw) as Body;seen.push({body,headers:req.headers});
+  const off=body.thinking?.type==='disabled'||body.thinking?.type==='between_tools',high=/^(xhigh|max)$/.test(body.output_config?.effort??'');
+  const refused=body.thinking?.type==='disabled'&&body.model==='claude-sonnet-5-5'?'"thinking.type.disabled" is not supported for this model. Use "thinking.type.between_tools" for the lowest thinking setting.'
+   :body.thinking?.type==='between_tools'&&body.model!=='claude-sonnet-5-5'?'"thinking.type.between_tools" is not supported for this model.':off&&high?`output_config.effort '${body.output_config?.effort}' is not supported when thinking is disabled on this model.`:'';
+  if(refused){res.writeHead(400,{'content-type':'application/json'});res.end(JSON.stringify({type:'error',error:{type:'invalid_request_error',message:refused}}));return;}
   const scene=scenes.length>1?scenes.shift()!:scenes[0];
   if(scene.status){res.writeHead(scene.status,{'content-type':'application/json','request-id':'req_mock',...scene.headers});res.end(JSON.stringify({type:'error',error:{type:scene.type,message:scene.message??'mock'}}));return;}
-  const system=Array.isArray(body.system)?body.system:[],mark=system.findIndex(b=>b.cache_control);
+  const system=Array.isArray(body.system)?body.system:[],mark=system.findIndex(b=>b.cache_control),ttl=mark>=0&&system[mark].cache_control?.ttl==='1h'?'1h':'5m';
   let writes=0,reads=0;
-  if(mark>=0){const prefix=JSON.stringify({model:body.model,system:system.slice(0,mark+1).map(b=>({type:b.type,text:b.text}))}),tokens=Math.ceil(prefix.length/4);if(tokens>=512){if(cache.has(prefix))reads=tokens;else{cache.add(prefix);writes=tokens;}}}
+  if(mark>=0){const prefix=JSON.stringify({model:body.model,ttl,system:system.slice(0,mark+1).map(b=>({type:b.type,text:b.text}))}),tokens=Math.ceil(prefix.length/4);if(tokens>=512){if(cache.has(prefix))reads=tokens;else{cache.add(prefix);writes=tokens;}}}
   const plain=Math.ceil(JSON.stringify(body.messages).length/4)+(mark<0?Math.ceil(JSON.stringify(body.system??'').length/4):0);
   const parts=scene.blocks??[scene.text??''],text=parts.join(''),stop=scene.stop??'end_turn',output=scene.output==='max'?body.max_tokens:scene.output??Math.ceil(text.length/4)+40;
-  const usage={input_tokens:plain,cache_creation_input_tokens:writes,cache_read_input_tokens:reads,output_tokens:output};
+  const usage={input_tokens:plain,cache_creation_input_tokens:writes,cache_creation:{ephemeral_5m_input_tokens:ttl==='5m'?writes:0,ephemeral_1h_input_tokens:ttl==='1h'?writes:0},cache_read_input_tokens:reads,output_tokens:output};
   const message={id:'msg_mock',type:'message',role:'assistant',model:body.model,content:parts.map(t=>({type:'text',text:t})),stop_reason:stop,stop_sequence:null,usage};
   if(!body.stream){
    if(scene.delayMs)await sleep(scene.delayMs);if(res.destroyed)return;
@@ -45,9 +52,9 @@ export async function anthropicMock(){
   send('message_start',{type:'message_start',message:{...message,content:[],stop_reason:null,usage:{...usage,output_tokens:1}}});
   // Adaptive thinking comes first (and between text blocks) and, with display omitted, carries only a signature.
   const thinking=(index:number)=>{send('content_block_start',{type:'content_block_start',index,content_block:{type:'thinking',thinking:'',signature:''}});send('content_block_delta',{type:'content_block_delta',index,delta:{type:'signature_delta',signature:'mock-signature'}});send('content_block_stop',{type:'content_block_stop',index});};
-  let index=0,sent=0;thinking(index++);
+  let index=0,sent=0;if(!off)thinking(index++);
   for(const part of parts){
-   if(index>1)thinking(index++);
+   if(index>1&&!off)thinking(index++);
    send('content_block_start',{type:'content_block_start',index,content_block:{type:'text',text:''}});
    // Deltas deliberately split lines mid-way, as a real stream does.
    for(let i=0;i<part.length;i+=37){
