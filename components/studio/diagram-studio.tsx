@@ -35,13 +35,17 @@ const Canvas=memo(function Canvas({svg}:{svg:string}){return <div className="edi
 function save(data:string|Blob,name:string,type:string){const url=URL.createObjectURL(typeof data==='string'?new Blob([data],{type}):data);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 const fresh=(prefix:string)=>`${prefix}-${crypto.randomUUID().slice(0,8)}`;
 const groupOf=(id:IconId)=>Object.entries(iconGroups).find(([,ids])=>(ids as readonly string[]).includes(id))?.[0]||'architecture';
-export function DiagramStudio({architecture,incomingProject=null,restore=null,onTitle,rename=null,sourcePanel,sourceRequest=0,active,notify,overlay,pageTheme='dark',onPageThemeChange,onWallet,creditLabel='Credits',canEdit=true,badge=false,onUpgrade,unlock=null,projectRef,planChip,waiting=false}:{architecture:Architecture;incomingProject?:Project|null;sourcePanel:ReactNode;overlay?:ReactNode;sourceRequest?:number;active:boolean;pageTheme?:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;onWallet?:()=>void;creditLabel?:string;notify:(s:string)=>void;
+export function DiagramStudio({architecture,incomingProject=null,restore=null,onTitle,rename=null,sourcePanel,sourceRequest=0,active,notify,overlay,pageTheme='dark',onPageThemeChange,onWallet,creditLabel='Credits',canEdit=true,badge=false,onUpgrade,unlock=null,projectRef,onChange,guard=true,planChip,waiting=false}:{architecture:Architecture;incomingProject?:Project|null;sourcePanel:ReactNode;overlay?:ReactNode;sourceRequest?:number;active:boolean;pageTheme?:'light'|'dark';onPageThemeChange?:(theme:'light'|'dark')=>void;onWallet?:()=>void;creditLabel?:string;notify:(s:string)=>void;
  /** Plan gates (docs/strategy/pricing-2026-09-28.md): editing is Latte and up; Espresso downloads carry the badge. */
  canEdit?:boolean;badge?:boolean;onUpgrade?:(intent:Intent)=>void;
  /** After an upgrade completes, carry on with what was attempted (a new nonce each time). */
  unlock?:{intent:Intent;nonce:number}|null;
  /** The current project, for the page to keep across a sign-in round trip. */
  projectRef?:MutableRefObject<Project|null>;
+ /** Every change to the canvas, for the tab's draft in the browser. */
+ onChange?:(p:Project)=>void;
+ /** Warn before leaving with unsaved edits. Off where the tab keeps a draft and the page warns instead. */
+ guard?:boolean;
  /** A studio tab coming back: the canvas exactly as it was left (edits included), instead of a fresh project. */
  restore?:Project|null;
  /** The diagram's title as it changes, for the studio's tab strip. */
@@ -95,7 +99,7 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
  useEffect(()=>{if(active&&!entry.current.active&&entry.current.theme!==pageTheme&&!importedAppearance.current)commit({...p,dark:pageTheme==='dark',componentPalette:pageTheme==='dark'?'mono-dark':'mono-light'});if(!active)entry.current.active=false;else entry.current={active,theme:pageTheme};},[active,pageTheme,commit]);
  // A new diagram arrives moving: open it in Full flow and playing, unless the viewer asked for
  // reduced motion. Editing tools stay one click away in Compose.
- useEffect(()=>{if(projectRef)projectRef.current=p;},[p,projectRef]);
+ useEffect(()=>{if(projectRef)projectRef.current=p;onChange?.(p);},[p,projectRef,onChange]);
  useEffect(()=>{onTitle?.(p.architecture.title);},[p.architecture.title,onTitle]);
  const renamed=useRef(0);
  useEffect(()=>{if(!rename||rename.nonce===renamed.current)return;renamed.current=rename.nonce;if(gate('edit')){onTitle?.(p.architecture.title);return;}const t=setTimeout(()=>commit({...p,architecture:{...p.architecture,title:rename.title.trim().slice(0,100)||'Untitled diagram'}},'title'),0);return()=>clearTimeout(t);
@@ -109,7 +113,7 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
  function undo(){lastEdit.current={key:'',at:0};setHistory(h=>!h.past.length?h:{past:h.past.slice(0,-1),present:h.past.at(-1)!,future:[h.present,...h.future].slice(0,60)});setSelection(null);setConnecting('');setError('');setSaved(false);}
  function redo(){lastEdit.current={key:'',at:0};setHistory(h=>!h.future.length?h:{past:[...h.past,h.present],present:h.future[0],future:h.future.slice(1)});setSelection(null);setConnecting('');setError('');setSaved(false);}
  useEffect(()=>{if(!active)return;const key=(e:KeyboardEvent)=>{if(e.defaultPrevented||shareOpen||exportOpen||(e.target as HTMLElement).closest('[data-slot=select-content],[data-slot=popover-content],[data-slot=dropdown-menu-content],[data-slot=dialog-content]'))return;if(e.key==='Escape'){setConnecting('');setSelection(null);setExportOpen(false);setTool('select');closePanel();return;}const target=e.target as HTMLElement;if(target.closest('input,textarea,select,[contenteditable=true]'))return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[active,panel,tab,shareOpen,exportOpen]);
- useEffect(()=>{if(saved)return;const before=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before);},[saved]);
+ useEffect(()=>{if(saved||!guard)return;const before=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before);},[saved,guard]);
  useEffect(()=>{const motion=matchMedia('(prefers-reduced-motion: reduce)');const sync=()=>{if(motion.matches)setPlaying(false)};sync();motion.addEventListener('change',sync);return()=>motion.removeEventListener('change',sync);},[]);
 
  useEffect(()=>{const el=scrollArea.current;if(el){el.scrollLeft=(el.scrollLeft+el.clientWidth/2)*zoom/previousZoom.current-el.clientWidth/2;el.scrollTop=(el.scrollTop+el.clientHeight/2)*zoom/previousZoom.current-el.clientHeight/2;}previousZoom.current=zoom;},[zoom]);
@@ -151,7 +155,8 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
  if(kind==='png')save(await rasterize(renderSvg(shown,opts),false,p.dark),`${name}.png`,'image/png');
  notify(kind==='embed'?'Website embed copied.':`${kind.toUpperCase()} exported.`);
  }catch(err){setError((err as Error).message||'Export failed. Try again.');}finally{setExporting(false);}}
- async function openProject(file?:File){if(!file||gate('project'))return;try{if(file.size>500000)throw Error('Use a project under 500 KB.');const next=parseProject(await file.text());importedAppearance.current=true;commit(next);setSelection(null);setConnecting('');setMode('compose');setZoom(1);setPanel('canvas');notify('Project opened. Your previous canvas is available in Undo.');}catch(err){setError(err instanceof SyntaxError?'This file is not valid JSON. Choose a saved .archie.json project.':(err as Error).message);}}
+ // Reopening a saved project is on every plan: it only shows what was saved, and Espresso opens it to watch, share and download.
+ async function openProject(file?:File){if(!file)return;try{if(file.size>500000)throw Error('Use a project under 500 KB.');const next=parseProject(await file.text());importedAppearance.current=true;commit(next);setSelection(null);setConnecting('');setMode(locked?'flow':'compose');setZoom(1);setPanel('canvas');notify(locked?'Project opened.':'Project opened. Your previous canvas is available in Undo.');}catch(err){setError(err instanceof SyntaxError?'This file is not valid JSON. Choose a saved .archie.json project.':(err as Error).message);}}
  const colors=diagramPalette(p.dark,p.componentPalette);
  // The timeline (and its flow selector) is hidden in Edit mode; this is the one flow selector there.
  const editingFlow=mode==='compose'?<label>Editing flow<StudioSelect aria-label="Selected flow" value={flow?.id||''} onValueChange={value=>{commit({...p,flowId:value});setTime(0);}}>{a.flows.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}{!a.flows.length&&<option value="">Connect components to create a flow</option>}</StudioSelect></label>:null;
@@ -191,7 +196,7 @@ export function DiagramStudio({architecture,incomingProject=null,restore=null,on
     <ToolButton ref={shareButton} className="editor-icon editor-rail-share" data-tour="share" title="Share a live link" aria-label="Share" disabled={!a.nodes.length||!!drawing.error} onClick={()=>setShareOpen(true)}><Share2 size={18}/><span className="rail-label">Share</span></ToolButton>
     <DropdownMenu open={exportOpen} onOpenChange={setExportOpen}><DropdownMenuTrigger asChild><ToolButton className="editor-icon" title="Project: save, open, embed, new" aria-label="Project menu" data-tour="project"><FolderKanban size={18}/><span className="rail-label">Project</span></ToolButton></DropdownMenuTrigger><DropdownMenuContent side="right" align="end" sideOffset={10} onCloseAutoFocus={e=>e.preventDefault()} className={`editor-project-popover ${pageTheme==='dark'?'is-dark':''}`}>
      <DropdownMenuItem onSelect={()=>void exportFile('project')}><FileJson size={16}/>Save editable project</DropdownMenuItem>
-     <DropdownMenuItem onSelect={()=>{if(!gate('project'))projectInput.current?.click();}}><FolderOpen size={16}/>Open editable project{locked&&<PlanPill/>}</DropdownMenuItem>
+     <DropdownMenuItem onSelect={()=>projectInput.current?.click()}><FolderOpen size={16}/>Open editable project</DropdownMenuItem>
      <DropdownMenuItem onSelect={()=>onWallet?.()}>{creditLabel}</DropdownMenuItem>
      <DropdownMenuSeparator/>
      <DropdownMenuItem disabled={!a.nodes.length||!!drawing.error} onSelect={()=>void exportFile('embed')}><Copy size={16}/>Copy website embed</DropdownMenuItem>
