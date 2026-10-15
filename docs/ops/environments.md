@@ -196,7 +196,8 @@ Claude fault matrix, the per-credit caps, pools, fair use and breakers, the ledg
 Dodo's lifecycle, Turnstile, sign-in, GitHub, admin and sound, each value on a fresh built Worker in the local runtime
 with every provider mocked, then a Chromium pass on the same Worker (`npm run check:switches:browser`, with `PW_ROOT`
 and `CHROME` naming Playwright and the browser). It writes `.wrangler/check-switches/matrix.json`; a value passes only
-when its assertion ran, and a feature that does not exist yet is listed as not applicable.
+when its assertion ran, a feature that does not exist yet is listed as not applicable, and the WebKit and Firefox
+passes the matrix also asks for are listed as not run until those browsers are installed.
 
 ## Steps only the owner can do
 

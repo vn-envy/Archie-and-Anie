@@ -118,7 +118,8 @@ try{
   for(const [name,file] of formats){const ctx=await context(B);const {p,errors,generate}=await studio(B,ctx);await sourcePanel(p);await p.locator('.document-editor').fill(file?fixture(file):ir);const go=p.getByRole('button',{name:/Draw it · instant, free/});await go.waitFor({timeout:10000});await go.click();
    await drawn(p,2,60000);await p.waitForTimeout(700);const n=await nodes(p);calls+=generate.length;assert.equal(generate.length,0,`${name}: /api/generate called`);assert.deepEqual(errors,[],name);seen.push(`${name} ${n}`);await shot(p,`instant-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-paused`);await ctx.close();}
   const ctx=await context(B);const p=await ctx.newPage();await p.goto(`${B.origin}/`);const paused=await p.evaluate(async()=>{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return {status:r.status,body:await r.json()};});await ctx.close();
-  assert.deepEqual([paused.status,paused.body.code],[503,'paused']);return `components drawn: ${seen.join(', ')}; /api/generate requests ${calls}; a direct POST answers ${paused.status} ${paused.body.code}`;});
+  assert.deepEqual([paused.status,paused.body.code],[503,'paused']);const models=B.count('api.anthropic.com')+B.count('api.openai.com');assert.equal(models,0,'the Worker called a model');
+  return `components drawn: ${seen.join(', ')}; /api/generate requests ${calls}; model calls ${models}; a direct POST answers ${paused.status} ${paused.body.code}`;});
  await dispose();
 }finally{await dispose();await browser.close();claude.close();
  // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.

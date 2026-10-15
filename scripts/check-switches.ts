@@ -151,7 +151,7 @@ check(R9,'set: Luna answers',async l=>{const w=await l.boot();const p=await pers
 check(R9,'unset: generation off (also with Claude on)',async l=>{const w=await l.boot({...on,OPENAI_API_KEY:''});const p=await person(w);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});assert.equal(d.status,503);assert.equal((await me(w)).body.enabled,false);assert.equal(w.count(A)+w.count(O),0);assert.equal(await credits(w,p.wallet),before);return `POST /api/generate ${d.status} "${d.result.error}"; /api/me enabled false`;});
 check(R9,'Luna down: Claude still works',async l=>{const w=await l.boot(on,{mocks:{luna:()=>Response.json({error:{message:'mock down'}},{status:500})}});const p=await person(w);l.play([{text:ir}]);ok(await draw(w,p,{document:doc}),'claude-compact');assert.equal(w.count(O),0);return calls(w);});
 check(R9,'both down: 503, credit untouched',async l=>{const w=await l.boot(on,{mocks:{luna:()=>Response.json({error:{message:'mock down'}},{status:500})}});const p=await person(w);l.play([{status:529,type:'overloaded_error'}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
- assert.equal(d.result.code,'unavailable',JSON.stringify(d.result));assert.equal(await credits(w,p.wallet),before);const [j]=await jobs(w,p.wallet);assert.equal(j.status,'failed');return `result ${d.result.code} ("${d.result.error}"); ${calls(w)}; credits ${before} → ${await credits(w,p.wallet)}; job ${j.status}/${j.error}`;});
+ assert.equal(d.result.code,'unavailable',JSON.stringify(d.result));assert.equal(await credits(w,p.wallet),before);const [j]=await jobs(w,p.wallet);assert.equal(j.status,'failed');return `result ${d.result.code} ("${d.result.error}"), ${d.status===503?'HTTP 503':`the route's 503 sent as the stream's result event (HTTP ${d.status}, the stream was already open)`}; ${calls(w)}; credits ${before} → ${await credits(w,p.wallet)}; job ${j.status}/${j.error}`;});
 
 const R10=row('EXTRACTOR, TYPESAFE_API_KEY');
 check(R10,'legacy (default): full graph leads, compact backs it',async l=>{const w=await l.boot({},{mocks:{luna:b=>b.stream?lunaSse(ir):lunaJson('{"nodes":[]}')}});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-compact',true);return `invalid full graph → ${d.result.provider}; ${calls(w)}`;});
@@ -432,15 +432,18 @@ const lanes:Lane[]=await Promise.all(Array.from({length:JOBS},async(_,i)=>{const
 let next=0;const started=Date.now();
 await Promise.all(lanes.map(async l=>{for(;next<todo.length;){const c=todo[next++],t=Date.now();l.odd=[];
  try{const evidence=await Promise.race([c.run(l),sleep(240000).then(()=>{throw new Error('timed out after 240 s');})]);if(l.worker)l.odd.push(...l.worker.unexpected());assert.deepEqual(l.odd,[],'outbound calls to unmocked hosts');c.result='pass';c.evidence=evidence;}
- catch(e){c.result='fail';c.evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);}
+ // A failed fetch says why only in its cause (a refused or reset connection to the local Worker, say).
+ catch(e){c.result='fail';c.evidence=(e instanceof Error?`${e.message}${e.cause?` (${e.cause instanceof Error?`${(e.cause as {code?:string}).code??e.cause.name}: ${e.cause.message}`:String(e.cause)})`:''}`:String(e)).replace(/\s+/g,' ').slice(0,600);}
  finally{if(l.worker){await l.worker.dispose().catch(()=>{});l.worker=undefined;}c.ms=Date.now()-t;console.log(`${c.result==='pass'?'pass':'FAIL'}  ${c.row} | ${c.value} (${(c.ms/1000).toFixed(1)} s)${c.result==='pass'?'':`\n      ${c.evidence}`}`);}}}));
 for(const l of lanes)l.claude.close();
 // The browser pass: its own Worker and Chromium, after the API checks.
 let browser:{name:string;result:Result;evidence:string}[]=[];
 if(!process.argv.includes('--no-browser')&&ONLY.test('Browser pass (Chromium)')){const run=spawnSync(process.execPath,['--import','tsx','scripts/check-switches-browser.mjs','--port',String(PORT+JOBS),'--out',OUT,...process.argv.includes('--shots')?['--shots',arg('--shots','')]:[]],{stdio:'inherit',env:clean()});
  try{browser=JSON.parse(readFileSync(`${OUT}/browser.json`,'utf8'));}catch{browser=[{name:'browser pass',result:'fail',evidence:`check-switches-browser exited ${run.status} without results`}];}}
-const BROWSER='Browser pass (Chromium)';order.push(BROWSER);
+const BROWSER='Browser pass (Chromium)',ENGINES='Browser pass (WebKit, Firefox)';order.push(BROWSER,ENGINES);
 const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.map(c=>({row:c.row,value:c.value,result:c.result!,evidence:c.evidence!})),...browser.map(b=>({row:BROWSER,value:b.name,result:b.result,evidence:b.evidence}))];
+// The matrix asks for three engines; only Chromium is installed here, so the other two are reported, never claimed.
+table.push({row:ENGINES,value:'the browser checks in WebKit and Firefox',result:'not-run',evidence:'Not installed on this machine (only Chromium); run check:switches:browser where WebKit and Firefox are available.'});
 for(const s of links){const from=table.filter(t=>t.row===s.from&&s.fromValue.test(t.value));table.push({row:s.row,value:s.value,result:!from.length?'not-run':from.some(t=>t.result==='fail')?'fail':from.every(t=>t.result==='pass')?'pass':'not-run',evidence:from.length?`as ${s.from}: ${from.map(t=>`${t.value} (${t.result})`).join('; ')}`.slice(0,600):`${s.from} did not run`});}
 for(const a of absent)table.push({row:a.row,value:a.values,result:'not-applicable',evidence:a.reason});
 const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='not-applicable')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});
