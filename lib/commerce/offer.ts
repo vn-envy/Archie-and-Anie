@@ -8,7 +8,7 @@
 export const tiers={
  espresso:{name:'Espresso',line:'A quick shot, on us',credits:0,edit:false,badge:true,repos:0,parallel:1,usd:{month:0,year:0}},
  latte:{name:'Latte',line:'Smooth, every day',credits:25,edit:true,badge:false,repos:0,parallel:3,usd:{month:9.99,year:59.88}},
- affogato:{name:'Affogato',line:'The good stuff, with code on top',credits:100,edit:true,badge:false,repos:3,parallel:5,usd:{month:19.99,year:119.88}},
+ affogato:{name:'Affogato',line:'The good stuff, by the series',credits:100,edit:true,badge:false,repos:3,parallel:5,usd:{month:19.99,year:119.88}},
 } as const;
 export type TierId=keyof typeof tiers;
 export type PaidTier=Exclude<TierId,'espresso'>;
