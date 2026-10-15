@@ -1,6 +1,7 @@
-export class HttpError extends Error {status:number;constructor(status:number,message:string){super(message);this.status=status;}}
+/** `code` names the case for a client that acts on it (challenge_required, in_progress, no_credit…); the message stays for people. */
+export class HttpError extends Error {status:number;code?:string;constructor(status:number,message:string,code?:string){super(message);this.status=status;this.code=code;}}
 export const json=(data:unknown,status=200,extra:Record<string,string>={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',...extra}});
-export const failure=(error:unknown)=>json({error:error instanceof HttpError?error.message:'The service is temporarily unavailable. Please try again.'},error instanceof HttpError?error.status:503);
+export const failure=(error:unknown)=>json({error:error instanceof HttpError?error.message:'The service is temporarily unavailable. Please try again.',...(error instanceof HttpError&&error.code?{code:error.code}:{})},error instanceof HttpError?error.status:503);
 export function sameOrigin(request:Request,configured?:string){
  const url=new URL(request.url);const local=['localhost','127.0.0.1'].includes(url.hostname);
  const origin=configured||(local?url.origin:'');
