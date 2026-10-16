@@ -3,8 +3,9 @@
  *   window.load({cut: 'long' | 'short' | 'x', palette: 'colour-light', fps: 30}) -> info (duration, chapters, beats,
  *       every scheduled text event, cues, the music plan, safe area ...). The cut fixes the aspect: long = 16:9,
  *       short (and its X trim) = 9:16.
- *   window.render(t) -> draws frame t (a pure function of t) and returns {texts, moving, cam} for qa.mjs: every text
- *       box with its id, colours and size, the declared moving regions, and the camera speed at the frame edge (px/s).
+ *   window.render(t) -> draws frame t (a pure function of t) and returns {texts, moving, marks, cam} for qa.mjs: every
+ *       text box with its id, colours and size, the declared moving regions, the meaning-carrying phenomenon marks with
+ *       the colour they are drawn on, and the camera speed at the frame edge (px/s).
  *   window.timeline() -> the same info as load() (the static pacing QA reads it without rendering).
  *   window.camSpeedAt(t) -> px/s at the frame edge.
  *
@@ -21,7 +22,7 @@ import { transit } from './bubble';
 import { layoutHeader, header, titleCard, chapterCard, endCard } from './cards';
 import { resetMeasure, plainTitle } from './text';
 import { buildTimeline, BeatDef, Clock, CutSpec, Timeline, View, camSpeed, CuePush } from './timeline';
-import { PACE, readTime, typeRate, charsOf } from './pacing';
+import { PACE, readTime, typeRate, charsOf, WINDOWS } from './pacing';
 import { capLayout } from './caption';
 
 export type World = {
@@ -45,7 +46,7 @@ const stage = () => document.getElementById('stage')!;
 /** the X trim: the short cut without its xDrop beats */
 function xCut(s: CutSpec): CutSpec {
   const drop = new Set(s.xDrop || []);
-  return { ...s, name: 'x', target: [100, 140], chapters: s.chapters.map(c => ({ ...c, beats: c.beats.filter(b => !drop.has(typeof b === 'string' ? b : b.id)) })).filter(c => c.beats.length) };
+  return { ...s, name: 'x', target: WINDOWS.x, chapters: s.chapters.map(c => ({ ...c, beats: c.beats.filter(b => !drop.has(typeof b === 'string' ? b : b.id)) })).filter(c => c.beats.length) };
 }
 function cutFor(name: string): CutSpec {
   if (!CUTS) throw new Error('no cuts mounted');
@@ -57,7 +58,8 @@ function cutFor(name: string): CutSpec {
 /** build, then add breathing room to reach the cut's minimum length (never shortening a hold below its reading time) */
 function fitted(w: World, cut: CutSpec): Timeline {
   let T = buildTimeline(w, cut);
-  const tg = cut.target;
+  // the window is the house window for the cut (pacing.ts WINDOWS); a topic cannot widen it
+  const tg = WINDOWS[cut.name as 'long' | 'short' | 'x'] || cut.target;
   if (tg && T.DURATION < tg[0]) {
     const n = T.story.filter(c => c.text).length || 1;
     let extra = Math.min(2, (tg[0] - T.DURATION + .8) / n);
@@ -65,6 +67,7 @@ function fitted(w: World, cut: CutSpec): Timeline {
     if (T.DURATION < tg[0] && extra < 2) { extra = Math.min(2, extra + (tg[0] - T.DURATION + .5) / n); T = buildTimeline(w, cut, extra); }
     T.warnings.push(`added ${extra.toFixed(2)} s of reading room to each of ${n} beats to reach ${tg[0]} s`);
   }
+  if (cut.target && (cut.target[0] !== tg[0] || cut.target[1] !== tg[1])) T.warnings.push(`cut ${cut.name} sets target ${cut.target.join('-')} s: ignored, the window is ${tg.join('-')} s`);
   if (tg && (T.DURATION < tg[0] || T.DURATION > tg[1])) T.warnings.push(`duration ${T.DURATION.toFixed(1)} s is outside the target ${tg[0]}-${tg[1]} s: ${T.DURATION < tg[0] ? 'add a beat or chapter' : 'drop a beat or tighten captions'}`);
   return T;
 }
@@ -90,7 +93,7 @@ function frame(t: number): string {
   const titleA = 1 - smooth(seg(t, T.title.morphA, T.title.morphB));
   let s = `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}"/>`;
   if (endA < 1) {
-    s += under(Math.max(endA, cardA * .9, titleA * .86), () => {
+    s += under(Math.max(endA, cardA * .9, titleA * (FR.vertical ? .12 : .86)), () => {
       let o = '';
       let transiting = false;
       if (c.transiting(t) && c.prev) {
@@ -189,21 +192,38 @@ function musicPlan(T: Timeline, slug: string) {
   sec.push({ a: T.END.a, b: T.DURATION, kind: 'end', i: 91 });
   // where the words are: the bed ducks a little under typing, more under each non-tick cue
   const typing = T.story.filter(b => b.text).map(b => [b.textAt, b.typedAt + .2]);
-  return { slug, duration: T.DURATION, sections: sec.filter(s => s.b - s.a > .2), typing };
+  // the bed rests (pads out, plucks only, about 8 s) under every chapter card and in one beat of most chapters: never the first
+  // beat of the cut, never next to another rest, the middle beat of a chapter of two or more, and a one-beat chapter
+  // only when it has no card and the beat before did not rest
+  const rests: number[][] = [];
+  T.chapters.forEach(ch => { if (ch.card) rests.push([ch.card.a, ch.card.b]); });
+  let prevRest = false;
+  T.chapters.forEach((ch, ci) => {
+    const bs = T.story.filter(b => b.chapterIdx === ci && b.text);
+    let pick: Clock | null = null;
+    if (bs.length >= 2) pick = bs[Math.floor(bs.length / 2)];
+    else if (bs.length === 1 && !ch.card && !prevRest) pick = bs[0];
+    if (pick && pick === T.story[0]) pick = null;
+    if (pick && pick.prev && rests.some(([a, b]) => Math.abs(b - pick!.a) < 2)) pick = null;
+    if (pick) rests.push([pick.a + .5, Math.min(pick.readEnd, pick.a + 9)]);
+    prevRest = !!pick && pick === bs[bs.length - 1];
+  });
+  return { slug, duration: T.DURATION, sections: sec.filter(s => s.b - s.a > .2), typing, rests: rests.sort((x, y) => x[0] - y[0]) };
 }
 
 function infoOf(T: Timeline, cutName: string, palette: string) {
   return {
     slug: W!.slug, title: plainTitle(W!.title), cut: cutName, aspect: FR.aspect, duration: T.DURATION, width: FR.W, height: FR.H, palette,
-    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: T.cut.target || null, xDrop: T.cut.xDrop || [],
-    pace: PACE, warnings: T.warnings,
+    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: WINDOWS[cutName as 'long' | 'short' | 'x'] || null, xDrop: T.cut.xDrop || [],
+    pace: { ...PACE }, warnings: T.warnings,
     titleCard: { at: T.title.at, morphA: T.title.morphA, morphB: T.title.morphB, read: T.title.read },
     chapters: T.chapters.map(c => ({ title: c.title, at: c.at, end: c.end, card: c.card || null })),
     beats: T.beats.map(b => ({
       n: b.n, id: b.id, chapter: b.chapter, acc: b.acc, text: b.text, hold: b.hold, a: b.a, b: b.b, M: b.M, moveEnd: b.moveEnd, settleEnd: b.settleEnd,
       revealEnd: b.revealEnd, capIn: b.capIn, textAt: b.textAt, typedAt: b.typedAt, readEnd: b.readEnd, capOut: b.capOut, read: readTime(b.text), chars: charsOf(b.text),
-      hand: b.hand ? { text: b.hand.text, a: b.handA, land: b.handLand, end: b.handEnd, out: b.handOut } : null, enter: typeof b.enter === 'string' ? b.enter : Object.keys(b.enter)[0],
-      items: Object.entries(b.items).map(([id, it]) => ({ id, text: it.def.text, at: it.at, out: it.out, carried: it.carried })),
+      kRatio: +b.kRatio.toFixed(3), chapterIdx: b.chapterIdx,
+      hand: b.hand ? { text: b.hand.text, a: b.handA, land: b.handLand, end: b.handEnd, out: b.handOut, travel: b.travel } : null, enter: typeof b.enter === 'string' ? b.enter : Object.keys(b.enter)[0],
+      items: Object.entries(b.items).map(([id, it]) => ({ id, text: it.def.text, at: it.at, out: it.out, carried: it.carried, phase: it.def.phase || 'caption' })),
       push: b.pushAmt ? [b.pushA, b.pushB, b.pushAmt] : null,
     })),
     events: T.events, holds: [[T.hold.a, T.END.a], [T.END.a, T.DURATION]], end: T.END,
@@ -237,7 +257,7 @@ export function mount(world: World, cuts: Cuts) {
     if (!TL) await w.load({});
     resetReg(); resetIds();
     stage().innerHTML = frame(t);
-    return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1), op: +x.op.toFixed(2) })), moving: REG.moving.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), cam: +speedAt(t).toFixed(2) };
+    return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1), op: +x.op.toFixed(2) })), moving: REG.moving.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), marks: REG.marks.slice(), cam: +speedAt(t).toFixed(2) };
   };
   w.camSpeedAt = (t: number) => speedAt(t);
   w.frameSVG = (t: number) => { resetReg(); resetIds(); return frame(t); };
