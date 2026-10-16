@@ -7,11 +7,14 @@ const short: CutSpec = {
   name: 'short', aspect: '9x16', shortText: true,
   chapters: [
     { title: 'Light in the sky', beats: ['sky'] },
-    { title: 'From the Sun', beats: ['cme', { id: 'cross', items: ['nts', 'spd'] }] },
-    { title: 'Earth\'s shield', beats: ['shield', 'link', 'tail'] },
+    { title: 'From the Sun', beats: [{ id: 'cme', items: ['nts', 'cmel'] }, { id: 'cross', items: ['nts', 'spd'] }] },
+    // the tail without SNAPS BACK: the caption says it, and the snap plays after MAGNETOTAIL has been read
+    { title: 'Earth\'s shield', beats: ['shield', 'link', { id: 'tail', items: ['tail'] }] },
     { title: 'The oval', beats: [{ id: 'oval', items: ['ring'] }, 'storm'] },
     { title: 'The glow', beats: ['atom', 'red'] },
   ],
+  // the closing hold stays on the red beat's picture (no glide back): the end card comes sooner
+  holdId: 'hold-short',
   xDrop: ['cross'],
 };
 export default short;

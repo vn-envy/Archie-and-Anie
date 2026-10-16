@@ -43,14 +43,18 @@ function setup(T: Timeline) {
     const arrive = cr ? cr.readEnd - .4 : sh ? sh.moveEnd : cm.b;
     CLOUD.push({ t0: cr ? cr.settleEnd : cm.readEnd, t1: arrive, x0: 21, x1: X_NOSE });
     const leave = lk ? lk.readEnd : sh ? sh.readEnd : arrive + 4;
-    CLOUD.push({ t0: leave, t1: leave + 4, x0: X_NOSE, x1: -14 });
-    CLOUD_FADE = { a: leave + 1.2, b: leave + 3.4 };
+    // the cloud is turned aside, never drawn over Earth: it fades where it stands, outside the magnetopause
+    CLOUD.push({ t0: leave, t1: leave + 1.6, x0: X_NOSE, x1: X_NOSE + .6 });
+    CLOUD_FADE = { a: leave, b: leave + 1.4 };
     // the cloud presses the magnetopause in while it pushes on it
     R0 = t => S.MP0 - 1.4 * seg(t, arrive - 1.2, arrive) * (1 - seg(t, leave, leave + 2.5));
   } else R0 = () => S.MP0;
-  OPEN = lk ? (t => seg(t, lk.at('join') - .6, lk.at('join') + .6) * (tl ? 1 - seg(t, tl.at('snap') - .6, tl.at('snap')) : 1)) : (() => 0);
+  // the joined field line closes again as the tail snaps (SNAP is set just below; the closure reads it when drawn)
+  OPEN = lk ? (t => seg(t, lk.at('join') - .6, lk.at('join') + .6) * (tl ? 1 - seg(t, SNAP - .6, SNAP) : 1)) : (() => 0);
   if (tl) {
-    const a = tl.settleEnd + .3, b = tl.at('tail') + .6; SNAP = tl.at('snap') - .5;
+    // the stretch runs as MAGNETOTAIL arrives; the snap is the beat's ACTION (K.action below): it starts 1.2 s after
+    // SNAPS BACK has appeared (or, in a cut without that label, 1.6 s after MAGNETOTAIL), so the viewer reads, then watches
+    const a = tl.settleEnd + .3, b = tl.at('tail') + .6; SNAP = tl.items.snap ? tl.at('snap') + 1.2 : tl.at('tail') + 1.6;
     STRETCH = t => .35 + 1.65 * inOut(seg(t, a, b)) * (1 - inOut(seg(t, SNAP, SNAP + .45)));
   } else { SNAP = 1e9; STRETCH = () => .35; }
   SHIFT = st ? (t => 10 * inOut(seg(t, st.at('g2') - 1.6, st.at('g2') - .1))) : (() => 0);
@@ -103,10 +107,12 @@ const C = {
   space: () => A(cam(17, S.PL(16, 0), 820, 600), cam(26, S.PL(30, 0), 330, 1000)),
   /** 9:16: the phone pans with the cloud, from the Sun toward Earth */
   cross: () => A(cam(17, S.PL(16, 0), 820, 600), cam(17, S.PL(14, 0), 540, 1000)),
-  shield: () => A(cam(28, S.PL(4, 0), 1000, 560), cam(44, S.PL(7, 0), 640, 1000)),
+  /** 9:16: Earth's centre at x 780, clear of the platforms' button column; the cloud runs off the left edge */
+  shield: () => A(cam(28, S.PL(4, 0), 1000, 560), cam(37, S.PL(4, 0), 599, 1000)),
   tail: () => A(cam(21, S.PL(-12, 0), 960, 570), cam(26, S.PL(-10, 0), 560, 1000)),
   globe: () => A(cam(380, [0, 0, 1], 1240, 650), cam(560, [0, 0, 1], 540, 930)),
-  sky: () => A(cam(1.12, [0, 0, 150], 600, 560), cam(1.72, [0, 0, 150], 560, 1300)),
+  /** 9:16: the tile a little smaller and higher, so the clouds sit above the platforms' caption zone (y < 1497) */
+  sky: () => A(cam(1.12, [0, 0, 150], 600, 560), cam(1.45, [0, 0, 150], 560, 1185)),
   atom: () => A(cam(1.0, [0, 0, 150], 420, 560), cam(1.12, [0, 0, 150], 380, 1115)),
   edge: () => A(cam(1.55, [-20, -40, 150], 640, 520), cam(1.85, [-20, -40, 150], 540, 980)),
 };
@@ -120,6 +126,8 @@ const mpFlank = (t: number, thDeg: number): V3 => {
   return S.PL(r * Math.cos(th), r * Math.sin(th));
 };
 const POLE_N: V3 = [0, 0, 1.06];
+/** the Sun's upper Earth-facing limb (the caption of the beat that starts there points at it) */
+const sunLimb = (c: Cam): [number, number] => { const p = scr(c, S.PL(S.SUN_X, 0)), R = 1.2247 * S.SUN_R * c.k; return [p[0] + R * .64, p[1] - R * .77]; };
 /** the cloud is drawn about 5 Earth radii across beside Earth's to-scale field; a real one near Earth is millions of km
  *  across: CLOUD NOT TO SCALE stays up while it is beside the field (beats shield and link) */
 function cloudTag(b: Clock, t: number, c: Cam) {
@@ -138,8 +146,10 @@ const restSpace = (t: number): SpO => ({ t, sun: 1, brk: 1, wind: { op: REST, z:
 
 /* ================= the magnifier bubbles over the curtain (beats atom, red) ================= */
 const LOW_Z = 150, HIGH_Z = 380, SRC_S = .18;
+/* 9:16: every bubble stays left of x 900 (the platforms' buttons), the high one below the caption band with room for
+ * its TIME-LAPSE tag above it, the low one under it with BUMPED: NO LIGHT inside the text-safe area */
 const BUB = () => A({ low: { c: [860, 480], r: 210 }, high: { c: [860, 300], r: 148 }, low2: { c: [860, 660], r: 148 } },
-  { low: { c: [800, 1100], r: 170 }, high: { c: [850, 810], r: 120 }, low2: { c: [850, 1140], r: 120 } });
+  { low: { c: [740, 1080], r: 160 }, high: { c: [760, 905], r: 112 }, low2: { c: [760, 1225], r: 112 } });
 const srcPt = (c: Cam, z: number, t: number) => scr(c, Y.at(SRC_S, z, t));
 
 /* ================= the beat library ================= */
@@ -154,7 +164,8 @@ const beats: Record<string, BeatDef> = {
       const c = b.cam(t), on = b.live(t);
       const paint = skyPaint(t, { glow: { green: REST + (1 - REST) * on, red: REST + (1 - REST) * on, fringe: REST + (1 - REST) * on } });
       const cl = scr(c, [46, 18, 9]);
-      let over = K.label(b, 'clouds', t, cl, [cl[0] + A(150, 120), cl[1] + A(40, 60)], 'start');
+      // 9:16: CLOUDS below-left of the cloud bank, inside the text-safe area
+      let over = K.label(b, 'clouds', t, cl, A([cl[0] + 150, cl[1] + 40], [cl[0] - 90, cl[1] + 22]), A('start', 'end') as any);
       over += K.dimItem(b, 'alt', t, Y.RULER, add(Y.RULER, [0, 0, 100]), [1, -1, 0], c, { anchor: 'end', lx: -18, ly: 8 });
       const ca = scr(c, Y.at(.9, 260, t));
       return { level: 'L2', cam: c, ws: { paint }, over, cap: A(capH(ca, 'right', { x: 1110 }), capV(scr(c, Y.at(0, 440, t)), 'top')) } as any;
@@ -176,8 +187,7 @@ const beats: Record<string, BeatDef> = {
       if (has(b, 'wind')) { const wp = scr(c, S.PL(11, 8)); over += K.label(b, 'wind', t, wp, [wp[0] + 90, wp[1] - 80], 'start'); }
       const np = A([1700, 200], [K.FR.safe.x1 - 4, 1440]);
       over += K.tagItem(b, 'nts', t, np[0], np[1], A('middle', 'end') as any);
-      const ca = scr(c, S.PL(23, rOf(23) + .6));
-      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(ca, 'up', { gap: 60 }), capV(scr(c, S.PL(22, 6)), 'top')) } as any;
+      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(sunLimb(c), 'up', { gap: 60 }), capV(sunLimb(c), 'top')) } as any;
     },
   },
   /* 03 the crossing: 150 million km; the fastest clouds take about 15 hours */
@@ -196,8 +206,8 @@ const beats: Record<string, BeatDef> = {
       over += K.qtyItem(b, 'spd', t, sp2[0], sp2[1], 'middle');
       const np = A([1700, 200], [K.FR.safe.x1 - 4, 1440]);
       over += K.tagItem(b, 'nts', t, np[0], np[1], A('middle', 'end') as any);
-      const ca = scr(c, S.PL(20, rOf(20) + .6));
-      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(ca, 'up', { gap: 60 }), capV(scr(c, S.PL(22, 6)), 'top')) } as any;
+      // the caption names the crossing: its leader lands on the broken Sun-Earth line, at the scale break
+      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH([m[0], m[1] - 14], 'up', { gap: 60 }), capV([m[0], m[1] - 14], 'top')) } as any;
     },
   },
   /* 04 the shield: the field meets the gas about 10 Earth radii out and turns it aside (to scale) */
@@ -213,7 +223,7 @@ const beats: Record<string, BeatDef> = {
       const paint = (cc: Cam) => space(cc, o);
       const fp = scr(c, A(S.PL(-4.2, 4.6), S.PL(2.6, -3.2)));
       let over = K.label(b, 'field', t, fp, A([fp[0] + 160, fp[1] - 150], [fp[0], fp[1] + 150]), A('start', 'middle') as any);
-      const zd = A(-7.6, -10);
+      const zd = A(-7.6, -9);
       over += K.dimItem(b, 'r60', t, S.PL(0, zd), S.PL(R0(t), zd), [0, 0, 1], c, { ly: 34 });
       over += cloudTag(b, t, c);
       return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(scr(c, mpFlank(t, 20)), 'up', { y: TOP, shift: -120 }), capV(scr(c, mpFlank(t, 35)), 'top')) } as any;
@@ -237,7 +247,7 @@ const beats: Record<string, BeatDef> = {
       const cl = o.cloud ? scr(c, S.PL(o.cloud.x, 0)) : scr(c, S.PL(X_NOSE, 0)), rr = o.cloud ? 1.2247 * o.cloud.r * c.k : 60;
       let over = K.label(b, 'south', t, [cl[0], cl[1] + rr * .55], [cl[0], cl[1] + rr + A(150, 120)], 'middle');
       const jp = scr(c, S.PL(R0(t), 0));
-      over += K.label(b, 'join', t, jp, [jp[0], jp[1] + A(150, 300)], 'middle');
+      over += K.label(b, 'join', t, jp, [jp[0], jp[1] + A(150, 220)], 'middle');
       over += cloudTag(b, t, c);
       return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(scr(c, mpFlank(t, 20)), 'up', { y: TOP, shift: -120 }), capV(scr(c, mpFlank(t, 35)), 'top')) } as any;
     },
@@ -254,10 +264,12 @@ const beats: Record<string, BeatDef> = {
       o.field = { op: REST + (1 - REST) * on, live: on > .5 && t < b.readEnd };
       o.tailE = { op: seg(t, SNAP, SNAP + .3) * (1 - seg(t, b.readEnd + .4, b.b)), t0: SNAP };
       const paint = (cc: Cam) => space(cc, o);
+      // the snap is the beat's action: no label may arrive while it runs or in the second before it (QA)
+      if (t >= SNAP - .05 && t <= SNAP + .55) K.action('snap', c, [S.PL(-2, 7), S.PL(-40, -7)]);
       const tp = scr(c, A(S.PL(-24, 6.2), S.PL(-16, -5.6)));
       let over = K.label(b, 'tail', t, tp, [tp[0], tp[1] + A(-150, 240)], 'middle');
       const sp = scr(c, S.PL(-9, 0));
-      over += K.label(b, 'snap', t, sp, [sp[0], sp[1] + A(230, 260)], 'middle');
+      if (has(b, 'snap')) over += K.label(b, 'snap', t, sp, [sp[0], sp[1] + A(230, 260)], 'middle');
       return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(scr(c, POLE_N), 'up', { y: TOP, shift: -260 }), capV(scr(c, POLE_N), 'top')) } as any;
     },
   },
@@ -295,7 +307,8 @@ const beats: Record<string, BeatDef> = {
       const k = B.r / 172, ae = Y.atomPt(B.c, B.r, t, 2);
       // 9:16: LIFTED sits just above its electron, the green plate a row higher, both left of the caption's leader
       // (which drops to the bubble's upper right rim)
-      overTop += K.label(b, 'ex', t, ae, A([B.c[0] - B.r * .2, B.c[1] - B.r * .78], [ae[0] - 20, B.c[1] - B.r - 44]), A('end', 'middle') as any);
+      // (16:9 too: LIFTED above the bubble's rim, on a vertical leader from the electron it names)
+      overTop += K.label(b, 'ex', t, ae, A([ae[0] - 20, B.c[1] - B.r - 34], [ae[0] - 20, B.c[1] - B.r - 44]), 'middle');
       // one qtyItem call (A() evaluates both its arguments, and each call registers its text box for QA)
       const gp = A([B.c[0] + B.r * .42, B.c[1] - B.r * .86], [B.c[0] + B.r * .58, B.c[1] - B.r - 128]);
       overTop += K.qtyItem(b, 'gl', t, gp[0], gp[1], A('start', 'end') as any);
@@ -322,14 +335,22 @@ const beats: Record<string, BeatDef> = {
       const paint = skyPaint(t, { e: REST + (1 - REST) * b.live(t), glow: { red: REST + (1 - REST) * b.live(t) } });
       // the low bubble slides down from where the green beat left it
       const mv = inOut(seg(t, b.a, b.a + .9)), lc = [lerp(B.low.c[0], B.low2.c[0], mv), lerp(B.low.c[1], B.low2.c[1], mv)], lr = lerp(B.low.r, B.low2.r, mv);
-      let overTop = K.bubble({ src: srcPt(c, LOW_Z, t), r1: 24, c: lc, r2: lr, acc: accent('signal'), inner: () => Y.atom(lc, lr, t, { hit: hitL, bump, crowd: seg(t, b.a + .5, b.a + 1.2) }) }, 9, 0);
-      overTop += K.bubble({ src: srcPt(c, HIGH_Z, t), r1: 24, c: B.high.c, r2: B.high.r, acc: accent('signal'), chip: b.txt('tl'), chipA: A(-2.5, -2.4), chipOp: b.op('tl', t), chipId: 'tl',
-        inner: () => Y.atom(B.high.c, B.high.r, t, { hit: hitH, red, dial: { a: hitH, per: 4, op: seg(t, hitH, hitH + .3) * (1 - seg(t, red + .9, red + 1.3)) } }) }, t - r0, 0);
+      // both bubbles close once the reading is over (the next picture never pops them away)
+      const shut = seg(t, b.readEnd, b.b);
+      let overTop = K.bubble({ src: srcPt(c, LOW_Z, t), r1: 24, c: lc, r2: lr, acc: accent('signal'), inner: () => Y.atom(lc, lr, t, { hit: hitL, bump, crowd: seg(t, b.a + .5, b.a + 1.2) }) }, 9, shut);
+      // TIME-LAPSE x15 on the high bubble's top, clear of its levels and of the electron waiting on the middle one
+      // (16:9: the bubble's own chip on its rim; 9:16: a tag just above the rim, under the caption band)
+      overTop += K.bubble({ src: srcPt(c, HIGH_Z, t), r1: 24, c: B.high.c, r2: B.high.r, acc: accent('signal'), ...(K.FR.vertical ? {} : { chip: b.txt('tl'), chipA: -Math.PI / 2, chipOp: b.op('tl', t) * (1 - shut), chipId: 'tl' }),
+        inner: () => Y.atom(B.high.c, B.high.r, t, { hit: hitH, red, dial: { a: hitH, per: 4, op: seg(t, hitH, hitH + .3) * (1 - seg(t, red + .9, red + 1.3)) } }) }, t - r0, shut);
+      if (K.FR.vertical) overTop += K.tagItem(b, 'tl', t, B.high.c[0], B.high.c[1] - B.high.r - 16, 'middle', 1 - shut);
       const bl = A([B.low2.c[0], B.low2.c[1] + B.low2.r + 42], [B.low2.c[0], B.low2.c[1] + B.low2.r + 40]);
       overTop += K.qtyItem(b, 'bump', t, bl[0], bl[1], 'middle');
       const rl = A([B.high.c[0] + B.high.r + 24, B.high.c[1] - B.high.r * .62], [B.high.c[0], B.high.c[1] + B.high.r + 40]);
       overTop += K.qtyItem(b, 'redl', t, rl[0], rl[1], A('start', 'middle') as any);
-      return { level: 'L2', cam: c, ws: { paint }, overTop, cap: A(capH([B.high.c[0] + B.high.r, (B.high.c[1] + B.low2.c[1]) / 2 + 10], 'right', { x: 1110 }), capV([B.high.c[0], B.high.c[1] - B.high.r], 'top')) } as any;
+      // the caption points at the high bubble (16:9: its lower-right rim) or, on a phone, at the high part of the curtain
+      // that bubble magnifies (a vertical leader to the bubble would cross its tag)
+      const hr = [B.high.c[0] + B.high.r * .82, B.high.c[1] + B.high.r * .57] as [number, number], hs = srcPt(c, HIGH_Z, t);
+      return { level: 'L2', cam: c, ws: { paint }, overTop, cap: A(capH(hr, 'right', { x: 1110 }), capV([hs[0], hs[1] - 28], 'top')) } as any;
     },
   },
   /* 11 nitrogen: the blue-purple fringe along the curtain's lowest edge */
@@ -342,7 +363,8 @@ const beats: Record<string, BeatDef> = {
       const paint = skyPaint(t, { e: REST + (1 - REST) * on, glow: { fringe: REST + (1 - REST) * on, green: REST + .3 * on } });
       const fp = scr(c, Y.at(-.55, Y.zBot(-.55, t), t));
       const over = K.label(b, 'n2', t, [fp[0], fp[1] + 4], [fp[0], fp[1] + A(150, 190)], 'middle');
-      return { level: 'L2', cam: c, ws: { paint }, over, cap: A(capH(scr(c, Y.at(.7, 150, t)), 'right', { x: 1110 }), capV(scr(c, Y.at(0, 300, t)), 'top')) } as any;
+      const fr = scr(c, Y.at(.62, Y.zBot(.62, t), t));
+      return { level: 'L2', cam: c, ws: { paint }, over, cap: A(capH([fr[0], fr[1] + 2], 'right', { x: 1110 }), capV(scr(c, Y.at(0, 300, t)), 'top')) } as any;
     },
   },
   /* recap (long cut): each line reopens its part, the camera easing slowly to it */
@@ -381,6 +403,8 @@ const beats: Record<string, BeatDef> = {
   },
   /* the final hold: the sky, everything running at rest strength */
   hold: { acc: 'signal', text: '', shot: C.sky, view: (b, t) => ({ level: 'L2', cam: b.cam(t), ws: { paint: skyPaint(t, { glow: { green: .6, red: .5, fringe: .5 } }) } }) as any },
+  /* the short's final hold: the curtain where the red beat left it (no glide back), the bubbles closed; brief */
+  'hold-short': { acc: 'signal', text: '', shot: C.atom, holdCam: true, view: (b, t) => ({ level: 'L2', cam: b.cam(t), ws: { paint: skyPaint(t, { glow: { green: .6, red: .5, fringe: .5 } }) } }) as any },
 };
 
 /** the globe beats (L1): the polar cap, the oval and field lines rising out of it, electrons pouring down */
@@ -399,8 +423,11 @@ function globeView(b: Clock, t: number, o: { ring?: boolean; storm?: boolean }):
     const sp = scr(c, S.geo(S.ovalLat(270, SHIFT(t)) - S.OVAL_HALF, 270, 1.012));
     over += K.label(b, 'g2', t, sp, [sp[0], sp[1] + A(110, 140)], 'middle');
   }
-  const pa = scr(c, S.geo(80, 0, 1.6));
-  return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(pa, 'left', { gap: 260, shift: -120 }), capV(scr(c, [0, 0, 1.9]), 'top')) } as any;
+  // the oval's caption points into the field lines it pours down; the storm's at the west rim of the ring where the
+  // storm moves it (the ring slides out to meet the leader as the caption is read)
+  let pa = scr(c, S.geo(80, 0, 1.6));
+  if (o.storm) { const rim = Array.from({ length: 72 }, (_, i) => S.geo(S.ovalLat(i * 5, SHIFT(1e9)) - S.OVAL_HALF, i * 5, 1.012)).filter(S.facing).map(q => scr(c, q)); pa = rim.reduce((m, q) => (q[0] < m[0] ? q : m), rim[0]); }
+  return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(pa, 'left', { gap: o.storm ? 180 : 260, shift: -120 }), capV(scr(c, [0, 0, 1.9]), 'top')) } as any;
 }
 /** energy pouring in where the fields join: power-role streams from the nose, just inside the magnetopause, over
  *  both poles and back into the tail */
