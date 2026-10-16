@@ -1,0 +1,88 @@
+/* Raw SVG helpers and the house emitter. em() places shapes at the camera, emits them with isogen's emit() in the
+ * palette's token map for a role and state, then applies the calibrated stroke multiplier SW = 1.3 (grammar 4).
+ * The frame registry (REG) collects every text box and every declared moving region, so qa.mjs can check safe areas,
+ * overlaps and contrast on the exact frame that was drawn. */
+import { Shape, isoEmit } from './iso';
+import { Cam, place } from './cam';
+import { ramp, Role, State, Tokens } from './palette';
+import { clamp } from './ease';
+
+export const SW = 1.3;
+export const DASH = `${(5 * SW).toFixed(1)} ${(4 * SW).toFixed(1)}`;      // 6.5 5.2: ghosts, fields, envelopes, rays
+export const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
+export const pt = (p: number[]) => `${f1(p[0])} ${f1(p[1])}`;
+export const pth = (pts: number[][], close = false) => pts.length ? 'M' + pts.map(pt).join('L') + (close ? 'Z' : '') : '';
+export const opAttr = (op?: number) => (op !== undefined && op < .999 ? ` opacity="${clamp(op).toFixed(3)}"` : '');
+
+/** emit world shapes for a role in a state at a camera. o.op group opacity; o.tok token overrides. */
+export function em(shapes: Shape[], c: Cam, role: Role | string = 'structure', state: State | string = 'normal', o: { op?: number; tok?: Tokens } = {}): string {
+  if (!shapes.length || (o.op !== undefined && o.op <= .003)) return '';
+  let p = ramp(role, state);
+  if (o.tok) p = { ...p, ...o.tok };
+  const svg = isoEmit(place(shapes, c), p, false, 1)
+    .replace(/stroke-width="([\d.]+)"/g, (_m: string, w: string) => `stroke-width="${(Number(w) * SW).toFixed(2)}"`)
+    .replace(/stroke-dasharray="5 4"/g, `stroke-dasharray="${DASH}"`);
+  return o.op !== undefined && o.op < .999 ? `<g opacity="${o.op.toFixed(3)}">${svg}</g>` : svg;
+}
+
+type PathOpt = { op?: number; dash?: string; off?: number; close?: boolean; fill?: string; fop?: number; cap?: string; join?: string };
+/** a screen polyline */
+export function path(pts: number[][], stroke: string, w: number, o: PathOpt = {}) {
+  if (pts.length < 2 || (o.op !== undefined && o.op <= .003)) return '';
+  return `<path d="${pth(pts, o.close)}" fill="${o.fill || 'none'}"${o.fop !== undefined ? ` fill-opacity="${o.fop.toFixed(3)}"` : ''} stroke="${stroke}" stroke-width="${f1(w)}" stroke-linecap="${o.cap || 'round'}" stroke-linejoin="${o.join || 'round'}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.off !== undefined ? ` stroke-dashoffset="${f1(o.off)}"` : ''}${opAttr(o.op)}/>`;
+}
+export function circle(c: number[], r: number, fill: string, o: { stroke?: string; w?: number; op?: number; dash?: string } = {}) {
+  if (o.op !== undefined && o.op <= .003) return '';
+  return `<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r)}" fill="${fill}"${o.stroke ? ` stroke="${o.stroke}" stroke-width="${f1(o.w ?? 2)}"` : ''}${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${opAttr(o.op)}/>`;
+}
+export const plen = (pts: number[][]) => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+/** the sub-polyline from fraction a to b of its length */
+export function subPath(pts: number[][], a: number, b: number): number[][] {
+  const L = plen(pts); if (L <= 0 || b <= a) return [];
+  const A = a * L, B = b * L, out: number[][] = []; let acc = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], q = pts[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), s0 = acc, s1 = acc + l;
+    if (s1 >= A && s0 <= B) {
+      const t0 = clamp((A - s0) / (l || 1)), t1 = clamp((B - s0) / (l || 1));
+      const P0 = [p[0] + (q[0] - p[0]) * t0, p[1] + (q[1] - p[1]) * t0], P1 = [p[0] + (q[0] - p[0]) * t1, p[1] + (q[1] - p[1]) * t1];
+      if (!out.length) out.push(P0); out.push(P1);
+    }
+    acc = s1;
+  }
+  return out;
+}
+/** point and heading at fraction f of a screen polyline: [x, y, angle] */
+export function pointAt(pts: number[][], f: number): [number, number, number] {
+  const L = plen(pts), A = clamp(f) * L; let acc = 0;
+  for (let i = 1; i < pts.length; i++) { const p = pts[i - 1], q = pts[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (acc + l >= A) { const s = (A - acc) / (l || 1); return [p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s, Math.atan2(q[1] - p[1], q[0] - p[0])]; } acc += l; }
+  const q = pts[pts.length - 1], p = pts[pts.length - 2] || q; return [q[0], q[1], Math.atan2(q[1] - p[1], q[0] - p[0])];
+}
+/** a filled arrow head at p pointing along ang */
+export function headAt(p: number[], ang: number, size: number, fill: string, op = 1) {
+  const h = [[p[0] + Math.cos(ang) * size * .55, p[1] + Math.sin(ang) * size * .55], [p[0] + Math.cos(ang + 2.5) * size * .7, p[1] + Math.sin(ang + 2.5) * size * .7], [p[0] + Math.cos(ang - 2.5) * size * .7, p[1] + Math.sin(ang - 2.5) * size * .7]];
+  return `<path d="${pth(h, true)}" fill="${fill}" stroke="${fill}" stroke-width="1.5" stroke-linejoin="round"${opAttr(op)}/>`;
+}
+/** a filled arrow head at p1 coming from p0 */
+export function arrowHead(p1: number[], p0: number[], c: string, len = 13, op = 1) {
+  const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+  const q = [[p1[0], p1[1]], [p1[0] - Math.cos(a - .42) * len, p1[1] - Math.sin(a - .42) * len], [p1[0] - Math.cos(a + .42) * len, p1[1] - Math.sin(a + .42) * len]];
+  return `<path d="${pth(q, true)}" fill="${c}" stroke="${c}" stroke-width="1.5" stroke-linejoin="round"${opAttr(op)}/>`;
+}
+export const arcPts = (cx: number, cy: number, r: number, a0: number, a1: number, n = 64) =>
+  Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+export const unit2 = (v: number[]) => { const m = Math.hypot(v[0], v[1]) || 1; return [v[0] / m, v[1] / m]; };
+let IDN = 0;
+/** unique ids for clip paths within a frame */
+export const uid = (p: string) => p + (IDN++).toString(36);
+export const resetIds = () => { IDN = 0; };
+
+/* ---------- the frame registry, read by qa.mjs through window.render(t)'s return value ---------- */
+export type TextBox = { kind: string; text: string; x: number; y: number; w: number; h: number; size: number; fg: string; op: number; group?: string };
+export type Region = { kind: string; x: number; y: number; w: number; h: number };
+export const REG = { texts: [] as TextBox[], moving: [] as Region[], suppress: 0 };
+export function regText(b: TextBox) { if (REG.suppress || b.op < .5) return; REG.texts.push(b); }
+/** declare a screen region where something moves this frame (rotor disc, live beam): captions must stay off it */
+export function regMoving(kind: string, x0: number, y0: number, x1: number, y1: number) { if (!REG.suppress) REG.moving.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }); }
+export function resetReg() { REG.texts = []; REG.moving = []; REG.suppress = 0; }
+/** draw something without registering its text (e.g. the shrinking inner world of a dive) */
+export function quiet<T>(fn: () => T): T { REG.suppress++; try { return fn(); } finally { REG.suppress--; } }

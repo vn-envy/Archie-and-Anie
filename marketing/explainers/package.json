@@ -1,0 +1,17 @@
+{
+  "name": "archie-anie-explainers",
+  "private": true,
+  "type": "module",
+  "description": "Isometric explainer kit: one scene, two aspects (16:9 and 9:16), any palette, deterministic frames, synthesized sound.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "make": "node tools/make.mjs",
+    "pick": "node tools/pick-palettes.mjs",
+    "qa": "node tools/qa.mjs",
+    "selftest": "node tools/selftest.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0",
+    "playwright-core": "1.56.1"
+  }
+}

@@ -1,0 +1,77 @@
+// Shared helpers for the explainer tools: paths, arguments, the browser, ffmpeg.
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');          // marketing/explainers
+export const REPO = path.resolve(KIT, '../..');
+export const OUT = path.join(KIT, 'out');
+export const CHROME = process.env.CHROME || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+export const FFMPEG = process.env.FFMPEG || '/usr/local/bin/ffmpeg';
+export const ASPECTS = { '16x9': { width: 1920, height: 1080 }, '9x16': { width: 1080, height: 1920 } };
+export const PALETTES = JSON.parse(fs.readFileSync(path.join(KIT, 'palettes.json'), 'utf8'));
+
+/** --key value / --flag arguments plus positionals */
+export function args(argv = process.argv.slice(2)) {
+  const o = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) { const k = a.slice(2); const v = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; o[k] = v; }
+    else o._.push(a);
+  }
+  return o;
+}
+/** the scene folder for a slug: topics/<slug> (daily work) or examples/<slug> */
+export function sceneDir(slug) {
+  for (const base of ['topics', 'examples']) { const d = path.join(KIT, base, slug); if (fs.existsSync(path.join(d, 'scene.ts'))) return d; }
+  throw new Error(`no scene for "${slug}": expected topics/${slug}/scene.ts or examples/${slug}/scene.ts`);
+}
+export const buildDir = slug => path.join(OUT, '.build', slug);
+export const pageUrl = slug => 'file://' + path.join(buildDir(slug), 'explainer.html');
+export const today = () => new Date().toISOString().slice(0, 10);
+/** the output folder for a run: out/<date>-<slug>/ */
+export const runDir = (slug, date = today()) => path.join(OUT, `${date}-${slug}`);
+export function checkAspect(a) { if (!ASPECTS[a]) throw new Error(`aspect must be 16x9 or 9x16, got ${a}`); return a; }
+export function checkPalette(p) { if (!PALETTES.palettes[p]) throw new Error(`unknown palette ${p}; one of ${Object.keys(PALETTES.palettes).join(', ')}`); return p; }
+
+let pw = null;
+export async function chromium() {
+  if (!pw) pw = await import('playwright-core');
+  return pw.chromium.launch({ executablePath: CHROME, args: ['--disable-gpu', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required'] });
+}
+/** a page with the built explainer loaded for an aspect and palette; returns [page, info] */
+export async function openPage(browser, slug, aspect, palette, o = {}) {
+  const { width, height } = ASPECTS[aspect];
+  const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await p.goto(pageUrl(slug) + '?still');
+  const info = await p.evaluate(o2 => window.load(o2), { aspect, palette, fps: o.fps || 30 });
+  if (errors.length) throw new Error(`page errors in ${slug}: ${errors.join(' | ')}`);
+  p._errors = errors;
+  return [p, info];
+}
+export function ffmpeg(argv, o = {}) {
+  const r = spawnSync(FFMPEG, ['-hide_banner', ...argv], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (r.status !== 0 && !o.allowFail) throw new Error(`ffmpeg ${argv.join(' ')}\n${r.stderr.slice(-3000)}`);
+  return r.stderr || '';
+}
+/** duration (s), size and streams of a media file, from ffmpeg -i (there is no ffprobe here) */
+export function probe(file) {
+  const e = ffmpeg(['-i', file], { allowFail: true });
+  const d = /Duration: (\d+):(\d+):([\d.]+)/.exec(e), v = /Stream #\d+:\d+[^:]*: Video: (\w+)[^\n]*?, (\w+)\([^)]*\)?[^\n]*?, (\d+)x(\d+)/.exec(e) || /Video: (\w+).*?(yuv\w+).*?(\d{3,4})x(\d{3,4})/.exec(e);
+  const fps = /(\d+(?:\.\d+)?) fps/.exec(e), a = /Audio: (\w+)[^\n]*?(\d+) Hz/.exec(e), prof = /Video: h264 \((\w+)\)/.exec(e);
+  return { duration: d ? (+d[1]) * 3600 + (+d[2]) * 60 + (+d[3]) : 0, vcodec: v && v[1], pix: v && v[2], width: v ? +v[3] : 0, height: v ? +v[4] : 0, fps: fps ? +fps[1] : 0,
+    acodec: a && a[1], rate: a ? +a[2] : 0, profile: prof && prof[1], faststart: null, raw: e };
+}
+/** moov before mdat (faststart) */
+export function isFaststart(file) {
+  const fd = fs.openSync(file, 'r'), b = Buffer.alloc(1 << 16); fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
+  const m = b.indexOf('moov'), d = b.indexOf('mdat');
+  return m >= 0 && (d < 0 || m < d);
+}
+export function log(...a) { console.log(...a); }
+export function writeJSON(f, o) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1) + '\n'); }
+export function readJSON(f) { return JSON.parse(fs.readFileSync(f, 'utf8')); }

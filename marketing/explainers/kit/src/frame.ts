@@ -1,0 +1,42 @@
+/* The frame: one scene renders at 16:9 (1920x1080) and 9:16 (1080x1920) from the same beats. This module holds the
+ * current aspect, its size, its platform safe area and the text scale, and the header / world regions that cameras,
+ * captions and cards lay out against. Both frames have a 1080 px short side, so world strokes are identical. */
+export type Aspect = '16x9' | '9x16';
+export type Rect = { x0: number; y0: number; x1: number; y1: number };
+type Spec = { W: number; H: number; TS: number; safe: Rect; minText: number; capBody: number };
+
+/* Safe areas. 9:16: TikTok / Reels / Shorts put their UI over the top 12 %, the bottom 22 % and the right 12 %; the
+ * left keeps a 5 % margin. 16:9: a 5 % title-safe margin all round. Text never leaves these rectangles (qa.mjs). */
+export const ASPECTS: Record<Aspect, Spec> = {
+  '16x9': { W: 1920, H: 1080, TS: 28 / 13, safe: { x0: 96, y0: 54, x1: 1824, y1: 1026 }, minText: 18, capBody: 28 },
+  '9x16': { W: 1080, H: 1920, TS: 40 / 13, safe: { x0: 54, y0: 230.4, x1: 950.4, y1: 1497.6 }, minText: 26, capBody: 40 },
+};
+
+export const FR = {
+  aspect: '16x9' as Aspect,
+  W: 1920, H: 1080,
+  /** caption textScale (story-player geometry x TS): body = 13 x TS px */
+  TS: 28 / 13,
+  /** scale for every fixed text size written against the grammar's 16:9 master (24/13): chips, tags, mono labels */
+  U: (28 / 13) / (24 / 13),
+  safe: ASPECTS['16x9'].safe,
+  vertical: false,
+  minText: 18,
+  /** the header band and the world region below it (set by cards.ts once the title is measured) */
+  header: { x0: 96, y0: 54, x1: 1824, y1: 118 } as Rect,
+  world: { x0: 0, y0: 118, x1: 1920, y1: 1080 } as Rect,
+};
+
+export function setAspect(a: Aspect) {
+  const s = ASPECTS[a];
+  if (!s) throw new Error(`unknown aspect ${a} (use 16x9 or 9x16)`);
+  Object.assign(FR, { aspect: a, W: s.W, H: s.H, TS: s.TS, U: s.TS / (24 / 13), safe: { ...s.safe }, vertical: a === '9x16', minText: s.minText });
+}
+/** pick a value by aspect: A(horizontal, vertical) */
+export const A = <T>(h: T, v: T): T => (FR.vertical ? v : h);
+/** a point given as fractions of the frame */
+export const at = (fx: number, fy: number): [number, number] => [FR.W * fx, FR.H * fy];
+/** the safe rectangle shrunk by m px */
+export const inset = (r: Rect, m: number): Rect => ({ x0: r.x0 + m, y0: r.y0 + m, x1: r.x1 - m, y1: r.y1 - m });
+export const centreX = () => (FR.safe.x0 + FR.safe.x1) / 2;
+export const centreY = () => (FR.safe.y0 + FR.safe.y1) / 2;

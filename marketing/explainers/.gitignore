@@ -1,0 +1,8 @@
+# Everything rendered is reproducible from the sources: never commit frames, sound or video.
+node_modules/
+out/
+*.mp4
+*.webm
+*.wav
+*.m4a
+frames/
