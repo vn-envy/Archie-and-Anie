@@ -44,9 +44,10 @@ export default world;
 
 - **Geometry** is authored in metres in world (u, v, w) and emitted with `K.em(shapes, cam, role, state)`. Roles:
   `structure`, `ground`, `water`, `air`, `power`, `signal`; states `normal`, `lit`. **Never write a hex colour in a
-  topic**: use `K.col(role, token)` (`face mid shade stroke detail ink hot go`, and `body` + `glint` for a solid body such as a planet and its highlight), `K.live(role)` (the live
-  phenomenon), `K.accent(role)` (rims, leaders), `K.page()` (`bg ink muted surface track`). The same build renders in
-  all eight palettes of `palettes.json`; mono palettes keep every distinction by form (dashed vs solid, arcs vs lines).
+  topic**: use `K.col(role, token)` (`face mid shade stroke detail ink hot go`, and `body` + `glint` for a solid
+  body such as a planet and its highlight), `K.live(role)` (the live phenomenon), `K.accent(role)` (rims, leaders),
+  `K.page()` (`bg ink muted surface track`). The same build renders in all eight palettes of `palettes.json`; mono
+  palettes keep every distinction by form (dashed vs solid, arcs vs lines).
 - **Primitives** (`kit/src/iso.ts`): isogen `box cyl poly line ring prism plateW onU/onV/onW`, plus `cylAxis` (any
   axis), `extrude`, `lathe`, `union`/`puff` (clouds), `convex`/`ellipsoidPts` (smooth solids), `visibleArc` (front
   half of a band), `tube`, `plate3` (thin plate in any plane), `boxQ` (oriented box), `frustum` (towers), `ghost`,

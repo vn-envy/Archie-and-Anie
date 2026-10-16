@@ -24,7 +24,7 @@ async function renderStem(p, stems) {
 }
 /** integrated loudness, true peak and loudness range of a file (ffmpeg ebur128) */
 export function loudness(file) {
-  const e = ffmpeg(['-nostats', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { allowFail: true });
+  const e = ffmpeg(['-nostats', '-i', file, '-vn', '-af', 'ebur128=peak=true', '-f', 'null', '-'], { allowFail: true });   // -vn: never decode the picture to measure the sound
   const I = /I:\s+(-?[\d.]+) LUFS/.exec(e.slice(e.lastIndexOf('Summary'))), TP = /Peak:\s+(-?[\d.]+) dBFS/.exec(e.slice(e.lastIndexOf('Summary'))), LRA = /LRA:\s+(-?[\d.]+) LU/.exec(e.slice(e.lastIndexOf('Summary')));
   return { I: I ? +I[1] : NaN, TP: TP ? +TP[1] : NaN, LRA: LRA ? +LRA[1] : NaN };
 }

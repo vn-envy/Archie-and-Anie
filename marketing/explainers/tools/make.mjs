@@ -58,7 +58,7 @@ export async function make(slug, o) {
     fs.writeFileSync(path.join(dir, 'page.sha1'), page + '\n');
   }
   for (const cut of all) await step(`mix-${cut}`, async () => { const r = await mixCut(path.join(run, cut), cut, { noBuild: true }); loud[cut] = r.loud; });
-  for (const cut of all) await step(`encode-${cut}`, () => { const r = encodeCut(path.join(run, cut), cut); files[cut] = r.file; durations[cut] = +r.probe.duration.toFixed(2); if (!o.keep) fs.rmSync(path.join(run, cut, 'video.mp4'), { force: true }); });
+  for (const cut of all) await step(`encode-${cut}`, () => { const r = encodeCut(path.join(run, cut), cut); files[cut] = r.file; durations[cut] = +r.probe.duration.toFixed(2); loud[cut] = { mix: loud[cut], mp4: r.loud }; if (!o.keep) fs.rmSync(path.join(run, cut, 'video.mp4'), { force: true }); });
   for (const cut of all) await step(`sheet-${cut}`, async () => { const r = await buildSheet(path.join(run, cut), cut, { noBuild: true }); files[cut + '-sheet'] = r.file; });
   const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T };
   writeJSON(path.join(run, 'run.json'), meta);
