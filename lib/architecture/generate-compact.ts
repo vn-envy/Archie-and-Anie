@@ -93,8 +93,9 @@ export type CompactAsk={text:string[];body:Record<string,unknown>};
 export type CompactFinal={tokens?:{input:number;cached:number;output:number};costUsd?:number;truncated?:boolean};
 export type CompactModel={name:string;rate:Rate;maxOutput:number;prompt:(numbered:string,repair:{error:string;previous:string}|null)=>CompactAsk;send:(ask:CompactAsk,maxTokens:number,signal:AbortSignal,final:CompactFinal)=>AsyncIterable<string>};
 /** A paid plan's rescue: when the first answer fails validation, one attempt on a stronger model replaces the
- *  repair. It runs only if its worst case fits both the generation's budget and `left`, what the account's
- *  rescues may still spend this month (USD); otherwise ProviderUnavailable('rescue_declined') hands the document
+ *  repair, and there is never a second. It runs only if its worst case (the prompt, and the output ceiling the
+ *  generation's budget leaves it) fits `left`, what the account's rescues may still spend this month (USD), and at
+ *  least 1,200 output tokens fit the budget; otherwise ProviderUnavailable('rescue_declined') hands the document
  *  to the fallback, having spent nothing more. What it billed is kept apart as usage.rescueUsd. */
 export type CompactRescue={model:CompactModel;left:number};
 
@@ -127,8 +128,9 @@ export async function generateCompact(document:string,keys:{openai:string},signa
   const ask=m.prompt(numbered,lastError?{error:lastError,previous:lastText}:null),input=estimateTokens(...ask.text);
   let maxTokens=m.maxOutput;
   try{if(budget)maxTokens=budget.allow(label,m.rate,input,m.maxOutput,1200);
-   // The rescue's worst case must also fit the month's rescue money.
-   if(m!==model&&(maxTokens=Math.min(maxTokens,Math.floor((rescue!.left-input*m.rate.input/m.rate.per)*m.rate.per/m.rate.output)))<1200)throw new BudgetExceeded('The rescue does not fit this month’s rescue budget.',budget?.spentUsd??0);}
+   // The rescue's worst case, its whole prompt and every output token it may be sent for, must also fit the month's
+   // rescue money. It is declined when it does not, never trimmed to fit: a shortened rescue could stop part-way.
+   if(m!==model&&(input*m.rate.input+maxTokens*m.rate.output)/m.rate.per>rescue!.left)throw new BudgetExceeded('The rescue does not fit this month’s rescue budget.',budget?.spentUsd??0);}
   catch(e){if(e instanceof BudgetExceeded){usage.latencyMs=Date.now()-started;
    if(m!==model)throw Object.assign(new ProviderUnavailable(`${m.name} does not fit this generation’s or this month’s budget.`,'rescue_declined'),{usage,raw:lastText});
    throw Object.assign(e,{usage,raw:lastText});}throw e;}

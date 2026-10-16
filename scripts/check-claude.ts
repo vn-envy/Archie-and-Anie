@@ -293,9 +293,13 @@ try{
  // Espresso (no rescue money given) repairs on Haiku, as before; Sonnet is never called.
  reset([bad,{text:ir}]);const es=await run({claude:rescuer});assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5','claude-haiku-5-5']);assert.equal(es.usage.rescueUsd,undefined);
  // The month's rescue money spent or too little left, or too little of the credit's cap, for its worst case: Luna's compact path takes it.
- for(const [left,cap] of [[0,.08],[-.2,.08],[.001,.08],[.5,.012]] as const){reset([bad,{text:ir}]);const d=fell(await run({claude:rescuer,rescueUsd:left,budget:new SpendBudget(cap)}));
+ // $0.03 left covers the prompt and a few thousand tokens, but not the 6,000 it may write: declined, not trimmed to fit.
+ for(const [left,cap] of [[0,.08],[-.2,.08],[.001,.08],[.03,.08],[.5,.012]] as const){reset([bad,{text:ir}]);const d=fell(await run({claude:rescuer,rescueUsd:left,budget:new SpendBudget(cap)}));
   assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5'],`left ${left}, cap ${cap}: no Sonnet call`);assert.equal(d.provider,'luna-compact');assert(luna.bodies[0].stream,'on the compact path');
   assert(warnings.some(w=>/claude-compact fell back to luna-compact \{"reason":"rescue_declined"/.test(w)));}
+ // $0.07 left covers that worst case: the one rescue runs at its full 6,000 tokens.
+ reset([bad,{text:ir}]);const room=await run({claude:rescuer,rescueUsd:.07,budget:new SpendBudget(.08)});assert.equal(room.provider,'claude-compact');
+ assert.deepEqual(seen.map(x=>[x.body.model,x.body.max_tokens]),[['claude-haiku-5-5',6000],['claude-sonnet-5-5',6000]],'left $0.07: one untrimmed rescue');
  // A rescue that answers invalid falls back to the EXTRACTOR path; the job's spend splits into the three stages.
  reset([bad,bad]);const sf=fell(await run({claude:rescuer,rescueUsd:.5,budget:new SpendBudget(.08)}));
  assert.equal(sf.provider,'luna-typesafe');assert.deepEqual(seen.map(x=>x.body.model),['claude-haiku-5-5','claude-sonnet-5-5']);

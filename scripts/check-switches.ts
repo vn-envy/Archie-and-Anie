@@ -6,6 +6,7 @@ import {anthropicMock,type Scene,type Body,type Usage} from './anthropic-mock.ts
 import {boot,person,credits,jobs,api,draw,hook,dodoMock,dodoVars,luna,lunaJson,lunaSse,sleep,DAY,PRODUCTS,doc,ir,withRegion,image,imageIr,seenOnImage,invalidIr,
  type Boot,type Claude,type Worker,type Drawn,type Person,type DodoMock,type LunaBody} from './switch-worker.ts';
 import {LUNA_PRICING} from '../lib/architecture/luna.ts';
+import {estimateTokens} from '../lib/architecture/budget.ts';
 import {addMonths} from '../lib/commerce/ledger.ts';
 import {project} from '../lib/studio/project.ts';
 import {sample} from '../lib/architecture/sample.ts';
@@ -93,6 +94,42 @@ for(const tier of ['latte','affogato'] as const)check(R3,`claude-sonnet-5-5: ${t
  return `models ${models.join(' → ')}; rescue between_tools at effort low, no cache_control, max_tokens ${b.max_tokens}; rescue_micros ${j.rescue_micros}`;});
 check(R3,'claude-sonnet-5-5: Espresso gets 0 Sonnet calls',async l=>{const {w,d,models,j}=await rescued(l,rescue,undefined);ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-haiku-5-5']);assert.equal(j.rescue_micros,null);return `models ${models.join(' → ')}; ${calls(w)}`;});
 for(const [tier,cap] of [['latte',500000],['affogato',1500000]] as const)check(R3,`claude-sonnet-5-5: ${tier} with the month's rescue cap spent goes to Luna`,async l=>{const {w,d,models}=await rescued(l,rescue,tier,cap);ok(d,'luna-compact',true);assert.deepEqual(models,['claude-haiku-5-5']);assert.equal(await fell(w),'rescue_declined');return `$${cap/1e6} spent this month: models ${models.join(' → ')}, then luna-compact (rescue_declined)`;});
+// The one rescue answers invalid too, with the credit's cap and the month's rescue money both able to pay for another Sonnet
+// attempt (and the mock ready to answer one): there is none. The EXTRACTOR path takes it, or, invalid as well, the drawing
+// fails and its credit comes back.
+for(const [tier,end] of [['latte','draws'],['affogato','draws'],['latte','fails']] as const)check(R3,`claude-sonnet-5-5: ${tier}, the rescue answers invalid too: exactly 1 Sonnet call, then ${end==='draws'?'Luna draws':'Luna is invalid too and the credit comes back'}`,async l=>{
+ const w=await l.boot(rescue,end==='fails'?{mocks:{luna:b=>luna(b,{graphJson:'{"nodes":[]}'})}}:{});const p=await person(w,{tier,account:true});l.play([{text:invalidIr},{text:invalidIr},{text:invalidIr}]);
+ await me(w,p);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc}),models=l.bodies().map(b=>b.model),[j]=await jobs(w,p.wallet);
+ assert.deepEqual(models,['claude-haiku-5-5','claude-sonnet-5-5'],`models ${models.join(' → ')}`);assert.equal(models.filter(m=>m==='claude-sonnet-5-5').length,1,'Sonnet calls');
+ assert.ok(Number(j.rescue_micros)>0,'the rescue billed');assert.ok(80000-Number(j.cost_micros)>Number(j.rescue_micros)+12000,`spent ${j.cost_micros} of the 80000 µ$ cap: no room for a second Sonnet attempt, so this proves nothing`);
+ assert.ok(w.count(O)>=1,'Luna answered');assert.equal(await fell(w),'invalid');assert.equal(Number(j.primary_micros??0)+Number(j.rescue_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');
+ if(end==='draws'){ok(d,'luna-typesafe',true);assert.equal(w.count(O),1,'Luna answered once');assert.deepEqual([j.status,j.model],['complete','gpt-6-luna']);assert.equal(before-await credits(w,p.wallet),1,'charged one credit');}
+ else{assert.equal(d.result.code,'invalid',`${d.status} ${d.result.code} ${d.result.error}`);assert.deepEqual([j.status,j.error],['failed','invalid']);assert.equal(await credits(w,p.wallet),before,'the credit came back');}
+ return `models ${models.join(' → ')} (1 Sonnet call, ${80000-Number(j.cost_micros)} µ$ of the cap still unspent), then Luna ${w.count(O)}: ${end==='draws'?`drawn by ${d.result.provider}, one credit`:`result invalid ("${d.result.error}"), job failed, credits ${before} → ${await credits(w,p.wallet)}`}; rescue_micros ${j.rescue_micros}`;});
+// The month's rescue money must cover the rescue's worst case, its prompt and every token it may write, or it does not run:
+// it is never trimmed to fit. A reference drawing with the month untouched shows that worst case from the rescue's own body.
+const worstRescue=(b:Body)=>{const input=estimateTokens(...(b.system as {text:string}[]).map(s=>s.text),...b.messages[0].content.map(c=>c.text??''));return {input,micros:input*LIST['claude-sonnet-5-5'].input+b.max_tokens*LIST['claude-sonnet-5-5'].output};};
+for(const [tier,cap] of [['latte',500000],['affogato',1500000]] as const){
+ check(R3,`claude-sonnet-5-5: ${tier} with $0.03 of the month's rescue cap left, under the rescue's worst case: 0 Sonnet calls, Luna compact`,async l=>{const {w,d,models}=await rescued(l,rescue,tier,cap-30000);
+  ok(d,'luna-compact',true);assert.deepEqual(models,['claude-haiku-5-5'],`models ${models.join(' → ')}`);assert.equal(await fell(w),'rescue_declined');
+  const ref=await rescued(l,rescue,tier),b=l.bodies()[1];assert.equal(b?.model,'claude-sonnet-5-5','the reference rescue ran');const worst=worstRescue(b);
+  assert.ok(worst.micros>30000,`the rescue's worst case is ${worst.micros} µ$, within the $0.03 left, so this proves nothing`);assert.ok(30000-worst.input*LIST['claude-sonnet-5-5'].input>=1200*LIST['claude-sonnet-5-5'].output,'$0.03 would not even pay for a 1,200-token rescue, so this proves nothing');ok(ref.d,'claude-compact');
+  return `$0.03 left: models ${models.join(' → ')}, then luna-compact (rescue_declined); the rescue's worst case is ${worst.micros} µ$ (about ${worst.input} prompt tokens, max_tokens ${b.max_tokens}), and trimmed to fit it would have run at ${Math.floor((30000-worst.input*LIST['claude-sonnet-5-5'].input)/LIST['claude-sonnet-5-5'].output)} tokens`;});
+ check(R3,`claude-sonnet-5-5: ${tier} with $0.08 of the month's rescue cap left, over the rescue's worst case: exactly 1 Sonnet call, untrimmed`,async l=>{const {w,d,models,j}=await rescued(l,rescue,tier,cap-80000);
+  ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-sonnet-5-5'],`models ${models.join(' → ')}`);const b=l.bodies()[1],worst=worstRescue(b);
+  assert.equal(b.max_tokens,6000,'the rescue was trimmed');assert.ok(worst.micros<=80000,`the rescue's worst case is ${worst.micros} µ$, over the $0.08 left`);assert.ok(Number(j.rescue_micros)>0);assert.equal(w.count(O),0);
+  return `$0.08 left: models ${models.join(' → ')} at max_tokens ${b.max_tokens}; worst case ${worst.micros} µ$, billed ${j.rescue_micros} µ$`;});}
+// CLAUDE_ESCALATION_MODEL names only the rescue model. Opus (priced, for offline work only) and an id that names no model are
+// logged and ignored: a paid plan repairs on Haiku, then Luna takes it, and Opus serves no text or picture.
+for(const v of ['claude-opus-5-5','claude-sonnet-latest'])check(R3,`${v}: no rescue, logged; Latte repairs on Haiku and Opus never serves a credited generation`,async l=>{
+ const w=await l.boot({...on,CLAUDE_ESCALATION_MODEL:v});const p=await person(w,{tier:'latte',account:true,credits:9}),seen:string[][]=[];
+ l.play([{text:invalidIr},{text:ir}]);const fixed=await draw(w,p,{document:doc});ok(fixed,'claude-compact');seen.push(l.bodies().map(b=>b.model));
+ l.play([{text:invalidIr},{text:invalidIr},{text:invalidIr}]);const both=await draw(w,p,{document:doc});ok(both,'luna-typesafe',true);seen.push(l.bodies().map(b=>b.model));
+ l.play([{text:seenOnImage},{text:invalidIr},{text:imageIr}]);const picture=await draw(w,p,{image});ok(picture,'claude-compact');seen.push(l.bodies().map(b=>b.model));
+ assert.deepEqual(seen,[['claude-haiku-5-5','claude-haiku-5-5'],['claude-haiku-5-5','claude-haiku-5-5'],['claude-haiku-5-5','claude-haiku-5-5','claude-haiku-5-5']],`models ${seen.map(s=>s.join(' → ')).join('; ')}`);
+ const js=await jobs(w,p.wallet);assert.deepEqual(js.map(j=>[j.rescue_micros,j.model]),[[null,'claude-haiku-5-5'],[null,'gpt-6-luna'],[null,'claude-haiku-5-5']],'no job recorded a rescue or Opus');
+ const said=new RegExp(`CLAUDE_ESCALATION_MODEL "${v}" is not claude-sonnet-5-5: no rescue`);assert.match(await logs(w,said),said);
+ return `text repaired on Haiku (${seen[0].join(' → ')}); repair invalid → ${both.result.provider} (${seen[1].join(' → ')}); picture ${seen[2].join(' → ')}; 0 Opus or Sonnet calls, no rescue_micros; logged "${v} is not claude-sonnet-5-5: no rescue"`;});
 
 const R4=row('FORCE_LUNA (kill switch)');
 check(R4,'unset: Claude answers (control)',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(w.count(A),1);return calls(w);});
@@ -481,7 +518,7 @@ same(X,'Luna faults: ok, down','OPENAI_API_KEY (Luna)',/./);
 same(X,'plans: Affogato with the Sonnet cap exhausted','CLAUDE_ESCALATION_MODEL',/affogato with the month/);
 // The rest of §11, each item against the rows that run it.
 same(X,'switch values: MODEL_PROVIDER luna | claude','MODEL_PROVIDER',/./);same(X,'switch values: CLAUDE_MODEL unset | unknown | claude-opus-5-5','CLAUDE_MODEL',/^(unset|unpriced|unknown|claude-opus)/);
-same(X,'switch values: CLAUDE_ESCALATION_MODEL unset | claude-sonnet-5-5','CLAUDE_ESCALATION_MODEL',/./);same(X,'switch values: EXTRACTOR legacy | compact','EXTRACTOR, TYPESAFE_API_KEY',/^(legacy|compact)/);same(X,'switch values: CLAUDE_CACHE_TTL 5m | 1h','CLAUDE_CACHE_TTL',/^(1h|5m)/);
+same(X,'switch values: CLAUDE_ESCALATION_MODEL unset | claude-sonnet-5-5 | claude-opus-5-5 | unknown','CLAUDE_ESCALATION_MODEL',/./);same(X,'switch values: EXTRACTOR legacy | compact','EXTRACTOR, TYPESAFE_API_KEY',/^(legacy|compact)/);same(X,'switch values: CLAUDE_CACHE_TTL 5m | 1h','CLAUDE_CACHE_TTL',/^(1h|5m)/);
 same(X,'inputs: text','MODEL_PROVIDER',/./);same(X,'inputs: image','CLAUDE_VISION',/./);same(X,'inputs: an instant import makes 0 model calls (Chromium)','Browser pass (Chromium)',/^instant imports/);
 same(X,'Claude faults: 400, 429, 500/529, refusal, max_tokens, timeout, invalid IR, client abort mid-stream','Claude fault matrix',/./);
 same(X,'plans: Espresso with the free pool exhausted, and the paid pool while it is saturated','Plan gates',/^pools:/);same(X,'plans: Espresso with the breaker tripped','Plan gates',/^breaker:/);
