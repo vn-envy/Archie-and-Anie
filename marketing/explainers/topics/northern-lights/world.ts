@@ -120,6 +120,14 @@ const mpFlank = (t: number, thDeg: number): V3 => {
   return S.PL(r * Math.cos(th), r * Math.sin(th));
 };
 const POLE_N: V3 = [0, 0, 1.06];
+/** the cloud is drawn about 5 Earth radii across beside Earth's to-scale field; a real one near Earth is millions of km
+ *  across: CLOUD NOT TO SCALE stays up while it is beside the field (beats shield and link) */
+function cloudTag(b: Clock, t: number, c: Cam) {
+  if (!has(b, 'ntsc')) return '';
+  const p = A([K.FR.safe.x0 + 4, 900], [K.FR.safe.x1 - 4, 1440]);
+  void c;
+  return K.tagItem(b, 'ntsc', t, p[0], p[1], A('start', 'end') as any);
+}
 const TOP = 1;   // capH({ y: TOP }) with side 'up': the plate's bottom wants y = 1, so it is clamped up under the header
 
 /* the oval's midnight point (where the dive to the sky tile goes in) */
@@ -154,16 +162,18 @@ const beats: Record<string, BeatDef> = {
   },
   /* 02 the storm cloud leaves the Sun (NOT TO SCALE) */
   cme: {
-    extra: 1.0, acc: 'power', text: 'It starts on the Sun. A solar storm can hurl out billions of tonnes of charged gas, with its own magnetic field.',
-    short: 'It starts on the Sun: a storm hurls out billions of tonnes of charged gas.',
+    extra: 1.0, acc: 'power', text: 'The Sun always blows a wind of charged gas. A storm hurls out billions of tonnes more, with its own magnetic field.',
+    short: 'A storm on the Sun hurls out billions of tonnes of charged gas, with its own magnetic field.',
     shot: C.space, enter: { surface: { src: [0, 0, 0], r1: 34, m: 1, c0px: () => scr(C.space(), [0, 0, 0]) as [number, number], inA: () => { const p = scr(C.space(), [0, 0, 0]), s = C.sky(); return { k: s.k * .06, f: s.f, sx: p[0], sy: p[1] }; } } as any },
-    items: [{ id: 'nts', text: 'NOT TO SCALE', phase: 'reveal', at: .3, until: 'keep' }, { id: 'cmel', text: 'CORONAL MASS EJECTION', at: 1.4 }],
+    items: [{ id: 'nts', text: 'NOT TO SCALE', phase: 'reveal', at: .3, until: 'keep' }, { id: 'wind', text: 'SOLAR WIND', at: 1.4 }, { id: 'cmel', text: 'CORONAL MASS EJECTION', at: 2.8 }],
     view: (b, t) => {
       const c = b.cam(t), o = restSpace(t);
       if (o.cloud) o.cloud.live = b.settled(t) && t < b.readEnd;
       const paint = (cc: Cam) => space(cc, o);
       const cl = o.cloud ? scr(c, S.PL(o.cloud.x, -o.cloud.r * .7)) : scr(c, S.PL(26, 0)), lp = scr(c, S.PL(22, -rOf(22) - 2.6));
       let over = K.label(b, 'cmel', t, cl, [lp[0], lp[1]], 'middle');
+      // the steady wind: the streamline above the Sun-Earth line, between the cloud and Earth (the long cut names it)
+      if (has(b, 'wind')) { const wp = scr(c, S.PL(11, 8)); over += K.label(b, 'wind', t, wp, [wp[0] + 90, wp[1] - 80], 'start'); }
       const np = A([1700, 200], [K.FR.safe.x1 - 4, 1440]);
       over += K.tagItem(b, 'nts', t, np[0], np[1], A('middle', 'end') as any);
       const ca = scr(c, S.PL(23, rOf(23) + .6));
@@ -173,9 +183,9 @@ const beats: Record<string, BeatDef> = {
   /* 03 the crossing: 150 million km; the fastest clouds take about 15 hours */
   cross: {
     extra: 1.0, acc: 'power', text: 'The cloud crosses 150 million km of space. The fastest reach Earth in about 15 hours; slower ones take days.',
-    short: 'It takes 15 hours to a few days to cross 150 million km.',
+    short: 'It takes 15 hours to several days to cross 150 million km.',
     shot: C.cross,
-    items: [{ id: 'nts', text: 'NOT TO SCALE', until: 'beat' }, { id: 'dist', text: '150 MILLION km', at: 1.4 }, { id: 'spd', text: '250–3 000 km/s', at: 2.8 }],
+    items: [{ id: 'nts', text: 'NOT TO SCALE', until: 'beat' }, { id: 'dist', text: '150 million km', at: 1.4 }, { id: 'spd', text: '250–3 000 km/s', at: 2.8 }],
     view: (b, t) => {
       const c = b.cam(t), o = restSpace(t);
       if (o.cloud) o.cloud.live = b.settled(t) && t < b.readEnd;
@@ -195,7 +205,7 @@ const beats: Record<string, BeatDef> = {
     extra: 1.0, acc: 'structure', text: 'Earth\'s magnetic field is a shield. About 60 000 km out, it meets the gas and turns most of it aside.',
     short: 'Earth\'s magnetic field is a shield. About 60 000 km out, it turns most gas aside.',
     shot: C.shield,
-    items: [{ id: 'field', text: 'MAGNETIC FIELD', at: 1.4 }, { id: 'r60', text: '~60 000 km', at: 2.8 }],
+    items: [{ id: 'ntsc', text: 'CLOUD NOT TO SCALE', phase: 'reveal', at: .3, until: 'keep' }, { id: 'field', text: 'MAGNETIC FIELD', at: 1.4 }, { id: 'r60', text: '~60 000 km', at: 2.8 }],
     view: (b, t) => {
       const c = b.cam(t), on = b.live(t), o = restSpace(t);
       o.sun = 0; o.brk = 0; o.wind = { op: REST + (1 - REST) * on, live: on > .5, z: [-15, -11.5, -8, -4.5, -1.2, 1.2, 4.5, 8, 11.5, 15] };
@@ -205,6 +215,7 @@ const beats: Record<string, BeatDef> = {
       let over = K.label(b, 'field', t, fp, A([fp[0] + 160, fp[1] - 150], [fp[0], fp[1] + 150]), A('start', 'middle') as any);
       const zd = A(-7.6, -10);
       over += K.dimItem(b, 'r60', t, S.PL(0, zd), S.PL(R0(t), zd), [0, 0, 1], c, { ly: 34 });
+      over += cloudTag(b, t, c);
       return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(scr(c, mpFlank(t, 20)), 'up', { y: TOP, shift: -120 }), capV(scr(c, mpFlank(t, 35)), 'top')) } as any;
     },
   },
@@ -213,7 +224,7 @@ const beats: Record<string, BeatDef> = {
     extra: 1.0, acc: 'structure', text: 'But when the cloud\'s own field points south, against Earth\'s, the two fields join, and energy pours in.',
     short: 'But if the cloud\'s field points south, against Earth\'s, the fields join and energy pours in.',
     shot: C.shield,
-    items: [{ id: 'south', text: 'ITS FIELD: SOUTH', at: 1.4 }, { id: 'join', text: 'FIELDS JOIN', at: 2.8 }],
+    items: [{ id: 'ntsc', text: 'CLOUD NOT TO SCALE', phase: 'reveal', until: 'beat' }, { id: 'south', text: 'ITS FIELD: SOUTH', at: 1.4 }, { id: 'join', text: 'FIELDS JOIN', at: 2.8 }],
     view: (b, t) => {
       const c = b.cam(t), on = b.live(t), o = restSpace(t);
       o.sun = 0; o.brk = 0; o.wind = { op: REST, z: [-15, -11.5, -8, -4.5, -1.2, 1.2, 4.5, 8, 11.5, 15] };
@@ -227,13 +238,14 @@ const beats: Record<string, BeatDef> = {
       let over = K.label(b, 'south', t, [cl[0], cl[1] + rr * .55], [cl[0], cl[1] + rr + A(150, 120)], 'middle');
       const jp = scr(c, S.PL(R0(t), 0));
       over += K.label(b, 'join', t, jp, [jp[0], jp[1] + A(150, 300)], 'middle');
+      over += cloudTag(b, t, c);
       return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH(scr(c, mpFlank(t, 20)), 'up', { y: TOP, shift: -120 }), capV(scr(c, mpFlank(t, 35)), 'top')) } as any;
     },
   },
   /* 06 the tail: stretched on the night side, it snaps back and fires electrons toward both poles */
   tail: {
-    extra: 1.0, acc: 'structure', text: 'The energy stretches the night side of the field into a long tail. When it snaps back, it fires electrons toward the poles.',
-    short: 'That energy stretches the night side into a tail. When it snaps back, it fires electrons at the poles.',
+    extra: 1.0, acc: 'structure', text: 'The energy stretches the field\'s night-side tail even longer. When it snaps back, it fires electrons toward the poles.',
+    short: 'That energy stretches the night-side tail even longer. When it snaps back, it fires electrons at the poles.',
     shot: C.tail,
     items: [{ id: 'tail', text: 'MAGNETOTAIL', at: 1.4 }, { id: 'snap', text: 'SNAPS BACK', at: 2.8 }],
     view: (b, t) => {
@@ -254,7 +266,7 @@ const beats: Record<string, BeatDef> = {
     extra: 1.0, acc: 'signal', text: 'The electrons pour down the field lines into a ring around each magnetic pole: the auroral oval.',
     short: 'They pour down into a ring around each magnetic pole: the auroral oval.',
     shot: C.globe, enter: { dive: { src: S.geo(68, 180, 1.0), r1: 40, m: 6 } },
-    items: [{ id: 'ring', text: 'AURORAL OVAL', at: 1.4 }, { id: 'lat', text: '60–75° LATITUDE', at: 2.8 }],
+    items: [{ id: 'ring', text: 'AURORAL OVAL', at: 1.4 }, { id: 'lat', text: '~65–75° MAGNETIC LAT.', at: 2.8 }],
     view: (b, t) => globeView(b, t, { ring: true }),
   },
   /* 08 a stronger storm widens the ring toward the equator (to about 55 deg in a moderate storm) */
@@ -262,14 +274,14 @@ const beats: Record<string, BeatDef> = {
     extra: 1.0, acc: 'signal', text: 'A stronger storm pushes the ring toward the equator, so the lights reach places that rarely see them.',
     short: 'A stronger storm pushes the ring toward the equator, so the lights reach farther south.',
     shot: C.globe,
-    items: [{ id: 'g2', text: 'STORM: DOWN TO ~55°', at: 1.4 }],
+    items: [{ id: 'g2', text: 'STORM: ~55° MAGNETIC LAT.', at: 1.4 }],
     view: (b, t) => globeView(b, t, { storm: true }),
   },
   /* 09 one hit: an oxygen atom lifted, and in about a second, green light (dive into the sky; bubble over the curtain).
    * The hit and the green light repeat while the caption is read; the first time is keyed to the labels. */
   atom: {
-    extra: 1.0, acc: 'signal', text: 'A hit lifts an oxygen atom\'s electron to a higher level. Within a second it drops back, giving off green light.',
-    short: 'A hit lifts an oxygen atom\'s electron. Within a second it drops back, giving off green light.',
+    extra: 1.0, acc: 'signal', text: 'A hit lifts an oxygen atom\'s electron to a higher level. Within a second it drops down a level, giving off green light.',
+    short: 'A hit lifts an oxygen atom\'s electron. Within a second it drops a level, giving off green light.',
     shot: C.atom, reveal: 1.0,
     enter: { dive: { src: [0, 0, 0], r1: 40, m: 1, c0px: () => scr(C.globe(), OVAL_IN()) as [number, number], inA: () => { const p = scr(C.globe(), OVAL_IN()), s = C.atom(); return { k: s.k * .1, f: s.f, sx: p[0], sy: p[1] }; } } as any },
     items: [{ id: 'schem', text: 'SCHEMATIC', phase: 'reveal', at: .7 }, { id: 'ex', text: 'LIFTED', at: 1.4 }, { id: 'gl', text: 'GREEN · 557.7 nm', at: 2.8 }],
@@ -412,6 +424,7 @@ function earthArrow(c: Cam, k: number, t: number) {
 }
 function draw(v: View, _t: number) { return v.ws?.paint ? v.ws.paint(v.cam) : ''; }
 
-const world: K.World = { slug: 'northern-lights', title: 'How the northern lights *glow*', number: '03', beats, draw, setup };
+// no episode number: the published series is not numbered (the kit's examples 01 and 02 are never published)
+const world: K.World = { slug: 'northern-lights', title: 'How the northern lights *glow*', beats, draw, setup };
 export default world;
 export { f1, live, col, clamp, mul };
