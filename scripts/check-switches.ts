@@ -75,6 +75,8 @@ check(R2,'claude-sonnet-5-5 on Espresso: Haiku leads, Sonnet is never called',as
  assert.equal(b.model,'claude-haiku-5-5');assert.deepEqual(b.thinking,{type:'disabled'});assert.ok(l.bodies().every(x=>x.model!=='claude-sonnet-5-5'));return `body model ${b.model}; ${calls(w)}`;});
 check(R2,'unset: Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:''});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/MODEL_PROVIDER=claude ignored: CLAUDE_MODEL is not set/),/MODEL_PROVIDER=claude ignored: CLAUDE_MODEL is not set/);return `${calls(w)}; logged "CLAUDE_MODEL is not set"`;});
 check(R2,'unpriced (claude-haiku-4-5): Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-haiku-4-5'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/is not one of/),/is not one of/);return `${calls(w)}; logged "is not one of"`;});
+// Recommendation §11 lists unknown apart from unpriced: an id that names no model at all.
+check(R2,'unknown (claude-nonsense-9): Luna only, logged',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-nonsense-9'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);assert.match(await logs(w,/"claude-nonsense-9" is not one of/),/"claude-nonsense-9" is not one of/);return `${calls(w)}; logged "claude-nonsense-9" is not one of`;});
 check(R2,'claude-opus-5-5: refused on credited routes',async l=>{const w=await l.boot({...on,CLAUDE_MODEL:'claude-opus-5-5'});const p=await person(w);const d=await draw(w,p,{document:doc});ok(d,'luna-typesafe');assert.equal(w.count(A),0);
  const i=await draw(w,p,{image});assert.equal(i.result.error,undefined);assert.equal(w.count(A),0,'nor for a picture');assert.match(await logs(w,/claude-opus-5-5 never serves a credited generation/),/claude-opus-5-5 never serves a credited generation/);return `text and image: ${calls(w)}; logged "never serves a credited generation"`;});
 
@@ -188,7 +190,7 @@ for(const [value,tier,paused] of [['unset',undefined,false],['free',undefined,tr
  const w=await l.boot({...on,...value==='unset'?{}:{GENERATIONS_PAUSED:value}});const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
  if(!paused){ok(d,'claude-compact');return `draws; ${calls(w)}`;}
  refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return `503 paused before Turnstile or reservation; credits ${before} → ${await credits(w,p.wallet)}; ${calls(w)}`;});
-same(R12,'true: instant imports still draw (Chromium)','Browser pass (Chromium)',/instant imports/);
+same(R12,'true: instant imports still draw (Chromium)','Browser pass (Chromium)',/instant imports: 9 formats/);
 
 const R13=row('PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)');
 const sales=async(l:Lane,vars:Record<string,string>,clock=0,persist?:string,fresh=true,mock=dodoMock())=>({w:await l.boot({...dodoVars(mock),...vars},{clock,persist,fresh,mocks:{dodo:mock}}),mock});
@@ -392,6 +394,7 @@ check(R22,'breaker: free monthly credits pause at $60, paid never wait',async l=
 check(R22,'breaker: founding credits pause at $100 on Espresso only',async l=>{const w=await l.boot();await w.db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,100000000,?)').bind(`spend:founding:${month(w.now())}`,Math.floor(w.now()/1000)+86400).run();
  const e=await person(w,{source:'bonus',credits:10}),d=await draw(w,e,{document:doc});refused(d,503,'free_paused');assert.match(d.result.error,/90 days keep running/);
  const p=await person(w,{source:'bonus',credits:10,tier:'latte',grantExpires:w.now()+5*DAY});const ok2=await draw(w,p,{document:doc});ok(ok2,'luna-typesafe');const [j]=await jobs(w,p.wallet);assert.equal(j.grant_id,`bonus:${p.wallet}`);return `Espresso: 503 free_paused; Latte: drew from its founding grant`;});
+same(R22,'breaker: instant imports never pause (Chromium)','Browser pass (Chromium)',/breaker has tripped/);
 for(const [tier,n] of [[undefined,1],['latte',3],['affogato',5]] as const)check(R22,`tabs: ${tier??'espresso'} draws ${n} at once, the next is refused`,l=>atOnce(l,{CHECKOUT_ENABLED:'true'},tier,n));
 same(R22,'tabs: 5 when payments are not ready','PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)',/5 tabs/);
 same(R22,'tabs: the next tab locks with an upgrade prompt (Chromium)','Browser pass (Chromium)',/upgrade dialog/);
@@ -404,9 +407,11 @@ check(R22,'badge: Espresso shares carry it, paid shares, embeds and README image
  for(const tier of [undefined,'latte','affogato'] as const){const who=await person(w,{tier,account:true});const r=await api(w,'/api/shares',{body,cookie:who.cookie,ip:`192.0.2.${seen.length+1}`});assert.equal(r.status,201,JSON.stringify(r.body));
   const pages=await Promise.all([`/s/${r.body.id}`,`/e/${r.body.id}`,`/s/${r.body.id}/animated.svg`].map(async x=>(await fetch(w.origin+x)).text()));const marked=pages.map(t=>t.includes('Made with'));assert.deepEqual(marked,tier?[false,false,false]:[true,true,true],`${tier??'espresso'}: page, embed, README`);seen.push(`${tier??'espresso'} ${marked.map(Number).join('')}`);}
  return `"Made with" on page/embed/README: ${seen.join('; ')}`;});
+same(R22,'badge: an Espresso SVG download carries it, a Latte one does not (Chromium)','Browser pass (Chromium)',/^badge:/);
 
 const R23=row('Instant imports');
-same(R23,'9 formats draw with 0 calls to /api/generate while paused (Chromium)','Browser pass (Chromium)',/instant imports/);
+same(R23,'9 formats draw with 0 calls to /api/generate while paused (Chromium)','Browser pass (Chromium)',/instant imports: 9 formats/);
+same(R23,'Mermaid draws with 0 calls to /api/generate while the free-pool breaker has tripped (Chromium)','Browser pass (Chromium)',/breaker has tripped/);
 
 // --- recommendation §11 (the Phase 0 gate) and Phase 1 exit criterion 5 ----------------------------------------------
 const X=row('Recommendation §11: inputs, plans and assertions');
@@ -443,6 +448,13 @@ same(X,'assertions: rollover caps at 2x the allowance','Plan gates',/rollover: (
 same(X,'assertions: upgrades go through changePlan and never open a second subscription','Dodo lifecycle',/upgrade/);
 same(X,'Luna faults: ok, down','OPENAI_API_KEY (Luna)',/./);
 same(X,'plans: Affogato with the Sonnet cap exhausted','CLAUDE_ESCALATION_MODEL',/affogato with the month/);
+// The rest of §11, each item against the rows that run it.
+same(X,'switch values: MODEL_PROVIDER luna | claude','MODEL_PROVIDER',/./);same(X,'switch values: CLAUDE_MODEL unset | unknown | claude-opus-5-5','CLAUDE_MODEL',/^(unset|unpriced|unknown|claude-opus)/);
+same(X,'switch values: CLAUDE_ESCALATION_MODEL unset | claude-sonnet-5-5','CLAUDE_ESCALATION_MODEL',/./);same(X,'switch values: EXTRACTOR legacy | compact','EXTRACTOR, TYPESAFE_API_KEY',/^(legacy|compact)/);same(X,'switch values: CLAUDE_CACHE_TTL 5m | 1h','CLAUDE_CACHE_TTL',/^(1h|5m)/);
+same(X,'inputs: text','MODEL_PROVIDER',/./);same(X,'inputs: image','CLAUDE_VISION',/./);same(X,'inputs: an instant import makes 0 model calls (Chromium)','Browser pass (Chromium)',/^instant imports/);
+same(X,'Claude faults: 400, 429, 500/529, refusal, max_tokens, timeout, invalid IR, client abort mid-stream','Claude fault matrix',/./);
+same(X,'plans: Espresso with the free pool exhausted, and the paid pool while it is saturated','Plan gates',/^pools:/);same(X,'plans: Espresso with the breaker tripped','Plan gates',/^breaker:/);
+same(X,'assertions: Sonnet is never called for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);same(X,'assertions: Luna is called on Claude 429/5xx/refusal/timeout','Claude fault matrix',/^(429|500|529|refusal|timeout)/);
 
 const P1=row('Phase 1 exit criterion 5');
 same(P1,'Sonnet is called 0 times for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);same(P1,'Sonnet is called 0 times for Espresso, whatever CLAUDE_MODEL says','CLAUDE_MODEL',/on Espresso: Haiku leads/);

@@ -113,12 +113,16 @@ export function dodoMock(key='dodo-matrix-key'){
  return mock;
 }
 const addMonth=(t:number,n:number)=>{const d=new Date(t);d.setUTCMonth(d.getUTCMonth()+n);return d.getTime();};
+/** Each request on a connection of its own. The local runtime closes a connection, without saying so, once it has answered
+ *  a request whose body the route never read (/api/subscribe's 503 with sales off) or after 5 s idle; a pooled socket sent
+ *  the next request at that moment fails the check with ECONNRESET or "other side closed", which no Worker would see. */
+const single={Connection:'close'};
 /** A Dodo webhook as Dodo sends it: Standard Webhooks, signed with the endpoint's whsec_ key, timestamped by `at`. */
 export const whsec=`whsec_${randomBytes(32).toString('base64')}`;
 export async function hook(w:Worker,type:string,data:Record<string,unknown>,{at=w.now(),id=`evt_${crypto.randomUUID()}`,secret=whsec,business='biz_matrix'}={}){
  const raw=JSON.stringify({business_id:business,type,timestamp:new Date(at).toISOString(),data}),ts=String(Math.floor(at/1000));
  const sig=createHmac('sha256',Buffer.from(secret.replace(/^whsec_/,''),'base64')).update(`${id}.${ts}.${raw}`).digest('base64');
- const r=await fetch(`${w.origin}/api/webhooks/dodo`,{method:'POST',headers:{'content-type':'application/json','webhook-id':id,'webhook-timestamp':ts,'webhook-signature':`v1,${sig}`},body:raw});
+ const r=await fetch(`${w.origin}/api/webhooks/dodo`,{method:'POST',headers:{...single,'content-type':'application/json','webhook-id':id,'webhook-timestamp':ts,'webhook-signature':`v1,${sig}`},body:raw});
  return {status:r.status,body:await r.json() as Record<string,unknown>,id};
 }
 export const dodoVars=(mock:DodoMock,products:Record<string,string>=PRODUCTS)=>({DODO_PAYMENTS_API_KEY:mock.key,DODO_BUSINESS_ID:'biz_matrix',DODO_PAYMENTS_ENVIRONMENT:'test_mode',DODO_PAYMENTS_WEBHOOK_KEY:whsec,...products});
@@ -187,7 +191,7 @@ export type Reply=Record<string,unknown>&{error:string;code:string;url:string;id
 export type Answer={status:number;body:Reply;headers:Headers};
 /** A same-origin request as the page sends it; `ip` sets CF-Connecting-IP. */
 export async function api(w:Worker,route:string,{method,body,cookie,token,ip,headers={}}:{method?:string;body?:unknown;cookie?:string;token?:string;ip?:string;headers?:Record<string,string>}={}):Promise<Answer>{
- const r=await fetch(w.origin+route,{method:method??(body===undefined?'GET':'POST'),redirect:'manual',headers:{Origin:w.origin,...body!==undefined?{'Content-Type':'application/json'}:{},...cookie?{Cookie:cookie}:{},...token?{'X-Turnstile-Token':token}:{},...ip?{'cf-connecting-ip':ip}:{},...headers},body:body===undefined?undefined:JSON.stringify(body)});
+ const r=await fetch(w.origin+route,{method:method??(body===undefined?'GET':'POST'),redirect:'manual',headers:{...single,Origin:w.origin,...body!==undefined?{'Content-Type':'application/json'}:{},...cookie?{Cookie:cookie}:{},...token?{'X-Turnstile-Token':token}:{},...ip?{'cf-connecting-ip':ip}:{},...headers},body:body===undefined?undefined:JSON.stringify(body)});
  const text=await r.text();let parsed:Reply;try{parsed=JSON.parse(text);}catch{parsed={text} as Reply;}
  return {status:r.status,body:parsed,headers:r.headers};
 }
@@ -196,7 +200,7 @@ export type Drawn={status:number;builds:{type:string}[];result:Reply;ms:number};
  *  disconnects after the first build event, as a closed tab does. */
 export async function draw(w:Worker,who:Person|{cookie:string},body:Record<string,unknown>,{token='pass:generate',leave=false,ip,requestId=crypto.randomUUID()}:{token?:string;leave?:boolean;ip?:string;requestId?:string}={}):Promise<Drawn>{
  const abort=new AbortController(),started=Date.now();
- const response=await fetch(`${w.origin}/api/generate`,{method:'POST',signal:abort.signal,headers:{Origin:w.origin,'Content-Type':'application/json',Cookie:who.cookie,...token?{'X-Turnstile-Token':token}:{},...ip?{'cf-connecting-ip':ip}:{}},body:JSON.stringify({requestId,...body})});
+ const response=await fetch(`${w.origin}/api/generate`,{method:'POST',signal:abort.signal,headers:{...single,Origin:w.origin,'Content-Type':'application/json',Cookie:who.cookie,...token?{'X-Turnstile-Token':token}:{},...ip?{'cf-connecting-ip':ip}:{}},body:JSON.stringify({requestId,...body})});
  const builds:{type:string}[]=[];let result={} as Reply;
  if(response.headers.get('content-type')?.includes('text/event-stream')){
   const reader=response.body!.getReader(),decoder=new TextDecoder();let buffer='';

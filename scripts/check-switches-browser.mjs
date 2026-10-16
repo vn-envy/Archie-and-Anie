@@ -92,6 +92,13 @@ try{
    if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');}else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true');await shot(p,'editing-espresso-locked-1440');}
    assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt, canvas unchanged':'edit mode'}`);await ctx.close();}
   return seen.join('; ');});
+ await step('badge: an Espresso SVG download carries it, a Latte one does not',async()=>{const seen=[];
+  for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
+   await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.waitForTimeout(300);const download=p.waitForEvent('download',{timeout:30000});await p.getByText('Vector · SVG').click();
+   const file=`${SHOTS}/download-${tier??'espresso'}.svg`;await (await download).saveAs(file);const badged=readFileSync(file,'utf8').includes('data-badge="archie-anie"');
+   assert.equal(badged,!tier,`${tier??'espresso'}: the SVG download ${badged?'carries':'lacks'} the badge`);assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'} ${badged?'badged':'unbadged'}`);await ctx.close();}
+  return `Vector · SVG download: ${seen.join(', ')}`;});
  await step('upgrade dialog shows the change-plan quote',async()=>{const who=await person(A,{account:true,credits:0});const {sub}=mock.pay({account:who.account,product:'pdt_lm'});assert.equal((await hook(A,'subscription.active',{subscription_id:sub})).status,200);
   const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);for(let i=0;i<2;i++){await p.getByRole('button',{name:'New diagram tab'}).click();await p.waitForTimeout(300);}
   await p.getByRole('button',{name:'Open another tab (upgrade)'}).click();const dialog=p.locator('.upg');await dialog.waitFor({timeout:10000});await p.waitForTimeout(500);await dialog.getByRole('button',{name:/Upgrade to Affogato/}).click();
@@ -137,6 +144,15 @@ try{
    assert.ok(text.includes('New plans and upgrades are paused for now. Every plan and its credits carry on as usual.'),`${tier??'espresso'} account dialog: ${text.slice(0,240)}`);if(!tier)await shot(q,'paused-account-dialog-1440');await home.close();
    seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt (paused copy), canvas unchanged':'edit mode'}, tabs ${count} with ${open} open after New tab`);}
   return `${seen.join('; ')}; the account dialog says plans carry on`;});
+ await dispose();
+ // --- Worker D: the free-pool breaker has tripped ($60 of free model spend this month). ------------------------------
+ w=await boot({port:PORT,claude,vars:on});const D=w;const now=new Date();
+ await D.db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,60000000,?)').bind(`spend:free:${now.getUTCFullYear()}${String(now.getUTCMonth()+1).padStart(2,'0')}`,Math.floor(Date.now()/1000)+86400).run();
+ await step('instant imports: Mermaid draws with 0 calls to /api/generate while the free-pool breaker has tripped',async()=>{const who=await person(D,{source:'free',account:true});const ctx=await context(D);await cookie(ctx,who.token);const {p,errors,generate}=await studio(D,ctx);
+  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(700);const n=await nodes(p),file=await shot(p,'instant-mermaid-breaker');
+  assert.equal(generate.length,0,'/api/generate called');const free=await p.evaluate(async d=>{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json','X-Turnstile-Token':'pass:generate'},body:JSON.stringify({requestId:crypto.randomUUID(),document:d})});return {status:r.status,body:await r.json()};},DOC);
+  assert.deepEqual([free.status,free.body.code],[503,'free_paused']);const models=D.count('api.anthropic.com')+D.count('api.openai.com');assert.equal(models,0,'the Worker called a model');assert.deepEqual(errors,[]);await ctx.close();
+  return `${n} components drawn; /api/generate requests from the import 0; an Espresso AI draw answers ${free.status} ${free.body.code}; model calls ${models}; ${file}`;});
  await dispose();
 }catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  browser | stopped part-way\n      ${e instanceof Error?e.message:e}`);
 }finally{await dispose();await browser.close();claude.close();
