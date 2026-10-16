@@ -4,9 +4,10 @@ const sharp=(await import(process.env.ICON_SHARP_MODULE||'/Users/kshitijvatsa/.c
 const source=resolve('assets/isometry'),out=resolve('../outputs/isometry-library');
 const index=JSON.parse(await readFile(`${source}/index.json`,'utf8'));
 const strip=s=>s.replace(/<metadata>[\s\S]*?<\/metadata>/g,'').replace(/^<svg\b[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/<title>[\s\S]*?<\/title>/g,'');
+// Keyed by icon, then state (isometry-assets.ts), so each icon's variants compress together.
 const bank={};
-for(const state of index.states){bank[state]={};for(const mode of ['clean','animated'])await mkdir(`${out}/${mode==='clean'?'svg':'animated'}/${state}`,{recursive:true});await mkdir(`${out}/png/${state}`,{recursive:true});
- for(const icon of index.icons){const id=icon.id,clean=await readFile(`${source}/clean/${state}/${id}.svg`,'utf8'),animated=await readFile(`${source}/animated/${state}/${id}.svg`,'utf8');bank[state][id]={clean:strip(clean),animated:strip(animated)};
+for(const state of index.states){for(const mode of ['clean','animated'])await mkdir(`${out}/${mode==='clean'?'svg':'animated'}/${state}`,{recursive:true});await mkdir(`${out}/png/${state}`,{recursive:true});
+ for(const icon of index.icons){const id=icon.id,clean=await readFile(`${source}/clean/${state}/${id}.svg`,'utf8'),animated=await readFile(`${source}/animated/${state}/${id}.svg`,'utf8');(bank[id]??={})[state]={clean:strip(clean),animated:strip(animated)};
  await writeFile(`${out}/svg/${state}/${id}.svg`,clean);await writeFile(`${out}/animated/${state}/${id}.svg`,animated);await sharp(Buffer.from(clean)).png().toFile(`${out}/png/${state}/${id}.png`);}
 }
 await writeFile('lib/architecture/isometry-data.json',JSON.stringify(bank));

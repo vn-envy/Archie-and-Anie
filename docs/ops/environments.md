@@ -237,10 +237,11 @@ passes the matrix also asks for are listed as not run until those browsers are i
 
 ## Notes
 
-- The Worker bundle is 3,073 KiB gzipped (`node scripts/deploy.mjs production --dry-run`, 15 October), over the
-  free plan's 3,072 KiB (3 MB) limit, so a deploy on Workers Free is refused: move the account to Workers
-  Paid (10 MB) first. Most of it is the icon art (`lib/architecture/isometry-data.json`), bundled twice, once
-  for server rendering and once for share pages and route handlers, at about 1.15 MB gzipped each.
+- The Worker bundle is 1,755 KiB gzipped (`node scripts/deploy.mjs production --dry-run`, 16 October), under the
+  free plan's 3,072 KiB (3 MB) limit. Most of it is the icon art (`lib/architecture/isometry-data.json`), bundled
+  twice, once for server rendering and once for share pages and route handlers. It is keyed by icon, then state,
+  so each icon's six variants compress together: about 0.47 MB gzipped per copy, against 1.15 MB keyed by state
+  (3,073 KiB in all, over the limit). Keep that order if the file is rebuilt (`scripts/build-isometry-library.mjs`).
 - The old OpenAI Sites deployment (`.openai/hosting.json`) is no longer production.
 - Bursts of deploys can hit Cloudflare's API rate limit (error 971/429): each deploy checks about 7,000
   static assets. Wait a few minutes and rerun; deploys and secret uploads are idempotent.
