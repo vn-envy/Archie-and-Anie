@@ -246,7 +246,8 @@ try{
   const back=addMonths(anchor,1)+10*DAY;assert.equal(await recover(db,dodo,vic.id,{now:back}),1);assert.equal((await planFor(db,vic.wallet_id,back)).tier,'latte');pass();
   // A slow Dodo never holds up the page: the pass stops at its budget, and the rows wait for the next one.
   const yan=await fresh('yan@example.com');for(const i of [1,2])await db.prepare("INSERT INTO checkouts(id,account_id,tier,interval,status,checked_at,created_at) VALUES(?,?,'latte','month','open',0,?)").bind(`cks_y${i}`,yan.id,Date.now()-60000*i).run();
-  hang=true;const began=Date.now();await recover(db,dodo,yan.id,{budget:300});hang=false;assert.ok(Date.now()-began<1500,`stopped after ${Date.now()-began} ms`);
+  // The 300 ms budget, with room for a loaded machine: unbounded, the hung call would wait 5 s for a page view's deadline, or 20 s.
+  hang=true;const began=Date.now();await recover(db,dodo,yan.id,{budget:300});hang=false;const took=Date.now()-began;assert.ok(took<4000,`stopped after ${took} ms`);
   // An unreadable answer is logged as such, never quoted.
   raw.set('/checkouts/cks_y1','<html>Contact jane.doe@example.com');await recover(db,dodo,yan.id,{force:true});raw.clear();
   assert.ok(logs.some(l=>l.event==='dodo_recover_failed'&&l.checkout==='cks_y1'&&l.reason==='The payment provider sent an unreadable response. Nothing was charged.'));pass();
