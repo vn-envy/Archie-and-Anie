@@ -4,7 +4,7 @@
  "engine": "file",
  "by": "Written by the Claude session that built the voice step (16 Oct 2026), from the short cut's captions, for the founder's Hindi sign-off. Not machine translation.",
  "backBy": "the same session, translating the Hindi back into English word for word (not copied from the English source), so a reader without Hindi can see what the Hindi actually says",
- "rules": "Word rules from the topic brief: 'showed / demonstrated' (दिखाया), never 'launched' or 'released'; 'hop / hover' (छलांग, हवा में ठहरना), never 'fly' in our own words (उड़ान appears only where the English has 'flight': the undisclosed 'flight time' and 'hops, not flights'); every attribution kept (टेस्ला के मुताबिक, टेस्ला का दावा है, टेस्ला के बताए); cold-gas, kN and g stay in Latin script; numbers are spoken as words (the 'spoken' lines).",
+ "rules": "Word rules from the topic brief: 'showed / demonstrated' (दिखाया), never 'launched' or 'released' (लॉन्च, रिलीज़, जारी किया, बाज़ार में उतारा, पेश किया); 'hop / hover' (छलांग, हवा में ठहरना), never 'fly' in our own words (उड़ान appears only in 'ये छलांगें हैं, उड़ानें नहीं', as the English has 'hops, not flights'); every attribution kept (टेस्ला के मुताबिक, टेस्ला का दावा है, टेस्ला के बताए); our own estimates said as ours (हमारे हिसाब से, हमारा अनुमान); units and symbols stay in Latin (kN, g, %), loanwords readers know are written in Devanagari (थ्रस्टर, सक्शन, कोल्ड-गैस, कंप्रेस्ड); दबाव is pressure and only pressure; numbers are spoken as words (the 'spoken' lines), 2 g as दो जी-फ़ोर्स and % as परसेंट.",
  "title": {
   "en": "How a car can hang *upside down*",
   "text": "कार *उल्टी* कैसे लटक सकती है",
@@ -20,32 +20,37 @@
   }
  },
  "post": {
-  "hook": { "en": "It hung upside down. Here's the physics.", "text": "कार उल्टी लटकी रही। समझिए इसके पीछे की फ़िज़िक्स।", "back": "The car stayed hanging upside down. Understand the physics behind it." },
+  "hook": { "en": "It hung upside down. Here's the physics.", "text": "कार उल्टी लटकी रही। ये रही इसकी फ़िज़िक्स।", "back": "The car stayed hanging upside down. Here is its physics.", "notes": "the same words as the short cut's hook headline" },
   "lines": [
-   { "en": "Tesla showed a prototype that hung upside down on a curved wall, then hopped on cold-gas thrusters.", "text": "टेस्ला ने एक प्रोटोटाइप दिखाया, जो घुमावदार दीवार पर उल्टा लटका और फिर cold-gas थ्रस्टरों के सहारे उछला।", "back": "Tesla showed a prototype, which hung upside down on a curved wall and then leapt with the help of cold-gas thrusters." },
-   { "en": "Fans thin the air under the floor; the air outside pins the car on.", "text": "पंखे फ़्लोर के नीचे की हवा पतली कर देते हैं; बाहर की हवा कार को दबाकर थामे रखती है।", "back": "Fans make the air under the floor thin; the air outside presses on the car and keeps holding it." },
-   { "en": "Squeezed gas pushes it off, but only for seconds.", "text": "दबाई हुई गैस इसे धकेलती है, पर बस कुछ सेकंड के लिए।", "back": "Compressed gas pushes it, but only for a few seconds." }
-  ]
+   { "en": "Tesla showed a prototype that hung upside down on a curved wall, then hopped on cold-gas thrusters.", "text": "टेस्ला ने एक प्रोटोटाइप दिखाया, जो घुमावदार दीवार पर उल्टा लटका और फिर कोल्ड-गैस थ्रस्टरों के सहारे उछला।", "back": "Tesla showed a prototype, which hung upside down on a curved wall and then leapt with the help of cold-gas thrusters." },
+   { "en": "Fans thin the air under the floor; the air outside pins the car on.", "text": "पंखे कार के नीचे की हवा पतली कर देते हैं; बाहर की हवा का दबाव कार को थामे रखता है।", "back": "The fans make the air under the car thin; the pressure of the air outside keeps holding the car.", "notes": "दबाव (pressure) for what the outside air does, in place of दबाकर (pressing): दब- stays for pressure only. कार के नीचे in place of फ़्लोर." },
+   { "en": "Squeezed gas pushes it off, but only for seconds.", "text": "कंप्रेस्ड गैस कार को दीवार से दूर धकेलती है, पर बस कुछ सेकंड के लिए।", "back": "Compressed gas pushes the car away from the wall, but only for a few seconds.", "notes": "कार (the car) in place of इसे (it): a post line stands on its own; दीवार से दूर says the English 'off'." }
+  ],
+  "disclaimer": { "en": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale.", "text": "Archie & Anie का स्वतंत्र एक्सप्लेनर। इसका Tesla, Inc. से कोई संबंध नहीं है, न ही Tesla ने इसे प्रायोजित या समर्थित किया है। चित्र सरल किए गए हैं और स्केल के अनुसार नहीं हैं।", "back": "An independent explainer by Archie & Anie. It has no connection with Tesla, Inc., nor has Tesla sponsored or endorsed it. The pictures are simplified and are not to scale.", "notes": "In the description, the suggested pinned comment and every vertical caption, with the English legal line printed right after it. The company's legal name stays in Latin (Tesla, Inc.)." },
+  "disclaimerShort": { "en": "Independent explainer. Not affiliated with Tesla, Inc.", "text": "स्वतंत्र एक्सप्लेनर। Tesla, Inc. से कोई संबंध नहीं।", "back": "Independent explainer. No connection with Tesla, Inc.", "notes": "The X post's, with the English short line after it." },
+  "pinned": { "en": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale. Every number on screen is labelled: Tesla's claim, reported, our estimate or not disclosed. Sources are in the description.", "text": "Archie & Anie का स्वतंत्र एक्सप्लेनर। इसका Tesla, Inc. से कोई संबंध नहीं है, न ही Tesla ने इसे प्रायोजित या समर्थित किया है। चित्र सरल किए गए हैं और स्केल के अनुसार नहीं हैं। स्क्रीन पर हर आँकड़े पर लेबल है (अंग्रेज़ी में): टेस्ला का दावा, रिपोर्ट, हमारा अनुमान या नहीं बताया गया। स्रोत डिस्क्रिप्शन में हैं।", "back": "An independent explainer by Archie & Anie. It has no connection with Tesla, Inc., nor has Tesla sponsored or endorsed it. The pictures are simplified and are not to scale. Every figure on screen has a label (in English): Tesla's claim, reported, our estimate or not disclosed. The sources are in the description.", "notes": "'(अंग्रेज़ी में)', in English: the chips on screen stay English in v1." }
  },
  "beats": [
   {
    "id": "demo", "cut": "short",
    "en": "Tesla showed a prototype hanging upside down from a curved wall. No one was inside.",
-   "text": "टेस्ला ने एक प्रोटोटाइप दिखाया, जो एक घुमावदार दीवार से उल्टा लटका था। अंदर कोई नहीं था।",
-   "back": "Tesla showed a prototype, which was hanging upside down from a curved wall. There was no one inside."
+   "text": "टेस्ला ने एक प्रोटोटाइप दिखाया। यह एक घुमावदार दीवार से उल्टा लटका था। अंदर कोई नहीं था।",
+   "back": "Tesla showed a prototype. It was hanging upside down from a curved wall. There was no one inside.",
+   "notes": "Three sentences for the English two: each appears as the voice starts it, so 'upside down' (the second sentence) arrives when the car hangs upside down, as the typed English does; one long first sentence put it on screen while the car was still on the wall's vertical part."
   },
   {
    "id": "hop", "cut": "short",
    "en": "Then thrusters pushed it off, rolled it upright and set it down.",
-   "text": "फिर थ्रस्टरों ने उसे दीवार से धकेला, सीधा पलटा और नीचे उतार दिया।",
-   "back": "Then the thrusters pushed it from the wall, turned it upright and brought it down.",
-   "notes": "दीवार से (from the wall) says what the English 'off' leaves implied."
+   "text": "फिर थ्रस्टरों ने उसे दीवार से दूर धकेला, पलटकर सीधा किया और नीचे उतार दिया।",
+   "back": "Then the thrusters pushed it away from the wall, turned it over upright and set it down.",
+   "notes": "दीवार से दूर (away from the wall) says the English 'off'; पलटकर सीधा किया (turned it over, upright): पलटा on its own means 'overturned'."
   },
   {
    "id": "wings", "cut": "short",
    "en": "Wings only push down at speed. Parked, they make nothing.",
-   "text": "विंग सिर्फ़ रफ़्तार में नीचे दबाते हैं। कार खड़ी हो, तो वे कुछ नहीं दबाते।",
-   "back": "Wings press down only at speed. If the car is standing still, they press nothing."
+   "text": "विंग तभी नीचे की ओर ज़ोर लगाते हैं, जब कार तेज़ चल रही हो। कार खड़ी हो, तो ज़ोर बिल्कुल नहीं।",
+   "back": "Wings push downward only when the car is moving fast. If the car is standing still, no push at all.",
+   "notes": "ज़ोर (push, force) in place of दबाते (press): दब- stays for pressure only."
   },
   {
    "id": "fans", "cut": "short",
@@ -56,46 +61,48 @@
   {
    "id": "small", "cut": "short",
    "en": "About 5% less pressure under the floor holds a 2-tonne car.",
-   "text": "फ़्लोर के नीचे करीब 5% कम दबाव 2 टन की कार को थामे रखता है।",
-   "spoken": ["फ़्लोर के नीचे करीब पाँच प्रतिशत कम दबाव दो टन की कार को थामे रखता है।"],
-   "back": "About 5% less pressure under the floor keeps a 2-tonne car held.",
-   "notes": "फ़्लोर is the car's underbody floor (the loanword is used for cars); फ़र्श would read as the floor of a room."
+   "text": "हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब 5% कम हो, तो 2 टन की कार थमी रह सकती है।",
+   "spoken": ["हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब पाँच परसेंट कम हो, तो दो टन की कार थमी रह सकती है।"],
+   "back": "By our reckoning, if the air pressure under the car is about 5% lower than outside, a 2-tonne car can stay held.",
+   "notes": "हमारे हिसाब से (by our reckoning) says aloud what the chips say on screen (HOW IT COULD WORK, 2 t ASSUMED, in English in v1): the 5% is our estimate and the mass is assumed; the English caption leaves that to the chips. बाहर से (than outside) says less than what. कार के नीचे in place of फ़्लोर, which in Hinglish mostly means a storey."
   },
   {
    "id": "twog", "cut": "short",
    "en": "Tesla claims up to 2 g of suction. Upside down, that still leaves road-like grip.",
-   "text": "टेस्ला का दावा है कि सक्शन 2 g तक जाता है। उल्टा होने पर भी, इससे सड़क जैसी पकड़ बची रहती है।",
-   "spoken": ["टेस्ला का दावा है कि सक्शन दो जी तक जाता है।", "उल्टा होने पर भी, इससे सड़क जैसी पकड़ बची रहती है।"],
-   "back": "Tesla claims that the suction goes up to 2 g. Even when upside down, this leaves road-like grip."
+   "text": "टेस्ला का दावा है कि सक्शन 2 g तक जाता है, यानी कार के वज़न का दोगुना। कार उल्टी हो, तब भी टायरों पर सड़क जितनी पकड़ बची रहती है।",
+   "spoken": ["टेस्ला का दावा है कि सक्शन दो जी-फ़ोर्स तक जाता है, यानी कार के वज़न का दोगुना।", "कार उल्टी हो, तब भी टायरों पर सड़क जितनी पकड़ बची रहती है।"],
+   "back": "Tesla claims that the suction goes up to 2 g, that is, double the car's weight. Even if the car is upside down, as much grip as on a road remains on the tyres.",
+   "notes": "यानी कार के वज़न का दोगुना (that is, double the car's weight) says what 2 g means, so the next sentence follows; it adds no claim (the long cut's English caption says 'suction of twice the car's weight'). Spoken दो जी-फ़ोर्स: a bare जी sounds like the honorific or like 2G. उल्टी agrees with कार."
   },
   {
    "id": "coldgas", "cut": "short",
    "en": "To hop, it fires cold-gas thrusters: squeezed gas, no flame.",
-   "text": "छलांग के लिए यह cold-gas थ्रस्टर चलाती है: दबाई हुई गैस, कोई लौ नहीं।",
-   "back": "For the hop it runs cold-gas thrusters: compressed gas, no flame.",
-   "notes": "चलाती है (runs, operates) for 'fires', to avoid दागती है, which is used for weapons."
+   "text": "छलांग के लिए कार कोल्ड-गैस थ्रस्टर चलाती है: कंप्रेस्ड गैस, कोई आग नहीं।",
+   "back": "For the hop, the car runs cold-gas thrusters: compressed gas, no fire.",
+   "notes": "कार (the car) says who: a feminine यह right after पकड़ could be read as the grip. चलाती है (runs, operates) for 'fires', to avoid दागती है, which is used for weapons. कंप्रेस्ड (as in CNG) for 'squeezed'; आग (fire) for 'flame', since लौ is a lamp's flame."
   },
   {
    "id": "seconds", "cut": "short",
    "en": "At Tesla's quoted 80 kN, the gas runs out in seconds. Hops, not flights.",
-   "text": "टेस्ला के बताए 80 kN पर गैस कुछ ही सेकंड में ख़त्म हो जाती है। ये छलांगें हैं, उड़ानें नहीं।",
-   "spoken": ["टेस्ला के बताए अस्सी किलोन्यूटन पर गैस कुछ ही सेकंड में ख़त्म हो जाती है।", "ये छलांगें हैं, उड़ानें नहीं।"],
-   "back": "At the 80 kN that Tesla stated, the gas runs out within just a few seconds. These are hops, not flights.",
-   "notes": "ये छलांगें हैं, उड़ानें नहीं (these are hops, not flights) reads more naturally aloud than the bare 'hops, not flights'."
+   "text": "टेस्ला के 80 kN धक्के पर, गैस सेकंडों में ख़त्म। ये छलांगें हैं, उड़ानें नहीं।",
+   "spoken": ["टेस्ला के अस्सी किलोन्यूटन धक्के पर, गैस सेकंडों में ख़त्म।", "ये छलांगें हैं, उड़ानें नहीं।"],
+   "back": "At Tesla's 80 kN push, the gas is used up within seconds. These are hops, not flights.",
+   "notes": "धक्के (push) says what the 80 kN is, as the review asked: the short has no thrust label, so a listener would not know otherwise. टेस्ला के (Tesla's) keeps the figure Tesla's; the review's टेस्ला के बताए 80 kN के धक्के पर (at the 80 kN push Tesla stated) made the first sentence two lines, and this plate, right above the HOW IT COULD WORK chip, has room for two lines only (QA fails the overlap). The comma gives the pause before गैस. सेकंडों में ख़त्म (used up within seconds), the Shorts register. ये छलांगें हैं, उड़ानें नहीं (these are hops, not flights): the only उड़ान in our voice, in the negation the English has."
   },
   {
    "id": "unknowns", "cut": "short",
    "en": "Tesla hasn't published weight, pressure or flight time. Every number is a claim.",
-   "text": "टेस्ला ने वज़न, दबाव या उड़ान का समय सार्वजनिक नहीं किया है। हर आँकड़ा एक दावा है।",
-   "back": "Tesla has not made public the weight, pressure or flight time. Every figure is a claim.",
-   "notes": "सार्वजनिक नहीं किया (has not made public) rather than जारी नहीं किया, which back-translates as 'released'."
+   "text": "टेस्ला ने कार का वज़न, टैंक का दबाव और हवा में टिकने का समय नहीं बताया है। यहाँ हर आँकड़ा टेस्ला का दावा या हमारा अनुमान है।",
+   "back": "Tesla has not told the car's weight, the tank's pressure and the time it stays in the air. Here every figure is Tesla's claim or our estimate.",
+   "notes": "टैंक का दबाव (the tank's pressure), as the label TANK PRESSURE on screen says (the only other pressure in the cut is the one under the car). हवा में टिकने का समय (the time it stays in the air): उड़ान का समय reads as an airline's flight schedule, and उड़ान is not our word for what it did. नहीं बताया (has not told), the Shorts register, for सार्वजनिक नहीं किया. The second sentence says 'Tesla's claim or our estimate', as the brief (7.6) has it, because the 5% and the 'seconds' are our estimates; the English caption says only 'a claim'."
   },
   {
    "id": "notice", "cut": "short",
    "en": "Independent explainer. Not affiliated with Tesla.",
-   "text": "स्वतंत्र व्याख्या। टेस्ला से संबद्ध नहीं।",
-   "back": "Independent explanation. Not affiliated with Tesla.",
-   "notes": "व्याख्या (explanation). Alternative if you prefer the loanword: स्वतंत्र एक्सप्लेनर वीडियो।"
+   "text": "यह एक स्वतंत्र एक्सप्लेनर है। टेस्ला से इसका कोई संबंध नहीं।",
+   "back": "This is an independent explainer. It has no connection with Tesla.",
+   "notes": "एक्सप्लेनर, the word the channel uses, for व्याख्या (an interpretation or commentary); कोई संबंध नहीं (no connection) for the legal संबद्ध नहीं."
   }
- ]
+ ],
+ "revision": "16 Oct 2026, second draft: every change asked for in the Hindi review (post disclaimer; line 9 without उड़ान का समय; 2 g explained; the never-word guard widened) and its language notes (lines 2, 3, 5, 6, 7, 8 with धक्के in one line, 9, 10, the post lines, register and nukta); the short cut's hook headline added. Line 1 now says its two facts in two sentences, so 'upside down' is heard when the car is upside down."
 }
