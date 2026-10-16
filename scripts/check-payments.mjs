@@ -28,6 +28,12 @@ try{
  const flags=o=>k=>o[k]||'';
  assert.equal(selling(flags({})),false,'nothing on sale by default');assert.equal(selling(flags({PAYMENTS_ENABLED:'true'})),true,'PAYMENTS_ENABLED still works');
  assert.equal(selling(flags({CHECKOUT_ENABLED:'true'})),true);assert.equal(selling(flags({CHECKOUT_ENABLED:'false',PAYMENTS_ENABLED:'true'})),false,'CHECKOUT_ENABLED=false pauses sales');
+ // A CHECKOUT_ENABLED the Worker has decides alone, a blank one included: only a Worker without it falls back to the older name.
+ const has=o=>k=>k in o;
+ assert.equal(selling(flags({CHECKOUT_ENABLED:'',PAYMENTS_ENABLED:'true'}),has({CHECKOUT_ENABLED:'',PAYMENTS_ENABLED:'true'})),false,'a blank CHECKOUT_ENABLED pauses, never falls back to PAYMENTS_ENABLED=true');
+ assert.equal(selling(flags({PAYMENTS_ENABLED:'true'}),has({PAYMENTS_ENABLED:'true'})),true,'no CHECKOUT_ENABLED at all: PAYMENTS_ENABLED still works');
+ for(const v of ['false','0','True',' true','flase'])assert.equal(selling(flags({CHECKOUT_ENABLED:v,PAYMENTS_ENABLED:'true'}),has({CHECKOUT_ENABLED:v})),false,`CHECKOUT_ENABLED=${JSON.stringify(v)} pauses`);
+ assert.equal(selling(flags({CHECKOUT_ENABLED:'true',PAYMENTS_ENABLED:'false'}),has({CHECKOUT_ENABLED:'true'})),true,'only true opens sales');
  const keys={DODO_PAYMENTS_API_KEY:'k',DODO_BUSINESS_ID:'biz_1',DODO_PRODUCT_LATTE_MONTHLY:'pdt_lm',DODO_PRODUCT_LATTE_ANNUAL:'pdt_ly',DODO_PRODUCT_AFFOGATO_MONTHLY:'pdt_am',DODO_PRODUCT_AFFOGATO_ANNUAL:'pdt_ay'};
  assert.ok(dodoConfig(flags({...keys,PAYMENTS_ENABLED:'false'})),'billing upkeep needs only the keys, not the sales switch');
  assert.equal(dodoConfig(flags({...keys,DODO_API_BASE_URL:'http://127.0.0.1:9999'})).base,'http://127.0.0.1:9999');

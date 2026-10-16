@@ -25,9 +25,12 @@ export function dodoConfig(setting:(k:string)=>string):Dodo|null{
  const local=setting('DODO_API_BASE_URL');
  return {apiKey,mode,business,products,...(/^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?$/.test(local)?{base:local}:{})};
 }
-/** New purchases switch on with CHECKOUT_ENABLED; PAYMENTS_ENABLED is the older name and still works.
+/** New purchases switch on with CHECKOUT_ENABLED='true'; PAYMENTS_ENABLED is the older name and still works on a Worker
+ *  that has no CHECKOUT_ENABLED at all. One the Worker has decides alone, empty included, so a secret saved blank pauses
+ *  sales instead of falling back to production's PAYMENTS_ENABLED=true. `has` says whether the Worker has a setting
+ *  (lib/commerce/runtime.ts present); without it an empty value counts as none.
  *  Pausing sales never stops webhooks, recovery or the billing portal for existing subscribers. */
-export const selling=(setting:(k:string)=>string)=>(setting('CHECKOUT_ENABLED')||setting('PAYMENTS_ENABLED'))==='true';
+export const selling=(setting:(k:string)=>string,has=(k:string)=>!!setting(k))=>(has('CHECKOUT_ENABLED')?setting('CHECKOUT_ENABLED'):setting('PAYMENTS_ENABLED'))==='true';
 /** One structured line per billing decision, for Workers logs. Identifiers only, never a body. */
 export const note=(event:string,fields:Record<string,unknown>)=>console.log(JSON.stringify({event,...fields}));
 /** What a log line may say about an error: our own messages, never a fragment of someone else's response. */

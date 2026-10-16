@@ -4,6 +4,8 @@ import {env} from 'cloudflare:workers';
 import {HttpError,hash} from '../security/http.ts';
 import {dodoConfig,selling} from './subscriptions.ts';
 export const setting=(name:string)=>{const value=Reflect.get(env,name);return typeof value==='string'?value:process.env[name]||'';};
+/** Whether the Worker has a setting at all, an empty one included: selling() tells a blank CHECKOUT_ENABLED from none. */
+export const present=(name:string)=>typeof Reflect.get(env,name)==='string'||Object.hasOwn(process.env,name);
 export function database(){if(!env.DB)throw new HttpError(503,'Credit wallets are not connected yet. You can still explore the free examples.');return env.DB;}
 /** The studio runs on the launch offer alone, so generating no longer waits on checkout. */
 // Generation runs on GPT-6 Luna. TypeSafe verification is used when its key is set, never required.
@@ -11,11 +13,12 @@ export const canGenerate=()=>!!(env.DB&&setting('OPENAI_API_KEY')&&setting('SITE
 /** Plans are in force (each plan's credits, tabs, editing and Turnstile) with everything above, Dodo and all four
  *  Latte/Affogato products, once PAYMENTS_ENABLED or CHECKOUT_ENABLED is 'true'. PAYMENTS_ENABLED=false alone opens the
  *  whole studio to everyone, as before launch; pausing sales with CHECKOUT_ENABLED=false leaves every plan as it is. */
-export const ready=()=>!!(canGenerate()&&(setting('PAYMENTS_ENABLED')==='true'||selling(setting))&&dodoConfig(setting));
+export const ready=()=>!!(canGenerate()&&(setting('PAYMENTS_ENABLED')==='true'||selling(setting,present))&&dodoConfig(setting));
 /** Plans in force and on sale: what the menu and the upgrade prompts offer. */
-export const onSale=()=>ready()&&selling(setting);
-/** New purchases and upgrades: off while sales are paused (CHECKOUT_ENABLED, or the older PAYMENTS_ENABLED). */
-export const dodo=()=>{const c=dodoConfig(setting);if(!c||!selling(setting))throw new HttpError(503,'Plans are not on sale yet.');return c;};
+export const onSale=()=>ready()&&selling(setting,present);
+/** New purchases and upgrades: off while sales are paused (CHECKOUT_ENABLED, or the older PAYMENTS_ENABLED). With plans
+ *  in force the refusal says what the menu says, so a tab opened before the pause shows the pause, not "not on sale yet". */
+export const dodo=()=>{const c=dodoConfig(setting);if(!c||!selling(setting,present))throw new HttpError(503,ready()?'New plans and upgrades are paused for now. Every plan and its credits carry on as usual.':'Plans are not on sale yet.');return c;};
 /** Webhooks, recovery and the billing portal: on whenever Dodo is configured, so pausing sales never
  *  strands an existing subscriber's renewal, cancellation or card update. */
 export const dodoBilling=()=>{const c=dodoConfig(setting);if(!c)throw new HttpError(503,'Billing is not connected yet.');return c;};
