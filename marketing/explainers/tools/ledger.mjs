@@ -1,11 +1,11 @@
 // node tools/ledger.mjs add --run out/<date>-<slug>      record a published day from its run (run.json)
 // node tools/ledger.mjs list                             the published days
-// node tools/ledger.mjs seen "<topic words>"             has a topic like this been done? (slug and topic words)
+// node tools/ledger.mjs seen "<topic words>"             has a topic like this been done? (the ledger and the examples)
 // The ledger (marketing/explainers/ledger.json) is the memory of the daily session: date, slug, topic, the palette of
 // each cut and the sources. The palette picker reads it; the topic must never repeat.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, KIT, readJSON, log } from './lib.mjs';
+import { args, KIT, readJSON, log, allTopics } from './lib.mjs';
 import { checkHistory } from './pick-palettes.mjs';
 
 const FILE = path.join(KIT, 'ledger.json');
@@ -23,8 +23,11 @@ export function addDay(run) {
   return entry;
 }
 export function seen(q) {
+  // the published days, plus the kit's examples (their topics count as done)
   const L = readJSON(FILE), want = new Set(norm(q));
-  return L.days.map(d => ({ d, hits: norm(d.slug + ' ' + d.topic).filter(w => want.has(w)).length })).filter(x => x.hits).sort((a, b) => b.hits - a.hits).map(x => x.d);
+  const examples = allTopics().filter(t => t.kind === 'examples' && fs.existsSync(path.join(t.dir, 'topic.json')))
+    .map(t => ({ date: 'example', slug: t.slug, topic: readJSON(path.join(t.dir, 'topic.json')).topic }));
+  return [...L.days, ...examples].map(d => ({ d, hits: norm(d.slug + ' ' + d.topic).filter(w => want.has(w)).length })).filter(x => x.hits).sort((a, b) => b.hits - a.hits).map(x => x.d);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

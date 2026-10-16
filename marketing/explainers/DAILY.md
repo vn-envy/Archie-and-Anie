@@ -54,7 +54,8 @@ invisible things, live captions with straight leaders, no icons from the archive
    facts are disputed or still unfolding. A trend touching these can still lead to a neutral mechanism (a storm in
    the news -> how hurricanes form, with no damage shown and no place singled out).
 4. **The topic never repeats.** Check the ledger: `node tools/ledger.mjs list` and `node tools/ledger.mjs seen
-   "<topic words>"` (exit 1 means it was done). The examples (wind turbine, satellite signals) count as done.
+   "<topic words>"`: it lists every published day and example that shares a word with yours (exit 1). If one of them
+   explains the same mechanism, pick another topic. The examples (wind turbine, satellite signals) count as done.
 5. Write down the trend and why now in `topic.json` (`trend`) and at the top of `script.md`.
 
 ## 2 · Fact-finding and the script (30 min)
