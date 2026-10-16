@@ -10,8 +10,9 @@ import type { CutSpec } from '../../kit/src';
 const short: CutSpec = {
   name: 'short', aspect: '9x16', shortText: true, headline: "It hung upside down. Here's the *physics.*",
   chapters: [
-    // the hop leaves a second after its chip and lands before the beat ends: a second more of hold
-    { title: 'Upside down', beats: [{ id: 'demo', items: ['nts', 'chip'] }, { id: 'hop', items: ['chip'], extra: 1.0 }] },
+    // the hop leaves a second after its chip and lands before the beat ends: 1.4 s more of hold, so the landed car
+    // rests about 1.1 s before the camera moves on (more would take the long cut under x1.15 the short's s/char)
+    { title: 'Upside down', beats: [{ id: 'demo', items: ['nts', 'chip'] }, { id: 'hop', items: ['chip'], extra: 1.4 }] },
     { title: 'Grip', beats: [{ id: 'wings', items: ['v100', 'slow', 'v200f', 'chip'] }, 'fans', { id: 'small', items: ['sec', 'chip', 'less', 'area'] }, { id: 'twog', items: ['chip2', 'wt', 'grip'] }] },
     // coldgas: the tanks' shorter plate fits beside the zoom cone on the phone
     { title: 'Hop', beats: [{ id: 'coldgas', items: ['noz', 'chip', 'copv9'] }, { id: 'seconds', items: ['chip', 'gas'] }] },

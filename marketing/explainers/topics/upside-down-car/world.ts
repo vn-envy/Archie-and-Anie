@@ -19,6 +19,10 @@ const { add, sub, mul, unit, dot3, scr, clamp, seg, inOut, out3, EASE, lerp, f1,
 const pathEl = K.path, PI = Math.PI;
 /** one scale for every force arrow: 1 W (the car's weight) = FW metres */
 const FW = 1.7;
+/** the thrust beat (and its recap) draws its pair to a smaller scale, THR_K x FW per W: the 4 W thrust fits the frame
+ *  beside the car on the ground, and the 1 W weight arrow from the centre of mass ends inside the body, clear of the
+ *  near front wheel (at 0.62 its head sat on that wheel's rim). The 4:1 ratio is kept */
+const THR_K = .45;
 
 /* ================= the car's plan: poses, actions and the motion they make (no times here) ================= */
 type PoseKey = 'park' | 'vertical' | 'ceiling' | 'landed' | 'hopA' | 'hopB';
@@ -92,8 +96,13 @@ function flipAt(tau: number): Moment {
   const k = seg(tau, 3.05, FLIP);
   return { pose: G.freePose([lerp(2.5, .5, out3(k)), v, 0], 0, 0), jets: NOJ, mist: { c: [2.5, v, 0], k: .2 + .8 * k } };
 }
-/** fraction of the gas left during the kickflip (it drains only while jets fire) */
-const gasAt = (tau: number) => { let used = 0; for (let x = 0; x < Math.min(tau, FLIP); x += .05) { const j = flipAt(x).jets; used += (j.down + .5 * j.roll) * .05; } return clamp(1 - used * .32, 0, 1); };
+/** the jets' use over the kickflip, in full-jet seconds (it drains only while jets fire) */
+const gasUsed = (tau: number) => { let used = 0; for (let x = 0; x < Math.min(tau, FLIP); x += .05) { const j = flipAt(x).jets; used += (j.down + .5 * j.roll) * .05; } return used; };
+/** what the gauge shows at the landing: nearly empty. The caption says the gas lasts seconds (about 2 s at full
+ *  thrust); a gauge still half full after the hop read as a contradiction */
+const GAS_END = .08, GAS_HOP = gasUsed(FLIP);
+/** fraction of the gas left during the kickflip */
+const gasAt = (tau: number) => clamp(1 - gasUsed(tau) / GAS_HOP * (1 - GAS_END), 0, 1);
 /** the roll beat replays the leave with its roll slowed to a third (the bubble's chip: SLOWED ×3): action time tau runs
  *  at 1/3 of real time over the roll and the start of the hover, easing in and out of it; the bubble closes as the
  *  slowing ends, so everything it shows is slowed. WARP maps real seconds since the action started to tau */
@@ -351,7 +360,8 @@ const SHOTS = {
   // 9:16 sits a little higher, so the WEIGHT plate has room under the weight arrow inside the safe area
   vert: shot(() => [...G.carHull(G.onTrack(G.S_V), .4), add(G.carC(G.onTrack(G.S_V)), [2 * FW + 1.2, 0, 0]), add(G.carC(G.onTrack(G.S_V)), [0, 0, -FW - .8]), [-10.6, 2, 6.5]], [.05, .2, .52, .92], [.03, .38, .9, .85]),
   ceil: shot(() => [...G.carHull(G.onTrack(G.S_CEIL), .4), [-3, 0, 17.6 + 2 * FW], [-3, 0, 16.4 - FW - 1.2], [-6.5, -2, 17.4], [.6, -2, 16.2]], [.06, .2, .58, .92], [.06, .42, .94, .9]),
-  // the landed car on the ground, its plume back toward the wall and the 4 W arrow forward from its nose
+  // the landed car on the ground, its plume back toward the wall and the 4 W arrow forward from its nose (the frame
+  // keeps the room it gave the arrow at its earlier 0.62 scale: the picture is unchanged, the arrows shorter)
   thrust: shot(() => { const P0 = poseOf('landed'), nose = G.toW(P0, [2.3, 0, .55]); return [...G.carHull(P0, .3), add(nose, mul(P0.f, 4 * FW * .62 + .5)), G.toW(P0, [-5.4, 0, 1.2]), add(G.carC(P0), [0, 0, -FW * .62 - 1.0])]; }, [.05, .2, .6, .92], [.06, .42, .94, .9]),
   ceilLow: shot(() => [...G.carHull(G.onTrack(G.S_CEIL), .4), [-6.5, -2, 17.4], [.6, -2, 16.2]], [.06, .2, .58, .92], [.08, .74, .92, .97]),
   ceilWide: shot(() => [[-10.5, -2, 9], [-10.5, 2, 9], [2, -2, 12], [2, 2, 12], [-3, 0, 19], [8, 0, 10]], [.05, .2, .58, .92], [.05, .42, .95, .92]),
@@ -391,6 +401,13 @@ function beat(id: string, d: Omit<BeatDef, 'text' | 'short' | 'items'>): BeatDef
   return { ...d, text: c.text, short: c.short, items: itemsOf(id) };
 }
 const carNow = (t: number) => carAt(t).pose;
+/** the caption's leader withdraws into its plate as the car leaves the anchor, d0..d1 s after the beat's action
+ *  starts: a leader never points at the empty spot the car has left (the plate stays put) */
+function leadOff(b: Clock, t: number, d0: number, d1: number) {
+  const sg = SEGS.find(x => x.c === b); if (!sg || sg.act === 'none') return 1;
+  return 1 - inOut(seg(t, sg.aA + d0, sg.aA + d1));
+}
+const withLead = (cap: K.CapPlaceLike, k: number): K.CapPlaceLike => (k < 1 ? { ...cap, lead: k } : cap);
 const lab = (b: Clock, id: string, t: number, from: number[], to: number[], anchor?: 'start' | 'middle' | 'end') => (b.items[id] ? K.label(b, id, t, from, to, anchor) : '');
 const qty = (b: Clock, id: string, t: number, x: number, y: number, anchor: 'start' | 'middle' | 'end' = 'middle') => (b.items[id] ? K.qtyItem(b, id, t, x, y, anchor) : '');
 const tagI = (b: Clock, id: string, t: number, x: number, y: number, anchor: 'start' | 'middle' | 'end' = 'middle') => (b.items[id] ? K.tagItem(b, id, t, x, y, anchor) : '');
@@ -414,7 +431,8 @@ const beats: Record<string, BeatDef> = {
       const c = b.cam(t), m = mistAt(t);
       let over = chip(b, t);
       if (m) { const p = scr(c, add(m.c, [0, 0, .6])); over += lab(b, 'mist', t, p, A([p[0] + 170, p[1] + 90], [p[0] + 40, p[1] + 150]), A('start', 'middle')); }
-      return { level: 'L1', cam: c, ws: restWS(), over, cap: capR(c, [1, 0, 16.5]) };
+      // the leader withdraws as the car drives off the lip (it pointed at the car on the overhang)
+      return { level: 'L1', cam: c, ws: restWS(), over, cap: withLead(capR(c, [1, 0, 16.5]), leadOff(b, t, 1.0, 1.6)) };
     },
   }),
   plan: beat('plan', {
@@ -423,7 +441,7 @@ const beats: Record<string, BeatDef> = {
       const c = b.cam(t), P0 = poseOf('landed'), gk = b.live(t, .5);
       const fansOn = t > b.at('fans') - .5 && t < b.readEnd, gasOn = t > b.at('gas') - .5 && t < b.readEnd;
       const ws: WS = { car: { ghost: gk * (1 - seg(t, b.readEnd, b.b)), lit: { fans: fansOn, tanks: gasOn, nozzles: gasOn } } };
-      const fp = scr(c, G.toW(P0, [-1.62, -.52, .45])), gp = scr(c, G.toW(P0, [.2, -.7, .45]));
+      const fp = scr(c, G.toW(P0, [-1.62, -.52, .45])), gp = scr(c, G.toW(P0, G.TANK_SEAT));
       let over = chip(b, t) + lab(b, 'fans', t, fp, A([fp[0] - 40, fp[1] + 190], [fp[0] - 30, fp[1] + 260]), 'end') + lab(b, 'gas', t, gp, A([gp[0] + 30, gp[1] + 250], [gp[0] + 40, gp[1] + 290]), A('middle', 'start') as any);
       return { level: 'L1', cam: c, ws, over, cap: capR(c, G.toW(P0, [1.5, 0, 1.0]), 'top', 1200) };
     },
@@ -511,14 +529,15 @@ const SEC_B = () => A({ c: [1390, 418], r: 255 }, { c: [540, 1062], r: 275 });
 /** a magnifier whose zoom cone is drawn UNDER the beat's plates and labels: [cone, for the start of \`over\`; the bubble
  *  itself, for \`overTop\`] (the kit registers the cone's tangents, and QA keeps every text off them) */
 const bubble2 = (bb: K.Bubble, tl: number, leave: number): [string, string] => [K.bubbleCone(bb, tl, leave), K.bubble({ ...bb, cone: 'apart' }, tl, leave)];
-/** the chip sits low on the rim (16:9 lower right, 9:16 bottom): at the top it hid the growing pressure arrows' heads */
+/** the chip sits on the rim clear of the zoom cone and of the pressure arrows' heads: 16:9 lower right; 9:16 upper
+ *  right, above the arrows' tails and right of the caption's leader (at the bottom both cone lines ran under it) */
 function sectionBubble(b: Clock, t: number, c: Cam, mode: 'pressure' | 'small') {
   const B = SEC_B(), src = scr(c, G.toW(PARK(), [0, 0, .4]));
   // continuity: pressure -> small is one bubble (no undraw and redraw)
   const keepIn = b.prev && (b.prev.id === 'pressure' || b.prev.id === 'small') && b.prev.id !== b.id;
   const keepOut = b.next && (b.next.id === 'small') && b.id === 'pressure';
   const tl = keepIn ? 9 : t - b.revealStart, leave = keepOut ? 0 : b.unreveal(t, .8);
-  return bubble2({ src, r1: 46, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('sec'), chipA: A(.62, Math.PI / 2), chipOp: b.op('sec', t), chipId: 'sec', inner: () => sectionSVG(B.c, B.r, b, t, mode) }, tl, leave);
+  return bubble2({ src, r1: 46, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('sec'), chipA: A(.62, -1.05), chipOp: b.op('sec', t), chipId: 'sec', inner: () => sectionSVG(B.c, B.r, b, t, mode) }, tl, leave);
 }
 /** the true-shape section across the car (NOT TO SCALE: the slot under the floor is drawn deep enough to hold dots) */
 function sectionSVG(bc: number[], R: number, b: Clock, t: number, mode: 'pressure' | 'small') {
@@ -562,9 +581,13 @@ function rollBubble(b: Clock, t: number) {
   const B = ROLL_B(), sg = SEGS.find(x => x.c === b), car = carAt(t);
   // it closes as the slowing ends, once the hover has started (the car then lands in the scene, the reading carries on):
   // its chip says SLOWED ×3, and all it shows is slowed
-  const closeAt = sg ? sg.aA + unwarp(SLOW.d) : b.readEnd, leave = EASE(seg(t, closeAt, closeAt + .8));
-  const chipOp = b.op('rv', t) * (1 - seg(leave, 0, .35));
-  return K.bubble({ src: B.c, r1: 0, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('rv'), chipA: -PI / 2, chipOp, chipId: 'rv', noTangents: true, inner: () => rollSVG(B.c, B.r, car, !!sg && t >= sg.aB) }, t - b.revealStart, leave);
+  // it fades out as one piece (rim, fill, drawing and chip together): undrawn the kit's way, a rim with no tangents
+  // shrinks to a stray arc at its top for a frame or two after the fill has gone
+  const closeAt = sg ? sg.aA + unwarp(SLOW.d) : b.readEnd, fade = 1 - EASE(seg(t, closeAt, closeAt + .6));
+  if (fade <= .003) return '';
+  const chipOp = b.op('rv', t) * fade;
+  const svg = K.bubble({ src: B.c, r1: 0, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('rv'), chipA: -PI / 2, chipOp, chipId: 'rv', noTangents: true, inner: () => rollSVG(B.c, B.r, car, !!sg && t >= sg.aB) }, t - b.revealStart, 0);
+  return fade < .999 ? `<g opacity="${fade.toFixed(3)}">${svg}</g>` : svg;
 }
 function rollSVG(bc: number[], R: number, car: ReturnType<typeof carAt>, after: boolean) {
   const s = R / 2.05, z0 = .8, PG = page();
@@ -791,8 +814,8 @@ Object.assign(beats, {
       const c = b.cam(t), P0 = G.onTrack(G.S_CEIL), gk = b.live(t, .5) * (1 - seg(t, b.readEnd, b.b));
       const ws: WS = { car: { ghost: gk, floorGhost: true, lit: { tanks: b.capUp(t), nozzles: b.capUp(t) }, show: { seats: false, fans: false } } };
       const B = NOZ_B(), src = scr(c, G.toW(P0, G.NOZ.rear[0])), leave = b.unreveal(t, .8);
-      const [cone, overTop] = bubble2({ src, r1: 34, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('noz'), chipA: A(-2.35, -2.45), chipOp: b.op('noz', t), chipId: 'noz', inner: () => nozzleSVG(B.c, B.r, b, t) }, t - b.revealStart, leave);
-      const tp = scr(c, G.toW(P0, [.3, .7, .38]));
+      const [cone, overTop] = bubble2({ src, r1: 34, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('noz'), chipA: A(-.8, -2.45), chipOp: b.op('noz', t), chipId: 'noz', inner: () => nozzleSVG(B.c, B.r, b, t) }, t - b.revealStart, leave);
+      const tp = scr(c, G.toW(P0, G.TANK_SEAT));
       // 9:16: the tanks' plate (its shorter text) right of the zoom cone's right-hand line, low in the safe area
       const over = cone + chip(b, t) + lab(b, 'copv', t, tp, [tp[0] - 40, tp[1] + 200], 'middle') + lab(b, 'copv9', t, tp, [585, K.FR.safe.y1 - 47], 'start');
       return { level: 'L1', cam: c, ws, over, overTop, cap: capBubble(B) };
@@ -803,9 +826,9 @@ Object.assign(beats, {
     view: (b, t) => {
       const c = b.cam(t), P0 = poseOf('landed'), gt = growK(b, 'thr', t), gw = growK(b, 'wt', t);
       const cm = G.carC(P0), front = G.toW(P0, [2.3, 0, .55]);
-      let over = chip(b, t) + arrowW(c, front, P0.f, 4 * FW * gt * .62, 'double', FCOL.thrust(), gt > 0 ? 1 : 0);
-      over += arrowW(c, cm, [0, 0, -1], FW * gw * .62, 'solid', FCOL.weight(), gw > 0 ? 1 : 0);
-      const tp = scr(c, add(front, mul(P0.f, 4 * FW * .62))), wp = scr(c, add(cm, [0, 0, -FW * .62]));
+      let over = chip(b, t) + arrowW(c, front, P0.f, 4 * FW * gt * THR_K, 'double', FCOL.thrust(), gt > 0 ? 1 : 0);
+      over += arrowW(c, cm, [0, 0, -1], FW * gw * THR_K, 'solid', FCOL.weight(), gw > 0 ? 1 : 0);
+      const tp = scr(c, add(front, mul(P0.f, 4 * FW * THR_K))), wp = scr(c, add(cm, [0, 0, -FW * THR_K]));
       // 16:9: the thrust label right of the arrowhead, under the caption (the arrow runs toward the lip, down-right)
       over += lab(b, 'thr', t, tp, A([tp[0] + 40, tp[1] - 10], [tp[0] - 10, tp[1] + 120]), A('start', 'end') as any) + lab(b, 'wt', t, wp, [wp[0] - A(60, 40), wp[1] + A(50, 60)], 'end');
       const wl = [wp[0] - A(60, 40), wp[1] + A(50, 60)];
@@ -833,7 +856,8 @@ Object.assign(beats, {
         over += K.arcArrow(c, G.carC(P0), P0.l, P0.up, 3.1, -.6, 1.6, live('structure'), k, k, JET_ON());
       }
       void sg;
-      return { level: 'L1', cam: c, ws: restWS(), over, cap: capR(c, G.toW(G.onTrack(G.S_CEIL), [1.6, 0, .3]), 'top', 1250) };
+      // the leader withdraws as the car drives off the lip (it pointed at the car under the overhang)
+      return { level: 'L1', cam: c, ws: restWS(), over, cap: withLead(capR(c, G.toW(G.onTrack(G.S_CEIL), [1.6, 0, .3]), 'top', 1250), leadOff(b, t, 1.0, 1.6)) };
     },
   }),
   /* ---------- chapter 6: why only seconds ---------- */
@@ -856,7 +880,8 @@ Object.assign(beats, {
       // 9:16: the chip and the gauge above the hop (the row and the flight fill the lower half of the phone). The chip
       // and the gauge are up before the hop starts; while it runs only the car and the draining gauge move
       const over = chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, GAUGE_Y9() - 80])) + gauge(b, t, gas);
-      return { level: 'L1', cam: c, ws: { car: {} }, over, cap: capR(c, G.carC(poseOf('hopA')), 'top', 1260) };
+      // the leader withdraws as the car pulls away for the hop (it pointed at the car's start)
+      return { level: 'L1', cam: c, ws: { car: {} }, over, cap: withLead(capR(c, G.carC(poseOf('hopA')), 'top', 1260), leadOff(b, t, .15, .65)) };
     },
   }),
   unknowns: beat('unknowns', {
@@ -936,7 +961,7 @@ Object.assign(beats, {
       const plume = G.NOZ.rear.map((q, i) => jetSVG(c, G.toW(P0, q), G.dirW(P0, G.NOZ_DIR.rear), k, t, 3.2, i * .3)).join('');
       if (k > .05) K.moving('jets', c, [G.toW(P0, [-2.2, -1, 0]), G.toW(P0, [-5.6, 1, 1.2])]);
       const ws: WS = { car: { ghost: k, floorGhost: true, lit: { tanks: up, nozzles: up }, show: { seats: false, fans: false, nozzles: true } } };
-      return { level: 'L1', cam: c, ws, over: plume + arrowW(c, front, P0.f, 4 * FW * gt * .62, 'double', FCOL.thrust(), gt > 0 ? 1 : 0), cap: capR(c, add(front, [0, 0, 1.4]), 'top', 1250) };
+      return { level: 'L1', cam: c, ws, over: plume + arrowW(c, front, P0.f, 4 * FW * gt * THR_K, 'double', FCOL.thrust(), gt > 0 ? 1 : 0), cap: capR(c, add(front, [0, 0, 1.4]), 'top', 1250) };
     },
   }),
   /* 4 the seconds: the hop over the row again, the gas bar draining while the jets fire */
@@ -944,7 +969,7 @@ Object.assign(beats, {
     acc: 'power', shot: SHOTS.hop, push: 0,
     view: (b, t) => {
       const c = b.cam(t), sg = SEGS.find(x => x.c === b), tau = sg ? t - sg.aA : 0, gas = sg ? gasAt(clamp(tau, 0, FLIP)) : 1;
-      return { level: 'L1', cam: c, ws: { car: {} }, over: gauge(b, t, gas), cap: capR(c, G.carC(poseOf('hopA')), 'top', 1260) };
+      return { level: 'L1', cam: c, ws: { car: {} }, over: gauge(b, t, gas), cap: withLead(capR(c, G.carC(poseOf('hopA')), 'top', 1260), leadOff(b, t, .15, .65)) };
     },
   }),
   /* 5 the claims: back to the demo itself, the car held under the overhang, lit, its fans' air still running (at rest

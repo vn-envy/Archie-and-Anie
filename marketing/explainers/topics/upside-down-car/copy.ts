@@ -118,11 +118,12 @@ export const COPY: Record<string, BeatC> = {
     items: [{ id: 'rate', text: 'ROUGHLY 110-160 kg/s (ESTIMATE)' }],
   },
   // the gas on board is Tesla's own figure: on stage, "two of them in the car... a total of 600 liters. There's about
-  // 250 kilos of air" (Hagerty, verbatim). 10,000 psi is the tanks' rating ("up to", MotorTrend), not the fill. At the
-  // full 80 kN that is 250 / 113-163 kg/s = 1.5-2.2 s, "about 2 seconds" (the 200 L version's reported "roughly five
-  // seconds of boost" implies far less than full thrust: unknowns says so)
+  // 250 kilos of air" (Hagerty, verbatim). 10,000 psi is the tanks' rating ("up to", MotorTrend), not the fill. At a
+  // full 80 kN (Tesla: "over 80 kilonewtons") that is 250 / 113-163 kg/s = 1.5-2.2 s, "about 2 seconds". It is said as
+  // a what-if ("would last"), at full thrust: the 200 L version's reported "roughly five seconds of boost" (the unknowns
+  // plate) is the gas spent far below full thrust, and the two must not read as a contradiction
   seconds: {
-    text: 'Tesla says about 250 kg of gas. At the full 80 kN, that lasts only about 2 seconds.',
+    text: 'Tesla says about 250 kg of gas. At a full 80 kN, it would last only about 2 seconds.',
     short: "At Tesla's quoted 80 kN, the gas runs out in seconds. Hops, not flights.",
     chip: CHIP.saidHow, src: 'N20 (250 kg, 600 L, Tesla on stage), N2, N6, C1 (250 / 113-163 kg/s = 1.5-2.2 s)',
     items: [{ id: 'gas', text: 'GAS', until: 'beat' }],
@@ -130,13 +131,14 @@ export const COPY: Record<string, BeatC> = {
   // what Tesla has not given: how long a hop of the 600 L car lasts. What is reported, each for the version it is about:
   // the 1,700 kg target is the lightest, base model's (MotorTrend from the design chief; Top Gear: "the basic Roadster";
   // InsideEVs: "the lightest one"), not the stunt car's; the tanks' rating (MotorTrend); the boost and refill of the
-  // model with the 200 L tank (Moravy in Top Gear's video, via InsideEVs). The weight and refill plates are not tied to
-  // the stunt car (a list, nothing lit for them). Each plate carries its own status, so the beat has no chip
+  // model with the 200 L tank (Moravy in Top Gear's video, via InsideEVs: refilling "currently takes two to six hours",
+  // with a 30-minute goal, hence FOR NOW). The weight and refill plates are not tied to the stunt car (a list, nothing
+  // lit for them). Each plate carries its own status, so the beat has no chip
   unknowns: {
     text: "Tesla hasn't said how long a hop lasts. Weight, pressure and refill time come from reports.",
     short: "Tesla hasn't said how long a hop lasts. Tesla's numbers are claims.",
     src: 'N3 (target weight, tank rating); N21, N22 (lightest version); N23 (200 L version: boost, refill); N2, T3',
-    items: [{ id: 'nf', text: 'HOP TIME: NOT DISCLOSED' }, { id: 'nm', text: 'BASE MODEL: 1,700 kg TARGET (REPORTED)' }, { id: 'np', text: 'TANKS: UP TO 10,000 psi (REPORTED)' }, { id: 'nr', text: '200 L MODEL: ABOUT 5 s OF BOOST, 2-6 h REFILL (REPORTED)' }],
+    items: [{ id: 'nf', text: 'HOP TIME: NOT DISCLOSED' }, { id: 'nm', text: 'BASE MODEL: 1,700 kg TARGET (REPORTED)' }, { id: 'np', text: 'TANKS: UP TO 10,000 psi (REPORTED)' }, { id: 'nr', text: '200 L MODEL: ABOUT 5 s OF BOOST, 2-6 h REFILL FOR NOW (REPORTED)' }],
   },
   /* Ch 7 · Recap (5 lines, each reopening its part), then the notice */
   'r-fans': { text: 'Fans pull air from under the car. The air outside pins it to the wall.', src: 'N5; physics' },

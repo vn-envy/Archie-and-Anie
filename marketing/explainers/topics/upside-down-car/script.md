@@ -15,8 +15,8 @@
 > (4:40-5:20) is not loosened for any other topic. The brief's full cut runs 7:25 under the paced kit; it drops only
 > the three lightest beats in the brief's drop order (`plan`, `loop`, `small`) and keeps the skirt seal, the roll
 > upright, the burn time and all five recap lines. The 5:10 selection (`long-paced.ts`) was declined and is removed.
-> It lands at **6:50.8** (6:49.8 after the first fact-check, +1.0 s in the second), inside the window but about 20 s
-> over "about 6:30": dropping the three beats gives 6:30, the
+> It lands at **6:51.7** (6:49.8 after the first fact-check, 6:50.8 after the second, +0.9 s in the third), inside
+> the window but about 21 s over "about 6:30": dropping the three beats gives 6:30, the
 > recap's five reopened parts add their camera moves, and the fact-check's corrections added reading time (longer
 > chips and plates, the slowed roll and its seen-from-behind bubble, and 1.5 s more on the fans and the pressure
 > section, which keep the long cut at least 1.15 times slower than the short per caption character, as the kit
@@ -46,15 +46,18 @@ video (`geo.ts` holds the geometry, `world.ts` the beats, `copy.ts` every word).
   away** over its near 3.2 m with a ghost outline, so the car under it can be seen (an isometric view from above
   cannot see the underside of a ceiling).
 - **The hero:** a generic two-door roadster, 4.3 x 2.0 x 1.15 m (our choice): a low wedge, a rounded cabin with glass,
-  four wheels, no badges, no light signature, no copied body lines, no Tesla red, palette roles only. **Empty seats**
-  (no robot, no dummy). Ghosted body (dashed) wherever the insides matter.
+  four wheels, no badges, no light signature, no copied body lines, no Tesla red, palette roles only. **An empty
+  driver's seat** (no robot, no dummy; the passenger seat's place holds a tank, as reported). Ghosted body (dashed)
+  wherever the insides matter.
 - **Underfloor:** floor plate, side/front/rear skirts hanging to a gap (exaggerated), four rear fans (MotorTrend
   reports four, below the rear bumper; the patent P1 names two central and two outboard; blades rebuilt from their
   angle every frame; the count is unlabelled, the ILLUSTRATION tag covers it).
-- **Tanks:** carbon-wrapped capsules (power role, wrap bands in the detail token) in the sills, behind the seats and in
-  the nose. Tesla's post says "every usable void" is packed with COPVs (T3); on stage the presenters said "there's two
-  of them in the car... a total of 600 liters" (N20), and MotorTrend describes a sphere behind the seats plus a tank in
-  the passenger seat: our four capsules are illustrative (the ILLUSTRATION tag), the 600 L on screen is Tesla's.
+- **Tanks:** two carbon-wrapped tanks (power role, wrap bands in the detail token), as the presenters described them
+  on stage, "there's two of them in the car... a total of 600 liters" (N20), and placed as reported: a squat, almost
+  spherical tank behind the seats where the luggage would go (the Thrust version's 200 L, MotorTrend N3) and one twice
+  as large in place of the passenger seat (400 L: MotorTrend N3, Top Gear N21, Moravy via InsideEVs N23). Sizes are
+  illustrative (the ILLUSTRATION tag) and stay inside the body; the 600 L on screen is Tesla's total. *(Changed in the
+  third round: the earlier four capsules in the sills, behind the seats and in the nose did not match "two of them".)*
   **Thrusters**, ten, as Tesla stated (N20; N2) and in the layout MotorTrend reports for the Rocket trim (N3, N4; N10
   "one in each corner to push the car upward"): four rear main nozzles, four pointing down behind the wheels (lift)
   and two at the nose pointing sideways (yaw, never fired here). The roll, as *how it could work*: the lift jets of
@@ -86,8 +89,9 @@ video (`geo.ts` holds the geometry, `world.ts` the beats, `copy.ts` every word).
 | Gas running out | a draining bar labelled GAS (power) |
 | Claim status | mono chips: TESLA SAYS · REPORTED · HOW IT COULD WORK · NOT DISCLOSED · ASSUMED |
 
-All forces share one scale: 1 W = 1.7 m on the world (the `thrust` beat draws both arrows at 0.62 of it, so
-4 W and 1 W keep their ratio inside the frame).
+All forces share one scale: 1 W = 1.7 m on the world (the `thrust` beat and its recap draw both arrows at 0.45 of
+it, so 4 W and 1 W keep their ratio inside the frame and the weight arrow's head ends inside the body, clear of the
+near front wheel; at 0.62 it sat on that wheel's rim).
 
 **Assumptions** (always on screen as ASSUMED): car mass 2 t (weight W = 19.6 kN), sealed floor 4 m², tyre grip
 coefficient about 1.
@@ -95,7 +99,7 @@ coefficient about 1.
 ## Long cut (16:9, `long.ts`): 7 chapters, 14 story beats, a 5-line recap that reopens each part, notice, hold, end card
 
 Timed by the paced kit (profile `long`: 10 characters a second, labels 1.5 s apart, 2-3.2 s camera moves) at
-**6:50.8 (410.8 s)**, inside the founder's 6:00-7:00 for this topic (`topic.json` `windows`). The brief's full cut
+**6:51.7 (411.7 s)**, inside the founder's 6:00-7:00 for this topic (`topic.json` `windows`). The brief's full cut
 (17 story beats) runs 7:25; dropping `plan`, `loop` and `small` (the brief's drop order) brings it to 6:30, the
 recap's five reopened parts (each its own shot, the camera easing 2.0-3.2 s to it) add 12.5 s, and the first
 fact-check's corrections add about 7.5 s of reading and the roll bubble 1.3 s (the notice and the 3.5 s hold, which
@@ -103,9 +107,11 @@ stay on the last picture, gave back 5.7 s). The second fact-check left it about 
 (+1.7 s of reading load), the version-labelled unknowns plates (+3.4 s), the thrust's move to the landed car (+1.2 s),
 the hop's later landing and MIST label (+0.35 s) and the roll's longer hold (+0.2 s), against the seconds beat's single
 plate and shorter line (-3.2 s), the burn beat's and the `r-gas` recap's shorter camera moves (-1.2 s, -0.7 s) and the
-shorter tanks label (-0.7 s). Chapters: 0:00, 0:44, 1:12, 2:16, 3:00, 4:05, 5:16. `long.ts` gives `fans` 1 s and `pressure` 0.5 s more reading hold: the longer
+shorter tanks label (-0.7 s). The third added 0.9 s: "FOR NOW" on the refill plate (+0.8 s of reading load) and the
+seconds line's what-if wording (+0.1 s). Chapters: 0:00, 0:44, 1:12, 2:16, 3:00, 4:05, 5:17. `long.ts` gives `fans` 1 s and `pressure` 0.5 s more reading hold: the longer
 corrected captions had brought the long cut to 1.147 times the short's seconds per caption character, under the kit's
-1.15 (`long-slower`); it is now 1.156.
+1.15 (`long-slower`); it is now 1.150 (0.1573 against 0.1368 s: the short's hop gained 0.4 s of rest in the third
+round, which is as much as the ratio allows).
 Captions, chips and sources are the brief's except the corrections marked *changed*; the three dropped beats stay in
 `world.ts` (`small` is in the short cut) and are marked *not in the long cut* in the tables. The `wings` beat now follows the landing, so the car waits parked by the wing
 stand (no drive down the wall).
@@ -115,7 +121,7 @@ stand (no drive down the wall).
 | Beat | Caption | On screen | Chip | Sources |
 |---|---|---|---|---|
 | `demo` | On 15 October 2026, Tesla showed a prototype car hanging upside down from a curved wall. | Wide night site. The car climbs the hook wall from the pad, past vertical, and holds upside down under the cut-away overhang. Tags `ILLUSTRATION · NOT TO SCALE`, `NO ONE ON BOARD` (label on the empty cabin). | REPORTED | N1, N2, N3, N5, N19 |
-| `hop` | Then it left the wall upside down; thrusters rolled it upright, hovered it briefly and set it down. *(changed: the brief's "thrusters pushed it off the wall" is not in the sources)* | It drives off the lip, inverted, no jet firing; the roll couple fires (lift jets one side, up jets the other) as it rolls upright, then the opposite couple stops it; four downward jets hold a hover; it lands in mist. Label `MIST (HOW IT COULD WORK)`. | REPORTED | N3, N5, N6, N19 |
+| `hop` | Then it left the wall upside down; thrusters rolled it upright, hovered it briefly and set it down. *(changed: the brief's "thrusters pushed it off the wall" is not in the sources)* | A second after the chip it drives off the lip, inverted, no jet firing (the caption's leader, on the car at the lip, withdraws into its plate as the car leaves); in mid-air the lift jets of one side fire alone as it rolls upright, then the other side's stop the turn; four downward jets hold a hover; it lands in mist. Label `MIST (HOW IT COULD WORK)`, after the landing. | REPORTED | N3, N5, N6, N19 |
 | `plan` *(not in the long cut: the brief's first drop)* | Two tricks, two systems: fans to grip the wall, squeezed-gas thrusters to hop. | Ghost body; labels `SUCTION FANS` (fans lit), `GAS TANKS + THRUSTERS` (tanks and nozzles lit). | TESLA SAYS | T3, T6, N5, N2 |
 
 ### Ch 2 · Why speed isn't enough
@@ -145,17 +151,17 @@ stand (no drive down the wall).
 
 | Beat | Caption | On screen | Chip | Sources |
 |---|---|---|---|---|
-| `coldgas` | To hop and roll, it fires cold-gas thrusters: squeezed gas rushing out of nozzles, no flame. *(changed: "To leave the wall" claimed the thrusters pushed it off)* | Ghost body: carbon-wrapped tanks in the voids, label `GAS TANKS · 600 L` (the short: `TANKS · 600 L`, right of the zoom cone; Tesla's own "a total of 600 liters", N20). Nozzle bubble (`NOZZLE · HOW IT COULD WORK`: Tesla never described its nozzles): tank, valve, narrowing throat, widening bell; gas dots slow and close in the tank, faster and further apart through the nozzle. The zoom cone is drawn under the plates. | TESLA SAYS | T3, T6, N2, N20, R1 |
-| `roll` | Thrusters on one side fire to roll it upright in mid-air; the other side stops the roll. *(changed twice: the first round's "push in opposite directions" needed up nozzles no outlet reports)* | First a bubble opens beside the overhang, `SEEN FROM BEHIND · SLOWED ×3`: the car's section, upside down, its two lift nozzles marked. Then the caption and its chip; a second later the car leaves the lip and the roll plays at a third of its speed, in the scene and in the bubble together: the lift jets of one side fire alone (in the bubble their push beside that side and a clockwise arc), then the other side's stop the turn; upright, both lift jets hover it (both pushes up); the slowing ends, the bubble closes and the car lands. | TESLA SAYS + HOW IT COULD WORK | T6, N7, N15, R1; layout N3, N4, N10, N20 |
-| `thrust` | Tesla quoted over 80 kN of thrust: about four times the weight of a 2-tonne car. | *(moved after the roll and onto the landed car, on the ground: on the overhang its plume and the arrow toward the lip read as "the thrusters pushed it off")* The body ghosts; rear plumes back toward the wall; `THRUST 4 W` (double shaft) forward from the nose against `WEIGHT 1 W` down from the centre of mass, one scale; plate `2 t (ASSUMED)` under the WEIGHT label. | TESLA SAYS + HOW IT COULD WORK (80 kN is Tesla's; four times a 2-tonne car is our arithmetic) | N6, N10, R2, T4 |
+| `coldgas` | To hop and roll, it fires cold-gas thrusters: squeezed gas rushing out of nozzles, no flame. *(changed: "To leave the wall" claimed the thrusters pushed it off)* | Ghost body: the two carbon-wrapped tanks (behind the seats; in place of the passenger seat), label `GAS TANKS · 600 L` on the larger one (the short: `TANKS · 600 L`, right of the zoom cone; Tesla's own "a total of 600 liters", N20). Nozzle bubble (`NOZZLE · HOW IT COULD WORK`: Tesla never described its nozzles; in 16:9 its chip sits at the rim's upper right, clear of the zoom cone's lines): tank, valve, narrowing throat, widening bell; gas dots slow and close in the tank, faster and further apart through the nozzle. The zoom cone is drawn under the plates. | TESLA SAYS | T3, T6, N2, N20, R1 |
+| `roll` | Thrusters on one side fire to roll it upright in mid-air; the other side stops the roll. *(changed twice: the first round's "push in opposite directions" needed up nozzles no outlet reports)* | First a bubble opens beside the overhang, `SEEN FROM BEHIND · SLOWED ×3`: the car's section, upside down, its two lift nozzles marked. Then the caption and its chip; a second later the car leaves the lip and the roll plays at a third of its speed, in the scene and in the bubble together: the lift jets of one side fire alone (in the bubble their push beside that side and a clockwise arc), then the other side's stop the turn; upright, both lift jets hover it (both pushes up); the slowing ends, the bubble fades out as one piece and the car lands. The caption's leader withdraws as the car leaves the lip. | TESLA SAYS + HOW IT COULD WORK | T6, N7, N15, R1; layout N3, N4, N10, N20 |
+| `thrust` | Tesla quoted over 80 kN of thrust: about four times the weight of a 2-tonne car. | *(moved after the roll and onto the landed car, on the ground: on the overhang its plume and the arrow toward the lip read as "the thrusters pushed it off")* The body ghosts; rear plumes back toward the wall; `THRUST 4 W` (double shaft) forward from the nose against `WEIGHT 1 W` down from the centre of mass, one scale (0.45 of the site's, so the weight arrow's head ends inside the body, clear of the near front wheel); plate `2 t (ASSUMED)` under the WEIGHT label. | TESLA SAYS + HOW IT COULD WORK (80 kN is Tesla's; four times a 2-tonne car is our arithmetic) | N6, N10, R2, T4 |
 
 ### Ch 6 · Why only seconds
 
 | Beat | Caption | On screen | Chip | Sources |
 |---|---|---|---|---|
 | `burn` | Cold gas is a weak propellant. At 80 kN, more than 100 kg of gas rushes out every second. *(changed: nothing burns, so not "fuel")* | The car at the hop lane, rear plumes streaming; plate `ROUGHLY 110-160 kg/s (ESTIMATE)`. | HOW IT COULD WORK | R1, R3, R6, C1 |
-| `seconds` | Tesla says about 250 kg of gas. At the full 80 kN, that lasts only about 2 seconds. *(changed twice: the first round computed 300 kg at the tanks' 10,000 psi rating, a capacity ("up to"), which contradicted Tesla's own on-stage "about 250 kilos of air", N20)* | First the chip, then the `GAS` bar; a label gap later the hop over the five boxes in real time (a 2.25 s hop, one flip), the bar draining only while jets fire, nothing else arriving; mist at the landing, inside the safe margin. | TESLA SAYS + HOW IT COULD WORK | N20, N2, N6, C1 |
-| `unknowns` | Tesla hasn't said how long a hop lasts. Weight, pressure and refill time come from reports. *(changed twice: N3 gave a target weight and the tanks' rating; then N21-N23 showed the weight is the base model's and gave the 200 L model's refill)* | Ghost body; a list of plates under the car, no leaders (the weight and refill plates are about other versions, so nothing on the stunt car is tied to them); the nozzles light for the first, the tanks for the third: `HOP TIME: NOT DISCLOSED`, `BASE MODEL: 1,700 kg TARGET (REPORTED)`, `TANKS: UP TO 10,000 psi (REPORTED)`, `200 L MODEL: ABOUT 5 s OF BOOST, 2-6 h REFILL (REPORTED)` (the last also answers "five seconds of boost" in the news: that is the 200 L model at far less than full thrust). | (none: each plate carries its own status) | N3, N21, N22, N23; N2, T3 |
+| `seconds` | Tesla says about 250 kg of gas. At a full 80 kN, it would last only about 2 seconds. *(changed three times: the first round computed 300 kg at the tanks' 10,000 psi rating, a capacity ("up to"), which contradicted Tesla's own on-stage "about 250 kilos of air", N20; the third made it a what-if at full thrust, so the 200 L model's reported five seconds of boost, far below full thrust, does not read as a contradiction)* | First the chip, then the `GAS` bar; a label gap later the hop over the five boxes in real time (a 2.25 s hop, one flip), the bar draining only while jets fire, nearly empty at the landing, nothing else arriving; the caption's leader withdraws as the car pulls away; mist at the landing, inside the safe margin. | TESLA SAYS + HOW IT COULD WORK | N20, N2, N6, C1 |
+| `unknowns` | Tesla hasn't said how long a hop lasts. Weight, pressure and refill time come from reports. *(changed twice: N3 gave a target weight and the tanks' rating; then N21-N23 showed the weight is the base model's and gave the 200 L model's refill)* | Ghost body; a list of plates under the car, no leaders (the weight and refill plates are about other versions, so nothing on the stunt car is tied to them); the nozzles light for the first, the tanks for the third: `HOP TIME: NOT DISCLOSED`, `BASE MODEL: 1,700 kg TARGET (REPORTED)`, `TANKS: UP TO 10,000 psi (REPORTED)`, `200 L MODEL: ABOUT 5 s OF BOOST, 2-6 h REFILL FOR NOW (REPORTED)` (the last also answers "five seconds of boost" in the news: that is the 200 L model at far less than full thrust; FOR NOW is Moravy's "currently", with a 30-minute goal). | (none: each plate carries its own status) | N3, N21, N22, N23; N2, T3 |
 
 ### Ch 7 · Recap (each line reopens its part where it happened), then the notice
 
@@ -164,7 +170,7 @@ stand (no drive down the wall).
 | `r-fans` | Fans pull air from under the car. The air outside pins it to the wall. | the car under the overhang, body ghosted: air streaming out from under the floor through the lit fans, the suction row (2 W) up to the surface | N5; physics |
 | `r-wings` | Wings need speed. Fans work standing still. | the wing stand at rest (no air, no downforce, the dashed weight line) beside the parked car, whose fans run and press it down (2 W) | R5, P2 |
 | `r-gas` | Squeezed gas rushing out of nozzles pushes the car. No flame. | the landed car on the ground, where the thrust beat drew it: tanks and nozzles lit in the ghosted body, gas streaming out of the rear nozzles, the THRUST arrow (4 W, same scale) | R1, T6 |
-| `r-seconds` | Cold gas runs out in seconds: hops, not flights. | the hop over the row again, the `GAS` bar draining only while the jets fire; mist at the landing | C1 |
+| `r-seconds` | Cold gas runs out in seconds: hops, not flights. | the hop over the row again, the `GAS` bar draining only while the jets fire, nearly empty at the landing (the leader withdraws as the car pulls away); mist at the landing | C1 |
 | `r-claims` | Tesla's numbers here are claims until someone independent tests them. *(changed: "every number here" called our estimates and assumptions Tesla's)* | the demo itself: the car held under the overhang, lit, its fans' air still running (rest strength), a slow push; the leader on the car | brief 7.6 |
 | `notice` | Independent explainer. Not affiliated with, sponsored or endorsed by Tesla, Inc. | the same picture (no glide back: `holdCam`), the push carrying on, the air still running; tag `ILLUSTRATION · NOT TO SCALE` (the brief 7.1 disclaimer's last sentence) | brief 7.1 |
 
@@ -184,8 +190,9 @@ soon."** (The first render failed QA's frozen-picture check in `r-claims` and `n
 
 ## Short cut (9:16, `short.ts`): the brief's selection, tighter text, no new claims
 
-Timed by the paced kit (profile `short`) at **2:18.5** (2:16.8 after the first fact-check; the second added the hop's
-second of hold, the wings chip and the version-labelled plates): inside the brief's 2:00-2:20, so
+Timed by the paced kit (profile `short`) at **2:18.9** (2:16.8 after the first fact-check; the second added the hop's
+second of hold, the wings chip and the version-labelled plates; the third 0.4 s more rest after the hop's landing):
+inside the brief's 2:00-2:20, so
 one file also fits X's 2:20 (QA `x-limit` passes) and no X trim is needed (`xDrop: ['small']` stays ready; add `'hop'` if an X trim is ever still over 2:20). Chapters: `Upside down` (demo, hop), `Grip` (wings, fans, small,
 twog), `Hop` (coldgas, seconds), `Honest` (unknowns, notice).
 
@@ -193,10 +200,10 @@ twog), `Hop` (coldgas, seconds), `Honest` (unknowns, notice).
 |---|---|---|
 | hook | (title card, from 0.25 s) | It hung upside down. Here's the physics. |
 | 1 | `demo` | Tesla showed a prototype hanging upside down from a curved wall. No one was inside. |
-| 2 | `hop` | Then it left the wall; thrusters rolled it upright and set it down. *(changed, as the long; the car leaves a second after its chip, and the beat holds 1 s more so it lands inside it)* |
+| 2 | `hop` | Then it left the wall; thrusters rolled it upright and set it down. *(changed, as the long; the car leaves a second after its chip, and the beat holds 1.4 s more, so it lands inside it and rests about 1.1 s before the camera moves on)* |
 | 3 | `wings` | Wings only push down at speed. Parked, they make nothing. (chip HOW IT COULD WORK under the caption band) |
 | 4 | `fans` | Tesla says fans suck the air out from under the car. |
-| 5 | `small` | About 5% less pressure under the floor holds a 2-tonne car. (the chip and `4 m² · 2 t (ASSUMED)` between the caption band and the bubble, off the zoom cone) |
+| 5 | `small` | About 5% less pressure under the floor holds a 2-tonne car. (the chip and `4 m² · 2 t (ASSUMED)` between the caption band and the bubble, off the zoom cone; the bubble's `SECTION · NOT TO SCALE` at its upper right, where no cone line meets the rim) |
 | 6 | `twog` | Tesla claims up to 2 g of suction. Upside down, that still leaves road-like grip. (chip TESLA SAYS + HOW IT COULD WORK: the second sentence is our inference) |
 | 7 | `coldgas` | To hop, it fires cold-gas thrusters: squeezed gas, no flame. (`TANKS · 600 L` right of the zoom cone) |
 | 8 | `seconds` | At Tesla's quoted 80 kN, the gas runs out in seconds. Hops, not flights. (chip TESLA SAYS + HOW IT COULD WORK) |
@@ -240,7 +247,8 @@ fades into the header, where it stays. That holding time puts the first caption 
   "roughly 110-160 kg/s" (R1, R3, R6).
 - **Gas on board:** Tesla's presenters, on stage: "there's two of them in the car. They are a total of 600 liters.
   There's about 250 kilos of air" (Hagerty, N20; Not a Tesla App, N16, the same). At 113-163 kg/s that is 250 / 163 =
-  1.5 s to 250 / 113 = 2.2 s at the full 80 kN: **"about 2 seconds"**. The 10,000 psi MotorTrend reports is the
+  1.5 s to 250 / 113 = 2.2 s at a full 80 kN: **"about 2 seconds"**, said as a what-if ("it would last"): it is the
+  gas spent at full thrust, not a hop's length. The 10,000 psi MotorTrend reports is the
   tanks' rating ("up to", N3), not the fill: 600 L of nitrogen at 690 bar would hold about 297 kg (NIST R7: 494.9
   kg/m³), so Tesla's 250 kg implies about 417 kg/m³, roughly 500 bar. (EVXL reports a "Thruster · 5,500 PSI" readout,
   about 380 bar, in a Tesla photo, N24: 600 L at 380 bar would be about 213 kg; not used.) The first fact-check's
@@ -248,7 +256,7 @@ fades into the header, where it stays. That holding time puts the first caption 
 - **The 200 L model's boost:** Moravy, in Top Gear's video (InsideEVs, N23): "roughly five seconds of boost" before a
   refill; Top Gear: "emptied in just six seconds" (N21). At the full 80 kN, five seconds would take about 80 kN x 5 s /
   (9.81 x 71 s) = 574 kg of gas, more than twice the 600 L car's 250 kg: the boost runs at far less than full thrust
-  (80 kN is a peak). On screen it is the 200 L model's plate (REPORTED), next to our full-thrust estimate.
+  (80 kN is a peak). On screen it is the 200 L model's plate (REPORTED), after our full-thrust what-if.
 - **Hover (spare):** 19.6 kN / (9.81 x 67 s) ≈ **30 kg/s**.
 - **Refill (spare):** squeezing about 250 kg of gas back to tank pressure takes at least about 35-40 kWh even with an
   ideal compressor (C1); 700-bar carbon-fibre tanks are production technology (R8).
@@ -262,8 +270,12 @@ fades into the header, where it stays. That holding time puts the first caption 
   plates give the air speed.
 - The `roll` beat replays the leave with its roll and the start of the hover at a third of real speed (`WARP` in
   `world.ts`; the jets' gas runs on the slowed clock too). Its bubble's chip, up before the caption, says
-  `SEEN FROM BEHIND · SLOWED ×3`, and the bubble closes as the slowing ends, so all it shows is slowed (the first
+  `SEEN FROM BEHIND · SLOWED ×3`, and the bubble fades out as the slowing ends, so all it shows is slowed (the first
   round's separate `SLOWED ×3` tag arrived 1.4 s into the roll). The `hop` beat shows it at real speed.
+- The `GAS` gauge in `seconds` and `r-seconds` drains only while jets fire and is nearly empty (8%) at the landing: the
+  hop spends the gas; it is a drawing of "runs out in seconds", not a measured fill.
+- A caption's leader withdraws into its plate when the car leaves the spot it points at (`hop`, `roll`, `seconds`,
+  `r-seconds`), so no leader points at an empty lip or lane; the plate stays where it is.
 - The skirt gap and the slot under the floor are exaggerated (`GAP (EXAGGERATED)`, `SECTION · NOT TO SCALE`).
 - Every drawing of an invisible thing that carries meaning registers as a mark with the colour it is drawn on (the
   darker tone of the wall or the slab, the bubble's surface, the tank): force arrows, the suction rows, the
@@ -476,6 +488,51 @@ tank capsules (Tesla's "every usable void... is packed with COPVs", T3; the ILLU
 "two of them" recorded under The world; "hops, not flights" (a negation, the brief's recap line); the short's "At
 Tesla's quoted 80 kN" without "over" (conservative: more thrust, a shorter burn).
 
+### The third fact-check round (16 Oct 2026, evening: the same two reviews again)
+
+Both reviews: READY, nothing blocking. The visual review found two cosmetic regressions of the second round; both are
+fixed, with the reasonable non-blocking items of both reviews:
+
+- **Regression: a stray arc after the roll bubble closed** (one frame at 3:41.0): a bubble with no zoom cone undraws
+  its rim toward the top and left a fragment there after the fill had gone. The roll bubble now fades out as one piece
+  (rim, fill, drawing and chip together) over 0.6 s.
+- **Regression: the WEIGHT 1 W arrowhead sat on the near front wheel's rim** (`thrust`, on the landed car): the pair
+  is drawn at 0.45 of the site's scale (it was 0.62), so the head ends inside the body, clear of the wheel; the 4:1
+  ratio to THRUST 4 W is kept, and the frame is unchanged (`r-gas` matches).
+- **About 2 s against about 5 s** (facts): "Tesla says about 250 kg of gas. At a full 80 kN, it would last only about
+  2 seconds." A what-if at full thrust ("a full 80 kN": Tesla said "over 80 kN"), so the 200 L model's reported five
+  seconds of boost, gas spent far below full thrust, does not read as a contradiction; the posting notes carry the
+  answer for comments.
+- **The refill plate keeps Moravy's "currently":** `200 L MODEL: ABOUT 5 s OF BOOST, 2-6 h REFILL FOR NOW (REPORTED)`.
+- **Two tanks, as reported** (facts, carried over): the ghost body now draws the two tanks the presenters described,
+  a squat one behind the seats and a larger one in place of the passenger seat (MotorTrend, Top Gear, Moravy via
+  InsideEVs); the driver's seat stays, empty. The 600 L leader ends on the larger tank.
+- **Leaders that pointed at an empty spot after the car left** (visuals, carried over: `hop`, `seconds`, `r-seconds`
+  in the long cut; `hop`, `seconds` in the short; the two stills that showed it): the kit's caption takes `lead`
+  (1 to 0), and the leader withdraws into its plate as the car leaves the anchor; the plate stays put. `roll` does the
+  same. A straight leader cannot reach the landing spots (they are off the plates' rows and columns), so it does not
+  re-attach.
+- **The gas gauge against the caption** (visuals): it now drains to about 8% at the landing in both cuts (it stopped
+  at 45-60%).
+- **The nozzle tag under the zoom cone's line** (visuals, long `coldgas`): `NOZZLE · HOW IT COULD WORK` moved to the
+  rim's upper right, clear of both tangents. QA's leader-crosses-text now holds a bubble's cone off its own chip too,
+  and that found the 9:16 `SECTION · NOT TO SCALE` chip astride both cone lines at the bubble's bottom (`small`): it
+  moved to the rim's upper right, above the pressure arrows and right of the caption's leader. The same check moved
+  the satellite-comms example's ZOOM chip (never published).
+- **The short's hop landing got about 0.7 s of rest** (visuals): the beat holds 0.4 s more (the reviewer asked about
+  0.5 s; more would take the long cut under 1.15 times the short's seconds per character). The short is 2:18.9, still
+  under X's 2:20.
+- **Sheet chapter labels** (visuals): the contact sheets label each chapter tile with its chapters.txt time (the
+  chapter's start rounded up), not the thumbnail's moment.
+- **script.md's stale hop row** (facts): it no longer mentions up jets.
+
+Kept, with the reason: `BASE MODEL` on the 1,700 kg plate (Top Gear's "the basic Roadster" supports it; "LIGHTEST
+VERSION" does not fit the 9:16 plate inside the safe area); the long demo's climb while its caption types (the
+caption names the end state, held until 0:24.8; finishing the climb first would add about 4 s to the long cut or hide
+the climb under the title card's veil); the wings beat's HOW IT COULD WORK (general physics; PlanetF1 is in the
+sources line); the long cut at 6:51.7, 21 s over "about 6:30" and inside 6:00-7:00 (this round added 0.9 s of reading
+for the two copy fixes).
+
 ## Sources (brief section 8; URLs in `topic.json` `sourcesAll`)
 
 - **Tesla, primary** (read via a mirror; never use their footage): T1 Tesla on X, event announcement (14 Oct); T2
@@ -535,3 +592,14 @@ Tesla's quoted 80 kN" without "over" (conservative: more thrust, a shorter burn)
   LUFS, true peak -3.1 dBTP; short **2:18.5**, -14.3 LUFS, -3.2 dBTP, fits X's 2:20 as it is (no X trim); the long
   cut 1.15x slower per caption character than the short (0.157 against 0.136 s, needs 1.15). Palettes unchanged
   (long mono-light, short colour-light).
+
+- **Third fact-check round (16 Oct, evening; both reviews READY):** the two cosmetic regressions and the reasonable
+  non-blocking items fixed (see "The third fact-check round"). Kit work on this branch (it belongs on
+  wip/explainer-kit): a caption's leader can withdraw into its plate (`cap.lead`, 1 to 0) when its subject leaves the
+  anchor; QA's `leader-crosses-text` holds a bubble's zoom cone off the bubble's own rim chip too (it found the 9:16
+  section chip astride the cone, which moved, and the satellite-comms example's ZOOM chip, which moved); the contact
+  sheets label chapter tiles with the chapters.txt time. `selftest --quick --all` passes, tsc is clean.
+- make (third round): **QA GREEN, READY** on the first run (1156 s). Long **6:51.7** (411.7 s; chapters 0:00, 0:44,
+  1:12, 2:16, 3:00, 4:05, 5:17), -14.2 LUFS, true peak -3.0 dBTP; short **2:18.9**, -14.3 LUFS, -3.2 dBTP, fits X's
+  2:20 as it is (no X trim); the long cut 1.150x slower per caption character than the short (0.1573 against 0.1368
+  s, needs 1.15). Palettes unchanged (long mono-light, short colour-light).
