@@ -128,6 +128,8 @@ export class Clock {
   hold = false; hand: HandDef | null = null; enter: Enter = 'glide';
   items: Record<string, { def: ItemDef; at: number; out: number; carried: boolean }> = {};
   shot!: Cam; from!: Cam; pushAmt = 0; pushA = 0; pushB = 0;
+  /** the establishing drift under the title card (first beat only): a slow push-in that ends before the morph */
+  drift: { a: number; b: number; amt: number } | null = null;
   prev: Clock | null = null; next: Clock | null = null;
   constructor(def: BeatDef, id: string, cut: CutSpec, text: string) { this.def = def; this.id = id; this.cut = cut; this.acc = def.acc; this.text = text; }
   /** seconds into the beat */
@@ -160,6 +162,7 @@ export class Clock {
   handK(t: number) { return this.hand ? seg(t, this.handA, this.handA + this.travel) : 0; }
   /** the camera at t: the glide from the previous shot, then the shot with its micro push */
   cam(t: number): Cam {
+    if (this.drift && t < this.drift.b) return { ...this.shot, k: this.shot.k * (1 - this.drift.amt * (1 - inOut(seg(t, this.drift.a, this.drift.b)))) };
     if (typeof this.enter === 'string' && this.M > 0 && t < this.moveEnd) return camLerp(this.from, this.shot, inOut(seg(t, this.a, this.moveEnd)));
     if (this.pushAmt > 0 && t > this.pushA) return camPush(this.shot, this.shot.f, inOut(seg(t, this.pushA, this.pushB)) * this.pushAmt);
     return this.shot;
@@ -295,6 +298,8 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   // the first chapter label appears with the header, after the title glides up
   // (handled above: the first beat schedules it at its settle, which is after the title's morph)
   // --- the final hold: back to the establishing framing, everything running, no caption
+  // the opening: the world drifts in slowly under the title card (still when the title appears, at rest before the morph)
+  if (story[0]) story[0].drift = { a: D(tEv.at + .3), b: D(morphA), amt: long ? .03 : .02 };
   const holdId = cut.holdId || 'hold', hdef = lib[holdId];
   if (!hdef) throw new Error(`world has no "${holdId}" beat (the captionless final hold)`);
   const hold = new Clock({ ...hdef, text: '' }, holdId, cut, '');

@@ -111,7 +111,8 @@ cut comes out under its `target`, the kit adds breathing room (≤ 2 s a beat); 
 - every text item stays up at least `readTime = max(2.5 s + 0.3 s/word, chars / 12)`;
 - no two texts appear within 0.6 s (the scheduler keeps 0.7 s);
 - the camera moves (eased in-out) and settles 0.35 s before any text appears; the micro push starts only after the
-  beat's last caption-phase text and ends before the reading does;
+  beat's last caption-phase text and ends before the reading does; under the title card the world drifts in slowly
+  (still when the title appears, at rest before it glides into the header), so the opening is never a frozen frame;
 - a reveal gets a 0.6 s breath before the caption; a beat starts only after the previous caption, its hand-off and a
   breath are over;
 - the caption types in fast (done within 1.4 s) so the reader, not the caret, sets the pace.
@@ -123,6 +124,9 @@ cut comes out under its `target`, the kit adds breathing room (≤ 2 s a beat); 
 | text-safe area | x 96-1824, y 54-950 (5 % margin; bottom 12 % clear for YouTube's captions and controls) | x 54-950, y 231-1497 (top 12 %, bottom 22 %, right 12 % are platform UI) |
 | caption body | 28 px Inter | 40 px Inter |
 | minimum text | 18 px | 26 px |
+
+The header (chapter label, the question, the progress line) sits on a soft scrim of the page colour, so geometry may
+rise under it and fade; keep subjects, labels and captions in the world region below it (`FR.world`).
 
 Fonts (OFL, `fonts/` with their licences): Instrument Serif (headlines), IBM Plex Mono (labels, quantities), Inter
 (captions). The subsets are latin: `→` and `≈` are drawn as paths in mono text only; QA fails on any other glyph
