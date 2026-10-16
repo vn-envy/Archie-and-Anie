@@ -461,7 +461,7 @@ const beats: Record<string, BeatDef> = {
   /* 10 dive into the generator (end shield off): the field sweeps the coils, the coils light, current leaves */
   gen: {
     acc: 'power', text: 'Spinning electromagnets sweep their field past copper coils, and the changing field pushes current through them.',
-    short: 'Spinning magnets sweep their field past copper coils, and that pushes current through them.',
+    short: 'Spinning magnets sweep past copper coils, and that pushes current through them.',
     shot: CAMS.L3, enter: { dive: { src: [0, -6.4, G.DT.zh + .1], r1: 50, m: 6, c0: [.72, .44] } },
     items: [{ id: 'schem', text: `SCHEMATIC · SLOWED ×${GSLOW}`, phase: 'reveal', at: .3 }],
     hand: { text: '690 V · AC' },

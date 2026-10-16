@@ -94,7 +94,7 @@ Four lines, each reopening its part with a slow camera move (the recap is not a 
 3. Each blade is a wing. Its lift leans forward and pulls it round, like a sail.
 4. Inside, the rotor turns one thick shaft: slowly, with enormous force.
 5. A gearbox trades force for speed: the output spins about 100 times faster.
-6. Spinning magnets sweep their field past copper coils, and that pushes current through them.
+6. Spinning magnets sweep past copper coils, and that pushes current through them.
 7. A transformer raises the voltage, so less current flows and less power is lost as heat.
 8. Cables carry it down the tower and underground, out to the grid.
 9. In a storm, each blade turns edge-on to the wind, and the rotor stops.
