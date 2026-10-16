@@ -168,11 +168,12 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
     if (ix > 0 && iy > 0 && ix * iy > .04 * c.w * c.h) bad('caption-on-moving', `${c.id} over ${m.kind} (${Math.round(100 * ix * iy / (c.w * c.h))} %)`);
   }));
   // a leader line never strikes through another text (its own plate is where it ends). A magnifier bubble's zoom-cone
-  // tangents register as 'cone:<chip id>' leaders: held to the same rule against every label, plate and chip, but not
-  // against the caption and the hand-off payload, which the kit draws above every layer (the cone passes behind them)
+  // tangents register as 'cone:<chip id>' leaders: held to the same rule against every label, plate and chip, the
+  // bubble's own chip on its rim included (a tangent running under it reads as a leader into it), but not against the
+  // caption and the hand-off payload, which the kit draws above every layer (the cone passes behind them)
   const ABOVE_ALL = new Set(['caption', 'payload']);
   leaders.forEach(l => {
-    const cone = l.id.startsWith('cone:'), owner = cone ? l.id.slice(5) : l.id;
+    const cone = l.id.startsWith('cone:'), owner = cone ? null : l.id;
     texts.forEach(x => { if (x.id !== owner && !(cone && ABOVE_ALL.has(x.kind)) && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s ${cone ? 'zoom cone' : 'leader'} through ${x.id}`); });
   });
   // no text sits on a keep-clear box (a force arrow's head: the arrow must read as an arrow)

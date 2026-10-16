@@ -61,10 +61,12 @@ function sunRays(c: Cam, op: number, t: number) {
   return K.rays(c, segs, t, { op });
 }
 const satOuter = (c: Cam, t: number, o: Partial<W.W1O> = {}) => W.drawW1(c, { t, up: restUp(t), dn: restDn(t), lock: lockAll, ...o });
-/** the bubble: draw-on from `t0`, leaving 0..1 */
+/** the bubble: draw-on from `t0`, leaving 0..1. Its ZOOM chip sits clear of the zoom cone's lines (QA holds the cone
+ *  off the bubble's own chip too): 16:9 upper right of the rim, 9:16 upper left inside the cone, between the filter's
+ *  and the mixer's plates */
 function satBubble(b: Clock, t: number, outer: Cam, inner: (c: Cam) => string, t0: number, leaving: number, acc: string) {
   const B = BUB();
-  return K.bubble({ src: scr(outer, SRC_C), r1: R1, c: B.c, r2: B.r, acc, chip: b.txt('zoom'), chipA: A(-2.35, -2.5), chipOp: b.op('zoom', t), chipId: 'zoom', inner: () => inner(innerCam(outer)) }, t - t0, leaving);
+  return K.bubble({ src: scr(outer, SRC_C), r1: R1, c: B.c, r2: B.r, acc, chip: b.txt('zoom'), chipA: A(-1.2, -2.3), chipOp: b.op('zoom', t), chipId: 'zoom', inner: () => inner(innerCam(outer)) }, t - t0, leaving);
 }
 const tagV = (b: Clock, id: string, t: number, part: number[], y: number, anchor: 'start' | 'middle' | 'end' = 'middle', x0 = 0) =>
   K.label(b, id, t, part, [part[0] + x0, y], anchor);

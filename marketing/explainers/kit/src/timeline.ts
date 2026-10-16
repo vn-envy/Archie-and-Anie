@@ -55,7 +55,7 @@ export type DiveDef = {
   inA?: () => Cam;
 };
 export type Enter = 'glide' | { dive: DiveDef } | { surface: DiveDef };
-export type CapPlaceLike = { anchor: [number, number]; side?: 'left' | 'right' | 'up' | 'down'; band?: 'top' | 'bottom'; gap?: number; x?: number; y?: number; shift?: number };
+export type CapPlaceLike = { anchor: [number, number]; side?: 'left' | 'right' | 'up' | 'down'; band?: 'top' | 'bottom'; gap?: number; x?: number; y?: number; shift?: number; lead?: number };
 export type Pay = { pts: number[][]; dx?: number; dy?: number; anchor?: 'above' | 'below' | 'left' | 'right' | 'center' };
 export type View = {
   /** which level of the world draw() paints */

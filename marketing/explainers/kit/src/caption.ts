@@ -25,6 +25,10 @@ export type CapPlace = {
   x?: number; y?: number;
   /** slide the plate along the leader's perpendicular, px */
   shift?: number;
+  /** 0..1 (default 1): how much of the leader shows. Below 1 it withdraws into the plate's port, from the anchor end:
+   *  a scene sets it when the leader's subject leaves the anchor (a car that drives away), so a leader never points at
+   *  an empty spot; the plate stays where it is */
+  lead?: number;
 };
 const CW = 272, CP = 14;
 export function capLayout(text: string) {
@@ -85,12 +89,15 @@ export function caption(c: CapDraw, tl: number, leaving: number) {
       : side === 'up' ? [`M${px} ${Hd}H0V0H${px}`, `M${px} ${Hd}H${Wd}V0H${px}`]
         : [`M${px} 0H0V${Hd}H${px}`, `M${px} 0H${Wd}V${Hd}H${px}`];
   let out = '';
-  if (lead > 0) {
-    const ex = ax + (bx - ax) * lead, ey = ay + (by - ay) * lead;
-    out += `<path d="M${f1(ax)} ${f1(ay)}L${f1(ex)} ${f1(ey)}" stroke="${acc}" stroke-width="${f1(1.4 * s)}" stroke-linecap="round" opacity=".75"/>`;
-    out += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
-    if (lead >= .98) out += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
-    regLeader(c.id, [ax, ay], [ex, ey], lead >= .5 ? 1 : 0);
+  // the visible part of the leader runs from u0 to u1 along anchor -> port: the draw-on grows u1 from the anchor; a
+  // withdrawing leader (place.lead < 1) pulls u0 toward the port, its anchor dot riding the free end
+  const pull = clamp(c.place.lead ?? 1), u0 = 1 - pull, u1 = lead;
+  if (u1 > u0 + .002) {
+    const sx0 = ax + (bx - ax) * u0, sy0 = ay + (by - ay) * u0, ex = ax + (bx - ax) * u1, ey = ay + (by - ay) * u1;
+    out += `<path d="M${f1(sx0)} ${f1(sy0)}L${f1(ex)} ${f1(ey)}" stroke="${acc}" stroke-width="${f1(1.4 * s)}" stroke-linecap="round" opacity=".75"/>`;
+    if (pull > .03) out += `<circle cx="${f1(sx0)}" cy="${f1(sy0)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
+    if (lead >= .98 && pull > .03) out += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
+    regLeader(c.id, [sx0, sy0], [ex, ey], lead >= .5 && pull > .03 ? 1 : 0);
   }
   out += `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s.toFixed(4)})">`;
   out += `<rect width="${Wd}" height="${Hd}" rx="2" fill="${PG.surface}" fill-opacity="${(.94 * fill).toFixed(3)}"/>`;

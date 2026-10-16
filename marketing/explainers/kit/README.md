@@ -71,7 +71,8 @@ number makes viewers look for episodes that do not exist.
   `K.mark(kind, colour, op, on)`.
 - **Scale jumps** (`kit/src/bubble.ts`): `bubble({src, r1, c, r2, acc, chip, chipOp, chipId, inner})` for a magnifier;
   dives and surfaces are declared on a beat (`enter`, below) and the kit draws them. The bubble's zoom cone (the source
-  circle and its two tangents) registers as a leader (`cone:<chip id>`), so QA fails it through any label, plate or chip
+  circle and its two tangents) registers as a leader (`cone:<chip id>`), so QA fails it through any label, plate or chip,
+  the bubble's own rim chip included (`chipA`: put it where no tangent meets the rim)
   (the caption and the payload are drawn above every layer; the cone may pass behind them): keep plates off the cone. With `cone: 'apart'` the bubble leaves the cone out and the scene draws `bubbleCone(same args)` in its
   `over` layer before its plates, so a cone never strikes through a text even where it passes near one.
 
@@ -108,7 +109,9 @@ the subject on a phone), use a list of plates with the parts lit instead. `K.lab
 the final hold) keeps the last picture instead of gliding back to a wide shot: it saves the move and the settle. The caption is drawn by the kit
 from `view.cap`: in 16:9 `{anchor, side: 'right' | 'left' | 'up' | 'down', gap | x | y, shift}`, in 9:16 a band
 `{anchor, band: 'top' | 'bottom'}` (`K.A(h, v)` picks per aspect; it evaluates both arguments, so never pass it two
-drawing calls: use `K.FR.vertical ? draw1() : draw2()` for those). The hand-off payload is drawn by the kit on
+drawing calls: use `K.FR.vertical ? draw1() : draw2()` for those). When the leader's subject moves away from the
+anchor (a car that drives off), set `lead` (1 to 0) over the move: the leader withdraws into the plate's port and the
+plate stays put, so a leader never points at the empty spot the subject has left. The hand-off payload is drawn by the kit on
 `view.pay.pts` (screen points).
 
 Items: `phase: 'reveal'` items come before the caption (from the beat's settle, as the phenomenon draws), others after
