@@ -4,7 +4,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {tiers,launch,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
+import {tiers,launch,usd,type Interval,type TierId,type PaidTier} from '@/lib/commerce/offer';
 import {CoffeeMenu} from './coffee-menu';
 
 export type Me={enabled:boolean;plans:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
@@ -20,7 +20,8 @@ export const expiryNote=(me:Pick<Me,'balance'|'expires'|'expiring'|'plan'>)=>!me
  :me.expiring==null?`· next expiry ${day(me.expires)}`:me.expiring>=me.balance?`left until ${day(me.expires)}`:`· ${me.expiring} ${me.expiring===1?'expires':'expire'} on ${day(me.expires)}`;
 /** What an upgrade in place charges today, from Dodo's preview, in the currency the subscription bills in. */
 export type Quote={from:PaidTier;tier:PaidTier;interval:Interval;amount:number;currency:string;renews:number|null};
-export const money=(minor:number,currency:string)=>{const f=new Intl.NumberFormat(undefined,{style:'currency',currency});return f.format(minor/10**(f.resolvedOptions().maximumFractionDigits??2));};
+// US dollars read as every price on the site does ("$204", not "US$204.00" beside "$216 a year"); another currency as the visitor's locale writes it.
+export const money=(minor:number,currency:string)=>{if(currency==='USD')return usd(minor/100);const f=new Intl.NumberFormat(undefined,{style:'currency',currency});return f.format(minor/10**(f.resolvedOptions().maximumFractionDigits??2));};
 const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json() as {error?:string;url?:string;changed?:{tier:TierId};confirm?:Quote;status?:string|null;plan?:TierId};if(!r.ok)throw new Error(data.error||'Something went wrong. Please try again.');return data;};
 
 /** Sign in, see your plan and credits, and choose a cup. Replaces the anonymous wallet and its
