@@ -24,7 +24,20 @@
    "Never co-branded; the notice beat and the description carry the not-affiliated disclaimer."
   ],
   "freshness": "The event is one day old. Right before posting, re-check tesla.com/roadster and the livestream replay; if Tesla publishes specs, or a credible report says a segment was staged, update the captions or hold the post.",
-  "legal": "Not legal advice. The founder's jurisdiction is unknown (EU referential use differs from US nominative fair use): a short trademark consult before launch is advisable."
+  "legal": "Not legal advice. The founder's jurisdiction is unknown (EU referential use differs from US nominative fair use): a short trademark consult before launch is advisable.",
+  "decisionLength": "16 Oct 2026, founder: the long cut runs about 6:30 (6:00-7:00 for this topic only), recorded in `windows` so the kit's duration QA reads it from here; the house window is not loosened. The 5:10 selection (long-paced) was declined and removed.",
+  "freshnessCheck": "16 Oct 2026 (builder, before the final render): tesla.com/roadster still 403; Tesla's posts T2, T3, T4, T6 unchanged; no new specs (mass, tank pressure, flight or refill time still not disclosed). Motor1 (16 Oct, 08:08 UTC) calls it 'a tethered flip' in its subheading only, unsupported by its own text; no caption changed; recorded as a watch item in script.md and the post notes."
+ },
+ "windows": {
+  "long": {
+   "range": [
+    360,
+    420
+   ],
+   "decidedBy": "founder",
+   "date": "2026-10-16",
+   "reason": "The founder set this topic's long cut to about 6:30 (6:00-7:00 allowed for this topic only): the brief's full cut runs 7:25 under the paced kit, and dropping only its three lightest beats (plan, loop, small) keeps the skirt seal, the roll upright, the burn time and the recap. The house window stays 4:40-5:20 for every other topic; the 5:10 cut (long-paced) was declined."
+  }
  },
  "sources": [
   {
@@ -334,11 +347,18 @@
    "launched",
    "released"
   ],
-  "platform": [
+  "sourcesLine": "Tesla posts on X (15-16 Oct 2026); Reuters; TechCrunch; MotorTrend; Engadget; Euronews; New Atlas; NASA Glenn Research Center; NIST Chemistry WebBook; Tesla patent US 12,377,920 B1.",
+  "disclaimerShort": "Independent explainer. Not affiliated with Tesla, Inc.",
+  "pinned": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale. Every number on screen is labelled: Tesla's claim, reported, our estimate or not disclosed. Sources are in the description.",
+  "notes": [
+   "Thumbnail: Our generic car hanging from the overhang with the row of suction tick-arrows. Text: NO WINGS. FANS. No logo, no real frame, no clouds or flight imagery.",
    "TikTok: turn on the content-disclosure setting (the end card promotes our brand).",
    "No AI label needed: non-realistic animation, the kit's synthesized music.",
    "Comments: filter Tesla- and Musk-themed crypto giveaway scams; never post wallet, QR or giveaway links; never @-tag Tesla or Musk.",
-   "Pin the disclaimer as the first comment on YouTube."
+   "Pin the disclaimer as the first comment on YouTube.",
+   "Before posting: re-check Tesla's Roadster page and the livestream replay (brief 7.9); if Tesla publishes specs or a credible report says a segment was staged, update the captions or hold the post.",
+   "Watch item (re-check of 16 Oct): Motor1's subheading calls the ramp run 'a tethered flip', which its own article text does not describe or support, and no other outlet found reports a tether (see the script, Freshness re-check). If a credible outlet confirms a tether or crane, qualify the hop and roll lines and the first post line, or hold the post.",
+   "Never use: \"FLYING car\", \"sticks to WALLS\", \"Official\", \"Tesla x Archie & Anie\", \"launched\", \"released\" (titles, captions, comments)."
   ]
  }
 }

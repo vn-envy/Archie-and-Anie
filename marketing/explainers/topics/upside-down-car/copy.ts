@@ -108,11 +108,11 @@ export const COPY: Record<string, BeatC> = {
     chip: CHIP.nd, src: 'N2; research notes',
     items: [{ id: 'nm', text: 'MASS: NOT DISCLOSED' }, { id: 'np', text: 'TANK PRESSURE: NOT DISCLOSED' }, { id: 'nf', text: 'FLIGHT TIME: NOT DISCLOSED' }, { id: 'nr', text: 'REFILL TIME: NOT DISCLOSED' }],
   },
-  /* Ch 7 · Recap (5 lines), then the notice */
+  /* Ch 7 · Recap (5 lines, each reopening its part), then the notice */
   'r-fans': { text: 'Fans pull air from under the car. The air outside pins it to the wall.', src: 'N5; physics' },
   'r-wings': { text: 'Wings need speed. Fans work standing still.', src: 'R5, P2' },
   'r-gas': { text: 'Squeezed gas rushing out of nozzles pushes the car. No flame.', src: 'R1, T6' },
-  'r-seconds': { text: 'Cold gas runs out in seconds: hops, not flights.', src: 'C1' },
+  'r-seconds': { text: 'Cold gas runs out in seconds: hops, not flights.', src: 'C1', items: [{ id: 'gas', text: 'GAS', until: 'beat' }] },
   'r-claims': { text: "Every number here is Tesla's claim until someone independent tests it.", src: 'brief section 7.6' },
   notice: {
     text: 'Independent explainer. Not affiliated with, sponsored or endorsed by Tesla, Inc.',
