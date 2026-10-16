@@ -42,7 +42,9 @@ export function ramp(role: Role | string, state: State | string = 'normal'): Tok
     detail: lit ? common.activeMark : detail, mark: detail, plate: base.face, card: base.card, active, accent,
     none: 'none', white: common.white, ink: common.ink,
     hot: acc ? detail : common.hot, go: acc ? detail : common.go, gold: common.gold, goldEdge: common.goldEdge,
-    live: detail, rest: base.shade, body: PAL.mode === 'dark' ? base.shade : base.detail, glint: PAL.mode === 'dark' ? base.stroke : base.face, surface: PAGE.surface, bg: PAGE.bg, text: PAGE.ink, muted: PAGE.muted,
+    // a solid body (a planet): a light tone on a light page (like the slab), the shade tone on a dark page; its
+    // highlight is drawn as a soft gradient of `glint`
+    live: detail, rest: base.shade, body: base.shade, glint: PAL.mode === 'dark' ? base.stroke : base.face, surface: PAGE.surface, bg: PAGE.bg, text: PAGE.ink, muted: PAGE.muted,
   };
   cache.set(key, t);
   return t;
@@ -61,6 +63,12 @@ export function luminance(h: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 export function contrast(a: string, b: string) { const x = luminance(a), y = luminance(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+/** the colour of a role's meaning-carrying mark drawn ON a given colour: its live colour when that keeps 3:1 against
+ *  the colour beneath (WCAG 1.4.11), else the first of its stroke / card / the page ink that does */
+export function markOn(role: Role | string, on: string, min = 3) {
+  const r = ramp(role), cands = [r.detail, r.stroke, r.card, r.accent, PAGE.ink, PAGE.bg];
+  return cands.find(c => c && c.startsWith('#') && contrast(c, on) >= min) || cands.reduce((a, b) => (contrast(b, on) > contrast(a, on) ? b : a));
+}
 /** text in an accent colour falls back to ink where the accent would read below WCAG AA (4.5:1) on its plate */
 export function textOn(fg: string, bg: string, min = 4.5) { return contrast(fg, bg) >= min ? fg : PAGE.ink; }
 export function mixHex(a: string, b: string, k: number) {
