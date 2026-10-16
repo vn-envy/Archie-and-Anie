@@ -1,5 +1,5 @@
 // node tools/qa.mjs <run dir>                 full QA of a made run (both cuts): timelines, every rendered frame, the MP4s
-// node tools/qa.mjs --static <slug> [--palette p] [--cut long|short|x]   static QA: no frames needed (selftest, writing)
+// node tools/qa.mjs --static <slug> [--palette p] [--cut long|short|x] [--current]   static QA: no frames needed (selftest, writing)
 // Exits 1 if any check fails. Writes qa.json and qa.txt into the run dir (full mode).
 //
 // Fails on: text outside the platform safe area; text overlapping text; a caption over a declared moving part; caption
@@ -18,6 +18,15 @@
 // caption leader's end dot within 16 px of a chip or tag (port-clear: it reads as the leader running into it); any
 // text over a keep-clear box (a force arrow's head, K.keepClear); a label, plate or note arriving while a beat's action
 // runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things.
+//
+// QA versions and published topics: QA_VERSION (below) counts the rule sets; QA_SINCE names the version that added each
+// newer check. make.mjs records the version a run was made under (run.json qaVersion) and ledger.mjs add records it on
+// the day (ledger.json qaVersion; a day recorded before versions were kept is v1). A PUBLISHED topic is checked against
+// the version it shipped with: a check added after it still runs and is printed (HELD), but it does not fail that
+// topic, and the topic is never re-rendered to pass it (its MP4s went out as they are). Any NEW render (make.mjs, a new
+// day or a narrated cut of an old topic) is held to the current version. qa.mjs --static and the selftest (--all) hold
+// a published topic to its day's version; qa.mjs <run dir> holds a run to the version in its run.json, or, for a run
+// made before versions were kept, to the version of the published day it is (same date and slug).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -27,6 +36,7 @@ import { loudness, audioStats, BED_LIMITS, LOUD, LOUD_VOICE, VOICE_MIX } from '.
 import { indicFonts, scriptOf } from './fonts.mjs';
 import { decodeClip, tailQuiet, headQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
 import { parseSubs, cuesOf } from './subs.mjs';
+import { readLedger } from './pick-palettes.mjs';
 
 export const LIMITS = WINDOWS;
 /** the min-size floor for Indic text, as a multiple of the frame's minText */
@@ -76,11 +86,44 @@ export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.m
  *  U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215); mono text also draws → and ≈ as paths */
 const okGlyph = (c, mono) => { const u = c.codePointAt(0); return u <= 0xff || u === 0x131 || (u >= 0x152 && u <= 0x153) || u === 0x2bb || u === 0x2bc || u === 0x2c6 || u === 0x2da || u === 0x2dc || (u >= 0x2000 && u <= 0x206f) || u === 0x20ac || u === 0x2122 || u === 0x2191 || u === 0x2193 || u === 0x2212 || u === 0x2215 || (mono && (u === 0x2192 || u === 0x2248)); };
 
-class Report {
-  constructor(name) { this.name = name; this.checks = []; }
+/** THE QA version. Bump it, and say what it added in QA_HISTORY and QA_SINCE, whenever a check is added or made
+ *  stricter in a way an earlier, published day could fail */
+export const QA_VERSION = 2;
+export const QA_HISTORY = {
+  1: 'the rules the first published day (2026-10-16, upside-down-car) shipped with: pacing, layout, contrast, files, leader-crosses-text, port-clear, label-on-mark, item-during-action',
+  2: 'leaders that reach their plates (leader-reaches-text), real leaders (leader-length: no stub under 30 px, no anchor hidden under its own plate), no 9:16 caption anchor or labelled part under the platform UI (subject-in-ui)',
+};
+/** the version that added each check; a check not listed has been there since v1 */
+export const QA_SINCE = { 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2 };
+/** the published day of a topic (ledger.json), or null; its qaVersion (v1 when the day predates versions) */
+export function publishedDay(slug, ledger = readLedger()) {
+  const d = (ledger.days || []).find(x => x.slug === slug);
+  return d ? { ...d, qaVersion: Number.isInteger(d.qaVersion) ? d.qaVersion : 1 } : null;
+}
+/** the QA version a run is held to: its run.json's, else (a run made before versions were kept) the version of the
+ *  published day it is (same date and slug), else the current one */
+export function runVersion(meta, ledger = readLedger()) {
+  if (meta && Number.isInteger(meta.qaVersion)) return meta.qaVersion;
+  const d = meta && publishedDay(meta.slug, ledger);
+  return d && d.date === meta.date ? d.qaVersion : QA_VERSION;
+}
+
+export class Report {
+  constructor(name) { this.name = name; this.checks = []; this.version = QA_VERSION; }
   check(id, ok, detail = '', n = 0) { this.checks.push({ id, ok: !!ok, detail, n }); return ok; }
-  get failures() { return this.checks.filter(c => !c.ok); }
-  text() { return [`${this.name}: ${this.failures.length ? this.failures.length + ' FAILED' : 'all passed'} (${this.checks.length} checks)`, ...this.checks.map(c => `  ${c.ok ? 'ok  ' : 'FAIL'} ${c.id}${c.detail ? ': ' + c.detail : ''}`)].join('\n'); }
+  /** hold this report to an older QA version (a published topic's): a failing check added after it is kept and
+   *  printed as HELD, never a failure; why: the reason printed with it */
+  holdTo(version, why = '') {
+    this.version = version; this.why = why;
+    this.checks.forEach(c => { if (!c.ok && (QA_SINCE[c.id] || 1) > version) c.held = QA_SINCE[c.id]; });
+    return this;
+  }
+  get failures() { return this.checks.filter(c => !c.ok && !c.held); }
+  get held() { return this.checks.filter(c => c.held); }
+  text() {
+    const h = this.held.length ? `, ${this.held.length} HELD (newer than QA v${this.version}${this.why ? ': ' + this.why : ''})` : '';
+    return [`${this.name}: ${this.failures.length ? this.failures.length + ' FAILED' : 'all passed'} (${this.checks.length} checks${h})`, ...this.checks.map(c => `  ${c.held ? 'HELD' : c.ok ? 'ok  ' : 'FAIL'} ${c.id}${c.held ? ` (a QA v${c.held} check)` : ''}${c.detail ? ': ' + c.detail : ''}`)].join('\n');
+  }
 }
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
@@ -497,11 +540,15 @@ export async function runQA(run) {
     }
   } finally { await b.close(); }
   if (cuts.includes('long') && cuts.includes('short')) reports.push(crossQA(readJSON(path.join(run, 'long', 'timeline.json')), readJSON(path.join(run, 'short', 'timeline.json'))));
+  // a run is held to the QA version it was made under (a published day's run made before versions were kept: its day's)
+  const version = runVersion(meta);
+  if (version < QA_VERSION) reports.forEach(r => r.holdTo(version, `the run of ${meta.slug} ${meta.date}`));
   const txt = reports.map(r => r.text()).join('\n\n');
-  const fails = reports.reduce((n, r) => n + r.failures.length, 0);
-  fs.writeFileSync(path.join(run, 'qa.txt'), txt + `\n\n${fails ? fails + ' check(s) FAILED' : 'QA GREEN'}\n`);
-  writeJSON(path.join(run, 'qa.json'), { ok: !fails, failures: fails, meta, reports: reports.map(r => ({ name: r.name, checks: r.checks })) });
-  return { ok: !fails, failures: fails, text: txt, reports };
+  const fails = reports.reduce((n, r) => n + r.failures.length, 0), held = reports.reduce((n, r) => n + r.held.length, 0);
+  const vline = version < QA_VERSION ? `held to QA v${version} (current v${QA_VERSION}): ${held} newer check(s) HELD, not failed` : `QA v${version}`;
+  fs.writeFileSync(path.join(run, 'qa.txt'), txt + `\n\n${vline}\n${fails ? fails + ' check(s) FAILED' : 'QA GREEN'}\n`);
+  writeJSON(path.join(run, 'qa.json'), { ok: !fails, failures: fails, qaVersion: version, held, meta, reports: reports.map(r => ({ name: r.name, checks: r.checks })) });
+  return { ok: !fails, failures: fails, held, qaVersion: version, text: txt, reports };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -509,13 +556,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (a.static) {
     const slug = a.static === true ? a._[0] : a.static, cuts = a.cut ? [a.cut] : ['long', 'short'];
     await buildScene(slug);
+    // a published topic is held to the QA version its day shipped with (--current: hold it to today's rules)
+    const pub = a.current ? null : publishedDay(slug), hold = R => (pub && pub.qaVersion < QA_VERSION ? R.holdTo(pub.qaVersion, `published ${pub.date}`) : R);
+    if (pub && pub.qaVersion < QA_VERSION) log(`${slug} was published on ${pub.date} under QA v${pub.qaVersion}: checks added since are run and printed as HELD, not failed (--current fails them)`);
     const b = await chromium(); let fails = 0; const infos = {};
-    try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); infos[cut] = info; const R = await staticQA(p, info, cut); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
-    if (infos.long && infos.short) { const R = crossQA(infos.long, infos.short); log(R.text()); fails += R.failures.length; }
+    try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); infos[cut] = info; const R = hold(await staticQA(p, info, cut)); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
+    if (infos.long && infos.short) { const R = hold(crossQA(infos.long, infos.short)); log(R.text()); fails += R.failures.length; }
     process.exit(fails ? 1 : 0);
   }
   if (!a._[0]) { console.error('usage: node tools/qa.mjs <run dir> | --static <slug>'); process.exit(2); }
   const r = await runQA(path.resolve(a._[0]));
-  log(r.text); log(r.ok ? 'QA GREEN' : `${r.failures} check(s) FAILED`);
+  log(r.text); if (r.qaVersion < QA_VERSION) log(`held to QA v${r.qaVersion} (current v${QA_VERSION}): ${r.held} newer check(s) HELD, not failed`); log(r.ok ? 'QA GREEN' : `${r.failures} check(s) FAILED`);
   process.exit(r.ok ? 0 : 1);
 }

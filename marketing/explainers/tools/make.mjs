@@ -23,7 +23,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, KIT, windowsFor, paletteNeeds, COLOUR_PALETTES } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, runQA, crossQA } from './qa.mjs';
+import { staticQA, runQA, crossQA, QA_VERSION, publishedDay } from './qa.mjs';
 import { renderCut } from './frames.mjs';
 import { mixCut } from './mix.mjs';
 import { encodeCut } from './encode.mjs';
@@ -49,6 +49,9 @@ export async function make(slug, o) {
   if (!only && pal.long === pal.short && !needs.needsColour) throw new Error('use two different palettes for the two cuts (tools/pick-palettes.mjs picks them)');
   fs.mkdirSync(run, { recursive: true });
   const topic = readJSON(path.join(sceneDir(slug), 'topic.json'));
+  // a new render is held to today's QA (QA_VERSION), a published topic's too: its published files stand as they shipped
+  const pub = publishedDay(slug);
+  if (pub && !lang) log(`[make] ! ${slug} was published on ${pub.date} (QA v${pub.qaVersion}); this is a NEW render, held to QA v${QA_VERSION}, and never replaces the published files or the ledger day`);
   // the paperwork first (sources, trend, post copy, imports): a video without its sources is not deliverable
   const paper = topicProblems(sceneDir(slug));
   if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
@@ -103,7 +106,7 @@ export async function make(slug, o) {
   for (const cut of all) await step(`encode-${cut}`, () => { const r = encodeCut(path.join(run, cut), cut); files[cut] = r.file; durations[cut] = +r.probe.duration.toFixed(2); loud[cut] = { mix: loud[cut], mp4: r.loud }; if (!o.keep) fs.rmSync(path.join(run, cut, 'video.mp4'), { force: true }); });
   for (const cut of all) await step(`subs-${cut}`, () => { const r = writeSubs(path.join(run, cut), cut); files[cut + '-srt'] = r.srt; files[cut + '-vtt'] = r.vtt; });
   for (const cut of all) await step(`sheet-${cut}`, async () => { const r = await buildSheet(path.join(run, cut), cut, { noBuild: true }); files[cut + '-sheet'] = r.file; });
-  const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, ...(needs.needsColour ? { paletteRule: 'needs-colour' } : {}), durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T,
+  const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, ...(needs.needsColour ? { paletteRule: 'needs-colour' } : {}), qaVersion: QA_VERSION, durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T,
     ...(lang ? { lang, dry, voice: Object.fromEntries(Object.entries(voice).filter(([c]) => all.includes(c)).map(([c, v]) => [c, { sentences: v.items.length, newClips: v.made.length, storedClips: v.reused.length, calls: v.calls, store: path.relative(KIT, v.store) }])) } : {}) };
   // a founder-decided window for this topic (topic.json windows) goes on the record with the run
   const wn = windowsFor(sceneDir(slug), lang).notes; if (Object.keys(wn).length) meta.windows = wn;

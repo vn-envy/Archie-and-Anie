@@ -11,6 +11,8 @@
 //     blank (a real render through Chromium, so a palette that breaks drawing fails here);
 //   - the X trim (cut x, the short minus its xDrop beats): the full static QA;
 //   - the long cut clearly slower than the short (seconds per character >= 1.15x);
+// a published topic (--all) is held to the QA version its day shipped with (ledger.json qaVersion, tools/qa.mjs): a
+// check added since is printed as HELD, not failed;
 // plus the palette picker over 60 simulated days against its rules and the ledger, and the voice step against the local
 // MOCK Sarvam server (tools/voice-selftest.mjs: text checks, every request parameter, the cache, error.code handling,
 // the key, the clip store, translation engines, approval, Indic fonts, narration-first timing). --voice runs only that.
@@ -19,7 +21,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, log, today, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, layoutQA, crossQA } from './qa.mjs';
+import { staticQA, layoutQA, crossQA, publishedDay, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
 import { pick, checkHistory, readLedger } from './pick-palettes.mjs';
 import { topicProblems } from './rules.mjs';
 import { readStamp } from './sync.mjs';
@@ -57,6 +59,12 @@ for (const tp of topics) {
   // the paperwork: >= 3 real sources, the trend (daily topics), real post copy, imports from the kit only
   const paper = topicProblems(tp.dir);
   ok(!paper.length, `${tp.slug}: topic paperwork (sources, trend, post copy, kit-only imports)${paper.length ? ': ' + paper.join('; ') : ''}`);
+  // a published topic (--all) is held to the QA version its day shipped with (ledger.json qaVersion): checks added
+  // since run and are printed as HELD, never failed; its published MP4s are not re-rendered to pass them
+  const pub = publishedDay(tp.slug, ledger), old = pub && pub.qaVersion < QA_VERSION;
+  const hold = R => (old ? R.holdTo(pub.qaVersion, `published ${pub.date}`) : R);
+  if (old) log(`     ${tp.slug}: published ${pub.date} under QA v${pub.qaVersion} (current v${QA_VERSION}): newer checks are HELD, not failed`);
+  let heldN = 0;
   const browser = await chromium(), cutInfo = {};
   try {
     for (const cut of ['long', 'short']) {
@@ -64,13 +72,13 @@ for (const tp of topics) {
         const [p, info] = await openPage(browser, tp.slug, cut, pal);
         if (pal === 'colour-light') {
           cutInfo[cut] = info;
-          const R = await staticQA(p, info, cut); R.failures.forEach(f => fails.push(`${tp.slug} ${cut} ${pal}: ${f.id}: ${f.detail}`)); log(R.text());
+          const R = hold(await staticQA(p, info, cut)); heldN += R.held.length; R.failures.forEach(f => fails.push(`${tp.slug} ${cut} ${pal}: ${f.id}: ${f.detail}`)); log(R.text());
           const W = windowsFor(tp.dir);
           ok(JSON.stringify(info.target) === JSON.stringify(W[cut]), `${tp.slug} ${cut}: the kit's window ${JSON.stringify(info.target)} is the tools' ${JSON.stringify(W[cut])}${W.notes[cut] ? ` (${W.notes[cut]})` : ''}`);
         }
         else if (!a.quick) {
           const times = info.events.filter((e, i) => i % 3 === 0).map(e => +((e.at + e.until) / 2).toFixed(2));
-          const R = await layoutQA(p, info, times, `${tp.slug} ${cut} ${pal} layout`);
+          const R = hold(await layoutQA(p, info, times, `${tp.slug} ${cut} ${pal} layout`)); heldN += R.held.length;
           R.failures.forEach(f => fails.push(`${R.name}: ${f.id}: ${f.detail}`));
           log(`${R.failures.length ? 'FAIL' : 'ok  '} ${R.name}: ${times.length} moments${R.failures.length ? ' ' + R.failures.map(f => f.id + ' ' + f.detail).join('; ') : ''}`);
         }
@@ -85,12 +93,13 @@ for (const tp of topics) {
       }
       log(`ok   ${tp.slug} ${cut}: ${palettes.length} palettes rendered`);
     }
-    const X = crossQA(cutInfo.long, cutInfo.short); X.failures.forEach(f => fails.push(`${tp.slug}: ${f.id}: ${f.detail}`)); log(X.text());
+    const X = hold(crossQA(cutInfo.long, cutInfo.short)); X.failures.forEach(f => fails.push(`${tp.slug}: ${f.id}: ${f.detail}`)); log(X.text());
     // the X trim (the short cut minus its xDrop beats) must pass the same static QA, so the day it is needed it works
     const [px, ix] = await openPage(browser, tp.slug, 'x', 'colour-light');
-    if (ix.xDrop?.length) { const R = await staticQA(px, ix, 'x'); R.failures.forEach(f => fails.push(`${tp.slug} x: ${f.id}: ${f.detail}`)); log(R.text()); }
+    if (ix.xDrop?.length) { const R = hold(await staticQA(px, ix, 'x')); heldN += R.held.length; R.failures.forEach(f => fails.push(`${tp.slug} x: ${f.id}: ${f.detail}`)); log(R.text()); }
     await px.close();
   } finally { await browser.close(); }
+  if (heldN) log(`WARN ${tp.slug}: ${heldN} check(s) newer than its QA v${pub.qaVersion} HELD (published ${pub.date}; a new render of it must pass them)`);
   log(`     ${tp.slug}: ${((Date.now() - b0) / 1000).toFixed(0)} s`);
 }
 
@@ -113,6 +122,13 @@ const badC = checkHistory(LC), colourOk = LC.days.filter(e => e.paletteRule).eve
 ok(!badC.length && colourOk, `palette picker: 60 days with a colour-only topic every fifth day keep the rules${badC.length ? ': ' + badC.slice(0, 3).join('; ') : ''}${colourOk ? '' : ' (a colour-only day got a mono or accent palette)'}`);
 const realBad = checkHistory(readLedger());
 ok(!realBad.length, `ledger.json keeps the rules${realBad.length ? ': ' + realBad.join('; ') : ''}`);
+// the published-topic rule: every day records the QA version it shipped with, and a report held to an older version
+// keeps a newer check's failure as HELD (not a failure) while an older check still fails
+const noVer = ledger.days.filter(d => !Number.isInteger(d.qaVersion) || d.qaVersion < 1 || d.qaVersion > QA_VERSION);
+ok(!noVer.length, `ledger.json: every published day records its QA version (1-${QA_VERSION})${noVer.length ? ': missing or out of range on ' + noVer.map(d => d.date + ' ' + d.slug).join(', ') : ''}`);
+const newer = Object.keys(QA_SINCE).find(k => QA_SINCE[k] === QA_VERSION), HR = new Report('hold');
+HR.check('overlap', false, 'a v1 check'); if (newer) HR.check(newer, false, `a v${QA_VERSION} check`); HR.check('contrast', true); HR.holdTo(QA_VERSION - 1, 'test');
+ok(HR.failures.length === 1 && HR.failures[0].id === 'overlap' && HR.held.length === (newer ? 1 : 0), `QA versions: a topic held to QA v${QA_VERSION - 1} keeps a v${QA_VERSION} check (${newer || 'none'}) as HELD and still fails a v1 one`);
 
 const secs = (Date.now() - t0) / 1000;
 log(`\nselftest: ${fails.length ? fails.length + ' FAILED' : 'all passed'} in ${secs.toFixed(0)} s`);

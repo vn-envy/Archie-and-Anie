@@ -260,7 +260,8 @@ of its energy at 20-120 Hz or an RMS range (p5-p95) under 6 dB.
 
 `tools/sync.mjs` (step 0: the ledger and topics of earlier days from every branch), `tools/timeline.mjs` (times
 without rendering), `tools/stills.mjs` (PNG stills: `--times`, `--beats`, `--every` with `--from` / `--to` in seconds
-or m:ss), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts and long-slower-than-short),
+or m:ss), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts and long-slower-than-short; a published
+topic is held to its day's QA version, `--current` to today's),
 `tools/rules.mjs` (the topic paperwork: sources, trend, post copy, kit-only imports), `tools/make.mjs` (everything),
 `tools/post.mjs` (the copy; `--check` checks a hand-edited post.md as written; optional `post` fields for a topic
 that names a brand: `disclaimer` (description, suggested pinned comment, every vertical caption), `disclaimerShort`
@@ -269,3 +270,15 @@ language prints its translated copy and keeps the English legal line beside it),
 smaller copy of a delivered MP4), `tools/subs.mjs` (SRT/VTT of a cut), `tools/voice.mjs` (the narrated languages),
 `tools/identity.mjs` (dump and compare timeline + frame hashes between two kit versions), `tools/selftest.mjs`
 (`--voice`: only the voice step, against the mock). See `DAILY.md` for the full day.
+
+**QA versions and published topics.** `tools/qa.mjs` `QA_VERSION` counts the QA rule sets (`QA_HISTORY` says what
+each added, `QA_SINCE` which version added each newer check). `make.mjs` records the version a run is made under in
+`run.json` and `ledger.mjs add` records it on the day (`ledger.json` `qaVersion`). A published topic is checked against
+the version it shipped with: a check added later still runs and is printed as HELD, but does not fail it, and the
+topic is never re-rendered to pass it (its files went out as they are; the kit has moved on since, so a re-render
+would not even be the same picture: upside-down-car's Short would now run 2:17.1, not the 2:18.9 that shipped, after
+the kit's shorter Short tail). The 2026-10-16 day (upside-down-car) shipped under v1 and holds v2's leader
+checks (a `gap` hairline, the `pressure` caption's 22 px leader, the 9:16 `copv9` tank label); northern-lights
+(2026-10-17) shipped under v2. Any new render, a new day or a narrated cut of an old topic, meets the current version.
+Add a check that an earlier day could fail: bump `QA_VERSION`, list the check in `QA_SINCE` and say what it adds in
+`QA_HISTORY`.

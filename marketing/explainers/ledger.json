@@ -1,6 +1,6 @@
 {
  "version": 1,
- "about": "One entry per published day (the examples are not days). tools/pick-palettes.mjs reads it to choose today's palettes: the two cuts differ, no palette appears two days running, and a mono palette (mono-light or mono-dark) appears on at least two days in every seven. A topic (slug, or the same subject under another slug) never repeats: check this list first. Add a day with tools/ledger.mjs add --run out/<date>-<slug>.",
+ "about": "One entry per published day (the examples are not days). tools/pick-palettes.mjs reads it to choose today's palettes: the two cuts differ, no palette appears two days running, and a mono palette (mono-light or mono-dark) appears on at least two days in every seven. A topic (slug, or the same subject under another slug) never repeats: check this list first. qaVersion is the QA version the day shipped with (tools/qa.mjs QA_VERSION): a published topic is checked against it, never re-rendered to pass a newer rule. Add a day with tools/ledger.mjs add --run out/<date>-<slug>.",
  "days": [
   {
    "date": "2026-10-16",
@@ -21,6 +21,7 @@
     "short-sheet": "upside-down-car-vertical-9x16-sheet.jpg"
    },
    "qa": "green",
+   "qaVersion": 1,
    "sources": [
     "Tesla posts on X (15-16 Oct 2026) <https://x.com/Tesla/status/2110905588402295283>",
     "Reuters, Tesla's new Roadster turns in air with SpaceX thrusters (16 Oct 2026) <https://www.investing.com/news/stock-market-news/tesla-set-to-unveil-next-generation-roadster-sports-ev-after-years-of-delay-4951021>",
@@ -61,6 +62,7 @@
     "short-sheet": "northern-lights-vertical-9x16-sheet.jpg"
    },
    "qa": "green",
+   "qaVersion": 2,
    "sources": [
     "NOAA Space Weather Prediction Center, Aurora <https://www.spaceweather.gov/phenomena/aurora>",
     "NOAA Space Weather Prediction Center, Coronal Mass Ejections <https://www.spaceweather.gov/phenomena/coronal-mass-ejections>",

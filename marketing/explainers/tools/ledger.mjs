@@ -2,7 +2,8 @@
 // node tools/ledger.mjs list                             the published days
 // node tools/ledger.mjs seen "<topic words>"             has a topic like this been done? (the ledger and the examples)
 // The ledger (marketing/explainers/ledger.json) is the memory of the daily session: date, slug, topic, the palette of
-// each cut and the sources. The palette picker reads it; the topic must never repeat.
+// each cut, the sources and the QA version the day shipped with (qaVersion: tools/qa.mjs holds a published topic to it).
+// The palette picker reads it; the topic must never repeat.
 import fs from 'node:fs';
 import path from 'node:path';
 import { args, KIT, readJSON, log, allTopics, sceneDir } from './lib.mjs';
@@ -19,9 +20,10 @@ export function addDay(run) {
   const paper = topicProblems(sceneDir(meta.slug));
   if (paper.length) throw new Error(`the topic is not ready to record: ${paper.join('; ')}`);
   if (meta.qa !== 'green') throw new Error(`run ${meta.slug} is not QA green (${meta.qa}): record only what was delivered`);
+  if (!Number.isInteger(meta.qaVersion)) throw new Error(`run ${meta.slug} has no qaVersion in run.json (made by an older make.mjs): re-make it, so the day records the QA it shipped under`);
   if (L.days.some(d => d.date === meta.date)) throw new Error(`the ledger already has ${meta.date}`);
   if (L.days.some(d => d.slug === meta.slug)) throw new Error(`topic ${meta.slug} was already published`);
-  const entry = { date: meta.date, slug: meta.slug, topic: meta.topic, palettes: meta.palettes, ...(meta.paletteRule ? { paletteRule: meta.paletteRule } : {}), durations: meta.durations, files: Object.fromEntries(Object.entries(meta.files || {}).map(([k, v]) => [k, path.basename(v)])), qa: meta.qa, sources: meta.sources, ...(meta.windows ? { windows: meta.windows } : {}) };
+  const entry = { date: meta.date, slug: meta.slug, topic: meta.topic, palettes: meta.palettes, ...(meta.paletteRule ? { paletteRule: meta.paletteRule } : {}), durations: meta.durations, files: Object.fromEntries(Object.entries(meta.files || {}).map(([k, v]) => [k, path.basename(v)])), qa: meta.qa, qaVersion: meta.qaVersion, sources: meta.sources, ...(meta.windows ? { windows: meta.windows } : {}) };
   L.days.push(entry); L.days.sort((a, b) => a.date.localeCompare(b.date));
   const bad = checkHistory(L);
   if (bad.length) throw new Error('the ledger would break its rules: ' + bad.join('; '));
