@@ -195,7 +195,56 @@ rise under it and fade; keep subjects, labels and captions in the world region b
 
 Fonts (OFL, `fonts/` with their licences): Instrument Serif (headlines), IBM Plex Mono (labels, quantities), Inter
 (captions). The subsets are latin: `→` and `≈` are drawn as paths in mono text only; QA fails on any other glyph
-outside the subset.
+outside the subset. Narrated languages add Noto Sans Devanagari, Bengali and Telugu (400, each its script subset plus
+its own Latin subset; 49, 43 and 35 KB): Indic captions are set at 14.5 caption units (45 px on 9:16, 38 px on 16:9;
+their vowel signs, nukta and halant conjuncts are the smallest marks on screen) with a 1.65 em line pitch, QA holds
+Indic text to 1.3 x the frame's minimum size, an Indic headline's payoff word is set in colour (no italics exist; in
+mono palettes a heavier stroke), and labels, chips and quantities stay English.
+
+## Voice: narrated languages (Hindi first)
+
+A cut can be rendered **narrated** in hi, bn or te: `window.load({cut, palette, lang, voice})`, where `voice` is the
+narration `tools/voice.mjs` builds from STORED clips (`{lang, title, headline, beats: {id: {text, sentences: [{text,
+dur, hash}]}}}`); the page never calls anything. A beat's `say` is what the narrator reads: in v1 it is the caption
+itself (the default), so each spoken sentence is a caption sentence.
+
+- **Timing, narration first** (`timeline.ts`): the caption's first sentence appears with its voice; each next one
+  after the previous clip and a pause (`VOICE_PACE`: 0.35 s short, 0.45 s long), never within 0.7 s of another text;
+  onsets sit on frames. `readEnd` = max(the caption's reading time as if typed, each sentence's reading time from its
+  own onset, the voice's end + a tail pad of 0.6 / 0.8 s), then the beat's `extra` and the fit's breathing room on top,
+  so a voice-bound beat grows like any other. Labels wait for the last sentence. With voice off, every number is as
+  before (`tools/identity.mjs` proves timelines and frames byte-identical).
+- **Captions**: no typewriter under speech; each sentence starts on its own line(s), wrapped balanced (a clause break
+  when both halves fit: after a comma, colon or semicolon, or in Hindi before a conjunction that opens a clause,
+  और या लेकिन कि तो जब), in a plate laid out for all of them, so nothing reflows. Hindi lines break between units
+  (`text.ts` `lineUnits`): a postposition, particle or auxiliary (का की के को ने से में पर तक ही भी है था) or a
+  compound verb's light verb (किया दिया लिया गया रहा सकता) never starts a line, and a genitive, a conjunction or एक
+  never ends one, so "कार के नीचे", "सीधा किया" and "एक छलांग" stay whole. A plate's height is set by the topic's
+  layout as much as by the words: keep each Indic sentence to the lines its English needs (QA's overlap check fails
+  a plate that grows into a chip). Wherever typing remains (English, a
+  captions-only render, payloads) it counts grapheme clusters (`graphemes()`, Intl.Segmenter), never UTF-16 units.
+- **Sound**: no tick cue under speech; the bed ducks to `VOICE_DUCK` (about -8 dB) under each sentence; the mix
+  (`tools/mix.mjs`) puts each clip at -20 LUFS on its onset, the cues and the bed 9 LU under the voice, then -15 LUFS.
+- **The voice, as the real spike measured it** (16 Oct 2026, `docs/strategy/indic-voiceovers-spike-2026-10-16.md` on
+  the strategy branch): bulbul:v3, speaker shubh, pace 0.9, temperature 0.6, 48 kHz WAV, every parameter sent, no
+  pitch or loudness (`voice-lib.mjs` `TTS`). Each take is trimmed of its own silence and gets the kit's lead-in and
+  tail (20 ms and 150 ms, padded where the take had less: v4 Flash starts speaking in its first 10 ms); durations
+  are decoded samples, never the Ogg container's (6.5 ms long). The same request never gives the same audio, so the
+  stored clip is the source of truth. What the voice is given: the glossary's spoken forms, then the kit's
+  per-language dictionary `pronunciation.json` (Telugu's dropped "g", "Skirts", units). Translation: the session
+  writes it with the glossary (engine `file`) or Mayura does; never Sarvam-Translate caption by caption (science
+  errors in all three languages). The mock (`tools/sarvam-mock.mjs`) speaks at the measured rates (hi shubh 15.4
+  code points a second at pace 0.9), so a dry run is timed like a real one.
+- **Windows per language** (`pacing.ts` `LANG_WINDOWS` = `tools/lib.mjs`): short 2:00-2:55, long 4:40-5:35, X 2:20.
+  A founder's topic window (`topic.json` `windows`) is a decision about the topic's cut and holds for every language
+  of that topic (`windowOf(cut, lang)` in the page, `windowsFor(topic, lang)` in the tools).
+- **Headlines**: the world's title and, when the cut has one, its own title-card headline (`CutSpec.headline`, the
+  short cut's hook) are on screen, so both come from the translation (`title`, `headlines.<cut>`); a narrated load
+  refuses a cut whose headline has no translation, and the approval covers both.
+
+The tools: `tools/voice.mjs` (translate, review, approve, synth, status), `tools/voice-lib.mjs` (the Sarvam client,
+the checks, the clip store), `tools/sarvam-mock.mjs` (the local mock), `tools/fonts.mjs` (character maps and HarfBuzz
+shaping), `tools/subs.mjs` (SRT/VTT), and `make.mjs --lang hi [--dry]`. DAILY.md section 10 is the procedure.
 
 ## Sound
 
@@ -215,5 +264,8 @@ or m:ss), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts and lo
 `tools/rules.mjs` (the topic paperwork: sources, trend, post copy, kit-only imports), `tools/make.mjs` (everything),
 `tools/post.mjs` (the copy; `--check` checks a hand-edited post.md as written; optional `post` fields for a topic
 that names a brand: `disclaimer` (description, suggested pinned comment, every vertical caption), `disclaimerShort`
-(the X post), `pinned`, `sourcesLine` (the sources by publisher), `hashtagsX`, `youtubeTitleAlt`, `notes`), `tools/encode.mjs --shrink` (a smaller
-copy of a delivered MP4), `tools/selftest.mjs`. See `DAILY.md` for the full day.
+(the X post), `pinned`, `sourcesLine` (the sources by publisher), `hashtagsX`, `youtubeTitleAlt`, `notes`; a narrated
+language prints its translated copy and keeps the English legal line beside it), `tools/encode.mjs --shrink` (a
+smaller copy of a delivered MP4), `tools/subs.mjs` (SRT/VTT of a cut), `tools/voice.mjs` (the narrated languages),
+`tools/identity.mjs` (dump and compare timeline + frame hashes between two kit versions), `tools/selftest.mjs`
+(`--voice`: only the voice step, against the mock). See `DAILY.md` for the full day.

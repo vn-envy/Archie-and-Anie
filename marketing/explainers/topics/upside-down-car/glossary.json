@@ -1,0 +1,40 @@
+{
+ "note": "Every term of this topic with its approved form per language (text: on screen; spoken: what the voice is given, when it differs; stems: what the post-check matches, so suffixes may follow). Units, symbols and abbreviations stay in Latin script inside Indic text (kN, g, %, COPV, F1); loanwords readers know are written in the script (थ्रस्टर, सक्शन, कोल्ड-गैस, कंप्रेस्ड): Sarvam says romanised Indic degrades the voice, and these are the terms readers see in English. Units follow a number (unit: true). Hindi: written by the session that made the Hindi short, for the founder's sign-off (review.md). Bengali and Telugu: null until their native reviewers fill them (the checks skip a null language).",
+ "terms": [
+  { "en": "Tesla", "match": ["Tesla", "Tesla's"], "hi": { "text": "टेस्ला", "stems": ["टेस्ला"], "note": "the company, named only as reference and in attributions" }, "bn": null, "te": null },
+  { "en": "showed / demonstrated", "match": ["showed", "demonstrated", "unveiled"], "hi": { "text": "दिखाया", "stems": ["दिखा", "प्रदर्शित"], "note": "never launched or released (see never)" }, "bn": null, "te": null },
+  { "en": "prototype", "match": ["prototype"], "hi": { "text": "प्रोटोटाइप", "stems": ["प्रोटोटाइप"] }, "bn": null, "te": null },
+  { "en": "curved wall", "match": ["curved wall"], "hi": { "text": "घुमावदार दीवार", "stems": ["घुमावदार दीवार"] }, "bn": null, "te": null },
+  { "en": "upside down", "match": ["upside down"], "hi": { "text": "उल्टा", "stems": ["उल्ट"], "note": "agrees with its noun: उल्टा (the prototype), उल्टी (the car)" }, "bn": null, "te": null },
+  { "en": "thrusters", "match": ["thrusters", "thruster"], "hi": { "text": "थ्रस्टर", "stems": ["थ्रस्टर"] }, "bn": null, "te": null },
+  { "en": "cold-gas", "match": ["cold-gas", "cold gas"], "hi": { "text": "कोल्ड-गैस", "stems": ["कोल्ड-गैस", "कोल्ड गैस"], "spoken": "कोल्ड गैस", "note": "in Devanagari, like थ्रस्टर, सक्शन and प्रोटोटाइप (Latin cold-gas in Devanagari text read as a foreign word); the voice reads कोल्ड गैस" }, "bn": null, "te": null },
+  { "en": "squeezed gas", "match": ["squeezed gas", "compressed gas"], "hi": { "text": "कंप्रेस्ड गैस", "stems": ["कंप्रेस्ड गैस"], "note": "the loanword Indian viewers know from CNG; दबाई हुई गैस read as 'pressed-down gas', and दब- stays for pressure (दबाव) only" }, "bn": null, "te": null },
+  { "en": "flame", "match": ["flame"], "hi": { "text": "आग", "stems": ["आग", "लौ"], "note": "आग (fire): लौ reads as a lamp's or a candle's flame" }, "bn": null, "te": null },
+  { "en": "hop", "match": ["hop", "hops", "hopped"], "hi": { "text": "छलांग", "stems": ["छलांग", "उछल"], "note": "our word for what it did; never 'fly' in our own voice" }, "bn": null, "te": null },
+  { "en": "hover", "match": ["hover", "hovered", "hovers"], "hi": { "text": "हवा में ठहरना", "stems": ["हवा में ठहर", "हवा में टिक"], "note": "मँडरा is not used: it means circling or lurking (a vulture)" }, "bn": null, "te": null },
+  { "en": "flight time", "match": ["flight time"], "hi": { "text": "हवा में टिकने का समय", "stems": ["हवा में टिक"], "note": "the time it stays in the air, Tesla's undisclosed figure: उड़ान का समय reads as an airline's flight schedule, and उड़ान is not our word" }, "bn": null, "te": null },
+  { "en": "flights", "match": ["flights"], "hi": { "text": "उड़ानें", "stems": ["उड़ान"], "note": "only in the negation 'hops, not flights', as in the English" }, "bn": null, "te": null },
+  { "en": "wings", "match": ["wings", "wing"], "hi": { "text": "विंग", "stems": ["विंग"], "note": "the aerodynamic wing (पंख would read as a bird's wing)" }, "bn": null, "te": null },
+  { "en": "fans", "match": ["fans", "fan"], "hi": { "text": "पंखे", "stems": ["पंखे", "पंखों", "पंखा"], "note": "not the bare stem पंख, which means a wing or feather" }, "bn": null, "te": null },
+  { "en": "suction", "match": ["suction", "suck"], "hi": { "text": "सक्शन", "stems": ["सक्शन", "हवा बाहर खींच", "हवा खींच"], "note": "the loanword readers know; for the verb 'suck out', हवा (बाहर) खींच: pulling the AIR out, not any pull" }, "bn": null, "te": null },
+  { "en": "pressure", "match": ["pressure"], "hi": { "text": "दबाव", "stems": ["दबाव"] }, "bn": null, "te": null },
+  { "en": "floor", "match": ["floor"], "hi": { "text": "कार के नीचे", "stems": ["कार के नीचे", "फ़्लोर"], "note": "'under the floor' is said कार के नीचे (under the car): in Hinglish फ़्लोर mostly means a storey (ग्राउंड फ़्लोर), and फ़र्श a room's floor" }, "bn": null, "te": null },
+  { "en": "grip", "match": ["grip"], "hi": { "text": "पकड़", "stems": ["पकड़"] }, "bn": null, "te": null },
+  { "en": "weight", "match": ["weight"], "hi": { "text": "वज़न", "stems": ["वज़न", "वजन"] }, "bn": null, "te": null },
+  { "en": "claim", "match": ["claim", "claims"], "hi": { "text": "दावा", "stems": ["दावा", "दावे"], "note": "keeps every number attributed" }, "bn": null, "te": null },
+  { "en": "tonne", "unit": true, "match": ["tonne", "tonnes"], "hi": { "text": "टन", "stems": ["टन"] }, "bn": null, "te": null },
+  { "en": "g (acceleration)", "unit": true, "match": ["g", "Gs"], "hi": { "text": "g", "stems": ["g"], "spoken": "जी-फ़ोर्स", "note": "on screen 2 g, spoken दो जी-फ़ोर्स: a bare जी sounds like the honorific or like 2G (the mobile network); the caption says what it means (वज़न से दूना, twice the weight)" }, "bn": null, "te": null },
+  { "en": "kN", "unit": true, "match": ["kN"], "hi": { "text": "kN", "stems": ["kN"], "spoken": "किलोन्यूटन" }, "bn": null, "te": null },
+  { "en": "%", "unit": true, "match": ["%"], "hi": { "text": "%", "stems": ["%"], "spoken": "परसेंट", "note": "परसेंट, the Shorts register (प्रतिशत is the written one)" }, "bn": null, "te": null },
+  { "en": "km/h", "unit": true, "match": ["km/h"], "hi": { "text": "km/h", "stems": ["km/h"], "spoken": "किलोमीटर प्रति घंटा" }, "bn": null, "te": null },
+  { "en": "m²", "unit": true, "match": ["m²"], "hi": { "text": "m²", "stems": ["m²"], "spoken": "वर्ग मीटर" }, "bn": null, "te": null },
+  { "en": "kg", "unit": true, "match": ["kg"], "hi": { "text": "kg", "stems": ["kg"], "spoken": "किलो" }, "bn": null, "te": null },
+  { "en": "COPV", "match": ["COPV", "COPVs"], "hi": { "text": "COPV", "stems": ["COPV"], "spoken": "सी-ओ-पी-वी", "note": "composite overwrapped pressure vessel: the carbon-wrapped tanks (long cut)" }, "bn": null, "te": null },
+  { "en": "F1", "match": ["F1"], "hi": { "text": "F1", "stems": ["F1"], "spoken": "एफ़-वन" }, "bn": null, "te": null }
+ ],
+ "never": [
+  { "en": "launched / released", "why": "Tesla showed a prototype; nothing was launched or released", "hi": { "stems": ["लॉन्च", "लांच", "रिलीज़", "जारी किय", "जारी की", "जारी कर", "बाज़ार में उतार", "मार्केट में उतार", "पेश किय", "पेश की", "पेश कर"], "note": "matched loosely (glossary never-check): लाँच, लॉंच, लान्च and रिलीज without the nukta are the same words; पेश की is how Hindi auto news says 'launched'" }, "bn": null, "te": null },
+  { "en": "fly (in our own words)", "why": "'fly' only inside a quote attributed to Tesla; our words are hop and hover", "hi": { "words": ["उड़", "उड़ा", "उड़ी", "उड़े", "उड़ता", "उड़ती", "उड़ते", "उड़ना", "उड़ने", "उड़कर", "उड़ सकती", "उड़ सकता"], "stems": ["उड़ान", "उड़ गई", "उड़ गया", "फ़्लाइंग", "फ़्लाई", "फ़्लाइट"], "allow": ["उड़ानें नहीं"], "note": "उड़ान (flight) is allowed only in 'ये छलांगें हैं, उड़ानें नहीं' (hops, not flights), as the English has it, and inside a caption's own allow list (an attributed quote)" }, "bn": null, "te": null },
+  { "en": "sticks to walls", "why": "suction and the air outside hold it; nothing sticks (topic.json post.never: 'sticks to WALLS')", "hi": { "stems": ["चिपक"] }, "bn": null, "te": null }
+ ]
+}

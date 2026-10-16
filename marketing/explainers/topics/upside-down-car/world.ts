@@ -149,23 +149,29 @@ function actWindow(c: Clock, act: Act): [number, number] {
 /** the time of a beat's last scheduled item (or `none`) */
 const lastItemAt = (c: Clock, none: number) => Math.max(none, ...Object.values(c.items).filter(it => !it.carried).map(it => it.at));
 /** the plan for a beat in this cut: the short cut opens on the car already hanging (its first frame is the cover), and
- *  its notice and hold stay where its last beat left the car (they keep that camera: holdCam) */
-const planOf = (c: Clock, cut: string): Plan => {
-  if (cut === 'short' && c.id === 'demo') return { start: 'ceiling' };
-  if (cut === 'short' && (c.id === 'notice' || c.id === 'hold')) return {};
+ *  its notice and hold stay where its last beat left the car (they keep that camera: holdCam). The X trim is the short
+ *  without its xDrop beats, so a NARRATED X trim plans as the short does (a narrated short is over X's 2:20, so its
+ *  trim is made: planned as the long cut, it opened on the parked car and moved the car up out of the notice's held
+ *  camera, the notice's leader pointing at the empty overhang). Voice off, the x cut keeps its plan, byte-identical
+ *  (the English short fits X, so no English X trim is made) */
+const planOf = (c: Clock, cut: string, narrated = false): Plan => {
+  const short = cut === 'short' || (cut === 'x' && narrated);
+  if (short && c.id === 'demo') return { start: 'ceiling' };
+  if (short && (c.id === 'notice' || c.id === 'hold')) return {};
   // the short goes from the landing straight to the wing stand, with no chapter card between: the car, landed on the
   // parking spot but facing the other way, cross-dissolves to its parked pose during the camera move, and the landing
   // mist goes with it (the fade out and in left the mist alone on the slab for half a second). The long cut keeps its
   // fade, behind the chapter card
-  if (cut === 'short' && c.id === 'wings') return { ...PLAN.wings, dissolve: true };
+  if (short && c.id === 'wings') return { ...PLAN.wings, dissolve: true };
   return PLAN[c.id] || {};
 };
 function setup(T: Timeline) {
   SEGS = []; LAST_MIST = [];
-  const first = T.beats[0] ? planOf(T.beats[0], T.cut.name).start : undefined;
+  const narrated = !!T.voice;
+  const first = T.beats[0] ? planOf(T.beats[0], T.cut.name, narrated).start : undefined;
   let prev: G.Pose = poseOf(first || 'park'), prevKey: PoseKey | undefined = first || 'park';
   T.beats.forEach(c => {
-    const pl = planOf(c, T.cut.name), startKey = pl.start ?? prevKey, start = pl.start ? poseOf(pl.start) : prev;
+    const pl = planOf(c, T.cut.name, narrated), startKey = pl.start ?? prevKey, start = pl.start ? poseOf(pl.start) : prev;
     const tA = c.a, tB = c.a + Math.max(c.M, 1.3), act = pl.act || 'none';
     const jump = !!(startKey && prevKey && startKey !== prevKey && (pl.cut || !(TRACK[startKey] !== undefined && TRACK[prevKey] !== undefined)));
     // a dissolve only between two poses on the same spot (within half a metre); anywhere else it stays a fade
@@ -498,10 +504,14 @@ const beats: Record<string, BeatDef> = {
       // the AIR SLOWED tag)
       const y0 = qp[1] - A(0, 2.85) * dy;
       over += qty(b, 'parked', t, qp[0] - 24, y0, 'end') + qty(b, 'v100', t, qp[0] - 24, y0 + dy, 'end') + qty(b, 'v200', t, qp[0] - 24, y0 + 2 * dy, 'end') + qty(b, 'v200f', t, qp[0] - 24, y0 + 2 * dy, 'end');
-      const sp = scr(c, add(W0, [-3.2, 0, 2.6]));
-      // 9:16: the chip under the caption band on the left (at the bottom it would sit on the parked car)
-      over += tagI(b, 'slow', t, sp[0], sp[1] - A(0, 40), 'middle') + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, 700]));
-      return { level: 'L1', cam: c, ws, over, cap: capR(c, add(W0, [.7, -1.3, .1]), 'top', 1300) };
+      const sp = scr(c, add(W0, [-3.2, 0, 2.6])), cap = capR(c, add(W0, [.7, -1.3, .1]), 'top', 1300);
+      // 9:16: the chip under the caption band on the left (at the bottom it would sit on the parked car). A narrated
+      // cut's plate (Indic lines are larger, and the plate is laid out for every sentence) can reach past y 674 and
+      // cover it: there the chip keeps the English cut's 38 px under the plate (the English plate ends at y 636)
+      let chipY = 700;
+      if (K.FR.vertical && b.voice) { const P = K.capPlace(b.text, cap, b.voice.text); chipY = Math.max(700, P.box[1] + P.box[3] + 38 + K.chipBox('').h / 2); }
+      over += tagI(b, 'slow', t, sp[0], sp[1] - A(0, 40), 'middle') + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, chipY]));
+      return { level: 'L1', cam: c, ws, over, cap };
     },
   }),
 };
@@ -545,7 +555,16 @@ function l2WS(t: number, b: Clock, o: { streams?: number; liveOn?: boolean; floo
   return { car: { ghost: 1, floorGhost: !o.floor, lit: { fans: !!o.liveOn, skirts: false, floor: !!o.floor }, show: { tanks: false, nozzles: false, seats: true, fans: true } },
     extra: c => streamsSVG(c, P0, t, o.streams ?? .35, !!o.liveOn) };
 }
-const SEC_B = () => A({ c: [1390, 418], r: 255 }, { c: [540, 1062], r: 275 });
+/** 9:16 stacks the small beat's chip and plate between the caption band and this bubble (151 px from the plate's
+ *  bottom to the bubble's top). A narrated cut's plate is taller (Indic lines are larger, and the plate is laid out
+ *  for every sentence), so there the bubble moves down by as much as it needs to keep that room; voice off, it stays.
+ *  (Each beat measures its own plate: no 9:16 cut has the pressure -> small hand-off, which would need one shift) */
+const SEC_B = (b?: Clock) => {
+  const B = A({ c: [1390, 418], r: 255 }, { c: [540, 1062], r: 275 });
+  if (!K.FR.vertical || !b?.voice) return B;
+  const P = K.capPlace(b.text, capV([B.c[0], B.c[1] - B.r], 'top'), b.voice.text);
+  return { c: [B.c[0], B.c[1] + Math.max(0, P.box[1] + P.box[3] + 151 - (B.c[1] - B.r))], r: B.r };
+};
 /** a magnifier whose zoom cone is drawn UNDER the beat's plates and labels: [cone, for the start of \`over\`; the bubble
  *  itself, for \`overTop\`] (the kit registers the cone's tangents, and QA keeps every text off them) */
 const bubble2 = (bb: K.Bubble, tl: number, leave: number): [string, string] => [K.bubbleCone(bb, tl, leave), K.bubble({ ...bb, cone: 'apart' }, tl, leave)];
@@ -553,7 +572,7 @@ const bubble2 = (bb: K.Bubble, tl: number, leave: number): [string, string] => [
  *  right, above the arrows' tails (at the bottom both cone lines ran under it), its top edge 24 px below the caption
  *  leader's end dot (at -1.05 it sat right under the dot, and the leader read as running into it; QA port-clear) */
 function sectionBubble(b: Clock, t: number, c: Cam, mode: 'pressure' | 'small') {
-  const B = SEC_B(), src = scr(c, G.toW(PARK(), [0, 0, .4]));
+  const B = SEC_B(b), src = scr(c, G.toW(PARK(), [0, 0, .4]));
   // continuity: pressure -> small is one bubble (no undraw and redraw)
   const keepIn = b.prev && (b.prev.id === 'pressure' || b.prev.id === 'small') && b.prev.id !== b.id;
   const keepOut = b.next && (b.next.id === 'small') && b.id === 'pressure';
@@ -692,9 +711,19 @@ function comets2(S: number[][], phase: number, n: number, len: number, op: numbe
   return o;
 }
 /* ---------- the nozzle, schematic: tank -> valve -> throat -> bell; gas speeds up and spreads ---------- */
-const NOZ_B = () => A({ c: [1390, 418], r: 255 }, { c: [540, 1015], r: 255 });
 /** 9:16: where the caption's leader meets the nozzle bubble's rim (rad): upper right, about 48 px right of the tag */
 const NOZ_CAP_A9 = -1.2;
+/** 9:16 puts the NOZZLE tag's middle 50 px above this bubble, 74 px under the English caption plate (which ends at y
+ *  636). A narrated cut's plate is taller (Indic lines are larger, and the plate is laid out for every sentence), so
+ *  there the bubble, and the tag with it, move down by as much as it takes to keep that room (the Hindi plate left the
+ *  tag 8 px); voice off, it stays */
+const NOZ_B = (b?: Clock) => {
+  const B = A({ c: [1390, 418], r: 255 }, { c: [540, 1015], r: 255 });
+  if (!K.FR.vertical || !b?.voice) return B;
+  const ca: [number, number] = [B.c[0] + B.r * Math.cos(NOZ_CAP_A9), B.c[1] + B.r * Math.sin(NOZ_CAP_A9)];
+  const P = K.capPlace(b.text, capV(ca, 'top', B.c[0] - ca[0]), b.voice.text);
+  return { c: [B.c[0], B.c[1] + Math.max(0, P.box[1] + P.box[3] + 74 - (B.c[1] - B.r - 50))], r: B.r };
+};
 function nozzleSVG(bc: number[], R: number, b: Clock, t: number) {
   const PG = page(), x0 = bc[0] - R * .9, xt = bc[0] - R * .05, xe = bc[0] + R * .5, y = bc[1], st = col('structure', 'stroke');
   const rw = (x: number) => x < bc[0] - R * .45 ? 64 : x < xt ? lerp(64, 14, (x - (bc[0] - R * .45)) / (xt - (bc[0] - R * .45))) : x < xe ? lerp(14, 70, Math.sqrt((x - xt) / (xe - xt))) : 70;
@@ -743,7 +772,7 @@ Object.assign(beats, {
     acc: 'air', shot: SHOTS.parkB, reveal: 1.0,
     view: (b, t) => {
       const c = b.cam(t), ws = l2WS(t, b, { streams: .35 });
-      const B = SEC_B(), [cone, overTop] = sectionBubble(b, t, c, 'pressure');
+      const B = SEC_B(b), [cone, overTop] = sectionBubble(b, t, c, 'pressure');
       return { level: 'L2', cam: c, ws, over: cone + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, K.FR.safe.y1 - 34])), overTop, cap: capBubble(B) };
     },
   }),
@@ -751,7 +780,7 @@ Object.assign(beats, {
     acc: 'air', shot: SHOTS.parkB, reveal: 1.0,
     view: (b, t) => {
       const c = b.cam(t), ws = l2WS(t, b, { streams: .35, floor: t > b.at('area') - .5 && t < b.readEnd });
-      const B = SEC_B(), [cone, overTop] = sectionBubble(b, t, c, 'small');
+      const B = SEC_B(b), [cone, overTop] = sectionBubble(b, t, c, 'small');
       // 9:16: the chip and the plate stacked between the caption band and the bubble, left of the caption's leader (under
       // the bubble the zoom cone leaves no room for them)
       let over = cone + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, B.c[1] - B.r - 114]));
@@ -836,7 +865,7 @@ Object.assign(beats, {
     view: (b, t) => {
       const c = b.cam(t), P0 = G.onTrack(G.S_CEIL), gk = b.live(t, .5) * (1 - seg(t, b.readEnd, b.b));
       const ws: WS = { car: { ghost: gk, floorGhost: true, lit: { tanks: b.capUp(t), nozzles: b.capUp(t) }, show: { seats: false, fans: false } } };
-      const B = NOZ_B(), src = scr(c, G.toW(P0, G.NOZ.rear[0])), leave = b.unreveal(t, .8), V = K.FR.vertical;
+      const B = NOZ_B(b), src = scr(c, G.toW(P0, G.NOZ.rear[0])), leave = b.unreveal(t, .8), V = K.FR.vertical;
       // 9:16: the tag is wider than the bubble, so on the rim it straddled it: it sits outside, above the bubble's upper
       // left (the 9:16 chips' left column), and the caption's leader meets the rim right of it (the plate stays put)
       const [cone, overTop] = bubble2({ src, r1: 34, c: B.c, r2: B.r, acc: accent(b.acc), chip: V ? undefined : b.txt('noz'), chipA: A(-.8, -2.45), chipOp: b.op('noz', t), chipId: 'noz', inner: () => nozzleSVG(B.c, B.r, b, t) }, t - b.revealStart, leave);

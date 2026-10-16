@@ -14,6 +14,8 @@ const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s
 
 export function addDay(run) {
   const meta = readJSON(path.join(run, 'run.json')), L = readJSON(FILE);
+  // a narrated run (make.mjs --lang) is not a day of its own: the English pair is the day; a per-language ledger is K3
+  if (meta.lang) throw new Error(`${path.basename(run)} is a ${meta.lang} narrated run${meta.dry ? ' (DRY, mock audio)' : ''}: the ledger records the English pair only (commit the topic's voice/${meta.lang}/ instead)`);
   const paper = topicProblems(sceneDir(meta.slug));
   if (paper.length) throw new Error(`the topic is not ready to record: ${paper.join('; ')}`);
   if (meta.qa !== 'green') throw new Error(`run ${meta.slug} is not QA green (${meta.qa}): record only what was delivered`);

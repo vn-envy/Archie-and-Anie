@@ -6,7 +6,12 @@
 //      date + slug), so the palette picker and the topic check see every earlier day;
 //   3. checks out each published day's topic folder (topics/<slug>) that is missing here from a branch that has it,
 //      so `ledger.mjs seen` and the selftest can read them;
-//   4. writes ledger.json (if it grew) and out/.sync.json, the stamp selftest looks for: today's date, the branches
+//   4. brings in every topic's voice/ folder (the narrated languages run a day behind the English pair, so a topic's
+//      clips can live on a later day's branch): clip files (<sha256>.opus, content-addressed) missing here are checked
+//      out, each manifest.json takes the union of its clips, and translation / review / approval files missing here
+//      come from the branch that has them (a local one is never overwritten). A re-render then finds every stored clip
+//      and makes 0 Sarvam calls;
+//   5. writes ledger.json (if it grew) and out/.sync.json, the stamp selftest looks for: today's date, the branches
 //      read, the days found. Without today's stamp the selftest fails, so a day never runs on a stale ledger.
 // --local-only writes a stamp without fetching (no network): selftest then passes with a warning, and the delivery
 // message must say that the ledger may be missing earlier days. --dry prints what would change.
@@ -27,7 +32,7 @@ export function readStamp() { try { return readJSON(STAMP); } catch { return nul
 
 export function sync(o = {}) {
   const remote = o.remote || 'origin', FILE = path.join(KIT, 'ledger.json'), local = readJSON(FILE);
-  const stamp = { date: today(), at: new Date().toISOString(), remote, ok: false, localOnly: !!o.localOnly, branches: 0, withLedger: [], days: local.days.length, added: [], topicsRestored: [], warnings: [] };
+  const stamp = { date: today(), at: new Date().toISOString(), remote, ok: false, localOnly: !!o.localOnly, branches: 0, withLedger: [], days: local.days.length, added: [], topicsRestored: [], voiceRestored: 0, voiceManifests: 0, warnings: [] };
   if (!o.localOnly) {
     const shallow = (git(['rev-parse', '--is-shallow-repository'], { allowFail: true }) || '').trim() === 'true';
     const f = spawnSync('git', ['-C', REPO, 'fetch', '--quiet', '--prune', ...(shallow ? ['--depth=1'] : []), remote, `+refs/heads/*:refs/remotes/${remote}/*`], { encoding: 'utf8' });
@@ -59,6 +64,21 @@ export function sync(o = {}) {
       if (!o.dry) git(['checkout', ref, '--', `${REL}/topics/${d.slug}`]);
       stamp.topicsRestored.push(`${d.slug} (from ${ref.replace(`refs/remotes/${remote}/`, '')})`);
     }
+    // the voice folders of every topic, from every branch
+    const VOICE = new RegExp(`^${REL}/topics/[^/]+/voice/[^/]+/[^/]+$`);
+    for (const ref of refs) {
+      const ls = (git(['ls-tree', '-r', '--name-only', ref, '--', `${REL}/topics`], { allowFail: true }) || '').split('\n').filter(f => VOICE.test(f));
+      const topicHere = f => fs.existsSync(path.join(REPO, f.split('/voice/')[0], 'world.ts'));
+      const missing = ls.filter(f => topicHere(f) && !fs.existsSync(path.join(REPO, f)));
+      for (let i = 0; i < missing.length && !o.dry; i += 100) git(['checkout', ref, '--', ...missing.slice(i, i + 100)]);
+      stamp.voiceRestored += missing.length;
+      for (const f of ls.filter(x => x.endsWith('/manifest.json') && topicHere(x) && !missing.includes(x))) {
+        const theirs = git(['show', `${ref}:${f}`], { allowFail: true }); if (!theirs) continue;
+        let T, L; try { T = JSON.parse(theirs); L = readJSON(path.join(REPO, f)); } catch { stamp.warnings.push(`${ref}: ${f} does not parse`); continue; }
+        const add = Object.keys(T.clips || {}).filter(h => !(h in (L.clips || {})));
+        if (add.length) { L.clips = L.clips || {}; add.forEach(h => { L.clips[h] = T.clips[h]; }); if (!o.dry) writeJSON(path.join(REPO, f), L); stamp.voiceManifests++; }
+      }
+    }
     stamp.days = days.length;
     if (stamp.added.length && !o.dry) fs.writeFileSync(FILE, JSON.stringify({ ...local, days }, null, 1) + '\n');
     const bad = checkHistory({ days });
@@ -78,6 +98,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     log(`sync: ${s.localOnly ? 'LOCAL ONLY (no fetch): earlier days may be missing, say so in the delivery message' : `${s.branches} branches read, ${s.withLedger.length} with a ledger`}`);
     log(`  ledger: ${s.days} published day(s)${s.lastDay ? `, the last on ${s.lastDay}` : ''}${s.added.length ? `; added ${s.added.join(', ')}` : ''}`);
     if (s.topicsRestored.length) log(`  topics restored: ${s.topicsRestored.join(', ')}`);
+    if (s.voiceRestored || s.voiceManifests) log(`  voice: ${s.voiceRestored} file(s) restored, ${s.voiceManifests} manifest(s) merged`);
     s.warnings.forEach(w => log('  ! ' + w));
   } catch (e) { console.error('sync FAILED: ' + e.message); process.exit(1); }
 }

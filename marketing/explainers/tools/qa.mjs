@@ -20,16 +20,23 @@
 // runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor } from './lib.mjs';
+import { spawnSync } from 'node:child_process';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor, glyphCount, fileBase, FFMPEG } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { loudness, audioStats, BED_LIMITS } from './mix.mjs';
+import { loudness, audioStats, BED_LIMITS, LOUD, LOUD_VOICE, VOICE_MIX } from './mix.mjs';
+import { indicFonts, scriptOf } from './fonts.mjs';
+import { decodeClip, tailQuiet, headQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
+import { parseSubs, cuesOf } from './subs.mjs';
 
 export const LIMITS = WINDOWS;
-/** the window a topic's cut is held to: the house window (LIMITS), or the one its topic.json records as the founder's
- *  decision for that topic (lib.mjs windowsFor); never loosened here */
-export function limitsOf(info, cut) { const W = windowsFor(info.slug); return { lim: W[cut] || LIMITS[cut], note: W.notes[cut] || '' }; }
+/** the min-size floor for Indic text, as a multiple of the frame's minText */
+export const INDIC_MIN = 1.3;
+/** the window a topic's cut is held to: the house window for its language (LIMITS for English; lib.mjs LANG_WINDOWS
+ *  for a narrated language), or the one its topic.json records as the founder's decision for that topic (lib.mjs
+ *  windowsFor); never loosened here */
+export function limitsOf(info, cut) { const W = windowsFor(info.slug, info.lang); return { lim: W[cut] || LIMITS[cut], note: W.notes[cut] || '' }; }
 const PAL = JSON.parse(fs.readFileSync(path.join(KIT, 'palettes.json'), 'utf8'));
-const words = s => s.trim().split(/\s+/).filter(Boolean).length, chars = s => [...s.replace(/\s+/g, ' ').trim()].length;
+const words = s => s.trim().split(/\s+/).filter(Boolean).length, chars = s => glyphCount(s.replace(/\s+/g, ' ').trim());
 /** the founder's floor (2.5 s + 0.3 s per word, <= 12 chars/s), used where no profile is known */
 export const FLOOR = { minHold: 2.5, perWord: .3, maxCps: 12, typeSecs: 1.4, typeMin: 60 };
 /** reading seconds once a text is fully shown, for a pace profile (info.pace) */
@@ -41,6 +48,12 @@ export function needOf(e, info) {
   if (e.kind === 'caption') return typeDur(e.text, P) + r;
   if (e.kind === 'payload') { const b = info.beats.find(x => x.id === e.beat); return (b?.hand?.travel ?? 0) * .4 + r; }
   return r;
+}
+/** a narrated beat's reading hold (narration first): the caption's reading time as if typed, each sentence's from its
+ *  own onset, and the voice's end + the tail pad, whichever is latest */
+export function voiceHoldNeed(b, info) {
+  const P = info.pace || FLOOR, v = b.voice, pad = info.voice?.pad ?? .6;
+  return Math.max(b.textAt + typeDur(b.text, P) + readTime(b.text, P), ...v.text.map((x, k) => v.on[k] + readTime(x, P)), v.end[v.end.length - 1] + pad);
 }
 /** seconds of reading hold per caption character over the story beats (recaps left out): the long cut's must be >= 1.15x */
 export function secsPerChar(info) {
@@ -72,9 +85,9 @@ class Report {
 const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
 
 /** checks on the timeline alone (no rendering): length, chapters, reading time, gaps, beat order, glyphs */
-export function timelineChecks(info, R, cut) {
+export function timelineChecks(info, R, cut, fonts = null) {
   const { lim, note } = limitsOf(info, cut), P = info.pace || FLOOR;
-  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])}${note ? '; ' + note + ', topic.json' : ''})`);
+  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])}${info.lang ? `, ${info.lang}` : ''}${note ? '; ' + note + ', topic.json' : ''})`);
   R.check('window', !info.target || (info.target[0] === lim[0] && info.target[1] === lim[1]), `kit window ${info.target ? info.target.join('-') : '-'} s = QA window ${lim.join('-')} s`);
   R.check('pace-profile', P.name === (cut === 'long' ? 'long' : 'short') && P.maxCps <= 12 && P.minHold >= 2.5 && P.perWord >= .3, `${P.name}: ${P.maxCps} chars/s, ${P.minHold} s + ${P.perWord} s/word, settle ${P.settle} s, breath ${P.breath} / ${P.breathAfter} s`);
   if (cut === 'long') {
@@ -85,14 +98,14 @@ export function timelineChecks(info, R, cut) {
   const short = ev.filter(e => e.until - e.at < needOf(e, info) - .05);
   R.check('reading-time', !short.length, short.length ? short.slice(0, 4).map(e => `${e.id} up ${(e.until - e.at).toFixed(2)} s < ${needOf(e, info).toFixed(2)} s`).join('; ') : `${ev.length} texts, each up for its typing + reading time`);
   const caps = info.beats.filter(b => b.text);
-  const capShort = caps.filter(b => b.readEnd - b.typedAt < readTime(b.text, P) - .01 || b.typedAt - b.textAt < typeDur(b.text, P) - .01);
-  R.check('caption-hold', !capShort.length, capShort.length ? capShort.map(b => `${b.id} ${(b.readEnd - b.typedAt).toFixed(1)} s after typing < ${readTime(b.text, P).toFixed(1)}`).join('; ') : `${caps.length} captions held >= ${P.minHold} s + ${P.perWord} s/word and <= ${P.maxCps} chars/s, counted from fully typed`);
+  const capShort = caps.filter(b => !b.voice && (b.readEnd - b.typedAt < readTime(b.text, P) - .01 || b.typedAt - b.textAt < typeDur(b.text, P) - .01));
+  R.check('caption-hold', !capShort.length, capShort.length ? capShort.map(b => `${b.id} ${(b.readEnd - b.typedAt).toFixed(1)} s after typing < ${readTime(b.text, P).toFixed(1)}`).join('; ') : `${caps.filter(b => !b.voice).length} captions held >= ${P.minHold} s + ${P.perWord} s/word and <= ${P.maxCps} chars/s, counted from fully typed${caps.some(b => b.voice) ? ` (the ${caps.filter(b => b.voice).length} narrated ones: voice-hold)` : ''}`);
   // the reading load of a beat: everything it puts up to read, from its first text to the end of its reading hold
   // (with and without the header's chapter label: the heavier of the two counts)
   const loads = caps.map(b => {
     const all = ev.filter(e => e.beat === b.id && ['caption', 'item', 'chapter', 'payload'].includes(e.kind) && e.at <= b.readEnd + 1e-6);
     return [all, all.filter(e => e.kind !== 'chapter')].map(mine => {
-      const a0 = Math.min(...mine.map(e => e.at)), n = mine.reduce((k, e) => k + [...e.text].length, 0);
+      const a0 = Math.min(...mine.map(e => e.at)), n = mine.reduce((k, e) => k + glyphCount(e.text), 0);
       return { id: b.id, cps: n / Math.max(.1, b.readEnd - a0), n, s: b.readEnd - a0, items: mine.length };
     }).sort((x, y) => y.cps - x.cps)[0];
   });
@@ -116,12 +129,51 @@ export function timelineChecks(info, R, cut) {
   R.check('no-url', !urls.length, urls.map(e => `${e.id}: "${e.text}"`).slice(0, 3).join('; ') || 'no text on screen looks like a web address or a handle');
   const order = []; for (let i = 1; i < info.beats.length; i++) { const p = info.beats[i - 1], b = info.beats[i]; if (b.a < p.capOut - 1e-6 || b.a < p.b - 1e-6) order.push(`${b.id} starts ${b.a.toFixed(2)} before ${p.id} ends ${Math.max(p.capOut, p.b).toFixed(2)}`); }
   R.check('beat-order', !order.length, order.join('; ') || 'each beat starts after the previous caption hold and hand-off');
-  const glyphs = new Set();
-  ev.forEach(e => [...e.text].forEach(c => { if (!okGlyph(c, e.kind !== 'caption' && e.kind !== 'title' && e.kind !== 'card')) glyphs.add(`${c} (U+${c.codePointAt(0).toString(16)}) in ${e.id}`); }));
-  R.check('glyphs', !glyphs.size, [...glyphs].slice(0, 5).join('; ') || 'every character is in the committed fonts');
+  const glyphs = new Set(), dotted = [];
+  ev.forEach(e => {
+    // an Indic text (a narrated caption, its sentences, the headline) is drawn in its script's Noto face: every
+    // character must be in that face's subsets, and HarfBuzz must shape it without a dotted circle (U+25CC)
+    const sc = scriptOf(e.text);
+    if (sc) {
+      if (!fonts) { glyphs.add(`${e.id}: Indic text, but the font check was not loaded`); return; }
+      const r = fonts.check(e.text, sc);
+      r.missing.forEach(c => glyphs.add(`${c} (U+${c.codePointAt(0).toString(16)}) in ${e.id} (${sc})`));
+      if (r.dotted) dotted.push(`${e.id}: ${r.dotted}`);
+      return;
+    }
+    [...e.text].forEach(c => { if (!okGlyph(c, e.kind !== 'caption' && e.kind !== 'title' && e.kind !== 'card')) glyphs.add(`${c} (U+${c.codePointAt(0).toString(16)}) in ${e.id}`); });
+  });
+  R.check('glyphs', !glyphs.size, [...glyphs].slice(0, 5).join('; ') || `every character is in the committed fonts${info.voice ? ` (${info.voice.script} from the subsets' character maps)` : ''}`);
+  if (info.voice) R.check('no-dotted-circle', !dotted.length, dotted.slice(0, 5).join('; ') || `0 dotted circles (U+25CC) after HarfBuzz shaping of every ${info.voice.script} text`);
+  if (info.voice) voiceChecks(info, R);
   (info.warnings || []).forEach(w => R.check('kit-warning', !/outside the target/.test(w), w));
 }
 
+/** the narration on the timeline: every caption voiced, each clip inside its beat, no two clips overlapping, every
+ *  onset on a frame, every beat held for its voice (narration first) */
+export function voiceChecks(info, R) {
+  if (info.voice.captionsOnly) { R.check('voice', true, `captions only in ${info.lang}: no narration`); return; }
+  const caps = info.beats.filter(b => b.text), unvoiced = caps.filter(b => !b.voice || !b.voice.on.length);
+  R.check('voice-every-caption', !unvoiced.length, unvoiced.map(b => b.id).join(', ') || `${caps.length} captions, each narrated (${caps.reduce((n, b) => n + (b.voice?.on.length || 0), 0)} sentences)`);
+  const outside = [], all = [], offgrid = [], text = [];
+  caps.filter(b => b.voice).forEach(b => {
+    b.voice.on.forEach((a, k) => {
+      const e = b.voice.end[k];
+      if (a < b.textAt - 1e-6 || e > b.readEnd + 1e-6 || a < b.a || e > b.b) outside.push(`${b.id}#${k + 1} ${a.toFixed(2)}-${e.toFixed(2)} outside ${b.textAt.toFixed(2)}-${b.readEnd.toFixed(2)}`);
+      if (Math.abs(a * 30 - Math.round(a * 30)) > .03) offgrid.push(`${b.id}#${k + 1} at ${a} s`);
+      all.push({ id: `${b.id}#${k + 1}`, a, e });
+    });
+    if (norm(b.voice.text.join(' ')) !== norm(b.text)) text.push(b.id);
+  });
+  R.check('voice-clips-in-beat', !outside.length, outside.slice(0, 4).join('; ') || `${all.length} clips, each inside its beat (from the caption's onset to its reading end)`);
+  all.sort((x, y) => x.a - y.a);
+  const over = []; for (let i = 1; i < all.length; i++) if (all[i].a < all[i - 1].e - 1e-6) over.push(`${all[i - 1].id} ends ${all[i - 1].e.toFixed(3)} after ${all[i].id} starts ${all[i].a.toFixed(3)}`);
+  R.check('voice-no-overlap', !over.length, over.slice(0, 4).join('; ') || `no two clips overlap (shortest pause ${all.length > 1 ? Math.min(...all.slice(1).map((c, i) => c.a - all[i].e)).toFixed(2) : '-'} s)`);
+  R.check('voice-frame-aligned', !offgrid.length, offgrid.slice(0, 4).join('; ') || 'every voice onset sits on a frame (round(t x 30))');
+  R.check('voice-caption-text', !text.length, text.join(', ') || 'each caption is exactly its spoken sentences');
+  const short = caps.filter(b => b.voice && b.readEnd < voiceHoldNeed(b, info) - .01);
+  R.check('voice-hold', !short.length, short.map(b => `${b.id} ends ${b.readEnd.toFixed(2)} < ${voiceHoldNeed(b, info).toFixed(2)}`).join('; ') || 'every narrated beat holds its reading time, each sentence its own, and the voice + its tail pad');
+}
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 /** a colour seen at opacity op over bg */
 export const over = (fg, bg, op) => '#' + hx(fg).map((v, i) => Math.round(hx(bg)[i] + (v - hx(bg)[i]) * Math.min(1, op)).toString(16).padStart(2, '0')).join('');
@@ -161,7 +213,10 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
   const bad = (k, m) => { (acc[k] = acc[k] || []).length < 6 && acc[k].push(`${fmt(t)} ${m}`); acc['#' + k] = (acc['#' + k] || 0) + 1; };
   texts.forEach(x => {
     if (x.x < S.x0 - tol || x.y < S.y0 - tol || x.x + x.w > S.x1 + tol || x.y + x.h > S.y1 + tol) bad('safe-area', `${x.id} [${x.x.toFixed(0)},${x.y.toFixed(0)},${(x.x + x.w).toFixed(0)},${(x.y + x.h).toFixed(0)}]`);
-    if (x.size < info.minText - .05) bad('min-size', `${x.id} ${x.size.toFixed(1)} px < ${info.minText}`);
+    // Indic text (captions and headlines of a narrated cut): its vowel signs, nukta and halant conjuncts are the
+    // smallest marks on screen, so its floor is INDIC_MIN x the frame's (34 px on 9:16, 29 px on 16:9)
+    const floor = scriptOf(x.text || '') ? info.minText * INDIC_MIN : info.minText;
+    if (x.size < floor - .05) bad('min-size', `${x.id} ${x.size.toFixed(1)} px < ${+floor.toFixed(1)}${floor !== info.minText ? ' (Indic)' : ''}`);
     const c = contrast(x.fg, x.bg || bg); if (c < 4.5) bad('contrast', `${x.id} ${c.toFixed(2)}:1 (${x.fg} on ${x.bg || bg})`);
   });
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
@@ -228,8 +283,8 @@ export function crossQA(long, short) {
 }
 /** static QA of one cut in a page: timeline checks, the camera at every text appearance, layout at sampled moments */
 export async function staticQA(page, info, cut) {
-  const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) static`);
-  timelineChecks(info, R, cut);
+  const R = new Report(`${info.slug}${info.lang ? ' ' + info.lang : ''} ${cut} (${info.aspect}, ${info.palette}) static`);
+  timelineChecks(info, R, cut, info.voice ? await indicFonts() : null);
   const moving = [];
   for (const e of info.events) {
     const s = Math.max(await page.evaluate(t => window.camSpeedAt(t), e.at), await page.evaluate(t => window.camSpeedAt(t), Math.max(0, e.at - .2)));
@@ -258,8 +313,15 @@ export async function layoutQA(page, info, times, name, into) {
 export function framesQA(dir, info, cut) {
   const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) frames`);
   const F = readJSON(path.join(dir, 'frames.json')), fps = F.fps, acc = {};
-  const runs = new Map(), open = new Map(), evText = new Map(info.events.map(e => [e.id, e.text])), evById = new Map(info.events.map(e => [e.id, e]));
-  const P = info.pace || FLOOR, need = r => { const e = evById.get(r.id); return e ? needOf(e, info) : readTime(r.text, P); };
+  const runs = new Map(), open = new Map(), evById = new Map();
+  info.events.forEach(e => (evById.get(e.id) || evById.set(e.id, []).get(e.id)).push(e));
+  // an id can recur (every beat's claim chip is 'chip'): a run is held to ITS event, the one with its text that was
+  // scheduled when it appeared, never to the last event of that id
+  const P = info.pace || FLOOR, need = r => {
+    const t = r.a / fps, es = evById.get(r.id) || [], same = es.filter(e => e.text === r.text), pool = same.length ? same : es;
+    const e = pool.find(x => t >= x.at - .5 && t <= x.until + .5) || pool[0];
+    return e ? needOf(e, info) : readTime(r.text, P);
+  };
   let missing = 0;
   F.frames.forEach((fr, k) => {
     if (!fr) { missing++; return; }
@@ -293,8 +355,8 @@ export function fileQA(file, info, cut) {
   R.check('faststart', isFaststart(file), 'moov before mdat');
   R.check('file-duration', pr.duration >= lim[0] && pr.duration <= lim[1] && Math.abs(pr.duration - info.duration) < .2, `${fmt(pr.duration)} (timeline ${fmt(info.duration)})`);
   if (cut !== 'long') R.check('x-limit', cut === 'x' ? pr.duration <= X_LIMIT : true, pr.duration <= X_LIMIT ? `${fmt(pr.duration)} fits X (<= 2:20)` : `${fmt(pr.duration)} is over X's 2:20: post the X trim (cut x) there`);
-  const L = loudness(file);
-  R.check('loudness', Math.abs(L.I + 14) <= 1 && L.TP <= -1, `${L.I} LUFS, true peak ${L.TP} dBTP, LRA ${L.LRA} LU`);
+  const L = loudness(file), LT = info.voice && !info.voice.captionsOnly ? LOUD_VOICE.I : LOUD.I;
+  R.check('loudness', Math.abs(L.I - LT) <= 1 && L.TP <= -1, `${L.I} LUFS (target ${LT}${LT !== LOUD.I ? ', narrated' : ''}), true peak ${L.TP} dBTP, LRA ${L.LRA} LU`);
   const A = audioStats(file);
   R.check('bed-no-drone', A.bassFrac < BED_LIMITS.bassFrac, `20-120 Hz carries ${(A.bassFrac * 100).toFixed(1)} % of the energy (< ${BED_LIMITS.bassFrac * 100} %); bands ${JSON.stringify(A.bands)}`);
   R.check('bed-dynamics', A.rangeDb >= BED_LIMITS.rangeDb, `RMS of 100 ms windows p5 ${A.rms.p5} / p50 ${A.rms.p50} / p95 ${A.rms.p95} dBFS: range ${A.rangeDb} dB (>= ${BED_LIMITS.rangeDb})`);
@@ -317,6 +379,106 @@ export function fileQA(file, info, cut) {
   return R;
 }
 
+/* ---------- the narration in the delivered files ---------- */
+/** decode the MP4 once and keep only the frames asked for (by frame number, exactly: select on n, no seeking), as
+ *  grey pictures at 1/3 size */
+export function framesAt(file, info, want) {
+  const ns = [...new Set(want)].filter(n => n >= 0).sort((a, b) => a - b), w = Math.round(info.width / 3) & ~1, h = Math.round(info.height / 3) & ~1;
+  const sel = ns.map(n => `eq(n\\,${n})`).join('+');
+  const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', file, '-an', '-vf', `select='${sel}',scale=${w}:${h},format=gray`, '-vsync', '0', '-f', 'rawvideo', '-'], { maxBuffer: 1 << 30 });
+  if (r.status !== 0) throw new Error('ffmpeg frames: ' + String(r.stderr).slice(-400));
+  const px = w * h, out = new Map();
+  ns.forEach((n, i) => { if ((i + 1) * px <= r.stdout.length) out.set(n, r.stdout.subarray(i * px, (i + 1) * px)); });
+  return { frames: out, w, h, k: 3 };
+}
+/** the frame on which a sentence's words appear in the MP4: the largest picture change inside its own box, within
+ *  six frames either side of where the timeline puts it */
+export function captionOnsetFrame(FR, f0, box) {
+  const [x, y, bw, bh] = box.map(v => Math.round(v / FR.k)), x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(FR.w, x + bw), y1 = Math.min(FR.h, y + bh);
+  let best = null, bd = 0;
+  for (let f = Math.max(1, f0 - 6); f <= f0 + 6; f++) {
+    const a = FR.frames.get(f - 1), b = FR.frames.get(f); if (!a || !b) continue;
+    let d = 0, n = 0; for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { const i = yy * FR.w + xx; d += Math.abs(b[i] - a[i]); n++; }
+    d /= Math.max(1, n); if (d > bd) { bd = d; best = f; }
+  }
+  return { frame: best, change: +bd.toFixed(2) };
+}
+/** the moment a clip starts in the MP4's own audio: normalised cross-correlation of its first 0.3 s against the
+ *  decoded soundtrack (8 kHz), within 120 ms of where the timeline puts it */
+export function voiceOnsetIn(audio8k, clip48k, on) {
+  const dec = x => { const y = new Float32Array(Math.floor(x.length / 6)); for (let i = 0; i < y.length; i++) { let a = 0; for (let j = 0; j < 6; j++) a += x[i * 6 + j]; y[i] = a / 6; } return y; };
+  const c = dec(clip48k.subarray(0, 14400)), s0 = Math.round(on * 8000), Lm = 960;
+  let cc = 0; for (let i = 0; i < c.length; i++) cc += c[i] * c[i];
+  let best = 0, bv = -2;
+  for (let L = -Lm; L <= Lm; L++) {
+    let num = 0, aa = 0; const o = s0 + L; if (o < 0 || o + c.length > audio8k.length) continue;
+    for (let i = 0; i < c.length; i++) { const v = audio8k[o + i]; num += v * c[i]; aa += v * v; }
+    const ncc = num / Math.sqrt(aa * cc + 1e-12); if (ncc > bv) { bv = ncc; best = L; }
+  }
+  return { at: on + best / 8000, ncc: +bv.toFixed(3) };
+}
+/** a sentence's voice is found at its onset only when the best match is a real one: real matches score 0.98 or more;
+ *  where the voice is absent the correlation can still peak within a frame by chance, at a much lower score */
+export const ONSET_NCC_MIN = .8;
+/** the narration in the delivered MP4 and its subtitles: caption onset (pixels) against voice onset (audio) within one
+ *  frame for every sentence, each a real match (ncc >= ONSET_NCC_MIN); every stored clip, DECODED, as long as the
+ *  timeline says (within 1 ms), inside its beat and clear of the next sentence; SRT and VTT cues within one frame; no
+ *  clipped tails (the decoded end is quiet, and the raw take had quiet after its last word) and no clipped heads (the
+ *  decoded start is the quiet lead-in); the voice over the bed;
+ *  and, for a real run, approved:true for exactly this text */
+export function voiceFileQA(file, info, dir) {
+  const R = new Report(`${path.basename(file)} narration`), fps = info.fps || 30, one = 1 / fps;
+  const voice = readJSON(path.join(dir, 'voice.json')), store = path.resolve(KIT, voice.store);
+  const F = readJSON(path.join(dir, 'frames.json')), subsAt = new Map(F.frames.filter(fr => fr && fr[7]).map(fr => [fr[0], fr[7]]));
+  const raw = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }).stdout;
+  const audio = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const off = [], rows = [], tails = [], heads = [], lens = [], raws = [], spans = [];
+  const MF = loadManifest(store, info.lang, !!voice.mock);
+  let worst = 0;
+  const FR = framesAt(file, info, info.beats.filter(x => x.voice).flatMap(b => b.voice.on.flatMap(on => { const f0 = Math.round(on * fps); return Array.from({ length: 14 }, (_, j) => f0 - 7 + j); })));
+  for (const b of info.beats.filter(x => x.voice)) b.voice.on.forEach((on, k) => {
+    const id = `cap:${b.id}#${k + 1}`, f0 = Math.round(on * fps), box = (subsAt.get(f0 + 1) || subsAt.get(f0) || []).find(s => s[0] === id);
+    const clip = decodeClip(path.join(store, b.voice.hash[k] + '.opus')), dlen = clip.length / 48000, tl = b.voice.end[k] - on;
+    // the decoded clip is what the mix places: its length must be the one the timeline was built for
+    if (Math.abs(dlen - tl) > LEN_TOL) lens.push(`${b.id}#${k + 1}: the stored clip is ${dlen.toFixed(3)} s, the timeline gives it ${tl.toFixed(3)} s`);
+    spans.push({ id: `${b.id}#${k + 1}`, a: on, e: on + dlen, beatEnd: b.readEnd });
+    const tq = tailQuiet(clip); if (!tq.ok) tails.push(`${b.id}#${k + 1}: its last 100 ms reach ${tq.rel} dB of its peak (${tq.abs} dBFS): cut off`);
+    const hq = headQuiet(clip); if (!hq.ok) heads.push(`${b.id}#${k + 1}: its first 10 ms reach ${hq.rel} dB of its peak (${hq.abs} dBFS): its first word is cut`);
+    const me = MF.clips[b.voice.hash[k]], tr = me ? me.trim : undefined;
+    if (!me) raws.push(`${b.id}#${k + 1}: not in manifest.json`);
+    else if (tr && Number.isFinite(tr.after) && tr.after < MIN_RAW_AFTER) raws.push(`${b.id}#${k + 1}: the raw take had ${(tr.after * 1000).toFixed(0)} ms of quiet after its last word (< ${MIN_RAW_AFTER * 1000} ms): it may be cut off`);
+    else if (tr && !Number.isFinite(tr.after) && !(tr.tail > 0)) raws.push(`${b.id}#${k + 1}: the raw take ended within ${TRIM.release * 1000} ms of its last word (trim.tail 0): it may be cut off`);
+    if (!box) { off.push(`${id}: no box at frame ${f0}`); return; }
+    const cf = captionOnsetFrame(FR, f0, box.slice(1)), vo = voiceOnsetIn(audio, clip, on);
+    if (vo.ncc < ONSET_NCC_MIN) { off.push(`${id}: the voice is not found at its onset (best match ncc ${vo.ncc} < ${ONSET_NCC_MIN})`); rows.push({ id, expect: f0, captionFrame: cf.frame, change: cf.change, voiceAt: null, ncc: vo.ncc, diffMs: null }); return; }
+    const ct = cf.frame === null ? NaN : cf.frame / fps, d = ct - vo.at;
+    worst = Math.max(worst, Math.abs(d) || 99);
+    rows.push({ id, expect: f0, captionFrame: cf.frame, change: cf.change, voiceAt: +vo.at.toFixed(4), ncc: vo.ncc, diffMs: +(d * 1000).toFixed(1) });
+    if (!(Math.abs(d) <= one + .002)) off.push(`${id}: caption on frame ${cf.frame} (${ct.toFixed(3)} s), voice at ${vo.at.toFixed(3)} s (ncc ${vo.ncc}): ${(d * 1000).toFixed(0)} ms`);
+  });
+  R.check('voice-onset-mp4', !off.length && rows.length > 0, off.slice(0, 4).join('; ') || `${rows.length} sentences: caption onset (picture) and voice onset (sound) in the MP4 agree within ${(worst * 1000).toFixed(1)} ms (one frame is ${(one * 1000).toFixed(1)} ms), each a real match (ncc >= ${ONSET_NCC_MIN}; lowest ${Math.min(...rows.map(r => r.ncc)).toFixed(3)})`);
+  // the decoded clips as the mix places them: as long as the timeline says, inside their beat, clear of the next one
+  spans.sort((x, y) => x.a - y.a);
+  const over = spans.slice(1).map((c, i) => (c.a < spans[i].e - 1e-6 ? `${spans[i].id} runs ${((spans[i].e - c.a) * 1000).toFixed(0)} ms into ${c.id}` : null)).filter(Boolean);
+  const outside = spans.filter(c => c.e > c.beatEnd + 1e-6).map(c => `${c.id} ends ${c.e.toFixed(2)} s, after its beat (${c.beatEnd.toFixed(2)} s)`);
+  R.check('voice-clips-decoded', !lens.length && !over.length && !outside.length, [...lens, ...over, ...outside].slice(0, 4).join('; ') || `${spans.length} stored clips decoded: each as long as the timeline says (within ${LEN_TOL * 1000} ms), inside its beat, no clip running into the next (shortest pause ${spans.length > 1 ? Math.min(...spans.slice(1).map((c, i) => c.a - spans[i].e)).toFixed(2) : '-'} s)`);
+  writeJSON(path.join(dir, 'onsets.json'), rows);
+  const want = cuesOf(info), base = path.join(path.dirname(dir), fileBase(info, info.cut));
+  for (const ext of ['srt', 'vtt']) {
+    const f = `${base}.${ext}`, got = fs.existsSync(f) ? parseSubs(fs.readFileSync(f, 'utf8')) : [];
+    const bad = want.map((c, i) => (!got[i] ? `${c.id} missing` : Math.abs(got[i].a - c.a) > one || Math.abs(got[i].b - c.b) > one ? `${c.id} ${got[i].a.toFixed(3)} vs ${c.a.toFixed(3)}` : norm(got[i].text) !== norm(c.text) ? `${c.id} text differs` : null)).filter(Boolean);
+    if (got.length !== want.length) bad.unshift(`${got.length} cues, want ${want.length}`);
+    R.check(`subs-${ext}`, fs.existsSync(f) && !bad.length, bad.slice(0, 4).join('; ') || `${path.basename(f)}: ${got.length} cues, each within one frame of its voice onset, text as on screen`);
+  }
+  R.check('voice-tails', !tails.length && !raws.length, [...tails, ...raws].slice(0, 4).join('; ') || `no clipped tails: every decoded clip's last 100 ms stay 30 dB under its peak, and every raw take had at least ${MIN_RAW_AFTER * 1000} ms of quiet after its last word${Object.values(MF.clips).some(c => c.trim === null) ? ' (remeasured clips: decoded end only)' : ''}`);
+  R.check('voice-heads', !heads.length, heads.slice(0, 4).join('; ') || `no clipped heads: every decoded clip starts with its ${TRIM.lead * 1000} ms lead-in, its first 10 ms 30 dB under its peak`);
+  const mj = path.join(dir, 'mix.json'), M = fs.existsSync(mj) ? readJSON(mj) : null;
+  R.check('voice-over-bed', !!M && M.overBedDb >= VOICE_MIX.VOICE_OVER_BED, M ? `the voice is ${M.overBedDb} dB over the cues and the bed while it speaks (>= ${VOICE_MIX.VOICE_OVER_BED}); bed ducked, cues ${M.sfxGainDb} dB` : 'no mix.json');
+  if (info.dry || voice.mock) R.check('voice-dry', /DRY-mock-audio/.test(path.basename(file)), `MOCK audio (tools/sarvam-mock.mjs), clips in ${voice.store}: a dry run for timing and layout, named DRY-mock-audio, never published`);
+  else { const st = approvalState(info.slug, info.lang); R.check('voice-approved', st.ok, st.ok ? `approved by ${st.A.by} on ${st.A.on} for exactly this text` : `NOT APPROVED (${st.why}): this narration must not be published`); }
+  return R;
+}
+
 /** full QA of a run dir made by make.mjs */
 export async function runQA(run) {
   const reports = [], meta = fs.existsSync(path.join(run, 'run.json')) ? readJSON(path.join(run, 'run.json')) : null;
@@ -325,11 +487,13 @@ export async function runQA(run) {
   try {
     for (const cut of cuts) {
       const dir = path.join(run, cut), info = readJSON(path.join(dir, 'timeline.json'));
-      const [p] = await openPage(b, info.slug, cut, info.palette);
+      const vf = path.join(dir, 'voice.json'), voice = fs.existsSync(vf) ? readJSON(vf) : null;
+      const [p] = await openPage(b, info.slug, cut, info.palette, voice ? { voice: voice.spec } : {});
       reports.push(await staticQA(p, info, cut)); await p.close();
       if (fs.existsSync(path.join(dir, 'frames.json'))) reports.push(framesQA(dir, info, cut));
-      const file = path.join(run, `${info.slug}-${CUTS[cut].file}.mp4`);
+      const file = path.join(run, `${fileBase(info, cut)}.mp4`);
       if (fs.existsSync(file)) reports.push(fileQA(file, info, cut));
+      if (fs.existsSync(file) && voice && !voice.spec.captionsOnly) reports.push(voiceFileQA(file, info, dir));
     }
   } finally { await b.close(); }
   if (cuts.includes('long') && cuts.includes('short')) reports.push(crossQA(readJSON(path.join(run, 'long', 'timeline.json')), readJSON(path.join(run, 'short', 'timeline.json'))));

@@ -40,6 +40,21 @@ export const X_LIMIT = 140;
  *  selftest): long 4:40-5:20 (about 5 minutes, YouTube), short 2:00-2:50 (Shorts, Reels, TikTok; 2:00-2:20 also fits
  *  X), the X trim at most 2:20 */
 export const WINDOWS = { long: [280, 320], short: [120, 170], x: [60, X_LIMIT] };
+/** the windows per language (the kit's LANG_WINDOWS, the same numbers; selftest checks they match): a narrated cut
+ *  cannot read faster than its voice, so the Indic windows run to 5:35 (long) and 2:55 (short; Shorts and Reels stop
+ *  at 3:00); the X trim stays at 2:20 */
+export const LANG_WINDOWS = {
+  en: WINDOWS,
+  hi: { long: [280, 335], short: [120, 175], x: [60, X_LIMIT] },
+  bn: { long: [280, 335], short: [120, 175], x: [60, X_LIMIT] },
+  te: { long: [280, 335], short: [120, 175], x: [60, X_LIMIT] },
+};
+/** the file name of a cut's deliverable: <slug>-youtube-16x9.mp4, or for a narrated language <slug>-hi-youtube-16x9.mp4,
+ *  and a dry run (mock audio, never published) says so in the name: <slug>-hi-vertical-9x16-DRY-mock-audio.mp4 */
+export const fileBase = (info, cut) => `${info.slug}${info.lang ? '-' + info.lang : ''}-${CUTS[cut].file}${info.dry ? '-DRY-mock-audio' : ''}`;
+/** user-perceived characters (grapheme clusters; identical to code points for Latin text), as the kit counts them */
+const SEG = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+export const glyphCount = s => (/[\u0300-\u036f\u0900-\u0dff\u200c\u200d\ufe00-\ufe0f\ud800-\udfff]/.test(s) ? [...SEG.segment(s)].length : [...s].length);
 /** the platform ceilings a topic's own window can never pass: Shorts and Reels take 3:00; a long cut stays under 12 min */
 const WINDOW_CAP = { long: [120, 720], short: [60, 180] };
 /** a topic's recorded window override, checked: topic.json `windows` = { long: { range: [360, 420], decidedBy:
@@ -64,13 +79,15 @@ export function windowOverride(T) {
   }
   return out;
 }
-/** the windows QA holds a topic's cuts to (slug, topic folder or a parsed topic.json): the house windows plus a valid
- *  topic override; `notes` says where a non-house window came from */
-export function windowsFor(topic) {
+/** the windows QA holds a topic's cuts to (slug, topic folder or a parsed topic.json) in a language: the house windows
+ *  for the language (LANG_WINDOWS; English and no language: WINDOWS) plus a valid topic override, which is a founder
+ *  decision about the topic's cut and so holds for every language; `notes` says where a non-house window came from.
+ *  The page applies the same rule (kit/src/pacing.ts windowOf(cut, lang)). */
+export function windowsFor(topic, lang) {
   let T = topic;
   if (typeof topic === 'string') { const dir = fs.existsSync(path.join(topic, 'topic.json')) ? topic : (() => { try { return sceneDir(topic); } catch { return null; } })(); T = dir && fs.existsSync(path.join(dir, 'topic.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'topic.json'), 'utf8')) : {}; }
-  const o = windowOverride(T || {});
-  return { long: o.ranges.long || WINDOWS.long, short: o.ranges.short || WINDOWS.short, x: WINDOWS.x, notes: o.notes, ranges: o.ranges };
+  const o = windowOverride(T || {}), H = (lang && LANG_WINDOWS[lang]) || WINDOWS;
+  return { long: o.ranges.long || H.long, short: o.ranges.short || H.short, x: H.x, notes: o.notes, ranges: o.ranges };
 }
 /** anything that looks like a web address or a handle: a URL scheme, www., a dotted name with a 2+ letter ending
  *  (science.nasa.gov, esa.int, youtu.be/x, t.me/x) or an @handle. Used on the post copy, the source titles and every
@@ -114,7 +131,8 @@ export async function openPage(browser, slug, cut, palette, o = {}) {
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await p.goto(pageUrl(slug) + '?still');
-  const info = await p.evaluate(o2 => window.load(o2), { cut, palette, fps: o.fps || 30 });
+  // a narrated language: the narration (built from the stored clips by tools/voice.mjs) goes in with the cut
+  const info = await p.evaluate(o2 => window.load(o2), { cut, palette, fps: o.fps || 30, ...(o.voice ? { lang: o.voice.lang, voice: o.voice } : {}) });
   if (errors.length) throw new Error(`page errors in ${slug}: ${errors.join(' | ')}`);
   p._errors = errors;
   return [p, info];

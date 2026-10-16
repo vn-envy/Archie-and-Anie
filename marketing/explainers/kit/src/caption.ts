@@ -9,9 +9,9 @@
 import { FR } from './frame';
 import { clamp, inOut, seg } from './ease';
 import { page, textOn } from './palette';
-import { FONT, measure, wrapText, esc } from './text';
-import { f1, regText, regLeader } from './svg';
-import { PACE, typeRate } from './pacing';
+import { FONT, measure, wrapText, esc, sansFor, linePitch, capSize, scriptOf, lineUnits, LINE_BEFORE, CLAUSE_START } from './text';
+import { f1, regText, regSub, regLeader } from './svg';
+import { PACE, typeRate, graphemes } from './pacing';
 
 export type CapSide = 'left' | 'right' | 'up' | 'down';
 export type CapPlace = {
@@ -31,19 +31,57 @@ export type CapPlace = {
   lead?: number;
 };
 const CW = 272, CP = 14;
-export function capLayout(text: string) {
-  const TS = FR.TS, maxW = Math.min(CW, (FR.safe.x1 - FR.safe.x0 - 8) / TS);
-  const lines = wrapText(text, maxW - CP * 2, 13, 400, FONT.sans);
-  const w = Math.max(150, Math.min(maxW, Math.ceil(Math.max(...lines.map(l => measure(l, 13, 400, FONT.sans)))) + CP * 2 + 4));
-  const top = CP + 9 + 22, h = top + (lines.length - 1) * 19 + CP - 1;
-  const total = lines.reduce((n, l) => n + l.length, 0), words: number[] = [];
-  let at = 0; lines.forEach(l => { [...l].forEach((c, k) => { if (c !== ' ' && (k === 0 || l[k - 1] === ' ')) words.push(at + k); }); at += l.length; });
-  return { lines, w, h, top, total, words };
+/** greedy wrap over line units (Latin: words, exactly wrapText) */
+function wrapUnits(text: string, max: number, size: number, fam: string) {
+  if (!LINE_BEFORE[scriptOf(text) || '']) return wrapText(text, max, size, 400, fam);
+  const out: string[] = []; let ln = '';
+  for (const u of lineUnits(text)) { const next = ln ? ln + ' ' + u : u; if (measure(next, size, 400, fam) <= max || !ln) ln = next; else { out.push(ln); ln = u; } }
+  if (ln) out.push(ln);
+  return out;
+}
+/** the caption's lines. Typing counts GRAPHEME CLUSTERS (Intl.Segmenter), never UTF-16 units, so a typed prefix never
+ *  splits an Indic letter from its vowel sign or virama (Latin text splits exactly as before). Indic text gets its Noto
+ *  face and a 1.65 em line pitch (scriptOf). A NARRATED caption passes its sentences: each starts on a line of its
+ *  own, so it appears whole, as full lines, at its voice onset (sent[k] = the first line of sentence k). */
+export function capLayout(text: string, sentences?: string[]) {
+  const TS = FR.TS, maxW = Math.min(CW, (FR.safe.x1 - FR.safe.x0 - 8) / TS), fam = sansFor(text), LP = linePitch(text), FS = capSize(text);
+  const lines: string[] = [], sent: number[] = [];
+  // a narrated sentence is wrapped BALANCED: the narrowest width that keeps its line count, so no sentence ends on a
+  // lone word (a subtitle-like block); the English typed caption keeps its greedy wrap
+  const balanced = (g: string) => {
+    const M = maxW - CP * 2, base = wrapUnits(g, M, FS, fam);
+    if (base.length < 2) return base;
+    // two lines: break after a clause (a comma, colon or semicolon), or in Indic text before a conjunction that opens
+    // one ("पलटकर सीधा किया / और नीचे उतार दिया", not "पलटकर / सीधा किया और ..."), when both halves fit and neither
+    // is under 45 % of the other (a list comma, "weight, pressure", stays inside its line), the most even such break
+    if (base.length === 2) {
+      let pick: string[] | null = null, gapBest = 1e9;
+      const C = CLAUSE_START[scriptOf(g) || ''], cuts: [string, string][] = [];
+      for (const m of g.matchAll(/[,:;] /g)) cuts.push([g.slice(0, m.index! + 1), g.slice(m.index! + 2)]);
+      if (C) for (const m of g.matchAll(/(?<=[^\s,:;।]) (\S+)(?= )/gu)) if (C.has(m[1])) cuts.push([g.slice(0, m.index!), g.slice(m.index! + 1)]);
+      for (const [l1, l2] of cuts) {
+        const w1 = measure(l1, FS, 400, fam), w2 = measure(l2, FS, 400, fam);
+        if (w1 <= M && w2 <= M && Math.min(w1, w2) >= .45 * Math.max(w1, w2) && Math.abs(w1 - w2) < gapBest) { gapBest = Math.abs(w1 - w2); pick = [l1, l2]; }
+      }
+      if (pick) return pick;
+    }
+    let lo = M * .4, hi = M, best = base;
+    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, L = wrapUnits(g, mid, FS, fam); if (L.length === base.length) { best = L; hi = mid; } else lo = mid; }
+    return best;
+  };
+  if (sentences && sentences.length) sentences.forEach(g => { sent.push(lines.length); lines.push(...balanced(g)); });
+  else lines.push(...wrapUnits(text, maxW - CP * 2, FS, fam));
+  const w = Math.max(150, Math.min(maxW, Math.ceil(Math.max(...lines.map(l => measure(l, FS, 400, fam)))) + CP * 2 + 4));
+  const ind = !!scriptOf(text), top = CP + 9 + 22 + (ind ? 4 : 0), h = top + (lines.length - 1) * LP + CP - 1 + (ind ? 2 : 0);
+  const G = lines.map(l => graphemes(l));
+  const total = G.reduce((n, l) => n + l.length, 0), words: number[] = [];
+  let at = 0; G.forEach(l => { l.forEach((c, k) => { if (c !== ' ' && (k === 0 || l[k - 1] === ' ')) words.push(at + k); }); at += l.length; });
+  return { lines, w, h, top, total, words, G, LP, fam, sent, fs: FS };
 }
 
 /** where the plate goes: box [x, y, w, h] in px, the anchor actually used, the port (plate units) and the side */
-export function capPlace(text: string, c: CapPlace) {
-  const L = capLayout(text), s = FR.TS, w = L.w * s, h = L.h * s, S = FR.safe;
+export function capPlace(text: string, c: CapPlace, sentences?: string[]) {
+  const L = capLayout(text, sentences), s = FR.TS, w = L.w * s, h = L.h * s, S = FR.safe;
   let [ax, ay] = c.anchor, x = 0, y = 0, side: CapSide = c.side || (FR.vertical ? 'down' : 'right');
   const shift = c.shift || 0, gap = c.gap ?? 70 * FR.U;
   if (c.band || (FR.vertical && !c.side)) {
@@ -72,18 +110,27 @@ export function capPlace(text: string, c: CapPlace) {
   return { L, box: [x, y, w, h] as [number, number, number, number], a: [ax, ay] as [number, number], b: [bx, by] as [number, number], port, side };
 }
 
-export type CapDraw = { id: string; text: string; n: number; of: number; acc: string; place: CapPlace; time: number };
-/** draw the caption at tl seconds since it started building; leaving 0..1 undraws it in reverse */
+/** a narrated caption: its sentences and their voice onsets / the voice's end (absolute seconds) */
+export type CapVoice = { sentences: string[]; on: number[]; end: number };
+export type CapDraw = { id: string; text: string; n: number; of: number; acc: string; place: CapPlace; time: number; voice?: CapVoice };
+/** draw the caption at tl seconds since it started building; leaving 0..1 undraws it in reverse. A narrated caption
+ *  (c.voice) never types: each sentence appears whole at its voice onset, on lines of its own, in the plate that was
+ *  laid out for all of them (so nothing reflows), and the spinner turns into the check when the voice ends. */
 export function caption(c: CapDraw, tl: number, leaving: number) {
-  const P = capPlace(c.text, c.place), { L, box: [x, y, w, h], a: [ax, ay], b: [bx, by], port: [px, py], side } = P;
+  const V = c.voice, P = capPlace(c.text, c.place, V?.sentences), { L, box: [x, y, w, h], a: [ax, ay], b: [bx, by], port: [px, py], side } = P;
   const s = FR.TS, PG = page(), acc = c.acc, accT = textOn(acc, PG.surface), D0 = PACE.capDraw;
   // the leader leaves WITH the plate (it retracts while the rim undraws), so no leader or port dot is ever left in the
   // sky after its plate has gone
   const lead = inOut(seg(tl, .1, .4)) * (1 - inOut(seg(leaving, .2, .7)));
   const edge = inOut(seg(tl, .34, .84)) * (1 - inOut(seg(leaving, .2, .7)));
-  const fill = seg(tl, .5, D0 - .05) * (1 - seg(leaving, .15, .6)), words = seg(tl, D0 - .1, D0 + .1) * (1 - seg(leaving, 0, .3));
+  // sentences on screen (narrated): every one whose voice has started; the first lands exactly on its frame
+  // (onsets are on frames, rounded to the ms: a frame at k/30 counts as reached within 1.5 ms)
+  const vis = V ? V.on.filter(a => c.time >= a - .0015).length : 0;
+  const fill = seg(tl, .5, D0 - .05) * (1 - seg(leaving, .15, .6)), words = V ? (vis ? 1 : 0) * (1 - seg(leaving, 0, .3)) : seg(tl, D0 - .1, D0 + .1) * (1 - seg(leaving, 0, .3));
   const rate = typeRate(c.text), since = tl - D0;
-  const typed = clamp(Math.floor(since * rate + 1), 0, L.total), typing = typed < L.total, doneFor = since - L.total / rate;
+  const shownLines = V ? (vis >= V.sentences.length ? L.lines.length : L.sent[vis] ?? 0) : 0;
+  const typed = V ? L.G.slice(0, shownLines).reduce((n, g) => n + g.length, 0) : clamp(Math.floor(since * rate + 1), 0, L.total);
+  const typing = V ? c.time < V.end : typed < L.total, doneFor = since - L.total / rate;
   if (lead <= 0 && edge <= 0) return { svg: '', box: P.box, rate };
   const Wd = L.w, Hd = L.h;
   const halves = side === 'right' ? [`M0 ${py}V0H${Wd}V${py}`, `M0 ${py}V${Hd}H${Wd}V${py}`]
@@ -113,16 +160,23 @@ export function caption(c: CapDraw, tl: number, leaving: number) {
     if (typing) out += `<path transform="translate(${sx} ${sy}) rotate(${((c.time * 400) % 360).toFixed(1)})" d="M0 -4.5A4.5 4.5 0 1 1 -4.5 0" fill="none" stroke="${acc}" stroke-width="1.5" stroke-linecap="round"/>`;
     else out += `<path transform="translate(${sx} ${sy})" d="M-4 .2 -1.3 2.9 4 -2.7" fill="none" stroke="${acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
     let left = typed, cl = -1, ctext = '';
-    out += `<text font-family="${FONT.sans}" font-size="13" fill="${PG.ink}">`;
-    L.lines.forEach((l, j) => { const shown = l.slice(0, Math.max(0, left)); left -= l.length; if (cl < 0 && shown.length < l.length) { cl = j; ctext = shown; } out += `<tspan x="${CP}" y="${L.top + j * 19}">${esc(shown)}</tspan>`; });
+    out += `<text font-family="${L.fam}" font-size="${L.fs}" fill="${PG.ink}">`;
+    L.G.forEach((g, j) => { const n = Math.max(0, left), shown = n >= g.length ? L.lines[j] : g.slice(0, n).join(''); left -= g.length; if (cl < 0 && n < g.length) { cl = j; ctext = shown; } out += `<tspan x="${CP}" y="${L.top + j * L.LP}">${esc(shown)}</tspan>`; });
     out += `</text>`;
     if (cl < 0) { cl = L.lines.length - 1; ctext = L.lines[cl]; }
     const blink = typing || (doneFor < 1.2 && Math.floor(doneFor * 2.6) % 2 === 0);
-    if (blink && words > .5 && since > 0) out += `<rect x="${(CP + measure(ctext, 13, 400, FONT.sans) + 1.5).toFixed(1)}" y="${L.top + cl * 19 - 11}" width="1.6" height="14" rx=".8" fill="${acc}"/>`;
+    if (!V && blink && words > .5 && since > 0) out += `<rect x="${(CP + measure(ctext, L.fs, 400, L.fam) + 1.5).toFixed(1)}" y="${L.top + cl * L.LP - 11 * L.fs / 13}" width="1.6" height="${14 * L.fs / 13}" rx=".8" fill="${acc}"/>`;
     out += `</g>`;
   }
   out += `</g>`;
   // one box for the plate (its eyebrow is accent text that textOn() keeps at AA on the plate; size 10 x TS >= minText)
-  regText({ id: c.id, kind: 'caption', text: c.text, x, y, w, h, size: 13 * s, fg: PG.ink, bg: PG.surface, op: words });
+  regText({ id: c.id, kind: 'caption', text: c.text, x, y, w, h, size: L.fs * s, fg: PG.ink, bg: PG.surface, op: words });
+  // each narrated sentence's own box (its lines), for the onset check on the final MP4 (qa.mjs)
+  if (V && words >= .5) V.sentences.forEach((t, k) => {
+    if (k >= vis) return;
+    const l0 = L.sent[k], l1 = k + 1 < V.sentences.length ? L.sent[k + 1] : L.lines.length;
+    const wl = Math.max(...L.lines.slice(l0, l1).map(l => measure(l, L.fs, 400, L.fam)));
+    regSub({ id: `${c.id}#${k + 1}`, kind: 'sentence', text: t, x: x + CP * s, y: y + (L.top + l0 * L.LP - L.fs) * s, w: wl * s, h: ((l1 - l0 - 1) * L.LP + L.fs * 1.45) * s });
+  });
   return { svg: out, box: P.box, rate };
 }

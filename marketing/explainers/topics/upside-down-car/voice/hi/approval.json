@@ -1,0 +1,8 @@
+{
+ "lang": "hi",
+ "approved": false,
+ "by": null,
+ "on": null,
+ "sha256": "ab61f74fff2f31bbcd92108726ff6626e45c5397658197d4b25297a6f5cb3f3b",
+ "note": "Set by `node tools/voice.mjs approve upside-down-car --lang hi --by \"<name>\"` after reading review.md. No Hindi audio is synthesized for real or published while approved is not true for exactly this text (any edit resets it)."
+}

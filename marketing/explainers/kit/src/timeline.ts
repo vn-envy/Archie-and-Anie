@@ -22,7 +22,7 @@
  * through one scheduler that keeps P.schedGap between appearances. The scene asks its Clock for these times
  * (b.textAt, b.at('label')) and keys its animation to them. */
 import { Aspect, FR } from './frame';
-import { PACE, Pace, setPace, readTime, typeDur, charsOf, payTypeK } from './pacing';
+import { PACE, Pace, setPace, readTime, typeDur, charsOf, payTypeK, VOICE_PACE } from './pacing';
 import { Role } from './palette';
 import { Cam, camLerp, camPush, scr } from './cam';
 import { V3 } from './iso';
@@ -80,6 +80,9 @@ export type BeatDef = {
   text: string;
   /** a tighter caption for the short cut (default: text) */
   short?: string;
+  /** what the narrator says. v1: the caption itself (the default), so the voice reads what is on screen and each
+   *  spoken sentence is a caption sentence; a separate, richer script is v2 (a voiced cut refuses a say that differs) */
+  say?: string;
   /** the camera for this beat; evaluated after the aspect is set, so it can frame differently in 9:16 (FR.vertical) */
   shot: () => Cam;
   /** how the camera arrives (default glide) */
@@ -102,7 +105,7 @@ export type BeatDef = {
   /** physics sound moments (the timeline's own cues are added by the kit) */
   cues?: (push: CuePush, b: Clock) => void;
 };
-export type BeatRef = string | { id: string; text?: string; extra?: number; hand?: HandDef | false; items?: string[] | false; push?: number; reveal?: number; move?: number };
+export type BeatRef = string | { id: string; text?: string; say?: string; extra?: number; hand?: HandDef | false; items?: string[] | false; push?: number; reveal?: number; move?: number };
 export type ChapterSpec = { title: string; beats: BeatRef[] };
 export type CutSpec = {
   name: string;
@@ -131,6 +134,14 @@ export type CutSpec = {
   headline?: string;
 };
 export type TextEvent = { id: string; kind: string; text: string; at: number; until: number; beat?: string };
+/** one spoken sentence: its words on screen (the target language) and the measured length of its stored clip */
+export type VoiceSentence = { text: string; dur: number; hash?: string };
+export type VoiceBeat = { text: string; sentences: VoiceSentence[] };
+/** a cut's narration in one language, built by tools/voice.mjs from the stored clips (never from a live call): per
+ *  beat, the caption in the target language and its sentences with their durations. captionsOnly: the translated
+ *  captions with no voice (they type, grapheme by grapheme). title: the world's headline in the target language;
+ *  headline: this cut's own title-card headline (CutSpec.headline) in the target language, required when the cut has one */
+export type VoiceSpec = { lang: string; title?: string; headline?: string; beats: Record<string, VoiceBeat>; gap?: number; pad?: number; captionsOnly?: boolean };
 
 const D = (x: number) => Math.round(x * 1000) / 1000;
 
@@ -140,6 +151,8 @@ export class Clock {
   a = 0; moveEnd = 0; settleEnd = 0; revealStart = 0; revealEnd = 0; capIn = 0; textAt = 0; typedAt = 0; readEnd = 0; capOut = 0;
   handA = 0; handLand = 0; handEnd = 0; handOut = 0; travel = 0; b = 0; M = 0;
   hold = false; hand: HandDef | null = null; enter: Enter = 'glide';
+  /** the narration of this beat (voiced cuts only): sentence onsets (frame-aligned), ends, durations, texts, clips */
+  voice: { on: number[]; end: number[]; dur: number[]; text: string[]; hash: (string | undefined)[] } | null = null;
   /** the camera's scale change over this beat's move (max(k1/k2, k2/k1)); 1 for a still camera */
   kRatio = 1;
   /** how far the glide carries the frame (px at the frame edge) */
@@ -201,11 +214,16 @@ export type Timeline = {
   events: TextEvent[]; DURATION: number; STORY_END: number; END: { a: number; nameAt: number; soonAt: number };
   byId: (id: string) => Clock; clockAt: (t: number) => Clock; chapterAt: (t: number) => number;
   warnings: string[];
+  /** the narration this timeline was built with (null: no voice) */
+  voice?: VoiceSpec | null;
 };
 export type WorldLike = { slug: string; title: string; number?: string; beats: Record<string, BeatDef> };
 
-/** build a cut's timeline. extraEach: breathing room added to every beat (used to reach the cut's target length) */
-export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Timeline {
+/** build a cut's timeline. extraEach: breathing room added to every beat (used to reach the cut's target length).
+ *  voice: the narration (narration first: a voiced beat lasts the longest of its visual minimum, the caption's reading
+ *  time and lead-in + measured narration + tail pad; extraEach is added AFTER that maximum, as a tail pad on every
+ *  beat, so a voice-bound beat grows like every other one). Without voice every number is exactly as before. */
+export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0, voice: VoiceSpec | null = null): Timeline {
   const long = cut.aspect === '16x9', cards = cut.chapterCards ?? long;
   const P: Pace = setPace(long ? 'long' : 'short');
   const MOVE = cut.move ?? P.move, DIVE = cut.dive ?? P.dive, PUSH = cut.push ?? P.push, TRAVEL = cut.handTravel ?? P.handTravel;
@@ -214,6 +232,13 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   const ev = (id: string, kind: string, text: string, earliest: number, beat?: string, need?: number) => {
     const at = D(Math.max(earliest, last + P.schedGap)); last = at;
     const e: TextEvent = { id, kind, text, at, until: at + (need ?? readTime(text)), beat }; events.push(e); return e;
+  };
+  // narration: a voice onset sits exactly on a frame (frame = round(t x 30)), so the caption's frame and the clip's
+  // first sample coincide; a time already on a frame (to the ms) stays on it
+  const VP = VOICE_PACE[P.name], speak = voice && !voice.captionsOnly ? voice : null;
+  const fr = (x: number) => D(Math.ceil(x * 30 - .02) / 30);
+  const evAt = (id: string, kind: string, text: string, at: number, beat?: string, need?: number) => {
+    last = at; const e: TextEvent = { id, kind, text, at, until: at + (need ?? readTime(text)), beat }; events.push(e); return e;
   };
   // --- title card: the headline (and its eyebrow) is ONE item; it then glides into the header as its question
   const eyebrow = cut.eyebrow ?? (long ? `HOW IT WORKS${world.number ? ' · ' + world.number : ''}` : '');
@@ -267,13 +292,34 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
       c.items[it.id] = { def: it, at: e.at, out: 0, carried: false };
     });
     c.revealEnd = D(Math.max(R > 0 ? c.revealStart + R + P.breath : c.revealStart, lastReveal + .4));
-    if (c.text) {
+    const V = speak && c.text ? speak.beats[c.id] : undefined;
+    if (c.text && V) {
+      // narrated: the first sentence appears with its voice; each next one after the previous clip and a pause (and
+      // never within schedGap of another text); nothing types
+      const e = evAt('cap:' + c.id, 'caption', c.text, fr(Math.max(c.revealEnd + P.capDraw, lastItem + P.itemGap, last + P.schedGap)), c.id, typeDur(c.text) + readTime(c.text));
+      c.textAt = e.at; c.capIn = D(c.textAt - P.capDraw);
+      const on: number[] = [], end: number[] = [], gap = speak!.gap ?? VP.gap;
+      V.sentences.forEach((sn, k) => {
+        const at = k === 0 ? c.textAt : fr(Math.max(end[k - 1] + gap, last + P.schedGap));
+        if (k > 0) evAt(`cap:${c.id}#${k + 1}`, 'sentence', sn.text, at, c.id, readTime(sn.text));
+        on.push(at); end.push(D(at + sn.dur));
+      });
+      c.voice = { on, end, dur: V.sentences.map(x => x.dur), text: V.sentences.map(x => x.text), hash: V.sentences.map(x => x.hash) };
+      c.typedAt = on[on.length - 1];
+    } else if (c.text) {
       const e = ev('cap:' + c.id, 'caption', c.text, Math.max(c.revealEnd + P.capDraw, lastItem + P.itemGap), c.id, typeDur(c.text) + readTime(c.text));
       c.textAt = e.at; c.capIn = D(c.textAt - P.capDraw); c.typedAt = D(c.textAt + typeDur(c.text));
     } else { c.textAt = c.capIn = c.typedAt = c.revealEnd; }
     // the caption's reading starts once it is typed
     let readEnd = c.text ? c.typedAt + readTime(c.text) + (ref.extra ?? (long ? def.extra ?? 0 : 0)) + extraEach : c.revealEnd + (cut.hold ?? P.hold);
-    let lastCap = c.textAt;
+    if (c.voice) {
+      // narration first: the longest of the caption's reading time (as if it had typed), each sentence's reading time
+      // from its own onset, and the voice's end + the tail pad; then the beat's extra and the fit's extraEach on top
+      const vo = c.voice, A = c.textAt + typeDur(c.text) + readTime(c.text), B = Math.max(...vo.text.map((x, k) => vo.on[k] + readTime(x)));
+      const Cv = vo.end[vo.end.length - 1] + (speak!.pad ?? VP.pad);
+      readEnd = Math.max(A, B, Cv) + (ref.extra ?? (long ? def.extra ?? 0 : 0)) + extraEach;
+    }
+    let lastCap = c.voice ? c.typedAt : c.textAt;
     allItems.filter(it => it.phase !== 'reveal').forEach(it => {
       if (carried(it.id)) { c.items[it.id] = { def: it, at: prev!.items[it.id].at, out: 0, carried: true }; return; }
       // never while the caption is still typing, and one at a time
@@ -329,7 +375,11 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
     } else if (ci > 0) label = ch.title;
     ch.beats.forEach((r, bi) => {
       const { ref, def } = resolve(r);
-      const text = ref.text ?? (cut.shortText && def.short ? def.short : def.text);
+      const text0 = ref.text ?? (cut.shortText && def.short ? def.short : def.text);
+      const vb = voice ? voice.beats[ref.id] : undefined, say = (ref as any).say ?? def.say;
+      if (voice && text0 && !vb) throw new Error(`voice ${voice.lang}: no narration for beat "${ref.id}" in cut ${cut.name}`);
+      if (speak && say && say !== text0) throw new Error(`beat ${ref.id}: v1 narrates the caption, but its say differs from it (a separate script is v2)`);
+      const text = vb ? vb.text : text0;
       const c = new Clock(def, ref.id, cut, text);
       c.n = ++n; c.of = total; c.chapter = ch.title; c.chapterIdx = ci;
       place(c, ref, bi === 0 ? label : null, story.length === 0);
@@ -358,7 +408,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   const beats = [...story, hold];
   events.forEach(e => { e.until = D(e.until); });
   const T: Timeline = {
-    cut, aspect: cut.aspect, beats, story, hold, chapters, labelEvents, events, DURATION, STORY_END, warnings,
+    cut, aspect: cut.aspect, beats, story, hold, chapters, labelEvents, events, DURATION, STORY_END, warnings, ...(voice ? { voice } : {}),
     title: { at: tEv.at, read: readTime(tText), morphA, morphB, text: world.title, eyebrow, ...(headline ? { headline } : {}) },
     END: { a: endA, nameAt: nameEv.at, soonAt: soonEv.at },
     byId: (id: string) => { const c = beats.find(b => b.id === id); if (!c) throw new Error(`no beat ${id} in cut ${cut.name}`); return c; },
@@ -384,7 +434,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
     const c = e.beat ? beats.find(b => b.id === e.beat) : null;
     if (!c) return;
     if (e.kind === 'item') e.until = D(c.items[e.id].out);
-    else if (e.kind === 'caption') e.until = D(c.readEnd);
+    else if (e.kind === 'caption' || e.kind === 'sentence') e.until = D(c.readEnd);
     else if (e.kind === 'payload') e.until = D(c.handEnd);
   });
   return T;

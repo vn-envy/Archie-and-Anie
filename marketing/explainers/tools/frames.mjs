@@ -6,7 +6,7 @@
 //   timeline.json  the cut's timeline (beats, chapters, every scheduled text, cues, the music plan)
 //   frames.json    per frame: every text box (id, box, size, colours), the moving regions (and which is a beat's
 //                  action), the phenomenon marks with the colour beneath them, the leader lines, the keep-clear boxes
-//                  (force arrowheads), the camera speed (for qa.mjs)
+//                  (force arrowheads), the camera speed, and for a narrated cut each sentence's box (for qa.mjs)
 //   stills/        full-size JPEGs at the contact sheet's moments (sheet.mjs)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,13 +33,16 @@ export async function renderCut(slug, cut, palette, o = {}) {
   const b = await chromium();
   const t0 = Date.now();
   try {
-    const [p0, info] = await openPage(b, slug, cut, palette, { fps });
-    writeJSON(path.join(out, 'timeline.json'), { ...info, fps });
+    // a narrated language renders with its narration (o.voice: the spec built from the stored clips) and records
+    // what the run is (o.extra: dry, the clip store) in timeline.json
+    const po = { fps, ...(o.voice ? { voice: o.voice } : {}) };
+    const [p0, info] = await openPage(b, slug, cut, palette, po);
+    writeJSON(path.join(out, 'timeline.json'), { ...info, fps, ...(o.extra || {}) });
     const N = Math.round(info.duration * fps);
     const from = Math.max(0, Math.round(Number(o.from || 0) * fps)), to = Math.min(N, o.to ? Math.round(Number(o.to) * fps) : N);
     const stillAt = new Map(sheetMoments(info).map(m => [Math.round(m.t * fps), m]));
     const pages = [p0];
-    for (let i = 1; i < W; i++) pages.push((await openPage(b, slug, cut, palette, { fps }))[0]);
+    for (let i = 1; i < W; i++) pages.push((await openPage(b, slug, cut, palette, po))[0]);
     const vf = path.join(out, 'video.mp4');
     const ff = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', ...X264[cut], '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(Math.round(fps / 2)), '-bf', '2', '-flags', '+cgop',
@@ -64,6 +67,8 @@ export async function renderCut(slug, cut, palette, o = {}) {
         const r = await p.evaluate(t2 => window.render(t2), t);
         const jpg = await p.screenshot({ type: 'jpeg', quality: 95 });
         reg[i - from] = [i, r.cam, r.texts.map(x => [x.id, x.kind, x.x, x.y, x.w, x.h, +x.size.toFixed(1), x.fg, x.bg, x.op]), r.moving.map(m => [m.kind, m.x, m.y, m.w, m.h, m.action ? 1 : 0]), (r.marks || []).map(m => [m.id, m.fg, m.bg, m.op]), (r.leaders || []).map(l => [l.id, l.x0, l.y0, l.x1, l.y1, l.part ? 1 : 0]), (r.keep || []).map(m => [m.kind, m.x, m.y, m.w, m.h])];
+        // a narrated caption's sentences (their boxes, for the onset check on the final MP4): column 7
+        if (r.subs) reg[i - from].push(r.subs.map(x => [x.id, x.x, x.y, x.w, x.h]));
         const st = stillAt.get(i);
         if (st) fs.writeFileSync(path.join(out, 'stills', `${st.name}.jpg`), jpg);
         buf.set(i, jpg);
@@ -78,7 +83,7 @@ export async function renderCut(slug, cut, palette, o = {}) {
     await ffDone;
     const errs = pages.flatMap(p => p._errors);
     if (errs.length) throw new Error('page errors while rendering: ' + errs.slice(0, 5).join(' | '));
-    fs.writeFileSync(path.join(out, 'frames.json'), JSON.stringify({ fps, from, to, cols: ['i', 'cam', 'texts[id,kind,x,y,w,h,size,fg,bg,op]', 'moving[kind,x,y,w,h,action]', 'marks[id,fg,bg,op]', 'leaders[id,x0,y0,x1,y1,part]', 'keep[kind,x,y,w,h]'], frames: reg }));
+    fs.writeFileSync(path.join(out, 'frames.json'), JSON.stringify({ fps, from, to, cols: ['i', 'cam', 'texts[id,kind,x,y,w,h,size,fg,bg,op]', 'moving[kind,x,y,w,h,action]', 'marks[id,fg,bg,op]', 'leaders[id,x0,y0,x1,y1,part]', 'keep[kind,x,y,w,h]', ...(o.voice ? ['subs[id,x,y,w,h] (narrated)'] : [])], frames: reg }));
     const secs = (Date.now() - t0) / 1000;
     log(`  ${slug} ${cut} ${palette}: ${to - from} frames in ${secs.toFixed(0)} s (${((to - from) / secs).toFixed(1)} fps)`);
     return { info, out, video: vf, frames: to - from, seconds: secs };

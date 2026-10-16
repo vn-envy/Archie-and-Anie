@@ -15,7 +15,7 @@ import { f1, pt, path, regText, regLeader, unit2, opAttr } from './svg';
 import { Cam, scr } from './cam';
 import { V3, add } from './iso';
 import type { Clock } from './timeline';
-import { payTypeK } from './pacing';
+import { payTypeK, graphemes } from './pacing';
 
 const SCR = '#*+=/\\<>%&$@';
 const S = () => FR.safe;
@@ -28,7 +28,7 @@ export function clampBox(x: number, y: number, w: number, h: number): [number, n
 export function payload(label: string, at: number[], k: number, acc: string, t: number, o: { id?: string; alpha?: number; dx?: number; dy?: number; anchor?: 'above' | 'below' | 'left' | 'right' | 'center'; decoded?: boolean; scramble?: boolean } = {}) {
   const s = FR.TS, alpha = o.alpha ?? 1;
   if (alpha <= .003) return '';
-  const chars = [...label], len = chars.length, wpx = monoWidth(label, 11) + 40, W = wpx * s, H = 22 * s;
+  const chars = graphemes(label), len = chars.length, wpx = monoWidth(label, 11) + 40, W = wpx * s, H = 22 * s;
   const seed = Math.floor(t * 24), typedK = clamp(k / payTypeK);
   const shown = o.decoded ? label
     : o.scramble ? chars.map((c, j) => c === ' ' || c === '→' || c === '·' || k >= .06 + (j / Math.max(1, len)) * .34 ? c : SCR[(j * 7 + seed * 13 + j * seed) % SCR.length]).join('')
