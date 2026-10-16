@@ -96,10 +96,12 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   Tabs opened before the deploy that turned it on show that message until they are reloaded. Every failed
   check is a 403 before anything is reserved, siteverify not answering (10 s) included, which also logs
   `turnstile_unavailable`.
-- **Sales** (`CHECKOUT_ENABLED`, a plain Worker variable; `PAYMENTS_ENABLED` is the older name): `false` answers
-  checkout and upgrades with 503 and hides the menu, while every plan's credits, tabs, editing and Turnstile stay
-  as they are, and webhooks, renewals and the billing portal keep working. `PAYMENTS_ENABLED=false` with no
-  `CHECKOUT_ENABLED=true` opens the whole studio to everyone, as before launch.
+- **Sales** (`CHECKOUT_ENABLED`; `PAYMENTS_ENABLED` is the older name): `false` answers checkout and upgrades with
+  503 and hides the menu, while every plan's credits, tabs, editing and Turnstile stay as they are, and webhooks,
+  renewals and the billing portal keep working. Set it as a Worker secret (`wrangler secret put CHECKOUT_ENABLED`):
+  deploy.mjs never writes it, and a plain variable added in the dashboard is replaced by the next deploy, which
+  would reopen sales. The build plan calls this switch `SALES_OPEN`; the Worker does not read that name.
+  `PAYMENTS_ENABLED=false` with no `CHECKOUT_ENABLED=true` opens the whole studio to everyone, as before launch.
 - **Workers Logs alerts**: each is one structured line with an `event` field. `provider_account` (OpenAI,
   Anthropic or TypeSafe credit or key; act at once), `generation_cap_reached` and `generation_cap_near`
   (80% of a pool, once a day), `generation_failed` (with `reason`), `github_rate_limited` (add or check GITHUB_TOKEN),
