@@ -149,7 +149,7 @@ const LOW_Z = 150, HIGH_Z = 380, SRC_S = .18;
 /* 9:16: every bubble stays left of x 900 (the platforms' buttons), the high one below the caption band with room for
  * its TIME-LAPSE tag above it, the low one under it with BUMPED: NO LIGHT inside the text-safe area */
 const BUB = () => A({ low: { c: [860, 480], r: 210 }, high: { c: [860, 300], r: 148 }, low2: { c: [860, 660], r: 148 } },
-  { low: { c: [740, 1080], r: 160 }, high: { c: [760, 905], r: 112 }, low2: { c: [760, 1225], r: 112 } });
+  { low: { c: [740, 1080], r: 160 }, high: { c: [760, 905], r: 112 }, low2: { c: [760, 1248], r: 112 } });
 const srcPt = (c: Cam, z: number, t: number) => scr(c, Y.at(SRC_S, z, t));
 
 /* ================= the beat library ================= */
@@ -221,7 +221,7 @@ const beats: Record<string, BeatDef> = {
       o.sun = 0; o.brk = 0; o.wind = { op: REST + (1 - REST) * on, live: on > .5, z: [-15, -11.5, -8, -4.5, -1.2, 1.2, 4.5, 8, 11.5, 15] };
       o.field = { op: REST + (1 - REST) * on, live: on > .5 };
       const paint = (cc: Cam) => space(cc, o);
-      const fp = scr(c, A(S.PL(-4.2, 4.6), S.PL(2.6, -3.2)));
+      const fp = scr(c, A(S.PL(-4.2, 3.85), S.PL(2.6, -3.2)));
       let over = K.label(b, 'field', t, fp, A([fp[0] + 160, fp[1] - 150], [fp[0], fp[1] + 150]), A('start', 'middle') as any);
       const zd = A(-7.6, -9);
       over += K.dimItem(b, 'r60', t, S.PL(0, zd), S.PL(R0(t), zd), [0, 0, 1], c, { ly: 34 });
@@ -302,7 +302,7 @@ const beats: Record<string, BeatDef> = {
       const n = Math.max(0, Math.floor((t - h0) / P)), hit = h0 + n * P, green = hit + Math.min(.85, g0 - h0);
       const paint = skyPaint(t, { e: REST + (1 - REST) * b.live(t), glow: { green: REST + (1 - REST) * b.live(t) } });
       const src = srcPt(c, LOW_Z, t);
-      let overTop = K.bubble({ src, r1: 24, c: B.c, r2: B.r, acc: accent('signal'), chip: b.txt('schem'), chipA: A(2.45, 2.5), chipOp: b.op('schem', t), chipId: 'schem',
+      let overTop = K.bubble({ src, r1: 24, c: B.c, r2: B.r, acc: accent('signal'), chip: b.txt('schem'), chipA: A(1.25, 1.2), chipOp: b.op('schem', t), chipId: 'schem',
         inner: () => Y.atom(B.c, B.r, t, { hit, green, bump: green + 2.2 }) }, t - b.revealStart, 0);
       const k = B.r / 172, ae = Y.atomPt(B.c, B.r, t, 2);
       // 9:16: LIFTED sits just above its electron, the green plate a row higher, both left of the caption's leader
@@ -339,17 +339,17 @@ const beats: Record<string, BeatDef> = {
       const shut = seg(t, b.readEnd, b.b);
       let overTop = K.bubble({ src: srcPt(c, LOW_Z, t), r1: 24, c: lc, r2: lr, acc: accent('signal'), inner: () => Y.atom(lc, lr, t, { hit: hitL, bump, crowd: seg(t, b.a + .5, b.a + 1.2) }) }, 9, shut);
       // TIME-LAPSE x15 on the high bubble's top, clear of its levels and of the electron waiting on the middle one
-      // (16:9: the bubble's own chip on its rim; 9:16: a tag just above the rim, under the caption band)
-      overTop += K.bubble({ src: srcPt(c, HIGH_Z, t), r1: 24, c: B.high.c, r2: B.high.r, acc: accent('signal'), ...(K.FR.vertical ? {} : { chip: b.txt('tl'), chipA: -Math.PI / 2, chipOp: b.op('tl', t) * (1 - shut), chipId: 'tl' }),
+      // (16:9: the bubble's own chip on its upper-right rim, off the zoom cone; 9:16: a tag above the rim, under the caption band)
+      overTop += K.bubble({ src: srcPt(c, HIGH_Z, t), r1: 24, c: B.high.c, r2: B.high.r, acc: accent('signal'), ...(K.FR.vertical ? {} : { chip: b.txt('tl'), chipA: -1.0, chipOp: b.op('tl', t) * (1 - shut), chipId: 'tl' }),
         inner: () => Y.atom(B.high.c, B.high.r, t, { hit: hitH, red, dial: { a: hitH, per: 4, op: seg(t, hitH, hitH + .3) * (1 - seg(t, red + .9, red + 1.3)) } }) }, t - r0, shut);
-      if (K.FR.vertical) overTop += K.tagItem(b, 'tl', t, B.high.c[0], B.high.c[1] - B.high.r - 16, 'middle', 1 - shut);
+      if (K.FR.vertical) overTop += K.tagItem(b, 'tl', t, B.high.c[0], B.high.c[1] - B.high.r - 32, 'middle', 1 - shut);
       const bl = A([B.low2.c[0], B.low2.c[1] + B.low2.r + 42], [B.low2.c[0], B.low2.c[1] + B.low2.r + 40]);
       overTop += K.qtyItem(b, 'bump', t, bl[0], bl[1], 'middle');
-      const rl = A([B.high.c[0] + B.high.r + 24, B.high.c[1] - B.high.r * .62], [B.high.c[0], B.high.c[1] + B.high.r + 40]);
+      const rl = A([B.high.c[0] + B.high.r + 40, B.high.c[1] - B.high.r * .44], [B.high.c[0], B.high.c[1] + B.high.r + 33]);
       overTop += K.qtyItem(b, 'redl', t, rl[0], rl[1], A('start', 'middle') as any);
       // the caption points at the high bubble (16:9: its lower-right rim) or, on a phone, at the high part of the curtain
       // that bubble magnifies (a vertical leader to the bubble would cross its tag)
-      const hr = [B.high.c[0] + B.high.r * .82, B.high.c[1] + B.high.r * .57] as [number, number], hs = srcPt(c, HIGH_Z, t);
+      const hr = [B.high.c[0] + B.high.r * .73, B.high.c[1] + B.high.r * .68] as [number, number], hs = srcPt(c, HIGH_Z, t);
       return { level: 'L2', cam: c, ws: { paint }, overTop, cap: A(capH(hr, 'right', { x: 1110 }), capV([hs[0], hs[1] - 28], 'top')) } as any;
     },
   },
@@ -425,9 +425,14 @@ function globeView(b: Clock, t: number, o: { ring?: boolean; storm?: boolean }):
   }
   // the oval's caption points into the field lines it pours down; the storm's at the west rim of the ring where the
   // storm moves it (the ring slides out to meet the leader as the caption is read)
-  let pa = scr(c, S.geo(80, 0, 1.6));
-  if (o.storm) { const rim = Array.from({ length: 72 }, (_, i) => S.geo(S.ovalLat(i * 5, SHIFT(1e9)) - S.OVAL_HALF, i * 5, 1.012)).filter(S.facing).map(q => scr(c, q)); pa = rim.reduce((m, q) => (q[0] < m[0] ? q : m), rim[0]); }
-  return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(pa, 'left', { gap: o.storm ? 180 : 260, shift: -120 }), capV(scr(c, [0, 0, 1.9]), 'top')) } as any;
+  // (9:16: the oval's on the central field line just above the pole, below the caption band; the storm's on the far
+  // rim of the ring where the storm moves it)
+  let pa = scr(c, S.geo(80, 0, 1.6)), pv = scr(c, [0, 0, 1.3]);
+  if (o.storm) {
+    const rim = Array.from({ length: 72 }, (_, i) => S.geo(S.ovalLat(i * 5, SHIFT(1e9)) - S.OVAL_HALF, i * 5, 1.012)).filter(S.facing).map(q => scr(c, q));
+    pa = rim.reduce((m, q) => (q[0] < m[0] ? q : m), rim[0]); pv = rim.reduce((m, q) => (q[1] < m[1] ? q : m), rim[0]);
+  }
+  return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(pa, 'left', { gap: o.storm ? 180 : 260, shift: -120 }), capV(pv, 'top')) } as any;
 }
 /** energy pouring in where the fields join: power-role streams from the nose, just inside the magnetopause, over
  *  both poles and back into the tail */

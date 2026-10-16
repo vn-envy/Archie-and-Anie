@@ -20,9 +20,9 @@ days.
 
 One world, two cuts:
 
-- **Long cut** (`long.ts`, 16:9, LONG_DUR): the SLOWER cut. Six chapters with chapter cards, 11 story beats, a recap
+- **Long cut** (`long.ts`, 16:9, 4:58.8, colour-dark): the SLOWER cut. Six chapters with chapter cards, 11 story beats, a recap
   of three lines that reopens each part (the Sun, Earth's field, the sky), the final hold and the end card.
-- **Short cut** (`short.ts`, 9:16, SHORT_DUR): ten beats with their shorter captions and no chapter cards, and a brief
+- **Short cut** (`short.ts`, 9:16, 2:19.2, colour-dark): ten beats with their shorter captions and no chapter cards, and a brief
   closing hold that stays on the last picture (`holdId: 'hold-short'`). It fits X's 2:20 as it is (`xDrop: ['cross']`
   makes an X trim only if a later edit pushes it over).
 
@@ -36,7 +36,7 @@ northern-lights` prints the times. The long cut adds one second of reading hold 
 | L0 | The Sun-Earth line, drawn as a section through the noon-midnight plane: the Sun, the storm cloud, the solar wind, Earth's magnetic field (a dipole, compressed on the day side, stretched into a tail on the night side) and the magnetopause | 1 unit = 1 Earth radius (6 371 km). Earth and its field are to scale with each other; the Sun is NOT TO SCALE (a scale break on the Sun-Earth line says so: the real gap is 150 million km) |
 | L1 | The same Earth up close: the north polar cap, the auroral oval, field lines rising out of it | the same units |
 | L2 | A 300 km tile of northern land under the oval and the sky above it: lakes, clouds at 3-9 km, the curtain from about 95 to 440 km, near-vertical field lines, electrons raining down | 1 unit = 1 km, true proportions |
-| L3 | One oxygen atom, a SCHEMATIC in a magnifier bubble: a nucleus, two inner shells, the outer electron on its ground orbit and two higher levels (the one green light comes from, and the one red light comes from) | not to scale; labelled SCHEMATIC |
+| L3 | One oxygen atom, a SCHEMATIC in a magnifier bubble: a nucleus, two inner shells, the outer electron on its ground orbit and two higher levels (the one green light comes from, and the one red light comes from) | not to scale; labelled SCHEMATIC. The levels are drawn as orbits so a 14-year-old can follow the drop; physically they are energy states (1S, 1D, 3P) of the same 2p⁴ configuration [T1], which is why the bubble says SCHEMATIC |
 
 Roles: the Sun, the cloud, the solar wind and the electrons are `power`; magnetic field lines are `structure` (the
 dashed field vocabulary with a chevron in the field's direction: out of the south, into the north); Earth is `ground`;
@@ -75,15 +75,15 @@ the labels say so (`~65–75° MAGNETIC LAT.`, `STORM: ~55° MAGNETIC LAT.`).
 
 | Beat | Caption | On screen | Sources |
 |---|---|---|---|
-| `oval` | The electrons pour down the field lines into a ring around each magnetic pole: the auroral oval. | L1 (a dive into the same Earth): the oval as a green band round the magnetic pole, about 75° magnetic latitude at noon and 65° at midnight; field lines rise out of it in 3-D with electrons riding down; `AURORAL OVAL`, `~65–75° MAGNETIC LAT.` | [N1] ("two ovals approximately centered at the magnetic poles"); [B1] (auroral ovals "centered at the two geomagnetic poles"; "its equatorial limit generally descends to about 75° to 65° geomagnetic latitude"; about 10° thick); [U1] (particles "move down strong magnetic field lines at the North and South Poles") |
-| `storm` | A stronger storm pushes the ring toward the equator, so the lights reach places that rarely see them. | the oval moves 10° toward the equator (the caption's leader lands on its west rim, where the ring slides out to); `STORM: ~55° MAGNETIC LAT.` | [N1] ("the aurora extends equatorward"); [N4] (G2: "aurora has been seen as low as New York and Idaho (typically 55° geomagnetic lat.)"). Magnetic, not geographic: New York and Idaho lie at about 42-49° N geographic |
+| `oval` | The electrons pour down the field lines into a ring around each magnetic pole: the auroral oval. | L1 (a dive into the same Earth): the oval as a green band round the magnetic pole, about 75° magnetic latitude at noon and 65° at midnight; field lines rise out of it in 3-D with electrons riding down (the caption's leader lands on them: in 9:16 on the central one, just above the pole); `AURORAL OVAL`, `~65–75° MAGNETIC LAT.` | [N1] ("two ovals approximately centered at the magnetic poles"); [B1] (auroral ovals "centered at the two geomagnetic poles"; "its equatorial limit generally descends to about 75° to 65° geomagnetic latitude"; about 10° thick); [U1] (particles "move down strong magnetic field lines at the North and South Poles") |
+| `storm` | A stronger storm pushes the ring toward the equator, so the lights reach places that rarely see them. | the oval moves 10° toward the equator (the caption's leader lands on its west rim in 16:9 and on its far rim in 9:16, where the ring slides out to); `STORM: ~55° MAGNETIC LAT.` | [N1] ("the aurora extends equatorward"); [N4] (G2: "aurora has been seen as low as New York and Idaho (typically 55° geomagnetic lat.)"). Magnetic, not geographic: New York and Idaho lie at about 42-49° N geographic |
 
 ### 5 · Why the air glows
 
 | Beat | Caption | On screen | Sources |
 |---|---|---|---|
 | `atom` | A hit lifts an oxygen atom's electron to a higher level. Within a second it drops down a level, giving off green light. | L2 (a dive from the oval's midnight side into the tile) with a bubble on the curtain at 150 km: an electron arrives, the atom's outer electron jumps to the top level (`LIFTED`), about a second later it drops to the middle level and a green wave packet leaves (`GREEN · 557.7 nm`); the hit repeats every 4.2 s while the caption is read | [N1] (collisions transfer energy, later released as light); [T1] (557.7 nm green; the upper level's lifetime "of order about a second"); [U1] |
-| `red` | Red light takes over a minute to come. Low down, a collision steals the energy first, so red glows only up high. | two bubbles: high (380 km, alone, `TIME-LAPSE ×15`, a dial whose hand turns once a minute): the electron waits on the middle level, then drops to the ground orbit and a longer red wave leaves (`RED · 630 nm`); low (150 km, the green beat's bubble, crowded with nitrogen molecules): one strikes the atom first and the energy leaves as heat (`BUMPED: NO LIGHT`) | [T1] (630.0 nm red; the middle level's lifetime "more than a minute"; red "much higher in the atmosphere, where the inter-collision time is longer"); [U1] (red above about 300 km) |
+| `red` | Red light takes over a minute to come. Low down, a collision steals the energy first, so red glows only up high. | two bubbles: high (380 km, alone, `TIME-LAPSE ×15` on its upper-right rim in 16:9 and above it in 9:16, clear of the zoom cone; a dial whose hand turns once a minute): the electron waits on the middle level, then drops to the ground orbit and a longer red wave leaves (`RED · 630 nm`); low (150 km, the green beat's bubble, crowded with nitrogen molecules): one strikes the atom first and the energy leaves as heat (`BUMPED: NO LIGHT`) | [T1] (630.0 nm red; the middle level's lifetime "more than a minute"; red "much higher in the atmosphere, where the inter-collision time is longer"); [U1] (red above about 300 km) |
 | `nitro` | Nitrogen glows too: a thin fringe of blue and purple along the curtain's lowest edge, near 100 km. | L2 closer on the curtain's lower edge: the fringe lit (the caption's leader lands on it); `NITROGEN` | [U1] ("nitrogen glows blue and reddish-purple"); [W1] (secondary: blue and violet mostly below 120 km) |
 
 ### 6 · Recap (each line reopens its part)
@@ -202,6 +202,10 @@ Two reviews of the first cuts; what changed:
 - Smaller: the tail "even longer" (it always exists); the green drop is "down a level" (1S → 1D, not back to the ground
   orbit); the short says "several days" (NOAA) and names the cloud's own field; the cloud never crosses Earth; the
   `150 million km` note is in lower case like every unit.
+- Found on the re-make (the merged kit's stricter QA and a look at every beat): the `SCHEMATIC` and `TIME-LAPSE ×15`
+  chips moved off their bubbles' zoom cones; the 9:16 oval and storm captions pointed at a spot hidden under their own
+  plates (now the central field line above the pole, and the far rim of the moved ring; QA `leader-length` now fails a
+  leader that starts under its plate); `MAGNETIC FIELD` lands on the outermost tail field line.
 - The layout and pacing points (9:16 Earth under the button column, the CLOUDS leader, the red beat's bubbles, the
   dimension label crossed by lines, SNAPS BACK during the snap, leaders that ended in empty space, stray leader dots,
   dive outlines over the header, the off-centre end card, the long 9:16 tail) were fixed in the topic and, where they
