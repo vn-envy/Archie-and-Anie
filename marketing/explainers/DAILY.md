@@ -9,6 +9,7 @@ folder on a fresh clone of the branch; the memory of earlier days lives on their
 |---|---|---|
 | frame | 16:9, 1920×1080, 30 fps | 9:16, 1080×1920, 30 fps |
 | length | **4:40-5:20** (about 5 minutes; QA fails outside it) | **2:00-2:50** (QA fails outside it); 2:00-2:20 if the story allows, so one file fits X too |
+| | only the founder sets another length, for one topic: recorded in its `topic.json` `windows` (who, when, why), which QA reads | same |
 | pace | the SLOWER cut (profile `long`): reads at 10 characters a second, longer holds and breaths, slow camera moves | profile `short`: 12 characters a second, quicker moves; never faster than the founder's floor |
 | for | YouTube (slower and deeper, with chapters and a recap) | YouTube Shorts, Instagram Reels, TikTok, X, LinkedIn |
 | shape | the title hook, 5-7 chapters of one to four beats (each a chapter card and a YouTube chapter), a recap of 3-4 lines that reopens each part, the end card | the hook from 0.25 s (first caption by about 4 s), the 4-6 most important ideas (one to three beats each), the end card: a tighter story of the same world, not a sped-up copy |
@@ -105,7 +106,10 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
   the work", url: "https://..."}`; titles never contain a web address), and the `post` block (YouTube title under 70
   characters, the hook, 1-3 lines, 3-5 hashtags, tags). `make.mjs`, `post.mjs` and `ledger.mjs add` refuse the
   scaffold's placeholders, fewer than 3 sources, a missing trend, and anything in the copy that looks like a URL or a
-  handle (`tools/rules.mjs`).
+  handle (`tools/rules.mjs`). A founder-directed exception (a brand or still-fresh news the founder chose) is recorded
+  in `trend` and at the top of `script.md`, and its `post` block carries a `disclaimer` (not affiliated), printed by
+  `post.mjs` in the description, the pinned comment and every vertical caption. A length the founder set for this one
+  topic goes in `windows` (`kit/README.md`); never widen the house windows themselves.
 - Build the hero from kit primitives (and isogen shapes), at real proportions, in metres. Reuse the examples'
   patterns: the stage tile with section faces, cutaways, the magnifier bubble, dives between levels, the stream
   tube, current, beams, field loops, the true-shape section, a meter for a quantity that changes. New shapes: compose
@@ -117,6 +121,8 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
   of the phone, nothing important in the platform UI zones (top 12 %, bottom 22 %, right 12 %).
 - No hex colours in a topic: roles and tokens only, so it renders in all eight palettes. A phenomenon drawn over a
   body (a planet, a cable's fill) passes `on:` its colour, so the kit keeps it 3:1 there (QA checks every mark).
+  Your own drawings of invisible things (force arrows, comets, dots, a gauge) call `K.mark(kind, colour, op, on)`
+  with the darkest tone they cross, or QA cannot check them.
 - Iterate with `stills.mjs` until the static QA is green and the stills read well in both aspects. Look at them.
 
 ## 4 · Pick today's palettes (1 min)

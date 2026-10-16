@@ -22,7 +22,7 @@ import { transit } from './bubble';
 import { layoutHeader, header, titleCard, chapterCard, endCard } from './cards';
 import { resetMeasure, plainTitle } from './text';
 import { buildTimeline, BeatDef, Clock, CutSpec, Timeline, View, camSpeed, CuePush } from './timeline';
-import { PACE, readTime, typeRate, charsOf, WINDOWS } from './pacing';
+import { PACE, readTime, typeRate, charsOf, WINDOWS, windowOf } from './pacing';
 import { capLayout } from './caption';
 
 export type World = {
@@ -58,8 +58,9 @@ function cutFor(name: string): CutSpec {
 /** build, then add breathing room to reach the cut's minimum length (never shortening a hold below its reading time) */
 function fitted(w: World, cut: CutSpec): Timeline {
   let T = buildTimeline(w, cut);
-  // the window is the house window for the cut (pacing.ts WINDOWS); a topic cannot widen it
-  const tg = WINDOWS[cut.name as 'long' | 'short' | 'x'] || cut.target;
+  // the window is the house window for the cut (pacing.ts WINDOWS); a topic cannot widen it, except by a founder
+  // decision recorded in its topic.json `windows` (pacing.ts windowOf; QA reads the same record)
+  const tg = windowOf(cut.name) || cut.target;
   if (tg && T.DURATION < tg[0]) {
     const n = T.story.filter(c => c.text).length || 1;
     let extra = Math.min(2, (tg[0] - T.DURATION + .8) / n);
@@ -67,7 +68,7 @@ function fitted(w: World, cut: CutSpec): Timeline {
     if (T.DURATION < tg[0] && extra < 2) { extra = Math.min(2, extra + (tg[0] - T.DURATION + .5) / n); T = buildTimeline(w, cut, extra); }
     T.warnings.push(`added ${extra.toFixed(2)} s of reading room to each of ${n} beats to reach ${tg[0]} s`);
   }
-  if (cut.target && (cut.target[0] !== tg[0] || cut.target[1] !== tg[1])) T.warnings.push(`cut ${cut.name} sets target ${cut.target.join('-')} s: ignored, the window is ${tg.join('-')} s`);
+  if (tg && cut.target && (cut.target[0] !== tg[0] || cut.target[1] !== tg[1])) T.warnings.push(`cut ${cut.name} sets target ${cut.target.join('-')} s: ignored, the window is ${tg.join('-')} s`);
   if (tg && (T.DURATION < tg[0] || T.DURATION > tg[1])) T.warnings.push(`duration ${T.DURATION.toFixed(1)} s is outside the target ${tg[0]}-${tg[1]} s: ${T.DURATION < tg[0] ? 'add a beat or chapter' : 'drop a beat or tighten captions'}`);
   return T;
 }
@@ -129,9 +130,9 @@ function frame(t: number): string {
     // header: the question (the title, after it glides up), the chapter label, the progress line
     const hk = seg(t, T.title.morphA, T.title.morphB);
     const prog = clamp((t - T.title.morphB) / Math.max(1, T.hold.a - T.title.morphB));
-    s += under(endA, () => header(w.title, chapterLabel(T, t), prog, accent(c.acc), hk, t));
+    s += under(endA, () => header(w.title, chapterLabel(T, t), prog, accent(c.acc), hk, t, { fade: !!T.title.headline }));
     if (card) s += chapterCard(card.text, card.n, T.chapters.length, t, card.textAt, cardA);
-    if (titleA > 0) s += titleCard(w.title, T.title.eyebrow, t, T.title.at, titleA, hk);
+    if (titleA > 0) s += titleCard(T.title.headline || w.title, T.title.eyebrow, t, T.title.at, titleA, hk, { headline: !!T.title.headline });
   }
   s += endCard(t - T.END.a, T.END.nameAt - T.END.a, T.END.soonAt - T.END.a);
   return wrap(s);
@@ -214,9 +215,9 @@ function musicPlan(T: Timeline, slug: string) {
 function infoOf(T: Timeline, cutName: string, palette: string) {
   return {
     slug: W!.slug, title: plainTitle(W!.title), cut: cutName, aspect: FR.aspect, duration: T.DURATION, width: FR.W, height: FR.H, palette,
-    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: WINDOWS[cutName as 'long' | 'short' | 'x'] || null, xDrop: T.cut.xDrop || [],
+    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: windowOf(cutName), xDrop: T.cut.xDrop || [],
     pace: { ...PACE }, warnings: T.warnings,
-    titleCard: { at: T.title.at, morphA: T.title.morphA, morphB: T.title.morphB, read: T.title.read },
+    titleCard: { at: T.title.at, morphA: T.title.morphA, morphB: T.title.morphB, read: T.title.read, ...(T.title.headline ? { headline: T.title.headline } : {}) },
     chapters: T.chapters.map(c => ({ title: c.title, at: c.at, end: c.end, card: c.card || null })),
     beats: T.beats.map(b => ({
       n: b.n, id: b.id, chapter: b.chapter, acc: b.acc, text: b.text, hold: b.hold, a: b.a, b: b.b, M: b.M, moveEnd: b.moveEnd, settleEnd: b.settleEnd,

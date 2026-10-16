@@ -40,6 +40,38 @@ export const X_LIMIT = 140;
  *  selftest): long 4:40-5:20 (about 5 minutes, YouTube), short 2:00-2:50 (Shorts, Reels, TikTok; 2:00-2:20 also fits
  *  X), the X trim at most 2:20 */
 export const WINDOWS = { long: [280, 320], short: [120, 170], x: [60, X_LIMIT] };
+/** the platform ceilings a topic's own window can never pass: Shorts and Reels take 3:00; a long cut stays under 12 min */
+const WINDOW_CAP = { long: [120, 720], short: [60, 180] };
+/** a topic's recorded window override, checked: topic.json `windows` = { long: { range: [360, 420], decidedBy:
+ *  "founder", date: "YYYY-MM-DD", reason: "..." } }. The house windows stay the rule for every other topic; this is for
+ *  one topic whose length the founder decided, and QA (qa.mjs), the page (build.mjs) and the selftest all read it from
+ *  here, so the decision lives in one file next to the topic. Returns { ranges, notes, problems }. */
+export function windowOverride(T) {
+  const out = { ranges: {}, notes: {}, problems: [] }, W = T && T.windows;
+  if (W === undefined) return out;
+  if (!W || typeof W !== 'object' || Array.isArray(W)) { out.problems.push('topic.json windows: an object like {"long": {"range": [360, 420], "decidedBy": "founder", "date": "2026-10-16", "reason": "..."}}'); return out; }
+  for (const [cut, o] of Object.entries(W)) {
+    if (!WINDOW_CAP[cut]) { out.problems.push(`topic.json windows.${cut}: only the long and short cuts can have a topic window (the X trim's 2:20 is X's limit)`); continue; }
+    const r = o && o.range, cap = WINDOW_CAP[cut];
+    if (!Array.isArray(r) || r.length !== 2 || !r.every(Number.isFinite) || !(r[0] < r[1])) { out.problems.push(`topic.json windows.${cut}.range: [min, max] in seconds`); continue; }
+    if (r[0] < cap[0] || r[1] > cap[1]) { out.problems.push(`topic.json windows.${cut}.range ${r.join('-')} s is outside what the platforms take (${cap.join('-')} s)`); continue; }
+    if (!o.decidedBy || !String(o.decidedBy).trim()) out.problems.push(`topic.json windows.${cut}.decidedBy: who decided this length (the founder)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.date || ''))) out.problems.push(`topic.json windows.${cut}.date: when it was decided (YYYY-MM-DD)`);
+    if (!o.reason || String(o.reason).trim().length < 10) out.problems.push(`topic.json windows.${cut}.reason: why this topic needs it (one sentence)`);
+    if (out.problems.some(p => p.includes(`windows.${cut}.`))) continue;
+    out.ranges[cut] = [r[0], r[1]];
+    out.notes[cut] = `topic window ${r.join('-')} s, decided by ${o.decidedBy} on ${o.date} (house window ${WINDOWS[cut].join('-')} s)`;
+  }
+  return out;
+}
+/** the windows QA holds a topic's cuts to (slug, topic folder or a parsed topic.json): the house windows plus a valid
+ *  topic override; `notes` says where a non-house window came from */
+export function windowsFor(topic) {
+  let T = topic;
+  if (typeof topic === 'string') { const dir = fs.existsSync(path.join(topic, 'topic.json')) ? topic : (() => { try { return sceneDir(topic); } catch { return null; } })(); T = dir && fs.existsSync(path.join(dir, 'topic.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'topic.json'), 'utf8')) : {}; }
+  const o = windowOverride(T || {});
+  return { long: o.ranges.long || WINDOWS.long, short: o.ranges.short || WINDOWS.short, x: WINDOWS.x, notes: o.notes, ranges: o.ranges };
+}
 /** anything that looks like a web address or a handle: a URL scheme, www., a dotted name with a 2+ letter ending
  *  (science.nasa.gov, esa.int, youtu.be/x, t.me/x) or an @handle. Used on the post copy, the source titles and every
  *  text the videos show */

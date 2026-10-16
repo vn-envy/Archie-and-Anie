@@ -6,7 +6,7 @@
 // or label text below WCAG AA (4.5:1) against what it sits on; a phenomenon mark (a beam, a footprint ring, current)
 // below 3:1 against what it is drawn on (WCAG 1.4.11); text below the aspect's minimum size; a black or empty frame;
 // wrong dimensions, codec, audio or no faststart; a cut outside its window (long 4:40-5:20, short 2:00-2:50, X trim
-// <= 2:20); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; the pace (the cut's profile, kit/src/
+// <= 2:20; or the window the founder set for one topic in its topic.json `windows`, read from there); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; the pace (the cut's profile, kit/src/
 // pacing.ts): any text shorter on screen than typing + its reading time (minHold + perWord x words, <= maxCps,
 // counted from fully shown); a beat whose reading load (all its characters / time from its first text to the end
 // of its reading) is over maxCps; a label arriving while the caption types or within itemGap of another; two texts
@@ -17,11 +17,14 @@
 // a URL or handle in any text; glyphs the fonts lack.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE } from './lib.mjs';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
 import { loudness, audioStats, BED_LIMITS } from './mix.mjs';
 
 export const LIMITS = WINDOWS;
+/** the window a topic's cut is held to: the house window (LIMITS), or the one its topic.json records as the founder's
+ *  decision for that topic (lib.mjs windowsFor); never loosened here */
+export function limitsOf(info, cut) { const W = windowsFor(info.slug); return { lim: W[cut] || LIMITS[cut], note: W.notes[cut] || '' }; }
 const PAL = JSON.parse(fs.readFileSync(path.join(KIT, 'palettes.json'), 'utf8'));
 const words = s => s.trim().split(/\s+/).filter(Boolean).length, chars = s => [...s.replace(/\s+/g, ' ').trim()].length;
 /** the founder's floor (2.5 s + 0.3 s per word, <= 12 chars/s), used where no profile is known */
@@ -67,8 +70,8 @@ const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 
 /** checks on the timeline alone (no rendering): length, chapters, reading time, gaps, beat order, glyphs */
 export function timelineChecks(info, R, cut) {
-  const lim = LIMITS[cut], P = info.pace || FLOOR;
-  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])})`);
+  const { lim, note } = limitsOf(info, cut), P = info.pace || FLOOR;
+  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])}${note ? '; ' + note + ', topic.json' : ''})`);
   R.check('window', !info.target || (info.target[0] === lim[0] && info.target[1] === lim[1]), `kit window ${info.target ? info.target.join('-') : '-'} s = QA window ${lim.join('-')} s`);
   R.check('pace-profile', P.name === (cut === 'long' ? 'long' : 'short') && P.maxCps <= 12 && P.minHold >= 2.5 && P.perWord >= .3, `${P.name}: ${P.maxCps} chars/s, ${P.minHold} s + ${P.perWord} s/word, settle ${P.settle} s, breath ${P.breath} / ${P.breathAfter} s`);
   if (cut === 'long') {
@@ -207,7 +210,7 @@ export function framesQA(dir, info, cut) {
 /** checks on the encoded file: format, length, loudness, black / empty / frozen frames */
 export function fileQA(file, info, cut) {
   const R = new Report(`${path.basename(file)}`);
-  const pr = probe(file), want = cut === 'long' ? [1920, 1080] : [1080, 1920], lim = LIMITS[cut];
+  const pr = probe(file), want = cut === 'long' ? [1920, 1080] : [1080, 1920], { lim } = limitsOf(info, cut);
   R.check('dimensions', pr.width === want[0] && pr.height === want[1], `${pr.width}x${pr.height}`);
   R.check('format', pr.vcodec === 'h264' && /High/.test(pr.profile || '') && pr.pix === 'yuv420p' && Math.round(pr.fps) === 30 && pr.acodec === 'aac' && pr.rate === 48000, `${pr.vcodec} ${pr.profile} ${pr.pix} ${pr.fps} fps, ${pr.acodec} ${pr.rate} Hz`);
   R.check('faststart', isFaststart(file), 'moov before mdat');

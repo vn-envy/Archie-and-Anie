@@ -21,7 +21,8 @@ topics/<slug>/            (examples/<slug>/ for the kit's examples)
   world.ts                the world: geometry, draw(), the beat library, setup() for physics keyed to the beats
   long.ts                 the long cut: chapters of beat ids
   short.ts                the short cut: chapters of beat ids, shortText, xDrop
-  topic.json              slug, topic, sources [{title, url}], post {youtubeTitle, hook, lines, hashtags, tags}
+  topic.json              slug, topic, sources [{title, url}], post {youtubeTitle, hook, lines, hashtags, tags},
+                          optionally windows (a founder-decided length for this topic, below)
   script.md               chapter-by-chapter, beat-by-beat script; every claim cites a source
 ```
 
@@ -108,11 +109,21 @@ const short: K.CutSpec = { name: 'short', aspect: '9x16', shortText: true,
   chapters: [{ title: 'Wind in', beats: ['site', 'air'] }, ...], xDrop: ['shaft'] };
 ```
 
+A cut may carry its own title-card **headline** (`headline: "It hung upside down. Here's the *physics.*"`, one
+*payoff* word): the short cut's hook in place of the world's title. It is held for its full reading time (it leaves
+the screen), then it fades while the world's title fades into the header, which counts as a text of its own. Without
+a headline (both examples) the world's title glides into the header as before.
+
 A beat reference can override per cut: `{ id: 'lift', text: '...', extra: 1, hand: false, items: ['lift'], push: 0 }`.
 The long cut gets chapter cards (one item each: number + title) and its first chapter starts at 0:00 (YouTube). The
 windows are the house windows, stated once (`kit/src/pacing.ts` `WINDOWS`, the same numbers in `tools/lib.mjs`):
 long 280-320 s, short 120-170 s, X trim <= 140 s. Under its window the kit adds breathing room (<= 2 s a beat); over
-it, QA fails: drop a beat or tighten the words, never speed up. Recap beats should each reopen their part (their own
+it, QA fails: drop a beat or tighten the words, never speed up. Only the founder can set another length, for one
+topic: `topic.json` `windows` = `{"long": {"range": [360, 420], "decidedBy": "founder", "date": "2026-10-16",
+"reason": "..."}}` (long and short only, within what the platforms take; the X trim's 2:20 never). `tools/lib.mjs`
+`windowsFor` checks the record, `build.mjs` hands the range to the page (`pacing.ts` `windowOf`), QA, the selftest,
+`run.json` and the ledger entry read it from there and say where the window came from; every other topic keeps the
+house windows. Recap beats should each reopen their part (their own
 `shot`, a dive into the part's level): a static recap of a wide shot is padding.
 
 ## Pacing: enforced, not left to taste (`kit/src/pacing.ts`, `kit/src/timeline.ts`)
@@ -169,5 +180,7 @@ of its energy at 20-120 Hz or an RMS range (p5-p95) under 6 dB.
 without rendering), `tools/stills.mjs` (PNG stills: `--times`, `--beats`, `--every` with `--from` / `--to` in seconds
 or m:ss), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts and long-slower-than-short),
 `tools/rules.mjs` (the topic paperwork: sources, trend, post copy, kit-only imports), `tools/make.mjs` (everything),
-`tools/post.mjs` (the copy; `--check` checks a hand-edited post.md as written), `tools/encode.mjs --shrink` (a smaller
+`tools/post.mjs` (the copy; `--check` checks a hand-edited post.md as written; optional `post` fields for a topic
+that names a brand: `disclaimer` (description, suggested pinned comment, every vertical caption), `disclaimerShort`
+(the X post), `pinned`, `sourcesLine` (the sources by publisher), `hashtagsX`, `youtubeTitleAlt`, `notes`), `tools/encode.mjs --shrink` (a smaller
 copy of a delivered MP4), `tools/selftest.mjs`. See `DAILY.md` for the full day.
