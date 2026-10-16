@@ -1,5 +1,5 @@
 {
-  "$comment": "Cloudflare production: the main branch, at https://archieanie.app (www redirects to it). Its own Worker, D1 and R2; live Dodo payments; each DODO_PRODUCT_* lists the product on sale first, then the 30 September one its earlier subscribers keep. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); TURNSTILE_SECRET_KEY, DODO_PAYMENTS_WEBHOOK_KEY, ADMIN_EMAILS and RATE_LIMIT_SECRET are set once on the Worker and kept. Values never live in this file.",
+  "$comment": "Cloudflare production: the main branch, at https://archieanie.app (www redirects to it). Its own Worker, D1 and R2; live Dodo payments; each DODO_PRODUCT_* lists the product on sale first, then the 30 September one its earlier subscribers keep. `secrets` names each Worker secret and the environment variables it is filled from on deploy (first one set wins); TURNSTILE_SECRET_KEY, DODO_PAYMENTS_WEBHOOK_KEY, ADMIN_EMAILS and RATE_LIMIT_SECRET are set once on the Worker and kept. `required_secrets` must already exist on the Worker as secrets, or deploy.mjs stops before migrating or deploying (it checks names only and never writes them): CHECKOUT_ENABLED is the sales pause, without which this build falls back to PAYMENTS_ENABLED=true and opens sales. Values never live in this file.",
   "worker": "archie-anie",
   "branch": "main",
   "origin": "https://archieanie.app",
@@ -67,5 +67,8 @@
       "PROD_GOOGLE_CLIENT_SECRET",
       "GOOGLE_CLIENT_SECRET"
     ]
-  }
+  },
+  "required_secrets": [
+    "CHECKOUT_ENABLED"
+  ]
 }

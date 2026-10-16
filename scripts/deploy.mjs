@@ -5,6 +5,7 @@ import {gzipSync} from 'node:zlib';
 import path from 'node:path';
 import './sites-env.mjs';
 import {edgeWrapper} from './edge-wrapper.mjs';
+import {secretGuard} from './deploy-guard.mjs';
 
 /** Builds and deploys one environment to Cloudflare. Two environments, two branches:
  *    staging     develop → archie-anie-staging.<account>.workers.dev  (payments off)
@@ -16,8 +17,10 @@ import {edgeWrapper} from './edge-wrapper.mjs';
  *    node scripts/deploy.mjs <env> --dry-run    build and bundle report only, no account calls
  *  Flags: --no-build (reuse dist/), --any-branch (staging only: deploy a feature branch).
  *  Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Production refuses anything but a clean main that
- *  matches origin/main (or the main branch in GitHub Actions). Secret values are read from environment
- *  variables named in the config and piped to wrangler; they are never printed or written to disk. */
+ *  matches origin/main (or the main branch in GitHub Actions), and stops before migrating or deploying unless every
+ *  secret in the config's `required_secrets` (production: CHECKOUT_ENABLED) is already on the Worker; see
+ *  scripts/deploy-guard.mjs. Secret values are read from environment variables named in the config and piped to
+ *  wrangler; they are never printed or written to disk. */
 const [envName,...rest]=process.argv.slice(2),args=new Set(rest),dry=args.has('--dry-run');
 if(!['staging','production'].includes(envName)){console.error('Usage: node scripts/deploy.mjs staging|production [--setup|--dry-run|--no-build]');process.exit(2);}
 const cfgPath=`config/${envName}.json`,cfg=JSON.parse(readFileSync(cfgPath,'utf8'));
@@ -80,6 +83,10 @@ const size=bundle();
 console.log(`Worker modules: ${size.files} files, ${size.mb} MB raw, ~${size.gzMb} MB gzipped (free plan 3 MB, paid 10 MB). Static assets: ${size.assets} (limit 20,000), ${size.over25mb} over 25 MB.`);
 if(dry){const r=wrangler(['deploy','--dry-run','--config',staged,'--outdir',`.wrangler/${envName}-dry-run`],{allowFail:true});console.log(r.out.split('\n').filter(l=>/Total Upload|gzip|error|✘/i.test(l)).join('\n'));process.exit(r.status??0);}
 
+// Required secrets, by name only (wrangler never lists values), before anything on the account changes. The list
+// call fails closed for production; its names also decide which secrets below are left as they are.
+const guard=secretGuard(cfg,wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true})),have=guard.have;
+if(guard.error){console.error(guard.error);if(process.env.GITHUB_ACTIONS==='true')console.log(`::error title=${envName} deploy stopped::${guard.error.split('\n')[0]}`);process.exit(1);}
 // Migrations are tracked by wrangler in the d1_migrations table, so reruns apply only new files.
 console.log(`Applying drizzle/ migrations to the remote ${envName} D1…`);
 if(wrangler(['d1','migrations','apply',cfg.d1.binding,'--remote','--config',staged],{inherit:true}).status!==0)process.exit(1);
@@ -88,7 +95,7 @@ const dep=wrangler(['deploy','--config',staged],{inherit:true});
 if(dep.status!==0){console.error('Deploy failed. If the error names script size, the Worker bundle is over the plan limit.');process.exit(dep.status??1);}
 // Secrets: each name in the config is filled from the first environment variable that is set. Values are piped
 // to wrangler, never printed. Names with no value here are left as they are on the Worker.
-const have=new Set(JSON.parse(wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true}).stdout||'[]').map(s=>s.name)),bulk={};
+const bulk={};
 for(const [name,sources] of Object.entries(cfg.secrets||{})){
  const value=sources.map(v=>process.env[v]).find(Boolean);
  if(value)bulk[name]=value;else if(!have.has(name))console.log(`secret ${name} not set (no ${sources.join(' or ')} in the environment)`);

@@ -20,8 +20,10 @@ subscriptions).
 3. Fast-forward `main` to `develop` and push → Actions deploys production.
 
 Each run does `npm ci`, the type check and the security suite, then `node scripts/deploy.mjs <env>`: build,
-apply new `drizzle/` migrations to that environment's D1, deploy, and upload any secrets whose source
-environment variables are present (none are in Actions, so Worker secrets stay as they are).
+check that every secret the config lists in `required_secrets` is already on the Worker and stop if one is not
+(production: `CHECKOUT_ENABLED`, under Sales below; staging lists none), apply new `drizzle/` migrations to that
+environment's D1, deploy, and upload any secrets whose source environment variables are present (none are in
+Actions, so Worker secrets stay as they are).
 
 By hand, from this repo: `npm run deploy:staging` (from `develop`) or `npm run deploy:prod` (only from a
 clean `main` that matches `origin/main`).
@@ -60,8 +62,9 @@ Why a secret: `scripts/deploy.mjs` writes the config's `vars` and leaves `keep_v
 (each push to `develop` or `main`, through Actions, and every manual deploy) replaces all of the Worker's plain variables
 with the config's. A switch added as a plain variable in the dashboard is deleted by the next deploy without a word: a
 kill switch turns itself off, a sales pause reopens checkout, a lowered cap goes back to its default. Secrets are kept
-across deploys, and neither `config/<env>.json` nor deploy.mjs names these settings (the switch matrix checks both, and
-fails if this runbook tells anyone to set one as a plain variable). If the dashboard already holds a plain variable of the
+across deploys, and neither `config/<env>.json` nor deploy.mjs ever writes these settings (the switch matrix checks both, and
+fails if this runbook tells anyone to set one as a plain variable); production's config only lists the sales switch under
+`required_secrets`, a name the deploy checks for and never sets (Sales, below). If the dashboard already holds a plain variable of the
 same name, delete it there first: a Worker cannot have a secret and a variable with one name.
 
 | Switch | Set with | Value |
@@ -136,6 +139,12 @@ A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>
   (`npx wrangler secret put CHECKOUT_ENABLED --name archie-anie`, above): deploy.mjs never writes it, and a plain
   variable added in the dashboard is replaced by the next deploy, which would reopen sales. `CHECKOUT_ENABLED` is the
   only name the Worker reads for this switch. `PAYMENTS_ENABLED=false` with no `CHECKOUT_ENABLED=true` opens the whole studio to everyone, as before launch.
+  **The production deploy stops until this secret exists.** `config/production.json` lists `CHECKOUT_ENABLED` in
+  `required_secrets`: after the build, deploy.mjs reads the Worker's secret names (`wrangler secret list`) and stops
+  before any migration or deploy if it is missing, or if that call fails or answers something it cannot read, because
+  without it this build falls back to `PAYMENTS_ENABLED=true` and opens sales of the new menu. The log names the secret
+  and both ways to set it (the owner's steps, below); set it, then re-run the Deploy workflow for `main`. The check sees
+  names only, never values: it cannot tell `false` from `true`, so the value is the owner's to get right.
 - **Workers Logs alerts**: each is one structured line with an `event` field. `provider_account` (OpenAI,
   Anthropic or TypeSafe credit or key; act at once), `generation_cap_reached` and `generation_cap_near`
   (80% of a pool, once a day), `generation_failed` (with `reason`), `github_rate_limited` (add or check GITHUB_TOKEN),
@@ -260,6 +269,16 @@ blocks opening sales until it is fixed.
 
 ## Steps only the owner can do
 
+- **Sales pause for the 16 October release** (the founder's decision: ship the new build with sales paused). Add the
+  Worker secret `CHECKOUT_ENABLED` with value `false` on `archie-anie`, before `main` is pushed if you can: in the
+  Cloudflare dashboard (Workers & Pages → archie-anie → Settings → Variables and Secrets → Add → type **Secret**, name
+  `CHECKOUT_ENABLED`, value `false` → Deploy), or from this repo with
+  `npx wrangler secret put CHECKOUT_ENABLED --name archie-anie` (type `false` when it asks). The production deploy now
+  stops, before any migration or deploy, until this secret exists, because without it the new build falls back to
+  `PAYMENTS_ENABLED=true` and opens sales. If a run stopped, set the secret and re-run the Deploy workflow for `main`
+  (GitHub → Actions → Deploy → the failed run → Re-run all jobs). Choose type Secret, not Text: a Text variable is
+  replaced by the next deploy, which would reopen sales, and the check does not count it. To open sales later, put
+  `true` the same way.
 - **GitHub repository secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID`. Until then the Deploy workflow fails at the deploy step.
 - **GitHub OAuth app** (github.com → Settings → Developer settings → OAuth Apps): set the existing app's

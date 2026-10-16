@@ -5,12 +5,14 @@ import {createWallet,createSession,walletFor,walletCookie,balance,launchStatus,r
 import {signIn} from '../lib/commerce/accounts.ts';
 import {applyEvent,choosePlan,syncSubscription,recover,billingFor,portalLink,dodoConfig,selling,tierOf,productFor} from '../lib/commerce/subscriptions.ts';
 import {tiers,creditCap} from '../lib/commerce/offer.ts';
+import {secretGuard} from './deploy-guard.mjs';
 
 /** Billing upkeep, against a real Miniflare D1 with every migration applied and Dodo's API mocked
  *  (each mocked answer is shaped like the real one). Every date is relative to the real clock, so the
  *  suite passes on any day it runs. Covers: missed-webhook recovery, upgrades in place (quoted, then
  *  confirmed, once, with prorated credits), refunded plans, failed renewals, refunds and disputes in
- *  any order, unpaid renewals, out-of-order re-reads, a slow Dodo, the sales switch, logs and indexes. */
+ *  any order, unpaid renewals, out-of-order re-reads, a slow Dodo, the sales switch (and the production deploy's guard
+ *  that it exists on the Worker), logs and indexes. */
 const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',d1Databases:{DB:'payments-tests'}});
 let checks=0;const pass=()=>checks++;
 const DAY=86400000,sleep=ms=>new Promise(r=>setTimeout(r,ms)),iso=t=>new Date(t).toISOString();
@@ -35,6 +37,27 @@ try{
  assert.deepEqual(['pdt_am2','pdt_am','pdt_am2,pdt_am','pdt_x'].map(p=>tierOf(listed,p)),[{tier:'affogato',interval:'month'},{tier:'affogato',interval:'month'},null,null],'every listed id maps to the tier; the list itself is no id');
  assert.equal(productFor(listed,'affogato','month'),'pdt_am2');assert.equal(productFor(listed,'latte','month'),'pdt_lm','one id is a list of one');
  assert.equal(dodoConfig(flags({...keys,DODO_PRODUCT_LATTE_MONTHLY:' , '})),null,'an empty list is no product, so nothing is on sale');pass();
+
+ // --- the production deploy stops until the sales switch is a Worker secret (scripts/deploy-guard.mjs) -----------
+ // Without CHECKOUT_ENABLED the new build reads PAYMENTS_ENABLED=true from config/production.json and opens sales; the
+ // guard sees names only (wrangler secret list), so it proves the secret exists, never its value.
+ const prod=JSON.parse(await readFile('config/production.json','utf8')),staging=JSON.parse(await readFile('config/staging.json','utf8'));
+ assert.deepEqual(prod.required_secrets,['CHECKOUT_ENABLED']);assert.equal(prod.vars.PAYMENTS_ENABLED,'true');assert.equal(staging.required_secrets,undefined,'staging requires none');
+ const answer=(...names)=>({status:0,stdout:JSON.stringify(names.map(name=>({name,type:'secret_text'})),null,'  '),out:''});
+ for(const call of [answer('OPENAI_API_KEY','DODO_PAYMENTS_API_KEY','RATE_LIMIT_SECRET'),answer()]){const g=secretGuard(prod,call);
+  for(const m of [/^archie-anie deploy stopped before any migration or deploy: the Worker has no secret named CHECKOUT_ENABLED\. Nothing was changed\.\n/,/falls back to the config's PAYMENTS_ENABLED=true and opens sales/,
+   /Workers & Pages → archie-anie → Settings → Variables and Secrets → Add → type Secret \(not Text\) → name CHECKOUT_ENABLED, value false → Deploy/,/npx wrangler secret put CHECKOUT_ENABLED --name archie-anie /,/re-run the Deploy workflow for main/,/names only, never values/])assert.match(g.error,m,'missing: stopped, with both ways to set it');}
+ let g=secretGuard(prod,answer('OPENAI_API_KEY','CHECKOUT_ENABLED'));assert.equal(g.error,'','present: the deploy goes ahead');assert.deepEqual([...g.have],['OPENAI_API_KEY','CHECKOUT_ENABLED'],'its names are reused for the secret upload');
+ for(const call of [{status:1,stdout:'',out:'✘ [ERROR] A request to the Cloudflare API failed. Authentication error [code: 10000]'},{status:null,stdout:null,out:''},{status:1,stdout:answer('CHECKOUT_ENABLED').stdout},{status:0,stdout:'Secret Name: CHECKOUT_ENABLED\n'},
+  {status:0,stdout:'{"name":"CHECKOUT_ENABLED"}'},{status:0,stdout:'[{"nom":"CHECKOUT_ENABLED"}]'},{status:0,stdout:''},undefined]){g=secretGuard(prod,call);
+  assert.match(g.error,/^archie-anie deploy stopped before any migration or deploy: could not list the Worker's secrets to check that CHECKOUT_ENABLED exists \(wrangler secret list (failed|answered something that is not a JSON list)\)\. Nothing was changed\./,`fails closed on ${JSON.stringify(call)}`);assert.match(g.error,/re-run the Deploy workflow for main/);}
+ assert.match(secretGuard(prod,{status:1,stdout:'',out:'✘ [ERROR] Authentication error [code: 10000]'}).error,/failed\)[^]*Authentication error \[code: 10000\]$/,"wrangler's own words end the message");
+ for(const call of [answer(),{status:1,stdout:'',out:'x'},undefined])assert.equal(secretGuard(staging,call).error,'','staging: never stopped');
+ // deploy.mjs: --setup and --dry-run exit before the guard (no account call); the guard stops before the migrations and the deploy; one list call.
+ const deploy=await readFile('scripts/deploy.mjs','utf8'),at=s=>{const i=deploy.indexOf(s);assert.ok(i>=0,s);return i;};
+ const order=["if(args.has('--setup')){","if(dry){",'secretGuard(cfg,wrangler(','if(guard.error)',"'migrations','apply'","['deploy','--config',staged]",'have.has(name)'].map(at);
+ assert.deepEqual(order,[...order].sort((a,b)=>a-b),'setup, dry run, guard, stop, migrations, deploy, secrets');assert.match(deploy,/if\(guard\.error\)\{console\.error\(guard\.error\);.*process\.exit\(1\);\}\n/);
+ assert.equal(deploy.split("['secret','list'").length,2,'one secret list call');pass();
 
  // --- the Dodo mock -----------------------------------------------------------------------------
  const dodo={apiKey:'k',mode:'test_mode',business:'biz_1',products:{'latte:month':'pdt_lm','latte:year':'pdt_ly','affogato:month':'pdt_am','affogato:year':'pdt_ay'}};
@@ -350,5 +373,5 @@ try{
  assert.equal((await launchStatus(db,60000)).claimed,before,'a page view reuses the count for a minute');
  assert.equal((await launchStatus(db)).claimed,before+1,'the default always counts');pass();
  console.log=realLog;
- console.log(`PASS: ${checks} payment scenarios (sales switch, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
+ console.log(`PASS: ${checks} payment scenarios (sales switch, the production deploy's sales-switch guard, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
 }finally{console.log=realLog;await mf.dispose();}
