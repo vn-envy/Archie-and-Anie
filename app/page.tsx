@@ -104,7 +104,7 @@ export default function Home(){
  function activate(id:string){handles.current.get(activeRef.current)?.park();activeRef.current=id;setActiveTab(id);setTabStates(m=>m[id]?.unseen?{...m,[id]:{...m[id],unseen:false}}:m);}
  function selectTab(id:string){if(id!==activeRef.current)activate(id);}
  function newTab(){
-  if(tabs.length>=tabLimit){if(me?.checkout&&me.plan!=='affogato')openUpgrade(me.plan==='latte'?'more-tabs':'tabs');else setMessage(`${tabLimit} tabs is the most at once. Close one to open another.`);return;}
+  if(tabs.length>=tabLimit){if(me?.checkout&&me.plan!=='affogato')openUpgrade(me.plan==='latte'?'more-tabs':'tabs');else setMessage(`${tabLimit} tab${tabLimit>1?'s':''} is the most at once. Close one to open another.`);return;}
   openTab(true);
  }
  function openTab(fresh=false){const id=`tab-${Date.now().toString(36)}`;setTabs(t=>[...t,{id,fresh}]);activate(id);return id;}

@@ -41,7 +41,7 @@ export function StudioTabs({tabs,active,limit,locked,onSelect,onClose,onNew,onRe
     <button type="button" className="studio-tab-close" aria-label={`Close ${t.title}`} tabIndex={on?0:-1} onClick={()=>onClose(t.id)}><X size={12}/></button>
    </div>;})}
   </div>
-  <button type="button" className={`studio-tab-new${locked?' is-locked':''}`} aria-label={locked?'Open another tab (upgrade)':'New diagram tab'} title={locked?`Draw diagrams side by side with a bigger plan`:full?`${limit} tabs is the most`:'New diagram tab'} onClick={onNew}>
+  <button type="button" className={`studio-tab-new${locked?' is-locked':''}`} aria-label={locked?'Open another tab (upgrade)':'New diagram tab'} title={locked?`Draw diagrams side by side with a bigger plan`:full?`${limit} tab${limit>1?'s':''} is the most`:'New diagram tab'} onClick={onNew}>
    <Plus size={15}/>{locked&&<Lock className="studio-tab-lock" size={9}/>}
   </button>
   <span className="studio-tab-count" aria-label={`${tabs.length} of ${limit} tabs open`}>{tabs.length}/{limit}</span>
