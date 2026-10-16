@@ -1,0 +1,81 @@
+{
+ "version": 1,
+ "about": "One entry per published day (the examples are not days). tools/pick-palettes.mjs reads it to choose today's palettes: the two cuts differ, no palette appears two days running, and a mono palette (mono-light or mono-dark) appears on at least two days in every seven. A topic (slug, or the same subject under another slug) never repeats: check this list first. Add a day with tools/ledger.mjs add --run out/<date>-<slug>.",
+ "days": [
+  {
+   "date": "2026-10-16",
+   "slug": "upside-down-car",
+   "topic": "How a car can hang upside down, then hop",
+   "palettes": {
+    "16x9": "mono-light",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 411.75,
+    "short": 138.93
+   },
+   "files": {
+    "long": "upside-down-car-youtube-16x9.mp4",
+    "short": "upside-down-car-vertical-9x16.mp4",
+    "long-sheet": "upside-down-car-youtube-16x9-sheet.jpg",
+    "short-sheet": "upside-down-car-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "sources": [
+    "Tesla posts on X (15-16 Oct 2026) <https://x.com/Tesla/status/2110905588402295283>",
+    "Reuters, Tesla's new Roadster turns in air with SpaceX thrusters (16 Oct 2026) <https://www.investing.com/news/stock-market-news/tesla-set-to-unveil-next-generation-roadster-sports-ev-after-years-of-delay-4951021>",
+    "TechCrunch, Tesla reveals SpaceX-powered Roadster (15 Oct 2026) <https://techcrunch.com/2026/10/15/tesla-reveals-spacex-powered-roadster-that-flies-and-falls-with-style/>",
+    "MotorTrend, on site at the Roadster demo (16 Oct 2026) <https://www.aol.com/articles/holy-tesla-roadster-fly-thanks-014259000.html>",
+    "Hagerty, New Tesla Roadster revealed (16 Oct 2026) <https://www.hagerty.com/media/news/new-tesla-roadster-revealed-and-it-flies/>",
+    "Top Gear, Tesla Roadster has finally landed (16 Oct 2026) <https://www.topgear.com/car-news/electric/tesla-roadster-has-finally-landed-thrusters-0-60mph-059s-and-flight>",
+    "InsideEVs, The Roadster's thrusters last seconds, refilling takes hours (16 Oct 2026) <https://insideevs.com/news/812205/tesla-roadster-replenishes-air-tanks/>",
+    "Engadget, Tesla Roadster live blog (15 Oct 2026) <https://www.engadget.com/2287518/tesla-roadster-launch-live-blog/>",
+    "Euronews, Musk unveils new Tesla Roadster (16 Oct 2026) <https://www.euronews.com/2026/10/16/well-it-worked-elon-musk-unveils-new-tesla-roadster-that-can-fly>",
+    "New Atlas, Tesla Roadster thrusters (15 Oct 2026) <https://newatlas.com/automotive/tesla-roadster-flying-ev-speed-thrusters-spacex/>",
+    "PlanetF1, Can an F1 car drive upside down (20 Jul 2023) <https://www.planetf1.com/features/revealed-can-f1-car-drive-upside-down>",
+    "NASA Glenn Research Center, Beginner's Guide to Aeronautics <https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/thrust-to-weight-ratio/>",
+    "NIST Chemistry WebBook, nitrogen at 293 K <https://webbook.nist.gov/cgi/fluid.cgi?T=293.15&PLow=100&PHigh=700&PInc=100&Digits=5&ID=C7727379&Action=Load&Type=IsoTherm&TUnit=K&PUnit=bar&DUnit=kg%2Fm3>",
+    "Tesla patent US 12,377,920 B1 <https://patents.google.com/patent/US12377920B1/en>"
+   ],
+   "windows": {
+    "long": "topic window 360-420 s, decided by founder on 2026-10-16 (house window 280-320 s)"
+   }
+  },
+  {
+   "date": "2026-10-17",
+   "slug": "northern-lights",
+   "topic": "How the northern lights glow",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-dark"
+   },
+   "paletteRule": "needs-colour",
+   "durations": {
+    "long": 298.77,
+    "short": 139.17
+   },
+   "files": {
+    "long": "northern-lights-youtube-16x9.mp4",
+    "short": "northern-lights-vertical-9x16.mp4",
+    "long-sheet": "northern-lights-youtube-16x9-sheet.jpg",
+    "short-sheet": "northern-lights-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "sources": [
+    "NOAA Space Weather Prediction Center, Aurora <https://www.spaceweather.gov/phenomena/aurora>",
+    "NOAA Space Weather Prediction Center, Coronal Mass Ejections <https://www.spaceweather.gov/phenomena/coronal-mass-ejections>",
+    "NOAA Space Weather Prediction Center, Geomagnetic Storms <https://www.spaceweather.gov/phenomena/geomagnetic-storms>",
+    "NOAA Space Weather Prediction Center, NOAA Space Weather Scales <https://www.spaceweather.gov/noaa-scales-explanation>",
+    "Royal Belgian Institute for Space Aeronomy (BIRA-IASB), Auroral ovals around the two geomagnetic poles <https://aeronomy.be/en/encyclopedia/auroral-ovals-two-geomagnetic-poles>",
+    "NASA Science, Magnetosphere and Ionosphere (Heliophysics) <https://science.nasa.gov/heliophysics/focus-areas/magnetosphere-ionosphere/>",
+    "NASA, NASA's THEMIS Sees Auroras Move to the Rhythm of Earth's Magnetic Field (2016) <https://www.nasa.gov/missions/themis/nasas-themis-sees-auroras-move-to-the-rhythm-of-earths-magnetic-field>",
+    "NASA Science, Sun: Facts <https://science.nasa.gov/sun/facts/>",
+    "UCAR Center for Science Education, Auroras <https://scied.ucar.edu/learning-zone/sun-space-weather/aurora>",
+    "J. B. Tatum, Stellar Atmospheres (University of Victoria), 7.25 Some forbidden lines worth knowing <https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Stellar_Atmospheres_(Tatum)/07:_Atomic_Spectroscopy/7.25:_Some_forbidden_lines_worth_knowing>",
+    "NOAA JetStream, Layers of the Atmosphere <https://www.noaa.gov/jetstream/atmosphere/layers-of-atmosphere>",
+    "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
+    "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
+   ]
+  }
+ ]
+}
