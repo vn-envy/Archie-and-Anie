@@ -11,6 +11,14 @@
   "back": "How can a car hang *upside down*",
   "notes": "उल्टी agrees with कार (feminine). On its own उल्टी can also mean vomiting; here, before लटक सकती है, it reads only as 'upside down'. If you prefer, the invariant adverb उल्टा works too: कार *उल्टा* कैसे लटक सकती है."
  },
+ "headlines": {
+  "short": {
+   "en": "It hung upside down. Here's the *physics.*",
+   "text": "कार उल्टी लटकी रही। ये रही इसकी *फ़िज़िक्स।*",
+   "back": "The car stayed hanging upside down. Here is its *physics.*",
+   "notes": "The short cut's hook, on its title card for its reading time before the title fades into the header. कार (the car) in place of 'it': a headline has nothing before it to point back to. The payoff word फ़िज़िक्स is set in colour."
+  }
+ },
  "post": {
   "hook": { "en": "It hung upside down. Here's the physics.", "text": "कार उल्टी लटकी रही। समझिए इसके पीछे की फ़िज़िक्स।", "back": "The car stayed hanging upside down. Understand the physics behind it." },
   "lines": [

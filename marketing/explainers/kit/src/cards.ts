@@ -1,7 +1,9 @@
 /* Header, progress line, title card, chapter card and end card, laid out per aspect inside the safe area.
  *
  * The title card's headline IS the header's question: after its reading time it glides (scale + translate, same line
- * breaks) into the header, so the viewer never reads it twice and no new text appears. The chapter card covers only
+ * breaks) into the header, so the viewer never reads it twice and no new text appears. A cut may carry its own
+ * headline instead (CutSpec.headline: the short cut's hook): it is held for its reading time and fades out in place
+ * while the header's question fades in. The chapter card covers only
  * the world region (the header stays), and the header's chapter label changes 0.7 s after the card's words.
  * The end card is the reels' Archie & Anie card: the brand mark, the name, and a "Coming soon" pill. No URL, ever. */
 import { FR } from './frame';
@@ -48,7 +50,7 @@ export function layoutHeader(title: string) {
 }
 /** header: the question (serif, payoff word italic), the chapter label (mono, muted) and the progress line.
  *  op: 0..1 the header's arrival (the title glides in as it rises) */
-export function header(title: string, chapter: { cur: string | null; prev: string | null; at: number }, progress: number, acc: string, op: number, t: number) {
+export function header(title: string, chapter: { cur: string | null; prev: string | null; at: number }, progress: number, acc: string, op: number, t: number, o: { fade?: boolean } = {}) {
   if (op <= .003 || !HG) return '';
   const S = FR.safe, PG = page(), G = HG;
   // a soft scrim of the page colour behind the header band, so world geometry that rises into it (a cable, a beam, a
@@ -64,23 +66,27 @@ export function header(title: string, chapter: { cur: string | null; prev: strin
     if (chapter.prev && kin < 1) s += chap(chapter.prev, kout);
     s += chap(chapter.cur, kin);
   }
-  // the question: drawn by the title card while it glides, by the header once it has landed
-  if (op >= 1) s += serifLines(title, G.x, G.y, G.size, G.lh, 9999, PG.ink, { lines: G.lines, kind: 'header', id: 'title', bg: PG.bg, ...(scriptOf(title) ? payOf(acc, PG) : {}) }).svg;
+  // the question: drawn by the title card while it glides, by the header once it has landed; after a cut's own
+  // headline (o.fade) nothing glides: the question fades in here as a text of its own (id 'header')
+  const pay = scriptOf(title) ? payOf(acc, PG) : {};
+  if (op >= 1) s += serifLines(title, G.x, G.y, G.size, G.lh, 9999, PG.ink, { lines: G.lines, kind: 'header', id: o.fade ? 'header' : 'title', bg: PG.bg, ...pay }).svg;
+  else if (o.fade && op > .003) s += serifLines(title, G.x, G.y, G.size, G.lh, 9999, PG.ink, { lines: G.lines, kind: 'header', id: 'header', bg: PG.bg, op, ...pay }).svg;
   const w = S.x1 - S.x0, a = op.toFixed(3);
   s += `<rect x="${f1(S.x0)}" y="${f1(G.barY)}" width="${f1(w)}" height="4" rx="2" fill="${PG.track}" opacity="${a}"/><rect x="${f1(S.x0)}" y="${f1(G.barY)}" width="${f1(w * progress)}" height="4" rx="2" fill="${acc}" opacity="${a}"/>`;
   return s;
 }
 /** title card: eyebrow and headline (one item, appearing at `at`), over the established scene; a = the scrim's
  *  opacity; morph 0..1 glides the headline into the header's question */
-export function titleCard(title: string, eyebrow: string, t: number, at: number, a: number, morph: number, acc?: string) {
+export function titleCard(title: string, eyebrow: string, t: number, at: number, a: number, morph: number, o: { headline?: boolean; acc?: string } = {}) {
   if (!HG) return '';
+  if (o.headline) return headlineCard(title, eyebrow, t, at, a, morph, o.acc);
   const PG = page(), S = FR.safe, G = HG, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2;
   const f = .2, e = seg(t, at - f, at + f), m = inOut(clamp(morph));
   // the big headline keeps the header's line breaks, scaled up to fill the card
   const ind = !!scriptOf(title), widest = Math.max(...G.lines.map(l => lineW(l, G.size, title)));
   const big = Math.min(FR.vertical ? (ind ? 80 : 92) : (ind ? 72 : 84), G.size * (FR.vertical ? (S.x1 - S.x0) : 1500) / widest);
   const lh = big * (ind ? 1.5 : 1.08), n = G.lines.length, top = cy - (n * lh) / 2 + big * .7 + (eyebrow ? 30 : 0);
-  const pay = ind ? { ...payOf(acc || PG.ink, PG), fam: headFamily(title) } : {};
+  const pay = ind ? { ...payOf(o.acc || PG.ink, PG), fam: headFamily(title) } : {};
   // 16:9: the world waits under a strong veil; 9:16 (the hook): the world runs at full strength from the first second,
   // with a soft scrim behind the headline block only
   const veil = FR.vertical ? .12 : .86;
@@ -104,6 +110,47 @@ export function titleCard(title: string, eyebrow: string, t: number, at: number,
   }
   s += ebSvg;
   regText({ id: 'title', kind: 'title', text: (eyebrow ? eyebrow + ' ' : '') + plainTitle(title), x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0, size: lerp(big, G.size, m), fg: PG.ink, bg: PG.bg, op: e });
+  return s;
+}
+/** a cut's own headline on the title card (CutSpec.headline, the short cut's hook): its own line breaks, as big as
+ *  the card allows; it stays in place and fades out over the morph while the header's question fades in. An Indic
+ *  headline (Noto Sans: taller, no italic) starts smaller, takes a wider line pitch, breaks after a sentence when each
+ *  sentence fits a line, and sets its payoff word in colour (payOf) */
+function headlineCard(title: string, eyebrow: string, t: number, at: number, a: number, morph: number, acc?: string) {
+  const PG = page(), S = FR.safe, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2;
+  const f = .2, m = inOut(clamp(morph)), e = seg(t, at - f, at + f) * (1 - m);
+  const ind = !!scriptOf(title), W0 = FR.vertical ? S.x1 - S.x0 - 40 : 1500;
+  const brk = (z: number) => {
+    const L = quiet(() => serifBreak(title, z, W0));
+    if (!ind) return L;
+    // an Indic headline of two or more sentences: one sentence a line when each fits (never a break inside one)
+    const words = L.flat(), per: { t: string; it: boolean }[][] = [[]];
+    words.forEach((w, i) => { per[per.length - 1].push(w); if (/[.!?।॥]$/.test(w.t.replace(/[*'"’”)]+$/, '')) && i < words.length - 1) per.push([]); });
+    return per.length > 1 && per.every(l => lineW(l, z, title) <= W0) ? per : L;
+  };
+  let big = FR.vertical ? (ind ? 80 : 92) : (ind ? 72 : 84), lines = brk(big);
+  const wid = (ls: { t: string; it: boolean }[][], z: number) => Math.max(...ls.map(l => lineW(l, z, title)));
+  while (big > 40 && wid(lines, big) > W0) { big -= 2; lines = brk(big); }
+  const lh = big * (ind ? 1.5 : 1.08), n = lines.length, top = cy - (n * lh) / 2 + big * .7 + (eyebrow ? 30 : 0), widest = wid(lines, big);
+  const pay = ind ? { ...payOf(acc || PG.ink, PG), fam: headFamily(title) } : {};
+  const veil = FR.vertical ? .12 : .86;
+  let s = a > .003 ? `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}" opacity="${(veil * a).toFixed(3)}"/>` : '';
+  if (FR.vertical && a > .003) {
+    const pad = 36, wB = widest + 2 * pad, y0 = top - big * .8 - pad - (eyebrow ? 60 : 0), y1 = top + (n - 1) * lh + big * .3 + pad;
+    s += `<rect x="${f1(cx - wB / 2)}" y="${f1(y0)}" width="${f1(wB)}" height="${f1(y1 - y0)}" rx="18" fill="${PG.bg}" opacity="${(.9 * a).toFixed(3)}"/>`;
+  }
+  let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+  lines.forEach((ln, i) => {
+    const w = lineW(ln, big, title), x0 = cx - w / 2, y = top + i * lh;
+    s += quiet(() => serifLines(plainLine(ln), x0, y, big, 0, 9999, PG.ink, { lines: [ln], op: e, ...pay })).svg;
+    bx0 = Math.min(bx0, x0); bx1 = Math.max(bx1, x0 + w); by0 = Math.min(by0, y - big * .8); by1 = Math.max(by1, y + big * .25);
+  });
+  if (eyebrow) {
+    const es = 22 * FR.U, ey = top - big * 1.05;
+    s += monoText(cx, ey, eyebrow, es, PG.muted, { ls: es * .26, anchor: 'middle', op: e, noReg: true });
+    if (e >= .5) { const ew = monoWidth(eyebrow, es, es * .26); bx0 = Math.min(bx0, cx - ew / 2); bx1 = Math.max(bx1, cx + ew / 2); by0 = Math.min(by0, ey - es * .8); }
+  }
+  regText({ id: 'title', kind: 'title', text: (eyebrow ? eyebrow + ' ' : '') + plainTitle(title), x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0, size: big, fg: PG.ink, bg: PG.bg, op: e });
   return s;
 }
 /** an Indic headline's payoff word (these scripts have no italic): in the accent, tinted until it reads at AA; where

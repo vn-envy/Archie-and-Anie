@@ -49,13 +49,46 @@ export const LANG_WINDOWS = {
   bn: { long: [280, 335], short: [120, 175], x: [60, X_LIMIT] },
   te: { long: [280, 335], short: [120, 175], x: [60, X_LIMIT] },
 };
-export const windowOf = (info, cut) => (LANG_WINDOWS[info?.lang] || WINDOWS)[cut];
 /** the file name of a cut's deliverable: <slug>-youtube-16x9.mp4, or for a narrated language <slug>-hi-youtube-16x9.mp4,
  *  and a dry run (mock audio, never published) says so in the name: <slug>-hi-vertical-9x16-DRY-mock-audio.mp4 */
 export const fileBase = (info, cut) => `${info.slug}${info.lang ? '-' + info.lang : ''}-${CUTS[cut].file}${info.dry ? '-DRY-mock-audio' : ''}`;
 /** user-perceived characters (grapheme clusters; identical to code points for Latin text), as the kit counts them */
 const SEG = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 export const glyphCount = s => (/[\u0300-\u036f\u0900-\u0dff\u200c\u200d\ufe00-\ufe0f\ud800-\udfff]/.test(s) ? [...SEG.segment(s)].length : [...s].length);
+/** the platform ceilings a topic's own window can never pass: Shorts and Reels take 3:00; a long cut stays under 12 min */
+const WINDOW_CAP = { long: [120, 720], short: [60, 180] };
+/** a topic's recorded window override, checked: topic.json `windows` = { long: { range: [360, 420], decidedBy:
+ *  "founder", date: "YYYY-MM-DD", reason: "..." } }. The house windows stay the rule for every other topic; this is for
+ *  one topic whose length the founder decided, and QA (qa.mjs), the page (build.mjs) and the selftest all read it from
+ *  here, so the decision lives in one file next to the topic. Returns { ranges, notes, problems }. */
+export function windowOverride(T) {
+  const out = { ranges: {}, notes: {}, problems: [] }, W = T && T.windows;
+  if (W === undefined) return out;
+  if (!W || typeof W !== 'object' || Array.isArray(W)) { out.problems.push('topic.json windows: an object like {"long": {"range": [360, 420], "decidedBy": "founder", "date": "2026-10-16", "reason": "..."}}'); return out; }
+  for (const [cut, o] of Object.entries(W)) {
+    if (!WINDOW_CAP[cut]) { out.problems.push(`topic.json windows.${cut}: only the long and short cuts can have a topic window (the X trim's 2:20 is X's limit)`); continue; }
+    const r = o && o.range, cap = WINDOW_CAP[cut];
+    if (!Array.isArray(r) || r.length !== 2 || !r.every(Number.isFinite) || !(r[0] < r[1])) { out.problems.push(`topic.json windows.${cut}.range: [min, max] in seconds`); continue; }
+    if (r[0] < cap[0] || r[1] > cap[1]) { out.problems.push(`topic.json windows.${cut}.range ${r.join('-')} s is outside what the platforms take (${cap.join('-')} s)`); continue; }
+    if (!o.decidedBy || !String(o.decidedBy).trim()) out.problems.push(`topic.json windows.${cut}.decidedBy: who decided this length (the founder)`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.date || ''))) out.problems.push(`topic.json windows.${cut}.date: when it was decided (YYYY-MM-DD)`);
+    if (!o.reason || String(o.reason).trim().length < 10) out.problems.push(`topic.json windows.${cut}.reason: why this topic needs it (one sentence)`);
+    if (out.problems.some(p => p.includes(`windows.${cut}.`))) continue;
+    out.ranges[cut] = [r[0], r[1]];
+    out.notes[cut] = `topic window ${r.join('-')} s, decided by ${o.decidedBy} on ${o.date} (house window ${WINDOWS[cut].join('-')} s)`;
+  }
+  return out;
+}
+/** the windows QA holds a topic's cuts to (slug, topic folder or a parsed topic.json) in a language: the house windows
+ *  for the language (LANG_WINDOWS; English and no language: WINDOWS) plus a valid topic override, which is a founder
+ *  decision about the topic's cut and so holds for every language; `notes` says where a non-house window came from.
+ *  The page applies the same rule (kit/src/pacing.ts windowOf(cut, lang)). */
+export function windowsFor(topic, lang) {
+  let T = topic;
+  if (typeof topic === 'string') { const dir = fs.existsSync(path.join(topic, 'topic.json')) ? topic : (() => { try { return sceneDir(topic); } catch { return null; } })(); T = dir && fs.existsSync(path.join(dir, 'topic.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'topic.json'), 'utf8')) : {}; }
+  const o = windowOverride(T || {}), H = (lang && LANG_WINDOWS[lang]) || WINDOWS;
+  return { long: o.ranges.long || H.long, short: o.ranges.short || H.short, x: H.x, notes: o.notes, ranges: o.ranges };
+}
 /** anything that looks like a web address or a handle: a URL scheme, www., a dotted name with a 2+ letter ending
  *  (science.nasa.gov, esa.int, youtu.be/x, t.me/x) or an @handle. Used on the post copy, the source titles and every
  *  text the videos show */

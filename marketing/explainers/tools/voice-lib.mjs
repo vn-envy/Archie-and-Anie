@@ -157,13 +157,14 @@ export function sentencesOf(entry, lang, G) {
 }
 
 /* ---------- approval: approved:true for exactly this text, by a person ---------- */
-/** the hash the approval covers: every caption on screen, what the voice is given, the title, the post copy and the
- *  glossary's forms for the language. Any change voids the approval. */
+/** the hash the approval covers: every caption on screen, what the voice is given, the title, each cut's own
+ *  headline (headlines.<cut>), the post copy and the glossary's forms for the language. Any change voids the approval. */
 export function approvalSha(slug, lang) {
   const T = loadTranslation(slug, lang), G = loadGlossary(slug);
   const beats = (T.beats || []).map(b => ({ id: b.id, en: norm(b.en), text: norm(b.text), spoken: sentencesOf(b, lang, G).map(x => x.spoken) }));
   const terms = (G.terms || []).map(t => ({ en: t.en, l: t[lang] || null }));
-  return crypto.createHash('sha256').update(JSON.stringify({ lang, title: T.title ? norm(T.title.text) : null, post: T.post || null, beats, terms })).digest('hex');
+  const heads = T.headlines ? Object.fromEntries(Object.entries(T.headlines).map(([c, h]) => [c, { en: norm(h.en), text: norm(h.text) }])) : null;
+  return crypto.createHash('sha256').update(JSON.stringify({ lang, title: T.title ? norm(T.title.text) : null, ...(heads ? { headlines: heads } : {}), post: T.post || null, beats, terms })).digest('hex');
 }
 export function loadApproval(slug, lang) { const f = approvalFile(slug, lang); return fs.existsSync(f) ? readJSON(f) : null; }
 /** approved = approved:true AND it covers the current text (an approval of an older translation does not count) */
@@ -400,9 +401,10 @@ export async function translateCaptions(slug, lang, captions, o = {}) {
   const T = o.T || loadTranslation(slug, lang), G = o.G || loadGlossary(slug), engine = o.engine || T.engine || 'file', missing = [], made = [];
   T.lang = lang; T.engine = T.engine || engine; T.beats = T.beats || [];
   let conn = null;
-  const want = [...captions, ...(o.title ? [{ id: '@title', en: o.title }] : [])];
+  // o.headline: {cut, en}, the cut's own title-card headline (the short cut's hook), on screen like the title
+  const want = [...captions, ...(o.title ? [{ id: '@title', en: o.title }] : []), ...(o.headline?.en ? [{ id: '@headline', en: o.headline.en, cut: o.headline.cut }] : [])];
   for (const c of want) {
-    const have = c.id === '@title' ? (T.title && norm(T.title.en) === norm(c.en) ? T.title : null) : findEntry(T, c.id, c.en);
+    const have = c.id === '@title' ? (T.title && norm(T.title.en) === norm(c.en) ? T.title : null) : c.id === '@headline' ? headlineOf(T, c.cut, c.en) : findEntry(T, c.id, c.en);
     if (have && have.text && !o.redo) continue;
     if (engine === 'file') { missing.push(c); continue; }
     conn = conn || connection(o);
@@ -413,6 +415,7 @@ export async function translateCaptions(slug, lang, captions, o = {}) {
     if (!ck.ok) e.needsEdit = [...ck.glossary.map(m => `glossary: "${m.term}" should read "${m.want}"`), ...ck.script.latin.map(x => `script: Latin "${x}"`), ...(ck.error ? [ck.error] : [])];
     const back = await backTranslate(conn, e.text, lang, engine); e.back = back.text; e.backEngine = engine;
     if (c.id === '@title') { T.title = { en: c.en, text: e.text, back: e.back, engine, needsEdit: [...(e.needsEdit || []), 'title: mark the payoff word with *asterisks* by hand'] }; }
+    else if (c.id === '@headline') { T.headlines = { ...(T.headlines || {}), [c.cut]: { en: c.en, text: e.text, back: e.back, engine, needsEdit: [...(e.needsEdit || []), 'headline: mark the payoff word with *asterisks* by hand'] } }; }
     else { T.beats = T.beats.filter(b => !(b.id === c.id && norm(b.en) === norm(c.en))); T.beats.push(e); }
     made.push(c.id);
   }
@@ -435,6 +438,17 @@ export async function writeReview(slug, lang, captions, o = {}) {
     flags.forEach(f => problems.push(`${c.id}: ${f}`));
     rows.push(`| ${i + 1} | \`${c.id}\` | ${cell(c.en)} | ${sents.map((x, k) => `${k + 1}. ${cell(x.text)}`).join('<br>') || cell(e.text)} | ${cell(e.back || '(no back-translation)')} | ${sents.map((x, k) => `${k + 1}. ${cell(x.spoken)}`).join('<br>')} | ${flags.length ? '**' + cell(flags.join('; ')) + '**' : 'ok'}${e.notes ? `<br>Note: ${cell(e.notes)}` : ''} |`);
   });
+  // the headlines on screen and the post copy: fonts and never-words (they are approved with the captions)
+  const head = o.headline ? headlineOf(T, o.headline.cut, o.headline.en) : null;
+  if (o.headline && !head) problems.push(`headline (${o.headline.cut} cut): no translation of "${o.headline.en}"`);
+  for (const [id, x] of [['title', T.title], [`${o.headline?.cut} headline`, head]]) {
+    if (!x || !x.text) continue;
+    const fo = F.check(x.text);
+    if (fo.missing.length) problems.push(`${id}: glyphs missing: ${fo.missing.join(' ')}`);
+    if (fo.dotted) problems.push(`${id}: ${fo.dotted} dotted circle(s)`);
+    neverCheck(x.text, lang, G, x.allow || []).forEach(h => problems.push(`${id}: never-word ${h}`));
+  }
+  for (const [k, v] of Object.entries(T.post || {})) for (const x of [].concat(v)) if (x && x.text) neverCheck(x.text, lang, G, x.allow || []).forEach(h => problems.push(`post ${k}: never-word ${h}`));
   const terms = (G.terms || []).filter(t => t[lang]);
   const md = [
     `# ${L.name} review sheet: ${slug}${o.cut ? ` (${o.cut} cut)` : ''}`, '',
@@ -442,7 +456,10 @@ export async function writeReview(slug, lang, captions, o = {}) {
     `**What to check in every row:** the science says what the English says (no added or lost claim, attributions kept: "${L.name === 'Hindi' ? 'टेस्ला के मुताबिक / टेस्ला का दावा' : 'Tesla says'}"); each glossary term is its approved form; the line reads naturally aloud; the word rules hold ("showed / demonstrated", never "launched"; "hop / hover", not "fly", except in quotes and in negations the English also has); numbers and units are spoken naturally (column "What the voice is given").`, '',
     `**To approve exactly this text:** \`node tools/voice.mjs approve ${slug} --lang ${lang} --by "<your name>"\` (from marketing/explainers). **To change a line:** edit \`voice/${lang}/translation.json\` (\`text\`, \`spoken\` or \`back\`), then \`node tools/voice.mjs review ${slug} --lang ${lang}${o.cut ? ' --cut ' + o.cut : ''}\`; any edit resets the approval.`, '',
     `Translation engine: **${T.engine || 'file'}**${(T.engine || 'file') === 'file' ? ' (written into the topic by the session that made the cut; a native reviewer signs it off)' : ''}. Back-translations: ${T.backBy || 'from the same engine'}. Voice: Sarvam ${TTS.model}, speaker ${L.speaker}, ${L.code}, pace ${TTS.pace}, temperature ${TTS.temperature}, ${TTS.speech_sample_rate} Hz ${TTS.output_audio_codec}, one request per sentence, stored as Ogg Opus 64 kb/s. Labels, chips and quantities on screen stay English in v1.`, '',
-    ...(T.title ? ['## Title (the headline on screen; the payoff word in *asterisks* is set in colour)', '', '| English | ' + L.name + ' | Back-translation |', '|---|---|---|', `| ${cell(T.title.en)} | ${cell(T.title.text)} | ${cell(T.title.back)} |`, ...(T.title.notes ? ['', `Note: ${T.title.notes}`] : []), ''] : []),
+    ...(T.title || T.headlines ? ['## Headlines on screen (the payoff word in *asterisks* is set in colour)', '', `| Where | English | ${L.name} | Back-translation |`, '|---|---|---|---|',
+      ...(T.title ? [`| the topic's title (title card, then the header for the whole cut) | ${cell(T.title.en)} | ${cell(T.title.text)} | ${cell(T.title.back)} |`] : []),
+      ...Object.entries(T.headlines || {}).map(([c, h]) => `| the ${c} cut's own headline (its title card, before the title) | ${cell(h.en)} | ${cell(h.text)} | ${cell(h.back)} |`),
+      ...(T.title?.notes ? ['', `Note (title): ${T.title.notes}`] : []), ...Object.entries(T.headlines || {}).filter(([, h]) => h.notes).map(([c, h]) => `\nNote (${c} headline): ${h.notes}`), ''] : []),
     '## Captions, in the order they play', '',
     `| # | Beat | English (on screen in the English cut) | ${L.name} (on screen, one sentence at a time, as the voice starts it) | Back-translation (${L.name} to English, literal) | What the voice is given | Checks |`,
     '|---|---|---|---|---|---|---|', ...rows, '',
@@ -451,7 +468,7 @@ export async function writeReview(slug, lang, captions, o = {}) {
     `| English | ${L.name} on screen | Spoken | Matched on (stems) | Note |`, '|---|---|---|---|---|',
     ...terms.map(t => `| ${cell(t.en)} | ${cell(t[lang].text)} | ${cell(t[lang].spoken || t[lang].text)} | ${cell((t[lang].stems || [t[lang].text]).join(', '))} | ${cell(t[lang].note || t.note || '')} |`), '',
     '## Machine checks', '',
-    problems.length ? problems.map(p => `- **${p}**`).join('\n') : `- every glossary term present (stem match), no romanised or untranslated Latin outside the glossary, every character in the ${L.name} font subset, 0 dotted circles after HarfBuzz shaping`,
+    problems.length ? problems.map(p => `- **${p}**`).join('\n') : `- every glossary term present (stem match), no romanised or untranslated Latin outside the glossary, every character in the ${L.name} font subset, 0 dotted circles after HarfBuzz shaping, no never-word (glossary.json never) in the captions, the headlines or the post copy. The never-word guard matches the spellings listed in glossary.json, not every way to say a word: read each row for the word rules too.`,
     '',
   ].join('\n');
   fs.mkdirSync(voiceDir(slug, lang), { recursive: true });
@@ -462,8 +479,17 @@ export async function writeReview(slug, lang, captions, o = {}) {
 /* ---------- the narration a cut is rendered with ---------- */
 /** the voice payload for one cut, from the English timeline's captions, the translation and the STORED clips:
  *  items to synthesize (or that are stored), and the VoiceSpec the kit's timeline takes */
+/** a cut's own headline (CutSpec.headline, e.g. the short cut's hook) in the language: translation.json
+ *  headlines.<cut> = {en, text, back}, matched on the English so an edited hook is never shown stale */
+export function headlineOf(T, cut, en) {
+  if (!en) return null;
+  const H = T.headlines || {}, h = H[cut] && norm(H[cut].en) === norm(en) ? H[cut] : Object.values(H).find(x => norm(x.en) === norm(en));
+  return h && h.text ? h : null;
+}
 export function voiceItems(slug, lang, infoEn) {
   const T = loadTranslation(slug, lang), G = loadGlossary(slug), items = [], beats = {}, missing = [];
+  const hEn = infoEn.titleCard?.headline || null, head = headlineOf(T, infoEn.cut, hEn);
+  if (hEn && !head) missing.push({ id: `@headline:${infoEn.cut}`, en: hEn });
   for (const b of infoEn.beats.filter(x => x.text)) {
     if (b.say !== undefined && norm(b.say) !== norm(b.text)) throw new Error(`beat ${b.id}: v1 narrates the caption; its say differs`);
     const e = findEntry(T, b.id, b.text);
@@ -472,13 +498,13 @@ export function voiceItems(slug, lang, infoEn) {
     beats[b.id] = { text: norm(e.text), sentences: ss.map(x => ({ text: x.text })) };
     ss.forEach((x, k) => items.push({ beat: b.id, k, text: x.text, spoken: x.spoken, ref: beats[b.id].sentences[k] }));
   }
-  return { items, beats, missing, title: T.title?.text || null };
+  return { items, beats, missing, title: T.title?.text || null, headline: head ? head.text : null };
 }
 export async function buildVoice(slug, lang, infoEn, o = {}) {
   const V = voiceItems(slug, lang, infoEn);
   if (V.missing.length) throw new Error(`${V.missing.length} caption(s) have no ${LANGS[lang].name} translation: ${V.missing.map(m => m.id).join(', ')} (voice.mjs translate)`);
   const dir = storeDir(slug, lang, !!o.mock), r = await ensureClips(V.items, lang, { ...o, dir });
   V.items.forEach(it => { it.ref.dur = it.dur; it.ref.hash = it.hash; });
-  const spec = { lang, ...(V.title ? { title: V.title } : {}), beats: V.beats };
+  const spec = { lang, ...(V.title ? { title: V.title } : {}), ...(V.headline ? { headline: V.headline } : {}), beats: V.beats };
   return { spec, store: dir, mock: !!o.mock, made: r.made, reused: r.reused, calls: r.calls, items: V.items.map(({ ref, ...x }) => x) };
 }

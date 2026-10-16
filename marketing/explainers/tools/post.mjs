@@ -7,6 +7,9 @@
 // lines, 3-5 hashtags, no scaffold text); a YouTube title under 70 characters; chapters first at 0:00, >= 3, >= 10 s
 // each; nothing anywhere in the copy that looks like a URL, a domain or a handle; "Archie & Anie. Coming soon." on every
 // channel; the X post within 280 characters (accounts without Premium).
+// Optional post fields: sourcesLine (the sources named by publisher, in place of every title), disclaimer (a
+// not-affiliated line for a topic that names a brand: description, pinned comment, every vertical caption),
+// disclaimerShort (the X post's), pinned (the suggested pinned comment), hashtagsX (X's 1-2), youtubeTitleAlt, notes.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -26,8 +29,8 @@ const sha = s => crypto.createHash('sha1').update(s).digest('hex');
 const publishers = sources => [...new Set(sources.map(s => String(s.title).split(/[,:(]/)[0].trim()))];
 /** the X post: hook, a line, hashtags, a short sources line and the sign, within 280 characters (X counts characters) */
 export function xPost(P, sources, extra = []) {
-  const tags = (P.hashtags || []).join(' '), pubs = publishers(sources);
-  const build = (lines, n) => [P.hook || '', ...lines, '', tags, `Sources: ${pubs.slice(0, n).join(', ')}${pubs.length > n ? ' and others' : ''}.`, ...extra, SIGN].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  const tags = (P.hashtagsX || P.hashtags || []).join(' '), pubs = publishers(sources), note = P.disclaimerShort || P.disclaimer || '';
+  const build = (lines, n) => [P.hook || '', ...lines, '', tags, `Sources: ${pubs.slice(0, n).join(', ')}${pubs.length > n ? ' and others' : ''}.`, ...(note ? String(note).split('\n') : []), ...extra, SIGN].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
   for (const [lines, n] of [[(P.lines || []).slice(0, 1), 4], [(P.lines || []).slice(0, 1), 2], [[], 3], [[], 1]]) { const s = build(lines, n); if ([...s].length <= X_CHARS) return s; }
   return build([], 1);
 }
@@ -65,14 +68,25 @@ export function writePost(run, o = {}) {
   let PL = P, langNote = '';
   if (voiced) {
     const T = loadTranslation(meta.slug, meta.lang), tp = T.post || {};
-    PL = { ...P, hook: tp.hook?.text || P.hook, lines: tp.lines ? tp.lines.map(l => l.text) : P.lines };
+    // the legal lines in the language AND in English (the English is the line a brand's lawyers read); a topic whose
+    // English copy has a disclaimer and whose translation lacks one is a problem, never a silent drop
+    const both = (k) => (tp[k]?.text && P[k] ? `${tp[k].text}\n${P[k]}` : P[k]);
+    PL = { ...P, hook: tp.hook?.text || P.hook, lines: tp.lines ? tp.lines.map(l => l.text) : P.lines, youtubeTitle: tp.youtubeTitle?.text || P.youtubeTitle, youtubeTitleAlt: tp.youtubeTitle?.text ? null : P.youtubeTitleAlt,
+      disclaimer: both('disclaimer'), disclaimerShort: both('disclaimerShort'), pinned: both('pinned'),
+      notes: [...(P.notes || []), ...(tp.notes || []).map(n => (typeof n === 'string' ? n : n.en))] };
+    for (const k of ['hook', 'disclaimer', 'disclaimerShort', 'pinned']) if (P[k] && !tp[k]?.text) problems.push(`${meta.lang}: the translation's post has no ${k} (topic.json post.${k} is set): add it to voice/${meta.lang}/translation.json post.${k}`);
+    if ((P.lines || []).length && (tp.lines || []).length !== (P.lines || []).length) problems.push(`${meta.lang}: the translation's post has ${(tp.lines || []).length} line(s), topic.json post has ${(P.lines || []).length}`);
     const st = approvalState(meta.slug, meta.lang);
     langNote = meta.dry ? `**DRY RUN: the narration is MOCK audio from the local mock Sarvam server, for timing and layout only. Never publish these files.**` : st.ok ? `${LANGS[meta.lang].name} narration approved by ${st.A.by} on ${st.A.on}.` : `**NOT APPROVED: the ${LANGS[meta.lang].name} text is not signed off (${st.why}). Do not publish.**`;
     if (!meta.dry && !st.ok) problems.push(`${meta.lang}: not approved (${st.why})`);
   }
   const P0 = P; P = PL;
   const title = P.youtubeTitle || topic.topic, tags = P.hashtags || [];
-  const srcLine = 'Sources: ' + topic.sources.map(s => s.title).join('; ') + '.';
+  // the sources line: the topic's own (post.sourcesLine, publishers by name) or every source title
+  const srcLine = P.sourcesLine ? `Sources: ${String(P.sourcesLine).replace(/^Sources:\s*/i, '').replace(/\.?$/, '.')}` : 'Sources: ' + topic.sources.map(s => s.title).join('; ') + '.';
+  // a topic that names a brand carries a not-affiliated line (post.disclaimer): in the description, the pinned comment
+  // and every vertical caption (the X post takes post.disclaimerShort when it is given)
+  const dis = P.disclaimer || '';
   const chapters = long ? chaptersTxt(long) : '';
   if (long) {
     fs.writeFileSync(path.join(run, 'chapters.txt'), chapters);
@@ -80,18 +94,22 @@ export function writePost(run, o = {}) {
     if (ch.length < 3 || short10.length) problems.push(`YouTube chapters: ${ch.length} (needs >= 3), under 10 s: ${short10.map(c => c.title).join(', ') || 'none'}`);
   }
   const overX = short && short.duration > X_LIMIT;
-  const dis = voiced ? ['', DISCLOSE] : [];
-  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, ...dis, '', SIGN, extra ? '\n' + extra : ''].join('\n');
+  const disclose = voiced ? ['', DISCLOSE] : [];
+  const disLines = dis ? [...String(dis).split('\n'), ''] : [];
+  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, ...disclose, '', ...disLines, SIGN, extra ? '\n' + extra : ''].join('\n');
   const xName = short ? `${fileBase({ ...short, slug: meta.slug }, 'x')}.mp4` : `${meta.slug}-${CUTS.x.file}.mp4`;
   const xNote = overX ? `(the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${xName} here)` : `(${short ? ts(short.duration) : '-'} fits X's 2:20 limit)`;
+  const pinned = dis || P.pinned ? ['**Pinned comment (suggested):**', '', ...String(P.pinned || dis).split('\n'), ''] : [];
+  const youtube = long || !voiced;
   const md = [`# ${topic.topic} · ${meta.date}${voiced ? ` · ${LANGS[meta.lang].name} narration` : ''}`, '', ...(langNote ? [langNote, ''] : []),
     `Files: ${Object.values(meta.files || {}).map(f => path.basename(f)).join(', ')}`, '',
-    ...(long || !voiced ? [`## YouTube (16:9 long cut, ${long ? ts(long.duration) : '-'})`, '', `**Title:** ${title}`, '', '**Description:**', '', P.hook || '', '', ...(P.lines || []), '',
-      'Chapters:', chapters.trim(), '', srcLine, ...dis, '', SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, ''] : []),
-    `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '',
+    ...(youtube ? [`## YouTube (16:9 long cut, ${long ? ts(long.duration) : '-'})`, '', `**Title:** ${title}`, '', ...(P.youtubeTitleAlt ? [`(alternative title: ${P.youtubeTitleAlt})`, ''] : []), '**Description:**', '', P.hook || '', '', ...(P.lines || []), '',
+      'Chapters:', chapters.trim(), '', srcLine, ...disclose, '', ...disLines, SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, '', ...pinned] : []),
+    `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '', ...(youtube ? [] : pinned.length ? [pinned[0].replace(':**', ', YouTube Shorts:**'), ...pinned.slice(1)] : []),
     vertical('YouTube Shorts'), vertical('Instagram Reels'), vertical('TikTok'),
     `### X\n\n${xPost(P, topic.sources, voiced ? [DISCLOSE] : [])}\n\n${xNote}\n`,
-    vertical('LinkedIn'), ''].join('\n');
+    vertical('LinkedIn'), '',
+    ...(P.notes && P.notes.length ? ['## Notes for posting (not copy)', '', ...P.notes.map(n => `- ${n}`), ''] : [])].join('\n');
   P = P0;
   problems.push(...checkPostMd(md, { voiced }));
   fs.writeFileSync(file, md); fs.writeFileSync(stampF, sha(md) + '\n');

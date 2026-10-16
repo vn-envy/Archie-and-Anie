@@ -18,7 +18,7 @@ import { buildScene } from './build.mjs';
 import * as V from './voice-lib.mjs';
 import { startMock } from './sarvam-mock.mjs';
 
-/** the English cut: its captions (beat id + text, in order) and the world's headline */
+/** the English cut: its captions (beat id + text, in order), the world's headline and the cut's own headline */
 export async function englishCut(slug, cut, o = {}) {
   if (!o.noBuild) await buildScene(slug);
   const b = await chromium();
@@ -26,11 +26,11 @@ export async function englishCut(slug, cut, o = {}) {
     const [p, info] = await openPage(b, slug, cut, 'colour-light');
     const title = await p.evaluate(() => window.worldTitle());
     await p.close();
-    return { info, title, captions: info.beats.filter(x => x.text).map(x => ({ id: x.id, en: x.text })) };
+    return { info, title, headline: info.titleCard?.headline ? { cut, en: info.titleCard.headline } : null, captions: info.beats.filter(x => x.text).map(x => ({ id: x.id, en: x.text })) };
   } finally { await b.close(); }
 }
 /** the machine checks of a language's translation for a cut (no network): [] when clean */
-export async function checkCut(slug, lang, captions) {
+export async function checkCut(slug, lang, captions, o = {}) {
   const T = V.loadTranslation(slug, lang), G = V.loadGlossary(slug), { indicFonts } = await import('./fonts.mjs'), F = await indicFonts(), out = [];
   for (const c of captions) {
     const e = V.findEntry(T, c.id, c.en);
@@ -44,7 +44,15 @@ export async function checkCut(slug, lang, captions) {
     if (fo.missing.length) out.push(`${c.id}: characters the font lacks: ${fo.missing.join(' ')}`);
     if (fo.dotted) out.push(`${c.id}: ${fo.dotted} dotted circle(s) after shaping (a broken letter)`);
   }
-  if (T.title) { const fo = F.check(T.title.text); if (fo.missing.length || fo.dotted) out.push(`title: ${fo.missing.join(' ')} ${fo.dotted ? fo.dotted + ' dotted circle(s)' : ''}`); }
+  // the headlines on screen (the title; the cut's own headline) and the post copy: fonts, and the never-words
+  const head = o.headline ? V.headlineOf(T, o.headline.cut, o.headline.en) : null;
+  if (o.headline && !head) out.push(`headline (${o.headline.cut} cut): no translation of "${o.headline.en}" (translation.json headlines.${o.headline.cut})`);
+  for (const [id, x] of [['title', T.title], [`headline (${o.headline?.cut})`, head]]) {
+    if (!x || !x.text) continue;
+    const fo = F.check(x.text); if (fo.missing.length || fo.dotted) out.push(`${id}: ${fo.missing.join(' ')} ${fo.dotted ? fo.dotted + ' dotted circle(s)' : ''}`);
+    V.neverCheck(x.text, lang, G, x.allow || []).forEach(h => out.push(`${id}: never-word ${h}`));
+  }
+  for (const [k, v] of Object.entries(T.post || {})) for (const x of [].concat(v)) if (x && x.text) V.neverCheck(x.text, lang, G, x.allow || []).forEach(h => out.push(`post ${k}: never-word ${h}`));
   return out;
 }
 
@@ -53,11 +61,11 @@ export async function run(cmd, slug, a) {
   const cut = a.cut || 'short';
   if (cmd === 'approve') {
     if (!a.by || a.by === true) throw new Error('approve --by "<name>": the person who read review.md and signs it off');
-    const E = await englishCut(slug, cut), probs = await checkCut(slug, lang, E.captions);
+    const E = await englishCut(slug, cut), probs = await checkCut(slug, lang, E.captions, { headline: E.headline });
     if (probs.length) throw new Error(`not approving: ${probs.length} machine check(s) fail:\n  ${probs.join('\n  ')}`);
     const sha = V.approvalSha(slug, lang), A = { lang, approved: true, by: String(a.by), on: new Date().toISOString().slice(0, 10), sha256: sha, cut, note: 'approved:true covers exactly this text (sha256 of the translation, spoken forms, title, post copy and glossary forms); any edit voids it' };
     fs.writeFileSync(V.approvalFile(slug, lang), JSON.stringify(A, null, 1) + '\n');
-    await V.writeReview(slug, lang, E.captions, { cut });
+    await V.writeReview(slug, lang, E.captions, { cut, headline: E.headline });
     log(`approved ${V.LANGS[lang].name} for ${slug} by ${A.by} (sha256 ${sha.slice(0, 16)})`);
     return A;
   }
@@ -66,18 +74,18 @@ export async function run(cmd, slug, a) {
     let mock = null;
     try {
       if (a.mock) mock = await startMock();
-      const r = await V.translateCaptions(slug, lang, E.captions, { engine: a.engine, redo: !!a.redo, title: E.title, mock: mock?.url });
-      if (r.missing.length) log(`engine file: write these into ${path.relative(process.cwd(), V.translationFile(slug, lang))} (beats: {id, en, text, back}):\n${r.missing.map(m => `  ${m.id}: ${m.en}`).join('\n')}`);
+      const r = await V.translateCaptions(slug, lang, E.captions, { engine: a.engine, redo: !!a.redo, title: E.title, headline: E.info.titleCard?.headline ? { cut, en: E.info.titleCard.headline } : null, mock: mock?.url });
+      if (r.missing.length) log(`engine file: write these into ${path.relative(process.cwd(), V.translationFile(slug, lang))} (beats: {id, en, text, back}; @title: title; @headline: headlines.${cut}):\n${r.missing.map(m => `  ${m.id}: ${m.en}`).join('\n')}`);
       log(`translate ${slug} ${lang}: ${r.made.length} made, ${r.calls} call(s)`);
     } finally { if (mock) await mock.close(); }
   }
   if (cmd === 'translate' || cmd === 'review') {
-    const r = await V.writeReview(slug, lang, E.captions, { cut });
+    const r = await V.writeReview(slug, lang, E.captions, { cut, headline: E.headline });
     log(`${path.relative(process.cwd(), r.file)}: ${r.problems.length ? r.problems.length + ' problem(s):\n  ' + r.problems.join('\n  ') : 'every check clean'}; ${r.approved ? 'APPROVED' : 'not approved yet'}`);
     return r;
   }
   if (cmd === 'synth') {
-    const probs = await checkCut(slug, lang, E.captions);
+    const probs = await checkCut(slug, lang, E.captions, { headline: E.headline });
     if (probs.length) throw new Error(`${probs.length} check(s) fail: fix the translation first:\n  ${probs.join('\n  ')}`);
     if (!a.mock) { const st = V.approvalState(slug, lang); if (!st.ok) throw new Error(`${V.LANGS[lang].name} is not approved (${st.why}): no real synthesis before the reviewer signs review.md off`); }
     let mock = null;

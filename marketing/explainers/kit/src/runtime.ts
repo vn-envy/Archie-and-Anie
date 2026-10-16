@@ -22,7 +22,7 @@ import { transit } from './bubble';
 import { layoutHeader, header, titleCard, chapterCard, endCard } from './cards';
 import { resetMeasure, plainTitle, scriptOf, INDIC } from './text';
 import { buildTimeline, BeatDef, Clock, CutSpec, Timeline, View, camSpeed, CuePush, VoiceSpec } from './timeline';
-import { PACE, readTime, typeRate, charsOf, WINDOWS, windowFor, VOICE_PACE } from './pacing';
+import { PACE, readTime, typeRate, charsOf, WINDOWS, windowOf, VOICE_PACE } from './pacing';
 import { capLayout } from './caption';
 
 export type World = {
@@ -61,8 +61,9 @@ function cutFor(name: string): CutSpec {
 function fitted(w: World, cut: CutSpec, voice: VoiceSpec | null = null): Timeline {
   let T = buildTimeline(w, cut, 0, voice);
   // the window is the house window for the cut and the language (pacing.ts WINDOWS / LANG_WINDOWS); a topic cannot
-  // widen it. extraEach is a tail pad on every beat (voiced beats too), so this estimate holds with narration
-  const tg = (windowFor(voice?.lang, cut.name) || cut.target) as [number, number];
+  // widen it, except by a founder decision recorded in its topic.json `windows` (pacing.ts windowOf; QA reads the same
+  // record). extraEach is a tail pad on every beat (voiced beats too), so this estimate holds with narration
+  const tg = windowOf(cut.name, voice?.lang) || cut.target;
   if (tg && T.DURATION < tg[0]) {
     const n = T.story.filter(c => c.text).length || 1;
     let extra = Math.min(2, (tg[0] - T.DURATION + .8) / n);
@@ -70,7 +71,7 @@ function fitted(w: World, cut: CutSpec, voice: VoiceSpec | null = null): Timelin
     if (T.DURATION < tg[0] && extra < 2) { extra = Math.min(2, extra + (tg[0] - T.DURATION + .5) / n); T = buildTimeline(w, cut, extra, voice); }
     T.warnings.push(`added ${extra.toFixed(2)} s of reading room to each of ${n} beats to reach ${tg[0]} s`);
   }
-  if (cut.target && (cut.target[0] !== tg[0] || cut.target[1] !== tg[1])) T.warnings.push(`cut ${cut.name} sets target ${cut.target.join('-')} s: ignored, the window is ${tg.join('-')} s`);
+  if (tg && cut.target && (cut.target[0] !== tg[0] || cut.target[1] !== tg[1])) T.warnings.push(`cut ${cut.name} sets target ${cut.target.join('-')} s: ignored, the window is ${tg.join('-')} s`);
   if (tg && (T.DURATION < tg[0] || T.DURATION > tg[1])) T.warnings.push(`duration ${T.DURATION.toFixed(1)} s is outside the target ${tg[0]}-${tg[1]} s: ${T.DURATION < tg[0] ? 'add a beat or chapter' : 'drop a beat or tighten captions'}`);
   return T;
 }
@@ -133,9 +134,9 @@ function frame(t: number): string {
     // header: the question (the title, after it glides up), the chapter label, the progress line
     const hk = seg(t, T.title.morphA, T.title.morphB);
     const prog = clamp((t - T.title.morphB) / Math.max(1, T.hold.a - T.title.morphB));
-    s += under(endA, () => header(TITLE, chapterLabel(T, t), prog, accent(c.acc), hk, t));
+    s += under(endA, () => header(TITLE, chapterLabel(T, t), prog, accent(c.acc), hk, t, { fade: !!T.title.headline }));
     if (card) s += chapterCard(card.text, card.n, T.chapters.length, t, card.textAt, cardA);
-    if (titleA > 0) s += titleCard(TITLE, T.title.eyebrow, t, T.title.at, titleA, hk, accent(T.story[0].acc));
+    if (titleA > 0) s += titleCard(T.title.headline || TITLE, T.title.eyebrow, t, T.title.at, titleA, hk, { headline: !!T.title.headline, acc: accent(T.story[0].acc) });
   }
   s += endCard(t - T.END.a, T.END.nameAt - T.END.a, T.END.soonAt - T.END.a);
   return wrap(s);
@@ -224,10 +225,10 @@ function musicPlan(T: Timeline, slug: string) {
 function infoOf(T: Timeline, cutName: string, palette: string) {
   return {
     slug: W!.slug, title: plainTitle(TITLE), cut: cutName, aspect: FR.aspect, duration: T.DURATION, width: FR.W, height: FR.H, palette,
-    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: windowFor(LANG, cutName) || null, xDrop: T.cut.xDrop || [],
-    ...(T.voice ? { lang: T.voice.lang, voice: { lang: T.voice.lang, captionsOnly: !!T.voice.captionsOnly, script: scriptOf(TITLE + Object.values(T.voice.beats).map(b => b.text).join(' ')), gap: T.voice.gap ?? VOICE_PACE[PACE.name].gap, pad: T.voice.pad ?? VOICE_PACE[PACE.name].pad, titleEn: plainTitle(W!.title) } } : {}),
+    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: windowOf(cutName, LANG), xDrop: T.cut.xDrop || [],
+    ...(T.voice ? { lang: T.voice.lang, voice: { lang: T.voice.lang, captionsOnly: !!T.voice.captionsOnly, script: scriptOf(TITLE + Object.values(T.voice.beats).map(b => b.text).join(' ')), gap: T.voice.gap ?? VOICE_PACE[PACE.name].gap, pad: T.voice.pad ?? VOICE_PACE[PACE.name].pad, titleEn: plainTitle(W!.title), ...(T.voice.headline ? { headlineEn: plainTitle(cutFor(cutName).headline || '') } : {}) } } : {}),
     pace: { ...PACE }, warnings: T.warnings,
-    titleCard: { at: T.title.at, morphA: T.title.morphA, morphB: T.title.morphB, read: T.title.read },
+    titleCard: { at: T.title.at, morphA: T.title.morphA, morphB: T.title.morphB, read: T.title.read, ...(T.title.headline ? { headline: T.title.headline } : {}) },
     chapters: T.chapters.map(c => ({ title: c.title, at: c.at, end: c.end, card: c.card || null })),
     beats: T.beats.map(b => ({
       n: b.n, id: b.id, chapter: b.chapter, acc: b.acc, text: b.text, hold: b.hold, a: b.a, b: b.b, M: b.M, moveEnd: b.moveEnd, settleEnd: b.settleEnd,
@@ -249,10 +250,17 @@ export function mount(world: World, cuts: Cuts) {
   W = world; CUTS = cuts;
   const w: any = window;
   w.load = async (o: { cut?: string; palette?: string; fps?: number; lang?: string; voice?: VoiceSpec | null } = {}) => {
-    const cutName = o.cut || 'long', cut = cutFor(cutName), palette = o.palette || 'colour-light';
+    const cutName = o.cut || 'long', palette = o.palette || 'colour-light';
+    let cut = cutFor(cutName);
     const voice = o.voice || null;
     if (o.lang && o.lang !== 'en' && !voice) throw new Error(`lang ${o.lang}: pass its narration (tools/voice.mjs builds it from the stored clips)`);
     if (voice && o.lang && voice.lang !== o.lang) throw new Error(`lang ${o.lang} but the narration is ${voice.lang}`);
+    // a cut's own headline (the short cut's hook) is on screen too: a narrated language shows its translation, never
+    // the English, and never drops it
+    if (voice && cut.headline) {
+      if (!voice.headline) throw new Error(`lang ${voice.lang}: cut ${cutName} has its own headline ("${plainTitle(cut.headline)}"): translate it (voice/${voice.lang}/translation.json headlines.${cutName})`);
+      cut = { ...cut, headline: voice.headline };
+    }
     LANG = voice ? voice.lang : undefined;
     TITLE = voice?.title || world.title;
     setAspect(cut.aspect as Aspect); setPalette(palette);
@@ -261,7 +269,7 @@ export function mount(world: World, cuts: Cuts) {
     const faces = ['400 50px "Instrument Serif"', 'italic 400 50px "Instrument Serif"', '500 20px "IBM Plex Mono"', '400 28px Inter', '500 28px Inter'];
     await Promise.all(faces.map(f => document.fonts.load(f)));
     // the script's Noto face, both of its subsets (the script and its Latin), before anything is measured
-    if (voice) { const k = scriptOf(TITLE + ' ' + Object.values(voice.beats).map(b => b.text).join(' ')); if (k) await document.fonts.load(`400 28px "${INDIC[k].face}"`, INDIC[k].sample); }
+    if (voice) { const k = scriptOf(TITLE + ' ' + (voice.headline || '') + ' ' + Object.values(voice.beats).map(b => b.text).join(' ')); if (k) await document.fonts.load(`400 28px "${INDIC[k].face}"`, INDIC[k].sample); }
     await document.fonts.ready;
     resetMeasure();
     layoutHeader(TITLE);

@@ -17,7 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, log, today, WINDOWS } from './lib.mjs';
+import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, log, today, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
 import { staticQA, layoutQA, crossQA } from './qa.mjs';
 import { pick, checkHistory, readLedger } from './pick-palettes.mjs';
@@ -65,7 +65,8 @@ for (const tp of topics) {
         if (pal === 'colour-light') {
           cutInfo[cut] = info;
           const R = await staticQA(p, info, cut); R.failures.forEach(f => fails.push(`${tp.slug} ${cut} ${pal}: ${f.id}: ${f.detail}`)); log(R.text());
-          ok(JSON.stringify(info.target) === JSON.stringify(WINDOWS[cut]), `${tp.slug} ${cut}: the kit's window ${JSON.stringify(info.target)} is the tools' ${JSON.stringify(WINDOWS[cut])}`);
+          const W = windowsFor(tp.dir);
+          ok(JSON.stringify(info.target) === JSON.stringify(W[cut]), `${tp.slug} ${cut}: the kit's window ${JSON.stringify(info.target)} is the tools' ${JSON.stringify(W[cut])}${W.notes[cut] ? ` (${W.notes[cut]})` : ''}`);
         }
         else if (!a.quick) {
           const times = info.events.filter((e, i) => i % 3 === 0).map(e => +((e.at + e.until) / 2).toFixed(2));

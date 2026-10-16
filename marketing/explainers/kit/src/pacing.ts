@@ -68,15 +68,25 @@ export const WINDOWS: Record<'long' | 'short' | 'x', [number, number]> = { long:
 /** the length windows PER LANGUAGE, stated once (tools/lib.mjs LANG_WINDOWS carries the same numbers; selftest checks
  *  they match). English is WINDOWS. A narrated cut cannot read faster than its voice speaks, so the Indic windows
  *  allow a little more: long 4:40-5:35 (still "about 5 minutes"), short 2:00-2:55 (Shorts and Reels stop at 3:00), and
- *  the X trim stays at most 2:20 (X's limit does not change with the language). A topic still cannot widen its window
- *  (runtime.ts): a cut that runs long is trimmed (a beat dropped, words tightened), never sped up. */
+ *  the X trim stays at most 2:20 (X's limit does not change with the language). A topic cannot widen its window
+ *  (runtime.ts) except by a founder decision recorded in its topic.json (windowOf below): a cut that runs long is
+ *  trimmed (a beat dropped, words tightened), never sped up. */
 export const LANG_WINDOWS: Record<string, Record<'long' | 'short' | 'x', [number, number]>> = {
   en: WINDOWS,
   hi: { long: [280, 335], short: [120, 175], x: [60, 140] },
   bn: { long: [280, 335], short: [120, 175], x: [60, 140] },
   te: { long: [280, 335], short: [120, 175], x: [60, 140] },
 };
-export const windowFor = (lang: string | undefined, cut: string): [number, number] | undefined => ((lang && LANG_WINDOWS[lang]) || WINDOWS)[cut as 'long' | 'short' | 'x'];
+/** the window a cut must land in for THIS topic and language: the house window for the language (LANG_WINDOWS; English
+ *  is WINDOWS), unless the founder decided another one for this topic alone and it is recorded in its topic.json
+ *  `windows` (tools/lib.mjs windowsFor validates the record and tools/build.mjs embeds the ranges as window.__WINDOWS;
+ *  QA reads the same topic.json). A founder's topic window is a decision about the topic's cut, so it holds for every
+ *  language of that topic. Only the long and short cuts can be set; the X trim's 2:20 is X's limit, never a topic's. */
+export function windowOf(name: string, lang?: string): [number, number] | null {
+  const o = name === 'x' ? null : (globalThis as any).__WINDOWS?.[name];
+  if (Array.isArray(o) && o.length === 2) return [o[0], o[1]];
+  return (((lang && LANG_WINDOWS[lang]) || WINDOWS) as any)[name] || null;
+}
 /** narration timing per profile: the pause between two spoken sentences (onsets snap to the frame grid after it) and
  *  the tail pad after the voice ends before the caption may start to leave. A beat lasts the longest of its visual
  *  minimum, the caption's reading time and lead-in + measured narration + this pad (narration first). */

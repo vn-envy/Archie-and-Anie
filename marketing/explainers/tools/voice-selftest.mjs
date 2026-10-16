@@ -150,7 +150,7 @@ export async function voiceSelftest(ok) {
     const I = V.voiceItems('upside-down-car', 'hi', en);
     if (!I.missing.length) {
       I.items.forEach(it => { it.ref.dur = mockSpeechSecs(it.spoken) + .17; });
-      const spec = { lang: 'hi', title: I.title, beats: I.beats };
+      const spec = { lang: 'hi', title: I.title, ...(I.headline ? { headline: I.headline } : {}), beats: I.beats };
       const [p1, hi] = await openPage(b, 'upside-down-car', 'short', 'colour-light', { voice: spec }); await p1.close();
       const long = JSON.parse(JSON.stringify(spec)); long.beats.fans.sentences[0].dur = 12;
       const [p2, hl] = await openPage(b, 'upside-down-car', 'short', 'colour-light', { voice: long }); await p2.close();

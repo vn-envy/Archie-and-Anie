@@ -124,6 +124,11 @@ export type CutSpec = {
   shortText?: boolean;
   /** the title card's eyebrow (default HOW IT WORKS · NN) */
   eyebrow?: string;
+  /** a headline for this cut's title card in place of the world's title (the short cut's hook line, with one *payoff*
+   *  word, e.g. "It hung upside down. Here's the *physics.*"). It is held for its full reading time (it leaves the
+   *  screen, so it is read there), then it fades as the world's title fades into the header: different words, so no
+   *  glide, and the header's question counts as a text of its own. Default: none (the world's title glides up). */
+  headline?: string;
 };
 export type TextEvent = { id: string; kind: string; text: string; at: number; until: number; beat?: string };
 /** one spoken sentence: its words on screen (the target language) and the measured length of its stored clip */
@@ -131,8 +136,9 @@ export type VoiceSentence = { text: string; dur: number; hash?: string };
 export type VoiceBeat = { text: string; sentences: VoiceSentence[] };
 /** a cut's narration in one language, built by tools/voice.mjs from the stored clips (never from a live call): per
  *  beat, the caption in the target language and its sentences with their durations. captionsOnly: the translated
- *  captions with no voice (they type, grapheme by grapheme). title: the headline in the target language */
-export type VoiceSpec = { lang: string; title?: string; beats: Record<string, VoiceBeat>; gap?: number; pad?: number; captionsOnly?: boolean };
+ *  captions with no voice (they type, grapheme by grapheme). title: the world's headline in the target language;
+ *  headline: this cut's own title-card headline (CutSpec.headline) in the target language, required when the cut has one */
+export type VoiceSpec = { lang: string; title?: string; headline?: string; beats: Record<string, VoiceBeat>; gap?: number; pad?: number; captionsOnly?: boolean };
 
 const D = (x: number) => Math.round(x * 1000) / 1000;
 
@@ -200,7 +206,7 @@ export class Clock {
 export type Chapter = { title: string; at: number; end: number; card?: { a: number; textAt: number; out: number; b: number; text: string; n: number } };
 export type Timeline = {
   cut: CutSpec; aspect: Aspect; beats: Clock[]; story: Clock[]; hold: Clock; chapters: Chapter[];
-  title: { at: number; read: number; morphA: number; morphB: number; text: string; eyebrow: string };
+  title: { at: number; read: number; morphA: number; morphB: number; text: string; eyebrow: string; headline?: string };
   labelEvents: { at: number; title: string }[];
   events: TextEvent[]; DURATION: number; STORY_END: number; END: { a: number; nameAt: number; soonAt: number };
   byId: (id: string) => Clock; clockAt: (t: number) => Clock; chapterAt: (t: number) => number;
@@ -233,11 +239,15 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0, voi
   };
   // --- title card: the headline (and its eyebrow) is ONE item; it then glides into the header as its question
   const eyebrow = cut.eyebrow ?? (long ? `HOW IT WORKS${world.number ? ' · ' + world.number : ''}` : '');
-  const tText = (eyebrow ? eyebrow + ' ' : '') + plainTitle(world.title);
+  const headline = cut.headline || '';
+  const tText = (eyebrow ? eyebrow + ' ' : '') + plainTitle(headline || world.title);
   const tEv = ev('title', 'title', tText, long ? .5 : .25);
   // the long cut holds the title card for its reading time; the short cut glides it into the header sooner (the hook:
-  // the world runs at full strength by 1 s and the first caption lands by about 4 s), where it stays on screen
-  const morphA = D(tEv.at + (P.titleHold ?? readTime(tText))), morphB = D(morphA + .7);
+  // the world runs at full strength by 1 s and the first caption lands by about 4 s), where it stays on screen. A
+  // cut's own headline leaves the screen, so it is held for its full reading time either way
+  const morphA = D(tEv.at + (headline ? Math.max(P.titleHold ?? 0, readTime(tText)) : (P.titleHold ?? readTime(tText)))), morphB = D(morphA + .7);
+  // ... and the header's question is then a new text: it counts from the moment it is half faded in
+  if (headline) ev('header', 'header', plainTitle(world.title), morphA + .35);
   const labelEvents: { at: number; title: string }[] = [];
   // --- beats
   const lib = world.beats, story: Clock[] = [], chapters: Chapter[] = [];
@@ -396,7 +406,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0, voi
   events.forEach(e => { e.until = D(e.until); });
   const T: Timeline = {
     cut, aspect: cut.aspect, beats, story, hold, chapters, labelEvents, events, DURATION, STORY_END, warnings, ...(voice ? { voice } : {}),
-    title: { at: tEv.at, read: readTime(tText), morphA, morphB, text: world.title, eyebrow },
+    title: { at: tEv.at, read: readTime(tText), morphA, morphB, text: world.title, eyebrow, ...(headline ? { headline } : {}) },
     END: { a: endA, nameAt: nameEv.at, soonAt: soonEv.at },
     byId: (id: string) => { const c = beats.find(b => b.id === id); if (!c) throw new Error(`no beat ${id} in cut ${cut.name}`); return c; },
     clockAt: (t: number) => { if (t < story[0].a) return story[0]; for (let i = beats.length - 1; i >= 0; i--) if (t >= beats[i].a) return beats[i]; return story[0]; },
