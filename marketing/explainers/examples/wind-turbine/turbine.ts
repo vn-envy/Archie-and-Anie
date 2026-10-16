@@ -1,4 +1,4 @@
-/* The world, in metres (1 u = 1 m). One machine everywhere: the IEA Wind Task 37 3.4 MW land-based reference turbine
+/* The hero machine, in metres (1 u = 1 m). One machine everywhere: the IEA Wind Task 37 3.4 MW land-based reference turbine
  * (IEA-3.4-130-RWT). Geometry comes from its windIO yaml: tower outer diameter 5.99 -> 3.0 m over 108 m, hub 2 m above
  * the tower top (hub height 110 m), overhang 5 m, hub diameter 4 m, 63 m blades with the yaml chord / twist /
  * pitch-axis offset, low-speed shaft 0.577 m, high-speed shaft 0.288 m x 1.5 m, generator 0.61 m air-gap radius and
@@ -51,7 +51,7 @@ export function rotor(base: V3, theta: number, beta: number, k: number, o: { sMa
 export const NAC = { x0: -2.1, x1: 2.1, y0: -9.6, y1: 3.0, z0: 107.9, z1: 112.3 };
 export const nacelle = (base: V3) => box(base[0] + NAC.x0, base[1] + NAC.y0, NAC.z0, NAC.x1 - NAC.x0, NAC.y1 - NAC.y0, NAC.z1 - NAC.z0, { top: 'face' });
 export const towerR = (h: number) => { for (let i = 1; i < TOWER.length; i++) if (h <= TOWER[i][0]) { const a = TOWER[i - 1], b = TOWER[i]; return a[1] + (b[1] - a[1]) * (h - a[0]) / (b[0] - a[0]); } return TOWER[TOWER.length - 1][1]; };
-export type Layer = { shapes: any[]; state?: string; role?: string; key?: string; ghostTower?: boolean };
+export type Layer = { shapes: any[]; state?: string; role?: string; part?: string; i?: number; key?: string; ghostTower?: boolean };
 /** the whole external turbine at L1, painter-ordered. st: {theta, beta, k, towerGhost:[w0,w1]|null, lit:{blade, blades, roots}} */
 export function turbine(base: V3, st: { theta: number; beta: number; k: number; towerGhost?: [number, number]; lit?: any }): Layer[] {
   const L: Layer[] = [], lit = st.lit || {};
@@ -65,7 +65,7 @@ export function turbine(base: V3, st: { theta: number; beta: number; k: number; 
   L.push({ shapes: nacelle(base) });
   const r = rotor(base, st.theta, st.beta || 0, st.k);
   L.push({ shapes: cylAxis(add(base, [0, NAC.y1 - .1, RWT.hubH]), add(r.H, mul(F.n, -1.5)), 1.0) });
-  r.blades.forEach(b => L.push({ role: 'blade', state: lit.blades || lit.blade === b.i ? 'lit' : 'normal', shapes: b.shapes }));
+  r.blades.forEach(b => L.push({ part: 'blade', i: b.i, state: lit.blades || lit.blade === b.i ? 'lit' : 'normal', shapes: b.shapes }));
   if (st.k >= 5.5 || lit.roots) r.roots.forEach(rt => L.push({ state: lit.roots ? 'lit' : 'normal', shapes: rt.shapes }));
   L.push({ shapes: [...r.hub, r.nose] });
   return L;
