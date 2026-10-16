@@ -26,8 +26,8 @@
   "freshness": "The event is one day old. Right before posting, re-check tesla.com/roadster and the livestream replay; if Tesla publishes specs, or a credible report says a segment was staged, update the captions or hold the post.",
   "legal": "Not legal advice. The founder's jurisdiction is unknown (EU referential use differs from US nominative fair use): a short trademark consult before launch is advisable.",
   "decisionLength": "16 Oct 2026, founder: the long cut runs about 6:30 (6:00-7:00 for this topic only), recorded in `windows` so the kit's duration QA reads it from here; the house window is not loosened. The 5:10 selection (long-paced) was declined and removed.",
-  "freshnessCheck": "16 Oct 2026 (builder, before the first render): tesla.com/roadster still 403; Tesla's posts T2, T3, T4, T6 unchanged; Motor1 (16 Oct, 08:08 UTC) calls it 'a tethered flip' in its subheading only, unsupported by its own text; recorded as a watch item. CORRECTED in the fact-check round (16 Oct 2026): the brief's 'not disclosed' for mass and tank pressure is out of date. MotorTrend (N3, Edward Loh, on site, current text) reports 'According to Franz, the target weight is 1,700 kilograms' and COPVs of nitrogen 'up to 10,000 psi' (690 bar), and 'Tesla claims the space behind the seats, when not occupied by a carbon fiber tank holding 10,000 psi'. Both are now shown as REPORTED (unknowns, seconds); only hop (flight) time and refill time stay NOT DISCLOSED. MotorTrend also reports four rear fans, 'aero fences' that drop from the undercarriage (skirts, per Tesla) and the Rocket's ten nozzles: four rear, four pointing down behind the wheels, two sideways at the nose for yaw.",
-  "factCheck": "16 Oct 2026, two reviews (facts and visuals) before posting; every change is listed in script.md, 'Changes after the fact-check'. Words changed from the brief only where a source contradicts it or a line claimed more than its sources: the hop (it left the wall; thrusters then righted it), the reported mass and tank pressure, the recap's claims line (Tesla's numbers, not 'every number'), 'weak propellant', the seconds line (at the reported 10,000 psi, about 300 kg, roughly 2 to 3 seconds), the F1 plate in the short, the chips of twog (short), thrust and the nozzle bubble. Drawings changed where they were wrong: the roll is a couple about the long axis (lift jets one side, up jets the other), slowed and shown again end-on in a SEEN FROM BEHIND bubble."
+  "freshnessCheck": "16 Oct 2026 (builder, before the first render): tesla.com/roadster still 403; Tesla's posts T2, T3, T4, T6 unchanged; Motor1 (16 Oct, 08:08 UTC) calls it 'a tethered flip' in its subheading only, unsupported by its own text; recorded as a watch item. CORRECTED in the fact-check round (16 Oct 2026): the brief's 'not disclosed' for mass and tank pressure is out of date. MotorTrend (N3, Edward Loh, on site, current text) reports 'According to Franz, the target weight is 1,700 kilograms' and COPVs of nitrogen 'up to 10,000 psi' (690 bar), and 'Tesla claims the space behind the seats, when not occupied by a carbon fiber tank holding 10,000 psi'. Both are now shown as REPORTED (unknowns, seconds); hop time and refill time stayed NOT DISCLOSED (refill corrected in the second round, below). MotorTrend also reports four rear fans, 'aero fences' that drop from the undercarriage (skirts, per Tesla) and the Rocket's ten nozzles: four rear, four pointing down behind the wheels, two sideways at the nose for yaw. SECOND FACT-CHECK ROUND (16 Oct 2026, afternoon): Hagerty (N20) quotes the presenters on stage, 'two of them in the car. They are a total of 600 liters. There's about 250 kilos of air and we have 10 nozzles'; the seconds beat now rests on that figure (TESLA SAYS), not on the tanks' 10,000 psi rating ('up to', a capacity), and EVXL's 5,500 PSI screen readout (N24) is not used. The 1,700 kg target is the lightest, base model's (Top Gear N21, InsideEVs N22; Moravy 'just under 1,700 kilograms' via EVXL), not the stunt car's: the plate says BASE MODEL and is not tied to the car. Refill time is no longer undisclosed: Moravy, in Top Gear's video, said filling the 200 L model's tank takes two to six hours for now (aim: 30 minutes) and that it gives roughly five seconds of boost (InsideEVs N23); on screen as '200 L MODEL: ABOUT 5 s OF BOOST, 2-6 h REFILL (REPORTED)'. Only the stunt car's hop time stays NOT DISCLOSED. EVXL's 'six to seven hours, Hagerty says' is not in Hagerty's article and is not used.",
+  "factCheck": "16 Oct 2026, two reviews (facts and visuals) before posting; every change is listed in script.md, 'Changes after the fact-check'. Words changed from the brief only where a source contradicts it or a line claimed more than its sources: the hop (it left the wall; thrusters then righted it), the reported mass and tank pressure, the recap's claims line (Tesla's numbers, not 'every number'), 'weak propellant', the seconds line (at the reported 10,000 psi, about 300 kg, roughly 2 to 3 seconds), the F1 plate in the short, the chips of twog (short), thrust and the nozzle bubble. Drawings changed where they were wrong: the roll is a couple about the long axis (lift jets one side, up jets the other), slowed and shown again end-on in a SEEN FROM BEHIND bubble. Second round (16 Oct 2026): the seconds line rests on Tesla's on-stage 250 kg ('Tesla says about 250 kg of gas. At the full 80 kN, that lasts only about 2 seconds'); the unknowns plates say which version each figure is about (base model, 200 L model) and only the hop time stays NOT DISCLOSED; the roll is differential lift on the reported ten-nozzle layout (the lift jets of one side fire alone, the other side's stop the turn; no invented up nozzles); the thrust is drawn on the landed car on the ground, not on the overhang; the wings beat carries HOW IT COULD WORK; PlanetF1, Hagerty, Top Gear and InsideEVs join the sources line."
  },
  "windows": {
   "long": {
@@ -58,6 +58,18 @@
    "url": "https://www.aol.com/articles/holy-tesla-roadster-fly-thanks-014259000.html"
   },
   {
+   "title": "Hagerty, New Tesla Roadster revealed (16 Oct 2026)",
+   "url": "https://www.hagerty.com/media/news/new-tesla-roadster-revealed-and-it-flies/"
+  },
+  {
+   "title": "Top Gear, Tesla Roadster has finally landed (16 Oct 2026)",
+   "url": "https://www.topgear.com/car-news/electric/tesla-roadster-has-finally-landed-thrusters-0-60mph-059s-and-flight"
+  },
+  {
+   "title": "InsideEVs, The Roadster's thrusters last seconds, refilling takes hours (16 Oct 2026)",
+   "url": "https://insideevs.com/news/812205/tesla-roadster-replenishes-air-tanks/"
+  },
+  {
    "title": "Engadget, Tesla Roadster live blog (15 Oct 2026)",
    "url": "https://www.engadget.com/2287518/tesla-roadster-launch-live-blog/"
   },
@@ -68,6 +80,10 @@
   {
    "title": "New Atlas, Tesla Roadster thrusters (15 Oct 2026)",
    "url": "https://newatlas.com/automotive/tesla-roadster-flying-ev-speed-thrusters-spacex/"
+  },
+  {
+   "title": "PlanetF1, Can an F1 car drive upside down (20 Jul 2023)",
+   "url": "https://www.planetf1.com/features/revealed-can-f1-car-drive-upside-down"
   },
   {
    "title": "NASA Glenn Research Center, Beginner's Guide to Aeronautics",
@@ -308,6 +324,31 @@
    "id": "R15",
    "title": "HyperPhysics, tyre friction",
    "url": "https://hyperphysics.gsu.edu/hbase/mechanics/frictire.html"
+  },
+  {
+   "id": "N20",
+   "title": "Hagerty (Andrew Newton), New Tesla Roadster Revealed, and It Flies (16 Oct 2026): the presenters on stage, two COPVs, 600 L in all, about 250 kg of air, 10 nozzles",
+   "url": "https://www.hagerty.com/media/news/new-tesla-roadster-revealed-and-it-flies/"
+  },
+  {
+   "id": "N21",
+   "title": "Top Gear, Tesla Roadster has finally landed (16 Oct 2026): the lightest, basic Roadster likely under 1,700 kg; the Thrust's tank emptied in about six seconds",
+   "url": "https://www.topgear.com/car-news/electric/tesla-roadster-has-finally-landed-thrusters-0-60mph-059s-and-flight"
+  },
+  {
+   "id": "N22",
+   "title": "InsideEVs (Iulian Dnistran), The Tesla Roadster has 1,341 HP: full specs (16 Oct 2026): the lightest version about 1,700 kg",
+   "url": "https://insideevs.com/news/812242/tesla-roadster-2026-specs/"
+  },
+  {
+   "id": "N23",
+   "title": "InsideEVs (Andrei Nedelea), The Tesla Roadster's Thrusters Last Seconds. Refilling Takes Hours (16 Oct 2026): Moravy in Top Gear's video, about five seconds of boost (Thrust, 200 L), a two-to-six-hour refill for now",
+   "url": "https://insideevs.com/news/812205/tesla-roadster-replenishes-air-tanks/"
+  },
+  {
+   "id": "N24",
+   "title": "EVXL (Haye Kesteloo), Tesla's own Roadster photo shows a 5,500 PSI thruster readout (16 Oct 2026) - not used on screen",
+   "url": "https://evxl.co/2026/10/16/tesla-roadster-thrusters-compressed-air-tank/"
   }
  ],
  "post": {
@@ -348,7 +389,7 @@
    "launched",
    "released"
   ],
-  "sourcesLine": "Tesla posts on X (15-16 Oct 2026); Reuters; TechCrunch; MotorTrend; Engadget; Euronews; New Atlas; NASA Glenn Research Center; NIST Chemistry WebBook; Tesla patent US 12,377,920 B1.",
+  "sourcesLine": "Tesla posts on X (15-16 Oct 2026); Reuters; TechCrunch; MotorTrend; Hagerty; Top Gear; InsideEVs; Engadget; Euronews; New Atlas; PlanetF1; NASA Glenn Research Center; NIST Chemistry WebBook; Tesla patent US 12,377,920 B1.",
   "disclaimerShort": "Independent explainer. Not affiliated with Tesla, Inc.",
   "pinned": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale. Every figure about the car is labelled on screen: Tesla says, reported, how it could work (our estimate), assumed or not disclosed. Sources are in the description.",
   "notes": [
@@ -359,7 +400,7 @@
    "Pin the disclaimer as the first comment on YouTube.",
    "Before posting: re-check Tesla's Roadster page and the livestream replay (brief 7.9); if Tesla publishes specs or a credible report says a segment was staged, update the captions or hold the post.",
    "Watch item (re-check of 16 Oct): Motor1's subheading calls the ramp run 'a tethered flip', which its own article text does not describe or support, and no other outlet found reports a tether (see the script, Freshness re-check). If a credible outlet confirms a tether or crane, qualify the hop and roll lines and the first post line, or hold the post.",
-   "Reported, not published: the 1,700 kg target weight (MotorTrend, from Tesla's design chief) and tanks up to 10,000 psi (MotorTrend) are on screen as REPORTED; if Tesla publishes other figures, update the unknowns and seconds beats.",
+   "Reported, not published by Tesla: the 1,700 kg target is the lightest, base model's (MotorTrend, from Tesla's design chief; Top Gear and InsideEVs say it is the lightest version's), tanks rated up to 10,000 psi (MotorTrend), and the 200 L model's roughly five seconds of boost and two-to-six-hour refill (Tesla's vehicle engineering VP in Top Gear's video, via InsideEVs) are on screen as REPORTED; about 250 kg of gas in 600 L is Tesla's own on-stage figure (Hagerty), on screen as TESLA SAYS. Not used: EVXL's 5,500 PSI screen readout and its 'six to seven hours'. If Tesla publishes other figures, update the seconds and unknowns beats.",
    "Expect comments that a robot or dummy sat in the seat (Engadget, SlashGear): our 'No one was inside' means no person; the video shows an empty seat by design (brief section 7.4). Reply, if at all, that no person was aboard.",
    "Never use: \"FLYING car\", \"sticks to WALLS\", \"Official\", \"Tesla x Archie & Anie\", \"launched\", \"released\" (titles, captions, comments)."
   ]

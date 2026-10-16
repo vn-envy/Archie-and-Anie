@@ -193,17 +193,16 @@ export const FAN_R = .2;
 export const TANKS: { a: V3; b: V3; r: number }[] = [
   { a: [-1.0, .7, .38], b: [1.15, .7, .38], r: .15 }, { a: [-1.0, -.7, .38], b: [1.15, -.7, .38], r: .15 },
   { a: [-1.12, -.62, .62], b: [-1.12, .62, .62], r: .16 }, { a: [1.6, -.5, .34], b: [1.6, .5, .34], r: .13 }];
-/** nozzles: position, exhaust direction (local). The reported layout (MotorTrend, the Rocket trim): four rear main
- *  thrusters, four pointing down behind the wheels (lift), two at the nose pointing sideways (yaw). The UP nozzles are
- *  ours (how it could work): above each lift nozzle, so a lift jet on one side and an up jet on the other make a pure
- *  couple about the long axis, the roll the `roll` caption describes. Placement is illustrative. */
+/** nozzles: position, exhaust direction (local). The reported layout (MotorTrend, the Rocket trim; Tesla's stated ten
+ *  nozzles): four rear main thrusters, four pointing down behind the wheels (lift), two at the nose pointing sideways
+ *  (yaw). Ten, as reported: the roll is the lift jets of one side firing alone (how it could work). Placement is
+ *  illustrative. */
 export const NOZ = {
   rear: [[-2.16, .3, .5], [-2.16, -.3, .5], [-2.16, .62, .46], [-2.16, -.62, .46]] as V3[],
   down: [[.86, .8, .2], [.86, -.8, .2], [-1.78, .8, .2], [-1.78, -.8, .2]] as V3[],
   side: [[1.95, .58, .44], [1.95, -.58, .44]] as V3[],
-  up: [[.86, .8, .64], [.86, -.8, .64], [-1.78, .8, .67], [-1.78, -.8, .67]] as V3[],
 };
-export const NOZ_DIR = { rear: [-1, 0, 0] as V3, down: [0, 0, -1] as V3, up: [0, 0, 1] as V3, side: (q: V3): V3 => [0, Math.sign(q[1]), 0] };
+export const NOZ_DIR = { rear: [-1, 0, 0] as V3, down: [0, 0, -1] as V3, side: (q: V3): V3 => [0, Math.sign(q[1]), 0] };
 
 export type CarO = { ghost?: boolean; floorGhost?: boolean; lit?: Record<string, boolean>; fanA?: number; inside?: boolean; noCabin?: boolean;
   /** which inner parts a ghost body shows (default all) */ show?: { tanks?: boolean; seats?: boolean; fans?: boolean; nozzles?: boolean }; /** camera scale: nozzles draw only close up */ k?: number };
@@ -289,7 +288,7 @@ export function carLayers(P0: Pose, o: CarO = {}): Layer[] {
   const nz: Shape[] = [], close = (o.k ?? 100) > 55;
   if (close && (o.show?.nozzles || lit.nozzles)) {
     NOZ.rear.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.rear, .8)));
-    if (lit.nozzles) { NOZ.down.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.down, .45))); NOZ.up.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.up, .4))); NOZ.side.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.side(q), .45))); }
+    if (lit.nozzles) { NOZ.down.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.down, .45))); NOZ.side.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.side(q), .45))); }
   }
   if (nz.length) L.push({ d: dot3(toW(P0, [-2.1, 0, .5]), VIEW), shapes: nz, role: 'power', state: lit.nozzles ? 'lit' : 'normal', kind: 'noz' });
   // the body and the cabin (glass, so the empty seats show)
