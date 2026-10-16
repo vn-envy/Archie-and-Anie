@@ -41,6 +41,8 @@ that window has an empty title and 0 bytes and is not in `share_totals`; it work
 /admin › Shares: **Take down** deletes the row first (every route answers the branded 404 at once), then the card,
 source and every stored render; its reports close as `removed` and are kept as the record. **All by this account**
 and **Take down anonymous** (last hour, 6 hours, 24 hours or 7 days) remove a whole spam wave, 200 at a time until done.
+Both see only shares published since 0009: an older share has no account recorded, even when someone signed in made it,
+so neither sweep ever takes one; take those down one at a time.
 
 Caches after a takedown: `/s` and `/e` are `public, max-age=60`, so a browser or proxy may show a removed page for up
 to a minute. The README image is `s-maxage=3600`: GitHub's image proxy may keep showing it for up to an hour; to clear

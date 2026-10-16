@@ -193,10 +193,12 @@ export async function removeShare(id: string, ownerHash?: string) {
     return !!row;
 }
 /** Takes down a spam wave in one action: every share one account published, or every anonymous share published in a
- *  time window. At most `limit` per call (R2 deletes go 1000 keys at a time); `more` says there may be others. */
+ *  time window. Only shares published since 0009 say whether they were anonymous (their project lives in R2, so the row's
+ *  is empty): an older one has no account recorded even when someone signed in made it, so a window never takes it and it
+ *  comes down one at a time. At most `limit` per call (R2 deletes go 1000 keys at a time); `more` says there may be others. */
 export async function removeShares(by: { account: string } | { from: number; to: number }, limit = 200) {
     const db = database(), account = 'account' in by;
-    const gone = (await db.prepare(`DELETE FROM diagram_shares WHERE id IN (SELECT id FROM diagram_shares WHERE ${account ? 'account_id = ?' : 'account_id IS NULL AND created_at >= ? AND created_at < ?'} LIMIT ?) RETURNING id, bytes`).bind(...(account ? [by.account] : [by.from, by.to]), limit).all<{ id: string; bytes: number }>()).results;
+    const gone = (await db.prepare(`DELETE FROM diagram_shares WHERE id IN (SELECT id FROM diagram_shares WHERE ${account ? 'account_id = ?' : "account_id IS NULL AND project = '' AND created_at >= ? AND created_at < ?"} LIMIT ?) RETURNING id, bytes`).bind(...(account ? [by.account] : [by.from, by.to]), limit).all<{ id: string; bytes: number }>()).results;
     if (gone.length) await db.prepare('UPDATE share_totals SET shares = MAX(0, shares - ?), bytes = MAX(0, bytes - ?) WHERE id = 1').bind(gone.length, gone.reduce((n, r) => n + r.bytes, 0)).run();
     const keys = gone.flatMap(r => fileKeys(r.id));
     try {

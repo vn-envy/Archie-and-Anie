@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
+import { randomBytes } from 'node:crypto';
 import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
 import { project } from '../lib/studio/project';
@@ -123,6 +124,9 @@ try {
     const stored = async (id: string) => !!(await bucket.head(`shares/${id}.png`)) || !!(await bucket.head(`shares/${id}/source.json`)) || !!(await bucket.head(`shares/${id}/r1/page.html`));
     assert(await stored(many[0].id));
     const live = async () => (await db.prepare('SELECT shares FROM share_totals WHERE id = 1').first<{ shares: number }>())!.shares;
+    // A share from before 0009 inside the window: no account recorded (even if someone signed in made it), project in the row.
+    const before0009 = randomBytes(16).toString('hex');
+    await db.prepare("INSERT INTO diagram_shares (id, project, owner_hash, created_at) VALUES (?, ?, 'x', ?)").bind(before0009, JSON.stringify({ architecture: { title: 'Old' } }), Date.now() - 60000).run();
     const liveBefore = await live(), window = { from: Date.now() - 3600000, to: Date.now() + 60000 };
     const sweep = async (by: unknown, limit = 200) => (await mf.dispatchFetch(`https://x.test/sweep?limit=${limit}`, { method: 'POST', body: JSON.stringify(by) })).json() as Promise<{ ids: string[]; more: boolean }>;
     const firstPass = await sweep(window, 4);
@@ -131,7 +135,7 @@ try {
     assert.deepEqual([secondPass.ids.length, secondPass.more], [2, false], 'the rest: six anonymous shares in all');
     assert.equal(await live(), liveBefore - 6);
     for (const s of many) { assert(!await stored(s.id), 'files go with the row'); assert.equal((await mf.dispatchFetch(`https://x.test/view/${s.id}/page`)).status, 404); }
-    assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM diagram_shares WHERE account_id IS NULL').first<{ n: number }>())?.n, 0);
+    assert.deepEqual((await db.prepare('SELECT id FROM diagram_shares WHERE account_id IS NULL').all<{ id: string }>()).results.map(r => r.id), [before0009], 'a window sweep never takes a share from before 0009, whose maker is unknown');
     assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM diagram_shares WHERE account_id = ?').bind(ada.id).first<{ n: number }>())?.n, 1, 'a window sweep leaves signed-in shares alone');
     const byAccount = await sweep({ account: bea.id });
     assert.equal(byAccount.ids.length, 2);
