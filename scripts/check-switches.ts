@@ -131,6 +131,24 @@ for(const v of ['claude-opus-5-5','claude-sonnet-latest'])check(R3,`${v}: no res
  const said=new RegExp(`CLAUDE_ESCALATION_MODEL "${v}" is not claude-sonnet-5-5: no rescue`);assert.match(await logs(w,said),said);
  return `text repaired on Haiku (${seen[0].join(' → ')}); repair invalid → ${both.result.provider} (${seen[1].join(' → ')}); picture ${seen[2].join(' → ')}; 0 Opus or Sonnet calls, no rescue_micros; logged "${v} is not claude-sonnet-5-5: no rescue"`;});
 
+/** The settings the owner flips on a live Worker without a release: the kill switches, the sales pause, the daily safety
+ *  limits and the Turnstile switch. deploy.mjs writes the config's `vars` with keep_vars unset, so `wrangler deploy`
+ *  replaces every plain variable on the Worker and one added in the dashboard silently reverts on the next deploy; a
+ *  Worker secret is kept. So the runbooks must set each with `npx wrangler secret put NAME --name <worker>`, never call one
+ *  a plain (or Worker, or dashboard) variable except to warn what a deploy does to it, and use the name the Worker reads. */
+const RUNTIME=['GENERATIONS_PAUSED','FORCE_LUNA','CHECKOUT_ENABLED','GENERATION_DAILY_CAP_FREE','GENERATION_DAILY_CAP_PAID','HUMAN_CHECK'];
+const RUNBOOKS=['docs/ops/environments.md','docs/guardrails-and-checkout.md'];
+function runbook(file:string,text:string){const problems:string[]=[],named=new Set<string>();
+ // One unit is a heading, a table row, a bullet with its continuation lines, or a paragraph; one that names a switch is read sentence by sentence.
+ const units=text.split('\n').reduce<{line:number;text:string}[]>((all,raw,i)=>{const line=raw.trim();
+  if(!line)all.push({line:i+1,text:''});else if(/^(#|\||[-*] |\d+\. )/.test(line)||!all.length||/^(|#.*|\|.*)$/.test(all.at(-1)!.text))all.push({line:i+1,text:line});else all.at(-1)!.text+=` ${line}`;return all;},[]);
+ for(const u of units){const names=RUNTIME.filter(n=>new RegExp(`\\b${n}\\b`).test(u.text));names.forEach(n=>named.add(n));
+  if(names.length)for(const sentence of u.text.split(/(?<=[.;])\s+(?=[A-Z`(*])/))if(/\bplain\b[^.;]*\bvar(iable)?s?\b|\bWorker var(iable)?s?\b|\bdashboard var(iable)?s?\b|\bthe var\b|`vars`/i.test(sentence)&&!/\breplac(e|es|ed|ing)\b|\bwiped\b|\breverts?\b|\bturns? (itself )?off\b|\breopen/i.test(sentence))
+   problems.push(`${file}:${u.line}: ${names.join(', ')} told to be a plain variable, which the next deploy replaces: "${sentence.slice(0,160)}"`);}
+ for(const n of named)if(!new RegExp(`npx wrangler secret put ${n} --name `).test(text))problems.push(`${file}: ${n} is named but never set with \`npx wrangler secret put ${n} --name <worker>\``);
+ if(/\bSALES_OPEN\b/.test(text))problems.push(`${file}: names SALES_OPEN; the Worker reads CHECKOUT_ENABLED`);
+ return problems;}
+
 const R4=row('FORCE_LUNA (kill switch)');
 check(R4,'unset: Claude answers (control)',async l=>{const w=await l.boot(on);const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(w.count(A),1);return calls(w);});
 for(const v of ['true','1','yes'])check(R4,`${v}: 0 Anthropic calls on every route`,async l=>{
@@ -142,9 +160,11 @@ for(const v of ['true','1','yes'])check(R4,`${v}: 0 Anthropic calls on every rou
 // The kill switches and the sales pause: each is a Worker secret, which a deploy keeps.
 check(R4,'survives a redeploy (config: deploy.mjs never writes it)',async()=>{const run=spawnSync(process.execPath,['scripts/deploy.mjs','production','--dry-run','--no-build'],{encoding:'utf8',env:clean()});
  const staged=JSON.parse(readFileSync('dist/server/wrangler.production.json','utf8')) as {vars:Record<string,string>;keep_vars?:boolean};rmSync('dist/server/wrangler.production.json',{force:true});
- const kept=['FORCE_LUNA','GENERATIONS_PAUSED','CHECKOUT_ENABLED'];for(const k of kept)assert.ok(!(k in staged.vars),`${k} is written by deploy`);
+ const kept=RUNTIME;for(const k of kept)assert.ok(!(k in staged.vars),`${k} is written by deploy`);
  for(const f of ['config/production.json','config/staging.json']){const c=JSON.parse(readFileSync(f,'utf8'));for(const k of kept)assert.ok(!(k in c.vars)&&!(k in (c.secrets??{})),`${f} names ${k}`);}
  return `deploy dry run (exit ${run.status}) writes ${Object.keys(staged.vars).length} vars, none of them ${kept.join(', ')}; keep_vars ${staged.keep_vars??'unset'}, so only a Worker secret survives (a dashboard plain var is replaced by wrangler deploy): an owner step`;});
+check(R4,'the runbook sets every runtime switch with wrangler secret put, never as a plain variable',async()=>{const problems=RUNBOOKS.flatMap(f=>runbook(f,readFileSync(f,'utf8')));assert.deepEqual(problems,[],problems.join('\n'));
+ return `${RUNBOOKS.join(', ')}: ${RUNTIME.join(', ')} each set with \`npx wrangler secret put NAME --name <worker>\` where named, none told to be a plain variable; no SALES_OPEN`;});
 
 const R5=row('CLAUDE_CACHE_TTL');
 const ttl=async(l:Lane,vars:Record<string,string>,model='claude-haiku-5-5',tier?:'latte')=>{const w=await l.boot(vars);const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const first=await draw(w,p,{document:doc});const [b1]=l.bodies(),[u1]=l.usage();
@@ -241,6 +261,7 @@ for(const [value,tier,paused] of [['unset',undefined,false],['free',undefined,tr
  if(!paused){ok(d,'claude-compact');return `draws; ${calls(w)}`;}
  refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return `503 paused before Turnstile or reservation; credits ${before} → ${await credits(w,p.wallet)}; ${calls(w)}`;});
 same(R12,'true: instant imports still draw (Chromium)','Browser pass (Chromium)',/instant imports: 9 formats/);
+same(R12,'survives a redeploy: deploy.mjs never writes it, and the runbook sets it with npx wrangler secret put','FORCE_LUNA (kill switch)',/survives a redeploy|the runbook sets/);
 
 const R13=row('PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)');
 const sales=async(l:Lane,vars:Record<string,string>,clock=0,persist?:string,fresh=true,mock=dodoMock())=>({w:await l.boot({...dodoVars(mock),...vars},{clock,persist,fresh,mocks:{dodo:mock}}),mock});
@@ -268,7 +289,7 @@ check(R13,'CHECKOUT_ENABLED=false with PAYMENTS_ENABLED=true: no checkout, every
  const free=await draw(w,e,{document:doc},{token:''});refused(free,403,'challenge_required');const paid=await draw(w,t,{document:doc},{token:''});ok(paid,'luna-typesafe');
  return `subscribe ${r.status}; Espresso plans ${me1.plans}, checkout ${me1.checkout}, edit ${me1.entitlements.edit}; Espresso without a token ${free.status}, Latte without one ${paid.status} (${paid.result.provider})`;});
 for(const [tier,n] of [[undefined,1],['latte',3]] as const)check(R13,`paused (PAYMENTS_ENABLED=true, CHECKOUT_ENABLED=false): ${tier??'espresso'} still draws ${n} at once, the next is refused`,l=>atOnce(l,salesPaused,tier,n));
-same(R13,'the pause survives a redeploy (deploy.mjs never writes CHECKOUT_ENABLED; set it as a Worker secret)','FORCE_LUNA (kill switch)',/survives a redeploy/);
+same(R13,'the pause survives a redeploy (deploy.mjs never writes CHECKOUT_ENABLED; the runbook sets it with npx wrangler secret put, and names no SALES_OPEN)','FORCE_LUNA (kill switch)',/survives a redeploy|the runbook sets/);
 same(R13,'paused: Espresso keeps the edit prompt and one tab, Latte edits, the account dialog says plans carry on (Chromium)','Browser pass (Chromium)',/sales paused/);
 check(R13,'PAYMENTS off: the studio is fully open (5 tabs)',async l=>{const w=await l.boot({},{mocks:{luna:slow(3000)}});const p=await person(w,{credits:9});const all=await Promise.all(Array.from({length:6},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc}))));
  const codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,5,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);assert.equal((await me(w,p)).body.checkout,false);return `6 at once on Espresso with sales off: ${codes.join(', ')}`;});

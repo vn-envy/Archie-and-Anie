@@ -26,7 +26,7 @@ Do not charge at download: generation has already incurred cost, and browser-ren
 - Recovery rotates the recovery code and session, invalidating the previous session. A Lock wallet action revokes the active session. Possession of a receipt, a customer name, or an email address alone does not authorize a reset.
 - Durable D1 rate limits replace the old per-process memory limiter. Generation: 6 attempts per 10 minutes per wallet, 120 per day per wallet, 30 per 10 minutes per IP. GitHub import: 10 per 10 minutes per IP. Wallet creation/recovery: 10 per 10 minutes per IP. Checkout: 5 per 10 minutes per wallet and 10 per IP. Wallet status: 60 per minute per IP.
 - One generation in progress per wallet. Atomic conditional reservation prevents concurrent requests from overspending credits. Duplicate request IDs never start another model call.
-- Global rolling 24-hour limit of 1,000 started generations, counting failed jobs as well as successes. GENERATIONS_PAUSED=true is an emergency kill switch. This is a request-count guard, not an exact dollar-spend cap.
+- Global rolling 24-hour limit of 1,000 started generations, counting failed jobs as well as successes. GENERATIONS_PAUSED=true, a Worker secret, is an emergency kill switch. This is a request-count guard, not an exact dollar-spend cap.
 - Stale reservations are released lazily on the next balance/reservation request after five minutes; late completion cannot charge the released request.
 - Strict configured-origin checks for mutation requests; no permissive CORS or email-based wallet lookup.
 - Streaming request/response size bounds, GitHub host allowlist, no redirect following, source-grounding checks, escaped SVG output, no execution of repository code or Markdown.
@@ -53,7 +53,7 @@ Apply the generated D1 migration and connect DB. Use the merchant dashboard and 
 - TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY: widget restricted to the production hostname; server requires action=wallet and the correct hostname.
 - RATE_LIMIT_SECRET: independently generated high-entropy secret for hashing abuse counter identifiers.
 - PAYMENTS_ENABLED=true only when integration tests against Dodo test mode and Cloudflare configuration are complete.
-- GENERATIONS_PAUSED=true to stop new custom generations without losing credits, or GENERATIONS_PAUSED=free to stop only Espresso's; FORCE_LUNA keeps every route off Claude.
+- GENERATIONS_PAUSED=true to stop new custom generations without losing credits, or GENERATIONS_PAUSED=free to stop only Espresso's; FORCE_LUNA keeps every route off Claude. Set both as Worker secrets (`npx wrangler secret put GENERATIONS_PAUSED --name <worker>`, `npx wrangler secret put FORCE_LUNA --name <worker>`), never as plain variables, which the next deploy replaces (docs/ops/environments.md, Runtime switches).
 
 Configure Dodo webhook endpoint /api/webhooks/dodo, subscribing to payment.succeeded, refund.succeeded and dispute events. Configure Cloudflare edge/WAF rate limits and bot protection for /api/* before the Worker to absorb floods before they cause D1 work. These edge controls and the Turnstile widget have NOT been created in the Cloudflare account by this local implementation.
 

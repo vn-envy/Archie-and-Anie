@@ -42,9 +42,43 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
 | ADMIN_EMAILS, RATE_LIMIT_SECRET | set once | set once |
 | GITHUB_TOKEN (optional) | a fine-grained token, public repositories, read-only | same, its own token |
 
+## Runtime switches: Worker secrets, never plain variables
+
+The switches below are flipped on a live Worker without a release. Set each one as a Worker secret, from this repo:
+
+```
+npx wrangler secret put GENERATIONS_PAUSED --name archie-anie
+```
+
+(`--name archie-anie-staging` for staging). Wrangler asks for the value and the Worker reads it within seconds, with no
+build or deploy. To undo one, put the value it should have the same way (`false` for a kill switch, `true` to reopen
+sales, the old number for a cap), or delete the secret (`npx wrangler secret delete GENERATIONS_PAUSED --name
+archie-anie`) to give the Worker its default back; for `CHECKOUT_ENABLED` that default is `PAYMENTS_ENABLED`, which
+production sets to `true`, so deleting it reopens sales.
+
+Why a secret: `scripts/deploy.mjs` writes the config's `vars` and leaves `keep_vars` unset, so every `wrangler deploy`
+(each push to `develop` or `main`, through Actions, and every manual deploy) replaces all of the Worker's plain variables
+with the config's. A switch added as a plain variable in the dashboard is deleted by the next deploy without a word: a
+kill switch turns itself off, a sales pause reopens checkout, a lowered cap goes back to its default. Secrets are kept
+across deploys, and neither `config/<env>.json` nor deploy.mjs names these settings (the switch matrix checks both, and
+fails if this runbook tells anyone to set one as a plain variable). If the dashboard already holds a plain variable of the
+same name, delete it there first: a Worker cannot have a secret and a variable with one name.
+
+| Switch | Set with | Value |
+|---|---|---|
+| `GENERATIONS_PAUSED` | `npx wrangler secret put GENERATIONS_PAUSED --name <worker>` | `true` (or any value that is on) pauses every AI drawing, `free` only Espresso's |
+| `FORCE_LUNA` | `npx wrangler secret put FORCE_LUNA --name <worker>` | any value that is on: no Anthropic call on any route |
+| `CHECKOUT_ENABLED` | `npx wrangler secret put CHECKOUT_ENABLED --name <worker>` | `false` pauses sales, `true` opens them |
+| `GENERATION_DAILY_CAP_FREE` | `npx wrangler secret put GENERATION_DAILY_CAP_FREE --name <worker>` | the free pool's daily safety limit (default 1000); `0` closes it |
+| `GENERATION_DAILY_CAP_PAID` | `npx wrangler secret put GENERATION_DAILY_CAP_PAID --name <worker>` | the paid pool's (default 3000); `0` closes it |
+| `HUMAN_CHECK` | `npx wrangler secret put HUMAN_CHECK --name <worker>` | `off` stops asking for Turnstile |
+
+A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>` is `archie-anie` (production) or
+`archie-anie-staging`.
+
 ## Generation safety settings and alerts
 
-- **Kill switches**, plain Worker variables: `GENERATIONS_PAUSED=true` (or any value that is on, as for
+- **Kill switches** (Worker secrets, above): `GENERATIONS_PAUSED=true` (or any value that is on, as for
   `FORCE_LUNA`) answers every AI drawing with 503 `paused`, and `GENERATIONS_PAUSED=free` only Espresso's;
   nothing is reserved, no credit is touched, and instant sources (drawn in the browser) keep drawing.
   `FORCE_LUNA` (any value but empty, `0`, `false`, `off` or `no`) makes no Anthropic call on any route, text
@@ -54,8 +88,8 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   something counts: drawings in flight or finished, failures the providers charged for, and draws cut short
   (the visitor left, the four-minute deadline, a run that died), since the provider can still bill a call we
   stopped waiting for. Only an attempt that billed nothing, such as an outage or a provider account refusal,
-  gives its place back. Both caps are plain Worker variables, so they change without a deploy; `0` closes a
-  pool ("AI drawing is paused for now"), and a value that is not a number is ignored. The load is kept as
+  gives its place back. Both caps are Worker secrets (above), so they change without a deploy and survive one; `0`
+  closes a pool ("AI drawing is paused for now"), and a value that is not a number is ignored. The load is kept as
   hourly counters in the `limits` table, so a reservation reads about 50 rows whatever the day's volume.
 - **Per-wallet failures**: a wallet whose drawings did not finish (billed failures and draws cut short, as
   above) 10 times in a day on free credit, or 40 on paid, waits until the next. Its credits are untouched.
@@ -91,17 +125,17 @@ Set once on each Worker; `config/<env>.json` lists which environment variables f
   the same name, which is the Actions token.
 - **Turnstile** guards AI drawing on the free plan and repository-root import (once per wallet or address
   every 12 hours, through `lib/security/human-fetch.ts`). It is on wherever `TURNSTILE_SECRET_KEY` is set;
-  the var `HUMAN_CHECK=off` stops asking without touching the key, which generation still needs. Use it if
+  `HUMAN_CHECK=off`, a Worker secret (above), stops asking without touching the key, which generation still needs. Use it if
   the studio cannot show the widget (free drawing then answers "Complete the quick security check").
   Tabs opened before the deploy that turned it on show that message until they are reloaded. Every failed
   check is a 403 before anything is reserved, siteverify not answering (10 s) included, which also logs
   `turnstile_unavailable`.
 - **Sales** (`CHECKOUT_ENABLED`; `PAYMENTS_ENABLED` is the older name): `false` answers checkout and upgrades with
   503 and hides the menu, while every plan's credits, tabs, editing and Turnstile stay as they are, and webhooks,
-  renewals and the billing portal keep working. Set it as a Worker secret (`wrangler secret put CHECKOUT_ENABLED`):
-  deploy.mjs never writes it, and a plain variable added in the dashboard is replaced by the next deploy, which
-  would reopen sales. The build plan calls this switch `SALES_OPEN`; the Worker does not read that name.
-  `PAYMENTS_ENABLED=false` with no `CHECKOUT_ENABLED=true` opens the whole studio to everyone, as before launch.
+  renewals and the billing portal keep working. Set it as a Worker secret
+  (`npx wrangler secret put CHECKOUT_ENABLED --name archie-anie`, above): deploy.mjs never writes it, and a plain
+  variable added in the dashboard is replaced by the next deploy, which would reopen sales. `CHECKOUT_ENABLED` is the
+  only name the Worker reads for this switch. `PAYMENTS_ENABLED=false` with no `CHECKOUT_ENABLED=true` opens the whole studio to everyone, as before launch.
 - **Workers Logs alerts**: each is one structured line with an `event` field. `provider_account` (OpenAI,
   Anthropic or TypeSafe credit or key; act at once), `generation_cap_reached` and `generation_cap_near`
   (80% of a pool, once a day), `generation_failed` (with `reason`), `github_rate_limited` (add or check GITHUB_TOKEN),
@@ -120,7 +154,7 @@ passes, with `CLAUDE_MODEL` already set. Both cache for an hour and have no resc
 | `CLAUDE_CACHE_TTL` | `vars` | `1h` (unset), `5m` or `off`: the breakpoint on the static system prompt. The guard reserves its write at 2x input for an hour and 1.25x for five minutes; a value that is not one of these is logged and read as `1h`. |
 | `CLAUDE_VISION` | `vars` | on (unset) or `off`: pictures are read by Claude, or by Luna. Either way a read that fails falls back once. |
 | `CLAUDE_ESCALATION_MODEL` | `vars` | unset (default: no rescue) or `claude-sonnet-5-5`. On a paid plan an answer that fails validation then gets one Sonnet attempt in place of Haiku's repair: compact path, uncached, `max_tokens` at most 6,000, only if its worst case fits the credit's cap and what is left of the account's monthly rescue allowance ($0.50 Latte, $1.50 Affogato, from the rescue spend jobs recorded this UTC month). Otherwise Luna's compact path takes it: a rescue is never trimmed to fit. A rescue that answers invalid goes to the Luna path `EXTRACTOR` selects, never to a second Sonnet call. Espresso never calls Sonnet. |
-| `FORCE_LUNA` | Worker variable or secret | the kill switch: any value that is on keeps every route off Claude. |
+| `FORCE_LUNA` | Worker secret (`npx wrangler secret put FORCE_LUNA --name <worker>`, never a plain variable, which a deploy replaces) | the kill switch: any value that is on keeps every route off Claude. |
 | `ANTHROPIC_API_KEY` | Worker secret (table above) | the Claude Console key the monthly credits sit on |
 | `ANTHROPIC_BASE_URL` | optional var | unset is api.anthropic.com; set it only for a Cloudflare AI Gateway |
 | `OPENAI_API_KEY` | Worker secret | still required: Luna is the fallback, and generation stays off without it |
