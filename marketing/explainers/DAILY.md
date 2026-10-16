@@ -156,7 +156,8 @@ whose page (kit + topic) and timeline did not change.
    (3:1), text size, black or empty frames, dimensions and format, lengths, chapters, reading time from fully typed,
    each beat's reading load, label spacing, the 0.6 s gap, the camera at rest at every text, big moves slow, the long
    cut slower than the short, frozen stretches over 6 s, loudness -14 LUFS, the bed (no drone below 120 Hz, a level
-   that moves), no URL on screen, no leader line through another text, no text over a force arrow's head (`K.keepClear`),
+   that moves), no URL on screen, no leader line through another text, no caption leader's end dot within 16 px of a
+   chip or tag, no text over a force arrow's head (`K.keepClear`),
    no label, plate, chip or tag arriving during the beat's action or the second before it (`K.action`), no bubble's zoom cone through a text. Fix and re-make until it is green
    (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
 2. **Look** at both contact sheets (`<slug>-youtube-16x9-sheet.jpg`, `<slug>-vertical-9x16-sheet.jpg`) and at least

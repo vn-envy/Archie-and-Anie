@@ -14,7 +14,8 @@
 // clearly slower than the short (seconds per character >= 1.15x); a beat starting before the previous caption's hold
 // ended; frozen stretches over 6 s outside the deliberate holds; loudness off -14 LUFS by more than 1 LU or true peak
 // above -1 dBTP; a music bed that drones (20-120 Hz over 35 % of the energy) or never moves (RMS p5-p95 under 6 dB);
-// a URL or handle in any text; glyphs the fonts lack; a leader line (a caption's or a label's) across another text; any
+// a URL or handle in any text; glyphs the fonts lack; a leader line (a caption's or a label's) across another text; a
+// caption leader's end dot within 16 px of a chip or tag (port-clear: it reads as the leader running into it); any
 // text over a keep-clear box (a force arrow's head, K.keepClear); a label, plate or note arriving while a beat's action
 // runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things.
 import fs from 'node:fs';
@@ -199,6 +200,8 @@ function phaseOf(info, e) { const b = info.beats.find(x => x.id === e.beat); ret
  *  chips and tags too (a REPORTED chip popping in mid-hop is a second new thing to read); reveal-phase items, which
  *  come with the phenomenon before the caption, are exempt (phaseOf) */
 const ACTION_SHY = new Set(['label', 'qty', 'note', 'tag', 'chip']);
+/** px between a caption leader's end dot and any chip or tag (port-clear) */
+const PORT_CLEAR = 16;
 /** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size, mark contrast,
  *  leaders across text, text over keep-clear boxes, labels arriving during an action */
 function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep = []) {
@@ -231,6 +234,14 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
     const cone = l.id.startsWith('cone:'), owner = cone ? null : l.id;
     texts.forEach(x => { if (x.id !== owner && !(cone && ABOVE_ALL.has(x.kind)) && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s ${cone ? 'zoom cone' : 'leader'} through ${x.id}`); });
   });
+  // a caption leader's end dots (on its subject, and its port on the plate) keep PORT_CLEAR px clear of every chip and
+  // tag: a dot right above a chip reads as the leader running into it, though no line crosses the chip
+  const dotR = 2.6 * (info.capBody || 13) / 13;   // the kit's leader dot (caption.ts: 2.6 x TS)
+  leaders.filter(l => l.id.startsWith('cap:')).forEach(l => [[l.x0, l.y0], [l.x1, l.y1]].forEach(([px, py]) => texts.forEach(x => {
+    if (x.kind !== 'chip' && x.kind !== 'tag') return;
+    const gap = Math.hypot(Math.max(x.x - px, 0, px - x.x - x.w), Math.max(x.y - py, 0, py - x.y - x.h)) - dotR;
+    if (gap < PORT_CLEAR) bad('port-clear', `${l.id}'s end dot ${Math.max(0, gap).toFixed(0)} px from ${x.id}`);
+  })));
   // no text sits on a keep-clear box (a force arrow's head: the arrow must read as an arrow)
   keep.forEach(k => texts.forEach(x => {
     const ix = Math.min(x.x + x.w, k.x + k.w) - Math.max(x.x, k.x), iy = Math.min(x.y + x.h, k.y + k.h) - Math.max(x.y, k.y);
@@ -243,7 +254,7 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
   });
 }
 function flush(acc, R, what) {
-  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
+  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'port-clear', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
 }
 
 /** checks across the two cuts of one topic: the long cut is clearly slower than the short */
