@@ -124,7 +124,7 @@ Each cut has a pace profile; the long cut is the slower one (the founder's reque
 | reading, counted from fully shown | 3.0 s + 0.35 s/word, <= 10 chars/s | 2.5 s + 0.3 s/word, <= 12 chars/s |
 | caption typing | done within 1.8 s | done within 1.4 s |
 | labels after the caption | >= 1 s after it is typed, 1.5 s apart | >= 1 s after it is typed, 1.2 s apart |
-| camera | glide 2.0 s, dive 2.5 s; any scale change over 1.5x >= 2.5 s; settle 0.6 s | glide 1.2 s, dive 1.6 s; over 2x >= 1.6 s; settle 0.35 s |
+| camera | glide 2.0 s, dive 2.5 s; any scale change over 1.5x >= 2.5 s; a far glide <= 1 000 px/s on average (up to 3.2 s); settle 0.6 s | glide 1.2 s, dive 1.6 s; over 2x >= 1.6 s; <= 1 500 px/s (up to 2 s); settle 0.35 s |
 | breath after a reveal / after a caption | 1.2 s / 1.0 s | 0.6 s / 0.5 s |
 | the title | its full reading time, then it glides into the header | 2.2 s (the hook), then the header; the world at full strength from 1 s, the first caption by about 4 s |
 

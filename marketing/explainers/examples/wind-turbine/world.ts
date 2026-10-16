@@ -613,7 +613,8 @@ function sectionAA(bc: number[], b: Clock, t: number, scale = 1) {
   const lab = (id: string, x: number, y: number, colr: string, anc: 'start' | 'middle' | 'end', size = 18) => {
     const op = b.op(id, t); return op > .003 ? K.monoText(x, y, b.txt(id), Math.max(K.FR.minText, size * K.FR.U * .87), colr, { ls: 1, anchor: anc, op, kind: 'note', id, bg: PG.surface }) : '';
   };
-  const Q0 = toS(250, -150), Q1 = [Q0[0] - U * sc, Q0[1]], Q2 = [Q1[0], Q1[1] - V * sc];
+  // the velocity triangle sits where the bubble's chord is widest enough for it and the WIND label (16:9: a little higher)
+  const Q0 = K.FR.vertical ? toS(250, -150) : toS(252, -100), Q1 = [Q0[0] - U * sc, Q0[1]], Q2 = [Q1[0], Q1[1] - V * sc];
   const g1 = grow('wind'), g2 = grow('head'), g3 = grow('app'), g4 = grow('lift');
   const qc = F(.25, .035), ap = K.unit2([Q2[0] - Q0[0], Q2[1] - Q0[1]]);
   if (g3 > 0) s += `<path d="M${f1(qc[0] - ap[0] * 175 * scale)} ${f1(qc[1] - ap[1] * 175 * scale)}L${f1(qc[0] + ap[0] * 150 * scale)} ${f1(qc[1] + ap[1] * 150 * scale)}" stroke="${cS}" stroke-width="1.8" stroke-dasharray="6.5 5.2" opacity="${(g3 * .9).toFixed(3)}"/>`;
@@ -652,7 +653,7 @@ function liftView(b: Clock, t: number): View {
   const hp = scr(c, add(HUB, [0, 0, -14]));
   over += K.FR.vertical ? K.tagItem(b, 'slow', t, K.FR.safe.x1 - 6, K.FR.safe.y1 - 40, 'end') : K.tagItem(b, 'slow', t, hp[0] - 70, hp[1] + 4, 'end');
   // 16:9: the bubble sits high on the right and the caption goes under it (34 px captions need the room)
-  const bc = A([1420, 428], [560, 1000]), R2 = A(255, 320), sc = A(.9, 1);
+  const bc = A([1420, 428], [560, 1000]), R2 = A(255, 320), sc = A(.86, 1);
   const overTop = K.bubble({ src: sp, r1: 30, c: bc, r2: R2, acc: accent('structure'), chip: b.txt('secA'), chipA: A(-1.92, -2.45), chipOp: b.op('secA', t), chipId: 'secA', inner: () => sectionAA(bc, b, t, sc) }, tb - .15, leave);
   return { level: 'L1', cam: c, ws, over, overTop, pay: { pts: [sp, scr(c, HUB)], dx: 120 },
     cap: A(capH([bc[0], bc[1] + R2 - 50], 'down', { gap: 92, shift: -30 }), capV([bc[0], bc[1] - R2], 'top')) };
