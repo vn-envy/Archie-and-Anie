@@ -105,7 +105,7 @@ Draw items with the Clock-aware helpers so the words on screen are the words tha
 `K.label(b, id, t, from, to)`, `K.tagItem`, `K.qtyItem`, `K.noteItem`, `K.dimItem`. A label's hairline (and the
 caption's leader) is registered with its owner: QA fails a leader that runs through any other text, one that ends away
 from its own plate (`leader-reaches-text`: `K.label` aims the hairline at the plate where the safe-area clamp put it),
-a stub under 30 px (`leader-length`: the plate sits on its subject), in 9:16 one that starts under the platform UI
+a stub under 30 px or one whose anchor lies under its own plate (`leader-length`: the plate sits on its subject), in 9:16 one that starts under the platform UI
 (`subject-in-ui`: the subject is under the buttons or the captions), and a caption leader's end dot within 16 px of a
 chip or tag (`port-clear`: it reads as the leader running into it). A leader withdrawing from a subject that has left
 (`lead` < 1) is exempt from `leader-length` and `subject-in-ui` (it no longer names a point). Stack plates in

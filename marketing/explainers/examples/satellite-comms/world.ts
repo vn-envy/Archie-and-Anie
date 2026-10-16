@@ -140,9 +140,10 @@ const beats: Record<string, BeatDef> = {
       const tp = A([1640, 200], [540, 1462]), np = A([1640, 200 + 54 * K.FR.U], [K.FR.safe.x1, 800]);
       over += K.chip(tp[0], tp[1], `TIME-LAPSE · ${String(hh).padStart(2, '0')} h ${String(mm).padStart(2, '0')} min`, accent(b.acc), { anchor: 'middle', op: b.op('tl', t), kind: 'tag', id: 'tl', color: accent(b.acc) });
       over += K.tagItem(b, 'nts0', t, np[0], np[1], K.FR.vertical ? 'end' : 'middle');
-      // 16:9: the caption points at the satellite; 9:16: at the top of the globe (the satellite circles the whole frame)
+      // 16:9: the caption points at the satellite from above-left (a plate beside it would be pushed onto it by the frame
+      // edge); 9:16: at the top of the globe (the satellite circles the whole frame)
       const sp = scr(c, E.satPos(E.SAT_A(0))), ec = scr(c, [0, 0, 0]), top: [number, number] = [ec[0], ec[1] - 1.2247 * E.RE * c.k];
-      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH([sp[0] - 34, sp[1]], 'left', { gap: 170 }), capV(top, 'top')) } as any;
+      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH([sp[0], sp[1] - 48], 'up', { gap: 110, shift: -250 }), capV(top, 'top')) } as any;
     },
   },
   /* 04 the ring: every geostationary satellite shares it, each in its slot */

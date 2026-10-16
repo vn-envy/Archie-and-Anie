@@ -200,7 +200,9 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
     const len = Math.hypot(l.x1 - l.x0, l.y1 - l.y0), gap = boxGap(l.x1, l.y1, own);
     if (gap > 8) bad('leader-reaches-text', `${l.id}'s leader ends ${gap.toFixed(0)} px from its text`);
     if (l.part) return;
-    if (len < MIN_LEADER) bad('leader-length', `${l.id}'s leader is ${len.toFixed(0)} px (< ${MIN_LEADER}): its plate sits on its subject`);
+    // a leader that starts under its own plate draws nothing the viewer can follow (the anchor hides behind the text)
+    if (boxGap(l.x0, l.y0, own) < 2) bad('leader-length', `${l.id}'s leader starts under its own plate, at (${l.x0.toFixed(0)}, ${l.y0.toFixed(0)})`);
+    else if (len < MIN_LEADER) bad('leader-length', `${l.id}'s leader is ${len.toFixed(0)} px (< ${MIN_LEADER}): its plate sits on its subject`);
     if (info.aspect === '9x16' && (l.x0 > S.x1 + tol || l.y0 > S.y1 + tol || l.y0 < S.y0 - tol)) bad('subject-in-ui', `${l.id} names a point at (${l.x0.toFixed(0)}, ${l.y0.toFixed(0)}), under the platform UI`);
   });
   // no text sits on a keep-clear box (a force arrow's head: the arrow must read as an arrow)

@@ -134,8 +134,9 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
   of the phone, nothing important in the platform UI zones (top 12 %, bottom 22 %, right 12 %): on a phone keep the
   subject's centre left of x 900 (the buttons' column starts near x 950) and let secondary things run off an edge.
   Every leader starts ON its subject and reaches its own plate: QA fails a caption anchor or a labelled part inside the
-  9:16 platform UI (`subject-in-ui`), a leader that ends away from its text (`leader-reaches-text`) and a stub under
-  30 px (`leader-length`: the plate is sitting on its subject). A caption anchor never moves with a moving thing (the
+  9:16 platform UI (`subject-in-ui`), a leader that ends away from its text (`leader-reaches-text`), a stub under
+  30 px and a leader whose anchor is hidden under its own plate (`leader-length`: the plate is sitting on its
+  subject; in 9:16 a `capV` anchor above the caption band is under the plate). A caption anchor never moves with a moving thing (the
   plate would slide): anchor it on something still (the Sun's limb, a scale break, a rim where the moving part arrives).
 - A thing drawn out of scale beside something to scale (a storm cloud next to Earth's field and its dimension) keeps
   its NOT TO SCALE tag for as long as both are on screen.
