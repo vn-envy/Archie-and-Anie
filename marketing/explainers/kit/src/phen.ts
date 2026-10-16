@@ -7,7 +7,7 @@
 import { V3, add, sub, mul, unit, cross, VIEW, ringFrame } from './iso';
 import { Cam, scr } from './cam';
 import { clamp, seg } from './ease';
-import { SW, DASH, f1, pth, path, pointAt, headAt, opAttr, arcPts, regMoving, regMark } from './svg';
+import { SW, DASH, f1, pth, path, pointAt, headAt, opAttr, arcPts, regMoving, regMark, regKeep } from './svg';
 import { col, live, page, markOn } from './palette';
 /** register a live mark: fg drawn on `on` (default the page). Only a phenomenon at its live strength (op >= .9) is
  *  checked (fades and rest strength are transitions, not the state the viewer reads); look = the drawing's own
@@ -165,7 +165,16 @@ export const pulse = (p: number[], k: number, colr: string) => k <= 0 || k >= 1 
 /** arc drawn in screen space around a screen centre (time counters, sweeps) */
 export const screenArc = (cx: number, cy: number, r: number, a0: number, a1: number, colr: string, w: number, op = 1) => path(arcPts(cx, cy, r, a0, a1, 48), colr, w, { op });
 /** declare the screen box of world points as moving this frame (captions must not cover it; qa.mjs checks) */
-export function moving(kind: string, c: Cam, pts: V3[]) {
+export function moving(kind: string, c: Cam, pts: V3[], o: { action?: boolean } = {}) {
   const S = pts.map(q => scr(c, q));
-  regMoving(kind, Math.min(...S.map(p => p[0])), Math.min(...S.map(p => p[1])), Math.max(...S.map(p => p[0])), Math.max(...S.map(p => p[1])));
+  regMoving(kind, Math.min(...S.map(p => p[0])), Math.min(...S.map(p => p[1])), Math.max(...S.map(p => p[0])), Math.max(...S.map(p => p[1])), !!o.action);
+}
+/** declare the beat's ACTION this frame (the subject itself moving: a vehicle driving, hopping, rolling): a moving
+ *  region for the caption check, and QA wants no new label, plate or note to appear while it runs, nor within 1 s
+ *  before it starts (show the plates first, then let the action play: one new thing at a time) */
+export const action = (kind: string, c: Cam, pts: V3[]) => moving(kind, c, pts, { action: true });
+/** keep a screen box clear of every text (a force arrow's head, the point a label must not hide): screen points, a pad */
+export function keepClear(kind: string, pts: number[][], op = 1, pad = 2) {
+  if (!pts.length) return;
+  regKeep(kind, Math.min(...pts.map(p => p[0])) - pad, Math.min(...pts.map(p => p[1])) - pad, Math.max(...pts.map(p => p[0])) + pad, Math.max(...pts.map(p => p[1])) + pad, op);
 }

@@ -155,7 +155,9 @@ whose page (kit + topic) and timeline did not change.
    (3:1), text size, black or empty frames, dimensions and format, lengths, chapters, reading time from fully typed,
    each beat's reading load, label spacing, the 0.6 s gap, the camera at rest at every text, big moves slow, the long
    cut slower than the short, frozen stretches over 6 s, loudness -14 LUFS, the bed (no drone below 120 Hz, a level
-   that moves), no URL on screen. Fix and re-make until it is green (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
+   that moves), no URL on screen, no leader line through another text, no text over a force arrow's head (`K.keepClear`),
+   no label arriving during the beat's action or the second before it (`K.action`). Fix and re-make until it is green
+   (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
 2. **Look** at both contact sheets (`<slug>-youtube-16x9-sheet.jpg`, `<slug>-vertical-9x16-sheet.jpg`) and at least
    **six full-size frames per aspect** (`out/<date>-<slug>/<cut>/stills/`), including mid-chapter frames. Ask: is the
    subject clear, is the caption beside (not on) it, is every label legible on a phone (9:16) and on a TV (16:9), does
