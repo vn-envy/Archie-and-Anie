@@ -201,7 +201,7 @@ export function teleport() {
 /* ---------- the composer: tile, station, town, satellite and the phenomena, in painter's order ---------- */
 export type Beam = { op: number; phase: number; packet?: [number, number] };
 export type W1O = {
-  t: number; up?: Beam; dn?: Beam; brk?: number; brkLabel?: string; brkId?: string;
+  t: number; up?: Beam; dn?: Beam; brk?: number; brkLabel?: string; brkId?: string; brkLabelOp?: number;
   lock?: (h: House) => number;
   cabLit?: boolean; dishLit?: boolean; satLit?: boolean; wingsLit?: boolean; heroLit?: boolean;
   sat?: { lod: 'L1' } | { lod: 'L2'; st: ChainState; acc: string };
@@ -280,7 +280,7 @@ export function drawW1(cam: Cam, o: W1O): string {
   items.sort((a, b) => a.d - b.d).forEach(it => g += it.svg());
   if (o.extraFront) g += o.extraFront(cam);
   if (o.up && o.up.op > 0) g += upBeam(cam, o.up, { cone: o.upCone });
-  if (o.brk && o.brk > 0) g += upBreak(cam, o.brk, o.brkLabel || '~37 400 km', o.brk, o.brkId || 'brk');
+  if (o.brk && o.brk > 0) g += upBreak(cam, o.brk, o.brkLabel || '~37 400 km', o.brkLabelOp ?? o.brk, o.brkId || 'brk');
   if (o.extraSky) g += o.extraSky(cam);
   g += satellite(cam, o);
   return g;

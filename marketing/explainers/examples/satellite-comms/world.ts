@@ -342,7 +342,7 @@ const beats: Record<string, BeatDef> = {
   'r-orbit': recap('The satellite seems to hang still, 35 786 km up.', 'structure', c => scr(c, W.SAT), { sat: true }),
   'r-dish': recap('Each home dish focuses it into its receiver.', 'signal', c => scr(c, W.homeDish(W.roofMount(W.HERO), W.HERO.d, c.k).centre), { hero: true }),
   'r-delay': recap('The round trip takes about a quarter of a second.', 'signal', c => scr(c, add(W.upSrc(), mul(W.AIM, 30))), { up: true, dn: true }),
-  hold: { acc: 'signal', text: '', shot: C.wide, view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: { paint: (c: Cam) => W.drawW1(c, { t, brk: 1, brkLabel: '~37 400 km', brkId: 'brkh', lock: lockAll, up: restUp(t), dn: restDn(t), upCone: REST, dnCone: REST }) } }) as any },
+  hold: { acc: 'signal', text: '', shot: C.wide, view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: { paint: (c: Cam) => W.drawW1(c, { t, brk: 1, brkLabelOp: 0, brkLabel: '~37 400 km', brkId: 'brkh', lock: lockAll, up: restUp(t), dn: restDn(t), upCone: REST, dnCone: REST }) } }) as any },
 };
 const FRy = (y: number) => (K.FR.vertical ? K.FR.world.y0 + 40 : y);
 function recap(text: string, acc: any, anchor: (c: Cam) => [number, number], o: { up?: boolean; dn?: boolean; sat?: boolean; hero?: boolean } = {}, shot: () => Cam = C.wide): BeatDef {
