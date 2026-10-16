@@ -32,8 +32,11 @@ const FREE: Partial<Record<PoseKey, () => G.Pose>> = {
 };
 const poseOf = (k: PoseKey) => (TRACK[k] !== undefined ? G.onTrack(TRACK[k]!) : FREE[k]!());
 type Act = 'climb' | 'climbLate' | 'reverse' | 'toVertical' | 'toCeiling' | 'leave' | 'leaveSlow' | 'kickflip' | 'none';
-/** cut: change pose by a fade even between two track poses (no drive down the whole wall during a camera move) */
-type Plan = { start?: PoseKey; act?: Act; end?: PoseKey; cut?: boolean };
+/** cut: change pose by a fade even between two track poses (no drive down the whole wall during a camera move);
+ *  dissolve: a pose change on the same spot is a cross-dissolve instead of a fade out and in (the old pose fades out
+ *  as the new one fades in, each drawn as one flat picture, so the car never leaves the screen), and the old pose's
+ *  landing mist fades out with it */
+type Plan = { start?: PoseKey; act?: Act; end?: PoseKey; cut?: boolean; dissolve?: boolean };
 const PLAN: Record<string, Plan> = {
   demo: { start: 'park', act: 'climb', end: 'ceiling' }, hop: { start: 'ceiling', act: 'leave', end: 'landed' }, plan: { start: 'landed' },
   // wings follows the landing in both cuts (plan and loop are not in a cut): the car waits parked by the wing stand
@@ -117,9 +120,12 @@ function warpTau(x: number) {
 }
 const unwarp = (tau: number) => (WARP.find(w => w.tau >= tau) || WARP[WARP.length - 1]).x;
 
-type Seg = { c: Clock; from: G.Pose; fromKey?: PoseKey; start: G.Pose; startKey?: PoseKey; tA: number; tB: number; jump: boolean; act: Act; aA: number; aB: number; end: G.Pose; endKey?: PoseKey };
+type Seg = { c: Clock; from: G.Pose; fromKey?: PoseKey; start: G.Pose; startKey?: PoseKey; tA: number; tB: number; jump: boolean; dissolve: boolean; act: Act; aA: number; aB: number; end: G.Pose; endKey?: PoseKey };
 let SEGS: Seg[] = [];
-let LAST_MIST: { at: number; c: V3 }[] = [];
+/** a landing's mist: from `at`; `gone` (a dissolve away from the landing pose) fades it out with that pose */
+let LAST_MIST: { at: number; c: V3; gone?: [number, number] }[] = [];
+/** the cross-dissolve of a dissolve segment: its share of [tA, tB] (the camera move) */
+const DISSOLVE: [number, number] = [.15, .85];
 function actWindow(c: Clock, act: Act): [number, number] {
   switch (act) {
     case 'climb': return [c.settleEnd + .3, c.settleEnd + .3 + 4.6];
@@ -147,6 +153,11 @@ const lastItemAt = (c: Clock, none: number) => Math.max(none, ...Object.values(c
 const planOf = (c: Clock, cut: string): Plan => {
   if (cut === 'short' && c.id === 'demo') return { start: 'ceiling' };
   if (cut === 'short' && (c.id === 'notice' || c.id === 'hold')) return {};
+  // the short goes from the landing straight to the wing stand, with no chapter card between: the car, landed on the
+  // parking spot but facing the other way, cross-dissolves to its parked pose during the camera move, and the landing
+  // mist goes with it (the fade out and in left the mist alone on the slab for half a second). The long cut keeps its
+  // fade, behind the chapter card
+  if (cut === 'short' && c.id === 'wings') return { ...PLAN.wings, dissolve: true };
   return PLAN[c.id] || {};
 };
 function setup(T: Timeline) {
@@ -157,21 +168,26 @@ function setup(T: Timeline) {
     const pl = planOf(c, T.cut.name), startKey = pl.start ?? prevKey, start = pl.start ? poseOf(pl.start) : prev;
     const tA = c.a, tB = c.a + Math.max(c.M, 1.3), act = pl.act || 'none';
     const jump = !!(startKey && prevKey && startKey !== prevKey && (pl.cut || !(TRACK[startKey] !== undefined && TRACK[prevKey] !== undefined)));
+    // a dissolve only between two poses on the same spot (within half a metre); anywhere else it stays a fade
+    const dissolve = jump && !!pl.dissolve && Math.hypot(...sub(start.p, prev.p)) < .5;
     const [aA, aB] = actWindow(c, act);
     const endKey = pl.end ?? startKey, end = pl.end ? poseOf(pl.end) : start;
-    SEGS.push({ c, from: prev, fromKey: prevKey, start, startKey, tA, tB, jump, act, aA, aB, end, endKey });
+    SEGS.push({ c, from: prev, fromKey: prevKey, start, startKey, tA, tB, jump, dissolve, act, aA, aB, end, endKey });
+    if (dissolve) { const m = LAST_MIST.filter(x => x.at <= tA).pop(); if (m) m.gone = [lerp(tA, tB, DISSOLVE[0]), lerp(tA, tB, DISSOLVE[1])]; }
     if (act === 'leave') LAST_MIST.push({ at: aA + 5.0, c: [6.6, 0, 0] });
     if (act === 'leaveSlow') LAST_MIST.push({ at: aA + unwarp(5.0), c: [6.6, 0, 0] });
     if (act === 'kickflip') LAST_MIST.push({ at: aA + 3.0, c: [2.5, G.HOP_V, 0] });
     prev = end; prevKey = endKey;
   });
 }
-/** the car at time t: its pose, opacity (a pose jump between beats fades out and in), whether it moves, its jets */
-function carAt(t: number): { pose: G.Pose; op: number; moving: boolean; jets: Jets; tau?: number; act?: Act; jt?: number } {
+/** the car at time t: its pose, opacity (a pose jump between beats fades out and in), whether it moves, its jets;
+ *  during a dissolve, `from` is the old pose fading out (drawn under the new one, each as one flat picture: `flat`) */
+function carAt(t: number): { pose: G.Pose; op: number; moving: boolean; jets: Jets; tau?: number; act?: Act; jt?: number; from?: { pose: G.Pose; op: number }; flat?: boolean } {
   if (!SEGS.length) return { pose: poseOf('park'), op: 1, moving: false, jets: NOJ };
   let sg = SEGS[0]; for (const x of SEGS) if (t >= x.c.a) sg = x;
   if (t < sg.tB && (sg.startKey !== sg.fromKey)) {
     const k = seg(t, sg.tA, sg.tB);
+    if (sg.dissolve) { const d = inOut(seg(k, DISSOLVE[0], DISSOLVE[1])); return { pose: sg.start, op: d, moving: false, jets: NOJ, from: { pose: sg.from, op: 1 - d }, flat: true }; }
     if (sg.jump) return k < .5 ? { pose: sg.from, op: 1 - seg(k, 0, .4), moving: false, jets: NOJ } : { pose: sg.start, op: seg(k, .6, 1), moving: false, jets: NOJ };
     if (sg.act === 'none' || sg.aA > sg.tA + .01) return { pose: trackDrive(TRACK[sg.fromKey!]!, TRACK[sg.startKey!]!, k), op: 1, moving: true, jets: NOJ };
   }
@@ -187,7 +203,7 @@ function carAt(t: number): { pose: G.Pose; op: number; moving: boolean; jets: Je
   }
   return { pose: t < sg.aA ? sg.start : sg.end, op: 1, moving: false, jets: NOJ };
 }
-const mistAt = (t: number) => { let m: { c: V3; k: number; op: number } | null = null; LAST_MIST.forEach(x => { if (t >= x.at && t < x.at + 7) m = { c: x.c, k: seg(t, x.at, x.at + .7), op: 1 - seg(t, x.at + 3, x.at + 7) }; }); return m as { c: V3; k: number; op: number } | null; };
+const mistAt = (t: number) => { let m: { c: V3; k: number; op: number } | null = null; LAST_MIST.forEach(x => { if (t >= x.at && t < x.at + 7) m = { c: x.c, k: seg(t, x.at, x.at + .7), op: (1 - seg(t, x.at + 3, x.at + 7)) * (x.gone ? 1 - inOut(seg(t, x.gone[0], x.gone[1])) : 1) }; }); return m as { c: V3; k: number; op: number } | null; };
 const fanAngle = (t: number) => t * 2 * PI * 1.4;
 
 /* ================= drawing ================= */
@@ -265,7 +281,11 @@ function draw(v: View, t: number) {
   G.ROW.forEach(b => items.push({ d: b.u + G.HOP_V + b.h / 2, svg: () => K.em(G.boxShapes(b), c, 'structure', ws.boxesLit ? 'lit' : 'normal') }));
   const ws0 = ws.wing || { v: 0 };
   items.push({ d: G.WING.c[0] + G.WING.c[1] + 1, svg: () => G.wingStand().map((sh, i) => K.em(sh, c, i === 2 ? 'structure' : 'ground', i === 2 && ws0.lit ? 'lit' : 'normal')).join('') });
-  if (!ws.car?.hide) items.push({ d: dot3(G.carC(car.pose), K.VIEW) * 1 + 2, svg: () => carSVG(c, car.pose, ws.car, t, car.op) });
+  // a dissolve draws each pose as one flat picture (group opacity), the old one under the new: at half strength each
+  // the car's own hidden faces never show through
+  const flat = (pose: G.Pose, op: number) => (op <= .003 ? '' : `<g opacity="${op.toFixed(3)}">${carSVG(c, pose, ws.car, t, 1)}</g>`);
+  if (!ws.car?.hide && car.flat) items.push({ d: dot3(G.carC(car.pose), K.VIEW) * 1 + 2, svg: () => flat(car.from!.pose, car.from!.op) + flat(car.pose, car.op) });
+  else if (!ws.car?.hide) items.push({ d: dot3(G.carC(car.pose), K.VIEW) * 1 + 2, svg: () => carSVG(c, car.pose, ws.car, t, car.op) });
   items.sort((a, b) => a.d - b.d).forEach(it => { s += it.svg(); });
   if (car.op > .5) s += jetsSVG(c, car.pose, car.jets, car.jt ?? t);
   s += mistSVG(c, mist);
@@ -530,14 +550,15 @@ const SEC_B = () => A({ c: [1390, 418], r: 255 }, { c: [540, 1062], r: 275 });
  *  itself, for \`overTop\`] (the kit registers the cone's tangents, and QA keeps every text off them) */
 const bubble2 = (bb: K.Bubble, tl: number, leave: number): [string, string] => [K.bubbleCone(bb, tl, leave), K.bubble({ ...bb, cone: 'apart' }, tl, leave)];
 /** the chip sits on the rim clear of the zoom cone and of the pressure arrows' heads: 16:9 lower right; 9:16 upper
- *  right, above the arrows' tails and right of the caption's leader (at the bottom both cone lines ran under it) */
+ *  right, above the arrows' tails (at the bottom both cone lines ran under it), its top edge 24 px below the caption
+ *  leader's end dot (at -1.05 it sat right under the dot, and the leader read as running into it; QA port-clear) */
 function sectionBubble(b: Clock, t: number, c: Cam, mode: 'pressure' | 'small') {
   const B = SEC_B(), src = scr(c, G.toW(PARK(), [0, 0, .4]));
   // continuity: pressure -> small is one bubble (no undraw and redraw)
   const keepIn = b.prev && (b.prev.id === 'pressure' || b.prev.id === 'small') && b.prev.id !== b.id;
   const keepOut = b.next && (b.next.id === 'small') && b.id === 'pressure';
   const tl = keepIn ? 9 : t - b.revealStart, leave = keepOut ? 0 : b.unreveal(t, .8);
-  return bubble2({ src, r1: 46, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('sec'), chipA: A(.62, -1.05), chipOp: b.op('sec', t), chipId: 'sec', inner: () => sectionSVG(B.c, B.r, b, t, mode) }, tl, leave);
+  return bubble2({ src, r1: 46, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('sec'), chipA: A(.62, -.95), chipOp: b.op('sec', t), chipId: 'sec', inner: () => sectionSVG(B.c, B.r, b, t, mode) }, tl, leave);
 }
 /** the true-shape section across the car (NOT TO SCALE: the slot under the floor is drawn deep enough to hold dots) */
 function sectionSVG(bc: number[], R: number, b: Clock, t: number, mode: 'pressure' | 'small') {
@@ -672,6 +693,8 @@ function comets2(S: number[][], phase: number, n: number, len: number, op: numbe
 }
 /* ---------- the nozzle, schematic: tank -> valve -> throat -> bell; gas speeds up and spreads ---------- */
 const NOZ_B = () => A({ c: [1390, 418], r: 255 }, { c: [540, 1015], r: 255 });
+/** 9:16: where the caption's leader meets the nozzle bubble's rim (rad): upper right, about 48 px right of the tag */
+const NOZ_CAP_A9 = -1.2;
 function nozzleSVG(bc: number[], R: number, b: Clock, t: number) {
   const PG = page(), x0 = bc[0] - R * .9, xt = bc[0] - R * .05, xe = bc[0] + R * .5, y = bc[1], st = col('structure', 'stroke');
   const rw = (x: number) => x < bc[0] - R * .45 ? 64 : x < xt ? lerp(64, 14, (x - (bc[0] - R * .45)) / (xt - (bc[0] - R * .45))) : x < xe ? lerp(14, 70, Math.sqrt((x - xt) / (xe - xt))) : 70;
@@ -813,12 +836,16 @@ Object.assign(beats, {
     view: (b, t) => {
       const c = b.cam(t), P0 = G.onTrack(G.S_CEIL), gk = b.live(t, .5) * (1 - seg(t, b.readEnd, b.b));
       const ws: WS = { car: { ghost: gk, floorGhost: true, lit: { tanks: b.capUp(t), nozzles: b.capUp(t) }, show: { seats: false, fans: false } } };
-      const B = NOZ_B(), src = scr(c, G.toW(P0, G.NOZ.rear[0])), leave = b.unreveal(t, .8);
-      const [cone, overTop] = bubble2({ src, r1: 34, c: B.c, r2: B.r, acc: accent(b.acc), chip: b.txt('noz'), chipA: A(-.8, -2.45), chipOp: b.op('noz', t), chipId: 'noz', inner: () => nozzleSVG(B.c, B.r, b, t) }, t - b.revealStart, leave);
+      const B = NOZ_B(), src = scr(c, G.toW(P0, G.NOZ.rear[0])), leave = b.unreveal(t, .8), V = K.FR.vertical;
+      // 9:16: the tag is wider than the bubble, so on the rim it straddled it: it sits outside, above the bubble's upper
+      // left (the 9:16 chips' left column), and the caption's leader meets the rim right of it (the plate stays put)
+      const [cone, overTop] = bubble2({ src, r1: 34, c: B.c, r2: B.r, acc: accent(b.acc), chip: V ? undefined : b.txt('noz'), chipA: A(-.8, -2.45), chipOp: b.op('noz', t), chipId: 'noz', inner: () => nozzleSVG(B.c, B.r, b, t) }, t - b.revealStart, leave);
       const tp = scr(c, G.toW(P0, G.TANK_SEAT));
       // 9:16: the tanks' plate (its shorter text) right of the zoom cone's right-hand line, low in the safe area
-      const over = cone + chip(b, t) + lab(b, 'copv', t, tp, [tp[0] - 40, tp[1] + 200], 'middle') + lab(b, 'copv9', t, tp, [585, K.FR.safe.y1 - 47], 'start');
-      return { level: 'L1', cam: c, ws, over, overTop, cap: capBubble(B) };
+      let over = cone + chip(b, t) + lab(b, 'copv', t, tp, [tp[0] - 40, tp[1] + 200], 'middle') + lab(b, 'copv9', t, tp, [585, K.FR.safe.y1 - 47], 'start');
+      if (V) over += tagI(b, 'noz', t, K.FR.safe.x0 + 6, B.c[1] - B.r - 50, 'start');
+      const ca = V ? [B.c[0] + B.r * Math.cos(NOZ_CAP_A9), B.c[1] + B.r * Math.sin(NOZ_CAP_A9)] as [number, number] : null;
+      return { level: 'L1', cam: c, ws, over, overTop, cap: ca ? capV(ca, 'top', B.c[0] - ca[0]) : capBubble(B) };
     },
   }),
   thrust: beat('thrust', {

@@ -7,7 +7,9 @@
 > tracings or people, attributing every claim with a status chip, and teaching mechanisms that stand on independent
 > physics. **Freshness:** the event is one day old; right before posting, re-check tesla.com/roadster and the
 > livestream replay, and update the captions or hold the post if Tesla publishes specs or a credible report says a
-> segment was staged (the builder's re-check of 16 Oct is below, under "Freshness re-check"). A short trademark
+> segment was staged (the builder's re-check of 16 Oct is below, under "Freshness re-check"; Tesla's deleted 'Encore'
+> post must not be cited, and a report that a segment was staged or rendered means re-checking the hop and kickflip
+> lines: "Polish round note", below). A short trademark
 > consult before launch is advisable (not legal advice).
 >
 > **Founder-decided length (16 Oct 2026).** The long cut runs **about 6:30** (6:00-7:00 allowed for this topic only),
@@ -386,6 +388,18 @@ left out: the rear wing (T5, separate from the wall trick), the trims, prices an
 - **Decision (second re-check):** the `seconds` and `unknowns` captions and plates changed as above; post copy notes
   updated; Hagerty, Top Gear, InsideEVs and PlanetF1 join the sources line.
 
+### Polish round note (16 Oct 2026, after 19:00 UTC)
+
+- **Tesla deleted its 'Encore' post** (x.com/Tesla/status/2111165538177302770: the 18:41 UTC clip that the third
+  round's facts review read as a lift-off, a flip, a hover and a landing in mist) some time after 19:00 UTC on 16 Oct.
+  **It must not be cited** anywhere: not in a caption, the sources, the post copy or a reply to a comment. It never
+  was: it is not in `sources` or `sourcesAll`, and no caption, plate or number rests on it, so nothing on screen
+  changes.
+- **Soft watch item for the founder before posting:** if a report says a segment was staged or rendered, re-check the
+  hop and kickflip lines (`hop`, `seconds`, `r-seconds`, and the post line "then hopped on cold-gas thrusters"). It
+  sits beside the tether watch item above: a re-check, not a hold, unless the report is credible and specific
+  (brief 7.9).
+
 ## Changes after the fact-check (16 Oct 2026, two reviews: facts and visuals)
 
 Blocking (all fixed):
@@ -533,6 +547,30 @@ the climb under the title card's veil); the wings beat's HOW IT COULD WORK (gene
 sources line); the long cut at 6:51.7, 21 s over "about 6:30" and inside 6:00-7:00 (this round added 0.9 s of reading
 for the two copy fixes).
 
+### The polish round (16 Oct 2026, night: the 9:16 short only)
+
+The founder asked to speed this video up: three leftovers of the third round's visual review, in the short only (the
+long cut is final and unchanged, frame for frame), no new claims and no caption changes:
+
+- **The section chip under the caption's end dot** (`small`, regression of the third round): the
+  `SECTION · NOT TO SCALE` chip sat 2 px under the dot where the caption's leader meets the bubble, so the leader read
+  as running into it. The chip turns clockwise on the rim (-1.05 to -0.95 rad): its top edge is 25 px below the dot's
+  centre (17 px below the dot), its bottom just above the top pressure arrows' tails. That band, 72 px between the dot
+  and the arrows, is all a 52 px chip on that rim has: the 449 px chip cannot sit beside the leader inside the 9:16
+  safe area, and anywhere else on the rim it covers the arrows, the car's section or a cone line. New kit QA check
+  `port-clear`: a caption leader's end dots stay 16 px clear of every chip and tag (it fails the old layout at 2 px).
+- **The car blinking out at the hop-to-wings hand-off** (9:16 only; the long cut has a chapter card there): the
+  landed car and the parked car stand on the same spot facing opposite ways, and the pose change faded the car out
+  and in, leaving the landing mist alone on the slab for about half a second. The short's `wings` now cross-dissolves
+  between the two poses during the camera move (each drawn as one flat picture, so the car never leaves the screen),
+  and the landing mist fades out with the landed pose (`world.ts` `planOf`, `dissolve`).
+- **The nozzle tag straddling the bubble's left rim** (9:16 `coldgas`): `NOZZLE · HOW IT COULD WORK` is wider than
+  the bubble, so it fits neither inside it nor on its rim cleanly. It now sits outside, above the bubble's upper left
+  (the 9:16 chips' left column), and the caption's leader meets the rim at its upper right instead of the top, 48 px
+  right of the tag; the caption plate stays where it was.
+- **Paperwork only:** Tesla's deleted 'Encore' post and the soft staged-or-rendered watch item (see "Polish round
+  note" under the freshness re-check, and `topic.json` `exception`).
+
 ## Sources (brief section 8; URLs in `topic.json` `sourcesAll`)
 
 - **Tesla, primary** (read via a mirror; never use their footage): T1 Tesla on X, event announcement (14 Oct); T2
@@ -603,3 +641,15 @@ for the two copy fixes).
   1:12, 2:16, 3:00, 4:05, 5:17), -14.2 LUFS, true peak -3.0 dBTP; short **2:18.9**, -14.3 LUFS, -3.2 dBTP, fits X's
   2:20 as it is (no X trim); the long cut 1.150x slower per caption character than the short (0.1573 against 0.1368
   s, needs 1.15). Palettes unchanged (long mono-light, short colour-light).
+
+- **Polish round (16 Oct, night; the 9:16 short only, see "The polish round"):** kit work on this branch (it belongs on
+  wip/explainer-kit): QA's `port-clear` check (a caption leader's end dots 16 px clear of every chip and tag; the
+  examples' static QA passes it). Proof the long cut is unchanged: its timeline.json is byte-identical (sha256
+  8321072...46f2f), and window.frameSVG(t) of all 12,352 long frames hashes the same from the page that rendered the
+  delivered cut (page sha1 dbafea7...) and from the new page; the short's changed frames are exactly 0:30.0-0:35.3
+  (the hand-off and the mist), 0:56.4-1:07.8 (`small`) and 1:24.6-1:34.5 (`coldgas`). Re-made with
+  `make.mjs --only short`; run.json then got the long cut's record back from the third round's make, and post.md
+  was regenerated from it. **QA GREEN** on both cuts (the long cut's static, frames and file checks re-run on its
+  untouched frames.json and MP4). Short **2:18.9** (138.93 s, unchanged: its timeline is byte-identical), -14.3 LUFS,
+  -3.3 dBTP; the long cut 1.15x slower per caption character, as before. chapters.txt and post.md unchanged; the
+  ledger entry stands (no length changed). tsc is clean.
