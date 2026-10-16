@@ -46,95 +46,117 @@ async function context(w,{code='',width=1440,height=900}={}){
   return r.fulfill({response:res,headers:{...res.headers(),location:`${w.origin}/api/auth/${provider}/callback?code=${code}&state=${to.searchParams.get('state')}`}});});
  return ctx;
 }
+// No step waits a fixed time: each waits, up to a bound, for the text, element or state it expects, so a slow machine
+// only takes longer, and a timeout reports what the page showed instead.
+/** Reads `read` until `ok` holds of what it returns or `timeout` ms pass, and returns the last value read. */
+const until=async(read,ok,timeout=15000)=>{const end=Date.now()+timeout;for(;;){const v=await read().catch(()=>undefined);if(ok(v)||Date.now()>end)return v;await new Promise(r=>setTimeout(r,100));}};
+const squash=t=>String(t??'').replace(/\s+/g,' ');
+/** The studio, once its tabs are restored and the page knows who is signed in (its /api/me answer applied). */
 const studio=async(w,ctx)=>{const p=await ctx.newPage();last=p;const errors=[],generate=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>void d.accept());p.on('request',r=>{if(new URL(r.url()).pathname==='/api/generate')generate.push(r.method());});
- await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});await p.waitForTimeout(500);return {p,errors,generate};};
+ const who=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/me',{timeout:60000});await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});await (await who).finished();await frame(p);return {p,errors,generate};};
+const frame=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
 async function sourcePanel(p){if(await p.locator('.document-editor').isVisible().catch(()=>false))return;const bring=p.getByRole('button',{name:/Bring your architecture/});if(await bring.first().isVisible().catch(()=>false))await bring.first().click();else await p.locator('#editor-tool-source').click();await p.locator('.document-editor').waitFor();}
 const nodes=p=>p.locator('.editor-canvas svg [data-node]').count();
 const drawn=(p,n=1,timeout=60000)=>p.waitForFunction(k=>document.querySelectorAll('.editor-canvas svg [data-node]').length>=k,n,{timeout});
+/** The canvas has stopped adding components: the same count on two reads a quarter of a second apart. */
+const steady=p=>p.waitForFunction(key=>{const n=document.querySelectorAll('.editor-canvas svg [data-node]').length,was=window[key];window[key]=n;return n>0&&was===n;},`aaSteady${Math.random()}`,{polling:250,timeout:15000});
+/** Until the studio has kept each tab in `want` ({text, nodes}) in this browser's drafts (IndexedDB aa-drafts, written
+ *  600 ms after the last change). A database not made yet is left for the page to make. */
+const kept=(p,want,timeout=15000)=>p.waitForFunction(async want=>{if(!(await indexedDB.databases()).some(d=>d.name==='aa-drafts'))return false;
+ const rows=await new Promise(resolve=>{const r=indexedDB.open('aa-drafts');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>resolve([]);
+  r.onsuccess=()=>{try{const q=r.result.transaction('tabs','readonly').objectStore('tabs').getAll();q.onsuccess=()=>{r.result.close();resolve(q.result);};q.onerror=()=>{r.result.close();resolve([]);};}catch{r.result.close();resolve([]);}};});
+ return want.every(w=>rows.some(row=>row.text===w.text&&(row.architecture?.nodes?.length??0)>=(w.nodes??0)));},want,{timeout,polling:200});
+/** After a click on a gated control: up to 10 s for the upgrade prompt or the control's own effect (`edit` mode on, the
+ *  `settings` panel open, a `blank` canvas), and whether the prompt came. */
+const gate=async(p,effect)=>(await (await p.waitForFunction(e=>{const seen=s=>!!document.querySelector(s)?.checkVisibility();if(seen('.upg'))return 'prompt';
+ const done=e==='edit'?document.querySelector('[data-tour="edit"]')?.getAttribute('aria-pressed')==='true':e==='settings'?seen('#editor-properties'):document.querySelectorAll('.editor-canvas svg [data-node]').length===0;return done&&'done';},effect,{timeout:10000})).jsonValue())==='prompt';
 const shot=async(p,name)=>{await p.screenshot({path:`${SHOTS}/${name}.png`});return `${SHOTS}/${name}.png`;};
 const cookie=async(ctx,token)=>ctx.addCookies([{name:'aa-wallet-local',value:token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
-const wallet=async p=>{await p.locator('.v3-footer').getByRole('button',{name:'Your wallet'}).click();const d=p.locator('.account-dialog');await d.waitFor();await p.waitForTimeout(700);return d;};
+/** The account dialog, once it shows `ready`: a text, or what a function finds in it (it fills in from /api/me). */
+const wallet=async(p,ready)=>{await p.locator('.v3-footer').getByRole('button',{name:'Your wallet'}).click();const d=p.locator('.account-dialog');await d.waitFor();
+ if(typeof ready==='string')await until(()=>d.innerText(),t=>squash(t).includes(ready));else await ready(d).first().waitFor({timeout:15000});return d;};
 
 let w;const dispose=async()=>{if(w){outside.push(...w.unexpected().map(x=>`worker: ${x}`));await w.dispose();w=undefined;}};
 try{
  // --- Worker A: everything on: Claude, the three sign-in methods, Dodo with sales open. ---------------------------
  const mock=dodoMock();claude.play([{text:ir,delayMs:40}]);
  w=await boot({port:PORT,claude,vars:{...on,...signin,...dodoVars(mock),CHECKOUT_ENABLED:'true'},mocks:{people,dodo:mock}});const A=w;
- await step('signed-out pricing page',async()=>{const ctx=await context(A);const p=await ctx.newPage();await p.goto(`${A.origin}/`);await p.locator('#v3-pricing').scrollIntoViewIfNeeded();await p.waitForTimeout(900);
-  const text=await p.locator('#v3-pricing').innerText();for(const s of ['Espresso','Latte','Affogato','$12','$24'])assert.ok(text.includes(s),`pricing shows ${s}`);const a=await shot(p,'pricing-signed-out-1440');
-  const phone=await context(A,{width:390,height:844}),q=await phone.newPage();await q.goto(`${A.origin}/`);await q.locator('#v3-pricing').scrollIntoViewIfNeeded();await q.waitForTimeout(900);assert.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no sideways scroll at 390 px');const b=await shot(q,'pricing-signed-out-390');
+ await step('signed-out pricing page',async()=>{const ctx=await context(A);const p=await ctx.newPage();const prices=['Espresso','Latte','Affogato','$12','$24'],priced=q=>until(()=>q.locator('#v3-pricing').innerText(),t=>prices.every(x=>squash(t).includes(x)));
+  await p.goto(`${A.origin}/`);await p.locator('#v3-pricing').scrollIntoViewIfNeeded();
+  const text=await priced(p);for(const s of prices)assert.ok(text.includes(s),`pricing shows ${s}`);const a=await shot(p,'pricing-signed-out-1440');
+  const phone=await context(A,{width:390,height:844}),q=await phone.newPage();await q.goto(`${A.origin}/`);await q.locator('#v3-pricing').scrollIntoViewIfNeeded();await priced(q);await frame(q);assert.ok(await q.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no sideways scroll at 390 px');const b=await shot(q,'pricing-signed-out-390');
   await ctx.close();await phone.close();return `Espresso, Latte $12, Affogato $24 shown signed out; 390 px fits; ${a}, ${b}`;});
- await step('only enabled sign-in buttons show (all three on)',async()=>{const ctx=await context(A);const p=await ctx.newPage();await p.goto(`${A.origin}/`);const d=await wallet(p);
+ await step('only enabled sign-in buttons show (all three on)',async()=>{const ctx=await context(A);const p=await ctx.newPage();await p.goto(`${A.origin}/`);const d=await wallet(p,d=>d.getByRole('link',{name:'Continue with GitHub'}));
   const shown=[await d.getByRole('link',{name:'Continue with Google'}).count(),await d.getByRole('link',{name:'Continue with GitHub'}).count(),await d.getByRole('button',{name:'Email me a sign-in link'}).count()];assert.deepEqual(shown,[1,1,1]);await shot(p,'signin-all-methods-1440');await ctx.close();return 'Google, GitHub and email shown';});
  await step('Espresso studio draw with mocked models',async()=>{const who=await person(A,{account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors,generate}=await studio(A,ctx);claude.play([{text:ir,delayMs:40}]);
-  await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await p.getByRole('button',{name:/Draw it · 1 credit/}).click();await drawn(p,5);await p.waitForTimeout(1500);const file=await shot(p,'studio-espresso-draw-1440');
+  await sourcePanel(p);await p.locator('.document-editor').fill(DOC);const answered=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/generate',{timeout:60000});await p.getByRole('button',{name:/Draw it · 1 credit/}).click();await drawn(p,5);await (await answered).finished();await steady(p);const file=await shot(p,'studio-espresso-draw-1440');
   assert.equal(claude.seen.length,1,'one Claude call');assert.equal(claude.seen[0].body.model,'claude-haiku-5-5');assert.equal(generate.length>=1,true);assert.deepEqual(errors,[]);
   const me=(await api(A,'/api/me',{cookie:who.cookie})).body,n=await nodes(p);await ctx.close();return `${n} components drawn; Claude ${claude.seen.length} call (${claude.seen[0].body.model}); POST /api/generate ${generate.length} (Turnstile stub solved); balance ${me.balance}; ${file}`;});
  for(const method of ['GitHub','Google','email'])await step(`pasted document survives the sign-in round trip (${method})`,async()=>{const code=method==='GitHub'?'gh-b':'gg-b';const ctx=await context(A,{code});const {p,errors}=await studio(A,ctx);claude.play([{text:ir}]);const text=`${DOC}\n\nKept across ${method} sign-in ${crypto.randomUUID().slice(0,8)}.`;
-  await sourcePanel(p);await p.locator('.document-editor').fill(text);await p.waitForTimeout(600);await p.getByRole('button',{name:'Draw it · sign in'}).click();
+  await sourcePanel(p);await p.locator('.document-editor').fill(text);await kept(p,[{text}]);await p.getByRole('button',{name:'Draw it · sign in'}).click();
   if(method==='email'){const box=p.getByLabel('Email address');await box.waitFor();await box.fill('mailb@example.test');const send=p.getByRole('button',{name:'Email me a sign-in link'});await p.waitForFunction(()=>!document.querySelector('.account-email button')?.disabled,undefined,{timeout:10000}).catch(async()=>{const seen=await p.evaluate(()=>({script:!!document.querySelector('script[data-aa-turnstile]'),turnstile:'turnstile' in window}));
     throw new Error(`"Email me a sign-in link" stays disabled: the account dialog never rendered its Turnstile widget (script tag ${seen.script?'present':'never added'}, window.turnstile ${seen.turnstile?'set':'unset'}), so no token is set`);});await send.click();
    await p.getByText('Check mailb@example.test for your sign-in link').waitFor();const link=A.mocks.emails.at(-1).text.match(/https?:\/\/\S+/)[0];await p.goto(link);}
   else await p.getByRole('link',{name:`Continue with ${method}`}).click();
-  await p.waitForURL(/#studio/,{timeout:30000});await p.waitForSelector('.studio-tabs');await drawn(p,5,60000).catch(()=>{});await p.waitForTimeout(1200);
-  const signedIn=(await p.evaluate(async()=>(await (await fetch('/api/me')).json()).signedIn));assert.equal(signedIn,true,'signed in');await sourcePanel(p);const kept=await p.locator('.document-editor').inputValue();assert.equal(kept,text,'the pasted document came back');
+  await p.waitForURL(/#studio/,{timeout:30000});await p.waitForSelector('.studio-tabs');await drawn(p,5,60000).catch(()=>{});
+  const signedIn=(await p.evaluate(async()=>(await (await fetch('/api/me')).json()).signedIn));assert.equal(signedIn,true,'signed in');await sourcePanel(p);const back=await until(()=>p.locator('.document-editor').inputValue(),v=>v===text);assert.equal(back,text,'the pasted document came back');
   const n=await nodes(p);const file=await shot(p,`signin-roundtrip-${method.toLowerCase()}-1440`);assert.deepEqual(errors,[]);await ctx.close();return `signed in by ${method}; the pasted text came back verbatim; ${n} components drawn after the return; ${file}`;});
  await step('reload restores tabs',async()=>{const who=await person(A,{tier:'latte',account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);
-  await p.getByRole('button',{name:'New diagram tab'}).click();await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await p.waitForTimeout(1500);
+  await p.getByRole('button',{name:'New diagram tab'}).click();await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await kept(p,[{text:MERMAID,nodes:5},{text:DOC}]);
   const titles=()=>p.locator('.studio-tab-title').allInnerTexts(),before=await titles();await p.reload();await p.waitForSelector('.studio-tabs');await p.locator('.toast',{hasText:'Restored your diagrams.'}).waitFor({timeout:15000});
   const after=await titles();assert.deepEqual(after,before);await p.locator('.document-editor').waitFor({state:'visible',timeout:5000});assert.equal(await p.locator('.document-editor').inputValue(),DOC);const file=await shot(p,'reload-restores-tabs-1440');
   await p.locator('.studio-tab button[role=tab]').first().click();await drawn(p,5);assert.deepEqual(errors,[]);await ctx.close();return `tabs ${JSON.stringify(before)} came back in order with the pasted text and the drawn canvas; ${file}`;});
  await step('editing: the studio gates Espresso and lets Latte edit',async()=>{const seen=[];
   for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
-   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
-   await p.locator('[data-tour="edit"]').click();await p.waitForTimeout(1200);const prompt=await p.locator('.upg').isVisible().catch(()=>false),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed');
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
+   await p.locator('[data-tour="edit"]').click();const prompt=await gate(p,'edit'),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed');
    if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');}else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true');await shot(p,'editing-espresso-locked-1440');}
    assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt, canvas unchanged':'edit mode'}`);await ctx.close();}
   return seen.join('; ');});
  await step('projects and Customize: Espresso gets the upgrade prompt, Latte opens Customize and a blank canvas',async()=>{const seen=[];
   for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
-   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
    // Whether the upgrade prompt opened; it is closed again before the next gate.
-   const prompted=async name=>{await p.waitForTimeout(1200);const shown=await p.locator('.upg').isVisible().catch(()=>false);if(shown){if(!tier)await shot(p,name);await p.keyboard.press('Escape');await p.locator('.upg').waitFor({state:'hidden',timeout:5000});}return shown;};
-   await p.getByRole('button',{name:'Customize',exact:true}).click();const customize=await prompted('customize-espresso-locked-1440'),settings=await p.locator('#editor-properties').isVisible();
-   await p.getByRole('button',{name:'Project menu',exact:true}).click();await p.getByRole('menuitem',{name:/New blank canvas/}).click();const blank=await prompted('project-espresso-locked-1440'),left=await nodes(p);
+   const prompted=async(name,effect)=>{const shown=await gate(p,effect);if(shown){if(!tier)await shot(p,name);await p.keyboard.press('Escape');await p.locator('.upg').waitFor({state:'hidden',timeout:5000});}return shown;};
+   await p.getByRole('button',{name:'Customize',exact:true}).click();const customize=await prompted('customize-espresso-locked-1440','settings'),settings=await p.locator('#editor-properties').isVisible();
+   await p.getByRole('button',{name:'Project menu',exact:true}).click();await p.getByRole('menuitem',{name:/New blank canvas/}).click();const blank=await prompted('project-espresso-locked-1440','blank'),left=await nodes(p);
    if(tier){assert.deepEqual([customize,settings],[false,true],'Latte: Customize opens the settings, no upgrade prompt');assert.deepEqual([blank,left],[false,0],'Latte: New blank canvas empties the canvas');}
    else{assert.deepEqual([customize,settings],[true,false],'Espresso: Customize opens the upgrade prompt and no settings');assert.equal(blank,true,'Espresso: New blank canvas opens the upgrade prompt');assert.ok(left>=5,`Espresso: the canvas kept ${left} components`);}
    assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'}: Customize ${customize?'upgrade prompt':settings?'settings open':'nothing'}, New blank canvas ${blank?'upgrade prompt':'blank'} (${left} components left)`);await ctx.close();}
   return seen.join('; ');});
  await step('badge: an Espresso SVG download carries it, a Latte one does not',async()=>{const seen=[];
   for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
-   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
-   await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.waitForTimeout(300);const download=p.waitForEvent('download',{timeout:30000});await p.getByText('Vector · SVG').click();
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
+   await p.locator('.editor-floating-actions [aria-label="Download"]').click();const download=p.waitForEvent('download',{timeout:30000});await p.getByText('Vector · SVG').click();
    const file=`${SHOTS}/download-${tier??'espresso'}.svg`;await (await download).saveAs(file);const badged=readFileSync(file,'utf8').includes('data-badge="archie-anie"');
    assert.equal(badged,!tier,`${tier??'espresso'}: the SVG download ${badged?'carries':'lacks'} the badge`);assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'} ${badged?'badged':'unbadged'}`);await ctx.close();}
   return `Vector · SVG download: ${seen.join(', ')}`;});
  await step('upgrade dialog shows the change-plan quote',async()=>{const who=await person(A,{account:true,credits:0});const {sub}=mock.pay({account:who.account,product:'pdt_lm'});assert.equal((await hook(A,'subscription.active',{subscription_id:sub})).status,200);
-  const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);for(let i=0;i<2;i++){await p.getByRole('button',{name:'New diagram tab'}).click();await p.waitForTimeout(300);}
-  await p.getByRole('button',{name:'Open another tab (upgrade)'}).click();const dialog=p.locator('.upg');await dialog.waitFor({timeout:10000});await p.waitForTimeout(500);await dialog.getByRole('button',{name:/Upgrade to Affogato/}).click();
+  const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);for(let i=0;i<2;i++){await p.getByRole('button',{name:'New diagram tab'}).click();await p.waitForFunction(n=>document.querySelectorAll('.studio-tab').length>=n,i+2,{timeout:10000});}
+  await p.getByRole('button',{name:'Open another tab (upgrade)'}).click();const dialog=p.locator('.upg');await dialog.waitFor({timeout:10000});await dialog.getByRole('button',{name:/Upgrade to Affogato/}).click();
   const note=dialog.locator('.upg-note',{hasText:'is charged today'});await note.waitFor({timeout:15000});const quote=await note.innerText();const preview=mock.calls.filter(c=>c.path.endsWith('/change-plan/preview'));
   assert.equal(preview.length,1,'Dodo previewed the change');assert.equal(mock.calls.filter(c=>c.path.endsWith('/change-plan')).length,0,'nothing changed before confirming');assert.match(quote,/\$\d+(\.\d\d)? is charged today to the card on your Latte plan/);assert.doesNotMatch(quote,/US\$/,'the charge is written as the prices are');
   const file=await shot(p,'upgrade-quote-1440');assert.deepEqual(errors,[]);await ctx.close();return `"${quote.replace(/\s+/g,' ').slice(0,160)}"; 1 preview, 0 changes; ${file}`;});
- await step('account dialog shows credits and expiry',async()=>{const who=await person(A,{account:true,source:'bonus',credits:10,grantExpires:Date.now()+90*DAY});const ctx=await context(A);await cookie(ctx,who.token);const p=await ctx.newPage();await p.goto(`${A.origin}/`);const d=await wallet(p);
-  const text=(await d.innerText()).replace(/\s+/g,' '),me=(await api(A,'/api/me',{cookie:who.cookie})).body,day=new Date(me.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ await step('account dialog shows credits and expiry',async()=>{const who=await person(A,{account:true,source:'bonus',credits:10,grantExpires:Date.now()+90*DAY});const ctx=await context(A);await cookie(ctx,who.token);const p=await ctx.newPage();await p.goto(`${A.origin}/`);
+  const me=(await api(A,'/api/me',{cookie:who.cookie})).body,day=new Date(me.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),d=await wallet(p,`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),text=squash(await d.innerText());
   assert.ok(text.includes(`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),`${text.slice(0,240)} (balance ${me.balance}, ${me.expiring} on ${day})`);const file=await shot(p,'account-credits-expiry-1440');await ctx.close();return `"${me.balance} AI diagrams · ${me.expiring} expire on ${day}"; ${file}`;});
  await step('synth: an MP4 export carries the synthesized track',async()=>{const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
-  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(800);
-  await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.waitForTimeout(300);await p.getByText('Video · MP4 or GIF').click();await p.waitForTimeout(400);
+  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
+  await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.getByText('Video · MP4 or GIF').click();
   const download=p.waitForEvent('download',{timeout:240000});await p.getByRole('button',{name:/^Create MP4/}).click();const d=await download;const file=`${SHOTS}/export-synth.mp4`;await d.saveAs(file);
   const mp4=readFileSync(file),hdlr=[...mp4.toString('latin1').matchAll(/hdlr[\s\S]{8}(vide|soun)/g)].map(m=>m[1]);assert.ok(hdlr.includes('soun'),`tracks: ${hdlr.join(',')||'none found'}`);assert.ok(sprite.every(s=>s===404),`sprite answers ${sprite.join(',')}`);
   assert.deepEqual(errors,[]);await ctx.close();return `${(mp4.length/1024).toFixed(0)} KiB MP4 with tracks ${hdlr.join(' + ')}; /sfx/story.mp3 answered ${sprite.join(',')||'not requested'}; ${file}`;});
  await dispose();
  // --- Worker B: GENERATIONS_PAUSED=true, GitHub sign-in only. --------------------------------------------------------
  w=await boot({port:PORT,claude,vars:{...on,GENERATIONS_PAUSED:'true',GITHUB_CLIENT_ID:'gh-client',GITHUB_CLIENT_SECRET:'gh-secret'}});const B=w;
- await step('only enabled sign-in buttons show (GitHub only)',async()=>{const ctx=await context(B);const p=await ctx.newPage();await p.goto(`${B.origin}/`);const d=await wallet(p);
+ await step('only enabled sign-in buttons show (GitHub only)',async()=>{const ctx=await context(B);const p=await ctx.newPage();await p.goto(`${B.origin}/`);const d=await wallet(p,d=>d.getByRole('link',{name:'Continue with GitHub'}));
   const shown=[await d.getByRole('link',{name:'Continue with Google'}).count(),await d.getByRole('link',{name:'Continue with GitHub'}).count(),await d.getByLabel('Email address').count()];assert.deepEqual(shown,[0,1,0]);await shot(p,'signin-github-only-1440');await ctx.close();return 'GitHub only: no Google button, no email field';});
  const formats=[['Mermaid','import/support.mmd'],['docker-compose','import/supabase.compose.yml'],['Kubernetes','import/guestbook.k8s.yaml'],['Terraform','import/rds-complete-postgres.main.tf'],['OpenAPI','import/swagger-petstore.openapi.yaml'],
   ['GitHub Actions','import/vite-ci.workflow.yml'],['n8n','import/n8n-starter.workflow.json'],['Dify','import/dify.loop_contains_answer.yml'],['Archie IR',null]];
  await step('instant imports: 9 formats draw with 0 calls to /api/generate while paused',async()=>{const seen=[];let calls=0;
   for(const [name,file] of formats){const ctx=await context(B);const {p,errors,generate}=await studio(B,ctx);await sourcePanel(p);await p.locator('.document-editor').fill(file?fixture(file):ir);const go=p.getByRole('button',{name:/Draw it · instant, free/});await go.waitFor({timeout:10000});await go.click();
-   await drawn(p,2,60000);await p.waitForTimeout(700);const n=await nodes(p);calls+=generate.length;assert.equal(generate.length,0,`${name}: /api/generate called`);assert.deepEqual(errors,[],name);seen.push(`${name} ${n}`);await shot(p,`instant-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-paused`);await ctx.close();}
+   await drawn(p,2,60000);await steady(p);const n=await nodes(p);calls+=generate.length;assert.equal(generate.length,0,`${name}: /api/generate called`);assert.deepEqual(errors,[],name);seen.push(`${name} ${n}`);await shot(p,`instant-${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-paused`);await ctx.close();}
   const ctx=await context(B);const p=await ctx.newPage();await p.goto(`${B.origin}/`);const paused=await p.evaluate(async()=>{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});return {status:r.status,body:await r.json()};});await ctx.close();
   assert.deepEqual([paused.status,paused.body.code],[503,'paused']);const models=B.count('api.anthropic.com')+B.count('api.openai.com');assert.equal(models,0,'the Worker called a model');
   return `components drawn: ${seen.join(', ')}; /api/generate requests ${calls}; model calls ${models}; a direct POST answers ${paused.status} ${paused.body.code}`;});
@@ -143,15 +165,16 @@ try{
  const closed=dodoMock();w=await boot({port:PORT,claude,vars:{...on,...dodoVars(closed),PAYMENTS_ENABLED:'true',CHECKOUT_ENABLED:'false'},mocks:{dodo:closed}});const C=w;
  await step('sales paused: Espresso keeps the edit prompt and one tab, Latte edits, the account dialog says plans carry on',async()=>{const seen=[];
   for(const tier of [undefined,'latte']){const who=await person(C,{tier,account:true,credits:0});const ctx=await context(C);await cookie(ctx,who.token);const {p,errors}=await studio(C,ctx);
-   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
-   await p.locator('[data-tour="edit"]').click();await p.waitForTimeout(1200);const prompt=await p.locator('.upg').isVisible().catch(()=>false),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed'),note=prompt?(await p.locator('.upg').innerText()).replace(/\s+/g,' '):'';
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
+   await p.locator('[data-tour="edit"]').click();const prompt=await gate(p,'edit'),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed'),note=prompt?(await p.locator('.upg').innerText()).replace(/\s+/g,' '):'';
    if(prompt){await shot(p,'paused-espresso-edit-1440');await p.keyboard.press('Escape');await p.locator('.upg').waitFor({state:'hidden',timeout:5000});}
-   const count=await p.locator('.studio-tab-count').innerText();await p.getByRole('button',{name:'New diagram tab'}).click();await p.waitForTimeout(600);const open=await p.locator('.studio-tab').count(),told=await p.locator('.toast').innerText().catch(()=>'');
+   const count=await p.locator('.studio-tab-count').innerText();await p.getByRole('button',{name:'New diagram tab'}).click();
+   await p.waitForFunction(()=>document.querySelectorAll('.studio-tab').length>=2||/tab/.test(document.querySelector('.toast')?.textContent??''),undefined,{timeout:10000});const open=await p.locator('.studio-tab').count(),told=await p.locator('.toast').innerText().catch(()=>'');
    if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');assert.deepEqual([count,open],['1/3',2],'Latte: 3 tabs, a second one opens');}
    else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true','Espresso: the canvas stays view-only');assert.match(note,/New plans and upgrades are paused for now/,`the prompt says: ${note.slice(0,200)}`);
     assert.deepEqual([count,open],['1/1',1],'Espresso: one tab, and no second one opens');assert.match(told,/1 tab is the most at once/,`the note: ${told}`);}
    assert.deepEqual(errors,[]);await ctx.close();
-   const home=await context(C);await cookie(home,who.token);const q=await home.newPage();last=q;await q.goto(`${C.origin}/`);const text=(await (await wallet(q)).innerText()).replace(/\s+/g,' ');
+   const home=await context(C);await cookie(home,who.token);const q=await home.newPage();last=q;await q.goto(`${C.origin}/`);const text=squash(await (await wallet(q,'New plans and upgrades are paused for now. Every plan and its credits carry on as usual.')).innerText());
    assert.ok(text.includes('New plans and upgrades are paused for now. Every plan and its credits carry on as usual.'),`${tier??'espresso'} account dialog: ${text.slice(0,240)}`);if(!tier)await shot(q,'paused-account-dialog-1440');await home.close();
    seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt (paused copy), canvas unchanged':'edit mode'}, tabs ${count} with ${open} open after New tab`);}
   return `${seen.join('; ')}; the account dialog says plans carry on`;});
@@ -160,7 +183,7 @@ try{
  w=await boot({port:PORT,claude,vars:on});const D=w;const now=new Date();
  await D.db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,60000000,?)').bind(`spend:free:${now.getUTCFullYear()}${String(now.getUTCMonth()+1).padStart(2,'0')}`,Math.floor(Date.now()/1000)+86400).run();
  await step('instant imports: Mermaid draws with 0 calls to /api/generate while the free-pool breaker has tripped',async()=>{const who=await person(D,{source:'free',account:true});const ctx=await context(D);await cookie(ctx,who.token);const {p,errors,generate}=await studio(D,ctx);
-  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(700);const n=await nodes(p),file=await shot(p,'instant-mermaid-breaker');
+  await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);const n=await nodes(p),file=await shot(p,'instant-mermaid-breaker');
   assert.equal(generate.length,0,'/api/generate called');const free=await p.evaluate(async d=>{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json','X-Turnstile-Token':'pass:generate'},body:JSON.stringify({requestId:crypto.randomUUID(),document:d})});return {status:r.status,body:await r.json()};},DOC);
   assert.deepEqual([free.status,free.body.code],[503,'free_paused']);const models=D.count('api.anthropic.com')+D.count('api.openai.com');assert.equal(models,0,'the Worker called a model');assert.deepEqual(errors,[]);await ctx.close();
   return `${n} components drawn; /api/generate requests from the import 0; an Espresso AI draw answers ${free.status} ${free.body.code}; model calls ${models}; ${file}`;});
