@@ -85,12 +85,15 @@ export type Region = { kind: string; x: number; y: number; w: number; h: number 
 /** a phenomenon mark that carries meaning (a live beam, a footprint ring, current): its colour, the colour it is drawn
  *  on and its opacity; QA wants 3:1 between the two after the opacity (WCAG 1.4.11, non-text contrast) */
 export type Mark = { id: string; kind: string; fg: string; bg: string; op: number };
-export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], suppress: 0, vis: 1 };
+export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1 };
 export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
   const op = b.op * REG.vis;
   if (REG.suppress || op < .5) return;
   REG.texts.push({ ...b, id: b.id || `${b.kind}:${b.text}`, bg: b.bg || '', op });
 }
+/** a part of a registered text (a narrated caption's sentence): not a text of its own for the layout checks, but its
+ *  box, so QA can find the moment it appears in the final MP4 */
+export function regSub(b: Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>) { if (!REG.suppress && REG.vis >= .5) REG.subs.push(b); }
 /** register a meaning-carrying mark for the non-text contrast check (only marks drawn at op >= .5 count, and none
  *  while a card, the title or the end card veils the world: those fades are transitions, not what the viewer reads) */
 export function regMark(m: Mark) {
@@ -101,7 +104,7 @@ export function regMark(m: Mark) {
 }
 /** declare a screen region where something moves this frame (rotor disc, live beam): captions must stay off it */
 export function regMoving(kind: string, x0: number, y0: number, x1: number, y1: number) { if (!REG.suppress) REG.moving.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }); }
-export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.suppress = 0; REG.vis = 1; }
+export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; }
 /** draw something without registering its text (e.g. the shrinking inner world of a dive) */
 export function quiet<T>(fn: () => T): T { REG.suppress++; try { return fn(); } finally { REG.suppress--; } }
 /** draw something under a card of opacity a: its texts count as visible only while 1 - a >= .5 */

@@ -22,7 +22,7 @@
  * planBed() turns the plan into a list of notes (pure, deterministic); scheduleBed() puts the notes that can sound in
  * a time window into an audio context, so long soundtracks render in short windows (sound.ts). */
 export type Section = { a: number; b: number; kind: string; i: number };
-export type MusicPlan = { slug: string; duration: number; sections: Section[]; typing: number[][]; rests?: number[][] };
+export type MusicPlan = { slug: string; duration: number; sections: Section[]; typing: number[][]; rests?: number[][]; voice?: number[][] };
 type Cue = { cue: string; at: number };
 export type Note =
   | { k: 'pad'; a: number; b: number; f: number; peak: number; cut: number; pan: number; det: number[] }
@@ -32,6 +32,10 @@ export type Note =
 /** the longest any note sounds after it starts (a window renders this much lead-in) */
 export const NOTE_MAX = 14;
 export const DUCK_HZ = 40;
+/** under narration the bed sits at this gain (about -8 dB), down 0.15 s before each sentence and back up over 0.5 s
+ *  after it: a starting point chosen for a bed that is already quiet under the cues; qa.mjs measures the result (the
+ *  voice at least VOICE_OVER_BED dB over the cues and the bed while it speaks). Re-set it by ear on real voices. */
+export const VOICE_DUCK = .4;
 
 function hash(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -206,6 +210,12 @@ function duckCurve(plan: MusicPlan, cues: Cue[]) {
       out[i] = Math.min(out[i], Math.max(.55, g));
     }
   }
+  (plan.voice || []).forEach(([a, b]) => {
+    for (let i = Math.max(0, Math.floor((a - .15) * hz)); i < Math.min(n, Math.ceil((b + .5) * hz)); i++) {
+      const t = i / hz, k = t < a ? (a - t) / .15 : t > b ? (t - b) / .5 : 0;
+      out[i] = Math.min(out[i], VOICE_DUCK + (1 - VOICE_DUCK) * Math.min(1, Math.max(0, k)));
+    }
+  });
   for (let i = 0; i < n; i++) { const t = i / hz; out[i] *= Math.min(1, t / 1.5) * Math.min(1, Math.max(0, (plan.duration - t) / 1.2)); }
   return out;
 }

@@ -6,10 +6,17 @@
 // --stems also writes cues.wav and bed.wav (to check the balance).
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, chromium, openPage, readJSON, ffmpeg, log } from './lib.mjs';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, log, KIT } from './lib.mjs';
 import { buildScene } from './build.mjs';
+import { decodeClip, writeWav } from './voice-lib.mjs';
 
 export const LOUD = { I: -14, TP: -2, LRA: 11 };   // -2 dBTP in the WAV leaves room for the AAC encoder's overshoot (QA wants <= -1 in the MP4)
+/** a narrated cut: -15 LUFS integrated (the product's Phase 4 gate is -15 +-1, so one number serves both) */
+export const LOUD_VOICE = { I: -15, TP: -2, LRA: 11 };
+/** the narrated mix: every clip normalised to CLIP_LUFS, then the cues and the bed (already ducked under the voice in
+ *  the page, bed.ts VOICE_DUCK) set UNDER_VOICE LU below the voice's integrated loudness; QA wants the voice at least
+ *  VOICE_OVER_BED dB over everything else while it speaks */
+export const VOICE_MIX = { CLIP_LUFS: -20, UNDER_VOICE: 9, VOICE_OVER_BED: 10 };
 function wav(file, pcm, rate = 48000) {
   const h = Buffer.alloc(44), n = pcm.length;
   h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVE', 8); h.write('fmt ', 12); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22);
@@ -75,30 +82,68 @@ export function audioStats(file) {
 /** the sample-peak ceiling after loudness normalisation (-4 dBFS): synthesized transients (the word ticks, arrive and
  *  depart) overshoot by 1-2 dB in AAC, so the WAV keeps that room and the MP4 lands at or under -1 dBTP */
 export const PEAK_CEILING = 0.63;
-export function normalise(src, dst) {
-  const e = ffmpeg(['-nostats', '-i', src, '-af', `loudnorm=I=${LOUD.I}:TP=${LOUD.TP}:LRA=${LOUD.LRA}:print_format=json`, '-f', 'null', '-'], { allowFail: true });
+export function normalise(src, dst, L = LOUD) {
+  const e = ffmpeg(['-nostats', '-i', src, '-af', `loudnorm=I=${L.I}:TP=${L.TP}:LRA=${L.LRA}:print_format=json`, '-f', 'null', '-'], { allowFail: true });
   const j = JSON.parse(e.slice(e.lastIndexOf('{'), e.lastIndexOf('}') + 1));
-  const ln = `loudnorm=I=${LOUD.I}:TP=${LOUD.TP}:LRA=${LOUD.LRA}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
+  const ln = `loudnorm=I=${L.I}:TP=${L.TP}:LRA=${L.LRA}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
   // loudnorm works at 192 kHz inside: back to 48 kHz, then the peak limiter (it costs a few tenths of a dB of loudness)
   ffmpeg(['-y', '-i', src, '-af', `${ln},aresample=48000,alimiter=limit=${PEAK_CEILING}:attack=0.5:release=40:level=disabled`, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', dst]);
   return { before: { I: +j.input_i, TP: +j.input_tp, LRA: +j.input_lra }, after: loudness(dst) };
 }
 
+/** the narration as one mono track at 48 kHz: every stored clip, decoded, normalised to CLIP_LUFS and placed at its
+ *  sentence's onset (the same clips the durations were measured on) */
+export function voiceTrack(info, store, file) {
+  const N = Math.ceil(info.duration * 48000), x = new Float32Array(N), placed = [];
+  const tmp = file + '.clip.wav';
+  for (const b of info.beats.filter(q => q.voice)) b.voice.on.forEach((on, k) => {
+    const f = path.join(store, b.voice.hash[k] + '.opus'), c = decodeClip(f);
+    writeWav(tmp, c); const L = loudness(tmp).I, g = Number.isFinite(L) ? Math.pow(10, (VOICE_MIX.CLIP_LUFS - L) / 20) : 1;
+    const a = Math.round(on * 48000);
+    for (let i = 0; i < c.length && a + i < N; i++) x[a + i] += c[i] * g;
+    placed.push({ beat: b.id, k, at: on, dur: c.length / 48000, lufs: L, gain: +(20 * Math.log10(g)).toFixed(2) });
+  });
+  fs.rmSync(tmp, { force: true });
+  writeWav(file, x);
+  return { samples: x, placed };
+}
+/** RMS dB of a mono track over the voice spans, and of the stereo bed+cues (mixed down) over the same spans */
+function spanRms(x, spans, ch = 1) {
+  let a = 0, n = 0;
+  for (const [s0, s1] of spans) for (let i = Math.round(s0 * 48000); i < Math.min(x.length / ch, Math.round(s1 * 48000)); i++) { let v = 0; for (let c = 0; c < ch; c++) v += x[i * ch + c]; v /= ch; a += v * v; n++; }
+  return 10 * Math.log10(a / Math.max(1, n) + 1e-12);
+}
+
 export async function mixCut(dir, cut, o = {}) {
   const info = readJSON(path.join(dir, 'timeline.json'));
+  const vf = path.join(dir, 'voice.json'), voice = fs.existsSync(vf) ? readJSON(vf) : null;
   if (!o.noBuild) await buildScene(info.slug);
   const b = await chromium(), t0 = Date.now();
   try {
-    const [p] = await openPage(b, info.slug, cut, info.palette);
+    const [p] = await openPage(b, info.slug, cut, info.palette, voice ? { voice: voice.spec } : {});
     const raw = path.join(dir, 'mix-raw.wav'), out = path.join(dir, 'mix.wav');
     const m = await renderStem(p, 'mix'); wav(raw, m.pcm);
     if (o.stems) for (const s of ['cues', 'bed']) { const r = await renderStem(p, s); wav(path.join(dir, `${s}.wav`), r.pcm); }
-    const n = normalise(raw, out);
+    let n, vstat = null;
+    if (voice) {
+      // the narration on top: the clips at their onsets, the cues and the bed UNDER_VOICE LU below, then -15 LUFS
+      const vw = path.join(dir, 'voice.wav'), store = path.resolve(KIT, voice.store), V = voiceTrack(info, store, vw);
+      const Lv = loudness(vw).I, Ls = loudness(raw).I, gs = (Lv - VOICE_MIX.UNDER_VOICE) - Ls, both = path.join(dir, 'mix-voice.wav');
+      ffmpeg(['-y', '-i', raw, '-i', vw, '-filter_complex', `[0:a]volume=${gs.toFixed(2)}dB[s];[1:a]pan=stereo|c0=c0|c1=c0[v];[s][v]amix=inputs=2:normalize=0:duration=first[o]`, '-map', '[o]', '-c:a', 'pcm_f32le', '-ar', '48000', both]);
+      n = normalise(both, out, LOUD_VOICE);
+      const spans = info.beats.filter(q => q.voice).flatMap(q => q.voice.on.map((a, k) => [a, q.voice.end[k]]));
+      const sfx = new Float32Array(m.pcm.buffer.slice(m.pcm.byteOffset, m.pcm.byteOffset + m.pcm.byteLength).byteLength / 2);
+      for (let i = 0; i < sfx.length; i++) sfx[i] = m.pcm.readInt16LE(i * 2) / 32768;
+      const over = spanRms(V.samples, spans) - (spanRms(sfx, spans, 2) + gs);
+      vstat = { voiceLUFS: Lv, sfxLUFS: Ls, sfxGainDb: +gs.toFixed(2), overBedDb: +over.toFixed(1), clips: V.placed.length, placed: V.placed };
+      writeJSON(path.join(dir, 'mix.json'), { target: LOUD_VOICE, ...VOICE_MIX, ...vstat });
+      fs.rmSync(both, { force: true });
+    } else n = normalise(raw, out);
     fs.rmSync(raw, { force: true });
     const st = audioStats(out), secs = (Date.now() - t0) / 1000;
-    log(`  ${info.slug} ${cut}: mix ${m.seconds.toFixed(1)} s, ${info.cues.length} cues, ${n.before.I.toFixed(1)} -> ${n.after.I.toFixed(1)} LUFS (TP ${n.after.TP.toFixed(1)} dBTP), 20-120 Hz ${(st.bassFrac * 100).toFixed(0)} % of the energy, RMS p5-p95 ${st.rangeDb} dB, in ${secs.toFixed(0)} s`);
+    log(`  ${info.slug} ${cut}: mix ${m.seconds.toFixed(1)} s, ${info.cues.length} cues${vstat ? `, ${vstat.clips} voice clips (voice ${vstat.overBedDb} dB over the cues and bed while it speaks)` : ''}, ${n.before.I.toFixed(1)} -> ${n.after.I.toFixed(1)} LUFS (TP ${n.after.TP.toFixed(1)} dBTP), 20-120 Hz ${(st.bassFrac * 100).toFixed(0)} % of the energy, RMS p5-p95 ${st.rangeDb} dB, in ${secs.toFixed(0)} s`);
     if (st.bassFrac >= BED_LIMITS.bassFrac || st.rangeDb < BED_LIMITS.rangeDb) log(`  ! the bed is off its limits (20-120 Hz < ${BED_LIMITS.bassFrac * 100} %, range >= ${BED_LIMITS.rangeDb} dB): QA will fail`);
-    return { file: out, seconds: m.seconds, loud: n.after, before: n.before, stats: st, renderSecs: secs };
+    return { file: out, seconds: m.seconds, loud: n.after, before: n.before, stats: st, renderSecs: secs, voice: vstat };
   } finally { await b.close(); }
 }
 

@@ -32,13 +32,16 @@ export async function renderCut(slug, cut, palette, o = {}) {
   const b = await chromium();
   const t0 = Date.now();
   try {
-    const [p0, info] = await openPage(b, slug, cut, palette, { fps });
-    writeJSON(path.join(out, 'timeline.json'), { ...info, fps });
+    // a narrated language renders with its narration (o.voice: the spec built from the stored clips) and records
+    // what the run is (o.extra: dry, the clip store) in timeline.json
+    const po = { fps, ...(o.voice ? { voice: o.voice } : {}) };
+    const [p0, info] = await openPage(b, slug, cut, palette, po);
+    writeJSON(path.join(out, 'timeline.json'), { ...info, fps, ...(o.extra || {}) });
     const N = Math.round(info.duration * fps);
     const from = Math.max(0, Math.round(Number(o.from || 0) * fps)), to = Math.min(N, o.to ? Math.round(Number(o.to) * fps) : N);
     const stillAt = new Map(sheetMoments(info).map(m => [Math.round(m.t * fps), m]));
     const pages = [p0];
-    for (let i = 1; i < W; i++) pages.push((await openPage(b, slug, cut, palette, { fps }))[0]);
+    for (let i = 1; i < W; i++) pages.push((await openPage(b, slug, cut, palette, po))[0]);
     const vf = path.join(out, 'video.mp4');
     const ff = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'medium', ...X264[cut], '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', String(Math.round(fps / 2)), '-bf', '2', '-flags', '+cgop',
@@ -63,6 +66,8 @@ export async function renderCut(slug, cut, palette, o = {}) {
         const r = await p.evaluate(t2 => window.render(t2), t);
         const jpg = await p.screenshot({ type: 'jpeg', quality: 95 });
         reg[i - from] = [i, r.cam, r.texts.map(x => [x.id, x.kind, x.x, x.y, x.w, x.h, +x.size.toFixed(1), x.fg, x.bg, x.op]), r.moving.map(m => [m.kind, m.x, m.y, m.w, m.h]), (r.marks || []).map(m => [m.id, m.fg, m.bg, m.op])];
+        // a narrated caption's sentences (their boxes, for the onset check on the final MP4)
+        if (r.subs) reg[i - from].push(r.subs.map(x => [x.id, x.x, x.y, x.w, x.h]));
         const st = stillAt.get(i);
         if (st) fs.writeFileSync(path.join(out, 'stills', `${st.name}.jpg`), jpg);
         buf.set(i, jpg);

@@ -4,7 +4,7 @@
 // missing (or with --slug) it renders them from the page. Writes <run dir>/<slug>-<cut>-sheet.jpg.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, chromium, openPage, readJSON, KIT, log, CUTS } from './lib.mjs';
+import { args, chromium, openPage, readJSON, KIT, log, fileBase } from './lib.mjs';
 import { buildScene } from './build.mjs';
 
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -30,7 +30,8 @@ export async function buildSheet(dir, cut, o = {}) {
   try {
     if (missing.length) {
       if (!o.noBuild) await buildScene(info.slug);
-      const [p] = await openPage(b, info.slug, cut, info.palette);
+      const vf = path.join(dir, 'voice.json'), voice = fs.existsSync(vf) ? readJSON(vf) : null;
+      const [p] = await openPage(b, info.slug, cut, info.palette, voice ? { voice: voice.spec } : {});
       for (const m of missing) { await p.evaluate(t => window.render(t), m.t); await p.screenshot({ path: path.join(sd, m.name + '.jpg'), type: 'jpeg', quality: 92 }); }
       await p.close();
     }
@@ -39,18 +40,18 @@ export async function buildSheet(dir, cut, o = {}) {
     const fonts = 'file://' + path.join(KIT, 'fonts', 'fonts.css');
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const html = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${fonts}"><style>
-body{margin:0;background:${page.bg};color:${page.muted};font-family:'IBM Plex Mono'}h1{font:400 40px 'Instrument Serif';color:${page.ink};margin:26px 28px 4px}
+body{margin:0;background:${page.bg};color:${page.muted};font-family:'IBM Plex Mono'}h1{font:400 40px 'Instrument Serif','Noto Sans Devanagari','Noto Sans Bengali','Noto Sans Telugu';color:${page.ink};margin:26px 28px 4px}
 .s{font:500 14px 'IBM Plex Mono';letter-spacing:2px;margin:0 28px 18px}.g{display:grid;grid-template-columns:repeat(${cols},${cw}px);gap:14px;padding:0 28px 28px}
 .c img{width:${cw}px;height:${ch}px;display:block;border:1px solid ${page.track}}.c .l{font:500 12px 'IBM Plex Mono';letter-spacing:1px;margin-top:6px;color:${page.ink};white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c .t{font:400 12px Inter;color:${page.muted};height:32px;overflow:hidden;margin-top:2px}</style>
-<h1>${esc(info.title)} · ${cut === 'long' ? 'long cut' : cut === 'short' ? 'short cut' : 'X trim'}</h1>
+.c .t{font:400 12px Inter,'Noto Sans Devanagari','Noto Sans Bengali','Noto Sans Telugu';color:${page.muted};height:32px;overflow:hidden;margin-top:2px}</style>
+<h1>${esc(info.title)} · ${cut === 'long' ? 'long cut' : cut === 'short' ? 'short cut' : 'X trim'}${info.lang ? ` · ${info.lang.toUpperCase()} narration${info.dry ? ' · DRY RUN, MOCK AUDIO' : ''}` : ''}</h1>
 <div class="s">${info.aspect.replace('x', ':')} · ${info.width}×${info.height} · ${mmss(info.duration)} · ${info.palette.toUpperCase()} · ${info.chapters.length} CHAPTERS · ${info.beats.length - 1} BEATS</div>
 <div class="g">${moments.map(m => `<div class="c"><img src="file://${path.join(sd, m.name + '.jpg')}"><div class="l">${esc(m.label)} · ${mmss(m.t)}</div><div class="t">${esc(m.sub || '')}</div></div>`).join('')}</div>`;
     fs.writeFileSync(path.join(dir, 'sheet.html'), html);
     const p = await b.newPage({ viewport: { width: 28 * 2 + cols * cw + (cols - 1) * 14, height: 800 }, deviceScaleFactor: 1 });
     await p.goto('file://' + path.join(dir, 'sheet.html'));
     await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(200);
-    const file = path.join(path.dirname(dir), `${info.slug}-${CUTS[cut].file}-sheet.jpg`);
+    const file = path.join(path.dirname(dir), `${fileBase(info, cut)}-sheet.jpg`);
     await p.screenshot({ path: file, fullPage: true, type: 'jpeg', quality: 86 });
     return { file, moments };
   } finally { await b.close(); }

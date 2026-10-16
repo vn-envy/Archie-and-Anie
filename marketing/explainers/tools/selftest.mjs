@@ -1,4 +1,4 @@
-// node marketing/explainers/tools/selftest.mjs [--quick] [--all] [--dev]
+// node marketing/explainers/tools/selftest.mjs [--quick] [--all] [--dev] [--voice]
 // The kit's quick test (about a minute, no video). First the day's memory: tools/sync.mjs must have run today (its
 // stamp in out/.sync.json), so the ledger holds every earlier day (--dev skips this outside the daily job). Then it
 // type-checks the kit and every topic, builds the examples and the topics not yet published (--all: every topic in
@@ -11,7 +11,9 @@
 //     blank (a real render through Chromium, so a palette that breaks drawing fails here);
 //   - the X trim (cut x, the short minus its xDrop beats): the full static QA;
 //   - the long cut clearly slower than the short (seconds per character >= 1.15x);
-// plus the palette picker over 60 simulated days against its rules and the ledger.
+// plus the palette picker over 60 simulated days against its rules and the ledger, and the voice step against the local
+// MOCK Sarvam server (tools/voice-selftest.mjs: text checks, every request parameter, the cache, error.code handling,
+// the key, the clip store, translation engines, approval, Indic fonts, narration-first timing). --voice runs only that.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -21,9 +23,16 @@ import { staticQA, layoutQA, crossQA } from './qa.mjs';
 import { pick, checkHistory, readLedger } from './pick-palettes.mjs';
 import { topicProblems } from './rules.mjs';
 import { readStamp } from './sync.mjs';
+import { voiceSelftest } from './voice-selftest.mjs';
 
 const a = args(), t0 = Date.now(), fails = [];
 const ok = (cond, what) => { if (!cond) fails.push(what); log(`${cond ? 'ok  ' : 'FAIL'} ${what}`); return cond; };
+if (a.voice) {
+  await voiceSelftest(ok);
+  log(`\nselftest --voice: ${fails.length ? fails.length + ' FAILED' : 'all passed'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  fails.forEach(f => log('  - ' + f));
+  process.exit(fails.length ? 1 : 0);
+}
 
 // the day's memory: earlier days live on other branches; sync.mjs must have brought them in today
 const stamp = readStamp(), ledger = readLedger();
@@ -83,6 +92,9 @@ for (const tp of topics) {
   } finally { await browser.close(); }
   log(`     ${tp.slug}: ${((Date.now() - b0) / 1000).toFixed(0)} s`);
 }
+
+// the voice step, against the mock (no key, no network)
+await voiceSelftest(ok);
 
 // the palette picker over 60 days keeps its rules; the real ledger does too
 const L = { days: [] };

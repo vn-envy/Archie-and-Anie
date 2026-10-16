@@ -71,6 +71,9 @@ export function markOn(role: Role | string, on: string, min = 3) {
 }
 /** text in an accent colour falls back to ink where the accent would read below WCAG AA (4.5:1) on its plate */
 export function textOn(fg: string, bg: string, min = 4.5) { return contrast(fg, bg) >= min ? fg : PAGE.ink; }
+/** a colour as text on bg: itself if it reads at AA, else mixed toward the page ink just until it does (keeps the hue:
+ *  an Indic headline's payoff word, which has no italic, is set in this colour) */
+export function inkTint(fg: string, bg: string, min = 4.5) { for (let k = 0; k <= 1.0001; k += .05) { const c = k ? mixHex(fg, PAGE.ink, k) : fg; if (contrast(c, bg) >= min) return c; } return PAGE.ink; }
 export function mixHex(a: string, b: string, k: number) {
   if (k <= 0) return a; if (k >= 1) return b;
   const A = hex(a), B = hex(b);
