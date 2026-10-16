@@ -12,7 +12,9 @@ const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 export function sheetMoments(info) {
   // a cut with its own title-card headline (the short cut's hook) is labelled with it
   const m = [{ t: info.titleCard.at + 1.2, name: '00-title', label: 'TITLE', sub: info.titleCard.headline ? info.titleCard.headline.replace(/\*/g, '') : info.title }];
-  info.chapters.forEach((c, i) => { if (c.card) m.push({ t: c.card.textAt + 1.2, name: `c${String(i + 1).padStart(2, '0')}-card`, label: `CHAPTER ${i + 1}`, sub: c.title }); });
+  // a chapter tile is labelled with its YouTube chapter time (chapters.txt: the chapter's start rounded up), not the
+  // thumbnail's moment, so the sheet and the description agree
+  info.chapters.forEach((c, i) => { if (c.card) m.push({ t: c.card.textAt + 1.2, stamp: Math.ceil(c.at - 1e-3), name: `c${String(i + 1).padStart(2, '0')}-card`, label: `CHAPTER ${i + 1}`, sub: c.title }); });
   info.beats.forEach(b => {
     if (b.hold) { m.push({ t: b.a + Math.min(2.5, (b.b - b.a) / 2), name: 'zz-hold', label: 'FINAL HOLD', sub: 'everything running' }); return; }
     const lastItem = Math.max(b.textAt, ...b.items.map(x => x.at));
@@ -47,7 +49,7 @@ body{margin:0;background:${page.bg};color:${page.muted};font-family:'IBM Plex Mo
 .c .t{font:400 12px Inter,'Noto Sans Devanagari','Noto Sans Bengali','Noto Sans Telugu';color:${page.muted};height:32px;overflow:hidden;margin-top:2px}</style>
 <h1>${esc(info.title)} · ${cut === 'long' ? 'long cut' : cut === 'short' ? 'short cut' : 'X trim'}${info.lang ? ` · ${info.lang.toUpperCase()} narration${info.dry ? ' · DRY RUN, MOCK AUDIO' : ''}` : ''}</h1>
 <div class="s">${info.aspect.replace('x', ':')} · ${info.width}×${info.height} · ${mmss(info.duration)} · ${info.palette.toUpperCase()} · ${info.chapters.length} CHAPTERS · ${info.beats.length - 1} BEATS</div>
-<div class="g">${moments.map(m => `<div class="c"><img src="file://${path.join(sd, m.name + '.jpg')}"><div class="l">${esc(m.label)} · ${mmss(m.t)}</div><div class="t">${esc(m.sub || '')}</div></div>`).join('')}</div>`;
+<div class="g">${moments.map(m => `<div class="c"><img src="file://${path.join(sd, m.name + '.jpg')}"><div class="l">${esc(m.label)} · ${mmss(m.stamp ?? m.t)}</div><div class="t">${esc(m.sub || '')}</div></div>`).join('')}</div>`;
     fs.writeFileSync(path.join(dir, 'sheet.html'), html);
     const p = await b.newPage({ viewport: { width: 28 * 2 + cols * cw + (cols - 1) * 14, height: 800 }, deviceScaleFactor: 1 });
     await p.goto('file://' + path.join(dir, 'sheet.html'));

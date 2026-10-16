@@ -195,8 +195,10 @@ function eventOf(info, id, t) {
 }
 /** the phase of an item (reveal-phase items come with the phenomenon, before the caption) */
 function phaseOf(info, e) { const b = info.beats.find(x => x.id === e.beat); return b?.items?.find(i => i.id === e.id)?.phase || 'caption'; }
-/** label kinds that a beat's action must not share the screen with as they arrive (claim chips and tags are exempt) */
-const ACTION_SHY = new Set(['label', 'qty', 'note']);
+/** text kinds that a beat's action must not share the screen with as they arrive: labels, plates, notes, and claim
+ *  chips and tags too (a REPORTED chip popping in mid-hop is a second new thing to read); reveal-phase items, which
+ *  come with the phenomenon before the caption, are exempt (phaseOf) */
+const ACTION_SHY = new Set(['label', 'qty', 'note', 'tag', 'chip']);
 /** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size, mark contrast,
  *  leaders across text, text over keep-clear boxes, labels arriving during an action */
 function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep = []) {
@@ -220,8 +222,15 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
     const ix = Math.min(c.x + c.w, m.x + m.w) - Math.max(c.x, m.x), iy = Math.min(c.y + c.h, m.y + m.h) - Math.max(c.y, m.y);
     if (ix > 0 && iy > 0 && ix * iy > .04 * c.w * c.h) bad('caption-on-moving', `${c.id} over ${m.kind} (${Math.round(100 * ix * iy / (c.w * c.h))} %)`);
   }));
-  // a leader line never strikes through another text (its own plate is where it ends)
-  leaders.forEach(l => texts.forEach(x => { if (x.id !== l.id && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s leader through ${x.id}`); }));
+  // a leader line never strikes through another text (its own plate is where it ends). A magnifier bubble's zoom-cone
+  // tangents register as 'cone:<chip id>' leaders: held to the same rule against every label, plate and chip, the
+  // bubble's own chip on its rim included (a tangent running under it reads as a leader into it), but not against the
+  // caption and the hand-off payload, which the kit draws above every layer (the cone passes behind them)
+  const ABOVE_ALL = new Set(['caption', 'payload']);
+  leaders.forEach(l => {
+    const cone = l.id.startsWith('cone:'), owner = cone ? null : l.id;
+    texts.forEach(x => { if (x.id !== owner && !(cone && ABOVE_ALL.has(x.kind)) && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s ${cone ? 'zoom cone' : 'leader'} through ${x.id}`); });
+  });
   // no text sits on a keep-clear box (a force arrow's head: the arrow must read as an arrow)
   keep.forEach(k => texts.forEach(x => {
     const ix = Math.min(x.x + x.w, k.x + k.w) - Math.max(x.x, k.x), iy = Math.min(x.y + x.h, k.y + k.h) - Math.max(x.y, k.y);
