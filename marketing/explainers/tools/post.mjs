@@ -21,6 +21,8 @@ export { URL_RE };
 export const SIGN = 'Archie & Anie. Coming soon.';
 /** every narrated video says so, on every channel (Sarvam's terms; India's synthetic-media rules are with counsel) */
 export const DISCLOSE = 'Narration: AI voice (Sarvam Bulbul)';
+/** a narrated cut's posting note in place of the English one's "No AI label needed" */
+export const AI_LABEL_NOTE = `AI voice: the narration is a synthetic voice (Sarvam Bulbul), and every channel's copy says so ("${DISCLOSE}"). The English cut's "no AI label needed" does not hold for it. Before the first narrated post, the founder decides the platform labels (YouTube's altered or synthetic content setting, TikTok's AI-generated content label) and whether India's IT Rules 3(3) want an on-screen label (counsel's answer, the voice design's owner action 8); until then, turn the platform labels on.`;
 export const X_CHARS = 280;
 const ts = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : c.at)} ${c.title}`).join('\n') + '\n'; }
@@ -73,7 +75,8 @@ export function writePost(run, o = {}) {
     const both = (k) => (tp[k]?.text && P[k] ? `${tp[k].text}\n${P[k]}` : P[k]);
     PL = { ...P, hook: tp.hook?.text || P.hook, lines: tp.lines ? tp.lines.map(l => l.text) : P.lines, youtubeTitle: tp.youtubeTitle?.text || P.youtubeTitle, youtubeTitleAlt: tp.youtubeTitle?.text ? null : P.youtubeTitleAlt,
       disclaimer: both('disclaimer'), disclaimerShort: both('disclaimerShort'), pinned: both('pinned'),
-      notes: [...(P.notes || []), ...(tp.notes || []).map(n => (typeof n === 'string' ? n : n.en))] };
+      // the English cut's "no AI label needed" holds for animation and synthesized music, never for a synthetic voice
+      notes: [...(P.notes || []).filter(n => !/no ai label/i.test(n)), AI_LABEL_NOTE, ...(tp.notes || []).map(n => (typeof n === 'string' ? n : n.en))] };
     for (const k of ['hook', 'disclaimer', 'disclaimerShort', 'pinned']) {
       if (P[k] && !tp[k]?.text) problems.push(`${meta.lang}: the translation's post has no ${k} (topic.json post.${k} is set): add it to voice/${meta.lang}/translation.json post.${k}`);
       else if (P[k] && tp[k].en !== P[k]) problems.push(`${meta.lang}: post.${k} was translated from an older English text (topic.json changed): translate it again`);
