@@ -72,10 +72,15 @@ export function audioStats(file) {
   const F = frac.map(v => +(v / Math.max(1, wins)).toFixed(3));
   return { bands: Object.fromEntries(bands.map(([a, b], j) => [`${a}-${b}`, F[j]])), bassFrac: F[0], rms: { p5: +pct(.05).toFixed(1), p50: +pct(.5).toFixed(1), p95: +pct(.95).toFixed(1) }, rangeDb: +(pct(.95) - pct(.05)).toFixed(1) };
 }
+/** the sample-peak ceiling after loudness normalisation (-4 dBFS): synthesized transients (the word ticks, arrive and
+ *  depart) overshoot by 1-2 dB in AAC, so the WAV keeps that room and the MP4 lands at or under -1 dBTP */
+export const PEAK_CEILING = 0.63;
 export function normalise(src, dst) {
   const e = ffmpeg(['-nostats', '-i', src, '-af', `loudnorm=I=${LOUD.I}:TP=${LOUD.TP}:LRA=${LOUD.LRA}:print_format=json`, '-f', 'null', '-'], { allowFail: true });
   const j = JSON.parse(e.slice(e.lastIndexOf('{'), e.lastIndexOf('}') + 1));
-  ffmpeg(['-y', '-i', src, '-af', `loudnorm=I=${LOUD.I}:TP=${LOUD.TP}:LRA=${LOUD.LRA}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', dst]);
+  const ln = `loudnorm=I=${LOUD.I}:TP=${LOUD.TP}:LRA=${LOUD.LRA}:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
+  // loudnorm works at 192 kHz inside: back to 48 kHz, then the peak limiter (it costs a few tenths of a dB of loudness)
+  ffmpeg(['-y', '-i', src, '-af', `${ln},aresample=48000,alimiter=limit=${PEAK_CEILING}:attack=0.5:release=40:level=disabled`, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', dst]);
   return { before: { I: +j.input_i, TP: +j.input_tp, LRA: +j.input_lra }, after: loudness(dst) };
 }
 

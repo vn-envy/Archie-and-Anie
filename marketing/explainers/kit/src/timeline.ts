@@ -267,10 +267,13 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
     Object.values(c.items).forEach(it => { if (!it.carried && (it.def.until || 'read') === 'read') readEnd = Math.max(readEnd, it.at + readTime(it.def.text) + P.fade); });
     // the beat's reading load: everything it puts up to read (caption, labels, chips, the chapter label), at most
     // P.maxCps from its first text to the end of the reading hold
+    // (measured with and without the header's chapter label, so the bound holds whichever way it is counted)
     if (c.text) {
-      const mine = events.filter(e => e.beat === c.id && (e.kind === 'caption' || e.kind === 'item' || e.kind === 'chapter'));
-      const a0 = Math.min(...mine.map(e => e.at)), chars = mine.reduce((n, e) => n + charsOf(e.text), 0);
-      readEnd = Math.max(readEnd, a0 + chars / P.maxCps);
+      const all = events.filter(e => e.beat === c.id && (e.kind === 'caption' || e.kind === 'item' || e.kind === 'chapter'));
+      for (const mine of [all, all.filter(e => e.kind !== 'chapter')]) {
+        const a0 = Math.min(...mine.map(e => e.at)), chars = mine.reduce((n, e) => n + charsOf(e.text), 0);
+        readEnd = Math.max(readEnd, a0 + chars / P.maxCps);
+      }
     }
     c.readEnd = D(readEnd);
     c.capOut = D(c.readEnd + (c.text ? P.capLeave : 0));

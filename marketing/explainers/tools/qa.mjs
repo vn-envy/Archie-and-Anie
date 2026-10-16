@@ -82,10 +82,13 @@ export function timelineChecks(info, R, cut) {
   const capShort = caps.filter(b => b.readEnd - b.typedAt < readTime(b.text, P) - .01 || b.typedAt - b.textAt < typeDur(b.text, P) - .01);
   R.check('caption-hold', !capShort.length, capShort.length ? capShort.map(b => `${b.id} ${(b.readEnd - b.typedAt).toFixed(1)} s after typing < ${readTime(b.text, P).toFixed(1)}`).join('; ') : `${caps.length} captions held >= ${P.minHold} s + ${P.perWord} s/word and <= ${P.maxCps} chars/s, counted from fully typed`);
   // the reading load of a beat: everything it puts up to read, from its first text to the end of its reading hold
+  // (with and without the header's chapter label: the heavier of the two counts)
   const loads = caps.map(b => {
-    const mine = ev.filter(e => e.beat === b.id && ['caption', 'item', 'chapter'].includes(e.kind) && e.at <= b.readEnd + 1e-6);
-    const a0 = Math.min(...mine.map(e => e.at)), n = mine.reduce((k, e) => k + chars(e.text), 0);
-    return { id: b.id, cps: n / Math.max(.1, b.readEnd - a0), n, s: b.readEnd - a0, items: mine.length };
+    const all = ev.filter(e => e.beat === b.id && ['caption', 'item', 'chapter', 'payload'].includes(e.kind) && e.at <= b.readEnd + 1e-6);
+    return [all, all.filter(e => e.kind !== 'chapter')].map(mine => {
+      const a0 = Math.min(...mine.map(e => e.at)), n = mine.reduce((k, e) => k + [...e.text].length, 0);
+      return { id: b.id, cps: n / Math.max(.1, b.readEnd - a0), n, s: b.readEnd - a0, items: mine.length };
+    }).sort((x, y) => y.cps - x.cps)[0];
   });
   const heavy = loads.filter(l => l.cps > P.maxCps + .05), worst = loads.slice().sort((x, y) => y.cps - x.cps)[0];
   R.check('beat-reading-load', !heavy.length, heavy.length ? heavy.slice(0, 4).map(l => `${l.id} ${l.n} chars in ${l.s.toFixed(1)} s = ${l.cps.toFixed(1)} chars/s`).join('; ') : `every beat <= ${P.maxCps} chars/s of everything on screen (heaviest ${worst ? `${worst.id} ${worst.cps.toFixed(1)}` : '-'})`);

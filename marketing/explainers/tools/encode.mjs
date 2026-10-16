@@ -1,6 +1,7 @@
 // node tools/encode.mjs <run dir> --cut long|short|x
 // The platform file for one cut: the picture frames.mjs encoded (H.264 High, yuv420p, closed GOP, copied as is) and
-// the -14 LUFS mix (AAC-LC 192 kb/s, 48 kHz stereo), with the moov atom first (+faststart) for streaming uploads.
+// the -14 LUFS mix (AAC-LC 320 kb/s, 48 kHz stereo: at 192 kb/s the synthesized ticks overshoot the true peak by
+// up to 3 dB; YouTube recommends 384 kb/s), with the moov atom first (+faststart) for streaming uploads.
 // Writes <run dir>/<slug>-youtube-16x9.mp4 (long), <slug>-vertical-9x16.mp4 (short) or <slug>-x-9x16.mp4 (X trim).
 // node tools/encode.mjs --shrink <file.mp4> writes a smaller copy (<file>-small.mp4) when a channel or a file-size
 // limit refuses the full file.
@@ -15,7 +16,7 @@ export function encodeCut(dir, cut) {
   for (const f of [video, mix]) if (!fs.existsSync(f)) throw new Error(`missing ${f}: run frames.mjs and mix.mjs first`);
   const file = path.join(path.dirname(dir), `${info.slug}-${CUTS[cut].file}.mp4`);
   const enc = (gain = 0) => ffmpeg(['-y', '-loglevel', 'error', '-i', video, '-i', mix, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy',
-    ...(gain ? ['-af', `volume=${gain.toFixed(2)}dB`] : []), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
+    ...(gain ? ['-af', `volume=${gain.toFixed(2)}dB`] : []), '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2',
     '-t', String(info.duration), '-movflags', '+faststart', '-metadata', `title=${info.title}`, file]);
   enc();
   // AAC can overshoot the WAV's true peak on sharp synthesized transients: if the file's peak is above -1.2 dBTP, take

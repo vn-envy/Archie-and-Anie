@@ -91,10 +91,11 @@ export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
   if (REG.suppress || op < .5) return;
   REG.texts.push({ ...b, id: b.id || `${b.kind}:${b.text}`, bg: b.bg || '', op });
 }
-/** register a meaning-carrying mark for the non-text contrast check (only marks drawn at op >= .5 count) */
+/** register a meaning-carrying mark for the non-text contrast check (only marks drawn at op >= .5 count, and none
+ *  while a card, the title or the end card veils the world: those fades are transitions, not what the viewer reads) */
 export function regMark(m: Mark) {
-  const op = m.op * REG.vis;
-  if (REG.suppress || op < .5) return;
+  const op = m.op;
+  if (REG.suppress || REG.vis < .9 || op < .5) return;
   if (REG.marks.some(x => x.id === m.id && x.fg === m.fg && x.bg === m.bg)) return;
   REG.marks.push({ ...m, op: +op.toFixed(2) });
 }
