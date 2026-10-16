@@ -1,143 +1,178 @@
-/* The runtime: a scene module calls defineExplainer({...}) and the kit does the rest of the page contract.
+/* The runtime: a topic mounts ONE world and its cuts, and the kit does the page contract (like the reels engine).
  *
- *   window.load({aspect: '16x9' | '9x16', palette: 'colour-light', fps: 30}) -> {duration, beats, cues, width, height}
- *   window.render(t, {layer?: 'world'}) -> draws frame t (a pure function of t) and returns {texts, moving} for qa.mjs
+ *   window.load({cut: 'long' | 'short' | 'x', palette: 'colour-light', fps: 30}) -> info (duration, chapters, beats,
+ *       every scheduled text event, cues, the music plan, safe area ...). The cut fixes the aspect: long = 16:9,
+ *       short (and its X trim) = 9:16.
+ *   window.render(t) -> draws frame t (a pure function of t) and returns {texts, moving, cam} for qa.mjs: every text
+ *       box with its id, colours and size, the declared moving regions, and the camera speed at the frame edge (px/s).
+ *   window.timeline() -> the same info as load() (the static pacing QA reads it without rendering).
+ *   window.camSpeedAt(t) -> px/s at the frame edge.
  *
- * Timeline: title card (2.5 s, over the established scene), the beats in causal order, a captionless final hold with
- * everything running, then the end card. A beat = {arrive, caption builds, live phenomenon, dwell, hand-off (the
- * quantity rides its real path to the next subject)}. Sound cues come from the same timeline (window.CUES). */
+ * Frame order: page, world (or a dive / surface between two levels), overlays, caption, hand-off payload, header,
+ * chapter card, title card, end card. */
 import { FR, setAspect, Aspect } from './frame';
-import { clamp, seg, inOut } from './ease';
-import { setPalette, page, accent, Role } from './palette';
-import { Cam, camPush, camLerp, scr } from './cam';
-import { V3 } from './iso';
-import { REG, resetReg, resetIds, quiet } from './svg';
-import { caption, capLayout, capRate, CapPlace } from './caption';
+import { clamp, seg, inOut, out3, smooth } from './ease';
+import { setPalette, page, accent, mixHex } from './palette';
+import { Cam, scr } from './cam';
+import { REG, resetReg, resetIds, quiet, under } from './svg';
+import { caption } from './caption';
 import { payload } from './labels';
 import { transit } from './bubble';
-import { layoutHeader, header, titleCard, endCard } from './cards';
+import { layoutHeader, header, titleCard, chapterCard, endCard } from './cards';
 import { resetMeasure, plainTitle } from './text';
+import { buildTimeline, BeatDef, Clock, CutSpec, Timeline, View, camSpeed, CuePush } from './timeline';
+import { PACE, readTime, typeRate, charsOf } from './pacing';
+import { capLayout } from './caption';
 
-export type BeatSpec = {
-  id: string;
-  /** seconds, including the dive and the hand-off */
-  dur: number;
-  /** the beat's accent role: caption rim, leader, progress, plate rims */
-  acc: Role;
-  /** the current level's name in the header ("THE TURBINE", "INSIDE THE NACELLE") */
-  chapter: string;
-  /** the caption: what happens and why, at most 22 words */
-  text: string;
-  /** seconds of dive / surface at the start of the beat (the chapter switches when it lands) */
-  dive?: number;
-  /** caption starts this many seconds after the beat starts (default: the dive length) */
-  capDelay?: number;
-  /** hand-off length (default 1.3 s) */
-  hand?: number;
-};
-export type Beat = BeatSpec & { n: number; a: number; b: number; read: number; dwell: number; hold?: boolean };
-export type Pay = { label: string; pts: number[][]; k: number; role?: Role; dx?: number; dy?: number; alpha?: number; anchor?: 'above' | 'below' | 'left' | 'right' | 'center'; decode?: number; landed?: boolean };
-export type DiveSpec = {
-  /** the outer view (the level we come from) */
-  from: View;
-  /** world point (outer world) that is magnified, the source circle radius px and the magnification */
-  src: V3; r1: number; m?: number;
-  /** where the bubble starts on screen (default: free sky on the far side) */
-  c0?: [number, number];
-  /** inner camera inside the starting bubble (default: the outer camera x m about src: the same world) */
-  inA?: Cam;
-  p: number; chip?: string;
-};
-export type View = {
-  /** which world/level draw() should paint */
-  level: string;
-  cam: Cam;
-  /** anything the scene's draw() needs (states, lit parts, phenomenon strengths) */
-  ws?: any;
-  /** overlay svg (labels, chips, arcs); hidden while a dive is in progress */
-  over?: string;
-  /** overlay drawn even during dives (bubbles) */
-  overTop?: string;
-  pay?: Pay | null;
-  cap?: CapPlace;
-  dive?: DiveSpec;
-  /** a surface: the inner view we are leaving, shrinking back into its source (p: 1 -> 0) */
-  surface?: Omit<DiveSpec, 'from'> & { inner: View };
-};
-export type Timeline = {
-  beats: Beat[]; hold: Beat; all: Beat[]; TITLE: number; STORY_END: number; DURATION: number;
-  byId: (id: string) => Beat; beatAt: (t: number) => Beat;
-};
-export type CuePush = (cue: string, at: number, n?: number, gain?: number, pan?: number) => void;
-export type Explainer = {
+export type World = {
   slug: string;
   /** headline with one *payoff* word: "How a wind turbine makes *electricity*" */
   title: string;
-  /** episode number for the title card eyebrow ("HOW IT WORKS · 01") */
+  /** episode number for the long cut's title eyebrow ("HOW IT WORKS · 01") */
   number?: string;
-  beats: BeatSpec[];
-  /** title card, final hold, end card (s) */
-  titleDur?: number; holdDur?: number; endDur?: number;
-  /** chapter of the final hold */
-  holdChapter?: string;
-  /** called after load() sets aspect and palette: precompute tables, cameras (they may depend on the aspect) */
-  setup?: (T: Timeline) => void;
-  /** the view for beat b at time t (t is absolute; t - b.a is the time into the beat). b.hold for the final hold. */
-  view: (b: Beat, t: number, T: Timeline) => View;
-  /** paint a view's world */
+  /** the beat library both cuts draw from; must include 'hold' (the captionless final hold) */
+  beats: Record<string, BeatDef>;
+  /** paint a view's world (all levels) */
   draw: (v: View, t: number) => string;
-  /** extra sound cues for physics moments (the timeline's own cues are added by the kit) */
-  cues?: (push: CuePush, T: Timeline) => void;
+  /** after a cut's timeline is built (aspect and palette set): precompute physics keyed to its beats */
+  setup?: (T: Timeline) => void;
 };
+export type Cuts = { long: CutSpec; short: CutSpec };
 
-/* ---------- helpers scenes use ---------- */
-/** the standard camera: micro push toward the subject during the dwell, then glide to `next` during the hand-off */
-export function stdCam(b: Beat, t: number, base: Cam, subject?: V3 | null, next?: Cam | null, push = .045) {
-  let c = subject ? camPush(base, subject, inOut(seg(t, b.a + .55, b.read)) * push) : base;
-  if (next && t > b.read) c = camLerp(c, next, inOut(seg(t, b.read, b.b)));
-  return c;
-}
-/** hand-off progress 0..1: the payload lands just before the next beat arrives */
-export const handK = (b: Beat, t: number) => seg(t, b.read, b.b - .15);
-/** time into the beat */
-export const lt = (b: Beat, t: number) => t - b.a;
-
-let DEF: Explainer | null = null, TL: Timeline | null = null, CUES: any[] = [];
+let W: World | null = null, CUTS: Cuts | null = null, TL: Timeline | null = null, CUES: any[] = [], INFO: any = null;
 const stage = () => document.getElementById('stage')!;
 
-function timeline(d: Explainer): Timeline {
-  const TITLE = d.titleDur ?? 2.5, HOLD = d.holdDur ?? 3, END = d.endDur ?? 3;
-  let at = TITLE;
-  const beats: Beat[] = d.beats.map((s, i) => {
-    const hand = s.hand ?? 1.3, b: Beat = { ...s, hand, capDelay: s.capDelay ?? s.dive ?? 0, n: i + 1, a: at, b: at + s.dur, read: at + s.dur - hand, dwell: s.dur - hand };
-    at = b.b; return b;
-  });
-  const last = beats[beats.length - 1];
-  const hold: Beat = { id: 'hold', n: 0, a: at, b: at + HOLD, read: at + HOLD, dwell: HOLD, acc: last.acc, chapter: d.holdChapter || beats[0].chapter, text: '', dur: HOLD, hold: true };
-  at += HOLD;
-  const all = [...beats, hold];
-  return { beats, hold, all, TITLE, STORY_END: at, DURATION: at + END, byId: (id: string) => all.find(b => b.id === id)!, beatAt: (t: number) => { for (const b of all) if (t < b.b) return b; return hold; } };
+/** the X trim: the short cut without its xDrop beats */
+function xCut(s: CutSpec): CutSpec {
+  const drop = new Set(s.xDrop || []);
+  return { ...s, name: 'x', target: [100, 140], chapters: s.chapters.map(c => ({ ...c, beats: c.beats.filter(b => !drop.has(typeof b === 'string' ? b : b.id)) })).filter(c => c.beats.length) };
 }
-/** the chapter name switches when a level change lands (after a dive) and never overprints */
-function chapterAt(T: Timeline, t: number) {
-  let cur = T.beats[0].chapter, prev: string | null = null, sw = -1;
-  for (const b of T.all) { const at = b.a + (b.dive || 0); if (t >= at && b.chapter !== cur) { prev = cur; cur = b.chapter; sw = at; } }
-  return { cur, prev, k: sw < 0 ? 1 : seg(t, sw - .25, sw + .25) };
+function cutFor(name: string): CutSpec {
+  if (!CUTS) throw new Error('no cuts mounted');
+  if (name === 'long') return CUTS.long;
+  if (name === 'short') return CUTS.short;
+  if (name === 'x') return xCut(CUTS.short);
+  throw new Error(`unknown cut ${name} (long, short or x)`);
 }
-function buildCues(d: Explainer, T: Timeline) {
+/** build, then add breathing room to reach the cut's minimum length (never shortening a hold below its reading time) */
+function fitted(w: World, cut: CutSpec): Timeline {
+  let T = buildTimeline(w, cut);
+  const tg = cut.target;
+  if (tg && T.DURATION < tg[0]) {
+    const n = T.story.filter(c => c.text).length || 1;
+    let extra = Math.min(2, (tg[0] - T.DURATION + .8) / n);
+    T = buildTimeline(w, cut, extra);
+    if (T.DURATION < tg[0] && extra < 2) { extra = Math.min(2, extra + (tg[0] - T.DURATION + .5) / n); T = buildTimeline(w, cut, extra); }
+    T.warnings.push(`added ${extra.toFixed(2)} s of reading room to each of ${n} beats to reach ${tg[0]} s`);
+  }
+  if (tg && (T.DURATION < tg[0] || T.DURATION > tg[1])) T.warnings.push(`duration ${T.DURATION.toFixed(1)} s is outside the target ${tg[0]}-${tg[1]} s: ${T.DURATION < tg[0] ? 'add a beat or chapter' : 'drop a beat or tighten captions'}`);
+  return T;
+}
+
+function chapterLabel(T: Timeline, t: number) {
+  const ev = T.labelEvents;
+  let cur: string | null = null, prev: string | null = null, at = -1;
+  for (const e of ev) { if (t >= e.at - .3) { prev = cur; cur = e.title; at = e.at; } }
+  return { cur, prev, at };
+}
+function viewOf(c: Clock, t: number): View {
+  const v = c.def.view(c, t);
+  if (!v.cam) v.cam = c.cam(t);
+  return v;
+}
+
+function frame(t: number): string {
+  const w = W!, T = TL!, PG = page();
+  const c = T.clockAt(t), r = viewOf(c, t);
+  const endA = smooth(clamp((t - T.END.a) / .45));
+  const card = T.chapters.map(ch => ch.card).find(cd => cd && t >= cd.a && t < cd.b + .05) || null;
+  const cardA = card ? smooth(seg(t, card.a, card.a + .45)) * (1 - smooth(seg(t, card.out, card.b))) : 0;
+  const titleA = 1 - smooth(seg(t, T.title.morphA, T.title.morphB));
+  let s = `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}"/>`;
+  if (endA < 1) {
+    s += under(Math.max(endA, cardA * .9, titleA * .86), () => {
+      let o = '';
+      let transiting = false;
+      if (c.transiting(t) && c.prev) {
+        const dv: any = typeof c.enter !== 'string' && ('dive' in c.enter ? c.enter.dive : c.enter.surface);
+        const isDive = typeof c.enter !== 'string' && 'dive' in c.enter;
+        const p = c.moveK(t), m = dv.m ?? 6;
+        const c0 = dv.c0px ? dv.c0px() : dv.c0 ? [FR.W * dv.c0[0], FR.H * dv.c0[1]] : [FR.W * (FR.vertical ? .5 : .72), FR.H * (FR.vertical ? .36 : .42)];
+        const pv = viewOf(c.prev, t);
+        if (isDive) {
+          const outer = pv, src = scr(outer.cam, dv.src);
+          const inA: Cam = dv.inA ? dv.inA() : { k: outer.cam.k * m, f: dv.src, sx: c0[0], sy: c0[1] };
+          o += quiet(() => transit({ p, src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: r.cam, acc: accent(c.acc) }, () => w.draw(outer, t), cc => w.draw({ ...r, cam: cc }, t)));
+        } else {
+          const outer = r, src = scr(outer.cam, dv.src);
+          const inA: Cam = dv.inA ? dv.inA() : { k: outer.cam.k * m, f: dv.src, sx: c0[0], sy: c0[1] };
+          const sp = 1 - p, und = sp < .12 ? 1 - sp / .12 : 0;
+          o += quiet(() => transit({ p: Math.max(0, (sp - .12) / .88), src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: pv.cam, acc: accent(c.acc), undraw: und }, () => w.draw(outer, t), cc => w.draw({ ...pv, cam: cc }, t)));
+        }
+        transiting = true;
+      } else o += w.draw(r, t);
+      if (!transiting && r.over) o += r.over;
+      if (!transiting && r.overTop) o += r.overTop;
+      if (c.text && r.cap && t >= c.capIn && t < c.capOut) {
+        o += caption({ id: 'cap:' + c.id, text: c.text, n: c.n, of: c.of, acc: accent(c.acc), place: r.cap, time: t }, t - c.capIn, seg(t, c.readEnd, c.capOut)).svg;
+      }
+      if (c.hand && r.pay && !transiting && t >= c.handA - .12 && t < c.handOut) {
+        const P = r.pay, k = c.handK(t), pt = pointOn(P.pts, k);
+        const alpha = seg(t, c.handA - .1, c.handA + .1) * (1 - seg(t, c.handEnd, c.handOut));
+        o += payload(c.hand.text, pt, k, accent(c.acc), t, { id: 'pay:' + c.id, alpha, dx: P.dx, dy: P.dy, anchor: P.anchor });
+      }
+      return o;
+    });
+    // header: the question (the title, after it glides up), the chapter label, the progress line
+    const hk = seg(t, T.title.morphA, T.title.morphB);
+    const prog = clamp((t - T.title.morphB) / Math.max(1, T.hold.a - T.title.morphB));
+    s += under(endA, () => header(w.title, chapterLabel(T, t), prog, accent(c.acc), hk, t));
+    if (card) s += chapterCard(card.text, card.n, T.chapters.length, t, card.textAt, cardA);
+    if (titleA > 0) s += titleCard(w.title, T.title.eyebrow, t, T.title.at, titleA, hk);
+  }
+  s += endCard(t - T.END.a, T.END.nameAt - T.END.a, T.END.soonAt - T.END.a);
+  return wrap(s);
+}
+function pointOn(pts: number[][], k: number) {
+  let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let A = clamp(k) * L;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (A <= l) { const f = A / (l || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; } A -= l; }
+  return pts[pts.length - 1];
+}
+const wrap = (s: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FR.W} ${FR.H}" width="${FR.W}" height="${FR.H}">${s}</svg>`;
+
+/** the camera of the frame at t (a dive counts as moving) */
+function camAt(t: number): Cam & { transit?: boolean } {
+  const c = TL!.clockAt(t);
+  if (c.transiting(t)) return { ...c.cam(t), transit: true };
+  return c.cam(t);
+}
+function speedAt(t: number) {
+  const a = camAt(t), b = camAt(t + 1 / 30);
+  if (a.transit || b.transit) return 9999;
+  return camSpeed(camAt, t);
+}
+
+/* ---------- sound cues and the music plan, from the same timeline ---------- */
+function buildCues(T: Timeline) {
   const out: { cue: string; at: number; n: number; gain: number; pan: number }[] = [];
   const push: CuePush = (cue, at, n = 0, gain = 1, pan = 0) => { if (at >= 0 && at < T.DURATION) out.push({ cue, at: +at.toFixed(4), n, gain, pan }); };
-  push('reveal', T.TITLE - .225 - 2.1, 0, .9);                                   // the riser peaks on the title card's fade
-  T.beats.forEach((b, i) => {
-    if (b.dive) { push('reveal', b.a + b.dive - 2.1, 100 + i, .45); push('land', b.a + b.dive + .05, 100 + i, .4); }
-    push('arrive', b.a + (b.dive ? b.dive + .1 : .1), i, 1.0);
-    const dl = b.capDelay || 0, L = capLayout(b.text), rate = capRate(L.total, b.dwell - dl);
-    const pan = .35 * Math.sin(i * 1.7);
-    L.words.forEach((k, j) => push('tick', b.a + dl + .9 + k / rate, i * 31 + j, .75, pan));
-    push('depart', b.read, i, 1.0); push('land', b.read + (b.hand! - .15) * .92, i, .55);
+  push('reveal', T.title.morphA + .3 - 2.1, 0, .75);
+  T.chapters.forEach((ch, i) => { if (ch.card) push('arrive', ch.card.textAt, 40 + i, .8); });
+  T.story.forEach((b, i) => {
+    const dive = typeof b.enter !== 'string';
+    if (dive) { push('depart', b.a, 100 + i, .5); push('land', b.moveEnd, 100 + i, .4); }
+    push('arrive', b.settleEnd + .05, i, .9);
+    const pan = .3 * Math.sin(i * 1.7);
+    if (b.text) {
+      const rate = typeRate(b.text), L = capLayout(b.text);
+      L.words.forEach((k, j) => push('tick', b.textAt + k / rate, i * 31 + j, .6, pan));
+    }
+    Object.values(b.items).forEach((it, j) => { if (!it.carried) push('tick', it.at, 500 + i * 7 + j, .5, -pan); });
+    if (b.hand) { push('depart', b.handA, i, .8); push('land', b.handLand, i, .5); }
+    b.def.cues?.(push, b);
   });
-  d.cues?.(push, T);
-  push('complete', T.hold.a, 99, .9);
+  push('complete', T.hold.settleEnd + .1, 99, .85);
   out.sort((x, y) => x.at - y.at);
   // >= 0.25 s between non-tick cues: in a clash the lower-priority cue goes (arrive > reveal > complete > depart > land)
   const PRI: Record<string, number> = { arrive: 5, reveal: 4, complete: 3, depart: 2, land: 1 };
@@ -145,85 +180,75 @@ function buildCues(d: Explainer, T: Timeline) {
   for (const c of out) { if (c.cue === 'tick') continue; if (last && c.at - last.at < .25) { if ((PRI[c.cue] || 0) > (PRI[last.cue] || 0)) { last.drop = true; last = c; } else (c as any).drop = true; } else last = c; }
   return out.filter((c: any) => !c.drop);
 }
-
-function frame(t: number, layer?: string): string {
-  const d = DEF!, T = TL!, PG = page();
-  const b = T.beatAt(Math.max(t, T.TITLE + .001)), r = d.view(b, t, T);
-  let s = `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}"/>`;
-  let diving = false;
-  const dv = r.dive, sf = r.surface;
-  if (dv && dv.p < 1) {
-    const m = dv.m ?? 6, src = scr(dv.from.cam, dv.src), c0 = dv.c0 || [FR.W * (FR.vertical ? .5 : .72), FR.H * (FR.vertical ? .3 : .42)];
-    const inA = dv.inA || { k: dv.from.cam.k * m, f: dv.src, sx: c0[0], sy: c0[1] };
-    s += quiet(() => transit({ p: dv.p, src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: r.cam, acc: accent(b.acc), chip: dv.chip ?? `×${m}` }, () => d.draw(dv.from, t), c => d.draw({ ...r, cam: c }, t)));
-    diving = dv.p < .9;
-  } else if (sf && sf.p > 0) {
-    // surfacing: the inner world shrinks back into its bubble at the source, then the bubble undraws
-    const m = sf.m ?? 6, src = scr(r.cam, sf.src), c0 = sf.c0 || [FR.W * (FR.vertical ? .5 : .72), FR.H * (FR.vertical ? .3 : .42)];
-    const inA = sf.inA || { k: r.cam.k * m, f: sf.src, sx: c0[0], sy: c0[1] };
-    const und = sf.p < .12 ? 1 - sf.p / .12 : 0;
-    s += quiet(() => transit({ p: Math.max(0, (sf.p - .12) / .88), src, r1: sf.r1, c0, r0: sf.r1 * m, inA, inB: sf.inner.cam, acc: accent(b.acc), undraw: und }, () => d.draw(r, t), c => d.draw({ ...sf.inner, cam: c }, t)));
-    diving = sf.p > .1;
-  } else s += d.draw(r, t);
-  if (layer === 'world') return wrap(s);
-  if (r.over && !diving) s += r.over;
-  if (r.overTop) s += r.overTop;
-  if (t >= T.TITLE && !b.hold && r.cap) {
-    const dl = b.capDelay || 0, tl = t - b.a - dl, leaving = seg(t, b.read, b.read + .5);
-    if (tl > .08 && leaving < 1) s += caption({ text: b.text, n: b.n, of: T.beats.length, acc: accent(b.acc), place: r.cap, dwell: b.dwell - dl, time: t }, tl, leaving).svg;
-  }
-  if (r.pay && !diving) {
-    const P = r.pay, pt = pointAtPay(P.pts, P.k);
-    s += payload(P.label, pt, P.decode !== undefined ? (P.landed ? 1 : Math.min(.9, P.decode)) : P.k, accent(P.role || b.acc), t, { alpha: (P.alpha ?? 1) * seg(P.k, 0, .04), dx: P.dx, dy: P.dy, anchor: P.anchor });
-  }
-  const hk = clamp((t - (T.TITLE - .45)) / .45);
-  const prog = clamp((t - T.TITLE) / (T.hold.a - T.TITLE)), acc = accent(b.acc);
-  s += header(d.title, chapterAt(T, t), prog, acc, hk);
-  if (t < T.TITLE) s += titleCard(d.title, `HOW IT WORKS${d.number ? ' · ' + d.number : ''}`, t, 1 - clamp((t - (T.TITLE - .45)) / .45));
-  s += endCard(t - T.STORY_END);
-  return wrap(s);
+/** the music bed's sections: the title, each chapter (its own progression and texture), the hold, the end card */
+function musicPlan(T: Timeline, slug: string) {
+  const sec: { a: number; b: number; kind: string; i: number }[] = [];
+  sec.push({ a: 0, b: T.title.morphB, kind: 'title', i: 0 });
+  T.chapters.forEach((ch, i) => sec.push({ a: i === 0 ? T.title.morphB : ch.at, b: i === T.chapters.length - 1 ? T.hold.a : (T.chapters[i + 1]?.at ?? T.hold.a), kind: /recap/i.test(ch.title) ? 'recap' : 'chapter', i: i + 1 }));
+  sec.push({ a: T.hold.a, b: T.END.a, kind: 'hold', i: 90 });
+  sec.push({ a: T.END.a, b: T.DURATION, kind: 'end', i: 91 });
+  // where the words are: the bed ducks a little under typing, more under each non-tick cue
+  const typing = T.story.filter(b => b.text).map(b => [b.textAt, b.typedAt + .2]);
+  return { slug, duration: T.DURATION, sections: sec.filter(s => s.b - s.a > .2), typing };
 }
-function pointAtPay(pts: number[][], k: number) {
-  let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-  let A = clamp(k) * L, i = 1;
-  for (; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (A <= l) { const f = A / (l || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; } A -= l; }
-  return pts[pts.length - 1];
-}
-const wrap = (s: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FR.W} ${FR.H}" width="${FR.W}" height="${FR.H}">${s}</svg>`;
 
-export function defineExplainer(d: Explainer) {
-  DEF = d;
+function infoOf(T: Timeline, cutName: string, palette: string) {
+  return {
+    slug: W!.slug, title: plainTitle(W!.title), cut: cutName, aspect: FR.aspect, duration: T.DURATION, width: FR.W, height: FR.H, palette,
+    safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg, target: T.cut.target || null, xDrop: T.cut.xDrop || [],
+    pace: PACE, warnings: T.warnings,
+    titleCard: { at: T.title.at, morphA: T.title.morphA, morphB: T.title.morphB, read: T.title.read },
+    chapters: T.chapters.map(c => ({ title: c.title, at: c.at, end: c.end, card: c.card || null })),
+    beats: T.beats.map(b => ({
+      n: b.n, id: b.id, chapter: b.chapter, acc: b.acc, text: b.text, hold: b.hold, a: b.a, b: b.b, M: b.M, moveEnd: b.moveEnd, settleEnd: b.settleEnd,
+      revealEnd: b.revealEnd, capIn: b.capIn, textAt: b.textAt, typedAt: b.typedAt, readEnd: b.readEnd, capOut: b.capOut, read: readTime(b.text), chars: charsOf(b.text),
+      hand: b.hand ? { text: b.hand.text, a: b.handA, land: b.handLand, end: b.handEnd, out: b.handOut } : null, enter: typeof b.enter === 'string' ? b.enter : Object.keys(b.enter)[0],
+      items: Object.entries(b.items).map(([id, it]) => ({ id, text: it.def.text, at: it.at, out: it.out, carried: it.carried })),
+      push: b.pushAmt ? [b.pushA, b.pushB, b.pushAmt] : null,
+    })),
+    events: T.events, holds: [[T.hold.a, T.END.a], [T.END.a, T.DURATION]], end: T.END,
+    cues: CUES, music: musicPlan(T, W!.slug),
+  };
+}
+
+/** mount a topic: its world and its two cuts */
+export function mount(world: World, cuts: Cuts) {
+  W = world; CUTS = cuts;
   const w: any = window;
-  w.load = async (o: { aspect?: Aspect; palette?: string; fps?: number } = {}) => {
-    setAspect(o.aspect || '16x9'); setPalette(o.palette || 'colour-light');
+  w.load = async (o: { cut?: string; palette?: string; fps?: number } = {}) => {
+    const cutName = o.cut || 'long', cut = cutFor(cutName), palette = o.palette || 'colour-light';
+    setAspect(cut.aspect as Aspect); setPalette(palette);
     document.documentElement.style.background = page().bg;
     const st = stage(); st.style.width = FR.W + 'px'; st.style.height = FR.H + 'px';
     const faces = ['400 50px "Instrument Serif"', 'italic 400 50px "Instrument Serif"', '500 20px "IBM Plex Mono"', '400 28px Inter', '500 28px Inter'];
     await Promise.all(faces.map(f => document.fonts.load(f)));
     await document.fonts.ready;
     resetMeasure();
-    TL = timeline(d);
-    layoutHeader(d.title);
-    d.setup?.(TL);
-    CUES = buildCues(d, TL);
+    layoutHeader(world.title);
+    TL = fitted(world, cut);
+    world.setup?.(TL);
+    CUES = buildCues(TL);
+    INFO = infoOf(TL, cutName, palette);
     w.DURATION = TL.DURATION; w.CUES = CUES;
-    w.BEATS = TL.all.map(b => ({ n: b.n, id: b.id, a: b.a, b: b.b, read: b.read, dive: b.dive || 0, text: b.text, chapter: b.chapter, acc: b.acc }));
-    return { slug: d.slug, title: plainTitle(d.title), duration: TL.DURATION, width: FR.W, height: FR.H, aspect: FR.aspect, palette: o.palette || 'colour-light', beats: w.BEATS, cues: CUES, safe: FR.safe, minText: FR.minText, capBody: 13 * FR.TS, bg: page().bg };
+    return INFO;
   };
-  w.render = async (t: number, o: { layer?: string } = {}) => {
+  w.timeline = () => INFO;
+  w.render = async (t: number) => {
     if (!TL) await w.load({});
     resetReg(); resetIds();
-    stage().innerHTML = frame(t, o.layer);
-    return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1) })), moving: REG.moving };
+    stage().innerHTML = frame(t);
+    return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1), op: +x.op.toFixed(2) })), moving: REG.moving.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), cam: +speedAt(t).toFixed(2) };
   };
+  w.camSpeedAt = (t: number) => speedAt(t);
   w.frameSVG = (t: number) => { resetReg(); resetIds(); return frame(t); };
-  // a live preview when the page is opened by hand (never under automation)
+  // a live preview when the page is opened by hand (never under automation): ?cut=short&palette=mono-dark&t=12
   if (!navigator.webdriver && !new URLSearchParams(location.search).has('still')) {
     const q = new URLSearchParams(location.search);
-    w.load({ aspect: (q.get('aspect') as Aspect) || '16x9', palette: q.get('palette') || 'colour-light' }).then(() => {
+    w.load({ cut: q.get('cut') || 'long', palette: q.get('palette') || 'colour-light' }).then(() => {
       const t0 = performance.now(), from = Number(q.get('t') || 0);
       const loop = () => { w.render((from + (performance.now() - t0) / 1000) % w.DURATION); requestAnimationFrame(loop); };
       loop();
     });
   }
 }
+export { mixHex, inOut, out3 };

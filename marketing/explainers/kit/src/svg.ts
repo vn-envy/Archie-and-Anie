@@ -76,13 +76,22 @@ let IDN = 0;
 export const uid = (p: string) => p + (IDN++).toString(36);
 export const resetIds = () => { IDN = 0; };
 
-/* ---------- the frame registry, read by qa.mjs through window.render(t)'s return value ---------- */
-export type TextBox = { kind: string; text: string; x: number; y: number; w: number; h: number; size: number; fg: string; op: number; group?: string };
+/* ---------- the frame registry, read by qa.mjs through window.render(t)'s return value ----------
+ * Every text the kit draws registers its box: a stable id (the same id on every frame it is up, so QA can measure how
+ * long it stayed and when it appeared), the text it says, its size, its colour and the colour behind it (the plate it
+ * sits on, or the page). A text under an opaque card (REG.vis < .5) is not visible and is not registered. */
+export type TextBox = { id: string; kind: string; text: string; x: number; y: number; w: number; h: number; size: number; fg: string; bg: string; op: number };
 export type Region = { kind: string; x: number; y: number; w: number; h: number };
-export const REG = { texts: [] as TextBox[], moving: [] as Region[], suppress: 0 };
-export function regText(b: TextBox) { if (REG.suppress || b.op < .5) return; REG.texts.push(b); }
+export const REG = { texts: [] as TextBox[], moving: [] as Region[], suppress: 0, vis: 1 };
+export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
+  const op = b.op * REG.vis;
+  if (REG.suppress || op < .5) return;
+  REG.texts.push({ ...b, id: b.id || `${b.kind}:${b.text}`, bg: b.bg || '', op });
+}
 /** declare a screen region where something moves this frame (rotor disc, live beam): captions must stay off it */
 export function regMoving(kind: string, x0: number, y0: number, x1: number, y1: number) { if (!REG.suppress) REG.moving.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }); }
-export function resetReg() { REG.texts = []; REG.moving = []; REG.suppress = 0; }
+export function resetReg() { REG.texts = []; REG.moving = []; REG.suppress = 0; REG.vis = 1; }
 /** draw something without registering its text (e.g. the shrinking inner world of a dive) */
 export function quiet<T>(fn: () => T): T { REG.suppress++; try { return fn(); } finally { REG.suppress--; } }
+/** draw something under a card of opacity a: its texts count as visible only while 1 - a >= .5 */
+export function under<T>(a: number, fn: () => T): T { const v = REG.vis; REG.vis = v * (1 - a); try { return fn(); } finally { REG.vis = v; } }

@@ -1,15 +1,22 @@
-/* The frame: one scene renders at 16:9 (1920x1080) and 9:16 (1080x1920) from the same beats. This module holds the
- * current aspect, its size, its platform safe area and the text scale, and the header / world regions that cameras,
- * captions and cards lay out against. Both frames have a 1080 px short side, so world strokes are identical. */
+/* The frame. A topic is ONE world with TWO cuts: the long cut is 16:9 (1920x1080, YouTube) and the short cut is 9:16
+ * (1080x1920, Shorts / Reels / TikTok / X). This module holds the current aspect, its size, its platform text-safe
+ * area, the text scale and the header / world regions that cameras, captions and cards lay out against. Both frames
+ * have a 1080 px short side, so world strokes are identical in both.
+ *
+ * Text-safe areas (qa.mjs fails any text box outside them):
+ *   16:9  a 5 % margin all round, and the bottom 12 % kept clear for YouTube's captions and player controls
+ *         -> x 96..1824, y 54..950
+ *   9:16  TikTok / Reels / Shorts put their UI over the top 12 %, the bottom 22 % and the right 12 %; the left keeps a
+ *         5 % margin -> x 54..950, y 231..1497
+ * Pictures may run under the platform UI; words may not. */
 export type Aspect = '16x9' | '9x16';
 export type Rect = { x0: number; y0: number; x1: number; y1: number };
-type Spec = { W: number; H: number; TS: number; safe: Rect; minText: number; capBody: number };
+type Spec = { W: number; H: number; TS: number; safe: Rect; minText: number };
 
-/* Safe areas. 9:16: TikTok / Reels / Shorts put their UI over the top 12 %, the bottom 22 % and the right 12 %; the
- * left keeps a 5 % margin. 16:9: a 5 % title-safe margin all round. Text never leaves these rectangles (qa.mjs). */
 export const ASPECTS: Record<Aspect, Spec> = {
-  '16x9': { W: 1920, H: 1080, TS: 28 / 13, safe: { x0: 96, y0: 54, x1: 1824, y1: 1026 }, minText: 18, capBody: 28 },
-  '9x16': { W: 1080, H: 1920, TS: 40 / 13, safe: { x0: 54, y0: 230.4, x1: 950.4, y1: 1497.6 }, minText: 26, capBody: 40 },
+  // caption body = 13 x TS px: 28 px on a 1080p TV / laptop frame, 40 px on a phone-height 1920 frame
+  '16x9': { W: 1920, H: 1080, TS: 28 / 13, safe: { x0: 96, y0: 54, x1: 1824, y1: 950 }, minText: 18 },
+  '9x16': { W: 1080, H: 1920, TS: 40 / 13, safe: { x0: 54, y0: 231, x1: 950, y1: 1497 }, minText: 26 },
 };
 
 export const FR = {
@@ -17,14 +24,14 @@ export const FR = {
   W: 1920, H: 1080,
   /** caption textScale (story-player geometry x TS): body = 13 x TS px */
   TS: 28 / 13,
-  /** scale for every fixed text size written against the grammar's 16:9 master (24/13): chips, tags, mono labels */
+  /** scale for fixed text sizes written against the grammar's 16:9 master (24/13): chips, tags, mono labels */
   U: (28 / 13) / (24 / 13),
   safe: ASPECTS['16x9'].safe,
   vertical: false,
   minText: 18,
   /** the header band and the world region below it (set by cards.ts once the title is measured) */
-  header: { x0: 96, y0: 54, x1: 1824, y1: 118 } as Rect,
-  world: { x0: 0, y0: 118, x1: 1920, y1: 1080 } as Rect,
+  header: { x0: 96, y0: 54, x1: 1824, y1: 126 } as Rect,
+  world: { x0: 0, y0: 140, x1: 1920, y1: 1080 } as Rect,
 };
 
 export function setAspect(a: Aspect) {

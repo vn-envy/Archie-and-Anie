@@ -1,10 +1,15 @@
-/* Header, progress bar, title card and end card, laid out per aspect inside the safe area.
+/* Header, progress line, title card, chapter card and end card, laid out per aspect inside the safe area.
+ *
+ * The title card's headline IS the header's question: after its reading time it glides (scale + translate, same line
+ * breaks) into the header, so the viewer never reads it twice and no new text appears. The chapter card covers only
+ * the world region (the header stays), and the header's chapter label changes 0.7 s after the card's words.
  * The end card is the reels' Archie & Anie card: the brand mark, the name, and a "Coming soon" pill. No URL, ever. */
 import { FR } from './frame';
-import { clamp, out3, seg, smooth } from './ease';
+import { clamp, inOut, lerp, out3, seg, smooth } from './ease';
 import { page, markTheme, grey, paletteKind } from './palette';
-import { FONT, monoText, serifLines, measure } from './text';
+import { FONT, monoText, serifLines, serifBreak, measure, monoWidth, plainTitle } from './text';
 import { f1, regText, quiet } from './svg';
+import { PACE } from './pacing';
 
 const MARKS: Record<string, string> = ((globalThis as any).__MARKS) || {};
 /** the brand mark's inner svg for the palette (mono palettes get it in greys of the same luminance) */
@@ -12,68 +17,114 @@ function markSvg() {
   const theme = markTheme(), base = MARKS[theme.endsWith('dark') ? 'dark' : 'light'] || '';
   return theme.startsWith('mono') || paletteKind() === 'mono' ? base.replace(/#[0-9a-fA-F]{6}\b/g, h => grey(h)) : base;
 }
+type Lines = { t: string; it: boolean }[][];
+/** header geometry for the aspect: the question's size, its line breaks and baselines, the chapter label spot */
+let HG: { size: number; lh: number; lines: Lines; x: number; y: number; labX: number; labY: number; labSize: number; labLs: number; anchor: 'start' | 'end'; barY: number } | null = null;
+const LABEL_MAX = 'INSIDE THE SATELLITE';
 /** lay out the header for the current aspect and title; sets FR.header and FR.world */
 export function layoutHeader(title: string) {
   const S = FR.safe;
   if (!FR.vertical) {
-    FR.header = { x0: S.x0, y0: S.y0, x1: S.x1, y1: S.y0 + 64 };
-    FR.world = { x0: 0, y0: S.y0 + 76, x1: FR.W, y1: FR.H };
+    const labSize = 20, labLs = 3, labW = monoWidth(LABEL_MAX, labSize, labLs);
+    const size = 44, max = S.x1 - S.x0 - labW - 70;
+    const lines = quiet(() => serifBreak(title, size, max));
+    const lh = 48, y = S.y0 + 40;
+    const barY = y + (lines.length - 1) * lh + 22;
+    HG = { size, lh, lines, x: S.x0, y, labX: S.x1, labY: S.y0 + 32, labSize, labLs, anchor: 'end', barY };
+    FR.header = { x0: S.x0, y0: S.y0, x1: S.x1, y1: barY + 4 };
+    FR.world = { x0: 0, y0: barY + 20, x1: FR.W, y1: FR.H };
   } else {
-    const r = quiet(() => serifLines(title, S.x0, 0, 62, 66, S.x1 - S.x0, '#000'));
-    const yBar = S.y0 + 30 + 18 + 62 + (r.lines - 1) * 66 + 26;
-    FR.header = { x0: S.x0, y0: S.y0, x1: S.x1, y1: yBar + 6 };
-    FR.world = { x0: 0, y0: yBar + 24, x1: FR.W, y1: FR.H };
+    const size = 58, lh = 62, W0 = S.x1 - S.x0;
+    let lines = quiet(() => serifBreak(title, size, W0));
+    // a one-word last line reads badly: rebreak the headline into lines of about equal width
+    for (let f = .55; lines.length > 1 && lines[lines.length - 1].length < 2 && f <= .95; f += .05) { const L2 = quiet(() => serifBreak(title, size, W0 * f * lines.length / (lines.length))); if (L2.length === lines.length && L2[L2.length - 1].length >= 2) lines = L2; }
+    const labSize = 26, labY = S.y0 + 26, y = labY + 22 + size;
+    const barY = y + (lines.length - 1) * lh + 24;
+    HG = { size, lh, lines, x: S.x0, y, labX: S.x0, labY, labSize, labLs: 4, anchor: 'start', barY };
+    FR.header = { x0: S.x0, y0: S.y0, x1: S.x1, y1: barY + 6 };
+    FR.world = { x0: 0, y0: barY + 26, x1: FR.W, y1: FR.H };
   }
 }
-/** header: the question (serif, payoff word italic) and the chapter (the current level's name, mono, muted) */
-export function header(title: string, chapter: { cur: string; prev: string | null; k: number }, progress: number, acc: string, op = 1) {
-  if (op <= .003) return '';
-  const S = FR.safe, PG = page();
+/** header: the question (serif, payoff word italic), the chapter label (mono, muted) and the progress line.
+ *  op: 0..1 the header's arrival (the title glides in as it rises) */
+export function header(title: string, chapter: { cur: string | null; prev: string | null; at: number }, progress: number, acc: string, op: number, t: number) {
+  if (op <= .003 || !HG) return '';
+  const S = FR.safe, PG = page(), G = HG;
   let s = '';
-  const chap = (txt: string, o: number) => o > .003 ? (FR.vertical
-    ? monoText(S.x0, S.y0 + 30, txt, 24, PG.muted, { ls: 4, op: o * op, kind: 'chapter' })
-    : monoText(S.x1, S.y0 + 34, txt, 20, PG.muted, { ls: 3, anchor: 'end', op: o * op, kind: 'chapter' })) : '';
-  if (chapter.prev && chapter.k < 1) s += chap(chapter.prev, 1 - clamp(chapter.k * 2)) + chap(chapter.cur, clamp(chapter.k * 2 - 1));
-  else s += chap(chapter.cur, 1);
-  if (!FR.vertical) {
-    const maxW = S.x1 - S.x0 - measure(chapter.cur, 20, 500, FONT.mono) - 60;
-    s += serifLines(title, S.x0, S.y0 + 44, 50, 54, Math.max(600, maxW), PG.ink, { op, kind: 'header' }).svg;
-    s += `<rect x="0" y="${FR.H - 6}" width="${FR.W}" height="6" fill="${PG.track}" opacity="${op.toFixed(3)}"/><rect x="0" y="${FR.H - 6}" width="${f1(FR.W * progress)}" height="6" fill="${acc}" opacity="${op.toFixed(3)}"/>`;
-  } else {
-    s += serifLines(title, S.x0, S.y0 + 30 + 18 + 62, 62, 66, S.x1 - S.x0, PG.ink, { op, kind: 'header' }).svg;
-    const y = FR.header.y1 - 6, w = S.x1 - S.x0;
-    s += `<rect x="${f1(S.x0)}" y="${f1(y)}" width="${f1(w)}" height="6" rx="3" fill="${PG.track}" opacity="${op.toFixed(3)}"/><rect x="${f1(S.x0)}" y="${f1(y)}" width="${f1(w * progress)}" height="6" rx="3" fill="${acc}" opacity="${op.toFixed(3)}"/>`;
+  const chap = (txt: string, o: number) => o > .003 ? monoText(G.labX, G.labY, txt.toUpperCase(), G.labSize, PG.muted, { ls: G.labLs, anchor: G.anchor, op: o, kind: 'chapter', id: 'chapter:' + txt, bg: PG.bg }) : '';
+  if (chapter.cur) {
+    const f = PACE.fade / 2;
+    const kin = seg(t, chapter.at - f, chapter.at + f), kout = 1 - seg(t, chapter.at - .3 - f, chapter.at - .3 + f);
+    if (chapter.prev && kin < 1) s += chap(chapter.prev, kout);
+    s += chap(chapter.cur, kin);
   }
+  // the question: drawn by the title card while it glides, by the header once it has landed
+  if (op >= 1) s += serifLines(title, G.x, G.y, G.size, G.lh, 9999, PG.ink, { lines: G.lines, kind: 'header', id: 'title', bg: PG.bg }).svg;
+  const w = S.x1 - S.x0, a = op.toFixed(3);
+  s += `<rect x="${f1(S.x0)}" y="${f1(G.barY)}" width="${f1(w)}" height="4" rx="2" fill="${PG.track}" opacity="${a}"/><rect x="${f1(S.x0)}" y="${f1(G.barY)}" width="${f1(w * progress)}" height="4" rx="2" fill="${acc}" opacity="${a}"/>`;
   return s;
 }
-/** title card: eyebrow "HOW IT WORKS · NN" and the headline, over the established scene; a = 1 visible, 0 gone */
-export function titleCard(title: string, eyebrow: string, t: number, a: number) {
-  if (a <= 0) return '';
-  const PG = page(), S = FR.safe, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2;
-  const e = out3(seg(t, .15, .8)), h = out3(seg(t, .35, 1.05));
-  const size = FR.vertical ? 84 : 80, lh = size * 1.06, max = FR.vertical ? S.x1 - S.x0 : 1500;
-  const probe = quiet(() => serifLines(title, cx, 0, size, lh, max, PG.ink, { anchor: 'middle' }));
-  const top = cy - (probe.lines * lh) / 2 + size * .35;
-  let s = `<g opacity="${a.toFixed(3)}"><rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}" opacity=".93"/>`;
-  s += monoText(cx, top - size * .9 - (1 - e) * 14, eyebrow, 22 * FR.U, PG.muted, { ls: 22 * FR.U * .26, anchor: 'middle', op: e, regOp: e * a, kind: 'title' });
-  s += `<g transform="translate(0 ${f1((1 - h) * 18)})">` + serifLines(title, cx, top, size, lh, max, PG.ink, { anchor: 'middle', op: h, regOp: h * a, kind: 'title' }).svg + `</g>`;
-  return s + `</g>`;
+/** title card: eyebrow and headline (one item, appearing at `at`), over the established scene; a = the scrim's
+ *  opacity; morph 0..1 glides the headline into the header's question */
+export function titleCard(title: string, eyebrow: string, t: number, at: number, a: number, morph: number) {
+  if (!HG) return '';
+  const PG = page(), S = FR.safe, G = HG, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2;
+  const f = .2, e = seg(t, at - f, at + f), m = inOut(clamp(morph));
+  // the big headline keeps the header's line breaks, scaled up to fill the card
+  const widest = Math.max(...G.lines.map(l => lineW(l, G.size)));
+  const big = Math.min(FR.vertical ? 92 : 84, G.size * (FR.vertical ? (S.x1 - S.x0) : 1500) / widest);
+  const lh = big * 1.08, n = G.lines.length, top = cy - (n * lh) / 2 + big * .7 + (eyebrow ? 30 : 0);
+  let s = a > .003 ? `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}" opacity="${(.86 * a).toFixed(3)}"/>` : '';
+  let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+  G.lines.forEach((ln, i) => {
+    const size = lerp(big, G.size, m), w = lineW(ln, size);
+    const x0 = lerp(cx - lineW(ln, big) / 2, G.x, m), y = lerp(top + i * lh, G.y + i * G.lh, m);
+    s += quiet(() => serifLines(plainLine(ln), x0, y, size, 0, 9999, PG.ink, { lines: [ln], op: e })).svg;
+    bx0 = Math.min(bx0, x0); bx1 = Math.max(bx1, x0 + w); by0 = Math.min(by0, y - size * .8); by1 = Math.max(by1, y + size * .25);
+  });
+  let ebSvg = '';
+  if (eyebrow) {
+    const es = 22 * FR.U, ey = top - big * 1.05, eo = e * (1 - seg(morph, 0, .4));
+    ebSvg = monoText(cx, ey, eyebrow, es, PG.muted, { ls: es * .26, anchor: 'middle', op: eo, noReg: true });
+    if (eo >= .5) { const ew = monoWidth(eyebrow, es, es * .26); bx0 = Math.min(bx0, cx - ew / 2); bx1 = Math.max(bx1, cx + ew / 2); by0 = Math.min(by0, ey - es * .8); }
+  }
+  s += ebSvg;
+  regText({ id: 'title', kind: 'title', text: (eyebrow ? eyebrow + ' ' : '') + plainTitle(title), x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0, size: lerp(big, G.size, m), fg: PG.ink, bg: PG.bg, op: e });
+  return s;
 }
-/** end card: mark, "Archie & Anie", "Coming soon". l = seconds since the card started */
-export function endCard(l: number) {
+const lineW = (ln: { t: string; it: boolean }[], size: number) => ln.reduce((s, w, j) => s + measure(w.t, size, 400, FONT.serif, w.it ? 'italic' : 'normal') + (j ? measure(' ', size, 400, FONT.serif) : 0), 0);
+const plainLine = (ln: { t: string; it: boolean }[]) => ln.map(w => w.it ? `*${w.t}*` : w.t).join(' ');
+
+/** chapter card (long cut): covers the world region, leaves the header; one item (number + title) at textAt */
+export function chapterCard(title: string, n: number, of: number, t: number, textAt: number, a: number) {
+  if (a <= .003) return '';
+  const PG = page(), S = FR.safe, cx = (S.x0 + S.x1) / 2, y0 = FR.world.y0, cy = (Math.max(y0, S.y0) + S.y1) / 2;
+  const f = PACE.fade / 2, e = seg(t, textAt - f, textAt + f) * clamp(a / .9);
+  let s = `<rect x="0" y="${f1(y0 - 8)}" width="${FR.W}" height="${f1(FR.H - y0 + 8)}" fill="${PG.bg}" opacity="${(.9 * a).toFixed(3)}"/>`;
+  const es = 20 * FR.U, size = FR.vertical ? 84 : 76, eb = `CHAPTER ${n} OF ${of}`;
+  const r = quiet(() => serifLines(title, cx, 0, size, size * 1.08, S.x1 - S.x0 - 40, PG.ink, { anchor: 'middle' }));
+  const yT = cy - (r.lines - 1) * size * 1.08 / 2 + size * .3;
+  s += monoText(cx, yT - size * 1.0, eb, es, PG.muted, { ls: es * .22, anchor: 'middle', op: e, noReg: true });
+  s += serifLines(title, cx, yT, size, size * 1.08, S.x1 - S.x0 - 40, PG.ink, { anchor: 'middle', op: e, regOp: 0 }).svg;
+  const ew = Math.max(r.w, monoWidth(eb, es, es * .22));
+  regText({ id: 'card:' + n, kind: 'card', text: `${String(n).padStart(2, '0')} ${title}`, x: cx - ew / 2, y: yT - size * 1.0 - es * .8, w: ew, h: size * 1.0 + es * .8 + (r.lines - 1) * size * 1.08 + size * .3, size, fg: PG.ink, bg: PG.bg, op: e });
+  return s;
+}
+/** end card: mark, "Archie & Anie" (at nameAt), "Coming soon" (at soonAt). l = seconds since the card started */
+export function endCard(l: number, nameAt: number, soonAt: number) {
   if (l < 0) return '';
-  const PG = page(), S = FR.safe, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2;
-  const a = smooth(clamp(l / .45)), e1 = out3(seg(l, .25, .75)), e2 = out3(seg(l, .6, 1.1)), m = out3(seg(l, .05, .7));
+  const PG = page(), S = FR.safe, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2, f = .2;
+  const a = smooth(clamp(l / .45)), e1 = seg(l, nameAt - f, nameAt + f), e2 = seg(l, soonAt - f, soonAt + f), m = out3(seg(l, .05, .7));
   const big = FR.vertical ? 132 : 120, markH = FR.vertical ? 250 : 220, gap = FR.vertical ? 70 : 54;
   const yMark = cy - (markH + gap + big + 120) / 2, yName = yMark + markH + gap + big * .8, yPill = yName + 96;
   const mk = markSvg(), mw = markH * 232 / 228;
   let s = `<g opacity="${a.toFixed(3)}"><rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}"/>`;
   if (mk) s += `<g opacity="${m.toFixed(3)}" transform="translate(${f1(cx)} ${f1(yMark + markH / 2 - (1 - m) * 10)}) scale(${(.75 + .25 * m).toFixed(3)})"><svg x="${f1(-mw / 2)}" y="${f1(-markH / 2)}" width="${f1(mw)}" height="${f1(markH)}" viewBox="74 24 232 228" overflow="visible">${mk}</svg></g>`;
-  s += `<text x="${f1(cx)}" y="${f1(yName + (1 - e1) * 24)}" text-anchor="middle" font-family="${FONT.serif}" font-size="${big}" fill="${PG.ink}" opacity="${e1.toFixed(3)}">Archie &amp; Anie</text>`;
+  s += `<text x="${f1(cx)}" y="${f1(yName + (1 - out3(e1)) * 16)}" text-anchor="middle" font-family="${FONT.serif}" font-size="${big}" fill="${PG.ink}" opacity="${e1.toFixed(3)}">Archie &amp; Anie</text>`;
   const nw = measure('Archie & Anie', big, 400, FONT.serif);
-  regText({ kind: 'end', text: 'Archie & Anie', x: cx - nw / 2, y: yName - big * .78, w: nw, h: big, size: big, fg: PG.ink, op: e1 * a });
+  regText({ id: 'end:name', kind: 'end', text: 'Archie & Anie', x: cx - nw / 2, y: yName - big * .78, w: nw, h: big, size: big, fg: PG.ink, bg: PG.bg, op: e1 * a });
   const ps = FR.vertical ? 30 : 26, ls = ps * .28, txt = 'COMING SOON', tw = [...txt].length * (measure('0', ps, 500, FONT.mono) + ls) - ls, pw = tw + 2 * ps * 1.3, ph = ps * 2.2;
-  s += `<g opacity="${(e2 * a).toFixed(3)}" transform="translate(0 ${f1((1 - e2) * 24)})"><rect x="${f1(cx - pw / 2)}" y="${f1(yPill - ph / 2)}" width="${f1(pw)}" height="${f1(ph)}" rx="${f1(ph / 2)}" fill="none" stroke="${PG.ink}" stroke-width="1.6"/>` +
-    monoText(cx, yPill + ps * .36, txt, ps, PG.ink, { ls, anchor: 'middle', regOp: e2 * a, kind: 'end' }) + `</g>`;
+  s += `<g opacity="${(e2 * a).toFixed(3)}" transform="translate(0 ${f1((1 - out3(e2)) * 16)})"><rect x="${f1(cx - pw / 2)}" y="${f1(yPill - ph / 2)}" width="${f1(pw)}" height="${f1(ph)}" rx="${f1(ph / 2)}" fill="none" stroke="${PG.ink}" stroke-width="1.6"/>` +
+    monoText(cx, yPill + ps * .36, txt, ps, PG.ink, { ls, anchor: 'middle', regOp: e2 * a, kind: 'end', id: 'end:soon', bg: PG.bg }) + `</g>`;
   return s + `</g>`;
 }

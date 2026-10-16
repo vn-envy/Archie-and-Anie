@@ -109,7 +109,7 @@ export function rays(c: Cam, segs: V3[][], t: number, o: { op?: number; speed?: 
   const op = o.op ?? 1; if (op <= .003) return '';
   const colr = o.color || col('structure', 'hot');
   return segs.map(ptsW => {
-    let S = ptsW.map(q => scr(c, q));
+    let S: number[][] = ptsW.map(q => scr(c, q));
     if (o.draw !== undefined && o.draw < 1) { const L = S.reduce((a, p, i) => i ? a + Math.hypot(p[0] - S[i - 1][0], p[1] - S[i - 1][1]) : 0, 0); const keep: number[][] = [S[0]]; let acc = 0; for (let i = 1; i < S.length; i++) { const l = Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]); if (acc + l <= L * o.draw) { keep.push(S[i]); acc += l; } else { const f = (L * o.draw - acc) / (l || 1); keep.push([S[i - 1][0] + (S[i][0] - S[i - 1][0]) * f, S[i - 1][1] + (S[i][1] - S[i - 1][1]) * f]); break; } } S = keep; }
     return path(S, colr, (o.w ?? 1.4) * SW, { dash: DASH, off: -((t * (o.speed ?? 40)) % 11.7), op });
   }).join('');

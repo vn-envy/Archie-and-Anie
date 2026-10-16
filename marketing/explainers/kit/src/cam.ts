@@ -64,3 +64,9 @@ export function screenBox(c: Cam, pts: V3[]): Rect {
   const S = pts.map(q => scr(c, q));
   return { x0: Math.min(...S.map(p => p[0])), y0: Math.min(...S.map(p => p[1])), x1: Math.max(...S.map(p => p[0])), y1: Math.max(...S.map(p => p[1])) };
 }
+/** a shot that frames world points in a screen rectangle per aspect: h for 16:9, v for 9:16 (fractions of the frame) */
+export function shotFit(pts: V3[], h: [number, number, number, number], v: [number, number, number, number], o: { pad?: number; kMax?: number; kMin?: number; ax?: number; ay?: number } = {}): Cam {
+  return fit(pts, FR.vertical ? v : h, o);
+}
+/** the same camera with its focus placed at another screen point (fractions), and optionally zoomed */
+export const camMove = (c: Cam, fx: number, fy: number, zoom = 1): Cam => ({ k: c.k * zoom, f: c.f, sx: FR.W * fx, sy: FR.H * fy });

@@ -18,8 +18,8 @@ const PATHGLYPH = new Set(['→', '≈']);
 export const monoAdvance = (size: number, ls = 0, weight = 500) => measure('0', size, weight, FONT.mono) + ls;
 export const monoWidth = (text: string, size: number, ls = 0, weight = 500) => [...text].length * monoAdvance(size, ls, weight) - ls;
 
-/** mono text at (x, baseline y). Registers its box for QA unless o.noReg. */
-export function monoText(x: number, y: number, text: string, size: number, fill: string, o: { ls?: number; anchor?: 'start' | 'middle' | 'end'; weight?: number; op?: number; regOp?: number; noReg?: boolean; kind?: string } = {}) {
+/** mono text at (x, baseline y). Registers its box for QA unless o.noReg (id: a stable key; bg: the colour behind it). */
+export function monoText(x: number, y: number, text: string, size: number, fill: string, o: { ls?: number; anchor?: 'start' | 'middle' | 'end'; weight?: number; op?: number; regOp?: number; noReg?: boolean; kind?: string; id?: string; bg?: string } = {}) {
   const ls = o.ls ?? 0, anchor = o.anchor || 'start', weight = o.weight || 500;
   const adv = monoAdvance(size, ls, weight), chars = [...text], width = chars.length * adv - ls;
   const x0 = anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x;
@@ -32,7 +32,7 @@ export function monoText(x: number, y: number, text: string, size: number, fill:
     if (c === '→') out += `<path d="M${f1(cx - a)} ${f1(cy)}H${f1(cx + a)}M${f1(cx + a * .35)} ${f1(cy - a * .6)}L${f1(cx + a)} ${f1(cy)}L${f1(cx + a * .35)} ${f1(cy + a * .6)}" fill="none" stroke="${fill}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
     else { const w2 = a * .9, h = a * .28; out += `<path d="M${f1(cx - w2)} ${f1(cy - h)}q${f1(w2 / 2)} ${f1(-h)} ${f1(w2)} 0t${f1(w2)} 0M${f1(cx - w2)} ${f1(cy + h)}q${f1(w2 / 2)} ${f1(-h)} ${f1(w2)} 0t${f1(w2)} 0" fill="none" stroke="${fill}" stroke-width="${sw}" stroke-linecap="round"/>`; }
   });
-  if (!o.noReg) regText({ kind: o.kind || 'mono', text, x: x0, y: y - size * .78, w: width, h: size * 1.02, size, fg: fill, op: o.regOp ?? o.op ?? 1 });
+  if (!o.noReg) regText({ id: o.id || `${o.kind || 'mono'}:${text}`, kind: o.kind || 'mono', text, x: x0, y: y - size * .78, w: width, h: size * 1.02, size, fg: fill, bg: o.bg, op: o.regOp ?? o.op ?? 1 });
   return o.op !== undefined && o.op < .999 ? `<g${opAttr(o.op)}>${out}</g>` : out;
 }
 /** greedy wrap to max width */
@@ -47,8 +47,8 @@ export function payoff(title: string): { t: string; it: boolean }[] {
   return title.split(/(\*[^*]+\*)/).filter(Boolean).map(s => (s.startsWith('*') ? { t: s.slice(1, -1), it: true } : { t: s, it: false }));
 }
 export const plainTitle = (title: string) => title.replace(/\*/g, '');
-/** serif headline lines (wrapped to max), with the payoff word in italic; returns svg + its box */
-export function serifLines(title: string, x: number, y: number, size: number, lineH: number, max: number, fill: string, o: { anchor?: 'start' | 'middle'; op?: number; regOp?: number; kind?: string } = {}) {
+/** break a headline into lines (words keep their payoff italics) at a size and max width */
+export function serifBreak(title: string, size: number, max: number) {
   const segs = payoff(title), words: { t: string; it: boolean }[] = [];
   segs.forEach(s => s.t.split(/(\s+)/).filter(w => w.trim()).forEach(w => words.push({ t: w, it: s.it })));
   const wW = (w: { t: string; it: boolean }) => measure(w.t, size, 400, FONT.serif, w.it ? 'italic' : 'normal');
@@ -56,6 +56,13 @@ export function serifLines(title: string, x: number, y: number, size: number, li
   const lines: { t: string; it: boolean }[][] = []; let cur: { t: string; it: boolean }[] = [], cw = 0;
   for (const w of words) { const ww = wW(w); if (cur.length && cw + space + ww > max) { lines.push(cur); cur = [w]; cw = ww; } else { cw += (cur.length ? space : 0) + ww; cur.push(w); } }
   if (cur.length) lines.push(cur);
+  return lines;
+}
+/** serif headline lines (wrapped to max, or the given line breaks), with the payoff word in italic; returns svg + box */
+export function serifLines(title: string, x: number, y: number, size: number, lineH: number, max: number, fill: string, o: { anchor?: 'start' | 'middle'; op?: number; regOp?: number; kind?: string; id?: string; bg?: string; lines?: { t: string; it: boolean }[][] } = {}) {
+  const wW = (w: { t: string; it: boolean }) => measure(w.t, size, 400, FONT.serif, w.it ? 'italic' : 'normal');
+  const space = measure(' ', size, 400, FONT.serif);
+  const lines = o.lines || serifBreak(title, size, max);
   let out = '', bw = 0;
   lines.forEach((ln, i) => {
     const lw = ln.reduce((s, w, j) => s + wW(w) + (j ? space : 0), 0); bw = Math.max(bw, lw);
@@ -64,6 +71,6 @@ export function serifLines(title: string, x: number, y: number, size: number, li
       ln.map((w, j) => `${j ? ' ' : ''}${w.it ? `<tspan font-style="italic">${esc(w.t)}</tspan>` : esc(w.t)}`).join('') + `</text>`;
   });
   const bx = o.anchor === 'middle' ? x - bw / 2 : x;
-  regText({ kind: o.kind || 'serif', text: plainTitle(title), x: bx, y: y - size * .8, w: bw, h: (lines.length - 1) * lineH + size * 1.05, size, fg: fill, op: o.regOp ?? o.op ?? 1 });
+  regText({ id: o.id || `${o.kind || 'serif'}:${plainTitle(title)}`, kind: o.kind || 'serif', text: plainTitle(title), x: bx, y: y - size * .8, w: bw, h: (lines.length - 1) * lineH + size * 1.05, size, fg: fill, bg: o.bg, op: o.regOp ?? o.op ?? 1 });
   return { svg: o.op !== undefined && o.op < .999 ? `<g${opAttr(o.op)}>${out}</g>` : out, lines: lines.length, w: bw, h: (lines.length - 1) * lineH + size };
 }

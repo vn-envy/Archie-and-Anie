@@ -1,13 +1,16 @@
 /* The live caption: one per beat, the beat's voice (story-player geometry x TS). A plate in free sky joined to the lit
  * subject by one straight leader (horizontal or vertical, never diagonal), its rim traced in two halves from the
  * leader's port, an "NN / MM" eyebrow with a spinner that turns into a check, and prose that types in with a caret.
- * Placement is safe-area aware: the plate is always clamped inside FR.safe. In 9:16 the default is a band (top or
- * bottom of the world region) with a vertical leader, which keeps the plate off the hero on a narrow frame. */
+ * Timing (seconds since the caption started building): leader .1-.4, rim .34-.84, plate .5-.9, words at exactly
+ * PACE.capDraw (0.9 s: the moment the scheduler counts as "appeared"), typed in at typeRate() (done within 1.4 s).
+ * Placement is safe-area aware: the plate is always clamped inside FR.safe. In 9:16 the default is a band (the top or
+ * the bottom of the world region) with a vertical leader, which keeps the plate off the hero on a narrow frame. */
 import { FR } from './frame';
 import { clamp, inOut, seg } from './ease';
 import { page, textOn } from './palette';
 import { FONT, measure, wrapText, esc } from './text';
 import { f1, regText } from './svg';
+import { PACE, typeRate } from './pacing';
 
 export type CapSide = 'left' | 'right' | 'up' | 'down';
 export type CapPlace = {
@@ -32,8 +35,6 @@ export function capLayout(text: string) {
   let at = 0; lines.forEach(l => { [...l].forEach((c, k) => { if (c !== ' ' && (k === 0 || l[k - 1] === ' ')) words.push(at + k); }); at += l.length; });
   return { lines, w, h, top, total, words };
 }
-/** typing rate (chars/s): finishes by half the dwell, never slower than 55 */
-export const capRate = (total: number, dwell: number) => Math.max(55, total / Math.max(.8, dwell * .5));
 
 /** where the plate goes: box [x, y, w, h] in px, the anchor actually used, the port (plate units) and the side */
 export function capPlace(text: string, c: CapPlace) {
@@ -44,15 +45,15 @@ export function capPlace(text: string, c: CapPlace) {
     const band = c.band || (ay > (FR.world.y0 + S.y1) / 2 ? 'top' : 'bottom');
     side = band === 'top' ? 'up' : 'down';
     x = clamp(ax - w / 2 + shift, S.x0 + 4, S.x1 - 4 - w);
-    y = band === 'top' ? FR.world.y0 + 12 : S.y1 - 8 - h;
+    y = band === 'top' ? Math.max(FR.world.y0 + 12, S.y0 + 4) : S.y1 - 8 - h;
   } else if (side === 'right' || side === 'left') {
     x = c.x !== undefined ? (side === 'right' ? c.x : c.x - w) : side === 'right' ? ax + gap : ax - gap - w;
     x = clamp(x, S.x0 + 4, S.x1 - 4 - w);
-    y = clamp(ay - h / 2 + shift, S.y0 + 4, S.y1 - 4 - h);
+    y = clamp(ay - h / 2 + shift, Math.max(S.y0, FR.world.y0) + 4, S.y1 - 4 - h);
   } else {
     x = clamp(ax - w / 2 + shift, S.x0 + 4, S.x1 - 4 - w);
     y = c.y !== undefined ? (side === 'down' ? c.y : c.y - h) : side === 'down' ? ay + gap : ay - gap - h;
-    y = clamp(y, S.y0 + 4, S.y1 - 4 - h);
+    y = clamp(y, Math.max(S.y0, FR.world.y0) + 4, S.y1 - 4 - h);
   }
   // the leader is straight: it leaves the anchor along one axis and meets the plate at its port
   let bx: number, by: number, port: [number, number];
@@ -66,16 +67,16 @@ export function capPlace(text: string, c: CapPlace) {
   return { L, box: [x, y, w, h] as [number, number, number, number], a: [ax, ay] as [number, number], b: [bx, by] as [number, number], port, side };
 }
 
-export type CapDraw = { text: string; n: number; of: number; acc: string; place: CapPlace; dwell: number; time: number };
+export type CapDraw = { id: string; text: string; n: number; of: number; acc: string; place: CapPlace; time: number };
 /** draw the caption at tl seconds since it started building; leaving 0..1 undraws it in reverse */
 export function caption(c: CapDraw, tl: number, leaving: number) {
   const P = capPlace(c.text, c.place), { L, box: [x, y, w, h], a: [ax, ay], b: [bx, by], port: [px, py], side } = P;
-  const s = FR.TS, PG = page(), acc = c.acc, accT = textOn(acc, PG.surface);
+  const s = FR.TS, PG = page(), acc = c.acc, accT = textOn(acc, PG.surface), D0 = PACE.capDraw;
   const lead = inOut(seg(tl, .1, .4)) * (1 - inOut(seg(leaving, .55, 1)));
   const edge = inOut(seg(tl, .34, .84)) * (1 - inOut(seg(leaving, .2, .7)));
-  const fill = seg(tl, .5, .9) * (1 - seg(leaving, .15, .6)), words = seg(tl, .7, .9) * (1 - seg(leaving, 0, .3));
-  const rate = capRate(L.total, c.dwell), since = tl - .9;
-  const typed = clamp(Math.floor(since * rate), 0, L.total), typing = typed < L.total, doneFor = since - L.total / rate;
+  const fill = seg(tl, .5, D0 - .05) * (1 - seg(leaving, .15, .6)), words = seg(tl, D0 - .1, D0 + .1) * (1 - seg(leaving, 0, .3));
+  const rate = typeRate(c.text), since = tl - D0;
+  const typed = clamp(Math.floor(since * rate + 1), 0, L.total), typing = typed < L.total, doneFor = since - L.total / rate;
   if (lead <= 0 && edge <= 0) return { svg: '', box: P.box, rate };
   const Wd = L.w, Hd = L.h;
   const halves = side === 'right' ? [`M0 ${py}V0H${Wd}V${py}`, `M0 ${py}V${Hd}H${Wd}V${py}`]
@@ -109,6 +110,7 @@ export function caption(c: CapDraw, tl: number, leaving: number) {
     out += `</g>`;
   }
   out += `</g>`;
-  regText({ kind: 'caption', text: c.text, x, y, w, h, size: 13 * s, fg: PG.ink, op: Math.min(fill, words > 0 ? 1 : 0) });
+  // one box for the plate (its eyebrow is accent text that textOn() keeps at AA on the plate; size 10 x TS >= minText)
+  regText({ id: c.id, kind: 'caption', text: c.text, x, y, w, h, size: 13 * s, fg: PG.ink, bg: PG.surface, op: words });
   return { svg: out, box: P.box, rate };
 }

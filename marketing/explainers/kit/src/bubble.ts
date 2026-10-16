@@ -12,7 +12,7 @@ export function tangents(c1: number[], ra: number, c2: number[], rb: number) {
   const dx = c2[0] - c1[0], dy = c2[1] - c1[1], d = Math.hypot(dx, dy), base = Math.atan2(dy, dx), a = Math.acos(clamp((ra - rb) / (d || 1), -1, 1));
   return [1, -1].map(sg => { const t = base + sg * a; return [[c1[0] + ra * Math.cos(t), c1[1] + ra * Math.sin(t)], [c2[0] + rb * Math.cos(t), c2[1] + rb * Math.sin(t)], t] as [number[], number[], number]; });
 }
-export type Bubble = { src: number[]; r1: number; c: number[]; r2: number; acc: string; chip?: string; chipA?: number; inner: () => string; noTangents?: boolean };
+export type Bubble = { src: number[]; r1: number; c: number[]; r2: number; acc: string; chip?: string; chipA?: number; chipOp?: number; chipId?: string; inner: () => string; noTangents?: boolean };
 /** draw-on: source circle 0-.3 s, tangents .2-.5, rim traced from the tangent points .35-.85, content .6-.9; leaving 0..1 reverses */
 export function bubble(b: Bubble, tl: number, leaving = 0) {
   const s1 = inOut(seg(tl, 0, .3)) * (1 - inOut(seg(leaving, .7, 1))), s2 = inOut(seg(tl, .2, .5)) * (1 - inOut(seg(leaving, .5, .8)));
@@ -32,7 +32,7 @@ export function bubble(b: Bubble, tl: number, leaving = 0) {
     const arc = (from: number, sweep: number) => Array.from({ length: 49 }, (_, i) => { const a = from + sweep * i / 48; return [b.c[0] + b.r2 * Math.cos(a), b.c[1] + b.r2 * Math.sin(a)]; });
     out += path(arc(a0, -far / 2 * s3), acc, 1.2 * FR.TS) + path(arc(a1, far / 2 * s3), acc, 1.2 * FR.TS);
     if (s3 > 0) out += path(arc(a0, span), acc, 1.2 * FR.TS, { op: s3 });
-    if (b.chip && s4 > 0) { const ca = b.chipA ?? -2.4; out += chip(b.c[0] + b.r2 * Math.cos(ca), b.c[1] + b.r2 * Math.sin(ca), b.chip, acc, { color: acc, op: s4, kind: 'tag' }); }
+    if (b.chip) { const ca = b.chipA ?? -2.4, op = b.chipOp ?? s4; if (op > .003) out += chip(b.c[0] + b.r2 * Math.cos(ca), b.c[1] + b.r2 * Math.sin(ca), b.chip, acc, { color: acc, op, kind: 'tag', id: b.chipId }); }
   }
   return out;
 }
@@ -67,7 +67,6 @@ export function transit(d: Transit, outer: () => string, inner: (c: Cam) => stri
     s += `<clipPath id="${id}"><circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}"/></clipPath><circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}" fill="${fillC}" opacity="${bo.toFixed(3)}"/>`;
     s += `<g clip-path="url(#${id})" opacity="${bo.toFixed(3)}">${inner(ci)}</g>`;
     if (p < .98) s += `<circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}" fill="none" stroke="${d.acc}" stroke-width="${sw}" opacity="${(bo * (1 - seg(p, .6, .98))).toFixed(3)}"/>`;
-    if (d.chip && p < .5) s += chip(cc[0] + rr * Math.cos(-2.4), cc[1] + rr * Math.sin(-2.4), d.chip, d.acc, { color: d.acc, op: (1 - seg(p, .25, .5)) * bo, kind: 'tag' });
   }
   return s;
 }

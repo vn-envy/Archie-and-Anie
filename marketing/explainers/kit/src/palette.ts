@@ -42,7 +42,7 @@ export function ramp(role: Role | string, state: State | string = 'normal'): Tok
     detail: lit ? common.activeMark : detail, mark: detail, plate: base.face, card: base.card, active, accent,
     none: 'none', white: common.white, ink: common.ink,
     hot: acc ? detail : common.hot, go: acc ? detail : common.go, gold: common.gold, goldEdge: common.goldEdge,
-    live: detail, rest: base.shade, surface: PAGE.surface, bg: PAGE.bg, text: PAGE.ink, muted: PAGE.muted,
+    live: detail, rest: base.shade, body: base.detail, surface: PAGE.surface, bg: PAGE.bg, text: PAGE.ink, muted: PAGE.muted,
   };
   cache.set(key, t);
   return t;
