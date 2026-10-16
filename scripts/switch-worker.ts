@@ -69,7 +69,8 @@ const defaults=():Mocks=>({luna:body=>luna(body),typesafe:()=>Response.json({ans
  cloudflare:()=>Response.json({errors:[{message:'mock: analytics unavailable'}],data:null},{status:500}),people:{},emails:[]});
 
 /** Dodo's API as subscriptions.ts calls it, kept in memory: checkouts, subscriptions, payments, the change-plan preview
- *  (priced as Dodo documents it) and apply, and portal sessions. `pay` stands in for the customer paying at checkout. */
+ *  (priced as Dodo documents it) and apply, and portal sessions. `pay` stands in for the customer paying at checkout;
+ *  `stall` holds back the next read of a subscription, so two reads can finish out of order. */
 export type Sub={subscription_id:string;status:string;product_id:string;created_at:string;next_billing_date:string;previous_billing_date:string;metadata:Record<string,unknown>;customer:{customer_id:string}};
 export type Payment={payment_id:string;subscription_id:string|null;refund_status:string|null;created_at:string;disputes:{dispute_status:string}[];checkout_session_id?:string|null};
 export type DodoMock=ReturnType<typeof dodoMock>;
@@ -77,6 +78,7 @@ export const PRICES:Record<string,number>={pdt_lm:1200,pdt_ly:10800,pdt_am:2400,
 export const PRODUCTS={DODO_PRODUCT_LATTE_MONTHLY:'pdt_lm',DODO_PRODUCT_LATTE_ANNUAL:'pdt_ly',DODO_PRODUCT_AFFOGATO_MONTHLY:'pdt_am',DODO_PRODUCT_AFFOGATO_ANNUAL:'pdt_ay'};
 export function dodoMock(key='dodo-matrix-key'){
  const subs=new Map<string,Sub>(),payments=new Map<string,Payment>(),checkouts=new Map<string,{session_id:string;payment_id:string|null;account:string;product:string}>(),calls:{method:string;path:string;host:string;body?:unknown}[]=[];let n=0;
+ const stalls=new Map<string,{asked:()=>void;gate:Promise<void>}>();
  const iso=(t:number)=>new Date(t).toISOString(),send=(status:number,body:unknown)=>Response.json(body,{status});
  const mock={subs,payments,checkouts,calls,key,
   async handle(request:Request,url:URL){
@@ -90,7 +92,7 @@ export function dodoMock(key='dodo-matrix-key'){
     const total=Math.max(0,Math.round(keep?(PRICES[body.product_id]-PRICES[cur.product_id])*left:PRICES[body.product_id]-PRICES[cur.product_id]*left));
     return send(200,{immediate_charge:{effective_at:iso(Date.now()),line_items:[],summary:{total_amount:total,currency:'USD',settlement_amount:total,settlement_currency:'USD',customer_credits:0,customer_credits_currency:'USD',tax:null,settlement_tax:null}},new_plan:{...cur,product_id:body.product_id,next_billing_date:keep?cur.next_billing_date:iso(addMonth(Date.now(),/y$/.test(body.product_id)?12:1))}});}
    if((m=p.match(/^\/subscriptions\/([^/]+)\/change-plan$/))&&request.method==='POST'){const cur=subs.get(m[1]);if(!cur)return send(404,{});subs.set(m[1],{...cur,product_id:body.product_id});return send(200,{payment_id:null,payment_link:null,client_secret:null,expires_on:null});}
-   if((m=p.match(/^\/subscriptions\/([^/]+)$/)))return subs.has(m[1])?send(200,subs.get(m[1])):send(404,{});
+   if((m=p.match(/^\/subscriptions\/([^/]+)$/))){const held=stalls.get(m[1]),now=subs.get(m[1]);if(held){stalls.delete(m[1]);held.asked();await held.gate;}return now?send(200,now):send(404,{});}
    if((m=p.match(/^\/payments\/([^/]+)$/)))return payments.has(m[1])?send(200,payments.get(m[1])):send(404,{});
    if(/^\/customers\/[^/]+\/customer-portal\/session$/.test(p))return send(200,{link:'https://test.customer.dodopayments.com/session/matrix'});
    return send(404,{});
@@ -105,6 +107,8 @@ export function dodoMock(key='dodo-matrix-key'){
   /** A renewal Dodo collected: the period moves on and a new payment is made at its start. */
   renew(id:string,at:number){const s=subs.get(id)!,start=Date.parse(s.next_billing_date);subs.set(id,{...s,status:'active',previous_billing_date:s.next_billing_date,next_billing_date:iso(addMonth(start,/y$/.test(s.product_id)?12:1))});const payment=`pay_${++n}`;payments.set(payment,{payment_id:payment,subscription_id:id,refund_status:null,created_at:iso(Math.max(start,at-60000)),disputes:[]});return payment;},
   set(id:string,patch:Partial<Sub>){subs.set(id,{...subs.get(id)!,...patch});},
+  /** The next read of subscription `id` answers what it says when asked (`asked` resolves then), but only on `release`. */
+  stall(id:string){let asked!:()=>void,release!:()=>void;const seen=new Promise<void>(r=>asked=r),gate=new Promise<void>(r=>release=r);stalls.set(id,{asked,gate});return {asked:seen,release};},
  };
  return mock;
 }

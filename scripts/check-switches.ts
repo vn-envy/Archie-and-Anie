@@ -18,7 +18,8 @@ import {edgeRoutes} from '../lib/architecture/render.ts';
  *  mocks; nothing leaves the machine.
  *  A value passes only when its assertion ran against the Worker. Rows for features that do not exist yet are
  *  not-applicable, with the reason; a value that needs the browser comes from the Chromium pass
- *  (scripts/check-switches-browser.mjs), run after the API checks unless --no-browser. Writes the table as JSON.
+ *  (scripts/check-switches-browser.mjs), run after the API checks unless --no-browser. Writes the table as JSON, and
+ *  exits 1 on a failure or on any value that did not run (outside --only), so a partial run never reads as a pass.
  *    npm run -s build && npm run -s check:switches [-- --jobs 3 --port 8831 --only <regex> --no-browser --out <dir> --shots <dir>] */
 const arg=(name:string,fallback:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const PORT=Number(arg('--port','8831')),JOBS=Math.max(1,Math.min(8,Number(arg('--jobs','3')))),ONLY=new RegExp(arg('--only','.'),'i'),OUT=arg('--out','.wrangler/check-switches');
@@ -96,11 +97,12 @@ for(const v of ['true','1','yes'])check(R4,`${v}: 0 Anthropic calls on every rou
  ok(text,'luna-typesafe');ok(picture,'luna-typesafe');assert.equal(picture.result.vision.model,'gpt-6-luna');assert.equal(repo.result.error,undefined);assert.match(repo.result.provider,/^luna-/);
  const other=[await me(w,p),await api(w,'/api/generate/result',{body:{requestId:crypto.randomUUID()},cookie:p.cookie})];
  assert.equal(w.count(A),0);assert.match(await logs(w,/ignored: FORCE_LUNA is set/),/ignored: FORCE_LUNA is set/);return `text (${text.result.provider}), image (vision ${picture.result.vision.model}), README import + draw (${repo.result.provider}), /api/me, /api/generate/result (${other.map(r=>r.status).join(',')}): ${calls(w)}`;});
+// The kill switches and the sales pause: each is a Worker secret, which a deploy keeps.
 check(R4,'survives a redeploy (config: deploy.mjs never writes it)',async()=>{const run=spawnSync(process.execPath,['scripts/deploy.mjs','production','--dry-run','--no-build'],{encoding:'utf8',env:clean()});
  const staged=JSON.parse(readFileSync('dist/server/wrangler.production.json','utf8')) as {vars:Record<string,string>;keep_vars?:boolean};rmSync('dist/server/wrangler.production.json',{force:true});
- for(const k of ['FORCE_LUNA','GENERATIONS_PAUSED'])assert.ok(!(k in staged.vars),`${k} is written by deploy`);
- for(const f of ['config/production.json','config/staging.json']){const c=JSON.parse(readFileSync(f,'utf8'));for(const k of ['FORCE_LUNA','GENERATIONS_PAUSED'])assert.ok(!(k in c.vars)&&!(k in (c.secrets??{})),`${f} names ${k}`);}
- return `deploy dry run (exit ${run.status}) writes ${Object.keys(staged.vars).length} vars, none of them FORCE_LUNA or GENERATIONS_PAUSED; keep_vars ${staged.keep_vars??'unset'}, so only a Worker secret survives (a dashboard plain var is replaced by wrangler deploy): an owner step`;});
+ const kept=['FORCE_LUNA','GENERATIONS_PAUSED','CHECKOUT_ENABLED'];for(const k of kept)assert.ok(!(k in staged.vars),`${k} is written by deploy`);
+ for(const f of ['config/production.json','config/staging.json']){const c=JSON.parse(readFileSync(f,'utf8'));for(const k of kept)assert.ok(!(k in c.vars)&&!(k in (c.secrets??{})),`${f} names ${k}`);}
+ return `deploy dry run (exit ${run.status}) writes ${Object.keys(staged.vars).length} vars, none of them ${kept.join(', ')}; keep_vars ${staged.keep_vars??'unset'}, so only a Worker secret survives (a dashboard plain var is replaced by wrangler deploy): an owner step`;});
 
 const R5=row('CLAUDE_CACHE_TTL');
 const ttl=async(l:Lane,vars:Record<string,string>,model='claude-haiku-5-5',tier?:'latte')=>{const w=await l.boot(vars);const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const first=await draw(w,p,{document:doc});const [b1]=l.bodies(),[u1]=l.usage();
@@ -165,11 +167,20 @@ check(R10,'TypeSafe unset: never called',async l=>{const w=await l.boot({},{mock
 
 const R11=row('Budget caps');
 // Every model answers at its maximum output: the picture read, an invalid extraction, its repair (or the rescue), then Luna.
-const worst=async(l:Lane,vars:Record<string,string>,tier?:'latte'|'affogato')=>{const w=await l.boot({...vars,TYPESAFE_API_KEY:'ts-matrix-key'},{mocks:{luna:b=>luna(b,{graphJson:withRegion,usage:{input_tokens:Math.ceil(JSON.stringify(b).length/3),output_tokens:b.max_output_tokens??32000}})}});
- const p=await person(w,{tier,account:!!tier});l.play([{text:seenOnImage,output:'max'},{text:invalidIr,output:'max'},{text:invalidIr,output:'max'}]);const d=await draw(w,p,{image});const [j]=await jobs(w,p.wallet);return {w,d,j,models:l.bodies().map(b=>`${b.model.replace('claude-','')}:${b.max_tokens}`)};};
+const worst=async(l:Lane,vars:Record<string,string>,tier?:'latte'|'affogato',body:Record<string,unknown>={image})=>{const w=await l.boot({...vars,TYPESAFE_API_KEY:'ts-matrix-key'},{mocks:{luna:b=>luna(b,{graphJson:withRegion,usage:{input_tokens:Math.ceil(JSON.stringify(b).length/3),output_tokens:b.max_output_tokens??32000}})}});
+ const p=await person(w,{tier,account:!!tier});l.play([...body.image?[{text:seenOnImage,output:'max'} as Scene]:[],{text:invalidIr,output:'max'},{text:invalidIr,output:'max'}]);const d=await draw(w,p,body);const [j]=await jobs(w,p.wallet);return {w,d,j,models:l.bodies().map(b=>`${b.model.replace('claude-','')}:${b.max_tokens}`)};};
 for(const [tier,cap] of [[undefined,.05],['latte',.08],['affogato',.08]] as const)check(R11,`${tier??'espresso'}: $${cap} a credit holds for the worst chain at maximum output`,async l=>{const {w,d,j,models}=await worst(l,rescue,tier);
  if(d.result.budget)assert.equal(d.result.budget.capUsd,cap);assert.ok(Number(j.cost_micros)>0);assert.ok(Number(j.cost_micros)<=cap*1e6,`spent ${j.cost_micros} micros against a ${cap*1e6} cap`);
  return `${models.join(' → ')} → Luna ${w.count(O)} (max output): cost_micros ${j.cost_micros} ≤ ${cap*1e6}; job ${j.status}${j.error?`/${j.error}`:''}`;});
+// A 60,000-character document: uncapped, the Sonnet rescue at its full 6,000 tokens takes a paid chain past $0.08, so the cap
+// must trim it (longer, and the rescue no longer fits at all and goes to Luna). Espresso's chain, Haiku and Luna only, stays
+// under $0.05 even uncapped: its 40,000 output tokens run out first.
+const longDoc=`${doc}\n${Array.from({length:1200},(_,i)=>`Step ${i}: the API service writes order ${i} to Postgres.`).join('\n')}`.slice(0,60000);
+for(const tier of ['latte','affogato'] as const)check(R11,`${tier}: a 60,000-character document, the cap trims the rescue and the chain stays within $0.08`,async l=>{const {w,j,models}=await worst(l,rescue,tier,{document:longDoc});
+ const [first,second]=l.usage(),r=l.bodies()[1];assert.equal(r?.model,'claude-sonnet-5-5','the rescue ran');const uncapped=listCost('claude-haiku-5-5',first)+listCost('claude-sonnet-5-5',{...second,output_tokens:6000});
+ assert.ok(uncapped>.08,`uncapped the chain would cost only $${uncapped.toFixed(4)}, so this proves nothing`);assert.ok(r.max_tokens<6000,`the rescue asked for ${r.max_tokens} tokens: the cap did not bind`);
+ assert.ok(Number(j.cost_micros)>0&&Number(j.cost_micros)<=80000,`spent ${j.cost_micros} micros against an 80000 cap`);
+ return `${models.join(' → ')} → Luna ${w.count(O)}: cost_micros ${j.cost_micros} ≤ 80000, where Haiku and an untrimmed rescue alone come to ${Math.round(uncapped*1e6)}; job ${j.status}${j.error?`/${j.error}`:''}`;});
 for(const [v,cap] of [['0.02',.02],['1',.05],['abc',.05]] as const)check(R11,`GENERATION_BUDGET_USD=${v}: cap ${cap} (it can only lower the plan's)`,async l=>{const w=await l.boot({...on,GENERATION_BUDGET_USD:v});const p=await person(w);l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(d.result.budget.capUsd,cap);return `budget.capUsd ${d.result.budget.capUsd}`;});
 
 const R12=row('GENERATIONS_PAUSED (kill switch)');
@@ -181,23 +192,32 @@ same(R12,'true: instant imports still draw (Chromium)','Browser pass (Chromium)'
 
 const R13=row('PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)');
 const sales=async(l:Lane,vars:Record<string,string>,clock=0,persist?:string,fresh=true,mock=dodoMock())=>({w:await l.boot({...dodoVars(mock),...vars},{clock,persist,fresh,mocks:{dodo:mock}}),mock});
+// How production pauses sales: plans stay in force (PAYMENTS_ENABLED=true, a config var), checkout closes.
+const salesPaused={PAYMENTS_ENABLED:'true',CHECKOUT_ENABLED:'false'};
+/** `n`+1 drawings at once on `tier`, with Luna slow enough that they overlap: exactly `n` draw, one is refused busy. */
+const atOnce=async(l:Lane,vars:Record<string,string>,tier:'latte'|'affogato'|undefined,n:number)=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock),...vars},{mocks:{dodo:mock,luna:slow(3000)}});const p=await person(w,{tier,account:!!tier,credits:9});
+ const all=await Promise.all(Array.from({length:n+1},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc})))),codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,n,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);
+ assert.equal((await me(w,p)).body.entitlements.parallel,n);return `${n+1} at once: ${codes.join(', ')}`;};
 check(R13,'CHECKOUT_ENABLED=true: a new checkout opens',async l=>{const {w,mock}=await sales(l,{CHECKOUT_ENABLED:'true'});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
  assert.equal(r.status,200,JSON.stringify(r.body));assert.match(r.body.url,/^https:\/\/test\.checkout\.dodopayments\.com\//);assert.equal(mock.calls.filter(c=>c.path==='/checkouts').length,1);assert.equal((await me(w,p)).body.checkout,true);return `checkout ${new URL(r.body.url).host}; /api/me checkout true`;});
 check(R13,'PAYMENTS_ENABLED=true (older name): sales open',async l=>{const {w}=await sales(l,{PAYMENTS_ENABLED:'true'});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});assert.equal(r.status,200);return 'checkout opens';});
 check(R13,'off (CHECKOUT_ENABLED and PAYMENTS_ENABLED false; SALES_OPEN set has no effect): no new checkout',async l=>{const {w,mock}=await sales(l,{CHECKOUT_ENABLED:'false',PAYMENTS_ENABLED:'false',SALES_OPEN:'true'});const p=await person(w,{account:true});const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
  assert.equal(r.status,503);assert.equal(mock.calls.length,0,'Dodo not called');assert.equal((await me(w,p)).body.checkout,false);return `POST /api/subscribe ${r.status} "${r.body.error}"; Dodo 0 calls; SALES_OPEN is not read (the switch is CHECKOUT_ENABLED)`;});
-check(R13,'off: webhooks, renewals, the portal and the return page keep working',async l=>{const dir=`${OUT}/state/sales-off`;rmSync(dir,{recursive:true,force:true});const mock=dodoMock(),vars={CHECKOUT_ENABLED:'false',PAYMENTS_ENABLED:'false'};
+for(const [name,vars,plans] of [['off',{CHECKOUT_ENABLED:'false',PAYMENTS_ENABLED:'false'},false],['paused (PAYMENTS_ENABLED=true, CHECKOUT_ENABLED=false)',salesPaused,true]] as const)check(R13,`${name}: webhooks, renewals, the portal and the return page keep working`,async l=>{const dir=`${OUT}/state/sales-${name.split(' ')[0]}`;rmSync(dir,{recursive:true,force:true});const mock=dodoMock();
  let {w}=await sales(l,vars,0,dir,true,mock);const p=await person(w,{account:true,credits:0});const t0=w.now(),{sub}=mock.pay({account:p.account!,product:'pdt_lm',at:t0});
- const h=await hook(w,'subscription.active',{subscription_id:sub});assert.equal(h.status,200,JSON.stringify(h.body));let m=(await me(w,p)).body;assert.deepEqual([m.plan,m.balance,m.checkout],['latte',40,false]);
+ const h=await hook(w,'subscription.active',{subscription_id:sub});assert.equal(h.status,200,JSON.stringify(h.body));let m=(await me(w,p)).body;assert.deepEqual([m.plan,m.balance,m.checkout,m.plans],['latte',40,false,plans]);
  const portal=await api(w,'/api/billing',{body:{},cookie:p.cookie});assert.equal(portal.status,200);assert.match(portal.body.url,/^https:\/\//);
  const sync=await api(w,'/api/billing/sync',{body:{subscription_id:sub},cookie:p.cookie});assert.deepEqual([sync.status,sync.body.plan],[200,'latte']);
  const clock=addMonths(t0,1)+DAY-t0;({w}=await sales(l,vars,clock,dir,false,mock));const pay=mock.renew(sub,w.now());const r=await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:pay});assert.equal(r.status,200);
- m=(await me(w,p)).body;assert.equal(m.plan,'latte');assert.equal(m.balance,80,'the renewed month was granted, with last month carried');return `webhook ${h.status}; plan latte (checkout false); portal ${portal.status}; return-page sync ${sync.status}; renewal webhook ${r.status} a month on: balance ${m.balance}`;});
-check(R13,'CHECKOUT_ENABLED=false with PAYMENTS_ENABLED=true: no checkout, every plan stays in force',async l=>{const {w,mock}=await sales(l,{PAYMENTS_ENABLED:'true',CHECKOUT_ENABLED:'false'});const e=await person(w,{account:true}),t=await person(w,{tier:'latte'});
+ m=(await me(w,p)).body;assert.equal(m.plan,'latte');assert.equal(m.balance,80,'the renewed month was granted, with last month carried');return `webhook ${h.status}; plan latte (checkout false, plans ${plans}); portal ${portal.status}; return-page sync ${sync.status}; renewal webhook ${r.status} a month on: balance ${m.balance}`;});
+check(R13,'CHECKOUT_ENABLED=false with PAYMENTS_ENABLED=true: no checkout, every plan stays in force',async l=>{const {w,mock}=await sales(l,salesPaused);const e=await person(w,{account:true}),t=await person(w,{tier:'latte'});
  const r=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:e.cookie});assert.equal(r.status,503);assert.equal(mock.calls.filter(c=>c.path==='/checkouts').length,0);
  const [me1,me2]=[(await me(w,e)).body,(await me(w,t)).body];assert.deepEqual([me1.plans,me1.checkout,me1.entitlements.edit,me2.plans,me2.checkout,me2.plan],[true,false,false,true,false,'latte']);
  const free=await draw(w,e,{document:doc},{token:''});refused(free,403,'challenge_required');const paid=await draw(w,t,{document:doc},{token:''});ok(paid,'luna-typesafe');
  return `subscribe ${r.status}; Espresso plans ${me1.plans}, checkout ${me1.checkout}, edit ${me1.entitlements.edit}; Espresso without a token ${free.status}, Latte without one ${paid.status} (${paid.result.provider})`;});
+for(const [tier,n] of [[undefined,1],['latte',3]] as const)check(R13,`paused (PAYMENTS_ENABLED=true, CHECKOUT_ENABLED=false): ${tier??'espresso'} still draws ${n} at once, the next is refused`,l=>atOnce(l,salesPaused,tier,n));
+same(R13,'the pause survives a redeploy (deploy.mjs never writes CHECKOUT_ENABLED; set it as a Worker secret)','FORCE_LUNA (kill switch)',/survives a redeploy/);
+same(R13,'paused: Espresso keeps the edit prompt and one tab, Latte edits, the account dialog says plans carry on (Chromium)','Browser pass (Chromium)',/sales paused/);
 check(R13,'PAYMENTS off: the studio is fully open (5 tabs)',async l=>{const w=await l.boot({},{mocks:{luna:slow(3000)}});const p=await person(w,{credits:9});const all=await Promise.all(Array.from({length:6},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc}))));
  const codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,5,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);assert.equal((await me(w,p)).body.checkout,false);return `6 at once on Espresso with sales off: ${codes.join(', ')}`;});
 
@@ -254,6 +274,18 @@ check(R15,'upgrade: change-plan with the quote, exactly one subscription after',
 check(R15,'duplicate: a second purchase is refused, a repeated webhook changes nothing',async l=>{const {first:w,mock}=await life(l,'duplicate');const {p,sub}=await subscribed(w,mock);const again=await api(w,'/api/subscribe',{body:{tier:'latte',interval:'month'},cookie:p.cookie});
  assert.equal(again.status,409);const id=`evt_${crypto.randomUUID()}`,h1=await hook(w,'subscription.active',{subscription_id:sub},{id}),h2=await hook(w,'subscription.active',{subscription_id:sub},{id});assert.deepEqual([h1.status,h2.status],[200,200]);
  const m=(await me(w,p)).body;assert.equal((await subRows(w,p.account!)).length,1);assert.equal(m.balance,40);assert.equal(mock.calls.filter(c=>c.path==='/checkouts').length,1);return `second checkout ${again.status} "${again.body.error}"; the same delivery twice: ${h1.status}, ${h2.status}; 1 subscription, ${m.balance} credits`;});
+// Out of order (PAY-15): two deliveries race, and the read that started first finishes last.
+check(R15,'out of order: an older read that finishes last changes nothing',async l=>{const {first:w,mock}=await life(l,'order');const {p,sub}=await subscribed(w,mock);
+ const stall=mock.stall(sub),early=hook(w,'subscription.active',{subscription_id:sub});await stall.asked;await sleep(50);// It read "active" and is held back.
+ mock.set(sub,{status:'cancelled'});const later=await hook(w,'subscription.cancelled',{subscription_id:sub});stall.release();const late=await early;assert.deepEqual([later.status,late.status],[200,200]);
+ const [s]=await subRows(w,p.account!);assert.equal(s.status,'cancelled','the older read finished last and overwrote the newer one');return `the cancelled read landed first, the active read that started before it finished last: stored ${s.status}`;});
+check(R15,'out of order: a month refunded before anyone opened it is never issued later',async l=>{const {first,mock,at}=await life(l,'refund-month');let w=first;const {p,sub}=await subscribed(w,mock),t0=w.now();
+ // The second month renews and is refunded in full with nobody visiting; the third renews and they come back.
+ w=await at(addMonths(t0,1)+DAY-t0);const pay=mock.renew(sub,w.now());assert.equal((await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:pay})).status,200);
+ mock.payments.get(pay)!.refund_status='full';const r=await hook(w,'refund.succeeded',{payment_id:pay});assert.equal(r.body.revoked,true,JSON.stringify(r.body));
+ w=await at(addMonths(t0,2)+DAY-t0);const next=mock.renew(sub,w.now());assert.equal((await hook(w,'payment.succeeded',{subscription_id:sub,payment_id:next})).status,200);
+ const m=(await me(w,p)).body,months=(await grants(w,p.wallet)).filter(g=>g.source==='subscription').map(g=>g.payment_id.split(':')[2]);
+ assert.ok(!months.includes('1'),`the refunded month was issued with the next one: months ${months.join(',')}, balance ${m.balance}`);assert.deepEqual([m.plan,m.balance],['latte',40]);return `month grants ${months.join(', ')} (the refunded month 1 never); balance ${m.balance}`;});
 check(R15,'a forged webhook is refused',async l=>{const {first:w,mock}=await life(l,'forged');const {sub}=mock.pay({account:'nobody',product:'pdt_lm'});const r=await hook(w,'subscription.active',{subscription_id:sub},{secret:`whsec_${Buffer.from(crypto.randomUUID()).toString('base64')}`});assert.equal(r.status,401);assert.match(await logs(w,/dodo_webhook_rejected/),/dodo_webhook_rejected/);return `401; dodo_webhook_rejected logged`;});
 
 const R16=row('Turnstile');
@@ -360,9 +392,7 @@ check(R22,'breaker: free monthly credits pause at $60, paid never wait',async l=
 check(R22,'breaker: founding credits pause at $100 on Espresso only',async l=>{const w=await l.boot();await w.db.prepare('INSERT INTO limits(key,count,expires) VALUES(?,100000000,?)').bind(`spend:founding:${month(w.now())}`,Math.floor(w.now()/1000)+86400).run();
  const e=await person(w,{source:'bonus',credits:10}),d=await draw(w,e,{document:doc});refused(d,503,'free_paused');assert.match(d.result.error,/90 days keep running/);
  const p=await person(w,{source:'bonus',credits:10,tier:'latte',grantExpires:w.now()+5*DAY});const ok2=await draw(w,p,{document:doc});ok(ok2,'luna-typesafe');const [j]=await jobs(w,p.wallet);assert.equal(j.grant_id,`bonus:${p.wallet}`);return `Espresso: 503 free_paused; Latte: drew from its founding grant`;});
-for(const [tier,n] of [[undefined,1],['latte',3],['affogato',5]] as const)check(R22,`tabs: ${tier??'espresso'} draws ${n} at once, the next is refused`,async l=>{const mock=dodoMock();const w=await l.boot({...dodoVars(mock),CHECKOUT_ENABLED:'true'},{mocks:{dodo:mock,luna:slow(3000)}});const p=await person(w,{tier,account:!!tier,credits:9});
- const all=await Promise.all(Array.from({length:n+1},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc})))),codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,n,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);
- assert.equal((await me(w,p)).body.entitlements.parallel,n);return `${n+1} at once: ${codes.join(', ')}`;});
+for(const [tier,n] of [[undefined,1],['latte',3],['affogato',5]] as const)check(R22,`tabs: ${tier??'espresso'} draws ${n} at once, the next is refused`,l=>atOnce(l,{CHECKOUT_ENABLED:'true'},tier,n));
 same(R22,'tabs: 5 when payments are not ready','PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)',/5 tabs/);
 same(R22,'tabs: the next tab locks with an upgrade prompt (Chromium)','Browser pass (Chromium)',/upgrade dialog/);
 check(R22,'editing: Espresso view-only, paid plans full',async l=>{const w=await l.boot();const r=await Promise.all([undefined,'latte','affogato'].map(async t=>(await me(w,await person(w,{tier:t as 'latte',account:true}))).body.entitlements.edit));assert.deepEqual(r,[false,true,true]);return `entitlements.edit ${r.join('/')} from /api/me`;});
@@ -400,7 +430,8 @@ check(X,'assertions: the credit is refunded on every failure path',async l=>{con
  for(const [name,vars,scenes,mocks,body,leave] of paths){const w=await l.boot(vars,{mocks});const p=await person(w);l.play(scenes);const before=await credits(w,p.wallet),d=await draw(w,p,body,{leave});const [j]=await jobs(w,p.wallet);
   assert.equal(j?.status,'failed',`${name}: ${JSON.stringify(d.result).slice(0,200)}`);assert.equal(await credits(w,p.wallet),before,`${name}: credit kept`);seen.push(`${name}: ${leave?'left':d.result.code} (${j.error})`);}
  return `credits unchanged on ${seen.join('; ')}`;});
-same(X,'assertions: the per-credit cap holds across attempts','Budget caps',/worst chain/);
+same(X,'assertions: the per-credit cap holds across attempts (the budget stops the chain)',X,/nothing is spent after a BudgetExceeded/);
+same(X,'assertions: the per-credit cap holds across attempts (a paid chain that would pass $0.08 is trimmed)','Budget caps',/60,000-character document/);
 check(X,'assertions: free credits once per account per month, across two identities',async l=>{const dir=`${OUT}/state/free-month`;rmSync(dir,{recursive:true,force:true});const at=(clock:number,fresh=false)=>l.boot(signin,{clock,persist:dir,fresh,mocks:{people}});
  let w=await at(0,true);const a=await oauth(w,'github','gh'),b=await oauth(w,'google','gg');const wallet=(await w.db.prepare("SELECT wallet_id FROM accounts WHERE github_id='4242' AND google_id IS NOT NULL").first<{wallet_id:string}>())?.wallet_id;assert.ok(wallet,'Google linked to the GitHub account');
  await Promise.all([a,b,a,b,a,b,a,b].map(x=>me(w,x)));let free=(await grants(w,wallet)).filter(g=>g.source==='free');assert.equal(free.length,1,'one grant for both identities and 8 racing reads');
@@ -438,18 +469,23 @@ await Promise.all(lanes.map(async l=>{for(;next<todo.length;){const c=todo[next+
 for(const l of lanes)l.claude.close();
 // The browser pass: its own Worker and Chromium, after the API checks.
 let browser:{name:string;result:Result;evidence:string}[]=[];
-if(!process.argv.includes('--no-browser')&&ONLY.test('Browser pass (Chromium)')){const run=spawnSync(process.execPath,['--import','tsx','scripts/check-switches-browser.mjs','--port',String(PORT+JOBS),'--out',OUT,...process.argv.includes('--shots')?['--shots',arg('--shots','')]:[]],{stdio:'inherit',env:clean()});
- try{browser=JSON.parse(readFileSync(`${OUT}/browser.json`,'utf8'));}catch{browser=[{name:'browser pass',result:'fail',evidence:`check-switches-browser exited ${run.status} without results`}];}}
+if(!process.argv.includes('--no-browser')&&ONLY.test('Browser pass (Chromium)')){rmSync(`${OUT}/browser.json`,{force:true});const run=spawnSync(process.execPath,['--import','tsx','scripts/check-switches-browser.mjs','--port',String(PORT+JOBS),'--out',OUT,...process.argv.includes('--shots')?['--shots',arg('--shots','')]:[]],{stdio:'inherit',env:clean()});
+ try{browser=JSON.parse(readFileSync(`${OUT}/browser.json`,'utf8'));}catch{browser=[];}
+ // A pass that stopped part-way (a Worker that did not boot, a crash) fails, whatever it wrote before it stopped.
+ if(run.status!==0&&!browser.some(b=>b.result==='fail'))browser.push({name:'browser pass',result:'fail',evidence:`check-switches-browser exited ${run.status??run.signal} after ${browser.length} checks`});}
 const BROWSER='Browser pass (Chromium)',ENGINES='Browser pass (WebKit, Firefox)';order.push(BROWSER,ENGINES);
 const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.map(c=>({row:c.row,value:c.value,result:c.result!,evidence:c.evidence!})),...browser.map(b=>({row:BROWSER,value:b.name,result:b.result,evidence:b.evidence}))];
 // The matrix asks for three engines; only Chromium is installed here, so the other two are reported, never claimed.
-table.push({row:ENGINES,value:'the browser checks in WebKit and Firefox',result:'not-run',evidence:'Not installed on this machine (only Chromium); run check:switches:browser where WebKit and Firefox are available.'});
+table.push({row:ENGINES,value:'the browser checks in WebKit and Firefox',result:'not-run',evidence:'Not run: only Chromium is installed on this machine, and check-switches-browser.mjs drives Chromium only (its network lockdown uses Chromium flags).'});
 for(const s of links){const from=table.filter(t=>t.row===s.from&&s.fromValue.test(t.value));table.push({row:s.row,value:s.value,result:!from.length?'not-run':from.some(t=>t.result==='fail')?'fail':from.every(t=>t.result==='pass')?'pass':'not-run',evidence:from.length?`as ${s.from}: ${from.map(t=>`${t.value} (${t.result})`).join('; ')}`.slice(0,600):`${s.from} did not run`});}
 for(const a of absent)table.push({row:a.row,value:a.values,result:'not-applicable',evidence:a.reason});
 const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='not-applicable')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});
 const build=readFileSync('dist/server/BUILD_ID','utf8').trim();
 writeFileSync(`${OUT}/matrix.json`,JSON.stringify({build,at:new Date().toISOString(),seconds:Math.round((Date.now()-started)/1000),rows},null,1));
 console.log('\n'+rows.map(r=>`${r.result.padEnd(14)} ${r.row}  (${r.values.filter(v=>v.result==='pass').length}/${r.values.length} values pass)`).join('\n'));
-const failed=table.filter(t=>t.result==='fail');
-console.log(`\n${failed.length?'FAIL':'PASS'}: ${table.filter(t=>t.result==='pass').length} values pass, ${failed.length} fail, ${table.filter(t=>t.result==='not-run').length} not run, ${table.filter(t=>t.result==='not-applicable').length} not applicable, across ${rows.length} rows, in ${Math.round((Date.now()-started)/1000)} s on build ${build}. Table: ${OUT}/matrix.json`);
-process.exit(failed.length||!existsSync(`${OUT}/matrix.json`)?1:0);
+// The gate passes only when every value ran: one that did not (--no-browser, a browser pass cut short, an engine not
+// installed) leaves it INCOMPLETE, which exits 1 like a failure. --only runs a part, so only its failures count.
+const failed=table.filter(t=>t.result==='fail'),missing=process.argv.includes('--only')?[]:table.filter(t=>t.result==='not-run');
+console.log(`\n${failed.length?'FAIL':missing.length?'INCOMPLETE':'PASS'}: ${table.filter(t=>t.result==='pass').length} values pass, ${failed.length} fail, ${table.filter(t=>t.result==='not-run').length} not run, ${table.filter(t=>t.result==='not-applicable').length} not applicable, across ${rows.length} rows, in ${Math.round((Date.now()-started)/1000)} s on build ${build}. Table: ${OUT}/matrix.json`);
+if(missing.length)console.log(`Not run: ${missing.map(t=>`${t.row} | ${t.value}`).join('; ')}`);
+process.exit(failed.length||missing.length||!existsSync(`${OUT}/matrix.json`)?1:0);

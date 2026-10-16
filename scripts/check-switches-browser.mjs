@@ -121,6 +121,24 @@ try{
   assert.deepEqual([paused.status,paused.body.code],[503,'paused']);const models=B.count('api.anthropic.com')+B.count('api.openai.com');assert.equal(models,0,'the Worker called a model');
   return `components drawn: ${seen.join(', ')}; /api/generate requests ${calls}; model calls ${models}; a direct POST answers ${paused.status} ${paused.body.code}`;});
  await dispose();
+ // --- Worker C: sales paused as production pauses them: plans in force (PAYMENTS_ENABLED=true), checkout closed. ----
+ const closed=dodoMock();w=await boot({port:PORT,claude,vars:{...on,...dodoVars(closed),PAYMENTS_ENABLED:'true',CHECKOUT_ENABLED:'false'},mocks:{dodo:closed}});const C=w;
+ await step('sales paused: Espresso keeps the edit prompt and one tab, Latte edits, the account dialog says plans carry on',async()=>{const seen=[];
+  for(const tier of [undefined,'latte']){const who=await person(C,{tier,account:true,credits:0});const ctx=await context(C);await cookie(ctx,who.token);const {p,errors}=await studio(C,ctx);
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
+   await p.locator('[data-tour="edit"]').click();await p.waitForTimeout(1200);const prompt=await p.locator('.upg').isVisible().catch(()=>false),pressed=await p.locator('[data-tour="edit"]').getAttribute('aria-pressed'),note=prompt?(await p.locator('.upg').innerText()).replace(/\s+/g,' '):'';
+   if(prompt){await shot(p,'paused-espresso-edit-1440');await p.keyboard.press('Escape');await p.locator('.upg').waitFor({state:'hidden',timeout:5000});}
+   const count=await p.locator('.studio-tab-count').innerText();await p.getByRole('button',{name:'New diagram tab'}).click();await p.waitForTimeout(600);const open=await p.locator('.studio-tab').count(),told=await p.locator('.toast').innerText().catch(()=>'');
+   if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');assert.deepEqual([count,open],['1/3',2],'Latte: 3 tabs, a second one opens');}
+   else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true','Espresso: the canvas stays view-only');assert.match(note,/New plans and upgrades are paused for now/,`the prompt says: ${note.slice(0,200)}`);
+    assert.deepEqual([count,open],['1/1',1],'Espresso: one tab, and no second one opens');assert.match(told,/1 tab is the most at once/,`the note: ${told}`);}
+   assert.deepEqual(errors,[]);await ctx.close();
+   const home=await context(C);await cookie(home,who.token);const q=await home.newPage();last=q;await q.goto(`${C.origin}/`);const text=(await (await wallet(q)).innerText()).replace(/\s+/g,' ');
+   assert.ok(text.includes('New plans and upgrades are paused for now. Every plan and its credits carry on as usual.'),`${tier??'espresso'} account dialog: ${text.slice(0,240)}`);if(!tier)await shot(q,'paused-account-dialog-1440');await home.close();
+   seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt (paused copy), canvas unchanged':'edit mode'}, tabs ${count} with ${open} open after New tab`);}
+  return `${seen.join('; ')}; the account dialog says plans carry on`;});
+ await dispose();
+}catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  browser | stopped part-way\n      ${e instanceof Error?e.message:e}`);
 }finally{await dispose();await browser.close();claude.close();
  // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.
  results.push({name:'no request left this machine',result:outside.length?'fail':'pass',evidence:outside.length?`the Worker called unmocked hosts: ${[...new Set(outside)].join('; ')}`.slice(0,600):`the Worker reached only its mocks; the page's outside requests were stubbed (Turnstile script, OAuth consent) or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`.slice(0,400):' (none)'}`});
