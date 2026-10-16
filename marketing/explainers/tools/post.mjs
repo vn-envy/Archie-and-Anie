@@ -74,7 +74,11 @@ export function writePost(run, o = {}) {
     PL = { ...P, hook: tp.hook?.text || P.hook, lines: tp.lines ? tp.lines.map(l => l.text) : P.lines, youtubeTitle: tp.youtubeTitle?.text || P.youtubeTitle, youtubeTitleAlt: tp.youtubeTitle?.text ? null : P.youtubeTitleAlt,
       disclaimer: both('disclaimer'), disclaimerShort: both('disclaimerShort'), pinned: both('pinned'),
       notes: [...(P.notes || []), ...(tp.notes || []).map(n => (typeof n === 'string' ? n : n.en))] };
-    for (const k of ['hook', 'disclaimer', 'disclaimerShort', 'pinned']) if (P[k] && !tp[k]?.text) problems.push(`${meta.lang}: the translation's post has no ${k} (topic.json post.${k} is set): add it to voice/${meta.lang}/translation.json post.${k}`);
+    for (const k of ['hook', 'disclaimer', 'disclaimerShort', 'pinned']) {
+      if (P[k] && !tp[k]?.text) problems.push(`${meta.lang}: the translation's post has no ${k} (topic.json post.${k} is set): add it to voice/${meta.lang}/translation.json post.${k}`);
+      else if (P[k] && tp[k].en !== P[k]) problems.push(`${meta.lang}: post.${k} was translated from an older English text (topic.json changed): translate it again`);
+    }
+    (tp.lines || []).forEach((l, i) => { if ((P.lines || [])[i] !== undefined && l.en !== P.lines[i]) problems.push(`${meta.lang}: post line ${i + 1} was translated from an older English text (topic.json changed): translate it again`); });
     if ((P.lines || []).length && (tp.lines || []).length !== (P.lines || []).length) problems.push(`${meta.lang}: the translation's post has ${(tp.lines || []).length} line(s), topic.json post has ${(P.lines || []).length}`);
     const st = approvalState(meta.slug, meta.lang);
     langNote = meta.dry ? `**DRY RUN: the narration is MOCK audio from the local mock Sarvam server, for timing and layout only. Never publish these files.**` : st.ok ? `${LANGS[meta.lang].name} narration approved by ${st.A.by} on ${st.A.on}.` : `**NOT APPROVED: the ${LANGS[meta.lang].name} text is not signed off (${st.why}). Do not publish.**`;

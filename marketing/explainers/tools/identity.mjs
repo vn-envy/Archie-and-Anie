@@ -1,4 +1,4 @@
-// node tools/identity.mjs dump --out <file.json> [--slugs a,b] [--cuts long,short,x] [--every 1] [--workers 4]
+// node tools/identity.mjs dump --out <file.json> [--slugs a,b] [--cuts long,short,x] [--palettes colour-light,mono-dark] [--every 1] [--workers 4]
 // node tools/identity.mjs compare <before.json> <after.json>
 // The proof that the voice step changes NOTHING when voice is off: for each topic and cut (English, no voice), the
 // sha256 of the timeline (window.timeline(): every time, text event, cue and the music plan), and of the SVG source of
@@ -17,15 +17,16 @@ async function dump(o) {
   const slugs = o.slugs ? String(o.slugs).split(',') : allTopics().map(t => t.slug);
   const cuts = o.cuts ? String(o.cuts).split(',') : ['long', 'short', 'x'];
   const every = Number(o.every || 1), W = Number(o.workers || 4), out = { every, topics: {} };
+  const palettes = o.palettes ? String(o.palettes).split(',') : ['colour-light'];
   for (const slug of slugs) {
     await buildScene(slug);
     const b = await chromium();
     try {
       out.topics[slug] = {};
-      for (const cut of cuts) {
-        const pages = [];
+      for (const pal of palettes) for (const cut of cuts) {
+        const pages = [], key = pal === 'colour-light' ? cut : `${cut}@${pal}`;
         let info = null;
-        for (let i = 0; i < W; i++) { const [p, inf] = await openPage(b, slug, cut, 'colour-light'); pages.push(p); info = info || inf; }
+        for (let i = 0; i < W; i++) { const [p, inf] = await openPage(b, slug, cut, pal); pages.push(p); info = info || inf; }
         const tl = JSON.stringify(info), N = Math.round(info.duration * 30), frames = new Array(Math.ceil(N / every)), regs = {};
         let next = 0;
         await Promise.all(pages.map(async p => {
@@ -38,8 +39,8 @@ async function dump(o) {
           }
         }));
         for (const p of pages) await p.close();
-        out.topics[slug][cut] = { duration: info.duration, timeline: sha(tl), timelineBytes: tl.length, frames: frames.length, framesSha: sha(frames.join('')), frameList: frames, regs };
-        log(`  ${slug} ${cut}: ${info.duration.toFixed(2)} s, timeline ${sha(tl).slice(0, 16)}, ${frames.length} frames ${sha(frames.join('')).slice(0, 16)}`);
+        out.topics[slug][key] = { duration: info.duration, timeline: sha(tl), timelineBytes: tl.length, frames: frames.length, framesSha: sha(frames.join('')), frameList: frames, regs };
+        log(`  ${slug} ${key}: ${info.duration.toFixed(2)} s, timeline ${sha(tl).slice(0, 16)}, ${frames.length} frames ${sha(frames.join('')).slice(0, 16)}`);
       }
     } finally { await b.close(); }
   }
