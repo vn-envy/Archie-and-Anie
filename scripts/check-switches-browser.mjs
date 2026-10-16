@@ -92,6 +92,17 @@ try{
    if(tier){assert.equal(prompt,false,'Latte: no upgrade prompt');assert.equal(pressed,'true','Latte: the canvas is in edit mode');}else{assert.equal(prompt,true,'Espresso: editing opens the upgrade prompt');assert.notEqual(pressed,'true');await shot(p,'editing-espresso-locked-1440');}
    assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'}: ${prompt?'upgrade prompt, canvas unchanged':'edit mode'}`);await ctx.close();}
   return seen.join('; ');});
+ await step('projects and Customize: Espresso gets the upgrade prompt, Latte opens Customize and a blank canvas',async()=>{const seen=[];
+  for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
+   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
+   // Whether the upgrade prompt opened; it is closed again before the next gate.
+   const prompted=async name=>{await p.waitForTimeout(1200);const shown=await p.locator('.upg').isVisible().catch(()=>false);if(shown){if(!tier)await shot(p,name);await p.keyboard.press('Escape');await p.locator('.upg').waitFor({state:'hidden',timeout:5000});}return shown;};
+   await p.getByRole('button',{name:'Customize',exact:true}).click();const customize=await prompted('customize-espresso-locked-1440'),settings=await p.locator('#editor-properties').isVisible();
+   await p.getByRole('button',{name:'Project menu',exact:true}).click();await p.getByRole('menuitem',{name:/New blank canvas/}).click();const blank=await prompted('project-espresso-locked-1440'),left=await nodes(p);
+   if(tier){assert.deepEqual([customize,settings],[false,true],'Latte: Customize opens the settings, no upgrade prompt');assert.deepEqual([blank,left],[false,0],'Latte: New blank canvas empties the canvas');}
+   else{assert.deepEqual([customize,settings],[true,false],'Espresso: Customize opens the upgrade prompt and no settings');assert.equal(blank,true,'Espresso: New blank canvas opens the upgrade prompt');assert.ok(left>=5,`Espresso: the canvas kept ${left} components`);}
+   assert.deepEqual(errors,[]);seen.push(`${tier??'espresso'}: Customize ${customize?'upgrade prompt':settings?'settings open':'nothing'}, New blank canvas ${blank?'upgrade prompt':'blank'} (${left} components left)`);await ctx.close();}
+  return seen.join('; ');});
  await step('badge: an Espresso SVG download carries it, a Latte one does not',async()=>{const seen=[];
   for(const tier of [undefined,'latte']){const who=await person(A,{tier,account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
    await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.waitForTimeout(500);
