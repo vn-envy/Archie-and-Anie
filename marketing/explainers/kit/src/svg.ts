@@ -1,7 +1,8 @@
 /* Raw SVG helpers and the house emitter. em() places shapes at the camera, emits them with isogen's emit() in the
  * palette's token map for a role and state, then applies the calibrated stroke multiplier SW = 1.3 (grammar 4).
- * The frame registry (REG) collects every text box and every declared moving region, so qa.mjs can check safe areas,
- * overlaps and contrast on the exact frame that was drawn. */
+ * The frame registry (REG) collects every text box, every declared moving region (and which of them is a beat's
+ * action), every leader line and every keep-clear box (a force arrow's head), so qa.mjs can check safe areas, overlaps,
+ * contrast, leaders across text, text over marks and labels arriving mid-action on the exact frame that was drawn. */
 import { Shape, isoEmit } from './iso';
 import { Cam, place } from './cam';
 import { ramp, Role, State, Tokens } from './palette';
@@ -81,11 +82,15 @@ export const resetIds = () => { IDN = 0; };
  * long it stayed and when it appeared), the text it says, its size, its colour and the colour behind it (the plate it
  * sits on, or the page). A text under an opaque card (REG.vis < .5) is not visible and is not registered. */
 export type TextBox = { id: string; kind: string; text: string; x: number; y: number; w: number; h: number; size: number; fg: string; bg: string; op: number };
-export type Region = { kind: string; x: number; y: number; w: number; h: number };
+/** a screen region: `action` marks the region of a beat's ACTION (the subject itself moving: a car driving, hopping,
+ *  rolling), as opposed to a running phenomenon (a spinning fan, a beam): QA wants no new label while an action runs */
+export type Region = { kind: string; x: number; y: number; w: number; h: number; action?: boolean };
 /** a phenomenon mark that carries meaning (a live beam, a footprint ring, current): its colour, the colour it is drawn
  *  on and its opacity; QA wants 3:1 between the two after the opacity (WCAG 1.4.11, non-text contrast) */
 export type Mark = { id: string; kind: string; fg: string; bg: string; op: number };
-export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1 };
+/** a leader line (a caption's or a label's hairline), owned by the text it leads to: QA wants it across no other text */
+export type Leader = { id: string; x0: number; y0: number; x1: number; y1: number };
+export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], leaders: [] as Leader[], keep: [] as Region[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1 };
 export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
   const op = b.op * REG.vis;
   if (REG.suppress || op < .5) return;
@@ -103,8 +108,18 @@ export function regMark(m: Mark) {
   REG.marks.push({ ...m, op: +op.toFixed(2) });
 }
 /** declare a screen region where something moves this frame (rotor disc, live beam): captions must stay off it */
-export function regMoving(kind: string, x0: number, y0: number, x1: number, y1: number) { if (!REG.suppress) REG.moving.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }); }
-export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; }
+export function regMoving(kind: string, x0: number, y0: number, x1: number, y1: number, action = false) { if (!REG.suppress) REG.moving.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), ...(action ? { action: true } : {}) }); }
+/** register a leader line from a to b, owned by the text `id` it leads to (only while it is visible: op >= .5) */
+export function regLeader(id: string, a: number[], b: number[], op = 1) {
+  if (REG.suppress || op * REG.vis < .5) return;
+  REG.leaders.push({ id, x0: a[0], y0: a[1], x1: b[0], y1: b[1] });
+}
+/** register a screen box that no text may cover (a force arrow's head, the tip of a meaning-carrying mark) */
+export function regKeep(kind: string, x0: number, y0: number, x1: number, y1: number, op = 1) {
+  if (REG.suppress || op * REG.vis < .5) return;
+  REG.keep.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
+}
+export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.leaders = []; REG.keep = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; }
 /** draw something without registering its text (e.g. the shrinking inner world of a dive) */
 export function quiet<T>(fn: () => T): T { REG.suppress++; try { return fn(); } finally { REG.suppress--; } }
 /** draw something under a card of opacity a: its texts count as visible only while 1 - a >= .5 */

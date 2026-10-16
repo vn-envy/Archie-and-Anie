@@ -156,7 +156,9 @@ whose page (kit + topic) and timeline did not change.
    (3:1), text size, black or empty frames, dimensions and format, lengths, chapters, reading time from fully typed,
    each beat's reading load, label spacing, the 0.6 s gap, the camera at rest at every text, big moves slow, the long
    cut slower than the short, frozen stretches over 6 s, loudness -14 LUFS, the bed (no drone below 120 Hz, a level
-   that moves), no URL on screen. Fix and re-make until it is green (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
+   that moves), no URL on screen, no leader line through another text, no text over a force arrow's head (`K.keepClear`),
+   no label arriving during the beat's action or the second before it (`K.action`). Fix and re-make until it is green
+   (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
 2. **Look** at both contact sheets (`<slug>-youtube-16x9-sheet.jpg`, `<slug>-vertical-9x16-sheet.jpg`) and at least
    **six full-size frames per aspect** (`out/<date>-<slug>/<cut>/stills/`), including mid-chapter frames. Ask: is the
    subject clear, is the caption beside (not on) it, is every label legible on a phone (9:16) and on a TV (16:9), does
@@ -186,6 +188,9 @@ whose page (kit + topic) and timeline did not change.
      without Premium can post 2:20 of video: if the vertical cut is longer, post the X trim (`<slug>-x-9x16.mp4`, made
      automatically from `xDrop`); with no trim, post a link-free teaser (the first beat or two as an excerpt the
      founder can clip), and say so.
+   - `post.md` ends with **Notes for the poster: NEVER PASTE anything below this line** (which file goes on X, the
+     topic's notes and its never-use words): copy only the channel sections above it.
+   - YouTube chapters are rounded UP to the next whole second, so a click lands on the chapter card.
    - Never claim product features beyond what the video shows. **Never a URL**, a web address or a handle: sources
      are named by publisher and title; `post.mjs` fails on anything that looks like a domain (science.nasa.gov,
      esa.int, youtu.be/…) or an @handle, and QA fails on one on screen. No brands.

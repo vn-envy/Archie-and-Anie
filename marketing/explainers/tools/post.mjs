@@ -25,7 +25,9 @@ export const DISCLOSE = 'Narration: AI voice (Sarvam Bulbul)';
 export const AI_LABEL_NOTE = `AI voice: the narration is a synthetic voice (Sarvam Bulbul), and every channel's copy says so ("${DISCLOSE}"). The English cut's "no AI label needed" does not hold for it. Before the first narrated post, the founder decides the platform labels (YouTube's altered or synthetic content setting, TikTok's AI-generated content label) and whether India's IT Rules 3(3) want an on-screen label (counsel's answer, the voice design's owner action 8); until then, turn the platform labels on.`;
 export const X_CHARS = 280;
 const ts = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : c.at)} ${c.title}`).join('\n') + '\n'; }
+/** YouTube chapters: whole seconds, each ROUNDED UP to the next second after the chapter starts, so a click lands on its
+ *  chapter card (a chapter starting at 131.95 s is 2:12, not 2:11, which would land in the last second of the last beat) */
+export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : Math.ceil(c.at - 1e-3))} ${c.title}`).join('\n') + '\n'; }
 const sha = s => crypto.createHash('sha1').update(s).digest('hex');
 /** the publishers of the sources (the part of each title before its first comma or colon), for the short X line */
 const publishers = sources => [...new Set(sources.map(s => String(s.title).split(/[,:(]/)[0].trim()))];
@@ -105,7 +107,9 @@ export function writePost(run, o = {}) {
   const disLines = dis ? [...String(dis).split('\n'), ''] : [];
   const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, ...disclose, '', ...disLines, SIGN, extra ? '\n' + extra : ''].join('\n');
   const xName = short ? `${fileBase({ ...short, slug: meta.slug }, 'x')}.mp4` : `${meta.slug}-${CUTS.x.file}.mp4`;
-  const xNote = overX ? `(the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${xName} here)` : `(${short ? ts(short.duration) : '-'} fits X's 2:20 limit)`;
+  // which file goes on X is a note for the poster, never part of the post: it goes in the never-paste notes below
+  const xNote = overX ? `X: the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${xName} there.` : `X: the vertical cut (${short ? ts(short.duration) : '-'}) fits X's 2:20 limit; post it as it is.`;
+  const notes = [xNote, ...(P.notes || [])];
   const pinned = dis || P.pinned ? ['**Pinned comment (suggested):**', '', ...String(P.pinned || dis).split('\n'), ''] : [];
   const youtube = long || !voiced;
   const md = [`# ${topic.topic} · ${meta.date}${voiced ? ` · ${LANGS[meta.lang].name} narration` : ''}`, '', ...(langNote ? [langNote, ''] : []),
@@ -114,9 +118,9 @@ export function writePost(run, o = {}) {
       'Chapters:', chapters.trim(), '', srcLine, ...disclose, '', ...disLines, SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, '', ...pinned] : []),
     `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '', ...(youtube ? [] : pinned.length ? [pinned[0].replace(':**', ', YouTube Shorts:**'), ...pinned.slice(1)] : []),
     vertical('YouTube Shorts'), vertical('Instagram Reels'), vertical('TikTok'),
-    `### X\n\n${xPost(P, topic.sources, voiced ? [DISCLOSE] : [])}\n\n${xNote}\n`,
+    `### X\n\n${xPost(P, topic.sources, voiced ? [DISCLOSE] : [])}\n`,
     vertical('LinkedIn'), '',
-    ...(P.notes && P.notes.length ? ['## Notes for posting (not copy)', '', ...P.notes.map(n => `- ${n}`), ''] : [])].join('\n');
+    '## Notes for the poster: NEVER PASTE anything below this line', '', ...notes.map(n => `- ${n}`), ''].join('\n');
   P = P0;
   problems.push(...checkPostMd(md, { voiced }));
   fs.writeFileSync(file, md); fs.writeFileSync(stampF, sha(md) + '\n');

@@ -35,13 +35,17 @@ calls `K.mount(world, {long, short})`. The page contract (like the reels engine)
 ```ts
 import * as K from '../../kit/src';
 const world: K.World = {
-  slug: 'my-topic', title: 'How a heat pump moves *heat*', number: '03',
+  slug: 'my-topic', title: 'How a heat pump moves *heat*',     // number: '07' only if the founder numbers the series
   beats: { site: {...}, compress: {...}, ..., hold: {...} },   // 'hold' = the captionless final hold
   draw: (view, t) => svg,            // paint view.level at view.cam with view.ws (all levels of the world)
   setup: T => { ... },               // optional: integrators / keyframes keyed to this cut's beats (T.beats)
 };
 export default world;
 ```
+
+`number` is optional: the title card's eyebrow then reads `HOW IT WORKS · NN`. Leave it out (`HOW IT WORKS`) unless the
+founder numbers the published series: the examples' 01 and 02 are never published, so a daily topic that copies a
+number makes viewers look for episodes that do not exist.
 
 - **Geometry** is authored in metres in world (u, v, w) and emitted with `K.em(shapes, cam, role, state)`. Roles:
   `structure`, `ground`, `water`, `air`, `power`, `signal`; states `normal`, `lit`. **Never write a hex colour in a
@@ -57,7 +61,11 @@ export default world;
 - **Phenomena** (`kit/src/phen.ts`), one drawing per invisible thing: `stream` (air/fluid comets), `arcArrow`
   (rotation sense), `current` (dashed, source → load), `conductor`, `fieldLoop`, `waveArcs` + `cone` (directed radio
   beam), `rings` (broadcast), `rays` (light), `heat`, `particles`, `force`, `pulse`, and `moving(kind, cam, pts)` to
-  declare a moving region (QA keeps captions off it). Each live drawing registers a **mark** with the colour it is
+  declare a moving region (QA keeps captions off it), and `action(kind, cam, pts)` for the beat's ACTION (the subject
+  itself moving: a vehicle driving, hopping, rolling): QA wants no label, plate or note to arrive while it runs or in
+  the second before it starts, so show the plates first and let the action play (claim chips and tags are exempt).
+  `keepClear(kind, screenPts)` marks a box no text may cover: register every force arrow's head with it. Each live
+  drawing registers a **mark** with the colour it is
   drawn on (`on:`, default the page); QA wants 3:1 in every palette (WCAG 1.4.11). Over a body (a planet, a cable's
   fill) pass `on:` and the kit picks a role colour that keeps 3:1 (`K.markOn(role, on)`); for your own drawings call
   `K.mark(kind, colour, op, on)`.
@@ -73,6 +81,7 @@ gearbox: {
   short: 'A gearbox trades force for speed: the output spins about 100 times faster.',   // the short cut's words
   shot: () => K.A(cam16x9, cam9x16),                  // the camera, per aspect (K.FR.vertical inside shot() also works)
   enter: { dive: { src, r1: 42, m: 6, c0: [.72, .44] } },   // optional: 'glide' (default) | {dive} | {surface}
+  holdCam: true,                                      // optional: stay on the previous beat's last camera (no move)
   reveal: 1.0,                                        // optional: seconds of reveal (bubble, cut, explode) + a breath
   items: [{ id: 'g97', text: 'GEARBOX 1 : 97', at: 1.4 }],  // labels / chips / notes, scheduled by the kit
   hand: { text: '11.75 → 1 140 rpm' },               // optional: the quantity handed to the next beat
@@ -88,7 +97,12 @@ The **Clock** `b` gives every time the kit computed: `b.a`, `b.moveEnd`, `b.sett
 before an item), its name appears with the item.
 
 Draw items with the Clock-aware helpers so the words on screen are the words that were timed:
-`K.label(b, id, t, from, to)`, `K.tagItem`, `K.qtyItem`, `K.noteItem`, `K.dimItem`. The caption is drawn by the kit
+`K.label(b, id, t, from, to)`, `K.tagItem`, `K.qtyItem`, `K.noteItem`, `K.dimItem`. A label's hairline (and the
+caption's leader) is registered with its owner: QA fails a leader that runs through any other text, so stack plates in
+the screen order of their parts, and where a lower plate's leader would have to cross the plates above it (a stack under
+the subject on a phone), use a list of plates with the parts lit instead. `K.label` upper-cases its plate: for a unit
+(kg, psi) draw `K.hair(from, to, op, id)` and a `K.qtyItem`, which keeps the case. `holdCam` on a closing beat (a notice,
+the final hold) keeps the last picture instead of gliding back to a wide shot: it saves the move and the settle. The caption is drawn by the kit
 from `view.cap`: in 16:9 `{anchor, side: 'right' | 'left' | 'up' | 'down', gap | x | y, shift}`, in 9:16 a band
 `{anchor, band: 'top' | 'bottom'}` (`K.A(h, v)` picks per aspect; it evaluates both arguments, so never pass it two
 drawing calls: use `K.FR.vertical ? draw1() : draw2()` for those). The hand-off payload is drawn by the kit on
@@ -146,6 +160,8 @@ Each cut has a pace profile; the long cut is the slower one (the founder's reque
 - the camera moves (eased in-out) and settles before any text appears; the micro push starts only after the
   beat's last caption-phase text and ends before the reading does; under the title card the world drifts in slowly;
 - a beat starts only after the previous caption, its hand-off and a breath are over;
+- one new thing at a time: a label, plate or note never arrives while the beat's declared action runs, or in the second
+  before it starts (`K.action`); read first, then watch;
 - QA checks the long cut against the short: seconds per caption character at least 1.15x (`long-slower`).
 
 ## Text, sizes and safe areas (`kit/src/frame.ts`)

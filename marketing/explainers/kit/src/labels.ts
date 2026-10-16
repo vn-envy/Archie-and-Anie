@@ -11,7 +11,7 @@ import { FR } from './frame';
 import { clamp } from './ease';
 import { page, textOn, accent } from './palette';
 import { FONT, monoText, monoWidth, esc, measure } from './text';
-import { f1, pt, path, regText, unit2, opAttr } from './svg';
+import { f1, pt, path, regText, regLeader, unit2, opAttr } from './svg';
 import { Cam, scr } from './cam';
 import { V3, add } from './iso';
 import type { Clock } from './timeline';
@@ -68,10 +68,12 @@ export const tag = (x: number, y: number, text: string, acc: string, op: number,
 /** part label on a payload-style plate (mono 11 x TS uppercase) */
 export const plateLabel = (x: number, y: number, text: string, acc: string, op: number, anchor: 'start' | 'middle' | 'end' = 'middle', id?: string) =>
   chip(x, y, text.toUpperCase(), acc, { anchor, op, size: 11 * FR.TS, ls: 11 * FR.TS * .08, rimOp: .45, rimW: FR.TS, h: 22 * FR.TS, padX: 9 * FR.TS, kind: 'label', id });
-/** a hairline from a part to a label point, with a port dot on the part */
-export function hair(from: number[], to: number[], op: number) {
+/** a hairline from a part to a label point, with a port dot on the part; `id` is the text it leads to (QA checks the
+ *  line crosses no other text) */
+export function hair(from: number[], to: number[], op: number, id?: string) {
   if (op <= .003) return '';
   const m = page().muted;
+  if (id) regLeader(id, from, to, op);
   return `<g${opAttr(op)}><path d="M${pt(from)}L${pt(to)}" stroke="${m}" stroke-width="${f1(1.2 * FR.U)}"/><circle cx="${f1(from[0])}" cy="${f1(from[1])}" r="${f1(3 * FR.U)}" fill="${m}"/></g>`;
 }
 /** a part label at the end of a straight hairline from its part (horizontal or vertical leaders read best) */
@@ -80,7 +82,7 @@ export function partLabel(from: number[], to: number[], text: string, acc: strin
   const an = anchor || (Math.abs(to[0] - from[0]) < 2 ? 'middle' : to[0] >= from[0] ? 'start' : 'end');
   const h = 22 * FR.TS;
   const end = an === 'middle' ? [to[0], to[1] + (to[1] < from[1] ? h / 2 : -h / 2)] : [to[0] + (an === 'start' ? -2 : 2), to[1]];
-  return hair(from, end, op) + plateLabel(to[0], to[1], text, acc, op, an, id);
+  return hair(from, end, op, id || `label:${text.toUpperCase()}`) + plateLabel(to[0], to[1], text, acc, op, an, id);
 }
 /** a quantity plate (already decoded, no status mark, case kept) */
 export const qty = (x: number, y: number, text: string, acc: string, o: { op?: number; anchor?: 'start' | 'middle' | 'end'; id?: string } = {}) =>
