@@ -1,5 +1,7 @@
 # Agents and the design language: distribution at near-zero cost
 
+> Question 1 (agent access) is superseded by [agents-mcp-2026-10-15.md](agents-mcp-2026-10-15.md), which keeps this order (skill, then a local package, then a remote MCP), dates it against the build plan and adds pay-as-you-go credit refills. Question 2 (the component registry) still stands.
+
 29 September 2026. This covers two questions: how people's own agents can use Archie & Anie without us paying for it, and whether we should ship our design language as a shadcn-style component registry. It is research only. Nothing here is built, and no paid API was called.
 
 ## Summary
