@@ -275,8 +275,15 @@ export async function layoutQA(page, info, times, name, into) {
 export function framesQA(dir, info, cut) {
   const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) frames`);
   const F = readJSON(path.join(dir, 'frames.json')), fps = F.fps, acc = {};
-  const runs = new Map(), open = new Map(), evText = new Map(info.events.map(e => [e.id, e.text])), evById = new Map(info.events.map(e => [e.id, e]));
-  const P = info.pace || FLOOR, need = r => { const e = evById.get(r.id); return e ? needOf(e, info) : readTime(r.text, P); };
+  const runs = new Map(), open = new Map(), evById = new Map();
+  info.events.forEach(e => (evById.get(e.id) || evById.set(e.id, []).get(e.id)).push(e));
+  // an id can recur (every beat's claim chip is 'chip'): a run is held to ITS event, the one with its text that was
+  // scheduled when it appeared, never to the last event of that id
+  const P = info.pace || FLOOR, need = r => {
+    const t = r.a / fps, es = evById.get(r.id) || [], same = es.filter(e => e.text === r.text), pool = same.length ? same : es;
+    const e = pool.find(x => t >= x.at - .5 && t <= x.until + .5) || pool[0];
+    return e ? needOf(e, info) : readTime(r.text, P);
+  };
   let missing = 0;
   F.frames.forEach((fr, k) => {
     if (!fr) { missing++; return; }
