@@ -40,6 +40,42 @@
    "windows": {
     "long": "topic window 360-420 s, decided by founder on 2026-10-16 (house window 280-320 s)"
    }
+  },
+  {
+   "date": "2026-10-17",
+   "slug": "northern-lights",
+   "topic": "How the northern lights glow",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-dark"
+   },
+   "paletteRule": "needs-colour",
+   "durations": {
+    "long": 298.77,
+    "short": 139.17
+   },
+   "files": {
+    "long": "northern-lights-youtube-16x9.mp4",
+    "short": "northern-lights-vertical-9x16.mp4",
+    "long-sheet": "northern-lights-youtube-16x9-sheet.jpg",
+    "short-sheet": "northern-lights-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "sources": [
+    "NOAA Space Weather Prediction Center, Aurora <https://www.spaceweather.gov/phenomena/aurora>",
+    "NOAA Space Weather Prediction Center, Coronal Mass Ejections <https://www.spaceweather.gov/phenomena/coronal-mass-ejections>",
+    "NOAA Space Weather Prediction Center, Geomagnetic Storms <https://www.spaceweather.gov/phenomena/geomagnetic-storms>",
+    "NOAA Space Weather Prediction Center, NOAA Space Weather Scales <https://www.spaceweather.gov/noaa-scales-explanation>",
+    "Royal Belgian Institute for Space Aeronomy (BIRA-IASB), Auroral ovals around the two geomagnetic poles <https://aeronomy.be/en/encyclopedia/auroral-ovals-two-geomagnetic-poles>",
+    "NASA Science, Magnetosphere and Ionosphere (Heliophysics) <https://science.nasa.gov/heliophysics/focus-areas/magnetosphere-ionosphere/>",
+    "NASA, NASA's THEMIS Sees Auroras Move to the Rhythm of Earth's Magnetic Field (2016) <https://www.nasa.gov/missions/themis/nasas-themis-sees-auroras-move-to-the-rhythm-of-earths-magnetic-field>",
+    "NASA Science, Sun: Facts <https://science.nasa.gov/sun/facts/>",
+    "UCAR Center for Science Education, Auroras <https://scied.ucar.edu/learning-zone/sun-space-weather/aurora>",
+    "J. B. Tatum, Stellar Atmospheres (University of Victoria), 7.25 Some forbidden lines worth knowing <https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Stellar_Atmospheres_(Tatum)/07:_Atomic_Spectroscopy/7.25:_Some_forbidden_lines_worth_knowing>",
+    "NOAA JetStream, Layers of the Atmosphere <https://www.noaa.gov/jetstream/atmosphere/layers-of-atmosphere>",
+    "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
+    "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
+   ]
   }
  ]
 }
