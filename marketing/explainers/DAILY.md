@@ -239,4 +239,22 @@ file, check its help page and update this table.
 | 6 QA gates, fixes, re-make with `--reuse` | 10 min |
 | 7-8 deliver, ledger, commit | 10 min |
 
-MEASURED-TIMINGS
+Measured on this machine (4 cores, Chromium 1194, ffmpeg) with the two examples, 16 October 2026 (`run.json`
+`timings`; each run also made the X trim, because both short cuts are over 2:20):
+
+| Step | wind-turbine (5:03 + 2:33 + X 2:20) | satellite-comms (5:10 + 2:28 + X 2:12) |
+|---|---|---|
+| build + paperwork + static QA (three cuts) | 5 s | 8 s |
+| frames, long cut (four pages) | 7.4 min (about 20 fps) | 7.9 min |
+| frames, short cut / X trim | 3.5 / 3.3 min | 3.7 / 3.2 min |
+| mix (cues + bed, -14 LUFS, peak limiter), long / short / X | 1.8 / 0.9 / 0.8 min | 1.9 / 0.8 / 0.8 min |
+| encode (AAC 320 kb/s) + contact sheets | 1 min | 0.8 min |
+| full QA (every frame, three files, the bed's balance) | 2.2 min | 2.1 min |
+| **make, end to end** | **21.0 min** | **21.3 min** |
+
+- Without an X trim (a short cut of 2:20 or less) a make takes about 16 min. A re-make after changing only the copy
+  or the sound (`--reuse --keep`: the picture is kept) takes about 6 min.
+- `node tools/selftest.mjs` takes about 40 s (`--quick` about 30 s); `node tools/qa.mjs --static <slug>` about 15 s;
+  `node tools/stills.mjs ... --beats` about 1 s a still; `node tools/sync.mjs` a few seconds.
+- Machine time for a day is therefore about 21 min for one make, plus about 6 min for each re-make: inside the 40
+  min ceiling. If a make is much slower, check for a second Chromium still running (`pgrep -fa chrome`).
