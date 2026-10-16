@@ -2,7 +2,16 @@
  "slug": "upside-down-car",
  "topic": "How a car can hang upside down, then hop",
  "kind": "daily",
- "trend": "Tesla Roadster demo, 15 Oct 2026 (founder-requested exception to the no-brands rule)",
+ "trend": {
+  "what": "Tesla Roadster demo, 15 Oct 2026 (founder-requested exception to the no-brands rule): a prototype hung upside down on a curved wall, then made cold-gas thruster hops.",
+  "where": [
+   "news (Reuters, TechCrunch, Engadget, MotorTrend, CNN, Euronews)",
+   "X (Tesla's livestream and posts)",
+   "YouTube (Tesla's clips)"
+  ],
+  "seen": "15-16 Oct 2026 (livestream 01:01 UTC 16 Oct; outlets and Tesla's posts the same night)",
+  "exception": true
+ },
  "exception": {
   "rule": "DAILY.md section 1.3 rejects brands, products, real people and still-unfolding news.",
   "decision": "Founder-directed exception: the founder chose this topic for the first social post (brief: Decision GO, editor's date 16 Oct 2026).",
@@ -23,35 +32,35 @@
    "url": "https://x.com/Tesla/status/2110905588402295283"
   },
   {
-   "title": "Reuters",
+   "title": "Reuters, Tesla's new Roadster turns in air with SpaceX thrusters (16 Oct 2026)",
    "url": "https://www.investing.com/news/stock-market-news/tesla-set-to-unveil-next-generation-roadster-sports-ev-after-years-of-delay-4951021"
   },
   {
-   "title": "TechCrunch",
+   "title": "TechCrunch, Tesla reveals SpaceX-powered Roadster (15 Oct 2026)",
    "url": "https://techcrunch.com/2026/10/15/tesla-reveals-spacex-powered-roadster-that-flies-and-falls-with-style/"
   },
   {
-   "title": "MotorTrend",
+   "title": "MotorTrend, on site at the Roadster demo (16 Oct 2026)",
    "url": "https://www.aol.com/articles/holy-tesla-roadster-fly-thanks-014259000.html"
   },
   {
-   "title": "Engadget",
+   "title": "Engadget, Tesla Roadster live blog (15 Oct 2026)",
    "url": "https://www.engadget.com/2287518/tesla-roadster-launch-live-blog/"
   },
   {
-   "title": "Euronews",
+   "title": "Euronews, Musk unveils new Tesla Roadster (16 Oct 2026)",
    "url": "https://www.euronews.com/2026/10/16/well-it-worked-elon-musk-unveils-new-tesla-roadster-that-can-fly"
   },
   {
-   "title": "New Atlas",
+   "title": "New Atlas, Tesla Roadster thrusters (15 Oct 2026)",
    "url": "https://newatlas.com/automotive/tesla-roadster-flying-ev-speed-thrusters-spacex/"
   },
   {
-   "title": "NASA Glenn Research Center",
+   "title": "NASA Glenn Research Center, Beginner's Guide to Aeronautics",
    "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/thrust-to-weight-ratio/"
   },
   {
-   "title": "NIST Chemistry WebBook",
+   "title": "NIST Chemistry WebBook, nitrogen at 293 K",
    "url": "https://webbook.nist.gov/cgi/fluid.cgi?T=293.15&PLow=100&PHigh=700&PInc=100&Digits=5&ID=C7727379&Action=Load&Type=IsoTherm&TUnit=K&PUnit=bar&DUnit=kg%2Fm3"
   },
   {
@@ -59,7 +68,7 @@
    "url": "https://patents.google.com/patent/US12377920B1/en"
   }
  ],
- "sourcesNote": "`sources` is the brief's named sources line (section 4): tools/post.mjs prints these titles as the post's sources line. Every source of the brief (section 8), by id, is in `sourcesAll`; script.md cites those ids beat by beat.",
+ "sourcesNote": "`sources` is the brief's named sources line (section 4), each named by publisher and work (tools/post.mjs prints these titles as the post's sources line; the kit's rules want 12+ characters). Every source of the brief (section 8), by id, is in `sourcesAll`; script.md cites those ids beat by beat.",
  "sourcesAll": [
   {
    "id": "T1",

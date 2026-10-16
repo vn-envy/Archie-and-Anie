@@ -280,7 +280,7 @@ const SHOTS = {
   wings: () => K.FR.vertical ? K.fit([[11, -11.5, 0], [19, -11.5, 0], [19, -6.5, 0], [11, -6.5, 4.4], [15, -9, 4.8], [12, -9, 0], G.carC(PARK())], [.04, .44, .98, .95]) : K.fit([[10, -11.5, 0], [19, -11.5, 0], [19, -6.5, 0], [10, -6.5, 4.4], [15, -9, 4.6], ...G.carHull(PARK())], [.05, .2, .64, .92]),
   park: shot(() => G.carHull(PARK(), .5), [.04, .2, .52, .9], [.04, .45, .96, .88]),
   parkB: shot(() => G.carHull(PARK(), .5), [.04, .26, .5, .9], [.08, .7, .92, .97]),
-  vert: shot(() => [...G.carHull(G.onTrack(G.S_V), .4), add(G.carC(G.onTrack(G.S_V)), [2 * FW + 1.2, 0, 0]), add(G.carC(G.onTrack(G.S_V)), [0, 0, -FW - .8]), [-10.6, 2, 6.5]], [.06, .2, .58, .92], [.06, .42, .94, .9]),
+  vert: shot(() => [...G.carHull(G.onTrack(G.S_V), .4), add(G.carC(G.onTrack(G.S_V)), [2 * FW + 1.2, 0, 0]), add(G.carC(G.onTrack(G.S_V)), [0, 0, -FW - .8]), [-10.6, 2, 6.5]], [.05, .2, .52, .92], [.06, .42, .94, .9]),
   ceil: shot(() => [...G.carHull(G.onTrack(G.S_CEIL), .4), [-3, 0, 17.6 + 2 * FW], [-3, 0, 16.4 - FW - 1.2], [-6.5, -2, 17.4], [.6, -2, 16.2]], [.06, .2, .58, .92], [.06, .42, .94, .9]),
   thrust: shot(() => [...G.carHull(G.onTrack(G.S_CEIL), .3), add(G.toW(G.onTrack(G.S_CEIL), [2.3, 0, .55]), [4 * FW * .62 + .4, 0, 0]), [-7.2, 0, 17], [-3, 0, 14.4]], [.05, .2, .6, .92], [.06, .42, .94, .9]),
   ceilLow: shot(() => [...G.carHull(G.onTrack(G.S_CEIL), .4), [-6.5, -2, 17.4], [.6, -2, 16.2]], [.06, .2, .58, .92], [.08, .74, .92, .97]),
@@ -328,7 +328,7 @@ const beats: Record<string, BeatDef> = {
       const S = K.FR.safe;
       let over = tagI(b, 'nts', t, A(S.x0 + 6, S.x0 + 6), A(K.FR.world.y0 + 36 + 54 * K.FR.U, S.y1 - 40 - 50 * K.FR.U), 'start') + chip(b, t);
       const cp = scr(c, G.carC(car));
-      over += lab(b, 'nob', t, cp, A([cp[0] + 150, cp[1] + 150], [cp[0] + 120, cp[1] + 230]), 'start');
+      over += lab(b, 'nob', t, cp, A([cp[0] - 60, cp[1] + 190], [cp[0] + 120, cp[1] + 230]), A('end', 'start') as any);
       return { level: 'L1', cam: c, ws: { car: { lit: { body: b.capUp(t) } } }, over, cap: capR(c, [1, 0, 16.5]) };
     },
   }),
@@ -348,7 +348,7 @@ const beats: Record<string, BeatDef> = {
       const fansOn = t > b.at('fans') - .5 && t < b.readEnd, gasOn = t > b.at('gas') - .5 && t < b.readEnd;
       const ws: WS = { car: { ghost: gk * (1 - seg(t, b.readEnd, b.b)), lit: { fans: fansOn, tanks: gasOn, nozzles: gasOn } } };
       const fp = scr(c, G.toW(P0, [-1.62, -.52, .45])), gp = scr(c, G.toW(P0, [.2, -.7, .45]));
-      let over = chip(b, t) + lab(b, 'fans', t, fp, A([fp[0] - 40, fp[1] + 190], [fp[0] - 30, fp[1] + 260]), 'end') + lab(b, 'gas', t, gp, A([gp[0] + 120, gp[1] + 170], [gp[0] + 40, gp[1] + 290]), 'start');
+      let over = chip(b, t) + lab(b, 'fans', t, fp, A([fp[0] - 40, fp[1] + 190], [fp[0] - 30, fp[1] + 260]), 'end') + lab(b, 'gas', t, gp, A([gp[0] + 30, gp[1] + 250], [gp[0] + 40, gp[1] + 290]), A('middle', 'start') as any);
       return { level: 'L1', cam: c, ws, over, cap: capR(c, G.toW(P0, [1.5, 0, 1.0]), 'top', 1200) };
     },
   }),
@@ -593,7 +593,7 @@ Object.assign(beats, {
       const gg = growK(b, 'grip', t);
       [-1.32, 1.32].forEach(x => { const q = G.toW(P0, [x, -1.15, 0]); over += arrowW(c, q, [0, 0, 1], FW * .5 * gg, 'dashed', FCOL.grip(), gg > 0 ? 1 : 0); });
       const sp = scr(c, add(G.toW(P0, [1.5, .2, 1.2]), mul(P0.up, 2 * FW))), wp = scr(c, add(cm, [0, 0, -FW])), gp = scr(c, add(G.toW(P0, [1.32, -1.15, 0]), [0, 0, FW * .5]));
-      over += lab(b, 'suck', t, sp, [sp[0] + A(60, 40), sp[1] - A(50, 70)], 'start') + lab(b, 'wt', t, wp, [wp[0] + A(70, 60), wp[1] + A(30, 40)], 'start') + lab(b, 'grip', t, gp, [gp[0] - A(80, 60), gp[1] - A(60, 70)], 'end');
+      over += lab(b, 'suck', t, sp, [sp[0] + A(-10, 40), sp[1] - A(80, 70)], A('end', 'start') as any) + lab(b, 'wt', t, wp, [wp[0] + A(70, 60), wp[1] + A(30, 40)], 'start') + lab(b, 'grip', t, gp, [gp[0] - A(80, 60), gp[1] - A(60, 70)], 'end');
       return { level: 'L1', cam: c, ws, over, cap: capR(c, G.toW(P0, [0, 0, 1.1]), 'top', 1250) };
     },
   }),
@@ -609,9 +609,9 @@ Object.assign(beats, {
       const gn = growK(b, 'net', t);
       [-1.32, 1.32].forEach(x => { const q = G.toW(P0, [x, -1.0, 0]); over += arrowW(c, add(q, [0, 0, 0]), [0, 0, -1], FW * gn, 'hollow', FCOL.normal(), gn > 0 ? 1 : 0, .8); });
       const sp = scr(c, add(e, [0, 0, 2 * FW])), wp = scr(c, add(cm, [0, 0, -FW]));
-      over += lab(b, 'suck', t, sp, [sp[0] + A(70, 50), sp[1] - A(10, 40)], 'start') + lab(b, 'wt', t, wp, [wp[0] + A(150, 90), wp[1] + A(10, 20)], 'start');
+      over += lab(b, 'suck', t, sp, [sp[0] + A(70, 50), sp[1] - A(10, 40)], 'start') + lab(b, 'wt', t, wp, [wp[0] + A(-70, 90), wp[1] + A(20, 20)], A('end', 'start') as any);
       const np = scr(c, add(cm, [0, 0, -FW]));
-      over += qty(b, 'net', t, np[0] + A(150, 90), np[1] + A(80, 110), 'start');
+      over += K.FR.vertical ? qty(b, 'net', t, np[0] + 90, np[1] + 110, 'start') : qty(b, 'net', t, sp[0] + 70, sp[1] + 75, 'start');
       return { level: 'L1', cam: c, ws: { car: {} }, over, cap: capR(c, [1.2, 0, 16], 'top', 1250) };
     },
   }),
@@ -664,8 +664,8 @@ Object.assign(beats, {
       const c = b.cam(t), P0 = poseOf('hopA'), pl = b.live(t, .4) * (1 - seg(t, b.readEnd, b.b));
       const plume = G.NOZ.rear.map((q, i) => jetSVG(c, G.toW(P0, q), G.dirW(P0, G.NOZ_DIR.rear), pl, t, 3.6, i * .3)).join('');
       if (pl > .05) K.moving('jets', c, [G.toW(P0, [-2.2, -1, 0]), G.toW(P0, [-6, 1, 1.4])]);
-      const rp = scr(c, G.toW(P0, [-4.2, 0, 1.1]));
-      return { level: 'L1', cam: c, ws: { car: { show: { nozzles: true } } }, over: plume + chip(b, t) + qty(b, 'rate', t, rp[0], rp[1] - 60 * K.FR.U, 'middle'), cap: capR(c, G.toW(P0, [1.5, 0, 1.0]), 'top', 1230) };
+      const rp = scr(c, G.toW(P0, [-2.6, 0, 1.4]));
+      return { level: 'L1', cam: c, ws: { car: { show: { nozzles: true } } }, over: plume + chip(b, t) + qty(b, 'rate', t, rp[0] + A(-10, 0), rp[1] - 60 * K.FR.U, A('end', 'middle') as any), cap: capR(c, G.toW(P0, [1.5, 0, 1.0]), 'top', 1230) };
     },
   }),
   seconds: beat('seconds', {

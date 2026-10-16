@@ -67,9 +67,17 @@ coefficient about 1.
 
 ## Long cut (16:9, `long.ts`): 7 chapters, 17 story beats, 5-line recap, notice, hold, end card
 
-The kit currently times it at **5:08 (308.1 s)**, inside the brief's 4:45-5:10. If a slower pace profile pushes it past
+The kit at 0dbd833 (this branch) times it at **5:08 (308.1 s)**, inside the brief's 4:45-5:10. If a slower pace profile pushes it past
 5:10, drop `plan`, then `loop` (then `small`); if it comes out under 4:45, add the spare beats `history`, `land`,
 `refill` in that order (all three are in `world.ts`).
+
+**Under the paced kit** (wip/explainer-kit at 9bd22e0: the long cut reads at 10 chars/s with 1.5 s between labels)
+this full cut times at **7:25**, and the brief's drop order (plan, loop, small) only brings it to about 6:30.
+`long-paced.ts` (not bundled) holds a measured selection that fits: 11 story beats in the same 7 chapters, the recap
+lines `r-fans`, `r-seconds`, `r-claims`, then the notice: **5:10.0** at 9bd22e0, static QA green in both cuts and the
+long-slower check passed. Dropped beyond the brief's order: `skirts`, `roll`, `burn`, recap lines `r-wings` and
+`r-gas` (no words change, so no new claims). Keeping `r-wings` costs 3.5-9 s (5:13.5 with chapters 5-6 merged, 5:18.9
+with all 7). This is an editorial call for the editor and the builder.
 
 ### Ch 1 · What Tesla showed
 
@@ -143,7 +151,7 @@ Then the captionless `hold` (the car under the overhang) and the end card **"Arc
 
 ## Short cut (9:16, `short.ts`): the brief's selection, tighter text, no new claims
 
-Timed at **2:10 (130.3 s)** by the current kit (target 2:00-2:20, so one file also fits X). `xDrop: ['small']`
+Timed at **2:01 (121.3 s)** by the kit at 0dbd833 (target 2:00-2:20, so one file also fits X). `xDrop: ['small']`
 (add `'hop'` if the X trim is still over 2:20). Chapters: `Upside down` (demo, hop), `Grip` (wings, fans, small,
 twog), `Hop` (coldgas, seconds), `Honest` (unknowns, notice).
 
@@ -161,6 +169,10 @@ twog), `Hop` (coldgas, seconds), `Honest` (unknowns, notice).
 | 9 | `unknowns` | Tesla hasn't published weight, pressure or flight time. Every number is a claim. (plates: mass, tank pressure, flight time) |
 | 10 | `notice` | Independent explainer. Not affiliated with Tesla. |
 | end | | Archie & Anie. Coming soon. |
+
+**Labels the short leaves out** (its captions already say them, and fewer labels keep it tighter than the long cut,
+which the paced kit checks): `NO ONE ON BOARD` (demo), `MIST` (hop), `PARKED: 0` (wings), `1 ATM` (small), the two
+pressure plates (seconds) and `REFILL TIME` (unknowns). Measured at 9bd22e0: **2:13.9**, static QA green.
 
 **Hook note:** the kit's title card shows the world's title (`How a car can hang upside down`) and a per-cut
 eyebrow; it has no per-cut headline. The short cut sets `eyebrow: "HERE'S THE PHYSICS"` (the full hook line does not
@@ -232,8 +244,9 @@ left out: the rear wing (T5, separate from the wall trick), the trims, prices an
   affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale.
   *(tools/post.mjs does not print `post.disclaimer` yet: add it to post.md by hand.)*
 - **Hashtags:** #Tesla #Physics #Engineering #HowItWorks (X: 1-2).
-- **Sources line:** Tesla posts on X (15-16 Oct 2026); Reuters; TechCrunch; MotorTrend; Engadget; Euronews; New Atlas;
-  NASA Glenn Research Center; NIST Chemistry WebBook; Tesla patent US 12,377,920 B1.
+- **Sources line** (the brief's, by publisher; `topic.json` `sources` carries each with its work so tools/post.mjs
+  prints publisher and title): Tesla posts on X (15-16 Oct 2026); Reuters; TechCrunch; MotorTrend; Engadget; Euronews;
+  New Atlas; NASA Glenn Research Center; NIST Chemistry WebBook; Tesla patent US 12,377,920 B1.
 - **Thumbnail:** our generic car hanging from the overhang with the row of suction tick-arrows; text `NO WINGS. FANS.`;
   no logo, no real frame, no clouds or flight imagery.
 - **Platform:** TikTok content-disclosure on; no AI label needed; filter Tesla/Musk crypto-giveaway comment scams;
