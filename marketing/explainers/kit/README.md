@@ -102,7 +102,8 @@ before an item), its name appears with the item.
 
 Draw items with the Clock-aware helpers so the words on screen are the words that were timed:
 `K.label(b, id, t, from, to)`, `K.tagItem`, `K.qtyItem`, `K.noteItem`, `K.dimItem`. A label's hairline (and the
-caption's leader) is registered with its owner: QA fails a leader that runs through any other text, so stack plates in
+caption's leader) is registered with its owner: QA fails a leader that runs through any other text (and a caption leader's
+end dot within 16 px of a chip or tag, `port-clear`: it reads as the leader running into it), so stack plates in
 the screen order of their parts, and where a lower plate's leader would have to cross the plates above it (a stack under
 the subject on a phone), use a list of plates with the parts lit instead. `K.label` upper-cases its plate: for a unit
 (kg, psi) draw `K.hair(from, to, op, id)` and a `K.qtyItem`, which keeps the case. `holdCam` on a closing beat (a notice,
