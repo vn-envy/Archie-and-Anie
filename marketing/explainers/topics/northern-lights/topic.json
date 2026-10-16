@@ -1,0 +1,89 @@
+{
+ "slug": "northern-lights",
+ "topic": "How the northern lights glow",
+ "kind": "daily",
+ "trend": {
+  "what": "Northern lights forecasts after a solar storm: a coronal mass ejection left the Sun on 6 October 2026 and NOAA's Space Weather Prediction Center forecast a G2 (moderate) geomagnetic storm for the nights of 8-10 October, with the aurora possible across about 22 US states, most of Canada and northern UK.",
+  "where": [
+   "news: BBC Sky at Night Magazine (8 Oct 2026)",
+   "news: Hola! USA, 'Northern lights tonight' (8 Oct 2026)",
+   "news: Narcity, aurora forecast for Canada (8 Oct 2026)",
+   "news: Cowboy State Daily (8 Oct 2026)",
+   "social: aurora photos are shared whenever a storm is forecast (platform trend lists were not reachable by search)"
+  ],
+  "seen": "6-10 October 2026 (searched 16 October 2026, within the last 7 days for the storm nights of 8-10 October)"
+ },
+ "sources": [
+  {
+   "title": "NOAA Space Weather Prediction Center, Aurora",
+   "url": "https://www.spaceweather.gov/phenomena/aurora"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, Coronal Mass Ejections",
+   "url": "https://www.spaceweather.gov/phenomena/coronal-mass-ejections"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, Geomagnetic Storms",
+   "url": "https://www.spaceweather.gov/phenomena/geomagnetic-storms"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, NOAA Space Weather Scales",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation"
+  },
+  {
+   "title": "NASA Science, Magnetosphere and Ionosphere (Heliophysics)",
+   "url": "https://science.nasa.gov/heliophysics/focus-areas/magnetosphere-ionosphere/"
+  },
+  {
+   "title": "NASA, NASA's THEMIS Sees Auroras Move to the Rhythm of Earth's Magnetic Field (2016)",
+   "url": "https://www.nasa.gov/missions/themis/nasas-themis-sees-auroras-move-to-the-rhythm-of-earths-magnetic-field"
+  },
+  {
+   "title": "NASA Science, Sun: Facts",
+   "url": "https://science.nasa.gov/sun/facts/"
+  },
+  {
+   "title": "UCAR Center for Science Education, Auroras",
+   "url": "https://scied.ucar.edu/learning-zone/sun-space-weather/aurora"
+  },
+  {
+   "title": "J. B. Tatum, Stellar Atmospheres (University of Victoria), 7.25 Some forbidden lines worth knowing",
+   "url": "https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Stellar_Atmospheres_(Tatum)/07:_Atomic_Spectroscopy/7.25:_Some_forbidden_lines_worth_knowing"
+  },
+  {
+   "title": "NOAA JetStream, Layers of the Atmosphere",
+   "url": "https://www.noaa.gov/jetstream/atmosphere/layers-of-atmosphere"
+  },
+  {
+   "title": "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5)",
+   "url": "https://doi.org/10.1029/97JA00196"
+  },
+  {
+   "title": "WebExhibits, Causes of Color: the aurora (secondary)",
+   "url": "https://www.webexhibits.org/causesofcolor/4D.html"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How the northern lights glow, from a storm on the Sun to the sky",
+  "hook": "The northern lights start as a storm on the Sun. Here is how that storm turns into green and red light.",
+  "lines": [
+   "Earth's magnetic field takes in the storm's energy and fires electrons down toward the poles.",
+   "Oxygen glows green within a second. Red takes over a minute, so it only survives high up."
+  ],
+  "hashtags": [
+   "#northernlights",
+   "#aurora",
+   "#space",
+   "#howitworks"
+  ],
+  "tags": [
+   "northern lights",
+   "aurora borealis",
+   "solar storm",
+   "geomagnetic storm",
+   "how it works",
+   "space weather",
+   "isometric animation"
+  ]
+ }
+}

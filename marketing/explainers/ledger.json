@@ -1,5 +1,40 @@
 {
-  "version": 1,
-  "about": "One entry per published day (the examples are not days). tools/pick-palettes.mjs reads it to choose today's palettes: the two cuts differ, no palette appears two days running, and a mono palette (mono-light or mono-dark) appears on at least two days in every seven. A topic (slug, or the same subject under another slug) never repeats: check this list first. Add a day with tools/ledger.mjs add --run out/<date>-<slug>.",
-  "days": []
+ "version": 1,
+ "about": "One entry per published day (the examples are not days). tools/pick-palettes.mjs reads it to choose today's palettes: the two cuts differ, no palette appears two days running, and a mono palette (mono-light or mono-dark) appears on at least two days in every seven. A topic (slug, or the same subject under another slug) never repeats: check this list first. Add a day with tools/ledger.mjs add --run out/<date>-<slug>.",
+ "days": [
+  {
+   "date": "2026-10-16",
+   "slug": "northern-lights",
+   "topic": "How the northern lights glow",
+   "palettes": {
+    "16x9": "mono-light",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 297.47,
+    "short": 139.27
+   },
+   "files": {
+    "long": "northern-lights-youtube-16x9.mp4",
+    "short": "northern-lights-vertical-9x16.mp4",
+    "long-sheet": "northern-lights-youtube-16x9-sheet.jpg",
+    "short-sheet": "northern-lights-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "sources": [
+    "NOAA Space Weather Prediction Center, Aurora <https://www.spaceweather.gov/phenomena/aurora>",
+    "NOAA Space Weather Prediction Center, Coronal Mass Ejections <https://www.spaceweather.gov/phenomena/coronal-mass-ejections>",
+    "NOAA Space Weather Prediction Center, Geomagnetic Storms <https://www.spaceweather.gov/phenomena/geomagnetic-storms>",
+    "NOAA Space Weather Prediction Center, NOAA Space Weather Scales <https://www.spaceweather.gov/noaa-scales-explanation>",
+    "NASA Science, Magnetosphere and Ionosphere (Heliophysics) <https://science.nasa.gov/heliophysics/focus-areas/magnetosphere-ionosphere/>",
+    "NASA, NASA's THEMIS Sees Auroras Move to the Rhythm of Earth's Magnetic Field (2016) <https://www.nasa.gov/missions/themis/nasas-themis-sees-auroras-move-to-the-rhythm-of-earths-magnetic-field>",
+    "NASA Science, Sun: Facts <https://science.nasa.gov/sun/facts/>",
+    "UCAR Center for Science Education, Auroras <https://scied.ucar.edu/learning-zone/sun-space-weather/aurora>",
+    "J. B. Tatum, Stellar Atmospheres (University of Victoria), 7.25 Some forbidden lines worth knowing <https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Stellar_Atmospheres_(Tatum)/07:_Atomic_Spectroscopy/7.25:_Some_forbidden_lines_worth_knowing>",
+    "NOAA JetStream, Layers of the Atmosphere <https://www.noaa.gov/jetstream/atmosphere/layers-of-atmosphere>",
+    "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
+    "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
+   ]
+  }
+ ]
 }
