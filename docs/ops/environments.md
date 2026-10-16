@@ -232,8 +232,31 @@ Claude fault matrix, the per-credit caps, pools, fair use and breakers, the ledg
 Dodo's lifecycle, Turnstile, sign-in, GitHub, admin and sound, each value on a fresh built Worker in the local runtime
 with every provider mocked, then a Chromium pass on the same Worker (`npm run check:switches:browser`, with `PW_ROOT`
 and `CHROME` naming Playwright and the browser). It writes `.wrangler/check-switches/matrix.json`; a value passes only
-when its assertion ran, a feature that does not exist yet is listed as not applicable, and the WebKit and Firefox
-passes the matrix also asks for are listed as not run until those browsers are installed.
+when its assertion ran, and a feature that does not exist yet is listed as not applicable. The WebKit and Firefox
+passes are listed as waived: on 16 October 2026 the founder decided that the automated Chromium pass plus a manual
+Safari pass (below) is the browser gate, so a run with every other value green prints PASS.
+
+### Safari checklist (by hand, before sales open and after any release that touches the studio, shares or checkout)
+
+About 20 minutes on a Mac in Safari, on staging (or production right after the deploy), in a private window:
+
+1. **Sign in** with GitHub, then Google, then email, signing out between them. Each returns to the page you left,
+   and a document pasted before signing in is still there afterwards.
+2. **Pricing:** the homepage menu opens on Annual and shows $9 and $18 a month; Monthly shows $12 and $24.
+   Nothing overflows at full width or in a narrow window.
+3. **Draw:** paste a short design doc and draw it. The diagram appears, the story plays, and every connector has
+   its **arrowhead** in its own colour (the Safari bug SAF-1 fixed). Open the Mermaid example and draw it instantly.
+4. **Edit gates:** on Espresso, Edit, Customize and a new blank canvas ask to upgrade; on a paid test account they work.
+5. **Reload:** with two tabs open, reload the page; both tabs come back.
+6. **Share:** publish a share link, open it and its embed in a new window, and open the README SVG link. All three
+   show the diagram with its arrowheads, and the badge shows only for Espresso.
+7. **Clipboard:** copy the share link and the embed code; paste each somewhere to confirm (SAF-2).
+8. **Video:** export a 9:16 MP4 with sound and play it in QuickTime. If Safari cannot encode H.264, the dialog
+   says so and offers the format it can make, never a mislabelled file (VID-1).
+9. **Account dialog:** credits and their expiry read correctly, and Manage billing opens without a popup block.
+
+Write the date, the Safari and macOS versions, and anything that failed in the release notes. Anything that fails
+blocks opening sales until it is fixed.
 
 ## Steps only the owner can do
 

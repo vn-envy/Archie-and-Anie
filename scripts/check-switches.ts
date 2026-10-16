@@ -28,7 +28,7 @@ const A='api.anthropic.com',O='api.openai.com',T='api.typesafe.ai',S='challenges
 const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-matrix-key'};
 
 // --- the runner --------------------------------------------------------------------------------------------------
-type Result='pass'|'fail'|'not-applicable'|'not-run';
+type Result='pass'|'fail'|'not-applicable'|'not-run'|'waived';
 type Lane={port:number;claude:Claude;worker?:Worker;odd:string[];boot:(vars?:Record<string,string>,o?:Omit<Boot,'port'|'claude'|'vars'>)=>Promise<Worker>;play:(s:Scene[])=>void;bodies:()=>Body[];usage:()=>Usage[]};
 type Check={row:string;value:string;run:(l:Lane)=>Promise<string>;result?:Result;evidence?:string;ms?:number};
 const checks:Check[]=[],links:{row:string;value:string;from:string;fromValue:RegExp}[]=[],absent:{row:string;values:string;reason:string}[]=[];
@@ -118,7 +118,15 @@ for(const [tier,cap] of [['latte',500000],['affogato',1500000]] as const){
  check(R3,`claude-sonnet-5-5: ${tier} with $0.08 of the month's rescue cap left, over the rescue's worst case: exactly 1 Sonnet call, untrimmed`,async l=>{const {w,d,models,j}=await rescued(l,rescue,tier,cap-80000);
   ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-sonnet-5-5'],`models ${models.join(' → ')}`);const b=l.bodies()[1],worst=worstRescue(b);
   assert.equal(b.max_tokens,6000,'the rescue was trimmed');assert.ok(worst.micros<=80000,`the rescue's worst case is ${worst.micros} µ$, over the $0.08 left`);assert.ok(Number(j.rescue_micros)>0);assert.equal(w.count(O),0);
-  return `$0.08 left: models ${models.join(' → ')} at max_tokens ${b.max_tokens}; worst case ${worst.micros} µ$, billed ${j.rescue_micros} µ$`;});}
+  return `$0.08 left: models ${models.join(' → ')} at max_tokens ${b.max_tokens}; worst case ${worst.micros} µ$, billed ${j.rescue_micros} µ$`;});
+ // The boundary: 1,000 µ$ either side of the worst case read from a reference rescue, so a pre-flight that leaves out the
+ // prompt (about 2,600 µ$ here) or under-counts the output cannot pass.
+ for(const [side,delta] of [['short of',-1000],['over',1000]] as const)check(R3,`claude-sonnet-5-5: ${tier} with the month's rescue money 1,000 µ$ ${side} the rescue's worst case: ${delta<0?'declined':'exactly 1 Sonnet call'}`,async l=>{
+  const ref=await rescued(l,rescue,tier),rb=l.bodies()[1];assert.equal(rb?.model,'claude-sonnet-5-5','the reference rescue ran');ok(ref.d,'claude-compact');const worst=worstRescue(rb),left=worst.micros+delta;
+  const {w,d,models}=await rescued(l,rescue,tier,cap-left);
+  if(delta<0){ok(d,'luna-compact',true);assert.deepEqual(models,['claude-haiku-5-5'],`models ${models.join(' → ')} with ${left} µ$ left against a worst case of ${worst.micros} µ$`);assert.equal(await fell(w),'rescue_declined');}
+  else{ok(d,'claude-compact');assert.deepEqual(models,['claude-haiku-5-5','claude-sonnet-5-5'],`models ${models.join(' → ')} with ${left} µ$ left against a worst case of ${worst.micros} µ$`);assert.equal(l.bodies()[1].max_tokens,6000,'the rescue was trimmed');}
+  return `${left} µ$ left, worst case ${worst.micros} µ$ (prompt about ${worst.input} tokens): models ${models.join(' → ')}`;});}
 // CLAUDE_ESCALATION_MODEL names only the rescue model. Opus (priced, for offline work only) and an id that names no model are
 // logged and ignored: a paid plan repairs on Haiku, then Luna takes it, and Opus serves no text or picture.
 for(const v of ['claude-opus-5-5','claude-sonnet-latest'])check(R3,`${v}: no rescue, logged; Latte repairs on Haiku and Opus never serves a credited generation`,async l=>{
@@ -589,16 +597,18 @@ if(!process.argv.includes('--no-browser')&&ONLY.test('Browser pass (Chromium)'))
 const BROWSER='Browser pass (Chromium)',ENGINES='Browser pass (WebKit, Firefox)';order.push(BROWSER,ENGINES);
 const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.map(c=>({row:c.row,value:c.value,result:c.result!,evidence:c.evidence!})),...browser.map(b=>({row:BROWSER,value:b.name,result:b.result,evidence:b.evidence}))];
 // The matrix asks for three engines; only Chromium is installed here, so the other two are reported, never claimed.
-table.push({row:ENGINES,value:'the browser checks in WebKit and Firefox',result:'not-run',evidence:'Not run: only Chromium is installed on this machine, and check-switches-browser.mjs drives Chromium only (its network lockdown uses Chromium flags).'});
+// Waived by the founder on 16 Oct 2026: Chromium runs here, and Safari is checked by hand before sales open
+// (docs/ops/environments.md, Safari checklist). Waived is never counted as a pass.
+table.push({row:ENGINES,value:'the browser checks in WebKit and Firefox',result:'waived',evidence:'Waived by the founder on 16 Oct 2026: the Chromium pass is automated and Safari is checked by hand before sales open (docs/ops/environments.md, "Safari checklist"). Only Chromium is installed on this machine.'});
 for(const s of links){const from=table.filter(t=>t.row===s.from&&s.fromValue.test(t.value));table.push({row:s.row,value:s.value,result:!from.length?'not-run':from.some(t=>t.result==='fail')?'fail':from.every(t=>t.result==='pass')?'pass':'not-run',evidence:from.length?`as ${s.from}: ${from.map(t=>`${t.value} (${t.result})`).join('; ')}`.slice(0,600):`${s.from} did not run`});}
 for(const a of absent)table.push({row:a.row,value:a.values,result:'not-applicable',evidence:a.reason});
-const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='not-applicable')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});
+const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='waived')?'waived':values.every(v=>v.result==='not-applicable'||v.result==='waived')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});
 const build=readFileSync('dist/server/BUILD_ID','utf8').trim();
 writeFileSync(`${OUT}/matrix.json`,JSON.stringify({build,at:new Date().toISOString(),seconds:Math.round((Date.now()-started)/1000),rows},null,1));
 console.log('\n'+rows.map(r=>`${r.result.padEnd(14)} ${r.row}  (${r.values.filter(v=>v.result==='pass').length}/${r.values.length} values pass)`).join('\n'));
 // The gate passes only when every value ran: one that did not (--no-browser, a browser pass cut short, an engine not
 // installed) leaves it INCOMPLETE, which exits 1 like a failure. --only runs a part, so only its failures count.
 const failed=table.filter(t=>t.result==='fail'),missing=process.argv.includes('--only')?[]:table.filter(t=>t.result==='not-run');
-console.log(`\n${failed.length?'FAIL':missing.length?'INCOMPLETE':'PASS'}: ${table.filter(t=>t.result==='pass').length} values pass, ${failed.length} fail, ${table.filter(t=>t.result==='not-run').length} not run, ${table.filter(t=>t.result==='not-applicable').length} not applicable, across ${rows.length} rows, in ${Math.round((Date.now()-started)/1000)} s on build ${build}. Table: ${OUT}/matrix.json`);
+console.log(`\n${failed.length?'FAIL':missing.length?'INCOMPLETE':'PASS'}: ${table.filter(t=>t.result==='pass').length} values pass, ${failed.length} fail, ${table.filter(t=>t.result==='not-run').length} not run, ${table.filter(t=>t.result==='not-applicable').length} not applicable, ${table.filter(t=>t.result==='waived').length} waived, across ${rows.length} rows, in ${Math.round((Date.now()-started)/1000)} s on build ${build}. Table: ${OUT}/matrix.json`);
 if(missing.length)console.log(`Not run: ${missing.map(t=>`${t.row} | ${t.value}`).join('; ')}`);
 process.exit(failed.length||missing.length||!existsSync(`${OUT}/matrix.json`)?1:0);
