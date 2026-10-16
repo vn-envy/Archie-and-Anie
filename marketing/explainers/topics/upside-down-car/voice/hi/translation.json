@@ -47,6 +47,7 @@
   },
   {
    "id": "wings", "cut": "short",
+   "new": "The English beat now carries a HOW IT COULD WORK chip (standard physics; its F1 plate's figure is from named sources). The English line did not change, so the Hindi line did not either: it states no figure and needs no attribution, and the chip, in English as in the English cut, gives its status. In the Hindi cut the chip sits 38 px under the Hindi plate, as in the English cut: at the English cut's height the taller Hindi plate covered it.",
    "en": "Wings only push down at speed. Parked, they make nothing.",
    "text": "विंग तभी नीचे की ओर ज़ोर लगाते हैं, जब कार तेज़ चल रही हो। कार खड़ी हो, तो ज़ोर बिल्कुल नहीं।",
    "back": "Wings push downward only when the car is moving fast. If the car is standing still, no push at all.",
@@ -60,6 +61,7 @@
   },
   {
    "id": "small", "cut": "short",
+   "new": "Layout only, the line did not change: since its second fact round the English short stacks the HOW IT COULD WORK chip and the 4 m² · 2 t (ASSUMED) plate between the caption and the section bubble. Under the three-line Hindi plate there was no room for them, so in the Hindi cut the bubble sits 114 px lower and both keep the English cut's spacing.",
    "en": "About 5% less pressure under the floor holds a 2-tonne car.",
    "text": "हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब 5% कम हो, तो 2 टन की कार थमी रह सकती है।",
    "spoken": ["हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब पाँच परसेंट कम हो, तो दो टन की कार थमी रह सकती है।"],
@@ -76,6 +78,7 @@
   },
   {
    "id": "coldgas", "cut": "short",
+   "new": "The English tank plate now reads TANKS · 600 L (Tesla's own total, said on stage), next to the TESLA SAYS chip. The line did not change, so the Hindi did not.",
    "en": "To hop, it fires cold-gas thrusters: squeezed gas, no flame.",
    "text": "छलांग के लिए कार कोल्ड-गैस थ्रस्टर चलाती है: कंप्रेस्ड गैस, कोई आग नहीं।",
    "back": "For the hop, the car runs cold-gas thrusters: compressed gas, no fire.",
@@ -83,18 +86,20 @@
   },
   {
    "id": "seconds", "cut": "short",
+   "new": "The chip is now TESLA SAYS + HOW IT COULD WORK (it was HOW IT COULD WORK): the gas on board is Tesla's own figure (about 250 kg in 600 L, said on stage), and 'runs out in seconds' is our arithmetic on it. The English short's line did not change (the long cut's became 'Tesla says about 250 kg of gas. At a full 80 kN, it would last only about 2 seconds'), so the Hindi did not either: it keeps the 80 kN Tesla's (टेस्ला के) and gives no seconds figure.",
    "en": "At Tesla's quoted 80 kN, the gas runs out in seconds. Hops, not flights.",
    "text": "टेस्ला के 80 kN धक्के पर, गैस सेकंडों में ख़त्म। ये छलांगें हैं, उड़ानें नहीं।",
    "spoken": ["टेस्ला के अस्सी किलोन्यूटन धक्के पर, गैस सेकंडों में ख़त्म।", "ये छलांगें हैं, उड़ानें नहीं।"],
    "back": "At Tesla's 80 kN push, the gas is used up within seconds. These are hops, not flights.",
-   "notes": "धक्के (push) says what the 80 kN is, as the review asked: the short has no thrust label, so a listener would not know otherwise. टेस्ला के (Tesla's) keeps the figure Tesla's; the review's टेस्ला के बताए 80 kN के धक्के पर (at the 80 kN push Tesla stated) made the first sentence two lines, and this plate, right above the HOW IT COULD WORK chip, has room for two lines only (QA fails the overlap). The comma gives the pause before गैस. सेकंडों में ख़त्म (used up within seconds), the Shorts register. ये छलांगें हैं, उड़ानें नहीं (these are hops, not flights): the only उड़ान in our voice, in the negation the English has."
+   "notes": "धक्के (push) says what the 80 kN is, as the review asked: the short has no thrust label, so a listener would not know otherwise. टेस्ला के (Tesla's) keeps the figure Tesla's; the review's टेस्ला के बताए 80 kN के धक्के पर (at the 80 kN push Tesla stated) made the first sentence two lines, and this plate, right above the TESLA SAYS + HOW IT COULD WORK chip, has room for two lines only (QA fails the overlap). The comma gives the pause before गैस. सेकंडों में ख़त्म (used up within seconds), the Shorts register. ये छलांगें हैं, उड़ानें नहीं (these are hops, not flights): the only उड़ान in our voice, in the negation the English has."
   },
   {
    "id": "unknowns", "cut": "short",
+   "new": "The English plates changed: BASE MODEL: 1,700 kg TARGET (REPORTED), because the 1,700 kg is the lightest, base model's target and not the stunt car's weight; TANKS: UP TO 10,000 psi (REPORTED), the tanks' rating; HOP TIME: NOT DISCLOSED now comes first. The line did not change, so the Hindi did not. The note below called the 1,700 kg 'the car's weight', which is no longer right: corrected.",
    "en": "Tesla hasn't said how long a hop lasts. Tesla's numbers are claims.",
    "text": "टेस्ला ने यह नहीं बताया है कि एक छलांग कितनी देर की होती है। टेस्ला के आँकड़े दावे हैं।",
    "back": "Tesla has not told this: how long one hop lasts. Tesla's figures are claims.",
-   "notes": "The English fact-check: the car's weight (a 1,700 kg target) and the tank pressure (up to 10,000 psi) are now REPORTED on screen, so only the hop's length is undisclosed. एक छलांग कितनी देर की होती है (how long one hop lasts): no उड़ान, which is not our word for what it did. नहीं बताया (has not told), the Shorts register. टेस्ला के आँकड़े दावे हैं (Tesla's figures are claims): the English now says Tesla's numbers, not every number, so our own estimates are no longer called claims."
+   "notes": "The English fact-checks: the base model's 1,700 kg target and the tanks' rating (up to 10,000 psi) are REPORTED on screen, so only the hop's length is undisclosed. एक छलांग कितनी देर की होती है (how long one hop lasts): no उड़ान, which is not our word for what it did. नहीं बताया (has not told), the Shorts register. टेस्ला के आँकड़े दावे हैं (Tesla's figures are claims): the English now says Tesla's numbers, not every number, so our own estimates are no longer called claims."
   },
   {
    "id": "notice", "cut": "short",
@@ -104,5 +109,5 @@
    "notes": "एक्सप्लेनर, the word the channel uses, for व्याख्या (an interpretation or commentary); कोई संबंध नहीं (no connection) for the legal संबद्ध नहीं."
   }
  ],
- "revision": "16 Oct 2026, second draft: every change asked for in the Hindi review (post disclaimer; line 9 without उड़ान का समय; 2 g explained; the never-word guard widened) and its language notes (lines 2, 3, 5, 6, 7, 8 with धक्के in one line, 9, 10, the post lines, register and nukta); the short cut's hook headline added. Then the English fact-check round (16 Oct): line 2 (it left the wall; the thrusters righted it), line 9 (only the hop's length is undisclosed; Tesla's numbers are claims), post line 3 and the pinned comment follow the new English. Line 1 says its facts in three short sentences, each on screen as it is said."
+ "revision": "16 Oct 2026, third draft, after the English short's second and third fact rounds: no Hindi line changed, because no English caption, headline or post line of the short changed (each row's English is word for word the one translated before). What changed is around five rows, marked NEW: their chips and plates (English on screen in v1), and in rows 3 and 5 where the Hindi cut puts them, clear of the taller Hindi plate. The second draft, the one you read: every change asked for in the Hindi review (post disclaimer; line 9 without उड़ान का समय; 2 g explained; the never-word guard widened) and its language notes (lines 2, 3, 5, 6, 7, 8 with धक्के in one line, 9, 10, the post lines, register and nukta); the short cut's hook headline added. Then the English fact-check round (16 Oct): line 2 (it left the wall; the thrusters righted it), line 9 (only the hop's length is undisclosed; Tesla's numbers are claims), post line 3 and the pinned comment follow the new English. Line 1 says its facts in three short sentences, each on screen as it is said."
 }

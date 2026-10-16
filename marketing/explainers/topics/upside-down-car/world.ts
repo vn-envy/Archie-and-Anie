@@ -478,10 +478,14 @@ const beats: Record<string, BeatDef> = {
       // the AIR SLOWED tag)
       const y0 = qp[1] - A(0, 2.85) * dy;
       over += qty(b, 'parked', t, qp[0] - 24, y0, 'end') + qty(b, 'v100', t, qp[0] - 24, y0 + dy, 'end') + qty(b, 'v200', t, qp[0] - 24, y0 + 2 * dy, 'end') + qty(b, 'v200f', t, qp[0] - 24, y0 + 2 * dy, 'end');
-      const sp = scr(c, add(W0, [-3.2, 0, 2.6]));
-      // 9:16: the chip under the caption band on the left (at the bottom it would sit on the parked car)
-      over += tagI(b, 'slow', t, sp[0], sp[1] - A(0, 40), 'middle') + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, 700]));
-      return { level: 'L1', cam: c, ws, over, cap: capR(c, add(W0, [.7, -1.3, .1]), 'top', 1300) };
+      const sp = scr(c, add(W0, [-3.2, 0, 2.6])), cap = capR(c, add(W0, [.7, -1.3, .1]), 'top', 1300);
+      // 9:16: the chip under the caption band on the left (at the bottom it would sit on the parked car). A narrated
+      // cut's plate (Indic lines are larger, and the plate is laid out for every sentence) can reach past y 674 and
+      // cover it: there the chip keeps the English cut's 38 px under the plate (the English plate ends at y 636)
+      let chipY = 700;
+      if (K.FR.vertical && b.voice) { const P = K.capPlace(b.text, cap, b.voice.text); chipY = Math.max(700, P.box[1] + P.box[3] + 38 + K.chipBox('').h / 2); }
+      over += tagI(b, 'slow', t, sp[0], sp[1] - A(0, 40), 'middle') + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, chipY]));
+      return { level: 'L1', cam: c, ws, over, cap };
     },
   }),
 };
@@ -525,14 +529,23 @@ function l2WS(t: number, b: Clock, o: { streams?: number; liveOn?: boolean; floo
   return { car: { ghost: 1, floorGhost: !o.floor, lit: { fans: !!o.liveOn, skirts: false, floor: !!o.floor }, show: { tanks: false, nozzles: false, seats: true, fans: true } },
     extra: c => streamsSVG(c, P0, t, o.streams ?? .35, !!o.liveOn) };
 }
-const SEC_B = () => A({ c: [1390, 418], r: 255 }, { c: [540, 1062], r: 275 });
+/** 9:16 stacks the small beat's chip and plate between the caption band and this bubble (151 px from the plate's
+ *  bottom to the bubble's top). A narrated cut's plate is taller (Indic lines are larger, and the plate is laid out
+ *  for every sentence), so there the bubble moves down by as much as it needs to keep that room; voice off, it stays.
+ *  (Each beat measures its own plate: no 9:16 cut has the pressure -> small hand-off, which would need one shift) */
+const SEC_B = (b?: Clock) => {
+  const B = A({ c: [1390, 418], r: 255 }, { c: [540, 1062], r: 275 });
+  if (!K.FR.vertical || !b?.voice) return B;
+  const P = K.capPlace(b.text, capV([B.c[0], B.c[1] - B.r], 'top'), b.voice.text);
+  return { c: [B.c[0], B.c[1] + Math.max(0, P.box[1] + P.box[3] + 151 - (B.c[1] - B.r))], r: B.r };
+};
 /** a magnifier whose zoom cone is drawn UNDER the beat's plates and labels: [cone, for the start of \`over\`; the bubble
  *  itself, for \`overTop\`] (the kit registers the cone's tangents, and QA keeps every text off them) */
 const bubble2 = (bb: K.Bubble, tl: number, leave: number): [string, string] => [K.bubbleCone(bb, tl, leave), K.bubble({ ...bb, cone: 'apart' }, tl, leave)];
 /** the chip sits on the rim clear of the zoom cone and of the pressure arrows' heads: 16:9 lower right; 9:16 upper
  *  right, above the arrows' tails and right of the caption's leader (at the bottom both cone lines ran under it) */
 function sectionBubble(b: Clock, t: number, c: Cam, mode: 'pressure' | 'small') {
-  const B = SEC_B(), src = scr(c, G.toW(PARK(), [0, 0, .4]));
+  const B = SEC_B(b), src = scr(c, G.toW(PARK(), [0, 0, .4]));
   // continuity: pressure -> small is one bubble (no undraw and redraw)
   const keepIn = b.prev && (b.prev.id === 'pressure' || b.prev.id === 'small') && b.prev.id !== b.id;
   const keepOut = b.next && (b.next.id === 'small') && b.id === 'pressure';
@@ -720,7 +733,7 @@ Object.assign(beats, {
     acc: 'air', shot: SHOTS.parkB, reveal: 1.0,
     view: (b, t) => {
       const c = b.cam(t), ws = l2WS(t, b, { streams: .35 });
-      const B = SEC_B(), [cone, overTop] = sectionBubble(b, t, c, 'pressure');
+      const B = SEC_B(b), [cone, overTop] = sectionBubble(b, t, c, 'pressure');
       return { level: 'L2', cam: c, ws, over: cone + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, K.FR.safe.y1 - 34])), overTop, cap: capBubble(B) };
     },
   }),
@@ -728,7 +741,7 @@ Object.assign(beats, {
     acc: 'air', shot: SHOTS.parkB, reveal: 1.0,
     view: (b, t) => {
       const c = b.cam(t), ws = l2WS(t, b, { streams: .35, floor: t > b.at('area') - .5 && t < b.readEnd });
-      const B = SEC_B(), [cone, overTop] = sectionBubble(b, t, c, 'small');
+      const B = SEC_B(b), [cone, overTop] = sectionBubble(b, t, c, 'small');
       // 9:16: the chip and the plate stacked between the caption band and the bubble, left of the caption's leader (under
       // the bubble the zoom cone leaves no room for them)
       let over = cone + chip(b, t, 'top', A(undefined as any, [K.FR.safe.x0 + 6, B.c[1] - B.r - 114]));

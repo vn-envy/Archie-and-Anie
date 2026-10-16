@@ -558,7 +558,9 @@ export async function writeReview(slug, lang, captions, o = {}) {
     let sents = []; try { sents = sentencesOf(e, lang, G); } catch { /* reported below */ }
     const flags = [...ck.glossary.map(m => `glossary miss: ${m.term}`), ...(ck.script.ok ? [] : [`script: ${ck.script.latin.join(', ') || 'share ' + ck.script.share}`]), ...(fo.missing.length ? [`glyphs missing: ${fo.missing.join(' ')}`] : []), ...(fo.dotted ? [`${fo.dotted} dotted circle(s)`] : []), ...(ck.error ? [ck.error] : []), ...(e.needsEdit || [])];
     flags.forEach(f => problems.push(`${c.id}: ${f}`));
-    rows.push(`| ${i + 1} | \`${c.id}\` | ${cell(c.en)} | ${sents.map((x, k) => `${k + 1}. ${cell(x.text)}`).join('<br>') || cell(e.text)} | ${cell(e.back || '(no back-translation)')} | ${sents.map((x, k) => `${k + 1}. ${cell(x.spoken)}`).join('<br>')} | ${flags.length ? '**' + cell(flags.join('; ')) + '**' : 'ok'}${e.notes ? `<br>Note: ${cell(e.notes)}` : ''} |`);
+    // e.new: what changed in this row since the draft the reviewer last saw (the session sets it with each new draft,
+    // and clears it once that draft has been read), so a reviewer can go straight to it
+    rows.push(`| ${i + 1}${e.new ? ' **NEW**' : ''} | \`${c.id}\` | ${cell(c.en)} | ${sents.map((x, k) => `${k + 1}. ${cell(x.text)}`).join('<br>') || cell(e.text)} | ${cell(e.back || '(no back-translation)')} | ${sents.map((x, k) => `${k + 1}. ${cell(x.spoken)}`).join('<br>')} | ${flags.length ? '**' + cell(flags.join('; ')) + '**' : 'ok'}${e.new ? `<br>**NEW:** ${cell(e.new)}` : ''}${e.notes ? `<br>Note: ${cell(e.notes)}` : ''} |`);
   });
   // the headlines on screen and the post copy: fonts and never-words (they are approved with the captions)
   const head = o.headline ? headlineOf(T, o.headline.cut, o.headline.en) : null;
