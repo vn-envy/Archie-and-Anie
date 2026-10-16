@@ -5,7 +5,7 @@ import {createWallet,createSession,walletFor,walletCookie,balance,launchStatus,r
 import {signIn} from '../lib/commerce/accounts.ts';
 import {applyEvent,choosePlan,syncSubscription,recover,billingFor,portalLink,dodoConfig,selling,tierOf,productFor} from '../lib/commerce/subscriptions.ts';
 import {tiers,creditCap} from '../lib/commerce/offer.ts';
-import {secretGuard} from './deploy-guard.mjs';
+import {secretGuard,secretPlan} from './deploy-guard.mjs';
 
 /** Billing upkeep, against a real Miniflare D1 with every migration applied and Dodo's API mocked
  *  (each mocked answer is shaped like the real one). Every date is relative to the real clock, so the
@@ -58,12 +58,33 @@ try{
   {status:0,stdout:'{"name":"CHECKOUT_ENABLED"}'},{status:0,stdout:'[{"nom":"CHECKOUT_ENABLED"}]'},{status:0,stdout:''},undefined]){g=secretGuard(prod,call);
   assert.match(g.error,/^archie-anie deploy stopped before any migration or deploy: could not list the Worker's secrets to check that CHECKOUT_ENABLED exists \(wrangler secret list (failed|answered something that is not a JSON list)\)\. Nothing was changed\./,`fails closed on ${JSON.stringify(call)}`);assert.match(g.error,/re-run the Deploy workflow for main/);}
  assert.match(secretGuard(prod,{status:1,stdout:'',out:'✘ [ERROR] Authentication error [code: 10000]'}).error,/failed\)[^]*Authentication error \[code: 10000\]$/,"wrangler's own words end the message");
- for(const call of [answer(),{status:1,stdout:'',out:'x'},undefined])assert.equal(secretGuard(staging,call).error,'','staging: never stopped');
+ for(const call of [answer(),{status:1,stdout:'',out:'x'},undefined])assert.equal(secretGuard(staging,call,staging.vars).error,'','staging: never stopped by a missing or unreadable list');
+ // A Worker secret named like a plain variable the deploy writes: wrangler deploy would fail after the migrations, so stop first, either environment.
+ const vars={...prod.vars,SITE_ORIGIN:prod.origin};assert.equal(secretGuard(prod,answer('CHECKOUT_ENABLED','OPENAI_API_KEY','RATE_LIMIT_SECRET'),vars).error,'','no clash: the deploy goes ahead');
+ g=secretGuard(prod,answer('CHECKOUT_ENABLED','MODEL_PROVIDER'),vars);assert.match(g.error,/^archie-anie deploy stopped before any migration or deploy: MODEL_PROVIDER is a Worker secret, and this deploy writes it as a plain variable from the config\. A Worker cannot have both under one name, so wrangler deploy would fail after the migrations had run\. Nothing was changed\.\n/);
+ assert.match(g.error,/\n  npx wrangler secret delete MODEL_PROVIDER --name archie-anie$/);assert.match(g.error,/re-run the Deploy workflow for main/);assert.doesNotMatch(g.error,/no secret named/);
+ g=secretGuard(prod,answer('MODEL_PROVIDER','PAYMENTS_ENABLED'),vars);assert.match(g.error,/no secret named CHECKOUT_ENABLED[^]*\n\narchie-anie deploy stopped before any migration or deploy: PAYMENTS_ENABLED, MODEL_PROVIDER are Worker secrets/,'missing and clashing: both said');
+ assert.match(secretGuard(staging,answer('SOUND_SOURCE'),staging.vars).error,/^archie-anie-staging deploy stopped before any migration or deploy: SOUND_SOURCE is a Worker secret[^]*npx wrangler secret delete SOUND_SOURCE --name archie-anie-staging$/,'staging: a clash stops it too');
  // deploy.mjs: --setup and --dry-run exit before the guard (no account call); the guard stops before the migrations and the deploy; one list call.
  const deploy=await readFile('scripts/deploy.mjs','utf8'),at=s=>{const i=deploy.indexOf(s);assert.ok(i>=0,s);return i;};
- const order=["if(args.has('--setup')){","if(dry){",'secretGuard(cfg,wrangler(','if(guard.error)',"'migrations','apply'","['deploy','--config',staged]",'have.has(name)'].map(at);
- assert.deepEqual(order,[...order].sort((a,b)=>a-b),'setup, dry run, guard, stop, migrations, deploy, secrets');assert.match(deploy,/if\(guard\.error\)\{console\.error\(guard\.error\);.*process\.exit\(1\);\}\n/);
+ const order=["if(args.has('--setup')){","if(dry){",'secretGuard(cfg,wrangler(','if(guard.error)','secretPlan(cfg,process.env,guard,','if(plan.error)',"'migrations','apply'","['deploy','--config',staged]","['secret','bulk'"].map(at);
+ assert.deepEqual(order,[...order].sort((a,b)=>a-b),'setup, dry run, guard, stop, secret plan, stop, migrations, deploy, secrets');
+ assert.match(deploy,/secretPlan\(cfg,process\.env,guard,\{keep:args\.has\('--keep-secrets'\),replace:args\.has\('--replace-secrets'\),/);assert.match(deploy,/if\(plan\.error\)\{console\.error\(plan\.error\);.*process\.exit\(1\);\}\n/);assert.match(deploy,/secretGuard\(cfg,wrangler\(\['secret','list','--config',staged,'--format','json'\],\{allowFail:true\}\),out\.vars\)/,'the guard sees the vars this deploy writes');assert.match(deploy,/if\(guard\.error\)\{console\.error\(guard\.error\);.*process\.exit\(1\);\}\n/);
  assert.equal(deploy.split("['secret','list'").length,2,'one secret list call');pass();
+ // Secrets come from the shell only where the Worker has none, unless told: a shell holding other values under the same
+ // names (another Dodo key, another OAuth app) stops the deploy before it migrates, and never shows a value.
+ {const shell={OPENAI_API_KEY:'sk-shell',DODO_PAYMENTS_API_KEY:'dodo-shell',PROD_DODO_BUSINESS_ID:'biz-shell',GITHUB_CLIENT_ID:'gh-shell',CLOUDFLARE_API_TOKEN:'cf'},seen=(...n)=>({have:new Set(n),listed:true}),fresh=()=>'generated';
+ let plan=secretPlan(prod,shell,seen('CHECKOUT_ENABLED','OPENAI_API_KEY','DODO_PAYMENTS_API_KEY','RATE_LIMIT_SECRET'),{fresh});
+ assert.match(plan.error,/^archie-anie deploy stopped before any migration or deploy: this shell's environment would replace OPENAI_API_KEY, DODO_PAYMENTS_API_KEY, already set on the Worker\. Nothing was changed\.\n[^]*--keep-secrets[^]*--replace-secrets/);
+ assert.doesNotMatch(plan.error,/shell'?s? ?[a-z]*-shell|sk-shell|dodo-shell|biz-shell|gh-shell/,'names only, never a value');
+ plan=secretPlan(prod,shell,seen('CHECKOUT_ENABLED','OPENAI_API_KEY','RATE_LIMIT_SECRET'),{keep:true,fresh});assert.deepEqual([plan.error,plan.bulk],['',{}],'--keep-secrets: nothing from the shell');
+ assert.ok(plan.notes.every(n=>/\(--keep-secrets\)$/.test(n))&&plan.notes.some(n=>n.startsWith('secret DODO_PAYMENTS_API_KEY not set')),plan.notes.join('; '));
+ plan=secretPlan(prod,shell,seen('OPENAI_API_KEY','DODO_PAYMENTS_API_KEY'),{replace:true,fresh});
+ assert.deepEqual([plan.error,plan.bulk],['',{OPENAI_API_KEY:'sk-shell',DODO_PAYMENTS_API_KEY:'dodo-shell',DODO_BUSINESS_ID:'biz-shell',GITHUB_CLIENT_ID:'gh-shell',RATE_LIMIT_SECRET:'generated'}],'--replace-secrets: every value the shell has, and a missing RATE_LIMIT_SECRET');
+ plan=secretPlan(prod,shell,seen('CHECKOUT_ENABLED','RATE_LIMIT_SECRET'),{fresh});assert.deepEqual([plan.error,Object.keys(plan.bulk)],['',['OPENAI_API_KEY','DODO_PAYMENTS_API_KEY','DODO_BUSINESS_ID','GITHUB_CLIENT_ID']],'a secret the Worker lacks is still filled from the shell');
+ plan=secretPlan(prod,{CLOUDFLARE_API_TOKEN:'cf',CLOUDFLARE_ACCOUNT_ID:'acc'},seen('CHECKOUT_ENABLED','OPENAI_API_KEY','RATE_LIMIT_SECRET'),{fresh});assert.deepEqual([plan.error,plan.bulk],['',{}],'Actions, with only the Cloudflare token: nothing to set, never stopped');
+ plan=secretPlan(staging,{OPENAI_API_KEY:'sk-shell'},{have:new Set(),listed:false},{fresh});assert.match(plan.error,/^archie-anie-staging deploy stopped[^]*OPENAI_API_KEY, which may already be set on the Worker \(its secrets could not be listed\)/,'staging, list unread: a value may replace one');
+ plan=secretPlan(staging,{},{have:new Set(),listed:false},{fresh});assert.deepEqual([plan.error,plan.bulk],['',{}],'list unread: no RATE_LIMIT_SECRET generated over one that may exist');}pass();
 
  // --- the Dodo mock -----------------------------------------------------------------------------
  const dodo={apiKey:'k',mode:'test_mode',business:'biz_1',products:{'latte:month':'pdt_lm','latte:year':'pdt_ly','affogato:month':'pdt_am','affogato:year':'pdt_ay'}};
@@ -379,5 +400,5 @@ try{
  assert.equal((await launchStatus(db,60000)).claimed,before,'a page view reuses the count for a minute');
  assert.equal((await launchStatus(db)).claimed,before+1,'the default always counts');pass();
  console.log=realLog;
- console.log(`PASS: ${checks} payment scenarios (sales switch, the production deploy's sales-switch guard, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
+ console.log(`PASS: ${checks} payment scenarios (sales switch, the production deploy's sales-switch guard, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, secrets never replaced from the shell unasked, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
 }finally{console.log=realLog;await mf.dispose();}

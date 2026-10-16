@@ -5,7 +5,7 @@ import {gzipSync} from 'node:zlib';
 import path from 'node:path';
 import './sites-env.mjs';
 import {edgeWrapper} from './edge-wrapper.mjs';
-import {secretGuard} from './deploy-guard.mjs';
+import {secretGuard,secretPlan} from './deploy-guard.mjs';
 
 /** Builds and deploys one environment to Cloudflare. Two environments, two branches:
  *    staging     develop → archie-anie-staging.<account>.workers.dev  (payments off)
@@ -14,8 +14,10 @@ import {secretGuard} from './deploy-guard.mjs';
  *
  *    node scripts/deploy.mjs <env> --setup      create its D1 and R2 (idempotent), record the D1 id
  *    node scripts/deploy.mjs <env>              build, migrate D1, deploy, sync secrets from the environment
+ *    node scripts/deploy.mjs <env> --keep-secrets   the same, leaving every Worker secret as it is (as Actions does)
  *    node scripts/deploy.mjs <env> --dry-run    build and bundle report only, no account calls
- *  Flags: --no-build (reuse dist/), --any-branch (staging only: deploy a feature branch).
+ *  Flags: --no-build (reuse dist/), --any-branch (staging only: deploy a feature branch), --replace-secrets (let the
+ *  environment's values replace secrets already on the Worker; without it such a deploy stops before migrating).
  *  Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Production refuses anything but a clean main that
  *  matches origin/main (or the main branch in GitHub Actions), and stops before migrating or deploying unless every
  *  secret in the config's `required_secrets` (production: CHECKOUT_ENABLED) is already on the Worker; see
@@ -84,23 +86,22 @@ console.log(`Worker modules: ${size.files} files, ${size.mb} MB raw, ~${size.gzM
 if(dry){const r=wrangler(['deploy','--dry-run','--config',staged,'--outdir',`.wrangler/${envName}-dry-run`],{allowFail:true});console.log(r.out.split('\n').filter(l=>/Total Upload|gzip|error|✘/i.test(l)).join('\n'));process.exit(r.status??0);}
 
 // Required secrets, by name only (wrangler never lists values), before anything on the account changes. The list
-// call fails closed for production; its names also decide which secrets below are left as they are.
-const guard=secretGuard(cfg,wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true})),have=guard.have;
+// call fails closed for production; a secret named like one of the vars written here stops either environment. Its
+// names also decide which secrets below are left as they are.
+const guard=secretGuard(cfg,wrangler(['secret','list','--config',staged,'--format','json'],{allowFail:true}),out.vars);
 if(guard.error){console.error(guard.error);if(process.env.GITHUB_ACTIONS==='true')console.log(`::error title=${envName} deploy stopped::${guard.error.split('\n')[0]}`);process.exit(1);}
+// Secrets: each name in the config is filled from the first environment variable that is set (none with --keep-secrets).
+// Values are piped to wrangler, never printed. Names with no value here are left as they are on the Worker, and one the
+// Worker already has is replaced only with --replace-secrets: otherwise the deploy stops here, before anything changes.
+const plan=secretPlan(cfg,process.env,guard,{keep:args.has('--keep-secrets'),replace:args.has('--replace-secrets'),fresh:()=>randomBytes(32).toString('hex')});
+if(plan.error){console.error(plan.error);if(process.env.GITHUB_ACTIONS==='true')console.log(`::error title=${envName} deploy stopped::${plan.error.split('\n')[0]}`);process.exit(1);}
 // Migrations are tracked by wrangler in the d1_migrations table, so reruns apply only new files.
 console.log(`Applying drizzle/ migrations to the remote ${envName} D1…`);
 if(wrangler(['d1','migrations','apply',cfg.d1.binding,'--remote','--config',staged],{inherit:true}).status!==0)process.exit(1);
 console.log(`Deploying ${cfg.worker}…`);
 const dep=wrangler(['deploy','--config',staged],{inherit:true});
 if(dep.status!==0){console.error('Deploy failed. If the error names script size, the Worker bundle is over the plan limit.');process.exit(dep.status??1);}
-// Secrets: each name in the config is filled from the first environment variable that is set. Values are piped
-// to wrangler, never printed. Names with no value here are left as they are on the Worker.
-const bulk={};
-for(const [name,sources] of Object.entries(cfg.secrets||{})){
- const value=sources.map(v=>process.env[v]).find(Boolean);
- if(value)bulk[name]=value;else if(!have.has(name))console.log(`secret ${name} not set (no ${sources.join(' or ')} in the environment)`);
-}
-if(!have.has('RATE_LIMIT_SECRET'))bulk.RATE_LIMIT_SECRET=randomBytes(32).toString('hex');
+for(const line of plan.notes)console.log(line);
 // One bulk upload (a single new Worker version) instead of one per secret, which the API throttles.
-if(Object.keys(bulk).length){wrangler(['secret','bulk','--config',staged],{input:JSON.stringify(bulk)});console.log(`secrets set: ${Object.keys(bulk).join(', ')}`);}
+if(Object.keys(plan.bulk).length){wrangler(['secret','bulk','--config',staged],{input:JSON.stringify(plan.bulk)});console.log(`secrets set: ${Object.keys(plan.bulk).join(', ')}`);}
 console.log(`${envName}: ${origin}`);
