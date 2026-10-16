@@ -11,7 +11,8 @@
 // The stored clip is the source of truth: Sarvam is called only for a hash that has no clip, never at render time,
 // and a re-render from a fresh clone makes 0 calls. The key is read ONLY from SARVAM_API_KEY and never printed. Errors
 // are handled by error.code: insufficient_quota_error (any status) or a 402 stops the run and is never retried;
-// rate_limit_exceeded_error and internal_server_error are retried with backoff; everything else stops.
+// rate_limit_exceeded_error, internal_server_error and a bare 503 are retried with backoff; a timeout or a cut
+// connection stops (the request may have been billed); everything else stops.
 // A --mock run talks to tools/sarvam-mock.mjs with a dummy key and stores its clips in out/.voice-mock/ (gitignored),
 // never in the topic: mock audio can never be committed or published.
 import fs from 'node:fs';
@@ -29,7 +30,10 @@ export const LANGS = {
 /** every text-to-speech request sends ALL of these explicitly (on REST an omitted model falls back to v3, the stream
  *  and WebSocket schemas say v2, and default speakers differ by model). shubh is v3's default voice and one of its
  *  recommended Hindi and Telugu voices; v3's short-name voices work across languages, so one narrator can serve all
- *  three. Pace 1.0 and temperature 0.6 are Sarvam's documented defaults, sent anyway; the spike tunes them. */
+ *  three. Pace 1.0 and temperature 0.6 are Sarvam's documented defaults, sent anyway; the spike tunes them.
+ *  speech_sample_rate goes as the JSON number 48000, as Sarvam's own REST cURL example sends it (rest-api docs); its
+ *  OpenAPI file types it as a string enum ("48000"). If the real API answers 422 naming it, nothing is billed: set
+ *  it to '48000' here (the cache key reads it as a number either way, so no stored clip is re-made). */
 export const TTS = { model: 'bulbul:v3', pace: 1.0, temperature: 0.6, speech_sample_rate: 48000, output_audio_codec: 'wav' };
 /** the pronunciation dictionary (none yet): its id goes into every request and its version into every cache key */
 export const DICT = { id: null, version: 'none' };
@@ -38,6 +42,14 @@ export const MAX_TTS_CHARS = 2500;
 /** v3 on the Starter plan allows 30 requests a minute: one call every 2.1 s at most (the mock needs no spacing) */
 export const MIN_GAP_MS = 2100;
 export const STORE_CODEC = { codec: 'libopus', bitrate: '64k', rate: 48000, channels: 1 };
+/** silence trimming: 10 ms windows; speech is a window within `range` dB of the loudest and above `floor` dBFS; keep
+ *  `lead` s before the first speech window and `release` s after the last (a breath and the release are not clipped) */
+export const TRIM = { win: .01, range: 40, floor: -55, lead: .02, release: .15 };
+/** a stored clip and its manifest entry agree when their lengths differ by at most this (1 ms) */
+export const LEN_TOL = .001;
+/** a raw take must end with at least this much quiet after its last speech window: a take whose speech runs to its
+ *  very end may be cut off mid-word (the stored clip then ends without its release) */
+export const MIN_RAW_AFTER = .03;
 
 /* ---------- text ---------- */
 export const norm = s => String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -193,6 +205,9 @@ export class SarvamError extends Error {
 export function classify(status, code) {
   if (code === 'insufficient_quota_error' || status === 402) return { kind: 'out-of-credit', retry: false };
   if (code === 'rate_limit_exceeded_error' || code === 'internal_server_error') return { kind: 'transient', retry: true };
+  // a bare 503 (no error envelope: a gateway, not the model) is retried, as Sarvam's docs say for 503; a bare 429 is
+  // not (it could be the quota as well as the rate)
+  if (status === 503 && !code) return { kind: 'transient', retry: true };
   if (code === 'invalid_api_key_error' || code === 'authentication_error') return { kind: 'auth', retry: false };
   if (code === 'invalid_request_error' || code === 'unprocessable_entity_error') return { kind: 'request', retry: false };
   return { kind: 'unknown', retry: false };
@@ -200,10 +215,10 @@ export function classify(status, code) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /** a connection: the real API (key from SARVAM_API_KEY only) or the mock (a dummy key; the real key is never sent) */
 export function connection(o = {}) {
-  if (o.mock) return { base: o.mock, key: 'mock-not-a-key', mock: true, gapMs: 0, backoffMs: o.backoffMs ?? 20, calls: 0, last: 0 };
+  if (o.mock) return { base: o.mock, key: 'mock-not-a-key', mock: true, gapMs: 0, backoffMs: o.backoffMs ?? 20, timeoutMs: o.timeoutMs ?? 120000, calls: 0, last: 0 };
   const key = process.env.SARVAM_API_KEY;
   if (!key) throw new SarvamError('SARVAM_API_KEY is not set in this session\'s environment (it is never read from anywhere else)', { kind: 'auth' });
-  return { base: SARVAM, key, mock: false, gapMs: o.gapMs ?? MIN_GAP_MS, backoffMs: o.backoffMs ?? 1000, calls: 0, last: 0 };
+  return { base: SARVAM, key, mock: false, gapMs: o.gapMs ?? MIN_GAP_MS, backoffMs: o.backoffMs ?? 1000, timeoutMs: o.timeoutMs ?? 120000, calls: 0, last: 0 };
 }
 /** never let the key reach a log line, a file or an error message */
 export const redact = (s, conn) => (conn && conn.key && !conn.mock ? String(s).split(conn.key).join('[redacted]') : String(s));
@@ -214,13 +229,17 @@ export async function sarvamPost(conn, route, body, o = {}) {
     conn.last = Date.now(); conn.calls++;
     let status = 0, json = null, text = '', headers = null;
     try {
-      const r = await fetch(conn.base + route, { method: 'POST', headers: { 'api-subscription-key': conn.key, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(o.timeoutMs ?? 120000) });
+      const r = await fetch(conn.base + route, { method: 'POST', headers: { 'api-subscription-key': conn.key, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(o.timeoutMs ?? conn.timeoutMs ?? 120000) });
       status = r.status; headers = r.headers; text = await r.text();
       try { json = JSON.parse(text); } catch { json = null; }
       if (r.ok && json && !json.error) return json;
     } catch (e) {
-      // the connection failed (no status): transient, retried like a 503
-      if (attempt >= tries) throw new SarvamError(`${route}: network error after ${attempt} attempts: ${redact(e.message, conn)}`, { kind: 'network', status: 0 });
+      // no answer. Retried only when no connection was made (nothing can have been billed); a timeout or a connection
+      // cut after the request went out may have been processed, and billed, so the run stops: running it again calls
+      // only the sentences that have no stored clip
+      const c = e.cause?.code || e.code || '', before = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH'].includes(c);
+      if (!before) throw new SarvamError(`${route}: ${e.name === 'TimeoutError' || e.name === 'AbortError' ? `no answer in ${((o.timeoutMs ?? conn.timeoutMs ?? 120000) / 1000).toFixed(1)} s` : `the connection failed after the request was sent (${redact(c || e.message, conn)})`}: Sarvam may have processed it (and billed it), so it is not sent again here. Nothing was stored for it; run again, and only sentences without a stored clip are called.`, { kind: 'network', status: 0 });
+      if (attempt >= tries) throw new SarvamError(`${route}: no connection after ${attempt} attempts (${redact(c, conn)})`, { kind: 'network', status: 0 });
       await sleep(conn.backoffMs * 2 ** (attempt - 1)); continue;
     }
     const err = (json && json.error) || {}, code = err.code || null, cls = classify(status, code);
@@ -279,17 +298,33 @@ export function audioOf(resp) {
   ws.forEach(w => { out.set(w.samples, o); o += w.samples.length; });
   return { ...ws[0], samples: out, parts: ws.length };
 }
-/** trim leading and trailing silence: 10 ms windows; speech is a window within 40 dB of the loudest (and above
- *  -55 dBFS); keep 20 ms before the first and 150 ms after the last (a breath and the release are not clipped) */
+/** trim leading and trailing silence (TRIM): 10 ms windows; speech is a window within 40 dB of the loudest (and above
+ *  -55 dBFS); keep 20 ms before the first and 150 ms after the last (a breath and the release are not clipped).
+ *  before / after: how much quiet the RAW take had before its first and after its last speech window (a take whose
+ *  speech runs to its very end, after < MIN_RAW_AFTER, may be cut off: QA fails it) */
 export function trimSilence(x, rate) {
-  const W = Math.round(rate / 100), n = Math.floor(x.length / W), db = new Float32Array(n);
+  const W = Math.round(rate * TRIM.win), n = Math.floor(x.length / W), db = new Float32Array(n);
   for (let i = 0; i < n; i++) { let a = 0; for (let j = i * W; j < (i + 1) * W; j++) a += x[j] * x[j]; db[i] = 10 * Math.log10(a / W + 1e-12); }
-  const peak = Math.max(...db), th = Math.max(-55, peak - 40);
+  const peak = Math.max(...db), th = Math.max(TRIM.floor, peak - TRIM.range);
   let a = 0; while (a < n && db[a] < th) a++;
   let b = n - 1; while (b > a && db[b] < th) b--;
   if (a >= n) throw new Error('the clip is silent');
-  const s0 = Math.max(0, a * W - Math.round(.02 * rate)), s1 = Math.min(x.length, (b + 1) * W + Math.round(.15 * rate));
-  return { samples: x.slice(s0, s1), head: +(s0 / rate).toFixed(4), tail: +((x.length - s1) / rate).toFixed(4), raw: +(x.length / rate).toFixed(4), peakDb: +peak.toFixed(1) };
+  const s0 = Math.max(0, a * W - Math.round(TRIM.lead * rate)), s1 = Math.min(x.length, (b + 1) * W + Math.round(TRIM.release * rate));
+  return { samples: x.slice(s0, s1), head: +(s0 / rate).toFixed(4), tail: +((x.length - s1) / rate).toFixed(4), raw: +(x.length / rate).toFixed(4), peakDb: +peak.toFixed(1),
+    before: +((a * W) / rate).toFixed(4), after: +((x.length - (b + 1) * W) / rate).toFixed(4) };
+}
+/** the end of a stored clip, checked on its decoded samples: every 10 ms window of its last 100 ms is quiet (at least
+ *  30 dB under the clip's loudest window, or under -50 dBFS). A trimmed clip keeps 150 ms of release after its last
+ *  speech window, so a clip whose end is loud was cut (by hand, a merge, or a take that ended mid-word). Returns the
+ *  loudest of those windows relative to the peak, in dB */
+export function tailQuiet(x, rate = 48000) {
+  const W = Math.round(rate * TRIM.win); let peak = -120;
+  const win = i => { let a = 0; for (let j = i; j < i + W; j++) a += x[j] * x[j]; return 10 * Math.log10(a / W + 1e-12); };
+  for (let i = 0; i + W <= x.length; i += W) peak = Math.max(peak, win(i));
+  let worst = -120;
+  for (let i = Math.max(0, x.length - 10 * W); i + W <= x.length; i += W) worst = Math.max(worst, win(i));
+  const rel = +(worst - peak).toFixed(1);
+  return { rel, abs: +worst.toFixed(1), ok: rel <= -30 || worst <= -50 };
 }
 function ff(argv) { const r = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', ...argv], { maxBuffer: 1 << 28 }); if (r.status !== 0) throw new Error(`ffmpeg ${argv.join(' ')}: ${String(r.stderr).slice(-800)}`); return r.stdout; }
 /** a stored clip decoded (48 kHz mono float): the durations and the mix use exactly this */
@@ -319,9 +354,14 @@ export function tailDb(x, rate = 48000) {
 export function ttsBody(text, lang, o = {}) {
   return { text: norm(text), language_code: LANGS[lang].code, speaker: o.speaker || LANGS[lang].speaker, model: TTS.model, pace: TTS.pace, temperature: TTS.temperature, speech_sample_rate: TTS.speech_sample_rate, output_audio_codec: TTS.output_audio_codec, ...(DICT.id ? { dict_id: DICT.id } : {}) };
 }
-/** the cache key: sha256 of every request parameter, the dictionary version, the stored codec and the normalised text */
+/** the cache key: sha256 of the WHOLE request body (every field, in sorted order, the text normalised: a field added
+ *  to the request later changes the key by itself), the dictionary version, the stored codec (codec, bitrate, rate,
+ *  channels) and the trim parameters */
 export function clipKey(body) {
-  const k = { v: 1, endpoint: '/text-to-speech', model: body.model, speaker: body.speaker, language_code: body.language_code, pace: body.pace, temperature: body.temperature, speech_sample_rate: body.speech_sample_rate, output_audio_codec: body.output_audio_codec, dict_id: body.dict_id ?? null, dict_version: DICT.version, store: `${STORE_CODEC.codec}-${STORE_CODEC.bitrate}`, text: norm(body.text) };
+  // the sample rate is keyed as a number whichever JSON type goes on the wire (Sarvam's cURL examples send a number,
+  // its OpenAPI types it as a string enum): switching the wire type never re-bills a stored clip
+  const req = Object.fromEntries(Object.keys(body).sort().map(f => [f, f === 'text' ? norm(body.text) : f === 'speech_sample_rate' ? Number(body[f]) : body[f]]));
+  const k = { v: 2, endpoint: '/text-to-speech', request: req, dict_version: DICT.version, store: STORE_CODEC, trim: TRIM };
   return crypto.createHash('sha256').update(JSON.stringify(k)).digest('hex');
 }
 export function loadManifest(dir, lang, mock) {
@@ -336,7 +376,13 @@ export async function ensureClips(items, lang, o) {
   for (const it of items) {
     const body = ttsBody(it.spoken, lang, o), hash = clipKey(body), file = path.join(dir, hash + '.opus');
     it.hash = hash; it.file = file;
-    if (M.clips[hash] && fs.existsSync(file)) { reused.push(hash); it.dur = M.clips[hash].dur; continue; }
+    if (M.clips[hash] && fs.existsSync(file)) {
+      // the stored clip is the source of truth: its decoded length is the duration, and a manifest that disagrees
+      // with its clip (a clip replaced by hand or by a hand-resolved merge of voice/ folders) stops the run
+      const n = decodeClip(file).length, dur = +(n / 48000).toFixed(4);
+      if (Math.abs(dur - M.clips[hash].dur) > LEN_TOL) throw new Error(`stored clip ${hash.slice(0, 12)} ("${it.text}") decodes to ${dur.toFixed(3)} s but manifest.json says ${Number(M.clips[hash].dur).toFixed(3)} s: the clip and its manifest disagree (a clip replaced by hand, or a merge of voice/ folders resolved by hand). Listen to it; then either run \`node tools/voice.mjs remeasure <slug> --lang ${lang}\` to record the clips as they are, or delete the clip to make it again`);
+      reused.push(hash); it.dur = dur; continue;
+    }
     if (o.noCalls) throw new Error(`no stored clip for "${it.text}" (${hash.slice(0, 12)}) and calls are not allowed here (render time): run the voice step first`);
     if ([...body.text].length > MAX_TTS_CHARS) throw new Error(`sentence over ${MAX_TTS_CHARS} characters: ${body.text.slice(0, 60)}...`);
     conn = conn || connection(o);
@@ -344,7 +390,7 @@ export async function ensureClips(items, lang, o) {
     const wav = audioOf(resp);
     if (wav.rate !== TTS.speech_sample_rate) throw new Error(`asked for ${TTS.speech_sample_rate} Hz, got ${wav.rate} Hz (request_id ${resp.request_id})`);
     const tr = trimSilence(wav.samples, wav.rate), st = storeClip(file, tr.samples, wav.rate);
-    M.clips[hash] = { text: body.text, display: it.text, beat: it.beat, sentence: it.k + 1, dur: st.dur, samples: st.samples, rate: 48000, bytes: st.bytes, trim: { head: tr.head, tail: tr.tail, raw: tr.raw }, wav: { rate: wav.rate, channels: wav.channels, bits: wav.bits, parts: wav.parts || 1 }, request_id: resp.request_id ?? null, request: { ...body, text: undefined }, made: new Date().toISOString() };
+    M.clips[hash] = { text: body.text, display: it.text, beat: it.beat, sentence: it.k + 1, dur: st.dur, samples: st.samples, rate: 48000, bytes: st.bytes, trim: { head: tr.head, tail: tr.tail, raw: tr.raw, before: tr.before, after: tr.after }, wav: { rate: wav.rate, channels: wav.channels, bits: wav.bits, parts: wav.parts || 1 }, request_id: resp.request_id ?? null, request: { ...body, text: undefined }, made: new Date().toISOString() };
     writeJSON(path.join(dir, 'manifest.json'), M);
     it.dur = st.dur; made.push(hash);
     if (o.log !== false) log(`  voice ${lang} ${it.beat}#${it.k + 1}: ${st.dur.toFixed(2)} s (trimmed ${tr.head.toFixed(2)} + ${tr.tail.toFixed(2)} s) ${hash.slice(0, 12)}`);
@@ -352,15 +398,32 @@ export async function ensureClips(items, lang, o) {
   return { made, reused, calls: conn ? conn.calls : 0, manifest: M };
 }
 
+/** record the stored clips as they are: each manifest entry's dur, samples and bytes from its decoded clip (the
+ *  clip is the source of truth). Entries whose clip changed lose their trim record (it described another take) and
+ *  are marked remeasured; QA then cannot vouch for the raw take's end and says so. Returns the entries changed */
+export function remeasure(dir, lang) {
+  const f = path.join(dir, 'manifest.json'); if (!fs.existsSync(f)) return [];
+  const M = readJSON(f), changed = [];
+  for (const [h, c] of Object.entries(M.clips)) {
+    const file = path.join(dir, h + '.opus'); if (!fs.existsSync(file)) continue;
+    const n = decodeClip(file).length, dur = +(n / 48000).toFixed(4);
+    if (Math.abs(dur - c.dur) <= LEN_TOL && c.samples === n) continue;
+    changed.push({ hash: h, text: c.display || c.text, was: c.dur, now: dur });
+    Object.assign(c, { dur, samples: n, bytes: fs.statSync(file).size, trim: null, remeasured: new Date().toISOString() });
+  }
+  if (changed.length) writeJSON(f, M);
+  return changed;
+}
+
 /* ---------- translation (engines: 'file', 'sarvam-mayura', 'sarvam-translate') ---------- */
 export const ENGINES = { file: null, 'sarvam-mayura': { model: 'mayura:v1', max: 1000 }, 'sarvam-translate': { model: 'sarvam-translate:v1', max: 2000 } };
-/** one caption through Sarvam's /translate, every parameter explicit (mayura: formal by default, the speaker's gender;
- *  sarvam-translate supports formal only); international numerals; no transliteration of the output */
+/** one caption through Sarvam's /translate, EVERY parameter of the request schema explicit: the model, the mode
+ *  (mayura: formal by default, code-mixed on the retry; sarvam-translate supports formal only), the speaker's gender,
+ *  international numerals, and output_script null (no transliteration; sarvam-translate supports none) */
 export function translateBody(input, from, to, engine, o = {}) {
   const E = ENGINES[engine]; if (!E) throw new Error(`engine ${engine}: one of ${Object.keys(ENGINES).join(', ')}`);
   if ([...input].length > E.max) throw new Error(`${engine} takes at most ${E.max} characters per request`);
-  const base = { input: norm(input), source_language_code: from, target_language_code: to, model: E.model, numerals_format: 'international' };
-  return engine === 'sarvam-mayura' ? { ...base, mode: o.mode || 'formal', speaker_gender: o.gender || 'Male' } : { ...base, mode: 'formal' };
+  return { input: norm(input), source_language_code: from, target_language_code: to, model: E.model, mode: engine === 'sarvam-mayura' ? o.mode || 'formal' : 'formal', speaker_gender: o.gender || 'Male', numerals_format: 'international', output_script: null };
 }
 export async function translateOne(conn, en, lang, engine, o = {}) {
   const r = await sarvamPost(conn, '/translate', translateBody(en, 'en-IN', LANGS[lang].code, engine, { ...o, gender: LANGS[lang].gender }));
@@ -418,6 +481,8 @@ export async function translateCaptions(slug, lang, captions, o = {}) {
     else if (c.id === '@headline') { T.headlines = { ...(T.headlines || {}), [c.cut]: { en: c.en, text: e.text, back: e.back, engine, needsEdit: [...(e.needsEdit || []), 'headline: mark the payoff word with *asterisks* by hand'] } }; }
     else { T.beats = T.beats.filter(b => !(b.id === c.id && norm(b.en) === norm(c.en))); T.beats.push(e); }
     made.push(c.id);
+    // saved after every caption: a run stopped part way (out of credit) keeps every translation already paid for
+    if (!o.noWrite) writeJSON(translationFile(slug, lang), T);
   }
   if (!o.noWrite) writeJSON(translationFile(slug, lang), T);
   return { T, missing, made, calls: conn ? conn.calls : 0 };

@@ -10,6 +10,8 @@
 //              stored clip, and only once the language is approved (a --mock run needs no approval and stores its
 //              clips in out/.voice-mock/, never in the topic)
 //   status     what is translated, approved and stored, and what a real run would still call (characters, cost)
+//   remeasure  [--mock]: record the stored clips as they are (each manifest entry's length from its decoded clip),
+//              after a clip was replaced by hand or a merge of voice/ folders was resolved by hand; listen first
 // The key is read ONLY from the SARVAM_API_KEY environment variable and is never printed.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +71,11 @@ export async function run(cmd, slug, a) {
     log(`approved ${V.LANGS[lang].name} for ${slug} by ${A.by} (sha256 ${sha.slice(0, 16)})`);
     return A;
   }
+  if (cmd === 'remeasure') {
+    const dir = V.storeDir(slug, lang, !!a.mock), ch = V.remeasure(dir, lang);
+    log(ch.length ? `remeasured ${ch.length} clip(s) in ${path.relative(process.cwd(), dir)}:\n${ch.map(c => `  ${c.hash.slice(0, 12)} "${c.text}": ${c.was} s -> ${c.now} s`).join('\n')}\nThe timeline follows these lengths on the next make; QA checks their decoded ends.` : `every stored clip in ${path.relative(process.cwd(), dir)} matches its manifest entry`);
+    return ch;
+  }
   const E = await englishCut(slug, cut);
   if (cmd === 'translate') {
     let mock = null;
@@ -112,6 +119,6 @@ export async function run(cmd, slug, a) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = args(), [cmd, slug] = a._;
-  if (!cmd || !slug || !a.lang) { console.error('usage: node tools/voice.mjs translate|review|approve|synth|status <slug> --lang hi [--cut short] [--engine file|sarvam-mayura|sarvam-translate] [--mock] [--by name]'); process.exit(2); }
+  if (!cmd || !slug || !a.lang) { console.error('usage: node tools/voice.mjs translate|review|approve|synth|status|remeasure <slug> --lang hi [--cut short] [--engine file|sarvam-mayura|sarvam-translate] [--mock] [--by name]'); process.exit(2); }
   await run(cmd, slug, a).catch(e => { console.error(`[voice] ${e.name === 'SarvamError' ? 'SARVAM: ' : ''}${e.message}`); process.exit(1); });
 }

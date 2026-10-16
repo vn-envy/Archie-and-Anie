@@ -22,7 +22,7 @@ import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststa
 import { buildScene } from './build.mjs';
 import { loudness, audioStats, BED_LIMITS, LOUD, LOUD_VOICE, VOICE_MIX } from './mix.mjs';
 import { indicFonts, scriptOf } from './fonts.mjs';
-import { decodeClip, tailDb, approvalState, norm } from './voice-lib.mjs';
+import { decodeClip, tailQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
 import { parseSubs, cuesOf } from './subs.mjs';
 
 export const LIMITS = WINDOWS;
@@ -328,30 +328,49 @@ export function voiceOnsetIn(audio8k, clip48k, on) {
   }
   return { at: on + best / 8000, ncc: +bv.toFixed(3) };
 }
+/** a sentence's voice is found at its onset only when the best match is a real one: real matches score 0.98 or more;
+ *  where the voice is absent the correlation can still peak within a frame by chance, at a much lower score */
+export const ONSET_NCC_MIN = .8;
 /** the narration in the delivered MP4 and its subtitles: caption onset (pixels) against voice onset (audio) within one
- *  frame for every sentence; SRT and VTT cues within one frame; no clipped clip tails; the voice over the bed; and,
- *  for a real run, approved:true for exactly this text */
+ *  frame for every sentence, each a real match (ncc >= ONSET_NCC_MIN); every stored clip, DECODED, as long as the
+ *  timeline says (within 1 ms), inside its beat and clear of the next sentence; SRT and VTT cues within one frame; no
+ *  clipped tails (the decoded end is quiet, and the raw take had quiet after its last word); the voice over the bed;
+ *  and, for a real run, approved:true for exactly this text */
 export function voiceFileQA(file, info, dir) {
   const R = new Report(`${path.basename(file)} narration`), fps = info.fps || 30, one = 1 / fps;
   const voice = readJSON(path.join(dir, 'voice.json')), store = path.resolve(KIT, voice.store);
   const F = readJSON(path.join(dir, 'frames.json')), subsAt = new Map(F.frames.filter(fr => fr && fr[5]).map(fr => [fr[0], fr[5]]));
   const raw = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }).stdout;
   const audio = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-  const off = [], rows = [], tails = [];
+  const off = [], rows = [], tails = [], lens = [], raws = [], spans = [];
+  const MF = loadManifest(store, info.lang, !!voice.mock);
   let worst = 0;
   const FR = framesAt(file, info, info.beats.filter(x => x.voice).flatMap(b => b.voice.on.flatMap(on => { const f0 = Math.round(on * fps); return Array.from({ length: 14 }, (_, j) => f0 - 7 + j); })));
   for (const b of info.beats.filter(x => x.voice)) b.voice.on.forEach((on, k) => {
     const id = `cap:${b.id}#${k + 1}`, f0 = Math.round(on * fps), box = (subsAt.get(f0 + 1) || subsAt.get(f0) || []).find(s => s[0] === id);
-    const clip = decodeClip(path.join(store, b.voice.hash[k] + '.opus'));
-    const td = tailDb(clip); if (td > -25) tails.push(`${b.id}#${k + 1} ends ${td} dB below its peak`);
+    const clip = decodeClip(path.join(store, b.voice.hash[k] + '.opus')), dlen = clip.length / 48000, tl = b.voice.end[k] - on;
+    // the decoded clip is what the mix places: its length must be the one the timeline was built for
+    if (Math.abs(dlen - tl) > LEN_TOL) lens.push(`${b.id}#${k + 1}: the stored clip is ${dlen.toFixed(3)} s, the timeline gives it ${tl.toFixed(3)} s`);
+    spans.push({ id: `${b.id}#${k + 1}`, a: on, e: on + dlen, beatEnd: b.readEnd });
+    const tq = tailQuiet(clip); if (!tq.ok) tails.push(`${b.id}#${k + 1}: its last 100 ms reach ${tq.rel} dB of its peak (${tq.abs} dBFS): cut off`);
+    const me = MF.clips[b.voice.hash[k]], tr = me ? me.trim : undefined;
+    if (!me) raws.push(`${b.id}#${k + 1}: not in manifest.json`);
+    else if (tr && Number.isFinite(tr.after) && tr.after < MIN_RAW_AFTER) raws.push(`${b.id}#${k + 1}: the raw take had ${(tr.after * 1000).toFixed(0)} ms of quiet after its last word (< ${MIN_RAW_AFTER * 1000} ms): it may be cut off`);
+    else if (tr && !Number.isFinite(tr.after) && !(tr.tail > 0)) raws.push(`${b.id}#${k + 1}: the raw take ended within ${TRIM.release * 1000} ms of its last word (trim.tail 0): it may be cut off`);
     if (!box) { off.push(`${id}: no box at frame ${f0}`); return; }
     const cf = captionOnsetFrame(FR, f0, box.slice(1)), vo = voiceOnsetIn(audio, clip, on);
+    if (vo.ncc < ONSET_NCC_MIN) { off.push(`${id}: the voice is not found at its onset (best match ncc ${vo.ncc} < ${ONSET_NCC_MIN})`); rows.push({ id, expect: f0, captionFrame: cf.frame, change: cf.change, voiceAt: null, ncc: vo.ncc, diffMs: null }); return; }
     const ct = cf.frame === null ? NaN : cf.frame / fps, d = ct - vo.at;
     worst = Math.max(worst, Math.abs(d) || 99);
     rows.push({ id, expect: f0, captionFrame: cf.frame, change: cf.change, voiceAt: +vo.at.toFixed(4), ncc: vo.ncc, diffMs: +(d * 1000).toFixed(1) });
     if (!(Math.abs(d) <= one + .002)) off.push(`${id}: caption on frame ${cf.frame} (${ct.toFixed(3)} s), voice at ${vo.at.toFixed(3)} s (ncc ${vo.ncc}): ${(d * 1000).toFixed(0)} ms`);
   });
-  R.check('voice-onset-mp4', !off.length && rows.length > 0, off.slice(0, 4).join('; ') || `${rows.length} sentences: caption onset (picture) and voice onset (sound) in the MP4 agree within ${(worst * 1000).toFixed(1)} ms (one frame is ${(one * 1000).toFixed(1)} ms)`);
+  R.check('voice-onset-mp4', !off.length && rows.length > 0, off.slice(0, 4).join('; ') || `${rows.length} sentences: caption onset (picture) and voice onset (sound) in the MP4 agree within ${(worst * 1000).toFixed(1)} ms (one frame is ${(one * 1000).toFixed(1)} ms), each a real match (ncc >= ${ONSET_NCC_MIN}; lowest ${Math.min(...rows.map(r => r.ncc)).toFixed(3)})`);
+  // the decoded clips as the mix places them: as long as the timeline says, inside their beat, clear of the next one
+  spans.sort((x, y) => x.a - y.a);
+  const over = spans.slice(1).map((c, i) => (c.a < spans[i].e - 1e-6 ? `${spans[i].id} runs ${((spans[i].e - c.a) * 1000).toFixed(0)} ms into ${c.id}` : null)).filter(Boolean);
+  const outside = spans.filter(c => c.e > c.beatEnd + 1e-6).map(c => `${c.id} ends ${c.e.toFixed(2)} s, after its beat (${c.beatEnd.toFixed(2)} s)`);
+  R.check('voice-clips-decoded', !lens.length && !over.length && !outside.length, [...lens, ...over, ...outside].slice(0, 4).join('; ') || `${spans.length} stored clips decoded: each as long as the timeline says (within ${LEN_TOL * 1000} ms), inside its beat, no clip running into the next (shortest pause ${spans.length > 1 ? Math.min(...spans.slice(1).map((c, i) => c.a - spans[i].e)).toFixed(2) : '-'} s)`);
   writeJSON(path.join(dir, 'onsets.json'), rows);
   const want = cuesOf(info), base = path.join(path.dirname(dir), fileBase(info, info.cut));
   for (const ext of ['srt', 'vtt']) {
@@ -360,7 +379,7 @@ export function voiceFileQA(file, info, dir) {
     if (got.length !== want.length) bad.unshift(`${got.length} cues, want ${want.length}`);
     R.check(`subs-${ext}`, fs.existsSync(f) && !bad.length, bad.slice(0, 4).join('; ') || `${path.basename(f)}: ${got.length} cues, each within one frame of its voice onset, text as on screen`);
   }
-  R.check('voice-tails', !tails.length, tails.slice(0, 4).join('; ') || 'no clip ends loud (each fades at least 25 dB below its peak in its last 30 ms): no clipped tails');
+  R.check('voice-tails', !tails.length && !raws.length, [...tails, ...raws].slice(0, 4).join('; ') || `no clipped tails: every decoded clip's last 100 ms stay 30 dB under its peak, and every raw take had at least ${MIN_RAW_AFTER * 1000} ms of quiet after its last word${Object.values(MF.clips).some(c => c.trim === null) ? ' (remeasured clips: decoded end only)' : ''}`);
   const mj = path.join(dir, 'mix.json'), M = fs.existsSync(mj) ? readJSON(mj) : null;
   R.check('voice-over-bed', !!M && M.overBedDb >= VOICE_MIX.VOICE_OVER_BED, M ? `the voice is ${M.overBedDb} dB over the cues and the bed while it speaks (>= ${VOICE_MIX.VOICE_OVER_BED}); bed ducked, cues ${M.sfxGainDb} dB` : 'no mix.json');
   if (info.dry || voice.mock) R.check('voice-dry', /DRY-mock-audio/.test(path.basename(file)), `MOCK audio (tools/sarvam-mock.mjs), clips in ${voice.store}: a dry run for timing and layout, named DRY-mock-audio, never published`);

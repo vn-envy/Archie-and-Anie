@@ -13,8 +13,9 @@
 //          deterministic placeholder in the target script that misses every glossary term (to test the post-check)
 //   errors use Sarvam's envelope {error: {message, code, request_id}}: no key -> 403 invalid_api_key_error (the exact
 //   response api.sarvam.ai gave without a key on 16 Oct 2026)
-// Test control (never on the real API): POST /__mock/plan {route, responses: [{status, code, message, times}]} queues
-// error responses for the next calls; GET /__mock/log lists requests (route, whether a key was sent, its length,
+// Test control (never on the real API): POST /__mock/plan {route, responses: [{status, code, message, times, bare,
+// hang, drop}]} queues error responses for the next calls (bare: no error envelope; hang: no answer for that many ms;
+// drop: the connection cut after the request arrived); GET /__mock/log lists requests (route, whether a key was sent, its length,
 // the body without the key); POST /__mock/reset.
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -72,7 +73,16 @@ export function startMock(o = {}) {
       LOG.push({ route, method: req.method, key: !!key, keyLen: key ? String(key).length : 0, body });
       if (req.method !== 'POST' || !['/text-to-speech', '/translate'].includes(route)) return err(res, 404, 'not_found_error', `no route ${req.method} ${route}`);
       if (!key) return err(res, 403, 'invalid_api_key_error', 'Invalid or missing authentication credentials');
-      const q = PLAN[route]; if (q && q.length) { const r = q.shift(); return err(res, r.status, r.code, r.message || `mock ${r.code}`); }
+      const q = PLAN[route];
+      if (q && q.length) {
+        const r = q.shift();
+        // hang: no answer for that long (the client's timeout fires first); drop: the connection is cut after the
+        // request arrived; bare: a status with no error envelope (a gateway's plain-text 503)
+        if (r.hang) { setTimeout(() => { if (!res.writableEnded) res.destroy(); }, r.hang); return; }
+        if (r.drop) { req.socket.destroy(); return; }
+        if (r.bare) { res.writeHead(r.status, { 'content-type': 'text/plain' }); res.end(r.message || 'Service Unavailable'); return; }
+        return err(res, r.status, r.code, r.message || `mock ${r.code}`);
+      }
       if (!body) return err(res, 400, 'invalid_request_error', 'body is not JSON');
       if (route === '/text-to-speech') {
         const need = ['text', 'language_code', 'speaker', 'model', 'pace', 'temperature', 'speech_sample_rate', 'output_audio_codec'].filter(k => body[k] === undefined || body[k] === null);
@@ -96,6 +106,12 @@ export function startMock(o = {}) {
       if (!['mayura:v1', 'sarvam-translate:v1'].includes(body.model)) return err(res, 400, 'invalid_request_error', `model ${body.model}`);
       if ([...body.input].length > (body.model === 'mayura:v1' ? 1000 : 2000)) return err(res, 400, 'invalid_request_error', 'input too long for the model');
       if (body.model === 'sarvam-translate:v1' && body.mode && body.mode !== 'formal') return err(res, 400, 'invalid_request_error', 'sarvam-translate:v1 supports formal mode only');
+      // the request schema's enums (apis.json Sarvam_Model_API_TranslationRequest)
+      if (body.mode !== undefined && !['formal', 'modern-colloquial', 'classic-colloquial', 'code-mixed'].includes(body.mode)) return err(res, 422, 'unprocessable_entity_error', `mode ${body.mode}`);
+      if (body.speaker_gender !== undefined && !['Male', 'Female'].includes(body.speaker_gender)) return err(res, 422, 'unprocessable_entity_error', `speaker_gender ${body.speaker_gender}`);
+      if (body.numerals_format !== undefined && !['international', 'native'].includes(body.numerals_format)) return err(res, 422, 'unprocessable_entity_error', `numerals_format ${body.numerals_format}`);
+      if (body.output_script !== undefined && body.output_script !== null && !['roman', 'fully-native', 'spoken-form-in-native'].includes(body.output_script)) return err(res, 422, 'unprocessable_entity_error', `output_script ${body.output_script}`);
+      if (body.model === 'sarvam-translate:v1' && body.output_script) return err(res, 400, 'invalid_request_error', 'sarvam-translate:v1 does not support transliteration (output_script)');
       const fx = fixtures[`${body.target_language_code}|${body.mode || 'formal'}|${body.input}`] ?? fixtures[`${body.target_language_code}|${body.input}`];
       return send(res, 200, { request_id: rid(), translated_text: fx ?? `${PLACEHOLDER[body.target_language_code] || PLACEHOLDER['hi-IN']} ${crypto.createHash('sha1').update(body.input).digest('hex').slice(0, 4).replace(/\d/g, '')}।`, source_language_code: body.source_language_code });
     });

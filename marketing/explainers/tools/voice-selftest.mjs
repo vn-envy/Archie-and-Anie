@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import net from 'node:net';
 import { spawnSync, spawn } from 'node:child_process';
 /** a child process that may talk to the mock in this process (spawnSync would block the mock's event loop) */
 const runChild = (argv, env) => new Promise(res => { const c = spawn(process.execPath, argv, { env }); let out = ''; c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; }); c.on('close', code => res({ code, out })); });
@@ -57,7 +58,7 @@ export async function voiceSelftest(ok) {
   const body = V.ttsBody('नमस्ते  दुनिया', 'hi'), want = ['text', 'language_code', 'speaker', 'model', 'pace', 'temperature', 'speech_sample_rate', 'output_audio_codec'];
   ok(want.every(k => body[k] !== undefined) && body.model === 'bulbul:v3' && body.speech_sample_rate === 48000 && body.output_audio_codec === 'wav', `voice: every TTS parameter explicit (${want.map(k => `${k}=${k === 'text' ? '…' : body[k]}`).join(', ')})`);
   const k0 = V.clipKey(body), varied = [['model', 'bulbul:v4-flash'], ['speaker', 'priya'], ['language_code', 'bn-IN'], ['pace', 1.1], ['temperature', .5], ['speech_sample_rate', 44100], ['output_audio_codec', 'flac'], ['dict_id', 'd1'], ['text', 'नमस्ते']].filter(([f, v]) => V.clipKey({ ...body, [f]: v }) === k0);
-  ok(!varied.length && V.clipKey({ ...body, text: ' नमस्ते दुनिया ' }) === k0, `voice: the cache key changes with every request parameter and the text, never with whitespace${varied.length ? ' (unchanged: ' + varied.map(v => v[0]).join(', ') + ')' : ''}`);
+  ok(!varied.length && V.clipKey({ ...body, text: ' नमस्ते दुनिया ' }) === k0 && V.clipKey({ ...body, some_new_field: 1 }) !== k0 && V.clipKey(Object.fromEntries(Object.entries(body).reverse())) === k0, `voice: the cache key is the whole request body (any added field changes it, field order does not), every parameter and the text, never whitespace${varied.length ? ' (unchanged: ' + varied.map(v => v[0]).join(', ') + ')' : ''}`);
 
   const m = await startMock();
   try {
@@ -70,12 +71,32 @@ export async function voiceSelftest(ok) {
     const dec = V.decodeClip(items[0].file), M = V.loadManifest(dir, 'hi');
     const probe = spawnSync('/usr/local/bin/ffmpeg', ['-hide_banner', '-i', items[0].file], { encoding: 'utf8' }).stderr;
     ok(dec.length === M.clips[items[0].hash].samples && /opus/.test(probe) && /Input #0, ogg/.test(probe) && fs.statSync(items[0].file).size < 64000 / 8 * (dur[0] + .5), `voice: stored as Ogg Opus 64 kb/s (${fs.statSync(items[0].file).size} bytes for ${dur[0].toFixed(2)} s); duration = decoded samples / 48000 (${dec.length})`);
-    ok(V.tailDb(dec) < -25, `voice: no clipped tail (the last 30 ms ${V.tailDb(dec)} dB under the peak)`);
+    const tq = V.tailQuiet(dec), cut60 = V.tailQuiet(dec.slice(0, Math.round(dec.length * .6))), after = M.clips[items[0].hash].trim.after;
+    ok(V.tailDb(dec) < -25 && tq.ok && !cut60.ok && after >= V.MIN_RAW_AFTER, `voice: no clipped tail (the last 100 ms ${tq.rel} dB under the peak; the raw take had ${(after * 1000).toFixed(0)} ms of quiet after its last word); the same clip cut at 60 % is caught (${cut60.rel} dB)`);
     await m.reset();
     const r2 = await V.ensureClips(items.map(x => ({ ...x })), 'hi', { dir, mock: m.url, log: false });
     ok(r2.calls === 0 && r2.reused.length === 2 && !(await m.log()).length, 'voice: a sentence with a stored clip is never sent again (0 calls on the second run)');
     let refused = false; try { await V.ensureClips([{ beat: 'b1', k: 2, text: 'नया वाक्य।', spoken: 'नया वाक्य।' }], 'hi', { dir, mock: m.url, noCalls: true, log: false }); } catch (e) { refused = /calls are not allowed/.test(e.message); }
     ok(refused && !(await m.log()).length, 'voice: render time never calls Sarvam (a missing clip is an error, not a request)');
+    // a stored clip that disagrees with its manifest entry (replaced by hand, or a hand-resolved merge) stops the run;
+    // remeasure records the clip as it is, and the duration then follows the clip
+    const longer = new Float32Array(dec.length + 24000); longer.set(dec); longer.set(dec.subarray(0, 24000), dec.length);
+    fs.copyFileSync(items[0].file, items[0].file + '.bak'); fs.rmSync(items[0].file); V.storeClip(items[0].file, longer, 48000);
+    let mism = ''; try { await V.ensureClips(items.map(x => ({ ...x })), 'hi', { dir, mock: m.url, log: false }); } catch (e) { mism = e.message; }
+    const fixed = V.remeasure(dir, 'hi'), r3 = await V.ensureClips(items.map(x => ({ ...x })), 'hi', { dir, mock: m.url, log: false }), d3 = V.loadManifest(dir, 'hi').clips[items[0].hash];
+    ok(/disagree/.test(mism) && fixed.length === 1 && r3.calls === 0 && Math.abs(d3.dur - V.decodeClip(items[0].file).length / 48000) < 1e-4 && d3.trim === null && !(await m.log()).length, `voice: a stored clip longer than its manifest says stops the run ("${mism.slice(0, 70)}..."); remeasure records it (${fixed[0]?.was} -> ${fixed[0]?.now} s), 0 calls`);
+    fs.rmSync(items[0].file); fs.renameSync(items[0].file + '.bak', items[0].file); V.remeasure(dir, 'hi');
+
+    // ---- the onset match in the MP4 must be a real one (qa.mjs ONSET_NCC_MIN): the clip where it is, a different
+    // sentence, and nothing at all
+    const { voiceOnsetIn, ONSET_NCC_MIN } = await import('./qa.mjs');
+    const cA = V.decodeClip(items[0].file), cB = V.decodeClip(items[1].file), trk = new Float32Array(48000 * 6);
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - .5) * 2e-3;
+    for (let i = 0; i < trk.length; i++) trk[i] = rnd();
+    cA.forEach((v, i) => { trk[48000 + i] += v; }); cB.forEach((v, i) => { if (48000 * 3.5 + i < trk.length) trk[48000 * 3.5 + i] += v; });
+    const a8 = new Float32Array(trk.length / 6); for (let i = 0; i < a8.length; i++) { let a = 0; for (let j = 0; j < 6; j++) a += trk[i * 6 + j]; a8[i] = a / 6; }
+    const hit = voiceOnsetIn(a8, cA, 1.0), other = voiceOnsetIn(a8, cA, 3.5), none = voiceOnsetIn(a8, cA, .05 + 48000 * 0 / 48000);
+    ok(hit.ncc >= .98 && Math.abs(hit.at - 1) < .002 && other.ncc < ONSET_NCC_MIN && none.ncc < ONSET_NCC_MIN, `voice: the MP4 onset check needs a real match (ncc >= ${ONSET_NCC_MIN}): the clip where it is ${hit.ncc}, a different sentence there ${other.ncc}, nothing there ${none.ncc}`);
 
     // ---- errors by error.code
     const once = async (plan, n = 1) => {
@@ -96,6 +117,14 @@ export async function voiceSelftest(ok) {
       const r = await once([{ status: st, code }]);
       ok(r.err && r.calls === 1, `voice: ${st} ${code} stops without a retry (${r.calls} call, kind ${r.err?.kind})`);
     }
+    const bare = await once([{ status: 503, bare: true }]), bare429 = await once([{ status: 429, bare: true }]);
+    ok(!bare.err && bare.calls === 2 && bare429.err && bare429.calls === 1, `voice: a bare 503 (no error envelope) is retried (${bare.calls} calls, then the clip); a bare 429 is not (quota or rate, it cannot tell: ${bare429.calls} call)`);
+    const hang = await (async () => { await m.reset(); await m.plan('/text-to-speech', [{ hang: 3000 }]); let e = null; try { await V.ensureClips([{ beat: 'h', k: 0, text: 'समय', spoken: `समय सीमा ${Math.random()}` }], 'hi', { dir: path.join(tmp, 'err'), mock: m.url, log: false, backoffMs: 5, timeoutMs: 300 }); } catch (x) { e = x; } return { e, calls: (await m.log()).length }; })();
+    const drop = await once([{ drop: true }]);
+    ok(hang.e && hang.calls === 1 && /may have processed it/.test(hang.e.message) && drop.err && drop.calls === 1, `voice: a timeout or a connection cut after the request went out is not sent again (it may have been billed): 1 call each ("${hang.e?.message.slice(0, 60)}...")`);
+    const freePort = await new Promise(r => { const sv = net.createServer().listen(0, '127.0.0.1', () => { const q = sv.address().port; sv.close(() => r(q)); }); });
+    const refusedConn = await (async () => { const c = V.connection({ mock: `http://127.0.0.1:${freePort}`, backoffMs: 1 }); let e = null; try { await V.sarvamPost(c, '/text-to-speech', body); } catch (x) { e = x; } return { e, calls: c.calls }; })();
+    ok(refusedConn.e && refusedConn.calls === 5 && /no connection after 5 attempts/.test(refusedConn.e.message), 'voice: no connection at all (nothing sent, nothing billed) is retried with backoff, 5 attempts');
     const tired = await once([{ status: 429, code: 'rate_limit_exceeded_error', times: 9 }]);
     ok(tired.err && tired.calls === 5 && /after 5 attempts/.test(tired.err.message), 'voice: a rate limit that never clears gives up after 5 attempts');
     await m.reset();
@@ -120,7 +149,7 @@ export async function voiceSelftest(ok) {
     try {
       const T = { lang: 'hi', beats: [] }, r = await V.translateCaptions('upside-down-car', 'hi', [{ id: 'coldgas', en: 'To hop, it fires cold-gas thrusters: squeezed gas, no flame.' }], { engine: 'sarvam-mayura', mock: m2.url, T, G, noWrite: true });
       const tl = await m2.log(), e = T.beats[0];
-      ok(e && e.retried && !e.needsEdit && /cold-gas/.test(e.text) && e.back && tl.filter(x => x.body?.model === 'mayura:v1').length === 3 && tl[1].body.mode === 'code-mixed' && tl[2].body.source_language_code === 'hi-IN', `voice: sarvam-mayura translates, misses a glossary term, retries in code-mixed mode, passes, and back-translates (${tl.length} calls)`);
+      ok(e && e.retried && !e.needsEdit && /cold-gas/.test(e.text) && e.back && tl.filter(x => x.body?.model === 'mayura:v1').length === 3 && tl[1].body.mode === 'code-mixed' && tl[2].body.source_language_code === 'hi-IN' && tl.every(x => ['input', 'source_language_code', 'target_language_code', 'model', 'mode', 'speaker_gender', 'numerals_format', 'output_script'].every(k => k in x.body) && x.body.output_script === null), `voice: sarvam-mayura translates, misses a glossary term, retries in code-mixed mode, passes, and back-translates (${tl.length} calls, every request with all 8 fields of the schema, output_script null)`);
       const T2 = { lang: 'hi', beats: [] }; await V.translateCaptions('upside-down-car', 'hi', [{ id: 'fans', en: 'Tesla says fans suck the air out from under the car.' }], { engine: 'sarvam-translate', mock: m2.url, T: T2, G, noWrite: true });
       const l2 = (await m2.log()).slice(3);
       ok(T2.beats[0].needsEdit?.length && l2.every(x => x.body.model === 'sarvam-translate:v1' && x.body.mode === 'formal'), `voice: sarvam-translate (formal only) leaves a failing caption marked for a hand edit (${T2.beats[0].needsEdit?.[0]})`);

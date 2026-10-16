@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, log, KIT } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { decodeClip, writeWav } from './voice-lib.mjs';
+import { decodeClip, writeWav, LEN_TOL } from './voice-lib.mjs';
 
 export const LOUD = { I: -14, TP: -2, LRA: 11 };   // -2 dBTP in the WAV leaves room for the AAC encoder's overshoot (QA wants <= -1 in the MP4)
 /** a narrated cut: -15 LUFS integrated (the product's Phase 4 gate is -15 +-1, so one number serves both) */
@@ -98,6 +98,9 @@ export function voiceTrack(info, store, file) {
   const tmp = file + '.clip.wav';
   for (const b of info.beats.filter(q => q.voice)) b.voice.on.forEach((on, k) => {
     const f = path.join(store, b.voice.hash[k] + '.opus'), c = decodeClip(f);
+    // the timeline was built for the stored clip's length: a clip that is not that long would run into the next
+    // sentence or stop early, so the mix refuses it (voice-lib ensureClips refuses the same mismatch earlier)
+    if (b.voice.dur && Math.abs(c.length / 48000 - (b.voice.end[k] - on)) > LEN_TOL) throw new Error(`mix: the stored clip of ${b.id}#${k + 1} (${b.voice.hash[k].slice(0, 12)}) is ${(c.length / 48000).toFixed(3)} s, the timeline was built for ${(b.voice.end[k] - on).toFixed(3)} s: run the voice step again (make.mjs --lang), never mix a clip the timeline does not fit`);
     writeWav(tmp, c); const L = loudness(tmp).I, g = Number.isFinite(L) ? Math.pow(10, (VOICE_MIX.CLIP_LUFS - L) / 20) : 1;
     const a = Math.round(on * 48000);
     for (let i = 0; i < c.length && a + i < N; i++) x[a + i] += c[i] * g;
