@@ -1,6 +1,7 @@
 // node tools/voice.mjs <command> <slug> --lang hi [--cut short|long] [...]       (from marketing/explainers)
 // The voice step for one topic and language (tools/voice-lib.mjs has the details):
-//   translate  --engine file|sarvam-mayura|sarvam-translate [--mock] [--redo]
+//   translate  --engine file|sarvam-mayura [--mock] [--redo]   (sarvam-translate is refused caption by caption: the
+//              spike found science errors in all three languages)
 //              the cut's English captions (and the title) into voice/<lang>/translation.json; 'file' calls nothing and
 //              lists what the session must write; then the checks and the review sheet
 //   review     the checks (glossary stems, romanised Latin, glyph coverage, dotted circles) and voice/<lang>/review.md;
@@ -119,6 +120,6 @@ export async function run(cmd, slug, a) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = args(), [cmd, slug] = a._;
-  if (!cmd || !slug || !a.lang) { console.error('usage: node tools/voice.mjs translate|review|approve|synth|status|remeasure <slug> --lang hi [--cut short] [--engine file|sarvam-mayura|sarvam-translate] [--mock] [--by name]'); process.exit(2); }
+  if (!cmd || !slug || !a.lang) { console.error('usage: node tools/voice.mjs translate|review|approve|synth|status|remeasure <slug> --lang hi [--cut short] [--engine file|sarvam-mayura] [--mock] [--by name]'); process.exit(2); }
   await run(cmd, slug, a).catch(e => { console.error(`[voice] ${e.name === 'SarvamError' ? 'SARVAM: ' : ''}${e.message}`); process.exit(1); });
 }

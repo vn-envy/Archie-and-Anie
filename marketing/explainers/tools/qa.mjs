@@ -22,7 +22,7 @@ import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststa
 import { buildScene } from './build.mjs';
 import { loudness, audioStats, BED_LIMITS, LOUD, LOUD_VOICE, VOICE_MIX } from './mix.mjs';
 import { indicFonts, scriptOf } from './fonts.mjs';
-import { decodeClip, tailQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
+import { decodeClip, tailQuiet, headQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
 import { parseSubs, cuesOf } from './subs.mjs';
 
 export const LIMITS = WINDOWS;
@@ -339,7 +339,8 @@ export const ONSET_NCC_MIN = .8;
 /** the narration in the delivered MP4 and its subtitles: caption onset (pixels) against voice onset (audio) within one
  *  frame for every sentence, each a real match (ncc >= ONSET_NCC_MIN); every stored clip, DECODED, as long as the
  *  timeline says (within 1 ms), inside its beat and clear of the next sentence; SRT and VTT cues within one frame; no
- *  clipped tails (the decoded end is quiet, and the raw take had quiet after its last word); the voice over the bed;
+ *  clipped tails (the decoded end is quiet, and the raw take had quiet after its last word) and no clipped heads (the
+ *  decoded start is the quiet lead-in); the voice over the bed;
  *  and, for a real run, approved:true for exactly this text */
 export function voiceFileQA(file, info, dir) {
   const R = new Report(`${path.basename(file)} narration`), fps = info.fps || 30, one = 1 / fps;
@@ -347,7 +348,7 @@ export function voiceFileQA(file, info, dir) {
   const F = readJSON(path.join(dir, 'frames.json')), subsAt = new Map(F.frames.filter(fr => fr && fr[5]).map(fr => [fr[0], fr[5]]));
   const raw = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-i', file, '-vn', '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }).stdout;
   const audio = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-  const off = [], rows = [], tails = [], lens = [], raws = [], spans = [];
+  const off = [], rows = [], tails = [], heads = [], lens = [], raws = [], spans = [];
   const MF = loadManifest(store, info.lang, !!voice.mock);
   let worst = 0;
   const FR = framesAt(file, info, info.beats.filter(x => x.voice).flatMap(b => b.voice.on.flatMap(on => { const f0 = Math.round(on * fps); return Array.from({ length: 14 }, (_, j) => f0 - 7 + j); })));
@@ -358,6 +359,7 @@ export function voiceFileQA(file, info, dir) {
     if (Math.abs(dlen - tl) > LEN_TOL) lens.push(`${b.id}#${k + 1}: the stored clip is ${dlen.toFixed(3)} s, the timeline gives it ${tl.toFixed(3)} s`);
     spans.push({ id: `${b.id}#${k + 1}`, a: on, e: on + dlen, beatEnd: b.readEnd });
     const tq = tailQuiet(clip); if (!tq.ok) tails.push(`${b.id}#${k + 1}: its last 100 ms reach ${tq.rel} dB of its peak (${tq.abs} dBFS): cut off`);
+    const hq = headQuiet(clip); if (!hq.ok) heads.push(`${b.id}#${k + 1}: its first 10 ms reach ${hq.rel} dB of its peak (${hq.abs} dBFS): its first word is cut`);
     const me = MF.clips[b.voice.hash[k]], tr = me ? me.trim : undefined;
     if (!me) raws.push(`${b.id}#${k + 1}: not in manifest.json`);
     else if (tr && Number.isFinite(tr.after) && tr.after < MIN_RAW_AFTER) raws.push(`${b.id}#${k + 1}: the raw take had ${(tr.after * 1000).toFixed(0)} ms of quiet after its last word (< ${MIN_RAW_AFTER * 1000} ms): it may be cut off`);
@@ -385,6 +387,7 @@ export function voiceFileQA(file, info, dir) {
     R.check(`subs-${ext}`, fs.existsSync(f) && !bad.length, bad.slice(0, 4).join('; ') || `${path.basename(f)}: ${got.length} cues, each within one frame of its voice onset, text as on screen`);
   }
   R.check('voice-tails', !tails.length && !raws.length, [...tails, ...raws].slice(0, 4).join('; ') || `no clipped tails: every decoded clip's last 100 ms stay 30 dB under its peak, and every raw take had at least ${MIN_RAW_AFTER * 1000} ms of quiet after its last word${Object.values(MF.clips).some(c => c.trim === null) ? ' (remeasured clips: decoded end only)' : ''}`);
+  R.check('voice-heads', !heads.length, heads.slice(0, 4).join('; ') || `no clipped heads: every decoded clip starts with its ${TRIM.lead * 1000} ms lead-in, its first 10 ms 30 dB under its peak`);
   const mj = path.join(dir, 'mix.json'), M = fs.existsSync(mj) ? readJSON(mj) : null;
   R.check('voice-over-bed', !!M && M.overBedDb >= VOICE_MIX.VOICE_OVER_BED, M ? `the voice is ${M.overBedDb} dB over the cues and the bed while it speaks (>= ${VOICE_MIX.VOICE_OVER_BED}); bed ducked, cues ${M.sfxGainDb} dB` : 'no mix.json');
   if (info.dry || voice.mock) R.check('voice-dry', /DRY-mock-audio/.test(path.basename(file)), `MOCK audio (tools/sarvam-mock.mjs), clips in ${voice.store}: a dry run for timing and layout, named DRY-mock-audio, never published`);

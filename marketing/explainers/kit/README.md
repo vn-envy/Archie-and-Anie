@@ -190,6 +190,16 @@ itself (the default), so each spoken sentence is a caption sentence.
   captions-only render, payloads) it counts grapheme clusters (`graphemes()`, Intl.Segmenter), never UTF-16 units.
 - **Sound**: no tick cue under speech; the bed ducks to `VOICE_DUCK` (about -8 dB) under each sentence; the mix
   (`tools/mix.mjs`) puts each clip at -20 LUFS on its onset, the cues and the bed 9 LU under the voice, then -15 LUFS.
+- **The voice, as the real spike measured it** (16 Oct 2026, `docs/strategy/indic-voiceovers-spike-2026-10-16.md` on
+  the strategy branch): bulbul:v3, speaker shubh, pace 0.9, temperature 0.6, 48 kHz WAV, every parameter sent, no
+  pitch or loudness (`voice-lib.mjs` `TTS`). Each take is trimmed of its own silence and gets the kit's lead-in and
+  tail (20 ms and 150 ms, padded where the take had less: v4 Flash starts speaking in its first 10 ms); durations
+  are decoded samples, never the Ogg container's (6.5 ms long). The same request never gives the same audio, so the
+  stored clip is the source of truth. What the voice is given: the glossary's spoken forms, then the kit's
+  per-language dictionary `pronunciation.json` (Telugu's dropped "g", "Skirts", units). Translation: the session
+  writes it with the glossary (engine `file`) or Mayura does; never Sarvam-Translate caption by caption (science
+  errors in all three languages). The mock (`tools/sarvam-mock.mjs`) speaks at the measured rates (hi shubh 15.4
+  code points a second at pace 0.9), so a dry run is timed like a real one.
 - **Windows per language** (`pacing.ts` `LANG_WINDOWS` = `tools/lib.mjs`): short 2:00-2:55, long 4:40-5:35, X 2:20.
   A founder's topic window (`topic.json` `windows`) is a decision about the topic's cut and holds for every language
   of that topic (`windowOf(cut, lang)` in the page, `windowsFor(topic, lang)` in the tools).

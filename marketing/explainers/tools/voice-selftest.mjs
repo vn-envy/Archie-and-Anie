@@ -9,7 +9,10 @@
 //     internal_server_error are retried; 403, 400, 422 and an unknown code stop without a retry
 //   - the key: read from SARVAM_API_KEY only, sent only in its header, never in a message, a file or the log
 //   - the store: silence trimmed, Ogg Opus at 64 kb/s, the decoded length is the duration, no clipped tail
-//   - translation engines (sarvam-mayura, sarvam-translate) with the glossary post-check and its retry, in memory
+//   - translation: sarvam-mayura with the glossary post-check and its retry, in memory; sarvam-translate refused
+//     caption by caption (the spike's science errors)
+//   - the spike's defaults: pace 0.9, our own lead-in and tail padded on after the trim, a clipped head caught, the
+//     kit's pronunciation dictionary (Telugu 2 g -> 2 జీ), the mock at the measured speaking rates
 //   - approval: a real synthesis is refused until approved:true covers exactly the current text
 //   - fonts: every Indic subset's coverage, and HarfBuzz's dotted circle caught on a broken cluster
 //   - the kit: a narrated timeline is narration first (a long clip holds its beat; extraEach lands after the max)
@@ -23,7 +26,7 @@ const runChild = (argv, env) => new Promise(res => { const c = spawn(process.exe
 import { build } from 'esbuild';
 import { KIT, LANG_WINDOWS, chromium, openPage, log } from './lib.mjs';
 import * as V from './voice-lib.mjs';
-import { startMock, mockSpeechSecs, MOCK_LEAD } from './sarvam-mock.mjs';
+import { startMock, mockSpeechSecs, mockSilence, MOCK_CPS } from './sarvam-mock.mjs';
 import { indicFonts } from './fonts.mjs';
 
 export async function voiceSelftest(ok) {
@@ -33,9 +36,6 @@ export async function voiceSelftest(ok) {
   const kit = await import('data:text/javascript;base64,' + Buffer.from(kb.outputFiles[0].text).toString('base64'));
   ok(JSON.stringify(kit.LANG_WINDOWS) === JSON.stringify(LANG_WINDOWS), `voice: windows per language match (kit/src/pacing.ts LANG_WINDOWS = tools/lib.mjs): ${Object.entries(LANG_WINDOWS).map(([l, w]) => `${l} ${w.short.join('-')} s short`).join(', ')}`);
 
-  // ---- text
-  const sp = (t, want) => JSON.stringify(V.splitSentences(t)) === JSON.stringify(want);
-  ok(sp('टेस्ला ने दिखाया। अंदर कोई नहीं था।', ['टेस्ला ने दिखाया।', 'अंदर कोई नहीं था।']) && sp('It is 2.5 m tall! Really? Yes.', ['It is 2.5 m tall!', 'Really?', 'Yes.']) && sp('Ask Dr. Rao. Then go.', ['Ask Dr. Rao.', 'Then go.']) && sp('এটা ভাল। ওটা নয়॥ শেষ', ['এটা ভাল।', 'ওটা নয়॥', 'শেষ']), 'voice: sentences split on . ! ? and the danda (never inside 2.5 or after Dr.)');
   // Hindi line breaks: a postposition never starts a line, a genitive never ends one (kit/src/caption.ts lineUnits)
   // text.ts reaches iso.ts, which wants the page's isogen.js globals: a stub is enough for the pure text functions
   const cb = await build({ entryPoints: [path.join(KIT, 'kit/src/text.ts')], bundle: true, format: 'esm', write: false, logLevel: 'silent', banner: { js: 'globalThis.P = globalThis.P || function () {};' } });
@@ -46,6 +46,9 @@ export async function voiceSelftest(ok) {
   const unitsOk = [u1, u2, u3].every(U => U.every(u => { const w = u.split(' '), last = w[w.length - 1]; return !P.has(w[0].replace(/[,।]$/, '')) && !A.has(last) && !/^\d+$/.test(last); }));
   ok(unitsOk && u1.includes('टेस्ला के मुताबिक,') && u1.includes('कार के नीचे से') && u2.includes('टिकने का समय') && u2.includes('और हवा में') && u3.includes('कम हो,') && u3.some(u => u.includes('2 टन')) && cap.lineUnits('Tesla says fans suck the air out').length === 7, `voice: Hindi lines break between units, never before a postposition or an auxiliary, never after a genitive, a conjunction or a number (${u3.join(' | ')}); English breaks between words as before`);
 
+  // ---- text
+  const sp = (t, want) => JSON.stringify(V.splitSentences(t)) === JSON.stringify(want);
+  ok(sp('टेस्ला ने दिखाया। अंदर कोई नहीं था।', ['टेस्ला ने दिखाया।', 'अंदर कोई नहीं था।']) && sp('It is 2.5 m tall! Really? Yes.', ['It is 2.5 m tall!', 'Really?', 'Yes.']) && sp('Ask Dr. Rao. Then go.', ['Ask Dr. Rao.', 'Then go.']) && sp('এটা ভাল। ওটা নয়॥ শেষ', ['এটা ভাল।', 'ওটা নয়॥', 'শেষ']), 'voice: sentences split on . ! ? and the danda (never inside 2.5 or after Dr.)');
   const samples = ['टेस्ला ने एक प्रोटोटाइप दिखाया, जो घुमावदार दीवार से उल्टा लटका था।', 'বাতাসের চাপ গাড়িটিকে ধরে রাখে।', 'గాలి ఒత్తిడి కారును పట్టుకుంటుంది.', 'क्षत्रिय श्रृंखला द्वितीय'];
   let utf16Broken = 0, utf16All = 0, graphBroken = 0;
   const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }), bounds = s => new Set([0, ...Array.from(seg.segment(s), x => x.index + x.segment.length)]);
@@ -59,14 +62,22 @@ export async function voiceSelftest(ok) {
   ok(V.hasStem('थ्रस्टरों ने', 'थ्रस्टर') && !V.hasStem('अथ्रस्टर', 'थ्रस्टर') && V.hasStem('cold-gas थ्रस्टर', 'cold-gas'), 'voice: glossary terms match on their stem (थ्रस्टर in थ्रस्टरों), at a word start only');
   const miss = V.glossaryCheck('To hop, it fires cold-gas thrusters: squeezed gas, no flame.', 'छलांग के लिए यह ठंडी गैस वाले इंजन चलाती है।', 'hi', G).map(m => m.term);
   ok(miss.includes('cold-gas') && miss.includes('thrusters'), `voice: the glossary post-check catches missing terms (${miss.join(', ')})`);
-  const rom = V.scriptCheck('aapka order pending hai', 'hi', G), good = V.scriptCheck('टेस्ला के बताए 80 kN पर cold-gas थ्रस्टर', 'hi', G);
-  ok(!rom.ok && good.ok, `voice: romanised Hindi is rejected (${rom.latin.join(' ')}), glossary Latin (kN, cold-gas) is allowed`);
-  ok(V.neverCheck('कार उड़ी और लॉन्च हुई', 'hi', G).length === 2 && !V.neverCheck('ये छलांगें हैं, उड़ानें नहीं।', 'hi', G).length, 'voice: never-words caught ("launched", "fly" in our own words), "flights" in a negation allowed');
-  ok(V.spokenOf('80 kN पर 5% और 2 g, cold-gas थ्रस्टर', 'hi', G) === '80 किलोन्यूटन पर 5 प्रतिशत और 2 जी, कोल्ड गैस थ्रस्टर', 'voice: units and Latin terms get their spoken forms for the voice (80 kN -> 80 किलोन्यूटन)');
+  const rom = V.scriptCheck('aapka order pending hai', 'hi', G), good = V.scriptCheck('टेस्ला के बताए 80 kN पर कोल्ड-गैस थ्रस्टर', 'hi', G), latin = V.scriptCheck('80 kN पर cold-gas थ्रस्टर', 'hi', G);
+  ok(!rom.ok && good.ok && !latin.ok, `voice: romanised Hindi is rejected (${rom.latin.join(' ')}), glossary Latin (kN) is allowed, a term the glossary writes in Devanagari is not left in Latin (${latin.latin.join(' ')})`);
+  // the never-word guard on the spellings a Hindi writer (or a translation engine) actually uses
+  const nv = ['कार उड़ी और लॉन्च हुई', 'टेस्ला ने इसे लाँच किया', 'नई कार लॉंच हुई', 'कार रिलीज हुई', 'टेस्ला ने प्रोटोटाइप जारी किया', 'कार बाज़ार में उतारी गई', 'कार बाजार में उतारी गई', 'कार ने उड़ान भरी', 'यह फ़्लाइंग कार है', 'यह फ्लाइंग कार है', 'कार दीवार से चिपक गई', 'टेस्ला ने नई कार पेश की'];
+  const caught = nv.filter(x => V.neverCheck(x, 'hi', G).length), allowedOk = ['ये छलांगें हैं, उड़ानें नहीं।', 'टेस्ला ने एक प्रोटोटाइप दिखाया।', 'कार हवा में टिकी रही।'].filter(x => !V.neverCheck(x, 'hi', G).length);
+  const mixed = V.neverCheck('ये छलांगें हैं, उड़ानें नहीं, पर कार ने उड़ान भरी।', 'hi', G).length;
+  ok(caught.length === nv.length && allowedOk.length === 3 && mixed === 1, `voice: never-words caught in ${caught.length} of ${nv.length} spellings (लाँच, लॉंच, रिलीज without the nukta, जारी किया, बाज़ार/बाजार में उतारी, उड़ान भरी, फ़्लाइंग, चिपक, पेश की); "उड़ानें नहीं" allowed, and only that phrase (an उड़ान भरी beside it is still caught)${caught.length < nv.length ? ': missed ' + nv.filter(x => !caught.includes(x)).join(' | ') : ''}`);
+  ok(V.spokenOf('80 kN पर 5% और 2 g, कोल्ड-गैस थ्रस्टर', 'hi', G) === '80 किलोन्यूटन पर 5 परसेंट और 2 जी-फ़ोर्स, कोल्ड गैस थ्रस्टर', 'voice: units and terms get their spoken forms for the voice (80 kN -> 80 किलोन्यूटन, 2 g -> 2 जी-फ़ोर्स, % -> परसेंट)');
+  // the kit's pronunciation dictionary (pronunciation.json): what a topic's glossary does not cover, per language;
+  // the glossary wins where it has a spoken form
+  const te = V.spokenOf('సక్షన్ 2 g వరకు, 80 kN', 'te', G), bnS = V.spokenOf('Skirts কিনারা বন্ধ করে', 'bn', G), own = V.spokenOf('2 g तक', 'hi', { terms: [{ en: 'g', unit: true, match: ['g'], hi: { text: 'g', spoken: 'जी' } }] }), dflt = V.spokenOf('2 g तक, Skirts', 'hi', { terms: [] });
+  ok(te === 'సక్షన్ 2 జీ వరకు, 80 కిలోన్యూటన్' && bnS === 'স্কার্টস কিনারা বন্ধ করে' && own === '2 जी तक' && dflt === '2 जी-फ़ोर्स तक, स्कर्ट्स', `voice: the kit's pronunciation dictionary fills what a glossary leaves (Telugu "${te}": the spike heard the g dropped; Bengali Skirts as v3 said it), and a topic's own spoken form wins ("${own}")`);
 
   // ---- the request and its key
   const body = V.ttsBody('नमस्ते  दुनिया', 'hi'), want = ['text', 'language_code', 'speaker', 'model', 'pace', 'temperature', 'speech_sample_rate', 'output_audio_codec'];
-  ok(want.every(k => body[k] !== undefined) && body.model === 'bulbul:v3' && body.speech_sample_rate === 48000 && body.output_audio_codec === 'wav', `voice: every TTS parameter explicit (${want.map(k => `${k}=${k === 'text' ? '…' : body[k]}`).join(', ')})`);
+  ok(want.every(k => body[k] !== undefined) && body.model === 'bulbul:v3' && body.pace === .9 && body.temperature === .6 && body.speech_sample_rate === 48000 && body.output_audio_codec === 'wav' && !('pitch' in body) && !('loudness' in body), `voice: every TTS parameter explicit, at the spike's defaults (${want.map(k => `${k}=${k === 'text' ? '…' : body[k]}`).join(', ')}; no pitch or loudness)`);
   const k0 = V.clipKey(body), varied = [['model', 'bulbul:v4-flash'], ['speaker', 'priya'], ['language_code', 'bn-IN'], ['pace', 1.1], ['temperature', .5], ['speech_sample_rate', 44100], ['output_audio_codec', 'flac'], ['dict_id', 'd1'], ['text', 'नमस्ते']].filter(([f, v]) => V.clipKey({ ...body, [f]: v }) === k0);
   ok(!varied.length && V.clipKey({ ...body, text: ' नमस्ते दुनिया ' }) === k0 && V.clipKey({ ...body, some_new_field: 1 }) !== k0 && V.clipKey(Object.fromEntries(Object.entries(body).reverse())) === k0, `voice: the cache key is the whole request body (any added field changes it, field order does not), every parameter and the text, never whitespace${varied.length ? ' (unchanged: ' + varied.map(v => v[0]).join(', ') + ')' : ''}`);
 
@@ -76,13 +87,22 @@ export async function voiceSelftest(ok) {
     const dir = path.join(tmp, 'store'), r1 = await V.ensureClips(items, 'hi', { dir, mock: m.url, log: false });
     const logged = await m.log();
     ok(r1.made.length === 2 && r1.calls === 2 && logged.length === 2 && logged.every(l => l.route === '/text-to-speech' && l.key), `voice: one REST call per sentence (${logged.length} calls for 2 sentences), the key in its header`);
-    const exp = items.map(it => mockSpeechSecs(it.spoken)), dur = items.map(it => it.dur);
-    ok(dur.every((d, i) => d > exp[i] && d < exp[i] + .25), `voice: silence trimmed (mock lead ${MOCK_LEAD} s removed): ${dur.map((d, i) => `${d.toFixed(2)} s for ${exp[i].toFixed(2)} s of speech`).join(', ')}`);
+    const exp = items.map(it => mockSpeechSecs(it.spoken, V.TTS.pace, 'hi-IN', 'shubh')), dur = items.map(it => it.dur);
+    ok(dur.every((d, i) => d > exp[i] && d < exp[i] + .25), `voice: silence trimmed (the mock's ${items.map(it => mockSilence(it.spoken).lead.toFixed(2) + ' + ' + mockSilence(it.spoken).tail.toFixed(2)).join(', ')} s removed, 20 + 150 ms kept): ${dur.map((d, i) => `${d.toFixed(2)} s for ${exp[i].toFixed(2)} s of speech`).join(', ')}`);
+    // the mock speaks at the spike's measured rates (hi shubh 15.4 code points per audible second at pace 0.9)
+    const t154 = 'क'.repeat(154), r09 = mockSpeechSecs(t154, .9, 'hi-IN', 'shubh'), r10 = mockSpeechSecs(t154, 1, 'hi-IN', 'shubh');
+    ok(r09 >= 9 && r09 <= 11 && Math.abs(r10 - r09 * .9) < 1e-9 && MOCK_CPS['hi-IN|shubh'] === 15.4, `voice: the mock speaks at the rates the spike measured (154 code points: ${r09.toFixed(2)} s at pace 0.9, ${r10.toFixed(2)} s at 1.0)`);
+    // our own lead-in and tail: a take whose speech fills it from its first to its last sample (v4 Flash starts in its
+    // first 10 ms) is padded to 20 ms before and 150 ms after; its raw end still reads 0 ms of quiet for QA
+    const tone = new Float32Array(48000).map((_, i) => .3 * Math.sin(i / 7)), tp = V.trimSilence(tone, 48000);
+    ok(tp.padHead === .02 && tp.padTail === .15 && tp.before === 0 && tp.after === 0 && tp.samples.length === 48000 + 960 + 7200 && V.headQuiet(tp.samples).ok && V.tailQuiet(tp.samples).ok, `voice: our own lead-in and tail after the trim (a take with no silence of its own gets ${tp.padHead * 1000} + ${tp.padTail * 1000} ms; its raw end, ${tp.after * 1000} ms of quiet, still fails QA's raw-take test)`);
     const dec = V.decodeClip(items[0].file), M = V.loadManifest(dir, 'hi');
     const probe = spawnSync('/usr/local/bin/ffmpeg', ['-hide_banner', '-i', items[0].file], { encoding: 'utf8' }).stderr;
     ok(dec.length === M.clips[items[0].hash].samples && /opus/.test(probe) && /Input #0, ogg/.test(probe) && fs.statSync(items[0].file).size < 64000 / 8 * (dur[0] + .5), `voice: stored as Ogg Opus 64 kb/s (${fs.statSync(items[0].file).size} bytes for ${dur[0].toFixed(2)} s); duration = decoded samples / 48000 (${dec.length})`);
     const tq = V.tailQuiet(dec), cut60 = V.tailQuiet(dec.slice(0, Math.round(dec.length * .6))), after = M.clips[items[0].hash].trim.after;
     ok(V.tailDb(dec) < -25 && tq.ok && !cut60.ok && after >= V.MIN_RAW_AFTER, `voice: no clipped tail (the last 100 ms ${tq.rel} dB under the peak; the raw take had ${(after * 1000).toFixed(0)} ms of quiet after its last word); the same clip cut at 60 % is caught (${cut60.rel} dB)`);
+    const hq = V.headQuiet(dec), head25 = V.headQuiet(dec.slice(Math.round(dec.length * .25)));
+    ok(hq.ok && !head25.ok, `voice: no clipped head (the first 10 ms ${hq.rel} dB under the peak); the same clip with its first 25 % cut off is caught (${head25.rel} dB)`);
     await m.reset();
     const r2 = await V.ensureClips(items.map(x => ({ ...x })), 'hi', { dir, mock: m.url, log: false });
     ok(r2.calls === 0 && r2.reused.length === 2 && !(await m.log()).length, 'voice: a sentence with a stored clip is never sent again (0 calls on the second run)');
@@ -155,14 +175,18 @@ export async function voiceSelftest(ok) {
 
     // ---- translation engines, in memory, with the post-check and its retry
     await m.reset();
-    const fixtures = {}; const m2 = await startMock({ fixtures: { 'hi-IN|formal|To hop, it fires cold-gas thrusters: squeezed gas, no flame.': 'कूदने के लिए यह ठंडी गैस थ्रस्टर चलाती है।', 'hi-IN|code-mixed|To hop, it fires cold-gas thrusters: squeezed gas, no flame.': 'छलांग के लिए यह cold-gas थ्रस्टर चलाती है: दबाई हुई गैस, कोई लौ नहीं।' } });
+    const fixtures = {}; const m2 = await startMock({ fixtures: { 'hi-IN|formal|To hop, it fires cold-gas thrusters: squeezed gas, no flame.': 'कूदने के लिए यह ठंडी गैस थ्रस्टर चलाती है।', 'hi-IN|code-mixed|To hop, it fires cold-gas thrusters: squeezed gas, no flame.': 'छलांग के लिए कार कोल्ड-गैस थ्रस्टर चलाती है: कंप्रेस्ड गैस, कोई आग नहीं।' } });
     try {
       const T = { lang: 'hi', beats: [] }, r = await V.translateCaptions('upside-down-car', 'hi', [{ id: 'coldgas', en: 'To hop, it fires cold-gas thrusters: squeezed gas, no flame.' }], { engine: 'sarvam-mayura', mock: m2.url, T, G, noWrite: true });
       const tl = await m2.log(), e = T.beats[0];
-      ok(e && e.retried && !e.needsEdit && /cold-gas/.test(e.text) && e.back && tl.filter(x => x.body?.model === 'mayura:v1').length === 3 && tl[1].body.mode === 'code-mixed' && tl[2].body.source_language_code === 'hi-IN' && tl.every(x => ['input', 'source_language_code', 'target_language_code', 'model', 'mode', 'speaker_gender', 'numerals_format', 'output_script'].every(k => k in x.body) && x.body.output_script === null), `voice: sarvam-mayura translates, misses a glossary term, retries in code-mixed mode, passes, and back-translates (${tl.length} calls, every request with all 8 fields of the schema, output_script null)`);
-      const T2 = { lang: 'hi', beats: [] }; await V.translateCaptions('upside-down-car', 'hi', [{ id: 'fans', en: 'Tesla says fans suck the air out from under the car.' }], { engine: 'sarvam-translate', mock: m2.url, T: T2, G, noWrite: true });
-      const l2 = (await m2.log()).slice(3);
-      ok(T2.beats[0].needsEdit?.length && l2.every(x => x.body.model === 'sarvam-translate:v1' && x.body.mode === 'formal'), `voice: sarvam-translate (formal only) leaves a failing caption marked for a hand edit (${T2.beats[0].needsEdit?.[0]})`);
+      ok(e && e.retried && !e.needsEdit && /कोल्ड-गैस/.test(e.text) && e.back && tl.filter(x => x.body?.model === 'mayura:v1').length === 3 && tl[1].body.mode === 'code-mixed' && tl[2].body.source_language_code === 'hi-IN' && tl.every(x => ['input', 'source_language_code', 'target_language_code', 'model', 'mode', 'speaker_gender', 'numerals_format', 'output_script'].every(k => k in x.body) && x.body.output_script === null), `voice: sarvam-mayura translates, misses a glossary term, retries in code-mixed mode, passes, and back-translates (${tl.length} calls, every request with all 8 fields of the schema, output_script null)`);
+      // Sarvam-Translate is never used caption by caption (the spike: fans -> admirers, 2 g -> 2 grams): refused before
+      // any call; Mayura's English-heavy answers fail the script check and come back marked for a hand edit
+      await m2.reset(); let stE = ''; try { await V.translateCaptions('upside-down-car', 'hi', [{ id: 'fans', en: 'Tesla says fans suck the air out from under the car.' }], { engine: 'sarvam-translate', mock: m2.url, T: { lang: 'hi', beats: [] }, G, noWrite: true }); } catch (x) { stE = x.message; }
+      const stCalls = (await m2.log()).length;
+      const T3 = { lang: 'hi', beats: [] }, m3 = await startMock({ fixtures: { 'hi-IN|formal|Tesla says fans suck the air out from under the car.': 'टेस्ला says fans कार के नीचे से air suck करते हैं।', 'hi-IN|code-mixed|Tesla says fans suck the air out from under the car.': 'Tesla says पंखे air suck करते हैं।' } });
+      try { await V.translateCaptions('upside-down-car', 'hi', [{ id: 'fans', en: 'Tesla says fans suck the air out from under the car.' }], { engine: 'sarvam-mayura', mock: m3.url, T: T3, G, noWrite: true }); } finally { await m3.close(); }
+      ok(/not used caption by caption/.test(stE) && stCalls === 0 && T3.beats[0].needsEdit?.some(x => /script: Latin/.test(x)), `voice: sarvam-translate is refused caption by caption, before any call ("${stE.slice(0, 60)}..."); Mayura's code-mixed English is marked for a hand edit (${T3.beats[0].needsEdit?.filter(x => /script/.test(x)).slice(0, 3).join(', ')})`);
     } finally { await m2.close(); }
   } finally { await m.close(); }
 
@@ -188,7 +212,7 @@ export async function voiceSelftest(ok) {
     const [p0, en] = await openPage(b, 'upside-down-car', 'short', 'colour-light'); await p0.close();
     const I = V.voiceItems('upside-down-car', 'hi', en);
     if (!I.missing.length) {
-      I.items.forEach(it => { it.ref.dur = mockSpeechSecs(it.spoken) + .17; });
+      I.items.forEach(it => { it.ref.dur = mockSpeechSecs(it.spoken, V.TTS.pace) + .17; });
       const spec = { lang: 'hi', title: I.title, ...(I.headline ? { headline: I.headline } : {}), beats: I.beats };
       const [p1, hi] = await openPage(b, 'upside-down-car', 'short', 'colour-light', { voice: spec }); await p1.close();
       const long = JSON.parse(JSON.stringify(spec)); long.beats.fans.sentences[0].dur = 12;

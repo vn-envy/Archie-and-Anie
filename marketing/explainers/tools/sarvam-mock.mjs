@@ -3,8 +3,10 @@
 //   POST /text-to-speech  {text, language_code, speaker, model, pace, temperature, speech_sample_rate,
 //                          output_audio_codec, dict_id?} with header api-subscription-key
 //       -> 200 {request_id, audios: [base64 WAV]}: 16-bit mono PCM at speech_sample_rate, DETERMINISTIC (seeded by
-//          the text), a speech-like tone whose length scales with the text and the pace, with 0.22 s of near-silence
-//          before and 0.32 s after (so the trim is exercised)
+//          the text), a speech-like tone whose length scales with the text and the pace AT THE RATES THE REAL SPIKE
+//          MEASURED (16 Oct 2026, code points per audible second at pace 0.9: hi shubh 15.4, ...; +-10 % per text, as
+//          real takes of one voice vary), with 0-0.19 s of near-silence before and 0.13-0.34 s after (the spike's
+//          range for hi shubh on v3), so the trim and our own lead-in pad are exercised
 //       the kit must send every parameter explicitly: a missing one is a 400 here (Sarvam would fall back to a
 //       default); pitch / loudness on v3 are 400 (v3 does not support them); output_audio_codec "opus" is 400 (as the
 //       docs note for v3); speakers are checked against the model's list
@@ -26,15 +28,25 @@ const LANG = ['bn-IN', 'en-IN', 'gu-IN', 'hi-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od
 const RATES = [8000, 16000, 22050, 24000, 32000, 44100, 48000];
 const SEG = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 const rid = () => '20261016_mock-' + crypto.randomBytes(6).toString('hex');
-/** seconds of speech the mock makes for a text: 14.5 graphemes a second at pace 1 (about Hindi's natural rate) */
-export const mockSpeechSecs = (text, pace = 1) => [...SEG.segment(text)].length / (14.5 * pace);
-export const MOCK_LEAD = .22, MOCK_TAIL = .32;
+/** code points per audible second at pace 0.9, by language and voice, as the real spike measured them on bulbul:v3
+ *  (docs/strategy/indic-voiceovers-spike-2026-10-16.md 3.5); a voice it did not measure gets its language's slowest
+ *  measured rate, so a dry run never comes out shorter than the real one is likely to */
+export const MOCK_CPS = { 'hi-IN|shubh': 15.4, 'hi-IN|priya': 11.6, 'bn-IN|rehan': 12.4, 'bn-IN|roopa': 12.6, 'te-IN|shubh': 14.8, 'te-IN|neha': 10.6, 'hi-IN': 11.6, 'bn-IN': 12.4, 'te-IN': 10.6 };
+const seeded = (text, salt) => crypto.createHash('sha256').update(salt + '|' + text).digest().readUInt32LE(0) / 4294967296;
+/** seconds of speech the mock makes for a text: its code points at the measured rate of the voice, scaled by the pace
+ *  (pace 0.9 is the rate as measured), and +-10 % per text (seeded, so the same text is always the same length) */
+export const mockSpeechSecs = (text, pace = .9, lang = 'hi-IN', speaker = 'shubh') => {
+  const cps = MOCK_CPS[`${lang}|${speaker}`] ?? MOCK_CPS[lang] ?? 11;
+  return [...text].length / (cps * pace / .9) * (1 + .1 * (2 * seeded(text, 'rate') - 1));
+};
+/** the near-silence before and after the speech: 0-0.19 s and 0.13-0.34 s (hi shubh's range in the spike), seeded */
+export const mockSilence = text => ({ lead: +(.19 * seeded(text, 'lead')).toFixed(4), tail: +(.13 + .21 * seeded(text, 'tail')).toFixed(4) });
 
 /** a deterministic speech-like WAV: syllable-rate bursts of a voiced tone (harmonics of 110-170 Hz), seeded by the text */
-export function mockWav(text, rate, pace = 1) {
+export function mockWav(text, rate, pace = .9, lang = 'hi-IN', speaker = 'shubh') {
   const h = crypto.createHash('sha256').update(text).digest();
   let s = h.readUInt32LE(0) || 1; const R = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
-  const speech = mockSpeechSecs(text, pace), N = Math.round((MOCK_LEAD + speech + MOCK_TAIL) * rate), a0 = Math.round(MOCK_LEAD * rate), a1 = a0 + Math.round(speech * rate);
+  const speech = mockSpeechSecs(text, pace, lang, speaker), q = mockSilence(text), N = Math.round((q.lead + speech + q.tail) * rate), a0 = Math.round(q.lead * rate), a1 = a0 + Math.round(speech * rate);
   const pcm = Buffer.alloc(N * 2), f0 = 110 + 60 * R(), syl = 4 + 1.5 * R();
   let ph = 0, nz = 1;
   // syllable envelope: a new random level and pitch drift at every syllable
@@ -99,7 +111,7 @@ export function startMock(o = {}) {
         if (body.output_audio_codec === 'opus') return err(res, 400, 'invalid_request_error', 'opus is not supported on /text-to-speech for bulbul:v3');
         if (body.output_audio_codec !== 'wav') return err(res, 400, 'invalid_request_error', 'mock returns wav only');
         if (body.text.includes('[[quota]]')) return err(res, 429, 'insufficient_quota_error', 'Credits exhausted');
-        return send(res, 200, { request_id: rid(), audios: [mockWav(body.text, rate, body.pace).toString('base64')] });
+        return send(res, 200, { request_id: rid(), audios: [mockWav(body.text, rate, body.pace, body.language_code, body.speaker).toString('base64')] });
       }
       const need = ['input', 'source_language_code', 'target_language_code', 'model'].filter(k => body[k] === undefined);
       if (need.length) return err(res, 400, 'invalid_request_error', `mock: missing ${need.join(', ')}`);

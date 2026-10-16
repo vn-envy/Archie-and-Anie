@@ -1,11 +1,13 @@
 // The kit's voice step, as a library (tools/voice.mjs is its command line; make.mjs --lang calls it).
 //
 //   English caption (v1: the beat's `say` is its caption) --translate--> the caption in the language (engine 'file':
-//   written into the topic by the session; 'sarvam-mayura' / 'sarvam-translate': Sarvam's /translate) --checks-->
+//   written into the topic by the session; 'sarvam-mayura': Sarvam's /translate; never Sarvam-Translate caption by
+//   caption, which the spike caught making science errors) --checks-->
 //   every glossary term present (matched on its stem), no romanised or untranslated Latin --> the review sheet
 //   (voice/<lang>/review.md: English, translation, back-translation) --> approval (voice/<lang>/approval.json,
 //   approved: true for exactly this text) --> sentences (. ! ? and the danda) --> ONE REST call per sentence to
-//   Sarvam's /text-to-speech, every parameter explicit --> silence trimmed --> stored once as Ogg Opus 64 kb/s
+//   Sarvam's /text-to-speech, every parameter explicit (bulbul:v3, pace 0.9) --> silence trimmed, our own lead-in and
+//   tail padded on --> stored once as Ogg Opus 64 kb/s
 //   (voice/<lang>/<sha256>.opus + manifest.json) --> durations from the decoded stored clip --> the kit's timeline.
 //
 // The stored clip is the source of truth: Sarvam is called only for a hash that has no clip, never at render time,
@@ -30,21 +32,31 @@ export const LANGS = {
 /** every text-to-speech request sends ALL of these explicitly (on REST an omitted model falls back to v3, the stream
  *  and WebSocket schemas say v2, and default speakers differ by model). shubh is v3's default voice and one of its
  *  recommended Hindi and Telugu voices; v3's short-name voices work across languages, so one narrator can serve all
- *  three. Pace 1.0 and temperature 0.6 are Sarvam's documented defaults, sent anyway; the spike tunes them.
- *  speech_sample_rate goes as the JSON number 48000, as Sarvam's own REST cURL example sends it (rest-api docs); its
- *  OpenAPI file types it as a string enum ("48000"). If the real API answers 422 naming it, nothing is billed: set
- *  it to '48000' here (the cache key reads it as a number either way, so no stored clip is re-made). */
-export const TTS = { model: 'bulbul:v3', pace: 1.0, temperature: 0.6, speech_sample_rate: 48000, output_audio_codec: 'wav' };
-/** the pronunciation dictionary (none yet): its id goes into every request and its version into every cache key */
+ *  three. Pace 0.9: the real spike (docs/strategy/indic-voiceovers-spike-2026-10-16.md, 16 Oct 2026, 147 v3 calls)
+ *  measured every voice at 0.9, where hi shubh reads 15.4 code points per audible second (12.7-17.9 per clip);
+ *  temperature 0.6 is Sarvam's default, sent anyway (0.01 did not make takes repeatable). pitch and loudness are not
+ *  sent (they work on v3, but the docs say v2 only; loudness is our mix's job).
+ *  speech_sample_rate goes as the JSON number 48000, as Sarvam's own REST cURL example sends it (rest-api docs) and as
+ *  the spike sent it (scripts/voice-spike/results/calls.jsonl: every one of its 234 TTS calls answered 200, 180 clips
+ *  checked at 48,000 Hz); its OpenAPI file types it as a string enum ("48000"). If the API ever answers 422 naming it,
+ *  nothing is billed: set it to '48000' here (the cache key reads it as a number either way, so no stored clip is
+ *  re-made). */
+export const TTS = { model: 'bulbul:v3', pace: 0.9, temperature: 0.6, speech_sample_rate: 48000, output_audio_codec: 'wav' };
+/** Sarvam's server-side pronunciation dictionary (dict_id): none. The kit keeps its per-language dictionary in the
+ *  repo (pronunciation.json, applied by spokenOf before the request), so what the voice is given is in the review
+ *  sheet and in the request text, and a dictionary change re-keys exactly the sentences it changes. If a word ever
+ *  needs Sarvam's own dictionary, its id goes into every request and its version into every cache key here. */
 export const DICT = { id: null, version: 'none' };
 export const SARVAM = 'https://api.sarvam.ai';
 export const MAX_TTS_CHARS = 2500;
 /** v3 on the Starter plan allows 30 requests a minute: one call every 2.1 s at most (the mock needs no spacing) */
 export const MIN_GAP_MS = 2100;
 export const STORE_CODEC = { codec: 'libopus', bitrate: '64k', rate: 48000, channels: 1 };
-/** silence trimming: 10 ms windows; speech is a window within `range` dB of the loudest and above `floor` dBFS; keep
- *  `lead` s before the first speech window and `release` s after the last (a breath and the release are not clipped) */
-export const TRIM = { win: .01, range: 40, floor: -55, lead: .02, release: .15 };
+/** silence trimming: 10 ms windows; speech is a window within `range` dB of the loudest and above `floor` dBFS; the
+ *  stored clip starts exactly `lead` s before the first speech window and ends exactly `release` s after the last
+ *  (pad: digital silence is added where the raw take had less: the spike saw v3 leave 0-0.9 s of its own silence and
+ *  v4 Flash start speech in its first 10 ms, so the lead-in and the tail are always ours, never the take's) */
+export const TRIM = { win: .01, range: 40, floor: -55, lead: .02, release: .15, pad: true };
 /** a stored clip and its manifest entry agree when their lengths differ by at most this (1 ms) */
 export const LEN_TOL = .001;
 /** a raw take must end with at least this much quiet after its last speech window: a take whose speech runs to its
@@ -130,20 +142,36 @@ export function scriptCheck(text, lang, G) {
   const share = letters.length ? native / letters.length : 0;
   return { ok: !latin.length && share >= .6, latin, share: +share.toFixed(2) };
 }
+/* ---------- the kit's pronunciation dictionary (pronunciation.json) ---------- */
+export const DICT_FILE = path.join(KIT, 'pronunciation.json');
+let DICTS = null;
+/** the kit's per-language pronunciation dictionary: {units: {kN: ...}, words: {Skirts: ...}} for a language, or null.
+ *  A topic's glossary spoken form wins over it (spokenOf applies the glossary first) */
+export function pronunciation(lang) {
+  if (!DICTS) DICTS = fs.existsSync(DICT_FILE) ? readJSON(DICT_FILE) : { langs: {} };
+  return (DICTS.langs || {})[lang] || null;
+}
 /** the words the voice is given for a sentence on screen: the glossary's spoken forms for the language replace their
- *  on-screen forms (units and Latin terms get a pronunciation in the script; 80 kN -> 80 किलोन्यूटन), and integers
- *  of five digits or more get grouping commas, as Sarvam asks. A translation entry may give `spoken` explicitly. */
+ *  on-screen forms (units and Latin terms get a pronunciation in the script; 80 kN -> 80 किलोन्यूटन), then the kit's
+ *  pronunciation dictionary does the same for whatever the glossary does not cover (Telugu 2 g -> 2 జీ, which the
+ *  spike heard dropped), and integers of five digits or more get grouping commas, as Sarvam asks. A translation entry
+ *  may give `spoken` explicitly. */
 export function spokenOf(sentence, lang, G) {
   let s = norm(sentence);
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const apply = subs => {
+    subs.sort((a, b) => b[0].length - a[0].length);
+    for (const [from, to, unit] of subs) {
+      // a unit follows a number (80 kN, 5%, 2 g); a term stands on its own (cold-gas)
+      const re = unit ? new RegExp(`(\\d)\\s?${esc(from)}(?=$|[^\\p{L}\\p{M}\\p{N}])`, 'gu') : new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}])${esc(from)}(?=$|[^\\p{L}\\p{M}\\p{N}])`, 'gu');
+      s = s.replace(re, (m, pre) => (unit ? pre + ' ' : pre) + to);
+    }
+  };
   const subs = [];
   for (const term of G.terms || []) { const L = term[lang]; if (L && L.spoken && L.text && L.spoken !== L.text) subs.push([L.text, L.spoken, !!term.unit]); }
-  subs.sort((a, b) => b[0].length - a[0].length);
-  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  for (const [from, to, unit] of subs) {
-    // a unit follows a number (80 kN, 5%, 2 g); a term stands on its own (cold-gas)
-    const re = unit ? new RegExp(`(\\d)\\s?${esc(from)}(?=$|[^\\p{L}\\p{M}\\p{N}])`, 'gu') : new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}])${esc(from)}(?=$|[^\\p{L}\\p{M}\\p{N}])`, 'gu');
-    s = s.replace(re, (m, pre) => (unit ? pre + ' ' : pre) + to);
-  }
+  apply(subs);
+  const D = pronunciation(lang);
+  if (D) apply([...Object.entries(D.units || {}).map(([f, t]) => [f, t, true]), ...Object.entries(D.words || {}).map(([f, t]) => [f, t, false])]);
   s = s.replace(/\b\d{5,}\b/g, d => Number(d).toLocaleString('en-US'));
   return norm(s);
 }
@@ -299,9 +327,10 @@ export function audioOf(resp) {
   return { ...ws[0], samples: out, parts: ws.length };
 }
 /** trim leading and trailing silence (TRIM): 10 ms windows; speech is a window within 40 dB of the loudest (and above
- *  -55 dBFS); keep 20 ms before the first and 150 ms after the last (a breath and the release are not clipped).
+ *  -55 dBFS); the result starts 20 ms before the first and ends 150 ms after the last (a breath and the release are
+ *  not clipped), padded with digital silence where the raw take had less (padHead / padTail, in s).
  *  before / after: how much quiet the RAW take had before its first and after its last speech window (a take whose
- *  speech runs to its very end, after < MIN_RAW_AFTER, may be cut off: QA fails it) */
+ *  speech runs to its very end, after < MIN_RAW_AFTER, may be cut off: QA fails it, padded or not) */
 export function trimSilence(x, rate) {
   const W = Math.round(rate * TRIM.win), n = Math.floor(x.length / W), db = new Float32Array(n);
   for (let i = 0; i < n; i++) { let a = 0; for (let j = i * W; j < (i + 1) * W; j++) a += x[j] * x[j]; db[i] = 10 * Math.log10(a / W + 1e-12); }
@@ -309,9 +338,21 @@ export function trimSilence(x, rate) {
   let a = 0; while (a < n && db[a] < th) a++;
   let b = n - 1; while (b > a && db[b] < th) b--;
   if (a >= n) throw new Error('the clip is silent');
-  const s0 = Math.max(0, a * W - Math.round(TRIM.lead * rate)), s1 = Math.min(x.length, (b + 1) * W + Math.round(TRIM.release * rate));
-  return { samples: x.slice(s0, s1), head: +(s0 / rate).toFixed(4), tail: +((x.length - s1) / rate).toFixed(4), raw: +(x.length / rate).toFixed(4), peakDb: +peak.toFixed(1),
-    before: +((a * W) / rate).toFixed(4), after: +((x.length - (b + 1) * W) / rate).toFixed(4) };
+  const L = Math.round(TRIM.lead * rate), Rl = Math.round(TRIM.release * rate), e = (b + 1) * W;
+  const s0 = Math.max(0, a * W - L), s1 = Math.min(x.length, e + Rl), ph = TRIM.pad ? Math.max(0, L - a * W) : 0, pt = TRIM.pad ? Math.max(0, e + Rl - x.length) : 0;
+  const out = new Float32Array(ph + (s1 - s0) + pt); out.set(x.subarray(s0, s1), ph);
+  return { samples: out, head: +(s0 / rate).toFixed(4), tail: +((x.length - s1) / rate).toFixed(4), raw: +(x.length / rate).toFixed(4), peakDb: +peak.toFixed(1),
+    before: +((a * W) / rate).toFixed(4), after: +((x.length - e) / rate).toFixed(4), padHead: +(ph / rate).toFixed(4), padTail: +(pt / rate).toFixed(4) };
+}
+/** the start of a stored clip, checked on its decoded samples: its first 10 ms window is quiet (at least 30 dB under
+ *  the clip's loudest window, or under -50 dBFS). Every stored clip starts with 20 ms of lead-in (TRIM), so a clip
+ *  that starts loud lost its first word (cut by hand, or by a merge) */
+export function headQuiet(x, rate = 48000) {
+  const W = Math.round(rate * TRIM.win); let peak = -120;
+  const win = i => { let a = 0; for (let j = i; j < i + W; j++) a += x[j] * x[j]; return 10 * Math.log10(a / W + 1e-12); };
+  for (let i = 0; i + W <= x.length; i += W) peak = Math.max(peak, win(i));
+  const first = x.length >= W ? win(0) : -120, rel = +(first - peak).toFixed(1);
+  return { rel, abs: +first.toFixed(1), ok: rel <= -30 || first <= -50 };
 }
 /** the end of a stored clip, checked on its decoded samples: every 10 ms window of its last 100 ms is quiet (at least
  *  30 dB under the clip's loudest window, or under -50 dBFS). A trimmed clip keeps 150 ms of release after its last
@@ -390,10 +431,10 @@ export async function ensureClips(items, lang, o) {
     const wav = audioOf(resp);
     if (wav.rate !== TTS.speech_sample_rate) throw new Error(`asked for ${TTS.speech_sample_rate} Hz, got ${wav.rate} Hz (request_id ${resp.request_id})`);
     const tr = trimSilence(wav.samples, wav.rate), st = storeClip(file, tr.samples, wav.rate);
-    M.clips[hash] = { text: body.text, display: it.text, beat: it.beat, sentence: it.k + 1, dur: st.dur, samples: st.samples, rate: 48000, bytes: st.bytes, trim: { head: tr.head, tail: tr.tail, raw: tr.raw, before: tr.before, after: tr.after }, wav: { rate: wav.rate, channels: wav.channels, bits: wav.bits, parts: wav.parts || 1 }, request_id: resp.request_id ?? null, request: { ...body, text: undefined }, made: new Date().toISOString() };
+    M.clips[hash] = { text: body.text, display: it.text, beat: it.beat, sentence: it.k + 1, dur: st.dur, samples: st.samples, rate: 48000, bytes: st.bytes, trim: { head: tr.head, tail: tr.tail, raw: tr.raw, before: tr.before, after: tr.after, padHead: tr.padHead, padTail: tr.padTail }, wav: { rate: wav.rate, channels: wav.channels, bits: wav.bits, parts: wav.parts || 1 }, request_id: resp.request_id ?? null, request: { ...body, text: undefined }, made: new Date().toISOString() };
     writeJSON(path.join(dir, 'manifest.json'), M);
     it.dur = st.dur; made.push(hash);
-    if (o.log !== false) log(`  voice ${lang} ${it.beat}#${it.k + 1}: ${st.dur.toFixed(2)} s (trimmed ${tr.head.toFixed(2)} + ${tr.tail.toFixed(2)} s) ${hash.slice(0, 12)}`);
+    if (o.log !== false) log(`  voice ${lang} ${it.beat}#${it.k + 1}: ${st.dur.toFixed(2)} s (trimmed ${tr.head.toFixed(2)} + ${tr.tail.toFixed(2)} s${tr.padHead || tr.padTail ? `, padded ${tr.padHead.toFixed(3)} + ${tr.padTail.toFixed(3)} s` : ''}) ${hash.slice(0, 12)}`);
   }
   return { made, reused, calls: conn ? conn.calls : 0, manifest: M };
 }
@@ -415,8 +456,15 @@ export function remeasure(dir, lang) {
   return changed;
 }
 
-/* ---------- translation (engines: 'file', 'sarvam-mayura', 'sarvam-translate') ---------- */
+/* ---------- translation (engines: 'file', 'sarvam-mayura'; 'sarvam-translate' is not used caption by caption) ---------- */
 export const ENGINES = { file: null, 'sarvam-mayura': { model: 'mayura:v1', max: 1000 }, 'sarvam-translate': { model: 'sarvam-translate:v1', max: 2000 } };
+/** engines that may translate a cut's captions one at a time. The real spike (indic-voiceovers-spike-2026-10-16.md
+ *  3.6, 20 captions per language) found Sarvam-Translate unusable caption by caption: in Hindi, Bengali and Telugu it
+ *  turned "fans" into "admirers" and "2 g" into "2 grams", and "jets" into gunfire or jet planes. The default is the
+ *  file engine (the session writes the translation with the glossary, then a reviewer signs it off); Mayura is the
+ *  machine option, and its heavy code-mixing (61-63 % Latin letters in the spike) fails the script check, so its
+ *  lines come back marked for a hand edit rather than passing */
+export const CAPTION_ENGINES = ['file', 'sarvam-mayura'];
 /** one caption through Sarvam's /translate, EVERY parameter of the request schema explicit: the model, the mode
  *  (mayura: formal by default, code-mixed on the retry; sarvam-translate supports formal only), the speaker's gender,
  *  international numerals, and output_script null (no transliteration; sarvam-translate supports none) */
@@ -433,15 +481,22 @@ export async function backTranslate(conn, text, lang, engine) {
   const r = await sarvamPost(conn, '/translate', translateBody(text, LANGS[lang].code, 'en-IN', engine, { gender: LANGS[lang].gender }));
   return { text: norm(r.translated_text), request_id: r.request_id ?? null };
 }
+/** spelling variants a never-word must not slip through: the nukta dropped (रिलीज़ = रिलीज, उड़ = उड), chandrabindu
+ *  read as anusvara (लाँच = लांच), the candra o and its plain o alike (लॉन्च = लोन्च), and the half-nasal written as
+ *  a conjunct or an anusvara (लॉन्च = लॉंच). Used on both the text and the never-list. */
+export const loose = s => norm(s).normalize('NFD').replace(/\u093c/g, '').replace(/\u0901/g, '\u0902').replace(/\u0949/g, '\u094b').replace(/\u0945/g, '\u0947').replace(/[नणमङञ]\u094d(?=[\u0915-\u0939])/g, '\u0902').normalize('NFC');
 /** words a translation must never use (glossary.never): stems ("launched" in any form) or whole words (the verb
- *  "fly" in our own voice), unless the entry lists the exact phrase in `allow` (an attributed quote) */
+ *  "fly" in our own voice), matched loosely (loose: nukta, chandrabindu and half-nasal variants are one word). A
+ *  phrase in the never entry's `allow` list (the language's sanctioned uses: "उड़ानें नहीं", hops not flights) or in
+ *  the caption's own `allow` (an attributed quote) is taken out of the text before that entry is checked */
 export function neverCheck(text, lang, G, allow = []) {
-  const hits = [], t = norm(text);
+  const hits = [], t0 = loose(text);
   for (const n of G.never || []) {
     const L = n[lang]; if (!L) continue;
-    for (const st of L.stems || []) if (hasStem(t, st) && !allow.some(a => t.includes(a) && hasStem(a, st))) hits.push(`"${st}" (${n.en}: ${n.why})`);
-    const words = t.split(/[\s,.;:!?।॥"'“”‘’()]+/);
-    for (const w of L.words || []) if (words.includes(w) && !allow.some(a => a.split(/\s+/).includes(w))) hits.push(`"${w}" (${n.en}: ${n.why})`);
+    let t = t0; for (const a of [...(L.allow || []), ...allow].map(loose).sort((x, y) => y.length - x.length)) t = t.split(a).join(' · ');
+    for (const st of L.stems || []) if (hasStem(t, loose(st))) hits.push(`"${st}" (${n.en}: ${n.why})`);
+    const words = t.split(/[\s,.;:!?।॥"'“”‘’()·]+/);
+    for (const w of L.words || []) if (words.includes(loose(w))) hits.push(`"${w}" (${n.en}: ${n.why})`);
   }
   return hits;
 }
@@ -456,12 +511,14 @@ export function checkEntry(e, lang, G) {
  * translate a cut's captions (and the title) into the language and record them in voice/<lang>/translation.json:
  *   captions [{id, en}] from the English timeline. An entry that already exists for (id, en) is kept (a person may
  *   have edited it). engine 'file': nothing is called; missing entries are listed for the session to write.
- *   Sarvam engines: one call per caption; a glossary or script miss is retried once (mayura in code-mixed mode, which
- *   keeps English terms), then marked needsEdit for a hand edit; the back-translation comes from the same engine.
+ *   sarvam-mayura: one call per caption; a glossary or script miss is retried once (code-mixed mode, which keeps
+ *   English terms), then marked needsEdit for a hand edit; the back-translation comes from the same engine.
+ *   sarvam-translate is refused here (CAPTION_ENGINES).
  */
 export async function translateCaptions(slug, lang, captions, o = {}) {
   // o.T / o.G / o.noWrite: an in-memory translation and glossary (selftest), nothing written
   const T = o.T || loadTranslation(slug, lang), G = o.G || loadGlossary(slug), engine = o.engine || T.engine || 'file', missing = [], made = [];
+  if (!CAPTION_ENGINES.includes(engine)) throw new Error(`engine ${engine} is not used caption by caption: the spike (docs/strategy/indic-voiceovers-spike-2026-10-16.md 3.6) found it made science errors in all three languages (fans -> admirers, 2 g -> 2 grams). Use --engine file (the session writes the translation with the glossary) or sarvam-mayura`);
   T.lang = lang; T.engine = T.engine || engine; T.beats = T.beats || [];
   let conn = null;
   // o.headline: {cut, en}, the cut's own title-card headline (the short cut's hook), on screen like the title
@@ -520,7 +577,8 @@ export async function writeReview(slug, lang, captions, o = {}) {
     st.ok ? `**Status: APPROVED** by ${A.by} on ${A.on}, for exactly this text (sha256 \`${st.sha.slice(0, 16)}\`).` : `**Status: NOT APPROVED** (approval.json: approved ${A.approved}, for sha256 \`${st.sha.slice(0, 16)}\`). No ${L.name} audio is synthesized for real or published until it is.`, '',
     `**What to check in every row:** the science says what the English says (no added or lost claim, attributions kept: "${L.name === 'Hindi' ? 'टेस्ला के मुताबिक / टेस्ला का दावा' : 'Tesla says'}"); each glossary term is its approved form; the line reads naturally aloud; the word rules hold ("showed / demonstrated", never "launched"; "hop / hover", not "fly", except in quotes and in negations the English also has); numbers and units are spoken naturally (column "What the voice is given").`, '',
     `**To approve exactly this text:** \`node tools/voice.mjs approve ${slug} --lang ${lang} --by "<your name>"\` (from marketing/explainers). **To change a line:** edit \`voice/${lang}/translation.json\` (\`text\`, \`spoken\` or \`back\`), then \`node tools/voice.mjs review ${slug} --lang ${lang}${o.cut ? ' --cut ' + o.cut : ''}\`; any edit resets the approval.`, '',
-    `Translation engine: **${T.engine || 'file'}**${(T.engine || 'file') === 'file' ? ' (written into the topic by the session that made the cut; a native reviewer signs it off)' : ''}. Back-translations: ${T.backBy || 'from the same engine'}. Voice: Sarvam ${TTS.model}, speaker ${L.speaker}, ${L.code}, pace ${TTS.pace}, temperature ${TTS.temperature}, ${TTS.speech_sample_rate} Hz ${TTS.output_audio_codec}, one request per sentence, stored as Ogg Opus 64 kb/s. Labels, chips and quantities on screen stay English in v1.`, '',
+    ...(T.revision ? [`**This draft:** ${T.revision}`, ''] : []),
+    `Translation engine: **${T.engine || 'file'}**${(T.engine || 'file') === 'file' ? ' (written into the topic by the session that made the cut; a native reviewer signs it off)' : ''}. Back-translations: ${T.backBy || 'from the same engine'}. Voice: Sarvam ${TTS.model}, speaker ${L.speaker}, ${L.code}, pace ${TTS.pace}, temperature ${TTS.temperature}, ${TTS.speech_sample_rate} Hz ${TTS.output_audio_codec}, one request per sentence, stored as Ogg Opus 64 kb/s. What the voice is given: the glossary's spoken forms, then the kit's pronunciation dictionary (\`pronunciation.json\`, ${L.name}) for anything the glossary leaves. Labels, chips and quantities on screen stay English in v1.`, '',
     ...(T.title || T.headlines ? ['## Headlines on screen (the payoff word in *asterisks* is set in colour)', '', `| Where | English | ${L.name} | Back-translation |`, '|---|---|---|---|',
       ...(T.title ? [`| the topic's title (title card, then the header for the whole cut) | ${cell(T.title.en)} | ${cell(T.title.text)} | ${cell(T.title.back)} |`] : []),
       ...Object.entries(T.headlines || {}).map(([c, h]) => `| the ${c} cut's own headline (its title card, before the title) | ${cell(h.en)} | ${cell(h.text)} | ${cell(h.back)} |`),
@@ -532,6 +590,8 @@ export async function writeReview(slug, lang, captions, o = {}) {
     `## Glossary (\`glossary.json\`, ${L.name})`, '',
     `| English | ${L.name} on screen | Spoken | Matched on (stems) | Note |`, '|---|---|---|---|---|',
     ...terms.map(t => `| ${cell(t.en)} | ${cell(t[lang].text)} | ${cell(t[lang].spoken || t[lang].text)} | ${cell((t[lang].stems || [t[lang].text]).join(', '))} | ${cell(t[lang].note || t.note || '')} |`), '',
+    ...((G.never || []).some(n => n[lang]) ? [`## Never-words (\`glossary.json\` never, ${L.name}; matched loosely: with or without the nukta, chandrabindu or anusvara)`, '', '| English | Why | Caught (word starts) | Caught (whole words) | Allowed only in |', '|---|---|---|---|---|',
+      ...(G.never || []).filter(n => n[lang]).map(n => `| ${cell(n.en)} | ${cell(n.why)} | ${cell((n[lang].stems || []).join(', '))} | ${cell((n[lang].words || []).join(', '))} | ${cell((n[lang].allow || []).join(', ') || '-')} |`), ''] : []),
     '## Machine checks', '',
     problems.length ? problems.map(p => `- **${p}**`).join('\n') : `- every glossary term present (stem match), no romanised or untranslated Latin outside the glossary, every character in the ${L.name} font subset, 0 dotted circles after HarfBuzz shaping, no never-word (glossary.json never) in the captions, the headlines or the post copy. The never-word guard matches the spellings listed in glossary.json, not every way to say a word: read each row for the word rules too.`,
     '',
