@@ -21,12 +21,67 @@ subscriptions).
 
 Each run does `npm ci`, the type check and the security suite, then `node scripts/deploy.mjs <env>`: build,
 check that every secret the config lists in `required_secrets` is already on the Worker and stop if one is not
-(production: `CHECKOUT_ENABLED`, under Sales below; staging lists none), apply new `drizzle/` migrations to that
-environment's D1, deploy, and upload any secrets whose source environment variables are present (none are in
-Actions, so Worker secrets stay as they are).
+(production: `CHECKOUT_ENABLED`, under Sales below; staging lists none), or if a Worker secret has the same name as a
+variable in the config (a Worker cannot hold both, and the deploy would fail after migrating; the log says which secret to
+delete), apply new `drizzle/` migrations to that environment's D1, deploy, and upload any secrets whose source
+environment variables are present (none are in Actions, so Worker secrets stay as they are).
 
-By hand, from this repo: `npm run deploy:staging` (from `develop`) or `npm run deploy:prod` (only from a
-clean `main` that matches `origin/main`).
+By hand, from this repo: `node scripts/deploy.mjs staging --keep-secrets` (from `develop`) or
+`node scripts/deploy.mjs production --keep-secrets` (only from a clean `main` that matches `origin/main`), with
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the shell. `--keep-secrets` does what Actions does: every Worker
+secret stays as it is. Without it, a secret the Worker lacks is filled from the shell's variables named in
+`config/<env>.json`, and if the shell would replace one the Worker already has (a test-mode Dodo key, another OAuth
+app's id), the deploy stops before any migration or deploy and names them; pass `--replace-secrets` only when replacing
+them is the point. `npm run deploy:staging` and `npm run deploy:prod` run the same script without the flag.
+
+### The 16 October release, deployed by hand
+
+The Deploy workflow has never deployed (no Cloudflare secrets in Actions yet), so this release goes out from a checkout
+with the Cloudflare token in the shell; Actions still runs its checks on each push and then fails at its deploy step
+("Set CLOUDFLARE_API_TOKEN") without touching the account. Sales stay paused (`CHECKOUT_ENABLED=false`, Sales below).
+
+1. Owner, first: the steps under "Steps only the owner can do" marked for this release (the `CHECKOUT_ENABLED` secret,
+   the read-only production checks, Dodo's "Allow Subscription Updates" off).
+2. Fast-forward `develop` to the release, `npm ci`, push `develop`, and wait for the workflow's checks (type check,
+   `check:web`, security, payments) to pass. Then `node scripts/deploy.mjs staging --keep-secrets` and check staging.
+3. Wait a few minutes (Cloudflare's API rate limit), fast-forward `main` to `develop`, push `main`, wait for the same
+   checks, then `node scripts/deploy.mjs production --keep-secrets` from that clean `main`. It stops before any migration
+   if `CHECKOUT_ENABLED` is not a Worker secret; set it and run the command again.
+4. `curl -s https://archieanie.app/api/me` must show `"plans":true` and `"checkout":false`. Only then archive the four
+   30 September Dodo products.
+5. Once the new Worker is live, run `npx wrangler d1 execute archie-anie-production --remote --file
+   scripts/rerun-0010.sql` once (below): the old Worker served the migrated database until the deploy finished, and the
+   file changes nothing unless it signed someone up or issued a month in that window.
+
+Once the owner adds the two Cloudflare secrets to Actions, pushes deploy as described above; the manual runs are then
+only for a deploy Actions cannot make.
+
+### Rolling back
+
+Prefer rolling forward with a fix. Migrations only add, and nothing undoes them, so a Worker rollback (Workers & Pages →
+archie-anie → Deployments → the previous version → Rollback, or `npx wrangler rollback --name archie-anie`) runs the
+older code on the migrated database. Rolled back past the 16 October release, that code (e6c1d68) works on it, with
+these gaps: it ignores `CHECKOUT_ENABLED` and sells the 30 September products from `PAYMENTS_ENABLED=true` (once they are
+archived, its checkout answers "Nothing was charged"; do not set `PAYMENTS_ENABLED=false` on it instead, since that old
+code then also refuses subscribers' renewal webhooks); shares published since answer 503 (docs/ops/shares.md); its owner
+removal leaves the R2 files and counts one share too many in `share_totals`; its sign-ups get 2 founding credits that
+never lapse, and the plan months it issues end with their own cycle. Balances it reads stay right: the founding credits
+and carried-over months migration 0010 gave are still there. After rolling forward again, check that `CHECKOUT_ENABLED`
+is still listed (`npx wrangler secret list --name archie-anie`; the deploy stops until it is), then put the old code's
+rows on the new rules again (`scripts/rerun-0010.sql` holds 0010's three data statements, each touching only rows still
+on the old rules, so it is safe to repeat) and recount the shares:
+
+```
+npx wrangler d1 execute archie-anie-production --remote --file scripts/rerun-0010.sql
+npx wrangler d1 execute archie-anie-production --remote --command "UPDATE share_totals SET shares=(SELECT COUNT(*) FROM diagram_shares),bytes=(SELECT COALESCE(SUM(bytes),0) FROM diagram_shares) WHERE id=1"
+```
+
+The same file is for the minutes between a deploy's migration and its Worker going live (or a deploy that failed after
+migrating): the old Worker can sign someone up or issue a month then.
+
+D1 Time Travel (`npx wrangler d1 time-travel restore archie-anie-production --timestamp=…`) takes the migrations back
+only by taking back every write since (sign-ups, grants, spending, subscription webhooks), so it is for damaged data,
+never for a bad release.
 
 ## Secrets
 
@@ -71,7 +126,7 @@ same name, delete it there first: a Worker cannot have a secret and a variable w
 |---|---|---|
 | `GENERATIONS_PAUSED` | `npx wrangler secret put GENERATIONS_PAUSED --name <worker>` | `true` (or any value that is on) pauses every AI drawing, `free` only Espresso's |
 | `FORCE_LUNA` | `npx wrangler secret put FORCE_LUNA --name <worker>` | any value that is on: no Anthropic call on any route |
-| `CHECKOUT_ENABLED` | `npx wrangler secret put CHECKOUT_ENABLED --name <worker>` | `false` pauses sales, `true` opens them |
+| `CHECKOUT_ENABLED` | `npx wrangler secret put CHECKOUT_ENABLED --name <worker>` | `true` opens sales; `false`, or any other value (a blank one included), pauses them |
 | `GENERATION_DAILY_CAP_FREE` | `npx wrangler secret put GENERATION_DAILY_CAP_FREE --name <worker>` | the free pool's daily safety limit (default 1000); `0` closes it |
 | `GENERATION_DAILY_CAP_PAID` | `npx wrangler secret put GENERATION_DAILY_CAP_PAID --name <worker>` | the paid pool's (default 3000); `0` closes it |
 | `HUMAN_CHECK` | `npx wrangler secret put HUMAN_CHECK --name <worker>` | `off` stops asking for Turnstile |
@@ -107,8 +162,10 @@ A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>
     month nobody opened the site in is issued with the next one, so it still carries over. A second live
     subscription's own month is never trimmed. A full refund or lost dispute takes back only the refunded
     period's unspent credits.
-  - Founding: 10, lapsing 90 days after the grant (migration 0010 gave existing ones the same 90 days),
-    on top of the cap.
+  - Founding: 10, lapsing 90 days after the grant, on top of the cap. Migration 0010 gave the grants made before it
+    (2 credits, never lapsing) the same: 10 in all, less what had been drawn from them, 90 days from their own grant
+    date. An account that had no founding grant got none.
+  - Plan months issued before 0010 ended with their own cycle; 0010 gave each live one the same one-month carry-over.
   - Spend order: the grant that lapses soonest first.
 - **Fair use**: AI diagrams started per account per UTC day, drawing or drawn (failures give their place
   back), across every tab and device: 10 Espresso, 100 Latte, 300 Affogato (`offer.ai.fairUseDay`); then
@@ -143,8 +200,10 @@ A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>
   `required_secrets`: after the build, deploy.mjs reads the Worker's secret names (`wrangler secret list`) and stops
   before any migration or deploy if it is missing, or if that call fails or answers something it cannot read, because
   without it this build falls back to `PAYMENTS_ENABLED=true` and opens sales of the new menu. The log names the secret
-  and both ways to set it (the owner's steps, below); set it, then re-run the Deploy workflow for `main`. The check sees
-  names only, never values: it cannot tell `false` from `true`, so the value is the owner's to get right.
+  and both ways to set it (the owner's steps, below); set it, then re-run the Deploy workflow for `main` (or the same
+  deploy.mjs command, deploying by hand). The check sees
+  names only, never values: it cannot tell `false` from `true`, so the value is the owner's to get right. Once the Worker
+  has the secret it decides alone: only `true` opens sales, and a blank value pauses them like `false`.
 - **Workers Logs alerts**: each is one structured line with an `event` field. `provider_account` (OpenAI,
   Anthropic or TypeSafe credit or key; act at once), `generation_cap_reached` and `generation_cap_near`
   (80% of a pool, once a day), `generation_failed` (with `reason`), `github_rate_limited` (add or check GITHUB_TOKEN),
@@ -276,9 +335,28 @@ blocks opening sales until it is fixed.
   `npx wrangler secret put CHECKOUT_ENABLED --name archie-anie` (type `false` when it asks). The production deploy now
   stops, before any migration or deploy, until this secret exists, because without it the new build falls back to
   `PAYMENTS_ENABLED=true` and opens sales. If a run stopped, set the secret and re-run the Deploy workflow for `main`
-  (GitHub → Actions → Deploy → the failed run → Re-run all jobs). Choose type Secret, not Text: a Text variable is
+  (GitHub → Actions → Deploy → the failed run → Re-run all jobs), or the same deploy.mjs command if you deployed by
+  hand. Choose type Secret, not Text: a Text variable is
   replaced by the next deploy, which would reopen sales, and the check does not count it. To open sales later, put
   `true` the same way.
+- **Archive the four 30 September Dodo products** (`pdt_0Noiec…`) only once the new build is live and paused:
+  `curl -s https://archieanie.app/api/me` shows `"plans":true` and `"checkout":false`. Until then the live build sells
+  them, and archiving first breaks its checkout ("The payment provider did not respond. Nothing was charged."). Keep each
+  as the second id in its `DODO_PRODUCT_*`: earlier subscribers' renewals and webhooks are recognised through it. Before
+  archiving, check in Dodo that the Customer Portal's "Allow Subscription Updates" is off (a plan change there is charged
+  whatever the pause says) and that no payment link or storefront sells the new products (such a purchase is not linked
+  to an account: charged, with no plan). Dodo's documentation says archiving hides a product "from new purchases
+  without disrupting existing customers" but not, in so many words, that renewals and the portal carry on: confirm with
+  Dodo support, or on a test-mode product with a test subscription, before archiving.
+- **Read-only checks on production D1 before pushing `main`** for the 16 October release (each only reads):
+  `SELECT name FROM d1_migrations` (0000 to 0007 only); `SELECT COUNT(*) FROM diagram_shares WHERE json_valid(project)=0`
+  (0; such a row would get no title); `SELECT payment_id,reason,created_at FROM payment_holds` (expect none: a hold the
+  old code put on a refund has no wallet recorded and the new code never lifts it, so review each in Dodo and clear it
+  by hand with `DELETE FROM payment_holds WHERE payment_id=…` and `UPDATE wallets SET blocked=0 WHERE id=…`);
+  `SELECT status,product_id,COUNT(*) FROM subscriptions GROUP BY 1,2` (who is on the 30 September products);
+  `SELECT COUNT(*) FROM accounts a WHERE NOT EXISTS(SELECT 1 FROM grants g WHERE g.payment_id='bonus:'||a.id)` (accounts
+  with no founding grant, which 0010 leaves without one). Run each with
+  `npx wrangler d1 execute archie-anie-production --remote --command "…"`.
 - **GitHub repository secrets** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID`. Until then the Deploy workflow fails at the deploy step.
 - **GitHub OAuth app** (github.com → Settings → Developer settings → OAuth Apps): set the existing app's
