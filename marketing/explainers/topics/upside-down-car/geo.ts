@@ -6,7 +6,7 @@
  *     ground to vertical, then a 7 m arc curls over into an overhanging lip (17 m tall, no height on screen). The
  *     overhang is drawn CUT AWAY over its near 3.2 m (ghost outline kept), so the car under it can be seen;
  *   - the hero: a generic two-door roadster (4.3 x 2.0 x 1.15 m, our choice), no badges, no brand cues, an empty seat;
- *     floor plate, skirts to an exaggerated gap, a row of rear fans, carbon-wrapped gas tanks, cold-gas nozzles;
+ *     floor plate, skirts to an exaggerated gap, four rear fans, carbon-wrapped gas tanks, cold-gas nozzles;
  *   - a row of five plain boxes (the hop), a generic inverted wing on a stand (the wings beat).
  * The car's pose is a frame {p, f, l, up}; on the wall it is computed from the two wheel contacts on the track. */
 import * as K from '../../kit/src';
@@ -187,17 +187,21 @@ const CABIN = hull3([
   ...ring(1.18, sym([[-.05, .62], [-.85, .64]])),
 ]);
 export const WHEELS: V3[] = [[1.32, .86, .34], [1.32, -.86, .34], [-1.32, .86, .34], [-1.32, -.86, .34]];
-export const FANS: V3[] = [[-1.62, .52, .14], [-1.62, 0, .14], [-1.62, -.52, .14]];
-export const FAN_R = .22;
+/** four rear fans (MotorTrend reports four, below the rear bumper; the patent P1 names two central and two outboard) */
+export const FANS: V3[] = [[-1.62, .72, .14], [-1.62, .24, .14], [-1.62, -.24, .14], [-1.62, -.72, .14]];
+export const FAN_R = .2;
 export const TANKS: { a: V3; b: V3; r: number }[] = [
   { a: [-1.0, .7, .38], b: [1.15, .7, .38], r: .15 }, { a: [-1.0, -.7, .38], b: [1.15, -.7, .38], r: .15 },
   { a: [-1.12, -.62, .62], b: [-1.12, .62, .62], r: .16 }, { a: [1.6, -.5, .34], b: [1.6, .5, .34], r: .13 }];
-/** nozzles: position, exhaust direction (local). rear = main thrusters; the corners carry down, up and side jets */
+/** nozzles: position, exhaust direction (local). The reported layout (MotorTrend, the Rocket trim): four rear main
+ *  thrusters, four pointing down behind the wheels (lift), two at the nose pointing sideways (yaw). The UP nozzles are
+ *  ours (how it could work): above each lift nozzle, so a lift jet on one side and an up jet on the other make a pure
+ *  couple about the long axis, the roll the `roll` caption describes. Placement is illustrative. */
 export const NOZ = {
   rear: [[-2.16, .3, .5], [-2.16, -.3, .5], [-2.16, .62, .46], [-2.16, -.62, .46]] as V3[],
-  down: [[1.85, .8, .2], [1.85, -.8, .2], [-1.85, .8, .2], [-1.85, -.8, .2]] as V3[],
-  side: [[1.75, 1.0, .44], [-1.75, 1.0, .44], [1.75, -1.0, .44], [-1.75, -1.0, .44]] as V3[],
-  up: [[1.6, .78, .64], [-1.85, .78, .7], [1.6, -.78, .64], [-1.85, -.78, .7]] as V3[],
+  down: [[.86, .8, .2], [.86, -.8, .2], [-1.78, .8, .2], [-1.78, -.8, .2]] as V3[],
+  side: [[1.95, .58, .44], [1.95, -.58, .44]] as V3[],
+  up: [[.86, .8, .64], [.86, -.8, .64], [-1.78, .8, .67], [-1.78, -.8, .67]] as V3[],
 };
 export const NOZ_DIR = { rear: [-1, 0, 0] as V3, down: [0, 0, -1] as V3, up: [0, 0, 1] as V3, side: (q: V3): V3 => [0, Math.sign(q[1]), 0] };
 
@@ -285,7 +289,7 @@ export function carLayers(P0: Pose, o: CarO = {}): Layer[] {
   const nz: Shape[] = [], close = (o.k ?? 100) > 55;
   if (close && (o.show?.nozzles || lit.nozzles)) {
     NOZ.rear.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.rear, .8)));
-    if (lit.nozzles) { NOZ.down.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.down, .45))); NOZ.side.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.side(q), .45))); }
+    if (lit.nozzles) { NOZ.down.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.down, .45))); NOZ.up.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.up, .4))); NOZ.side.forEach(q => nz.push(...nozzleShapes(P0, q, NOZ_DIR.side(q), .45))); }
   }
   if (nz.length) L.push({ d: dot3(toW(P0, [-2.1, 0, .5]), VIEW), shapes: nz, role: 'power', state: lit.nozzles ? 'lit' : 'normal', kind: 'noz' });
   // the body and the cabin (glass, so the empty seats show)

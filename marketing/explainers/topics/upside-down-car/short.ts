@@ -3,15 +3,17 @@
  * The hook is the brief's line, on the title card from 0.25 s (the kit's per-cut `headline`): held for its reading
  * time, then the world's title fades into the header. The notice is the last story beat, then the hold and
  * "Archie & Anie. Coming soon." Labels a short caption already says are left out (items lists), so the short stays
- * tighter than the long cut. xDrop: 'small' first (add 'hop' if the X trim is ever still over 2:20). */
+ * tighter than the long cut. The short opens on the car already hanging (world.ts planOf), so its first frame, often
+ * the cover, shows the hang the hook promises. twog takes chip2 (TESLA SAYS + HOW IT COULD WORK): its short caption
+ * adds our inference. xDrop: 'small' first (add 'hop' if the X trim is ever still over 2:20). */
 import type { CutSpec } from '../../kit/src';
 const short: CutSpec = {
   name: 'short', aspect: '9x16', shortText: true, headline: "It hung upside down. Here's the *physics.*",
   chapters: [
     { title: 'Upside down', beats: [{ id: 'demo', items: ['nts', 'chip'] }, { id: 'hop', items: ['chip'] }] },
-    { title: 'Grip', beats: [{ id: 'wings', items: ['v100', 'slow', 'v200'] }, 'fans', { id: 'small', items: ['sec', 'chip', 'less', 'area'] }, 'twog'] },
+    { title: 'Grip', beats: [{ id: 'wings', items: ['v100', 'slow', 'v200f'] }, 'fans', { id: 'small', items: ['sec', 'chip', 'less', 'area'] }, { id: 'twog', items: ['chip2', 'wt', 'grip'] }] },
     { title: 'Hop', beats: ['coldgas', { id: 'seconds', items: ['chip', 'gas'] }] },
-    { title: 'Honest', beats: [{ id: 'unknowns', items: ['chip', 'nm', 'np', 'nf'] }, 'notice'] },
+    { title: 'Honest', beats: [{ id: 'unknowns', items: ['nm', 'np', 'nf'] }, { id: 'notice', items: [] }] },
   ],
   xDrop: ['small'],
 };

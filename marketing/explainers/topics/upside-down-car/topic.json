@@ -26,7 +26,8 @@
   "freshness": "The event is one day old. Right before posting, re-check tesla.com/roadster and the livestream replay; if Tesla publishes specs, or a credible report says a segment was staged, update the captions or hold the post.",
   "legal": "Not legal advice. The founder's jurisdiction is unknown (EU referential use differs from US nominative fair use): a short trademark consult before launch is advisable.",
   "decisionLength": "16 Oct 2026, founder: the long cut runs about 6:30 (6:00-7:00 for this topic only), recorded in `windows` so the kit's duration QA reads it from here; the house window is not loosened. The 5:10 selection (long-paced) was declined and removed.",
-  "freshnessCheck": "16 Oct 2026 (builder, before the final render): tesla.com/roadster still 403; Tesla's posts T2, T3, T4, T6 unchanged; no new specs (mass, tank pressure, flight or refill time still not disclosed). Motor1 (16 Oct, 08:08 UTC) calls it 'a tethered flip' in its subheading only, unsupported by its own text; no caption changed; recorded as a watch item in script.md and the post notes."
+  "freshnessCheck": "16 Oct 2026 (builder, before the first render): tesla.com/roadster still 403; Tesla's posts T2, T3, T4, T6 unchanged; Motor1 (16 Oct, 08:08 UTC) calls it 'a tethered flip' in its subheading only, unsupported by its own text; recorded as a watch item. CORRECTED in the fact-check round (16 Oct 2026): the brief's 'not disclosed' for mass and tank pressure is out of date. MotorTrend (N3, Edward Loh, on site, current text) reports 'According to Franz, the target weight is 1,700 kilograms' and COPVs of nitrogen 'up to 10,000 psi' (690 bar), and 'Tesla claims the space behind the seats, when not occupied by a carbon fiber tank holding 10,000 psi'. Both are now shown as REPORTED (unknowns, seconds); only hop (flight) time and refill time stay NOT DISCLOSED. MotorTrend also reports four rear fans, 'aero fences' that drop from the undercarriage (skirts, per Tesla) and the Rocket's ten nozzles: four rear, four pointing down behind the wheels, two sideways at the nose for yaw.",
+  "factCheck": "16 Oct 2026, two reviews (facts and visuals) before posting; every change is listed in script.md, 'Changes after the fact-check'. Words changed from the brief only where a source contradicts it or a line claimed more than its sources: the hop (it left the wall; thrusters then righted it), the reported mass and tank pressure, the recap's claims line (Tesla's numbers, not 'every number'), 'weak propellant', the seconds line (at the reported 10,000 psi, about 300 kg, roughly 2 to 3 seconds), the F1 plate in the short, the chips of twog (short), thrust and the nozzle bubble. Drawings changed where they were wrong: the roll is a couple about the long axis (lift jets one side, up jets the other), slowed and shown again end-on in a SEEN FROM BEHIND bubble."
  },
  "windows": {
   "long": {
@@ -316,7 +317,7 @@
   "lines": [
    "Tesla showed a prototype that hung upside down on a curved wall, then hopped on cold-gas thrusters.",
    "Fans thin the air under the floor; the air outside pins the car on.",
-   "Squeezed gas pushes it off, but only for seconds."
+   "Squeezed gas lets it hop, but only for seconds."
   ],
   "disclaimer": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale.",
   "hashtags": [
@@ -349,7 +350,7 @@
   ],
   "sourcesLine": "Tesla posts on X (15-16 Oct 2026); Reuters; TechCrunch; MotorTrend; Engadget; Euronews; New Atlas; NASA Glenn Research Center; NIST Chemistry WebBook; Tesla patent US 12,377,920 B1.",
   "disclaimerShort": "Independent explainer. Not affiliated with Tesla, Inc.",
-  "pinned": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale. Every number on screen is labelled: Tesla's claim, reported, our estimate or not disclosed. Sources are in the description.",
+  "pinned": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Tesla, Inc. Illustrations are simplified and not to scale. Every figure about the car is labelled on screen: Tesla says, reported, how it could work (our estimate), assumed or not disclosed. Sources are in the description.",
   "notes": [
    "Thumbnail: Our generic car hanging from the overhang with the row of suction tick-arrows. Text: NO WINGS. FANS. No logo, no real frame, no clouds or flight imagery.",
    "TikTok: turn on the content-disclosure setting (the end card promotes our brand).",
@@ -358,6 +359,8 @@
    "Pin the disclaimer as the first comment on YouTube.",
    "Before posting: re-check Tesla's Roadster page and the livestream replay (brief 7.9); if Tesla publishes specs or a credible report says a segment was staged, update the captions or hold the post.",
    "Watch item (re-check of 16 Oct): Motor1's subheading calls the ramp run 'a tethered flip', which its own article text does not describe or support, and no other outlet found reports a tether (see the script, Freshness re-check). If a credible outlet confirms a tether or crane, qualify the hop and roll lines and the first post line, or hold the post.",
+   "Reported, not published: the 1,700 kg target weight (MotorTrend, from Tesla's design chief) and tanks up to 10,000 psi (MotorTrend) are on screen as REPORTED; if Tesla publishes other figures, update the unknowns and seconds beats.",
+   "Expect comments that a robot or dummy sat in the seat (Engadget, SlashGear): our 'No one was inside' means no person; the video shows an empty seat by design (brief section 7.4). Reply, if at all, that no person was aboard.",
    "Never use: \"FLYING car\", \"sticks to WALLS\", \"Official\", \"Tesla x Archie & Anie\", \"launched\", \"released\" (titles, captions, comments)."
   ]
  }
