@@ -84,8 +84,11 @@ export type BeatDef = {
   shot: () => Cam;
   /** how the camera arrives (default glide) */
   enter?: Enter;
-  /** camera move seconds (default: the cut's move or dive time; 0 keeps the previous camera) */
+  /** camera move seconds (default: the cut's move or dive time; 0 cuts to the shot without a glide) */
   move?: number;
+  /** keep the camera where the previous beat's ended (its shot is ignored, no move, the micro push carries on): a closing
+   *  line, a notice or the final hold that stays on the last picture instead of gliding back to a wide shot */
+  holdCam?: boolean;
   /** seconds of reveal after the camera settles (bubble draw-on, a cut opening, an explode) */
   reveal?: number;
   items?: ItemDef[];
@@ -236,7 +239,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   const place = (c: Clock, ref: any, chapterLabel: string | null, first: boolean) => {
     const def = c.def;
     c.a = D(cursor);
-    c.shot = def.shot();
+    c.shot = def.holdCam && prev ? prev.camEnd() : def.shot();
     c.from = prev ? prev.camEnd() : c.shot;
     c.enter = def.enter || 'glide';
     const camDist = prev ? camDistance(c.from, c.shot) : 0;

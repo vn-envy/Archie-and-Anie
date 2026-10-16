@@ -20,7 +20,9 @@ export { URL_RE };
 export const SIGN = 'Archie & Anie. Coming soon.';
 export const X_CHARS = 280;
 const ts = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : c.at)} ${c.title}`).join('\n') + '\n'; }
+/** YouTube chapters: whole seconds, each ROUNDED UP to the next second after the chapter starts, so a click lands on its
+ *  chapter card (a chapter starting at 131.95 s is 2:12, not 2:11, which would land in the last second of the last beat) */
+export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : Math.ceil(c.at - 1e-3))} ${c.title}`).join('\n') + '\n'; }
 const sha = s => crypto.createHash('sha1').update(s).digest('hex');
 /** the publishers of the sources (the part of each title before its first comma or colon), for the short X line */
 const publishers = sources => [...new Set(sources.map(s => String(s.title).split(/[,:(]/)[0].trim()))];
@@ -71,7 +73,9 @@ export function writePost(run, o = {}) {
   }
   const overX = short && short.duration > X_LIMIT;
   const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', ...(dis ? [dis, ''] : []), SIGN, extra ? '\n' + extra : ''].join('\n');
-  const xNote = overX ? `(the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 here)` : `(${short ? ts(short.duration) : '-'} fits X's 2:20 limit)`;
+  // which file goes on X is a note for the poster, never part of the post: it goes in the never-paste notes below
+  const xNote = overX ? `X: the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 there.` : `X: the vertical cut (${short ? ts(short.duration) : '-'}) fits X's 2:20 limit; post it as it is.`;
+  const notes = [xNote, ...(P.notes || [])];
   const md = [`# ${topic.topic} · ${meta.date}`, '',
     `Files: ${Object.values(meta.files || {}).map(f => path.basename(f)).join(', ')}`, '',
     `## YouTube (16:9 long cut, ${long ? ts(long.duration) : '-'})`, '', `**Title:** ${title}`, '', ...(P.youtubeTitleAlt ? [`(alternative title: ${P.youtubeTitleAlt})`, ''] : []), '**Description:**', '', P.hook || '', '', ...(P.lines || []), '',
@@ -79,9 +83,9 @@ export function writePost(run, o = {}) {
     ...(dis || P.pinned ? ['**Pinned comment (suggested):**', '', P.pinned || dis, ''] : []),
     `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '',
     vertical('YouTube Shorts'), vertical('Instagram Reels'), vertical('TikTok'),
-    `### X\n\n${xPost(P, topic.sources)}\n\n${xNote}\n`,
+    `### X\n\n${xPost(P, topic.sources)}\n`,
     vertical('LinkedIn'), '',
-    ...(P.notes && P.notes.length ? ['## Notes for posting (not copy)', '', ...P.notes.map(n => `- ${n}`), ''] : [])].join('\n');
+    '## Notes for the poster: NEVER PASTE anything below this line', '', ...notes.map(n => `- ${n}`), ''].join('\n');
   problems.push(...checkPostMd(md));
   fs.writeFileSync(file, md); fs.writeFileSync(stampF, sha(md) + '\n');
   return { problems, chapters, file };

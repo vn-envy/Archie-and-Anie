@@ -185,6 +185,9 @@ whose page (kit + topic) and timeline did not change.
      without Premium can post 2:20 of video: if the vertical cut is longer, post the X trim (`<slug>-x-9x16.mp4`, made
      automatically from `xDrop`); with no trim, post a link-free teaser (the first beat or two as an excerpt the
      founder can clip), and say so.
+   - `post.md` ends with **Notes for the poster: NEVER PASTE anything below this line** (which file goes on X, the
+     topic's notes and its never-use words): copy only the channel sections above it.
+   - YouTube chapters are rounded UP to the next whole second, so a click lands on the chapter card.
    - Never claim product features beyond what the video shows. **Never a URL**, a web address or a handle: sources
      are named by publisher and title; `post.mjs` fails on anything that looks like a domain (science.nasa.gov,
      esa.int, youtu.be/…) or an @handle, and QA fails on one on screen. No brands.
