@@ -277,9 +277,11 @@ minimum, the caption's reading time, and the voice + a tail pad); `tools/voice-l
    clips as they are, or delete the clip to make it again (one call).
 6. **Commit** `topics/<slug>/glossary.json` and `topics/<slug>/voice/hi/` (clips included) on the day's branch, so a
    re-render from a fresh clone (step 0 restores them) makes 0 Sarvam calls. A narrated run is not a ledger day.
-7. **Machine time**: a Hindi short adds about 8 min to a day (mock-timed: voice step under a minute, frames 5 min,
-   mix 1 min, QA 1 min): the English pair + a Hindi short is about 25-30 min, inside the 40 min ceiling. A Hindi long
-   cut (about 16 min more) goes on a day without a Hindi short.
+7. **Machine time**: a Hindi short with its X trim (a Hindi short runs over 2:20 at the measured speaking rate) took
+   15 min on this machine (16 Oct 2026, dry, while two other makes shared the 4 cores: frames 6 + 4 min, mix 1.5 min,
+   QA 2.7 min); the real voice step adds about a minute (about 17 calls at the spike's 3.9 s median, at most one every
+   2.1 s). The English pair + a Hindi short is about 35 min, inside the 40 min ceiling, so run nothing else beside it.
+   A Hindi long cut (about 16 min more) goes on a day without a Hindi short.
 
 ## Platform limits (checked October 2026)
 
