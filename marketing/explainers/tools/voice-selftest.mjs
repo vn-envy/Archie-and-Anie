@@ -36,6 +36,16 @@ export async function voiceSelftest(ok) {
   // ---- text
   const sp = (t, want) => JSON.stringify(V.splitSentences(t)) === JSON.stringify(want);
   ok(sp('टेस्ला ने दिखाया। अंदर कोई नहीं था।', ['टेस्ला ने दिखाया।', 'अंदर कोई नहीं था।']) && sp('It is 2.5 m tall! Really? Yes.', ['It is 2.5 m tall!', 'Really?', 'Yes.']) && sp('Ask Dr. Rao. Then go.', ['Ask Dr. Rao.', 'Then go.']) && sp('এটা ভাল। ওটা নয়॥ শেষ', ['এটা ভাল।', 'ওটা নয়॥', 'শেষ']), 'voice: sentences split on . ! ? and the danda (never inside 2.5 or after Dr.)');
+  // Hindi line breaks: a postposition never starts a line, a genitive never ends one (kit/src/caption.ts lineUnits)
+  // text.ts reaches iso.ts, which wants the page's isogen.js globals: a stub is enough for the pure text functions
+  const cb = await build({ entryPoints: [path.join(KIT, 'kit/src/text.ts')], bundle: true, format: 'esm', write: false, logLevel: 'silent', banner: { js: 'globalThis.P = globalThis.P || function () {};' } });
+  const cap = await import('data:text/javascript;base64,' + Buffer.from(cb.outputFiles[0].text).toString('base64'));
+  const u1 = cap.lineUnits('टेस्ला के मुताबिक, पंखे कार के नीचे से हवा बाहर खींच लेते हैं।'), u2 = cap.lineUnits('टेस्ला ने कार का वज़न, टैंक का दबाव और हवा में टिकने का समय नहीं बताया है।');
+  const u3 = cap.lineUnits('हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब 5% कम हो, तो 2 टन की कार थमी रह सकती है।');
+  const P = new Set(['का', 'की', 'के', 'को', 'ने', 'से', 'में', 'पर', 'तक', 'ही', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे']), A = new Set(['का', 'की', 'के', 'और', 'या', 'कि', 'तो', 'जब']);
+  const unitsOk = [u1, u2, u3].every(U => U.every(u => { const w = u.split(' '), last = w[w.length - 1]; return !P.has(w[0].replace(/[,।]$/, '')) && !A.has(last) && !/^\d+$/.test(last); }));
+  ok(unitsOk && u1.includes('टेस्ला के मुताबिक,') && u1.includes('कार के नीचे से') && u2.includes('टिकने का समय') && u2.includes('और हवा में') && u3.includes('कम हो,') && u3.some(u => u.includes('2 टन')) && cap.lineUnits('Tesla says fans suck the air out').length === 7, `voice: Hindi lines break between units, never before a postposition or an auxiliary, never after a genitive, a conjunction or a number (${u3.join(' | ')}); English breaks between words as before`);
+
   const samples = ['टेस्ला ने एक प्रोटोटाइप दिखाया, जो घुमावदार दीवार से उल्टा लटका था।', 'বাতাসের চাপ গাড়িটিকে ধরে রাখে।', 'గాలి ఒత్తిడి కారును పట్టుకుంటుంది.', 'क्षत्रिय श्रृंखला द्वितीय'];
   let utf16Broken = 0, utf16All = 0, graphBroken = 0;
   const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }), bounds = s => new Set([0, ...Array.from(seg.segment(s), x => x.index + x.segment.length)]);

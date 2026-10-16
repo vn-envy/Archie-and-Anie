@@ -26,6 +26,8 @@ import { decodeClip, tailQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_
 import { parseSubs, cuesOf } from './subs.mjs';
 
 export const LIMITS = WINDOWS;
+/** the min-size floor for Indic text, as a multiple of the frame's minText */
+export const INDIC_MIN = 1.3;
 /** the window a topic's cut is held to: the house window for its language (LIMITS for English; lib.mjs LANG_WINDOWS
  *  for a narrated language), or the one its topic.json records as the founder's decision for that topic (lib.mjs
  *  windowsFor); never loosened here */
@@ -129,7 +131,7 @@ export function timelineChecks(info, R, cut, fonts = null) {
     // an Indic text (a narrated caption, its sentences, the headline) is drawn in its script's Noto face: every
     // character must be in that face's subsets, and HarfBuzz must shape it without a dotted circle (U+25CC)
     const sc = scriptOf(e.text);
-    if (sc && ['caption', 'sentence', 'title'].includes(e.kind)) {
+    if (sc) {
       if (!fonts) { glyphs.add(`${e.id}: Indic text, but the font check was not loaded`); return; }
       const r = fonts.check(e.text, sc);
       r.missing.forEach(c => glyphs.add(`${c} (U+${c.codePointAt(0).toString(16)}) in ${e.id} (${sc})`));
@@ -178,7 +180,10 @@ function frameChecks(texts, moving, info, acc, t, marks = []) {
   const bad = (k, m) => { (acc[k] = acc[k] || []).length < 6 && acc[k].push(`${fmt(t)} ${m}`); acc['#' + k] = (acc['#' + k] || 0) + 1; };
   texts.forEach(x => {
     if (x.x < S.x0 - tol || x.y < S.y0 - tol || x.x + x.w > S.x1 + tol || x.y + x.h > S.y1 + tol) bad('safe-area', `${x.id} [${x.x.toFixed(0)},${x.y.toFixed(0)},${(x.x + x.w).toFixed(0)},${(x.y + x.h).toFixed(0)}]`);
-    if (x.size < info.minText - .05) bad('min-size', `${x.id} ${x.size.toFixed(1)} px < ${info.minText}`);
+    // Indic text (captions and headlines of a narrated cut): its vowel signs, nukta and halant conjuncts are the
+    // smallest marks on screen, so its floor is INDIC_MIN x the frame's (34 px on 9:16, 29 px on 16:9)
+    const floor = scriptOf(x.text || '') ? info.minText * INDIC_MIN : info.minText;
+    if (x.size < floor - .05) bad('min-size', `${x.id} ${x.size.toFixed(1)} px < ${+floor.toFixed(1)}${floor !== info.minText ? ' (Indic)' : ''}`);
     const c = contrast(x.fg, x.bg || bg); if (c < 4.5) bad('contrast', `${x.id} ${c.toFixed(2)}:1 (${x.fg} on ${x.bg || bg})`);
   });
   for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {

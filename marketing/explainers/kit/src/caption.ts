@@ -9,7 +9,7 @@
 import { FR } from './frame';
 import { clamp, inOut, seg } from './ease';
 import { page, textOn } from './palette';
-import { FONT, measure, wrapText, esc, sansFor, linePitch, scriptOf } from './text';
+import { FONT, measure, wrapText, esc, sansFor, linePitch, capSize, scriptOf, lineUnits, LINE_BEFORE } from './text';
 import { f1, regText, regSub } from './svg';
 import { PACE, typeRate, graphemes } from './pacing';
 
@@ -27,40 +27,48 @@ export type CapPlace = {
   shift?: number;
 };
 const CW = 272, CP = 14;
+/** greedy wrap over line units (Latin: words, exactly wrapText) */
+function wrapUnits(text: string, max: number, size: number, fam: string) {
+  if (!LINE_BEFORE[scriptOf(text) || '']) return wrapText(text, max, size, 400, fam);
+  const out: string[] = []; let ln = '';
+  for (const u of lineUnits(text)) { const next = ln ? ln + ' ' + u : u; if (measure(next, size, 400, fam) <= max || !ln) ln = next; else { out.push(ln); ln = u; } }
+  if (ln) out.push(ln);
+  return out;
+}
 /** the caption's lines. Typing counts GRAPHEME CLUSTERS (Intl.Segmenter), never UTF-16 units, so a typed prefix never
  *  splits an Indic letter from its vowel sign or virama (Latin text splits exactly as before). Indic text gets its Noto
  *  face and a 1.65 em line pitch (scriptOf). A NARRATED caption passes its sentences: each starts on a line of its
  *  own, so it appears whole, as full lines, at its voice onset (sent[k] = the first line of sentence k). */
 export function capLayout(text: string, sentences?: string[]) {
-  const TS = FR.TS, maxW = Math.min(CW, (FR.safe.x1 - FR.safe.x0 - 8) / TS), fam = sansFor(text), LP = linePitch(text);
+  const TS = FR.TS, maxW = Math.min(CW, (FR.safe.x1 - FR.safe.x0 - 8) / TS), fam = sansFor(text), LP = linePitch(text), FS = capSize(text);
   const lines: string[] = [], sent: number[] = [];
   // a narrated sentence is wrapped BALANCED: the narrowest width that keeps its line count, so no sentence ends on a
   // lone word (a subtitle-like block); the English typed caption keeps its greedy wrap
   const balanced = (g: string) => {
-    const M = maxW - CP * 2, base = wrapText(g, M, 13, 400, fam);
+    const M = maxW - CP * 2, base = wrapUnits(g, M, FS, fam);
     if (base.length < 2) return base;
     // two lines: break after a clause (a comma, colon or semicolon) when both halves fit and neither is under 45 % of
     // the other (a list comma, "weight, pressure", stays inside its line), the most even such break
     if (base.length === 2) {
       let pick: string[] | null = null, gapBest = 1e9;
       for (const m of g.matchAll(/[,:;] /g)) {
-        const l1 = g.slice(0, m.index! + 1), l2 = g.slice(m.index! + 2), w1 = measure(l1, 13, 400, fam), w2 = measure(l2, 13, 400, fam);
+        const l1 = g.slice(0, m.index! + 1), l2 = g.slice(m.index! + 2), w1 = measure(l1, FS, 400, fam), w2 = measure(l2, FS, 400, fam);
         if (w1 <= M && w2 <= M && Math.min(w1, w2) >= .45 * Math.max(w1, w2) && Math.abs(w1 - w2) < gapBest) { gapBest = Math.abs(w1 - w2); pick = [l1, l2]; }
       }
       if (pick) return pick;
     }
     let lo = M * .4, hi = M, best = base;
-    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, L = wrapText(g, mid, 13, 400, fam); if (L.length === base.length) { best = L; hi = mid; } else lo = mid; }
+    for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2, L = wrapUnits(g, mid, FS, fam); if (L.length === base.length) { best = L; hi = mid; } else lo = mid; }
     return best;
   };
   if (sentences && sentences.length) sentences.forEach(g => { sent.push(lines.length); lines.push(...balanced(g)); });
-  else lines.push(...wrapText(text, maxW - CP * 2, 13, 400, fam));
-  const w = Math.max(150, Math.min(maxW, Math.ceil(Math.max(...lines.map(l => measure(l, 13, 400, fam)))) + CP * 2 + 4));
-  const top = CP + 9 + 22 + (scriptOf(text) ? 2.5 : 0), h = top + (lines.length - 1) * LP + CP - 1;
+  else lines.push(...wrapUnits(text, maxW - CP * 2, FS, fam));
+  const w = Math.max(150, Math.min(maxW, Math.ceil(Math.max(...lines.map(l => measure(l, FS, 400, fam)))) + CP * 2 + 4));
+  const ind = !!scriptOf(text), top = CP + 9 + 22 + (ind ? 4 : 0), h = top + (lines.length - 1) * LP + CP - 1 + (ind ? 2 : 0);
   const G = lines.map(l => graphemes(l));
   const total = G.reduce((n, l) => n + l.length, 0), words: number[] = [];
   let at = 0; G.forEach(l => { l.forEach((c, k) => { if (c !== ' ' && (k === 0 || l[k - 1] === ' ')) words.push(at + k); }); at += l.length; });
-  return { lines, w, h, top, total, words, G, LP, fam, sent };
+  return { lines, w, h, top, total, words, G, LP, fam, sent, fs: FS };
 }
 
 /** where the plate goes: box [x, y, w, h] in px, the anchor actually used, the port (plate units) and the side */
@@ -137,23 +145,23 @@ export function caption(c: CapDraw, tl: number, leaving: number) {
     if (typing) out += `<path transform="translate(${sx} ${sy}) rotate(${((c.time * 400) % 360).toFixed(1)})" d="M0 -4.5A4.5 4.5 0 1 1 -4.5 0" fill="none" stroke="${acc}" stroke-width="1.5" stroke-linecap="round"/>`;
     else out += `<path transform="translate(${sx} ${sy})" d="M-4 .2 -1.3 2.9 4 -2.7" fill="none" stroke="${acc}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
     let left = typed, cl = -1, ctext = '';
-    out += `<text font-family="${L.fam}" font-size="13" fill="${PG.ink}">`;
+    out += `<text font-family="${L.fam}" font-size="${L.fs}" fill="${PG.ink}">`;
     L.G.forEach((g, j) => { const n = Math.max(0, left), shown = n >= g.length ? L.lines[j] : g.slice(0, n).join(''); left -= g.length; if (cl < 0 && n < g.length) { cl = j; ctext = shown; } out += `<tspan x="${CP}" y="${L.top + j * L.LP}">${esc(shown)}</tspan>`; });
     out += `</text>`;
     if (cl < 0) { cl = L.lines.length - 1; ctext = L.lines[cl]; }
     const blink = typing || (doneFor < 1.2 && Math.floor(doneFor * 2.6) % 2 === 0);
-    if (!V && blink && words > .5 && since > 0) out += `<rect x="${(CP + measure(ctext, 13, 400, L.fam) + 1.5).toFixed(1)}" y="${L.top + cl * L.LP - 11}" width="1.6" height="14" rx=".8" fill="${acc}"/>`;
+    if (!V && blink && words > .5 && since > 0) out += `<rect x="${(CP + measure(ctext, L.fs, 400, L.fam) + 1.5).toFixed(1)}" y="${L.top + cl * L.LP - 11 * L.fs / 13}" width="1.6" height="${14 * L.fs / 13}" rx=".8" fill="${acc}"/>`;
     out += `</g>`;
   }
   out += `</g>`;
   // one box for the plate (its eyebrow is accent text that textOn() keeps at AA on the plate; size 10 x TS >= minText)
-  regText({ id: c.id, kind: 'caption', text: c.text, x, y, w, h, size: 13 * s, fg: PG.ink, bg: PG.surface, op: words });
+  regText({ id: c.id, kind: 'caption', text: c.text, x, y, w, h, size: L.fs * s, fg: PG.ink, bg: PG.surface, op: words });
   // each narrated sentence's own box (its lines), for the onset check on the final MP4 (qa.mjs)
   if (V && words >= .5) V.sentences.forEach((t, k) => {
     if (k >= vis) return;
     const l0 = L.sent[k], l1 = k + 1 < V.sentences.length ? L.sent[k + 1] : L.lines.length;
-    const wl = Math.max(...L.lines.slice(l0, l1).map(l => measure(l, 13, 400, L.fam)));
-    regSub({ id: `${c.id}#${k + 1}`, kind: 'sentence', text: t, x: x + CP * s, y: y + (L.top + l0 * L.LP - 13) * s, w: wl * s, h: ((l1 - l0 - 1) * L.LP + 13 * 1.45) * s });
+    const wl = Math.max(...L.lines.slice(l0, l1).map(l => measure(l, L.fs, 400, L.fam)));
+    regSub({ id: `${c.id}#${k + 1}`, kind: 'sentence', text: t, x: x + CP * s, y: y + (L.top + l0 * L.LP - L.fs) * s, w: wl * s, h: ((l1 - l0 - 1) * L.LP + L.fs * 1.45) * s });
   });
   return { svg: out, box: P.box, rate };
 }

@@ -163,8 +163,10 @@ rise under it and fade; keep subjects, labels and captions in the world region b
 Fonts (OFL, `fonts/` with their licences): Instrument Serif (headlines), IBM Plex Mono (labels, quantities), Inter
 (captions). The subsets are latin: `→` and `≈` are drawn as paths in mono text only; QA fails on any other glyph
 outside the subset. Narrated languages add Noto Sans Devanagari, Bengali and Telugu (400, each its script subset plus
-its own Latin subset; 49, 43 and 35 KB): Indic captions get a 1.65 em line pitch, an Indic headline's payoff word is
-set in colour (no italics exist; in mono palettes a heavier stroke), and labels, chips and quantities stay English.
+its own Latin subset; 49, 43 and 35 KB): Indic captions are set at 14.5 caption units (45 px on 9:16, 38 px on 16:9;
+their vowel signs, nukta and halant conjuncts are the smallest marks on screen) with a 1.65 em line pitch, QA holds
+Indic text to 1.3 x the frame's minimum size, an Indic headline's payoff word is set in colour (no italics exist; in
+mono palettes a heavier stroke), and labels, chips and quantities stay English.
 
 ## Voice: narrated languages (Hindi first)
 
@@ -180,7 +182,11 @@ itself (the default), so each spoken sentence is a caption sentence.
   so a voice-bound beat grows like any other. Labels wait for the last sentence. With voice off, every number is as
   before (`tools/identity.mjs` proves timelines and frames byte-identical).
 - **Captions**: no typewriter under speech; each sentence starts on its own line(s), wrapped balanced (a clause break
-  when both halves fit), in a plate laid out for all of them, so nothing reflows. Wherever typing remains (English, a
+  when both halves fit), in a plate laid out for all of them, so nothing reflows. Hindi lines break between units
+  (`caption.ts` `lineUnits`): a postposition or particle (का की के को ने से में पर तक ही भी) never starts a line,
+  and a genitive (का की के) never ends one, so "कार के नीचे" stays whole. A plate's height is set by the topic's
+  layout as much as by the words: keep each Indic sentence to the lines its English needs (QA's overlap check fails
+  a plate that grows into a chip). Wherever typing remains (English, a
   captions-only render, payloads) it counts grapheme clusters (`graphemes()`, Intl.Segmenter), never UTF-16 units.
 - **Sound**: no tick cue under speech; the bed ducks to `VOICE_DUCK` (about -8 dB) under each sentence; the mix
   (`tools/mix.mjs`) puts each clip at -20 LUFS on its onset, the cues and the bed 9 LU under the voice, then -15 LUFS.

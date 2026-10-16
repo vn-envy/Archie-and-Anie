@@ -18,9 +18,32 @@ export type Script = keyof typeof INDIC;
 export function scriptOf(s: string): Script | null { for (const k of ['beng', 'telu', 'deva'] as Script[]) if (INDIC[k].re.test(s)) return k; return null; }
 /** the prose family for a text: Inter for Latin, the script's Noto face for Indic */
 export const sansFor = (s: string) => { const k = scriptOf(s); return k ? INDIC[k].family : FONT.sans; };
-/** caption line pitch in caption units (13 px body): Latin 19 (1.46 em); Indic glyphs stand 15-18 px tall at 13 px
- *  (top vowel signs and below-base marks), so 21.5 (1.65 em) */
-export const linePitch = (s: string) => (scriptOf(s) ? 21.5 : 19);
+/** the caption body size in caption units: Latin 13 (40 px on the 9:16 frame); Indic 14.5 (45 px there, 38 px on the
+ *  16:9 frame), because its vowel signs, nukta and halant conjuncts are the smallest marks on screen and read on a
+ *  phone about 390 pt wide */
+export const capSize = (s: string) => (scriptOf(s) ? 14.5 : 13);
+/** caption line pitch in caption units: Latin 19 (1.46 em of 13); Indic glyphs stand tall (top vowel signs and
+ *  below-base marks), so 1.65 em of 14.5 = 24 */
+export const linePitch = (s: string) => (scriptOf(s) ? 24 : 19);
+/** Indic line breaks (Hindi first). A line never starts with a postposition, a particle or an auxiliary (it is glued
+ *  to the word before: "कार के", "कम हो,") and never ends on a genitive (का की के), a conjunction (और या लेकिन कि
+ *  तो जब) or a bare number (glued to the word after: "के नीचे", "और हवा", "2 टन"). So "कार के नीचे से", "टिकने का
+ *  समय" and "80 kN" never break inside. Bengali and Telugu attach their case endings to the word: none here yet. */
+export const LINE_BEFORE: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'को', 'ने', 'से', 'में', 'पर', 'तक', 'ही', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे', 'थीं']) };
+const AFTER: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'और', 'या', 'लेकिन', 'कि', 'तो', 'जब']) };
+const bare = (w: string) => w.replace(/[,;:।॥.!?"'“”‘’()]+$/u, '');
+export function lineUnits(text: string): string[] {
+  const k = scriptOf(text), P = (k && LINE_BEFORE[k]) || null, A = (k && AFTER[k]) || null, words = text.trim().split(/\s+/);
+  if (!P || !A) return words;
+  const out: string[] = []; let glueNext = false;
+  for (const w of words) {
+    const b = bare(w);
+    if (out.length && (glueNext || P.has(b))) out[out.length - 1] += ' ' + w; else out.push(w);
+    // a word followed by punctuation ends its phrase: nothing is glued after a comma or a danda
+    glueNext = b === w && (A.has(b) || /^[\d.,]+$/.test(b));
+  }
+  return out;
+}
 const mcv = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d')! : null;
 const MW = new Map<string, number>();
 export function measure(text: string, size: number, weight: number | string, family: string, style = 'normal') {
