@@ -9,7 +9,8 @@
 // channel; the X post within 280 characters (accounts without Premium).
 // Optional post fields: sourcesLine (the sources named by publisher, in place of every title), disclaimer (a
 // not-affiliated line for a topic that names a brand: description, pinned comment, every vertical caption),
-// disclaimerShort (the X post's), pinned (the suggested pinned comment), hashtagsX (X's 1-2), youtubeTitleAlt, notes.
+// disclaimerShort (the X post's), pinned (the suggested pinned comment), hashtagsX (X's 1-2), youtubeTitleAlt,
+// shortsTitle (the YouTube Shorts title, at most 100 characters; default: the topic), notes.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -44,6 +45,9 @@ export function checkPostMd(md) {
   if (x) { const text = x[1].replace(/^\(.*\)$/m, '').trim(); if ([...text].length > X_CHARS) problems.push(`the X post is ${[...text].length} characters (X allows ${X_CHARS} without Premium)`); }
   const t = /\*\*Title:\*\* (.*)/.exec(md);
   if (t && [...t[1]].length >= 70) problems.push(`YouTube title is ${[...t[1]].length} characters (keep it under 70)`);
+  const st = /^### YouTube Shorts\n\n\*\*Title:\*\* (.*)/m.exec(md);
+  if (!st) problems.push('post.md: the YouTube Shorts section has no **Title:** line');
+  else if ([...st[1]].length > 100) problems.push(`the YouTube Shorts title is ${[...st[1]].length} characters (at most 100)`);
   return problems;
 }
 
@@ -72,7 +76,10 @@ export function writePost(run, o = {}) {
     if (ch.length < 3 || short10.length) problems.push(`YouTube chapters: ${ch.length} (needs >= 3), under 10 s: ${short10.map(c => c.title).join(', ') || 'none'}`);
   }
   const overX = short && short.duration > X_LIMIT;
-  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', ...(dis ? [dis, ''] : []), SIGN, extra ? '\n' + extra : ''].join('\n');
+  // a YouTube Short needs its own title (at most 100 characters): post.shortsTitle, or the topic's name
+  const shortsTitle = String(P.shortsTitle || topic.topic);
+  if ([...shortsTitle].length > 100) problems.push(`the YouTube Shorts title is ${[...shortsTitle].length} characters (at most 100)`);
+  const vertical = (channel, extra = '', head = []) => [`### ${channel}`, '', ...head, P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', ...(dis ? [dis, ''] : []), SIGN, extra ? '\n' + extra : ''].join('\n');
   // which file goes on X is a note for the poster, never part of the post: it goes in the never-paste notes below
   const xNote = overX ? `X: the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 there.` : `X: the vertical cut (${short ? ts(short.duration) : '-'}) fits X's 2:20 limit; post it as it is.`;
   const notes = [xNote, ...(P.notes || [])];
@@ -82,7 +89,7 @@ export function writePost(run, o = {}) {
     'Chapters:', chapters.trim(), '', srcLine, '', ...(dis ? [dis, ''] : []), SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, '',
     ...(dis || P.pinned ? ['**Pinned comment (suggested):**', '', P.pinned || dis, ''] : []),
     `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '',
-    vertical('YouTube Shorts'), vertical('Instagram Reels'), vertical('TikTok'),
+    vertical('YouTube Shorts', '', [`**Title:** ${shortsTitle}`, '', '**Description:**', '']), vertical('Instagram Reels'), vertical('TikTok'),
     `### X\n\n${xPost(P, topic.sources)}\n`,
     vertical('LinkedIn'), '',
     '## Notes for the poster: NEVER PASTE anything below this line', '', ...notes.map(n => `- ${n}`), ''].join('\n');

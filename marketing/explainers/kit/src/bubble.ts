@@ -49,6 +49,9 @@ export type Transit = {
   acc: string; chip?: string;
   /** 0..1: fade the rim / tangents early (used by surfaces that start from a full frame) */
   undraw?: number;
+  /** the outlines (source circle, tangents, the growing rim) are drawn only below this y: they never sweep across the
+   *  header's words (the inner world still rises under the header's scrim, as it does outside a dive) */
+  clipTop?: number;
 };
 /** draws a dive frame: outer world, source circle + tangents, then the growing circle showing the inner world */
 export function transit(d: Transit, outer: () => string, inner: (c: Cam) => string) {
@@ -56,17 +59,22 @@ export function transit(d: Transit, outer: () => string, inner: (c: Cam) => stri
   const cc = [lerp(d.c0[0], d.inB.sx, e), lerp(d.c0[1], d.inB.sy, e)], rr = lerp(d.r0, R * 1.08, e);
   const ci = camLerp(d.inA, d.inB, e), PG = page(), sw = f1(1.2 * FR.TS), id = uid('dv');
   let s = p < .999 ? outer() : '';
+  // the outlines live below clipTop (the header band keeps its words clean)
+  const ct = d.clipTop ?? 0, cid = id + 'h';
+  if (ct > 0) s += `<clipPath id="${cid}"><rect x="0" y="${f1(ct)}" width="${FR.W}" height="${f1(FR.H - ct)}"/></clipPath>`;
+  const lines = (svg: string) => !svg ? '' : ct > 0 ? `<g clip-path="url(#${cid})">${svg}</g>` : svg;
   const rimOp = (1 - seg(p, .5, .85)) * (1 - (d.undraw ?? 0));
   if (rimOp > 0 && d.r1 > 0) {
-    s += `<circle cx="${f1(d.src[0])}" cy="${f1(d.src[1])}" r="${f1(d.r1)}" fill="none" stroke="${d.acc}" stroke-width="${sw}" opacity="${rimOp.toFixed(3)}"/>`;
-    tangents(d.src, d.r1, cc, rr).forEach(([a, b]) => { s += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${d.acc}" stroke-opacity="${(.55 * rimOp).toFixed(3)}" stroke-width="${sw}"/>`; });
+    let o = `<circle cx="${f1(d.src[0])}" cy="${f1(d.src[1])}" r="${f1(d.r1)}" fill="none" stroke="${d.acc}" stroke-width="${sw}" opacity="${rimOp.toFixed(3)}"/>`;
+    tangents(d.src, d.r1, cc, rr).forEach(([a, b]) => { o += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${d.acc}" stroke-opacity="${(.55 * rimOp).toFixed(3)}" stroke-width="${sw}"/>`; });
+    s += lines(o);
   }
   const bo = 1 - (d.undraw ?? 0);
   if (bo > 0) {
     const fillC = mixHex(PG.surface, PG.bg, seg(p, .55, .95));
     s += `<clipPath id="${id}"><circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}"/></clipPath><circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}" fill="${fillC}" opacity="${bo.toFixed(3)}"/>`;
     s += `<g clip-path="url(#${id})" opacity="${bo.toFixed(3)}">${inner(ci)}</g>`;
-    if (p < .98) s += `<circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}" fill="none" stroke="${d.acc}" stroke-width="${sw}" opacity="${(bo * (1 - seg(p, .6, .98))).toFixed(3)}"/>`;
+    if (p < .98) s += lines(`<circle cx="${f1(cc[0])}" cy="${f1(cc[1])}" r="${f1(rr)}" fill="none" stroke="${d.acc}" stroke-width="${sw}" opacity="${(bo * (1 - seg(p, .6, .98))).toFixed(3)}"/>`);
   }
   return s;
 }

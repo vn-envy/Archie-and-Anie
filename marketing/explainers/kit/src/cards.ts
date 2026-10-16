@@ -160,7 +160,8 @@ export function chapterCard(title: string, n: number, of: number, t: number, tex
 /** end card: mark, "Archie & Anie" (at nameAt), "Coming soon" (at soonAt). l = seconds since the card started */
 export function endCard(l: number, nameAt: number, soonAt: number) {
   if (l < 0) return '';
-  const PG = page(), S = FR.safe, cx = (S.x0 + S.x1) / 2, cy = (S.y0 + S.y1) / 2, f = .2;
+  // centred on the FRAME, like the reels' end card (its lockup is narrow enough to clear the 9:16 button column)
+  const PG = page(), S = FR.safe, cx = FR.W / 2, cy = (S.y0 + S.y1) / 2, f = .2;
   const a = smooth(clamp(l / .45)), e1 = seg(l, nameAt - f, nameAt + f), e2 = seg(l, soonAt - f, soonAt + f), m = out3(seg(l, .05, .7));
   const big = FR.vertical ? 132 : 120, markH = FR.vertical ? 250 : 220, gap = FR.vertical ? 70 : 54;
   const yMark = cy - (markH + gap + big + 120) / 2, yName = yMark + markH + gap + big * .8, yPill = yName + 96;

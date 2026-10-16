@@ -106,12 +106,12 @@ function frame(t: number): string {
         if (isDive) {
           const outer = pv, src = scr(outer.cam, dv.src);
           const inA: Cam = dv.inA ? dv.inA() : { k: outer.cam.k * m, f: dv.src, sx: c0[0], sy: c0[1] };
-          o += quiet(() => transit({ p, src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: r.cam, acc: accent(c.acc) }, () => w.draw(outer, t), cc => w.draw({ ...r, cam: cc }, t)));
+          o += quiet(() => transit({ p, src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: r.cam, acc: accent(c.acc), clipTop: FR.header.y1 + 6 }, () => w.draw(outer, t), cc => w.draw({ ...r, cam: cc }, t)));
         } else {
           const outer = r, src = scr(outer.cam, dv.src);
           const inA: Cam = dv.inA ? dv.inA() : { k: outer.cam.k * m, f: dv.src, sx: c0[0], sy: c0[1] };
           const sp = 1 - p, und = sp < .12 ? 1 - sp / .12 : 0;
-          o += quiet(() => transit({ p: Math.max(0, (sp - .12) / .88), src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: pv.cam, acc: accent(c.acc), undraw: und }, () => w.draw(outer, t), cc => w.draw({ ...pv, cam: cc }, t)));
+          o += quiet(() => transit({ p: Math.max(0, (sp - .12) / .88), src, r1: dv.r1, c0, r0: dv.r1 * m, inA, inB: pv.cam, acc: accent(c.acc), undraw: und, clipTop: FR.header.y1 + 6 }, () => w.draw(outer, t), cc => w.draw({ ...pv, cam: cc }, t)));
         }
         transiting = true;
       } else o += w.draw(r, t);

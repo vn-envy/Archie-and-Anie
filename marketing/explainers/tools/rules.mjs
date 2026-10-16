@@ -7,12 +7,15 @@
 //     3-5 hashtags, and nothing that looks like a URL or a handle anywhere in it;
 //   - a topic window override (topic.json `windows`, lib.mjs windowOverride) names the cut, its range within what
 //     the platforms take, who decided it, when and why;
+//   - a palette need (topic.json `palette`, lib.mjs paletteNeeds): {needsColour, why} when the captions name colours;
+//   - post.shortsTitle (optional, the YouTube Shorts title): at most 100 characters;
+//   - a daily topic's world.ts sets no episode `number` (the examples' 01 and 02 are never published);
 //   - script.md exists and is not the scaffold (no "..." table rows, no "(what is trending" placeholder);
 //   - world.ts, long.ts and short.ts import only the kit and their own folder: never the icon archive
 //     (assets/isometry/source/icons-*, public/icon-library, LIC-5) and never the sound sprite (public/sfx, LIC-1).
 import fs from 'node:fs';
 import path from 'node:path';
-import { readJSON, URL_RE, windowOverride } from './lib.mjs';
+import { readJSON, URL_RE, windowOverride, paletteNeeds } from './lib.mjs';
 
 export const SCAFFOLD = ['Primary or authoritative source', 'Source 2', 'Source 3 (the long cut needs three)', 'One line that makes a scroller stop.', 'One short line.', 'Another short line.', 'https://...'];
 const isScaffold = s => SCAFFOLD.some(p => String(s || '').trim() === p || String(s || '').startsWith(p));
@@ -46,8 +49,15 @@ export function topicProblems(dir, o = {}) {
   const tags = Array.isArray(post.hashtags) ? post.hashtags : [];
   if (tags.length < 3 || tags.length > 5 || tags.some(h => !/^#[a-z0-9]+$/i.test(h))) P.push(`post.hashtags: 3-5 hashtags like #howitworks (has ${tags.length})`);
   if (URL_RE.test(JSON.stringify(post))) P.push('the post block contains something that looks like a URL, a domain or a handle');
+  if (post.shortsTitle !== undefined && (!String(post.shortsTitle).trim() || [...String(post.shortsTitle)].length > 100)) P.push(`post.shortsTitle must be 1-100 characters (is ${[...String(post.shortsTitle)].length})`);
   // a topic window (a founder decision for this topic's length) must say who decided it, when and why
   P.push(...windowOverride(T).problems);
+  // a topic whose captions name colours says so (palette.needsColour): the picker and make.mjs keep it in colour
+  P.push(...paletteNeeds(T).problems);
+  // the examples' episode numbers (01, 02) are never published: a daily topic that copies one tells viewers they
+  // missed episodes. Numbering starts only when the founder numbers the published series (then drop this rule)
+  const wts = path.join(dir, 'world.ts');
+  if (daily && fs.existsSync(wts) && /\bnumber\s*:\s*['"`]\d+/.test(fs.readFileSync(wts, 'utf8'))) P.push('world.ts sets an episode `number`: leave it out (the title card reads HOW IT WORKS); the published series is not numbered');
   const sm = path.join(dir, 'script.md');
   if (!fs.existsSync(sm)) P.push('no script.md');
   else if (daily) { const s = fs.readFileSync(sm, 'utf8'); if (/\(what is trending|\|\s*\.\.\.\s*\||\*\*\[S1\]\*\* \.\.\./.test(s)) P.push('script.md is still the scaffold (fill the why-now, the chapter table and the sources)'); }

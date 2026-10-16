@@ -76,20 +76,29 @@ export function hair(from: number[], to: number[], op: number, id?: string) {
   if (id) regLeader(id, from, to, op);
   return `<g${opAttr(op)}><path d="M${pt(from)}L${pt(to)}" stroke="${m}" stroke-width="${f1(1.2 * FR.U)}"/><circle cx="${f1(from[0])}" cy="${f1(from[1])}" r="${f1(3 * FR.U)}" fill="${m}"/></g>`;
 }
-/** a part label at the end of a straight hairline from its part (horizontal or vertical leaders read best) */
+/** a part label at the end of a straight hairline from its part (horizontal or vertical leaders read best). The plate is
+ *  clamped into the safe area; the hairline is aimed at the plate where it actually lands (its edge facing the part),
+ *  never at where it would have been before the clamp, so a clamped plate is still joined to its part */
 export function partLabel(from: number[], to: number[], text: string, acc: string, op = 1, anchor?: 'start' | 'middle' | 'end', id?: string) {
   if (op <= .003) return '';
   const an = anchor || (Math.abs(to[0] - from[0]) < 2 ? 'middle' : to[0] >= from[0] ? 'start' : 'end');
-  const h = 22 * FR.TS;
-  const end = an === 'middle' ? [to[0], to[1] + (to[1] < from[1] ? h / 2 : -h / 2)] : [to[0] + (an === 'start' ? -2 : 2), to[1]];
-  return hair(from, end, op, id || `label:${text.toUpperCase()}`) + plateLabel(to[0], to[1], text, acc, op, an, id);
+  const T = text.toUpperCase(), size = 11 * FR.TS, h = 22 * FR.TS, w = monoWidth(T, size, size * .08) + 2 * 9 * FR.TS;
+  const [bx, by] = clampBox(an === 'middle' ? to[0] - w / 2 : an === 'end' ? to[0] - w : to[0], to[1] - h / 2, w, h);
+  const inX = (x: number) => clamp(x, bx + 6, bx + w - 6), inY = (y: number) => clamp(y, by + 6, by + h - 6);
+  let end: number[];
+  if (from[1] <= by) end = [inX(from[0]), by];                    // the part is above the plate: its top edge
+  else if (from[1] >= by + h) end = [inX(from[0]), by + h];      // below: its bottom edge
+  else end = [from[0] < bx ? bx : bx + w, inY(from[1])];         // beside: the near side
+  if (an !== 'middle' && from[1] > by && from[1] < by + h) end = [from[0] < bx + w / 2 ? bx - 2 : bx + w + 2, inY(to[1])];
+  return hair(from, end, op, id || `label:${T}`) + plateLabel(to[0], to[1], text, acc, op, an, id);
 }
 /** a quantity plate (already decoded, no status mark, case kept) */
 export const qty = (x: number, y: number, text: string, acc: string, o: { op?: number; anchor?: 'start' | 'middle' | 'end'; id?: string } = {}) =>
   chip(x, y, text, acc, { anchor: o.anchor || 'middle', op: o.op, size: 11 * FR.TS, ls: 0, rimOp: .45, rimW: FR.TS, h: 22 * FR.TS, padX: 9 * FR.TS, kind: 'qty', id: o.id });
-/** bare mono text in muted (dimension labels, distances beside a scale break) */
+/** bare mono text in muted (dimension labels, distances beside a scale break), on a halo of the page colour so a line
+ *  that runs behind it (a field line, a streamline, the dimension's own arc) never strikes through the words */
 export const note = (x: number, y: number, text: string, op = 1, anchor: 'start' | 'middle' | 'end' = 'middle', fill?: string, id?: string) =>
-  op > .003 ? monoText(x, y, text, 18 * FR.U, fill || page().muted, { ls: 1, anchor, op, kind: 'note', id, bg: page().bg }) : '';
+  op > .003 ? monoText(x, y, text, 18 * FR.U, fill || page().muted, { ls: 1, anchor, op, kind: 'note', id, bg: page().bg, halo: 7 * FR.U }) : '';
 
 /** dimension line along a world axis (>= 24 px off the object), ticks along the perpendicular world axis */
 export function dimLine(a: V3, b: V3, perp: V3, label: string, c: Cam, draw = 1, o: { lx?: number; ly?: number; anchor?: 'start' | 'middle' | 'end'; op?: number; id?: string; labelOp?: number } = {}) {

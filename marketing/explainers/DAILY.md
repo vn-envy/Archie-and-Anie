@@ -56,7 +56,9 @@ sound but the synth (the Envato sprite's licence is unconfirmed, LIC-1).
    (TikTok Creative Center / "trending on TikTok"), YouTube ("YouTube trending this week", popular explainers),
    Reddit ("r/all top this week", r/science, r/space, r/engineering, r/explainlikeimfive), Google Trends ("Google
    Trends daily trending searches"), and the news (science, technology, space, weather, infrastructure). Note what is
-   being talked about, where, and the dates.
+   being talked about, where, and the dates. **The coverage you cite must be from the last 7 days before the post
+   date**: an event that started earlier is still trending only if it is still being covered, so find and cite the
+   newest coverage (and drop anything you cannot link or re-find).
 2. Turn a trend into a **how-it-works mechanism** that lives in one isometric world: science, technology,
    infrastructure, everyday systems, space, nature. Good: the thing in the news (a launch, a storm, a heatwave, a new
    bridge, an eclipse, a gadget category) explained as a machine or a process with parts that act on each other: how
@@ -110,15 +112,33 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
   in `trend` and at the top of `script.md`, and its `post` block carries a `disclaimer` (not affiliated), printed by
   `post.mjs` in the description, the pinned comment and every vertical caption. A length the founder set for this one
   topic goes in `windows` (`kit/README.md`); never widen the house windows themselves.
+- **The hook is as true as the captions.** It goes first on every channel and is the most-shared line: no categorical
+  claim the sources qualify ("the northern lights start as a storm on the Sun" fails when NOAA says the aurora is seen
+  at polar latitudes on most nights; "the brightest northern lights start with a storm" holds). Fact-check the post
+  block against `script.md` like a caption.
+- **If the captions name colours** (an aurora's green and red, a flame test, a rainbow), set `"palette": {"needsColour":
+  true, "why": "..."}` in `topic.json`: step 4 then picks colour palettes only and `make.mjs` refuses mono and accent
+  palettes for it (a grey picture under a caption that says "green" misleads).
+- Give the Short its own title (`post.shortsTitle`, at most 100 characters; default: the topic). Never set `number` on
+  the world: the published series is not numbered (the examples' 01 and 02 are never published; `rules.mjs` refuses it).
 - Build the hero from kit primitives (and isogen shapes), at real proportions, in metres. Reuse the examples'
   patterns: the stage tile with section faces, cutaways, the magnifier bubble, dives between levels, the stream
   tube, current, beams, field loops, the true-shape section, a meter for a quantity that changes. New shapes: compose
   primitives; rotating parts are rebuilt from their angle every frame. Import only the kit and your own files.
 - One beat = one idea, one lit subject, one live phenomenon. Key every motion to the beat's Clock (`b.settleEnd`,
-  `b.at(id)`, `b.readEnd`): the cause starts after the camera settles, the label appears as the thing happens.
+  `b.at(id)`, `b.readEnd`): the cause starts after the camera settles, the label appears as the thing happens. A beat's
+  ACTION (the subject itself moving: a car hopping, a field snapping back) is declared with `K.action` while it runs and
+  starts at least 1.2 s after the label that names it: read first, then watch (QA `item-during-action`).
 - Frame each beat twice (`K.A(h, v)`): 16:9 with the caption beside the subject (the 34 px caption plate is about
   710 px wide: leave it room); 9:16 with the caption as a band above or below the picture, the subject in the middle
-  of the phone, nothing important in the platform UI zones (top 12 %, bottom 22 %, right 12 %).
+  of the phone, nothing important in the platform UI zones (top 12 %, bottom 22 %, right 12 %): on a phone keep the
+  subject's centre left of x 900 (the buttons' column starts near x 950) and let secondary things run off an edge.
+  Every leader starts ON its subject and reaches its own plate: QA fails a caption anchor or a labelled part inside the
+  9:16 platform UI (`subject-in-ui`), a leader that ends away from its text (`leader-reaches-text`) and a stub under
+  30 px (`leader-length`: the plate is sitting on its subject). A caption anchor never moves with a moving thing (the
+  plate would slide): anchor it on something still (the Sun's limb, a scale break, a rim where the moving part arrives).
+- A thing drawn out of scale beside something to scale (a storm cloud next to Earth's field and its dimension) keeps
+  its NOT TO SCALE tag for as long as both are on screen.
 - No hex colours in a topic: roles and tokens only, so it renders in all eight palettes. A phenomenon drawn over a
   body (a planet, a cable's fill) passes `on:` its colour, so the kit keeps it 3:1 there (QA checks every mark).
   Your own drawings of invisible things (force arrows, comets, dots, a gauge) call `K.mark(kind, colour, op, on)`
@@ -128,11 +148,19 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
 ## 4 · Pick today's palettes (1 min)
 
 ```
-node tools/pick-palettes.mjs            # prints --palette-16x9 <a> --palette-9x16 <b>
+node tools/pick-palettes.mjs <slug> [--date YYYY-MM-DD]   # prints --palette-16x9 <a> --palette-9x16 <b>
 ```
 
 The picker reads the synced `ledger.json`: the two cuts differ, no palette appears two days running, and mono
-(mono-light / mono-dark) appears on at least two days of every seven. Use what it prints.
+(mono-light / mono-dark) appears on at least two days of every seven. A topic with `palette.needsColour` gets colour
+palettes only (colour-light, colour-dark): if yesterday used one of them, both cuts take the other (each channel still
+changes from the day before) and the mono day moves to the next days; if yesterday used both, it stops and says so.
+Use what it prints.
+
+**One day, one post.** If `ledger.json` (after the sync) already has today, or another session has already made
+today's video, date yours tomorrow: `pick-palettes.mjs <slug> --date <tomorrow>` and `make.mjs ... --date <tomorrow>`,
+so the ledger never holds two days for one date and the palette rules hold for the day it is posted. Say so in the
+delivery message (the founder decides the order).
 
 ## 5 · Make both cuts (about 20 min of machine time)
 
@@ -155,8 +183,9 @@ whose page (kit + topic) and timeline did not change.
    (3:1), text size, black or empty frames, dimensions and format, lengths, chapters, reading time from fully typed,
    each beat's reading load, label spacing, the 0.6 s gap, the camera at rest at every text, big moves slow, the long
    cut slower than the short, frozen stretches over 6 s, loudness -14 LUFS, the bed (no drone below 120 Hz, a level
-   that moves), no URL on screen, no leader line through another text, no text over a force arrow's head (`K.keepClear`),
-   no label arriving during the beat's action or the second before it (`K.action`). Fix and re-make until it is green
+   that moves), no URL on screen, no leader line through another text, every leader reaching its own text and at
+   least 30 px long, no labelled part or caption anchor under the 9:16 platform UI, no text over a force arrow's head
+   (`K.keepClear`), no label arriving during the beat's action or the second before it (`K.action`). Fix and re-make until it is green
    (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
 2. **Look** at both contact sheets (`<slug>-youtube-16x9-sheet.jpg`, `<slug>-vertical-9x16-sheet.jpg`) and at least
    **six full-size frames per aspect** (`out/<date>-<slug>/<cut>/stills/`), including mid-chapter frames. Ask: is the
@@ -182,7 +211,8 @@ whose page (kit + topic) and timeline did not change.
      the chapter timestamps from `chapters.txt` (first at 0:00, at least 3, each at least 10 s), the sources line and
      "Archie & Anie. Coming soon."; tags.
    - **YouTube Shorts, Instagram Reels, TikTok, LinkedIn** (the 9:16 cut): a hook line, one to three short lines,
-     3-5 relevant hashtags, the sources line, and "Archie & Anie. Coming soon."
+     3-5 relevant hashtags, the sources line, and "Archie & Anie. Coming soon." YouTube Shorts also gets its own title
+     (`post.shortsTitle`, at most 100 characters).
    - **X**: a post within 280 characters (made for you: hook, a line, hashtags, the publishers, the sign). Accounts
      without Premium can post 2:20 of video: if the vertical cut is longer, post the X trim (`<slug>-x-9x16.mp4`, made
      automatically from `xDrop`); with no trim, post a link-free teaser (the first beat or two as an excerpt the

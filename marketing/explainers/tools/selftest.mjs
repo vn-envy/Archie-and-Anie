@@ -90,6 +90,15 @@ const L = { days: [] };
 for (let i = 0; i < 60; i++) { const d = new Date(Date.parse('2027-01-01T00:00:00Z') + i * 864e5).toISOString().slice(0, 10), pk = pick(L, d); L.days.push({ date: d, slug: 'sim-' + i, palettes: { '16x9': pk['16x9'], '9x16': pk['9x16'] } }); }
 const bad = checkHistory(L);
 ok(!bad.length, `palette picker: 60 simulated days keep the rules${bad.length ? ': ' + bad.slice(0, 3).join('; ') : ''}`);
+// ... and with a topic that needs colour every fifth day (an aurora, a rainbow): colour palettes only on those days, the
+// mono quota made up on the days after
+const LC = { days: [] };
+for (let i = 0; i < 60; i++) {
+  const d = new Date(Date.parse('2027-03-01T00:00:00Z') + i * 864e5).toISOString().slice(0, 10), nc = i % 5 === 2, pk = pick(LC, d, { needsColour: nc });
+  LC.days.push({ date: d, slug: 'simc-' + i, palettes: { '16x9': pk['16x9'], '9x16': pk['9x16'] }, ...(pk.rule ? { paletteRule: pk.rule } : {}) });
+}
+const badC = checkHistory(LC), colourOk = LC.days.filter(e => e.paletteRule).every(e => ['16x9', '9x16'].every(k => PALETTES.palettes[e.palettes[k]].kind === 'colour'));
+ok(!badC.length && colourOk, `palette picker: 60 days with a colour-only topic every fifth day keep the rules${badC.length ? ': ' + badC.slice(0, 3).join('; ') : ''}${colourOk ? '' : ' (a colour-only day got a mono or accent palette)'}`);
 const realBad = checkHistory(readLedger());
 ok(!realBad.length, `ledger.json keeps the rules${realBad.length ? ': ' + realBad.join('; ') : ''}`);
 

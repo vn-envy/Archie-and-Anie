@@ -19,7 +19,7 @@ export function addDay(run) {
   if (meta.qa !== 'green') throw new Error(`run ${meta.slug} is not QA green (${meta.qa}): record only what was delivered`);
   if (L.days.some(d => d.date === meta.date)) throw new Error(`the ledger already has ${meta.date}`);
   if (L.days.some(d => d.slug === meta.slug)) throw new Error(`topic ${meta.slug} was already published`);
-  const entry = { date: meta.date, slug: meta.slug, topic: meta.topic, palettes: meta.palettes, durations: meta.durations, files: Object.fromEntries(Object.entries(meta.files || {}).map(([k, v]) => [k, path.basename(v)])), qa: meta.qa, sources: meta.sources, ...(meta.windows ? { windows: meta.windows } : {}) };
+  const entry = { date: meta.date, slug: meta.slug, topic: meta.topic, palettes: meta.palettes, ...(meta.paletteRule ? { paletteRule: meta.paletteRule } : {}), durations: meta.durations, files: Object.fromEntries(Object.entries(meta.files || {}).map(([k, v]) => [k, path.basename(v)])), qa: meta.qa, sources: meta.sources, ...(meta.windows ? { windows: meta.windows } : {}) };
   L.days.push(entry); L.days.sort((a, b) => a.date.localeCompare(b.date));
   const bad = checkHistory(L);
   if (bad.length) throw new Error('the ledger would break its rules: ' + bad.join('; '));

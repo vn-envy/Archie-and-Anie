@@ -73,7 +73,9 @@ export type CapDraw = { id: string; text: string; n: number; of: number; acc: st
 export function caption(c: CapDraw, tl: number, leaving: number) {
   const P = capPlace(c.text, c.place), { L, box: [x, y, w, h], a: [ax, ay], b: [bx, by], port: [px, py], side } = P;
   const s = FR.TS, PG = page(), acc = c.acc, accT = textOn(acc, PG.surface), D0 = PACE.capDraw;
-  const lead = inOut(seg(tl, .1, .4)) * (1 - inOut(seg(leaving, .55, 1)));
+  // the leader leaves WITH the plate (it retracts while the rim undraws), so no leader or port dot is ever left in the
+  // sky after its plate has gone
+  const lead = inOut(seg(tl, .1, .4)) * (1 - inOut(seg(leaving, .2, .7)));
   const edge = inOut(seg(tl, .34, .84)) * (1 - inOut(seg(leaving, .2, .7)));
   const fill = seg(tl, .5, D0 - .05) * (1 - seg(leaving, .15, .6)), words = seg(tl, D0 - .1, D0 + .1) * (1 - seg(leaving, 0, .3));
   const rate = typeRate(c.text), since = tl - D0;
@@ -88,7 +90,7 @@ export function caption(c: CapDraw, tl: number, leaving: number) {
   if (lead > 0) {
     const ex = ax + (bx - ax) * lead, ey = ay + (by - ay) * lead;
     out += `<path d="M${f1(ax)} ${f1(ay)}L${f1(ex)} ${f1(ey)}" stroke="${acc}" stroke-width="${f1(1.4 * s)}" stroke-linecap="round" opacity=".75"/>`;
-    out += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
+    out += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="${f1(2.6 * s)}" fill="${acc}" opacity="${Math.min(1, lead * 1.6).toFixed(3)}"/>`;
     if (lead >= .98) out += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
     regLeader(c.id, [ax, ay], [ex, ey], lead >= .5 ? 1 : 0);
   }

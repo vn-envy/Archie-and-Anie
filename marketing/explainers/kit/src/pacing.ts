@@ -42,7 +42,8 @@ export type Pace = {
   move: number; dive: number; bigScale: number; bigMove: number; panSpeed: number; panMax: number;
   /** hand-off travel seconds; micro push during a hold (fraction) */
   handTravel: number; push: number;
-  /** the captionless final hold, s */
+  /** the captionless final hold, s, after the camera has settled (the short keeps it brief: the end card follows, and a
+   *  long silent tail costs a Short its viewers) */
   hold: number;
   /** the title card's hold before it glides into the header (null: its full reading time) */
   titleHold: number | null;
@@ -58,7 +59,7 @@ export const PACES: Record<'long' | 'short', Pace> = {
   short: {
     name: 'short', minHold: 2.5, perWord: .3, maxCps: 12, textGap: .6, schedGap: .7, itemDelay: 1.0, itemGap: 1.2,
     settle: .35, speedEps: 4, capDraw: .9, capLeave: .5, typeSecs: 1.4, typeMin: 60, breath: .6, breathAfter: .5, fade: .35,
-    move: 1.2, dive: 1.6, bigScale: 2.0, bigMove: 1.6, panSpeed: 1500, panMax: 2.0, handTravel: 1.4, push: .02, hold: 3, titleHold: 2.2, freeze: 6,
+    move: 1.2, dive: 1.6, bigScale: 2.0, bigMove: 1.6, panSpeed: 1500, panMax: 2.0, handTravel: 1.4, push: .02, hold: 1.2, titleHold: 2.2, freeze: 6,
   },
 };
 /** THE length windows, stated once (tools/lib.mjs WINDOWS carries the same numbers for QA; selftest checks they

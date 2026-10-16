@@ -19,18 +19,24 @@ export const monoAdvance = (size: number, ls = 0, weight = 500) => measure('0', 
 export const monoWidth = (text: string, size: number, ls = 0, weight = 500) => [...text].length * monoAdvance(size, ls, weight) - ls;
 
 /** mono text at (x, baseline y). Registers its box for QA unless o.noReg (id: a stable key; bg: the colour behind it). */
-export function monoText(x: number, y: number, text: string, size: number, fill: string, o: { ls?: number; anchor?: 'start' | 'middle' | 'end'; weight?: number; op?: number; regOp?: number; noReg?: boolean; kind?: string; id?: string; bg?: string } = {}) {
+export function monoText(x: number, y: number, text: string, size: number, fill: string, o: { ls?: number; anchor?: 'start' | 'middle' | 'end'; weight?: number; op?: number; regOp?: number; noReg?: boolean; kind?: string; id?: string; bg?: string; halo?: number } = {}) {
   const ls = o.ls ?? 0, anchor = o.anchor || 'start', weight = o.weight || 500;
   const adv = monoAdvance(size, ls, weight), chars = [...text], width = chars.length * adv - ls;
   const x0 = anchor === 'middle' ? x - width / 2 : anchor === 'end' ? x - width : x;
   let out = '';
   const plain = chars.map(c => PATHGLYPH.has(c) ? ' ' : c).join('');
-  out += `<text x="${f1(x0)}" y="${f1(y)}" font-family="${FONT.mono}" font-weight="${weight}" font-size="${f1(size)}" letter-spacing="${f1(ls)}" fill="${fill}" xml:space="preserve">${esc(plain)}</text>`;
+  // a halo (o.halo px, in o.bg): the page colour knocked out round every glyph, so a line the text crosses (a
+  // dimension label over a field line, a note over a streamline) never strikes through the words
+  const halo = o.halo && o.bg ? ` stroke="${o.bg}" stroke-width="${f1(o.halo)}" stroke-linejoin="round" paint-order="stroke"` : '';
+  out += `<text x="${f1(x0)}" y="${f1(y)}" font-family="${FONT.mono}" font-weight="${weight}" font-size="${f1(size)}" letter-spacing="${f1(ls)}" fill="${fill}"${halo} xml:space="preserve">${esc(plain)}</text>`;
   chars.forEach((c, i) => {
     if (!PATHGLYPH.has(c)) return;
-    const cx = x0 + i * adv + (adv - ls) / 2, cy = y - size * .33, a = size * .34, sw = f1(size * .085);
-    if (c === '→') out += `<path d="M${f1(cx - a)} ${f1(cy)}H${f1(cx + a)}M${f1(cx + a * .35)} ${f1(cy - a * .6)}L${f1(cx + a)} ${f1(cy)}L${f1(cx + a * .35)} ${f1(cy + a * .6)}" fill="none" stroke="${fill}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    else { const w2 = a * .9, h = a * .28; out += `<path d="M${f1(cx - w2)} ${f1(cy - h)}q${f1(w2 / 2)} ${f1(-h)} ${f1(w2)} 0t${f1(w2)} 0M${f1(cx - w2)} ${f1(cy + h)}q${f1(w2 / 2)} ${f1(-h)} ${f1(w2)} 0t${f1(w2)} 0" fill="none" stroke="${fill}" stroke-width="${sw}" stroke-linecap="round"/>`; }
+    const cx = x0 + i * adv + (adv - ls) / 2, cy = y - size * .33, a = size * .34, sw = size * .085;
+    const glyph = (stroke: string, w: number) => c === '→'
+      ? `<path d="M${f1(cx - a)} ${f1(cy)}H${f1(cx + a)}M${f1(cx + a * .35)} ${f1(cy - a * .6)}L${f1(cx + a)} ${f1(cy)}L${f1(cx + a * .35)} ${f1(cy + a * .6)}" fill="none" stroke="${stroke}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`
+      : (() => { const w2 = a * .9, h = a * .28; return `<path d="M${f1(cx - w2)} ${f1(cy - h)}q${f1(w2 / 2)} ${f1(-h)} ${f1(w2)} 0t${f1(w2)} 0M${f1(cx - w2)} ${f1(cy + h)}q${f1(w2 / 2)} ${f1(-h)} ${f1(w2)} 0t${f1(w2)} 0" fill="none" stroke="${stroke}" stroke-width="${f1(w)}" stroke-linecap="round"/>`; })();
+    if (halo) out += glyph(o.bg!, sw + o.halo!);
+    out += glyph(fill, sw);
   });
   if (!o.noReg) regText({ id: o.id || `${o.kind || 'mono'}:${text}`, kind: o.kind || 'mono', text, x: x0, y: y - size * .78, w: width, h: size * 1.02, size, fg: fill, bg: o.bg, op: o.regOp ?? o.op ?? 1 });
   return o.op !== undefined && o.op < .999 ? `<g${opAttr(o.op)}>${out}</g>` : out;

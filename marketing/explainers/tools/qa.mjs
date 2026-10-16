@@ -135,6 +135,10 @@ export function segHitsBox(x0, y0, x1, y1, b, inset = 3) {
   }
   return t1 - t0 > 1e-6;
 }
+/** a leader shorter than this (px) is a stub: its plate sits on the subject it names */
+export const MIN_LEADER = 30;
+/** distance from a point to a box (0 inside) */
+const boxGap = (x, y, b) => Math.hypot(Math.max(b.x - x, 0, x - (b.x + b.w)), Math.max(b.y - y, 0, y - (b.y + b.h)));
 /** the scheduled event a registered text belongs to at time t (ids such as 'chip' recur beat after beat) */
 function eventOf(info, id, t) {
   const ix = info._evIx || (info._evIx = info.events.reduce((m, e) => ((m[e.id] = m[e.id] || []).push(e), m), {}));
@@ -167,6 +171,16 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
   }));
   // a leader line never strikes through another text (its own plate is where it ends)
   leaders.forEach(l => texts.forEach(x => { if (x.id !== l.id && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s leader through ${x.id}`); }));
+  // ... it runs from its subject all the way to its own text: it reaches the plate (a hairline aimed where a clamped
+  // plate would have been reaches nothing), it is a real line (a plate sitting on its own subject leaves a stub or a
+  // dot), and on a phone the part it names is not under the platform's buttons or captions (9:16 text-safe area)
+  leaders.forEach(l => {
+    const own = texts.find(x => x.id === l.id); if (!own) return;
+    const len = Math.hypot(l.x1 - l.x0, l.y1 - l.y0), gap = boxGap(l.x1, l.y1, own);
+    if (gap > 8) bad('leader-reaches-text', `${l.id}'s leader ends ${gap.toFixed(0)} px from its text`);
+    if (len < MIN_LEADER) bad('leader-length', `${l.id}'s leader is ${len.toFixed(0)} px (< ${MIN_LEADER}): its plate sits on its subject`);
+    if (info.aspect === '9x16' && (l.x0 > S.x1 + tol || l.y0 > S.y1 + tol || l.y0 < S.y0 - tol)) bad('subject-in-ui', `${l.id} names a point at (${l.x0.toFixed(0)}, ${l.y0.toFixed(0)}), under the platform UI`);
+  });
   // no text sits on a keep-clear box (a force arrow's head: the arrow must read as an arrow)
   keep.forEach(k => texts.forEach(x => {
     const ix = Math.min(x.x + x.w, k.x + k.w) - Math.max(x.x, k.x), iy = Math.min(x.y + x.h, k.y + k.h) - Math.max(x.y, k.y);
@@ -179,7 +193,7 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
   });
 }
 function flush(acc, R, what) {
-  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
+  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'leader-reaches-text', 'leader-length', 'subject-in-ui', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
 }
 
 /** checks across the two cuts of one topic: the long cut is clearly slower than the short */

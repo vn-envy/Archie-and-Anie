@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, windowsFor } from './lib.mjs';
+import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, windowsFor, paletteNeeds, COLOUR_PALETTES } from './lib.mjs';
 import { buildScene } from './build.mjs';
 import { staticQA, runQA, crossQA } from './qa.mjs';
 import { renderCut } from './frames.mjs';
@@ -27,7 +27,11 @@ import { topicProblems } from './rules.mjs';
 export async function make(slug, o) {
   const date = o.date || today(), run = runDir(slug, date), T = {}, t0 = Date.now();
   const pal = { long: checkPalette(o['palette-16x9']), short: checkPalette(o['palette-9x16']) };
-  if (pal.long === pal.short) throw new Error('use two different palettes for the two cuts (tools/pick-palettes.mjs picks them)');
+  // a topic whose captions name colours is made in colour palettes only; it may then use one colour palette for both
+  // cuts (when yesterday took the other: tools/pick-palettes.mjs <slug> decides)
+  const needs = paletteNeeds(sceneDir(slug));
+  if (needs.needsColour && [pal.long, pal.short].some(p => !COLOUR_PALETTES.includes(p))) throw new Error(`${slug} needs colour (topic.json palette: ${needs.why}): use ${COLOUR_PALETTES.join(' or ')} for both cuts (node tools/pick-palettes.mjs ${slug})`);
+  if (pal.long === pal.short && !needs.needsColour) throw new Error('use two different palettes for the two cuts (tools/pick-palettes.mjs picks them)');
   fs.mkdirSync(run, { recursive: true });
   const topic = readJSON(path.join(sceneDir(slug), 'topic.json'));
   // the paperwork first (sources, trend, post copy, imports): a video without its sources is not deliverable
@@ -65,7 +69,7 @@ export async function make(slug, o) {
   for (const cut of all) await step(`mix-${cut}`, async () => { const r = await mixCut(path.join(run, cut), cut, { noBuild: true }); loud[cut] = r.loud; });
   for (const cut of all) await step(`encode-${cut}`, () => { const r = encodeCut(path.join(run, cut), cut); files[cut] = r.file; durations[cut] = +r.probe.duration.toFixed(2); loud[cut] = { mix: loud[cut], mp4: r.loud }; if (!o.keep) fs.rmSync(path.join(run, cut, 'video.mp4'), { force: true }); });
   for (const cut of all) await step(`sheet-${cut}`, async () => { const r = await buildSheet(path.join(run, cut), cut, { noBuild: true }); files[cut + '-sheet'] = r.file; });
-  const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T };
+  const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, ...(needs.needsColour ? { paletteRule: 'needs-colour' } : {}), durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T };
   // a founder-decided window for this topic (topic.json windows) goes on the record with the run
   const wn = windowsFor(sceneDir(slug)).notes; if (Object.keys(wn).length) meta.windows = wn;
   writeJSON(path.join(run, 'run.json'), meta);

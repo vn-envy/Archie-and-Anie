@@ -83,6 +83,22 @@ export const today = () => new Date().toISOString().slice(0, 10);
 export const runDir = (slug, date = today()) => path.join(OUT, `${date}-${slug}`);
 export function checkAspect(a) { if (!ASPECTS[a]) throw new Error(`aspect must be 16x9 or 9x16, got ${a}`); return a; }
 export function checkPalette(p) { if (!PALETTES.palettes[p]) throw new Error(`unknown palette ${p}; one of ${Object.keys(PALETTES.palettes).join(', ')}`); return p; }
+/** the colour palettes (kind "colour": colour-light, colour-dark): the only ones that keep every hue a subject names */
+export const COLOUR_PALETTES = Object.keys(PALETTES.palettes).filter(p => PALETTES.palettes[p].kind === 'colour');
+/** a topic's palette needs (topic.json `palette`): {needsColour: true, why: "..."} for a subject whose colours ARE the
+ *  explanation (an aurora's green and red, a rainbow, a flame test): its captions name colours, so both cuts are made
+ *  in colour palettes and the mono quota moves to another day. Accepts a parsed topic.json, a topic folder or a slug.
+ *  Returns { needsColour, why, problems } */
+export function paletteNeeds(topic) {
+  let T = topic;
+  if (typeof topic === 'string') { const dir = fs.existsSync(path.join(topic, 'topic.json')) ? topic : (() => { try { return sceneDir(topic); } catch { return null; } })(); T = dir && fs.existsSync(path.join(dir, 'topic.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'topic.json'), 'utf8')) : {}; }
+  const P = T && T.palette, out = { needsColour: false, why: '', problems: [] };
+  if (P === undefined) return out;
+  if (!P || typeof P !== 'object' || Array.isArray(P) || typeof P.needsColour !== 'boolean') { out.problems.push('topic.json palette: {"needsColour": true, "why": "its captions name the colours it shows"}'); return out; }
+  if (P.needsColour && (!P.why || String(P.why).trim().length < 10)) out.problems.push('topic.json palette.why: say why this topic needs colour (one sentence)');
+  out.needsColour = P.needsColour; out.why = String(P.why || '');
+  return out;
+}
 
 let pw = null;
 export async function chromium() {

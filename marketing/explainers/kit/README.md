@@ -21,8 +21,9 @@ topics/<slug>/            (examples/<slug>/ for the kit's examples)
   world.ts                the world: geometry, draw(), the beat library, setup() for physics keyed to the beats
   long.ts                 the long cut: chapters of beat ids
   short.ts                the short cut: chapters of beat ids, shortText, xDrop
-  topic.json              slug, topic, sources [{title, url}], post {youtubeTitle, hook, lines, hashtags, tags},
-                          optionally windows (a founder-decided length for this topic, below)
+  topic.json              slug, topic, sources [{title, url}], post {youtubeTitle, shortsTitle, hook, lines, hashtags,
+                          tags}, optionally windows (a founder-decided length for this topic, below) and palette
+                          {needsColour, why} (its captions name colours: colour palettes only, DAILY.md step 4)
   script.md               chapter-by-chapter, beat-by-beat script; every claim cites a source
 ```
 
@@ -98,7 +99,10 @@ before an item), its name appears with the item.
 
 Draw items with the Clock-aware helpers so the words on screen are the words that were timed:
 `K.label(b, id, t, from, to)`, `K.tagItem`, `K.qtyItem`, `K.noteItem`, `K.dimItem`. A label's hairline (and the
-caption's leader) is registered with its owner: QA fails a leader that runs through any other text, so stack plates in
+caption's leader) is registered with its owner: QA fails a leader that runs through any other text, one that ends away
+from its own plate (`leader-reaches-text`: `K.label` aims the hairline at the plate where the safe-area clamp put it),
+a stub under 30 px (`leader-length`: the plate sits on its subject) and, in 9:16, one that starts under the platform
+UI (`subject-in-ui`: the subject is under the buttons or the captions). Stack plates in
 the screen order of their parts, and where a lower plate's leader would have to cross the plates above it (a stack under
 the subject on a phone), use a list of plates with the parts lit instead. `K.label` upper-cases its plate: for a unit
 (kg, psi) draw `K.hair(from, to, op, id)` and a `K.qtyItem`, which keeps the case. `holdCam` on a closing beat (a notice,
@@ -113,6 +117,9 @@ the caption: never before it is fully typed + `itemDelay` (1 s), one at a time (
 `at` is only an earliest offset from the caption's words. Every label's characters count toward the beat's reading
 load, so a beat with many labels is held longer: keep two or three. `until: 'read'` (default) fades with the caption,
 `'beat'` stays to the beat's end, `'keep'` carries on into the next beat that lists the same id (one continuous item).
+Notes (`K.note`, `K.noteItem`, a dimension's label) sit on a knockout of the page colour, so a line behind them never
+strikes through the number. A caption's leader leaves with its plate (no port dot is left in the sky), and a dive's
+outlines are clipped below the header.
 
 ## The cuts (`long.ts`, `short.ts`)
 
@@ -152,6 +159,7 @@ Each cut has a pace profile; the long cut is the slower one (the founder's reque
 | camera | glide 2.0 s, dive 2.5 s; any scale change over 1.5x >= 2.5 s; a far glide <= 1 000 px/s on average (up to 3.2 s); settle 0.6 s | glide 1.2 s, dive 1.6 s; over 2x >= 1.6 s; <= 1 500 px/s (up to 2 s); settle 0.35 s |
 | breath after a reveal / after a caption | 1.2 s / 1.0 s | 0.6 s / 0.5 s |
 | the title | its full reading time, then it glides into the header | 2.2 s (the hook), then the header; the world at full strength from 1 s, the first caption by about 4 s |
+| the captionless final hold (after the camera settles), then the end card | 4 s | 1.2 s (a long silent tail costs a Short its viewers; a `holdCam` hold skips the glide too) |
 
 - a caption is held for typing + `readTime(text)`; a label for `readTime(label)` from its appearance; a beat's whole
   reading load (caption, labels, chips, chapter label: characters / time from its first text to the end of its
