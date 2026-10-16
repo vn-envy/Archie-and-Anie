@@ -206,7 +206,8 @@ itself (the default), so each spoken sentence is a caption sentence.
   so a voice-bound beat grows like any other. Labels wait for the last sentence. With voice off, every number is as
   before (`tools/identity.mjs` proves timelines and frames byte-identical).
 - **Captions**: no typewriter under speech; each sentence starts on its own line(s), wrapped balanced (a clause break
-  when both halves fit), in a plate laid out for all of them, so nothing reflows. Hindi lines break between units
+  when both halves fit: after a comma, colon or semicolon, or in Hindi before a conjunction that opens a clause,
+  और या लेकिन कि तो जब), in a plate laid out for all of them, so nothing reflows. Hindi lines break between units
   (`text.ts` `lineUnits`): a postposition, particle or auxiliary (का की के को ने से में पर तक ही भी है था) or a
   compound verb's light verb (किया दिया लिया गया रहा सकता) never starts a line, and a genitive, a conjunction or एक
   never ends one, so "कार के नीचे", "सीधा किया" and "एक छलांग" stay whole. A plate's height is set by the topic's

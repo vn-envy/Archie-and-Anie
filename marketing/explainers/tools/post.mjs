@@ -77,8 +77,11 @@ export function writePost(run, o = {}) {
     const both = (k) => (tp[k]?.text && P[k] ? `${tp[k].text}\n${P[k]}` : P[k]);
     PL = { ...P, hook: tp.hook?.text || P.hook, lines: tp.lines ? tp.lines.map(l => l.text) : P.lines, youtubeTitle: tp.youtubeTitle?.text || P.youtubeTitle, youtubeTitleAlt: tp.youtubeTitle?.text ? null : P.youtubeTitleAlt,
       disclaimer: both('disclaimer'), disclaimerShort: both('disclaimerShort'), pinned: both('pinned'),
-      // the English cut's "no AI label needed" holds for animation and synthesized music, never for a synthetic voice
-      notes: [...(P.notes || []).filter(n => !/no ai label/i.test(n)), AI_LABEL_NOTE, ...(tp.notes || []).map(n => (typeof n === 'string' ? n : n.en))] };
+      // the English cut's "no AI label needed" holds for animation and synthesized music, never for a synthetic voice.
+      // A translation note with `replaces` (a piece of one English note) stands in for that note: an English note about
+      // what only the English cut shows is reworded for this one
+      notes: [...(P.notes || []).filter(n => !/no ai label/i.test(n)).map(n => { const r = (tp.notes || []).find(x => x && x.replaces && n.includes(x.replaces)); return r ? r.en : n; }), AI_LABEL_NOTE, ...(tp.notes || []).filter(n => !(n && n.replaces)).map(n => (typeof n === 'string' ? n : n.en))] };
+    (tp.notes || []).filter(x => x && x.replaces && !(P.notes || []).some(n => n.includes(x.replaces))).forEach(x => problems.push(`${meta.lang}: a poster note in the translation replaces "${x.replaces}", which no English note (topic.json post.notes) has any more: reword it again`));
     for (const k of ['hook', 'disclaimer', 'disclaimerShort', 'pinned']) {
       if (P[k] && !tp[k]?.text) problems.push(`${meta.lang}: the translation's post has no ${k} (topic.json post.${k} is set): add it to voice/${meta.lang}/translation.json post.${k}`);
       else if (P[k] && tp[k].en !== P[k]) problems.push(`${meta.lang}: post.${k} was translated from an older English text (topic.json changed): translate it again`);

@@ -9,7 +9,7 @@
 import { FR } from './frame';
 import { clamp, inOut, seg } from './ease';
 import { page, textOn } from './palette';
-import { FONT, measure, wrapText, esc, sansFor, linePitch, capSize, scriptOf, lineUnits, LINE_BEFORE } from './text';
+import { FONT, measure, wrapText, esc, sansFor, linePitch, capSize, scriptOf, lineUnits, LINE_BEFORE, CLAUSE_START } from './text';
 import { f1, regText, regSub, regLeader } from './svg';
 import { PACE, typeRate, graphemes } from './pacing';
 
@@ -51,12 +51,16 @@ export function capLayout(text: string, sentences?: string[]) {
   const balanced = (g: string) => {
     const M = maxW - CP * 2, base = wrapUnits(g, M, FS, fam);
     if (base.length < 2) return base;
-    // two lines: break after a clause (a comma, colon or semicolon) when both halves fit and neither is under 45 % of
-    // the other (a list comma, "weight, pressure", stays inside its line), the most even such break
+    // two lines: break after a clause (a comma, colon or semicolon), or in Indic text before a conjunction that opens
+    // one ("पलटकर सीधा किया / और नीचे उतार दिया", not "पलटकर / सीधा किया और ..."), when both halves fit and neither
+    // is under 45 % of the other (a list comma, "weight, pressure", stays inside its line), the most even such break
     if (base.length === 2) {
       let pick: string[] | null = null, gapBest = 1e9;
-      for (const m of g.matchAll(/[,:;] /g)) {
-        const l1 = g.slice(0, m.index! + 1), l2 = g.slice(m.index! + 2), w1 = measure(l1, FS, 400, fam), w2 = measure(l2, FS, 400, fam);
+      const C = CLAUSE_START[scriptOf(g) || ''], cuts: [string, string][] = [];
+      for (const m of g.matchAll(/[,:;] /g)) cuts.push([g.slice(0, m.index! + 1), g.slice(m.index! + 2)]);
+      if (C) for (const m of g.matchAll(/(?<=[^\s,:;।]) (\S+)(?= )/gu)) if (C.has(m[1])) cuts.push([g.slice(0, m.index!), g.slice(m.index! + 1)]);
+      for (const [l1, l2] of cuts) {
+        const w1 = measure(l1, FS, 400, fam), w2 = measure(l2, FS, 400, fam);
         if (w1 <= M && w2 <= M && Math.min(w1, w2) >= .45 * Math.max(w1, w2) && Math.abs(w1 - w2) < gapBest) { gapBest = Math.abs(w1 - w2); pick = [l1, l2]; }
       }
       if (pick) return pick;

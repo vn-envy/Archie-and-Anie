@@ -588,7 +588,7 @@ export async function writeReview(slug, lang, captions, o = {}) {
     '## Captions, in the order they play', '',
     `| # | Beat | English (on screen in the English cut) | ${L.name} (on screen, one sentence at a time, as the voice starts it) | Back-translation (${L.name} to English, literal) | What the voice is given | Checks |`,
     '|---|---|---|---|---|---|---|', ...rows, '',
-    ...(T.post ? ['## Post copy (YouTube Shorts, Reels, TikTok, X, LinkedIn)', '', `| Field | English | ${L.name} | Back-translation |`, '|---|---|---|---|', ...Object.entries(T.post).flatMap(([k, v]) => (Array.isArray(v) ? v.map((x, i) => [`${k} ${i + 1}`, x]) : [[k, v]]).map(([kk, x]) => `| ${kk} | ${cell(x.en)} | ${cell(x.text)} | ${cell(x.back)} |`)), '', 'Every channel also carries: "Narration: AI voice (Sarvam Bulbul)".', ''] : []),
+    ...(T.post ? ['## Post copy (YouTube Shorts, Reels, TikTok, X, LinkedIn)', '', `| Field | English | ${L.name} | Back-translation |`, '|---|---|---|---|', ...Object.entries(T.post).filter(([k]) => k !== 'notes').flatMap(([k, v]) => (Array.isArray(v) ? v.map((x, i) => [`${k} ${i + 1}`, x]) : [[k, v]]).map(([kk, x]) => `| ${kk}${x.new ? ' **NEW**' : ''} | ${cell(x.en)} | ${cell(x.text)} | ${cell(x.back)}${x.new ? `<br>**NEW:** ${cell(x.new)}` : ''} |`)), '', 'Every channel also carries: "Narration: AI voice (Sarvam Bulbul)".', ''] : []),
     `## Glossary (\`glossary.json\`, ${L.name})`, '',
     `| English | ${L.name} on screen | Spoken | Matched on (stems) | Note |`, '|---|---|---|---|---|',
     ...terms.map(t => `| ${cell(t.en)} | ${cell(t[lang].text)} | ${cell(t[lang].spoken || t[lang].text)} | ${cell((t[lang].stems || [t[lang].text]).join(', '))} | ${cell(t[lang].note || t.note || '')} |`), '',

@@ -23,7 +23,7 @@
   { "en": "weight", "match": ["weight"], "hi": { "text": "वज़न", "stems": ["वज़न", "वजन"] }, "bn": null, "te": null },
   { "en": "claim", "match": ["claim", "claims"], "hi": { "text": "दावा", "stems": ["दावा", "दावे"], "note": "keeps every number attributed" }, "bn": null, "te": null },
   { "en": "tonne", "unit": true, "match": ["tonne", "tonnes"], "hi": { "text": "टन", "stems": ["टन"] }, "bn": null, "te": null },
-  { "en": "g (acceleration)", "unit": true, "match": ["g", "Gs"], "hi": { "text": "g", "stems": ["g"], "spoken": "जी-फ़ोर्स", "note": "on screen 2 g, spoken दो जी-फ़ोर्स: a bare जी sounds like the honorific or like 2G (the mobile network); the caption says what it means (कार के वज़न का दोगुना)" }, "bn": null, "te": null },
+  { "en": "g (acceleration)", "unit": true, "match": ["g", "Gs"], "hi": { "text": "g", "stems": ["g"], "spoken": "जी-फ़ोर्स", "note": "on screen 2 g, spoken दो जी-फ़ोर्स: a bare जी sounds like the honorific or like 2G (the mobile network); the caption says what it means (वज़न से दूना, twice the weight)" }, "bn": null, "te": null },
   { "en": "kN", "unit": true, "match": ["kN"], "hi": { "text": "kN", "stems": ["kN"], "spoken": "किलोन्यूटन" }, "bn": null, "te": null },
   { "en": "%", "unit": true, "match": ["%"], "hi": { "text": "%", "stems": ["%"], "spoken": "परसेंट", "note": "परसेंट, the Shorts register (प्रतिशत is the written one)" }, "bn": null, "te": null },
   { "en": "km/h", "unit": true, "match": ["km/h"], "hi": { "text": "km/h", "stems": ["km/h"], "spoken": "किलोमीटर प्रति घंटा" }, "bn": null, "te": null },

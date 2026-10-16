@@ -34,6 +34,8 @@ export const linePitch = (s: string) => (scriptOf(s) ? 24 : 19);
 export const LINE_BEFORE: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'को', 'ने', 'से', 'में', 'पर', 'तक', 'ही', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे', 'थीं',
   'किया', 'किए', 'दिया', 'दी', 'दिए', 'लिया', 'ली', 'लिए', 'गया', 'गई', 'गए', 'रहा', 'रही', 'रहे', 'सकता', 'सकती', 'सकते', 'जाता', 'जाती', 'जाते', 'चुका', 'चुकी', 'चुके', 'हुआ', 'हुई', 'हुए', 'होता', 'होती', 'होते']) };
 const AFTER: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'और', 'या', 'लेकिन', 'कि', 'तो', 'जब', 'एक']) };
+/** the conjunctions that open a clause: a narrated sentence's two lines may break before one (caption.ts capLayout) */
+export const CLAUSE_START: Record<string, Set<string>> = { deva: new Set(['और', 'या', 'लेकिन', 'कि', 'तो', 'जब']) };
 const bare = (w: string) => w.replace(/[,;:।॥.!?"'“”‘’()]+$/u, '');
 export function lineUnits(text: string): string[] {
   const k = scriptOf(text), P = (k && LINE_BEFORE[k]) || null, A = (k && AFTER[k]) || null, words = text.trim().split(/\s+/);
