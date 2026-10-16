@@ -1,45 +1,87 @@
-// node tools/post.mjs <run dir>
-// Writes the run's chapters.txt (YouTube chapter timestamps from the long cut) and post.md (the copy for every channel)
-// from the topic's topic.json "post" block and the timelines. Checks the copy rules: a YouTube title under 70
-// characters, 3-5 hashtags, no URL anywhere, the sources line, and "Archie & Anie. Coming soon." on every post.
+// node tools/post.mjs <run dir>            write chapters.txt and post.md from topic.json and the timelines, and check them
+// node tools/post.mjs <run dir> --check    check post.md exactly as it is written (after a hand edit), change nothing
+// The copy for every channel comes from the topic's topic.json "post" block: EDIT topic.json, then rerun this. If
+// post.md was edited by hand since this tool wrote it, it is never overwritten: it is checked as written (the text
+// that is actually sent), and the tool says so.
+// Rules (exit 1 on any problem): the topic paperwork (rules.mjs: >= 3 real sources, the trend, a real hook and
+// lines, 3-5 hashtags, no scaffold text); a YouTube title under 70 characters; chapters first at 0:00, >= 3, >= 10 s
+// each; nothing anywhere in the copy that looks like a URL, a domain or a handle; "Archie & Anie. Coming soon." on every
+// channel; the X post within 280 characters (accounts without Premium).
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, readJSON, sceneDir, log, X_LIMIT, CUTS } from './lib.mjs';
+import crypto from 'node:crypto';
+import { args, readJSON, sceneDir, log, X_LIMIT, CUTS, URL_RE } from './lib.mjs';
+import { topicProblems } from './rules.mjs';
 
+export { URL_RE };
+export const SIGN = 'Archie & Anie. Coming soon.';
+export const X_CHARS = 280;
 const ts = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-export const URL_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|app|io|net|org|ai|co|dev)\b)/i;
 export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : c.at)} ${c.title}`).join('\n') + '\n'; }
+const sha = s => crypto.createHash('sha1').update(s).digest('hex');
+/** the publishers of the sources (the part of each title before its first comma or colon), for the short X line */
+const publishers = sources => [...new Set(sources.map(s => String(s.title).split(/[,:(]/)[0].trim()))];
+/** the X post: hook, a line, hashtags, a short sources line and the sign, within 280 characters (X counts characters) */
+export function xPost(P, sources) {
+  const tags = (P.hashtags || []).join(' '), pubs = publishers(sources);
+  const build = (lines, n) => [P.hook || '', ...lines, '', tags, `Sources: ${pubs.slice(0, n).join(', ')}${pubs.length > n ? ' and others' : ''}.`, SIGN].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  for (const [lines, n] of [[(P.lines || []).slice(0, 1), 4], [(P.lines || []).slice(0, 1), 2], [[], 3], [[], 1]]) { const s = build(lines, n); if ([...s].length <= X_CHARS) return s; }
+  return build([], 1);
+}
 
-export function writePost(run) {
-  const meta = readJSON(path.join(run, 'run.json')), topic = readJSON(path.join(sceneDir(meta.slug), 'topic.json')), P = topic.post || {};
+/** check a post.md as written: URL / handle anywhere, the sign on every channel, the X section length, the title */
+export function checkPostMd(md) {
+  const problems = [], body = md.replace(/^Files:.*$/m, '');
+  body.split('\n').forEach((l, i) => { if (URL_RE.test(l)) problems.push(`post.md line ${i + 1} looks like a URL, a domain or a handle: "${l.trim().slice(0, 80)}"`); });
+  const sections = md.split(/^##+ /m).slice(1);
+  sections.filter(s => /^(YouTube|YouTube Shorts|Instagram Reels|TikTok|X|LinkedIn)\b/.test(s)).forEach(s => { if (!s.includes(SIGN)) problems.push(`post.md "${s.split('\n')[0]}" has no "${SIGN}"`); });
+  const x = /^### X\n([\s\S]*?)(?=^###? |\n?$(?![\s\S]))/m.exec(md);
+  if (x) { const text = x[1].replace(/^\(.*\)$/m, '').trim(); if ([...text].length > X_CHARS) problems.push(`the X post is ${[...text].length} characters (X allows ${X_CHARS} without Premium)`); }
+  const t = /\*\*Title:\*\* (.*)/.exec(md);
+  if (t && [...t[1]].length >= 70) problems.push(`YouTube title is ${[...t[1]].length} characters (keep it under 70)`);
+  return problems;
+}
+
+export function writePost(run, o = {}) {
+  const meta = readJSON(path.join(run, 'run.json')), dir = sceneDir(meta.slug), topic = readJSON(path.join(dir, 'topic.json')), P = topic.post || {};
   const long = fs.existsSync(path.join(run, 'long', 'timeline.json')) ? readJSON(path.join(run, 'long', 'timeline.json')) : null;
   const short = fs.existsSync(path.join(run, 'short', 'timeline.json')) ? readJSON(path.join(run, 'short', 'timeline.json')) : null;
-  const problems = [];
-  const title = P.youtubeTitle || topic.topic;
-  if ([...title].length >= 70) problems.push(`YouTube title is ${[...title].length} characters (keep it under 70)`);
-  const tags = P.hashtags || [];
-  if (tags.length < 3 || tags.length > 5) problems.push(`${tags.length} hashtags (use 3-5)`);
+  const problems = topicProblems(dir);
+  const file = path.join(run, 'post.md'), stampF = path.join(run, '.post.sha1');
+  const handEdited = fs.existsSync(file) && fs.existsSync(stampF) && sha(fs.readFileSync(file, 'utf8')) !== fs.readFileSync(stampF, 'utf8').trim();
+  if (o.check || handEdited) {
+    if (!fs.existsSync(file)) return { problems: ['no post.md yet: run post.mjs without --check'], file, checkedAsWritten: true };
+    const md = fs.readFileSync(file, 'utf8');
+    return { problems: [...problems, ...checkPostMd(md)], file, checkedAsWritten: true, handEdited };
+  }
+  const title = P.youtubeTitle || topic.topic, tags = P.hashtags || [];
   const srcLine = 'Sources: ' + topic.sources.map(s => s.title).join('; ') + '.';
-  const sign = 'Archie & Anie. Coming soon.';
   const chapters = long ? chaptersTxt(long) : '';
-  if (long) fs.writeFileSync(path.join(run, 'chapters.txt'), chapters);
+  if (long) {
+    fs.writeFileSync(path.join(run, 'chapters.txt'), chapters);
+    const ch = long.chapters, short10 = ch.filter((c, i) => (ch[i + 1] ? ch[i + 1].at : long.duration) - (i === 0 ? 0 : c.at) < 10);
+    if (ch.length < 3 || short10.length) problems.push(`YouTube chapters: ${ch.length} (needs >= 3), under 10 s: ${short10.map(c => c.title).join(', ') || 'none'}`);
+  }
   const overX = short && short.duration > X_LIMIT;
-  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', sign, extra ? '\n' + extra : ''].join('\n');
+  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', SIGN, extra ? '\n' + extra : ''].join('\n');
+  const xNote = overX ? `(the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 here)` : `(${short ? ts(short.duration) : '-'} fits X's 2:20 limit)`;
   const md = [`# ${topic.topic} · ${meta.date}`, '',
     `Files: ${Object.values(meta.files || {}).map(f => path.basename(f)).join(', ')}`, '',
     `## YouTube (16:9 long cut, ${long ? ts(long.duration) : '-'})`, '', `**Title:** ${title}`, '', '**Description:**', '', P.hook || '', '', ...(P.lines || []), '',
-    'Chapters:', chapters.trim(), '', srcLine, '', sign, '', `**Tags:** ${(P.tags || []).join(', ')}`, '',
+    'Chapters:', chapters.trim(), '', srcLine, '', SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, '',
     `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '',
     vertical('YouTube Shorts'), vertical('Instagram Reels'), vertical('TikTok'),
-    vertical('X', overX ? `(the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 here)` : `(${short ? ts(short.duration) : '-'} fits X's 2:20 limit)`),
+    `### X\n\n${xPost(P, topic.sources)}\n\n${xNote}\n`,
     vertical('LinkedIn'), ''].join('\n');
-  if (URL_RE.test(md.replace(/^Files:.*$/m, ''))) problems.push('the copy contains a URL or a domain: remove it');
-  fs.writeFileSync(path.join(run, 'post.md'), md);
-  return { problems, chapters, file: path.join(run, 'post.md') };
+  problems.push(...checkPostMd(md));
+  fs.writeFileSync(file, md); fs.writeFileSync(stampF, sha(md) + '\n');
+  return { problems, chapters, file };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const a = args(); if (!a._[0]) { console.error('usage: node tools/post.mjs <run dir>'); process.exit(2); }
-  const r = writePost(path.resolve(a._[0]));
-  log(r.file); r.problems.forEach(p => log('  ! ' + p)); process.exit(r.problems.length ? 1 : 0);
+  const a = args(); if (!a._[0]) { console.error('usage: node tools/post.mjs <run dir> [--check]'); process.exit(2); }
+  const r = writePost(path.resolve(a._[0]), { check: !!a.check });
+  log(r.file + (r.checkedAsWritten ? (r.handEdited ? ' (edited by hand: checked as written, not regenerated; delete it to regenerate from topic.json)' : ' (checked as written)') : ''));
+  r.problems.forEach(p => log('  ! ' + p)); log(r.problems.length ? `${r.problems.length} problem(s): not ready to post` : 'post copy ok');
+  process.exit(r.problems.length ? 1 : 0);
 }

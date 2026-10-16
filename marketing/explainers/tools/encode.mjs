@@ -2,6 +2,8 @@
 // The platform file for one cut: the picture frames.mjs encoded (H.264 High, yuv420p, closed GOP, copied as is) and
 // the -14 LUFS mix (AAC-LC 192 kb/s, 48 kHz stereo), with the moov atom first (+faststart) for streaming uploads.
 // Writes <run dir>/<slug>-youtube-16x9.mp4 (long), <slug>-vertical-9x16.mp4 (short) or <slug>-x-9x16.mp4 (X trim).
+// node tools/encode.mjs --shrink <file.mp4> writes a smaller copy (<file>-small.mp4) when a channel or a file-size
+// limit refuses the full file.
 import fs from 'node:fs';
 import path from 'node:path';
 import { args, readJSON, ffmpeg, probe, isFaststart, log, CUTS } from './lib.mjs';
@@ -25,9 +27,20 @@ export function encodeCut(dir, cut) {
   return { file, probe: pr, bytes: fs.statSync(file).size, loud: L };
 }
 
+/** a smaller copy of a delivered MP4 for a channel (or a file-size limit) that refuses the full one: same picture
+ *  and sound, H.264 at a lower rate (CRF 26, at most 4 Mbps), the audio copied as is. Writes <name>-small.mp4 */
+export function shrink(file) {
+  const out = file.replace(/\.mp4$/, '-small.mp4');
+  ffmpeg(['-y', '-loglevel', 'error', '-i', file, '-c:v', 'libx264', '-preset', 'medium', '-crf', '26', '-maxrate', '4M', '-bufsize', '8M', '-profile:v', 'high', '-pix_fmt', 'yuv420p', '-g', '15', '-bf', '2', '-flags', '+cgop', '-c:a', 'copy', '-movflags', '+faststart', out]);
+  const a = fs.statSync(file).size, b = fs.statSync(out).size;
+  log(`  ${path.basename(out)}: ${(b / 1e6).toFixed(1)} MB (from ${(a / 1e6).toFixed(1)} MB), faststart ${isFaststart(out)}`);
+  return { file: out, bytes: b };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const a = args();
-  if (!a._[0] || !a.cut) { console.error('usage: node tools/encode.mjs <run dir> --cut long|short|x'); process.exit(2); }
+  if (a.shrink) { shrink(path.resolve(a.shrink === true ? a._[0] : a.shrink)); process.exit(0); }
+  if (!a._[0] || !a.cut) { console.error('usage: node tools/encode.mjs <run dir> --cut long|short|x | --shrink <file.mp4>'); process.exit(2); }
   const dir = path.resolve(a._[0], fs.existsSync(path.join(a._[0], a.cut, 'timeline.json')) ? a.cut : '.');
   encodeCut(dir, a.cut);
 }

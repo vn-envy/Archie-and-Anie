@@ -3,22 +3,53 @@
 // Exits 1 if any check fails. Writes qa.json and qa.txt into the run dir (full mode).
 //
 // Fails on: text outside the platform safe area; text overlapping text; a caption over a declared moving part; caption
-// or label text below WCAG AA (4.5:1) against what it sits on; text below the aspect's minimum size; a black or empty
-// frame; wrong dimensions, codec, audio or no faststart; a long cut outside 4:40-5:20 or a short cut outside 2:00-3:00
-// (an X trim over 2:20); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; any text shorter on screen than
-// its reading time (2.5 s + 0.3 s/word, <= 12 chars/s); two texts appearing within 0.6 s; text appearing while the
-// camera moves; a beat starting before the previous caption's hold ended; frozen stretches over 6 s outside the
-// deliberate holds; loudness off -14 LUFS by more than 1 LU or true peak above -1 dBTP; glyphs the fonts lack.
+// or label text below WCAG AA (4.5:1) against what it sits on; a phenomenon mark (a beam, a footprint ring, current)
+// below 3:1 against what it is drawn on (WCAG 1.4.11); text below the aspect's minimum size; a black or empty frame;
+// wrong dimensions, codec, audio or no faststart; a cut outside its window (long 4:40-5:20, short 2:00-2:50, X trim
+// <= 2:20); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; the pace (the cut's profile, kit/src/
+// pacing.ts): any text shorter on screen than typing + its reading time (minHold + perWord x words, <= maxCps,
+// counted from fully shown); a beat whose reading load (all its characters / time from its first text to the end
+// of its reading) is over maxCps; a label arriving while the caption types or within itemGap of another; two texts
+// appearing within 0.6 s; text appearing while the camera moves; a big change of scale done quickly; the long cut not
+// clearly slower than the short (seconds per character >= 1.15x); a beat starting before the previous caption's hold
+// ended; frozen stretches over 6 s outside the deliberate holds; loudness off -14 LUFS by more than 1 LU or true peak
+// above -1 dBTP; a music bed that drones (20-120 Hz over 35 % of the energy) or never moves (RMS p5-p95 under 6 dB);
+// a URL or handle in any text; glyphs the fonts lack.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT } from './lib.mjs';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { loudness } from './mix.mjs';
+import { loudness, audioStats, BED_LIMITS } from './mix.mjs';
 
-export const LIMITS = { long: [280, 320], short: [120, 180], x: [60, X_LIMIT] };
+export const LIMITS = WINDOWS;
 const PAL = JSON.parse(fs.readFileSync(path.join(KIT, 'palettes.json'), 'utf8'));
 const words = s => s.trim().split(/\s+/).filter(Boolean).length, chars = s => [...s.replace(/\s+/g, ' ').trim()].length;
-export const readTime = s => (!s || !s.trim() ? 0 : Math.max(2.5 + .3 * words(s), chars(s) / 12));
+/** the founder's floor (2.5 s + 0.3 s per word, <= 12 chars/s), used where no profile is known */
+export const FLOOR = { minHold: 2.5, perWord: .3, maxCps: 12, typeSecs: 1.4, typeMin: 60 };
+/** reading seconds once a text is fully shown, for a pace profile (info.pace) */
+export const readTime = (s, P = FLOOR) => (!s || !s.trim() ? 0 : Math.max(P.minHold + P.perWord * words(s), chars(s) / P.maxCps));
+export const typeDur = (s, P = FLOOR) => chars(s) / Math.max(P.typeMin, chars(s) / P.typeSecs);
+/** how long an event must stay on screen from its appearance, recomputed here from the profile (not trusted from the kit) */
+export function needOf(e, info) {
+  const P = info.pace || FLOOR, r = readTime(e.text, P);
+  if (e.kind === 'caption') return typeDur(e.text, P) + r;
+  if (e.kind === 'payload') { const b = info.beats.find(x => x.id === e.beat); return (b?.hand?.travel ?? 0) * .4 + r; }
+  return r;
+}
+/** seconds of reading hold per caption character over the story beats (recaps left out): the long cut's must be >= 1.15x */
+export function secsPerChar(info) {
+  const recap = new Set(info.chapters.filter(c => /recap/i.test(c.title)).map(c => c.title));
+  const bs = info.beats.filter(b => b.text && !recap.has(b.chapter));
+  const n = bs.reduce((k, b) => k + b.chars, 0);
+  return n ? bs.reduce((k, b) => k + (b.readEnd - b.textAt), 0) / n : 0;
+}
+/** the founder asked for the horizontal cut to be SLOWER, not just longer: compare the two cuts of one topic */
+export function paceRatioCheck(long, short, R) {
+  const a = secsPerChar(long), b = secsPerChar(short), k = b ? a / b : 0;
+  const mv = i => { const m = i.beats.filter(x => x.M > 0).map(x => x.M).sort((p, q) => p - q); return m.length ? m[Math.floor(m.length / 2)] : 0; };
+  R.check('long-slower', k >= 1.15 && long.pace?.maxCps < short.pace?.maxCps, `long ${a.toFixed(3)} s/char vs short ${b.toFixed(3)} (x${k.toFixed(2)}, needs >= 1.15); reading ${long.pace?.maxCps} vs ${short.pace?.maxCps} chars/s; median camera move ${mv(long).toFixed(1)} vs ${mv(short).toFixed(1)} s`);
+  return k;
+}
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const lum = h => { const [r, g, b] = hex(h).map(c => c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
 export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
@@ -36,20 +67,44 @@ const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 
 /** checks on the timeline alone (no rendering): length, chapters, reading time, gaps, beat order, glyphs */
 export function timelineChecks(info, R, cut) {
-  const lim = LIMITS[cut];
-  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (allowed ${fmt(lim[0])}-${fmt(lim[1])})`);
-  if (cut === 'short' && info.duration > 170) R.check('duration-target', true, `${fmt(info.duration)} is over the 2:50 target: fine for Shorts/Reels/TikTok (<= 3:00), export the X trim`);
+  const lim = LIMITS[cut], P = info.pace || FLOOR;
+  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])})`);
+  R.check('window', !info.target || (info.target[0] === lim[0] && info.target[1] === lim[1]), `kit window ${info.target ? info.target.join('-') : '-'} s = QA window ${lim.join('-')} s`);
+  R.check('pace-profile', P.name === (cut === 'long' ? 'long' : 'short') && P.maxCps <= 12 && P.minHold >= 2.5 && P.perWord >= .3, `${P.name}: ${P.maxCps} chars/s, ${P.minHold} s + ${P.perWord} s/word, settle ${P.settle} s, breath ${P.breath} / ${P.breathAfter} s`);
   if (cut === 'long') {
     const ch = info.chapters, bad = ch.filter((c, i) => (ch[i + 1] ? ch[i + 1].at : info.duration) - (i === 0 ? 0 : c.at) < 10);
     R.check('chapters', ch.length >= 3 && !bad.length, `${ch.length} chapters${bad.length ? '; under 10 s: ' + bad.map(c => c.title).join(', ') : ''}`);
   }
   const ev = info.events.slice().sort((a, b) => a.at - b.at);
-  const short = ev.filter(e => e.until - e.at < readTime(e.text) - .05);
-  R.check('reading-time', !short.length, short.length ? short.slice(0, 4).map(e => `${e.id} up ${(e.until - e.at).toFixed(2)} s < ${readTime(e.text).toFixed(2)} s`).join('; ') : `${ev.length} texts, each up for its reading time`);
-  const caps = info.beats.filter(b => b.text), capShort = caps.filter(b => b.readEnd - b.textAt < b.read - .01);
-  R.check('caption-hold', !capShort.length, capShort.length ? capShort.map(b => b.id).join(', ') : `${caps.length} captions held >= 2.5 s + 0.3 s/word and <= 12 chars/s`);
-  const close = []; for (let i = 1; i < ev.length; i++) if (ev[i].at - ev[i - 1].at < .6 - 1e-6) close.push(`${ev[i - 1].id} ${ev[i - 1].at.toFixed(2)} / ${ev[i].id} ${ev[i].at.toFixed(2)}`);
-  R.check('text-gap', !close.length, close.length ? close.slice(0, 4).join('; ') : `${ev.length} appearances, all >= 0.6 s apart`);
+  const short = ev.filter(e => e.until - e.at < needOf(e, info) - .05);
+  R.check('reading-time', !short.length, short.length ? short.slice(0, 4).map(e => `${e.id} up ${(e.until - e.at).toFixed(2)} s < ${needOf(e, info).toFixed(2)} s`).join('; ') : `${ev.length} texts, each up for its typing + reading time`);
+  const caps = info.beats.filter(b => b.text);
+  const capShort = caps.filter(b => b.readEnd - b.typedAt < readTime(b.text, P) - .01 || b.typedAt - b.textAt < typeDur(b.text, P) - .01);
+  R.check('caption-hold', !capShort.length, capShort.length ? capShort.map(b => `${b.id} ${(b.readEnd - b.typedAt).toFixed(1)} s after typing < ${readTime(b.text, P).toFixed(1)}`).join('; ') : `${caps.length} captions held >= ${P.minHold} s + ${P.perWord} s/word and <= ${P.maxCps} chars/s, counted from fully typed`);
+  // the reading load of a beat: everything it puts up to read, from its first text to the end of its reading hold
+  const loads = caps.map(b => {
+    const mine = ev.filter(e => e.beat === b.id && ['caption', 'item', 'chapter'].includes(e.kind) && e.at <= b.readEnd + 1e-6);
+    const a0 = Math.min(...mine.map(e => e.at)), n = mine.reduce((k, e) => k + chars(e.text), 0);
+    return { id: b.id, cps: n / Math.max(.1, b.readEnd - a0), n, s: b.readEnd - a0, items: mine.length };
+  });
+  const heavy = loads.filter(l => l.cps > P.maxCps + .05), worst = loads.slice().sort((x, y) => y.cps - x.cps)[0];
+  R.check('beat-reading-load', !heavy.length, heavy.length ? heavy.slice(0, 4).map(l => `${l.id} ${l.n} chars in ${l.s.toFixed(1)} s = ${l.cps.toFixed(1)} chars/s`).join('; ') : `every beat <= ${P.maxCps} chars/s of everything on screen (heaviest ${worst ? `${worst.id} ${worst.cps.toFixed(1)}` : '-'})`);
+  // labels never arrive while the caption types, and come one at a time
+  const early = [];
+  caps.forEach(b => {
+    const its = b.items.filter(i => !i.carried).sort((x, y) => x.at - y.at);
+    its.forEach((i, k) => {
+      if (i.phase !== 'reveal' && i.at < b.typedAt + P.itemDelay - .01) early.push(`${b.id}/${i.id} ${(i.at - b.typedAt).toFixed(2)} s after typing`);
+      if (k && i.at - its[k - 1].at < P.itemGap - .01) early.push(`${b.id}/${i.id} ${(i.at - its[k - 1].at).toFixed(2)} s after ${its[k - 1].id}`);
+    });
+  });
+  R.check('item-spacing', !early.length, early.slice(0, 4).join('; ') || `labels wait ${P.itemDelay} s after the caption is typed and come >= ${P.itemGap} s apart`);
+  const close = []; for (let i = 1; i < ev.length; i++) if (ev[i].at - ev[i - 1].at < P.textGap - 1e-6) close.push(`${ev[i - 1].id} ${ev[i - 1].at.toFixed(2)} / ${ev[i].id} ${ev[i].at.toFixed(2)}`);
+  R.check('text-gap', !close.length, close.length ? close.slice(0, 4).join('; ') : `${ev.length} appearances, all >= ${P.textGap} s apart`);
+  const quick = info.beats.filter(b => b.M > 0 && (b.enter !== 'glide' || b.kRatio > P.bigScale) && b.M < P.bigMove - 1e-6);
+  R.check('big-moves', !quick.length, quick.map(b => `${b.id} x${b.kRatio} in ${b.M} s`).join('; ') || `every dive and every scale change over x${P.bigScale} takes >= ${P.bigMove} s`);
+  const urls = ev.filter(e => URL_RE.test(e.text));
+  R.check('no-url', !urls.length, urls.map(e => `${e.id}: "${e.text}"`).slice(0, 3).join('; ') || 'no text on screen looks like a web address or a handle');
   const order = []; for (let i = 1; i < info.beats.length; i++) { const p = info.beats[i - 1], b = info.beats[i]; if (b.a < p.capOut - 1e-6 || b.a < p.b - 1e-6) order.push(`${b.id} starts ${b.a.toFixed(2)} before ${p.id} ends ${Math.max(p.capOut, p.b).toFixed(2)}`); }
   R.check('beat-order', !order.length, order.join('; ') || 'each beat starts after the previous caption hold and hand-off');
   const glyphs = new Set();
@@ -58,8 +113,11 @@ export function timelineChecks(info, R, cut) {
   (info.warnings || []).forEach(w => R.check('kit-warning', !/outside the target/.test(w), w));
 }
 
-/** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size */
-function frameChecks(texts, moving, info, acc, t) {
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+/** a colour seen at opacity op over bg */
+export const over = (fg, bg, op) => '#' + hx(fg).map((v, i) => Math.round(hx(bg)[i] + (v - hx(bg)[i]) * Math.min(1, op)).toString(16).padStart(2, '0')).join('');
+/** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size, mark contrast */
+function frameChecks(texts, moving, info, acc, t, marks = []) {
   const S = info.safe, bg = info.bg, tol = 1.5;
   const bad = (k, m) => { (acc[k] = acc[k] || []).length < 6 && acc[k].push(`${fmt(t)} ${m}`); acc['#' + k] = (acc['#' + k] || 0) + 1; };
   texts.forEach(x => {
@@ -71,15 +129,23 @@ function frameChecks(texts, moving, info, acc, t) {
     const a = texts[i], b = texts[j], ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
     if (ix > 2 && iy > 2) bad('overlap', `${a.id} x ${b.id}`);
   }
+  // non-text contrast: a meaning-carrying mark keeps 3:1 against what it is drawn on, after its opacity
+  marks.forEach(m => { if (!/^#[0-9a-f]{6}$/i.test(m.fg) || !/^#[0-9a-f]{6}$/i.test(m.bg)) return; const c = contrast(over(m.fg, m.bg, m.op), m.bg); if (c < 3 - 1e-6) bad('mark-contrast', `${m.id} ${c.toFixed(2)}:1 (${m.fg} at ${m.op} on ${m.bg})`); });
   texts.filter(x => x.kind === 'caption').forEach(c => moving.forEach(m => {
     const ix = Math.min(c.x + c.w, m.x + m.w) - Math.max(c.x, m.x), iy = Math.min(c.y + c.h, m.y + m.h) - Math.max(c.y, m.y);
     if (ix > 0 && iy > 0 && ix * iy > .04 * c.w * c.h) bad('caption-on-moving', `${c.id} over ${m.kind} (${Math.round(100 * ix * iy / (c.w * c.h))} %)`);
   }));
 }
 function flush(acc, R, what) {
-  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'min-size']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
+  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
 }
 
+/** checks across the two cuts of one topic: the long cut is clearly slower than the short */
+export function crossQA(long, short) {
+  const R = new Report(`${long.slug} long vs short`);
+  paceRatioCheck(long, short, R);
+  return R;
+}
 /** static QA of one cut in a page: timeline checks, the camera at every text appearance, layout at sampled moments */
 export async function staticQA(page, info, cut) {
   const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) static`);
@@ -99,7 +165,7 @@ export async function staticQA(page, info, cut) {
 /** the layout checks (safe area, overlap, caption on moving parts, contrast, size) on frames at the given times */
 export async function layoutQA(page, info, times, name, into) {
   const R = into || new Report(name || `${info.slug} layout`), acc = {};
-  for (const t of times.slice().sort((a, b) => a - b)) { const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t); }
+  for (const t of times.slice().sort((a, b) => a - b)) { const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t, r.marks || []); }
   flush(acc, R, `${times.length} sampled frames`);
   return R;
 }
@@ -108,13 +174,14 @@ export async function layoutQA(page, info, times, name, into) {
 export function framesQA(dir, info, cut) {
   const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) frames`);
   const F = readJSON(path.join(dir, 'frames.json')), fps = F.fps, acc = {};
-  const runs = new Map(), open = new Map(), evText = new Map(info.events.map(e => [e.id, e.text]));
+  const runs = new Map(), open = new Map(), evText = new Map(info.events.map(e => [e.id, e.text])), evById = new Map(info.events.map(e => [e.id, e]));
+  const P = info.pace || FLOOR, need = r => { const e = evById.get(r.id); return e ? needOf(e, info) : readTime(r.text, P); };
   let missing = 0;
   F.frames.forEach((fr, k) => {
     if (!fr) { missing++; return; }
-    const [i, cam, tx, mv] = fr, t = i / fps;
+    const [i, cam, tx, mv, mk] = fr, t = i / fps;
     const texts = tx.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], w: a[4], h: a[5], size: a[6], fg: a[7], bg: a[8], op: a[9] }));
-    frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })), info, acc, t);
+    frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })), info, acc, t, (mk || []).map(m => ({ id: m[0], fg: m[1], bg: m[2], op: m[3] })));
     const ids = new Set(texts.map(x => x.id));
     ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, k ? (F.frames[k - 1]?.[1] ?? 0) : 0), text: texts.find(x => x.id === id).text }); });
     [...open.keys()].forEach(id => { if (!ids.has(id)) { const r = open.get(id); r.b = i; (runs.get(id) || runs.set(id, []).get(id)).push(r); open.delete(id); } });
@@ -123,10 +190,10 @@ export function framesQA(dir, info, cut) {
   R.check('frames-complete', !missing && F.frames.length === F.to - F.from, `${F.frames.length} frames${missing ? ', ' + missing + ' missing' : ''}`);
   flush(acc, R, 'frames');
   const all = [...runs.values()].flat().sort((a, b) => a.a - b.a);
-  const shortRuns = all.filter(r => { const need = readTime(evText.get(r.id) || r.text); return r.b < F.to && (r.b - r.a) / fps < need - 2 / fps; });
-  R.check('reading-time-measured', !shortRuns.length, shortRuns.length ? shortRuns.slice(0, 5).map(r => `${r.id} up ${((r.b - r.a) / fps).toFixed(2)} s at ${fmt(r.a / fps)} < ${readTime(evText.get(r.id) || r.text).toFixed(2)} s`).join('; ') : `${all.length} text appearances, each up for its reading time`);
-  const close = []; for (let k = 1; k < all.length; k++) if ((all[k].a - all[k - 1].a) / fps < .6 - 1 / fps) close.push(`${all[k - 1].id} / ${all[k].id} at ${fmt(all[k].a / fps)}`);
-  R.check('text-gap-measured', !close.length, close.slice(0, 5).join('; ') || 'no two texts appeared within 0.6 s');
+  const shortRuns = all.filter(r => r.b < F.to && (r.b - r.a) / fps < need(r) - 2 / fps);
+  R.check('reading-time-measured', !shortRuns.length, shortRuns.length ? shortRuns.slice(0, 5).map(r => `${r.id} up ${((r.b - r.a) / fps).toFixed(2)} s at ${fmt(r.a / fps)} < ${need(r).toFixed(2)} s`).join('; ') : `${all.length} text appearances, each up for its typing + reading time (${P.name} pace)`);
+  const close = []; for (let k = 1; k < all.length; k++) if ((all[k].a - all[k - 1].a) / fps < P.textGap - 1 / fps) close.push(`${all[k - 1].id} / ${all[k].id} at ${fmt(all[k].a / fps)}`);
+  R.check('text-gap-measured', !close.length, close.slice(0, 5).join('; ') || `no two texts appeared within ${P.textGap} s`);
   const mov = all.filter(r => r.cam > info.pace.speedEps);
   R.check('camera-settled-measured', !mov.length, mov.slice(0, 5).map(r => `${r.id} at ${fmt(r.a / fps)} (${r.cam >= 9999 ? 'dive' : r.cam.toFixed(1) + ' px/s'})`).join('; ') || 'camera at rest whenever text appeared');
   return R;
@@ -143,6 +210,9 @@ export function fileQA(file, info, cut) {
   if (cut !== 'long') R.check('x-limit', cut === 'x' ? pr.duration <= X_LIMIT : true, pr.duration <= X_LIMIT ? `${fmt(pr.duration)} fits X (<= 2:20)` : `${fmt(pr.duration)} is over X's 2:20: post the X trim (cut x) there`);
   const L = loudness(file);
   R.check('loudness', Math.abs(L.I + 14) <= 1 && L.TP <= -1, `${L.I} LUFS, true peak ${L.TP} dBTP, LRA ${L.LRA} LU`);
+  const A = audioStats(file);
+  R.check('bed-no-drone', A.bassFrac < BED_LIMITS.bassFrac, `20-120 Hz carries ${(A.bassFrac * 100).toFixed(1)} % of the energy (< ${BED_LIMITS.bassFrac * 100} %); bands ${JSON.stringify(A.bands)}`);
+  R.check('bed-dynamics', A.rangeDb >= BED_LIMITS.rangeDb, `RMS of 100 ms windows p5 ${A.rms.p5} / p50 ${A.rms.p50} / p95 ${A.rms.p95} dBFS: range ${A.rangeDb} dB (>= ${BED_LIMITS.rangeDb})`);
   // black / empty frames: every frame, downscaled, luma range and mean
   const e = ffmpeg(['-nostats', '-i', file, '-vf', 'scale=240:-2,signalstats,metadata=print:file=-', '-an', '-f', 'null', '-'], { allowFail: true, stdout: true });
   const st = []; let cur = null;
@@ -177,6 +247,7 @@ export async function runQA(run) {
       if (fs.existsSync(file)) reports.push(fileQA(file, info, cut));
     }
   } finally { await b.close(); }
+  if (cuts.includes('long') && cuts.includes('short')) reports.push(crossQA(readJSON(path.join(run, 'long', 'timeline.json')), readJSON(path.join(run, 'short', 'timeline.json'))));
   const txt = reports.map(r => r.text()).join('\n\n');
   const fails = reports.reduce((n, r) => n + r.failures.length, 0);
   fs.writeFileSync(path.join(run, 'qa.txt'), txt + `\n\n${fails ? fails + ' check(s) FAILED' : 'QA GREEN'}\n`);
@@ -189,8 +260,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (a.static) {
     const slug = a.static === true ? a._[0] : a.static, cuts = a.cut ? [a.cut] : ['long', 'short'];
     await buildScene(slug);
-    const b = await chromium(); let fails = 0;
-    try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); const R = await staticQA(p, info, cut); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
+    const b = await chromium(); let fails = 0; const infos = {};
+    try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); infos[cut] = info; const R = await staticQA(p, info, cut); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
+    if (infos.long && infos.short) { const R = crossQA(infos.long, infos.short); log(R.text()); fails += R.failures.length; }
     process.exit(fails ? 1 : 0);
   }
   if (!a._[0]) { console.error('usage: node tools/qa.mjs <run dir> | --static <slug>'); process.exit(2); }

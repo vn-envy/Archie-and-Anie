@@ -5,7 +5,8 @@
 // each cut and the sources. The palette picker reads it; the topic must never repeat.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, KIT, readJSON, log, allTopics } from './lib.mjs';
+import { args, KIT, readJSON, log, allTopics, sceneDir } from './lib.mjs';
+import { topicProblems } from './rules.mjs';
 import { checkHistory } from './pick-palettes.mjs';
 
 const FILE = path.join(KIT, 'ledger.json');
@@ -13,6 +14,9 @@ const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s
 
 export function addDay(run) {
   const meta = readJSON(path.join(run, 'run.json')), L = readJSON(FILE);
+  const paper = topicProblems(sceneDir(meta.slug));
+  if (paper.length) throw new Error(`the topic is not ready to record: ${paper.join('; ')}`);
+  if (meta.qa !== 'green') throw new Error(`run ${meta.slug} is not QA green (${meta.qa}): record only what was delivered`);
   if (L.days.some(d => d.date === meta.date)) throw new Error(`the ledger already has ${meta.date}`);
   if (L.days.some(d => d.slug === meta.slug)) throw new Error(`topic ${meta.slug} was already published`);
   const entry = { date: meta.date, slug: meta.slug, topic: meta.topic, palettes: meta.palettes, durations: meta.durations, files: Object.fromEntries(Object.entries(meta.files || {}).map(([k, v]) => [k, path.basename(v)])), qa: meta.qa, sources: meta.sources };

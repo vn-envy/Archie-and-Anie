@@ -16,12 +16,13 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, runQA } from './qa.mjs';
+import { staticQA, runQA, crossQA } from './qa.mjs';
 import { renderCut } from './frames.mjs';
 import { mixCut } from './mix.mjs';
 import { encodeCut } from './encode.mjs';
 import { buildSheet } from './sheet.mjs';
 import { writePost } from './post.mjs';
+import { topicProblems } from './rules.mjs';
 
 export async function make(slug, o) {
   const date = o.date || today(), run = runDir(slug, date), T = {}, t0 = Date.now();
@@ -29,6 +30,9 @@ export async function make(slug, o) {
   if (pal.long === pal.short) throw new Error('use two different palettes for the two cuts (tools/pick-palettes.mjs picks them)');
   fs.mkdirSync(run, { recursive: true });
   const topic = readJSON(path.join(sceneDir(slug), 'topic.json'));
+  // the paperwork first (sources, trend, post copy, imports): a video without its sources is not deliverable
+  const paper = topicProblems(sceneDir(slug));
+  if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
   const step = async (name, fn) => { const s = Date.now(); log(`[make] ${name}`); const r = await fn(); T[name] = +((Date.now() - s) / 1000).toFixed(1); return r; };
   const built = await step('build', () => buildScene(slug));
   const page = crypto.createHash('sha1').update(fs.readFileSync(built.html)).digest('hex');
@@ -39,6 +43,7 @@ export async function make(slug, o) {
     const b = await chromium(); let fails = [];
     try {
       for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, pal[cut]); infos[cut] = info; const R = await staticQA(p, info, cut); log(R.text()); fails = fails.concat(R.failures.map(f => `${cut}: ${f.id}`)); await p.close(); }
+      if (infos.long && infos.short) { const R = crossQA(infos.long, infos.short); log(R.text()); fails = fails.concat(R.failures.map(f => `pace: ${f.id}`)); }
       if (infos.short && infos.short.duration > X_LIMIT) {
         if (!infos.short.xDrop.length) log(`[make] ! the short cut is ${infos.short.duration.toFixed(1)} s, over X's ${X_LIMIT} s, and has no xDrop: no X trim will be made (post a teaser on X)`);
         else { const [p, info] = await openPage(b, slug, 'x', pal.short); infos.x = info; const R = await staticQA(p, info, 'x'); log(R.text()); fails = fails.concat(R.failures.map(f => `x: ${f.id}`)); await p.close(); }
@@ -69,9 +74,11 @@ export async function make(slug, o) {
   if (post.problems.length) meta.postProblems = post.problems;
   writeJSON(path.join(run, 'run.json'), meta);
   log(qa.text);
-  log(`[make] ${slug} ${date}: ${qa.ok ? 'QA GREEN' : qa.failures + ' QA check(s) FAILED'} in ${meta.totalSeconds} s -> ${run}`);
+  const ready = qa.ok && !post.problems.length;
+  log(`[make] ${slug} ${date}: ${qa.ok ? 'QA GREEN' : qa.failures + ' QA check(s) FAILED'}${post.problems.length ? `, but the post copy has ${post.problems.length} problem(s) (above): NOT READY` : ''} in ${meta.totalSeconds} s -> ${run}`);
+  log(ready ? '[make] READY: deliver it (DAILY.md step 7)' : '[make] NOT READY: fix what failed and re-make (--reuse --keep keeps an unchanged picture)');
   Object.entries(files).forEach(([k, f]) => log(`  ${k.padEnd(12)} ${f}`));
-  return { ok: qa.ok && !post.problems.length, run, meta };
+  return { ok: ready, run, meta };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
