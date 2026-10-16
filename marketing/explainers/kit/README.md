@@ -244,7 +244,8 @@ itself (the default), so each spoken sentence is a caption sentence.
 
 The tools: `tools/voice.mjs` (translate, review, approve, synth, status), `tools/voice-lib.mjs` (the Sarvam client,
 the checks, the clip store), `tools/sarvam-mock.mjs` (the local mock), `tools/fonts.mjs` (character maps and HarfBuzz
-shaping), `tools/subs.mjs` (SRT/VTT), and `make.mjs --lang hi [--dry]`. DAILY.md section 10 is the procedure.
+shaping), `tools/subs.mjs` (SRT/VTT), and `make.mjs --lang hi [--dry]`. DAILY.md section 11 is the procedure (voice is
+off by default: a narrated cut only after the founder signs its text off).
 
 ## Sound
 
@@ -267,7 +268,8 @@ topic is held to its day's QA version, `--current` to today's),
 that names a brand: `disclaimer` (description, suggested pinned comment, every vertical caption), `disclaimerShort`
 (the X post), `pinned`, `sourcesLine` (the sources by publisher), `hashtagsX`, `youtubeTitleAlt`, `notes`; a narrated
 language prints its translated copy and keeps the English legal line beside it), `tools/encode.mjs --shrink` (a
-smaller copy of a delivered MP4), `tools/subs.mjs` (SRT/VTT of a cut), `tools/voice.mjs` (the narrated languages),
+smaller copy of a delivered MP4), `tools/deliver.mjs` (DAILY.md step 7: the day's MP4s, sheets, `post-copy.md` and
+`chapters.txt` copied to the session's scratchpad, their paths printed for SendUserFile), `tools/subs.mjs` (SRT/VTT of a cut), `tools/voice.mjs` (the narrated languages),
 `tools/identity.mjs` (dump and compare timeline + frame hashes between two kit versions), `tools/selftest.mjs`
 (`--voice`: only the voice step, against the mock). See `DAILY.md` for the full day.
 

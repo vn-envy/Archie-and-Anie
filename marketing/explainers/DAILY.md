@@ -5,6 +5,32 @@ copy for every channel. The founder uploads them to build hype before launch. Th
 in order. Every command below runs from `marketing/explainers/` (step 0 goes there). Everything you need is in this
 folder on a fresh clone of the branch; the memory of earlier days lives on their branches and step 0 brings it in.
 
+## The scheduled day (read this first)
+
+A scheduled session runs this runbook every morning, unattended, from a **fresh clone of `claude/kind-dijkstra-h8zoyu`**
+(the app's release branch; this folder is in it). In order: sync the earlier days (step 0), pick a topic (1-3) and
+the palettes (4), make both cuts (5), pass the QA gates (6), write the deliverables to the session's scratchpad (7),
+commit only the topic and the ledger and push them to the session's own branch (8), and send the files to the founder
+(9).
+
+- **Target: the founder has the files by 9:00 am IST** (03:30 UTC) on the post date. The day takes about 2 hours
+  (the time budget at the end), so the schedule starts the session by about 6:45 am IST (01:15 UTC). If the make is not
+  green by about 8:45 am IST, stop fixing and send an honest status by 9:00 (step 10) instead of a late or broken video.
+  The post date is today's date in IST; before 18:30 UTC it is the UTC date the tools use (otherwise pass `--date`).
+- **Voice is off by default.** The daily delivery is the English pair: never pass `--lang` in the daily job. A narrated
+  (Hindi) cut is made only after the founder has signed its text off (section 11: `voice/hi/approval.json`
+  `approved: true`, set by `voice.mjs approve` when the founder asks for it in their own message), and a `--dry` (mock
+  audio) file is never sent.
+- **Deliverables go to the session's scratchpad**: the scratchpad directory the session's system prompt names, outside
+  the clone (never the repository, never a commit). Step 7 writes both MP4s (and the X trim when one was made), both
+  contact sheets, `post-copy.md` and `chapters.txt` there, and step 9 sends every one of them with **SendUserFile**.
+- **Its own branch.** The clone is on `claude/kind-dijkstra-h8zoyu`, which staging runs: never commit or push there,
+  nor to `develop` or `main` (a push to either deploys the app). Step 0 moves the session to a branch of its own;
+  that branch is the only thing it pushes, and tomorrow's `sync.mjs` reads it back.
+- **Commit only the topic and the ledger** (`topics/<slug>/` and `ledger.json`): never `out/`, the deliverables, the
+  topic folders that sync restored, or anything outside `marketing/explainers/`. Never deploy and never run
+  `scripts/deploy.mjs`.
+
 | | Long cut | Short cut |
 |---|---|---|
 | frame | 16:9, 1920×1080, 30 fps | 9:16, 1080×1920, 30 fps |
@@ -24,12 +50,14 @@ maxCps; labels wait until the caption is typed and come one at a time (1.5 s / 1
 **slower, not just longer** (at least 1.15× the short cut's seconds per character). The English pair has no
 voiceover: the captions carry the explanation, over the product's synthesized cues and the kit's soft synthesized
 music bed (no drone; it rests under chapter cards and in one beat of most chapters). Narrated Indic cuts (Hindi first)
-run one day behind the English pair, only once their reviewer has approved the text: section 10.
+run one day behind the English pair, only once their reviewer has approved the text: section 11.
 
 ## 0 · Set up and bring in the earlier days (5 min)
 
 ```
 cd marketing/explainers
+git branch --show-current           # a fresh clone is on claude/kind-dijkstra-h8zoyu: never commit there
+git switch -c explainer/<date>      # the session's own branch (keep the one the session was given, if it has one)
 npm ci                              # esbuild, playwright-core, typescript (the kit's own lockfile)
 node tools/sync.mjs                 # earlier days' ledger entries, topic folders and voice clips, from every branch
 node tools/selftest.mjs --quick     # about 30 s: the day's memory is in, the kit, the examples and the picker are healthy
@@ -43,7 +71,7 @@ that the last published day is more than a day old, say so too (a day was missed
 
 Chromium is at `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` (playwright-core drives it; never run
 `playwright install`). ffmpeg is `/usr/local/bin/ffmpeg` (there is no ffprobe). If the selftest fails for any other
-reason, stop and report (step 9): a broken kit makes broken videos.
+reason, stop and report (step 10): a broken kit makes broken videos.
 
 Read, in this order: `kit/README.md` (the API by task), `examples/wind-turbine/` (`world.ts`, `long.ts`, `short.ts`,
 `script.md`), `examples/satellite-comms/` (two worlds, the globe and the tile, joined by dives). Then the explainer
@@ -167,7 +195,7 @@ delivery message (the founder decides the order).
 ## 5 · Make both cuts (about 20 min of machine time)
 
 ```
-node tools/make.mjs <slug> --palette-16x9 <a> --palette-9x16 <b> --keep
+node tools/make.mjs <slug> --palette-16x9 <a> --palette-9x16 <b> --keep   # the English pair: voice off, never --lang here
 ```
 
 One command: build, the topic paperwork check and the static QA (both stop it on failure), frames (four Chromium
@@ -190,7 +218,9 @@ whose page (kit + topic) and timeline did not change.
    16 px of a chip or tag, no text over a force arrow's head (`K.keepClear`), no label, plate, chip or tag arriving
    during the beat's action or the second before it (`K.action`), no bubble's zoom cone through a text. Fix and
    re-make until it is green
-   (`node tools/qa.mjs out/<date>-<slug>` re-runs it).
+   (`node tools/qa.mjs out/<date>-<slug>` re-runs it). Today's make is always held to the current QA version
+   (`run.json` `qaVersion`); `HELD` lines appear only when a published topic is re-checked under a newer QA
+   (`qa.mjs --static <slug>`, `selftest --all`): it shipped under its day's version and is never re-rendered.
 2. **Look** at both contact sheets (`<slug>-youtube-16x9-sheet.jpg`, `<slug>-vertical-9x16-sheet.jpg`) and at least
    **six full-size frames per aspect** (`out/<date>-<slug>/<cut>/stills/`), including mid-chapter frames. Ask: is the
    subject clear, is the caption beside (not on) it, is every label legible on a phone (9:16) and on a TV (16:9), does
@@ -201,61 +231,87 @@ whose page (kit + topic) and timeline did not change.
 4. Fix, re-render, re-check. If a problem cannot be fixed in the time budget, drop the beat (both cuts must still land
    in their windows) rather than ship it.
 
-## 7 · Deliver (5 min)
-
-1. Send the files with **SendUserFile**, `status: "proactive"`: both MP4s (and the X trim if made) and both contact
-   sheets, from `out/<date>-<slug>/`. A long cut is about 70-90 MB; if a file is refused for its size, send
-   `node tools/encode.mjs --shrink <file.mp4>` (a `-small.mp4` copy at about half the size) and say where the full
-   file is.
-2. In the message, give the **post copy per channel** from `post.md`. To change the copy, **edit `topic.json`
-   `post` and rerun `node tools/post.mjs out/<date>-<slug>`**: it regenerates `post.md` and checks it. If you edit
-   `post.md` by hand instead, it is never overwritten: `post.mjs` then checks it exactly as written (`--check` does
-   only that). The rules:
-   - **YouTube** (the 16:9 long cut): a title under 70 characters; a description with the hook, one to three lines,
-     the chapter timestamps from `chapters.txt` (first at 0:00, at least 3, each at least 10 s), the sources line and
-     "Archie & Anie. Coming soon."; tags.
-   - **YouTube Shorts, Instagram Reels, TikTok, LinkedIn** (the 9:16 cut): a hook line, one to three short lines,
-     3-5 relevant hashtags, the sources line, and "Archie & Anie. Coming soon." YouTube Shorts also gets its own title
-     (`post.shortsTitle`, at most 100 characters).
-   - **X**: a post within 280 characters (made for you: hook, a line, hashtags, the publishers, the sign). Accounts
-     without Premium can post 2:20 of video: if the vertical cut is longer, post the X trim (`<slug>-x-9x16.mp4`, made
-     automatically from `xDrop`); with no trim, post a link-free teaser (the first beat or two as an excerpt the
-     founder can clip), and say so.
-   - `post.md` ends with **Notes for the poster: NEVER PASTE anything below this line** (which file goes on X, the
-     topic's notes and its never-use words): copy only the channel sections above it.
-   - YouTube chapters are rounded UP to the next whole second, so a click lands on the chapter card.
-   - Never claim product features beyond what the video shows. **Never a URL**, a web address or a handle: sources
-     are named by publisher and title; `post.mjs` fails on anything that looks like a domain (science.nasa.gov,
-     esa.int, youtu.be/…) or an @handle, and QA fails on one on screen. No brands.
-3. Say anything the founder should know: a local-only sync, a missed day, a beat you dropped and why.
-
-## 8 · Record and commit (5 min)
+## 7 · Write the deliverables to the scratchpad (2 min)
 
 ```
-node tools/ledger.mjs add --run out/<date>-<slug>   # date, slug, topic, the palette of each cut, durations, sources
-git add topics ledger.json                           # (from marketing/explainers) today's topic and any synced ones
-git commit -m "Daily explainer <date>: <topic>"      # end with the session's attribution lines
+node tools/deliver.mjs out/<date>-<slug> --to <scratchpad>/<date>-<slug>
+```
+
+`<scratchpad>` is the scratchpad directory named in the session's system prompt (outside the clone). `deliver.mjs`
+copies the day's files there and prints their absolute paths, one per line, for step 9:
+`<slug>-youtube-16x9.mp4`, `<slug>-vertical-9x16.mp4` (and `<slug>-x-9x16.mp4` when the X trim was made), the two
+contact sheets `<slug>-youtube-16x9-sheet.jpg` and `<slug>-vertical-9x16-sheet.jpg`, `post-copy.md` (the checked
+`post.md`) and `chapters.txt`. It refuses a run that is not QA green, a post copy with problems, a missing cut or file,
+a destination inside the repository, and a narrated run that is `--dry` or not approved.
+
+The post copy (`post-copy.md`, one section per channel). To change it, **edit `topic.json` `post` and rerun `node
+tools/post.mjs out/<date>-<slug>`**, then `deliver.mjs` again: it regenerates `post.md` and checks it. If you edit
+`post.md` by hand instead, it is never overwritten: `post.mjs` then checks it exactly as written (`--check` does only
+that). The rules:
+- **YouTube** (the 16:9 long cut): a title under 70 characters; a description with the hook, one to three lines, the
+  chapter timestamps from `chapters.txt` (first at 0:00, at least 3, each at least 10 s), the sources line and
+  "Archie & Anie. Coming soon."; tags.
+- **YouTube Shorts, Instagram Reels, TikTok, LinkedIn** (the 9:16 cut): a hook line, one to three short lines, 3-5
+  relevant hashtags, the sources line, and "Archie & Anie. Coming soon." YouTube Shorts also gets its own title
+  (`post.shortsTitle`, at most 100 characters).
+- **X**: a post within 280 characters (made for you: hook, a line, hashtags, the publishers, the sign). Accounts without
+  Premium can post 2:20 of video: if the vertical cut is longer, post the X trim (`<slug>-x-9x16.mp4`, made
+  automatically from `xDrop`); with no trim, post a link-free teaser (the first beat or two as an excerpt the founder
+  can clip), and say so.
+- `post.md` ends with **Notes for the poster: NEVER PASTE anything below this line** (which file goes on X, the topic's
+  notes and its never-use words): copy only the channel sections above it.
+- YouTube chapters are rounded UP to the next whole second, so a click lands on the chapter card.
+- Never claim product features beyond what the video shows. **Never a URL**, a web address or a handle: sources are
+  named by publisher and title; `post.mjs` fails on anything that looks like a domain (science.nasa.gov, esa.int,
+  youtu.be/…) or an @handle, and QA fails on one on screen. No brands.
+
+## 8 · Record, commit only the topic and the ledger, push the session's branch (3 min)
+
+```
+node tools/ledger.mjs add --run out/<date>-<slug>   # date, slug, topic, palettes, durations, sources, qaVersion
+git branch --show-current                            # the session's own branch (step 0), never claude/kind-dijkstra-h8zoyu, develop or main
+git add topics/<slug> ledger.json
+git commit -m "Daily explainer <date>: <topic>" -m "<the session's attribution lines>" -- topics/<slug> ledger.json
+git show --stat --format= HEAD                       # topics/<slug>/... and ledger.json, nothing else
 git push -u origin HEAD                              # the session's branch: tomorrow's sync.mjs reads it back
 ```
 
-`ledger.mjs add` refuses a run that is not QA green or a topic whose paperwork is incomplete. Commit the topic's
-sources (`world.ts`, `long.ts`, `short.ts`, `topic.json`, `script.md`, and for a narrated language `glossary.json` and
-`voice/<lang>/`: the translation, the review sheet, the approval, the manifest and the `.opus` clips) and the ledger
-only. Never commit frames, sound or video (`out/` is gitignored; the `.opus` clips under `topics/*/voice/` are the
-one exception, because they are the narration's source of truth). If the push is refused, say so in the report: tomorrow's session would not see
-today (the selftest then warns of a missed day).
+`ledger.mjs add` refuses a run that is not QA green, one with no `qaVersion`, and a topic whose paperwork is
+incomplete. The commit names its two paths, so it takes only today's topic (`world.ts`, `long.ts`, `short.ts`,
+`topic.json`, `script.md`; for a narrated language also `glossary.json` and `voice/<lang>/`: the translation, the
+review sheet, the approval, the manifest and the `.opus` clips) and the ledger, even when `sync.mjs` has restored and
+staged other days' topic folders. Never commit frames, sound or video (`out/` is gitignored; the `.opus` clips under
+`topics/*/voice/` are the one exception, because they are the narration's source of truth) or the deliverables. If
+the push is refused because the branch name is taken (a second session the same day), rename it (`git branch -m
+explainer/<date>-<slug>`) and push again; if it is refused for any other reason, say so in step 9: tomorrow's session
+would not see today (the selftest then warns of a missed day).
 
-## 9 · When something fails
+## 9 · Send them to the founder, by 9:00 am IST (2 min)
+
+1. Send **every path `deliver.mjs` printed** with **SendUserFile**, `status: "proactive"` (the founder is not watching
+   the session): both MP4s (and the X trim if made), both contact sheets, `post-copy.md` and `chapters.txt`, from the
+   scratchpad folder. A long cut is about 70-130 MB; if a file is refused for its size, run `node tools/encode.mjs
+   --shrink <scratchpad>/<date>-<slug>/<file>.mp4` (a `-small.mp4` copy beside it, about half the size), send that,
+   and say where the full file is.
+2. In the message, give the **post copy per channel** from `post-copy.md` (the sections above its never-paste line),
+   the post date, and which file goes on X.
+3. Say anything the founder should know: a local-only sync, a missed day, a day dated tomorrow (step 4), a beat you
+   dropped and why, a refused push.
+
+## 10 · When something fails
 
 Still deliver an **honest status**, never a broken video: what was made, what failed and why (the QA lines, the
-error), what you would change. If one cut passes and the other does not, deliver the passing one and say why the other
-is missing. If no topic passes the rejection list, say so and propose two for tomorrow. If the kit itself is broken
-(selftest fails), report the failing check and stop.
+error), what you would change, sent by 9:00 am IST like a delivery (step 9). If one cut passes and the other does
+not, deliver the passing one (`node tools/deliver.mjs out/<date>-<slug> --to <scratchpad>/<date>-<slug> --cut long`
+or `--cut short`: it checks that cut's QA reports) and say why the other is missing; a day with one cut is not
+recorded in the ledger (step 8 needs the pair green), so say that too. If no topic passes the rejection list, say so
+and propose two for tomorrow. If the kit itself is broken (selftest fails), report the failing check and stop.
 
-## 10 · Narrated languages: Hindi first (Bengali and Telugu when their reviewers join)
+## 11 · Narrated languages: Hindi first (Bengali and Telugu when their reviewers join)
 
 A narrated cut is the same world and timeline with the captions in the language, one sentence at a time, each at
-the moment the AI voice (Sarvam Bulbul v3) starts saying it. It runs **one day behind** the English pair, so review
+the moment the AI voice (Sarvam Bulbul v3) starts saying it. **Voice is off by default**: the daily job never makes
+one unasked. It runs **one day behind** the English pair, only after the founder has signed the text off, so review
 never blocks the daily delivery. The kit does the timing (narration first: a beat lasts the longest of its visual
 minimum, the caption's reading time, and the voice + a tail pad); `tools/voice-lib.mjs` has the whole design.
 
@@ -346,7 +402,7 @@ file, check its help page and update this table.
 | 3 world and cuts (writing, topic.json, stills, static QA) | 35 min |
 | 4-5 palettes, make (machine; draft the message meanwhile) | 20 min |
 | 6 QA gates, fixes, re-make with `--reuse` | 10 min |
-| 7-8 deliver, ledger, commit | 10 min |
+| 7-9 deliverables, ledger, commit, push, send | 10 min |
 
 Measured on this machine (4 cores, Chromium 1194, ffmpeg) with the two examples, 16 October 2026 (`run.json`
 `timings`; each run also made the X trim, because both short cuts are over 2:20):

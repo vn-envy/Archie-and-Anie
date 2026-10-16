@@ -121,7 +121,7 @@ export async function make(slug, o) {
   const ready = qa.ok && !post.problems.length;
   log(`[make] ${slug}${lang ? ' ' + lang : ''} ${date}: ${qa.ok ? 'QA GREEN' : qa.failures + ' QA check(s) FAILED'}${post.problems.length ? `, but the post copy has ${post.problems.length} problem(s) (above): NOT READY` : ''} in ${meta.totalSeconds} s -> ${run}`);
   if (dry) log(ready ? `[make] DRY RUN GREEN: timing, ${LANGS[lang].name} layout and QA checked with MOCK audio. NOT FOR PUBLISHING: the real run is the same command without --dry, once ${LANGS[lang].name} is approved, in a session with SARVAM_API_KEY` : '[make] DRY RUN NOT GREEN: fix what failed and re-make');
-  else log(ready ? '[make] READY: deliver it (DAILY.md step 7)' : '[make] NOT READY: fix what failed and re-make (--reuse --keep keeps an unchanged picture)');
+  else log(ready ? '[make] READY: deliver it (DAILY.md steps 7-9: tools/deliver.mjs to the scratchpad, commit, send)' : '[make] NOT READY: fix what failed and re-make (--reuse --keep keeps an unchanged picture)');
   Object.entries(files).forEach(([k, f]) => log(`  ${k.padEnd(12)} ${f}`));
   return { ok: ready, run, meta };
 }

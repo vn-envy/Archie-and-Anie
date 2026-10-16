@@ -3,7 +3,8 @@
 // to a branch of its own. This brings the memory of every earlier day into this clone:
 //   1. fetches every branch of the remote (refs only change; shallow clones fetch depth 1);
 //   2. reads marketing/explainers/ledger.json on each branch and takes the union of the published days (one per
-//      date + slug), so the palette picker and the topic check see every earlier day;
+//      date + slug; a slug already here on another date is a re-dated or superseded copy: reported, not added), so the
+//      palette picker and the topic check see every earlier day;
 //   3. checks out each published day's topic folder (topics/<slug>) that is missing here from a branch that has it,
 //      so `ledger.mjs seen` and the selftest can read them;
 //   4. brings in every topic's voice/ folder (the narrated languages run a day behind the English pair, so a topic's
@@ -49,7 +50,12 @@ export function sync(o = {}) {
         const k = `${d.date}|${d.slug}`;
         if (!where.has(d.slug)) where.set(d.slug, []);
         where.get(d.slug).push(ref);
-        if (!byKey.has(k)) { byKey.set(k, d); stamp.added.push(`${d.date} ${d.slug}`); }
+        if (byKey.has(k)) continue;
+        // a topic is one day: a slug the ledger already has on another date is an entry that was re-dated or superseded
+        // (an old branch's copy); the one already here wins, and the other is reported, never added beside it
+        const same = [...byKey.values()].find(x => x.slug === d.slug);
+        if (same) { stamp.warnings.push(`${ref.replace(`refs/remotes/${remote}/`, '')}: ${d.slug} on ${d.date} not added (the ledger has it on ${same.date})`); continue; }
+        byKey.set(k, d); stamp.added.push(`${d.date} ${d.slug}`);
       }
     }
     const days = [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug));
