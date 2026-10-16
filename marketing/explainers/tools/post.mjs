@@ -7,6 +7,9 @@
 // lines, 3-5 hashtags, no scaffold text); a YouTube title under 70 characters; chapters first at 0:00, >= 3, >= 10 s
 // each; nothing anywhere in the copy that looks like a URL, a domain or a handle; "Archie & Anie. Coming soon." on every
 // channel; the X post within 280 characters (accounts without Premium).
+// Optional post fields: sourcesLine (the sources named by publisher, in place of every title), disclaimer (a
+// not-affiliated line for a topic that names a brand: description, pinned comment, every vertical caption),
+// disclaimerShort (the X post's), pinned (the suggested pinned comment), hashtagsX (X's 1-2), youtubeTitleAlt, notes.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -17,14 +20,16 @@ export { URL_RE };
 export const SIGN = 'Archie & Anie. Coming soon.';
 export const X_CHARS = 280;
 const ts = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : c.at)} ${c.title}`).join('\n') + '\n'; }
+/** YouTube chapters: whole seconds, each ROUNDED UP to the next second after the chapter starts, so a click lands on its
+ *  chapter card (a chapter starting at 131.95 s is 2:12, not 2:11, which would land in the last second of the last beat) */
+export function chaptersTxt(info) { return info.chapters.map((c, i) => `${ts(i === 0 ? 0 : Math.ceil(c.at - 1e-3))} ${c.title}`).join('\n') + '\n'; }
 const sha = s => crypto.createHash('sha1').update(s).digest('hex');
 /** the publishers of the sources (the part of each title before its first comma or colon), for the short X line */
 const publishers = sources => [...new Set(sources.map(s => String(s.title).split(/[,:(]/)[0].trim()))];
 /** the X post: hook, a line, hashtags, a short sources line and the sign, within 280 characters (X counts characters) */
 export function xPost(P, sources) {
-  const tags = (P.hashtags || []).join(' '), pubs = publishers(sources);
-  const build = (lines, n) => [P.hook || '', ...lines, '', tags, `Sources: ${pubs.slice(0, n).join(', ')}${pubs.length > n ? ' and others' : ''}.`, SIGN].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  const tags = (P.hashtagsX || P.hashtags || []).join(' '), pubs = publishers(sources), note = P.disclaimerShort || P.disclaimer || '';
+  const build = (lines, n) => [P.hook || '', ...lines, '', tags, `Sources: ${pubs.slice(0, n).join(', ')}${pubs.length > n ? ' and others' : ''}.`, ...(note ? [note] : []), SIGN].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
   for (const [lines, n] of [[(P.lines || []).slice(0, 1), 4], [(P.lines || []).slice(0, 1), 2], [[], 3], [[], 1]]) { const s = build(lines, n); if ([...s].length <= X_CHARS) return s; }
   return build([], 1);
 }
@@ -55,7 +60,11 @@ export function writePost(run, o = {}) {
     return { problems: [...problems, ...checkPostMd(md)], file, checkedAsWritten: true, handEdited };
   }
   const title = P.youtubeTitle || topic.topic, tags = P.hashtags || [];
-  const srcLine = 'Sources: ' + topic.sources.map(s => s.title).join('; ') + '.';
+  // the sources line: the topic's own (post.sourcesLine, publishers by name) or every source title
+  const srcLine = P.sourcesLine ? `Sources: ${String(P.sourcesLine).replace(/^Sources:\s*/i, '').replace(/\.?$/, '.')}` : 'Sources: ' + topic.sources.map(s => s.title).join('; ') + '.';
+  // a topic that names a brand carries a not-affiliated line (post.disclaimer): in the description, the pinned comment
+  // and every vertical caption (the X post takes post.disclaimerShort when it is given)
+  const dis = P.disclaimer || '';
   const chapters = long ? chaptersTxt(long) : '';
   if (long) {
     fs.writeFileSync(path.join(run, 'chapters.txt'), chapters);
@@ -63,16 +72,20 @@ export function writePost(run, o = {}) {
     if (ch.length < 3 || short10.length) problems.push(`YouTube chapters: ${ch.length} (needs >= 3), under 10 s: ${short10.map(c => c.title).join(', ') || 'none'}`);
   }
   const overX = short && short.duration > X_LIMIT;
-  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', SIGN, extra ? '\n' + extra : ''].join('\n');
-  const xNote = overX ? `(the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 here)` : `(${short ? ts(short.duration) : '-'} fits X's 2:20 limit)`;
+  const vertical = (channel, extra = '') => [`### ${channel}`, '', P.hook || '', ...(P.lines || []).slice(0, 3), '', tags.join(' '), '', srcLine, '', ...(dis ? [dis, ''] : []), SIGN, extra ? '\n' + extra : ''].join('\n');
+  // which file goes on X is a note for the poster, never part of the post: it goes in the never-paste notes below
+  const xNote = overX ? `X: the vertical cut is ${ts(short.duration)}, over X's 2:20 for accounts without Premium: post ${meta.slug}-${CUTS.x.file}.mp4 there.` : `X: the vertical cut (${short ? ts(short.duration) : '-'}) fits X's 2:20 limit; post it as it is.`;
+  const notes = [xNote, ...(P.notes || [])];
   const md = [`# ${topic.topic} · ${meta.date}`, '',
     `Files: ${Object.values(meta.files || {}).map(f => path.basename(f)).join(', ')}`, '',
-    `## YouTube (16:9 long cut, ${long ? ts(long.duration) : '-'})`, '', `**Title:** ${title}`, '', '**Description:**', '', P.hook || '', '', ...(P.lines || []), '',
-    'Chapters:', chapters.trim(), '', srcLine, '', SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, '',
+    `## YouTube (16:9 long cut, ${long ? ts(long.duration) : '-'})`, '', `**Title:** ${title}`, '', ...(P.youtubeTitleAlt ? [`(alternative title: ${P.youtubeTitleAlt})`, ''] : []), '**Description:**', '', P.hook || '', '', ...(P.lines || []), '',
+    'Chapters:', chapters.trim(), '', srcLine, '', ...(dis ? [dis, ''] : []), SIGN, '', `**Tags:** ${(P.tags || []).join(', ')}`, '',
+    ...(dis || P.pinned ? ['**Pinned comment (suggested):**', '', P.pinned || dis, ''] : []),
     `## Vertical (9:16 short cut, ${short ? ts(short.duration) : '-'})`, '',
     vertical('YouTube Shorts'), vertical('Instagram Reels'), vertical('TikTok'),
-    `### X\n\n${xPost(P, topic.sources)}\n\n${xNote}\n`,
-    vertical('LinkedIn'), ''].join('\n');
+    `### X\n\n${xPost(P, topic.sources)}\n`,
+    vertical('LinkedIn'), '',
+    '## Notes for the poster: NEVER PASTE anything below this line', '', ...notes.map(n => `- ${n}`), ''].join('\n');
   problems.push(...checkPostMd(md));
   fs.writeFileSync(file, md); fs.writeFileSync(stampF, sha(md) + '\n');
   return { problems, chapters, file };

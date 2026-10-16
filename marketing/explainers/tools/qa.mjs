@@ -6,7 +6,7 @@
 // or label text below WCAG AA (4.5:1) against what it sits on; a phenomenon mark (a beam, a footprint ring, current)
 // below 3:1 against what it is drawn on (WCAG 1.4.11); text below the aspect's minimum size; a black or empty frame;
 // wrong dimensions, codec, audio or no faststart; a cut outside its window (long 4:40-5:20, short 2:00-2:50, X trim
-// <= 2:20); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; the pace (the cut's profile, kit/src/
+// <= 2:20; or the window the founder set for one topic in its topic.json `windows`, read from there); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; the pace (the cut's profile, kit/src/
 // pacing.ts): any text shorter on screen than typing + its reading time (minHold + perWord x words, <= maxCps,
 // counted from fully shown); a beat whose reading load (all its characters / time from its first text to the end
 // of its reading) is over maxCps; a label arriving while the caption types or within itemGap of another; two texts
@@ -14,14 +14,19 @@
 // clearly slower than the short (seconds per character >= 1.15x); a beat starting before the previous caption's hold
 // ended; frozen stretches over 6 s outside the deliberate holds; loudness off -14 LUFS by more than 1 LU or true peak
 // above -1 dBTP; a music bed that drones (20-120 Hz over 35 % of the energy) or never moves (RMS p5-p95 under 6 dB);
-// a URL or handle in any text; glyphs the fonts lack.
+// a URL or handle in any text; glyphs the fonts lack; a leader line (a caption's or a label's) across another text; any
+// text over a keep-clear box (a force arrow's head, K.keepClear); a label, plate or note arriving while a beat's action
+// runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things.
 import fs from 'node:fs';
 import path from 'node:path';
-import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE } from './lib.mjs';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT, WINDOWS, URL_RE, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
 import { loudness, audioStats, BED_LIMITS } from './mix.mjs';
 
 export const LIMITS = WINDOWS;
+/** the window a topic's cut is held to: the house window (LIMITS), or the one its topic.json records as the founder's
+ *  decision for that topic (lib.mjs windowsFor); never loosened here */
+export function limitsOf(info, cut) { const W = windowsFor(info.slug); return { lim: W[cut] || LIMITS[cut], note: W.notes[cut] || '' }; }
 const PAL = JSON.parse(fs.readFileSync(path.join(KIT, 'palettes.json'), 'utf8'));
 const words = s => s.trim().split(/\s+/).filter(Boolean).length, chars = s => [...s.replace(/\s+/g, ' ').trim()].length;
 /** the founder's floor (2.5 s + 0.3 s per word, <= 12 chars/s), used where no profile is known */
@@ -67,8 +72,8 @@ const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`
 
 /** checks on the timeline alone (no rendering): length, chapters, reading time, gaps, beat order, glyphs */
 export function timelineChecks(info, R, cut) {
-  const lim = LIMITS[cut], P = info.pace || FLOOR;
-  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])})`);
+  const { lim, note } = limitsOf(info, cut), P = info.pace || FLOOR;
+  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (window ${fmt(lim[0])}-${fmt(lim[1])}${note ? '; ' + note + ', topic.json' : ''})`);
   R.check('window', !info.target || (info.target[0] === lim[0] && info.target[1] === lim[1]), `kit window ${info.target ? info.target.join('-') : '-'} s = QA window ${lim.join('-')} s`);
   R.check('pace-profile', P.name === (cut === 'long' ? 'long' : 'short') && P.maxCps <= 12 && P.minHold >= 2.5 && P.perWord >= .3, `${P.name}: ${P.maxCps} chars/s, ${P.minHold} s + ${P.perWord} s/word, settle ${P.settle} s, breath ${P.breath} / ${P.breathAfter} s`);
   if (cut === 'long') {
@@ -119,8 +124,30 @@ export function timelineChecks(info, R, cut) {
 const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 /** a colour seen at opacity op over bg */
 export const over = (fg, bg, op) => '#' + hx(fg).map((v, i) => Math.round(hx(bg)[i] + (v - hx(bg)[i]) * Math.min(1, op)).toString(16).padStart(2, '0')).join('');
-/** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size, mark contrast */
-function frameChecks(texts, moving, info, acc, t, marks = []) {
+/** does the segment (x0,y0)-(x1,y1) pass through the inside of box b (shrunk by `inset` px)? (Liang-Barsky clip) */
+export function segHitsBox(x0, y0, x1, y1, b, inset = 3) {
+  const bx0 = b.x + inset, by0 = b.y + inset, bx1 = b.x + b.w - inset, by1 = b.y + b.h - inset;
+  if (bx1 <= bx0 || by1 <= by0) return false;
+  let t0 = 0, t1 = 1; const dx = x1 - x0, dy = y1 - y0;
+  for (const [p, q] of [[-dx, x0 - bx0], [dx, bx1 - x0], [-dy, y0 - by0], [dy, by1 - y0]]) {
+    if (p === 0) { if (q < 0) return false; continue; }
+    const r = q / p; if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; }
+  }
+  return t1 - t0 > 1e-6;
+}
+/** the scheduled event a registered text belongs to at time t (ids such as 'chip' recur beat after beat) */
+function eventOf(info, id, t) {
+  const ix = info._evIx || (info._evIx = info.events.reduce((m, e) => ((m[e.id] = m[e.id] || []).push(e), m), {}));
+  let best = null; for (const e of ix[id] || []) if (e.at <= t + .05 && t <= e.until + .5 && (!best || e.at > best.at)) best = e;
+  return best;
+}
+/** the phase of an item (reveal-phase items come with the phenomenon, before the caption) */
+function phaseOf(info, e) { const b = info.beats.find(x => x.id === e.beat); return b?.items?.find(i => i.id === e.id)?.phase || 'caption'; }
+/** label kinds that a beat's action must not share the screen with as they arrive (claim chips and tags are exempt) */
+const ACTION_SHY = new Set(['label', 'qty', 'note']);
+/** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size, mark contrast,
+ *  leaders across text, text over keep-clear boxes, labels arriving during an action */
+function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep = []) {
   const S = info.safe, bg = info.bg, tol = 1.5;
   const bad = (k, m) => { (acc[k] = acc[k] || []).length < 6 && acc[k].push(`${fmt(t)} ${m}`); acc['#' + k] = (acc['#' + k] || 0) + 1; };
   texts.forEach(x => {
@@ -138,9 +165,21 @@ function frameChecks(texts, moving, info, acc, t, marks = []) {
     const ix = Math.min(c.x + c.w, m.x + m.w) - Math.max(c.x, m.x), iy = Math.min(c.y + c.h, m.y + m.h) - Math.max(c.y, m.y);
     if (ix > 0 && iy > 0 && ix * iy > .04 * c.w * c.h) bad('caption-on-moving', `${c.id} over ${m.kind} (${Math.round(100 * ix * iy / (c.w * c.h))} %)`);
   }));
+  // a leader line never strikes through another text (its own plate is where it ends)
+  leaders.forEach(l => texts.forEach(x => { if (x.id !== l.id && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s leader through ${x.id}`); }));
+  // no text sits on a keep-clear box (a force arrow's head: the arrow must read as an arrow)
+  keep.forEach(k => texts.forEach(x => {
+    const ix = Math.min(x.x + x.w, k.x + k.w) - Math.max(x.x, k.x), iy = Math.min(x.y + x.h, k.y + k.h) - Math.max(x.y, k.y);
+    if (ix > 1 && iy > 1) bad('label-on-mark', `${x.id} covers ${k.kind}`);
+  }));
+  // one new thing at a time: no label, plate or note arrives while the beat's action runs, nor within 1 s before it
+  if (moving.some(m => m.action)) texts.filter(x => ACTION_SHY.has(x.kind)).forEach(x => {
+    const e = eventOf(info, x.id, t);
+    if (e && e.kind === 'item' && t - e.at >= -.05 && t - e.at <= 1.0 && phaseOf(info, e) !== 'reveal') bad('item-during-action', `${x.id} (${e.beat}) appeared at ${fmt(e.at)} with ${moving.filter(m => m.action).map(m => m.kind).join(', ')} moving`);
+  });
 }
 function flush(acc, R, what) {
-  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
+  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
 }
 
 /** checks across the two cuts of one topic: the long cut is clearly slower than the short */
@@ -161,6 +200,8 @@ export async function staticQA(page, info, cut) {
   R.check('camera-settled', !moving.length, moving.slice(0, 5).join('; ') || `camera at rest (< ${info.pace.speedEps} px/s) at all ${info.events.length} text appearances`);
   const times = new Set();
   info.events.forEach(e => { times.add(+(e.at + .25).toFixed(2)); times.add(+((e.at + e.until) / 2).toFixed(2)); times.add(+(Math.min(e.until, info.duration) - .2).toFixed(2)); });
+  // the second after a label arrives: no action may start in it (item-during-action)
+  info.events.filter(e => e.kind === 'item').forEach(e => [.6, .95].forEach(d => times.add(+(e.at + d).toFixed(2))));
   info.beats.forEach(b => { if (b.hand) { times.add(+(b.hand.a + .5).toFixed(2)); times.add(+(b.hand.land).toFixed(2)); } });
   // scene text drawn by the world during a camera move or the captionless hold has no event of its own: sample those too
   info.beats.forEach(b => { if (b.M > 0) [.35, .7].forEach(k => times.add(+(b.a + b.M * k).toFixed(2))); if (b.hold) [b.a + .5, (b.a + b.b) / 2, b.b - .3].forEach(x => times.add(+x.toFixed(2))); });
@@ -170,7 +211,7 @@ export async function staticQA(page, info, cut) {
 /** the layout checks (safe area, overlap, caption on moving parts, contrast, size) on frames at the given times */
 export async function layoutQA(page, info, times, name, into) {
   const R = into || new Report(name || `${info.slug} layout`), acc = {};
-  for (const t of times.slice().sort((a, b) => a - b)) { const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t, r.marks || []); }
+  for (const t of times.slice().sort((a, b) => a - b)) { const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t, r.marks || [], r.leaders || [], r.keep || []); }
   flush(acc, R, `${times.length} sampled frames`);
   return R;
 }
@@ -184,9 +225,10 @@ export function framesQA(dir, info, cut) {
   let missing = 0;
   F.frames.forEach((fr, k) => {
     if (!fr) { missing++; return; }
-    const [i, cam, tx, mv, mk] = fr, t = i / fps;
+    const [i, cam, tx, mv, mk, ld, kp] = fr, t = i / fps;
     const texts = tx.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], w: a[4], h: a[5], size: a[6], fg: a[7], bg: a[8], op: a[9] }));
-    frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })), info, acc, t, (mk || []).map(m => ({ id: m[0], fg: m[1], bg: m[2], op: m[3] })));
+    frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4], action: !!m[5] })), info, acc, t, (mk || []).map(m => ({ id: m[0], fg: m[1], bg: m[2], op: m[3] })),
+      (ld || []).map(l => ({ id: l[0], x0: l[1], y0: l[2], x1: l[3], y1: l[4] })), (kp || []).map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })));
     const ids = new Set(texts.map(x => x.id));
     ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, k ? (F.frames[k - 1]?.[1] ?? 0) : 0), text: texts.find(x => x.id === id).text }); });
     [...open.keys()].forEach(id => { if (!ids.has(id)) { const r = open.get(id); r.b = i; (runs.get(id) || runs.set(id, []).get(id)).push(r); open.delete(id); } });
@@ -207,7 +249,7 @@ export function framesQA(dir, info, cut) {
 /** checks on the encoded file: format, length, loudness, black / empty / frozen frames */
 export function fileQA(file, info, cut) {
   const R = new Report(`${path.basename(file)}`);
-  const pr = probe(file), want = cut === 'long' ? [1920, 1080] : [1080, 1920], lim = LIMITS[cut];
+  const pr = probe(file), want = cut === 'long' ? [1920, 1080] : [1080, 1920], { lim } = limitsOf(info, cut);
   R.check('dimensions', pr.width === want[0] && pr.height === want[1], `${pr.width}x${pr.height}`);
   R.check('format', pr.vcodec === 'h264' && /High/.test(pr.profile || '') && pr.pix === 'yuv420p' && Math.round(pr.fps) === 30 && pr.acodec === 'aac' && pr.rate === 48000, `${pr.vcodec} ${pr.profile} ${pr.pix} ${pr.fps} fps, ${pr.acodec} ${pr.rate} Hz`);
   R.check('faststart', isFaststart(file), 'moov before mdat');

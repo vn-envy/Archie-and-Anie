@@ -10,7 +10,8 @@ import { buildScene } from './build.mjs';
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /** the moments a sheet shows: [{t, name, label, sub}] */
 export function sheetMoments(info) {
-  const m = [{ t: info.titleCard.at + 1.2, name: '00-title', label: 'TITLE', sub: info.title }];
+  // a cut with its own title-card headline (the short cut's hook) is labelled with it
+  const m = [{ t: info.titleCard.at + 1.2, name: '00-title', label: 'TITLE', sub: info.titleCard.headline ? info.titleCard.headline.replace(/\*/g, '') : info.title }];
   info.chapters.forEach((c, i) => { if (c.card) m.push({ t: c.card.textAt + 1.2, name: `c${String(i + 1).padStart(2, '0')}-card`, label: `CHAPTER ${i + 1}`, sub: c.title }); });
   info.beats.forEach(b => {
     if (b.hold) { m.push({ t: b.a + Math.min(2.5, (b.b - b.a) / 2), name: 'zz-hold', label: 'FINAL HOLD', sub: 'everything running' }); return; }

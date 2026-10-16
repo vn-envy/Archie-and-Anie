@@ -5,12 +5,14 @@
 //   - a daily topic's `trend`: what is trending, where (at least one place) and when it was seen;
 //   - the `post` block: a YouTube title under 70 characters, a hook and 1-3 lines that are not the scaffold's,
 //     3-5 hashtags, and nothing that looks like a URL or a handle anywhere in it;
+//   - a topic window override (topic.json `windows`, lib.mjs windowOverride) names the cut, its range within what
+//     the platforms take, who decided it, when and why;
 //   - script.md exists and is not the scaffold (no "..." table rows, no "(what is trending" placeholder);
 //   - world.ts, long.ts and short.ts import only the kit and their own folder: never the icon archive
 //     (assets/isometry/source/icons-*, public/icon-library, LIC-5) and never the sound sprite (public/sfx, LIC-1).
 import fs from 'node:fs';
 import path from 'node:path';
-import { readJSON, URL_RE } from './lib.mjs';
+import { readJSON, URL_RE, windowOverride } from './lib.mjs';
 
 export const SCAFFOLD = ['Primary or authoritative source', 'Source 2', 'Source 3 (the long cut needs three)', 'One line that makes a scroller stop.', 'One short line.', 'Another short line.', 'https://...'];
 const isScaffold = s => SCAFFOLD.some(p => String(s || '').trim() === p || String(s || '').startsWith(p));
@@ -44,6 +46,8 @@ export function topicProblems(dir, o = {}) {
   const tags = Array.isArray(post.hashtags) ? post.hashtags : [];
   if (tags.length < 3 || tags.length > 5 || tags.some(h => !/^#[a-z0-9]+$/i.test(h))) P.push(`post.hashtags: 3-5 hashtags like #howitworks (has ${tags.length})`);
   if (URL_RE.test(JSON.stringify(post))) P.push('the post block contains something that looks like a URL, a domain or a handle');
+  // a topic window (a founder decision for this topic's length) must say who decided it, when and why
+  P.push(...windowOverride(T).problems);
   const sm = path.join(dir, 'script.md');
   if (!fs.existsSync(sm)) P.push('no script.md');
   else if (daily) { const s = fs.readFileSync(sm, 'utf8'); if (/\(what is trending|\|\s*\.\.\.\s*\||\*\*\[S1\]\*\* \.\.\./.test(s)) P.push('script.md is still the scaffold (fill the why-now, the chapter table and the sources)'); }

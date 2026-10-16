@@ -84,8 +84,11 @@ export type BeatDef = {
   shot: () => Cam;
   /** how the camera arrives (default glide) */
   enter?: Enter;
-  /** camera move seconds (default: the cut's move or dive time; 0 keeps the previous camera) */
+  /** camera move seconds (default: the cut's move or dive time; 0 cuts to the shot without a glide) */
   move?: number;
+  /** keep the camera where the previous beat's ended (its shot is ignored, no move, the micro push carries on): a closing
+   *  line, a notice or the final hold that stays on the last picture instead of gliding back to a wide shot */
+  holdCam?: boolean;
   /** seconds of reveal after the camera settles (bubble draw-on, a cut opening, an explode) */
   reveal?: number;
   items?: ItemDef[];
@@ -121,6 +124,11 @@ export type CutSpec = {
   shortText?: boolean;
   /** the title card's eyebrow (default HOW IT WORKS · NN) */
   eyebrow?: string;
+  /** a headline for this cut's title card in place of the world's title (the short cut's hook line, with one *payoff*
+   *  word, e.g. "It hung upside down. Here's the *physics.*"). It is held for its full reading time (it leaves the
+   *  screen, so it is read there), then it fades as the world's title fades into the header: different words, so no
+   *  glide, and the header's question counts as a text of its own. Default: none (the world's title glides up). */
+  headline?: string;
 };
 export type TextEvent = { id: string; kind: string; text: string; at: number; until: number; beat?: string };
 
@@ -188,7 +196,7 @@ export class Clock {
 export type Chapter = { title: string; at: number; end: number; card?: { a: number; textAt: number; out: number; b: number; text: string; n: number } };
 export type Timeline = {
   cut: CutSpec; aspect: Aspect; beats: Clock[]; story: Clock[]; hold: Clock; chapters: Chapter[];
-  title: { at: number; read: number; morphA: number; morphB: number; text: string; eyebrow: string };
+  title: { at: number; read: number; morphA: number; morphB: number; text: string; eyebrow: string; headline?: string };
   labelEvents: { at: number; title: string }[];
   events: TextEvent[]; DURATION: number; STORY_END: number; END: { a: number; nameAt: number; soonAt: number };
   byId: (id: string) => Clock; clockAt: (t: number) => Clock; chapterAt: (t: number) => number;
@@ -209,11 +217,15 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   };
   // --- title card: the headline (and its eyebrow) is ONE item; it then glides into the header as its question
   const eyebrow = cut.eyebrow ?? (long ? `HOW IT WORKS${world.number ? ' · ' + world.number : ''}` : '');
-  const tText = (eyebrow ? eyebrow + ' ' : '') + plainTitle(world.title);
+  const headline = cut.headline || '';
+  const tText = (eyebrow ? eyebrow + ' ' : '') + plainTitle(headline || world.title);
   const tEv = ev('title', 'title', tText, long ? .5 : .25);
   // the long cut holds the title card for its reading time; the short cut glides it into the header sooner (the hook:
-  // the world runs at full strength by 1 s and the first caption lands by about 4 s), where it stays on screen
-  const morphA = D(tEv.at + (P.titleHold ?? readTime(tText))), morphB = D(morphA + .7);
+  // the world runs at full strength by 1 s and the first caption lands by about 4 s), where it stays on screen. A
+  // cut's own headline leaves the screen, so it is held for its full reading time either way
+  const morphA = D(tEv.at + (headline ? Math.max(P.titleHold ?? 0, readTime(tText)) : (P.titleHold ?? readTime(tText)))), morphB = D(morphA + .7);
+  // ... and the header's question is then a new text: it counts from the moment it is half faded in
+  if (headline) ev('header', 'header', plainTitle(world.title), morphA + .35);
   const labelEvents: { at: number; title: string }[] = [];
   // --- beats
   const lib = world.beats, story: Clock[] = [], chapters: Chapter[] = [];
@@ -227,7 +239,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   const place = (c: Clock, ref: any, chapterLabel: string | null, first: boolean) => {
     const def = c.def;
     c.a = D(cursor);
-    c.shot = def.shot();
+    c.shot = def.holdCam && prev ? prev.camEnd() : def.shot();
     c.from = prev ? prev.camEnd() : c.shot;
     c.enter = def.enter || 'glide';
     const camDist = prev ? camDistance(c.from, c.shot) : 0;
@@ -347,7 +359,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   events.forEach(e => { e.until = D(e.until); });
   const T: Timeline = {
     cut, aspect: cut.aspect, beats, story, hold, chapters, labelEvents, events, DURATION, STORY_END, warnings,
-    title: { at: tEv.at, read: readTime(tText), morphA, morphB, text: world.title, eyebrow },
+    title: { at: tEv.at, read: readTime(tText), morphA, morphB, text: world.title, eyebrow, ...(headline ? { headline } : {}) },
     END: { a: endA, nameAt: nameEv.at, soonAt: soonEv.at },
     byId: (id: string) => { const c = beats.find(b => b.id === id); if (!c) throw new Error(`no beat ${id} in cut ${cut.name}`); return c; },
     clockAt: (t: number) => { if (t < story[0].a) return story[0]; for (let i = beats.length - 1; i >= 0; i--) if (t >= beats[i].a) return beats[i]; return story[0]; },

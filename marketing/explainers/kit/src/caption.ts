@@ -10,7 +10,7 @@ import { FR } from './frame';
 import { clamp, inOut, seg } from './ease';
 import { page, textOn } from './palette';
 import { FONT, measure, wrapText, esc } from './text';
-import { f1, regText } from './svg';
+import { f1, regText, regLeader } from './svg';
 import { PACE, typeRate } from './pacing';
 
 export type CapSide = 'left' | 'right' | 'up' | 'down';
@@ -90,6 +90,7 @@ export function caption(c: CapDraw, tl: number, leaving: number) {
     out += `<path d="M${f1(ax)} ${f1(ay)}L${f1(ex)} ${f1(ey)}" stroke="${acc}" stroke-width="${f1(1.4 * s)}" stroke-linecap="round" opacity=".75"/>`;
     out += `<circle cx="${f1(ax)}" cy="${f1(ay)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
     if (lead >= .98) out += `<circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(2.6 * s)}" fill="${acc}"/>`;
+    regLeader(c.id, [ax, ay], [ex, ey], lead >= .5 ? 1 : 0);
   }
   out += `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s.toFixed(4)})">`;
   out += `<rect width="${Wd}" height="${Hd}" rx="2" fill="${PG.surface}" fill-opacity="${(.94 * fill).toFixed(3)}"/>`;

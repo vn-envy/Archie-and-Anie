@@ -65,6 +65,14 @@ export const PACES: Record<'long' | 'short', Pace> = {
  *  match): long 4:40-5:20, short 2:00-2:50, the X trim at most 2:20 (X without Premium). A cut under its window gets
  *  breathing room from the kit; over it, QA fails. */
 export const WINDOWS: Record<'long' | 'short' | 'x', [number, number]> = { long: [280, 320], short: [120, 170], x: [60, 140] };
+/** the window a cut must land in for THIS topic: the house window above, unless the founder decided another one for
+ *  this topic alone and it is recorded in its topic.json `windows` (tools/lib.mjs windowsFor validates the record and
+ *  tools/build.mjs embeds the ranges as window.__WINDOWS; QA reads the same topic.json). Only the long and short cuts
+ *  can be set; the X trim's 2:20 is X's limit, never a topic's. */
+export function windowOf(name: string): [number, number] | null {
+  const o = name === 'x' ? null : (globalThis as any).__WINDOWS?.[name];
+  return Array.isArray(o) && o.length === 2 ? [o[0], o[1]] : (WINDOWS as any)[name] || null;
+}
 /** the current cut's profile (set by buildTimeline from the cut; captions, cards and labels read it) */
 export const PACE: Pace = { ...PACES.long };
 export function setPace(name: 'long' | 'short') { Object.assign(PACE, PACES[name]); return PACE; }

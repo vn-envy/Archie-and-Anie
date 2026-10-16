@@ -1,12 +1,13 @@
 // node tools/build.mjs <slug>
 // Bundles a topic (world.ts + long.ts + short.ts in topics/<slug>/ or examples/<slug>/) with the kit (esbuild, one
 // IIFE) and writes out/.build/<slug>/explainer.html: the house generator assets/isometry/source/isogen.js inlined
-// unmodified, the brand marks from public/brand, the fonts (kit fonts/, OFL) and the bundle.
+// unmodified, the brand marks from public/brand, the fonts (kit fonts/, OFL), a topic window if topic.json records one,
+// and the bundle.
 // Open the html in a browser for a live preview: explainer.html?cut=short&palette=mono-dark&t=12
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
-import { KIT, REPO, args, sceneDir, buildDir, log } from './lib.mjs';
+import { KIT, REPO, args, sceneDir, buildDir, log, windowsFor } from './lib.mjs';
 
 export async function buildScene(slug) {
   const dir = sceneDir(slug), out = buildDir(slug);
@@ -21,13 +22,16 @@ export async function buildScene(slug) {
   const inner = f => fs.readFileSync(path.join(REPO, 'public/brand', f), 'utf8').replace(/<\?xml[^>]*>/, '').replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<title>[\s\S]*?<\/title>|<desc>[\s\S]*?<\/desc>/g, '');
   const marks = { light: inner('archie-anie-light-static.svg'), dark: inner('archie-anie-dark-static.svg') };
   const fonts = path.relative(out, path.join(KIT, 'fonts', 'fonts.css')).split(path.sep).join('/');
+  // a founder-decided window for this topic (topic.json windows, checked by lib.mjs): the page fits and reports against
+  // it, QA reads the same record; every other topic gets the house windows
+  const ranges = windowsFor(dir).ranges, win = Object.keys(ranges).length ? `<script>window.__WINDOWS=${JSON.stringify(ranges)};</script>\n` : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${slug}</title>
 <link rel="stylesheet" href="${fonts}">
 <style>html,body{margin:0;overflow:hidden}#stage svg{display:block}</style></head>
 <body><div id="stage"></div>
 <script>/* assets/isometry/source/isogen.js (unmodified) */\n${isogen}\n</script>
 <script>window.__MARKS=${JSON.stringify(marks)};</script>
-<script>/* ${path.relative(KIT, dir)} + kit */\n${js}\n</script>
+${win}<script>/* ${path.relative(KIT, dir)} + kit */\n${js}\n</script>
 </body></html>`;
   fs.writeFileSync(path.join(out, 'explainer.html'), html);
   return { html: path.join(out, 'explainer.html'), kb: Math.round(html.length / 1024) };

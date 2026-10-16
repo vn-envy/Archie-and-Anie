@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT } from './lib.mjs';
+import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
 import { staticQA, runQA, crossQA } from './qa.mjs';
 import { renderCut } from './frames.mjs';
@@ -66,6 +66,8 @@ export async function make(slug, o) {
   for (const cut of all) await step(`encode-${cut}`, () => { const r = encodeCut(path.join(run, cut), cut); files[cut] = r.file; durations[cut] = +r.probe.duration.toFixed(2); loud[cut] = { mix: loud[cut], mp4: r.loud }; if (!o.keep) fs.rmSync(path.join(run, cut, 'video.mp4'), { force: true }); });
   for (const cut of all) await step(`sheet-${cut}`, async () => { const r = await buildSheet(path.join(run, cut), cut, { noBuild: true }); files[cut + '-sheet'] = r.file; });
   const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T };
+  // a founder-decided window for this topic (topic.json windows) goes on the record with the run
+  const wn = windowsFor(sceneDir(slug)).notes; if (Object.keys(wn).length) meta.windows = wn;
   writeJSON(path.join(run, 'run.json'), meta);
   const post = await step('post', () => writePost(run));
   post.problems.forEach(p => log('[make] ! post: ' + p));
