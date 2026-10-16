@@ -275,6 +275,10 @@ minimum, the caption's reading time, and the voice + a tail pad); `tools/voice-l
    If the voice step stops with "the clip and its manifest disagree" (a clip replaced by hand, or a merge of voice/
    folders resolved by hand): listen to that clip, then `node tools/voice.mjs remeasure <slug> --lang hi` records the
    clips as they are, or delete the clip to make it again (one call).
+   If `voice-tails` or `voice-heads` fails on a real clip (QA names the beat and sentence): listen to it. A take that
+   ends or starts on speech may have lost a sound; delete its `<hash>.opus` (the `hash` in `<cut>/voice.json` or
+   `manifest.json`) and make again: only that sentence is called (about ₹0.15), the new take is a different take
+   (listen to it too), and the cut re-times from it.
 6. **Commit** `topics/<slug>/glossary.json` and `topics/<slug>/voice/hi/` (clips included) on the day's branch, so a
    re-render from a fresh clone (step 0 restores them) makes 0 Sarvam calls. A narrated run is not a ledger day.
 7. **Machine time**: a Hindi short with its X trim (a Hindi short runs over 2:20 at the measured speaking rate) took
