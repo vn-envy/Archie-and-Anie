@@ -235,8 +235,9 @@ const beats: Record<string, BeatDef> = {
       const q = scr(ic, W.sigAt(f));
       over += K.packet(q[0], q[1], sigD(), 7);
       // the sum: 16:9 rides right of the packet (under it, it sat on the oscillator's and the output filter's leaders);
-      // 9:16 has no room beside it, so it sits over the bubble, left of the caption's leader (QA leader-crosses-text)
-      over += K.FR.vertical ? K.qtyItem(b, 'ghz', t, B.c[0] - 18, B.c[1] - B.r - 60, 'end') : K.qtyItem(b, 'ghz', t, q[0] + 60, q[1] + 22, 'start');
+      // 9:16 has no room beside it, so it sits over the bubble, left of the caption's leader and just under the caption,
+      // above the zoom cone's upper line (QA leader-crosses-text holds the cone to the leaders' rule)
+      over += K.FR.vertical ? K.qtyItem(b, 'ghz', t, K.FR.safe.x0 + 6, B.c[1] - B.r - 98, 'start') : K.qtyItem(b, 'ghz', t, q[0] + 60, q[1] + 22, 'start');
       const satTop = scr(c, W.L([0, 0, W.SH + 1]));
       return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(satTop, 'up', { gap: 70 }), capV([B.c[0], B.c[1] - B.r], 'top')) } as any;
     },
@@ -258,7 +259,8 @@ const beats: Record<string, BeatDef> = {
         + sunRays(c, rays, t) + current(c, t, cur * (1 - .65 * leave), true) + satBubble(b, t, c, cc => satL2(cc, t, st, accent('power'), { rxIn: REST, current: cur }), -99, leave, accent('power'));
       const pw = scr(c, W.L([0, W.SB + 9.5, 7.6])), pt2 = scr(ic, W.L([0, 2.2, 1.25])), B = BUB();
       let over = K.label(b, 'wing', t, pw, [pw[0] - 40, pw[1] - 90], 'end');
-      over += K.label(b, 'twt', t, pt2, A([B.c[0] - 150, B.c[1] + B.r - 40], [B.c[0] - 120, B.c[1] + B.r + 20]), 'end');
+      // 16:9: the tube's plate under the zoom cone's lower line, not across it
+      over += K.label(b, 'twt', t, pt2, A([B.c[0] - 150, B.c[1] + B.r + 30], [B.c[0] - 120, B.c[1] + B.r + 20]), 'end');
       const f = lerp(W.SIGP.TWTA, W.SIGP.TWTB, K.EASE(frac(t, b.at('twt'), 1.4))), q = scr(ic, W.sigAt(f)), boost = frac(t, b.at('w150') - .6, .6);
       if (leave < .2) { over += K.packet(q[0], q[1], sigD(), lerp(7, 11, boost), 1); // the power rides beside the packet, clear of the tube's leader: 16:9 right of it, 9:16 high above it
       over += K.FR.vertical ? K.qtyItem(b, 'w150', t, q[0], q[1] - 100, 'middle') : K.qtyItem(b, 'w150', t, q[0] + 30, q[1], 'start'); }

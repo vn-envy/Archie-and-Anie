@@ -70,7 +70,10 @@ number makes viewers look for episodes that do not exist.
   fill) pass `on:` and the kit picks a role colour that keeps 3:1 (`K.markOn(role, on)`); for your own drawings call
   `K.mark(kind, colour, op, on)`.
 - **Scale jumps** (`kit/src/bubble.ts`): `bubble({src, r1, c, r2, acc, chip, chipOp, chipId, inner})` for a magnifier;
-  dives and surfaces are declared on a beat (`enter`, below) and the kit draws them.
+  dives and surfaces are declared on a beat (`enter`, below) and the kit draws them. The bubble's zoom cone (the source
+  circle and its two tangents) registers as a leader (`cone:<chip id>`), so QA fails it through any label, plate or chip
+  (the caption and the payload are drawn above every layer; the cone may pass behind them): keep plates off the cone. With `cone: 'apart'` the bubble leaves the cone out and the scene draws `bubbleCone(same args)` in its
+  `over` layer before its plates, so a cone never strikes through a text even where it passes near one.
 
 ## A beat (the reusable building block)
 
@@ -160,8 +163,9 @@ Each cut has a pace profile; the long cut is the slower one (the founder's reque
 - the camera moves (eased in-out) and settles before any text appears; the micro push starts only after the
   beat's last caption-phase text and ends before the reading does; under the title card the world drifts in slowly;
 - a beat starts only after the previous caption, its hand-off and a breath are over;
-- one new thing at a time: a label, plate or note never arrives while the beat's declared action runs, or in the second
-  before it starts (`K.action`); read first, then watch;
+- one new thing at a time: a label, plate, note, claim chip or tag never arrives while the beat's declared action runs,
+  or in the second before it starts (`K.action`; reveal-phase items, which come before the caption, are exempt): read
+  first, then watch;
 - QA checks the long cut against the short: seconds per caption character at least 1.15x (`long-slower`).
 
 ## Text, sizes and safe areas (`kit/src/frame.ts`)

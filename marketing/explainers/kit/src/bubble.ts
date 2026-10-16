@@ -2,7 +2,7 @@
  * world about a source circle on the hero, drawn in free sky, joined by its two external tangents (grammar 6.1).
  * A dive grows a bubble to cover the frame while the camera eases to the inner level; a surface is its reverse. */
 import { clamp, inOut, seg, lerp } from './ease';
-import { f1, path, uid } from './svg';
+import { f1, path, uid, regLeader } from './svg';
 import { FR } from './frame';
 import { page, mixHex } from './palette';
 import { chip } from './labels';
@@ -12,17 +12,34 @@ export function tangents(c1: number[], ra: number, c2: number[], rb: number) {
   const dx = c2[0] - c1[0], dy = c2[1] - c1[1], d = Math.hypot(dx, dy), base = Math.atan2(dy, dx), a = Math.acos(clamp((ra - rb) / (d || 1), -1, 1));
   return [1, -1].map(sg => { const t = base + sg * a; return [[c1[0] + ra * Math.cos(t), c1[1] + ra * Math.sin(t)], [c2[0] + rb * Math.cos(t), c2[1] + rb * Math.sin(t)], t] as [number[], number[], number]; });
 }
-export type Bubble = { src: number[]; r1: number; c: number[]; r2: number; acc: string; chip?: string; chipA?: number; chipOp?: number; chipId?: string; inner: () => string; noTangents?: boolean };
+/** cone: 'apart' leaves the source circle and the tangents out of bubble(): the scene draws them with bubbleCone() in a
+ *  layer UNDER its plates and labels, so a zoom line never strikes through a text (QA checks the lines either way) */
+export type Bubble = { src: number[]; r1: number; c: number[]; r2: number; acc: string; chip?: string; chipA?: number; chipOp?: number; chipId?: string; inner: () => string; noTangents?: boolean; cone?: 'apart' };
+const bubbleK = (tl: number, leaving: number) => ({
+  s1: inOut(seg(tl, 0, .3)) * (1 - inOut(seg(leaving, .7, 1))), s2: inOut(seg(tl, .2, .5)) * (1 - inOut(seg(leaving, .5, .8))),
+  s3: inOut(seg(tl, .35, .85)) * (1 - inOut(seg(leaving, .2, .6))), s4: seg(tl, .6, .9) * (1 - seg(leaving, 0, .35)),
+});
+/** the bubble's source circle and its two tangents (the zoom cone). Each tangent registers as a leader ('cone:' + the
+ *  bubble's chip id), so QA's leader-crosses-text check keeps every label, plate and chip off the cone (the caption and
+ *  the hand-off payload are drawn above every layer, so a cone may pass behind their plates) */
+export function bubbleCone(b: Bubble, tl: number, leaving = 0) {
+  const { s1, s2, s3 } = bubbleK(tl, leaving);
+  if ((s1 <= 0 && s3 <= 0) || b.r1 <= 0) return '';
+  const acc = b.acc, sw = f1(1.2 * FR.TS);
+  let out = `<circle cx="${f1(b.src[0])}" cy="${f1(b.src[1])}" r="${f1(b.r1)}" fill="none" stroke="${acc}" stroke-width="${sw}" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${(1 - s1).toFixed(4)}" transform="rotate(-90 ${f1(b.src[0])} ${f1(b.src[1])})"/>`;
+  if (!b.noTangents) tangents(b.src, b.r1, b.c, b.r2).forEach(([p, q]) => {
+    const e = [p[0] + (q[0] - p[0]) * s2, p[1] + (q[1] - p[1]) * s2];
+    if (s2 > 0) { out += `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(e[0])} ${f1(e[1])}" stroke="${acc}" stroke-opacity=".55" stroke-width="${sw}" fill="none"/>`; regLeader('cone:' + (b.chipId || 'bubble'), p, e, s2); }
+  });
+  return out;
+}
 /** draw-on: source circle 0-.3 s, tangents .2-.5, rim traced from the tangent points .35-.85, content .6-.9; leaving 0..1 reverses */
 export function bubble(b: Bubble, tl: number, leaving = 0) {
-  const s1 = inOut(seg(tl, 0, .3)) * (1 - inOut(seg(leaving, .7, 1))), s2 = inOut(seg(tl, .2, .5)) * (1 - inOut(seg(leaving, .5, .8)));
-  const s3 = inOut(seg(tl, .35, .85)) * (1 - inOut(seg(leaving, .2, .6))), s4 = seg(tl, .6, .9) * (1 - seg(leaving, 0, .35));
+  const { s1, s3, s4 } = bubbleK(tl, leaving);
   if (s1 <= 0 && s3 <= 0) return '';
-  const acc = b.acc, id = uid('bb'), PG = page(), sw = f1(1.2 * FR.TS);
-  let out = '';
+  const acc = b.acc, id = uid('bb'), PG = page();
+  let out = b.cone === 'apart' ? '' : bubbleCone(b, tl, leaving);
   const tg = tangents(b.src, b.r1, b.c, b.r2);
-  if (b.r1 > 0) out += `<circle cx="${f1(b.src[0])}" cy="${f1(b.src[1])}" r="${f1(b.r1)}" fill="none" stroke="${acc}" stroke-width="${sw}" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="${(1 - s1).toFixed(4)}" transform="rotate(-90 ${f1(b.src[0])} ${f1(b.src[1])})"/>`;
-  if (b.r1 > 0 && !b.noTangents) tg.forEach(([p, q]) => { const e = [p[0] + (q[0] - p[0]) * s2, p[1] + (q[1] - p[1]) * s2]; if (s2 > 0) out += `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(e[0])} ${f1(e[1])}" stroke="${acc}" stroke-opacity=".55" stroke-width="${sw}" fill="none"/>`; });
   if (s3 > 0 || s4 > 0) {
     out += `<clipPath id="${id}"><circle cx="${f1(b.c[0])}" cy="${f1(b.c[1])}" r="${f1(b.r2)}"/></clipPath>`;
     out += `<circle cx="${f1(b.c[0])}" cy="${f1(b.c[1])}" r="${f1(b.r2)}" fill="${PG.surface}" opacity="${Math.max(s3, s4).toFixed(3)}"/>`;
