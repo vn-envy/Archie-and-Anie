@@ -3,17 +3,19 @@
 One world (a ground station and five houses on a land tile at Atlanta, a geostationary satellite at 105° W, Earth to
 scale with its geostationary ring), two cuts:
 
-- **Long cut** (`long.ts`, 16:9, about 4:53): eight chapters with chapter cards, 14 story beats, a recap of six lines,
-  the final hold and the end card.
-- **Short cut** (`short.ts`, 9:16, about 2:10): the eight key beats with their shorter captions, no chapter cards. It is
-  under X's 2:20, so one file serves every vertical channel. Its X trim (`xDrop: ['shift']`) exists only as a fallback.
+- **Long cut** (`long.ts`, 16:9, about 5:10): the SLOWER cut. Seven chapters with chapter cards, 11 story beats, a recap
+  of three lines that reopens each part (the station, the satellite, the rooftops), the final hold and the end card.
+- **Short cut** (`short.ts`, 9:16, about 2:28): the nine key beats with their shorter captions, no chapter cards. It is
+  over X's 2:20, so its X trim (`xDrop: ['shift']`, about 2:12) is made for X.
 
-The kit times every beat from its words (`kit/src/pacing.ts`): each caption and label stays up for at least 2.5 s +
-0.3 s per word, at no more than 12 characters a second, and no two texts appear within 0.6 s of each other. The camera
-is at rest whenever a text appears. `node tools/timeline.mjs satellite-comms` prints the computed times.
+The kit times every beat from its words with each cut's pace profile (`kit/src/pacing.ts`): the long cut holds each
+caption, after it is typed, for 3.0 s + 0.35 s per word at no more than 10 characters a second (the short: 2.5 s +
+0.3 s/word, 12 characters a second), counts every label in the beat's reading load, brings labels in one at a time
+after the caption is typed, and eases every big camera move and dive over at least 2.5 s (short 1.6 s). The camera is
+at rest whenever a text appears. `node tools/timeline.mjs satellite-comms` prints the computed times.
 
-This example was first a 60 s, nine-beat film. The long cut keeps those nine ideas and adds five beats (`why`, `ring`,
-`spread`, `edge`, `focus` split from `aim`), each built only from the sources below.
+This example was first a 60 s, nine-beat film. The long cut keeps those ideas and adds `why` and `edge`; the library
+also holds `ring`, `spread` and `focus` (rows below, marked library), which did not fit a slower 5 minutes.
 
 ## The world (one consistent system in every beat)
 
@@ -55,14 +57,14 @@ Each row is one beat. Numbers on screen ride on mono plates; the caption says wh
 | Beat | Caption | On screen | Sources |
 |---|---|---|---|
 | `orbit` | At 35 786 km above the equator it circles once a day, as fast as Earth turns, so it seems to stand still. | L0: the satellite over its pin through a sidereal-day time-lapse (8 steps of 45°); dimension `35 786 km`; chip `TIME-LAPSE · 23 h 56 min` | [S1] [S2] [S7] |
-| `ring` | Every geostationary satellite shares this one ring above the equator, each parked in its own slot. | the ring with other satellites in their slots; ours lit, `OURS: 105° W` | [S7] ("must all occupy a single ring above the equator"; "a limited number of orbital slots") |
+| `ring` (library) | Every geostationary satellite shares this one ring above the equator, each parked in its own slot. | the ring with other satellites in their slots; ours lit, `OURS: 105° W` | [S7] ("must all occupy a single ring above the equator"; "a limited number of orbital slots") |
 
 ### 3 · The uplink
 
 | Beat | Caption | On screen | Sources |
 |---|---|---|---|
 | `uplink` | A big dish squeezes the signal into a narrow beam, so most of its power reaches the satellite. | dive to L1 at Atlanta: the 9 m dish lit, the beam column; `beam 0.17°`; hand-off `UPLINK · 14.0 GHz` rides up | [S8] (beam width 70 λ / D), derived |
-| `spread` | Even a beam this narrow spreads out. By the time it reaches orbit it is about 100 km wide. | the column widens to the satellite end across the break; `~100 km wide here`; NOT TO SCALE | derived from [S8] and [S4] |
+| `spread` (library) | Even a beam this narrow spreads out. By the time it reaches orbit it is about 100 km wide. | the column widens to the satellite end across the break; `~100 km wide here`; NOT TO SCALE | derived from [S8] and [S4] |
 
 ### 4 · Inside the satellite
 
@@ -72,42 +74,41 @@ Each row is one beat. Numbers on screen ride on mono plates; the caption says wh
 | `shift` | It shifts the signal to a new frequency, so its loud output cannot drown out the faint input. | `MIXER`, `OSCILLATOR` (pulsing), `14.0 − 2.3 = 11.7 GHz`, `OUTPUT FILTER` | [S3] [S5] [S6] |
 | `power` | Sunlight on the solar wings makes electricity, which powers the final amplifier: a travelling-wave tube. | `SOLAR WING`, sunlight, then current to `TRAVELLING-WAVE TUBE`; `~150 W · 11.7 GHz`; hand-off `DOWNLINK · 11.7 GHz` | [S6] [S10] |
 
-### 5 · The footprint
+### 5 · Down to you
 
 | Beat | Caption | On screen | Sources |
 |---|---|---|---|
-| `footprint` | The downlink spreads over a whole country. Every dish inside this footprint can pick it up. | surface to L0: the downlink beam and three footprint contours on the globe; receivers light in order of distance; NOT TO SCALE | [S11] (footprint maps); contour radii 900 / 1 600 / 2 300 km are a schematic country-sized beam |
-| `edge` | The signal is weaker toward the edge of the footprint, so dishes there need to be bigger. | `50 dBW · 50 cm dish` at the centre, `44 dBW · 1.1 m dish` at the edge | [S11] |
-
-### 6 · The rooftop dish
-
-| Beat | Caption | On screen | Sources |
-|---|---|---|---|
+| `footprint` | The downlink spreads over a whole country. Every dish inside this footprint can pick it up. | surface to L0: the downlink beam and three footprint contours on the globe, solid in the signal colour that keeps 3:1 on the planet in every palette, with a tint that is strongest at the centre; receivers light in order of distance; NOT TO SCALE | [S11] (footprint maps); contour radii 900 / 1 600 / 2 300 km are a schematic country-sized beam |
+| `edge` | The signal is weaker toward the edge of the footprint, so dishes there need to be bigger. | the camera eases in on the footprint; a small ring marks the centre (`50 dBW · 50 cm dish`), a bigger one the outer contour's east point, where Boston sits (`44 dBW · 1.1 m dish`) | [S11] |
 | `aim` | Every dish aims at the same still point in the sky, so none of them ever has to move. | dive to the rooftops: parallel aim lines from every dish; N arrow; `az 214° · el 45°` | [S7] ("eliminates the need for ground stations to have movable antennas"); [S4] (look angles) |
-| `focus` | Its curve gathers the faint signal and reflects it into the receiver at its focus, the LNB. | cutting line A–A, then `SECTION A–A · SIDE VIEW`: parallel rays reflect into the focus; `LNB`; `22°` | [S8] (parabola focus); [S12] (offset angle) |
+| `focus` (library) | Its curve gathers the faint signal and reflects it into the receiver at its focus, the LNB. | cutting line A–A, then `SECTION A–A · SIDE VIEW`: parallel rays reflect into the focus; `LNB`; `22°` | [S8] (parabola focus); [S12] (offset angle) |
 
-### 7 · The delay
+### 6 · The delay
 
 | Beat | Caption | On screen | Sources |
 |---|---|---|---|
 | `delay` | Even at the speed of light, the trip up and back down takes about a quarter of a second. | the packet rides up and down with a counter, `SLOWED ×10`, `250 ms`; scale break `~37 400 km` | [S9] (c = 299 792 km/s), [S4] (slant range), derived; [S7] |
 
-### 8 · Recap
+### 7 · Recap
 
-| Beat | Caption | Lit | Sources |
+Three lines, each reopening its part with a slow camera move (the recap is not a static shot):
+
+| Beat | Caption | Reopens | Sources |
 |---|---|---|---|
-| `r-up` | The big dish beams the signal up. | uplink | as `uplink` |
-| `r-orbit` | The satellite seems to hang still, 35 786 km up. | satellite | as `orbit` |
-| `r-chain` | On board, it is filtered, shifted and amplified. | satellite | as chapter 4 |
-| `r-down` | Then it is sent back down over a whole country. | downlink | as `footprint` |
-| `r-dish` | Each home dish focuses it into its receiver. | hero dish | as `focus` |
-| `r-delay` | The round trip takes about a quarter of a second. | both beams | as `delay` |
+| `r-up` | A big dish beams the signal up to a satellite 35 786 km high. | the station, uplink live | as `uplink`, `orbit` |
+| `r-chain` | On board it is filtered, shifted to a new frequency and amplified. | the satellite, lit | as chapter 4 |
+| `r-down` | Then it comes back down, and every dish in the footprint can pick it up. | the rooftops, downlink live, the hero dish lit | as `footprint` |
+
+(Library recap lines not in this cut: `r-orbit`, `r-dish`, `r-delay`.)
 
 Then the final hold (everything at rest strength, no text) and the end card: **Archie & Anie**, *Coming soon*.
 
 ## Short cut
 
-Six chapter labels (no cards), eight story beats in this order, with their `short` captions where they differ:
+Six chapter labels (no cards), nine story beats in this order, with their `short` captions where they differ. The hook:
+the headline from 0.25 s over the tile at full strength, gliding into the header at about 2.5 s; the first caption lands
+at about 4 s. In the footprint beat the satellite stays just off the frame's bottom-left (under the platform UI it
+would be hidden) and its downlink comes in from the corner:
 
 | Chapter | Beat | Caption in the short cut |
 |---|---|---|

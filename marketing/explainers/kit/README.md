@@ -4,8 +4,8 @@ One engine for every Archie & Anie isometric explainer. A **topic** is ONE world
 
 | Cut | File | Frame | Length | For |
 |---|---|---|---|---|
-| long | `long.ts` | 16:9, 1920×1080 | 4:40-5:20 (QA window) | YouTube: slower and deeper, with chapter cards, YouTube chapters and a recap |
-| short | `short.ts` | 9:16, 1080×1920 | 2:00-3:00 (aim 2:00-2:50; 2:00-2:20 fits X too) | Shorts, Reels, TikTok, X, LinkedIn: a tighter story of the same world |
+| long | `long.ts` | 16:9, 1920×1080 | 4:40-5:20 | YouTube: SLOWER and deeper (pace profile `long`), with chapter cards, YouTube chapters and a recap that reopens each part |
+| short | `short.ts` | 9:16, 1080×1920 | 2:00-2:50 (2:00-2:20 fits X too) | Shorts, Reels, TikTok, X, LinkedIn: a tighter story of the same world (profile `short`) |
 | x | (derived) | 9:16 | ≤ 2:20 | X without Premium: the short cut minus its `xDrop` beats, made only when the short is over 2:20 |
 
 Read this file, then the two examples (`examples/wind-turbine/`, `examples/satellite-comms/`), then `DAILY.md`.
@@ -56,7 +56,10 @@ export default world;
 - **Phenomena** (`kit/src/phen.ts`), one drawing per invisible thing: `stream` (air/fluid comets), `arcArrow`
   (rotation sense), `current` (dashed, source → load), `conductor`, `fieldLoop`, `waveArcs` + `cone` (directed radio
   beam), `rings` (broadcast), `rays` (light), `heat`, `particles`, `force`, `pulse`, and `moving(kind, cam, pts)` to
-  declare a moving region (QA keeps captions off it).
+  declare a moving region (QA keeps captions off it). Each live drawing registers a **mark** with the colour it is
+  drawn on (`on:`, default the page); QA wants 3:1 in every palette (WCAG 1.4.11). Over a body (a planet, a cable's
+  fill) pass `on:` and the kit picks a role colour that keeps 3:1 (`K.markOn(role, on)`); for your own drawings call
+  `K.mark(kind, colour, op, on)`.
 - **Scale jumps** (`kit/src/bubble.ts`): `bubble({src, r1, c, r2, acc, chip, chipOp, chipId, inner})` for a magnifier;
   dives and surfaces are declared on a beat (`enter`, below) and the kit draws them.
 
@@ -90,41 +93,58 @@ from `view.cap`: in 16:9 `{anchor, side: 'right' | 'left' | 'up' | 'down', gap |
 drawing calls: use `K.FR.vertical ? draw1() : draw2()` for those). The hand-off payload is drawn by the kit on
 `view.pay.pts` (screen points).
 
-Items: `phase: 'reveal'` items come before the caption (from the beat's settle), others after the caption's words
-(`at` seconds after them, default 1.4 s + 0.9 s per item). `until: 'read'` (default) fades with the caption,
+Items: `phase: 'reveal'` items come before the caption (from the beat's settle, as the phenomenon draws), others after
+the caption: never before it is fully typed + `itemDelay` (1 s), one at a time (`itemGap`: 1.5 s long, 1.2 s short);
+`at` is only an earliest offset from the caption's words. Every label's characters count toward the beat's reading
+load, so a beat with many labels is held longer: keep two or three. `until: 'read'` (default) fades with the caption,
 `'beat'` stays to the beat's end, `'keep'` carries on into the next beat that lists the same id (one continuous item).
 
 ## The cuts (`long.ts`, `short.ts`)
 
 ```ts
-const long: K.CutSpec = { name: 'long', aspect: '16x9', target: [285, 320],
+const long: K.CutSpec = { name: 'long', aspect: '16x9',
   chapters: [{ title: 'The wind', beats: ['air', 'cube'] }, ..., { title: 'Recap', beats: ['r-wind', ...] }] };
-const short: K.CutSpec = { name: 'short', aspect: '9x16', shortText: true, target: [120, 170],
+const short: K.CutSpec = { name: 'short', aspect: '9x16', shortText: true,
   chapters: [{ title: 'Wind in', beats: ['site', 'air'] }, ...], xDrop: ['shaft'] };
 ```
 
 A beat reference can override per cut: `{ id: 'lift', text: '...', extra: 1, hand: false, items: ['lift'], push: 0 }`.
-The long cut gets chapter cards (one item each: number + title) and its first chapter starts at 0:00 (YouTube). If a
-cut comes out under its `target`, the kit adds breathing room (≤ 2 s a beat); over it, `tools/timeline.mjs` warns.
+The long cut gets chapter cards (one item each: number + title) and its first chapter starts at 0:00 (YouTube). The
+windows are the house windows, stated once (`kit/src/pacing.ts` `WINDOWS`, the same numbers in `tools/lib.mjs`):
+long 280-320 s, short 120-170 s, X trim <= 140 s. Under its window the kit adds breathing room (<= 2 s a beat); over
+it, QA fails: drop a beat or tighten the words, never speed up. Recap beats should each reopen their part (their own
+`shot`, a dive into the part's level): a static recap of a wide shot is padding.
 
 ## Pacing: enforced, not left to taste (`kit/src/pacing.ts`, `kit/src/timeline.ts`)
 
-- every text item stays up at least `readTime = max(2.5 s + 0.3 s/word, chars / 12)`;
+Each cut has a pace profile; the long cut is the slower one (the founder's request):
+
+| | long (16:9) | short (9:16) |
+|---|---|---|
+| reading, counted from fully shown | 3.0 s + 0.35 s/word, <= 10 chars/s | 2.5 s + 0.3 s/word, <= 12 chars/s |
+| caption typing | done within 1.8 s | done within 1.4 s |
+| labels after the caption | >= 1 s after it is typed, 1.5 s apart | >= 1 s after it is typed, 1.2 s apart |
+| camera | glide 2.0 s, dive 2.5 s; any scale change over 1.5x >= 2.5 s; a far glide <= 1 000 px/s on average (up to 3.2 s); settle 0.6 s | glide 1.2 s, dive 1.6 s; over 2x >= 1.6 s; <= 1 500 px/s (up to 2 s); settle 0.35 s |
+| breath after a reveal / after a caption | 1.2 s / 1.0 s | 0.6 s / 0.5 s |
+| the title | its full reading time, then it glides into the header | 2.2 s (the hook), then the header; the world at full strength from 1 s, the first caption by about 4 s |
+
+- a caption is held for typing + `readTime(text)`; a label for `readTime(label)` from its appearance; a beat's whole
+  reading load (caption, labels, chips, chapter label: characters / time from its first text to the end of its
+  reading hold) is at most maxCps;
 - no two texts appear within 0.6 s (the scheduler keeps 0.7 s);
-- the camera moves (eased in-out) and settles 0.35 s before any text appears; the micro push starts only after the
-  beat's last caption-phase text and ends before the reading does; under the title card the world drifts in slowly
-  (still when the title appears, at rest before it glides into the header), so the opening is never a frozen frame;
-- a reveal gets a 0.6 s breath before the caption; a beat starts only after the previous caption, its hand-off and a
-  breath are over;
-- the caption types in fast (done within 1.4 s) so the reader, not the caret, sets the pace.
+- the camera moves (eased in-out) and settles before any text appears; the micro push starts only after the
+  beat's last caption-phase text and ends before the reading does; under the title card the world drifts in slowly;
+- a beat starts only after the previous caption, its hand-off and a breath are over;
+- QA checks the long cut against the short: seconds per caption character at least 1.15x (`long-slower`).
 
 ## Text, sizes and safe areas (`kit/src/frame.ts`)
 
 | | 16:9 | 9:16 |
 |---|---|---|
 | text-safe area | x 96-1824, y 54-950 (5 % margin; bottom 12 % clear for YouTube's captions and controls) | x 54-950, y 231-1497 (top 12 %, bottom 22 %, right 12 % are platform UI) |
-| caption body | 28 px Inter | 40 px Inter |
-| minimum text | 18 px | 26 px |
+| caption body | 34 px Inter (a 710 px plate: leave it room) | 40 px Inter |
+| labels / tags, notes | 29 px / 24-26 px | 34 px / 26 px |
+| minimum text | 22 px | 26 px |
 
 The header (chapter label, the question, the progress line) sits on a soft scrim of the page colour, so geometry may
 rise under it and fade; keep subjects, labels and captions in the world region below it (`FR.world`).
@@ -137,11 +157,17 @@ outside the subset.
 
 `kit/sound/story-synth.ts` is the product's synthesized story sound (a verbatim copy, `SOUND_SOURCE=synth`): cues from
 the timeline (arrive, a tick per typed word, depart / land for hand-offs, complete on the hold). `kit/sound/bed.ts` is
-the kit's own music bed: a chord progression and texture per section, ducked under the cues. No samples, never the
-Envato sprite, never downloaded music. `tools/mix.mjs` normalises to -14 LUFS.
+the kit's own music bed: a chord progression, level and texture per chapter, a soft decaying bass note on chord
+changes only (82-165 Hz, never a held sub-bass sine), a 75 Hz high-pass, and rests (pads out, plucks only) under
+chapter cards and in one beat of most chapters; ducked under the cues. No samples, never the Envato sprite, never
+downloaded music. `tools/mix.mjs` normalises to -14 LUFS and measures the balance; QA fails a bed with more than 35 %
+of its energy at 20-120 Hz or an RMS range (p5-p95) under 6 dB.
 
 ## Tools
 
-`tools/timeline.mjs` (times without rendering), `tools/stills.mjs` (PNG stills: `--times`, `--beats`, `--every`),
-`tools/qa.mjs --static <slug>` (pacing + layout QA), `tools/make.mjs` (everything), `tools/selftest.mjs`. See
-`DAILY.md` for the full day.
+`tools/sync.mjs` (step 0: the ledger and topics of earlier days from every branch), `tools/timeline.mjs` (times
+without rendering), `tools/stills.mjs` (PNG stills: `--times`, `--beats`, `--every` with `--from` / `--to` in seconds
+or m:ss), `tools/qa.mjs --static <slug>` (pacing + layout QA of both cuts and long-slower-than-short),
+`tools/rules.mjs` (the topic paperwork: sources, trend, post copy, kit-only imports), `tools/make.mjs` (everything),
+`tools/post.mjs` (the copy; `--check` checks a hand-edited post.md as written), `tools/encode.mjs --shrink` (a smaller
+copy of a delivered MP4), `tools/selftest.mjs`. See `DAILY.md` for the full day.

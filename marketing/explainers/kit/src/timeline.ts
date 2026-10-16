@@ -1,24 +1,28 @@
 /* The timeline: one world, two cuts. A topic's world.ts holds a LIBRARY of beats (reusable building blocks: a shot, a
  * caption, a live phenomenon, its labels and its hand-off). long.ts and short.ts are CUTS: an ordered list of chapters,
  * each a list of beat ids, plus a few cut-wide settings. The kit turns a cut into absolute times, and it does so from
- * the pacing rules (pacing.ts), so no beat can be shorter than its words need:
+ * the cut's pace profile (pacing.ts: the long cut is the slower one), so no beat can be shorter than its words need:
  *
  *   a ......... the beat starts (the previous beat, its hand-off and its breath are over)
- *   moveEnd ... the camera has glided (or dived / surfaced) to this beat's shot          [cut.move, cut.dive]
- *   settleEnd . + 0.35 s at rest: the live phenomenon may start; text may now appear
- *   revealEnd . a reveal (bubble, cut, explode) has run, plus a 0.6 s breath             [def.reveal]
- *   textAt .... the caption's words appear (its plate drew on for 0.9 s before)          [>= 0.7 s after any text]
- *   items ..... labels / chips appear one at a time, >= 0.7 s apart                      [def.items]
- *   readEnd ... the caption (and every label) has been up for its reading time           [readTime(), + extra]
- *   capOut .... the caption has undrawn (0.5 s)
+ *   moveEnd ... the camera has glided (or dived / surfaced) to this beat's shot   [P.move / P.dive; >= P.bigMove when
+ *               the scale changes by more than P.bigScale]
+ *   settleEnd . + P.settle at rest: the live phenomenon may start; text may now appear
+ *   revealEnd . a reveal (bubble, cut, explode) has run, plus a breath (P.breath)   [def.reveal]; reveal-phase labels
+ *               come in this stretch, P.itemGap apart, as the phenomenon draws
+ *   textAt .... the caption's words appear (its plate drew on for P.capDraw before)  [>= schedGap after any text]
+ *   typedAt ... the last letter is typed (within P.typeSecs)
+ *   items ..... labels / chips: no earlier than typedAt + P.itemDelay, one at a time, P.itemGap apart
+ *   readEnd ... reading is over: the caption's readTime() counted from typedAt; every label's from its appearance; and
+ *               the beat's reading load (all its characters / time since its first text) at most P.maxCps
+ *   capOut .... the caption has undrawn (P.capLeave)
  *   handA ..... the hand-off quantity appears and rides its real path to the next subject [def.hand]
- *   b ......... the beat ends: the next one may start
+ *   b ......... the beat ends (+ P.breathAfter when there is no hand-off): the next one may start
  *
  * Every text appearance in the cut (title, chapter label, chapter cards, captions, items, payloads, end card) goes
- * through one scheduler that keeps 0.7 s between appearances. The scene asks its Clock for these times (b.textAt,
- * b.at('label')) and keys its animation to them. */
+ * through one scheduler that keeps P.schedGap between appearances. The scene asks its Clock for these times
+ * (b.textAt, b.at('label')) and keys its animation to them. */
 import { Aspect, FR } from './frame';
-import { PACE, readTime, typeDur } from './pacing';
+import { PACE, Pace, setPace, readTime, typeDur, charsOf, payTypeK } from './pacing';
 import { Role } from './palette';
 import { Cam, camLerp, camPush, scr } from './cam';
 import { V3 } from './iso';
@@ -32,7 +36,8 @@ export type ItemDef = {
   text: string;
   /** 'reveal': before the caption (scheduled from the beat's settle); 'caption' (default): after the caption's words */
   phase?: 'reveal' | 'caption';
-  /** earliest offset from its phase anchor, s (reveal: settleEnd; caption: textAt). Default 1.4 s + 0.9 s per item */
+  /** earliest offset from its phase anchor, s (reveal: settleEnd, default .6; caption: textAt, default 0). A caption-phase
+   *  item never comes before typedAt + P.itemDelay, nor within P.itemGap of the beat's previous item */
   at?: number;
   /** 'read' (default): fades with the caption; 'beat': stays to the end of the beat; 'keep': carries on into the
    *  next beat that lists the same id */
@@ -107,7 +112,8 @@ export type CutSpec = {
   end?: number;
   /** camera move / dive seconds, micro push, hand-off travel */
   move?: number; dive?: number; push?: number; handTravel?: number;
-  /** the duration window the cut must land in (s); below the minimum the kit adds breathing room (<= 2 s a beat) */
+  /** deprecated: the window is the house window for the cut name (pacing.ts WINDOWS: long 280-320 s, short 120-170 s,
+   *  x 60-140 s); below it the kit adds breathing room (<= 2 s a beat), over it QA fails */
   target?: [number, number];
   /** the short cut: beats dropped for the X trim (X allows 2:20 to accounts without Premium) */
   xDrop?: string[];
@@ -126,6 +132,10 @@ export class Clock {
   a = 0; moveEnd = 0; settleEnd = 0; revealStart = 0; revealEnd = 0; capIn = 0; textAt = 0; typedAt = 0; readEnd = 0; capOut = 0;
   handA = 0; handLand = 0; handEnd = 0; handOut = 0; travel = 0; b = 0; M = 0;
   hold = false; hand: HandDef | null = null; enter: Enter = 'glide';
+  /** the camera's scale change over this beat's move (max(k1/k2, k2/k1)); 1 for a still camera */
+  kRatio = 1;
+  /** how far the glide carries the frame (px at the frame edge) */
+  camDist = 0;
   items: Record<string, { def: ItemDef; at: number; out: number; carried: boolean }> = {};
   shot!: Cam; from!: Cam; pushAmt = 0; pushA = 0; pushB = 0;
   /** the establishing drift under the title card (first beat only): a slow push-in that ends before the morph */
@@ -189,18 +199,21 @@ export type WorldLike = { slug: string; title: string; number?: string; beats: R
 /** build a cut's timeline. extraEach: breathing room added to every beat (used to reach the cut's target length) */
 export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Timeline {
   const long = cut.aspect === '16x9', cards = cut.chapterCards ?? long;
-  const MOVE = cut.move ?? (long ? 1.6 : 1.2), DIVE = cut.dive ?? (long ? 1.7 : 1.4), PUSH = cut.push ?? (long ? .03 : .02), TRAVEL = cut.handTravel ?? (long ? 1.8 : 1.4);
+  const P: Pace = setPace(long ? 'long' : 'short');
+  const MOVE = cut.move ?? P.move, DIVE = cut.dive ?? P.dive, PUSH = cut.push ?? P.push, TRAVEL = cut.handTravel ?? P.handTravel;
   const events: TextEvent[] = [], warnings: string[] = [];
   let last = -9;
-  const ev = (id: string, kind: string, text: string, earliest: number, beat?: string) => {
-    const at = D(Math.max(earliest, last + PACE.schedGap)); last = at;
-    const e: TextEvent = { id, kind, text, at, until: at + readTime(text), beat }; events.push(e); return e;
+  const ev = (id: string, kind: string, text: string, earliest: number, beat?: string, need?: number) => {
+    const at = D(Math.max(earliest, last + P.schedGap)); last = at;
+    const e: TextEvent = { id, kind, text, at, until: at + (need ?? readTime(text)), beat }; events.push(e); return e;
   };
   // --- title card: the headline (and its eyebrow) is ONE item; it then glides into the header as its question
   const eyebrow = cut.eyebrow ?? (long ? `HOW IT WORKS${world.number ? ' · ' + world.number : ''}` : '');
   const tText = (eyebrow ? eyebrow + ' ' : '') + plainTitle(world.title);
   const tEv = ev('title', 'title', tText, long ? .5 : .25);
-  const morphA = D(tEv.at + readTime(tText)), morphB = D(morphA + .7);
+  // the long cut holds the title card for its reading time; the short cut glides it into the header sooner (the hook:
+  // the world runs at full strength by 1 s and the first caption lands by about 4 s), where it stays on screen
+  const morphA = D(tEv.at + (P.titleHold ?? readTime(tText))), morphB = D(morphA + .7);
   const labelEvents: { at: number; title: string }[] = [];
   // --- beats
   const lib = world.beats, story: Clock[] = [], chapters: Chapter[] = [];
@@ -220,47 +233,67 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
     const camDist = prev ? camDistance(c.from, c.shot) : 0;
     const transit = typeof c.enter !== 'string';
     c.M = first && !transit ? 0 : ref.move ?? def.move ?? (transit ? DIVE : camDist < 2 ? 0 : MOVE);
+    // a big change of scale (a pull-back, a push-in, any dive) is never quick: at least P.bigMove
+    c.kRatio = prev && c.M > 0 ? Math.max(c.from.k / c.shot.k, c.shot.k / c.from.k) : 1;
+    if (c.M > 0 && (transit || c.kRatio > P.bigScale)) c.M = Math.max(c.M, P.bigMove);
+    // and a long glide across the world is never a whip: at most panSpeed px/s on average at the frame edge
+    c.camDist = camDist;
+    if (c.M > 0 && !transit) c.M = Math.max(c.M, Math.min(P.panMax, camDist / P.panSpeed));
+    c.M = D(c.M);
     c.moveEnd = D(c.a + c.M);
-    c.settleEnd = D(c.M > 0 ? c.moveEnd + PACE.settle : c.a);
+    c.settleEnd = D(c.M > 0 ? c.moveEnd + P.settle : c.a);
     if (chapterLabel) labelEvents.push({ at: ev('chapter:' + chapterLabel, 'chapter', chapterLabel, c.settleEnd, c.id).at, title: chapterLabel });
     c.revealStart = c.settleEnd;
     const R = ref.reveal ?? def.reveal ?? 0;
     const allItems = (def.items || []).filter(it => ref.items === false ? false : Array.isArray(ref.items) ? ref.items.includes(it.id) : true);
     // items carried over from the previous beat (until 'keep') are one continuous item: no new appearance
     const carried = (id: string) => !!(prev && prev.items[id] && prev.items[id].def.until === 'keep');
-    let lastReveal = -9;
+    let lastItem = -9, lastReveal = -9;
     allItems.filter(it => it.phase === 'reveal').forEach(it => {
       if (carried(it.id)) { c.items[it.id] = { def: it, at: prev!.items[it.id].at, out: 0, carried: true }; return; }
-      const e = ev(it.id, 'item', it.text, c.revealStart + (it.at ?? .6), c.id); lastReveal = e.at;
+      const e = ev(it.id, 'item', it.text, Math.max(c.revealStart + (it.at ?? .6), lastItem + P.itemGap), c.id); lastReveal = lastItem = e.at;
       c.items[it.id] = { def: it, at: e.at, out: 0, carried: false };
     });
-    c.revealEnd = D(Math.max(R > 0 ? c.revealStart + R + PACE.breath : c.revealStart, lastReveal + .4));
+    c.revealEnd = D(Math.max(R > 0 ? c.revealStart + R + P.breath : c.revealStart, lastReveal + .4));
     if (c.text) {
-      const e = ev('cap:' + c.id, 'caption', c.text, c.revealEnd + PACE.capDraw, c.id);
-      c.textAt = e.at; c.capIn = D(c.textAt - PACE.capDraw); c.typedAt = D(c.textAt + typeDur(c.text));
+      const e = ev('cap:' + c.id, 'caption', c.text, Math.max(c.revealEnd + P.capDraw, lastItem + P.itemGap), c.id, typeDur(c.text) + readTime(c.text));
+      c.textAt = e.at; c.capIn = D(c.textAt - P.capDraw); c.typedAt = D(c.textAt + typeDur(c.text));
     } else { c.textAt = c.capIn = c.typedAt = c.revealEnd; }
-    let readEnd = c.text ? c.textAt + readTime(c.text) + (ref.extra ?? (long ? def.extra ?? 0 : 0)) + extraEach : c.revealEnd + (cut.hold ?? 3);
+    // the caption's reading starts once it is typed
+    let readEnd = c.text ? c.typedAt + readTime(c.text) + (ref.extra ?? (long ? def.extra ?? 0 : 0)) + extraEach : c.revealEnd + (cut.hold ?? P.hold);
     let lastCap = c.textAt;
-    allItems.filter(it => it.phase !== 'reveal').forEach((it, i) => {
+    allItems.filter(it => it.phase !== 'reveal').forEach(it => {
       if (carried(it.id)) { c.items[it.id] = { def: it, at: prev!.items[it.id].at, out: 0, carried: true }; return; }
-      const e = ev(it.id, 'item', it.text, c.textAt + (it.at ?? (1.4 + i * .9)), c.id); lastCap = e.at;
+      // never while the caption is still typing, and one at a time
+      const e = ev(it.id, 'item', it.text, Math.max(c.textAt + (it.at ?? 0), c.typedAt + P.itemDelay, lastItem + P.itemGap), c.id); lastCap = lastItem = e.at;
       c.items[it.id] = { def: it, at: e.at, out: 0, carried: false };
-      if ((it.until || 'read') === 'read') readEnd = Math.max(readEnd, e.at + readTime(it.text) + PACE.fade);
+      if ((it.until || 'read') === 'read') readEnd = Math.max(readEnd, e.at + readTime(it.text) + P.fade);
     });
     // reveal items that fade with the caption also need their reading time
-    Object.values(c.items).forEach(it => { if (!it.carried && (it.def.until || 'read') === 'read') readEnd = Math.max(readEnd, it.at + readTime(it.def.text) + PACE.fade); });
+    Object.values(c.items).forEach(it => { if (!it.carried && (it.def.until || 'read') === 'read') readEnd = Math.max(readEnd, it.at + readTime(it.def.text) + P.fade); });
+    // the beat's reading load: everything it puts up to read (caption, labels, chips, the chapter label), at most
+    // P.maxCps from its first text to the end of the reading hold
+    // (measured with and without the header's chapter label, so the bound holds whichever way it is counted)
+    if (c.text) {
+      const all = events.filter(e => e.beat === c.id && (e.kind === 'caption' || e.kind === 'item' || e.kind === 'chapter'));
+      for (const mine of [all, all.filter(e => e.kind !== 'chapter')]) {
+        const a0 = Math.min(...mine.map(e => e.at)), chars = mine.reduce((n, e) => n + charsOf(e.text), 0);
+        readEnd = Math.max(readEnd, a0 + chars / P.maxCps);
+      }
+    }
     c.readEnd = D(readEnd);
-    c.capOut = D(c.readEnd + (c.text ? PACE.capLeave : 0));
+    c.capOut = D(c.readEnd + (c.text ? P.capLeave : 0));
     const hand = ref.hand === false ? null : ref.hand || def.hand || null;
     c.hand = hand;
     if (hand) {
-      const e = ev('pay:' + c.id, 'payload', hand.text, c.capOut + .15, c.id);
-      c.handA = e.at; c.travel = hand.travel ?? TRAVEL; c.handLand = D(c.handA + c.travel * .92);
-      c.handEnd = D(c.handA + Math.max(readTime(hand.text), c.travel + .8)); c.handOut = D(c.handEnd + PACE.fade);
+      const travel = hand.travel ?? TRAVEL, need = travel * payTypeK + readTime(hand.text);
+      const e = ev('pay:' + c.id, 'payload', hand.text, c.capOut + .15, c.id, Math.max(need, travel + .8));
+      c.handA = e.at; c.travel = travel; c.handLand = D(c.handA + c.travel * .92);
+      c.handEnd = D(c.handA + Math.max(need, c.travel + .8)); c.handOut = D(c.handEnd + P.fade);
       c.b = D(c.handOut + .1);
-    } else { c.handA = c.handLand = c.handEnd = c.handOut = c.capOut; c.b = D(c.capOut + (c.text ? PACE.breathAfter : 0)); }
+    } else { c.handA = c.handLand = c.handEnd = c.handOut = c.capOut; c.b = D(c.capOut + (c.text ? P.breathAfter : 0)); }
     // items that stay to the end of the beat need their reading time too
-    Object.values(c.items).forEach(it => { if (!it.carried && (it.def.until === 'beat' || it.def.until === 'keep')) c.b = D(Math.max(c.b, it.at + readTime(it.def.text) + PACE.fade)); });
+    Object.values(c.items).forEach(it => { if (!it.carried && (it.def.until === 'beat' || it.def.until === 'keep')) c.b = D(Math.max(c.b, it.at + readTime(it.def.text) + P.fade)); });
     // micro push: only after the beat's last caption-phase text has appeared, and over before the reading ends
     const push = ref.push ?? def.push ?? PUSH;
     c.pushA = D(lastCap + .5); c.pushB = c.readEnd;
@@ -276,7 +309,7 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
       // the chapter card: over a still camera; then the header's chapter label changes
       const a = cursor, cardText = `${String(ci + 1).padStart(2, '0')} ${ch.title}`;
       const e = ev('card:' + (ci + 1), 'card', cardText, a + .45);
-      const lab = ev('chapter:' + ch.title, 'chapter', ch.title, e.at + PACE.schedGap);
+      const lab = ev('chapter:' + ch.title, 'chapter', ch.title, e.at + P.schedGap);
       labelEvents.push({ at: lab.at, title: ch.title });
       const out = D(Math.max(e.at + readTime(cardText), lab.at + .3));
       chap.card = { a: D(a), textAt: e.at, out, b: D(out + .45), text: ch.title, n: ci + 1 };
@@ -299,13 +332,13 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
   // (handled above: the first beat schedules it at its settle, which is after the title's morph)
   // --- the final hold: back to the establishing framing, everything running, no caption
   // the opening: the world drifts in slowly under the title card (still when the title appears, at rest before the morph)
-  if (story[0]) story[0].drift = { a: D(tEv.at + .3), b: D(morphA), amt: long ? .03 : .02 };
+  if (story[0]) story[0].drift = { a: D(tEv.at + .3), b: D(morphA), amt: long ? .03 : .015 };
   const holdId = cut.holdId || 'hold', hdef = lib[holdId];
   if (!hdef) throw new Error(`world has no "${holdId}" beat (the captionless final hold)`);
   const hold = new Clock({ ...hdef, text: '' }, holdId, cut, '');
   hold.hold = true; hold.chapter = chapters[chapters.length - 1].title; hold.chapterIdx = chapters.length - 1;
   place(hold, { id: holdId }, null, false);
-  hold.b = D(Math.max(hold.b, hold.settleEnd + (cut.hold ?? 3)));
+  hold.b = D(Math.max(hold.b, hold.settleEnd + (cut.hold ?? P.hold)));
   chapters[chapters.length - 1].end = hold.b;
   const STORY_END = hold.b;
   const endA = STORY_END, nameEv = ev('end:name', 'end', 'Archie & Anie', endA + .55), soonEv = ev('end:soon', 'end', 'Coming soon', nameEv.at + .8);
@@ -333,7 +366,15 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
     const lastIt = k!.items[id]; const end = (lastIt.def.until || 'read') === 'read' ? k!.readEnd + PACE.fade : k!.b;
     let j: Clock | null = c; while (j && j !== k) { j.items[id].out = end; j = j.next; } k!.items[id].out = end;
   }));
-  events.forEach(e => { if (e.kind === 'item') { const c = beats.find(b => b.id === e.beat)!; const it = c.items[e.id]; let end = it.out; e.until = D(end); } });
+  // every event's `until` is when it actually leaves: items at their out-time, captions at the end of their reading
+  // hold, payloads at the end of their trip (QA checks each against its own need)
+  events.forEach(e => {
+    const c = e.beat ? beats.find(b => b.id === e.beat) : null;
+    if (!c) return;
+    if (e.kind === 'item') e.until = D(c.items[e.id].out);
+    else if (e.kind === 'caption') e.until = D(c.readEnd);
+    else if (e.kind === 'payload') e.until = D(c.handEnd);
+  });
   return T;
 }
 

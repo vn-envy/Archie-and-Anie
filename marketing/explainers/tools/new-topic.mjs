@@ -81,10 +81,12 @@ const beats: Record<string, BeatDef> = {
 const world: K.World = { slug: '${slug}', title: '${title.replace(/'/g, "\\'")}', beats, draw, setup: (_T: Timeline) => {} };
 export default world;
 `);
-w('long.ts', `/* The long cut: 16:9 for YouTube, about 5 minutes (QA window 4:40-5:20): 5-8 chapters, several beats each, a recap. */
+w('long.ts', `/* The long cut: 16:9 for YouTube, 4:40-5:20 (about 5 minutes), the SLOWER cut (pace profile 'long'): 5-7 chapters,
+ * one idea per beat, a recap of 3-4 lines that reopens each part. The kit times every beat from its words; if the cut
+ * runs long, drop a beat or tighten the words (never speed it up). */
 import type { CutSpec } from '../../kit/src';
 const long: CutSpec = {
-  name: 'long', aspect: '16x9', target: [285, 320],
+  name: 'long', aspect: '16x9',
   chapters: [
     { title: 'The big picture', beats: ['site'] },
     { title: 'The part', beats: ['part'] },
@@ -93,10 +95,11 @@ const long: CutSpec = {
 };
 export default long;
 `);
-w('short.ts', `/* The short cut: 9:16, 2-3 minutes (aim 2:00-2:20 so one file fits X too; else list xDrop beats for the X trim). */
+w('short.ts', `/* The short cut: 9:16, 2:00-2:50 (2:00-2:20 fits X too; over 2:20, list xDrop beats for the X trim). A tighter story
+ * of the same world (pace profile 'short'), not a sped-up copy. */
 import type { CutSpec } from '../../kit/src';
 const short: CutSpec = {
-  name: 'short', aspect: '9x16', shortText: true, target: [120, 170],
+  name: 'short', aspect: '9x16', shortText: true,
   chapters: [
     { title: 'The big picture', beats: ['site'] },
     { title: 'The part', beats: ['part'] },
@@ -105,6 +108,7 @@ const short: CutSpec = {
 };
 export default short;
 `);
+// topic.json: fill trend, sources (>= 3, publisher and title + url) and post before make.mjs (rules.mjs checks them)
 w('topic.json', JSON.stringify({ slug, topic: title.replace(/\*/g, ''), kind: 'daily', trend: { what: '', where: [], seen: '' },
   sources: [{ title: 'Primary or authoritative source 1', url: 'https://...' }, { title: 'Source 2', url: 'https://...' }, { title: 'Source 3 (the long cut needs three)', url: 'https://...' }],
   post: { youtubeTitle: title.replace(/\*/g, ''), hook: 'One line that makes a scroller stop.', lines: ['One short line.', 'Another short line.'], hashtags: ['#howitworks', '#science', '#engineering'], tags: ['how it works'] } }, null, 1) + '\n');

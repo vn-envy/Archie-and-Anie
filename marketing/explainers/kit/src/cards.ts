@@ -25,7 +25,7 @@ const LABEL_MAX = 'INSIDE THE SATELLITE';
 export function layoutHeader(title: string) {
   const S = FR.safe;
   if (!FR.vertical) {
-    const labSize = 20, labLs = 3, labW = monoWidth(LABEL_MAX, labSize, labLs);
+    const labSize = 24, labLs = 3, labW = monoWidth(LABEL_MAX, labSize, labLs);
     const size = 44, max = S.x1 - S.x0 - labW - 70;
     const lines = quiet(() => serifBreak(title, size, max));
     const lh = 48, y = S.y0 + 40;
@@ -79,7 +79,14 @@ export function titleCard(title: string, eyebrow: string, t: number, at: number,
   const widest = Math.max(...G.lines.map(l => lineW(l, G.size)));
   const big = Math.min(FR.vertical ? 92 : 84, G.size * (FR.vertical ? (S.x1 - S.x0) : 1500) / widest);
   const lh = big * 1.08, n = G.lines.length, top = cy - (n * lh) / 2 + big * .7 + (eyebrow ? 30 : 0);
-  let s = a > .003 ? `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}" opacity="${(.86 * a).toFixed(3)}"/>` : '';
+  // 16:9: the world waits under a strong veil; 9:16 (the hook): the world runs at full strength from the first second,
+  // with a soft scrim behind the headline block only
+  const veil = FR.vertical ? .12 : .86;
+  let s = a > .003 ? `<rect width="${FR.W}" height="${FR.H}" fill="${PG.bg}" opacity="${(veil * a).toFixed(3)}"/>` : '';
+  if (FR.vertical && a > .003) {
+    const pad = 36, wB = widest * big / G.size + 2 * pad, y0 = top - big * .8 - pad, y1 = top + (n - 1) * lh + big * .3 + pad;
+    s += `<rect x="${f1(cx - wB / 2)}" y="${f1(y0)}" width="${f1(wB)}" height="${f1(y1 - y0)}" rx="18" fill="${PG.bg}" opacity="${(.9 * a).toFixed(3)}"/>`;
+  }
   let bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
   G.lines.forEach((ln, i) => {
     const size = lerp(big, G.size, m), w = lineW(ln, size);

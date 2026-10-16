@@ -3,7 +3,7 @@
  * the beats in xDrop and is exported as a third file. */
 import type { CutSpec } from '../../kit/src';
 const short: CutSpec = {
-  name: 'short', aspect: '9x16', shortText: true, target: [120, 170],
+  name: 'short', aspect: '9x16', shortText: true,
   chapters: [
     { title: 'Up and down', beats: ['loop'] },
     { title: 'The orbit', beats: ['orbit'] },

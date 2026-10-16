@@ -22,14 +22,19 @@ const sigD = () => live('signal'), sigS = () => accent('signal');
 const cam = (k: number, f: V3, sx: number, sy: number): Cam => ({ k, f, sx, sy });
 const C = {
   wide: () => A(cam(5.0, [0, 0, 20], 960, 600), cam(5.6, [0, 0, 20], 560, 1260)),
+  /** 16:9 'why': the globe sits left of centre so the caption has the right side */
   station: () => A(cam(14, W.DISH_C, 760, 680), cam(12, W.DISH_C, 640, 1220)),
   sat: () => A(cam(9.5, add(W.SAT, [0, 0, 3]), 430, 700), cam(6.2, add(W.SAT, [0, 0, 3]), 300, 860)),
   spread: () => A(cam(7, add(W.SAT, [0, 0, -14]), 700, 520), cam(6.2, add(W.SAT, [0, 0, -16]), 560, 1000)),
   roof: () => A(cam(9, [W.HERO.u - 1, W.HERO.v + 2, 8], 600, 640), cam(8.4, [W.HERO.u - 1, W.HERO.v + 2, 8], 470, 1200)),
   globe: () => A(cam(14.2, [0, 0, 0], 1000, 580), cam(8.6, [0, 0, 0], 540, 1110)),   // 9:16: the whole ring fits the width
   ring: () => A(cam(11.5, [0, 0, 0], 960, 560), cam(10.4, [0, 0, 0], 540, 1150)),
-  why: () => A(cam(17, [0, 0, 0], 1000, 500), cam(13, [0, 0, 0], 600, 1060)),
-  foot: () => A(cam(32, E.geo(E.FOOT.lat, E.FOOT.lon, 0), 1090, 640), cam(24, E.geo(E.FOOT.lat, E.FOOT.lon, 0), 620, 1120)),
+  why: () => A(cam(17, [0, 0, 0], 780, 500), cam(13, [0, 0, 0], 600, 1060)),
+  // 9:16: the satellite would sit under the platform UI (bottom 22 %), so it stays just off the frame's bottom-left
+  // and its downlink comes in from the corner; the footprint sits in the middle of the phone
+  foot: () => A(cam(32, E.geo(E.FOOT.lat, E.FOOT.lon, 0), 1090, 640), cam(30, E.geo(E.FOOT.lat, E.FOOT.lon, 0), 600, 1200)),
+  /** closer on the footprint, so its centre and its edge are far apart on screen */
+  edge: () => A(cam(52, E.geo(E.FOOT.lat, E.FOOT.lon, 0), 1260, 600), cam(40, E.geo(E.FOOT.lat, E.FOOT.lon, 0), 560, 900)),
 };
 const capH = (anchor: [number, number], side: 'left' | 'right' | 'up' | 'down', o: { gap?: number; x?: number; y?: number; shift?: number } = {}): K.CapPlaceLike => ({ anchor, side, ...o });
 const capV = (anchor: [number, number], band: 'top' | 'bottom', shift = 0): K.CapPlaceLike => ({ anchor, band, shift });
@@ -260,33 +265,37 @@ const beats: Record<string, BeatDef> = {
   /* 10 the footprint: the downlink spreads over a whole country, receivers light in order of distance */
   footprint: {
     acc: 'signal', text: 'The downlink spreads over a whole country. Every dish inside this footprint can pick it up.',
-    shot: C.foot, enter: { surface: { src: E.satPos(E.SAT_A(0)), r1: 44, m: 1, c0px: () => scr(C.foot(), E.satPos(E.SAT_A(0))), inA: () => { const p = scr(C.foot(), E.satPos(E.SAT_A(0))), s = C.sat(); return { k: s.k * .1, f: s.f, sx: p[0], sy: p[1] }; } } as any },
+    shot: C.foot, enter: { surface: { src: E.satPos(E.SAT_A(0)), r1: 44, m: 1, c0px: () => { const p = scr(C.foot(), E.satPos(E.SAT_A(0))); return [Math.max(70, p[0]), Math.min(K.FR.H - 70, p[1])] as [number, number]; }, inA: () => { const p = scr(C.foot(), E.satPos(E.SAT_A(0))), s = C.sat(); return { k: s.k * .1, f: s.f, sx: p[0], sy: p[1] }; } } as any },
     items: [{ id: 'nts2', text: 'NOT TO SCALE', phase: 'reveal', at: .3, until: 'keep' }],
     view: (b, t) => {
       const c = b.cam(t), foot = b.live(t, 1.0), recv = (km: number) => clamp((t - b.settleEnd - .8 - km / 1500) / .35);
       const paint = (c: Cam) => E.globeScene(c, t, { spin: 0, foot, recv, dnLive: 1 - (1 - REST) * seg(t, b.readEnd, b.b), pinOp: 0, meridian: .3 });
-      const tp = A([1680, 190], [540, K.FR.safe.y1 - 40]);
-      const over = K.tagItem(b, 'nts2', t, tp[0], tp[1], 'middle');
+      // 9:16: the scale chip sits to the right of the globe, off the beam
+      const tp = A([1680, 190], [K.FR.safe.x1 - 4, 960]);
+      const over = K.tagItem(b, 'nts2', t, tp[0], tp[1], A('middle', 'end') as any);
       const fc = C.foot(), wst = scr(fc, E.geo(E.FOOT.lat, E.FOOT.lon - 22, 0)), gL = scr(fc, [0, 0, 0])[0] - 1.2247 * E.RE * fc.k;
       return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH([wst[0] - 6, wst[1]], 'left', { gap: wst[0] - gL + 50 }), capV(wst, 'top')) } as any;
     },
   },
-  /* 11 the edge: weaker toward the edge, so dishes there are bigger */
+  /* 11 the edge: the camera eases in on the footprint; a small dish at the centre, a big one on the outer contour */
   edge: {
     acc: 'signal', text: 'The signal is weaker toward the edge of the footprint, so dishes there need to be bigger.',
-    shot: C.foot,
-    items: [{ id: 'nts2', text: 'NOT TO SCALE', until: 'beat' }, { id: 'e50', text: '50 dBW · 50 cm dish', at: 1.4 }, { id: 'e44', text: '44 dBW · 1.1 m dish', at: 2.8 }],
+    shot: C.edge,
+    items: [{ id: 'nts2', text: 'NOT TO SCALE', until: 'beat' }, { id: 'e50', text: '50 dBW · 50 cm dish' }, { id: 'e44', text: '44 dBW · 1.1 m dish' }],
     view: (b, t) => {
       const c = b.cam(t);
       const paint = (c: Cam) => E.globeScene(c, t, { spin: 0, foot: 1, recv: () => 1, dnLive: REST + (1 - REST) * b.live(t) * (1 - seg(t, b.readEnd, b.b)), pinOp: 0, meridian: .3 });
-      const c0 = scr(c, E.geo(37.69, -97.34, 0)), cE = scr(c, E.geo(40.71, -74.0, 0)), R = 1.2247 * E.RE * c.k, gc = scr(c, [0, 0, 0]);
-      const lx = A(gc[0] + R + 60, K.FR.safe.x1 - 10);
-      let over = K.hair(c0, [lx - 4, c0[1] - A(120, 140)], b.op('e50', t)) + K.qtyItem(b, 'e50', t, lx, c0[1] - A(120, 140), A('start', 'end') as any);
-      over += K.hair(cE, [lx - 4, cE[1] + A(70, 120)], b.op('e44', t)) + K.qtyItem(b, 'e44', t, lx, cE[1] + A(70, 120), A('start', 'end') as any);
+      // the centre of the footprint (strongest) and the outer contour's far-east point (weakest): Boston sits on it
+      const c0 = scr(c, E.geo(E.FOOT.lat, E.FOOT.lon, 0)), cE = scr(c, E.ringPoint(c, 0, E.FOOT.r[2], A([1, .25], [1, .35])));
+      const ring = E.ringCol(), sig = (p: number[], r: number, id: string) => { const o = b.op(id, t); return o > .003 ? `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="none" stroke="${ring}" stroke-width="3" opacity="${o.toFixed(3)}"/>` : ''; };
+      let over = sig(c0, 13, 'e50') + sig(cE, 18, 'e44');
+      const l50 = A([c0[0] + 40, c0[1] - 190], [c0[0] - 30, c0[1] - 230]), l44 = A([cE[0] + 30, cE[1] + 150], [Math.min(cE[0], K.FR.safe.x1 - 40), cE[1] + 190]);
+      over += K.hair(c0, [l50[0], l50[1] + 22], b.op('e50', t)) + K.qtyItem(b, 'e50', t, l50[0], l50[1], A('start', 'middle') as any);
+      over += K.hair(cE, [l44[0], l44[1] - 22], b.op('e44', t)) + K.qtyItem(b, 'e44', t, l44[0], l44[1], A('start', 'end') as any);
       const tp = A([1680, 190], [540, K.FR.safe.y1 - 40]);
       over += K.tagItem(b, 'nts2', t, tp[0], tp[1], 'middle');
-      const fc = C.foot(), wst = scr(fc, E.geo(E.FOOT.lat, E.FOOT.lon - 22, 0)), gL = scr(fc, [0, 0, 0])[0] - 1.2247 * E.RE * fc.k;
-      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH([wst[0] - 6, wst[1]], 'left', { gap: wst[0] - gL + 50 }), capV(wst, 'top')) } as any;
+      const ec = C.edge(), gL = scr(ec, [0, 0, 0])[0] - 1.2247 * E.RE * ec.k, wst = scr(ec, E.ringPoint(ec, 0, E.FOOT.r[2], [-1, 0]));
+      return { level: 'L0', cam: c, ws: { paint }, over, cap: A(capH([wst[0] - 6, wst[1]], 'left', { gap: wst[0] - gL + 40 }), capV(scr(ec, E.geo(E.FOOT.lat + 14, E.FOOT.lon, 0)), 'top')) } as any;
     },
   },
   /* 12 the rooftops: every dish aims at the same still point */
@@ -326,19 +335,19 @@ const beats: Record<string, BeatDef> = {
     items: [{ id: 'nts3', text: 'NOT TO SCALE', phase: 'reveal', at: .2, until: 'beat' }, { id: 'brk3', text: '~37 400 km', phase: 'reveal', at: .9, until: 'beat' }, { id: 'slow10', text: 'SLOWED ×10', at: 1.2, until: 'beat' }, { id: 'ms', text: '250 ms', at: 2.2, until: 'beat' }],
     view: (b, t) => delayView(b, t),
   },
-  /* recap: the establishing framing, one part of the chain at a time */
-  'r-up': recap('The big dish beams the signal up.', 'signal', c => scr(c, W.DISH_C), { up: true }),
+  /* recap (long cut): each line reopens its part, the camera easing slowly to it (>= 2.5 s for a change of scale) */
+  'r-up': recap('A big dish beams the signal up to a satellite 35 786 km high.', 'signal', c => scr(c, W.DISH_C), { up: true }, C.station),
+  'r-chain': recap('On board it is filtered, shifted to a new frequency and amplified.', 'signal', c => scr(c, W.L([0, 0, W.SH])), { sat: true }, C.sat),
+  'r-down': recap('Then it comes back down, and every dish in the footprint can pick it up.', 'signal', c => scr(c, W.homeDish(W.roofMount(W.HERO), W.HERO.d, c.k).centre), { dn: true, hero: true }, C.roof),
   'r-orbit': recap('The satellite seems to hang still, 35 786 km up.', 'structure', c => scr(c, W.SAT), { sat: true }),
-  'r-chain': recap('On board, it is filtered, shifted and amplified.', 'signal', c => scr(c, W.L([0, 0, W.SH])), { sat: true }),
-  'r-down': recap('Then it is sent back down over a whole country.', 'signal', c => scr(c, add(W.dnSrc(), mul(W.dnAxis(), 30))), { dn: true }),
   'r-dish': recap('Each home dish focuses it into its receiver.', 'signal', c => scr(c, W.homeDish(W.roofMount(W.HERO), W.HERO.d, c.k).centre), { hero: true }),
   'r-delay': recap('The round trip takes about a quarter of a second.', 'signal', c => scr(c, add(W.upSrc(), mul(W.AIM, 30))), { up: true, dn: true }),
-  hold: { acc: 'signal', text: '', shot: C.wide, view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: { paint: (c: Cam) => W.drawW1(c, { t, brk: 1, brkLabel: '~37 400 km', brkId: 'brkh', lock: lockAll, up: restUp(t), dn: restDn(t), upCone: REST, dnCone: REST }) } }) as any },
+  hold: { acc: 'signal', text: '', shot: C.wide, view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: { paint: (c: Cam) => W.drawW1(c, { t, brk: 1, brkLabelOp: 0, brkLabel: '~37 400 km', brkId: 'brkh', lock: lockAll, up: restUp(t), dn: restDn(t), upCone: REST, dnCone: REST }) } }) as any },
 };
 const FRy = (y: number) => (K.FR.vertical ? K.FR.world.y0 + 40 : y);
-function recap(text: string, acc: any, anchor: (c: Cam) => [number, number], o: { up?: boolean; dn?: boolean; sat?: boolean; hero?: boolean } = {}): BeatDef {
+function recap(text: string, acc: any, anchor: (c: Cam) => [number, number], o: { up?: boolean; dn?: boolean; sat?: boolean; hero?: boolean } = {}, shot: () => Cam = C.wide): BeatDef {
   return {
-    acc, text, shot: C.wide, push: 0,
+    acc, text, shot, push: 0,
     view: (b, t) => {
       const c = b.cam(t), on = b.live(t) * (1 - seg(t, b.readEnd, b.b));
       const paint = (c: Cam) => W.drawW1(c, { t, lock: lockAll, satLit: o.sat && b.capUp(t), heroLit: o.hero && b.capUp(t), up: restUp(t, o.up ? REST + (1 - REST) * on : REST), dn: restDn(t, o.dn ? REST + (1 - REST) * on : REST), upCone: REST, dnCone: REST });
@@ -419,10 +428,15 @@ function delayView(b: Clock, t: number): View {
   const ms = Math.round(clamp((t - h0) / slow, 0, .2496) * 1000);
   if (upK > 0 && upK < 1) { const p = scr(c, add(W.upSrc(), mul(W.AIM, Math.min(upHead - 6, W.upLen() - 4)))); over += K.packet(p[0], p[1], sigD(), 6); }
   if (dnK > 0 && dnK < 1) { const p = scr(c, add(W.dnSrc(), mul(W.dnAxis(), Math.min(dnHead - 10, dl - 40)))); over += K.packet(p[0], p[1], sigD(), 6); }
-  const hp = scr(c, W.homeDish(W.roofMount(W.HERO), W.HERO.d, c.k).centre);
-  over += K.chip(hp[0] + 24, hp[1] - 50, done ? b.txt('ms') : `${ms} ms`, accent(b.acc), { anchor: 'start', op: b.op('ms', t), size: 11 * K.FR.TS, ls: 0, rimOp: .45, rimW: K.FR.TS, h: 22 * K.FR.TS, padX: 9 * K.FR.TS, kind: 'qty', id: 'ms' });
-  const satC = scr(c, add(W.SAT, [W.SB, -W.SB, W.SH * .6])), town = scr(c, add(W.FC, [6, -6, 6]));
-  return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(town, 'right', { x: 1290 }), capV(satC, 'top')) } as any;
+  // the counter sits on clear ground in front of the hero house (16:9: right of the town, with a hairline from the
+  // dish; 9:16 above it), never on a house or under the caption
+  const hp = scr(c, W.homeDish(W.roofMount(W.HERO), W.HERO.d, c.k).centre), mp = A([hp[0] + 120, hp[1] + 70], [hp[0] + 24, hp[1] - 50]);
+  if (!K.FR.vertical) over += K.hair(hp, [mp[0] - 4, mp[1]], b.op('ms', t));
+  over += K.chip(mp[0], mp[1], done ? b.txt('ms') : `${ms} ms`, accent(b.acc), { anchor: 'start', op: b.op('ms', t), size: 11 * K.FR.TS, ls: 0, rimOp: .45, rimW: K.FR.TS, h: 22 * K.FR.TS, padX: 9 * K.FR.TS, kind: 'qty', id: 'ms' });
+  const satC = scr(c, add(W.SAT, [W.SB, -W.SB, W.SH * .6])), town = scr(c, [W.HOUSES[0].u - 4, W.HOUSES[0].v + 2, 3]);
+  // 16:9: the caption sits on the tile's empty west ground, its leader running left from the town; the station and
+  // both beams stay clear
+  return { level: 'L1', cam: c, ws: { paint }, over, cap: A(capH(town, 'left', { x: 780 }), capV(satC, 'top')) } as any;
 }
 /* every view carries a painter for its world (two worlds: the tile and the globe) at any camera, so a dive can paint
  * the inner and the outer world at the transit's cameras */

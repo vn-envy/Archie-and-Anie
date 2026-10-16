@@ -2,7 +2,8 @@
  * subject by one straight leader (horizontal or vertical, never diagonal), its rim traced in two halves from the
  * leader's port, an "NN / MM" eyebrow with a spinner that turns into a check, and prose that types in with a caret.
  * Timing (seconds since the caption started building): leader .1-.4, rim .34-.84, plate .5-.9, words at exactly
- * PACE.capDraw (0.9 s: the moment the scheduler counts as "appeared"), typed in at typeRate() (done within 1.4 s).
+ * PACE.capDraw (0.9 s: the moment the scheduler counts as "appeared"), typed in at typeRate() (done within PACE.typeSecs:
+ * 1.8 s in the long cut, 1.4 s in the short); reading is counted from the moment the last letter is typed.
  * Placement is safe-area aware: the plate is always clamped inside FR.safe. In 9:16 the default is a band (the top or
  * the bottom of the world region) with a vertical leader, which keeps the plate off the hero on a narrow frame. */
 import { FR } from './frame';

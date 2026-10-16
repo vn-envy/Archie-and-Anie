@@ -36,6 +36,14 @@ export function allTopics() {
 /** the cuts: long = 16:9 (YouTube), short = 9:16 (Shorts, Reels, TikTok, X, LinkedIn), x = the short's X trim */
 export const CUTS = { long: { aspect: '16x9', file: 'youtube-16x9' }, short: { aspect: '9x16', file: 'vertical-9x16' }, x: { aspect: '9x16', file: 'x-9x16' } };
 export const X_LIMIT = 140;
+/** THE length windows (s), stated once; the kit carries the same numbers (kit/src/pacing.ts WINDOWS, checked by
+ *  selftest): long 4:40-5:20 (about 5 minutes, YouTube), short 2:00-2:50 (Shorts, Reels, TikTok; 2:00-2:20 also fits
+ *  X), the X trim at most 2:20 */
+export const WINDOWS = { long: [280, 320], short: [120, 170], x: [60, X_LIMIT] };
+/** anything that looks like a web address or a handle: a URL scheme, www., a dotted name with a 2+ letter ending
+ *  (science.nasa.gov, esa.int, youtu.be/x, t.me/x) or an @handle. Used on the post copy, the source titles and every
+ *  text the videos show */
+export const URL_RE = /(https?:\/\/|www\.|[a-z0-9-]\.[a-z]{2,}(\/|\b)|(^|[\s(])@[a-z0-9_]{2,})/i;
 export const buildDir = slug => path.join(OUT, '.build', slug);
 export const pageUrl = slug => 'file://' + path.join(buildDir(slug), 'explainer.html');
 export const today = () => new Date().toISOString().slice(0, 10);

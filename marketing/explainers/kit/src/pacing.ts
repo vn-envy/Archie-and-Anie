@@ -1,45 +1,89 @@
 /* Pacing is enforced by the kit, not left to taste (the founder's rule: the pace must be understandable).
  *
- *   - Every text item (caption, label, chip, payload, chapter card, title) stays on screen at least
- *     readTime(text) = max(2.5 s + 0.3 s per word, characters / 12): never more than 12 characters a second.
- *   - No two text items appear within 0.6 s of each other (the scheduler keeps 0.7 s so frame rounding never bites).
- *   - The camera settles (velocity near zero) before any text appears; captions wait for the move to end.
- *   - A beat cannot start before the previous caption's hold (and its hand-off) has finished.
- *   - After a reveal (a bubble opening, a cut, an explode) there is a breathing hold before the caption.
- *   - Motion eases in and out (inOut cubic for moves, the house bezier for reveals).
- * timeline.ts computes every beat's times from these numbers; qa.mjs checks the rendered frames against them. */
-export const PACE = {
-  minHold: 2.5,
-  perWord: 0.3,
-  maxCps: 12,
-  /** QA: minimum seconds between two text appearances */
-  textGap: 0.6,
-  /** scheduler: the gap it actually keeps (margin over textGap) */
-  schedGap: 0.7,
-  /** seconds the camera must have been at rest before text appears */
-  settle: 0.35,
-  /** px/s at the frame edge below which the camera counts as settled */
-  speedEps: 4,
-  /** caption leader + plate draw-on before its words appear */
-  capDraw: 0.9,
-  /** caption undraw */
-  capLeave: 0.5,
-  /** breathing hold after a reveal, before the caption */
-  breath: 0.6,
-  /** breathing hold after a caption leaves, before the next camera move (when there is no hand-off) */
-  breathAfter: 0.5,
+ * Each cut has a PACE PROFILE. The long cut (16:9, YouTube) is the slower one: the founder asked for the horizontal
+ * explainer to be slower, so it reads at 10 characters a second against the short cut's 12, holds every text longer,
+ * breathes longer after each reveal and moves its camera more slowly. The short cut (9:16) is a tighter story, never
+ * faster than the founder's floor.
+ *
+ *   - Reading starts when a text is FULLY on screen: a caption's hold is its typing time plus its reading time,
+ *     readTime(text) = max(minHold + perWord x words, characters / maxCps), counted from the moment the last letter is
+ *     typed (typedAt). A label or chip appears whole, so its reading time counts from its appearance.
+ *   - A beat's READING LOAD is bounded too: every character the beat puts on screen (caption, labels, chips, the
+ *     chapter label) divided by the time from its first text to the end of its reading hold is at most maxCps.
+ *   - Labels and chips that follow the caption wait until it is typed (+ itemDelay) and come one at a time
+ *     (itemGap apart), so the eye never has two new things to read; across the cut, no two texts appear within
+ *     textGap (the scheduler keeps schedGap so frame rounding never bites).
+ *   - The camera settles (velocity near zero for `settle` s) before any text appears; a move that changes the scale
+ *     by more than bigScale takes at least bigMove s; every move eases in and out.
+ *   - A beat cannot start before the previous caption's hold (and its hand-off) has finished; after a reveal (a bubble
+ *     opening, a cut, an explode) there is a breathing hold before the caption, and another after the caption leaves.
+ * timeline.ts computes every beat's times from these numbers; qa.mjs checks the timeline and the rendered frames
+ * against the same profile (reported in window.timeline().pace). */
+export type Pace = {
+  name: 'long' | 'short';
+  /** reading: the floor, per word, and the characters-per-second ceiling (all counted from a text being fully shown) */
+  minHold: number; perWord: number; maxCps: number;
+  /** QA: minimum seconds between two text appearances; the scheduler keeps schedGap */
+  textGap: number; schedGap: number;
+  /** labels after the caption: no earlier than typedAt + itemDelay, and itemGap apart within a beat */
+  itemDelay: number; itemGap: number;
+  /** seconds the camera must have been at rest before text appears; px/s at the frame edge counted as at rest */
+  settle: number; speedEps: number;
+  /** caption leader + plate draw-on before its words appear; caption undraw */
+  capDraw: number; capLeave: number;
+  /** the typewriter: done within typeSecs, at no less than typeMin characters a second */
+  typeSecs: number; typeMin: number;
+  /** breathing hold after a reveal (before the caption) and after a caption leaves (before the next move) */
+  breath: number; breathAfter: number;
   /** item fade in / out */
-  fade: 0.35,
+  fade: number;
+  /** camera: glide and dive seconds; any scale change over bigScale x takes at least bigMove s; a glide that carries the
+   *  frame far takes at least its distance / panSpeed (px at the frame edge per second, on average), up to panMax s */
+  move: number; dive: number; bigScale: number; bigMove: number; panSpeed: number; panMax: number;
+  /** hand-off travel seconds; micro push during a hold (fraction) */
+  handTravel: number; push: number;
+  /** the captionless final hold, s */
+  hold: number;
+  /** the title card's hold before it glides into the header (null: its full reading time) */
+  titleHold: number | null;
   /** QA: longest stretch with nothing changing on screen outside deliberate holds */
-  freeze: 6,
+  freeze: number;
 };
+export const PACES: Record<'long' | 'short', Pace> = {
+  long: {
+    name: 'long', minHold: 3.0, perWord: .35, maxCps: 10, textGap: .6, schedGap: .7, itemDelay: 1.0, itemGap: 1.5,
+    settle: .6, speedEps: 4, capDraw: .9, capLeave: .6, typeSecs: 1.8, typeMin: 45, breath: 1.2, breathAfter: 1.0, fade: .4,
+    move: 2.0, dive: 2.5, bigScale: 1.5, bigMove: 2.5, panSpeed: 1000, panMax: 3.2, handTravel: 2.2, push: .03, hold: 4, titleHold: null, freeze: 6,
+  },
+  short: {
+    name: 'short', minHold: 2.5, perWord: .3, maxCps: 12, textGap: .6, schedGap: .7, itemDelay: 1.0, itemGap: 1.2,
+    settle: .35, speedEps: 4, capDraw: .9, capLeave: .5, typeSecs: 1.4, typeMin: 60, breath: .6, breathAfter: .5, fade: .35,
+    move: 1.2, dive: 1.6, bigScale: 2.0, bigMove: 1.6, panSpeed: 1500, panMax: 2.0, handTravel: 1.4, push: .02, hold: 3, titleHold: 2.2, freeze: 6,
+  },
+};
+/** THE length windows, stated once (tools/lib.mjs WINDOWS carries the same numbers for QA; selftest checks they
+ *  match): long 4:40-5:20, short 2:00-2:50, the X trim at most 2:20 (X without Premium). A cut under its window gets
+ *  breathing room from the kit; over it, QA fails. */
+export const WINDOWS: Record<'long' | 'short' | 'x', [number, number]> = { long: [280, 320], short: [120, 170], x: [60, 140] };
+/** the current cut's profile (set by buildTimeline from the cut; captions, cards and labels read it) */
+export const PACE: Pace = { ...PACES.long };
+export function setPace(name: 'long' | 'short') { Object.assign(PACE, PACES[name]); return PACE; }
+
 export const wordsOf = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 export const charsOf = (s: string) => [...s.replace(/\s+/g, ' ').trim()].length;
-/** minimum on-screen seconds for a text: max(2.5 + 0.3/word, chars/12) */
-export function readTime(text: string) {
+/** seconds of reading once a text is fully shown: max(minHold + perWord x words, chars / maxCps) */
+export function readTime(text: string, P: Pace = PACE) {
   if (!text || !text.trim()) return 0;
-  return Math.max(PACE.minHold + PACE.perWord * wordsOf(text), charsOf(text) / PACE.maxCps);
+  return Math.max(P.minHold + P.perWord * wordsOf(text), charsOf(text) / P.maxCps);
 }
-/** the caption types in quickly (a reader at 12 chars/s never catches the caret): done in <= 1.4 s */
-export function typeRate(text: string) { return Math.max(60, charsOf(text) / 1.4); }
-export const typeDur = (text: string) => charsOf(text) / typeRate(text);
+/** the caption types in quickly (done within typeSecs), so the reader, not the caret, sets the pace */
+export function typeRate(text: string, P: Pace = PACE) { return Math.max(P.typeMin, charsOf(text) / P.typeSecs); }
+export const typeDur = (text: string, P: Pace = PACE) => charsOf(text) / typeRate(text, P);
+/** a hand-off payload types in left to right over the first 40 % of its trip */
+export const payTypeK = .4;
+/** how long a text of this kind must stay on screen from its appearance: typing (captions) + reading */
+export function needTime(kind: string, text: string, P: Pace = PACE, travel = 0) {
+  if (kind === 'caption') return typeDur(text, P) + readTime(text, P);
+  if (kind === 'payload') return travel * payTypeK + readTime(text, P);
+  return readTime(text, P);
+}

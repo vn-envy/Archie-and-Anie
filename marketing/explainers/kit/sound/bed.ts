@@ -8,19 +8,25 @@
  *   - a register and a brightness (the pads' low-pass) that change from section to section;
  *   - a pluck layer whose density and rhythm change by section (sparse in the opening, fuller in the recap), with a
  *     soft echo panned across;
- *   - a quiet sub bass on each chord's root; a faint filtered-noise swell into each new chapter;
- *   - the hold resolves to the tonic and the end card lets the last chord ring out.
+ *   - a level that changes from chapter to chapter, and RESTS: under every chapter card and in one beat of most
+ *     chapters the pads stop and only the plucks play, so the bed breathes (the level moves by 6 dB and more);
+ *   - a bass note on each chord change only: a soft, decaying pluck an octave above the sub register (82-165 Hz, which
+ *     phone speakers can play), never a held sine; the whole bed is high-passed at 75 Hz, so no sub-bass drone
+ *     eats the loudness budget;
+ *   - a faint filtered-noise swell into each new chapter; the hold resolves to the tonic and the end card lets the
+ *     last chord ring out.
  * The bed ducks under the cues (about -6 dB under each arrive / depart / land / complete, -2 dB while a caption types),
- * so sound marks the moments and the music stays underneath.
+ * so sound marks the moments and the music stays underneath. tools/mix.mjs measures the result (BED_LIMITS): under
+ * 35 % of the energy at 20-120 Hz, and an RMS range (p5-p95) of at least 6 dB.
  *
  * planBed() turns the plan into a list of notes (pure, deterministic); scheduleBed() puts the notes that can sound in
  * a time window into an audio context, so long soundtracks render in short windows (sound.ts). */
 export type Section = { a: number; b: number; kind: string; i: number };
-export type MusicPlan = { slug: string; duration: number; sections: Section[]; typing: number[][] };
+export type MusicPlan = { slug: string; duration: number; sections: Section[]; typing: number[][]; rests?: number[][] };
 type Cue = { cue: string; at: number };
 export type Note =
   | { k: 'pad'; a: number; b: number; f: number; peak: number; cut: number; pan: number; det: number[] }
-  | { k: 'bass'; a: number; b: number; f: number; peak: number }
+  | { k: 'bass'; a: number; f: number; peak: number }
   | { k: 'pluck'; a: number; f: number; peak: number; pan: number }
   | { k: 'swell'; a: number; peak: number };
 /** the longest any note sounds after it starts (a window renders this much lead-in) */
@@ -64,12 +70,22 @@ export function planBed(plan: MusicPlan, cues: Cue[]) {
   const deg = (d: number, oct = 0) => tonic + SC[((d % 7) + 7) % 7] + 12 * (Math.floor(d / 7) + oct);
   let prevVoice: number[] = [deg(0, 1), deg(2, 1), deg(4, 1), deg(7, 1)], lastDeg = -1;
   const recentStarts: number[] = [];
+  const rests = (plan.rests || []).filter(([a, b]) => b - a > 1.5);
+  const inRest = (t: number) => rests.some(([a, b]) => t >= a && t < b);
+  /** the parts of [a, b) outside the rests (pads stop for a rest and come back after it) */
+  const outside = (a: number, b: number) => {
+    let out: number[][] = [[a, b]];
+    for (const [ra, rb] of rests) out = out.flatMap(([x, y]) => (rb <= x || ra >= y) ? [[x, y]] : [[x, Math.min(y, ra)], [Math.max(x, rb), y]].filter(([p, q]) => q - p > 1.2));
+    return out;
+  };
   plan.sections.forEach((sec, si) => {
     const r = rng(hash(plan.slug + ':' + sec.kind + ':' + sec.i)), len = sec.b - sec.a, kind = sec.kind;
     if (len < .3) return;
     const reg = kind === 'end' || kind === 'hold' ? 0 : [0, 2, -1, 1, -2, 1, 0, 2, -1][si % 9];
     const bright = kind === 'title' ? 900 : kind === 'recap' ? 1900 : kind === 'end' ? 1100 : 950 + 650 * r();
     const density = kind === 'title' ? .25 : kind === 'recap' ? .95 : kind === 'hold' ? .35 : kind === 'end' ? .15 : [.4, .6, .8, .5, .7, .45, .65][si % 7];
+    // each chapter sits at its own level (about +-2.5 dB), so the bed moves with the story
+    const level = kind === 'title' ? .8 : kind === 'end' ? .9 : kind === 'hold' ? .85 : [1, .7, 1.2, .8, 1.1, .65, 1.15, .9][si % 8];
     const chords: { d: number; a: number; b: number }[] = [];
     if (kind === 'hold' || kind === 'end') chords.push({ d: 0, a: sec.a, b: sec.b });
     else {
@@ -91,17 +107,25 @@ export function planBed(plan: MusicPlan, cues: Cue[]) {
       const tones = [ch.d, ch.d + 2, ch.d + 4, ch.d + (r() < .5 ? 6 : 8)];
       const voice = lead(prevVoice, tones.map(x => deg(x + reg, 1)));
       prevVoice = voice;
-      voice.forEach((m, k) => notes.push({ k: 'pad', a: ch.a, b: fin, f: midiHz(m), peak: .032 - k * .003, cut: bright * (1 + .08 * k), pan: (k - 1.5) * .25, det: [0, 5 + r() * 3, -(5 + r() * 3)] }));
-      const bm = deg(ch.d, -1);
-      notes.push({ k: 'bass', a: ch.a, b: fin, f: midiHz(bm - (bm > 45 ? 12 : 0)), peak: .085 });
+      const det = [0, 5 + r() * 3, -(5 + r() * 3)];
+      // pads sound outside the rests only; a rest lets the plucks carry the bed alone
+      outside(ch.a, fin).forEach(([a, b]) => voice.forEach((m, k) => notes.push({ k: 'pad', a, b, f: midiHz(m), peak: (.032 - k * .003) * level, cut: bright * (1 + .08 * k), pan: (k - 1.5) * .25, det })));
+      // in a rest only the top voice stays, as a whisper under the plucks
+      rests.forEach(([ra, rb]) => { const a = Math.max(ch.a, ra), b = Math.min(fin, rb); if (b - a > 1.2) notes.push({ k: 'pad', a, b, f: midiHz(voice[voice.length - 1]), peak: .01, cut: bright, pan: .2, det }); });
+      // the bass: one soft decaying note on the chord change, in the 82-165 Hz octave (no held sub-bass sine)
+      let bm = deg(ch.d, -1); while (bm > 51) bm -= 12; while (bm < 40) bm += 12;
+      if (!inRest(ch.a)) notes.push({ k: 'bass', a: ch.a, f: midiHz(bm), peak: .028 * level });
       const step = kind === 'recap' ? .62 : .78 + r() * .3, n = Math.floor((ch.b - ch.a - .4) / step);
       for (let j = 0; j < n; j++) {
-        if (r() > density) continue;
-        const at = ch.a + .3 + j * step + (r() - .5) * .08, tone = tones[Math.floor(r() * tones.length)] + (r() < .3 ? 7 : 0);
+        const at0 = ch.a + .3 + j * step, resting = inRest(at0);
+        // in a rest the plucks carry the bed alone: every step plays (the level drops, it never goes silent)
+        if (r() > (resting ? 1 : density)) continue;
+        const at = at0 + (r() - .5) * .08, tone = tones[Math.floor(r() * tones.length)] + (r() < .3 ? 7 : 0);
         if (at > D - 1.5) break;
         const pan = j % 2 ? .32 : -.32, f = midiHz(deg(tone + reg, 2));
-        notes.push({ k: 'pluck', a: at, f, peak: .03, pan });
-        if (r() < .55) notes.push({ k: 'pluck', a: at + .42, f, peak: .012, pan: -pan });
+        const pk = .03 * (resting ? .9 : level);
+        notes.push({ k: 'pluck', a: at, f, peak: pk, pan });
+        if (resting || r() < .55) notes.push({ k: 'pluck', a: at + .42, f, peak: pk * .4, pan: -pan });
       }
     });
   });
@@ -110,9 +134,11 @@ export function planBed(plan: MusicPlan, cues: Cue[]) {
 
 /** schedule the notes that can sound in [from, to) into ctx, whose time 0 is `origin` */
 export function scheduleBed(ctx: BaseAudioContext, dest: AudioNode, bed: ReturnType<typeof planBed>, origin: number, from: number, to: number) {
-  const g = ctx.createGain(), hc = ctx.createBiquadFilter();
+  const g = ctx.createGain(), hc = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter();
   hc.type = 'lowpass'; hc.frequency.value = 5200; hc.Q.value = .5;
-  g.connect(hc); hc.connect(dest);
+  // no sub-bass: phone speakers cannot play it, and a drone there spends the loudness budget on nothing
+  hp.type = 'highpass'; hp.frequency.value = 75; hp.Q.value = .707;
+  g.connect(hp); hp.connect(hc); hc.connect(dest);
   const len = (ctx as OfflineAudioContext).length / ctx.sampleRate, i0 = Math.floor(origin * DUCK_HZ), n = Math.max(2, Math.ceil(len * DUCK_HZ) + 1), curve = new Float32Array(n);
   for (let i = 0; i < n; i++) curve[i] = bed.duck[Math.min(bed.duck.length - 1, i0 + i)];
   g.gain.setValueCurveAtTime(curve, 0, len);
@@ -123,7 +149,7 @@ export function scheduleBed(ctx: BaseAudioContext, dest: AudioNode, bed: ReturnT
     const a = nt.a - origin;
     if (a < 0) continue;
     if (nt.k === 'pad') pad(ctx, g, nt.f, a, nt.b - origin, nt.peak, nt.cut, nt.pan, nt.det);
-    else if (nt.k === 'bass') bass(ctx, g, nt.f, a, nt.b - origin, nt.peak);
+    else if (nt.k === 'bass') bass(ctx, g, nt.f, a, nt.peak);
     else if (nt.k === 'pluck') pluck(ctx, g, nt.f, a, nt.peak, nt.pan);
     else swell(ctx, g, nb, a, nt.peak);
   }
@@ -143,19 +169,20 @@ function pad(ctx: BaseAudioContext, dest: AudioNode, f: number, a: number, b: nu
   const types: OscillatorType[] = ['sine', 'triangle', 'sine'];
   det.forEach((c, i) => { const o = ctx.createOscillator(); o.type = types[i]; o.frequency.value = f * Math.pow(2, c / 1200); const og = ctx.createGain(); og.gain.value = i === 1 ? .45 : 1; o.connect(og); og.connect(g); o.start(a); o.stop(b + 2.6); });
 }
-function bass(ctx: BaseAudioContext, dest: AudioNode, f: number, a: number, b: number, peak: number) {
-  const g = ctx.createGain(), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
-  o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = .18;
-  env(g, a, b, peak, .9, 1.8);
-  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(dest);
-  o.start(a); o.stop(b + 2); o2.start(a); o2.stop(b + 2);
+/** a soft bass pluck on a chord change: 20 ms attack, about 2.5 s decay, with its second and third harmonics so small
+ *  speakers hear the pitch */
+function bass(ctx: BaseAudioContext, dest: AudioNode, f: number, a: number, peak: number) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(peak, a + .02); g.gain.setTargetAtTime(0, a + .02, .8);
+  g.connect(dest);
+  [[1, 1], [2, .45], [3, .15]].forEach(([h, v]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * h; og.gain.value = v; o.connect(og); og.connect(g); o.start(a); o.stop(a + 4); });
 }
 function pluck(ctx: BaseAudioContext, dest: AudioNode, f: number, at: number, peak: number, pan: number) {
   const g = ctx.createGain(), lp = ctx.createBiquadFilter(), p = ctx.createStereoPanner();
-  lp.type = 'lowpass'; lp.frequency.value = 3600; p.pan.value = pan;
+  lp.type = 'lowpass'; lp.frequency.value = 4800; p.pan.value = pan;
   g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + .006); g.gain.exponentialRampToValueAtTime(.0001, at + 1.5);
   g.connect(lp); lp.connect(p); p.connect(dest);
-  [[1, 1], [2, .22], [3, .06]].forEach(([h, v]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * h; og.gain.value = v; o.connect(og); og.connect(g); o.start(at); o.stop(at + 1.6); });
+  [[1, 1], [2, .26], [3, .09], [4, .04]].forEach(([h, v]) => { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * h; og.gain.value = v; o.connect(og); og.connect(g); o.start(at); o.stop(at + 1.6); });
 }
 function swell(ctx: BaseAudioContext, dest: AudioNode, nb: AudioBuffer, at: number, peak: number) {
   const s = Math.max(0, at - 1.6), n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();

@@ -1,5 +1,6 @@
-/* Words in the scene besides the caption: the payload plate (a quantity riding its physical path: it decodes from
- * scramble by 40 % of the trip and checks at 92 %), chips (scale chips, SLOWED / TIME-LAPSE / NOT TO SCALE tags),
+/* Words in the scene besides the caption: the payload plate (a quantity riding its physical path: it types in left to
+ * right over the first 40 % of the trip and checks at 92 %; physical quantities never show scramble glyphs, only data
+ * packets may, with scramble: true), chips (scale chips, SLOWED / TIME-LAPSE / NOT TO SCALE tags),
  * part labels (at most 4 on screen), quantity plates, notes, dimension lines, scale breaks, transcript step tags and the
  * packet glyph. Every size is written against the 16:9 master and multiplied by FR.U / FR.TS, every box is clamped to
  * the safe area and registered for QA with a stable id.
@@ -14,6 +15,7 @@ import { f1, pt, path, regText, unit2, opAttr } from './svg';
 import { Cam, scr } from './cam';
 import { V3, add } from './iso';
 import type { Clock } from './timeline';
+import { payTypeK } from './pacing';
 
 const SCR = '#*+=/\\<>%&$@';
 const S = () => FR.safe;
@@ -23,12 +25,14 @@ export function clampBox(x: number, y: number, w: number, h: number): [number, n
 }
 
 /** payload plate at screen point `at`. k = travel progress 0..1. anchor: where the plate sits relative to the point */
-export function payload(label: string, at: number[], k: number, acc: string, t: number, o: { id?: string; alpha?: number; dx?: number; dy?: number; anchor?: 'above' | 'below' | 'left' | 'right' | 'center'; decoded?: boolean } = {}) {
+export function payload(label: string, at: number[], k: number, acc: string, t: number, o: { id?: string; alpha?: number; dx?: number; dy?: number; anchor?: 'above' | 'below' | 'left' | 'right' | 'center'; decoded?: boolean; scramble?: boolean } = {}) {
   const s = FR.TS, alpha = o.alpha ?? 1;
   if (alpha <= .003) return '';
   const chars = [...label], len = chars.length, wpx = monoWidth(label, 11) + 40, W = wpx * s, H = 22 * s;
-  const seed = Math.floor(t * 24);
-  const shown = o.decoded ? label : chars.map((c, j) => c === ' ' || c === '→' || c === '·' || k >= .06 + (j / Math.max(1, len)) * .34 ? c : SCR[(j * 7 + seed * 13 + j * seed) % SCR.length]).join('');
+  const seed = Math.floor(t * 24), typedK = clamp(k / payTypeK);
+  const shown = o.decoded ? label
+    : o.scramble ? chars.map((c, j) => c === ' ' || c === '→' || c === '·' || k >= .06 + (j / Math.max(1, len)) * .34 ? c : SCR[(j * 7 + seed * 13 + j * seed) % SCR.length]).join('')
+      : chars.slice(0, Math.max(1, Math.ceil(len * typedK))).join('');
   const an = o.anchor || 'above', g = 14 * s;
   let x = at[0] - W / 2, y = at[1] - 36 * s;
   if (an === 'below') y = at[1] + g;
