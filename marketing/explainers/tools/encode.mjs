@@ -5,17 +5,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { args, readJSON, ffmpeg, probe, isFaststart, log, CUTS } from './lib.mjs';
+import { loudness } from './mix.mjs';
 
 export function encodeCut(dir, cut) {
   const info = readJSON(path.join(dir, 'timeline.json'));
   const video = path.join(dir, 'video.mp4'), mix = path.join(dir, 'mix.wav');
   for (const f of [video, mix]) if (!fs.existsSync(f)) throw new Error(`missing ${f}: run frames.mjs and mix.mjs first`);
   const file = path.join(path.dirname(dir), `${info.slug}-${CUTS[cut].file}.mp4`);
-  ffmpeg(['-y', '-loglevel', 'error', '-i', video, '-i', mix, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
+  const enc = (gain = 0) => ffmpeg(['-y', '-loglevel', 'error', '-i', video, '-i', mix, '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy',
+    ...(gain ? ['-af', `volume=${gain.toFixed(2)}dB`] : []), '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2',
     '-t', String(info.duration), '-movflags', '+faststart', '-metadata', `title=${info.title}`, file]);
+  enc();
+  // AAC can overshoot the WAV's true peak on sharp synthesized transients: if the file's peak is above -1.2 dBTP, take
+  // the difference off the whole mix once (a few tenths of a dB of loudness, well inside QA's +-1 LU)
+  let L = loudness(file);
+  if (L.TP > -1.2) { const g = -(L.TP + 1.3); enc(g); const L2 = loudness(file); log(`  true peak ${L.TP} dBTP after AAC: ${g.toFixed(2)} dB -> ${L2.I} LUFS, ${L2.TP} dBTP`); L = L2; }
   const pr = probe(file);
   log(`  ${path.basename(file)}: ${pr.width}x${pr.height} ${pr.vcodec} ${pr.profile} ${pr.pix} ${pr.fps} fps, ${pr.acodec} ${pr.rate} Hz, ${pr.duration.toFixed(2)} s, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB, faststart ${isFaststart(file)}`);
-  return { file, probe: pr, bytes: fs.statSync(file).size };
+  return { file, probe: pr, bytes: fs.statSync(file).size, loud: L };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

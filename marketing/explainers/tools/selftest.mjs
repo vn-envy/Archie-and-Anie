@@ -6,6 +6,7 @@
 //     overlaps, captions off moving parts, WCAG AA contrast, minimum text size) on frames sampled at every text;
 //   - in every other palette: the layout QA on a sample of moments, and three rendered screenshots that must not be
 //     blank (a real render through Chromium, so a palette that breaks drawing fails here);
+//   - the X trim (cut x, the short minus its xDrop beats): the full static QA;
 // plus the palette picker over 60 simulated days against its rules, the ledger, and each topic's post copy rules.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +30,8 @@ for (const tp of topics) {
   if (!ok(!r.error, `${tp.slug}: builds (${r.kb || 0} KB)${r.error ? ' ' + r.error : ''}`)) continue;
   const topic = fs.existsSync(path.join(tp.dir, 'topic.json')) ? readJSON(path.join(tp.dir, 'topic.json')) : null;
   ok(!!topic && topic.sources?.length >= 2, `${tp.slug}: topic.json with at least two sources`);
+  // the sources line goes into every post: titles name the publisher and the work, never a web address
+  ok(!!topic && !topic.sources.some(s => URL_RE.test(s.title || '')), `${tp.slug}: source titles carry no URL or domain (the post copy prints them)`);
   if (topic?.post) {
     const P = topic.post, n = (P.hashtags || []).length;
     ok([...(P.youtubeTitle || '')].length > 0 && [...P.youtubeTitle].length < 70 && n >= 3 && n <= 5 && !URL_RE.test(JSON.stringify(P)), `${tp.slug}: post copy rules (title < 70 chars, 3-5 hashtags, no URL)`);
@@ -57,6 +60,10 @@ for (const tp of topics) {
       }
       log(`ok   ${tp.slug} ${cut}: ${palettes.length} palettes rendered`);
     }
+    // the X trim (the short cut minus its xDrop beats) must pass the same static QA, so the day it is needed it works
+    const [px, ix] = await openPage(browser, tp.slug, 'x', 'colour-light');
+    if (ix.xDrop?.length) { const R = await staticQA(px, ix, 'x'); R.failures.forEach(f => fails.push(`${tp.slug} x: ${f.id}: ${f.detail}`)); log(R.text()); }
+    await px.close();
   } finally { await browser.close(); }
   log(`     ${tp.slug}: ${((Date.now() - b0) / 1000).toFixed(0)} s`);
 }
