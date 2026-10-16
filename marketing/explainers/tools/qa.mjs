@@ -1,0 +1,200 @@
+// node tools/qa.mjs <run dir>                 full QA of a made run (both cuts): timelines, every rendered frame, the MP4s
+// node tools/qa.mjs --static <slug> [--palette p] [--cut long|short|x]   static QA: no frames needed (selftest, writing)
+// Exits 1 if any check fails. Writes qa.json and qa.txt into the run dir (full mode).
+//
+// Fails on: text outside the platform safe area; text overlapping text; a caption over a declared moving part; caption
+// or label text below WCAG AA (4.5:1) against what it sits on; text below the aspect's minimum size; a black or empty
+// frame; wrong dimensions, codec, audio or no faststart; a long cut outside 4:40-5:20 or a short cut outside 2:00-3:00
+// (an X trim over 2:20); YouTube chapters that are not 0:00-first, >= 3, >= 10 s each; any text shorter on screen than
+// its reading time (2.5 s + 0.3 s/word, <= 12 chars/s); two texts appearing within 0.6 s; text appearing while the
+// camera moves; a beat starting before the previous caption's hold ended; frozen stretches over 6 s outside the
+// deliberate holds; loudness off -14 LUFS by more than 1 LU or true peak above -1 dBTP; glyphs the fonts lack.
+import fs from 'node:fs';
+import path from 'node:path';
+import { args, chromium, openPage, readJSON, writeJSON, ffmpeg, probe, isFaststart, log, CUTS, X_LIMIT, KIT } from './lib.mjs';
+import { buildScene } from './build.mjs';
+import { loudness } from './mix.mjs';
+
+export const LIMITS = { long: [280, 320], short: [120, 180], x: [60, X_LIMIT] };
+const PAL = JSON.parse(fs.readFileSync(path.join(KIT, 'palettes.json'), 'utf8'));
+const words = s => s.trim().split(/\s+/).filter(Boolean).length, chars = s => [...s.replace(/\s+/g, ' ').trim()].length;
+export const readTime = s => (!s || !s.trim() ? 0 : Math.max(2.5 + .3 * words(s), chars(s) / 12));
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const lum = h => { const [r, g, b] = hex(h).map(c => c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+/** the glyphs the committed font subsets carry (latin: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+ *  U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215); mono text also draws → and ≈ as paths */
+const okGlyph = (c, mono) => { const u = c.codePointAt(0); return u <= 0xff || u === 0x131 || (u >= 0x152 && u <= 0x153) || u === 0x2bb || u === 0x2bc || u === 0x2c6 || u === 0x2da || u === 0x2dc || (u >= 0x2000 && u <= 0x206f) || u === 0x20ac || u === 0x2122 || u === 0x2191 || u === 0x2193 || u === 0x2212 || u === 0x2215 || (mono && (u === 0x2192 || u === 0x2248)); };
+
+class Report {
+  constructor(name) { this.name = name; this.checks = []; }
+  check(id, ok, detail = '', n = 0) { this.checks.push({ id, ok: !!ok, detail, n }); return ok; }
+  get failures() { return this.checks.filter(c => !c.ok); }
+  text() { return [`${this.name}: ${this.failures.length ? this.failures.length + ' FAILED' : 'all passed'} (${this.checks.length} checks)`, ...this.checks.map(c => `  ${c.ok ? 'ok  ' : 'FAIL'} ${c.id}${c.detail ? ': ' + c.detail : ''}`)].join('\n'); }
+}
+const fmt = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+
+/** checks on the timeline alone (no rendering): length, chapters, reading time, gaps, beat order, glyphs */
+export function timelineChecks(info, R, cut) {
+  const lim = LIMITS[cut];
+  R.check('duration', info.duration >= lim[0] && info.duration <= lim[1], `${fmt(info.duration)} (allowed ${fmt(lim[0])}-${fmt(lim[1])})`);
+  if (cut === 'short' && info.duration > 170) R.check('duration-target', true, `${fmt(info.duration)} is over the 2:50 target: fine for Shorts/Reels/TikTok (<= 3:00), export the X trim`);
+  if (cut === 'long') {
+    const ch = info.chapters, bad = ch.filter((c, i) => (ch[i + 1] ? ch[i + 1].at : info.duration) - (i === 0 ? 0 : c.at) < 10);
+    R.check('chapters', ch.length >= 3 && !bad.length, `${ch.length} chapters${bad.length ? '; under 10 s: ' + bad.map(c => c.title).join(', ') : ''}`);
+  }
+  const ev = info.events.slice().sort((a, b) => a.at - b.at);
+  const short = ev.filter(e => e.until - e.at < readTime(e.text) - .05);
+  R.check('reading-time', !short.length, short.length ? short.slice(0, 4).map(e => `${e.id} up ${(e.until - e.at).toFixed(2)} s < ${readTime(e.text).toFixed(2)} s`).join('; ') : `${ev.length} texts, each up for its reading time`);
+  const caps = info.beats.filter(b => b.text), capShort = caps.filter(b => b.readEnd - b.textAt < b.read - .01);
+  R.check('caption-hold', !capShort.length, capShort.length ? capShort.map(b => b.id).join(', ') : `${caps.length} captions held >= 2.5 s + 0.3 s/word and <= 12 chars/s`);
+  const close = []; for (let i = 1; i < ev.length; i++) if (ev[i].at - ev[i - 1].at < .6 - 1e-6) close.push(`${ev[i - 1].id} ${ev[i - 1].at.toFixed(2)} / ${ev[i].id} ${ev[i].at.toFixed(2)}`);
+  R.check('text-gap', !close.length, close.length ? close.slice(0, 4).join('; ') : `${ev.length} appearances, all >= 0.6 s apart`);
+  const order = []; for (let i = 1; i < info.beats.length; i++) { const p = info.beats[i - 1], b = info.beats[i]; if (b.a < p.capOut - 1e-6 || b.a < p.b - 1e-6) order.push(`${b.id} starts ${b.a.toFixed(2)} before ${p.id} ends ${Math.max(p.capOut, p.b).toFixed(2)}`); }
+  R.check('beat-order', !order.length, order.join('; ') || 'each beat starts after the previous caption hold and hand-off');
+  const glyphs = new Set();
+  ev.forEach(e => [...e.text].forEach(c => { if (!okGlyph(c, e.kind !== 'caption' && e.kind !== 'title' && e.kind !== 'card')) glyphs.add(`${c} (U+${c.codePointAt(0).toString(16)}) in ${e.id}`); }));
+  R.check('glyphs', !glyphs.size, [...glyphs].slice(0, 5).join('; ') || 'every character is in the committed fonts');
+  (info.warnings || []).forEach(w => R.check('kit-warning', !/outside the target/.test(w), w));
+}
+
+/** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size */
+function frameChecks(texts, moving, info, acc, t) {
+  const S = info.safe, bg = info.bg, tol = 1.5;
+  const bad = (k, m) => { (acc[k] = acc[k] || []).length < 6 && acc[k].push(`${fmt(t)} ${m}`); acc['#' + k] = (acc['#' + k] || 0) + 1; };
+  texts.forEach(x => {
+    if (x.x < S.x0 - tol || x.y < S.y0 - tol || x.x + x.w > S.x1 + tol || x.y + x.h > S.y1 + tol) bad('safe-area', `${x.id} [${x.x.toFixed(0)},${x.y.toFixed(0)},${(x.x + x.w).toFixed(0)},${(x.y + x.h).toFixed(0)}]`);
+    if (x.size < info.minText - .05) bad('min-size', `${x.id} ${x.size.toFixed(1)} px < ${info.minText}`);
+    const c = contrast(x.fg, x.bg || bg); if (c < 4.5) bad('contrast', `${x.id} ${c.toFixed(2)}:1 (${x.fg} on ${x.bg || bg})`);
+  });
+  for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++) {
+    const a = texts[i], b = texts[j], ix = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), iy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    if (ix > 2 && iy > 2) bad('overlap', `${a.id} x ${b.id}`);
+  }
+  texts.filter(x => x.kind === 'caption').forEach(c => moving.forEach(m => {
+    const ix = Math.min(c.x + c.w, m.x + m.w) - Math.max(c.x, m.x), iy = Math.min(c.y + c.h, m.y + m.h) - Math.max(c.y, m.y);
+    if (ix > 0 && iy > 0 && ix * iy > .04 * c.w * c.h) bad('caption-on-moving', `${c.id} over ${m.kind} (${Math.round(100 * ix * iy / (c.w * c.h))} %)`);
+  }));
+}
+function flush(acc, R, what) {
+  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'min-size']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
+}
+
+/** static QA of one cut in a page: timeline checks, the camera at every text appearance, layout at sampled moments */
+export async function staticQA(page, info, cut) {
+  const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) static`);
+  timelineChecks(info, R, cut);
+  const moving = [];
+  for (const e of info.events) {
+    const s = Math.max(await page.evaluate(t => window.camSpeedAt(t), e.at), await page.evaluate(t => window.camSpeedAt(t), Math.max(0, e.at - .2)));
+    if (s > info.pace.speedEps) moving.push(`${e.id} at ${e.at.toFixed(2)} (${s >= 9999 ? 'dive' : s.toFixed(1) + ' px/s'})`);
+  }
+  R.check('camera-settled', !moving.length, moving.slice(0, 5).join('; ') || `camera at rest (< ${info.pace.speedEps} px/s) at all ${info.events.length} text appearances`);
+  const times = new Set();
+  info.events.forEach(e => { times.add(+(e.at + .25).toFixed(2)); times.add(+((e.at + e.until) / 2).toFixed(2)); times.add(+(Math.min(e.until, info.duration) - .2).toFixed(2)); });
+  info.beats.forEach(b => { if (b.hand) { times.add(+(b.hand.a + .5).toFixed(2)); times.add(+(b.hand.land).toFixed(2)); } });
+  await layoutQA(page, info, [...times], null, R);
+  return R;
+}
+/** the layout checks (safe area, overlap, caption on moving parts, contrast, size) on frames at the given times */
+export async function layoutQA(page, info, times, name, into) {
+  const R = into || new Report(name || `${info.slug} layout`), acc = {};
+  for (const t of times.slice().sort((a, b) => a - b)) { const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t); }
+  flush(acc, R, `${times.length} sampled frames`);
+  return R;
+}
+
+/** measured QA of a rendered cut: every frame's text registry and camera speed (frames.json) */
+export function framesQA(dir, info, cut) {
+  const R = new Report(`${info.slug} ${cut} (${info.aspect}, ${info.palette}) frames`);
+  const F = readJSON(path.join(dir, 'frames.json')), fps = F.fps, acc = {};
+  const runs = new Map(), open = new Map(), evText = new Map(info.events.map(e => [e.id, e.text]));
+  let missing = 0;
+  F.frames.forEach((fr, k) => {
+    if (!fr) { missing++; return; }
+    const [i, cam, tx, mv] = fr, t = i / fps;
+    const texts = tx.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], w: a[4], h: a[5], size: a[6], fg: a[7], bg: a[8], op: a[9] }));
+    frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })), info, acc, t);
+    const ids = new Set(texts.map(x => x.id));
+    ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, k ? (F.frames[k - 1]?.[1] ?? 0) : 0), text: texts.find(x => x.id === id).text }); });
+    [...open.keys()].forEach(id => { if (!ids.has(id)) { const r = open.get(id); r.b = i; (runs.get(id) || runs.set(id, []).get(id)).push(r); open.delete(id); } });
+  });
+  open.forEach((r, id) => { r.b = F.to; (runs.get(id) || runs.set(id, []).get(id)).push(r); });
+  R.check('frames-complete', !missing && F.frames.length === F.to - F.from, `${F.frames.length} frames${missing ? ', ' + missing + ' missing' : ''}`);
+  flush(acc, R, 'frames');
+  const all = [...runs.values()].flat().sort((a, b) => a.a - b.a);
+  const shortRuns = all.filter(r => { const need = readTime(evText.get(r.id) || r.text); return r.b < F.to && (r.b - r.a) / fps < need - 2 / fps; });
+  R.check('reading-time-measured', !shortRuns.length, shortRuns.length ? shortRuns.slice(0, 5).map(r => `${r.id} up ${((r.b - r.a) / fps).toFixed(2)} s at ${fmt(r.a / fps)} < ${readTime(evText.get(r.id) || r.text).toFixed(2)} s`).join('; ') : `${all.length} text appearances, each up for its reading time`);
+  const close = []; for (let k = 1; k < all.length; k++) if ((all[k].a - all[k - 1].a) / fps < .6 - 1 / fps) close.push(`${all[k - 1].id} / ${all[k].id} at ${fmt(all[k].a / fps)}`);
+  R.check('text-gap-measured', !close.length, close.slice(0, 5).join('; ') || 'no two texts appeared within 0.6 s');
+  const mov = all.filter(r => r.cam > info.pace.speedEps);
+  R.check('camera-settled-measured', !mov.length, mov.slice(0, 5).map(r => `${r.id} at ${fmt(r.a / fps)} (${r.cam >= 9999 ? 'dive' : r.cam.toFixed(1) + ' px/s'})`).join('; ') || 'camera at rest whenever text appeared');
+  return R;
+}
+
+/** checks on the encoded file: format, length, loudness, black / empty / frozen frames */
+export function fileQA(file, info, cut) {
+  const R = new Report(`${path.basename(file)}`);
+  const pr = probe(file), want = cut === 'long' ? [1920, 1080] : [1080, 1920], lim = LIMITS[cut];
+  R.check('dimensions', pr.width === want[0] && pr.height === want[1], `${pr.width}x${pr.height}`);
+  R.check('format', pr.vcodec === 'h264' && /High/.test(pr.profile || '') && pr.pix === 'yuv420p' && Math.round(pr.fps) === 30 && pr.acodec === 'aac' && pr.rate === 48000, `${pr.vcodec} ${pr.profile} ${pr.pix} ${pr.fps} fps, ${pr.acodec} ${pr.rate} Hz`);
+  R.check('faststart', isFaststart(file), 'moov before mdat');
+  R.check('file-duration', pr.duration >= lim[0] && pr.duration <= lim[1] && Math.abs(pr.duration - info.duration) < .2, `${fmt(pr.duration)} (timeline ${fmt(info.duration)})`);
+  if (cut !== 'long') R.check('x-limit', cut === 'x' ? pr.duration <= X_LIMIT : true, pr.duration <= X_LIMIT ? `${fmt(pr.duration)} fits X (<= 2:20)` : `${fmt(pr.duration)} is over X's 2:20: post the X trim (cut x) there`);
+  const L = loudness(file);
+  R.check('loudness', Math.abs(L.I + 14) <= 1 && L.TP <= -1, `${L.I} LUFS, true peak ${L.TP} dBTP, LRA ${L.LRA} LU`);
+  // black / empty frames: every frame, downscaled, luma range and mean
+  const e = ffmpeg(['-nostats', '-i', file, '-vf', 'scale=240:-2,signalstats,metadata=print:file=-', '-an', '-f', 'null', '-'], { allowFail: true, stdout: true });
+  const st = []; let cur = null;
+  for (const line of e.split('\n')) {
+    const m = /^frame:(\d+)\s+pts:\d+\s+pts_time:([\d.]+)/.exec(line); if (m) { cur = { i: +m[1], t: +m[2] }; st.push(cur); continue; }
+    const k = /lavfi\.signalstats\.(YMIN|YMAX|YAVG)=([\d.]+)/.exec(line); if (k && cur) cur[k[1]] = +k[2];
+  }
+  const black = st.filter(s => s.YMAX < 40), empty = st.filter(s => s.YMAX - s.YMIN < 6);
+  R.check('black-frames', st.length > 0 && !black.length, st.length ? (black.length ? `${black.length} black, first at ${fmt(black[0].t)}` : `${st.length} frames, none black`) : 'no frame statistics read');
+  R.check('empty-frames', st.length > 0 && !empty.length, empty.length ? `${empty.length} empty (one flat colour), first at ${fmt(empty[0].t)}` : 'no frame is a single flat colour');
+  // frozen stretches: nothing changing for > 6 s, outside the deliberate holds
+  const fz = ffmpeg(['-nostats', '-i', file, '-vf', 'freezedetect=n=0.0008:d=6', '-an', '-f', 'null', '-'], { allowFail: true });
+  const starts = [...fz.matchAll(/freeze_start: ([\d.]+)/g)].map(m => +m[1]), ends = [...fz.matchAll(/freeze_end: ([\d.]+)/g)].map(m => +m[1]);
+  const holds = info.holds || [];
+  const frozen = starts.map((a, i) => [a, ends[i] ?? pr.duration]).filter(([a, b]) => !holds.some(([h0, h1]) => a >= h0 - .5 && b <= h1 + .5));
+  R.check('frozen-stretches', !frozen.length, frozen.length ? frozen.map(([a, b]) => `${fmt(a)}-${fmt(b)}`).join(', ') : 'something moves at least every 6 s');
+  return R;
+}
+
+/** full QA of a run dir made by make.mjs */
+export async function runQA(run) {
+  const reports = [], meta = fs.existsSync(path.join(run, 'run.json')) ? readJSON(path.join(run, 'run.json')) : null;
+  const cuts = Object.keys(CUTS).filter(c => fs.existsSync(path.join(run, c, 'timeline.json')));
+  const b = await chromium();
+  try {
+    for (const cut of cuts) {
+      const dir = path.join(run, cut), info = readJSON(path.join(dir, 'timeline.json'));
+      const [p] = await openPage(b, info.slug, cut, info.palette);
+      reports.push(await staticQA(p, info, cut)); await p.close();
+      if (fs.existsSync(path.join(dir, 'frames.json'))) reports.push(framesQA(dir, info, cut));
+      const file = path.join(run, `${info.slug}-${CUTS[cut].file}.mp4`);
+      if (fs.existsSync(file)) reports.push(fileQA(file, info, cut));
+    }
+  } finally { await b.close(); }
+  const txt = reports.map(r => r.text()).join('\n\n');
+  const fails = reports.reduce((n, r) => n + r.failures.length, 0);
+  fs.writeFileSync(path.join(run, 'qa.txt'), txt + `\n\n${fails ? fails + ' check(s) FAILED' : 'QA GREEN'}\n`);
+  writeJSON(path.join(run, 'qa.json'), { ok: !fails, failures: fails, meta, reports: reports.map(r => ({ name: r.name, checks: r.checks })) });
+  return { ok: !fails, failures: fails, text: txt, reports };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const a = args();
+  if (a.static) {
+    const slug = a.static === true ? a._[0] : a.static, cuts = a.cut ? [a.cut] : ['long', 'short'];
+    await buildScene(slug);
+    const b = await chromium(); let fails = 0;
+    try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); const R = await staticQA(p, info, cut); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
+    process.exit(fails ? 1 : 0);
+  }
+  if (!a._[0]) { console.error('usage: node tools/qa.mjs <run dir> | --static <slug>'); process.exit(2); }
+  const r = await runQA(path.resolve(a._[0]));
+  log(r.text); log(r.ok ? 'QA GREEN' : `${r.failures} check(s) FAILED`);
+  process.exit(r.ok ? 0 : 1);
+}

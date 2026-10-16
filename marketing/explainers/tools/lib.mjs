@@ -22,11 +22,20 @@ export function args(argv = process.argv.slice(2)) {
   }
   return o;
 }
-/** the scene folder for a slug: topics/<slug> (daily work) or examples/<slug> */
+/** the topic folder for a slug: topics/<slug> (daily work) or examples/<slug>; it holds world.ts, long.ts, short.ts */
 export function sceneDir(slug) {
-  for (const base of ['topics', 'examples']) { const d = path.join(KIT, base, slug); if (fs.existsSync(path.join(d, 'scene.ts'))) return d; }
-  throw new Error(`no scene for "${slug}": expected topics/${slug}/scene.ts or examples/${slug}/scene.ts`);
+  for (const base of ['topics', 'examples']) { const d = path.join(KIT, base, slug); if (fs.existsSync(path.join(d, 'world.ts'))) return d; }
+  throw new Error(`no topic "${slug}": expected topics/${slug}/world.ts (+ long.ts, short.ts) or examples/${slug}/world.ts`);
 }
+/** every topic slug (examples and daily topics) */
+export function allTopics() {
+  const out = [];
+  for (const base of ['examples', 'topics']) { const d = path.join(KIT, base); if (!fs.existsSync(d)) continue; for (const s of fs.readdirSync(d)) if (fs.existsSync(path.join(d, s, 'world.ts'))) out.push({ slug: s, kind: base, dir: path.join(d, s) }); }
+  return out;
+}
+/** the cuts: long = 16:9 (YouTube), short = 9:16 (Shorts, Reels, TikTok, X, LinkedIn), x = the short's X trim */
+export const CUTS = { long: { aspect: '16x9', file: 'youtube-16x9' }, short: { aspect: '9x16', file: 'vertical-9x16' }, x: { aspect: '9x16', file: 'x-9x16' } };
+export const X_LIMIT = 140;
 export const buildDir = slug => path.join(OUT, '.build', slug);
 export const pageUrl = slug => 'file://' + path.join(buildDir(slug), 'explainer.html');
 export const today = () => new Date().toISOString().slice(0, 10);
@@ -40,15 +49,16 @@ export async function chromium() {
   if (!pw) pw = await import('playwright-core');
   return pw.chromium.launch({ executablePath: CHROME, args: ['--disable-gpu', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required'] });
 }
-/** a page with the built explainer loaded for an aspect and palette; returns [page, info] */
-export async function openPage(browser, slug, aspect, palette, o = {}) {
-  const { width, height } = ASPECTS[aspect];
+/** a page with the built explainer loaded for a cut and palette; returns [page, info] */
+export async function openPage(browser, slug, cut, palette, o = {}) {
+  if (!CUTS[cut]) throw new Error(`cut must be long, short or x, got ${cut}`);
+  const { width, height } = ASPECTS[CUTS[cut].aspect];
   const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await p.goto(pageUrl(slug) + '?still');
-  const info = await p.evaluate(o2 => window.load(o2), { aspect, palette, fps: o.fps || 30 });
+  const info = await p.evaluate(o2 => window.load(o2), { cut, palette, fps: o.fps || 30 });
   if (errors.length) throw new Error(`page errors in ${slug}: ${errors.join(' | ')}`);
   p._errors = errors;
   return [p, info];
@@ -56,7 +66,7 @@ export async function openPage(browser, slug, aspect, palette, o = {}) {
 export function ffmpeg(argv, o = {}) {
   const r = spawnSync(FFMPEG, ['-hide_banner', ...argv], { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (r.status !== 0 && !o.allowFail) throw new Error(`ffmpeg ${argv.join(' ')}\n${r.stderr.slice(-3000)}`);
-  return r.stderr || '';
+  return o.stdout ? (r.stdout || '') + (r.stderr || '') : (r.stderr || '');
 }
 /** duration (s), size and streams of a media file, from ffmpeg -i (there is no ffprobe here) */
 export function probe(file) {

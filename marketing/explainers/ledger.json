@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "about": "One entry per published day (the examples are not days). tools/pick-palettes.mjs reads it to choose today's palettes: the two cuts differ, no palette appears two days running, and a mono palette (mono-light or mono-dark) appears on at least two days in every seven. A topic (slug, or the same subject under another slug) never repeats: check this list first. Add a day with tools/ledger.mjs add --run out/<date>-<slug>.",
+  "days": []
+}
