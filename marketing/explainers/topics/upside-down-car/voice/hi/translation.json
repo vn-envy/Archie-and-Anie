@@ -1,0 +1,93 @@
+{
+ "lang": "hi",
+ "topic": "upside-down-car",
+ "engine": "file",
+ "by": "Written by the Claude session that built the voice step (16 Oct 2026), from the short cut's captions, for the founder's Hindi sign-off. Not machine translation.",
+ "backBy": "the same session, translating the Hindi back into English word for word (not copied from the English source), so a reader without Hindi can see what the Hindi actually says",
+ "rules": "Word rules from the topic brief: 'showed / demonstrated' (दिखाया), never 'launched' or 'released'; 'hop / hover' (छलांग, हवा में ठहरना), never 'fly' in our own words (उड़ान appears only where the English has 'flight': the undisclosed 'flight time' and 'hops, not flights'); every attribution kept (टेस्ला के मुताबिक, टेस्ला का दावा है, टेस्ला के बताए); cold-gas, kN and g stay in Latin script; numbers are spoken as words (the 'spoken' lines).",
+ "title": {
+  "en": "How a car can hang *upside down*",
+  "text": "कार *उल्टी* कैसे लटक सकती है",
+  "back": "How can a car hang *upside down*",
+  "notes": "उल्टी agrees with कार (feminine). On its own उल्टी can also mean vomiting; here, before लटक सकती है, it reads only as 'upside down'. If you prefer, the invariant adverb उल्टा works too: कार *उल्टा* कैसे लटक सकती है."
+ },
+ "post": {
+  "hook": { "en": "It hung upside down. Here's the physics.", "text": "कार उल्टी लटकी रही। समझिए इसके पीछे की फ़िज़िक्स।", "back": "The car stayed hanging upside down. Understand the physics behind it." },
+  "lines": [
+   { "en": "Tesla showed a prototype that hung upside down on a curved wall, then hopped on cold-gas thrusters.", "text": "टेस्ला ने एक प्रोटोटाइप दिखाया, जो घुमावदार दीवार पर उल्टा लटका और फिर cold-gas थ्रस्टरों के सहारे उछला।", "back": "Tesla showed a prototype, which hung upside down on a curved wall and then leapt with the help of cold-gas thrusters." },
+   { "en": "Fans thin the air under the floor; the air outside pins the car on.", "text": "पंखे फ़्लोर के नीचे की हवा पतली कर देते हैं; बाहर की हवा कार को दबाकर थामे रखती है।", "back": "Fans make the air under the floor thin; the air outside presses on the car and keeps holding it." },
+   { "en": "Squeezed gas pushes it off, but only for seconds.", "text": "दबाई हुई गैस इसे धकेलती है, पर बस कुछ सेकंड के लिए।", "back": "Compressed gas pushes it, but only for a few seconds." }
+  ]
+ },
+ "beats": [
+  {
+   "id": "demo", "cut": "short",
+   "en": "Tesla showed a prototype hanging upside down from a curved wall. No one was inside.",
+   "text": "टेस्ला ने एक प्रोटोटाइप दिखाया, जो एक घुमावदार दीवार से उल्टा लटका था। अंदर कोई नहीं था।",
+   "back": "Tesla showed a prototype, which was hanging upside down from a curved wall. There was no one inside."
+  },
+  {
+   "id": "hop", "cut": "short",
+   "en": "Then thrusters pushed it off, rolled it upright and set it down.",
+   "text": "फिर थ्रस्टरों ने उसे दीवार से धकेला, सीधा पलटा और नीचे उतार दिया।",
+   "back": "Then the thrusters pushed it from the wall, turned it upright and brought it down.",
+   "notes": "दीवार से (from the wall) says what the English 'off' leaves implied."
+  },
+  {
+   "id": "wings", "cut": "short",
+   "en": "Wings only push down at speed. Parked, they make nothing.",
+   "text": "विंग सिर्फ़ रफ़्तार में नीचे दबाते हैं। कार खड़ी हो, तो वे कुछ नहीं दबाते।",
+   "back": "Wings press down only at speed. If the car is standing still, they press nothing."
+  },
+  {
+   "id": "fans", "cut": "short",
+   "en": "Tesla says fans suck the air out from under the car.",
+   "text": "टेस्ला के मुताबिक, पंखे कार के नीचे से हवा बाहर खींच लेते हैं।",
+   "back": "According to Tesla, fans pull the air out from under the car."
+  },
+  {
+   "id": "small", "cut": "short",
+   "en": "About 5% less pressure under the floor holds a 2-tonne car.",
+   "text": "फ़्लोर के नीचे करीब 5% कम दबाव 2 टन की कार को थामे रखता है।",
+   "spoken": ["फ़्लोर के नीचे करीब पाँच प्रतिशत कम दबाव दो टन की कार को थामे रखता है।"],
+   "back": "About 5% less pressure under the floor keeps a 2-tonne car held.",
+   "notes": "फ़्लोर is the car's underbody floor (the loanword is used for cars); फ़र्श would read as the floor of a room."
+  },
+  {
+   "id": "twog", "cut": "short",
+   "en": "Tesla claims up to 2 g of suction. Upside down, that still leaves road-like grip.",
+   "text": "टेस्ला का दावा है कि सक्शन 2 g तक जाता है। उल्टा होने पर भी, इससे सड़क जैसी पकड़ बची रहती है।",
+   "spoken": ["टेस्ला का दावा है कि सक्शन दो जी तक जाता है।", "उल्टा होने पर भी, इससे सड़क जैसी पकड़ बची रहती है।"],
+   "back": "Tesla claims that the suction goes up to 2 g. Even when upside down, this leaves road-like grip."
+  },
+  {
+   "id": "coldgas", "cut": "short",
+   "en": "To hop, it fires cold-gas thrusters: squeezed gas, no flame.",
+   "text": "छलांग के लिए यह cold-gas थ्रस्टर चलाती है: दबाई हुई गैस, कोई लौ नहीं।",
+   "back": "For the hop it runs cold-gas thrusters: compressed gas, no flame.",
+   "notes": "चलाती है (runs, operates) for 'fires', to avoid दागती है, which is used for weapons."
+  },
+  {
+   "id": "seconds", "cut": "short",
+   "en": "At Tesla's quoted 80 kN, the gas runs out in seconds. Hops, not flights.",
+   "text": "टेस्ला के बताए 80 kN पर गैस कुछ ही सेकंड में ख़त्म हो जाती है। ये छलांगें हैं, उड़ानें नहीं।",
+   "spoken": ["टेस्ला के बताए अस्सी किलोन्यूटन पर गैस कुछ ही सेकंड में ख़त्म हो जाती है।", "ये छलांगें हैं, उड़ानें नहीं।"],
+   "back": "At the 80 kN that Tesla stated, the gas runs out within just a few seconds. These are hops, not flights.",
+   "notes": "ये छलांगें हैं, उड़ानें नहीं (these are hops, not flights) reads more naturally aloud than the bare 'hops, not flights'."
+  },
+  {
+   "id": "unknowns", "cut": "short",
+   "en": "Tesla hasn't published weight, pressure or flight time. Every number is a claim.",
+   "text": "टेस्ला ने वज़न, दबाव या उड़ान का समय सार्वजनिक नहीं किया है। हर आँकड़ा एक दावा है।",
+   "back": "Tesla has not made public the weight, pressure or flight time. Every figure is a claim.",
+   "notes": "सार्वजनिक नहीं किया (has not made public) rather than जारी नहीं किया, which back-translates as 'released'."
+  },
+  {
+   "id": "notice", "cut": "short",
+   "en": "Independent explainer. Not affiliated with Tesla.",
+   "text": "स्वतंत्र व्याख्या। टेस्ला से संबद्ध नहीं।",
+   "back": "Independent explanation. Not affiliated with Tesla.",
+   "notes": "व्याख्या (explanation). Alternative if you prefer the loanword: स्वतंत्र एक्सप्लेनर वीडियो।"
+  }
+ ]
+}
