@@ -458,6 +458,18 @@ check(R22,'breaker: each drawing adds its cost to its pool, and the one that pas
   const [j]=await jobs(w,p.wallet),after=await spent();assert.ok(Number(j.cost_micros)>0);assert.equal(after-(usd*1e6-1),Number(j.cost_micros),`${pool}: the pool rose by ${after-(usd*1e6-1)} micros for a drawing that cost ${j.cost_micros}`);
   refused(await draw(w,p,{document:doc}),503,'free_paused');seen.push(`${pool}: $${usd} less 1 µ$, a drawing added its ${j.cost_micros} µ$, the next 503 free_paused`);}
  return seen.join('; ');});
+// A drawing that fails after the providers billed it gives its credit back, but what it cost still counts against its pool:
+// Haiku, its repair and Luna all invalid, then a visitor who leaves mid-stream, each adds exactly what it billed.
+check(R22,'breaker: a failed drawing that billed adds what it billed to its pool (free and founding)',async l=>{const w=await l.boot(on,{mocks:{luna:b=>luna(b,{graphJson:'{"nodes":[]}'})}}),seen:string[]=[];
+ for(const [pool,who] of [['free',{source:'free',account:true}],['founding',{source:'bonus',credits:10}]] as const){const key=`spend:${pool}:${month(w.now())}`,spent=async()=>Number((await w.db.prepare('SELECT count FROM limits WHERE key=?').bind(key).first<{count:number}>())?.count??0);
+  const p=await person(w,who);await me(w,p);const before=await spent(),left=await credits(w,p.wallet);
+  l.play([{text:invalidIr},{text:invalidIr}]);const bad=await draw(w,p,{document:doc});assert.equal(bad.result.code,'invalid',`${bad.status} ${bad.result.code} ${bad.result.error}`);
+  l.play([{text:ir,delayMs:300}]);await draw(w,p,{document:doc},{leave:true});
+  const failed=await jobs(w,p.wallet),billed=failed.reduce((n,j)=>n+Number(j.cost_micros),0),after=await spent();
+  assert.deepEqual(failed.map(j=>[j.status,j.error]),[['failed','cancelled'],['failed','invalid']]);assert.ok(failed.every(j=>Number(j.cost_micros)>0),`each failure billed: ${failed.map(j=>j.cost_micros).join(', ')}`);
+  assert.equal(after-before,billed,`${pool}: the pool rose by ${after-before} µ$ for failures that billed ${billed} µ$`);assert.equal(await credits(w,p.wallet),left,'both credits came back');
+  seen.push(`${pool}: all invalid (${failed[1].cost_micros} µ$) and left mid-stream (${failed[0].cost_micros} µ$): pool ${before} → ${after} µ$ (+${after-before}), credits ${left} → ${await credits(w,p.wallet)}`);}
+ return seen.join('; ');});
 same(R22,'breaker: instant imports never pause (Chromium)','Browser pass (Chromium)',/breaker has tripped/);
 for(const [tier,n] of [[undefined,1],['latte',3],['affogato',5]] as const)check(R22,`tabs: ${tier??'espresso'} draws ${n} at once, the next is refused`,l=>atOnce(l,{CHECKOUT_ENABLED:'true'},tier,n));
 same(R22,'tabs: 5 when payments are not ready','PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)',/5 tabs/);
