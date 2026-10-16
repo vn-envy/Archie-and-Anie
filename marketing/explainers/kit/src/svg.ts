@@ -89,7 +89,7 @@ export type Region = { kind: string; x: number; y: number; w: number; h: number;
  *  on and its opacity; QA wants 3:1 between the two after the opacity (WCAG 1.4.11, non-text contrast) */
 export type Mark = { id: string; kind: string; fg: string; bg: string; op: number };
 /** a leader line (a caption's or a label's hairline), owned by the text it leads to: QA wants it across no other text */
-export type Leader = { id: string; x0: number; y0: number; x1: number; y1: number };
+export type Leader = { id: string; x0: number; y0: number; x1: number; y1: number; part?: 1 };
 export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], leaders: [] as Leader[], keep: [] as Region[], suppress: 0, vis: 1 };
 export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
   const op = b.op * REG.vis;
@@ -106,10 +106,11 @@ export function regMark(m: Mark) {
 }
 /** declare a screen region where something moves this frame (rotor disc, live beam): captions must stay off it */
 export function regMoving(kind: string, x0: number, y0: number, x1: number, y1: number, action = false) { if (!REG.suppress) REG.moving.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0), ...(action ? { action: true } : {}) }); }
-/** register a leader line from a to b, owned by the text `id` it leads to (only while it is visible: op >= .5) */
-export function regLeader(id: string, a: number[], b: number[], op = 1) {
+/** register a leader line from a to b, owned by the text `id` it leads to (only while it is visible: op >= .5);
+ *  `part`: a leader withdrawing from a subject that has left (it no longer starts on what it names) */
+export function regLeader(id: string, a: number[], b: number[], op = 1, part = false) {
   if (REG.suppress || op * REG.vis < .5) return;
-  REG.leaders.push({ id, x0: a[0], y0: a[1], x1: b[0], y1: b[1] });
+  REG.leaders.push({ id, x0: a[0], y0: a[1], x1: b[0], y1: b[1], ...(part ? { part: 1 as const } : {}) });
 }
 /** register a screen box that no text may cover (a force arrow's head, the tip of a meaning-carrying mark) */
 export function regKeep(kind: string, x0: number, y0: number, x1: number, y1: number, op = 1) {

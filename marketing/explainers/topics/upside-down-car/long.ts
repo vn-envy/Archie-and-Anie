@@ -11,12 +11,15 @@ const long: CutSpec = {
   name: 'long', aspect: '16x9',
   chapters: [
     { title: 'What Tesla showed', beats: ['demo', 'hop'] },
-    { title: "Why speed isn't enough", beats: [{ id: 'wings', items: ['parked', 'v100', 'slow', 'v200'] }] },
+    { title: "Why speed isn't enough", beats: [{ id: 'wings', items: ['parked', 'v100', 'slow', 'v200', 'chip'] }] },
     // a second more on the fans, half a second on the pressure section (their captions are read before the plates): the fact-check's
     // longer captions elsewhere had brought the long cut to x1.147 the short's seconds per character, under the x1.15
     { title: 'The suction trick', beats: [{ id: 'fans', extra: 1.0 }, { id: 'pressure', extra: .5 }, 'skirts'] },
     { title: 'How much grip', beats: [{ id: 'twog', items: ['chip', 'suck', 'wt', 'grip'] }, 'ceiling'] },
-    { title: 'The thrusters', beats: ['coldgas', 'thrust', 'roll'] },
+    // the roll before the thrust: the roll lands the car, and the thrust is drawn on it there, on the ground (on the
+    // overhang its plume and arrow read as "the thrusters pushed it off", which no source says). The roll beat holds
+    // its car until the slowed roll has landed (its action runs a second after its chip)
+    { title: 'The thrusters', beats: [{ id: 'coldgas', items: ['noz', 'chip', 'copv'] }, { id: 'roll', extra: .6 }, 'thrust'] },
     { title: 'Why only seconds', beats: ['burn', 'seconds', 'unknowns'] },
     { title: 'Recap', beats: ['r-fans', 'r-wings', 'r-gas', 'r-seconds', 'r-claims', 'notice'] },
   ],

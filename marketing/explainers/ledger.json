@@ -11,8 +11,8 @@
     "9x16": "colour-light"
    },
    "durations": {
-    "long": 409.84,
-    "short": 136.83
+    "long": 411.75,
+    "short": 138.93
    },
    "files": {
     "long": "upside-down-car-youtube-16x9.mp4",
@@ -26,9 +26,13 @@
     "Reuters, Tesla's new Roadster turns in air with SpaceX thrusters (16 Oct 2026) <https://www.investing.com/news/stock-market-news/tesla-set-to-unveil-next-generation-roadster-sports-ev-after-years-of-delay-4951021>",
     "TechCrunch, Tesla reveals SpaceX-powered Roadster (15 Oct 2026) <https://techcrunch.com/2026/10/15/tesla-reveals-spacex-powered-roadster-that-flies-and-falls-with-style/>",
     "MotorTrend, on site at the Roadster demo (16 Oct 2026) <https://www.aol.com/articles/holy-tesla-roadster-fly-thanks-014259000.html>",
+    "Hagerty, New Tesla Roadster revealed (16 Oct 2026) <https://www.hagerty.com/media/news/new-tesla-roadster-revealed-and-it-flies/>",
+    "Top Gear, Tesla Roadster has finally landed (16 Oct 2026) <https://www.topgear.com/car-news/electric/tesla-roadster-has-finally-landed-thrusters-0-60mph-059s-and-flight>",
+    "InsideEVs, The Roadster's thrusters last seconds, refilling takes hours (16 Oct 2026) <https://insideevs.com/news/812205/tesla-roadster-replenishes-air-tanks/>",
     "Engadget, Tesla Roadster live blog (15 Oct 2026) <https://www.engadget.com/2287518/tesla-roadster-launch-live-blog/>",
     "Euronews, Musk unveils new Tesla Roadster (16 Oct 2026) <https://www.euronews.com/2026/10/16/well-it-worked-elon-musk-unveils-new-tesla-roadster-that-can-fly>",
     "New Atlas, Tesla Roadster thrusters (15 Oct 2026) <https://newatlas.com/automotive/tesla-roadster-flying-ev-speed-thrusters-spacex/>",
+    "PlanetF1, Can an F1 car drive upside down (20 Jul 2023) <https://www.planetf1.com/features/revealed-can-f1-car-drive-upside-down>",
     "NASA Glenn Research Center, Beginner's Guide to Aeronautics <https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/thrust-to-weight-ratio/>",
     "NIST Chemistry WebBook, nitrogen at 293 K <https://webbook.nist.gov/cgi/fluid.cgi?T=293.15&PLow=100&PHigh=700&PInc=100&Digits=5&ID=C7727379&Action=Load&Type=IsoTherm&TUnit=K&PUnit=bar&DUnit=kg%2Fm3>",
     "Tesla patent US 12,377,920 B1 <https://patents.google.com/patent/US12377920B1/en>"

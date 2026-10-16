@@ -14,7 +14,8 @@
 // clearly slower than the short (seconds per character >= 1.15x); a beat starting before the previous caption's hold
 // ended; frozen stretches over 6 s outside the deliberate holds; loudness off -14 LUFS by more than 1 LU or true peak
 // above -1 dBTP; a music bed that drones (20-120 Hz over 35 % of the energy) or never moves (RMS p5-p95 under 6 dB);
-// a URL or handle in any text; glyphs the fonts lack; a leader line (a caption's or a label's) across another text; any
+// a URL or handle in any text; glyphs the fonts lack; a leader line (a caption's or a label's) across another text; a
+// caption leader's end dot within 16 px of a chip or tag (port-clear: it reads as the leader running into it); any
 // text over a keep-clear box (a force arrow's head, K.keepClear); a label, plate or note arriving while a beat's action
 // runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things.
 import fs from 'node:fs';
@@ -147,8 +148,12 @@ function eventOf(info, id, t) {
 }
 /** the phase of an item (reveal-phase items come with the phenomenon, before the caption) */
 function phaseOf(info, e) { const b = info.beats.find(x => x.id === e.beat); return b?.items?.find(i => i.id === e.id)?.phase || 'caption'; }
-/** label kinds that a beat's action must not share the screen with as they arrive (claim chips and tags are exempt) */
-const ACTION_SHY = new Set(['label', 'qty', 'note']);
+/** text kinds that a beat's action must not share the screen with as they arrive: labels, plates, notes, and claim
+ *  chips and tags too (a REPORTED chip popping in mid-hop is a second new thing to read); reveal-phase items, which
+ *  come with the phenomenon before the caption, are exempt (phaseOf) */
+const ACTION_SHY = new Set(['label', 'qty', 'note', 'tag', 'chip']);
+/** px between a caption leader's end dot and any chip or tag (port-clear) */
+const PORT_CLEAR = 16;
 /** checks on one frame's registry: safe area, overlap, caption vs moving parts, contrast, min size, mark contrast,
  *  leaders across text, text over keep-clear boxes, labels arriving during an action */
 function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep = []) {
@@ -169,15 +174,32 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
     const ix = Math.min(c.x + c.w, m.x + m.w) - Math.max(c.x, m.x), iy = Math.min(c.y + c.h, m.y + m.h) - Math.max(c.y, m.y);
     if (ix > 0 && iy > 0 && ix * iy > .04 * c.w * c.h) bad('caption-on-moving', `${c.id} over ${m.kind} (${Math.round(100 * ix * iy / (c.w * c.h))} %)`);
   }));
-  // a leader line never strikes through another text (its own plate is where it ends)
-  leaders.forEach(l => texts.forEach(x => { if (x.id !== l.id && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s leader through ${x.id}`); }));
-  // ... it runs from its subject all the way to its own text: it reaches the plate (a hairline aimed where a clamped
-  // plate would have been reaches nothing), it is a real line (a plate sitting on its own subject leaves a stub or a
-  // dot), and on a phone the part it names is not under the platform's buttons or captions (9:16 text-safe area)
+  // a leader line never strikes through another text (its own plate is where it ends). A magnifier bubble's zoom-cone
+  // tangents register as 'cone:<chip id>' leaders: held to the same rule against every label, plate and chip, the
+  // bubble's own chip on its rim included (a tangent running under it reads as a leader into it), but not against the
+  // caption and the hand-off payload, which the kit draws above every layer (the cone passes behind them)
+  const ABOVE_ALL = new Set(['caption', 'payload']);
+  leaders.forEach(l => {
+    const cone = l.id.startsWith('cone:'), owner = cone ? null : l.id;
+    texts.forEach(x => { if (x.id !== owner && !(cone && ABOVE_ALL.has(x.kind)) && segHitsBox(l.x0, l.y0, l.x1, l.y1, x)) bad('leader-crosses-text', `${l.id}'s ${cone ? 'zoom cone' : 'leader'} through ${x.id}`); });
+  });
+  // a caption leader's end dots (on its subject, and its port on the plate) keep PORT_CLEAR px clear of every chip and
+  // tag: a dot right above a chip reads as the leader running into it, though no line crosses the chip
+  const dotR = 2.6 * (info.capBody || 13) / 13;   // the kit's leader dot (caption.ts: 2.6 x TS)
+  leaders.filter(l => l.id.startsWith('cap:')).forEach(l => [[l.x0, l.y0], [l.x1, l.y1]].forEach(([px, py]) => texts.forEach(x => {
+    if (x.kind !== 'chip' && x.kind !== 'tag') return;
+    const gap = Math.hypot(Math.max(x.x - px, 0, px - x.x - x.w), Math.max(x.y - py, 0, py - x.y - x.h)) - dotR;
+    if (gap < PORT_CLEAR) bad('port-clear', `${l.id}'s end dot ${Math.max(0, gap).toFixed(0)} px from ${x.id}`);
+  })));
+  // a caption or label leader runs from its subject all the way to its own text: it reaches the plate (a hairline
+  // aimed where a clamped plate would have been reaches nothing), it is a real line (a plate sitting on its own subject
+  // leaves a stub or a dot), and on a phone the part it names is not under the platform's buttons or captions (9:16
+  // text-safe area). A leader withdrawing from a subject that has left (part) is held to the first rule only
   leaders.forEach(l => {
     const own = texts.find(x => x.id === l.id); if (!own) return;
     const len = Math.hypot(l.x1 - l.x0, l.y1 - l.y0), gap = boxGap(l.x1, l.y1, own);
     if (gap > 8) bad('leader-reaches-text', `${l.id}'s leader ends ${gap.toFixed(0)} px from its text`);
+    if (l.part) return;
     if (len < MIN_LEADER) bad('leader-length', `${l.id}'s leader is ${len.toFixed(0)} px (< ${MIN_LEADER}): its plate sits on its subject`);
     if (info.aspect === '9x16' && (l.x0 > S.x1 + tol || l.y0 > S.y1 + tol || l.y0 < S.y0 - tol)) bad('subject-in-ui', `${l.id} names a point at (${l.x0.toFixed(0)}, ${l.y0.toFixed(0)}), under the platform UI`);
   });
@@ -193,7 +215,7 @@ function frameChecks(texts, moving, info, acc, t, marks = [], leaders = [], keep
   });
 }
 function flush(acc, R, what) {
-  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'leader-reaches-text', 'leader-length', 'subject-in-ui', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
+  for (const k of ['safe-area', 'overlap', 'caption-on-moving', 'contrast', 'mark-contrast', 'min-size', 'leader-crosses-text', 'port-clear', 'leader-reaches-text', 'leader-length', 'subject-in-ui', 'label-on-mark', 'item-during-action']) R.check(k, !acc['#' + k], acc['#' + k] ? `${acc['#' + k]} ${what}: ${acc[k].join('; ')}` : `clean on every ${what.replace(/s$/, '')}`);
 }
 
 /** checks across the two cuts of one topic: the long cut is clearly slower than the short */
@@ -242,7 +264,7 @@ export function framesQA(dir, info, cut) {
     const [i, cam, tx, mv, mk, ld, kp] = fr, t = i / fps;
     const texts = tx.map(a => ({ id: a[0], kind: a[1], x: a[2], y: a[3], w: a[4], h: a[5], size: a[6], fg: a[7], bg: a[8], op: a[9] }));
     frameChecks(texts, mv.map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4], action: !!m[5] })), info, acc, t, (mk || []).map(m => ({ id: m[0], fg: m[1], bg: m[2], op: m[3] })),
-      (ld || []).map(l => ({ id: l[0], x0: l[1], y0: l[2], x1: l[3], y1: l[4] })), (kp || []).map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })));
+      (ld || []).map(l => ({ id: l[0], x0: l[1], y0: l[2], x1: l[3], y1: l[4], part: l[5] ? 1 : 0 })), (kp || []).map(m => ({ kind: m[0], x: m[1], y: m[2], w: m[3], h: m[4] })));
     const ids = new Set(texts.map(x => x.id));
     ids.forEach(id => { if (!open.has(id)) open.set(id, { id, a: i, cam: Math.max(cam, k ? (F.frames[k - 1]?.[1] ?? 0) : 0), text: texts.find(x => x.id === id).text }); });
     [...open.keys()].forEach(id => { if (!ids.has(id)) { const r = open.get(id); r.b = i; (runs.get(id) || runs.set(id, []).get(id)).push(r); open.delete(id); } });

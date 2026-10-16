@@ -71,7 +71,11 @@ number makes viewers look for episodes that do not exist.
   fill) pass `on:` and the kit picks a role colour that keeps 3:1 (`K.markOn(role, on)`); for your own drawings call
   `K.mark(kind, colour, op, on)`.
 - **Scale jumps** (`kit/src/bubble.ts`): `bubble({src, r1, c, r2, acc, chip, chipOp, chipId, inner})` for a magnifier;
-  dives and surfaces are declared on a beat (`enter`, below) and the kit draws them.
+  dives and surfaces are declared on a beat (`enter`, below) and the kit draws them. The bubble's zoom cone (the source
+  circle and its two tangents) registers as a leader (`cone:<chip id>`), so QA fails it through any label, plate or chip,
+  the bubble's own rim chip included (`chipA`: put it where no tangent meets the rim)
+  (the caption and the payload are drawn above every layer; the cone may pass behind them): keep plates off the cone. With `cone: 'apart'` the bubble leaves the cone out and the scene draws `bubbleCone(same args)` in its
+  `over` layer before its plates, so a cone never strikes through a text even where it passes near one.
 
 ## A beat (the reusable building block)
 
@@ -101,15 +105,19 @@ Draw items with the Clock-aware helpers so the words on screen are the words tha
 `K.label(b, id, t, from, to)`, `K.tagItem`, `K.qtyItem`, `K.noteItem`, `K.dimItem`. A label's hairline (and the
 caption's leader) is registered with its owner: QA fails a leader that runs through any other text, one that ends away
 from its own plate (`leader-reaches-text`: `K.label` aims the hairline at the plate where the safe-area clamp put it),
-a stub under 30 px (`leader-length`: the plate sits on its subject) and, in 9:16, one that starts under the platform
-UI (`subject-in-ui`: the subject is under the buttons or the captions). Stack plates in
+a stub under 30 px (`leader-length`: the plate sits on its subject), in 9:16 one that starts under the platform UI
+(`subject-in-ui`: the subject is under the buttons or the captions), and a caption leader's end dot within 16 px of a
+chip or tag (`port-clear`: it reads as the leader running into it). A leader withdrawing from a subject that has left
+(`lead` < 1) is exempt from `leader-length` and `subject-in-ui` (it no longer names a point). Stack plates in
 the screen order of their parts, and where a lower plate's leader would have to cross the plates above it (a stack under
 the subject on a phone), use a list of plates with the parts lit instead. `K.label` upper-cases its plate: for a unit
 (kg, psi) draw `K.hair(from, to, op, id)` and a `K.qtyItem`, which keeps the case. `holdCam` on a closing beat (a notice,
 the final hold) keeps the last picture instead of gliding back to a wide shot: it saves the move and the settle. The caption is drawn by the kit
 from `view.cap`: in 16:9 `{anchor, side: 'right' | 'left' | 'up' | 'down', gap | x | y, shift}`, in 9:16 a band
 `{anchor, band: 'top' | 'bottom'}` (`K.A(h, v)` picks per aspect; it evaluates both arguments, so never pass it two
-drawing calls: use `K.FR.vertical ? draw1() : draw2()` for those). The hand-off payload is drawn by the kit on
+drawing calls: use `K.FR.vertical ? draw1() : draw2()` for those). When the leader's subject moves away from the
+anchor (a car that drives off), set `lead` (1 to 0) over the move: the leader withdraws into the plate's port and the
+plate stays put, so a leader never points at the empty spot the subject has left. The hand-off payload is drawn by the kit on
 `view.pay.pts` (screen points).
 
 Items: `phase: 'reveal'` items come before the caption (from the beat's settle, as the phenomenon draws), others after
@@ -168,8 +176,9 @@ Each cut has a pace profile; the long cut is the slower one (the founder's reque
 - the camera moves (eased in-out) and settles before any text appears; the micro push starts only after the
   beat's last caption-phase text and ends before the reading does; under the title card the world drifts in slowly;
 - a beat starts only after the previous caption, its hand-off and a breath are over;
-- one new thing at a time: a label, plate or note never arrives while the beat's declared action runs, or in the second
-  before it starts (`K.action`); read first, then watch;
+- one new thing at a time: a label, plate, note, claim chip or tag never arrives while the beat's declared action runs,
+  or in the second before it starts (`K.action`; reveal-phase items, which come before the caption, are exempt): read
+  first, then watch;
 - QA checks the long cut against the short: seconds per caption character at least 1.15x (`long-slower`).
 
 ## Text, sizes and safe areas (`kit/src/frame.ts`)

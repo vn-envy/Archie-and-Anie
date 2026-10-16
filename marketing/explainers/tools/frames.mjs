@@ -63,7 +63,7 @@ export async function renderCut(slug, cut, palette, o = {}) {
         const t = i / fps;
         const r = await p.evaluate(t2 => window.render(t2), t);
         const jpg = await p.screenshot({ type: 'jpeg', quality: 95 });
-        reg[i - from] = [i, r.cam, r.texts.map(x => [x.id, x.kind, x.x, x.y, x.w, x.h, +x.size.toFixed(1), x.fg, x.bg, x.op]), r.moving.map(m => [m.kind, m.x, m.y, m.w, m.h, m.action ? 1 : 0]), (r.marks || []).map(m => [m.id, m.fg, m.bg, m.op]), (r.leaders || []).map(l => [l.id, l.x0, l.y0, l.x1, l.y1]), (r.keep || []).map(m => [m.kind, m.x, m.y, m.w, m.h])];
+        reg[i - from] = [i, r.cam, r.texts.map(x => [x.id, x.kind, x.x, x.y, x.w, x.h, +x.size.toFixed(1), x.fg, x.bg, x.op]), r.moving.map(m => [m.kind, m.x, m.y, m.w, m.h, m.action ? 1 : 0]), (r.marks || []).map(m => [m.id, m.fg, m.bg, m.op]), (r.leaders || []).map(l => [l.id, l.x0, l.y0, l.x1, l.y1, l.part ? 1 : 0]), (r.keep || []).map(m => [m.kind, m.x, m.y, m.w, m.h])];
         const st = stillAt.get(i);
         if (st) fs.writeFileSync(path.join(out, 'stills', `${st.name}.jpg`), jpg);
         buf.set(i, jpg);
@@ -78,7 +78,7 @@ export async function renderCut(slug, cut, palette, o = {}) {
     await ffDone;
     const errs = pages.flatMap(p => p._errors);
     if (errs.length) throw new Error('page errors while rendering: ' + errs.slice(0, 5).join(' | '));
-    fs.writeFileSync(path.join(out, 'frames.json'), JSON.stringify({ fps, from, to, cols: ['i', 'cam', 'texts[id,kind,x,y,w,h,size,fg,bg,op]', 'moving[kind,x,y,w,h,action]', 'marks[id,fg,bg,op]', 'leaders[id,x0,y0,x1,y1]', 'keep[kind,x,y,w,h]'], frames: reg }));
+    fs.writeFileSync(path.join(out, 'frames.json'), JSON.stringify({ fps, from, to, cols: ['i', 'cam', 'texts[id,kind,x,y,w,h,size,fg,bg,op]', 'moving[kind,x,y,w,h,action]', 'marks[id,fg,bg,op]', 'leaders[id,x0,y0,x1,y1,part]', 'keep[kind,x,y,w,h]'], frames: reg }));
     const secs = (Date.now() - t0) / 1000;
     log(`  ${slug} ${cut} ${palette}: ${to - from} frames in ${secs.toFixed(0)} s (${((to - from) / secs).toFixed(1)} fps)`);
     return { info, out, video: vf, frames: to - from, seconds: secs };
