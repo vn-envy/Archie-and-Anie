@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {Miniflare} from 'miniflare';
-import {createWallet,createSession,walletFor,walletCookie,balance,launchStatus,reserve,finish,topUp,planFor,addMonths,cycle} from '../lib/commerce/ledger.ts';
+import {createWallet,createSession,walletFor,walletCookie,balance,balanceSql,launchStatus,reserve,finish,topUp,planFor,addMonths,cycle} from '../lib/commerce/ledger.ts';
 import {signIn} from '../lib/commerce/accounts.ts';
 import {applyEvent,choosePlan,syncSubscription,recover,billingFor,portalLink,dodoConfig,selling,tierOf,productFor} from '../lib/commerce/subscriptions.ts';
-import {tiers,creditCap} from '../lib/commerce/offer.ts';
+import {tiers,creditCap,launch} from '../lib/commerce/offer.ts';
 import {secretGuard,secretPlan} from './deploy-guard.mjs';
 
 /** Billing upkeep, against a real Miniflare D1 with every migration applied and Dodo's API mocked
@@ -13,7 +13,7 @@ import {secretGuard,secretPlan} from './deploy-guard.mjs';
  *  confirmed, once, with prorated credits), refunded plans, failed renewals, refunds and disputes in
  *  any order, unpaid renewals, out-of-order re-reads, a slow Dodo, the sales switch (and the production deploy's guard
  *  that it exists on the Worker), logs and indexes. */
-const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',d1Databases:{DB:'payments-tests'}});
+const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test")}}',d1Databases:{DB:'payments-tests',OLD:'payments-0010'}});
 let checks=0;const pass=()=>checks++;
 const DAY=86400000,sleep=ms=>new Promise(r=>setTimeout(r,ms)),iso=t=>new Date(t).toISOString();
 // Billing decisions log one JSON line each; collect them (PAY-17) and keep the test output quiet.
@@ -386,6 +386,67 @@ try{
   assert.ok(!JSON.stringify(logs).includes('@example.com'),'no emails in logs');pass();
  }finally{globalThis.fetch=realFetch;}
 
+ // --- migration 0010 on rows the old Worker (e6c1d68) wrote: founding credits raised to 10, plan months carried over -----
+ // A database at 0007 holding old-shaped rows, then 0008 to 0010 in order. scripts/rerun-0010.sql holds the same data
+ // statements, changes nothing on a second run, and fixes rows the old Worker writes after the migration.
+ {const old=await mf.getD1Database('OLD'),now=Date.now(),FAR=253402300799000,HOUR=3600000;
+  const statements=sql=>sql.split('--> statement-breakpoint').filter(x=>x.trim());
+  for(const e of journal.entries.slice(0,8))for(const x of statements(await readFile(`drizzle/${e.tag}.sql`,'utf8')))await old.prepare(x).run();
+  const person=async(name,{bonusAt,used=0}={})=>{const w=(await createWallet(old)).id,id=`acct_${name}`;
+   await old.prepare("INSERT INTO accounts(id,wallet_id,name,bonus,created_at) VALUES(?,?,?,?,?)").bind(id,w,name,bonusAt?1:0,bonusAt??now-DAY).run();
+   if(bonusAt)await old.prepare("INSERT INTO grants(payment_id,wallet_id,credits,expires,source,created_at) VALUES(?,?,2,?,'bonus',?)").bind(`bonus:${id}`,w,FAR,bonusAt).run();
+   for(let i=0;i<used;i++)await job(w,`bonus:${id}`);return {id,w};};
+  const job=(w,grant,status='complete')=>old.prepare("INSERT INTO jobs(id,wallet_id,grant_id,request_id,status,created_at) VALUES(?,?,?,?,?,?)").bind(crypto.randomUUID(),w,grant,crypto.randomUUID(),status,now-HOUR).run();
+  // The old Worker's month: the tier's credits then (Latte 25), ending with its own cycle, addMonths(anchor,k+1).
+  const subscribe=async(p,name,anchor,{k=cycle(anchor,now).k,credits=25,used=0,tier='latte'}={})=>{const id=`sub_${name}`;
+   await old.prepare("INSERT INTO subscriptions(id,account_id,customer_id,product_id,tier,interval,status,anchor,paid_until,updated_at) VALUES(?,?,?,?,?,'month','active',?,?,?)").bind(id,p.id,`cus_${name}`,'pdt_0Noiec3t4CzZmKsM1wnNY',tier,anchor,addMonths(anchor,k+1),anchor).run();
+   const g=`sub:${id}:${k}:${tier}`;await old.prepare("INSERT INTO grants(payment_id,wallet_id,credits,expires,source,created_at) VALUES(?,?,?,?,'subscription',?)").bind(g,p.w,credits,addMonths(anchor,k+1),addMonths(anchor,k)).run();
+   for(let i=0;i<used;i++)await job(p.w,g);return {id,g,anchor,k};};
+  const left=async(w,t=now)=>(await old.prepare(`SELECT ${balanceSql(t)} AS b FROM wallets w WHERE id=?`).bind(w).first()).b;
+  const grant=id=>old.prepare('SELECT credits,expires FROM grants WHERE payment_id=?').bind(id).first();
+  const one=await person('one',{bonusAt:now-10*DAY,used:1}),spent=await person('spent',{bonusAt:now-5*DAY,used:2}),lapsed=await person('lapsed',{bonusAt:now-100*DAY}),none=await person('none');
+  await job(spent.w,`bonus:${spent.id}`,'failed');
+  const latte=await person('latte',{bonusAt:now-12*DAY}),L=await subscribe(latte,'latte',now-10*DAY,{used:15});
+  const second=await person('second'),S=await subscribe(second,'second',addMonths(now-40*DAY,0)),S0=`sub:${S.id}:${S.k-1}:latte`;
+  await old.prepare("INSERT INTO grants(payment_id,wallet_id,credits,expires,source,created_at) VALUES(?,?,25,?,'subscription',?)").bind(S0,second.w,addMonths(S.anchor,S.k),addMonths(S.anchor,S.k-1)).run();
+  const big=await person('big'),B=await subscribe(big,'big',now-3*DAY,{credits:70});// more than Latte has ever had, to see the cap
+  // Month ends and leap days: anchors on the 28th to the 31st of the last 14 months, at odd times of day.
+  const ends=[];for(let m=0;m<14;m++)for(const d of [28,29,30,31]){const base=new Date(now),a=Date.UTC(base.getUTCFullYear(),base.getUTCMonth()-m,d,(m*7)%24,(d*13)%60,(m*d)%60,m*d);if(new Date(a).getUTCDate()!==d)continue;ends.push(await subscribe(big,`end${m}_${d}`,a));}
+  const pool=(await launchStatus(old)).claimed,before={one:await left(one.w),spent:await left(spent.w),lapsed:await left(lapsed.w),latte:await left(latte.w),second:await left(second.w),big:await left(big.w)};
+  assert.deepEqual(before,{one:1,spent:0,lapsed:2,latte:2+10,second:25,big:2*0+70+25*ends.length},'before 0008: the old Worker\'s balances');
+  for(const e of journal.entries.slice(8))for(const x of statements(await readFile(`drizzle/${e.tag}.sql`,'utf8')))await old.prepare(x).run();
+  const after={one:await left(one.w),spent:await left(spent.w),lapsed:await left(lapsed.w),latte:await left(latte.w),second:await left(second.w),big:await left(big.w)};
+  // Founding: 10 in all, less what was drawn from it (a failure gives its credit back), 90 days from its own grant date.
+  assert.deepEqual([after.one,after.spent,after.lapsed],[launch.credits-1,launch.credits-2,0],'founding: 10 minus what was spent; a grant past its 90 days stays lapsed');
+  assert.deepEqual(await grant(`bonus:${one.id}`),{credits:launch.credits,expires:now-10*DAY+launch.days*DAY});
+  assert.equal((await launchStatus(old)).claimed,pool,'the launch pool counts grants, so it does not move');
+  assert.equal((await old.prepare("SELECT COUNT(*) AS n FROM grants WHERE payment_id=?").bind(`bonus:${none.id}`).first()).n,0,'an account that had no founding grant gets none');
+  // Plan months: a live one lasts one cycle more, as topUp issues them now; one that had already lapsed stays lapsed.
+  for(const x of [L,S,B,...ends])assert.equal((await grant(x.g)).expires,addMonths(x.anchor,x.k+1+tiers.latte.rollover),`${x.g}: addMonths(anchor,k+2)`);
+  assert.equal((await grant(S0)).expires,addMonths(S.anchor,S.k),'a month that lapsed before the migration is not revived');
+  assert.deepEqual([after.latte,after.second,after.big],[launch.credits+10,25,70+25*ends.length],'nothing spendable changes today but the founding credits');
+  // The first requests after the deploy: no month is issued twice (each current month is already there).
+  const count=async w=>(await old.prepare("SELECT COUNT(*) AS n FROM grants WHERE wallet_id=? AND source='subscription'").bind(w).first()).n;
+  const counts=[await count(latte.w),await count(second.w),await count(big.w)];
+  await Promise.all([latte,second,big,latte,big].map(p=>topUp(old,p.w,now)));
+  assert.deepEqual([await count(latte.w),await count(second.w),await count(big.w)],counts,'the first requests after the deploy issue no plan month again');
+  // Latte's renewal: this month's 40, and what was left of the old month carried over within creditCap (80).
+  await old.prepare('UPDATE subscriptions SET paid_until=? WHERE id=?').bind(addMonths(L.anchor,L.k+2),L.id).run();
+  const renewal=addMonths(L.anchor,L.k+1)+HOUR;await topUp(old,latte.w,renewal);await topUp(old,latte.w,renewal);
+  assert.equal(await left(latte.w,renewal),launch.credits+tiers.latte.credits+(25-15),'renewed: 40 new, 10 carried, 10 founding (40 + 10 without the carry-over)');
+  assert.equal((await grant(`sub:${L.id}:${L.k+1}:latte`)).credits,tiers.latte.credits);
+  await old.prepare('UPDATE subscriptions SET paid_until=? WHERE id=?').bind(addMonths(B.anchor,B.k+2),B.id).run();
+  const bigRenewal=addMonths(B.anchor,B.k+1)+HOUR;await topUp(old,big.w,bigRenewal);
+  assert.equal((await old.prepare(`SELECT COALESCE(SUM(MAX(0,g.credits-(SELECT COUNT(*) FROM jobs j WHERE j.grant_id=g.payment_id AND j.status IN ('reserved','complete')))),0) AS n FROM grants g WHERE g.payment_id IN (?,?)`).bind(B.g,`sub:${B.id}:${B.k+1}:latte`).first()).n,creditCap('latte'),'the carry-over is trimmed to creditCap like anyone else');
+  // The old Worker after the migration (the minutes before the new one is live, or a rollback): scripts/rerun-0010.sql.
+  const rerun=await readFile('scripts/rerun-0010.sql','utf8'),code=x=>x.split('\n').filter(l=>!l.startsWith('--')).join('\n').trim();
+  assert.deepEqual(rerun.split(/;\n/).map(code).filter(Boolean),statements(await readFile('drizzle/0010_ledger_rules.sql','utf8')).slice(-3).map(x=>code(x).replace(/;$/,'')),'scripts/rerun-0010.sql holds 0010\'s data statements');
+  const late=await person('late',{bonusAt:now}),W=await subscribe(late,'late',now-HOUR);
+  const all=async()=>JSON.stringify((await old.prepare('SELECT payment_id,credits,expires FROM grants ORDER BY payment_id').all()).results);
+  for(let pass2=0;pass2<2;pass2++){const was=await all();for(const x of rerun.split(/;\n/).map(code).filter(Boolean))await old.prepare(x).run();if(pass2)assert.equal(await all(),was,'a second run changes nothing');}
+  assert.deepEqual([await grant(`bonus:${late.id}`),(await grant(W.g)).expires],[{credits:launch.credits,expires:now+launch.days*DAY},addMonths(W.anchor,W.k+2)],'rows the old Worker wrote after the migration are put on the new rules');
+  pass();}
+
  // --- the queries every page view runs read only what they need (OPS-7) ------------------------
  const plan=async sql=>(await db.prepare(`EXPLAIN QUERY PLAN ${sql}`).all()).results.map(r=>r.detail).join(' | ');
  assert.match(await plan("SELECT COUNT(*) FROM grants WHERE source='bonus'"),/USING COVERING INDEX grants_source/);
@@ -400,5 +461,5 @@ try{
  assert.equal((await launchStatus(db,60000)).claimed,before,'a page view reuses the count for a minute');
  assert.equal((await launchStatus(db)).claimed,before+1,'the default always counts');pass();
  console.log=realLog;
- console.log(`PASS: ${checks} payment scenarios (sales switch, the production deploy's sales-switch guard, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, secrets never replaced from the shell unasked, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
+ console.log(`PASS: ${checks} payment scenarios (sales switch, the production deploy's sales-switch guard, quoted and confirmed upgrades in place, prorated upgrade credits, one change at a time, refunded plans, no double purchase, failed renewals, missed-webhook recovery, pending payments, linking by checkout, late renewals, a slow Dodo, unpaid renewals, rollover within creditCap, a month never opened, migration 0010 on the old Worker's rows, secrets never replaced from the shell unasked, two plans at once, product lists, refunds, disputes in any order, out-of-order reads, logs, indexes). No network.`);
 }finally{console.log=realLog;await mf.dispose();}

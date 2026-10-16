@@ -5,7 +5,8 @@ ALTER TABLE `diagram_shares` ADD `title` text DEFAULT '' NOT NULL;--> statement-
 ALTER TABLE `diagram_shares` ADD `account_id` text;--> statement-breakpoint
 ALTER TABLE `diagram_shares` ADD `badge` integer DEFAULT 1 NOT NULL;--> statement-breakpoint
 ALTER TABLE `diagram_shares` ADD `bytes` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
-UPDATE `diagram_shares` SET `title`=COALESCE(json_extract(`project`,'$.architecture.title'),''),`bytes`=LENGTH(`project`);--> statement-breakpoint
+-- json_valid first: one row that is not JSON would otherwise fail this migration, and with it the deploy. It gets no title.
+UPDATE `diagram_shares` SET `title`=COALESCE(CASE WHEN json_valid(`project`) THEN json_extract(`project`,'$.architecture.title') END,''),`bytes`=LENGTH(`project`);--> statement-breakpoint
 CREATE INDEX `diagram_shares_created` ON `diagram_shares` (`created_at`);--> statement-breakpoint
 -- Running totals, so the storage cap is one row read instead of a scan on every publication.
 CREATE TABLE `share_totals` (
