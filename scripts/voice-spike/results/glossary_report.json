@@ -1,0 +1,2896 @@
+{
+ "hi-IN": {
+  "claude": {
+   "terms_total": 35,
+   "strict_kept": 35,
+   "lenient_kept": 35,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.257,
+   "non_glossary_english_words": 2,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "racing"
+     ]
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "landing"
+     ]
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    }
+   ]
+  },
+  "mayura": {
+   "terms_total": 35,
+   "strict_kept": 35,
+   "lenient_kept": 35,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.608,
+   "non_glossary_english_words": 73,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "curved",
+      "wall"
+     ]
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "push",
+      "off"
+     ]
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "tricks",
+      "systems",
+      "wall",
+      "hop",
+      "squeezed-gas"
+     ]
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "speed",
+      "push",
+      "down",
+      "parked"
+     ]
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "suck"
+     ]
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "air",
+      "press"
+     ]
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "floor",
+      "pressure"
+     ]
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "edges",
+      "seal",
+      "leak",
+      "air",
+      "replace"
+     ]
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "claim",
+      "upside",
+      "down",
+      "road-like"
+     ]
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "upside",
+      "down",
+      "cancel",
+      "tyres",
+      "road",
+      "hard",
+      "press"
+     ]
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "hop",
+      "fire",
+      "squeezed",
+      "no",
+      "flame"
+     ]
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "quote",
+      "weight"
+     ]
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "mid-air",
+      "edge",
+      "opposite",
+      "directions",
+      "push"
+     ]
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "weak",
+      "fuel",
+      "second"
+     ]
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "roughly",
+      "seconds",
+      "full"
+     ]
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "weight",
+      "pressure",
+      "flight",
+      "time",
+      "publish",
+      "number",
+      "claim"
+     ]
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "racers",
+      "use"
+     ]
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "touchdown",
+      "landing",
+      "soft",
+      "fire"
+     ]
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "pull",
+      "wall",
+      "pin"
+     ]
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "independent",
+      "affiliated"
+     ]
+    }
+   ]
+  },
+  "sarvam-translate": {
+   "terms_total": 35,
+   "strict_kept": 2,
+   "lenient_kept": 30,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.003,
+   "non_glossary_english_words": 0,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [
+      "thruster"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [
+      "thruster",
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [
+      "wings"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_lenient": [
+      "fan"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [
+      "tonne"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [
+      "fan",
+      "skirts"
+     ],
+     "missing_lenient": [
+      "fan"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_lenient": [
+      "g (g-force)"
+     ],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [
+      "gravity"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_lenient": [
+      "kN"
+     ],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [
+      "thruster"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [
+      "cold gas",
+      "kg"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_lenient": [
+      "thrust"
+     ],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [
+      "Tesla"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [
+      "jets"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    }
+   ]
+  }
+ },
+ "bn-IN": {
+  "claude": {
+   "terms_total": 35,
+   "strict_kept": 35,
+   "lenient_kept": 35,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.256,
+   "non_glossary_english_words": 1,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "landing"
+     ]
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    }
+   ]
+  },
+  "mayura": {
+   "terms_total": 35,
+   "strict_kept": 35,
+   "lenient_kept": 35,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.63,
+   "non_glossary_english_words": 84,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "curved",
+      "wall-"
+     ]
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "push",
+      "roll",
+      "upright"
+     ]
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "trick",
+      "system",
+      "wall",
+      "hop",
+      "squeezed-gas"
+     ]
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "only",
+      "speed-",
+      "push",
+      "down",
+      "park"
+     ]
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "suck"
+     ]
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "air-",
+      "press",
+      "pin"
+     ]
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "floor-",
+      "less",
+      "pressure"
+     ]
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "edges",
+      "seal",
+      "leak",
+      "air",
+      "replace"
+     ]
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "claim",
+      "upside",
+      "down",
+      "road-like"
+     ]
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "upside",
+      "down",
+      "half",
+      "cancel",
+      "tyre-",
+      "road-",
+      "hard",
+      "press"
+     ]
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "hop",
+      "fire",
+      "squeezed",
+      "no",
+      "flame"
+     ]
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "quote",
+      "weight-",
+      "four",
+      "times"
+     ]
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "mid-air-",
+      "upright",
+      "roll",
+      "edge-",
+      "opposite",
+      "direction-",
+      "push"
+     ]
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "weak",
+      "fuel",
+      "second-"
+     ]
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "roughly",
+      "full",
+      "seconds"
+     ]
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "weight",
+      "pressure",
+      "flight",
+      "time",
+      "publish",
+      "number",
+      "claim"
+     ]
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "new",
+      "racer-",
+      "use",
+      "drive"
+     ]
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "touchdown-",
+      "landing",
+      "soften",
+      "fire"
+     ]
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "pull",
+      "wall-",
+      "pin"
+     ]
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "independent",
+      "affiliated"
+     ]
+    }
+   ]
+  },
+  "sarvam-translate": {
+   "terms_total": 35,
+   "strict_kept": 2,
+   "lenient_kept": 30,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.002,
+   "non_glossary_english_words": 0,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [
+      "thruster"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [
+      "thruster",
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [
+      "wings"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_lenient": [
+      "fan"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [
+      "tonne"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [
+      "fan",
+      "skirts"
+     ],
+     "missing_lenient": [
+      "fan"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_lenient": [
+      "g (g-force)"
+     ],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [
+      "gravity"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_lenient": [
+      "cold gas"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [
+      "thruster"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [
+      "cold gas",
+      "kg"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_lenient": [
+      "thrust"
+     ],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [
+      "Tesla"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [
+      "jets"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    }
+   ]
+  }
+ },
+ "te-IN": {
+  "claude": {
+   "terms_total": 35,
+   "strict_kept": 35,
+   "lenient_kept": 35,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.241,
+   "non_glossary_english_words": 1,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "landing"
+     ]
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    }
+   ]
+  },
+  "mayura": {
+   "terms_total": 35,
+   "strict_kept": 35,
+   "lenient_kept": 35,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.611,
+   "non_glossary_english_words": 79,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "curved",
+      "wall"
+     ]
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "push",
+      "vertical-"
+     ]
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "two",
+      "tricks",
+      "two",
+      "systems",
+      "wall-",
+      "squeezed-gas",
+      "hop"
+     ]
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "speed-",
+      "push",
+      "down",
+      "park"
+     ]
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air-",
+      "suck"
+     ]
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "thinner",
+      "air",
+      "pressure",
+      "pin"
+     ]
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "floor",
+      "pressure"
+     ]
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "edges",
+      "seal",
+      "leak",
+      "air",
+      "replace"
+     ]
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "claim",
+      "upside",
+      "down-",
+      "road-like"
+     ]
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "upside",
+      "down-",
+      "cancel",
+      "tyres",
+      "road",
+      "hard-",
+      "press"
+     ]
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "hop",
+      "fire",
+      "squeezed",
+      "flame"
+     ]
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "quote",
+      "weight",
+      "four",
+      "times"
+     ]
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "edge",
+      "mid-air-",
+      "upright-",
+      "roll",
+      "opposite",
+      "directions-",
+      "push"
+     ]
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "weak",
+      "fuel",
+      "second-"
+     ]
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "full",
+      "to",
+      "seconds"
+     ]
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "weight",
+      "pressure",
+      "flight",
+      "time",
+      "publish",
+      "number",
+      "claim"
+     ]
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "racers",
+      "use",
+      "drive"
+     ]
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "touchdown-",
+      "landing",
+      "soft-",
+      "fire"
+     ]
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "air",
+      "wall-"
+     ]
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": [
+      "independent",
+      "affiliated"
+     ]
+    }
+   ]
+  },
+  "sarvam-translate": {
+   "terms_total": 35,
+   "strict_kept": 2,
+   "lenient_kept": 27,
+   "numbers_total": 15,
+   "numbers_kept": 15,
+   "latin_letter_share": 0.002,
+   "non_glossary_english_words": 0,
+   "rows": [
+    {
+     "line": 1,
+     "terms": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "prototype"
+     ],
+     "missing_lenient": [
+      "prototype"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 2,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [
+      "thruster"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 3,
+     "terms": [
+      "thruster",
+      "fan"
+     ],
+     "missing_strict": [
+      "thruster",
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 4,
+     "terms": [
+      "wings"
+     ],
+     "missing_strict": [
+      "wings"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 5,
+     "terms": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "fan"
+     ],
+     "missing_lenient": [
+      "fan"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 6,
+     "terms": [],
+     "missing_strict": [],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 7,
+     "terms": [
+      "tonne",
+      "percent"
+     ],
+     "missing_strict": [
+      "tonne"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "5",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 8,
+     "terms": [
+      "fan",
+      "skirts"
+     ],
+     "missing_strict": [
+      "fan",
+      "skirts"
+     ],
+     "missing_lenient": [
+      "fan",
+      "skirts"
+     ],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 9,
+     "terms": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "suction",
+      "g (g-force)"
+     ],
+     "missing_lenient": [
+      "suction",
+      "g (g-force)"
+     ],
+     "numbers": [
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 10,
+     "terms": [
+      "gravity"
+     ],
+     "missing_strict": [
+      "gravity"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 11,
+     "terms": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_strict": [
+      "thruster",
+      "cold gas"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 12,
+     "terms": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "thrust",
+      "kN",
+      "tonne"
+     ],
+     "missing_lenient": [
+      "kN"
+     ],
+     "numbers": [
+      "80",
+      "2"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 13,
+     "terms": [
+      "thruster"
+     ],
+     "missing_strict": [
+      "thruster"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 14,
+     "terms": [
+      "cold gas",
+      "kN",
+      "kg"
+     ],
+     "missing_strict": [
+      "cold gas",
+      "kg"
+     ],
+     "missing_lenient": [
+      "cold gas"
+     ],
+     "numbers": [
+      "100",
+      "80"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 15,
+     "terms": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_strict": [
+      "thrust",
+      "kg",
+      "litre"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "600",
+      "300",
+      "180",
+      "3",
+      "1"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 16,
+     "terms": [
+      "Tesla"
+     ],
+     "missing_strict": [
+      "Tesla"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 17,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [
+      "1978",
+      "1970",
+      "2025"
+     ],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 18,
+     "terms": [
+      "jets"
+     ],
+     "missing_strict": [
+      "jets"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 19,
+     "terms": [
+      "fan"
+     ],
+     "missing_strict": [
+      "fan"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    },
+    {
+     "line": 20,
+     "terms": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_strict": [
+      "Tesla",
+      "explainer"
+     ],
+     "missing_lenient": [],
+     "numbers": [],
+     "missing_numbers": [],
+     "non_glossary_english": []
+    }
+   ]
+  }
+ }
+}

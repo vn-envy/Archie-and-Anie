@@ -1,0 +1,92 @@
+{
+ "wav/part2/hi-IN/ishita_hi_edtech/08.wav": {
+  "status": 200,
+  "transcript": "स्कर्स किनारों को बंद कर देते हैं, इसलिए फैंस को बस उतनी हवा निकालनी पड़ती है जो अंदर रिस कराती है।",
+  "error": null
+ },
+ "wav/part2/hi-IN/ishita_hi_edtech/17.wav": {
+  "status": 200,
+  "transcript": "फैन कार्ज़ नई नहीं हैं, रेसिंग में इनका इस्तेमाल उन्नीस सौ सत्तर और उन्नीस सौ अठहत्तर में हुआ था। दो हज़ार पच्चीस में एक फैन कार उल्टी होकर चली।",
+  "error": null
+ },
+ "wav/part2/hi-IN/ishita_hi_edtech/18.wav": {
+  "status": 200,
+  "transcript": "ज़मीन छूने से ठीक पहले, जेट्स फिर से नीचे की ओर चलते हैं ताकि लैंडिंग नरम हो।",
+  "error": null
+ },
+ "wav/part2/hi-IN/ishita_hi_edtech/19.wav": {
+  "status": 200,
+  "transcript": "फैंस कार के नीचे से हवा खींचते हैं, बाहर की हवा उसे दीवार से चिपका देती है।",
+  "error": null
+ },
+ "wav/part2/hi-IN/shubh/08.wav": {
+  "status": 200,
+  "transcript": "स्कर्ट्स किनारों को बंद कर देते हैं। इसलिए फैंस को बस उतनी हव निकालनी पड़ती है जो अंदर रिस कराती है।",
+  "error": null
+ },
+ "wav/part2/hi-IN/shubh/18.wav": {
+  "status": 200,
+  "transcript": "ज़मीन छूने से ठीक पहले, जेट्स फिर से नीचे की ओर चलते हैं ताकि लैंडिंग नरम हो।",
+  "error": null
+ },
+ "wav/part2/bn-IN/roopa_bn_conversational/08.wav": {
+  "status": 200,
+  "transcript": "স্কটস কিনারাগুলো বন্ধ করে দেয় তাই ফ্যানসকে শুধু ভেতরে চুঁইয়ে আসা বাতাসটুকু সতে হয়।",
+  "error": null
+ },
+ "wav/part2/bn-IN/roopa_bn_conversational/17.wav": {
+  "status": 200,
+  "transcript": "ফ্যান কার নতুন নয়, রেসিংয়ে এগুলো ব্যবহার হয়েছিল ১৯৭০ আর ১৯৭৮ সালে। ২০২৫-এ একটা ফ্যান কার উল্টো হয়ে চলেছিল।",
+  "error": null
+ },
+ "wav/part2/bn-IN/rehan/08.wav": {
+  "status": 200,
+  "transcript": "স্কার্টস কিনারাগুলো বন্ধ করে দেয়, তাই ফ্যানসকে শুধু ভেতরে চুঁইয়ে আসা বাতাসটুকু সরাতে হয়।",
+  "error": null
+ },
+ "wav/part2/te-IN/tarun_te_narration/05.wav": {
+  "status": 200,
+  "transcript": "ఫ్యాన్స్ కార్ కింద నుంచి గాలిని బయటకు లాగేస్తాయని టెస్లా చెబుతోంది.",
+  "error": null
+ },
+ "wav/part2/te-IN/tarun_te_narration/08.wav": {
+  "status": 200,
+  "transcript": "స్కార్టులు అంచులను మూసేస్తాయి. కాబట్టి ఫ్యాన్స్ లోపలికి లీక్ అయ్యే గాలిని మాత్రమే బయటకు పంపాలి.",
+  "error": null
+ },
+ "wav/part2/te-IN/tarun_te_narration/09.wav": {
+  "status": 200,
+  "transcript": "సక్షన్ రెండు వరకు ఉంటుందని టెస్లా చెబుతోంది. తలకిందులుగా ఉన్న దానితో రోడ్డు మీద ఉన్నంత పట్టు ఉంటుంది.",
+  "error": null
+ },
+ "wav/part2/te-IN/tarun_te_narration/18.wav": {
+  "status": 200,
+  "transcript": "నేలను తాకే ముందు జెట్లు మళ్ళీ కిందకు గ్యాస్ వదులుతాయి ల్యాండింగ్ మెత్తగా ఉండేలా.",
+  "error": null
+ },
+ "wav/part2/te-IN/shubh/08.wav": {
+  "status": 200,
+  "transcript": "స్కర్ట్స్ అంచులను సేస్తాయి కాబట్టి ఫ్యాన్స్ లోపలికి లీక్ అయ్యే గాలిని మాత్రమే బయటకు పంపాలి.",
+  "error": null
+ },
+ "wav/part2/te-IN/shubh/09.wav": {
+  "status": 200,
+  "transcript": "సెక్షన్ రెండు వరకు ఉంటుందని టెస్లా చెబుతోంది. తలకిందులుగా ఉన్నా దానితో రోడ్డు మీద ఉన్నంత పట్టు ఉంటుంది.",
+  "error": null
+ },
+ "wav/part1/det-hi-IN-v3-t0.6-0.wav": {
+  "status": 200,
+  "transcript": "फर्श के नीचे लगभग 5% कम दबाव दो टन की कार को थाने रखता है।",
+  "error": null
+ },
+ "wav/part1/det-hi-IN-v3-t0.6-1.wav": {
+  "status": 200,
+  "transcript": "फर्श के नीचे लगभग पाँच परसेंट कम दबाव दो टन की कार को थामे रखता है।",
+  "error": null
+ },
+ "wav/part1/det-hi-IN-v4-flash-t0.6-1.wav": {
+  "status": 200,
+  "transcript": "फर्श के नीचे लगभग पाँच परसेंट कम दबाव दो टर्न्स की कार को थामे रखता है।",
+  "error": null
+ }
+}

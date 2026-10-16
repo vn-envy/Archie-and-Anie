@@ -1,0 +1,38 @@
+{
+  "_note": "Spike glossary for the Tesla fan-car explainer. 'en' is a regex that marks a line as needing the term. 'latin' are the Latin-script forms the policy wants kept. The per-language lists are native-script forms (transliterations or native equivalents) that count as the term surviving under the lenient check. Matching is on the stem, so suffixes do not break it.",
+  "terms": {
+    "Tesla":     {"en": "\\bTesla\\b", "latin": ["tesla"], "hi-IN": ["टेस्ला"], "bn-IN": ["টেসলা"], "te-IN": ["టెస్లా"]},
+    "prototype": {"en": "\\bprototype", "latin": ["prototype"], "hi-IN": ["प्रोटोटाइप"], "bn-IN": ["প্রোটোটাইপ"], "te-IN": ["ప్రోటోటైప్", "ప్రోటోటైప"]},
+    "thruster":  {"en": "\\bthrusters?\\b", "latin": ["thruster"], "hi-IN": ["थ्रस्टर", "थ्रस्टर्स"], "bn-IN": ["থ্রাস্টার", "থ্রাস্টর"], "te-IN": ["థ్రస్టర్", "థ్రస్టర"]},
+    "fan":       {"en": "\\bfans?\\b", "latin": ["fan"], "hi-IN": ["फ़ैन", "फैन", "पंख"], "bn-IN": ["ফ্যান", "পাখা"], "te-IN": ["ఫ్యాన్", "ఫ్యాన", "ఫ్యాను"]},
+    "wings":     {"en": "\\bWings\\b", "latin": ["wing"], "hi-IN": ["विंग", "पंख"], "bn-IN": ["উইং", "ডানা"], "te-IN": ["వింగ్", "రెక్క"]},
+    "cold gas":  {"en": "\\bcold[- ]gas\\b", "latin": ["cold-gas", "cold gas"], "hi-IN": ["कोल्ड गैस", "कोल्ड-गैस", "ठंडी गैस", "ठंडी हवा"], "bn-IN": ["কোল্ড গ্যাস", "কোল্ড-গ্যাস", "ঠান্ডা গ্যাস", "ঠাণ্ডা গ্যাস", "শীতল গ্যাস"], "te-IN": ["కోల్డ్ గ్యాస్", "కోల్డ్-గ్యాస్", "చల్లని గ్యాస్", "చల్లటి గ్యాస్", "శీతల వాయు"]},
+    "suction":   {"en": "\\bsuction\\b", "latin": ["suction"], "hi-IN": ["सक्शन", "चूषण"], "bn-IN": ["সাকশন", "শোষণ"], "te-IN": ["సక్షన్", "సక్షన", "చూషణ"]},
+    "skirts":    {"en": "\\bSkirts\\b", "latin": ["skirt"], "hi-IN": ["स्कर्ट"], "bn-IN": ["স্কার্ট"], "te-IN": ["స్కర్ట్", "స్కర్ట"]},
+    "gravity":   {"en": "\\bgravity\\b", "latin": ["gravity"], "hi-IN": ["ग्रैविटी", "गुरुत्व"], "bn-IN": ["গ্র্যাভিটি", "মাধ্যাকর্ষণ", "অভিকর্ষ"], "te-IN": ["గ్రావిటీ", "గురుత్వ"]},
+    "thrust":    {"en": "\\bthrust\\b", "latin": ["thrust"], "hi-IN": ["थ्रस्ट", "प्रणोद"], "bn-IN": ["থ্রাস্ট"], "te-IN": ["థ్రస్ట్", "థ్రస్ట"]},
+    "jets":      {"en": "\\bjets\\b", "latin": ["jet"], "hi-IN": ["जेट"], "bn-IN": ["জেট"], "te-IN": ["జెట్", "జెట"]},
+    "explainer": {"en": "\\bexplainer\\b", "latin": ["explainer"], "hi-IN": ["एक्सप्लेनर", "व्याख्या"], "bn-IN": ["এক্সপ্লেইনার", "ব্যাখ্যা"], "te-IN": ["ఎక్స్‌ప్లెయినర్", "ఎక్స్‌ప్లైనర్", "వివరణ"]},
+    "kN":        {"en": "\\bkN\\b", "latin": ["kn", "kilonewton"], "hi-IN": ["किलोन्यूटन", "किलो न्यूटन"], "bn-IN": ["কিলোনিউটন", "কিলো নিউটন"], "te-IN": ["కిలోన్యూటన్", "కిలో న్యూటన్"]},
+    "kg":        {"en": "\\bkg\\b", "latin": ["kg", "kilogram"], "hi-IN": ["किलो"], "bn-IN": ["কিলো", "কেজি"], "te-IN": ["కిలో", "కేజీ"]},
+    "tonne":     {"en": "\\btonne\\b", "latin": ["tonne", "ton"], "hi-IN": ["टन"], "bn-IN": ["টন"], "te-IN": ["టన్", "టన్ను", "టన్నుల"]},
+    "litre":     {"en": "\\blitres\\b", "latin": ["litre", "liter"], "hi-IN": ["लीटर"], "bn-IN": ["লিটার"], "te-IN": ["లీటర్", "లీటర్ల", "లీటర"]},
+    "percent":   {"en": "%", "latin": ["%", "percent"], "hi-IN": ["प्रतिशत", "फ़ीसदी", "फीसदी", "परसेंट"], "bn-IN": ["শতাংশ", "পার্সেন্ট", "শতাংশ"], "te-IN": ["శాతం", "పర్సెంట్"]},
+    "g (g-force)": {"en": "\\b2 g\\b", "latin_regex": "(?<![A-Za-z])g(?![A-Za-z])", "hi-IN": ["जी"], "bn-IN": ["জি"], "te-IN": ["జీ"]}
+  },
+  "numbers": {
+    "_note": "Each number in the English line must survive as digits (any script) or as its spoken form.",
+    "5":    {"hi-IN": ["पाँच", "पांच"], "bn-IN": ["পাঁচ"], "te-IN": ["ఐదు"]},
+    "2":    {"hi-IN": ["दो"], "bn-IN": ["দুই", "দু'", "দু "], "te-IN": ["రెండు"]},
+    "80":   {"hi-IN": ["अस्सी"], "bn-IN": ["আশি"], "te-IN": ["ఎనభై"]},
+    "100":  {"hi-IN": ["सौ"], "bn-IN": ["একশো", "একশ"], "te-IN": ["వంద"]},
+    "600":  {"hi-IN": ["छह सौ", "छः सौ", "छे सौ"], "bn-IN": ["ছয়শো", "ছশো", "ছয়শ"], "te-IN": ["ఆరు వంద", "ఆరువంద"]},
+    "180":  {"hi-IN": ["एक सौ अस्सी"], "bn-IN": ["একশো আশি", "একশ আশি"], "te-IN": ["నూట ఎనభై", "నూటఎనభై"]},
+    "300":  {"hi-IN": ["तीन सौ"], "bn-IN": ["তিনশো", "তিনশ"], "te-IN": ["మూడు వంద", "మూడువంద"]},
+    "1":    {"hi-IN": ["एक"], "bn-IN": ["এক"], "te-IN": ["ఒకటి", "ఒక"]},
+    "3":    {"hi-IN": ["तीन"], "bn-IN": ["তিন"], "te-IN": ["మూడు"]},
+    "1970": {"hi-IN": ["उन्नीस सौ सत्तर"], "bn-IN": ["উনিশশো সত্তর"], "te-IN": ["పంతొమ్మిది వందల డెబ్బై"]},
+    "1978": {"hi-IN": ["उन्नीस सौ अठहत्तर"], "bn-IN": ["উনিশশো আটাত্তর"], "te-IN": ["పంతొమ్మిది వందల డెబ్బై ఎనిమిది"]},
+    "2025": {"hi-IN": ["दो हज़ार पच्चीस", "दो हजार पच्चीस"], "bn-IN": ["দুই হাজার পঁচিশ"], "te-IN": ["రెండు వేల ఇరవై ఐదు"]}
+  }
+}

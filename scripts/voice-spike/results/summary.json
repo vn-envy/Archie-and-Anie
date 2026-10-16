@@ -1,0 +1,1111 @@
+{
+ "latency_s": {
+  "bulbul:v4-flash": {
+   "n": 87,
+   "min": 3.008,
+   "median": 3.778,
+   "mean": 3.843,
+   "p95": 4.962,
+   "max": 5.446,
+   "p50": 3.778
+  },
+  "bulbul:v3": {
+   "n": 147,
+   "min": 2.738,
+   "median": 3.918,
+   "mean": 3.972,
+   "p95": 5.318,
+   "max": 6.775,
+   "p50": 3.918
+  },
+  "mayura:v1": {
+   "n": 60,
+   "min": 1.481,
+   "median": 1.707,
+   "mean": 1.738,
+   "p95": 1.943,
+   "max": 2.782,
+   "p50": 1.707
+  },
+  "sarvam-translate:v1": {
+   "n": 60,
+   "min": 1.471,
+   "median": 1.651,
+   "mean": 1.664,
+   "p95": 1.806,
+   "max": 1.848,
+   "p50": 1.651
+  }
+ },
+ "latency_ms_per_char": {
+  "bulbul:v4-flash": {
+   "n": 87,
+   "min": 32.385,
+   "median": 48.295,
+   "mean": 50.587,
+   "p95": 66.205,
+   "max": 150.577
+  },
+  "bulbul:v3": {
+   "n": 147,
+   "min": 29.637,
+   "median": 47.521,
+   "mean": 49.406,
+   "p95": 66.246,
+   "max": 147.731
+  }
+ },
+ "voices": {
+  "bn-IN bulbul:v3 rehan": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.12,
+    "median": 0.23,
+    "mean": 0.279,
+    "p95": 0.464,
+    "max": 0.91
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.114,
+    "median": 0.19,
+    "mean": 0.209,
+    "p95": 0.329,
+    "max": 0.417
+   },
+   "duration_s_total": 150.46,
+   "audible_s_total": 140.69,
+   "codepoints_total": 1737,
+   "cps_audible_overall": 12.35,
+   "cps_with_silence_overall": 11.54,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 9.09,
+    "median": 12.235,
+    "mean": 12.45,
+    "p95": 14.803,
+    "max": 15.81
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -19.96,
+    "median": -18.91,
+    "mean": -18.899,
+    "p95": -18.202,
+    "max": -17.86
+   },
+   "peak_dbfs_max": -0.01,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.21,
+    "median": 0.415,
+    "mean": 0.419,
+    "p95": 0.509,
+    "max": 0.86
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "bn-IN bulbul:v3 roopa": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.11,
+    "median": 0.23,
+    "mean": 0.303,
+    "p95": 0.536,
+    "max": 0.64
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.108,
+    "median": 0.221,
+    "mean": 0.256,
+    "p95": 0.403,
+    "max": 0.664
+   },
+   "duration_s_total": 149.5,
+   "audible_s_total": 138.31,
+   "codepoints_total": 1737,
+   "cps_audible_overall": 12.56,
+   "cps_with_silence_overall": 11.62,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 10.85,
+    "median": 12.575,
+    "mean": 12.758,
+    "p95": 14.978,
+    "max": 15.88
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -17.23,
+    "median": -15.435,
+    "mean": -15.565,
+    "p95": -14.53,
+    "max": -14.14
+   },
+   "peak_dbfs_max": -0.01,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.11,
+    "median": 0.41,
+    "mean": 0.392,
+    "p95": 0.533,
+    "max": 0.58
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "bn-IN bulbul:v4-flash roopa_bn_conversational": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.0,
+    "median": 0.01,
+    "mean": 0.018,
+    "p95": 0.031,
+    "max": 0.04
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.016,
+    "median": 0.066,
+    "mean": 0.06,
+    "p95": 0.104,
+    "max": 0.107
+   },
+   "duration_s_total": 160.32,
+   "audible_s_total": 158.76,
+   "codepoints_total": 1737,
+   "cps_audible_overall": 10.94,
+   "cps_with_silence_overall": 10.83,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 9.12,
+    "median": 10.965,
+    "mean": 10.951,
+    "p95": 11.977,
+    "max": 12.49
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -15.97,
+    "median": -15.23,
+    "mean": -15.149,
+    "p95": -14.491,
+    "max": -14.32
+   },
+   "peak_dbfs_max": -0.0,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.27,
+    "median": 0.42,
+    "mean": 0.407,
+    "p95": 0.544,
+    "max": 0.61
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "hi-IN bulbul:v3 priya": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.16,
+    "median": 0.28,
+    "mean": 0.307,
+    "p95": 0.512,
+    "max": 0.55
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.132,
+    "median": 0.275,
+    "mean": 0.274,
+    "p95": 0.4,
+    "max": 0.45
+   },
+   "duration_s_total": 162.97,
+   "audible_s_total": 151.35,
+   "codepoints_total": 1757,
+   "cps_audible_overall": 11.61,
+   "cps_with_silence_overall": 10.78,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 9.59,
+    "median": 11.86,
+    "mean": 11.68,
+    "p95": 13.304,
+    "max": 13.38
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -16.95,
+    "median": -16.48,
+    "mean": -16.331,
+    "p95": -15.276,
+    "max": -15.21
+   },
+   "peak_dbfs_max": -0.0,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.29,
+    "median": 0.465,
+    "mean": 0.475,
+    "p95": 0.639,
+    "max": 0.8
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "hi-IN bulbul:v3 shubh": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.0,
+    "median": 0.025,
+    "mean": 0.042,
+    "p95": 0.152,
+    "max": 0.19
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.089,
+    "median": 0.13,
+    "mean": 0.149,
+    "p95": 0.281,
+    "max": 0.338
+   },
+   "duration_s_total": 118.13,
+   "audible_s_total": 114.29,
+   "codepoints_total": 1757,
+   "cps_audible_overall": 15.37,
+   "cps_with_silence_overall": 14.87,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 12.72,
+    "median": 15.375,
+    "mean": 15.49,
+    "p95": 17.853,
+    "max": 17.9
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -13.42,
+    "median": -12.435,
+    "mean": -12.492,
+    "p95": -12.066,
+    "max": -11.99
+   },
+   "peak_dbfs_max": -0.19,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.03,
+    "median": 0.365,
+    "mean": 0.361,
+    "p95": 0.61,
+    "max": 0.61
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "hi-IN bulbul:v4-flash ishita_hi_edtech": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.0,
+    "median": 0.01,
+    "mean": 0.011,
+    "p95": 0.03,
+    "max": 0.03
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.015,
+    "median": 0.056,
+    "mean": 0.066,
+    "p95": 0.18,
+    "max": 0.208
+   },
+   "duration_s_total": 156.67,
+   "audible_s_total": 155.12,
+   "codepoints_total": 1757,
+   "cps_audible_overall": 11.33,
+   "cps_with_silence_overall": 11.21,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 8.71,
+    "median": 11.54,
+    "mean": 11.367,
+    "p95": 12.488,
+    "max": 13.58
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -16.04,
+    "median": -14.23,
+    "mean": -14.216,
+    "p95": -13.169,
+    "max": -13.16
+   },
+   "peak_dbfs_max": -0.17,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.05,
+    "median": 0.37,
+    "mean": 0.386,
+    "p95": 0.512,
+    "max": 0.93
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "te-IN bulbul:v3 neha": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.11,
+    "median": 0.245,
+    "mean": 0.304,
+    "p95": 0.623,
+    "max": 0.68
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.106,
+    "median": 0.243,
+    "mean": 0.257,
+    "p95": 0.389,
+    "max": 0.43
+   },
+   "duration_s_total": 188.09,
+   "audible_s_total": 176.87,
+   "codepoints_total": 1877,
+   "cps_audible_overall": 10.61,
+   "cps_with_silence_overall": 9.98,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 8.35,
+    "median": 10.38,
+    "mean": 10.666,
+    "p95": 12.25,
+    "max": 12.62
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -17.01,
+    "median": -14.385,
+    "mean": -14.585,
+    "p95": -13.219,
+    "max": -12.63
+   },
+   "peak_dbfs_max": -0.25,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.14,
+    "median": 0.47,
+    "mean": 0.455,
+    "p95": 0.671,
+    "max": 0.69
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "te-IN bulbul:v3 shubh": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.1,
+    "median": 0.155,
+    "mean": 0.208,
+    "p95": 0.446,
+    "max": 0.55
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.091,
+    "median": 0.23,
+    "mean": 0.257,
+    "p95": 0.492,
+    "max": 0.504
+   },
+   "duration_s_total": 136.32,
+   "audible_s_total": 127.01,
+   "codepoints_total": 1877,
+   "cps_audible_overall": 14.78,
+   "cps_with_silence_overall": 13.77,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 11.74,
+    "median": 14.73,
+    "mean": 14.826,
+    "p95": 16.969,
+    "max": 17.51
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -13.81,
+    "median": -12.67,
+    "mean": -12.777,
+    "p95": -12.168,
+    "max": -12.14
+   },
+   "peak_dbfs_max": -0.09,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.03,
+    "median": 0.4,
+    "mean": 0.382,
+    "p95": 0.523,
+    "max": 0.57
+   },
+   "clips_with_pause_over_1s": []
+  },
+  "te-IN bulbul:v4-flash tarun_te_narration": {
+   "clips": 20,
+   "lead_silence_s": {
+    "n": 20,
+    "min": 0.0,
+    "median": 0.01,
+    "mean": 0.014,
+    "p95": 0.04,
+    "max": 0.04
+   },
+   "tail_silence_s": {
+    "n": 20,
+    "min": 0.004,
+    "median": 0.052,
+    "mean": 0.05,
+    "p95": 0.086,
+    "max": 0.101
+   },
+   "duration_s_total": 173.35,
+   "audible_s_total": 172.08,
+   "codepoints_total": 1877,
+   "cps_audible_overall": 10.91,
+   "cps_with_silence_overall": 10.83,
+   "cps_per_clip": {
+    "n": 20,
+    "min": 10.01,
+    "median": 10.62,
+    "mean": 10.954,
+    "p95": 12.662,
+    "max": 12.88
+   },
+   "rms_dbfs": {
+    "n": 20,
+    "min": -16.13,
+    "median": -15.055,
+    "mean": -15.074,
+    "p95": -14.355,
+    "max": -14.27
+   },
+   "peak_dbfs_max": -0.0,
+   "opus_delta_samples": {
+    "n": 20,
+    "min": 0,
+    "median": 0.0,
+    "mean": 0,
+    "p95": 0.0,
+    "max": 0
+   },
+   "longest_internal_pause_s": {
+    "n": 20,
+    "min": 0.26,
+    "median": 0.455,
+    "mean": 0.46,
+    "p95": 0.539,
+    "max": 0.7
+   },
+   "clips_with_pause_over_1s": []
+  }
+ },
+ "formats": {
+  "48000 Hz, 1 ch, 16-bit, format 1, header_matches_data=True": 180
+ },
+ "n_audios": [
+  1
+ ],
+ "opus_delta_samples_all": {
+  "n": 180,
+  "min": 0,
+  "median": 0.0,
+  "mean": 0,
+  "p95": 0.0,
+  "max": 0
+ },
+ "opus_kbytes_per_min": 519.6,
+ "determinism": [
+  {
+   "lang": "hi-IN",
+   "model": "bulbul:v3",
+   "temperature": 0.6,
+   "n": 3,
+   "identical_audio": false,
+   "durations_s": [
+    4.633,
+    6.249,
+    4.728
+   ],
+   "audible_s": [
+    4.49,
+    6.08,
+    4.61
+   ],
+   "spread_pct": 34.9
+  },
+  {
+   "lang": "hi-IN",
+   "model": "bulbul:v4-flash",
+   "temperature": 0.6,
+   "n": 3,
+   "identical_audio": false,
+   "durations_s": [
+    7.007,
+    7.974,
+    7.098
+   ],
+   "audible_s": [
+    6.94,
+    6.04,
+    7.08
+   ],
+   "spread_pct": 13.8
+  },
+  {
+   "lang": "bn-IN",
+   "model": "bulbul:v3",
+   "temperature": 0.6,
+   "n": 3,
+   "identical_audio": false,
+   "durations_s": [
+    5.477,
+    6.435,
+    5.956
+   ],
+   "audible_s": [
+    4.78,
+    6.01,
+    5.47
+   ],
+   "spread_pct": 17.5
+  },
+  {
+   "lang": "bn-IN",
+   "model": "bulbul:v4-flash",
+   "temperature": 0.6,
+   "n": 3,
+   "identical_audio": false,
+   "durations_s": [
+    7.015,
+    7.455,
+    6.927
+   ],
+   "audible_s": [
+    6.98,
+    7.38,
+    6.85
+   ],
+   "spread_pct": 7.6
+  },
+  {
+   "lang": "te-IN",
+   "model": "bulbul:v3",
+   "temperature": 0.6,
+   "n": 3,
+   "identical_audio": false,
+   "durations_s": [
+    6.237,
+    6.054,
+    5.205
+   ],
+   "audible_s": [
+    5.67,
+    5.61,
+    4.81
+   ],
+   "spread_pct": 19.8
+  },
+  {
+   "lang": "te-IN",
+   "model": "bulbul:v4-flash",
+   "temperature": 0.6,
+   "n": 3,
+   "identical_audio": false,
+   "durations_s": [
+    7.637,
+    7.542,
+    7.184
+   ],
+   "audible_s": [
+    7.6,
+    7.5,
+    7.14
+   ],
+   "spread_pct": 6.3
+  },
+  {
+   "lang": "hi-IN",
+   "model": "bulbul:v3",
+   "temperature": 0.01,
+   "n": 2,
+   "identical_audio": false,
+   "durations_s": [
+    4.726,
+    5.015
+   ],
+   "audible_s": [
+    4.6,
+    4.89
+   ],
+   "spread_pct": 6.1
+  },
+  {
+   "lang": "hi-IN",
+   "model": "bulbul:v4-flash",
+   "temperature": 0.01,
+   "n": 2,
+   "identical_audio": false,
+   "durations_s": [
+    7.189,
+    6.569
+   ],
+   "audible_s": [
+    7.15,
+    6.47
+   ],
+   "spread_pct": 9.4
+  }
+ ],
+ "param_checks": [
+  {
+   "name": "v4-flash-baseline",
+   "ok": true,
+   "code": null,
+   "duration_s": 4.785,
+   "rms_dbfs": -14.89,
+   "f0_hz": 216.7
+  },
+  {
+   "name": "v4-flash-pitch+0.5",
+   "ok": true,
+   "code": null,
+   "duration_s": 5.235,
+   "rms_dbfs": -14.96,
+   "f0_hz": 271.2
+  },
+  {
+   "name": "v4-flash-loudness2.5",
+   "ok": true,
+   "code": null,
+   "duration_s": 4.96,
+   "rms_dbfs": -8.1,
+   "f0_hz": 230.8
+  },
+  {
+   "name": "v4-flash-preprocessing",
+   "ok": true,
+   "code": null,
+   "duration_s": 4.963,
+   "rms_dbfs": -14.7,
+   "f0_hz": 247.4
+  },
+  {
+   "name": "v4-flash-temp0.01",
+   "ok": true,
+   "code": null,
+   "duration_s": 5.59,
+   "rms_dbfs": -13.7,
+   "f0_hz": 223.8
+  },
+  {
+   "name": "v4-flash-rate22050",
+   "ok": true,
+   "code": null,
+   "duration_s": 5.843,
+   "rms_dbfs": -15.37,
+   "f0_hz": 247.8
+  },
+  {
+   "name": "v3-baseline",
+   "ok": true,
+   "code": null,
+   "duration_s": 3.776,
+   "rms_dbfs": -12.63,
+   "f0_hz": 112.4
+  },
+  {
+   "name": "v3-pitch+0.5",
+   "ok": true,
+   "code": null,
+   "duration_s": 3.404,
+   "rms_dbfs": -12.56,
+   "f0_hz": 141.6
+  },
+  {
+   "name": "v3-loudness2.5",
+   "ok": true,
+   "code": null,
+   "duration_s": 3.4,
+   "rms_dbfs": -7.1,
+   "f0_hz": 127.7
+  },
+  {
+   "name": "v3-preprocessing",
+   "ok": true,
+   "code": null,
+   "duration_s": 3.683,
+   "rms_dbfs": -12.69,
+   "f0_hz": 115.2
+  },
+  {
+   "name": "v3-temp0.01",
+   "ok": true,
+   "code": null,
+   "duration_s": 3.872,
+   "rms_dbfs": -12.96,
+   "f0_hz": 123.1
+  },
+  {
+   "name": "v3-rate22050",
+   "ok": true,
+   "code": null,
+   "duration_s": 4.337,
+   "rms_dbfs": -14.27,
+   "f0_hz": 113.7
+  }
+ ],
+ "param_reps": [
+  {
+   "model": "bulbul:v4-flash",
+   "name": "baseline",
+   "rep": 0,
+   "f0_hz": 227.0,
+   "lead_s": 0.01,
+   "tail_s": 0.107,
+   "audible_s": 4.67,
+   "threshold_db": -47.6,
+   "peak_dbfs": -0.32,
+   "rms_dbfs": -15.0
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "baseline",
+   "rep": 1,
+   "f0_hz": 254.0,
+   "lead_s": 0.0,
+   "tail_s": 0.07,
+   "audible_s": 5.07,
+   "threshold_db": -46.4,
+   "peak_dbfs": -0.56,
+   "rms_dbfs": -15.38
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch+0.5",
+   "rep": 0,
+   "f0_hz": 273.5,
+   "lead_s": 0.01,
+   "tail_s": 0.076,
+   "audible_s": 4.43,
+   "threshold_db": -48.2,
+   "peak_dbfs": -0.36,
+   "rms_dbfs": -14.79
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch+0.5",
+   "rep": 1,
+   "f0_hz": 280.7,
+   "lead_s": 0.0,
+   "tail_s": 0.008,
+   "audible_s": 4.6,
+   "threshold_db": -47.6,
+   "peak_dbfs": -0.32,
+   "rms_dbfs": -14.42
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch-0.5",
+   "rep": 0,
+   "f0_hz": 203.4,
+   "lead_s": 0.02,
+   "tail_s": 0.036,
+   "audible_s": 4.57,
+   "threshold_db": -46.6,
+   "peak_dbfs": -0.44,
+   "rms_dbfs": -14.85
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch-0.5",
+   "rep": 1,
+   "f0_hz": 213.3,
+   "lead_s": 0.01,
+   "tail_s": 0.076,
+   "audible_s": 5.08,
+   "threshold_db": -47.5,
+   "peak_dbfs": -0.51,
+   "rms_dbfs": -14.49
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "loudness2.5",
+   "rep": 0,
+   "f0_hz": 207.8,
+   "lead_s": 0.0,
+   "tail_s": 0.062,
+   "audible_s": 5.08,
+   "threshold_db": -43.5,
+   "peak_dbfs": -0.14,
+   "rms_dbfs": -9.04
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "loudness2.5",
+   "rep": 1,
+   "f0_hz": 236.5,
+   "lead_s": 0.01,
+   "tail_s": 0.02,
+   "audible_s": 4.94,
+   "threshold_db": -43.7,
+   "peak_dbfs": -0.16,
+   "rms_dbfs": -8.99
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "baseline",
+   "rep": 0,
+   "f0_hz": 119.3,
+   "lead_s": 0.01,
+   "tail_s": 0.149,
+   "audible_s": 2.96,
+   "threshold_db": -46.0,
+   "peak_dbfs": -0.45,
+   "rms_dbfs": -11.93
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "baseline",
+   "rep": 1,
+   "f0_hz": 116.2,
+   "lead_s": 0.01,
+   "tail_s": 0.152,
+   "audible_s": 3.33,
+   "threshold_db": -45.8,
+   "peak_dbfs": -0.19,
+   "rms_dbfs": -12.38
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch+0.5",
+   "rep": 0,
+   "f0_hz": 157.4,
+   "lead_s": 0.01,
+   "tail_s": 0.128,
+   "audible_s": 3.93,
+   "threshold_db": -46.1,
+   "peak_dbfs": -0.51,
+   "rms_dbfs": -12.71
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch+0.5",
+   "rep": 1,
+   "f0_hz": 142.6,
+   "lead_s": 0.01,
+   "tail_s": 0.148,
+   "audible_s": 3.44,
+   "threshold_db": -46.3,
+   "peak_dbfs": -0.43,
+   "rms_dbfs": -12.27
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch-0.5",
+   "rep": 0,
+   "f0_hz": 92.7,
+   "lead_s": 0.01,
+   "tail_s": 0.136,
+   "audible_s": 3.47,
+   "threshold_db": -45.9,
+   "peak_dbfs": -0.39,
+   "rms_dbfs": -12.73
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch-0.5",
+   "rep": 1,
+   "f0_hz": 99.6,
+   "lead_s": 0.01,
+   "tail_s": 0.132,
+   "audible_s": 3.19,
+   "threshold_db": -46.6,
+   "peak_dbfs": -0.13,
+   "rms_dbfs": -12.84
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "loudness2.5",
+   "rep": 0,
+   "f0_hz": 115.1,
+   "lead_s": 0.01,
+   "tail_s": 0.054,
+   "audible_s": 3.9,
+   "threshold_db": -43.0,
+   "peak_dbfs": -0.13,
+   "rms_dbfs": -8.34
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "loudness2.5",
+   "rep": 1,
+   "f0_hz": 111.8,
+   "lead_s": 0.01,
+   "tail_s": 0.223,
+   "audible_s": 3.26,
+   "threshold_db": -42.5,
+   "peak_dbfs": -0.13,
+   "rms_dbfs": -7.91
+  }
+ ],
+ "dict": {
+  "create": {
+   "status": 200,
+   "body": {
+    "dictionary_id": "p_29cdb5b4"
+   }
+  },
+  "delete_status": 200,
+  "v4-flash": {
+   "off_audible_s": 3.5,
+   "on_audible_s": 8.64,
+   "on_ok": true
+  },
+  "v3": {
+   "off_audible_s": 3.12,
+   "on_audible_s": 4.85,
+   "on_ok": true
+  },
+  "stt": {
+   "v4-flash-dict-off": {
+    "status": 200,
+    "transcript": "अब सुनिए ज़ेड सी यू एक्स, बस इतना ही।",
+    "error": null
+   },
+   "v4-flash-dict-on": {
+    "status": 200,
+    "transcript": "अब सुनिए 1 2 3 4 5 6 7 8 9 10 बस इतना ही।",
+    "error": null
+   },
+   "v3-dict-off": {
+    "status": 200,
+    "transcript": "अब सुनिए, ज़ीड क्यू एक्स बस इतना ही।",
+    "error": null
+   },
+   "v3-dict-on": {
+    "status": 200,
+    "transcript": "अब सुनिए, एक दो तीन चार पाँच छः सात आठ नौ दस, बस इतना ही।",
+    "error": null
+   }
+  }
+ },
+ "billing": {
+  "bulbul:v4-flash": {
+   "calls": 87.0,
+   "codepoints": 7042.0,
+   "graphemes": 4898.0,
+   "utf8_bytes": 16794.0,
+   "est_cost_inr": 14.08
+  },
+  "bulbul:v3": {
+   "calls": 147.0,
+   "codepoints": 12413.0,
+   "graphemes": 8608.0,
+   "utf8_bytes": 29537.0,
+   "est_cost_inr": 37.24
+  },
+  "saaras:v3": {
+   "calls": 4.0,
+   "codepoints": 0.0,
+   "graphemes": 0.0,
+   "utf8_bytes": 0.0,
+   "est_cost_inr": 0.2
+  },
+  "mayura:v1": {
+   "calls": 60.0,
+   "codepoints": 4422.0,
+   "graphemes": 4422.0,
+   "utf8_bytes": 4422.0,
+   "est_cost_inr": 8.84
+  },
+  "sarvam-translate:v1": {
+   "calls": 60.0,
+   "codepoints": 4422.0,
+   "graphemes": 4422.0,
+   "utf8_bytes": 4422.0,
+   "est_cost_inr": 8.84
+  }
+ },
+ "billing_total_est_inr": 69.21,
+ "errors": []
+}

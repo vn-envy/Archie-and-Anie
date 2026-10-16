@@ -1,0 +1,218 @@
+{
+ "reps": [
+  {
+   "model": "bulbul:v4-flash",
+   "name": "baseline",
+   "rep": 0,
+   "f0_hz": 227.0,
+   "lead_s": 0.01,
+   "tail_s": 0.107,
+   "audible_s": 4.67,
+   "threshold_db": -47.6,
+   "peak_dbfs": -0.32,
+   "rms_dbfs": -15.0
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "baseline",
+   "rep": 1,
+   "f0_hz": 254.0,
+   "lead_s": 0.0,
+   "tail_s": 0.07,
+   "audible_s": 5.07,
+   "threshold_db": -46.4,
+   "peak_dbfs": -0.56,
+   "rms_dbfs": -15.38
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch+0.5",
+   "rep": 0,
+   "f0_hz": 273.5,
+   "lead_s": 0.01,
+   "tail_s": 0.076,
+   "audible_s": 4.43,
+   "threshold_db": -48.2,
+   "peak_dbfs": -0.36,
+   "rms_dbfs": -14.79
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch+0.5",
+   "rep": 1,
+   "f0_hz": 280.7,
+   "lead_s": 0.0,
+   "tail_s": 0.008,
+   "audible_s": 4.6,
+   "threshold_db": -47.6,
+   "peak_dbfs": -0.32,
+   "rms_dbfs": -14.42
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch-0.5",
+   "rep": 0,
+   "f0_hz": 203.4,
+   "lead_s": 0.02,
+   "tail_s": 0.036,
+   "audible_s": 4.57,
+   "threshold_db": -46.6,
+   "peak_dbfs": -0.44,
+   "rms_dbfs": -14.85
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "pitch-0.5",
+   "rep": 1,
+   "f0_hz": 213.3,
+   "lead_s": 0.01,
+   "tail_s": 0.076,
+   "audible_s": 5.08,
+   "threshold_db": -47.5,
+   "peak_dbfs": -0.51,
+   "rms_dbfs": -14.49
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "loudness2.5",
+   "rep": 0,
+   "f0_hz": 207.8,
+   "lead_s": 0.0,
+   "tail_s": 0.062,
+   "audible_s": 5.08,
+   "threshold_db": -43.5,
+   "peak_dbfs": -0.14,
+   "rms_dbfs": -9.04
+  },
+  {
+   "model": "bulbul:v4-flash",
+   "name": "loudness2.5",
+   "rep": 1,
+   "f0_hz": 236.5,
+   "lead_s": 0.01,
+   "tail_s": 0.02,
+   "audible_s": 4.94,
+   "threshold_db": -43.7,
+   "peak_dbfs": -0.16,
+   "rms_dbfs": -8.99
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "baseline",
+   "rep": 0,
+   "f0_hz": 119.3,
+   "lead_s": 0.01,
+   "tail_s": 0.149,
+   "audible_s": 2.96,
+   "threshold_db": -46.0,
+   "peak_dbfs": -0.45,
+   "rms_dbfs": -11.93
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "baseline",
+   "rep": 1,
+   "f0_hz": 116.2,
+   "lead_s": 0.01,
+   "tail_s": 0.152,
+   "audible_s": 3.33,
+   "threshold_db": -45.8,
+   "peak_dbfs": -0.19,
+   "rms_dbfs": -12.38
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch+0.5",
+   "rep": 0,
+   "f0_hz": 157.4,
+   "lead_s": 0.01,
+   "tail_s": 0.128,
+   "audible_s": 3.93,
+   "threshold_db": -46.1,
+   "peak_dbfs": -0.51,
+   "rms_dbfs": -12.71
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch+0.5",
+   "rep": 1,
+   "f0_hz": 142.6,
+   "lead_s": 0.01,
+   "tail_s": 0.148,
+   "audible_s": 3.44,
+   "threshold_db": -46.3,
+   "peak_dbfs": -0.43,
+   "rms_dbfs": -12.27
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch-0.5",
+   "rep": 0,
+   "f0_hz": 92.7,
+   "lead_s": 0.01,
+   "tail_s": 0.136,
+   "audible_s": 3.47,
+   "threshold_db": -45.9,
+   "peak_dbfs": -0.39,
+   "rms_dbfs": -12.73
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "pitch-0.5",
+   "rep": 1,
+   "f0_hz": 99.6,
+   "lead_s": 0.01,
+   "tail_s": 0.132,
+   "audible_s": 3.19,
+   "threshold_db": -46.6,
+   "peak_dbfs": -0.13,
+   "rms_dbfs": -12.84
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "loudness2.5",
+   "rep": 0,
+   "f0_hz": 115.1,
+   "lead_s": 0.01,
+   "tail_s": 0.054,
+   "audible_s": 3.9,
+   "threshold_db": -43.0,
+   "peak_dbfs": -0.13,
+   "rms_dbfs": -8.34
+  },
+  {
+   "model": "bulbul:v3",
+   "name": "loudness2.5",
+   "rep": 1,
+   "f0_hz": 111.8,
+   "lead_s": 0.01,
+   "tail_s": 0.223,
+   "audible_s": 3.26,
+   "threshold_db": -42.5,
+   "peak_dbfs": -0.13,
+   "rms_dbfs": -7.91
+  }
+ ],
+ "stt": {
+  "v4-flash-dict-off": {
+   "status": 200,
+   "transcript": "अब सुनिए ज़ेड सी यू एक्स, बस इतना ही।",
+   "error": null
+  },
+  "v4-flash-dict-on": {
+   "status": 200,
+   "transcript": "अब सुनिए 1 2 3 4 5 6 7 8 9 10 बस इतना ही।",
+   "error": null
+  },
+  "v3-dict-off": {
+   "status": 200,
+   "transcript": "अब सुनिए, ज़ीड क्यू एक्स बस इतना ही।",
+   "error": null
+  },
+  "v3-dict-on": {
+   "status": 200,
+   "transcript": "अब सुनिए, एक दो तीन चार पाँच छः सात आठ नौ दस, बस इतना ही।",
+   "error": null
+  }
+ }
+}
