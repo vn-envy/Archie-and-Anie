@@ -43,8 +43,9 @@ export async function voiceSelftest(ok) {
   const u1 = cap.lineUnits('टेस्ला के मुताबिक, पंखे कार के नीचे से हवा बाहर खींच लेते हैं।'), u2 = cap.lineUnits('टेस्ला ने कार का वज़न, टैंक का दबाव और हवा में टिकने का समय नहीं बताया है।');
   const u3 = cap.lineUnits('हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब 5% कम हो, तो 2 टन की कार थमी रह सकती है।');
   const P = new Set(['का', 'की', 'के', 'को', 'ने', 'से', 'में', 'पर', 'तक', 'ही', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे']), A = new Set(['का', 'की', 'के', 'और', 'या', 'कि', 'तो', 'जब']);
+  const u4 = cap.lineUnits('थ्रस्टरों ने उसे पलटकर सीधा किया और नीचे उतार दिया।'), u5 = cap.lineUnits('टेस्ला ने यह नहीं बताया है कि एक छलांग कितनी देर की होती है।');
   const unitsOk = [u1, u2, u3].every(U => U.every(u => { const w = u.split(' '), last = w[w.length - 1]; return !P.has(w[0].replace(/[,।]$/, '')) && !A.has(last) && !/^\d+$/.test(last); }));
-  ok(unitsOk && u1.includes('टेस्ला के मुताबिक,') && u1.includes('कार के नीचे से') && u2.includes('टिकने का समय') && u2.includes('और हवा में') && u3.includes('कम हो,') && u3.some(u => u.includes('2 टन')) && cap.lineUnits('Tesla says fans suck the air out').length === 7, `voice: Hindi lines break between units, never before a postposition or an auxiliary, never after a genitive, a conjunction or a number (${u3.join(' | ')}); English breaks between words as before`);
+  ok(unitsOk && u1.includes('टेस्ला के मुताबिक,') && u1.includes('कार के नीचे से') && u2.includes('टिकने का समय') && u2.includes('और हवा में') && u3.includes('कम हो,') && u3.some(u => u.includes('2 टन')) && u4.includes('सीधा किया') && u4.includes('उतार दिया।') && u5.some(u => u.endsWith('एक छलांग')) && cap.lineUnits('Tesla says fans suck the air out').length === 7, `voice: Hindi lines break between units, never before a postposition, an auxiliary or a compound verb's light verb ("सीधा किया"), never after a genitive, a conjunction, एक or a number (${u3.join(' | ')}); English breaks between words as before`);
 
   // ---- text
   const sp = (t, want) => JSON.stringify(V.splitSentences(t)) === JSON.stringify(want);

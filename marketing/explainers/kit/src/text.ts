@@ -25,12 +25,15 @@ export const capSize = (s: string) => (scriptOf(s) ? 14.5 : 13);
 /** caption line pitch in caption units: Latin 19 (1.46 em of 13); Indic glyphs stand tall (top vowel signs and
  *  below-base marks), so 1.65 em of 14.5 = 24 */
 export const linePitch = (s: string) => (scriptOf(s) ? 24 : 19);
-/** Indic line breaks (Hindi first). A line never starts with a postposition, a particle or an auxiliary (it is glued
- *  to the word before: "कार के", "कम हो,") and never ends on a genitive (का की के), a conjunction (और या लेकिन कि
- *  तो जब) or a bare number (glued to the word after: "के नीचे", "और हवा", "2 टन"). So "कार के नीचे से", "टिकने का
- *  समय" and "80 kN" never break inside. Bengali and Telugu attach their case endings to the word: none here yet. */
-export const LINE_BEFORE: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'को', 'ने', 'से', 'में', 'पर', 'तक', 'ही', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे', 'थीं']) };
-const AFTER: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'और', 'या', 'लेकिन', 'कि', 'तो', 'जब']) };
+/** Indic line breaks (Hindi first). A line never starts with a postposition, a particle, an auxiliary or the light
+ *  verb of a compound verb (it is glued to the word before: "कार के", "कम हो,", "सीधा किया", "उतार दिया", "के लिए")
+ *  and never ends on a genitive (का की के), a conjunction (और या लेकिन कि तो जब), the article-like एक or a bare
+ *  number (glued to the word after: "के नीचे", "और हवा", "एक छलांग", "2 टन"). So "कार के नीचे से", "टिकने का समय",
+ *  "पलटकर सीधा किया" and "80 kN" never break inside. Bengali and Telugu attach their case endings to the word: none
+ *  here yet. */
+export const LINE_BEFORE: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'को', 'ने', 'से', 'में', 'पर', 'तक', 'ही', 'भी', 'है', 'हैं', 'हो', 'था', 'थी', 'थे', 'थीं',
+  'किया', 'किए', 'दिया', 'दी', 'दिए', 'लिया', 'ली', 'लिए', 'गया', 'गई', 'गए', 'रहा', 'रही', 'रहे', 'सकता', 'सकती', 'सकते', 'जाता', 'जाती', 'जाते', 'चुका', 'चुकी', 'चुके', 'हुआ', 'हुई', 'हुए', 'होता', 'होती', 'होते']) };
+const AFTER: Record<string, Set<string>> = { deva: new Set(['का', 'की', 'के', 'और', 'या', 'लेकिन', 'कि', 'तो', 'जब', 'एक']) };
 const bare = (w: string) => w.replace(/[,;:।॥.!?"'“”‘’()]+$/u, '');
 export function lineUnits(text: string): string[] {
   const k = scriptOf(text), P = (k && LINE_BEFORE[k]) || null, A = (k && AFTER[k]) || null, words = text.trim().split(/\s+/);

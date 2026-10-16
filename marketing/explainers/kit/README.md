@@ -199,8 +199,9 @@ itself (the default), so each spoken sentence is a caption sentence.
   before (`tools/identity.mjs` proves timelines and frames byte-identical).
 - **Captions**: no typewriter under speech; each sentence starts on its own line(s), wrapped balanced (a clause break
   when both halves fit), in a plate laid out for all of them, so nothing reflows. Hindi lines break between units
-  (`caption.ts` `lineUnits`): a postposition or particle (का की के को ने से में पर तक ही भी) never starts a line,
-  and a genitive (का की के) never ends one, so "कार के नीचे" stays whole. A plate's height is set by the topic's
+  (`text.ts` `lineUnits`): a postposition, particle or auxiliary (का की के को ने से में पर तक ही भी है था) or a
+  compound verb's light verb (किया दिया लिया गया रहा सकता) never starts a line, and a genitive, a conjunction or एक
+  never ends one, so "कार के नीचे", "सीधा किया" and "एक छलांग" stay whole. A plate's height is set by the topic's
   layout as much as by the words: keep each Indic sentence to the lines its English needs (QA's overlap check fails
   a plate that grows into a chip). Wherever typing remains (English, a
   captions-only render, payloads) it counts grapheme clusters (`graphemes()`, Intl.Segmenter), never UTF-16 units.
