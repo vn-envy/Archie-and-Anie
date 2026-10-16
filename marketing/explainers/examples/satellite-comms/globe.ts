@@ -5,7 +5,7 @@
  * makes Earth turn the right way on screen: eastward, the near side of the ring moving left to right. */
 import * as K from '../../kit/src';
 import type { V3, Cam, Shape } from '../../kit/src';
-const { add, mul, unit, dot3, cross, proj, VIEW, box, plate3, rectP, line, scr, clamp, SW, col, live, page } = K;
+const { add, mul, unit, dot3, cross, proj, VIEW, box, plate3, rectP, line, scr, clamp, SW, col, live, page, contrast, markOn } = K;
 const path = K.path, DASH = K.DASH;
 
 export const RE = 6.371, RG = 42.164;
@@ -33,15 +33,22 @@ export function sphereCurve(cam: Cam, pts: V3[], colr: string, w: number, o: { o
   if (run.length > 1) out += path(run, colr, w, o);
   return out;
 }
-/** Earth as the library planet: solid sphere in the ground role, one highlight ellipse, the equator and the
- * satellite's meridian (105 W) in the light face tone, turning with Earth */
+/** the planet's body colour (what the footprint and the receivers are drawn on) */
+export const bodyCol = () => col('ground', 'body');
+/** Earth as the library planet: a solid sphere in the ground role's body tone (light on a light page, like the slab),
+ * a soft highlight (a radial gradient, never a flat ellipse), the equator and the satellite's meridian (105 W),
+ * turning with Earth */
 export function earth(cam: Cam, spin: number, o: { meridian?: number; equator?: number } = {}) {
-  const c = scr(cam, [0, 0, 0]), r = 1.2247 * RE * cam.k, gD = col('ground', 'body'), gS = col('ground', 'stroke'), gF = col('ground', 'face');
-  let s = `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${gD}" stroke="${gS}" stroke-width="${(1.7 * SW).toFixed(2)}"/>`;
-  const hc = [c[0] - r * .4, c[1] - r * .52], hl = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * Math.PI * 2; return [hc[0] + r * .24 * Math.cos(a), hc[1] + r * .14 * Math.sin(a)]; });
-  s += `<path d="${K.pth(hl, true)}" fill="${col('ground', 'glint')}"/>`;
-  s += sphereCurve(cam, Array.from({ length: 145 }, (_, i) => geo(0, -180 + i * 2.5, spin)), gF, 1.4 * SW, { op: (o.equator ?? 1) * .9 });
-  if ((o.meridian ?? 1) > 0) s += sphereCurve(cam, Array.from({ length: 49 }, (_, i) => geo(-90 + i * 3.75, LON_SAT, spin)), gF, 2.2 * SW, { op: o.meridian ?? 1 });
+  const c = scr(cam, [0, 0, 0]), r = 1.2247 * RE * cam.k, gD = bodyCol(), gS = col('ground', 'stroke'), gF = col('ground', 'face');
+  const id = K.uid('glint'), hc = [c[0] - r * .38, c[1] - r * .42];
+  let s = `<defs><radialGradient id="${id}" cx="${hc[0].toFixed(1)}" cy="${hc[1].toFixed(1)}" r="${(r * .62).toFixed(1)}" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="${col('ground', 'glint')}" stop-opacity=".42"/><stop offset="1" stop-color="${col('ground', 'glint')}" stop-opacity="0"/></radialGradient></defs>`;
+  s += `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r.toFixed(1)}" fill="${gD}"/>`;
+  s += `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r.toFixed(1)}" fill="url(#${id})" stroke="${gS}" stroke-width="${(1.7 * SW).toFixed(2)}"/>`;
+  // reference lines: the face tone on a dark body, the stroke tone (faint) on a light one
+  const ref = contrast(gF, gD) >= 1.6 ? gF : gS, rop = ref === gF ? .9 : .4;
+  s += sphereCurve(cam, Array.from({ length: 145 }, (_, i) => geo(0, -180 + i * 2.5, spin)), ref, 1.4 * SW, { op: (o.equator ?? 1) * rop });
+  if ((o.meridian ?? 1) > 0) s += sphereCurve(cam, Array.from({ length: 49 }, (_, i) => geo(-90 + i * 3.75, LON_SAT, spin)), ref, 2.2 * SW, { op: (o.meridian ?? 1) * (ref === gF ? 1 : .5) });
   return s;
 }
 /** ring in the equatorial plane, dashed; back half / front half (wrap rule) */
@@ -81,22 +88,44 @@ export function capCircle(lat: number, lon: number, km: number, spin: number, n 
   return Array.from({ length: n + 1 }, (_, i) => { const t = i / n * Math.PI * 2; return mul(add(mul(c, Math.cos(al)), add(mul(e1, Math.sin(al) * Math.cos(t)), mul(e2, Math.sin(al) * Math.sin(t)))), RE); });
 }
 export const gcKm = (a: number[], b: number[]) => { const r = Math.PI / 180, s = Math.sin(a[0] * r) * Math.sin(b[0] * r) + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.cos((a[1] - b[1]) * r); return 6371 * Math.acos(clamp(s, -1, 1)); };
-/* the footprint: three sampled circles on the sphere (visible half only), dashed signal shade, drawing on in turn */
+/* the footprint: three contours of received power on the sphere (900, 1 600, 2 300 km from its centre), each drawn on
+ * in turn, solid, in the signal colour that keeps 3:1 on the planet's body in every palette, with a signal tint that
+ * stacks so the centre (the strongest signal) is the most filled. Each ring registers its mark for QA. */
 export const FOOT = { lat: 38, lon: -97, r: [900, 1600, 2300] };
 export const CITIES: [string, number, number][] = [['Wichita', 37.69, -97.34], ['Atlanta', 33.75, -84.39], ['Denver', 39.74, -104.99], ['Chicago', 41.88, -87.63], ['Dallas', 32.78, -96.8], ['Seattle', 47.61, -122.33],
-  ['Miami', 25.76, -80.19], ['New York', 40.71, -74.0], ['Los Angeles', 34.05, -118.24], ['Minneapolis', 44.98, -93.27], ['Phoenix', 33.45, -112.07]];
+  ['Miami', 25.76, -80.19], ['New York', 40.71, -74.0], ['Los Angeles', 34.05, -118.24], ['Minneapolis', 44.98, -93.27], ['Phoenix', 33.45, -112.07], ['Boston', 42.36, -71.06]];
+/** the footprint ring colour on the body: the signal stroke where it keeps 3:1, else the nearest signal tone that does */
+export const ringCol = () => { const b = bodyCol(), st = col('signal', 'stroke'); return contrast(st, b) >= 3 ? st : markOn('signal', b); };
 export function footprint(cam: Cam, spin: number, k: number, op: number) {
   let s = '';
+  const b = bodyCol(), rc = ringCol(), tint = col('signal', 'detail');
+  // fills first, outer to inner, so the tint stacks toward the centre
+  [...FOOT.r].reverse().forEach((km, j) => {
+    const i = FOOT.r.length - 1 - j, f = clamp((k * 3 - i - .7) / .3, 0, 1); if (f <= 0) return;
+    const pts = capCircle(FOOT.lat, FOOT.lon, km, spin, 120);
+    // 10 % a layer: about 27 % at the centre, 19 % in the middle band, 10 % at the edge
+    if (pts.every(facing)) s += path(pts.map(q => scr(cam, q)), 'none', 0, { close: true, fill: tint, fop: .1 * op * f });
+  });
   FOOT.r.forEach((km, i) => {
     const kk = clamp(k * 3 - i, 0, 1); if (kk <= 0) return;
     const pts = capCircle(FOOT.lat, FOOT.lon, km, spin, 120);
-    s += sphereCurve(cam, pts.slice(0, Math.max(2, Math.round(pts.length * kk))), col('signal', 'shade'), 1.6 * SW, { dash: DASH, op });
+    s += sphereCurve(cam, pts.slice(0, Math.max(2, Math.round(pts.length * kk))), rc, (i === 0 ? 2.2 : 1.8) * SW, { op });
+    K.mark('footprint-ring', rc, op, b);
   });
   return s;
 }
+/** a point on a footprint contour, the one furthest toward screen direction dir (for the edge-of-footprint dish) */
+export function ringPoint(cam: Cam, spin: number, km: number, dir: [number, number]): V3 {
+  const pts = capCircle(FOOT.lat, FOOT.lon, km, spin, 120).filter(facing);
+  let best = pts[0], bd = -1e9;
+  for (const q of pts) { const p = scr(cam, q), d = p[0] * dir[0] + p[1] * dir[1]; if (d > bd) { bd = d; best = q; } }
+  return best;
+}
 export function receivers(cam: Cam, spin: number, lit: (km: number) => number) {
   let s = '';
-  const GO = col('structure', 'go'), gF = col('ground', 'face'), gS = col('ground', 'stroke'), surf = page().surface;
+  // the dots keep 3:1 on the body: their outline (unlit) and their fill (lit, receiving) in tones picked for it
+  const body = bodyCol(), GO = K.contrast(col('structure', 'go'), body) >= 3 ? col('structure', 'go') : markOn('power', body), gF = col('ground', 'face'), gS = markOn('ground', body), surf = page().surface;
+  K.mark('receiver', gS, 1, body); K.mark('receiver-lit', GO, 1, body);
   for (const [, la, lo] of CITIES) {
     const q = geo(la, lo, spin); if (!facing(q)) continue;
     const p = scr(cam, q), km = gcKm([la, lo], [FOOT.lat, FOOT.lon]), k = lit(km);

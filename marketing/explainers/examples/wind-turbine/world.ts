@@ -71,7 +71,22 @@ const QMAX = QT[QT.length - 1][1];
 const sOfQ = (q: number) => { let lo = 0, hi = QT.length - 1; if (q <= 0) return S0; if (q >= QMAX) return S1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (QT[m][1] < q) lo = m; else hi = m; } const a = QT[lo], b = QT[hi]; return a[0] + (b[0] - a[0]) * (q - a[1]) / (b[1] - a[1]); };
 const LAT = Array.from({ length: 8 }, (_, i) => ({ i, a: i * Math.PI / 4, r: 44 }));
 export const streamAt = (L: { a: number; r: number }, s: number): V3 => { const g = fR(s); return add(add(HUB, mul(G.F.n, s)), add(mul(G.F.E, L.r * Math.sin(L.a) * g), mul(G.F.W, L.r * Math.cos(L.a) * g))); };
-function windSVG(c: Cam, t: number, o: { op: number; live?: boolean }) {
+/** the stream tube through the rotor's edge, outlined: its radius follows continuity (about 0.8 R upstream, R at the
+ *  rotor, 1.4 R far behind), so the slowed air visibly spreads wider behind the blades */
+function wakeSVG(c: Cam, op: number) {
+  if (op <= .003) return '';
+  const d = K.unit2(sub2(scr(c, add(HUB, G.F.n)), scr(c, HUB))), N2 = [-d[1], d[0]], up: number[][] = [], lo: number[][] = [];
+  for (let s = S0 - 12; s >= -72; s -= 4) {
+    const C0 = add(HUB, mul(G.F.n, s)), sc = scr(c, C0), rr = RR * fR(s);
+    let mx = -1e9, mn = 1e9;
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, q = scr(c, add(C0, add(mul(G.F.E, rr * Math.sin(a)), mul(G.F.W, rr * Math.cos(a))))), k = (q[0] - sc[0]) * N2[0] + (q[1] - sc[1]) * N2[1]; mx = Math.max(mx, k); mn = Math.min(mn, k); }
+    up.push([sc[0] + N2[0] * mx, sc[1] + N2[1] * mx]); lo.push([sc[0] + N2[0] * mn, sc[1] + N2[1] * mn]);
+  }
+  const m = page().muted;
+  return pathEl(up, m, 1.6 * SW, { dash: K.DASH, op: op * .9 }) + pathEl(lo, m, 1.6 * SW, { dash: K.DASH, op: op * .9 });
+}
+const sub2 = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1]];
+function windSVG(c: Cam, t: number, o: { op: number; live?: boolean; dense?: boolean }) {
   const op = o.op, cS = col('air', 'shade'), cD = live('air'), air = airOf(t), out = { back: '', mid: '', front: '' };
   if (op <= 0) return out;
   LAT.forEach(L => {
@@ -79,8 +94,9 @@ function windSVG(c: Cam, t: number, o: { op: number; live?: boolean }) {
     for (let s = S0; s >= 0; s -= 4) up.push(scr(c, streamAt(L, s)));
     for (let s = 0; s >= S1; s -= 4) dn.push(scr(c, streamAt(L, s)));
     let sUp = pathEl(up, cS, 1.1 * SW, { op: op * .8 }), sDn = pathEl(dn, cS, 1.1 * SW, { op: op * .8 });
-    for (let n = 0; n < 3; n++) {
-      const q = ((air + n * QMAX / 3 + L.i * QMAX * .37) % QMAX + QMAX) % QMAX, s = sOfQ(q), len = Math.min(9, 40 / c.k) * fU(s);
+    const NC = o.dense ? 5 : 3;
+    for (let n = 0; n < NC; n++) {
+      const q = ((air + n * QMAX / NC + L.i * QMAX * .37) % QMAX + QMAX) % QMAX, s = sOfQ(q), len = Math.min(9, 40 / c.k) * fU(s);
       const fade = clamp((S0 - s) / 22) * clamp((s - S1) / 22); if (fade <= 0) continue;
       const a = scr(c, streamAt(L, s)), b = scr(c, streamAt(L, s - len));
       const comet = `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${o.live ? cD : cS}" stroke-width="${f1(2.2 * SW)}" stroke-linecap="round" opacity="${(Math.min(1, op * (o.live ? 1 : 1.6)) * fade).toFixed(3)}"/>`;
@@ -93,7 +109,7 @@ function windSVG(c: Cam, t: number, o: { op: number; live?: boolean }) {
 }
 
 /* ================= L1: the hero on its tile ================= */
-type WS = { lit?: any; wind?: { op: number; live?: boolean }; cur?: number; towerGhost?: [number, number]; towerInside?: (c: Cam) => string; exitPulse?: number; extra?: (c: Cam) => string; disc?: number };
+type WS = { lit?: any; wind?: { op: number; live?: boolean; dense?: boolean }; wake?: number; cur?: number; towerGhost?: [number, number]; towerInside?: (c: Cam) => string; exitPulse?: number; extra?: (c: Cam) => string; disc?: number };
 const restWS = (): WS => ({ lit: {}, wind: { op: .35 }, cur: .35 });
 function worldL1(c: Cam, t: number, ws: WS) {
   K.setLOD(c.k);
@@ -106,6 +122,7 @@ function worldL1(c: Cam, t: number, ws: WS) {
   const st = { theta: thetaOf(t), beta: pitchOf(t), k: c.k, lit: ws.lit, towerGhost: ws.towerGhost };
   const L = G.turbine(HERO, st), wind = ws.wind ? windSVG(c, t, ws.wind) : null;
   if (wind) s += wind.back;
+  if ((ws.wake ?? 0) > 0) s += wakeSVG(c, ws.wake!);
   let midDone = false;
   L.forEach(l => {
     if (wind && !midDone && l.part === 'blade') { s += wind.mid; midDone = true; }
@@ -277,6 +294,8 @@ const CAMS = {
   L2gen: () => A(cam(52, [0, -6.3, 109.4], 760, 620), cam(40, [0, -6.3, 109.4], 540, 1230)),
   L3: () => A(cam(330, [0, -6.3, G.DT.zh], 700, 610), cam(230, [0, -6.3, G.DT.zh], 560, 900)),
   L2t: () => A(cam(58, [0, -6.6, 109.4], 800, 620), cam(44, [0, -6.8, 109.4], 520, 1230)),
+  /** the recap's look inside: gearbox and generator in one frame */
+  L2r: () => A(cam(44, [0, -4.9, 109.7], 900, 650), cam(33, [0, -4.9, 109.7], 560, 1240)),
   tower: () => A(cam(3.8, HERO, 640, 905), cam(4.6, HERO, 540, 1640)),
   pitch: () => A(cam(4.9, HUB, 640, 560), cam(4.8, HUB, 540, 1060)),
 };
@@ -298,7 +317,7 @@ const beats: Record<string, BeatDef> = {
     hand: { text: 'WIND 9.8 m/s' },
     view: (b, t) => {
       const c = b.cam(t), ws = restWS();
-      let over = K.dimItem(b, 'hub110', t, [-44, 44, 0], [-44, 44, 110], [1, 0, 0], c, A({ anchor: 'end' as const, lx: -16, ly: 6 }, { anchor: 'start' as const, lx: 16, ly: 6 }));
+      let over = K.dimItem(b, 'hub110', t, [-44, 44, 0], [-44, 44, 110], [1, 0, 0], c, { anchor: 'start', lx: 18, ly: 8 });
       return { level: 'L1', cam: c, ws, over, pay: { pts: streamPts(LAT[0], S0 - 10, 0, c), dy: 6 },
         cap: A(capH(scr(c, [3, 0, 26]), 'right', { gap: 430 }), capV(scr(c, [0, 0, 150]), 'top')) };
     },
@@ -325,8 +344,10 @@ const beats: Record<string, BeatDef> = {
     hand: { text: '9.8 → ~6.5 m/s' },
     view: (b, t) => {
       const c = b.cam(t), ws = restWS();
-      ws.wind = { op: .35 + .65 * b.live(t) * (1 - seg(t, b.capOut, b.b)), live: b.live(t) > 0 && t < b.capOut + .3 };
+      ws.wind = { op: .35 + .65 * b.live(t) * (1 - seg(t, b.capOut, b.b)), live: b.live(t) > 0 && t < b.capOut + .3, dense: true };
       ws.disc = inOut(seg(t, b.settleEnd, b.settleEnd + .6)) * (1 - seg(t, b.readEnd, b.readEnd + .5)) * .999;
+      // the tube outline draws in as the caption says "spreads wider"
+      ws.wake = seg(t, b.typedAt - .4, b.typedAt + .6) * (1 - seg(t, b.readEnd, b.readEnd + .6));
       const anc = scr(c, add(HUB, mul(G.F.E, G.RWT.R)));
       return { level: 'L1', cam: c, ws, pay: { pts: streamPts(LAT[2], 40, 0, c, 2), dy: 40, dx: A(170, 60) },
         cap: A(capH(anc, 'right', { x: 1300 }), capV(scr(c, add(HUB, [0, 0, 70])), 'top')) };
@@ -340,15 +361,25 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t), ws = restWS();
       ws.wind = { op: .35 + .65 * b.live(t) * (1 - seg(t, b.readEnd, b.b)), live: t > b.settleEnd && t < b.readEnd };
-      const p = scr(c, add(HUB, [0, 20, -46]));
-      const over = K.qtyItem(b, 'p5', t, p[0] - A(40, 0), p[1] + A(0, 40), 'end') + K.qtyItem(b, 'p10', t, p[0] - A(40, 0), p[1] + A(0, 40) + 64 * K.FR.U, 'end');
+      // a power meter in free sky: its level is (wind / 10 m/s)^3 of the real, changing wind, and the two chips name
+      // its marks, so "eight times the power" is a bar eight times taller, not just a number
+      const P3 = Math.min(1, (windOf(t) / 10) ** 3), mx = A(1190, 820), my = A(440, 1440), mh = A(250, 300), mw = A(42, 46);
+      const PG = page(), lvC = live('air'), mop = b.live(t, .5) * (1 - seg(t, b.readEnd, b.readEnd + .6));
+      let over = '';
+      if (mop > .003) {
+        const tick = (k: number) => `<path d="M${f1(mx - 8)} ${f1(my - mh * k)}H${f1(mx + mw + 8)}" stroke="${PG.muted}" stroke-width="1.6"/>`;
+        over += `<g opacity="${mop.toFixed(3)}"><rect x="${f1(mx)}" y="${f1(my - mh)}" width="${mw}" height="${mh}" rx="3" fill="${PG.surface}" stroke="${PG.muted}" stroke-width="1.6"/>` +
+          `<rect x="${f1(mx + 5)}" y="${f1(my - 5 - (mh - 10) * P3)}" width="${mw - 10}" height="${f1((mh - 10) * P3)}" rx="2" fill="${lvC}"/>` + tick(1 / 8) + tick(1) + `</g>`;
+        K.mark('power-meter', lvC, mop, PG.surface);
+      }
+      over += K.qtyItem(b, 'p5', t, mx + mw + 20, my - mh / 8, 'start') + K.qtyItem(b, 'p10', t, mx + mw + 20, my - mh, 'start');
       const anc = scr(c, add(HUB, mul(G.F.E, G.RWT.R)));
       return { level: 'L1', cam: c, ws, over, cap: A(capH(anc, 'right', { x: 1300 }), capV(scr(c, add(HUB, [0, 0, 70])), 'top')) };
     },
   },
   /* 05 the limit: no rotor can take it all; this one reaches 48 % of the 59 % physics allows */
   betz: {
-    acc: 'air', text: 'No rotor can catch all of it, or the air would stop and block the flow. The limit is 59 %; this one reaches 48 %.',
+    acc: 'air', text: 'No rotor can catch it all, or the air would stop. The limit is 59 %; this one reaches 48 %.',
     shot: CAMS.air,
     items: [{ id: 'betz', text: 'LIMIT 59 %', at: 2.2 }, { id: 'cp', text: 'THIS ROTOR 48 %', at: 3.6 }],
     hand: { text: 'TO THE BLADES' },
@@ -420,7 +451,8 @@ const beats: Record<string, BeatDef> = {
       const gp = scr(c, [0, G.DT.s1[0] - .5 * ex - .55, 110 - 1.12]), yl = A(940, 1460);
       let over = K.label(b, 'g97', t, gp, [gp[0] - 12, yl], 'start');
       const hp = scr(c, [G.RWT.hssR, G.DT.hss[1] + .1, G.DT.zh + .05]);
-      over += K.hair(hp, [hp[0], A(270, hp[1] - 260)], b.op('hslow', t)) + K.tagItem(b, 'hslow', t, hp[0], A(254, hp[1] - 276), 'middle');
+      // 16:9: the tag rises to the right of the caption, clear of it
+      over += K.hair(hp, [hp[0], A(352, hp[1] - 260)], b.op('hslow', t)) + K.tagItem(b, 'hslow', t, A(hp[0] - 12, hp[0]), A(330, hp[1] - 276), A('start', 'middle') as any);
       const ca = scr(c, [0, G.DT.s1[0] - .5 * ex - .55, 110 + 1.12]);
       return { level: 'L2', cam: c, ws, over, pay: { pts: [[0, -1.9, 111.0], [0, G.DT.hss[0] - .3, G.DT.zh + .55], [0, G.DT.gen[0] - .3, G.DT.zh + 1.05]].map(q => scr(c, q as V3)) },
         cap: A(capH(ca, 'up', { y: 300, shift: -200 }), capV(ca, 'top')) };
@@ -428,7 +460,7 @@ const beats: Record<string, BeatDef> = {
   },
   /* 10 dive into the generator (end shield off): the field sweeps the coils, the coils light, current leaves */
   gen: {
-    acc: 'power', text: 'Spinning electromagnets sweep their magnetic field past copper coils, and the changing field pushes current through them.',
+    acc: 'power', text: 'Spinning electromagnets sweep their field past copper coils, and the changing field pushes current through them.',
     short: 'Spinning magnets sweep their field past copper coils, and that pushes current through them.',
     shot: CAMS.L3, enter: { dive: { src: [0, -6.4, G.DT.zh + .1], r1: 50, m: 6, c0: [.72, .44] } },
     items: [{ id: 'schem', text: `SCHEMATIC · SLOWED ×${GSLOW}`, phase: 'reveal', at: .3 }],
@@ -463,12 +495,7 @@ const beats: Record<string, BeatDef> = {
     shot: CAMS.tower, enter: { surface: { src: [0, -3, 110.2], r1: 40, m: 6, c0: [.72, .4] } },
     items: [{ id: 'kv', text: '34.5 kV', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t), ws = restWS();
-      ws.towerGhost = [6, 103];
-      const on = b.live(t, .3, .2);
-      ws.cur = .35 + .65 * on;
-      ws.towerInside = cc => { const pts = G.towerCable().map(q => scr(cc, q)); return pathEl(pts, col('power', 'stroke'), 6.6) + pathEl(pts, col('power', 'mid'), 3.6) + K.current(pts, t * 1.1, { op: on, role: 'power', w: 2.6, dash: [9, 8] }); };
-      ws.exitPulse = seg(t, b.readEnd - 1.2, b.readEnd + .3);
+      const c = b.cam(t), ws = towerWS(b, t);
       const down = G.towerCable(), pth = [...down, ...G.buried().slice(1)];
       const k = seg(t, b.at('kv'), b.readEnd - .4), pt = K.pointAt(pth.map(q => scr(c, q)), k);
       const over = K.qtyItem(b, 'kv', t, pt[0] + 26, pt[1], 'start');
@@ -509,31 +536,54 @@ const beats: Record<string, BeatDef> = {
       return { level: 'L1', cam: c, ws, over, cap: A(capH(ca, 'right', { x: 1320, shift: -150 }), capV(scr(c, add(HUB, [0, 0, 70])), 'top')) };
     },
   },
-  /* recap: the establishing framing, one link of the chain lit at a time */
-  'r-wind': recap('Wind slows as the blades take its energy.', 'air', c => scr(c, add(HUB, mul(G.F.E, G.RWT.R * .7))), { wind: true }),
-  'r-lift': recap('Lift, not push, turns the rotor.', 'structure', c => scr(c, G.bladePoint(HERO, thetaOf(0), .6)), { blades: true }),
-  'r-gear': recap('A gearbox turns slow force into fast spin.', 'structure', c => scr(c, [0, -3, 112.3])),
-  'r-gen': recap('Moving magnets push current through coils.', 'power', c => scr(c, [0, -6.5, 112.3])),
-  'r-grid': recap('Higher voltage carries it to the grid.', 'power', c => scr(c, [.4, .5, 30]), { cur: true }),
-  'r-year': recap('In a year it makes about 14 GWh: the use of about 1 300 US homes.', 'power', c => scr(c, [0, 0, 60]), { cur: true }),
+  /* recap (long cut): each line reopens its part, the camera easing slowly to it (>= 2.5 s for a change of scale) */
+  'r-wind': {
+    acc: 'air', text: 'The blades take energy from the wind, and lift turns the rotor.', shot: CAMS.air, push: 0,
+    view: (b, t) => {
+      const c = b.cam(t), ws = restWS(), on = b.live(t) * (1 - seg(t, b.readEnd, b.b));
+      ws.wind = { op: .35 + .65 * on, live: b.capUp(t) }; ws.lit = { blades: b.capUp(t) };
+      return { level: 'L1', cam: c, ws, cap: A(capH(scr(c, add(HUB, mul(G.F.E, G.RWT.R))), 'right', { x: 1110 }), capV(scr(c, add(HUB, [0, 0, 70])), 'top')) };
+    },
+  },
+  'r-gear': {
+    acc: 'structure', text: 'Inside, a gearbox speeds the slow shaft up about 100 times for the generator.', shot: CAMS.L2r, push: 0,
+    enter: { dive: { src: [0, 0, 110.4], r1: 42, m: 6, c0: [.72, .44] } },
+    view: (b, t) => {
+      const c = b.cam(t), up = b.settled(t) && t < b.readEnd, ws: WS2 = { lit: { gearbox: up, hss: up, gen: up } };
+      const ca = scr(c, [0, G.DT.s1[0] - .55, 110 + 1.12]);
+      return { level: 'L2', cam: c, ws, cap: A(capH(ca, 'up', { y: 210, shift: -120 }), capV(ca, 'top')) };
+    },
+  },
+  'r-grid': {
+    acc: 'power', text: 'A transformer raises the voltage, and cables carry the power down to the grid.', shot: CAMS.tower, push: 0,
+    enter: { surface: { src: [0, -3, 110.2], r1: 40, m: 6, c0: [.72, .4] } },
+    view: (b, t) => {
+      const c = b.cam(t), ws = towerWS(b, t);
+      return { level: 'L1', cam: c, ws, cap: A(capH(scr(c, [.4, .5, 26]), 'right', { x: 1110, shift: -60 }), capV(scr(c, [0, 0, 150]), 'top')) };
+    },
+  },
+  'r-year': {
+    acc: 'power', text: 'In a year it makes about 14 GWh: the use of about 1 300 US homes.', shot: CAMS.wide, push: 0,
+    view: (b, t) => {
+      const c = b.cam(t), ws = restWS();
+      ws.cur = .35 + .65 * b.live(t) * (1 - seg(t, b.readEnd, b.b)); ws.wind = { op: .35 + .3 * b.live(t), live: false };
+      return { level: 'L1', cam: c, ws, cap: A(capH(scr(c, [0, 0, 60]), 'right', { x: 1110 }), capV(scr(c, [0, 0, 150]), 'top')) };
+    },
+  },
   /* the final hold: the establishing framing, everything explained running at rest strength */
   hold: {
     acc: 'air', text: '', shot: CAMS.wide,
     view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: restWS() }),
   },
 };
-function recap(text: string, acc: any, anchor: (c: Cam) => [number, number], o: { wind?: boolean; blades?: boolean; cur?: boolean } = {}): BeatDef {
-  return {
-    acc, text, shot: CAMS.wide, push: 0,
-    view: (b, t) => {
-      const c = b.cam(t), ws = restWS();
-      if (o.wind) ws.wind = { op: .35 + .65 * b.live(t) * (1 - seg(t, b.readEnd, b.b)), live: b.capUp(t) };
-      if (o.blades) ws.lit = { blades: b.capUp(t) };
-      if (o.cur) ws.cur = .35 + .65 * b.live(t) * (1 - seg(t, b.readEnd, b.b));
-      const a = anchor(c);
-      return { level: 'L1', cam: c, ws, cap: A(capH(a, 'right', { x: 1180 }), capV(scr(c, [0, 0, 150]), 'top')) };
-    },
-  };
+/** the cable lit down the tower (ghost stretch), under the tile and out to the grid */
+function towerWS(b: Clock, t: number): WS {
+  const ws = restWS(), on = b.live(t, .3, .2);
+  ws.towerGhost = [6, 103];
+  ws.cur = .35 + .65 * on;
+  ws.towerInside = cc => { const pts = G.towerCable().map(q => scr(cc, q)); return pathEl(pts, col('power', 'stroke'), 6.6) + pathEl(pts, col('power', 'mid'), 3.6) + K.current(pts, t * 1.1, { op: on, role: 'power', w: 2.6, dash: [9, 8] }); };
+  ws.exitPulse = seg(t, b.readEnd - 1.2, b.readEnd + .3);
+  return ws;
 }
 
 /* ---------- 06 lift: the section A-A bubble ---------- */
@@ -561,7 +611,7 @@ function sectionAA(bc: number[], b: Clock, t: number, scale = 1) {
   const grow = (id: string) => out3(seg(t, b.at(id) - .6, b.at(id) - .1)) * (1 - seg(t, b.readEnd, b.readEnd + .4));
   const mix = (p: number[], q: number[], k: number) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
   const lab = (id: string, x: number, y: number, colr: string, anc: 'start' | 'middle' | 'end', size = 18) => {
-    const op = b.op(id, t); return op > .003 ? K.monoText(x, y, b.txt(id), Math.max(K.FR.minText, size * K.FR.U * (K.FR.vertical ? .87 : 1)), colr, { ls: 1, anchor: anc, op, kind: 'note', id, bg: PG.surface }) : '';
+    const op = b.op(id, t); return op > .003 ? K.monoText(x, y, b.txt(id), Math.max(K.FR.minText, size * K.FR.U * .87), colr, { ls: 1, anchor: anc, op, kind: 'note', id, bg: PG.surface }) : '';
   };
   const Q0 = toS(250, -150), Q1 = [Q0[0] - U * sc, Q0[1]], Q2 = [Q1[0], Q1[1] - V * sc];
   const g1 = grow('wind'), g2 = grow('head'), g3 = grow('app'), g4 = grow('lift');
@@ -601,7 +651,8 @@ function liftView(b: Clock, t: number): View {
   }
   const hp = scr(c, add(HUB, [0, 0, -14]));
   over += K.FR.vertical ? K.tagItem(b, 'slow', t, K.FR.safe.x1 - 6, K.FR.safe.y1 - 40, 'end') : K.tagItem(b, 'slow', t, hp[0] - 70, hp[1] + 4, 'end');
-  const bc = A([1430, 455], [560, 1000]), R2 = A(290, 320), sc = 1;
+  // 16:9: the bubble sits high on the right and the caption goes under it (34 px captions need the room)
+  const bc = A([1420, 428], [560, 1000]), R2 = A(255, 320), sc = A(.9, 1);
   const overTop = K.bubble({ src: sp, r1: 30, c: bc, r2: R2, acc: accent('structure'), chip: b.txt('secA'), chipA: A(-1.92, -2.45), chipOp: b.op('secA', t), chipId: 'secA', inner: () => sectionAA(bc, b, t, sc) }, tb - .15, leave);
   return { level: 'L1', cam: c, ws, over, overTop, pay: { pts: [sp, scr(c, HUB)], dx: 120 },
     cap: A(capH([bc[0], bc[1] + R2 - 50], 'down', { gap: 92, shift: -30 }), capV([bc[0], bc[1] - R2], 'top')) };
