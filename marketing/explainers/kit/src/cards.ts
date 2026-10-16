@@ -50,7 +50,12 @@ export function layoutHeader(title: string) {
 export function header(title: string, chapter: { cur: string | null; prev: string | null; at: number }, progress: number, acc: string, op: number, t: number) {
   if (op <= .003 || !HG) return '';
   const S = FR.safe, PG = page(), G = HG;
-  let s = '';
+  // a soft scrim of the page colour behind the header band, so world geometry that rises into it (a cable, a beam, a
+  // tile corner) fades out under the words instead of crossing them
+  const sh = G.barY + 40, so = ((G.barY + 4) / sh).toFixed(3);
+  let s = `<defs><linearGradient id="hdr-scrim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PG.bg}" stop-opacity=".94"/>` +
+    `<stop offset="${so}" stop-color="${PG.bg}" stop-opacity=".78"/><stop offset="1" stop-color="${PG.bg}" stop-opacity="0"/></linearGradient></defs>` +
+    `<rect x="0" y="0" width="${FR.W}" height="${f1(sh)}" fill="url(#hdr-scrim)" opacity="${op.toFixed(3)}"/>`;
   const chap = (txt: string, o: number) => o > .003 ? monoText(G.labX, G.labY, txt.toUpperCase(), G.labSize, PG.muted, { ls: G.labLs, anchor: G.anchor, op: o, kind: 'chapter', id: 'chapter:' + txt, bg: PG.bg }) : '';
   if (chapter.cur) {
     const f = PACE.fade / 2;

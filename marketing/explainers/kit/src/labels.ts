@@ -137,5 +137,7 @@ export const noteItem = (b: Clock, id: string, t: number, x: number, y: number, 
 export function dimItem(b: Clock, id: string, t: number, a: V3, bb: V3, perp: V3, c: Cam, o: { lx?: number; ly?: number; anchor?: 'start' | 'middle' | 'end' } = {}) {
   const at = b.at(id), op = b.op(id, t), draw = clamp((t - (at - .6)) / .5);
   if (op <= .003 && t > at) return '';
-  return dimLine(a, bb, perp, b.txt(id), c, draw, { ...o, id, labelOp: op, op: t > at ? Math.max(op, .001) : 1 });
+  // the line draws in at full strength and fades with the label at the item's end; the label fades in on its own
+  const lineOp = t > at + .2 ? Math.max(op, .001) : 1;
+  return dimLine(a, bb, perp, b.txt(id), c, draw, { ...o, id, labelOp: op / lineOp, op: lineOp });
 }
