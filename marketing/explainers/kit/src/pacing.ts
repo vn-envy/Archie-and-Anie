@@ -37,8 +37,9 @@ export type Pace = {
   breath: number; breathAfter: number;
   /** item fade in / out */
   fade: number;
-  /** camera: glide and dive seconds; any scale change over bigScale x takes at least bigMove s */
-  move: number; dive: number; bigScale: number; bigMove: number;
+  /** camera: glide and dive seconds; any scale change over bigScale x takes at least bigMove s; a glide that carries the
+   *  frame far takes at least its distance / panSpeed (px at the frame edge per second, on average), up to panMax s */
+  move: number; dive: number; bigScale: number; bigMove: number; panSpeed: number; panMax: number;
   /** hand-off travel seconds; micro push during a hold (fraction) */
   handTravel: number; push: number;
   /** the captionless final hold, s */
@@ -52,12 +53,12 @@ export const PACES: Record<'long' | 'short', Pace> = {
   long: {
     name: 'long', minHold: 3.0, perWord: .35, maxCps: 10, textGap: .6, schedGap: .7, itemDelay: 1.0, itemGap: 1.5,
     settle: .6, speedEps: 4, capDraw: .9, capLeave: .6, typeSecs: 1.8, typeMin: 45, breath: 1.2, breathAfter: 1.0, fade: .4,
-    move: 2.0, dive: 2.5, bigScale: 1.5, bigMove: 2.5, handTravel: 2.2, push: .03, hold: 4, titleHold: null, freeze: 6,
+    move: 2.0, dive: 2.5, bigScale: 1.5, bigMove: 2.5, panSpeed: 1000, panMax: 3.2, handTravel: 2.2, push: .03, hold: 4, titleHold: null, freeze: 6,
   },
   short: {
     name: 'short', minHold: 2.5, perWord: .3, maxCps: 12, textGap: .6, schedGap: .7, itemDelay: 1.0, itemGap: 1.2,
     settle: .35, speedEps: 4, capDraw: .9, capLeave: .5, typeSecs: 1.4, typeMin: 60, breath: .6, breathAfter: .5, fade: .35,
-    move: 1.2, dive: 1.6, bigScale: 2.0, bigMove: 1.6, handTravel: 1.4, push: .02, hold: 3, titleHold: 2.2, freeze: 6,
+    move: 1.2, dive: 1.6, bigScale: 2.0, bigMove: 1.6, panSpeed: 1500, panMax: 2.0, handTravel: 1.4, push: .02, hold: 3, titleHold: 2.2, freeze: 6,
   },
 };
 /** THE length windows, stated once (tools/lib.mjs WINDOWS carries the same numbers for QA; selftest checks they

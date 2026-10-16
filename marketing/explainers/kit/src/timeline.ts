@@ -134,6 +134,8 @@ export class Clock {
   hold = false; hand: HandDef | null = null; enter: Enter = 'glide';
   /** the camera's scale change over this beat's move (max(k1/k2, k2/k1)); 1 for a still camera */
   kRatio = 1;
+  /** how far the glide carries the frame (px at the frame edge) */
+  camDist = 0;
   items: Record<string, { def: ItemDef; at: number; out: number; carried: boolean }> = {};
   shot!: Cam; from!: Cam; pushAmt = 0; pushA = 0; pushB = 0;
   /** the establishing drift under the title card (first beat only): a slow push-in that ends before the morph */
@@ -234,6 +236,10 @@ export function buildTimeline(world: WorldLike, cut: CutSpec, extraEach = 0): Ti
     // a big change of scale (a pull-back, a push-in, any dive) is never quick: at least P.bigMove
     c.kRatio = prev && c.M > 0 ? Math.max(c.from.k / c.shot.k, c.shot.k / c.from.k) : 1;
     if (c.M > 0 && (transit || c.kRatio > P.bigScale)) c.M = Math.max(c.M, P.bigMove);
+    // and a long glide across the world is never a whip: at most panSpeed px/s on average at the frame edge
+    c.camDist = camDist;
+    if (c.M > 0 && !transit) c.M = Math.max(c.M, Math.min(P.panMax, camDist / P.panSpeed));
+    c.M = D(c.M);
     c.moveEnd = D(c.a + c.M);
     c.settleEnd = D(c.M > 0 ? c.moveEnd + P.settle : c.a);
     if (chapterLabel) labelEvents.push({ at: ev('chapter:' + chapterLabel, 'chapter', chapterLabel, c.settleEnd, c.id).at, title: chapterLabel });

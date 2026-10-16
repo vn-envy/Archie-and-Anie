@@ -221,7 +221,7 @@ function infoOf(T: Timeline, cutName: string, palette: string) {
     beats: T.beats.map(b => ({
       n: b.n, id: b.id, chapter: b.chapter, acc: b.acc, text: b.text, hold: b.hold, a: b.a, b: b.b, M: b.M, moveEnd: b.moveEnd, settleEnd: b.settleEnd,
       revealEnd: b.revealEnd, capIn: b.capIn, textAt: b.textAt, typedAt: b.typedAt, readEnd: b.readEnd, capOut: b.capOut, read: readTime(b.text), chars: charsOf(b.text),
-      kRatio: +b.kRatio.toFixed(3), chapterIdx: b.chapterIdx,
+      kRatio: +b.kRatio.toFixed(3), camDist: Math.round(b.camDist), chapterIdx: b.chapterIdx,
       hand: b.hand ? { text: b.hand.text, a: b.handA, land: b.handLand, end: b.handEnd, out: b.handOut, travel: b.travel } : null, enter: typeof b.enter === 'string' ? b.enter : Object.keys(b.enter)[0],
       items: Object.entries(b.items).map(([id, it]) => ({ id, text: it.def.text, at: it.at, out: it.out, carried: it.carried, phase: it.def.phase || 'caption' })),
       push: b.pushAmt ? [b.pushA, b.pushB, b.pushAmt] : null,
