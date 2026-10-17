@@ -14,6 +14,7 @@ import {humanFetch} from '@/lib/security/human-fetch';
 import type {BuildEvent} from '@/lib/architecture/generate-compact';
 import {emptyArchitecture} from '@/lib/architecture/sample';
 import {MAX_CHARS,type Architecture} from '@/lib/architecture/model';
+import {LESSON_LIMITS,lessonProblem,type LessonKind} from '@/lib/architecture/lesson-prompt';
 import {detectFormat,FORMATS} from '@/lib/import/detect';
 import type {Project} from '@/lib/studio/project';
 import type {FunnelEvent} from '@/lib/studio/referrals';
@@ -23,6 +24,9 @@ const DiagramStudio=lazy(()=>import('@/components/studio/diagram-studio').then(m
 /** Four examples, one per kind of reader; the homepage's persona buttons open the others directly. */
 const EXAMPLES=[{id:'v3-01-plant-ai-quality',name:'Factory'},{id:'v3-02-teacher-phenology',name:'Classroom'},{id:'v3-05-ops-food-recovery',name:'Operations'},{id:'dify-ai',name:'AI app'}];
 const MODES=[['document','Paste'],['github','Repo'],['image','Image']] as const;
+/** The Lesson tab (EXPLAIN, D13): a fourth mode, shown only to a viewer /api/me says may use it. */
+const LESSON_MODE=['lesson','Lesson'] as const,LESSON_KINDS=[['topic','Topic'],['outline','Outline'],['script','Script']] as const;
+const LESSON_MAX:Record<LessonKind,number>={topic:LESSON_LIMITS.topicMaxChars,outline:LESSON_LIMITS.outlineMaxChars,script:LESSON_LIMITS.scriptMaxChars};
 /** A picture over the 4 MB cap (a phone photo of a whiteboard) is redrawn here as a JPEG at 2,048 px on its longest
  *  side, then 1,600 px if that is still too big, on white. The server's own cap and checks are unchanged. */
 async function shrink(file:File){
@@ -62,6 +66,8 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  const [renameReq,setRenameReq]=useState<{title:string;nonce:number}|null>(null),[remixProject,setRemixProject]=useState<Project|null>(null),[snapshot,setSnapshot]=useState<Project|null>(draft?.project??null),[title,setTitle]=useState(draft?.title??'');
  const detected=useMemo(()=>mode==='document'||mode==='file'?detectFormat(text,filename):null,[mode,text,filename]);
  const [picture,setPicture]=useState<Picture|null>(draft?.picture??null),[readingPicture,setReadingPicture]=useState(false);
+ // A lesson's own source: its kind and text, and the script the last lesson drew from (the evidence it cites).
+ const [lessonKind,setLessonKind]=useState<LessonKind>('topic'),[lessonText,setLessonText]=useState(''),[lessonScript,setLessonScript]=useState<{script:string;drafted:boolean}|null>(null);
  const pictureInput=useRef<HTMLInputElement>(null),input=useRef<HTMLInputElement>(null),mine=useRef<Project|null>(draft?.project??null) as MutableRefObject<Project|null>;
  // Kept with the tab's draft, so a reload or a dropped connection asks about the same request instead of paying again.
  const pendingGeneration=useRef<{inputKey:string;requestId:string}|null>(draft?.pending??null),running=useRef(false),recovering=useRef<Promise<Recovered>|null>(null);
@@ -82,10 +88,10 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  async function lookup(wait:(()=>void)|undefined,patient:boolean):Promise<Recovered>{
   const kept=pendingGeneration.current;if(!kept)return 'none';
   for(let waited=0,pause=5000;alive.current&&pendingGeneration.current===kept;){
-   let data:{status?:string;result?:{architecture?:Architecture;balance?:number}}|null=null;
+   let data:{status?:string;result?:{architecture?:Architecture;balance?:number;lesson?:{script:string;drafted:boolean}}}|null=null;
    try{const r=await fetch(`/api/generate/result?requestId=${kept.requestId}`,{cache:'no-store'});if(r.ok)data=await r.json();else if(r.status!==429&&r.status<500)return 'none';}catch{/* Offline for a moment. */}
    if(!data&&!patient)return 'unknown';
-   if(data?.status==='complete'&&data.result?.architecture){pendingGeneration.current=null;arrive(data.result.architecture);if(typeof data.result.balance==='number')setCreditBalance(data.result.balance);keep(0);notify('Your diagram is back. No new credit used.');track('generate');return 'complete';}
+   if(data?.status==='complete'&&data.result?.architecture){pendingGeneration.current=null;arrive(data.result.architecture);if(data.result.lesson)setLessonScript({script:data.result.lesson.script,drafted:data.result.lesson.drafted});if(typeof data.result.balance==='number')setCreditBalance(data.result.balance);keep(0);notify('Your diagram is back. No new credit used.');track('generate');return 'complete';}
    if(data&&data.status!=='drawing'){if(data.status!=='failed'&&data.status!=='gone')return 'none';pendingGeneration.current=null;keep();return data.status;}
    // Past the five-minute lease a draw has ended either way, so a tab still unsure by then stops asking.
    if(waited>330000)return 'unknown';
@@ -96,14 +102,14 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  }
  /** What a lookup means for a draw about to start: true when the diagram is already here. */
  const settled=(how:Recovered)=>{if(how==='gone')throw new Error(GONE);return how==='complete';};
- async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:{document:text};setError('');setBusy(true);try{
+ async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const lesson=mode==='lesson'&&!!me?.explain;const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:lesson?`lesson:${lessonKind}:${lessonText}`:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:lesson?{lesson:{kind:lessonKind,text:lessonText}}:{document:text};setError('');setBusy(true);try{
   // A restored tab may still be asking how its last draw ended: that answer comes first, so one document is never paid for twice.
   let asked=false;if(recovering.current){setDrawing(true);asked=true;if(settled(await recovering.current))return;}
   if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){needCredits(id,'upgrade',true);return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
   // Signing in leaves the page: the tab is kept now and draws once they are back.
   if(account.enabled&&!account.signedIn){drawAfterSignIn(id);keep(0);}needCredits(id,'wallet',account.enabled);return;}
   setBuildEvents([]);setDrawing(true);if(pendingGeneration.current&&!asked&&settled(await recover()))return;
-  pendingGeneration.current??={inputKey,requestId:crypto.randomUUID()};keep(0);const cancel=new AbortController();inFlight.current=cancel;const r=await humanFetch('/api/generate',{signal:cancel.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})},'generate');const data:any=await readGeneration(r,(e:BuildEvent)=>setBuildEvents(list=>list.length<200?[...list,e]:list));if(!r.ok||data.error){if(r.status!==409)pendingGeneration.current=null;throw new Error(data.error||'Generation failed.');}pendingGeneration.current=null;setCreditBalance(n=>typeof data.balance==='number'?data.balance:Math.max(0,n-1));arrive(data.architecture);keep(0);notify('Your diagram is ready. Review connections before publishing.');track('generate');}
+  pendingGeneration.current??={inputKey,requestId:crypto.randomUUID()};keep(0);const cancel=new AbortController();inFlight.current=cancel;const r=await humanFetch('/api/generate',{signal:cancel.signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})},'generate');const data:any=await readGeneration(r,(e:BuildEvent)=>setBuildEvents(list=>list.length<200?[...list,e]:list));if(!r.ok||data.error){if(r.status!==409)pendingGeneration.current=null;throw new Error(data.error||'Generation failed.');}pendingGeneration.current=null;setCreditBalance(n=>typeof data.balance==='number'?data.balance:Math.max(0,n-1));arrive(data.architecture);if(data.lesson)setLessonScript({script:data.lesson.script,drafted:data.lesson.drafted});keep(0);notify(data.lesson?.drafted?'Your diagram is ready. Check the drafted script before publishing.':'Your diagram is ready. Review connections before publishing.');track('generate');}
   // A failed draw reopens the source panel, where the reason and a retry sit under the button.
   catch(e){const message=e instanceof Error?e.message:'Generation failed.';setError(message);setDrawError(message);setSourceRequest(n=>n+1);keep();}finally{running.current=false;setBusy(false);setDrawing(false);setBuildEvents([]);}}
  // Restored with a draw still waiting: see how it ended before offering to draw (and charge) again. The button is busy
@@ -162,13 +168,14 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  const onTitle=useCallback((t:string)=>setTitle(t),[]);
  // The source panel: one box for text and files (a dropped picture goes to Image), a repo field, a picture drop,
  // four examples, and one line under the button. Everything else is in the placeholder or the privacy note.
- const [dragging,setDragging]=useState(false),modeIndex=Math.max(0,MODES.findIndex(([v])=>v===mode));
+ const modes:readonly (readonly [string,string])[]=me?.explain?[...MODES,LESSON_MODE]:MODES;
+ const [dragging,setDragging]=useState(false),modeIndex=Math.max(0,modes.findIndex(([v])=>v===mode));
  function drop(file?:File){setDragging(false);if(!file)return;if(/^image\//.test(file.type)){setMode('image');void uploadPicture(file);}else void upload(file);}
- const max=detected?200000:MAX_CHARS,ready=mode==='image'?!!picture:mode==='document'&&text.trim().length>=80;
+ const max=detected?200000:MAX_CHARS,ready=mode==='image'?!!picture:mode==='lesson'?!!me?.explain&&!lessonProblem({kind:lessonKind,text:lessonText}):mode==='document'&&text.trim().length>=80;
  const sourcePanel=(<aside className="source-panel">
-    <div className="source-modes" role="tablist" aria-label="Architecture source" style={{'--i':modeIndex} as CSSProperties}>
-     <span className="source-modes-thumb" aria-hidden="true"/>
-     {MODES.map(([v,label])=><button key={v} type="button" role="tab" aria-selected={mode===v} disabled={busy||readingPicture} onClick={()=>{setMode(v);setError('');}}>{label}</button>)}
+    <div className="source-modes" role="tablist" aria-label="Architecture source" style={{'--i':modeIndex,...modes.length>3?{gridTemplateColumns:`repeat(${modes.length},1fr)`}:{}} as CSSProperties}>
+     <span className="source-modes-thumb" aria-hidden="true" style={modes.length>3?{width:`calc((100% - 6px)/${modes.length})`}:undefined}/>
+     {modes.map(([v,label])=><button key={v} type="button" role="tab" aria-selected={mode===v} disabled={busy||readingPicture} onClick={()=>{setMode(v);setError('');}}>{label}</button>)}
     </div>
     <input ref={input} type="file" accept=".md,.mdx,.txt,.mmd,.mermaid,.archie,.yml,.yaml,.json,.tf" hidden onChange={e=>{void upload(e.target.files?.[0]);e.target.value=''}}/>
     <input ref={pictureInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e=>{void uploadPicture(e.target.files?.[0]);e.target.value=''}}/>
@@ -190,6 +197,22 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
      <div className="source-repo-row"><Input disabled={busy||importing} id={`github-url-${id}`} placeholder="github.com/owner/repo" value={github} onChange={e=>{setGithub(e.target.value);setAlternatives([])}}/><Button type="submit" variant="outline" disabled={!github||importing||busy}>{importing?<LoaderCircle className="spin"/>:<ArrowRight/>}<span className="sr-only">Import repository</span></Button></div>
      <p className="source-hint">We read architecture.md or the README. Mermaid and Archie files draw instantly.</p>
     </form>}
+    {mode==='lesson'&&me?.explain&&<div className="source-lesson" style={{display:'flex',flexDirection:'column',gap:10,flex:1,minHeight:0}}>
+     <div className="source-modes" role="tablist" aria-label="Lesson input" style={{'--i':Math.max(0,LESSON_KINDS.findIndex(([v])=>v===lessonKind))} as CSSProperties}>
+      <span className="source-modes-thumb" aria-hidden="true"/>
+      {LESSON_KINDS.map(([v,label])=><button key={v} type="button" role="tab" aria-selected={lessonKind===v} disabled={busy} onClick={()=>{setLessonKind(v);setError('');}}>{label}</button>)}
+     </div>
+     {/* Once a script is shown, the editor gives up its height to it, and the script scrolls in what is left. */}
+     <div className="source-editor" style={lessonScript?{flex:'0 0 auto',minHeight:0}:undefined}>
+      <Textarea disabled={busy} className="document-editor" style={lessonScript?{minHeight:72}:undefined} aria-label="Lesson" value={lessonText} maxLength={LESSON_MAX[lessonKind]} placeholder="How a vaccine trains the immune system" onChange={e=>setLessonText(e.target.value)}/>
+      <div className="source-editor-bar"><span className="source-count">{lessonText.length?`${lessonText.length.toLocaleString()} / ${LESSON_MAX[lessonKind].toLocaleString()}`:''}</span></div>
+     </div>
+     <p className="source-hint">A topic of three words or more, an outline, or a script. One credit. The drafted script is shown so you can check it.</p>
+     {lessonScript&&<div className="source-lesson-script" aria-label="The script this diagram cites" style={{flex:'1 1 0',minHeight:96,overflowY:'auto',padding:'10px 12px',border:'1px solid var(--ed-line)',borderRadius:14,background:'var(--ed-bg)'}}>
+      {lessonScript.drafted&&<span className="source-format"><Sparkles size={11}/>AI-drafted script</span>}
+      <ol style={{margin:lessonScript.drafted?'8px 0 0':0,paddingLeft:'1.4em',font:'12px/1.6 var(--ed-sans)',color:'var(--ed-secondary)'}}>{lessonScript.script.split('\n').map((line,i)=><li key={i}>{line}</li>)}</ol>
+     </div>}
+    </div>}
     {mode==='image'&&<div className={`picture-panel${dragging?' is-dragging':''}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void uploadPicture(e.dataTransfer.files[0])}}>
      {picture?<><div className="picture-preview"><img src={picture.dataUrl} alt="Your uploaded architecture diagram"/></div><div className="picture-meta"><strong title={picture.name}>{picture.name}</strong><span>{picture.width} × {picture.height}</span><button type="button" disabled={busy||readingPicture} onClick={()=>pictureInput.current?.click()}>Replace</button><button type="button" disabled={busy||readingPicture} onClick={()=>setPicture(null)}>Remove</button></div></>
      :<button type="button" className="picture-drop" disabled={busy||readingPicture} onClick={()=>pictureInput.current?.click()}><Upload size={22}/><strong>{readingPicture?'Opening picture…':'Drop a whiteboard, screenshot or sketch'}</strong><small>PNG, JPEG or WebP, up to 4 MB</small></button>}

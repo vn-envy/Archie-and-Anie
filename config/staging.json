@@ -19,7 +19,8 @@
   "SOUND_SOURCE": "synth",
   "MODEL_PROVIDER": "claude",
   "CLAUDE_MODEL": "claude-haiku-5-5",
-  "CLAUDE_CACHE_TTL": "1h"
+  "CLAUDE_CACHE_TTL": "1h",
+  "EXPLAIN": "staff"
  },
  "secrets": {
   "OPENAI_API_KEY": [
