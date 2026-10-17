@@ -1,0 +1,63 @@
+# The phase-exit browser pass (docs/strategy/p2-explain-foundation-plan.md, section 5.1): the switch matrix's browser
+# checks and the kit-shape export checks in Chromium, WebKit and Firefox, against the built Worker on the local runtime
+# with every provider mocked. WebKit and Firefox cannot run where the project is built, so this runs here, by hand only
+# (Actions, "Browser matrix", Run workflow) once the owner approves a run. It needs no secrets, deploys nothing and
+# reaches no environment.
+name: Browser matrix
+on:
+  workflow_dispatch:
+concurrency:
+  group: browser-matrix-${{ github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  # The Playwright release whose Chromium is build 1194, the one the browser checks are written against.
+  PLAYWRIGHT_CORE_VERSION: 1.56.1
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright and the three engines
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" "playwright-core@$PLAYWRIGHT_CORE_VERSION"
+          npx --prefix "$RUNNER_TEMP/pw" playwright-core install --with-deps chromium webkit firefox
+          echo "PW_ROOT=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+          echo "CHROME=$PLAYWRIGHT_BROWSERS_PATH/chromium-1194/chrome-linux/chrome" >> "$GITHUB_ENV"
+          test -x "$PLAYWRIGHT_BROWSERS_PATH/chromium-1194/chrome-linux/chrome"
+      - run: npm run build
+      # Each engine runs even when an earlier one failed; the job fails if any did.
+      - name: check:switches:browser (Chromium)
+        if: success() || failure()
+        run: ENGINE=chromium npm run -s check:switches:browser -- --shots .wrangler/browser-matrix/chromium
+      - name: check:shapes:browser (Chromium)
+        if: success() || failure()
+        run: ENGINE=chromium npm run -s check:shapes:browser
+      - name: check:switches:browser (WebKit)
+        if: success() || failure()
+        run: ENGINE=webkit npm run -s check:switches:browser -- --shots .wrangler/browser-matrix/webkit
+      - name: check:shapes:browser (WebKit)
+        if: success() || failure()
+        run: ENGINE=webkit npm run -s check:shapes:browser
+      - name: check:switches:browser (Firefox)
+        if: success() || failure()
+        run: ENGINE=firefox npm run -s check:switches:browser -- --shots .wrangler/browser-matrix/firefox
+      - name: check:shapes:browser (Firefox)
+        if: success() || failure()
+        run: ENGINE=firefox npm run -s check:shapes:browser
+      - name: Screenshots of failed checks
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-matrix-screenshots
+          path: .wrangler/browser-matrix/
+          if-no-files-found: ignore
+          retention-days: 14

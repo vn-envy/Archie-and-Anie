@@ -20,6 +20,7 @@
     "check:switches": "node --import tsx scripts/check-switches.ts",
     "check:switches:browser": "node --import tsx scripts/check-switches-browser.mjs",
     "check:startup": "node --import tsx scripts/check-startup.ts",
+    "smoke:staging": "node --import tsx scripts/smoke-staging.mjs",
     "deploy:staging": "node scripts/deploy.mjs staging",
     "deploy:prod": "node scripts/deploy.mjs production"
   },
