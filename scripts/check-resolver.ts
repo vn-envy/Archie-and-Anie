@@ -11,13 +11,14 @@ import {parseIr} from '../lib/ir/text.ts';
 
 /** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
  *  the shipped examples. Run: node --import tsx scripts/check-resolver.ts [--split dev|heldout|all]
- *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot] [--reveal-heldout]
- *  [--require-frozen] [--baseline <file>]. The gates are prohibited mappings = 0 on every trap split under both
- *  profiles; the default profile equal to the profile-1 snapshot over every concept corpus in the repo (D2); and, once
- *  the founder set is frozen, exit 1 on it (D8, D15). Statuses and agreement are reported, not gated. */
+ *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot [--replace-changed-inputs]]
+ *  [--reveal-heldout] [--require-frozen] [--baseline <file>] [--score-heldout <file>]. The gates are prohibited
+ *  mappings = 0 on every trap split under both profiles; the default profile equal to the profile-1 snapshot over every
+ *  concept corpus in the repo (D2); and, from the freeze commit on, exit 1 on the founder set (D8, D15). Statuses and
+ *  agreement are reported, not gated. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
-const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),revealHeldout=flag('--reveal-heldout'),requireFrozen=flag('--require-frozen'),baselineFile=arg('--baseline');
+const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),requireFrozen=flag('--require-frozen'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout');
 const read=(f:string)=>readFileSync(f,'utf8');
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
 const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
@@ -103,13 +104,16 @@ function corpora():Live[]{
  const keys=new Set<string>();for(const x of live){assert(!keys.has(x.key),`corpus key ${x.key} is unique`);keys.add(x.key);}
  return live;
 }
-const SNAPSHOT_COMMENT='Profile-1 snapshot (docs/strategy/p2-explain-foundation-plan.md D2, WS-A step 1): today\'s resolveIcon, recorded over every concept corpus in the repo before any profile-2 change. check-resolver replays every entry and requires the default profile to reproduce it exactly. The founder concepts (keys founder/...) are recorded as outputSha256, the SHA-256 of the result\'s canonical JSON, never in full, so the founder set\'s held-out results cannot be read case by case (D15 step 2). Regenerate only with --write-snapshot, which adds new inputs and refuses to change the result of one already recorded.';
+const SNAPSHOT_COMMENT='Profile-1 snapshot (docs/strategy/p2-explain-foundation-plan.md D2, WS-A step 1): today\'s resolveIcon, recorded over every concept corpus in the repo before any profile-2 change. check-resolver replays every entry and requires the default profile to reproduce it exactly. The founder concepts (keys founder/...) are recorded as outputSha256, the SHA-256 of the result\'s canonical JSON, never in full, so the founder set\'s held-out results cannot be read case by case (D15 step 2). Regenerate only with --write-snapshot, which adds new inputs, refuses to change the result of one already recorded, and refuses to change the input of a recorded key unless run with --replace-changed-inputs.';
 function writeSnapshotFile(live:Live[]){
  const old:Entry[]=existsSync(SNAPSHOT)?JSON.parse(read(SNAPSHOT)).entries:[],oldBy=new Map(old.map(e=>[e.key,e]));
  const entries:Entry[]=[];
  for(const x of live){
   const output=resolveIcon(x.input),before=oldBy.get(x.key);
   if(before&&isDeepStrictEqual(before.input,x.input)&&!reproduces(before,output))throw new Error(`Profile 1 changed for ${x.key}; the snapshot was not rewritten.`);
+  // A changed input under a recorded key could hide a profile-1 change behind a corpus edit: it is replaced only on
+  // request, and the git diff then shows both.
+  if(before&&!isDeepStrictEqual(before.input,x.input)&&!replaceInputs)throw new Error(`The input of ${x.key} changed (${JSON.stringify(before.input)} → ${JSON.stringify(x.input)}); the snapshot was not rewritten. Rerun with --replace-changed-inputs to record the new input.`);
   entries.push(entryOf(x.key,x.input,output));
  }
  // Entries whose corpus is gone (or not present in this checkout) stay: the snapshot only grows. A founder entry is
@@ -159,16 +163,16 @@ const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxid
  }
  for(const [label,icon] of REQUIRED)assert(founder.cases.find(c=>c.label===label)?.prohibit.includes(icon),`${label} prohibits ${icon}`);
 }
-type Scored={c:FCase;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
-const scoreCase=(c:FCase,profile:ResolverProfile):Scored=>{
+type Scored={c:Pick<FCase,'id'|'label'|'description'|'domain'|'role'|'accept'|'prohibit'|'split'>;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
+const scoreCase=(c:Scored['c'],profile:ResolverProfile):Scored=>{
  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile});
  return {c,r,prohibited:c.prohibit.includes(r.icon),wrongExact:r.status==='exact'&&!c.accept.includes(r.icon),inShortlist:r.candidates.some(x=>c.prohibit.includes(x.icon)),acceptable:c.accept.includes(r.icon)||(r.status==='generic'&&c.accept.includes('generic'))};
 };
 const aggregate=(xs:Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
  prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
-const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>({c,r:resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile})}));
- const t=(s:string)=>{const ys=xs.filter(x=>x.c.split===s);return {cases:ys.length,exact:ys.filter(x=>x.r.status==='exact').length,review:ys.filter(x=>x.r.status==='needs-review').length,generic:ys.filter(x=>x.r.status==='generic').length,prohibited:ys.filter(x=>x.c.prohibit.includes(x.r.icon)).length};};
- return {dev:t('dev'),heldout:t('heldout')};};
+/** The 66 traps by split, with every measure the founder set reports (wrong-exact and prohibited-in-shortlist are
+ *  reported, not gated; their gate is prohibited = 0, above). */
+const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>scoreCase(c,profile));return {dev:aggregate(xs.filter(x=>x.c.split==='dev')),heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))};};
 const PROFILES:ResolverProfile[]=[1,2];
 const scored=Object.fromEntries(PROFILES.map(p=>[p,founder.cases.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
 const bySplitOf=(xs:Scored[])=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),heldout:aggregate(xs.filter(x=>x.c.split==='heldout')),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
@@ -178,18 +182,44 @@ const p2main=scored[2].filter(x=>x.c.split!=='extra');
 console.log(`Generic share on the 77 under profile 2 (the P3 target is at most 20%): ${(100*p2main.filter(x=>x.r.status==='generic').length/p2main.length).toFixed(1)}%.`);
 if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)
  console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}`);
-const FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json';
-console.log(existsSync(FINAL)?`Frozen held-out record (${FINAL}): ${JSON.stringify(JSON.parse(read(FINAL)).aggregate??JSON.parse(read(FINAL)))}`:'The held-out third has not been scored yet (D15 step 3).');
-if(baselineFile){mkdirSync(baselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(baselineFile,JSON.stringify({$comment:'Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning.',thresholds:THRESHOLDS,...report},null,1)+'\n');console.log(`Wrote ${baselineFile}.`);}
-const frozen=founder.reviewedBy.trim()!=='';
-if(requireFrozen)assert(frozen,'founder77.json names its reviewer (reviewedBy): the founder set is frozen (D15)');
+// The freeze commit (D15 step 1) sets reviewedBy and commits BASELINE, written by --baseline. From then on the gates
+// are on, keyed on the committed baseline, and blanking reviewedBy fails rather than switching them off.
+//  - dev under profile 2: 0 prohibited and 0 wrong-exact (tuning happens here, D15 step 2);
+//  - the extras under profile 2: 0 prohibited;
+//  - the held-out third: aggregates only until it is scored once (D15 step 3, --score-heldout writes FINAL); from then
+//    on it may not get worse than that recorded score. Whether a non-zero first score meets exit 1 is the owner's call
+//    (D15 step 4), so a green run never depends on tuning against the held-out third.
+const BASELINE='docs/evaluations/founder-set-2026-11/baseline.json',FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json';
+type HeldoutRecord={$comment:string;profile:2;aggregate:ReturnType<typeof aggregate>};
+const heldout2=aggregate(scored[2].filter(x=>x.c.split==='heldout'));
+if(baselineFile){
+ assert(!existsSync(baselineFile),`${baselineFile} exists: the baseline is recorded once, with the freeze, before any tuning`);
+ mkdirSync(baselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(baselineFile,JSON.stringify({$comment:'Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning.',thresholds:THRESHOLDS,...report},null,1)+'\n');console.log(`Wrote ${baselineFile}.`);
+}
+const reviewed=founder.reviewedBy.trim()!=='',frozen=existsSync(BASELINE);
+if(reviewed||frozen)assert(reviewed&&frozen,frozen?`${BASELINE} is committed, so founder77.json must name its reviewer (reviewedBy)`:`founder77.json names a reviewer, so the freeze commit must also hold ${BASELINE} (write it with --baseline ${BASELINE})`);
+if(requireFrozen)assert(frozen,`the founder set is frozen: founder77.json names its reviewer and ${BASELINE} is committed (D15)`);
+if(scoreFile){
+ assert(frozen,'the held-out third is scored only after the freeze (D15 step 3)');
+ assert(!existsSync(scoreFile),`${scoreFile} exists: the held-out third is scored once`);
+ const record:HeldoutRecord={$comment:'The held-out third of the founder set, scored once under profile 2 (D15 step 3). check-resolver fails if a later run is worse.',profile:2,aggregate:heldout2};
+ writeFileSync(scoreFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${scoreFile}: ${JSON.stringify(heldout2)}.`);
+}
 if(frozen){
- // Failures name dev and extra cases only; a held-out failure is counted, never shown, unless --reveal-heldout.
- const show=(x:Scored,why:string)=>console.error(x.c.split==='heldout'&&!revealHeldout?`${why} on a held-out case`:`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
- for(const x of p2main){if(x.prohibited)show(x,'PROHIBITED (profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (profile 2)');}
- const extras2=scored[2].filter(x=>x.c.split==='extra');for(const x of extras2)if(x.prohibited)show(x,'PROHIBITED extra (profile 2)');
- assert.equal(p2main.filter(x=>x.prohibited).length,0,'0 prohibited picks on the 77 under profile 2');
- assert.equal(p2main.filter(x=>x.wrongExact).length,0,'0 wrong-exact picks on the 77 under profile 2');
+ // Failures name dev and extra cases; the held-out third is only ever counted, unless --reveal-heldout.
+ const show=(x:Scored,why:string)=>console.error(`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
+ const dev2=scored[2].filter(x=>x.c.split==='dev'),extras2=scored[2].filter(x=>x.c.split==='extra');
+ for(const x of dev2){if(x.prohibited)show(x,'PROHIBITED (profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (profile 2)');}
+ for(const x of extras2)if(x.prohibited)show(x,'PROHIBITED extra (profile 2)');
+ assert.equal(dev2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the dev cases under profile 2');
+ assert.equal(dev2.filter(x=>x.wrongExact).length,0,'0 wrong-exact picks on the dev cases under profile 2');
  assert.equal(extras2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the extras under profile 2');
- console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the 77 under profile 2, 0 prohibited on the 3 extras.`);
-}else console.log('PENDING: the founder set awaits the owner review (D15 step 0). Its structure is checked; exit 1 is gated from the freeze commit, which sets reviewedBy. --require-frozen fails until then.');
+ let held='the held-out third is not scored yet (D15 step 3: --score-heldout '+FINAL+')';
+ if(existsSync(FINAL)){
+  const rec=(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate;
+  assert(Number.isInteger(rec?.prohibited)&&Number.isInteger(rec?.wrongExact),`${FINAL} records the held-out aggregate`);
+  assert(heldout2.prohibited<=rec.prohibited&&heldout2.wrongExact<=rec.wrongExact,`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact; now ${heldout2.prohibited} and ${heldout2.wrongExact})`);
+  held=`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact)${rec.prohibited||rec.wrongExact?'; the owner decides whether that meets exit 1 (D15 step 4)':', which meets exit 1'}`;
+ }
+ console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the ${dev2.length} dev cases and 0 prohibited on the ${extras2.length} extras under profile 2; ${held}.`);
+}else console.log(`PENDING: the founder set awaits the owner review (D15 step 0). Its structure is checked; exit 1 is gated from the freeze commit, which sets reviewedBy and commits ${BASELINE}. --require-frozen fails until then.`);
