@@ -2,27 +2,52 @@ import {z} from 'zod';
 import {KINDS,EDGE_KINDS,type Architecture} from '../architecture/model';
 import {iconIds} from '../architecture/icon-catalog';
 import {layout,type ComponentPalette} from '../architecture/render';
+import {pruneShapes} from '../shapes/prune';
+import {assertShapes} from '../shapes/registry';
+import {CS_ID} from '../shapes/types';
 export type Positions=Record<string,{x:number;y:number}>;
 export type Lens='shallow'|'deep'|'follow';
 export type Presentation={mode:'story'|'flow';afterStory:boolean;focus:boolean;lens?:Lens;aperture?:number;push?:boolean;popups:boolean;loop:boolean;dwell:Record<string,number>};
-export type Project={componentPalette:ComponentPalette;nodePalettes:Record<string,ComponentPalette>;presentation:Presentation;version:1;architecture:Architecture;positions:Positions;dark:boolean;mono:boolean;flowId:string;speed:number};
+/** A saved project (D4). Version 1 is the schema every project had before P2, byte for byte. Version 2 is version 1
+ *  plus the explain fields: `architecture.subject`, `architecture.shapes`, `node.shape` and `node.rep`. project()
+ *  writes version 1 unless the diagram needs a version-2 field, and nothing ever downgrades a version-2 project.
+ *  Opening and drawing either version needs no switch; who may publish version 2 is shares.ts's rule (D16). */
+export type ProjectV1={componentPalette:ComponentPalette;nodePalettes:Record<string,ComponentPalette>;presentation:Presentation;version:1;architecture:Architecture;positions:Positions;dark:boolean;mono:boolean;flowId:string;speed:number};
+export type ProjectV2=Omit<ProjectV1,'version'>&{version:2};
+export type Project=ProjectV1|ProjectV2;
 const id=z.string().regex(/^[a-z][a-z0-9_-]{0,40}$/).refine(v=>!['__proto__','prototype','constructor'].includes(v));
 const point=z.object({x:z.number().finite().min(-15000).max(15000),y:z.number().finite().min(-15000).max(15000)}).strict();
+const node=z.object({id,label:z.string().trim().min(1).max(45),kind:z.enum(KINDS),icon:z.enum(iconIds).optional(),description:z.string().max(350),evidence:z.string().max(1200)}).strict();
 const graph=z.object({
  title:z.string().trim().min(1).max(100),summary:z.string().max(700),
- nodes:z.array(z.object({id,label:z.string().trim().min(1).max(45),kind:z.enum(KINDS),icon:z.enum(iconIds).optional(),description:z.string().max(350),evidence:z.string().max(1200)}).strict()).max(100),
+ nodes:z.array(node).max(100),
  edges:z.array(z.object({id,source:id,target:id,label:z.string().max(55),kind:z.enum(EDGE_KINDS),evidence:z.string().max(1200),inferred:z.boolean()}).strict()).max(300),
  boundaries:z.array(z.object({id,label:z.string().trim().min(1).max(60),parent:z.union([z.literal(''),id]),nodeIds:z.array(id).max(100),evidence:z.string().max(1200)}).strict()).max(100),
  flows:z.array(z.object({id,label:z.string().max(70),description:z.string().max(400),edgeIds:z.array(id).min(1).max(300)}).strict()).max(300),notes:z.array(z.string().max(500)).max(30)
 }).strict();
 const palette=z.enum(['light','dark','mono-light','mono-dark']);
 const presentation=z.object({mode:z.enum(['story','flow']).default('story'),afterStory:z.boolean().default(true),focus:z.boolean().default(true),lens:z.enum(['shallow','deep','follow']).optional(),aperture:z.number().finite().min(.5).max(2).optional(),push:z.boolean().optional(),popups:z.boolean().default(true),loop:z.boolean().default(true),dwell:z.record(id,z.number().finite().min(2).max(7)).default({})}).strict().default({mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}});
-const schema=z.object({componentPalette:palette.optional(),nodePalettes:z.record(id,palette).default({}),presentation,version:z.literal(1),architecture:graph,positions:z.record(id,point),dark:z.boolean(),mono:z.boolean().default(false),flowId:z.string().max(41),speed:z.union([z.literal(.5),z.literal(1),z.literal(1.5),z.literal(2)])}).strict();
-export function project(a:Architecture,pageTheme?:'light'|'dark'):Project{const architecture=cleanGraph(a);return {version:1,componentPalette:pageTheme?(pageTheme==='dark'?'mono-dark':'mono-light'):'light',nodePalettes:{},presentation:{mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}},architecture,positions:{},dark:pageTheme==='dark',mono:false,flowId:architecture.flows[0]?.id||'',speed:1};}
+const v1=z.object({componentPalette:palette.optional(),nodePalettes:z.record(id,palette).default({}),presentation,version:z.literal(1),architecture:graph,positions:z.record(id,point),dark:z.boolean(),mono:z.boolean().default(false),flowId:z.string().max(41),speed:z.union([z.literal(.5),z.literal(1),z.literal(1.5),z.literal(2)])}).strict();
+// Version 2 adds fields and changes nothing else: every key keeps its place, so the output order is version 1's with
+// the new keys after. `shapes` values are checked against the registry once parsed (assertShapes, D17). The dwell
+// maximum stays 7 (P3 raises it).
+const rep=z.object({status:z.enum(['exact','needs-review','generic']),candidates:z.array(z.enum(iconIds)).max(4),domain:z.string().max(20).nullable()}).strict();
+const nodeV2=node.extend({shape:z.string().regex(CS_ID).optional(),rep:rep.optional()}).strict();
+const graphV2=graph.extend({nodes:z.array(nodeV2).max(100),subject:z.literal('general').optional(),shapes:z.record(z.string().regex(CS_ID),z.unknown()).optional()}).strict();
+const v2=v1.extend({version:z.literal(2),architecture:graphV2}).strict();
+const schema=z.discriminatedUnion('version',[v1,v2]);
+/** Whether a diagram uses a field only version 2 can hold. A key present with no value counts for nothing. */
+export function needsV2(a:Architecture):boolean{
+ return !!a.subject||!!a.shapes&&Object.keys(a.shapes).length>0||a.nodes.some(n=>!!n.shape||!!n.rep);
+}
+/** The same project as version 2, for the studio when it adds a version-2 field. */
+export function withV2(p:Project):ProjectV2{return p.version===2?p:{...p,version:2};}
+export function project(a:Architecture,pageTheme?:'light'|'dark'):Project{const architecture=cleanGraph(a);return {version:needsV2(architecture)?2:1,componentPalette:pageTheme?(pageTheme==='dark'?'mono-dark':'mono-light'):'light',nodePalettes:{},presentation:{mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}},architecture,positions:{},dark:pageTheme==='dark',mono:false,flowId:architecture.flows[0]?.id||'',speed:1};}
 export function parseProject(text:string):Project{
  if(text.length>500000)throw Error('Use an Archie & Anie project under 500 KB.');
  const result=schema.safeParse(JSON.parse(text));if(!result.success)throw Error('This is not a supported Archie & Anie project. Choose a .archie.json file saved from the studio.');
- const parsed=result.data,p:Project={...parsed,componentPalette:parsed.componentPalette||`${parsed.mono?'mono-':''}${parsed.dark?'dark':'light'}`,mono:false},a=p.architecture;
+ // The schema's ids and shape keys are plain strings; the checks below and assertShapes narrow them.
+ const parsed=result.data,p={...parsed,componentPalette:parsed.componentPalette||`${parsed.mono?'mono-':''}${parsed.dark?'dark':'light'}`,mono:false} as Project,a=p.architecture;
  const unique=(xs:string[])=>new Set(xs).size===xs.length;
  if(![a.nodes,a.edges,a.boundaries,a.flows].every(xs=>unique(xs.map(x=>x.id))))throw Error('The project contains duplicate IDs.');
  const nodes=new Set(a.nodes.map(n=>n.id)),edges=new Map(a.edges.map(e=>[e.id,e]));
@@ -35,7 +60,11 @@ export function parseProject(text:string):Project{
  if(a.boundaries.some(b=>{const parent=a.boundaries.find(r=>r.id===b.parent);return b.parent&&(b.parent===b.id||!parent||parent.parent);}))throw Error('Invalid group nesting.');
  if(a.boundaries.some(b=>!b.nodeIds.length&&!a.boundaries.some(c=>c.parent===b.id)))throw Error('A group is empty.');
  const placed=layout(a,p.positions);for(const n of a.nodes)for(const m of a.nodes){if(n.id>=m.id)continue;const x=placed.points.get(n.id)!,y=placed.points.get(m.id)!;if(Math.abs(x.x-y.x)<220&&Math.abs(x.y-y.y)<270)throw Error('Two components overlap. Move them apart before reopening this project.');}
- return p;
+ if(p.version===1)return p;
+ // Version 2: a kit shape no component uses is dropped, not refused (D18); what is left must be registry specs, and
+ // every component's shape must be one of them (D17). This compares canonical text only: nothing is hashed or drawn.
+ const shaped={...p,architecture:pruneShapes(a)};assertShapes(shaped.architecture);
+ return shaped;
 }
 /** Repair sequences after deletion/reversal without implying a jump between unrelated nodes. */
 export function cleanGraph(a:Architecture):Architecture{
@@ -48,7 +77,8 @@ export function cleanGraph(a:Architecture):Architecture{
  let boundaries=(a.boundaries||[]).map(b=>({...b,nodeIds:b.nodeIds.filter(id=>nodes.has(id))}));
  for(let i=0;i<2;i++)boundaries=boundaries.filter(b=>b.nodeIds.length||boundaries.some(c=>c.parent===b.id));
  const notes=flows.length>a.flows.length&&!a.notes.includes('Disconnected animation tours were split into connected paths for editing.')?[...a.notes,'Disconnected animation tours were split into connected paths for editing.']:a.notes;
- return {...a,edges,flows,boundaries,notes};
+ // A kit shape whose last component went goes with it (D18), so a deletion never leaves a spec nothing draws.
+ return pruneShapes({...a,edges,flows,boundaries,notes});
 }
 export function removeItem(p:Project,type:'node'|'edge',id:string):Project{
  const a=cleanGraph({...p.architecture,nodes:type==='node'?p.architecture.nodes.filter(n=>n.id!==id):p.architecture.nodes,edges:type==='edge'?p.architecture.edges.filter(e=>e.id!==id):p.architecture.edges});
