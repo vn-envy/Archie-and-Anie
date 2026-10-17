@@ -1,0 +1,655 @@
+{
+ "lang": "hi",
+ "provider": "sarvam",
+ "store": "Ogg Opus 64kb/s mono 48 kHz, trimmed",
+ "clips": {
+  "2c7be792650cbc26f52f36fe155cf31ced7057ac17c1bb8846bb1221c3de1180": {
+   "text": "टेस्ला ने एक प्रोटोटाइप दिखाया।",
+   "display": "टेस्ला ने एक प्रोटोटाइप दिखाया।",
+   "beat": "demo",
+   "sentence": 1,
+   "dur": 1.75,
+   "samples": 84000,
+   "rate": 48000,
+   "bytes": 16843,
+   "trim": {
+    "head": 0.02,
+    "tail": 0,
+    "raw": 1.6955,
+    "before": 0.04,
+    "after": 0.0755,
+    "padHead": 0,
+    "padTail": 0.0745
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_04c98003-3475-4eff-8a87-5d4a73fa3dbe",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:10:05.041Z"
+  },
+  "0a651d49b19cc892295e48d478aab2739626c775d1c7255a8eaa2040e7b14d72": {
+   "text": "यह एक घुमावदार दीवार से उल्टा लटका था।",
+   "display": "यह एक घुमावदार दीवार से उल्टा लटका था।",
+   "beat": "demo",
+   "sentence": 2,
+   "dur": 2.46,
+   "samples": 118080,
+   "rate": 48000,
+   "bytes": 25923,
+   "trim": {
+    "head": 0,
+    "tail": 0.1935,
+    "raw": 2.6435,
+    "before": 0.01,
+    "after": 0.3435,
+    "padHead": 0.01,
+    "padTail": 0
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_8507faac-3887-4c97-b63a-7b50709881a7",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:08:55.926Z"
+  },
+  "aa57e0bb282bb82459184bb7dccc0d9a246326bc54509a589ef73acdc95f0c5f": {
+   "text": "अंदर कोई नहीं था।",
+   "display": "अंदर कोई नहीं था।",
+   "beat": "demo",
+   "sentence": 3,
+   "dur": 1.23,
+   "samples": 59040,
+   "rate": 48000,
+   "bytes": 11239,
+   "trim": {
+    "head": 0,
+    "tail": 0.0016,
+    "raw": 1.2216,
+    "before": 0.01,
+    "after": 0.1516,
+    "padHead": 0.01,
+    "padTail": 0
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_e5ff70ea-3141-4df6-af8d-b766e39aa94c",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:08:56.703Z"
+  },
+  "0d7e2a2d5109e252ed50b3b5299282fc41934edc7f10c7e23a45bef829733d87": {
+   "text": "फिर उसने दीवार छोड़ दी।",
+   "display": "फिर उसने दीवार छोड़ दी।",
+   "beat": "hop",
+   "sentence": 1,
+   "dur": 1.29,
+   "samples": 61920,
+   "rate": 48000,
+   "bytes": 13118,
+   "trim": {
+    "head": 0.01,
+    "tail": 0.1101,
+    "raw": 1.4101,
+    "before": 0.03,
+    "after": 0.2601,
+    "padHead": 0,
+    "padTail": 0
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_0944bc78-750d-4d00-b73b-3e0a4001b41c",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:08:59.105Z"
+  },
+  "bc3d04102d4b531b6a6c6516fbb3af3a91000db90c40ae4c78471ae3bf11a4fe": {
+   "text": "थ्रस्टरों ने उसे पलटकर सीधा किया और नीचे उतार दिया।",
+   "display": "थ्रस्टरों ने उसे पलटकर सीधा किया और नीचे उतार दिया।",
+   "beat": "hop",
+   "sentence": 2,
+   "dur": 3.11,
+   "samples": 149280,
+   "rate": 48000,
+   "bytes": 31283,
+   "trim": {
+    "head": 0.01,
+    "tail": 0,
+    "raw": 3.1173,
+    "before": 0.03,
+    "after": 0.1473,
+    "padHead": 0,
+    "padTail": 0.0027
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_e5c56bea-c4a9-47a4-bbc9-c35bca5a1d6d",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:01.555Z"
+  },
+  "343f5d3d3209ebf564f54d0af733253373a7c5232f89a5e143b4249db72ae053": {
+   "text": "विंग तभी नीचे की ओर ज़ोर लगाते हैं, जब कार तेज़ चल रही हो।",
+   "display": "विंग तभी नीचे की ओर ज़ोर लगाते हैं, जब कार तेज़ चल रही हो।",
+   "beat": "wings",
+   "sentence": 1,
+   "dur": 3.89,
+   "samples": 186720,
+   "rate": 48000,
+   "bytes": 37952,
+   "trim": {
+    "head": 0,
+    "tail": 0,
+    "raw": 3.8686,
+    "before": 0.01,
+    "after": 0.1386,
+    "padHead": 0.01,
+    "padTail": 0.0114
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_fc854769-ee94-4043-a52f-927a917a9519",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:03.595Z"
+  },
+  "3a6ab080cd265c6e5a2443842935e2f792284c5a2e82688134414a82b0c28b6c": {
+   "text": "कार खड़ी हो, तो ज़ोर बिल्कुल नहीं।",
+   "display": "कार खड़ी हो, तो ज़ोर बिल्कुल नहीं।",
+   "beat": "wings",
+   "sentence": 2,
+   "dur": 2.09,
+   "samples": 100320,
+   "rate": 48000,
+   "bytes": 20774,
+   "trim": {
+    "head": 0,
+    "tail": 0,
+    "raw": 2.0705,
+    "before": 0.02,
+    "after": 0.1305,
+    "padHead": 0,
+    "padTail": 0.0195
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_e99961bb-1bfa-44eb-9ef7-2d95b13239c8",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:05.342Z"
+  },
+  "c02d41b5bc4cc4eeed8c2161cfefa1ab97585410f95ba918147e1557d86fd572": {
+   "text": "टेस्ला के मुताबिक, पंखे कार के नीचे से हवा बाहर खींच लेते हैं।",
+   "display": "टेस्ला के मुताबिक, पंखे कार के नीचे से हवा बाहर खींच लेते हैं।",
+   "beat": "fans",
+   "sentence": 1,
+   "dur": 4.18,
+   "samples": 200640,
+   "rate": 48000,
+   "bytes": 39084,
+   "trim": {
+    "head": 0.03,
+    "tail": 0,
+    "raw": 4.1612,
+    "before": 0.05,
+    "after": 0.1013,
+    "padHead": 0,
+    "padTail": 0.0488
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_648c6967-317e-40cb-a407-c8e0fbd3bf2c",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:07.764Z"
+  },
+  "c762287c672d0b22ca8116595990f5d22d59144367c22cdfbe43d3e697779f4b": {
+   "text": "हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब पाँच परसेंट कम हो, तो दो टन की कार टिकी रह सकती है।",
+   "display": "हमारे हिसाब से, कार के नीचे हवा का दबाव बाहर से क़रीब 5% कम हो, तो 2 टन की कार टिकी रह सकती है।",
+   "beat": "small",
+   "sentence": 1,
+   "dur": 7.72,
+   "samples": 370560,
+   "rate": 48000,
+   "bytes": 74722,
+   "trim": {
+    "head": 0.3,
+    "tail": 0.0225,
+    "raw": 8.0425,
+    "before": 0.32,
+    "after": 0.1725,
+    "padHead": 0,
+    "padTail": 0
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_10ee6271-1d61-44f7-a628-e73e98cdfd92",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:10.872Z"
+  },
+  "795f7614c09429267bc04ddd46d814b90103275eb643cbe2a90dd5fa149f34a8": {
+   "text": "टेस्ला का दावा: सक्शन दो जी-फ़ोर्स तक, वज़न से दूना।",
+   "display": "टेस्ला का दावा: सक्शन 2 g तक, वज़न से दूना।",
+   "beat": "twog",
+   "sentence": 1,
+   "dur": 4.8,
+   "samples": 230400,
+   "rate": 48000,
+   "bytes": 43568,
+   "trim": {
+    "head": 0.16,
+    "tail": 0,
+    "raw": 4.922,
+    "before": 0.18,
+    "after": 0.112,
+    "padHead": 0,
+    "padTail": 0.038
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_10f66aa0-2028-43b0-a422-2326f39a9513",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:14.390Z"
+  },
+  "1ea7689a7e22407a65546a875be1354e5555d61bdf595e32e2d0df9eead03900": {
+   "text": "उल्टी कार में भी सड़क जितनी पकड़ बचती है।",
+   "display": "उल्टी कार में भी सड़क जितनी पकड़ बचती है।",
+   "beat": "twog",
+   "sentence": 2,
+   "dur": 2.5,
+   "samples": 120000,
+   "rate": 48000,
+   "bytes": 24298,
+   "trim": {
+    "head": 0,
+    "tail": 0,
+    "raw": 2.4466,
+    "before": 0.01,
+    "after": 0.1066,
+    "padHead": 0.01,
+    "padTail": 0.0434
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_4617e39e-b32c-47a9-8296-b7d9fa763fd5",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:15.393Z"
+  },
+  "dd599d9742fe4474c1653b4e0088625d1879b6b3a1ab057f4cea51b9499562ff": {
+   "text": "छलांग के लिए कार कोल्ड गैस थ्रस्टर चलाती है: कंप्रेस्ड गैस, कोई आग नहीं।",
+   "display": "छलांग के लिए कार कोल्ड-गैस थ्रस्टर चलाती है: कंप्रेस्ड गैस, कोई आग नहीं।",
+   "beat": "coldgas",
+   "sentence": 1,
+   "dur": 5.25,
+   "samples": 252000,
+   "rate": 48000,
+   "bytes": 50874,
+   "trim": {
+    "head": 0.12,
+    "tail": 0.2048,
+    "raw": 5.5748,
+    "before": 0.14,
+    "after": 0.3548,
+    "padHead": 0,
+    "padTail": 0
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_d21df536-48c9-4f78-9e66-d1a71bdea722",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:18.471Z"
+  },
+  "1a0fb3bb57c5d381ba520c7d9a938365ecb814bdba55a33c448ca3cadc98d2f3": {
+   "text": "टेस्ला के अस्सी किलोन्यूटन धक्के पर, गैस सेकंडों में ख़त्म।",
+   "display": "टेस्ला के 80 kN धक्के पर, गैस सेकंडों में ख़त्म।",
+   "beat": "seconds",
+   "sentence": 1,
+   "dur": 3.57,
+   "samples": 171360,
+   "rate": 48000,
+   "bytes": 32720,
+   "trim": {
+    "head": 0.51,
+    "tail": 0,
+    "raw": 4.0656,
+    "before": 0.53,
+    "after": 0.1356,
+    "padHead": 0,
+    "padTail": 0.0144
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_11e1d077-5302-4fad-b96d-59b240e31381",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:19.932Z"
+  },
+  "8f9dc92d40cdab91a36c4011e9cc52859ec4ba109bcffd7fced83655cdfc9583": {
+   "text": "ये छलांगें हैं, उड़ानें नहीं।",
+   "display": "ये छलांगें हैं, उड़ानें नहीं।",
+   "beat": "seconds",
+   "sentence": 2,
+   "dur": 2,
+   "samples": 96000,
+   "rate": 48000,
+   "bytes": 18796,
+   "trim": {
+    "head": 0,
+    "tail": 0,
+    "raw": 1.9771,
+    "before": 0.01,
+    "after": 0.1371,
+    "padHead": 0.01,
+    "padTail": 0.0129
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_4cb3ab54-a1c7-4ae6-a39c-4338362727a5",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:21.559Z"
+  },
+  "a477f123f5a9536a066fee11df91e92c112eb6f4c10778c16d04ac1bafb3df67": {
+   "text": "टेस्ला ने यह नहीं बताया है कि एक छलांग कितनी देर की होती है।",
+   "display": "टेस्ला ने यह नहीं बताया है कि एक छलांग कितनी देर की होती है।",
+   "beat": "unknowns",
+   "sentence": 1,
+   "dur": 3.46,
+   "samples": 166080,
+   "rate": 48000,
+   "bytes": 34311,
+   "trim": {
+    "head": 0.01,
+    "tail": 0,
+    "raw": 3.3954,
+    "before": 0.03,
+    "after": 0.0754,
+    "padHead": 0,
+    "padTail": 0.0746
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_76605182-93d0-4da4-b23e-8b6c036435f8",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:25.664Z"
+  },
+  "fa8cc68e8a48842edb2a89b7f999e8008f1dc35a8990b565c72b7e74ee0bad60": {
+   "text": "टेस्ला के आँकड़े दावे हैं।",
+   "display": "टेस्ला के आँकड़े दावे हैं।",
+   "beat": "unknowns",
+   "sentence": 2,
+   "dur": 1.7,
+   "samples": 81600,
+   "rate": 48000,
+   "bytes": 16861,
+   "trim": {
+    "head": 0.01,
+    "tail": 0,
+    "raw": 1.6943,
+    "before": 0.03,
+    "after": 0.1343,
+    "padHead": 0,
+    "padTail": 0.0157
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_42ce6c3b-3f9d-4741-b78f-05f4827c01f8",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:27.938Z"
+  },
+  "cc6234e2515eb8555bb16cc42aed96e27d62e30b38b5afb82c548d656661d756": {
+   "text": "यह एक स्वतंत्र एक्सप्लेनर है।",
+   "display": "यह एक स्वतंत्र एक्सप्लेनर है।",
+   "beat": "notice",
+   "sentence": 1,
+   "dur": 1.61,
+   "samples": 77280,
+   "rate": 48000,
+   "bytes": 15284,
+   "trim": {
+    "head": 0,
+    "tail": 0.0898,
+    "raw": 1.6898,
+    "before": 0.01,
+    "after": 0.2398,
+    "padHead": 0.01,
+    "padTail": 0
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_9a1ee939-23bc-40df-b05c-e431d1c9d9f5",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:29.513Z"
+  },
+  "75236a10f1188d3a3a0e82f9f097724b5dd18bb944e865694e6a45e8491b78b0": {
+   "text": "टेस्ला से इसका कोई संबंध नहीं।",
+   "display": "टेस्ला से इसका कोई संबंध नहीं।",
+   "beat": "notice",
+   "sentence": 2,
+   "dur": 1.89,
+   "samples": 90720,
+   "rate": 48000,
+   "bytes": 18801,
+   "trim": {
+    "head": 0.01,
+    "tail": 0,
+    "raw": 1.8819,
+    "before": 0.03,
+    "after": 0.1319,
+    "padHead": 0,
+    "padTail": 0.0181
+   },
+   "wav": {
+    "rate": 48000,
+    "channels": 1,
+    "bits": 16,
+    "parts": 1
+   },
+   "request_id": "20261017_0418dd3d-6979-4326-ba4b-d5513ffedd48",
+   "request": {
+    "language_code": "hi-IN",
+    "speaker": "shubh",
+    "model": "bulbul:v3",
+    "pace": 0.9,
+    "temperature": 0.6,
+    "speech_sample_rate": 48000,
+    "output_audio_codec": "wav"
+   },
+   "made": "2026-10-17T05:09:30.957Z"
+  }
+ }
+}
