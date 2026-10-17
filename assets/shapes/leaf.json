@@ -1,0 +1,66 @@
+{
+ "kit": 1,
+ "label": "Leaf",
+ "family": "teal",
+ "accents": {
+  "go": "leaf"
+ },
+ "parts": [
+  {
+   "p": "plate",
+   "id": "ground",
+   "at": [
+    0,
+    0,
+    -22
+   ],
+   "plane": "uv",
+   "profile": {
+    "shape": "rect",
+    "w": 32,
+    "h": 32
+   },
+   "t": 3
+  },
+  {
+   "p": "plate",
+   "id": "leaf",
+   "at": [
+    0,
+    -3,
+    -13
+   ],
+   "plane": "vw",
+   "profile": {
+    "shape": "leaf",
+    "w": 18,
+    "h": 38,
+    "turn": -20
+   },
+   "t": 2,
+   "tone": "go"
+  },
+  {
+   "p": "tube",
+   "path": [
+    [
+     2,
+     -2,
+     -19
+    ],
+    [
+     2,
+     -3,
+     -13
+    ],
+    [
+     2,
+     6,
+     12
+    ]
+   ],
+   "gauge": 4,
+   "tone": "go"
+  }
+ ]
+}

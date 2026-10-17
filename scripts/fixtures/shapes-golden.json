@@ -1,0 +1,161 @@
+{
+ "$comment": "sha256 of every kit-shape registry id × art state × clean/animated (scripts/build-shapes.ts). An id here keeps these bytes for good: changing a shape adds a new id (assets/shapes/retired/README.md).",
+ "ids": {
+  "cs_0632e4100993": {
+   "light": {
+    "clean": "e9a28e42bec17a08a8e71fa2df06b5d238116d68afc0e87a3d21d087e79759fe",
+    "animated": "5d8a72effc48027396bf1b75e93d49c6fc85ce4df20a4b782b835dc95dd54cd6"
+   },
+   "dark": {
+    "clean": "89ef197955876980d1b31d6f8612b9607509a7146c7651bd0c6d8684c161f70a",
+    "animated": "67d87c0fceaf4240ebab1e775964a1db64a1036500c02f519785e3f93ea18e31"
+   },
+   "light-active": {
+    "clean": "e9a28e42bec17a08a8e71fa2df06b5d238116d68afc0e87a3d21d087e79759fe",
+    "animated": "5d8a72effc48027396bf1b75e93d49c6fc85ce4df20a4b782b835dc95dd54cd6"
+   },
+   "dark-active": {
+    "clean": "89ef197955876980d1b31d6f8612b9607509a7146c7651bd0c6d8684c161f70a",
+    "animated": "67d87c0fceaf4240ebab1e775964a1db64a1036500c02f519785e3f93ea18e31"
+   },
+   "mono-light": {
+    "clean": "1f4c714d0118e5f102bb4207dc221e05ad8bb4fba3fc0f3b74c7909d196f07f6",
+    "animated": "44ee7aa011fd6dc616c11d695cb78df5f3bacac0d51f913812ca133910e9524e"
+   },
+   "mono-dark": {
+    "clean": "21ebf4b1b36d138ddd250db18991c232b76839613325161a7e0ded891b0419c8",
+    "animated": "1b532a56628f2800d33f443da6bddf38236cba86b443492976c6127b0c9c7668"
+   }
+  },
+  "cs_4db69f1e87cc": {
+   "light": {
+    "clean": "57ef7a1c7b81424554be9d3be3adaa7a28e8c5e383cc968512b70ef77e7c2f8c",
+    "animated": "19558611de8d6ff79e931070f13d15642a768915bebadfbfd54aaa4022b5ba5e"
+   },
+   "dark": {
+    "clean": "7de8dddbda4d6e67576c3db111f755e642756a15555ae7042009b35eec37753c",
+    "animated": "ad43fa8fa671c519ed094cbdb4b8344a17832e506e389f97de8499227b9a241a"
+   },
+   "light-active": {
+    "clean": "795a54ec4eea2e3ec315577c46365c2f53f807861c0b50e596e49ccdf9287cdd",
+    "animated": "f37a2f3dea31985a5846dab43af84d182ecff589ef8a04b997792b11ae39c48b"
+   },
+   "dark-active": {
+    "clean": "d053f27ec1b0c14a97de24bf4c1f4ad8481a33653601883a823c605c07ebe8f7",
+    "animated": "1ab4d24cc2fd43ac3d8022671aa1671c36959bed3af74da3ecefda311d8a0c6f"
+   },
+   "mono-light": {
+    "clean": "569a1f3063f03b811623961022bd1aec8e92f269a98bb4cd733a782a122ea45d",
+    "animated": "0ad6b48ea5cea9e90ea1c1967cf80bacddc395d6cc6b46e0fba47cbf71a5f55b"
+   },
+   "mono-dark": {
+    "clean": "5d6c0ccfed41c25fcf0308ed1244e0c29b6c8ef8f798f5baac303e6e1f6d7676",
+    "animated": "9f813ce54b6979ce6ec4620bedcc55e9253d413e22557b5ef74404c7dfbdd80a"
+   }
+  },
+  "cs_6fe5e93cf48b": {
+   "light": {
+    "clean": "ee6c801a2bfdb5bf30fc0cad18b5380f24b6a5ad899b9133bd00c6ee0901f3a3",
+    "animated": "ee6c801a2bfdb5bf30fc0cad18b5380f24b6a5ad899b9133bd00c6ee0901f3a3"
+   },
+   "dark": {
+    "clean": "ff3da0e28f4b8a355edf8f3e54505382cd4daf021bb7594927b52d02e1c2434a",
+    "animated": "ff3da0e28f4b8a355edf8f3e54505382cd4daf021bb7594927b52d02e1c2434a"
+   },
+   "light-active": {
+    "clean": "e08f7d6b607b8b63d247694482ebfa2ccbd891451abf23a75611da07a4d048d7",
+    "animated": "e08f7d6b607b8b63d247694482ebfa2ccbd891451abf23a75611da07a4d048d7"
+   },
+   "dark-active": {
+    "clean": "f83ae3a508f8d6f88cc1b7646fe3702b548e445c01e134e050be12a6312514df",
+    "animated": "f83ae3a508f8d6f88cc1b7646fe3702b548e445c01e134e050be12a6312514df"
+   },
+   "mono-light": {
+    "clean": "2782c0380bf5430be0c0e53eb80784f185413fd2604ba52faba91df87b849200",
+    "animated": "2782c0380bf5430be0c0e53eb80784f185413fd2604ba52faba91df87b849200"
+   },
+   "mono-dark": {
+    "clean": "2343595ea50bd8527ffe48bfdcb8f701a281bc1bd885a299b79d29ce251142cb",
+    "animated": "2343595ea50bd8527ffe48bfdcb8f701a281bc1bd885a299b79d29ce251142cb"
+   }
+  },
+  "cs_af37c981c0a6": {
+   "light": {
+    "clean": "f815ed3dc637d51cf8f44ba4b72462081b39d583c7104fbd659bc0d0c5615b70",
+    "animated": "fab52275a333ae8b89310c17754ece2fc0083aadc690af8ec8adf4b96576954d"
+   },
+   "dark": {
+    "clean": "2c65a5c01118f65fc29d7a58737ec50721c6bd02e74bc4f3a5077c5d9f26c4d4",
+    "animated": "8b8ba26a8b8f69b2204e700efbec2c7d40c7d30365beb926cb55a550d6c6b04f"
+   },
+   "light-active": {
+    "clean": "01e31a7fb5b2e1422648efd37d6356ddefecb9ce6f52bd602f2d99b69562e218",
+    "animated": "464b1ce5d6d1c0cf14a4659b2426070c888e8d7f86493ee5b90b0007a90d0403"
+   },
+   "dark-active": {
+    "clean": "f5897e8ccbab5279bcd32b0c48f24e13bf70dccdbfcc030845e2bdeeb15ea1f8",
+    "animated": "818e5546f8d034bbca7ca85a82d60ef400b401a0900ae5774e0a101657530931"
+   },
+   "mono-light": {
+    "clean": "58a235ba6b837200d0ad1eefb28af7e2a6bce385925bcf10a9542822de044c10",
+    "animated": "3059870673dae18973a1d5cbb8591a22500080c29a12ea625bea68af8bdcb902"
+   },
+   "mono-dark": {
+    "clean": "4b1b7a1c88576e26dd0621b015163fa54d44f834ea082f2ecc114fd213537ebc",
+    "animated": "357d43d431737e2ab35dd58e584c17ec66dd29502739a8df730a9b0c7cad9c72"
+   }
+  },
+  "cs_d0d3627ea857": {
+   "light": {
+    "clean": "3e20813042542cd37165b54001afdadb776dc8c58df96ddf9dd44409b05f3e1a",
+    "animated": "3e20813042542cd37165b54001afdadb776dc8c58df96ddf9dd44409b05f3e1a"
+   },
+   "dark": {
+    "clean": "d5af42d2f426133b101e31438a829ec6fd70ae9887a1ad8a648243d79a4e61bb",
+    "animated": "d5af42d2f426133b101e31438a829ec6fd70ae9887a1ad8a648243d79a4e61bb"
+   },
+   "light-active": {
+    "clean": "b36caccd3ad60bfe311f1f27f5cfc58160d3f17c2993487bf67d8cfc5951c637",
+    "animated": "b36caccd3ad60bfe311f1f27f5cfc58160d3f17c2993487bf67d8cfc5951c637"
+   },
+   "dark-active": {
+    "clean": "f4855fb2fcf7a7447d0812a59617a94980b3e8fd4288e71cf42638ae49b718a2",
+    "animated": "f4855fb2fcf7a7447d0812a59617a94980b3e8fd4288e71cf42638ae49b718a2"
+   },
+   "mono-light": {
+    "clean": "6275c74484b25ce81a51d95e3851c06b9c62559d5092b8d955aa473e0351cd64",
+    "animated": "6275c74484b25ce81a51d95e3851c06b9c62559d5092b8d955aa473e0351cd64"
+   },
+   "mono-dark": {
+    "clean": "969d83e660a82a52caf4c6f110d454dcfce3daccf76750b977a48095f51428e7",
+    "animated": "969d83e660a82a52caf4c6f110d454dcfce3daccf76750b977a48095f51428e7"
+   }
+  },
+  "cs_da0bcad3d85d": {
+   "light": {
+    "clean": "7859ffd22d6b7592ab0829906d4989a5e24b4c9df2ca2cf70ed52cd28b0b39a5",
+    "animated": "7310131e1932f32de95f0d072e686328b98fb595d79812d248add2968626760a"
+   },
+   "dark": {
+    "clean": "16e9c4a9e61b30d839b7076e3ff073154bcf0842f67bc471df5cffbd60abfe5f",
+    "animated": "d40017857f705e599c1edaf9de756de8dee6a28df5906825c72d6883b413106f"
+   },
+   "light-active": {
+    "clean": "b8848cc535f7c22687a54b9be7797b3cea17957db4efe5caac83b0dd25ea3fb8",
+    "animated": "5f1214c403d9a3549f37869f962c3959720ce2eac8003ac48a575128971ef378"
+   },
+   "dark-active": {
+    "clean": "25a38801978bc91193936537dc830314fa4d3784b4dc4c8e963c9334bf4edb52",
+    "animated": "ddd6a773a782f2d353d64875d959f34e05a7530b98f942836a952ecd5ebb3aac"
+   },
+   "mono-light": {
+    "clean": "df39148211af2e719330e4539ca3edd21fc0e9c4adf1d67193be0ae25fc72f2b",
+    "animated": "28c707aec650497a8d6f16a5182174d3c9bcdffdebb246f3640c5c1e0cadb838"
+   },
+   "mono-dark": {
+    "clean": "195dcc3b9e219105e3fb09587cab69f0052ee96cf83cdeb695b5931355d44e5d",
+    "animated": "9c5760f031aca2b2e64624b2779675ad864bf1d9d41f48fa27064c3bd58d27fa"
+   }
+  }
+ }
+}
