@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
+import {nodeIcon} from '../lib/architecture/icon-catalog.ts';
+import {isSoftwareIcon} from '../lib/architecture/software.ts';
+import {importSource} from '../lib/import/index.ts';
 import {architectureToIr,compileIr} from '../lib/ir/compile.ts';
+import {finishExplain,repOf,subjectOf} from '../lib/ir/explain.ts';
 import {parseIr,serializeIr,IrSyntaxError} from '../lib/ir/text.ts';
 import {completeTours} from '../lib/ir/tours.ts';
+import {KIT_SHAPES,MAX_SHAPES} from '../lib/shapes/registry.ts';
 import {project,parseProject} from '../lib/studio/project.ts';
 import {renderSvg} from '../lib/architecture/render.ts';
 
@@ -45,4 +51,94 @@ assert(messy.architecture.boundaries.every(b=>!b.parent||!messy.architecture.bou
 parseProject(JSON.stringify(project(messy.architecture)));ok();
 // Same input, same output.
 assert.deepEqual(compileIr(parseIr(serializeIr(ir))),compileIr(parseIr(serializeIr(ir))));ok();
-console.log(`IR checks passed: ${checks}. ${projects} projects round-trip losslessly with identical SVG; planned tours reach ${toured}/${edges} connections, with the rest disclosed in ${disclosed} projects.`);
+
+// --- IR v2 and the domain resolver (P2 plan WS-A steps 5-7; exit 6, icons) -------------------------------------------
+const sha=(v:unknown)=>createHash('sha256').update(typeof v==='string'?v:JSON.stringify(v)).digest('hex');
+/** Exit-6 assertions that need profile 2's own tables (WS-A step 4), which wait for the founder freeze (D15). Each one
+ *  listed here must still fail; once it holds, the check fails until it is removed from this list, so it becomes a
+ *  gate the moment the tables make it true. */
+const PENDING_PROFILE2=new Set(['Ocean is not a coral reef']),pending:string[]=[];
+const gate=(holds:boolean,name:string)=>{
+ if(PENDING_PROFILE2.has(name)){assert(!holds,`"${name}" now holds: remove it from PENDING_PROFILE2 in scripts/check-ir.ts so it is gated`);pending.push(name);return;}
+ assert(holds,name);
+};
+const water=readFileSync('scripts/fixtures/ir/water-cycle.ir','utf8');
+// The fixture is the cycle.ts water-cycle IR verbatim (6 concepts, 7 transfer relations), which is also the render
+// golden's legacy input, so check-render-golden pins every surface of its legacy rendering.
+assert.equal(water,readFileSync('scripts/fixtures/render-golden/water-cycle-legacy.ir','utf8'),'water-cycle.ir is the golden legacy input');
+const waterIr=parseIr(water);assert.equal(waterIr.concepts.length,6);assert.equal(waterIr.relations.filter(r=>r.type==='transfer').length,7);assert.equal(waterIr.version,1);
+// Legacy: today's output, byte for byte (digests recorded at 503dda7, before any WS-A change to lib/ir).
+assert.equal(sha(compileIr(waterIr)),'87c5e48066a8293ce66066c26280f032d89bfc05d71247c681c9dc5f26348edc','water cycle under the legacy resolver is unchanged');
+assert.equal(sha(importSource(water,'water-cycle.ir')),'d7ff6bcc7e676352de746c989c394c438fea136de79850e5926a80c87859933a','importing the water cycle is unchanged');
+assert.equal(compileIr(waterIr,{resolver:'legacy'}).icons,undefined,'the legacy path reports no icons');
+ok();
+// Domain: no software-family icon or caption source, honest subject, a rep on every node.
+const wd=compileIr(waterIr,{resolver:'domain'}),wa=wd.architecture;
+assert.deepEqual(wd.warnings,[]);
+assert.deepEqual(wa.nodes.filter(n=>isSoftwareIcon(nodeIcon(n))).map(n=>`${n.id}:${nodeIcon(n)}`),[],'the water cycle draws no software-family icon');
+assert.equal(wa.subject,'general','the water cycle is a general subject');
+gate(wa.nodes.find(n=>n.label==='Ocean')?.icon!=='coral_reef','Ocean is not a coral reef');
+for(const n of wa.nodes){assert(n.rep,`${n.id} has a rep`);assert(n.rep.candidates.length<=4);assert.equal(n.rep.domain,'earth');}
+assert.equal(wd.icons?.length,6,'one icon report per resolved concept');
+assert.deepEqual(wd.icons?.map(r=>r.icon),wa.nodes.map(n=>n.icon),'the reports name the drawn icons');
+assert.deepEqual(importSource(water,'water-cycle.ir',{resolver:'domain'}).architecture,wa,'importSource passes the domain resolver to Archie IR');
+assert.deepEqual(compileIr(waterIr,{resolver:'domain'}),wd,'the domain path is deterministic');
+// (Saving it needs Project v2, WS-D; check-explain-render covers that.)
+ok();
+// Other formats ignore the option: every tier-0 importer stays on the legacy resolver.
+const mmd=readFileSync('scripts/fixtures/import/support.mmd','utf8');
+assert.deepEqual(importSource(mmd,'support.mmd',{resolver:'domain'}),importSource(mmd,'support.mmd'),'Mermaid ignores the domain resolver');
+ok();
+// Explicit icons are the author's choice on both paths and carry no rep; the subject statement outranks inference.
+const mixed=parseIr(['title Mixed','concept a "Ocean" icon=lake role=resource domain=earth','concept b "Evaporation" role=action domain=earth','rel a -> b transfer "heat"'].join('\n'));
+const mx=compileIr(mixed,{resolver:'domain'}).architecture;
+assert.equal(mx.nodes[0].icon,'lake');assert.equal(mx.nodes[0].rep,undefined,'an explicit icon gets no rep');assert(mx.nodes[1].rep);
+assert.deepEqual(compileIr(mixed,{resolver:'domain'}).icons?.map(r=>r.id),['b']);
+const forcedOff=compileIr(parseIr(water+'subject software\n'),{resolver:'domain'}).architecture;
+assert.equal(forcedOff.subject,undefined,'subject software keeps honest rendering off');assert(forcedOff.nodes.every(n=>n.rep));
+const forcedOn=compileIr(parseIr('subject general\nconcept api "Orders API" kind=service\n')).architecture;
+assert.equal(forcedOn.subject,'general','subject general turns it on, on the legacy path too');
+ok();
+// subjectOf: an unknown domain counts for nothing; any software sign keeps it off.
+const plain={nodes:wa.nodes};
+assert.equal(subjectOf(plain,[null,undefined,null]),undefined,'every domain unknown');
+assert.equal(subjectOf(plain,[]),undefined);assert.equal(subjectOf(plain,['  ']),undefined);
+assert.equal(subjectOf(plain,[null,'earth']),'general');
+assert.equal(subjectOf(plain,['earth','software']),undefined);assert.equal(subjectOf(plain,['earth','ai']),undefined);assert.equal(subjectOf(plain,['earth','infra']),undefined,'aliases of software count as software');
+assert.equal(subjectOf({nodes:[...wa.nodes,{...wa.nodes[0],id:'svc',icon:'service'}]},['earth']),undefined,'the generic service icon is software');
+assert.equal(subjectOf({nodes:[...wa.nodes,{...wa.nodes[0],id:'api',label:'Rain API'}]},['earth']),undefined,'a label that names software');
+// repOf and finishExplain: at most 4 candidates, pure, the subject removed when it no longer holds.
+assert.deepEqual(repOf({status:'needs-review',candidates:['a','b','c','d','e'].map(x=>({icon:x as 'lake',score:1})),domain:null}).candidates.length,4);
+const before=JSON.stringify(wa),again=finishExplain(wa,[{id:wa.nodes[0].id,status:'exact',candidates:[{icon:'service'}],domain:'software'}]);
+assert.equal(JSON.stringify(wa),before,'finishExplain does not mutate its input');assert.equal(again.subject,undefined);assert.deepEqual(again.nodes[0].rep,{status:'exact',candidates:['service'],domain:'software'});
+ok();
+// IR text v2: `version 2` only when a v2 feature is used, and a canonical round trip.
+const shapeId='cs_0123456789ab';
+const v2text=['version 2','title Kit shapes','subject general',`concept leaf "Leaf" kind=external role=object shape=${shapeId} domain="science" desc="Where light is caught."`,'concept sun "Sun" icon=sun','rel sun -> leaf transfer "light"',''].join('\n');
+const v2=parseIr(v2text);assert.equal(v2.version,2);assert.equal(v2.subject,'general');assert.equal(v2.concepts[0].shape,shapeId);
+assert.equal(serializeIr(v2),v2text,'IR v2 round-trips byte for byte');assert.deepEqual(parseIr(serializeIr(v2)),v2);
+assert.equal(parseIr('subject software\nconcept a "A"').version,2);assert.equal(serializeIr(parseIr('concept a "A"')).split('\n')[0],'version 1','a v1 document is still written as version 1');
+assert.equal(parseIr('version 2\nconcept a "A"').version,1,'a v2 header alone does not make a v2 document');
+for(const [bad,why] of [['version 3','unknown version'],['subject science','unknown subject'],['concept a "x" shape=cs_123','short shape id'],['concept a "x" shape=cs_0123456789AB','uppercase shape id'],['concept a "x" shape=leaf','shape by name']] as const)
+ assert.throws(()=>parseIr(bad),(e:unknown)=>e instanceof IrSyntaxError&&e.line===1,why);
+// Shapes resolve through the registry only: an unknown id is dropped with a warning, a v1 document cannot carry one.
+const unknown=compileIr(v2);
+if(!Object.hasOwn(KIT_SHAPES,shapeId)){assert.deepEqual(unknown.warnings,[`Unknown shape ${shapeId} was left out.`]);assert.equal(unknown.architecture.nodes[0].shape,undefined);assert.equal(unknown.architecture.shapes,undefined);}
+assert.equal(unknown.architecture.subject,'general');
+const v1shape=compileIr({...v2,version:1});assert.equal(v1shape.architecture.nodes[0].shape,undefined);assert.equal(v1shape.architecture.subject,undefined,'a v1 document cannot state a subject');assert.match(v1shape.warnings[0],/needs IR version 2/);
+const kitIds=Object.keys(KIT_SHAPES);
+if(kitIds.length){
+ const id=kitIds[0] as typeof shapeId,k=compileIr(parseIr(`concept a "A" shape=${id}\nconcept b "B" shape=${id}\n`));
+ assert.deepEqual(k.warnings,[]);assert.deepEqual(k.architecture.shapes,{[id]:KIT_SHAPES[id as keyof typeof KIT_SHAPES]});assert(k.architecture.nodes.every(n=>n.shape===id));
+ const back=compileIr(parseIr(serializeIr(architectureToIr(k.architecture))),{tours:false});assert.deepEqual(back.architecture.shapes,k.architecture.shapes,'shapes round-trip through IR text');
+ const many=kitIds.slice(0,MAX_SHAPES+1);if(many.length>MAX_SHAPES){const m=compileIr(parseIr(many.map((x,i)=>`concept c${i} "C" shape=${x}`).join('\n')));assert.equal(Object.keys(m.architecture.shapes??{}).length,MAX_SHAPES);}
+}
+// architectureToIr writes the subject and shapes (as version 2) and never the rep; compiling restores the subject.
+const general=compileIr(waterIr,{resolver:'domain'}).architecture,asIr=architectureToIr(general);
+assert.equal(asIr.version,2);assert.equal(asIr.subject,'general');assert(!serializeIr(asIr).includes('rep'),'rep is not written to IR text');
+const restored=compileIr(parseIr(serializeIr(asIr)),{tours:false,resolveIcons:false}).architecture;
+assert.equal(restored.subject,'general');assert.deepEqual(restored.nodes.map(n=>n.icon),general.nodes.map(n=>n.icon));assert(restored.nodes.every(n=>n.rep===undefined));
+assert.equal(architectureToIr({...general,subject:undefined,nodes:general.nodes.map(n=>({...n,shape:shapeId}))}).version,2,'a node shape makes the text version 2');
+ok();
+console.log(`IR checks passed: ${checks}. ${projects} projects round-trip losslessly with identical SVG; planned tours reach ${toured}/${edges} connections, with the rest disclosed in ${disclosed} projects. The water cycle under the domain resolver: ${wa.nodes.map(n=>n.icon).length} nodes, 0 software-family icons, subject ${wa.subject}.`);
+for(const name of pending)console.log(`PENDING (profile 2, after the founder freeze): water cycle — ${name}.`);

@@ -1,10 +1,15 @@
 import {KINDS,EDGE_KINDS,type Kind} from '../architecture/model.ts';
 import {iconIds,type IconId} from '../architecture/icon-catalog.ts';
+import type {CsId} from '../shapes/types.ts';
 
 /** Archie IR: what a diagram means, independent of how it is drawn. Front ends (importers, the
  *  prose extractor, the code fact graph) write it; deterministic passes turn it into the existing
  *  Architecture and project format, so rendering, editing, shares and old files are unchanged. */
 export const IR_VERSION=1;
+/** Every version the parser and compiler read. Version 2 adds the `subject` statement and the `shape=` concept option;
+ *  a document is version 2 only when it uses one of them, so IR_VERSION stays what emptyIr writes. */
+export const IR_VERSIONS=[1,2] as const;
+export type IrVersion=(typeof IR_VERSIONS)[number];
 
 /** Meaning-first roles, alongside the eight technical kinds, which stay valid roles on their own. */
 export const ROLES=['actor','object','action','state','decision','resource','outcome'] as const;
@@ -16,11 +21,14 @@ export const RELATIONS=[...EDGE_KINDS,'response','read','write','offer','evaluat
 export type Relation=(typeof RELATIONS)[number];
 
 export type ClaimStatus='stated'|'inferred'|'claimed';
-export type IrConcept={id:string;label:string;kind?:Kind;role?:Role;icon?:IconId;domain?:string;description?:string;evidence?:string;status?:ClaimStatus};
+/** `shape` names a kit shape from the registry (lib/shapes/registry.ts); compileIr draws the node with it. */
+export type IrConcept={id:string;label:string;kind?:Kind;role?:Role;icon?:IconId;shape?:CsId;domain?:string;description?:string;evidence?:string;status?:ClaimStatus};
 export type IrRelation={id?:string;from:string;to:string;type:Relation;label?:string;evidence?:string;inferred?:boolean;condition?:string};
 export type IrGroup={id:string;label:string;parent?:string;members:string[];evidence?:string};
 export type IrStory={id:string;label:string;description?:string;path:string[]};
-export type IrDocument={version:typeof IR_VERSION;title:string;summary?:string;concepts:IrConcept[];relations:IrRelation[];groups:IrGroup[];stories:IrStory[];notes:string[]};
+/** `subject` is the author's statement about the subject matter: 'general' turns honest rendering on
+ *  (Architecture.subject), 'software' keeps it off whatever the resolver infers. */
+export type IrDocument={version:IrVersion;title:string;summary?:string;concepts:IrConcept[];relations:IrRelation[];groups:IrGroup[];stories:IrStory[];notes:string[];subject?:'general'|'software'};
 
 /** How each relation is drawn. Several meanings share a line style; the meaning itself is kept. */
 export const EDGE_KIND_OF:Record<Relation,(typeof EDGE_KINDS)[number]>={

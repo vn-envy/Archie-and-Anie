@@ -19,10 +19,12 @@ const IMPORTERS:Record<Format,(text:string)=>Imported<IrDocument>>={
  kubernetes:importKubernetes,terraform:importTerraform,openapi:importOpenApi,actions:importActions,
 };
 export type ImportResult={format:Format;architecture:Architecture;ir:IrDocument;warnings:string[]};
-export function importSource(text:string,filename=''):ImportResult{
+/** `resolver` is honoured for Archie IR only: the explain resolver ('domain', for explain viewers) picks icons for
+ *  pasted IR. Every other format keeps the legacy path, whose named-product rules the importers rely on. */
+export function importSource(text:string,filename='',opts:{resolver?:'legacy'|'domain'}={}):ImportResult{
  const format=detectFormat(text,filename);
  if(!format)throw new Error('Paste a Mermaid flowchart, docker-compose, Kubernetes, Terraform, OpenAPI, GitHub Actions, n8n or Dify source, or Archie IR.');
  const {ir,warnings}=IMPORTERS[format](text);
- const compiled=compileIr(ir);
+ const compiled=compileIr(ir,format==='archie'&&opts.resolver==='domain'?{resolver:'domain'}:{});
  return {format,architecture:compiled.architecture,ir,warnings:[...warnings,...compiled.warnings]};
 }
