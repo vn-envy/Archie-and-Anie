@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {nodeIcon} from '../lib/architecture/icon-catalog.ts';
 import {isSoftwareIcon} from '../lib/architecture/software.ts';
+import {generateCompact,type CompactModel} from '../lib/architecture/generate-compact.ts';
+import type {Usage} from '../lib/architecture/model.ts';
 import {importSource} from '../lib/import/index.ts';
 import {architectureToIr,compileIr} from '../lib/ir/compile.ts';
 import {finishExplain,repOf,subjectOf} from '../lib/ir/explain.ts';
@@ -94,9 +96,9 @@ const mixed=parseIr(['title Mixed','concept a "Ocean" icon=lake role=resource do
 const mx=compileIr(mixed,{resolver:'domain'}).architecture;
 assert.equal(mx.nodes[0].icon,'lake');assert.equal(mx.nodes[0].rep,undefined,'an explicit icon gets no rep');assert(mx.nodes[1].rep);
 assert.deepEqual(compileIr(mixed,{resolver:'domain'}).icons?.map(r=>r.id),['b']);
-const forcedOff=compileIr(parseIr(water+'subject software\n'),{resolver:'domain'}).architecture;
+const forcedOff=compileIr(parseIr('version 2\n'+water+'subject software\n'),{resolver:'domain'}).architecture;
 assert.equal(forcedOff.subject,undefined,'subject software keeps honest rendering off');assert(forcedOff.nodes.every(n=>n.rep));
-const forcedOn=compileIr(parseIr('subject general\nconcept api "Orders API" kind=service\n')).architecture;
+const forcedOn=compileIr(parseIr('version 2\nsubject general\nconcept api "Orders API" kind=service\n')).architecture;
 assert.equal(forcedOn.subject,'general','subject general turns it on, on the legacy path too');
 ok();
 // subjectOf: an unknown domain counts for nothing; any software sign keeps it off.
@@ -112,15 +114,53 @@ assert.deepEqual(repOf({status:'needs-review',candidates:['a','b','c','d','e'].m
 const before=JSON.stringify(wa),again=finishExplain(wa,[{id:wa.nodes[0].id,status:'exact',candidates:[{icon:'service'}],domain:'software'}]);
 assert.equal(JSON.stringify(wa),before,'finishExplain does not mutate its input');assert.equal(again.subject,undefined);assert.deepEqual(again.nodes[0].rep,{status:'exact',candidates:['service'],domain:'software'});
 ok();
-// IR text v2: `version 2` only when a v2 feature is used, and a canonical round trip.
+// IR text v2: a version-2 document says `version 2` first and uses a v2 feature; `version 2` is written only then.
 const shapeId='cs_0123456789ab';
 const v2text=['version 2','title Kit shapes','subject general',`concept leaf "Leaf" kind=external role=object shape=${shapeId} domain="science" desc="Where light is caught."`,'concept sun "Sun" icon=sun','rel sun -> leaf transfer "light"',''].join('\n');
 const v2=parseIr(v2text);assert.equal(v2.version,2);assert.equal(v2.subject,'general');assert.equal(v2.concepts[0].shape,shapeId);
 assert.equal(serializeIr(v2),v2text,'IR v2 round-trips byte for byte');assert.deepEqual(parseIr(serializeIr(v2)),v2);
-assert.equal(parseIr('subject software\nconcept a "A"').version,2);assert.equal(serializeIr(parseIr('concept a "A"')).split('\n')[0],'version 1','a v1 document is still written as version 1');
-assert.equal(parseIr('version 2\nconcept a "A"').version,1,'a v2 header alone does not make a v2 document');
-for(const [bad,why] of [['version 3','unknown version'],['subject science','unknown subject'],['concept a "x" shape=cs_123','short shape id'],['concept a "x" shape=cs_0123456789AB','uppercase shape id'],['concept a "x" shape=leaf','shape by name']] as const)
- assert.throws(()=>parseIr(bad),(e:unknown)=>e instanceof IrSyntaxError&&e.line===1,why);
+assert.equal(serializeIr(parseIr('concept a "A"')).split('\n')[0],'version 1','a v1 document is still written as version 1');
+for(const [bad,line,why] of [['version 3',1,'unknown version'],['version 2\nsubject science',2,'unknown subject'],['version 2\nconcept a "x" shape=cs_123',2,'short shape id'],['version 2\nconcept a "x" shape=cs_0123456789AB',2,'uppercase shape id'],['version 2\nconcept a "x" shape=leaf',2,'shape by name']] as const)
+ assert.throws(()=>parseIr(bad),(e:unknown)=>e instanceof IrSyntaxError&&e.line===line,why);
+// Anywhere else the v2 forms raise exactly version 1's errors (each message as 503dda7 raised it), so a reader that
+// parses one line at a time, as the compact extractor does with model output, skips them as it always did (D2).
+const V1_ERRORS:[string,string][]=[
+ ['version 2','Line 1: Unsupported IR version 2.'],
+ ['subject general','Line 1: Unknown statement subject.'],
+ ['subject software','Line 1: Unknown statement subject.'],
+ [`concept a "A" role=object shape=${shapeId} ev="#L2"`,'Line 1: Unknown option shape.'],
+ ['subject software\nconcept a "A"','Line 1: Unknown statement subject.'],
+ ['version 2\ntitle T\nconcept a "A"','Line 1: Unsupported IR version 2.'],
+ ['title X\nconcept a "A"\nversion 2','Line 3: Unsupported IR version 2.'],
+ ['subject general\nversion 2','Line 1: Unknown statement subject.'],
+ ['version 1\nversion 2','Line 2: Unsupported IR version 2.'],
+ [`version 1\nconcept a "A" shape=${shapeId}`,'Line 2: Unknown option shape.'],
+];
+for(const [text,message] of V1_ERRORS)assert.throws(()=>parseIr(text),(e:unknown)=>e instanceof IrSyntaxError&&e.message===message,`${JSON.stringify(text)} raises version 1's error`);
+ok();
+// The compact extractor end to end, over a fake model whose answers carry version-2 lines. A document generation must
+// return exactly what it returned at 503dda7 (digests of the whole result or failure, latency zeroed): model output
+// cannot reach the v2 features, nor change success, attempts, billing, warnings or the response's ir (section 6).
+{
+ const doc=['# Orders','The web app sends orders to the API service.','The API service writes orders to Postgres.','A queue carries order events to a worker that emails the customer.'].join('\n');
+ const fake=(lines:string[]):CompactModel=>({name:'fake',rate:{input:0,output:0,per:1e6},maxOutput:4000,prompt:()=>({text:['x'],body:{}}),
+  async *send(_a,_m,_s,final){for(const l of lines)yield l;final.tokens={input:10,cached:0,output:5};final.costUsd=0;}});
+ const run=async(lines:string[])=>{
+  try{const r=await generateCompact(doc,{openai:''},AbortSignal.timeout(10000),undefined,undefined,fake(lines));r.usage.latencyMs=0;return {ok:r};}
+  catch(e){const x=e as Error&{usage?:Usage;raw?:string};if(x.usage)x.usage.latencyMs=0;return {error:x.message,usage:x.usage,raw:x.raw};}
+ };
+ // The shape= line is skipped, which leaves one grounded component: the generation repairs once, then fails.
+ const fails=await run(['title Orders',`concept web "Web app" role=actor kind=client domain=software ev=L2 desc="Sends orders." shape=${shapeId}`,'concept api "API service" role=actor kind=service domain=software ev=L2 desc="Receives orders."','rel web -> api request "sends" ev=L2']);
+ assert.match(fails.error??'',/fewer than two grounded components/);assert.equal(fails.usage?.attempts,2,'a skipped shape= line still costs the repair');
+ assert.equal(sha(fails),'d5a732495ce67fd8a952a819afdaa80bd58939a63c42d26963841bba05727ad7','the failing generation is unchanged');
+ // The version and subject lines are skipped with a warning each, and the shape= concept is left out.
+ const passes=await run(['version 2','title Orders','subject general','summary Orders flow from the web app to Postgres.','concept web "Web app" role=actor kind=client domain=software ev=L2 desc="Sends orders."','concept api "API service" role=actor kind=service domain=software ev=L2 desc="Receives orders."',`concept db "Postgres" role=resource kind=database domain=software ev=L3 desc="Stores orders." shape=${shapeId}`,'concept pg "Postgres" role=resource kind=database domain=software ev=L3 desc="Stores orders."','rel web -> api request "sends" ev=L2','rel api -> pg write "writes" ev=L3','subject software']);
+ assert(passes.ok,'the generation succeeds');assert.equal(passes.ok.usage.attempts,1);
+ assert.deepEqual(passes.ok.warnings,['Line 1: Unsupported IR version 2.','Line 1: Unknown statement subject.','Line 1: Unknown option shape.','Line 1: Unknown statement subject.'].map(m=>`Skipped a line the extractor wrote incorrectly: ${m}`));
+ assert.deepEqual(passes.ok.ir.concepts.map(c=>c.id),['web','api','pg']);assert(passes.ok.ir.concepts.every(c=>c.shape===undefined));
+ assert.equal(passes.ok.ir.subject,undefined);assert.equal(passes.ok.architecture.subject,undefined);assert.equal(passes.ok.ir.version,1);
+ assert.equal(sha(passes),'3764c9bbd2bf036c7a4bd0abf608a0dbfd810d86bba0af3672c932ab1aa4aded','the passing generation is unchanged');
+}
 // Shapes resolve through the registry only: an unknown id is dropped with a warning, a v1 document cannot carry one.
 const unknown=compileIr(v2);
 if(!Object.hasOwn(KIT_SHAPES,shapeId)){assert.deepEqual(unknown.warnings,[`Unknown shape ${shapeId} was left out.`]);assert.equal(unknown.architecture.nodes[0].shape,undefined);assert.equal(unknown.architecture.shapes,undefined);}
@@ -128,10 +168,10 @@ assert.equal(unknown.architecture.subject,'general');
 const v1shape=compileIr({...v2,version:1});assert.equal(v1shape.architecture.nodes[0].shape,undefined);assert.equal(v1shape.architecture.subject,undefined,'a v1 document cannot state a subject');assert.match(v1shape.warnings[0],/needs IR version 2/);
 const kitIds=Object.keys(KIT_SHAPES);
 if(kitIds.length){
- const id=kitIds[0] as typeof shapeId,k=compileIr(parseIr(`concept a "A" shape=${id}\nconcept b "B" shape=${id}\n`));
+ const id=kitIds[0] as typeof shapeId,k=compileIr(parseIr(`version 2\nconcept a "A" shape=${id}\nconcept b "B" shape=${id}\n`));
  assert.deepEqual(k.warnings,[]);assert.deepEqual(k.architecture.shapes,{[id]:KIT_SHAPES[id as keyof typeof KIT_SHAPES]});assert(k.architecture.nodes.every(n=>n.shape===id));
  const back=compileIr(parseIr(serializeIr(architectureToIr(k.architecture))),{tours:false});assert.deepEqual(back.architecture.shapes,k.architecture.shapes,'shapes round-trip through IR text');
- const many=kitIds.slice(0,MAX_SHAPES+1);if(many.length>MAX_SHAPES){const m=compileIr(parseIr(many.map((x,i)=>`concept c${i} "C" shape=${x}`).join('\n')));assert.equal(Object.keys(m.architecture.shapes??{}).length,MAX_SHAPES);}
+ const many=kitIds.slice(0,MAX_SHAPES+1);if(many.length>MAX_SHAPES){const m=compileIr(parseIr(['version 2',...many.map((x,i)=>`concept c${i} "C" shape=${x}`)].join('\n')));assert.equal(Object.keys(m.architecture.shapes??{}).length,MAX_SHAPES);}
 }
 // architectureToIr writes the subject and shapes (as version 2) and never the rep; compiling restores the subject.
 const general=compileIr(waterIr,{resolver:'domain'}).architecture,asIr=architectureToIr(general);
