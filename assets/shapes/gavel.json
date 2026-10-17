@@ -1,0 +1,13 @@
+{
+ "kit": 1,
+ "label": "Gavel",
+ "family": "blue",
+ "parts": [
+  {"p": "cyl", "id": "block", "from": [0, 0, -14], "to": [0, 0, -8], "r": 14},
+  {"p": "cyl", "id": "head", "from": [0, -11, 4], "to": [0, 11, 4], "r": 5.5, "tone": "mark"},
+  {"p": "ring", "on": "head", "at": [0, -6.5, 4], "axis": "v", "r": 6, "tone": "white", "role": "mark"},
+  {"p": "ring", "on": "head", "at": [0, 6.5, 4], "axis": "v", "r": 6, "tone": "white", "role": "mark"},
+  {"p": "cyl", "id": "handle", "on": "head", "from": [5.5, 0, 4], "to": [30, 0, 4], "r": 3}
+ ],
+ "motion": {"part": "head", "verb": "lift"}
+}

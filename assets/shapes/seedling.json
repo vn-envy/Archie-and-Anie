@@ -1,0 +1,103 @@
+{
+ "kit": 1,
+ "label": "Seedling",
+ "family": "amber",
+ "accents": {
+  "go": "plant"
+ },
+ "parts": [
+  {
+   "p": "box",
+   "id": "soil",
+   "at": [
+    -16,
+    -16,
+    -18
+   ],
+   "size": [
+    32,
+    32,
+    8
+   ],
+   "tone": "shade"
+  },
+  {
+   "p": "convex",
+   "id": "seed",
+   "at": [
+    0,
+    0,
+    -7.5
+   ],
+   "radii": [
+    6.5,
+    5,
+    4
+   ],
+   "tone": "mark"
+  },
+  {
+   "p": "tube",
+   "id": "stem",
+   "path": [
+    [
+     0,
+     0,
+     -4
+    ],
+    [
+     1,
+     0.5,
+     4
+    ],
+    [
+     0,
+     0,
+     12
+    ]
+   ],
+   "gauge": 4,
+   "tone": "go"
+  },
+  {
+   "p": "plate",
+   "on": "stem",
+   "at": [
+    0,
+    0,
+    12
+   ],
+   "plane": "uw",
+   "profile": {
+    "shape": "leaf",
+    "w": 10,
+    "h": 18,
+    "turn": -55
+   },
+   "t": 2,
+   "tone": "go"
+  },
+  {
+   "p": "plate",
+   "on": "stem",
+   "at": [
+    0,
+    0,
+    12
+   ],
+   "plane": "uw",
+   "profile": {
+    "shape": "leaf",
+    "w": 10,
+    "h": 18,
+    "turn": 55
+   },
+   "t": 2,
+   "tone": "go"
+  }
+ ],
+ "motion": {
+  "part": "stem",
+  "verb": "grow"
+ }
+}

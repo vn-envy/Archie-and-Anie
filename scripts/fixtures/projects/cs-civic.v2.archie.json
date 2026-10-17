@@ -1,0 +1,232 @@
+{
+  "componentPalette": "light",
+  "nodePalettes": {},
+  "presentation": {
+    "mode": "story",
+    "afterStory": true,
+    "focus": true,
+    "popups": true,
+    "loop": true,
+    "dwell": {}
+  },
+  "version": 2,
+  "architecture": {
+    "title": "How a bill becomes law",
+    "summary": "Citizens elect a council, the council passes a bill, and a court can review the new law.",
+    "nodes": [
+      {
+        "id": "citizens",
+        "label": "Citizens",
+        "kind": "external",
+        "icon": "customer",
+        "description": "The people who vote and live under the law.",
+        "evidence": "Citizens elect a council.",
+        "rep": {
+          "status": "exact",
+          "candidates": [
+            "customer",
+            "team"
+          ],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "council",
+        "label": "Council",
+        "kind": "pipeline",
+        "icon": "meeting",
+        "description": "Elected members who debate and vote on bills.",
+        "evidence": "The council passes a bill.",
+        "rep": {
+          "status": "needs-review",
+          "candidates": [
+            "meeting",
+            "discussion",
+            "team"
+          ],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "bill",
+        "label": "The bill",
+        "kind": "storage",
+        "icon": "regulation",
+        "description": "The proposed law, as passed.",
+        "evidence": "The council passes a bill.",
+        "rep": {
+          "status": "needs-review",
+          "candidates": [
+            "regulation",
+            "deal",
+            "compliance"
+          ],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "court",
+        "label": "Court",
+        "kind": "security",
+        "icon": "approval",
+        "description": "Judges who can review whether the law stands.",
+        "evidence": "A court can review the new law.",
+        "shape": "cs_da0bcad3d85d",
+        "rep": {
+          "status": "generic",
+          "candidates": [
+            "approval",
+            "peer_review"
+          ],
+          "domain": "people"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "elect",
+        "source": "citizens",
+        "target": "council",
+        "label": "elect",
+        "kind": "request",
+        "evidence": "Citizens elect a council.",
+        "inferred": false
+      },
+      {
+        "id": "pass",
+        "source": "council",
+        "target": "bill",
+        "label": "passes",
+        "kind": "storage",
+        "evidence": "The council passes a bill.",
+        "inferred": false
+      },
+      {
+        "id": "review",
+        "source": "bill",
+        "target": "court",
+        "label": "is reviewed by",
+        "kind": "request",
+        "evidence": "A court can review the new law.",
+        "inferred": false
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "government",
+        "label": "Government",
+        "parent": "",
+        "nodeIds": [
+          "council",
+          "court"
+        ],
+        "evidence": "The council and the court are both public bodies."
+      }
+    ],
+    "flows": [
+      {
+        "id": "law",
+        "label": "A bill becomes law",
+        "description": "From a vote to a reviewed law.",
+        "edgeIds": [
+          "elect",
+          "pass",
+          "review"
+        ]
+      }
+    ],
+    "notes": [],
+    "subject": "general",
+    "shapes": {
+      "cs_da0bcad3d85d": {
+        "kit": 1,
+        "label": "Gavel",
+        "family": "blue",
+        "parts": [
+          {
+            "p": "cyl",
+            "id": "block",
+            "from": [
+              0,
+              0,
+              -14
+            ],
+            "to": [
+              0,
+              0,
+              -8
+            ],
+            "r": 14
+          },
+          {
+            "p": "cyl",
+            "id": "head",
+            "from": [
+              0,
+              -11,
+              4
+            ],
+            "to": [
+              0,
+              11,
+              4
+            ],
+            "r": 5.5,
+            "tone": "mark"
+          },
+          {
+            "p": "ring",
+            "on": "head",
+            "at": [
+              0,
+              -6.5,
+              4
+            ],
+            "axis": "v",
+            "r": 6,
+            "tone": "white",
+            "role": "mark"
+          },
+          {
+            "p": "ring",
+            "on": "head",
+            "at": [
+              0,
+              6.5,
+              4
+            ],
+            "axis": "v",
+            "r": 6,
+            "tone": "white",
+            "role": "mark"
+          },
+          {
+            "p": "cyl",
+            "id": "handle",
+            "on": "head",
+            "from": [
+              5.5,
+              0,
+              4
+            ],
+            "to": [
+              30,
+              0,
+              4
+            ],
+            "r": 3
+          }
+        ],
+        "motion": {
+          "part": "head",
+          "verb": "lift"
+        }
+      }
+    }
+  },
+  "positions": {},
+  "dark": false,
+  "mono": false,
+  "flowId": "law",
+  "speed": 1
+}

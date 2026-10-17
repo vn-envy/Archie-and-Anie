@@ -1,4 +1,5 @@
 import {isometryShape} from './isometry-assets.ts';
+import {artMarkup,libraryArt} from './node-art.ts';
 import type {Kind,Node,Edge} from './model';
 export const roles:Record<Kind,{color:string;label:string}>={
  client:{color:'#357ac9',label:'Frontend'},service:{color:'#8060c9',label:'Compute'},database:{color:'#208c8c',label:'Database'},queue:{color:'#bd7d24',label:'Messaging'},storage:{color:'#208c8c',label:'Storage'},external:{color:'#357ac9',label:'External'},pipeline:{color:'#8060c9',label:'Build / CI/CD'},security:{color:'#357ac9',label:'Security'}
@@ -16,7 +17,7 @@ export function rawIconShape(id:import('./icon-catalog').IconId,_color:string,_s
  return isometryShape(id,dark,active);
 }
 export function iconShape(id:import('./icon-catalog').IconId,_color:string,_secondary:string,dark:boolean,active=false,animated=false,speed=1,mono=false):string{
- return isometryShape(id,dark,active,animated,speed,mono);
+ return artMarkup(libraryArt(id),{dark,active,animated,speed,mono});
 }
 export function shape(kind:Kind,color:string,dark:boolean,active=false,secondary=color){return iconShape(kind,color,secondary,dark,active);}
 export const packetRoles={request:{color:'#357ac9',label:'Request · sphere'},event:{color:'#bd7d24',label:'Event · diamond'},storage:{color:'#208c8c',label:'Data · document'},dependency:{color:'#8060c9',label:'Dependency · ring'},transfer:{color:'#bd7d24',label:'Material / energy · cube'}};

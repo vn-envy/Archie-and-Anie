@@ -213,7 +213,7 @@ export const shapeSpecSchema: z.ZodType<ShapeSpec>;          // strict, closed v
 export function parseShapeSpec(v:unknown):ShapeSpec;         // returns a value deep-equal to v, or throws ShapeError
 // lib/shapes/compile.ts (WS-C; WS-0 stub throws)
 export const COMPILERS: {[K in KitMajor]: (spec:ShapeSpec)=>IconArt};
-export function compileShape(spec:ShapeSpec):IconArt;        // COMPILERS[spec.kit]; pure, deterministic, ≤5 ms per spec
+export function compileShape(spec:ShapeSpec):IconArt;        // COMPILERS[spec.kit]; pure, deterministic; cost as in WS-C's Cost
 export function shapeArt(id:CsId):IconArt;                   // registry ids only; module Map cache; throws ShapeError on others
 // lib/shapes/validate.ts (WS-C; WS-0 stub throws) — build and test time only; no request path calls it
 export function validateShape(spec:ShapeSpec, art?:IconArt):ShapeIssue[];   // [] = passes G0–G5 and G7
@@ -718,8 +718,12 @@ policy, not rendering.
      - `pal(family, 'mono-light'|'mono-dark')` returns the MONO tokens from `lib/shapes/kit/mono.ts`. Copy the values
        from `scratchpad/design/spike/spike.ts:28-35`; they are the same for every family.
      - There is no mono-active state.
-     - A shape type `{t:'path', d, fill, stroke, w, dashed?}` passes through emit untouched. It is for WS-C's arcs and
-       Béziers, and no existing icon uses it.
+     - Curves, as built (wave-1 amendment; this replaces the first sketch, a `{t:'path', d, ...}` passthrough):
+       `kit.path(segments, fill, stroke, w, o)` makes a `{t:'path'}` shape from `PathSeg`s
+       (`['M',Pt]|['L',Pt]|['Q',Pt,Pt]|['C',Pt,Pt,Pt]|['A',rx,ry,rotation,large,sweep,Pt]|['Z']`) in authored
+       coordinates, with poly()'s defaults. Its geometry stays numeric, so `layout()` fits, centres and shrinks it with
+       the rest of the shape, and emit writes `d` from those numbers: no caller string reaches the output, and a `d`
+       string is refused. It is for WS-C's arcs and Béziers, and no existing icon uses it.
    - No `node:vm`, `eval` or `Function` in the port.
 
 2. **check-kit-golden.ts.** Compare only; never write art.
@@ -817,13 +821,40 @@ WS-C may merge that tag.
    The format may still change until WS-C merges; update `lib/shapes/types.ts` in the same commit. After the merge,
    D5 and D17 apply: no existing spec or id ever changes.
 
+   **The format as built (wave-1 amendment).** WS-C changed the grammar inside that room before its merge, as its final
+   report lists. `lib/shapes/types.ts` was not touched. These changes are part of the kit-1 format that D5 and D17
+   freeze, and `lib/shapes/spec.ts`'s header is the full grammar as built:
+   - (a) Every profile takes an optional `turn`: degrees, a multiple of 5 within ±180, counter-clockwise about the
+     profile's origin in its plane (so leaves can lean).
+   - (b) Each accent reason belongs to one accent: `hot` = blood, fire, alarm, medical; `go` = leaf, plant, pass;
+     `gold` = money. A declared accent that is never used fails G3.
+   - (c) Only tubes and rings may be `detail` (their default role); a glyph is always a mark; every other body is a
+     solid unless it is a mark. Any part may name `on`, which must be an earlier part and never the part itself. The
+     motion moves its part plus every part whose `on` chain reaches it, and those parts follow it directly in `parts`.
+   - (d) A tone colours the part's own face (a box's top, a cylinder's end, a plate's cap). The strong tones (mark, ink,
+     white, hot, go, gold) colour the whole part. `mark` on a mark resolves to the palette's detail token, so marks read
+     on the active face.
+   - (e) and (f) of the build report (G7 against the face a mark sits on; 4 and 6 stroke widths for tubes) were
+     withdrawn: G7 and G4 follow the step 4 table literally.
+   - (g) Cylinders and rings run along u, v or w only, so every ellipse is an iso ellipse.
+   - (h) A glyph takes an optional `size`: its width; absent, 0.6 of the face's smaller side.
+   - (i) Sizes, radii, thicknesses and depths are above 0; a cross's arms are thinner than it is wide (`t < w`); a
+     poly encloses an area; a lathe's radii are never negative, it has a radius above 0 somewhere, and its heights
+     rise.
+   - (j) A tube's gauge is the on-screen width of a filled band outlined at 1.7, not a stroke width.
+   - (k) G2's "mark extents ≥3" means a mark's two largest extents.
+   - Other closures as built: a union's `of` is 2–4 bodies, each a box, cyl or convex with no `id`, `tone`, `role` or
+     `on`; a stadium is at least as wide as it is high; a tube repeats no point; part ids are lower-case words of up to
+     24 characters; `label` is 1–40 printable characters; `size` is 40–122; each motion verb has its own `amount`
+     range, and `blink` takes none.
+
 3. **compile.ts.** `COMPILERS[1]`: spec → parts → primitives → `Shape[]` → kit `layout` (fit to `size ?? 100`, FRAME
    122) → `emit` per state.
    - The output entry is `<g>`+emit+`</g>`. That is the same inner content as an isometry-data.json entry after strip,
      so `artMarkup`'s speed regex `\b(dur|begin)="([\d.]+)s"` and the reduced-motion wrapper apply unchanged.
    - Animated output uses `dur="3.6s"` and EASE `.45 0 .25 1`.
    - Compilation is deterministic: no `Date` and no `Math.random`.
-   - The cost limit is ≤5 ms per spec.
+   - The cost limits are those under **Cost** in the tests below (wave-1 amendment).
    - No string from the spec ever reaches the output. `label` is used by nodeArt only, and escaped there.
    - `shapeArt(id)` compiles a registry id once per isolate and keeps it in a module Map.
 
@@ -877,7 +908,10 @@ WS-C may merge that tag.
   - a `node.shape` with no key;
   - more than 12 keys;
   - an unused key, which `parseProject` drops rather than rejects (D18).
-- **Cost:** compiling all registry specs cold takes ≤30 ms in total, and ≤5 ms each, printed.
+- **Cost** (wave-1 amendment): ≤5 ms per spec and ≤30 ms for the registry, uncached, once the compiler has run in the
+  isolate (median of runs); the first compile of an isolate ≤25 ms, and the whole registry cold in a fresh process
+  ≤45 ms median. All four are gated and printed. The cold figures are bounded by exit 8's startup gate, which stays
+  binding.
 
 **Milestone C1, tagged `p2-C1` around day 6.** At C1, `compileShape`, `shapeArt` and the registry are final for at least
 `gavel` and `ballot_box`. WS-D may merge that tag to wire the cs_ path. At C1, C also sends the owner a 2-shape preview
@@ -1476,6 +1510,10 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
 - The JS bundles change, because new code is added.
 - The Worker's RSC output no longer bundles art (WS-E).
 - v2 projects open and render, and stored v2 shares keep serving. This is the "cs_ read path always on".
+- Wave-1 note: shares published after WS-E differ from earlier ones only inside the inlined minified `mountStory`
+  in `page.html` and `embed.html` (renamed identifiers, about +53 bytes), because the Worker's chunks moved. Behaviour
+  is identical, the README and `project.json` are byte-identical, and cached shares are untouched: nothing redraws
+  them.
 - CI gains steps, in the separate PR.
 
 **With the flag on, the 20 projects are still identical, because:**
@@ -1501,7 +1539,7 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
 | Heap from importing the /s route chunk | +65 MB (Node 22) | report, target ≤20 MB | Node import probe |
 | Static assets | 7,099 files | +385 (art JSON); <8,000 in total | deploy.mjs count |
 | Share CPU with shapes at the caps | n/a | publish render <40 ms; `project.json` parse <10 ms; cold compile of the registry reported | check-share-render |
-| cs_ compile cost | n/a | ≤5 ms per spec, ≤30 ms for the registry; at most 12 specs per project, registry only | check-shapes timing |
+| cs_ compile cost | n/a | ≤5 ms per spec and ≤30 ms for the registry, uncached, once the compiler has run in the isolate (median of runs); the first compile of an isolate ≤25 ms and the whole registry cold in a fresh process ≤45 ms median (the cold figures are bounded by exit 8's startup gate, which stays binding); at most 12 specs per project, registry only (wave-1 amendment) | check-shapes timing |
 | Subrequests per publish or redraw | R2 and D1 only | + at most 30 ASSETS fetches (one per library id, all 6 states in one file) | check:switches share rows count the fetches |
 
 ---
@@ -1549,7 +1587,7 @@ never an untagged tip.
 | `lib/architecture/render.ts`, `shapes.ts`, `palette.ts`, `node-art.ts`, `lib/studio/project.ts`, `story-player.ts`, `card.ts`, `video-export.ts`, `post-kit.ts`, `copy.ts`, `components/studio/diagram-studio.tsx`, `controls.tsx`, `share-dialog.tsx`, `build-preview.tsx`, `scripts/check-share-render.ts`, `check-studio.ts`, `check-render-markers.ts` | D | WS-0 changes render.ts :10-11 and :283, and the diagram-studio.tsx :38 prop, on day 0 |
 | `lib/architecture/isometry-assets.ts` | WS-0 changes lines 1, 7 and 8; D changes the body | none |
 | `lib/studio/presentation.ts` | D (publicProject, SHARE_LIMITS, shareProblem) | E (lines 12-13, REFS) |
-| `lib/studio/shares.ts`, `referrals.ts`, `refs.ts`, `lib/art/{worker,version,none}.ts`, `build/art-env-plugin.ts`, `vite.config.ts`, `cloudflare-env.d.ts`, `scripts/run-framework.mjs`, `deploy.mjs`, `check-share-publish.ts`, `smoke-staging.mjs`, `.github/workflows/*` | E | none |
+| `lib/studio/shares.ts`, `share-page.ts`, `referrals.ts`, `refs.ts`, `lib/art/{worker,version,none}.ts`, `build/art-env-plugin.ts`, `vite.config.ts`, `cloudflare-env.d.ts`, `scripts/run-framework.mjs`, `deploy.mjs`, `check-share-publish.ts`, `smoke-staging.mjs`, `scripts/lib/share-fixture.ts`, `.github/workflows/*` | E | none; `share-page.ts` and `share-fixture.ts` were added in wave 1, and D asks E for any change there (surfaceCopy, share titles) |
 | `lib/ir/**`, `lib/import/index.ts`, `scripts/check-resolver.ts`, `check-ir.ts`, `resolver-sheet.ts`, `fixtures/resolver/**`, `fixtures/ir/**` | A | none |
 | `lib/shapes/kit/isogen.ts`, `mono.ts`, `check-kit-golden.ts`, `assets/isometry/*.md` | B | none |
 | `lib/shapes/{spec,compile,validate}.ts`, `kit/primitives.ts`, `registry-data.json`, `assets/shapes/**`, `scripts/build-shapes.ts`, `check-shapes.ts`, `shape-sheet.ts`, `scripts/lib/shape-hash.ts` | C | none |
@@ -1769,3 +1807,15 @@ resolved.
 - *Use `node:crypto` in the Worker and pure-TS SHA-256 in the browser.* This is moot: D5 and D17 compute ids only at
   build and test time in Node, so no runtime hashes, and the planned pure-TS SHA-256 is dropped.
 - *Sizes are tight.* Unchanged in substance. Two buffer days, the C1 preview and the explicit waits in §8.2 absorb it.
+
+**Wave-1 amendments (architect, after wave 1)**
+
+Recorded before WS-C merged, from the wave-1 build, review and fix reports.
+
+| Item | Resolution |
+|---|---|
+| A V8 isolate's first compile cannot meet 5 ms: about 4–5 ms of it is V8 compiling the compiler itself | WS-C **Cost** and the section 7 `cs_ compile cost` row: ≤5 ms per spec and ≤30 ms for the registry, uncached, once the compiler has run in the isolate (median of runs); the first compile of an isolate ≤25 ms and the whole registry cold in a fresh process ≤45 ms median. The cold figures are bounded by exit 8's startup gate, which stays binding. |
+| WS-B built curves as numeric geometry, not a `d` passthrough | WS-B step 1: `kit.path(segments, fill, stroke, w, o)` with `PathSeg` in authored coordinates, as built. |
+| WS-E added two files that section 8.3 did not list | Section 8.3: `lib/studio/share-page.ts` and `scripts/lib/share-fixture.ts` belong to WS-E. |
+| Shares published after WS-E are not byte-equal to earlier ones | Section 6, allowed to differ: only inside the inlined minified `mountStory` (renamed identifiers, about +53 bytes); behaviour identical; cached shares untouched. |
+| WS-C changed the grammar before its merge | WS-C step 2, "The format as built": items (a)–(d) and (g)–(k) of its final report, plus the other closures in `spec.ts`. G7 and G4 follow the step 4 table literally. D5 and D17 freeze this format at the WS-C merge. |

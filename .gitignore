@@ -44,6 +44,8 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+# Per-id icon art, generated from lib/architecture/isometry-data.json by scripts/build-art.mjs.
+/public/art/
 
 *.tsbuildinfo
 .dev.vars*
