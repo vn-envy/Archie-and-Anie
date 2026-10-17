@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
-import {anthropicMock} from './anthropic-mock.ts';
+import {anthropicMock,isLessonDraft,lessonScenes} from './anthropic-mock.ts';
 import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker.ts';
 
 /** The switch matrix's browser pass (scripts/check-switches.ts runs it after the API checks): Chromium against the
@@ -11,11 +11,16 @@ import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker
  *  GitHub's and Google's consent pages answer with a code straight back to the callback, and Dodo is the in-memory
  *  mock. Every other outside request from the page is refused and listed. Screenshots go to --shots.
  *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> CHROME=<chromium binary> npm run -s check:switches:browser
- *  Only Chromium is driven here; WebKit and Firefox are not claimed. */
+ *  ENGINE=chromium (the default), webkit or firefox picks the playwright-core launcher. Chromium runs the binary at CHROME
+ *  (default /opt/pw-browsers) with no proxy and a resolver that knows only this machine; WebKit and Firefox run
+ *  playwright-core's own build of each (BROWSER=<binary> overrides), which this machine does not have: they run on the
+ *  browser-matrix workflow. Every engine refuses each outside request the page makes. */
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const PORT=Number(arg('--port','8834')),OUT=arg('--out','.wrangler/check-switches'),SHOTS=arg('--shots',`${OUT}/browser`);mkdirSync(SHOTS,{recursive:true});mkdirSync(OUT,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
-const {chromium}=require('playwright-core');
+const ENGINE=(process.env.ENGINE||'chromium').trim().toLowerCase(),ENGINES={chromium:'Chromium',webkit:'WebKit',firefox:'Firefox'};
+if(!(ENGINE in ENGINES))throw new Error(`ENGINE=${ENGINE} is not chromium, webkit or firefox.`);
+const launcher=require('playwright-core')[ENGINE];
 const results=[];
 const ONLY=new RegExp(arg('--only','.'),'i');let last=null;
 /** One browser check; a failure keeps a screenshot of the page it was on. */
@@ -31,7 +36,8 @@ const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_
 
 const claude=await anthropicMock();
 // No proxy and a resolver that knows only this machine: a redirect the page follows (routes do not see redirects) cannot leave it.
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
+const browser=await launcher.launch(ENGINE==='chromium'?{executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']}
+ :{executablePath:process.env.BROWSER||undefined,...ENGINE==='firefox'?{firefoxUserPrefs:{'network.proxy.type':0}}:{}});
 const outside=[],refused=[];
 /** A browser context on `w`: Turnstile solves itself, the OAuth consent pages send `code` back, everything else outside is refused. */
 async function context(w,{code='',width=1440,height=900}={}){
@@ -188,10 +194,27 @@ try{
   assert.deepEqual([free.status,free.body.code],[503,'free_paused']);const models=D.count('api.anthropic.com')+D.count('api.openai.com');assert.equal(models,0,'the Worker called a model');assert.deepEqual(errors,[]);await ctx.close();
   return `${n} components drawn; /api/generate requests from the import 0; an Espresso AI draw answers ${free.status} ${free.body.code}; model calls ${models}; ${file}`;});
  await dispose();
+
+ // EXPLAIN (WS-F): the Lesson tab shows only for a viewer /api/me admits. Off, even an admin sees today's three modes;
+ // under staff a non-admin does too, and an admin draws a topic lesson against the mock and sees the drafted script.
+ const L=lessonScenes(),BOSS='boss@example.test',modes=async p=>{await sourcePanel(p);return p.locator('.source-modes[aria-label="Architecture source"] [role=tab]').allInnerTexts();};
+ for(const [label,vars,admin] of [['EXPLAIN off: no Lesson tab, even for an admin',{...on,ADMIN_EMAILS:BOSS},true],['EXPLAIN staff, a non-admin: no Lesson tab',{...on,ADMIN_EMAILS:BOSS,EXPLAIN:'staff'},false]]){
+  w=await boot({port:PORT,claude,vars});const E=w;
+  await step(label,async()=>{const who=await person(E,{account:true,...admin?{email:BOSS}:{}});const ctx=await context(E);await cookie(ctx,who.token);const {p,errors}=await studio(E,ctx);
+   const seen=await modes(p);assert.deepEqual(seen,['Paste','Repo','Image']);assert.equal(await p.getByRole('tab',{name:'Lesson'}).count(),0);
+   const me=(await api(E,'/api/me',{cookie:who.cookie})).body;assert.ok(!('explain' in me),'/api/me carries explain');assert.deepEqual(errors,[]);await ctx.close();return `modes ${seen.join(', ')}; /api/me has no explain key`;});
+  if(!admin)await step('EXPLAIN staff, an admin: the Lesson tab draws a topic and shows the AI-drafted script',async()=>{const who=await person(E,{account:true,email:BOSS});const ctx=await context(E);await cookie(ctx,who.token);const {p,errors,generate}=await studio(E,ctx);
+   const seen=await modes(p);assert.deepEqual(seen,['Paste','Repo','Image','Lesson']);await p.getByRole('tab',{name:'Lesson'}).click();await p.getByRole('tab',{name:'Topic'}).waitFor();
+   const box=p.getByRole('textbox',{name:'Lesson'});assert.equal(await box.getAttribute('placeholder'),'How a vaccine trains the immune system');await box.fill(L.topic);claude.play([L.draft,L.extract]);
+   const answered=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/generate',{timeout:60000});await p.getByRole('button',{name:/Draw it · 1 credit/}).click();await drawn(p,5);await (await answered).finished();await steady(p);
+   await sourcePanel(p);await p.getByText('AI-drafted script').waitFor({timeout:15000});const lines=await p.locator('.source-lesson-script li').allInnerTexts();assert.deepEqual(lines,L.draftText.trim().split('\n'));
+   assert.equal(claude.seen.length,2,'two Claude calls');assert.ok(isLessonDraft(claude.seen[0].body)&&claude.seen[1].body.stream,'the draft, then the extraction');assert.equal(generate.length>=1,true);assert.deepEqual(errors,[]);
+   const file=await shot(p,'studio-lesson-staff-admin'),n=await nodes(p);await ctx.close();return `modes ${seen.join(', ')}; ${n} components drawn from the topic; the source panel shows the ${lines.length}-line script badged "AI-drafted script"; Claude ${claude.seen.length} calls; ${file}`;});
+  await dispose();}
 }catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  browser | stopped part-way\n      ${e instanceof Error?e.message:e}`);
 }finally{await dispose();await browser.close();claude.close();
  // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.
  results.push({name:'no request left this machine',result:outside.length?'fail':'pass',evidence:outside.length?`the Worker called unmocked hosts: ${[...new Set(outside)].join('; ')}`.slice(0,600):`the Worker reached only its mocks; the page's outside requests were stubbed (Turnstile script, OAuth consent) or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`.slice(0,400):' (none)'}`});
  writeFileSync(`${OUT}/browser.json`,JSON.stringify(results,null,1));}
-const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in Chromium on the built Worker. Screenshots: ${SHOTS}`);
+const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in ${ENGINES[ENGINE]} on the built Worker. Screenshots: ${SHOTS}`);
 process.exit(failed.length?1:0);

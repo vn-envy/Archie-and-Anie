@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {mkdirSync,readFileSync,rmSync,writeFileSync,existsSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {deflateSync} from 'node:zlib';
-import {anthropicMock,type Scene,type Body,type Usage} from './anthropic-mock.ts';
-import {boot,person,credits,jobs,api,draw,hook,dodoMock,dodoVars,luna,lunaJson,lunaSse,sleep,DAY,PRODUCTS,doc,ir,withRegion,image,imageIr,seenOnImage,invalidIr,
+import {anthropicMock,isLessonDraft,lessonScenes,type Scene,type Body,type Usage} from './anthropic-mock.ts';
+import {boot,person,credits,jobs,api,draw,hook,dodoMock,dodoVars,luna,lunaJson,lunaSse,lunaUsage,isLunaDraft,sleep,DAY,PRODUCTS,doc,ir,withRegion,image,imageIr,seenOnImage,invalidIr,
  type Boot,type Claude,type Worker,type Drawn,type Person,type DodoMock,type LunaBody} from './switch-worker.ts';
+import {LESSON_COPY} from '../lib/architecture/lesson-prompt.ts';
 import {LUNA_PRICING} from '../lib/architecture/luna.ts';
 import {estimateTokens} from '../lib/architecture/budget.ts';
 import {addMonths} from '../lib/commerce/ledger.ts';
@@ -439,7 +440,119 @@ check(R20,'licensed: the sprite is served',async l=>{const w=await l.boot({SOUND
 same(R20,'synth: an MP4 export carries the synthesized track (Chromium)','Browser pass (Chromium)',/synthesized track/);
 
 const R21=row('EXPLAIN, DEPICT, EXPLAINERS');
-notApplicable(R21,'off, staff, beta, on','None of these flags exists yet (Phase 2-6 features): the Worker reads no EXPLAIN, DEPICT or EXPLAINERS setting and has no lesson, depiction or explainer route.');
+// EXPLAIN (docs/strategy/p2-explain-foundation-plan.md D1, D1a, D1b, D13): off | staff | on, resolved per signed-in viewer;
+// the lesson input on /api/generate and the explain key on /api/me. Every lesson row draws the vaccine topic against the
+// mock (scripts/fixtures/lesson): Claude drafts the script, then extracts the compact IR that cites it.
+const L=lessonScenes(),BOSS='boss@example.test',topicBody={lesson:{kind:'topic',text:L.topic}},TODAY='Add at least 80 characters describing your components and how they connect.';
+const explain=(mode?:string,extra:Record<string,string>={})=>({...on,ADMIN_EMAILS:BOSS,...mode===undefined?{}:{EXPLAIN:mode},...extra});
+// An admin's account, with its free monthly credits already granted (the first /api/me does that), so a row counts only
+// what its own draw spends.
+const boss=async(w:Worker,o:Parameters<typeof person>[1]={})=>{const p=await person(w,{account:true,email:BOSS,...o});await me(w,p);return p;};
+const inputOf=async(w:Worker,wallet:string)=>(await w.db.prepare("SELECT input FROM jobs WHERE wallet_id=? AND request_id NOT LIKE 'seed:%' ORDER BY created_at DESC").bind(wallet).first<{input:string}>())?.input;
+/** Luna's calls by path, recorded as the Worker sent them. */
+const lunaLog=()=>{const bodies:LunaBody[]=[];return {bodies,count:()=>({draft:bodies.filter(isLunaDraft).length,compact:bodies.filter(b=>b.stream).length,legacy:bodies.filter(b=>!b.stream&&!isLunaDraft(b)&&!Array.isArray(b.input?.[0]?.content)).length})};};
+/** A lesson body the switch does not admit is answered as today: the 80-character 400, no job, no model call. */
+const ignored=async(w:Worker,who:{cookie:string;wallet?:string},body:Record<string,unknown>=topicBody)=>{const d=await draw(w,who,body);assert.equal(d.status,400,`${d.status} ${JSON.stringify(d.result).slice(0,200)}`);assert.deepEqual(d.result,{error:TODAY});
+ if(who.wallet)assert.equal((await jobs(w,who.wallet)).length,0,'nothing reserved');assert.equal(w.count(A)+w.count(O),0,'no model called');return d;};
+const noKey=async(w:Worker,who?:{cookie:string})=>{const m=(await me(w,who)).body;assert.ok(!('explain' in m),`/api/me carries explain: ${JSON.stringify(m.explain)}`);return m;};
+/** A topic lesson for a viewer the switch admits: 200 with the result, 2 Anthropic calls (the draft, then the streamed
+ *  extraction) with their bodies, 1 credit, input 'lesson', the cost of both calls in the job, and every component citing
+ *  a line of the drafted script. */
+const admitted=async(l:Lane,vars:Record<string,string>,who:(w:Worker)=>Promise<Person>)=>{const w=await l.boot(vars);const p=await who(w);
+ assert.equal((await me(w,p)).body.explain,true,'/api/me says explain');l.play([L.draft,L.extract]);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);ok(d,'claude-compact');
+ const [draft,extract]=l.bodies(),[u0,u1]=l.usage();assert.equal(l.bodies().length,2,'2 Anthropic calls');assert.equal(w.count(O),0);
+ assert.ok(isLessonDraft(draft),'the draft first');assert.equal(draft.stream,undefined);assert.deepEqual([draft.thinking,draft.output_config,draft.max_tokens],[{type:'disabled'},{effort:'low'},1200]);
+ assert.deepEqual((draft.system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'1h'});assert.equal(extract.stream,true);assert.ok(!isLessonDraft(extract));
+ assert.deepEqual([extract.thinking,extract.output_config],[{type:'disabled'},{effort:'low'}]);assert.deepEqual((extract.system as {cache_control?:unknown}[])[0].cache_control,{type:'ephemeral',ttl:'1h'});
+ assert.equal(before-await credits(w,p.wallet),1,'one credit');const [j]=await jobs(w,p.wallet);assert.deepEqual([j.status,j.provider,j.model],['complete','claude','claude-haiku-5-5']);assert.equal(await inputOf(w,p.wallet),'lesson');
+ const expected=(listCost('claude-haiku-5-5',u0)+listCost('claude-haiku-5-5',u1))*1e6;near(Number(j.cost_micros),expected,.01,'both calls');
+ const lines=new Set(L.draftText.trim().split('\n')),lesson=d.result.lesson as {kind:string;drafted:boolean;script:string};assert.deepEqual(lesson,{kind:'topic',drafted:true,script:L.draftText.trim()});
+ for(const n of d.result.architecture.nodes as {id:string;evidence:string}[])assert.ok(lines.has(n.evidence),`${n.id} cites a line that is not in the script`);assert.ok(d.builds.length>0,'the studio drew it as it streamed');
+ return `/api/me explain:true; 200 with ${d.result.architecture.nodes.length} components, each citing a script line; 2 Anthropic calls (draft: plain JSON, ttl 1h, thinking disabled, effort low, max_tokens 1200; extraction streamed); 1 credit; jobs.input lesson; cost_micros ${j.cost_micros} vs both calls at list ${Math.round(expected)}`;};
+for(const mode of [undefined,'off'])check(R21,`R21-off: EXPLAIN ${mode??'unset'}: no explain key, a lesson body gets today's 400 with no job and no model call, a document draws as before`,async l=>{
+ const w=await l.boot(explain(mode));const p=await boss(w);await noKey(w,p);await ignored(w,p);await ignored(w,p,{lesson:{kind:'script',text:L.draftText}});
+ l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(l.bodies().length,1);
+ return `admin: /api/me has no explain key; {lesson} → 400 "${TODAY}", 0 jobs, 0 calls; a document draws (${d.result.provider})`;});
+for(const v of ['beta','yes'])check(R21,`R21-unknown: ${v} reads as off, logged once`,async l=>{const w=await l.boot(explain(v));const p=await boss(w);await noKey(w,p);await ignored(w,p);await ignored(w,p);
+ const said=`"event":"explain_unknown_value","value":"${v}"`;await logs(w,new RegExp(said));assert.equal(w.logs().split(said).length-1,1,'logged once per isolate');return `${v}: no explain key, today's 400 twice; logged once`;});
+check(R21,"R21-unknown: ' staff ' is trimmed and lower-cased: staff",async l=>{const w=await l.boot(explain(' Staff '));const p=await boss(w),q=await person(w,{account:true});
+ assert.equal((await me(w,p)).body.explain,true);await noKey(w,q);assert.doesNotMatch(w.logs(),/explain_unknown_value/);return "' Staff ': the admin has explain:true, another account none; nothing logged";});
+check(R21,'R21-config: staging staff, production unset, never a secret; the runbook says a config PR',async()=>{
+ const stg=JSON.parse(readFileSync('config/staging.json','utf8')),prod=JSON.parse(readFileSync('config/production.json','utf8'));assert.equal(stg.vars.EXPLAIN,'staff');assert.ok(!('EXPLAIN' in prod.vars),'production sets EXPLAIN');
+ for(const c of [stg,prod]){assert.ok(!('EXPLAIN' in (c.secrets??{})),'EXPLAIN is a secret');assert.ok(!(c.required_secrets??[]).includes('EXPLAIN'),'EXPLAIN is a required secret');}
+ const run=spawnSync(process.execPath,['scripts/deploy.mjs','staging','--dry-run','--no-build'],{encoding:'utf8',env:clean()});const staged=JSON.parse(readFileSync('dist/server/wrangler.staging.json','utf8')) as {vars:Record<string,string>};rmSync('dist/server/wrangler.staging.json',{force:true});
+ assert.equal(staged.vars.EXPLAIN,'staff','the staging deploy writes it');const book=readFileSync('docs/ops/environments.md','utf8');assert.match(book,/Change production through a config PR, never the dashboard or a secret/);
+ return `config/staging.json vars.EXPLAIN staff (the staging deploy dry run, exit ${run.status}, writes it); production unset; in no secrets list; environments.md: "Change production through a config PR, never the dashboard or a secret"`;});
+check(R21,'R21-anon: on, a wallet with no account: no key, today\'s 400',async l=>{const w=await l.boot(explain('on'));const p=await person(w);await noKey(w,p);await noKey(w);await ignored(w,p);
+ return 'on: a wallet without an account and a visitor with no cookie get no explain key; the wallet\'s lesson gets today\'s 400, 0 jobs, 0 calls';});
+check(R21,'R21-staff-user: staff, a non-admin: identical to off, status and body',async l=>{const w=await l.boot(explain('staff'));const p=await person(w,{account:true});const m=await noKey(w,p),d=await ignored(w,p);
+ const off=await l.boot(explain());const q=await person(off,{account:true});const mo=await noKey(off,q),e=await ignored(off,q);
+ assert.deepEqual(Object.keys(m).sort(),Object.keys(mo).sort(),'/api/me keys');assert.deepEqual([d.status,d.result],[e.status,e.result]);return `/api/me keys identical to off (${Object.keys(m).length}); lesson ${d.status} ${JSON.stringify(d.result)} both`;});
+check(R21,'R21-staff-admin: staff, an ADMIN_EMAILS match: a topic lesson in 2 calls, 1 credit, input lesson, both calls costed, grounded',l=>admitted(l,explain('staff'),w=>boss(w)));
+check(R21,'R21-on: on, any signed-in account: as staff-admin',l=>admitted(l,explain('on'),w=>person(w,{account:true})));
+check(R21,'R21-script: kind script: 1 Anthropic call, the visitor\'s lines are the evidence',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);l.play([L.extract]);
+ const d=await draw(w,p,{lesson:{kind:'script',text:`\n${L.draftText}\n`}});ok(d,'claude-compact');assert.equal(l.bodies().length,1);assert.ok(!isLessonDraft(l.bodies()[0]));
+ assert.deepEqual(d.result.lesson,{kind:'script',drafted:false,script:L.draftText.trim()});return `1 Anthropic call (the extraction); lesson.drafted false; ${d.result.architecture.nodes.length} components`;});
+const refusedLesson=async(w:Worker,p:Person,body:Record<string,unknown>,copy:string)=>{const d=await draw(w,p,body);assert.equal(d.status,400);assert.deepEqual(d.result,{error:copy});assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(w.count(A)+w.count(O),0);return d;};
+check(R21,'R21-short: a 2-word topic: 400 short, 0 reservations',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);await refusedLesson(w,p,{lesson:{kind:'topic',text:'Vaccines work'}},LESSON_COPY.short);return `400 "${LESSON_COPY.short}"`;});
+check(R21,'R21-short-text: a 2-line script and a 70-character outline: 400 shortText, 0 reservations',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);
+ await refusedLesson(w,p,{lesson:{kind:'script',text:'The heart pumps blood into the arteries all day long.\nThe arteries carry the blood to every part of the body.'}},LESSON_COPY.shortText);
+ const seventy=['a'.repeat(22),'b'.repeat(22),'c'.repeat(24)].join('\n');assert.equal(seventy.length,70);await refusedLesson(w,p,{lesson:{kind:'outline',text:seventy}},LESSON_COPY.shortText);return `both 400 "${LESSON_COPY.shortText}"`;});
+check(R21,'R21-both: a lesson with a document, or with a picture: 400 both, 0 reservations',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);
+ await refusedLesson(w,p,{...topicBody,document:doc},LESSON_COPY.both);await refusedLesson(w,p,{...topicBody,image},LESSON_COPY.both);return `both 400 "${LESSON_COPY.both}"`;});
+check(R21,'R21-unusable: a 1-line draft: 422 unusable, credit released, the job keeps the draft\'s cost',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);l.play([L.thin]);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);
+ assert.equal(d.result.code,'unusable',`${d.status} ${JSON.stringify(d.result)}`);assert.match(d.result.error,/^That lesson could not be turned into a diagram\. Try a more specific topic\. Your credit has been released\.$/);assert.equal(await credits(w,p.wallet),before);
+ const [j]=await jobs(w,p.wallet),[u]=l.usage();assert.deepEqual([j.status,j.error],['failed','invalid']);near(Number(j.cost_micros),listCost('claude-haiku-5-5',u)*1e6,.01,'the draft');assert.equal(l.bodies().length,1);assert.equal(w.count(O),0,'not drafted again');
+ return `422 "${d.result.error}"; credits ${before} → ${await credits(w,p.wallet)}; job failed/invalid with cost_micros ${j.cost_micros} (the draft); 1 Anthropic call, 0 Luna`;});
+check(R21,'R21-extract-fallback-luna: FORCE_LUNA, invalid compact twice: 422 invalid, no TypeSafe and no full graph',async l=>{const log=lunaLog();
+ const w=await l.boot(explain('staff',{FORCE_LUNA:'true',TYPESAFE_API_KEY:'ts-matrix-key'}),{mocks:{luna:b=>{log.bodies.push(b);return b.stream?lunaSse(L.invalidText):luna(b);}}});const p=await boss(w);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);
+ assert.equal(d.result.code,'invalid',`${d.status} ${JSON.stringify(d.result).slice(0,200)}`);assert.match(d.result.error,/Review the lesson and try again\.$/);assert.equal(await credits(w,p.wallet),before);
+ assert.deepEqual(log.count(),{draft:1,compact:2,legacy:0});assert.equal(w.count(T),0,'no TypeSafe');assert.equal(w.count(A),0);
+ const [j]=await jobs(w,p.wallet);near(Number(j.cost_micros),3*lunaCost(lunaUsage)*1e6,.01,'the draft and both attempts');assert.deepEqual([j.status,j.error,j.provider],['failed','invalid','luna']);
+ return `422 invalid ("${d.result.error}"); Luna: 1 draft, 2 compact, 0 full graph; TypeSafe 0; job cost_micros ${j.cost_micros} (3 Luna calls); credit released`;});
+check(R21,'R21-extract-fallback-claude: Claude invalid twice: Luna compact once at profile 2, no TypeSafe, 200 fallbackUsed',async l=>{const log=lunaLog();
+ const w=await l.boot(explain('staff',{TYPESAFE_API_KEY:'ts-matrix-key'}),{mocks:{luna:b=>{log.bodies.push(b);return b.stream?lunaSse(L.irText):luna(b);}}});const p=await boss(w);l.play([L.draft,L.invalid,L.invalid]);const d=await draw(w,p,topicBody);
+ ok(d,'luna-compact',true);assert.deepEqual(log.count(),{draft:0,compact:1,legacy:0});assert.equal(w.count(T),0);assert.equal(l.bodies().length,3,'the draft, the extraction and its repair');
+ const icons=d.result.icons as {domain?:unknown}[];assert.ok(icons.length>0&&icons.every(i=>'domain' in i),'profile-2 reports carry domain');assert.equal(await fell(w),'invalid');
+ const [j]=await jobs(w,p.wallet);assert.equal(Number(j.primary_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');assert.ok(Number(j.fallback_micros)>0);
+ return `${d.result.provider}, fallbackUsed true; Luna 1 compact stream, 0 drafts, 0 full graph; TypeSafe 0; ${icons.length} icon reports with domain; job primary ${j.primary_micros} + fallback ${j.fallback_micros} µ$`;});
+check(R21,'R21-forceluna: a lesson with FORCE_LUNA: 0 Anthropic calls, a Luna draft then a compact stream',async l=>{const log=lunaLog();
+ const w=await l.boot(explain('staff',{FORCE_LUNA:'true'}),{mocks:{luna:b=>{log.bodies.push(b);return b.stream?lunaSse(L.irText):luna(b);}}});const p=await boss(w);const d=await draw(w,p,topicBody);
+ ok(d,'luna-compact');assert.equal(w.count(A),0);assert.deepEqual(log.count(),{draft:1,compact:1,legacy:0});assert.ok(isLunaDraft(log.bodies[0])&&log.bodies[1].stream,'draft first');
+ const [j]=await jobs(w,p.wallet);near(Number(j.cost_micros),2*lunaCost(lunaUsage)*1e6,.01,'both Luna calls');assert.equal(j.provider,'luna');return `Anthropic 0; Luna: draft (plain JSON) then compact (stream); cost_micros ${j.cost_micros}`;});
+check(R21,'R21-paused: a lesson with GENERATIONS_PAUSED=true: 503 paused before any reservation',async l=>{const w=await l.boot(explain('staff',{GENERATIONS_PAUSED:'true'}));const p=await boss(w);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);
+ refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0);assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return '503 paused; 0 jobs; 0 calls';});
+for(const [name,scenes,reason,claudeCalls] of [['529',[{status:529,type:'overloaded_error'},{status:529,type:'overloaded_error'}],'overloaded',2],['refusal',[{text:'',stop:'refusal'}],'refusal',1],
+ ['max_tokens',[{text:L.draftText.slice(0,120),stop:'max_tokens',output:'max'}],'max_tokens',1],['timeout (30 s on the draft)',[{text:L.draftText,delayMs:31000}],'timeout',1]] as [string,Scene[],string,number][])
+ check(R21,`R21-fault: the draft ${name}: the Luna draft once, Claude extracts`,async l=>{const log=lunaLog();const w=await l.boot(explain('staff'),{mocks:{luna:b=>{log.bodies.push(b);return luna(b);}}});const p=await boss(w);l.play([...scenes,L.extract]);
+  const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);ok(d,'claude-compact');assert.deepEqual(log.count(),{draft:1,compact:0,legacy:0});assert.equal(l.bodies().length,claudeCalls+1);
+  const said=(await logs(w,/lesson draft fell back to luna-draft/)).match(/lesson draft fell back to luna-draft \{"reason":"(\w+)"/)?.[1];assert.equal(said,reason);assert.equal(before-await credits(w,p.wallet),1);
+  const [j]=await jobs(w,p.wallet);assert.ok(Number(j.fallback_micros)>0,'Luna\'s draft is Luna\'s share');assert.equal(Number(j.primary_micros??0)+Number(j.rescue_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');
+  return `draft fell back {"reason":"${reason}"}; Luna drafted once; Claude extracted; one credit; job primary ${j.primary_micros} + fallback ${j.fallback_micros} µ$`;});
+check(R21,'R21-fault: both drafts fail: 503, the credit back, the job keeps both drafts\' cost',async l=>{const w=await l.boot(explain('staff'),{mocks:{luna:b=>isLunaDraft(b)?Response.json({error:{message:'mock down'}},{status:500}):luna(b)}});const p=await boss(w);
+ l.play([{text:'',stop:'refusal'}]);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);assert.equal(d.result.code,'unavailable',JSON.stringify(d.result));assert.equal(await credits(w,p.wallet),before);
+ const [j]=await jobs(w,p.wallet),[u]=l.usage();assert.equal(j.status,'failed');near(Number(j.cost_micros),listCost('claude-haiku-5-5',u)*1e6,.01,'Claude\'s refused draft (Luna\'s failed one billed nothing)');
+ return `result unavailable; credits ${before} → ${await credits(w,p.wallet)}; job ${j.status}/${j.error} with cost_micros ${j.cost_micros}`;});
+for(const [tier,cap] of [[undefined,.05],['latte',.08]] as const)check(R21,`R21-budget: ${tier??'espresso'}: the worst lesson chain at maximum output stays within $${cap}`,async l=>{
+ const w=await l.boot(explain('staff',{CLAUDE_ESCALATION_MODEL:'claude-sonnet-5-5'}),{mocks:{luna:b=>b.stream?lunaSse(L.invalidText,{input_tokens:Math.ceil(JSON.stringify(b).length/3),output_tokens:b.max_output_tokens??4000}):luna(b)}});
+ const p=await boss(w,{tier});l.play([{text:L.draftText,output:'max'},{text:L.invalidText,output:'max'},{text:L.invalidText,output:'max'}]);const d=await draw(w,p,topicBody);const [j]=await jobs(w,p.wallet);
+ assert.ok(d.result.error,'the chain ended invalid');assert.ok(Number(j.cost_micros)>0&&Number(j.cost_micros)<=cap*1e6,`spent ${j.cost_micros} micros against a ${cap*1e6} cap`);
+ return `${l.bodies().map(b=>`${b.model.replace('claude-','')}:${b.max_tokens}`).join(' → ')} → Luna ${w.count(O)}: cost_micros ${j.cost_micros} ≤ ${cap*1e6}; ${d.result.code}`;});
+check(R21,'R21-doc-identical: an admin under on and off draws the same document and picture: identical model requests and answers, no domain',async l=>{
+ const runs:{anthropic:string;luna:string;answers:string[]}[]=[];
+ const strip=(v:unknown):unknown=>Array.isArray(v)?v.map(strip):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>k!=='latencyMs'&&k!=='balance').map(([k,x])=>[k,strip(x)])):v;
+ for(const mode of ['on',undefined]){const answers:string[]=[];let anthropic='',lunaBodies='';
+  for(const vars of [explain(mode),explain(mode,{MODEL_PROVIDER:''})]){const log=lunaLog();const w=await l.boot(vars,{mocks:{luna:b=>{log.bodies.push(b);return luna(b);}}});const p=await boss(w);
+   for(const [body,scenes] of [[{document:doc},[{text:ir}]],[{image},[{text:seenOnImage},{text:imageIr}]]] as [Record<string,unknown>,Scene[]][]){l.play(scenes);const d=await draw(w,p,body);assert.equal(d.result.error,undefined,JSON.stringify(d.result).slice(0,200));
+    anthropic+=JSON.stringify(l.bodies());answers.push(JSON.stringify(strip(d.result)));for(const i of (d.result.icons??[]) as object[])assert.ok(!('domain' in i),'a document\'s icon reports carry no domain');}
+   lunaBodies+=JSON.stringify(log.bodies);}
+  runs.push({anthropic,luna:lunaBodies,answers});}
+ assert.equal(runs[0].anthropic,runs[1].anthropic,'Anthropic request bodies');assert.equal(runs[0].luna,runs[1].luna,'Luna request bodies');assert.deepEqual(runs[0].answers,runs[1].answers,'answers, latency and balance aside');
+ return `Claude-led and Luna-only, a document and a picture each: ${runs[0].anthropic.length} bytes of Anthropic and ${runs[0].luna.length} of Luna requests, and 4 answers, identical under on and off; no icon report has domain`;});
+same(R21,'browser: off and staff for a non-admin show no Lesson tab (Chromium)','Browser pass (Chromium)',/^EXPLAIN (off|staff, a non-admin)/);
+same(R21,'browser: staff, an admin draws a topic lesson in the Lesson tab and sees the AI-drafted script (Chromium)','Browser pass (Chromium)',/^EXPLAIN staff, an admin/);
+notApplicable(R21,'R21-cs-read, R21-cs-publish-refused, R21-golden','Wait on WS-D (Project v2 and kit shapes) and WS-E (per-id art, the publish rule and the share helper), which are not merged into this branch yet: WS-F part 2.');
+notApplicable(R21,'DEPICT, EXPLAINERS','Neither flag exists in Phase 2 (DEPICT is Phase 6, explainer films later): the Worker reads no DEPICT or EXPLAINERS setting.');
 
 const R22=row('Plan gates');
 check(R22,'credits: Espresso 3 a month with a verified account, none without one',async l=>{const w=await l.boot();const p=await person(w,{account:true,credits:0}),q=await person(w,{credits:0});const [mp,mq]=[(await me(w,p)).body,(await me(w,q)).body];
@@ -566,7 +679,7 @@ same(X,'plans: Affogato with the Sonnet cap exhausted','CLAUDE_ESCALATION_MODEL'
 // The rest of §11, each item against the rows that run it.
 same(X,'switch values: MODEL_PROVIDER luna | claude','MODEL_PROVIDER',/./);same(X,'switch values: CLAUDE_MODEL unset | unknown | claude-opus-5-5','CLAUDE_MODEL',/^(unset|unpriced|unknown|claude-opus)/);
 same(X,'switch values: CLAUDE_ESCALATION_MODEL unset | claude-sonnet-5-5 | claude-opus-5-5 | unknown','CLAUDE_ESCALATION_MODEL',/./);same(X,'switch values: EXTRACTOR legacy | compact','EXTRACTOR, TYPESAFE_API_KEY',/^(legacy|compact)/);same(X,'switch values: CLAUDE_CACHE_TTL 5m | 1h','CLAUDE_CACHE_TTL',/^(1h|5m)/);
-same(X,'inputs: text','MODEL_PROVIDER',/./);same(X,'inputs: image','CLAUDE_VISION',/./);same(X,'inputs: an instant import makes 0 model calls (Chromium)','Browser pass (Chromium)',/^instant imports/);
+same(X,'inputs: text','MODEL_PROVIDER',/./);same(X,'inputs: lesson (EXPLAIN=staff, an admin)','EXPLAIN, DEPICT, EXPLAINERS',/^R21-(staff-admin|on|script):/);same(X,'inputs: image','CLAUDE_VISION',/./);same(X,'inputs: an instant import makes 0 model calls (Chromium)','Browser pass (Chromium)',/^instant imports/);
 same(X,'Claude faults: 400, 429, 500/529, refusal, max_tokens, timeout, invalid IR, client abort mid-stream','Claude fault matrix',/./);
 same(X,'plans: Espresso with the free pool exhausted, and the paid pool while it is saturated','Plan gates',/^pools:/);same(X,'plans: Espresso with the breaker tripped','Plan gates',/^breaker:/);
 same(X,'assertions: Sonnet is never called for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);same(X,'assertions: Luna is called on Claude 429/5xx/refusal/timeout','Claude fault matrix',/^(429|500|529|refusal|timeout)/);

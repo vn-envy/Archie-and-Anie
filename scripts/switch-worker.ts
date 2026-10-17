@@ -4,6 +4,7 @@ import {createHmac,randomBytes} from 'node:crypto';
 import {Miniflare} from 'miniflare';
 import {createWallet,createSession} from '../lib/commerce/ledger.ts';
 import type {anthropicMock} from './anthropic-mock.ts';
+import {LESSON_MARKER} from '../lib/architecture/lesson-prompt.ts';
 
 /** The BUILT Worker (dist/server, with the compatibility date, flags and static assets it ships with) on the local
  *  Workers runtime: workerd through Miniflare, which is what `wrangler dev --local` (npm run cf:local) runs, here with
@@ -49,11 +50,15 @@ export const readme=`# Shop\n\n## Architecture\n\n${doc.split('\n').slice(1).joi
 
 // --- mocks -------------------------------------------------------------------------------------------------------
 export const lunaUsage={input_tokens:3000,input_tokens_details:{cached_tokens:2000},output_tokens:800};
-export type LunaBody={stream?:boolean;input?:{content?:unknown}[];max_output_tokens?:number;[k:string]:unknown};
+export type LunaBody={stream?:boolean;instructions?:string;input?:{content?:unknown}[];max_output_tokens?:number;[k:string]:unknown};
 export const lunaSse=(text:string,usage:object=lunaUsage)=>new Response(`data: ${JSON.stringify({type:'response.output_text.delta',delta:text})}\n\ndata: ${JSON.stringify({type:'response.completed',response:{status:'completed',usage}})}\n\n`,{headers:{'content-type':'text/event-stream'}});
 export const lunaJson=(text:string,usage:object=lunaUsage)=>Response.json({status:'completed',usage,output:[{type:'message',content:[{type:'output_text',text}]}]});
-/** GPT-6 Luna as each path calls it: compact streams IR, the full graph answers JSON, a picture is read into lines. */
-export const luna=(body:LunaBody,{text=ir,graphJson=graph(),seen=seenOnImage,usage=lunaUsage as object}={})=>body.stream?lunaSse(text,usage):Array.isArray(body.input?.[0]?.content)?lunaJson(seen,usage):lunaJson(graphJson,usage);
+/** A lesson draft (WS-F): plain JSON whose instructions start with the LESSON_SYSTEM marker. Luna drafts the vaccine script. */
+export const isLunaDraft=(body:LunaBody)=>!body.stream&&String(body.instructions??'').startsWith(LESSON_MARKER);
+export const lessonDraft=readFileSync('scripts/fixtures/lesson/vaccine.draft.txt','utf8');
+/** GPT-6 Luna as each path calls it: compact streams IR, a lesson is drafted into lines, the full graph answers JSON, a
+ *  picture is read into lines. */
+export const luna=(body:LunaBody,{text=ir,graphJson=graph(),seen=seenOnImage,usage=lunaUsage as object,draft=lessonDraft}={})=>body.stream?lunaSse(text,usage):isLunaDraft(body)?lunaJson(draft,usage):Array.isArray(body.input?.[0]?.content)?lunaJson(seen,usage):lunaJson(graphJson,usage);
 /** Siteverify: "pass:<action>" is solved for that action, "host:<action>" was solved on another site, "hang" never
  *  answers in time, anything else failed. */
 const siteverify=async(request:Request)=>{const {response}=await request.json() as {response:string};const [kind,action]=response.split(':');
