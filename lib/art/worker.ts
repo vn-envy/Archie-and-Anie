@@ -15,7 +15,8 @@ async function fetchOne(id:IconId,assets:Fetcher){
  // A miss is logged and not remembered: the draw then throws ArtMissing, and withArt asks again.
  let status=0;
  try{
-  const r=await assets.fetch(`https://assets.invalid/art/${ART_VERSION}/${id}.json`);status=r.status;
+  // The binding reads only the path. The host is localhost because the dev server's ASSETS (Vite) refuses others.
+  const r=await assets.fetch(`http://localhost/art/${ART_VERSION}/${id}.json`);status=r.status;
   if(r.ok){const art:unknown=await r.json();if(isArt(art)){loaded.set(id,art);return;}}
   else await r.body?.cancel();
  }catch{/* reported below */}
