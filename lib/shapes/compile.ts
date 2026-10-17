@@ -216,16 +216,19 @@ export function compileReport(spec:ShapeSpec):CompileReport{
   const b=kit.bbox(L.shapes.filter(x=>!x.motionOnly));
   return {kit,L,target,passes,plans:last!.plans,staticFit:Math.max(b[2]-b[0],b[3]-b[1])};
  };
- /* fitted outlines (lathes and unions): draw once with their plain polylines, which measure the same extent, to
-    learn the layout scale; then fit them at CURVE_TOL in layout units. Everything else is exact and needs one run. */
+ /* fitted outlines (lathes and unions) are fitted in layout units: the layout scale is the target over the drawing's
+    extent (kit fit()), and drawing them as their plain polylines measures that extent, so a probe draw learns it.
+    A shrink pass only makes the scale smaller, and the tolerance with it. Everything else is exact. */
  const fitted=s.parts.some(p=>p.p==='lathe'||p.p==='union');
- const probe=run(0),tol=CURVE_TOL*0.97/probe.L.scale,r=fitted?run(tol):probe;
+ let probeScale=0;
+ if(fitted){const kit=createKit(),b=kit.bbox(draw(s,kit,primitives(kit),0,dense).shapes);probeScale=(s.size??100)/Math.max(b[2]-b[0],b[3]-b[1]);}
+ const r=run(fitted?CURVE_TOL*0.97/probeScale:0);
  const art={} as IconArt;
  for(const st of ART_STATES){
   const p=r.kit.pal(s.family,st);
   art[st]={clean:'<g>'+r.kit.emit(r.L.shapes,p,false,r.L.scale)+'</g>',animated:'<g>'+r.kit.emit(r.L.shapes,p,true,r.L.scale)+'</g>'};
  }
- return {art,plans:r.plans,scale:r.L.scale,target:r.target,passes:r.passes,staticFit:r.staticFit,span:r.L.span,tol:fitted?CURVE_TOL*0.97*r.L.scale/probe.L.scale:0};
+ return {art,plans:r.plans,scale:r.L.scale,target:r.target,passes:r.passes,staticFit:r.staticFit,span:r.L.span,tol:fitted?CURVE_TOL*0.97*r.L.scale/probeScale:0};
 }
 function compileV1(spec:ShapeSpec):IconArt{return compileReport(spec).art;}
 

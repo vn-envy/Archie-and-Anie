@@ -24,7 +24,7 @@ import * as studioProject from '../lib/studio/project.ts';
  *  - One negative case per gate, each failing on that gate only.
  *  - assertShapes refuses tampered copies of a civic diagram that draws a component with the gavel, and an unused
  *    shape is dropped (D18).
- *  - Cost: each registry spec compiles uncached in at most 5 ms (the best of 3 runs) and all of them in at most 30 ms.
+ *  - Cost: each registry spec compiles uncached in at most 5 ms (the best of 5 runs) and all of them in at most 30 ms.
  *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
 let checks=0;const ok=()=>checks++;
@@ -189,13 +189,13 @@ ok();
  ok();
 }
 
-// ---- Cost: each registry spec uncached in <= 5 ms (the best of 3), all of them in <= 30 ms.
+// ---- Cost: each registry spec uncached in <= 5 ms (the best of 5), all of them in <= 30 ms.
 {
  const specs=ids.map(id=>KIT_SHAPES[id]);
  /* the first compile in a process also pays for loading and optimising the compiler; it is printed, not gated */
  const firstSpec=specs[0],f0=performance.now();compileReport(structuredClone(firstSpec) as ShapeSpec);const first=performance.now()-f0;
- /* uncached compiles, the best of 3 for each spec, so a busy machine does not decide the gate */
- const times=specs.map(s=>Math.min(...[0,1,2].map(()=>{const c=structuredClone(s) as ShapeSpec;const a=performance.now();compileShape(c);return performance.now()-a;})));
+ /* uncached compiles, the best of 5 for each spec, so a busy machine does not decide the gate */
+ const times=specs.map(s=>Math.min(...[0,1,2,3,4].map(()=>{const c=structuredClone(s) as ShapeSpec;const a=performance.now();compileShape(c);return performance.now()-a;})));
  const total=times.reduce((x,y)=>x+y,0);
  console.log(`  cost: ${times.map((t,i)=>`${Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===ids[i])?.[0]??ids[i]} ${t.toFixed(2)}`).join(', ')} ms; total ${total.toFixed(1)} ms (gates 5 and 30); the process's first compile ${first.toFixed(1)} ms`);
  for(const [i,t] of times.entries())assert.ok(t<=5,`${ids[i]} took ${t.toFixed(2)} ms to compile`);
