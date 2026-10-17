@@ -1,7 +1,9 @@
 import type {Architecture,Kind} from './model';
 import {routeEdges} from './routing.ts';
-import {iconShape,packetShape,packetRoles} from './shapes.ts';
-import {catalog,nodeIcon,families} from './icon-catalog.ts';
+import {packetShape,packetRoles} from './shapes.ts';
+import {families} from './icon-catalog.ts';
+import {nodeArt,artMarkup,type NodeArt} from './node-art.ts';
+import {surfaceCopy} from '../studio/copy.ts';
 export const escapeXml=(s:string)=>s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!));
 /** Mono exports repaint every colour as its luminance grey. */
 const grey=(hex:string)=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const shade=Math.round(c[0]*.2126+c[1]*.7152+c[2]*.0722).toString(16).padStart(2,'0');return '#'+shade.repeat(3)};
@@ -9,7 +11,7 @@ const grey=(hex:string)=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
  *  predicate the subtitles and role tooltips below depend on) is defined once, in software.ts, so the renderer, the
  *  IR resolver and honest rendering agree on it. */
 import {isSoftwareDiagram} from './software.ts';
-import {diagramPalette,componentColors,type ComponentPalette} from './palette.ts';
+import {diagramPalette,componentColorsOf,type ComponentPalette} from './palette.ts';
 export type {ComponentPalette} from './palette.ts';
 export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Record<string,ComponentPalette>;animated?:boolean;dark?:boolean;mono?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean;
  /** Espresso downloads carry a small "Made with Archie & Anie" mark in the corner. */
@@ -277,17 +279,23 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const width=maxX-minX,baseHeight=maxY-minY;
  // Advertise only what the image contains. Packets exist solely in the animation, so a static
  // export that lists four packet shapes is describing something the viewer cannot see.
- const shownFamilies=Object.entries(families).filter(([id])=>a.nodes.some(n=>catalog[nodeIcon(n)].family===id));
+ // What each node is drawn with (node-art.ts): its library icon, or one of the diagram's kit shapes.
+ const arts=new Map<string,NodeArt>(a.nodes.map(n=>[n.id,nodeArt(n,a)]));
+ const shownFamilies=Object.entries(families).filter(([id])=>a.nodes.some(n=>arts.get(n.id)!.family===id));
  // A diagram with no software in it (a lesson, a life cycle, a kitchen) gets no software vocabulary: a node that
  // could only be called a generic service loses that subtitle. The role legend's words fit any subject, so it stays.
  const software=isSoftwareDiagram(a);
+ // Honest rendering (D3): a diagram marked subject 'general' describes no software at all. No node carries a
+ // catalogue subtitle or a role in its tooltip, there is no role legend, and the boundary and footer words are
+ // neutral (lib/studio/copy.ts). The mark is data on the diagram; without it every byte above is today's.
+ const general=a.subject==='general',words=surfaceCopy(a.subject);
  const shownPackets=o.animated?Object.entries(packetRoles).filter(([id])=>a.edges.some(e=>e.kind===id)):[];
  const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);
  const familyRows=Math.ceil(shownFamilies.length/legendCols),packetRows=Math.ceil(shownPackets.length/packetCols);
  const height=baseHeight+(o.interactive?0:familyRows*24+(packetRows?packetRows*24+12:0)+33);
  const dark=!!o.dark,palette=o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}` as ComponentPalette,tokens=diagramPalette(dark,palette);
  const bg=tokens.background,fg=tokens.ink,muted=tokens.muted,edge=tokens.accent,top=tokens.surface;
- const nodeColors=(id:string)=>componentColors(nodeIcon(a.nodes.find(n=>n.id===id)!),o.nodePalettes?.[id]||palette);
+ const nodeColors=(id:string)=>componentColorsOf(arts.get(id)!.family,o.nodePalettes?.[id]||palette);
  const packetColors=(id:string)=>{const c=nodeColors(id);return {fill:c.primary,stroke:c.rim}};
  // Safari ignores stroke="context-stroke", so each edge colour gets its own arrowhead. The id names the colour as
  // it is finally painted (mono greys included), so diagrams sharing a page can never borrow a wrong-coloured one.
@@ -303,7 +311,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
   const side=tokens.boundarySide,line=tokens.boundaryLine;
   const tag=tokens.accent;
   parts.push(`<g data-region="${escapeXml(box.id)}" data-depth="${box.depth}">`+
-   `<title>${escapeXml(box.label)} · ${box.depth?'Nested boundary':'Architecture boundary'}</title>`+
+   `<title>${escapeXml(box.label)} · ${box.depth?words.nestedBoundary:words.boundary}</title>`+
    `<rect x="${box.x+6}" y="${box.y+4}" width="${box.w}" height="${box.h}" rx="18" fill="${side}"/>`+
    `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="18" fill="${face}" stroke="${line}" stroke-width="${box.depth?2:2.5}"${box.depth?' stroke-dasharray="8 4"':''}/>`+
    `<path d="M${box.x+1} ${box.y+34}h${box.w-2}" stroke="${line}" stroke-width="1" stroke-opacity=".65"/>`+
@@ -315,20 +323,21 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  a.edges.forEach(e=>{
   const at=labels.get(e.id);if(!at)return;
   parts.push(`<g data-edge-label="${escapeXml(e.id)}" style="--node-accent:${nodeColors(e.target).primary}">${o.transparent?'':`<rect x="${at.x-at.width/2}" y="${at.y-9}" width="${at.width}" height="18" rx="4" fill="${bg}"/>`}<text class="aa-mono" x="${at.x}" y="${at.y+3.5}" text-anchor="middle" font-size="10" fill="${nodeColors(e.target).primary}">${escapeXml(e.label)}</text></g>`);});
- a.nodes.forEach(n=>{const p=points.get(n.id)!,kind=nodeIcon(n),palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColors(kind,palette),role={...catalog[kind],color:colors.primary},generic=!software&&kind==='service';parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" style="--node-accent:${colors.primary}" transform="translate(${p.x} ${p.y})"${o.interactive?` tabindex="0" role="button" aria-label="Component: ${escapeXml(n.label)}"`:''}>${o.interactive?'<rect class="node-hit" x="-108" y="-78" width="216" height="234" rx="18" fill="transparent" stroke="transparent" stroke-width="2"/>':''}<title>${escapeXml(n.description)}${generic?'':` · ${role.label}`}</title>${iconShape(kind,role.color,colors.secondary,iconDark,false,animated,o.speed,iconMono)}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${colors.ink}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text>${generic?'':`<text class="aa-mono" x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="1.2" fill="${role.color}">${(kind==='dataset'?'Dataset':role.label).toUpperCase()}</text>`}</g>`);});
+ a.nodes.forEach(n=>{const p=points.get(n.id)!,art=arts.get(n.id)!,kind=art.key,palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColorsOf(art.family,palette),role={label:art.label,color:colors.primary},generic=general||!software&&kind==='service';parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" style="--node-accent:${colors.primary}" transform="translate(${p.x} ${p.y})"${o.interactive?` tabindex="0" role="button" aria-label="Component: ${escapeXml(n.label)}"`:''}>${o.interactive?'<rect class="node-hit" x="-108" y="-78" width="216" height="234" rx="18" fill="transparent" stroke="transparent" stroke-width="2"/>':''}<title>${escapeXml(n.description)}${generic?'':` · ${escapeXml(role.label)}`}</title>${artMarkup(art,{dark:iconDark,active:false,animated,speed:o.speed,mono:iconMono})}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${colors.ink}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text>${generic?'':`<text class="aa-mono" x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="1.2" fill="${role.color}">${escapeXml((kind==='dataset'?'Dataset':role.label).toUpperCase())}</text>`}</g>`);});
  if(animated){selected.forEach((id,i)=>{
   const path=paths.get(id),e=a.edges.find(e=>e.id===id);if(!path||!e)return;
-  const n=a.nodes.find(n=>n.id===e.target)!,p=points.get(n.id)!,kind=nodeIcon(n),palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColors(kind,palette),accent=colors.primary;
+  const n=a.nodes.find(n=>n.id===e.target)!,p=points.get(n.id)!,art=arts.get(n.id)!,palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColorsOf(art.family,palette),accent=colors.primary;
   const start=(i+.015)/frame,arrival=(i+.48)/frame,lit=(i+.54)/frame,depart=(i+.91)/frame,end=(i+1)/frame;
   const times=`0;${start};${arrival};${depart};${end};1`;
   parts.push(`<g class="aa-packet" data-packet-kind="${e.kind}">${packetShape(e.kind,packetColors(e.target))}<animate attributeName="opacity" values="0;1;1;1;0;0" keyTimes="${times}" dur="${duration}s" repeatCount="indefinite"/><animateMotion dur="${duration}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1;1;1" keyTimes="${times}" calcMode="linear"/></g>`);
   const pulse=`<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;${arrival};${lit};${depart};${end};1" dur="${duration}s" repeatCount="indefinite"/>`;
-  parts.push(`<g class="aa-active" data-active-node="${escapeXml(n.id)}" pointer-events="none" opacity="0" transform="translate(${p.x} ${p.y})">${pulse}${iconShape(kind,accent,colors.secondary,iconDark,true,true,o.speed,iconMono)}</g>`);
+  parts.push(`<g class="aa-active" data-active-node="${escapeXml(n.id)}" pointer-events="none" opacity="0" transform="translate(${p.x} ${p.y})">${pulse}${artMarkup(art,{dark:iconDark,active:true,animated:true,speed:o.speed,mono:iconMono})}</g>`);
   const copy=lines(n.description,34);
   parts.push(`<g class="aa-active aa-callout" data-callout="${escapeXml(n.id)}" opacity="0" transform="translate(${p.x} ${p.y-195})" pointer-events="none">${pulse}<rect x="-126" y="0" width="252" height="116" rx="12" fill="${top}" stroke="${accent}" stroke-opacity=".45"/><path d="M-7 116 0 124 7 116" fill="${top}" stroke="${accent}" stroke-opacity=".45"/><circle cx="-108" cy="21" r="3" fill="${accent}"/><text class="aa-mono" x="-96" y="25" font-size="10" font-weight="500" letter-spacing=".6" fill="${accent}">${String(i+1).padStart(2,'0')} · ${escapeXml(clip(e.label,28))}</text><text x="-108" y="48" font-size="13" font-weight="600" fill="${fg}">${escapeXml(clip(n.label,30))}</text><text x="-108" y="69" font-size="12" fill="${muted}">${copy.map((l,j)=>`<tspan x="-108" dy="${j?16:0}">${escapeXml(l)}</tspan>`).join('')}</text></g>`);
  });}
  const legendY=minY+baseHeight+8;
- if(!o.interactive){parts.push(`<g aria-label="Component and flow legend"><text class="aa-mono" x="${minX+24}" y="${legendY-12}" font-size="10" fill="${muted}" letter-spacing="1.4">COMPONENT ROLES</text>`);
+ // The legend's room stays reserved, so a general diagram keeps the frame (and the badge's corner) it would have had.
+ if(!o.interactive&&!general){parts.push(`<g aria-label="Component and flow legend"><text class="aa-mono" x="${minX+24}" y="${legendY-12}" font-size="10" fill="${muted}" letter-spacing="1.4">COMPONENT ROLES</text>`);
  shownFamilies.forEach(([kind,role],i)=>{const x=minX+24+(i%legendCols)*235,y=legendY+Math.floor(i/legendCols)*24;parts.push(`<circle cx="${x+4}" cy="${y}" r="4" fill="${tokens.mono?tokens.ink:palette.endsWith('dark')?role.dark:role.color}"/><text x="${x+16}" y="${y+4}" font-size="12" fill="${fg}">${escapeXml(role.label)}</text>`);});
  const packetY=legendY+familyRows*24+12;
  shownPackets.forEach(([kind,role],i)=>{const x=minX+24+(i%packetCols)*(width-48)/packetCols,y=packetY+Math.floor(i/packetCols)*24;parts.push(`<g transform="translate(${x+6} ${y})">${packetShape(kind as keyof typeof packetRoles,{fill:tokens.mono?tokens.ink:role.color,stroke:tokens.packetRim})}</g><text x="${x+20}" y="${y+4}" font-size="10" fill="${muted}">${escapeXml(role.label)}</text>`);});parts.push('</g>');}
@@ -339,5 +348,5 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
 }
 export function renderHtml(a:Architecture,o:RenderOptions={}){
  const svg=renderSvg(a,{...o,animated:true,interactive:false}),colors=diagramPalette(!!o.dark,o.componentPalette||`${o.mono?'mono-':''}${o.dark?'dark':'light'}` as ComponentPalette);
- return `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeXml(a.title)}</title><style>html,body{margin:0;background:${colors.background};font-family:Arial,sans-serif;color:${colors.ink}}main{max-width:1400px;margin:auto}svg{display:block;width:100%;height:auto}footer{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;gap:16px;font-size:14px}button{font:inherit;color:inherit;background:transparent;border:1px solid ${colors.muted};border-radius:7px;padding:8px 16px;cursor:pointer}@media(prefers-reduced-motion:reduce){.aa-packet{display:none}}</style></head><body><main>${svg}<footer><span>${escapeXml(a.title)} · ${escapeXml(a.flows.find(f=>f.id===o.flowId)?.label||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0]?.label||'Architecture overview')}</span><button id="play" aria-pressed="false">Pause animation</button></footer></main><script>const svg=document.querySelector('svg'),b=document.getElementById('play');let visible=true;const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let paused=motionPreference.matches;motionPreference.addEventListener('change',()=>{if(motionPreference.matches)paused=true;sync()});function sync(){const stop=paused||document.hidden||!visible;stop?svg.pauseAnimations():svg.unpauseAnimations();b.textContent=paused?'Play animation':'Pause animation';b.setAttribute('aria-pressed',String(paused))}b.onclick=()=>{paused=!paused;sync()};document.addEventListener('visibilitychange',sync);new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()}).observe(svg);sync();</script></body></html>`;
+ return `<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeXml(a.title)}</title><style>html,body{margin:0;background:${colors.background};font-family:Arial,sans-serif;color:${colors.ink}}main{max-width:1400px;margin:auto}svg{display:block;width:100%;height:auto}footer{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;gap:16px;font-size:14px}button{font:inherit;color:inherit;background:transparent;border:1px solid ${colors.muted};border-radius:7px;padding:8px 16px;cursor:pointer}@media(prefers-reduced-motion:reduce){.aa-packet{display:none}}</style></head><body><main>${svg}<footer><span>${escapeXml(a.title)} · ${escapeXml(a.flows.find(f=>f.id===o.flowId)?.label||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0]?.label||surfaceCopy(a.subject).footerFallback)}</span><button id="play" aria-pressed="false">Pause animation</button></footer></main><script>const svg=document.querySelector('svg'),b=document.getElementById('play');let visible=true;const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');let paused=motionPreference.matches;motionPreference.addEventListener('change',()=>{if(motionPreference.matches)paused=true;sync()});function sync(){const stop=paused||document.hidden||!visible;stop?svg.pauseAnimations():svg.unpauseAnimations();b.textContent=paused?'Play animation':'Pause animation';b.setAttribute('aria-pressed',String(paused))}b.onclick=()=>{paused=!paused;sync()};document.addEventListener('visibilitychange',sync);new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync()}).observe(svg);sync();</script></body></html>`;
 }

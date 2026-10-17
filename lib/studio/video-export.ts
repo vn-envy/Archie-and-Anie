@@ -3,6 +3,7 @@ import type {Project} from './project';
 import type {ComponentPalette} from '../architecture/render';
 import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
+import {surfaceCopy} from './copy';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
 import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
@@ -44,7 +45,7 @@ function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lin
 /** Renders frame i of a project deterministically: the player clock is set to i/fps, never read from wall time. */
 async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fps:number){
  const dark=o.dark??input.dark,p:Project={...input,dark,componentPalette:theme(input.componentPalette,dark),nodePalettes:Object.fromEntries(Object.entries(input.nodePalettes).map(([k,v])=>[k,theme(v,dark)]))};
- const a=p.architecture,colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
+ const a=p.architecture,words=surfaceCopy(a.subject),colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
  // Offscreen but laid out: the player frames its camera from the host's box and reads edge geometry from the live SVG.
  host.style.cssText=`position:fixed;left:-${D.w+4000}px;top:0;width:${D.w}px;height:${D.h}px;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict`;
  host.setAttribute('aria-hidden','true');host.innerHTML=renderSvg(a,{dark,componentPalette:p.componentPalette,nodePalettes:p.nodePalettes,positions:p.positions,flowId:p.flowId,speed:1,animated:false,interactive:true});
@@ -109,7 +110,7 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   if(kind==='title'||o.badge===false){
    const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2);
    const label=Math.round(T.hero*.24),block=label*2.2+hero.length*T.hero*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(H-block)/2+label;
-   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText('ARCHITECTURE, ANIMATED',W/2,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
+   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText(words.videoKicker,W/2,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
    ctx.font=`700 ${T.hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*1.1;});
    ctx.font=`400 ${Math.round(T.hero*.36)}px ${FONT}`;ctx.fillStyle=BRAND.muted;y+=T.hero*.2;summary.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*.36*1.45;});
    if(o.badge!==false)brand(ctx,W/2,H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
@@ -118,7 +119,7 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
    if(logo){ctx.drawImage(logo,W/2-ls*logo.width/logo.height/2,y,ls*logo.width/logo.height,ls);}y+=ls+hero*1.1;
    ctx.font=`700 ${hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;ctx.fillText('Archie & Anie',W/2,y);y+=hero*.95;
    ctx.font=`500 ${Math.round(hero*.42)}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.fillText(link.replace(/^https?:\/\//,''),W/2,y);y+=hero*.8;
-   ctx.font=`400 ${Math.round(hero*.32)}px ${FONT}`;ctx.fillStyle=BRAND.muted;ctx.fillText('Animate your own architecture',W/2,y);
+   ctx.font=`400 ${Math.round(hero*.32)}px ${FONT}`;ctx.fillStyle=BRAND.muted;ctx.fillText(words.videoEndLine,W/2,y);
   }
  }
  let painted='';

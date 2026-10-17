@@ -1,4 +1,4 @@
-import {iconColors,type IconId} from './icon-catalog';
+import {catalog,families,type Family,type IconId} from './icon-catalog';
 export type ComponentPalette='light'|'dark'|'mono-light'|'mono-dark';
 export function diagramPalette(dark=false,palette:ComponentPalette=dark?'dark':'light'){
  const mono=palette.startsWith('mono'),lightInk=palette.endsWith('dark');
@@ -12,7 +12,13 @@ export function diagramPalette(dark=false,palette:ComponentPalette=dark?'dark':'
   boundaryLine:mono?(lightInk?'#acb3bf':'#727985'):(dark?'#ad96ed':'#8064bd'),
   packetRim:lightInk?'#1d2129':'#ffffff'};
 }
+/** One component's colours from its catalogue family: the primary tint, the secondary one (a library icon may
+ *  name a second family; a kit shape has one), the label ink and the packet rim. Mono palettes paint in ink. */
+export function componentColorsOf(family:Family,palette:ComponentPalette,secondary:Family=family){
+ const tokens=diagramPalette(palette.endsWith('dark'),palette),tint=palette.endsWith('dark')?'dark':'color';
+ return {primary:tokens.mono?tokens.ink:families[family][tint],secondary:tokens.mono?tokens.muted:families[secondary][tint],ink:tokens.ink,rim:tokens.packetRim};
+}
+/** A library icon's colours: componentColorsOf with the icon's own two families (icon-catalog iconColors). */
 export function componentColors(icon:IconId,palette:ComponentPalette){
- const tokens=diagramPalette(palette.endsWith('dark'),palette),family=iconColors(icon,palette.endsWith('dark'));
- return {primary:tokens.mono?tokens.ink:family.primary,secondary:tokens.mono?tokens.muted:family.secondary,ink:tokens.ink,rim:tokens.packetRim};
+ const entry=catalog[icon];return componentColorsOf(entry.family,palette,entry.secondary);
 }
