@@ -34,6 +34,9 @@ import {ART_VERSION} from '../lib/art/version';
  *        publish v3-01-plant-ai-quality, then project.json, the README image and a redraw of /s and of /e for a new
  *        origin, each in a new isolate over the same D1 and R2. Every isolate logs no art_missing_retry and no
  *        art_fetch_failed, and fetches from ASSETS exactly the art files its draw needs, each once, at most 30.
+ *    (j) Kit shapes (D17): the registry's drawn art (lib/architecture/kit-art.json) is reported on its own, with every
+ *        chunk that holds it and its bytes there; the scans in (b) and (e) know library art only, so these bytes are
+ *        counted as code in (e). Gated: no chunk holds it twice, and no runtime chunk holds the shape compiler.
  *  Run: node --import tsx scripts/check-startup.ts [--measure] [--skip-cold] [--out <file>] */
 // es-module-lexer is not a dependency of this project. It is loaded from @vitejs/plugin-rsc, a direct dependency that
 // declares it, so this check does not rest on npm hoisting it to the top of node_modules.
@@ -70,6 +73,26 @@ const MARKER=`${artIds[0]}:JSON.parse(`;
 const slices=new Map<string,string>();
 for(const id of artIds)for(const s of Object.values(artwork[id]))for(const m of s.clean.matchAll(/\bd="([^"\\]{64})/g))slices.set(m[1],id);
 const SLICE=/d=\\*"([^"\\]{64})/g;
+// The kit shapes' drawn art, found the same way: 64-character openings of its long paths that no library icon has.
+const KIT_FILE='lib/architecture/kit-art.json',kitText=readFileSync(KIT_FILE,'utf8');
+const kitArtwork=(JSON.parse(kitText) as {art:Record<string,Record<string,{clean:string;animated:string}>>}).art,kitIds=Object.keys(kitArtwork);
+const kitSlices=new Map<string,string>();
+for(const id of kitIds)for(const s of Object.values(kitArtwork[id]))for(const x of [s.clean,s.animated])for(const m of x.matchAll(/\bd="([^"\\]{64})/g))if(!slices.has(m[1]))kitSlices.set(m[1],id);
+/** One slice per id (the first of its light still) and how often kit-art.json itself holds it: a chunk holding it k
+ *  times as often holds k copies. */
+const count=(text:string,x:string)=>text.split(x).length-1;
+const kitFirst=kitIds.map(id=>[...kitArtwork[id].light.clean.matchAll(/\bd="([^"\\]{64})/g)].map(m=>m[1]).find(x=>kitSlices.has(x))).filter((x):x is string=>!!x).map(x=>({x,once:count(kitText,x)}));
+/** Strings only the shape compiler (lib/shapes/compile.ts) holds: none of them may reach a runtime chunk. */
+const COMPILER=['has no compiler.','A cylinder runs along u, v or w.'];
+type KitChunk={file:string;ids:number;copies:number;compiler:boolean};
+function kitScan(root:string,files:string[]):KitChunk[]{
+ return files.flatMap(file=>{
+  const text=readFileSync(path.join(root,file),'utf8'),ids=new Set<string>();
+  for(const m of text.matchAll(SLICE)){const id=kitSlices.get(m[1]);if(id)ids.add(id);}
+  const copies=Math.max(0,...kitFirst.map(k=>count(text,k.x)/k.once)),compiler=COMPILER.some(c=>text.includes(c));
+  return ids.size||compiler?[{file:`${root.replace(/^dist\//,'')}/${file.replace(/-[\w-]{8}\.js$/,'-*.js')}`,ids:ids.size,copies,compiler}]:[];
+ });
+}
 type Span={start:number;end:number;icons:number};
 /** The end of the string or template literal that opens at `i` (art holds no `${`, so a template is plain text). */
 function skipString(text:string,i:number,file:string){
@@ -312,6 +335,7 @@ async function measure(){
   heapSRouteMb:SKIP_COLD||!sRoute?null:heap(sRoute),
   perIdArt:perIdArt(),
   shares:await sharePaths(rsc.some(c=>c.artRaw>0)),
+  kit:{ids:kitIds.length,raw:Buffer.byteLength(kitText),gzip:gz(kitText),chunks:[...kitScan(SERVER,walk(SERVER)),...kitScan(CLIENT,clientFiles)]},
   chunks:{server:server.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip})),client:client.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip}))},
  };
  return out;
@@ -360,7 +384,12 @@ gate('h per-id art',a.version===a.expectedVersion&&a.versions.length===1&&a.vers
  `ART_VERSION ${a.version??'missing'} (art hash ${a.expectedVersion}); dist/client/art holds [${a.versions.join(', ')}]; ${a.files} files, ${a.extra} extra, ${a.wrong} missing or different of ${artIds.length}`);
 // (i)
 gate('i share paths',m.shares.ok,m.shares.detail);
+// (j)
+const kit=m.kit,kitHeld=kit.chunks.filter(c=>c.ids>0),kitOdd=kitHeld.filter(c=>c.copies>1),kitCompiler=kit.chunks.filter(c=>c.compiler);
+console.log(`j kit art: ${KIT_FILE} (${kit.ids} ids, ${kib(kit.raw)} raw, ${kib(kit.gzip)} gzip) in ${kitHeld.length} chunk(s): ${kitHeld.map(c=>`${c.file} (${c.ids} ids)`).join(', ')||'none'}; reported, and counted as code in (e), not as art`);
+gate('j kit art once per chunk',!kitOdd.length,kitOdd.length?`more than one copy in ${kitOdd.map(c=>`${c.file} (${c.copies})`).join(', ')}`:`${kitHeld.length} chunk(s), one copy each`);
+gate('j no shape compiler',!kitCompiler.length,kitCompiler.length?`the compiler is in ${kitCompiler.map(c=>c.file).join(', ')}`:`no chunk in dist/server or dist/client holds lib/shapes/compile.ts`);
 for(const r of rows)console.log(`${r.ok?'pass':'FAIL'}  ${r.gate.padEnd(28)} ${r.detail}`);
 const failed=rows.filter(r=>!r.ok);
 if(failed.length){console.log(`FAIL: ${failed.length} of ${rows.length} startup and bundle gates (baseline ${b.base}).`);process.exit(1);}
-console.log(`PASS: ${rows.length} startup and bundle gates against the baseline at ${b.base}: startup ${m.startupMs.median} ms, art in dist/server ${mb(m.server.artRaw)} (was ${mb(b.server.artRaw)}), none in the RSC output, per-id art complete.`);
+console.log(`PASS: ${rows.length} startup and bundle gates against the baseline at ${b.base}: startup ${m.startupMs.median} ms, art in dist/server ${mb(m.server.artRaw)} (was ${mb(b.server.artRaw)}), no library art in the RSC output, per-id art complete; kit art ${kib(kit.gzip)} gzip in ${kitHeld.length} chunk(s), no shape compiler.`);
