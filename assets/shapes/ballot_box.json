@@ -1,0 +1,13 @@
+{
+ "kit": 1,
+ "label": "Ballot box",
+ "family": "amber",
+ "accents": {"go": "pass"},
+ "parts": [
+  {"p": "box", "id": "body", "at": [-15, -15, -14], "size": [30, 30, 26]},
+  {"p": "glyph", "on": "body", "face": "left", "glyph": "check", "size": 16, "tone": "go"},
+  {"p": "plate", "on": "body", "at": [0, 0, 12], "plane": "uv", "profile": {"shape": "rect", "w": 4, "h": 20}, "t": 2, "tone": "mark", "role": "mark"},
+  {"p": "plate", "id": "ballot", "at": [-1, 0, 21], "plane": "vw", "profile": {"shape": "rect", "w": 14, "h": 16}, "t": 2, "tone": "card"}
+ ],
+ "motion": {"part": "ballot", "verb": "drop_in", "amount": 10}
+}

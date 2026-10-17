@@ -1,5 +1,165 @@
 {
- "names": {},
- "specs": {},
+ "names": {
+  "ballot_box": "cs_6998318ddd11",
+  "gavel": "cs_da0bcad3d85d"
+ },
+ "specs": {
+  "cs_6998318ddd11": {
+   "kit": 1,
+   "label": "Ballot box",
+   "family": "amber",
+   "accents": {
+    "go": "pass"
+   },
+   "parts": [
+    {
+     "p": "box",
+     "id": "body",
+     "at": [
+      -15,
+      -15,
+      -14
+     ],
+     "size": [
+      30,
+      30,
+      26
+     ]
+    },
+    {
+     "p": "glyph",
+     "on": "body",
+     "face": "left",
+     "glyph": "check",
+     "size": 16,
+     "tone": "go"
+    },
+    {
+     "p": "plate",
+     "on": "body",
+     "at": [
+      0,
+      0,
+      12
+     ],
+     "plane": "uv",
+     "profile": {
+      "shape": "rect",
+      "w": 4,
+      "h": 20
+     },
+     "t": 2,
+     "tone": "mark",
+     "role": "mark"
+    },
+    {
+     "p": "plate",
+     "id": "ballot",
+     "at": [
+      -1,
+      0,
+      21
+     ],
+     "plane": "vw",
+     "profile": {
+      "shape": "rect",
+      "w": 14,
+      "h": 16
+     },
+     "t": 2,
+     "tone": "card"
+    }
+   ],
+   "motion": {
+    "part": "ballot",
+    "verb": "drop_in",
+    "amount": 10
+   }
+  },
+  "cs_da0bcad3d85d": {
+   "kit": 1,
+   "label": "Gavel",
+   "family": "blue",
+   "parts": [
+    {
+     "p": "cyl",
+     "id": "block",
+     "from": [
+      0,
+      0,
+      -14
+     ],
+     "to": [
+      0,
+      0,
+      -8
+     ],
+     "r": 14
+    },
+    {
+     "p": "cyl",
+     "id": "head",
+     "from": [
+      0,
+      -11,
+      4
+     ],
+     "to": [
+      0,
+      11,
+      4
+     ],
+     "r": 5.5,
+     "tone": "mark"
+    },
+    {
+     "p": "ring",
+     "on": "head",
+     "at": [
+      0,
+      -6.5,
+      4
+     ],
+     "axis": "v",
+     "r": 6,
+     "tone": "white",
+     "role": "mark"
+    },
+    {
+     "p": "ring",
+     "on": "head",
+     "at": [
+      0,
+      6.5,
+      4
+     ],
+     "axis": "v",
+     "r": 6,
+     "tone": "white",
+     "role": "mark"
+    },
+    {
+     "p": "cyl",
+     "id": "handle",
+     "on": "head",
+     "from": [
+      5.5,
+      0,
+      4
+     ],
+     "to": [
+      30,
+      0,
+      4
+     ],
+     "r": 3
+    }
+   ],
+   "motion": {
+    "part": "head",
+    "verb": "lift"
+   }
+  }
+ },
  "retired": []
 }

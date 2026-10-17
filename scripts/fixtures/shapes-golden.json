@@ -1,0 +1,57 @@
+{
+ "$comment": "sha256 of every kit-shape registry id × art state × clean/animated (scripts/build-shapes.ts). An id here keeps these bytes for good: changing a shape adds a new id (assets/shapes/retired/README.md).",
+ "ids": {
+  "cs_6998318ddd11": {
+   "light": {
+    "clean": "77a78a1f6bfb932dc0292e1799a7f029e64dcd8e305b995fca659100a63bcf0d",
+    "animated": "a1a40e302c026b2330afc07346f1a1e3134cfc896333b3595f6a7b44ee305ebf"
+   },
+   "dark": {
+    "clean": "0e00c535e5a7bcdb34f6ba195282d1eed6c824c7c1ccfc63903a726f4dbe719f",
+    "animated": "40ceb1aaa68e093cde1fb8f9eb61bd73be554b59a3ad9f7ca549574e30dea9b4"
+   },
+   "light-active": {
+    "clean": "11bbc0791e1fabb93066a8385ce6929a12d326b1cf9ec584de628972a8496a14",
+    "animated": "7e044dfb33b95102a2c0e7ecaa2f39b80c79af50658dbec7170174ea72371afa"
+   },
+   "dark-active": {
+    "clean": "4e1db5aaca6c6d65be9376406117afd9b811bbd6fcd3ca01cd4d2155b89f7be8",
+    "animated": "0fedf77caf03732483972eceeaef0a8e4ba35b2d102ebfe1694b1ccd29627e01"
+   },
+   "mono-light": {
+    "clean": "6fed31be610af0d2f182f86c8ceef387f90fcc242928f0cc3434a0f6409a6b72",
+    "animated": "b1605e8ff8ccea10e6d5f2c34c1317d7405ccfe1a33d2da0dbd3c0cdca265d7c"
+   },
+   "mono-dark": {
+    "clean": "3c287a7638bfeab52eff2d298683daf390493961ac93dd58e8244bc38096da2e",
+    "animated": "f2e54963b58c648d003358b84c8399a88fae61e35ce43f85d31c37799874b0f2"
+   }
+  },
+  "cs_da0bcad3d85d": {
+   "light": {
+    "clean": "7859ffd22d6b7592ab0829906d4989a5e24b4c9df2ca2cf70ed52cd28b0b39a5",
+    "animated": "7310131e1932f32de95f0d072e686328b98fb595d79812d248add2968626760a"
+   },
+   "dark": {
+    "clean": "16e9c4a9e61b30d839b7076e3ff073154bcf0842f67bc471df5cffbd60abfe5f",
+    "animated": "d40017857f705e599c1edaf9de756de8dee6a28df5906825c72d6883b413106f"
+   },
+   "light-active": {
+    "clean": "b8848cc535f7c22687a54b9be7797b3cea17957db4efe5caac83b0dd25ea3fb8",
+    "animated": "5f1214c403d9a3549f37869f962c3959720ce2eac8003ac48a575128971ef378"
+   },
+   "dark-active": {
+    "clean": "25a38801978bc91193936537dc830314fa4d3784b4dc4c8e963c9334bf4edb52",
+    "animated": "ddd6a773a782f2d353d64875d959f34e05a7530b98f942836a952ecd5ebb3aac"
+   },
+   "mono-light": {
+    "clean": "df39148211af2e719330e4539ca3edd21fc0e9c4adf1d67193be0ae25fc72f2b",
+    "animated": "28c707aec650497a8d6f16a5182174d3c9bcdffdebb246f3640c5c1e0cadb838"
+   },
+   "mono-dark": {
+    "clean": "195dcc3b9e219105e3fb09587cab69f0052ee96cf83cdeb695b5931355d44e5d",
+    "animated": "9c5760f031aca2b2e64624b2779675ad864bf1d9d41f48fa27064c3bd58d27fa"
+   }
+  }
+ }
+}
