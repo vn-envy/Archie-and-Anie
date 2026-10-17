@@ -1,7 +1,11 @@
 # Design changes
 
-Edited folders: `icons/clean/{light,dark,light-active,dark-active}` (stills) and
-`icons/animated/{...}` (same geometry + SMIL motion). All 94 components, 752 files.
+This is the changelog of the September generator, kept as it was written. Its paths are the supplied archive's:
+`icons/clean/…` and `icons/animated/…` are `clean/` and `animated/` here, and `tools/` is `source/`. The library has
+since grown to 385 icons in six states (`light`, `dark`, `light-active`, `dark-active`, `mono-light`, `mono-dark`),
+and 193 of them have generator source (README.md, "Source"). The first round below edited
+`icons/clean/{light,dark,light-active,dark-active}` (stills) and `icons/animated/{...}` (same geometry + SMIL
+motion): 94 components, 752 files.
 
 ## Clean pass (this round)
 
