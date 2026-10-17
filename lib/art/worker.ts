@@ -7,7 +7,7 @@ import {ART_VERSION} from './version.ts';
  *  (scripts/build-art.mjs). The loaded icons stay for the life of the isolate (never evicted; all 385 are about
  *  13 MB) and answer first in the art chain. Without an ASSETS binding (Node, tests, the esbuild harnesses) nothing
  *  happens and the bundled art answers as before. */
-const loaded=new Map<IconId,IconArt>(),pending=new Map<IconId,Promise<void>>();
+const loaded=new Map<IconId,IconArt>();
 let joined=false;
 const ID=/^[a-z0-9_]{1,60}$/;
 const isArt=(v:unknown):v is IconArt=>!!v&&typeof v==='object'&&ART_STATES.every(s=>{const e=(v as Record<string,{clean?:unknown;animated?:unknown}>)[s];return !!e&&typeof e.clean==='string'&&typeof e.animated==='string';});
@@ -22,15 +22,13 @@ async function fetchOne(id:IconId,assets:Fetcher){
  console.log(JSON.stringify({event:'art_fetch_failed',id,status}));
 }
 /** Loads, in parallel, every id in `ids` that this isolate does not hold yet (at most 30 per share). The first call
- *  with a binding puts the loaded map first in the chain. */
+ *  with a binding puts the loaded map first in the chain. Each request fetches what it lacks itself: a fetch still
+ *  running for another request is not waited on, because a Worker may not wait on another request's I/O. Two draws
+ *  that start together may fetch the same file twice; the loaded art is plain data and is shared. */
 export async function loadArtFromAssets(ids:IconId[],assets:Fetcher|undefined):Promise<void>{
  if(!assets)return;
  if(!joined){addArtSource(mapSource(loaded),'first');joined=true;}
- await Promise.all([...new Set(ids)].filter(id=>ID.test(id)&&!loaded.has(id)).map(id=>{
-  let p=pending.get(id);
-  if(!p){p=fetchOne(id,assets).finally(()=>pending.delete(id));pending.set(id,p);}
-  return p;
- }));
+ await Promise.all([...new Set(ids)].filter(id=>ID.test(id)&&!loaded.has(id)).map(id=>fetchOne(id,assets)));
 }
 /** Loads `ids`, then draws. A draw that still meets an icon with no art (ArtMissing) has that icon loaded and is drawn
  *  again, at most twice; each retry is logged. */

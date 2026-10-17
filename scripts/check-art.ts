@@ -54,7 +54,8 @@ try{
  await loadArtFromAssets(['ab_test','accelerator'],a);
  assert.equal(calls.length,2,'loaded icons are kept for the isolate');
  await Promise.all([loadArtFromAssets(['cloud'],a),loadArtFromAssets(['cloud','cloud'],a)]);
- assert.equal(calls.length,3,'two draws asking for the same icon at once share one fetch');
+ assert.equal(calls.length,4,'two draws at once each fetch what they lack (no I/O is shared across requests), once per id');
+ assert.deepEqual(artFor('cloud'),artwork.cloud);
  ok();
  // The loaded map answers first: a source added behind it is not asked for an icon it holds.
  const behind={get:(id:IconId)=>id==='ab_test'||(id as string)==='zz_behind'?{...artwork.accelerator,light:{clean:'<g data-behind/>',animated:''}}:undefined};
@@ -102,4 +103,4 @@ assert.equal(await customHook.call(context('ssr'),'../art/default.ts',importer,{
 assert.equal(readFileSync('lib/art/none.ts','utf8').replace(/\/\*\*[\s\S]*?\*\/\s*/,'').trim(),'export {};','none.ts carries nothing');
 ok();
 
-console.log(`PASS: ${checks} per-id art checks (ART_VERSION ${ART_VERSION} = the art's sha256; ${files}; the loader fetches each icon once and only with a binding, answers first in the chain, retries a missing icon at most twice; the build plugin swaps the art out of rsc only).`);
+console.log(`PASS: ${checks} per-id art checks (ART_VERSION ${ART_VERSION} = the art's sha256; ${files}; the loader fetches each missing icon once per draw and only with a binding, answers first in the chain, retries a missing icon at most twice; the build plugin swaps the art out of rsc only).`);
