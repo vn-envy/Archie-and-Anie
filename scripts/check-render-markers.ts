@@ -53,4 +53,16 @@ for(const o of [{},{animated:true},{interactive:true},{mono:true,badge:true}])fo
  assert.equal([...renderSvg(a,o).matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]).join(),[...g.matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]).join(),`${name}: the same icons`);
 }
 ok();
-console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 7 looks: explicit arrowhead colours, one marker per painted colour, mono ids; no SERVICE subtitles on a lesson, which keeps its colour key; a general subject has no subtitles, roles or legend).`);
+// A kit shape (cs-civic.v2: its court is drawn with the registry gavel) is a component like any other: its arrowheads
+// name their colours, its group carries its cs_ id and the gavel's art, and the general subject still holds.
+{
+ const civic=(JSON.parse(readFileSync('scripts/fixtures/projects/cs-civic.v2.archie.json','utf8')) as {architecture:Architecture}).architecture,gavel=civic.shapes?.['cs_da0bcad3d85d'];
+ assert(gavel&&civic.subject==='general','the fixture holds the gavel and is marked general');
+ for(const o of [{},{animated:true},{interactive:true},{mono:true,badge:true},{dark:true,componentPalette:'dark' as const}]){
+  const g=renderSvg(civic,o),groups=nodeGroups(g),court=groups.find(x=>x.includes('data-node="court"'))!;arrows(g,'cs-civic',civic.edges.length);
+  assert(court.includes('data-icon="cs_da0bcad3d85d"')&&!court.includes('class="aa-mono"'),`cs-civic ${JSON.stringify(o)}: the court is the gavel, with no subtitle`);
+  assert(!g.includes('COMPONENT ROLES'),`cs-civic ${JSON.stringify(o)}: no legend`);
+ }
+}
+ok();
+console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 7 looks: explicit arrowhead colours, one marker per painted colour, mono ids; no SERVICE subtitles on a lesson, which keeps its colour key; a general subject has no subtitles, roles or legend; a kit shape draws like any component).`);

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {project,parseProject,placeNode,removeItem,cleanGraph,pngSize,insertComponent,withV2,type Project} from '../lib/studio/project.ts';
+import {project,parseProject,placeNode,removeItem,cleanGraph,pngSize,insertComponent,withV2} from '../lib/studio/project.ts';
 import {publicProject} from '../lib/studio/presentation.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
-import type {CsId,ShapeSpec} from '../lib/shapes/types.ts';
+import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 import {renderSvg,renderHtml,layout} from '../lib/architecture/render.ts';
 import {sample} from '../lib/architecture/sample.ts';
 import {playerConfig} from '../lib/studio/story-player.ts';
@@ -49,16 +49,29 @@ tamper2(v=>v.version=3);tamper2(v=>v.architecture.subject='software');tamper2(v=
 tamper2(v=>v.architecture.nodes[0].shape='cs_aaaaaaaaaaaa');tamper2(v=>{v.architecture.nodes[0].shape='cs_aaaaaaaaaaaa';v.architecture.shapes={cs_aaaaaaaaaaaa:{kit:1,label:'Fake',family:'amber',parts:[]}};});
 tamper2(v=>v.architecture.shapes={gavel:{}});tamper2(v=>v.architecture.nodes[0].html='<script/>');
 {const v:Json=structuredClone(v2p);v.architecture.shapes={cs_aaaaaaaaaaaa:{kit:1}};const opened=parseProject(JSON.stringify(v));assert(!('shapes' in opened.architecture),'an unused kit shape is dropped on open');assert.deepEqual(opened,parseProject(JSON.stringify(v2p)));}
-// Deletion (D18): the edits that remove a shaped component never leave its spec behind. The registry holds no
-// shapes until WS-C's p2-C1, so these run on the in-memory project; check-explain-render reopens them over a
-// temporary registry, and part 2 over the real one.
-const X='cs_aaaaaaaaaaaa' as CsId,Y='cs_bbbbbbbbbbbb' as CsId,spec={kit:1,label:'Gavel',family:'amber',parts:[]} as ShapeSpec;
-const shaped:Project=withV2({...v2p,architecture:{...v2p.architecture,nodes:v2p.architecture.nodes.map((n,i)=>i===1?{...n,shape:X}:n),shapes:{[X]:spec,[Y]:spec}}});
-assert.deepEqual(Object.keys(cleanGraph(shaped.architecture).shapes!),[X],'cleanGraph drops a spec nothing uses');
-const deleted=removeItem(shaped,'node',shaped.architecture.nodes[1].id);
+// Kit shapes over the real registry, on a copy of scripts/fixtures/projects/cs-civic.v2.archie.json (its court is drawn
+// with the gavel): the D17 tamper cases, and the edits that remove a shaped component never leave its spec behind (D18).
+const civicText=readFileSync('scripts/fixtures/projects/cs-civic.v2.archie.json','utf8'),civic=parseProject(civicText);
+const GAVEL=KIT_SHAPE_NAMES.gavel,BALLOT=KIT_SHAPE_NAMES.ballot_box,court=civic.architecture.nodes.find(n=>n.shape===GAVEL)!;
+assert.equal(civic.version,2);assert.deepEqual(Object.keys(civic.architecture.shapes!),[GAVEL]);
+assert.equal(JSON.stringify(parseProject(JSON.stringify(civic,null,2)),null,2)+'\n',civicText,'cs-civic saves and reopens byte for byte');
+assert(renderSvg(civic.architecture).includes(`data-icon="${GAVEL}"`),'the court is drawn with the gavel');
+const tamper3=(fn:(v:Json)=>void,why:RegExp)=>{const v:Json=structuredClone(civic);fn(v);assert.throws(()=>parseProject(JSON.stringify(v)),why);};
+tamper3(v=>{v.architecture.nodes[3].shape='cs_000000000000';v.architecture.shapes={cs_000000000000:v.architecture.shapes[GAVEL]};},/not in the kit/);
+tamper3(v=>{const part=v.architecture.shapes[GAVEL].parts[0],k=Object.keys(part).find(k=>typeof part[k]==='number')!;part[k]+=0.5;},/differs/);
+tamper3(v=>{v.architecture.nodes[3].shape=BALLOT;},/does not include/);
+tamper3(v=>{for(let i=0;i<=12;i++){const k=`cs_${i.toString(16).padStart(12,'0')}`;v.architecture.shapes[k]=v.architecture.shapes[GAVEL];v.architecture.nodes.push({...v.architecture.nodes[3],id:`judge-${i}`,shape:k});}},/at most 12/);
+{const v:Json=structuredClone(civic);v.architecture.shapes[BALLOT]=structuredClone(KIT_SHAPES[BALLOT]);const opened=parseProject(JSON.stringify(v));assert.deepEqual(Object.keys(opened.architecture.shapes!),[GAVEL],'an unused registry shape is dropped on open');assert.deepEqual(opened,civic);}
+assert.deepEqual(Object.keys(cleanGraph({...civic.architecture,shapes:{...civic.architecture.shapes,[BALLOT]:KIT_SHAPES[BALLOT]}}).shapes!),[GAVEL],'cleanGraph drops a spec nothing uses');
+// Delete the cs_ node, then reopen: no shapes key, still version 2. Undo restores the snapshot, which parses.
+const deleted=removeItem(civic,'node',court.id);
 assert(!('shapes' in deleted.architecture),'deleting the last shaped component removes shapes');assert.equal(deleted.version,2);assert.deepEqual(parseProject(JSON.stringify(deleted)),deleted,'and it reopens');
-const into=shaped.architecture.edges.find(e=>e.target===shaped.architecture.nodes[1].id)!;
-assert.deepEqual(insertComponent(shaped,into.id,{id:'inserted',label:'Inserted',kind:'service',description:'',evidence:''},'inserted-edge').architecture.shapes,shaped.architecture.shapes,'insertComponent on an edge into a shaped component keeps the spec');
-const relabel=pruneShapes({...shaped.architecture,nodes:shaped.architecture.nodes.map((n,i)=>{if(i!==1)return n;const next:Node={...n,icon:'worker'};delete next.shape;return next;})});
-assert(!('shapes' in relabel),'picking a library icon on the last shaped component removes shapes');
-console.log(`Studio checks passed: ${checked} example round-trips, empty draft, immutable deletion, unique split flows, position/export parity, collision guard, unsafe imports, story camera, bounded PNG; ${v2Checked} version-2 round-trips, version-2 tamper cases and shape pruning on delete, insert and icon change.`);
+assert.deepEqual(parseProject(JSON.stringify(civic)),civic,'the undo snapshot reopens');
+const into=civic.architecture.edges.find(e=>e.target===court.id)!;
+const inserted=insertComponent(civic,into.id,{id:'inserted',label:'Inserted',kind:'service',description:'',evidence:''},'inserted-edge');
+assert.deepEqual(inserted.architecture.shapes,civic.architecture.shapes,'insertComponent on an edge into a shaped component keeps the spec');assert.deepEqual(parseProject(JSON.stringify(inserted)),inserted);
+// Picking a library icon on the last cs_ node (the studio's updateNode: patched fields set to undefined are removed,
+// then pruneShapes) removes shapes, and the result reopens.
+const relabel=pruneShapes({...civic.architecture,nodes:civic.architecture.nodes.map(n=>{if(n.id!==court.id)return n;const next:Node={...n,icon:'approval'};delete next.shape;delete next.rep;return next;})});
+assert(!('shapes' in relabel),'picking a library icon on the last shaped component removes shapes');assert.deepEqual(parseProject(JSON.stringify({...civic,architecture:relabel})).architecture,relabel);
+console.log(`Studio checks passed: ${checked} example round-trips, empty draft, immutable deletion, unique split flows, position/export parity, collision guard, unsafe imports, story camera, bounded PNG; ${v2Checked} version-2 round-trips, version-2 tamper cases and kit shapes over the registry (cs-civic.v2: tamper cases, pruning on delete, undo, insert and icon change).`);
