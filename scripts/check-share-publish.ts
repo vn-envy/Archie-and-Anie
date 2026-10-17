@@ -97,6 +97,18 @@ try {
     assert.equal((await db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind((await paid.json() as { id: string }).id).first())?.badge, 0);
     pass();
 
+    // --- D16: with EXPLAIN unset nobody publishes a version-2 project; the answer is today's and nothing is kept ---
+    const kept = async () => [(await bucket.list()).objects.length, (await db.prepare('SELECT COUNT(*) AS n FROM diagram_shares').first<{ n: number }>())!.n, await counter('share-everyone'), verified];
+    const invalid = await publish({ token: 'human', data: { ...body, project: { ...p, version: 'x' } } }), today = [invalid.status, await invalid.text()];
+    assert.deepEqual(today, [400, JSON.stringify({ error: 'This diagram is not a valid studio project.' })]);
+    const before2 = await kept();
+    for (const who of [{ token: 'human' }, { cookie: beaCookie }] as { token?: string; cookie?: string }[]) {
+        const v2 = await publish({ cookie: who.cookie, data: { ...body, ...(who.token ? { token: who.token } : {}), project: { ...p, version: 2 } } });
+        assert.deepEqual([v2.status, await v2.text()], today, 'a version-2 body gets the answer an invalid project gets today');
+    }
+    assert.deepEqual(await kept(), before2, 'no R2 object, no share row, nothing counted and no Turnstile check');
+    pass();
+
     // --- the storage ceiling keeps a quarter more room for people who signed in -----------------------------------
     await db.prepare('DELETE FROM limits WHERE key LIKE ?').bind('share-everyone:%').run();
     const totals = await db.prepare('SELECT shares FROM share_totals WHERE id = 1').first<{ shares: number }>();
@@ -161,4 +173,4 @@ try {
 finally {
     await mf.dispose();
 }
-console.log(`PASS: ${count} publishing checks (Turnstile before anonymous shares, global pools charged only for verified valid shares, per-account budget outside the pool, credit per plan, storage room for signed-in people, report caps per share, sweeps, no route search for old shares, backfilled routes).`);
+console.log(`PASS: ${count} publishing checks (Turnstile before anonymous shares, global pools charged only for verified valid shares, per-account budget outside the pool, credit per plan, version 2 refused with EXPLAIN off, storage room for signed-in people, report caps per share, sweeps, no route search for old shares, backfilled routes).`);
