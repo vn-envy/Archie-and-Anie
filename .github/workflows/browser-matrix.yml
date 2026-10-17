@@ -1,0 +1,111 @@
+# The phase-exit browser pass (docs/strategy/p2-explain-foundation-plan.md, section 5.1): the switch matrix's browser
+# checks and the kit-shape export checks in Chromium, WebKit and Firefox, against the built Worker on the local runtime
+# with every provider mocked. WebKit and Firefox cannot run where the project is built, so this runs here, by hand only
+# (Actions, "Browser matrix", Run workflow) once the owner approves a run. It needs no secrets, deploys nothing and
+# reaches no environment.
+#
+# A step passes only if the engine it names is the one that ran. Each check runs with Playwright's launch log on
+# (DEBUG=pw:browser), and the step then fails unless every browser launched was that engine's, at least one was, and
+# Chromium is build 1194. The step prints the engine, its build and its version. CHROME (the Chromium binary the
+# switch checks fall back to) is set for the Chromium steps only, so a check that ignores ENGINE cannot pass as WebKit
+# or Firefox by running Chromium.
+name: Browser matrix
+on:
+  workflow_dispatch:
+concurrency:
+  group: browser-matrix-${{ github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  # The Playwright release whose Chromium is build 1194, the one the browser checks are written against.
+  PLAYWRIGHT_CORE_VERSION: 1.56.1
+  PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
+  CHROMIUM_BUILD: '1194'
+jobs:
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Playwright and the three engines
+        run: |
+          npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" "playwright-core@$PLAYWRIGHT_CORE_VERSION"
+          npx --prefix "$RUNNER_TEMP/pw" playwright-core install --with-deps chromium webkit firefox
+          echo "PW_ROOT=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+          test -x "$PLAYWRIGHT_BROWSERS_PATH/chromium-$CHROMIUM_BUILD/chrome-linux/chrome"
+          # engine-run.sh <engine> <npm script> [args]: runs the script for that engine with the launch log on, then
+          # fails unless the browsers it launched were that engine's. Logs go to .wrangler/browser-matrix/.
+          mkdir -p .wrangler/browser-matrix
+          cat > "$RUNNER_TEMP/engine-run.sh" <<'SH'
+          #!/usr/bin/env bash
+          set -uo pipefail
+          engine=$1; shift
+          log=".wrangler/browser-matrix/$engine-${1//:/-}.log"
+          ENGINE="$engine" DEBUG=pw:browser npm run -s "$@" 2>&1 | tee "$log"
+          status=${PIPESTATUS[0]}
+          node "$RUNNER_TEMP/engine-launched.mjs" "$engine" "$log" || status=1
+          exit "$status"
+          SH
+          cat > "$RUNNER_TEMP/engine-launched.mjs" <<'JS'
+          // Which browsers a check launched, from Playwright's "<launching> <executable>" log lines.
+          import {readFileSync} from 'node:fs';
+          import path from 'node:path';
+          const [engine, log] = process.argv.slice(2);
+          const DIRS = {chromium: ['chromium', 'chromium_headless_shell'], webkit: ['webkit'], firefox: ['firefox']};
+          if (!DIRS[engine]) { console.log(`::error::unknown engine ${engine}`); process.exit(1); }
+          const table = JSON.parse(readFileSync(path.join(process.env.PW_ROOT, 'node_modules/playwright-core/browsers.json'), 'utf8')).browsers;
+          // Only a browser from Playwright's own install counts: <PLAYWRIGHT_BROWSERS_PATH>/<name>-<build>/...
+          const root = path.resolve(process.env.PLAYWRIGHT_BROWSERS_PATH) + '/';
+          const launches = [...readFileSync(log, 'utf8').matchAll(/<launching> (\S+)/g)].map(m => {
+            const dir = m[1].startsWith(root) ? /^([a-z_]+)-(\d+)\//.exec(m[1].slice(root.length)) : null;
+            const name = dir?.[1] ?? 'not-playwright', build = dir?.[2] ?? '?';
+            const version = table.find(b => b.name.replace(/-/g, '_') === name && b.revision === build)?.browserVersion ?? 'unknown version';
+            return {name, build, version, executable: m[1]};
+          });
+          const ran = [...new Set(launches.map(l => `${l.name} ${l.version} (build ${l.build})`))].join(', ');
+          const wrong = launches.filter(l => !DIRS[engine].includes(l.name) || (engine === 'chromium' && l.build !== process.env.CHROMIUM_BUILD));
+          if (!launches.length) { console.log(`::error::ENGINE=${engine}: no browser was launched, so nothing shows that ${engine} ran`); process.exit(1); }
+          if (wrong.length) { console.log(`::error::ENGINE=${engine} launched ${wrong.map(l => l.executable).join(', ')}, not ${engine}${engine === 'chromium' ? ` build ${process.env.CHROMIUM_BUILD}` : ''}`); process.exit(1); }
+          console.log(`ENGINE=${engine}: launched ${ran}, ${launches.length} launch(es)`);
+          JS
+      - run: npm run build
+      # Each engine runs even when an earlier one failed; the job fails if any did. CHROME is for the Chromium steps only.
+      - name: check:switches:browser (Chromium)
+        if: success() || failure()
+        env:
+          CHROME: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}/chromium-${{ env.CHROMIUM_BUILD }}/chrome-linux/chrome
+        run: bash "$RUNNER_TEMP/engine-run.sh" chromium check:switches:browser -- --shots .wrangler/browser-matrix/chromium
+      - name: check:shapes:browser (Chromium)
+        if: success() || failure()
+        env:
+          CHROME: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}/chromium-${{ env.CHROMIUM_BUILD }}/chrome-linux/chrome
+        run: bash "$RUNNER_TEMP/engine-run.sh" chromium check:shapes:browser
+      - name: check:switches:browser (WebKit)
+        if: success() || failure()
+        run: bash "$RUNNER_TEMP/engine-run.sh" webkit check:switches:browser -- --shots .wrangler/browser-matrix/webkit
+      - name: check:shapes:browser (WebKit)
+        if: success() || failure()
+        run: bash "$RUNNER_TEMP/engine-run.sh" webkit check:shapes:browser
+      - name: check:switches:browser (Firefox)
+        if: success() || failure()
+        run: bash "$RUNNER_TEMP/engine-run.sh" firefox check:switches:browser -- --shots .wrangler/browser-matrix/firefox
+      - name: check:shapes:browser (Firefox)
+        if: success() || failure()
+        run: bash "$RUNNER_TEMP/engine-run.sh" firefox check:shapes:browser
+      - name: Screenshots and launch logs of failed checks
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-matrix-screenshots
+          path: .wrangler/browser-matrix/
+          if-no-files-found: ignore
+          retention-days: 14

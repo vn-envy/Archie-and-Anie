@@ -1,9 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readExecutionProfile } from "./execution-profile.mjs";
+import { buildArt } from "./build-art.mjs";
 
 const [command, ...args] = process.argv.slice(2);
 if (!["dev", "build"].includes(command)) throw new Error("Expected dev or build.");
+// Per-id icon art (public/art/<ART_VERSION>/<id>.json) before Vite copies public/: the Worker's share renders read it
+// from static assets in dev and in the built Worker alike. A no-op when it is already complete.
+buildArt();
 const managedLinux = readExecutionProfile() === "managed-linux";
 
 if (managedLinux && command === "build") {

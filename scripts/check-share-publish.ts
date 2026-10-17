@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 import { randomBytes } from 'node:crypto';
-import { build } from 'esbuild';
+import path from 'node:path';
+import { build, type Plugin } from 'esbuild';
 import { Miniflare } from 'miniflare';
 import { project } from '../lib/studio/project';
 import { sample } from '../lib/architecture/sample';
 import { edgeRoutes } from '../lib/architecture/render';
-import { createSession, walletCookie } from '../lib/commerce/ledger';
+import { createSession, createWallet, walletCookie } from '../lib/commerce/ledger';
 import { signIn } from '../lib/commerce/accounts';
 /** Who may publish and what each publication counts against, on the real share module inside workerd with D1 and R2
  *  (Miniflare), Turnstile's siteverify answered by a stub. Signed in: the account's own daily budget, never the
@@ -28,6 +29,12 @@ export default { async fetch(request) { const url = new URL(request.url), m = ur
  } catch (e) { return failure(e); }
  return new Response('?', { status: 404 }); } };`;
 const bundle = await build({ stdin: { contents: entry, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'], conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:workers', 'node:*'], logLevel: 'silent' });
+const crc = (b: Buffer) => { let c = 0xffffffff; for (const n of b) { c ^= n; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; } return (c ^ 0xffffffff) >>> 0; };
+const chunk = (type: string, data: Buffer) => { const t = Buffer.from(type), l = Buffer.alloc(4), s = Buffer.alloc(4); l.writeUInt32BE(data.length); s.writeUInt32BE(crc(Buffer.concat([t, data]))); return Buffer.concat([l, t, data, s]); };
+const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1200); ihdr.writeUInt32BE(627, 4); ihdr[8] = 8; ihdr[9] = 2;
+const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc((1200 * 3 + 1) * 627, 240))), chunk('IEND', Buffer.alloc(0))]);
+const p = project(sample), body = { publish: true, project: p, routes: edgeRoutes(p.architecture, p.positions), preview: 'data:image/png;base64,' + png.toString('base64') };
+const migrations = async (db: D1Database) => { const journal = JSON.parse(await readFile('drizzle/meta/_journal.json', 'utf8')); for (const e of journal.entries) for (const sql of (await readFile(`drizzle/${e.tag}.sql`, 'utf8')).split('--> statement-breakpoint').filter((q: string) => q.trim())) await db.prepare(sql).run(); };
 let verified = 0;
 const mf = new Miniflare({ modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-05-01', compatibilityFlags: ['nodejs_compat'], d1Databases: { DB: 'share-publish-tests' }, r2Buckets: ['BUCKET'],
     bindings: { SITE_ORIGIN: 'https://x.test', RATE_LIMIT_SECRET: 'r'.repeat(64), TURNSTILE_SECRET_KEY: 'test-secret' },
@@ -37,13 +44,7 @@ let count = 0;
 const pass = () => count++;
 try {
     const db = await mf.getD1Database('DB'), bucket = await mf.getR2Bucket('BUCKET');
-    const journal = JSON.parse(await readFile('drizzle/meta/_journal.json', 'utf8'));
-    for (const e of journal.entries) for (const sql of (await readFile(`drizzle/${e.tag}.sql`, 'utf8')).split('--> statement-breakpoint').filter((q: string) => q.trim())) await db.prepare(sql).run();
-    const crc = (b: Buffer) => { let c = 0xffffffff; for (const n of b) { c ^= n; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; } return (c ^ 0xffffffff) >>> 0; };
-    const chunk = (type: string, data: Buffer) => { const t = Buffer.from(type), l = Buffer.alloc(4), s = Buffer.alloc(4); l.writeUInt32BE(data.length); s.writeUInt32BE(crc(Buffer.concat([t, data]))); return Buffer.concat([l, t, data, s]); };
-    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1200); ihdr.writeUInt32BE(627, 4); ihdr[8] = 8; ihdr[9] = 2;
-    const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(Buffer.alloc((1200 * 3 + 1) * 627, 240))), chunk('IEND', Buffer.alloc(0))]);
-    const p = project(sample), body = { publish: true, project: p, routes: edgeRoutes(p.architecture, p.positions), preview: 'data:image/png;base64,' + png.toString('base64') };
+    await migrations(db as unknown as D1Database);
     let ipN = 0;
     const freshIp = () => `198.51.100.${++ipN}`;
     const call = (path: string, data: unknown, o: { ip?: string; cookie?: string } = {}) => mf.dispatchFetch(`https://x.test${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'https://x.test', 'cf-connecting-ip': o.ip || freshIp(), ...(o.cookie ? { cookie: o.cookie } : {}) }, body: JSON.stringify(data) });
@@ -95,6 +96,18 @@ try {
     const paid = await publish({ cookie: beaCookie });
     assert.equal(paid.status, 201, await paid.clone().text());
     assert.equal((await db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind((await paid.json() as { id: string }).id).first())?.badge, 0);
+    pass();
+
+    // --- D16: with EXPLAIN unset nobody publishes a version-2 project; the answer is today's and nothing is kept ---
+    const kept = async () => [(await bucket.list()).objects.length, (await db.prepare('SELECT COUNT(*) AS n FROM diagram_shares').first<{ n: number }>())!.n, await counter('share-everyone'), verified];
+    const invalid = await publish({ token: 'human', data: { ...body, project: { ...p, version: 'x' } } }), today = [invalid.status, await invalid.text()];
+    assert.deepEqual(today, [400, JSON.stringify({ error: 'This diagram is not a valid studio project.' })]);
+    const before2 = await kept();
+    for (const who of [{ token: 'human' }, { cookie: beaCookie }] as { token?: string; cookie?: string }[]) {
+        const v2 = await publish({ cookie: who.cookie, data: { ...body, ...(who.token ? { token: who.token } : {}), project: { ...p, version: 2 } } });
+        assert.deepEqual([v2.status, await v2.text()], today, 'a version-2 body gets the answer an invalid project gets today');
+    }
+    assert.deepEqual(await kept(), before2, 'no R2 object, no share row, nothing counted and no Turnstile check');
     pass();
 
     // --- the storage ceiling keeps a quarter more room for people who signed in -----------------------------------
@@ -161,4 +174,97 @@ try {
 finally {
     await mf.dispose();
 }
-console.log(`PASS: ${count} publishing checks (Turnstile before anonymous shares, global pools charged only for verified valid shares, per-account budget outside the pool, credit per plan, storage room for signed-in people, report caps per share, sweeps, no route search for old shares, backfilled routes).`);
+// --- D16 on the real share module, with a parse that accepts version 2 ----------------------------------------------
+// Today's parseProject refuses every version-2 body, so the rows above would pass without the rule. Here shares.ts
+// imports a project module whose parseProject also takes version 2 (as WS-D's will, and as it is once WS-D lands)
+// and counts its calls, so each half of the rule is seen: with the switch off a version-2 body is refused before any
+// parse; otherwise it is parsed, then refused unless the signed-in account may use the explain features.
+const STUB = 'parse-accepts-v2';
+const acceptsV2: Plugin = { name: STUB, setup(b) {
+    b.onResolve({ filter: /^\.\/project$/ }, a => a.importer.replace(/\\/g, '/').endsWith('/lib/studio/shares.ts') ? { path: 'project', namespace: STUB } : undefined);
+    b.onLoad({ filter: /.*/, namespace: STUB }, () => ({ resolveDir: path.resolve('lib/studio'), loader: 'ts', contents: `import * as real from './project.ts';
+export * from './project.ts';
+export function parseProject(text) {
+ globalThis.__parses = (globalThis.__parses ?? 0) + 1;
+ try { return real.parseProject(text); } catch (e) {
+  const raw = JSON.parse(text);
+  if (!raw || raw.version !== 2) throw e;
+  const { subject, ...architecture } = raw.architecture ?? {};
+  const v1 = real.parseProject(JSON.stringify({ ...raw, version: 1, architecture }));
+  return { ...v1, version: 2, architecture: subject === undefined ? v1.architecture : { ...v1.architecture, subject } };
+ }
+}` }));
+} };
+const v2Bundle = await build({ stdin: { contents: entry.replace("export default { async fetch(request) { const url = new URL(request.url), m = url.pathname.split('/');", "export default { async fetch(request) { const url = new URL(request.url), m = url.pathname.split('/'); if (m[1] === 'parses') return Response.json({ n: globalThis.__parses ?? 0 });"), resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'], conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:workers', 'node:*'], logLevel: 'silent', plugins: [acceptsV2] });
+assert(v2Bundle.outputFiles[0].text.includes('__parses'), 'shares.ts imports the stub, not today\'s project module');
+// A body WS-D's parser takes as version 2 too: a general subject, which publicProject keeps.
+const v2Body = { ...body, project: { ...p, version: 2, architecture: { ...p.architecture, subject: 'general' } } }, v1Body = body;
+const INVALID = [400, JSON.stringify({ error: 'This diagram is not a valid studio project.' })];
+async function explainWorld(EXPLAIN: string | undefined, rows: (w: Awaited<ReturnType<typeof world>>) => Promise<void>) {
+    const w = await world(EXPLAIN);
+    try { await rows(w); } finally { await w.mf.dispose(); }
+}
+async function world(EXPLAIN: string | undefined) {
+    let checks = 0;
+    const mf = new Miniflare({ modules: true, script: v2Bundle.outputFiles[0].text, compatibilityDate: '2026-05-01', compatibilityFlags: ['nodejs_compat'], d1Databases: { DB: `d16-${EXPLAIN ?? 'unset'}` }, r2Buckets: ['BUCKET'],
+        bindings: { SITE_ORIGIN: 'https://x.test', RATE_LIMIT_SECRET: 'r'.repeat(64), TURNSTILE_SECRET_KEY: 'test-secret', ADMIN_EMAILS: 'root@example.test', ...(EXPLAIN === undefined ? {} : { EXPLAIN }) },
+        outboundService: async (request: Request) => { const b = await request.json() as { response: string }; checks++; return Response.json(b.response === 'human' ? { success: true, hostname: 'x.test', action: 'share' } : { success: false, 'error-codes': ['invalid-input-response'] }); } });
+    const db = await mf.getD1Database('DB'), bucket = await mf.getR2Bucket('BUCKET');
+    await migrations(db as unknown as D1Database);
+    const cookieOf = async (email: string) => walletCookie(new Request('https://x.test'), await createSession(db as unknown as D1Database, (await signIn(db as unknown as D1Database, { email })).account.wallet_id)).split(';')[0];
+    // A browser with a wallet session and no account behind it, and one whose cookie names no session at all.
+    const walletOnly = walletCookie(new Request('https://x.test'), (await createWallet(db as unknown as D1Database)).session).split(';')[0], forged = `${walletOnly.split('=')[0]}=${'0'.repeat(64)}`;
+    let ip = 0;
+    const publish = async (data: object, o: { cookie?: string; token?: string } = {}) => { const r = await mf.dispatchFetch('https://x.test/publish', { method: 'POST', headers: { 'Content-Type': 'application/json', origin: 'https://x.test', 'cf-connecting-ip': `203.0.113.${++ip}`, ...(o.cookie ? { cookie: o.cookie } : {}) }, body: JSON.stringify({ ...data, ...(o.token ? { token: o.token } : {}) }) }); return { status: r.status, text: await r.text() }; };
+    const parses = async () => (await (await mf.dispatchFetch('https://x.test/parses')).json() as { n: number }).n;
+    const counted = async () => Number((await db.prepare("SELECT COALESCE(SUM(count), 0) AS n FROM limits WHERE key NOT LIKE 'share:%'").first<{ n: number }>())?.n);
+    /** Everything a refused publication must leave alone: R2, the share rows, every ceiling but the hourly one per
+     *  network (which comes before anything is read), Turnstile, and how many parses ran. */
+    const state = async () => ({ objects: (await bucket.list()).objects.length, shares: (await db.prepare('SELECT COUNT(*) AS n FROM diagram_shares').first<{ n: number }>())!.n, counted: await counted(), turnstile: checks, parses: await parses() });
+    const refused = async (what: string, data: object, o: { cookie?: string; token?: string }, parsesSpent: number) => {
+        const before = await state(), r = await publish(data, o);
+        assert.deepEqual([r.status, r.text], INVALID, `${what}: today's answer to an invalid project`);
+        assert.deepEqual(await state(), { ...before, parses: before.parses + parsesSpent }, `${what}: nothing stored, counted or checked, and ${parsesSpent} parse(s)`);
+    };
+    const published = async (what: string, data: object, o: { cookie?: string; token?: string }, version: number) => {
+        const r = await publish(data, o);
+        assert.equal(r.status, 201, `${what}: ${r.text}`);
+        const id = (JSON.parse(r.text) as { id: string }).id, source = JSON.parse(await (await bucket.get(`shares/${id}/source.json`))!.text()) as { project: { version: number } };
+        assert.equal(source.project.version, version, `${what}: stored as version ${version}`);
+    };
+    return { mf, cookieOf, walletOnly, forged, refused, published, parses, turnstile: () => checks };
+}
+// EXPLAIN unset: nobody, an admin included, publishes version 2, and the refusal costs no parse and no Turnstile call.
+await explainWorld(undefined, async w => {
+    const root = await w.cookieOf('root@example.test');
+    await w.refused('off, an admin', v2Body, { cookie: root }, 0);
+    await w.refused('off, anonymous', v2Body, { token: 'human' }, 0);
+    assert.deepEqual([await w.parses(), w.turnstile()], [0, 0], 'off: no parse and no Turnstile call for version 2');
+    await w.published('off, an admin, version 1', v1Body, { cookie: root }, 1);
+    assert.equal(await w.parses(), 1, 'off: version 1 is parsed once, as today');
+    pass();
+});
+// EXPLAIN=staff: parsed, then only an admin's account may publish it; anonymous is refused before Turnstile.
+await explainWorld('staff', async w => {
+    const root = await w.cookieOf('root@example.test'), ada = await w.cookieOf('ada@example.test');
+    await w.refused('staff, a signed-in non-admin', v2Body, { cookie: ada }, 1);
+    await w.refused('staff, anonymous', v2Body, { token: 'human' }, 1);
+    await w.refused('staff, a wallet with no account', v2Body, { cookie: w.walletOnly, token: 'human' }, 1);
+    assert.equal(w.turnstile(), 0, 'staff: version 2 from anonymous is refused before Turnstile');
+    await w.published('staff, an admin', v2Body, { cookie: root }, 2);
+    await w.published('staff, a non-admin, version 1', v1Body, { cookie: ada }, 1);
+    await w.published('staff, anonymous, version 1', v1Body, { token: 'human' }, 1);
+    assert.equal(w.turnstile(), 1, 'staff: version 1 from anonymous still passes Turnstile');
+    pass();
+});
+// EXPLAIN=on: any signed-in account; still never anonymous, an account-less wallet or a cookie for no session.
+await explainWorld('on', async w => {
+    const ada = await w.cookieOf('ada@example.test');
+    await w.refused('on, anonymous', v2Body, { token: 'human' }, 1);
+    await w.refused('on, a wallet with no account', v2Body, { cookie: w.walletOnly, token: 'human' }, 1);
+    await w.refused('on, a cookie for no session', v2Body, { cookie: w.forged, token: 'human' }, 1);
+    assert.equal(w.turnstile(), 0, 'on: refused before Turnstile');
+    await w.published('on, a signed-in non-admin', v2Body, { cookie: ada }, 2);
+    pass();
+});
+console.log(`PASS: ${count} publishing checks (Turnstile before anonymous shares, global pools charged only for verified valid shares, per-account budget outside the pool, credit per plan, version 2 refused before any parse with EXPLAIN off and published only by an explain viewer under staff and on, storage room for signed-in people, report caps per share, sweeps, no route search for old shares, backfilled routes).`);
