@@ -207,7 +207,7 @@ ok();
  const times=specs.map(s=>Math.min(...[0,1,2,3,4].map(()=>{const c=structuredClone(s) as ShapeSpec;const a=performance.now();compileShape(c);return performance.now()-a;})));
  const total=times.reduce((x,y)=>x+y,0);
  console.log(`  cost: ${times.map((t,i)=>`${Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===ids[i])?.[0]??ids[i]} ${t.toFixed(2)}`).join(', ')} ms; total ${total.toFixed(1)} ms (gates 5 and 30)`);
- console.log(`  cold, in a fresh process (reported): ${coldTimes.map(t=>t.toFixed(1)).join(', ')} ms in registry order; total ${coldTimes.reduce((x,y)=>x+y,0).toFixed(1)} ms`);
+ console.log(`  cold, in a fresh process (reported): ${coldTimes.map((t,i)=>`${Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===ids[i])?.[0]??ids[i]} ${t.toFixed(1)}`).join(', ')} ms in registry order; total ${coldTimes.reduce((x,y)=>x+y,0).toFixed(1)} ms`);
  for(const [i,t] of times.entries())assert.ok(t<=5,`${ids[i]} took ${t.toFixed(2)} ms to compile`);
  assert.ok(total<=30,`the registry took ${total.toFixed(1)} ms to compile`);
  ok();
