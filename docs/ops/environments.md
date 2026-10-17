@@ -404,7 +404,9 @@ blocks opening sales until it is fixed.
   startup CPU under 400 ms (about 25 ms locally), no more art than the baseline and none in the RSC output, no art
   in the share, events, oEmbed, shares, admin-shares, generate or me route chunks, the code budgets, and the
   per-id art files. On every deploy `scripts/deploy.mjs` reads Cloudflare's "Worker Startup Time" (16 ms on 16
-  October): 400 ms or more fails a staging deploy (after its secrets are set) and warns on production.
+  October): 400 ms or more fails a staging deploy (after its secrets are set) and warns on production. Cloudflare
+  reports that number only for an uploaded version, so a staging version that fails the gate is already serving when
+  the job fails: roll it back (above) or roll forward with a fix.
 - **Art serving.** Share pages, embeds and README images are drawn on the Worker with per-id art from static
   assets. `scripts/build-art.mjs`, which every `npm run dev` and `npm run build` runs first, writes
   `public/art/<ART_VERSION>/<id>.json`: 385 files, one per icon with its six states. `ART_VERSION`
@@ -414,6 +416,15 @@ blocks opening sales until it is fixed.
   fetched again at most twice (`art_missing_retry` in the logs), then the request fails with a 503. A deploy of a
   stale `dist/` (`--no-build`) is caught by gate (h) of check:startup. Static assets are about 7,500 files (limit
   20,000 on Free, 100,000 on Paid; P2 budget 8,000).
+  - A publish that cannot read its art answers 503 after it was counted: against the account's 30 a day when signed
+    in; when anonymous, its Turnstile token is spent and it counts against the network's 20 a day and the pool across
+    everyone. Nothing is stored, but that publish uses one unit of the day's quota, which resets with the day.
+    Repeated `art_fetch_failed` lines in the logs mean ASSETS is failing; check the static assets of the deployed
+    version.
+  - Shares published since P2 differ from shares published before it only inside the player script inlined in
+    `page.html` and `embed.html`: the minifier names its variables differently now that the Worker's chunks changed,
+    and it behaves the same. README images and `project.json` are byte-identical, and stored shares are not redrawn
+    (`RENDER_VERSION` stays 1).
 - **Rolling back past P2: version-2 projects.** A version-2 project (kit shapes, a general subject) is published only
   by viewers the EXPLAIN switch lets in (admins under `staff`), and production keeps EXPLAIN unset. If a Worker from
   before P2 is deployed again: a version-2 file no longer opens in its studio; a version-2 share's
