@@ -370,6 +370,11 @@ function cometsW(c: Cam, pts: V3[], phase: number, n: number, len: number, op: n
 /* ================= cameras: world targets framed per aspect (16:9 rect | 9:16 rect, fractions of the frame) ================= */
 type Rect = [number, number, number, number];
 const shot = (pts: () => V3[], h: Rect, v: Rect, o: { kMax?: number; ax?: number; ay?: number } = {}) => () => K.shotFit(pts(), h, v, o);
+/** a shot with its own 9:16 rect for a narrated cut (vN, when K.narratedLang() is set); voice off it is exactly
+ *  shot(pts, h, v), so the English cuts are byte-identical. A narrated cut is a new render held to today's QA (v2:
+ *  subject-in-ui), which the English short shipped before (v1): where the English 9:16 framing puts a labelled part or
+ *  a caption's subject under the platform UI (below the safe area's y1, 1497), the narrated cut frames it higher */
+const shotN = (pts: () => V3[], h: Rect, v: Rect, vN: Rect) => () => K.shotFit(pts(), h, K.narratedLang() ? vN : v);
 const WALLB: V3[] = [[-10.5, -2, 0], [-10.5, 2, 0], [-10.5, -2, 17.5], [-3, 2, 17.5], [1.2, -2, 16.5], [1.2, 2, 16.5], [0, 2, 0], [10, 2, 0], [10, -2, 0]];
 const PARK = () => G.onTrack(-7);
 const SHOTS = {
@@ -389,11 +394,16 @@ const SHOTS = {
   // the landed car on the ground, its plume back toward the wall and the 4 W arrow forward from its nose (the frame
   // keeps the room it gave the arrow at its earlier 0.62 scale: the picture is unchanged, the arrows shorter)
   thrust: shot(() => { const P0 = poseOf('landed'), nose = G.toW(P0, [2.3, 0, .55]); return [...G.carHull(P0, .3), add(nose, mul(P0.f, 4 * FW * .62 + .5)), G.toW(P0, [-5.4, 0, 1.2]), add(G.carC(P0), [0, 0, -FW * .62 - 1.0])]; }, [.05, .2, .6, .92], [.06, .42, .94, .9]),
-  ceilLow: shot(() => [...G.carHull(G.onTrack(G.S_CEIL), .4), [-6.5, -2, 17.4], [.6, -2, 16.2]], [.06, .2, .58, .92], [.08, .74, .92, .97]),
+  // 9:16 narrated: the car up out of the platform UI under the nozzle bubble, smaller and a little left, so the tanks
+  // the TANKS plate names sit inside the safe area (the English framing put them at y 1667) and the plate, which stays
+  // where it is, clears the car's nose
+  ceilLow: shotN(() => [...G.carHull(G.onTrack(G.S_CEIL), .4), [-6.5, -2, 17.4], [.6, -2, 16.2]], [.06, .2, .58, .92], [.08, .74, .92, .97], [.04, .655, .81, .83]),
   ceilWide: shot(() => [[-10.5, -2, 9], [-10.5, 2, 9], [2, -2, 12], [2, 2, 12], [-3, 0, 19], [8, 0, 10]], [.05, .2, .58, .92], [.05, .42, .95, .92]),
   // 16:9: the whole run left of the caption's column (the car starts the hop at u = 22, bottom right)
   // (the car lands at u = 2.5 and slides to 0.5, its tail near u = -1.7: the frame keeps it inside the safe margin)
-  hop: shot(() => [[-3.4, G.HOP_V, 0], [24.4, G.HOP_V, 0], [24.4, G.HOP_V - 1.2, 1.2], [11.5, G.HOP_V, 8.6], [11.5, G.HOP_V + 3.5, 0], [11.5, G.HOP_V - 3.5, 0], [-3.4, G.HOP_V, 4]], [.06, .2, .55, .93], [.07, .44, .95, .92]),
+  // 9:16 narrated: the whole hop raised about 175 px (same scale), so the car at its start, the seconds caption's
+  // subject, sits inside the safe area (the English framing put it at y 1578); the flight still passes under the gauge
+  hop: shotN(() => [[-3.4, G.HOP_V, 0], [24.4, G.HOP_V, 0], [24.4, G.HOP_V - 1.2, 1.2], [11.5, G.HOP_V, 8.6], [11.5, G.HOP_V + 3.5, 0], [11.5, G.HOP_V - 3.5, 0], [-3.4, G.HOP_V, 4]], [.06, .2, .55, .93], [.07, .44, .95, .92], [.07, .41, .95, .767]),
   hopA: shot(() => G.carHull(G.freePose([22, G.HOP_V, 0], 0, 0), 1.2).concat([[16, G.HOP_V, 0]]), [.06, .22, .6, .92], [.06, .46, .94, .9]),
   // 16:9: the car high on the left, its caption under it and the plates in the column on the right
   hopB: shot(() => G.carHull(G.freePose([.5, G.HOP_V, 0], 0, 0), .7), [.05, .2, .5, .62], [.06, .37, .94, .64]),

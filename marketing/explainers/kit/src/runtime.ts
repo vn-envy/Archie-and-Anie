@@ -43,6 +43,10 @@ export type Cuts = { long: CutSpec; short: CutSpec };
 let W: World | null = null, CUTS: Cuts | null = null, TL: Timeline | null = null, CUES: any[] = [], INFO: any = null;
 /** the headline on screen (the world's title, or its translation for a narrated language) and the language */
 let TITLE = '', LANG: string | undefined;
+/** the language of the cut being laid out: its narration's (hi, bn, te), or undefined with voice off. It is set
+ *  before the timeline is built, so a world's shots (which take no arguments) can frame a narrated cut its own way;
+ *  with voice off they never see anything but undefined, so English cuts are unchanged */
+export const narratedLang = () => LANG;
 const stage = () => document.getElementById('stage')!;
 
 /** the X trim: the short cut without its xDrop beats */
