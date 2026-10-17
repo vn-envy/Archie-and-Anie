@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdirSync,readFileSync,rmSync,writeFileSync,existsSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {deflateSync} from 'node:zlib';
 import {anthropicMock,isLessonDraft,lessonScenes,type Scene,type Body,type Usage} from './anthropic-mock.ts';
@@ -9,7 +10,11 @@ import {LESSON_COPY} from '../lib/architecture/lesson-prompt.ts';
 import {LUNA_PRICING} from '../lib/architecture/luna.ts';
 import {estimateTokens} from '../lib/architecture/budget.ts';
 import {addMonths} from '../lib/commerce/ledger.ts';
-import {project} from '../lib/studio/project.ts';
+import {project,parseProject,type Project} from '../lib/studio/project.ts';
+import {expectedShare,adoptPlayer,playerSource} from '../lib/studio/share-page.ts';
+import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
+import {kitArt} from '../lib/architecture/kit-art.ts';
+import {publishBody} from './lib/share-fixture.ts';
 import {sample} from '../lib/architecture/sample.ts';
 import {edgeRoutes} from '../lib/architecture/render.ts';
 
@@ -19,18 +24,23 @@ import {edgeRoutes} from '../lib/architecture/render.ts';
  *  an injected clock where a check needs another month). Models, payments, Turnstile, GitHub, Google and Resend are local
  *  mocks; nothing leaves the machine.
  *  A value passes only when its assertion ran against the Worker. Rows for features that do not exist yet are
- *  not-applicable, with the reason; a value that needs the browser comes from the Chromium pass
- *  (scripts/check-switches-browser.mjs), run after the API checks unless --no-browser. Writes the table as JSON, and
- *  exits 1 on a failure or on any value that did not run (outside --only), so a partial run never reads as a pass.
+ *  not-applicable, with the reason; a value that needs the browser comes from the browser pass
+ *  (scripts/check-switches-browser.mjs, in Chromium unless ENGINE=webkit or firefox), run after the API checks unless
+ *  --no-browser; its values are named for the engine, and the pass must report that it ran that engine. Writes the
+ *  table as JSON, and exits 1 on a failure or on any value that did not run (outside --only), so a partial run never reads as a pass.
  *    npm run -s build && npm run -s check:switches [-- --jobs 3 --port 8831 --only <regex> --no-browser --out <dir> --shots <dir>] */
 const arg=(name:string,fallback:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const PORT=Number(arg('--port','8831')),JOBS=Math.max(1,Math.min(8,Number(arg('--jobs','3')))),ONLY=new RegExp(arg('--only','.'),'i'),OUT=arg('--out','.wrangler/check-switches');
+// The browser pass's engine, as scripts/check-switches-browser.mjs takes it: the rows it feeds are named for it.
+const ENGINE=(process.env.ENGINE||'chromium').trim().toLowerCase(),ENGINE_NAMES:Record<string,string>={chromium:'Chromium',webkit:'WebKit',firefox:'Firefox'},ENGINE_NAME=ENGINE_NAMES[ENGINE];
+if(!ENGINE_NAME)throw new Error(`ENGINE=${ENGINE} is not chromium, webkit or firefox.`);
+const BROWSER_ROW=`Browser pass (${ENGINE_NAME})`;
 const A='api.anthropic.com',O='api.openai.com',T='api.typesafe.ai',S='challenges.cloudflare.com';
 const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-matrix-key'};
 
 // --- the runner --------------------------------------------------------------------------------------------------
 type Result='pass'|'fail'|'not-applicable'|'not-run'|'waived';
-type Lane={port:number;claude:Claude;worker?:Worker;odd:string[];boot:(vars?:Record<string,string>,o?:Omit<Boot,'port'|'claude'|'vars'>)=>Promise<Worker>;play:(s:Scene[])=>void;bodies:()=>Body[];usage:()=>Usage[]};
+type Lane={port:number;claude:Claude;worker?:Worker;odd:string[];boot:(vars?:Record<string,string>,o?:Omit<Boot,'port'|'claude'|'vars'>&{port?:number})=>Promise<Worker>;play:(s:Scene[])=>void;bodies:()=>Body[];usage:()=>Usage[]};
 type Check={row:string;value:string;run:(l:Lane)=>Promise<string>;result?:Result;evidence?:string;ms?:number};
 const checks:Check[]=[],links:{row:string;value:string;from:string;fromValue:RegExp}[]=[],absent:{row:string;values:string;reason:string}[]=[];
 const check=(row:string,value:string,run:Check['run'])=>{checks.push({row,value,run});};
@@ -269,7 +279,7 @@ for(const [value,tier,paused] of [['unset',undefined,false],['free',undefined,tr
  const w=await l.boot({...on,...value==='unset'?{}:{GENERATIONS_PAUSED:value}});const p=await person(w,{tier,account:!!tier});l.play([{text:ir}]);const before=await credits(w,p.wallet),d=await draw(w,p,{document:doc});
  if(!paused){ok(d,'claude-compact');return `draws; ${calls(w)}`;}
  refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return `503 paused before Turnstile or reservation; credits ${before} → ${await credits(w,p.wallet)}; ${calls(w)}`;});
-same(R12,'true: instant imports still draw (Chromium)','Browser pass (Chromium)',/instant imports: 9 formats/);
+same(R12,`true: instant imports still draw (${ENGINE_NAME})`,BROWSER_ROW,/instant imports: 9 formats/);
 same(R12,'survives a redeploy: deploy.mjs never writes it, and the runbook sets it with npx wrangler secret put','FORCE_LUNA (kill switch)',/survives a redeploy|the runbook sets/);
 
 const R13=row('PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)');
@@ -305,7 +315,7 @@ check(R13,'CHECKOUT_ENABLED blank with PAYMENTS_ENABLED=true: paused, not sold u
  return `new checkout ${r.status}, Latte to Affogato ${up.status} "${r.body.error}"; Dodo ${mock.calls.length} calls; /api/me plans ${me1.plans}, checkout ${me1.checkout}`;});
 for(const [tier,n] of [[undefined,1],['latte',3]] as const)check(R13,`paused (PAYMENTS_ENABLED=true, CHECKOUT_ENABLED=false): ${tier??'espresso'} still draws ${n} at once, the next is refused`,l=>atOnce(l,salesPaused,tier,n));
 same(R13,'the pause survives a redeploy (deploy.mjs never writes CHECKOUT_ENABLED; the runbook sets it with npx wrangler secret put, and names no SALES_OPEN)','FORCE_LUNA (kill switch)',/survives a redeploy|the runbook sets/);
-same(R13,'paused: Espresso keeps the edit prompt and one tab, Latte edits, the account dialog says plans carry on (Chromium)','Browser pass (Chromium)',/sales paused/);
+same(R13,`paused: Espresso keeps the edit prompt and one tab, Latte edits, the account dialog says plans carry on (${ENGINE_NAME})`,BROWSER_ROW,/sales paused/);
 check(R13,'PAYMENTS off: the studio is fully open (5 tabs)',async l=>{const w=await l.boot({},{mocks:{luna:slow(3000)}});const p=await person(w,{credits:9});const all=await Promise.all(Array.from({length:6},(_,i)=>sleep(i*150).then(()=>draw(w,p,{document:doc}))));
  const codes=all.map(d=>d.result.code??'ok');assert.equal(codes.filter(c=>c==='ok').length,5,codes.join(','));assert.equal(codes.filter(c=>c==='busy').length,1);assert.equal((await me(w,p)).body.checkout,false);return `6 at once on Espresso with sales off: ${codes.join(', ')}`;});
 
@@ -406,8 +416,8 @@ check(R17,'email link round trip (Turnstile on the send)',async l=>{const w=awai
  const sent=await api(w,'/api/auth/email',{body:{action:'send',email:'mail@example.test',token:'pass:signin'}});assert.equal(sent.status,200,JSON.stringify(sent.body));const link=new URL(w.mocks.emails[0].text.match(/https?:\/\/\S+/)![0]);
  const verify=await api(w,'/api/auth/email',{body:{action:'verify',token:link.searchParams.get('signin')}});assert.equal(verify.status,200);const cookie=jar(verify.headers);const m=(await me(w,{cookie})).body;assert.deepEqual([m.signedIn,m.account.email],[true,'mail@example.test']);
  const reuse=await api(w,'/api/auth/email',{body:{action:'verify',token:link.searchParams.get('signin')}});assert.equal(reuse.status,400);return `no token ${bare.status}; link ${link.pathname}${link.search.replace(/=[a-f0-9]+/,'=…')}${link.hash}; verified; reused link ${reuse.status}`;});
-same(R17,'only enabled buttons show (Chromium)','Browser pass (Chromium)',/only enabled sign-in buttons/);
-same(R17,'a pasted document survives every round trip (Chromium)','Browser pass (Chromium)',/pasted document survives/);
+same(R17,`only enabled buttons show (${ENGINE_NAME})`,BROWSER_ROW,/only enabled sign-in buttons/);
+same(R17,`a pasted document survives every round trip (${ENGINE_NAME})`,BROWSER_ROW,/pasted document survives/);
 
 const R18=row('GITHUB_TOKEN');
 const repo=(r:Answer)=>`${r.status} "${r.body.error??'ok'}"`;type Answer=Awaited<ReturnType<typeof api>>;
@@ -437,7 +447,7 @@ const R20=row('SOUND_SOURCE');
 const story=readFileSync('dist/client/sfx/story.mp3');
 check(R20,'synth (default): the raw sprite is not served',async l=>{const w=await l.boot();const r=await fetch(`${w.origin}/sfx/story.mp3`);assert.equal(r.status,404);await r.arrayBuffer();return `/sfx/story.mp3 ${r.status}`;});
 check(R20,'licensed: the sprite is served',async l=>{const w=await l.boot({SOUND_SOURCE:'licensed'});const r=await fetch(`${w.origin}/sfx/story.mp3`);assert.equal(r.status,200);assert.deepEqual(Buffer.from(await r.arrayBuffer()),story);return `/sfx/story.mp3 ${r.status}, ${story.length} bytes, ${r.headers.get('content-type')}`;});
-same(R20,'synth: an MP4 export carries the synthesized track (Chromium)','Browser pass (Chromium)',/synthesized track/);
+same(R20,`synth: an MP4 export carries the synthesized track (${ENGINE_NAME})`,BROWSER_ROW,/synthesized track/);
 
 const R21=row('EXPLAIN, DEPICT, EXPLAINERS');
 // EXPLAIN (docs/strategy/p2-explain-foundation-plan.md D1, D1a, D1b, D13): off | staff | on, resolved per signed-in viewer;
@@ -481,7 +491,7 @@ check(R21,'R21-config: staging staff, production unset, never a secret; the runb
  const stg=JSON.parse(readFileSync('config/staging.json','utf8')),prod=JSON.parse(readFileSync('config/production.json','utf8'));assert.equal(stg.vars.EXPLAIN,'staff');assert.ok(!('EXPLAIN' in prod.vars),'production sets EXPLAIN');
  for(const c of [stg,prod]){assert.ok(!('EXPLAIN' in (c.secrets??{})),'EXPLAIN is a secret');assert.ok(!(c.required_secrets??[]).includes('EXPLAIN'),'EXPLAIN is a required secret');}
  const run=spawnSync(process.execPath,['scripts/deploy.mjs','staging','--dry-run','--no-build'],{encoding:'utf8',env:clean()});const staged=JSON.parse(readFileSync('dist/server/wrangler.staging.json','utf8')) as {vars:Record<string,string>};rmSync('dist/server/wrangler.staging.json',{force:true});
- assert.equal(staged.vars.EXPLAIN,'staff','the staging deploy writes it');const book=readFileSync('docs/ops/environments.md','utf8');assert.match(book,/Change production through a config PR, never the dashboard or a secret/);
+ assert.equal(run.status,0,`the staging deploy dry run exited ${run.status}: ${(run.stderr||run.stdout||'').slice(-300)}`);assert.equal(staged.vars.EXPLAIN,'staff','the staging deploy writes it');const book=readFileSync('docs/ops/environments.md','utf8');assert.match(book,/Change production through a config PR, never the dashboard or a secret/);
  return `config/staging.json vars.EXPLAIN staff (the staging deploy dry run, exit ${run.status}, writes it); production unset; in no secrets list; environments.md: "Change production through a config PR, never the dashboard or a secret"`;});
 check(R21,'R21-anon: on, a wallet with no account: no key, today\'s 400',async l=>{const w=await l.boot(explain('on'));const p=await person(w);await noKey(w,p);await noKey(w);await ignored(w,p);
  return 'on: a wallet without an account and a visitor with no cookie get no explain key; the wallet\'s lesson gets today\'s 400, 0 jobs, 0 calls';});
@@ -549,9 +559,71 @@ check(R21,'R21-doc-identical: an admin under on and off draws the same document 
   runs.push({anthropic,luna:lunaBodies,answers});}
  assert.equal(runs[0].anthropic,runs[1].anthropic,'Anthropic request bodies');assert.equal(runs[0].luna,runs[1].luna,'Luna request bodies');assert.deepEqual(runs[0].answers,runs[1].answers,'answers, latency and balance aside');
  return `Claude-led and Luna-only, a document and a picture each: ${runs[0].anthropic.length} bytes of Anthropic and ${runs[0].luna.length} of Luna requests, and 4 answers, identical under on and off; no icon report has domain`;});
-same(R21,'browser: off and staff for a non-admin show no Lesson tab (Chromium)','Browser pass (Chromium)',/^EXPLAIN (off|staff, a non-admin)/);
-same(R21,'browser: staff, an admin draws a topic lesson in the Lesson tab and sees the AI-drafted script (Chromium)','Browser pass (Chromium)',/^EXPLAIN staff, an admin/);
-notApplicable(R21,'R21-cs-read, R21-cs-publish-refused, R21-golden','Wait on WS-D (Project v2 and kit shapes) and WS-E (per-id art, the publish rule and the share helper), which are not merged into this branch yet: WS-F part 2.');
+same(R21,`browser: off and staff for a non-admin show no Lesson tab, no chips and no kit shapes, and a cs_ project opened from a file draws its shape (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN (off|staff, a non-admin)/);
+same(R21,`browser: staff, an admin draws a topic lesson in the Lesson tab and sees the AI-drafted script (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, an admin: the Lesson tab/);
+same(R21,`browser: staff, an admin sees the chips and the shortlist, and picking a candidate clears the chip (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, an admin: status chips/);
+// Shares under EXPLAIN (D4, D16; exits 4 and 5, the Worker halves): what the Worker stores and serves, compared byte for
+// byte with Node's drawing of the same share (lib/studio/share-page.ts), the inlined player adopted (its minified source
+// is the one build-dependent part). cs-civic's court is drawn with the registry gavel.
+const CIVIC=parseProject(readFileSync('scripts/fixtures/projects/cs-civic.v2.archie.json','utf8')),GAVEL=KIT_SHAPE_NAMES.gavel,REFUSED='This diagram is not a valid studio project.';
+const PROMETHEUS=project(JSON.parse(readFileSync('public/examples/prometheus.json','utf8')).architecture);
+/** A version-2 body whose only version-2 field is node.rep (the D16 edge: its public copy would be version 1). */
+const repOnly=()=>{const b=publishBody(PROMETHEUS.architecture),n=b.project.architecture.nodes[0];return {...b,project:{...b.project,version:2,architecture:{...b.project.architecture,nodes:[{...n,rep:{status:'exact',candidates:[n.icon??'service'],domain:null}},...b.project.architecture.nodes.slice(1)]}}};};
+const objects=async(w:Worker)=>(await w.bucket.list()).objects.map(o=>o.key).sort();
+const stored=async(w:Worker,key:string)=>{const o=await w.bucket.get(key);assert.ok(o,`${key} is stored`);return {text:await o.text(),origin:o.customMetadata?.origin};};
+const equalNode=(what:string,got:string,want:string)=>{const expected=adoptPlayer(want,got);if(got!==expected){const at=[...got].findIndex((c,i)=>c!==expected[i]);throw new Error(`${what} differs from Node at byte ${at}: …${got.slice(Math.max(0,at-50),at+50)}…`);}assert.ok((playerSource(got)?.length??0)>100,`${what} inlines the built player`);};
+const badgeOf=async(w:Worker,id:string)=>!!(await w.db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind(id).first<{badge:number}>())?.badge;
+/** Publishes `body` as `who` (signed in, so no Turnstile) and checks what was stored against Node. */
+const publish=async(w:Worker,who:Person,body:ReturnType<typeof publishBody>,ip:string)=>{const r=await api(w,'/api/shares',{method:'POST',body,cookie:who.cookie,ip});assert.equal(r.status,201,`publish: ${r.status} ${JSON.stringify(r.body).slice(0,200)}`);
+ const id=r.body.id,badge=await badgeOf(w,id),want=expectedShare(body.project,body.routes,{id,origin:w.origin,badge});
+ const page=await stored(w,`shares/${id}/r1/page.html`),embed=await stored(w,`shares/${id}/r1/embed.html`);assert.deepEqual([page.origin,embed.origin],[w.origin,w.origin]);
+ equalNode('the stored r1/page.html',page.text,want.published.page);equalNode('the stored r1/embed.html',embed.text,want.published.embed);
+ const source=JSON.parse((await stored(w,`shares/${id}/source.json`)).text) as {project:Project};assert.equal(JSON.stringify(source.project),JSON.stringify(want.project),'source.json holds the public project');
+ return {id,badge,want,page:page.text,embed:embed.text};};
+check(R21,'R21-cs-read: an admin publishes cs-civic under staff; then, EXPLAIN unset on another origin, /s, /e, the README image and project.json serve, redrawn equal to Node',async l=>{
+ const dir=mkdtempSync(`${tmpdir()}/r21-cs-read-`);
+ try{const w=await l.boot(explain('staff'),{persist:dir});const p=await boss(w);const body=publishBody(CIVIC.architecture);assert.equal(body.project.version,2);
+  const {id,badge,page}=await publish(w,p,body,'198.51.100.31');assert.ok(page.includes(`data-icon="${GAVEL}"`)&&page.includes(kitArt(GAVEL).light.clean),'the stored page draws the gavel');
+  // The same D1 and R2, EXPLAIN unset, another port: the stored renders were drawn for the first origin, so every route redraws.
+  const v=await l.boot(explain(),{persist:dir,fresh:false,port:l.port+JOBS+1});assert.notEqual(v.origin,w.origin);const want=expectedShare(body.project,body.routes,{id,origin:v.origin,badge}),drawn=want.drawn(v.origin);
+  const get=async(route:string)=>{const r=await fetch(v.origin+route,{headers:{Connection:'close'}});assert.equal(r.status,200,`${route}: ${r.status}`);return {text:await r.text(),render:r.headers.get('x-share-render')};};
+  const s=await get(`/s/${id}`),e=await get(`/e/${id}`);assert.deepEqual([s.render,e.render],['drawn','drawn'],'the new origin forces a redraw');
+  equalNode('/s redrawn',s.text,drawn.page);equalNode('/e redrawn',e.text,drawn.embed);
+  const readme=await get(`/s/${id}/animated.svg`);assert.equal(readme.text,drawn.readme,'the README image equals Node');assert.ok(readme.text.includes(kitArt(GAVEL).light.clean),'the README image draws the gavel');
+  const json=await get(`/s/${id}/project.json`),served=JSON.parse(json.text) as Project;assert.equal(json.text,JSON.stringify(want.project));assert.equal(served.version,2);assert.deepEqual(Object.keys(served.architecture.shapes??{}),[GAVEL],'shapes kept');
+  const again=await stored(v,`shares/${id}/r1/page.html`);assert.equal(again.origin,v.origin,'the redraw is stored for the new origin');equalNode('the redraw as stored',again.text,drawn.page);
+  assert.equal((await get(`/s/${id}`)).render,'stored','and served from R2 after that');
+  return `share ${id.slice(0,8)}…: publish 201 under staff, r1/page.html and embed.html byte-equal to Node; then EXPLAIN unset on ${v.origin}: /s and /e redrawn byte-equal to Node and stored, the README image equal, project.json version 2 with shapes [gavel]`;}
+ finally{if(l.worker){l.odd.push(...l.worker.unexpected());await l.worker.dispose();l.worker=undefined;}rmSync(dir,{recursive:true,force:true});}});
+/** A version-2 publish the switch keeps out: today's 400, byte for byte the answer to a project that has never been
+ *  valid (version 7, refused by the same parse at base and now), with no Turnstile call and nothing kept in R2 or D1. */
+let network=40;
+const keptOut=async(w:Worker,what:string,body:object,cookie?:string)=>{const ip=`198.51.100.${network++}`;
+ const before={objects:await objects(w),shares:(await w.db.prepare('SELECT COUNT(*) AS n FROM diagram_shares').first<{n:number}>())!.n,siteverify:w.count(S)};
+ const send=async(b:object)=>{const r=await fetch(`${w.origin}/api/shares`,{method:'POST',headers:{Connection:'close',Origin:w.origin,'Content-Type':'application/json',...cookie?{Cookie:cookie}:{},'cf-connecting-ip':ip},body:JSON.stringify(b)});return {status:r.status,type:r.headers.get('content-type'),text:await r.text()};};
+ const got=await send(body),base=await send({...body,project:{version:7}});
+ assert.deepEqual(got,base,`${what}: the same answer as a project that was never valid`);assert.deepEqual([got.status,JSON.parse(got.text)],[400,{error:REFUSED}],what);
+ assert.deepEqual({objects:await objects(w),shares:(await w.db.prepare('SELECT COUNT(*) AS n FROM diagram_shares').first<{n:number}>())!.n,siteverify:w.count(S)},before,`${what}: nothing stored, no Turnstile call`);
+ return `${what} 400`;};
+const limits=async(w:Worker)=>(await w.db.prepare("SELECT key,count FROM limits WHERE key NOT LIKE 'share:%' ORDER BY key").all<{key:string;count:number}>()).results;
+check(R21,'R21-cs-publish-refused: a version-2 publish gets today\'s 400 with EXPLAIN unset, for a staff non-admin, and for an anonymous viewer under on; nothing written',async l=>{
+ const seen:string[]=[],bodies:[string,object][]=[['cs-civic',publishBody(CIVIC.architecture)],['rep only',repOnly()]];
+ // Unset: even an admin, and an anonymous visitor with no Turnstile token. The raw version decides: nothing but the
+ // network's hour (which comes before anything is read) is counted, exactly as for today's invalid body.
+ const w=await l.boot(explain());const p=await boss(w);const counted=await limits(w);
+ for(const [name,body] of bodies){seen.push(await keptOut(w,`unset, the admin, ${name}:`,body,p.cookie));seen.push(await keptOut(w,`unset, anonymous, ${name}:`,body));}
+ assert.deepEqual(await limits(w),counted,'unset: no counter beyond the network hour moved');
+ const s=await l.boot(explain('staff'));const q=await person(s,{account:true});for(const [name,body] of bodies){seen.push(await keptOut(s,`staff, a non-admin, ${name}:`,body,q.cookie));seen.push(await keptOut(s,`staff, anonymous, ${name}:`,body));}
+ const o=await l.boot(explain('on'));const anon=await person(o);for(const [name,body] of bodies){seen.push(await keptOut(o,`on, a wallet with no account, ${name}:`,body,anon.cookie));seen.push(await keptOut(o,`on, no cookie, ${name}:`,body));}
+ return `${seen.length} refusals, each byte-identical to the answer for a never-valid project ("${REFUSED}"), with 0 R2 objects, 0 shares and 0 Turnstile calls; unset counts nothing but the network hour: ${seen.join('; ')}`;});
+check(R21,'R21-golden: prometheus published with EXPLAIN off and by an admin under on: the stored page and embed are identical, and Node\'s',async l=>{
+ const body=publishBody(PROMETHEUS.architecture);assert.equal(body.project.version,1);
+ const w=await l.boot(explain());const off=await publish(w,await boss(w),body,'198.51.100.33');
+ const v=await l.boot(explain('on'));const admin=await boss(v);assert.equal((await me(v,admin)).body.explain,true);const on=await publish(v,admin,body,'198.51.100.34');
+ assert.equal(v.origin,w.origin);assert.equal(off.badge,on.badge);assert.equal(on.want.project.version,1);
+ const as=(t:string,id:string)=>t.split(id).join('<id>');
+ assert.equal(as(on.page,on.id),as(off.page,off.id),'r1/page.html, the share id aside');assert.equal(as(on.embed,on.id),as(off.embed,off.id),'r1/embed.html, the share id aside');
+ return `r1/page.html (${off.page.length} bytes) and r1/embed.html identical under off and on, share ids aside, and each byte-equal to Node; public project version 1`;});
 notApplicable(R21,'DEPICT, EXPLAINERS','Neither flag exists in Phase 2 (DEPICT is Phase 6, explainer films later): the Worker reads no DEPICT or EXPLAINERS setting.');
 
 const R22=row('Plan gates');
@@ -618,14 +690,14 @@ check(R22,'breaker: a failed drawing that billed adds what it billed to its pool
   assert.equal(after-before,billed,`${pool}: the pool rose by ${after-before} µ$ for failures that billed ${billed} µ$`);assert.equal(await credits(w,p.wallet),left,'both credits came back');
   seen.push(`${pool}: all invalid (${failed[1].cost_micros} µ$) and left mid-stream (${failed[0].cost_micros} µ$): pool ${before} → ${after} µ$ (+${after-before}), credits ${left} → ${await credits(w,p.wallet)}`);}
  return seen.join('; ');});
-same(R22,'breaker: instant imports never pause (Chromium)','Browser pass (Chromium)',/breaker has tripped/);
+same(R22,`breaker: instant imports never pause (${ENGINE_NAME})`,BROWSER_ROW,/breaker has tripped/);
 for(const [tier,n] of [[undefined,1],['latte',3],['affogato',5]] as const)check(R22,`tabs: ${tier??'espresso'} draws ${n} at once, the next is refused`,l=>atOnce(l,{CHECKOUT_ENABLED:'true'},tier,n));
 same(R22,'tabs: 5 when payments are not ready','PAYMENTS_ENABLED, CHECKOUT_ENABLED (SALES_OPEN)',/5 tabs/);
-same(R22,'tabs: the next tab locks with an upgrade prompt (Chromium)','Browser pass (Chromium)',/upgrade dialog/);
+same(R22,`tabs: the next tab locks with an upgrade prompt (${ENGINE_NAME})`,BROWSER_ROW,/upgrade dialog/);
 check(R22,'editing: Espresso view-only, paid plans full',async l=>{const w=await l.boot();const r=await Promise.all([undefined,'latte','affogato'].map(async t=>(await me(w,await person(w,{tier:t as 'latte',account:true}))).body.entitlements.edit));assert.deepEqual(r,[false,true,true]);return `entitlements.edit ${r.join('/')} from /api/me`;});
-same(R22,'editing: the studio gates Espresso and lets Latte edit (Chromium)','Browser pass (Chromium)',/editing/);
+same(R22,`editing: the studio gates Espresso and lets Latte edit (${ENGINE_NAME})`,BROWSER_ROW,/editing/);
 // Section 7's plan gates add projects and Customize to editing: Espresso is view-only there too.
-same(R22,'projects and Customize: Espresso gets the upgrade prompt, Latte opens Customize and a blank canvas (Chromium)','Browser pass (Chromium)',/^projects and Customize/);
+same(R22,`projects and Customize: Espresso gets the upgrade prompt, Latte opens Customize and a blank canvas (${ENGINE_NAME})`,BROWSER_ROW,/^projects and Customize/);
 notApplicable(R22,'Compose and private packs (P6)','Phase 6 work that does not exist yet: the menu lists "Compose your own shape" under Later (lib/commerce/features.ts), and no route, entitlement or studio gate reads a Compose or private-pack setting.');
 const pngFile=(()=>{const crc=(b:Buffer)=>{let c=0xffffffff;for(const n of b){c^=n;for(let i=0;i<8;i++)c=c&1?0xedb88320^(c>>>1):c>>>1;}return (c^0xffffffff)>>>0;};const chunk=(type:string,data:Buffer)=>{const t=Buffer.from(type),len=Buffer.alloc(4),sum=Buffer.alloc(4);len.writeUInt32BE(data.length);sum.writeUInt32BE(crc(Buffer.concat([t,data])));return Buffer.concat([len,t,data,sum]);};
  const head=Buffer.alloc(13);head.writeUInt32BE(1200);head.writeUInt32BE(627,4);head[8]=8;head[9]=2;const pixels=Buffer.alloc((1200*3+1)*627,240);for(let i=0;i<627;i++)pixels[i*(1200*3+1)]=0;
@@ -634,11 +706,11 @@ check(R22,'badge: Espresso shares carry it, paid shares, embeds and README image
  for(const tier of [undefined,'latte','affogato'] as const){const who=await person(w,{tier,account:true});const r=await api(w,'/api/shares',{body,cookie:who.cookie,ip:`192.0.2.${seen.length+1}`});assert.equal(r.status,201,JSON.stringify(r.body));
   const pages=await Promise.all([`/s/${r.body.id}`,`/e/${r.body.id}`,`/s/${r.body.id}/animated.svg`].map(async x=>(await fetch(w.origin+x)).text()));const marked=pages.map(t=>t.includes('Made with'));assert.deepEqual(marked,tier?[false,false,false]:[true,true,true],`${tier??'espresso'}: page, embed, README`);seen.push(`${tier??'espresso'} ${marked.map(Number).join('')}`);}
  return `"Made with" on page/embed/README: ${seen.join('; ')}`;});
-same(R22,'badge: an Espresso SVG download carries it, a Latte one does not (Chromium)','Browser pass (Chromium)',/^badge:/);
+same(R22,`badge: an Espresso SVG download carries it, a Latte one does not (${ENGINE_NAME})`,BROWSER_ROW,/^badge:/);
 
 const R23=row('Instant imports');
-same(R23,'9 formats draw with 0 calls to /api/generate while paused (Chromium)','Browser pass (Chromium)',/instant imports: 9 formats/);
-same(R23,'Mermaid draws with 0 calls to /api/generate while the free-pool breaker has tripped (Chromium)','Browser pass (Chromium)',/breaker has tripped/);
+same(R23,`9 formats draw with 0 calls to /api/generate while paused (${ENGINE_NAME})`,BROWSER_ROW,/instant imports: 9 formats/);
+same(R23,`Mermaid draws with 0 calls to /api/generate while the free-pool breaker has tripped (${ENGINE_NAME})`,BROWSER_ROW,/breaker has tripped/);
 
 // --- recommendation §11 (the Phase 0 gate) and Phase 1 exit criterion 5 ----------------------------------------------
 const X=row('Recommendation §11: inputs, plans and assertions');
@@ -679,7 +751,7 @@ same(X,'plans: Affogato with the Sonnet cap exhausted','CLAUDE_ESCALATION_MODEL'
 // The rest of §11, each item against the rows that run it.
 same(X,'switch values: MODEL_PROVIDER luna | claude','MODEL_PROVIDER',/./);same(X,'switch values: CLAUDE_MODEL unset | unknown | claude-opus-5-5','CLAUDE_MODEL',/^(unset|unpriced|unknown|claude-opus)/);
 same(X,'switch values: CLAUDE_ESCALATION_MODEL unset | claude-sonnet-5-5 | claude-opus-5-5 | unknown','CLAUDE_ESCALATION_MODEL',/./);same(X,'switch values: EXTRACTOR legacy | compact','EXTRACTOR, TYPESAFE_API_KEY',/^(legacy|compact)/);same(X,'switch values: CLAUDE_CACHE_TTL 5m | 1h','CLAUDE_CACHE_TTL',/^(1h|5m)/);
-same(X,'inputs: text','MODEL_PROVIDER',/./);same(X,'inputs: lesson (EXPLAIN=staff, an admin)','EXPLAIN, DEPICT, EXPLAINERS',/^R21-(staff-admin|on|script):/);same(X,'inputs: image','CLAUDE_VISION',/./);same(X,'inputs: an instant import makes 0 model calls (Chromium)','Browser pass (Chromium)',/^instant imports/);
+same(X,'inputs: text','MODEL_PROVIDER',/./);same(X,'inputs: lesson (EXPLAIN=staff, an admin)','EXPLAIN, DEPICT, EXPLAINERS',/^R21-(staff-admin|on|script):/);same(X,'inputs: image','CLAUDE_VISION',/./);same(X,`inputs: an instant import makes 0 model calls (${ENGINE_NAME})`,BROWSER_ROW,/^instant imports/);
 same(X,'Claude faults: 400, 429, 500/529, refusal, max_tokens, timeout, invalid IR, client abort mid-stream','Claude fault matrix',/./);
 same(X,'plans: Espresso with the free pool exhausted, and the paid pool while it is saturated','Plan gates',/^pools:/);same(X,'plans: Espresso with the breaker tripped','Plan gates',/^breaker:/);
 same(X,'assertions: Sonnet is never called for Espresso','CLAUDE_ESCALATION_MODEL',/Espresso gets 0 Sonnet/);same(X,'assertions: Luna is called on Claude 429/5xx/refusal/timeout','Claude fault matrix',/^(429|500|529|refusal|timeout)/);
@@ -707,18 +779,22 @@ await Promise.all(lanes.map(async l=>{for(;next<todo.length;){const c=todo[next+
  catch(e){c.result='fail';c.evidence=(e instanceof Error?`${e.message}${e.cause?` (${e.cause instanceof Error?`${(e.cause as {code?:string}).code??e.cause.name}: ${e.cause.message}`:String(e.cause)})`:''}`:String(e)).replace(/\s+/g,' ').slice(0,600);}
  finally{if(l.worker){await l.worker.dispose().catch(()=>{});l.worker=undefined;}c.ms=Date.now()-t;console.log(`${c.result==='pass'?'pass':'FAIL'}  ${c.row} | ${c.value} (${(c.ms/1000).toFixed(1)} s)${c.result==='pass'?'':`\n      ${c.evidence}`}`);}}}));
 for(const l of lanes)l.claude.close();
-// The browser pass: its own Worker and Chromium, after the API checks.
+// The browser pass: its own Worker and browser (ENGINE), after the API checks. It reports the engine and version it ran.
 let browser:{name:string;result:Result;evidence:string}[]=[];
-if(!process.argv.includes('--no-browser')&&ONLY.test('Browser pass (Chromium)')){rmSync(`${OUT}/browser.json`,{force:true});const run=spawnSync(process.execPath,['--import','tsx','scripts/check-switches-browser.mjs','--port',String(PORT+JOBS),'--out',OUT,...process.argv.includes('--shots')?['--shots',arg('--shots','')]:[]],{stdio:'inherit',env:clean()});
- try{browser=JSON.parse(readFileSync(`${OUT}/browser.json`,'utf8'));}catch{browser=[];}
+if(!process.argv.includes('--no-browser')&&ONLY.test(BROWSER_ROW)){rmSync(`${OUT}/browser.json`,{force:true});const run=spawnSync(process.execPath,['--import','tsx','scripts/check-switches-browser.mjs','--port',String(PORT+JOBS),'--out',OUT,...process.argv.includes('--shots')?['--shots',arg('--shots','')]:[]],{stdio:'inherit',env:clean()});
+ try{const report=JSON.parse(readFileSync(`${OUT}/browser.json`,'utf8')) as {engine?:string;version?:string;results:typeof browser};browser=report.results;
+  browser.unshift(report.engine===ENGINE?{name:'the engine that ran',result:'pass',evidence:`${ENGINE_NAME} ${report.version}`}:{name:'the engine that ran',result:'fail',evidence:`the pass reported ${report.engine??'no engine'}, not ${ENGINE}`});}catch{browser=[];}
  // A pass that stopped part-way (a Worker that did not boot, a crash) fails, whatever it wrote before it stopped.
  if(run.status!==0&&!browser.some(b=>b.result==='fail'))browser.push({name:'browser pass',result:'fail',evidence:`check-switches-browser exited ${run.status??run.signal} after ${browser.length} checks`});}
-const BROWSER='Browser pass (Chromium)',ENGINES='Browser pass (WebKit, Firefox)';order.push(BROWSER,ENGINES);
-const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.map(c=>({row:c.row,value:c.value,result:c.result!,evidence:c.evidence!})),...browser.map(b=>({row:BROWSER,value:b.name,result:b.result,evidence:b.evidence}))];
-// The matrix asks for three engines; only Chromium is installed here, so the other two are reported, never claimed.
+const OTHERS=`Browser pass (${Object.values(ENGINE_NAMES).filter(n=>n!==ENGINE_NAME).join(', ')})`;order.push(BROWSER_ROW,OTHERS);
+const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.map(c=>({row:c.row,value:c.value,result:c.result!,evidence:c.evidence!})),...browser.map(b=>({row:BROWSER_ROW,value:b.name,result:b.result,evidence:b.evidence}))];
+// The matrix asks for three engines; only Chromium is installed here, so the others are reported, never claimed.
 // Waived by the founder on 16 Oct 2026: Chromium runs here, and Safari is checked by hand before sales open
 // (docs/ops/environments.md, Safari checklist). Waived is never counted as a pass.
-table.push({row:ENGINES,value:'the browser checks in WebKit and Firefox',result:'waived',evidence:'Waived by the founder on 16 Oct 2026: the Chromium pass is automated and Safari is checked by hand before sales open (docs/ops/environments.md, "Safari checklist"). Only Chromium is installed on this machine.'});
+const WAIVER='Waived by the founder on 16 Oct 2026: the Chromium pass is automated and Safari is checked by hand before sales open (docs/ops/environments.md, "Safari checklist"). Only Chromium is installed on this machine.';
+if(ENGINE==='chromium')table.push({row:OTHERS,value:'the browser checks in WebKit and Firefox',result:'waived',evidence:WAIVER});
+// A WebKit or Firefox pass leaves the other of the two waived, and Chromium, which the waiver does not cover, not run.
+else for(const [id,name] of Object.entries(ENGINE_NAMES))if(id!==ENGINE)table.push({row:OTHERS,value:`the browser checks in ${name}`,...id==='chromium'?{result:'not-run' as Result,evidence:`This run's browser pass used ${ENGINE_NAME} (ENGINE=${ENGINE}); the Chromium pass is the default run.`}:{result:'waived' as Result,evidence:WAIVER}});
 for(const s of links){const from=table.filter(t=>t.row===s.from&&s.fromValue.test(t.value));table.push({row:s.row,value:s.value,result:!from.length?'not-run':from.some(t=>t.result==='fail')?'fail':from.every(t=>t.result==='pass')?'pass':'not-run',evidence:from.length?`as ${s.from}: ${from.map(t=>`${t.value} (${t.result})`).join('; ')}`.slice(0,600):`${s.from} did not run`});}
 for(const a of absent)table.push({row:a.row,value:a.values,result:'not-applicable',evidence:a.reason});
 const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='waived')?'waived':values.every(v=>v.result==='not-applicable'||v.result==='waived')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});

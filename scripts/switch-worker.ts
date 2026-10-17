@@ -134,7 +134,7 @@ export const dodoVars=(mock:DodoMock,products:Record<string,string>=PRODUCTS)=>(
 
 // --- the Worker --------------------------------------------------------------------------------------------------
 export type Call={host:string;path:string;method:string;auth:string|null};
-export type Worker={origin:string;db:D1Database;calls:Call[];count:(host:string)=>number;logs:()=>string;unexpected:()=>string[];mocks:Mocks;clock:number;now:()=>number;dispose:()=>Promise<void>};
+export type Worker={origin:string;db:D1Database;bucket:R2Bucket;calls:Call[];count:(host:string)=>number;logs:()=>string;unexpected:()=>string[];mocks:Mocks;clock:number;now:()=>number;dispose:()=>Promise<void>};
 export type Claude=Awaited<ReturnType<typeof anthropicMock>>;
 export type Boot={port:number;claude:Claude;vars?:Record<string,string>;clock?:number;persist?:string;fresh?:boolean;mocks?:Partial<Mocks>};
 /** A fresh Worker on `port`. `persist` keeps D1 and R2 in a directory so a later boot (another clock, other settings)
@@ -164,11 +164,11 @@ export async function boot({port,claude,vars={},clock=0,persist,fresh=true,mocks
   assets:{directory:'dist/client',binding:'ASSETS',routerConfig:{has_user_worker:true,invoke_user_worker_ahead_of_assets:false,static_routing:{user_worker:built.assets.run_worker_first}},assetConfig:{has_static_routing:true}},
   bindings:{SITE_ORIGIN:origin,OPENAI_API_KEY:'sk-matrix-openai',TURNSTILE_SECRET_KEY:'ts-matrix-secret',TURNSTILE_SITE_KEY:'ts-matrix-site',RATE_LIMIT_SECRET:randomBytes(32).toString('hex'),...vars},
   outboundService:outbound,host:'127.0.0.1',port,handleRuntimeStdio(stdout,stderr){for(const s of [stdout,stderr])s.on('data',(c:Buffer)=>{logs+=c.toString();});}});
- await mf.ready;const db=await mf.getD1Database('DB') as unknown as D1Database;
+ await mf.ready;const db=await mf.getD1Database('DB') as unknown as D1Database,bucket=await mf.getR2Bucket('BUCKET') as unknown as R2Bucket;
  if(fresh)for(const sql of migrations)await db.prepare(sql).run();
  // A browser keeps its session across the months a check moves on; signing in again is not what is being tested.
  else if(clock)await db.prepare('UPDATE sessions SET expires=? WHERE expires<?').bind(Date.now()+clock+30*DAY,Date.now()+clock+30*DAY).run();
- return {origin,db,calls,count:(host)=>calls.filter(c=>c.host===host).length,logs:()=>logs,unexpected:()=>odd,mocks,clock,now:()=>Date.now()+clock,dispose:()=>mf.dispose()};
+ return {origin,db,bucket,calls,count:(host)=>calls.filter(c=>c.host===host).length,logs:()=>logs,unexpected:()=>odd,mocks,clock,now:()=>Date.now()+clock,dispose:()=>mf.dispose()};
 }
 
 // --- people and requests -----------------------------------------------------------------------------------------

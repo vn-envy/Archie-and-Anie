@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {anthropicMock,isLessonDraft,lessonScenes} from './anthropic-mock.ts';
 import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker.ts';
+import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 
 /** The switch matrix's browser pass (scripts/check-switches.ts runs it after the API checks): Chromium against the
  *  BUILT Worker on the local runtime, with the same mocks, so the studio really signs in, draws and quotes an upgrade here and
@@ -14,7 +15,9 @@ import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker
  *  ENGINE=chromium (the default), webkit or firefox picks the playwright-core launcher. Chromium runs the binary at CHROME
  *  (default /opt/pw-browsers) with no proxy and a resolver that knows only this machine; WebKit and Firefox run
  *  playwright-core's own build of each (BROWSER=<binary> overrides), which this machine does not have: they run on the
- *  browser-matrix workflow. Every engine refuses each outside request the page makes. */
+ *  browser-matrix workflow. Every engine refuses each outside request the page makes. The engine that ran, with its
+ *  version, is printed first, tags every line, and heads --out/browser.json ({engine, version, results}), so the switch
+ *  matrix and the browser-matrix workflow can tell which engine a pass was. */
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const PORT=Number(arg('--port','8834')),OUT=arg('--out','.wrangler/check-switches'),SHOTS=arg('--shots',`${OUT}/browser`);mkdirSync(SHOTS,{recursive:true});mkdirSync(OUT,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
@@ -24,8 +27,8 @@ const launcher=require('playwright-core')[ENGINE];
 const results=[];
 const ONLY=new RegExp(arg('--only','.'),'i');let last=null;
 /** One browser check; a failure keeps a screenshot of the page it was on. */
-const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run();results.push({name,result:'pass',evidence});console.log(`pass  browser | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`);}
- catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);if(last)await last.screenshot({path:`${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});results.push({name,result:'fail',evidence});console.log(`FAIL  browser | ${name}\n      ${evidence}`);}};
+const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run();results.push({name,result:'pass',evidence});console.log(`pass  ${ENGINE} | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`);}
+ catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);if(last)await last.screenshot({path:`${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});results.push({name,result:'fail',evidence});console.log(`FAIL  ${ENGINE} | ${name}\n      ${evidence}`);}};
 const fixture=f=>readFileSync(`scripts/fixtures/${f}`,'utf8');
 // The document the model mocks answer for (their lines cite it), so a drawing grounds.
 const DOC=doc;
@@ -38,6 +41,7 @@ const claude=await anthropicMock();
 // No proxy and a resolver that knows only this machine: a redirect the page follows (routes do not see redirects) cannot leave it.
 const browser=await launcher.launch(ENGINE==='chromium'?{executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']}
  :{executablePath:process.env.BROWSER||undefined,...ENGINE==='firefox'?{firefoxUserPrefs:{'network.proxy.type':0}}:{}});
+const VERSION=browser.version();console.log(`engine ${ENGINE} ${VERSION}`);
 const outside=[],refused=[];
 /** A browser context on `w`: Turnstile solves itself, the OAuth consent pages send `code` back, everything else outside is refused. */
 async function context(w,{code='',width=1440,height=900}={}){
@@ -195,26 +199,52 @@ try{
   return `${n} components drawn; /api/generate requests from the import 0; an Espresso AI draw answers ${free.status} ${free.body.code}; model calls ${models}; ${file}`;});
  await dispose();
 
- // EXPLAIN (WS-F): the Lesson tab shows only for a viewer /api/me admits. Off, even an admin sees today's three modes;
- // under staff a non-admin does too, and an admin draws a topic lesson against the mock and sees the drafted script.
+ // EXPLAIN (WS-F, with WS-D's chips and kit shapes): the explain parts show only for a viewer /api/me admits. Off, even
+ // an admin sees today's three modes, no status chip and no kit shapes; under staff a non-admin sees the same. For both,
+ // a version-2 project (cs-civic, its court drawn with the registry gavel) opened from a file draws its shape: the read
+ // path is always on (D4). Under staff an admin draws a topic lesson against the mock and sees the drafted script, and
+ // sees the chips and the shortlist, where picking a candidate clears the chip.
  const L=lessonScenes(),BOSS='boss@example.test',modes=async p=>{await sourcePanel(p);return p.locator('.source-modes[aria-label="Architecture source"] [role=tab]').allInnerTexts();};
- for(const [label,vars,admin] of [['EXPLAIN off: no Lesson tab, even for an admin',{...on,ADMIN_EMAILS:BOSS},true],['EXPLAIN staff, a non-admin: no Lesson tab',{...on,ADMIN_EMAILS:BOSS,EXPLAIN:'staff'},false]]){
+ const CIVIC=fixture('projects/cs-civic.v2.archie.json'),GAVEL=KIT_SHAPE_NAMES.gavel;
+ /** cs-civic through the source panel's "Open a file", as a visitor uploads a saved project; until the court is the gavel. */
+ const openCivic=async p=>{await sourcePanel(p);await p.getByRole('tab',{name:'Paste'}).click();const chooser=p.waitForEvent('filechooser',{timeout:10000});await p.getByRole('button',{name:'Open a file'}).click();
+  await (await chooser).setFiles({name:'cs-civic.v2.archie.json',mimeType:'application/json',buffer:Buffer.from(CIVIC)});
+  await p.waitForFunction(id=>document.querySelector('.editor-canvas svg [data-node="court"]')?.getAttribute('data-icon')===id,GAVEL,{timeout:30000});await p.keyboard.press('Escape');await frame(p);};
+ const select=async(p,id)=>{await p.locator(`.editor-canvas svg [data-node="${id}"]`).first().click();await p.locator('#editor-properties').waitFor({state:'visible',timeout:10000});await frame(p);};
+ /** How many "Kit shapes" groups the Component shape picker offers. */
+ const kitGroups=async p=>{await p.getByRole('combobox',{name:'Component shape'}).click();await p.locator('[cmdk-group-heading]').first().waitFor({timeout:10000});const n=await p.locator('[cmdk-group-heading]',{hasText:'Kit shapes'}).count();await p.keyboard.press('Escape');await frame(p);return n;};
+ for(const [label,vars,admin] of [['EXPLAIN off: no Lesson tab, chip or kit shape, even for an admin; a cs_ project opens with its shape',{...on,ADMIN_EMAILS:BOSS},true],['EXPLAIN staff, a non-admin: no Lesson tab, chip or kit shape; a cs_ project opens with its shape',{...on,ADMIN_EMAILS:BOSS,EXPLAIN:'staff'},false]]){
   w=await boot({port:PORT,claude,vars});const E=w;
   await step(label,async()=>{const who=await person(E,{account:true,...admin?{email:BOSS}:{}});const ctx=await context(E);await cookie(ctx,who.token);const {p,errors}=await studio(E,ctx);
    const seen=await modes(p);assert.deepEqual(seen,['Paste','Repo','Image']);assert.equal(await p.getByRole('tab',{name:'Lesson'}).count(),0);
-   const me=(await api(E,'/api/me',{cookie:who.cookie})).body;assert.ok(!('explain' in me),'/api/me carries explain');assert.deepEqual(errors,[]);await ctx.close();return `modes ${seen.join(', ')}; /api/me has no explain key`;});
-  if(!admin)await step('EXPLAIN staff, an admin: the Lesson tab draws a topic and shows the AI-drafted script',async()=>{const who=await person(E,{account:true,email:BOSS});const ctx=await context(E);await cookie(ctx,who.token);const {p,errors,generate}=await studio(E,ctx);
-   const seen=await modes(p);assert.deepEqual(seen,['Paste','Repo','Image','Lesson']);await p.getByRole('tab',{name:'Lesson'}).click();await p.getByRole('tab',{name:'Topic'}).waitFor();
-   const box=p.getByRole('textbox',{name:'Lesson'});assert.equal(await box.getAttribute('placeholder'),'How a vaccine trains the immune system');await box.fill(L.topic);claude.play([L.draft,L.extract]);
-   const answered=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/generate',{timeout:60000});await p.getByRole('button',{name:/Draw it · 1 credit/}).click();await drawn(p,5);await (await answered).finished();await steady(p);
-   await sourcePanel(p);await p.getByText('AI-drafted script').waitFor({timeout:15000});const lines=await p.locator('.source-lesson-script li').allInnerTexts();assert.deepEqual(lines,L.draftText.trim().split('\n'));
-   assert.equal(claude.seen.length,2,'two Claude calls');assert.ok(isLessonDraft(claude.seen[0].body)&&claude.seen[1].body.stream,'the draft, then the extraction');assert.equal(generate.length>=1,true);assert.deepEqual(errors,[]);
-   const file=await shot(p,'studio-lesson-staff-admin'),n=await nodes(p);await ctx.close();return `modes ${seen.join(', ')}; ${n} components drawn from the topic; the source panel shows the ${lines.length}-line script badged "AI-drafted script"; Claude ${claude.seen.length} calls; ${file}`;});
+   const me=(await api(E,'/api/me',{cookie:who.cookie})).body;assert.ok(!('explain' in me),'/api/me carries explain');
+   await openCivic(p);await select(p,'council');assert.equal(await p.locator('.editor-status-chip').count(),0,'no status chip');assert.equal(await kitGroups(p),0,'no kit shapes in the picker');
+   assert.equal(await p.locator('.editor-canvas svg [data-node="court"]').first().getAttribute('data-icon'),GAVEL,'the court is still the gavel');
+   assert.deepEqual(errors,[]);await ctx.close();return `modes ${seen.join(', ')}; /api/me has no explain key; cs-civic (version 2) opened from a file draws the court with the gavel ${GAVEL}; no status chip, no kit shapes in the picker`;});
+  if(!admin){
+   // One admin account on this Worker (an email belongs to one account), signed in afresh in each step's browser.
+   let boss=null;const bossOf=async()=>boss??=await person(E,{account:true,email:BOSS});
+   await step('EXPLAIN staff, an admin: the Lesson tab draws a topic and shows the AI-drafted script',async()=>{const who=await bossOf();const ctx=await context(E);await cookie(ctx,who.token);const {p,errors,generate}=await studio(E,ctx);
+    const seen=await modes(p);assert.deepEqual(seen,['Paste','Repo','Image','Lesson']);await p.getByRole('tab',{name:'Lesson'}).click();await p.getByRole('tab',{name:'Topic'}).waitFor();
+    const box=p.getByRole('textbox',{name:'Lesson'});assert.equal(await box.getAttribute('placeholder'),'How a vaccine trains the immune system');await box.fill(L.topic);claude.play([L.draft,L.extract]);
+    const answered=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/generate',{timeout:60000});await p.getByRole('button',{name:/Draw it · 1 credit/}).click();await drawn(p,5);await (await answered).finished();await steady(p);
+    await sourcePanel(p);await p.getByText('AI-drafted script').waitFor({timeout:15000});const lines=await p.locator('.source-lesson-script li').allInnerTexts();assert.deepEqual(lines,L.draftText.trim().split('\n'));
+    assert.equal(claude.seen.length,2,'two Claude calls');assert.ok(isLessonDraft(claude.seen[0].body)&&claude.seen[1].body.stream,'the draft, then the extraction');assert.equal(generate.length>=1,true);assert.deepEqual(errors,[]);
+    const file=await shot(p,'studio-lesson-staff-admin'),n=await nodes(p);await ctx.close();return `modes ${seen.join(', ')}; ${n} components drawn from the topic; the source panel shows the ${lines.length}-line script badged "AI-drafted script"; Claude ${claude.seen.length} calls; ${file}`;});
+   await step('EXPLAIN staff, an admin: status chips and the shortlist, and picking a candidate clears the chip',async()=>{const who=await bossOf();const ctx=await context(E);await cookie(ctx,who.token);const {p,errors}=await studio(E,ctx);
+    assert.equal((await api(E,'/api/me',{cookie:who.cookie})).body.explain,true,'/api/me admits the admin');await openCivic(p);
+    await select(p,'council');const chip=p.locator('.editor-status-chip');await chip.waitFor({timeout:10000});assert.equal(await chip.innerText(),'Needs review');
+    const shortlist=await p.locator('.editor-shortlist-item').count();assert.equal(shortlist,3,'the council\'s shortlist');assert.equal(await kitGroups(p),1,'the picker offers the kit shapes');
+    await select(p,'council');const file=await shot(p,'studio-chips-staff-admin');
+    await p.getByRole('button',{name:'Use Discussion / debate'}).click();await p.waitForFunction(()=>document.querySelector('.editor-canvas svg [data-node="council"]')?.getAttribute('data-icon')==='discussion',null,{timeout:10000});
+    assert.equal(await p.locator('.editor-status-chip').count(),0,'picking a candidate clears the chip');assert.deepEqual(errors,[]);await ctx.close();
+    return `/api/me explain:true; the council shows "Needs review" with ${shortlist} candidates and the picker a Kit shapes group; "Use Discussion / debate" draws discussion and the chip is gone; ${file}`;});
+  }
   await dispose();}
 }catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  browser | stopped part-way\n      ${e instanceof Error?e.message:e}`);
 }finally{await dispose();await browser.close();claude.close();
  // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.
  results.push({name:'no request left this machine',result:outside.length?'fail':'pass',evidence:outside.length?`the Worker called unmocked hosts: ${[...new Set(outside)].join('; ')}`.slice(0,600):`the Worker reached only its mocks; the page's outside requests were stubbed (Turnstile script, OAuth consent) or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`.slice(0,400):' (none)'}`});
- writeFileSync(`${OUT}/browser.json`,JSON.stringify(results,null,1));}
-const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in ${ENGINES[ENGINE]} on the built Worker. Screenshots: ${SHOTS}`);
+ writeFileSync(`${OUT}/browser.json`,JSON.stringify({engine:ENGINE,version:VERSION,results},null,1));}
+const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in ${ENGINES[ENGINE]} ${VERSION} on the built Worker. Screenshots: ${SHOTS}`);
 process.exit(failed.length?1:0);
