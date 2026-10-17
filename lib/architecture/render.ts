@@ -1,14 +1,14 @@
 import type {Architecture,Kind} from './model';
 import {routeEdges} from './routing.ts';
 import {iconShape,packetShape,packetRoles} from './shapes.ts';
-import {catalog,nodeIcon,families,iconGroups} from './icon-catalog.ts';
+import {catalog,nodeIcon,families} from './icon-catalog.ts';
 export const escapeXml=(s:string)=>s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!));
 /** Mono exports repaint every colour as its luminance grey. */
 const grey=(hex:string)=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const shade=Math.round(c[0]*.2126+c[1]*.7152+c[2]*.0722).toString(16).padStart(2,'0');return '#'+shade.repeat(3)};
-/** Icon families that only software diagrams use; `service` is left out because it is also the generic default. A label
- *  that names software (Orders service, Payments API) counts too, since the importer gives those the generic icon. */
-const SOFTWARE=new Set<string>((['architecture','frontend','ai','training','agentic','cognition'] as const).flatMap(g=>iconGroups[g]));
-const SOFTWARE_WORDS=/\b(micro)?services?\b|\b(apis?|servers?|backends?|endpoints?|apps?|sdks?|daemons?|lambdas?)\b/i;
+/** The software family (the icon groups only software diagrams use, the label words that name software, and the
+ *  predicate the subtitles and role tooltips below depend on) is defined once, in software.ts, so the renderer, the
+ *  IR resolver and honest rendering agree on it. */
+import {isSoftwareDiagram} from './software.ts';
 import {diagramPalette,componentColors,type ComponentPalette} from './palette.ts';
 export type {ComponentPalette} from './palette.ts';
 export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Record<string,ComponentPalette>;animated?:boolean;dark?:boolean;mono?:boolean;accent?:string;flowId?:string;speed?:number;transparent?:boolean;positions?:Record<string,{x:number;y:number}>;interactive?:boolean;
@@ -280,7 +280,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const shownFamilies=Object.entries(families).filter(([id])=>a.nodes.some(n=>catalog[nodeIcon(n)].family===id));
  // A diagram with no software in it (a lesson, a life cycle, a kitchen) gets no software vocabulary: a node that
  // could only be called a generic service loses that subtitle. The role legend's words fit any subject, so it stays.
- const software=a.nodes.some(n=>{const k=nodeIcon(n);return k!=='service'&&SOFTWARE.has(k)||SOFTWARE_WORDS.test(n.label);});
+ const software=isSoftwareDiagram(a);
  const shownPackets=o.animated?Object.entries(packetRoles).filter(([id])=>a.edges.some(e=>e.kind===id)):[];
  const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);
  const familyRows=Math.ceil(shownFamilies.length/legendCols),packetRows=Math.ceil(shownPackets.length/packetCols);
