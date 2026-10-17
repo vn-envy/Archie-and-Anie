@@ -8,5 +8,10 @@
   "monoExceptions": {
     "wetland": {"mono-light": ["#3a3f48"], "mono-dark": ["#d9dee6"]}
   },
-  "monoExceptionReason": "wetland is not in the sourced 193; its shipped mono files draw two extra greys besides the MONO tokens. Kit shapes never use them."
+  "monoExceptionReason": "wetland is not in the sourced 193; its shipped mono files draw two extra greys besides the MONO tokens. Kit shapes never use them.",
+  "mono": {
+    "mono-light": {"face": "#ffffff", "mid": "#eceef1", "shade": "#d3d7dd", "stroke": "#1d2129", "detail": "#6e7580", "mark": "#6e7580", "plate": "#ffffff", "none": "none", "white": "#ffffff", "ink": "#2a2f38", "card": "#ffffff", "hot": "#a4abb6", "go": "#4a4f58", "gold": "#c9ced5", "goldEdge": "#6e7580"},
+    "mono-dark": {"face": "#1a1f27", "mid": "#262c36", "shade": "#353d49", "stroke": "#f3f5f8", "detail": "#9aa2ae", "mark": "#9aa2ae", "plate": "#1a1f27", "none": "none", "white": "#f3f5f8", "ink": "#0a0d12", "card": "#e3e7ed", "hot": "#c4cad3", "go": "#7d8592", "gold": "#c4cad3", "goldEdge": "#f3f5f8"}
+  },
+  "monoSource": "The 30 MONO token values, copied verbatim from scratchpad/design/spike/spike.ts:28-35 (the official mono palette). lib/shapes/kit/mono.ts must equal them, values and order; gate (e) only proves the library is a subset, so this pin is what catches a changed token the library never draws (detail, for one)."
 }

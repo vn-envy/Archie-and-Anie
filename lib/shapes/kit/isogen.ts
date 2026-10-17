@@ -17,9 +17,27 @@ import {MONO,isMonoState} from './mono.ts';
  *  Additions to isogen.js, all outside what the 193 icons use:
  *  - STATES has the six art states: the four colour states, then mono-light and mono-dark (there is no mono-active).
  *  - pal(family, 'mono-light' | 'mono-dark') returns a copy of the MONO tokens (./mono.ts), the same for every family.
- *  - A shape {t:'path', d, fill, stroke, w, dashed?} passes through emit with its `d` untouched (for WS-C's arcs and
- *    Béziers). It is written like a poly when its fill is a colour and like a line when its fill is `none`. layout()
- *    and its helpers never move it, so its `d` must already be in final coordinates.
+ *  - Curves for WS-C's arcs and Béziers: a {t:'path'} shape, made by path(segments, fill, stroke, w, o) with the
+ *    defaults poly() has. Its geometry stays numeric, so layout() fits, centres and shrinks it with the rest of the
+ *    shape: `pts` holds every point in order (each segment's control points, then its end point), `cmd` one letter
+ *    per segment (M, L, Q, C, A or Z; absolute only), and `arcs` one [rx, ry, rotation, large-arc, sweep] per A, in
+ *    the same units as pts. bbox() measures the drawn curve exactly (end points plus Bézier and arc extrema, never
+ *    control points); fit() and shiftAll() move pts as they move a poly's, and fit() scales and rounds arc radii as it
+ *    does a ring's. emit builds `d` from those numbers with pathD's formatting, so no caller string reaches the
+ *    output. A path is written like a poly when filled and like a line when its fill is `none`; inside a morph group
+ *    its `d` is animated as a poly's is. A malformed path throws instead of emitting: an unknown command or tone, a
+ *    point or arc count that does not match cmd, a number that is not finite, an unfilled path with no stroke, a
+ *    stroke with no width, a `measure`, or a `d` string. (The plan's first sketch, {t:'path', d, ...} with `d`
+ *    passed through untouched, could not be fitted or shrunk with the rest of a shape, so it was replaced before
+ *    WS-C merged p2-B1.)
+ *  - So createKit() holds every global isogen.js defines plus `path`.
+ *
+ *  Late binding differs from isogen.js. The JavaScript resolves its globals when a function runs, so patching pal or
+ *  poly there changes every caller. Here the functions call each other through closures bound when createKit() runs:
+ *  assigning kit.pal or kit.poly changes what a definition file sees when it names that global, but not what
+ *  buildIcon, box, emit and the rest call (scripts/check-kit-golden.ts pins this). Extend the kit by composing its
+ *  functions, as WS-C's lib/shapes/kit/primitives.ts will, never by patching its properties.
+ *
  *  No eval, Function or node:vm here: the port runs on request paths. */
 
 export type Pt=[number,number];
@@ -55,14 +73,18 @@ export interface Shape extends Timing{
  c?:Pt;r?:number;rx?:number;ry?:number;
  /** cyl */
  top?:Pt;bot?:Pt;side?:string;face?:string;
- /** path: SVG path data in final coordinates, emitted as written */
- d?:string;
+ /** path (with pts): one letter per segment, M L Q C A Z, absolute; and one [rx, ry, rotation, large, sweep] per A */
+ cmd?:string;arcs?:number[][];
  /** g */
  cls?:string;ch?:Shape[];alts?:Shape[][];mk?:number[];anim?:Anim[];origin?:Pt;center?:boolean;path?:Pt[];
  hidden?:boolean;motionOnly?:boolean;
  [key:string]:unknown;
 }
 export type ShapeOpts=Partial<Shape>;
+/** One segment of path(), in absolute coordinates: a move, a line, a quadratic or cubic Bézier (control points, then
+ *  the end point), an elliptical arc (SVG's rx, ry, x-axis rotation in degrees, large-arc and sweep flags, end point),
+ *  or a close. */
+export type PathSeg=['M',Pt]|['L',Pt]|['Q',Pt,Pt]|['C',Pt,Pt,Pt]|['A',number,number,number,0|1,0|1,Pt]|['Z'];
 export type BoxOpts={left?:string;right?:string;top?:string;stroke?:string|null;w?:number};
 export type Profile=number[][];
 /** What layout() hands an ANIM function. */
@@ -111,6 +133,16 @@ export function createKit(){
  function dot(p:Pt,r:number,fill?:string|null,o?:ShapeOpts):Shape{return Object.assign({t:'circ' as const,c:p,r:r,fill:fill||'detail',stroke:null,w:0},o||{});}
  function circ(p:Pt,r:number,fill?:string|null,stroke?:string|null,w?:number,o?:ShapeOpts):Shape{return Object.assign({t:'circ' as const,c:p,r:r,fill:fill||'none',stroke:stroke||'detail',w:w||2.4},o||{});}
  function ring(p:Pt,r:number,stroke?:string|null,w?:number,o?:ShapeOpts):Shape{return Object.assign({t:'ring' as const,c:p,rx:1.2247*r,ry:0.7071*r,stroke:stroke||'detail',w:w||2.2},o||{});}
+ /* WS-B addition: a curve whose geometry layout() can move (the header says how it is stored, measured and drawn). */
+ function path(segs:PathSeg[],fill?:string|null,stroke?:string|null,w?:number,o?:ShapeOpts):Shape{
+  const pts:Pt[]=[],arcs:number[][]=[];let cmd='';
+  segs.forEach(function(g){
+   cmd+=g[0];
+   if(g[0]==='A'){arcs.push([g[1],g[2],g[3],g[4],g[5]]);pts.push(g[6]);}
+   else for(let i=1;i<g.length;i++)pts.push(g[i] as Pt);
+  });
+  return Object.assign({t:'path' as const,pts:pts,cmd:cmd,arcs:arcs,fill:fill||'face',stroke:stroke===undefined?'stroke':stroke,w:w||1.7},o||{});
+ }
  function G(cls:string|undefined,ch:Shape|Shape[],o?:ShapeOpts):Shape{return Object.assign({t:'g' as const,cls:cls,ch:([] as Shape[]).concat(ch)},o||{});}
  function cyl(u:number,v:number,w0:number,r:number,h:number,o?:ShapeOpts):Shape{
   return Object.assign({t:'cyl' as const,top:P(u,v,w0+h),bot:P(u,v,w0),rx:1.2247*r,ry:0.7071*r,side:'mid',face:'face'},o||{});
@@ -233,6 +265,7 @@ export function createKit(){
   const b=[1e9,1e9,-1e9,-1e9];
   function add(x:number,y:number){if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;}
   walk(shapes,function(s){
+   if(s.t==='path'){pathExtent(s,add);return;}   // WS-B addition: the drawn curve, not its control points
    if(s.pts)s.pts.forEach(function(p){add(p[0],p[1]);});
    if(s.t==='cyl'){add(s.top![0]-s.rx!,s.top![1]-s.ry!);add(s.top![0]+s.rx!,s.bot![1]+s.ry!);}
    if(s.t==='ring'){add(s.c![0]-s.rx!,s.c![1]-s.ry!);add(s.c![0]+s.rx!,s.c![1]+s.ry!);}
@@ -248,6 +281,9 @@ export function createKit(){
    if(o.t==='cyl'){o.top=T(o.top!);o.bot=T(o.bot!);o.rx=round(o.rx!*s);o.ry=round(o.ry!*s);}
    if(o.t==='ring'){o.c=T(o.c!);o.rx=round(o.rx!*s);o.ry=round(o.ry!*s);}
    if(o.t==='circ'){o.c=T(o.c!);o.r=round(o.r!*s);}
+   /* WS-B addition: a path's pts moved above; its arc radii scale and round as a ring's do. Rotation and the flags
+      do not change under a uniform scale. */
+   if(o.t==='path')o.arcs=o.arcs!.map(function(a){return [round(a[0]*s),round(a[1]*s),a[2],a[3],a[4]];});
   });
   walkG(shapes,function(g){if(g.path)g.path=g.path.map(T);});
   return s;
@@ -277,6 +313,93 @@ export function createKit(){
  }
  function pathD(pts:number[][],close?:boolean){return pts.map(function(p,i){return (i?'L':'M')+p[0]+' '+p[1];}).join('')+(close?'Z':'');}
  function plen(pts:number[][]){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return round(L);}
+
+ /* ---------- WS-B addition: what a path needs (none of this is in isogen.js) ---------- */
+ /** How many entries of pts each command takes: its control points, then its end point. */
+ const PATH_POINTS:Record<string,number>={M:1,L:1,Q:2,C:3,A:1,Z:0};
+ function pathFail(why:string):never{throw new Error('kit path: '+why);}
+ function finite(n:unknown):n is number{return typeof n==='number'&&isFinite(n);}
+ /** Throws unless s is a well-formed path: cmd from the closed set, counts that match it, finite numbers, 0/1 flags. */
+ function pathCheck(s:Shape):void{
+  if(s.d!==undefined)pathFail('a d string is not accepted; give the geometry as numbers through path()');
+  if(s.measure!==undefined)pathFail('measure is for line()');
+  const cmd=s.cmd,pts=s.pts,arcs=s.arcs;
+  if(typeof cmd!=='string'||!/^M[MLQCAZ]*$/.test(cmd))pathFail('cmd is M followed by M, L, Q, C, A or Z');
+  if(!Array.isArray(pts)||!Array.isArray(arcs))pathFail('pts and arcs are arrays');
+  let n=0,a=0;for(const c of cmd){n+=PATH_POINTS[c];if(c==='A')a++;}
+  if(pts.length!==n)pathFail(cmd+' takes '+n+' points, not '+pts.length);
+  if(arcs.length!==a)pathFail(cmd+' takes '+a+' arcs, not '+arcs.length);
+  pts.forEach(function(p){if(!Array.isArray(p)||!finite(p[0])||!finite(p[1]))pathFail('every point is two finite numbers');});
+  arcs.forEach(function(r){if(!Array.isArray(r)||r.length!==5||!finite(r[0])||!finite(r[1])||r[0]<0||r[1]<0||!finite(r[2])||(r[3]!==0&&r[3]!==1)||(r[4]!==0&&r[4]!==1))
+   pathFail('every arc is [rx, ry, rotation, large, sweep] with finite radii that are not negative and flags of 0 or 1');});
+ }
+ /** A path's d, built from its numbers and formatted as pathD formats a poly's (and cyl its arcs). */
+ function pathData(s:Shape):string{
+  pathCheck(s);
+  const pts=s.pts!,arcs=s.arcs!;let i=0,a=0,d='';
+  for(const c of s.cmd!){
+   d+=c;
+   if(c==='A'){const r=arcs[a++];d+=r[0]+' '+r[1]+' '+r[2]+' '+r[3]+' '+r[4]+' ';}
+   for(let k=0;k<PATH_POINTS[c];k++){const p=pts[i++];d+=(k?' ':'')+p[0]+' '+p[1];}
+  }
+  return d;
+ }
+ /** Adds the drawn extent of a path to a bbox: every end point, and the extrema of each Bézier and arc. */
+ function pathExtent(s:Shape,add:(x:number,y:number)=>void){
+  pathCheck(s);
+  const pts=s.pts!,arcs=s.arcs!;let i=0,a=0,cur:Pt=pts[0],start:Pt=pts[0];
+  for(const c of s.cmd!){
+   if(c==='Z'){cur=start;continue;}
+   const q=pts.slice(i,i+PATH_POINTS[c]),end=q[q.length-1];i+=q.length;
+   if(c==='M')start=end;
+   else if(c==='Q'||c==='C')bezierExtrema([cur].concat(q),add);
+   else if(c==='A')arcExtrema(cur,arcs[a++],end,add);
+   add(end[0],end[1]);cur=end;
+  }
+ }
+ /** The points where a quadratic (3 points) or cubic (4 points) Bézier turns in x or in y. */
+ function bezierExtrema(b:Pt[],add:(x:number,y:number)=>void){
+  const at=function(t:number):Pt{const m=1-t;
+   return b.length===3?[m*m*b[0][0]+2*m*t*b[1][0]+t*t*b[2][0],m*m*b[0][1]+2*m*t*b[1][1]+t*t*b[2][1]]
+    :[m*m*m*b[0][0]+3*m*m*t*b[1][0]+3*m*t*t*b[2][0]+t*t*t*b[3][0],m*m*m*b[0][1]+3*m*m*t*b[1][1]+3*m*t*t*b[2][1]+t*t*t*b[3][1]];};
+  for(let k=0;k<2;k++){
+   const ts:number[]=[];
+   if(b.length===3){const den=b[0][k]-2*b[1][k]+b[2][k];if(den!==0)ts.push((b[0][k]-b[1][k])/den);}
+   else{
+    /* B'(t)/3 = A t^2 + B t + C over the differences of the control points; the stable form of the roots */
+    const p=b[1][k]-b[0][k],q=b[2][k]-b[1][k],r=b[3][k]-b[2][k],A=p-2*q+r,B=2*(q-p),Cq=p;
+    if(A===0){if(B!==0)ts.push(-Cq/B);}
+    else{const disc=B*B-4*A*Cq;if(disc>=0){const h=-0.5*(B+(B<0?-1:1)*Math.sqrt(disc));if(h!==0)ts.push(h/A,Cq/h);}}
+   }
+   ts.forEach(function(t){if(t>0&&t<1){const e=at(t);add(e[0],e[1]);}});
+  }
+ }
+ /** The points where an SVG arc from p to e turns in x or in y: its centre form (SVG 1.1 implementation notes F.6.5,
+  *  with the radius correction of F.6.6), then the ellipse's four extreme angles that lie inside the sweep. */
+ function arcExtrema(p:Pt,r:number[],e:Pt,add:(x:number,y:number)=>void){
+  let rx=r[0],ry=r[1];
+  if(rx===0||ry===0||(p[0]===e[0]&&p[1]===e[1]))return;          // drawn as a straight line, or not drawn
+  const phi=r[2]*Math.PI/180,cs=Math.cos(phi),sn=Math.sin(phi);
+  const hx=(p[0]-e[0])/2,hy=(p[1]-e[1])/2,x1=cs*hx+sn*hy,y1=-sn*hx+cs*hy;
+  const lam=x1*x1/(rx*rx)+y1*y1/(ry*ry);if(lam>1){const m=Math.sqrt(lam);rx*=m;ry*=m;}
+  const num=rx*rx*ry*ry-rx*rx*y1*y1-ry*ry*x1*x1,den=rx*rx*y1*y1+ry*ry*x1*x1;
+  const f=(r[3]===r[4]?-1:1)*Math.sqrt(Math.max(0,num/den)),cxp=f*rx*y1/ry,cyp=-f*ry*x1/rx;
+  const cx=cs*cxp-sn*cyp+(p[0]+e[0])/2,cy=sn*cxp+cs*cyp+(p[1]+e[1])/2;
+  const ux=(x1-cxp)/rx,uy=(y1-cyp)/ry,vx=(-x1-cxp)/rx,vy=(-y1-cyp)/ry,TAU=2*Math.PI;
+  const t1=Math.atan2(uy,ux);let dt=Math.atan2(ux*vy-uy*vx,ux*vx+uy*vy);
+  if(r[4]===0&&dt>0)dt-=TAU;else if(r[4]===1&&dt<0)dt+=TAU;
+  const tx=Math.atan2(-ry*sn,rx*cs),ty=Math.atan2(ry*cs,rx*sn);
+  [tx,tx+Math.PI,ty,ty+Math.PI].forEach(function(t){
+   const off=dt>=0?t-t1:t1-t;
+   if(((off%TAU)+TAU)%TAU<=Math.abs(dt))add(cx+rx*cs*Math.cos(t)-ry*sn*Math.sin(t),cy+rx*sn*Math.cos(t)+ry*cs*Math.sin(t));
+  });
+ }
+ /** A tone of the palette, or a throw: a path never writes `undefined` into the output. */
+ function pathTone(p:Record<string,string>,token:unknown):string{
+  const v=typeof token==='string'&&Object.prototype.hasOwnProperty.call(p,token)?p[token]:undefined;
+  return typeof v==='string'?v:pathFail('unknown tone '+JSON.stringify(token));
+ }
+ function pathWidth(s:Shape):number{return finite(s.w)&&s.w>0?s.w:pathFail('a stroked path needs a stroke width above 0');}
 
  /* ---------- motion vocabulary, SMIL (isogen.js:209-234) ---------- */
  const DUR='3.6s',EASE='.45 0 .25 1';
@@ -312,6 +435,9 @@ export function createKit(){
   if(s.t==='poly'||s.t==='line')return '<animate attributeName="d" values="'+all.map(function(a){return pathD(a.pts!,s.t==='poly');}).join(';')+'"'+common+'/>';
   if(s.t==='circ')return ['cx','cy','r'].map(function(att,i){
    return '<animate attributeName="'+att+'" values="'+all.map(function(a){return i===2?a.r:a.c![i];}).join(';')+'"'+common+'/>';}).join('');
+  /* WS-B addition: a path morphs like a poly; SMIL interpolates d only between the same commands */
+  if(s.t==='path'){all.forEach(function(a){if(a.t!=='path'||a.cmd!==s.cmd)pathFail('every pose of a morph draws the same cmd');});
+   return '<animate attributeName="d" values="'+all.map(pathData).join(';')+'"'+common+'/>';}
   return '';
  }
  function one(s:Shape,p:KitPalette,inner?:string){
@@ -331,12 +457,16 @@ export function createKit(){
    return '<path d="'+side+'" fill="'+tone[s.side!]+'" stroke="'+p.stroke+'" stroke-width="1.7" stroke-linejoin="round"/>'+
     '<ellipse cx="'+tx+'" cy="'+ty+'" rx="'+s.rx+'" ry="'+s.ry+'" fill="'+tone[s.face!]+'" stroke="'+p.stroke+'" stroke-width="1.7"/>';
   }
-  /* WS-B addition: a path passes through untouched; filled, it is written like a poly, unfilled like a line. */
+  /* WS-B addition: a path's d is built from its numbers; filled, it is written like a poly, unfilled like a line. */
   if(s.t==='path'){
-   if(tone[s.fill!]==='none')return '<path d="'+s.d+'" fill="none" stroke="'+tone[s.stroke!]+'" stroke-width="'+s.w+
-    '" stroke-linecap="round" stroke-linejoin="round"'+dash(s)+close('path');
-   return '<path d="'+s.d+'" fill="'+tone[s.fill!]+'"'+
-    (s.stroke?' stroke="'+tone[s.stroke]+'" stroke-width="'+s.w+'"':'')+' stroke-linejoin="round"'+dash(s)+close('path');
+   const d=pathData(s),fill=pathTone(tone,s.fill);
+   if(fill==='none'){
+    if(!s.stroke)pathFail('an unfilled path needs a stroke');
+    return '<path d="'+d+'" fill="none" stroke="'+pathTone(tone,s.stroke)+'" stroke-width="'+pathWidth(s)+
+     '" stroke-linecap="round" stroke-linejoin="round"'+dash(s)+close('path');
+   }
+   return '<path d="'+d+'" fill="'+fill+'"'+
+    (s.stroke?' stroke="'+pathTone(tone,s.stroke)+'" stroke-width="'+pathWidth(s)+'"':'')+' stroke-linejoin="round"'+dash(s)+close('path');
   }
   return '';
  }
@@ -400,7 +530,7 @@ export function createKit(){
  }
 
  return {C,P,round,FAM,STATES,pal,
-  poly,line,dot,circ,ring,G,cyl,boxT,box,boxR,clipBox,clipRectU,cube,solid,stepU,stepV,rotU,rotW,
+  poly,line,dot,circ,ring,path,G,cyl,boxT,box,boxR,clipBox,clipRectU,cube,solid,stepU,stepV,rotU,rotW,
   onU,onV,onW,plateU,plateW,polyArea,prism,
   circleP,rectP,hexP,gearP,arrowP,rot2,shift2,thickPath,
   morph,walk,walkG,countShapes,bbox,fit,shiftAll,motionBBox,pathD,plen,

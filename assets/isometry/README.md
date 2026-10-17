@@ -49,8 +49,9 @@ icons-v8-future.js, icons-v9-business.js, icons-v9-growth-org-cognition.js
 - The files are reviewed, capability-free JavaScript. Run them only inside a `node:vm` context with code generation
   off.
 
-`lib/shapes/kit/isogen.ts` is the TypeScript port (`createKit()`), with the two mono states added. Kit shapes are
-built on it. `scripts/check-kit-golden.ts`, part of `check:engine`, proves two things:
+`lib/shapes/kit/isogen.ts` is the TypeScript port (`createKit()`). It adds the two mono states and one shape,
+`path()`: Bézier and arc curves kept as numbers, so the layout fits and centres them with the rest of an icon. Kit
+shapes are built on it. `scripts/check-kit-golden.ts`, part of `check:engine`, proves two things:
 - the port equals isogen.js for all 193 sourced icons in all 12 variants (6 states, still and animated);
 - 178 of those icons reproduce the shipped files byte for byte, after the canonicalisation in plan decision D9.
 
