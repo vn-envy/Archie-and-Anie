@@ -5,7 +5,8 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { build, type Plugin } from 'esbuild';
 import { Miniflare } from 'miniflare';
-import { project } from '../lib/studio/project';
+import { parseProject, project, type Project } from '../lib/studio/project';
+import { publicProject } from '../lib/studio/presentation';
 import { sample } from '../lib/architecture/sample';
 import { edgeRoutes } from '../lib/architecture/render';
 import { createSession, createWallet, walletCookie } from '../lib/commerce/ledger';
@@ -174,31 +175,32 @@ try {
 finally {
     await mf.dispose();
 }
-// --- D16 on the real share module, with a parse that accepts version 2 ----------------------------------------------
-// Today's parseProject refuses every version-2 body, so the rows above would pass without the rule. Here shares.ts
-// imports a project module whose parseProject also takes version 2 (as WS-D's will, and as it is once WS-D lands)
-// and counts its calls, so each half of the rule is seen: with the switch off a version-2 body is refused before any
-// parse; otherwise it is parsed, then refused unless the signed-in account may use the explain features.
-const STUB = 'parse-accepts-v2';
+// --- D16 on the real share module, with WS-D's parse, which takes version 2 ----------------------------------------
+// shares.ts imports the real project module through a wrapper that only counts parseProject's calls, so each half of
+// the rule is seen: with the switch off a version-2 body is refused before any parse; otherwise it is parsed, then
+// refused unless the signed-in account may use the explain features. The rule reads the posted version, not the
+// public copy's: a body whose only version-2 field is node.rep (which the public copy drops, making it version 1) is
+// refused for everyone else exactly like one with kit shapes.
+const STUB = 'counted-parse';
 const acceptsV2: Plugin = { name: STUB, setup(b) {
     b.onResolve({ filter: /^\.\/project$/ }, a => a.importer.replace(/\\/g, '/').endsWith('/lib/studio/shares.ts') ? { path: 'project', namespace: STUB } : undefined);
     b.onLoad({ filter: /.*/, namespace: STUB }, () => ({ resolveDir: path.resolve('lib/studio'), loader: 'ts', contents: `import * as real from './project.ts';
 export * from './project.ts';
 export function parseProject(text) {
  globalThis.__parses = (globalThis.__parses ?? 0) + 1;
- try { return real.parseProject(text); } catch (e) {
-  const raw = JSON.parse(text);
-  if (!raw || raw.version !== 2) throw e;
-  const { subject, ...architecture } = raw.architecture ?? {};
-  const v1 = real.parseProject(JSON.stringify({ ...raw, version: 1, architecture }));
-  return { ...v1, version: 2, architecture: subject === undefined ? v1.architecture : { ...v1.architecture, subject } };
- }
+ return real.parseProject(text);
 }` }));
 } };
 const v2Bundle = await build({ stdin: { contents: entry.replace("export default { async fetch(request) { const url = new URL(request.url), m = url.pathname.split('/');", "export default { async fetch(request) { const url = new URL(request.url), m = url.pathname.split('/'); if (m[1] === 'parses') return Response.json({ n: globalThis.__parses ?? 0 });"), resolveDir: process.cwd(), loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'], conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:workers', 'node:*'], logLevel: 'silent', plugins: [acceptsV2] });
-assert(v2Bundle.outputFiles[0].text.includes('__parses'), 'shares.ts imports the stub, not today\'s project module');
-// A body WS-D's parser takes as version 2 too: a general subject, which publicProject keeps.
+assert(v2Bundle.outputFiles[0].text.includes('__parses'), 'shares.ts imports the counting wrapper');
+// Three version-2 bodies: a general subject, which publicProject keeps; node.rep alone, which publicProject drops (its
+// public copy is version 1); and cs-civic, whose court is drawn with the registry gavel.
 const v2Body = { ...body, project: { ...p, version: 2, architecture: { ...p.architecture, subject: 'general' } } }, v1Body = body;
+const repOnly = { ...body, project: { ...p, version: 2, architecture: { ...p.architecture, nodes: p.architecture.nodes.map((n, i) => i ? n : { ...n, rep: { status: 'needs-review', candidates: [], domain: null } }) } } };
+assert.equal(publicProject(parseProject(JSON.stringify(repOnly.project))).version, 1, 'node.rep alone: the public copy is version 1');
+const civic = parseProject(await readFile('scripts/fixtures/projects/cs-civic.v2.archie.json', 'utf8'));
+const civicBody = { ...body, project: civic, routes: edgeRoutes(civic.architecture, civic.positions) };
+assert.equal(publicProject(civic).version, 2, 'cs-civic: the public copy is version 2');
 const INVALID = [400, JSON.stringify({ error: 'This diagram is not a valid studio project.' })];
 async function explainWorld(EXPLAIN: string | undefined, rows: (w: Awaited<ReturnType<typeof world>>) => Promise<void>) {
     const w = await world(EXPLAIN);
@@ -229,8 +231,10 @@ async function world(EXPLAIN: string | undefined) {
     const published = async (what: string, data: object, o: { cookie?: string; token?: string }, version: number) => {
         const r = await publish(data, o);
         assert.equal(r.status, 201, `${what}: ${r.text}`);
-        const id = (JSON.parse(r.text) as { id: string }).id, source = JSON.parse(await (await bucket.get(`shares/${id}/source.json`))!.text()) as { project: { version: number } };
+        const id = (JSON.parse(r.text) as { id: string }).id, source = JSON.parse(await (await bucket.get(`shares/${id}/source.json`))!.text()) as { project: Project };
         assert.equal(source.project.version, version, `${what}: stored as version ${version}`);
+        assert(source.project.architecture.nodes.every(n => !('rep' in n)), `${what}: no node.rep is stored`);
+        return source.project;
     };
     return { mf, cookieOf, walletOnly, forged, refused, published, parses, turnstile: () => checks };
 }
@@ -239,6 +243,8 @@ await explainWorld(undefined, async w => {
     const root = await w.cookieOf('root@example.test');
     await w.refused('off, an admin', v2Body, { cookie: root }, 0);
     await w.refused('off, anonymous', v2Body, { token: 'human' }, 0);
+    await w.refused('off, an admin, node.rep alone', repOnly, { cookie: root }, 0);
+    await w.refused('off, an admin, cs-civic', civicBody, { cookie: root }, 0);
     assert.deepEqual([await w.parses(), w.turnstile()], [0, 0], 'off: no parse and no Turnstile call for version 2');
     await w.published('off, an admin, version 1', v1Body, { cookie: root }, 1);
     assert.equal(await w.parses(), 1, 'off: version 1 is parsed once, as today');
@@ -250,8 +256,16 @@ await explainWorld('staff', async w => {
     await w.refused('staff, a signed-in non-admin', v2Body, { cookie: ada }, 1);
     await w.refused('staff, anonymous', v2Body, { token: 'human' }, 1);
     await w.refused('staff, a wallet with no account', v2Body, { cookie: w.walletOnly, token: 'human' }, 1);
+    // node.rep alone: refused on the posted version, although its public copy would be version 1.
+    await w.refused('staff, a signed-in non-admin, node.rep alone', repOnly, { cookie: ada }, 1);
+    await w.refused('staff, anonymous, node.rep alone', repOnly, { token: 'human' }, 1);
+    await w.refused('staff, a signed-in non-admin, cs-civic', civicBody, { cookie: ada }, 1);
+    await w.refused('staff, anonymous, cs-civic', civicBody, { token: 'human' }, 1);
     assert.equal(w.turnstile(), 0, 'staff: version 2 from anonymous is refused before Turnstile');
     await w.published('staff, an admin', v2Body, { cookie: root }, 2);
+    const stored = await w.published('staff, an admin, cs-civic', civicBody, { cookie: root }, 2);
+    assert.deepEqual([Object.keys(stored.architecture.shapes ?? {}), stored.architecture.nodes.find(n => n.id === 'court')?.shape], [['cs_da0bcad3d85d'], 'cs_da0bcad3d85d'], 'staff: the admin\'s cs-civic keeps the gavel');
+    await w.published('staff, an admin, node.rep alone (the public copy drops it)', repOnly, { cookie: root }, 1);
     await w.published('staff, a non-admin, version 1', v1Body, { cookie: ada }, 1);
     await w.published('staff, anonymous, version 1', v1Body, { token: 'human' }, 1);
     assert.equal(w.turnstile(), 1, 'staff: version 1 from anonymous still passes Turnstile');
@@ -263,8 +277,11 @@ await explainWorld('on', async w => {
     await w.refused('on, anonymous', v2Body, { token: 'human' }, 1);
     await w.refused('on, a wallet with no account', v2Body, { cookie: w.walletOnly, token: 'human' }, 1);
     await w.refused('on, a cookie for no session', v2Body, { cookie: w.forged, token: 'human' }, 1);
+    await w.refused('on, anonymous, node.rep alone', repOnly, { token: 'human' }, 1);
+    await w.refused('on, anonymous, cs-civic', civicBody, { token: 'human' }, 1);
     assert.equal(w.turnstile(), 0, 'on: refused before Turnstile');
     await w.published('on, a signed-in non-admin', v2Body, { cookie: ada }, 2);
+    await w.published('on, a signed-in non-admin, cs-civic', civicBody, { cookie: ada }, 2);
     pass();
 });
-console.log(`PASS: ${count} publishing checks (Turnstile before anonymous shares, global pools charged only for verified valid shares, per-account budget outside the pool, credit per plan, version 2 refused before any parse with EXPLAIN off and published only by an explain viewer under staff and on, storage room for signed-in people, report caps per share, sweeps, no route search for old shares, backfilled routes).`);
+console.log(`PASS: ${count} publishing checks (Turnstile before anonymous shares, global pools charged only for verified valid shares, per-account budget outside the pool, credit per plan, version 2 refused before any parse with EXPLAIN off and published only by an explain viewer under staff and on, judged on the posted version so node.rep alone is refused too, storage room for signed-in people, report caps per share, sweeps, no route search for old shares, backfilled routes).`);
