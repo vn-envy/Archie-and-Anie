@@ -319,12 +319,16 @@ export function primitives(kit:Kit){
  /** P4's dense outline: the envelope of the projected circles of the smooth profile, symmetric about the axis,
   *  sampled on scanlines that crowd toward the top and bottom. */
  function latheDense(c:V3,profile:[number,number][]):Pt[]{
-  const base=P(c),rings=latheProfile(profile).map(([r,h])=>({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r}));
-  let y0=Infinity,y1=-Infinity;for(const e of rings){y0=Math.min(y0,e.cy-e.ry);y1=Math.max(y1,e.cy+e.ry);}
-  const N=120,right:Pt[]=[];
+  const base=P(c),rings=latheProfile(profile).map(([r,h])=>({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r})).filter(e=>e.ry>0);
+  let y0=Infinity,y1=-Infinity,maxRy=0;for(const e of rings){y0=Math.min(y0,e.cy-e.ry);y1=Math.max(y1,e.cy+e.ry);maxRy=Math.max(maxRy,e.ry);}
+  for(const [r,h] of [profile[0],profile[profile.length-1]])if(r===0){y0=Math.min(y0,base[1]-h);y1=Math.max(y1,base[1]-h);}
+  /* rings in screen order, so each scanline reads only the window of rings that can reach it */
+  rings.sort((a,b)=>a.cy-b.cy);
+  const N=120,right:Pt[]=[];let lo=0;
   for(let i=0;i<=N;i++){
    const y=y0+(y1-y0)*(1-Math.cos(Math.PI*i/N))/2;let hw=0;
-   for(const e of rings){if(e.ry<=0)continue;const d=(y-e.cy)/e.ry;if(d>=-1&&d<=1)hw=Math.max(hw,e.rx*Math.sqrt(1-d*d));}
+   while(lo<rings.length&&rings[lo].cy<y-maxRy)lo++;
+   for(let k=lo;k<rings.length&&rings[k].cy<=y+maxRy;k++){const e=rings[k],d=(y-e.cy)/e.ry;if(d>=-1&&d<=1){const x=e.rx*Math.sqrt(1-d*d);if(x>hw)hw=x;}}
    right.push([base[0]+hw,y]);
   }
   const left=right.slice().reverse().map(([x,y]):Pt=>[2*base[0]-x,y]);
@@ -368,12 +372,15 @@ export function hull(pts:Pt[]):Pt[]{
  *  largest loop is the outline. */
 export function unionOutline(polys:Pt[][]):Pt[]{
  const pieces:[Pt,Pt][]=[];
+ const boxes=polys.map(q=>{const b=[Infinity,Infinity,-Infinity,-Infinity];for(const p of q){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]);}return b;});
  polys.forEach((poly,i)=>{
   for(let k=0;k<poly.length;k++){
    const a=poly[k],b=poly[(k+1)%poly.length],d:Pt=[b[0]-a[0],b[1]-a[1]];
    const inside:[number,number][]=[];
    polys.forEach((q,j)=>{
-    if(j===i)return;
+    /* an edge that cannot reach q's bounds is wholly outside it */
+    const qb=boxes[j];
+    if(j===i||Math.max(a[0],b[0])<qb[0]||Math.min(a[0],b[0])>qb[2]||Math.max(a[1],b[1])<qb[1]||Math.min(a[1],b[1])>qb[3])return;
     /* Cyrus–Beck: the part of the line a + t·d inside the convex polygon q */
     let t0=-Infinity,t1=Infinity;
     for(let m=0;m<q.length;m++){
@@ -467,7 +474,7 @@ function fitCubic(d:V2[],first:number,last:number,tHat1:V2,tHat2:V2,error:number
  const u=chordLength(d,first,last);let b=generate(d,first,last,u,tHat1,tHat2),[maxE,split]=maxError(d,first,last,b,u);
  if(maxE<=error){out.push(b);return;}
  if(maxE<=error*4){
-  for(let i=0;i<8;i++){
+  for(let i=0;i<4;i++){
    for(let k=0;k<n;k++)u[k]=newton(b,d[first+k],u[k]);
    b=generate(d,first,last,u,tHat1,tHat2);[maxE,split]=maxError(d,first,last,b,u);
    if(maxE<=error){out.push(b);return;}

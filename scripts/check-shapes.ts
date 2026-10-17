@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
-import {COMPILERS,compileReport,compileShape,shapeArt} from '../lib/shapes/compile.ts';
+import {COMPILERS,compileShape,shapeArt} from '../lib/shapes/compile.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
@@ -24,7 +25,8 @@ import * as studioProject from '../lib/studio/project.ts';
  *  - One negative case per gate, each failing on that gate only.
  *  - assertShapes refuses tampered copies of a civic diagram that draws a component with the gavel, and an unused
  *    shape is dropped (D18).
- *  - Cost: each registry spec compiles uncached in at most 5 ms (the best of 5 runs) and all of them in at most 30 ms.
+ *  - Cost: each registry spec compiles uncached in at most 5 ms (the best of 5 runs) and all of them in at most 30 ms;
+ *    the first compiles in a fresh process, where the compiler itself is still cold, are printed.
  *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
 let checks=0;const ok=()=>checks++;
@@ -192,12 +194,20 @@ ok();
 // ---- Cost: each registry spec uncached in <= 5 ms (the best of 5), all of them in <= 30 ms.
 {
  const specs=ids.map(id=>KIT_SHAPES[id]);
- /* the first compile in a process also pays for loading and optimising the compiler; it is printed, not gated */
- const firstSpec=specs[0],f0=performance.now();compileReport(structuredClone(firstSpec) as ShapeSpec);const first=performance.now()-f0;
- /* uncached compiles, the best of 5 for each spec, so a busy machine does not decide the gate */
+ /* a fresh process pays for loading and optimising the compiler on its first compiles (a cold isolate does too):
+    each spec's first compile in registry order there is printed, not gated */
+ const cold=spawnSync(process.execPath,[...process.execArgv,'--input-type=module','-e',
+  `import {compileShape} from ${JSON.stringify(new URL('../lib/shapes/compile.ts',import.meta.url).href)};import {KIT_SHAPES} from ${JSON.stringify(new URL('../lib/shapes/registry.ts',import.meta.url).href)};`+
+  `const t=[];for(const s of Object.values(KIT_SHAPES)){const a=performance.now();compileShape(s);t.push(performance.now()-a);}console.log(JSON.stringify(t));`],{encoding:'utf8'});
+ assert.equal(cold.status,0,`the cold-compile probe failed:\n${cold.stderr}`);
+ const coldTimes=JSON.parse(cold.stdout.trim().split('\n').pop()!) as number[];
+ /* uncached compiles once the compiler is warm (three untimed runs each), the best of 5 for each spec, so neither
+    the JIT nor a busy machine decides the gate; the cold figures follow */
+ for(const s of specs)for(let i=0;i<3;i++)compileShape(structuredClone(s) as ShapeSpec);
  const times=specs.map(s=>Math.min(...[0,1,2,3,4].map(()=>{const c=structuredClone(s) as ShapeSpec;const a=performance.now();compileShape(c);return performance.now()-a;})));
  const total=times.reduce((x,y)=>x+y,0);
- console.log(`  cost: ${times.map((t,i)=>`${Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===ids[i])?.[0]??ids[i]} ${t.toFixed(2)}`).join(', ')} ms; total ${total.toFixed(1)} ms (gates 5 and 30); the process's first compile ${first.toFixed(1)} ms`);
+ console.log(`  cost: ${times.map((t,i)=>`${Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===ids[i])?.[0]??ids[i]} ${t.toFixed(2)}`).join(', ')} ms; total ${total.toFixed(1)} ms (gates 5 and 30)`);
+ console.log(`  cold, in a fresh process (reported): ${coldTimes.map(t=>t.toFixed(1)).join(', ')} ms in registry order; total ${coldTimes.reduce((x,y)=>x+y,0).toFixed(1)} ms`);
  for(const [i,t] of times.entries())assert.ok(t<=5,`${ids[i]} took ${t.toFixed(2)} ms to compile`);
  assert.ok(total<=30,`the registry took ${total.toFixed(1)} ms to compile`);
  ok();
