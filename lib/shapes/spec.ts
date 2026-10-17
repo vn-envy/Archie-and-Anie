@@ -1,8 +1,187 @@
 import {z} from 'zod';
-import {ShapeError,type ShapeSpec} from './types.ts';
-/** WS-C writes the real schema: strict, closed vocabularies (gate G0), no .default() anywhere, so a parsed spec
- *  deep-equals what was written. Until then every parse throws, and nothing on a request path calls it. */
-const notYet=():never=>{throw new ShapeError('P2-C: not implemented');};
-export const shapeSpecSchema:z.ZodType<ShapeSpec>=z.custom<ShapeSpec>(()=>notYet());
-/** Returns a value deep-equal to `v`, or throws ShapeError. */
-export function parseShapeSpec(v:unknown):ShapeSpec{void v;return notYet();}
+import {canonicalJson} from './id.ts';
+import {KIT_MAJORS,ShapeError,type KitMajor,type ShapeIssue,type ShapeSpec} from './types.ts';
+/** The ShapeSpec grammar for kit major 1 (docs/strategy/p2-explain-foundation-plan.md, WS-C step 2, and D5). A kit shape
+ *  is a short list of parts in isometric world space (u, v, w; w is up), drawn in the order written, each later part
+ *  over the earlier ones. The schema is strict, its vocabularies are closed, and nothing in it has a default: an absent
+ *  optional field means "the compiler decides" and is never written in, so a parsed spec deep-equals what was written
+ *  and its id (sha256 of canonicalJson(spec), as written) never depends on the compiler.
+ *
+ *  Parts (`p`), all in world units:
+ *  - box      {at, size}                 a block from corner `at` (its least u, v and w) spanning `size`
+ *  - cyl      {from, to, r}              a cylinder between two centres on one world axis (u, v or w)
+ *  - extrude  {at, plane, profile, depth} a profile on a world plane through `at`, pushed `depth` along the plane's
+ *                                        normal: uv is pushed up (+w), uw toward +v, vw toward +u
+ *  - lathe    {at, profile:[r,h][]}      a body of revolution about the vertical line through `at`; heights rise
+ *  - union    {of}                       2 to 4 boxes, cylinders or ellipsoids drawn as one silhouette (clouds, foliage)
+ *  - tube     {path, gauge}              a rod along up to 8 points, 4, 6 or 8 units thick on screen
+ *  - plate    {at, plane, profile, t}    a thin plate: a profile on a plane through `at`, `t` thick along its normal
+ *  - convex   {at, radii}                an ellipsoid centred on `at`
+ *  - ring     {at, axis, r}              a circle about an axis; on a cylinder of the same axis it is a band
+ *  - glyph    {on, face, glyph, size?}   a closed-set mark drawn flat on a face of its host
+ *  Profiles (`shape`) sit in the plane's own (x, y), x along the plane's first axis: rect {w,h} and stadium {w,h} and
+ *  cross {w,t} are centred on the origin; arch {w,h} stands on its base, centred, with corners rounded at w/4; leaf
+ *  {w,h} runs from its base at the origin to its tip at (0, h); poly {pts} is 3 to 12 points.
+ *  Every part may carry `id`, `tone` (absent or `auto`: the compiler shades by surface direction, P1), `role` (solid,
+ *  mark or detail; absent: solid for bodies, detail for tube and ring, mark for glyph) and `on`, the id of an earlier
+ *  part it sits on or hangs from. A mark must name `on`. The motion moves its part and every part whose `on` chain
+ *  reaches it; those parts follow it directly in `parts`.
+ *
+ *  This module is G0 (grammar): the schema plus the cross-field rules below. The other gates, which need geometry or
+ *  the compiled art, are in validate.ts. */
+
+export const TONES=['face','mid','shade','mark','card','ink','white','hot','go','gold'] as const;
+export type Tone=(typeof TONES)[number];
+export const PLANES=['uv','uw','vw'] as const;
+export type Plane=(typeof PLANES)[number];
+export const AXES=['u','v','w'] as const;
+export type Axis=(typeof AXES)[number];
+export const FACES=['top','left','right'] as const;
+export type Face=(typeof FACES)[number];
+export const ROLES=['solid','mark','detail'] as const;
+export type Role=(typeof ROLES)[number];
+/** Closed for P2. */
+export const GLYPHS=['cross','check','plus','minus','arrow','dot','bar'] as const;
+export type Glyph=(typeof GLYPHS)[number];
+/** They map onto the kit's dropIn, lift, press, blink, travel and scA (pulse and grow are both scales). */
+export const VERBS=['drop_in','lift','press','blink','travel','pulse','grow'] as const;
+export type Verb=(typeof VERBS)[number];
+/** Why an accent colour is there. Each reason belongs to one accent: hot is red (blood, fire, an alarm, medicine), go is
+ *  green (a leaf, a plant, a pass) and gold is money, and only money. */
+export const ACCENT_REASONS={hot:['blood','fire','alarm','medical'],go:['leaf','plant','pass'],gold:['money']} as const;
+export type Accent=keyof typeof ACCENT_REASONS;
+export const GAUGES=[4,6,8] as const;
+export const MAX_PARTS=12;
+
+const num=z.number().finite();
+const v3=z.tuple([num,num,num]);
+const v2=z.tuple([num,num]);
+const partId=z.string().regex(/^[a-z][a-z0-9_]{0,23}$/,'a part id is a lower-case word of up to 24 letters, digits or _');
+const tone=z.enum(['auto',...TONES]);
+const plane=z.enum(PLANES);
+const profile=z.discriminatedUnion('shape',[
+ z.object({shape:z.literal('rect'),w:num,h:num}).strict(),
+ z.object({shape:z.literal('stadium'),w:num,h:num}).strict(),
+ z.object({shape:z.literal('arch'),w:num,h:num}).strict(),
+ z.object({shape:z.literal('cross'),w:num,t:num}).strict(),
+ z.object({shape:z.literal('leaf'),w:num,h:num}).strict(),
+ z.object({shape:z.literal('poly'),pts:z.array(v2).min(3).max(12)}).strict(),
+]);
+export type Profile=z.infer<typeof profile>;
+const common={id:partId.optional(),tone:tone.optional(),role:z.enum(ROLES).optional(),on:partId.optional()};
+const boxBody={p:z.literal('box'),at:v3,size:v3};
+const cylBody={p:z.literal('cyl'),from:v3,to:v3,r:num};
+const convexBody={p:z.literal('convex'),at:v3,radii:v3};
+/** A union member: the body only. It takes the union's tone and is never named. */
+const member=z.discriminatedUnion('p',[z.object(boxBody).strict(),z.object(cylBody).strict(),z.object(convexBody).strict()]);
+const part=z.discriminatedUnion('p',[
+ z.object({...boxBody,...common}).strict(),
+ z.object({...cylBody,...common}).strict(),
+ z.object({p:z.literal('extrude'),at:v3,plane,profile,depth:num,...common}).strict(),
+ z.object({p:z.literal('lathe'),at:v3,profile:z.array(v2).min(2).max(12),...common}).strict(),
+ z.object({p:z.literal('union'),of:z.array(member).min(2).max(4),...common}).strict(),
+ z.object({p:z.literal('tube'),path:z.array(v3).min(2).max(8),gauge:z.union([z.literal(4),z.literal(6),z.literal(8)]),...common}).strict(),
+ z.object({p:z.literal('plate'),at:v3,plane,profile,t:num,...common}).strict(),
+ z.object({...convexBody,...common}).strict(),
+ z.object({p:z.literal('ring'),at:v3,axis:z.enum(AXES),r:num,...common}).strict(),
+ z.object({p:z.literal('glyph'),on:partId,face:z.enum(FACES),glyph:z.enum(GLYPHS),size:num.optional(),
+  id:common.id,tone:common.tone,role:common.role}).strict(),
+]);
+export type SpecPart=z.infer<typeof part>;
+export type PartKind=SpecPart['p'];
+export type UnionMember=z.infer<typeof member>;
+const reason=(a:Accent)=>z.enum(ACCENT_REASONS[a] as unknown as [string,...string[]]);
+const kitMajor=z.custom<KitMajor>(v=>typeof v==='number'&&(KIT_MAJORS as readonly number[]).includes(v),{message:`kit is one of ${KIT_MAJORS.join(', ')}`});
+const raw=z.object({
+ kit:kitMajor,
+ label:z.string().min(1).max(40).regex(/^[^\u0000-\u001f\u007f]*\S[^\u0000-\u001f\u007f]*$/,'a label is 1 to 40 printable characters'),
+ family:z.enum(['blue','violet','teal','amber']),
+ accents:z.object({hot:reason('hot').optional(),go:reason('go').optional(),gold:reason('gold').optional()}).strict().optional(),
+ parts:z.array(part).min(1).max(MAX_PARTS),
+ motion:z.object({part:partId,verb:z.enum(VERBS),amount:num.optional()}).strict().optional(),
+ size:num.min(40).max(122).optional(),
+}).strict();
+export type KitShapeSpec=z.infer<typeof raw>;
+
+/** The default role of each kind, and the roles it may be given. */
+export const ROLE_OF:Record<PartKind,Role>={box:'solid',cyl:'solid',extrude:'solid',lathe:'solid',union:'solid',tube:'detail',plate:'solid',convex:'solid',ring:'detail',glyph:'mark'};
+export const roleOf=(p:SpecPart):Role=>p.role??ROLE_OF[p.p];
+/** The faces each host kind has, for glyphs: a box has all three; a cylinder, plate or extrusion has its end. */
+export const PLANE_FACE:Record<Plane,Face>={uv:'top',uw:'left',vw:'right'};
+export const AXIS_FACE:Record<Axis,Face>={w:'top',v:'left',u:'right'};
+export function facesOf(p:SpecPart):Face[]{
+ if(p.p==='box')return [...FACES];
+ if(p.p==='plate'||p.p==='extrude')return [PLANE_FACE[p.plane]];
+ if(p.p==='cyl'){const a=cylAxis(p.from,p.to);return a?[AXIS_FACE[a]]:[];}
+ return [];
+}
+/** The world axis a cylinder runs along, or null when its ends do not differ in exactly one coordinate. */
+export function cylAxis(from:readonly number[],to:readonly number[]):Axis|null{
+ const d=[0,1,2].filter(i=>from[i]!==to[i]);return d.length===1?AXES[d[0]]:null;
+}
+const RANGES:Record<Exclude<Verb,'blink'>,[number,number,string]>={drop_in:[1,60,'world units'],lift:[1,60,'world units'],press:[1,60,'world units'],
+ travel:[1,60,'world units'],pulse:[2,30,'percent'],grow:[10,90,'percent of full size at the start']};
+
+/** The cross-field rules of G0. */
+function grammar(s:KitShapeSpec):ShapeIssue[]{
+ const out:ShapeIssue[]=[],issue=(message:string,part?:string)=>out.push({gate:'G0',...(part?{part}:{}),message});
+ const index=new Map<string,number>();
+ s.parts.forEach((p,i)=>{
+  const name=p.id??`#${i}`;
+  if(p.id!==undefined){if(index.has(p.id))issue(`part id ${p.id} is used twice`,p.id);else index.set(p.id,i);}
+  if(roleOf(p)==='mark'&&p.on===undefined)issue('a mark names the part it sits on (on)',name);
+  if(p.on!==undefined){
+   const h=index.get(p.on);
+   if(h===undefined)issue(p.on===p.id?'a part cannot sit on itself':`on names ${p.on}, which is not an earlier part`,name);
+   else if(p.p==='glyph'&&!facesOf(s.parts[h]).includes(p.face))issue(`${p.on} has no ${p.face} face for a glyph`,name);
+  }
+  if(p.p==='lathe'){
+   if(p.profile.some(([r])=>r<0))issue('lathe radii are not negative',name);
+   if(p.profile.some(([,h],k)=>k>0&&h<=p.profile[k-1][1]))issue('lathe heights rise from the first point to the last',name);
+  }
+  if(p.p==='tube'&&p.path.some((q,k)=>k>0&&q.every((x,j)=>x===p.path[k-1][j])))issue('a tube does not repeat a point',name);
+  if((p.p==='extrude'||p.p==='plate')&&p.profile.shape==='stadium'&&p.profile.w<p.profile.h)issue('a stadium is at least as wide as it is high',name);
+ });
+ if(s.motion){
+  const m=s.motion,at=index.get(m.part);
+  if(at===undefined)issue(`the motion names ${m.part}, which is not a part`);
+  else{
+   if(m.verb==='blink'){if(m.amount!==undefined)issue('blink takes no amount');}
+   else if(m.amount!==undefined){const [lo,hi,unit]=RANGES[m.verb];if(m.amount<lo||m.amount>hi)issue(`a ${m.verb} amount is ${lo} to ${hi} (${unit})`);}
+   const moving=movingParts(s);
+   const run=[...moving].sort((a,b)=>a-b);
+   if(run.some((k,i)=>k!==at+i))issue(`the parts that move with ${m.part} follow it directly in parts`);
+  }
+ }
+ return out;
+}
+/** Indices of the motion part and every part whose `on` chain reaches it. */
+export function movingParts(s:Pick<KitShapeSpec,'parts'|'motion'>):Set<number>{
+ const out=new Set<number>();if(!s.motion)return out;
+ const idx=new Map<string,number>();s.parts.forEach((p,i)=>{if(p.id!==undefined&&!idx.has(p.id))idx.set(p.id,i);});
+ const root=idx.get(s.motion.part);if(root===undefined)return out;
+ out.add(root);
+ for(let i=0;i<s.parts.length;i++){
+  const seen=new Set<number>();let k:number|undefined=i;
+  while(k!==undefined&&!seen.has(k)){if(out.has(k)){out.add(i);break;}seen.add(k);const on:string|undefined=s.parts[k].on;k=on===undefined?undefined:idx.get(on);}
+ }
+ return out;
+}
+
+/** The strict schema, cross-field rules included. */
+export const shapeSpecSchema:z.ZodType<ShapeSpec>=raw.superRefine((s,ctx)=>{for(const i of grammar(s))ctx.addIssue({code:z.ZodIssueCode.custom,message:i.message,path:i.part?['parts',i.part]:[]});}) as unknown as z.ZodType<ShapeSpec>;
+
+/** G0 for any value: the issues, or [] with the parsed spec. The value must be plain JSON first (canonicalJson). */
+export function grammarIssues(v:unknown):{spec?:KitShapeSpec;issues:ShapeIssue[]}{
+ try{canonicalJson(v);}catch(e){return {issues:[{gate:'G0',message:(e as Error).message}]};}
+ const r=raw.safeParse(v);
+ if(!r.success)return {issues:r.error.issues.map(i=>({gate:'G0' as const,...(i.path.length?{part:i.path.join('.')}:{}),message:i.message}))};
+ const issues=grammar(r.data);
+ return issues.length?{issues}:{spec:r.data,issues:[]};
+}
+/** Returns a value deep-equal to `v`, or throws ShapeError with the G0 issues. */
+export function parseShapeSpec(v:unknown):ShapeSpec{
+ const {spec,issues}=grammarIssues(v);
+ if(!spec)throw new ShapeError(`Not a kit shape: ${issues.map(i=>i.message).join('; ')}`,issues);
+ return spec as ShapeSpec;
+}
