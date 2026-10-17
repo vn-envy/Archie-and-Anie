@@ -88,6 +88,6 @@ export function renderPresentation(p: Project, meta: {
  *  was chosen) is editor metadata and stays behind; `subject`, `shapes` and `node.shape` draw the diagram and go.
  *  The copy is version 2 only when it still needs a version-2 field. */
 export function publicProject(p: Project): Project {
-    const architecture = { ...p.architecture, notes: [], nodes: p.architecture.nodes.map(({ rep: _rep, ...n }) => ({ ...n, evidence: '' })), edges: p.architecture.edges.map(e => ({ ...e, evidence: '' })), boundaries: p.architecture.boundaries.map(b => ({ ...b, evidence: '' })) };
+    const architecture = { ...p.architecture, notes: [], nodes: p.architecture.nodes.map(n => { const out = { ...n, evidence: '' }; delete out.rep; return out; }), edges: p.architecture.edges.map(e => ({ ...e, evidence: '' })), boundaries: p.architecture.boundaries.map(b => ({ ...b, evidence: '' })) };
     return { ...p, version: needsV2(architecture) ? 2 : 1, architecture };
 }
