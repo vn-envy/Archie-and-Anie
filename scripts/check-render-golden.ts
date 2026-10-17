@@ -19,7 +19,9 @@ import {importSource} from '../lib/import/index.ts';
  *  - Inputs: the 20 saved projects (the 19 public/examples files, wrapped by project(), and the consistency article
  *    read through parseProject), plus four non-software fixtures in scripts/fixtures/render-golden/ that guard the
  *    renderer's non-software branch.
- *  - Outputs: 17 variants per input (22 digests: four palettes, page and embed, card and carousel), each a sha256.
+ *  - Outputs: the plan's 17 variants per input (22 digests: four palettes, page and embed, card and carousel), plus
+ *    the six other ways lib/studio/shares.ts draws a share (page, embed and still without the badge, the still for an
+ *    embed, the README image with the share's routes and drawing, with and without the badge): 28 sha256 digests.
  *  - Each pass runs in a fresh process with EXPLAIN=off, then EXPLAIN=on, so a module that read the flag when it was
  *    imported would show up too; both passes must equal scripts/fixtures/render-golden.json.
  *  - A static guard fails if a render module imports lib/explain or reads the flag at all.
@@ -51,11 +53,13 @@ export function goldenInputs():Input[]{
 const URL_='https://x.test/s/'+'a'.repeat(32),ORIGIN='https://x.test',ID='a'.repeat(32);
 const PALETTES:ComponentPalette[]=['light','dark','mono-light','mono-dark'];
 /** Every surface for one project, by variant name. Options mirror the studio (diagram-studio.tsx `options`), the
- *  exports (export.ts) and the stored share renders (check-share-render.ts, fixed meta). */
+ *  exports (export.ts) and the stored share renders (shares.ts `draw`, with check-share-render.ts's fixed meta). */
 export function goldenOutputs(p:Project):Record<string,string>{
  const a=p.architecture;
  const studio:RenderOptions={dark:p.dark,componentPalette:p.componentPalette,nodePalettes:p.nodePalettes,positions:p.positions,flowId:p.flowId,speed:1};
- const routes=edgeRoutes(a,p.positions),svg=presentationSvg(p,routes),report=URL_+'/report';
+ const routes=edgeRoutes(a,p.positions),svg=presentationSvg(p,routes),report=URL_+'/report',shareSvg=(p.speed||1)===1?svg:undefined;
+ const page={url:URL_,preview:URL_+'/preview.png',origin:ORIGIN,ref:'shared-diagram',remixId:ID,routes,report,svg} as const;
+ const embed={url:URL_,origin:ORIGIN,ref:'embed',embed:true,routes,report,svg} as const,still={url:URL_,origin:ORIGIN,id:ID,report};
  return {
   'svg':renderSvg(a,{...studio,animated:false,interactive:false}),
   'svg-animated':renderSvg(a,{...studio,animated:true}),
@@ -65,10 +69,18 @@ export function goldenOutputs(p:Project):Record<string,string>{
   'badge':renderSvg(a,{...studio,badge:true}),
   'html':renderHtml(a,studio),
   'presentation-svg':svg,
-  'page':renderPresentation(p,{url:URL_,preview:URL_+'/preview.png',origin:ORIGIN,ref:'shared-diagram',remixId:ID,badge:true,routes,report,svg}),
-  'embed':renderPresentation(p,{url:URL_,origin:ORIGIN,ref:'embed',embed:true,badge:true,routes,report,svg}),
+  'page':renderPresentation(p,{...page,badge:true}),
+  'embed':renderPresentation(p,{...embed,badge:true}),
+  // A share made on a plan whose tier has no badge (shares.ts: tiers[plan.tier].badge).
+  'page-nobadge':renderPresentation(p,{...page,badge:false}),
+  'embed-nobadge':renderPresentation(p,{...embed,badge:false}),
   'readme':readmeSvg(p),
-  'still':renderStill(p,{url:URL_,origin:ORIGIN,id:ID,badge:true,report}),
+  // The README image a share stores: its routes, and its drawing when the project plays at speed 1.
+  'readme-share':readmeSvg(p,{badge:true,routes,svg:shareSvg}),
+  'readme-share-nobadge':readmeSvg(p,{badge:false,routes,svg:shareSvg}),
+  'still':renderStill(p,{...still,badge:true}),
+  'still-embed':renderStill(p,{...still,badge:true,embed:true}),
+  'still-nobadge':renderStill(p,{...still,badge:false}),
   'card':cardSvg(p),
   'carousel':carouselPages(p,URL_).join('\u0000'),
   'player':JSON.stringify(playerConfig(p)),
