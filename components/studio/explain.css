@@ -1,0 +1,24 @@
+/* The explain-only parts of the inspector: the icon status chip and its shortlist (icon-report.tsx), and the kit
+   shapes in the Component shape picker (controls.tsx). Nothing here applies to a viewer without the explain features,
+   because none of these elements is rendered for them. */
+.editor-icon-report{display:flex;flex-direction:column;gap:9px;margin:-6px 0 18px}
+.editor-icon-report-head{display:flex;align-items:flex-start;gap:9px}
+.editor-icon-report-head small{color:var(--ed-muted);font-size:12px;line-height:1.45}
+.editor-status-chip{flex:none;display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 8px;font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap;border:1px solid transparent}
+.editor-status-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.editor-status-chip[data-status=exact]{background:#e5f4ec;color:#1d6b43;border-color:#bfe3cf}
+.editor-status-chip[data-status=needs-review]{background:#fdf1dc;color:#8a5600;border-color:#f3d7a6}
+.editor-status-chip[data-status=generic]{background:#eceaf2;color:#544a63;border-color:#d8d3e3}
+.studio.page-dark .editor-status-chip[data-status=exact],.diagram-studio.page-dark .editor-status-chip[data-status=exact]{background:#173326;color:#9fe0bd;border-color:#2b5a42}
+.studio.page-dark .editor-status-chip[data-status=needs-review],.diagram-studio.page-dark .editor-status-chip[data-status=needs-review]{background:#3a2c12;color:#f4c879;border-color:#5f4a1f}
+.studio.page-dark .editor-status-chip[data-status=generic],.diagram-studio.page-dark .editor-status-chip[data-status=generic]{background:#2a2734;color:#cfc8dc;border-color:#3d394b}
+.editor-shortlist{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.editor-shortlist-item{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px 5px 5px;border:1px solid var(--ed-line);border-radius:9px;background:transparent;color:var(--ed-secondary);font-size:12px;line-height:1.3;text-align:left}
+.editor-shortlist-item>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+button.editor-shortlist-item{cursor:pointer}
+button.editor-shortlist-item:hover,button.editor-shortlist-item:focus-visible{border-color:var(--ed-accent);color:var(--ed-fg)}
+.editor-shortlist-item[aria-pressed=true],.editor-shortlist-item[aria-current=true]{border-color:var(--ed-accent)}
+span.editor-shortlist-item:not([aria-current]){border-color:transparent}
+.editor-shortlist-item svg{flex:none;color:var(--ed-accent)}
+.studio-kit-shape-tag{margin-left:auto;font-size:11px;color:var(--ed-muted,#8a8396)}
+.studio-thumb-art{display:block;width:30px;height:30px;background:center/contain no-repeat}
