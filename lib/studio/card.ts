@@ -2,6 +2,7 @@ import { renderSvg, escapeXml, layout } from '../architecture/render';
 import { diagramPalette } from '../architecture/palette';
 import { brandMarkDataUri } from '../brand-assets';
 import type { Project } from './project';
+import { surfaceCopy } from './copy';
 /** Feed card and carousel pages as plain SVG strings: pure, so node can test what the
  *  browser later rasterises. System fonts only — an SVG drawn through <img> cannot load webfonts. */
 export const CARD = { width: 1200, height: 627 } as const;
@@ -60,7 +61,7 @@ const open = (w: number, h: number, label: string) => `<svg xmlns="http://www.w3
  *  place; above a wide one the component count takes it, so the title never runs into that line. */
 export function cardSvg(p: Project, o: { badge?: boolean } = {}) {
     const { width: W, height: H } = CARD, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture;
-    const title = a.title.trim() || 'Architecture diagram', graph = a.nodes.length ? diagramInto(p, { x: 0, y: 0, width: 1, height: 1 }) : '';
+    const title = a.title.trim() || surfaceCopy(a.subject).cardFallbackTitle, graph = a.nodes.length ? diagramInto(p, { x: 0, y: 0, width: 1, height: 1 }) : '';
     const [dw, dh] = (graph.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/)?.slice(1) || ['16', '9']).map(Number);
     const meta = `${a.nodes.length} component${a.nodes.length === 1 ? '' : 's'} · ${a.flows.length} flow${a.flows.length === 1 ? '' : 's'} · press play`;
     const panel = (x: number, y: number, w: number, h: number) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="${c.surface}" fill-opacity=".72" stroke="${c.accent}" stroke-opacity=".22"/>`
@@ -93,13 +94,13 @@ function textBlock(x: number, y: number, lines: string[], size: number, fill: st
  *  its two components lit, and an end page with the brand and link. 1080×1350 (4:5) pages.
  *  `badge: false` (Latte and Affogato) drops the brand from every footer and from the end page. */
 export function carouselPages(p: Project, link: string, o: { badge?: boolean } = {}) {
-    const { width: W, height: H } = PAGE, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture, steps = tourEdges(p);
+    const { width: W, height: H } = PAGE, c = diagramPalette(p.dark, p.componentPalette), a = p.architecture, steps = tourEdges(p), copy = surfaceCopy(a.subject);
     const label = (id: string) => a.nodes.find(n => n.id === id)?.label || id, host = link.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const brand = o.badge !== false, frame = (inner: string, page: number) => open(W, H, a.title) + backdrop(W, H, p) + (c.mono ? '' : `<rect width="${W}" height="12" fill="${c.accent}"/>`) + inner
         + (brand ? brandLine(64, H - 58, 34, p.dark, c.ink) : '') + `<text x="${W - 64}" y="${H - 60}" text-anchor="end" font-family="${FONT}" font-size="22" fill="${c.muted}">${page} / ${steps.length + 2}</text></svg>`;
     const kicker = (text: string) => `<text x="64" y="120" font-family="${FONT}" font-size="22" font-weight="700" letter-spacing="3" fill="${c.accent}">${text}</text>`;
     const titleLines = wrap(a.title, 30, 3), summary = wrap(a.summary, 58, 4), summaryTop = 200 + titleLines.length * 83 + 12, shotTop = summaryTop + summary.length * 36 + 30;
-    const pages = [frame(kicker('ARCHITECTURE WALKTHROUGH') + textBlock(64, 200, titleLines, 64, c.ink, 700) + textBlock(64, summaryTop, summary, 28, c.muted)
+    const pages = [frame(kicker(copy.cardKicker) + textBlock(64, 200, titleLines, 64, c.ink, 700) + textBlock(64, summaryTop, summary, 28, c.muted)
         + (a.nodes.length ? diagramInto(p, { x: 48, y: shotTop, width: W - 96, height: 1150 - shotTop }) : '')
         + `<text x="64" y="1200" font-family="${FONT}" font-size="26" font-weight="600" fill="${c.accent}">${steps.length ? `${steps.length} steps · swipe →` : 'Swipe →'}</text>`, 1)];
     steps.forEach((e, i) => {
@@ -116,6 +117,6 @@ export function carouselPages(p: Project, link: string, o: { badge?: boolean } =
     pages.push(frame(kicker('SEE IT MOVE') + textBlock(64, 220, invite, 60, c.ink, 700) + textBlock(64, 220 + invite.length * 78 + 30, [host], 34, c.accent, 600)
         + (brand ? brandMark(W / 2 - 140, 720, 280, p.dark)
         + `<text x="${W / 2}" y="1110" text-anchor="middle" font-family="${SERIF}" font-size="56" fill="${c.ink}">Archie <tspan font-style="italic">&amp;</tspan> Anie</text>`
-        + `<text x="${W / 2}" y="1156" text-anchor="middle" font-family="${FONT}" font-size="24" fill="${c.muted}">Architecture diagrams that tell the story</text>` : (a.nodes.length ? diagramInto(p, { x: 48, y: 640, width: W - 96, height: 560 }) : '')), steps.length + 2));
+        + `<text x="${W / 2}" y="1156" text-anchor="middle" font-family="${FONT}" font-size="24" fill="${c.muted}">${copy.cardFooter}</text>` : (a.nodes.length ? diagramInto(p, { x: 48, y: 640, width: W - 96, height: 560 }) : '')), steps.length + 2));
     return pages;
 }

@@ -99,7 +99,7 @@ export function goldenDigests():Record<string,Record<string,string>>{
 /** Modules that draw. None may import lib/explain or read the flag: honest rendering is driven by data
  *  (`Architecture.subject`), never by the switch. lib/studio/shares.ts is deliberately absent: its publish rule is
  *  policy, not rendering. node-art.ts and copy.ts arrive with WS-D and are guarded from the day they exist. */
-const GUARDED=['lib/architecture/render.ts','lib/architecture/shapes.ts','lib/architecture/isometry-assets.ts','lib/architecture/node-art.ts','lib/architecture/palette.ts','lib/architecture/software.ts',
+const GUARDED=['lib/architecture/render.ts','lib/architecture/shapes.ts','lib/architecture/isometry-assets.ts','lib/architecture/node-art.ts','lib/architecture/kit-art.ts','lib/architecture/palette.ts','lib/architecture/software.ts',
  ...['presentation','card','readme-svg','story-player','video-export','export','project','copy','post-kit'].map(n=>`lib/studio/${n}.ts`)];
 const LATER=new Set(['lib/architecture/node-art.ts','lib/studio/copy.ts']),TREES=['lib/art','lib/shapes'];
 const CODE=/\.(?:[mc]?[jt]s|tsx|jsx)$/;

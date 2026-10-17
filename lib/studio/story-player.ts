@@ -1,8 +1,8 @@
 import type { Project } from './project';
 import { layout } from '../architecture/render';
 import { packetShape } from '../architecture/shapes';
-import {diagramPalette,componentColors} from '../architecture/palette';
-import {nodeIcon} from '../architecture/icon-catalog';
+import {diagramPalette,componentColorsOf} from '../architecture/palette';
+import {nodeArt} from '../architecture/node-art';
 export type PlayerConfig = {
     nodes: {
         id: string;
@@ -42,7 +42,8 @@ export type PlayerConfig = {
 export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig {
  const positions=layout(p.architecture,p.positions).points;
  const colors=diagramPalette(p.dark,p.componentPalette);
- const nodeColors=(id:string)=>componentColors(nodeIcon(p.architecture.nodes.find(n=>n.id===id)!),p.nodePalettes[id]||p.componentPalette);
+ // A node's accent follows what it is drawn with (node-art.ts), so a kit shape's packets and captions match it.
+ const nodeColors=(id:string)=>componentColorsOf(nodeArt(p.architecture.nodes.find(n=>n.id===id)!,p.architecture).family,p.nodePalettes[id]||p.componentPalette);
  return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,lens:p.presentation.lens??(p.presentation.focus?'shallow':'deep'),aperture:p.presentation.aperture??1,push:p.presentation.push??true,mode,speed:p.speed,dark:p.dark,colors};
 }
 /** Self-contained: the same player runs in the editor, downloadable HTML and public presentation. */

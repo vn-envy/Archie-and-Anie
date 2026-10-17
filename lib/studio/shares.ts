@@ -66,15 +66,18 @@ export async function publishShare(request: Request) {
     // today's answer to the same body.
     if (explainMode(setting) === 'off' && (body.project as { version?: unknown } | null)?.version === 2)
         throw new HttpError(400, 'This diagram is not a valid studio project.');
-    let p: Project;
+    let posted: Project;
     try {
-        p = publicProject(parseProject(JSON.stringify(body.project)));
+        posted = parseProject(JSON.stringify(body.project));
     }
     catch {
         throw new HttpError(400, 'This diagram is not a valid studio project.');
     }
-    if ((p.version as number) === 2 && !await mayPublishV2(db, request))
+    // The rule reads the version that was posted, before publicProject: the public copy drops node.rep and so becomes
+    // version 1 when rep was its only version-2 field, which must not let a viewer the switch keeps out publish it.
+    if ((posted.version as number) === 2 && !await mayPublishV2(db, request))
         throw new HttpError(400, 'This diagram is not a valid studio project.');
+    const p = publicProject(posted);
     if (!p.architecture.nodes.length)
         throw new HttpError(400, 'Add a component before sharing.');
     const problem = shareProblem(p);

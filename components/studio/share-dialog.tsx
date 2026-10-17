@@ -95,7 +95,7 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     const svgUrl = useMemo(() => open && network === 'readme' && !empty ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(readmeSvg(clean, { badge })) : '', [open, network, empty, clean, badge]);
     async function cardBlob(project: Project, credit: boolean) { return rasterizeExact(cardSvg(project, { badge: credit }), CARD.width, CARD.height); }
     async function currentCard() { return card?.fingerprint === cardKey ? card.blob : cardBlob(clean, badge); }
-    const text = edits[network] ?? captionFor(network, title), fullText = withLink(network, text, live?.url);
+    const text = edits[network] ?? captionFor(network, title, p.architecture.subject), fullText = withLink(network, text, live?.url);
     async function ensurePublished(): Promise<Shared> {
         if (live) return live;
         const blob = await currentCard();
