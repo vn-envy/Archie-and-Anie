@@ -76,6 +76,7 @@ function grid(s:KitShapeSpec,issue:Issue){
  };
  walk(s,'');
  s.parts.forEach((p,i)=>{if(p.p==='cyl'&&!cylAxis(p.from,p.to))issue('G2','a cylinder runs along u, v or w',p.id??`#${i}`);
+  if(p.p==='plate'&&p.t<LIMITS.plateT)issue('G2',`a plate is at least ${LIMITS.plateT} thick`,p.id??`#${i}`);
   if(p.p==='union')p.of.forEach(m=>{if(m.p==='cyl'&&!cylAxis(m.from,m.to))issue('G2','a cylinder runs along u, v or w',p.id??`#${i}`);});});
 }
 function extents(plans:PartPlan[],issue:Issue){
