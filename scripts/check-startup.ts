@@ -261,7 +261,7 @@ async function sharePaths(bundlesArt:boolean){
    if(paths.length>30||paths.join()!==want.join())throw new Error(`${x.name} isolate fetched ${paths.length} art file(s) (${paths.map(p=>p.split('/').pop()).join(', ')||'none'}), wanted ${want.length}${want.length?` (${want.map(p=>p.split('/').pop()).join(', ')})`:''}, each once, at most 30`);
    fetched.push(`${x.name} ${paths.length}`);
   }
-  return {ok:true,detail:`share ${id.slice(0,8)}…: ${seen.join(', ')} byte-equal to Node (the inlined player is the built mountStory); ${isolates.length} isolates over one D1 and R2, 0 art_missing_retry, 0 art_fetch_failed; ASSETS art fetches per isolate: ${fetched.join(', ')} ${bundlesArt?' (the Worker bundles its art)':` (≤ 30, the diagram's ${expected.length} icons each once)`}`};
+  return {ok:true,detail:`share ${id.slice(0,8)}…: ${seen.join(', ')} byte-equal to Node (the inlined player is the built mountStory); ${isolates.length} isolates over one D1 and R2, 0 art_missing_retry, 0 art_fetch_failed; ASSETS art fetches per isolate: ${fetched.join(', ')} ${bundlesArt?'(the Worker bundles its art)':`(≤ 30, the diagram's ${expected.length} icons each once)`}`};
  }catch(e){return {ok:false,detail:(e instanceof Error?e.message:String(e)).slice(0,600)+(seen.length?` (after ${seen.join(', ')})`:'')};}
  finally{rmSync(state,{recursive:true,force:true});}
 }

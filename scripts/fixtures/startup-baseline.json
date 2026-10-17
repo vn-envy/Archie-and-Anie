@@ -1,32 +1,32 @@
 {
- "base": "503dda7",
- "note": "Recorded with node --import tsx scripts/check-startup.ts --measure on a fresh npm run build of claude/kind-dijkstra-h8zoyu at 503dda7 (8a68dbc plus the WS-0 contracts), before any WS-E change. startupMs: median non-idle CPU of 3 wrangler check startup runs (wrangler 4.92, offline). Art: marker scan, gzip-6 of the art substring alone. cold: medians of 5 Miniflare isolates, first and second request after one warm static asset. heapSRouteMb: Node heap growth from importing the built /s route chunk.",
+ "base": "8a68dbc",
+ "note": "Recorded with node --import tsx scripts/check-startup.ts --measure (the script at the WS-E review fixes) on a fresh npm run build of 8a68dbc, the base that section 7 of the plan measures from (before WS-0), so WS-0's runtime code counts against the budgets too. No public/art, as at 8a68dbc. startupMs: median non-idle CPU of 3 wrangler check startup runs (wrangler 4.92, offline). Art: marker scan, gzip-6 of the art substring alone. cold: medians of 5 Miniflare isolates, first and second request after one warm static asset. heapSRouteMb: Node heap growth from importing the built /s route chunk. shares: gate (i) on that Worker, which bundles its art and so fetches none.",
  "measured": "2026-10-17",
  "startupMs": {
-  "median": 26.4,
+  "median": 27.1,
   "runs": [
-   19,
-   26.4,
-   28.9
+   26.6,
+   27.1,
+   27.6
   ]
  },
  "server": {
   "files": 107,
-  "raw": 31022520,
-  "gzip": 1823840,
+  "raw": 31021740,
+  "gzip": 1823437,
   "artRaw": 28102910,
   "artGzip": 1006192,
   "artChunks": [
    {
     "file": "_next/static/presentation-*.js",
-    "raw": 14115566,
+    "raw": 14115187,
     "artRaw": 14051455,
     "artGzip": 503096,
     "icons": 385
    },
    {
     "file": "ssr/_next/static/render-*.js",
-    "raw": 14080463,
+    "raw": 14080083,
     "artRaw": 14051455,
     "artGzip": 503096,
     "icons": 385
@@ -34,14 +34,14 @@
   ],
   "rsc": {
    "files": 79,
-   "raw": 15623008,
-   "gzip": 918449,
+   "raw": 15622629,
+   "gzip": 918266,
    "artRaw": 14051455,
    "artGzip": 503096,
    "artChunks": [
     {
      "file": "_next/static/presentation-*.js",
-     "raw": 14115566,
+     "raw": 14115187,
      "artRaw": 14051455,
      "artGzip": 503096,
      "icons": 385
@@ -50,14 +50,14 @@
   },
   "ssr": {
    "files": 28,
-   "raw": 15399512,
-   "gzip": 905391,
+   "raw": 15399111,
+   "gzip": 905171,
    "artRaw": 14051455,
    "artGzip": 503096,
    "artChunks": [
     {
      "file": "ssr/_next/static/render-*.js",
-     "raw": 14080463,
+     "raw": 14080083,
      "artRaw": 14051455,
      "artGzip": 503096,
      "icons": 385
@@ -68,14 +68,14 @@
  "client": {
   "all": {
    "files": 31,
-   "raw": 15570212,
-   "gzip": 954074,
+   "raw": 15569811,
+   "gzip": 953853,
    "artRaw": 14051455,
    "artGzip": 503096,
    "artChunks": [
     {
      "file": "_next/static/chunks/render-*.js",
-     "raw": 14080463,
+     "raw": 14080083,
      "artRaw": 14051455,
      "artGzip": 503096,
      "icons": 385
@@ -84,14 +84,14 @@
   },
   "home": {
    "files": 11,
-   "raw": 15058673,
-   "gzip": 790761,
+   "raw": 15058272,
+   "gzip": 790549,
    "artRaw": 14051455,
    "artGzip": 503096,
    "artChunks": [
     {
      "file": "_next/static/chunks/render-*.js",
-     "raw": 14080463,
+     "raw": 14080083,
      "artRaw": 14051455,
      "artGzip": 503096,
      "icons": 385
@@ -306,209 +306,213 @@
  "cold": {
   "GET /terms": {
    "status": "200",
-   "firstMs": 95.6,
-   "secondMs": 16.5,
+   "firstMs": 124.4,
+   "secondMs": 19.4,
    "runs": [
     [
-     85.3,
-     16.5
+     136.3,
+     19.4
     ],
     [
-     129.7,
-     21.8
+     109.7,
+     15.4
     ],
     [
-     95.6,
-     15.9
+     124.4,
+     39.4
     ],
     [
-     84.4,
-     16.8
+     106.6,
+     16.9
     ],
     [
-     105.5,
-     15.8
+     156.1,
+     20.7
     ]
    ]
   },
   "GET /api/me": {
    "status": "200",
-   "firstMs": 18.4,
-   "secondMs": 6.4,
+   "firstMs": 18,
+   "secondMs": 7.7,
    "runs": [
     [
-     33.2,
-     5.6
+     26.8,
+     9.7
     ],
     [
-     18.4,
-     7
+     17.8,
+     8.1
     ],
     [
-     16.1,
-     5.4
+     24.9,
+     7.7
     ],
     [
-     23.4,
-     7.5
+     16.5,
+     5.9
     ],
     [
-     16.7,
-     6.4
+     18,
+     6.5
     ]
    ]
   },
   "POST /api/events": {
    "status": "200",
-   "firstMs": 68.3,
-   "secondMs": 17.5,
+   "firstMs": 77.4,
+   "secondMs": 16.6,
    "runs": [
     [
-     64.2,
-     15
+     76.2,
+     16.6
     ],
     [
-     68.3,
+     83.1,
      19
     ],
     [
-     84.2,
-     20
+     77.4,
+     15.3
     ],
     [
-     65.9,
-     16.3
+     71.3,
+     16.2
     ],
     [
-     72.1,
-     17.5
+     79.3,
+     18.5
     ]
    ]
   },
   "GET /s/<id> 404": {
    "status": "404",
-   "firstMs": 61.7,
-   "secondMs": 8.5,
+   "firstMs": 79.5,
+   "secondMs": 10.3,
    "runs": [
     [
-     65,
-     9.2
+     94,
+     11.1
     ],
     [
-     61.5,
-     8.1
+     79.5,
+     10.3
     ],
     [
-     61.7,
-     8.5
+     73.4,
+     10.1
     ],
     [
-     65,
-     8.4
+     86.7,
+     13.7
     ],
     [
-     56.1,
-     8.8
+     63.2,
+     10.3
     ]
    ]
   },
   "GET /s/<id> drawn": {
    "status": "200 drawn, 200 stored",
-   "firstMs": 86.2,
-   "secondMs": 13.4,
+   "firstMs": 87.6,
+   "secondMs": 17.3,
    "runs": [
     [
-     92.8,
-     15.5
+     87.6,
+     13.5
     ],
     [
-     81.3,
-     12.9
+     85.8,
+     19.9
     ],
     [
-     86.3,
-     13.4
+     86.4,
+     16.8
     ],
     [
-     74.2,
-     13.6
+     89.9,
+     17.3
     ],
     [
-     86.2,
-     12.2
+     102.4,
+     18.5
     ]
    ]
   },
   "GET /api/oembed": {
    "status": "404",
-   "firstMs": 58.6,
-   "secondMs": 8.3,
+   "firstMs": 67.3,
+   "secondMs": 11.3,
    "runs": [
     [
-     69.7,
-     8.3
+     55.2,
+     10.2
     ],
     [
-     54.8,
-     9
+     70.7,
+     10.8
     ],
     [
-     55.1,
-     9.3
+     64.6,
+     11.3
     ],
     [
-     79.2,
-     8.3
+     67.3,
+     12.2
     ],
     [
-     58.6,
-     8
+     77.7,
+     11.5
     ]
    ]
   },
   "GET / (SSR)": {
    "status": "200",
-   "firstMs": 138,
-   "secondMs": 23.3,
+   "firstMs": 168.8,
+   "secondMs": 31.9,
    "runs": [
     [
-     140.8,
-     23.3
+     195.6,
+     37.3
     ],
     [
-     128.4,
-     22.7
+     178.7,
+     29.1
     ],
     [
-     155.9,
-     32.8
+     155.6,
+     31.9
     ],
     [
-     138,
-     24.7
+     168.8,
+     24.8
     ],
     [
-     126.2,
-     22.5
+     158.5,
+     33.8
     ]
    ]
   }
  },
  "heapSRouteMb": 52.8,
  "perIdArt": {
-  "version": null,
+  "version": "0c7691954308",
   "expectedVersion": "0c7691954308",
   "versions": [],
   "files": 0,
   "extra": 0,
   "wrong": 385
  },
+ "shares": {
+  "ok": true,
+  "detail": "share 5148daca…: stored page.html, stored embed.html, /s (stored), /e (stored), project.json (new isolate), README image (drawn, new isolate), README image (stored), /s (redrawn, new isolate), /e (redrawn, new isolate) byte-equal to Node (the inlined player is the built mountStory); 5 isolates over one D1 and R2, 0 art_missing_retry, 0 art_fetch_failed; ASSETS art fetches per isolate: publish 0, project.json 0, README 0, /s redraw 0, /e redraw 0 (the Worker bundles its art)"
+ },
  "chunks": {
   "server": [
    {
     "file": "__vite_rsc_assets_manifest.js",
     "raw": 3923,
-    "gzip": 726,
+    "gzip": 724,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -520,28 +524,28 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/app-page-cache-C5Nobsuo.js",
+    "file": "_next/static/app-page-cache-C5wYhvN6.js",
     "raw": 5188,
-    "gzip": 1674,
+    "gzip": 1673,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/app-page-cache-finalizer-Cr1EDZV3.js",
+    "file": "_next/static/app-page-cache-finalizer-DlBZRs5-.js",
     "raw": 3479,
     "gzip": 1306,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/app-page-cache-render-DWfEH9y7.js",
+    "file": "_next/static/app-page-cache-render-DFXRZgvq.js",
     "raw": 1916,
-    "gzip": 899,
+    "gzip": 897,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/app-page-stream-BsKzVZX3.js",
+    "file": "_next/static/app-page-stream-o8YrAtyn.js",
     "raw": 9934,
     "gzip": 3720,
     "artRaw": 0,
@@ -562,16 +566,16 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/app-route-handler-dispatch-BxsrhyAH.js",
+    "file": "_next/static/app-route-handler-dispatch-fJ-3bnYq.js",
     "raw": 17244,
     "gzip": 5323,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/app-segment-config-C7kxXTPx.js",
+    "file": "_next/static/app-segment-config-BCxA8Rj4.js",
     "raw": 28846,
-    "gzip": 9588,
+    "gzip": 9589,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -597,7 +601,7 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/cache-headers-C8CztbjC.js",
+    "file": "_next/static/cache-headers-cAhxXHpf.js",
     "raw": 48255,
     "gzip": 15438,
     "artRaw": 0,
@@ -674,23 +678,23 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/implicit-tags-BhE6oEpl.js",
+    "file": "_next/static/implicit-tags-CrEcxIxO.js",
     "raw": 1667,
     "gzip": 879,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/isr-cache-B30wDt-J.js",
+    "file": "_next/static/isr-cache-CIMWNIg8.js",
     "raw": 4976,
-    "gzip": 2232,
+    "gzip": 2234,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/isr-decision-Dq-JMvjt.js",
+    "file": "_next/static/isr-decision-BHtlEDze.js",
     "raw": 763,
-    "gzip": 364,
+    "gzip": 363,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -772,9 +776,9 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/presentation-Sq6Np-N9.js",
-    "raw": 14115566,
-    "gzip": 528046,
+    "file": "_next/static/presentation-BgV3pC9U.js",
+    "raw": 14115187,
+    "gzip": 527862,
     "artRaw": 14051455,
     "artGzip": 503096
    },
@@ -807,6 +811,20 @@
     "artGzip": 0
    },
    {
+    "file": "_next/static/route-9Wz-GVFu.js",
+    "raw": 980,
+    "gzip": 589,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-B69Sb_cn.js",
+    "raw": 524,
+    "gzip": 324,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
     "file": "_next/static/route-B6sjTA3a.js",
     "raw": 28605,
     "gzip": 11402,
@@ -835,9 +853,9 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-BQ7r5_Pa.js",
-    "raw": 524,
-    "gzip": 324,
+    "file": "_next/static/route-BKjoNiZI2.js",
+    "raw": 469,
+    "gzip": 315,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -863,16 +881,9 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-BnP5xjT9.js",
+    "file": "_next/static/route-BzlkcpOi.js",
     "raw": 3178,
     "gzip": 1408,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/route-Bzla_KjW2.js",
-    "raw": 469,
-    "gzip": 315,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -891,6 +902,13 @@
     "artGzip": 0
    },
    {
+    "file": "_next/static/route-CahFuphS.js",
+    "raw": 835,
+    "gzip": 497,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
     "file": "_next/static/route-CbCGMX9a.js",
     "raw": 782,
     "gzip": 504,
@@ -898,16 +916,9 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-CrH8ko5O.js",
+    "file": "_next/static/route-D1Q-WSh7.js",
     "raw": 2244,
-    "gzip": 1217,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/route-Cz2tntfl.js",
-    "raw": 217,
-    "gzip": 186,
+    "gzip": 1218,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -933,6 +944,13 @@
     "artGzip": 0
    },
    {
+    "file": "_next/static/route-DO3xJ00S.js",
+    "raw": 1121,
+    "gzip": 706,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
     "file": "_next/static/route-DaenobrO2.js",
     "raw": 756,
     "gzip": 509,
@@ -947,16 +965,9 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-Dx6mCn9i.js",
-    "raw": 835,
-    "gzip": 497,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/route-I4gTZeeL.js",
-    "raw": 214,
-    "gzip": 184,
+    "file": "_next/static/route-Dnr9s2rb.js",
+    "raw": 661,
+    "gzip": 420,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -968,16 +979,16 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-PRyeOA4N.js",
-    "raw": 980,
-    "gzip": 588,
+    "file": "_next/static/route-P0Q20NPx.js",
+    "raw": 214,
+    "gzip": 182,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-c0U4Ll0S.js",
-    "raw": 643,
-    "gzip": 406,
+    "file": "_next/static/route-dhr9MABF.js",
+    "raw": 217,
+    "gzip": 187,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -989,23 +1000,16 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/route-flcQHjZV.js",
+    "file": "_next/static/route-n3Zi4eTi.js",
+    "raw": 643,
+    "gzip": 407,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-u1UGVPlv.js",
     "raw": 179,
     "gzip": 162,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/route-lOKFNOdD.js",
-    "raw": 1121,
-    "gzip": 707,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/route-qa77lBtW.js",
-    "raw": 661,
-    "gzip": 419,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1024,14 +1028,14 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/shares-fnOk3l_q.js",
+    "file": "_next/static/shares-CZH-Imho.js",
     "raw": 70555,
-    "gzip": 18405,
+    "gzip": 18406,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/text-stream-B4kA9k9w.js",
+    "file": "_next/static/text-stream-GDpq5j62.js",
     "raw": 19414,
     "gzip": 5617,
     "artRaw": 0,
@@ -1047,14 +1051,14 @@
    {
     "file": "index.js",
     "raw": 553448,
-    "gzip": 92889,
+    "gzip": 92890,
     "artRaw": 0,
     "artGzip": 0
    },
    {
     "file": "ssr/__vite_rsc_assets_manifest.js",
     "raw": 3923,
-    "gzip": 726,
+    "gzip": 724,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1101,14 +1105,14 @@
     "artGzip": 0
    },
    {
-    "file": "ssr/_next/static/diagram-studio-Cwa7HF68.js",
+    "file": "ssr/_next/static/diagram-studio-Ck6kaKE0.js",
     "raw": 170099,
     "gzip": 54247,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "ssr/_next/static/drafts-B3Dot2Fz.js",
+    "file": "ssr/_next/static/drafts-BJdpplhA.js",
     "raw": 64,
     "gzip": 79,
     "artRaw": 0,
@@ -1122,9 +1126,9 @@
     "artGzip": 0
    },
    {
-    "file": "ssr/_next/static/export-0IQ0EkFw.js",
+    "file": "ssr/_next/static/export-Xe-xQe7c.js",
     "raw": 1126,
-    "gzip": 667,
+    "gzip": 665,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1164,9 +1168,9 @@
     "artGzip": 0
    },
    {
-    "file": "ssr/_next/static/page-CjfKJFw7.js",
-    "raw": 241445,
-    "gzip": 62479,
+    "file": "ssr/_next/static/page-B4ANbkaF.js",
+    "raw": 241424,
+    "gzip": 62465,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1192,16 +1196,16 @@
     "artGzip": 0
    },
    {
-    "file": "ssr/_next/static/project-B3bcDK6W.js",
+    "file": "ssr/_next/static/project-BxIxSPxJ.js",
     "raw": 63361,
-    "gzip": 15201,
+    "gzip": 15199,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "ssr/_next/static/render-Djx_qway.js",
-    "raw": 14080463,
-    "gzip": 515771,
+    "file": "ssr/_next/static/render-Bqi1cGJW.js",
+    "raw": 14080083,
+    "gzip": 515572,
     "artRaw": 14051455,
     "artGzip": 503096
    },
@@ -1236,7 +1240,7 @@
    {
     "file": "ssr/index.js",
     "raw": 278727,
-    "gzip": 86602,
+    "gzip": 86601,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1257,9 +1261,23 @@
   ],
   "client": [
    {
-    "file": "_next/static/chunks/app-route-prefetch-policy-CZbJZwr6.js",
+    "file": "_next/static/b0b8e27a-29b0-4551-88ce-544313f43a99/_buildManifest.js",
+    "raw": 159,
+    "gzip": 121,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/b0b8e27a-29b0-4551-88ce-544313f43a99/_ssgManifest.js",
+    "raw": 76,
+    "gzip": 60,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/app-route-prefetch-policy-CUz41DTc.js",
     "raw": 937,
-    "gzip": 486,
+    "gzip": 485,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1285,30 +1303,30 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/diagram-studio-B1oejIxc.js",
+    "file": "_next/static/chunks/diagram-studio-qvZjALMb.js",
     "raw": 145724,
     "gzip": 45255,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/drafts-Cvit-DQX.js",
+    "file": "_next/static/chunks/drafts-DUfgAaSp.js",
     "raw": 64,
     "gzip": 79,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/export-BRqkt8TQ.js",
-    "raw": 1149,
-    "gzip": 680,
+    "file": "_next/static/chunks/export-hJPOqx5f.js",
+    "raw": 2537,
+    "gzip": 1374,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/export-Buo6bHTk.js",
-    "raw": 2537,
-    "gzip": 1375,
+    "file": "_next/static/chunks/export-pjfXG5vb.js",
+    "raw": 1149,
+    "gzip": 677,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1341,16 +1359,16 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/index-BanDjISh.js",
+    "file": "_next/static/chunks/index-BoPnFr_P.js",
     "raw": 210240,
     "gzip": 57594,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/layout-segment-context-qIw-2MyV.js",
+    "file": "_next/static/chunks/layout-segment-context-BnCX0KRu.js",
     "raw": 494,
-    "gzip": 342,
+    "gzip": 341,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1376,9 +1394,9 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/page-qdGd7AQp.js",
-    "raw": 243910,
-    "gzip": 63013,
+    "file": "_next/static/chunks/page-vTAFPzvQ.js",
+    "raw": 243889,
+    "gzip": 62999,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1397,16 +1415,16 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/project-B6W8QCcG.js",
+    "file": "_next/static/chunks/project-BVdjjiSe.js",
     "raw": 63403,
     "gzip": 15236,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/render-BVZ6TlKO.js",
-    "raw": 14080463,
-    "gzip": 515767,
+    "file": "_next/static/chunks/render-BjD-5lm6.js",
+    "raw": 14080083,
+    "gzip": 515569,
     "artRaw": 14051455,
     "artGzip": 503096
    },
@@ -1439,16 +1457,16 @@
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/video-export-Rqd4qmra.js",
+    "file": "_next/static/chunks/video-export-CdwJ5jQJ.js",
     "raw": 13989,
-    "gzip": 6019,
+    "gzip": 6017,
     "artRaw": 0,
     "artGzip": 0
    },
    {
-    "file": "_next/static/chunks/video-layout-DqOqY_45.js",
+    "file": "_next/static/chunks/video-layout-DJ18T_Cz.js",
     "raw": 29376,
-    "gzip": 11520,
+    "gzip": 11519,
     "artRaw": 0,
     "artGzip": 0
    },
@@ -1456,20 +1474,6 @@
     "file": "_next/static/chunks/zap-DuQ88loM.js",
     "raw": 3109,
     "gzip": 1485,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/e8ff8450-40c3-4381-af31-097190aa4e32/_buildManifest.js",
-    "raw": 159,
-    "gzip": 121,
-    "artRaw": 0,
-    "artGzip": 0
-   },
-   {
-    "file": "_next/static/e8ff8450-40c3-4381-af31-097190aa4e32/_ssgManifest.js",
-    "raw": 76,
-    "gzip": 60,
     "artRaw": 0,
     "artGzip": 0
    }
