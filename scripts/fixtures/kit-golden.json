@@ -1,0 +1,12 @@
+{
+  "about": "scripts/check-kit-golden.ts (docs/strategy/p2-explain-foundation-plan.md, WS-B, D9). The port of isogen.js must reproduce the shipped library. Any change to the miss set, better or worse, fails the check, so this file changes only knowingly.",
+  "sourced": 193,
+  "variants": 12,
+  "matched": 178,
+  "misses": ["loan", "last_mile", "storefront", "tracking", "air_freight", "reach", "customer", "churn", "referral", "deal", "launch", "team", "hiring", "meeting", "payroll"],
+  "missReason": "The shipped library comes from the archie-anie-v3 import (assets/isometry/import-provenance.json), which carried these 15 redrawn by a generator revision that is not in assets/isometry/source: 12 of them draw the person motif (Person v2), and tracking, air_freight and launch were redrawn outright. The source here draws the September versions, so they differ in geometry, not because of the port. The v3 source archive, if it arrives, would lift this ceiling.",
+  "monoExceptions": {
+    "wetland": {"mono-light": ["#3a3f48"], "mono-dark": ["#d9dee6"]}
+  },
+  "monoExceptionReason": "wetland is not in the sourced 193; its shipped mono files draw two extra greys besides the MONO tokens. Kit shapes never use them."
+}

@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {performance} from 'node:perf_hooks';
 import vm from 'node:vm';
+import '../lib/art/default.ts';
+import {artFor} from '../lib/art/source.ts';
+import type {IconId} from '../lib/architecture/icon-catalog.ts';
 import {createKit,type IconDef,type Kit,type KitPalette,type Shape} from '../lib/shapes/kit/isogen.ts';
 import {MONO,isMonoState} from '../lib/shapes/kit/mono.ts';
 import {ART_STATES,type ArtState} from '../lib/shapes/types.ts';
 
 /** Exit criterion 2 (docs/strategy/p2-explain-foundation-plan.md, WS-B and D9): the TypeScript port of isogen.js,
- *  lib/shapes/kit/isogen.ts, reproduces the generator. It compares only and never writes art.
+ *  lib/shapes/kit/isogen.ts, reproduces the shipped library. It compares only and never writes art.
  *  (a) Reference: isogen.js and the 7 definition files run in a node:vm context with code generation off, in the
  *      order of assets/isometry/CHANGES.md ("loaded in that order"); label, family and group come from
  *      assets/isometry/index.json (120 of the 193 sourced icons have none in source); pal() is patched with the MONO
@@ -15,6 +18,15 @@ import {ART_STATES,type ArtState} from '../lib/shapes/types.ts';
  *  (b) Port: a vm context whose global object is createKit(), running only the 7 definition files, which stay
  *      JavaScript.
  *  (c) Gate: port == reference, byte for byte, for 193/193 icons x 12 variants (6 states x clean/animated).
+ *  (d) Gate: port vs the library, lib/architecture/isometry-data.json, read through the art seam (in Node, artFor
+ *      serves the bundled copy that lib/art/default.ts adds). The D9 canonicalisation applies to both sides: the
+ *      strip() of scripts/build-isometry-library.mjs, then empty <path|ellipse|circle ...></tag> collapsed to
+ *      <tag .../>. An icon passes only if all 12 variants match. At least 178 must pass, and the misses must be
+ *      exactly scripts/fixtures/kit-golden.json `misses`: any change, better or worse, fails with a diff so the
+ *      fixture is updated knowingly.
+ *  (e) Gate: mono token closure. Every colour in the mono-light and mono-dark art of all 385 library icons is a MONO
+ *      token of that state, except the documented `monoExceptions` (wetland's two extra greys).
+ *  (f) The whole check runs in at most 5 s.
  *  Also: createKit() holds every global isogen.js defines, with the same arity and the same constants (STATES gains
  *  the two mono states); pal() equals isogen.js for the 4 colour states and gives MONO for the 2 mono states; the
  *  {t:'path'} passthrough; and no vm, eval or Function in the port.
@@ -29,7 +41,8 @@ const MODES=['clean','animated'] as const;
 const STATES:readonly ArtState[]=ART_STATES;
 const NO_CODEGEN={codeGeneration:{strings:false,wasm:false}};
 const source=(f:string)=>readFileSync(`${SOURCE}/${f}`,'utf8');
-const SOURCED=193;
+type Fixture={sourced:number;variants:number;matched:number;misses:string[];monoExceptions:Record<string,Partial<Record<ArtState,string[]>>>};
+const fixture=JSON.parse(readFileSync('scripts/fixtures/kit-golden.json','utf8')) as Fixture;
 type IndexEntry={id:string;label:string;group:string;family:string};
 const index=JSON.parse(readFileSync('assets/isometry/index.json','utf8')) as {count:number;states:string[];icons:IndexEntry[]};
 const byId=new Map(index.icons.map(i=>[i.id,i]));
@@ -97,7 +110,7 @@ const refGlobals=Object.create(null) as Globals;vm.createContext(refGlobals,NO_C
 for(const f of ['isogen.js',...DEFINITIONS])run(refGlobals,f);
 const refIcons=refGlobals.ICONS as Record<string,IconDef>;
 const sourced=Object.keys(refIcons);
-assert.equal(sourced.length,SOURCED,`the source defines ${SOURCED} icons`);
+assert.equal(sourced.length,fixture.sourced,`the source defines ${fixture.sourced} icons`);
 assert.equal(sourced.filter(id=>!refIcons[id].label).length,120,'120 sourced icons have no label in source, so the index supplies it');
 injectMeta(refIcons);
 {const basePal=refGlobals.pal as (f:string,s:string)=>KitPalette;refGlobals.pal=(f:string,s:string)=>isMonoState(s)?Object.assign({},MONO[s]):basePal(f,s);}
@@ -126,5 +139,50 @@ ok();
 }
 ok();
 
+// ---- (d) Gate: port vs the library after the D9 canonicalisation; all 12 variants per icon.
+const strip=(s:string)=>s.replace(/<metadata>[\s\S]*?<\/metadata>/g,'').replace(/^<svg\b[^>]*>/,'').replace(/<\/svg>\s*$/,'').replace(/<title>[\s\S]*?<\/title>/g,'');
+const collapse=(s:string)=>s.replace(/<(path|ellipse|circle)(\s[^<>]*)?><\/\1>/g,'<$1$2/>');
+const canon=(s:string)=>collapse(strip(s));
+{
+ assert.equal(fixture.variants,STATES.length*MODES.length);
+ const misses:string[]=[];
+ for(const id of sourced){
+  const art=artFor(id as IconId);
+  if(!STATES.every(st=>MODES.every(mode=>canon(port[key(mode,st,id)])===canon(art[st][mode]))))misses.push(id);
+ }
+ const matched=sourced.length-misses.length,known=[...fixture.misses].sort(),now=[...misses].sort();
+ const fixed=known.filter(id=>!now.includes(id)),broken=now.filter(id=>!known.includes(id));
+ assert.ok(fixed.length===0&&broken.length===0,`the miss set changed: now passing ${JSON.stringify(fixed)}, now failing ${JSON.stringify(broken)}. Update scripts/fixtures/kit-golden.json knowingly.`);
+ assert.equal(matched,fixture.matched);assert.ok(matched>=178,`${matched} of ${sourced.length} sourced icons match all 12 variants; exit 2 needs at least 178`);
+ console.log(`(d) port vs the library: ${matched}/${sourced.length} sourced icons byte-identical in all ${fixture.variants} variants after canonicalisation; the ${misses.length} known misses are unchanged (${misses.join(', ')}).`);
+}
+ok();
+
+// ---- (e) Gate: mono token closure over all 385 library icons.
+{
+ const off:Record<string,Partial<Record<ArtState,string[]>>>={};let files=0;
+ for(const {id} of index.icons){
+  const art=artFor(id as IconId);
+  for(const st of ['mono-light','mono-dark'] as const){
+   const tokens=new Set(Object.values(MONO[st])),seen=new Set<string>();
+   for(const mode of MODES){
+    const svg=art[st][mode];files++;
+    for(const m of svg.matchAll(/\b(?:fill|stroke|stop-color)="([^"]*)"/g))seen.add(m[1]);
+    for(const m of svg.matchAll(/#[0-9a-fA-F]{3,8}\b/g))seen.add(m[0]);
+    assert.doesNotMatch(svg,/\b(?:rgba?|hsla?)\(|\bcurrentColor\b|\bstyle="/i,`${id} ${st} ${mode} names colours only as attributes`);
+   }
+   const bad=[...seen].filter(c=>!tokens.has(c)).sort();
+   if(bad.length)(off[id]??={})[st]=bad;
+  }
+ }
+ assert.deepEqual(off,fixture.monoExceptions,'every mono colour is a MONO token of its state, apart from the documented exceptions');
+ assert.equal(files,index.count*4);
+ console.log(`(e) mono closure: all ${files} mono files of the ${index.count} library icons use only MONO tokens, apart from ${Object.entries(off).map(([id,v])=>`${id} (${Object.entries(v).map(([s,c])=>`${s} ${c!.join(' ')}`).join(', ')})`).join('; ')}.`);
+}
+ok();
+
+// ---- (f) At most 5 s in all.
 const ms=Math.round(performance.now()-started);
-console.log(`PASS: ${checks} kit port checks in ${ms} ms (inventory and pal, path passthrough, no vm in the port, reference, port, port == isogen.js).`);
+assert.ok(ms<=5000,`check-kit-golden took ${ms} ms; the limit is 5000`);
+ok();
+console.log(`PASS: ${checks} kit golden checks in ${ms} ms (inventory and pal, path passthrough, no vm in the port, reference, port, port == isogen.js, the library golden, mono closure, time).`);
