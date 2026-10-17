@@ -136,10 +136,17 @@ A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>
 
 ## The EXPLAIN switch: a config variable, changed by a config PR
 
-`EXPLAIN` turns on the Phase 2 explain features: the studio's Lesson tab and the lesson input on `POST /api/generate`,
-and, as the rest of Phase 2 lands, the icon status chips and the kit shapes. Unlike the runtime switches above, it is
-desired state that ships with a release: it lives under `vars` in `config/<env>.json`, which `scripts/deploy.mjs`
-writes on every deploy.
+`EXPLAIN` turns on the Phase 2 explain features for the viewers it admits:
+
+- the studio's Lesson tab, and the lesson input on `POST /api/generate` (one credit; a topic or outline is drafted into
+  a script first, which the studio shows badged "AI-drafted script");
+- the icon status chips in the inspector ("Exact match", "Needs review", "Generic stand-in", "Kit shape"), with the
+  shortlist of up to four other icons;
+- the "Kit shapes" group in the component picker;
+- publishing a version-2 project (one that uses a kit shape or a general subject) at `POST /api/shares`.
+
+Unlike the runtime switches above, it is desired state that ships with a release: it lives under `vars` in
+`config/<env>.json`, which `scripts/deploy.mjs` writes on every deploy.
 
 | Value | Who gets the features |
 |---|---|
@@ -153,7 +160,17 @@ writes on every deploy.
   `"explain": true` in `/api/me` for a viewer it admits, and no `explain` key at all otherwise.
 - With the switch off (or for a viewer it does not admit), a request body carrying `lesson` gets the same 400 as any
   body without a document ("Add at least 80 characters describing your components and how they connect."), with no
-  credit reserved and no model called.
+  credit reserved and no model called. Publishing a version-2 project gets the same 400 as any invalid project ("This
+  diagram is not a valid studio project."), with nothing stored; with the switch off it is refused before the project
+  is parsed and without looking up the account.
+- Reading never depends on the switch. Anyone can open a version-2 `.archie.json` (the Project menu, or "Open a file"
+  in the source panel), see it drawn with its kit shapes and export it (editing follows the plan, as for any
+  project), and a version-2 share keeps serving `/s/<id>`, `/e/<id>`, its README image and `project.json` after the
+  switch goes back to off. So turning EXPLAIN off hides the features and stops new version-2 shares; it never breaks
+  what was already published.
+- To see what a viewer gets, sign in as them and open `/api/me`: `"explain": true` is there only for an admitted
+  viewer. Document and picture draws are the same for every viewer whatever the value (the switch matrix compares the
+  model requests and answers under `on` and `off` byte for byte).
 - Staging sets `staff` (`config/staging.json`). It admits nobody there until `ADMIN_EMAILS` is set on the
   `archie-anie-staging` Worker. Production's config does not set it, so production stays off through Phase 2.
 - **Change production through a config PR, never the dashboard or a secret.** Edit `vars.EXPLAIN` in
