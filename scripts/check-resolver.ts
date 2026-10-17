@@ -2,18 +2,22 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
+import {iconGroups,iconIds} from '../lib/architecture/icon-catalog.ts';
+import {SOFTWARE_GROUPS} from '../lib/architecture/software.ts';
 import {importSource} from '../lib/import/index.ts';
 import type {IrConcept} from '../lib/ir/model.ts';
-import {resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution} from '../lib/ir/resolve-icon.ts';
+import {resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution,type ResolverProfile} from '../lib/ir/resolve-icon.ts';
 import {parseIr} from '../lib/ir/text.ts';
 
 /** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
  *  the shipped examples. Run: node --import tsx scripts/check-resolver.ts [--split dev|heldout|all]
- *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot]. The gates are prohibited
- *  mappings = 0 on every split, and the default profile equal to the profile-1 snapshot over every concept corpus in
- *  the repo (D2); statuses and agreement are reported, not gated. */
+ *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot] [--reveal-heldout]
+ *  [--require-frozen] [--baseline <file>]. The gates are prohibited mappings = 0 on every trap split under both
+ *  profiles; the default profile equal to the profile-1 snapshot over every concept corpus in the repo (D2); and, once
+ *  the founder set is frozen, exit 1 on it (D8, D15). Statuses and agreement are reported, not gated. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
-const split=arg('--split')??'all',out=arg('--write'),verbose=process.argv.includes('--verbose'),writeSnapshot=process.argv.includes('--write-snapshot');
+const flag=(k:string)=>process.argv.includes(k);
+const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),revealHeldout=flag('--reveal-heldout'),requireFrozen=flag('--require-frozen'),baselineFile=arg('--baseline');
 const read=(f:string)=>readFileSync(f,'utf8');
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
 const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
@@ -128,3 +132,64 @@ assert.equal(unrecorded.filter(x=>x.strict).length,0,'every concept corpus is in
 const mocksNew=unrecorded.filter(x=>!x.strict).length;
 const counts=Object.entries(Object.groupBy(snapshot.entries,e=>e.key.split('/')[0])).map(([k,v])=>`${k} ${v!.length}`).join(', ');
 console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} recorded results replayed exactly, by default and with {profile:1} (${counts}); ${live.length} corpus concepts all recorded${mocksNew?`; note: ${mocksNew} mock concept(s) not yet recorded`:''}.`);
+
+// --- The founder set (plan D8 and D15; exit 1) -------------------------------------------------------------------------
+// 77 concepts from list A plus the 3 list-B prohibited picks as extras. Prohibited = the chosen icon is in `prohibit`,
+// at any status. Wrong-exact = status exact and the icon not in `accept`. Held-out results are printed as aggregates
+// only, unless --reveal-heldout; the held-out third is scored once, after the freeze, and recorded in
+// docs/evaluations/founder-set-2026-11/heldout-final.json.
+type FCase={id:string;source:string;example:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'|'extra'};
+const founder=JSON.parse(read(FOUNDER)) as {$comment:string;reviewedBy:string;cases:FCase[]};
+const SOFTWARE_ICONS=SOFTWARE_GROUPS.flatMap(g=>[...iconGroups[g]]) as string[],known=new Set<string>(iconIds);
+/** The named prohibited picks the plan requires (WS-A step 2), by label. */
+const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxide','carbon_sink'],['Ocean','coral_reef'],['President signs','conversion'],['Watch-time signals','wearable'],['Recommendation model','schema'],['Lab tests','quiz'],['Content ID check','probe'],['Viewer watch history','wearable'],['President signs or vetoes','conversion']];
+{
+ const main=founder.cases.filter(c=>c.split!=='extra'),extras=founder.cases.filter(c=>c.split==='extra');
+ assert.equal(typeof founder.reviewedBy,'string','founder77.json has a reviewedBy field');
+ assert.equal(main.length,77,'77 founder concepts');assert.equal(extras.length,3,'3 extras');
+ main.forEach((c,i)=>{assert.equal(c.id,`f${String(i+1).padStart(2,'0')}`,`${c.id} is in file order`);assert.equal(c.source,'founder');assert.equal(c.split,(i+1)%3===0?'heldout':'dev',`${c.id} split by index`);});
+ assert.equal(main.filter(c=>c.split==='heldout').length,25,'25 held out');
+ extras.forEach((c,i)=>{assert.equal(c.id,`x${String(i+1).padStart(2,'0')}`);assert.equal(c.source,'founder-b');});
+ for(const c of founder.cases){
+  for(const a of c.accept)assert(a==='generic'||known.has(a),`${c.id} accepts a catalogue icon (${a})`);
+  for(const x of c.prohibit)assert(known.has(x),`${c.id} prohibits a catalogue icon (${x})`);
+  assert.equal(new Set(c.accept).size,c.accept.length,`${c.id} accept has no repeats`);assert.equal(new Set(c.prohibit).size,c.prohibit.length,`${c.id} prohibit has no repeats`);
+  assert(!c.accept.some(a=>c.prohibit.includes(a)),`${c.id} accepts nothing it prohibits`);
+  if(!['software','ai'].includes(c.domain))assert(SOFTWARE_ICONS.every(x=>c.prohibit.includes(x)),`${c.id} prohibits the software family (its domain is ${c.domain})`);
+ }
+ for(const [label,icon] of REQUIRED)assert(founder.cases.find(c=>c.label===label)?.prohibit.includes(icon),`${label} prohibits ${icon}`);
+}
+type Scored={c:FCase;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
+const scoreCase=(c:FCase,profile:ResolverProfile):Scored=>{
+ const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile});
+ return {c,r,prohibited:c.prohibit.includes(r.icon),wrongExact:r.status==='exact'&&!c.accept.includes(r.icon),inShortlist:r.candidates.some(x=>c.prohibit.includes(x.icon)),acceptable:c.accept.includes(r.icon)||(r.status==='generic'&&c.accept.includes('generic'))};
+};
+const aggregate=(xs:Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
+ prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
+const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>({c,r:resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile})}));
+ const t=(s:string)=>{const ys=xs.filter(x=>x.c.split===s);return {cases:ys.length,exact:ys.filter(x=>x.r.status==='exact').length,review:ys.filter(x=>x.r.status==='needs-review').length,generic:ys.filter(x=>x.r.status==='generic').length,prohibited:ys.filter(x=>x.c.prohibit.includes(x.r.icon)).length};};
+ return {dev:t('dev'),heldout:t('heldout')};};
+const PROFILES:ResolverProfile[]=[1,2];
+const scored=Object.fromEntries(PROFILES.map(p=>[p,founder.cases.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
+const bySplitOf=(xs:Scored[])=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),heldout:aggregate(xs.filter(x=>x.c.split==='heldout')),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
+const report=Object.fromEntries(PROFILES.map(p=>[`profile${p}`,{traps:trapTally(p),founder:bySplitOf(scored[p])}]));
+console.log(JSON.stringify({founderSet:report}));
+const p2main=scored[2].filter(x=>x.c.split!=='extra');
+console.log(`Generic share on the 77 under profile 2 (the P3 target is at most 20%): ${(100*p2main.filter(x=>x.r.status==='generic').length/p2main.length).toFixed(1)}%.`);
+if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)
+ console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}`);
+const FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json';
+console.log(existsSync(FINAL)?`Frozen held-out record (${FINAL}): ${JSON.stringify(JSON.parse(read(FINAL)).aggregate??JSON.parse(read(FINAL)))}`:'The held-out third has not been scored yet (D15 step 3).');
+if(baselineFile){mkdirSync(baselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(baselineFile,JSON.stringify({$comment:'Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning.',thresholds:THRESHOLDS,...report},null,1)+'\n');console.log(`Wrote ${baselineFile}.`);}
+const frozen=founder.reviewedBy.trim()!=='';
+if(requireFrozen)assert(frozen,'founder77.json names its reviewer (reviewedBy): the founder set is frozen (D15)');
+if(frozen){
+ // Failures name dev and extra cases only; a held-out failure is counted, never shown, unless --reveal-heldout.
+ const show=(x:Scored,why:string)=>console.error(x.c.split==='heldout'&&!revealHeldout?`${why} on a held-out case`:`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
+ for(const x of p2main){if(x.prohibited)show(x,'PROHIBITED (profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (profile 2)');}
+ const extras2=scored[2].filter(x=>x.c.split==='extra');for(const x of extras2)if(x.prohibited)show(x,'PROHIBITED extra (profile 2)');
+ assert.equal(p2main.filter(x=>x.prohibited).length,0,'0 prohibited picks on the 77 under profile 2');
+ assert.equal(p2main.filter(x=>x.wrongExact).length,0,'0 wrong-exact picks on the 77 under profile 2');
+ assert.equal(extras2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the extras under profile 2');
+ console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the 77 under profile 2, 0 prohibited on the 3 extras.`);
+}else console.log('PENDING: the founder set awaits the owner review (D15 step 0). Its structure is checked; exit 1 is gated from the freeze commit, which sets reviewedBy. --require-frozen fails until then.');
