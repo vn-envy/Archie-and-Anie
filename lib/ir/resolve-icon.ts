@@ -21,6 +21,11 @@ export type IconResolution={icon:IconId;kind:Kind;status:IconStatus;score:number
 /** `context` is document-level text (title, summary) used only to infer a domain when the concept
  *  has none of its own; the concept's words alone decide the icon. */
 export type ConceptInput={label:string;description?:string;domain?:string;role?:Role;kind?:Kind;evidence?:string;context?:string};
+/** 1 is today's behaviour, exactly (scripts/fixtures/resolver/profile1-snapshot.json) and the default. 2 is the explain
+ *  profile (docs/strategy/p2-explain-foundation-plan.md D2): only the Archie IR import for explain viewers, lessons and
+ *  the resolver gates ask for it. Its own tables land after the founder set is frozen (D15); until then it reads the
+ *  profile-1 tables. */
+export type ResolverProfile=1|2;
 
 export const DOMAINS=['software','ai','business','finance','people','mind','health','education','science','physical','earth'] as const;
 export type Domain=(typeof DOMAINS)[number];
@@ -148,9 +153,14 @@ const GENERIC_SYSTEM:Record<Role,IconId>={actor:'external',object:'service',acti
 
 /** Calibrated on the development half of scripts/fixtures/resolver/traps.json only. */
 export const THRESHOLDS={exact:14,review:12,margin:0.18};
+/** The rule tables each profile reads. */
+type Tables={person:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>};
+const P1:Tables={person:PERSON,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES};
+const TABLES:Record<ResolverProfile,Tables>={1:P1,2:P1};
 
-export function resolveIcon(c:ConceptInput):IconResolution{
+export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):IconResolution{
  index??=build();
+ const t=TABLES[opts.profile===2?2:1];
  const label=c.label??'',description=c.description??'',text=`${label} ${description}`,low=text.toLowerCase();
  const domain=normaliseDomain(c.domain)??inferDomain(text);
  // Document context is only a prior: mixed documents (a water study that calls an API) must not
@@ -171,7 +181,7 @@ export function resolveIcon(c:ConceptInput):IconResolution{
  const described=hintFor(description);if(described&&!boosts.has(described.icon)&&described.icon!=='customer')boosts.set(described.icon,{score:15,why:'named in description'});
  // A person named as an actor is drawn as people, a group as a team; lexical matches on what the
  // people do ("students recording observations") must not turn them into the activity.
- if(role==='actor'&&PERSON.test(label.toLowerCase())){const group=/\b(class|team|staff|group|department|crew|students|people|users|customers|employees|learners|teachers)\b/i.test(label);boosts.set(group?'team':'customer',{score:40,why:'people as actor'});}
+ if(role==='actor'&&t.person.test(label.toLowerCase())){const group=/\b(class|team|staff|group|department|crew|students|people|users|customers|employees|learners|teachers)\b/i.test(label);boosts.set(group?'team':'customer',{score:40,why:'people as actor'});}
  const rule=classifyIcon({id:'x',label,kind:c.kind??'service',description,evidence:''});
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
  const allowedGroups=domain?new Set(ALLOWED[domain]):null;
@@ -179,7 +189,7 @@ export function resolveIcon(c:ConceptInput):IconResolution{
  const scored:IconCandidate[]=[];
  for(const e of index.entries){
   if(allowedGroups&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
-  const need=REQUIRES[e.id];if(need&&!need.test(low))continue;
+  const need=t.requires[e.id];if(need&&!need.test(low))continue;
   if(persist&&(e.id==='cancel'||e.id==='wait'||e.id==='safety'))continue;
   if([...missing].some(m=>e.phrases.some(p=>p.includes(m))))continue;
   // A whole catalogue name inside the label ("cell division", "cash reserve") is decisive; one
@@ -195,7 +205,7 @@ export function resolveIcon(c:ConceptInput):IconResolution{
  const top=scored[0],second=scored[1],margin=top?(top.score-(second?.score??0))/top.score:0;
  const abstract=domain!==null&&!['software','ai'].includes(domain);
  const generic=(why:string):IconResolution=>{
-  const icon=c.kind&&!abstract?c.kind:(abstract?(role==='actor'&&PERSON.test(low)?'customer':GENERIC_ABSTRACT[role]):GENERIC_SYSTEM[role]);
+  const icon=c.kind&&!abstract?c.kind:(abstract?(role==='actor'&&t.person.test(low)?'customer':t.genericAbstract[role]):GENERIC_SYSTEM[role]);
   return {icon,kind:kindFor(c,icon,true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:why};
  };
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');

@@ -45,7 +45,10 @@ if(out){mkdirSync(out,{recursive:true});writeFileSync(`${out}/traps.json`,JSON.s
 assert.deepEqual(resolveIcon({label:'Calm buffer',description:'x',domain:'mind'}),resolveIcon({label:'Calm buffer',description:'x',domain:'mind'}));
 for(const r of rows)if(r.prohibited)console.error(`PROHIBITED ${r.id} ${r.label} → ${r.icon}`);
 assert.equal(rows.filter(r=>r.prohibited).length,0,'prohibited mappings');
-console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}); needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
+// The explain profile is held to the same trap gate (plan section 5, exit 1).
+const traps2=rows.filter(r=>{const x=resolveIcon({label:r.label,description:r.description,domain:r.domain,role:r.role as never},{profile:2});if(r.prohibit.includes(x.icon)){console.error(`PROHIBITED (profile 2) ${r.id} ${r.label} → ${x.icon}`);return true;}return false;});
+assert.equal(traps2.length,0,'prohibited mappings under profile 2');
+console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}) under profiles 1 and 2; needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
 // "Off changes nothing" for the resolver beyond the gate sets: today's resolveIcon was run once over every concept
@@ -115,7 +118,7 @@ const live=corpora();
 if(writeSnapshot)writeSnapshotFile(live);
 const snapshot=JSON.parse(read(SNAPSHOT)) as {entries:Entry[]};
 let drift=0;
-for(const e of snapshot.entries)if(!reproduces(e,resolveIcon(e.input))){drift++;console.error(`PROFILE 1 DRIFT ${e.key}`);}
+for(const e of snapshot.entries)if(!reproduces(e,resolveIcon(e.input))||!reproduces(e,resolveIcon(e.input,{profile:1}))){drift++;console.error(`PROFILE 1 DRIFT ${e.key}`);}
 assert.equal(drift,0,'the default profile reproduces the profile-1 snapshot');
 assert.deepEqual(snapshot.entries.filter(e=>digested(e.key)&&!('outputSha256' in e&&/^[0-9a-f]{64}$/.test(e.outputSha256))).map(e=>e.key),[],'founder results are recorded as digests only');
 const recorded=new Map(snapshot.entries.map(e=>[e.key,e]));
@@ -124,4 +127,4 @@ for(const x of unrecorded)if(x.strict)console.error(`NOT IN THE SNAPSHOT ${x.key
 assert.equal(unrecorded.filter(x=>x.strict).length,0,'every concept corpus is in the profile-1 snapshot (run with --write-snapshot after adding a corpus)');
 const mocksNew=unrecorded.filter(x=>!x.strict).length;
 const counts=Object.entries(Object.groupBy(snapshot.entries,e=>e.key.split('/')[0])).map(([k,v])=>`${k} ${v!.length}`).join(', ');
-console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} recorded results replayed exactly (${counts}); ${live.length} corpus concepts all recorded${mocksNew?`; note: ${mocksNew} mock concept(s) not yet recorded`:''}.`);
+console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} recorded results replayed exactly, by default and with {profile:1} (${counts}); ${live.length} corpus concepts all recorded${mocksNew?`; note: ${mocksNew} mock concept(s) not yet recorded`:''}.`);
