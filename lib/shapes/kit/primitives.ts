@@ -134,6 +134,13 @@ export function leafP(w:number,h:number):Loop{
  return [{k:'C',p:[[0,0],R(c1),R(c2),[0,h]]},{k:'C',p:[[0,h],L(c2),L(c1),[0,0]]}];
 }
 
+/** A profile turned about its origin by `deg` (counter-clockwise in its own x and y): lines and Béziers turn their
+ *  points, arcs their centre and angles, so the result is as exact as the profile. */
+export function turnLoop(l:Loop,deg:number):Loop{
+ const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=(p:V2):V2=>[p[0]*c-p[1]*s,p[0]*s+p[1]*c];
+ return l.map((g):Seg=>g.k==='L'?{k:'L',a:R(g.a),b:R(g.b)}:g.k==='A'?{k:'A',c:R(g.c),r:g.r,a0:g.a0+a,a1:g.a1+a}:{k:'C',p:[R(g.p[0]),R(g.p[1]),R(g.p[2]),R(g.p[3])]});
+}
+
 /* ---------- planes and the projection ---------- */
 /** A world plane: a point and two in-plane unit axes. */
 export type Frame={o:V3;e1:V3;e2:V3};
@@ -277,34 +284,44 @@ export function primitives(kit:Kit){
   segs.push(['Z']);
   return kit.path(segs,fill,'stroke',1.7);
  }
- /** A convex body's outline as a dense counter-clockwise (screen) polygon, for P5. */
+ /** A convex body's outline as a dense counter-clockwise (screen) polygon, for P5. Curved outlines take 48 points,
+  *  within 0.03 units of the true curve at these sizes. */
  function memberPolygon(m:{p:'box';at:V3;size:V3}|{p:'cyl';from:V3;to:V3;r:number}|{p:'convex';at:V3;radii:V3}):Pt[]{
+  const ellipse=(e:{c:Pt;major:Pt;minor:Pt},out:Pt[])=>{for(let k=0;k<48;k++){const a=k/48*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);out.push([e.c[0]+e.major[0]*ca+e.minor[0]*sa,e.c[1]+e.major[1]*ca+e.minor[1]*sa]);}};
   if(m.p==='box'){const [u,v,w]=m.at,[du,dv,dw]=m.size,c:Pt[]=[];for(const a of [0,du])for(const b of [0,dv])for(const d of [0,dw])c.push(P([u+a,v+b,w+d]));return hull(c);}
-  if(m.p==='cyl'){
-   const i=[0,1,2].find(k=>m.from[k]!==m.to[k])??2,axis=(['u','v','w'] as const)[i],out:Pt[]=[];
-   for(const end of [m.from,m.to]){const e=axisEllipse(end,axis,m.r);for(let k=0;k<96;k++){const a=k/96*Math.PI*2;out.push([e.c[0]+e.major[0]*Math.cos(a)+e.minor[0]*Math.sin(a),e.c[1]+e.major[1]*Math.cos(a)+e.minor[1]*Math.sin(a)]);}}
-   return hull(out);
-  }
-  const e=ellipsoidOutline(m.at,m.radii),out:Pt[]=[];
-  for(let k=0;k<144;k++){const a=k/144*Math.PI*2;out.push([e.c[0]+e.major[0]*Math.cos(a)+e.minor[0]*Math.sin(a),e.c[1]+e.major[1]*Math.cos(a)+e.minor[1]*Math.sin(a)]);}
+  const out:Pt[]=[];
+  if(m.p==='cyl'){const i=[0,1,2].find(k=>m.from[k]!==m.to[k])??2,axis=(['u','v','w'] as const)[i];for(const end of [m.from,m.to])ellipse(axisEllipse(end,axis,m.r),out);}
+  else ellipse(ellipsoidOutline(m.at,m.radii),out);
   return hull(out);
  }
+ /** P5's dense outline: the outer boundary of the members' union (the compiler fits it once per tolerance). */
+ function unionDense(members:Parameters<typeof memberPolygon>[0][]):Pt[]{return unionOutline(members.map(memberPolygon));}
  /** P5. One silhouette over convex bodies: the outer boundary of their union, fitted, filled and outlined once at 1.7. */
- function union(members:Parameters<typeof memberPolygon>[0][],fill:string,tol:number):Shape{
-  return kit.path(fitPath(unionOutline(members.map(memberPolygon)),true,tol),fill,'stroke',1.7);
+ function union(members:Parameters<typeof memberPolygon>[0][],fill:string,tol:number,dense=unionDense(members)):Shape{
+  return kit.path(fitPath(dense,true,tol),fill,'stroke',1.7);
  }
- /** P4. A body of revolution about the vertical through `at`, from [radius, height] points (heights rising, radii
-  *  linear between them). Its outline is the envelope of the projected circles, symmetric about the axis, sampled on
-  *  scanlines that crowd toward the top and bottom, then fitted. The top, when it has a radius, gets a cap. */
- function lathe(c:V3,profile:[number,number][],body:string,cap:string,tol:number):Shape[]{
-  const base=P(c),rings:{cy:number;rx:number;ry:number}[]=[];
-  for(let i=0;i<profile.length-1;i++){
-   const [r0,h0]=profile[i],[r1,h1]=profile[i+1],k=Math.max(1,Math.ceil((h1-h0)/0.2));
-   for(let j=0;j<k;j++){const s=j/k,r=r0+(r1-r0)*s,h=h0+(h1-h0)*s;rings.push({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r});}
+ /** A lathe profile, smooth: a Catmull–Rom curve through its [radius, height] points (the ends held), with radii
+  *  kept at or above 0. Two points make a straight frustum. */
+ function latheProfile(profile:[number,number][]):[number,number][]{
+  const n=profile.length,at=(i:number)=>profile[Math.max(0,Math.min(n-1,i))],out:[number,number][]=[];
+  for(let i=0;i<n-1;i++){
+   /* circles 0.2 apart are smooth enough where the radius is large; near a tip they must crowd, or the envelope
+      of the tiny circles comes out ragged */
+   const p0=at(i-1),p1=at(i),p2=at(i+1),p3=at(i+2),step=Math.max(0.05,Math.min(0.2,0.35*ISO_RY*Math.min(p1[0],p2[0]))),k=Math.max(2,Math.ceil(Math.abs(p2[1]-p1[1])/step));
+   for(let j=0;j<k;j++){
+    const t=j/k,t2=t*t,t3=t2*t,c=(a:number,b:number,d:number,e:number)=>0.5*(2*b+(-a+d)*t+(2*a-5*b+4*d-e)*t2+(-a+3*b-3*d+e)*t3);
+    out.push([Math.max(0,c(p0[0],p1[0],p2[0],p3[0])),c(p0[1],p1[1],p2[1],p3[1])]);
+   }
   }
-  const [rl,hl]=profile[profile.length-1];rings.push({cy:base[1]-hl,rx:ISO_RX*rl,ry:ISO_RY*rl});
-  const y0=Math.min(...rings.map(e=>e.cy-e.ry)),y1=Math.max(...rings.map(e=>e.cy+e.ry)),N=160;
-  const right:Pt[]=[];
+  out.push([profile[n-1][0],profile[n-1][1]]);
+  return out;
+ }
+ /** P4's dense outline: the envelope of the projected circles of the smooth profile, symmetric about the axis,
+  *  sampled on scanlines that crowd toward the top and bottom. */
+ function latheDense(c:V3,profile:[number,number][]):Pt[]{
+  const base=P(c),rings=latheProfile(profile).map(([r,h])=>({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r}));
+  let y0=Infinity,y1=-Infinity;for(const e of rings){y0=Math.min(y0,e.cy-e.ry);y1=Math.max(y1,e.cy+e.ry);}
+  const N=120,right:Pt[]=[];
   for(let i=0;i<=N;i++){
    const y=y0+(y1-y0)*(1-Math.cos(Math.PI*i/N))/2;let hw=0;
    for(const e of rings){if(e.ry<=0)continue;const d=(y-e.cy)/e.ry;if(d>=-1&&d<=1)hw=Math.max(hw,e.rx*Math.sqrt(1-d*d));}
@@ -313,7 +330,12 @@ export function primitives(kit:Kit){
   const left=right.slice().reverse().map(([x,y]):Pt=>[2*base[0]-x,y]);
   const ring=[...right,...left].filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1e-9);
   if(Math.hypot(ring[0][0]-ring[ring.length-1][0],ring[0][1]-ring[ring.length-1][1])<1e-9)ring.pop();
-  const out=[kit.path(fitPath(ring,true,tol),body,'stroke',1.7)];
+  return ring;
+ }
+ /** P4. A body of revolution about the vertical through `at`, from [radius, height] points (heights rising), drawn as
+  *  its fitted outline in one tone; the top, when it has a radius, gets a cap. */
+ function lathe(c:V3,profile:[number,number][],body:string,cap:string,tol:number,dense=latheDense(c,profile)):Shape[]{
+  const out=[kit.path(fitPath(dense,true,tol),body,'stroke',1.7)],[rl,hl]=profile[profile.length-1];
   if(rl>0){const e=axisEllipse([c[0],c[1],c[2]+hl],'w',rl);out.push(kit.path(fullEllipse(e),cap,'stroke',1.7));}
   return out;
  }
@@ -327,7 +349,7 @@ export function primitives(kit:Kit){
  }
 
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,lathe,tube,fullEllipse};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,tube,fullEllipse};
 }
 export type Primitives=ReturnType<typeof primitives>;
 
@@ -394,21 +416,30 @@ export function unionOutline(polys:Pt[][]):Pt[]{
 /** Cubic Béziers (and lines, where a run is straight) through a dense point sequence, to within `tol`: corners
  *  (a turn of more than 25 degrees at one point) are kept sharp, and each run between them is fitted with
  *  Schneider's method (Graphics Gems, 1990): least squares for the control points, Newton reparameterisation, and a
- *  split at the worst point when it is still off. Returns M, the segments and, when closed, Z. */
+ *  split at the worst point when it is still off. Returns M, the segments and, when closed, Z. A tolerance of 0 gives
+ *  the polyline itself, thinned, which measures the same extent (the compiler's layout probe). */
 export function fitPath(input:Pt[],closed:boolean,tol:number,cornerDeg=25):PathSeg[]{
- const pts:Pt[]=[];
- for(const p of input)if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>1e-6)pts.push(p);
- if(closed&&pts.length>1&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<=1e-6)pts.pop();
+ if(!(tol>0)){
+  /* the probe's polyline, thinned to points half a unit apart: its extent is within 0.01 of the curve's */
+  const kept:Pt[]=[input[0]];for(const p of input)if(Math.hypot(p[0]-kept[kept.length-1][0],p[1]-kept[kept.length-1][1])>=0.5)kept.push(p);
+  return [['M',kept[0]],...kept.slice(1).map(p=>['L',p] as PathSeg),...(closed?[['Z'] as PathSeg]:[])];
+ }
+ /* points closer than tol/8 to the last one kept say nothing the fit can use, and their noise would read as corners */
+ const pts:Pt[]=[],gap=tol/8;
+ for(const p of input)if(!pts.length||Math.hypot(p[0]-pts[pts.length-1][0],p[1]-pts[pts.length-1][1])>gap)pts.push(p);
+ while(closed&&pts.length>2&&Math.hypot(pts[0][0]-pts[pts.length-1][0],pts[0][1]-pts[pts.length-1][1])<=gap)pts.pop();
  const n=pts.length,cosT=Math.cos(cornerDeg*Math.PI/180);
  const turn=(i:number)=>{const a=pts[(i-1+n)%n],b=pts[i],c=pts[(i+1)%n],u=unit2(sub2(b,a)),v=unit2(sub2(c,b));return dot2(u,v);};
  let corners:number[]=[];
  if(closed){for(let i=0;i<n;i++)if(turn(i)<cosT)corners.push(i);}
  else{corners=[0];for(let i=1;i<n-1;i++)if(turn(i)<cosT)corners.push(i);corners.push(n-1);}
- const smoothSplits=closed&&!corners.length;
- if(smoothSplits){
-  /* no corner: split at the first point and the point farthest from it, with tangents that run through */
-  let far=0,best=-1;for(let i=0;i<n;i++){const d=Math.hypot(pts[i][0]-pts[0][0],pts[i][1]-pts[0][1]);if(d>best){best=d;far=i;}}
-  corners=[0,far];
+ /* a closed loop needs at least two split points: with fewer corners, add the point farthest from the first, where
+    the curve runs through smoothly */
+ const smooth=new Set<number>();
+ if(closed&&corners.length<2){
+  const o=corners.length?corners[0]:0;if(!corners.length){corners=[0];smooth.add(0);}
+  let far=0,best=-1;for(let i=0;i<n;i++){const d=Math.hypot(pts[i][0]-pts[o][0],pts[i][1]-pts[o][1]);if(d>best){best=d;far=i;}}
+  corners=[...corners,far].sort((x,y)=>x-y);smooth.add(far);
  }
  const out:PathSeg[]=[['M',pts[corners[0]]]];
  const runs:Pt[][]=[];
@@ -417,11 +448,11 @@ export function fitPath(input:Pt[],closed:boolean,tol:number,cornerDeg=25):PathS
  const tangentAt=(i:number):V2=>unit2(sub2(pts[(i+1)%n],pts[(i-1+n)%n]));
  runs.forEach((run,k)=>{
   const a=corners[k],b=closed?corners[(k+1)%corners.length]:corners[k+1];
-  const chord=sub2(run[run.length-1],run[0]),cl=len2(chord)||1;
-  const straight=run.every(p=>Math.abs(cross2(chord,sub2(p,run[0])))/cl<=tol/4);
+  const chord=sub2(run[run.length-1],run[0]),cl=len2(chord);
+  const straight=cl>tol&&run.every(p=>Math.abs(cross2(chord,sub2(p,run[0])))/cl<=tol/4);
   if(straight){out.push(['L',run[run.length-1]]);return;}
-  const t1=smoothSplits?tangentAt(a):unit2(sub2(run[Math.min(2,run.length-1)],run[0]));
-  const t2=smoothSplits?mul2(tangentAt(b),-1):unit2(sub2(run[Math.max(run.length-3,0)],run[run.length-1]));
+  const t1=smooth.has(a)?tangentAt(a):unit2(sub2(run[Math.min(2,run.length-1)],run[0]));
+  const t2=smooth.has(b)?mul2(tangentAt(b),-1):unit2(sub2(run[Math.max(run.length-3,0)],run[run.length-1]));
   const curves:[V2,V2,V2,V2][]=[];fitCubic(run as V2[],0,run.length-1,t1,t2,tol,curves);
   for(const c of curves)out.push(['C',c[1] as Pt,c[2] as Pt,c[3] as Pt]);
  });
@@ -429,20 +460,17 @@ export function fitPath(input:Pt[],closed:boolean,tol:number,cornerDeg=25):PathS
  return out;
 }
 type Bez=[V2,V2,V2,V2];
-const bez=(b:Bez,t:number):V2=>{const m=1-t;return [m*m*m*b[0][0]+3*m*m*t*b[1][0]+3*m*t*t*b[2][0]+t*t*t*b[3][0],m*m*m*b[0][1]+3*m*m*t*b[1][1]+3*m*t*t*b[2][1]+t*t*t*b[3][1]];};
-const bez1=(b:Bez,t:number):V2=>{const m=1-t;return [3*m*m*(b[1][0]-b[0][0])+6*m*t*(b[2][0]-b[1][0])+3*t*t*(b[3][0]-b[2][0]),3*m*m*(b[1][1]-b[0][1])+6*m*t*(b[2][1]-b[1][1])+3*t*t*(b[3][1]-b[2][1])];};
-const bez2=(b:Bez,t:number):V2=>[6*(1-t)*(b[2][0]-2*b[1][0]+b[0][0])+6*t*(b[3][0]-2*b[2][0]+b[1][0]),6*(1-t)*(b[2][1]-2*b[1][1]+b[0][1])+6*t*(b[3][1]-2*b[2][1]+b[1][1])];
+/* The fitter's inner loops work on scalars: they run for every outline point on every pass. */
 function fitCubic(d:V2[],first:number,last:number,tHat1:V2,tHat2:V2,error:number,out:Bez[],depth=0):void{
  const n=last-first+1;
  if(n===2){const dist=len2(sub2(d[last],d[first]))/3;out.push([d[first],add2(d[first],mul2(tHat1,dist)),add2(d[last],mul2(tHat2,dist)),d[last]]);return;}
- let u=chordLength(d,first,last),b=generate(d,first,last,u,tHat1,tHat2),[maxE,split]=maxError(d,first,last,b,u);
+ const u=chordLength(d,first,last);let b=generate(d,first,last,u,tHat1,tHat2),[maxE,split]=maxError(d,first,last,b,u);
  if(maxE<=error){out.push(b);return;}
  if(maxE<=error*4){
-  for(let i=0;i<20;i++){
-   const up=u.map((t,k)=>newton(b,d[first+k],t));
-   b=generate(d,first,last,up,tHat1,tHat2);[maxE,split]=maxError(d,first,last,b,up);
+  for(let i=0;i<8;i++){
+   for(let k=0;k<n;k++)u[k]=newton(b,d[first+k],u[k]);
+   b=generate(d,first,last,u,tHat1,tHat2);[maxE,split]=maxError(d,first,last,b,u);
    if(maxE<=error){out.push(b);return;}
-   u=up;
   }
  }
  if(depth>24){out.push(b);return;}
@@ -451,30 +479,41 @@ function fitCubic(d:V2[],first:number,last:number,tHat1:V2,tHat2:V2,error:number
  fitCubic(d,split,last,mul2(center,-1),tHat2,error,out,depth+1);
 }
 function chordLength(d:V2[],first:number,last:number):number[]{
- const u=[0];for(let i=first+1;i<=last;i++)u.push(u[u.length-1]+len2(sub2(d[i],d[i-1])));
- const L=u[u.length-1]||1;return u.map(x=>x/L);
+ const u=new Array<number>(last-first+1);u[0]=0;
+ for(let i=first+1;i<=last;i++)u[i-first]=u[i-first-1]+Math.hypot(d[i][0]-d[i-1][0],d[i][1]-d[i-1][1]);
+ const L=u[u.length-1]||1;for(let i=0;i<u.length;i++)u[i]/=L;return u;
 }
 function generate(d:V2[],first:number,last:number,u:number[],t1:V2,t2:V2):Bez{
  const p0=d[first],p3=d[last];
  let c00=0,c01=0,c11=0,x0=0,x1=0;
- u.forEach((t,i)=>{
-  const m=1-t,b0=m*m*m,b1=3*m*m*t,b2=3*m*t*t,b3=t*t*t,a0=mul2(t1,b1),a1=mul2(t2,b2);
-  c00+=dot2(a0,a0);c01+=dot2(a0,a1);c11+=dot2(a1,a1);
-  const tmp=sub2(d[first+i],add2(add2(mul2(p0,b0),mul2(p0,b1)),add2(mul2(p3,b2),mul2(p3,b3))));
-  x0+=dot2(a0,tmp);x1+=dot2(a1,tmp);
- });
- const det=c00*c11-c01*c01,seg=len2(sub2(p3,p0)),eps=1e-6*seg;
+ const t1t1=t1[0]*t1[0]+t1[1]*t1[1],t1t2=t1[0]*t2[0]+t1[1]*t2[1],t2t2=t2[0]*t2[0]+t2[1]*t2[1];
+ for(let i=0;i<u.length;i++){
+  const t=u[i],m=1-t,b0=m*m*m,b1=3*m*m*t,b2=3*m*t*t,b3=t*t*t;
+  c00+=b1*b1*t1t1;c01+=b1*b2*t1t2;c11+=b2*b2*t2t2;
+  const q=d[first+i],rx=q[0]-(p0[0]*(b0+b1)+p3[0]*(b2+b3)),ry=q[1]-(p0[1]*(b0+b1)+p3[1]*(b2+b3));
+  x0+=b1*(t1[0]*rx+t1[1]*ry);x1+=b2*(t2[0]*rx+t2[1]*ry);
+ }
+ const det=c00*c11-c01*c01,seg=Math.hypot(p3[0]-p0[0],p3[1]-p0[1]),eps=1e-6*seg;
  let al=det===0?0:(x0*c11-x1*c01)/det,ar=det===0?0:(c00*x1-c01*x0)/det;
  if(!(al>=eps)||!(ar>=eps)){al=ar=seg/3;}
- return [p0,add2(p0,mul2(t1,al)),add2(p3,mul2(t2,ar)),p3];
+ return [p0,[p0[0]+t1[0]*al,p0[1]+t1[1]*al],[p3[0]+t2[0]*ar,p3[1]+t2[1]*ar],p3];
 }
 function maxError(d:V2[],first:number,last:number,b:Bez,u:number[]):[number,number]{
  let max=0,split=Math.floor((last-first+1)/2)+first;
- for(let i=first+1;i<last;i++){const e=len2(sub2(bez(b,u[i-first]),d[i]));if(e>max){max=e;split=i;}}
+ const [p0,p1,p2,p3]=b;
+ for(let i=first+1;i<last;i++){
+  const t=u[i-first],m=1-t,b0=m*m*m,b1=3*m*m*t,b2=3*m*t*t,b3=t*t*t;
+  const ex=b0*p0[0]+b1*p1[0]+b2*p2[0]+b3*p3[0]-d[i][0],ey=b0*p0[1]+b1*p1[1]+b2*p2[1]+b3*p3[1]-d[i][1],e=Math.sqrt(ex*ex+ey*ey);
+  if(e>max){max=e;split=i;}
+ }
  return [max,Math.min(Math.max(split,first+1),last-1)];
 }
 function newton(b:Bez,p:V2,t:number):number{
- const q=sub2(bez(b,t),p),q1=bez1(b,t),q2=bez2(b,t),num=dot2(q,q1),den=dot2(q1,q1)+dot2(q,q2);
+ const [p0,p1,p2,p3]=b,m=1-t;
+ const qx=m*m*m*p0[0]+3*m*m*t*p1[0]+3*m*t*t*p2[0]+t*t*t*p3[0]-p[0],qy=m*m*m*p0[1]+3*m*m*t*p1[1]+3*m*t*t*p2[1]+t*t*t*p3[1]-p[1];
+ const d1x=3*m*m*(p1[0]-p0[0])+6*m*t*(p2[0]-p1[0])+3*t*t*(p3[0]-p2[0]),d1y=3*m*m*(p1[1]-p0[1])+6*m*t*(p2[1]-p1[1])+3*t*t*(p3[1]-p2[1]);
+ const d2x=6*m*(p2[0]-2*p1[0]+p0[0])+6*t*(p3[0]-2*p2[0]+p1[0]),d2y=6*m*(p2[1]-2*p1[1]+p0[1])+6*t*(p3[1]-2*p2[1]+p1[1]);
+ const num=qx*d1x+qy*d1y,den=d1x*d1x+d1y*d1y+qx*d2x+qy*d2y;
  if(den===0)return t;
  const r=t-num/den;return r<0?0:r>1?1:r;
 }

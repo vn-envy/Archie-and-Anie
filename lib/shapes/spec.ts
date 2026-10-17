@@ -21,7 +21,8 @@ import {KIT_MAJORS,ShapeError,type KitMajor,type ShapeIssue,type ShapeSpec} from
  *  - glyph    {on, face, glyph, size?}   a closed-set mark drawn flat on a face of its host
  *  Profiles (`shape`) sit in the plane's own (x, y), x along the plane's first axis: rect {w,h} and stadium {w,h} and
  *  cross {w,t} are centred on the origin; arch {w,h} stands on its base, centred, with corners rounded at w/4; leaf
- *  {w,h} runs from its base at the origin to its tip at (0, h); poly {pts} is 3 to 12 points.
+ *  {w,h} runs from its base at the origin to its tip at (0, h); poly {pts} is 3 to 12 points. Any profile may take
+ *  `turn`, a rotation about its origin within its plane (a leaf leaning out from its stem).
  *  Every part may carry `id`, `tone` (absent or `auto`: the compiler shades by surface direction, P1), `role` (solid,
  *  mark or detail; absent: solid for bodies, detail for tube and ring, mark for glyph) and `on`, the id of an earlier
  *  part it sits on or hangs from. A mark must name `on`. The motion moves its part and every part whose `on` chain
@@ -59,13 +60,15 @@ const v2=z.tuple([num,num]);
 const partId=z.string().regex(/^[a-z][a-z0-9_]{0,23}$/,'a part id is a lower-case word of up to 24 letters, digits or _');
 const tone=z.enum(['auto',...TONES]);
 const plane=z.enum(PLANES);
+/** `turn` (degrees, a multiple of 5, counter-clockwise in the plane's own x and y) turns a profile about its origin. */
+const turn=num.min(-180).max(180).refine(n=>Number.isInteger(n/5),'a turn is a multiple of 5 degrees').optional();
 const profile=z.discriminatedUnion('shape',[
- z.object({shape:z.literal('rect'),w:num,h:num}).strict(),
- z.object({shape:z.literal('stadium'),w:num,h:num}).strict(),
- z.object({shape:z.literal('arch'),w:num,h:num}).strict(),
- z.object({shape:z.literal('cross'),w:num,t:num}).strict(),
- z.object({shape:z.literal('leaf'),w:num,h:num}).strict(),
- z.object({shape:z.literal('poly'),pts:z.array(v2).min(3).max(12)}).strict(),
+ z.object({shape:z.literal('rect'),w:num,h:num,turn}).strict(),
+ z.object({shape:z.literal('stadium'),w:num,h:num,turn}).strict(),
+ z.object({shape:z.literal('arch'),w:num,h:num,turn}).strict(),
+ z.object({shape:z.literal('cross'),w:num,t:num,turn}).strict(),
+ z.object({shape:z.literal('leaf'),w:num,h:num,turn}).strict(),
+ z.object({shape:z.literal('poly'),pts:z.array(v2).min(3).max(12),turn}).strict(),
 ]);
 export type Profile=z.infer<typeof profile>;
 const common={id:partId.optional(),tone:tone.optional(),role:z.enum(ROLES).optional(),on:partId.optional()};

@@ -1,10 +1,10 @@
 import {createKit,type Anim,type Kit,type PaletteToken,type Pt,type Shape} from './kit/isogen.ts';
-import {AXIS_VEC,STRONG,VIEW,add,archP,crossP,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,unit,type Frame,type Loop,
+import {AXIS_VEC,STRONG,VIEW,add,archP,crossP,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,type Frame,type Loop,
  type Primitives,type ToneName,type V2,type V3} from './kit/primitives.ts';
 import {AXIS_FACE,PLANE_FACE,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
  type Role,type SpecPart} from './spec.ts';
 import {shapeById} from './registry.ts';
-import {ART_STATES,ShapeError,type ArtEntry,type ArtState,type CsId,type IconArt,type KitMajor,type ShapeSpec} from './types.ts';
+import {ART_STATES,ShapeError,type ArtEntry,type CsId,type IconArt,type KitMajor,type ShapeSpec} from './types.ts';
 /** The kit-shape compilers, one per kit major, dispatched on spec.kit (D5). Every major ever shipped stays here, so a
  *  stored spec always draws as it did; scripts/fixtures/shapes-golden.json pins the bytes of every registry id.
  *
@@ -27,14 +27,15 @@ const GLYPH_W={check:3,minus:2.4,plus:2.4,arrow:2.4} as const;
 const RING_W=2.2,BAND_W=1.6;
 
 export function profileLoop(p:Profile):Loop{
- switch(p.shape){
+ const loop=((): Loop=>{switch(p.shape){
   case 'rect':return rectP(p.w,p.h);
   case 'stadium':return stadiumP(p.w,p.h);
   case 'arch':return archP(p.w,p.h);
   case 'cross':return crossP(p.w,p.t);
   case 'leaf':return leafP(p.w,p.h);
   case 'poly':return polyP(p.pts as V2[]);
- }
+ }})();
+ return p.turn?turnLoop(loop,p.turn):loop;
 }
 /** The kit palette token a spec tone draws with. `mark` on a mark is the palette's detail token, which turns white on
  *  the light active face and near-black on the dark one, as the house's marks need; on anything else it is the
@@ -75,7 +76,9 @@ const glyphSize=(g:Extract<SpecPart,{p:'glyph'}>,f:Face3)=>g.size??Math.round(Ma
 
 /** One drawing of a parsed spec at a curve tolerance (pre-layout units): the kit shapes in paint order, the motion
  *  group's class, and what was decided per part. */
-function draw(s:KitShapeSpec,kit:Kit,pr:Primitives,tol:number):{shapes:Shape[];plans:PartPlan[];grow?:Pt}{
+function draw(s:KitShapeSpec,kit:Kit,pr:Primitives,tol:number,dense:Map<number,Pt[]>):{shapes:Shape[];plans:PartPlan[];grow?:Pt}{
+ /* dense outlines do not depend on the tolerance, so a compile computes each once */
+ const denseOf=(i:number,make:()=>Pt[])=>{let d=dense.get(i);if(!d){d=make();dense.set(i,d);}return d;};
  const ids=new Map<string,number>();s.parts.forEach((p,i)=>{if(p.id!==undefined)ids.set(p.id,i);});
  const hostOf=(p:SpecPart)=>p.on===undefined?undefined:ids.get(p.on);
  /** The face a glyph (or a cap face) is drawn on: its centre, axes, size and the world axis it faces. */
@@ -125,11 +128,12 @@ function draw(s:KitShapeSpec,kit:Kit,pr:Primitives,tol:number):{shapes:Shape[];p
    case 'lathe':{
     const body=tk(strong??'mid'),cap=own([0,0,1]);
     plan.faces={body,...(p.profile[p.profile.length-1][0]>0?{cap,top:cap}:{})};
-    out.push(...pr.lathe(p.at as V3,p.profile as [number,number][],body,cap,tol));break;
+    out.push(...pr.lathe(p.at as V3,p.profile as [number,number][],body,cap,tol,denseOf(i,()=>pr.latheDense(p.at as V3,p.profile as [number,number][]))));break;
    }
    case 'union':{
     const body=own(VIEW);plan.faces={body};
-    out.push(pr.union(p.of.map(m=>({...m})) as Parameters<Primitives['union']>[0],body,tol));break;
+    const members=p.of.map(m=>({...m})) as Parameters<Primitives['union']>[0];
+    out.push(pr.union(members,body,tol,denseOf(i,()=>pr.unionDense(members))));break;
    }
    case 'convex':{const body=own(VIEW);plan.faces={body};out.push(pr.convex(p.at as V3,p.radii as V3,body));break;}
    case 'tube':{const body=tk(base??'mid');plan.faces={body,stroke:'stroke'};out.push(...pr.tube(p.path as V3[],p.gauge,body));break;}
@@ -201,9 +205,10 @@ function motionAnim(kit:Kit,verb:string,amount:number|undefined):Anim[]{
 export function compileReport(spec:ShapeSpec):CompileReport{
  const s=parseShapeSpec(spec) as unknown as KitShapeSpec;
  if(s.kit!==1)throw new ShapeError(`Kit major ${s.kit} has no compiler.`);
+ const dense=new Map<number,Pt[]>();
  const run=(tol:number)=>{
   const kit=createKit(),pr=primitives(kit);let last:ReturnType<typeof draw>|undefined;
-  kit.ICONS.s={build:()=>{last=draw(s,kit,pr,tol);return last.shapes;},family:s.family,size:s.size};
+  kit.ICONS.s={build:()=>{last=draw(s,kit,pr,tol,dense);return last.shapes;},family:s.family,size:s.size};
   if(s.motion){const anim=motionAnim(kit,s.motion.verb,s.motion.amount);kit.ANIM.s=()=>({m:anim});}
   let target=s.size??100,L=kit.layout('s',target),passes=0;
   if(L.span>kit.FRAME){target=target*(kit.FRAME/L.span)*0.995;L=kit.layout('s',target);passes=1;}
@@ -211,10 +216,10 @@ export function compileReport(spec:ShapeSpec):CompileReport{
   const b=kit.bbox(L.shapes.filter(x=>!x.motionOnly));
   return {kit,L,target,passes,plans:last!.plans,staticFit:Math.max(b[2]-b[0],b[3]-b[1])};
  };
- /* fitted outlines (lathes and unions): fit once at a provisional tolerance to learn the layout scale, then at
-    CURVE_TOL in layout units. Everything else is exact and needs one run. */
+ /* fitted outlines (lathes and unions): draw once with their plain polylines, which measure the same extent, to
+    learn the layout scale; then fit them at CURVE_TOL in layout units. Everything else is exact and needs one run. */
  const fitted=s.parts.some(p=>p.p==='lathe'||p.p==='union');
- const probe=run(CURVE_TOL),tol=CURVE_TOL*0.97/probe.L.scale,r=fitted?run(tol):probe;
+ const probe=run(0),tol=CURVE_TOL*0.97/probe.L.scale,r=fitted?run(tol):probe;
  const art={} as IconArt;
  for(const st of ART_STATES){
   const p=r.kit.pal(s.family,st);
@@ -241,4 +246,3 @@ export function shapeArt(id:CsId):IconArt{
  const art=deepFreeze(compileShape(spec));cache.set(id,art);return art;
 }
 function deepFreeze(a:IconArt):IconArt{for(const st of ART_STATES)Object.freeze(a[st] as ArtEntry);return Object.freeze(a);}
-export type {ArtState};
