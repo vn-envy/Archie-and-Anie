@@ -373,7 +373,8 @@ const shot = (pts: () => V3[], h: Rect, v: Rect, o: { kMax?: number; ax?: number
 /** a shot with its own 9:16 rect for a narrated cut (vN, when K.narratedLang() is set); voice off it is exactly
  *  shot(pts, h, v), so the English cuts are byte-identical. A narrated cut is a new render held to today's QA (v2:
  *  subject-in-ui), which the English short shipped before (v1): where the English 9:16 framing puts a labelled part or
- *  a caption's subject under the platform UI (below the safe area's y1, 1497), the narrated cut frames it higher */
+ *  a caption's subject under the platform UI (below the safe area's y1, 1497), the narrated cut frames it higher, and
+ *  keeps the subject itself (not only the caption's anchor on it) above y1 and its centre left of x 900 (DAILY.md 3) */
 const shotN = (pts: () => V3[], h: Rect, v: Rect, vN: Rect) => () => K.shotFit(pts(), h, K.narratedLang() ? vN : v);
 const WALLB: V3[] = [[-10.5, -2, 0], [-10.5, 2, 0], [-10.5, -2, 17.5], [-3, 2, 17.5], [1.2, -2, 16.5], [1.2, 2, 16.5], [0, 2, 0], [10, 2, 0], [10, -2, 0]];
 const PARK = () => G.onTrack(-7);
@@ -381,7 +382,10 @@ const SHOTS = {
   wide: shot(() => WALLB, [.05, .17, .6, .92], [.05, .42, .95, .93]),
   wall: shot(() => [[-10.5, -2, 0], [-10.5, 2, 0], [-10.5, -2, 17.5], [-3, 2, 17.5], [1.2, -2, 16.5], [1.2, 2, 16.5], [4, 0, 0]], [.08, .17, .58, .93], [.06, .42, .94, .93]),
   loop: shot(() => [[-10.5, 0, 0], [-10.5, 0, 20.5], [10.5, 0, 20.5], [10.5, 2, 0], [-3, -2, 17.5], [12, 0, 0]], [.05, .16, .6, .93], [.05, .41, .95, .92]),
-  land: shot(() => [[-10.5, -2, 0], [-3, -2, 17.5], [1.2, 2, 16.5], [10, 2, 0], [10, -2, 0], [9, 0, 6]], [.05, .17, .6, .92], [.05, .42, .95, .93]),
+  // 9:16 narrated (the hop beat): the drop, the roll and the landing all above the platform UI. The English framing
+  // landed the car at y 1568-1785 under the 'set it down' caption; the narrated one is about 0.73 of its scale, from
+  // the car on the lip just under the caption plate (y 761) to the landed car (bottom y 1482, above y1 1497)
+  land: shotN(() => [[-10.5, -2, 0], [-3, -2, 17.5], [1.2, 2, 16.5], [10, 2, 0], [10, -2, 0], [9, 0, 6]], [.05, .17, .6, .92], [.05, .42, .95, .93], [.05, .405, .95, .772]),
   // the roll, closer: the car under the lip, the arc it falls along while it rolls, the hover and the landing
   roll: shot(() => [[-4.5, -2, 17.4], [-4.5, 2, 17.4], [1.2, 2, 16.6], [1.2, -2, 16.6], [8.8, 2.2, 0], [8.8, -2.2, 0], [4.6, -2.2, 0], [7.5, 0, 5]], [.05, .17, .6, .92], [.05, .42, .95, .93]),
   // 9:16 frames the whole parked car too (the fans beat dives into it from here)
@@ -401,9 +405,11 @@ const SHOTS = {
   ceilWide: shot(() => [[-10.5, -2, 9], [-10.5, 2, 9], [2, -2, 12], [2, 2, 12], [-3, 0, 19], [8, 0, 10]], [.05, .2, .58, .92], [.05, .42, .95, .92]),
   // 16:9: the whole run left of the caption's column (the car starts the hop at u = 22, bottom right)
   // (the car lands at u = 2.5 and slides to 0.5, its tail near u = -1.7: the frame keeps it inside the safe margin)
-  // 9:16 narrated: the whole hop raised about 175 px (same scale), so the car at its start, the seconds caption's
-  // subject, sits inside the safe area (the English framing put it at y 1578); the flight still passes under the gauge
-  hop: shotN(() => [[-3.4, G.HOP_V, 0], [24.4, G.HOP_V, 0], [24.4, G.HOP_V - 1.2, 1.2], [11.5, G.HOP_V, 8.6], [11.5, G.HOP_V + 3.5, 0], [11.5, G.HOP_V - 3.5, 0], [-3.4, G.HOP_V, 4]], [.06, .2, .55, .93], [.07, .44, .95, .92], [.07, .41, .95, .767]),
+  // 9:16 narrated: the whole hop raised, a little smaller and to the left, so the car at its start, the seconds
+  // caption's subject, sits inside the safe area and clear of the buttons' column (the English framing put it at
+  // y 1578; raised at the same scale its centre was at x 908 and its nose at x 1034: now x 814 and 934, bottom y 1486);
+  // the flight still passes under the gauge (the car's top at y 842, the gauge's bottom at 836)
+  hop: shotN(() => [[-3.4, G.HOP_V, 0], [24.4, G.HOP_V, 0], [24.4, G.HOP_V - 1.2, 1.2], [11.5, G.HOP_V, 8.6], [11.5, G.HOP_V + 3.5, 0], [11.5, G.HOP_V - 3.5, 0], [-3.4, G.HOP_V, 4]], [.06, .2, .55, .93], [.07, .44, .95, .92], [.02, .42, .86, .755]),
   hopA: shot(() => G.carHull(G.freePose([22, G.HOP_V, 0], 0, 0), 1.2).concat([[16, G.HOP_V, 0]]), [.06, .22, .6, .92], [.06, .46, .94, .9]),
   // 16:9: the car high on the left, its caption under it and the plates in the column on the right
   hopB: shot(() => G.carHull(G.freePose([.5, G.HOP_V, 0], 0, 0), .7), [.05, .2, .5, .62], [.06, .37, .94, .64]),
