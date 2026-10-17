@@ -51,9 +51,8 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
  *  others launch from PLAYWRIGHT_BROWSERS_PATH. A step a browser cannot run (MP4 without WebCodecs) says so.
  *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> ENGINE=chromium npm run -s check:shapes:browser \
  *      [-- --port 8871 --out .wrangler/check-shapes-browser --review <dir for the chip screenshots>]
- *  It uses ports --port to --port+2. Until WS-F's /api/me sends `explain`, the check adds it to /api/me answers for the
- *  viewers D1a lets in (a signed-in admin under staff, anyone signed in under on); once /api/me sends it, the check
- *  uses the Worker's own answer. */
+ *  It uses ports --port to --port+2. Who sees the explain parts is the Worker's own answer: /api/me sends `explain:true`
+ *  only to a viewer D1a lets in (a signed-in admin under staff, anyone signed in under on), and each step asserts it. */
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const ENGINE=(process.env.ENGINE||'chromium').toLowerCase();
 if(!['chromium','webkit','firefox'].includes(ENGINE))throw new Error(`ENGINE must be chromium, webkit or firefox, not ${ENGINE}`);
@@ -86,9 +85,8 @@ const harness=(await build({stdin:{contents:"import {exportVideo} from './lib/st
  bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'}})).outputFiles[0].text;
 
 /** A browser context on `w`: the tour already seen, the page theme set, nothing outside the Worker reachable. It records
- *  every canvas markup string the studio sets and every website embed written to the clipboard. `explain` adds the
- *  key WS-F's /api/me will add for a viewer D1a lets in, unless /api/me already answers it. */
-async function context(w,{theme='light',explain=false,width=1440,height=900}={}){
+ *  every canvas markup string the studio sets and every website embed written to the clipboard. */
+async function context(w,{theme='light',width=1440,height=900}={}){
  const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true,deviceScaleFactor:1});
  await ctx.addInitScript(theme=>{
   try{localStorage.setItem('aa-tour-v1','done');localStorage.setItem('aa-page-theme',theme);}catch{}
@@ -98,15 +96,12 @@ async function context(w,{theme='light',explain=false,width=1440,height=900}={})
   try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{clip.push(String(t));},write:async()=>{}}});}catch{}
  },theme);
  await ctx.route(url=>!url.href.startsWith(w.origin),r=>r.abort());
- await ctx.route(url=>url.pathname==='/api/me',async r=>{const res=await r.fetch(),body=await res.json();
-  if(explain&&body.signedIn&&!('explain' in body))body.explain=true;
-  await r.fulfill({response:res,body:JSON.stringify(body),headers:{...res.headers(),'content-type':'application/json'}});});
  await ctx.route(url=>url.pathname==='/__check-shapes/harness.js',r=>r.fulfill({contentType:'text/javascript',body:harness}));
  await ctx.route(url=>url.pathname==='/__check-shapes/harness',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>harness</title><body><script type="module" src="/__check-shapes/harness.js"></script>'}));
  return ctx;
 }
 const frame=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
-/** The studio, once the page knows who is signed in. */
+/** The studio, once the page knows who is signed in; `me` is the Worker's own /api/me answer. */
 async function studio(w,ctx){
  const p=await ctx.newPage();last=p;const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>void d.accept());
  const who=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/me',{timeout:60000});await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});
@@ -159,8 +154,8 @@ try{
   for(const [what,html] of [['/s',page],['/e',embed]]){assert(html.includes(`data-icon="${GAVEL}"`)&&html.includes(kitArt(GAVEL).light.clean),`${what} draws the gavel`);}
   share={id,body,badge,origin:B.origin};return `share ${id.slice(0,8)}…: /s, /e, project.json and the README image byte-equal to Node (player adopted), badge ${badge}`;});
  await step('explain viewer: status chips, the shortlist and kit shapes',async()=>{
-  const c=await context(B,{explain:true});await c.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
-  const s=await studio(B,c),q=s.p;assert.equal(s.me.signedIn,true);
+  const c=await context(B);await c.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const s=await studio(B,c),q=s.p;assert.equal(s.me.signedIn,true);assert.equal(s.me.explain,true,'/api/me admits the admin under EXPLAIN=staff (D1a)');
   await open(q,'cs-civic.v2.archie.json',CIVIC_TEXT,4);
   assert.equal(await iconOf(q,'court'),GAVEL,'the court is the gavel');
   await select(q,'council');const chip=q.locator('.editor-status-chip');await chip.waitFor({timeout:10000});
@@ -197,12 +192,11 @@ try{
   if(again!==savedText){const at=[...again].findIndex((c,i)=>c!==savedText[i]);throw new Error(`save, open, save differs at byte ${at}: …${again.slice(Math.max(0,at-60),at+60)}…`);}
   assert.deepEqual(s.errors,[]);await c.close();
   // Dark page, dark diagram.
-  const d=await context(B,{explain:true,theme:'dark'});await d.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
-  const t=await studio(B,d);await open(t.p,'cs-civic-dark.archie.json',JSON.stringify({...CIVIC,dark:true,componentPalette:'dark'},null,2),4);
+  const d=await context(B,{theme:'dark'});await d.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const t=await studio(B,d);assert.equal(t.me.explain,true);await open(t.p,'cs-civic-dark.archie.json',JSON.stringify({...CIVIC,dark:true,componentPalette:'dark'},null,2),4);
   await select(t.p,'council');await t.p.locator('.editor-status-chip').waitFor({timeout:10000});const dark=await shoot(t.p,'chips-needs-review-dark');
   await select(t.p,'court');assert.equal(await t.p.locator('.editor-status-chip').innerText(),'Kit shape');await shoot(t.p,'chips-kit-shape-dark');assert.deepEqual(t.errors,[]);await d.close();
-  if(s.me.explain===undefined)console.log('note  /api/me does not send explain yet (WS-F): the check added it for this admin under EXPLAIN=staff, as D1a says it will');
-  return `chips Exact match / Needs review / Generic stand-in / Kit shape, 3-item shortlist, ${Object.keys(KIT_SHAPE_NAMES).length} kit shapes; saved shapes [gavel, ballot box]; save, open, save byte-identical (${savedText.length} bytes)${REVIEW?`; screenshots ${[light,generic,dark].map(f=>path.basename(f)).join(', ')} and 3 more in ${REVIEW}`:''}`;});
+  return `/api/me explain:true for the admin; chips Exact match / Needs review / Generic stand-in / Kit shape, 3-item shortlist, ${Object.keys(KIT_SHAPE_NAMES).length} kit shapes; saved shapes [gavel, ballot box]; save, open, save byte-identical (${savedText.length} bytes)${REVIEW?`; screenshots ${[light,generic,dark].map(f=>path.basename(f)).join(', ')} and 3 more in ${REVIEW}`:''}`;});
  await step('exit 5 (EXPLAIN=staff, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.staff=await exit5(B,adminB,true);return Object.keys(exports5.staff).join(', ');});
  await dispose();
 
@@ -210,8 +204,8 @@ try{
  w=await boot({port:PORT+2,claude,persist:state,fresh:false,vars:{...plans,EXPLAIN:'on'},mocks:{dodo}});const C=w;
  const viewer=await person(C,{account:true,email:VIEWER,credits:0});
  await step('a view-only plan sees the chip and the shortlist read-only',async()=>{
-  const v=await context(C,{explain:true});await v.addCookies([{name:'aa-wallet-local',value:viewer.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
-  const u=await studio(C,v);assert.equal(u.me.plan,'espresso');await open(u.p,'cs-civic.v2.archie.json',CIVIC_TEXT,4);await select(u.p,'council');
+  const v=await context(C);await v.addCookies([{name:'aa-wallet-local',value:viewer.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const u=await studio(C,v);assert.equal(u.me.plan,'espresso');assert.equal(u.me.explain,true,'/api/me admits any signed-in viewer under EXPLAIN=on');await open(u.p,'cs-civic.v2.archie.json',CIVIC_TEXT,4);await select(u.p,'council');
   await u.p.locator('.editor-readonly .editor-status-chip').waitFor({timeout:10000});assert.equal(await u.p.locator('.editor-readonly button.editor-shortlist-item').count(),0,'read-only: nothing to press');
   assert.equal(await u.p.locator('.editor-readonly span.editor-shortlist-item').count(),3);assert.equal(await u.p.getByRole('combobox',{name:'Component shape'}).count(),0,'no picker');
   const file=await shoot(u.p,'chips-view-only-light');assert.deepEqual(u.errors,[]);await v.close();
@@ -235,7 +229,7 @@ try{
   return `share ${id.slice(0,8)}…: /s and /e redrawn for ${A.origin} byte-equal to Node, project.json and the README image served; a version-2 publish gets today's 400`;});
  await step('exit 4 in the studio: save, open, SVG, PNG and animated HTML of cs-civic',async()=>{
   const ctx=await context(A);await ctx.addCookies([{name:'aa-wallet-local',value:adminA.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);const {p,errors,me}=await studio(A,ctx);
-  assert.equal(me.signedIn,true);assert(!me.explain,'no explain features with the switch unset');
+  assert.equal(me.signedIn,true);assert(!('explain' in me),'/api/me has no explain key with the switch unset');
   const o=studioOptions(CIVIC),canvasWant=renderSvg(CIVIC.architecture,{...o,animated:true,interactive:true});
   const first=await open(p,'cs-civic.v2.archie.json',CIVIC_TEXT,4);
   assert.equal(first,canvasWant,'the canvas is Node\'s renderSvg with the studio\'s options');assert.equal(await iconOf(p,'court'),GAVEL);
@@ -282,8 +276,8 @@ try{
 
 /** The SVG and PNG of two saved projects, as sha256, from an admin on Latte. */
 async function exit5(world,who,explain){
- const ctx=await context(world,{explain});await ctx.addCookies([{name:'aa-wallet-local',value:who.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);const {p,errors,me}=await studio(world,ctx);const out={};
- assert.equal(!!me.explain,explain,`the admin ${explain?'has':'does not have'} the explain features`);
+ const ctx=await context(world);await ctx.addCookies([{name:'aa-wallet-local',value:who.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);const {p,errors,me}=await studio(world,ctx);const out={};
+ if(explain)assert.equal(me.explain,true,'/api/me admits the admin');else assert(!('explain' in me),'/api/me has no explain key');
  for(const name of ['prometheus','v3-03-researcher-water']){
   const text=example(name),q=parseProject(text);await open(p,`${name}.archie.json`,text,q.architecture.nodes.length);
   const svg=(await download(p,'download',/Vector · SVG/)).toString('utf8');assert.equal(svg,renderSvg(q.architecture,{...studioOptions(q),interactive:false,badge:svg.includes('data-badge="archie-anie"')}),`${name}: the SVG is Node's`);
