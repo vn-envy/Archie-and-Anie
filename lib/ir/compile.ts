@@ -2,11 +2,17 @@ import type {IconId} from '../architecture/icon-catalog.ts';
 import type {Architecture,Boundary,Edge,Kind,Node} from '../architecture/model.ts';
 import {MAX_SHAPES,shapeById} from '../shapes/registry.ts';
 import type {CsId,ShapeSpec} from '../shapes/types.ts';
-import {finishExplain,type IconReport} from './explain.ts';
+import type {DomainResolver} from './domain.ts';
+import type {DomainIconReport} from './explain.ts';
 import {EDGE_KIND_OF,IR_VERSION,IR_VERSIONS,isRelation,slug,type IrDocument,type IrVersion} from './model.ts';
 import {resolveConcept} from './icons.ts';
-import {resolveIcon} from './resolve-icon.ts';
 import {completeTours} from './tours.ts';
+
+let domainResolver:DomainResolver|undefined;
+/** Loads the explain resolver that compileIr's resolver 'domain' (and importSource's) runs: await it once before the
+ *  first such call. It is a separate chunk, so a viewer who never uses the explain path never downloads the resolver
+ *  and its guidance table; the default 'legacy' path never needs it. */
+export async function loadDomainResolver():Promise<void>{domainResolver??=(await import('./domain.ts')).domainResolver;}
 
 /** The studio's own ceiling. Larger sources need views, not a bigger canvas. */
 export const MAX_CONCEPTS=100,MAX_RELATIONS=300;
@@ -21,15 +27,18 @@ const clip=(s:string|undefined,n:number)=>(s??'').slice(0,n);
  *  `resolver` picks icons for concepts that name none. 'legacy' (the default) is today's path: named products, then
  *  the lexical classifier; every importer and every existing project uses it. 'domain' runs the explain resolver
  *  (resolveIcon, profile 2) on the concept's own words, records each choice as node.rep, reports it in `icons`, and
- *  sets Architecture.subject through finishExplain (plan D2, D3). A concept with an explicit icon= is the author's
- *  choice on both paths and gets no rep. A version-2 document may also name kit shapes (shape=, registry ids only)
- *  and state its subject: `subject general` turns honest rendering on, `subject software` keeps it off. */
-export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boolean;hints?:Record<string,string>;resolver?:'legacy'|'domain'}={}):{architecture:Architecture;warnings:string[];icons?:IconReport[]}{
+ *  sets Architecture.subject through finishExplain (plan D2, D3); it needs `await loadDomainResolver()` first, and
+ *  throws without it. A concept with an explicit icon= is the author's choice on both paths and gets no rep. A
+ *  version-2 document may also name kit shapes (shape=, registry ids only) and state its subject: `subject general`
+ *  turns honest rendering on, `subject software` keeps it off. */
+export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boolean;hints?:Record<string,string>;resolver?:'legacy'|'domain'}={}):{architecture:Architecture;warnings:string[];icons?:DomainIconReport[]}{
  if(!(IR_VERSIONS as readonly number[]).includes(ir.version))throw new Error(`Unsupported IR version ${ir.version}.`);
+ const explain=opts.resolver==='domain'?domainResolver:undefined;
+ if(opts.resolver==='domain'&&!explain)throw new Error("compileIr's resolver 'domain' is not loaded: await loadDomainResolver() first.");
  if(ir.concepts.length>MAX_CONCEPTS)throw new Error(`This source describes ${ir.concepts.length} components; the studio holds up to ${MAX_CONCEPTS}. Import a smaller part.`);
  if(ir.relations.length>MAX_RELATIONS)throw new Error(`This source has ${ir.relations.length} connections; the studio holds up to ${MAX_RELATIONS}. Import a smaller part.`);
  const warnings:string[]=[],taken=new Set<string>(),idOf=new Map<string,string>();
- const nodes:Node[]=[],domain=opts.resolver==='domain',reports:IconReport[]=[],v2=ir.version===2,shapes:Record<CsId,ShapeSpec>={};
+ const nodes:Node[]=[],reports:DomainIconReport[]=[],v2=ir.version===2,shapes:Record<CsId,ShapeSpec>={};
  const context=[ir.title,ir.summary].filter(Boolean).join(' ');
  for(const c of ir.concepts){
   if(idOf.has(c.id)){warnings.push(`Duplicate component ${c.id} ignored.`);continue;}
@@ -38,11 +47,8 @@ export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boole
   // Existing projects may leave the icon to the renderer; converting them must not pick one.
   const keep=opts.resolveIcons===false&&!c.icon;
   let kind:Kind,icon:IconId;
-  if(domain&&!c.icon&&!keep){
-   const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind,evidence:c.evidence,context},{profile:2});
-   kind=c.kind??r.kind;icon=r.icon;
-   reports.push({id,label:c.label,icon:r.icon,status:r.status,candidates:r.candidates,domain:r.domain});
-  }else ({kind,icon}=resolveConcept(c,opts.hints?.[c.id]));
+  if(explain&&!c.icon&&!keep){const r=explain.resolve(c,id,context);({kind,icon}=r);reports.push(r.report);}
+  else ({kind,icon}=resolveConcept(c,opts.hints?.[c.id]));
   const shape=c.shape===undefined?undefined:shapeFor(c.shape,c.id,v2,shapes,warnings);
   nodes.push({id,label:cut(c.label,45)||id,kind,...(keep?{}:{icon}),description:clip(c.description,350),evidence:clip(c.evidence,1200),...(shape?{shape}:{})});
  }
@@ -83,11 +89,11 @@ export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boole
  });
  let architecture:Architecture={title:cut(ir.title,100)||'Untitled diagram',summary:cut(ir.summary,700),nodes,edges,boundaries:live,flows,notes:ir.notes.map(n=>clip(n,500)).slice(0,30),...(Object.keys(shapes).length?{shapes}:{})};
  if(opts.tours!==false)architecture=completeTours(architecture);
- if(domain)architecture=finishExplain(architecture,reports);
+ if(explain)architecture=explain.finish(architecture,reports);
  // The author's statement outranks the inference.
  if(v2&&ir.subject==='general')architecture.subject='general';
  else if(v2&&ir.subject==='software')delete architecture.subject;
- return domain?{architecture,warnings,icons:reports}:{architecture,warnings};
+ return explain?{architecture,warnings,icons:reports}:{architecture,warnings};
 }
 
 /** A kit shape for one concept: a registry id in a version-2 document, at most MAX_SHAPES distinct per diagram. The

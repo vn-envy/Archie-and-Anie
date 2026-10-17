@@ -6,10 +6,16 @@ import {normaliseDomain,type IconCandidate,type IconResolution} from './resolve-
 
 /** The explain pass over a compiled diagram (docs/strategy/p2-explain-foundation-plan.md D3, section 3.7): what the
  *  editor keeps about each icon choice (node.rep) and whether the diagram is about something other than software
- *  (Architecture.subject). Pure functions; nothing here reads the EXPLAIN switch. */
+ *  (Architecture.subject). Pure functions; nothing here reads the EXPLAIN switch. subjectOf folds domain aliases with
+ *  the resolver's own table, so importing this module brings lib/ir/resolve-icon.ts with it: client code should
+ *  reach it lazily (lib/ir/domain.ts, loadDomainResolver). */
 
-/** One resolver decision, as compileIr reports it for resolver 'domain'. `domain` is the resolver's, or null. */
-export type IconReport={id:string;label:string;icon:IconId;status:IconStatus;candidates:IconCandidate[];domain:string|null};
+/** One icon decision as a generation or compileIr reports it. `domain` is there only where the explain profile ran
+ *  (compileIr's resolver 'domain', lessons); document and image generations never carry it (plan section 6), so
+ *  lib/architecture/generate-compact.ts can use this type unchanged. */
+export type IconReport={id:string;label:string;icon:IconId;status:IconStatus;candidates:IconCandidate[];domain?:string|null};
+/** compileIr's report under resolver 'domain': `domain` is the resolver's, or null. */
+export type DomainIconReport=IconReport&{domain:string|null};
 
 /** What a resolver decision leaves for the editor. Accepts an IconResolution or a report. */
 type Decision={status:IconStatus;candidates:readonly {icon:IconId}[];domain?:string|null};

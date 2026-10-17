@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
+import {dirname,join,normalize} from 'node:path';
+import {isDeepStrictEqual} from 'node:util';
 import {nodeIcon} from '../lib/architecture/icon-catalog.ts';
 import {isSoftwareIcon} from '../lib/architecture/software.ts';
 import {generateCompact,type CompactModel} from '../lib/architecture/generate-compact.ts';
 import type {Usage} from '../lib/architecture/model.ts';
-import {importSource} from '../lib/import/index.ts';
-import {architectureToIr,compileIr} from '../lib/ir/compile.ts';
+import {importSource,loadDomainResolver as loadFromImport} from '../lib/import/index.ts';
+import {architectureToIr,compileIr,loadDomainResolver} from '../lib/ir/compile.ts';
 import {finishExplain,repOf,subjectOf} from '../lib/ir/explain.ts';
+import {resolveIcon} from '../lib/ir/resolve-icon.ts';
 import {parseIr,serializeIr,IrSyntaxError} from '../lib/ir/text.ts';
 import {completeTours} from '../lib/ir/tours.ts';
 import {KIT_SHAPES,MAX_SHAPES} from '../lib/shapes/registry.ts';
@@ -75,6 +78,21 @@ assert.equal(sha(importSource(water,'water-cycle.ir')),'d7ff6bcc7e676352de746c98
 assert.equal(compileIr(waterIr,{resolver:'legacy'}).icons,undefined,'the legacy path reports no icons');
 ok();
 // Domain: no software-family icon or caption source, honest subject, a rep on every node.
+// The domain path is a separate chunk (lib/ir/domain.ts): nothing the default import path loads reaches the resolver
+// or its guidance table, and the domain path refuses to run until loadDomainResolver() has loaded it.
+const staticGraph=(entry:string)=>{
+ const seen=new Set<string>(),todo=[entry];
+ while(todo.length){const f=todo.pop()!;if(seen.has(f))continue;seen.add(f);if(!f.endsWith('.ts'))continue;
+  for(const m of readFileSync(f,'utf8').matchAll(/^(?:import|export)\s+(?!type\b)[^;'"]*?from\s*'(\.{1,2}\/[^']+)'/gm))todo.push(normalize(join(dirname(f),m[1])));}
+ return seen;
+};
+const importGraph=staticGraph('lib/import/index.ts');
+assert(importGraph.has('lib/ir/compile.ts')&&importGraph.has('lib/ir/text.ts'),'the import graph walker sees the IR modules');
+for(const heavy of ['lib/ir/resolve-icon.ts','lib/ir/explain.ts','lib/ir/domain.ts','assets/isometry/guidance.json'])assert(!importGraph.has(heavy),`the default import path does not load ${heavy}`);
+assert.throws(()=>compileIr(waterIr,{resolver:'domain'}),/await loadDomainResolver\(\) first/,'the domain path needs its resolver loaded');
+assert.deepEqual(importSource(water,'water-cycle.ir').architecture,compileIr(waterIr).architecture,'the legacy path needs nothing loaded');
+assert.equal(loadFromImport,loadDomainResolver,'lib/import re-exports the loader');
+await loadDomainResolver();await loadDomainResolver();
 const wd=compileIr(waterIr,{resolver:'domain'}),wa=wd.architecture;
 assert.deepEqual(wd.warnings,[]);
 assert.deepEqual(wa.nodes.filter(n=>isSoftwareIcon(nodeIcon(n))).map(n=>`${n.id}:${nodeIcon(n)}`),[],'the water cycle draws no software-family icon');
@@ -96,6 +114,19 @@ const mixed=parseIr(['title Mixed','concept a "Ocean" icon=lake role=resource do
 const mx=compileIr(mixed,{resolver:'domain'}).architecture;
 assert.equal(mx.nodes[0].icon,'lake');assert.equal(mx.nodes[0].rep,undefined,'an explicit icon gets no rep');assert(mx.nodes[1].rep);
 assert.deepEqual(compileIr(mixed,{resolver:'domain'}).icons?.map(r=>r.id),['b']);
+// An explicit kind= survives the domain path.
+const kinded=compileIr(parseIr('title T\nconcept o "Ocean" role=resource domain=earth kind=database\nconcept e "Evaporation" role=action domain=earth kind=queue\nrel o -> e transfer "heat"'),{resolver:'domain'}).architecture;
+assert.deepEqual(kinded.nodes.map(n=>n.kind),['database','queue'],'an explicit kind= is kept');assert(kinded.nodes.every(n=>n.rep));
+// The title and summary reach the resolver as context: each report is resolveIcon with that context, and the context
+// changes at least one of them.
+{
+ const title='The water cycle',summary='How water moves between the ocean, the air and the land as rain and rivers.';
+ const ctx=parseIr([`title ${title}`,`summary ${summary}`,'concept collection "Collection" role=resource desc="where it gathers"','concept storage "Storage" role=resource desc="held for later"','concept flow "Flow" role=action desc="it moves downhill"','concept pump "Pump" role=action desc="pushed up"','rel collection -> storage transfer "water"','rel flow -> pump transfer "water"'].join('\n'));
+ const icons=compileIr(ctx,{resolver:'domain'}).icons??[];assert.equal(icons.length,4);
+ const of=(id:string,context?:string)=>{const c=ctx.concepts.find(x=>x.id===id)!;const r=resolveIcon({label:c.label,description:c.description,role:c.role,...(context?{context}:{})},{profile:2});return {icon:r.icon,status:r.status,candidates:r.candidates,domain:r.domain};};
+ for(const r of icons)assert.deepEqual({icon:r.icon,status:r.status,candidates:r.candidates,domain:r.domain},of(r.id,`${title} ${summary}`),`${r.id} is resolved with the document's context`);
+ assert(icons.some(r=>!isDeepStrictEqual(of(r.id),of(r.id,`${title} ${summary}`))),'the context changes at least one resolution (else this check proves nothing)');
+}
 const forcedOff=compileIr(parseIr('version 2\n'+water+'subject software\n'),{resolver:'domain'}).architecture;
 assert.equal(forcedOff.subject,undefined,'subject software keeps honest rendering off');assert(forcedOff.nodes.every(n=>n.rep));
 const forcedOn=compileIr(parseIr('version 2\nsubject general\nconcept api "Orders API" kind=service\n')).architecture;

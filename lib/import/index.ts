@@ -1,5 +1,6 @@
 import type {Architecture} from '../architecture/model.ts';
 import {compileIr} from '../ir/compile.ts';
+export {loadDomainResolver} from '../ir/compile.ts';
 import type {IrDocument} from '../ir/model.ts';
 import {parseIr} from '../ir/text.ts';
 import {importActions} from './actions.ts';
@@ -20,7 +21,8 @@ const IMPORTERS:Record<Format,(text:string)=>Imported<IrDocument>>={
 };
 export type ImportResult={format:Format;architecture:Architecture;ir:IrDocument;warnings:string[]};
 /** `resolver` is honoured for Archie IR only: the explain resolver ('domain', for explain viewers) picks icons for
- *  pasted IR. Every other format keeps the legacy path, whose named-product rules the importers rely on. */
+ *  pasted IR, after `await loadDomainResolver()`. Every other format keeps the legacy path, whose named-product rules
+ *  the importers rely on. */
 export function importSource(text:string,filename='',opts:{resolver?:'legacy'|'domain'}={}):ImportResult{
  const format=detectFormat(text,filename);
  if(!format)throw new Error('Paste a Mermaid flowchart, docker-compose, Kubernetes, Terraform, OpenAPI, GitHub Actions, n8n or Dify source, or Archie IR.');
