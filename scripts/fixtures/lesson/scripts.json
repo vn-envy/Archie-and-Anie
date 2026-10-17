@@ -1,0 +1,128 @@
+[
+ {
+  "id": "script-lungs",
+  "kind": "script",
+  "text": "Air enters the body through the nose and mouth.\nThe windpipe carries the air down into the chest.\nThe windpipe splits into two tubes called bronchi, one for each lung.\nThe bronchi branch into tiny air sacs called alveoli.\nOxygen passes from the alveoli into the blood.\nThe blood carries carbon dioxide back to the alveoli.\nThe lungs breathe the carbon dioxide out of the body.",
+  "domain": "health",
+  "prohibit": [
+   "service",
+   "external",
+   "gateway",
+   "fanout"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-voting",
+  "kind": "script",
+  "text": "A citizen registers to vote with the local council.\nOn election day the voter goes to a polling station.\nA poll clerk checks the voter against the register.\nThe voter marks a ballot paper in a private booth.\nThe voter puts the folded ballot into a sealed ballot box.\nCounting staff open the boxes and count the ballots by hand.\nThe returning officer announces the result.",
+  "domain": "people",
+  "prohibit": [
+   "service",
+   "external",
+   "database",
+   "storage"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-coffee-shop",
+  "kind": "script",
+  "text": "A customer orders a coffee at the counter.\nThe cashier takes the payment and writes the order on a cup.\nThe barista grinds the beans and pulls a shot of espresso.\nThe barista steams the milk and pours it over the espresso.\nThe barista calls the name written on the cup.\nThe customer collects the coffee from the counter.",
+  "domain": "business",
+  "prohibit": [
+   "service",
+   "external",
+   "queue",
+   "checkout"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-moon-phases",
+  "kind": "script",
+  "text": "The Moon does not make its own light.\nSunlight lights up the half of the Moon that faces the Sun.\nThe Moon orbits the Earth about once every 29 days.\nAs the Moon moves, people on Earth see different amounts of its lit half.\nAt new moon the lit half faces away from the Earth.\nAt full moon the lit half faces the Earth.",
+  "domain": "earth",
+  "prohibit": [
+   "service",
+   "external",
+   "lens",
+   "energy"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-recycling-plastic",
+  "kind": "script",
+  "text": "People put plastic bottles into a recycling bin.\nA truck takes the bottles to a sorting centre.\nMachines at the sorting centre separate the plastic by type.\nThe sorted plastic is washed and shredded into flakes.\nThe flakes are melted and formed into pellets.\nA factory makes new bottles from the pellets.",
+  "domain": "physical",
+  "prohibit": [
+   "service",
+   "external",
+   "refresh",
+   "undo"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-hospital-triage",
+  "kind": "script",
+  "text": "A patient arrives at the emergency department.\nA triage nurse checks the patient's breathing, pulse and pain.\nThe triage nurse gives the patient a priority level.\nPatients with the highest priority see a doctor first.\nThe doctor examines the patient and orders tests.\nThe doctor decides whether the patient goes home or stays in hospital.",
+  "domain": "health",
+  "prohibit": [
+   "service",
+   "external",
+   "queue",
+   "load_balancer"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-broadcast",
+  "kind": "script",
+  "text": "A television presenter reads the news in a studio.\nStudio cameras record the presenter's picture and sound.\nThe control room mixes the cameras into one programme.\nA transmitter sends the programme out as a broadcast signal.\nAerials on homes receive the broadcast signal.\nTelevisions turn the signal back into pictures and sound.",
+  "domain": "business",
+  "prohibit": [
+   "cluster",
+   "load_balancer"
+  ],
+  "softwareAllowed": true
+ },
+ {
+  "id": "script-river",
+  "kind": "script",
+  "text": "Rain falls on high ground and runs into small streams.\nThe streams join together to form a river.\nThe river erodes rock and carries sediment downstream.\nOn flatter land the river slows down and bends into meanders.\nNear the sea the river drops its sediment and forms a delta.\nThe river water flows out into the sea.",
+  "domain": "earth",
+  "prohibit": [
+   "service",
+   "external",
+   "stream",
+   "pipeline"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-bees",
+  "kind": "script",
+  "text": "A worker bee visits a flower to collect nectar.\nPollen from the flower sticks to the hairs on the bee.\nThe bee carries the pollen to the next flower it visits.\nThe pollen fertilises the next flower so that it can make seeds.\nBack at the hive the bee turns the nectar into honey.\nThe colony eats the honey during the winter.",
+  "domain": "science",
+  "prohibit": [
+   "service",
+   "external",
+   "swarm",
+   "worker"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "script-library",
+  "kind": "script",
+  "text": "A reader searches the library catalogue for a book.\nThe catalogue shows which shelf holds the book.\nThe reader takes the book to the issue desk.\nThe librarian scans the reader's card and the book.\nThe reader returns the book before the due date.\nThe librarian puts the returned book back on the shelf.",
+  "domain": "people",
+  "prohibit": [
+   "library",
+   "service"
+  ],
+  "softwareAllowed": true
+ }
+]

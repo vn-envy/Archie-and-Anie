@@ -1,0 +1,14 @@
+A vaccine teaches the immune system to recognise a germ before a real infection happens.
+The vaccine contains a weakened germ, an inactivated germ or a harmless piece of a germ called an antigen.
+A nurse injects the vaccine into the muscle of the upper arm.
+Immune cells called dendritic cells pick up the antigen at the injection site.
+The dendritic cells carry the antigen to a nearby lymph node.
+In the lymph node, the dendritic cells show the antigen to helper T cells.
+The helper T cells activate the B cells that match the antigen.
+The activated B cells make antibodies that stick to the antigen.
+Killer T cells learn to find and destroy body cells that the germ has infected.
+Some B cells and T cells become memory cells that stay in the body for years.
+When the real germ enters the body later, the memory cells recognise its antigen quickly.
+The memory cells then make large amounts of antibodies within a few days.
+The antibodies block the germ before it can spread and cause serious illness.
+This fast, prepared response is called immunity, and it protects the vaccinated person.
