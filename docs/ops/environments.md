@@ -393,11 +393,34 @@ blocks opening sales until it is fixed.
 
 ## Notes
 
-- The Worker bundle is 1,755 KiB gzipped (`node scripts/deploy.mjs production --dry-run`, 16 October), under the
-  free plan's 3,072 KiB (3 MB) limit. Most of it is the icon art (`lib/architecture/isometry-data.json`), bundled
-  twice, once for server rendering and once for share pages and route handlers. It is keyed by icon, then state,
-  so each icon's six variants compress together: about 0.47 MB gzipped per copy, against 1.15 MB keyed by state
-  (3,073 KiB in all, over the limit). Keep that order if the file is rebuilt (`scripts/build-isometry-library.mjs`).
+- **Worker bundle and startup.** The route handlers (the Worker's RSC build) carry no icon art since P2:
+  `build/art-env-plugin.ts` resolves `lib/art/default.ts` to an empty module there. One copy of the art stays, for
+  server rendering of the studio page (SSR; P3 moves it). The Worker modules are 16.98 MB raw and about 1,290 KiB
+  gzipped (31.02 MB and 1,781 KiB before), against Cloudflare's 64 MiB uncompressed limit on both plans; there is no
+  longer a compressed-size limit. The art (`lib/architecture/isometry-data.json`) is keyed by icon, then state, so
+  each icon's six variants compress together (about 0.49 MB gzipped per copy, against 1.15 MB keyed by state); keep
+  that order if the file is rebuilt (`scripts/build-isometry-library.mjs`).
+  `npm run build && npm run check:startup` gates exit criterion 8 against `scripts/fixtures/startup-baseline.json`:
+  startup CPU under 400 ms (about 25 ms locally), no more art than the baseline and none in the RSC output, no art
+  in the share, events, oEmbed, shares, admin-shares, generate or me route chunks, the code budgets, and the
+  per-id art files. On every deploy `scripts/deploy.mjs` reads Cloudflare's "Worker Startup Time" (16 ms on 16
+  October): 400 ms or more fails a staging deploy (after its secrets are set) and warns on production.
+- **Art serving.** Share pages, embeds and README images are drawn on the Worker with per-id art from static
+  assets. `scripts/build-art.mjs`, which every `npm run dev` and `npm run build` runs first, writes
+  `public/art/<ART_VERSION>/<id>.json`: 385 files, one per icon with its six states. `ART_VERSION`
+  (`lib/art/version.ts`, committed, checked by `check-art` in check:engine) is the first 12 hex digits of the art
+  file's sha256, so a Worker only ever reads the art it was built with. A draw fetches one file per icon it shows
+  (at most 30 for a share) through the ASSETS binding and keeps them for the life of the isolate; a missing icon is
+  fetched again at most twice (`art_missing_retry` in the logs), then the request fails with a 503. A deploy of a
+  stale `dist/` (`--no-build`) is caught by gate (h) of check:startup. Static assets are about 7,500 files (limit
+  20,000 on Free, 100,000 on Paid; P2 budget 8,000).
+- **Rolling back past P2: version-2 projects.** A version-2 project (kit shapes, a general subject) is published only
+  by viewers the EXPLAIN switch lets in (admins under `staff`), and production keeps EXPLAIN unset. If a Worker from
+  before P2 is deployed again: a version-2 file no longer opens in its studio; a version-2 share's
+  `/s/<id>/project.json`, its README image on a first (lazy) view and any redraw (for example after an origin change)
+  answer 503, because that Worker cannot parse version 2; its stored `page.html` and `embed.html` still serve from
+  R2. Version-1 projects and shares are unaffected. Keep such a rollback short and roll forward; do not delete the
+  version-2 shares.
 - The old OpenAI Sites deployment (`.openai/hosting.json`) is no longer production.
 - Bursts of deploys can hit Cloudflare's API rate limit (error 971/429): each deploy checks about 7,000
   static assets. Wait a few minutes and rerun; deploys and secret uploads are idempotent.
