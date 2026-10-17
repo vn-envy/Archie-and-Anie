@@ -38,4 +38,19 @@ for(const o of [{},{animated:true}]){
  assert.equal(v.match(/>SERVICE</g)?.length,3,'services named as such keep their subtitle');
 }
 ok();
-console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 7 looks: explicit arrowhead colours, one marker per painted colour, mono ids; no SERVICE subtitles on a lesson, which keeps its colour key).`);
+// Honest rendering (D3): a diagram marked subject 'general' keeps every icon and arrowhead but no software
+// vocabulary at all, whatever its nodes are: no subtitle inside any component, no role in its tooltip, no legend.
+/** Each component group's markup, nested groups (the icon's own) included. */
+const nodeGroups=(svg:string)=>[...svg.matchAll(/<g data-node="/g)].map(m=>{let depth=0;const re=/<g[\s>]|<\/g>/g;re.lastIndex=m.index!;for(let t=re.exec(svg);t;t=re.exec(svg)){if(t[0]==='</g>'){if(--depth===0)return svg.slice(m.index,re.lastIndex);}else depth++;}throw new Error('unclosed component');});
+for(const o of [{},{animated:true},{interactive:true},{mono:true,badge:true}])for(const [name,a] of [['science',science],['software',software],['services',services]] as const){
+ const g=renderSvg({...a,subject:'general'},o),groups=nodeGroups(g);arrows(g,`${name} general`,a.edges.length);
+ assert.equal(groups.length,a.nodes.length,`${name}: every component is drawn`);
+ assert(!g.includes('COMPONENT ROLES')&&!g.includes('Component and flow legend'),`${name} ${JSON.stringify(o)}: no legend`);
+ for(const [i,group] of groups.entries()){
+  assert(!group.includes('class="aa-mono"'),`${name} ${JSON.stringify(o)}: no subtitle on ${a.nodes[i].label}`);
+  assert(group.includes(`<title>${a.nodes[i].description}</title>`),`${name}: ${a.nodes[i].label}'s tooltip has no role`);
+ }
+ assert.equal([...renderSvg(a,o).matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]).join(),[...g.matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]).join(),`${name}: the same icons`);
+}
+ok();
+console.log(`PASS: ${checks} render checks (${graphs.length} diagrams in 7 looks: explicit arrowhead colours, one marker per painted colour, mono ids; no SERVICE subtitles on a lesson, which keeps its colour key; a general subject has no subtitles, roles or legend).`);
