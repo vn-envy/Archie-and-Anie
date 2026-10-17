@@ -13,7 +13,9 @@ import {ART_STATES,type CsId,type IconArt} from '../lib/shapes/types.ts';
  *  every bundle: the art of the 6 shapes is about 5 KB gzip, and no request ever compiles. check-explain-render
  *  proves the file equals compileShape for every registry id and matches the bytes shapes-golden.json pins, so it can
  *  never drift from the compiler or from what a shipped id once drew.
- *  Run after build:shapes: npm run build:kit-art. With --check it writes nothing and fails when the file is stale. */
+ *  npm run build:shapes runs it afterwards (package.json postbuild:shapes), so the registry and its drawn art are
+ *  written together; on its own: npm run build:kit-art. With --check it writes nothing and fails when the file is
+ *  stale (check-explain-render, in check:engine, fails the same way). */
 export const KIT_ART_FILE='lib/architecture/kit-art.json';
 export const KIT_ART_COMMENT='Drawn art of every kit-shape registry id (scripts/build-kit-art.ts, from lib/shapes/compile.ts over lib/shapes/registry-data.json). Generated: run npm run build:kit-art after npm run build:shapes.';
 export function kitArtText():string{

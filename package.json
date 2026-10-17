@@ -17,6 +17,7 @@
     "check:engine": "node --import tsx scripts/check-ir.ts && node --import tsx scripts/check-import.ts && node --import tsx scripts/check-facts.ts && node --import tsx scripts/check-budget.ts && node --import tsx scripts/check-resolver.ts && node --import tsx scripts/check-compact.ts && node --import tsx scripts/check-claude.ts && node --import tsx scripts/benchmark/diagram-lint.ts --gate && node --import tsx scripts/check-render-golden.ts && node --import tsx scripts/check-explain.ts && node --import tsx scripts/check-kit-golden.ts && node --import tsx scripts/check-shapes.ts && node --import tsx scripts/check-explain-render.ts && node --import tsx scripts/check-art.ts",
     "build:shapes": "node --import tsx scripts/build-shapes.ts",
     "build:kit-art": "node --import tsx scripts/build-kit-art.ts",
+    "postbuild:shapes": "node --import tsx scripts/build-kit-art.ts",
     "check:claude-worker": "node --import tsx scripts/check-claude-worker.ts",
     "check:generate-worker": "node --import tsx scripts/check-generate-worker.ts",
     "check:switches": "node --import tsx scripts/check-switches.ts",
