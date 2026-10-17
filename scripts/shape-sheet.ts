@@ -19,9 +19,9 @@ const out=arg('--out')??'../outputs/p2-review/shapes.html';
 /** Each spike shape's catalogue group, and its 3 nearest library icons in that group. */
 const NEIGHBOURS:Record<string,{group:string;ids:IconId[];note:string}>={
  gavel:{group:'org',ids:['regulation','compliance','risk'] as IconId[],note:'A court or a ruling. The library\'s regulation icon is a flat gavel on a plate; this one is the gavel itself, lifting to strike.'},
- ballot_box:{group:'process',ids:['approval','decision','complete'] as IconId[],note:'A vote. The ballot drops into the slot; the check is in the green "pass" accent.'},
- raindrop:{group:'earth',ids:['rain','cloud','water_cycle'] as IconId[],note:'Rain falling from a cloud onto a ground plate.'},
- hospital_bed:{group:'life_science',ids:['heart','microscope','petri_dish'] as IconId[],note:'A patient in care: a bed with a red cross on its headboard.'},
+ ballot_box:{group:'process',ids:['approval','decision','complete'] as IconId[],note:'A vote. The ballot drops into the slot; a white label on the front carries the check in the green "pass" accent.'},
+ raindrop:{group:'earth',ids:['rain','cloud','water_cycle'] as IconId[],note:'Rain falling from a cloud onto a ground plate, where it lands on a ring.'},
+ hospital_bed:{group:'life_science',ids:['heart','microscope','petri_dish'] as IconId[],note:'A patient in care: a bed with a red cross on its white headboard.'},
  seedling:{group:'ecology',ids:['seeds','tree','flower'] as IconId[],note:'Germination: a large seed on the soil, its shoot and first two leaves.'},
  leaf:{group:'ecology',ids:['photosynthesis','tree','flower'] as IconId[],note:'A single leaf on its stem over a ground plate, with its midrib.'},
 };

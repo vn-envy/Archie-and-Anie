@@ -1,8 +1,8 @@
 {
  "names": {
-  "ballot_box": "cs_6998318ddd11",
+  "ballot_box": "cs_4db69f1e87cc",
   "gavel": "cs_da0bcad3d85d",
-  "hospital_bed": "cs_ecc90f0106f3",
+  "hospital_bed": "cs_6fe5e93cf48b",
   "leaf": "cs_d0d3627ea857",
   "raindrop": "cs_af37c981c0a6",
   "seedling": "cs_0632e4100993"
@@ -111,7 +111,7 @@
     "verb": "grow"
    }
   },
-  "cs_6998318ddd11": {
+  "cs_4db69f1e87cc": {
    "kit": 1,
    "label": "Ballot box",
    "family": "amber",
@@ -134,11 +134,29 @@
      ]
     },
     {
-     "p": "glyph",
+     "p": "plate",
+     "id": "label",
      "on": "body",
+     "at": [
+      0,
+      15,
+      -1
+     ],
+     "plane": "uw",
+     "profile": {
+      "shape": "rect",
+      "w": 18,
+      "h": 14
+     },
+     "t": 2,
+     "tone": "white"
+    },
+    {
+     "p": "glyph",
+     "on": "label",
      "face": "left",
      "glyph": "check",
-     "size": 16,
+     "size": 10,
      "tone": "go"
     },
     {
@@ -182,6 +200,88 @@
     "verb": "drop_in",
     "amount": 10
    }
+  },
+  "cs_6fe5e93cf48b": {
+   "kit": 1,
+   "label": "Hospital bed",
+   "family": "teal",
+   "accents": {
+    "hot": "medical"
+   },
+   "parts": [
+    {
+     "p": "plate",
+     "id": "head",
+     "at": [
+      -25,
+      0,
+      -14
+     ],
+     "plane": "vw",
+     "profile": {
+      "shape": "arch",
+      "w": 26,
+      "h": 32
+     },
+     "t": 3,
+     "tone": "white"
+    },
+    {
+     "p": "glyph",
+     "on": "head",
+     "face": "right",
+     "glyph": "cross",
+     "size": 11,
+     "tone": "hot"
+    },
+    {
+     "p": "plate",
+     "id": "frame",
+     "at": [
+      0,
+      0,
+      -14
+     ],
+     "plane": "uv",
+     "profile": {
+      "shape": "rect",
+      "w": 44,
+      "h": 24
+     },
+     "t": 4
+    },
+    {
+     "p": "box",
+     "id": "mattress",
+     "at": [
+      -21,
+      -11,
+      -10
+     ],
+     "size": [
+      42,
+      22,
+      6
+     ],
+     "tone": "card"
+    },
+    {
+     "p": "plate",
+     "id": "foot",
+     "at": [
+      22,
+      0,
+      -14
+     ],
+     "plane": "vw",
+     "profile": {
+      "shape": "arch",
+      "w": 26,
+      "h": 18
+     },
+     "t": 3
+    }
+   ]
   },
   "cs_af37c981c0a6": {
    "kit": 1,
@@ -461,87 +561,6 @@
     "part": "head",
     "verb": "lift"
    }
-  },
-  "cs_ecc90f0106f3": {
-   "kit": 1,
-   "label": "Hospital bed",
-   "family": "teal",
-   "accents": {
-    "hot": "medical"
-   },
-   "parts": [
-    {
-     "p": "plate",
-     "id": "head",
-     "at": [
-      -25,
-      0,
-      -14
-     ],
-     "plane": "vw",
-     "profile": {
-      "shape": "arch",
-      "w": 26,
-      "h": 32
-     },
-     "t": 3
-    },
-    {
-     "p": "glyph",
-     "on": "head",
-     "face": "right",
-     "glyph": "cross",
-     "size": 11,
-     "tone": "hot"
-    },
-    {
-     "p": "plate",
-     "id": "frame",
-     "at": [
-      0,
-      0,
-      -14
-     ],
-     "plane": "uv",
-     "profile": {
-      "shape": "rect",
-      "w": 44,
-      "h": 24
-     },
-     "t": 4
-    },
-    {
-     "p": "box",
-     "id": "mattress",
-     "at": [
-      -21,
-      -11,
-      -10
-     ],
-     "size": [
-      42,
-      22,
-      6
-     ],
-     "tone": "card"
-    },
-    {
-     "p": "plate",
-     "id": "foot",
-     "at": [
-      22,
-      0,
-      -14
-     ],
-     "plane": "vw",
-     "profile": {
-      "shape": "arch",
-      "w": 26,
-      "h": 18
-     },
-     "t": 3
-    }
-   ]
   }
  },
  "retired": []

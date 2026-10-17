@@ -4,19 +4,21 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  w up; the eye looks along -(1,1,1)) into kit shapes whose numbers layout() then fits, centres and rounds.
  *
  *  The output rules: a circle on a world plane projects to an iso ellipse (rx 1.2247 r, ry 0.7071 r, turned 0 or ±60
- *  degrees), and is written as an <ellipse> or as SVG `A` arcs; Bézier profile edges project exactly to Béziers; the
- *  outlines of lathes, unions and ellipsoids are fitted with cubic Béziers to within a tolerance of their dense
- *  polyline (0.35 units after layout; the compiler passes the matching pre-layout figure); straight runs stay lines.
- *  So no 36- to 180-point polyline is ever written. Strokes are the house's: every body face is outlined at 1.7, and a
- *  union is one silhouette drawn once at 1.7 (no doubled 3.4 stroke).
+ *  degrees), and is written as an <ellipse> or as SVG `A` arcs; Bézier profile edges project exactly to Béziers; an
+ *  ellipsoid's outline is its projected ellipse as four Béziers; a union's outline is exact (its members' lines, and
+ *  their elliptic arcs as Béziers of at most a quarter turn); a lathe's outline is fitted with cubic Béziers to within
+ *  a tolerance of its dense polyline (0.35 units after layout; the compiler passes the matching pre-layout figure),
+ *  straight runs staying lines. So no 36- to 180-point polyline is ever written. Strokes are the house's: every body
+ *  face is outlined at 1.7, a union is one silhouette drawn once at 1.7 (no doubled 3.4 stroke), and a tube is a
+ *  filled band outlined at 1.7 (no stroke as wide as its gauge).
  *
  *  - P1 tone(n, base)                      the 3-tone quantiser: up is face (or the part's base tone), +v mid, +u shade
  *  - P2 cylAxis(p0, p1, r)                 a cylinder along u, v or w
  *  - P3 extrude(profile, frame, depth)     a profile pushed along its plane's normal; visible walls whose normals
  *                                          turn less than 40 degrees merge into one band
  *  - P4 lathe(at, profile)                 a body of revolution about the vertical
- *  - P5 union(members)                     one outlined silhouette over 2 to 4 convex bodies
- *  - P6 tube(path, gauge)                  an outlined rod of fixed screen width
+ *  - P5 union(members)                     one outlined silhouette over 2 to 4 convex bodies, exact
+ *  - P6 tube(path, width)                  a rod: a band of fixed screen width, rounded at its ends
  *  - P7 plate3(profile, frame, t)          a thin plate in any axis plane (P3 with depth t)
  *  - P8 convex(at, radii)                  an ellipsoid: its outline is the projected ellipse
  *  - P9 visibleArc(c, axis, r)             the half of a ring that faces the eye (bands on cylinders)
@@ -98,11 +100,27 @@ export function segReverse(s:Seg):Seg{
 const reverseLoop=(l:Loop):Loop=>l.slice().reverse().map(segReverse);
 /** Dense points along a loop, for areas, extents and tests. */
 export function sampleLoop(l:Loop,n=24):V2[]{const out:V2[]=[];for(const s of l){const k=s.k==='L'?1:n;for(let i=0;i<k;i++)out.push(segPoint(s,i/k));}return out;}
-export function loopArea(l:Loop){const p=sampleLoop(l,32);let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;}
-/** The extent of a profile, [x0, y0, x1, y1], measured on its dense samples. */
+/** The signed area of a loop (positive counter-clockwise in its own x and y); 8 samples per curved edge settle the
+ *  sign for any profile the grammar allows. */
+export function loopArea(l:Loop){const p=sampleLoop(l,8);let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;}
+/** The exact extent of a profile, [x0, y0, x1, y1]: every edge's ends, an arc's axis crossings within its sweep, and
+ *  the points where a Bézier turns in x or y. */
 export function loopBox(l:Loop):[number,number,number,number]{
  const b:[number,number,number,number]=[Infinity,Infinity,-Infinity,-Infinity];
- for(const p of sampleLoop(l,48)){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]);}
+ const take=(p:V2)=>{if(p[0]<b[0])b[0]=p[0];if(p[1]<b[1])b[1]=p[1];if(p[0]>b[2])b[2]=p[0];if(p[1]>b[3])b[3]=p[1];};
+ const H=Math.PI/2,CS=[1,0,-1,0];
+ for(const s of l){
+  take(segPoint(s,0));take(segPoint(s,1));
+  if(s.k==='A'){
+   const lo=Math.min(s.a0,s.a1),hi=Math.max(s.a0,s.a1);
+   for(let k=Math.ceil(lo/H-1e-12);k*H<=hi+1e-12;k++){const q=((k%4)+4)%4;take([s.c[0]+s.r*CS[q],s.c[1]+s.r*CS[(q+3)%4]]);}
+  }else if(s.k==='C')for(let d=0;d<2;d++){
+   const A=s.p[1][d]-s.p[0][d],B=s.p[2][d]-s.p[1][d],C=s.p[3][d]-s.p[2][d],qa=A-2*B+C,qb=2*(B-A),ts:number[]=[];
+   if(Math.abs(qa)<1e-12){if(Math.abs(qb)>1e-12)ts.push(-A/qb);}
+   else{const disc=qb*qb-4*qa*A;if(disc>=0){const r=Math.sqrt(disc);ts.push((-qb+r)/(2*qa),(-qb-r)/(2*qa));}}
+   for(const t of ts)if(t>0&&t<1)take(segPoint(s,t));
+  }
+ }
  return b;
 }
 const polyLoop=(pts:V2[]):Loop=>pts.map((a,i)=>({k:'L' as const,a,b:pts[(i+1)%pts.length]}));
@@ -126,11 +144,13 @@ export function crossP(w:number,t:number):Loop{
  return polyLoop([[-b,-a],[b,-a],[b,-b],[a,-b],[a,b],[b,b],[b,a],[-b,a],[-b,b],[-a,b],[-a,-b],[-b,-b]]);
 }
 /** A leaf from its base at the origin to its tip at (0, h), widest (w) a little below the middle: two cubic Béziers. */
+const LEAF_C1:V2=[0.62,0.18],LEAF_C2:V2=[0.5,0.74];
+let leafWidest=0;
 export function leafP(w:number,h:number):Loop{
- /* the unit leaf's right edge; its widest point, found once, scales to w/2 */
- const c1:V2=[0.62,0.18],c2:V2=[0.5,0.74];
- let widest=0;for(let i=1;i<64;i++){const t=i/64,m=1-t,x=3*m*m*t*c1[0]+3*m*t*t*c2[0];if(x>widest)widest=x;}
- const k=w/2/widest,R=(p:V2):V2=>[p[0]*k,p[1]*h],L=(p:V2):V2=>[-p[0]*k,p[1]*h];
+ /* the unit leaf's right edge; its widest point, found once per isolate, scales to w/2 */
+ const c1=LEAF_C1,c2=LEAF_C2;
+ if(!leafWidest)for(let i=1;i<64;i++){const t=i/64,m=1-t,x=3*m*m*t*c1[0]+3*m*t*t*c2[0];if(x>leafWidest)leafWidest=x;}
+ const k=w/2/leafWidest,R=(p:V2):V2=>[p[0]*k,p[1]*h],L=(p:V2):V2=>[-p[0]*k,p[1]*h];
  return [{k:'C',p:[[0,0],R(c1),R(c2),[0,h]]},{k:'C',p:[[0,h],L(c2),L(c1),[0,0]]}];
 }
 
@@ -187,21 +207,25 @@ export function primitives(kit:Kit){
   *  walls (outward normal facing the eye) that turns less than 40 degrees at every joint is one band, toned by its
   *  mean normal; bands are drawn far to near, then the near cap. */
  function extrude(profile:Loop,f:Frame,depth:V3,tones:{cap:ToneName;side:(n:V3)=>ToneName}):Shape[]{
-  const loop=loopArea(profile)<0?reverseLoop(profile):profile;
-  const normal=(s:Seg,t:number):V3=>{const d=unit2(segTangent(s,t));return unit(add(mul(f.e1,d[1]),mul(f.e2,-d[0])));};
-  const vis=(s:Seg,t:number)=>dot3(normal(s,t),VIEW);
+  const loop=loopArea(profile)<0?reverseLoop(profile):profile,e1=f.e1,e2=f.e2;
+  /* the outward wall normal at t: the profile's tangent turned a quarter in its plane (e1 and e2 are orthonormal) */
+  const normal=(s:Seg,t:number):V3=>{const d=segTangent(s,t),m=Math.hypot(d[0],d[1])||1,x=d[1]/m,y=-d[0]/m;return [e1[0]*x+e2[0]*y,e1[1]*x+e2[1]*y,e1[2]*x+e2[2]*y];};
+  const vis=(s:Seg,t:number)=>{const n=normal(s,t);return n[0]+n[1]+n[2];};
   /* split every edge where its visibility changes */
-  const pieces:{s:Seg;vis:boolean}[]=[];
+  type Piece={s:Seg;vis:boolean;n0:V3;n1:V3};
+  const pieces:Piece[]=[],piece=(g:Seg)=>pieces.push({s:g,vis:vis(g,0.5)>1e-9,n0:normal(g,0),n1:normal(g,1)});
   for(const s of loop){
    const cuts:number[]=[];
-   if(s.k!=='L'){const N=48;let prev=vis(s,0);for(let i=1;i<=N;i++){const t=i/N,cur=vis(s,t);
-    if((prev>1e-9)!==(cur>1e-9)){let lo=(i-1)/N,hi=t;for(let k=0;k<48;k++){const mid=(lo+hi)/2;if((vis(s,mid)>1e-9)===(prev>1e-9))lo=mid;else hi=mid;}cuts.push((lo+hi)/2);}prev=cur;}}
+   /* a profile edge turns through at most a half turn (arcs) or bends gently (Béziers), so 16 samples find every
+      change of visibility, and 40 halvings place it to 1e-12 of the edge; a line's visibility never changes */
+   if(s.k!=='L'){const N=16;let prev=vis(s,0);for(let i=1;i<=N;i++){const t=i/N,cur=vis(s,t);
+    if((prev>1e-9)!==(cur>1e-9)){let lo=(i-1)/N,hi=t;for(let k=0;k<40;k++){const mid=(lo+hi)/2;if((vis(s,mid)>1e-9)===(prev>1e-9))lo=mid;else hi=mid;}cuts.push((lo+hi)/2);}prev=cur;}}
    let rest=s,done=0;
-   for(const c of cuts){const tt=(c-done)/(1-done);if(tt<=1e-9||tt>=1-1e-9)continue;const [a,b]=segSplit(rest,tt);pieces.push({s:a,vis:vis(a,0.5)>1e-9});rest=b;done=c;}
-   pieces.push({s:rest,vis:vis(rest,0.5)>1e-9});
+   for(const c of cuts){const tt=(c-done)/(1-done);if(tt<=1e-9||tt>=1-1e-9)continue;const [a,b]=segSplit(rest,tt);piece(a);rest=b;done=c;}
+   piece(rest);
   }
   const n=pieces.length,COS40=Math.cos(40*Math.PI/180);
-  const sharp=(k:number)=>{const a=pieces[(k-1+n)%n].s,b=pieces[k].s;return dot3(normal(a,1),normal(b,0))<COS40;};
+  const sharp=(k:number)=>dot3(pieces[(k-1+n)%n].n1,pieces[k].n0)<COS40;
   let start=0;for(let k=0;k<n;k++)if(!pieces[k].vis||sharp(k)){start=k;break;}
   const runs:Seg[][]=[];let cur:Seg[]=[];
   for(let i=0;i<n;i++){
@@ -211,11 +235,16 @@ export function primitives(kit:Kit){
    cur.push(p.s);
   }
   if(cur.length)runs.push(cur);
-  const back=mapOf(f),front=mapOf(f,depth),W=(p:V2,off:V3):V3=>add(add(add(f.o,mul(f.e1,p[0])),mul(f.e2,p[1])),off);
+  const back=mapOf(f),front=mapOf(f,depth),half=mul(depth,0.5);
+  const depthAt=(p:V2)=>dot3(add(add(add(f.o,mul(e1,p[0])),mul(e2,p[1])),half),VIEW);
   const bands=runs.map(r=>{
+   /* a band's tone is its mean normal's, and its paint order its mean depth, over 9 samples per edge (a line's are
+      all alike, so its middle stands for them, weighted by its length) */
    let nm:V3=[0,0,0],depthKey=0,cnt=0;
-   for(const s of r)for(let i=0;i<=8;i++){const t=i/8,w=s.k==='L'?len2(sub2(s.b,s.a)):1;nm=add(nm,mul(normal(s,t),w));
-    depthKey+=dot3(W(segPoint(s,t),mul(depth,0.5)),VIEW);cnt++;}
+   for(const s of r){
+    if(s.k==='L'){nm=add(nm,mul(normal(s,0.5),9*len2(sub2(s.b,s.a))));depthKey+=9*depthAt(segPoint(s,0.5));cnt+=9;continue;}
+    for(let i=0;i<=8;i++){const t=i/8;nm=add(nm,normal(s,t));depthKey+=depthAt(segPoint(s,t));cnt++;}
+   }
    const pathSegs:PathSeg[]=[['M',at(back,segStart(r[0]))],...segsOn(r,back),['L',at(front,segEnd(r[r.length-1]))],...segsOn(r.slice().reverse().map(segReverse),front),['Z']];
    return {shape:kit.path(pathSegs,tones.side(unit(nm)),'stroke',1.7),key:depthKey/cnt};
   }).sort((a,b)=>a.key-b.key);
@@ -284,30 +313,46 @@ export function primitives(kit:Kit){
   segs.push(['Z']);
   return kit.path(segs,fill,'stroke',1.7);
  }
- /** A convex body's outline as a dense counter-clockwise (screen) polygon, for P5. Curved outlines take 48 points,
-  *  within 0.03 units of the true curve at these sizes. */
- function memberPolygon(m:{p:'box';at:V3;size:V3}|{p:'cyl';from:V3;to:V3;r:number}|{p:'convex';at:V3;radii:V3}):Pt[]{
-  const ellipse=(e:{c:Pt;major:Pt;minor:Pt},out:Pt[])=>{for(let k=0;k<48;k++){const a=k/48*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);out.push([e.c[0]+e.major[0]*ca+e.minor[0]*sa,e.c[1]+e.major[1]*ca+e.minor[1]*sa]);}};
-  if(m.p==='box'){const [u,v,w]=m.at,[du,dv,dw]=m.size,c:Pt[]=[];for(const a of [0,du])for(const b of [0,dv])for(const d of [0,dw])c.push(P([u+a,v+b,w+d]));return hull(c);}
-  const out:Pt[]=[];
-  if(m.p==='cyl'){const i=[0,1,2].find(k=>m.from[k]!==m.to[k])??2,axis=(['u','v','w'] as const)[i];for(const end of [m.from,m.to])ellipse(axisEllipse(end,axis,m.r),out);}
-  else ellipse(ellipsoidOutline(m.at,m.radii),out);
-  return hull(out);
+ /** A union member's screen region, for P5: its exact outline as pieces (lines and elliptic arcs) in hull()'s
+  *  turning order, and an exact inside test. A box is the hull of its corners; an ellipsoid its projected ellipse; a
+  *  cylinder its two end ellipses and the band between them (the major axis of an axis-plane ellipse is square to the
+  *  cylinder's screen direction, so the band's sides end there). */
+ function memberRegion(m:UnionMemberGeom):Region{
+  if(m.p==='box'){
+   const [u,v,w]=m.at,[du,dv,dw]=m.size,c:Pt[]=[];for(const a of [0,du])for(const b of [0,dv])for(const d of [0,dw])c.push(P([u+a,v+b,w+d]));
+   const h=hull(c);return {pieces:h.map((a,i)=>({k:'L' as const,a,b:h[(i+1)%h.length]})),inside:polygonInside(h)};
+  }
+  if(m.p==='convex'){const e=ellipsoidOutline(m.at,m.radii),N=cross2(e.major,e.minor)>0?e.minor:[-e.minor[0],-e.minor[1]] as Pt;
+   return {pieces:[{k:'E',c:e.c,M:e.major,N,t0:0,t1:2*Math.PI}],inside:ellipseInside(e)};}
+  const i=[0,1,2].find(k=>m.from[k]!==m.to[k])??2,axis=(['u','v','w'] as const)[i],E0=axisEllipse(m.from,axis,m.r),E1=axisEllipse(m.to,axis,m.r);
+  const in0=ellipseInside(E0),in1=ellipseInside(E1),d:Pt=[E1.c[0]-E0.c[0],E1.c[1]-E0.c[1]],dd=dot2(d,d),M=E0.major,mm=dot2(M,M);
+  /* E(t) = c + M cos t + N sin t with N the minor axis turned away from the far end: the near end's half from +M to
+     -M (t 0 to π) passes through +N, away from the far end; the far end's half from -M to +M (t π to 2π) passes
+     through -N, away from the near end; the band's sides join them. Turned round when not in hull()'s order. */
+  const N:Pt=dot2(E0.minor,d)>0?[-E0.minor[0],-E0.minor[1]]:E0.minor,plus=(c:Pt,v:Pt,k:number):Pt=>[c[0]+v[0]*k,c[1]+v[1]*k];
+  let pieces:Piece[]=[{k:'E',c:E0.c,M,N,t0:0,t1:Math.PI},{k:'L',a:plus(E0.c,M,-1),b:plus(E1.c,M,-1)},
+   {k:'E',c:E1.c,M,N,t0:Math.PI,t1:2*Math.PI},{k:'L',a:plus(E1.c,M,1),b:plus(E0.c,M,1)}];
+  if(pieceArea(pieces)<0)pieces=pieces.slice().reverse().map(reversePiece);
+  return {pieces,inside:p=>{
+   if(in0(p)||in1(p))return true;
+   const q:Pt=[p[0]-E0.c[0],p[1]-E0.c[1]],t=dot2(q,d)/dd,s=dot2(q,M)/mm;
+   return t>0&&t<1&&Math.abs(s)<1-1e-12;
+  }};
  }
- /** P5's dense outline: the outer boundary of the members' union (the compiler fits it once per tolerance). */
- function unionDense(members:Parameters<typeof memberPolygon>[0][]):Pt[]{return unionOutline(members.map(memberPolygon));}
- /** P5. One silhouette over convex bodies: the outer boundary of their union, fitted, filled and outlined once at 1.7. */
- function union(members:Parameters<typeof memberPolygon>[0][],fill:string,tol:number,dense=unionDense(members)):Shape{
-  return kit.path(fitPath(dense,true,tol),fill,'stroke',1.7);
+ /** P5's outline: the exact outer boundary of the members' union (lines and Bézier arcs), and points on it. */
+ function unionDense(members:UnionMemberGeom[]):{segs:PathSeg[];dense:Pt[]}{return unionOutline(members.map(memberRegion));}
+ /** P5. One silhouette over convex bodies: the outer boundary of their union, filled and outlined once at 1.7. */
+ function union(members:UnionMemberGeom[],fill:string,outline=unionDense(members)):Shape{
+  return kit.path(outline.segs,fill,'stroke',1.7);
  }
  /** A lathe profile, smooth: a Catmull–Rom curve through its [radius, height] points (the ends held), with radii
   *  kept at or above 0. Two points make a straight frustum. */
  function latheProfile(profile:[number,number][]):[number,number][]{
   const n=profile.length,at=(i:number)=>profile[Math.max(0,Math.min(n-1,i))],out:[number,number][]=[];
   for(let i=0;i<n-1;i++){
-   /* circles 0.2 apart are smooth enough where the radius is large; near a tip they must crowd, or the envelope
-      of the tiny circles comes out ragged */
-   const p0=at(i-1),p1=at(i),p2=at(i+1),p3=at(i+2),step=Math.max(0.05,Math.min(0.2,0.35*ISO_RY*Math.min(p1[0],p2[0]))),k=Math.max(2,Math.ceil(Math.abs(p2[1]-p1[1])/step));
+   /* circles 0.4 apart are smooth enough where the radius is large; near a tip they crowd to 0.1, or the envelope
+      of the tiny circles comes out ragged (the envelope then stays within 0.02 of the true outline) */
+   const p0=at(i-1),p1=at(i),p2=at(i+1),p3=at(i+2),step=Math.max(0.1,Math.min(0.4,0.7*ISO_RY*Math.min(p1[0],p2[0]))),k=Math.max(2,Math.ceil(Math.abs(p2[1]-p1[1])/step));
    for(let j=0;j<k;j++){
     const t=j/k,t2=t*t,t3=t2*t,c=(a:number,b:number,d:number,e:number)=>0.5*(2*b+(-a+d)*t+(2*a-5*b+4*d-e)*t2+(-a+3*b-3*d+e)*t3);
     out.push([Math.max(0,c(p0[0],p1[0],p2[0],p3[0])),c(p0[1],p1[1],p2[1],p3[1])]);
@@ -317,14 +362,15 @@ export function primitives(kit:Kit){
   return out;
  }
  /** P4's dense outline: the envelope of the projected circles of the smooth profile, symmetric about the axis,
-  *  sampled on scanlines that crowd toward the top and bottom. */
- function latheDense(c:V3,profile:[number,number][]):Pt[]{
+  *  sampled on 33 scanlines that crowd toward the top and bottom: the closed loop, its right half (top to foot) and
+  *  the axis. */
+ function latheDense(c:V3,profile:[number,number][]):{loop:Pt[];right:Pt[];ax:number}{
   const base=P(c),rings=latheProfile(profile).map(([r,h])=>({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r})).filter(e=>e.ry>0);
   let y0=Infinity,y1=-Infinity,maxRy=0;for(const e of rings){y0=Math.min(y0,e.cy-e.ry);y1=Math.max(y1,e.cy+e.ry);maxRy=Math.max(maxRy,e.ry);}
   for(const [r,h] of [profile[0],profile[profile.length-1]])if(r===0){y0=Math.min(y0,base[1]-h);y1=Math.max(y1,base[1]-h);}
   /* rings in screen order, so each scanline reads only the window of rings that can reach it */
   rings.sort((a,b)=>a.cy-b.cy);
-  const N=120,right:Pt[]=[];let lo=0;
+  const N=32,right:Pt[]=[];let lo=0;
   for(let i=0;i<=N;i++){
    const y=y0+(y1-y0)*(1-Math.cos(Math.PI*i/N))/2;let hw=0;
    while(lo<rings.length&&rings[lo].cy<y-maxRy)lo++;
@@ -334,28 +380,92 @@ export function primitives(kit:Kit){
   const left=right.slice().reverse().map(([x,y]):Pt=>[2*base[0]-x,y]);
   const ring=[...right,...left].filter((p,i,a)=>i===0||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>1e-9);
   if(Math.hypot(ring[0][0]-ring[ring.length-1][0],ring[0][1]-ring[ring.length-1][1])<1e-9)ring.pop();
-  return ring;
+  return {loop:ring,right,ax:base[0]};
+ }
+ /** P4's outline at a tolerance: the right half fitted from the top of the axis to its foot (where the outline
+  *  crosses the axis smoothly, its tangent there is level) and mirrored across the axis for the left half. */
+ function latheSegs(d:{right:Pt[];ax:number},tol:number):PathSeg[]{
+  const r=d.right,n=r.length,level=(a:Pt,b:Pt)=>Math.abs(b[1]-a[1])<=Math.tan(12.5*Math.PI/180)*Math.abs(b[0]-a[0]);
+  const half=fitPath(r,false,tol,25,[level(r[0],r[1])?[1,0]:undefined,level(r[n-1],r[n-2])?[1,0]:undefined]);
+  const m=(p:Pt):Pt=>[2*d.ax-p[0],p[1]],back:PathSeg[]=[];
+  /* walk the right half backwards, mirrored: each segment ends where the one before it started */
+  for(let k=half.length-1;k>=1;k--){
+   const g=half[k],start=(k===1?half[0][1]:segEndPt(half[k-1])) as Pt;
+   if(g[0]==='L')back.push(['L',m(start)]);
+   else if(g[0]==='C')back.push(['C',m(g[2]),m(g[1]),m(start)]);
+  }
+  return [...half,...back,['Z']];
  }
  /** P4. A body of revolution about the vertical through `at`, from [radius, height] points (heights rising), drawn as
   *  its fitted outline in one tone; the top, when it has a radius, gets a cap. */
  function lathe(c:V3,profile:[number,number][],body:string,cap:string,tol:number,dense=latheDense(c,profile)):Shape[]{
-  const out=[kit.path(fitPath(dense,true,tol),body,'stroke',1.7)],[rl,hl]=profile[profile.length-1];
+  const out=[kit.path(tol>0?latheSegs(dense,tol):fitPath(dense.loop,true,0),body,'stroke',1.7)],[rl,hl]=profile[profile.length-1];
   if(rl>0){const e=axisEllipse([c[0],c[1],c[2]+hl],'w',rl);out.push(kit.path(fullEllipse(e),cap,'stroke',1.7));}
   return out;
  }
 
  /* ---------- P6 ---------- */
- /** P6. An outlined rod along world points, of fixed screen width: an outline line `gauge` wide, and the body line
-  *  gauge - 2 wide over it (a 1-unit outline each side). */
- function tube(path:V3[],gauge:number,fill:string):Shape[]{
-  const s=path.map(P);
-  return [kit.line(s,'stroke',gauge),kit.line(s.map(p=>[p[0],p[1]] as Pt),fill,gauge-2)];
+ /** P6's outline: a band `width` across (in this drawing's units) along the projected path, mitred at its bends
+  *  (bevelled past 120 degrees) and rounded at both ends with Bézier half-circles. A width of 0 gives the centreline
+  *  alone, which measures the band's extent for the compiler's layout probe. */
+ function tubeSegs(path:V3[],width:number):PathSeg[]{
+  const s:Pt[]=[];for(const q of path){const p=P(q);if(!s.length||Math.hypot(p[0]-s[s.length-1][0],p[1]-s[s.length-1][1])>1e-9)s.push(p);}
+  const h=width/2;
+  if(!(h>0))return [['M',s[0]],...s.slice(1).map(p=>['L',p] as PathSeg)];
+  if(s.length===1){const c=s[0],pt=(x:number,y:number):Pt=>[c[0]+h*x,c[1]+h*y],q:[number,number][]=[[1,0],[0,1],[-1,0],[0,-1]],segs:PathSeg[]=[['M',pt(1,0)]];
+   for(let i=0;i<4;i++){const [x0,y0]=q[i],[x1,y1]=q[(i+1)%4];segs.push(['C',pt(x0+KAPPA*x1,y0+KAPPA*y1),pt(x1+KAPPA*x0,y1+KAPPA*y0),pt(x1,y1)]);}
+   return [...segs,['Z']];}
+  const n=s.length,d:V2[]=[];for(let i=0;i<n-1;i++)d.push(unit2(sub2(s[i+1] as V2,s[i] as V2)));
+  const perp=(v:V2):V2=>[-v[1],v[0]],left:Pt[]=[],right:Pt[]=[],off=(p:Pt,v:V2,k:number):Pt=>[p[0]+v[0]*k,p[1]+v[1]*k];
+  for(let i=0;i<n;i++){
+   if(i===0||i===n-1){const nv=perp(d[i===0?0:n-2]);left.push(off(s[i],nv,h));right.push(off(s[i],nv,-h));continue;}
+   const a=perp(d[i-1]),b=perp(d[i]),m=unit2(add2(a,b)),k=dot2(m,b);
+   if(k<0.5){left.push(off(s[i],a,h),off(s[i],b,h));right.push(off(s[i],a,-h),off(s[i],b,-h));}
+   else{left.push(off(s[i],m,h/k));right.push(off(s[i],m,-h/k));}
+  }
+  /* a half circle from p, around c, to q, bulging along v */
+  const cap=(c:Pt,v:V2,p:Pt,q:Pt):PathSeg[]=>{const tip=off(c,v,h),u:V2=unit2(sub2(p as V2,c as V2));
+   return [['C',off(p,v,KAPPA*h),off(tip,u,KAPPA*h),tip],['C',off(tip,u,-KAPPA*h),off(q,v,KAPPA*h),q]];};
+  const end=d[n-2],start=mul2(d[0],-1);
+  return [['M',left[0]],...left.slice(1).map(p=>['L',p] as PathSeg),...cap(s[n-1],end,left[left.length-1],right[right.length-1]),
+   ...right.slice(0,-1).reverse().map(p=>['L',p] as PathSeg),...cap(s[0],start,right[0],left[0]),['Z']];
  }
+ /** P6. An outlined rod along world points, of fixed screen width: tubeSegs' band, filled and outlined at 1.7 like
+  *  every face. */
+ function tube(path:V3[],width:number,fill:string):Shape{return kit.path(tubeSegs(path,width),fill,'stroke',1.7);}
 
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,tube,fullEllipse};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,tube,tubeSegs,fullEllipse};
 }
 export type Primitives=ReturnType<typeof primitives>;
+/** A union member's geometry, as spec.ts writes it. */
+export type UnionMemberGeom={p:'box';at:V3;size:V3}|{p:'cyl';from:V3;to:V3;r:number}|{p:'convex';at:V3;radii:V3};
+/** One piece of an outline: a line, or the arc of E(t) = c + M cos t + N sin t from t0 to t1. */
+export type PieceE={k:'E';c:Pt;M:Pt;N:Pt;t0:number;t1:number};
+export type Piece={k:'L';a:Pt;b:Pt}|PieceE;
+/** A convex region on the screen: its outline as pieces, in hull()'s turning order, and an exact test for points
+ *  strictly inside it. */
+export type Region={pieces:Piece[];inside:(p:Pt)=>boolean};
+export function piecePoint(g:Piece,u:number):Pt{
+ if(g.k==='L')return [g.a[0]+(g.b[0]-g.a[0])*u,g.a[1]+(g.b[1]-g.a[1])*u];
+ const t=g.t0+(g.t1-g.t0)*u,c=Math.cos(t),s=Math.sin(t);return [g.c[0]+g.M[0]*c+g.N[0]*s,g.c[1]+g.M[1]*c+g.N[1]*s];
+}
+const reversePiece=(g:Piece):Piece=>g.k==='L'?{k:'L',a:g.b,b:g.a}:{...g,t0:g.t1,t1:g.t0};
+function pieceArea(pieces:Piece[]){const p:Pt[]=[];for(const g of pieces)for(let i=0;i<8;i++)p.push(piecePoint(g,i/8));let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;}
+const segEndPt=(g:PathSeg):Pt|undefined=>g[0]==='Z'?undefined:g[0]==='A'?g[6]:g[g.length-1] as Pt;
+/** The path segments that draw a piece from u0 to u1 (u0 > u1 runs backwards): a line, or cubic Béziers of at most a
+ *  quarter turn each, k = 4/3 tan(δ/4) (within 3e-4 of the radius). */
+function pieceSegs(g:Piece,u0:number,u1:number):PathSeg[]{
+ if(g.k==='L')return [['L',piecePoint(g,u1)]];
+ const a=g.t0+(g.t1-g.t0)*u0,b=g.t0+(g.t1-g.t0)*u1,n=Math.max(1,Math.ceil(Math.abs(b-a)/(Math.PI/2)-1e-9)),out:PathSeg[]=[];
+ const E=(t:number):Pt=>[g.c[0]+g.M[0]*Math.cos(t)+g.N[0]*Math.sin(t),g.c[1]+g.M[1]*Math.cos(t)+g.N[1]*Math.sin(t)];
+ const D=(t:number):Pt=>[-g.M[0]*Math.sin(t)+g.N[0]*Math.cos(t),-g.M[1]*Math.sin(t)+g.N[1]*Math.cos(t)];
+ for(let i=0;i<n;i++){
+  const t0=a+(b-a)*i/n,t1=a+(b-a)*(i+1)/n,k=4/3*Math.tan((t1-t0)/4),p0=E(t0),p3=E(t1),d0=D(t0),d1=D(t1);
+  out.push(['C',[p0[0]+d0[0]*k,p0[1]+d0[1]*k],[p3[0]-d1[0]*k,p3[1]-d1[1]*k],p3]);
+ }
+ return out;
+}
 
 /* ---------- 2-D geometry: hulls, unions, curve fitting ---------- */
 /** Convex hull, counter-clockwise in screen coordinates (y down). */
@@ -367,57 +477,82 @@ export function hull(pts:Pt[]):Pt[]{
  for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q);}
  return lo.slice(0,-1).concat(up.slice(0,-1));
 }
-/** The outer boundary of a union of convex polygons (each as hull() returns it): every edge is cut where it enters or
- *  leaves another polygon, the parts inside any other polygon are dropped, and the rest are chained into loops; the
- *  largest loop is the outline. */
-export function unionOutline(polys:Pt[][]):Pt[]{
- const pieces:[Pt,Pt][]=[];
- const boxes=polys.map(q=>{const b=[Infinity,Infinity,-Infinity,-Infinity];for(const p of q){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1]);}return b;});
- polys.forEach((poly,i)=>{
-  for(let k=0;k<poly.length;k++){
-   const a=poly[k],b=poly[(k+1)%poly.length],d:Pt=[b[0]-a[0],b[1]-a[1]];
-   const inside:[number,number][]=[];
-   polys.forEach((q,j)=>{
-    /* an edge that cannot reach q's bounds is wholly outside it */
-    const qb=boxes[j];
-    if(j===i||Math.max(a[0],b[0])<qb[0]||Math.min(a[0],b[0])>qb[2]||Math.max(a[1],b[1])<qb[1]||Math.min(a[1],b[1])>qb[3])return;
-    /* Cyrus–Beck: the part of the line a + t·d inside the convex polygon q */
-    let t0=-Infinity,t1=Infinity;
-    for(let m=0;m<q.length;m++){
-     const p0=q[m],p1=q[(m+1)%q.length],e:Pt=[p1[0]-p0[0],p1[1]-p0[1]];
-     const num=e[0]*(a[1]-p0[1])-e[1]*(a[0]-p0[0]),den=-(e[0]*d[1]-e[1]*d[0]);
-     /* inside q (counter-clockwise, y down) means cross(e, x - p0) >= 0 */
-     if(Math.abs(den)<1e-15){if(num<0){t0=Infinity;break;}continue;}
-     /* inside while num - t·den >= 0 */
-     const t=num/den;
-     if(den>0)t1=Math.min(t1,t);else t0=Math.max(t0,t);
-    }
-    const lo=Math.max(0,t0),hi=Math.min(1,t1);
-    if(hi-lo>1e-12)inside.push([lo,hi]);
-   });
-   inside.sort((x,y)=>x[0]-y[0]);
-   let t=0;const keep:[number,number][]=[];
-   for(const [lo,hi] of inside){if(lo>t)keep.push([t,lo]);t=Math.max(t,hi);}
-   if(t<1)keep.push([t,1]);
-   for(const [s,e] of keep)if(e-s>1e-12)pieces.push([[a[0]+d[0]*s,a[1]+d[1]*s],[a[0]+d[0]*e,a[1]+d[1]*e]]);
+/** Strictly inside a convex polygon in hull()'s turning order. */
+export function polygonInside(poly:Pt[]):(p:Pt)=>boolean{
+ return p=>{for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])<=1e-12)return false;}return true;};
+}
+/** Strictly inside an ellipse given by its centre and semi-axis vectors. */
+export function ellipseInside(e:{c:Pt;major:Pt;minor:Pt}):(p:Pt)=>boolean{
+ const m2=e.major[0]*e.major[0]+e.major[1]*e.major[1],n2=e.minor[0]*e.minor[0]+e.minor[1]*e.minor[1];
+ return p=>{const x=p[0]-e.c[0],y=p[1]-e.c[1],a=(x*e.major[0]+y*e.major[1])/m2,b=(x*e.minor[0]+y*e.minor[1])/n2;return a*a+b*b<1-1e-12;};
+}
+/** The outer boundary of a union of convex regions, exactly: each member's outline is kept where no other member
+ *  covers it. Every piece is sampled (lines every unit or so, arcs every 15 degrees), and where the cover changes
+ *  between two samples the crossing is found by halving the parameter step 16 times (to 1e-4 of a unit at these sizes). The kept runs are chained, each to the run
+ *  that starts nearest its end (both crossings of one intersection agree to 1e-4), and the largest loop is drawn:
+ *  its lines as lines and its arcs as Béziers. `dense`, made when read, is points on the outline itself. */
+export function unionOutline(regions:Region[]):{segs:PathSeg[];dense:Pt[]}{
+ type Run={i:number;from:number;to:number;pts:Pt[];closed:boolean};
+ const runs:Run[]=[];
+ regions.forEach((r,i)=>{
+  const others=regions.filter((_,j)=>j!==i),covered=(p:Pt)=>{for(const o of others)if(o.inside(p))return true;return false;};
+  /* samples as parameters s = piece index + fraction, in order round the loop */
+  const P=r.pieces,S:number[]=[];
+  P.forEach((g,k)=>{const n=g.k==='L'?Math.max(1,Math.ceil(Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1]))):Math.max(2,Math.ceil(Math.abs(g.t1-g.t0)/(Math.PI/12)));for(let j=0;j<n;j++)S.push(k+j/n);});
+  const at=(s:number):Pt=>{const k=Math.floor(s);return piecePoint(P[((k%P.length)+P.length)%P.length],s-k);};
+  const n=S.length,pts=S.map(at),out=pts.map(p=>!covered(p));
+  if(out.every(Boolean)){runs.push({i,from:0,to:P.length,pts,closed:true});return;}
+  if(!out.some(Boolean))return;
+  /* the crossing between a kept sample (parameter a) and a covered one (b), on the outline itself */
+  const cross=(a:number,b:number):number=>{let lo=a,hi=b;for(let k=0;k<16;k++){const m=(lo+hi)/2;if(covered(at(m)))hi=m;else lo=m;}return (lo+hi)/2;};
+  const next=(k:number)=>k+1<n?S[k+1]:P.length,prev=(k:number)=>k>0?S[k-1]:S[n-1]-P.length;
+  let k0=0;while(out[k0]||!out[(k0+1)%n])k0++;
+  let cur:Run|null=null;
+  for(let q=1;q<=n;q++){
+   const k=(k0+q)%n,kp=(k-1+n)%n,kn=(k+1)%n;
+   if(!out[k])continue;
+   if(!out[kp]){const from=cross(S[k],prev(k));cur={i,from,to:from,pts:[at(from)],closed:false};}
+   cur!.pts.push(pts[k]);
+   if(!out[kn]){const to=cross(S[k],next(k));cur!.to=to;cur!.pts.push(at(to));runs.push(cur!);cur=null;}
   }
  });
- /* chain: each piece's end is the next piece's start */
- const used=new Array(pieces.length).fill(false),loops:Pt[][]=[];
- const near=(p:Pt,q:Pt)=>Math.hypot(p[0]-q[0],p[1]-q[1])<1e-7;
- for(let s=0;s<pieces.length;s++){
-  if(used[s])continue;
-  const loop:Pt[]=[pieces[s][0]];let cur=s;used[s]=true;
-  for(;;){
-   const end=pieces[cur][1];let next=-1;
-   for(let k=0;k<pieces.length;k++)if(!used[k]&&near(pieces[k][0],end)){next=k;break;}
-   if(next<0)break;
-   loop.push(pieces[next][0]);used[next]=true;cur=next;
+ const used=runs.map(()=>false),loops:Run[][]=[],dist=(p:Pt,q:Pt)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+ runs.forEach((r,s)=>{
+  if(used[s])return;used[s]=true;
+  const loop=[r];
+  if(!r.closed)for(;;){
+   const end=loop[loop.length-1].pts[loop[loop.length-1].pts.length-1];let best=-1,bd=dist(loop[0].pts[0],end);
+   runs.forEach((q,k)=>{if(!used[k]&&!q.closed){const d=dist(q.pts[0],end);if(d<bd){bd=d;best=k;}}});
+   if(best<0)break;
+   used[best]=true;loop.push(runs[best]);
   }
   loops.push(loop);
+ });
+ const area=(l:Run[])=>{const p=l.flatMap(r=>r.pts);let a=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}return a/2;};
+ const best=loops.reduce((b,l)=>Math.abs(area(l))>Math.abs(area(b))?l:b,loops[0]);
+ /* draw each run from its start to its end parameter, piece by piece */
+ const segs:PathSeg[]=[['M',best[0].pts[0]]];
+ for(const r of best){
+  const P=regions[r.i].pieces,from=r.from,to=r.to<=r.from&&!r.closed?r.to+P.length:r.to;
+  for(let s=from;s<to-1e-12;){
+   const k=Math.floor(s+1e-12),e=Math.min(to,k+1),g=P[((k%P.length)+P.length)%P.length];
+   segs.push(...pieceSegs(g,s-k,e-k));s=e;
+  }
  }
- const area=(l:Pt[])=>{let a=0;for(let i=0;i<l.length;i++){const q=l[(i+1)%l.length];a+=l[i][0]*q[1]-q[0]*l[i][1];}return a/2;};
- return loops.reduce((best,l)=>Math.abs(area(l))>Math.abs(area(best))?l:best,loops[0]);
+ segs.push(['Z']);
+ /* points on the outline itself, every half unit along a line and every 2 degrees along an arc: made only when read
+    (check-shapes measures the drawn outline against them) */
+ const fine=():Pt[]=>best.flatMap(r=>{
+  const P=regions[r.i].pieces,to=r.to<=r.from&&!r.closed?r.to+P.length:r.to,out:Pt[]=[];
+  for(let s=r.from;s<to-1e-12;){
+   const k=Math.floor(s+1e-12),e=Math.min(to,k+1),g=P[((k%P.length)+P.length)%P.length];
+   const n=Math.max(1,Math.ceil(g.k==='L'?Math.hypot(g.b[0]-g.a[0],g.b[1]-g.a[1])*(e-s)*2:Math.abs(g.t1-g.t0)*(e-s)/(Math.PI/90)));
+   for(let j=0;j<n;j++)out.push(piecePoint(g,s-k+(e-s)*j/n));
+   s=e;
+  }
+  return out;
+ });
+ return {segs,get dense(){return fine();}};
 }
 
 /** Cubic Béziers (and lines, where a run is straight) through a dense point sequence, to within `tol`: corners
@@ -425,7 +560,7 @@ export function unionOutline(polys:Pt[][]):Pt[]{
  *  Schneider's method (Graphics Gems, 1990): least squares for the control points, Newton reparameterisation, and a
  *  split at the worst point when it is still off. Returns M, the segments and, when closed, Z. A tolerance of 0 gives
  *  the polyline itself, thinned, which measures the same extent (the compiler's layout probe). */
-export function fitPath(input:Pt[],closed:boolean,tol:number,cornerDeg=25):PathSeg[]{
+export function fitPath(input:Pt[],closed:boolean,tol:number,cornerDeg=25,ends:[V2|undefined,V2|undefined]=[undefined,undefined]):PathSeg[]{
  if(!(tol>0)){
   /* the probe's polyline, thinned to points half a unit apart: its extent is within 0.01 of the curve's */
   const kept:Pt[]=[input[0]];for(const p of input)if(Math.hypot(p[0]-kept[kept.length-1][0],p[1]-kept[kept.length-1][1])>=0.5)kept.push(p);
@@ -458,8 +593,9 @@ export function fitPath(input:Pt[],closed:boolean,tol:number,cornerDeg=25):PathS
   const chord=sub2(run[run.length-1],run[0]),cl=len2(chord);
   const straight=cl>tol&&run.every(p=>Math.abs(cross2(chord,sub2(p,run[0])))/cl<=tol/4);
   if(straight){out.push(['L',run[run.length-1]]);return;}
-  const t1=smooth.has(a)?tangentAt(a):unit2(sub2(run[Math.min(2,run.length-1)],run[0]));
-  const t2=smooth.has(b)?mul2(tangentAt(b),-1):unit2(sub2(run[Math.max(run.length-3,0)],run[run.length-1]));
+  /* an open path's ends may come with their tangents (pointing into the path) */
+  const t1=!closed&&k===0&&ends[0]?ends[0]:smooth.has(a)?tangentAt(a):unit2(sub2(run[Math.min(2,run.length-1)],run[0]));
+  const t2=!closed&&k===runs.length-1&&ends[1]?ends[1]:smooth.has(b)?mul2(tangentAt(b),-1):unit2(sub2(run[Math.max(run.length-3,0)],run[run.length-1]));
   const curves:[V2,V2,V2,V2][]=[];fitCubic(run as V2[],0,run.length-1,t1,t2,tol,curves);
   for(const c of curves)out.push(['C',c[1] as Pt,c[2] as Pt,c[3] as Pt]);
  });

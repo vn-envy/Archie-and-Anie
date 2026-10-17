@@ -13,8 +13,11 @@ import {ART_STATES,type CsId,type IconArt,type ShapeSpec} from '../lib/shapes/ty
  *  assets/shapes/*.json (current shapes, named by file) and assets/shapes/retired/*.json (shipped specs that were
  *  replaced: still drawable by id, hidden from the picker). For each spec it:
  *  - parses it with parseShapeSpec and requires the result to deep-equal the file;
- *  - requires validateShape to return [] (gates G0–G5 and G7);
- *  - names it csIdOf(canonicalJson(spec), nodeSha256).
+ *  - names it csIdOf(canonicalJson(spec), nodeSha256);
+ *  - requires validateShape to return [] (gates G0–G5 and G7) when the id is new. An id the previous registry already
+ *    holds was gated when it was added, can never change, and keeps its bytes through shapes-golden.json, so a later
+ *    change to the gates can never make the registry unbuildable (check-shapes still gates every registry spec, so a
+ *    gate change that would refuse a shipped id is caught where it is made, and belongs to a new kit major).
  *  It writes lib/shapes/registry-data.json ({names, specs, retired}: names for current files only, every spec ever
  *  shipped, the retired ids) and scripts/fixtures/shapes-golden.json (the sha256 of each id's 6 states × clean and
  *  animated). The registry is append-only: the script refuses to drop or alter an id the previous registry-data.json
@@ -33,14 +36,17 @@ export const goldenText=(g:Golden)=>JSON.stringify({$comment:g.$comment,ids:sort
 export const GOLDEN_COMMENT='sha256 of every kit-shape registry id × art state × clean/animated (scripts/build-shapes.ts). An id here keeps these bytes for good: changing a shape adds a new id (assets/shapes/retired/README.md).';
 /** The sha256 of each state and variant of compiled art. */
 export function artDigest(art:IconArt){return Object.fromEntries(ART_STATES.map(s=>[s,{clean:sha(art[s].clean),animated:sha(art[s].animated)}]));}
-/** Reads one spec file: parsed, gated and named. */
-export function readSpec(file:string):{id:CsId;spec:ShapeSpec}{
+/** Reads one spec file: parsed, named, and gated unless `shipped` already holds its id. */
+export function readSpec(file:string,shipped:Readonly<Record<string,unknown>>={}):{id:CsId;spec:ShapeSpec}{
  const raw=JSON.parse(readFileSync(file,'utf8')) as unknown;
  const spec=parseShapeSpec(raw);
  assert.deepStrictEqual(spec,raw,`${file}: the parsed spec deep-equals the file`);
- const issues=validateShape(spec);
- assert.deepEqual(issues,[],`${file} fails its gates:\n${issues.map(i=>`  ${i.gate}${i.state?` ${i.state}`:''}${i.part?` ${i.part}`:''}: ${i.message}`).join('\n')}`);
- return {id:csIdOf(canonicalJson(raw),sha),spec:raw as ShapeSpec};
+ const id=csIdOf(canonicalJson(raw),sha);
+ if(!Object.hasOwn(shipped,id)){
+  const issues=validateShape(spec);
+  assert.deepEqual(issues,[],`${file} fails its gates:\n${issues.map(i=>`  ${i.gate}${i.state?` ${i.state}`:''}${i.part?` ${i.part}`:''}: ${i.message}`).join('\n')}`);
+ }
+ return {id,spec:raw as ShapeSpec};
 }
 /** The registry and golden as they should be, given the specs on disk and the committed files (the append-only rule). */
 export function buildRegistry(root='.'):{registry:Registry;golden:Golden;text:string;goldenText:string}{
@@ -48,13 +54,13 @@ export function buildRegistry(root='.'):{registry:Registry;golden:Golden;text:st
  const prevGolden:Golden=existsSync(join(root,GOLDEN_FILE))?JSON.parse(readFileSync(join(root,GOLDEN_FILE),'utf8')) as Golden:{$comment:GOLDEN_COMMENT,ids:{}};
  const registry:Registry={names:{},specs:{},retired:[]};
  for(const f of jsonFiles(join(root,SHAPES_DIR))){
-  const {id,spec}=readSpec(join(root,SHAPES_DIR,f)),name=f.slice(0,-5);
+  const {id,spec}=readSpec(join(root,SHAPES_DIR,f),prev.specs),name=f.slice(0,-5);
   assert.ok(/^[a-z][a-z0-9_]*$/.test(name),`${f}: a shape file is named in lower case, with _ between words`);
   assert.ok(!Object.hasOwn(registry.specs,id),`${f} is the same spec as another current shape`);
   registry.names[name]=id;registry.specs[id]=spec;
  }
  for(const f of jsonFiles(join(root,RETIRED_DIR))){
-  const {id,spec}=readSpec(join(root,RETIRED_DIR,f));
+  const {id,spec}=readSpec(join(root,RETIRED_DIR,f),prev.specs);
   assert.ok(Object.hasOwn(prev.specs,id),`${RETIRED_DIR}/${f} was never shipped: only a spec the registry already holds can be retired`);
   assert.ok(!Object.values(registry.names).includes(id),`${RETIRED_DIR}/${f} is also a current shape`);
   if(!registry.retired.includes(id))registry.retired.push(id);

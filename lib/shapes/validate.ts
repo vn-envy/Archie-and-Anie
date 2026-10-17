@@ -6,21 +6,24 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *  scripts/build-shapes.ts and scripts/check-shapes.ts run them over the registry, and no request path calls this.
  *  [] means the spec passes. The constants are binding for P2.
  *  - G0 grammar: lib/shapes/spec.ts (strict schema, closed vocabularies, unique ids, motion part, marks on hosts,
- *    finite numbers, at most 12 parts).
+ *    finite numbers, sizes and radii above 0, at most 12 parts).
  *  - G1 budget: at most 4 solids (a union is 1 with up to 3 members, otherwise its member count), 3 marks, 1 glyph and
  *    1 motion. Only tubes and rings may be details; every body kind counts as a solid unless it is a mark.
  *  - G2 projection: every number is a multiple of 0.5; every coordinate (of every corner a part reaches) is within
- *    ±60; solid extents are at least 6 (a plate's thickness at least 2), mark extents at least 3; cylinders run along
- *    u, v or w; every emitted ellipse and arc is an iso ellipse (ry/rx = 0.5774 ± 0.002); no rotate( or skew.
+ *    ±60; solid extents are at least 6 (a plate's thickness at least 2); a mark's extents are at least 3 both ways
+ *    across it (its two largest; a flat mark has no third); cylinders run along u, v or w; every emitted ellipse and
+ *    arc is an iso ellipse (ry/rx = 0.5774 ± 0.002); no rotate( or skew.
  *  - G3 palette closure: per state, every fill, stroke and stop-color is a value of pal(family, state) or none; hot,
  *    go and gold appear only when `accents` declares them (for their own reasons, spec.ts), and a declared accent is
  *    used.
- *  - G4 strokes: every stroke-width is one of 0.7, 1, 1.2, 1.4, 1.6, 1.7, 2, 2.2, 2.4 and 3, printed exactly, plus a
- *    tube's own gauge and its gauge - 2; every stroked filled face is exactly 1.7.
+ *  - G4 strokes: every stroke-width is one of 0.7, 1, 1.2, 1.4, 1.6, 1.7, 2, 2.2, 2.4 and 3, printed exactly, on every
+ *    element; every stroked filled face is exactly 1.7; tube gauges are 4, 6 or 8 (spec.ts), and a tube is drawn as a
+ *    filled band outlined at 1.7, never as a stroke its gauge wide.
  *  - G5 frame: after layout the still is size (or 100) ± 0.5 across, the motion's extent is at most 122 (FRAME), and
  *    at most one shrink pass ran.
- *  - G7 contrast: every mark differs from the host face it sits on by at least 0.12 in WCAG 2.x relative luminance,
- *    in all 6 states. */
+ *  - G7 contrast: every mark differs from its `on` host's top-face tone (the token of the host's up-facing surface,
+ *    PartPlan.top) by at least 0.12 in WCAG 2.x relative luminance (sRGB linearised) of the resolved hex, in all 6
+ *    states. */
 
 export const STROKES=[0.7,1,1.2,1.4,1.6,1.7,2,2.2,2.4,3] as const;
 export const ISO_RATIO=0.5774,ISO_TOL=0.002;
@@ -88,13 +91,12 @@ function extents(plans:PartPlan[],issue:Issue){
    const thin=p.kind==='plate'?size.slice().sort((a,b)=>a-b).slice(1):size;
    if(thin.some(x=>x<LIMITS.solidExtent-1e-9))issue('G2',`a solid is at least ${LIMITS.solidExtent} across every way`,p.name);
   }
-  if(p.role==='mark'&&Math.max(...size)<LIMITS.markExtent-1e-9)issue('G2',`a mark is at least ${LIMITS.markExtent} across`,p.name);
+  if(p.role==='mark'&&size.slice().sort((a,b)=>b-a).slice(0,2).some(x=>x<LIMITS.markExtent-1e-9))issue('G2',`a mark is at least ${LIMITS.markExtent} across both ways`,p.name);
  }
 }
 /** G2 on the output: iso ellipses and no screen rotation; G4: strokes. */
 function output(s:KitShapeSpec,art:IconArt,issue:Issue){
  const allowed=new Set<string>(STROKES.map(String));
- for(const p of s.parts)if(p.p==='tube'){allowed.add(String(p.gauge));allowed.add(String(p.gauge-2));}
  for(const st of ART_STATES)for(const variant of ['clean','animated'] as const){
   const svg=art[st][variant];
   if(/rotate\(|skew/i.test(svg))issue('G2','the output turns or skews the drawing',undefined,st);
@@ -138,12 +140,12 @@ function contrast(s:KitShapeSpec,plans:PartPlan[],issue:Issue){
  const kit=createKit();
  for(const p of plans){
   if(p.role!=='mark')continue;
-  if(!p.host){issue('G7','a mark has no host face to read against',p.name);continue;}
+  if(!p.host){issue('G7','a mark has no host top face to read against',p.name);continue;}
   const mine=p.faces.body??p.faces.stroke??p.faces.cap??p.faces.top;
   if(!mine)continue;
   for(const st of ART_STATES){
    const pal=kit.pal(s.family,st),a=luminance(pal[mine]),b=luminance(pal[p.host.token]);
-   if(Math.abs(a-b)<CONTRAST)issue('G7',`${mine} on ${p.host.token} differs by ${Math.abs(a-b).toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
+   if(Math.abs(a-b)<CONTRAST)issue('G7',`${mine} against its host's top face (${p.host.token}) differs by ${Math.abs(a-b).toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
   }
  }
 }

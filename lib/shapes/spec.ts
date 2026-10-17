@@ -14,15 +14,18 @@ import {KIT_MAJORS,ShapeError,type KitMajor,type ShapeIssue,type ShapeSpec} from
  *                                        normal: uv is pushed up (+w), uw toward +v, vw toward +u
  *  - lathe    {at, profile:[r,h][]}      a body of revolution about the vertical line through `at`; heights rise
  *  - union    {of}                       2 to 4 boxes, cylinders or ellipsoids drawn as one silhouette (clouds, foliage)
- *  - tube     {path, gauge}              a rod along up to 8 points, 4, 6 or 8 units thick on screen
+ *  - tube     {path, gauge}              a rod along up to 8 points, a band 4, 6 or 8 units wide on screen
  *  - plate    {at, plane, profile, t}    a thin plate: a profile on a plane through `at`, `t` thick along its normal
  *  - convex   {at, radii}                an ellipsoid centred on `at`
  *  - ring     {at, axis, r}              a circle about an axis; on a cylinder of the same axis it is a band
- *  - glyph    {on, face, glyph, size?}   a closed-set mark drawn flat on a face of its host
+ *  - glyph    {on, face, glyph, size?}   a closed-set mark drawn flat on a face of its host (size: its width; absent,
+ *                                        0.6 of the face's smaller side)
+ *  Every size, radius, thickness and depth is above 0, so no drawing has two spellings.
  *  Profiles (`shape`) sit in the plane's own (x, y), x along the plane's first axis: rect {w,h} and stadium {w,h} and
  *  cross {w,t} are centred on the origin; arch {w,h} stands on its base, centred, with corners rounded at w/4; leaf
  *  {w,h} runs from its base at the origin to its tip at (0, h); poly {pts} is 3 to 12 points. Any profile may take
- *  `turn`, a rotation about its origin within its plane (a leaf leaning out from its stem).
+ *  `turn`, a rotation about its origin within its plane (a leaf leaning out from its stem). A cross's arms are thinner
+ *  than it is wide, and a poly encloses an area.
  *  Every part may carry `id`, `tone` (absent or `auto`: the compiler shades by surface direction, P1), `role` (solid,
  *  mark or detail; absent: solid for bodies, detail for tube and ring, mark for glyph) and `on`, the id of an earlier
  *  part it sits on or hangs from. A mark must name `on`. The motion moves its part and every part whose `on` chain
@@ -55,7 +58,10 @@ export const GAUGES=[4,6,8] as const;
 export const MAX_PARTS=12;
 
 const num=z.number().finite();
+/** A size, radius, thickness or depth: above 0 (a negative size would be a second spelling of the same drawing). */
+const pos=num.positive();
 const v3=z.tuple([num,num,num]);
+const size3=z.tuple([pos,pos,pos]);
 const v2=z.tuple([num,num]);
 const partId=z.string().regex(/^[a-z][a-z0-9_]{0,23}$/,'a part id is a lower-case word of up to 24 letters, digits or _');
 const tone=z.enum(['auto',...TONES]);
@@ -63,31 +69,31 @@ const plane=z.enum(PLANES);
 /** `turn` (degrees, a multiple of 5, counter-clockwise in the plane's own x and y) turns a profile about its origin. */
 const turn=num.min(-180).max(180).refine(n=>Number.isInteger(n/5),'a turn is a multiple of 5 degrees').optional();
 const profile=z.discriminatedUnion('shape',[
- z.object({shape:z.literal('rect'),w:num,h:num,turn}).strict(),
- z.object({shape:z.literal('stadium'),w:num,h:num,turn}).strict(),
- z.object({shape:z.literal('arch'),w:num,h:num,turn}).strict(),
- z.object({shape:z.literal('cross'),w:num,t:num,turn}).strict(),
- z.object({shape:z.literal('leaf'),w:num,h:num,turn}).strict(),
+ z.object({shape:z.literal('rect'),w:pos,h:pos,turn}).strict(),
+ z.object({shape:z.literal('stadium'),w:pos,h:pos,turn}).strict(),
+ z.object({shape:z.literal('arch'),w:pos,h:pos,turn}).strict(),
+ z.object({shape:z.literal('cross'),w:pos,t:pos,turn}).strict(),
+ z.object({shape:z.literal('leaf'),w:pos,h:pos,turn}).strict(),
  z.object({shape:z.literal('poly'),pts:z.array(v2).min(3).max(12),turn}).strict(),
 ]);
 export type Profile=z.infer<typeof profile>;
 const common={id:partId.optional(),tone:tone.optional(),role:z.enum(ROLES).optional(),on:partId.optional()};
-const boxBody={p:z.literal('box'),at:v3,size:v3};
-const cylBody={p:z.literal('cyl'),from:v3,to:v3,r:num};
-const convexBody={p:z.literal('convex'),at:v3,radii:v3};
+const boxBody={p:z.literal('box'),at:v3,size:size3};
+const cylBody={p:z.literal('cyl'),from:v3,to:v3,r:pos};
+const convexBody={p:z.literal('convex'),at:v3,radii:size3};
 /** A union member: the body only. It takes the union's tone and is never named. */
 const member=z.discriminatedUnion('p',[z.object(boxBody).strict(),z.object(cylBody).strict(),z.object(convexBody).strict()]);
 const part=z.discriminatedUnion('p',[
  z.object({...boxBody,...common}).strict(),
  z.object({...cylBody,...common}).strict(),
- z.object({p:z.literal('extrude'),at:v3,plane,profile,depth:num,...common}).strict(),
+ z.object({p:z.literal('extrude'),at:v3,plane,profile,depth:pos,...common}).strict(),
  z.object({p:z.literal('lathe'),at:v3,profile:z.array(v2).min(2).max(12),...common}).strict(),
  z.object({p:z.literal('union'),of:z.array(member).min(2).max(4),...common}).strict(),
  z.object({p:z.literal('tube'),path:z.array(v3).min(2).max(8),gauge:z.union([z.literal(4),z.literal(6),z.literal(8)]),...common}).strict(),
- z.object({p:z.literal('plate'),at:v3,plane,profile,t:num,...common}).strict(),
+ z.object({p:z.literal('plate'),at:v3,plane,profile,t:pos,...common}).strict(),
  z.object({...convexBody,...common}).strict(),
- z.object({p:z.literal('ring'),at:v3,axis:z.enum(AXES),r:num,...common}).strict(),
- z.object({p:z.literal('glyph'),on:partId,face:z.enum(FACES),glyph:z.enum(GLYPHS),size:num.optional(),
+ z.object({p:z.literal('ring'),at:v3,axis:z.enum(AXES),r:pos,...common}).strict(),
+ z.object({p:z.literal('glyph'),on:partId,face:z.enum(FACES),glyph:z.enum(GLYPHS),size:pos.optional(),
   id:common.id,tone:common.tone,role:common.role}).strict(),
 ]);
 export type SpecPart=z.infer<typeof part>;
@@ -131,19 +137,23 @@ function grammar(s:KitShapeSpec):ShapeIssue[]{
  const index=new Map<string,number>();
  s.parts.forEach((p,i)=>{
   const name=p.id??`#${i}`;
-  if(p.id!==undefined){if(index.has(p.id))issue(`part id ${p.id} is used twice`,p.id);else index.set(p.id,i);}
   if(roleOf(p)==='mark'&&p.on===undefined)issue('a mark names the part it sits on (on)',name);
+  /* the host is looked up before this part's own id is registered, so a part can never sit on itself */
   if(p.on!==undefined){
    const h=index.get(p.on);
    if(h===undefined)issue(p.on===p.id?'a part cannot sit on itself':`on names ${p.on}, which is not an earlier part`,name);
    else if(p.p==='glyph'&&!facesOf(s.parts[h]).includes(p.face))issue(`${p.on} has no ${p.face} face for a glyph`,name);
   }
+  if(p.id!==undefined){if(index.has(p.id))issue(`part id ${p.id} is used twice`,p.id);else index.set(p.id,i);}
   if(p.p==='lathe'){
    if(p.profile.some(([r])=>r<0))issue('lathe radii are not negative',name);
+   if(!p.profile.some(([r])=>r>0))issue('a lathe has a radius above 0 somewhere',name);
    if(p.profile.some(([,h],k)=>k>0&&h<=p.profile[k-1][1]))issue('lathe heights rise from the first point to the last',name);
   }
   if(p.p==='tube'&&p.path.some((q,k)=>k>0&&q.every((x,j)=>x===p.path[k-1][j])))issue('a tube does not repeat a point',name);
   if((p.p==='extrude'||p.p==='plate')&&p.profile.shape==='stadium'&&p.profile.w<p.profile.h)issue('a stadium is at least as wide as it is high',name);
+  if((p.p==='extrude'||p.p==='plate')&&p.profile.shape==='cross'&&p.profile.t>=p.profile.w)issue('a cross\'s arms are thinner than it is wide',name);
+  if((p.p==='extrude'||p.p==='plate')&&p.profile.shape==='poly'&&Math.abs(polyArea(p.profile.pts))<1e-9)issue('a poly profile encloses an area',name);
  });
  if(s.motion){
   const m=s.motion,at=index.get(m.part);
@@ -158,6 +168,7 @@ function grammar(s:KitShapeSpec):ShapeIssue[]{
  }
  return out;
 }
+const polyArea=(pts:readonly (readonly number[])[])=>{let a=0;for(let i=0;i<pts.length;i++){const q=pts[(i+1)%pts.length];a+=pts[i][0]*q[1]-q[0]*pts[i][1];}return a/2;};
 /** Indices of the motion part and every part whose `on` chain reaches it. */
 export function movingParts(s:Pick<KitShapeSpec,'parts'|'motion'>):Set<number>{
  const out=new Set<number>();if(!s.motion)return out;
