@@ -9,8 +9,8 @@ export const escapeHtml = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&am
  *  is only for files rendered with no site context. */
 export const DEFAULT_ORIGIN = 'https://archieanie.app';
 /** Which surface a visitor came from. A closed set, so the counter never stores free text. */
-export const REFS = ['shared-diagram', 'download', 'embed', 'remix'] as const;
-export type Ref = (typeof REFS)[number];
+export { REFS, type Ref } from './refs';
+import type { Ref } from './refs';
 /** The animated diagram a presentation plays. Exported so one render can serve a share's page, embed and image. */
 export const presentationSvg = (p: Project, routes?: Record<string, string>) => renderSvg(p.architecture, { dark: p.dark, componentPalette: p.componentPalette, nodePalettes: p.nodePalettes, positions: p.positions, routes, flowId: p.flowId, speed: 1, animated: true });
 /** The largest diagram a public copy may hold. The Worker draws a share once, when it is published; at these

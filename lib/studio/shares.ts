@@ -4,14 +4,17 @@ import { HttpError, bodyJson, sameOrigin, randomToken, hash } from '../security/
 import { walletFor, planFor } from '../commerce/ledger';
 import { accountForWallet } from '../commerce/accounts';
 import { tiers } from '../commerce/offer';
+import { explainFor, explainMode } from '../explain/flag';
+import { artIdsOf } from '../art/source';
+import { withArt } from '../art/worker';
 import { parseProject, type Project } from './project';
-import { publicProject, presentationSvg, renderPresentation, renderStill, shareProblem, routesFor } from './presentation';
-import { readmeSvg } from './readme-svg';
+import { publicProject, presentationSvg, shareProblem, routesFor } from './presentation';
+import { shareBody, type Artifact } from './share-page';
 /** A share is drawn once and served from R2 after that: shares/<id>/source.json holds the public project and the
  *  edge routes its browser computed, shares/<id>/r<RENDER_VERSION>/ the page, embed and README image. Bump the
  *  version when any of those renderers changes; older renders are then redrawn on their next view. */
 export const RENDER_VERSION = 1;
-export type Artifact = 'page' | 'embed' | 'readme';
+export type { Artifact };
 const FILES: Record<Artifact, string> = { page: 'page.html', embed: 'embed.html', readme: 'animated.svg' };
 const file = (id: string, kind: Artifact, version = RENDER_VERSION) => `shares/${id}/r${version}/${FILES[kind]}`;
 /** Publishing ceilings (OPS-6): per network per hour for everyone; per account per day once signed in; per network
@@ -33,14 +36,16 @@ async function scriptHash(html: string) {
 }
 type Drawn = { body: string; script: string };
 type Context = { id: string; origin: string; badge: boolean; routes?: Record<string, string> };
+// The bytes come from share-page.ts, which Node can run too (the matrix and the staging smoke compare against it).
 async function draw(p: Project, kind: Artifact, c: Context, svg?: string, still = false): Promise<Drawn> {
-    const url = `${c.origin}/s/${c.id}`, report = `${url}/report`;
-    if (kind === 'readme') return { body: readmeSvg(p, { badge: c.badge, routes: c.routes, svg: (p.speed || 1) === 1 ? svg : undefined }), script: '' };
-    if (still) return { body: renderStill(p, { url, origin: c.origin, id: c.id, badge: c.badge, report, embed: kind === 'embed' }), script: '' };
-    const html = kind === 'page'
-        ? renderPresentation(p, { url, preview: url + '/preview.png', origin: c.origin, ref: 'shared-diagram', remixId: c.id, badge: c.badge, routes: c.routes, report, svg })
-        : renderPresentation(p, { url, origin: c.origin, ref: 'embed', embed: true, badge: c.badge, routes: c.routes, report, svg });
-    return { body: html, script: await scriptHash(html) };
+    const body = shareBody(p, kind, c, svg, still);
+    return { body, script: kind === 'readme' || still ? '' : await scriptHash(body) };
+}
+/** D16: a version-2 project (kit shapes, a general subject) goes public only from a signed-in viewer the EXPLAIN
+ *  switch lets in (lib/explain/flag.ts). Anything that cannot tell, an unknown wallet included, reads as no. */
+async function mayPublishV2(db: D1Database, request: Request) {
+    try { return explainFor(await accountForWallet(db, (await walletFor(db, request)).id), setting); }
+    catch { return false; }
 }
 const store = (id: string, kind: Artifact, origin: string, d: Drawn, still = false) => env.BUCKET?.put(file(id, kind), d.body, { httpMetadata: { contentType: kind === 'readme' ? 'image/svg+xml; charset=utf-8' : 'text/html; charset=utf-8' }, customMetadata: { origin, script: d.script, still: still ? '1' : '' } }) ?? Promise.resolve(null);
 const keepSource = (id: string, project: Project, routes: Record<string, string>) => env.BUCKET?.put(`shares/${id}/source.json`, JSON.stringify({ project, routes }), { httpMetadata: { contentType: 'application/json' } }) ?? Promise.resolve(null);
@@ -57,6 +62,10 @@ export async function publishShare(request: Request) {
     const body = await bodyJson(request, 1400000);
     if (!body || typeof body !== 'object' || Array.isArray(body) || body.publish !== true || typeof body.project !== 'object' || typeof body.preview !== 'string')
         throw new HttpError(400, 'Confirm publication of this diagram.');
+    // With the switch off nobody may publish version 2, and the raw version says so: no D1 query, no parse, and
+    // today's answer to the same body.
+    if (explainMode(setting) === 'off' && (body.project as { version?: unknown } | null)?.version === 2)
+        throw new HttpError(400, 'This diagram is not a valid studio project.');
     let p: Project;
     try {
         p = publicProject(parseProject(JSON.stringify(body.project)));
@@ -64,6 +73,8 @@ export async function publishShare(request: Request) {
     catch {
         throw new HttpError(400, 'This diagram is not a valid studio project.');
     }
+    if ((p.version as number) === 2 && !await mayPublishV2(db, request))
+        throw new HttpError(400, 'This diagram is not a valid studio project.');
     if (!p.architecture.nodes.length)
         throw new HttpError(400, 'Add a component before sharing.');
     const problem = shareProblem(p);
@@ -122,7 +133,8 @@ export async function publishShare(request: Request) {
     const id = randomToken().slice(0, 32), token = randomToken(), now = Date.now();
     const origin = setting('SITE_ORIGIN') || new URL(request.url).origin, c: Context = { id, origin, badge: who.badge, routes };
     // Drawn here, once, from one diagram render: the page and the embed. The README image waits for its first request.
-    const svg = presentationSvg(p, routes), [page, embed] = await Promise.all([draw(p, 'page', c, svg), draw(p, 'embed', c, svg)]);
+    // The Worker bundles no art: the icons this diagram draws are loaded from static assets first.
+    const [page, embed] = await withArt(artIdsOf(p.architecture), env.ASSETS, () => { const svg = presentationSvg(p, routes); return Promise.all([draw(p, 'page', c, svg), draw(p, 'embed', c, svg)]); });
     const bytes = data.length + JSON.stringify(routes).length + JSON.stringify(p).length + page.body.length + embed.body.length;
     try {
         await Promise.all([env.BUCKET.put(`shares/${id}.png`, data, { httpMetadata: { contentType: 'image/png' } }), keepSource(id, p, routes), store(id, 'page', origin, page), store(id, 'embed', origin, embed)]);
@@ -169,7 +181,7 @@ export async function shareArtifact(id: string, kind: Artifact, origin: string):
     // page until scripts/backfill-share-routes.ts stores its routes; that script also clears the stored still.
     const still = !source.routes;
     if (still && kind === 'readme') return { body: '', script: '', cached: false, still };
-    const d = await draw(source.project, kind, { id, origin, badge: !!row.badge, routes: source.routes }, undefined, still);
+    const d = await withArt(artIdsOf(source.project.architecture), env.ASSETS, () => draw(source.project, kind, { id, origin, badge: !!row.badge, routes: source.routes }, undefined, still));
     await store(id, kind, origin, d, still).catch(() => console.warn('Share render could not be stored; it will be drawn again.'));
     // Taken down while this was drawn: what was just stored must not outlive the row.
     if (!await readShare(id)) { await removeFiles(id).catch(() => { }); return null; }
