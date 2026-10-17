@@ -1,16 +1,22 @@
 import {iconIds,type IconId} from './icon-catalog.ts';
+import type {IconRep} from './rep.ts';
+import type {CsId,ShapeSpec} from '../shapes/types.ts';
 /** The eight component roles and the four connection kinds. Exported as values because the
  *  schema, the validator and the verification layer must all enumerate exactly the same set. */
 export const KINDS=['client','service','database','queue','storage','external','pipeline','security'] as const;
 export const EDGE_KINDS=['request','event','dependency','storage','transfer'] as const;
 export type Kind = (typeof KINDS)[number];
-export type Node = {id:string;label:string;kind:Kind;icon?:IconId;description:string;evidence:string};
+/** `shape` draws the node with one of the diagram's kit shapes (it must be a key of Architecture.shapes); `rep` is
+ *  editor metadata about the icon choice (rep.ts). Both are version-2 project fields. */
+export type Node = {id:string;label:string;kind:Kind;icon?:IconId;description:string;evidence:string;shape?:CsId;rep?:IconRep};
 export type Edge = {id:string;source:string;target:string;label:string;kind:(typeof EDGE_KINDS)[number];evidence:string;inferred:boolean};
 export type Flow = {id:string;label:string;description:string;edgeIds:string[]};
 /** A region that houses components rather than being one. `parent` is '' at the top level;
  *  nesting is capped at two levels, so a boundary with a parent may not itself be a parent. */
 export type Boundary = {id:string;label:string;parent:string;nodeIds:string[];evidence:string};
-export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[]};
+/** `shapes` holds the registry specs the nodes draw with (lib/shapes/registry.ts); `subject:'general'` marks a
+ *  non-software diagram for honest rendering. Both are version-2 project fields; no existing diagram carries them. */
+export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[];shapes?:Record<CsId,ShapeSpec>;subject?:'general'};
 /** `rescueUsd` is the part of costUsd a rescue billed (generate-compact.ts), when one ran. */
 export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number;softenedEdges:number;rescueUsd?:number};
 /** A provider that could not answer: an outage, an overload, a refusal, an answer cut off. A second

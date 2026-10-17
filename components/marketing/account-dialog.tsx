@@ -9,7 +9,9 @@ import {CoffeeMenu} from './coffee-menu';
 
 export type Me={enabled:boolean;plans:boolean;checkout:boolean;signIn:{google?:boolean;github:boolean;email:boolean};siteKey:string;contact:string;signedIn:boolean;
  account?:{name:string;email:string|null;github:boolean;bonus:boolean}|null;plan:TierId;interval?:string|null;renews?:number|null;billing?:boolean;planStatus?:string|null;paymentIssue?:string|null;held?:boolean;
- entitlements:{edit:boolean;badge:boolean;credits:number};balance:number;expires:number|null;expiring?:number|null;launch:{remaining:number;credits:number}};
+ entitlements:{edit:boolean;badge:boolean;credits:number};balance:number;expires:number|null;expiring?:number|null;launch:{remaining:number;credits:number};
+ /** Present only for a signed-in viewer who may use the explain features (lib/explain/flag.ts); absent otherwise. */
+ explain?:true};
 type Turnstile={render:(el:HTMLElement,options:Record<string,unknown>)=>string;remove:(id:string)=>void};
 declare global{interface Window{turnstile?:Turnstile;}}
 const day=(ms:number)=>new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});

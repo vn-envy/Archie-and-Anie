@@ -1,0 +1,14 @@
+title The water cycle
+concept ocean "Ocean" icon=lake
+concept evap "Evaporation" icon=sun
+concept clouds "Condensation" icon=cloud
+concept rain "Precipitation" icon=rain
+concept runoff "Runoff and rivers" icon=river
+concept ground "Groundwater" icon=aquifer
+rel ocean -> evap transfer "heat lifts vapour"
+rel evap -> clouds transfer "vapour cools"
+rel clouds -> rain transfer "droplets fall"
+rel rain -> runoff transfer "water collects"
+rel runoff -> ocean transfer "flows to sea"
+rel rain -> ground transfer "soaks in"
+rel ground -> ocean transfer "seeps back"
