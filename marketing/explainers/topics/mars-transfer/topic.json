@@ -1,0 +1,67 @@
+{
+ "slug": "mars-transfer",
+ "topic": "How spacecraft reach Mars",
+ "kind": "daily",
+ "trend": {
+  "what": "A Mars-moon sample-return mission is set to launch on 19 October 2026 (20 October in Japan), with about a year's cruise to Mars orbit in August 2027. ESA and NASA both published launch stories in the week before the post date; the video explains the general mechanism (a minimum-energy transfer orbit and its launch window) and names no mission, agency or company.",
+  "where": [
+   "news: ESA, 'Mars moon lander set to launch on 19 October' (13 Oct 2026): launch on an H3 rocket at 04:41 JST on 20 October 2026, about a year to Mars, orbit in August 2027",
+   "news: NASA Science, 'NASA to Help Unlock Mysteries of Mars' Moons in Upcoming Mission' (15-16 Oct 2026): launch at 3:41 p.m. EDT on 19 October",
+   "context: the hurricane-season and meteor-shower stories of the same week were considered and not chosen (a live disaster; thinner trend evidence)",
+   "social: the platforms' own trend lists (X, TikTok, YouTube, Reddit, Google Trends) were not reachable by search, so the trend rests on the news coverage above"
+  ],
+  "seen": "13-16 October 2026, searched 17 October 2026; all coverage cited is within the 7 days before the post date, 18 October 2026"
+ },
+ "sources": [
+  {
+   "title": "NASA Science, Basics of Space Flight, Chapter 4: Trajectories",
+   "url": "https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/"
+  },
+  {
+   "title": "NASA Goddard (D. P. Stern), From Stargazers to Starships: Flight to Mars, the Return Trip",
+   "url": "https://pwg.gsfc.nasa.gov/stargaze/Smars3.htm"
+  },
+  {
+   "title": "NASA NSSDCA, Mars Fact Sheet",
+   "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html"
+  },
+  {
+   "title": "NASA NSSDCA, Earth Fact Sheet",
+   "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
+  },
+  {
+   "title": "ESA, Mars moon lander set to launch on 19 October (trend)",
+   "url": "https://www.esa.int/Science_Exploration/Space_Science/Mars_moon_lander_set_to_launch_on_19_October"
+  },
+  {
+   "title": "NASA Science, NASA to Help Unlock Mysteries of Mars' Moons in Upcoming Mission (trend)",
+   "url": "https://science.nasa.gov/directorates/smd/planetary-science-division/nasa-to-help-unlock-mysteries-of-mars-moons-in-upcoming-mission/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How spacecraft reach Mars: the transfer orbit, step by step",
+  "shortsTitle": "How spacecraft reach Mars",
+  "hook": "To reach Mars, a spacecraft doesn't aim at Mars. It aims at where Mars will be when it arrives, months later.",
+  "lines": [
+   "One short burn stretches its orbit around the Sun into an oval that reaches out to Mars's orbit.",
+   "The least-fuel path needs Mars about 44° ahead of Earth at launch: a line-up that comes round about every 26 months."
+  ],
+  "hashtags": [
+   "#mars",
+   "#space",
+   "#howitworks",
+   "#orbitalmechanics"
+  ],
+  "tags": [
+   "how spacecraft reach mars",
+   "hohmann transfer",
+   "mars launch window",
+   "transfer orbit",
+   "orbital mechanics",
+   "how it works",
+   "space explained",
+   "isometric animation"
+  ],
+  "sourcesLine": "NASA Science, Basics of Space Flight (Chapter 4: Trajectories); NASA Goddard, From Stargazers to Starships (Flight to Mars); NASA NSSDCA, Mars and Earth Fact Sheets."
+ }
+}

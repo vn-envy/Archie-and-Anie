@@ -78,6 +78,39 @@
     "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
     "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
    ]
+  },
+  {
+   "date": "2026-10-18",
+   "slug": "mars-transfer",
+   "topic": "How spacecraft reach Mars",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 280.27,
+    "short": 129.47
+   },
+   "files": {
+    "long": "mars-transfer-youtube-16x9.mp4",
+    "short": "mars-transfer-vertical-9x16.mp4",
+    "long-srt": "mars-transfer-youtube-16x9.srt",
+    "long-vtt": "mars-transfer-youtube-16x9.vtt",
+    "short-srt": "mars-transfer-vertical-9x16.srt",
+    "short-vtt": "mars-transfer-vertical-9x16.vtt",
+    "long-sheet": "mars-transfer-youtube-16x9-sheet.jpg",
+    "short-sheet": "mars-transfer-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Basics of Space Flight, Chapter 4: Trajectories <https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/>",
+    "NASA Goddard (D. P. Stern), From Stargazers to Starships: Flight to Mars, the Return Trip <https://pwg.gsfc.nasa.gov/stargaze/Smars3.htm>",
+    "NASA NSSDCA, Mars Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html>",
+    "NASA NSSDCA, Earth Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html>",
+    "ESA, Mars moon lander set to launch on 19 October (trend) <https://www.esa.int/Science_Exploration/Space_Science/Mars_moon_lander_set_to_launch_on_19_October>",
+    "NASA Science, NASA to Help Unlock Mysteries of Mars' Moons in Upcoming Mission (trend) <https://science.nasa.gov/directorates/smd/planetary-science-division/nasa-to-help-unlock-mysteries-of-mars-moons-in-upcoming-mission/>"
+   ]
   }
  ]
 }
