@@ -2,6 +2,7 @@ import {brandMarkDataUri, brandFaviconDataUri} from '../brand-assets';
 import { renderSvg } from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import { needsV2, type Project } from './project';
+import { MAX_SHAPES } from '../shapes/registry';
 import { offer } from '../commerce/offer';
 import { mountStory, playerConfig, playerCss } from './story-player';
 export const escapeHtml = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -16,7 +17,7 @@ export const presentationSvg = (p: Project, routes?: Record<string, string>) => 
 /** The largest diagram a public copy may hold. The Worker draws a share once, when it is published; at these
  *  sizes that one render stays within a few milliseconds of CPU (scripts/check-share-render.ts measures it).
  *  Bigger diagrams still download as animated HTML, video or SVG. `shapes` is MAX_SHAPES (lib/shapes/registry.ts). */
-export const SHARE_LIMITS = { components: 30, connections: 60, groups: 30, flows: 30, bytes: 150000, shapes: 12 } as const;
+export const SHARE_LIMITS = { components: 30, connections: 60, groups: 30, flows: 30, bytes: 150000, shapes: MAX_SHAPES } as const;
 // Routed paths as the renderer writes them: a move, then horizontal and vertical runs, inside the canvas range.
 const PATH = /^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: [HV]-?\d+(?:\.\d+)?){0,60}$/;
 /** The browser's edge routes for exactly this project's edges, or null. A bad route can only draw its own share

@@ -1,6 +1,6 @@
 import '../art/default.ts';
 import {artFor} from '../art/source.ts';
-import {shapeArt} from '../shapes/compile.ts';
+import {kitArt} from './kit-art.ts';
 import type {ArtState,CsId,Family as ShapeFamily,IconArt} from '../shapes/types.ts';
 import {catalog,iconGroups,nodeIcon,type Family,type IconId} from './icon-catalog.ts';
 import type {Architecture,Kind,Node} from './model.ts';
@@ -19,7 +19,8 @@ export type CatalogFamily=Family;
 export type NodeArt={
  key:IconId|CsId;source:'library'|'shape';label:string;
  family:CatalogFamily;group:string|null;kind:Kind;
- /** The six states: library art through the art seam (lib/art/source.ts), a kit shape compiled from the registry. */
+ /** The six states: library art through the art seam (lib/art/source.ts), a kit shape's from the registry's art,
+  *  drawn at build time (kit-art.ts). */
  art():IconArt;
 };
 /** A kit shape's colour family, named the way icon-catalog.ts names an imported icon's. */
@@ -40,7 +41,7 @@ export function nodeArt(n:Node,a:Pick<Architecture,'shapes'>):NodeArt{
  const shapes=a.shapes,id=n.shape;
  if(id&&shapes&&Object.hasOwn(shapes,id)){
   const spec=shapes[id];
-  return {key:id,source:'shape',label:spec.label,family:FAMILIES[spec.family],group:null,kind:n.kind,art:()=>shapeArt(id)};
+  return {key:id,source:'shape',label:spec.label,family:FAMILIES[spec.family],group:null,kind:n.kind,art:()=>kitArt(id)};
  }
  return libraryArt(nodeIcon(n));
 }
