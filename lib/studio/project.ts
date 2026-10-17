@@ -3,8 +3,8 @@ import {KINDS,EDGE_KINDS,type Architecture} from '../architecture/model';
 import {iconIds} from '../architecture/icon-catalog';
 import {layout,type ComponentPalette} from '../architecture/render';
 import {pruneShapes} from '../shapes/prune';
-import {assertShapes} from '../shapes/registry';
-import {CS_ID} from '../shapes/types';
+import {KIT_SHAPES,assertShapes} from '../shapes/registry';
+import {CS_ID,type CsId} from '../shapes/types';
 export type Positions=Record<string,{x:number;y:number}>;
 export type Lens='shallow'|'deep'|'follow';
 export type Presentation={mode:'story'|'flow';afterStory:boolean;focus:boolean;lens?:Lens;aperture?:number;push?:boolean;popups:boolean;loop:boolean;dwell:Record<string,number>};
@@ -79,6 +79,13 @@ export function cleanGraph(a:Architecture):Architecture{
  const notes=flows.length>a.flows.length&&!a.notes.includes('Disconnected animation tours were split into connected paths for editing.')?[...a.notes,'Disconnected animation tours were split into connected paths for editing.']:a.notes;
  // A kit shape whose last component went goes with it (D18), so a deletion never leaves a spec nothing draws.
  return pruneShapes({...a,edges,flows,boundaries,notes});
+}
+/** The studio's kit-shape pick: component `nodeId` is drawn with registry shape `id`. The diagram holds the registry's
+ *  own spec (D17) and drops any spec nothing draws any more (D18). The node keeps parseProject's key order (shape,
+ *  then rep), so saving, opening and saving again gives the same bytes. */
+export function pickKitShape(a:Architecture,nodeId:string,id:CsId):Architecture{
+ const shaped=(n:Architecture['nodes'][number])=>{const {rep,...rest}=n;return {...rest,shape:id,...(rep?{rep}:{})};};
+ return pruneShapes({...a,shapes:{...a.shapes,[id]:a.shapes?.[id]??structuredClone(KIT_SHAPES[id])},nodes:a.nodes.map(n=>n.id===nodeId?shaped(n):n)});
 }
 export function removeItem(p:Project,type:'node'|'edge',id:string):Project{
  const a=cleanGraph({...p.architecture,nodes:type==='node'?p.architecture.nodes.filter(n=>n.id!==id):p.architecture.nodes,edges:type==='edge'?p.architecture.edges.filter(e=>e.id!==id):p.architecture.edges});

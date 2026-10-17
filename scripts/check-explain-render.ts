@@ -20,7 +20,7 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes} from '../lib/shapes/
 import {shapeArt} from '../lib/shapes/compile.ts';
 import {kitArt,KIT_ART_IDS} from '../lib/architecture/kit-art.ts';
 import {ART_STATES,ShapeError,type ArtState,type CsId,type ShapeSpec} from '../lib/shapes/types.ts';
-import {project,parseProject,needsV2,withV2,removeItem,insertComponent,cleanGraph,type Project} from '../lib/studio/project.ts';
+import {project,parseProject,needsV2,withV2,removeItem,insertComponent,cleanGraph,pickKitShape,type Project} from '../lib/studio/project.ts';
 import {presentationSvg,publicProject,shareProblem,SHARE_LIMITS} from '../lib/studio/presentation.ts';
 import {readmeSvg,readmeSvgProblem} from '../lib/studio/readme-svg.ts';
 import {cardSvg} from '../lib/studio/card.ts';
@@ -348,9 +348,15 @@ const civic=()=>parseProject(civicText);
  assert(!Object.hasOwn(picked.architecture,'shapes')&&!Object.hasOwn(pickedCourt,'shape')&&!Object.hasOwn(pickedCourt,'rep'),'no shape, no report, no spec');
  assert.equal(nodeArt(pickedCourt,picked.architecture).key,'approval');assert.equal(picked.version,2,'still version 2');
  assert.deepEqual(parseProject(JSON.stringify(picked)),picked);
- // Picking a kit shape (the studio's pickShape): the registry spec goes into a.shapes, and version 2 stays.
- const shaped=withV2({...picked,architecture:pruneShapes({...picked.architecture,shapes:{...picked.architecture.shapes,[BALLOT]:structuredClone(KIT_SHAPES[BALLOT])},nodes:picked.architecture.nodes.map(n=>n.id==='bill'?{...n,shape:BALLOT}:n)})});
+ // Picking a kit shape (the studio's pickShape, pickKitShape): the registry spec goes into a.shapes, and version 2
+ // stays. The bill carries a report (rep): the node keeps parseProject's key order, shape then rep, so the saved file
+ // opens and saves again to the same bytes (D11).
+ const shaped=withV2({...picked,architecture:pickKitShape(picked.architecture,'bill',BALLOT)});
  assert.deepEqual(Object.keys(shaped.architecture.shapes!),[BALLOT]);assert.deepEqual(parseProject(JSON.stringify(shaped)),shaped,'a picked kit shape opens');
+ const bill=shaped.architecture.nodes.find(n=>n.id==='bill')!;assert(bill.rep,'the bill keeps its report');assert.deepEqual(Object.keys(bill).slice(-2),['shape','rep']);
+ const save1=JSON.stringify(shaped,null,2);assert.equal(JSON.stringify(parseProject(save1),null,2),save1,'save, open, save: the same bytes');
+ const reshaped=withV2({...shaped,architecture:pickKitShape(shaped.architecture,'bill',GAVEL)});assert.deepEqual(Object.keys(reshaped.architecture.shapes!),[GAVEL],'a replaced shape leaves');
+ assert.equal(JSON.stringify(parseProject(JSON.stringify(reshaped,null,2)),null,2),JSON.stringify(reshaped,null,2),'and replacing one shape with another keeps the order too');
  assert(presentationSvg(shaped).includes(`data-icon="${BALLOT}"`));
  ok();
 }

@@ -41,9 +41,11 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
  *  Exit 5's browser half: the SVG and PNG of prometheus and v3-03-researcher-water from the same admin with EXPLAIN
  *  unset (A) and with EXPLAIN=staff (B) are byte-identical, and each SVG is Node's.
  *  Explain: on A the studio shows no chip and no kit shapes, and picking a library icon on the last cs_ component (the
- *  real inspector) saves a project with no shapes; on B an explain admin sees the three chips with their shortlist,
- *  picks a kit shape and an alternative from the shortlist; on C a view-only plan (Espresso) sees them read-only. The
- *  screenshots for the owner's UX review go to --review.
+ *  real inspector) saves a project with no shapes; on B an explain admin sees the three chips with their shortlist (and
+ *  the kit-shape chip on a component drawn with a kit shape, never a status about a library icon it no longer shows),
+ *  picks a kit shape on a component that carries a report and an alternative from the shortlist, and saving, opening
+ *  and saving that again gives the same bytes; on C a view-only plan (Espresso) sees them read-only. The screenshots
+ *  for the owner's UX review go to --review.
  *
  *  ENGINE=chromium (default) | webkit | firefox. Chromium uses CHROME (default /opt/pw-browsers/chromium-1194); the
  *  others launch from PLAYWRIGHT_BROWSERS_PATH. A step a browser cannot run (MP4 without WebCodecs) says so.
@@ -164,29 +166,43 @@ try{
   await select(q,'council');const chip=q.locator('.editor-status-chip');await chip.waitFor({timeout:10000});
   assert.equal(await chip.innerText(),'Needs review');assert.equal(await q.locator('.editor-shortlist-item').count(),3,'the council\'s shortlist');
   const light=await shoot(q,'chips-needs-review-light');
-  await select(q,'court');assert.equal(await chip.innerText(),'Generic stand-in');assert.equal(await q.getByRole('combobox',{name:'Component shape'}).innerText(),'Gavel','the picker names the kit shape');
-  await shoot(q,'chips-generic-kit-shape-light');
+  // The court is drawn with the gavel and keeps its report on the library icon it had: the chip says what it shows.
+  await select(q,'court');assert.equal(await chip.innerText(),'Kit shape');assert.equal(await q.getByRole('combobox',{name:'Component shape'}).innerText(),'Gavel','the picker names the kit shape');
+  assert.match(await q.locator('.editor-icon-report-head small').innerText(),/^Drawn with the Gavel kit shape\./);assert.equal(await q.locator('.editor-shortlist-item').count(),2,'the court\'s shortlist of library icons');
+  await shoot(q,'chips-kit-shape-light');
   await select(q,'citizens');assert.equal(await chip.innerText(),'Exact match');
   // Kit shapes in the picker: the registry's six, and picking one draws it and makes it the diagram's.
   await select(q,'bill');await q.getByRole('combobox',{name:'Component shape'}).click();const group=q.locator('[cmdk-group-heading]',{hasText:'Kit shapes'});await group.waitFor({timeout:10000});
   assert.equal(await q.locator('[cmdk-group]',{has:group}).locator('[cmdk-item]').count(),Object.keys(KIT_SHAPE_NAMES).length,'every current registry shape is offered');
   await shoot(q,'chips-kit-shapes-picker-light');await q.keyboard.press('Escape');
   await pick(q,'Ballot box');await q.waitForFunction(id=>document.querySelector(`.editor-canvas svg [data-node="bill"]`)?.getAttribute('data-icon')===id,BALLOT,{timeout:10000});
+  assert.equal(await q.locator('.editor-status-chip').innerText(),'Kit shape','the bill, now drawn with the ballot box, says so');
   // The shortlist: picking the council's alternative replaces the icon and clears its report.
   await select(q,'council');await q.getByRole('button',{name:'Use Discussion / debate'}).click();await q.waitForFunction(()=>document.querySelector('.editor-canvas svg [data-node="council"]')?.getAttribute('data-icon')==='discussion',null,{timeout:10000});
   assert.equal(await q.locator('.editor-status-chip').count(),0,'no report left on the council');
-  const saved=JSON.parse((await download(q,'project',/Save editable project/)).toString('utf8'));
+  const savedText=(await download(q,'project',/Save editable project/)).toString('utf8'),saved=JSON.parse(savedText);
   assert.equal(saved.version,2);assert.deepEqual(Object.keys(saved.architecture.shapes),[GAVEL,BALLOT],'both kit shapes, in the order they were picked');
   const council=saved.architecture.nodes.find(n=>n.id==='council');assert.equal(council.icon,'discussion');assert(!('rep' in council),'the council\'s report is gone');
-  assert.deepEqual(parseProject(JSON.stringify(saved)),saved,'the saved project reopens');
+  const bill=saved.architecture.nodes.find(n=>n.id==='bill');assert.deepEqual(Object.keys(bill).slice(-2),['shape','rep'],'the bill keeps parseProject\'s key order: shape, then rep');
+  assert.equal(savedText,JSON.stringify(parseProject(savedText),null,2),'the saved project reopens to the same bytes');
+  // A component with no library icon that fits and no kit shape: the "Generic stand-in" chip (the court on its icon).
+  const plain={...CIVIC,architecture:{...CIVIC.architecture,nodes:CIVIC.architecture.nodes.map(n=>n.id==='court'?Object.fromEntries(Object.entries(n).filter(([k])=>k!=='shape')):n)}};delete plain.architecture.shapes;
+  await open(q,'cs-civic-generic.archie.json',JSON.stringify(plain,null,2),4);await select(q,'court');
+  assert.equal(await q.locator('.editor-status-chip').innerText(),'Generic stand-in');assert.equal(await iconOf(q,'court'),'approval');
+  const generic=await shoot(q,'chips-generic-light');
+  // Save, open, save again: byte-identical (D11), with a kit shape picked on a component that carries a report. The
+  // project above sits in between, so opening the saved file sets the canvas again.
+  await open(q,'cs-civic-picked.archie.json',savedText,4);
+  const again=(await download(q,'project',/Save editable project/)).toString('utf8');
+  if(again!==savedText){const at=[...again].findIndex((c,i)=>c!==savedText[i]);throw new Error(`save, open, save differs at byte ${at}: …${again.slice(Math.max(0,at-60),at+60)}…`);}
   assert.deepEqual(s.errors,[]);await c.close();
   // Dark page, dark diagram.
   const d=await context(B,{explain:true,theme:'dark'});await d.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
   const t=await studio(B,d);await open(t.p,'cs-civic-dark.archie.json',JSON.stringify({...CIVIC,dark:true,componentPalette:'dark'},null,2),4);
   await select(t.p,'council');await t.p.locator('.editor-status-chip').waitFor({timeout:10000});const dark=await shoot(t.p,'chips-needs-review-dark');
-  await select(t.p,'court');await shoot(t.p,'chips-generic-kit-shape-dark');assert.deepEqual(t.errors,[]);await d.close();
+  await select(t.p,'court');assert.equal(await t.p.locator('.editor-status-chip').innerText(),'Kit shape');await shoot(t.p,'chips-kit-shape-dark');assert.deepEqual(t.errors,[]);await d.close();
   if(s.me.explain===undefined)console.log('note  /api/me does not send explain yet (WS-F): the check added it for this admin under EXPLAIN=staff, as D1a says it will');
-  return `chips Exact match / Needs review / Generic stand-in, 3-item shortlist, ${Object.keys(KIT_SHAPE_NAMES).length} kit shapes; saved shapes [gavel, ballot box]${REVIEW?`; screenshots ${[light,dark].map(f=>path.basename(f)).join(', ')} and 3 more in ${REVIEW}`:''}`;});
+  return `chips Exact match / Needs review / Generic stand-in / Kit shape, 3-item shortlist, ${Object.keys(KIT_SHAPE_NAMES).length} kit shapes; saved shapes [gavel, ballot box]; save, open, save byte-identical (${savedText.length} bytes)${REVIEW?`; screenshots ${[light,generic,dark].map(f=>path.basename(f)).join(', ')} and 3 more in ${REVIEW}`:''}`;});
  await step('exit 5 (EXPLAIN=staff, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.staff=await exit5(B,adminB,true);return Object.keys(exports5.staff).join(', ');});
  await dispose();
 

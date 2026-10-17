@@ -1,4 +1,4 @@
-/* The explain-only parts of the inspector: the icon status chip and its shortlist (icon-report.tsx), and the kit
+/* The explain-only parts of the inspector: the icon status chip (or the kit-shape chip) and its shortlist (icon-report.tsx), and the kit
    shapes in the Component shape picker (controls.tsx). Nothing here applies to a viewer without the explain features,
    because none of these elements is rendered for them. */
 .editor-icon-report{display:flex;flex-direction:column;gap:9px;margin:-6px 0 18px}
@@ -9,9 +9,11 @@
 .editor-status-chip[data-status=exact]{background:#e5f4ec;color:#1d6b43;border-color:#bfe3cf}
 .editor-status-chip[data-status=needs-review]{background:#fdf1dc;color:#8a5600;border-color:#f3d7a6}
 .editor-status-chip[data-status=generic]{background:#eceaf2;color:#544a63;border-color:#d8d3e3}
+.editor-status-chip[data-status=shape]{background:#e7eefa;color:#2a4f86;border-color:#c7d6ee}
 .studio.page-dark .editor-status-chip[data-status=exact],.diagram-studio.page-dark .editor-status-chip[data-status=exact]{background:#173326;color:#9fe0bd;border-color:#2b5a42}
 .studio.page-dark .editor-status-chip[data-status=needs-review],.diagram-studio.page-dark .editor-status-chip[data-status=needs-review]{background:#3a2c12;color:#f4c879;border-color:#5f4a1f}
 .studio.page-dark .editor-status-chip[data-status=generic],.diagram-studio.page-dark .editor-status-chip[data-status=generic]{background:#2a2734;color:#cfc8dc;border-color:#3d394b}
+.studio.page-dark .editor-status-chip[data-status=shape],.diagram-studio.page-dark .editor-status-chip[data-status=shape]{background:#18263b;color:#a9c4ec;border-color:#2c4363}
 .editor-shortlist{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .editor-shortlist-item{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px 5px 5px;border:1px solid var(--ed-line);border-radius:9px;background:transparent;color:var(--ed-secondary);font-size:12px;line-height:1.3;text-align:left}
 .editor-shortlist-item>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
