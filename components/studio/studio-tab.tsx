@@ -16,6 +16,7 @@ import {emptyArchitecture} from '@/lib/architecture/sample';
 import {MAX_CHARS,type Architecture} from '@/lib/architecture/model';
 import {LESSON_LIMITS,lessonProblem,type LessonKind} from '@/lib/architecture/lesson-prompt';
 import {detectFormat,FORMATS} from '@/lib/import/detect';
+import type {ImportResult} from '@/lib/import';
 import type {Project} from '@/lib/studio/project';
 import type {FunnelEvent} from '@/lib/studio/referrals';
 import {queueDraft,drawAfterSignIn,fingerprint,type Draft,type Picture} from '@/lib/studio/drafts';
@@ -27,6 +28,12 @@ const MODES=[['document','Paste'],['github','Repo'],['image','Image']] as const;
 /** The Lesson tab (EXPLAIN, D13): a fourth mode, shown only to a viewer /api/me says may use it. */
 const LESSON_MODE=['lesson','Lesson'] as const,LESSON_KINDS=[['topic','Topic'],['outline','Outline'],['script','Script']] as const;
 const LESSON_MAX:Record<LessonKind,number>={topic:LESSON_LIMITS.topicMaxChars,outline:LESSON_LIMITS.outlineMaxChars,script:LESSON_LIMITS.scriptMaxChars};
+/** A kept tab, with the lesson it was writing (absent for every other tab, so their rows are unchanged). */
+type TabDraft=Draft&{lesson?:{kind:LessonKind;text:string}};
+/** lib/import as Tier 0 calls it. `importSource`'s third argument (the resolver for pasted Archie IR) and
+ *  `loadDomainResolver` (which the domain resolver needs first) are WS-A's (section 3.7); until they land, both are
+ *  absent and every import is today's. */
+type Importer={importSource:(text:string,filename?:string,opts?:{resolver?:'legacy'|'domain'})=>ImportResult;loadDomainResolver?:()=>Promise<void>};
 /** A picture over the 4 MB cap (a phone photo of a whiteboard) is redrawn here as a JPEG at 2,048 px on its longest
  *  side, then 1,600 px if that is still too big, on white. The server's own cap and checks are unchanged. */
 async function shrink(file:File){
@@ -67,7 +74,8 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  const detected=useMemo(()=>mode==='document'||mode==='file'?detectFormat(text,filename):null,[mode,text,filename]);
  const [picture,setPicture]=useState<Picture|null>(draft?.picture??null),[readingPicture,setReadingPicture]=useState(false);
  // A lesson's own source: its kind and text, and the script the last lesson drew from (the evidence it cites).
- const [lessonKind,setLessonKind]=useState<LessonKind>('topic'),[lessonText,setLessonText]=useState(''),[lessonScript,setLessonScript]=useState<{script:string;drafted:boolean}|null>(null);
+ const keptLesson=(draft as TabDraft|null|undefined)?.lesson;
+ const [lessonKind,setLessonKind]=useState<LessonKind>(keptLesson?.kind??'topic'),[lessonText,setLessonText]=useState(keptLesson?.text??''),[lessonScript,setLessonScript]=useState<{script:string;drafted:boolean}|null>(null);
  const pictureInput=useRef<HTMLInputElement>(null),input=useRef<HTMLInputElement>(null),mine=useRef<Project|null>(draft?.project??null) as MutableRefObject<Project|null>;
  // Kept with the tab's draft, so a reload or a dropped connection asks about the same request instead of paying again.
  const pendingGeneration=useRef<{inputKey:string;requestId:string}|null>(draft?.pending??null),running=useRef(false),recovering=useRef<Promise<Recovered>|null>(null);
@@ -75,11 +83,11 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  const inFlight=useRef<AbortController|null>(null),alive=useRef(true);
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;inFlight.current?.abort();};},[]);
  // This render's handle, set after every render; nothing reads it before then.
- const latest=useRef<TabHandle&{draft():Draft|null}>(null!);
+ const latest=useRef<TabHandle&{draft():TabDraft|null}>(null!);
  /** Keep this tab in the browser after `wait` ms of quiet (a closed tab keeps nothing). */
  const keep=useCallback((wait?:number)=>{if(alive.current)queueDraft(id,()=>latest.current.draft(),wait);},[id]);
  /** A new diagram for this tab: it replaces the parked canvas, so switching back shows the new one. */
- function arrive(a:Architecture){mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);}
+ function arrive(a:Architecture){mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);setLessonScript(null);}
  /** A draw kept across a reload or a dropped connection: ask how it ended before anything is spent. A finished
   *  diagram comes back free, one still drawing is waited for (`wait` shows it), one that failed gave its credit back.
   *  One lookup at a time: a click or a resumed draw meanwhile waits for the same answer, so nothing is drawn twice.
@@ -102,7 +110,9 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  }
  /** What a lookup means for a draw about to start: true when the diagram is already here. */
  const settled=(how:Recovered)=>{if(how==='gone')throw new Error(GONE);return how==='complete';};
- async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const lesson=mode==='lesson'&&!!me?.explain;const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:lesson?`lesson:${lessonKind}:${lessonText}`:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:lesson?{lesson:{kind:lessonKind,text:lessonText}}:{document:text};setError('');setBusy(true);try{
+ // A Lesson-mode tab always sends its lesson, even while /api/me is unknown or no longer admits the viewer: the server
+ // then answers today's 400 and charges nothing, where falling back to the hidden Paste text could draw (and charge) it.
+ async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const lesson=mode==='lesson';const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:lesson?`lesson:${lessonKind}:${lessonText}`:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:lesson?{lesson:{kind:lessonKind,text:lessonText}}:{document:text};setError('');setBusy(true);try{
   // A restored tab may still be asking how its last draw ended: that answer comes first, so one document is never paid for twice.
   let asked=false;if(recovering.current){setDrawing(true);asked=true;if(settled(await recovering.current))return;}
   if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){needCredits(id,'upgrade',true);return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
@@ -119,16 +129,22 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
   const lost=how==='failed'?FAILED:how==='gone'?GONE:how==='unknown'?UNSURE:'';if(lost){setError(lost);setDrawError(lost);setSourceRequest(n=>n+1);}});},0);return()=>clearTimeout(t);
  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the draft this tab was restored from
  },[]);
+ /** Tier 0's importer: an explain viewer's Archie IR is resolved with the explain resolver (D2), loaded only for it;
+  *  every other source, and every other viewer, gets the legacy resolver, as today. */
+ async function importer(content:string,name:string){const lib:Importer=await import('@/lib/import');
+  const domain=!!me?.explain&&!!lib.loadDomainResolver&&detectFormat(content,name)==='archie';if(domain)await lib.loadDomainResolver!();
+  return lib.importSource(content,name,{resolver:domain?'domain':'legacy'});}
  /** Tier 0: a pasted or uploaded graph source is drawn in the browser. No wallet, no model call. */
- async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const {importSource}=await import('@/lib/import');const result=importSource(text,filename);arrive(result.architecture);setSource('');
+ async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const result=await importer(text,filename);arrive(result.architecture);setSource('');
   notify(`Drawn from your ${FORMATS[result.format]} instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');}
   catch(e){setError(e instanceof Error?e.message:'This source could not be read.')}finally{setBusy(false)}}
  async function loadExample(id:string){setError('');setImporting(true);try{const [doc,result]=await Promise.all([fetch(`/examples/${id}.md`),fetch(`/examples/${id}${['tauri','prometheus'].includes(id)?'-detailed':''}.json`)]);if(!doc.ok)throw new Error('Example could not be loaded.');setText(await doc.text());setFilename(`${id}/architecture.md`);setExample(id);setMode('document');if(result.ok){const data:any=await result.json();arrive(data.architecture);setSource(data.source);}else setSource('');}catch(e){setError(e instanceof Error?e.message:'Could not load example.')}finally{setImporting(false)}}
  async function upload(file?:File){if(!file||busy)return;setError('');if(!/\.(md|mdx|txt|mmd|mermaid|archie|ya?ml|json|tf)$/i.test(file.name)){setError('Choose a Markdown, text, Mermaid, YAML, JSON or Terraform file.');return;}
   const json=/\.json$/i.test(file.name);if(file.size>(json?500000:320000)){setError('Use a document under 80,000 characters.');return;}const content=await file.text();
-  // A saved .archie.json reopens as the project it is, on every plan: no model, no credit. Other JSON that only
+  // A saved .archie.json (version 1, or 2 with kit shapes or a general subject: the read path is always on, D4)
+  // reopens as the project it is, on every plan: no model, no credit. Other JSON that only
   // looks like one (an OpenAPI file with an "architecture" field) is read as a document below.
-  if(json&&/"version"\s*:\s*1\b/.test(content)&&/"architecture"\s*:/.test(content)){try{const {parseProject}=await import('@/lib/studio/project');reopen(parseProject(content),'Project opened. No credit used.');setSource('');return;}catch(e){if(/\.archie\.json$/i.test(file.name)){setError(e instanceof SyntaxError?'This file is not valid JSON. Choose a saved .archie.json project.':e instanceof Error?e.message:'This project could not be opened.');return;}}}
+  if(json&&/"version"\s*:\s*[12]\b/.test(content)&&/"architecture"\s*:/.test(content)){try{const {parseProject}=await import('@/lib/studio/project');reopen(parseProject(content),'Project opened. No credit used.');setSource('');return;}catch(e){if(/\.archie\.json$/i.test(file.name)){setError(e instanceof SyntaxError?'This file is not valid JSON. Choose a saved .archie.json project.':e instanceof Error?e.message:'This project could not be opened.');return;}}}
   if(content.length>MAX_CHARS){setError('Use a document under 80,000 characters.');return;}setText(content);setFilename(file.name);setSource('');setExample('');const format=detectFormat(content,file.name);notify(format?`${FORMATS[format]} recognised. Draw it instantly, free.`:'Document loaded. Generate to update your diagram.');}
  async function uploadPicture(file?:File){
   if(!file||busy||readingPicture)return;setError('');setReadingPicture(true);
@@ -141,11 +157,11 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  }
  async function importGithub(pick?:string){setError('');setImporting(true);try{const r=await humanFetch('/api/github',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pick?{url:github,pick}:{url:github})},'github');const data:any=await r.json();if(!r.ok)throw new Error(data.error);setAlternatives(pick?alternatives:Array.isArray(data.alternatives)?data.alternatives:[]);setText(data.document);setFilename(data.name);setSource(data.source);setExample('');setMode('document');
   // A diagram source found in the repository is drawn here, like a pasted one: no wallet, no model call.
-  if(data.format&&data.format in FORMATS){const {importSource}=await import('@/lib/import');const result=importSource(data.document,data.files?.[0]??data.name);arrive(result.architecture);
+  if(data.format&&data.format in FORMATS){const result=await importer(data.document,data.files?.[0]??data.name);arrive(result.architecture);
    notify(`Drawn from ${data.name} (${FORMATS[result.format]}) instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');return;}
   notify(data.selection==='architecture sections'?'Architecture sections extracted from README. Ready to generate.':'Document imported. Ready to generate.');}catch(e){setError(e instanceof Error?e.message:'Import failed.')}finally{setImporting(false)}}
- function reopen(p:Project,message?:string){mine.current=p;setSnapshot(null);setRemixProject(p);setArchitecture(p.architecture);setTitle(p.architecture.title);setExample('');if(message)notify(message);}
- const handle:TabHandle&{draft():Draft|null}={
+ function reopen(p:Project,message?:string){mine.current=p;setSnapshot(null);setRemixProject(p);setLessonScript(null);setArchitecture(p.architecture);setTitle(p.architecture.title);setExample('');if(message)notify(message);}
+ const handle:TabHandle&{draft():TabDraft|null}={
   openSource(next){if(next)setMode(next==='file'?'document':next);setSourceRequest(n=>n+1);setError('');},
   loadExample,
   loadDraft(d){arrive(d.architecture);setText(d.text);setFilename(d.filename);setMode('document');setSource('');setExample('');},
@@ -155,10 +171,13 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
   park(){if(mine.current)setSnapshot(mine.current);},
   rename(t){setRenameReq(r=>({title:t,nonce:(r?.nonce||0)+1}));},
   // What a reload would need: the canvas as edited (the shown canvas reports into `mine`), its source and a waiting draw.
-  draft(){const project=mine.current??snapshot??remixProject;return !architecture.nodes.length&&!project?.architecture.nodes.length&&!text.trim()&&!picture&&!pendingGeneration.current?null:{id,shown,title,mode,text,filename,source,picture,architecture,project,pending:pendingGeneration.current};},
+  draft(){const project=mine.current??snapshot??remixProject;return !architecture.nodes.length&&!project?.architecture.nodes.length&&!text.trim()&&!picture&&!lessonText.trim()&&!pendingGeneration.current?null:{id,shown,title,mode,text,filename,source,picture,architecture,project,pending:pendingGeneration.current,...lessonText?{lesson:{kind:lessonKind,text:lessonText}}:{}};},
  };
  useEffect(()=>{latest.current=handle;});
- useEffect(()=>{keep();},[keep,shown,title,mode,text,filename,source,picture,architecture,remixProject,snapshot]);
+ useEffect(()=>{keep();},[keep,shown,title,mode,text,filename,source,picture,architecture,remixProject,snapshot,lessonKind,lessonText]);
+ // A tab kept in Lesson mode for a viewer /api/me no longer admits shows the Paste panel, not an empty one (adjusted
+ // while rendering, once /api/me has answered; until then the tab stays a lesson, which the server refuses for free).
+ if(me&&!me.explain&&mode==='lesson')setMode('document');
  const onCanvas=useCallback(()=>keep(),[keep]);
  const proxy=useMemo<TabHandle>(()=>({openSource:m=>latest.current.openSource(m),loadExample:i=>latest.current.loadExample(i),loadDraft:d=>latest.current.loadDraft(d),openProject:(p,m)=>latest.current.openProject(p,m),generate:()=>latest.current.generate(),project:()=>latest.current.project(),park:()=>latest.current.park(),rename:t=>latest.current.rename(t)}),[]);
  useEffect(()=>{register(id,proxy);return()=>register(id,null);},[id,proxy,register]);
@@ -210,7 +229,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
      <p className="source-hint">A topic of three words or more, an outline, or a script. One credit. The drafted script is shown so you can check it.</p>
      {lessonScript&&<div className="source-lesson-script" aria-label="The script this diagram cites" style={{flex:'1 1 0',minHeight:96,overflowY:'auto',padding:'10px 12px',border:'1px solid var(--ed-line)',borderRadius:14,background:'var(--ed-bg)'}}>
       {lessonScript.drafted&&<span className="source-format"><Sparkles size={11}/>AI-drafted script</span>}
-      <ol style={{margin:lessonScript.drafted?'8px 0 0':0,paddingLeft:'1.4em',font:'12px/1.6 var(--ed-sans)',color:'var(--ed-secondary)'}}>{lessonScript.script.split('\n').map((line,i)=><li key={i}>{line}</li>)}</ol>
+      <ol style={{margin:lessonScript.drafted?'8px 0 0':0,paddingLeft:'2em',listStyle:'decimal',font:'12px/1.6 var(--ed-sans)',color:'var(--ed-secondary)'}}>{lessonScript.script.split('\n').map((line,i)=><li key={i}>{line}</li>)}</ol>
      </div>}
     </div>}
     {mode==='image'&&<div className={`picture-panel${dragging?' is-dragging':''}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void uploadPicture(e.dataTransfer.files[0])}}>
