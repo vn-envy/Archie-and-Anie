@@ -56,6 +56,12 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  document.body.appendChild(host);
  const svg=host.querySelector('svg')!;svg.setAttribute('width',String(D.w));svg.setAttribute('height',String(D.h));svg.style.maxWidth='none';svg.style.width=D.w+'px';svg.style.height=D.h+'px';
  svg.querySelector('style')?.append(SNAPSHOT_CSS);
+ // Lay text out at its own font size and let the camera scale the glyphs. Otherwise Blink lays SVG text out at the
+ // on-screen size (font-size × the camera's zoom: a new fractional px value nearly every frame), and Chromium draws
+ // text at such a size the way it drew a nearby size earlier (in this export, a previous one or the live player's
+ // layout here) for as long as that state is alive. A frame's labels (and the caption widths the player measures
+ // here) then depended on what the page had drawn before: the first export differed from later ones.
+ svg.setAttribute('text-rendering','geometricPrecision');
  // Captions and connection names are drawn by the player inside the diagram, sized for the frame.
  // Sound cues arrive in player seconds; they are placed on the video clock once the timeline is known.
  let storyStart=0,speedK=1;const cues:CueEvent[]=[];
