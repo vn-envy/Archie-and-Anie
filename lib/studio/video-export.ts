@@ -19,6 +19,10 @@ export type VideoExportOptions={
  onProgress?:(progress:number)=>void;signal?:AbortSignal;
  /** Inspection hook (benchmarks, tests): sees each composed frame before it is encoded. */
  onFrame?:(index:number,ctx:CanvasRenderingContext2D,frames:number)=>void|Promise<void>;
+ /** Exit 4's video proof (docs/strategy/p2-explain-foundation-plan.md, D11): the FNV-1a hash of every composed frame's
+  *  pixels, in order, before the frame is encoded (WebCodecs MP4 and GIF; the real-time MediaRecorder path has no
+  *  frame order to report). Encoder output may differ between runs; these hashes may not. Unset, no pixel is read back. */
+ frameProbe?:(index:number,fnv:number)=>void;
  /** Skip WebCodecs and record in real time (what browsers without VideoEncoder get). */
  realtime?:boolean;
  /** MP4 only: a soundtrack voiced from the story's own moments (default on). GIFs are always silent. */
@@ -186,6 +190,8 @@ export async function mp4Support(preset:VideoPreset='16:9'){
  const audio=codec?await audioCodec(48000,codec.mux!=='avc'):null;
  return {video:codec?.mux??null,audio:audio?.codec??null};
 }
+/** FNV-1a (32 bit) over a frame's RGBA bytes. */
+function fnv1a(px:Uint8ClampedArray){let h=0x811c9dc5;for(let i=0;i<px.length;i++){h^=px[i];h=Math.imul(h,0x01000193);}return h>>>0;}
 export async function exportVideo(project:Project,o:VideoExportOptions):Promise<VideoExportResult>{
  const started=performance.now(),d=videoDefaults[o.format],signal=o.signal;let fps=Math.max(1,Math.min(60,Math.round(o.fps||d.fps))),L=videoLayout(o.preset,o.height||d.short);
  if(signal?.aborted)throw aborted();
@@ -197,6 +203,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
  const canvas=document.createElement('canvas');canvas.width=L.width;canvas.height=L.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:o.format==='gif',alpha:false})!;
  const progress=(n:number)=>o.onProgress?.(Math.max(0,Math.min(1,n)));
+ const probe=(i:number)=>{if(o.frameProbe)o.frameProbe(i,fnv1a(ctx.getImageData(0,0,L.width,L.height).data));};
  const done=(blob:Blob,mime:string,codec:string,realtime:boolean,ext:string):VideoExportResult=>({blob,mime,filename:videoName(project.architecture.title,o.preset,o.format,ext),frames:r.frames,ms:Math.round(performance.now()-started),duration:r.frames/fps,width:L.width,height:L.height,fps,codec,realtime,stats:{snapshots:r.stats.snapshots}});
  try{
   if(o.format==='gif'){
@@ -209,7 +216,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
    const flush=(end:number)=>{if(!pending)return;gif.writeFrame(pending.index,L.width,L.height,{palette:pending.start===0?palette:undefined,delay:gifDelay(pending.start,fps,end-pending.start)});};
    for(let i=0;i<r.frames;i++){
     if(signal?.aborted)throw aborted();
-    const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);
+    const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);probe(i);
     // Held frames (cards, dwell) merge into one longer GIF frame: same pixels, fewer bytes.
     if(pending&&!changed)continue;
     const index=applyPalette(ctx.getImageData(0,0,L.width,L.height).data,palette);
@@ -236,7 +243,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   try{
    for(let i=0;i<r.frames;i++){
     if(signal?.aborted)throw aborted();if(failure)throw failure;
-    let t=performance.now();const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);
+    let t=performance.now();const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);probe(i);
     const timing={timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)};
     // Unchanged frames re-wrap the previous VideoFrame: no canvas readback, which costs more than drawing in software raster.
     if(changed||!held){held?.close();held=new VideoFrame(canvas,timing);}

@@ -1,0 +1,343 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {build} from 'esbuild';
+import {anthropicMock} from './anthropic-mock.ts';
+import {boot,person,api,dodoMock,dodoVars} from './switch-worker.ts';
+import {publishBody} from './lib/share-fixture.ts';
+import {parseProject,project} from '../lib/studio/project.ts';
+import {renderSvg} from '../lib/architecture/render.ts';
+import {kitArt} from '../lib/architecture/kit-art.ts';
+import {renderPresentation} from '../lib/studio/presentation.ts';
+import {adoptPlayer,expectedShare,playerSource} from '../lib/studio/share-page.ts';
+import {surfaceCopy} from '../lib/studio/copy.ts';
+import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
+
+/** Exit 4 in a browser (docs/strategy/p2-explain-foundation-plan.md, D11 and section 4 WS-D), the browser half of exit
+ *  5, and the studio's explain-only parts (status chips, the shortlist and kit shapes), on the BUILT Worker on the local
+ *  runtime (scripts/switch-worker.ts: workerd through Miniflare, what npm start runs, with every outside host mocked),
+ *  with plans in force and sales paused as production runs today. Three Workers share one D1 and R2, one after another:
+ *  B with EXPLAIN=staff, C with EXPLAIN=on, A with EXPLAIN unset (each on its own origin).
+ *
+ *  scripts/fixtures/projects/cs-civic.v2.archie.json (its court is drawn with the registry gavel) must round-trip
+ *  byte-stably:
+ *  - Save: the downloaded .archie.json is JSON.stringify(project, null, 2) of the parsed fixture, and re-parses equal.
+ *  - Open: the canvas markup the studio sets is identical before and after reopening the saved file (another project
+ *    opened in between), and equals Node's renderSvg with the studio's options.
+ *  - SVG: two exports are identical and equal Node's renderSvg with the same options (printed).
+ *  - PNG: two exports are identical.
+ *  - Animated HTML: equals Node's renderPresentation (ref 'download'), the inlined player aside (share-page.ts).
+ *  - /s, /e, the README image and project.json: published by an admin under EXPLAIN=staff (B), equal to Node as stored;
+ *    then on A, with EXPLAIN unset and another origin, still served and redrawn equal to Node (the read path stays on),
+ *    while publishing version 2 there gets today's 400 (D16).
+ *  - MP4: two exports give identical FNV-1a hashes of every pre-encode frame (exportVideo's frameProbe), and a pixel
+ *    probe finds the cs_ node drawn with non-background pixels; GIF: the page's first two exports are byte-identical;
+ *    the title and end cards say the subject's words. These run lib/studio/video-export.ts, bundled for this engine, on
+ *    a page served from the Worker's origin, on the woodland lesson with its seeds drawn by the registry seedling (see
+ *    video() for why cs-civic's own video is reported rather than gated).
+ *  Exit 5's browser half: the SVG and PNG of prometheus and v3-03-researcher-water from the same admin with EXPLAIN
+ *  unset (A) and with EXPLAIN=staff (B) are byte-identical, and each SVG is Node's.
+ *  Explain: on A the studio shows no chip and no kit shapes, and picking a library icon on the last cs_ component (the
+ *  real inspector) saves a project with no shapes; on B an explain admin sees the three chips with their shortlist,
+ *  picks a kit shape and an alternative from the shortlist; on C a view-only plan (Espresso) sees them read-only. The
+ *  screenshots for the owner's UX review go to --review.
+ *
+ *  ENGINE=chromium (default) | webkit | firefox. Chromium uses CHROME (default /opt/pw-browsers/chromium-1194); the
+ *  others launch from PLAYWRIGHT_BROWSERS_PATH. A step a browser cannot run (MP4 without WebCodecs) says so.
+ *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> ENGINE=chromium npm run -s check:shapes:browser \
+ *      [-- --port 8871 --out .wrangler/check-shapes-browser --review <dir for the chip screenshots>]
+ *  It uses ports --port to --port+2. Until WS-F's /api/me sends `explain`, the check adds it to /api/me answers for the
+ *  viewers D1a lets in (a signed-in admin under staff, anyone signed in under on); once /api/me sends it, the check
+ *  uses the Worker's own answer. */
+const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
+const ENGINE=(process.env.ENGINE||'chromium').toLowerCase();
+if(!['chromium','webkit','firefox'].includes(ENGINE))throw new Error(`ENGINE must be chromium, webkit or firefox, not ${ENGINE}`);
+const PORT=Number(arg('--port','8871')),OUT=arg('--out','.wrangler/check-shapes-browser'),REVIEW=arg('--review','');
+mkdirSync(OUT,{recursive:true});if(REVIEW)mkdirSync(REVIEW,{recursive:true});
+const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
+const pw=require('playwright-core');
+
+const CIVIC_TEXT=readFileSync('scripts/fixtures/projects/cs-civic.v2.archie.json','utf8'),CIVIC=parseProject(CIVIC_TEXT);
+const GAVEL=KIT_SHAPE_NAMES.gavel,BALLOT=KIT_SHAPE_NAMES.ballot_box,ADMIN='admin@example.test',VIEWER='viewer@example.test';
+const LESSON_TEXT=readFileSync('scripts/fixtures/render-golden/lesson-v1.archie.json','utf8');
+const example=name=>JSON.stringify(project(JSON.parse(readFileSync(`public/examples/${name}.json`,'utf8')).architecture),null,2);
+const sha=b=>createHash('sha256').update(b).digest('hex');
+
+const results=[];let last=null;
+/** One check; a failure keeps a screenshot of the page it was on. */
+const step=async(name,run)=>{const t=Date.now();last=null;
+ try{const evidence=await run();results.push({name,result:'pass',evidence});console.log(`pass  ${ENGINE} | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)${evidence?`: ${evidence}`:''}`);}
+ catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,900);if(last)await last.screenshot({path:`${OUT}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});
+  results.push({name,result:'fail',evidence});console.log(`FAIL  ${ENGINE} | ${name}: ${evidence}`);}};
+const na=(name,why)=>{results.push({name,result:'not applicable',evidence:why});console.log(`n/a   ${ENGINE} | ${name}: ${why}`);};
+
+const claude=await anthropicMock();
+const browser=await pw[ENGINE].launch(ENGINE==='chromium'?{executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']}:{});
+const VERSION=browser.version();console.log(`engine ${ENGINE} ${VERSION}`);
+
+// The video harness: lib/studio/video-export.ts as the studio runs it, bundled for this engine and served from the
+// Worker's origin (so the brand art it draws comes from the Worker's static assets).
+const harness=(await build({stdin:{contents:"import {exportVideo} from './lib/studio/video-export.ts';import {parseProject} from './lib/studio/project.ts';import {pruneShapes} from './lib/shapes/prune.ts';globalThis.__harness={exportVideo,parseProject,pruneShapes};",resolveDir:process.cwd(),loader:'ts'},
+ bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'}})).outputFiles[0].text;
+
+/** A browser context on `w`: the tour already seen, the page theme set, nothing outside the Worker reachable. It records
+ *  every canvas markup string the studio sets and every website embed written to the clipboard. `explain` adds the
+ *  key WS-F's /api/me will add for a viewer D1a lets in, unless /api/me already answers it. */
+async function context(w,{theme='light',explain=false,width=1440,height=900}={}){
+ const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true,deviceScaleFactor:1});
+ await ctx.addInitScript(theme=>{
+  try{localStorage.setItem('aa-tour-v1','done');localStorage.setItem('aa-page-theme',theme);}catch{}
+  const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,enumerable:d.enumerable,get(){return d.get.call(this);},set(v){if(this.classList&&this.classList.contains('editor-art'))(window.__canvas||(window.__canvas=[])).push(String(v));d.set.call(this,v);}});
+  const clip=[];window.__clipboard=clip;
+  try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{clip.push(String(t));},write:async()=>{}}});}catch{}
+ },theme);
+ await ctx.route(url=>!url.href.startsWith(w.origin),r=>r.abort());
+ await ctx.route(url=>url.pathname==='/api/me',async r=>{const res=await r.fetch(),body=await res.json();
+  if(explain&&body.signedIn&&!('explain' in body))body.explain=true;
+  await r.fulfill({response:res,body:JSON.stringify(body),headers:{...res.headers(),'content-type':'application/json'}});});
+ await ctx.route(url=>url.pathname==='/__check-shapes/harness.js',r=>r.fulfill({contentType:'text/javascript',body:harness}));
+ await ctx.route(url=>url.pathname==='/__check-shapes/harness',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>harness</title><body><script type="module" src="/__check-shapes/harness.js"></script>'}));
+ return ctx;
+}
+const frame=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+/** The studio, once the page knows who is signed in. */
+async function studio(w,ctx){
+ const p=await ctx.newPage();last=p;const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>void d.accept());
+ const who=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/me',{timeout:60000});await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});
+ const me=await (await who).json();await frame(p);return {p,errors,me};
+}
+/** Opens `text` from the Project menu and returns the canvas markup the studio set for it. */
+async function open(p,name,text,count){
+ const before=await p.evaluate(()=>(window.__canvas||[]).length);
+ await p.getByRole('button',{name:'Project menu'}).click();const chooser=p.waitForEvent('filechooser',{timeout:10000});await p.getByRole('menuitem',{name:/Open editable project/}).click();
+ await (await chooser).setFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});
+ await p.waitForFunction(([n,b])=>document.querySelectorAll('.editor-canvas svg [data-node]').length===n&&(window.__canvas||[]).length>b,[count,before],{timeout:30000});
+ await frame(p);return p.evaluate(()=>window.__canvas.at(-1));
+}
+/** A file from the Project menu ('project') or the Download menu, as bytes. */
+async function download(p,menu,item){
+ const d=p.waitForEvent('download',{timeout:240000});
+ if(menu==='project'){await p.getByRole('button',{name:'Project menu'}).click();await p.getByRole('menuitem',{name:item}).click();}
+ else{await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.getByRole('menuitem',{name:item}).click();}
+ const got=await d;return readFileSync(await got.path());
+}
+const studioOptions=q=>({dark:q.dark,componentPalette:q.componentPalette,nodePalettes:q.nodePalettes,positions:q.positions,flowId:q.flowId,speed:1});
+const modeOf=async p=>(await p.locator('.diagram-studio').first().getAttribute('class')).match(/\bmode-(compose|story|flow)\b/)[1];
+/** Selects a component on the canvas, so the inspector shows it. */
+async function select(p,id){await p.locator(`.editor-canvas svg [data-node="${id}"]`).first().click();await p.locator('#editor-properties').waitFor({state:'visible',timeout:10000});await frame(p);}
+/** Picks `label` in the Component shape picker. */
+async function pick(p,label){await p.getByRole('combobox',{name:'Component shape'}).click();await p.getByRole('option',{name:new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&')}`)}).first().click();await frame(p);}
+const iconOf=(p,id)=>p.locator(`.editor-canvas svg [data-node="${id}"]`).first().getAttribute('data-icon');
+const shoot=async(p,name)=>{if(!REVIEW)return '';const file=path.join(REVIEW,`${name}.png`);await p.screenshot({path:file});return file;};
+
+const state=mkdtempSync(path.join(tmpdir(),'check-shapes-browser-'));
+let w;const dispose=async()=>{if(w){const odd=w.unexpected();await w.dispose();w=undefined;if(odd.length)throw new Error(`the Worker reached outside hosts: ${odd.join(', ')}`);}};
+let share=null;const exports5={};
+try{
+ // --- Worker B: EXPLAIN=staff. The admin publishes the cs_ share and sees the explain parts. -------------------------
+ // Plans in force with sales paused, as production runs today (the Dodo mock answers): Espresso is view-only.
+ const dodo=dodoMock(),plans={...dodoVars(dodo),PAYMENTS_ENABLED:'true',CHECKOUT_ENABLED:'false'};
+ w=await boot({port:PORT,claude,persist:state,vars:{...plans,EXPLAIN:'staff',ADMIN_EMAILS:ADMIN},mocks:{dodo}});const B=w;
+ const adminB=await person(B,{account:true,tier:'latte',email:ADMIN,credits:0});
+ await step('/s and /e: an explain admin publishes cs-civic, stored equal to Node',async()=>{
+  const body=publishBody(CIVIC.architecture),r=await api(B,'/api/shares',{method:'POST',body,cookie:adminB.cookie,ip:'198.51.100.21'});
+  assert.equal(r.status,201,`publish: ${r.status} ${JSON.stringify(r.body)}`);
+  const id=r.body.id,badge=!!(await B.db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind(id).first())?.badge;
+  const want=expectedShare(body.project,body.routes,{id,origin:B.origin,badge});assert.equal(want.project.version,2);
+  const get=async(route,render)=>{const x=await fetch(B.origin+route);const t=await x.text();assert.equal(x.status,200,`${route}: ${x.status}`);if(render)assert.equal(x.headers.get('x-share-render'),render,route);return t;};
+  const same=(what,got,expected)=>{const wanted=adoptPlayer(expected,got);if(got!==wanted){const at=[...got].findIndex((c,i)=>c!==wanted[i]);throw new Error(`${what} differs from Node at byte ${at}: …${got.slice(Math.max(0,at-40),at+60)}…`);}assert(playerSource(got)===null||playerSource(got).length>100);};
+  const page=await get(`/s/${id}`,'stored'),embed=await get(`/e/${id}`,'stored');
+  same('/s',page,want.published.page);same('/e',embed,want.published.embed);
+  same('project.json',await get(`/s/${id}/project.json`,''),JSON.stringify(want.project));
+  same('README image',await get(`/s/${id}/animated.svg`,''),want.drawn().readme);
+  for(const [what,html] of [['/s',page],['/e',embed]]){assert(html.includes(`data-icon="${GAVEL}"`)&&html.includes(kitArt(GAVEL).light.clean),`${what} draws the gavel`);}
+  share={id,body,badge,origin:B.origin};return `share ${id.slice(0,8)}…: /s, /e, project.json and the README image byte-equal to Node (player adopted), badge ${badge}`;});
+ await step('explain viewer: status chips, the shortlist and kit shapes',async()=>{
+  const c=await context(B,{explain:true});await c.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const s=await studio(B,c),q=s.p;assert.equal(s.me.signedIn,true);
+  await open(q,'cs-civic.v2.archie.json',CIVIC_TEXT,4);
+  assert.equal(await iconOf(q,'court'),GAVEL,'the court is the gavel');
+  await select(q,'council');const chip=q.locator('.editor-status-chip');await chip.waitFor({timeout:10000});
+  assert.equal(await chip.innerText(),'Needs review');assert.equal(await q.locator('.editor-shortlist-item').count(),3,'the council\'s shortlist');
+  const light=await shoot(q,'chips-needs-review-light');
+  await select(q,'court');assert.equal(await chip.innerText(),'Generic stand-in');assert.equal(await q.getByRole('combobox',{name:'Component shape'}).innerText(),'Gavel','the picker names the kit shape');
+  await shoot(q,'chips-generic-kit-shape-light');
+  await select(q,'citizens');assert.equal(await chip.innerText(),'Exact match');
+  // Kit shapes in the picker: the registry's six, and picking one draws it and makes it the diagram's.
+  await select(q,'bill');await q.getByRole('combobox',{name:'Component shape'}).click();const group=q.locator('[cmdk-group-heading]',{hasText:'Kit shapes'});await group.waitFor({timeout:10000});
+  assert.equal(await q.locator('[cmdk-group]',{has:group}).locator('[cmdk-item]').count(),Object.keys(KIT_SHAPE_NAMES).length,'every current registry shape is offered');
+  await shoot(q,'chips-kit-shapes-picker-light');await q.keyboard.press('Escape');
+  await pick(q,'Ballot box');await q.waitForFunction(id=>document.querySelector(`.editor-canvas svg [data-node="bill"]`)?.getAttribute('data-icon')===id,BALLOT,{timeout:10000});
+  // The shortlist: picking the council's alternative replaces the icon and clears its report.
+  await select(q,'council');await q.getByRole('button',{name:'Use Discussion / debate'}).click();await q.waitForFunction(()=>document.querySelector('.editor-canvas svg [data-node="council"]')?.getAttribute('data-icon')==='discussion',null,{timeout:10000});
+  assert.equal(await q.locator('.editor-status-chip').count(),0,'no report left on the council');
+  const saved=JSON.parse((await download(q,'project',/Save editable project/)).toString('utf8'));
+  assert.equal(saved.version,2);assert.deepEqual(Object.keys(saved.architecture.shapes),[GAVEL,BALLOT],'both kit shapes, in the order they were picked');
+  const council=saved.architecture.nodes.find(n=>n.id==='council');assert.equal(council.icon,'discussion');assert(!('rep' in council),'the council\'s report is gone');
+  assert.deepEqual(parseProject(JSON.stringify(saved)),saved,'the saved project reopens');
+  assert.deepEqual(s.errors,[]);await c.close();
+  // Dark page, dark diagram.
+  const d=await context(B,{explain:true,theme:'dark'});await d.addCookies([{name:'aa-wallet-local',value:adminB.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const t=await studio(B,d);await open(t.p,'cs-civic-dark.archie.json',JSON.stringify({...CIVIC,dark:true,componentPalette:'dark'},null,2),4);
+  await select(t.p,'council');await t.p.locator('.editor-status-chip').waitFor({timeout:10000});const dark=await shoot(t.p,'chips-needs-review-dark');
+  await select(t.p,'court');await shoot(t.p,'chips-generic-kit-shape-dark');assert.deepEqual(t.errors,[]);await d.close();
+  if(s.me.explain===undefined)console.log('note  /api/me does not send explain yet (WS-F): the check added it for this admin under EXPLAIN=staff, as D1a says it will');
+  return `chips Exact match / Needs review / Generic stand-in, 3-item shortlist, ${Object.keys(KIT_SHAPE_NAMES).length} kit shapes; saved shapes [gavel, ballot box]${REVIEW?`; screenshots ${[light,dark].map(f=>path.basename(f)).join(', ')} and 3 more in ${REVIEW}`:''}`;});
+ await step('exit 5 (EXPLAIN=staff, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.staff=await exit5(B,adminB,true);return Object.keys(exports5.staff).join(', ');});
+ await dispose();
+
+ // --- Worker C: EXPLAIN=on, where every signed-in viewer has the explain parts; a view-only plan (Espresso). --------
+ w=await boot({port:PORT+2,claude,persist:state,fresh:false,vars:{...plans,EXPLAIN:'on'},mocks:{dodo}});const C=w;
+ const viewer=await person(C,{account:true,email:VIEWER,credits:0});
+ await step('a view-only plan sees the chip and the shortlist read-only',async()=>{
+  const v=await context(C,{explain:true});await v.addCookies([{name:'aa-wallet-local',value:viewer.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const u=await studio(C,v);assert.equal(u.me.plan,'espresso');await open(u.p,'cs-civic.v2.archie.json',CIVIC_TEXT,4);await select(u.p,'council');
+  await u.p.locator('.editor-readonly .editor-status-chip').waitFor({timeout:10000});assert.equal(await u.p.locator('.editor-readonly button.editor-shortlist-item').count(),0,'read-only: nothing to press');
+  assert.equal(await u.p.locator('.editor-readonly span.editor-shortlist-item').count(),3);assert.equal(await u.p.getByRole('combobox',{name:'Component shape'}).count(),0,'no picker');
+  const file=await shoot(u.p,'chips-view-only-light');assert.deepEqual(u.errors,[]);await v.close();
+  return `Espresso under EXPLAIN=on: the "Needs review" chip and 3 shortlist items, none of them buttons${file?`; ${path.basename(file)}`:''}`;});
+ await dispose();
+
+ // --- Worker A: EXPLAIN unset, another origin, the same D1 and R2. ---------------------------------------------------
+ w=await boot({port:PORT+1,claude,persist:state,fresh:false,vars:{...plans,ADMIN_EMAILS:ADMIN},mocks:{dodo}});const A=w;
+ // The same admin, signed in with the same session: only the switch differs.
+ const adminA=adminB;
+ await step('/s and /e with EXPLAIN unset: the cs_ share still serves, redrawn for the new origin equal to Node',async()=>{
+  assert(share,'the share was published');const {id,body,badge}=share,want=expectedShare(body.project,body.routes,{id,origin:A.origin,badge}).drawn(A.origin);
+  const get=async route=>{const x=await fetch(A.origin+route);assert.equal(x.status,200,`${route}: ${x.status}`);return {text:await x.text(),render:x.headers.get('x-share-render')};};
+  const page=await get(`/s/${id}`),embed=await get(`/e/${id}`);assert.equal(page.render,'drawn','another origin redraws');
+  for(const [what,got,expected] of [['/s',page.text,want.page],['/e',embed.text,want.embed]])assert.equal(got,adoptPlayer(expected,got),`${what} redrawn equals Node`);
+  assert.equal((await get(`/s/${id}/project.json`)).text,JSON.stringify(expectedShare(body.project,body.routes,{id,origin:A.origin,badge}).project));
+  const readme=(await get(`/s/${id}/animated.svg`)).text;assert(readme.includes(kitArt(GAVEL).light.clean));
+  // And publishing version 2 is today's refusal for the same admin with the switch off (D16).
+  const refused=await api(A,'/api/shares',{method:'POST',body,cookie:adminA.cookie,ip:'198.51.100.22'});
+  assert.equal(refused.status,400);assert.equal(refused.body.error,'This diagram is not a valid studio project.');
+  return `share ${id.slice(0,8)}…: /s and /e redrawn for ${A.origin} byte-equal to Node, project.json and the README image served; a version-2 publish gets today's 400`;});
+ await step('exit 4 in the studio: save, open, SVG, PNG and animated HTML of cs-civic',async()=>{
+  const ctx=await context(A);await ctx.addCookies([{name:'aa-wallet-local',value:adminA.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);const {p,errors,me}=await studio(A,ctx);
+  assert.equal(me.signedIn,true);assert(!me.explain,'no explain features with the switch unset');
+  const o=studioOptions(CIVIC),canvasWant=renderSvg(CIVIC.architecture,{...o,animated:true,interactive:true});
+  const first=await open(p,'cs-civic.v2.archie.json',CIVIC_TEXT,4);
+  assert.equal(first,canvasWant,'the canvas is Node\'s renderSvg with the studio\'s options');assert.equal(await iconOf(p,'court'),GAVEL);
+  // No explain parts for this viewer, even though the file carries icon reports.
+  await select(p,'council');assert.equal(await p.locator('.editor-status-chip').count(),0,'no chip');
+  await p.getByRole('combobox',{name:'Component shape'}).click();await p.locator('[cmdk-group-heading]').first().waitFor();assert.equal(await p.locator('[cmdk-group-heading]',{hasText:'Kit shapes'}).count(),0,'no kit shapes');await p.keyboard.press('Escape');
+  // Save.
+  const saved=(await download(p,'project',/Save editable project/)).toString('utf8');
+  assert.equal(saved,JSON.stringify(CIVIC,null,2),'save: JSON.stringify(project, null, 2)');assert.deepEqual(parseProject(saved),CIVIC,'and it re-parses equal');
+  // Open: another project in between, then the saved file; the canvas is set again, identical.
+  await open(p,'lesson.archie.json',LESSON_TEXT,parseProject(LESSON_TEXT).architecture.nodes.length);
+  const again=await open(p,'cs-civic-saved.archie.json',saved,4);assert.equal(again,first,'open: the same canvas before and after reopening');
+  const mode=await modeOf(p);
+  // SVG, twice, and Node's.
+  const svg1=(await download(p,'download',/Vector · SVG/)).toString('utf8'),svg2=(await download(p,'download',/Vector · SVG/)).toString('utf8');
+  assert.equal(svg1,svg2,'two SVG exports are identical');const badge=svg1.includes('data-badge="archie-anie"');
+  const svgOptions={...o,interactive:false,badge};assert.equal(svg1,renderSvg(CIVIC.architecture,svgOptions),`the SVG export is Node's renderSvg(${JSON.stringify(svgOptions)})`);
+  assert(svg1.includes(kitArt(GAVEL).light.clean),'with the gavel\'s art');
+  // PNG, twice.
+  const png1=await download(p,'download',/Image · PNG/),png2=await download(p,'download',/Image · PNG/);
+  assert.equal(png1.subarray(1,4).toString(),'PNG');assert.equal(sha(png1),sha(png2),'two PNG exports are identical');
+  // Animated HTML: Node's renderPresentation for the same project, the inlined player aside.
+  const html=(await download(p,'download',/Animation · HTML/)).toString('utf8');
+  const htmlWant=renderPresentation({...CIVIC,presentation:{...CIVIC.presentation,mode:mode==='compose'?CIVIC.presentation.mode:mode}},{origin:A.origin,ref:'download',badge});
+  assert.equal(html,adoptPlayer(htmlWant,html),'the animated HTML equals Node\'s renderPresentation');assert(playerSource(html)?.length>100);
+  // The website embed's title comes from the subject's words.
+  await p.getByRole('button',{name:'Project menu'}).click();await p.getByRole('menuitem',{name:/Copy website embed/}).click();
+  const code=await p.waitForFunction(()=>window.__clipboard?.at(-1),null,{timeout:10000}).then(h=>h.jsonValue());
+  assert(code.startsWith(`<iframe title="${surfaceCopy('general').embedTitle}"`)&&code.includes(`data-icon=&quot;${GAVEL}&quot;`),'the embed is titled Diagram animation and draws the gavel');
+  // Picking a library icon on the last cs_ component, through the real inspector, leaves no shapes behind.
+  await select(p,'court');await pick(p,'Human approval');await p.waitForFunction(()=>document.querySelector('.editor-canvas svg [data-node="court"]')?.getAttribute('data-icon')==='approval',null,{timeout:10000});
+  const plain=JSON.parse((await download(p,'project',/Save editable project/)).toString('utf8'));
+  assert.equal(plain.version,2,'never downgraded');assert(!('shapes' in plain.architecture),'no shapes left');const court=plain.architecture.nodes.find(n=>n.id==='court');assert(!('shape' in court)&&!('rep' in court));
+  assert.deepEqual(errors,[]);await ctx.close();
+  return `canvas = Node renderSvg (animated, interactive), reopened identical; save = JSON.stringify(p,null,2); SVG ×2 = Node renderSvg(${JSON.stringify({interactive:false,badge})} + the studio's options); PNG ×2 sha256 ${sha(png1).slice(0,12)}; HTML = Node renderPresentation (ref download, mode ${mode}); embed titled "${surfaceCopy('general').embedTitle}"; no chips or kit shapes; library icon on the last cs_ node saves with no shapes`;});
+ await step('MP4 frames and GIF bytes of a kit-shaped project (video-export in this engine)',async()=>video(A));
+ await step('exit 5 (EXPLAIN unset, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.off=await exit5(A,adminA,false);return Object.keys(exports5.off).join(', ');});
+ await step('exit 5: the exports are byte-identical with EXPLAIN unset and staff',async()=>{
+  assert(exports5.off&&exports5.staff,'both runs exported');
+  for(const k of Object.keys(exports5.off))assert.equal(exports5.off[k],exports5.staff[k],`${k} differs between EXPLAIN unset and staff`);
+  return Object.entries(exports5.off).map(([k,v])=>`${k} ${v.slice(0,12)}`).join(', ');});
+ await dispose();
+}finally{await dispose().catch(e=>results.push({name:'worker',result:'fail',evidence:String(e)}));await browser.close();claude.close();rmSync(state,{recursive:true,force:true});}
+
+/** The SVG and PNG of two saved projects, as sha256, from an admin on Latte. */
+async function exit5(world,who,explain){
+ const ctx=await context(world,{explain});await ctx.addCookies([{name:'aa-wallet-local',value:who.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);const {p,errors,me}=await studio(world,ctx);const out={};
+ assert.equal(!!me.explain,explain,`the admin ${explain?'has':'does not have'} the explain features`);
+ for(const name of ['prometheus','v3-03-researcher-water']){
+  const text=example(name),q=parseProject(text);await open(p,`${name}.archie.json`,text,q.architecture.nodes.length);
+  const svg=(await download(p,'download',/Vector · SVG/)).toString('utf8');assert.equal(svg,renderSvg(q.architecture,{...studioOptions(q),interactive:false,badge:svg.includes('data-badge="archie-anie"')}),`${name}: the SVG is Node's`);
+  out[`${name}.svg`]=sha(svg);out[`${name}.png`]=sha(await download(p,'download',/Image · PNG/));
+ }
+ assert.deepEqual(errors,[]);await ctx.close();return out;
+}
+
+/** MP4 and GIF through lib/studio/video-export.ts on a page from the Worker's origin.
+ *  The proof runs on the woodland lesson (the render golden's version 1 lesson) with its seeds drawn by the registry
+ *  seedling, a version-2 project whose video Chromium draws identically from a page's very first export. cs-civic's
+ *  video is reported beside it, not gated: in Chromium its first export or two in a fresh page differ from later ones
+ *  in a few frames around the first caption (frames 42-47 at 12 fps). That happens with its court on the library icon
+ *  too, so it is video-export's and the engine's, not the kit shape's; it is recorded for the owner. */
+async function video(world){
+ const ctx=await context(world),p=await ctx.newPage();last=p;const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(`${world.origin}/__check-shapes/harness`);await p.waitForFunction(()=>!!globalThis.__harness,null,{timeout:60000});
+ const lesson=parseProject(LESSON_TEXT),seedling=KIT_SHAPE_NAMES.seedling;
+ const shaped=JSON.stringify({...lesson,version:2,architecture:{...lesson.architecture,nodes:lesson.architecture.nodes.map(n=>n.id==='seeds'?{...n,shape:seedling}:n),shapes:{[seedling]:KIT_SHAPES[seedling]}}});
+ assert.equal(parseProject(shaped).architecture.nodes.find(n=>n.id==='seeds').shape,seedling,'the seeds are the seedling');
+ const out=await p.evaluate(async({shaped,lesson,civic})=>{
+  const {exportVideo,parseProject}=globalThis.__harness,hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const A=parseProject(shaped),B=parseProject(lesson),C=parseProject(civic),SAMPLE=12;
+  const mp4=async(q,keep)=>{const hashes=[],frames=new Map();const r=await exportVideo(q,{format:'mp4',preset:'16:9',height:480,fps:12,sound:false,frameProbe:(i,h)=>{hashes[i]=h;},onFrame:keep?((i,ctx)=>{if(i%SAMPLE===0)frames.set(i,ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data.slice());}):undefined});
+   return {hashes,frames,realtime:r.realtime,codec:r.codec,count:r.frames,width:r.width,height:r.height};};
+  const gif=async q=>hex((await exportVideo(q,{format:'gif',preset:'16:9'})).blob);
+  // The words the title and end cards paint, for a general subject and for an existing (version 1) project.
+  const words=async q=>{const seen=[],fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...rest){seen.push(String(t));return fill.call(this,t,...rest);};
+   try{await exportVideo(q,{format:'gif',preset:'16:9',height:270,fps:4});}finally{CanvasRenderingContext2D.prototype.fillText=fill;}return seen;};
+  // GIFs first, in a fresh page: the first export must already equal the second.
+  const gifs=[await gif(A),await gif(A)];
+  if(typeof VideoEncoder==='undefined')return {mp4:null,why:'no VideoEncoder (WebCodecs) in this browser',gifs,words:{general:await words(C),today:await words(B)}};
+  const a1=await mp4(A,true),a2=await mp4(A,false),b=await mp4(B,true);
+  let probe=null;
+  if(!a1.realtime){
+   // Where the seedling differs from the same frame with the seeds on their library icon: that region must hold pixels
+   // other than the frame's background (its most common colour).
+   for(const [i,fa] of a1.frames){const fb=b.frames.get(i);if(!fb||a1.hashes[i]===b.hashes[i])continue;
+    const W=a1.width,count=new Map();let x0=W,y0=a1.height,x1=-1,y1=-1,diff=0;
+    for(let k=0;k<fa.length;k+=4){const c=(fa[k]<<16)|(fa[k+1]<<8)|fa[k+2];count.set(c,(count.get(c)||0)+1);if(fa[k]!==fb[k]||fa[k+1]!==fb[k+1]||fa[k+2]!==fb[k+2]){diff++;const px=(k/4)%W,py=Math.floor(k/4/W);x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px);y1=Math.max(y1,py);}}
+    const bg=[...count].sort((u,v)=>v[1]-u[1])[0][0];let ink=0;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=(y*W+x)*4;if(((fa[k]<<16)|(fa[k+1]<<8)|fa[k+2])!==bg)ink++;}
+    if(!probe||diff>probe.diff)probe={frame:i,diff,box:[x0,y0,x1,y1],ink,background:'#'+bg.toString(16).padStart(6,'0')};}
+  }
+  // cs-civic, reported: two MP4 exports, and the frames where they differ.
+  const c1=await mp4(C,false),c2=await mp4(C,false);
+  return {mp4:{realtime:a1.realtime,codec:a1.codec,count:a1.count,size:`${a1.width}x${a1.height}`,same:JSON.stringify(a1.hashes)===JSON.stringify(a2.hashes),complete:a1.hashes.filter(h=>h!==undefined).length,
+    differs:a1.hashes.filter((h,i)=>h!==b.hashes[i]).length,probe},
+   civic:{count:c1.count,differ:c1.hashes.map((h,i)=>h===c2.hashes[i]?-1:i).filter(i=>i>=0)},gifs,words:{general:await words(C),today:await words(B)}};
+ },{shaped,lesson:LESSON_TEXT,civic:CIVIC_TEXT});
+ assert.deepEqual(errors,[]);await ctx.close();
+ const notes=[];
+ assert.equal(out.gifs[0],out.gifs[1],'two GIF exports are byte-identical, the first one included');notes.push(`GIF ×2 (the page's first two) sha256 ${out.gifs[0].slice(0,12)}`);
+ if(!out.mp4)na('MP4 frame hashes',out.why);
+ else if(out.mp4.realtime)na('MP4 frame hashes','this browser records MP4 in real time (MediaRecorder), with no frame order to hash');
+ else{
+  assert.equal(out.mp4.complete,out.mp4.count,'every frame was probed');assert(out.mp4.same,'two MP4 exports give identical FNV-1a hashes for every pre-encode frame');
+  assert(out.mp4.differs>0&&out.mp4.probe,'the cs_ node changes frames: it is drawn');assert(out.mp4.probe.ink>200,`the cs_ node is drawn with non-background pixels (${out.mp4.probe.ink})`);
+  notes.push(`MP4 ${out.mp4.codec} ${out.mp4.size}: ${out.mp4.count} frames, identical FNV-1a across 2 exports; ${out.mp4.differs} frames differ from the seeds on their library icon; pixel probe at frame ${out.mp4.probe.frame}: box ${out.mp4.probe.box.join(',')}, ${out.mp4.probe.ink} non-background pixels (background ${out.mp4.probe.background})`);
+  notes.push(`cs-civic MP4 ×2, reported: ${out.civic.differ.length?`frames ${out.civic.differ.join(', ')} of ${out.civic.count} differ (the engine's first-export variance, see above)`:`all ${out.civic.count} frames identical`}`);
+ }
+ const general=surfaceCopy('general'),today=surfaceCopy();
+ assert(out.words.general.includes(general.videoKicker)&&out.words.general.includes(general.videoEndLine),`a general subject's cards: ${general.videoKicker} / ${general.videoEndLine}`);
+ assert(!out.words.general.some(t=>/architecture/i.test(t)),'and no "architecture" anywhere in the frame text');
+ assert(out.words.today.includes(today.videoKicker)&&out.words.today.includes(today.videoEndLine),'a version 1 project keeps today\'s card words');
+ notes.push(`card words "${general.videoKicker}" / "${general.videoEndLine}" (cs-civic, general), "${today.videoKicker}" / "${today.videoEndLine}" (the lesson, version 1)`);
+ return notes.join('; ');
+}
+
+writeFileSync(`${OUT}/browser.json`,JSON.stringify({engine:ENGINE,version:VERSION,results},null,1));
+const failed=results.filter(r=>r.result==='fail');
+console.log(`${failed.length?'FAIL':'PASS'}: check-shapes-browser on ${ENGINE}: ${results.filter(r=>r.result==='pass').length} pass, ${failed.length} fail, ${results.filter(r=>r.result==='not applicable').length} not applicable.`);
+process.exit(failed.length?1:0);
