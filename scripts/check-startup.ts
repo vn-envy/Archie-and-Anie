@@ -5,7 +5,6 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
-import {init,parse} from 'es-module-lexer';
 import {project} from '../lib/studio/project';
 import {publicProject} from '../lib/studio/presentation';
 import {adoptPlayer,expectedShare,playerSource} from '../lib/studio/share-page';
@@ -14,6 +13,8 @@ import {createSession,walletCookie} from '../lib/commerce/ledger';
 import {signIn} from '../lib/commerce/accounts';
 import type {Architecture} from '../lib/architecture/model';
 import {publishBody} from './lib/share-fixture';
+import {artIdsOf} from '../lib/art/source';
+import {ART_VERSION} from '../lib/art/version';
 
 /** Exit criterion 8 (docs/strategy/p2-explain-foundation-plan.md, D14 and section 7) on the BUILT Worker: startup stays
  *  under 400 ms with no growth from art. It reads dist/ (run `npm run build` first) and gates it against
@@ -30,8 +31,14 @@ import {publishBody} from './lib/share-fixture';
  *    (g) Node heap growth from importing the /s route chunk, reported against a 20 MB target.
  *    (h) dist/client/art/<ART_VERSION>/ holds exactly the 385 files, each byte-equal to JSON.stringify(artwork[id]).
  *    (i) Every share path on the built Worker draws with that per-id art, byte-equal to Node (lib/studio/share-page.ts):
- *        publish v3-01-plant-ai-quality, then /s, /e, the README image, project.json and a redraw for a new origin.
+ *        publish v3-01-plant-ai-quality, then project.json, the README image and a redraw of /s and of /e for a new
+ *        origin, each in a new isolate over the same D1 and R2. Every isolate logs no art_missing_retry and no
+ *        art_fetch_failed, and fetches from ASSETS exactly the art files its draw needs, each once, at most 30.
  *  Run: node --import tsx scripts/check-startup.ts [--measure] [--skip-cold] [--out <file>] */
+// es-module-lexer is not a dependency of this project. It is loaded from @vitejs/plugin-rsc, a direct dependency that
+// declares it, so this check does not rest on npm hoisting it to the top of node_modules.
+type Lexer={init:Promise<void>;parse:(source:string,name?:string)=>readonly [readonly {n:string|undefined;d:number}[],...unknown[]]};
+const {init,parse}=createRequire(path.resolve('node_modules/@vitejs/plugin-rsc/package.json'))('es-module-lexer') as Lexer;
 const arg=(name:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:undefined;
 const MEASURE=process.argv.includes('--measure'),SKIP_COLD=process.argv.includes('--skip-cold');
 const SERVER='dist/server',CLIENT='dist/client',WORK='.wrangler/check-startup',BASELINE='scripts/fixtures/startup-baseline.json';
@@ -138,17 +145,34 @@ const TARGETS:[string,()=>[string,RequestInit?]][]=[
  ['GET /api/oembed',()=>[COLD_ORIGIN+'/api/oembed?url='+encodeURIComponent(COLD_ORIGIN+'/s/'+'a'.repeat(32))]],
  ['GET / (SSR)',()=>[COLD_ORIGIN+'/']],
 ];
-/** A fresh isolate of the built Worker, with D1 migrated, an empty R2 and dist/client as ASSETS. Nothing leaves it. */
-async function worker(){
+/** What gate (i) puts between the Worker and its ASSETS binding: every /art/ request is logged, then answered by the
+ *  same static assets (dist/client) the Worker would reach directly. */
+const ASSETS_COUNTER=`export default {async fetch(request,env){const path=new URL(request.url).pathname;if(path.startsWith('/art/'))console.log(JSON.stringify({event:'assets_art_fetch',path}));return env.ASSETS.fetch(request);}};`;
+/** A fresh isolate of the built Worker, with D1 migrated, an empty R2 and dist/client as ASSETS. Nothing leaves it.
+ *  With `state`, D1 and R2 live in that folder, so an isolate opened on it later sees what this one stored (migrated
+ *  only when `migrate`). With `logs`, the runtime's output is kept there instead of printed, and the Worker's ASSETS
+ *  binding goes through ASSETS_COUNTER, so each art file the Worker asks for is a line in it. */
+async function worker(o:{state?:string;migrate?:boolean;logs?:string[]}={}){
  const {Miniflare}=createRequire(path.resolve('package.json'))('miniflare') as typeof import('miniflare');
  const built=JSON.parse(readFileSync(`${SERVER}/wrangler.json`,'utf8'));
  const modules=walk(SERVER).filter(f=>/\.m?js$/.test(f)).map(f=>({type:'ESModule' as const,path:path.join(SERVER,f)})).sort((a,b)=>Number(b.path===`${SERVER}/index.js`)-Number(a.path===`${SERVER}/index.js`));
  const migrations=JSON.parse(readFileSync('drizzle/meta/_journal.json','utf8')).entries.flatMap((e:{tag:string})=>readFileSync(`drizzle/${e.tag}.sql`,'utf8').split('--> statement-breakpoint').filter(s=>s.trim()));
- const mf=new Miniflare({modulesRoot:SERVER,modules,compatibilityDate:built.compatibility_date,compatibilityFlags:built.compatibility_flags,d1Databases:{DB:'cold-db'},r2Buckets:{BUCKET:'cold-bucket'},
-  assets:{directory:CLIENT,binding:'ASSETS',routerConfig:{has_user_worker:true,invoke_user_worker_ahead_of_assets:false,static_routing:{user_worker:built.assets.run_worker_first}},assetConfig:{has_static_routing:true}},
-  bindings:{SITE_ORIGIN:COLD_ORIGIN,OPENAI_API_KEY:'sk-cold-placeholder',RATE_LIMIT_SECRET:'r'.repeat(64)},outboundService:()=>new Response('no outside requests',{status:599})});
- try{await mf.ready;const db=await mf.getD1Database('DB');for(const s of migrations)await db.prepare(s).run();return {mf,db,bucket:await mf.getR2Bucket('BUCKET')};}
- catch(e){await mf.dispose();throw e;}
+ const logs=o.logs;let closed:Promise<unknown>=Promise.resolve();
+ const main={name:'worker',modulesRoot:SERVER,modules,compatibilityDate:built.compatibility_date,compatibilityFlags:built.compatibility_flags,d1Databases:{DB:'cold-db'},r2Buckets:{BUCKET:'cold-bucket'},
+  assets:{directory:CLIENT,...logs?{}:{binding:'ASSETS'},routerConfig:{has_user_worker:true,invoke_user_worker_ahead_of_assets:false,static_routing:{user_worker:built.assets.run_worker_first}},assetConfig:{has_static_routing:true}},
+  ...logs?{serviceBindings:{ASSETS:'assets-counter'}}:{},
+  bindings:{SITE_ORIGIN:COLD_ORIGIN,OPENAI_API_KEY:'sk-cold-placeholder',RATE_LIMIT_SECRET:'r'.repeat(64)},outboundService:()=>new Response('no outside requests',{status:599})};
+ const counter={name:'assets-counter',modules:true,script:ASSETS_COUNTER,compatibilityDate:built.compatibility_date,assets:{directory:CLIENT,binding:'ASSETS',routerConfig:{has_user_worker:true,invoke_user_worker_ahead_of_assets:true}}};
+ const mf=new Miniflare({
+  ...o.state?{d1Persist:path.join(o.state,'d1'),r2Persist:path.join(o.state,'r2')}:{},
+  ...logs?{handleRuntimeStdio:(out:NodeJS.ReadableStream,err:NodeJS.ReadableStream)=>{
+   closed=Promise.all([out,err].map(stream=>new Promise(done=>{let rest='';stream.on('data',(b:Buffer)=>{const lines=(rest+b.toString('utf8')).split('\n');rest=lines.pop()!;logs.push(...lines);});stream.on('close',()=>{if(rest)logs.push(rest);done(null);});})));
+  }}:{},
+  workers:logs?[main,counter]:[main]});
+ /** Ends the isolate; with `logs`, once the runtime's output has all arrived (or after 5 s). */
+ const dispose=async()=>{await mf.dispose();await Promise.race([closed,new Promise(r=>setTimeout(r,5000))]);};
+ try{await mf.ready;const db=await mf.getD1Database('DB');if(o.migrate??true)for(const s of migrations)await db.prepare(s).run();return {mf,db,bucket:await mf.getR2Bucket('BUCKET'),dispose};}
+ catch(e){await dispose();throw e;}
 }
 async function cold(){
  // A real share for the drawn row: prometheus with its edge routes, stored the way publishShare stores it.
@@ -158,14 +182,14 @@ async function cold(){
  for(const [name,make] of TARGETS){
   const runs:number[][]=[],statuses=new Set<string>();
   for(let k=0;k<5;k++){
-   const {mf,db,bucket}=await worker();
+   const {mf,db,bucket,dispose}=await worker();
    try{
     if(name.endsWith('drawn')){await db.prepare("INSERT INTO diagram_shares (id, project, owner_hash, created_at, title, badge, bytes) VALUES (?, '', 'x', ?, 'Cold', 1, 0)").bind(COLD_SHARE,Date.now()).run();await bucket.put(`shares/${COLD_SHARE}/source.json`,source);}
     // One static asset first, so the isolate is up before anything is timed: only the route's own cost is measured.
     const warm=await mf.dispatchFetch(COLD_ORIGIN+'/favicon.svg');await warm.arrayBuffer();
     const time=async()=>{const [u,initReq]=make(),t=performance.now(),r=await mf.dispatchFetch(u,initReq as never);await r.arrayBuffer();statuses.add(`${r.status}${r.headers.get('x-share-render')?' '+r.headers.get('x-share-render'):''}`);return +(performance.now()-t).toFixed(1);};
     runs.push([await time(),await time()]);
-   }finally{await mf.dispose();}
+   }finally{await dispose();}
   }
   rows[name]={status:[...statuses].join(', '),firstMs:median(runs.map(r=>r[0])),secondMs:median(runs.map(r=>r[1])),runs};
  }
@@ -173,45 +197,73 @@ async function cold(){
 }
 
 // --- (i) every share path on the built Worker, against Node's bytes ----------------------------------------------------
-async function sharePaths(){
- const {mf,db,bucket}=await worker(),seen:string[]=[];
+/** Publish v3-01-plant-ai-quality on the built Worker, then open every later path in an isolate of its own over the
+ *  same D1 and R2, the way Cloudflare often serves them: no art the publish loaded is still around. Each output must
+ *  be byte-equal to Node's, each isolate must log no art_missing_retry and no art_fetch_failed, and each must fetch
+ *  only the art files the diagram draws, each once and at most 30 (section 7). A Worker whose RSC output still
+ *  bundles art (the baseline) must fetch none. */
+async function sharePaths(bundlesArt:boolean){
+ const state=path.resolve(WORK,'share-state'),seen:string[]=[],isolates:{name:string;lines:string[];draws:boolean}[]=[];
+ rmSync(state,{recursive:true,force:true});
+ const saved=JSON.parse(readFileSync('public/examples/v3-01-plant-ai-quality.json','utf8')) as {architecture:Architecture},body=publishBody(saved.architecture);
+ // Byte for byte, except the inlined player function, whose source the Worker's bundle minifies: that part must be
+ // the built mountStory itself, found verbatim in the RSC output.
+ const players=new Set<string>();
+ const same=(what:string,got:string,expected:string)=>{
+  const player=playerSource(got);if(player!==null)players.add(player);
+  const want=adoptPlayer(expected,got);
+  if(got!==want){const at=[...got].findIndex((ch,i)=>ch!==want[i]);throw new Error(`${what} differs from Node at byte ${at} (${got.length} vs ${want.length} bytes): …${got.slice(Math.max(0,at-40),at+60)}…`);}
+  seen.push(what);
+ };
+ /** One isolate: `run` gets it, then it is disposed and its log kept. */
+ const isolate=async<T>(name:string,draws:boolean,run:(w:Awaited<ReturnType<typeof worker>>)=>Promise<T>)=>{
+  const lines:string[]=[];isolates.push({name,lines,draws});
+  const w=await worker({state,migrate:isolates.length===1,logs:lines});
+  try{return await run(w);}finally{await w.dispose();}
+ };
+ const get=async(mf:Awaited<ReturnType<typeof worker>>['mf'],route:string,render:string)=>{const x=await mf.dispatchFetch(COLD_ORIGIN+route);const t=await x.text();if(x.status!==200||(render&&x.headers.get('x-share-render')!==render))throw new Error(`${route}: ${x.status} ${x.headers.get('x-share-render')}, wanted 200 ${render}`);return t;};
  try{
-  const saved=JSON.parse(readFileSync('public/examples/v3-01-plant-ai-quality.json','utf8')) as {architecture:Architecture},body=publishBody(saved.architecture);
-  const who=(await signIn(db as unknown as D1Database,{email:'startup@example.test'})).account;
-  const cookie=walletCookie(new Request(COLD_ORIGIN),await createSession(db as unknown as D1Database,who.wallet_id)).split(';')[0];
-  const r=await mf.dispatchFetch(COLD_ORIGIN+'/api/shares',{method:'POST',headers:{'Content-Type':'application/json',Origin:COLD_ORIGIN,Cookie:cookie,'cf-connecting-ip':'198.51.100.9'},body:JSON.stringify(body)});
-  const reply=await r.json() as {id?:string;error?:string};
-  if(r.status!==201||!reply.id)throw new Error(`publish: ${r.status} ${JSON.stringify(reply)}`);
-  const id=reply.id,badge=!!(await db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind(id).first<{badge:number}>())?.badge;
-  const want=expectedShare(body.project,body.routes,{id,origin:COLD_ORIGIN,badge}),drawn=want.drawn();
-  // Byte for byte, except the inlined player function, whose source the Worker's bundle minifies: that part must be
-  // the built mountStory itself, found verbatim in the RSC output.
-  const players=new Set<string>();
-  const same=(what:string,got:string,expected:string)=>{
-   const player=playerSource(got);if(player!==null)players.add(player);
-   const want=adoptPlayer(expected,got);
-   if(got!==want){const at=[...got].findIndex((ch,i)=>ch!==want[i]);throw new Error(`${what} differs from Node at byte ${at} (${got.length} vs ${want.length} bytes): …${got.slice(Math.max(0,at-40),at+60)}…`);}
-   seen.push(what);
-  };
-  same('stored page.html',await (await bucket.get(`shares/${id}/r1/page.html`))!.text(),want.published.page);
-  same('stored embed.html',await (await bucket.get(`shares/${id}/r1/embed.html`))!.text(),want.published.embed);
-  const get=async(route:string,render:string)=>{const x=await mf.dispatchFetch(COLD_ORIGIN+route);const t=await x.text();if(x.status!==200||(render&&x.headers.get('x-share-render')!==render))throw new Error(`${route}: ${x.status} ${x.headers.get('x-share-render')}, wanted 200 ${render}`);return t;};
-  same('/s (stored)',await get(`/s/${id}`,'stored'),want.published.page);
-  same('/e (stored)',await get(`/e/${id}`,'stored'),want.published.embed);
-  same('README image (drawn)',await get(`/s/${id}/animated.svg`,'drawn'),drawn.readme);
-  same('README image (stored)',await get(`/s/${id}/animated.svg`,'stored'),drawn.readme);
-  same('project.json',await get(`/s/${id}/project.json`,''),JSON.stringify(want.project));
+  const {id,want}=await isolate('publish',true,async({mf,db,bucket})=>{
+   const who=(await signIn(db as unknown as D1Database,{email:'startup@example.test'})).account;
+   const cookie=walletCookie(new Request(COLD_ORIGIN),await createSession(db as unknown as D1Database,who.wallet_id)).split(';')[0];
+   const r=await mf.dispatchFetch(COLD_ORIGIN+'/api/shares',{method:'POST',headers:{'Content-Type':'application/json',Origin:COLD_ORIGIN,Cookie:cookie,'cf-connecting-ip':'198.51.100.9'},body:JSON.stringify(body)});
+   const reply=await r.json() as {id?:string;error?:string};
+   if(r.status!==201||!reply.id)throw new Error(`publish: ${r.status} ${JSON.stringify(reply)}`);
+   const id=reply.id,badge=!!(await db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind(id).first<{badge:number}>())?.badge;
+   const want=expectedShare(body.project,body.routes,{id,origin:COLD_ORIGIN,badge});
+   same('stored page.html',await (await bucket.get(`shares/${id}/r1/page.html`))!.text(),want.published.page);
+   same('stored embed.html',await (await bucket.get(`shares/${id}/r1/embed.html`))!.text(),want.published.embed);
+   same('/s (stored)',await get(mf,`/s/${id}`,'stored'),want.published.page);
+   same('/e (stored)',await get(mf,`/e/${id}`,'stored'),want.published.embed);
+   return {id,want};
+  });
+  const drawn=want.drawn();
+  await isolate('project.json',false,async({mf})=>same('project.json (new isolate)',await get(mf,`/s/${id}/project.json`,''),JSON.stringify(want.project)));
+  await isolate('README',true,async({mf})=>{
+   same('README image (drawn, new isolate)',await get(mf,`/s/${id}/animated.svg`,'drawn'),drawn.readme);
+   same('README image (stored)',await get(mf,`/s/${id}/animated.svg`,'stored'),drawn.readme);
+  });
   // A page drawn for another origin is drawn again for this one, from source.json.
-  for(const [kind,route] of [['page',`/s/${id}`],['embed',`/e/${id}`]] as const){
+  for(const [kind,route] of [['page',`/s/${id}`],['embed',`/e/${id}`]] as const)await isolate(`${route.slice(0,2)} redraw`,true,async({mf,bucket})=>{
    const key=`shares/${id}/r1/${kind}.html`,old=await bucket.get(key);
    await bucket.put(key,await old!.text(),{httpMetadata:old!.httpMetadata,customMetadata:{...old!.customMetadata,origin:'https://old.example'}});
-   same(`${route.slice(0,2)} (redrawn)`,await get(route,'drawn'),drawn[kind]);
-  }
+   same(`${route.slice(0,2)} (redrawn, new isolate)`,await get(mf,route,'drawn'),drawn[kind]);
+  });
   const rsc=walk(SERVER).filter(f=>!f.startsWith('ssr/')&&f.endsWith('.js')).map(f=>readFileSync(path.join(SERVER,f),'utf8'));
   if(!players.size||[...players].some(src=>!rsc.some(t=>t.includes(src))))throw new Error(`the inlined player is not the built mountStory (${players.size} distinct sources)`);
-  return {ok:true,detail:`share ${id.slice(0,8)}…: ${seen.join(', ')} byte-equal to Node (the inlined player is the built mountStory)`};
+  // The Worker's own account of its art: no retries, no failed fetches, and only the files this diagram draws.
+  const expected=artIdsOf(want.project.architecture).map(icon=>`/art/${ART_VERSION}/${icon}.json`).sort(),fetched:string[]=[];
+  for(const x of isolates){
+   const events=x.lines.flatMap(l=>{try{const e=JSON.parse(l.slice(l.indexOf('{')));return e&&typeof e.event==='string'?[e as {event:string;path?:string;id?:string}]:[];}catch{return [];}});
+   const bad=events.filter(e=>e.event==='art_missing_retry'||e.event==='art_fetch_failed'),paths=events.filter(e=>e.event==='assets_art_fetch').map(e=>e.path!).sort();
+   if(bad.length)throw new Error(`${x.name} isolate logged ${bad.map(e=>`${e.event} ${e.id}`).join(', ')}`);
+   const want=x.draws&&!bundlesArt?expected:[];
+   if(paths.length>30||paths.join()!==want.join())throw new Error(`${x.name} isolate fetched ${paths.length} art file(s) (${paths.map(p=>p.split('/').pop()).join(', ')||'none'}), wanted ${want.length}${want.length?` (${want.map(p=>p.split('/').pop()).join(', ')})`:''}, each once, at most 30`);
+   fetched.push(`${x.name} ${paths.length}`);
+  }
+  return {ok:true,detail:`share ${id.slice(0,8)}…: ${seen.join(', ')} byte-equal to Node (the inlined player is the built mountStory); ${isolates.length} isolates over one D1 and R2, 0 art_missing_retry, 0 art_fetch_failed; ASSETS art fetches per isolate: ${fetched.join(', ')} ${bundlesArt?' (the Worker bundles its art)':` (≤ 30, the diagram's ${expected.length} icons each once)`}`};
  }catch(e){return {ok:false,detail:(e instanceof Error?e.message:String(e)).slice(0,600)+(seen.length?` (after ${seen.join(', ')})`:'')};}
- finally{await mf.dispose();}
+ finally{rmSync(state,{recursive:true,force:true});}
 }
 
 // --- Node heap from importing the /s route chunk ---------------------------------------------------------------------
@@ -259,7 +311,7 @@ async function measure(){
   cold:SKIP_COLD?null:await cold(),
   heapSRouteMb:SKIP_COLD||!sRoute?null:heap(sRoute),
   perIdArt:perIdArt(),
-  shares:await sharePaths(),
+  shares:await sharePaths(rsc.some(c=>c.artRaw>0)),
   chunks:{server:server.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip})),client:client.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip}))},
  };
  return out;
