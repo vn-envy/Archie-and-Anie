@@ -1,6 +1,6 @@
 # Hindi review sheet: upside-down-car (short cut)
 
-**Status: NOT APPROVED** (approval.json: approved false, for sha256 `ab61f74fff2f31bb`). No Hindi audio is synthesized for real or published until it is.
+**Status: APPROVED** by Neekhil (founder), in chat, 17 Oct 2026 on 2026-10-17, for exactly this text (sha256 `ab61f74fff2f31bb`).
 
 **What to check in every row:** the science says what the English says (no added or lost claim, attributions kept: "टेस्ला के मुताबिक / टेस्ला का दावा"); each glossary term is its approved form; the line reads naturally aloud; the word rules hold ("showed / demonstrated", never "launched"; "hop / hover", not "fly", except in quotes and in negations the English also has); numbers and units are spoken naturally (column "What the voice is given").
 
