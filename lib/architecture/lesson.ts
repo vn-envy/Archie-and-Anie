@@ -35,7 +35,10 @@ export async function draftLessonViaLuna(i:LessonInput,keys:Keys,signal:AbortSig
  const result=await response.json() as LunaResponse,t=lunaTokens(result.usage);
  usage.inputTokens=t.input;usage.cachedTokens=t.cached;usage.outputTokens=t.output;usage.costUsd=lunaCost(result.usage);usage.latencyMs=Date.now()-started;
  budget?.settle('lesson draft',usage.costUsd,usage.outputTokens,maxTokens);
- return {document:lessonDocument(lunaText(result),i,usage),usage};
+ // A draft cut off at max_output_tokens ends in a broken line, which must never become cited evidence: it is dropped,
+ // and what is left is judged like any draft (too thin, and the lesson is UnusableInput).
+ const text=lunaText(result),whole=result.status==='incomplete'?text.slice(0,Math.max(0,text.lastIndexOf('\n'))):text;
+ return {document:lessonDocument(whole,i,usage),usage};
 }
 
 /** The draft chain, as transcribeWithFallback reads a picture (provider.ts): Claude when it is configured and not

@@ -20,7 +20,7 @@ const claude=(model:ClaudeModel='claude-haiku-5-5',more:Partial<ClaudeConfig>={}
 // GPT-6 Luna behind fetch: the compact stream, the full-graph JSON answer and image reading.
 const document=readFileSync('docs/evaluations/consistency-article/article.md','utf8'),source=document.split('\n');
 const ir=readFileSync('scripts/fixtures/compact/article.mock.ir','utf8');
-const real=globalThis.fetch;const luna={calls:0,bodies:[] as {stream?:boolean;instructions?:string;input?:{content?:unknown}[];max_output_tokens?:number;reasoning?:unknown}[],legacy:'',vision:'',fail:0,stream:'',draft:'',draftFail:0,typesafe:0};
+const real=globalThis.fetch;const luna={calls:0,bodies:[] as {stream?:boolean;instructions?:string;input?:{content?:unknown}[];max_output_tokens?:number;reasoning?:unknown}[],legacy:'',vision:'',fail:0,stream:'',draft:'',draftFail:0,draftStatus:'completed',typesafe:0};
 const lunaUsage={input_tokens:4200,input_tokens_details:{cached_tokens:3000},output_tokens:900};
 // A lesson draft (non-stream, its instructions start with the LESSON_SYSTEM marker) answers `luna.draft`; `luna.stream`,
 // when set, replaces the compact IR the stream answers.
@@ -31,7 +31,7 @@ globalThis.fetch=(async(url:string|URL|Request,init?:RequestInit)=>{
  if(u!==LUNA_ENDPOINT)return real(url,init);
  luna.calls++;const body=JSON.parse(String(init?.body)) as (typeof luna.bodies)[number];luna.bodies.push(body);
  if(luna.fail)return Response.json({error:{code:'server_error'}},{status:500});
- if(!body.stream&&String(body.instructions??'').startsWith(LESSON_MARKER)){if(luna.draftFail)return Response.json({error:{code:'server_error'}},{status:500});return Response.json({status:'completed',usage:lunaUsage,output:[{type:'message',content:[{type:'output_text',text:luna.draft}]}]});}
+ if(!body.stream&&String(body.instructions??'').startsWith(LESSON_MARKER)){if(luna.draftFail)return Response.json({error:{code:'server_error'}},{status:500});return Response.json({status:luna.draftStatus,...luna.draftStatus==='incomplete'?{incomplete_details:{reason:'max_output_tokens'}}:{},usage:lunaUsage,output:[{type:'message',content:[{type:'output_text',text:luna.draft}]}]});}
  if(body.stream)return responsesSse(luna.stream||ir);
  const text=Array.isArray(body.input?.[0]?.content)?luna.vision:luna.legacy;
  return Response.json({status:'completed',usage:lunaUsage,output:[{type:'message',content:[{type:'output_text',text}]}]});
@@ -370,6 +370,10 @@ try{
  // A thin draft, on Claude or on Luna: UnusableInput carrying that draft's usage, and no second draft.
  reset([L.thin]);await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,claude()),(e:Error&{usage?:{costUsd:number;model:string}})=>e instanceof UnusableInput&&e.usage?.model==='claude-haiku-5-5'&&e.usage.costUsd>0&&/That lesson could not be turned into a diagram/.test(e.message));assert.equal(luna.calls,0,'not drafted again');
  reset([]);luna.draft='Vaccines help.';await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,null),(e:Error&{usage?:{model:string}})=>e instanceof UnusableInput&&e.usage?.model==='gpt-6-luna');assert.equal(seen.length,0);luna.draft=L.draftText;
+ // A Luna draft cut off at max_output_tokens loses its broken last line, so no component can cite half a sentence; one
+ // with nothing whole left is UnusableInput.
+ reset([]);luna.draftStatus='incomplete';luna.draft=`${L.draftText.trim()}\nMemory cells stay in the body for`;{const cut=await draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,null);assert.equal(cut.document,L.draftText.trim(),'the cut-off line is dropped');}
+ luna.draft='Memory cells stay in the body for';await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,null),(e:unknown)=>e instanceof UnusableInput);luna.draftStatus='completed';luna.draft=L.draftText;
  // No Claude (or a paused one): Luna drafts, and Claude is never asked.
  reset([L.draft]);const ld=await draftWithFallback(topic,{openai:'k',typesafe:''},never,new SpendBudget(),null);assert.equal(seen.length,0);assert.equal(ld.usage.model,'gpt-6-luna');assert.equal(ld.primaryUsage,undefined);near(ld.usage.costUsd,lunaCost(lunaDraft));
 
