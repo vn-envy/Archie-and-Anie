@@ -19,7 +19,7 @@ const groupOf=new Map<string,string>();for(const [g,ids] of Object.entries(iconG
 const esc=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const used=new Set<IconId>();
 const thumb=(id:string,tone:'ok'|'no')=>{used.add(id as IconId);const c=catalog[id as IconId];
- return `<figure class="t ${tone}" title="${esc(`${id} — ${c.label} (${groupOf.get(id)})\n${c.meaning}`)}"><svg viewBox="-65 -65 130 130" aria-hidden="true"><use href="#i-${id}"/></svg><figcaption><b>${esc(c.label)}</b><code>${id}</code></figcaption></figure>`;};
+ return `<figure class="t ${tone}" title="${esc(`${id} — ${c.label} (${groupOf.get(id)})\n${c.meaning}`)}"><svg viewBox="0 0 130 130" aria-hidden="true"><use href="#i-${id}" width="130" height="130"/></svg><figcaption><b>${esc(c.label)}</b><code>${id}</code></figcaption></figure>`;};
 const allowsExact=(c:FCase)=>c.accept.some(a=>a!=='generic');
 const familyFull=(c:FCase)=>SOFTWARE.every(id=>c.prohibit.includes(id));
 const examples=[...new Set(set.cases.map(c=>`${c.source}:${c.example}`))];
