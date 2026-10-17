@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "componentPalette": "light",
+  "nodePalettes": {
+    "sun": "dark",
+    "rain": "mono-light",
+    "tree": "light",
+    "fungus": "mono-dark"
+  },
+  "presentation": {
+    "mode": "story",
+    "afterStory": true,
+    "focus": true,
+    "popups": true,
+    "loop": true,
+    "dwell": {
+      "tree": 5,
+      "fungus": 3.5
+    }
+  },
+  "architecture": {
+    "title": "How a woodland feeds itself",
+    "summary": "Sunlight and rain grow the oak; its fallen leaves decay, and soil fungi hand the minerals back to its roots.",
+    "nodes": [
+      {
+        "id": "sun",
+        "label": "Sunlight",
+        "kind": "external",
+        "icon": "sun",
+        "description": "Light from the sun reaches the leaves.",
+        "evidence": "Sunlight falls on the canopy."
+      },
+      {
+        "id": "rain",
+        "label": "Rainfall",
+        "kind": "external",
+        "icon": "rain",
+        "description": "Rain soaks the soil around the roots.",
+        "evidence": "Rain soaks the woodland soil."
+      },
+      {
+        "id": "photosynthesis",
+        "label": "Photosynthesis",
+        "kind": "pipeline",
+        "icon": "photosynthesis",
+        "description": "Leaves turn light, water and air into sugar.",
+        "evidence": "Leaves make sugar from light."
+      },
+      {
+        "id": "tree",
+        "label": "Oak tree",
+        "kind": "storage",
+        "icon": "tree",
+        "description": "The oak stores the sugar as wood, leaves and acorns.",
+        "evidence": "The oak grows on that sugar."
+      },
+      {
+        "id": "seeds",
+        "label": "Acorns",
+        "kind": "storage",
+        "icon": "seeds",
+        "description": "Each autumn the oak drops acorns that can become new trees.",
+        "evidence": "Acorns fall in autumn."
+      },
+      {
+        "id": "decay",
+        "label": "Leaf litter",
+        "kind": "pipeline",
+        "icon": "decay",
+        "description": "Fallen leaves break down on the forest floor.",
+        "evidence": "Fallen leaves rot on the floor."
+      },
+      {
+        "id": "fungus",
+        "label": "Soil fungi",
+        "kind": "service",
+        "icon": "fungus",
+        "description": "Fungi pass the released minerals back to the roots.",
+        "evidence": "Fungi feed minerals to the roots."
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_light",
+        "source": "sun",
+        "target": "photosynthesis",
+        "label": "light energy",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_sugar",
+        "source": "photosynthesis",
+        "target": "tree",
+        "label": "sugars",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_acorns",
+        "source": "tree",
+        "target": "seeds",
+        "label": "drops acorns",
+        "kind": "dependency",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_water",
+        "source": "rain",
+        "target": "tree",
+        "label": "water",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_leaves",
+        "source": "tree",
+        "target": "decay",
+        "label": "fallen leaves",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_nutrients",
+        "source": "decay",
+        "target": "fungus",
+        "label": "nutrients",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_minerals",
+        "source": "fungus",
+        "target": "tree",
+        "label": "minerals",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "forest",
+        "label": "The woodland",
+        "parent": "",
+        "nodeIds": [
+          "seeds"
+        ],
+        "evidence": ""
+      },
+      {
+        "id": "canopy",
+        "label": "Canopy",
+        "parent": "forest",
+        "nodeIds": [
+          "photosynthesis",
+          "tree"
+        ],
+        "evidence": ""
+      },
+      {
+        "id": "floor",
+        "label": "Forest floor",
+        "parent": "forest",
+        "nodeIds": [
+          "decay",
+          "fungus"
+        ],
+        "evidence": ""
+      }
+    ],
+    "flows": [
+      {
+        "id": "energy",
+        "label": "Where the energy goes",
+        "description": "Light becomes sugar, then wood and acorns.",
+        "edgeIds": [
+          "e_light",
+          "e_sugar",
+          "e_acorns"
+        ]
+      },
+      {
+        "id": "nutrients",
+        "label": "The nutrient loop",
+        "description": "Leaves fall, decay, and return to the roots as minerals.",
+        "edgeIds": [
+          "e_leaves",
+          "e_nutrients",
+          "e_minerals"
+        ]
+      }
+    ],
+    "notes": [
+      "A hand-built lesson: non-software library icons only."
+    ]
+  },
+  "positions": {
+    "sun": {
+      "x": 330,
+      "y": 0
+    },
+    "rain": {
+      "x": 990,
+      "y": 0
+    },
+    "photosynthesis": {
+      "x": 330,
+      "y": 720
+    },
+    "tree": {
+      "x": 690,
+      "y": 720
+    },
+    "seeds": {
+      "x": 0,
+      "y": 420
+    },
+    "decay": {
+      "x": 990,
+      "y": 1110
+    },
+    "fungus": {
+      "x": 1350,
+      "y": 1110
+    }
+  },
+  "dark": false,
+  "mono": false,
+  "flowId": "nutrients",
+  "speed": 1.5
+}
