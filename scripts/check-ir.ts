@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {readFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {dirname,join,normalize} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {isDeepStrictEqual} from 'node:util';
 import {nodeIcon} from '../lib/architecture/icon-catalog.ts';
 import {isSoftwareIcon} from '../lib/architecture/software.ts';
@@ -13,11 +16,62 @@ import {finishExplain,repOf,subjectOf} from '../lib/ir/explain.ts';
 import {resolveIcon} from '../lib/ir/resolve-icon.ts';
 import {parseIr,serializeIr,IrSyntaxError} from '../lib/ir/text.ts';
 import {completeTours} from '../lib/ir/tours.ts';
-import {KIT_SHAPES,MAX_SHAPES} from '../lib/shapes/registry.ts';
+import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
+import {KIT_SHAPES,MAX_SHAPES,assertShapes} from '../lib/shapes/registry.ts';
+import type {CsId,ShapeSpec} from '../lib/shapes/types.ts';
 import {project,parseProject} from '../lib/studio/project.ts';
 import {renderSvg} from '../lib/architecture/render.ts';
 
 let checks=0;const ok=()=>checks++;
+
+// The registry-shape checks also run in a child process whose registry.ts reads a temporary registry-data.json of
+// MAX_SHAPES+1 specs (check-explain's module hook), so the shape path and its cap are tested before WS-C fills the
+// registry. The child runs only those checks.
+const REGISTRY_CHILD='--registry-child';
+/** The child's module hook: registry.ts's own import of registry-data.json resolves to the temporary file. */
+const SWAP_REGISTRY='data:text/javascript,'+encodeURIComponent(`import {register} from 'node:module';register(${JSON.stringify('data:text/javascript,'+encodeURIComponent(
+ 'export async function resolve(s,c,next){const r=await next(s,c);return r.url===process.env.CHECK_IR_REGISTRY?{...r,url:process.env.CHECK_IR_REGISTRY_TEMP}:r;}'))});`);
+if(process.argv[2]===REGISTRY_CHILD){
+ const ids=Object.keys(KIT_SHAPES) as CsId[];
+ assert.deepEqual(ids,Object.keys(tempRegistry().specs),'the temporary registry is loaded');
+ console.log(`registry child: ${await shapeChecks(ids)} checks`);process.exit(0);
+}
+/** A registry-data.json of MAX_SHAPES+1 current specs, as WS-C's build-shapes writes it. */
+function tempRegistry(){
+ const specs:Record<string,ShapeSpec>={},names:Record<string,string>={};
+ for(let i=0;i<=MAX_SHAPES;i++){
+  const spec={kit:1,label:`Kettle ${i}`,family:'amber',parts:[{p:'box',id:'body',w:2,h:1.5,d:2}]} as ShapeSpec;
+  const id=csIdOf(canonicalJson(spec),s=>createHash('sha256').update(s,'utf8').digest('hex'));specs[id]=spec;names[`kettle-${i}`]=id;
+ }
+ return {names,specs,retired:[]};
+}
+/** compileIr's shape path over the registry as loaded (the real one, or the child's temporary one): node.shape and a
+ *  deep copy of the registry spec, one copy per id, the IR text round trip, the domain path, and, when the registry
+ *  holds more than MAX_SHAPES, the cap and its warning. Returns the number of checks run. */
+async function shapeChecks(ids:CsId[]){
+ let n=0;const [id]=ids;
+ const k=compileIr(parseIr(`version 2\ntitle K\nconcept a "A" shape=${id}\nconcept b "B" shape=${id}\nrel a -> b request "x"\n`));
+ assert.deepEqual(k.warnings,[]);assert.deepEqual(k.architecture.shapes,{[id]:KIT_SHAPES[id]});assert(k.architecture.nodes.every(x=>x.shape===id));
+ assert.notEqual(k.architecture.shapes![id],KIT_SHAPES[id],'the diagram holds a copy of the spec, not the frozen registry object');
+ assert(!Object.isFrozen(k.architecture.shapes![id]));assertShapes(k.architecture);n++;
+ const text=serializeIr(architectureToIr(k.architecture));assert.match(text,new RegExp(`^version 2\\n[^]*shape=${id}`),'the text is version 2 and names the shape');
+ const back=compileIr(parseIr(text),{tours:false,resolveIcons:false}).architecture;
+ assert.deepEqual(back.shapes,k.architecture.shapes,'shapes round-trip through IR text');assert.deepEqual(back.nodes.map(x=>x.shape),[id,id]);n++;
+ await loadDomainResolver();
+ const d=compileIr(parseIr(`version 2\ntitle K\nconcept leaf "Leaf" role=object domain=science shape=${id}\nconcept sun "Sun" role=resource domain=science\nrel sun -> leaf transfer "light"\n`),{resolver:'domain'}).architecture;
+ assert.equal(d.nodes[0].shape,id);assert(d.nodes.every(x=>x.rep),'the domain path keeps the shape and still writes rep');assert.deepEqual(d.shapes,{[id]:KIT_SHAPES[id]});n++;
+ if(ids.length>MAX_SHAPES){
+  const lines=['version 2','title Many',...ids.map((x,i)=>`concept c${i} "C${i}" shape=${x}`)];
+  const m=compileIr(parseIr(lines.join('\n')));
+  assert.deepEqual(Object.keys(m.architecture.shapes??{}),ids.slice(0,MAX_SHAPES),`the first ${MAX_SHAPES} shapes are kept`);
+  assert.deepEqual(m.warnings,[`A diagram holds at most ${MAX_SHAPES} kit shapes; ${ids[MAX_SHAPES]} on c${MAX_SHAPES} was left out.`]);
+  assert.equal(m.architecture.nodes[MAX_SHAPES].shape,undefined);assertShapes(m.architecture);n++;
+  // A shape the diagram already holds is still drawn after the cap.
+  const again=compileIr(parseIr([...lines,`concept d "D" shape=${ids[0]}`].join('\n'))).architecture;
+  assert.equal(again.nodes.at(-1)!.shape,ids[0]);assert.equal(Object.keys(again.shapes??{}).length,MAX_SHAPES);n++;
+ }
+ return n;
+}
 const files=[...readdirSync('public/examples').filter(n=>n.endsWith('.json')).map(n=>`public/examples/${n}`),'docs/evaluations/consistency-article/consistency.archie.json'];
 let projects=0,toured=0,edges=0,disclosed=0;
 for(const file of files){
@@ -197,12 +251,18 @@ const unknown=compileIr(v2);
 if(!Object.hasOwn(KIT_SHAPES,shapeId)){assert.deepEqual(unknown.warnings,[`Unknown shape ${shapeId} was left out.`]);assert.equal(unknown.architecture.nodes[0].shape,undefined);assert.equal(unknown.architecture.shapes,undefined);}
 assert.equal(unknown.architecture.subject,'general');
 const v1shape=compileIr({...v2,version:1});assert.equal(v1shape.architecture.nodes[0].shape,undefined);assert.equal(v1shape.architecture.subject,undefined,'a v1 document cannot state a subject');assert.match(v1shape.warnings[0],/needs IR version 2/);
-const kitIds=Object.keys(KIT_SHAPES);
-if(kitIds.length){
- const id=kitIds[0] as typeof shapeId,k=compileIr(parseIr(`version 2\nconcept a "A" shape=${id}\nconcept b "B" shape=${id}\n`));
- assert.deepEqual(k.warnings,[]);assert.deepEqual(k.architecture.shapes,{[id]:KIT_SHAPES[id as keyof typeof KIT_SHAPES]});assert(k.architecture.nodes.every(n=>n.shape===id));
- const back=compileIr(parseIr(serializeIr(architectureToIr(k.architecture))),{tours:false});assert.deepEqual(back.architecture.shapes,k.architecture.shapes,'shapes round-trip through IR text');
- const many=kitIds.slice(0,MAX_SHAPES+1);if(many.length>MAX_SHAPES){const m=compileIr(parseIr(['version 2',...many.map((x,i)=>`concept c${i} "C" shape=${x}`)].join('\n')));assert.equal(Object.keys(m.architecture.shapes??{}).length,MAX_SHAPES);}
+// Registry shapes: over the registry as it stands (once WS-C fills it), and always over a temporary one.
+const kitIds=Object.keys(KIT_SHAPES) as CsId[];
+const realShapeChecks=kitIds.length?await shapeChecks(kitIds):0;
+{
+ const dir=mkdtempSync(join(tmpdir(),'check-ir-'));
+ try{
+  const file=join(dir,'registry-data.json');writeFileSync(file,JSON.stringify(tempRegistry()));
+  const run=spawnSync(process.execPath,[...process.execArgv,'--import',SWAP_REGISTRY,fileURLToPath(import.meta.url),REGISTRY_CHILD],{encoding:'utf8',
+   env:{...process.env,CHECK_IR_REGISTRY:new URL('../lib/shapes/registry-data.json',import.meta.url).href,CHECK_IR_REGISTRY_TEMP:pathToFileURL(file).href}});
+  assert.equal(run.status,0,`the shape checks over a temporary registry-data.json failed:\n${run.stderr}`);
+  assert.match(run.stdout,/^registry child: 5 checks\n$/,'the child ran every shape check, the cap included');
+ }finally{rmSync(dir,{recursive:true,force:true});}
 }
 // architectureToIr writes the subject and shapes (as version 2) and never the rep; compiling restores the subject.
 const general=compileIr(waterIr,{resolver:'domain'}).architecture,asIr=architectureToIr(general);
@@ -212,4 +272,5 @@ assert.equal(restored.subject,'general');assert.deepEqual(restored.nodes.map(n=>
 assert.equal(architectureToIr({...general,subject:undefined,nodes:general.nodes.map(n=>({...n,shape:shapeId}))}).version,2,'a node shape makes the text version 2');
 ok();
 console.log(`IR checks passed: ${checks}. ${projects} projects round-trip losslessly with identical SVG; planned tours reach ${toured}/${edges} connections, with the rest disclosed in ${disclosed} projects. The water cycle under the domain resolver: ${wa.nodes.map(n=>n.icon).length} nodes, 0 software-family icons, subject ${wa.subject}.`);
+console.log(`Registry shapes: 5 checks over a temporary registry of ${MAX_SHAPES+1} specs; ${kitIds.length?`${realShapeChecks} over the ${kitIds.length} registry specs`:'the registry itself is still empty (WS-C fills it)'}.`);
 for(const name of pending)console.log(`PENDING (profile 2, after the founder freeze): water cycle — ${name}.`);
