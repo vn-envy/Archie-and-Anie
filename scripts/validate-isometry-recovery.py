@@ -1,4 +1,8 @@
-"""Accept regenerated loops only when every still matches the supplied geometry."""
+"""Sept 193-icon import; fails on the 385-icon library with Error: analogy; kept for provenance.
+The library is now the 385-icon archie-anie-v3 import (assets/isometry/import-provenance.json). These scripts expect
+every index entry to have generator source, and analogy is the first that has none. See assets/isometry/README.md.
+
+Accept regenerated loops only when every still matches the supplied geometry."""
 import json, re, xml.etree.ElementTree as ET
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
