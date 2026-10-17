@@ -19,7 +19,7 @@ import {previewPng,publishBody} from './lib/share-fixture.ts';
  *    4. publishing the prometheus example gives a page and an embed equal to Node's render for the same origin
  *       (lib/studio/share-page.ts; only the inlined player's minified source may differ);
  *    5. only with --with-shapes, which waits for the icon licence (LIC-5): publishing a project with kit shapes
- *       (default scripts/fixtures/cs-civic.v2.archie.json) serves /s and /e equal to Node, with the cs_ art.
+ *       (default scripts/fixtures/projects/cs-civic.v2.archie.json) serves /s and /e equal to Node, with the cs_ art.
  *  The shares it published are removed at the end unless --keep. Results go to ../outputs/p2-review/staging-smoke.json
  *  (beside the repository), or --out. --dry-run sends nothing and prints the requests it would send.
  *  The cookie file holds the session cookie (`__Host-aa-wallet=<64 hex>`, or just the 64 hex). It is never printed or
@@ -43,7 +43,7 @@ if(cookieFile){
  if(!/^[\w-]+=[a-f0-9]{64}$/.test(cookie))fail(`${cookieFile} does not hold a session cookie (${name}=<64 hex>).`);
 }
 const out=path.resolve(opt('--out')||path.join(root,'..','outputs','p2-review',DRY?'staging-smoke.dry-run.json':'staging-smoke.json'));
-const shapesFile=path.resolve(root,opt('--shapes-file')||'scripts/fixtures/cs-civic.v2.archie.json');
+const shapesFile=path.resolve(root,opt('--shapes-file')||'scripts/fixtures/projects/cs-civic.v2.archie.json');
 if(SHAPES&&!existsSync(shapesFile))fail(`No kit-shape project at ${shapesFile} (--shapes-file).`);
 
 const TOPIC='How a vaccine trains the immune system';
