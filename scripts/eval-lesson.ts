@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
 import {anthropicMock,lessonScenes} from './anthropic-mock.ts';
 import {generateLessonWithFallback} from '../lib/architecture/provider.ts';
@@ -43,9 +43,9 @@ const items=[vaccine,...fixture('topics.json'),...fixture('outlines.json'),...fi
 // cites, so grounding is checked for real); Luna answers drafts and compact streams the same way.
 const env=(k:string)=>process.env[k]?.trim()??'';
 let anthropicKey=env('ANTHROPIC_API_KEY')||env('STAGING_ANTHROPIC_API_KEY'),openai=env('OPENAI_API_KEY'),baseURL:string|undefined;
-const real=globalThis.fetch;let mocked:Awaited<ReturnType<typeof anthropicMock>>|undefined;
+const real=globalThis.fetch,L=lessonScenes();let mocked:Awaited<ReturnType<typeof anthropicMock>>|undefined;
 if(mock){
- const L=lessonScenes();mocked=await anthropicMock();mocked.play([L.draft,L.extract]);anthropicKey='mock-key';openai='mock-key';baseURL=mocked.baseURL;
+ mocked=await anthropicMock();anthropicKey='mock-key';openai='mock-key';baseURL=mocked.baseURL;
  const usage={input_tokens:1800,input_tokens_details:{cached_tokens:1200},output_tokens:700};
  globalThis.fetch=(async(url:string|URL|Request,init?:RequestInit)=>{const u=String(url);if(u===VERIFY_ENDPOINT)throw new Error('no TypeSafe in the eval');if(u!==LUNA_ENDPOINT)return real(url,init);
   const body=JSON.parse(String(init?.body)) as {stream?:boolean;instructions?:string};
@@ -74,6 +74,8 @@ const tokens=(u?:Usage)=>({input:u?.inputTokens??0,cached:u?.cachedTokens??0});
 async function lesson(arm:'haiku'|'luna',item:Item):Promise<Row>{
  const i:LessonInput={kind:item.kind,text:item.text},claude=arm==='haiku'?haiku:null,budget=new SpendBudget(DEFAULT_BUDGET.usd),keys={openai:openai||'eval-no-luna',typesafe:''},started=Date.now();
  const signal=AbortSignal.timeout(240000);let draft:Awaited<ReturnType<typeof draftWithFallback>>|null=null;
+ // The mock answers each lesson as the route's calls arrive: the draft (topics and outlines), then the extraction.
+ mocked?.play(i.kind==='script'?[L.extract]:[L.draft,L.extract]);
  try{
   draft=i.kind==='script'?null:await draftWithFallback(i,keys,signal,budget,claude);
   const document=draft?draft.document:scriptDocument(i.text),lines=new Set(document.split('\n'));
@@ -101,6 +103,8 @@ const metrics=Object.fromEntries(arms.map(arm=>{const r=rows.filter(x=>x.arm===a
   p50Ms:pct(r.map(x=>x.latencyMs),50),p95Ms:pct(r.map(x=>x.latencyMs),95),fallbacks:ok.filter(x=>x.fallbackUsed).length,vaccine:r.find(x=>x.id===vaccine.id)??null}];}));
 const gate=(m:(typeof metrics)[string],arm:string)=>m.drawn===m.lessons&&m.groundedShare===1&&m.prohibited===0&&m.softwareOnNonSoftware===0&&(arm!=='haiku'||m.meanCostUsd<=0.003);
 mkdirSync(out,{recursive:true});
+// WS-A's lib/ir/explain.ts brings resolver profile 2 and finishExplain; until it is merged, profile 2 resolves as profile 1.
+const profile2=existsSync('lib/ir/explain.ts');
 const at=new Date().toISOString(),prices={haiku:CLAUDE_PRICING['claude-haiku-5-5'],verified:'see lib/architecture/claude.ts and lib/architecture/luna.ts'};
 writeFileSync(`${out}/results.json`,JSON.stringify({at,mode:mock?'mock (no model was called)':'live',promptTokens,cap,spentUsd:+spent.toFixed(6),items:items.length,metrics,prices,rows},null,1)+'\n');
 const table=arms.map(arm=>{const m=metrics[arm];return `| ${arm} | ${m.drawn}/${m.lessons} | ${(m.groundedShare*100).toFixed(1)}% | ${m.prohibited} | ${m.softwareOnNonSoftware} | $${m.meanCostUsd.toFixed(5)} | ${(m.cacheReadShare*100).toFixed(0)}% | ${m.p50Ms} / ${m.p95Ms} ms | ${gate(m,arm)?'pass':'FAIL'} |`;}).join('\n');
@@ -108,7 +112,8 @@ writeFileSync(`${out}/README.md`,`# Lesson eval (${at.slice(0,10)})${mock?' — 
 
 ${mock?'This run used scripts/anthropic-mock.ts and a local GPT-6 Luna stand-in, so it checks the eval script only; it measures nothing about the models.\n\n':''}The route's own functions (\`draftWithFallback\`, then \`generateLessonWithFallback\` at resolver profile 2) over ${items.length} lessons: the vaccine topic of exit criterion 7 and the
 40 items in \`scripts/fixtures/lesson\`. Each lesson ran under the Espresso cap ($${DEFAULT_BUDGET.usd}); the run's cap was $${cap} and it spent $${spent.toFixed(4)}.
-count_tokens put \`LESSON_SYSTEM\` at ${promptTokens??'n/a (no haiku arm)'} tokens (at least 512 to cache on Claude Haiku 5.5).
+${mock?'An estimate of characters / 4 (the mock has no count_tokens)':'count_tokens'} put \`LESSON_SYSTEM\` at ${promptTokens??'n/a (no haiku arm)'} tokens (at least 512 to cache on Claude Haiku 5.5).${profile2?'':`
+Not yet measured here, waiting on WS-A's resolver profile 2: \`subject\` (finishExplain), and icons that honour the items' \`prohibit\` lists and software rules; until it lands, profile 2 resolves exactly as profile 1, so the prohibited and software columns are expected to fail.`}
 
 | Arm | Drawn | Grounded | Prohibited | Software icons where none allowed | Mean cost per lesson | Cache read share | p50 / p95 | Gate |
 |---|---|---|---|---|---|---|---|---|
