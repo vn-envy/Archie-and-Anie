@@ -332,18 +332,18 @@
    "display": "टेस्ला का दावा: सक्शन 2 g तक, वज़न से दूना।",
    "beat": "twog",
    "sentence": 1,
-   "dur": 4.8,
-   "samples": 230400,
+   "dur": 4.47,
+   "samples": 214560,
    "rate": 48000,
-   "bytes": 43568,
+   "bytes": 40587,
    "trim": {
-    "head": 0.16,
-    "tail": 0,
-    "raw": 4.922,
-    "before": 0.18,
-    "after": 0.112,
+    "head": 0.18,
+    "tail": 0.4444,
+    "raw": 5.0944,
+    "before": 0.2,
+    "after": 0.5944,
     "padHead": 0,
-    "padTail": 0.038
+    "padTail": 0
    },
    "wav": {
     "rate": 48000,
@@ -351,7 +351,7 @@
     "bits": 16,
     "parts": 1
    },
-   "request_id": "20261017_10f66aa0-2028-43b0-a422-2326f39a9513",
+   "request_id": "20261017_ca01b09d-50b6-4f9f-8822-04645ca766e2",
    "request": {
     "language_code": "hi-IN",
     "speaker": "shubh",
@@ -361,7 +361,7 @@
     "speech_sample_rate": 48000,
     "output_audio_codec": "wav"
    },
-   "made": "2026-10-17T05:09:14.390Z"
+   "made": "2026-10-17T05:54:15.189Z"
   },
   "1ea7689a7e22407a65546a875be1354e5555d61bdf595e32e2d0df9eead03900": {
    "text": "उल्टी कार में भी सड़क जितनी पकड़ बचती है।",
@@ -515,15 +515,15 @@
    "dur": 3.46,
    "samples": 166080,
    "rate": 48000,
-   "bytes": 34311,
+   "bytes": 35761,
    "trim": {
-    "head": 0.01,
+    "head": 0.02,
     "tail": 0,
-    "raw": 3.3954,
-    "before": 0.03,
-    "after": 0.0754,
+    "raw": 3.3961,
+    "before": 0.04,
+    "after": 0.0661,
     "padHead": 0,
-    "padTail": 0.0746
+    "padTail": 0.0839
    },
    "wav": {
     "rate": 48000,
@@ -531,7 +531,7 @@
     "bits": 16,
     "parts": 1
    },
-   "request_id": "20261017_76605182-93d0-4da4-b23e-8b6c036435f8",
+   "request_id": "20261017_6658a45c-4294-4406-8b11-b77b1a8a52f5",
    "request": {
     "language_code": "hi-IN",
     "speaker": "shubh",
@@ -541,7 +541,7 @@
     "speech_sample_rate": 48000,
     "output_audio_codec": "wav"
    },
-   "made": "2026-10-17T05:09:25.664Z"
+   "made": "2026-10-17T05:45:47.551Z"
   },
   "fa8cc68e8a48842edb2a89b7f999e8008f1dc35a8990b565c72b7e74ee0bad60": {
    "text": "टेस्ला के आँकड़े दावे हैं।",
