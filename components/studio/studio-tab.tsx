@@ -71,7 +71,11 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  const [buildEvents,setBuildEvents]=useState<BuildEvent[]>([]);
  const [text,setText]=useState(draft?.text??''),[architecture,setArchitecture]=useState<Architecture>(draft?.project?.architecture??draft?.architecture??emptyArchitecture),[drawing,setDrawing]=useState(false),[mode,setMode]=useState(draft?.mode??'document'),[sourceRequest,setSourceRequest]=useState(fresh?1:0),[github,setGithub]=useState(''),[alternatives,setAlternatives]=useState<{label:string;format:string}[]>([]),[busy,setBusy]=useState(!!draft?.pending),[importing,setImporting]=useState(false),[error,setError]=useState(''),[drawError,setDrawError]=useState(''),[filename,setFilename]=useState(draft?.filename??'architecture.md'),[source,setSource]=useState(draft?.source??''),[example,setExample]=useState('');
  const [renameReq,setRenameReq]=useState<{title:string;nonce:number}|null>(null),[remixProject,setRemixProject]=useState<Project|null>(null),[snapshot,setSnapshot]=useState<Project|null>(draft?.project??null),[title,setTitle]=useState(draft?.title??'');
- const detected=useMemo(()=>mode==='document'||mode==='file'?detectFormat(text,filename):null,[mode,text,filename]);
+ // The panel on screen. A tab kept in Lesson mode shows Paste to a viewer /api/me does not admit, but `mode` itself
+ // changes only when the visitor changes it, so a draw resumed after sign-in or the wallet sends what was clicked (the
+ // lesson, which the server refuses for free if the viewer is not admitted), never the hidden Paste text.
+ const view=mode==='lesson'&&me&&!me.explain?'document':mode;
+ const detected=useMemo(()=>view==='document'||view==='file'?detectFormat(text,filename):null,[view,text,filename]);
  const [picture,setPicture]=useState<Picture|null>(draft?.picture??null),[readingPicture,setReadingPicture]=useState(false);
  // A lesson's own source: its kind and text, and the script the last lesson drew from (the evidence it cites).
  const keptLesson=(draft as TabDraft|null|undefined)?.lesson;
@@ -110,9 +114,10 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  }
  /** What a lookup means for a draw about to start: true when the diagram is already here. */
  const settled=(how:Recovered)=>{if(how==='gone')throw new Error(GONE);return how==='complete';};
- // A Lesson-mode tab always sends its lesson, even while /api/me is unknown or no longer admits the viewer: the server
+ // `what` is what to draw: the panel on screen for a click (draw), the tab's own mode for a draw the page resumes. A
+ // Lesson-mode tab resumed sends its lesson even while /api/me is unknown or no longer admits the viewer: the server
  // then answers today's 400 and charges nothing, where falling back to the hidden Paste text could draw (and charge) it.
- async function generate(){if((mode==='image'&&!picture)||running.current)return;running.current=true;const lesson=mode==='lesson';const inputKey=fingerprint(mode==='image'?'image:'+picture!.dataUrl:lesson?`lesson:${lessonKind}:${lessonText}`:'text:'+text);const payload=mode==='image'?{image:picture!.dataUrl}:lesson?{lesson:{kind:lessonKind,text:lessonText}}:{document:text};setError('');setBusy(true);try{
+ async function generate(what:string=mode){if((what==='image'&&!picture)||running.current)return;running.current=true;const lesson=what==='lesson';const inputKey=fingerprint(what==='image'?'image:'+picture!.dataUrl:lesson?`lesson:${lessonKind}:${lessonText}`:'text:'+text);const payload=what==='image'?{image:picture!.dataUrl}:lesson?{lesson:{kind:lessonKind,text:lessonText}}:{document:text};setError('');setBusy(true);try{
   // A restored tab may still be asking how its last draw ended: that answer comes first, so one document is never paid for twice.
   let asked=false;if(recovering.current){setDrawing(true);asked=true;if(settled(await recovering.current))return;}
   if(pendingGeneration.current?.inputKey!==inputKey)pendingGeneration.current=null;const meResponse=await fetch('/api/me');const account=await meResponse.json() as Me&{error?:string};if(!meResponse.ok)throw new Error(account.error||'Could not check your credits.');setMe(account);setCreditBalance(account.balance||0);if(account.enabled&&account.signedIn&&account.checkout&&account.balance<1&&!pendingGeneration.current){needCredits(id,'upgrade',true);return;}if(!account.enabled||!account.signedIn||(account.balance<1&&!pendingGeneration.current)){
@@ -171,13 +176,12 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
   park(){if(mine.current)setSnapshot(mine.current);},
   rename(t){setRenameReq(r=>({title:t,nonce:(r?.nonce||0)+1}));},
   // What a reload would need: the canvas as edited (the shown canvas reports into `mine`), its source and a waiting draw.
-  draft(){const project=mine.current??snapshot??remixProject;return !architecture.nodes.length&&!project?.architecture.nodes.length&&!text.trim()&&!picture&&!lessonText.trim()&&!pendingGeneration.current?null:{id,shown,title,mode,text,filename,source,picture,architecture,project,pending:pendingGeneration.current,...lessonText?{lesson:{kind:lessonKind,text:lessonText}}:{}};},
+  draft(){const project=mine.current??snapshot??remixProject;return !architecture.nodes.length&&!project?.architecture.nodes.length&&!text.trim()&&!picture&&!lessonText.trim()&&!pendingGeneration.current?null:{id,shown,title,mode,text,filename,source,picture,architecture,project,pending:pendingGeneration.current,...lessonText.trim()?{lesson:{kind:lessonKind,text:lessonText}}:{}};},
  };
  useEffect(()=>{latest.current=handle;});
  useEffect(()=>{keep();},[keep,shown,title,mode,text,filename,source,picture,architecture,remixProject,snapshot,lessonKind,lessonText]);
- // A tab kept in Lesson mode for a viewer /api/me no longer admits shows the Paste panel, not an empty one (adjusted
- // while rendering, once /api/me has answered; until then the tab stays a lesson, which the server refuses for free).
- if(me&&!me.explain&&mode==='lesson')setMode('document');
+ /** A draw from the panel draws what is on screen: a Lesson-mode tab showing Paste (see `view`) becomes a Paste tab. */
+ function draw(){if(view!==mode)setMode(view);return generate(view);}
  const onCanvas=useCallback(()=>keep(),[keep]);
  const proxy=useMemo<TabHandle>(()=>({openSource:m=>latest.current.openSource(m),loadExample:i=>latest.current.loadExample(i),loadDraft:d=>latest.current.loadDraft(d),openProject:(p,m)=>latest.current.openProject(p,m),generate:()=>latest.current.generate(),project:()=>latest.current.project(),park:()=>latest.current.park(),rename:t=>latest.current.rename(t)}),[]);
  useEffect(()=>{register(id,proxy);return()=>register(id,null);},[id,proxy,register]);
@@ -188,18 +192,18 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  // The source panel: one box for text and files (a dropped picture goes to Image), a repo field, a picture drop,
  // four examples, and one line under the button. Everything else is in the placeholder or the privacy note.
  const modes:readonly (readonly [string,string])[]=me?.explain?[...MODES,LESSON_MODE]:MODES;
- const [dragging,setDragging]=useState(false),modeIndex=Math.max(0,modes.findIndex(([v])=>v===mode));
+ const [dragging,setDragging]=useState(false),modeIndex=Math.max(0,modes.findIndex(([v])=>v===view));
  function drop(file?:File){setDragging(false);if(!file)return;if(/^image\//.test(file.type)){setMode('image');void uploadPicture(file);}else void upload(file);}
- const max=detected?200000:MAX_CHARS,ready=mode==='image'?!!picture:mode==='lesson'?!!me?.explain&&!lessonProblem({kind:lessonKind,text:lessonText}):mode==='document'&&text.trim().length>=80;
+ const max=detected?200000:MAX_CHARS,ready=view==='image'?!!picture:view==='lesson'?!!me?.explain&&!lessonProblem({kind:lessonKind,text:lessonText}):view==='document'&&text.trim().length>=80;
  const sourcePanel=(<aside className="source-panel">
     <div className="source-modes" role="tablist" aria-label="Architecture source" style={{'--i':modeIndex,...modes.length>3?{gridTemplateColumns:`repeat(${modes.length},1fr)`}:{}} as CSSProperties}>
      <span className="source-modes-thumb" aria-hidden="true" style={modes.length>3?{width:`calc((100% - 6px)/${modes.length})`}:undefined}/>
-     {modes.map(([v,label])=><button key={v} type="button" role="tab" aria-selected={mode===v} disabled={busy||readingPicture} onClick={()=>{setMode(v);setError('');}}>{label}</button>)}
+     {modes.map(([v,label])=><button key={v} type="button" role="tab" aria-selected={view===v} disabled={busy||readingPicture} onClick={()=>{setMode(v);setError('');}}>{label}</button>)}
     </div>
     <input ref={input} type="file" accept=".md,.mdx,.txt,.mmd,.mermaid,.archie,.yml,.yaml,.json,.tf" hidden onChange={e=>{void upload(e.target.files?.[0]);e.target.value=''}}/>
     <input ref={pictureInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e=>{void uploadPicture(e.target.files?.[0]);e.target.value=''}}/>
-    <div className="source-content" key={mode} aria-busy={readingPicture||importing}>
-    {mode==='document'&&<>
+    <div className="source-content" key={view} aria-busy={readingPicture||importing}>
+    {view==='document'&&<>
      <div className={`source-editor${dragging?' is-dragging':''}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();drop(e.dataTransfer.files[0]);}}>
       <Textarea disabled={busy} className="document-editor" aria-label="Workflow document" spellCheck={false} value={text} maxLength={max} placeholder={'Paste a design doc, README or notes about your system.\n\nMermaid, docker-compose, Kubernetes, Terraform, OpenAPI, Actions, n8n and Dify draw instantly, free.'} onChange={e=>{setText(e.target.value);setExample('')}}/>
       <div className="source-editor-bar">
@@ -211,12 +215,12 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
      </div>
      {alternatives.length>0&&source.startsWith('https://github.com/')&&<div className="github-alternatives"><p>Also in this repo, drawn instantly:</p>{alternatives.map(a=><button type="button" className="source-chip" key={a.label} disabled={importing||busy} onClick={()=>void importGithub(a.label)}><Zap size={12}/>{a.label}</button>)}</div>}
     </>}
-    {mode==='github'&&<form className="source-repo" onSubmit={e=>{e.preventDefault();if(github&&!importing)void importGithub();}}>
+    {view==='github'&&<form className="source-repo" onSubmit={e=>{e.preventDefault();if(github&&!importing)void importGithub();}}>
      <label htmlFor={`github-url-${id}`}><GitBranch size={14}/>Public GitHub repository</label>
      <div className="source-repo-row"><Input disabled={busy||importing} id={`github-url-${id}`} placeholder="github.com/owner/repo" value={github} onChange={e=>{setGithub(e.target.value);setAlternatives([])}}/><Button type="submit" variant="outline" disabled={!github||importing||busy}>{importing?<LoaderCircle className="spin"/>:<ArrowRight/>}<span className="sr-only">Import repository</span></Button></div>
      <p className="source-hint">We read architecture.md or the README. Mermaid and Archie files draw instantly.</p>
     </form>}
-    {mode==='lesson'&&me?.explain&&<div className="source-lesson" style={{display:'flex',flexDirection:'column',gap:10,flex:1,minHeight:0}}>
+    {view==='lesson'&&me?.explain&&<div className="source-lesson" style={{display:'flex',flexDirection:'column',gap:10,flex:1,minHeight:0}}>
      <div className="source-modes" role="tablist" aria-label="Lesson input" style={{'--i':Math.max(0,LESSON_KINDS.findIndex(([v])=>v===lessonKind))} as CSSProperties}>
       <span className="source-modes-thumb" aria-hidden="true"/>
       {LESSON_KINDS.map(([v,label])=><button key={v} type="button" role="tab" aria-selected={lessonKind===v} disabled={busy} onClick={()=>{setLessonKind(v);setError('');}}>{label}</button>)}
@@ -232,17 +236,17 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
       <ol style={{margin:lessonScript.drafted?'8px 0 0':0,paddingLeft:'2em',listStyle:'decimal',font:'12px/1.6 var(--ed-sans)',color:'var(--ed-secondary)'}}>{lessonScript.script.split('\n').map((line,i)=><li key={i}>{line}</li>)}</ol>
      </div>}
     </div>}
-    {mode==='image'&&<div className={`picture-panel${dragging?' is-dragging':''}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void uploadPicture(e.dataTransfer.files[0])}}>
+    {view==='image'&&<div className={`picture-panel${dragging?' is-dragging':''}`} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void uploadPicture(e.dataTransfer.files[0])}}>
      {picture?<><div className="picture-preview"><img src={picture.dataUrl} alt="Your uploaded architecture diagram"/></div><div className="picture-meta"><strong title={picture.name}>{picture.name}</strong><span>{picture.width} × {picture.height}</span><button type="button" disabled={busy||readingPicture} onClick={()=>pictureInput.current?.click()}>Replace</button><button type="button" disabled={busy||readingPicture} onClick={()=>setPicture(null)}>Remove</button></div></>
      :<button type="button" className="picture-drop" disabled={busy||readingPicture} onClick={()=>pictureInput.current?.click()}><Upload size={22}/><strong>{readingPicture?'Opening picture…':'Drop a whiteboard, screenshot or sketch'}</strong><small>PNG, JPEG or WebP, up to 4 MB</small></button>}
     </div>}
     </div>
     <div className="source-examples" role="group" aria-label="Examples"><span>Or start from an example</span>{EXAMPLES.map(e=><button key={e.id} type="button" className="source-chip" aria-pressed={example===e.id} disabled={busy||importing||readingPicture} onClick={()=>void loadExample(e.id)}>{e.name}</button>)}</div>
     <div className="source-go">
-     {error&&<div className="error" role="alert">{error}{error===drawError&&<Button variant="outline" size="xs" disabled={busy||importing||readingPicture||!ready} onClick={()=>void generate()}>Try again</Button>}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}
-     {detected&&mode==='document'?<Button className="generate-button" onClick={drawInstant} disabled={busy||importing||readingPicture}>{busy?<LoaderCircle className="spin"/>:<Zap size={16}/>}{busy?'Drawing…':'Draw it · instant, free'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>
-     :<Button className="generate-button" onClick={generate} disabled={busy||importing||readingPicture||!ready}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={16}/>}{busy?'Drawing your diagram…':!me?.signedIn?'Draw it · sign in':creditBalance>0?'Draw it · 1 credit':'Draw it · choose a plan'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>}
-     <p className="source-note">{detected&&mode==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':`Sign in to draw with AI: ${tiers.espresso.credits} free a month${me?.launch.remaining?`, plus ${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts`:''}.`}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI or Anthropic reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed. Your tabs stay in this browser for up to a week, so a reload brings them back; closing a studio tab or signing out removes them.</span></details></p>
+     {error&&<div className="error" role="alert">{error}{error===drawError&&<Button variant="outline" size="xs" disabled={busy||importing||readingPicture||!ready} onClick={()=>void draw()}>Try again</Button>}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}
+     {detected&&view==='document'?<Button className="generate-button" onClick={drawInstant} disabled={busy||importing||readingPicture}>{busy?<LoaderCircle className="spin"/>:<Zap size={16}/>}{busy?'Drawing…':'Draw it · instant, free'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>
+     :<Button className="generate-button" onClick={()=>void draw()} disabled={busy||importing||readingPicture||!ready}>{busy?<LoaderCircle className="spin"/>:<Sparkles size={16}/>}{busy?'Drawing your diagram…':!me?.signedIn?'Draw it · sign in':creditBalance>0?'Draw it · 1 credit':'Draw it · choose a plan'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>}
+     <p className="source-note">{detected&&view==='document'?'Drawn in your browser. No credit, same result every time.':me?.signedIn?'One credit, given back if the diagram fails.':`Sign in to draw with AI: ${tiers.espresso.credits} free a month${me?.launch.remaining?`, plus ${launch.credits} founding credits for the first ${launch.accounts.toLocaleString()} accounts`:''}.`}{' '}<details className="source-privacy"><summary>Privacy</summary><span>OpenAI or Anthropic reads your text or picture to extract the diagram; TypeSafe checks cited lines. Results are cached for retries for 24 hours, then removed. Your tabs stay in this browser for up to a week, so a reload brings them back; closing a studio tab or signing out removes them.</span></details></p>
     </div>
    </aside>);
  if(!shown)return null;
