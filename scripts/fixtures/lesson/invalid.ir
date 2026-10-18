@@ -1,0 +1,2 @@
+title Nothing to draw
+concept vaccine "Vaccine" role=object kind=external domain=health ev=L2 desc="A single concept with no relation."

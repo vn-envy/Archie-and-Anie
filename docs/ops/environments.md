@@ -134,6 +134,56 @@ same name, delete it there first: a Worker cannot have a secret and a variable w
 A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>` is `archie-anie` (production) or
 `archie-anie-staging`.
 
+## The EXPLAIN switch: a config variable, changed by a config PR
+
+`EXPLAIN` turns on the Phase 2 explain features for the viewers it admits:
+
+- the studio's Lesson tab, and the lesson input on `POST /api/generate` (one credit; a topic or outline is drafted into
+  a script first, which the studio shows badged "AI-drafted script");
+- the icon status chips in the inspector ("Exact match", "Needs review", "Generic stand-in", "Kit shape"), with a
+  shortlist of up to four icons (the current one, when it is among them, is ticked and its button reads "Keep");
+- the "Kit shapes" group in the component picker;
+- publishing a version-2 project (one that uses a kit shape or a general subject) at `POST /api/shares`.
+
+Unlike the runtime switches above, it is desired state that ships with a release: it lives under `vars` in
+`config/<env>.json`, which `scripts/deploy.mjs` writes on every deploy.
+
+| Value | Who gets the features |
+|---|---|
+| unset, or `off` | nobody: everything behaves and renders exactly as before Phase 2 |
+| `staff` | signed-in admins only: the account's email is in `ADMIN_EMAILS`, or its GitHub id is in `ADMIN_GITHUB_IDS` |
+| `on` | every signed-in account |
+
+- The value is trimmed and lower-cased first. Anything else, `beta`, `yes` and an empty value included, reads as off,
+  and the first unknown value an isolate meets is logged once as `{"event":"explain_unknown_value","value":"…"}`.
+- No value admits a visitor who is not signed in. The server decides for each viewer; the browser sees only
+  `"explain": true` in `/api/me` for a viewer it admits, and no `explain` key at all otherwise.
+- With the switch off (or for a viewer it does not admit), the `lesson` key of a request body is ignored unread, so
+  the body is answered exactly as today: one with no document gets the usual 400 ("Add at least 80 characters
+  describing your components and how they connect."), however malformed its `lesson`, with no credit reserved and no
+  model called, and with the switch off no account is looked up for it. One that also carries a document draws that
+  document, as it does today. Publishing a version-2 project gets the same 400 as any invalid project ("This
+  diagram is not a valid studio project."), with nothing stored; with the switch off it is refused before the project
+  is parsed and without looking up the account.
+- Reading never depends on the switch. Anyone can open a version-2 `.archie.json` (the Project menu, or "Open a file"
+  in the source panel), see it drawn with its kit shapes and export it (editing follows the plan, as for any
+  project), and a version-2 share keeps serving `/s/<id>`, `/e/<id>`, its README image and `project.json` after the
+  switch goes back to off. So turning EXPLAIN off hides the features and stops new version-2 shares; it never breaks
+  what was already published.
+- To see what a viewer gets, sign in as them and open `/api/me`: `"explain": true` is there only for an admitted
+  viewer. Document and picture draws are the same for every viewer whatever the value (the switch matrix compares the
+  model requests and answers under `on` and `off` byte for byte).
+- A studio tab left in Lesson mode keeps its lesson. A viewer the switch does not admit sees its Paste panel instead,
+  but a draw resumed after signing in (or after the wallet) sends the lesson it was asked for, never the tab's hidden
+  Paste text, so it is drawn for an admitted viewer and refused for free for anyone else.
+- Staging sets `staff` (`config/staging.json`). It admits nobody there until `ADMIN_EMAILS` is set on the
+  `archie-anie-staging` Worker. Production's config does not set it, so production stays off through Phase 2.
+- **Change production through a config PR, never the dashboard or a secret.** Edit `vars.EXPLAIN` in
+  `config/production.json` and ship it on the release train. A value added in the Cloudflare dashboard is wiped by
+  the next deploy (deploy.mjs writes `vars` with `keep_vars` unset), and a Worker secret named `EXPLAIN` stops every
+  deploy (deploy-guard.mjs `secretGuard`: a Worker secret has the name of a plain variable). Any production value
+  other than `off` also waits for the icon licence (LIC-5) to be written down.
+
 ## Generation safety settings and alerts
 
 - **Kill switches** (Worker secrets, above): `GENERATIONS_PAUSED=true` (or any value that is on, as for
