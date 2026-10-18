@@ -14,7 +14,7 @@ import {kitArt} from '../lib/architecture/kit-art.ts';
 import {renderPresentation} from '../lib/studio/presentation.ts';
 import {adoptPlayer,expectedShare,playerSource} from '../lib/studio/share-page.ts';
 import {surfaceCopy} from '../lib/studio/copy.ts';
-import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
+import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 
 /** Exit 4 in a browser (docs/strategy/p2-explain-foundation-plan.md, D11 and section 4 WS-D), the browser half of exit
  *  5, and the studio's explain-only parts (status chips, the shortlist and kit shapes), on the BUILT Worker on the local
@@ -33,11 +33,13 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
  *  - /s, /e, the README image and project.json: published by an admin under EXPLAIN=staff (B), equal to Node as stored;
  *    then on A, with EXPLAIN unset and another origin, still served and redrawn equal to Node (the read path stays on),
  *    while publishing version 2 there gets today's 400 (D16).
- *  - MP4: two exports give identical FNV-1a hashes of every pre-encode frame (exportVideo's frameProbe), and a pixel
- *    probe finds the cs_ node drawn with non-background pixels; GIF: the page's first two exports are byte-identical;
- *    the title and end cards say the subject's words. These run lib/studio/video-export.ts, bundled for this engine, on
- *    a page served from the Worker's origin, on the woodland lesson with its seeds drawn by the registry seedling (see
- *    video() for why cs-civic's own video is reported rather than gated).
+ *  - MP4: the first export in a fresh renderer, run cold --cold times (3 by default, each in a new browser context),
+ *    a second export in one of those pages and an export after two GIFs give identical FNV-1a hashes of every
+ *    pre-encode frame (exportVideo's frameProbe), and a pixel probe finds the cs_ node drawn with non-background pixels;
+ *    a version 1 project (v3-03-researcher-water) gives the same frames in its first export in a fresh page and in a
+ *    second one; GIF: a fresh page's first two exports are byte-identical; the title and end cards say the subject's
+ *    words. These run lib/studio/video-export.ts, bundled for this engine, on pages served from the Worker's origin
+ *    (see video()).
  *  Exit 5's browser half: the SVG and PNG of prometheus and v3-03-researcher-water from the same admin with EXPLAIN
  *  unset (A) and with EXPLAIN=staff (B) are byte-identical, and each SVG is Node's.
  *  Explain: on A the studio shows no chip and no kit shapes, and picking a library icon on the last cs_ component (the
@@ -56,7 +58,7 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const ENGINE=(process.env.ENGINE||'chromium').toLowerCase();
 if(!['chromium','webkit','firefox'].includes(ENGINE))throw new Error(`ENGINE must be chromium, webkit or firefox, not ${ENGINE}`);
-const PORT=Number(arg('--port','8871')),OUT=arg('--out','.wrangler/check-shapes-browser'),REVIEW=arg('--review','');
+const PORT=Number(arg('--port','8871')),OUT=arg('--out','.wrangler/check-shapes-browser'),REVIEW=arg('--review',''),COLD=Math.max(2,Number(arg('--cold','3'))||3);
 mkdirSync(OUT,{recursive:true});if(REVIEW)mkdirSync(REVIEW,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
 const pw=require('playwright-core');
@@ -265,7 +267,7 @@ try{
   assert.equal(plain.version,2,'never downgraded');assert(!('shapes' in plain.architecture),'no shapes left');const court=plain.architecture.nodes.find(n=>n.id==='court');assert(!('shape' in court)&&!('rep' in court));
   assert.deepEqual(errors,[]);await ctx.close();
   return `canvas = Node renderSvg (animated, interactive), reopened identical; save = JSON.stringify(p,null,2); SVG ×2 = Node renderSvg(${JSON.stringify({interactive:false,badge})} + the studio's options); PNG ×2 sha256 ${sha(png1).slice(0,12)}; HTML = Node renderPresentation (ref download, mode ${mode}); embed titled "${surfaceCopy('general').embedTitle}"; no chips or kit shapes; library icon on the last cs_ node saves with no shapes`;});
- await step('MP4 frames and GIF bytes of a kit-shaped project (video-export in this engine)',async()=>video(A));
+ await step('MP4 frames and GIF bytes of cs-civic and a version 1 project, the first export cold (video-export in this engine)',async()=>video(A));
  await step('exit 5 (EXPLAIN unset, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.off=await exit5(A,adminA,false);return Object.keys(exports5.off).join(', ');});
  await step('exit 5: the exports are byte-identical with EXPLAIN unset and staff',async()=>{
   assert(exports5.off&&exports5.staff,'both runs exported');
@@ -286,63 +288,87 @@ async function exit5(world,who,explain){
  assert.deepEqual(errors,[]);await ctx.close();return out;
 }
 
-/** MP4 and GIF through lib/studio/video-export.ts on a page from the Worker's origin.
- *  The proof runs on the woodland lesson (the render golden's version 1 lesson) with its seeds drawn by the registry
- *  seedling, a version-2 project whose video Chromium draws identically from a page's very first export. cs-civic's
- *  video is reported beside it, not gated: in Chromium its first export or two in a fresh page differ from later ones
- *  in a few frames around the first caption (frames 42-47 at 12 fps). That happens with its court on the library icon
- *  too, so it is video-export's and the engine's, not the kit shape's; it is recorded for the owner. */
+/** MP4 and GIF of cs-civic through lib/studio/video-export.ts on pages from the Worker's origin.
+ *  The first export in a renderer that has drawn nothing must equal every later one. So the MP4 runs cold COLD times,
+ *  each the first export in a new browser context (a fresh renderer), and twice warm: a second export in the first
+ *  page, and an export after two GIFs in another (a GIF draws its palette frames first, late frames before early
+ *  ones). A version 1 project, v3-03-researcher-water, runs cold in one more fresh page and then again in that page.
+ *  The FNV-1a hashes of every pre-encode frame (exportVideo's frameProbe) must be identical across each project's
+ *  exports; any difference fails. Until video-export laid its text out with text-rendering geometricPrecision, a
+ *  page's first export differed from later ones (cs-civic: frames 44-45 of 325; v3-03-researcher-water: 46 frames
+ *  from frame 36, and a caption plate's width by one unit): Chromium laid text out at the camera-scaled size, and how
+ *  it drew and measured text at such a size depended on the nearby sizes the page had drawn text at before. Which
+ *  layer keeps that state is not identified.
+ *  A pixel probe finds the gavel drawn: where cs-civic's frames differ from the same project with the court on its
+ *  library icon, that region holds pixels other than the frame's background (its most common colour). */
 async function video(world){
- const ctx=await context(world),p=await ctx.newPage();last=p;const errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(`${world.origin}/__check-shapes/harness`);await p.waitForFunction(()=>!!globalThis.__harness,null,{timeout:60000});
- const lesson=parseProject(LESSON_TEXT),seedling=KIT_SHAPE_NAMES.seedling;
- const shaped=JSON.stringify({...lesson,version:2,architecture:{...lesson.architecture,nodes:lesson.architecture.nodes.map(n=>n.id==='seeds'?{...n,shape:seedling}:n),shapes:{[seedling]:KIT_SHAPES[seedling]}}});
- assert.equal(parseProject(shaped).architecture.nodes.find(n=>n.id==='seeds').shape,seedling,'the seeds are the seedling');
- const out=await p.evaluate(async({shaped,lesson,civic})=>{
-  const {exportVideo,parseProject}=globalThis.__harness,hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const A=parseProject(shaped),B=parseProject(lesson),C=parseProject(civic),SAMPLE=12;
-  const mp4=async(q,keep)=>{const hashes=[],frames=new Map();const r=await exportVideo(q,{format:'mp4',preset:'16:9',height:480,fps:12,sound:false,frameProbe:(i,h)=>{hashes[i]=h;},onFrame:keep?((i,ctx)=>{if(i%SAMPLE===0)frames.set(i,ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data.slice());}):undefined});
-   return {hashes,frames,realtime:r.realtime,codec:r.codec,count:r.frames,width:r.width,height:r.height};};
-  const gif=async q=>hex((await exportVideo(q,{format:'gif',preset:'16:9'})).blob);
-  // The words the title and end cards paint, for a general subject and for an existing (version 1) project.
-  const words=async q=>{const seen=[],fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...rest){seen.push(String(t));return fill.call(this,t,...rest);};
-   try{await exportVideo(q,{format:'gif',preset:'16:9',height:270,fps:4});}finally{CanvasRenderingContext2D.prototype.fillText=fill;}return seen;};
-  // GIFs first, in a fresh page: the first export must already equal the second.
-  const gifs=[await gif(A),await gif(A)];
-  if(typeof VideoEncoder==='undefined')return {mp4:null,why:'no VideoEncoder (WebCodecs) in this browser',gifs,words:{general:await words(C),today:await words(B)}};
-  const a1=await mp4(A,true),a2=await mp4(A,false),b=await mp4(B,true);
-  let probe=null;
-  if(!a1.realtime){
-   // Where the seedling differs from the same frame with the seeds on their library icon: that region must hold pixels
-   // other than the frame's background (its most common colour).
-   for(const [i,fa] of a1.frames){const fb=b.frames.get(i);if(!fb||a1.hashes[i]===b.hashes[i])continue;
-    const W=a1.width,count=new Map();let x0=W,y0=a1.height,x1=-1,y1=-1,diff=0;
-    for(let k=0;k<fa.length;k+=4){const c=(fa[k]<<16)|(fa[k+1]<<8)|fa[k+2];count.set(c,(count.get(c)||0)+1);if(fa[k]!==fb[k]||fa[k+1]!==fb[k+1]||fa[k+2]!==fb[k+2]){diff++;const px=(k/4)%W,py=Math.floor(k/4/W);x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px);y1=Math.max(y1,py);}}
-    const bg=[...count].sort((u,v)=>v[1]-u[1])[0][0];let ink=0;
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=(y*W+x)*4;if(((fa[k]<<16)|(fa[k+1]<<8)|fa[k+2])!==bg)ink++;}
-    if(!probe||diff>probe.diff)probe={frame:i,diff,box:[x0,y0,x1,y1],ink,background:'#'+bg.toString(16).padStart(6,'0')};}
-  }
-  // cs-civic, reported: two MP4 exports, and the frames where they differ.
-  const c1=await mp4(C,false),c2=await mp4(C,false);
-  return {mp4:{realtime:a1.realtime,codec:a1.codec,count:a1.count,size:`${a1.width}x${a1.height}`,same:JSON.stringify(a1.hashes)===JSON.stringify(a2.hashes),complete:a1.hashes.filter(h=>h!==undefined).length,
-    differs:a1.hashes.filter((h,i)=>h!==b.hashes[i]).length,probe},
-   civic:{count:c1.count,differ:c1.hashes.map((h,i)=>h===c2.hashes[i]?-1:i).filter(i=>i>=0)},gifs,words:{general:await words(C),today:await words(B)}};
- },{shaped,lesson:LESSON_TEXT,civic:CIVIC_TEXT});
- assert.deepEqual(errors,[]);await ctx.close();
- const notes=[];
- assert.equal(out.gifs[0],out.gifs[1],'two GIF exports are byte-identical, the first one included');notes.push(`GIF ×2 (the page's first two) sha256 ${out.gifs[0].slice(0,12)}`);
- if(!out.mp4)na('MP4 frame hashes',out.why);
- else if(out.mp4.realtime)na('MP4 frame hashes','this browser records MP4 in real time (MediaRecorder), with no frame order to hash');
+ const plain={...CIVIC,architecture:{...CIVIC.architecture,nodes:CIVIC.architecture.nodes.map(n=>n.id==='court'?Object.fromEntries(Object.entries(n).filter(([k])=>k!=='shape')):n)}};delete plain.architecture.shapes;
+ const PLAIN=JSON.stringify(plain);assert.equal(parseProject(PLAIN).architecture.nodes.find(n=>n.id==='court').shape,undefined,'the plain copy draws the court with its library icon');
+ const errors=[],pages=[];
+ // Page 0: the first MP4 cold, a second one, the plain copy (for the probe) and the card words. Page 1: two GIFs, the
+ // first one cold, then an MP4. Pages 2..COLD: the first MP4 cold.
+ // Page COLD+1: the version 1 project's first MP4 cold, then a second one.
+ const WATER=example('v3-03-researcher-water');
+ for(let k=0;k<=COLD+1;k++){
+  const ctx=await context(world),p=await ctx.newPage();last=p;p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(`${world.origin}/__check-shapes/harness`);await p.waitForFunction(()=>!!globalThis.__harness,null,{timeout:60000});
+  pages.push(await p.evaluate(async({k,v1page,civic,plain,lesson,water})=>{
+   const {exportVideo,parseProject}=globalThis.__harness,hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
+   const C=parseProject(civic),SAMPLE=12;
+   const mp4=async(q,keep)=>{const hashes=[],frames=new Map();const r=await exportVideo(q,{format:'mp4',preset:'16:9',height:480,fps:12,sound:false,frameProbe:(i,h)=>{hashes[i]=h;},onFrame:keep?((i,ctx)=>{if(i%SAMPLE===0)frames.set(i,ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data.slice());}):undefined});
+    return {hashes,frames,realtime:r.realtime,codec:r.codec,count:r.frames,width:r.width,height:r.height};};
+   const gif=async q=>hex((await exportVideo(q,{format:'gif',preset:'16:9'})).blob);
+   // The words the title and end cards paint, for a general subject and for an existing (version 1) project.
+   const words=async q=>{const seen=[],fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...rest){seen.push(String(t));return fill.call(this,t,...rest);};
+    try{await exportVideo(q,{format:'gif',preset:'16:9',height:270,fps:4});}finally{CanvasRenderingContext2D.prototype.fillText=fill;}return seen;};
+   const run=(what,m)=>({what,realtime:m.realtime,codec:m.codec,count:m.count,size:`${m.width}x${m.height}`,hashes:m.hashes,complete:m.hashes.filter(h=>h!==undefined).length});
+   const webcodecs=typeof VideoEncoder!=='undefined';
+   if(k===1){const gifs=[await gif(C),await gif(C)];return {gifs,mp4:webcodecs?[run('an MP4 after two GIFs in fresh page 2',await mp4(C,false))]:[]};}
+   if(k===v1page){if(!webcodecs)return {mp4:[],v1:[]};const V=parseProject(water),cold=await mp4(V,false),warm=await mp4(V,false);
+    return {mp4:[],v1:[run(`the first MP4 of v3-03-researcher-water (version 1) in fresh page ${k+1}`,cold),run('a second one in that page',warm)]};}
+   if(!webcodecs)return {mp4:[],why:'no VideoEncoder (WebCodecs) in this browser',...(k===0?{words:{general:await words(C),today:await words(parseProject(lesson))}}:{})};
+   const first=await mp4(C,k===0);
+   if(k>0)return {mp4:[run(`the first MP4 in fresh page ${k+1}`,first)]};
+   const again=await mp4(C,false),P=await mp4(parseProject(plain),true);
+   let probe=null;
+   if(!first.realtime){
+    for(const [i,fa] of first.frames){const fb=P.frames.get(i);if(!fb||first.hashes[i]===P.hashes[i])continue;
+     const W=first.width,count=new Map();let x0=W,y0=first.height,x1=-1,y1=-1,diff=0;
+     for(let j=0;j<fa.length;j+=4){const c=(fa[j]<<16)|(fa[j+1]<<8)|fa[j+2];count.set(c,(count.get(c)||0)+1);if(fa[j]!==fb[j]||fa[j+1]!==fb[j+1]||fa[j+2]!==fb[j+2]){diff++;const px=(j/4)%W,py=Math.floor(j/4/W);x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px);y1=Math.max(y1,py);}}
+     const bg=[...count].sort((u,v)=>v[1]-u[1])[0][0];let ink=0;
+     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const j=(y*W+x)*4;if(((fa[j]<<16)|(fa[j+1]<<8)|fa[j+2])!==bg)ink++;}
+     if(!probe||diff>probe.diff)probe={frame:i,diff,box:[x0,y0,x1,y1],ink,background:'#'+bg.toString(16).padStart(6,'0')};}
+   }
+   return {mp4:[run('the first MP4 in fresh page 1',first),run('a second MP4 in that page',again)],differs:first.hashes.filter((h,i)=>h!==P.hashes[i]).length,probe,
+    words:{general:await words(C),today:await words(parseProject(lesson))}};
+  },{k,v1page:COLD+1,civic:CIVIC_TEXT,plain:PLAIN,lesson:LESSON_TEXT,water:WATER}));
+  await ctx.close();
+ }
+ assert.deepEqual(errors,[]);
+ const notes=[],[main,gifPage]=pages,runs=pages.flatMap(x=>x.mp4),mp4=runs.length&&!runs.some(r=>r.realtime);
+ // Every way the output depends on what the page drew before, reported together.
+ const drift=[];
+ if(gifPage.gifs[0]!==gifPage.gifs[1])drift.push(`the first GIF in a fresh page (sha256 ${gifPage.gifs[0].slice(0,12)}) differs from the second (${gifPage.gifs[1].slice(0,12)})`);
+ const v1=pages[COLD+1].v1;
+ if(mp4)for(const group of [runs,v1]){const [ref]=group;
+  for(const r of group){assert.equal(r.count,ref.count,`${r.what}: ${r.count} frames, not ${ref.count}`);assert.equal(r.complete,r.count,`${r.what}: every frame was probed`);}
+  for(const r of group.slice(1)){const frames=r.hashes.map((h,i)=>h===ref.hashes[i]?-1:i).filter(i=>i>=0);
+   if(frames.length)drift.push(`${r.what}: frames ${frames.slice(0,12).join(', ')}${frames.length>12?', …':''} of ${ref.count} differ from ${ref.what}`);}}
+ assert(!drift.length,`the frames must not depend on what the page drew before: ${drift.join('; ')}`);
+ notes.push(`GIF ×2 (a fresh page's first two) sha256 ${gifPage.gifs[0].slice(0,12)}`);
+ if(!runs.length)na('MP4 frame hashes',main.why);
+ else if(!mp4)na('MP4 frame hashes','this browser records MP4 in real time (MediaRecorder), with no frame order to hash');
  else{
-  assert.equal(out.mp4.complete,out.mp4.count,'every frame was probed');assert(out.mp4.same,'two MP4 exports give identical FNV-1a hashes for every pre-encode frame');
-  assert(out.mp4.differs>0&&out.mp4.probe,'the cs_ node changes frames: it is drawn');assert(out.mp4.probe.ink>200,`the cs_ node is drawn with non-background pixels (${out.mp4.probe.ink})`);
-  notes.push(`MP4 ${out.mp4.codec} ${out.mp4.size}: ${out.mp4.count} frames, identical FNV-1a across 2 exports; ${out.mp4.differs} frames differ from the seeds on their library icon; pixel probe at frame ${out.mp4.probe.frame}: box ${out.mp4.probe.box.join(',')}, ${out.mp4.probe.ink} non-background pixels (background ${out.mp4.probe.background})`);
-  notes.push(`cs-civic MP4 ×2, reported: ${out.civic.differ.length?`frames ${out.civic.differ.join(', ')} of ${out.civic.count} differ (the engine's first-export variance, see above)`:`all ${out.civic.count} frames identical`}`);
+  const [ref]=runs;
+  assert(main.differs>0&&main.probe,'the cs_ node changes frames: it is drawn');assert(main.probe.ink>200,`the cs_ node is drawn with non-background pixels (${main.probe.ink})`);
+  notes.push(`MP4 ${ref.codec} ${ref.size}: ${ref.count} frames, identical FNV-1a across ${runs.length} exports (the first export in ${COLD} fresh pages, a second one, and one after two GIFs)`);
+  notes.push(`version 1 MP4 (v3-03-researcher-water) ${v1[0].size}: ${v1[0].count} frames, identical FNV-1a in the first export in a fresh page and a second one`);
+  notes.push(`${main.differs} frames differ from the court on its library icon; pixel probe at frame ${main.probe.frame}: box ${main.probe.box.join(',')}, ${main.probe.ink} non-background pixels (background ${main.probe.background})`);
  }
  const general=surfaceCopy('general'),today=surfaceCopy();
- assert(out.words.general.includes(general.videoKicker)&&out.words.general.includes(general.videoEndLine),`a general subject's cards: ${general.videoKicker} / ${general.videoEndLine}`);
- assert(!out.words.general.some(t=>/architecture/i.test(t)),'and no "architecture" anywhere in the frame text');
- assert(out.words.today.includes(today.videoKicker)&&out.words.today.includes(today.videoEndLine),'a version 1 project keeps today\'s card words');
+ assert(main.words.general.includes(general.videoKicker)&&main.words.general.includes(general.videoEndLine),`a general subject's cards: ${general.videoKicker} / ${general.videoEndLine}`);
+ assert(!main.words.general.some(t=>/architecture/i.test(t)),'and no "architecture" anywhere in the frame text');
+ assert(main.words.today.includes(today.videoKicker)&&main.words.today.includes(today.videoEndLine),'a version 1 project keeps today\'s card words');
  notes.push(`card words "${general.videoKicker}" / "${general.videoEndLine}" (cs-civic, general), "${today.videoKicker}" / "${today.videoEndLine}" (the lesson, version 1)`);
  return notes.join('; ');
 }

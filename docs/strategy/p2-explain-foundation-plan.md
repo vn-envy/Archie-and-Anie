@@ -1520,6 +1520,37 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
   in `page.html` and `embed.html` (renamed identifiers, about +53 bytes), because the Worker's chunks moved. Behaviour
   is identical, the README and `project.json` are byte-identical, and cached shares are untouched: nothing redraws
   them.
+- Wave-2 amendment, **pending sign-off by the WS-D owner and the founder** (section 9): **MP4 frames and GIF bytes, for
+  every project, version 1 included.** `lib/studio/video-export.ts` sets `text-rendering="geometricPrecision"` on its
+  offscreen SVG (`wip/p2-D-mp4`), so that a page's first export equals later ones. Text in a video is now laid out at
+  its own font size and scaled by the camera, instead of being laid out at the camera-scaled size. With the flag off,
+  this changes:
+  - text pixels along glyph edges, in every frame that shows text (cs-civic frame 45: 2,364 of 409,920 pixels);
+  - the geometry the player lays out inside the video, because it now measures text at its own size: caption plate
+    widths (prometheus at 480p: 256 to 257 and 258 to 259 units), caption positions and payload label widths. The
+    snapshot markup differs in 90-99% of the snapshots of each of the 21 saved version 1 projects (the 20 above and the
+    v1 lesson);
+  - some caption line breaks. At the MP4 default (16:9, 1080p, 30 fps), each project exported first in a fresh page, 4
+    of the 21 wrap one caption differently: dify-execution-flow ("Holds public merged stdout read by output / and
+    pagination." becomes "... read by / output and pagination."), tauri and tauri-detailed ("Cross-platform WebView
+    rendering library; / determines which webview is used." becomes three lines, "Cross-platform WebView rendering /
+    library; determines which webview is / used."), and v3-01-plant-ai-quality ("Reviews the evaluation and may
+    authorize / a revised setting." becomes "... may / authorize a revised setting."). At 480p and 12 fps (the GIF size
+    for short projects; all 21 exported one after another in one page) 6 of the 21 do: those 4, v3-02-teacher-phenology
+    and v3-04-sustainability-inventory;
+  - GIF bytes for every project. MP4 container bytes were never stable (D11).
+
+  Unchanged: every Node output (check-render-golden, check-share-render), the studio canvas (the attribute is only on
+  the export's own SVG), the title and end cards (canvas text; their frames hash the same), and check-video's 1,198
+  checks. There was no stable old video output to keep. A frame depended on what the page had drawn before (cs-civic:
+  frames 44-45 of 325; v3-03-researcher-water: 46 frames and 65 snapshots' layout between a page's first and second
+  export), and a caption's wrap on the export height (v3-02-teacher-phenology wrapped a caption in 2 lines at 480p and
+  in 3 at 1080p; with the fix both heights wrap the same). Proof: the video step of check:shapes:browser (cs-civic first
+  in 3 fresh pages, again in one and after two GIFs; v3-03-researcher-water first in a fresh page and again).
+  Measurements: `scratchpad/p2rv-rootc-tools/logs` (e6, e8, e9: 480p) and `scratchpad/p2-M-tools/rv` (e1: heights; e4:
+  1080p, summary in `e4-summary.txt`). If either sign-off is refused, the fallback is to set the attribute for version 2
+  projects only: version 1 video then stays as it is today, its first-versus-later variance included, and the gate's
+  version 1 row is removed.
 - CI gains steps, in the separate PR.
 
 **With the flag on, the 20 projects are still identical, because:**
@@ -1644,6 +1675,7 @@ spots.
 | `ADMIN_EMAILS` set on the `archie-anie-staging` Worker as a secret. Staging config lists no admin, so `EXPLAIN=staff` admits nobody there without it | The staging smoke | day ~13 | 5 min |
 | Running the staging smoke (`npm run smoke:staging`) with an admin cookie; it spends a few cents of model time | The phase-exit staging smoke | day ~14–15 | 15 min |
 | Either approve one `workflow_dispatch` run of `browser-matrix.yml` (WebKit and Firefox cannot run in this environment), or sign a written waiver for WebKit and Firefox in P2, covering the browser half of exit 5 | The phase-exit browser gate on 3 engines (phase-plan.md:51, :198) | day ~13 | 5 min |
+| **Sign-off on the video change** (section 6, wave-2 amendment), by the WS-D owner and the founder: MP4 and GIF frames change for every project, version 1 included, and 4 of the 21 saved version 1 projects wrap one caption differently at the MP4 default (6 at 480p) | Merging `wip/p2-D-mp4`: the fix for a page's first video export differing from later ones, and exit 4's MP4 row on cs-civic. If refused: the version-2-only fallback in section 6 | before that merge | ~15 min |
 | Confirm the Cloudflare account is on **Workers Paid** (the P0 owner action). The repo only checks free-plan limits (environments.md:396-397, the "Free Worker" comment at shares.ts:47) | Deploying the ASSETS-backed share path to **production**. It does not block staging or the build | before the first production deploy carrying P2 | 2 min |
 
 **Can wait:**
@@ -1838,3 +1870,9 @@ WS-F part 2 reports.
 | A shortlist pick reuses the picker's `pickIcon` (diagram-studio.tsx), which also sets `kind` to the icon's catalogue kind. WS-D step 5 says `updateNode({icon, rep:undefined, shape:undefined})` | WS-D step 5, as built: `updateNode({icon, kind:catalog[icon].kind, shape:undefined, rep:undefined})`, the same as a pick in the picker, so the two paths behave alike. A kit-shaped component that carries `rep` shows a "Kit shape" chip (`KIT_CHIP`, icon-report.tsx) instead of its library icon's status. |
 | `/api/me` sent no `explain` key before WS-F, so check-shapes-browser emulated it for the viewers D1a admits | WS-F (`wip/p2-F-lesson`, a23136e): `/api/me` adds `explain:true` in its signed-in branch for a viewer `explainFor` admits (D1a), and omits the key otherwise. From the WS-F merge on, check-shapes-browser reads the Worker's own answer (2c24d21) instead of emulating it, and asserts that the key is absent when EXPLAIN is unset. |
 | R21-cs-publish-refused compares each refusal with a version-7 body on the same build, not with "the same body at base" (WS-F's matrix table) | The two are equivalent: at 8a68dbc every project whose version is not 1 takes the same catch and message in shares.ts ("This diagram is not a valid studio project."). The reasoning is in the row's comment in `scripts/check-switches.ts`. That the refusal comes before any parse is proven by check-share-publish, which counts parses. |
+
+**Wave-2 amendment (drafted on `wip/p2-D-mp4`, pending the WS-D owner's and the founder's sign-off)**
+
+| Item | Resolution |
+|---|---|
+| A page's first video export differed from later ones (cs-civic: frames 44-45 of 325; version 1 projects too, such as v3-03-researcher-water), so exit 4's MP4 row had moved to the woodland lesson | `wip/p2-D-mp4`: `text-rendering="geometricPrecision"` on the export's offscreen SVG. Exit 4's MP4 row is back on cs-civic, with its first export cold in 3 fresh pages, and a version 1 row (v3-03-researcher-water, first export against a second) gates the production surface. Section 6, allowed to differ: MP4 frames and GIF bytes for every project, with the measured scope. Section 9: the sign-off is a blocking input for that merge. |
