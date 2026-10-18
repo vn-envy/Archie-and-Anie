@@ -1520,11 +1520,11 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
   in `page.html` and `embed.html` (renamed identifiers, about +53 bytes), because the Worker's chunks moved. Behaviour
   is identical, the README and `project.json` are byte-identical, and cached shares are untouched: nothing redraws
   them.
-- Wave-2 amendment, **pending sign-off by the WS-D owner and the founder** (section 9): **MP4 frames and GIF bytes, for
-  every project, version 1 included.** `lib/studio/video-export.ts` sets `text-rendering="geometricPrecision"` on its
-  offscreen SVG (`wip/p2-D-mp4`), so that a page's first export equals later ones. Text in a video is now laid out at
-  its own font size and scaled by the camera, instead of being laid out at the camera-scaled size. With the flag off,
-  this changes:
+- Wave-2 amendment, **signed off by the founder (chat, 18 Oct 2026) and the WS-D owner (integrator)**: **MP4 frames and
+  GIF bytes, for every project, version 1 included.** `lib/studio/video-export.ts` sets
+  `text-rendering="geometricPrecision"` on its offscreen SVG (`wip/p2-D-mp4`), so that a page's first export equals
+  later ones. Text in a video is now laid out at its own font size and scaled by the camera, instead of being laid out
+  at the camera-scaled size. With the flag off, this changes:
   - text pixels along glyph edges, in every frame that shows text (cs-civic frame 45: 2,364 of 409,920 pixels);
   - the geometry the player lays out inside the video, because it now measures text at its own size: caption plate
     widths (prometheus at 480p: 256 to 257 and 258 to 259 units), caption positions and payload label widths. The
@@ -1548,9 +1548,9 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
   in 3 at 1080p; with the fix both heights wrap the same). Proof: the video step of check:shapes:browser (cs-civic first
   in 3 fresh pages, again in one and after two GIFs; v3-03-researcher-water first in a fresh page and again).
   Measurements: `scratchpad/p2rv-rootc-tools/logs` (e6, e8, e9: 480p) and `scratchpad/p2-M-tools/rv` (e1: heights; e4:
-  1080p, summary in `e4-summary.txt`). If either sign-off is refused, the fallback is to set the attribute for version 2
-  projects only: version 1 video then stays as it is today, its first-versus-later variance included, and the gate's
-  version 1 row is removed.
+  1080p, summary in `e4-summary.txt`).
+
+  Not taken: the version-2-only fallback; the founder chose the fix for all videos.
 - CI gains steps, in the separate PR.
 
 **With the flag on, the 20 projects are still identical, because:**
@@ -1675,7 +1675,6 @@ spots.
 | `ADMIN_EMAILS` set on the `archie-anie-staging` Worker as a secret. Staging config lists no admin, so `EXPLAIN=staff` admits nobody there without it | The staging smoke | day ~13 | 5 min |
 | Running the staging smoke (`npm run smoke:staging`) with an admin cookie; it spends a few cents of model time | The phase-exit staging smoke | day ~14–15 | 15 min |
 | Either approve one `workflow_dispatch` run of `browser-matrix.yml` (WebKit and Firefox cannot run in this environment), or sign a written waiver for WebKit and Firefox in P2, covering the browser half of exit 5 | The phase-exit browser gate on 3 engines (phase-plan.md:51, :198) | day ~13 | 5 min |
-| **Sign-off on the video change** (section 6, wave-2 amendment), by the WS-D owner and the founder: MP4 and GIF frames change for every project, version 1 included, and 4 of the 21 saved version 1 projects wrap one caption differently at the MP4 default (6 at 480p) | Merging `wip/p2-D-mp4`: the fix for a page's first video export differing from later ones, and exit 4's MP4 row on cs-civic. If refused: the version-2-only fallback in section 6 | before that merge | ~15 min |
 | Confirm the Cloudflare account is on **Workers Paid** (the P0 owner action). The repo only checks free-plan limits (environments.md:396-397, the "Free Worker" comment at shares.ts:47) | Deploying the ASSETS-backed share path to **production**. It does not block staging or the build | before the first production deploy carrying P2 | 2 min |
 
 **Can wait:**
@@ -1871,8 +1870,12 @@ WS-F part 2 reports.
 | `/api/me` sent no `explain` key before WS-F, so check-shapes-browser emulated it for the viewers D1a admits | WS-F (`wip/p2-F-lesson`, a23136e): `/api/me` adds `explain:true` in its signed-in branch for a viewer `explainFor` admits (D1a), and omits the key otherwise. From the WS-F merge on, check-shapes-browser reads the Worker's own answer (2c24d21) instead of emulating it, and asserts that the key is absent when EXPLAIN is unset. |
 | R21-cs-publish-refused compares each refusal with a version-7 body on the same build, not with "the same body at base" (WS-F's matrix table) | The two are equivalent: at 8a68dbc every project whose version is not 1 takes the same catch and message in shares.ts ("This diagram is not a valid studio project."). The reasoning is in the row's comment in `scripts/check-switches.ts`. That the refusal comes before any parse is proven by check-share-publish, which counts parses. |
 
-**Wave-2 amendment (drafted on `wip/p2-D-mp4`, pending the WS-D owner's and the founder's sign-off)**
+**Wave-2 amendment: the video change, signed off by the founder (chat, 18 Oct 2026) and the WS-D owner (integrator)**
+
+Drafted on `wip/p2-D-mp4` (e0cbca1) from the video fix's build, review and fix reports, and merged with it.
 
 | Item | Resolution |
 |---|---|
-| A page's first video export differed from later ones (cs-civic: frames 44-45 of 325; version 1 projects too, such as v3-03-researcher-water), so exit 4's MP4 row had moved to the woodland lesson | `wip/p2-D-mp4`: `text-rendering="geometricPrecision"` on the export's offscreen SVG. Exit 4's MP4 row is back on cs-civic, with its first export cold in 3 fresh pages, and a version 1 row (v3-03-researcher-water, first export against a second) gates the production surface. Section 6, allowed to differ: MP4 frames and GIF bytes for every project, with the measured scope. Section 9: the sign-off is a blocking input for that merge. |
+| A page's first video export differed from later ones (cs-civic: frames 44-45 of 325; version 1 projects too, such as v3-03-researcher-water), so exit 4's MP4 row had moved to the woodland lesson | `wip/p2-D-mp4`: `text-rendering="geometricPrecision"` on the export's offscreen SVG. Exit 4's MP4 row is back on cs-civic, with its first export cold in 3 fresh pages, and a version 1 row (v3-03-researcher-water, first export against a second) gates the production surface. Section 6, allowed to differ: MP4 frames and GIF bytes for every project, with the measured scope, signed off by the founder (chat, 18 Oct 2026) and the WS-D owner (integrator) before the merge, for all videos. The section 9 blocking input is closed and removed. |
+| The first-pass report on the cause said Blink's font cache (`FontPlatformDataCache`, 1/100 px keys) can hand out a font built for a nearby size | Wrong, and corrected in 5f4fec5's message and the comments in `video-export.ts` and `check-shapes-browser.mjs`. `FontDescription::EffectiveFontSize` floors sizes to 1/100 px (font_description.cc:267-277, M141) and the platform font is built at that floored size (font_platform_data_cache.cc:61), so a cache hit gets an identical font; the review's measurements agree. What was observed: text laid out at a camera-scaled size was drawn and measured depending on the nearby sizes the page had drawn text at before. The layer that keeps that state is not identified (hinting or rasterizer state is not ruled out). The fix does not depend on it. |
+| The WS-D merge record (a91ed59) says cs-civic's MP4 is "reported, not gated" and that exit 4's MP4 row is proven on the woodland lesson | Superseded: that note no longer holds. Exit 4's MP4 row is gated on cs-civic in check:shapes:browser (the first export cold in 3 fresh pages, a second one, and one after two GIFs, all 325 frames), and the version 1 production surface is gated by v3-03-researcher-water (its first export in a fresh page against a second one). |
