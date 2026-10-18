@@ -23,6 +23,9 @@ import type {Architecture,Usage} from '../lib/architecture/model.ts';
  *  Live calls only, and only after the owner has approved the spend: it never runs in CI. It refuses to start without
  *  --live, stops before a lesson that could take the total past --cap (default and hard maximum $1), and reads keys
  *  from the environment only (ANTHROPIC_API_KEY or STAGING_ANTHROPIC_API_KEY; OPENAI_API_KEY), never writing them.
+ *  The spend falls on two accounts: Anthropic for the haiku arm, and OpenAI for the luna arm and for every haiku lesson
+ *  that falls back to Luna. The owner's approval has to cover both, or the run is narrowed: --arms haiku with
+ *  OPENAI_API_KEY unset spends on Anthropic alone (a lesson Claude cannot answer then counts as failed).
  *  --mock runs the whole eval against scripts/anthropic-mock.ts and a local Luna stand-in instead (no key, no network),
  *  to check the script itself; its results go to --out and say so.
  *    node --import tsx scripts/eval-lesson.ts --live [--arms haiku,luna] [--items 41] [--cap 1] [--out docs/evaluations/lesson-2026-11]
@@ -54,6 +57,7 @@ if(mock){
 }else{
  if(arms.includes('haiku')&&!anthropicKey){console.log('eval-lesson not run: the haiku arm needs ANTHROPIC_API_KEY or STAGING_ANTHROPIC_API_KEY.');process.exit(0);}
  if(arms.includes('luna')&&!openai){console.log('eval-lesson not run: the luna arm needs OPENAI_API_KEY.');process.exit(0);}
+ console.log(`eval-lesson --live spends on: ${[arms.includes('haiku')?'Anthropic (the haiku arm)':'',openai?`OpenAI (${[arms.includes('luna')?'the luna arm':'',arms.includes('haiku')?'the haiku arm\'s fallbacks':''].filter(Boolean).join(' and ')})`:''].filter(Boolean).join('; ')}; cap $${cap}.`);
  // Without a Luna key the haiku arm has no fallback: a lesson Claude cannot answer is counted as failed, never sent on.
  if(!openai)globalThis.fetch=(async(url:string|URL|Request,init?:RequestInit)=>{if(String(url)===LUNA_ENDPOINT)throw new Error('GPT-6 Luna is not configured for this eval');return real(url,init);}) as typeof fetch;
 }
