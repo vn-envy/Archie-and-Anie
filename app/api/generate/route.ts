@@ -1,7 +1,7 @@
 import {waitUntil} from 'cloudflare:workers';
 import {generationStream} from '@/lib/security/generation-stream';
 import {generateWithFallback,generateLessonWithFallback,transcribeWithFallback,stages} from '@/lib/architecture/provider';
-import {draftWithFallback,parseLessonBody,scriptDocument,LESSON_COPY} from '@/lib/architecture/lesson';
+import {draftWithFallback,lessonFor,scriptDocument,LESSON_COPY} from '@/lib/architecture/lesson';
 import {budgetFrom} from '@/lib/architecture/budget';
 import {claudeFrom,claudePaused,on} from '@/lib/architecture/claude';
 import {LUNA_MODEL} from '@/lib/architecture/luna';
@@ -10,7 +10,6 @@ import {MAX_CHARS,UnusableInput,type Usage} from '@/lib/architecture/model';
 import {database,setting,ready,canGenerate,ipLimit,rateLimit,humanCheck} from '@/lib/commerce/runtime';
 import {walletFor,reserve,finish,saveResult,replayResult,creditSummary,recordJob,planFor,dailyCaps,rescueSpent} from '@/lib/commerce/ledger';
 import {accountForWallet} from '@/lib/commerce/accounts';
-import {explainFor,explainMode} from '@/lib/explain/flag';
 import {tiers,ai} from '@/lib/commerce/offer';
 import {sameOrigin,bodyJson,json,failure,HttpError} from '@/lib/security/http';
 /** Why a generation failed, as one word: the job's telemetry, the structured log an alert keys on, and the
@@ -39,9 +38,9 @@ export async function POST(request:Request){
   // still bounded and cancelled mid-flight, and the image's own byte cap is enforced below.
   const body=await bodyJson(request,MAX_IMAGE_BYTES*4/3+260000).catch(e=>{throw e instanceof HttpError&&e.status===413?new HttpError(413,'This is over the size limit: a picture can be up to 4 MB and a document up to 80,000 characters. Resize the picture to about 1600 pixels on its longest side, or trim the document.'):e;});
   const fromImage=body.image!==undefined&&body.image!==null;
-  // A lesson (EXPLAIN, D13) is read only for a viewer explainFor admits; for anyone else the key is ignored and the body
-  // is answered exactly as before, so with the switch off this asks the database nothing more (D1b).
-  const lesson=body.lesson!==undefined&&explainMode(setting)!=='off'&&explainFor(await accountForWallet(db,wallet.id),setting)?parseLessonBody(body.lesson):null;
+  // A lesson (EXPLAIN, D13) is read only for a viewer explainFor admits; for anyone else the key is ignored unread and the
+  // body is answered exactly as before, so with the switch off this asks the database nothing more (D1b).
+  const lesson=await lessonFor(body.lesson,setting,()=>accountForWallet(db,wallet.id));
   if(lesson&&(body.document!==undefined||fromImage))throw new HttpError(400,LESSON_COPY.both);
   if(!lesson&&!fromImage&&(typeof body.document!=='string'||body.document.trim().length<80))throw new HttpError(400,'Add at least 80 characters describing your components and how they connect.');
   // Said with the real length, so a long source is trimmed knowingly rather than cut off unseen. Graph
@@ -105,8 +104,11 @@ export async function POST(request:Request){
    // The raw model output and error text are deliberately not logged: they derive from the customer's document.
    // A draw cut short (the visitor left, the deadline) carries no usage, but what its calls billed was settled in the budget.
    // A draft too thin to use throws before `pre` is set, carrying its own usage, so it is never counted twice.
-   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),lead=e?.lead??lead0,split=stages(lead,leadModel(lead),e,pre),billed=!!(usage||pre||e?.primaryUsage),cost=billed?split.costUsd:budget.spentUsd||undefined;
-   await recordJob(db,reservedJob,{...split,...billed?{}:{primaryUsd:cost},costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
+   // A lesson cut short after its draft carries only the draft's usage, while an extraction attempt that settled
+   // meanwhile is in the budget: the job counts that too, as the lead's (a document's job is recorded as before).
+   const usage:Usage|undefined=e?.usage,reason=reasonFor(e,signal.aborted),lead=e?.lead??lead0,split=stages(lead,leadModel(lead),e,pre),billed=!!(usage||pre||e?.primaryUsage);
+   const unseen=lesson&&billed&&budget.spentUsd-split.costUsd>1e-9?budget.spentUsd-split.costUsd:0,cost=billed?split.costUsd+unseen:budget.spentUsd||undefined;
+   await recordJob(db,reservedJob,{...split,...billed?unseen?{primaryUsd:split.primaryUsd+unseen}:{}:{primaryUsd:cost},costUsd:cost,latencyMs:Date.now()-started,input,error:reason==='unusable'?'invalid':reason==='account'?'unavailable':reason});
    // A structured line (Workers Logs indexes its fields), so the owner can alert on event and reason.
    (reason==='cancelled'||reason==='unusable'?console.warn:console.error)({event:'generation_failed',reason,wallet:wallet.id,job:reservedJob,input,name:e?.name||'Error',providerReason:e?.reason??null,status:e?.status??null,costUsd:cost??null,budget:budget.report,rawLength:typeof e?.raw==='string'?e.raw.length:0});
    if(reason==='cancelled')throw new HttpError(499,'The drawing stopped when the page closed. Your credit has been released.','cancelled');

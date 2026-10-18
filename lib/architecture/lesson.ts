@@ -1,3 +1,5 @@
+import type {Account} from '../commerce/accounts.ts';
+import {explainFor,explainMode} from '../explain/flag.ts';
 import {HttpError} from '../security/http.ts';
 import {estimateTokens,type SpendBudget} from './budget.ts';
 import {claudeOutcome,claudePaused,draftLessonViaClaude,type ClaudeConfig} from './claude.ts';
@@ -21,6 +23,15 @@ export function parseLessonBody(v:unknown):LessonInput{
  const i:LessonInput={kind:o.kind as LessonKind,text:o.text},problem=lessonProblem(i);
  if(problem)throw new HttpError(400,LESSON_COPY[problem]);
  return i.kind==='topic'?{kind:'topic',text:i.text.trim().replace(/\s+/g,' ')}:i;
+}
+
+/** The lesson a request body asks for, or null when it carries none or the viewer may not draw one (D1b, D13). The switch
+ *  is decided before the body is read: with EXPLAIN off `account` is never called, so the database is asked nothing
+ *  more, and for a viewer the switch does not admit the `lesson` key is ignored unread, so even a malformed one gets
+ *  today's answer. Only an admitted viewer's lesson is parsed, and refused with the lesson copy. */
+export async function lessonFor(raw:unknown,setting:(k:string)=>string,account:()=>Promise<Pick<Account,'email'|'github_id'>|null|undefined>):Promise<LessonInput|null>{
+ if(raw===undefined||explainMode(setting)==='off')return null;
+ return explainFor(await account(),setting)?parseLessonBody(raw):null;
 }
 
 /** The draft on GPT-6 Luna: the same prompt as instructions, reasoning low, plain JSON, bounded at 45 s. Luna is the

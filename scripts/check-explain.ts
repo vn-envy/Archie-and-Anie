@@ -17,7 +17,7 @@ import type {Architecture,Node} from '../lib/architecture/model.ts';
 import type {IconStatus as RepStatus} from '../lib/architecture/rep.ts';
 import {SOFTWARE_GROUPS,SOFTWARE_WORDS,isSoftwareDiagram,isSoftwareIcon} from '../lib/architecture/software.ts';
 import type {IconStatus as ResolverStatus} from '../lib/ir/resolve-icon.ts';
-import {LESSON_COPY,LESSON_LIMITS,lessonDocument,parseLessonBody,scriptDocument,type LessonInput} from '../lib/architecture/lesson.ts';
+import {LESSON_COPY,LESSON_LIMITS,lessonDocument,lessonFor,parseLessonBody,scriptDocument,type LessonInput} from '../lib/architecture/lesson.ts';
 import {UnusableInput,type Usage} from '../lib/architecture/model.ts';
 import {HttpError} from '../lib/security/http.ts';
 
@@ -115,6 +115,34 @@ ok();
  assert.equal(parseLessonBody({kind:'script',text:big(80000)}).kind,'script');refusedWith({kind:'script',text:big(80001)},LESSON_COPY.long,'an 80,001-character script');
  assert.deepEqual(LESSON_COPY,{short:'Add a topic of at least three words, or paste an outline or script.',shortText:'Add an outline or script of at least three lines.',long:'Use a lesson under 80,000 characters.',
   both:'Send a lesson, a document or a picture, one at a time.',unusable:'That lesson could not be turned into a diagram. Try a more specific topic.'},'the copy is the plan\'s, word for word');
+}
+ok();
+// ---- The gate before the body (D1b, D13): lessonFor decides the switch first, asks who the viewer is only when the
+// switch is not off, and parses the lesson only for a viewer it admits. A malformed lesson from anyone else is ignored
+// unread, so the route answers it as today; with the switch off the account is never looked up (no D1 query).
+{
+ const topic={kind:'topic',text:'How a vaccine trains the immune system'};
+ const malformed:unknown[]=[null,'junk',42,[],{},{kind:'topic',text:'x'},{kind:'essay',text:'How a vaccine trains the immune system'},{kind:'outline',text:'a\nb'},{kind:'script',text:'x'.repeat(80001)}];
+ const viewer=(account:{email:string|null;github_id:string|null}|null)=>{let asked=0;return {asked:()=>asked,account:async()=>{asked++;return account;}};};
+ const run=async(mode:string|undefined,account:{email:string|null;github_id:string|null}|null,raw:unknown)=>{const e=env({EXPLAIN:mode,...admins}),v=viewer(account);
+  let got:unknown,threw:unknown;try{got=await lessonFor(raw,e.setting,v.account);}catch(x){threw=x;}return {got,threw,asked:v.asked(),read:e.read};};
+ // Not admitted: off (unset, off, an unknown value) never asks who the viewer is; staff and on ask once, then ignore.
+ for(const [mode,account,asks] of [[undefined,owner,0],['off',owner,0],['beta',owner,0],['staff',someone,1],['staff',null,1],['on',null,1]] as [string|undefined,typeof owner|null,number][])
+  for(const raw of [topic,...malformed]){const r=await run(mode,account,raw),what=`${mode??'unset'}, ${account?.email??'no account'}: ${JSON.stringify(raw).slice(0,40)}`;
+   assert.equal(r.threw,undefined,`${what}: ignored, not parsed`);assert.equal(r.got,null,what);assert.equal(r.asked,asks,`${what}: the account is looked up ${asks} time(s)`);
+   if(!asks)assert.ok(r.read.every(k=>k==='EXPLAIN'),`${what}: off reads nothing but EXPLAIN`);}
+ // No lesson key: nothing is decided or looked up, in any mode.
+ for(const mode of [undefined,'off','staff','on']){const r=await run(mode,owner,undefined);assert.deepEqual([r.got,r.threw,r.asked,r.read],[null,undefined,0,[]],`no lesson key under ${mode??'unset'}`);}
+ // Admitted: the lesson is parsed, and a malformed one is refused with the lesson copy.
+ for(const [mode,account] of [['staff',owner],['staff',octo],['on',someone]] as const){
+  assert.deepEqual((await run(mode,account,topic)).got,topic,`${mode}: admitted`);
+  for(const raw of malformed){const r=await run(mode,account,raw);assert.ok(r.threw instanceof HttpError&&r.threw.status===400&&(Object.values(LESSON_COPY) as string[]).includes(r.threw.message),`${mode}: ${JSON.stringify(raw).slice(0,40)} refused with lesson copy`);}
+ }
+ // The route reads the lesson through lessonFor only: it never parses a lesson, asks the switch or looks up the account
+ // for one itself, so an extra D1 query under off (which no answer shows) cannot creep back in.
+ const route=readFileSync('app/api/generate/route.ts','utf8');
+ assert.equal(route.match(/\blessonFor\(body\.lesson,setting,\(\)=>accountForWallet\(db,wallet\.id\)\)/g)?.length,1,'route.ts reads the lesson through lessonFor, once');
+ for(const name of ['parseLessonBody(','explainFor(','explainMode(','accountForWallet('])assert.equal(route.split(name).length-1,name==='accountForWallet('?1:0,`route.ts calls ${name} only inside lessonFor`);
 }
 ok();
 // ---- The evidence document: a drafted script loses citations, list marks, blank lines, the marker and a heading that
@@ -337,4 +365,4 @@ assert.deepEqual(importers(/isometry-data\.json$/),['lib/art/bundled.ts'],'only 
 assert.deepEqual(importers(/(?:^|\/)art\/bundled(?:\.ts)?$|^\.\/bundled(?:\.ts)?$/),['lib/art/default.ts'],'only lib/art/default.ts imports bundled.ts');
 ok();
 
-console.log(`PASS: ${checks} explain contract checks (EXPLAIN off/staff/on with unknown values off and logged once, signed-in viewers only, staff = admins; canonical JSON and cs_ ids; shape pruning; registry-only shapes over ${ids.length} registry specs and over a temporary registry; the software family; the art source chain and its single entry point; lesson bodies, their copy and the evidence document).`);
+console.log(`PASS: ${checks} explain contract checks (EXPLAIN off/staff/on with unknown values off and logged once, signed-in viewers only, staff = admins; canonical JSON and cs_ ids; shape pruning; registry-only shapes over ${ids.length} registry specs and over a temporary registry; the software family; the art source chain and its single entry point; lesson bodies, their copy, the gate decided before the body (no lookup when off) and the evidence document).`);
