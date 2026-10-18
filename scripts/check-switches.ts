@@ -3,6 +3,7 @@ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {deflateSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {anthropicMock,isLessonDraft,lessonScenes,type Scene,type Body,type Usage} from './anthropic-mock.ts';
 import {boot,person,credits,jobs,api,draw,hook,dodoMock,dodoVars,luna,lunaJson,lunaSse,lunaUsage,isLunaDraft,sleep,DAY,PRODUCTS,doc,ir,withRegion,image,imageIr,seenOnImage,invalidIr,
  type Boot,type Claude,type Worker,type Drawn,type Person,type DodoMock,type LunaBody} from './switch-worker.ts';
@@ -13,6 +14,8 @@ import {addMonths} from '../lib/commerce/ledger.ts';
 import {project,parseProject,type Project} from '../lib/studio/project.ts';
 import {expectedShare,adoptPlayer,playerSource} from '../lib/studio/share-page.ts';
 import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
+import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
+import {ShapeError} from '../lib/shapes/types.ts';
 import {kitArt} from '../lib/architecture/kit-art.ts';
 import {publishBody} from './lib/share-fixture.ts';
 import {sample} from '../lib/architecture/sample.ts';
@@ -28,6 +31,8 @@ import {edgeRoutes} from '../lib/architecture/render.ts';
  *  (scripts/check-switches-browser.mjs, in Chromium unless ENGINE=webkit or firefox), run after the API checks unless
  *  --no-browser; its values are named for the engine, and the pass must report that it ran that engine. Writes the
  *  table as JSON, and exits 1 on a failure or on any value that did not run (outside --only), so a partial run never reads as a pass.
+ *  The gate is the Chromium run. A WebKit or Firefox run is evidence for that engine only: its Chromium row is not run,
+ *  so it exits 1 by design (CI's browser-matrix.yml runs check:switches:browser per engine instead).
  *    npm run -s build && npm run -s check:switches [-- --jobs 3 --port 8831 --only <regex> --no-browser --out <dir> --shots <dir>] */
 const arg=(name:string,fallback:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const PORT=Number(arg('--port','8831')),JOBS=Math.max(1,Math.min(8,Number(arg('--jobs','3')))),ONLY=new RegExp(arg('--only','.'),'i'),OUT=arg('--out','.wrangler/check-switches');
@@ -464,6 +469,16 @@ const lunaLog=()=>{const bodies:LunaBody[]=[];return {bodies,count:()=>({draft:b
 /** A lesson body the switch does not admit is answered as today: the 80-character 400, no job, no model call. */
 const ignored=async(w:Worker,who:{cookie:string;wallet?:string},body:Record<string,unknown>=topicBody)=>{const d=await draw(w,who,body);assert.equal(d.status,400,`${d.status} ${JSON.stringify(d.result).slice(0,200)}`);assert.deepEqual(d.result,{error:TODAY});
  if(who.wallet)assert.equal((await jobs(w,who.wallet)).length,0,'nothing reserved');assert.equal(w.count(A)+w.count(O),0,'no model called');return d;};
+/** Lesson bodies parseLessonBody would refuse, each a different way. A viewer the switch does not admit never has the key
+ *  read (the gate comes before the parse, D1b and D13), so every one of them gets today's 80-character 400, not the
+ *  lesson copy, which would also say that lessons exist. */
+const MALFORMED:Record<string,unknown>[]=[{lesson:null},{lesson:'junk'},{lesson:42},{lesson:{kind:'topic',text:'x'}},{lesson:{kind:'essay',text:L.topic}},{lesson:{kind:'Topic',text:L.topic}},
+ {lesson:{kind:'outline',text:'a\nb'}},{lesson:{kind:'script',text:'x'.repeat(80001)}}];
+/** `ignored` for the topic, the vaccine script and every malformed body in turn. Each is its own request, so the wallet's
+ *  generate limit (6 in 10 minutes) is cleared before each one: these rows test the gate, not the limit. */
+const ignoredAll=async(w:Worker,who:{cookie:string;wallet?:string})=>{const seen:[number,unknown][]=[];
+ for(const body of [topicBody,{lesson:{kind:'script',text:L.draftText}},...MALFORMED]){if(who.wallet)await w.db.prepare('DELETE FROM limits WHERE key LIKE ?').bind(`generate:${who.wallet}:%`).run();const d=await ignored(w,who,body);seen.push([d.status,d.result]);}
+ return seen;};
 const noKey=async(w:Worker,who?:{cookie:string})=>{const m=(await me(w,who)).body;assert.ok(!('explain' in m),`/api/me carries explain: ${JSON.stringify(m.explain)}`);return m;};
 /** A topic lesson for a viewer the switch admits: 200 with the result, 2 Anthropic calls (the draft, then the streamed
  *  extraction) with their bodies, 1 credit, input 'lesson', the cost of both calls in the job, and every component citing
@@ -480,9 +495,9 @@ const admitted=async(l:Lane,vars:Record<string,string>,who:(w:Worker)=>Promise<P
  for(const n of d.result.architecture.nodes as {id:string;evidence:string}[])assert.ok(lines.has(n.evidence),`${n.id} cites a line that is not in the script`);assert.ok(d.builds.length>0,'the studio drew it as it streamed');
  return `/api/me explain:true; 200 with ${d.result.architecture.nodes.length} components, each citing a script line; 2 Anthropic calls (draft: plain JSON, ttl 1h, thinking disabled, effort low, max_tokens 1200; extraction streamed); 1 credit; jobs.input lesson; cost_micros ${j.cost_micros} vs both calls at list ${Math.round(expected)}`;};
 for(const mode of [undefined,'off'])check(R21,`R21-off: EXPLAIN ${mode??'unset'}: no explain key, a lesson body gets today's 400 with no job and no model call, a document draws as before`,async l=>{
- const w=await l.boot(explain(mode));const p=await boss(w);await noKey(w,p);await ignored(w,p);await ignored(w,p,{lesson:{kind:'script',text:L.draftText}});
- l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(l.bodies().length,1);
- return `admin: /api/me has no explain key; {lesson} → 400 "${TODAY}", 0 jobs, 0 calls; a document draws (${d.result.provider})`;});
+ const w=await l.boot(explain(mode));const p=await boss(w);await noKey(w,p);const n=(await ignoredAll(w,p)).length;
+ await w.db.prepare('DELETE FROM limits WHERE key LIKE ?').bind(`generate:${p.wallet}:%`).run();l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(l.bodies().length,1);
+ return `admin: /api/me has no explain key; ${n} {lesson} bodies (the topic, the script and ${MALFORMED.length} malformed ones) → 400 "${TODAY}", 0 jobs, 0 calls; a document draws (${d.result.provider})`;});
 for(const v of ['beta','yes'])check(R21,`R21-unknown: ${v} reads as off, logged once`,async l=>{const w=await l.boot(explain(v));const p=await boss(w);await noKey(w,p);await ignored(w,p);await ignored(w,p);
  const said=`"event":"explain_unknown_value","value":"${v}"`;await logs(w,new RegExp(said));assert.equal(w.logs().split(said).length-1,1,'logged once per isolate');return `${v}: no explain key, today's 400 twice; logged once`;});
 check(R21,"R21-unknown: ' staff ' is trimmed and lower-cased: staff",async l=>{const w=await l.boot(explain(' Staff '));const p=await boss(w),q=await person(w,{account:true});
@@ -493,11 +508,12 @@ check(R21,'R21-config: staging staff, production unset, never a secret; the runb
  const run=spawnSync(process.execPath,['scripts/deploy.mjs','staging','--dry-run','--no-build'],{encoding:'utf8',env:clean()});const staged=JSON.parse(readFileSync('dist/server/wrangler.staging.json','utf8')) as {vars:Record<string,string>};rmSync('dist/server/wrangler.staging.json',{force:true});
  assert.equal(run.status,0,`the staging deploy dry run exited ${run.status}: ${(run.stderr||run.stdout||'').slice(-300)}`);assert.equal(staged.vars.EXPLAIN,'staff','the staging deploy writes it');const book=readFileSync('docs/ops/environments.md','utf8');assert.match(book,/Change production through a config PR, never the dashboard or a secret/);
  return `config/staging.json vars.EXPLAIN staff (the staging deploy dry run, exit ${run.status}, writes it); production unset; in no secrets list; environments.md: "Change production through a config PR, never the dashboard or a secret"`;});
-check(R21,'R21-anon: on, a wallet with no account: no key, today\'s 400',async l=>{const w=await l.boot(explain('on'));const p=await person(w);await noKey(w,p);await noKey(w);await ignored(w,p);
- return 'on: a wallet without an account and a visitor with no cookie get no explain key; the wallet\'s lesson gets today\'s 400, 0 jobs, 0 calls';});
-check(R21,'R21-staff-user: staff, a non-admin: identical to off, status and body',async l=>{const w=await l.boot(explain('staff'));const p=await person(w,{account:true});const m=await noKey(w,p),d=await ignored(w,p);
- const off=await l.boot(explain());const q=await person(off,{account:true});const mo=await noKey(off,q),e=await ignored(off,q);
- assert.deepEqual(Object.keys(m).sort(),Object.keys(mo).sort(),'/api/me keys');assert.deepEqual([d.status,d.result],[e.status,e.result]);return `/api/me keys identical to off (${Object.keys(m).length}); lesson ${d.status} ${JSON.stringify(d.result)} both`;});
+check(R21,'R21-anon: on, a wallet with no account: no key, today\'s 400',async l=>{const w=await l.boot(explain('on'));const p=await person(w);await noKey(w,p);await noKey(w);const n=(await ignoredAll(w,p)).length;
+ return `on: a wallet without an account and a visitor with no cookie get no explain key; the wallet's ${n} lesson bodies (the topic, the script and ${MALFORMED.length} malformed ones) get today's 400, 0 jobs, 0 calls`;});
+check(R21,'R21-staff-user: staff, a non-admin: identical to off, status and body',async l=>{const w=await l.boot(explain('staff'));const p=await person(w,{account:true});const m=await noKey(w,p),d=await ignoredAll(w,p);
+ const off=await l.boot(explain());const q=await person(off,{account:true});const mo=await noKey(off,q),e=await ignoredAll(off,q);
+ assert.deepEqual(Object.keys(m).sort(),Object.keys(mo).sort(),'/api/me keys');assert.deepEqual(d,e,'every lesson body, status and body');
+ return `/api/me keys identical to off (${Object.keys(m).length}); ${d.length} lesson bodies (${MALFORMED.length} malformed) each ${d[0][0]} ${JSON.stringify(d[0][1])} under both`;});
 check(R21,'R21-staff-admin: staff, an ADMIN_EMAILS match: a topic lesson in 2 calls, 1 credit, input lesson, both calls costed, grounded',l=>admitted(l,explain('staff'),w=>boss(w)));
 check(R21,'R21-on: on, any signed-in account: as staff-admin',l=>admitted(l,explain('on'),w=>person(w,{account:true})));
 check(R21,'R21-script: kind script: 1 Anthropic call, the visitor\'s lines are the evidence',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);l.play([L.extract]);
@@ -514,6 +530,12 @@ check(R21,'R21-unusable: a 1-line draft: 422 unusable, credit released, the job 
  assert.equal(d.result.code,'unusable',`${d.status} ${JSON.stringify(d.result)}`);assert.match(d.result.error,/^That lesson could not be turned into a diagram\. Try a more specific topic\. Your credit has been released\.$/);assert.equal(await credits(w,p.wallet),before);
  const [j]=await jobs(w,p.wallet),[u]=l.usage();assert.deepEqual([j.status,j.error],['failed','invalid']);near(Number(j.cost_micros),listCost('claude-haiku-5-5',u)*1e6,.01,'the draft');assert.equal(l.bodies().length,1);assert.equal(w.count(O),0,'not drafted again');
  return `422 "${d.result.error}"; credits ${before} → ${await credits(w,p.wallet)}; job failed/invalid with cost_micros ${j.cost_micros} (the draft); 1 Anthropic call, 0 Luna`;});
+check(R21,'R21-left: the visitor leaves during a lesson\'s extraction: the credit back, and the job keeps the draft and what the cut stream billed',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);
+ l.play([L.draft,{...L.extract,delayMs:300}]);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody,{leave:true});assert.ok(d.builds.length>=1,'left mid-stream');assert.equal(l.bodies().length,2,'the draft, then the extraction');
+ const [j]=await jobs(w,p.wallet),[u0]=l.usage(),draft=listCost('claude-haiku-5-5',u0)*1e6;assert.deepEqual([j.status,j.error],['failed','cancelled']);assert.equal(await credits(w,p.wallet),before,'credit released');assert.equal(w.count(O),0,'no Luna after the visitor left');
+ assert.ok(Number(j.cost_micros)>draft*1.01,`the cut extraction counts too: cost_micros ${j.cost_micros}, the draft alone ${Math.round(draft)}`);
+ assert.equal(Number(j.primary_micros??0)+Number(j.rescue_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');
+ return `left after ${d.builds.length} build event(s); job failed/cancelled with cost_micros ${j.cost_micros} (the draft ${Math.round(draft)} plus what the cut stream billed, all the lead's); credits ${before} → ${await credits(w,p.wallet)}`;});
 check(R21,'R21-extract-fallback-luna: FORCE_LUNA, invalid compact twice: 422 invalid, no TypeSafe and no full graph',async l=>{const log=lunaLog();
  const w=await l.boot(explain('staff',{FORCE_LUNA:'true',TYPESAFE_API_KEY:'ts-matrix-key'}),{mocks:{luna:b=>{log.bodies.push(b);return b.stream?lunaSse(L.invalidText):luna(b);}}});const p=await boss(w);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);
  assert.equal(d.result.code,'invalid',`${d.status} ${JSON.stringify(d.result).slice(0,200)}`);assert.match(d.result.error,/Review the lesson and try again\.$/);assert.equal(await credits(w,p.wallet),before);
@@ -562,6 +584,7 @@ check(R21,'R21-doc-identical: an admin under on and off draws the same document 
 same(R21,`browser: off and staff for a non-admin show no Lesson tab, no chips and no kit shapes, and a cs_ project opened from a file draws its shape (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN (off|staff, a non-admin)/);
 same(R21,`browser: staff, an admin draws a topic lesson in the Lesson tab and sees the AI-drafted script (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, an admin: the Lesson tab/);
 same(R21,`browser: staff, an admin sees the chips and the shortlist, and picking a candidate clears the chip (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, an admin: status chips/);
+same(R21,`browser: a Lesson tab whose session lapses resumes as the lesson after sign-in: drawn for the admin, today's 400 and nothing charged for a non-admin before /api/me answers (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, (an admin: a session that lapses|a non-admin back in a kept Lesson tab)/);
 // Shares under EXPLAIN (D4, D16; exits 4 and 5, the Worker halves): what the Worker stores and serves, compared byte for
 // byte with Node's drawing of the same share (lib/studio/share-page.ts), the inlined player adopted (its minified source
 // is the one build-dependent part). cs-civic's court is drawn with the registry gavel.
@@ -596,7 +619,9 @@ check(R21,'R21-cs-read: an admin publishes cs-civic under staff; then, EXPLAIN u
   return `share ${id.slice(0,8)}…: publish 201 under staff, r1/page.html and embed.html byte-equal to Node; then EXPLAIN unset on ${v.origin}: /s and /e redrawn byte-equal to Node and stored, the README image equal, project.json version 2 with shapes [gavel]`;}
  finally{if(l.worker){l.odd.push(...l.worker.unexpected());await l.worker.dispose();l.worker=undefined;}rmSync(dir,{recursive:true,force:true});}});
 /** A version-2 publish the switch keeps out: today's 400, byte for byte the answer to a project that has never been
- *  valid (version 7, refused by the same parse at base and now), with no Turnstile call and nothing kept in R2 or D1. */
+ *  valid, with no Turnstile call and nothing kept in R2 or D1. The plan compares with the same body at base; version 7
+ *  stands in for it, because at 8a68dbc every project that is not version 1 takes that same catch and message in
+ *  shares.ts, and a version-7 body takes it on this build too. */
 let network=40;
 const keptOut=async(w:Worker,what:string,body:object,cookie?:string)=>{const ip=`198.51.100.${network++}`;
  const before={objects:await objects(w),shares:(await w.db.prepare('SELECT COUNT(*) AS n FROM diagram_shares').first<{n:number}>())!.n,siteverify:w.count(S)};
@@ -608,14 +633,26 @@ const keptOut=async(w:Worker,what:string,body:object,cookie?:string)=>{const ip=
 const limits=async(w:Worker)=>(await w.db.prepare("SELECT key,count FROM limits WHERE key NOT LIKE 'share:%' ORDER BY key").all<{key:string;count:number}>()).results;
 check(R21,'R21-cs-publish-refused: a version-2 publish gets today\'s 400 with EXPLAIN unset, for a staff non-admin, and for an anonymous viewer under on; nothing written',async l=>{
  const seen:string[]=[],bodies:[string,object][]=[['cs-civic',publishBody(CIVIC.architecture)],['rep only',repOnly()]];
- // Unset: even an admin, and an anonymous visitor with no Turnstile token. The raw version decides: nothing but the
- // network's hour (which comes before anything is read) is counted, exactly as for today's invalid body.
+ // Unset: even an admin, and an anonymous visitor with no Turnstile token. The answer, and what is counted (nothing
+ // but the network's hour, which comes before anything is read), match today's invalid body. That the refusal comes
+ // before the parse (D16) is not visible from here: check-share-publish counts the parses.
  const w=await l.boot(explain());const p=await boss(w);const counted=await limits(w);
  for(const [name,body] of bodies){seen.push(await keptOut(w,`unset, the admin, ${name}:`,body,p.cookie));seen.push(await keptOut(w,`unset, anonymous, ${name}:`,body));}
  assert.deepEqual(await limits(w),counted,'unset: no counter beyond the network hour moved');
  const s=await l.boot(explain('staff'));const q=await person(s,{account:true});for(const [name,body] of bodies){seen.push(await keptOut(s,`staff, a non-admin, ${name}:`,body,q.cookie));seen.push(await keptOut(s,`staff, anonymous, ${name}:`,body));}
  const o=await l.boot(explain('on'));const anon=await person(o);for(const [name,body] of bodies){seen.push(await keptOut(o,`on, a wallet with no account, ${name}:`,body,anon.cookie));seen.push(await keptOut(o,`on, no cookie, ${name}:`,body));}
  return `${seen.length} refusals, each byte-identical to the answer for a never-valid project ("${REFUSED}"), with 0 R2 objects, 0 shares and 0 Turnstile calls; unset counts nothing but the network hour: ${seen.join('; ')}`;});
+/** cs-civic with its gavel's handle thickened (a spec that still compiles), kept under the registry's id (so the spec no
+ *  longer matches it) or moved to its own correct id (a well-formed spec the registry does not hold). */
+const tampered=(ownId:boolean)=>{const b=JSON.parse(JSON.stringify(publishBody(CIVIC.architecture))) as ReturnType<typeof publishBody>&{project:{architecture:{shapes:Record<string,{parts:{id?:string;r?:number}[]}>;nodes:{shape?:string}[]}}};
+ const a=b.project.architecture,spec=a.shapes[GAVEL],handle=spec.parts.find(x=>x.id==='handle');assert.ok(handle&&typeof handle.r==='number','the gavel has a handle');handle.r=(handle.r as number)+1;
+ const id=ownId?csIdOf(canonicalJson(spec),t=>createHash('sha256').update(t,'utf8').digest('hex')):GAVEL;a.shapes={[id]:spec};for(const n of a.nodes)if(n.shape===GAVEL)n.shape=id;
+ assert.throws(()=>parseProject(JSON.stringify(b.project)),ShapeError,'parseProject refuses it as not a registry spec (D17)');return b;};
+check(R21,'R21-cs-tamper: an admin under staff publishing a cs_ spec the registry does not hold: today\'s 400, nothing written (D17)',async l=>{
+ const w=await l.boot(explain('staff'));const p=await boss(w);assert.equal((await me(w,p)).body.explain,true,'the admin may publish version 2');const seen:string[]=[];
+ seen.push(await keptOut(w,'the gavel altered under its registry id:',tampered(false),p.cookie));seen.push(await keptOut(w,'an altered gavel under its own id:',tampered(true),p.cookie));
+ const {id}=await publish(w,p,publishBody(CIVIC.architecture),'198.51.100.35');
+ return `${seen.join('; ')}; each byte-identical to a never-valid project, 0 R2 objects, 0 shares, 0 Turnstile calls; the untouched cs-civic then publishes (${id.slice(0,8)}…)`;});
 check(R21,'R21-golden: prometheus published with EXPLAIN off and by an admin under on: the stored page and embed are identical, and Node\'s',async l=>{
  const body=publishBody(PROMETHEUS.architecture);assert.equal(body.project.version,1);
  const w=await l.boot(explain());const off=await publish(w,await boss(w),body,'198.51.100.33');
@@ -791,10 +828,10 @@ const table:{row:string;value:string;result:Result;evidence:string}[]=[...todo.m
 // The matrix asks for three engines; only Chromium is installed here, so the others are reported, never claimed.
 // Waived by the founder on 16 Oct 2026: Chromium runs here, and Safari is checked by hand before sales open
 // (docs/ops/environments.md, Safari checklist). Waived is never counted as a pass.
-const WAIVER='Waived by the founder on 16 Oct 2026: the Chromium pass is automated and Safari is checked by hand before sales open (docs/ops/environments.md, "Safari checklist"). Only Chromium is installed on this machine.';
+const WAIVER=`Waived by the founder on 16 Oct 2026: the Chromium pass is automated and Safari is checked by hand before sales open (docs/ops/environments.md, "Safari checklist"). ${ENGINE==='chromium'?'Only Chromium is installed on this machine.':`This run's browser pass used ${ENGINE_NAME} (ENGINE=${ENGINE}).`}`;
 if(ENGINE==='chromium')table.push({row:OTHERS,value:'the browser checks in WebKit and Firefox',result:'waived',evidence:WAIVER});
 // A WebKit or Firefox pass leaves the other of the two waived, and Chromium, which the waiver does not cover, not run.
-else for(const [id,name] of Object.entries(ENGINE_NAMES))if(id!==ENGINE)table.push({row:OTHERS,value:`the browser checks in ${name}`,...id==='chromium'?{result:'not-run' as Result,evidence:`This run's browser pass used ${ENGINE_NAME} (ENGINE=${ENGINE}); the Chromium pass is the default run.`}:{result:'waived' as Result,evidence:WAIVER}});
+else for(const [id,name] of Object.entries(ENGINE_NAMES))if(id!==ENGINE)table.push({row:OTHERS,value:`the browser checks in ${name}`,...id==='chromium'?{result:'not-run' as Result,evidence:`This run's browser pass used ${ENGINE_NAME} (ENGINE=${ENGINE}); the Chromium run of check:switches is the gate, so this run exits 1.`}:{result:'waived' as Result,evidence:WAIVER}});
 for(const s of links){const from=table.filter(t=>t.row===s.from&&s.fromValue.test(t.value));table.push({row:s.row,value:s.value,result:!from.length?'not-run':from.some(t=>t.result==='fail')?'fail':from.every(t=>t.result==='pass')?'pass':'not-run',evidence:from.length?`as ${s.from}: ${from.map(t=>`${t.value} (${t.result})`).join('; ')}`.slice(0,600):`${s.from} did not run`});}
 for(const a of absent)table.push({row:a.row,value:a.values,result:'not-applicable',evidence:a.reason});
 const rows=order.map(name=>{const values=table.filter(t=>t.row===name);const result:Result=!values.length?'not-run':values.some(v=>v.result==='fail')?'fail':values.every(v=>v.result==='waived')?'waived':values.every(v=>v.result==='not-applicable'||v.result==='waived')?'not-applicable':values.some(v=>v.result==='not-run')?'not-run':'pass';return {row:name,result,values};});
