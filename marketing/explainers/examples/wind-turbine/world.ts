@@ -87,7 +87,7 @@ function wakeSVG(c: Cam, op: number) {
 }
 const sub2 = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1]];
 function windSVG(c: Cam, t: number, o: { op: number; live?: boolean; dense?: boolean }) {
-  const op = o.op, cS = col('air', 'shade'), cD = live('air'), air = airOf(t), out = { back: '', mid: '', front: '' };
+  const op = o.op, cS = col('air', 'body'), cD = live('air'), air = airOf(t), out = { back: '', mid: '', front: '' };
   if (op <= 0) return out;
   LAT.forEach(L => {
     const up: number[][] = [], dn: number[][] = [];
@@ -115,7 +115,7 @@ function worldL1(c: Cam, t: number, ws: WS) {
   K.setLOD(c.k);
   let s = K.em(G.slab(), c, 'ground');
   const bp = G.buried().map(q => scr(c, q)), e = bp[bp.length - 1];
-  s += pathEl(bp, col('power', 'shade'), 1.4 * SW, { dash: K.DASH });
+  s += pathEl(bp, col('power', 'body'), 1.4 * SW, { dash: K.DASH });
   if ((ws.cur ?? 0) > 0) s += K.current(bp, t * .9, { op: ws.cur, role: 'power' });
   s += `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="${f1(Math.max(4.5, .7 * c.k))}" fill="${col('power', 'mid')}" stroke="${col('power', 'stroke')}" stroke-width="1.8"/>`;
   if ((ws.exitPulse ?? 0) > 0) s += K.pulse(e, ws.exitPulse!, live('power'));
@@ -130,7 +130,7 @@ function worldL1(c: Cam, t: number, ws: WS) {
     if (l.ghostTower && ws.towerInside) s += ws.towerInside(c);
   });
   if (wind) s += wind.front;
-  if ((ws.disc ?? 0) > 0) s += pathEl(K.ringFrame(HUB, G.F.W, G.F.E, G.RWT.R, 90, 0, 2 * Math.PI * ws.disc!).map(q => scr(c, q)), col('air', 'shade'), 1.4 * SW, { dash: K.DASH });
+  if ((ws.disc ?? 0) > 0) s += pathEl(K.ringFrame(HUB, G.F.W, G.F.E, G.RWT.R, 90, 0, 2 * Math.PI * ws.disc!).map(q => scr(c, q)), col('air', 'body'), 1.4 * SW, { dash: K.DASH });
   if (rpmOf(t) > .5) K.moving('rotor', c, K.ringPts(HUB, G.F.n, G.RWT.R + 2, 24));
   if (ws.extra) s += ws.extra(c);
   return s;
@@ -140,6 +140,11 @@ function worldL1(c: Cam, t: number, ws: WS) {
 const HSS_RPM = RPM * G.RWT.ratio, HSS_SLOW = 38, HSS_VIS = HSS_RPM / 60 / HSS_SLOW;    // 1 140 rpm shown at 0.5 rev/s
 const LSS_VIS = RPM / 60, LADDER = [LSS_VIS, .27, .37, HSS_VIS];
 type WS2 = { lit?: any; explode?: number; cables?: number; cableLive?: number; extra?: (c: Cam) => string };
+/** a wheel's hub: a 2.4 px axle cap in the stroke tone at a point of a face normal to v; a spoke or pointer starts on
+ *  it and ends on its rim (the line-end rule), and it is a detail of the wheel, not a solid (sub: the parts floor skips it) */
+const hub = (u: number, v: number, w: number) => K.dot(K.P(u, v, w), 2.4, 'stroke', { px: true, sub: true });
+/** a planetary stage's face at v = cv: the carrier ring, nPl planet wheels and the sun wheel, each with a hub dot and
+ *  a spoke from the hub to its rim showing its turn */
 function stageFace(cv: number, R: number, nPl: number, carA: number, sunA: number) {
   const out: any[] = [], P2 = (x: number, y: number) => K.P(x, cv, 110 + y);
   out.push(K.poly(K.ringPts([0, cv, 110], [0, 1, 0], R * .86).map(proj), 'face', 'stroke', 1.2));
@@ -147,10 +152,10 @@ function stageFace(cv: number, R: number, nPl: number, carA: number, sunA: numbe
     const a = carA + i * 2 * Math.PI / nPl, pc = [Math.cos(a) * R * .47, Math.sin(a) * R * .47], pr = R * .3;
     out.push(K.poly(K.ringPts([pc[0], cv, 110 + pc[1]], [0, 1, 0], pr).map(proj), 'mid', 'stroke', 1.1));
     const sa = -carA * 2.4 + i;
-    out.push(K.line([P2(pc[0], pc[1]), P2(pc[0] + Math.cos(sa) * pr * .8, pc[1] + Math.sin(sa) * pr * .8)], 'stroke', 1.6));
+    out.push(K.line([P2(pc[0], pc[1]), P2(pc[0] + Math.cos(sa) * pr, pc[1] + Math.sin(sa) * pr)], 'stroke', 1.6), hub(pc[0], cv, 110 + pc[1]));
   }
   out.push(K.poly(K.ringPts([0, cv, 110], [0, 1, 0], R * .17).map(proj), 'face', 'stroke', 1.1));
-  out.push(K.line([P2(0, 0), P2(Math.cos(sunA) * R * .15, Math.sin(sunA) * R * .15)], 'stroke', 1.6));
+  out.push(K.line([P2(0, 0), P2(Math.cos(sunA) * R * .17, Math.sin(sunA) * R * .17)], 'stroke', 1.6), hub(0, cv, 110));
   return out;
 }
 function shaftStripe(p0: V3, p1: V3, r: number, ang: number) {
@@ -178,7 +183,8 @@ function worldL2(c: Cam, t: number, ws: WS2) {
       s += K.em(l.shapes, c, 'structure', st);
       if (ex > .05) {
         const cv = G.DT.par[0] - sOff[3] + .001, a1 = t * 2 * Math.PI * LADDER[2], a2 = -t * 2 * Math.PI * LADDER[3];
-        const wheel = (cz: number, r: number, a: number) => [K.poly(K.ringPts([0, cv, cz], [0, 1, 0], r).map(proj), 'face', 'stroke', 1.1), K.line([K.P(0, cv, cz), K.P(Math.cos(a) * r * .85, cv, cz + Math.sin(a) * r * .85)], 'stroke', 1.6)];
+        // a parallel-stage wheel: its face, a pointer from the hub dot to the rim showing its turn, the hub
+        const wheel = (cz: number, r: number, a: number) => [K.poly(K.ringPts([0, cv, cz], [0, 1, 0], r).map(proj), 'face', 'stroke', 1.1), K.line([K.P(0, cv, cz), K.P(Math.cos(a) * r, cv, cz + Math.sin(a) * r)], 'stroke', 1.6), hub(0, cv, cz)];
         s += K.em([...wheel(110, .62, a1), ...wheel(G.DT.zh, .26, a2)], c, 'structure', st, { op: clamp(ex * 1.6) });
       }
     } else if (l.key === 'shaft') s += K.em([...l.shapes, ...shaftStripe([0, G.DT.shaft[0], 110], [0, G.DT.shaft[1], 110], G.RWT.lssR, -th)], c, 'structure', st);
@@ -214,7 +220,7 @@ type WS3 = { fieldOp?: number; coilsLive?: boolean; curOp?: number; extra?: (c: 
 function worldL3(c: Cam, t: number, ws: WS3) {
   K.setLOD(c.k);
   const Sp = (q: V3) => scr(c, q), A_ = genAngle(t);
-  const aS = col('power', 'shade'), aSt = col('power', 'stroke'), aD = live('power'), aM = col('power', 'mid');
+  const aS = col('power', 'body'), aSt = col('power', 'stroke'), aD = live('power'), aM = col('power', 'mid');
   const bSt = col('structure', 'stroke'), bF = col('structure', 'face');
   let s = '';
   const ring = (r: number, v: number) => K.ringPts([0, v, G3.zc], [0, 1, 0], r);
@@ -592,7 +598,7 @@ function sectionAA(bc: number[], b: Clock, t: number, scale = 1) {
   const V = V_ROTOR, U = U70, sc = 5.3 * scale;            // the velocity triangle in m/s, to scale
   const [, , tw] = G.interpBL(BLADE_S), thp = (tw + 1.09) * D2R;
   const toS = (x: number, y: number) => [bc[0] + x * scale, bc[1] - y * scale];
-  const cS = col('structure', 'shade'), cSt = col('structure', 'stroke'), cD = live('structure'), PG = page();
+  const cS = col('structure', 'body'), cSt = col('structure', 'stroke'), cD = live('structure'), PG = page();
   let s = '';
   const L = 280, C0 = [-10, 40];
   const yt = (x: number) => 1.05 * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1015 * x ** 4) * .5;

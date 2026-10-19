@@ -94,8 +94,18 @@ export function paraDish(C: V3, a: V3, R: number, f: number, o: { struts?: boole
   const shell = convex(rings.concat([V]).concat(back), concave ? 'shade' : tone(mul(a, -1)) === 'face' ? 'face' : 'mid');
   const sh: Shape[] = [shell];
   if (concave) sh.push(poly(rim.map(proj), o.fill || 'face'));
+  // a strut's foot is on the rim edge that shows: the rim itself on the concave side; seen from behind, the shell's
+  // silhouette, which is the back rim wherever the shell's thickness faces the viewer (the outward normal of the rim
+  // ellipse on screen has a positive dot with the back offset), so the strut ends on the outline, not 2 px inside it
+  const n = rim.length, foot = (i: number): V3 => {
+    if (concave) return rim[i];
+    const q = proj(rim[i]), c2 = proj(C), p0 = proj(rim[(i + n - 1) % n]), p1 = proj(rim[(i + 1) % n]), qb = sub(rim[i], mul(a, th)), b2 = proj(qb);
+    let nx = p1[1] - p0[1], ny = p0[0] - p1[0];
+    if (nx * (q[0] - c2[0]) + ny * (q[1] - c2[1]) < 0) { nx = -nx; ny = -ny; }
+    return (b2[0] - q[0]) * nx + (b2[1] - q[1]) * ny > 0 ? qb : rim[i];
+  };
   const front: Shape[] = [];
-  if (o.struts !== false) [0, 16, 32].forEach(i => front.push(line([proj(rim[i]), proj(F)], 'stroke', 1.1)));
+  if (o.struts !== false) [0, 16, 32].forEach(i => front.push(line([proj(foot(i)), proj(F)], 'stroke', 1.1)));
   if (o.feed !== false) front.push(...cylAxis(sub(F, mul(a, R * .16)), add(F, mul(a, R * .05)), R * .1));
   return { back: sh, front, F, V, rim, concave };
 }
@@ -217,7 +227,7 @@ export const dnLen = () => Math.hypot(...sub(FC, dnSrc()));
 export const upWidth = (d: number) => d < BREAK_D ? 9 : lerp(9, 24, clamp((d - BREAK_D) / (D_UP - BREAK_D), 0, 1));
 export const DN_HALF = .3;
 export function upBeam(cam: Cam, b: Beam, o: { cone?: number } = {}) {
-  const src = upSrc(), a = AIM, p = unit(cross(a, VIEW)), len = upLen(), sigD = live('signal'), sigSh = col('signal', 'shade');
+  const src = upSrc(), a = AIM, p = unit(cross(a, VIEW)), len = upLen(), sigD = live('signal'), sigSh = col('signal', 'body');
   let s = '';
   const first = Math.ceil((1.5 - b.phase) / SP_UP), last = Math.floor((len - b.phase) / SP_UP);
   for (let i = first; i <= last; i++) {

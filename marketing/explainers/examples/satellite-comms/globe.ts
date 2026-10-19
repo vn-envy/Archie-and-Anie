@@ -145,7 +145,7 @@ export function globeDown(cam: Cam, t: number, spin: number, liveK: number, rest
   for (const p of ring) { const d = ((ang(p) - ac + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; lo = Math.min(lo, d); hi = Math.max(hi, d); }
   const dc = Math.hypot(c[0] - sp[0], c[1] - sp[1]), op = Math.max(liveK, rest);
   let s = '';
-  for (const a of [ac + lo, ac + hi]) s += path([[sp[0] + 14 * Math.cos(a), sp[1] + 14 * Math.sin(a)], [sp[0] + dc * Math.cos(a), sp[1] + dc * Math.sin(a)]], col('signal', 'shade'), 1.4 * SW, { dash: DASH, op });
+  for (const a of [ac + lo, ac + hi]) s += path([[sp[0] + 14 * Math.cos(a), sp[1] + 14 * Math.sin(a)], [sp[0] + dc * Math.cos(a), sp[1] + dc * Math.sin(a)]], col('signal', 'body'), 1.4 * SW, { dash: DASH, op });
   const sp2 = 34, ph = (t * 90) % sp2;
   for (let r = 22 + ph; r < dc - 18; r += sp2) {
     const fade = K.seg(r, 22, 50) * (1 - K.seg(r, dc - 70, dc - 18));
@@ -170,7 +170,7 @@ export type GO_ = { meridian?: number; spin: number; satLit?: boolean; dim?: num
 /** the globe scene: ring back half, Earth, footprint, receivers, ring front half, beams, satellite, dimension */
 export function globeScene(cam: Cam, t: number, o: GO_) {
   let s = '';
-  const sa = SAT_A(o.spin), gop = o.geoOp ?? 1, sh = col('structure', 'shade');
+  const sa = SAT_A(o.spin), gop = o.geoOp ?? 1, sh = col('structure', 'body');
   s += eqRing(cam, RG, sh, gop, 'back', 1.4);
   if ((o.others ?? 0) > 0) for (let i = 1; i <= 7; i++) { const a = sa + [-150, -105, -62, -28, 30, 75, 128][i - 1]; if (satPos(a)[0] + satPos(a)[1] < 0) s += geoSat(cam, a, { op: o.others, size: .8 }); }
   s += earth(cam, o.spin, { meridian: o.meridian ?? 1 });

@@ -214,7 +214,7 @@ const beats: Record<string, BeatDef> = {
       over += K.FR.vertical ? tagV(b, 'filter', t, pf, B.c[1] - B.r + 95) + tagV(b, 'lna', t, pl, B.c[1] + B.r - 70, 'middle') : tagV(b, 'filter', t, pf, B.c[1] - B.r + 80) + tagV(b, 'lna', t, pl, B.c[1] - B.r + 145, 'end', 60);
       const f = lerp(W.SIGP.IN, W.SIGP.LNA + .03, K.EASE(frac(t, b.at('filter') - .4, 2.2)));
       const q = scr(ic, W.sigAt(f)), gain = frac(t, b.at('lna'), .4);
-      if (t > b.at('filter') - .5) over += K.packet(q[0], q[1], gain > 0 ? sigD() : col('structure', 'shade'), lerp(3.4, 7, gain), 1);
+      if (t > b.at('filter') - .5) over += K.packet(q[0], q[1], gain > 0 ? sigD() : col('structure', 'body'), lerp(3.4, 7, gain), 1);
       // the frequency rides beside the packet, left of it: above it, it sat on the LNA's and the filter's leaders
       // (QA leader-crosses-text)
       over += K.qtyItem(b, 'f14', t, q[0] - 26, q[1], 'end');
