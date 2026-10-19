@@ -1,0 +1,63 @@
+eval-lesson --live spends on: Anthropic (the haiku arm); cap $0.25.
+haiku vaccine-exit7            10 nodes, grounded, prohibited 0, software 0, subject general, $0.00129, 10112 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00110424}
+haiku vaccine                  failed (Error: GPT-6 Luna is not configured for this eval), $0.00126, 9737 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00129684}
+haiku water-cycle              failed (Error: GPT-6 Luna is not configured for this eval), $0.00146, 10011 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00128874}
+haiku photosynthesis           failed (Error: GPT-6 Luna is not configured for this eval), $0.00143, 9206 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0010025400000000001}
+haiku bill-to-law              failed (Error: GPT-6 Luna is not configured for this eval), $0.00118, 9433 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00099974}
+haiku restaurant-order         failed (Error: GPT-6 Luna is not configured for this eval), $0.00112, 10278 ms
+haiku heart                    8 nodes, grounded, prohibited 0, software 0, subject general, $0.00065, 5770 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00109814}
+haiku news-story               failed (Error: GPT-6 Luna is not configured for this eval), $0.00124, 9507 ms
+haiku election-count           11 nodes, grounded, prohibited 0, software 0, subject general, $0.00072, 6629 ms
+haiku digestion                14 nodes, grounded, prohibited 0, software 0, subject general, $0.00088, 7826 ms
+haiku volcano                  12 nodes, grounded, prohibited 0, software 0, subject general, $0.00082, 7560 ms
+haiku compost                  10 nodes, grounded, prohibited 1, software 0, subject general, $0.00073, 6735 ms
+haiku bank-loan                8 nodes, grounded, prohibited 0, software 0, subject general, $0.00079, 7073 ms
+haiku paper-recycling          11 nodes, grounded, prohibited 0, software 0, subject general, $0.00140, 9774 ms
+haiku clinical-trial           11 nodes, grounded, prohibited 0, software 0, subject general, $0.00079, 8500 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0012580400000000002}
+haiku tides                    failed (Error: GPT-6 Luna is not configured for this eval), $0.00147, 9882 ms
+haiku podcast                  10 nodes, grounded, prohibited 0, software 0, subject none, $0.00068, 6144 ms
+haiku web-page                 8 nodes, grounded, prohibited 0, software 0, subject none, $0.00056, 5631 ms
+haiku fever                    10 nodes, grounded, prohibited 0, software 0, subject general, $0.00073, 7643 ms
+haiku school-lunch             10 nodes, grounded, prohibited 0, software 0, subject general, $0.00071, 6342 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00116694}
+haiku earthquake               failed (Error: GPT-6 Luna is not configured for this eval), $0.00136, 9162 ms
+haiku outline-kidneys          7 nodes, grounded, prohibited 0, software 0, subject general, $0.00055, 4677 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00098064}
+haiku outline-courts           failed (Error: GPT-6 Luna is not configured for this eval), $0.00113, 9101 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0011242399999999999}
+haiku outline-bread            failed (Error: GPT-6 Luna is not configured for this eval), $0.00129, 9416 ms
+haiku outline-rain             9 nodes, grounded, prohibited 0, software 0, subject general, $0.00055, 4836 ms
+haiku outline-food-chain       8 nodes, grounded, prohibited 0, software 0, subject general, $0.00055, 6368 ms
+haiku outline-blood-donation   8 nodes, grounded, prohibited 0, software 0, subject general, $0.00060, 6604 ms
+haiku outline-tax              6 nodes, grounded, prohibited 0, software 0, subject none, $0.00037, 3520 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0010807400000000002}
+haiku outline-newsroom         failed (Error: GPT-6 Luna is not configured for this eval), $0.00124, 11531 ms
+haiku outline-seed             9 nodes, grounded, prohibited 0, software 0, subject general, $0.00125, 9192 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00121914}
+haiku outline-ambulance        failed (Error: GPT-6 Luna is not configured for this eval), $0.00140, 9879 ms
+haiku script-lungs             6 nodes, grounded, prohibited 0, software 0, subject general, $0.00071, 4943 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00075424}
+haiku script-voting            failed (Error: GPT-6 Luna is not configured for this eval), $0.00075, 5222 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00077644}
+haiku script-coffee-shop       failed (Error: GPT-6 Luna is not configured for this eval), $0.00078, 5344 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0007683400000000001}
+haiku script-moon-phases       failed (Error: GPT-6 Luna is not configured for this eval), $0.00077, 5440 ms
+haiku script-recycling-plastic 8 nodes, grounded, prohibited 0, software 0, subject general, $0.00038, 2956 ms
+haiku script-hospital-triage   7 nodes, grounded, prohibited 0, software 0, subject general, $0.00034, 2906 ms
+haiku script-broadcast         6 nodes, grounded, prohibited 0, software 0, subject general, $0.00029, 2556 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00070134}
+haiku script-river             failed (Error: GPT-6 Luna is not configured for this eval), $0.00070, 4988 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00069394}
+haiku script-bees              failed (Error: GPT-6 Luna is not configured for this eval), $0.00069, 5602 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0008865400000000001}
+haiku script-library           failed (Error: GPT-6 Luna is not configured for this eval), $0.00089, 6671 ms
+
+haiku: FAIL; spent $0.0365; written to docs/evaluations/lesson-2026-10-19-diag/README.md and results.json
+exit 1
