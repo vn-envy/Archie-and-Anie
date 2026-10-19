@@ -36,3 +36,32 @@ Both are distributed under the MIT License:
 > LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
+
+# Isometric icon library and kit shapes (LIC-5)
+
+These files are not third-party material. They are listed here because the P2 plan (LIC-5, risk R9) asks for their
+terms to be written down before any kit shape is published.
+
+What this covers:
+
+- The 385-icon isometric library: `assets/isometry` (still and animated SVGs in six states, `index.json`,
+  `REGISTRY.md` and `guidance.json`), its published copy in `public/icon-library`, the downloadable archives
+  `public/archie-anie-icon-library.zip` and `public/archie-anie-all-94-editable-svgs.zip`, and the renderer data built
+  from it (`lib/architecture/isometry-data.json` and the per-id art served under `/art/`).
+- Its generator, `assets/isometry/source` (`isogen.js` and seven definition files, the source of 193 of the 385
+  icons), and its TypeScript port and primitives in `lib/shapes/kit`.
+- The kit shapes in `assets/shapes` (gavel, ballot_box, hospital_bed, raindrop, seedling and leaf, and any spec
+  retired to `assets/shapes/retired`), and the art drawn from them (`lib/shapes/registry-data.json`,
+  `lib/architecture/kit-art.json`).
+
+Origin and rights:
+
+- They are original work, designed and built by the founder, Neekhil, with the help of AI agents working under the
+  founder's direction.
+- The founder holds the rights. Archie & Anie may use, change, redistribute and relicense them in any form. That
+  includes the hosted product, customer exports (PNG, SVG, animated SVG and HTML, embeds, carousel PDF, MP4 and GIF),
+  templates and topic packs, and published packages such as the planned CLI, Agent Skill and MCP server.
+- Customers may use the icons as they appear in their exports, under the product Terms.
+
+Recorded on 19 Oct 2026 from the founder's statement in chat, quoted verbatim: "all of these icons are designed and
+built with me with help for my ai agents so we can change it at will".
