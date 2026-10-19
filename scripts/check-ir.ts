@@ -113,14 +113,6 @@ assert.deepEqual(compileIr(parseIr(serializeIr(ir))),compileIr(parseIr(serialize
 
 // --- IR v2 and the domain resolver (P2 plan WS-A steps 5-7; exit 6, icons) -------------------------------------------
 const sha=(v:unknown)=>createHash('sha256').update(typeof v==='string'?v:JSON.stringify(v)).digest('hex');
-/** Exit-6 assertions that need profile 2's own tables (WS-A step 4), which wait for the founder freeze (D15). Each one
- *  listed here must still fail; once it holds, the check fails until it is removed from this list, so it becomes a
- *  gate the moment the tables make it true. */
-const PENDING_PROFILE2=new Set(['Ocean is not a coral reef']),pending:string[]=[];
-const gate=(holds:boolean,name:string)=>{
- if(PENDING_PROFILE2.has(name)){assert(!holds,`"${name}" now holds: remove it from PENDING_PROFILE2 in scripts/check-ir.ts so it is gated`);pending.push(name);return;}
- assert(holds,name);
-};
 const water=readFileSync('scripts/fixtures/ir/water-cycle.ir','utf8');
 // The fixture is the cycle.ts water-cycle IR verbatim (6 concepts, 7 transfer relations), which is also the render
 // golden's legacy input, so check-render-golden pins every surface of its legacy rendering.
@@ -151,7 +143,8 @@ const wd=compileIr(waterIr,{resolver:'domain'}),wa=wd.architecture;
 assert.deepEqual(wd.warnings,[]);
 assert.deepEqual(wa.nodes.filter(n=>isSoftwareIcon(nodeIcon(n))).map(n=>`${n.id}:${nodeIcon(n)}`),[],'the water cycle draws no software-family icon');
 assert.equal(wa.subject,'general','the water cycle is a general subject');
-gate(wa.nodes.find(n=>n.label==='Ocean')?.icon!=='coral_reef','Ocean is not a coral reef');
+// Exit 6 (icons), gated since profile 2's tables landed (WS-A step 4; it was a strict PENDING until then).
+const ocean=wa.nodes.find(n=>n.label==='Ocean');assert(ocean&&ocean.icon!=='coral_reef',`Ocean is not a coral reef (got ${ocean?.icon})`);
 for(const n of wa.nodes){assert(n.rep,`${n.id} has a rep`);assert(n.rep.candidates.length<=4);assert.equal(n.rep.domain,'earth');}
 assert.equal(wd.icons?.length,6,'one icon report per resolved concept');
 assert.deepEqual(wd.icons?.map(r=>r.icon),wa.nodes.map(n=>n.icon),'the reports name the drawn icons');
@@ -271,6 +264,5 @@ const restored=compileIr(parseIr(serializeIr(asIr)),{tours:false,resolveIcons:fa
 assert.equal(restored.subject,'general');assert.deepEqual(restored.nodes.map(n=>n.icon),general.nodes.map(n=>n.icon));assert(restored.nodes.every(n=>n.rep===undefined));
 assert.equal(architectureToIr({...general,subject:undefined,nodes:general.nodes.map(n=>({...n,shape:shapeId}))}).version,2,'a node shape makes the text version 2');
 ok();
-console.log(`IR checks passed: ${checks}. ${projects} projects round-trip losslessly with identical SVG; planned tours reach ${toured}/${edges} connections, with the rest disclosed in ${disclosed} projects. The water cycle under the domain resolver: ${wa.nodes.map(n=>n.icon).length} nodes, 0 software-family icons, subject ${wa.subject}.`);
+console.log(`IR checks passed: ${checks}. ${projects} projects round-trip losslessly with identical SVG; planned tours reach ${toured}/${edges} connections, with the rest disclosed in ${disclosed} projects. The water cycle under the domain resolver: ${wa.nodes.length} nodes (${wa.nodes.map(n=>`${n.label} ${n.icon}/${n.rep?.status}`).join(', ')}), 0 software-family icons, Ocean not a coral reef, subject ${wa.subject}.`);
 console.log(`Registry shapes: 5 checks over a temporary registry of ${MAX_SHAPES+1} specs; ${kitIds.length?`${realShapeChecks} over the ${kitIds.length} registry specs`:'the registry itself is still empty (WS-C fills it)'}.`);
-for(const name of pending)console.log(`PENDING (profile 2, after the founder freeze): water cycle — ${name}.`);
