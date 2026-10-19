@@ -5,9 +5,12 @@ D15). It covers resolver profile 2, the explain profile. It ran with no model ca
 
 - **Set:** `scripts/fixtures/resolver/founder77.json`
 - **Gate:** `scripts/check-resolver.ts`, part of `npm run check:engine`. The set has been frozen and scored, so
-  check-resolver requires that state on every run. A blank `reviewedBy`, a missing `baseline.json` or a missing
-  `heldout-final.json` fails; none of them switches the gate off.
+  check-resolver requires that state on every run. A blank `reviewedBy`, a missing `baseline.json`, or a missing
+  `heldout-final.json` or `heldout-final-cases.json` fails; none of them switches the gate off.
 - **Baseline:** `baseline.json` in this folder
+- **Held-out first score:** `heldout-final.json` (the aggregate) and `heldout-final-cases.json` (the same score, case
+  by case) in this folder
+- **Exit 1:** decided by the founder on 19 Oct 2026, decisions (A) and (B) below
 
 ## The set
 
@@ -54,21 +57,79 @@ D15). It covers resolver profile 2, the explain profile. It ran with no model ca
 
   The generic share on the 77 was 48.1%.
 
-## The exit-1 gate: the strict reading
+## Founder decisions, 19 Oct 2026
+
+After the held-out score below, the integrator put two questions to the founder (Neekhil) in the chat on 19 Oct 2026,
+each with a few answers to choose from. The founder answered both at 13:04 UTC. The questions and the answers are
+quoted verbatim. "(Recommended)" is part of the answer as given: the integrator had marked that option.
+
+**(A) Exit 1.**
+- The question: "One held-back concept failed the strict bar: "Water from roots" was drawn as a well, with a
+  needs-review label. How should P2's exit 1 be decided?"
+- **The founder's answer: "Record the miss, fix in P3 (Recommended)".**
+- The answer as it was put to the founder: "P2 passes with the held-back score frozen at 1 prohibited and 0 wrong
+  exact; it may not get worse. The fix ("water" alone never picks a water feature) lands in P3 and is measured on a
+  fresh held-back set, so this set's test stays honest. It is only visible to staff in P2, and it is already flagged."
+- Not chosen: "Apply the water rule now, re-score once", and "Keep it failing".
+
+What it means here:
+- P2 passes exit 1 with the held-out third's first score frozen: 1 prohibited (f03 "Water from roots", drawn as well
+  with status needs-review) and 0 wrong-exact. It may never get worse (the gate below).
+- The general rule, "water" on its own never picks a water feature, moves to P3, and is measured there on a fresh
+  held-out set ("Carried to P3", below).
+- The held-out third is not re-scored for tuning.
+
+**(B) The held-out exposures.**
+- The question: "Some held-back concepts also appear in the plan's own examples: Calvin cycle and Ocean, the
+  water-cycle test's Ocean, Clouds and Groundwater, and the vaccine lesson. The plan's people and domain word lists
+  also overlap a few held-back cases. Do you accept these overlaps, recorded in the founder-set README?"
+- **The founder's answer: "Accept and record (Recommended)".**
+- The answer as it was put to the founder: "They come from the plan written before the test set was frozen, not from
+  tuning. They stay listed openly beside the score."
+- Not chosen: "Exclude those cases" ("Drop the overlapping concepts from the held-back score and report the result on
+  the rest.").
+
+What it means here: the exposures stay listed beside the score, under "Held-out exposures accepted and recorded".
+
+These two answers settle what the README earlier recorded as the integrator's choices, not yet the founder's: the
+strict reading of exit 1 and the acceptance of the exposures. The founder's earlier words on 19 Oct 2026 stand as
+before: "1 and 2 approved" (the founder77 lists unchanged, and the 6 spike shapes) and, for the licence, "all of these
+icons are designed and built with me with help for my ai agents so we can change it at will".
+
+## The exit-1 gate
 
 Under profile 2, check-resolver gates all of the following in `check:engine`:
-- **The 77 founder cases, the held-out third included:** 0 prohibited and 0 wrong-exact.
+- **The 52 dev cases:** 0 prohibited and 0 wrong-exact.
 - **The 3 extras:** 0 prohibited.
 - **The 66 traps:** 0 prohibited, under profiles 1 and 2.
+- **The 25 held-out cases: no worse than the frozen first score**, decision (A). The run compares them with
+  `heldout-final.json` and fails if:
+  - there are more prohibited or wrong-exact picks than at the score: more than 1 prohibited, or any wrong-exact;
+  - there are fewer exact or acceptable picks than at the score: fewer than 7 exact, or fewer than 22 acceptable;
+  - any held-out case that was acceptable at the score is no longer acceptable. `heldout-final-cases.json` says
+    which cases were.
 
-The held-out third is also scored once, and it may never get worse than that recorded score. If the first score is not
-0/0, the check stays red. Fixes may then only be general rules that also keep the 66 traps at 0 (D15 step 4), and the
-first score stays in this README.
+  A failing run counts the held-out cases and does not name them; `--reveal-heldout` names them.
 
-**Who decided this.** The integrator chose this reading on 19 Oct 2026, after the founder approved the lists unchanged,
-and told the founder in the chat that day. It is the reading of plan section 4 ("77 under profile 2: prohibited = 0 and
-wrong-exact = 0") and section 5. The founder has not confirmed it in a message of their own, and can overturn it (plan
-section 11, open question 10). The softer reading, held-out no worse than its first score, is not used.
+The run also reports, without gating, how many of the 25 held-out picks are byte-identical to the first score.
+`--dev-only`, the tuner's run, still never resolves a held-out case.
+
+**`heldout-final-cases.json`** is the first score, case by case. For each of the 25 held-out cases it says whether
+the pick was acceptable, and it gives the pick's `outputSha256`, the SHA-256 of its canonical JSON, as the profile-1
+snapshot does. No pick is stored in clear.
+- It was written once, after decision (A), by `check-resolver.ts --record-heldout-cases`. That option refuses to
+  write unless the resolver still gives `heldout-final.json`'s aggregate exactly.
+- `lib/` was unchanged from the score commit, 75d741e, to the commit that wrote it.
+- Every one of its 25 entries (id, acceptable and digest) was recomputed from a worktree at 75d741e itself, and all
+  of them matched.
+- check-resolver also requires the file to agree with `heldout-final.json`, at 22 acceptable cases.
+- `heldout-final.json` itself is unchanged since the score commit.
+
+**Who decided this.** The founder, in decision (A). The dev, extras and traps parts are the reading of plan section 4
+("77 under profile 2: prohibited = 0 and wrong-exact = 0") and section 5, which the integrator chose on 19 Oct 2026.
+The founder answered the exit-1 question on that basis, and (A) changes only the held-out part. For the held-out
+third, (A) replaces the strict 0/0 bar with the frozen first score. Fixes for the held-out miss are general rules
+measured in P3 on a fresh held-out set, never tuning against this third (D15 step 4).
 
 ## How the tuning was kept off the held-out third
 
@@ -97,10 +158,15 @@ section 11, open question 10). The softer reading, held-out no worse than its fi
 The plan itself shows held-out content to whoever tunes profile 2, and so did the earlier WS-A reports. Every such
 exposure is listed here, so that the held-out score is read with all of them in view.
 
-**Who accepted them.** The integrator accepted the exposures the plan creates on 19 Oct 2026, naming items 1 to 5, and
-told the founder in the chat that day. Items 6 to 9 are exposures of the same kind: the plan's own lists, and the
-reports the tuner read. The WS-A review of 19 Oct 2026 found them after the score, and they were added here in the
-builder's second pass. The founder has confirmed none of the nine in a message of their own.
+**Who accepted them.** The founder, in decision (B) of 19 Oct 2026: "Accept and record (Recommended)". The question
+named the plan's examples and its people and domain word lists, as "recorded in the founder-set README", and this
+list then held items 1 to 9.
+- Before that, the integrator had accepted items 1 to 5 on 19 Oct 2026, the exposures the plan creates, and told the
+  founder in the chat that day.
+- Items 6 to 9 are exposures of the same kind: the plan's own lists, and the reports the tuner read. The WS-A review
+  of 19 Oct 2026 found them after the score, and they were added here in the builder's second pass.
+- Item 10 came after decision (B). It is the gate's record for decision (A), not an overlap from the plan, so (B)
+  does not cover it. It is listed here so that every exposure is in view.
 
 1. **Named prohibited picks.** The plan names prohibited picks on two held-out cases: f06 Calvin cycle → water_cycle
    and f09 Ocean → coral_reef (WS-A step 2).
@@ -133,6 +199,10 @@ builder's second pass. The founder has confirmed none of the nine in a message o
    - f09 Ocean accepts lake and tide;
    - f24 Waiter and f27 Line cook accept generic only;
    - f48 Angel investor accepts investment.
+10. **The first score, case by case** (`heldout-final-cases.json`, written after decision (A)). It says which 22 of
+    the 25 held-out cases had an acceptable pick at the score, and so which 3 did not. f03 is one of the 3, and this
+    README already named it. The picks themselves are stored as digests only. A P3 tuner must not read this file,
+    just as it must not read the held-out cases: the held-out third is not re-scored for tuning (decision (A)).
 
 **Which held-out results these exposures moved.** The WS-A review compared profile 1 and profile 2 on the held-out
 third. Every held-out change comes from a rule of the plan's own:
@@ -257,7 +327,9 @@ AssertionError [ERR_ASSERTION]: exit 1 (strict): 0 prohibited and 0 wrong-exact 
 | Held-out (scored once) | 25 | **1** | **0** | 7 | 3 | 15 | 6 |
 | Held-out at the freeze | 25 | 6 | 2 | | | | |
 
-**Exit 1 is not met under the strict reading**, and check-resolver, and with it `check:engine`, stays red.
+**Under the strict reading in force at the score, exit 1 was not met**, and check-resolver, and with it
+`check:engine`, went red. The founder settled it on 19 Oct 2026 with decision (A): this first score is frozen as exit
+1's held-out floor, and the gate is green at it.
 
 **The failing case.** It was found after the score was written, with `--reveal-heldout --verbose`, filtered to the
 failing line only:
@@ -281,31 +353,37 @@ failing line only:
 - 6 of the 25 held-out shortlists hold a prohibited icon.
 - The generic share on the 77 is 58.4%, against the P3 target of at most 20%.
 
-**The general rule proposed, not applied.** On its own, "water" does not make a water feature. Under profile 2, each
-water icon would need a word of its own catalogue sense besides "water":
+## Carried to P3
+
+Decision (A) moves these here from "Open for the founder", which this section replaces. P2 does not fix them, and
+nothing is tuned against the held-out third.
+
+**f03 "Water from roots" (D15 step 4).** It is drawn as well, with status needs-review. f03 prohibits well, so this
+is the 1 prohibited pick of the first score. It stays in the frozen score, and the gate allows that score and nothing
+worse. Its lists are not amended. The founder did not choose the other two answers offered: "Apply the water rule
+now, re-score once" and "Keep it failing".
+
+**The general rule: "water" on its own never picks a water feature.** It moves to P3 and is measured there on a
+fresh held-out set. As proposed, each water icon under profile 2 would need a word of its own catalogue sense
+besides "water":
 - well: well, borehole, pump, shaft, water supply;
 - aquifer: aquifer, groundwater, water table;
 - irrigation: irrigat*, sprinkler;
 - the same pattern for dam, hydro_power, flood, waterfall, lake and river;
 - WHOLE_PROCESS's water_cycle cues would drop bare "water" and keep the cycle's own stages.
 
-**What the WS-A review found when it tried the rule.** It tried it in a scratch worktree of its own and committed
-nothing:
+**What the trials found.** The WS-A review tried the rule in a scratch worktree of its own and committed nothing:
 - The minimal form (REQUIRES for well, aquifer and irrigation, and dropping bare "water" from water_cycle's cues) only
-  moves f03 to dam, which f03 also prohibits.
+  moves f03 to **dam**, which f03 also prohibits.
 - The full form (each of the nine water icons needs a word of its own) passes every gate: traps 0, dev 0/0, extras 0,
-  held-out 0/0, with check-ir and check-import green. But it draws f03 as fungus (needs-review). f03's list does not
-  prohibit fungus, but fungus does not mean "water drawn up from the soil". Passing the gate would not mean the
+  held-out 0/0, with check-ir and check-import green. But it draws f03 as **fungus** (needs-review). f03's list does
+  not prohibit fungus, but fungus does not mean "water drawn up from the soil". Passing the gate would not mean the
   concept is drawn well.
 
-## Open for the founder
-
-Exit 1 can be declared neither met nor failed until the founder decides, in a message of their own:
-1. **f03 (D15 step 4).** One of:
-   - (a) adopt a general water rule, landed after the score, with this first score kept on record;
-   - (b) amend f03's lists in an "Amend the founder set" commit (after the score, so the first score stays on record);
-   - (c) accept 1 prohibited pick under a softer reading.
-2. **The strict reading**, which the integrator chose: confirm it or overturn it.
-3. **The held-out exposures** above, which the integrator accepted: confirm or overturn the acceptance.
-
-Until then, check-resolver fails on "exit 1 (strict)", and `check:engine`, an `&&` chain, stops there.
+**For P3.**
+- Measure the rule on a fresh held-out set, frozen before any tuning, as D15 does here.
+- This set's gate still applies, as a floor. The rule may change f03's pick, but it must not make any held-out count
+  worse, or make an acceptable case unacceptable. For example, moving f03 to fungus at needs-review, as the full
+  form did, keeps the gate green: it removes the prohibited pick and loses no acceptable one.
+- The other P3 measures noted beyond the gates: the generic share on the 77 (58.4%, against the target of at most
+  20%), and f06 Calvin cycle drawn as feedback_loop (needs-review) rather than reaction.

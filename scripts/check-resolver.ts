@@ -12,15 +12,17 @@ import {parseIr} from '../lib/ir/text.ts';
 /** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
  *  the shipped examples. Run: node --import tsx scripts/check-resolver.ts [--split dev|heldout|all]
  *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot [--replace-changed-inputs]]
- *  [--reveal-heldout] [--baseline <file>] [--score-heldout <file>] [--dev-only]. The gates are prohibited mappings = 0
- *  on every trap split under both profiles; the default profile equal to the profile-1 snapshot over every concept
- *  corpus in the repo (D2); and exit 1 on the founder set (D8, D15), which has been frozen and scored, so the frozen
- *  state is required on every run (the old --require-frozen flag is still accepted and now changes nothing).
+ *  [--reveal-heldout] [--baseline <file>] [--score-heldout <file>] [--record-heldout-cases <file>] [--dev-only]. The
+ *  gates are prohibited mappings = 0 on every trap split under both profiles; the default profile equal to the
+ *  profile-1 snapshot over every concept corpus in the repo (D2); and exit 1 on the founder set (D8, D15), which has
+ *  been frozen and scored, so the frozen state is required on every run (the old --require-frozen flag is still
+ *  accepted and now changes nothing). Exit 1 is the founder's decision (A) of 19 Oct 2026: dev 0 prohibited and 0
+ *  wrong-exact, the extras 0 prohibited, and the held-out third no worse than its frozen first score.
  *  Statuses and agreement are reported, not gated. --dev-only is the tuner's run (D15 step 2): it resolves, prints and
  *  gates the dev cases and the extras only, and never resolves the held-out third under profile 2. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
-const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),devOnly=flag('--dev-only');
+const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),casesFile=arg('--record-heldout-cases'),devOnly=flag('--dev-only');
 const read=(f:string)=>readFileSync(f,'utf8');
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
 const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
@@ -235,7 +237,7 @@ const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>scoreCase(c,pr
 const PROFILES:ResolverProfile[]=[1,2];
 // The tuner's run (--dev-only) never resolves a held-out case, so nothing about the held-out third can reach the tuner,
 // not even as an aggregate or a failing assertion.
-assert(!devOnly||!(revealHeldout||scoreFile||baselineFile),'--dev-only cannot be combined with --reveal-heldout, --score-heldout or --baseline');
+assert(!devOnly||!(revealHeldout||scoreFile||baselineFile||casesFile),'--dev-only cannot be combined with --reveal-heldout, --score-heldout, --record-heldout-cases or --baseline');
 const inRun=founder.cases.filter(c=>!devOnly||c.split!=='heldout');
 const scored=Object.fromEntries(PROFILES.map(p=>[p,inRun.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
 const bySplitOf=(xs:Scored[])=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),...(devOnly?{}:{heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))}),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
@@ -248,16 +250,23 @@ if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='held
 // The freeze commit (D15 step 1) set reviewedBy and committed BASELINE, written by --baseline, and the score commit
 // (D15 step 3) committed FINAL. Both have landed, so the gates are always on: a missing reviewer, baseline or held-out
 // record fails, and no edit to those files can switch the gates off (blanking reviewedBy and deleting BASELINE used to
-// fall back to PENDING). Exit 1 is the
-// strict reading (docs/evaluations/founder-set-2026-11/README.md): under profile 2,
-//  - all 77, the held-out third included: 0 prohibited and 0 wrong-exact. Tuning happens on dev only (D15 step 2), with
-//    --dev-only, which leaves the held-out third out entirely;
+// fall back to PENDING). Exit 1 is the founder's decision (A) of 19 Oct 2026, "Record the miss, fix in P3"
+// (docs/evaluations/founder-set-2026-11/README.md). Under profile 2:
+//  - the 52 dev cases: 0 prohibited and 0 wrong-exact. Tuning happens on dev only (D15 step 2), with --dev-only, which
+//    leaves the held-out third out entirely;
 //  - the extras: 0 prohibited (and the 66 traps 0 prohibited under both profiles, above);
-//  - the held-out third is also scored once (D15 step 3, --score-heldout writes FINAL), and may never get worse than that
-//    recorded score. If the first score is not 0/0 this check stays red: fixes may only be general rules (D15 step 4).
-const BASELINE='docs/evaluations/founder-set-2026-11/baseline.json',FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json';
+//  - the held-out third: its first score (D15 step 3, FINAL: 1 prohibited and 0 wrong-exact) is frozen and may never
+//    get worse. No more prohibited or wrong-exact picks than FINAL, no fewer exact or acceptable ones, and every case
+//    that was acceptable at the score (FINAL_CASES) still acceptable. The held-out third is not re-scored for tuning:
+//    the general water rule that f03 needs is P3's, measured there on a fresh held-out set.
+const BASELINE='docs/evaluations/founder-set-2026-11/baseline.json',FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json',FINAL_CASES='docs/evaluations/founder-set-2026-11/heldout-final-cases.json';
+/** The commit the held-out third was scored at (D15 step 3). */
+const SCORED_AT='75d741e19e1d4e548375c57989f93c2d8ce63460';
 type HeldoutRecord={$comment:string;profile:2;aggregate:ReturnType<typeof aggregate>};
-const heldout2=aggregate(scored[2].filter(x=>x.c.split==='heldout'));
+/** The first score case by case: whether each held-out case was acceptable, and its pick as outputSha256 (the SHA-256
+ *  of the result's canonical JSON, as in the profile-1 snapshot), so no pick is stored in clear. */
+type HeldoutCases={$comment:string;profile:2;scoredAt:string;cases:{id:string;acceptable:boolean;outputSha256:string}[]};
+const heldoutScored=scored[2].filter(x=>x.c.split==='heldout'),heldout2=aggregate(heldoutScored);
 /** The frozen cases (every field, the split included), as the SHA-256 of their canonical JSON. The baseline records it at
  *  the freeze; any later change to a list, a concept or the split fails here, until an owner amendment lands as its own
  *  "Amend the founder set" commit that records the new digest in the baseline (D15 step 2). */
@@ -274,6 +283,15 @@ if(scoreFile){
  const record:HeldoutRecord={$comment:'The held-out third of the founder set, scored once under profile 2 (D15 step 3). check-resolver fails if a later run is worse.',profile:2,aggregate:heldout2};
  writeFileSync(scoreFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${scoreFile}: ${JSON.stringify(heldout2)}.`);
 }
+if(casesFile){
+ // Written once, after the founder's decision (A), so that the gate below can tell when a case stops being acceptable.
+ // It records the first score: the resolver must still give FINAL's aggregate exactly (lib/ unchanged since SCORED_AT).
+ assert(!existsSync(casesFile),`${casesFile} exists: the first score is recorded case by case once`);
+ assert(existsSync(FINAL),`${FINAL} is committed before its cases are recorded`);
+ assert.deepEqual(heldout2,(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate,`the resolver still gives the first score (${FINAL}) exactly, so the cases recorded are the first score's`);
+ const record:HeldoutCases={$comment:`The held-out third's first score (${FINAL}, scored at ${SCORED_AT.slice(0,7)}) case by case, written once by check-resolver --record-heldout-cases after the founder's decision (A), with the resolver as scored. acceptable says whether the case's pick was acceptable at the score; outputSha256 is the SHA-256 of the pick's canonical JSON, so no pick is stored in clear. check-resolver fails if a case that was acceptable stops being so, and reports how many picks are still byte-identical.`,profile:2,scoredAt:SCORED_AT,cases:heldoutScored.map(x=>({id:x.c.id,acceptable:x.acceptable,outputSha256:outputSha256(x.r)}))};
+ writeFileSync(casesFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${casesFile}: ${record.cases.length} held-out cases.`);
+}
 {
  // Failures name dev and extra cases; the held-out third is only ever counted, unless --reveal-heldout.
  const show=(x:Scored,why:string)=>console.error(`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
@@ -285,17 +303,29 @@ if(scoreFile){
  assert.equal(extras2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the extras under profile 2');
  let held='a dev-only run: the held-out third was not resolved, shown or gated';
  if(!devOnly){
-  // The held-out third was scored once, at 75d741e (D15 step 3), so its record must stay: deleting it would drop the
-  // no-worse-than-first-score floor.
+  // The held-out third was scored once, at SCORED_AT (D15 step 3). Its record and its cases must stay: deleting either
+  // would drop the floor.
   assert(existsSync(FINAL),`the held-out third has been scored (D15 step 3), so ${FINAL} is committed`);
   const rec=(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate;
-  assert(Number.isInteger(rec?.prohibited)&&Number.isInteger(rec?.wrongExact),`${FINAL} records the held-out aggregate`);
-  assert(heldout2.prohibited<=rec.prohibited&&heldout2.wrongExact<=rec.wrongExact,`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact; now ${heldout2.prohibited} and ${heldout2.wrongExact})`);
-  held=`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact)`;
- }
- if(!devOnly){
-  assert(heldout2.prohibited===0&&heldout2.wrongExact===0,`exit 1 (strict): 0 prohibited and 0 wrong-exact on the ${heldout2.cases} held-out cases under profile 2; now ${heldout2.prohibited} prohibited and ${heldout2.wrongExact} wrong-exact`);
-  held+=`; 0 prohibited and 0 wrong-exact on the ${heldout2.cases} held-out cases`;
+  assert((['cases','prohibited','wrongExact','exact','acceptable'] as const).every(k=>Number.isInteger(rec?.[k])),`${FINAL} records the held-out aggregate`);
+  assert.equal(heldout2.cases,rec.cases,`the ${rec.cases} held-out cases that were scored`);
+  const worse=[
+   heldout2.prohibited>rec.prohibited&&`${heldout2.prohibited} prohibited (first score ${rec.prohibited})`,
+   heldout2.wrongExact>rec.wrongExact&&`${heldout2.wrongExact} wrong-exact (first score ${rec.wrongExact})`,
+   heldout2.exact<rec.exact&&`${heldout2.exact} exact (first score ${rec.exact})`,
+   heldout2.acceptable<rec.acceptable&&`${heldout2.acceptable} acceptable (first score ${rec.acceptable})`,
+  ].filter((x):x is string=>typeof x==='string');
+  assert.deepEqual(worse,[],`exit 1: the held-out third is no worse than its frozen first score (${FINAL}); now ${worse.join(', ')}`);
+  assert(existsSync(FINAL_CASES),`the first score is recorded case by case, so ${FINAL_CASES} is committed`);
+  const first=(JSON.parse(read(FINAL_CASES)) as HeldoutCases).cases;
+  assert.deepEqual(first.map(x=>x.id),heldoutScored.map(x=>x.c.id),`${FINAL_CASES} records each held-out case once, in file order`);
+  assert.equal(first.filter(x=>x.acceptable===true).length,rec.acceptable,`${FINAL_CASES} agrees with ${FINAL} (${rec.acceptable} acceptable)`);
+  const now=new Map(heldoutScored.map(x=>[x.c.id,x]));
+  const lost=first.filter(x=>x.acceptable&&!now.get(x.id)!.acceptable);
+  if(revealHeldout)for(const x of lost)show(now.get(x.id)!,'NO LONGER ACCEPTABLE (held-out, profile 2)');
+  assert.equal(lost.length,0,`exit 1: every held-out case that was acceptable at the first score is still acceptable; now ${lost.length} of them ${lost.length===1?'is':'are'} not (--reveal-heldout names them)`);
+  const same=first.filter(x=>outputSha256(now.get(x.id)!.r)===x.outputSha256).length;
+  held=`the held-out third is no worse than its frozen first score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact, ${rec.exact} exact, ${rec.acceptable} acceptable; now ${heldout2.prohibited}, ${heldout2.wrongExact}, ${heldout2.exact} and ${heldout2.acceptable}), every case acceptable then is acceptable now, and ${same} of ${first.length} picks are byte-identical to the first score`;
  }
  console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the ${dev2.length} dev cases and 0 prohibited on the ${extras2.length} extras under profile 2; ${held}.`);
 }

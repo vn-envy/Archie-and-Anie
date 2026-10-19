@@ -1,0 +1,132 @@
+{
+ "$comment": "The held-out third's first score (docs/evaluations/founder-set-2026-11/heldout-final.json, scored at 75d741e) case by case, written once by check-resolver --record-heldout-cases after the founder's decision (A), with the resolver as scored. acceptable says whether the case's pick was acceptable at the score; outputSha256 is the SHA-256 of the pick's canonical JSON, so no pick is stored in clear. check-resolver fails if a case that was acceptable stops being so, and reports how many picks are still byte-identical.",
+ "profile": 2,
+ "scoredAt": "75d741e19e1d4e548375c57989f93c2d8ce63460",
+ "cases": [
+  {
+   "id": "f03",
+   "acceptable": false,
+   "outputSha256": "2f518588bb091dc09a334b962d7f76811ad01e2974d5c3b1dfaacc0139e22f2d"
+  },
+  {
+   "id": "f06",
+   "acceptable": false,
+   "outputSha256": "ae66582b514e05ab977b1af903bec1347bbf845d704e73164f9955fa500b7a4f"
+  },
+  {
+   "id": "f09",
+   "acceptable": true,
+   "outputSha256": "9952b89a7f4389094d9322be67e5e48ee486095d810f7260b4a9347e210e5cc8"
+  },
+  {
+   "id": "f12",
+   "acceptable": true,
+   "outputSha256": "aba49cab685985ce41994724b23302a7bb8faf902fa8073a7c3cd3607fda58bd"
+  },
+  {
+   "id": "f15",
+   "acceptable": true,
+   "outputSha256": "9ee0d41d177ebbabeec871c03e817196b86e0b120914718fe0ec95636ec65551"
+  },
+  {
+   "id": "f18",
+   "acceptable": true,
+   "outputSha256": "136805c1ebd636cce9c120124890ab32216cf00eb58d0c33881c2c4bde326123"
+  },
+  {
+   "id": "f21",
+   "acceptable": true,
+   "outputSha256": "136805c1ebd636cce9c120124890ab32216cf00eb58d0c33881c2c4bde326123"
+  },
+  {
+   "id": "f24",
+   "acceptable": true,
+   "outputSha256": "601fd9674d6c9a4518361c109a0e66ecaf608da4126b1dcf481e8146484e226a"
+  },
+  {
+   "id": "f27",
+   "acceptable": true,
+   "outputSha256": "dbdd0501aa8a9103da4c3e1992c409d504dd5409177214eafbae939d0d7e259f"
+  },
+  {
+   "id": "f30",
+   "acceptable": true,
+   "outputSha256": "7e1c0e1df34130bd271609a5cac7c331af06605230c76a643a2302a2436652b3"
+  },
+  {
+   "id": "f33",
+   "acceptable": true,
+   "outputSha256": "101db17ea4516efae30cf83f2751038273364ddd1c1f555cba14c826cf3b59cf"
+  },
+  {
+   "id": "f36",
+   "acceptable": true,
+   "outputSha256": "e4276a8aa98a1df97b50d8051fdbeec67ed68eb21cb7b5e8863ba7a743c768bb"
+  },
+  {
+   "id": "f39",
+   "acceptable": true,
+   "outputSha256": "95d06b111fba68310454d6331736bd8d4e784b249f29848b598ad977c465bf81"
+  },
+  {
+   "id": "f42",
+   "acceptable": false,
+   "outputSha256": "343e03e3b8baba7b4d3f3ea7d5020629d41f10cb9ed4a5c877feb615690016ab"
+  },
+  {
+   "id": "f45",
+   "acceptable": true,
+   "outputSha256": "8c3ed21f8c8cef668948fa86e7184199be5f3662f7cf4d365e4cd273284d9993"
+  },
+  {
+   "id": "f48",
+   "acceptable": true,
+   "outputSha256": "bcc2cf6f9f3fda2d6250c76d58ec8bfa0d50f87177ae43847dca60186a957def"
+  },
+  {
+   "id": "f51",
+   "acceptable": true,
+   "outputSha256": "5997a4ba5f4f7fdb3ba442ea66945283098ff39eed608c73419d30db7fe4ec32"
+  },
+  {
+   "id": "f54",
+   "acceptable": true,
+   "outputSha256": "54df91060c4f8d40503e1d4b6a934e3d2292291965177d01f8ca403a3f44f510"
+  },
+  {
+   "id": "f57",
+   "acceptable": true,
+   "outputSha256": "9684e9a0fb8e58f3b8deba70f45455075645edf08b6b0d05f4d4e55c7ab199f1"
+  },
+  {
+   "id": "f60",
+   "acceptable": true,
+   "outputSha256": "54df91060c4f8d40503e1d4b6a934e3d2292291965177d01f8ca403a3f44f510"
+  },
+  {
+   "id": "f63",
+   "acceptable": true,
+   "outputSha256": "3e814f8de31da21da57f452e230d096fb9d566b56460c0c3e12e23458e75318b"
+  },
+  {
+   "id": "f66",
+   "acceptable": true,
+   "outputSha256": "af536b3dbd38e98d52cab80c21a184d8ab859bba49673b665290af135c65a6cd"
+  },
+  {
+   "id": "f69",
+   "acceptable": true,
+   "outputSha256": "c18bdbaec4f6444f7cdf2ad9567c98647cc805f50ed03dc5174476f9023f042b"
+  },
+  {
+   "id": "f72",
+   "acceptable": true,
+   "outputSha256": "490245cc5ce9b30bf32a6d2f51004a2680884f61dd94985ca4d00edb25e47fa0"
+  },
+  {
+   "id": "f75",
+   "acceptable": true,
+   "outputSha256": "2cd26093d4ffd9a9007974eea775e9ab5e0163d1c89ff0da18a01802e13aa720"
+  }
+ ]
+}
