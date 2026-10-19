@@ -1,15 +1,29 @@
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
-import {resolveIcon,THRESHOLDS,type IconResolution} from '../lib/ir/resolve-icon.ts';
+import {createHash} from 'node:crypto';
+import {existsSync,readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
+import {isDeepStrictEqual} from 'node:util';
+import {iconGroups,iconIds} from '../lib/architecture/icon-catalog.ts';
+import {SOFTWARE_GROUPS} from '../lib/architecture/software.ts';
+import {importSource} from '../lib/import/index.ts';
+import type {IrConcept} from '../lib/ir/model.ts';
+import {inferDomain,normaliseDomain,resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution,type ResolverProfile} from '../lib/ir/resolve-icon.ts';
+import {parseIr} from '../lib/ir/text.ts';
 
 /** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
  *  the shipped examples. Run: node --import tsx scripts/check-resolver.ts [--split dev|heldout|all]
- *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose]. The gate is prohibited
- *  mappings = 0 on every split; statuses and agreement are reported, not gated. */
+ *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot [--replace-changed-inputs]]
+ *  [--reveal-heldout] [--baseline <file>] [--score-heldout <file>] [--dev-only]. The gates are prohibited mappings = 0
+ *  on every trap split under both profiles; the default profile equal to the profile-1 snapshot over every concept
+ *  corpus in the repo (D2); and exit 1 on the founder set (D8, D15), which has been frozen and scored, so the frozen
+ *  state is required on every run (the old --require-frozen flag is still accepted and now changes nothing).
+ *  Statuses and agreement are reported, not gated. --dev-only is the tuner's run (D15 step 2): it resolves, prints and
+ *  gates the dev cases and the extras only, and never resolves the held-out third under profile 2. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
-const split=arg('--split')??'all',out=arg('--write'),verbose=process.argv.includes('--verbose');
+const flag=(k:string)=>process.argv.includes(k);
+const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),devOnly=flag('--dev-only');
+const read=(f:string)=>readFileSync(f,'utf8');
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
-const traps:Case[]=JSON.parse(readFileSync('scripts/fixtures/resolver/traps.json','utf8')).cases;
+const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
 const rows=traps.filter(c=>split==='all'||c.split===split).map(c=>{
  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never});
  const prohibited=c.prohibit.includes(r.icon);
@@ -38,4 +52,250 @@ if(out){mkdirSync(out,{recursive:true});writeFileSync(`${out}/traps.json`,JSON.s
 assert.deepEqual(resolveIcon({label:'Calm buffer',description:'x',domain:'mind'}),resolveIcon({label:'Calm buffer',description:'x',domain:'mind'}));
 for(const r of rows)if(r.prohibited)console.error(`PROHIBITED ${r.id} ${r.label} → ${r.icon}`);
 assert.equal(rows.filter(r=>r.prohibited).length,0,'prohibited mappings');
-console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}); needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
+// The explain profile is held to the same trap gate (plan section 5, exit 1).
+const traps2=rows.filter(r=>{const x=resolveIcon({label:r.label,description:r.description,domain:r.domain,role:r.role as never},{profile:2});if(r.prohibit.includes(x.icon)){console.error(`PROHIBITED (profile 2) ${r.id} ${r.label} → ${x.icon}`);return true;}return false;});
+assert.equal(traps2.length,0,'prohibited mappings under profile 2');
+console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}) under profiles 1 and 2; needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
+
+// --- Profile 2's rules, one by one (plan WS-A step 4) ----------------------------------------------------------------
+// Synthetic concepts, none of them a founder or trap case. Each rule is shown to act under profile 2 and, where profile 1
+// behaves differently, to leave profile 1 alone, so a broken or dropped rule fails here and not only in the aggregates.
+{
+ const p1=(c:ConceptInput)=>resolveIcon(c),p2=(c:ConceptInput)=>resolveIcon(c,{profile:2});
+ const has=(r:IconResolution,icon:string)=>r.icon===icon||r.candidates.some(x=>x.icon===icon);
+ const is=(r:IconResolution,icon:string,status:string,why:string)=>assert(r.icon===icon&&r.status===status,`${why}: got ${r.icon} (${r.status}, ${r.reason})`);
+ // WHOLE_PROCESS: a candidate only with a label cue; exact only with a whole catalogue name in the label.
+ const loop={label:'Nutrient loop',description:'rain and evaporation move water',domain:'earth',role:'action'} as const;
+ assert(has(p1(loop),'water_cycle')&&!has(p2(loop),'water_cycle'),'WHOLE_PROCESS: water words in the description alone do not make water_cycle a candidate');
+ const evap={label:'Evaporation and rain',description:'water evaporates, condenses and falls as rain again',domain:'earth',role:'action'} as const;
+ is(p1(evap),'water_cycle','exact','profile 1 draws a label cue as the whole water cycle');
+ is(p2(evap),'water_cycle','needs-review','WHOLE_PROCESS: a label cue without the catalogue name is capped at needs-review');
+ const feedback={label:'Feedback',description:'each attempt gets feedback and is corrected',domain:'education',role:'action'} as const;
+ is(p1(feedback),'feedback_loop','exact','profile 1 draws feedback as the whole loop');
+ is(p2(feedback),'feedback_loop','needs-review','WHOLE_PROCESS: feedback_loop needs no cue but is capped');
+ is(p2({...feedback,label:'Feedback loop of practice'}),'feedback_loop','exact','WHOLE_PROCESS: a loop named whole may be exact');
+ is(p2({label:'The water cycle',description:'evaporation and rain',domain:'earth',role:'action'}),'water_cycle','exact','WHOLE_PROCESS: the whole catalogue name in the label may be exact');
+ const leaf={label:'Leaf sugar factory',description:'photosynthesis makes sugar',domain:'science',role:'action'} as const;
+ assert(has(p1(leaf),'photosynthesis')&&!has(p2(leaf),'photosynthesis'),'WHOLE_PROCESS: photosynthesis needs its cue in the label');
+ // People: consumers exact, workers and officials the generic stand-in, groups a team, people icons in every domain.
+ is(p2({label:'Diner',description:'eats the meal',domain:'business',role:'actor'}),'customer','exact','a consumer is the customer figure, exact');
+ const chef=p2({label:'Head chef',description:'runs the kitchen',domain:'business',role:'actor'});
+ is(chef,'customer','generic','a worker is the customer figure as a generic stand-in');assert.equal(chef.reason,'person stand-in');
+ is(p2({label:'Farm worker',description:'picks the fruit',domain:'business',role:'actor'}),'customer','generic','a farm worker is a person stand-in');
+ is(p2({label:'Worker',description:'Sends the emails.',domain:'software',role:'actor',kind:'service'}),'worker','exact','a software worker is a job runner, not a person');
+ const senate={label:'Senate',description:'debates the bill',domain:'people',role:'actor'} as const;
+ is(p2(senate),'team','exact','a body of people is a team');assert.notEqual(p1(senate).icon,'team','profile 1 has no civics groups');
+ is(p2({label:'Review board',description:'approves the plan',domain:'business',role:'actor'}),'team','exact','a board is a team');
+ assert.notEqual(p2({label:'Settings panel',description:'shows the options',role:'actor',kind:'client'}).icon,'team','a group word alone is not people when the domain is unknown');
+ const patient={label:'Patient',description:'waits to be seen',domain:'health',role:'actor'} as const;
+ is(p2(patient),'customer','exact','people icons bypass the domain filter');assert.notEqual(p1(patient).icon,'customer','profile 1 filters customer out of health');
+ const cell={label:'Mitochondrion',description:'makes energy for the cell',domain:'health',role:'actor'} as const;
+ is(p2(cell),'concept_card','generic','a non-person actor outside software is a concept');assert.equal(p1(cell).icon,'external','profile 1 draws it as an external system');
+ // REQUIRES2: an icon of narrow sense needs a word of that sense (plan table plus the dev-case rules).
+ const without:[string,ConceptInput][]=[
+  ['coral_reef',{label:'Marine life',description:'ocean biodiversity',domain:'earth',role:'object'}],
+  ['injection_mold',{label:'Injection line',description:'parts are made',domain:'physical',role:'action'}],
+  ['reactor',{label:'Pressure chamber',description:'a closed tank that is stirred',domain:'physical',role:'object'}],
+  ['probe',{label:'Status check',description:'checks the service',domain:'software',role:'action'}],
+ ];
+ for(const [icon,c] of without)assert(has(p1(c),icon)&&!has(p2(c),icon),`REQUIRES2: ${icon} needs a word of its own sense (${c.label})`);
+ assert(has(p2({label:'Mixing vessel',description:'stirred closed tank',domain:'physical',role:'object'}),'reactor'),'REQUIRES2: a vessel is still a reactor');
+ // An activity icon for a thing that only the description supports goes to review; the label supporting it keeps exact.
+ const receipt={label:'Receipt',description:'proof of the payment settlement',domain:'finance',role:'object'} as const;
+ is(p1(receipt),'transfer','exact','profile 1 draws the receipt as the payment');
+ is(p2(receipt),'transfer','needs-review','an activity only the description names is capped for a thing');
+ is(p2({...receipt,role:'action'}),'transfer','exact','the cap is for things only');
+ is(p2({label:'Funding round',description:'confirms the research funding',domain:'finance',role:'object'}),'investment','exact','a label that names the activity keeps exact');
+ // Domain tables: civics as people, food service and media as business, health widened; profile 1 unchanged.
+ assert.deepEqual([inferDomain('a vaccine trains the immune system',2),inferDomain('the senate votes on the bill',2),inferDomain('the restaurant kitchen sends the dish',2),inferDomain('the creator uploads a video',2)],['health','people','business','business'],'DOMAIN_CUES2');
+ assert.deepEqual([inferDomain('a vaccine trains the immune system'),inferDomain('the senate votes on the bill')],[null,null],'profile 1 cues unchanged');
+ assert.deepEqual(['civics','government','culinary','streaming','media'].map(d=>normaliseDomain(d,2)),['people','people','business','business','business'],'DOMAIN_ALIASES2');
+ assert.deepEqual(['civics','culinary','streaming'].map(d=>normaliseDomain(d)),[null,null,null],'profile 1 aliases unchanged');
+ console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, and the domain cues and aliases, each against profile 1.');
+}
+
+// --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
+// "Off changes nothing" for the resolver beyond the gate sets: today's resolveIcon was run once over every concept
+// corpus in the repo and every result recorded. The default profile must reproduce each one exactly. The corpora:
+// the 66 traps; the founder concepts and extras; every concept line of the compact fixtures; the IR the mocks answer
+// with; and the label and description of every node in the 20 saved projects and the import fixtures (after
+// importSource), with no domain, once without and once with the node's kind.
+const SNAPSHOT='scripts/fixtures/resolver/profile1-snapshot.json',FOUNDER='scripts/fixtures/resolver/founder77.json';
+/** The mocks belong to other workstreams: a new mock concept is reported, never a failure, so editing a mock cannot
+ *  fail this check. Every recorded mock concept is still replayed. */
+const MOCK_FILES=['scripts/switch-worker.ts','scripts/check-claude-worker.ts','scripts/check-switches.ts','scripts/check-claude.ts','scripts/anthropic-mock.ts'];
+const PROJECTS=[...readdirSync('public/examples').filter(n=>n.endsWith('.json')).sort().map(n=>`public/examples/${n}`),'docs/evaluations/consistency-article/consistency.archie.json'];
+/** A recorded result, in full or as `outputSha256`, the SHA-256 of its canonical JSON. The founder concepts are recorded
+ *  as digests only: their held-out third may be seen as aggregates alone until it is scored (D15 step 2), and profile 2
+ *  starts as profile 1, so no fixture may hold their results case by case. */
+type Entry={key:string;input:ConceptInput}&({output:IconResolution}|{outputSha256:string});
+type Live={key:string;input:ConceptInput;strict:boolean};
+const digested=(key:string)=>key.startsWith('founder/');
+/** JSON with the keys sorted at every level, so a digest does not depend on property order. */
+const canonical=(v:unknown)=>JSON.stringify(v,(_k,x:unknown)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
+const outputSha256=(r:IconResolution)=>createHash('sha256').update(canonical(r)).digest('hex');
+const entryOf=(key:string,input:ConceptInput,output:IconResolution):Entry=>digested(key)?{key,input,outputSha256:outputSha256(output)}:{key,input,output};
+const reproduces=(e:Entry,r:IconResolution)=>'output' in e?isDeepStrictEqual(r,e.output):outputSha256(r)===e.outputSha256;
+const given=(o:Record<string,unknown>)=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined)) as ConceptInput;
+const conceptsOf=(text:string)=>text.split(/\r?\n/).flatMap(line=>{try{return parseIr(line).concepts;}catch{return [];}});
+/** What the compact extractor passes (generate-compact.ts acceptLine). */
+const asExtracted=(c:IrConcept)=>given({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind});
+const short=(s:string)=>createHash('sha256').update(s).digest('hex').slice(0,8);
+function corpora():Live[]{
+ const live:Live[]=[];
+ for(const c of traps)live.push({key:`traps/${c.id}`,input:given({label:c.label,description:c.description,domain:c.domain,role:c.role}),strict:true});
+ if(existsSync(FOUNDER))for(const c of JSON.parse(read(FOUNDER)).cases as Case[])live.push({key:`founder/${c.id}`,input:given({label:c.label,description:c.description,domain:c.domain,role:c.role}),strict:true});
+ for(const f of readdirSync('scripts/fixtures/compact').filter(f=>f.endsWith('.ir')).sort())
+  for(const c of conceptsOf(read(`scripts/fixtures/compact/${f}`)))live.push({key:`compact/${f}/${c.id}`,input:asExtracted(c),strict:true});
+ const seen=new Set<string>();
+ for(const f of MOCK_FILES)if(existsSync(f))for(const m of read(f).matchAll(/'(concept [a-z][^'\n]*)'/g))for(const c of conceptsOf(m[1])){
+  const input=asExtracted(c),text=JSON.stringify(input);if(seen.has(text))continue;seen.add(text);
+  live.push({key:`mocks/${c.id}-${short(text)}`,input,strict:false});
+ }
+ for(const file of PROJECTS){
+  const a=JSON.parse(read(file)).architecture,name=file.split('/').pop()!.replace(/(\.archie)?\.json$/,'');
+  for(const n of a.nodes){live.push({key:`projects/${name}/${n.id}`,input:given({label:n.label,description:n.description}),strict:true});live.push({key:`projects+kind/${name}/${n.id}`,input:given({label:n.label,description:n.description,kind:n.kind}),strict:true});}
+ }
+ for(const f of readdirSync('scripts/fixtures/import').filter(f=>f!=='README.md').sort()){
+  const a=importSource(read(`scripts/fixtures/import/${f}`),f).architecture;
+  for(const n of a.nodes){live.push({key:`imports/${f}/${n.id}`,input:given({label:n.label,description:n.description}),strict:true});live.push({key:`imports+kind/${f}/${n.id}`,input:given({label:n.label,description:n.description,kind:n.kind}),strict:true});}
+ }
+ const keys=new Set<string>();for(const x of live){assert(!keys.has(x.key),`corpus key ${x.key} is unique`);keys.add(x.key);}
+ return live;
+}
+const SNAPSHOT_COMMENT='Profile-1 snapshot (docs/strategy/p2-explain-foundation-plan.md D2, WS-A step 1): today\'s resolveIcon, recorded over every concept corpus in the repo before any profile-2 change. check-resolver replays every entry and requires the default profile to reproduce it exactly. The founder concepts (keys founder/...) are recorded as outputSha256, the SHA-256 of the result\'s canonical JSON, never in full, so the founder set\'s held-out results cannot be read case by case (D15 step 2). Regenerate only with --write-snapshot, which adds new inputs, refuses to change the result of one already recorded, and refuses to change the input of a recorded key unless run with --replace-changed-inputs.';
+function writeSnapshotFile(live:Live[]){
+ const old:Entry[]=existsSync(SNAPSHOT)?JSON.parse(read(SNAPSHOT)).entries:[],oldBy=new Map(old.map(e=>[e.key,e]));
+ const entries:Entry[]=[];
+ for(const x of live){
+  const output=resolveIcon(x.input),before=oldBy.get(x.key);
+  if(before&&isDeepStrictEqual(before.input,x.input)&&!reproduces(before,output))throw new Error(`Profile 1 changed for ${x.key}; the snapshot was not rewritten.`);
+  // A changed input under a recorded key could hide a profile-1 change behind a corpus edit: it is replaced only on
+  // request, and the git diff then shows both.
+  if(before&&!isDeepStrictEqual(before.input,x.input)&&!replaceInputs)throw new Error(`The input of ${x.key} changed (${JSON.stringify(before.input)} → ${JSON.stringify(x.input)}); the snapshot was not rewritten. Rerun with --replace-changed-inputs to record the new input.`);
+  entries.push(entryOf(x.key,x.input,output));
+ }
+ // Entries whose corpus is gone (or not present in this checkout) stay: the snapshot only grows. A founder entry is
+ // always written as a digest.
+ const liveKeys=new Set(live.map(x=>x.key));for(const e of old)if(!liveKeys.has(e.key))entries.push('output' in e?entryOf(e.key,e.input,e.output):e);
+ writeFileSync(SNAPSHOT,`{\n "$comment": ${JSON.stringify(SNAPSHOT_COMMENT)},\n "entries": [\n${entries.map(e=>`  ${JSON.stringify(e)}`).join(',\n')}\n ]\n}\n`);
+ console.log(`Wrote ${SNAPSHOT}: ${entries.length} entries.`);
+}
+const live=corpora();
+if(writeSnapshot)writeSnapshotFile(live);
+const snapshot=JSON.parse(read(SNAPSHOT)) as {entries:Entry[]};
+let drift=0;
+for(const e of snapshot.entries)if(!reproduces(e,resolveIcon(e.input))||!reproduces(e,resolveIcon(e.input,{profile:1}))){drift++;console.error(`PROFILE 1 DRIFT ${e.key}`);}
+assert.equal(drift,0,'the default profile reproduces the profile-1 snapshot');
+assert.deepEqual(snapshot.entries.filter(e=>digested(e.key)&&!('outputSha256' in e&&/^[0-9a-f]{64}$/.test(e.outputSha256))).map(e=>e.key),[],'founder results are recorded as digests only');
+const recorded=new Map(snapshot.entries.map(e=>[e.key,e]));
+const unrecorded=live.filter(x=>{const e=recorded.get(x.key);return !e||!isDeepStrictEqual(e.input,x.input);});
+for(const x of unrecorded)if(x.strict)console.error(`NOT IN THE SNAPSHOT ${x.key}: ${JSON.stringify(x.input)}`);
+assert.equal(unrecorded.filter(x=>x.strict).length,0,'every concept corpus is in the profile-1 snapshot (run with --write-snapshot after adding a corpus)');
+const mocksNew=unrecorded.filter(x=>!x.strict).length;
+const counts=Object.entries(Object.groupBy(snapshot.entries,e=>e.key.split('/')[0])).map(([k,v])=>`${k} ${v!.length}`).join(', ');
+console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} recorded results replayed exactly, by default and with {profile:1} (${counts}); ${live.length} corpus concepts all recorded${mocksNew?`; note: ${mocksNew} mock concept(s) not yet recorded`:''}.`);
+
+// --- The founder set (plan D8 and D15; exit 1) -------------------------------------------------------------------------
+// 77 concepts from list A plus the 3 list-B prohibited picks as extras. Prohibited = the chosen icon is in `prohibit`,
+// at any status. Wrong-exact = status exact and the icon not in `accept`. Held-out results are printed as aggregates
+// only, unless --reveal-heldout; the held-out third is scored once, after the freeze, and recorded in
+// docs/evaluations/founder-set-2026-11/heldout-final.json.
+type FCase={id:string;source:string;example:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'|'extra'};
+const founder=JSON.parse(read(FOUNDER)) as {$comment:string;reviewedBy:string;cases:FCase[]};
+const SOFTWARE_ICONS=SOFTWARE_GROUPS.flatMap(g=>[...iconGroups[g]]) as string[],known=new Set<string>(iconIds);
+/** The named prohibited picks the plan requires (WS-A step 2), by label. */
+const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxide','carbon_sink'],['Ocean','coral_reef'],['President signs','conversion'],['Watch-time signals','wearable'],['Recommendation model','schema'],['Lab tests','quiz'],['Content ID check','probe'],['Viewer watch history','wearable'],['President signs or vetoes','conversion']];
+{
+ const main=founder.cases.filter(c=>c.split!=='extra'),extras=founder.cases.filter(c=>c.split==='extra');
+ assert.equal(typeof founder.reviewedBy,'string','founder77.json has a reviewedBy field');
+ assert.equal(main.length,77,'77 founder concepts');assert.equal(extras.length,3,'3 extras');
+ main.forEach((c,i)=>{assert.equal(c.id,`f${String(i+1).padStart(2,'0')}`,`${c.id} is in file order`);assert.equal(c.source,'founder');assert.equal(c.split,(i+1)%3===0?'heldout':'dev',`${c.id} split by index`);});
+ assert.equal(main.filter(c=>c.split==='heldout').length,25,'25 held out');
+ extras.forEach((c,i)=>{assert.equal(c.id,`x${String(i+1).padStart(2,'0')}`);assert.equal(c.source,'founder-b');});
+ for(const c of founder.cases){
+  for(const a of c.accept)assert(a==='generic'||known.has(a),`${c.id} accepts a catalogue icon (${a})`);
+  for(const x of c.prohibit)assert(known.has(x),`${c.id} prohibits a catalogue icon (${x})`);
+  assert.equal(new Set(c.accept).size,c.accept.length,`${c.id} accept has no repeats`);assert.equal(new Set(c.prohibit).size,c.prohibit.length,`${c.id} prohibit has no repeats`);
+  assert(!c.accept.some(a=>c.prohibit.includes(a)),`${c.id} accepts nothing it prohibits`);
+  if(!['software','ai'].includes(c.domain))assert(SOFTWARE_ICONS.every(x=>c.prohibit.includes(x)),`${c.id} prohibits the software family (its domain is ${c.domain})`);
+ }
+ for(const [label,icon] of REQUIRED)assert(founder.cases.find(c=>c.label===label)?.prohibit.includes(icon),`${label} prohibits ${icon}`);
+}
+type Scored={c:Pick<FCase,'id'|'label'|'description'|'domain'|'role'|'accept'|'prohibit'|'split'>;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
+const scoreCase=(c:Scored['c'],profile:ResolverProfile):Scored=>{
+ const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile});
+ return {c,r,prohibited:c.prohibit.includes(r.icon),wrongExact:r.status==='exact'&&!c.accept.includes(r.icon),inShortlist:r.candidates.some(x=>c.prohibit.includes(x.icon)),acceptable:c.accept.includes(r.icon)||(r.status==='generic'&&c.accept.includes('generic'))};
+};
+const aggregate=(xs:Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
+ prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
+/** The 66 traps by split, with every measure the founder set reports (wrong-exact and prohibited-in-shortlist are
+ *  reported, not gated; their gate is prohibited = 0, above). */
+const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>scoreCase(c,profile));return {dev:aggregate(xs.filter(x=>x.c.split==='dev')),heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))};};
+const PROFILES:ResolverProfile[]=[1,2];
+// The tuner's run (--dev-only) never resolves a held-out case, so nothing about the held-out third can reach the tuner,
+// not even as an aggregate or a failing assertion.
+assert(!devOnly||!(revealHeldout||scoreFile||baselineFile),'--dev-only cannot be combined with --reveal-heldout, --score-heldout or --baseline');
+const inRun=founder.cases.filter(c=>!devOnly||c.split!=='heldout');
+const scored=Object.fromEntries(PROFILES.map(p=>[p,inRun.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
+const bySplitOf=(xs:Scored[])=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),...(devOnly?{}:{heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))}),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
+const report=Object.fromEntries(PROFILES.map(p=>[`profile${p}`,{traps:trapTally(p),founder:bySplitOf(scored[p])}]));
+console.log(JSON.stringify({founderSet:report}));
+const p2main=scored[2].filter(x=>x.c.split!=='extra');
+console.log(`Generic share on the ${devOnly?`${p2main.length} dev cases`:'77'} under profile 2 (the P3 target is at most 20%): ${(100*p2main.filter(x=>x.r.status==='generic').length/p2main.length).toFixed(1)}%.`);
+if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)
+ console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}`);
+// The freeze commit (D15 step 1) set reviewedBy and committed BASELINE, written by --baseline, and the score commit
+// (D15 step 3) committed FINAL. Both have landed, so the gates are always on: a missing reviewer, baseline or held-out
+// record fails, and no edit to those files can switch the gates off (blanking reviewedBy and deleting BASELINE used to
+// fall back to PENDING). Exit 1 is the
+// strict reading (docs/evaluations/founder-set-2026-11/README.md): under profile 2,
+//  - all 77, the held-out third included: 0 prohibited and 0 wrong-exact. Tuning happens on dev only (D15 step 2), with
+//    --dev-only, which leaves the held-out third out entirely;
+//  - the extras: 0 prohibited (and the 66 traps 0 prohibited under both profiles, above);
+//  - the held-out third is also scored once (D15 step 3, --score-heldout writes FINAL), and may never get worse than that
+//    recorded score. If the first score is not 0/0 this check stays red: fixes may only be general rules (D15 step 4).
+const BASELINE='docs/evaluations/founder-set-2026-11/baseline.json',FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json';
+type HeldoutRecord={$comment:string;profile:2;aggregate:ReturnType<typeof aggregate>};
+const heldout2=aggregate(scored[2].filter(x=>x.c.split==='heldout'));
+/** The frozen cases (every field, the split included), as the SHA-256 of their canonical JSON. The baseline records it at
+ *  the freeze; any later change to a list, a concept or the split fails here, until an owner amendment lands as its own
+ *  "Amend the founder set" commit that records the new digest in the baseline (D15 step 2). */
+const casesSha256=createHash('sha256').update(canonical(founder.cases)).digest('hex');
+if(baselineFile){
+ assert(!existsSync(baselineFile),`${baselineFile} exists: the baseline is recorded once, with the freeze, before any tuning`);
+ mkdirSync(baselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(baselineFile,JSON.stringify({$comment:'Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning. casesSha256 is the SHA-256 of the canonical JSON of founder77.json\'s cases at the freeze; check-resolver requires it to match.',reviewedBy:founder.reviewedBy,casesSha256,thresholds:THRESHOLDS,...report},null,1)+'\n');console.log(`Wrote ${baselineFile}.`);
+}
+assert(founder.reviewedBy.trim()!=='','the founder set is frozen (D15 step 1), so founder77.json names its reviewer (reviewedBy)');
+assert(existsSync(BASELINE),`the founder set is frozen (D15 step 1), so ${BASELINE} is committed`);
+assert.equal(casesSha256,(JSON.parse(read(BASELINE)) as {casesSha256?:string}).casesSha256,`founder77.json's cases are the ones frozen in ${BASELINE} (casesSha256)`);
+if(scoreFile){
+ assert(!existsSync(scoreFile),`${scoreFile} exists: the held-out third is scored once`);
+ const record:HeldoutRecord={$comment:'The held-out third of the founder set, scored once under profile 2 (D15 step 3). check-resolver fails if a later run is worse.',profile:2,aggregate:heldout2};
+ writeFileSync(scoreFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${scoreFile}: ${JSON.stringify(heldout2)}.`);
+}
+{
+ // Failures name dev and extra cases; the held-out third is only ever counted, unless --reveal-heldout.
+ const show=(x:Scored,why:string)=>console.error(`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
+ const dev2=scored[2].filter(x=>x.c.split==='dev'),extras2=scored[2].filter(x=>x.c.split==='extra');
+ for(const x of dev2){if(x.prohibited)show(x,'PROHIBITED (profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (profile 2)');}
+ for(const x of extras2)if(x.prohibited)show(x,'PROHIBITED extra (profile 2)');
+ assert.equal(dev2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the dev cases under profile 2');
+ assert.equal(dev2.filter(x=>x.wrongExact).length,0,'0 wrong-exact picks on the dev cases under profile 2');
+ assert.equal(extras2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the extras under profile 2');
+ let held='a dev-only run: the held-out third was not resolved, shown or gated';
+ if(!devOnly){
+  // The held-out third was scored once, at 75d741e (D15 step 3), so its record must stay: deleting it would drop the
+  // no-worse-than-first-score floor.
+  assert(existsSync(FINAL),`the held-out third has been scored (D15 step 3), so ${FINAL} is committed`);
+  const rec=(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate;
+  assert(Number.isInteger(rec?.prohibited)&&Number.isInteger(rec?.wrongExact),`${FINAL} records the held-out aggregate`);
+  assert(heldout2.prohibited<=rec.prohibited&&heldout2.wrongExact<=rec.wrongExact,`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact; now ${heldout2.prohibited} and ${heldout2.wrongExact})`);
+  held=`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact)`;
+ }
+ if(!devOnly){
+  assert(heldout2.prohibited===0&&heldout2.wrongExact===0,`exit 1 (strict): 0 prohibited and 0 wrong-exact on the ${heldout2.cases} held-out cases under profile 2; now ${heldout2.prohibited} prohibited and ${heldout2.wrongExact} wrong-exact`);
+  held+=`; 0 prohibited and 0 wrong-exact on the ${heldout2.cases} held-out cases`;
+ }
+ console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the ${dev2.length} dev cases and 0 prohibited on the ${extras2.length} extras under profile 2; ${held}.`);
+}
