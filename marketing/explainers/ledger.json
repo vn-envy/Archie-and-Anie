@@ -177,6 +177,48 @@
     "Wikipedia, Cassegrain reflector (pointer: the two-mirror layout) <https://en.wikipedia.org/wiki/Cassegrain_reflector>",
     "ScienceDaily, the focus result (17 Oct 2026; trend) <https://www.sciencedaily.com/releases/2026/10/261016070630.htm>"
    ]
+  },
+  {
+   "date": "2026-10-21",
+   "slug": "harness-evolution",
+   "topic": "How an AI agent harness improves itself",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 310.97,
+    "short": 147.11,
+    "x": 131
+   },
+   "files": {
+    "long": "harness-evolution-youtube-16x9.mp4",
+    "short": "harness-evolution-vertical-9x16.mp4",
+    "x": "harness-evolution-x-9x16.mp4",
+    "long-srt": "harness-evolution-youtube-16x9.srt",
+    "long-vtt": "harness-evolution-youtube-16x9.vtt",
+    "short-srt": "harness-evolution-vertical-9x16.srt",
+    "short-vtt": "harness-evolution-vertical-9x16.vtt",
+    "x-srt": "harness-evolution-x-9x16.srt",
+    "x-vtt": "harness-evolution-x-9x16.vtt",
+    "long-sheet": "harness-evolution-youtube-16x9-sheet.jpg",
+    "short-sheet": "harness-evolution-vertical-9x16-sheet.jpg",
+    "x-sheet": "harness-evolution-x-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 3,
+   "sources": [
+    "arXiv, Harness²: Recursive Agent Harnessing for an Open World (Xu, Chen, CuiZhu et al., Google Cloud AI Research, 9 Oct 2026) <https://arxiv.org/abs/2610.14224>",
+    "GitHub, google-research/harness2 (README: the eight components, parallel and sequential recursion, Apache 2.0, not an officially supported Google product) <https://github.com/google-research/harness2>",
+    "arXiv, ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 6 Oct 2022): the thought-action-observation loop <https://arxiv.org/abs/2210.03629>",
+    "OpenAI developer docs, deprecations page: function calling announced 13 June 2023 <https://developers.openai.com/api/docs/deprecations>",
+    "Anthropic, Introducing the Model Context Protocol (25 Nov 2024): a universal open standard for connecting AI systems to data and tools <https://www.anthropic.com/news/model-context-protocol>",
+    "Anthropic, Building effective agents (19 Dec 2024): the augmented LLM (retrieval, tools, memory) and the agent-computer interface <https://www.anthropic.com/research/building-effective-agents>",
+    "arXiv, SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 6 May 2024): interface design moves agent scores without changing weights <https://arxiv.org/abs/2405.15793>",
+    "Lilian Weng, Harness Engineering for Self-Improvement (4 Jul 2026): the harness as the system around a base model (the post the paper cites for its Agent = Model + Harness view) <https://lilianweng.github.io/posts/2026-07-04-harness/>",
+    "Hugging Face Papers, Harness² (submitted to Daily Papers 14 Oct 2026; trend only) <https://huggingface.co/papers/2610.14224>",
+    "Trendshift, google-research/harness2 (daily star gains 14-19 Oct 2026; trend only) <https://trendshift.io/repositories/307358>"
+   ]
   }
  ]
 }
