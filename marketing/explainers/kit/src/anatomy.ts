@@ -11,7 +11,7 @@ import * as LATHE from '../vendor/anatomy/lathe.mjs';
 import * as TUBE from '../vendor/anatomy/tube.mjs';
 import type { Projection, SolidPaths } from '../vendor/anatomy/iso-kit.mjs';
 import type { TubePiece } from '../vendor/anatomy/tube.mjs';
-import { V3, proj } from './iso';
+import { V3, proj, depth } from './iso';
 import { Cam } from './cam';
 import { ramp, mixHex, Role, State, Tokens } from './palette';
 import { SW, opAttr, REG } from './svg';
@@ -20,19 +20,43 @@ import { clamp } from './ease';
 export { ISO as ANAT, LATHE, TUBE };
 export type { Projection as AnatProjection, SolidPaths as AnatSolid, TubePiece as AnatTube };
 
+/** the vendored modules work in the skill's units, about a pixel of the real thing: ANAT_UNIT of them to one of our
+ *  metres, so their built-in sizes (chunk overlap 0.5, resample spacing 2.2, chunk length 30, bends of 2.6 radii)
+ *  mean centimetres. Build frames with anatFrame() and routes with anatRoute() from metres; write profiles and radii
+ *  in centimetres; sort with anatDepth() */
+export const ANAT_UNIT = 100;
+export const anatCm = (q: V3, unit = ANAT_UNIT): V3 => [q[0] * unit, q[1] * unit, q[2] * unit];
+/** a route in metres to the skill's units */
+export const anatRoute = (pts: V3[], unit = ANAT_UNIT): V3[] => pts.map(q => anatCm(q, unit));
+/** the painter's depth of a skill-unit point, in our metre depths (sort it with everything else) */
+export const anatDepth = (q: V3, unit = ANAT_UNIT) => depth(q) / unit;
 /** the skill's elevation that makes its camera isogen's: atan(1/√2) = 35.264° */
 export const ANAT_ELEVATION = Math.atan(1 / Math.SQRT2) * 180 / Math.PI;
 /** the skill's scale for our k px per unit: k·sinA·√1.6·scale/k = cos30 → scale = k·cos30/(sin45·√1.6) */
 export const ANAT_SCALE = Math.cos(Math.PI / 6) / (Math.SQRT1_2 * Math.sqrt(1.6));
 /** the Projection that draws the vendored modules' paths at our camera, in frame px */
-export function anatProj(c: Cam): Projection {
+export function anatProj(c: Cam, unit = ANAT_UNIT): Projection {
   const pf = proj(c.f);
-  return { origin: [c.sx - c.k * pf[0], c.sy - c.k * pf[1]], scale: c.k * ANAT_SCALE, azimuth: 45, elevation: ANAT_ELEVATION };
+  return { origin: [c.sx - c.k * pf[0], c.sy - c.k * pf[1]], scale: c.k * ANAT_SCALE / unit, azimuth: 45, elevation: ANAT_ELEVATION };
 }
-/** a lathe frame (origin, axis) from our world points */
-export const anatFrame = (o: V3, a: V3) => LATHE.frameAlong(o, a);
+/** a lathe frame from an origin in metres and an axis direction */
+export const anatFrame = (o: V3, a: V3, unit = ANAT_UNIT) => LATHE.frameAlong(anatCm(o, unit), a);
+/** memoised geometry: the lathe and tube builders cost 8-300 ms a call, and a frame at rest repeats the call with
+ *  the same inputs, so key the result on its inputs (the Projection included) and keep the last 96 */
+const MEMO = new Map<string, any>();
+export function anatMemo<T>(key: string, fn: () => T): T {
+  const hit = MEMO.get(key); if (hit !== undefined) return hit;
+  const v = fn(); MEMO.set(key, v); if (MEMO.size > 96) MEMO.delete(MEMO.keys().next().value as string); return v;
+}
+const keyOf = (name: string, P: Projection, ...a: any[]) => name + '|' + P.origin[0].toFixed(1) + ',' + P.origin[1].toFixed(1) + ',' + P.scale.toFixed(4) + '|' + JSON.stringify(a);
+/** memoised builders: the same calls as LATHE.solidOf / disc / sphereOf / bandsOf and TUBE.tubePieces */
+export const anatSolidOf = (profile: any[], F: any, P: Projection, o: any = {}) => anatMemo(keyOf('solidOf', P, profile, F, o), () => LATHE.solidOf(profile, F, P, o));
+export const anatDisc = (s0: number, s1: number, r: number, F: any, P: Projection, o: any = {}) => anatMemo(keyOf('disc', P, s0, s1, r, F, o), () => LATHE.disc(s0, s1, r, F, P, o));
+export const anatSphere = (c: V3, r: number, P: Projection, o: any = {}) => anatMemo(keyOf('sphere', P, c, r, o), () => LATHE.sphereOf(c, r, P, o));
+export const anatBandsOf = (profile: any[], cuts: number[], F: any, P: Projection, o: any = {}) => anatMemo(keyOf('bands', P, profile, cuts, F, o), () => LATHE.bandsOf(profile, cuts, F, P, o));
+export const anatTubePieces = (route: V3[], r: number | ((t: number) => number), P: Projection, o: any = {}) => anatMemo(keyOf('tube', P, route, typeof r === 'function' ? 'fn' : r, o), () => TUBE.tubePieces(route, r, P, o));
 
-type Opt = { op?: number; tok?: Tokens; crease?: boolean; outline?: boolean; w?: number };
+type Opt = { op?: number; tok?: Tokens; crease?: boolean; outline?: boolean; w?: number; inner?: string };
 const count = (n: number, op: number) => { if (!REG.suppress && op * REG.vis >= .5) REG.parts += n; };
 /** the four side tones of a role: shade (away from the light) to mid (toward it); lit parts keep their ramp */
 export function anatTones(role: Role | string, state: State | string = 'normal', tok?: Tokens) {
@@ -49,26 +73,31 @@ export function anatSolid(paths: SolidPaths, role: Role | string = 'structure', 
   if (paths.top) s += `<path d="${paths.top}" fill="${T.top}"${seam ? ` stroke="${T.top}"${seam}` : ''}/>`;
   if (o.crease !== false && paths.crease) s += `<path d="${paths.crease}" fill="none" stroke="${T.stroke}" stroke-width="${(1.1 * SW).toFixed(2)}" stroke-opacity="0.55" stroke-linecap="round"/>`;
   if (o.crease !== false && paths.bevel) s += `<path d="${paths.bevel}" fill="none" stroke="${T.stroke}" stroke-width="${(1.1 * SW).toFixed(2)}" stroke-opacity="0.55" stroke-linecap="round"/>`;
+  if (o.inner) s += o.inner;                                                     // seams and arcs drawn under the outline (arcOf trims them to the limb)
   if (o.outline !== false && paths.outline) s += `<path d="${paths.outline}" fill="none" stroke="${T.stroke}" stroke-width="${w.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`;
   count(1, op);
   return `<g${opAttr(op)}>${s}</g>`;
 }
 /** several bodies (bandsOf) at once */
 export const anatSolids = (list: SolidPaths[], role: Role | string = 'structure', state: State | string = 'normal', o: Opt = {}) => list.map(p => anatSolid(p, role, state, o)).join('');
-/** one chunk of a pipe or cable: body in mid, shine in face, shade in shade, rings and edges in stroke */
+/** a seam or band line on a turned body, to pass as `inner` so it sits under the outline */
+export const anatSeam = (F: any, s: number, r: number, P: Projection, role: Role | string = 'structure', o: { slope?: number; inward?: boolean; tone?: 'hi' | 'mid' | 'lo' | 'faint' } = {}) =>
+  anatLine(LATHE.arcOf(F, s, r, P, { slope: o.slope ?? 0, inward: !!o.inward }), role, o.tone || 'faint');
+/** one chunk of a pipe or cable: body one tone under the lit side (the skill's shade-2), shine in face, shade in the darkest side, rings and edges in stroke */
 export function anatTube(piece: TubePiece, role: Role | string = 'structure', state: State | string = 'normal', o: Opt = {}): string {
   const op = o.op ?? 1; if (op <= .003 || !piece) return '';
   const T = anatTones(role, state, o.tok), w = (o.w ?? 1.7) * SW;
-  let s = `<path d="${piece.body}" fill="${T.fill}"/>`;
+  let s = `<path d="${piece.body}" fill="${T.sides[2]}"/>`;
   if (piece.wide) s += `<path d="${piece.shine}" fill="${T.top}"/><path d="${piece.shade}" fill="${T.sides[0]}"/>`;
   for (const r of piece.rings || []) if (r.alpha > .02) s += `<path d="${r.d}" fill="none" stroke="${T.stroke}" stroke-width="${(0.9 * SW).toFixed(2)}" stroke-opacity="${(0.6 * clamp(r.alpha)).toFixed(2)}"/>`;
   s += `<path d="${piece.edges}" fill="none" stroke="${T.stroke}" stroke-width="${w.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"/>`;
   count(1, op);
   return `<g${opAttr(op)}>${s}</g>`;
 }
-/** a whole route, chunks sorted far to near (use when nothing else of the world passes between its chunks) */
+/** a whole route, chunks sorted far to near by the depth of each chunk's midpoint (use when nothing else of the world
+ *  passes between its chunks; else draw the chunks as parts of their own, keyed by anatDepth(piece.mid)) */
 export const anatTubes = (pieces: TubePiece[], role: Role | string = 'structure', state: State | string = 'normal', o: Opt = {}) =>
-  pieces.slice().sort((a, b) => a.depth - b.depth).map(p => anatTube(p, role, state, o)).join('');
+  pieces.slice().sort((a, b) => depth(a.mid) - depth(b.mid)).map(p => anatTube(p, role, state, o)).join('');
 /** a line (seam, tick, groove, rib) in a role; tone hi = stroke, mid/lo/faint = stroke at falling opacity */
 export function anatLine(d: string, role: Role | string = 'structure', tone: 'hi' | 'mid' | 'lo' | 'faint' = 'lo', o: { op?: number; w?: number; state?: State | string } = {}): string {
   if (!d) return '';
