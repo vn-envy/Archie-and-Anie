@@ -4,7 +4,9 @@ The founder set is the set of concepts that exit 1 of P2 is judged on (docs/stra
 D15). It covers resolver profile 2, the explain profile. It ran with no model calls.
 
 - **Set:** `scripts/fixtures/resolver/founder77.json`
-- **Gate:** `scripts/check-resolver.ts`, part of `npm run check:engine`
+- **Gate:** `scripts/check-resolver.ts`, part of `npm run check:engine`. The set has been frozen and scored, so
+  check-resolver requires that state on every run. A blank `reviewedBy`, a missing `baseline.json` or a missing
+  `heldout-final.json` fails; none of them switches the gate off.
 - **Baseline:** `baseline.json` in this folder
 
 ## The set
@@ -76,17 +78,10 @@ section 11, open question 10). The softer reading, held-out no worse than its fi
 - **What the tuner read.** From founder77.json, the tuning session read the dev and extra cases only. For this README
   it also listed the held-out ids with their example names, without their text or lists. It never resolved a held-out
   case and never ran `--reveal-heldout` before the score.
-- **What the earlier reports showed.** The tuner did read the WS-A build and review reports of 17 Oct 2026. These
-  name a few held-out cases and parts of their lists, as judgement calls for the owner's review:
-  - f03 Water from roots prohibits irrigation and well;
-  - f06 Calvin cycle accepts reaction, and does not prohibit feedback_loop or practice_loop;
-  - f09 Ocean accepts lake and tide;
-  - f24 Waiter and f27 Line cook accept generic only;
-  - f48 Angel investor accepts investment.
-
-  No profile-2 rule was written for any of these:
-  - The person rules (waiter, cook, investor) are the plan's own lists, and the plan names "Line cook" as their reason.
-  - Every other rule came from a dev case or from the repo's corpora, as listed under "Profile 2 as tuned".
+- **What the earlier reports showed.** The tuner did read the WS-A build and review reports of 17 Oct 2026. They name
+  a few held-out cases and parts of their lists, as judgement calls for the owner's review. They are item 9 of the
+  exposures below. No profile-2 rule was written for any of them: every rule is either the plan's own or came from a
+  dev case or the repo's corpora, as listed under "Profile 2 as tuned".
 - **Checks not run during tuning.** These run the water-cycle and vaccine fixtures under profile 2 (see below):
   - check-ir's water-cycle profile-2 checks;
   - the lesson checks in check-claude;
@@ -99,9 +94,13 @@ section 11, open question 10). The softer reading, held-out no worse than its fi
 
 ### Held-out exposures accepted and recorded
 
-The plan itself shows some held-out content to whoever tunes profile 2. The integrator accepted these exposures on 19
-Oct 2026 and told the founder in the chat that day; the founder has not confirmed them in a message of their own. They
-are recorded here so the held-out score can be read with them in mind:
+The plan itself shows held-out content to whoever tunes profile 2, and so did the earlier WS-A reports. Every such
+exposure is listed here, so that the held-out score is read with all of them in view.
+
+**Who accepted them.** The integrator accepted the exposures the plan creates on 19 Oct 2026, naming items 1 to 5, and
+told the founder in the chat that day. Items 6 to 9 are exposures of the same kind: the plan's own lists, and the
+reports the tuner read. The WS-A review of 19 Oct 2026 found them after the score, and they were added here in the
+builder's second pass. The founder has confirmed none of the nine in a message of their own.
 
 1. **Named prohibited picks.** The plan names prohibited picks on two held-out cases: f06 Calvin cycle → water_cycle
    and f09 Ocean → coral_reef (WS-A step 2).
@@ -114,6 +113,39 @@ are recorded here so the held-out score can be read with them in mind:
    tables draw the fixture's Ocean as coral_reef.
 5. **F's vaccine-lesson assertions** (check-claude, eval-lesson) overlap the vaccine example. Its held-out cases are
    f54, f57 and f60.
+6. **The plan's people lists** (PERSON2, the consumers, the workers and the groups) hold words of held-out cases:
+   - The plan names "Line cook" (f27) as the reason for the person stand-in, and cook is in its worker list.
+   - The plan's "Do not add `server`" matches f24's description, where the server writes the order.
+   - The lists also hold waiter (f24), guest (f30), doctor and physician (f33), patient (f33, f36), shopper (f45),
+     investor (f48, f51) and viewer (f66). GROUP2's chamber is in f18's description.
+7. **The plan's domain cues** hold words of held-out cases:
+   - civics: bill (f18, f21, f30), vote (f18), president and veto (f21);
+   - health: doctor and physician (f33), hospital and ward (f36), antigen (f54), pathogen (f54, f60), cell and
+     "antibod…" (f57), virus and "infect…" (f60);
+   - food service: waiter (f24), cook and dish (f27);
+   - media: video (f63, f69) and viewer (f66).
+8. **Weaker overlaps with the plan's tables.** water_cycle's WHOLE_PROCESS label cue "water" is in f03's label and in
+   the descriptions of f03, f09, f12 and f15. Of the REQUIRES words, quiz's "exam" is in f33's label, and carbon_sink's
+   "stor…" is in f15's description and f42's label. A REQUIRES word only keeps an icon possible; it never picks one.
+9. **The earlier WS-A reports** (17 Oct 2026), read by the tuner:
+   - f03 Water from roots prohibits irrigation and well;
+   - f06 Calvin cycle accepts reaction, and does not prohibit feedback_loop or practice_loop;
+   - f09 Ocean accepts lake and tide;
+   - f24 Waiter and f27 Line cook accept generic only;
+   - f48 Angel investor accepts investment.
+
+**Which held-out results these exposures moved.** The WS-A review compared profile 1 and profile 2 on the held-out
+third. Every held-out change comes from a rule of the plan's own:
+- f06 from WHOLE_PROCESS, and f09 from the coral_reef rule;
+- f27 and f48 from the person stand-in (f48 moved from external to the customer stand-in);
+- f57 and f60 from the concept_card actor fallback;
+- f66 from viewer as a consumer.
+
+The review also took out every rule the builder added beyond the plan, and no held-out result changed.
+
+**How items 6 to 8 were listed.** The review named most of them. The rest come from a scan run after the score, which
+matched the plan's profile-2 word lists against the held-out cases' labels, descriptions and domains. It printed only
+case ids, the field matched and the plan's words, and it changed no rule.
 
 ## Profile 2 as tuned (D15 step 2)
 
@@ -131,9 +163,11 @@ is removed. Rules from the plan (WS-A step 4):
 - **DOMAIN_CUES2 and DOMAIN_ALIASES2.**
   - The health cues are widened.
   - Civics maps to people; food service and media map to business.
-  - The cue and alias lists are exactly the plan's.
-- **WHOLE_PROCESS**, exactly the plan's table: label cues decide candidacy, and the whole catalogue name in the label
-  decides whether the pick may be exact.
+  - The cue and alias lists are the plan's lists, with plural and inflected forms, for example viral beside virus,
+    `immun\w*` for immune, `patients?`, `x-?rays?`, `upload(s|ed|ing)?` and `dish(es)?`.
+- **WHOLE_PROCESS**, the plan's table, with plural and inflected forms of its cues (for example `waters?` and
+  `rain(s|fall|water)?`): label cues decide candidacy, and the whole catalogue name in the label decides whether the
+  pick may be exact.
 - **The plan's nine REQUIRES rules.** Each is widened only by its catalogue's own use words:
   - carbon_sink by offset;
   - schema by data model, ERD and record type;
@@ -171,14 +205,27 @@ Rules that came from the dev cases, all general:
   reported, not gated. Most of the rise is the person stand-ins and the icons REQUIRES2 removed.
 
 **Known side effect.** It is not gated, and the gated sets all state their domains. On concepts that state no domain,
-the plan's media and health cues can infer a non-software domain for software text:
-- the words are stream, channel, subscriber and diagnostics;
-- 5 nodes of the saved projects and the import fixtures are affected under profile 2, for example "ConnectionWatchdog"
-  (re-establishes dropped channels) and "/streams endpoints";
-- 4 of them lose a software icon (sink, pipeline, stream, ingest) and fall back to generic. The fifth was generic
-  already.
+the plan's media and health cues can infer a non-software domain for software text. The words are stream, channel,
+subscriber and diagnostics. The effect reaches past single icons:
+- **Single icons.** Under profile 2, 5 nodes of the saved projects and the import fixtures are affected, for example
+  "ConnectionWatchdog" (re-establishes dropped channels) and "/streams endpoints". 4 of them lose a software icon
+  (sink, pipeline, stream, ingest) and fall back to generic. The fifth was generic already.
+- **A software icon can become a business icon, exact.** In a 3-concept IR with no domains ("Event stream", "Fan-out",
+  "Push channel"), resolver `'domain'` draws Push channel as campaign with status exact, and Event stream as start
+  (needs-review). The legacy path draws service, fanout and service.
+- **A whole software diagram can turn honest.** When the same IR's Fan-out says it "copies each event to every
+  subscriber", profile 2 infers business for all three concepts. No node is left with a software icon (Fan-out falls
+  back to step, generic), so subjectOf sets subject general on a software diagram. The WS-A review found this, and the
+  builder reproduced it at the second pass.
 
-Profile 1 and the importers are unaffected. A follow-up could drop the shared software words from the media cues.
+Profile 1, the importers and the legacy path are unaffected. All of this is dark while EXPLAIN is off: outside the
+checks, profile 2 runs only behind EXPLAIN, in resolver `'domain'` for an explain viewer importing Archie IR and in the
+lesson route. Before EXPLAIN goes past staff, the owner picks one of two follow-ups:
+- drop the words software shares (stream, channel, subscriber) from DOMAIN_CUES2's business cues; or
+- make subject general require a domain the IR itself states.
+
+Neither was made here. The first changes the plan's list after the held-out score; the second changes subjectOf, an
+interface of plan section 3.
 
 ## Held-out score (D15 step 3)
 
@@ -228,6 +275,12 @@ failing line only:
 
 **Nothing was tuned against it** (D15 step 4).
 
+**Beyond the gates** (reported, not gated; from the WS-A review):
+- f06 Calvin cycle is now drawn as feedback_loop (needs-review), not reaction, its accepted icon. moon, which f06
+  prohibits, is still on its shortlist.
+- 6 of the 25 held-out shortlists hold a prohibited icon.
+- The generic share on the 77 is 58.4%, against the P3 target of at most 20%.
+
 **The general rule proposed, not applied.** On its own, "water" does not make a water feature. Under profile 2, each
 water icon would need a word of its own catalogue sense besides "water":
 - well: well, borehole, pump, shaft, water supply;
@@ -236,5 +289,23 @@ water icon would need a word of its own catalogue sense besides "water":
 - the same pattern for dam, hydro_power, flood, waterfall, lake and river;
 - WHOLE_PROCESS's water_cycle cues would drop bare "water" and keep the cycle's own stages.
 
-The founder decides whether to adopt it. If it is adopted, it lands as a general rule that keeps the 66 traps at 0, and
-this first score stays here.
+**What the WS-A review found when it tried the rule.** It tried it in a scratch worktree of its own and committed
+nothing:
+- The minimal form (REQUIRES for well, aquifer and irrigation, and dropping bare "water" from water_cycle's cues) only
+  moves f03 to dam, which f03 also prohibits.
+- The full form (each of the nine water icons needs a word of its own) passes every gate: traps 0, dev 0/0, extras 0,
+  held-out 0/0, with check-ir and check-import green. But it draws f03 as fungus (needs-review). f03's list does not
+  prohibit fungus, but fungus does not mean "water drawn up from the soil". Passing the gate would not mean the
+  concept is drawn well.
+
+## Open for the founder
+
+Exit 1 can be declared neither met nor failed until the founder decides, in a message of their own:
+1. **f03 (D15 step 4).** One of:
+   - (a) adopt a general water rule, landed after the score, with this first score kept on record;
+   - (b) amend f03's lists in an "Amend the founder set" commit (after the score, so the first score stays on record);
+   - (c) accept 1 prohibited pick under a softer reading.
+2. **The strict reading**, which the integrator chose: confirm it or overturn it.
+3. **The held-out exposures** above, which the integrator accepted: confirm or overturn the acceptance.
+
+Until then, check-resolver fails on "exit 1 (strict)", and `check:engine`, an `&&` chain, stops there.

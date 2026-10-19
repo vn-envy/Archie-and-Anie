@@ -12,14 +12,15 @@ import {parseIr} from '../lib/ir/text.ts';
 /** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
  *  the shipped examples. Run: node --import tsx scripts/check-resolver.ts [--split dev|heldout|all]
  *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot [--replace-changed-inputs]]
- *  [--reveal-heldout] [--require-frozen] [--baseline <file>] [--score-heldout <file>] [--dev-only]. The gates are
- *  prohibited mappings = 0 on every trap split under both profiles; the default profile equal to the profile-1 snapshot
- *  over every concept corpus in the repo (D2); and, from the freeze commit on, exit 1 on the founder set (D8, D15).
+ *  [--reveal-heldout] [--baseline <file>] [--score-heldout <file>] [--dev-only]. The gates are prohibited mappings = 0
+ *  on every trap split under both profiles; the default profile equal to the profile-1 snapshot over every concept
+ *  corpus in the repo (D2); and exit 1 on the founder set (D8, D15), which has been frozen and scored, so the frozen
+ *  state is required on every run (the old --require-frozen flag is still accepted and now changes nothing).
  *  Statuses and agreement are reported, not gated. --dev-only is the tuner's run (D15 step 2): it resolves, prints and
  *  gates the dev cases and the extras only, and never resolves the held-out third under profile 2. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
-const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),requireFrozen=flag('--require-frozen'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),devOnly=flag('--dev-only');
+const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),devOnly=flag('--dev-only');
 const read=(f:string)=>readFileSync(f,'utf8');
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
 const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
@@ -244,8 +245,10 @@ const p2main=scored[2].filter(x=>x.c.split!=='extra');
 console.log(`Generic share on the ${devOnly?`${p2main.length} dev cases`:'77'} under profile 2 (the P3 target is at most 20%): ${(100*p2main.filter(x=>x.r.status==='generic').length/p2main.length).toFixed(1)}%.`);
 if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)
  console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}`);
-// The freeze commit (D15 step 1) sets reviewedBy and commits BASELINE, written by --baseline. From then on the gates
-// are on, keyed on the committed baseline, and blanking reviewedBy fails rather than switching them off. Exit 1 is the
+// The freeze commit (D15 step 1) set reviewedBy and committed BASELINE, written by --baseline, and the score commit
+// (D15 step 3) committed FINAL. Both have landed, so the gates are always on: a missing reviewer, baseline or held-out
+// record fails, and no edit to those files can switch the gates off (blanking reviewedBy and deleting BASELINE used to
+// fall back to PENDING). Exit 1 is the
 // strict reading (docs/evaluations/founder-set-2026-11/README.md): under profile 2,
 //  - all 77, the held-out third included: 0 prohibited and 0 wrong-exact. Tuning happens on dev only (D15 step 2), with
 //    --dev-only, which leaves the held-out third out entirely;
@@ -263,17 +266,15 @@ if(baselineFile){
  assert(!existsSync(baselineFile),`${baselineFile} exists: the baseline is recorded once, with the freeze, before any tuning`);
  mkdirSync(baselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(baselineFile,JSON.stringify({$comment:'Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning. casesSha256 is the SHA-256 of the canonical JSON of founder77.json\'s cases at the freeze; check-resolver requires it to match.',reviewedBy:founder.reviewedBy,casesSha256,thresholds:THRESHOLDS,...report},null,1)+'\n');console.log(`Wrote ${baselineFile}.`);
 }
-const reviewed=founder.reviewedBy.trim()!=='',frozen=existsSync(BASELINE);
-if(reviewed||frozen)assert(reviewed&&frozen,frozen?`${BASELINE} is committed, so founder77.json must name its reviewer (reviewedBy)`:`founder77.json names a reviewer, so the freeze commit must also hold ${BASELINE} (write it with --baseline ${BASELINE})`);
-if(frozen)assert.equal(casesSha256,(JSON.parse(read(BASELINE)) as {casesSha256?:string}).casesSha256,`founder77.json's cases are the ones frozen in ${BASELINE} (casesSha256)`);
-if(requireFrozen)assert(frozen,`the founder set is frozen: founder77.json names its reviewer and ${BASELINE} is committed (D15)`);
+assert(founder.reviewedBy.trim()!=='','the founder set is frozen (D15 step 1), so founder77.json names its reviewer (reviewedBy)');
+assert(existsSync(BASELINE),`the founder set is frozen (D15 step 1), so ${BASELINE} is committed`);
+assert.equal(casesSha256,(JSON.parse(read(BASELINE)) as {casesSha256?:string}).casesSha256,`founder77.json's cases are the ones frozen in ${BASELINE} (casesSha256)`);
 if(scoreFile){
- assert(frozen,'the held-out third is scored only after the freeze (D15 step 3)');
  assert(!existsSync(scoreFile),`${scoreFile} exists: the held-out third is scored once`);
  const record:HeldoutRecord={$comment:'The held-out third of the founder set, scored once under profile 2 (D15 step 3). check-resolver fails if a later run is worse.',profile:2,aggregate:heldout2};
  writeFileSync(scoreFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${scoreFile}: ${JSON.stringify(heldout2)}.`);
 }
-if(frozen){
+{
  // Failures name dev and extra cases; the held-out third is only ever counted, unless --reveal-heldout.
  const show=(x:Scored,why:string)=>console.error(`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
  const dev2=scored[2].filter(x=>x.c.split==='dev'),extras2=scored[2].filter(x=>x.c.split==='extra');
@@ -282,9 +283,11 @@ if(frozen){
  assert.equal(dev2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the dev cases under profile 2');
  assert.equal(dev2.filter(x=>x.wrongExact).length,0,'0 wrong-exact picks on the dev cases under profile 2');
  assert.equal(extras2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the extras under profile 2');
- let held='the held-out third is not scored yet (D15 step 3: --score-heldout '+FINAL+')';
- if(devOnly)held='a dev-only run: the held-out third was not resolved, shown or gated';
- else if(existsSync(FINAL)){
+ let held='a dev-only run: the held-out third was not resolved, shown or gated';
+ if(!devOnly){
+  // The held-out third was scored once, at 75d741e (D15 step 3), so its record must stay: deleting it would drop the
+  // no-worse-than-first-score floor.
+  assert(existsSync(FINAL),`the held-out third has been scored (D15 step 3), so ${FINAL} is committed`);
   const rec=(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate;
   assert(Number.isInteger(rec?.prohibited)&&Number.isInteger(rec?.wrongExact),`${FINAL} records the held-out aggregate`);
   assert(heldout2.prohibited<=rec.prohibited&&heldout2.wrongExact<=rec.wrongExact,`the held-out third is no worse than its recorded score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact; now ${heldout2.prohibited} and ${heldout2.wrongExact})`);
@@ -295,4 +298,4 @@ if(frozen){
   held+=`; 0 prohibited and 0 wrong-exact on the ${heldout2.cases} held-out cases`;
  }
  console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the ${dev2.length} dev cases and 0 prohibited on the ${extras2.length} extras under profile 2; ${held}.`);
-}else console.log(`PENDING: the founder set awaits the owner review (D15 step 0). Its structure is checked; exit 1 is gated from the freeze commit, which sets reviewedBy and commits ${BASELINE}. --require-frozen fails until then.`);
+}
