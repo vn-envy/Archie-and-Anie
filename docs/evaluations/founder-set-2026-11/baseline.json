@@ -1,0 +1,122 @@
+{
+ "$comment": "Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning. casesSha256 is the SHA-256 of the canonical JSON of founder77.json's cases at the freeze; check-resolver requires it to match.",
+ "reviewedBy": "Neekhil (founder), chat, 19 Oct 2026, approved as is",
+ "casesSha256": "51e273104dc1b7f09a742ec2b654ab895b6c07663b7541cfcc22401265d111c4",
+ "thresholds": {
+  "exact": 14,
+  "review": 12,
+  "margin": 0.18
+ },
+ "profile1": {
+  "traps": {
+   "dev": {
+    "cases": 44,
+    "exact": 27,
+    "review": 2,
+    "generic": 15,
+    "prohibited": 0,
+    "wrongExact": 0,
+    "prohibitedInShortlist": 2,
+    "acceptable": 44
+   },
+   "heldout": {
+    "cases": 22,
+    "exact": 17,
+    "review": 0,
+    "generic": 5,
+    "prohibited": 0,
+    "wrongExact": 2,
+    "prohibitedInShortlist": 1,
+    "acceptable": 20
+   }
+  },
+  "founder": {
+   "dev": {
+    "cases": 52,
+    "exact": 24,
+    "review": 5,
+    "generic": 23,
+    "prohibited": 13,
+    "wrongExact": 11,
+    "prohibitedInShortlist": 22,
+    "acceptable": 38
+   },
+   "heldout": {
+    "cases": 25,
+    "exact": 8,
+    "review": 3,
+    "generic": 14,
+    "prohibited": 6,
+    "wrongExact": 2,
+    "prohibitedInShortlist": 6,
+    "acceptable": 20
+   },
+   "extra": {
+    "cases": 3,
+    "exact": 3,
+    "review": 0,
+    "generic": 0,
+    "prohibited": 3,
+    "wrongExact": 3,
+    "prohibitedInShortlist": 3,
+    "acceptable": 0
+   }
+  }
+ },
+ "profile2": {
+  "traps": {
+   "dev": {
+    "cases": 44,
+    "exact": 27,
+    "review": 2,
+    "generic": 15,
+    "prohibited": 0,
+    "wrongExact": 0,
+    "prohibitedInShortlist": 2,
+    "acceptable": 44
+   },
+   "heldout": {
+    "cases": 22,
+    "exact": 17,
+    "review": 0,
+    "generic": 5,
+    "prohibited": 0,
+    "wrongExact": 2,
+    "prohibitedInShortlist": 1,
+    "acceptable": 20
+   }
+  },
+  "founder": {
+   "dev": {
+    "cases": 52,
+    "exact": 24,
+    "review": 5,
+    "generic": 23,
+    "prohibited": 13,
+    "wrongExact": 11,
+    "prohibitedInShortlist": 22,
+    "acceptable": 38
+   },
+   "heldout": {
+    "cases": 25,
+    "exact": 8,
+    "review": 3,
+    "generic": 14,
+    "prohibited": 6,
+    "wrongExact": 2,
+    "prohibitedInShortlist": 6,
+    "acceptable": 20
+   },
+   "extra": {
+    "cases": 3,
+    "exact": 3,
+    "review": 0,
+    "generic": 0,
+    "prohibited": 3,
+    "wrongExact": 3,
+    "prohibitedInShortlist": 3,
+    "acceptable": 0
+   }
+  }
+ }
+}

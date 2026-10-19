@@ -1,0 +1,14 @@
+{
+ "$comment": "The held-out third of the founder set, scored once under profile 2 (D15 step 3). check-resolver fails if a later run is worse.",
+ "profile": 2,
+ "aggregate": {
+  "cases": 25,
+  "exact": 7,
+  "review": 3,
+  "generic": 15,
+  "prohibited": 1,
+  "wrongExact": 0,
+  "prohibitedInShortlist": 6,
+  "acceptable": 22
+ }
+}

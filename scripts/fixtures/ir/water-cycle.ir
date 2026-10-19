@@ -1,0 +1,14 @@
+title The water cycle
+concept ocean "Ocean" role=resource domain=earth
+concept evap "Evaporation" role=action domain=earth
+concept cloud "Clouds" role=object domain=earth
+concept rain "Precipitation" role=action domain=earth
+concept river "Rivers and runoff" role=action domain=earth
+concept ground "Groundwater" role=resource domain=earth
+rel ocean -> evap transfer "heat lifts vapour"
+rel evap -> cloud transfer "vapour condenses"
+rel cloud -> rain transfer "droplets fall"
+rel rain -> river transfer "runs off"
+rel rain -> ground transfer "soaks in"
+rel river -> ocean transfer "flows back"
+rel ground -> ocean transfer "seeps back"
