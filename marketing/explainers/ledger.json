@@ -78,6 +78,105 @@
     "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
     "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
    ]
+  },
+  {
+   "date": "2026-10-18",
+   "slug": "mars-transfer",
+   "topic": "How spacecraft reach Mars",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 280.27,
+    "short": 129.47
+   },
+   "files": {
+    "long": "mars-transfer-youtube-16x9.mp4",
+    "short": "mars-transfer-vertical-9x16.mp4",
+    "long-srt": "mars-transfer-youtube-16x9.srt",
+    "long-vtt": "mars-transfer-youtube-16x9.vtt",
+    "short-srt": "mars-transfer-vertical-9x16.srt",
+    "short-vtt": "mars-transfer-vertical-9x16.vtt",
+    "long-sheet": "mars-transfer-youtube-16x9-sheet.jpg",
+    "short-sheet": "mars-transfer-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Basics of Space Flight, Chapter 4: Trajectories <https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/>",
+    "NASA Goddard (D. P. Stern), From Stargazers to Starships: Flight to Mars, the Return Trip <https://pwg.gsfc.nasa.gov/stargaze/Smars3.htm>",
+    "NASA NSSDCA, Mars Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html>",
+    "NASA NSSDCA, Earth Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html>",
+    "ESA, Mars moon lander set to launch on 19 October (trend) <https://www.esa.int/Science_Exploration/Space_Science/Mars_moon_lander_set_to_launch_on_19_October>",
+    "NASA Science, NASA to Help Unlock Mysteries of Mars' Moons in Upcoming Mission (trend) <https://science.nasa.gov/directorates/smd/planetary-science-division/nasa-to-help-unlock-mysteries-of-mars-moons-in-upcoming-mission/>"
+   ]
+  },
+  {
+   "date": "2026-10-19",
+   "slug": "orionid-meteors",
+   "topic": "How shooting stars glow",
+   "palettes": {
+    "16x9": "anie-dark",
+    "9x16": "archie-dark"
+   },
+   "durations": {
+    "long": 299.93,
+    "short": 133.27
+   },
+   "files": {
+    "long": "orionid-meteors-youtube-16x9.mp4",
+    "short": "orionid-meteors-vertical-9x16.mp4",
+    "long-srt": "orionid-meteors-youtube-16x9.srt",
+    "long-vtt": "orionid-meteors-youtube-16x9.vtt",
+    "short-srt": "orionid-meteors-vertical-9x16.srt",
+    "short-vtt": "orionid-meteors-vertical-9x16.vtt",
+    "long-sheet": "orionid-meteors-youtube-16x9-sheet.jpg",
+    "short-sheet": "orionid-meteors-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Orionids <https://science.nasa.gov/solar-system/meteors-meteorites/orionids/>",
+    "American Meteor Society, Meteor FAQs <https://www.amsmeteors.org/faq/>",
+    "American Meteor Society, Fireball FAQs <https://www.amsmeteors.org/fireballs/faqf/>",
+    "NASA Science, Meteors and Meteorites: Facts <https://science.nasa.gov/solar-system/meteors-meteorites/facts/>",
+    "NASA JPL Small-Body Database, 1P/Halley (orbit used for the drawing) <https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=1P>",
+    "Space (the space news site), How to see the Orionid meteor shower 2026 peak this week (trend) <https://www.space.com/stargazing/meteor-showers/how-to-see-the-orionid-meteor-shower-2026-peak-this-week-and-when-to-look>"
+   ]
+  },
+  {
+   "date": "2026-10-20",
+   "slug": "telescope-focus",
+   "topic": "How a space telescope focuses",
+   "palettes": {
+    "16x9": "archie-light",
+    "9x16": "mono-light"
+   },
+   "durations": {
+    "long": 303,
+    "short": 138.67
+   },
+   "files": {
+    "long": "telescope-focus-youtube-16x9.mp4",
+    "short": "telescope-focus-vertical-9x16.mp4",
+    "long-srt": "telescope-focus-youtube-16x9.srt",
+    "long-vtt": "telescope-focus-youtube-16x9.vtt",
+    "short-srt": "telescope-focus-vertical-9x16.srt",
+    "short-vtt": "telescope-focus-vertical-9x16.vtt",
+    "long-sheet": "telescope-focus-youtube-16x9-sheet.jpg",
+    "short-sheet": "telescope-focus-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, NASA Roman Team Checks Out Main Instrument, Sharpens Telescope's Focus (14 Oct 2026) <https://science.nasa.gov/blogs/roman/2026/10/14/nasa-roman-team-checks-out-main-instrument-sharpens-telescopes-focus/>",
+    "NASA Science, Roman Space Telescope: The Telescope <https://science.nasa.gov/mission/roman-space-telescope/telescope/>",
+    "NASA Science, Hubble: Optics (the two-mirror Cassegrain design) <https://science.nasa.gov/mission/hubble/observatory/design/optics/>",
+    "NASA Goddard Scientific Visualization Studio, Roman launch narrative: spacecraft overview (light path) <https://svs.gsfc.nasa.gov/vis/a010000/a015000/a015090/Launch_Flash_Talk_Spacecraft_Overview_Narrative.pdf>",
+    "Wikipedia, Cassegrain reflector (pointer: the two-mirror layout) <https://en.wikipedia.org/wiki/Cassegrain_reflector>",
+    "ScienceDaily, the focus result (17 Oct 2026; trend) <https://www.sciencedaily.com/releases/2026/10/261016070630.htm>"
+   ]
   }
  ]
 }

@@ -1,0 +1,65 @@
+{
+ "slug": "telescope-focus",
+ "topic": "How a space telescope focuses",
+ "kind": "daily",
+ "trend": {
+  "what": "NASA reported on 14 October 2026 that its newest space telescope, launched on 30 August, had been brought into focus: engineers moved its secondary mirror by about one-sixteenth of the width of a human hair, and its main instrument's optics measured an error of 63 nm RMS against a 90 nm requirement, with the instrument's performance nearly 30 % better than predicted. ScienceDaily and other outlets carried the story through 17 October. The video explains how a two-mirror telescope focuses and names no mission, agency or company on screen.",
+  "where": [
+   "news: NASA Science blog, 'NASA Roman Team Checks Out Main Instrument, Sharpens Telescope's Focus' (14 Oct 2026)",
+   "news: ScienceDaily (17 Oct 2026), Eastern Herald (14 Oct 2026) and Daily Galaxy (Oct 2026) carried the result",
+   "social: the platforms' own trend lists (X, TikTok, YouTube, Reddit, Google Trends) were not reachable by search, so the trend rests on the news coverage above"
+  ],
+  "seen": "14-17 October 2026, searched 19 October 2026; all coverage cited is within the 7 days before the post date, 20 October 2026"
+ },
+ "sources": [
+  {
+   "title": "NASA Science, NASA Roman Team Checks Out Main Instrument, Sharpens Telescope's Focus (14 Oct 2026)",
+   "url": "https://science.nasa.gov/blogs/roman/2026/10/14/nasa-roman-team-checks-out-main-instrument-sharpens-telescopes-focus/"
+  },
+  {
+   "title": "NASA Science, Roman Space Telescope: The Telescope",
+   "url": "https://science.nasa.gov/mission/roman-space-telescope/telescope/"
+  },
+  {
+   "title": "NASA Science, Hubble: Optics (the two-mirror Cassegrain design)",
+   "url": "https://science.nasa.gov/mission/hubble/observatory/design/optics/"
+  },
+  {
+   "title": "NASA Goddard Scientific Visualization Studio, Roman launch narrative: spacecraft overview (light path)",
+   "url": "https://svs.gsfc.nasa.gov/vis/a010000/a015000/a015090/Launch_Flash_Talk_Spacecraft_Overview_Narrative.pdf"
+  },
+  {
+   "title": "Wikipedia, Cassegrain reflector (pointer: the two-mirror layout)",
+   "url": "https://en.wikipedia.org/wiki/Cassegrain_reflector"
+  },
+  {
+   "title": "ScienceDaily, the focus result (17 Oct 2026; trend)",
+   "url": "https://www.sciencedaily.com/releases/2026/10/261016070630.htm"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a space telescope focuses: a mirror moved 1/16 of a hair",
+  "shortsTitle": "How a space telescope focuses",
+  "hook": "To bring a new space telescope into focus, engineers moved one mirror by about one-sixteenth of the width of a human hair.",
+  "lines": [
+   "A big curved mirror gathers starlight; a small one sends it back through a hole to the camera, and moving it moves the focus.",
+   "The result: an image-quality error of 63 nanometres, against a goal of about 90."
+  ],
+  "hashtags": [
+   "#telescope",
+   "#space",
+   "#howitworks",
+   "#optics"
+  ],
+  "tags": [
+   "how a space telescope focuses",
+   "space telescope mirrors",
+   "telescope focus",
+   "optics explained",
+   "how it works",
+   "space explained",
+   "isometric animation"
+  ],
+  "sourcesLine": "NASA Science, the telescope's focus update (14 October 2026) and its telescope page; a NASA page on two-mirror telescope optics."
+ }
+}
