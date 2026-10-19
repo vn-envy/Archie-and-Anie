@@ -130,6 +130,24 @@ const newer = Object.keys(QA_SINCE).find(k => QA_SINCE[k] === QA_VERSION), HR = 
 HR.check('overlap', false, 'a v1 check'); if (newer) HR.check(newer, false, `a v${QA_VERSION} check`); HR.check('contrast', true); HR.holdTo(QA_VERSION - 1, 'test');
 ok(HR.failures.length === 1 && HR.failures[0].id === 'overlap' && HR.held.length === (newer ? 1 : 0), `QA versions: a topic held to QA v${QA_VERSION - 1} keeps a v${QA_VERSION} check (${newer || 'none'}) as HELD and still fails a v1 one`);
 
+// the vendored Anatomy modules (kit/vendor/anatomy, MIT): their camera at azimuth 45°, elevation atan(1/√2) and
+// scale k × cos30/(sin45·√1.6) reproduces isogen's P(u, v, w) = ((u − v) cos30, (u + v)/2 − w) (kit/src/anatomy.ts
+// builds that Projection from a Cam), and a lathe and a tube still draw
+{
+  const AN = await import('../kit/vendor/anatomy/iso-kit.mjs'), LA = await import('../kit/vendor/anatomy/lathe.mjs'), TU = await import('../kit/vendor/anatomy/tube.mjs');
+  const C30 = Math.cos(Math.PI / 6), k = 137, P = { origin: [0, 0], scale: k * C30 / (Math.SQRT1_2 * Math.sqrt(1.6)), azimuth: 45, elevation: Math.atan(1 / Math.SQRT2) * 180 / Math.PI };
+  let worst = 0, depthOk = true;
+  for (const q of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [3, -2, 1.5], [-4, 7, -2], [10, 10, 10]]) {
+    const a = AN.iso(q, P), b = [(q[0] - q[1]) * C30 * k, ((q[0] + q[1]) / 2 - q[2]) * k];
+    worst = Math.max(worst, Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+    const sum = q[0] + q[1] + q[2]; if (sum && Math.abs(AN.depthOf(q, P) / sum - 1 / Math.sqrt(3)) > 1e-9) depthOk = false;
+  }
+  ok(worst < 1e-6 && depthOk, `anatomy: the vendored camera reproduces isogen's projection (worst ${worst.toExponential(1)} px at ${k} px/unit) and its depth is (u+v+w)/√3`);
+  const F = LA.frameAlong([0, 0, 1], [1, 0, 0]), body = LA.solidOf([[0, .9], [.3, .9], [.3, .7], [2, .7], [2.3, .5, 1], [2.6, .2, 1], [3, .1]], F, P);
+  const route = LA.fillet([[0, 0, 1.6], [0, 0, 2.6], [3, -1, 2.6]], .4, 7, { P, tube: .14 }), pieces = TU.tubePieces(route, .14, P, { spacing: .06, maxLength: 1.2, gaps: [[1.2, 1.4]] });
+  ok(body.fill.length > 50 && body.outline.length > 50 && body.shades.some(d => d) && body.seamless === true && pieces.length >= 3 && pieces.every(p => p.body && p.edges) && pieces.some(p => p.wide), `anatomy: a smooth lathe body shades (${body.shades.filter(Boolean).length} side tones, seamless) and a filleted tube splits into ${pieces.length} chunks with a gap`);
+}
+
 const secs = (Date.now() - t0) / 1000;
 log(`\nselftest: ${fails.length ? fails.length + ' FAILED' : 'all passed'} in ${secs.toFixed(0)} s`);
 fails.forEach(f => log('  - ' + f));

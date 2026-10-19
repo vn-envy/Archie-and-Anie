@@ -247,6 +247,44 @@ the checks, the clip store), `tools/sarvam-mock.mjs` (the local mock), `tools/fo
 shaping), `tools/subs.mjs` (SRT/VTT), and `make.mjs --lang hi [--dry]`. DAILY.md section 11 is the procedure (voice is
 off by default: a narrated cut only after the founder signs its text off).
 
+## Round parts and pipes: the Anatomy lathe and tube, vendored (19 Oct 2026)
+
+`kit/vendor/anatomy/` holds three files copied unmodified from the Anatomy skill (MIT; `NOTICE.md` and `LICENSE`
+beside them): `lathe.mjs` (turned parts along any axis, smoothly shaded from a monotone profile curve, with ribs, bolt
+circles and seams that fade or end on an edge), `tube.mjs` (pipes and cables as depth-sortable chunks with gaps under
+collars and rings for a braid) and the `iso-kit.mjs` core they import. `kit/src/anatomy.ts` plugs them in: their
+camera at azimuth 45°, elevation atan(1/√2) and scale k × 0.968246 reproduces isogen's projection to 1e-13 px (the
+selftest proves it every run), so `K.anatProj(cam)` makes them draw straight into a frame, and `K.anatSolid`,
+`K.anatTubes`, `K.anatLine`, `K.anatFaded` and `K.anatDots` colour their paths from the palette ramp of a role and
+state (top in `face`, four side tones from `shade` to `mid`, outlines in `stroke` at the house width; `lit` lights the
+top as it lights a box face). Each solid and tube chunk counts toward the `parts` floor.
+
+Use them for anything round or routed: an engine, a tank with a domed top, a valve, a flange, a pipe between two
+ports, a cable in a lane with clamps. The recipe (a probe that rendered in both palettes, 19 Oct 2026):
+
+```ts
+const L = K.LATHE, T = K.TUBE, P = K.anatProj(c);                       // c: this frame's Cam
+const F = K.anatFrame([-3.6, 0, .95], [1, 0, 0]);                       // a lathe frame: origin, axis (world units)
+const motor = L.solidOf([[0, .95], [.3, .95], [.3, .72], [2.3, .72], [2.3, .55], [2.55, .5, 1], [2.8, .36, 1], [3.05, .16], [3.9, .13]], F, P);
+s += K.anatSolid(motor, 'structure', lit ? 'lit' : 'normal');           // profile [s, r, smooth?]: steps make creases, smooth knots a dome
+s += K.anatFaded(L.ribsOf(F, .5, 2.15, .72, 14, P, { fade: [.1, .55], seams: true }) as any, 'structure', 'lo');   // ribs that fade toward the limb, ending on two seam arcs
+s += K.anatDots(L.dotsOf(F, .12, .82, 8, P, { fade: [.04, .42] }), 'structure', { r: 2.2 });                        // a bolt circle on the flange
+s += K.anatSolid(L.disc(0, .25, .3, K.anatFrame([-2, 0, 1.67], [0, 0, 1]), P), 'structure');                        // a boss (a short disc along the outward normal)
+const route = L.fillet([[-2, 0, 1.92], [-2, 0, 3.2], [2.4, -1, 3.2], [2.4, -1, 2.62]], .45, 7, { P, tube: .14 });    // legs between real ports, then bends
+const at = L.pathLength(route) * .52;                                                                                // a band clamp half way: gap the pipe under it
+s += K.anatTubes(T.tubePieces(route, .14, P, { spacing: .06, maxLength: 1.2, gaps: [[at - .12, at + .12]] }), 'power');
+s += K.anatSolid(L.disc(-.12, .12, .2, K.anatFrame(L.pointAlong(route, at), L.tangentAlong(route, at)), P), 'structure');
+s += K.anatSolid(L.disc(0, .1, .3, K.anatFrame(route[0], L.tangentAlong(route, 0)), P), 'power');                   // a flange on each end
+```
+
+Three things the skill's scale hides: our worlds are in metres, theirs in hundreds of units, so pass `spacing`
+(about 0.05 world units) and `maxLength` (about 1) to `tubePieces` or a pipe comes out faceted; the lathe's facet count
+and smoothing are already screen-based (`stepsFor(r, 32, 160, k)`). Sort these parts with everything else: a lathe
+body by `K.depth` of its centre, a tube chunk by `K.depth(piece.centre)`, and draw a route as separate chunks when
+something of the world passes between them (`anatTubes` sorts a whole route far to near as one object). And a pipe is
+never drawn through anything: it leaves a port along the port's normal, keeps about 1.5 radii clear of everything but
+its own connection, and ends on a flange or a terminal, the rules of `references/craft.md` section 8 in the skill.
+
 ## What the Anatomy skill taught the kit (19 Oct 2026)
 
 Anatomy (a Claude Code skill by Ryan, @wheresryan22, 9 Oct 2026, MIT; skills.wheresryan.sh/anatomy) draws a live

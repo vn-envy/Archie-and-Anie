@@ -17,3 +17,4 @@ export * from './bubble';
 export * from './cards';
 export * from './timeline';
 export * from './runtime';
+export * from './anatomy';

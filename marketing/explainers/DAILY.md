@@ -163,6 +163,10 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
 - **Truth first**: the real numbers and the behaviour live in one pure model at the top of `world.ts` (or
   `topics/<slug>/model.ts`), and the motion, every label and every readout read from it, so none of them can disagree
   with the caption or with `script.md`.
+- **Round parts and pipes** come from the vendored Anatomy lathe and tube (`K.LATHE`, `K.TUBE`, `K.anatSolid`, `K.anatTubes`;
+  `kit/README.md`, "Round parts and pipes"): an engine, a tank, a valve, a flange, a pipe between two ports, a cable
+  in a lane with clamps. Smooth tone bands, ribs and bolt circles that fade, pipes that bend and gap under their
+  clamps. Pass `spacing` about 0.05 and `maxLength` about 1 (metres) to `tubePieces`.
 - Build the hero from kit primitives (and isogen shapes), at real proportions, in metres. Reuse the examples'
   patterns: the stage tile with section faces, cutaways, the magnifier bubble, dives between levels, the stream
   tube, current, beams, field loops, the true-shape section, a meter for a quantity that changes. New shapes: compose
