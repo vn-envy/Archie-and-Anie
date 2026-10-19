@@ -4,8 +4,8 @@ Why now: on 9 October 2026 a Google Cloud AI Research team posted **Harness²** 
 code: a method by which an AI agent's harness, the prompts, tools, memory, rules and orchestration around a frozen
 model, improves itself, task after task, with no answer key [H1]. The code repository (created 6 October) appeared on
 GitHub Trending on 16 October and topped Trendshift's daily star-gain list on 19 October with about 10,000 stars [T1]; the paper reached
-Hugging Face Daily Papers on 14 October [T2] and was written up by i-SCOOP, Startup Fortune, Wavect and others on 16-19
-October. **Founder-directed brand topic:** the founder asked for this explainer by name on 19 October 2026. The video
+Hugging Face Daily Papers on 14 October [T2], DAIR.AI's paper page (14 October), X post (15 October) and newsletter
+(18 October), and was written up by i-SCOOP, Startup Fortune, Wavect and others on 16-19 October. **Founder-directed brand topic:** the founder asked for this explainer by name on 19 October 2026. The video
 names only the paper, Harness², on screen (a chapter title and three captions); no company, product, model or person
 is named or shown. The post carries the not-affiliated disclaimer. The video tells how agent harnesses evolved from
 2022 to 2026 and how Harness² works, in the paper's own terms.
@@ -100,7 +100,7 @@ captions (the same claims, in the same or fewer words). X trim: `matters` droppe
 - Eight components: system prompt, guardrails, memory, skills, tool guidance, scripts, subagents, plugin [H1 §2.1].
 - 2022, 2023, "late 2024", 2026: the dates in the timeline above.
 - Left off screen: +4.5 (JobBench) and +11.8 pp (LAB), the k = 5 recursion gains (up to +3.9 / +4.2 / +6.7), the
-  model and harness names (GLM-5, Gemini 3.5 Flash, OpenCode, Codex, Claude Opus 4.8 as editor), the 9.8k stars.
+  model and harness names (GLM-5, Gemini 3.5 Flash, OpenCode, Codex, Claude Opus 4.8 as editor), the 10k stars.
 
 ## Misconceptions it corrects
 

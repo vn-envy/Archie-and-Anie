@@ -3,11 +3,11 @@
  "topic": "How an AI agent harness improves itself",
  "kind": "daily",
  "trend": {
-  "what": "On 9 October 2026 a Google Cloud AI Research team posted Harness², a paper and open-source code release in which an AI agent's harness (the prompts, tools, memory, rules and orchestration around a frozen model) improves itself: for each task it proposes two edited harnesses, probes them on the same task with no answer key, composes the next harness from the behavioural contrast, and files the lesson for later tasks. The code repository was created on 6 October, appeared on GitHub Trending on 16 October and topped Trendshift's daily star-gain list on 19 October with about 10,000 stars; it reached Hugging Face Daily Papers on 14 October (119 upvotes), was recommended on DAIR.AI's paper page and on X on 14-17 October, and was covered by i-SCOOP, Startup Fortune, Wavect and the Menon Lab on 16-19 October. The founder asked for this topic by name (a brand topic); the video names only the paper, Harness², on screen, and no company, product or model, and the post says the studio is not affiliated with Google.",
+  "what": "On 9 October 2026 a Google Cloud AI Research team posted Harness², a paper and open-source code release in which an AI agent's harness (the prompts, tools, memory, rules and orchestration around a frozen model) improves itself: for each task it proposes two edited harnesses, probes them on the same task with no answer key, composes the next harness from the behavioural contrast, and files the lesson for later tasks. The code repository was created on 6 October, appeared on GitHub Trending on 16 October and topped Trendshift's daily star-gain list on 19 October with about 10,000 stars; it reached Hugging Face Daily Papers on 14 October (119 upvotes), was recommended by DAIR.AI on its paper page (14 October), on X (15 October) and in its newsletter (18 October), and by others on X on 17 October, and was covered by i-SCOOP, Startup Fortune, Wavect and the Menon Lab on 16-19 October. The founder asked for this topic by name (a brand topic); the video names only the paper, Harness², on screen, and no company, product or model, and the post says the studio is not affiliated with Google.",
   "where": [
-   "news: the Harness² paper on arXiv (9 Oct 2026) and the google-research/harness2 code repository (created 6 Oct, last push 14 Oct); Hugging Face Daily Papers (14 Oct, 119 upvotes); DAIR.AI Academy paper page (14 Oct)",
-   "news: i-SCOOP (18 Oct), Startup Fortune (18 Oct), Wavect (16 Oct), the Menon Lab (19 Oct) and Data Studios wrote it up; Hacker News had five submissions 15-19 Oct (the top one 27 points)",
-   "social: X posts by DAIR.AI (15 Oct, 286 likes), Alvaro Cintas (17 Oct, 1,491 likes), Hugging Face Papers (17 Oct); Trendshift ranked the repository #1 on its daily list on 19 Oct (3.7k stars gained by mid-day)",
+   "news: the Harness² paper on arXiv (9 Oct 2026) and the google-research/harness2 code repository (created 6 Oct, last push 14 Oct); Hugging Face Daily Papers (14 Oct, 119 upvotes); DAIR.AI Academy paper page (14 Oct) and its Top AI Papers of the Week newsletter (18 Oct)",
+   "news: i-SCOOP (18 Oct), Startup Fortune (18 Oct), Wavect (16 Oct), the Menon Lab (19 Oct) and Data Studios wrote it up; Hacker News had five submissions 15-19 Oct (the top one 29 points by the afternoon of 19 Oct)",
+   "social: X posts by DAIR.AI (15 Oct, 286 likes), Alvaro Cintas (17 Oct, 1,491 likes), Hugging Face Papers (17 Oct); Trendshift ranked the repository #1 on its daily list on 19 Oct (3.7k stars gained by mid-afternoon UTC)",
    "founder: asked for this explainer on 19 Oct 2026, tied to the release"
   ],
   "seen": "9-19 October 2026, searched 19 October 2026; the release and all coverage cited fall within the 7 days before the post date, 21 October 2026, except the paper itself (9 Oct) and the repository's creation (6 Oct)"
@@ -42,7 +42,7 @@
    "url": "https://arxiv.org/abs/2405.15793"
   },
   {
-   "title": "Lilian Weng, Harness Engineering for Self-Improvement (4 Jul 2026): the Agent = Model + Harness view the paper cites",
+   "title": "Lilian Weng, Harness Engineering for Self-Improvement (4 Jul 2026): the harness as the system around a base model (the post the paper cites for its Agent = Model + Harness view)",
    "url": "https://lilianweng.github.io/posts/2026-07-04-harness/"
   },
   {
