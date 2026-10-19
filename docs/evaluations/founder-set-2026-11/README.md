@@ -1,0 +1,109 @@
+# Founder set (exit 1 of P2)
+
+The founder set is the set of concepts that exit 1 of P2 is judged on (docs/strategy/p2-explain-foundation-plan.md, D8 and
+D15). It covers resolver profile 2, the explain profile. It ran with no model calls.
+
+- **Set:** `scripts/fixtures/resolver/founder77.json`
+- **Gate:** `scripts/check-resolver.ts`, part of `npm run check:engine`
+- **Baseline:** `baseline.json` in this folder
+
+## The set
+
+- **77 founder cases (f01-f77).** These are list A of the planning session, in file order, across 10 examples: photosynthesis,
+  water cycle, bill to law, restaurant, hospital, farm to shelf, fundraising, vaccine, YouTube and manufacturing. Label,
+  description, role and the example's domain are copied verbatim.
+- **3 extras (x01-x03).** These are the list-B prohibited picks, with split `extra`. They are gated at 0 prohibited and
+  are not counted in the 77.
+- **Accept and prohibit lists.**
+  - `accept` holds the icons that are right to draw with status `exact`; `generic` means a generic result is
+    acceptable.
+  - `prohibit` holds the picks that change the meaning. Drawing one is a failure at any status.
+  - On every concept whose domain is not software or ai, `prohibit` also holds the 121 software-family icons.
+  - The WS-A builder wrote the lists on 17 Oct 2026 for all 80 cases. It worked from the concept text and the
+    385-entry catalogue only, before any resolver output for these concepts was looked at.
+- **Split.** A case is held out when its 1-based index among the 77 is divisible by 3. The 25 held-out cases are f03,
+  f06, f09, f12, f15, f18, f21, f24, f27, f30, f33, f36, f39, f42, f45, f48, f51, f54, f57, f60, f63, f66, f69, f72 and
+  f75. The other 52 are dev.
+
+## Review and freeze
+
+- **Reviewer:** `reviewedBy` = "Neekhil (founder), chat, 19 Oct 2026, approved as is".
+  - The founder was sent the review sheet (`founder77.html`, written by `scripts/resolver-sheet.ts`). Item 1 of the
+    message asked for changes by case number, or "approved as is".
+  - On 19 Oct 2026 the founder replied "1 and 2 approved". Item 2 was the spike-shape sheet.
+  - No list was changed. The freeze commit changes only `reviewedBy` in founder77.json.
+- **The freeze commit** is "Freeze the founder set before tuning" (D15 step 1). It holds:
+  - the reviewer;
+  - `baseline.json`, written by `check-resolver.ts --baseline` before any profile-2 change. It holds both profiles'
+    aggregates by split, which are identical because profile 2 still read the profile-1 tables;
+  - `casesSha256`, the SHA-256 of the canonical JSON of all 80 cases, every field and the split included.
+- **The split is frozen.**
+  - check-resolver requires the cases to match `casesSha256` from then on, so a list, a concept or the split cannot
+    change unnoticed.
+  - An owner amendment would land as its own "Amend the founder set" commit before the held-out score. That commit
+    records the new digest in `baseline.json` (D15 step 2).
+- **Baseline at the freeze**, under both profiles:
+
+  | Split | Cases | Prohibited | Wrong-exact |
+  |---|---:|---:|---:|
+  | Dev | 52 | 13 | 11 |
+  | Held-out | 25 | 6 | 2 |
+  | Extras | 3 | 3 | n/a |
+
+  The generic share on the 77 was 48.1%.
+
+## The exit-1 gate: the strict reading
+
+Under profile 2, check-resolver gates all of the following in `check:engine`:
+- **The 77 founder cases, the held-out third included:** 0 prohibited and 0 wrong-exact.
+- **The 3 extras:** 0 prohibited.
+- **The 66 traps:** 0 prohibited, under profiles 1 and 2.
+
+The held-out third is also scored once, and it may never get worse than that recorded score. If the first score is not
+0/0, the check stays red. Fixes may then only be general rules that also keep the 66 traps at 0 (D15 step 4), and the
+first score stays in this README.
+
+**Who decided this.** The integrator chose this reading on 19 Oct 2026, after the founder approved the lists unchanged,
+and told the founder in the chat that day. It is the reading of plan section 4 ("77 under profile 2: prohibited = 0 and
+wrong-exact = 0") and section 5. The founder has not confirmed it in a message of their own, and can overturn it (plan
+section 11, open question 10). The softer reading, held-out no worse than its first score, is not used.
+
+## How the tuning was kept off the held-out third
+
+- **Dev cases only.** Profile 2 was tuned on the 52 dev cases. The tuner ran `check-resolver.ts --dev-only`, which
+  never resolves a held-out case under profile 2. Nothing about the held-out third reached the tuner, not even an
+  aggregate or a failed assertion.
+- **What the tuner read.** The tuning session read the dev and extra cases of founder77.json only. It never read the
+  held-out cases' text or lists, and never ran `--reveal-heldout` before the score.
+- **Checks not run during tuning.** These run the water-cycle and vaccine fixtures under profile 2 (see below):
+  - check-ir's water-cycle profile-2 checks;
+  - the lesson checks in check-claude;
+  - check-explain-render.
+
+  They ran after the held-out score. The legacy checks they also hold run on profile 1, which the snapshot pins.
+- **The profile-1 snapshot.** `scripts/fixtures/resolver/profile1-snapshot.json` stores the founder results as digests
+  only. The WS-A review found the plain results there before the freeze, and the commit was rewritten, so no commit on
+  the branch holds them.
+
+### Held-out exposures accepted and recorded
+
+The plan itself shows some held-out content to whoever tunes profile 2. The integrator accepted these exposures on 19
+Oct 2026 and told the founder in the chat that day; the founder has not confirmed them in a message of their own. They
+are recorded here so the held-out score can be read with them in mind:
+
+1. **Named prohibited picks.** The plan names prohibited picks on two held-out cases: f06 Calvin cycle → water_cycle
+   and f09 Ocean → coral_reef (WS-A step 2).
+2. **WHOLE_PROCESS.** The rule was designed around f06 Calvin cycle (WS-A step 4). The plan quotes its label and
+   description, and states that the rule must remove water_cycle as a pick for it at any status.
+3. **The REQUIRES rule for coral_reef** ("coral or reef") follows the plan's own table, and it targets f09 Ocean.
+4. **The exit-6 water-cycle check.** check-ir runs `scripts/fixtures/ir/water-cycle.ir` under resolver `'domain'` and
+   asserts that Ocean is not a coral reef. The fixture uses the labels of three held-out cases: Ocean (f09), Clouds
+   (f12) and Groundwater (f15). Before the freeze, check-ir and the WS-A build report already said that the profile-1
+   tables draw the fixture's Ocean as coral_reef.
+5. **F's vaccine-lesson assertions** (check-claude, eval-lesson) overlap the vaccine example. Its held-out cases are
+   f54, f57 and f60.
+
+## Held-out score (D15 step 3)
+
+Not scored yet. The score commit, "Score the founder held-out third once", records it here verbatim, with the commit it
+was scored at.
