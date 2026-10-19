@@ -182,5 +182,59 @@ Profile 1 and the importers are unaffected. A follow-up could drop the shared so
 
 ## Held-out score (D15 step 3)
 
-Not scored yet. The score commit, "Score the founder held-out third once", records it here verbatim, with the commit it
-was scored at.
+The held-out third was scored once, on 19 Oct 2026, at commit **75d741e19e1d4e548375c57989f93c2d8ce63460** ("Resolver
+profile 2: tuned on the founder dev cases only"). The score commit, "Score the founder held-out third once", adds only
+this record and `heldout-final.json`. The resolver is unchanged in that commit.
+
+The command, with every credential and EXPLAIN unset:
+
+```
+node --import tsx scripts/check-resolver.ts --score-heldout docs/evaluations/founder-set-2026-11/heldout-final.json
+```
+
+Its output, verbatim. The two JSON aggregate lines are left out here; `heldout-final.json` holds the held-out one.
+
+```
+PASS: icon resolver — 0 prohibited mappings on 66 trap cases (all) under profiles 1 and 2; needs-review 2/66.
+PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, and the domain cues and aliases, each against profile 1.
+PASS: profile 1 equals the snapshot — 954 recorded results replayed exactly, by default and with {profile:1} (traps 66, founder 80, compact 8, mocks 8, projects 231, projects+kind 231, imports 165, imports+kind 165); 954 corpus concepts all recorded.
+Generic share on the 77 under profile 2 (the P3 target is at most 20%): 58.4%.
+Wrote docs/evaluations/founder-set-2026-11/heldout-final.json: {"cases":25,"exact":7,"review":3,"generic":15,"prohibited":1,"wrongExact":0,"prohibitedInShortlist":6,"acceptable":22}.
+AssertionError [ERR_ASSERTION]: exit 1 (strict): 0 prohibited and 0 wrong-exact on the 25 held-out cases under profile 2; now 1 prohibited and 0 wrong-exact
+```
+
+**Result: the held-out third scores 1 prohibited and 0 wrong-exact.** That is not 0/0.
+
+| Split | Cases | Prohibited | Wrong-exact | Exact | Needs-review | Generic | Prohibited in shortlist |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Held-out (scored once) | 25 | **1** | **0** | 7 | 3 | 15 | 6 |
+| Held-out at the freeze | 25 | 6 | 2 | | | | |
+
+**Exit 1 is not met under the strict reading**, and check-resolver, and with it `check:engine`, stays red.
+
+**The failing case.** It was found after the score was written, with `--reveal-heldout --verbose`, filtered to the
+failing line only:
+
+```
+✗ p2 f03 heldout Water from roots             → well            needs-review well:22.628 water_cycle:20.529 aquifer:15.785
+```
+
+- f03 "Water from roots" ("water drawn up from the soil", science, resource) accepts only `generic`.
+- It prohibits well, irrigation, water_cycle, dam, hydro_power, flood, waterfall, lake, river and the software family.
+- Profile 2 draws it as `well` (Well / water supply) with status needs-review. The shortlist is water_cycle and aquifer,
+  both on the shared word "water".
+- The WS-A review had flagged this case for the owner's review ("f03 Water from roots prohibits irrigation and well").
+  The owner approved the lists as they were.
+
+**Nothing was tuned against it** (D15 step 4).
+
+**The general rule proposed, not applied.** On its own, "water" does not make a water feature. Under profile 2, each
+water icon would need a word of its own catalogue sense besides "water":
+- well: well, borehole, pump, shaft, water supply;
+- aquifer: aquifer, groundwater, water table;
+- irrigation: irrigat*, sprinkler;
+- the same pattern for dam, hydro_power, flood, waterfall, lake and river;
+- WHOLE_PROCESS's water_cycle cues would drop bare "water" and keep the cycle's own stages.
+
+The founder decides whether to adopt it. If it is adopted, it lands as a general rule that keeps the 66 traps at 0, and
+this first score stays here.
