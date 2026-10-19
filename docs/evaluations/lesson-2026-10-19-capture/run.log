@@ -1,0 +1,65 @@
+eval-lesson --live spends on: Anthropic (the haiku arm); cap $0.25.
+haiku vaccine-exit7            8 nodes, grounded, prohibited 0, software 0, subject general, $0.00103, 5811 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00103564}
+haiku vaccine                  failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not state how long protection lasts or how well the vaccine works in different peop), $0.00119, 10348 ms
+haiku water-cycle              10 nodes, grounded, prohibited 0, software 0, subject general, $0.00074, 6524 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00118504}
+haiku photosynthesis           failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe the chemical equation or the role of chlorophyll beyond absorbing ligh), $0.00132, 8668 ms
+haiku bill-to-law              8 nodes, grounded, prohibited 0, software 0, subject general, $0.00105, 7826 ms
+haiku restaurant-order         7 nodes, grounded, prohibited 0, software 0, subject none, $0.00052, 5486 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0012412400000000002}
+haiku heart                    failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not give blood pressure or flow rates, so quantities are not shown.)), $0.00143, 9665 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00098804}
+haiku news-story               failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (Feedback loop from rewrite back to the editor's review is inferred from the described revision cycle.), $0.00113, 8062 ms
+haiku election-count           11 nodes, grounded, prohibited 0, software 0, subject general, $0.00072, 6233 ms
+haiku digestion                13 nodes, grounded, prohibited 0, software 0, subject general, $0.00172, 12973 ms
+haiku volcano                  11 nodes, grounded, prohibited 0, software 0, subject general, $0.00078, 7311 ms
+haiku compost                  11 nodes, grounded, prohibited 4 (landfill "Food scraps & garden waste" science; scrap "Bacteria" science; scrap "Worms & detritivores" science; scrap "Humus" science), software 0, subject general, $0.00073, 6857 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0011067400000000002}
+haiku bank-loan                failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not say how the score, ratio and collateral are weighted, nor what thresholds lead ), $0.00129, 8986 ms
+haiku paper-recycling          12 nodes, grounded, prohibited 0, software 0, subject general, $0.00078, 6539 ms
+haiku clinical-trial           11 nodes, grounded, prohibited 0, software 0, subject general, $0.00140, 9265 ms
+haiku tides                    6 nodes, grounded, prohibited 0, software 0, subject general, $0.00074, 6360 ms
+haiku podcast                  9 nodes, grounded, prohibited 0, software 0, subject none, $0.00063, 5881 ms
+haiku web-page                 14 nodes, grounded, prohibited 0, software 0, subject none, $0.00081, 6953 ms
+haiku fever                    9 nodes, grounded, prohibited 0, software 0, subject general, $0.00074, 7212 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00135204}
+haiku school-lunch             failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not say how payment amounts are set or how leftovers are chosen for the fridge.)), $0.00152, 11377 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00115364}
+haiku earthquake               failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not explain what drives the initial heat deep in the Earth.)), $0.00136, 10038 ms
+haiku outline-kidneys          11 nodes, grounded, prohibited 0, software 0, subject general, $0.00076, 6582 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00099024}
+haiku outline-courts           failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe appeals or what happens if the jury finds the accused not guilty.)), $0.00115, 9175 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0009853400000000001}
+haiku outline-bread            failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not give durations for kneading, rising or baking, nor the oven temperature.)), $0.00116, 9114 ms
+haiku outline-rain             9 nodes, grounded, prohibited 0, software 0, subject general, $0.00055, 5549 ms
+haiku outline-food-chain       6 nodes, grounded, prohibited 0, software 0, subject general, $0.00092, 7403 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00108144}
+haiku outline-blood-donation   failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe how blood is matched to a donor or how long units remain usable in sto), $0.00121, 8371 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00088024}
+haiku outline-tax              failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe how take-home pay is calculated beyond subtracting tax from gross pay.), $0.00102, 8276 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0011067400000000002}
+haiku outline-newsroom         failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe how corrections are judged beyond whether they are right, nor how ofte), $0.00126, 10582 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0011384400000000001}
+haiku outline-seed             failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not say how long germination takes or what conditions beyond water and light are ne), $0.00129, 10443 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00095904}
+haiku outline-ambulance        failed (extract invalid, 3 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not say how the call handler chooses which emergency service to send beyond an ambu), $0.00112, 8528 ms
+haiku script-lungs             8 nodes, grounded, prohibited 0, software 0, subject general, $0.00042, 4295 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00071794}
+haiku script-voting            failed (extract invalid, 2 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe how the register is maintained or how disputed ballots are handled.)), $0.00072, 5250 ms
+haiku script-coffee-shop       8 nodes, grounded, prohibited 1 (checkout "Take payment" business), software 1 (checkout "Take payment" business), subject none, $0.00042, 3633 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0007570400000000001}
+haiku script-moon-phases       failed (extract invalid, 2 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not explain why the orbit takes about 29 days or the exact geometry of intermediate), $0.00076, 5564 ms
+haiku script-recycling-plastic 8 nodes, grounded, prohibited 0, software 0, subject general, $0.00038, 3072 ms
+haiku script-hospital-triage   5 nodes, grounded, prohibited 0, software 0, subject general, $0.00029, 2596 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00065204}
+haiku script-broadcast         failed (extract invalid, 2 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not say how the signal travels between the transmitter and aerials, such as by radi), $0.00065, 4409 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00065774}
+haiku script-river             failed (extract invalid, 2 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not describe how the delta's shape or size is determined.)), $0.00066, 4723 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.00078334}
+haiku script-bees              failed (extract invalid, 2 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not explain how honey is made from nectar or how pollen is released from the bee's ), $0.00078, 6012 ms
+claude-compact fell back to luna-compact {"reason":"invalid","status":null,"costUsd":0.0009305400000000001}
+haiku script-library           failed (extract invalid, 2 billed Claude calls: Could not verify this architecture: too little to diagram (The document does not say what happens if the book is returned late.)), $0.00093, 6027 ms
+
+haiku: FAIL; spent $0.0381; written to docs/evaluations/lesson-2026-10-19-capture/README.md and results.json
+exit 1
