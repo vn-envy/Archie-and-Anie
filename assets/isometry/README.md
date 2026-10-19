@@ -5,6 +5,9 @@ operations / supply-chain, growth, org, agent-cognition, manufacturing, physics,
 maths, learning, research, earth, resources and ecology diagrams, all on one grid. Each icon ships in six
 states, as a still and as a self-contained animated SVG.
 
+Licence: original work of the founder, not third-party material; see "Isometric icon library and kit shapes (LIC-5)" in
+`THIRD_PARTY_NOTICES.md`.
+
 ## Files
 
 ```
