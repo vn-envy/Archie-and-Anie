@@ -214,8 +214,8 @@ const beats: Record<string, BeatDef> = {
   },
   /* 03 tools (2023) and the standard socket (2024) */
   tools: {
-    acc: 'signal', text: 'By 2023 it called real tools: search, code, files. By late 2024 one open standard let any tool plug in.',
-    short: 'By 2023 it called real tools: search, code, files. By late 2024 one open standard let any tool plug in.',
+    acc: 'signal', text: 'By 2023 it called real tools: search, code, files. By late 2024 an open standard let tools plug in.',
+    short: 'By 2023 it called real tools: search, code, files. By late 2024 an open standard let tools plug in.',
     shot: C.stand, reveal: 1.2,
     items: [sch, { id: 'tr', text: 'TOOLS', at: 1.2 }, { id: 'so', text: 'STANDARD SOCKET', at: 2.6 }],
     view: (b, t) => {
@@ -240,10 +240,10 @@ const beats: Record<string, BeatDef> = {
   },
   /* 05 the harness matters: the same engine, different frames, different scores */
   matters: {
-    acc: 'signal', text: 'The frame matters as much as the engine. In a 2026 test one model scored 64 in a basic frame, 76 in a better one.',
-    short: 'The frame matters as much as the engine: in a 2026 test one model scored 64 in a basic frame, 76 in a better one.',
+    acc: 'signal', text: 'The frame matters, not only the engine. In a 2026 test one model scored 64 in its stock frame, 76 in an improved one.',
+    short: 'The frame matters, not only the engine: in a 2026 test one model scored 64 in its stock frame, 76 in an improved one.',
     shot: C.stand,
-    items: [sch, { id: 'b64', text: '64 · BASIC FRAME', at: 1.2 }, { id: 'b76', text: '76 · IMPROVED FRAME', at: 3.0 }],
+    items: [sch, { id: 'b64', text: '64 · STOCK FRAME', at: 1.2 }, { id: 'b76', text: '76 · IMPROVED FRAME', at: 3.0 }],
     view: (b, t) => meterView(b, t, 'matters'),
   },
   /* 06 the eight parts, each a file */
@@ -279,8 +279,8 @@ const beats: Record<string, BeatDef> = {
   },
   /* 08 probe: three rigs run the same task; the contrast, not an answer key */
   probe: {
-    acc: 'power', text: 'Both run the same task beside the original. With no answer key, it compares how each one behaved: a contrast.',
-    short: 'Both run the same task beside the original. With no answer key, it compares how each one behaved: a contrast.',
+    acc: 'power', text: 'Both rerun the task the original ran. With no answer key, it compares how each one behaved: a contrast.',
+    short: 'Both rerun the task the original ran. With no answer key, it compares how each one behaved: a contrast.',
     shot: C.rigs,
     items: [sch, { id: 'ref', text: 'ORIGINAL', at: 1.2 }, { id: 'ct', text: 'BEHAVIOUR, NOT A SCORE', at: 2.8 }],
     view: (b, t) => {
@@ -292,8 +292,8 @@ const beats: Record<string, BeatDef> = {
   },
   /* 09 compose: keep what the evidence supports; the result */
   compose: {
-    acc: 'signal', text: 'A composer keeps what the evidence supports and builds the next frame. One such step lifted a score from 64 to 76.',
-    short: 'A composer keeps what the evidence supports and builds the next frame. One such step lifted a score from 64 to 76.',
+    acc: 'signal', text: 'A composer keeps what the evidence supports and builds the next frame. One such step gained 11.5 points.',
+    short: 'A composer keeps what the evidence supports and builds the next frame. One such step gained 11.5 points.',
     shot: C.shop,
     items: [sch, { id: 'cm', text: 'COMPOSER', at: 1.2 }, { id: 'g115', text: '+11.5 POINTS', at: 2.8 }],
     view: (b, t) => {
@@ -305,8 +305,8 @@ const beats: Record<string, BeatDef> = {
   },
   /* 10 the library: lessons for the next task */
   library: {
-    acc: 'power', text: 'After each task it files the frame it kept and the lesson behind it. The next task starts from a better workshop.',
-    short: 'After each task it files the frame it kept and the lesson behind it. The next task starts from a better workshop.',
+    acc: 'power', text: 'After each task it files the frame it kept and any lesson behind it. The next task starts from a better workshop.',
+    short: 'After each task it files the frame it kept and any lesson behind it. The next task starts from a better workshop.',
     shot: C.library,
     items: [sch, { id: 'lb', text: 'THE LIBRARY', at: 1.2 }, { id: 'ls', text: 'A LESSON', at: 4.8 }],
     view: (b, t) => {
@@ -337,7 +337,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: { era: ERA_ALL, propose: 1, gauges: [.45, .8, .62], compose: 1, lit: b.capUp(t) ? 'rigs' : undefined }, over: tag(b, 'sch', t), cap: A(capH(P2(c, [SHOP.u + .7, 1.9, 1.45]), 'right', { x: 1180 }), capV(P2(c, [SHOP.u, 0, 1.45]), 'top')) }; },
   },
   'r-library': {
-    acc: 'power', text: 'Each task leaves a lesson in the library, so the next harness is improved by a better improver.', shot: C.library,
+    acc: 'power', text: 'Tasks leave lessons in the library, so the next harness is improved by a better improver.', shot: C.library,
     items: [sch],
     view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: { era: ERA_ALL, propose: 1, compose: 1, lesson: 1, lit: b.capUp(t) ? 'library' : undefined }, over: tag(b, 'sch', t), cap: A(capH(P2(c, [SHOP.u + 3.6, -2.6, 2.1]), 'right', { x: 1180 }), capV(P2(c, [SHOP.u + 3.6, -2.6, 2.1]), 'top')) }; },
   },
