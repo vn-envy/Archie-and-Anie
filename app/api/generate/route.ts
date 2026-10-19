@@ -2,6 +2,7 @@ import {waitUntil} from 'cloudflare:workers';
 import {generationStream} from '@/lib/security/generation-stream';
 import {generateWithFallback,generateLessonWithFallback,transcribeWithFallback,stages} from '@/lib/architecture/provider';
 import {draftWithFallback,lessonFor,scriptDocument,LESSON_COPY} from '@/lib/architecture/lesson';
+import {finishExplain} from '@/lib/ir/explain';
 import {budgetFrom} from '@/lib/architecture/budget';
 import {claudeFrom,claudePaused,on} from '@/lib/architecture/claude';
 import {LUNA_MODEL} from '@/lib/architecture/luna';
@@ -87,6 +88,10 @@ export async function POST(request:Request){
     const draft=lesson.kind==='script'?null:await draftWithFallback(lesson,keys,deadline,budget,claude);
     pre=draft??undefined;document=draft?draft.document:scriptDocument(lesson.text);
     result=await generateLessonWithFallback(document,keys,deadline,budget,{emit:build,claude,rescueUsd,windowMs:Math.min(150000,240000-(Date.now()-opened)-15000)});
+    // The explain pass (D3): each component keeps its icon report as node.rep (the studio's chips and shortlist), and a
+    // lesson about something other than software is marked subject 'general', so it is drawn honestly. Documents and
+    // pictures never come here (D2).
+    result.architecture=finishExplain(result.architecture,result.icons??[]);
     result.lesson={kind:lesson.kind,drafted:!!draft,script:document};
     spend=stages(result.lead,leadModel(result.lead),result,pre,true);
     if(pre)result.usage={...result.usage,costUsd:result.usage.costUsd+pre.usage.costUsd};
