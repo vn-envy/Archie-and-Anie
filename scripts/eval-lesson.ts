@@ -66,10 +66,11 @@ if(mock){
 const haiku:ClaudeConfig={apiKey:anthropicKey,model:'claude-haiku-5-5',baseURL,cache:'1h',vision:true,rescue:null};
 
 // 1. count_tokens on the prompt alone (free): under 512 tokens, Claude Haiku 5.5 would not cache it.
+// baseURL null, as claudeClient does: left out, the SDK reads ANTHROPIC_BASE_URL, which a Claude Code session sets to its own endpoint.
 let promptTokens:number|null=null;
 if(arms.includes('haiku')){
  if(mock)promptTokens=Math.ceil(LESSON_SYSTEM.length/4);
- else{const counted=await new Anthropic({apiKey:anthropicKey,authToken:null}).messages.countTokens({model:'claude-haiku-5-5',system:[{type:'text',text:LESSON_SYSTEM}],messages:[{role:'user',content:'TOPIC\nx'}]});promptTokens=counted.input_tokens;}
+ else{const counted=await new Anthropic({apiKey:anthropicKey,authToken:null,baseURL:baseURL??null}).messages.countTokens({model:'claude-haiku-5-5',system:[{type:'text',text:LESSON_SYSTEM}],messages:[{role:'user',content:'TOPIC\nx'}]});promptTokens=counted.input_tokens;}
  if(promptTokens<512){console.error(`LESSON_SYSTEM counts ${promptTokens} tokens, under the 512 Claude Haiku 5.5 caches from. Lengthen it before the eval.`);process.exit(1);}
 }
 
