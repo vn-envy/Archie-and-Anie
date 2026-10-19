@@ -8,7 +8,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {renderSvg,renderHtml,escapeXml,type ComponentPalette,type RenderOptions} from '../lib/architecture/render.ts';
 import {nodeArt,libraryArt,artMarkup,artDataUri,componentColorsOf,type NodeArt} from '../lib/architecture/node-art.ts';
 import {componentColors,diagramPalette} from '../lib/architecture/palette.ts';
-import {catalog,iconIds,iconGroups,iconColors,type IconId} from '../lib/architecture/icon-catalog.ts';
+import {catalog,iconIds,iconGroups,iconColors,nodeIcon,type IconId} from '../lib/architecture/icon-catalog.ts';
 import {isometryShape} from '../lib/architecture/isometry-assets.ts';
 import {iconShape} from '../lib/architecture/shapes.ts';
 import {isSoftwareIcon} from '../lib/architecture/software.ts';
@@ -27,6 +27,13 @@ import {cardSvg} from '../lib/studio/card.ts';
 import {caption} from '../lib/studio/post-kit.ts';
 import {surfaceCopy,type SurfaceCopy} from '../lib/studio/copy.ts';
 import {goldenInputs,goldenOutputs,flagUses} from './check-render-golden.ts';
+import {ARCHITECTURE,ROLE_LABELS,SOFTWARE_LABELS,softwareCaptions,softwareIcons} from './lib/software-captions.ts';
+import {parseIr} from '../lib/ir/text.ts';
+import {compileIr,loadDomainResolver} from '../lib/ir/compile.ts';
+import {importSource} from '../lib/import/index.ts';
+import {resolveIcon} from '../lib/ir/resolve-icon.ts';
+import {finishExplain} from '../lib/ir/explain.ts';
+import {playerConfig} from '../lib/studio/story-player.ts';
 
 /** WS-D's render-path checks (docs/strategy/p2-explain-foundation-plan.md, section 4 WS-D, exit criteria 4, 5 and 6):
  *  - nodeArt and artMarkup on the library path: every library icon draws exactly as isometry-assets did, colours
@@ -41,9 +48,11 @@ import {goldenInputs,goldenOutputs,flagUses} from './check-render-golden.ts';
  *  - exit 4 in Node (D11): every surface Node draws for cs-civic gives the same bytes twice, after a save and an open,
  *    and from the public copy, each holding the gavel's art for the state it shows, verbatim;
  *  - honest rendering (exit 6's captions) on hand-built `subject:'general'` diagrams and on cs-civic, on every surface
- *    Node draws, and a byte-level proof that the subject removes only what D3 names.
- *  Exit 6's water-cycle IR through resolver 'domain' waits for WS-A; until then the caption rules run on the hand-built
- *  general diagrams. The browser half of exit 4 is scripts/check-shapes-browser.mjs.
+ *    Node draws, and a byte-level proof that the subject removes only what D3 names;
+ *  - exit 6 itself: scripts/fixtures/ir/water-cycle.ir compiled with resolver 'domain' (WS-A) draws 0 software-family
+ *    icons and 0 software captions on every surface Node draws, and each node.rep that finishExplain wrote (the data
+ *    the studio's chips and shortlist show) is the resolver's own answer for that concept.
+ *  The browser half of exit 4, and of exit 6 (the studio, story, PNG and MP4 frames), is scripts/check-shapes-browser.mjs.
  *  Run: node --import tsx scripts/check-explain-render.ts */
 let checks=0;const ok=()=>checks++;
 
@@ -143,9 +152,6 @@ const TODAY:SurfaceCopy={cardKicker:'ARCHITECTURE WALKTHROUGH',cardFooter:'Archi
 const GENERAL:SurfaceCopy={cardKicker:'HOW IT WORKS',cardFooter:'Animated diagrams that tell the story',cardFallbackTitle:'Diagram',videoKicker:'ANIMATED, STEP BY STEP',
  videoEndLine:'Animate your own diagram',shareFallbackTitle:'Diagram',boundary:'Group',nestedBoundary:'Nested group',footerFallback:'Overview',embedTitle:'Diagram animation'};
 /** D12's software captions, as text a surface could show. */
-const ROLE_LABELS=['FRONTEND','COMPUTE','DATABASE','MESSAGING','STORAGE','EXTERNAL','BUILD / CI/CD','SECURITY'];
-const SOFTWARE_LABELS=new Set(iconIds.filter(isSoftwareIcon).map(id=>catalog[id].label.toUpperCase()));
-const ARCHITECTURE=/architecture/i;
 {
  assert.deepEqual({...surfaceCopy()},TODAY,'no subject: today\'s literals, byte for byte');
  assert.deepEqual({...surfaceCopy(undefined)},TODAY);
@@ -402,31 +408,7 @@ function registryChild(){
 }
 
 // ---- Honest rendering (D3) and exit 6's captions (D12), on hand-built general diagrams.
-/** The end of the element that starts at `at` (a <g …>), counting nested groups. */
-function groupEnd(s:string,at:number){
- let depth=0;const re=/<g[\s>]|<\/g>/g;re.lastIndex=at;
- for(let m=re.exec(s);m;m=re.exec(s)){if(m[0]==='</g>'){if(--depth===0)return re.lastIndex;}else depth++;}
- throw new Error('unclosed group');
-}
-/** Every software caption D12 names that a surface shows. */
-function softwareCaptions(surface:string,a:Architecture):string[]{
- const found:string[]=[];
- for(const m of surface.matchAll(/<g data-node="([^"]*)"/g)){
-  const inner=surface.slice(m.index,groupEnd(surface,m.index!)),n=a.nodes.find(x=>escapeXml(x.id)===m[1]);
-  if(inner.includes('class="aa-mono"'))found.push(`${m[1]}: a subtitle`);
-  const title=inner.match(/<title>([^<]*)<\/title>/)?.[1];
-  if(n&&title!==escapeXml(n.description))found.push(`${m[1]}: tooltip ${JSON.stringify(title)}`);
- }
- if(surface.includes('COMPONENT ROLES'))found.push('COMPONENT ROLES');
- for(const m of surface.matchAll(/.{0,30}architecture.{0,30}/gi))found.push(`the word: ${m[0]}`);
- const text=surface.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g,'').match(/>[^<]+</g)?.map(t=>t.slice(1,-1).trim())??[];
- for(const t of text){
-  for(const r of ROLE_LABELS)if(new RegExp(`(^|[^A-Z])${r.replace(/[/]/g,'\\/')}([^A-Z]|$)`).test(t))found.push(`role label ${r} in ${JSON.stringify(t)}`);
-  if(SOFTWARE_LABELS.has(t))found.push(`software label ${t}`);
- }
- return found;
-}
-const softwareIcons=(surface:string)=>[...surface.matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]).filter(isSoftwareIcon);
+// D12's checker (softwareCaptions, softwareIcons) is scripts/lib/software-captions.ts, shared with the browser check.
 /** Every surface Node draws for a project (check-render-golden's variants), without the data ones. */
 const DATA=new Set(['player','ir','project','parse','public']);
 const surfaces=(p:Project)=>Object.entries(goldenOutputs(p)).filter(([k])=>!DATA.has(k));
@@ -483,6 +465,49 @@ const general=(p:Project):Project=>withV2({...p,architecture:{...p.architecture,
  // The frame is kept: a general export has the same size, so card, carousel and video framing do not move.
  const size=(svg:string)=>svg.match(/viewBox="([^"]+)" width="(\d+)" height="(\d+)"/)!.slice(1);
  assert.deepEqual(size(renderSvg(g)),size(renderSvg(a)));
+ ok();
+}
+
+// ---- Exit 6 (D12): the water-cycle IR through resolver 'domain' draws no software, on every surface Node draws.
+await loadDomainResolver();
+const WATER_TEXT=readFileSync('scripts/fixtures/ir/water-cycle.ir','utf8'),WATER_IR=parseIr(WATER_TEXT);
+{
+ const compiled=compileIr(WATER_IR,{resolver:'domain'}),a=compiled.architecture,p=project(a);
+ assert.deepEqual(compiled.warnings,[],'the water cycle compiles cleanly');assert.equal(a.nodes.length,6);assert.equal(a.edges.length,7);
+ assert.equal(a.subject,'general','finishExplain marks it general');assert.equal(p.version,2,'saved as version 2 (subject, rep)');
+ // What the studio's Tier 0 import draws for an explain viewer is this same diagram.
+ assert.deepEqual(importSource(WATER_TEXT,'water-cycle.ir',{resolver:'domain'}).architecture,a,'importSource with resolver domain');
+ // node.rep, the chips' data, is the resolver's own answer: asked again here, concept by concept, with what compileIr
+ // gives it (the concept's words and the document's title and summary as context), at profile 2.
+ const context=[WATER_IR.title,WATER_IR.summary].filter(Boolean).join(' ');
+ for(const c of WATER_IR.concepts){
+  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind,evidence:c.evidence,context},{profile:2}),n=a.nodes.find(x=>x.id===c.id)!;
+  assert.equal(n.icon,r.icon,`${c.id}: drawn with the resolver's pick`);assert.equal(n.kind,c.kind??r.kind);
+  assert.deepEqual(n.rep,{status:r.status,candidates:r.candidates.slice(0,4).map(x=>x.icon),domain:r.domain},`${c.id}: node.rep is the resolver's status, first 4 candidates and domain`);
+  const report=compiled.icons!.find(x=>x.id===c.id)!;assert.deepEqual({icon:report.icon,status:report.status,candidates:report.candidates,domain:report.domain},{icon:r.icon,status:r.status,candidates:r.candidates,domain:r.domain},`${c.id}: and so is its report`);
+ }
+ // finishExplain is what writes them: the same diagram without rep and subject, finished from the reports, is a again.
+ const bare={...a,nodes:a.nodes.map(n=>{const c={...n};delete c.rep;return c;})};delete bare.subject;
+ assert.deepEqual(finishExplain(bare,compiled.icons!),a,'finishExplain over the reports gives node.rep and the subject back');
+ // Every surface: no software-family icon (data-icon), no software caption (D12), no COMPONENT ROLES legend; and the
+ // six components are really drawn, so the checks above are not empty.
+ let drawn=0;
+ for(const [surface,out] of surfaces(p)){
+  assert.deepEqual(softwareIcons(out),[],`water cycle ${surface}: no software-family icon`);
+  assert.deepEqual(softwareCaptions(out,a),[],`water cycle ${surface}: no software caption`);
+  assert(!out.includes('COMPONENT ROLES'),`water cycle ${surface}: no legend`);
+  const icons=[...out.matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]);if(icons.length)drawn++;
+  if(icons.length)assert.deepEqual([...new Set(icons)].sort(),[...new Set(a.nodes.map(nodeIcon))].sort(),`water cycle ${surface}: the components drawn are the resolver's`);
+ }
+ assert(drawn>=20,`the surfaces that draw the diagram (${drawn})`);
+ // The story's words come from the player config: each component's label and description, nothing about software.
+ const story=playerConfig(p,'story');
+ for(const n of story.nodes)for(const t of [n.label,n.description])assert(!ARCHITECTURE.test(t)&&!ROLE_LABELS.some(x=>t.toUpperCase()===x)&&!SOFTWARE_LABELS.has(t.toUpperCase()),`story: ${JSON.stringify(t)}`);
+ const carousel=surfaces(p).find(([k])=>k==='carousel')![1];assert(carousel.includes(`>${surfaceCopy('general').cardKicker}</text>`),'the carousel says HOW IT WORKS');
+ // The same text without the domain resolver (every viewer EXPLAIN keeps out, and every other importer) is today's
+ // drawing, which the checker above does see software in.
+ const legacy=compileIr(WATER_IR).architecture;assert.equal(legacy.subject,undefined);assert(legacy.nodes.every(n=>!('rep' in n)));
+ assert.notDeepEqual([...softwareIcons(renderSvg(legacy)),...softwareCaptions(renderSvg(legacy),legacy)],[],'the legacy drawing of the same text shows software, so the checks can fail');
  ok();
 }
 
@@ -558,4 +583,4 @@ const general=(p:Project):Project=>withV2({...p,architecture:{...p.architecture,
  ok();
 }
 
-console.log(`PASS: ${checks} explain render checks (nodeArt on the library path over ${iconIds.length} icons; surfaceCopy and its grep guard; Project v2 parse over the registry; cs-civic.v2 with D17 tamper cases, D18 pruning and kit-shape escaping; kit-art.json equal to the compiler and shapes-golden for ${KIT_ART_IDS.length} ids, no runtime compiler; exit 4 in Node over every surface; honest rendering on general diagrams, every Node surface free of software captions).`);
+console.log(`PASS: ${checks} explain render checks (nodeArt on the library path over ${iconIds.length} icons; surfaceCopy and its grep guard; Project v2 parse over the registry; cs-civic.v2 with D17 tamper cases, D18 pruning and kit-shape escaping; kit-art.json equal to the compiler and shapes-golden for ${KIT_ART_IDS.length} ids, no runtime compiler; exit 4 in Node over every surface; honest rendering on general diagrams, every Node surface free of software captions; exit 6: the water cycle through resolver domain, node.rep the resolver's answer, every Node surface free of software icons and captions).`);

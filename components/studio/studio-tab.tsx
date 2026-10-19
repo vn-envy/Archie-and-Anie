@@ -30,10 +30,6 @@ const LESSON_MODE=['lesson','Lesson'] as const,LESSON_KINDS=[['topic','Topic'],[
 const LESSON_MAX:Record<LessonKind,number>={topic:LESSON_LIMITS.topicMaxChars,outline:LESSON_LIMITS.outlineMaxChars,script:LESSON_LIMITS.scriptMaxChars};
 /** A kept tab, with the lesson it was writing (absent for every other tab, so their rows are unchanged). */
 type TabDraft=Draft&{lesson?:{kind:LessonKind;text:string}};
-/** lib/import as Tier 0 calls it. `importSource`'s third argument (the resolver for pasted Archie IR) and
- *  `loadDomainResolver` (which the domain resolver needs first) are WS-A's (section 3.7); until they land, both are
- *  absent and every import is today's. */
-type Importer={importSource:(text:string,filename?:string,opts?:{resolver?:'legacy'|'domain'})=>ImportResult;loadDomainResolver?:()=>Promise<void>};
 /** A picture over the 4 MB cap (a phone photo of a whiteboard) is redrawn here as a JPEG at 2,048 px on its longest
  *  side, then 1,600 px if that is still too big, on white. The server's own cap and checks are unchanged. */
 async function shrink(file:File){
@@ -136,9 +132,9 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  },[]);
  /** Tier 0's importer: an explain viewer's Archie IR is resolved with the explain resolver (D2), loaded only for it;
   *  every other source, and every other viewer, gets the legacy resolver, as today. */
- async function importer(content:string,name:string){const lib:Importer=await import('@/lib/import');
-  const domain=!!me?.explain&&!!lib.loadDomainResolver&&detectFormat(content,name)==='archie';if(domain)await lib.loadDomainResolver!();
-  return lib.importSource(content,name,{resolver:domain?'domain':'legacy'});}
+ async function importer(content:string,name:string):Promise<ImportResult>{const {importSource,loadDomainResolver}=await import('@/lib/import');
+  const domain=!!me?.explain&&detectFormat(content,name)==='archie';if(domain)await loadDomainResolver();
+  return importSource(content,name,{resolver:domain?'domain':'legacy'});}
  /** Tier 0: a pasted or uploaded graph source is drawn in the browser. No wallet, no model call. */
  async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const result=await importer(text,filename);arrive(result.architecture);setSource('');
   notify(`Drawn from your ${FORMATS[result.format]} instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');}

@@ -1,6 +1,7 @@
 import {compileIr} from '../ir/compile.ts';
 import {EDGE_KIND_OF,RELATIONS,ROLES,emptyIr,type IrConcept,type IrDocument,type IrGroup,type IrRelation} from '../ir/model.ts';
-import {resolveIcon,DOMAINS,type ConceptInput,type IconResolution,type IconStatus,type IconCandidate} from '../ir/resolve-icon.ts';
+import {resolveIcon,DOMAINS,type IconStatus,type ResolverProfile} from '../ir/resolve-icon.ts';
+import type {IconReport} from '../ir/explain.ts';
 import {parseIr} from '../ir/text.ts';
 import {BudgetExceeded,estimateTokens,type Rate,type SpendBudget} from './budget.ts';
 import type {IconId} from './icon-catalog.ts';
@@ -43,15 +44,13 @@ Rules:
 - Labels under 30 characters. English output, keep proper names as written. Do not describe icons, layout or colours.
 - If the document has too little to diagram, write only a title and a note saying why.`;
 
-/** The resolver profile (section 3.7): 1, the default, is today's resolver; 2 is the explain profile, which only lessons
- *  ask for here (D2). WS-A's lib/ir/resolve-icon.ts exports this same union as ResolverProfile. */
-export type ResolverProfile=1|2;
-// resolveIcon takes its profile as a second argument (section 3.7). Until WS-A's resolver lands it reads only the
-// first, so profile 2 draws exactly what profile 1 does; the typed call keeps that argument in place meanwhile.
-const resolve=resolveIcon as (c:ConceptInput,opts?:{profile?:ResolverProfile})=>IconResolution;
+/** The resolver profile (section 3.7, lib/ir/resolve-icon.ts): 1, the default, is today's resolver; 2 is the explain
+ *  profile, which only lessons ask for here (D2). */
+export type {ResolverProfile};
 export type BuildEvent={type:'title';title:string}|{type:'concept';id:string;label:string;kind:string;icon:IconId;status:IconStatus}|{type:'relation';id:string;from:string;to:string;kind:string;label:string};
-/** `domain` is the resolver's domain, reported only under profile 2, so a document's reports are unchanged (D2). */
-export type IconReport={id:string;label:string;icon:IconId;status:IconStatus;candidates:IconCandidate[];domain?:string|null};
+/** One concept's icon decision (lib/ir/explain.ts). `domain` is the resolver's domain, reported only under profile 2, so
+ *  a document's reports are unchanged (D2). */
+export type {IconReport};
 export type CompactResult={architecture:Architecture;usage:Usage;ir:IrDocument;icons:IconReport[];warnings:string[];irText:string};
 
 type Accepted={ir:IrDocument;warnings:string[];icons:IconReport[];emitted:Set<string>;softened:number;profile:ResolverProfile};
@@ -73,7 +72,7 @@ function acceptLine(raw:string,state:Accepted,source:string[],emit?:(e:BuildEven
   if(ir.concepts.some(x=>x.id===c.id)){state.warnings.push(`Duplicate component ${c.id} ignored.`);continue;}
   const evidence=ground(c.evidence);
   if(!evidence){state.warnings.push(`${c.label} cited no real source line and was left out.`);continue;}
-  const r=resolve({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind},{profile:state.profile});
+  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind},{profile:state.profile});
   const concept:IrConcept={...c,evidence,icon:r.icon,kind:c.kind??r.kind};
   ir.concepts.push(concept);state.icons.push({id:c.id,label:c.label,icon:r.icon,status:r.status,candidates:r.candidates,...state.profile===2?{domain:r.domain}:{}});
   emit?.({type:'concept',id:c.id,label:c.label,kind:concept.kind!,icon:r.icon,status:r.status});

@@ -15,6 +15,10 @@ import {renderPresentation} from '../lib/studio/presentation.ts';
 import {adoptPlayer,expectedShare,playerSource} from '../lib/studio/share-page.ts';
 import {surfaceCopy} from '../lib/studio/copy.ts';
 import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
+import {parseIr} from '../lib/ir/text.ts';
+import {compileIr,loadDomainResolver} from '../lib/ir/compile.ts';
+import {catalog} from '../lib/architecture/icon-catalog.ts';
+import {ARCHITECTURE,ROLE_LABELS,SOFTWARE_LABELS,softwareCaptions,softwareIcons} from './lib/software-captions.ts';
 
 /** Exit 4 in a browser (docs/strategy/p2-explain-foundation-plan.md, D11 and section 4 WS-D), the browser half of exit
  *  5, and the studio's explain-only parts (status chips, the shortlist and kit shapes), on the BUILT Worker on the local
@@ -42,6 +46,12 @@ import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
  *    (see video()).
  *  Exit 5's browser half: the SVG and PNG of prometheus and v3-03-researcher-water from the same admin with EXPLAIN
  *  unset (A) and with EXPLAIN=staff (B) are byte-identical, and each SVG is Node's.
+ *  Exit 6's browser half: scripts/fixtures/ir/water-cycle.ir pasted into the studio by the explain admin (B) is drawn
+ *  through resolver 'domain' exactly as Node compiles it, and no surface shows a software-family icon or a software
+ *  caption (D12, scripts/lib/software-captions.ts): the studio canvas, the story as it plays, the SVG export, the SVG
+ *  the PNG export rasterises, the animated HTML, the Worker's /s and /e, and every snapshot the MP4 export draws, with
+ *  its title and end cards' words. Each component's chip and shortlist show its node.rep, the resolver's own answer.
+ *  With EXPLAIN unset (A) the same paste is today's legacy drawing, with no chips.
  *  Explain: on A the studio shows no chip and no kit shapes, and picking a library icon on the last cs_ component (the
  *  real inspector) saves a project with no shapes; on B an explain admin sees the three chips with their shortlist (and
  *  the kit-shape chip on a component drawn with a kit shape, never a status about a library icon it no longer shows),
@@ -68,6 +78,11 @@ const GAVEL=KIT_SHAPE_NAMES.gavel,BALLOT=KIT_SHAPE_NAMES.ballot_box,ADMIN='admin
 const LESSON_TEXT=readFileSync('scripts/fixtures/render-golden/lesson-v1.archie.json','utf8');
 const example=name=>JSON.stringify(project(JSON.parse(readFileSync(`public/examples/${name}.json`,'utf8')).architecture),null,2);
 const sha=b=>createHash('sha256').update(b).digest('hex');
+// Exit 6: the water cycle as Node compiles it, through the explain resolver and through today's.
+await loadDomainResolver();
+const WATER_TEXT=readFileSync('scripts/fixtures/ir/water-cycle.ir','utf8'),WATER=compileIr(parseIr(WATER_TEXT),{resolver:'domain'}).architecture,WATER_LEGACY=compileIr(parseIr(WATER_TEXT)).architecture;
+/** The chip's words for each status (components/studio/icon-report.tsx). */
+const CHIP={exact:'Exact match','needs-review':'Needs review',generic:'Generic stand-in'};
 
 const results=[];let last=null;
 /** One check; a failure keeps a screenshot of the page it was on. */
@@ -83,7 +98,7 @@ const VERSION=browser.version();console.log(`engine ${ENGINE} ${VERSION}`);
 
 // The video harness: lib/studio/video-export.ts as the studio runs it, bundled for this engine and served from the
 // Worker's origin (so the brand art it draws comes from the Worker's static assets).
-const harness=(await build({stdin:{contents:"import {exportVideo} from './lib/studio/video-export.ts';import {parseProject} from './lib/studio/project.ts';import {pruneShapes} from './lib/shapes/prune.ts';globalThis.__harness={exportVideo,parseProject,pruneShapes};",resolveDir:process.cwd(),loader:'ts'},
+const harness=(await build({stdin:{contents:"import {exportVideo} from './lib/studio/video-export.ts';import {parseProject} from './lib/studio/project.ts';import {pruneShapes} from './lib/shapes/prune.ts';import {softwareCaptions,softwareIcons} from './scripts/lib/software-captions.ts';globalThis.__harness={exportVideo,parseProject,pruneShapes,softwareCaptions,softwareIcons};",resolveDir:process.cwd(),loader:'ts'},
  bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'}})).outputFiles[0].text;
 
 /** A browser context on `w`: the tour already seen, the page theme set, nothing outside the Worker reachable. It records
@@ -109,6 +124,10 @@ async function studio(w,ctx){
  const who=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/me',{timeout:60000});await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});
  const me=await (await who).json();await frame(p);return {p,errors,me};
 }
+/** The source panel, opened if it is not already. */
+async function sourcePanel(p){if(await p.locator('.document-editor').isVisible().catch(()=>false))return;const bring=p.getByRole('button',{name:/Bring your architecture/});if(await bring.first().isVisible().catch(()=>false))await bring.first().click();else await p.locator('#editor-tool-source').click();await p.locator('.document-editor').waitFor();}
+/** D12's findings on one surface: software-family icons and software captions, as one list. */
+const software=(surface,a)=>[...softwareIcons(surface).map(i=>`icon ${i}`),...softwareCaptions(surface,a)];
 /** Opens `text` from the Project menu and returns the canvas markup the studio set for it. */
 async function open(p,name,text,count){
  const before=await p.evaluate(()=>(window.__canvas||[]).length);
@@ -199,6 +218,7 @@ try{
   await select(t.p,'council');await t.p.locator('.editor-status-chip').waitFor({timeout:10000});const dark=await shoot(t.p,'chips-needs-review-dark');
   await select(t.p,'court');assert.equal(await t.p.locator('.editor-status-chip').innerText(),'Kit shape');await shoot(t.p,'chips-kit-shape-dark');assert.deepEqual(t.errors,[]);await d.close();
   return `/api/me explain:true for the admin; chips Exact match / Needs review / Generic stand-in / Kit shape, 3-item shortlist, ${Object.keys(KIT_SHAPE_NAMES).length} kit shapes; saved shapes [gavel, ballot box]; save, open, save byte-identical (${savedText.length} bytes)${REVIEW?`; screenshots ${[light,generic,dark].map(f=>path.basename(f)).join(', ')} and 3 more in ${REVIEW}`:''}`;});
+ await step('exit 6 (EXPLAIN=staff, admin): the water cycle pasted as Archie IR draws no software in the studio, story, chips, SVG, PNG, animated HTML, /s, /e and MP4 frames',async()=>water(B,adminB,true));
  await step('exit 5 (EXPLAIN=staff, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.staff=await exit5(B,adminB,true);return Object.keys(exports5.staff).join(', ');});
  await dispose();
 
@@ -268,6 +288,7 @@ try{
   assert.deepEqual(errors,[]);await ctx.close();
   return `canvas = Node renderSvg (animated, interactive), reopened identical; save = JSON.stringify(p,null,2); SVG ×2 = Node renderSvg(${JSON.stringify({interactive:false,badge})} + the studio's options); PNG ×2 sha256 ${sha(png1).slice(0,12)}; HTML = Node renderPresentation (ref download, mode ${mode}); embed titled "${surfaceCopy('general').embedTitle}"; no chips or kit shapes; library icon on the last cs_ node saves with no shapes`;});
  await step('MP4 frames and GIF bytes of cs-civic and a version 1 project, the first export cold (video-export in this engine)',async()=>video(A));
+ await step('the water cycle pasted with EXPLAIN unset: today\'s legacy drawing, no chips',async()=>water(A,adminA,false));
  await step('exit 5 (EXPLAIN unset, admin): SVG and PNG of prometheus and v3-03-researcher-water',async()=>{exports5.off=await exit5(A,adminA,false);return Object.keys(exports5.off).join(', ');});
  await step('exit 5: the exports are byte-identical with EXPLAIN unset and staff',async()=>{
   assert(exports5.off&&exports5.staff,'both runs exported');
@@ -275,6 +296,92 @@ try{
   return Object.entries(exports5.off).map(([k,v])=>`${k} ${v.slice(0,12)}`).join(', ');});
  await dispose();
 }finally{await dispose().catch(e=>results.push({name:'worker',result:'fail',evidence:String(e)}));await browser.close();claude.close();rmSync(state,{recursive:true,force:true});}
+
+/** Exit 6 in a browser. `explain`: the viewer /api/me admits (B), whose pasted Archie IR goes through resolver
+ *  'domain'; otherwise (A) the legacy resolver, as today. Either way the studio draws exactly what Node compiles. */
+async function water(world,who,explain){
+ const ctx=await context(world);await ctx.addCookies([{name:'aa-wallet-local',value:who.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);const {p,errors,me}=await studio(world,ctx);
+ if(explain)assert.equal(me.explain,true,'/api/me admits the admin');else assert(!('explain' in me),'/api/me has no explain key');
+ const want=project(explain?WATER:WATER_LEGACY).architecture,notes=[];
+ // Paste the IR and draw it (Tier 0: in the browser, no model, no credit).
+ const before=await p.evaluate(()=>(window.__canvas||[]).length);
+ await sourcePanel(p);await p.locator('.document-editor').fill(WATER_TEXT);await p.getByRole('button',{name:/Draw it · instant, free/}).click();
+ await p.waitForFunction(([n,b])=>document.querySelectorAll('.editor-canvas svg [data-node]').length===n&&(window.__canvas||[]).length>b,[want.nodes.length,before],{timeout:60000});await frame(p);
+ // The studio's diagram is Node's compile: the saved project's architecture, and the canvas drawn from it.
+ const savedText=(await download(p,'project',/Save editable project/)).toString('utf8'),saved=parseProject(savedText);
+ assert.deepEqual(saved.architecture,want,`the studio drew Node's ${explain?'domain':'legacy'} compile of the water cycle`);assert.equal(saved.version,explain?2:1);
+ const o=studioOptions(saved),canvas=await p.evaluate(()=>window.__canvas.at(-1));
+ assert.equal(canvas,renderSvg(saved.architecture,{...o,animated:true,interactive:true}),'the canvas is Node\'s renderSvg with the studio\'s options');
+ if(!explain){
+  assert.equal(saved.architecture.subject,undefined);assert(saved.architecture.nodes.every(n=>!('rep' in n)),'no reports');
+  await select(p,'ocean');assert.equal(await p.locator('.editor-status-chip').count(),0,'no chip');
+  assert.deepEqual(errors,[]);await ctx.close();
+  return `legacy: the saved project (version 1, no subject, no rep) is Node's compileIr; canvas = Node renderSvg; no chips; icons ${[...new Set(want.nodes.map(n=>n.icon))].join(', ')}`;}
+ const a=saved.architecture;assert.equal(a.subject,'general');
+ assert.deepEqual(software(canvas,a),[],'studio canvas');notes.push(`studio canvas: ${softwareIcons(canvas).length} software icons, icons ${[...new Set(a.nodes.map(n=>n.icon))].join(', ')}`);
+ // The chips: each component's status and shortlist are its node.rep, which is the resolver's answer (check-explain-render).
+ for(const n of a.nodes){
+  await select(p,n.id);const chip=p.locator('.editor-status-chip');await chip.waitFor({timeout:10000});
+  assert.equal(await chip.innerText(),CHIP[n.rep.status],`${n.id}: the chip`);
+  const offered=await p.locator('button.editor-shortlist-item').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label')));
+  assert.deepEqual(offered,n.rep.candidates.filter(id=>Object.hasOwn(catalog,id)).slice(0,4).map(id=>`${id===n.icon?'Keep':'Use'} ${catalog[id].label}`),`${n.id}: the shortlist`);
+ }
+ notes.push(`chips ${a.nodes.map(n=>`${n.id} ${CHIP[n.rep.status]} (${n.rep.candidates.length})`).join(', ')}`);
+ await p.keyboard.press('Escape');await p.locator('.editor-canvas').click({position:{x:8,y:8}}).catch(()=>{});
+ // The story as it plays in the studio: the live canvas, sampled while the player walks the tour.
+ await p.getByRole('button',{name:'Story',exact:true}).click();await frame(p);assert.equal(await modeOf(p),'story');
+ const samples=new Set();for(let i=0;i<10;i++){samples.add(await p.evaluate(()=>document.querySelector('.editor-canvas svg').outerHTML));await p.waitForTimeout(450);}
+ for(const svg of samples)assert.deepEqual(software(svg,a),[],'the story as it plays');
+ const shown=await p.evaluate(()=>document.querySelector('.editor-canvas').innerText);assert(!ARCHITECTURE.test(shown)&&!shown.includes('COMPONENT ROLES'),`the canvas text: ${shown.slice(0,200)}`);
+ notes.push(`story: ${samples.size} distinct live canvases while playing`);
+ // SVG, and the SVG the PNG export rasterises (captured as the studio hands it to the browser).
+ const svg=(await download(p,'download',/Vector · SVG/)).toString('utf8');assert.equal(svg,renderSvg(a,{...o,interactive:false,badge:svg.includes('data-badge="archie-anie"')}),'the SVG export is Node\'s');
+ assert.deepEqual(software(svg,a),[],'SVG export');
+ await p.evaluate(()=>{window.__svgSources=[];const make=URL.createObjectURL;URL.createObjectURL=function(b){if(b instanceof Blob&&b.type==='image/svg+xml')window.__svgSources.push(b.text());return make.call(URL,b);};});
+ const png=await download(p,'download',/Image · PNG/);assert.equal(png.subarray(1,4).toString(),'PNG');
+ const rastered=await p.evaluate(()=>Promise.all(window.__svgSources));assert.deepEqual(rastered,[svg],'the PNG is the SVG export, rasterised');
+ notes.push(`SVG export = Node, and the PNG rasterises it (sha256 ${sha(png).slice(0,12)})`);
+ // Animated HTML.
+ const mode=await modeOf(p),html=(await download(p,'download',/Animation · HTML/)).toString('utf8'),badge=svg.includes('data-badge="archie-anie"');
+ const htmlWant=renderPresentation({...saved,presentation:{...saved.presentation,mode:mode==='compose'?saved.presentation.mode:mode}},{origin:world.origin,ref:'download',badge});
+ assert.equal(html,adoptPlayer(htmlWant,html),'the animated HTML is Node\'s renderPresentation');assert.deepEqual(software(html,a),[],'animated HTML');
+ assert.deepEqual(errors,[]);await ctx.close();
+ // /s and /e: the explain admin publishes it (version 2), stored as Node draws it, with no software either.
+ const body=publishBody(a),res=await api(world,'/api/shares',{method:'POST',body,cookie:who.cookie,ip:'198.51.100.23'});assert.equal(res.status,201,`publish: ${res.status} ${JSON.stringify(res.body)}`);
+ const id=res.body.id,shareBadge=!!(await world.db.prepare('SELECT badge FROM diagram_shares WHERE id = ?').bind(id).first())?.badge,expected=expectedShare(body.project,body.routes,{id,origin:world.origin,badge:shareBadge});
+ for(const [route,stored] of [[`/s/${id}`,expected.published.page],[`/e/${id}`,expected.published.embed]]){const x=await fetch(world.origin+route),t=await x.text();assert.equal(x.status,200,route);
+  assert.equal(t,adoptPlayer(stored,t),`${route} is stored as Node draws it`);assert.deepEqual(software(t,a),[],route);}
+ const pub=await (await fetch(`${world.origin}/s/${id}/project.json`)).json();assert.equal(pub.architecture.subject,'general');assert(!JSON.stringify(pub).includes('"rep"'),'project.json drops node.rep');
+ notes.push(`/s and /e of share ${id.slice(0,8)}… = Node, project.json subject general without rep`);
+ // MP4: every snapshot the export draws, and its cards' words.
+ notes.push(await waterVideo(world,savedText,a));
+ return notes.join('; ');
+}
+/** The water cycle through lib/studio/video-export.ts in this engine: every SVG snapshot a frame is drawn from (as the
+ *  exporter hands it to the browser) is checked with D12's rules in the page, and the words the canvas paints (title
+ *  and end cards, header) are returned. */
+async function waterVideo(world,text,a){
+ const ctx=await context(world),p=await ctx.newPage();last=p;const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.goto(`${world.origin}/__check-shapes/harness`);await p.waitForFunction(()=>!!globalThis.__harness,null,{timeout:60000});
+ const got=await p.evaluate(async text=>{
+  const {exportVideo,parseProject,softwareCaptions,softwareIcons}=globalThis.__harness,q=parseProject(text),pending=[],words=[];
+  const make=URL.createObjectURL,fill=CanvasRenderingContext2D.prototype.fillText;
+  URL.createObjectURL=function(b){if(b instanceof Blob&&b.type==='image/svg+xml')pending.push(b.text());return make.call(URL,b);};
+  CanvasRenderingContext2D.prototype.fillText=function(t,...rest){words.push(String(t));return fill.call(this,t,...rest);};
+  const format=typeof VideoEncoder!=='undefined'?'mp4':'gif';let r;
+  try{r=await exportVideo(q,{format,preset:'16:9',height:480,fps:12,sound:false});}finally{URL.createObjectURL=make;CanvasRenderingContext2D.prototype.fillText=fill;}
+  const snaps=await Promise.all(pending),found=new Set(),icons=new Set();let drawn=0;
+  for(const s of snaps){for(const f of softwareCaptions(s,q.architecture))found.add(f);for(const i of softwareIcons(s))found.add(`icon ${i}`);const ids=[...s.matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]);if(ids.length)drawn++;ids.forEach(i=>icons.add(i));}
+  return {format,frames:r.frames,realtime:!!r.realtime,snapshots:snaps.length,drawn,found:[...found],icons:[...icons].sort(),words:[...new Set(words)]};
+ },text);
+ assert.deepEqual(errors,[]);await ctx.close();
+ assert(got.snapshots>10&&got.drawn===got.snapshots,`${got.snapshots} snapshots, ${got.drawn} of them drawing the components`);
+ assert.deepEqual(got.found,[],'MP4 frame snapshots: no software-family icon or software caption');
+ assert.deepEqual(got.icons,[...new Set(a.nodes.map(n=>n.icon))].sort(),'the snapshots draw the resolver\'s icons');
+ const general=surfaceCopy('general');assert(got.words.includes(general.videoKicker)&&got.words.includes(general.videoEndLine),`the cards say ${general.videoKicker} / ${general.videoEndLine}`);
+ for(const t of got.words)assert(!ARCHITECTURE.test(t)&&!ROLE_LABELS.includes(t.toUpperCase())&&!SOFTWARE_LABELS.has(t.toUpperCase()),`the video paints ${JSON.stringify(t)}`);
+ return `${got.format.toUpperCase()} ${got.frames} frames: ${got.snapshots} snapshots, none with a software icon or caption; cards "${general.videoKicker}" / "${general.videoEndLine}"`;
+}
 
 /** The SVG and PNG of two saved projects, as sha256, from an admin on Latte. */
 async function exit5(world,who,explain){
