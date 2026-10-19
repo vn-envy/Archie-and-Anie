@@ -178,6 +178,15 @@ const forcedOff=compileIr(parseIr('version 2\n'+water+'subject software\n'),{res
 assert.equal(forcedOff.subject,undefined,'subject software keeps honest rendering off');assert(forcedOff.nodes.every(n=>n.rep));
 const forcedOn=compileIr(parseIr('version 2\nsubject general\nconcept api "Orders API" kind=service\n')).architecture;
 assert.equal(forcedOn.subject,'general','subject general turns it on, on the legacy path too');
+// A software IR that states no domain stays software under the domain resolver: stream, channel and subscriber are
+// not media cues (the architect's decision, plan section 12). With them, profile 2 inferred business for all three
+// concepts, drew business icons and set subject general on this diagram.
+{
+ const notify=compileIr(parseIr(['title Notifications','concept a "Event stream" desc="events arrive in order"','concept b "Fan-out" desc="copies each event to every subscriber"','concept c "Push channel" desc="sends to each device"','rel a -> b transfer "events"','rel b -> c transfer "messages"'].join('\n')),{resolver:'domain'});
+ assert.equal(notify.architecture.subject,undefined,'a software IR that states no domain gets no subject general');
+ assert.deepEqual(notify.icons?.map(r=>r.domain),[null,null,null],'stream, channel and subscriber infer no domain');
+ assert.deepEqual(notify.architecture.nodes.slice(0,2).map(n=>isSoftwareIcon(nodeIcon(n))),[true,true],'Event stream and Fan-out keep software icons');
+}
 ok();
 // subjectOf: an unknown domain counts for nothing; any software sign keeps it off.
 const plain={nodes:wa.nodes};

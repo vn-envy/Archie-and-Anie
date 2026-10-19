@@ -111,6 +111,8 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
  // Domain tables: civics as people, food service and media as business, health widened; profile 1 unchanged.
  assert.deepEqual([inferDomain('a vaccine trains the immune system',2),inferDomain('the senate votes on the bill',2),inferDomain('the restaurant kitchen sends the dish',2),inferDomain('the creator uploads a video',2)],['health','people','business','business'],'DOMAIN_CUES2');
  assert.deepEqual([inferDomain('a vaccine trains the immune system'),inferDomain('the senate votes on the bill')],[null,null],'profile 1 cues unchanged');
+ // Software shares stream, channel and subscriber with media, so they are not business cues (plan section 12).
+ assert.deepEqual(['the event stream fans out','a push channel to each device','copies each event to every subscriber','streaming to subscribers over channels'].map(t=>inferDomain(t,2)),[null,null,null,null],'DOMAIN_CUES2: stream, channel and subscriber are not media cues');
  assert.deepEqual(['civics','government','culinary','streaming','media'].map(d=>normaliseDomain(d,2)),['people','people','business','business','business'],'DOMAIN_ALIASES2');
  assert.deepEqual(['civics','culinary','streaming'].map(d=>normaliseDomain(d)),[null,null,null],'profile 1 aliases unchanged');
  console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, and the domain cues and aliases, each against profile 1.');

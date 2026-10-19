@@ -183,13 +183,16 @@ const DOMAIN_ALIASES2:[RegExp,Domain][]=[
  [/^(food|restaurant|hospitality|kitchen|culinary)$/,'business'],
  [/^(media|video|creator|content|streaming|entertainment)$/,'business'],
 ];
-/** Domain cues: profile 1's, with health widened, civics cues as people, and food-service and media cues as business. */
+/** Domain cues: profile 1's, with health widened, civics cues as people, and food-service and media cues as business.
+ *  The media cues leave out stream, channel and subscriber, which software text uses as often: a domain-less software
+ *  IR ("Event stream", "Push channel", "copies each event to every subscriber") must not be inferred as business, which
+ *  drew business icons and set subject general on a software diagram (the architect's decision, plan section 12). */
 const DOMAIN_CUES2:[Domain,RegExp][]=[
  ...DOMAIN_CUES.filter(([d])=>d!=='health'&&d!=='earth'),
  ['health',/\b(sleep|exercise|diet|nutrition|heart rate|patients?|body|physical health|immun\w*|vaccin\w*|antigens?|antibod\w*|pathogens?|virus\w*|viral|bacteri\w*|infect\w*|cells?|hospitals?|clinics?|wards?|nurses?|doctors?|physicians?|triage|diagnos\w*|symptoms?|medic\w*|pharmac\w*|x-?rays?|radiolog\w*|blood)\b/],
  ...DOMAIN_CUES.filter(([d])=>d==='earth'),
  ['people',/\b(bills?|laws?|legislat\w*|senate|congress|parliament\w*|committees?|votes?|voting|ballots?|elections?|president\w*|veto\w*|courts?|citizens?)\b/],
- ['business',/\b(restaurants?|kitchens?|chefs?|cooks?|waiters?|diners?|menus?|dish(es)?|order tickets?|videos?|viewers?|creators?|channels?|upload(s|ed|ing)?|stream\w*|audiences?|subscribers?)\b/],
+ ['business',/\b(restaurants?|kitchens?|chefs?|cooks?|waiters?|diners?|menus?|dish(es)?|order tickets?|videos?|viewers?|creators?|upload(s|ed|ing)?|audiences?)\b/],
 ];
 /** Profile 2's REQUIRES: profile 1's, plus icons whose catalogue sense is narrow and that are drawn on a shared word
  *  alone ("carbon" is not a carbon sink, "signs" is not a sign-up, "watch" is not a wearable, "tests" is not a quiz,

@@ -235,6 +235,8 @@ is removed. Rules from the plan (WS-A step 4):
   - Civics maps to people; food service and media map to business.
   - The cue and alias lists are the plan's lists, with plural and inflected forms, for example viral beside virus,
     `immun\w*` for immune, `patients?`, `x-?rays?`, `upload(s|ed|ing)?` and `dish(es)?`.
+  - Since the architect's decision of 19 Oct 2026, the media cues leave out stream, channel and subscriber, which
+    software text uses too. The decision came after the score; see "The media-cue side effect, and its fix" below.
 - **WHOLE_PROCESS**, the plan's table, with plural and inflected forms of its cues (for example `waters?` and
   `rain(s|fall|water)?`): label cues decide candidacy, and the whole catalogue name in the label decides whether the
   pick may be exact.
@@ -274,28 +276,54 @@ Rules that came from the dev cases, all general:
 - The generic share on the dev cases is 57.7%, against 44.2% at the freeze. The P3 target is at most 20%; it is
   reported, not gated. Most of the rise is the person stand-ins and the icons REQUIRES2 removed.
 
-**Known side effect.** It is not gated, and the gated sets all state their domains. On concepts that state no domain,
-the plan's media and health cues can infer a non-software domain for software text. The words are stream, channel,
-subscriber and diagnostics. The effect reaches past single icons:
-- **Single icons.** Under profile 2, 5 nodes of the saved projects and the import fixtures are affected, for example
-  "ConnectionWatchdog" (re-establishes dropped channels) and "/streams endpoints". 4 of them lose a software icon
-  (sink, pipeline, stream, ingest) and fall back to generic. The fifth was generic already.
-- **A software icon can become a business icon, exact.** In a 3-concept IR with no domains ("Event stream", "Fan-out",
-  "Push channel"), resolver `'domain'` draws Push channel as campaign with status exact, and Event stream as start
-  (needs-review). The legacy path draws service, fanout and service.
-- **A whole software diagram can turn honest.** When the same IR's Fan-out says it "copies each event to every
-  subscriber", profile 2 infers business for all three concepts. No node is left with a software icon (Fan-out falls
-  back to step, generic), so subjectOf sets subject general on a software diagram. The WS-A review found this, and the
+**The media-cue side effect, and its fix.** The gated sets never showed it: every founder and trap case states its
+domain, so the domain cues never decide one of them. On concepts that state no domain, the plan's media and health
+cues could infer a non-software domain for software text, from stream, channel, subscriber and diagnostics. Before
+the fix, the effect reached past single icons:
+- **Single icons.** Under profile 2, 5 nodes of the saved projects and the import fixtures were affected, for example
+  "ConnectionWatchdog" (re-establishes dropped channels) and "/streams endpoints". 4 of them lost a software icon
+  (sink, pipeline, stream, ingest) and fell back to generic. The fifth, "Callback receivers", was generic already.
+- **A software icon could become a business icon, exact.** In a 3-concept IR with no domains ("Event stream",
+  "Fan-out", "Push channel"), resolver `'domain'` drew Push channel as campaign with status exact, and Event stream as
+  start (needs-review). The legacy path draws service, fanout and service.
+- **A whole software diagram could turn honest.** When the same IR's Fan-out says it "copies each event to every
+  subscriber", profile 2 inferred business for all three concepts. No node was left with a software icon (Fan-out fell
+  back to step, generic), so subjectOf set subject general on a software diagram. The WS-A review found this, and the
   builder reproduced it at the second pass.
 
-Profile 1, the importers and the legacy path are unaffected. All of this is dark while EXPLAIN is off: outside the
-checks, profile 2 runs only behind EXPLAIN, in resolver `'domain'` for an explain viewer importing Archie IR and in the
-lesson route. Before EXPLAIN goes past staff, the owner picks one of two follow-ups:
-- drop the words software shares (stream, channel, subscriber) from DOMAIN_CUES2's business cues; or
-- make subject general require a domain the IR itself states.
+**The fix: stream, channel and subscriber are no longer business cues** in DOMAIN_CUES2 (`channels?`, `stream\w*`
+and `subscribers?` are gone). It was the architect's decision of 19 Oct 2026 (plan section 12). The architect
+preferred this fix as long as it changed no recorded pick. The other fix, making subject general require a domain
+the IR states, was not needed.
 
-Neither was made here. The first changes the plan's list after the held-out score; the second changes subjectOf, an
-interface of plan section 3.
+**What changed and what did not.** Each pick was compared byte for byte, as the SHA-256 of its canonical JSON, before
+and after the change:
+- **Unchanged:**
+  - every founder pick, dev, held-out and extras, under both profiles (80 + 80);
+  - the 66 traps under both profiles;
+  - the other 808 corpus concepts of the profile-1 snapshot under profile 1;
+  - the water-cycle and vaccine IR under both resolvers.
+
+  The held-out comparison printed a count only. check-resolver also finds all 25 held-out picks byte-identical to
+  `heldout-final-cases.json`, and profile 1 still replays the snapshot's 954 results.
+- **Changed, profile 2 only:** 8 corpus entries, which are 4 nodes, each with and without its kind. "/streams
+  endpoints", "ConnectionWatchdog", the rust-analyzer "Recursive descent parser" and "Callback receivers" now infer no
+  domain and draw profile 1's icons again: ingest, pipeline, stream, and service or external.
+- **The probe IR** now keeps subject unset. Event stream draws stream and Fan-out draws fanout, both exact, and no
+  concept infers a domain. check-ir now gates this, and check-resolver's "profile 2 rules" gate the four cue phrases.
+  Putting the three words back fails both.
+
+**What is left, reported and not gated.**
+- **"Push channel" still draws campaign, exact.** No domain is inferred now, and profile 1 draws the same: it is a
+  lexical match in the resolver, not the domain cue. P3 can treat it with the other icon-quality work.
+- **The health cue `diagnos\w*` remains.** It still infers health for the saved Dify project's "stderr.log" ("Holds
+  private stdio diagnostics"), which then draws step (generic) instead of profile 1's sink. The architect's decision
+  covered the three business words only. Dropping `diagnos\w*` from the health cues would be the same kind of fix.
+  It is the owner's call before EXPLAIN goes past staff.
+
+Profile 1, the importers and the legacy path were never affected. All of this is dark while EXPLAIN is off: outside
+the checks, profile 2 runs only behind EXPLAIN, in resolver `'domain'` for an explain viewer importing Archie IR and
+in the lesson route.
 
 ## Held-out score (D15 step 3)
 
