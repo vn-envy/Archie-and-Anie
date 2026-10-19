@@ -156,6 +156,18 @@ export function isFaststart(file) {
   const m = b.indexOf('moov'), d = b.indexOf('mdat');
   return m >= 0 && (d < 0 || m < d);
 }
+/** the kit a run was made with, for run.json, the ledger and the delivery BRIEF: the repository's HEAD commit (kit) and
+ *  what git sees changed under marketing/explainers (changed: every modified, added or untracked path relative to
+ *  this folder; kitFiles: those outside topics/ and ledger.json, the kit work the daily job never commits; kitDirty:
+ *  whether there are any). Outside a git checkout every field is null or empty, never a throw */
+export function kitFingerprint() {
+  const git = argv => { const r = spawnSync('git', ['-C', REPO, ...argv], { encoding: 'utf8', maxBuffer: 1 << 24 }); return r.status === 0 ? r.stdout : null; };
+  const kit = (git(['rev-parse', 'HEAD']) || '').trim() || null;
+  const rel = path.relative(REPO, KIT).split(path.sep).join('/') + '/';
+  const changed = (git(['status', '--porcelain', '--', rel]) || '').split('\n').filter(Boolean).map(l => l.slice(3).replace(/^.* -> /, '')).filter(f => f.startsWith(rel)).map(f => f.slice(rel.length));
+  const kitFiles = changed.filter(f => !f.startsWith('topics/') && f !== 'ledger.json' && !f.startsWith('out/'));
+  return { kit, kitDirty: kitFiles.length > 0, kitFiles, changed };
+}
 export function log(...a) { console.log(...a); }
 export function writeJSON(f, o) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(o, null, 1) + '\n'); }
 export function readJSON(f) { return JSON.parse(fs.readFileSync(f, 'utf8')); }

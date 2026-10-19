@@ -2,8 +2,12 @@
 // The kit's quick test (about a minute, no video). First the day's memory: tools/sync.mjs must have run today (its
 // stamp in out/.sync.json), so the ledger holds every earlier day (--dev skips this outside the daily job). Then it
 // type-checks the kit and every topic, runs each lane check script (tools/check-*.mjs: the look, adapter and motion
-// lanes, no browser; one passes only on exit 0 and its output is printed when it fails), builds the examples and the
-// topics not yet published (--all: every topic in
+// lanes, no browser; one passes only on exit 0 and its output is printed when it fails), runs the test script once
+// (npm test: node --test tools/*.test.mjs, the planted-fault controls of every QA check and of the gates that are not
+// QA, qa.test.mjs and gates.test.mjs, with the geometry and route unit tests; its output is printed when it fails),
+// checks that every check id qa.mjs can print for the English pair has a You see / Fix row in DAILY.md (the ids read
+// from qa.mjs's source, the rows from the table; a narrated-cut id belongs to section 11 and is only reported), builds
+// the examples and the topics not yet published (--all: every topic in
 // topics/, which grows by one a day), checks each topic's paperwork (rules.mjs: sources, trend, post copy, imports
 // only from the kit), then for each topic and cut:
 //   - the full static QA in colour-light: the pacing QA on the timeline (length window, chapters, reading time, 0.6 s
@@ -59,6 +63,31 @@ for (const f of fs.readdirSync(path.join(KIT, 'tools')).filter(f => /^check-[a-z
   const text = (r.stdout || '') + (r.stderr || ''), lines = text.trim().split('\n'), passed = lines.filter(l => /^ok /.test(l)).length, failed = lines.filter(l => /^FAIL/.test(l));
   if (r.status !== 0) log(`---- tools/${f} (exit ${r.status ?? r.signal}) ----\n${text.trim()}\n----`);
   ok(r.status === 0, `tools/${f}: ${r.status === 0 ? `${passed} checks passed` : `exit ${r.status ?? r.signal}, ${failed.length} FAIL${failed.length ? ': ' + failed.map(l => l.replace(/^FAIL\s*/, '').slice(0, 120)).join('; ') : (r.error ? ' ' + r.error.message : '')}`}`);
+}
+
+// the test script (package.json "test": node --test tools/*.test.mjs), spawned once with the glob expanded here: the
+// planted-fault controls of qa.test.mjs and gates.test.mjs and the unit tests beside them pass only on exit 0, and
+// the whole run is printed when it fails
+{
+  const files = fs.readdirSync(path.join(KIT, 'tools')).filter(f => /\.test\.mjs$/.test(f)).sort().map(f => path.join(KIT, 'tools', f));
+  const r = spawnSync(process.execPath, ['--test', ...files], { cwd: KIT, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const text = (r.stdout || '') + (r.stderr || ''), n = k => +(new RegExp(`^# ${k} (\\d+)`, 'm').exec(text) || [])[1] || 0;
+  if (r.status !== 0) log(`---- npm test (exit ${r.status ?? r.signal}) ----\n${text.trim()}\n----`);
+  ok(r.status === 0 && n('fail') === 0, `npm test: ${files.length} files, ${n('pass')} passed, ${n('fail')} failed${n('skipped') ? `, ${n('skipped')} skipped` : ''}${r.status ? ` (exit ${r.status ?? r.signal}${r.error ? ': ' + r.error.message : ''})` : ''}`);
+}
+// every check id qa.mjs can print has a You see / Fix row in DAILY.md (step 6): the ids are read from qa.mjs's source
+// (every R.check('id'), the flush list, the subs-<ext> pair), the rows from the table under "You see / Fix"; the
+// narrated-cut ids (voiceChecks, voiceFileQA, the no-dotted-circle line) belong to section 11 and are reported, never
+// failed, so the English pair's table is what must keep step with qa.mjs
+{
+  const src = fs.readFileSync(path.join(KIT, 'tools/qa.mjs'), 'utf8'), daily = fs.readFileSync(path.join(KIT, 'DAILY.md'), 'utf8');
+  const idsIn = s => [...new Set([...s.matchAll(/\.check\((?:`([a-z0-9-]+)-\$\{ext\}`|'([a-z0-9-]+)')/g)].flatMap(m => (m[1] ? ['srt', 'vtt'].map(e => `${m[1]}-${e}`) : [m[2]])).concat(...[...s.matchAll(/for \(const k of \[([^\]]+)\]\) R\.check\(k/g)].map(m => [...m[1].matchAll(/'([a-z0-9-]+)'/g)].map(x => x[1]))))];
+  const body = name => { const m = new RegExp(`^export function ${name}\\([^]*?^}`, 'm').exec(src); return m ? m[0] : ''; };
+  const narrated = new Set([...idsIn(body('voiceChecks')), ...idsIn(body('voiceFileQA')), ...idsIn(src.split('\n').filter(l => /if \(info\.voice\) R\.check/.test(l)).join('\n'))]);
+  const all = idsIn(src), english = all.filter(id => !narrated.has(id));
+  const table = daily.slice(daily.indexOf('**You see / Fix**')), rows = new Set([...table.slice(0, table.search(/\n## /)).matchAll(/^\| `([a-z0-9-]+)`/gm)].map(m => m[1]));
+  const missing = english.filter(id => !rows.has(id)), extra = [...rows].filter(id => !all.includes(id)), s11 = daily.slice(daily.indexOf('## 11 ')), noS11 = [...narrated].filter(id => !s11.includes(`\`${id}\``));
+  ok(all.length > 40 && narrated.size > 5 && !missing.length && !extra.length, `DAILY.md You see / Fix: ${english.length} English-pair check ids of qa.mjs${missing.length ? `, MISSING rows for ${missing.join(', ')}` : ', each with a row'}${extra.length ? `; rows for ids qa.mjs no longer prints: ${extra.join(', ')}` : ''} (${narrated.size} narrated ids are section 11's${noS11.length ? `, which does not name ${noS11.join(', ')}` : ''})`);
 }
 
 // the examples and today's work (topics not yet in the ledger); --all checks every published topic too

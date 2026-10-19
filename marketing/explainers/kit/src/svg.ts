@@ -5,8 +5,9 @@
  * The frame registry (REG) collects every text box, every declared moving region (and which of them is a beat's
  * action), every leader line and every keep-clear box (a force arrow's head), so qa.mjs can check safe areas, overlaps,
  * contrast, leaders across text, text over marks and labels arriving mid-action on the exact frame that was drawn;
- * with window.__geom set it also keeps every solid's world box and screen hull (REG.solids) and every pipe route
- * (REG.routes) for the depth-order, support and route checks, and the crop points (REG.crops) the 4x crops centre on. */
+ * with window.__geom set it also keeps every solid's world box and screen hull (REG.solids), every pipe route
+ * (REG.routes) and the crowding pairs a world accepts (REG.allow, K.allowCrowding) for the depth-order, support and
+ * route checks, and the crop points (REG.crops) the 4x crops centre on. */
 import { Shape, isoEmit, walk, V3, V2, AABB, hull } from './iso';
 import { Cam, place, scr } from './cam';
 import { ramp, rampMix, Role, State, Tokens, Level, levelStroke, page } from './palette';
@@ -186,15 +187,20 @@ export type Solid = { i: number; name?: string; role: string; box: AABB | null; 
 export type Route = { name?: string; points: V3[]; r: number | number[]; P?: any };
 /** a crop point: a place the 4x crops should centre a window on besides the text anchors (a pipe end, a disc) */
 export type Crop = { kind: string; x: number; y: number };
-export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], leaders: [] as Leader[], keep: [] as Region[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1, parts: 0, lit: 0, solids: [] as Solid[], routes: [] as Route[], crops: [] as Crop[] };
+/** a crowding pair a world accepts: two route names (as regRoute got them: exact, a prefix before . : or #, or a
+ *  trailing *) and the one-line reason; QA's crowding check lists the pair as allowed instead of failing it */
+export type Allow = [string, string, string];
+export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], leaders: [] as Leader[], keep: [] as Region[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1, parts: 0, lit: 0, solids: [] as Solid[], routes: [] as Route[], allow: [] as Allow[], crops: [] as Crop[] };
 /** the geometry registry is on only when QA asks (window.__geom = true): a render pays nothing for it otherwise */
 const GEOM = () => !!(globalThis as any).__geom;
-/** count the solids a world draws this frame (every filled isogen shape em() emits at half strength or more, lines
- *  excluded): the Anatomy rule that a figure is a machine of many small parts, never one slab with a few lines on it.
- *  qa.mjs (`parts`) wants at least PARTS_MIN of them on screen whenever a caption is up. Returns what it counted. */
+/** count the solids a world draws this frame (every filled isogen shape em() emits at half strength or more, counted
+ *  once per solid: a face tagged `sub` by its constructor (iso.ts oneSolid: a box's second and third faces, a
+ *  cylinder's cap, a plate's back) is part of the solid before it; lines and rings never count): the Anatomy rule that
+ *  a figure is a machine of many small parts, never one slab with a few lines on it. qa.mjs (`parts`) wants at least
+ *  PARTS_MIN of them on screen whenever a caption is up. Returns what it counted. */
 export function regParts(shapes: Shape[], op = 1) {
   if (REG.suppress || op * REG.vis < .5) return 0;
-  let n = 0; walk(shapes, (x: any) => { if (x && x.t && x.t !== 'line' && x.t !== 'G' && x.fill !== 'none') n++; });
+  let n = 0; walk(shapes, (x: any) => { if (x && x.t && x.t !== 'line' && x.t !== 'ring' && !x.sub && x.fill !== 'none') n++; });
   REG.parts += n;
   return n;
 }
@@ -221,6 +227,14 @@ function regSolidOf(placed: Shape[], role: string, o: EmOpt, lit: boolean, op: n
 }
 /** register a pipe route for QA's route checks (folds, crowding, self-overlaps); kept only with window.__geom set */
 export function regRoute(r: Route) { if (GEOM() && !REG.suppress) REG.routes.push(r); }
+/** accept the crowding of two named pipe routes (a pair that must run close: a manifold's branches, a cable in its
+ *  clamp), each with a one-line reason, which QA prints beside the pair under `crowding` as allowed; call it where the
+ *  routes are drawn (every frame, like regRoute). An entry without a reason throws: the reason is the point. Kept
+ *  only with window.__geom set, and then mirrored to window.__allow for tools/qa.mjs */
+export function allowCrowding(pairs: Allow[]) {
+  pairs.forEach((e, i) => { if (!Array.isArray(e) || e.length !== 3 || e.some(x => typeof x !== 'string' || !x.trim())) throw new Error(`allowCrowding: pairs[${i}] must be [routeA, routeB, reason]`); });
+  if (GEOM() && !REG.suppress) REG.allow.push(...pairs);
+}
 /** register a crop point (a pipe end, a disc face): the 4x crops centre up to two extra windows on them */
 export function regCrop(kind: string, x: number, y: number) { if (!REG.suppress) REG.crops.push({ kind, x: +x.toFixed(1), y: +y.toFixed(1) }); }
 export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
@@ -252,7 +266,7 @@ export function regKeep(kind: string, x0: number, y0: number, x1: number, y1: nu
   if (REG.suppress || op * REG.vis < .5) return;
   REG.keep.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
 }
-export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.leaders = []; REG.keep = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; REG.parts = 0; REG.lit = 0; REG.solids = []; REG.routes = []; REG.crops = []; }
+export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.leaders = []; REG.keep = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; REG.parts = 0; REG.lit = 0; REG.solids = []; REG.routes = []; REG.allow = []; REG.crops = []; if (GEOM()) (globalThis as any).__allow = REG.allow; }
 /** draw something without registering its text (e.g. the shrinking inner world of a dive) */
 export function quiet<T>(fn: () => T): T { REG.suppress++; try { return fn(); } finally { REG.suppress--; } }
 /** draw something under a card of opacity a: its texts count as visible only while 1 - a >= .5 */

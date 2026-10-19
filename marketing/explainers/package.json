@@ -8,7 +8,8 @@
     "make": "node tools/make.mjs",
     "pick": "node tools/pick-palettes.mjs",
     "qa": "node tools/qa.mjs",
-    "selftest": "node tools/selftest.mjs"
+    "selftest": "node tools/selftest.mjs",
+    "test": "node --test tools/*.test.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.0",

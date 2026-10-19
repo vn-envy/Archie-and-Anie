@@ -19,7 +19,16 @@
 // text over a keep-clear box (a force arrow's head, K.keepClear); a label, plate or note arriving while a beat's action
 // runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things;
 // fewer than PARTS_MIN solids on screen while a caption is up (parts: the world is a machine of many parts, never one
-// slab with a few lines on it).
+// slab with a few lines on it; a solid counts once: a box is one, a cylinder one, a pipe one per run between its gaps);
+// a texture line (a seam, a tick, a spoke, a rib) ending in the air (line-ends: the Anatomy skill's line-end check,
+// vendored unmodified, on about 40 settled frames a cut: an end on a filled shape or another line roots it, an end
+// declared `free` is exempt, a part painted over it hides it); a nearer part painted before a farther one it overlaps
+// on screen (depth-order: the separating-axis rule on the parts' world boxes, tools/geom.mjs); a pipe route that folds
+// on screen or pinches at a bend (screen-folds), two routes whose outlines come within 2 px (crowding, unless the world
+// allowed the pair with a reason, K.allowCrowding) or a route whose outline folds back on itself (self-overlap; all
+// three the vendored audit, tools/routes.mjs). Printed, never failed: support (parts resting on nothing, parts sunk
+// into another), lit (how many solids are lit, beside parts) and pops (a luma jump in the MP4 outside every scheduled
+// change: information until calibrated).
 //
 // QA versions and published topics: QA_VERSION (below) counts the rule sets; QA_SINCE names the version that added each
 // newer check. make.mjs records the version a run was made under (run.json qaVersion) and ledger.mjs add records it on
@@ -39,6 +48,9 @@ import { indicFonts, scriptOf } from './fonts.mjs';
 import { decodeClip, tailQuiet, headQuiet, approvalState, norm, loadManifest, LEN_TOL, MIN_RAW_AFTER, TRIM } from './voice-lib.mjs';
 import { parseSubs, cuesOf } from './subs.mjs';
 import { readLedger } from './pick-palettes.mjs';
+import { LINE_ENDS } from '../kit/vendor/anatomy/line-ends.mjs';
+import { depthOrder, supports, FIX as DEPTH_FIX } from './geom.mjs';
+import { routeChecks } from './routes.mjs';
 
 export const LIMITS = WINDOWS;
 /** the min-size floor for Indic text, as a multiple of the frame's minText */
@@ -90,16 +102,26 @@ const okGlyph = (c, mono) => { const u = c.codePointAt(0); return u <= 0xff || u
 
 /** THE QA version. Bump it, and say what it added in QA_HISTORY and QA_SINCE, whenever a check is added or made
  *  stricter in a way an earlier, published day could fail */
-export const QA_VERSION = 3;
+export const QA_VERSION = 4;
 export const QA_HISTORY = {
   1: 'the rules the first published day (2026-10-16, upside-down-car) shipped with: pacing, layout, contrast, files, leader-crosses-text, port-clear, label-on-mark, item-during-action',
   2: 'leaders that reach their plates (leader-reaches-text), real leaders (leader-length: no stub under 30 px, no anchor hidden under its own plate), no 9:16 caption anchor or labelled part under the platform UI (subject-in-ui)',
   3: 'a machine of many parts, never one slab with a few lines (parts: at least PARTS_MIN solids on screen whenever a caption is up; the Anatomy rule, 19 Oct 2026)',
+  4: 'the geometry proves itself (the Anatomy audit, 19 Oct 2026): every texture line ends on something (line-ends), a nearer part is never painted under a farther one it overlaps (depth-order), pipe routes neither fold on screen (screen-folds), crowd each other (crowding) nor fold back on themselves (self-overlap), and parts counts solids (one per box, cylinder, plate and pipe run, PARTS_MIN re-measured); support, lit and pops are printed, never failed',
 };
-/** the version that added each check; a check not listed has been there since v1 */
-export const QA_SINCE = { 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2, parts: 3 };
-/** the fewest solids a world may show while a caption is up (the Anatomy skill's floor: a figure lists at least 40 parts) */
-export const PARTS_MIN = 40;
+/** the version that added each check (parts: v3 counted faces, v4 counts solids); a check not listed has been there
+ *  since v1; support, lit and pops carry no version: they never fail */
+export const QA_SINCE = { 'line-ends': 4, 'depth-order': 4, 'screen-folds': 4, crowding: 4, 'self-overlap': 4, parts: 4, 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2 };
+/** the fewest solids a world may show while a caption is up (the Anatomy skill's floor: a figure lists at least 40
+ *  parts), counted one per solid since QA v4 (a box one, a cylinder one, a plate one, a pipe one per run; v3 counted
+ *  faces, so a box was three and the floor of 40 faces was about 15 solids). Set from the recount of 19 Oct 2026
+ *  (founder decision F5): harness-evolution's sparsest caption frame shows 26 solids where v3 counted 69 faces, the
+ *  examples 9 (wind-turbine, 19 faces) and 3 (satellite-comms, 7 faces) and stay HELD at v2 */
+export const PARTS_MIN = 20;
+/** the options the vendored line-end check runs with: the frame's #stage, an end within 2 px of ink (one poly stroke
+ *  is 2.2 px) is rooted, a mark (a straight line up to 12 px: isogen ticks and spokes) needs one end within 3 px, a
+ *  line under .3 opacity is exempt (a fading rib), a fill at .5 or more painted over an end hides it */
+export const LINE_OPTS = { select: '#stage', tolerance: 2, root: 3, mark: 12, least: .3, cover: .5 };
 /** the published day of a topic (ledger.json), or null; its qaVersion (v1 when the day predates versions) */
 export function publishedDay(slug, ledger = readLedger()) {
   const d = (ledger.days || []).find(x => x.slug === slug);
@@ -355,20 +377,89 @@ export async function staticQA(page, info, cut) {
   info.beats.forEach(b => { if (b.hand) { times.add(+(b.hand.a + .5).toFixed(2)); times.add(+(b.hand.land).toFixed(2)); } });
   // scene text drawn by the world during a camera move or the captionless hold has no event of its own: sample those too
   info.beats.forEach(b => { if (b.M > 0) [.35, .7].forEach(k => times.add(+(b.a + b.M * k).toFixed(2))); if (b.hold) [b.a + .5, (b.a + b.b) / 2, b.b - .3].forEach(x => times.add(+x.toFixed(2))); });
-  await layoutQA(page, info, [...times], null, R);
+  await layoutQA(page, info, [...times], null, R, { geom: geomTimes(info) });
   return R;
 }
-/** the layout checks (safe area, overlap, caption on moving parts, contrast, size) on frames at the given times */
-export async function layoutQA(page, info, times, name, into) {
-  const R = into || new Report(name || `${info.slug} layout`), acc = {};
-  let fewest = null;
-  for (const t of times.slice().sort((a, b) => a - b)) {
-    const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t, r.marks || [], r.leaders || [], r.keep || []);
-    // the world's density while a caption is up: a machine of many parts, never a slab with a few lines on it
-    if (typeof r.parts === 'number' && r.texts.some(x => x.kind === 'caption') && (!fewest || r.parts < fewest.n)) fewest = { n: r.parts, t, id: (r.texts.find(x => x.kind === 'caption') || {}).id };
+/** the settled frames the geometry checks read, about 40 a cut (a dense frame costs the line-end check up to 2 s):
+ *  each caption's mid-hold and read-end, the hold's three moments, and each beat's mid, where its action runs */
+export function geomTimes(info) {
+  const T = new Set(), add = t => { if (t >= 0 && t <= info.duration) T.add(+t.toFixed(2)); };
+  info.beats.forEach(b => {
+    if (b.text) { add((b.textAt + b.readEnd) / 2); add(b.readEnd - .2); }
+    if (b.hold) { add(b.a + .5); add((b.a + b.b) / 2); add(b.b - .3); } else add((b.a + b.b) / 2);
+  });
+  return [...T].sort((a, b) => a - b);
+}
+/** the geometry checks' accumulator over a cut's sampled frames (geomFrame fills it, geomReport prints it) */
+export const geomAcc = () => ({ frames: 0, lines: 0, ends: 0, solids: 0, routes: 0, checked: 0, undecided: 0, noShape: 0, skipped: 0, free: new Map(), sunk: new Map(), allowed: new Map(), floats: { n: 0, list: [] }, depth: { n: 0, list: [] }, folds: { n: 0, list: [] }, crowd: { n: 0, list: [] }, self: { n: 0, list: [] } });
+const note = (G, k, m) => { G[k].n++; if (G[k].list.length < 6) G[k].list.push(m); };
+/** the geometry checks on one rendered frame (window.__geom was set, so r carries solids and routes): the vendored
+ *  line-end check evaluated in the page on the frame as drawn, problems inside the frame only (elementsFromPoint sees
+ *  the viewport, and 9:16 lets things run off an edge); depth-order and support on the solids; the route checks on
+ *  the routes with the world's allow list (window.__allow). Into G */
+export async function geomFrame(page, r, info, G, t) {
+  G.frames++;
+  const L = await page.evaluate(`(${LINE_ENDS})(${JSON.stringify(LINE_OPTS)})`);
+  G.lines += L.lines; G.ends += L.ends;
+  L.problems.filter(q => q.at[0] >= 0 && q.at[0] <= info.width && q.at[1] >= 0 && q.at[1] <= info.height)
+    .forEach(q => note(G, 'floats', `${fmt(t)} ${q.what} ${q.end}${q.mark ? ' (a mark)' : ''} ${q.gap.toFixed(1)} px from anything at ${q.at.join(',')} d ${q.d}`));
+  const solids = r.solids || [], routes = r.routes || [];
+  G.solids = Math.max(G.solids, solids.length);
+  const D = depthOrder(solids, { frame: [info.width, info.height] });
+  G.checked += D.checked; G.undecided += D.undecided; G.noShape = Math.max(G.noShape, D.noShape);
+  D.problems.forEach(q => note(G, 'depth', `${fmt(t)} ${q.why}`));
+  const S = supports(solids);
+  S.free.forEach(n => { if (!G.free.has(n)) G.free.set(n, t); });
+  S.sunk.forEach(([a, b]) => { const k = `${a} into ${b}`; if (!G.sunk.has(k)) G.sunk.set(k, t); });
+  if (routes.length) {
+    const allow = await page.evaluate(() => window.__allow || []);
+    const Q = routeChecks(routes, { gap: 2, clear: 2, allow });
+    G.routes = Math.max(G.routes, routes.length); G.skipped += Q.skipped;
+    Q.problems.forEach(q => note(G, q.kind === 'crowding' ? 'crowd' : q.kind === 'self-overlap' ? 'self' : 'folds', `${fmt(t)} ${q.why} at ${q.screen.join(',')}; fix: ${q.fix}`));
+    Q.allowed.forEach(a => { const k = `${a.a} x ${a.b}`; if (!G.allowed.has(k)) G.allowed.set(k, a.reason); });
   }
+}
+/** the geometry checks' lines: line-ends, depth-order, screen-folds, crowding and self-overlap fail; support is a
+ *  listing (free parts, sunk pairs, never failed) */
+export function geomReport(G, R) {
+  const first = k => G[k].list.join('; '), F = `${G.frames} frames`;
+  R.check('line-ends', !G.floats.n, G.floats.n ? `${G.floats.n} line end(s) in the air on ${F}: ${first('floats')}; fix: root the end on a stroke, a dot or an outline, or declare it free with a reason` : `every texture line ends on something (${G.lines} lines, ${G.ends} ends checked over ${F})`);
+  R.check('depth-order', !G.depth.n, G.depth.n ? `${G.depth.n} wrong overlap(s) on ${F} (${G.checked} pairs checked, ${G.undecided} undecided, ${G.noShape} solids without a box): ${first('depth')}; fix: ${DEPTH_FIX}` : `${G.checked} overlapping pairs in painter's order over ${F} (${G.undecided} undecided, ${G.noShape} solids without a box, ${G.solids} solids at most)`);
+  const free = [...G.free].slice(0, 8).map(([n, t]) => `${n} at ${fmt(t)}`).join(', '), sunk = [...G.sunk].slice(0, 6).map(([k, t]) => `${k} at ${fmt(t)}`).join(', ');
+  R.check('support', true, `${G.free.size ? `${G.free.size} part(s) resting on nothing: ${free}` : 'every part rests on the stage or on another part'}${G.sunk.size ? `; ${G.sunk.size} pair(s) sunk into each other: ${sunk}` : ''} (a listing over ${F}, never failed)`);
+  const none = G.routes ? `${G.routes} pipe routes at most over ${F}${G.skipped ? `, ${G.skipped} skipped (no Projection)` : ''}` : `no pipe routes registered over ${F}`;
+  R.check('screen-folds', !G.folds.n, G.folds.n ? `${G.folds.n} fold(s) or pinch(es): ${first('folds')}` : `no route folds on screen or pinches at a bend (${none})`);
+  const allowed = G.allowed.size ? `; allowed: ${[...G.allowed].slice(0, 6).map(([k, why]) => `${k} (${why})`).join(', ')}` : '';
+  R.check('crowding', !G.crowd.n, G.crowd.n ? `${G.crowd.n} pair(s) of routes within 2 px: ${first('crowd')}${allowed}` : `no two routes crowd each other (${none})${allowed}`);
+  R.check('self-overlap', !G.self.n, G.self.n ? `${G.self.n} route(s) folding back on themselves: ${first('self')}` : `no route's outline folds back on itself (${none})`);
+}
+/** the layout checks (safe area, overlap, caption on moving parts, contrast, size) on frames at the given times, and
+ *  with o.geom (a list of times, geomTimes) the geometry checks on those frames: window.__geom is set while they are
+ *  rendered, a transit frame (cam 9999, a dive) is skipped, and a frame in both lists is rendered once */
+export async function layoutQA(page, info, times, name, into, o = {}) {
+  const R = into || new Report(name || `${info.slug} layout`), acc = {};
+  const layout = new Set(times.map(t => +t.toFixed(2))), geom = new Set((o.geom || []).map(t => +t.toFixed(2))), G = o.geom ? geomAcc() : null;
+  let fewest = null, lit = null, on = false;
+  for (const t of [...new Set([...layout, ...geom])].sort((a, b) => a - b)) {
+    const g = geom.has(t);
+    if (g !== on) { await page.evaluate(x => { window.__geom = x; }, g); on = g; }
+    const r = await page.evaluate(t2 => window.render(t2), t);
+    if (layout.has(t)) {
+      frameChecks(r.texts, r.moving, info, acc, t, r.marks || [], r.leaders || [], r.keep || []);
+      // the world's density while a caption is up: a machine of many parts, never a slab with a few lines on it (and
+      // how many of them are lit: the information line beside parts)
+      if (typeof r.parts === 'number' && r.texts.some(x => x.kind === 'caption')) {
+        if (!fewest || r.parts < fewest.n) fewest = { n: r.parts, t, id: (r.texts.find(x => x.kind === 'caption') || {}).id, lit: r.lit || 0 };
+        const n = r.lit || 0; lit = lit ? { lo: Math.min(lit.lo, n), hi: Math.max(lit.hi, n), frames: lit.frames + 1 } : { lo: n, hi: n, frames: 1 };
+      }
+    }
+    if (g && !(r.cam >= 9999)) await geomFrame(page, r, info, G, t);
+  }
+  if (on) await page.evaluate(() => { window.__geom = false; });
   flush(acc, R, `${times.length} sampled frames`);
   if (fewest) R.check('parts', fewest.n >= PARTS_MIN, `${fewest.n >= PARTS_MIN ? 'at least' : 'only'} ${fewest.n} solids on screen under ${fewest.id} at ${fmt(fewest.t)} (floor ${PARTS_MIN})`);
+  if (lit) R.check('lit', true, `${lit.lo === lit.hi ? lit.lo : `${lit.lo}-${lit.hi}`} lit solid(s) on the ${lit.frames} caption frames (${fewest.lit} of the ${fewest.n} under ${fewest.id}); information, never failed`);
+  if (G) geomReport(G, R);
   return R;
 }
 
@@ -428,11 +519,14 @@ export function fileQA(file, info, cut) {
   const st = []; let cur = null;
   for (const line of e.split('\n')) {
     const m = /^frame:(\d+)\s+pts:\d+\s+pts_time:([\d.]+)/.exec(line); if (m) { cur = { i: +m[1], t: +m[2] }; st.push(cur); continue; }
-    const k = /lavfi\.signalstats\.(YMIN|YMAX|YAVG)=([\d.]+)/.exec(line); if (k && cur) cur[k[1]] = +k[2];
+    const k = /lavfi\.signalstats\.(YMIN|YMAX|YAVG|YDIF)=([\d.]+)/.exec(line); if (k && cur) cur[k[1]] = +k[2];
   }
   const black = st.filter(s => s.YMAX < 40), empty = st.filter(s => s.YMAX - s.YMIN < 6);
   R.check('black-frames', st.length > 0 && !black.length, st.length ? (black.length ? `${black.length} black, first at ${fmt(black[0].t)}` : `${st.length} frames, none black`) : 'no frame statistics read');
   R.check('empty-frames', st.length > 0 && !empty.length, empty.length ? `${empty.length} empty (one flat colour), first at ${fmt(empty[0].t)}` : 'no frame is a single flat colour');
+  // pops: a luma jump between two frames where nothing was scheduled to change (information until calibrated)
+  const pops = popsOf(st, popWindows(info));
+  R.check('pops', true, pops.length ? `${pops.length} luma jump(s) over ${POP_DIF} above the 6-frame median with the average stepping over ${POP_AVG}, outside every scheduled change (information until calibrated): ${pops.slice(0, 5).map(p => `${fmt(p.t)} +${p.jump} (average ${p.step > 0 ? '+' : ''}${p.step})`).join(', ')}` : `no luma jump over ${POP_DIF} above the 6-frame median with the average stepping over ${POP_AVG}, outside the scheduled changes (moves, captions, items, hand-offs, cards, the title, the end; information)`);
   // frozen stretches: nothing changing for > 6 s, outside the deliberate holds
   const fz = ffmpeg(['-nostats', '-i', file, '-vf', 'freezedetect=n=0.0008:d=6', '-an', '-f', 'null', '-'], { allowFail: true });
   const starts = [...fz.matchAll(/freeze_start: ([\d.]+)/g)].map(m => +m[1]), ends = [...fz.matchAll(/freeze_end: ([\d.]+)/g)].map(m => +m[1]);
@@ -440,6 +534,40 @@ export function fileQA(file, info, cut) {
   const frozen = starts.map((a, i) => [a, ends[i] ?? pr.duration]).filter(([a, b]) => !holds.some(([h0, h1]) => a >= h0 - .5 && b <= h1 + .5));
   R.check('frozen-stretches', !frozen.length, frozen.length ? frozen.map(([a, b]) => `${fmt(a)}-${fmt(b)}`).join(', ') : 'something moves at least every 6 s');
   return R;
+}
+
+/** the moments the picture is scheduled to change, as [from, to] windows: each camera move or dive, each caption
+ *  typing in and leaving, each item fading in and out (the profile's fade), each hand-off, each micro push, chapter
+ *  cards and the header's chapter label, the title and its morph, the end card. A luma jump inside one is the design */
+export function popWindows(info) {
+  const f = (info.pace || FLOOR).fade ?? .4, W = [];
+  (info.beats || []).forEach(b => {
+    if (b.M > 0) W.push([b.a - 1 / 30, b.moveEnd + .1]);
+    if (b.text) { W.push([b.capIn - .05, b.typedAt + .1]); W.push([b.readEnd - .05, b.capOut + .1]); }
+    (b.items || []).forEach(it => { W.push([it.at - f, it.at + f]); if (Number.isFinite(it.out)) W.push([it.out - f, it.out + f]); });
+    if (b.hand) W.push([b.hand.a - .1, b.hand.out + .1]);
+    if (b.push) W.push([b.push[0] - .05, b.push[1] + .1]);
+  });
+  (info.chapters || []).forEach(c => { W.push([c.at - .05, c.at + .5]); if (c.card) W.push([c.card.a - .05, c.card.b + .2]); });
+  if (info.titleCard) W.push([info.titleCard.at - .1, info.titleCard.morphB + .2]);
+  if (info.end && Number.isFinite(info.end.a)) W.push([info.end.a - .1, info.duration + 1]);
+  return W;
+}
+/** a pop: a frame whose YDIF (signalstats: the mean absolute luma change from the frame before, 0-255 at 240 px wide)
+ *  stands more than POP_DIF above the median of the six frames before it AND whose average luma (YAVG) steps by more
+ *  than POP_AVG, outside every scheduled window. Both at once: a moving dashed current steps its pixels every few
+ *  frames (YDIF 6-9 on the 240 px picture) without moving the average, where a part changing colour or a plate cut
+ *  moves both. Calibrated on the harness-evolution and telescope-focus deliveries (19 Oct 2026): 0 outside their
+ *  windows, 15 and 10 inside; still printed as information until a day's render has proved the rule */
+export const POP_DIF = 2, POP_AVG = .2;
+export function popsOf(st, windows) {
+  const out = [];
+  for (let i = 6; i < st.length; i++) {
+    const s = st[i]; if (!Number.isFinite(s.YDIF) || !Number.isFinite(s.YAVG) || !Number.isFinite(st[i - 1].YAVG)) continue;
+    const prev = st.slice(i - 6, i).map(x => x.YDIF || 0).sort((a, b) => a - b), base = (prev[2] + prev[3]) / 2, jump = s.YDIF - base, step = s.YAVG - st[i - 1].YAVG;
+    if (jump > POP_DIF && Math.abs(step) > POP_AVG && !windows.some(([a, b]) => s.t >= a && s.t <= b)) out.push({ i: s.i, t: s.t, YDIF: s.YDIF, jump: +jump.toFixed(2), step: +step.toFixed(2) });
+  }
+  return out.sort((a, b) => b.jump - a.jump);
 }
 
 /* ---------- the narration in the delivered files ---------- */

@@ -5,7 +5,9 @@
  * nothing is ever rotated in screen space. Depth for painter's order is u + v + w (the eye looks along -(1,1,1)).
  * Every constructor here stamps its shapes with `_w`, the world box [min, max] they fill (isogen keeps extra props and
  * emit() never reads them, so nothing reaches the SVG): em() unions them into REG.solids for QA's depth-order and
- * support checks, and stage() adds `_ground: true` so the contact graph knows what everything rests on. */
+ * support checks, and stage() adds `_ground: true` so the contact graph knows what everything rests on. A constructor
+ * that draws one solid as several faces tags every face after the first `sub` (oneSolid), so QA's parts floor counts
+ * the solid once (regParts skips sub faces): a box is one part, not three. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type V3 = [number, number, number];
 export type V2 = [number, number];
@@ -39,25 +41,28 @@ export function aabbOf(pts: V3[]): AABB {
 const boxW = (u0: number, v0: number, w0: number, du: number, dv: number, dw: number): AABB => aabbOf([[u0, v0, w0], [u0 + du, v0 + dv, w0 + dw]]);
 /** stamp the world box on shapes (every leaf, groups walked); returns the same shapes */
 export function stampW<T extends Shape | Shape[]>(sh: T, box: AABB): T { walk(Array.isArray(sh) ? sh : [sh], (o: any) => { o._w = box; }); return sh; }
+/** the faces of one solid: every leaf after the first is tagged `sub`, so the parts floor counts the solid once
+ *  (a box's right and top faces, a cylinder's cap, a plate's back, an extrusion's cap); returns the same shapes */
+export function oneSolid<T extends Shape[]>(sh: T, from = 1): T { sh.forEach((o: any, i: number) => { if (i >= from && o && o.t !== 'g') o.sub = true; }); return sh; }
 export const cyl = (u: number, v: number, w0: number, r: number, h: number, o?: any): Shape => stampW(g.cyl(u, v, w0, r, h, o), boxW(u - r, v - r, w0, 2 * r, 2 * r, h));
-export const box = (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, o?: any): Shape[] => stampW(g.box(u0, v0, w0, du, dv, dw, o), boxW(u0, v0, w0, du, dv, dw));
+export const box = (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, o?: any): Shape[] => stampW(oneSolid(g.box(u0, v0, w0, du, dv, dw, o)), boxW(u0, v0, w0, du, dv, dw));
 export const boxT = (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, tf: any, o?: any): Shape[] => {
   const c: V3[] = []; for (const u of [u0, u0 + du]) for (const v of [v0, v0 + dv]) for (const w of [w0, w0 + dw]) c.push(tf ? tf(u, v, w) : [u, v, w]);
-  return stampW(g.boxT(u0, v0, w0, du, dv, dw, tf, o), aabbOf(c));
+  return stampW(oneSolid(g.boxT(u0, v0, w0, du, dv, dw, tf, o)), aabbOf(c));
 };
 export const clipBox = (u0: number, v0: number, w0: number, du: number, dv: number, dw: number, axis: 'u' | 'v' | 'w', lo: number, hi: number, o?: any): Shape[] => {
   const sh = g.clipBox(u0, v0, w0, du, dv, dw, axis, lo, hi, o), s: Record<string, [number, number]> = { u: [u0, du], v: [v0, dv], w: [w0, dw] }, r = s[axis];
   const a = Math.max(r[0], lo), b = Math.min(r[0] + r[1], hi);
   if (b - a < .05) { const p = Math.min(Math.max(r[0], lo), hi); s.u = [s.u[0], 0]; s.v = [s.v[0], 0]; s.w = [s.w[0], 0]; s[axis] = [p, 0]; } else s[axis] = [a, b - a];
-  return stampW(sh, boxW(s.u[0], s.v[0], s.w[0], s.u[1], s.v[1], s.w[1]));
+  return stampW(oneSolid(sh), boxW(s.u[0], s.v[0], s.w[0], s.u[1], s.v[1], s.w[1]));
 };
 const prW = (pr: number[][], at: (p: number[]) => V3): AABB => aabbOf(pr.map(at));
 export const onU = (pr: number[][], u: number, fill?: string, stroke?: string | null, w?: number): Shape => stampW(g.onU(pr, u, fill, stroke, w), prW(pr, p => [u, p[0], p[1]]));
 export const onV = (pr: number[][], v: number, fill?: string, stroke?: string | null, w?: number): Shape => stampW(g.onV(pr, v, fill, stroke, w), prW(pr, p => [p[0], v, p[1]]));
 export const onW = (pr: number[][], w0: number, fill?: string, stroke?: string | null, w?: number): Shape => stampW(g.onW(pr, w0, fill, stroke, w), prW(pr, p => [p[0], p[1], w0]));
-export const plateU = (pr: number[][], u: number, d: number, fill: string): Shape[] => stampW(g.plateU(pr, u, d, fill), prW(pr.flatMap(p => [[u - d, ...p], [u, ...p]]), p => [p[0], p[1], p[2]]));
-export const plateW = (pr: number[][], w0: number, t: number, fill: string): Shape[] => stampW(g.plateW(pr, w0, t, fill), prW(pr.flatMap(p => [[...p, w0], [...p, w0 + t]]), p => [p[0], p[1], p[2]]));
-export const prism = (profile: number[][], w0: number, h: number, o?: any): Shape[] => stampW(g.prism(profile, w0, h, o), prW(profile.flatMap(p => [[p[0], p[1], w0], [p[0], p[1], w0 + h]]), p => [p[0], p[1], p[2]]));
+export const plateU = (pr: number[][], u: number, d: number, fill: string): Shape[] => stampW(oneSolid(g.plateU(pr, u, d, fill)), prW(pr.flatMap(p => [[u - d, ...p], [u, ...p]]), p => [p[0], p[1], p[2]]));
+export const plateW = (pr: number[][], w0: number, t: number, fill: string): Shape[] => stampW(oneSolid(g.plateW(pr, w0, t, fill)), prW(pr.flatMap(p => [[...p, w0], [...p, w0 + t]]), p => [p[0], p[1], p[2]]));
+export const prism = (profile: number[][], w0: number, h: number, o?: any): Shape[] => stampW(oneSolid(g.prism(profile, w0, h, o)), prW(profile.flatMap(p => [[p[0], p[1], w0], [p[0], p[1], w0 + h]]), p => [p[0], p[1], p[2]]));
 export const circleP: (r: number, n?: number, cx?: number, cy?: number) => V2[] = g.circleP;
 export const rectP: (w: number, h: number, cx?: number, cy?: number) => V2[] = g.rectP;
 export const hexP: (r: number) => V2[] = g.hexP;
@@ -146,8 +151,8 @@ export function cylAxis(p0: V3, p1: V3, r: number, t: Tones = {}, o: { side?: st
   const ax = sub(p1, p0), a = unit(ax);
   const front = dot3(a, VIEW) >= 0 ? p1 : p0, nCap = dot3(a, VIEW) >= 0 ? a : mul(a, -1);
   const r0 = ringPts(p0, ax, r), r1 = ringPts(p1, ax, r);
-  return stampW([poly(hull(r0.concat(r1).map(proj)), o.side || t.left || 'mid', o.stroke, o.w),
-    poly(ringPts(front, ax, r).map(proj), o.cap || tone(nCap, t), o.stroke, o.w)], aabbOf(r0.concat(r1)));
+  return stampW(oneSolid([poly(hull(r0.concat(r1).map(proj)), o.side || t.left || 'mid', o.stroke, o.w),
+    poly(ringPts(front, ax, r).map(proj), o.cap || tone(nCap, t), o.stroke, o.w)]), aabbOf(r0.concat(r1)));
 }
 /** P3 extrusion of a 2-D profile along any direction; visible walls whose normals turn < 40 deg merge into one band */
 export function extrude(profile: V2[], origin: V3, e1: V3, e2: V3, dep: V3, t: Tones = {}, o: { cap?: string; band?: string; stroke?: string; w?: number } = {}): Shape[] {
@@ -173,7 +178,7 @@ export function extrude(profile: V2[], origin: V3, e1: V3, e2: V3, dep: V3, t: T
   }).sort((a, b) => a.depth - b.depth);
   const dn = unit(dep), capFront = dot3(dn, VIEW) >= 0;
   const cap = (capFront ? F : B).map(proj);
-  return stampW([...bands.map(b => poly(b.pts.map(proj), b.fill, o.stroke, o.w)), poly(cap, o.cap || tone(capFront ? dn : mul(dn, -1), t), o.stroke, o.w)], aabbOf(B.concat(F)));
+  return stampW(oneSolid([...bands.map(b => poly(b.pts.map(proj), b.fill, o.stroke, o.w)), poly(cap, o.cap || tone(capFront ? dn : mul(dn, -1), t), o.stroke, o.w)]), aabbOf(B.concat(F)));
 }
 /** P4 lathe about a vertical axis from a [radius, height] profile (pinches on tall thin bodies: use frustum) */
 export function lathe(u: number, v: number, w0: number, prof: V2[], fill = 'mid', o: { cap?: string } = {}): Shape[] {
@@ -192,7 +197,7 @@ export function lathe(u: number, v: number, w0: number, prof: V2[], fill = 'mid'
   const top = prof[prof.length - 1];
   if (o.cap && top[0] > 0.5) out.push(poly(ringPts([u, v, w0 + top[1]], [0, 0, 1], top[0]).map(proj), o.cap));
   const rm = Math.max(...prof.map(p => p[0])), hs = prof.map(p => p[1]);
-  return stampW(out, boxW(u - rm, v - rm, w0 + Math.min(...hs), 2 * rm, 2 * rm, Math.max(...hs) - Math.min(...hs)));
+  return stampW(oneSolid(out), boxW(u - rm, v - rm, w0 + Math.min(...hs), 2 * rm, 2 * rm, Math.max(...hs) - Math.min(...hs)));
 }
 /** P5 outlined union ("blob"): only the outer silhouette keeps an outline (clouds, foliage) */
 export function union(parts: { c?: V3; r?: number; pts?: V2[]; _w?: AABB }[], fill: string): Shape[] {
@@ -201,7 +206,7 @@ export function union(parts: { c?: V3; r?: number; pts?: V2[]; _w?: AABB }[], fi
     if (p.c) { a.push(circ(proj(p.c), 1.2247 * p.r!, fill, 'stroke', 3.4)); b.push(dot(proj(p.c), 1.2247 * p.r!, fill)); W.push(sub(p.c, [p.r!, p.r!, p.r!]), add(p.c, [p.r!, p.r!, p.r!])); }
     else { a.push(poly(p.pts!, fill, 'stroke', 3.4)); b.push(poly(p.pts!, fill, null)); if (p._w) W.push(...p._w); }
   }
-  const out = [G('u', a.concat(b))];
+  const out = [G('u', a.concat(oneSolid(b, 0)))];                                   // one part per puff: the fill copies are sub
   return W.length ? stampW(out, aabbOf(W)) : out;
 }
 export const sphere = (c: V3, r: number, fill = 'mid') => stampW(circ(proj(c), 1.2247 * r, fill, 'stroke', 1.7), boxW(c[0] - r, c[1] - r, c[2] - r, 2 * r, 2 * r, 2 * r));
@@ -245,7 +250,7 @@ export function plate3(profile: V2[], origin: V3, e1: V3, e2: V3, t: number, fil
   let n = unit(cross(e1, e2)); if (dot3(n, VIEW) < 0) n = mul(n, -1);
   const Wp = (p: V2, off: number) => add(add(origin, mul(n, off)), add(mul(e1, p[0]), mul(e2, p[1])));
   const B = profile.map(p => Wp(p, -t)), F = profile.map(p => Wp(p, 0));
-  return stampW([poly(B.map(proj), back), poly(F.map(proj), fill)], aabbOf(B.concat(F)));
+  return stampW(oneSolid([poly(B.map(proj), back), poly(F.map(proj), fill)]), aabbOf(B.concat(F)));
 }
 /** flat mark on any plane (generalised onU/onV/onW) */
 export function onPlane(profile: V2[], origin: V3, e1: V3, e2: V3, fill: string, stroke: string | null = null, w?: number) {
@@ -284,7 +289,7 @@ export function boxQ(o: V3, a: V3, b: V3, c: V3, ov: Record<string, string> = {}
     ['+b', [q(0, 1, 0), q(1, 1, 0), q(1, 1, 1), q(0, 1, 1)], b], ['-b', [q(0, 0, 0), q(1, 0, 0), q(1, 0, 1), q(0, 0, 1)], mul(b, -1)],
     ['+c', [q(0, 0, 1), q(1, 0, 1), q(1, 1, 1), q(0, 1, 1)], c], ['-c', [q(0, 0, 0), q(1, 0, 0), q(1, 1, 0), q(0, 1, 0)], mul(c, -1)]];
   const W: V3[] = []; for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) W.push(q(x, y, z));
-  return stampW(faces.filter(f => dot3(unit(f[2]), VIEW) > 1e-3).map(f => poly(f[1].map(proj), ov[f[0]] || tone4(unit(f[2])), sty.stroke, sty.w)), aabbOf(W));
+  return stampW(oneSolid(faces.filter(f => dot3(unit(f[2]), VIEW) > 1e-3).map(f => poly(f[1].map(proj), ov[f[0]] || tone4(unit(f[2])), sty.stroke, sty.w))), aabbOf(W));
 }
 /** a box cut along its long horizontal axis into n parts with their own centres (a rail, a trench, a guard: a part
  *  longer than what sits on or passes it is cut into pieces no longer than those parts, so each sorts by its own
@@ -302,7 +307,7 @@ export function boxRun(u0: number, v0: number, w0: number, du: number, dv: numbe
 export function frustum(c: V3, rings: V2[], fill = 'mid', cap = 'face'): Shape[] {
   const pts: V3[] = []; rings.forEach(([h, r]) => pts.push(...ringPts([c[0], c[1], c[2] + h], [0, 0, 1], r)));
   const top = rings[rings.length - 1];
-  return stampW([convex(pts, fill), poly(ringPts([c[0], c[1], c[2] + top[0]], [0, 0, 1], top[1]).map(proj), cap)], aabbOf(pts));
+  return stampW(oneSolid([convex(pts, fill), poly(ringPts([c[0], c[1], c[2] + top[0]], [0, 0, 1], top[1]).map(proj), cap)]), aabbOf(pts));
 }
 /** N3 ghost state: fill none, dashed outline in `body` (the body tone farthest from the page in both modes). A shell
  *  that has been removed and is kept as memory (a lid lifted off, a wall taken away): never the hidden edges of a part
@@ -339,7 +344,7 @@ export function loft(st: { c: V3; le: V3; chord: number; off: number }[], thick:
   });
   out.sort((x, y) => x.d - y.d);
   const W = LE.concat(TE), th = Math.abs(thick);
-  return stampW(out.flatMap(x => [x.back, x.front]), aabbOf(W.flatMap(q => [sub(q, [th, th, th]), add(q, [th, th, th])])));
+  return stampW(oneSolid(out.flatMap(x => [x.back, x.front])), aabbOf(W.flatMap(q => [sub(q, [th, th, th]), add(q, [th, th, th])])));
 }
 /** the stage tile: a terrain slab S x S x T whose two visible sides are section faces, with up to 3 strata lines; its
  *  shapes carry `_ground: true` (what everything rests on, for QA's support listing) */

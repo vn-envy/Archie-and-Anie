@@ -5,8 +5,9 @@
  * (azimuth 45°, elevation atan(1/√2), scale k × 0.968246: proved to 1e-13 px, same painter's order), and the emitters
  * here colour them from our palette ramps instead of the skill's CSS classes: the top in `face`, four side tones from
  * `shade` (facing away) to `mid` (facing the light), outlines in `stroke` at the house width (one level down, mixed
- * toward the face, for a part that is not the subject: `level`). Every solid and tube chunk counts toward the QA parts
- * floor (REG.parts); screws and lines never do. Lines carry the skill's tags (class `iso-line`, `data-free` on an end
+ * toward the face, for a part that is not the subject: `level`). Every solid counts once toward the QA parts floor
+ * (REG.parts): a banded body once, a pipe once per run between its gaps; screws and lines never do. Lines carry the
+ * skill's tags (class `iso-line`, `data-free` on an end
  * that may stop in the air; outlines, creases, bevels and tube edges `iso-edge`/`iso-crease`/`iso-bevel`/`tb-edge`),
  * so the vendored line-end check reads exactly the texture lines. The wrappers below (anatCyl, anatSlab, anatScrews,
  * anatTicks, anatFadeLine, anatBands) are the vocabulary kit/src/parts.ts composes machines from. */
@@ -204,7 +205,9 @@ export function anatSlab(u0: number, v0: number, w0: number, du: number, dv: num
   const paths = ISO.slabOf({ x: u0 * u, y: v0 * u, w: du * u, d: dv * u, r }, w0 * u, dw * u, P, steps, (o.bevel ?? 0) * u);
   return anatSolid(paths, role, state, { flat: dw < .01, ...o });
 }
-/** one chunk of a pipe or cable: body one tone under the lit side (the skill's shade-2), shine in face, shade in the darkest side, rings and edges in stroke */
+/** one chunk of a pipe or cable: body one tone under the lit side (the skill's shade-2), shine in face, shade in the
+ *  darkest side, rings and edges in stroke. A pipe is one part per run between its gaps: the chunk that starts a run
+ *  (the route's first, or the first after a gap: ends[0]) counts, the chunks that continue it do not */
 export function anatTube(piece: TubePiece, role: Role | string = 'structure', state: State | string = 'normal', o: Opt = {}): string {
   const op = o.op ?? 1; if (op <= .003 || !piece) return '';
   const T = anatTones(role, state, o.tok, o.level), w = (o.w ?? 1.7) * SW;
@@ -212,7 +215,7 @@ export function anatTube(piece: TubePiece, role: Role | string = 'structure', st
   if (piece.wide) s += `<path d="${piece.shine}" fill="${T.top}"/><path d="${piece.shade}" fill="${T.sides[0]}"/>`;
   for (const r of piece.rings || []) if (r.alpha > .02) s += `<path class="tb-ring" d="${r.d}" fill="none" stroke="${T.stroke}" stroke-width="${(0.9 * SW).toFixed(2)}" stroke-opacity="${(0.6 * clamp(r.alpha)).toFixed(2)}"/>`;
   s += LINE('iso-line tb-edge', piece.edges, T.stroke, w, 1);
-  if (o.count !== false) count(1, op, T.lit);
+  if (o.count !== false && (!piece.ends || piece.ends[0] || !(piece.from > 1e-6))) count(1, op, T.lit);
   return `<g${opAttr(op)}>${s}</g>`;
 }
 /** a whole route, chunks sorted far to near by the depth of each chunk's midpoint (use when nothing else of the world

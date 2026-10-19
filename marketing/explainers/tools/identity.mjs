@@ -6,6 +6,12 @@
 // frame). Run `dump` on the kit before a change (a worktree of the old commit with this file copied in) and after
 // it, then `compare`: any difference is listed by topic, cut and frame. Frames are compared as their SVG source, so
 // identical sources render identical pixels in the same browser.
+// The daily use (DAILY.md "If you change the kit today"): before the first kit edit
+//   node tools/identity.mjs dump --out out/identity-before.json --slugs wind-turbine,satellite-comms --every 10
+// and after the last edit the same to out/identity-after.json, then `compare` the two: IDENTICAL, or DIFFERENT only
+// where you meant it, each differing cut and frame listed with its reason in kit/CHANGELOG.md (and in PROGRESS.md and
+// the delivery message); anything else is a bug to fix before the make. Both examples at every 10th frame take a minute
+// or two on four workers. A QA rule change is not a drawing change: it bumps QA_VERSION in tools/qa.mjs instead.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { args, chromium, openPage, allTopics, log, writeJSON, readJSON } from './lib.mjs';

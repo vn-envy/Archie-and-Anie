@@ -13,21 +13,26 @@
 //   4 mix         synthesized cues + music bed per cut, -14 LUFS
 //   5 encode      the platform MP4s: <slug>-youtube-16x9.mp4, <slug>-vertical-9x16.mp4 (+ <slug>-x-9x16.mp4)
 //   6 sheets      one contact sheet per cut
+//   6b crops      the 4x crops of every cut (tools/crops.mjs): the anchors of every beat in the cut's palette and its
+//                 partner, the grid at the hold and the three densest beats, into <run>/<cut>/crops/ (the delivery
+//                 record the step 6 gates read)
 //   7 post        chapters.txt and post.md (copy for every channel)
 //   8 QA          every frame and every file (qa.txt / qa.json); exits 1 if anything failed
-// run.json records the palettes, durations, files and how long each step took.
+// run.json records the palettes, durations, files, how long each step took, the page (sha1 of the built page), the kit
+// (the repository commit) and kitDirty (uncommitted kit files at make time; the ledger copies all three).
 // --keep keeps the picture-only video.mp4 of each cut; --reuse (with --keep) skips re-rendering a cut whose page and
 // timeline did not change, so fixing the copy or the sound costs minutes, not a render.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, KIT, windowsFor, paletteNeeds, COLOUR_PALETTES } from './lib.mjs';
+import { args, chromium, openPage, runDir, today, writeJSON, readJSON, sceneDir, log, checkPalette, X_LIMIT, KIT, windowsFor, paletteNeeds, COLOUR_PALETTES, kitFingerprint } from './lib.mjs';
 import { buildScene } from './build.mjs';
 import { staticQA, runQA, crossQA, QA_VERSION, publishedDay } from './qa.mjs';
 import { renderCut } from './frames.mjs';
 import { mixCut } from './mix.mjs';
 import { encodeCut } from './encode.mjs';
 import { buildSheet } from './sheet.mjs';
+import { cropRun } from './crops.mjs';
 import { writePost } from './post.mjs';
 import { topicProblems } from './rules.mjs';
 import { writeSubs } from './subs.mjs';
@@ -57,7 +62,8 @@ export async function make(slug, o) {
   if (paper.length) { paper.forEach(p => log('[make] ! topic: ' + p)); if (!o.force) throw new Error(`topic.json / script.md not ready (${paper.length} problem(s) above): fix them, or pass --force to render anyway`); }
   const step = async (name, fn) => { const s = Date.now(); log(`[make] ${name}`); const r = await fn(); T[name] = +((Date.now() - s) / 1000).toFixed(1); return r; };
   const built = await step('build', () => buildScene(slug));
-  const page = crypto.createHash('sha1').update(fs.readFileSync(built.html)).digest('hex');
+  const page = crypto.createHash('sha1').update(fs.readFileSync(built.html)).digest('hex'), fp = kitFingerprint();
+  if (fp.kitDirty) log(`[make] ! kit files changed and uncommitted: ${fp.kitFiles.join(', ')} (recorded in run.json kitDirty; name them in the delivery message)`);
   // static QA first: a cut that breaks a pacing rule is not worth 15 minutes of rendering
   const cuts = o.only ? [o.only] : ['long', 'short'];
   const infos = {}, voice = {};
@@ -89,7 +95,7 @@ export async function make(slug, o) {
     } finally { await b.close(); }
     if (fails.length && !o.force) throw new Error(`static QA failed (${fails.join(', ')}): fix the topic, or pass --force to render anyway`);
   });
-  const all = Object.keys(infos), files = {}, durations = {}, loud = {};
+  const all = Object.keys(infos), files = {}, durations = {}, loud = {}, cropsN = {};
   // --reuse: keep a cut's rendered picture when the page (kit + topic) and its timeline (times, texts, palette) are exactly
   // the ones rendered before
   const sig = info => JSON.stringify([info.palette, info.duration, info.events, info.beats.map(b => [b.id, b.a, b.b])]);
@@ -106,7 +112,9 @@ export async function make(slug, o) {
   for (const cut of all) await step(`encode-${cut}`, () => { const r = encodeCut(path.join(run, cut), cut); files[cut] = r.file; durations[cut] = +r.probe.duration.toFixed(2); loud[cut] = { mix: loud[cut], mp4: r.loud }; if (!o.keep) fs.rmSync(path.join(run, cut, 'video.mp4'), { force: true }); });
   for (const cut of all) await step(`subs-${cut}`, () => { const r = writeSubs(path.join(run, cut), cut); files[cut + '-srt'] = r.srt; files[cut + '-vtt'] = r.vtt; });
   for (const cut of all) await step(`sheet-${cut}`, async () => { const r = await buildSheet(path.join(run, cut), cut, { noBuild: true }); files[cut + '-sheet'] = r.file; });
-  const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, ...(needs.needsColour ? { paletteRule: 'needs-colour' } : {}), qaVersion: QA_VERSION, durations, files, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T,
+  // the 4x crops of every cut, in its palette and the partner: the delivery record (crops.mjs cropRun)
+  for (const cut of all) await step(`crops-${cut}`, async () => { const r = await cropRun(path.join(run, cut), cut, { noBuild: true }); cropsN[cut] = r.count; log(`[make] crops-${cut}: ${r.count} crops in ${r.palettes.join(' + ')} -> ${r.out}`); });
+  const meta = { date, slug, topic: topic.topic, palettes: { '16x9': pal.long, '9x16': pal.short }, ...(needs.needsColour ? { paletteRule: 'needs-colour' } : {}), qaVersion: QA_VERSION, page, kit: fp.kit, kitDirty: fp.kitDirty, durations, files, crops: cropsN, loudness: loud, sources: topic.sources.map(s => `${s.title} <${s.url}>`), timings: T,
     ...(lang ? { lang, dry, voice: Object.fromEntries(Object.entries(voice).filter(([c]) => all.includes(c)).map(([c, v]) => [c, { sentences: v.items.length, newClips: v.made.length, storedClips: v.reused.length, calls: v.calls, store: path.relative(KIT, v.store) }])) } : {}) };
   // a founder-decided window for this topic (topic.json windows) goes on the record with the run
   const wn = windowsFor(sceneDir(slug), lang).notes; if (Object.keys(wn).length) meta.windows = wn;

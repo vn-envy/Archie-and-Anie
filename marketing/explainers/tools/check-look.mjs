@@ -198,8 +198,8 @@ const ROLES = ['structure', 'ground', 'water', 'air', 'power', 'signal'];
   const n = K.ramp('structure'), l = K.ramp('structure', 'lit');
   K.resetReg();
   const ehalf = em(K.box(0, 0, 0, 1, 1, 1), .5), elit = em(K.box(0, 0, 0, 1, 1, 1), 'lit'), enorm = em(K.box(0, 0, 0, 1, 1, 1), .4);
-  ok(ehalf.includes(`fill="${K.mixHex(n.face, l.face, .5)}"`) && elit.includes(`fill="${l.face}"`) && enorm.includes(`fill="${K.mixHex(n.face, l.face, Math.round(.4 * 32) / 32)}"`) && K.REG.parts === 9 && K.REG.lit === 6,
-    'K19 em(state: number) draws through rampMix; REG.lit counts the solids of lit calls (lit and k >= .5), REG.parts all of them');
+  ok(ehalf.includes(`fill="${K.mixHex(n.face, l.face, .5)}"`) && elit.includes(`fill="${l.face}"`) && enorm.includes(`fill="${K.mixHex(n.face, l.face, Math.round(.4 * 32) / 32)}"`) && K.REG.parts === 3 && K.REG.lit === 2,
+    'K19 em(state: number) draws through rampMix; REG.lit counts the solids of lit calls (lit and k >= .5), REG.parts one solid each (Q3)');
   K.resetReg(); K.countLit(4); K.quiet(() => K.countLit(4));
   ok(K.REG.lit === 4, 'K19 countLit(n) adds n lit parts, nothing while quiet');
   K.resetReg(); em(K.box(0, 0, 0, 1, 1, 1), 'normal', { name: 'a', key: 3 }); K.regSolid({ name: 'b', aabb: [[0, 0, 0], [1, 1, 1]], key: 1 }); K.regRoute({ name: 'r', points: [[0, 0, 0]], r: 1 });
