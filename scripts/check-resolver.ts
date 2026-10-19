@@ -17,7 +17,8 @@ import {parseIr} from '../lib/ir/text.ts';
  *  profile-1 snapshot over every concept corpus in the repo (D2); and exit 1 on the founder set (D8, D15), which has
  *  been frozen and scored, so the frozen state is required on every run (the old --require-frozen flag is still
  *  accepted and now changes nothing). Exit 1 is the founder's decision (A) of 19 Oct 2026: dev 0 prohibited and 0
- *  wrong-exact, the extras 0 prohibited, and the held-out third no worse than its frozen first score.
+ *  wrong-exact, the extras 0 prohibited, and the held-out third no worse than its frozen first score, in total and case
+ *  by case.
  *  Statuses and agreement are reported, not gated. --dev-only is the tuner's run (D15 step 2): it resolves, prints and
  *  gates the dev cases and the extras only, and never resolves the held-out third under profile 2. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
@@ -258,12 +259,21 @@ if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='held
 //    leaves the held-out third out entirely;
 //  - the extras: 0 prohibited (and the 66 traps 0 prohibited under both profiles, above);
 //  - the held-out third: its first score (D15 step 3, FINAL: 1 prohibited and 0 wrong-exact) is frozen and may never
-//    get worse. No more prohibited or wrong-exact picks than FINAL, no fewer exact or acceptable ones, and every case
-//    that was acceptable at the score (FINAL_CASES) still acceptable. The held-out third is not re-scored for tuning:
-//    the general water rule that f03 needs is P3's, measured there on a fresh held-out set.
+//    get worse, in total or case by case. No more prohibited or wrong-exact picks than FINAL, no fewer exact or
+//    acceptable ones; every case that was acceptable at the score (FINAL_CASES) still acceptable; and no case that was
+//    not prohibited, or not wrong-exact, at the score (PROHIBITED_AT_SCORE, WRONG_EXACT_AT_SCORE) is so now, even while
+//    another case moves off a prohibited pick and the count holds. The held-out third is not re-scored for tuning: the
+//    general water rule that f03 needs is P3's, measured there on a fresh held-out set.
 const BASELINE='docs/evaluations/founder-set-2026-11/baseline.json',FINAL='docs/evaluations/founder-set-2026-11/heldout-final.json',FINAL_CASES='docs/evaluations/founder-set-2026-11/heldout-final-cases.json';
 /** The commit the held-out third was scored at (D15 step 3). */
 const SCORED_AT='75d741e19e1d4e548375c57989f93c2d8ce63460';
+/** The SHA-256 of FINAL (as committed by the score commit, 216fdbe) and of FINAL_CASES (as committed by cd1b67c), byte
+ *  for byte. The floor is pinned here, so lowering it means changing this gate, in review, and never only a data file. */
+const FINAL_SHA256='29503f48241c0cd4e6c5da745938165b2c8b7911cfaca7eec0b7ac8db17283b7',FINAL_CASES_SHA256='82155f27be6c904c2c84e155d69816b583abeb2473dafcb03cac7eeb2d18d2f5';
+/** The held-out cases that were prohibited, and wrong-exact, at the first score: FINAL's 1 and 0. The one prohibited
+ *  pick is f03 "Water from roots", drawn as well (needs-review), which the founder's decision (A) and the README name,
+ *  so naming it here exposes nothing new. Any other held-out case that becomes prohibited or wrong-exact fails. */
+const PROHIBITED_AT_SCORE:readonly string[]=['f03'],WRONG_EXACT_AT_SCORE:readonly string[]=[];
 type HeldoutRecord={$comment:string;profile:2;aggregate:ReturnType<typeof aggregate>};
 /** The first score case by case: whether each held-out case was acceptable, and its pick as outputSha256 (the SHA-256
  *  of the result's canonical JSON, as in the profile-1 snapshot), so no pick is stored in clear. */
@@ -305,29 +315,49 @@ if(casesFile){
  assert.equal(extras2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the extras under profile 2');
  let held='a dev-only run: the held-out third was not resolved, shown or gated';
  if(!devOnly){
-  // The held-out third was scored once, at SCORED_AT (D15 step 3). Its record and its cases must stay: deleting either
-  // would drop the floor.
+  // The held-out third was scored once, at SCORED_AT (D15 step 3). Its record and its cases must stay as committed:
+  // deleting or editing either would move the floor.
+  const sha=(f:string)=>createHash('sha256').update(readFileSync(f)).digest('hex');
   assert(existsSync(FINAL),`the held-out third has been scored (D15 step 3), so ${FINAL} is committed`);
+  assert.equal(sha(FINAL),FINAL_SHA256,`${FINAL} is byte-identical to the first score as committed (FINAL_SHA256)`);
+  assert(existsSync(FINAL_CASES),`the first score is recorded case by case, so ${FINAL_CASES} is committed`);
+  assert.equal(sha(FINAL_CASES),FINAL_CASES_SHA256,`${FINAL_CASES} is byte-identical to the record as committed (FINAL_CASES_SHA256)`);
   const rec=(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate;
   assert((['cases','prohibited','wrongExact','exact','acceptable'] as const).every(k=>Number.isInteger(rec?.[k])),`${FINAL} records the held-out aggregate`);
   assert.equal(heldout2.cases,rec.cases,`the ${rec.cases} held-out cases that were scored`);
+  const first=(JSON.parse(read(FINAL_CASES)) as HeldoutCases).cases;
+  assert.deepEqual(first.map(x=>x.id),heldoutScored.map(x=>x.c.id),`${FINAL_CASES} records each held-out case once, in file order`);
+  assert.equal(first.filter(x=>x.acceptable===true).length,rec.acceptable,`${FINAL_CASES} agrees with ${FINAL} (${rec.acceptable} acceptable)`);
+  // PROHIBITED_AT_SCORE and WRONG_EXACT_AT_SCORE agree with FINAL's counts and with FINAL_CASES (a prohibited or
+  // wrong-exact pick is never acceptable), and with every pick still byte-identical to the first score: the cases are
+  // frozen (casesSha256), so an unchanged pick is scored as it was then.
+  const unacceptable=new Set(first.filter(x=>!x.acceptable).map(x=>x.id));
+  assert(PROHIBITED_AT_SCORE.length===rec.prohibited&&WRONG_EXACT_AT_SCORE.length===rec.wrongExact&&[...PROHIBITED_AT_SCORE,...WRONG_EXACT_AT_SCORE].every(id=>unacceptable.has(id)),`PROHIBITED_AT_SCORE and WRONG_EXACT_AT_SCORE agree with ${FINAL} (${rec.prohibited} and ${rec.wrongExact}) and with ${FINAL_CASES}`);
+  const now=new Map(heldoutScored.map(x=>[x.c.id,x]));
+  const unchanged=first.filter(x=>outputSha256(now.get(x.id)!.r)===x.outputSha256);
+  assert(unchanged.every(x=>{const n=now.get(x.id)!;return n.acceptable===x.acceptable&&n.prohibited===PROHIBITED_AT_SCORE.includes(x.id)&&n.wrongExact===WRONG_EXACT_AT_SCORE.includes(x.id);}),`the first score's records agree with the ${unchanged.length} held-out picks that are byte-identical to it`);
+  // Each held-out result is compared with its own at the score, as well as the totals: a case that newly becomes
+  // prohibited fails even while another moves off a prohibited pick and the count holds.
+  const lost=first.filter(x=>x.acceptable&&!now.get(x.id)!.acceptable).map(x=>now.get(x.id)!);
+  const newlyProhibited=heldoutScored.filter(x=>x.prohibited&&!PROHIBITED_AT_SCORE.includes(x.c.id));
+  const newlyWrongExact=heldoutScored.filter(x=>x.wrongExact&&!WRONG_EXACT_AT_SCORE.includes(x.c.id));
+  if(revealHeldout){
+   for(const x of lost)show(x,'NO LONGER ACCEPTABLE (held-out, profile 2)');
+   for(const x of newlyProhibited)show(x,'NEWLY PROHIBITED (held-out, profile 2)');
+   for(const x of newlyWrongExact)show(x,'NEWLY WRONG-EXACT (held-out, profile 2)');
+  }
+  const cases=(n:number)=>`${n} held-out case${n===1?'':'s'}`;
   const worse=[
    heldout2.prohibited>rec.prohibited&&`${heldout2.prohibited} prohibited (first score ${rec.prohibited})`,
    heldout2.wrongExact>rec.wrongExact&&`${heldout2.wrongExact} wrong-exact (first score ${rec.wrongExact})`,
    heldout2.exact<rec.exact&&`${heldout2.exact} exact (first score ${rec.exact})`,
    heldout2.acceptable<rec.acceptable&&`${heldout2.acceptable} acceptable (first score ${rec.acceptable})`,
+   lost.length>0&&`${cases(lost.length)} acceptable at the score and not now`,
+   newlyProhibited.length>0&&`${cases(newlyProhibited.length)} not prohibited at the score and prohibited now`,
+   newlyWrongExact.length>0&&`${cases(newlyWrongExact.length)} not wrong-exact at the score and wrong-exact now`,
   ].filter((x):x is string=>typeof x==='string');
-  assert.deepEqual(worse,[],`exit 1: the held-out third is no worse than its frozen first score (${FINAL}); now ${worse.join(', ')}`);
-  assert(existsSync(FINAL_CASES),`the first score is recorded case by case, so ${FINAL_CASES} is committed`);
-  const first=(JSON.parse(read(FINAL_CASES)) as HeldoutCases).cases;
-  assert.deepEqual(first.map(x=>x.id),heldoutScored.map(x=>x.c.id),`${FINAL_CASES} records each held-out case once, in file order`);
-  assert.equal(first.filter(x=>x.acceptable===true).length,rec.acceptable,`${FINAL_CASES} agrees with ${FINAL} (${rec.acceptable} acceptable)`);
-  const now=new Map(heldoutScored.map(x=>[x.c.id,x]));
-  const lost=first.filter(x=>x.acceptable&&!now.get(x.id)!.acceptable);
-  if(revealHeldout)for(const x of lost)show(now.get(x.id)!,'NO LONGER ACCEPTABLE (held-out, profile 2)');
-  assert.equal(lost.length,0,`exit 1: every held-out case that was acceptable at the first score is still acceptable; now ${lost.length} of them ${lost.length===1?'is':'are'} not (--reveal-heldout names them)`);
-  const same=first.filter(x=>outputSha256(now.get(x.id)!.r)===x.outputSha256).length;
-  held=`the held-out third is no worse than its frozen first score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact, ${rec.exact} exact, ${rec.acceptable} acceptable; now ${heldout2.prohibited}, ${heldout2.wrongExact}, ${heldout2.exact} and ${heldout2.acceptable}), every case acceptable then is acceptable now, and ${same} of ${first.length} picks are byte-identical to the first score`;
+  assert.deepEqual(worse,[],`exit 1: the held-out third is no worse than its frozen first score (${FINAL} and ${FINAL_CASES}), in total and case by case; now ${worse.join('; ')} (--reveal-heldout names the cases)`);
+  held=`the held-out third is no worse than its frozen first score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact, ${rec.exact} exact, ${rec.acceptable} acceptable; now ${heldout2.prohibited}, ${heldout2.wrongExact}, ${heldout2.exact} and ${heldout2.acceptable}), every case acceptable then is acceptable now, no case is prohibited or wrong-exact that was not then, and ${unchanged.length} of ${first.length} picks are byte-identical to the first score`;
  }
  console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the ${dev2.length} dev cases and 0 prohibited on the ${extras2.length} extras under profile 2; ${held}.`);
 }

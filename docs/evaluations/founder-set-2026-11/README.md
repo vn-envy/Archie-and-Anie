@@ -5,8 +5,8 @@ D15). It covers resolver profile 2, the explain profile. It ran with no model ca
 
 - **Set:** `scripts/fixtures/resolver/founder77.json`
 - **Gate:** `scripts/check-resolver.ts`, part of `npm run check:engine`. The set has been frozen and scored, so
-  check-resolver requires that state on every run. A blank `reviewedBy`, a missing `baseline.json`, or a missing
-  `heldout-final.json` or `heldout-final-cases.json` fails; none of them switches the gate off.
+  check-resolver requires that state on every run. A blank `reviewedBy`, a missing `baseline.json`, or a missing or
+  edited `heldout-final.json` or `heldout-final-cases.json` fails; none of them switches the gate off.
 - **Baseline:** `baseline.json` in this folder
 - **Held-out first score:** `heldout-final.json` (the aggregate) and `heldout-final-cases.json` (the same score, case
   by case) in this folder
@@ -102,17 +102,44 @@ Under profile 2, check-resolver gates all of the following in `check:engine`:
 - **The 52 dev cases:** 0 prohibited and 0 wrong-exact.
 - **The 3 extras:** 0 prohibited.
 - **The 66 traps:** 0 prohibited, under profiles 1 and 2.
-- **The 25 held-out cases: no worse than the frozen first score**, decision (A). The run compares them with
-  `heldout-final.json` and fails if:
+- **The 25 held-out cases: no worse than the frozen first score, in total and case by case**, decision (A). The run
+  compares them with `heldout-final.json` and `heldout-final-cases.json`, and fails if:
   - there are more prohibited or wrong-exact picks than at the score: more than 1 prohibited, or any wrong-exact;
   - there are fewer exact or acceptable picks than at the score: fewer than 7 exact, or fewer than 22 acceptable;
   - any held-out case that was acceptable at the score is no longer acceptable. `heldout-final-cases.json` says
-    which cases were.
+    which cases were;
+  - any held-out case that was not prohibited at the score is prohibited now. This holds even when another case moves
+    off its prohibited pick in the same change, so that the count stays at 1. At the score only f03 was prohibited,
+    and this README names it; check-resolver lists it as `PROHIBITED_AT_SCORE`, and checks the list against
+    `heldout-final.json`'s count and against every pick that is still byte-identical to the score;
+  - any held-out case that was not wrong-exact at the score is wrong-exact now (none was: `WRONG_EXACT_AT_SCORE` is
+    empty). While the first score's wrong-exact count is 0, the count alone already catches this.
 
   A failing run counts the held-out cases and does not name them; `--reveal-heldout` names them.
+- **The two records are pinned.** check-resolver holds the SHA-256 of `heldout-final.json` (as the score commit,
+  216fdbe, committed it) and of `heldout-final-cases.json` (as cd1b67c committed it), and fails if either file
+  differs by a byte. Lowering the floor therefore means changing the gate's code, in review, never only a data file.
 
 The run also reports, without gating, how many of the 25 held-out picks are byte-identical to the first score.
 `--dev-only`, the tuner's run, still never resolves a held-out case.
+
+**How the gate was tested.** Each fault below was planted under profile 2 only, check-resolver was run, and the tree
+was restored. The runs print counts, never a held-out pick.
+- **Each of these fails at its own check:**
+  - the WS-A review's case (its M4): f03 moves off well to a generic pick, which is acceptable, and f06 Calvin cycle moves
+    onto water_cycle (needs-review), which f06 prohibits. The prohibited count stays at 1, and the gate fails with
+    "1 held-out case not prohibited at the score and prohibited now"; `--reveal-heldout` prints exactly one name line;
+  - a second prohibited pick (2 prohibited, and the case check);
+  - a wrong-exact pick, and f03 made exact (the count and the case check);
+  - an acceptable case made unacceptable with every count held (the case check only; one name line under
+    `--reveal-heldout`);
+  - Ocean drawn as coral_reef, exact (every count and case check that applies);
+  - `heldout-final.json` loosened to 2 prohibited, and `heldout-final-cases.json` with f03 swapped for an acceptable
+    case (each fails at its pin; re-pinned in the gate, each still fails, at the `PROHIBITED_AT_SCORE` check);
+  - `PROHIBITED_AT_SCORE` emptied, or naming f06 instead of f03;
+  - either record deleted; `--record-heldout-cases` while the record exists; a blank `reviewedBy`.
+- **These pass, as they should:** the clean tree; f03 moved from well to dam, still its one prohibited pick and so
+  no worse; and `--dev-only` with the per-case record deleted.
 
 **`heldout-final-cases.json`** is the first score, case by case. For each of the 25 held-out cases it says whether
 the pick was acceptable, and it gives the pick's `outputSha256`, the SHA-256 of its canonical JSON, as the profile-1
@@ -128,8 +155,11 @@ snapshot does. No pick is stored in clear.
 **Who decided this.** The founder, in decision (A). The dev, extras and traps parts are the reading of plan section 4
 ("77 under profile 2: prohibited = 0 and wrong-exact = 0") and section 5, which the integrator chose on 19 Oct 2026.
 The founder answered the exit-1 question on that basis, and (A) changes only the held-out part. For the held-out
-third, (A) replaces the strict 0/0 bar with the frozen first score. Fixes for the held-out miss are general rules
-measured in P3 on a fresh held-out set, never tuning against this third (D15 step 4).
+third, (A) replaces the strict 0/0 bar with the frozen first score, which "may not get worse". The WS-A review of 19
+Oct 2026 found that the first version of this gate let a case newly become prohibited while f03 moved off its pick
+and the count held, so the case-by-case prohibited and wrong-exact checks and the two pins were added in the
+builder's third pass. Fixes for the held-out miss are general rules measured in P3 on a fresh held-out set, never
+tuning against this third (D15 step 4).
 
 ## How the tuning was kept off the held-out third
 
@@ -165,8 +195,10 @@ list then held items 1 to 9.
   founder in the chat that day.
 - Items 6 to 9 are exposures of the same kind: the plan's own lists, and the reports the tuner read. The WS-A review
   of 19 Oct 2026 found them after the score, and they were added here in the builder's second pass.
-- Item 10 came after decision (B). It is the gate's record for decision (A), not an overlap from the plan, so (B)
-  does not cover it. It is listed here so that every exposure is in view.
+- Items 10 and 11 came after decision (B). They come from the gate for decision (A), not from the plan, so (B)
+  does not cover them. Nobody has accepted them yet: the integrator, as plan owner, should accept them explicitly,
+  since its own brief asked for the case-by-case gate, or get the founder's acknowledgement. They are listed here so
+  that every exposure is in view.
 
 1. **Named prohibited picks.** The plan names prohibited picks on two held-out cases: f06 Calvin cycle → water_cycle
    and f09 Ocean → coral_reef (WS-A step 2).
@@ -201,8 +233,16 @@ list then held items 1 to 9.
    - f48 Angel investor accepts investment.
 10. **The first score, case by case** (`heldout-final-cases.json`, written after decision (A)). It says which 22 of
     the 25 held-out cases had an acceptable pick at the score, and so which 3 did not. f03 is one of the 3, and this
-    README already named it. The picks themselves are stored as digests only. A P3 tuner must not read this file,
-    just as it must not read the held-out cases: the held-out third is not re-scored for tuning (decision (A)).
+    README already named it; f06 is visibly another, from the feedback_loop note under the score. No record that can
+    be checked offline could hide the third: a digest of the acceptable set falls to at most C(25,3) = 2,300 tries.
+    The picks themselves are stored as digests only. check-resolver's `PROHIBITED_AT_SCORE` names f03 as the one
+    case prohibited at the score; that adds nothing, since the score and this README already say so. A P3 tuner must
+    not read this file, just as it must not read the held-out cases: the held-out third is not re-scored for tuning
+    (decision (A)).
+11. **The gate's mutation tests.** The WS-A builder's runs and the WS-A review's runs of 19 Oct 2026 planted faults
+    on f03, f06 and f09 to test the gate (see "How the gate was tested"). Their failure counts showed whether f06
+    and f09 were acceptable at the score. None of it was used for any change: the only resolver change after the
+    score is the architect's media-cue fix, whose test is that no recorded pick changes.
 
 **Which held-out results these exposures moved.** The WS-A review compared profile 1 and profile 2 on the held-out
 third. Every held-out change comes from a rule of the plan's own:
@@ -276,9 +316,12 @@ Rules that came from the dev cases, all general:
 - The generic share on the dev cases is 57.7%, against 44.2% at the freeze. The P3 target is at most 20%; it is
   reported, not gated. Most of the rise is the person stand-ins and the icons REQUIRES2 removed.
 
-**The media-cue side effect, and its fix.** The gated sets never showed it: every founder and trap case states its
-domain, so the domain cues never decide one of them. On concepts that state no domain, the plan's media and health
-cues could infer a non-software domain for software text, from stream, channel, subscriber and diagnostics. Before
+**The media-cue side effect, and its fix.** The gated sets never showed it. resolveIcon reads the domain cues only
+when a concept states no domain the profile recognises (for its own text, and for the document-context prior), and
+every founder and trap case states one that both profiles recognise (0 of 80 founder cases and 0 of 66 traps fail to
+normalise, under either profile), so the cues never decide one of them. On concepts that state no domain, the plan's
+media and health cues could infer a non-software domain for software text, from stream, channel, subscriber and
+diagnostics. Before
 the fix, the effect reached past single icons:
 - **Single icons.** Under profile 2, 5 nodes of the saved projects and the import fixtures were affected, for example
   "ConnectionWatchdog" (re-establishes dropped channels) and "/streams endpoints". 4 of them lost a software icon
@@ -316,10 +359,24 @@ and after the change:
 **What is left, reported and not gated.**
 - **"Push channel" still draws campaign, exact.** No domain is inferred now, and profile 1 draws the same: it is a
   lexical match in the resolver, not the domain cue. P3 can treat it with the other icon-quality work.
-- **The health cue `diagnos\w*` remains.** It still infers health for the saved Dify project's "stderr.log" ("Holds
-  private stdio diagnostics"), which then draws step (generic) instead of profile 1's sink. The architect's decision
-  covered the three business words only. Dropping `diagnos\w*` from the health cues would be the same kind of fix.
-  It is the owner's call before EXPLAIN goes past staff.
+- **The health cue `diagnos\w*` remains, and it can turn a whole software diagram, not just one icon.** It still
+  infers health for the saved Dify project's "stderr.log" ("Holds private stdio diagnostics"), which then draws step
+  (generic) instead of profile 1's sink. In a 2-concept IR with no domains, "stderr.log" ("holds private stdio
+  diagnostics") and "Log shipper" ("reads the diagnostics"), resolver `'domain'` infers health for both, draws both
+  as step (generic), and `subjectOf` sets subject general on a software diagram. The legacy path draws service and
+  service. This is the same failure the three business words caused. The architect's decision covered those three
+  words only. Dropping `diagnos\w*` from the health cues would be the same kind of fix. It is the owner's call
+  before EXPLAIN goes past staff.
+- **Other business cues also read software text as business.** They are outside the architect's decision and are
+  listed for the owner beside `diagnos\w*`. Under resolver `'domain'`, in IRs with no domains:
+  - "Upload handler" ("accepts uploads from creators"), "Transcoder" ("converts each video") and "Viewer" ("plays
+    videos for the audience"): business is inferred for all three, from upload, video and audience. Viewer draws
+    reach (exact), Transcoder step (generic) and Upload handler upload (exact);
+  - "Menu bar" ("lists the menus"): step (generic), business;
+  - "Video player" ("plays videos for viewers"): camera_input (exact), business.
+
+  The legacy path draws service for every one of them. Subject stayed unset in these IRs only because one node kept
+  a software icon (upload, click or camera_input).
 
 Profile 1, the importers and the legacy path were never affected. All of this is dark while EXPLAIN is off: outside
 the checks, profile 2 runs only behind EXPLAIN, in resolver `'domain'` for an explain viewer importing Archie IR and
@@ -410,8 +467,17 @@ besides "water":
 
 **For P3.**
 - Measure the rule on a fresh held-out set, frozen before any tuning, as D15 does here.
-- This set's gate still applies, as a floor. The rule may change f03's pick, but it must not make any held-out count
-  worse, or make an acceptable case unacceptable. For example, moving f03 to fungus at needs-review, as the full
-  form did, keeps the gate green: it removes the prohibited pick and loses no acceptable one.
+- This set's gate still applies, as a floor, in total and case by case. The rule may change f03's pick, but it must
+  not make any held-out count worse, make an acceptable case unacceptable, or make any other held-out case prohibited
+  or wrong-exact. Moving f03 off its prohibited pick does not buy room for another case to take one: the count would
+  hold at 1, and the gate fails all the same.
+- This matters for the water rule in particular. It rewrites WHOLE_PROCESS's water_cycle cues, and those cues are
+  what keep f06 Calvin cycle off water_cycle, the prohibited pick the plan itself names for f06 (exposure item 1). A
+  form of the rule that moved f03 off well and f06 onto water_cycle would fail.
+- For example, the full form's move of f03 to fungus at needs-review keeps f03's part of the gate green: it removes
+  the prohibited pick, and f03 is not acceptable before or after (it accepts only generic). The trial reported 0
+  prohibited and 0 wrong-exact on the held-out third, so no other case took a prohibited or wrong-exact pick. It did
+  not report the exact and acceptable counts, which the gate also checks, so whether that form keeps the whole gate
+  green is not known. Green would still not mean f03 is drawn well (see the trial above).
 - The other P3 measures noted beyond the gates: the generic share on the 77 (58.4%, against the target of at most
   20%), and f06 Calvin cycle drawn as feedback_loop (needs-review) rather than reaction.
