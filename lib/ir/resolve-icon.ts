@@ -22,9 +22,9 @@ export type IconResolution={icon:IconId;kind:Kind;status:IconStatus;score:number
  *  has none of its own; the concept's words alone decide the icon. */
 export type ConceptInput={label:string;description?:string;domain?:string;role?:Role;kind?:Kind;evidence?:string;context?:string};
 /** 1 is today's behaviour, exactly (scripts/fixtures/resolver/profile1-snapshot.json) and the default. 2 is the explain
- *  profile (docs/strategy/p2-explain-foundation-plan.md D2): only the Archie IR import for explain viewers, lessons and
- *  the resolver gates ask for it. Its own tables land after the founder set is frozen (D15); until then it reads the
- *  profile-1 tables. */
+ *  profile (docs/strategy/p2-explain-foundation-plan.md D2, WS-A step 4): only the Archie IR import for explain viewers,
+ *  lessons and the resolver gates ask for it. Its tables were tuned after the founder set was frozen, on its dev cases
+ *  only (D15; docs/evaluations/founder-set-2026-11). */
 export type ResolverProfile=1|2;
 
 export const DOMAINS=['software','ai','business','finance','people','mind','health','education','science','physical','earth'] as const;
@@ -110,15 +110,15 @@ function build(){
  return {entries,idf};
 }
 
-export function normaliseDomain(domain?:string):Domain|null{
+export function normaliseDomain(domain?:string,profile:ResolverProfile=1):Domain|null{
  const d=(domain??'').trim().toLowerCase();if(!d)return null;
  if((DOMAINS as readonly string[]).includes(d))return d as Domain;
- for(const [re,v] of DOMAIN_ALIASES)if(re.test(d))return v;
+ for(const [re,v] of TABLES[profile].aliases)if(re.test(d))return v;
  return null;
 }
-export function inferDomain(text:string):Domain|null{
+export function inferDomain(text:string,profile:ResolverProfile=1):Domain|null{
  const low=text.toLowerCase();let best:Domain|null=null,hits=0;
- for(const [d,re] of DOMAIN_CUES){const n=(low.match(new RegExp(re.source,'g'))??[]).length;if(n>hits){best=d;hits=n;}}
+ for(const [d,re] of TABLES[profile].cues){const n=(low.match(new RegExp(re.source,'g'))??[]).length;if(n>hits){best=d;hits=n;}}
  return best;
 }
 
@@ -153,19 +153,97 @@ const GENERIC_SYSTEM:Record<Role,IconId>={actor:'external',object:'service',acti
 
 /** Calibrated on the development half of scripts/fixtures/resolver/traps.json only. */
 export const THRESHOLDS={exact:14,review:12,margin:0.18};
+
+// --- Profile 2, the explain profile (plan WS-A step 4) ------------------------------------------------------------------
+// These tables are read only under {profile:2}. Profile 1 keeps the tables above, byte for byte in behaviour (the
+// profile-1 snapshot). Every rule here is general: a cue over the concept's own words, never a label pattern for one case.
+/** Who counts as a person: PERSON plus the roles of health, food service, civics, funding, media and farming. Not
+ *  `server`, which is a machine as often as a waiter. */
+const PERSON2=/\b(person|people|user|customer|student|learner|teacher|staff|team|reader|buyer|visitor|employee|manager|human|patient|nurse|doctor|physician|clinician|surgeon|chef|cook|waiter|guest|diner|shopper|founder|investor|senator|legislator|lawmaker|voter|citizen|viewer|creator|farmer|worker)s?\b/;
+/** People served by the process are drawn as the customer figure, exact. */
+const CONSUMER2=/\b(guest|diner|shopper|buyer|customer|visitor|patient|viewer|voter|citizen|user|reader|student|learner)s?\b/;
+/** People who work in the process have no figure of their own until Person v2 (P3): they are drawn as the customer
+ *  figure with status generic, so the stand-in is never claimed as an exact match ("Line cook" is not a customer).
+ *  Teacher, employee and manager are PERSON's own working roles. */
+const WORKER2=/\b(nurse|doctor|physician|clinician|surgeon|chef|cook|waiter|founder|investor|senator|legislator|lawmaker|creator|farmer|worker|teacher|employee|manager)s?\b/;
+/** In a software or ai domain a worker is a job runner, not a person (as a server is never a waiter). */
+const SOFTWARE_WORKER=/\bworkers?\b/g;
+/** Groups of people are a team: profile 1's group words plus the bodies of civics and governance. */
+const GROUP1=/\b(class|team|staff|group|department|crew|students|people|users|customers|employees|learners|teachers)\b/i;
+const GROUP2=/\b(class|team|staff|group|department|crew|students|people|users|customers|employees|learners|teachers|committees?|chambers?|senates?|congress|parliaments?|boards?|panels?)\b/i;
+/** The people icons, which a person may be drawn as in any domain. */
+const PEOPLE_ICONS=new Set<IconId>(['customer','team','mentor']);
+/** A non-person actor in a non-software domain (a cell, a firm, a machine) is a concept, never an external system. */
+const GENERIC_ABSTRACT2:Record<Role,IconId>={...GENERIC_ABSTRACT,actor:'concept_card'};
+/** Domain aliases: profile 1's, plus civics, food service and media folded onto the fixed set (D2: DOMAINS gains no
+ *  value, so the compact prompt is unchanged). */
+const DOMAIN_ALIASES2:[RegExp,Domain][]=[
+ ...DOMAIN_ALIASES,
+ [/^(civics|government|policy|law|legal|politics)$/,'people'],
+ [/^(food|restaurant|hospitality|kitchen|culinary)$/,'business'],
+ [/^(media|video|creator|content|streaming|entertainment)$/,'business'],
+];
+/** Domain cues: profile 1's, with health widened, civics cues as people, and food-service and media cues as business. */
+const DOMAIN_CUES2:[Domain,RegExp][]=[
+ ...DOMAIN_CUES.filter(([d])=>d!=='health'&&d!=='earth'),
+ ['health',/\b(sleep|exercise|diet|nutrition|heart rate|patients?|body|physical health|immun\w*|vaccin\w*|antigens?|antibod\w*|pathogens?|virus\w*|viral|bacteri\w*|infect\w*|cells?|hospitals?|clinics?|wards?|nurses?|doctors?|physicians?|triage|diagnos\w*|symptoms?|medic\w*|pharmac\w*|x-?rays?|radiolog\w*|blood)\b/],
+ ...DOMAIN_CUES.filter(([d])=>d==='earth'),
+ ['people',/\b(bills?|laws?|legislat\w*|senate|congress|parliament\w*|committees?|votes?|voting|ballots?|elections?|president\w*|veto\w*|courts?|citizens?)\b/],
+ ['business',/\b(restaurants?|kitchens?|chefs?|cooks?|waiters?|diners?|menus?|dish(es)?|order tickets?|videos?|viewers?|creators?|channels?|upload(s|ed|ing)?|stream\w*|audiences?|subscribers?)\b/],
+];
+/** Profile 2's REQUIRES: profile 1's, plus icons whose catalogue sense is narrow and that are drawn on a shared word
+ *  alone ("carbon" is not a carbon sink, "signs" is not a sign-up, "watch" is not a wearable, "tests" is not a quiz,
+ *  "model" is not a data model, "capital" is not cash flow, "funds" is not capex, a content "policy" is not identity).
+ *  Each needs a word of its own catalogue sense, in the label or the description. The plan's table (WS-A step 4) is
+ *  the first nine, each widened only by its catalogue's own use words; the rest came from the founder dev cases. */
+const REQUIRES2:Partial<Record<IconId,RegExp>>={
+ ...REQUIRES,
+ carbon_sink:/\b(sinks?|absorb\w*|stor\w*|sequest\w*|offset\w*)\b/,
+ coral_reef:/\b(coral\w*|reefs?)\b/,
+ conversion:/\b(convert\w*|conversions?|funnels?|sign.?ups?)\b/,
+ wearable:/\b(wear\w*|wristbands?|bands?|trackers?|smart.?watch\w*)\b/,
+ quiz:/\b(quiz\w*|exams?|questions?|questionnaires?)\b/,
+ schema:/\b(schema\w*|tables?|fields?|columns?|data models?|erd|record types?)\b/,
+ probe:/\b(probes?|probing|health.?checks?|uptime|liveness|readiness)\b/,
+ injection_mold:/\b(mou?ld\w*|plastics?|die.?cast\w*)\b/,
+ reactor:/\b(reactors?|nuclear|chemical plants?|digesters?|vessels?|electrolysis cells?)\b/,
+ emissions:/\b(emission\w*|emit\w*|pollut\w*|exhaust\w*|smokestacks?|smog|flue|combust\w*|footprints?|carbon output)\b/,
+ gas_supply:/\b(gas|gases|cylinders?|bottles?|lances?|utilit\w*|suppl(y|ies|ied))\b/,
+ cashflow:/\b(cash\w*|flows?|working capital|liquidity|inflows?|outflows?)\b/,
+ investment:/\b(invest\w*|capex|capital|funding|fund.?rais\w*|spend\w*|r ?& ?d|equity|stakes?|venture)\b/,
+ security:/\b(secur\w*|auth\w*|identit\w*|log.?ins?|sign.?ins?|permission\w*|access|credentials?|passwords?|iam|rbac|oauth|sso|privileges?)\b/,
+};
+/** Icons that draw a whole process. Such an icon is a candidate only when the concept's label carries one of its cues
+ *  (null: no cue required), and it is drawn exact only when the label holds a whole catalogue name; otherwise it is at
+ *  most needs-review. The rule reads the label, never the description: "Calvin cycle" (fixes carbon into sugar) is not
+ *  the water cycle, and "Light reactions" (split water and make ATP) is not either. */
+const WHOLE_PROCESS:Partial<Record<IconId,RegExp|null>>={
+ water_cycle:/\b(waters?|rain(s|fall|water)?|evapor\w*|precipit\w*|condens\w*|runoff|hydrolog\w*)\b/,
+ photosynthesis:/\b(photosynth\w*|chloroplasts?|chlorophyll\w*)\b/,
+ food_chain:/\b(food chains?|food webs?|predators?|prey|trophic\w*)\b/,
+ day_night:/\b(days?|nights?|sunrise\w*|sunset\w*|rotation\w*)\b/,
+ seasons:/\b(season\w*|solstices?|equinox(es)?|winters?|summers?|springs?|autumns?)\b/,
+ feedback_loop:null,
+ practice_loop:null,
+};
+/** Lower-case words separated by single spaces, for whole-name matching on raw text (stop words kept). */
+const plain=(s:string)=>` ${s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()} `;
+
 /** The rule tables each profile reads. */
-type Tables={person:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>};
-const P1:Tables={person:PERSON,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES};
-const TABLES:Record<ResolverProfile,Tables>={1:P1,2:P1};
+type Tables={person:RegExp;group:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>;aliases:[RegExp,Domain][];cues:[Domain,RegExp][];explain:boolean};
+const TABLES:Record<ResolverProfile,Tables>={
+ 1:{person:PERSON,group:GROUP1,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES,aliases:DOMAIN_ALIASES,cues:DOMAIN_CUES,explain:false},
+ 2:{person:PERSON2,group:GROUP2,genericAbstract:GENERIC_ABSTRACT2,requires:REQUIRES2,aliases:DOMAIN_ALIASES2,cues:DOMAIN_CUES2,explain:true},
+};
 
 export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):IconResolution{
  index??=build();
- const t=TABLES[opts.profile===2?2:1];
+ const profile:ResolverProfile=opts.profile===2?2:1,t=TABLES[profile];
  const label=c.label??'',description=c.description??'',text=`${label} ${description}`,low=text.toLowerCase();
- const domain=normaliseDomain(c.domain)??inferDomain(text);
+ const domain=normaliseDomain(c.domain,profile)??inferDomain(text,profile);
  // Document context is only a prior: mixed documents (a water study that calls an API) must not
  // lose their subject's components because one line sounds like software.
- const prior=domain?null:inferDomain(c.context??''),preferred=prior?new Set(ALLOWED[prior]):null;
+ const prior=domain?null:inferDomain(c.context??'',profile),preferred=prior?new Set(ALLOWED[prior]):null;
  const role:Role=c.role??(c.kind==='client'||c.kind==='external'?'actor':c.kind==='database'||c.kind==='storage'||c.kind==='queue'?'resource':'action');
  const missing=negated(text);
  const q=new Map<string,number>();
@@ -181,15 +259,30 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  const described=hintFor(description);if(described&&!boosts.has(described.icon)&&described.icon!=='customer')boosts.set(described.icon,{score:15,why:'named in description'});
  // A person named as an actor is drawn as people, a group as a team; lexical matches on what the
  // people do ("students recording observations") must not turn them into the activity.
- if(role==='actor'&&t.person.test(label.toLowerCase())){const group=/\b(class|team|staff|group|department|crew|students|people|users|customers|employees|learners|teachers)\b/i.test(label);boosts.set(group?'team':'customer',{score:40,why:'people as actor'});}
+ // Under profile 2 a body of people (a committee, a senate) is a group too, and a worker or an official is a person
+ // stand-in: the leftmost person word of the label decides between a served person and a worker.
+ // A group word alone makes a team only in a known domain outside software and ai: a software "Expandable group" or
+ // "Active panel" is an interface, not people.
+ const softwareDomain=domain==='software'||domain==='ai';
+ const labelLow=label.toLowerCase(),personLow=t.explain&&softwareDomain?labelLow.replace(SOFTWARE_WORKER,' '):labelLow,group=role==='actor'&&t.group.test(label);
+ let standIn=false;
+ if(role==='actor'&&(t.person.test(personLow)||(t.explain&&group&&domain!==null&&!softwareDomain))){
+  const served=t.explain?CONSUMER2.exec(personLow):null,worker=t.explain?WORKER2.exec(personLow):null;
+  standIn=!group&&!!worker&&(!served||worker.index<served.index);
+  if(!standIn)boosts.set(group?'team':'customer',{score:40,why:'people as actor'});
+ }
  const rule=classifyIcon({id:'x',label,kind:c.kind??'service',description,evidence:''});
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
  const allowedGroups=domain?new Set(ALLOWED[domain]):null;
  const persist=PERSIST.test(low);
  const scored:IconCandidate[]=[];
+ /** Profile 2: the icons the label itself supports (a label word, a catalogue name in the label, or a name or person
+  *  the label states). */
+ const labelled=new Set<IconId>();
  for(const e of index.entries){
-  if(allowedGroups&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
+  if(allowedGroups&&!(t.explain&&PEOPLE_ICONS.has(e.id))&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
   const need=t.requires[e.id];if(need&&!need.test(low))continue;
+  if(t.explain&&Object.hasOwn(WHOLE_PROCESS,e.id)){const cue=WHOLE_PROCESS[e.id];if(cue&&!cue.test(labelLow))continue;}
   if(persist&&(e.id==='cancel'||e.id==='wait'||e.id==='safety'))continue;
   if([...missing].some(m=>e.phrases.some(p=>p.includes(m))))continue;
   // A whole catalogue name inside the label ("cell division", "cash reserve") is decisive; one
@@ -197,6 +290,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   let s=0,named=false;
   for(const p of e.phrases){const ph=p.join(' ');if(p.length>1&&` ${labelWords} `.includes(` ${ph} `)){s+=10;named=true;}else if(p.length===1&&labelWords===ph)s+=6;}
   for(const [t,w] of q){let iw=e.terms.get(t);if(!iw)continue;if(!named&&e.compound.has(t))iw=Math.min(iw,0.6);s+=w*iw*(index.idf.get(t)??0);}
+  if(t.explain&&(s>0&&(named||e.phrases.some(p=>p.join(' ')===labelWords)||[...q].some(([x,w])=>w===2&&e.terms.has(x)))||['named product or role','people as actor'].includes(boosts.get(e.id)?.why??'')))labelled.add(e.id);
   s+=boosts.get(e.id)?.score??0;
   if(preferred&&(groupsOf.get(e.id)??[]).some(g=>preferred.has(g)))s*=1.15;
   if(s>0)scored.push({icon:e.id,score:+s.toFixed(3)});
@@ -208,12 +302,28 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   const icon=c.kind&&!abstract?c.kind:(abstract?(role==='actor'&&t.person.test(low)?'customer':t.genericAbstract[role]):GENERIC_SYSTEM[role]);
   return {icon,kind:kindFor(c,icon,true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:why};
  };
+ // Profile 2: a worker or an official named as the actor is the person stand-in, whatever else matched.
+ if(standIn)return {icon:'customer',kind:kindFor(c,'customer',true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:'person stand-in'};
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');
  const boosted=boosts.has(top.icon);
+ // Profile 2 caps two kinds of exact pick at needs-review:
+ //  - a whole-process icon whose catalogue name the label does not hold (WHOLE_PROCESS);
+ //  - an activity icon (catalogue kind pipeline) for a thing (role object, resource or state) that only the description
+ //    supports. The label names the thing; a process in its description says what the thing is for ("Term sheet:
+ //    proposed investment terms" is a document, not Investment).
+ const exact=(r:IconResolution):IconResolution=>{
+  if(!t.explain)return r;
+  const partial=Object.hasOwn(WHOLE_PROCESS,r.icon)&&!catalog[r.icon].label.split('/').some(n=>plain(label).includes(plain(n)));
+  const activity=(role==='object'||role==='resource'||role==='state')&&catalog[r.icon].kind==='pipeline'&&!labelled.has(r.icon);
+  if(!partial&&!activity)return r;
+  const chosen=scored.find(x=>x.icon===r.icon)!,list=[chosen,...scored.filter(x=>x!==chosen).slice(0,2)];
+  for(const x of index!.entries.find(e=>e.id===r.icon)!.confusable){const hit=scored.find(y=>y.icon===x);if(hit&&!list.includes(hit)&&list.length<4)list.push(hit);}
+  return {...r,status:'needs-review',candidates:list,reason:partial?'a whole process the label names only in part':'an activity only the description names'};
+ };
  // A product or person named in the label is the strongest evidence there is: it decides.
  const decisive=[...boosts].find(([id,b])=>b.score>=30&&scored.some(x=>x.icon===id));
- if(decisive){const [icon,b]=decisive;return {icon,kind:kindFor(c,icon),status:'exact',score:scored.find(x=>x.icon===icon)!.score,margin,candidates:scored.slice(0,4),domain,reason:b.why};}
- if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted))return {icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosted?boosts.get(top.icon)!.why:'clear lexical match'};
+ if(decisive){const [icon,b]=decisive;return exact({icon,kind:kindFor(c,icon),status:'exact',score:scored.find(x=>x.icon===icon)!.score,margin,candidates:scored.slice(0,4),domain,reason:b.why});}
+ if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted))return exact({icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosted?boosts.get(top.icon)!.why:'clear lexical match'});
  // Close calls go to review with the catalogue's own confusables kept in the short list.
  const list=scored.slice(0,3);for(const x of index.entries.find(e=>e.id===top.icon)!.confusable){const hit=scored.find(s=>s.icon===x);if(hit&&!list.includes(hit)&&list.length<4)list.push(hit);}
  return {icon:top.icon,kind:kindFor(c,top.icon),status:'needs-review',score:top.score,margin,candidates:list,domain,reason:top.score<THRESHOLDS.exact?'weak match':`close to ${second?.icon}`};

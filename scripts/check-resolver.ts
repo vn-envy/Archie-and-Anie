@@ -6,7 +6,7 @@ import {iconGroups,iconIds} from '../lib/architecture/icon-catalog.ts';
 import {SOFTWARE_GROUPS} from '../lib/architecture/software.ts';
 import {importSource} from '../lib/import/index.ts';
 import type {IrConcept} from '../lib/ir/model.ts';
-import {resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution,type ResolverProfile} from '../lib/ir/resolve-icon.ts';
+import {inferDomain,normaliseDomain,resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution,type ResolverProfile} from '../lib/ir/resolve-icon.ts';
 import {parseIr} from '../lib/ir/text.ts';
 
 /** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
@@ -55,6 +55,63 @@ assert.equal(rows.filter(r=>r.prohibited).length,0,'prohibited mappings');
 const traps2=rows.filter(r=>{const x=resolveIcon({label:r.label,description:r.description,domain:r.domain,role:r.role as never},{profile:2});if(r.prohibit.includes(x.icon)){console.error(`PROHIBITED (profile 2) ${r.id} ${r.label} → ${x.icon}`);return true;}return false;});
 assert.equal(traps2.length,0,'prohibited mappings under profile 2');
 console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}) under profiles 1 and 2; needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
+
+// --- Profile 2's rules, one by one (plan WS-A step 4) ----------------------------------------------------------------
+// Synthetic concepts, none of them a founder or trap case. Each rule is shown to act under profile 2 and, where profile 1
+// behaves differently, to leave profile 1 alone, so a broken or dropped rule fails here and not only in the aggregates.
+{
+ const p1=(c:ConceptInput)=>resolveIcon(c),p2=(c:ConceptInput)=>resolveIcon(c,{profile:2});
+ const has=(r:IconResolution,icon:string)=>r.icon===icon||r.candidates.some(x=>x.icon===icon);
+ const is=(r:IconResolution,icon:string,status:string,why:string)=>assert(r.icon===icon&&r.status===status,`${why}: got ${r.icon} (${r.status}, ${r.reason})`);
+ // WHOLE_PROCESS: a candidate only with a label cue; exact only with a whole catalogue name in the label.
+ const loop={label:'Nutrient loop',description:'rain and evaporation move water',domain:'earth',role:'action'} as const;
+ assert(has(p1(loop),'water_cycle')&&!has(p2(loop),'water_cycle'),'WHOLE_PROCESS: water words in the description alone do not make water_cycle a candidate');
+ const evap={label:'Evaporation and rain',description:'water evaporates, condenses and falls as rain again',domain:'earth',role:'action'} as const;
+ is(p1(evap),'water_cycle','exact','profile 1 draws a label cue as the whole water cycle');
+ is(p2(evap),'water_cycle','needs-review','WHOLE_PROCESS: a label cue without the catalogue name is capped at needs-review');
+ const feedback={label:'Feedback',description:'each attempt gets feedback and is corrected',domain:'education',role:'action'} as const;
+ is(p1(feedback),'feedback_loop','exact','profile 1 draws feedback as the whole loop');
+ is(p2(feedback),'feedback_loop','needs-review','WHOLE_PROCESS: feedback_loop needs no cue but is capped');
+ is(p2({...feedback,label:'Feedback loop of practice'}),'feedback_loop','exact','WHOLE_PROCESS: a loop named whole may be exact');
+ is(p2({label:'The water cycle',description:'evaporation and rain',domain:'earth',role:'action'}),'water_cycle','exact','WHOLE_PROCESS: the whole catalogue name in the label may be exact');
+ const leaf={label:'Leaf sugar factory',description:'photosynthesis makes sugar',domain:'science',role:'action'} as const;
+ assert(has(p1(leaf),'photosynthesis')&&!has(p2(leaf),'photosynthesis'),'WHOLE_PROCESS: photosynthesis needs its cue in the label');
+ // People: consumers exact, workers and officials the generic stand-in, groups a team, people icons in every domain.
+ is(p2({label:'Diner',description:'eats the meal',domain:'business',role:'actor'}),'customer','exact','a consumer is the customer figure, exact');
+ const chef=p2({label:'Head chef',description:'runs the kitchen',domain:'business',role:'actor'});
+ is(chef,'customer','generic','a worker is the customer figure as a generic stand-in');assert.equal(chef.reason,'person stand-in');
+ is(p2({label:'Farm worker',description:'picks the fruit',domain:'business',role:'actor'}),'customer','generic','a farm worker is a person stand-in');
+ is(p2({label:'Worker',description:'Sends the emails.',domain:'software',role:'actor',kind:'service'}),'worker','exact','a software worker is a job runner, not a person');
+ const senate={label:'Senate',description:'debates the bill',domain:'people',role:'actor'} as const;
+ is(p2(senate),'team','exact','a body of people is a team');assert.notEqual(p1(senate).icon,'team','profile 1 has no civics groups');
+ is(p2({label:'Review board',description:'approves the plan',domain:'business',role:'actor'}),'team','exact','a board is a team');
+ assert.notEqual(p2({label:'Settings panel',description:'shows the options',role:'actor',kind:'client'}).icon,'team','a group word alone is not people when the domain is unknown');
+ const patient={label:'Patient',description:'waits to be seen',domain:'health',role:'actor'} as const;
+ is(p2(patient),'customer','exact','people icons bypass the domain filter');assert.notEqual(p1(patient).icon,'customer','profile 1 filters customer out of health');
+ const cell={label:'Mitochondrion',description:'makes energy for the cell',domain:'health',role:'actor'} as const;
+ is(p2(cell),'concept_card','generic','a non-person actor outside software is a concept');assert.equal(p1(cell).icon,'external','profile 1 draws it as an external system');
+ // REQUIRES2: an icon of narrow sense needs a word of that sense (plan table plus the dev-case rules).
+ const without:[string,ConceptInput][]=[
+  ['coral_reef',{label:'Marine life',description:'ocean biodiversity',domain:'earth',role:'object'}],
+  ['injection_mold',{label:'Injection line',description:'parts are made',domain:'physical',role:'action'}],
+  ['reactor',{label:'Pressure chamber',description:'a closed tank that is stirred',domain:'physical',role:'object'}],
+  ['probe',{label:'Status check',description:'checks the service',domain:'software',role:'action'}],
+ ];
+ for(const [icon,c] of without)assert(has(p1(c),icon)&&!has(p2(c),icon),`REQUIRES2: ${icon} needs a word of its own sense (${c.label})`);
+ assert(has(p2({label:'Mixing vessel',description:'stirred closed tank',domain:'physical',role:'object'}),'reactor'),'REQUIRES2: a vessel is still a reactor');
+ // An activity icon for a thing that only the description supports goes to review; the label supporting it keeps exact.
+ const receipt={label:'Receipt',description:'proof of the payment settlement',domain:'finance',role:'object'} as const;
+ is(p1(receipt),'transfer','exact','profile 1 draws the receipt as the payment');
+ is(p2(receipt),'transfer','needs-review','an activity only the description names is capped for a thing');
+ is(p2({...receipt,role:'action'}),'transfer','exact','the cap is for things only');
+ is(p2({label:'Funding round',description:'confirms the research funding',domain:'finance',role:'object'}),'investment','exact','a label that names the activity keeps exact');
+ // Domain tables: civics as people, food service and media as business, health widened; profile 1 unchanged.
+ assert.deepEqual([inferDomain('a vaccine trains the immune system',2),inferDomain('the senate votes on the bill',2),inferDomain('the restaurant kitchen sends the dish',2),inferDomain('the creator uploads a video',2)],['health','people','business','business'],'DOMAIN_CUES2');
+ assert.deepEqual([inferDomain('a vaccine trains the immune system'),inferDomain('the senate votes on the bill')],[null,null],'profile 1 cues unchanged');
+ assert.deepEqual(['civics','government','culinary','streaming','media'].map(d=>normaliseDomain(d,2)),['people','people','business','business','business'],'DOMAIN_ALIASES2');
+ assert.deepEqual(['civics','culinary','streaming'].map(d=>normaliseDomain(d)),[null,null,null],'profile 1 aliases unchanged');
+ console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, and the domain cues and aliases, each against profile 1.');
+}
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
 // "Off changes nothing" for the resolver beyond the gate sets: today's resolveIcon was run once over every concept

@@ -73,8 +73,20 @@ section 11, open question 10). The softer reading, held-out no worse than its fi
 - **Dev cases only.** Profile 2 was tuned on the 52 dev cases. The tuner ran `check-resolver.ts --dev-only`, which
   never resolves a held-out case under profile 2. Nothing about the held-out third reached the tuner, not even an
   aggregate or a failed assertion.
-- **What the tuner read.** The tuning session read the dev and extra cases of founder77.json only. It never read the
-  held-out cases' text or lists, and never ran `--reveal-heldout` before the score.
+- **What the tuner read.** From founder77.json, the tuning session read the dev and extra cases only. For this README
+  it also listed the held-out ids with their example names, without their text or lists. It never resolved a held-out
+  case and never ran `--reveal-heldout` before the score.
+- **What the earlier reports showed.** The tuner did read the WS-A build and review reports of 17 Oct 2026. These
+  name a few held-out cases and parts of their lists, as judgement calls for the owner's review:
+  - f03 Water from roots prohibits irrigation and well;
+  - f06 Calvin cycle accepts reaction, and does not prohibit feedback_loop or practice_loop;
+  - f09 Ocean accepts lake and tide;
+  - f24 Waiter and f27 Line cook accept generic only;
+  - f48 Angel investor accepts investment.
+
+  No profile-2 rule was written for any of these:
+  - The person rules (waiter, cook, investor) are the plan's own lists, and the plan names "Line cook" as their reason.
+  - Every other rule came from a dev case or from the repo's corpora, as listed under "Profile 2 as tuned".
 - **Checks not run during tuning.** These run the water-cycle and vaccine fixtures under profile 2 (see below):
   - check-ir's water-cycle profile-2 checks;
   - the lesson checks in check-claude;
@@ -102,6 +114,71 @@ are recorded here so the held-out score can be read with them in mind:
    tables draw the fixture's Ocean as coral_reef.
 5. **F's vaccine-lesson assertions** (check-claude, eval-lesson) overlap the vaccine example. Its held-out cases are
    f54, f57 and f60.
+
+## Profile 2 as tuned (D15 step 2)
+
+All of these rules are in `lib/ir/resolve-icon.ts` and apply only under `{profile:2}`. Profile 1 still replays the
+profile-1 snapshot exactly. Each rule has a synthetic test in check-resolver ("profile 2 rules") that fails when the rule
+is removed. Rules from the plan (WS-A step 4):
+- **People.**
+  - **PERSON2** recognises the roles of health, food service, civics, funding, media and farming as people.
+  - **Consumers** are drawn as `customer`, with status exact.
+  - **Workers and officials** are drawn as `customer`, with status generic and the reason "person stand-in". This adds
+    teacher, employee and manager, which are PERSON's own working roles.
+  - **Groups**, including committee, chamber, senate, congress, parliament, board and panel, are drawn as `team`.
+  - **The people icons** (`customer`, `team` and `mentor`) bypass the domain filter in every domain.
+  - **A non-person actor** outside software is drawn as `concept_card`, never `external`.
+- **DOMAIN_CUES2 and DOMAIN_ALIASES2.**
+  - The health cues are widened.
+  - Civics maps to people; food service and media map to business.
+  - The cue and alias lists are exactly the plan's.
+- **WHOLE_PROCESS**, exactly the plan's table: label cues decide candidacy, and the whole catalogue name in the label
+  decides whether the pick may be exact.
+- **The plan's nine REQUIRES rules.** Each is widened only by its catalogue's own use words:
+  - carbon_sink by offset;
+  - schema by data model, ERD and record type;
+  - probe by liveness and readiness;
+  - injection_mold by die casting;
+  - reactor by digester, vessel and electrolysis cell. Without these, the saved food-recovery project's "Anaerobic
+    digester" lost its reactor icon.
+
+Rules that came from the dev cases, all general:
+- **REQUIRES for emissions, gas_supply, cashflow, investment and security.** These came from:
+  - f04 Carbon dioxide, which was drawn as emissions once carbon_sink was gone;
+  - f08 Oxygen released, drawn as gas_supply;
+  - f49 Venture capital firm, drawn as cashflow;
+  - f52 Funds wired, drawn as investment;
+  - f64 Content moderation, drawn as security. A content "policy" is not identity.
+- **The activity cap.** A thing (role object, resource or state) drawn as an activity icon (catalogue kind pipeline)
+  that only its description supports goes to needs-review. This came from f50 Term sheet, drawn as investment from
+  "proposed investment terms". An earlier, broader version capped every exact pick that only the description
+  supported. It moved 45 of 166 exact picks in the saved projects to needs-review, so it was narrowed to things drawn
+  as activities.
+- **Two guards from the repo's corpora.**
+  - In a software or ai domain, "worker" is a job runner, not a person: the mocks' software "Worker".
+  - A group word alone makes a team only in a known domain outside software and ai: the saved projects' "Expandable
+    group" and "Active panel".
+
+**Dev result under profile 2** (`check-resolver.ts --dev-only`):
+
+| Cases | Prohibited | Wrong-exact | Exact | Needs-review | Generic |
+|---|---:|---:|---:|---:|---:|
+| 52 dev | 0 | 0 | 14 | 8 | 30 |
+| 3 extras | 0 | n/a | 0 | 0 | 3 |
+
+- The 66 traps keep 0 prohibited under both profiles.
+- The generic share on the dev cases is 57.7%, against 44.2% at the freeze. The P3 target is at most 20%; it is
+  reported, not gated. Most of the rise is the person stand-ins and the icons REQUIRES2 removed.
+
+**Known side effect.** It is not gated, and the gated sets all state their domains. On concepts that state no domain,
+the plan's media and health cues can infer a non-software domain for software text:
+- the words are stream, channel, subscriber and diagnostics;
+- 5 nodes of the saved projects and the import fixtures are affected under profile 2, for example "ConnectionWatchdog"
+  (re-establishes dropped channels) and "/streams endpoints";
+- 4 of them lose a software icon (sink, pipeline, stream, ingest) and fall back to generic. The fifth was generic
+  already.
+
+Profile 1 and the importers are unaffected. A follow-up could drop the shared software words from the media cues.
 
 ## Held-out score (D15 step 3)
 
