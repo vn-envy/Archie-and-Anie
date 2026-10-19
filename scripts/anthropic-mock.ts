@@ -16,10 +16,11 @@ import {LESSON_MARKER} from '../lib/architecture/lesson-prompt.ts';
  *  counts are characters/4, which is all a check needs. Half-way through the text a stream can
  *  send an error event (`midError`), end without its final events (`cut:'close'`), lose its
  *  connection (`cut:'destroy'`) or send an event that is not JSON (`garble`); `empty` ends a 200
- *  stream before any event, and `cut` also stops a plain JSON answer half-way. `blocks` splits the
- *  answer over several text blocks. `delayMs` waits before each streamed delta, or before a plain
- *  JSON answer. `reset` empties the cache. */
-export type Scene={text?:string;blocks?:string[];stop?:string;status?:number;type?:string;message?:string;headers?:Record<string,string>;midError?:string;cut?:'close'|'destroy';garble?:boolean;empty?:boolean;delayMs?:number;output?:number|'max'};
+ *  stream before any event, `noStop` ends one after message_delta without message_stop, and `cut`
+ *  also stops a plain JSON answer half-way. `blocks` splits the answer over several text blocks.
+ *  `delayMs` waits before each streamed delta, or before a plain JSON answer. `reset` empties the
+ *  cache. */
+export type Scene={text?:string;blocks?:string[];stop?:string;status?:number;type?:string;message?:string;headers?:Record<string,string>;midError?:string;cut?:'close'|'destroy';garble?:boolean;empty?:boolean;noStop?:boolean;delayMs?:number;output?:number|'max'};
 export type Block={type:string;text?:string;source?:unknown;cache_control?:{type:string;ttl?:string}};
 export type Body={model:string;stream?:boolean;max_tokens:number;system?:Block[]|string;messages:{role:string;content:Block[]}[];output_config?:{effort?:string};thinking?:{type:string};[k:string]:unknown};
 export type Usage={input_tokens:number;cache_creation_input_tokens:number;cache_creation:{ephemeral_5m_input_tokens:number;ephemeral_1h_input_tokens:number};cache_read_input_tokens:number;output_tokens:number};
@@ -81,7 +82,7 @@ export async function anthropicMock(){
    send('content_block_stop',{type:'content_block_stop',index});index++;
   }
   send('message_delta',{type:'message_delta',delta:{stop_reason:stop,stop_sequence:null},usage:{output_tokens:output}});
-  send('message_stop',{type:'message_stop'});res.end();
+  if(!scene.noStop)send('message_stop',{type:'message_stop'});res.end();
  });
  await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
  return {baseURL:`http://127.0.0.1:${(server.address() as AddressInfo).port}`,seen,
