@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Every colour here already exists in the product: the isogen family ramps (assets/isometry/source/isogen.js FAM), the six icon states of public/icon-library/svg/{light,dark,light-active,dark-active,mono-light,mono-dark} (the mono ramps are what the archive maps each light token to), diagramPalette() in lib/architecture/palette.ts for the page tokens, and the v3 homepage brand accents --v3-archie (#357ac9 / dark #8bbaee) and --v3-anie (#8060c9 / dark #b5a3eb). Scenes never name a colour: they name a role (structure, ground, water, air, power, signal) and a state (normal, lit), and the palette resolves it.",
+  "about": "Every colour here already exists in the product: the isogen family ramps (assets/isometry/source/isogen.js FAM), the six icon states of public/icon-library/svg/{light,dark,light-active,dark-active,mono-light,mono-dark} (the mono ramps are what the archive maps each light token to), diagramPalette() in lib/architecture/palette.ts for the page tokens (halo / haloOp are the Anatomy skill's halo under a base: its colour and strength per page, 19 Oct 2026), and the v3 homepage brand accents --v3-archie (#357ac9 / dark #8bbaee) and --v3-anie (#8060c9 / dark #b5a3eb). Scenes never name a colour: they name a role (structure, ground, water, air, power, signal) and a state (normal, lit), and the palette resolves it.",
   "roles": ["structure", "ground", "water", "air", "power", "signal"],
   "ramps": {
     "light": {
@@ -25,10 +25,10 @@
     "mono-dark":  { "ink": "#0a0d12", "hot": "#c4cad3", "go": "#7d8592", "gold": "#c4cad3", "goldEdge": "#f3f5f8", "white": "#e8edf5", "activeMark": "#111722" }
   },
   "pages": {
-    "light":      { "bg": "#f8f9fc", "ink": "#1d2129", "muted": "#5c657c", "surface": "#ffffff", "track": "#e6e9ef" },
-    "dark":       { "bg": "#171923", "ink": "#f3f5f8", "muted": "#bac3d7", "surface": "#252a33", "track": "#343a44" },
-    "mono-light": { "bg": "#f8f9fb", "ink": "#1d2129", "muted": "#545a64", "surface": "#ffffff", "track": "#d8dce2" },
-    "mono-dark":  { "bg": "#15181e", "ink": "#f3f5f8", "muted": "#c9cdd3", "surface": "#252a33", "track": "#343a44" }
+    "light":      { "bg": "#f8f9fc", "ink": "#1d2129", "muted": "#5c657c", "surface": "#ffffff", "track": "#e6e9ef", "halo": "#7c8394", "haloOp": 0.3 },
+    "dark":       { "bg": "#171923", "ink": "#f3f5f8", "muted": "#bac3d7", "surface": "#252a33", "track": "#343a44", "halo": "#05070c", "haloOp": 0.9 },
+    "mono-light": { "bg": "#f8f9fb", "ink": "#1d2129", "muted": "#545a64", "surface": "#ffffff", "track": "#d8dce2", "halo": "#7c8394", "haloOp": 0.3 },
+    "mono-dark":  { "bg": "#15181e", "ink": "#f3f5f8", "muted": "#c9cdd3", "surface": "#252a33", "track": "#343a44", "halo": "#05070c", "haloOp": 0.9 }
   },
   "palettes": {
     "colour-light": {

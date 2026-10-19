@@ -18,3 +18,4 @@ export * from './cards';
 export * from './timeline';
 export * from './runtime';
 export * from './anatomy';
+export * from './parts';

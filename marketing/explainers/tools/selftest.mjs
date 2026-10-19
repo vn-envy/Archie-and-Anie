@@ -1,7 +1,9 @@
 // node marketing/explainers/tools/selftest.mjs [--quick] [--all] [--dev] [--voice]
 // The kit's quick test (about a minute, no video). First the day's memory: tools/sync.mjs must have run today (its
 // stamp in out/.sync.json), so the ledger holds every earlier day (--dev skips this outside the daily job). Then it
-// type-checks the kit and every topic, builds the examples and the topics not yet published (--all: every topic in
+// type-checks the kit and every topic, runs each lane check script (tools/check-*.mjs: the look, adapter and motion
+// lanes, no browser; one passes only on exit 0 and its output is printed when it fails), builds the examples and the
+// topics not yet published (--all: every topic in
 // topics/, which grows by one a day), checks each topic's paperwork (rules.mjs: sources, trend, post copy, imports
 // only from the kit), then for each topic and cut:
 //   - the full static QA in colour-light: the pacing QA on the timeline (length window, chapters, reading time, 0.6 s
@@ -48,6 +50,16 @@ const published = new Set(ledger.days.map(d => d.slug));
 
 const tsc = spawnSync(process.execPath, [path.join(KIT, 'node_modules/typescript/bin/tsc'), '-p', KIT], { encoding: 'utf8' });
 ok(tsc.status === 0, 'typescript: kit and topics type-check' + (tsc.status ? '\n' + (tsc.stdout || tsc.stderr).slice(0, 2000) : ''));
+
+// the lane checks (tools/check-*.mjs: check-look, check-adapter, check-motion for the K batch, and any later one), each
+// a Node script that prints one ok / FAIL line per check and exits 1 on any failure: whichever exist run here, pass
+// only on exit 0, and a failing one has its whole output printed
+for (const f of fs.readdirSync(path.join(KIT, 'tools')).filter(f => /^check-[a-z0-9-]+\.mjs$/.test(f)).sort()) {
+  const r = spawnSync(process.execPath, [path.join(KIT, 'tools', f)], { cwd: KIT, encoding: 'utf8', maxBuffer: 1 << 26 });
+  const text = (r.stdout || '') + (r.stderr || ''), lines = text.trim().split('\n'), passed = lines.filter(l => /^ok /.test(l)).length, failed = lines.filter(l => /^FAIL/.test(l));
+  if (r.status !== 0) log(`---- tools/${f} (exit ${r.status ?? r.signal}) ----\n${text.trim()}\n----`);
+  ok(r.status === 0, `tools/${f}: ${r.status === 0 ? `${passed} checks passed` : `exit ${r.status ?? r.signal}, ${failed.length} FAIL${failed.length ? ': ' + failed.map(l => l.replace(/^FAIL\s*/, '').slice(0, 120)).join('; ') : (r.error ? ' ' + r.error.message : '')}`}`);
+}
 
 // the examples and today's work (topics not yet in the ledger); --all checks every published topic too
 const topics = allTopics().filter(t => a.all || t.kind === 'examples' || !published.has(t.slug)), palettes = Object.keys(PALETTES.palettes);

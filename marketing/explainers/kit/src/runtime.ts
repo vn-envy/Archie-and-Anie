@@ -3,11 +3,14 @@
  *   window.load({cut: 'long' | 'short' | 'x', palette: 'colour-light', fps: 30}) -> info (duration, chapters, beats,
  *       every scheduled text event, cues, the music plan, safe area ...). The cut fixes the aspect: long = 16:9,
  *       short (and its X trim) = 9:16.
- *   window.render(t) -> draws frame t (a pure function of t) and returns {texts, moving, marks, leaders, keep, cam} for qa.mjs: every
- *       text box with its id, colours and size, the declared moving regions, the meaning-carrying phenomenon marks with
- *       the colour they are drawn on, and the camera speed at the frame edge (px/s).
+ *   window.render(t) -> draws frame t (a pure function of t) and returns {texts, moving, marks, leaders, keep, cam, parts, lit}
+ *       for qa.mjs: every text box with its id, colours and size, the declared moving regions, the meaning-carrying
+ *       phenomenon marks with the colour they are drawn on, the camera speed at the frame edge (px/s), the solids on
+ *       screen and how many are lit; with window.__geom = true also {solids, routes} (every solid's world box and
+ *       screen hull, every pipe route) for the geometry checks, and {crops} when a world registered crop points.
  *   window.timeline() -> the same info as load() (the static pacing QA reads it without rendering).
  *   window.camSpeedAt(t) -> px/s at the frame edge.
+ *   window.partsAt(t) -> the world's parts manifest at t (World.parts), each with its screen position.
  *
  * Frame order: page, world (or a dive / surface between two levels), overlays, caption, hand-off payload, header,
  * chapter card, title card, end card. */
@@ -15,7 +18,8 @@ import { FR, setAspect, Aspect } from './frame';
 import { clamp, seg, inOut, out3, smooth } from './ease';
 import { setPalette, page, accent, mixHex } from './palette';
 import { Cam, scr } from './cam';
-import { REG, resetReg, resetIds, quiet, under } from './svg';
+import { V3 } from './iso';
+import { REG, resetReg, resetIds, quiet, under, haloUsed, haloDefs, resetHalo } from './svg';
 import { caption } from './caption';
 import { payload } from './labels';
 import { transit } from './bubble';
@@ -35,10 +39,23 @@ export type World = {
   beats: Record<string, BeatDef>;
   /** paint a view's world (all levels) */
   draw: (v: View, t: number) => string;
-  /** after a cut's timeline is built (aspect and palette set): precompute physics keyed to its beats */
+  /** after a cut's timeline is built (aspect and palette set): precompute physics keyed to its beats; assert every
+   *  derived number the words quote with truth() here, so a wrong number fails window.load */
   setup?: (T: Timeline) => void;
+  /** the parts manifest of a view: every part by id and group (base, structure, mechanism, controls, subject) with its
+   *  world anchor (its centre), for tools/parts.mjs and the 4x crops (window.partsAt) */
+  parts?: (v: View, t: number) => NamedPart[];
 };
+/** a named part of the world: its id, its group, an optional longer name, its anchor (the part's centre), lit or not */
+export type NamedPart = { id: string; group: 'base' | 'structure' | 'mechanism' | 'controls' | 'subject' | string; name?: string; q: V3; lit?: boolean };
 export type Cuts = { long: CutSpec; short: CutSpec };
+/** truth first: a derived number the words quote is computed by the model and asserted here, inside setup(), against
+ *  what the script says (want, within tol): a wrong number throws, so window.load fails and the selftest, the stills
+ *  and the make all stop. Returns got. */
+export function truth(name: string, got: number, want: number, tol = 0): number {
+  if (!(Math.abs(got - want) <= tol)) throw new Error(`truth: ${name} is ${got}, the script says ${want}${tol ? ` (within ${tol})` : ''}`);
+  return got;
+}
 
 let W: World | null = null, CUTS: Cuts | null = null, TL: Timeline | null = null, CUES: any[] = [], INFO: any = null;
 /** the headline on screen (the world's title, or its translation for a narrated language) and the language */
@@ -94,6 +111,7 @@ function viewOf(c: Clock, t: number): View {
 
 function frame(t: number): string {
   const w = W!, T = TL!, PG = page();
+  resetHalo();
   const c = T.clockAt(t), r = viewOf(c, t);
   const endA = smooth(clamp((t - T.END.a) / .45));
   const card = T.chapters.map(ch => ch.card).find(cd => cd && t >= cd.a && t < cd.b + .05) || null;
@@ -129,7 +147,8 @@ function frame(t: number): string {
         o += caption({ id: 'cap:' + c.id, text: c.text, n: c.n, of: c.of, acc: accent(c.acc), place: r.cap, time: t, ...vo }, t - c.capIn, seg(t, c.readEnd, c.capOut)).svg;
       }
       if (c.hand && r.pay && !transiting && t >= c.handA - .12 && t < c.handOut) {
-        const P = r.pay, k = c.handK(t), pt = pointOn(P.pts, k);
+        // the payload rides its path eased in and out (it never starts or stops dead); its typing and its landing keep the linear k
+        const P = r.pay, k = c.handK(t), pt = pointOn(P.pts, inOut(k));
         const alpha = seg(t, c.handA - .1, c.handA + .1) * (1 - seg(t, c.handEnd, c.handOut));
         o += payload(c.hand.text, pt, k, accent(c.acc), t, { id: 'pay:' + c.id, alpha, dx: P.dx, dy: P.dy, anchor: P.anchor });
       }
@@ -151,7 +170,8 @@ function pointOn(pts: number[][], k: number) {
   for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (A <= l) { const f = A / (l || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; } A -= l; }
   return pts[pts.length - 1];
 }
-const wrap = (s: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FR.W} ${FR.H}" width="${FR.W}" height="${FR.H}">${s}</svg>`;
+/** the frame as one <svg>; the halo's blur filters go in first, only on a frame that drew a halo */
+const wrap = (s: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${FR.W} ${FR.H}" width="${FR.W}" height="${FR.H}">${haloUsed() ? haloDefs() : ''}${s}</svg>`;
 
 /** the camera of the frame at t (a dive counts as moving) */
 function camAt(t: number): Cam & { transit?: boolean } {
@@ -292,10 +312,20 @@ export function mount(world: World, cuts: Cuts) {
     resetReg(); resetIds();
     stage().innerHTML = frame(t);
     return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1), op: +x.op.toFixed(2) })), moving: REG.moving.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), marks: REG.marks.slice(), leaders: REG.leaders.map(l => ({ ...l, x0: +l.x0.toFixed(1), y0: +l.y0.toFixed(1), x1: +l.x1.toFixed(1), y1: +l.y1.toFixed(1) })), keep: REG.keep.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), cam: +speedAt(t).toFixed(2), parts: REG.parts,
-      ...(REG.subs.length ? { subs: REG.subs.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1) })) } : {}) };
+      ...(REG.subs.length ? { subs: REG.subs.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1) })) } : {}),
+      // the lit solids (an information line beside parts), the crop points a world registered, and with window.__geom
+      // set the geometry registry for the depth-order, support and route checks (a plain render pays nothing for it)
+      ...(REG.lit ? { lit: REG.lit } : {}), ...(REG.crops.length ? { crops: REG.crops.slice() } : {}),
+      ...(w.__geom ? { solids: REG.solids.map(x => ({ ...x, hull: x.hull.map(q => [+q[0].toFixed(1), +q[1].toFixed(1)]) })), routes: REG.routes.slice() } : {}) };
   };
   w.camSpeedAt = (t: number) => speedAt(t);
   w.frameSVG = (t: number) => { resetReg(); resetIds(); return frame(t); };
+  /** the world's parts manifest at t: each named part with its screen position (never called by the frame renderer) */
+  w.partsAt = (t: number) => {
+    if (!TL) throw new Error('partsAt before load');
+    const c = TL.clockAt(t), r = viewOf(c, t);
+    return (world.parts?.(r, t) || []).map(p => { const [x, y] = scr(r.cam, p.q); return { id: p.id, group: p.group, ...(p.name ? { name: p.name } : {}), lit: !!p.lit, x: +x.toFixed(1), y: +y.toFixed(1) }; });
+  };
   // a live preview when the page is opened by hand (never under automation): ?cut=short&palette=mono-dark&t=12
   if (!navigator.webdriver && !new URLSearchParams(location.search).has('still')) {
     const q = new URLSearchParams(location.search);

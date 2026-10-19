@@ -41,4 +41,17 @@ export function sideTicks(from: number, to: number, step: number, every: number,
 export function radialTicks(cx: number, cy: number, radius: number, count: number, every: number, z: number, lengths: [number, number], projection: Projection, from?: number, span?: number): Ticks;
 export const haloOf: (plan: Plan, z: number, height: number, projection: Projection) => string;
 export function axisVector(projection: Projection, by: Point3): Flat;
+export function translateAlong(projection: Projection, by: Point3): string;
+/** SVG matrix() strings that put a group's local (x, y) on a top face or a side face at z (skill units) */
+export function topMatrix(at: Plane, z: number, projection: Projection, along?: 'x' | 'y'): string;
+export function sideMatrix(at: Plane, z: number, projection: Projection, face: 'left' | 'right'): string;
+export function screenRise(height: number, projection: Projection): number;
 export function fitProjection(points: Point3[], width: number, height: number, options?: any): Projection;
+/* the skill's CSS-tokened emitters: they write var(--anatomy-*) and iso-* classes, which our frames do not style;
+ * kit/src/anatomy.ts replaces them with palette emitters (anatSolid, anatLine, anatFaded, anatDots, anatFadeLine) */
+export function solidSvg(paths: SolidPaths, options?: any): string;
+export function lineSvg(d: string, options?: { tone?: string; dotted?: boolean; dashed?: boolean; flow?: boolean; className?: string; free?: true | string }): string;
+export function dotsSvg(points: Array<[number, number] | [number, number, number]>, options?: any): string;
+export function fadedSvg(list: Array<{ d: string; alpha: number } | [string, number]>, style?: any): string;
+/** a line whose ends ramp out over `fade` px (a userSpaceOnUse gradient each); K.anatFadeLine wraps it */
+export function fadeLineSvg(points: Flat[], options?: { fade?: number | [number, number]; tone?: string; className?: string; stops?: number }): string;

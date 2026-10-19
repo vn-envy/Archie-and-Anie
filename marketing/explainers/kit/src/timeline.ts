@@ -26,7 +26,7 @@ import { PACE, Pace, setPace, readTime, typeDur, charsOf, payTypeK, VOICE_PACE }
 import { Role } from './palette';
 import { Cam, camLerp, camPush, scr } from './cam';
 import { V3 } from './iso';
-import { clamp, inOut, seg, EASE } from './ease';
+import { clamp, inOut, seg, smooth, EASE } from './ease';
 import { plainTitle } from './text';
 
 export type ItemDef = {
@@ -169,21 +169,27 @@ export class Clock {
   moveK(t: number) { return this.M > 0 ? inOut(seg(t, this.a, this.moveEnd)) : 1; }
   /** the camera at rest (text may appear) */
   settled(t: number) { return t >= this.settleEnd; }
-  /** the beat's live phenomenon: 0 before the camera settles, ramping to 1 over `ramp` s, then on until the beat ends */
-  live(t: number, ramp = .4, delay = 0) { return seg(t, this.settleEnd + delay, this.settleEnd + delay + ramp); }
-  /** live strength that relaxes to rest strength (REST) once the beat is over */
-  liveRest(t: number, rest = .35, ramp = .4) { const on = this.live(t, ramp); return rest + (1 - rest) * on * (1 - seg(t, this.b, this.b + .6)); }
+  /** the beat's live phenomenon: 0 before the camera settles, rising to 1 over `ramp` s with zero slope at both ends
+   *  (a smoothstep: nothing pops), then on until the beat ends */
+  live(t: number, ramp = .4, delay = 0) { return smooth(seg(t, this.settleEnd + delay, this.settleEnd + delay + ramp)); }
+  /** live strength that relaxes (smoothly, over .6 s) to rest strength (REST) once the beat is over */
+  liveRest(t: number, rest = .35, ramp = .4) { const on = this.live(t, ramp); return rest + (1 - rest) * on * (1 - smooth(seg(t, this.b, this.b + .6))); }
   /** reveal progress 0..1 over [settleEnd, settleEnd + reveal] (house ease) */
   reveal(t: number) { const R = this.revealEnd - this.revealStart - (this.revealEnd > this.revealStart ? PACE.breath : 0); return R > 0 ? EASE(seg(t, this.revealStart, this.revealStart + R)) : 1; }
   /** 0..1 the reveal leaving again (during the hand-off, or at the beat's end) */
   unreveal(t: number, d = .8) { const s = this.hand ? this.capOut : this.readEnd; return EASE(seg(t, s, s + d)); }
   /** the caption is up (its words visible) */
   capUp(t: number) { return t >= this.textAt && t < this.readEnd; }
+  /** a lit part's strength 0..1: cross-fades in over inS s to be fully lit as the caption's words appear, holds while
+   *  the caption is read, and fades out over outS s after readEnd, with zero slope at every end. Pass it as em()'s
+   *  numeric state (rampMix) in place of a capUp ternary, so a part never changes colour between two frames */
+  litK(t: number, inS = .3, outS = .3) { return smooth(seg(t, this.textAt - inS, this.textAt)) * (1 - smooth(seg(t, this.readEnd, this.readEnd + outS))); }
   /** scheduled appearance time of an item */
   at(id: string) { const it = this.items[id]; if (!it) throw new Error(`beat ${this.id}: no item "${id}"`); return it.at; }
   /** the text of an item */
   txt(id: string) { const it = this.items[id]; if (!it) throw new Error(`beat ${this.id}: no item "${id}"`); return it.def.text; }
-  /** opacity of an item at t: fades in centred on its time (so it reads as "appeared" exactly then), out at its end */
+  /** opacity of an item at t: fades in centred on its time (so it reads as "appeared" exactly then), out at its end.
+   *  Linear on purpose, like every text fade in the kit (caption, cards, bubble): a text's fade is not smoothed */
   op(id: string, t: number) {
     const it = this.items[id]; if (!it) return 0;
     const f = PACE.fade / 2, inK = it.carried ? 1 : seg(t, it.at - f, it.at + f);

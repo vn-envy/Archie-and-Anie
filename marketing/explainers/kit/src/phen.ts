@@ -6,13 +6,14 @@
  * body (a planet, a cable's fill), and the kit picks a role colour that keeps 3:1 there (palette.ts markOn). */
 import { V3, add, sub, mul, unit, cross, VIEW, ringFrame } from './iso';
 import { Cam, scr } from './cam';
-import { clamp, seg } from './ease';
-import { SW, DASH, f1, pth, path, pointAt, headAt, opAttr, arcPts, regMoving, regMark, regKeep } from './svg';
-import { col, live, page, markOn } from './palette';
+import { clamp, seg, burst } from './ease';
+import { SW, DASH, f1, pth, path, circle, pointAt, headAt, opAttr, arcPts, regMoving, regMark, regKeep } from './svg';
+import { col, live, page, markOn, mixHex } from './palette';
 /** register a live mark: fg drawn on `on` (default the page). Only a phenomenon at its live strength (op >= .9) is
- *  checked (fades and rest strength are transitions, not the state the viewer reads); look = the drawing's own
- *  opacity on top of that (a dashed field loop is drawn at .85) */
-export const mark = (kind: string, fg: string, op: number, on?: string, id?: string, look = 1) => { if (op >= .9) regMark({ id: id || kind, kind, fg, bg: on || page().bg, op: op * look }); };
+ *  checked, and it is checked at that strength (fades and rest strength are transitions, not the state the viewer
+ *  reads: a ramp's last frames are judged as what they become, since a live colour at 3.2:1 blended at .93 reads
+ *  2.9:1 for one frame); look = the drawing's own opacity on top of that (a dashed field loop is drawn at .85) */
+export const mark = (kind: string, fg: string, op: number, on?: string, id?: string, look = 1) => { if (op >= .9) regMark({ id: id || kind, kind, fg, bg: on || page().bg, op: look }); };
 
 export const REST = .35;
 
@@ -23,7 +24,7 @@ export function stream(c: Cam, pts: V3[], phase: number, o: { role?: string; op?
   const role = o.role || 'air', S = pts.map(q => scr(c, q));
   if (o.live) mark('stream:' + role, live(role), op, o.on);
   let L = 0; const acc = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(...sub(pts[i], pts[i - 1])); acc.push(L); }
-  let out = o.base === false ? '' : path(S, col(role, 'shade'), 1.1 * SW, { op: op * .8 });
+  let out = o.base === false ? '' : path(S, col(role, 'body'), 1.1 * SW, { op: op * .8 });
   const n = o.n ?? 3, len = o.len ?? 9, fade = o.fade ?? L * .12, cyc = Math.max(L, (o.spacing ?? 0) * n);
   const atD = (d: number) => { for (let i = 1; i < acc.length; i++) if (d <= acc[i]) { const f = (d - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1); return scr(c, add(pts[i - 1], mul(sub(pts[i], pts[i - 1]), f))); } return S[S.length - 1]; };
   for (let k = 0; k < n; k++) {
@@ -31,7 +32,7 @@ export function stream(c: Cam, pts: V3[], phase: number, o: { role?: string; op?
     if (d > L) continue;
     const f = clamp(d / fade) * clamp((L - d) / fade); if (f <= 0) continue;
     const a = atD(Math.max(0, d - len)), b = atD(d);
-    out += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${o.live ? live(role) : col(role, 'shade')}" stroke-width="${f1(2.2 * SW)}" stroke-linecap="round"${opAttr(Math.min(1, op * (o.live ? 1 : 1.6)) * f)}/>`;
+    out += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${o.live ? live(role) : col(role, 'body')}" stroke-width="${f1(2.2 * SW)}" stroke-linecap="round"${opAttr(Math.min(1, op * (o.live ? 1 : 1.6)) * f)}/>`;
   }
   return out;
 }
@@ -103,7 +104,7 @@ export function cone(c: Cam, src: V3, axis: V3, half: number, d0: number, d1: nu
   const E = (d: number, s: number) => o.w0 !== undefined ? scr(c, add(src, add(mul(a, d), mul(p, s * (w0 / 2 + d * Math.tan(half)))))) : scr(c, add(src, add(mul(a, d * Math.cos(half)), mul(p, s * d * Math.sin(half)))));
   const q = [E(d0, -1), E(d1, -1), E(d1, 1), E(d0, 1)];
   let out = (o.fillOp ?? 0) > 0 ? `<path d="${pth(q, true)}" fill="${col(role, 'mid')}" fill-opacity="${((o.fillOp ?? 0) * op).toFixed(3)}"/>` : '';
-  if (o.edges !== false) out += path([E(d0, -1), E(d1, -1)], col(role, 'shade'), 1.4 * SW, { dash: DASH, op }) + path([E(d0, 1), E(d1, 1)], col(role, 'shade'), 1.4 * SW, { dash: DASH, op });
+  if (o.edges !== false) out += path([E(d0, -1), E(d1, -1)], col(role, 'body'), 1.4 * SW, { dash: DASH, op }) + path([E(d0, 1), E(d1, 1)], col(role, 'body'), 1.4 * SW, { dash: DASH, op });
   return out;
 }
 /** broadcast / omni signal: expanding flat rings on the ground plane around a point; t in seconds */
@@ -160,8 +161,34 @@ export function force(c: Cam, at: V3, e1: V3, e2: V3, len: number, colr: string,
   const S = prof.map(([x, y]) => scr(c, add(at, add(mul(e1, x), mul(e2, y)))));
   return `<path d="${pth(S, true)}" fill="${colr}"${opAttr(op)}/>`;
 }
-/** a focus pulse (rays converging, a receiver lighting): ring r 4 -> 12 px, fading */
-export const pulse = (p: number[], k: number, colr: string) => k <= 0 || k >= 1 ? '' : `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(4 + 12 * k)}" fill="none" stroke="${colr}" stroke-width="2.6"${opAttr(1 - k)}/>`;
+/** a focus pulse (rays converging, a receiver lighting): ring r 4 -> 12 px, fading. Linear in k and at full strength
+ *  from its first frame (the HELD examples' form; a new world draws a one-shot from its age with pulseAt); it
+ *  registers its mark (on `on`, default the page) at live strength so QA sees it */
+export const pulse = (p: number[], k: number, colr: string, on?: string) => {
+  if (k <= 0 || k >= 1) return '';
+  mark('pulse', colr, 1 - k, on);
+  return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(4 + 12 * k)}" fill="none" stroke="${colr}" stroke-width="2.6"${opAttr(1 - k)}/>`;
+};
+/** a one-shot pulse from its age in s (0 before the event): the ring eases in over `rise` s with zero slope (never a
+ *  ring at full strength between two frames), grows from r0 toward r1 px and dies with the burst's decay `fall`.
+ *  Registers its mark at live strength; `on`: the colour it is drawn over */
+export function pulseAt(p: number[], age: number, colr: string, o: { rise?: number; fall?: number; r0?: number; r1?: number; w?: number; on?: string } = {}) {
+  const rise = o.rise ?? .1, fall = o.fall ?? .35, op = burst(age, rise, fall);
+  if (op <= .003) return '';
+  mark('pulse', colr, op, o.on);
+  const r0 = o.r0 ?? 4, r1 = o.r1 ?? 16, r = r0 + (r1 - r0) * (1 - Math.exp(-Math.max(0, age) / fall));
+  return `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="none" stroke="${colr}" stroke-width="${f1((o.w ?? 2) * SW)}"${opAttr(op)}/>`;
+}
+/** a lamp, flame or hot element at a world point: a saturated body in the role's live colour (r px) with a pale core
+ *  (the live colour mixed .7 toward white), faded as one group by `op`. Never a pale colour at low opacity (a stain
+ *  on a light page) and never a halo in empty air: put it on the thing that glows. `on`: the face it sits on, so
+ *  the body takes the role colour that keeps 3:1 there (markOn) and the mark is checked against it */
+export function glow(c: Cam, centre: V3, r: number, role: string, op = 1, on?: string) {
+  if (op <= .003) return '';
+  const p = scr(c, centre), body = on ? markOn(role, on) : live(role);
+  mark('glow:' + role, body, op, on);
+  return `<g${opAttr(op)}>${circle(p, r, body)}${circle(p, r * .45, mixHex(body, '#ffffff', .7))}</g>`;
+}
 /** arc drawn in screen space around a screen centre (time counters, sweeps) */
 export const screenArc = (cx: number, cy: number, r: number, a0: number, a1: number, colr: string, w: number, op = 1) => path(arcPts(cx, cy, r, a0, a1, 48), colr, w, { op });
 /** declare the screen box of world points as moving this frame (captions must not cover it; qa.mjs checks) */

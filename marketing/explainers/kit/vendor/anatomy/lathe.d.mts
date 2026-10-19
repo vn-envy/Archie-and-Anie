@@ -2,6 +2,12 @@
 import type { Projection, SolidPaths, Flat, Point3 } from './iso-kit.mjs';
 export type Frame = { o: Point3; a: Point3; u: Point3; v: Point3 };
 export type Profile = Array<[number, number] | [number, number, number]>;
+/** one band of bandsOf: its paths (outline cleared), its own chord outline, and the seam arc to the next band */
+export type Band = { s0: number; s1: number; profile: Profile; paths: SolidPaths; outline: string; seam: string };
+/** what bandsOf returns: never a SolidPaths list (K.anatBands draws it) */
+export type Bands = { bands: Band[]; sidesOf(from?: number, to?: number, o?: { ends?: boolean | 'first' | 'last'; count?: number }): { d: string; points: Point3[][] }; radius(s: number): number; slope(s: number): number; steps: number; s0: number; s1: number };
+/** a smooth run's Hermite curve per profile segment, null where the segment is straight */
+export type CurveSegment = { radius(s: number): number; slope(s: number): number };
 export const dot3: (a: Point3, b: Point3) => number; export const add3: (a: Point3, b: Point3) => Point3; export const sub3: (a: Point3, b: Point3) => Point3;
 export const mul3: (a: Point3, k: number) => Point3; export const len3: (a: Point3) => number; export const unit3: (a: Point3) => Point3;
 export const cross3: (a: Point3, b: Point3) => Point3; export const lerp3: (a: Point3, b: Point3, t: number) => Point3;
@@ -12,7 +18,7 @@ export function pointOf(F: Frame, s: number, r: number, angle: number): Point3;
 export const radialOf: (F: Frame, angle: number) => Point3; export const tangentOf: (F: Frame, angle: number) => Point3; export const angleToward: (F: Frame, direction: Point3) => number;
 export const hullOf: (points: Flat[]) => Flat[]; export function runsOf(flags: boolean[]): number[][];
 export const stepsFor: (radius: number, least?: number, most?: number, scale?: number) => number;
-export function curveRuns(meridian: Profile): any; export const softOf: (meridian: Profile) => boolean;
+export function curveRuns(meridian: Profile): Array<CurveSegment | null>; export const softOf: (meridian: Profile) => boolean;
 export function lathe(meridian: Profile, F: Frame, P: Projection, options?: any): SolidPaths;
 export function outlineOf(meridian: Profile, F: Frame, P: Projection, options?: any): { fill: string; outline: string };
 export const saddleStart: (R: number, a: number, angle: number) => number;
@@ -27,14 +33,16 @@ export function bandOfProfile(profile: Profile, F: Frame, P: Projection, options
 export function silhouettePoints(profile: Profile, F: Frame, P: Projection, options?: any): any;
 export const silhouetteOf: (profile: Profile, F: Frame, P: Projection, options?: any) => string;
 export function profileCurve(profile: Profile, options?: any): any;
-export function bandsOf(profile: Profile, cuts: number[], F: Frame, P: Projection, options?: any): SolidPaths[];
+export function bandsOf(profile: Profile, cuts: number[], F: Frame, P: Projection, options?: any): Bands;
 export function arcOf(F: Frame, s: number, r: number, P: Projection, options?: any): string;
 export function circleOf(F: Frame, s: number, r: number, P: Projection, steps?: number): string;
 export function spokesOf(F: Frame, s: number, r0: number, r1: number, count: number, P: Projection, options?: any): string;
 export const fadeOf: (value: number, range: [number, number]) => number;
-export function ribsOf(F: Frame, s0: number, s1: number, r: number, count: number, P: Projection, options?: any): any;
+/** one path string, or with `fade` a list of { d, alpha } (K.anatFaded draws it) */
+export function ribsOf(F: Frame, s0: number, s1: number, r: number, count: number, P: Projection, options?: any): string | Array<{ d: string; alpha: number }>;
 export function rodOut(F: Frame, from: number, to: number, r: number, P: Projection, options?: any): any;
-export function dotsOf(F: Frame, s: number, r: number, count: number, P: Projection, options?: any): Array<[number, number, number]>;
+/** frame-px dots [x, y] or [x, y, alpha] under a fade (K.anatDots takes both) */
+export function dotsOf(F: Frame, s: number, r: number, count: number, P: Projection, options?: any): Array<[number, number] | [number, number, number]>;
 export function facingOf(F: Frame, angle: number, P: Projection, slope?: number): number;
 export function fillet(points: Point3[], radius: number, perArc?: number, options?: any): Point3[];
 export function resample(points: Point3[], spacing: number): Point3[];
