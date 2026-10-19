@@ -18,7 +18,7 @@ import {previewPng,publishBody} from './lib/share-fixture.ts';
  *       stored);
  *    4. publishing the prometheus example gives a page and an embed equal to Node's render for the same origin
  *       (lib/studio/share-page.ts; only the inlined player's minified source may differ);
- *    5. only with --with-shapes, which waits for the icon licence (LIC-5): publishing a project with kit shapes
+ *    5. only with --with-shapes (LIC-5 is written down since 19 Oct 2026): publishing a project with kit shapes
  *       (default scripts/fixtures/projects/cs-civic.v2.archie.json) serves /s and /e equal to Node, with the cs_ art.
  *  The shares it published are removed at the end unless --keep. Results go to ../outputs/p2-review/staging-smoke.json
  *  (beside the repository), or --out. --dry-run sends nothing and prints the requests it would send.
@@ -121,7 +121,7 @@ try{
   const seen=await serves(pr.body.id),same=sameAsNode(seen,prom,pr.body.id,badge);
   step('prometheus serves',DRY||okServes(seen),DRY?'dry run':showServes(seen));step('prometheus equals Node',same.ok,same.detail);
  }
- // 5. Kit shapes, once LIC-5 is written down.
+ // 5. Kit shapes (LIC-5 is written down in THIRD_PARTY_NOTICES.md).
  if(SHAPES){
   const file=JSON.parse(readFileSync(shapesFile,'utf8')),p=parseProject(JSON.stringify(file)),body={publish:true,project:file,routes:edgeRoutes(p.architecture,p.positions),preview:'data:image/png;base64,'+previewPng().toString('base64')};
   const sr=await publish(body,'kit shapes','c'.repeat(32));
@@ -129,7 +129,7 @@ try{
    const seen=await serves(sr.body.id),same=sameAsNode(seen,body,sr.body.id,badge);
    step('kit-shape share serves',DRY||okServes(seen),DRY?'dry run':showServes(seen));step('kit-shape share equals Node (cs_ art)',same.ok,same.detail);
   }
- }else console.log('skip  kit shapes: run with --with-shapes once LIC-5 is in THIRD_PARTY_NOTICES.md');
+ }else console.log('skip  kit shapes: run with --with-shapes to publish them too (LIC-5 is in THIRD_PARTY_NOTICES.md)');
 }catch(e){if(e?.message!=='stop')step('smoke',false,(e instanceof Error?e.message:String(e)).slice(0,400));}
 finally{
  if(!KEEP)for(const s of published){const r=await send('DELETE',`/api/shares/${s.id}`,{body:{token:s.token},dry:{status:200}});console.log(`${r.status===200?'removed':'NOT removed'} the ${s.what} share${r.status===200?'':` (status ${r.status}; take it down from /admin)`}`);}

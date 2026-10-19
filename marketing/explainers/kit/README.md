@@ -11,8 +11,11 @@ One engine for every Archie & Anie isometric explainer. A **topic** is ONE world
 Read this file, then the two examples (`examples/wind-turbine/`, `examples/satellite-comms/`), then `DAILY.md`.
 The design language is the explainer grammar: one world, opened in place; one live phenomenon per beat; the fixed
 drawing vocabulary for invisible things; live captions with straight leaders. Everything is drawn with isogen
-(`assets/isometry/source/isogen.js`, loaded unmodified) and the primitives here; never paste icons from the icon
-archive into a video (its redistribution licence is not documented, LIC-5).
+(`assets/isometry/source/isogen.js`, loaded unmodified) and the primitives here. Icons from the icon archive
+(`assets/isometry/source/icons-*`, `public/icon-library`) may be used too: they are the founder's own work, free to
+use and change, and their licence is written down (`THIRD_PARTY_NOTICES.md`, "Isometric icon library and kit shapes
+(LIC-5)", 19 Oct 2026). The kit does not load them today, so an archive icon comes in through the kit, the way isogen
+does, never by a topic importing it.
 
 ## A topic folder
 

@@ -76,8 +76,10 @@ reason, stop and report (step 10): a broken kit makes broken videos.
 Read, in this order: `kit/README.md` (the API by task), `examples/wind-turbine/` (`world.ts`, `long.ts`, `short.ts`,
 `script.md`), `examples/satellite-comms/` (two worlds, the globe and the tile, joined by dives). Then the explainer
 grammar is in your hands: one world opened in place, one live phenomenon per beat, the fixed drawing vocabulary for
-invisible things, live captions with straight leaders, no icons from the archive (licence undocumented, LIC-5) and no
-sound but the synth (the Envato sprite's licence is unconfirmed, LIC-1).
+invisible things, live captions with straight leaders, and no sound but the synth (the Envato sprite's licence is
+unconfirmed, LIC-1). Icons from the archive are allowed: they are the founder's own work, and their licence is written
+down (`THIRD_PARTY_NOTICES.md`, LIC-5, 19 Oct 2026). They come in through the kit (`kit/README.md`), not by a topic
+importing them.
 
 ## 1 · Research: what is trending, and is it explainable (15 min)
 

@@ -181,8 +181,9 @@ Unlike the runtime switches above, it is desired state that ships with a release
 - **Change production through a config PR, never the dashboard or a secret.** Edit `vars.EXPLAIN` in
   `config/production.json` and ship it on the release train. A value added in the Cloudflare dashboard is wiped by
   the next deploy (deploy.mjs writes `vars` with `keep_vars` unset), and a Worker secret named `EXPLAIN` stops every
-  deploy (deploy-guard.mjs `secretGuard`: a Worker secret has the name of a plain variable). Any production value
-  other than `off` also waits for the icon licence (LIC-5) to be written down.
+  deploy (deploy-guard.mjs `secretGuard`: a Worker secret has the name of a plain variable). The icon licence
+  (LIC-5) no longer holds it back: it is written down in `THIRD_PARTY_NOTICES.md` ("Isometric icon library and kit
+  shapes (LIC-5)", 19 Oct 2026). A production value other than `off` still waits for the P2 exit.
 
 ## Generation safety settings and alerts
 

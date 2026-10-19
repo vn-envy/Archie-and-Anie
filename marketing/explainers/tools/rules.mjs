@@ -11,8 +11,11 @@
 //   - post.shortsTitle (optional, the YouTube Shorts title): at most 100 characters;
 //   - a daily topic's world.ts sets no episode `number` (the examples' 01 and 02 are never published);
 //   - script.md exists and is not the scaffold (no "..." table rows, no "(what is trending" placeholder);
-//   - world.ts, long.ts and short.ts import only the kit and their own folder: never the icon archive
-//     (assets/isometry/source/icons-*, public/icon-library, LIC-5) and never the sound sprite (public/sfx, LIC-1).
+//   - world.ts, long.ts and short.ts import only the kit and their own folder, and never the sound sprite
+//     (public/sfx, LIC-1). The icon archive (assets/isometry/source/icons-*, public/icon-library) is no longer
+//     banned: LIC-5 is written down (THIRD_PARTY_NOTICES.md, "Isometric icon library and kit shapes (LIC-5)"), and
+//     the icons are the founder's own work, free to use and change. An archive icon still reaches a topic only through
+//     the kit, as isogen does.
 import fs from 'node:fs';
 import path from 'node:path';
 import { readJSON, URL_RE, windowOverride, paletteNeeds } from './lib.mjs';
@@ -64,7 +67,8 @@ export function topicProblems(dir, o = {}) {
   P.push(...importProblems(dir));
   return o.only ? P.filter(o.only) : P;
 }
-/** a topic may import the kit and its own folder only; no archive icons (LIC-5), no sound sprite (LIC-1) */
+/** a topic may import the kit and its own folder only, and no sound sprite (LIC-1). Archive icons are allowed (LIC-5
+ *  is written down), through the kit */
 export function importProblems(dir) {
   const P = [];
   dir = path.resolve(dir);
@@ -76,7 +80,7 @@ export function importProblems(dir) {
       const abs = path.resolve(dir, spec), kit = path.resolve(dir, '../../kit');
       if (!(abs.startsWith(dir + path.sep) || abs === dir || abs.startsWith(kit + path.sep) || abs === kit)) P.push(`${f}: imports "${spec}", outside the kit and the topic's folder`);
     }
-    if (/icons-v\d|icon-library|public\/sfx|story\.mp3|envato/i.test(s)) P.push(`${f}: mentions the icon archive or the sound sprite (LIC-5 / LIC-1): draw with kit shapes, sound with the synth only`);
+    if (/public\/sfx|story\.mp3|envato/i.test(s)) P.push(`${f}: mentions the sound sprite (LIC-1): sound with the synth only`);
   }
   return P;
 }

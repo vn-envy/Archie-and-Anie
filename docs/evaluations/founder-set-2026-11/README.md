@@ -196,9 +196,15 @@ list then held items 1 to 9.
 - Items 6 to 9 are exposures of the same kind: the plan's own lists, and the reports the tuner read. The WS-A review
   of 19 Oct 2026 found them after the score, and they were added here in the builder's second pass.
 - Items 10 and 11 came after decision (B). They come from the gate for decision (A), not from the plan, so (B)
-  does not cover them. Nobody has accepted them yet: the integrator, as plan owner, should accept them explicitly,
-  since its own brief asked for the case-by-case gate, or get the founder's acknowledgement. They are listed here so
-  that every exposure is in view.
+  does not cover them. **The integrator, as plan owner, accepted them on 19 Oct 2026, after the WS-A merge**
+  (3afb5f9 on `claude/kind-dijkstra-h8zoyu`). This is the integrator's acceptance, not the founder's. The reasons:
+  - they say only which held-out cases were acceptable at the score, never a pick in clear;
+  - decision (A) freezes the score of record, and the held-out third is not re-scored for tuning, so nothing learned
+    from them can raise that score. The gate can only hold it or fail;
+  - P3 measures its fixes on a fresh held-out set, which neither item touches.
+
+  The founder may still overturn this in a message of his own. They are listed here so that every exposure is in
+  view.
 
 1. **Named prohibited picks.** The plan names prohibited picks on two held-out cases: f06 Calvin cycle → water_cycle
    and f09 Ocean → coral_reef (WS-A step 2).
