@@ -1,4 +1,10 @@
-"""Import the reviewed 193-component archive; recover loops in a capability-free JS context.
+"""Sept 193-icon import; fails on the 385-icon library with Error: analogy; kept for provenance.
+The library is now the 385-icon archie-anie-v3 import (assets/isometry/import-provenance.json). These scripts expect
+every index entry to have generator source, and analogy is the first that has none. Do not run it on this library: it
+would overwrite index.json, README.md, CHANGES.md and REGISTRY.md with the September archive's. See
+assets/isometry/README.md.
+
+Import the reviewed 193-component archive; recover loops in a capability-free JS context.
 Usage: python3 scripts/import-isometry.py /absolute/path/to/archive.zip
 Review any changed generator source before importing a future archive.
 """

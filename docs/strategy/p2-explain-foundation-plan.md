@@ -123,14 +123,14 @@ overturn any of them (section 11); until then the builders follow them.
 | D4 | Project v2 | A discriminated union on `version`. **The v1 arm is today's schema byte for byte.** v2 = v1 plus `architecture.subject`, `architecture.shapes`, `node.shape` and `node.rep`.<br>- `project(a)` emits v1 unless `needsV2(a)`. A project is never downgraded on save.<br>- **Opening and rendering v2 are always on**, whatever the flag. This is the "cs_ read path": studio upload, drafts, sign-in resume, remix and stored shares.<br>- **Publishing v2 is not always on** (D16).<br>- Unused shape keys are dropped on parse and pruned on every edit (D18).<br>- The studio writes v2 fields only for explain viewers. | check-studio, check-explain-render |
 | D5 | ShapeSpec and cs_ id | `cs_` + the first 12 hex digits of `sha256(canonicalJson(spec))`, where `spec` is the stored object **as written**.<br>- The schema has **no defaults**, so the parsed spec deep-equals what was written, and nothing is injected before hashing.<br>- The spec's own `kit` field (the kit major it was authored for) is part of the hashed content.<br>- `KIT_MAJOR` is the newest major that new specs are written with. It is never an input to an id.<br>- `compileShape` dispatches on `spec.kit` through `COMPILERS`, and **every major ever shipped stays compilable**.<br>- `scripts/fixtures/shapes-golden.json` pins the compiled bytes of every registry id, retired ones included.<br>- So a kit change can add a major, but it can never change an existing id or its bytes.<br>- `canonicalJson`: keys sorted at every level, no whitespace, numbers with JS `String(n)`, arrays kept in order. It throws on non-finite numbers, `undefined` and non-plain objects.<br>- **Ids are computed only at build and test time, in Node** (`node:crypto`), by `scripts/build-shapes.ts`, and committed in `lib/shapes/registry-data.json`. No request path hashes anything. | check-shapes |
 | D6 | nodeArt() | One resolver returns label, family, kind, group and the 6-state art for a node.<br>- Precedence: `node.shape` (when present in `a.shapes`, which D17 restricts to registry ids), then `node.icon`, then `node.kind`.<br>- For library ids its markup equals today's `isometryShape` byte for byte. | check-render-golden |
-| D7 | Per-id art and the art seam | Library art comes from a **chain** of sources (`lib/art/source.ts`). `artFor(id)` asks each source in order, and throws `ArtMissing` only when none has the id. A source is added, never replaced.<br>**Node, client and SSR:** `lib/art/default.ts` (which imports `bundled.ts`) is imported by isometry-assets.ts, so they keep the bundled art with no per-file edit. This covers check scripts, the esbuild harness in check-share-publish.ts:19-30, and the studio.<br>**The Worker's RSC build** (the `rsc` environment, vite.config.ts:67, where every route handler lives):<br>- a Vite plugin resolves `lib/art/default.ts` to `lib/art/none.ts`, so the 14 MB RSC copy is gone;<br>- `env.ASSETS` serves `/art/<ART_VERSION>/<id>.json`, one file per icon holding its 6 states, at most 30 fetches per share;<br>- the loader adds its map **first** in the chain, and is a no-op when `ASSETS` is absent.<br>**SSR `/`** keeps today's copy in P2 (no growth); P3 moves it.<br>`cs_` art is never bundled: it is compiled lazily from the registry. | check-startup; check:switches share rows |
+| D7 | Per-id art and the art seam | Library art comes from a **chain** of sources (`lib/art/source.ts`). `artFor(id)` asks each source in order, and throws `ArtMissing` only when none has the id. A source is added, never replaced.<br>**Node, client and SSR:** `lib/art/default.ts` (which imports `bundled.ts`) is imported by isometry-assets.ts, so they keep the bundled art with no per-file edit. This covers check scripts, the esbuild harness in check-share-publish.ts:19-30, and the studio.<br>**The Worker's RSC build** (the `rsc` environment, vite.config.ts:67, where every route handler lives):<br>- a Vite plugin resolves `lib/art/default.ts` to `lib/art/none.ts`, so the 14 MB RSC copy is gone;<br>- `env.ASSETS` serves `/art/<ART_VERSION>/<id>.json`, one file per icon holding its 6 states, at most 30 fetches per share;<br>- the loader adds its map **first** in the chain, and is a no-op when `ASSETS` is absent.<br>**SSR `/`** keeps today's copy in P2 (no growth); P3 moves it.<br>**`cs_` art is drawn at build time** (wave-2 amendment): `scripts/build-kit-art.ts` compiles every registry id, retired ones included, into `lib/architecture/kit-art.json`, and `nodeArt` reads it through `lib/architecture/kit-art.ts`. It is bundled once in each chunk that draws a diagram: the RSC shares chunk, the SSR render chunk and the client render chunk (5.1 KiB gzip for the 6 shapes). No runtime bundle holds the shape compiler, and no request compiles. `npm run build:shapes` redraws the file (`postbuild:shapes`), and check-explain-render fails when it is stale or differs from the compiler or `shapes-golden.json`. P3, which adds user- and agent-authored specs, decides again how those are drawn on the Worker. | check-startup, gate (j) for kit art; check:switches share rows; check-explain-render |
 | D8 | The 77-concept set | **List A** (`scratchpad/design/generative-shapes/coverage.ts`, 10 examples, 77 concepts with descriptions, roles and domains) is canonical. It holds 7 of the 8 named prohibited picks.<br>- The 3 picks that appear only in list B (`creators-educators/coverage.ts`: "Content ID check"→probe, "Viewer watch history"→wearable, "President signs or vetoes"→conversion) are added as `split:'extra'` cases. They are gated at 0 prohibited and not counted in the 77.<br>- **Prohibited** = the chosen icon is in `prohibit`, at any status.<br>- **Wrong-exact** = `status==='exact'` and the icon is not in `accept`. The pseudo-id `generic` in `accept` means a generic result is acceptable.<br>- **Held-out** = every case whose 1-based index in file order is divisible by 3 (25 held-out, 52 dev).<br>- **The owner reviews the lists before the freeze**, and the freeze protocol follows (D15). | check-resolver |
 | D9 | Golden (exit 2) | An icon counts as reproduced only if **all 12 variants** match: 6 states × clean/animated.<br>- Reference: `lib/architecture/isometry-data.json`.<br>- Canonicalisation, applied to both sides: (1) the `strip()` of `scripts/build-isometry-library.mjs:6`; (2) collapse empty `<path\|ellipse\|circle …></tag>` to `<tag …/>`. Nothing else: no whitespace or number normalisation.<br>- Baseline: 178/193, which is also the ceiling (zero slack).<br>- A second gate requires port output == isogen.js output for **193/193 × 12**. | check-kit-golden |
 | D10 | Exit 3 measure | "Per state" = the byte length of each compiled **clean** entry. That is the inner `<g>…</g>`, the same basis as isometry-data.json entries.<br>- The mean is taken over 6 shapes × 6 states (36 values) and must be ≤ **2,500 B**; any single value may be at most 4,000 B.<br>- Animated sizes are reported, not gated.<br>- "6 states" = light, dark, light-active, dark-active, mono-light, mono-dark.<br>- Gate constants: section 4, WS-C. | check-shapes |
 | D11 | Exit 4, "byte-stable" per surface | **Save** = the downloaded `.archie.json` equals `JSON.stringify(p,null,2)` and re-parses deepEqual.<br>**Open** = the canvas SVG is identical before and after reopening.<br>**SVG** = two exports are identical and equal Node `renderSvg` with the same options.<br>**PNG** = two exports in the same engine are identical.<br>**Animated HTML** = equals Node `renderPresentation` for the same project.<br>**/s and /e** = the stored `r1/page.html` and `r1/embed.html` equal Node `renderPresentation`, and a forced redraw equals Node for the new origin.<br>**MP4** = identical FNV-1a hashes of every pre-encode frame across two exports, plus a byte-identical GIF. The MP4 container bytes are known not to be stable: `docs/evaluations/video-export-2026-09-27/README.md:57-65` records "VP9 encoder output varies between runs". | check-explain-render, R21-cs-read, check-shapes-browser |
 | D12 | Exit 6 terms | **Software-family icon** = any icon in the groups architecture, frontend, ai, training, agentic and cognition. This is the `SOFTWARE` set at render.ts:10, and it includes `external` and `service`.<br>**Software caption** means any of:<br>- a node subtitle, i.e. `<text class="aa-mono">` inside a `data-node` group;<br>- a ` · <role>` tooltip suffix;<br>- `COMPONENT ROLES`;<br>- the word `Architecture` on any surface: boundary tooltip (render.ts:306), renderHtml footer (:342), card kicker, footer and fallback title (card.ts:63, :102, :119), video title-card kicker "ARCHITECTURE, ANIMATED" (video-export.ts:112), video end line "Animate your own architecture" (:118), share-caption fallback "Architecture diagram" (post-kit.ts:7), embed iframe title "Architecture animation" (diagram-studio.tsx:154);<br>- the 8 kind role labels (`FRONTEND`, `COMPUTE`, `DATABASE`, `MESSAGING`, `STORAGE`, `EXTERNAL`, `BUILD / CI/CD`, `SECURITY`);<br>- any uppercase catalogue label of a software-family icon.<br>**The water-cycle IR** = the 6 concepts and 7 transfer relations of `scratchpad/design/creators-educators/cycle.ts:5-19`, committed as `scripts/fixtures/ir/water-cycle.ir`. | check-ir, check-explain-render |
 | D13 | Lesson API | Lessons are a third input on **POST /api/generate**, alongside document and image: `{lesson:{kind:'topic'\|'outline'\|'script',text}, requestId}`. Each lesson costs 1 credit.<br>- `topic` and `outline` take 2 calls (draft, then compact extraction).<br>- `script` takes 1 call: the user's own text is the evidence, after deterministic normalisation.<br>- **The extraction chain is compact-only, with profile 2 at every step, and never reaches the full-graph (`legacy`) path or TypeSafe:**<br>&nbsp;&nbsp;- Claude leads: Claude compact, then its repair or rescue, then Luna compact as the one fallback.<br>&nbsp;&nbsp;- Luna leads (`MODEL_PROVIDER=luna`, which is production today, `FORCE_LUNA`, a missing key, or a paused Claude): Luna compact and its own repair, with **no** fallback. An invalid answer fails as `invalid` and releases the credit.<br>- An allowed viewer sending `lesson` together with `document` or `image` gets a 400 before anything is reserved.<br>- The draft's cost is counted in `result.usage.costUsd` and in every `recordJob`, failures included.<br>- The whole existing gate stack (pause, Turnstile, pools, fair use, replay, budget, refund) applies unchanged. | R21 rows, check-claude |
-| D14 | Exit 8 measure | (a) `wrangler check startup` non-idle CPU must be under 400 ms.<br>(b) The Cloudflare-reported "Worker Startup Time" on a staging deploy must be under 400 ms; deploy.mjs fails the job otherwise.<br>(c) **Art bytes**, found by a marker scan (not chunk size), in `dist/server` must be ≤ base. **"No growth from art"** is this check. The client home-page graph is checked the same way.<br>(d) No route chunk for `/s`, `/e`, `/api/events`, `/api/oembed`, `/api/shares`, `/api/admin/shares`, `/api/generate` or `/api/me` imports art, and the RSC output holds no art at all.<br>(e) Non-art code growth is measured as total gzip minus art gzip, on both sides: Worker ≤ +60 KiB, client ≤ +40 KiB.<br>(h) `dist/client/art/<ART_VERSION>/` holds exactly 385 files, each byte-equal to its isometry-data.json entry. | check-startup |
+| D14 | Exit 8 measure | (a) `wrangler check startup` non-idle CPU must be under 400 ms.<br>(b) The Cloudflare-reported "Worker Startup Time" on a staging deploy must be under 400 ms; deploy.mjs fails the job otherwise.<br>(c) **Art bytes**, found by a marker scan (not chunk size), in `dist/server` must be ≤ base. **"No growth from art"** is this check. The client home-page graph is checked the same way. Here, and in (d) and (e), "art" means library art, the isometry-data.json entries (wave-2 amendment).<br>(d) No route chunk for `/s`, `/e`, `/api/events`, `/api/oembed`, `/api/shares`, `/api/admin/shares`, `/api/generate` or `/api/me` imports library art, and the RSC output holds no library art at all.<br>(c, d) Kit art (wave-2 amendment): the registry's drawn art in `lib/architecture/kit-art.json` is not art in the sense of (c) and (d). It sits in exactly the chunks that draw, one copy each in the RSC shares chunk, the SSR render chunk and the client render chunk, and its bytes count as code under (e). check-startup gate (j) reports it, and fails when any chunk holds it twice or when any chunk in `dist/server` or `dist/client` holds the shape compiler (`lib/shapes/compile.ts`).<br>(e) Non-art code growth is measured as total gzip minus art gzip, on both sides: Worker ≤ +60 KiB, client ≤ +40 KiB.<br>(h) `dist/client/art/<ART_VERSION>/` holds exactly 385 files, each byte-equal to its isometry-data.json entry. | check-startup |
 | D15 | Held-out protocol (77) | 0. Write `founder77.json` from the concept text and the 385-entry catalogue only, never from resolver output, and send the owner the review sheet. The owner checks every `prohibit` list and every `accept` list that allows an exact match (D8). If the owner has not answered within 2 working days, the integrator reviews instead, the freeze goes ahead, and the owner's review becomes a precondition of declaring exit 1 met.<br>1. Commit `founder77.json`, plus a baseline run of both profiles. Commit message: "Freeze the founder set before tuning". It names the reviewer.<br>2. Tune on dev only. check-resolver prints held-out results as aggregates only, unless run with `--reveal-heldout`. If the owner later amends a list, the change lands as a separate "Amend the founder set" commit before step 3.<br>3. Score the held-out third once, in a commit titled "Score the founder held-out third once", and record the result in docs/evaluations.<br>4. If that score is not 0/0, fixes may only be **general rules** that also keep the 66 traps at 0. The first score stays in the README, and the owner decides whether exit 1 is met. | git history, README |
 | D16 | Publishing v2 (the LIC-5 and public-surface rule) | **POST /api/shares accepts a version-2 project only from a signed-in viewer for whom `explainFor` is true.** Everyone else gets today's exact response, 400 "This diagram is not a valid studio project." (shares.ts:65).<br>- With the mode off, the check reads the raw `body.project.version` before parsing, so it costs no D1 query and no parse.<br>- **Stored** v2 shares keep serving /s, /e, the README and `project.json` after the flag goes back to off. This is the read path.<br>- So in production, where `EXPLAIN` stays unset through P2, nobody can publish a kit-derived shape before LIC-5 is written down. That satisfies phase-plan.md:326.<br>- LIC-5 itself is a blocking owner input (section 9) for any cs_ share on any environment, and for any production EXPLAIN value other than off.<br>- A non-explain viewer who remixes a v2 share can open and export it, but cannot republish it in P2 (open question 13). | R21-cs-publish-refused; check-share-publish |
 | D17 | Shapes are registry-only in P2 | A v2 project may carry only **registry specs**: for every key, `canonicalJson(a.shapes[k]) === canonicalJson(KIT_SHAPES[k])`.<br>- The registry (`lib/shapes/registry-data.json`, generated from `assets/shapes/**`) is **append-only**. Changing a shape adds a new id. The old spec moves to `assets/shapes/retired/` and stays parseable and renderable, hidden from the picker.<br>- Consequences:<br>&nbsp;&nbsp;- parsing does no hashing, no compiling and no `validateShape` (gates run at build and test time on the registry);<br>&nbsp;&nbsp;- the Worker never compiles an attacker-supplied spec;<br>&nbsp;&nbsp;- the compile cache can hold only registry ids (no cache poisoning);<br>&nbsp;&nbsp;- a v2 file holds at most `MAX_SHAPES = 12` keys, and `SHARE_LIMITS.shapes = 12`.<br>- P3 (user- and agent-authored specs) replaces this rule, and must add a Worker CPU gate when it does. | check-shapes, check-share-render CPU rows |
@@ -213,7 +213,7 @@ export const shapeSpecSchema: z.ZodType<ShapeSpec>;          // strict, closed v
 export function parseShapeSpec(v:unknown):ShapeSpec;         // returns a value deep-equal to v, or throws ShapeError
 // lib/shapes/compile.ts (WS-C; WS-0 stub throws)
 export const COMPILERS: {[K in KitMajor]: (spec:ShapeSpec)=>IconArt};
-export function compileShape(spec:ShapeSpec):IconArt;        // COMPILERS[spec.kit]; pure, deterministic, ≤5 ms per spec
+export function compileShape(spec:ShapeSpec):IconArt;        // COMPILERS[spec.kit]; pure, deterministic; cost as in WS-C's Cost
 export function shapeArt(id:CsId):IconArt;                   // registry ids only; module Map cache; throws ShapeError on others
 // lib/shapes/validate.ts (WS-C; WS-0 stub throws) — build and test time only; no request path calls it
 export function validateShape(spec:ShapeSpec, art?:IconArt):ShapeIssue[];   // [] = passes G0–G5 and G7
@@ -262,7 +262,7 @@ export type NodeArt = {
   key: IconId|CsId; source:'library'|'shape'; label:string;   // catalog label, or spec.label
   family: CatalogFamily;                                      // spec.family maps blue→interface, violet→compute,
   group: string|null; kind: Kind;                             //   teal→data, amber→operations (as icon-catalog.ts does)
-  art(): IconArt;                                             // library: artFor(id); shape: shapeArt(id)
+  art(): IconArt;                                             // library: artFor(id); shape: kitArt(id) (wave-2 amendment)
 };
 export function nodeArt(n:Node, a:Pick<Architecture,'shapes'>):NodeArt;
 export function artMarkup(art:NodeArt, o:{dark:boolean;active?:boolean;animated?:boolean;speed?:number;mono?:boolean}):string;
@@ -274,6 +274,12 @@ export function componentColorsOf(family:CatalogFamily, palette:ComponentPalette
 
 `isometryShape`, `iconShape` and `componentColors(icon,palette)` stay as wrappers over these, so existing callers are
 unchanged.
+
+Wave-2 amendment: a shape's `art()` is `kitArt(id)` from `lib/architecture/kit-art.ts`, which reads the registry art
+drawn at build time into `lib/architecture/kit-art.json` (D7). For every registry id, retired ones included, it equals
+`shapeArt(id)`: check-explain-render compares it with the compiler and with `shapes-golden.json`. Like `shapeArt`, it
+throws ShapeError for any other id. `shapeArt` and the compiler remain for build and test time, and no runtime bundle
+imports them.
 
 ### 3.6 Project v2 (`lib/studio/project.ts`, WS-D)
 
@@ -718,8 +724,12 @@ policy, not rendering.
      - `pal(family, 'mono-light'|'mono-dark')` returns the MONO tokens from `lib/shapes/kit/mono.ts`. Copy the values
        from `scratchpad/design/spike/spike.ts:28-35`; they are the same for every family.
      - There is no mono-active state.
-     - A shape type `{t:'path', d, fill, stroke, w, dashed?}` passes through emit untouched. It is for WS-C's arcs and
-       Béziers, and no existing icon uses it.
+     - Curves, as built (wave-1 amendment; this replaces the first sketch, a `{t:'path', d, ...}` passthrough):
+       `kit.path(segments, fill, stroke, w, o)` makes a `{t:'path'}` shape from `PathSeg`s
+       (`['M',Pt]|['L',Pt]|['Q',Pt,Pt]|['C',Pt,Pt,Pt]|['A',rx,ry,rotation,large,sweep,Pt]|['Z']`) in authored
+       coordinates, with poly()'s defaults. Its geometry stays numeric, so `layout()` fits, centres and shrinks it with
+       the rest of the shape, and emit writes `d` from those numbers: no caller string reaches the output, and a `d`
+       string is refused. It is for WS-C's arcs and Béziers, and no existing icon uses it.
    - No `node:vm`, `eval` or `Function` in the port.
 
 2. **check-kit-golden.ts.** Compare only; never write art.
@@ -817,13 +827,40 @@ WS-C may merge that tag.
    The format may still change until WS-C merges; update `lib/shapes/types.ts` in the same commit. After the merge,
    D5 and D17 apply: no existing spec or id ever changes.
 
+   **The format as built (wave-1 amendment).** WS-C changed the grammar inside that room before its merge, as its final
+   report lists. `lib/shapes/types.ts` was not touched. These changes are part of the kit-1 format that D5 and D17
+   freeze, and `lib/shapes/spec.ts`'s header is the full grammar as built:
+   - (a) Every profile takes an optional `turn`: degrees, a multiple of 5 within ±180, counter-clockwise about the
+     profile's origin in its plane (so leaves can lean).
+   - (b) Each accent reason belongs to one accent: `hot` = blood, fire, alarm, medical; `go` = leaf, plant, pass;
+     `gold` = money. A declared accent that is never used fails G3.
+   - (c) Only tubes and rings may be `detail` (their default role); a glyph is always a mark; every other body is a
+     solid unless it is a mark. Any part may name `on`, which must be an earlier part and never the part itself. The
+     motion moves its part plus every part whose `on` chain reaches it, and those parts follow it directly in `parts`.
+   - (d) A tone colours the part's own face (a box's top, a cylinder's end, a plate's cap). The strong tones (mark, ink,
+     white, hot, go, gold) colour the whole part. `mark` on a mark resolves to the palette's detail token, so marks read
+     on the active face.
+   - (e) and (f) of the build report (G7 against the face a mark sits on; 4 and 6 stroke widths for tubes) were
+     withdrawn: G7 and G4 follow the step 4 table literally.
+   - (g) Cylinders and rings run along u, v or w only, so every ellipse is an iso ellipse.
+   - (h) A glyph takes an optional `size`: its width; absent, 0.6 of the face's smaller side.
+   - (i) Sizes, radii, thicknesses and depths are above 0; a cross's arms are thinner than it is wide (`t < w`); a
+     poly encloses an area; a lathe's radii are never negative, it has a radius above 0 somewhere, and its heights
+     rise.
+   - (j) A tube's gauge is the on-screen width of a filled band outlined at 1.7, not a stroke width.
+   - (k) G2's "mark extents ≥3" means a mark's two largest extents.
+   - Other closures as built: a union's `of` is 2–4 bodies, each a box, cyl or convex with no `id`, `tone`, `role` or
+     `on`; a stadium is at least as wide as it is high; a tube repeats no point; part ids are lower-case words of up to
+     24 characters; `label` is 1–40 printable characters; `size` is 40–122; each motion verb has its own `amount`
+     range, and `blink` takes none.
+
 3. **compile.ts.** `COMPILERS[1]`: spec → parts → primitives → `Shape[]` → kit `layout` (fit to `size ?? 100`, FRAME
    122) → `emit` per state.
    - The output entry is `<g>`+emit+`</g>`. That is the same inner content as an isometry-data.json entry after strip,
      so `artMarkup`'s speed regex `\b(dur|begin)="([\d.]+)s"` and the reduced-motion wrapper apply unchanged.
    - Animated output uses `dur="3.6s"` and EASE `.45 0 .25 1`.
    - Compilation is deterministic: no `Date` and no `Math.random`.
-   - The cost limit is ≤5 ms per spec.
+   - The cost limits are those under **Cost** in the tests below (wave-1 amendment).
    - No string from the spec ever reaches the output. `label` is used by nodeArt only, and escaped there.
    - `shapeArt(id)` compiles a registry id once per isolate and keeps it in a module Map.
 
@@ -877,7 +914,10 @@ WS-C may merge that tag.
   - a `node.shape` with no key;
   - more than 12 keys;
   - an unused key, which `parseProject` drops rather than rejects (D18).
-- **Cost:** compiling all registry specs cold takes ≤30 ms in total, and ≤5 ms each, printed.
+- **Cost** (wave-1 amendment): ≤5 ms per spec and ≤30 ms for the registry, uncached, once the compiler has run in the
+  isolate (median of runs); the first compile of an isolate ≤25 ms, and the whole registry cold in a fresh process
+  ≤45 ms median. All four are gated and printed. The cold figures are bounded by exit 8's startup gate, which stays
+  binding.
 
 **Milestone C1, tagged `p2-C1` around day 6.** At C1, `compileShape`, `shapeArt` and the registry are final for at least
 `gavel` and `ballot_box`. WS-D may merge that tag to wire the cs_ path. At C1, C also sends the owner a 2-shape preview
@@ -1476,6 +1516,41 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
 - The JS bundles change, because new code is added.
 - The Worker's RSC output no longer bundles art (WS-E).
 - v2 projects open and render, and stored v2 shares keep serving. This is the "cs_ read path always on".
+- Wave-1 note: shares published after WS-E differ from earlier ones only inside the inlined minified `mountStory`
+  in `page.html` and `embed.html` (renamed identifiers, about +53 bytes), because the Worker's chunks moved. Behaviour
+  is identical, the README and `project.json` are byte-identical, and cached shares are untouched: nothing redraws
+  them.
+- Wave-2 amendment, **signed off by the founder (chat, 18 Oct 2026) and the WS-D owner (integrator)**: **MP4 frames and
+  GIF bytes, for every project, version 1 included.** `lib/studio/video-export.ts` sets
+  `text-rendering="geometricPrecision"` on its offscreen SVG (`wip/p2-D-mp4`), so that a page's first export equals
+  later ones. Text in a video is now laid out at its own font size and scaled by the camera, instead of being laid out
+  at the camera-scaled size. With the flag off, this changes:
+  - text pixels along glyph edges, in every frame that shows text (cs-civic frame 45: 2,364 of 409,920 pixels);
+  - the geometry the player lays out inside the video, because it now measures text at its own size: caption plate
+    widths (prometheus at 480p: 256 to 257 and 258 to 259 units), caption positions and payload label widths. The
+    snapshot markup differs in 90-99% of the snapshots of each of the 21 saved version 1 projects (the 20 above and the
+    v1 lesson);
+  - some caption line breaks. At the MP4 default (16:9, 1080p, 30 fps), each project exported first in a fresh page, 4
+    of the 21 wrap one caption differently: dify-execution-flow ("Holds public merged stdout read by output / and
+    pagination." becomes "... read by / output and pagination."), tauri and tauri-detailed ("Cross-platform WebView
+    rendering library; / determines which webview is used." becomes three lines, "Cross-platform WebView rendering /
+    library; determines which webview is / used."), and v3-01-plant-ai-quality ("Reviews the evaluation and may
+    authorize / a revised setting." becomes "... may / authorize a revised setting."). At 480p and 12 fps (the GIF size
+    for short projects; all 21 exported one after another in one page) 6 of the 21 do: those 4, v3-02-teacher-phenology
+    and v3-04-sustainability-inventory;
+  - GIF bytes for every project. MP4 container bytes were never stable (D11).
+
+  Unchanged: every Node output (check-render-golden, check-share-render), the studio canvas (the attribute is only on
+  the export's own SVG), the title and end cards (canvas text; their frames hash the same), and check-video's 1,198
+  checks. There was no stable old video output to keep. A frame depended on what the page had drawn before (cs-civic:
+  frames 44-45 of 325; v3-03-researcher-water: 46 frames and 65 snapshots' layout between a page's first and second
+  export), and a caption's wrap on the export height (v3-02-teacher-phenology wrapped a caption in 2 lines at 480p and
+  in 3 at 1080p; with the fix both heights wrap the same). Proof: the video step of check:shapes:browser (cs-civic first
+  in 3 fresh pages, again in one and after two GIFs; v3-03-researcher-water first in a fresh page and again).
+  Measurements: `scratchpad/p2rv-rootc-tools/logs` (e6, e8, e9: 480p) and `scratchpad/p2-M-tools/rv` (e1: heights; e4:
+  1080p, summary in `e4-summary.txt`).
+
+  Not taken: the version-2-only fallback; the founder chose the fix for all videos.
 - CI gains steps, in the separate PR.
 
 **With the flag on, the 20 projects are still identical, because:**
@@ -1501,7 +1576,8 @@ check-ir.ts:10 and diagram-lint.ts:52-54 use the same list. All 20 count as soft
 | Heap from importing the /s route chunk | +65 MB (Node 22) | report, target ≤20 MB | Node import probe |
 | Static assets | 7,099 files | +385 (art JSON); <8,000 in total | deploy.mjs count |
 | Share CPU with shapes at the caps | n/a | publish render <40 ms; `project.json` parse <10 ms; cold compile of the registry reported | check-share-render |
-| cs_ compile cost | n/a | ≤5 ms per spec, ≤30 ms for the registry; at most 12 specs per project, registry only | check-shapes timing |
+| cs_ compile cost | n/a | ≤5 ms per spec and ≤30 ms for the registry, uncached, once the compiler has run in the isolate (median of runs); the first compile of an isolate ≤25 ms and the whole registry cold in a fresh process ≤45 ms median (the cold figures are bounded by exit 8's startup gate, which stays binding); at most 12 specs per project, registry only (wave-1 amendment). Wave-2 amendment: these limits apply at build and test time only (`scripts/build-kit-art.ts`, check-shapes), because no request compiles; the Worker, SSR and the client read the art drawn into `kit-art.json` (D7) | check-shapes timing |
+| Kit art: the registry's drawn art, `lib/architecture/kit-art.json` (wave-2 amendment) | n/a | One copy per chunk, only in the chunks that draw (RSC shares, SSR render, client render; the file is 5.1 KiB gzip for the 6 shapes); its bytes count as code in the two non-art budgets; no shape compiler in any chunk of `dist/server` or `dist/client` | check-startup (j) |
 | Subrequests per publish or redraw | R2 and D1 only | + at most 30 ASSETS fetches (one per library id, all 6 states in one file) | check:switches share rows count the fetches |
 
 ---
@@ -1549,7 +1625,7 @@ never an untagged tip.
 | `lib/architecture/render.ts`, `shapes.ts`, `palette.ts`, `node-art.ts`, `lib/studio/project.ts`, `story-player.ts`, `card.ts`, `video-export.ts`, `post-kit.ts`, `copy.ts`, `components/studio/diagram-studio.tsx`, `controls.tsx`, `share-dialog.tsx`, `build-preview.tsx`, `scripts/check-share-render.ts`, `check-studio.ts`, `check-render-markers.ts` | D | WS-0 changes render.ts :10-11 and :283, and the diagram-studio.tsx :38 prop, on day 0 |
 | `lib/architecture/isometry-assets.ts` | WS-0 changes lines 1, 7 and 8; D changes the body | none |
 | `lib/studio/presentation.ts` | D (publicProject, SHARE_LIMITS, shareProblem) | E (lines 12-13, REFS) |
-| `lib/studio/shares.ts`, `referrals.ts`, `refs.ts`, `lib/art/{worker,version,none}.ts`, `build/art-env-plugin.ts`, `vite.config.ts`, `cloudflare-env.d.ts`, `scripts/run-framework.mjs`, `deploy.mjs`, `check-share-publish.ts`, `smoke-staging.mjs`, `.github/workflows/*` | E | none |
+| `lib/studio/shares.ts`, `share-page.ts`, `referrals.ts`, `refs.ts`, `lib/art/{worker,version,none}.ts`, `build/art-env-plugin.ts`, `vite.config.ts`, `cloudflare-env.d.ts`, `scripts/run-framework.mjs`, `deploy.mjs`, `check-share-publish.ts`, `smoke-staging.mjs`, `scripts/lib/share-fixture.ts`, `.github/workflows/*` | E | none; `share-page.ts` and `share-fixture.ts` were added in wave 1, and D asks E for any change there (surfaceCopy, share titles) |
 | `lib/ir/**`, `lib/import/index.ts`, `scripts/check-resolver.ts`, `check-ir.ts`, `resolver-sheet.ts`, `fixtures/resolver/**`, `fixtures/ir/**` | A | none |
 | `lib/shapes/kit/isogen.ts`, `mono.ts`, `check-kit-golden.ts`, `assets/isometry/*.md` | B | none |
 | `lib/shapes/{spec,compile,validate}.ts`, `kit/primitives.ts`, `registry-data.json`, `assets/shapes/**`, `scripts/build-shapes.ts`, `check-shapes.ts`, `shape-sheet.ts`, `scripts/lib/shape-hash.ts` | C | none |
@@ -1769,3 +1845,37 @@ resolved.
 - *Use `node:crypto` in the Worker and pure-TS SHA-256 in the browser.* This is moot: D5 and D17 compute ids only at
   build and test time in Node, so no runtime hashes, and the planned pure-TS SHA-256 is dropped.
 - *Sizes are tight.* Unchanged in substance. Two buffer days, the C1 preview and the explicit waits in §8.2 absorb it.
+
+**Wave-1 amendments (architect, after wave 1)**
+
+Recorded before WS-C merged, from the wave-1 build, review and fix reports.
+
+| Item | Resolution |
+|---|---|
+| A V8 isolate's first compile cannot meet 5 ms: about 4–5 ms of it is V8 compiling the compiler itself | WS-C **Cost** and the section 7 `cs_ compile cost` row: ≤5 ms per spec and ≤30 ms for the registry, uncached, once the compiler has run in the isolate (median of runs); the first compile of an isolate ≤25 ms and the whole registry cold in a fresh process ≤45 ms median. The cold figures are bounded by exit 8's startup gate, which stays binding. |
+| WS-B built curves as numeric geometry, not a `d` passthrough | WS-B step 1: `kit.path(segments, fill, stroke, w, o)` with `PathSeg` in authored coordinates, as built. |
+| WS-E added two files that section 8.3 did not list | Section 8.3: `lib/studio/share-page.ts` and `scripts/lib/share-fixture.ts` belong to WS-E. |
+| Shares published after WS-E are not byte-equal to earlier ones | Section 6, allowed to differ: only inside the inlined minified `mountStory` (renamed identifiers, about +53 bytes); behaviour identical; cached shares untouched. |
+| WS-C changed the grammar before its merge | WS-C step 2, "The format as built": items (a)–(d) and (g)–(k) of its final report, plus the other closures in `spec.ts`. G7 and G4 follow the step 4 table literally. D5 and D17 freeze this format at the WS-C merge. |
+
+**Wave-2 amendments (architect, after the WS-D merge)**
+
+Recorded after WS-D merged (a91ed59) and before WS-F merges, from the WS-D build, review and merge reports and the
+WS-F part 2 reports.
+
+| Item | Resolution |
+|---|---|
+| WS-D draws the registry's art at build time instead of compiling it lazily on a request (D7's last sentence), so the shape compiler (24.8 KB gzip) is in no runtime bundle | D7, section 3.5 (`kitArt(id)` in place of `shapeArt(id)`), D14(c)/(d) ("art" means library art; kit art counts as code and check-startup gate (j) gates it) and section 7 (the cs_ compile-cost limits apply at build and test time only, plus a kit-art row), as built in `lib/architecture/kit-art.{ts,json}` and `scripts/build-kit-art.ts`. WS-C's **Cost** limits stay gated in check-shapes. P3 decides again how user- and agent-authored specs are drawn on the Worker. |
+| A shortlist pick reuses the picker's `pickIcon` (diagram-studio.tsx), which also sets `kind` to the icon's catalogue kind. WS-D step 5 says `updateNode({icon, rep:undefined, shape:undefined})` | WS-D step 5, as built: `updateNode({icon, kind:catalog[icon].kind, shape:undefined, rep:undefined})`, the same as a pick in the picker, so the two paths behave alike. A kit-shaped component that carries `rep` shows a "Kit shape" chip (`KIT_CHIP`, icon-report.tsx) instead of its library icon's status. |
+| `/api/me` sent no `explain` key before WS-F, so check-shapes-browser emulated it for the viewers D1a admits | WS-F (`wip/p2-F-lesson`, a23136e): `/api/me` adds `explain:true` in its signed-in branch for a viewer `explainFor` admits (D1a), and omits the key otherwise. From the WS-F merge on, check-shapes-browser reads the Worker's own answer (2c24d21) instead of emulating it, and asserts that the key is absent when EXPLAIN is unset. |
+| R21-cs-publish-refused compares each refusal with a version-7 body on the same build, not with "the same body at base" (WS-F's matrix table) | The two are equivalent: at 8a68dbc every project whose version is not 1 takes the same catch and message in shares.ts ("This diagram is not a valid studio project."). The reasoning is in the row's comment in `scripts/check-switches.ts`. That the refusal comes before any parse is proven by check-share-publish, which counts parses. |
+
+**Wave-2 amendment: the video change, signed off by the founder (chat, 18 Oct 2026) and the WS-D owner (integrator)**
+
+Drafted on `wip/p2-D-mp4` (e0cbca1) from the video fix's build, review and fix reports, and merged with it.
+
+| Item | Resolution |
+|---|---|
+| A page's first video export differed from later ones (cs-civic: frames 44-45 of 325; version 1 projects too, such as v3-03-researcher-water), so exit 4's MP4 row had moved to the woodland lesson | `wip/p2-D-mp4`: `text-rendering="geometricPrecision"` on the export's offscreen SVG. Exit 4's MP4 row is back on cs-civic, with its first export cold in 3 fresh pages, and a version 1 row (v3-03-researcher-water, first export against a second) gates the production surface. Section 6, allowed to differ: MP4 frames and GIF bytes for every project, with the measured scope, signed off by the founder (chat, 18 Oct 2026) and the WS-D owner (integrator) before the merge, for all videos. The section 9 blocking input is closed and removed. |
+| The first-pass report on the cause said Blink's font cache (`FontPlatformDataCache`, 1/100 px keys) can hand out a font built for a nearby size | Wrong, and corrected in 5f4fec5's message and the comments in `video-export.ts` and `check-shapes-browser.mjs`. `FontDescription::EffectiveFontSize` floors sizes to 1/100 px (font_description.cc:267-277, M141) and the platform font is built at that floored size (font_platform_data_cache.cc:61), so a cache hit gets an identical font; the review's measurements agree. What was observed: text laid out at a camera-scaled size was drawn and measured depending on the nearby sizes the page had drawn text at before. The layer that keeps that state is not identified (hinting or rasterizer state is not ruled out). The fix does not depend on it. |
+| The WS-D merge record (a91ed59) says cs-civic's MP4 is "reported, not gated" and that exit 4's MP4 row is proven on the woodland lesson | Superseded: that note no longer holds. Exit 4's MP4 row is gated on cs-civic in check:shapes:browser (the first export cold in 3 fresh pages, a second one, and one after two GIFs, all 325 frames), and the version 1 production surface is gated by v3-03-researcher-water (its first export in a fresh page against a second one). |

@@ -1,3 +1,6 @@
+// Sept 193-icon import; fails on the 385-icon library with Error: analogy; kept for provenance.
+// The library is now the 385-icon archie-anie-v3 import (assets/isometry/import-provenance.json). This script expects
+// every index entry to have generator source, and analogy is the first that has none. See assets/isometry/README.md.
 // Rebuild reviewed, capability-free geometry sources from the user's September 21 archive.
 import vm from 'node:vm';
 import {readFile,writeFile} from 'node:fs/promises';

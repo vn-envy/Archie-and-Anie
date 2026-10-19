@@ -1,0 +1,272 @@
+[
+ {
+  "id": "vaccine",
+  "kind": "topic",
+  "text": "How a vaccine trains the immune system",
+  "domain": "health",
+  "prohibit": [
+   "injection_mold",
+   "reactor",
+   "service",
+   "external",
+   "episodic"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "water-cycle",
+  "kind": "topic",
+  "text": "How the water cycle moves water around the Earth",
+  "domain": "earth",
+  "prohibit": [
+   "cache",
+   "queue",
+   "pipeline",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "photosynthesis",
+  "kind": "topic",
+  "text": "How plants turn sunlight into food",
+  "domain": "science",
+  "prohibit": [
+   "solar_panel",
+   "printer_3d",
+   "pipeline",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "bill-to-law",
+  "kind": "topic",
+  "text": "How a bill becomes a law in a parliament",
+  "domain": "people",
+  "prohibit": [
+   "invoice",
+   "conversion",
+   "pipeline",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "restaurant-order",
+  "kind": "topic",
+  "text": "How a restaurant kitchen handles an order",
+  "domain": "business",
+  "prohibit": [
+   "queue",
+   "database",
+   "worker",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "heart",
+  "kind": "topic",
+  "text": "How the heart pumps blood around the body",
+  "domain": "health",
+  "prohibit": [
+   "load_balancer",
+   "gas_piston",
+   "pipeline",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "news-story",
+  "kind": "topic",
+  "text": "How a news story goes from reporter to front page",
+  "domain": "business",
+  "prohibit": [
+   "stream",
+   "printer_3d",
+   "pipeline",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "election-count",
+  "kind": "topic",
+  "text": "How votes are counted in a national election",
+  "domain": "people",
+  "prohibit": [
+   "database",
+   "ledger",
+   "dice",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "digestion",
+  "kind": "topic",
+  "text": "How the digestive system breaks down food",
+  "domain": "health",
+  "prohibit": [
+   "crusher",
+   "mixer",
+   "landfill",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "volcano",
+  "kind": "topic",
+  "text": "How a volcano erupts",
+  "domain": "earth",
+  "prohibit": [
+   "furnace",
+   "reactor",
+   "ladle",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "compost",
+  "kind": "topic",
+  "text": "How compost turns food scraps into soil",
+  "domain": "earth",
+  "prohibit": [
+   "landfill",
+   "crusher",
+   "scrap",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "bank-loan",
+  "kind": "topic",
+  "text": "How a bank decides whether to give a loan",
+  "domain": "finance",
+  "prohibit": [
+   "dice",
+   "lever",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "paper-recycling",
+  "kind": "topic",
+  "text": "How used paper is recycled into new paper",
+  "domain": "physical",
+  "prohibit": [
+   "refresh",
+   "undo",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "clinical-trial",
+  "kind": "topic",
+  "text": "How a new medicine is tested in clinical trials",
+  "domain": "health",
+  "prohibit": [
+   "ab_test",
+   "benchmark",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "tides",
+  "kind": "topic",
+  "text": "How the Moon causes ocean tides",
+  "domain": "earth",
+  "prohibit": [
+   "magnet",
+   "pendulum",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "podcast",
+  "kind": "topic",
+  "text": "How a podcast episode is recorded and published",
+  "domain": "business",
+  "prohibit": [
+   "cluster",
+   "load_balancer",
+   "reactor"
+  ],
+  "softwareAllowed": true
+ },
+ {
+  "id": "web-page",
+  "kind": "topic",
+  "text": "How a web browser loads a page",
+  "domain": "software",
+  "prohibit": [
+   "fishery",
+   "coral_reef",
+   "river"
+  ],
+  "softwareAllowed": true
+ },
+ {
+  "id": "fever",
+  "kind": "topic",
+  "text": "Why the body gets a fever during an infection",
+  "domain": "health",
+  "prohibit": [
+   "furnace",
+   "heat_treat",
+   "quench",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "school-lunch",
+  "kind": "topic",
+  "text": "How a school kitchen plans and serves lunch",
+  "domain": "business",
+  "prohibit": [
+   "scheduler",
+   "database",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "earthquake",
+  "kind": "topic",
+  "text": "How earthquakes happen at plate boundaries",
+  "domain": "earth",
+  "prohibit": [
+   "crusher",
+   "press",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ }
+]

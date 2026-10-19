@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { project, parseProject, type Project } from '../lib/studio/project';
+import { project, parseProject, withV2, type Project } from '../lib/studio/project';
+import { KIT_SHAPES, KIT_SHAPE_NAMES } from '../lib/shapes/registry';
 import { sample } from '../lib/architecture/sample';
 import { edgeRoutes, layout } from '../lib/architecture/render';
 import { renderPresentation, presentationSvg, publicProject, shareProblem, routesFor, renderStill, removedPage, reportPage, SHARE_LIMITS, DEFAULT_ORIGIN } from '../lib/studio/presentation';
@@ -147,4 +149,62 @@ const recorded = JSON.parse(readFileSync(fixture, 'utf8')) as { version: number;
 assert(recorded.version === version, `RENDER_VERSION is ${version} but ${fixture} records ${recorded.version}: run this check with --update to record the new renders.`);
 assert(recorded.digest === digest, `Stored share renders changed without a new RENDER_VERSION: shares already published would keep the old render. Bump RENDER_VERSION in lib/studio/shares.ts, then run this check with --update.`);
 pass();
-console.log(`PASS: ${count} share render checks (browser routes match the route search, route validation, caps, CPU at the caps, badge per plan, link card layout, report and acceptable-use links, IPv6 /64 limits, render version).`);
+
+// Kit shapes at the caps (D17): 30 components, every one drawn with one of the registry's current shapes, so every
+// family they use (today blue, teal and amber). Used by the version-2 digest below and by the CPU rows after it.
+const kitIds = Object.values(KIT_SHAPE_NAMES), kitCap = ((): Project => {
+    const p = synth(SHARE_LIMITS.components, SHARE_LIMITS.connections);
+    const nodes = p.architecture.nodes.map((n, i) => ({ ...n, shape: kitIds[i % kitIds.length] }));
+    return withV2({ ...p, architecture: { ...p.architecture, nodes, shapes: Object.fromEntries(kitIds.map(id => [id, structuredClone(KIT_SHAPES[id])])) } });
+})();
+assert.equal(kitIds.length, 6);assert.equal(shareProblem(kitCap), '');assert.equal(Object.keys(kitCap.architecture.shapes!).length, 6);
+assert(kitIds.length <= SHARE_LIMITS.shapes);
+const kitPosted = JSON.stringify(kitCap), kitRoutes = Object.fromEntries(kitCap.architecture.edges.map(e => { const pts = layout(kitCap.architecture).points, s = pts.get(e.source)!, t = pts.get(e.target)!; return [e.id, `M${s.x} ${s.y} H${t.x} V${t.y}`]; }));
+
+// The same rule for shares that hold kit shapes (D17), on two projects as a share stores them (the public copy, page,
+// embed, README image and still, with and without the badge): cs-civic.v2, whose court is drawn with the registry
+// gavel, and the 30-component project above, which draws all 6 registry shapes and so every family they use. A change
+// to a shape's drawn bytes (lib/architecture/kit-art.json), to how a family is coloured, or to how a version-2 diagram
+// renders changes this digest, so it too needs a new RENDER_VERSION. share-renders.json above never changes for it.
+// --update records both files; --update-v2 records this one alone.
+const fixtureV2 = 'scripts/fixtures/share-renders-v2.json', civic = publicProject(parseProject(readFileSync('scripts/fixtures/projects/cs-civic.v2.archie.json', 'utf8')));
+assert.equal(civic.version, 2, 'cs-civic publishes as version 2');
+const kitShare = publicProject(parseProject(kitPosted));
+assert.equal(kitShare.version, 2, 'the kit-shape project publishes as version 2');
+const rendersV2 = ([[civic, edgeRoutes(civic.architecture, civic.positions)], [kitShare, kitRoutes]] as const).flatMap(([p, routes]) => [true, false].flatMap(badge => {
+    const svg = presentationSvg(p, routes), url = 'https://x.test/s/' + 'a'.repeat(32), report = url + '/report';
+    return [JSON.stringify(p), renderPresentation(p, { url, preview: url + '/preview.png', origin: 'https://x.test', ref: 'shared-diagram', remixId: 'a'.repeat(32), badge, routes, report, svg }), renderPresentation(p, { url, origin: 'https://x.test', ref: 'embed', embed: true, badge, routes, report, svg }), readmeSvg(p, { badge, routes, svg }), renderStill(p, { url, origin: 'https://x.test', id: 'a'.repeat(32), badge, report })];
+}));
+assert(rendersV2.slice(1, 4).every(r => r.includes('data-icon="cs_da0bcad3d85d"')), 'cs-civic: the page, embed and README image draw the gavel');
+assert(rendersV2.slice(11, 14).every(r => kitIds.every(id => r.includes(`data-icon="${id}"`))), 'the kit-shape project: the page, embed and README image draw all 6 shapes');
+const digestV2 = createHash('sha256').update(rendersV2.join('\u0000')).digest('hex');
+if (process.argv.includes('--update') || process.argv.includes('--update-v2')) writeFileSync(fixtureV2, JSON.stringify({ version, digest: digestV2 }, null, 1) + '\n');
+const recordedV2 = JSON.parse(readFileSync(fixtureV2, 'utf8')) as { version: number; digest: string };
+assert(recordedV2.version === version, `RENDER_VERSION is ${version} but ${fixtureV2} records ${recordedV2.version}: run this check with --update to record the new renders.`);
+assert(recordedV2.digest === digestV2, `Stored renders of shares with kit shapes changed without a new RENDER_VERSION. Bump RENDER_VERSION in lib/studio/shares.ts, then run this check with --update.`);
+pass();
+
+// CPU with kit shapes at the caps: the publish render (the public copy of the posted project, its diagram, the page and
+// the embed) stays under the same 40 ms as above, the README image under the same 60 ms, and reading a stored
+// source.json back (the project.json path: parse and the route check) under 10 ms. Kit shapes are drawn from
+// lib/architecture/kit-art.json, so no request compiles; reported beside them: the link card and carousel (drawn in
+// the browser), what compiling the registry would cost in a fresh process, and a whole publish in a fresh process (an
+// isolate's first share).
+const publishKit = () => { const p = publicProject(parseProject(kitPosted)), svg = presentationSvg(p, kitRoutes); renderPresentation(p, { url: 'https://x.test/s/a', preview: 'https://x.test/s/a/preview.png', origin: 'https://x.test', ref: 'shared-diagram', svg, report: 'https://x.test/s/a/report' }); renderPresentation(p, { url: 'https://x.test/s/a', origin: 'https://x.test', ref: 'embed', embed: true, svg }); return svg; };
+assert(kitIds.every(id => publishKit().includes(`data-icon="${id}"`)), 'every shape is drawn');
+const kitPublishMs = time(publishKit);
+const kitReadmeMs = time(() => readmeSvg(kitShare, { routes: kitRoutes }));
+const kitCardMs = time(() => cardSvg(kitShare)), kitCarouselMs = time(() => carouselPages(kitShare, 'https://x.test/s/a'));
+assert(kitIds.every(id => cardSvg(kitShare).includes(`data-icon="${id}"`)), 'the link card draws every shape');
+const kitSource = JSON.stringify({ project: kitShare, routes: kitRoutes });
+const kitSourceMs = time(() => { const s = JSON.parse(kitSource) as { project: unknown; routes: unknown }, p = parseProject(JSON.stringify(s.project)); assert(routesFor(p, s.routes)); });
+// Fresh processes (median of 3): the registry compiled cold, and one whole publish of this project cold.
+const fresh = (code: string) => { const runs = [0, 1, 2].map(() => { const r = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return Number(r.stdout.trim().split('\n').at(-1)); }); return runs.sort((a, b) => a - b)[1]; };
+const coldCompileMs = fresh(`import {KIT_SHAPES} from './lib/shapes/registry.ts';import {compileShape} from './lib/shapes/compile.ts';const t=performance.now();for(const s of Object.values(KIT_SHAPES))compileShape(s);console.log(performance.now()-t);`);
+const coldPublishMs = fresh(`import {readFileSync} from 'node:fs';import {parseProject} from './lib/studio/project.ts';import {publicProject,presentationSvg,renderPresentation} from './lib/studio/presentation.ts';const posted=readFileSync(0,'utf8'),routes=ROUTES;const t=performance.now();const p=publicProject(parseProject(posted)),svg=presentationSvg(p,routes);renderPresentation(p,{url:'https://x.test/s/a',preview:'https://x.test/s/a/preview.png',origin:'https://x.test',ref:'shared-diagram',svg,report:'https://x.test/s/a/report'});renderPresentation(p,{url:'https://x.test/s/a',origin:'https://x.test',ref:'embed',embed:true,svg,report:'https://x.test/s/a/report'});console.log(performance.now()-t);`.replace("readFileSync(0,'utf8')", JSON.stringify(kitPosted)).replace('ROUTES', JSON.stringify(kitRoutes)));
+console.log(`kit shapes at the caps (${SHARE_LIMITS.components} components drawn with the ${kitIds.length} registry shapes): publish render ${kitPublishMs.toFixed(1)} ms, README image ${kitReadmeMs.toFixed(1)} ms, project.json read ${kitSourceMs.toFixed(1)} ms; reported only: link card ${kitCardMs.toFixed(1)} ms and carousel ${kitCarouselMs.toFixed(1)} ms (in the browser), a whole publish in a fresh process ${coldPublishMs.toFixed(1)} ms, compiling the registry cold ${coldCompileMs.toFixed(1)} ms, which no request does (kit-art.json)`);
+assert(kitPublishMs < 40, `publish render with kit shapes ${kitPublishMs.toFixed(1)} ms`);
+assert(kitReadmeMs < 60, `README render with kit shapes ${kitReadmeMs.toFixed(1)} ms`);
+assert(kitSourceMs < 10, `project.json read with kit shapes ${kitSourceMs.toFixed(1)} ms`);
+pass();
+console.log(`PASS: ${count} share render checks (browser routes match the route search, route validation, caps, CPU at the caps, badge per plan, link card layout, report and acceptable-use links, IPv6 /64 limits, render version; kit shapes: the version-2 render digest and CPU at the caps).`);

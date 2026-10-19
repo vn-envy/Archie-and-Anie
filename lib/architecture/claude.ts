@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import {BudgetExceeded,estimateTokens,type Rate,type SpendBudget} from './budget.ts';
-import {COMPACT_SYSTEM,generateCompact,type BuildEvent,type CompactModel,type CompactResult,type CompactRescue} from './generate-compact.ts';
+import {COMPACT_SYSTEM,generateCompact,type BuildEvent,type CompactModel,type CompactResult,type CompactRescue,type ResolverProfile} from './generate-compact.ts';
+import {LESSON_DRAFT,LESSON_SYSTEM,lessonDocument,lessonRequest,type LessonInput} from './lesson-prompt.ts';
 import {checkImage} from './image.ts';
 import {ProviderUnavailable,type Usage} from './model.ts';
 import {SYSTEM as VISION_SYSTEM,transcriptDocument} from './transcribe.ts';
@@ -201,9 +202,9 @@ export const claudeCompact=(config:ClaudeConfig):CompactModel=>{const cache=conf
  *  `rescueUsd`, given for a paid plan, is what its rescues may still spend this month: with
  *  config.rescue set, an invalid answer gets its one attempt there instead of a repair, and with
  *  too little left it goes to the fallback instead (generate-compact.ts). */
-export async function generateCompactViaClaude(document:string,config:ClaudeConfig,signal?:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void,rescueUsd?:number):Promise<CompactResult>{
+export async function generateCompactViaClaude(document:string,config:ClaudeConfig,signal?:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void,rescueUsd?:number,opts:{iconProfile?:ResolverProfile}={}):Promise<CompactResult>{
  const rescue:CompactRescue|undefined=config.rescue&&rescueUsd!==undefined?{model:claudeCompact({...config,model:config.rescue,cache:'off'}),left:Math.max(0,rescueUsd)}:undefined;
- try{return await generateCompact(document,{openai:''},signal,budget,emit,claudeCompact(config),rescue);}
+ try{return await generateCompact(document,{openai:''},signal,budget,emit,claudeCompact(config),rescue,opts);}
  catch(e){
   const usage=(e as {usage?:Usage}).usage;
   if(e instanceof BudgetExceeded&&!usage?.costUsd)throw Object.assign(new ProviderUnavailable(`${config.model} does not fit this generation's budget.`,'budget'),{usage});
@@ -231,4 +232,28 @@ export async function transcribeImageViaClaude(image:unknown,config:ClaudeConfig
  budget?.settle('image reading',usage.costUsd,usage.outputTokens,maxTokens);
  try{finished(message);}catch(e){throw Object.assign(e as ProviderUnavailable,{usage});}
  return {document:transcriptDocument(message.content.flatMap(b=>b.type==='text'?[b.text]:[]).join(''),checked,usage),usage};
+}
+
+/** A lesson's draft on Claude (section 3.9): LESSON_SYSTEM carries the cache breakpoint (CLAUDE_CACHE_TTL; off sends
+ *  none), thinking is set per model and effort pinned low, as on the compact call, and the answer is at most 1,200
+ *  tokens. Plain JSON, bounded at 30 s. A failure falls back to GPT-6 Luna's draft (lesson.ts draftWithFallback) as
+ *  ProviderUnavailable, carrying what it billed; a draft too thin to use is the lesson's own failure (UnusableInput,
+ *  from lessonDocument) and does not. */
+export async function draftLessonViaClaude(i:LessonInput,config:ClaudeConfig,signal:AbortSignal,budget?:SpendBudget):Promise<{document:string;usage:Usage}>{
+ const started=Date.now(),cache=config.cache??'1h',user=lessonRequest(i);
+ const usage:Usage={model:config.model,inputTokens:0,cachedTokens:0,outputTokens:0,costUsd:0,latencyMs:0,attempts:1,softenedEdges:0};
+ let maxTokens:number=LESSON_DRAFT.claudeMaxOutput;
+ try{if(budget)maxTokens=budget.allow('lesson draft',claudeRate(config.model,cache),estimateTokens(LESSON_SYSTEM,user),LESSON_DRAFT.claudeMaxOutput,LESSON_DRAFT.claudeFloor);}
+ catch(e){if(e instanceof BudgetExceeded)throw Object.assign(new ProviderUnavailable(`${config.model} does not fit this generation's budget.`,'budget'),{usage});throw e;}
+ let message:Anthropic.Message;
+ try{
+  message=await claudeClient(config).messages.create({model:config.model,max_tokens:maxTokens,...claudeThinking(config.model),output_config:{effort:'low'},
+   system:[{type:'text',text:LESSON_SYSTEM,...cache==='off'?{}:{cache_control:{type:'ephemeral',ttl:cache}}}],messages:[{role:'user',content:[{type:'text',text:user}]}]},
+   {signal:AbortSignal.any([signal,AbortSignal.timeout(Math.min(config.timeoutMs??CALL_MS,LESSON_DRAFT.claudeMs))])});
+ }catch(e){unavailable(e,signal);}
+ const t=claudeTokens(message.usage);
+ usage.inputTokens=t.input;usage.cachedTokens=t.cached;usage.outputTokens=t.output;usage.costUsd=claudeCost(config.model,message.usage,cache);usage.latencyMs=Date.now()-started;
+ budget?.settle('lesson draft',usage.costUsd,usage.outputTokens,maxTokens);
+ try{finished(message);}catch(e){throw Object.assign(e as ProviderUnavailable,{usage});}
+ return {document:lessonDocument(message.content.flatMap(b=>b.type==='text'?[b.text]:[]).join(''),i,usage),usage};
 }

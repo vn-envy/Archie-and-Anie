@@ -4,6 +4,7 @@ import {createHmac,randomBytes} from 'node:crypto';
 import {Miniflare} from 'miniflare';
 import {createWallet,createSession} from '../lib/commerce/ledger.ts';
 import type {anthropicMock} from './anthropic-mock.ts';
+import {LESSON_MARKER} from '../lib/architecture/lesson-prompt.ts';
 
 /** The BUILT Worker (dist/server, with the compatibility date, flags and static assets it ships with) on the local
  *  Workers runtime: workerd through Miniflare, which is what `wrangler dev --local` (npm run cf:local) runs, here with
@@ -49,11 +50,15 @@ export const readme=`# Shop\n\n## Architecture\n\n${doc.split('\n').slice(1).joi
 
 // --- mocks -------------------------------------------------------------------------------------------------------
 export const lunaUsage={input_tokens:3000,input_tokens_details:{cached_tokens:2000},output_tokens:800};
-export type LunaBody={stream?:boolean;input?:{content?:unknown}[];max_output_tokens?:number;[k:string]:unknown};
+export type LunaBody={stream?:boolean;instructions?:string;input?:{content?:unknown}[];max_output_tokens?:number;[k:string]:unknown};
 export const lunaSse=(text:string,usage:object=lunaUsage)=>new Response(`data: ${JSON.stringify({type:'response.output_text.delta',delta:text})}\n\ndata: ${JSON.stringify({type:'response.completed',response:{status:'completed',usage}})}\n\n`,{headers:{'content-type':'text/event-stream'}});
 export const lunaJson=(text:string,usage:object=lunaUsage)=>Response.json({status:'completed',usage,output:[{type:'message',content:[{type:'output_text',text}]}]});
-/** GPT-6 Luna as each path calls it: compact streams IR, the full graph answers JSON, a picture is read into lines. */
-export const luna=(body:LunaBody,{text=ir,graphJson=graph(),seen=seenOnImage,usage=lunaUsage as object}={})=>body.stream?lunaSse(text,usage):Array.isArray(body.input?.[0]?.content)?lunaJson(seen,usage):lunaJson(graphJson,usage);
+/** A lesson draft (WS-F): plain JSON whose instructions start with the LESSON_SYSTEM marker. Luna drafts the vaccine script. */
+export const isLunaDraft=(body:LunaBody)=>!body.stream&&String(body.instructions??'').startsWith(LESSON_MARKER);
+export const lessonDraft=readFileSync('scripts/fixtures/lesson/vaccine.draft.txt','utf8');
+/** GPT-6 Luna as each path calls it: compact streams IR, a lesson is drafted into lines, the full graph answers JSON, a
+ *  picture is read into lines. */
+export const luna=(body:LunaBody,{text=ir,graphJson=graph(),seen=seenOnImage,usage=lunaUsage as object,draft=lessonDraft}={})=>body.stream?lunaSse(text,usage):isLunaDraft(body)?lunaJson(draft,usage):Array.isArray(body.input?.[0]?.content)?lunaJson(seen,usage):lunaJson(graphJson,usage);
 /** Siteverify: "pass:<action>" is solved for that action, "host:<action>" was solved on another site, "hang" never
  *  answers in time, anything else failed. */
 const siteverify=async(request:Request)=>{const {response}=await request.json() as {response:string};const [kind,action]=response.split(':');
@@ -129,7 +134,7 @@ export const dodoVars=(mock:DodoMock,products:Record<string,string>=PRODUCTS)=>(
 
 // --- the Worker --------------------------------------------------------------------------------------------------
 export type Call={host:string;path:string;method:string;auth:string|null};
-export type Worker={origin:string;db:D1Database;calls:Call[];count:(host:string)=>number;logs:()=>string;unexpected:()=>string[];mocks:Mocks;clock:number;now:()=>number;dispose:()=>Promise<void>};
+export type Worker={origin:string;db:D1Database;bucket:R2Bucket;calls:Call[];count:(host:string)=>number;logs:()=>string;unexpected:()=>string[];mocks:Mocks;clock:number;now:()=>number;dispose:()=>Promise<void>};
 export type Claude=Awaited<ReturnType<typeof anthropicMock>>;
 export type Boot={port:number;claude:Claude;vars?:Record<string,string>;clock?:number;persist?:string;fresh?:boolean;mocks?:Partial<Mocks>};
 /** A fresh Worker on `port`. `persist` keeps D1 and R2 in a directory so a later boot (another clock, other settings)
@@ -159,11 +164,11 @@ export async function boot({port,claude,vars={},clock=0,persist,fresh=true,mocks
   assets:{directory:'dist/client',binding:'ASSETS',routerConfig:{has_user_worker:true,invoke_user_worker_ahead_of_assets:false,static_routing:{user_worker:built.assets.run_worker_first}},assetConfig:{has_static_routing:true}},
   bindings:{SITE_ORIGIN:origin,OPENAI_API_KEY:'sk-matrix-openai',TURNSTILE_SECRET_KEY:'ts-matrix-secret',TURNSTILE_SITE_KEY:'ts-matrix-site',RATE_LIMIT_SECRET:randomBytes(32).toString('hex'),...vars},
   outboundService:outbound,host:'127.0.0.1',port,handleRuntimeStdio(stdout,stderr){for(const s of [stdout,stderr])s.on('data',(c:Buffer)=>{logs+=c.toString();});}});
- await mf.ready;const db=await mf.getD1Database('DB') as unknown as D1Database;
+ await mf.ready;const db=await mf.getD1Database('DB') as unknown as D1Database,bucket=await mf.getR2Bucket('BUCKET') as unknown as R2Bucket;
  if(fresh)for(const sql of migrations)await db.prepare(sql).run();
  // A browser keeps its session across the months a check moves on; signing in again is not what is being tested.
  else if(clock)await db.prepare('UPDATE sessions SET expires=? WHERE expires<?').bind(Date.now()+clock+30*DAY,Date.now()+clock+30*DAY).run();
- return {origin,db,calls,count:(host)=>calls.filter(c=>c.host===host).length,logs:()=>logs,unexpected:()=>odd,mocks,clock,now:()=>Date.now()+clock,dispose:()=>mf.dispose()};
+ return {origin,db,bucket,calls,count:(host)=>calls.filter(c=>c.host===host).length,logs:()=>logs,unexpected:()=>odd,mocks,clock,now:()=>Date.now()+clock,dispose:()=>mf.dispose()};
 }
 
 // --- people and requests -----------------------------------------------------------------------------------------

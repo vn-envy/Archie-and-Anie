@@ -5,6 +5,7 @@ import {recover,billingFor,why} from '@/lib/commerce/subscriptions';
 import {tiers,launch,offer} from '@/lib/commerce/offer';
 import {json,failure,HttpError} from '@/lib/security/http';
 import {touchAccount} from '@/lib/telemetry/visitor';
+import {explainFor} from '@/lib/explain/flag';
 /** Everything the page needs to decide what to show: who is signed in, their plan and what it
  *  unlocks, credits, and whether sign-in, plans (`plans`) and checkout (`checkout`, the menu and upgrades; off while
  *  sales are paused, when plans stay in force) are switched on. Editing, the badge and
@@ -25,6 +26,8 @@ export async function GET(request:Request){
   if(account)try{await touchAccount(db,account.id,request);}catch(e){console.error('account not touched '+(e instanceof Error?e.message:String(e)));}
   return json({...base,signedIn:!!account,account:account?{name:account.name,email:account.email,github:!!account.github_id,bonus:!!account.bonus}:null,
    plan:plan.tier,interval:plan.interval,renews:plan.renews,planStatus:plan.status,billing:!!bill.customer,paymentIssue:bill.issue,held:!!wallet.blocked,entitlements:tiers[plan.tier],
-   balance:credits.balance,expires:credits.expires,expiring:credits.expiring,launch:{remaining:pool.remaining,credits:launch.credits}});
+   balance:credits.balance,expires:credits.expires,expiring:credits.expiring,launch:{remaining:pool.remaining,credits:launch.credits},
+   // The EXPLAIN features, resolved here per viewer (D1a): the key is present only for a viewer who may use them.
+   ...explainFor(account,setting)?{explain:true}:{}});
  }catch(e){return failure(e);}
 }

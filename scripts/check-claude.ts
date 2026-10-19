@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {anthropicMock,type Scene} from './anthropic-mock.ts';
-import {generateWithFallback,transcribeWithFallback,stages} from '../lib/architecture/provider.ts';
+import {createHash} from 'node:crypto';
+import {anthropicMock,isLessonDraft,lessonScenes,type Scene} from './anthropic-mock.ts';
+import {generateWithFallback,generateLessonWithFallback,transcribeWithFallback,stages} from '../lib/architecture/provider.ts';
 import {generateCompact,COMPACT_SYSTEM,type BuildEvent} from '../lib/architecture/generate-compact.ts';
-import {CLAUDE_COMPACT_MAX_OUTPUT,CLAUDE_PAUSE,CLAUDE_PRICING,claudeCost,claudeFits,claudeFrom,claudeRate,claudeThinking,generateCompactViaClaude,resetClaudePause,type ClaudeConfig,type ClaudeModel} from '../lib/architecture/claude.ts';
+import {CLAUDE_COMPACT_MAX_OUTPUT,CLAUDE_PAUSE,CLAUDE_PRICING,claudeCost,claudeFits,claudeFrom,claudeRate,claudeThinking,draftLessonViaClaude,generateCompactViaClaude,resetClaudePause,type ClaudeConfig,type ClaudeModel} from '../lib/architecture/claude.ts';
+import {LESSON_DRAFT,LESSON_MARKER,LESSON_SYSTEM,draftWithFallback,scriptDocument,type LessonInput} from '../lib/architecture/lesson.ts';
+import {ProviderUnavailable,UnusableInput} from '../lib/architecture/model.ts';
 import {BudgetExceeded,SpendBudget,estimateTokens} from '../lib/architecture/budget.ts';
 import {LUNA_ENDPOINT,lunaCost} from '../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT} from '../lib/architecture/verify.ts';
@@ -17,22 +20,29 @@ const claude=(model:ClaudeModel='claude-haiku-5-5',more:Partial<ClaudeConfig>={}
 // GPT-6 Luna behind fetch: the compact stream, the full-graph JSON answer and image reading.
 const document=readFileSync('docs/evaluations/consistency-article/article.md','utf8'),source=document.split('\n');
 const ir=readFileSync('scripts/fixtures/compact/article.mock.ir','utf8');
-const real=globalThis.fetch;const luna={calls:0,bodies:[] as {stream?:boolean;input?:{content?:unknown}[]}[],legacy:'',vision:'',fail:0};
+const real=globalThis.fetch;const luna={calls:0,bodies:[] as {stream?:boolean;instructions?:string;input?:{content?:unknown}[];max_output_tokens?:number;reasoning?:unknown}[],legacy:'',vision:'',fail:0,stream:'',draft:'',draftFail:0,draftStatus:'completed',typesafe:0};
 const lunaUsage={input_tokens:4200,input_tokens_details:{cached_tokens:3000},output_tokens:900};
+// A lesson draft (non-stream, its instructions start with the LESSON_SYSTEM marker) answers `luna.draft`; `luna.stream`,
+// when set, replaces the compact IR the stream answers.
 const responsesSse=(text:string)=>{const parts:string[]=[];for(let i=0;i<text.length;i+=41)parts.push(`data: ${JSON.stringify({type:'response.output_text.delta',delta:text.slice(i,i+41)})}\n\n`);parts.push(`data: ${JSON.stringify({type:'response.completed',response:{status:'completed',usage:lunaUsage}})}\n\n`);return new Response(new ReadableStream({start(c){for(const p of parts)c.enqueue(new TextEncoder().encode(p));c.close();}}),{headers:{'content-type':'text/event-stream'}});};
 globalThis.fetch=(async(url:string|URL|Request,init?:RequestInit)=>{
  const u=String(url);
- if(u===VERIFY_ENDPOINT)throw new Error('TypeSafe is not configured in this check');
+ if(u===VERIFY_ENDPOINT){luna.typesafe++;throw new Error('TypeSafe is not configured in this check');}
  if(u!==LUNA_ENDPOINT)return real(url,init);
  luna.calls++;const body=JSON.parse(String(init?.body)) as (typeof luna.bodies)[number];luna.bodies.push(body);
  if(luna.fail)return Response.json({error:{code:'server_error'}},{status:500});
- if(body.stream)return responsesSse(ir);
+ if(!body.stream&&String(body.instructions??'').startsWith(LESSON_MARKER)){if(luna.draftFail)return Response.json({error:{code:'server_error'}},{status:500});return Response.json({status:luna.draftStatus,...luna.draftStatus==='incomplete'?{incomplete_details:{reason:'max_output_tokens'}}:{},usage:lunaUsage,output:[{type:'message',content:[{type:'output_text',text:luna.draft}]}]});}
+ if(body.stream)return responsesSse(luna.stream||ir);
  const text=Array.isArray(body.input?.[0]?.content)?luna.vision:luna.legacy;
  return Response.json({status:'completed',usage:lunaUsage,output:[{type:'message',content:[{type:'output_text',text}]}]});
 }) as typeof fetch;
 const warnings:string[]=[],errors:string[]=[];const {warn,error}=console;
 console.warn=(...a:unknown[])=>{warnings.push(a.join(' '));};console.error=(...a:unknown[])=>{errors.push(a.join(' '));};
-const reset=(next:Scene[])=>{mock.play(next);luna.calls=0;luna.bodies.length=0;luna.fail=0;warnings.length=0;resetClaudePause();};
+const reset=(next:Scene[])=>{mock.play(next);luna.calls=0;luna.bodies.length=0;luna.fail=0;luna.draftFail=0;luna.typesafe=0;warnings.length=0;resetClaudePause();};
+/** Luna's calls by path: lesson drafts, compact streams, full-graph (legacy) answers and picture readings. */
+const lunaPaths=()=>({draft:luna.bodies.filter(b=>!b.stream&&String(b.instructions??'').startsWith(LESSON_MARKER)).length,compact:luna.bodies.filter(b=>b.stream).length,
+ legacy:luna.bodies.filter(b=>!b.stream&&!String(b.instructions??'').startsWith(LESSON_MARKER)&&!Array.isArray(b.input?.[0]?.content)).length});
+const CLAUDE_PRICES_1H=CLAUDE_PRICING['claude-haiku-5-5'].input*2,invalidIr34='title Nothing here\nnote The model rambled.\n';let projected:{cold:number;worst:number;warm?:number}={cold:0,worst:0};
 const fell=<T extends {fallbackUsed:boolean}>(r:T)=>{assert(r.fallbackUsed&&'primaryUsage' in r&&'costComplete' in r,'the fallback answered');return r as T&{primaryUsage:{costUsd:number};costComplete:boolean};};
 const run=(opts:{claude?:ClaudeConfig|null;extractor?:'legacy'|'compact';budget?:SpendBudget;signal?:AbortSignal;emit?:(e:BuildEvent)=>void;rescueUsd?:number}={})=>generateWithFallback(document,{openai:'k',typesafe:''},opts.signal??new AbortController().signal,undefined,opts.budget,{extractor:opts.extractor,emit:opts.emit,claude:opts.claude===undefined?claude():opts.claude,rescueUsd:opts.rescueUsd});
 
@@ -322,6 +332,115 @@ try{
  for(const [cap,opts] of [[.05,{}],[.08,{claude:rescuer,rescueUsd:1.5}]] as const){reset([{text:'garbage\n',output:'max'}]);const b=new SpendBudget(cap);
   await assert.rejects(()=>run({...opts,budget:b}));assert(b.spentUsd>0&&b.spentUsd<=cap*1.02,`spent ${b.spentUsd} of ${cap}`);}
  luna.legacy=good;
+
+ // ---- Lessons (WS-F, docs/strategy/p2-explain-foundation-plan.md D13 and section 3.9) ----------------------------------
+ const L=lessonScenes(),topic:LessonInput={kind:'topic',text:L.topic},draftLines=L.draftText.trim().split('\n'),never=new AbortController().signal;
+ luna.draft=L.draftText;
+ // 27. The draft call: plain JSON, the prompt carries the breakpoint at CLAUDE_CACHE_TTL (none when off), thinking set
+ // per model, effort low, max_tokens 1,200; the user turn is the topic, and the answer is the evidence document.
+ mock.reset();reset([L.draft]);const d27=await draftLessonViaClaude(topic,claude(),never,new SpendBudget());
+ {const b=seen[0].body;assert.equal(seen.length,1);assert.equal(b.stream,undefined,'the draft is not streamed');assert.equal(b.model,'claude-haiku-5-5');assert.equal(b.max_tokens,LESSON_DRAFT.claudeMaxOutput);assert.equal(b.max_tokens,1200);
+  assert.deepEqual(b.thinking,{type:'disabled'},'Haiku: thinking off, explicitly');assert.deepEqual(b.output_config,{effort:'low'});for(const k of ['temperature','top_p','top_k'])assert.equal(b[k],undefined,`${k} is not sent`);
+  assert.deepEqual(b.system,[{type:'text',text:LESSON_SYSTEM,cache_control:{type:'ephemeral',ttl:'1h'}}],'the lesson prompt carries the breakpoint, an hour by default');
+  assert.deepEqual(b.messages,[{role:'user',content:[{type:'text',text:`TOPIC\n${L.topic}`}]}]);assert.ok(isLessonDraft(b));
+  assert.equal(d27.document,L.draftText.trim(),'the draft is the evidence document, line for line');assert.equal(d27.usage.model,'claude-haiku-5-5');assert.equal(d27.usage.outputTokens,400);}
+ for(const [cache,control] of [['5m',{type:'ephemeral',ttl:'5m'}],['off',undefined]] as const){reset([L.draft]);await draftLessonViaClaude(topic,claude('claude-haiku-5-5',{cache}),never);
+  assert.deepEqual((seen[0].body.system as {cache_control?:unknown}[])[0].cache_control,control,`CLAUDE_CACHE_TTL=${cache}`);}
+ reset([L.draft]);await draftLessonViaClaude(topic,claude('claude-sonnet-5-5'),never,new SpendBudget(.08));assert.deepEqual([seen[0].body.thinking,seen[0].body.output_config],[{type:'between_tools'},{effort:'low'}],'Sonnet: between_tools, never disabled');
+ // An outline keeps its lines, blank ones dropped; the budget is asked first, and a draft it cannot fit costs nothing.
+ reset([L.draft]);await draftLessonViaClaude({kind:'outline',text:'Vaccines\n\n  antigen  \nmemory cells\nimmunity'},claude(),never);assert.equal(seen[0].body.messages[0].content[0].text,'OUTLINE\nVaccines\nantigen\nmemory cells\nimmunity');
+ reset([L.draft]);await assert.rejects(()=>draftLessonViaClaude(topic,claude(),never,new SpendBudget(.00005)),(e:unknown)=>e instanceof ProviderUnavailable&&e.reason==='budget');assert.equal(seen.length,0,'refused before any call');
+
+ // 28. The draft falls back to GPT-6 Luna once on 529 (after the SDK's one retry), a refusal, max_tokens and the per-call
+ // timer, with what Claude billed counted; a draft too thin to use is the lesson's own failure and is not drafted again.
+ const lunaDraft={input_tokens:4200,input_tokens_details:{cached_tokens:3000},output_tokens:900};
+ for(const [name,scenes,reason,calls,cfg] of [['529',[{status:529,type:'overloaded_error'}],'overloaded',2,claude()],['refusal',[{text:'',stop:'refusal'}],'refusal',1,claude()],
+  ['max_tokens',[{text:L.draftText.slice(0,120),stop:'max_tokens',output:'max'}],'max_tokens',1,claude()],['timeout',[{text:L.draftText,delayMs:2000}],'timeout',1,claude('claude-haiku-5-5',{timeoutMs:400})]] as [string,Scene[],string,number,ClaudeConfig][]){
+  reset(scenes);const t0=Date.now(),r=await draftWithFallback(topic,{openai:'k',typesafe:''},never,new SpendBudget(),cfg);
+  assert.equal(seen.length,calls,`${name}: Claude calls`);assert.equal(lunaPaths().draft,1,`${name}: one Luna draft`);assert.equal(luna.calls,1);assert.equal(r.usage.model,'gpt-6-luna');assert.equal(r.document,L.draftText.trim());
+  // An answer that stopped (refusal, max_tokens) billed and is kept; a call that never answered billed nothing, as for a picture.
+  near(r.usage.costUsd,lunaCost(lunaDraft)+(r.primaryUsage?.costUsd??0));if(name==='refusal'||name==='max_tokens')assert.ok((r.primaryUsage?.costUsd??0)>0,`${name}: what Claude billed is kept`);else assert.equal(r.primaryUsage,undefined);
+  assert.ok(warnings.some(w=>new RegExp(`claude-haiku-5-5 lesson draft fell back to luna-draft \\{"reason":"${reason}"`).test(w)),`${name}: logged`);assert.ok(Date.now()-t0<3000,`${name}: ${Date.now()-t0} ms`);
+  // The draft call keeps the stage split the route records: Claude's attempt as the lead's, Luna's as the fallback's.
+  const sp=stages('claude','claude-haiku-5-5',{usage:{...r.usage,model:'claude-haiku-5-5-compact',costUsd:.5}},r,true);near(sp.primaryUsd,.5+(r.primaryUsage?.costUsd??0));near(sp.fallbackUsd!,lunaCost(lunaDraft));}
+ {const b=luna.bodies[0];assert.equal(b.instructions,LESSON_SYSTEM);assert.deepEqual(b.input,[{role:'user',content:`TOPIC\n${L.topic}`}]);assert.deepEqual(b.reasoning,{effort:'low'});assert.equal(b.max_output_tokens,LESSON_DRAFT.lunaMaxOutput);assert.equal(b.stream,undefined);}
+ // Luna failing too: the visitor gets Luna's error, which the route answers as 503 unavailable (no usage of its own,
+ // not UnusableInput), and Claude's billing travels with it for the job.
+ reset([{text:'',stop:'refusal'}]);luna.draftFail=1;await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,claude()),(e:Error&{usage?:unknown;primaryUsage?:{costUsd:number}})=>!(e instanceof UnusableInput)&&!e.usage&&(e.primaryUsage?.costUsd??0)>0&&/returned 500/.test(e.message));
+ // A thin draft, on Claude or on Luna: UnusableInput carrying that draft's usage, and no second draft.
+ reset([L.thin]);await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,claude()),(e:Error&{usage?:{costUsd:number;model:string}})=>e instanceof UnusableInput&&e.usage?.model==='claude-haiku-5-5'&&e.usage.costUsd>0&&/That lesson could not be turned into a diagram/.test(e.message));assert.equal(luna.calls,0,'not drafted again');
+ reset([]);luna.draft='Vaccines help.';await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,null),(e:Error&{usage?:{model:string}})=>e instanceof UnusableInput&&e.usage?.model==='gpt-6-luna');assert.equal(seen.length,0);luna.draft=L.draftText;
+ // A Luna draft cut off at max_output_tokens loses its broken last line, so no component can cite half a sentence; one
+ // with nothing whole left is UnusableInput.
+ reset([]);luna.draftStatus='incomplete';luna.draft=`${L.draftText.trim()}\nMemory cells stay in the body for`;{const cut=await draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,null);assert.equal(cut.document,L.draftText.trim(),'the cut-off line is dropped');}
+ luna.draft='Memory cells stay in the body for';await assert.rejects(()=>draftWithFallback(topic,{openai:'k',typesafe:''},never,undefined,null),(e:unknown)=>e instanceof UnusableInput);luna.draftStatus='completed';luna.draft=L.draftText;
+ // No Claude (or a paused one): Luna drafts, and Claude is never asked.
+ reset([L.draft]);const ld=await draftWithFallback(topic,{openai:'k',typesafe:''},never,new SpendBudget(),null);assert.equal(seen.length,0);assert.equal(ld.usage.model,'gpt-6-luna');assert.equal(ld.primaryUsage,undefined);near(ld.usage.costUsd,lunaCost(lunaDraft));
+
+ // 29. LESSON_SYSTEM is long enough to cache (at least 3,200 characters, so well past 512 tokens), starts with the marker,
+ // and the mock caches it: the first draft writes the prefix, the repeat reads it and costs less.
+ assert.ok(LESSON_SYSTEM.length>=3200,`LESSON_SYSTEM is ${LESSON_SYSTEM.length} characters`);assert.equal(LESSON_SYSTEM.split('\n')[0],LESSON_MARKER);assert.equal(LESSON_MARKER,'ARCHIE LESSON DRAFT v1');
+ mock.reset();reset([L.draft]);const c1=await draftLessonViaClaude(topic,claude(),never),c2=await draftLessonViaClaude(topic,claude(),never);
+ const prefix=Math.ceil(JSON.stringify({model:'claude-haiku-5-5',ttl:'1h',system:[{type:'text',text:LESSON_SYSTEM}]}).length/4);assert.ok(prefix>=512);
+ assert.deepEqual([seen[0].usage?.cache_creation_input_tokens,seen[0].usage?.cache_read_input_tokens,seen[1].usage?.cache_creation_input_tokens,seen[1].usage?.cache_read_input_tokens],[prefix,0,0,prefix],'written once, then read');
+ assert.equal(c1.usage.cachedTokens,0);assert.equal(c2.usage.cachedTokens,prefix);assert.ok(c2.usage.costUsd<c1.usage.costUsd,'a cache read is cheaper than the write');
+
+ // 30. Exit 7 against the mock: the vaccine topic through the route's own functions takes 2 Anthropic calls, every
+ // component cites a verbatim line of the drafted script, and the lesson's cost, projected at Haiku list prices with the
+ // real prompts, 400 output tokens for the draft and 900 for the extraction, is within $0.003. The result's cost is
+ // the sum of both calls, as the route adds them. (The profile-2 icon assertions, 0 software-family icons and none
+ // from the vaccine's prohibit list, and subject 'general' through finishExplain, arrive with WS-A's resolver.)
+ const lesson30=async(cfg:ClaudeConfig|null,i:LessonInput=topic)=>{const budget=new SpendBudget();const pre=i.kind==='script'?null:await draftWithFallback(i,{openai:'k',typesafe:''},never,budget,cfg);
+  const document=pre?pre.document:scriptDocument(i.text);const result=await generateLessonWithFallback(document,{openai:'k',typesafe:''},never,budget,{claude:cfg});
+  return {pre,document,result,costUsd:result.usage.costUsd+(pre?.usage.costUsd??0),budget};};
+ for(const cold of [true,false]){if(cold)mock.reset();reset([L.draft,L.extract]);const v=await lesson30(claude());
+  assert.equal(seen.length,2,'2 Anthropic calls');assert.ok(isLessonDraft(seen[0].body)&&!isLessonDraft(seen[1].body)&&seen[1].body.stream===true,'the draft, then the streamed extraction');assert.equal(luna.calls,0);
+  assert.equal(v.result.provider,'claude-compact');assert.equal(v.result.fallbackUsed,false);assert.equal(v.document,L.draftText.trim());
+  const lines=new Set(draftLines);assert.ok(v.result.architecture.nodes.length>=6);for(const n of v.result.architecture.nodes)assert.ok(lines.has(n.evidence),`${n.id} cites "${n.evidence}", not a line of the script`);
+  for(const e of v.result.architecture.edges)if(!e.inferred)assert.ok(lines.has(e.evidence),`${e.id} cites a line that is not in the script`);
+  const [u0,u1]=seen.map(x=>x.usage!);assert.deepEqual([u0.output_tokens,u1.output_tokens],[400,900]);
+  near(v.costUsd,claudeCost('claude-haiku-5-5',u0 as Parameters<typeof claudeCost>[1])+claudeCost('claude-haiku-5-5',u1 as Parameters<typeof claudeCost>[1]));near(v.budget.spentUsd,v.costUsd);
+  // The mock counts characters/4; priced again at the guard's bytes/3 for every prompt token, uncached, it still fits.
+  const worst=((estimateTokens(LESSON_SYSTEM,`TOPIC\n${L.topic}`)+estimateTokens(COMPACT_SYSTEM,v.document.split('\n').map((l,i)=>`[L${i+1}] ${l}`).join('\n')))*CLAUDE_PRICES_1H+(400+900)*CLAUDE_PRICING['claude-haiku-5-5'].output)/1e6;
+  assert.ok(v.costUsd<=.003,`projected ${cold?'cold':'warm'} lesson $${v.costUsd.toFixed(6)}`);assert.ok(worst<=.003,`bytes/3 at the 1h write rate: $${worst.toFixed(6)}`);
+  if(cold)projected={cold:v.costUsd,worst};else projected.warm=v.costUsd;}
+
+ // 31. A pasted script is its own evidence: 1 call, the extraction, and no draft.
+ reset([L.extract]);const s31=await lesson30(claude(),{kind:'script',text:`\n${L.draftText}\n\n`});assert.equal(seen.length,1);assert.ok(!isLessonDraft(seen[0].body));assert.equal(s31.pre,null);assert.equal(s31.document,L.draftText.trim());
+ assert.equal(scriptDocument(`  a line\r\n\r\nanother line  \n`),'a line\nanother line','scriptDocument trims lines and drops blank ones');assert.equal(scriptDocument(L.draftText),scriptDocument(L.draftText+'\n\n'));
+
+ // 32. The compact prompt is frozen (D2): no P2 change may move it, since every document and image draws through it.
+ assert.equal(createHash('sha256').update(COMPACT_SYSTEM,'utf8').digest('hex'),'428f6312b01c11408f2766f1915c649fee8f4eb7b538d36903c245d8be2e2d9c','COMPACT_SYSTEM changed');
+
+ // 33. The lesson's extraction chain is compact only, at profile 2 (its IconReports carry `domain`), and never reaches
+ // the full-graph path or TypeSafe. Claude leading: Claude compact and its repair, then Luna compact as the one fallback.
+ const lessonDoc=L.draftText.trim(),keys={openai:'k',typesafe:'ts-key'},iconsOf=(r:object)=>(r as {icons?:object[]}).icons??[],hasDomain=(r:object)=>iconsOf(r).length>0&&iconsOf(r).every(x=>'domain' in x);
+ luna.stream=L.irText;reset([L.invalid,L.invalid]);luna.stream=L.irText;const x33=fell(await generateLessonWithFallback(lessonDoc,keys,never,new SpendBudget(),{claude:claude()}));
+ assert.equal(x33.provider,'luna-compact');assert.equal(seen.length,2,'Claude compact and its repair');assert.deepEqual(lunaPaths(),{draft:0,compact:1,legacy:0});assert.equal(luna.typesafe,0,'no TypeSafe');
+ assert.ok(hasDomain(x33),'the fallback resolved at profile 2');assert.ok(warnings.some(w=>/claude-compact fell back to luna-compact \{"reason":"invalid"/.test(w)));
+ // Claude answering: its IconReports are profile 2 too.
+ reset([L.extract]);const c33=await generateLessonWithFallback(lessonDoc,keys,never,undefined,{claude:claude()});assert.equal(c33.provider,'claude-compact');assert.ok(hasDomain(c33));assert.equal(luna.calls,0);
+ // A Claude failure falls back to Luna compact as well, and a rescue that does not fit goes there too.
+ reset([{status:529,type:'overloaded_error'}]);luna.stream=L.irText;assert.equal(fell(await generateLessonWithFallback(lessonDoc,keys,never,undefined,{claude:claude()})).provider,'luna-compact');assert.deepEqual(lunaPaths(),{draft:0,compact:1,legacy:0});
+ reset([L.invalid]);luna.stream=L.irText;const r33=fell(await generateLessonWithFallback(lessonDoc,keys,never,new SpendBudget(.08),{claude:claude('claude-haiku-5-5',{rescue:'claude-sonnet-5-5'}),rescueUsd:0}));
+ assert.equal(r33.provider,'luna-compact');assert.ok(hasDomain(r33));assert.ok(warnings.some(w=>/\{"reason":"rescue_declined"/.test(w)));assert.deepEqual(lunaPaths(),{draft:0,compact:1,legacy:0});
+ // Luna leading (no Claude, FORCE_LUNA, a missing key or a paused Claude): Luna compact and its repair, no fallback;
+ // an invalid answer fails as invalid (it carries usage) with lead luna, and the full graph is never asked.
+ reset([]);luna.stream=L.invalidText;await assert.rejects(()=>generateLessonWithFallback(lessonDoc,keys,never,undefined,{claude:null}),(e:Error&{usage?:{attempts:number};lead?:string})=>e.lead==='luna'&&e.usage?.attempts===2&&/Could not verify/.test(e.message));
+ assert.deepEqual(lunaPaths(),{draft:0,compact:2,legacy:0},'Luna compact and its repair, nothing else');assert.equal(luna.typesafe,0);assert.equal(seen.length,0);
+ reset([]);luna.stream=L.irText;const l33=await generateLessonWithFallback(lessonDoc,keys,never,undefined,{claude:null});assert.deepEqual([l33.provider,l33.fallbackUsed,l33.lead],['luna-compact',false,'luna']);assert.ok(hasDomain(l33));
+ luna.stream='';
+
+ // 34. Without compactOnly, generateWithFallback builds exactly today's chains: the provider names, their order, and
+ // which path answers when the first is invalid, for every extractor with and without Claude; no IconReport has `domain`.
+ const kept=luna.legacy;
+ for(const [extractor,withClaude,first,second] of [['legacy',true,'claude-compact','luna-typesafe'],['compact',true,'claude-compact','luna-compact'],['legacy',false,'luna-typesafe','luna-compact'],['compact',false,'luna-compact','luna-typesafe']] as const){
+  reset([{text:ir}]);const a=await run({extractor,claude:withClaude?claude():null});assert.deepEqual([a.provider,a.fallbackUsed],[first,false],`${extractor}, ${withClaude?'Claude':'no Claude'}: first`);
+  assert.ok(iconsOf(a).every(x=>!('domain' in x)),'profile 1 reports carry no domain');
+  // Make the first one invalid and see who answers.
+  if(withClaude)reset([{text:invalidIr34},{text:invalidIr34}]);else{reset([]);if(extractor==='legacy')luna.legacy='{}';else luna.stream=invalidIr34;}
+  const b=fell(await run({extractor,claude:withClaude?claude():null}));assert.equal(b.provider,second,`${extractor}, ${withClaude?'Claude':'no Claude'}: fallback`);
+  luna.legacy=kept;luna.stream='';}
 }finally{globalThis.fetch=real;console.warn=warn;console.error=error;mock.close();}
 
-console.log(`PASS: Claude primary on the official SDK against a local Messages API mock — settings (no default model, unpriced and keyless configs refused, trimmed, logged once), price table with cache reads, 1.25x writes and Haiku's long-prompt card, streamed IR identical to the Luna compact path, explicit low effort, cached system prompt read on the next generation and the repair, fallback to Luna on 529 (after one retry), mid-stream overload, 429, 500, refusal, max_tokens, a bad key, credits run out, a stream cut, dropped, unreadable or empty, a repair that cannot be answered and the per-call timeout, retry-after never waited out, text over several blocks, long prompts and over-wide images kept off Claude, a pause after repeated failures, no fallback after a client abort or a budget stop, Luna when Opus cannot fit the budget, Luna only without CLAUDE_MODEL, Claude vision with a Luna fallback, Opus refused and FORCE_LUNA, thinking per model, CLAUDE_CACHE_TTL 1h/5m/off with 2x and 1.25x writes, CLAUDE_VISION, the paid rescue within its month and the credit's cap, stage spend, and the cap per credit across every attempt.`);
+console.log(`PASS: Claude primary on the official SDK against a local Messages API mock — settings (no default model, unpriced and keyless configs refused, trimmed, logged once), price table with cache reads, 1.25x writes and Haiku's long-prompt card, streamed IR identical to the Luna compact path, explicit low effort, cached system prompt read on the next generation and the repair, fallback to Luna on 529 (after one retry), mid-stream overload, 429, 500, refusal, max_tokens, a bad key, credits run out, a stream cut, dropped, unreadable or empty, a repair that cannot be answered and the per-call timeout, retry-after never waited out, text over several blocks, long prompts and over-wide images kept off Claude, a pause after repeated failures, no fallback after a client abort or a budget stop, Luna when Opus cannot fit the budget, Luna only without CLAUDE_MODEL, Claude vision with a Luna fallback, Opus refused and FORCE_LUNA, thinking per model, CLAUDE_CACHE_TTL 1h/5m/off with 2x and 1.25x writes, CLAUDE_VISION, the paid rescue within its month and the credit's cap, stage spend, and the cap per credit across every attempt. Lessons: the draft call's shape (breakpoint at CLAUDE_CACHE_TTL, thinking per model, effort low, 1,200 tokens, budget first), its Luna fallback on 529, refusal, max_tokens and timeout with Claude's billing kept, thin drafts unusable and never redrafted, LESSON_SYSTEM cached, the vaccine topic in 2 calls with every component citing a script line at a projected $${projected.cold.toFixed(6)} cold, $${(projected.warm??0).toFixed(6)} warm and $${projected.worst.toFixed(6)} at bytes/3 (cap $0.003), a script in 1 call, COMPACT_SYSTEM frozen, the compact-only profile-2 chain with no full graph or TypeSafe, and today's chains unchanged without it.`);

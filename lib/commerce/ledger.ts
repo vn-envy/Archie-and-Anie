@@ -268,7 +268,7 @@ const micro=(usd:number|undefined)=>usd===undefined?null:Math.round(usd*1e6);
 /** Cost, time and input kind of a finished generation, for the admin dashboard. Best effort. An attempt that billed
  *  nothing gives its place in the day's pool back here, once (the first record of a job is the only one), and on that
  *  record what free or founding credit spent is added to its pool's monthly budget. */
-export async function recordJob(db:D1Database,id:string,f:{costUsd?:number;latencyMs:number;input:'text'|'image';error?:string}&JobSpend){
+export async function recordJob(db:D1Database,id:string,f:{costUsd?:number;latencyMs:number;input:'text'|'image'|'lesson';error?:string}&JobSpend){
  const micros=micro(f.costUsd),freed=!!f.error&&!['cancelled','timeout'].includes(f.error)&&!(Number(micros)>0),now=Date.now();
  try{await db.batch([...freed?[db.prepare(`UPDATE limits SET count=MAX(0,count-1) WHERE key=(SELECT ${loadOf('j','g')} FROM jobs j LEFT JOIN grants g ON g.payment_id=j.grant_id WHERE j.id=? AND j.finished_at IS NULL)`).bind(id)]:[],
   ...Number(micros)>0?[db.prepare(`INSERT INTO limits(key,count,expires) SELECT 'spend:'||(CASE g.source WHEN 'free' THEN 'free' ELSE 'founding' END)||':'||strftime('%Y%m',j.created_at/1000,'unixepoch'),?,? FROM jobs j JOIN grants g ON g.payment_id=j.grant_id

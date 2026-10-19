@@ -17,11 +17,15 @@ import type {Architecture,Node} from '../lib/architecture/model.ts';
 import type {IconStatus as RepStatus} from '../lib/architecture/rep.ts';
 import {SOFTWARE_GROUPS,SOFTWARE_WORDS,isSoftwareDiagram,isSoftwareIcon} from '../lib/architecture/software.ts';
 import type {IconStatus as ResolverStatus} from '../lib/ir/resolve-icon.ts';
+import {LESSON_COPY,LESSON_LIMITS,lessonDocument,lessonFor,parseLessonBody,scriptDocument,type LessonInput} from '../lib/architecture/lesson.ts';
+import {UnusableInput,type Usage} from '../lib/architecture/model.ts';
+import {HttpError} from '../lib/security/http.ts';
 
 /** The P2 explain contracts (docs/strategy/p2-explain-foundation-plan.md, WS-0): the EXPLAIN switch (D1, D1a), the
  *  canonical JSON that shape ids hash (D5), shape pruning (D18) and the registry-only rule (D17), both over the
  *  registry as it stands and over a temporary registry-data.json in a child process, the software family the
- *  renderer branches on, and the art seam (D7). WS-F extends it with the lesson rows.
+ *  renderer branches on, and the art seam (D7). WS-F adds the lesson's own rules: the bounds and copy of a lesson body
+ *  and the evidence document a lesson draws from (section 3.9).
  *  Run: node --import tsx scripts/check-explain.ts */
 let checks=0;const ok=()=>checks++;
 
@@ -84,6 +88,80 @@ assert.equal(explainFor(octo,env({EXPLAIN:'staff',...admins}).setting),true,'sta
 assert.equal(explainFor(someone,env({EXPLAIN:'staff',...admins}).setting),false,'staff: not an admin');
 assert.equal(explainFor(blank,env({EXPLAIN:'staff',...admins}).setting),false,'staff: an account with neither');
 assert.equal(explainFor(owner,env({EXPLAIN:' STAFF '}).setting),false,'staff with no admin configured admits nobody');
+ok();
+
+// ---- Lessons (WS-F, section 3.9): what parseLessonBody accepts and the copy it refuses with, before any reservation.
+{
+ const refusedWith=(v:unknown,copy:string,what:string)=>assert.throws(()=>parseLessonBody(v),(e:unknown)=>e instanceof HttpError&&e.status===400&&e.message===copy&&e.code===undefined,what);
+ // A topic: 3 words or more, at most 300 characters, spaces collapsed.
+ assert.deepEqual(parseLessonBody({kind:'topic',text:'  How   a vaccine\ntrains the immune system '}),{kind:'topic',text:'How a vaccine trains the immune system'});
+ assert.deepEqual(parseLessonBody({kind:'topic',text:'How tides work'}),{kind:'topic',text:'How tides work'},'three words are enough');
+ const t300=['a'.repeat(100),'b'.repeat(99),'c'.repeat(99)].join(' ');assert.equal(t300.length,LESSON_LIMITS.topicMaxChars);assert.equal(parseLessonBody({kind:'topic',text:t300}).text,t300);
+ refusedWith({kind:'topic',text:`${t300}c`},LESSON_COPY.short,'a 301-character topic');refusedWith({kind:'topic',text:'Vaccines work'},LESSON_COPY.short,'a 2-word topic');
+ refusedWith({kind:'topic',text:'vaccines - work'},LESSON_COPY.short,'a dash is not a word');refusedWith({kind:'topic',text:'   '},LESSON_COPY.short,'a blank topic');
+ for(const v of [undefined,null,'How a vaccine trains the immune system',[],{},{kind:'essay',text:'How a vaccine trains the immune system'},{kind:'topic'},{kind:'topic',text:42},{kind:'Topic',text:'How a vaccine trains'},{kind:['topic'],text:'How a vaccine trains'}])
+  refusedWith(v,LESSON_COPY.short,`body ${JSON.stringify(v)}`);
+ // An outline or a script: 3 non-blank lines and 80 characters once blank lines and edge spaces are gone; an outline
+ // up to 8,000 characters, a script up to 80,000.
+ const three='The heart pumps blood into the arteries.\nThe arteries carry blood to the body.\nThe veins bring the blood back.';
+ for(const kind of ['outline','script'] as const)assert.deepEqual(parseLessonBody({kind,text:three}),{kind,text:three});
+ refusedWith({kind:'script',text:'The heart pumps blood into the arteries all day long.\nThe arteries carry the blood to every part of the body.'},LESSON_COPY.shortText,'a 2-line script');
+ refusedWith({kind:'script',text:'The heart pumps blood into the arteries all day long.\n\n   \nThe arteries carry the blood to every part of the body.\n'},LESSON_COPY.shortText,'blank lines are not lines');
+ const seventy=['a'.repeat(22),'b'.repeat(22),'c'.repeat(24)].join('\n'),eighty=['a'.repeat(26),'b'.repeat(26),'c'.repeat(26)].join('\n');assert.deepEqual([seventy.length,eighty.length],[70,80]);
+ refusedWith({kind:'outline',text:seventy},LESSON_COPY.shortText,'a 70-character outline');assert.equal(parseLessonBody({kind:'outline',text:eighty}).text,eighty,'80 characters are enough');
+ refusedWith({kind:'outline',text:eighty.replace(/^/gm,'      ').replace('a','')},LESSON_COPY.shortText,'edge spaces do not count');
+ const big=(n:number)=>'The heart pumps blood into the arteries.\n'.repeat(Math.ceil(n/41)).slice(0,n);
+ assert.equal(parseLessonBody({kind:'outline',text:big(8000)}).kind,'outline');refusedWith({kind:'outline',text:big(8001)},LESSON_COPY.long,'an 8,001-character outline');
+ assert.equal(parseLessonBody({kind:'script',text:big(80000)}).kind,'script');refusedWith({kind:'script',text:big(80001)},LESSON_COPY.long,'an 80,001-character script');
+ assert.deepEqual(LESSON_COPY,{short:'Add a topic of at least three words, or paste an outline or script.',shortText:'Add an outline or script of at least three lines.',long:'Use a lesson under 80,000 characters.',
+  both:'Send a lesson, a document or a picture, one at a time.',unusable:'That lesson could not be turned into a diagram. Try a more specific topic.'},'the copy is the plan\'s, word for word');
+}
+ok();
+// ---- The gate before the body (D1b, D13): lessonFor decides the switch first, asks who the viewer is only when the
+// switch is not off, and parses the lesson only for a viewer it admits. A malformed lesson from anyone else is ignored
+// unread, so the route answers it as today; with the switch off the account is never looked up (no D1 query).
+{
+ const topic={kind:'topic',text:'How a vaccine trains the immune system'};
+ const malformed:unknown[]=[null,'junk',42,[],{},{kind:'topic',text:'x'},{kind:'essay',text:'How a vaccine trains the immune system'},{kind:'outline',text:'a\nb'},{kind:'script',text:'x'.repeat(80001)}];
+ const viewer=(account:{email:string|null;github_id:string|null}|null)=>{let asked=0;return {asked:()=>asked,account:async()=>{asked++;return account;}};};
+ const run=async(mode:string|undefined,account:{email:string|null;github_id:string|null}|null,raw:unknown)=>{const e=env({EXPLAIN:mode,...admins}),v=viewer(account);
+  let got:unknown,threw:unknown;try{got=await lessonFor(raw,e.setting,v.account);}catch(x){threw=x;}return {got,threw,asked:v.asked(),read:e.read};};
+ // Not admitted: off (unset, off, an unknown value) never asks who the viewer is; staff and on ask once, then ignore.
+ for(const [mode,account,asks] of [[undefined,owner,0],['off',owner,0],['beta',owner,0],['staff',someone,1],['staff',null,1],['on',null,1]] as [string|undefined,typeof owner|null,number][])
+  for(const raw of [topic,...malformed]){const r=await run(mode,account,raw),what=`${mode??'unset'}, ${account?.email??'no account'}: ${JSON.stringify(raw).slice(0,40)}`;
+   assert.equal(r.threw,undefined,`${what}: ignored, not parsed`);assert.equal(r.got,null,what);assert.equal(r.asked,asks,`${what}: the account is looked up ${asks} time(s)`);
+   if(!asks)assert.ok(r.read.every(k=>k==='EXPLAIN'),`${what}: off reads nothing but EXPLAIN`);}
+ // No lesson key: nothing is decided or looked up, in any mode.
+ for(const mode of [undefined,'off','staff','on']){const r=await run(mode,owner,undefined);assert.deepEqual([r.got,r.threw,r.asked,r.read],[null,undefined,0,[]],`no lesson key under ${mode??'unset'}`);}
+ // Admitted: the lesson is parsed, and a malformed one is refused with the lesson copy.
+ for(const [mode,account] of [['staff',owner],['staff',octo],['on',someone]] as const){
+  assert.deepEqual((await run(mode,account,topic)).got,topic,`${mode}: admitted`);
+  for(const raw of malformed){const r=await run(mode,account,raw);assert.ok(r.threw instanceof HttpError&&r.threw.status===400&&(Object.values(LESSON_COPY) as string[]).includes(r.threw.message),`${mode}: ${JSON.stringify(raw).slice(0,40)} refused with lesson copy`);}
+ }
+ // The route reads the lesson through lessonFor only: it never parses a lesson, asks the switch or looks up the account
+ // for one itself, so an extra D1 query under off (which no answer shows) cannot creep back in.
+ const route=readFileSync('app/api/generate/route.ts','utf8');
+ assert.equal(route.match(/\blessonFor\(body\.lesson,setting,\(\)=>accountForWallet\(db,wallet\.id\)\)/g)?.length,1,'route.ts reads the lesson through lessonFor, once');
+ for(const name of ['parseLessonBody(','explainFor(','explainMode(','accountForWallet('])assert.equal(route.split(name).length-1,name==='accountForWallet('?1:0,`route.ts calls ${name} only inside lessonFor`);
+}
+ok();
+// ---- The evidence document: a drafted script loses citations, list marks, blank lines, the marker and a heading that
+// only repeats the topic, keeps at most 40 lines, and is unusable under 3 lines or 80 characters, carrying its usage.
+{
+ const topic:LessonInput={kind:'topic',text:'How a vaccine trains the immune system'},u:Usage={model:'claude-haiku-5-5',inputTokens:1,cachedTokens:0,outputTokens:1,costUsd:.0002,latencyMs:1,attempts:1,softenedEdges:0};
+ const raw='ARCHIE LESSON DRAFT v1\n# How a vaccine trains the immune system\n\n- [L1] A vaccine teaches the immune system to recognise a germ.\n2. The vaccine holds a harmless antigen [L2].\n3) Dendritic cells   pick up the antigen.\n  * The lymph node shows the antigen to T cells.  \n\u2022 Memory cells give 1.5 years of protection or more.\n(6) -5 degrees is not part of this lesson.\n';
+ assert.equal(lessonDocument(raw,topic,u),['A vaccine teaches the immune system to recognise a germ.','The vaccine holds a harmless antigen.','Dendritic cells pick up the antigen.','The lymph node shows the antigen to T cells.','Memory cells give 1.5 years of protection or more.','-5 degrees is not part of this lesson.'].join('\n'));
+ assert.equal(lessonDocument('How a vaccine trains the immune system\nThe heart pumps blood into the arteries.\nThe arteries carry blood to the body.\nThe veins bring the blood back.',{kind:'outline',text:'x'}).split('\n')[0],'How a vaccine trains the immune system','only a topic drops a heading that repeats it');
+ const fifty=Array.from({length:50},(_,i)=>`Line ${i+1} names one fact about the immune system.`).join('\n');assert.equal(lessonDocument(fifty,topic).split('\n').length,40,'at most 40 lines');
+ for(const [what,text] of [['2 lines','The immune system makes antibodies after a vaccine.\nMemory cells stay in the body for many years.'],['79 characters',['a'.repeat(25),'b'.repeat(25),'c'.repeat(27)].join('\n')],['only marks and citations','ARCHIE LESSON DRAFT v1\n- \n[L1]\n1.\n#\n'],['empty','']])
+  assert.throws(()=>lessonDocument(text,topic,u),(e:unknown)=>e instanceof UnusableInput&&e.message===LESSON_COPY.unusable&&e.usage===u,what);
+ assert.equal(lessonDocument(['a'.repeat(26),'b'.repeat(26),'c'.repeat(26)].join('\n'),topic),['a'.repeat(26),'b'.repeat(26),'c'.repeat(26)].join('\n'),'80 characters on 3 lines are enough');
+ // A pasted script is the visitor's text, line for line: only line endings, edge spaces and blank lines change, and the
+ // same text always gives the same document.
+ const pasted='- The heart pumps blood.\r\n\r\n  2. The arteries carry it.  \nThe veins bring it back.\n';
+ assert.equal(scriptDocument(pasted),'- The heart pumps blood.\n2. The arteries carry it.\nThe veins bring it back.');assert.equal(scriptDocument(pasted),scriptDocument(pasted.replace(/\r\n/g,'\n')));
+ assert.equal(scriptDocument(scriptDocument(pasted)),scriptDocument(pasted),'normalising twice changes nothing');
+}
 ok();
 
 // ---- canonicalJson (D5): sorted keys at every level, no whitespace, String(n), arrays in order.
@@ -287,4 +365,4 @@ assert.deepEqual(importers(/isometry-data\.json$/),['lib/art/bundled.ts'],'only 
 assert.deepEqual(importers(/(?:^|\/)art\/bundled(?:\.ts)?$|^\.\/bundled(?:\.ts)?$/),['lib/art/default.ts'],'only lib/art/default.ts imports bundled.ts');
 ok();
 
-console.log(`PASS: ${checks} explain contract checks (EXPLAIN off/staff/on with unknown values off and logged once, signed-in viewers only, staff = admins; canonical JSON and cs_ ids; shape pruning; registry-only shapes over ${ids.length} registry specs and over a temporary registry; the software family; the art source chain and its single entry point).`);
+console.log(`PASS: ${checks} explain contract checks (EXPLAIN off/staff/on with unknown values off and logged once, signed-in viewers only, staff = admins; canonical JSON and cs_ ids; shape pruning; registry-only shapes over ${ids.length} registry specs and over a temporary registry; the software family; the art source chain and its single entry point; lesson bodies, their copy, the gate decided before the body (no lookup when off) and the evidence document).`);

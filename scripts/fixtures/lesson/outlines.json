@@ -1,0 +1,132 @@
+[
+ {
+  "id": "outline-kidneys",
+  "kind": "outline",
+  "text": "The kidneys\nfilter waste out of the blood\ntiny filters called nephrons\nurine goes down to the bladder\nkeeping the body's water balance",
+  "domain": "health",
+  "prohibit": [
+   "service",
+   "external",
+   "filter",
+   "database"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-courts",
+  "kind": "outline",
+  "text": "How a court case works\npolice charge a suspect\nprosecution and defence\nthe jury hears evidence\nthe judge passes sentence",
+  "domain": "people",
+  "prohibit": [
+   "service",
+   "external",
+   "evaluate",
+   "tool"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-bread",
+  "kind": "outline",
+  "text": "Baking bread\nmix flour, water, yeast and salt\nknead the dough\nthe dough rises\nbake in a hot oven",
+  "domain": "business",
+  "prohibit": [
+   "mixer",
+   "furnace",
+   "service",
+   "external"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-rain",
+  "kind": "outline",
+  "text": "Where rain comes from\nsun warms the sea\nwater evaporates\nvapour cools into clouds\ndroplets fall as rain",
+  "domain": "earth",
+  "prohibit": [
+   "service",
+   "external",
+   "cache",
+   "stream"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-food-chain",
+  "kind": "outline",
+  "text": "A pond food chain\nalgae use sunlight\ntadpoles eat algae\nfish eat tadpoles\nherons eat fish",
+  "domain": "science",
+  "prohibit": [
+   "service",
+   "external",
+   "pipeline",
+   "fanout"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-blood-donation",
+  "kind": "outline",
+  "text": "Giving blood\nthe donor is checked by a nurse\nblood is collected into a bag\nthe blood is tested and stored\na hospital patient receives it",
+  "domain": "health",
+  "prohibit": [
+   "service",
+   "external",
+   "storage",
+   "database"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-tax",
+  "kind": "outline",
+  "text": "How income tax works\npeople earn wages\nthe employer takes tax from pay\nthe tax office collects it\nthe government spends it on services",
+  "domain": "finance",
+  "prohibit": [
+   "service",
+   "external",
+   "payroll",
+   "gateway"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-newsroom",
+  "kind": "outline",
+  "text": "A local newsroom\nreporters gather facts\neditors check the story\nthe story is published\nreaders send corrections",
+  "domain": "business",
+  "prohibit": [
+   "service",
+   "external",
+   "stream",
+   "queue"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-seed",
+  "kind": "outline",
+  "text": "How a seed grows\nthe seed takes in water\nthe root grows down\nthe shoot grows up\nleaves start making food",
+  "domain": "science",
+  "prohibit": [
+   "service",
+   "external",
+   "pipeline",
+   "printer_3d"
+  ],
+  "softwareAllowed": false
+ },
+ {
+  "id": "outline-ambulance",
+  "kind": "outline",
+  "text": "An emergency call\nsomeone calls for help\nthe call handler sends an ambulance\nparamedics treat the patient\nthe hospital takes over care",
+  "domain": "health",
+  "prohibit": [
+   "service",
+   "external",
+   "gateway",
+   "queue"
+  ],
+  "softwareAllowed": false
+ }
+]

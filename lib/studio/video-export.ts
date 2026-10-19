@@ -3,6 +3,7 @@ import type {Project} from './project';
 import type {ComponentPalette} from '../architecture/render';
 import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
+import {surfaceCopy} from './copy';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
 import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
@@ -18,6 +19,10 @@ export type VideoExportOptions={
  onProgress?:(progress:number)=>void;signal?:AbortSignal;
  /** Inspection hook (benchmarks, tests): sees each composed frame before it is encoded. */
  onFrame?:(index:number,ctx:CanvasRenderingContext2D,frames:number)=>void|Promise<void>;
+ /** Exit 4's video proof (docs/strategy/p2-explain-foundation-plan.md, D11): the FNV-1a hash of every composed frame's
+  *  pixels, in order, before the frame is encoded (WebCodecs MP4 and GIF; the real-time MediaRecorder path has no
+  *  frame order to report). Encoder output may differ between runs; these hashes may not. Unset, no pixel is read back. */
+ frameProbe?:(index:number,fnv:number)=>void;
  /** Skip WebCodecs and record in real time (what browsers without VideoEncoder get). */
  realtime?:boolean;
  /** MP4 only: a soundtrack voiced from the story's own moments (default on). GIFs are always silent. */
@@ -44,13 +49,19 @@ function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lin
 /** Renders frame i of a project deterministically: the player clock is set to i/fps, never read from wall time. */
 async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fps:number){
  const dark=o.dark??input.dark,p:Project={...input,dark,componentPalette:theme(input.componentPalette,dark),nodePalettes:Object.fromEntries(Object.entries(input.nodePalettes).map(([k,v])=>[k,theme(v,dark)]))};
- const a=p.architecture,colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
+ const a=p.architecture,words=surfaceCopy(a.subject),colors=diagramPalette(dark,p.componentPalette),D=L.diagram,link=(o.link||location.origin).replace(/\/$/,''),host=document.createElement('div');
  // Offscreen but laid out: the player frames its camera from the host's box and reads edge geometry from the live SVG.
  host.style.cssText=`position:fixed;left:-${D.w+4000}px;top:0;width:${D.w}px;height:${D.h}px;overflow:hidden;visibility:hidden;pointer-events:none;contain:strict`;
  host.setAttribute('aria-hidden','true');host.innerHTML=renderSvg(a,{dark,componentPalette:p.componentPalette,nodePalettes:p.nodePalettes,positions:p.positions,flowId:p.flowId,speed:1,animated:false,interactive:true});
  document.body.appendChild(host);
  const svg=host.querySelector('svg')!;svg.setAttribute('width',String(D.w));svg.setAttribute('height',String(D.h));svg.style.maxWidth='none';svg.style.width=D.w+'px';svg.style.height=D.h+'px';
  svg.querySelector('style')?.append(SNAPSHOT_CSS);
+ // Lay text out at its own font size and let the camera scale the glyphs. Otherwise Blink lays SVG text out at the
+ // on-screen size (font-size × the camera's zoom: a new fractional px value nearly every frame), and Chromium draws
+ // text at such a size the way it drew a nearby size earlier (in this export, a previous one or the live player's
+ // layout here) for as long as that state is alive. A frame's labels (and the caption widths the player measures
+ // here) then depended on what the page had drawn before: the first export differed from later ones.
+ svg.setAttribute('text-rendering','geometricPrecision');
  // Captions and connection names are drawn by the player inside the diagram, sized for the frame.
  // Sound cues arrive in player seconds; they are placed on the video clock once the timeline is known.
  let storyStart=0,speedK=1;const cues:CueEvent[]=[];
@@ -109,7 +120,7 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   if(kind==='title'||o.badge===false){
    const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2);
    const label=Math.round(T.hero*.24),block=label*2.2+hero.length*T.hero*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(H-block)/2+label;
-   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText('ARCHITECTURE, ANIMATED',W/2,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
+   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText(words.videoKicker,W/2,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
    ctx.font=`700 ${T.hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*1.1;});
    ctx.font=`400 ${Math.round(T.hero*.36)}px ${FONT}`;ctx.fillStyle=BRAND.muted;y+=T.hero*.2;summary.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*.36*1.45;});
    if(o.badge!==false)brand(ctx,W/2,H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
@@ -118,7 +129,7 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
    if(logo){ctx.drawImage(logo,W/2-ls*logo.width/logo.height/2,y,ls*logo.width/logo.height,ls);}y+=ls+hero*1.1;
    ctx.font=`700 ${hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;ctx.fillText('Archie & Anie',W/2,y);y+=hero*.95;
    ctx.font=`500 ${Math.round(hero*.42)}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.fillText(link.replace(/^https?:\/\//,''),W/2,y);y+=hero*.8;
-   ctx.font=`400 ${Math.round(hero*.32)}px ${FONT}`;ctx.fillStyle=BRAND.muted;ctx.fillText('Animate your own architecture',W/2,y);
+   ctx.font=`400 ${Math.round(hero*.32)}px ${FONT}`;ctx.fillStyle=BRAND.muted;ctx.fillText(words.videoEndLine,W/2,y);
   }
  }
  let painted='';
@@ -185,6 +196,8 @@ export async function mp4Support(preset:VideoPreset='16:9'){
  const audio=codec?await audioCodec(48000,codec.mux!=='avc'):null;
  return {video:codec?.mux??null,audio:audio?.codec??null};
 }
+/** FNV-1a (32 bit) over a frame's RGBA bytes. */
+function fnv1a(px:Uint8ClampedArray){let h=0x811c9dc5;for(let i=0;i<px.length;i++){h^=px[i];h=Math.imul(h,0x01000193);}return h>>>0;}
 export async function exportVideo(project:Project,o:VideoExportOptions):Promise<VideoExportResult>{
  const started=performance.now(),d=videoDefaults[o.format],signal=o.signal;let fps=Math.max(1,Math.min(60,Math.round(o.fps||d.fps))),L=videoLayout(o.preset,o.height||d.short);
  if(signal?.aborted)throw aborted();
@@ -196,6 +209,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
  const canvas=document.createElement('canvas');canvas.width=L.width;canvas.height=L.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:o.format==='gif',alpha:false})!;
  const progress=(n:number)=>o.onProgress?.(Math.max(0,Math.min(1,n)));
+ const probe=(i:number)=>{if(o.frameProbe)o.frameProbe(i,fnv1a(ctx.getImageData(0,0,L.width,L.height).data));};
  const done=(blob:Blob,mime:string,codec:string,realtime:boolean,ext:string):VideoExportResult=>({blob,mime,filename:videoName(project.architecture.title,o.preset,o.format,ext),frames:r.frames,ms:Math.round(performance.now()-started),duration:r.frames/fps,width:L.width,height:L.height,fps,codec,realtime,stats:{snapshots:r.stats.snapshots}});
  try{
   if(o.format==='gif'){
@@ -208,7 +222,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
    const flush=(end:number)=>{if(!pending)return;gif.writeFrame(pending.index,L.width,L.height,{palette:pending.start===0?palette:undefined,delay:gifDelay(pending.start,fps,end-pending.start)});};
    for(let i=0;i<r.frames;i++){
     if(signal?.aborted)throw aborted();
-    const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);
+    const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);probe(i);
     // Held frames (cards, dwell) merge into one longer GIF frame: same pixels, fewer bytes.
     if(pending&&!changed)continue;
     const index=applyPalette(ctx.getImageData(0,0,L.width,L.height).data,palette);
@@ -235,7 +249,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   try{
    for(let i=0;i<r.frames;i++){
     if(signal?.aborted)throw aborted();if(failure)throw failure;
-    let t=performance.now();const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);
+    let t=performance.now();const changed=await r.draw(ctx,i,i?1/fps:0);await o.onFrame?.(i,ctx,r.frames);probe(i);
     const timing={timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)};
     // Unchanged frames re-wrap the previous VideoFrame: no canvas readback, which costs more than drawing in software raster.
     if(changed||!held){held?.close();held=new VideoFrame(canvas,timing);}

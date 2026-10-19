@@ -1,6 +1,6 @@
 import {compileIr} from '../ir/compile.ts';
 import {EDGE_KIND_OF,RELATIONS,ROLES,emptyIr,type IrConcept,type IrDocument,type IrGroup,type IrRelation} from '../ir/model.ts';
-import {resolveIcon,DOMAINS,type IconStatus,type IconCandidate} from '../ir/resolve-icon.ts';
+import {resolveIcon,DOMAINS,type ConceptInput,type IconResolution,type IconStatus,type IconCandidate} from '../ir/resolve-icon.ts';
 import {parseIr} from '../ir/text.ts';
 import {BudgetExceeded,estimateTokens,type Rate,type SpendBudget} from './budget.ts';
 import type {IconId} from './icon-catalog.ts';
@@ -43,11 +43,18 @@ Rules:
 - Labels under 30 characters. English output, keep proper names as written. Do not describe icons, layout or colours.
 - If the document has too little to diagram, write only a title and a note saying why.`;
 
+/** The resolver profile (section 3.7): 1, the default, is today's resolver; 2 is the explain profile, which only lessons
+ *  ask for here (D2). WS-A's lib/ir/resolve-icon.ts exports this same union as ResolverProfile. */
+export type ResolverProfile=1|2;
+// resolveIcon takes its profile as a second argument (section 3.7). Until WS-A's resolver lands it reads only the
+// first, so profile 2 draws exactly what profile 1 does; the typed call keeps that argument in place meanwhile.
+const resolve=resolveIcon as (c:ConceptInput,opts?:{profile?:ResolverProfile})=>IconResolution;
 export type BuildEvent={type:'title';title:string}|{type:'concept';id:string;label:string;kind:string;icon:IconId;status:IconStatus}|{type:'relation';id:string;from:string;to:string;kind:string;label:string};
-export type IconReport={id:string;label:string;icon:IconId;status:IconStatus;candidates:IconCandidate[]};
+/** `domain` is the resolver's domain, reported only under profile 2, so a document's reports are unchanged (D2). */
+export type IconReport={id:string;label:string;icon:IconId;status:IconStatus;candidates:IconCandidate[];domain?:string|null};
 export type CompactResult={architecture:Architecture;usage:Usage;ir:IrDocument;icons:IconReport[];warnings:string[];irText:string};
 
-type Accepted={ir:IrDocument;warnings:string[];icons:IconReport[];emitted:Set<string>;softened:number};
+type Accepted={ir:IrDocument;warnings:string[];icons:IconReport[];emitted:Set<string>;softened:number;profile:ResolverProfile};
 /** One IR line at a time, grounded before it is accepted: a concept whose evidence line does not
  *  exist is dropped, a relation whose evidence does not exist becomes an interpretation. */
 function acceptLine(raw:string,state:Accepted,source:string[],emit?:(e:BuildEvent)=>void){
@@ -66,9 +73,9 @@ function acceptLine(raw:string,state:Accepted,source:string[],emit?:(e:BuildEven
   if(ir.concepts.some(x=>x.id===c.id)){state.warnings.push(`Duplicate component ${c.id} ignored.`);continue;}
   const evidence=ground(c.evidence);
   if(!evidence){state.warnings.push(`${c.label} cited no real source line and was left out.`);continue;}
-  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind});
+  const r=resolve({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind},{profile:state.profile});
   const concept:IrConcept={...c,evidence,icon:r.icon,kind:c.kind??r.kind};
-  ir.concepts.push(concept);state.icons.push({id:c.id,label:c.label,icon:r.icon,status:r.status,candidates:r.candidates});
+  ir.concepts.push(concept);state.icons.push({id:c.id,label:c.label,icon:r.icon,status:r.status,candidates:r.candidates,...state.profile===2?{domain:r.domain}:{}});
   emit?.({type:'concept',id:c.id,label:c.label,kind:concept.kind!,icon:r.icon,status:r.status});
  }
  for(const rel of part.relations){
@@ -112,7 +119,8 @@ export const lunaCompact=(key:string):CompactModel=>({name:`${LUNA_MODEL}-compac
   final.tokens=lunaTokens(f.usage);final.costUsd=lunaCost(f.usage);final.truncated=f.status==='incomplete'&&f.incomplete==='max_output_tokens';
  }});
 
-export async function generateCompact(document:string,keys:{openai:string},signal?:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void,model?:CompactModel,rescue?:CompactRescue):Promise<CompactResult>{
+/** `opts.iconProfile` picks the resolver profile every concept is resolved with; unset is profile 1, today's. */
+export async function generateCompact(document:string,keys:{openai:string},signal?:AbortSignal,budget?:SpendBudget,emit?:(e:BuildEvent)=>void,model?:CompactModel,rescue?:CompactRescue,opts:{iconProfile?:ResolverProfile}={}):Promise<CompactResult>{
  if(document.trim().length<80)throw new Error('Add at least 80 characters describing your components and how they connect.');
  if(document.length>MAX_CHARS)throw new Error('This document is too long. Use an architecture overview under 80,000 characters.');
  if(!model&&!keys.openai)throw new Error('Architecture generation is not configured. Please contact the site owner.');
@@ -135,7 +143,7 @@ export async function generateCompact(document:string,keys:{openai:string},signa
    if(m!==model)throw Object.assign(new ProviderUnavailable(`${m.name} does not fit this generation’s or this month’s budget.`,'rescue_declined'),{usage,raw:lastText});
    throw Object.assign(e,{usage,raw:lastText});}throw e;}
   const final:CompactFinal={};
-  const state:Accepted={ir:emptyIr(),warnings:[],icons:[],emitted:new Set(),softened:0};const lines:string[]=[];
+  const state:Accepted={ir:emptyIr(),warnings:[],icons:[],emitted:new Set(),softened:0,profile:opts.iconProfile??1};const lines:string[]=[];
   // Only the first attempt streams to the studio: a repair redraws from the final result instead.
   let failed:unknown;
   try{for await(const line of m.send(ask,maxTokens,signal,final)){lines.push(line);acceptLine(line,state,source,attempt===0?emit:undefined);}}catch(e){failed=e;}

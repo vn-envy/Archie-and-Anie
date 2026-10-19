@@ -134,6 +134,56 @@ same name, delete it there first: a Worker cannot have a secret and a variable w
 A value that is on is anything but empty, `0`, `false`, `off` or `no`. `<worker>` is `archie-anie` (production) or
 `archie-anie-staging`.
 
+## The EXPLAIN switch: a config variable, changed by a config PR
+
+`EXPLAIN` turns on the Phase 2 explain features for the viewers it admits:
+
+- the studio's Lesson tab, and the lesson input on `POST /api/generate` (one credit; a topic or outline is drafted into
+  a script first, which the studio shows badged "AI-drafted script");
+- the icon status chips in the inspector ("Exact match", "Needs review", "Generic stand-in", "Kit shape"), with a
+  shortlist of up to four icons (the current one, when it is among them, is ticked and its button reads "Keep");
+- the "Kit shapes" group in the component picker;
+- publishing a version-2 project (one that uses a kit shape or a general subject) at `POST /api/shares`.
+
+Unlike the runtime switches above, it is desired state that ships with a release: it lives under `vars` in
+`config/<env>.json`, which `scripts/deploy.mjs` writes on every deploy.
+
+| Value | Who gets the features |
+|---|---|
+| unset, or `off` | nobody: everything behaves and renders exactly as before Phase 2 |
+| `staff` | signed-in admins only: the account's email is in `ADMIN_EMAILS`, or its GitHub id is in `ADMIN_GITHUB_IDS` |
+| `on` | every signed-in account |
+
+- The value is trimmed and lower-cased first. Anything else, `beta`, `yes` and an empty value included, reads as off,
+  and the first unknown value an isolate meets is logged once as `{"event":"explain_unknown_value","value":"…"}`.
+- No value admits a visitor who is not signed in. The server decides for each viewer; the browser sees only
+  `"explain": true` in `/api/me` for a viewer it admits, and no `explain` key at all otherwise.
+- With the switch off (or for a viewer it does not admit), the `lesson` key of a request body is ignored unread, so
+  the body is answered exactly as today: one with no document gets the usual 400 ("Add at least 80 characters
+  describing your components and how they connect."), however malformed its `lesson`, with no credit reserved and no
+  model called, and with the switch off no account is looked up for it. One that also carries a document draws that
+  document, as it does today. Publishing a version-2 project gets the same 400 as any invalid project ("This
+  diagram is not a valid studio project."), with nothing stored; with the switch off it is refused before the project
+  is parsed and without looking up the account.
+- Reading never depends on the switch. Anyone can open a version-2 `.archie.json` (the Project menu, or "Open a file"
+  in the source panel), see it drawn with its kit shapes and export it (editing follows the plan, as for any
+  project), and a version-2 share keeps serving `/s/<id>`, `/e/<id>`, its README image and `project.json` after the
+  switch goes back to off. So turning EXPLAIN off hides the features and stops new version-2 shares; it never breaks
+  what was already published.
+- To see what a viewer gets, sign in as them and open `/api/me`: `"explain": true` is there only for an admitted
+  viewer. Document and picture draws are the same for every viewer whatever the value (the switch matrix compares the
+  model requests and answers under `on` and `off` byte for byte).
+- A studio tab left in Lesson mode keeps its lesson. A viewer the switch does not admit sees its Paste panel instead,
+  but a draw resumed after signing in (or after the wallet) sends the lesson it was asked for, never the tab's hidden
+  Paste text, so it is drawn for an admitted viewer and refused for free for anyone else.
+- Staging sets `staff` (`config/staging.json`). It admits nobody there until `ADMIN_EMAILS` is set on the
+  `archie-anie-staging` Worker. Production's config does not set it, so production stays off through Phase 2.
+- **Change production through a config PR, never the dashboard or a secret.** Edit `vars.EXPLAIN` in
+  `config/production.json` and ship it on the release train. A value added in the Cloudflare dashboard is wiped by
+  the next deploy (deploy.mjs writes `vars` with `keep_vars` unset), and a Worker secret named `EXPLAIN` stops every
+  deploy (deploy-guard.mjs `secretGuard`: a Worker secret has the name of a plain variable). Any production value
+  other than `off` also waits for the icon licence (LIC-5) to be written down.
+
 ## Generation safety settings and alerts
 
 - **Kill switches** (Worker secrets, above): `GENERATIONS_PAUSED=true` (or any value that is on, as for
@@ -393,11 +443,45 @@ blocks opening sales until it is fixed.
 
 ## Notes
 
-- The Worker bundle is 1,755 KiB gzipped (`node scripts/deploy.mjs production --dry-run`, 16 October), under the
-  free plan's 3,072 KiB (3 MB) limit. Most of it is the icon art (`lib/architecture/isometry-data.json`), bundled
-  twice, once for server rendering and once for share pages and route handlers. It is keyed by icon, then state,
-  so each icon's six variants compress together: about 0.47 MB gzipped per copy, against 1.15 MB keyed by state
-  (3,073 KiB in all, over the limit). Keep that order if the file is rebuilt (`scripts/build-isometry-library.mjs`).
+- **Worker bundle and startup.** The route handlers (the Worker's RSC build) carry no icon art since P2:
+  `build/art-env-plugin.ts` resolves `lib/art/default.ts` to an empty module there. One copy of the art stays, for
+  server rendering of the studio page (SSR; P3 moves it). The Worker modules are 16.98 MB raw and about 1,290 KiB
+  gzipped (31.02 MB and 1,781 KiB before), against Cloudflare's 64 MiB uncompressed limit on both plans; there is no
+  longer a compressed-size limit. The art (`lib/architecture/isometry-data.json`) is keyed by icon, then state, so
+  each icon's six variants compress together (about 0.49 MB gzipped per copy, against 1.15 MB keyed by state); keep
+  that order if the file is rebuilt (`scripts/build-isometry-library.mjs`).
+  `npm run build && npm run check:startup` gates exit criterion 8 against `scripts/fixtures/startup-baseline.json`:
+  startup CPU under 400 ms (about 25 ms locally), no more art than the baseline and none in the RSC output, no art
+  in the share, events, oEmbed, shares, admin-shares, generate or me route chunks, the code budgets, and the
+  per-id art files. On every deploy `scripts/deploy.mjs` reads Cloudflare's "Worker Startup Time" (16 ms on 16
+  October): 400 ms or more fails a staging deploy (after its secrets are set) and warns on production. Cloudflare
+  reports that number only for an uploaded version, so a staging version that fails the gate is already serving when
+  the job fails: roll it back (above) or roll forward with a fix.
+- **Art serving.** Share pages, embeds and README images are drawn on the Worker with per-id art from static
+  assets. `scripts/build-art.mjs`, which every `npm run dev` and `npm run build` runs first, writes
+  `public/art/<ART_VERSION>/<id>.json`: 385 files, one per icon with its six states. `ART_VERSION`
+  (`lib/art/version.ts`, committed, checked by `check-art` in check:engine) is the first 12 hex digits of the art
+  file's sha256, so a Worker only ever reads the art it was built with. A draw fetches one file per icon it shows
+  (at most 30 for a share) through the ASSETS binding and keeps them for the life of the isolate; a missing icon is
+  fetched again at most twice (`art_missing_retry` in the logs), then the request fails with a 503. A deploy of a
+  stale `dist/` (`--no-build`) is caught by gate (h) of check:startup. Static assets are about 7,500 files (limit
+  20,000 on Free, 100,000 on Paid; P2 budget 8,000).
+  - A publish that cannot read its art answers 503 after it was counted: against the account's 30 a day when signed
+    in; when anonymous, its Turnstile token is spent and it counts against the network's 20 a day and the pool across
+    everyone. Nothing is stored, but that publish uses one unit of the day's quota, which resets with the day.
+    Repeated `art_fetch_failed` lines in the logs mean ASSETS is failing; check the static assets of the deployed
+    version.
+  - Shares published since P2 differ from shares published before it only inside the player script inlined in
+    `page.html` and `embed.html`: the minifier names its variables differently now that the Worker's chunks changed,
+    and it behaves the same. README images and `project.json` are byte-identical, and stored shares are not redrawn
+    (`RENDER_VERSION` stays 1).
+- **Rolling back past P2: version-2 projects.** A version-2 project (kit shapes, a general subject) is published only
+  by viewers the EXPLAIN switch lets in (admins under `staff`), and production keeps EXPLAIN unset. If a Worker from
+  before P2 is deployed again: a version-2 file no longer opens in its studio; a version-2 share's
+  `/s/<id>/project.json`, its README image on a first (lazy) view and any redraw (for example after an origin change)
+  answer 503, because that Worker cannot parse version 2; its stored `page.html` and `embed.html` still serve from
+  R2. Version-1 projects and shares are unaffected. Keep such a rollback short and roll forward; do not delete the
+  version-2 shares.
 - The old OpenAI Sites deployment (`.openai/hosting.json`) is no longer production.
 - Bursts of deploys can hit Cloudflare's API rate limit (error 971/429): each deploy checks about 7,000
   static assets. Wait a few minutes and rerun; deploys and secret uploads are idempotent.

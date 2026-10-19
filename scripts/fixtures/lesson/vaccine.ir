@@ -1,0 +1,20 @@
+title How a vaccine trains the immune system
+summary A vaccine shows the immune system a harmless antigen, so memory cells can stop the real germ quickly.
+concept vaccine "Vaccine" role=object kind=external domain=health ev=L2 desc="Carries a harmless antigen from the germ."
+concept dendritic "Dendritic cells" role=actor kind=pipeline domain=health ev=L4 desc="Pick up the antigen at the injection site."
+rel vaccine -> dendritic transfer "antigen picked up" ev=L4
+concept lymph "Lymph node" role=resource kind=pipeline domain=health ev=L5 desc="Where the antigen is shown to helper T cells."
+rel dendritic -> lymph transfer "carry the antigen" ev=L5
+concept helper "Helper T cells" role=actor kind=pipeline domain=health ev=L6 desc="Are shown the antigen in the lymph node."
+rel lymph -> helper sequence "antigen shown" ev=L6
+concept bcells "B cells" role=actor kind=pipeline domain=health ev=L7 desc="Match the antigen and are activated."
+rel helper -> bcells sequence "activate" ev=L7
+concept antibodies "Antibodies" role=object kind=external domain=health ev=L8 desc="Stick to the antigen."
+rel bcells -> antibodies sequence "make" ev=L8
+concept memory "Memory cells" role=state kind=pipeline domain=health ev=L10 desc="Stay in the body for years."
+rel bcells -> memory sequence "become" ev=L10
+concept germ "Real germ" role=actor kind=external domain=health ev=L11 desc="Enters the body later."
+rel memory -> germ evaluate "recognise its antigen" ev=L11
+rel memory -> antibodies sequence "make many antibodies" ev=L12
+concept immunity "Immunity" role=outcome kind=pipeline domain=health ev=L14 desc="The fast, prepared response that protects the person."
+rel antibodies -> immunity supports "block the germ" ev=L13
