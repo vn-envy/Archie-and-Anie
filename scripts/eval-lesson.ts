@@ -1,4 +1,4 @@
-import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
 import {anthropicMock,lessonScenes} from './anthropic-mock.ts';
 import {generateLessonWithFallback} from '../lib/architecture/provider.ts';
@@ -9,17 +9,19 @@ import {LUNA_ENDPOINT} from '../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT} from '../lib/architecture/verify.ts';
 import {nodeIcon,type IconId} from '../lib/architecture/icon-catalog.ts';
 import {isSoftwareIcon} from '../lib/architecture/software.ts';
+import {finishExplain,type IconReport} from '../lib/ir/explain.ts';
 import type {Architecture,Usage} from '../lib/architecture/model.ts';
 
 /** The live lesson eval (docs/strategy/p2-explain-foundation-plan.md, WS-F; the §5.3 Lesson gate and the live half of
  *  exit 7). It runs the route's own functions (draftWithFallback, then generateLessonWithFallback at resolver profile 2,
- *  under the Espresso cap per lesson) over the 40 items in scripts/fixtures/lesson and the vaccine topic, on two arms:
+ *  then the explain pass finishExplain, under the Espresso cap per lesson) over the 40 items in scripts/fixtures/lesson and the vaccine topic, on two arms:
  *  `haiku` (Claude Haiku 5.5 leading, GPT-6 Luna its fallback when OPENAI_API_KEY is set) and `luna` (GPT-6 Luna alone,
  *  as production runs with MODEL_PROVIDER=luna). Before any lesson it asks count_tokens (free) how long LESSON_SYSTEM is
  *  and stops under 512, the length Claude Haiku 5.5 caches from.
  *  Metrics per arm: the grounded share (every component cites a verbatim line of its script; must be 100%), prohibited
- *  picks (0), software-family icons on items that allow none (0), the mean cost per lesson (at most $0.003 on haiku),
- *  the cache read share and p50/p95 latency. It writes docs/evaluations/lesson-2026-11/{README.md,results.json}.
+ *  picks (0), software-family icons on items that allow none (0), the vaccine lesson drawn honestly (subject 'general'),
+ *  the mean cost per lesson (at most $0.003 on haiku), the cache read share and p50/p95 latency; the share of the other
+ *  items that allow no software and are drawn honestly is reported, not gated. It writes docs/evaluations/lesson-2026-11/{README.md,results.json}.
  *  Live calls only, and only after the owner has approved the spend: it never runs in CI. It refuses to start without
  *  --live, stops before a lesson that could take the total past --cap (default and hard maximum $1), and reads keys
  *  from the environment only (ANTHROPIC_API_KEY or STAGING_ANTHROPIC_API_KEY; OPENAI_API_KEY), never writing them.
@@ -71,10 +73,11 @@ if(arms.includes('haiku')){
  if(promptTokens<512){console.error(`LESSON_SYSTEM counts ${promptTokens} tokens, under the 512 Claude Haiku 5.5 caches from. Lengthen it before the eval.`);process.exit(1);}
 }
 
-type Row={arm:string;id:string;kind:LessonKind;ok:boolean;error?:string;grounded?:boolean;prohibited?:string[];software?:string[];costUsd:number;latencyMs:number;inputTokens:number;cachedTokens:number;drafted:boolean;provider?:string;fallbackUsed?:boolean;nodes?:number};
+type Row={arm:string;id:string;kind:LessonKind;ok:boolean;error?:string;grounded?:boolean;prohibited?:string[];software?:string[];subject?:string|null;softwareAllowed:boolean;costUsd:number;latencyMs:number;inputTokens:number;cachedTokens:number;drafted:boolean;provider?:string;fallbackUsed?:boolean;nodes?:number};
 const rows:Row[]=[];let spent=0;
 const tokens=(u?:Usage)=>({input:u?.inputTokens??0,cached:u?.cachedTokens??0});
-/** One lesson exactly as POST /api/generate draws it, under the Espresso cap. */
+/** One lesson exactly as POST /api/generate draws it, under the Espresso cap: the draft, the extraction, then the
+ *  explain pass that writes node.rep and the subject. */
 async function lesson(arm:'haiku'|'luna',item:Item):Promise<Row>{
  const i:LessonInput={kind:item.kind,text:item.text},claude=arm==='haiku'?haiku:null,budget=new SpendBudget(DEFAULT_BUDGET.usd),keys={openai:openai||'eval-no-luna',typesafe:''},started=Date.now();
  const signal=AbortSignal.timeout(240000);let draft:Awaited<ReturnType<typeof draftWithFallback>>|null=null;
@@ -84,47 +87,48 @@ async function lesson(arm:'haiku'|'luna',item:Item):Promise<Row>{
   draft=i.kind==='script'?null:await draftWithFallback(i,keys,signal,budget,claude);
   const document=draft?draft.document:scriptDocument(i.text),lines=new Set(document.split('\n'));
   const result=await generateLessonWithFallback(document,keys,signal,budget,{claude,windowMs:150000});
-  const a:Architecture=result.architecture,d=tokens(draft?.usage),x=tokens(result.usage);
+  const a:Architecture=finishExplain(result.architecture,(result as {icons?:IconReport[]}).icons??[]),d=tokens(draft?.usage),x=tokens(result.usage);
   return {arm,id:item.id,kind:item.kind,ok:true,grounded:a.nodes.every(n=>lines.has(n.evidence)),prohibited:a.nodes.map(n=>nodeIcon(n)).filter(icon=>item.prohibit.includes(icon)),
-   software:item.softwareAllowed?[]:a.nodes.map(n=>nodeIcon(n)).filter(isSoftwareIcon),costUsd:result.usage.costUsd+(draft?.usage.costUsd??0),latencyMs:Date.now()-started,
+   software:item.softwareAllowed?[]:a.nodes.map(n=>nodeIcon(n)).filter(isSoftwareIcon),subject:a.subject??null,softwareAllowed:item.softwareAllowed,costUsd:result.usage.costUsd+(draft?.usage.costUsd??0),latencyMs:Date.now()-started,
    inputTokens:d.input+x.input,cachedTokens:d.cached+x.cached,drafted:!!draft,provider:String(result.provider),fallbackUsed:!!result.fallbackUsed,nodes:a.nodes.length};
  }catch(e){const usage=(e as {usage?:Usage}).usage,primary=(e as {primaryUsage?:Usage}).primaryUsage;
-  return {arm,id:item.id,kind:item.kind,ok:false,error:`${(e as Error)?.name}: ${(e as Error)?.message}`.slice(0,200),costUsd:budget.spentUsd||(usage?.costUsd??0)+(primary?.costUsd??0)+(draft?.usage.costUsd??0),latencyMs:Date.now()-started,inputTokens:0,cachedTokens:0,drafted:!!draft};}
+  return {arm,id:item.id,kind:item.kind,ok:false,softwareAllowed:item.softwareAllowed,error:`${(e as Error)?.name}: ${(e as Error)?.message}`.slice(0,200),costUsd:budget.spentUsd||(usage?.costUsd??0)+(primary?.costUsd??0)+(draft?.usage.costUsd??0),latencyMs:Date.now()-started,inputTokens:0,cachedTokens:0,drafted:!!draft};}
 }
 try{
  run:for(const arm of arms)for(const item of items){
   // A lesson's worst case is its whole budget: never start one that could pass the cap.
   if(spent+DEFAULT_BUDGET.usd>cap){console.log(`Stopped before ${arm} ${item.id}: $${spent.toFixed(4)} spent, and one more lesson could pass the $${cap} cap.`);break run;}
   const row=await lesson(arm,item);rows.push(row);spent+=row.costUsd;
-  console.log(`${arm.padEnd(5)} ${item.id.padEnd(24)} ${row.ok?`${row.nodes} nodes, ${row.grounded?'grounded':'NOT GROUNDED'}, prohibited ${row.prohibited!.length}, software ${row.software!.length}`:`failed (${row.error})`}, $${row.costUsd.toFixed(5)}, ${row.latencyMs} ms`);
+  console.log(`${arm.padEnd(5)} ${item.id.padEnd(24)} ${row.ok?`${row.nodes} nodes, ${row.grounded?'grounded':'NOT GROUNDED'}, prohibited ${row.prohibited!.length}, software ${row.software!.length}, subject ${row.subject??'none'}`:`failed (${row.error})`}, $${row.costUsd.toFixed(5)}, ${row.latencyMs} ms`);
  }
 }finally{globalThis.fetch=real;mocked?.close();}
 
 const pct=(v:number[],p:number)=>{const s=[...v].sort((a,b)=>a-b);return s.length?s[Math.min(s.length-1,Math.ceil(p/100*s.length)-1)]:0;};
-const metrics=Object.fromEntries(arms.map(arm=>{const r=rows.filter(x=>x.arm===arm),ok=r.filter(x=>x.ok),input=ok.reduce((n,x)=>n+x.inputTokens,0);
+const metrics=Object.fromEntries(arms.map(arm=>{const r=rows.filter(x=>x.arm===arm),ok=r.filter(x=>x.ok),input=ok.reduce((n,x)=>n+x.inputTokens,0),plain=ok.filter(x=>!x.softwareAllowed&&x.id!==vaccine.id);
  return [arm,{lessons:r.length,drawn:ok.length,failed:r.length-ok.length,groundedShare:ok.length?ok.filter(x=>x.grounded).length/ok.length:0,prohibited:ok.reduce((n,x)=>n+x.prohibited!.length,0),
-  softwareOnNonSoftware:ok.reduce((n,x)=>n+x.software!.length,0),meanCostUsd:r.length?r.reduce((n,x)=>n+x.costUsd,0)/r.length:0,cacheReadShare:input?ok.reduce((n,x)=>n+x.cachedTokens,0)/input:0,
+  softwareOnNonSoftware:ok.reduce((n,x)=>n+x.software!.length,0),generalShareOnNonSoftware:plain.length?plain.filter(x=>x.subject==='general').length/plain.length:null,meanCostUsd:r.length?r.reduce((n,x)=>n+x.costUsd,0)/r.length:0,cacheReadShare:input?ok.reduce((n,x)=>n+x.cachedTokens,0)/input:0,
   p50Ms:pct(r.map(x=>x.latencyMs),50),p95Ms:pct(r.map(x=>x.latencyMs),95),fallbacks:ok.filter(x=>x.fallbackUsed).length,vaccine:r.find(x=>x.id===vaccine.id)??null}];}));
-const gate=(m:(typeof metrics)[string],arm:string)=>m.drawn===m.lessons&&m.groundedShare===1&&m.prohibited===0&&m.softwareOnNonSoftware===0&&(arm!=='haiku'||m.meanCostUsd<=0.003);
+/** Exit 7's vaccine lesson is drawn honestly: finishExplain marked it subject 'general'. */
+const honest=(m:(typeof metrics)[string])=>m.vaccine===null||m.vaccine.subject==='general';
+const gate=(m:(typeof metrics)[string],arm:string)=>m.drawn===m.lessons&&m.groundedShare===1&&m.prohibited===0&&m.softwareOnNonSoftware===0&&honest(m)&&(arm!=='haiku'||m.meanCostUsd<=0.003);
 mkdirSync(out,{recursive:true});
-// WS-A's lib/ir/explain.ts brings resolver profile 2 and finishExplain; until it is merged, profile 2 resolves as profile 1.
-const profile2=existsSync('lib/ir/explain.ts');
 const at=new Date().toISOString(),prices={haiku:CLAUDE_PRICING['claude-haiku-5-5'],verified:'see lib/architecture/claude.ts and lib/architecture/luna.ts'};
 writeFileSync(`${out}/results.json`,JSON.stringify({at,mode:mock?'mock (no model was called)':'live',promptTokens,cap,spentUsd:+spent.toFixed(6),items:items.length,metrics,prices,rows},null,1)+'\n');
-const table=arms.map(arm=>{const m=metrics[arm];return `| ${arm} | ${m.drawn}/${m.lessons} | ${(m.groundedShare*100).toFixed(1)}% | ${m.prohibited} | ${m.softwareOnNonSoftware} | $${m.meanCostUsd.toFixed(5)} | ${(m.cacheReadShare*100).toFixed(0)}% | ${m.p50Ms} / ${m.p95Ms} ms | ${gate(m,arm)?'pass':'FAIL'} |`;}).join('\n');
+const share=(v:number|null)=>v===null?'n/a':`${(v*100).toFixed(0)}%`;
+const table=arms.map(arm=>{const m=metrics[arm];return `| ${arm} | ${m.drawn}/${m.lessons} | ${(m.groundedShare*100).toFixed(1)}% | ${m.prohibited} | ${m.softwareOnNonSoftware} | ${m.vaccine?m.vaccine.subject??'none':'not run'} | ${share(m.generalShareOnNonSoftware)} | $${m.meanCostUsd.toFixed(5)} | ${(m.cacheReadShare*100).toFixed(0)}% | ${m.p50Ms} / ${m.p95Ms} ms | ${gate(m,arm)?'pass':'FAIL'} |`;}).join('\n');
 writeFileSync(`${out}/README.md`,`# Lesson eval (${at.slice(0,10)})${mock?' — MOCK RUN, no model was called':''}
 
-${mock?'This run used scripts/anthropic-mock.ts and a local GPT-6 Luna stand-in, so it checks the eval script only; it measures nothing about the models.\n\n':''}The route's own functions (\`draftWithFallback\`, then \`generateLessonWithFallback\` at resolver profile 2) over ${items.length} lessons: the vaccine topic of exit criterion 7 and the
+${mock?'This run used scripts/anthropic-mock.ts and a local GPT-6 Luna stand-in, so it checks the eval script only; it measures nothing about the models. Every lesson is answered with the vaccine lesson\'s draft and IR, so every item is drawn as the vaccine is.\n\n':''}The route's own functions (\`draftWithFallback\`, then \`generateLessonWithFallback\` at resolver profile 2, then the explain pass \`finishExplain\`) over ${items.length} lessons: the vaccine topic of exit criterion 7 and the
 40 items in \`scripts/fixtures/lesson\`. Each lesson ran under the Espresso cap ($${DEFAULT_BUDGET.usd}); the run's cap was $${cap} and it spent $${spent.toFixed(4)}.
-${mock?'An estimate of characters / 4 (the mock has no count_tokens)':'count_tokens'} put \`LESSON_SYSTEM\` at ${promptTokens??'n/a (no haiku arm)'} tokens (at least 512 to cache on Claude Haiku 5.5).${profile2?'':`
-Not yet measured here, waiting on WS-A's resolver profile 2: \`subject\` (finishExplain), and icons that honour the items' \`prohibit\` lists and software rules; until it lands, profile 2 resolves exactly as profile 1, so the prohibited and software columns are expected to fail.`}
+${mock?'An estimate of characters / 4 (the mock has no count_tokens)':'count_tokens'} put \`LESSON_SYSTEM\` at ${promptTokens??'n/a (no haiku arm)'} tokens (at least 512 to cache on Claude Haiku 5.5).
 
-| Arm | Drawn | Grounded | Prohibited | Software icons where none allowed | Mean cost per lesson | Cache read share | p50 / p95 | Gate |
-|---|---|---|---|---|---|---|---|---|
+| Arm | Drawn | Grounded | Prohibited | Software icons where none allowed | Vaccine subject | Other non-software items drawn general | Mean cost per lesson | Cache read share | p50 / p95 | Gate |
+|---|---|---|---|---|---|---|---|---|---|---|
 ${table}
 
 The gate (§5.3, exit 7): every lesson drawn, 100% grounded, 0 prohibited, 0 software-family icons on items that allow
-none, and on the haiku arm a mean cost of at most $0.003. Grounding is by construction here (the model drafts the lines it
+none, the vaccine lesson drawn with subject \`general\` (honest rendering, D3), and on the haiku arm a mean cost of at most
+$0.003. How many of the other items that allow no software are drawn general is reported, not gated. Grounding is by construction here (the model drafts the lines it
 cites); it says nothing about scientific accuracy, which is why the script is shown and badged "AI-drafted".
 Per-lesson rows are in \`results.json\`.
 `);

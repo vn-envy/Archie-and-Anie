@@ -17,6 +17,9 @@ import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {ShapeError} from '../lib/shapes/types.ts';
 import {kitArt} from '../lib/architecture/kit-art.ts';
+import {nodeIcon,type IconId} from '../lib/architecture/icon-catalog.ts';
+import {isSoftwareIcon} from '../lib/architecture/software.ts';
+import {repOf} from '../lib/ir/explain.ts';
 import {publishBody} from './lib/share-fixture.ts';
 import {sample} from '../lib/architecture/sample.ts';
 import {edgeRoutes} from '../lib/architecture/render.ts';
@@ -480,9 +483,20 @@ const ignoredAll=async(w:Worker,who:{cookie:string;wallet?:string})=>{const seen
  for(const body of [topicBody,{lesson:{kind:'script',text:L.draftText}},...MALFORMED]){if(who.wallet)await w.db.prepare('DELETE FROM limits WHERE key LIKE ?').bind(`generate:${who.wallet}:%`).run();const d=await ignored(w,who,body);seen.push([d.status,d.result]);}
  return seen;};
 const noKey=async(w:Worker,who?:{cookie:string})=>{const m=(await me(w,who)).body;assert.ok(!('explain' in m),`/api/me carries explain: ${JSON.stringify(m.explain)}`);return m;};
+/** The vaccine's prohibit list (scripts/fixtures/lesson/topics.json): with the 0 software-family icons, exit 7's icon half. */
+const VACCINE_PROHIBIT=(JSON.parse(readFileSync('scripts/fixtures/lesson/topics.json','utf8')) as {id:string;prohibit:IconId[]}[]).find(t=>t.id==='vaccine')!.prohibit;
+/** What the route's explain pass (finishExplain) leaves on the vaccine lesson the Worker answered: icons at profile 2, none
+ *  software and none prohibited, subject 'general', and each component's node.rep equal to its own icon report. */
+const honestLesson=(result:Record<string,unknown>)=>{
+ const a=result.architecture as {nodes:{id:string;kind:string;icon?:IconId;rep?:unknown}[];subject?:string},reports=(result.icons??[]) as {id:string;icon:IconId;status:'exact'|'needs-review'|'generic';candidates:{icon:IconId;score:number}[];domain?:string|null}[];
+ const icons=a.nodes.map(n=>nodeIcon(n as Parameters<typeof nodeIcon>[0]));
+ assert.deepEqual(icons.filter(isSoftwareIcon),[],'0 software-family icons');assert.deepEqual(icons.filter(i=>VACCINE_PROHIBIT.includes(i)),[],`none of ${VACCINE_PROHIBIT.join(', ')}`);
+ assert.equal(a.subject,'general','subject general (finishExplain in the route)');assert.equal(reports.length,a.nodes.length,'one icon report per component');
+ for(const n of a.nodes){const r=reports.find(x=>x.id===n.id);assert.ok(r&&typeof r.domain==='string',`${n.id}: a profile-2 report`);assert.deepEqual(n.rep,repOf(r),`${n.id}: node.rep is its report`);}
+ return `${a.nodes.length} components drawn with ${[...new Set(icons)].join(', ')}: 0 software-family, 0 prohibited, subject general, node.rep = each report`;};
 /** A topic lesson for a viewer the switch admits: 200 with the result, 2 Anthropic calls (the draft, then the streamed
- *  extraction) with their bodies, 1 credit, input 'lesson', the cost of both calls in the job, and every component citing
- *  a line of the drafted script. */
+ *  extraction) with their bodies, 1 credit, input 'lesson', the cost of both calls in the job, every component citing
+ *  a line of the drafted script, and the explain pass's icons, subject and node.rep (honestLesson). */
 const admitted=async(l:Lane,vars:Record<string,string>,who:(w:Worker)=>Promise<Person>)=>{const w=await l.boot(vars);const p=await who(w);
  assert.equal((await me(w,p)).body.explain,true,'/api/me says explain');l.play([L.draft,L.extract]);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);ok(d,'claude-compact');
  const [draft,extract]=l.bodies(),[u0,u1]=l.usage();assert.equal(l.bodies().length,2,'2 Anthropic calls');assert.equal(w.count(O),0);
@@ -493,7 +507,8 @@ const admitted=async(l:Lane,vars:Record<string,string>,who:(w:Worker)=>Promise<P
  const expected=(listCost('claude-haiku-5-5',u0)+listCost('claude-haiku-5-5',u1))*1e6;near(Number(j.cost_micros),expected,.01,'both calls');
  const lines=new Set(L.draftText.trim().split('\n')),lesson=d.result.lesson as {kind:string;drafted:boolean;script:string};assert.deepEqual(lesson,{kind:'topic',drafted:true,script:L.draftText.trim()});
  for(const n of d.result.architecture.nodes as {id:string;evidence:string}[])assert.ok(lines.has(n.evidence),`${n.id} cites a line that is not in the script`);assert.ok(d.builds.length>0,'the studio drew it as it streamed');
- return `/api/me explain:true; 200 with ${d.result.architecture.nodes.length} components, each citing a script line; 2 Anthropic calls (draft: plain JSON, ttl 1h, thinking disabled, effort low, max_tokens 1200; extraction streamed); 1 credit; jobs.input lesson; cost_micros ${j.cost_micros} vs both calls at list ${Math.round(expected)}`;};
+ const drawn=honestLesson(d.result);
+ return `/api/me explain:true; 200 with ${d.result.architecture.nodes.length} components, each citing a script line; ${drawn}; 2 Anthropic calls (draft: plain JSON, ttl 1h, thinking disabled, effort low, max_tokens 1200; extraction streamed); 1 credit; jobs.input lesson; cost_micros ${j.cost_micros} vs both calls at list ${Math.round(expected)}`;};
 for(const mode of [undefined,'off'])check(R21,`R21-off: EXPLAIN ${mode??'unset'}: no explain key, a lesson body gets today's 400 with no job and no model call, a document draws as before`,async l=>{
  const w=await l.boot(explain(mode));const p=await boss(w);await noKey(w,p);const n=(await ignoredAll(w,p)).length;
  await w.db.prepare('DELETE FROM limits WHERE key LIKE ?').bind(`generate:${p.wallet}:%`).run();l.play([{text:ir}]);const d=await draw(w,p,{document:doc});ok(d,'claude-compact');assert.equal(l.bodies().length,1);
@@ -516,9 +531,9 @@ check(R21,'R21-staff-user: staff, a non-admin: identical to off, status and body
  return `/api/me keys identical to off (${Object.keys(m).length}); ${d.length} lesson bodies (${MALFORMED.length} malformed) each ${d[0][0]} ${JSON.stringify(d[0][1])} under both`;});
 check(R21,'R21-staff-admin: staff, an ADMIN_EMAILS match: a topic lesson in 2 calls, 1 credit, input lesson, both calls costed, grounded',l=>admitted(l,explain('staff'),w=>boss(w)));
 check(R21,'R21-on: on, any signed-in account: as staff-admin',l=>admitted(l,explain('on'),w=>person(w,{account:true})));
-check(R21,'R21-script: kind script: 1 Anthropic call, the visitor\'s lines are the evidence',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);l.play([L.extract]);
+check(R21,'R21-script: kind script: 1 Anthropic call, the visitor\'s lines are the evidence, drawn honestly',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);l.play([L.extract]);
  const d=await draw(w,p,{lesson:{kind:'script',text:`\n${L.draftText}\n`}});ok(d,'claude-compact');assert.equal(l.bodies().length,1);assert.ok(!isLessonDraft(l.bodies()[0]));
- assert.deepEqual(d.result.lesson,{kind:'script',drafted:false,script:L.draftText.trim()});return `1 Anthropic call (the extraction); lesson.drafted false; ${d.result.architecture.nodes.length} components`;});
+ assert.deepEqual(d.result.lesson,{kind:'script',drafted:false,script:L.draftText.trim()});return `1 Anthropic call (the extraction); lesson.drafted false; ${honestLesson(d.result)}`;});
 const refusedLesson=async(w:Worker,p:Person,body:Record<string,unknown>,copy:string)=>{const d=await draw(w,p,body);assert.equal(d.status,400);assert.deepEqual(d.result,{error:copy});assert.equal((await jobs(w,p.wallet)).length,0,'nothing reserved');assert.equal(w.count(A)+w.count(O),0);return d;};
 check(R21,'R21-short: a 2-word topic: 400 short, 0 reservations',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);await refusedLesson(w,p,{lesson:{kind:'topic',text:'Vaccines work'}},LESSON_COPY.short);return `400 "${LESSON_COPY.short}"`;});
 check(R21,'R21-short-text: a 2-line script and a 70-character outline: 400 shortText, 0 reservations',async l=>{const w=await l.boot(explain('staff'));const p=await boss(w);
@@ -547,11 +562,11 @@ check(R21,'R21-extract-fallback-claude: Claude invalid twice: Luna compact once 
  ok(d,'luna-compact',true);assert.deepEqual(log.count(),{draft:0,compact:1,legacy:0});assert.equal(w.count(T),0);assert.equal(l.bodies().length,3,'the draft, the extraction and its repair');
  const icons=d.result.icons as {domain?:unknown}[];assert.ok(icons.length>0&&icons.every(i=>'domain' in i),'profile-2 reports carry domain');assert.equal(await fell(w),'invalid');
  const [j]=await jobs(w,p.wallet);assert.equal(Number(j.primary_micros??0)+Number(j.fallback_micros??0),Number(j.cost_micros),'stages add up');assert.ok(Number(j.fallback_micros)>0);
- return `${d.result.provider}, fallbackUsed true; Luna 1 compact stream, 0 drafts, 0 full graph; TypeSafe 0; ${icons.length} icon reports with domain; job primary ${j.primary_micros} + fallback ${j.fallback_micros} µ$`;});
+ return `${d.result.provider}, fallbackUsed true; Luna 1 compact stream, 0 drafts, 0 full graph; TypeSafe 0; ${icons.length} icon reports with domain; ${honestLesson(d.result)}; job primary ${j.primary_micros} + fallback ${j.fallback_micros} µ$`;});
 check(R21,'R21-forceluna: a lesson with FORCE_LUNA: 0 Anthropic calls, a Luna draft then a compact stream',async l=>{const log=lunaLog();
  const w=await l.boot(explain('staff',{FORCE_LUNA:'true'}),{mocks:{luna:b=>{log.bodies.push(b);return b.stream?lunaSse(L.irText):luna(b);}}});const p=await boss(w);const d=await draw(w,p,topicBody);
  ok(d,'luna-compact');assert.equal(w.count(A),0);assert.deepEqual(log.count(),{draft:1,compact:1,legacy:0});assert.ok(isLunaDraft(log.bodies[0])&&log.bodies[1].stream,'draft first');
- const [j]=await jobs(w,p.wallet);near(Number(j.cost_micros),2*lunaCost(lunaUsage)*1e6,.01,'both Luna calls');assert.equal(j.provider,'luna');return `Anthropic 0; Luna: draft (plain JSON) then compact (stream); cost_micros ${j.cost_micros}`;});
+ const [j]=await jobs(w,p.wallet);near(Number(j.cost_micros),2*lunaCost(lunaUsage)*1e6,.01,'both Luna calls');assert.equal(j.provider,'luna');return `Anthropic 0; Luna: draft (plain JSON) then compact (stream); ${honestLesson(d.result)}; cost_micros ${j.cost_micros}`;});
 check(R21,'R21-paused: a lesson with GENERATIONS_PAUSED=true: 503 paused before any reservation',async l=>{const w=await l.boot(explain('staff',{GENERATIONS_PAUSED:'true'}));const p=await boss(w);const before=await credits(w,p.wallet),d=await draw(w,p,topicBody);
  refused(d,503,'paused');assert.equal((await jobs(w,p.wallet)).length,0);assert.equal(await credits(w,p.wallet),before);assert.equal(w.count(A)+w.count(O)+w.count(S),0);return '503 paused; 0 jobs; 0 calls';});
 for(const [name,scenes,reason,claudeCalls] of [['529',[{status:529,type:'overloaded_error'},{status:529,type:'overloaded_error'}],'overloaded',2],['refusal',[{text:'',stop:'refusal'}],'refusal',1],
@@ -576,11 +591,12 @@ check(R21,'R21-doc-identical: an admin under on and off draws the same document 
  for(const mode of ['on',undefined]){const answers:string[]=[];let anthropic='',lunaBodies='';
   for(const vars of [explain(mode),explain(mode,{MODEL_PROVIDER:''})]){const log=lunaLog();const w=await l.boot(vars,{mocks:{luna:b=>{log.bodies.push(b);return luna(b);}}});const p=await boss(w);
    for(const [body,scenes] of [[{document:doc},[{text:ir}]],[{image},[{text:seenOnImage},{text:imageIr}]]] as [Record<string,unknown>,Scene[]][]){l.play(scenes);const d=await draw(w,p,body);assert.equal(d.result.error,undefined,JSON.stringify(d.result).slice(0,200));
-    anthropic+=JSON.stringify(l.bodies());answers.push(JSON.stringify(strip(d.result)));for(const i of (d.result.icons??[]) as object[])assert.ok(!('domain' in i),'a document\'s icon reports carry no domain');}
+    anthropic+=JSON.stringify(l.bodies());answers.push(JSON.stringify(strip(d.result)));for(const i of (d.result.icons??[]) as object[])assert.ok(!('domain' in i),'a document\'s icon reports carry no domain');
+    const a=d.result.architecture as {subject?:unknown;nodes:object[]};assert.ok(!('subject' in a)&&a.nodes.every(n=>!('rep' in n)),'a document or picture gets no subject and no node.rep (D2)');}
    lunaBodies+=JSON.stringify(log.bodies);}
   runs.push({anthropic,luna:lunaBodies,answers});}
  assert.equal(runs[0].anthropic,runs[1].anthropic,'Anthropic request bodies');assert.equal(runs[0].luna,runs[1].luna,'Luna request bodies');assert.deepEqual(runs[0].answers,runs[1].answers,'answers, latency and balance aside');
- return `Claude-led and Luna-only, a document and a picture each: ${runs[0].anthropic.length} bytes of Anthropic and ${runs[0].luna.length} of Luna requests, and 4 answers, identical under on and off; no icon report has domain`;});
+ return `Claude-led and Luna-only, a document and a picture each: ${runs[0].anthropic.length} bytes of Anthropic and ${runs[0].luna.length} of Luna requests, and 4 answers, identical under on and off; no icon report has domain, no answer has subject or node.rep`;});
 same(R21,`browser: off and staff for a non-admin show no Lesson tab, no chips and no kit shapes, and a cs_ project opened from a file draws its shape (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN (off|staff, a non-admin)/);
 same(R21,`browser: staff, an admin draws a topic lesson in the Lesson tab and sees the AI-drafted script (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, an admin: the Lesson tab/);
 same(R21,`browser: staff, an admin sees the chips and the shortlist, and picking a candidate clears the chip (${ENGINE_NAME})`,BROWSER_ROW,/^EXPLAIN staff, an admin: status chips/);

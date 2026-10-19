@@ -10,6 +10,9 @@ import {ProviderUnavailable,UnusableInput} from '../lib/architecture/model.ts';
 import {BudgetExceeded,SpendBudget,estimateTokens} from '../lib/architecture/budget.ts';
 import {LUNA_ENDPOINT,lunaCost} from '../lib/architecture/luna.ts';
 import {VERIFY_ENDPOINT} from '../lib/architecture/verify.ts';
+import {nodeIcon,type IconId} from '../lib/architecture/icon-catalog.ts';
+import {isSoftwareIcon} from '../lib/architecture/software.ts';
+import {finishExplain,repOf,type IconReport} from '../lib/ir/explain.ts';
 
 /** Claude as the primary provider, against the local Messages API mock (scripts/anthropic-mock.ts)
  *  that the official SDK is pointed at through baseURL, with GPT-6 Luna mocked behind fetch as in
@@ -42,7 +45,7 @@ const reset=(next:Scene[])=>{mock.play(next);luna.calls=0;luna.bodies.length=0;l
 /** Luna's calls by path: lesson drafts, compact streams, full-graph (legacy) answers and picture readings. */
 const lunaPaths=()=>({draft:luna.bodies.filter(b=>!b.stream&&String(b.instructions??'').startsWith(LESSON_MARKER)).length,compact:luna.bodies.filter(b=>b.stream).length,
  legacy:luna.bodies.filter(b=>!b.stream&&!String(b.instructions??'').startsWith(LESSON_MARKER)&&!Array.isArray(b.input?.[0]?.content)).length});
-const CLAUDE_PRICES_1H=CLAUDE_PRICING['claude-haiku-5-5'].input*2,invalidIr34='title Nothing here\nnote The model rambled.\n';let projected:{cold:number;worst:number;warm?:number}={cold:0,worst:0};
+const CLAUDE_PRICES_1H=CLAUDE_PRICING['claude-haiku-5-5'].input*2,invalidIr34='title Nothing here\nnote The model rambled.\n';let projected:{cold:number;worst:number;warm?:number}={cold:0,worst:0},drawn30:string[]=[];
 const fell=<T extends {fallbackUsed:boolean}>(r:T)=>{assert(r.fallbackUsed&&'primaryUsage' in r&&'costComplete' in r,'the fallback answered');return r as T&{primaryUsage:{costUsd:number};costComplete:boolean};};
 const run=(opts:{claude?:ClaudeConfig|null;extractor?:'legacy'|'compact';budget?:SpendBudget;signal?:AbortSignal;emit?:(e:BuildEvent)=>void;rescueUsd?:number}={})=>generateWithFallback(document,{openai:'k',typesafe:''},opts.signal??new AbortController().signal,undefined,opts.budget,{extractor:opts.extractor,emit:opts.emit,claude:opts.claude===undefined?claude():opts.claude,rescueUsd:opts.rescueUsd});
 
@@ -388,14 +391,29 @@ try{
  // 30. Exit 7 against the mock: the vaccine topic through the route's own functions takes 2 Anthropic calls, every
  // component cites a verbatim line of the drafted script, and the lesson's cost, projected at Haiku list prices with the
  // real prompts, 400 output tokens for the draft and 900 for the extraction, is within $0.003. The result's cost is
- // the sum of both calls, as the route adds them. (The profile-2 icon assertions, 0 software-family icons and none
- // from the vaccine's prohibit list, and subject 'general' through finishExplain, arrive with WS-A's resolver.)
+ // the sum of both calls, as the route adds them. The extraction resolves icons at profile 2 and the route's explain
+ // pass (finishExplain) follows: 0 software-family icons, none from the vaccine's prohibit list (scripts/fixtures/lesson/
+ // topics.json), subject 'general', and every component's node.rep is its own icon report, as the studio's chips show it.
  const lesson30=async(cfg:ClaudeConfig|null,i:LessonInput=topic)=>{const budget=new SpendBudget();const pre=i.kind==='script'?null:await draftWithFallback(i,{openai:'k',typesafe:''},never,budget,cfg);
   const document=pre?pre.document:scriptDocument(i.text);const result=await generateLessonWithFallback(document,{openai:'k',typesafe:''},never,budget,{claude:cfg});
+  result.architecture=finishExplain(result.architecture,reportsOf(result));
   return {pre,document,result,costUsd:result.usage.costUsd+(pre?.usage.costUsd??0),budget};};
+ /** A compact result's icon reports (a lesson's are always compact; the extractor's type also covers the full graph). */
+ const reportsOf=(r:object)=>(r as {icons?:IconReport[]}).icons??[];
+ const VACCINE=(JSON.parse(readFileSync('scripts/fixtures/lesson/topics.json','utf8')) as {id:string;prohibit:IconId[];softwareAllowed:boolean}[]).find(t=>t.id==='vaccine')!;
+ assert.deepEqual([...VACCINE.prohibit].sort(),['episodic','external','injection_mold','reactor','service'],'the vaccine\'s prohibit list, as the plan names it');assert.equal(VACCINE.softwareAllowed,false);
+ /** Exit 7's icon and subject half: what the explain pass leaves on a vaccine lesson. Returns the icons drawn. */
+ const honest=(r:{architecture:{nodes:{id:string;kind:string;icon?:IconId;rep?:unknown}[];subject?:string};icons?:IconReport[]})=>{
+  const a=r.architecture,icons=a.nodes.map(n=>nodeIcon(n as Parameters<typeof nodeIcon>[0]));
+  assert.deepEqual(icons.filter(isSoftwareIcon),[],'0 software-family icons');assert.deepEqual(icons.filter(i=>VACCINE.prohibit.includes(i)),[],'none from the vaccine\'s prohibit list');
+  assert.equal(a.subject,'general','the vaccine lesson is drawn honestly');assert.equal(r.icons?.length,a.nodes.length,'one report per component');
+  for(const n of a.nodes){const report:IconReport=r.icons!.find(x=>x.id===n.id)!;assert.equal(n.icon,report.icon,`${n.id}: drawn with the icon reported`);assert.equal(typeof report.domain,'string',`${n.id}: a profile-2 report`);
+   assert.deepEqual(n.rep,repOf(report),`${n.id}: node.rep is its report (status, at most 4 candidates, domain)`);}
+  return icons;};
  for(const cold of [true,false]){if(cold)mock.reset();reset([L.draft,L.extract]);const v=await lesson30(claude());
   assert.equal(seen.length,2,'2 Anthropic calls');assert.ok(isLessonDraft(seen[0].body)&&!isLessonDraft(seen[1].body)&&seen[1].body.stream===true,'the draft, then the streamed extraction');assert.equal(luna.calls,0);
   assert.equal(v.result.provider,'claude-compact');assert.equal(v.result.fallbackUsed,false);assert.equal(v.document,L.draftText.trim());
+  if(cold)drawn30=honest(v.result);
   const lines=new Set(draftLines);assert.ok(v.result.architecture.nodes.length>=6);for(const n of v.result.architecture.nodes)assert.ok(lines.has(n.evidence),`${n.id} cites "${n.evidence}", not a line of the script`);
   for(const e of v.result.architecture.edges)if(!e.inferred)assert.ok(lines.has(e.evidence),`${e.id} cites a line that is not in the script`);
   const [u0,u1]=seen.map(x=>x.usage!);assert.deepEqual([u0.output_tokens,u1.output_tokens],[400,900]);
@@ -406,7 +424,7 @@ try{
   if(cold)projected={cold:v.costUsd,worst};else projected.warm=v.costUsd;}
 
  // 31. A pasted script is its own evidence: 1 call, the extraction, and no draft.
- reset([L.extract]);const s31=await lesson30(claude(),{kind:'script',text:`\n${L.draftText}\n\n`});assert.equal(seen.length,1);assert.ok(!isLessonDraft(seen[0].body));assert.equal(s31.pre,null);assert.equal(s31.document,L.draftText.trim());
+ reset([L.extract]);const s31=await lesson30(claude(),{kind:'script',text:`\n${L.draftText}\n\n`});assert.equal(seen.length,1);assert.ok(!isLessonDraft(seen[0].body));assert.equal(s31.pre,null);assert.equal(s31.document,L.draftText.trim());honest(s31.result);
  assert.equal(scriptDocument(`  a line\r\n\r\nanother line  \n`),'a line\nanother line','scriptDocument trims lines and drops blank ones');assert.equal(scriptDocument(L.draftText),scriptDocument(L.draftText+'\n\n'));
 
  // 32. The compact prompt is frozen (D2): no P2 change may move it, since every document and image draws through it.
@@ -429,6 +447,8 @@ try{
  reset([]);luna.stream=L.invalidText;await assert.rejects(()=>generateLessonWithFallback(lessonDoc,keys,never,undefined,{claude:null}),(e:Error&{usage?:{attempts:number};lead?:string})=>e.lead==='luna'&&e.usage?.attempts===2&&/Could not verify/.test(e.message));
  assert.deepEqual(lunaPaths(),{draft:0,compact:2,legacy:0},'Luna compact and its repair, nothing else');assert.equal(luna.typesafe,0);assert.equal(seen.length,0);
  reset([]);luna.stream=L.irText;const l33=await generateLessonWithFallback(lessonDoc,keys,never,undefined,{claude:null});assert.deepEqual([l33.provider,l33.fallbackUsed,l33.lead],['luna-compact',false,'luna']);assert.ok(hasDomain(l33));
+ // Luna's answer goes through the same explain pass: the same honest vaccine lesson.
+ const i33=reportsOf(l33);assert.deepEqual(honest({architecture:finishExplain(l33.architecture,i33),icons:i33}),drawn30,'Luna leading draws the icons Claude did');
  luna.stream='';
 
  // 34. Without compactOnly, generateWithFallback builds exactly today's chains: the provider names, their order, and
@@ -443,4 +463,4 @@ try{
   luna.legacy=kept;luna.stream='';}
 }finally{globalThis.fetch=real;console.warn=warn;console.error=error;mock.close();}
 
-console.log(`PASS: Claude primary on the official SDK against a local Messages API mock — settings (no default model, unpriced and keyless configs refused, trimmed, logged once), price table with cache reads, 1.25x writes and Haiku's long-prompt card, streamed IR identical to the Luna compact path, explicit low effort, cached system prompt read on the next generation and the repair, fallback to Luna on 529 (after one retry), mid-stream overload, 429, 500, refusal, max_tokens, a bad key, credits run out, a stream cut, dropped, unreadable or empty, a repair that cannot be answered and the per-call timeout, retry-after never waited out, text over several blocks, long prompts and over-wide images kept off Claude, a pause after repeated failures, no fallback after a client abort or a budget stop, Luna when Opus cannot fit the budget, Luna only without CLAUDE_MODEL, Claude vision with a Luna fallback, Opus refused and FORCE_LUNA, thinking per model, CLAUDE_CACHE_TTL 1h/5m/off with 2x and 1.25x writes, CLAUDE_VISION, the paid rescue within its month and the credit's cap, stage spend, and the cap per credit across every attempt. Lessons: the draft call's shape (breakpoint at CLAUDE_CACHE_TTL, thinking per model, effort low, 1,200 tokens, budget first), its Luna fallback on 529, refusal, max_tokens and timeout with Claude's billing kept, thin drafts unusable and never redrafted, LESSON_SYSTEM cached, the vaccine topic in 2 calls with every component citing a script line at a projected $${projected.cold.toFixed(6)} cold, $${(projected.warm??0).toFixed(6)} warm and $${projected.worst.toFixed(6)} at bytes/3 (cap $0.003), a script in 1 call, COMPACT_SYSTEM frozen, the compact-only profile-2 chain with no full graph or TypeSafe, and today's chains unchanged without it.`);
+console.log(`PASS: Claude primary on the official SDK against a local Messages API mock — settings (no default model, unpriced and keyless configs refused, trimmed, logged once), price table with cache reads, 1.25x writes and Haiku's long-prompt card, streamed IR identical to the Luna compact path, explicit low effort, cached system prompt read on the next generation and the repair, fallback to Luna on 529 (after one retry), mid-stream overload, 429, 500, refusal, max_tokens, a bad key, credits run out, a stream cut, dropped, unreadable or empty, a repair that cannot be answered and the per-call timeout, retry-after never waited out, text over several blocks, long prompts and over-wide images kept off Claude, a pause after repeated failures, no fallback after a client abort or a budget stop, Luna when Opus cannot fit the budget, Luna only without CLAUDE_MODEL, Claude vision with a Luna fallback, Opus refused and FORCE_LUNA, thinking per model, CLAUDE_CACHE_TTL 1h/5m/off with 2x and 1.25x writes, CLAUDE_VISION, the paid rescue within its month and the credit's cap, stage spend, and the cap per credit across every attempt. Lessons: the draft call's shape (breakpoint at CLAUDE_CACHE_TTL, thinking per model, effort low, 1,200 tokens, budget first), its Luna fallback on 529, refusal, max_tokens and timeout with Claude's billing kept, thin drafts unusable and never redrafted, LESSON_SYSTEM cached, the vaccine topic in 2 calls with every component citing a script line, drawn at profile 2 with 0 software-family icons and none it prohibits, subject general and each node.rep its own report, at a projected $${projected.cold.toFixed(6)} cold, $${(projected.warm??0).toFixed(6)} warm and $${projected.worst.toFixed(6)} at bytes/3 (cap $0.003), a script in 1 call, COMPACT_SYSTEM frozen, the compact-only profile-2 chain with no full graph or TypeSafe, and today's chains unchanged without it.`);
