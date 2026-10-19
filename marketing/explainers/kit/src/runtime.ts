@@ -291,7 +291,7 @@ export function mount(world: World, cuts: Cuts) {
     if (!TL) await w.load({});
     resetReg(); resetIds();
     stage().innerHTML = frame(t);
-    return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1), op: +x.op.toFixed(2) })), moving: REG.moving.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), marks: REG.marks.slice(), leaders: REG.leaders.map(l => ({ ...l, x0: +l.x0.toFixed(1), y0: +l.y0.toFixed(1), x1: +l.x1.toFixed(1), y1: +l.y1.toFixed(1) })), keep: REG.keep.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), cam: +speedAt(t).toFixed(2),
+    return { texts: REG.texts.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1), op: +x.op.toFixed(2) })), moving: REG.moving.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), marks: REG.marks.slice(), leaders: REG.leaders.map(l => ({ ...l, x0: +l.x0.toFixed(1), y0: +l.y0.toFixed(1), x1: +l.x1.toFixed(1), y1: +l.y1.toFixed(1) })), keep: REG.keep.map(m => ({ ...m, x: +m.x.toFixed(1), y: +m.y.toFixed(1), w: +m.w.toFixed(1), h: +m.h.toFixed(1) })), cam: +speedAt(t).toFixed(2), parts: REG.parts,
       ...(REG.subs.length ? { subs: REG.subs.map(x => ({ ...x, x: +x.x.toFixed(1), y: +x.y.toFixed(1), w: +x.w.toFixed(1), h: +x.h.toFixed(1) })) } : {}) };
   };
   w.camSpeedAt = (t: number) => speedAt(t);

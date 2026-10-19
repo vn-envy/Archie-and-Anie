@@ -150,6 +150,19 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
   palettes for it (a grey picture under a caption that says "green" misleads).
 - Give the Short its own title (`post.shortsTitle`, at most 100 characters; default: the topic). Never set `number` on
   the world: the published series is not numbered (the examples' 01 and 02 are never published; `rules.mjs` refuses it).
+- **The object is the explanation** (the Anatomy skill's rule, taken into this kit on 19 Oct 2026): invent a real,
+  well-made machine whose working *is* the idea, never boxes, arrows or labelled slabs standing for it. A software or
+  abstract topic still gets a physical machine (a queue is a marble run; a cache is a bookcase; an agent harness is a
+  test stand holding a sealed engine). A world fails two ways: **too abstract** (floating plates and labelled boxes)
+  and **too flat** (one slab with a few lines on it). The cure for both is many small, purposeful parts: before any
+  geometry, write the parts list in `script.md`, **at least 40 parts**, grouped as base, structure, mechanism,
+  controls and the one lit subject, each sitting on another. `qa.mjs --static` counts the solids on screen under every
+  caption and fails a beat with fewer than 40 (`parts`; a tile, three blades and a tower is 19). Size the build first:
+  a **Figure** (one mechanism, 40-80 parts) is the daily target; a **Hero** (80-150 parts, a second mechanism or a
+  second level) only with time to spare; never an Epic in a day.
+- **Truth first**: the real numbers and the behaviour live in one pure model at the top of `world.ts` (or
+  `topics/<slug>/model.ts`), and the motion, every label and every readout read from it, so none of them can disagree
+  with the caption or with `script.md`.
 - Build the hero from kit primitives (and isogen shapes), at real proportions, in metres. Reuse the examples'
   patterns: the stage tile with section faces, cutaways, the magnifier bubble, dives between levels, the stream
   tube, current, beams, field loops, the true-shape section, a meter for a quantity that changes. New shapes: compose
@@ -173,7 +186,11 @@ node tools/qa.mjs --static <slug>       # pacing + layout QA of both cuts, and l
   body (a planet, a cable's fill) passes `on:` its colour, so the kit keeps it 3:1 there (QA checks every mark).
   Your own drawings of invisible things (force arrows, comets, dots, a gauge) call `K.mark(kind, colour, op, on)`
   with the darkest tone they cross, or QA cannot check them.
-- Iterate with `stills.mjs` until the static QA is green and the stills read well in both aspects. Look at them.
+- Iterate with `stills.mjs` until the static QA is green and the stills read well in both aspects. Look at them, and
+  at the 4x close-ups: `node tools/crops.mjs <slug> --cut long --palette <p>` renders a 480x270 window around every
+  caption anchor and label anchor at four times the pixel density (the Anatomy rule: at normal size it reads as one
+  machine; zoomed in, every region still has something true to find). Fix a bare face, a line that ends on nothing,
+  a part shaded wrong, a leader dot off its subject.
 
 ## 4 · Pick today's palettes (1 min)
 
@@ -225,10 +242,13 @@ whose page (kit + topic) and timeline did not change.
    **six full-size frames per aspect** (`out/<date>-<slug>/<cut>/stills/`), including mid-chapter frames. Ask: is the
    subject clear, is the caption beside (not on) it, is every label legible on a phone (9:16) and on a TV (16:9), does
    the mono or dark palette keep every distinction (a ring, a beam, a lit part)?
-3. **Watch the pacing** across one chapter of each cut, with the times from `chapters.txt`:
+3. **Look closer**: `node tools/crops.mjs out/<date>-<slug>` writes the 4x crops of every beat of every cut (and a
+   sheet of them, `<cut>/crops/<cut>-<palette>-crops.jpg`): the frame review reads them for anything the full frames
+   hide.
+4. **Watch the pacing** across one chapter of each cut, with the times from `chapters.txt`:
    `node tools/stills.mjs <slug> --cut long --palette <a> --every 2 --from 1:59 --to 2:52` (seconds or m:ss): each
    caption is up for several stills, the camera is still whenever words arrive, something always moves.
-4. Fix, re-render, re-check. If a problem cannot be fixed in the time budget, drop the beat (both cuts must still land
+5. Fix, re-render, re-check. If a problem cannot be fixed in the time budget, drop the beat (both cuts must still land
    in their windows) rather than ship it.
 
 ## 7 · Write the deliverables to the scratchpad (2 min)

@@ -3,7 +3,7 @@
  * The frame registry (REG) collects every text box, every declared moving region (and which of them is a beat's
  * action), every leader line and every keep-clear box (a force arrow's head), so qa.mjs can check safe areas, overlaps,
  * contrast, leaders across text, text over marks and labels arriving mid-action on the exact frame that was drawn. */
-import { Shape, isoEmit } from './iso';
+import { Shape, isoEmit, walk } from './iso';
 import { Cam, place } from './cam';
 import { ramp, Role, State, Tokens } from './palette';
 import { clamp } from './ease';
@@ -18,6 +18,7 @@ export const opAttr = (op?: number) => (op !== undefined && op < .999 ? ` opacit
 /** emit world shapes for a role in a state at a camera. o.op group opacity; o.tok token overrides. */
 export function em(shapes: Shape[], c: Cam, role: Role | string = 'structure', state: State | string = 'normal', o: { op?: number; tok?: Tokens } = {}): string {
   if (!shapes.length || (o.op !== undefined && o.op <= .003)) return '';
+  regParts(shapes, o.op ?? 1);
   let p = ramp(role, state);
   if (o.tok) p = { ...p, ...o.tok };
   const svg = isoEmit(place(shapes, c), p, false, 1)
@@ -90,7 +91,15 @@ export type Region = { kind: string; x: number; y: number; w: number; h: number;
 export type Mark = { id: string; kind: string; fg: string; bg: string; op: number };
 /** a leader line (a caption's or a label's hairline), owned by the text it leads to: QA wants it across no other text */
 export type Leader = { id: string; x0: number; y0: number; x1: number; y1: number; part?: 1 };
-export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], leaders: [] as Leader[], keep: [] as Region[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1 };
+export const REG = { texts: [] as TextBox[], moving: [] as Region[], marks: [] as Mark[], leaders: [] as Leader[], keep: [] as Region[], subs: [] as Omit<TextBox, 'size' | 'fg' | 'bg' | 'op'>[], suppress: 0, vis: 1, parts: 0 };
+/** count the solids a world draws this frame (every filled isogen shape em() emits at half strength or more, lines
+ *  excluded): the Anatomy rule that a figure is a machine of many small parts, never one slab with a few lines on it.
+ *  qa.mjs (`parts`) wants at least PARTS_MIN of them on screen whenever a caption is up */
+export function regParts(shapes: Shape[], op = 1) {
+  if (REG.suppress || op * REG.vis < .5) return;
+  let n = 0; walk(shapes, (x: any) => { if (x && x.t && x.t !== 'line' && x.t !== 'G' && x.fill !== 'none') n++; });
+  REG.parts += n;
+}
 export function regText(b: Omit<TextBox, 'bg'> & { bg?: string }) {
   const op = b.op * REG.vis;
   if (REG.suppress || op < .5) return;
@@ -120,7 +129,7 @@ export function regKeep(kind: string, x0: number, y0: number, x1: number, y1: nu
   if (REG.suppress || op * REG.vis < .5) return;
   REG.keep.push({ kind, x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) });
 }
-export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.leaders = []; REG.keep = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; }
+export function resetReg() { REG.texts = []; REG.moving = []; REG.marks = []; REG.leaders = []; REG.keep = []; REG.subs = []; REG.suppress = 0; REG.vis = 1; REG.parts = 0; }
 /** draw something without registering its text (e.g. the shrinking inner world of a dive) */
 export function quiet<T>(fn: () => T): T { REG.suppress++; try { return fn(); } finally { REG.suppress--; } }
 /** draw something under a card of opacity a: its texts count as visible only while 1 - a >= .5 */

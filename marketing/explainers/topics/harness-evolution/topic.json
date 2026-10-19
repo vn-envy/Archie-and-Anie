@@ -1,0 +1,85 @@
+{
+ "slug": "harness-evolution",
+ "topic": "How an AI agent harness improves itself",
+ "kind": "daily",
+ "trend": {
+  "what": "On 9 October 2026 a Google Cloud AI Research team posted Harness², a paper and open-source code release in which an AI agent's harness (the prompts, tools, memory, rules and orchestration around a frozen model) improves itself: for each task it proposes two edited harnesses, probes them on the same task with no answer key, composes the next harness from the behavioural contrast, and files the lesson for later tasks. The code repository was created on 6 October, trended on GitHub from 16 October and was the top trending repository on 19 October with about 9,800 stars; it reached Hugging Face Daily Papers on 14 October (119 upvotes), was recommended by the DAIR.AI newsletter and on X on 14-17 October, and was covered by i-SCOOP, Startup Fortune, Wavect and the Menon Lab on 16-19 October. The founder asked for this topic by name (a brand topic); the video names only the paper, Harness², on screen, and no company, product or model, and the post says the studio is not affiliated with Google.",
+  "where": [
+   "news: the Harness² paper on arXiv (9 Oct 2026) and the google-research/harness2 code repository (created 6 Oct, last push 14 Oct); Hugging Face Daily Papers (14 Oct, 119 upvotes); DAIR.AI Academy paper page (14 Oct)",
+   "news: i-SCOOP (18 Oct), Startup Fortune (18 Oct), Wavect (16 Oct), the Menon Lab (19 Oct) and Data Studios wrote it up; Hacker News had five submissions 15-19 Oct (the top one 11 points)",
+   "social: X posts by DAIR.AI (15 Oct, 286 likes), Alvaro Cintas (17 Oct, 254 likes), Hugging Face Papers (17 Oct); Trendshift ranked the repository #1 on 19 Oct with 3.5k stars gained that day",
+   "founder: asked for this explainer on 19 Oct 2026, tied to the release"
+  ],
+  "seen": "9-19 October 2026, searched 19 October 2026; the release and all coverage cited fall within the 7 days before the post date, 21 October 2026, except the paper itself (9 Oct) and the repository's creation (6 Oct)"
+ },
+ "sources": [
+  {
+   "title": "arXiv, Harness²: Recursive Agent Harnessing for an Open World (Xu, Chen, CuiZhu et al., Google Cloud AI Research, 9 Oct 2026)",
+   "url": "https://arxiv.org/abs/2610.14224"
+  },
+  {
+   "title": "GitHub, google-research/harness2 (README: the eight components, parallel and sequential recursion, Apache 2.0, not an officially supported Google product)",
+   "url": "https://github.com/google-research/harness2"
+  },
+  {
+   "title": "arXiv, ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 6 Oct 2022): the thought-action-observation loop",
+   "url": "https://arxiv.org/abs/2210.03629"
+  },
+  {
+   "title": "OpenAI developer docs, deprecations page: function calling announced 13 June 2023",
+   "url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "title": "Anthropic, Introducing the Model Context Protocol (25 Nov 2024): a universal open standard for connecting AI systems to data and tools",
+   "url": "https://www.anthropic.com/news/model-context-protocol"
+  },
+  {
+   "title": "Anthropic, Building effective agents (19 Dec 2024): the augmented LLM (retrieval, tools, memory) and the agent-computer interface",
+   "url": "https://www.anthropic.com/research/building-effective-agents"
+  },
+  {
+   "title": "arXiv, SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 6 May 2024): interface design moves agent scores without changing weights",
+   "url": "https://arxiv.org/abs/2405.15793"
+  },
+  {
+   "title": "Lilian Weng, Harness Engineering for Self-Improvement (4 Jul 2026): the Agent = Model + Harness view the paper cites",
+   "url": "https://lilianweng.github.io/posts/2026-07-04-harness/"
+  },
+  {
+   "title": "Hugging Face Papers, Harness² (submitted to Daily Papers 14 Oct 2026; trend only)",
+   "url": "https://huggingface.co/papers/2610.14224"
+  },
+  {
+   "title": "Trendshift, google-research/harness2 (daily star gains 14-19 Oct 2026; trend only)",
+   "url": "https://trendshift.io/repositories/307358"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How an AI agent harness improves itself (Harness², explained)",
+  "shortsTitle": "How an AI agent harness improves itself",
+  "hook": "The same AI model scored 64 in a basic harness and 76 in a better one. Now the harness can improve itself.",
+  "lines": [
+   "An agent is a sealed model plus the frame around it: the loop, the tools, the memory, the rules. Since 2022 that frame has grown from a loop into eight editable files.",
+   "Harness², a research release from a Google team in October 2026, drafts two edited frames per task, probes them on the same task with no answer key, composes the next frame from the contrast, and files the lesson."
+  ],
+  "hashtags": [
+   "#aiagents",
+   "#howitworks",
+   "#harness2",
+   "#ai"
+  ],
+  "tags": [
+   "ai agent harness",
+   "harness engineering",
+   "harness squared",
+   "recursive self improvement",
+   "ai agents explained",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "The Harness² paper (arXiv, 9 October 2026) and its public code release; the ReAct paper (2022); the Model Context Protocol announcement (November 2024).",
+  "disclaimer": "An independent explainer by a small studio. We are not affiliated with Google; Harness² is the name of their research paper.",
+  "disclaimerShort": "Independent explainer; not affiliated with Google.",
+  "pinned": "Sources: the Harness² paper (arXiv, 9 October 2026) and its public code release; the ReAct paper (2022); the Model Context Protocol announcement (November 2024). We are not affiliated with Google; every number on screen is from the paper's own tables."
+ }
+}

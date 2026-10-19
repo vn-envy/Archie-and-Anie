@@ -247,6 +247,31 @@ the checks, the clip store), `tools/sarvam-mock.mjs` (the local mock), `tools/fo
 shaping), `tools/subs.mjs` (SRT/VTT), and `make.mjs --lang hi [--dry]`. DAILY.md section 11 is the procedure (voice is
 off by default: a narrated cut only after the founder signs its text off).
 
+## What the Anatomy skill taught the kit (19 Oct 2026)
+
+Anatomy (a Claude Code skill by Ryan, @wheresryan22, 9 Oct 2026, MIT; skills.wheresryan.sh/anatomy) draws a live
+isometric machine for an idea. Its rules were read against this kit and four of them were taken in:
+
+- **The object is the explanation.** Invent a real machine whose mechanism maps one to one onto the idea; no boxes,
+  arrows or labelled slabs standing for it. The two failure modes are too abstract and too flat; the cure for both is
+  many small, purposeful parts. DAILY.md step 3 now asks for a parts list of at least 40 before any geometry, grouped
+  as base, structure, mechanism, controls and the one lit subject, each sitting on another.
+- **Density is checked.** `em()` counts the solids it emits (filled isogen shapes, lines excluded) into `REG.parts`,
+  `window.render(t)` reports it, and `qa.mjs --static` fails a cut whose world shows fewer than `PARTS_MIN` (40) solids
+  while a caption is up (`parts`, QA v3). Measured on 19 Oct 2026: the examples and upside-down-car show 80-200 solids
+  in their close shots (wind-turbine's wide shots 19, satellite-comms' globe beats 7); mars-transfer, orionid-meteors
+  and telescope-focus showed 0, 3 and 7. Published days and the two examples are held to the version they shipped
+  under (HELD, never re-rendered); every new render meets the floor.
+- **Truth first.** The numbers and the behaviour live in one pure model the motion, the labels and the readouts all
+  read from, so none can disagree (this kit already keyed every number to the model; the runbook now says so).
+- **Verify at 4x.** `tools/crops.mjs` renders a 480x270 window around every caption anchor and label anchor at four
+  times the pixel density (and a sheet of them): zoomed in, every region should still have something true to find.
+  The frame review reads them.
+
+Not taken: its ban on leader lines (this kit's captions and labels are led to their subjects by design, and QA holds
+every leader to its subject and its plate), its interactive idle tour and keyboard (a video has no pointer), and its
+WebGL and 3D layers.
+
 ## Sound
 
 `kit/sound/story-synth.ts` is the product's synthesized story sound (a verbatim copy, `SOUND_SOURCE=synth`): cues from

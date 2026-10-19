@@ -21,7 +21,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { args, chromium, openPage, allTopics, PALETTES, KIT, readJSON, log, today, windowsFor } from './lib.mjs';
 import { buildScene } from './build.mjs';
-import { staticQA, layoutQA, crossQA, publishedDay, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
+import { staticQA, layoutQA, crossQA, heldVersion, QA_VERSION, QA_SINCE, Report } from './qa.mjs';
 import { pick, checkHistory, readLedger } from './pick-palettes.mjs';
 import { topicProblems } from './rules.mjs';
 import { readStamp } from './sync.mjs';
@@ -61,9 +61,9 @@ for (const tp of topics) {
   ok(!paper.length, `${tp.slug}: topic paperwork (sources, trend, post copy, kit-only imports)${paper.length ? ': ' + paper.join('; ') : ''}`);
   // a published topic (--all) is held to the QA version its day shipped with (ledger.json qaVersion): checks added
   // since run and are printed as HELD, never failed; its published MP4s are not re-rendered to pass them
-  const pub = publishedDay(tp.slug, ledger), old = pub && pub.qaVersion < QA_VERSION;
-  const hold = R => (old ? R.holdTo(pub.qaVersion, `published ${pub.date}`) : R);
-  if (old) log(`     ${tp.slug}: published ${pub.date} under QA v${pub.qaVersion} (current v${QA_VERSION}): newer checks are HELD, not failed`);
+  const hv = heldVersion(tp.slug, ledger);
+  const hold = R => (hv ? R.holdTo(hv.version, hv.why) : R);
+  if (hv) log(`     ${tp.slug}: ${hv.why} (QA v${hv.version}, current v${QA_VERSION}): newer checks are HELD, not failed`);
   let heldN = 0;
   const browser = await chromium(), cutInfo = {};
   try {
@@ -99,7 +99,7 @@ for (const tp of topics) {
     if (ix.xDrop?.length) { const R = hold(await staticQA(px, ix, 'x')); heldN += R.held.length; R.failures.forEach(f => fails.push(`${tp.slug} x: ${f.id}: ${f.detail}`)); log(R.text()); }
     await px.close();
   } finally { await browser.close(); }
-  if (heldN) log(`WARN ${tp.slug}: ${heldN} check(s) newer than its QA v${pub.qaVersion} HELD (published ${pub.date}; a new render of it must pass them)`);
+  if (heldN) log(`WARN ${tp.slug}: ${heldN} check(s) newer than its QA v${hv.version} HELD (${hv.why}; a new render of it must pass them)`);
   log(`     ${tp.slug}: ${((Date.now() - b0) / 1000).toFixed(0)} s`);
 }
 

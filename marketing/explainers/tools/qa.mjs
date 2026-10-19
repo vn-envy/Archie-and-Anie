@@ -17,7 +17,9 @@
 // a URL or handle in any text; glyphs the fonts lack; a leader line (a caption's or a label's) across another text; a
 // caption leader's end dot within 16 px of a chip or tag (port-clear: it reads as the leader running into it); any
 // text over a keep-clear box (a force arrow's head, K.keepClear); a label, plate or note arriving while a beat's action
-// runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things.
+// runs or within 1 s before it starts (K.action: the subject itself moving), so the viewer never gets two new things;
+// fewer than PARTS_MIN solids on screen while a caption is up (parts: the world is a machine of many parts, never one
+// slab with a few lines on it).
 //
 // QA versions and published topics: QA_VERSION (below) counts the rule sets; QA_SINCE names the version that added each
 // newer check. make.mjs records the version a run was made under (run.json qaVersion) and ledger.mjs add records it on
@@ -88,17 +90,29 @@ const okGlyph = (c, mono) => { const u = c.codePointAt(0); return u <= 0xff || u
 
 /** THE QA version. Bump it, and say what it added in QA_HISTORY and QA_SINCE, whenever a check is added or made
  *  stricter in a way an earlier, published day could fail */
-export const QA_VERSION = 2;
+export const QA_VERSION = 3;
 export const QA_HISTORY = {
   1: 'the rules the first published day (2026-10-16, upside-down-car) shipped with: pacing, layout, contrast, files, leader-crosses-text, port-clear, label-on-mark, item-during-action',
   2: 'leaders that reach their plates (leader-reaches-text), real leaders (leader-length: no stub under 30 px, no anchor hidden under its own plate), no 9:16 caption anchor or labelled part under the platform UI (subject-in-ui)',
+  3: 'a machine of many parts, never one slab with a few lines (parts: at least PARTS_MIN solids on screen whenever a caption is up; the Anatomy rule, 19 Oct 2026)',
 };
 /** the version that added each check; a check not listed has been there since v1 */
-export const QA_SINCE = { 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2 };
+export const QA_SINCE = { 'leader-reaches-text': 2, 'leader-length': 2, 'subject-in-ui': 2, parts: 3 };
+/** the fewest solids a world may show while a caption is up (the Anatomy skill's floor: a figure lists at least 40 parts) */
+export const PARTS_MIN = 40;
 /** the published day of a topic (ledger.json), or null; its qaVersion (v1 when the day predates versions) */
 export function publishedDay(slug, ledger = readLedger()) {
   const d = (ledger.days || []).find(x => x.slug === slug);
   return d ? { ...d, qaVersion: Number.isInteger(d.qaVersion) ? d.qaVersion : 1 } : null;
+}
+/** the examples shipped under QA v2 (written before the parts floor of v3, 19 Oct 2026): held like a published day */
+export const EXAMPLES_QA_VERSION = 2;
+/** the QA version a topic is held to in a static check: its published day's, an example's, else null (the current one) */
+export function heldVersion(slug, ledger = readLedger()) {
+  const pub = publishedDay(slug, ledger);
+  if (pub) return pub.qaVersion < QA_VERSION ? { version: pub.qaVersion, why: `published ${pub.date}` } : null;
+  if (fs.existsSync(path.join(KIT, 'examples', slug, 'world.ts'))) return EXAMPLES_QA_VERSION < QA_VERSION ? { version: EXAMPLES_QA_VERSION, why: `an example, written under QA v${EXAMPLES_QA_VERSION}` } : null;
+  return null;
 }
 /** the QA version a run is held to: its run.json's, else (a run made before versions were kept) the version of the
  *  published day it is (same date and slug), else the current one */
@@ -347,8 +361,14 @@ export async function staticQA(page, info, cut) {
 /** the layout checks (safe area, overlap, caption on moving parts, contrast, size) on frames at the given times */
 export async function layoutQA(page, info, times, name, into) {
   const R = into || new Report(name || `${info.slug} layout`), acc = {};
-  for (const t of times.slice().sort((a, b) => a - b)) { const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t, r.marks || [], r.leaders || [], r.keep || []); }
+  let fewest = null;
+  for (const t of times.slice().sort((a, b) => a - b)) {
+    const r = await page.evaluate(t2 => window.render(t2), t); frameChecks(r.texts, r.moving, info, acc, t, r.marks || [], r.leaders || [], r.keep || []);
+    // the world's density while a caption is up: a machine of many parts, never a slab with a few lines on it
+    if (typeof r.parts === 'number' && r.texts.some(x => x.kind === 'caption') && (!fewest || r.parts < fewest.n)) fewest = { n: r.parts, t, id: (r.texts.find(x => x.kind === 'caption') || {}).id };
+  }
   flush(acc, R, `${times.length} sampled frames`);
+  if (fewest) R.check('parts', fewest.n >= PARTS_MIN, `${fewest.n >= PARTS_MIN ? 'at least' : 'only'} ${fewest.n} solids on screen under ${fewest.id} at ${fmt(fewest.t)} (floor ${PARTS_MIN})`);
   return R;
 }
 
@@ -557,8 +577,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const slug = a.static === true ? a._[0] : a.static, cuts = a.cut ? [a.cut] : ['long', 'short'];
     await buildScene(slug);
     // a published topic is held to the QA version its day shipped with (--current: hold it to today's rules)
-    const pub = a.current ? null : publishedDay(slug), hold = R => (pub && pub.qaVersion < QA_VERSION ? R.holdTo(pub.qaVersion, `published ${pub.date}`) : R);
-    if (pub && pub.qaVersion < QA_VERSION) log(`${slug} was published on ${pub.date} under QA v${pub.qaVersion}: checks added since are run and printed as HELD, not failed (--current fails them)`);
+    const hv = a.current ? null : heldVersion(slug), hold = R => (hv ? R.holdTo(hv.version, hv.why) : R);
+    if (hv) log(`${slug} is held to QA v${hv.version} (${hv.why}): checks added since are run and printed as HELD, not failed (--current fails them)`);
     const b = await chromium(); let fails = 0; const infos = {};
     try { for (const cut of cuts) { const [p, info] = await openPage(b, slug, cut, a.palette || 'colour-light'); infos[cut] = info; const R = hold(await staticQA(p, info, cut)); log(R.text()); fails += R.failures.length; await p.close(); } } finally { await b.close(); }
     if (infos.long && infos.short) { const R = hold(crossQA(infos.long, infos.short)); log(R.text()); fails += R.failures.length; }
