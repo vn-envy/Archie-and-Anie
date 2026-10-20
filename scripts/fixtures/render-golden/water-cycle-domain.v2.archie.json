@@ -1,0 +1,200 @@
+{
+  "componentPalette": "light",
+  "nodePalettes": {},
+  "presentation": {
+    "mode": "story",
+    "afterStory": true,
+    "focus": true,
+    "popups": true,
+    "loop": true,
+    "dwell": {}
+  },
+  "version": 2,
+  "architecture": {
+    "title": "The water cycle",
+    "summary": "",
+    "nodes": [
+      {
+        "id": "ocean",
+        "label": "Ocean",
+        "kind": "storage",
+        "icon": "concept_card",
+        "description": "",
+        "evidence": "",
+        "rep": {
+          "status": "generic",
+          "candidates": [],
+          "domain": "earth"
+        }
+      },
+      {
+        "id": "evap",
+        "label": "Evaporation",
+        "kind": "pipeline",
+        "icon": "water_cycle",
+        "description": "",
+        "evidence": "",
+        "rep": {
+          "status": "needs-review",
+          "candidates": [
+            "water_cycle"
+          ],
+          "domain": "earth"
+        }
+      },
+      {
+        "id": "cloud",
+        "label": "Clouds",
+        "kind": "external",
+        "icon": "cloud",
+        "description": "",
+        "evidence": "",
+        "rep": {
+          "status": "exact",
+          "candidates": [
+            "cloud",
+            "lightning",
+            "mountain",
+            "rain"
+          ],
+          "domain": "earth"
+        }
+      },
+      {
+        "id": "rain",
+        "label": "Precipitation",
+        "kind": "pipeline",
+        "icon": "rain",
+        "description": "",
+        "evidence": "",
+        "rep": {
+          "status": "needs-review",
+          "candidates": [
+            "rain",
+            "water_cycle"
+          ],
+          "domain": "earth"
+        }
+      },
+      {
+        "id": "river",
+        "label": "Rivers and runoff",
+        "kind": "external",
+        "icon": "river",
+        "description": "",
+        "evidence": "",
+        "rep": {
+          "status": "exact",
+          "candidates": [
+            "river"
+          ],
+          "domain": "earth"
+        }
+      },
+      {
+        "id": "ground",
+        "label": "Groundwater",
+        "kind": "storage",
+        "icon": "aquifer",
+        "description": "",
+        "evidence": "",
+        "rep": {
+          "status": "exact",
+          "candidates": [
+            "aquifer"
+          ],
+          "domain": "earth"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_ocean_evap",
+        "source": "ocean",
+        "target": "evap",
+        "label": "heat lifts vapour",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_evap_cloud",
+        "source": "evap",
+        "target": "cloud",
+        "label": "vapour condenses",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_cloud_rain",
+        "source": "cloud",
+        "target": "rain",
+        "label": "droplets fall",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_rain_river",
+        "source": "rain",
+        "target": "river",
+        "label": "runs off",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_rain_ground",
+        "source": "rain",
+        "target": "ground",
+        "label": "soaks in",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_river_ocean",
+        "source": "river",
+        "target": "ocean",
+        "label": "flows back",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      },
+      {
+        "id": "e_ground_ocean",
+        "source": "ground",
+        "target": "ocean",
+        "label": "seeps back",
+        "kind": "transfer",
+        "evidence": "",
+        "inferred": false
+      }
+    ],
+    "boundaries": [],
+    "flows": [
+      {
+        "id": "tour_1",
+        "label": "Precipitation → Ocean",
+        "description": "Connected path: runs off → flows back → heat lifts vapour → vapour condenses → droplets fall → soaks in → seeps back.",
+        "edgeIds": [
+          "e_rain_river",
+          "e_river_ocean",
+          "e_ocean_evap",
+          "e_evap_cloud",
+          "e_cloud_rain",
+          "e_rain_ground",
+          "e_ground_ocean"
+        ]
+      }
+    ],
+    "notes": [],
+    "subject": "general"
+  },
+  "positions": {},
+  "dark": false,
+  "mono": false,
+  "flowId": "tour_1",
+  "speed": 1
+}

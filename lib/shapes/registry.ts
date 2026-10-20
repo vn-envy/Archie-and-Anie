@@ -2,6 +2,7 @@ import data from './registry-data.json';
 import type {Architecture} from '../architecture/model.ts';
 import {canonicalJson} from './id.ts';
 import {CS_ID,ShapeError,type CsId,type ShapeSpec} from './types.ts';
+import {MAX_SHAPES} from './limits.ts';
 /** The kit-shape registry (D17). registry-data.json is generated from assets/shapes/** by scripts/build-shapes.ts
  *  (WS-C) and is append-only: changing a shape adds a new id, and a retired spec stays here, drawable but hidden
  *  from the picker. In P2 a diagram may carry registry specs only, so nothing on the parse path hashes, compiles or
@@ -16,8 +17,8 @@ export const KIT_SHAPES:Readonly<Record<CsId,ShapeSpec>>=table(Object.entries(ra
 const retired=new Set<string>(raw.retired);
 /** Current names to ids, for the picker and IR authors. Retired ids are left out. */
 export const KIT_SHAPE_NAMES:Readonly<Record<string,CsId>>=table(Object.entries(raw.names).filter(([,id])=>Object.hasOwn(KIT_SHAPES,id)&&!retired.has(id)));
-/** The most kit shapes one diagram may hold (SHARE_LIMITS.shapes matches it). */
-export const MAX_SHAPES=12;
+/** The most kit shapes one diagram may hold (lib/shapes/limits.ts; SHARE_LIMITS.shapes matches it). */
+export {MAX_SHAPES};
 export function shapeById(id:string):ShapeSpec|undefined{return CS_ID.test(id)&&Object.hasOwn(KIT_SHAPES,id)?KIT_SHAPES[id as CsId]:undefined;}
 export function shapeByName(name:string):{id:CsId;spec:ShapeSpec}|undefined{
  if(!Object.hasOwn(KIT_SHAPE_NAMES,name))return undefined;

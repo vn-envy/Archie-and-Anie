@@ -3,6 +3,7 @@ import { layout } from '../architecture/render';
 import { packetShape } from '../architecture/shapes';
 import {diagramPalette,componentColorsOf} from '../architecture/palette';
 import {nodeArt} from '../architecture/node-art';
+import type {StepPlan} from './story-schedule';
 export type PlayerConfig = {
     nodes: {
         id: string;
@@ -38,13 +39,17 @@ export type PlayerConfig = {
     colors?: ReturnType<typeof diagramPalette>;
     /** On-screen size of captions and connection names; 1 is the studio's own size (13 px body). Video raises it. */
     textScale?: number;
+    /** A narrated story's per-step dwell and text (story-schedule.ts stepPlan); omitted when the project narrates nothing. */
+    steps?: StepPlan[];
+    /** The caption safe box, as a fraction of the visible view; only a narrated 9:16 video export sets it (D11). */
+    safe?: { x0: number; y0: number; x1: number; y1: number };
 };
 export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig {
  const positions=layout(p.architecture,p.positions).points;
  const colors=diagramPalette(p.dark,p.componentPalette);
  // A node's accent follows what it is drawn with (node-art.ts), so a kit shape's packets and captions match it.
  const nodeColors=(id:string)=>componentColorsOf(nodeArt(p.architecture.nodes.find(n=>n.id===id)!,p.architecture).family,p.nodePalettes[id]||p.componentPalette);
- return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim})})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,lens:p.presentation.lens??(p.presentation.focus?'shallow':'deep'),aperture:p.presentation.aperture??1,push:p.presentation.push??true,mode,speed:p.speed,dark:p.dark,colors};
+ return {nodes:p.architecture.nodes.map(n=>({id:n.id,label:n.label,description:n.description,...positions.get(n.id)!,dwell:p.presentation.dwell[n.id]||3.5,accent:nodeColors(n.id).primary})),edges:p.architecture.edges.map(e=>({id:e.id,source:e.source,target:e.target,label:e.label,packet:packetShape(e.kind,{fill:nodeColors(e.target).primary,stroke:nodeColors(e.target).rim},e.carries)})),edgeIds:p.architecture.flows.find(f=>f.id===p.flowId)?.edgeIds||[],...p.presentation,lens:p.presentation.lens??(p.presentation.focus?'shallow':'deep'),aperture:p.presentation.aperture??1,push:p.presentation.push??true,mode,speed:p.speed,dark:p.dark,colors};
 }
 /** Self-contained: the same player runs in the editor, downloadable HTML and public presentation. */
 export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((s: {

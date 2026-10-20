@@ -4,6 +4,8 @@ import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/u
 import type {Project} from '@/lib/studio/project';
 import {GIF_LIMIT,type VideoFormat,type VideoPreset} from '@/lib/studio/video-layout';
 import {saveAsset} from '@/lib/studio/export';
+import {strictKitArt} from '@/lib/architecture/kit-art';
+import {preparedProject} from '@/lib/studio/kit-client';
 import './video-dialog.css';
 
 const presets:[VideoPreset,string][]=[['16:9','Landscape'],['1:1','Square'],['4:5','Portrait'],['9:16','Vertical']];
@@ -24,7 +26,9 @@ export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial,b
    // The SSR build folds this to a throw, so the encoder chunk is never emitted into the Worker (3 MB limit).
    if(import.meta.env.SSR)throw Error('Video export runs in the browser.');
    const {exportVideo}=await import('@/lib/studio/video-export');
-   const r=await exportVideo(project,{format,preset,badge,sound,signal:controller.signal,onProgress:n=>{if(n-shown>=.01||n===1){shown=n;setProgress(n);}}});
+   // Drawn strictly, once its kit shapes have loaded, so a video never holds a placeholder (D8).
+   await preparedProject(project);
+   const r=await strictKitArt(()=>exportVideo(project,{format,preset,badge,sound,signal:controller.signal,onProgress:n=>{if(n-shown>=.01||n===1){shown=n;setProgress(n);}}}));
    saveAsset(r.blob,r.filename,r.mime);
    const video=r.realtime?'WebM':CODEC[r.codec.startsWith('avc1')?'avc':r.codec.startsWith('vp09')?'vp9':'av1'];
    setNote(`${r.filename} · ${r.width}×${r.height} · ${r.duration.toFixed(1)} s · ${(r.blob.size/1048576).toFixed(1)} MB · made in ${(r.ms/1000).toFixed(1)} s`
