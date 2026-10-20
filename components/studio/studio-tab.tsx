@@ -20,11 +20,11 @@ import type {ImportResult} from '@/lib/import';
 import type {Project} from '@/lib/studio/project';
 import type {FunnelEvent} from '@/lib/studio/referrals';
 import {queueDraft,drawAfterSignIn,fingerprint,type Draft,type Picture} from '@/lib/studio/drafts';
-import {preloadKitArt,prepareIrShapes} from '@/lib/studio/kit-client';
 import type {TemplateGalleryProps} from '@/components/studio/template-gallery';
 import './source-panel.css';
 const DiagramStudio=lazy(()=>import('@/components/studio/diagram-studio').then(m=>({default:m.DiagramStudio})));
-// Client-only, behind the SSR guard, so the gallery's chunk never reaches the SSR build.
+// Client-only, behind the SSR guard, so neither chunk reaches the SSR build: kit art and specs per id, and the gallery.
+const prepare=()=>import.meta.env.SSR?Promise.reject(new Error('Kit shapes load in the browser.')):import('@/lib/studio/prepare');
 const TemplateGallery=lazy<ComponentType<TemplateGalleryProps>>(()=>import.meta.env.SSR?Promise.resolve({default:()=>null}):import('@/components/studio/template-gallery').then(m=>({default:m.TemplateGallery})));
 /** Four examples, one per kind of reader; the homepage's persona buttons open the others directly. */
 const EXAMPLES=[{id:'v3-01-plant-ai-quality',name:'Factory'},{id:'v3-02-teacher-phenology',name:'Classroom'},{id:'v3-05-ops-food-recovery',name:'Operations'},{id:'dify-ai',name:'AI app'}];
@@ -91,7 +91,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  /** Keep this tab in the browser after `wait` ms of quiet (a closed tab keeps nothing). */
  const keep=useCallback((wait?:number)=>{if(alive.current)queueDraft(id,()=>latest.current.draft(),wait);},[id]);
  /** A new diagram for this tab: it replaces the parked canvas, so switching back shows the new one. */
- function arrive(a:Architecture){preloadKitArt(a);mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);setLessonScript(null);}
+ function arrive(a:Architecture){void prepare().then(m=>m.prepareArchitecture(a)).catch(()=>{});mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);setLessonScript(null);}
  /** A draw kept across a reload or a dropped connection: ask how it ended before anything is spent. A finished
   *  diagram comes back free, one still drawing is waited for (`wait` shows it), one that failed gave its credit back.
   *  One lookup at a time: a click or a resumed draw meanwhile waits for the same answer, so nothing is drawn twice.
@@ -140,7 +140,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  async function importer(content:string,name:string):Promise<ImportResult>{if(import.meta.env.SSR)throw new Error('Sources are drawn in the browser.');const {importSource,loadDomainResolver}=await import('@/lib/import');
   const archie=detectFormat(content,name)==='archie',domain=!!me?.explain&&archie;if(domain)await loadDomainResolver();
   // The kit shapes an IR text names (shape=cs_…) are loaded first, so compileIr holds their specs.
-  if(archie)await prepareIrShapes(content);
+  if(archie)await (await prepare()).prepareIr(content);
   return importSource(content,name,{resolver:domain?'domain':'legacy'});}
  /** Tier 0: a pasted or uploaded graph source is drawn in the browser. No wallet, no model call. */
  async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const result=await importer(text,filename);arrive(result.architecture);setSource('');
@@ -168,7 +168,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
   if(data.format&&data.format in FORMATS){const result=await importer(data.document,data.files?.[0]??data.name);arrive(result.architecture);
    notify(`Drawn from ${data.name} (${FORMATS[result.format]}) instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');return;}
   notify(data.selection==='architecture sections'?'Architecture sections extracted from README. Ready to generate.':'Document imported. Ready to generate.');}catch(e){setError(e instanceof Error?e.message:'Import failed.')}finally{setImporting(false)}}
- function reopen(p:Project,message?:string){preloadKitArt(p.architecture);mine.current=p;setSnapshot(null);setRemixProject(p);setLessonScript(null);setArchitecture(p.architecture);setTitle(p.architecture.title);setExample('');if(message)notify(message);}
+ function reopen(p:Project,message?:string){void prepare().then(m=>m.prepareArchitecture(p.architecture)).catch(()=>{});mine.current=p;setSnapshot(null);setRemixProject(p);setLessonScript(null);setArchitecture(p.architecture);setTitle(p.architecture.title);setExample('');if(message)notify(message);}
  const handle:TabHandle&{draft():TabDraft|null}={
   openSource(next){if(next)setMode(next==='file'?'document':next);setSourceRequest(n=>n+1);setError('');},
   loadExample,
