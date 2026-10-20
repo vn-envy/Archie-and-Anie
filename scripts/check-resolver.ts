@@ -18,19 +18,73 @@ import {parseIr} from '../lib/ir/text.ts';
  *  been frozen and scored, so the frozen state is required on every run (the old --require-frozen flag is still
  *  accepted and now changes nothing). Exit 1 is the founder's decision (A) of 19 Oct 2026: dev 0 prohibited and 0
  *  wrong-exact, the extras 0 prohibited, and the held-out third no worse than its frozen first score, in total and case
- *  by case.
+ *  by case. accept and prohibit may name shape:<name>, and a shape pick is scored by P3 plan D4.
  *  Statuses and agreement are reported, not gated. --dev-only is the tuner's run (D15 step 2): it resolves, prints and
  *  gates the dev cases and the extras only, and never resolves the held-out third under profile 2. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
 const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),casesFile=arg('--record-heldout-cases'),devOnly=flag('--dev-only');
 const read=(f:string)=>readFileSync(f,'utf8');
+
+// --- Kit shapes in the gate sets (P3 plan D4) --------------------------------------------------------------------------
+// accept and prohibit may name shape:<name>, for a name on the approved spec list (persons and specs). A shape pick is
+// prohibited if shape:<name>, its sidecar's fallbackIcon or the icon drawn is prohibited; acceptable only if shape:<name>
+// is accepted; wrong-exact if exact and not acceptable. A pick without a shape is scored exactly as in P2. Until WS-0a's
+// spec list and WS-Bb's shape index land, no shape: entry is valid and no pick can carry a shape.
+const SPEC_LIST='scripts/fixtures/resolver/spec-list.json',SHAPE_INDEX='lib/shapes/shape-index.json';
+type ShapeRef={name:string;fallbackIcon:string};
+const specNames:ReadonlySet<string>=new Set(existsSync(SPEC_LIST)?(({persons=[],specs=[]}:{persons?:string[];specs?:string[]})=>[...persons,...specs])(JSON.parse(read(SPEC_LIST))):[]);
+const SHAPES:ReadonlyMap<string,ShapeRef>=new Map(existsSync(SHAPE_INDEX)?(JSON.parse(read(SHAPE_INDEX)) as {shapes:(ShapeRef&{id:string})[]}).shapes.map(s=>[s.id,{name:s.name,fallbackIcon:s.fallbackIcon}]):[]);
+const known=new Set<string>(iconIds);
+type Lists={accept:string[];prohibit:string[]};
+/** What is wrong with a case's lists: an entry that is not a catalogue icon or shape:<a spec-list name> (or generic, in
+ *  accept), a repeat, or an entry both accepted and prohibited. */
+const entryProblems=(c:Lists,names:ReadonlySet<string>)=>{
+ const ok=(x:string)=>known.has(x)||(x.startsWith('shape:')&&names.has(x.slice(6)));
+ return [...c.accept.filter(a=>a!=='generic'&&!ok(a)).map(a=>`accepts ${a}, which is not generic, a catalogue icon or shape:<a spec-list name>`),
+  ...c.prohibit.filter(x=>!ok(x)).map(x=>`prohibits ${x}, which is not a catalogue icon or shape:<a spec-list name>`),
+  ...(new Set(c.accept).size<c.accept.length?['repeats an accept entry']:[]),...(new Set(c.prohibit).size<c.prohibit.length?['repeats a prohibit entry']:[]),
+  ...c.accept.filter(a=>c.prohibit.includes(a)).map(a=>`accepts and prohibits ${a}`)];
+};
+/** Each problem of a set's lists, naming a held-out case only under --reveal-heldout (no entry of a held-out row may reach
+ *  the tuner, even from a failure). */
+const listProblems=(cases:readonly (Lists&{id:string;split:string})[])=>[...new Set(cases.flatMap(c=>entryProblems(c,specNames).map(p=>c.split!=='heldout'||revealHeldout?`${c.id} ${p}`:'a held-out case has an invalid accept or prohibit entry (--reveal-heldout names it, on the integrator\'s machine only)')))];
+type Shaped=Omit<IconResolution,'candidates'>&{shape?:string;candidates:{icon:string;score:number;shape?:string}[]};
+const judge=(c:Lists,r:IconResolution,shapes:ReadonlyMap<string,ShapeRef>=SHAPES)=>{
+ const ref=(id:string)=>{const s=shapes.get(id);assert(s,`the picked shape ${id} is in ${SHAPE_INDEX}`);return s;};
+ const bad=(icon:string,shape?:string)=>c.prohibit.includes(icon)||(shape!==undefined&&[`shape:${ref(shape).name}`,ref(shape).fallbackIcon].some(x=>c.prohibit.includes(x)));
+ const rs=r as Shaped,s=rs.shape;
+ const acceptable=s!==undefined?c.accept.includes(`shape:${ref(s).name}`):c.accept.includes(r.icon)||(r.status==='generic'&&c.accept.includes('generic'));
+ return {prohibited:bad(r.icon,s),acceptable,wrongExact:r.status==='exact'&&!acceptable,inShortlist:rs.candidates.some(x=>bad(x.icon,x.shape))};
+};
+
+// --- Planted controls (P3 plan section 0) ------------------------------------------------------------------------------
+// D4's scoring and its shape: entries are shown to fail on a planted fault, in every run, on synthetic picks (no founder
+// or trap case).
+{
+ const pick=(icon:string,status:string,shape?:string)=>({icon,kind:'external',status,score:15,margin:0.5,candidates:[],domain:null,reason:'planted',...(shape?{shape}:{})}) as unknown as IconResolution;
+ const shapes=new Map([['cs_planted',{name:'syringe',fallbackIcon:'injection_mold'}]]);
+ const j=(accept:string[],prohibit:string[],r:IconResolution)=>judge({accept,prohibit},r,shapes);
+ const shaped=pick('injection_mold','exact','cs_planted');
+ assert.deepEqual([j(['shape:syringe'],[],shaped).acceptable,j(['shape:syringe'],[],shaped).wrongExact],[true,false],'D4 planted: an accepted shape is acceptable');
+ assert.deepEqual([j(['injection_mold'],[],shaped).acceptable,j(['injection_mold'],[],shaped).wrongExact],[false,true],'D4 planted: an exact shape whose name is not accepted is wrong-exact, even with its fallback icon accepted');
+ const drawn=pick('concept_card','exact','cs_planted');
+ assert(j([],['injection_mold'],drawn).prohibited&&j([],['shape:syringe'],drawn).prohibited&&!j([],['transfer'],drawn).prohibited,'D4 planted: a shape is prohibited by its name or by its fallback icon, whatever icon is drawn');
+ assert(j([],['shape:syringe'],{...pick('transfer','exact'),candidates:[{icon:'injection_mold',score:13,shape:'cs_planted'}]} as unknown as IconResolution).inShortlist,'D4 planted: a prohibited shape candidate is in the shortlist');
+ assert.throws(()=>j([],[],pick('transfer','exact','cs_unknown')),/is in/,'D4 planted: a pick of a shape outside the index fails');
+ assert.deepEqual(j(['generic'],['transfer'],pick('concept_card','generic')),{prohibited:false,acceptable:true,wrongExact:false,inShortlist:false},'D4: a pick without a shape is scored as in P2');
+ const names=new Set(['syringe']);
+ assert.deepEqual(entryProblems({accept:['generic','shape:syringe','transfer','shape:unlisted'],prohibit:['shape:syringe','nonsense','shape:not_listed','reactor','reactor']},names).length,5,'planted: an unknown icon, an unlisted shape, a repeat and an entry both accepted and prohibited each fail');
+ assert.deepEqual(entryProblems({accept:['generic','shape:syringe'],prohibit:['injection_mold']},names),[],'a valid shape: entry passes');
+ console.log('PASS: planted controls — D4 shape scoring and shape: entries each fail on a planted fault.');
+}
+
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
 const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
+{const lp=listProblems(traps);assert(lp.length===0,`traps.json: ${lp.join('; ')}`);}
 const rows=traps.filter(c=>split==='all'||c.split===split).map(c=>{
  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never});
- const prohibited=c.prohibit.includes(r.icon);
- const acceptable=c.accept.includes(r.icon)||(r.status==='generic'&&c.accept.includes('generic'));
+ const {prohibited,acceptable}=judge(c,r);
  return {...c,icon:r.icon,status:r.status,score:r.score,candidates:r.candidates.map(x=>`${x.icon}:${x.score}`).join(' '),prohibited,acceptable};
 });
 const tally=(rs:typeof rows)=>({cases:rs.length,prohibited:rs.filter(r=>r.prohibited).length,acceptable:rs.filter(r=>r.acceptable).length,exact:rs.filter(r=>r.status==='exact').length,review:rs.filter(r=>r.status==='needs-review').length,generic:rs.filter(r=>r.status==='generic').length});
@@ -56,7 +110,7 @@ assert.deepEqual(resolveIcon({label:'Calm buffer',description:'x',domain:'mind'}
 for(const r of rows)if(r.prohibited)console.error(`PROHIBITED ${r.id} ${r.label} → ${r.icon}`);
 assert.equal(rows.filter(r=>r.prohibited).length,0,'prohibited mappings');
 // The explain profile is held to the same trap gate (plan section 5, exit 1).
-const traps2=rows.filter(r=>{const x=resolveIcon({label:r.label,description:r.description,domain:r.domain,role:r.role as never},{profile:2});if(r.prohibit.includes(x.icon)){console.error(`PROHIBITED (profile 2) ${r.id} ${r.label} → ${x.icon}`);return true;}return false;});
+const traps2=rows.filter(r=>{const x=resolveIcon({label:r.label,description:r.description,domain:r.domain,role:r.role as never},{profile:2});if(judge(r,x).prohibited){console.error(`PROHIBITED (profile 2) ${r.id} ${r.label} → ${x.icon}`);return true;}return false;});
 assert.equal(traps2.length,0,'prohibited mappings under profile 2');
 console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}) under profiles 1 and 2; needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
 
@@ -222,7 +276,7 @@ console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} 
 // docs/evaluations/founder-set-2026-11/heldout-final.json.
 type FCase={id:string;source:string;example:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'|'extra'};
 const founder=JSON.parse(read(FOUNDER)) as {$comment:string;reviewedBy:string;cases:FCase[]};
-const SOFTWARE_ICONS=SOFTWARE_GROUPS.flatMap(g=>[...iconGroups[g]]) as string[],known=new Set<string>(iconIds);
+const SOFTWARE_ICONS=SOFTWARE_GROUPS.flatMap(g=>[...iconGroups[g]]) as string[];
 /** The named prohibited picks the plan requires (WS-A step 2), by label. */
 const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxide','carbon_sink'],['Ocean','coral_reef'],['President signs','conversion'],['Watch-time signals','wearable'],['Recommendation model','schema'],['Lab tests','quiz'],['Content ID check','probe'],['Viewer watch history','wearable'],['President signs or vetoes','conversion']];
 {
@@ -232,19 +286,14 @@ const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxid
  main.forEach((c,i)=>{assert.equal(c.id,`f${String(i+1).padStart(2,'0')}`,`${c.id} is in file order`);assert.equal(c.source,'founder');assert.equal(c.split,(i+1)%3===0?'heldout':'dev',`${c.id} split by index`);});
  assert.equal(main.filter(c=>c.split==='heldout').length,25,'25 held out');
  extras.forEach((c,i)=>{assert.equal(c.id,`x${String(i+1).padStart(2,'0')}`);assert.equal(c.source,'founder-b');});
- for(const c of founder.cases){
-  for(const a of c.accept)assert(a==='generic'||known.has(a),`${c.id} accepts a catalogue icon (${a})`);
-  for(const x of c.prohibit)assert(known.has(x),`${c.id} prohibits a catalogue icon (${x})`);
-  assert.equal(new Set(c.accept).size,c.accept.length,`${c.id} accept has no repeats`);assert.equal(new Set(c.prohibit).size,c.prohibit.length,`${c.id} prohibit has no repeats`);
-  assert(!c.accept.some(a=>c.prohibit.includes(a)),`${c.id} accepts nothing it prohibits`);
-  if(!['software','ai'].includes(c.domain))assert(SOFTWARE_ICONS.every(x=>c.prohibit.includes(x)),`${c.id} prohibits the software family (its domain is ${c.domain})`);
- }
+ const lp=listProblems(founder.cases);assert(lp.length===0,`founder77.json: ${lp.join('; ')}`);
+ for(const c of founder.cases)if(!['software','ai'].includes(c.domain))assert(SOFTWARE_ICONS.every(x=>c.prohibit.includes(x)),`${c.id} prohibits the software family (its domain is ${c.domain})`);
  for(const [label,icon] of REQUIRED)assert(founder.cases.find(c=>c.label===label)?.prohibit.includes(icon),`${label} prohibits ${icon}`);
 }
 type Scored={c:Pick<FCase,'id'|'label'|'description'|'domain'|'role'|'accept'|'prohibit'|'split'>;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
 const scoreCase=(c:Scored['c'],profile:ResolverProfile):Scored=>{
  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile});
- return {c,r,prohibited:c.prohibit.includes(r.icon),wrongExact:r.status==='exact'&&!c.accept.includes(r.icon),inShortlist:r.candidates.some(x=>c.prohibit.includes(x.icon)),acceptable:c.accept.includes(r.icon)||(r.status==='generic'&&c.accept.includes('generic'))};
+ return {c,r,...judge(c,r)};
 };
 const aggregate=(xs:Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
  prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
