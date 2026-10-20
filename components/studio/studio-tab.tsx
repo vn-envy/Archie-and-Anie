@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useMemo,useRef,useState,lazy,Suspense,type CSSProperties,type MutableRefObject,type ReactNode} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,lazy,Suspense,type ComponentType,type CSSProperties,type MutableRefObject,type ReactNode} from 'react';
 import {ArrowRight,GitBranch,LoaderCircle,Sparkles,Upload,X,ExternalLink,Zap} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Textarea} from '@/components/ui/textarea';
@@ -20,8 +20,12 @@ import type {ImportResult} from '@/lib/import';
 import type {Project} from '@/lib/studio/project';
 import type {FunnelEvent} from '@/lib/studio/referrals';
 import {queueDraft,drawAfterSignIn,fingerprint,type Draft,type Picture} from '@/lib/studio/drafts';
+import {preloadKitArt,prepareIrShapes} from '@/lib/studio/kit-client';
+import type {TemplateGalleryProps} from '@/components/studio/template-gallery';
 import './source-panel.css';
 const DiagramStudio=lazy(()=>import('@/components/studio/diagram-studio').then(m=>({default:m.DiagramStudio})));
+// Client-only, behind the SSR guard, so the gallery's chunk never reaches the SSR build.
+const TemplateGallery=lazy<ComponentType<TemplateGalleryProps>>(()=>import.meta.env.SSR?Promise.resolve({default:()=>null}):import('@/components/studio/template-gallery').then(m=>({default:m.TemplateGallery})));
 /** Four examples, one per kind of reader; the homepage's persona buttons open the others directly. */
 const EXAMPLES=[{id:'v3-01-plant-ai-quality',name:'Factory'},{id:'v3-02-teacher-phenology',name:'Classroom'},{id:'v3-05-ops-food-recovery',name:'Operations'},{id:'dify-ai',name:'AI app'}];
 const MODES=[['document','Paste'],['github','Repo'],['image','Image']] as const;
@@ -87,7 +91,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  /** Keep this tab in the browser after `wait` ms of quiet (a closed tab keeps nothing). */
  const keep=useCallback((wait?:number)=>{if(alive.current)queueDraft(id,()=>latest.current.draft(),wait);},[id]);
  /** A new diagram for this tab: it replaces the parked canvas, so switching back shows the new one. */
- function arrive(a:Architecture){mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);setLessonScript(null);}
+ function arrive(a:Architecture){preloadKitArt(a);mine.current=null;setRemixProject(null);setSnapshot(null);setArchitecture(a);setTitle(a.title);setLessonScript(null);}
  /** A draw kept across a reload or a dropped connection: ask how it ended before anything is spent. A finished
   *  diagram comes back free, one still drawing is waited for (`wait` shows it), one that failed gave its credit back.
   *  One lookup at a time: a click or a resumed draw meanwhile waits for the same answer, so nothing is drawn twice.
@@ -132,8 +136,11 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  },[]);
  /** Tier 0's importer: an explain viewer's Archie IR is resolved with the explain resolver (D2), loaded only for it;
   *  every other source, and every other viewer, gets the legacy resolver, as today. */
- async function importer(content:string,name:string):Promise<ImportResult>{const {importSource,loadDomainResolver}=await import('@/lib/import');
-  const domain=!!me?.explain&&detectFormat(content,name)==='archie';if(domain)await loadDomainResolver();
+ // The SSR guard keeps the importer's chunks (and the explain resolver's) out of the SSR build, and so off the Worker.
+ async function importer(content:string,name:string):Promise<ImportResult>{if(import.meta.env.SSR)throw new Error('Sources are drawn in the browser.');const {importSource,loadDomainResolver}=await import('@/lib/import');
+  const archie=detectFormat(content,name)==='archie',domain=!!me?.explain&&archie;if(domain)await loadDomainResolver();
+  // The kit shapes an IR text names (shape=cs_…) are loaded first, so compileIr holds their specs.
+  if(archie)await prepareIrShapes(content);
   return importSource(content,name,{resolver:domain?'domain':'legacy'});}
  /** Tier 0: a pasted or uploaded graph source is drawn in the browser. No wallet, no model call. */
  async function drawInstant(){if(!detected)return;setError('');setBusy(true);try{const result=await importer(text,filename);arrive(result.architecture);setSource('');
@@ -161,7 +168,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
   if(data.format&&data.format in FORMATS){const result=await importer(data.document,data.files?.[0]??data.name);arrive(result.architecture);
    notify(`Drawn from ${data.name} (${FORMATS[result.format]}) instantly. No credit used.${result.warnings.length?` ${result.warnings.length} note${result.warnings.length>1?'s':''} in the diagram details.`:''}`);track('import');return;}
   notify(data.selection==='architecture sections'?'Architecture sections extracted from README. Ready to generate.':'Document imported. Ready to generate.');}catch(e){setError(e instanceof Error?e.message:'Import failed.')}finally{setImporting(false)}}
- function reopen(p:Project,message?:string){mine.current=p;setSnapshot(null);setRemixProject(p);setLessonScript(null);setArchitecture(p.architecture);setTitle(p.architecture.title);setExample('');if(message)notify(message);}
+ function reopen(p:Project,message?:string){preloadKitArt(p.architecture);mine.current=p;setSnapshot(null);setRemixProject(p);setLessonScript(null);setArchitecture(p.architecture);setTitle(p.architecture.title);setExample('');if(message)notify(message);}
  const handle:TabHandle&{draft():TabDraft|null}={
   openSource(next){if(next)setMode(next==='file'?'document':next);setSourceRequest(n=>n+1);setError('');},
   loadExample,
@@ -238,6 +245,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
     </div>}
     </div>
     <div className="source-examples" role="group" aria-label="Examples"><span>Or start from an example</span>{EXAMPLES.map(e=><button key={e.id} type="button" className="source-chip" aria-pressed={example===e.id} disabled={busy||importing||readingPicture} onClick={()=>void loadExample(e.id)}>{e.name}</button>)}</div>
+    {me?.explain&&<Suspense fallback={null}><TemplateGallery onOpen={p=>reopen(p)}/></Suspense>}
     <div className="source-go">
      {error&&<div className="error" role="alert">{error}{error===drawError&&<Button variant="outline" size="xs" disabled={busy||importing||readingPicture||!ready} onClick={()=>void draw()}>Try again</Button>}<Button variant="ghost" size="icon-xs" aria-label="Dismiss error" onClick={()=>setError('')}><X size={14}/></Button></div>}
      {detected&&view==='document'?<Button className="generate-button" onClick={drawInstant} disabled={busy||importing||readingPicture}>{busy?<LoaderCircle className="spin"/>:<Zap size={16}/>}{busy?'Drawing…':'Draw it · instant, free'}{!busy&&<ArrowRight className="generate-arrow" size={16}/>}</Button>
