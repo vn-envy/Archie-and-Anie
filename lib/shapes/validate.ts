@@ -169,6 +169,11 @@ function frame(s:KitShapeSpec,r:CompileReport,issue:Issue){
 function contrast(s:KitShapeSpec,plans:PartPlan[],issue:Issue){
  const kit=createKit();
  for(const p of plans){
+  /* a figure's prop is its one mark, read against the piece it rests on */
+  if(p.prop)for(const st of ART_STATES){
+   const pal=kit.pal(s.family,st),d=Math.abs(luminance(pal[p.prop.token])-luminance(pal[p.prop.host]));
+   if(d<CONTRAST)issue('G7',`the prop (${p.prop.token}) against the ${p.prop.host} it rests on differs by ${d.toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
+  }
   if(p.role!=='mark')continue;
   if(!p.host){issue('G7','a mark has no host top face to read against',p.name);continue;}
   const mine=p.faces.body??p.faces.stroke??p.faces.cap??p.faces.top;

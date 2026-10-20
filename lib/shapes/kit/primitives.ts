@@ -24,6 +24,7 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  - P9 visibleArc(c, axis, r)             the half of a ring that faces the eye (bands on cylinders)
  *  Kit 2 (docs/strategy/p3-explain-anything-plan.md, D5 and D32), additive: the P1-P9 drawers above are kit 1's and
  *  are not changed.
+ *  - P10 figure(pose, u, v, face, prop?)   a person from one of two static pose tables, with its prop
  *  - P11 lathe2(at, profile, corners)      a body of revolution whose profile is smooth between hard knots
  *  - helpers onPlane, lineOn, leafP, stadiumP, archP and crossP (plus rectP and polyP).
  *  Everything here is deterministic: no Date, no Math.random, and a fixed order of operations. */
@@ -455,8 +456,58 @@ export function primitives(kit:Kit){
   return {bands,...(rl>0?{cap:kit.path(fullEllipse(axisEllipse([c[0],c[1],c[2]+hl],'w',rl)),tones.cap,'stroke',1.7)}:{}),rings};
  }
 
+ /* ---------- P10 (kit 2) ---------- */
+ /** A capsule's screen region for P5's union outline: the hull of its two end circles (radius 1.2247 r: every axis is
+  *  u, v or w, so its band is as wide as its spheres), in hull()'s turning order, with an exact inside test. */
+ function capsuleRegion(a:V3,b:V3,r:number):Region{
+  const c0=P(a),c1=P(b),R=ISO_RX*r,d=unit2(sub2(c1 as V2,c0 as V2)),n:Pt=[-d[1]*R,d[0]*R],dR:Pt=[d[0]*R,d[1]*R],neg=(q:Pt):Pt=>[-q[0],-q[1]],plus=(c:Pt,q:Pt):Pt=>[c[0]+q[0],c[1]+q[1]];
+  let pieces:Piece[]=[{k:'L',a:plus(c0,n),b:plus(c1,n)},{k:'E',c:c1,M:n,N:dR,t0:0,t1:Math.PI},{k:'L',a:plus(c1,neg(n)),b:plus(c0,neg(n))},{k:'E',c:c0,M:neg(n),N:neg(dR),t0:0,t1:Math.PI}];
+  if(pieceArea(pieces)<0)pieces=pieces.slice().reverse().map(reversePiece);
+  const L=dot2(sub2(c1 as V2,c0 as V2),sub2(c1 as V2,c0 as V2));
+  return {pieces,inside:p=>{const q=sub2(p as V2,c0 as V2),t=L?Math.max(0,Math.min(1,dot2(q,sub2(c1 as V2,c0 as V2))/L)):0,e=sub2(q,mul2(sub2(c1 as V2,c0 as V2),t));return dot2(e,e)<R*R-1e-12;}};
+ }
+ /** P10. A person, drawn from its pose's literal table (POSES_P10) and never rigged (D5). A piece is a capsule, drawn as
+  *  a band its diameter wide with round ends; or a chain of capsules bent at 90 degrees, drawn as one silhouette (P5's
+  *  exact union outline), so a joint never paints one limb over the other; or the torso, a P11 lathe. Pieces paint in
+  *  the table's order. The figure stands at (u, v) on w = FIGURE_FLOOR, facing right (+u) or left (+v): facing left
+  *  swaps u and v, which mirrors the screen and keeps every depth, so one order serves both. The prop, if any, is drawn
+  *  last, at its frame. */
+ function figure(o:{pose:'stand'|'sit';u:number;v:number;face:'left'|'right';prop?:string;side:(n:V3)=>string}):FigureDrawing{
+  const T=POSES_P10[o.pose],W=(q:readonly number[]):V3=>o.face==='left'?[o.u+q[1],o.v+q[0],q[2]]:[o.u+q[0],o.v+q[1],q[2]];
+  const dirOf=(a:'f'|'l'|'w')=>W(LOCAL[a]).map((x,i)=>x-W([0,0,0])[i]) as V3;
+  const shapes:Shape[]=[],pieces:{name:string;solid:Solid;tone:string}[]=[],fits:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[]=[];
+  const lo:V3=[Infinity,Infinity,Infinity],hi:V3=[-Infinity,-Infinity,-Infinity],take=(p:V3,r:number[])=>{for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]-r[i]);hi[i]=Math.max(hi[i],p[i]+r[i]);}};
+  for(const q of T.pieces){
+   if('torso' in q){
+    const at=W(q.torso),t=lathe2(at,TORSO_P10,[],{side:o.side,cap:'face'}),r=Math.max(...TORSO_P10.map(x=>x[0]));
+    shapes.push(...t.bands.map(b=>b.shape));fits.push(...t.bands);
+    pieces.push({name:q.name,solid:{k:'lathe',at,rings:t.rings},tone:t.bands[0].shape.fill as string});
+    take(at,[r,r,0]);take(add(at,[0,0,TORSO_P10[TORSO_P10.length-1][1]]),[r,r,0]);continue;
+   }
+   const caps=q.caps.map(([a,b,r])=>({a:W(a),b:W(b),r}));
+   const segs=caps.length===1?tubeSegs([caps[0].a,caps[0].b],2*ISO_RX*caps[0].r):unionOutline(caps.map(c=>capsuleRegion(c.a,c.b,c.r))).segs;
+   shapes.push(kit.path(segs,q.tone,'stroke',1.7));
+   pieces.push({name:q.name,solid:{k:'caps',caps},tone:q.tone});
+   for(const c of caps){take(c.a,[c.r,c.r,c.r]);take(c.b,[c.r,c.r,c.r]);}
+  }
+  const frames=Object.fromEntries(Object.entries(T.frames).map(([k,f])=>[k,{at:W(f.at),axis:dirOf(f.axis),on:f.on}])) as FigureDrawing['frames'];
+  let prop:FigureDrawing['prop'];
+  if(o.prop==='medic_cross'){
+   /* a red cross on the chest: flat, on the plane square to the frame's axis, 7 across */
+   const f=frames.torso;
+   shapes.push(onPlane(crossP(7,7/3),{o:f.at,e1:dirOf('l'),e2:[0,0,1]},'hot'));prop={tone:'hot',on:f.on};
+   take(f.at,[3.5,3.5,3.5]);
+  }else if(o.prop==='toque'){
+   /* a chef's hat on the head: a P11 band, then the puff, white */
+   const f=frames.head,t=lathe2(f.at,TOQUE_P10,[1],{side:()=>'white',cap:'white'});
+   shapes.push(...t.bands.map(b=>b.shape));fits.push(...t.bands);prop={tone:'white',on:f.on};
+   const r=Math.max(...TOQUE_P10.map(x=>x[0]));take(add(f.at,[0,0,TOQUE_P10[TOQUE_P10.length-1][1]]),[r,r,0]);
+  }
+  return {shapes,pieces,fits,frames,box:[lo,hi],...(prop?{prop}:{})};
+ }
+
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure};
 }
 export type Primitives=ReturnType<typeof primitives>;
 /** P11's smooth runs: the profile split at its hard knots, each run a PCHIP curve r(h), the shape-preserving piecewise
@@ -490,6 +541,46 @@ function pchipSamples(pts:[number,number][]):[number,number][]{
  out.push([pts[n-1][0],pts[n-1][1]]);
  return out;
 }
+/** P10's drawing: the shapes in paint order, each piece's solid and tone (G9 checks their order), the outlines the
+ *  compiler fits once it knows the scale, the three frames in world space, the world box, and the prop's tone and the
+ *  piece it rests on. */
+export type FigureDrawing={shapes:Shape[];pieces:{name:string;solid:Solid;tone:string}[];fits:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[];
+ frames:Record<'hand'|'head'|'torso',{at:V3;axis:V3;on:string}>;box:[V3,V3];prop?:{tone:string;on:string}};
+/** The figure's own frame: f forward (+u facing right, +v facing left), l across toward the eye, w up. */
+type L3=readonly [number,number,number];
+const LOCAL:Record<'f'|'l'|'w',L3>={f:[1,0,0],l:[0,1,0],w:[0,0,1]};
+type PosePiece={name:string;caps:(readonly [L3,L3,number])[];tone:ToneName}|{name:string;torso:L3};
+/** The feet stand on this plane; a sitting figure's thighs rest on a seat whose top is SEAT_P10. */
+export const FIGURE_FLOOR=-24,SEAT_P10=-14.5;
+/** The torso, a P11 lathe from the hips (radius 5, wider than both legs together, so it is the pelvis too) to a point
+ *  under the head. */
+export const TORSO_P10:[number,number][]=[[5,0],[5.5,4],[6,9],[5,13],[0,15]];
+/** The toque: a band (a knot at its top), then the puff. */
+const TOQUE_P10:[number,number][]=[[3.5,0],[3.5,2.5],[5,4.5],[5.5,6.5],[4,8],[0,8.5]];
+/** The two poses, each its pieces in paint order (far side first), every axis on u, v or w (joints at 0 or 90
+ *  degrees). The order is G9-clean by construction: each piece lies wholly past the ones before it in l, or above them
+ *  in w (a falling ray meets the higher first), except the standing legs, whose tops end inside the torso. A bent limb
+ *  is one chain, so its joint never interlocks. Limbs are mid, the bent arm and legs one silhouette each; the head is
+ *  mid, so a white hat reads on it (G7). Each pose has three frames: the hand (the near forearm's end), the head (2.5
+ *  above its centre, where a hat sits) and the torso (the chest's front, 0.5 inside its surface). */
+export const POSES_P10:Record<'stand'|'sit',{pieces:PosePiece[];frames:Record<'hand'|'head'|'torso',{at:L3;axis:'f'|'l'|'w';on:string}>}>={
+ stand:{pieces:[
+  {name:'far_arm',caps:[[[0,-8,4],[0,-8,-5],2]],tone:'mid'},
+  {name:'far_leg',caps:[[[0,-2.5,-8],[0,-2.5,-21.75],2.25]],tone:'mid'},
+  {name:'near_leg',caps:[[[0,2.5,-8],[0,2.5,-21.75],2.25]],tone:'mid'},
+  {name:'torso',torso:[0,0,-8]},
+  {name:'head',caps:[[[0,0,11.5],[0,0,11.5],4.5]],tone:'mid'},
+  {name:'near_arm',caps:[[[0,8,4],[0,8,-2],2],[[0,8,-2],[6,8,-2],2]],tone:'mid'},
+ ],frames:{hand:{at:[8,8,-2],axis:'f',on:'near_arm'},head:{at:[0,0,14],axis:'w',on:'head'},torso:{at:[5.5,0,1],axis:'f',on:'torso'}}},
+ sit:{pieces:[
+  {name:'far_arm',caps:[[[0,-8,2],[0,-8,-6],2]],tone:'mid'},
+  {name:'far_leg',caps:[[[0,-2.5,-12.25],[10,-2.5,-12.25],2.25],[[10,-2.5,-12.25],[10,-2.5,-21.75],2.25]],tone:'mid'},
+  {name:'near_leg',caps:[[[0,2.5,-12.25],[10,2.5,-12.25],2.25],[[10,2.5,-12.25],[10,2.5,-21.75],2.25]],tone:'mid'},
+  {name:'torso',torso:[0,0,-10]},
+  {name:'head',caps:[[[0,0,9.5],[0,0,9.5],4.5]],tone:'mid'},
+  {name:'near_arm',caps:[[[0,8,2],[0,8,-4],2],[[0,8,-4],[6,8,-4],2]],tone:'mid'},
+ ],frames:{hand:{at:[8,8,-4],axis:'f',on:'near_arm'},head:{at:[0,0,12],axis:'w',on:'head'},torso:{at:[5.5,0,-1],axis:'f',on:'torso'}}},
+};
 /** G13's measure: how often a run's radius turns from growing to shrinking or back (level stretches skipped). */
 export function slopeTurns(samples:readonly (readonly number[])[]):number{
  let turns=0,last=0;

@@ -8,7 +8,7 @@ import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/sh
 import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
-import {pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
+import {POSES_P10,TORSO_P10,pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
 import {parseShapeSpec} from '../lib/shapes/spec.ts';
@@ -41,7 +41,8 @@ import * as studioProject from '../lib/studio/project.ts';
  *  - Kit 2 (D5, D32): its grammar reads kit 1's parts exactly, its own fields have planted G0 cases, a kit-1 spec
  *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it. P11's lathe: PCHIP runs that
  *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
- *    are reported.
+ *    are reported. P10's figure: both pose tables pass G9 facing either way, a piece out of order fails, three
+ *    figures fail G1, and a prop not drawn yet is refused.
  *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates, the geometry gates,
  *    anything under scripts/ or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
@@ -416,6 +417,26 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  const kit1=ids.filter(id=>KIT_SHAPES[id].parts.some(p=>p.p==='lathe')).map(id=>`${nameOf(id)} ${KIT_SHAPES[id].parts.filter(p=>p.p==='lathe').map(p=>slopeTurns(primitives(createKit()).latheProfile(p.profile as [number,number][]))).join(', ')}`);
  assert.ok(kit1.length>0,'G13: a kit-1 lathe to report');
  console.log(`  G13 (reported for kit 1's Catmull-Rom lathes): radius turns ${kit1.join('; ')} (kit 2 fails above 1 per run)`);
+ /* P10, the figure (D5): two literal pose tables, each piece's order checked by G9, facing right or left */
+ const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2},seat={p:'box',id:'seat',at:[-6,-7,-26],size:[12,14,11.5]};
+ for(const pose of ['stand','sit'] as const)for(const face of ['right','left'] as const){
+  const spec=k2([pose==='stand'?disc:seat,{p:'figure',id:'person',pose,face,...(pose==='stand'?{on:'disc'}:{})}]),r=compileReport(spec),fig=r.plans[1];
+  assert.deepEqual(validateShape(spec),[],`P10: a ${pose} figure facing ${face} passes G0-G13`);
+  assert.deepEqual(fig.pieces!.map(x=>x.name),POSES_P10[pose].pieces.map(x=>x.name),`P10: the ${pose} figure paints in its table's order`);
+  const own=checkOrder(fig.pieces!,r.scale,{shortcut:false});
+  assert.ok(own.issues.length===0&&own.samples>0,`G9: the ${pose} pose's order passes over its pieces, every pair sampled, facing ${face} (${JSON.stringify(own.issues)})`);
+  const moved=[fig.pieces!.find(x=>x.name==='near_arm')!,...fig.pieces!.filter(x=>x.name!=='near_arm')];
+  assert.ok(checkOrder(moved,r.scale).issues.some(i=>i.part==='near_arm'),`G9 planted: the ${pose} figure's near arm painted first fails, facing ${face}`);
+ }
+ assert.ok(pchipRuns(TORSO_P10,[]).every(run=>slopeTurns(run.samples)<=1),'G13: the torso\'s profile turns once');
+ const medic=k2([disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}],{accents:{hot:'medical'}}),chef=k2([disc,{p:'figure',id:'chef',pose:'stand',on:'disc',face:'left',prop:'toque'}]);
+ assert.deepEqual(validateShape(medic),[],'P10: the medic preview (medic_cross on the torso frame) passes');
+ assert.deepEqual(validateShape(chef),[],'P10: the chef preview (toque on the head frame) passes');
+ assert.deepEqual(compileReport(medic).plans[1].prop,{token:'hot',host:'mid'},'P10: the medic cross is read against the torso (G7)');
+ assert.throws(()=>compileShape(k2([disc,{p:'figure',pose:'stand',prop:'briefcase'}])),(e:unknown)=>e instanceof ShapeError&&/step 5/.test(e.message),'P10: a prop not drawn yet is refused');
+ const crowd=(n:number)=>k2(Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',at:[25*i-25,0]})));
+ assert.deepEqual(validateShape(crowd(2)),[],'G1: two figures pass');
+ only(validateShape(crowd(3)),'G1','planted: three figures');
  ok();
 }
 
@@ -426,6 +447,18 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  const over=(rows:{name:string;warm:number}[])=>[...rows.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`),
   ...(rows.reduce((x,r)=>x+r.warm,0)>REGISTRY_MS?['the registry']:[])];
  assert.deepEqual(over([{name:'planted',warm:WARM_MS+0.01}]),[`planted ${(WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm bound fails');
+ /* WS-Ba step 2's measurements: G9 on the stand figure, and the warm compile of a kit-2 lathe and of the figure (their
+    first compile in a fresh process is measured by the integrator's cost probe, WS-Bb step 8) */
+ {
+  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
+  const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
+  const figure={kit:2,label:'Medic',family:'violet',accents:{hot:'medical'},parts:[disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}]} as unknown as ShapeSpec;
+  const bottle={kit:2,label:'Bottle',family:'teal',parts:[{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]} as unknown as ShapeSpec;
+  const r=compileReport(figure),t0=performance.now();depthOrder(figure,r);const first=performance.now()-t0;
+  geometryMs.push({name:'stand figure',first,warm:med([0,1,2].map(()=>{const a=performance.now();depthOrder(figure,r);return performance.now()-a;}))});
+  const warm=(s:ShapeSpec)=>{compileShape(s);return med([0,1,2,3,4].map(()=>{const a=performance.now();compileShape(s);return performance.now()-a;}));};
+  console.log(`  kit-2 compile, uncached once the compiler has run (median of 5, reported): a lathe with three knots ${warm(bottle).toFixed(2)} ms, the stand figure with its prop ${warm(figure).toFixed(2)} ms (today's ceiling ${WARM_EACH_MS})`);
+ }
  assert.ok(geometryMs.length>0,'the geometry gates were timed');
  const total=geometryMs.reduce((x,r)=>x+r.warm,0);
  console.log(`  geometry-gate time: warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})`);

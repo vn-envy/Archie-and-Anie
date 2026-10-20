@@ -59,7 +59,7 @@ const baseOf=(p:SpecPart):ToneName|undefined=>{const t='tone' in p?p.tone:undefi
 
 /** What the compiler decided for one part: its role, its world extent, and the palette token on each of its faces
  *  (`body` for a one-silhouette part, `stroke` for a line or ring), for gates G2, G3 and G7. */
-export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:[V3,V3];faces:Partial<Record<Face|'side'|'cap'|'body'|'stroke',PaletteToken>>;
+export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:[V3,V3];faces:Partial<Record<Face|'side'|'cap'|'body'|'stroke'|'prop',PaletteToken>>;
  /** the token of the part's up-facing surface: a box's top, an upright cylinder's end or a lying one's wall, a flat
   *  plate's cap or an upright one's upper edge, a lathe's cap (or its body when it ends in a point), a silhouette's body */
  top?:PaletteToken;
@@ -67,7 +67,9 @@ export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:
  host?:{index:number;token:PaletteToken};band?:boolean;
  /** the solid the part draws, for the geometry gates (G9 reads it; a glyph has none), and for a part drawn from pieces
   *  in a fixed paint order (a figure), each piece's solid in that order */
- solid?:Solid;pieces?:{name:string;solid:Solid}[]};
+ solid?:Solid;pieces?:{name:string;solid:Solid}[];
+ /** a figure's prop (its one mark, G1) and the token of the piece it rests on, which G7 reads it against */
+ prop?:{token:PaletteToken;host:PaletteToken}};
 /** A fitted or union outline before layout: its part, its dense outline (a union's is made when read) and the curve
  *  drawn for it. */
 export type FittedOutline={part:number;dense:Pt[];path:PathSeg[]};
@@ -181,6 +183,20 @@ function drawLathe2(c:Ctx,p:Extract<SpecPart,{p:'lathe'}>,plan:PartPlan,T:Tones)
  for(const b of out.bands)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
  return [...out.bands.map(b=>b.shape),...(out.cap?[out.cap]:[])];
 }
+/** The props P10 draws so far; the rest come with WS-Ba step 5. */
+const DRAWN_PROPS=new Set(['medic_cross','toque']);
+/** P10, the figure: its pose table's pieces in their fixed order, then its prop. Its torso and a lathe prop are fitted
+ *  once the layout scale is known, as P11's bands are. */
+function drawFigure(c:Ctx,p:Extract<SpecPart,{p:'figure'}>,plan:PartPlan,T:Tones):Shape[]{
+ if(p.prop!==undefined&&!DRAWN_PROPS.has(p.prop))notYet(`the ${p.prop} prop`,'WS-Ba step 5',plan.name);
+ const at=p.at??[0,0],f=c.pr.figure({pose:p.pose,u:at[0],v:at[1],face:p.face??'right',prop:p.prop,side:n=>T.side(n)});
+ const tones=[...new Set(f.pieces.map(x=>x.tone as PaletteToken))],head=f.pieces.find(x=>x.name==='head')!.tone as PaletteToken;
+ plan.faces={body:tones[0],...(tones[1]?{side:tones[1]}:{}),...(f.prop?{prop:f.prop.tone as PaletteToken}:{})};plan.top=head;plan.box=f.box;
+ plan.pieces=f.pieces.map(({name,solid})=>({name,solid}));plan.solid={k:'group',of:f.pieces.map(x=>x.solid)};
+ if(f.prop)plan.prop={token:f.prop.tone as PaletteToken,host:f.pieces.find(x=>x.name===f.prop!.on)!.tone as PaletteToken};
+ for(const b of f.fits)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
+ return f.shapes;
+}
 function memberSolid(m:UnionMemberGeom|Extract<SpecPart,{p:'box'|'cyl'|'convex'}>):Solid{
  return m.p==='box'?{k:'box',lo:[...m.at] as V3,hi:add(m.at as V3,m.size as V3)}:m.p==='cyl'?{k:'cyl',from:[...m.from] as V3,to:[...m.to] as V3,r:m.r}:{k:'ell',at:[...m.at] as V3,radii:[...m.radii] as V3};
 }
@@ -251,7 +267,7 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
   case 'tube':return drawTube(c,p,plan,T);
   case 'ring':return drawRing(c,p,plan,T);
   case 'glyph':return drawGlyph(c,p,plan,T);
-  case 'figure':return notYet('the figure','P10, WS-Ba step 2',plan.name);
+  case 'figure':return drawFigure(c,p,plan,T);
   case 'recess':return notYet('a recess','P14, WS-Ba step 8',plan.name);
  }
 }
