@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {build} from 'esbuild';
 import {anthropicMock,isLessonDraft,lessonScenes,type Body} from './anthropic-mock.ts';
-import {probe} from '../marketing/explainers/tools/lib.mjs';
+import {FFMPEG,probe} from '../marketing/explainers/tools/lib.mjs';
 import {generateLessonWithFallback,stages} from '../lib/architecture/provider.ts';
 import {draftWithFallback,parseLessonBody,scriptDocument,type LessonInput} from '../lib/architecture/lesson.ts';
 import {finishExplain,type IconReport} from '../lib/ir/explain.ts';
@@ -48,8 +48,11 @@ import type Anthropic from '@anthropic-ai/sdk';
  *  --mock answers with scripts/anthropic-mock.ts (the vaccine lesson's fixture draft and IR, whatever the topic): no key,
  *  no network, no spend.
  *    node --import tsx scripts/daily-product.ts --live|--mock --topic "<topic>" | --script <file> --out <dir> [--theme dark|light]
- *  playwright-core comes from PW_ROOT, else marketing/explainers (its npm ci), else this checkout; Chromium from CHROME
- *  (default /opt/pw-browsers/chromium-1194). ffmpeg (FFMPEG, default /usr/local/bin/ffmpeg) probes the MP4s. */
+ *  playwright-core comes from PW_ROOT, else the main clone's marketing/explainers (its npm ci; this checkout may be a
+ *  worktree of it), else this checkout's; Chromium from CHROME, else playwright's own (PLAYWRIGHT_BROWSERS_PATH), else
+ *  /opt/pw-browsers/chromium-1194. ffmpeg (FFMPEG, default /usr/local/bin/ffmpeg) probes the MP4s. All of them, the
+ *  exporters' bundle and the page are made ready before the first Claude call, so a missing one costs nothing. Each
+ *  export gets 10 minutes and the run 14, so it always ends with a README. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const live=process.argv.includes('--live'),mock=process.argv.includes('--mock'),topic=arg('--topic'),scriptFile=arg('--script'),theme=arg('--theme')??'dark',outArg=arg('--out');
 if(live===mock||!topic===!scriptFile||!outArg||!['dark','light'].includes(theme)){console.error('usage: node --import tsx scripts/daily-product.ts --live|--mock --topic "<topic>" | --script <file> --out <dir> [--theme dark|light]');process.exit(2);}
@@ -90,15 +93,50 @@ async function read(r:Response,c:Call){
 // fellBack's line is the one place the product says why Claude failed before it turns to Luna.
 console.warn=(...a:unknown[])=>{if(/ fell back to /.test(String(a[0])))warned.push(String(a[0]).slice(0,300));warn(...a);};
 
+const sha=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
+const write=(f:string,b:Buffer|string)=>{writeFileSync(path.join(out,f),b);files.push(f);};
+type Video=Awaited<ReturnType<Daily['mp4']>>&{file:string;probe:{duration:number;width:number;height:number;fps:number;vcodec:string|null;acodec:string|null}};
+const files:string[]=[],videos:Video[]=[],pageErrors:string[]=[],failed=(e:unknown,stage:string)=>({stage,name:(e as Error)?.name??'Error',message:said(e)});
+const within=<T,>(p:Promise<T>,ms:number,what:string)=>{let t:NodeJS.Timeout|undefined;
+ return Promise.race([p,new Promise<never>((_,j)=>{t=setTimeout(()=>j(new Error(`${what} did not finish in ${Math.round(ms/1000)} s (each export has 10 minutes, the whole run 14)`)),ms);})]).finally(()=>clearTimeout(t));};
+const ORIGIN='https://archieanie.app';
+
+// 0. Before any Claude call: everything the exports need, up to the studio's exporters loaded in Chromium.
+async function preflight(){
+ const common=spawnSync('git',['rev-parse','--path-format=absolute','--git-common-dir'],{cwd:ROOT,encoding:'utf8'}).stdout?.trim(),clone=common?path.dirname(common):ROOT;
+ const pw=(()=>{for(const d of [process.env.PW_ROOT,path.join(clone,'marketing/explainers'),path.join(ROOT,'marketing/explainers'),ROOT])if(d)try{return createRequire(path.join(path.resolve(d),'package.json'))('playwright-core');}catch{/* next */}
+  throw new Error('playwright-core not found: run npm ci in the clone\'s marketing/explainers (DAILY.md step 0), or set PW_ROOT to a folder holding node_modules/playwright-core.');})();
+ const chrome=[process.env.CHROME,(()=>{try{return String(pw.chromium.executablePath());}catch{return '';}})(),'/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(f=>f&&existsSync(f));
+ if(!chrome)throw new Error(`Chromium not found (CHROME, playwright's own under PLAYWRIGHT_BROWSERS_PATH=${process.env.PLAYWRIGHT_BROWSERS_PATH??''}, /opt/pw-browsers/chromium-1194): never run playwright install here.`);
+ if(spawnSync(FFMPEG,['-version']).status!==0)throw new Error(`ffmpeg not found at ${FFMPEG}: set FFMPEG to an ffmpeg binary.`);
+ const harness=(await timed('Bundle the studio exporters',()=>build({entryPoints:[path.join(ROOT,'scripts/lib/daily-harness.ts')],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'}}))).outputFiles[0].text;
+ const browser=await timed('Open the exporters in Chromium',()=>pw.chromium.launch({executablePath:chrome,args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']}));
+ try{
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
+  await ctx.route('**/*',(r:{request():{url():string};abort():Promise<void>;fulfill(o:object):Promise<void>})=>{const u=new URL(r.request().url()),f=path.join(ROOT,'public',u.pathname);
+   if(u.origin!==ORIGIN)return r.abort();
+   if(u.pathname==='/__daily/harness')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>harness</title><body><script type="module" src="/__daily/harness.js"></script>'});
+   if(u.pathname==='/__daily/harness.js')return r.fulfill({contentType:'text/javascript',body:harness});
+   if(/^\/brand\/[\w.-]+\.svg$/.test(u.pathname)&&existsSync(f))return r.fulfill({contentType:'image/svg+xml',body:readFileSync(f)});
+   return r.fulfill({status:404,contentType:'text/plain',body:'not found'});});
+  const page=await ctx.newPage();page.on('pageerror',(e:Error)=>pageErrors.push(e.message));
+  await page.goto(`${ORIGIN}/__daily/harness`);await page.waitForFunction(()=>!!(globalThis as {__daily?:unknown}).__daily,null,{timeout:60000});
+  if(pageErrors.length)throw new Error(`page errors: ${pageErrors.join(' | ').slice(0,300)}`);
+  return {page,close:()=>browser.close() as Promise<void>};
+ }catch(e){await browser.close();throw e;}
+}
+
 // 1. The lesson, as the route draws it.
 const text=topic??readFileSync(path.resolve(scriptFile!),'utf8'),kind=topic?'topic':'script';
 // Luna's key is never read: the placeholder only gets generateWithFallback past its check, and Luna's endpoint is refused.
 const budget=budgetFrom(()=>'',ai.perCreditUsd.espresso),keys={openai:'luna-off',typesafe:''};
 let stage='input',lesson:LessonInput|undefined,draft:Awaited<ReturnType<typeof draftWithFallback>>|null=null,document='',failure:Record<string,unknown>|null=null;
 let result:(Awaited<ReturnType<typeof generateLessonWithFallback>>&{icons?:IconReport[];irText?:string;warnings?:string[]})|undefined;
+let studio:Awaited<ReturnType<typeof preflight>>|undefined;
 if(live&&!apiKey)failure={stage,name:'NoKey',message:'Neither ANTHROPIC_API_KEY nor STAGING_ANTHROPIC_API_KEY is set: Claude was not called.'};
-else try{
- lesson=parseLessonBody({kind,text});const opened=Date.now(),deadline=AbortSignal.timeout(240000);
+else try{lesson=parseLessonBody({kind,text});stage='preflight';studio=await preflight();}catch(e){failure=failed(e,stage);}
+if(lesson&&studio&&!failure)try{
+ const opened=Date.now(),deadline=AbortSignal.timeout(240000);
  mocked?.play(lesson.kind==='script'?[L.extract]:[L.draft,L.extract]);
  if(lesson.kind!=='script'){stage='draft';draft=await timed('Draft the script (Claude)',()=>draftWithFallback(lesson!,keys,deadline,budget,claude));}
  document=draft?draft.document:scriptDocument(lesson.text);stage='extract';
@@ -111,43 +149,28 @@ else try{
 await Promise.race([Promise.allSettled(reads),new Promise(r=>setTimeout(r,5000))]);
 console.warn=warn;globalThis.fetch=real;mocked?.close();
 
-const sha=(b:Buffer|string)=>createHash('sha256').update(b).digest('hex');
-const write=(f:string,b:Buffer|string)=>{writeFileSync(path.join(out,f),b);files.push(f);};
-type Video=Awaited<ReturnType<Daily['mp4']>>&{file:string;probe:{duration:number;width:number;height:number;fps:number;vcodec:string|null;acodec:string|null}};
-const files:string[]=[],videos:Video[]=[],pageErrors:string[]=[];let a:Architecture|undefined,png='';
+let a:Architecture|undefined,png='';
 // 2. The studio's files: the project, its IR and script, the SVG; then the PNG and both MP4s in Chromium.
-if(result&&!failure)try{
+if(result&&studio&&!failure)try{
  stage='project';a=result.architecture;
  const p=project(a,theme as 'dark'|'light'),saved=JSON.stringify(p,null,2);parseProject(saved);
  write('project.archie.json',saved);write('lesson.ir',result.irText??'');write('script.txt',document+'\n');
  const svg=strictKitArt(()=>renderSvg(p.architecture,{dark:p.dark,componentPalette:p.componentPalette,nodePalettes:p.nodePalettes,positions:p.positions,flowId:p.flowId,speed:1,interactive:false,badge:true}));
  write('diagram.svg',svg);
- stage='browser';
- const pw=(()=>{for(const d of [process.env.PW_ROOT,path.join(ROOT,'marketing/explainers'),ROOT])if(d)try{return createRequire(path.join(path.resolve(d),'package.json'))('playwright-core');}catch{/* next */}
-  throw new Error('playwright-core not found: run npm ci in marketing/explainers, or set PW_ROOT to a folder holding node_modules/playwright-core.');})();
- const harness=(await timed('Bundle the studio exporters',()=>build({entryPoints:[path.join(ROOT,'scripts/lib/daily-harness.ts')],bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'}}))).outputFiles[0].text;
- const ORIGIN='https://archieanie.app',browser=await pw.chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND']});
- try{
-  const ctx=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1,locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
-  await ctx.route('**/*',(r:{request():{url():string};abort():Promise<void>;fulfill(o:object):Promise<void>})=>{const u=new URL(r.request().url()),f=path.join(ROOT,'public',u.pathname);
-   if(u.origin!==ORIGIN)return r.abort();
-   if(u.pathname==='/__daily/harness')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>harness</title><body><script type="module" src="/__daily/harness.js"></script>'});
-   if(u.pathname==='/__daily/harness.js')return r.fulfill({contentType:'text/javascript',body:harness});
-   if(/^\/brand\/[\w.-]+\.svg$/.test(u.pathname)&&existsSync(f))return r.fulfill({contentType:'image/svg+xml',body:readFileSync(f)});
-   return r.fulfill({status:404,contentType:'text/plain',body:'not found'});});
-  const page=await ctx.newPage();page.on('pageerror',(e:Error)=>pageErrors.push(e.message));
-  await page.goto(`${ORIGIN}/__daily/harness`);await page.waitForFunction(()=>!!(globalThis as {__daily?:unknown}).__daily,null,{timeout:60000});
-  /** Runs `run` in the page and saves the download it starts (saveAsset, as the studio saves a file) as `name(ext)`. */
-  const save=async<T extends object|void>(name:(ext:string)=>string,run:()=>Promise<T>)=>{const dl=page.waitForEvent('download',{timeout:1800000});dl.catch(()=>{});const v:T=await run(),d=await dl,f:string=name(path.extname(d.suggestedFilename()));await d.saveAs(path.join(out,f));files.push(f);return {...v as T&object,file:f};};
-  await timed('PNG (raster.ts)',()=>save(()=>'diagram.png',():Promise<void>=>page.evaluate(([svg,dark]:[string,boolean])=>(globalThis as unknown as {__daily:Daily}).__daily.png(svg,dark),[svg,p.dark] as [string,boolean])));
-  for(const preset of ['9:16','16:9'] as VideoPreset[]){
-   const v=await timed(`MP4 ${preset} (video-export.ts)`,()=>save(ext=>`story-${preset.replace(':','x')}${ext}`,():ReturnType<Daily['mp4']>=>page.evaluate(([saved,preset]:[string,VideoPreset])=>(globalThis as unknown as {__daily:Daily}).__daily.mp4(saved,preset),[saved,preset] as [string,VideoPreset])));
-   const pr=probe(path.join(out,v.file));videos.push({...v,probe:{duration:pr.duration,width:pr.width,height:pr.height,fps:pr.fps,vcodec:pr.vcodec,acodec:pr.acodec}});
-  }
-  png=sha(readFileSync(path.join(out,'diagram.png')));
- }finally{await browser.close();}
+ stage='browser';const {page}=studio;
+ /** Runs `run` in the page and saves the download it starts (saveAsset, as the studio saves a file) as `name(ext)`. */
+ const save=async<T extends object|void>(name:(ext:string)=>string,run:()=>Promise<T>)=>{const ms=Math.max(1,Math.min(600000,started+840000-Date.now())),dl=page.waitForEvent('download',{timeout:ms});dl.catch(()=>{});
+  const v:T=await within(run(),ms,name('')),d=await dl,f:string=name(path.extname(d.suggestedFilename()));await d.saveAs(path.join(out,f));files.push(f);return {...v as T&object,file:f};};
+ await timed('PNG (raster.ts)',()=>save(()=>'diagram.png',():Promise<void>=>page.evaluate(([svg,dark]:[string,boolean])=>(globalThis as unknown as {__daily:Daily}).__daily.png(svg,dark),[svg,p.dark] as [string,boolean])));
+ for(const preset of ['9:16','16:9'] as VideoPreset[]){
+  const v=await timed(`MP4 ${preset} (video-export.ts)`,()=>save(ext=>`story-${preset.replace(':','x')}${ext}`,():ReturnType<Daily['mp4']>=>page.evaluate(([saved,preset]:[string,VideoPreset])=>(globalThis as unknown as {__daily:Daily}).__daily.mp4(saved,preset),[saved,preset] as [string,VideoPreset])));
+  const pr=probe(path.join(out,v.file));if(!pr.width||!pr.duration)throw new Error(`ffmpeg (${FFMPEG}) could not read ${v.file}.`);
+  videos.push({...v,probe:{duration:pr.duration,width:pr.width,height:pr.height,fps:pr.fps,vcodec:pr.vcodec,acodec:pr.acodec}});
+ }
+ png=sha(readFileSync(path.join(out,'diagram.png')));
  if(pageErrors.length)throw new Error(`page errors: ${pageErrors.join(' | ').slice(0,300)}`);
-}catch(e){failure={stage,name:(e as Error)?.name??'Error',message:said(e)};}
+}catch(e){failure=failed(e,stage);}
+await studio?.close().catch(()=>{});
 
 // 3. The record.
 const rows=calls.map(c=>{const t=claudeTokens(c.usage);return {...c,usage:undefined,input:t.input,cached:t.cached,cacheWrite:t.writes,output:t.output,costUsd:c.usage?+claudeCost(claude.model,c.usage,claude.cache).toFixed(6):0};});
@@ -175,6 +198,9 @@ ${at} · \`${branch||'detached'}\` at \`${head}\` · \`node --import tsx scripts
 
 The product end to end with no hand edits: the lesson as POST /api/generate draws it on Espresso (parseLessonBody,
 ${kind==='topic'?'draftWithFallback, ':''}generateLessonWithFallback at resolver profile 2, finishExplain), then the studio's own exporters.
+This is the Claude-led lesson as staging runs it (config/staging.json: MODEL_PROVIDER=claude, EXPLAIN=staff). Production
+today leads with GPT-6 Luna (config/production.json: MODEL_PROVIDER=luna) and has lesson mode off (no EXPLAIN), so this
+shows the direction under test, not what production serves now.
 ${mock?'\n**Mock:** scripts/anthropic-mock.ts answered every call with the vaccine lesson\'s fixture draft and IR, whatever the input, so this checks the pipeline only and says nothing about the model.\n':''}
 ## Input
 
@@ -188,10 +214,10 @@ ${mock?'\n**Mock:** scripts/anthropic-mock.ts answered every call with the vacci
 - ${result?`Drawn by \`${result.provider}\`${result.fallbackUsed?' after a fallback':''}, model ${spend?.model}.`:'Nothing was drawn.'}
 - Spend: ${usd(productUsd)} as the product bills it (${usd(callsUsd)} summed over the calls below), under the Espresso cap of $${budget.capUsd} per lesson (the budget settled ${usd(budget.report.spentUsd)} over ${budget.report.calls} calls).
 ${warned.length?`- Claude fell back: ${warned.map(cell).join('; ')}\n`:''}${proxyNote?`- ${proxyNote}\n`:''}${failure?`
-## Not drawn
+## ${a?'Not finished':'Not drawn'}
 
 The run stopped at **${failure.stage}**${failure.reason?`: Claude failed (${cell(failure.reason)}${failure.status?`, HTTP ${failure.status}`:''})`:''}. ${cell(failure.name)}: ${cell(failure.message)}
-${failure.stage==='draft'||failure.stage==='extract'?'Claude could not draw it, and with GPT-6 Luna off nothing else was asked, so nothing was drawn.\n':''}`:''}
+${failure.stage==='draft'||failure.stage==='extract'?'Claude could not draw it, and with GPT-6 Luna off nothing else was asked, so nothing was drawn.\n':''}${calls.length?'':'No Claude call was made and nothing was spent.\n'}`:''}
 ## Claude calls
 
 | # | Stage | Model | HTTP | Stop | Input | Cache read | Cache write | Output | Cost | ms |
@@ -234,5 +260,5 @@ ${videos.map(x=>`| \`${x.file}\` | ${x.preset} | ${x.width}×${x.height} | ${x.d
 _For the daily session to fill in: the kit's two cuts beside these, on the same topic._
 
 `);
-console.log(`${failure?`Not drawn (${failure.stage}${failure.reason?`, Claude: ${failure.reason} ${failure.status??''}`:''}: ${failure.message})`:`Drawn: ${nodes.length} components, ${videos.length} videos`}; ${usd(productUsd)}; ${total.toFixed(1)} s; written to ${out}`);
+console.log(`${failure?`${a?'Not finished':'Not drawn'} (${failure.stage}${failure.reason?`, Claude: ${failure.reason} ${failure.status??''}`:''}: ${failure.message})`:`Drawn: ${nodes.length} components, ${videos.length} videos`}; ${usd(productUsd)}; ${total.toFixed(1)} s; written to ${out}`);
 process.exit(failure?1:0);
