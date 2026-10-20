@@ -244,7 +244,7 @@ function lessonV2():Project{
  // The other checks still run for version 2.
  refused(v2edit(p=>{p.architecture.edges[0].source='missing';}),/missing components/,'version 2 edges are checked');
  refused(v2edit(p=>{p.positions.missing={x:0,y:0};}),/missing components/,'version 2 positions are checked');
- refused(v2edit(p=>{p.presentation.dwell.tree=20;}),UNSUPPORTED,'the dwell maximum stays 7');
+ refused(v1(p=>{p.presentation.dwell.tree=20;}),UNSUPPORTED,'the version-1 dwell maximum stays 7');assert.equal(parseProject(JSON.stringify(v2edit(p=>{p.presentation.dwell.tree=20;}))).presentation.dwell.tree,20,'a version-2 dwell of 20 is accepted (P3, D17)');
  ok();
 }
 {

@@ -1,4 +1,4 @@
-import {KINDS,EDGE_KINDS,type Kind} from '../architecture/model.ts';
+import {KINDS,EDGE_KINDS,type Carry,type Kind,type ViewKind} from '../architecture/model.ts';
 import {iconIds,type IconId} from '../architecture/icon-catalog.ts';
 import type {CsId} from '../shapes/types.ts';
 
@@ -6,8 +6,9 @@ import type {CsId} from '../shapes/types.ts';
  *  prose extractor, the code fact graph) write it; deterministic passes turn it into the existing
  *  Architecture and project format, so rendering, editing, shares and old files are unchanged. */
 export const IR_VERSION=1;
-/** Every version the parser and compiler read. Version 2 adds the `subject` statement and the `shape=` concept option;
- *  a document is version 2 only when it uses one of them, so IR_VERSION stays what emptyIr writes. */
+/** Every version the parser and compiler read. Version 2 adds the `subject`, `kind` and `loop` statements, the concept
+ *  options `shape=`, `at=`, `slot=` and `order=`, the relation options `carries=` and `say=`, and the story option
+ *  `say=`; a document is version 2 only when it uses one of them, so IR_VERSION stays what emptyIr writes. */
 export const IR_VERSIONS=[1,2] as const;
 export type IrVersion=(typeof IR_VERSIONS)[number];
 
@@ -21,14 +22,20 @@ export const RELATIONS=[...EDGE_KINDS,'response','read','write','offer','evaluat
 export type Relation=(typeof RELATIONS)[number];
 
 export type ClaimStatus='stated'|'inferred'|'claimed';
-/** `shape` names a kit shape from the registry (lib/shapes/registry.ts); compileIr draws the node with it. */
-export type IrConcept={id:string;label:string;kind?:Kind;role?:Role;icon?:IconId;shape?:CsId;domain?:string;description?:string;evidence?:string;status?:ClaimStatus};
-export type IrRelation={id?:string;from:string;to:string;type:Relation;label?:string;evidence?:string;inferred?:boolean;condition?:string};
+/** `shape` names a kit shape from the registry (lib/shapes/registry.ts); compileIr draws the node with it. `at` (the
+ *  timeline's tick label) and `slot` are slot captions of at most 16 characters, slot winning; `order` (0-999) orders a
+ *  timeline. */
+export type IrConcept={id:string;label:string;kind?:Kind;role?:Role;icon?:IconId;shape?:CsId;domain?:string;description?:string;evidence?:string;status?:ClaimStatus;at?:string;slot?:string;order?:number};
+/** `carries` draws the packet as that object; `say` (≤240 characters) narrates the step that arrives over it. */
+export type IrRelation={id?:string;from:string;to:string;type:Relation;label?:string;evidence?:string;inferred?:boolean;condition?:string;carries?:Carry;say?:string};
 export type IrGroup={id:string;label:string;parent?:string;members:string[];evidence?:string};
-export type IrStory={id:string;label:string;description?:string;path:string[]};
+/** `say` (≤240 characters) narrates the story's first step. */
+export type IrStory={id:string;label:string;description?:string;path:string[];say?:string};
 /** `subject` is the author's statement about the subject matter: 'general' turns honest rendering on
- *  (Architecture.subject), 'software' keeps it off whatever the resolver infers. */
-export type IrDocument={version:IrVersion;title:string;summary?:string;concepts:IrConcept[];relations:IrRelation[];groups:IrGroup[];stories:IrStory[];notes:string[];subject?:'general'|'software'};
+ *  (Architecture.subject), 'software' keeps it off whatever the resolver infers. `kind` lays the diagram out as a view
+ *  (Architecture.view): `loop` names a cycle's ring in clockwise order from 12 o'clock, `wrap` a timeline's events per
+ *  row. */
+export type IrDocument={version:IrVersion;title:string;summary?:string;concepts:IrConcept[];relations:IrRelation[];groups:IrGroup[];stories:IrStory[];notes:string[];subject?:'general'|'software';kind?:ViewKind;loop?:string[];wrap?:number};
 
 /** How each relation is drawn. Several meanings share a line style; the meaning itself is kept. */
 export const EDGE_KIND_OF:Record<Relation,(typeof EDGE_KINDS)[number]>={
