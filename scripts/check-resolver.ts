@@ -9,22 +9,44 @@ import type {IrConcept} from '../lib/ir/model.ts';
 import {inferDomain,normaliseDomain,resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution,type ResolverProfile} from '../lib/ir/resolve-icon.ts';
 import {parseIr} from '../lib/ir/text.ts';
 
-/** Icon resolver (G1.4) against the labelled trap set, and agreement with the reviewed icons in
+/** Icon resolver (G1.4) against the labelled trap sets, and agreement with the reviewed icons in
  *  the shipped examples. Run: node --import tsx scripts/check-resolver.ts [--split dev|heldout|all]
  *  [--write docs/evaluations/icon-resolver-2026-09-27] [--verbose] [--write-snapshot [--replace-changed-inputs]]
- *  [--reveal-heldout] [--baseline <file>] [--score-heldout <file>] [--record-heldout-cases <file>] [--dev-only]. The
- *  gates are prohibited mappings = 0 on every trap split under both profiles; the default profile equal to the
- *  profile-1 snapshot over every concept corpus in the repo (D2); and exit 1 on the founder set (D8, D15), which has
- *  been frozen and scored, so the frozen state is required on every run (the old --require-frozen flag is still
- *  accepted and now changes nothing). Exit 1 is the founder's decision (A) of 19 Oct 2026: dev 0 prohibited and 0
- *  wrong-exact, the extras 0 prohibited, and the held-out third no worse than its frozen first score, in total and case
- *  by case. accept and prohibit may name shape:<name>, and a shape pick is scored by P3 plan D4.
- *  Statuses and agreement are reported, not gated. --dev-only is the tuner's run (D15 step 2): it resolves, prints and
- *  gates the dev cases and the extras only, and never resolves the held-out third under profile 2. */
+ *  [--reveal-heldout] [--baseline <file>] [--score-heldout <file>] [--record-heldout-cases <file>] [--dev-only]
+ *  [--fresh-baseline <file>] [--score-fresh-heldout] [--exit]. The gates are prohibited mappings = 0 on every trap split
+ *  under both profiles, and on traps-p3 under profile 2 (P3 plan D2); the default profile equal to the profile-1
+ *  snapshot over every concept corpus in the repo (D2); exit 1 on the founder set (D8, D15), which has been frozen and
+ *  scored, so the frozen state is required on every run (the old --require-frozen flag is still accepted and now changes
+ *  nothing); and the P3 fresh set (P3 plan D3) from its freeze. Exit 1 on every run is the founder's decision (A) of 19
+ *  Oct 2026: dev 0 prohibited and 0 wrong-exact, the extras 0 prohibited, and the held-out third no worse than its frozen
+ *  first score, in total and case by case. --exit adds P3's exit 1. accept and prohibit may name shape:<name>, and a
+ *  shape pick is scored by P3 plan D4.
+ *  Statuses and agreement are reported, not gated. The modes (P3 plan D2 and WS-A step 2):
+ *  - --dev-only is the tuner's run (D15 step 2): it resolves, prints and gates the dev cases and the extras only, and
+ *    never resolves the held-out third of either set;
+ *  - the default run is the integrator's, inside check:engine: it gates the founder held-out floor, and the fresh one once
+ *    scored, and prints each as "held-out floor: pass" or "held-out floor: fail (n cases)", with no held-out aggregate,
+ *    no case id and no 77-concept share;
+ *  - --reveal-heldout (the integrator's only, WS-A step 6) names the failing held-out cases;
+ *  - --score-fresh-heldout scores the fresh held-out third, once (WS-A step 9);
+ *  - --exit is the exit run (WS-A step 10), once, after that score: it gates P3's exit 1 and prints the held-out
+ *    aggregates and the generic shares. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
 const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),casesFile=arg('--record-heldout-cases'),devOnly=flag('--dev-only');
+const freshBaselineFile=arg('--fresh-baseline'),scoreFresh=flag('--score-fresh-heldout'),exitRun=flag('--exit');
 const read=(f:string)=>readFileSync(f,'utf8');
+/** The P3 fresh set (P3 plan D3), its freeze's baseline (WS-A step 1) and its held-out score (step 9). */
+const FRESH='scripts/fixtures/resolver/fresh-p3.json',FRESH_BASELINE='docs/evaluations/fresh-set-2026-11/baseline.json',FRESH_FINAL='docs/evaluations/fresh-set-2026-11/heldout-final.json',FRESH_FINAL_CASES='docs/evaluations/fresh-set-2026-11/heldout-final-cases.json';
+// The tuner's run (--dev-only) never resolves a held-out case of either set, so nothing about a held-out third can reach
+// the tuner, not even as an aggregate or a failing assertion. The exit run comes once, after the fresh held-out score;
+// before that it stops here, before anything is resolved or printed.
+assert(!devOnly||!(revealHeldout||scoreFile||baselineFile||casesFile||scoreFresh||exitRun),'--dev-only cannot be combined with --reveal-heldout, --score-heldout, --record-heldout-cases, --baseline, --score-fresh-heldout or --exit');
+assert(!exitRun||(!scoreFresh&&existsSync(FRESH_FINAL)&&existsSync(FRESH_FINAL_CASES)),`--exit is the exit run (WS-A step 10): it runs on its own, after the fresh held-out third is scored (--score-fresh-heldout writes ${FRESH_FINAL})`);
+const given=(o:Record<string,unknown>)=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined)) as ConceptInput;
+/** JSON with the keys sorted at every level, so a digest does not depend on property order. */
+const canonical=(v:unknown)=>JSON.stringify(v,(_k,x:unknown)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
+const sha=(f:string)=>createHash('sha256').update(readFileSync(f)).digest('hex');
 
 // --- Kit shapes in the gate sets (P3 plan D4) --------------------------------------------------------------------------
 // accept and prohibit may name shape:<name>, for a name on the approved spec list (persons and specs). A shape pick is
@@ -58,9 +80,79 @@ const judge=(c:Lists,r:IconResolution,shapes:ReadonlyMap<string,ShapeRef>=SHAPES
  return {prohibited:bad(r.icon,s),acceptable,wrongExact:r.status==='exact'&&!acceptable,inShortlist:rs.candidates.some(x=>bad(x.icon,x.shape))};
 };
 
+// --- Gate logic shared by the sets ---------------------------------------------------------------------------------------
+type FCase={id:string;source:string;example:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'|'extra'};
+/** A gate-set case as resolved: founder77 and fresh-p3 give every field; a traps-p3 concept may also give a kind, or no
+ *  domain or role. */
+type GateCase=Lists&{id:string;label:string;description?:string;domain?:string;role?:string;kind?:string;split:string};
+type Scored={c:GateCase;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
+const scoreCase=(c:GateCase,profile:ResolverProfile):Scored=>{
+ const r=resolveIcon(given({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind}),{profile});
+ return {c,r,...judge(c,r)};
+};
+const aggregate=(xs:readonly Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
+ prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
+type Aggregate=ReturnType<typeof aggregate>;
+const PROFILES:ResolverProfile[]=[1,2];
+type FirstCase={id:string;acceptable:boolean;outputSha256:string};
+/** The decision-(A) floor (D15 step 3; P3 plan D2): every way a held-out third can be worse than its first score, in total
+ *  and case by case; an improvement is allowed. A worse prohibited, wrong-exact or acceptable total always shows as a
+ *  case too. The exact total does not, since the first score does not record which picks were exact, so `cases` is the
+ *  failing cases or the exact picks lost, whichever is more: the fewest cases that explain the failure. */
+const floorOf=(first:readonly FirstCase[],rec:Pick<Aggregate,'prohibited'|'wrongExact'|'exact'|'acceptable'>,now:readonly Scored[],atScore:{prohibited:readonly string[];wrongExact:readonly string[]})=>{
+ const by=new Map(now.map(x=>[x.c.id,x])),agg=aggregate(now);
+ const lost=first.filter(x=>x.acceptable&&!by.get(x.id)!.acceptable).map(x=>by.get(x.id)!);
+ const newlyProhibited=now.filter(x=>x.prohibited&&!atScore.prohibited.includes(x.c.id));
+ const newlyWrongExact=now.filter(x=>x.wrongExact&&!atScore.wrongExact.includes(x.c.id));
+ const many=(n:number)=>`${n} held-out case${n===1?'':'s'}`;
+ const worse=[
+  agg.prohibited>rec.prohibited&&`${agg.prohibited} prohibited (first score ${rec.prohibited})`,
+  agg.wrongExact>rec.wrongExact&&`${agg.wrongExact} wrong-exact (first score ${rec.wrongExact})`,
+  agg.exact<rec.exact&&`${agg.exact} exact (first score ${rec.exact})`,
+  agg.acceptable<rec.acceptable&&`${agg.acceptable} acceptable (first score ${rec.acceptable})`,
+  lost.length>0&&`${many(lost.length)} acceptable at the score and not now`,
+  newlyProhibited.length>0&&`${many(newlyProhibited.length)} not prohibited at the score and prohibited now`,
+  newlyWrongExact.length>0&&`${many(newlyWrongExact.length)} not wrong-exact at the score and wrong-exact now`,
+ ].filter((x):x is string=>typeof x==='string');
+ const cases=Math.max(new Set([...lost,...newlyProhibited,...newlyWrongExact].map(x=>x.c.id)).size,rec.exact-agg.exact,worse.length?1:0);
+ return {worse,cases,lost,newlyProhibited,newlyWrongExact};
+};
+/** All that a run without --reveal-heldout or --exit prints about a held-out third (P3 plan D2). */
+const floorLine=(f:{worse:readonly string[];cases:number})=>f.worse.length?`held-out floor: fail (${f.cases} case${f.cases===1?'':'s'})`:'held-out floor: pass';
+/** A gate set's shape (P3 plan D3): its size, unique ids, every case with its lists, and every third case (1-based) held
+ *  out. No problem names a case. */
+const setProblems=(cases:readonly {id:string;label:string;accept:string[];prohibit:string[];split:string}[],size:number)=>[
+ cases.length!==size&&`${cases.length} cases, not ${size}`,
+ new Set(cases.map(c=>c.id)).size!==cases.length&&'a repeated id',
+ cases.some(c=>typeof c.id!=='string'||typeof c.label!=='string'||!Array.isArray(c.accept)||!Array.isArray(c.prohibit))&&'a case without an id, a label, or an accept or prohibit list',
+ cases.some((c,i)=>c.split!==((i+1)%3===0?'heldout':'dev'))&&'a case off the split by index (every third held out, the rest dev)',
+].filter((x):x is string=>typeof x==='string');
+/** The fresh dev cases that are prohibited or wrong-exact now and were not at the freeze (its baseline's `open`). */
+const newlyBad=(now:readonly Scored[],open:{prohibited:readonly string[];wrongExact:readonly string[]})=>now.filter(x=>(x.prohibited&&!open.prohibited.includes(x.c.id))||(x.wrongExact&&!open.wrongExact.includes(x.c.id)));
+/** traps-p3 (WS-A step 0): profile 2 draws no case prohibited outside the open list, and every open case is still
+ *  prohibited (so the commit that fixes one closes it); profile 1, frozen, draws exactly its pinned cases prohibited. */
+const trapsP3Problems=(p2:readonly string[],open:readonly string[],p1:readonly string[],p1Pinned:readonly string[])=>[
+ ...p2.filter(id=>!open.includes(id)).map(id=>`${id} prohibited under profile 2`),
+ ...open.filter(id=>!p2.includes(id)).map(id=>`${id} is no longer prohibited under profile 2: close it in TRAPS_P3_OPEN`),
+ ...(isDeepStrictEqual([...p1].sort(),[...p1Pinned].sort())?[]:[`profile 1 draws ${p1.join(', ')||'none'} prohibited, not the pinned ${p1Pinned.join(', ')||'none'}`])];
+/** P3's exit 1 (D2, WS-A step 10): at most 15 of the 77 generic, 0 wrong-exact and 0 prohibited on the 77, the extras 0
+ *  prohibited, no traps-p3 case open, and fresh dev and held-out 0/0. The fresh generic shares are reported against
+ *  35%, not gated: above it the owner decides (Q2). */
+const EXIT_GENERIC_MAX=15,FRESH_SHARE_EXPECTED=0.35;
+const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly string[];freshDev:Aggregate;freshHeldout:Aggregate})=>[
+ x.founder.cases!==77&&`${x.founder.cases} founder concepts, not 77`,
+ x.founder.generic>EXIT_GENERIC_MAX&&`${x.founder.generic} of the 77 generic (at most ${EXIT_GENERIC_MAX})`,
+ x.founder.prohibited>0&&`${x.founder.prohibited} prohibited on the 77`,
+ x.founder.wrongExact>0&&`${x.founder.wrongExact} wrong-exact on the 77`,
+ x.extras.prohibited>0&&`${x.extras.prohibited} prohibited on the extras`,
+ x.trapsP3Open.length>0&&`traps-p3 ${x.trapsP3Open.join(', ')} still open`,
+ x.freshDev.prohibited+x.freshDev.wrongExact>0&&`fresh dev ${x.freshDev.prohibited} prohibited and ${x.freshDev.wrongExact} wrong-exact`,
+ x.freshHeldout.prohibited+x.freshHeldout.wrongExact>0&&`fresh held-out ${x.freshHeldout.prohibited} prohibited and ${x.freshHeldout.wrongExact} wrong-exact`,
+].filter((x):x is string=>typeof x==='string');
+
 // --- Planted controls (P3 plan section 0) ------------------------------------------------------------------------------
-// D4's scoring and its shape: entries are shown to fail on a planted fault, in every run, on synthetic picks (no founder
-// or trap case).
+// Every gate above is shown to fail on a planted fault, in every run and every mode, on synthetic picks and cases (no
+// founder, fresh or trap case).
 {
  const pick=(icon:string,status:string,shape?:string)=>({icon,kind:'external',status,score:15,margin:0.5,candidates:[],domain:null,reason:'planted',...(shape?{shape}:{})}) as unknown as IconResolution;
  const shapes=new Map([['cs_planted',{name:'syringe',fallbackIcon:'injection_mold'}]]);
@@ -76,11 +168,44 @@ const judge=(c:Lists,r:IconResolution,shapes:ReadonlyMap<string,ShapeRef>=SHAPES
  const names=new Set(['syringe']);
  assert.deepEqual(entryProblems({accept:['generic','shape:syringe','transfer','shape:unlisted'],prohibit:['shape:syringe','nonsense','shape:not_listed','reactor','reactor']},names).length,5,'planted: an unknown icon, an unlisted shape, a repeat and an entry both accepted and prohibited each fail');
  assert.deepEqual(entryProblems({accept:['generic','shape:syringe'],prohibit:['injection_mold']},names),[],'a valid shape: entry passes');
- console.log('PASS: planted controls — D4 shape scoring and shape: entries each fail on a planted fault.');
+ // The floor: four held-out cases; at the score h2 was prohibited and h4 neither acceptable nor prohibited.
+ const sc=(id:string,r:IconResolution,accept:string[],prohibit:string[]):Scored=>({c:{id,label:id,accept,prohibit,split:'heldout'},r,...judge({accept,prohibit},r)});
+ const h1=sc('h1',pick('transfer','exact'),['transfer'],['ledger']),h2=sc('h2',pick('ledger','needs-review'),['transfer','generic'],['ledger']),h3=sc('h3',pick('loan','exact'),['loan'],['debt']),h4=sc('h4',pick('loan','needs-review'),['transfer'],['ledger']);
+ const first:FirstCase[]=[h1,h2,h3,h4].map(x=>({id:x.c.id,acceptable:x.acceptable,outputSha256:''}));
+ const rec={prohibited:1,wrongExact:0,exact:2,acceptable:2},atScore={prohibited:['h2'],wrongExact:[]};
+ const line=(now:Scored[])=>floorLine(floorOf(first,rec,now,atScore)),h2off=sc('h2',pick('concept_card','generic'),['transfer','generic'],['ledger']);
+ assert.equal(line([h1,h2,h3,h4]),'held-out floor: pass','floor: the first score itself passes');
+ assert.equal(line([h1,h2off,h3,h4]),'held-out floor: pass','floor: an improvement passes');
+ assert.equal(line([h1,h2off,h3,sc('h4',pick('ledger','needs-review'),['transfer'],['ledger'])]),'held-out floor: fail (1 case)','floor planted: a case newly prohibited while another leaves its prohibited pick, every total holding, fails');
+ assert.equal(line([h1,h2,sc('h3',pick('transfer','needs-review'),['loan'],['debt']),h4]),'held-out floor: fail (1 case)','floor planted: a case no longer acceptable (and so an exact pick lost) fails');
+ assert.equal(line([sc('h1',pick('transfer','needs-review'),['transfer'],['ledger']),h2,sc('h3',pick('loan','needs-review'),['loan'],['debt']),h4]),'held-out floor: fail (2 cases)','floor planted: two exact picks lost, both still acceptable, fail as 2 cases');
+ assert.equal(line([sc('h1',pick('ledger','exact'),['transfer'],['ledger']),h2,sc('h3',pick('debt','exact'),['loan'],['debt']),h4]),'held-out floor: fail (2 cases)','floor planted: two cases newly prohibited fail as 2 cases');
+ for(const now of [[h1,h2,h3,h4],[sc('h1',pick('ledger','exact'),['transfer'],['ledger']),h2,h3,h4]])assert.match(line(now),/^held-out floor: (pass|fail \(\d+ cases?\))$/,'the floor line holds no aggregate and no case id');
+ // A set's shape, the fresh dev ratchet, traps-p3 and P3's exit 1.
+ const set=Array.from({length:60},(_,i)=>({id:`s${i+1}`,label:'x',accept:['generic'],prohibit:[],split:(i+1)%3===0?'heldout':'dev'}));
+ assert.deepEqual(setProblems(set,60),[],'a set split by index passes');
+ assert.equal(setProblems([...set.slice(0,2),{...set[2],split:'dev'},...set.slice(3)],60).length,1,'planted: a held-out case marked dev fails');
+ assert.equal(setProblems(set.slice(1),60).length,2,'planted: a set one case short (and so off its split) fails');
+ const d1=sc('d1',pick('ledger','exact'),['transfer'],['ledger']),d2=sc('d2',pick('loan','exact'),['transfer'],['ledger']);
+ assert.deepEqual(newlyBad([d1,d2],{prohibited:['d1'],wrongExact:['d1']}).map(x=>x.c.id),['d2'],'fresh dev planted: a case wrong-exact now and not at the freeze fails; one open at the freeze is reported');
+ assert.deepEqual(trapsP3Problems(['t1'],['t1','t2'],['t1'],['t1']).length,1,'traps-p3 planted: an open case no longer prohibited fails (close it)');
+ assert.deepEqual(trapsP3Problems(['t1','t3'],['t1'],['t1'],['t1']).length,1,'traps-p3 planted: a case prohibited outside the open list fails');
+ assert.deepEqual(trapsP3Problems(['t1'],['t1'],['t1','t3'],['t1']).length,1,'traps-p3 planted: profile 1 drifting from its pin fails');
+ assert.deepEqual(trapsP3Problems(['t1'],['t1'],['t1'],['t1']),[],'traps-p3: the pinned state passes');
+ const agg=(o:Partial<Aggregate>):Aggregate=>({cases:77,exact:0,review:0,generic:0,prohibited:0,wrongExact:0,prohibitedInShortlist:0,acceptable:0,...o});
+ const exit=(o:Partial<Parameters<typeof exitProblems>[0]>)=>exitProblems({founder:agg({generic:EXIT_GENERIC_MAX}),extras:agg({cases:3}),trapsP3Open:[],freshDev:agg({cases:40}),freshHeldout:agg({cases:20}),...o});
+ assert.deepEqual(exit({}),[],'exit 1: 15 of 77 generic with every gate at 0 passes');
+ for(const [o,why] of [[{founder:agg({generic:EXIT_GENERIC_MAX+1})},'16 of 77 generic'],[{founder:agg({generic:EXIT_GENERIC_MAX,prohibited:1})},'a prohibited pick on the 77'],[{founder:agg({generic:EXIT_GENERIC_MAX,wrongExact:1})},'a wrong-exact pick on the 77'],[{extras:agg({cases:3,prohibited:1})},'a prohibited extra'],[{trapsP3Open:['t1']},'a traps-p3 case open'],[{freshDev:agg({cases:40,wrongExact:1})},'a fresh dev wrong-exact'],[{freshHeldout:agg({cases:20,prohibited:1})},'a fresh held-out prohibited pick']] as const)
+  assert.equal(exit(o).length,1,`exit 1 planted: ${why} fails`);
+ console.log('PASS: planted controls — D4 shape scoring and shape: entries, the held-out floor and its pass/fail line, a set\'s split by index, the fresh dev ratchet, traps-p3 open and pinned cases, and P3\'s exit 1 each fail on a planted fault.');
 }
 
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
 const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).cases;
+/** traps-p3 (P3 plan WS-A step 0): each concept as the route resolved it, with its own domain, role and kind, or none. */
+type TrapP3=Omit<Case,'domain'|'role'|'split'>&{domain?:string;role?:string;kind?:string;split:'dev'};
+const TRAPS_P3='scripts/fixtures/resolver/traps-p3.json';
+const trapsP3:TrapP3[]=JSON.parse(read(TRAPS_P3)).cases;
 {const lp=listProblems(traps);assert(lp.length===0,`traps.json: ${lp.join('; ')}`);}
 const rows=traps.filter(c=>split==='all'||c.split===split).map(c=>{
  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never});
@@ -113,6 +238,30 @@ assert.equal(rows.filter(r=>r.prohibited).length,0,'prohibited mappings');
 const traps2=rows.filter(r=>{const x=resolveIcon({label:r.label,description:r.description,domain:r.domain,role:r.role as never},{profile:2});if(judge(r,x).prohibited){console.error(`PROHIBITED (profile 2) ${r.id} ${r.label} → ${x.icon}`);return true;}return false;});
 assert.equal(traps2.length,0,'prohibited mappings under profile 2');
 console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} trap cases (${split}) under profiles 1 and 2; needs-review ${rows.filter(r=>r.status==='needs-review').length}/${rows.length}.`);
+
+// --- traps-p3 (P3 plan WS-A step 0, D2) ----------------------------------------------------------------------------------
+// The picks of the live lesson eval of 20 Oct 2026 that misled, and "Push channel": dev material, all seen. Under profile 2
+// the gate is 0 prohibited. The cases WS-A step 4 has not fixed yet are open, each with the item that fixes it; an open
+// case must still be prohibited, so the commit that fixes one closes it here, and --exit requires none open. Profile 1 is
+// frozen by the snapshot (D2), so it can never leave these picks: they are pinned as they are, and a change either way
+// fails.
+/** The traps-p3 cases still prohibited under profile 2, with the WS-A step 4 item that closes each. */
+const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp01:'4.3 invoice',tp02:'4.3 invoice',tp03:'4.3 invoice',tp04:'4.3 scrap',tp05:'4.3 scrap',tp06:'4.3 scrap',tp07:'4.3 landfill',tp08:'4.3 quench',tp09:'4.3 library',tp10:'4.4 reactor',tp11:'4.4 deforestation',tp12:'4.4 venn',tp13:'4.4 venn',tp14:'4.4 forklift',tp15:'4.4 campaign (Q18)'};
+/** The traps-p3 cases profile 1 draws prohibited: all 15, as at a3cff9d. */
+const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','tp07','tp08','tp09','tp10','tp11','tp12','tp13','tp14','tp15'];
+{
+ assert.deepEqual(trapsP3.map(c=>c.id),trapsP3.map((_,i)=>`tp${String(i+1).padStart(2,'0')}`),'traps-p3 ids are tp01, tp02, ... in file order');
+ assert(trapsP3.length>0&&trapsP3.every(c=>c.split==='dev'&&c.prohibit.length>0),'every traps-p3 case is dev material with a prohibit list');
+ const lp=listProblems(trapsP3);assert(lp.length===0,`traps-p3: ${lp.join('; ')}`);
+ const by=Object.fromEntries(PROFILES.map(p=>[p,trapsP3.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
+ const bad=(p:ResolverProfile)=>by[p].filter(x=>x.prohibited).map(x=>x.c.id);
+ if(verbose)for(const p of PROFILES)for(const x of by[p])console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)}${x.prohibited&&p===2?` open: ${TRAPS_P3_OPEN[x.c.id]??'no'}`:''}`);
+ const problems=trapsP3Problems(bad(2),Object.keys(TRAPS_P3_OPEN),bad(1),TRAPS_P3_P1);
+ for(const x of by[2])if(x.prohibited&&!(x.c.id in TRAPS_P3_OPEN))console.error(`PROHIBITED (traps-p3, profile 2) ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
+ assert(problems.length===0,`traps-p3: ${problems.join('; ')}`);
+ console.log(JSON.stringify({trapsP3:{profile1:aggregate(by[1]),profile2:aggregate(by[2])}}));
+ console.log(`PASS: traps-p3 — ${trapsP3.length} cases; under profile 2, 0 prohibited outside the ${Object.keys(TRAPS_P3_OPEN).length} still open, each closed by its WS-A step 4 item (--exit requires none); under profile 1, frozen, the ${TRAPS_P3_P1.length} pinned prohibited picks unchanged.`);
+}
 
 // --- Profile 2's rules, one by one (plan WS-A step 4) ----------------------------------------------------------------
 // Synthetic concepts, none of them a founder or trap case. Each rule is shown to act under profile 2 and, where profile 1
@@ -180,11 +329,11 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
  is(p1(screen),'search','exact','profile 1 draws a business screen as search');is(p2(screen),'concept_card','generic','softwareFree: no frontend icon is left for a business screen');
  for(const r of [p2(pay),p2(screen),...(['actor','object','action','state','decision','resource','outcome'] as const).map(role=>p2({label:'Zorbit',description:'',domain:'business',role,kind:'client'}))])
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: ${r.icon} (${r.reason}) and its candidates are not software-family`);
- for(const c of traps.filter(c=>normaliseDomain(c.domain,2)&&!['software','ai'].includes(normaliseDomain(c.domain,2)!))){const r=p2({label:c.label,description:c.description,domain:c.domain,role:c.role as never});
+ for(const c of [...traps,...trapsP3].filter(c=>normaliseDomain(c.domain,2)&&!['software','ai'].includes(normaliseDomain(c.domain,2)!))){const r=p2(given({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:(c as TrapP3).kind}));
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain; none for one only inferred).');
+ console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
@@ -204,12 +353,9 @@ const PROJECTS=[...readdirSync('public/examples').filter(n=>n.endsWith('.json'))
 type Entry={key:string;input:ConceptInput}&({output:IconResolution}|{outputSha256:string});
 type Live={key:string;input:ConceptInput;strict:boolean};
 const digested=(key:string)=>key.startsWith('founder/');
-/** JSON with the keys sorted at every level, so a digest does not depend on property order. */
-const canonical=(v:unknown)=>JSON.stringify(v,(_k,x:unknown)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
 const outputSha256=(r:IconResolution)=>createHash('sha256').update(canonical(r)).digest('hex');
 const entryOf=(key:string,input:ConceptInput,output:IconResolution):Entry=>digested(key)?{key,input,outputSha256:outputSha256(output)}:{key,input,output};
 const reproduces=(e:Entry,r:IconResolution)=>'output' in e?isDeepStrictEqual(r,e.output):outputSha256(r)===e.outputSha256;
-const given=(o:Record<string,unknown>)=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined)) as ConceptInput;
 const conceptsOf=(text:string)=>text.split(/\r?\n/).flatMap(line=>{try{return parseIr(line).concepts;}catch{return [];}});
 /** What the compact extractor passes (generate-compact.ts acceptLine). */
 const asExtracted=(c:IrConcept)=>given({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind});
@@ -271,10 +417,9 @@ console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} 
 
 // --- The founder set (plan D8 and D15; exit 1) -------------------------------------------------------------------------
 // 77 concepts from list A plus the 3 list-B prohibited picks as extras. Prohibited = the chosen icon is in `prohibit`,
-// at any status. Wrong-exact = status exact and the icon not in `accept`. Held-out results are printed as aggregates
-// only, unless --reveal-heldout; the held-out third is scored once, after the freeze, and recorded in
-// docs/evaluations/founder-set-2026-11/heldout-final.json.
-type FCase={id:string;source:string;example:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'|'extra'};
+// at any status. Wrong-exact = status exact and the icon not in `accept`. The held-out third is gated pass or fail only
+// (P3 plan D2): its aggregates are printed by --exit alone, and its cases named by --reveal-heldout alone. It was scored
+// once, after the freeze, and recorded in docs/evaluations/founder-set-2026-11/heldout-final.json.
 const founder=JSON.parse(read(FOUNDER)) as {$comment:string;reviewedBy:string;cases:FCase[]};
 const SOFTWARE_ICONS=SOFTWARE_GROUPS.flatMap(g=>[...iconGroups[g]]) as string[];
 /** The named prohibited picks the plan requires (WS-A step 2), by label. */
@@ -290,27 +435,18 @@ const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxid
  for(const c of founder.cases)if(!['software','ai'].includes(c.domain))assert(SOFTWARE_ICONS.every(x=>c.prohibit.includes(x)),`${c.id} prohibits the software family (its domain is ${c.domain})`);
  for(const [label,icon] of REQUIRED)assert(founder.cases.find(c=>c.label===label)?.prohibit.includes(icon),`${label} prohibits ${icon}`);
 }
-type Scored={c:Pick<FCase,'id'|'label'|'description'|'domain'|'role'|'accept'|'prohibit'|'split'>;r:IconResolution;prohibited:boolean;wrongExact:boolean;inShortlist:boolean;acceptable:boolean};
-const scoreCase=(c:Scored['c'],profile:ResolverProfile):Scored=>{
- const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never},{profile});
- return {c,r,...judge(c,r)};
-};
-const aggregate=(xs:Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
- prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
 /** The 66 traps by split, with every measure the founder set reports (wrong-exact and prohibited-in-shortlist are
  *  reported, not gated; their gate is prohibited = 0, above). */
 const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>scoreCase(c,profile));return {dev:aggregate(xs.filter(x=>x.c.split==='dev')),heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))};};
-const PROFILES:ResolverProfile[]=[1,2];
-// The tuner's run (--dev-only) never resolves a held-out case, so nothing about the held-out third can reach the tuner,
-// not even as an aggregate or a failing assertion.
-assert(!devOnly||!(revealHeldout||scoreFile||baselineFile||casesFile),'--dev-only cannot be combined with --reveal-heldout, --score-heldout, --record-heldout-cases or --baseline');
 const inRun=founder.cases.filter(c=>!devOnly||c.split!=='heldout');
 const scored=Object.fromEntries(PROFILES.map(p=>[p,inRun.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
-const bySplitOf=(xs:Scored[])=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),...(devOnly?{}:{heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))}),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
-const report=Object.fromEntries(PROFILES.map(p=>[`profile${p}`,{traps:trapTally(p),founder:bySplitOf(scored[p])}]));
-console.log(JSON.stringify({founderSet:report}));
-const p2main=scored[2].filter(x=>x.c.split!=='extra');
-console.log(`Generic share on the ${devOnly?`${p2main.length} dev cases`:'77'} under profile 2 (the P3 target is at most 20%): ${(100*p2main.filter(x=>x.r.status==='generic').length/p2main.length).toFixed(1)}%.`);
+const bySplitOf=(xs:Scored[],held:boolean)=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),...(held?{heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))}:{}),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
+/** The aggregates by split. --baseline records the held-out ones too (P2's freeze); only --exit prints them (P3 plan D2). */
+const reportOf=(held:boolean)=>Object.fromEntries(PROFILES.map(p=>[`profile${p}`,{traps:trapTally(p),founder:bySplitOf(scored[p],held)}]));
+const report=reportOf(!devOnly);
+console.log(JSON.stringify({founderSet:exitRun?report:reportOf(false)}));
+const p2dev=scored[2].filter(x=>x.c.split==='dev'),devGeneric=p2dev.filter(x=>x.r.status==='generic').length;
+console.log(`Generic share on the ${p2dev.length} dev cases under profile 2 (WS-A's working target is at most 4, P3 plan D2): ${devGeneric} of ${p2dev.length}, ${(100*devGeneric/p2dev.length).toFixed(1)}%.`);
 if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)
  console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}`);
 // The freeze commit (D15 step 1) set reviewedBy and committed BASELINE, written by --baseline, and the score commit
@@ -337,10 +473,10 @@ const FINAL_SHA256='29503f48241c0cd4e6c5da745938165b2c8b7911cfaca7eec0b7ac8db172
  *  pick is f03 "Water from roots", drawn as well (needs-review), which the founder's decision (A) and the README name,
  *  so naming it here exposes nothing new. Any other held-out case that becomes prohibited or wrong-exact fails. */
 const PROHIBITED_AT_SCORE:readonly string[]=['f03'],WRONG_EXACT_AT_SCORE:readonly string[]=[];
-type HeldoutRecord={$comment:string;profile:2;aggregate:ReturnType<typeof aggregate>};
+type HeldoutRecord={$comment:string;profile:2;aggregate:Aggregate};
 /** The first score case by case: whether each held-out case was acceptable, and its pick as outputSha256 (the SHA-256
  *  of the result's canonical JSON, as in the profile-1 snapshot), so no pick is stored in clear. */
-type HeldoutCases={$comment:string;profile:2;scoredAt:string;cases:{id:string;acceptable:boolean;outputSha256:string}[]};
+type HeldoutCases={$comment:string;profile:2;scoredAt:string;cases:FirstCase[]};
 const heldoutScored=scored[2].filter(x=>x.c.split==='heldout'),heldout2=aggregate(heldoutScored);
 /** The frozen cases (every field, the split included), as the SHA-256 of their canonical JSON. The baseline records it at
  *  the freeze; any later change to a list, a concept or the split fails here, until an owner amendment lands as its own
@@ -367,10 +503,11 @@ if(casesFile){
  const record:HeldoutCases={$comment:`The held-out third's first score (${FINAL}, scored at ${SCORED_AT.slice(0,7)}) case by case, written once by check-resolver --record-heldout-cases after the founder's decision (A), with the resolver as scored. acceptable says whether the case's pick was acceptable at the score; outputSha256 is the SHA-256 of the pick's canonical JSON, so no pick is stored in clear. check-resolver fails if a case that was acceptable stops being so, and reports how many picks are still byte-identical.`,profile:2,scoredAt:SCORED_AT,cases:heldoutScored.map(x=>({id:x.c.id,acceptable:x.acceptable,outputSha256:outputSha256(x.r)}))};
  writeFileSync(casesFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${casesFile}: ${record.cases.length} held-out cases.`);
 }
+// Failures name dev and extra cases; a held-out case is named only under --reveal-heldout.
+const show=(x:Scored,why:string)=>console.error(`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
+const extras2=scored[2].filter(x=>x.c.split==='extra');
 {
- // Failures name dev and extra cases; the held-out third is only ever counted, unless --reveal-heldout.
- const show=(x:Scored,why:string)=>console.error(`${why} ${x.c.id} ${x.c.label} → ${x.r.icon} (${x.r.status})`);
- const dev2=scored[2].filter(x=>x.c.split==='dev'),extras2=scored[2].filter(x=>x.c.split==='extra');
+ const dev2=p2dev;
  for(const x of dev2){if(x.prohibited)show(x,'PROHIBITED (profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (profile 2)');}
  for(const x of extras2)if(x.prohibited)show(x,'PROHIBITED extra (profile 2)');
  assert.equal(dev2.filter(x=>x.prohibited).length,0,'0 prohibited picks on the dev cases under profile 2');
@@ -379,48 +516,133 @@ if(casesFile){
  let held='a dev-only run: the held-out third was not resolved, shown or gated';
  if(!devOnly){
   // The held-out third was scored once, at SCORED_AT (D15 step 3). Its record and its cases must stay as committed:
-  // deleting or editing either would move the floor.
-  const sha=(f:string)=>createHash('sha256').update(readFileSync(f)).digest('hex');
+  // deleting or editing either would move the floor. Every check below is a plain pass or fail, so a failing one prints
+  // no held-out count (P3 plan D2).
   assert(existsSync(FINAL),`the held-out third has been scored (D15 step 3), so ${FINAL} is committed`);
-  assert.equal(sha(FINAL),FINAL_SHA256,`${FINAL} is byte-identical to the first score as committed (FINAL_SHA256)`);
+  assert(sha(FINAL)===FINAL_SHA256,`${FINAL} is byte-identical to the first score as committed (FINAL_SHA256)`);
   assert(existsSync(FINAL_CASES),`the first score is recorded case by case, so ${FINAL_CASES} is committed`);
-  assert.equal(sha(FINAL_CASES),FINAL_CASES_SHA256,`${FINAL_CASES} is byte-identical to the record as committed (FINAL_CASES_SHA256)`);
+  assert(sha(FINAL_CASES)===FINAL_CASES_SHA256,`${FINAL_CASES} is byte-identical to the record as committed (FINAL_CASES_SHA256)`);
   const rec=(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate;
   assert((['cases','prohibited','wrongExact','exact','acceptable'] as const).every(k=>Number.isInteger(rec?.[k])),`${FINAL} records the held-out aggregate`);
-  assert.equal(heldout2.cases,rec.cases,`the ${rec.cases} held-out cases that were scored`);
+  assert(heldout2.cases===rec.cases,'the held-out cases are the ones scored');
   const first=(JSON.parse(read(FINAL_CASES)) as HeldoutCases).cases;
-  assert.deepEqual(first.map(x=>x.id),heldoutScored.map(x=>x.c.id),`${FINAL_CASES} records each held-out case once, in file order`);
-  assert.equal(first.filter(x=>x.acceptable===true).length,rec.acceptable,`${FINAL_CASES} agrees with ${FINAL} (${rec.acceptable} acceptable)`);
+  assert(isDeepStrictEqual(first.map(x=>x.id),heldoutScored.map(x=>x.c.id)),`${FINAL_CASES} records each held-out case once, in file order`);
+  assert(first.filter(x=>x.acceptable===true).length===rec.acceptable,`${FINAL_CASES} agrees with ${FINAL} on the acceptable count`);
   // PROHIBITED_AT_SCORE and WRONG_EXACT_AT_SCORE agree with FINAL's counts and with FINAL_CASES (a prohibited or
   // wrong-exact pick is never acceptable), and with every pick still byte-identical to the first score: the cases are
   // frozen (casesSha256), so an unchanged pick is scored as it was then.
   const unacceptable=new Set(first.filter(x=>!x.acceptable).map(x=>x.id));
-  assert(PROHIBITED_AT_SCORE.length===rec.prohibited&&WRONG_EXACT_AT_SCORE.length===rec.wrongExact&&[...PROHIBITED_AT_SCORE,...WRONG_EXACT_AT_SCORE].every(id=>unacceptable.has(id)),`PROHIBITED_AT_SCORE and WRONG_EXACT_AT_SCORE agree with ${FINAL} (${rec.prohibited} and ${rec.wrongExact}) and with ${FINAL_CASES}`);
+  assert(PROHIBITED_AT_SCORE.length===rec.prohibited&&WRONG_EXACT_AT_SCORE.length===rec.wrongExact&&[...PROHIBITED_AT_SCORE,...WRONG_EXACT_AT_SCORE].every(id=>unacceptable.has(id)),`PROHIBITED_AT_SCORE and WRONG_EXACT_AT_SCORE agree with ${FINAL} and with ${FINAL_CASES}`);
   const now=new Map(heldoutScored.map(x=>[x.c.id,x]));
   const unchanged=first.filter(x=>outputSha256(now.get(x.id)!.r)===x.outputSha256);
-  assert(unchanged.every(x=>{const n=now.get(x.id)!;return n.acceptable===x.acceptable&&n.prohibited===PROHIBITED_AT_SCORE.includes(x.id)&&n.wrongExact===WRONG_EXACT_AT_SCORE.includes(x.id);}),`the first score's records agree with the ${unchanged.length} held-out picks that are byte-identical to it`);
+  assert(unchanged.every(x=>{const n=now.get(x.id)!;return n.acceptable===x.acceptable&&n.prohibited===PROHIBITED_AT_SCORE.includes(x.id)&&n.wrongExact===WRONG_EXACT_AT_SCORE.includes(x.id);}),'the first score\'s records agree with the held-out picks that are byte-identical to it');
   // Each held-out result is compared with its own at the score, as well as the totals: a case that newly becomes
   // prohibited fails even while another moves off a prohibited pick and the count holds.
-  const lost=first.filter(x=>x.acceptable&&!now.get(x.id)!.acceptable).map(x=>now.get(x.id)!);
-  const newlyProhibited=heldoutScored.filter(x=>x.prohibited&&!PROHIBITED_AT_SCORE.includes(x.c.id));
-  const newlyWrongExact=heldoutScored.filter(x=>x.wrongExact&&!WRONG_EXACT_AT_SCORE.includes(x.c.id));
+  const f=floorOf(first,rec,heldoutScored,{prohibited:PROHIBITED_AT_SCORE,wrongExact:WRONG_EXACT_AT_SCORE});
+  held=floorLine(f);
   if(revealHeldout){
-   for(const x of lost)show(x,'NO LONGER ACCEPTABLE (held-out, profile 2)');
-   for(const x of newlyProhibited)show(x,'NEWLY PROHIBITED (held-out, profile 2)');
-   for(const x of newlyWrongExact)show(x,'NEWLY WRONG-EXACT (held-out, profile 2)');
+   for(const x of f.lost)show(x,'NO LONGER ACCEPTABLE (held-out, profile 2)');
+   for(const x of f.newlyProhibited)show(x,'NEWLY PROHIBITED (held-out, profile 2)');
+   for(const x of f.newlyWrongExact)show(x,'NEWLY WRONG-EXACT (held-out, profile 2)');
+   if(f.worse.length)console.error(`held-out: ${f.worse.join('; ')}`);
   }
-  const cases=(n:number)=>`${n} held-out case${n===1?'':'s'}`;
-  const worse=[
-   heldout2.prohibited>rec.prohibited&&`${heldout2.prohibited} prohibited (first score ${rec.prohibited})`,
-   heldout2.wrongExact>rec.wrongExact&&`${heldout2.wrongExact} wrong-exact (first score ${rec.wrongExact})`,
-   heldout2.exact<rec.exact&&`${heldout2.exact} exact (first score ${rec.exact})`,
-   heldout2.acceptable<rec.acceptable&&`${heldout2.acceptable} acceptable (first score ${rec.acceptable})`,
-   lost.length>0&&`${cases(lost.length)} acceptable at the score and not now`,
-   newlyProhibited.length>0&&`${cases(newlyProhibited.length)} not prohibited at the score and prohibited now`,
-   newlyWrongExact.length>0&&`${cases(newlyWrongExact.length)} not wrong-exact at the score and wrong-exact now`,
-  ].filter((x):x is string=>typeof x==='string');
-  assert.deepEqual(worse,[],`exit 1: the held-out third is no worse than its frozen first score (${FINAL} and ${FINAL_CASES}), in total and case by case; now ${worse.join('; ')} (--reveal-heldout names the cases)`);
-  held=`the held-out third is no worse than its frozen first score (${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact, ${rec.exact} exact, ${rec.acceptable} acceptable; now ${heldout2.prohibited}, ${heldout2.wrongExact}, ${heldout2.exact} and ${heldout2.acceptable}), every case acceptable then is acceptable now, no case is prohibited or wrong-exact that was not then, and ${unchanged.length} of ${first.length} picks are byte-identical to the first score`;
+  if(f.worse.length)console.error(held);
+  assert(f.worse.length===0,`exit 1: ${held}, against its frozen first score (${FINAL} and ${FINAL_CASES}), in total and case by case${revealHeldout?'':' (--reveal-heldout names the cases, on the integrator\'s machine only)'}`);
+  if(revealHeldout)held+=` (first score ${rec.prohibited} prohibited, ${rec.wrongExact} wrong-exact, ${rec.exact} exact, ${rec.acceptable} acceptable; now ${heldout2.prohibited}, ${heldout2.wrongExact}, ${heldout2.exact} and ${heldout2.acceptable}; ${unchanged.length} of ${first.length} picks byte-identical to the first score)`;
  }
  console.log(`PASS: founder set (reviewed by ${founder.reviewedBy}) — 0 prohibited and 0 wrong-exact on the ${dev2.length} dev cases and 0 prohibited on the ${extras2.length} extras under profile 2; ${held}.`);
+}
+
+// --- The P3 fresh set (P3 plan D3; WS-A steps 1, 2 and 9) ----------------------------------------------------------------
+// 60 concepts over 10 new topics, in founder77's case shape, written by the integrator and never from resolver output.
+// Every third case (1-based) is held out (20), the rest is dev (40). Until its freeze commit (reviewedBy set, and
+// FRESH_BASELINE written by --fresh-baseline) only its shape and lists are checked, and nothing is resolved. From the
+// freeze, on every run, the dev cases under profile 2: none prohibited or wrong-exact that was not at the freeze (the
+// baseline lists those as open; --exit requires none). The held-out third is resolved only by --score-fresh-heldout
+// (once, WS-A step 9) and --exit, and after that score by the default run too, which holds it to its first score as the
+// founder floor is held, pass or fail only. --dev-only never resolves it.
+/** The SHA-256 of the fresh baseline and of the fresh held-out score and its cases, byte for byte as committed, pinned
+ *  here after the freeze and in the score commit, so that no data-file edit moves a gate. Empty until then: an unpinned
+ *  baseline is reported, an unpinned score fails. */
+const FRESH_BASELINE_SHA256:string='',FRESH_FINAL_SHA256:string='',FRESH_FINAL_CASES_SHA256:string='';
+type FreshBaseline={$comment:string;reviewedBy:string;casesSha256:string;thresholds:typeof THRESHOLDS;profile2:{dev:Aggregate};open:{prohibited:string[];wrongExact:string[]}};
+type FreshCases={$comment:string;profile:2;cases:(FirstCase&{prohibited:boolean;wrongExact:boolean})[]};
+let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
+{
+ const fresh=existsSync(FRESH)?(JSON.parse(read(FRESH)) as {reviewedBy?:string;cases:FCase[]}):undefined;
+ if(!fresh){
+  assert(![FRESH_BASELINE,FRESH_FINAL,FRESH_FINAL_CASES].some(f=>existsSync(f))&&!freshBaselineFile&&!scoreFresh,`${FRESH} is not written yet (D3), so it has no baseline and no score`);
+  console.log(`PENDING: the P3 fresh set (${FRESH}) is not written yet (D3); its gates start at its freeze.`);
+ }else{
+  const sp=setProblems(fresh.cases,60);assert(sp.length===0,`${FRESH}: ${sp.join('; ')}`);
+  const lp=listProblems(fresh.cases);assert(lp.length===0,`${FRESH}: ${lp.join('; ')}`);
+  const reviewer=typeof fresh.reviewedBy==='string'?fresh.reviewedBy.trim():'',freshSha=createHash('sha256').update(canonical(fresh.cases)).digest('hex');
+  const devOf=()=>fresh.cases.filter(c=>c.split==='dev').map(c=>scoreCase(c,2));
+  if(freshBaselineFile){
+   assert(reviewer!=='',`the freeze commit names the fresh set's reviewer (reviewedBy in ${FRESH}, D3) before its baseline is written`);
+   assert(!existsSync(freshBaselineFile),`${freshBaselineFile} exists: the fresh baseline is recorded once, with the freeze, before any tuning`);
+   const d=devOf();
+   const b:FreshBaseline={$comment:'P3 fresh-set baseline (P3 plan D3, WS-A step 1): the dev cases under profile 2, recorded with the freeze, before any P3 tuning; no held-out case was resolved. casesSha256 is the SHA-256 of the canonical JSON of fresh-p3.json\'s cases at the freeze, which check-resolver requires to match. open lists the dev cases prohibited or wrong-exact at the freeze: check-resolver fails on any other, and --exit on any at all.',
+    reviewedBy:reviewer,casesSha256:freshSha,thresholds:THRESHOLDS,profile2:{dev:aggregate(d)},open:{prohibited:d.filter(x=>x.prohibited).map(x=>x.c.id),wrongExact:d.filter(x=>x.wrongExact).map(x=>x.c.id)}};
+   mkdirSync(freshBaselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(freshBaselineFile,JSON.stringify(b,null,1)+'\n');console.log(`Wrote ${freshBaselineFile}: dev ${JSON.stringify(b.profile2.dev)}, open ${JSON.stringify(b.open)}.`);
+  }
+  if(!existsSync(FRESH_BASELINE)){
+   assert(![FRESH_FINAL,FRESH_FINAL_CASES].some(f=>existsSync(f))&&!scoreFresh,'the fresh held-out third is scored only after the freeze (D3)');
+   console.log(`PENDING: the P3 fresh set (${fresh.cases.length} cases) awaits its freeze (D3): its shape and lists are checked and nothing is resolved. The freeze commit sets reviewedBy and commits ${FRESH_BASELINE} (--fresh-baseline ${FRESH_BASELINE}).`);
+  }else{
+   assert(reviewer!=='',`${FRESH_BASELINE} is committed, so ${FRESH} names its reviewer (reviewedBy)`);
+   const base=JSON.parse(read(FRESH_BASELINE)) as FreshBaseline;
+   assert.equal(freshSha,base.casesSha256,`${FRESH}'s cases are the ones frozen in ${FRESH_BASELINE} (casesSha256)`);
+   assert(!FRESH_BASELINE_SHA256||sha(FRESH_BASELINE)===FRESH_BASELINE_SHA256,`${FRESH_BASELINE} is byte-identical to the baseline as committed (FRESH_BASELINE_SHA256)`);
+   assert(Array.isArray(base.open?.prohibited)&&Array.isArray(base.open?.wrongExact),`${FRESH_BASELINE} lists the dev cases open at the freeze`);
+   const dev=devOf(),bad=newlyBad(dev,base.open),still=dev.filter(x=>x.prohibited||x.wrongExact);
+   for(const x of dev){if(x.prohibited)show(x,'PROHIBITED (fresh dev, profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (fresh dev, profile 2)');}
+   assert(bad.length===0,`fresh dev: ${bad.map(x=>x.c.id).join(', ')} prohibited or wrong-exact under profile 2, and not at the freeze`);
+   const g=dev.filter(x=>x.r.status==='generic').length;
+   console.log(JSON.stringify({freshSet:{profile2:{dev:aggregate(dev)}}}));
+   console.log(`Generic share on the ${dev.length} fresh dev cases under profile 2 (the exit expectation is at most 35%, P3 plan D2): ${g} of ${dev.length}, ${(100*g/dev.length).toFixed(1)}%.`);
+   let held='the held-out third is not scored yet (WS-A step 9), so it was not resolved';
+   if(devOnly)held='a dev-only run: the held-out third was not resolved, shown or gated';
+   else if(scoreFresh||exitRun||existsSync(FRESH_FINAL)||existsSync(FRESH_FINAL_CASES)){
+    const h=fresh.cases.filter(c=>c.split==='heldout').map(c=>scoreCase(c,2)),agg=aggregate(h);
+    if(scoreFresh){
+     assert(![FRESH_FINAL,FRESH_FINAL_CASES].some(f=>existsSync(f)),'the fresh held-out third is scored once (WS-A step 9)');
+     writeFileSync(FRESH_FINAL,JSON.stringify({$comment:'The held-out third of the P3 fresh set, scored once under profile 2 (P3 plan D3, WS-A step 9), after the final index commit and the last tuning commit. check-resolver pins this file by its SHA-256 and fails if a later run is worse.',profile:2,aggregate:agg},null,1)+'\n');
+     const cases:FreshCases={$comment:'The fresh held-out third\'s score (heldout-final.json) case by case: whether each pick was acceptable, prohibited and wrong-exact, and the pick as outputSha256 (the SHA-256 of its canonical JSON), so no pick is stored in clear. check-resolver pins this file by its SHA-256 and fails if a case gets worse.',profile:2,cases:h.map(x=>({id:x.c.id,acceptable:x.acceptable,prohibited:x.prohibited,wrongExact:x.wrongExact,outputSha256:outputSha256(x.r)}))};
+     writeFileSync(FRESH_FINAL_CASES,JSON.stringify(cases,null,1)+'\n');
+     console.log(`Wrote ${FRESH_FINAL} (${JSON.stringify(agg)}) and ${FRESH_FINAL_CASES}. Pin FRESH_FINAL_SHA256 = ${sha(FRESH_FINAL)} and FRESH_FINAL_CASES_SHA256 = ${sha(FRESH_FINAL_CASES)} in check-resolver in the score commit.`);
+     held=`the held-out third was scored now, ${agg.prohibited} prohibited and ${agg.wrongExact} wrong-exact (gated at 0/0 by --exit)`;
+    }else{
+     assert(existsSync(FRESH_FINAL)&&existsSync(FRESH_FINAL_CASES),`the fresh held-out score is ${FRESH_FINAL} and ${FRESH_FINAL_CASES}, both committed`);
+     assert(FRESH_FINAL_SHA256!==''&&sha(FRESH_FINAL)===FRESH_FINAL_SHA256,`${FRESH_FINAL} is byte-identical to the score as committed (FRESH_FINAL_SHA256, pinned in the score commit)`);
+     assert(FRESH_FINAL_CASES_SHA256!==''&&sha(FRESH_FINAL_CASES)===FRESH_FINAL_CASES_SHA256,`${FRESH_FINAL_CASES} is byte-identical to the record as committed (FRESH_FINAL_CASES_SHA256, pinned in the score commit)`);
+     const rec=(JSON.parse(read(FRESH_FINAL)) as HeldoutRecord).aggregate,first=(JSON.parse(read(FRESH_FINAL_CASES)) as FreshCases).cases;
+     assert(isDeepStrictEqual(first.map(x=>x.id),h.map(x=>x.c.id))&&agg.cases===rec.cases,`${FRESH_FINAL_CASES} records each fresh held-out case once, in file order`);
+     assert(first.filter(x=>x.acceptable).length===rec.acceptable&&first.filter(x=>x.prohibited).length===rec.prohibited&&first.filter(x=>x.wrongExact).length===rec.wrongExact,`${FRESH_FINAL_CASES} agrees with ${FRESH_FINAL}`);
+     const f=floorOf(first,rec,h,{prohibited:first.filter(x=>x.prohibited).map(x=>x.id),wrongExact:first.filter(x=>x.wrongExact).map(x=>x.id)});
+     held=floorLine(f);
+     if(revealHeldout){for(const x of [...f.lost,...f.newlyProhibited,...f.newlyWrongExact])show(x,'WORSE THAN AT THE SCORE (fresh held-out, profile 2)');if(f.worse.length)console.error(`fresh held-out: ${f.worse.join('; ')}`);}
+     if(f.worse.length)console.error(`fresh ${held}`);
+     assert(f.worse.length===0,`the fresh ${held}, against its score (${FRESH_FINAL} and ${FRESH_FINAL_CASES})${revealHeldout?'':' (--reveal-heldout names the cases, on the integrator\'s machine only)'}`);
+    }
+    freshExit={dev,heldout:h};
+   }
+   console.log(`PASS: fresh set (reviewed by ${reviewer}) — no dev case prohibited or wrong-exact under profile 2 that was not at the freeze (${still.length} of the ${new Set([...base.open.prohibited,...base.open.wrongExact]).size} open at the freeze still are; --exit requires none); ${held}.`);
+  }
+ }
+}
+
+// --- The exit run (P3 plan D2, WS-A step 10) -----------------------------------------------------------------------------
+// Once, after the fresh held-out score: it prints the held-out aggregates and the generic shares, which no other run
+// prints, and gates P3's exit 1. The decision-(A) floor and the fresh floor were gated above.
+if(exitRun){
+ assert(freshExit,'the exit run has the frozen and scored fresh set');
+ const all=scored[2].filter(x=>x.c.split!=='extra'),agg77=aggregate(all),share=(xs:readonly Scored[])=>xs.filter(x=>x.r.status==='generic').length/xs.length;
+ console.log(JSON.stringify({exit:{founder77:agg77,extras:aggregate(extras2),fresh:{dev:aggregate(freshExit.dev),heldout:aggregate(freshExit.heldout)}}}));
+ console.log(`Generic share on the 77 under profile 2: ${agg77.generic} of ${agg77.cases}, ${(100*share(all)).toFixed(1)}% (P3's exit 1 allows at most ${EXIT_GENERIC_MAX}, D2).`);
+ for(const [name,xs] of [['dev',freshExit.dev],['held-out',freshExit.heldout]] as const){const s=share(xs);
+  console.log(`Generic share on the fresh ${name} cases: ${(100*s).toFixed(1)}%, ${s<=FRESH_SHARE_EXPECTED?'within the expectation of at most 35%':'above the expectation of at most 35%: the exit report says the founder-set result did not generalise, and the owner decides whether exit 1 is met (Q2)'}.`);}
+ const problems=exitProblems({founder:agg77,extras:aggregate(extras2),trapsP3Open:Object.keys(TRAPS_P3_OPEN),freshDev:aggregate(freshExit.dev),freshHeldout:aggregate(freshExit.heldout)});
+ assert(problems.length===0,`P3 exit 1 (D2): ${problems.join('; ')}`);
+ console.log(`PASS: P3 exit 1 — ${agg77.generic} of the 77 generic (at most ${EXIT_GENERIC_MAX}), 0 prohibited and 0 wrong-exact on the 77, 0 prohibited on the extras, the decision-(A) floor held, no traps-p3 case open, and the fresh set 0/0 on dev and held-out.`);
 }
