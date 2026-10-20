@@ -1,0 +1,45 @@
+eval-lesson --live spends on: Anthropic (the haiku arm); cap $0.25.
+haiku vaccine-exit7            11 nodes, grounded, prohibited 0, software 0, subject general, $0.00176, 11254 ms
+haiku vaccine                  10 nodes, grounded, prohibited 0, software 0, subject general, $0.00073, 6573 ms
+haiku water-cycle              10 nodes, grounded, prohibited 0, software 0, subject general, $0.00076, 6647 ms
+haiku photosynthesis           12 nodes, grounded, prohibited 0, software 0, subject general, $0.00073, 6061 ms
+haiku bill-to-law              10 nodes, grounded, prohibited 3 (invoice "Bill" business; invoice "Act of parliament" business; invoice "Refusal to sign" business), software 0, subject general, $0.00071, 6081 ms
+haiku restaurant-order         7 nodes, grounded, prohibited 0, software 0, subject none, $0.00055, 5415 ms
+haiku heart                    9 nodes, grounded, prohibited 0, software 0, subject general, $0.00074, 6049 ms
+haiku news-story               9 nodes, grounded, prohibited 0, software 0, subject general, $0.00062, 5379 ms
+haiku election-count           12 nodes, grounded, prohibited 0, software 0, subject general, $0.00077, 6447 ms
+haiku digestion                15 nodes, grounded, prohibited 0, software 0, subject general, $0.00095, 7950 ms
+haiku volcano                  13 nodes, grounded, prohibited 0, software 0, subject general, $0.00164, 11066 ms
+haiku compost                  11 nodes, grounded, prohibited 4 (scrap "Bacteria" science; scrap "Worms and detritivores" science; scrap "Humus" science; landfill "Food and garden waste" science), software 0, subject general, $0.00080, 7469 ms
+haiku bank-loan                11 nodes, grounded, prohibited 0, software 0, subject general, $0.00080, 7770 ms
+haiku paper-recycling          12 nodes, grounded, prohibited 0, software 0, subject general, $0.00078, 9545 ms
+haiku clinical-trial           13 nodes, grounded, prohibited 0, software 0, subject general, $0.00093, 7757 ms
+haiku tides                    10 nodes, grounded, prohibited 0, software 0, subject general, $0.00078, 6670 ms
+haiku podcast                  11 nodes, grounded, prohibited 0, software 0, subject none, $0.00072, 7737 ms
+haiku web-page                 10 nodes, grounded, prohibited 0, software 0, subject none, $0.00064, 5824 ms
+haiku fever                    13 nodes, grounded, prohibited 1 (quench "Cooling" science), software 0, subject general, $0.00087, 7630 ms
+haiku school-lunch             10 nodes, grounded, prohibited 0, software 0, subject general, $0.00075, 6572 ms
+haiku earthquake               11 nodes, grounded, prohibited 0, software 0, subject general, $0.00081, 6987 ms
+haiku outline-kidneys          12 nodes, grounded, prohibited 0, software 0, subject general, $0.00072, 6112 ms
+haiku outline-courts           10 nodes, grounded, prohibited 0, software 0, subject general, $0.00066, 5629 ms
+haiku outline-bread            11 nodes, grounded, prohibited 0, software 0, subject general, $0.00066, 6417 ms
+haiku outline-rain             10 nodes, grounded, prohibited 0, software 0, subject general, $0.00063, 5375 ms
+haiku outline-food-chain       5 nodes, grounded, prohibited 0, software 0, subject general, $0.00082, 11639 ms
+haiku outline-blood-donation   12 nodes, grounded, prohibited 0, software 0, subject general, $0.00084, 7317 ms
+haiku outline-tax              8 nodes, grounded, prohibited 0, software 0, subject none, $0.00048, 5665 ms
+haiku outline-newsroom         12 nodes, grounded, prohibited 0, software 0, subject general, $0.00140, 9982 ms
+haiku outline-seed             8 nodes, grounded, prohibited 0, software 0, subject general, $0.00052, 4909 ms
+haiku outline-ambulance        12 nodes, grounded, prohibited 0, software 0, subject general, $0.00076, 6414 ms
+haiku script-lungs             8 nodes, grounded, prohibited 0, software 0, subject general, $0.00042, 3826 ms
+haiku script-voting            10 nodes, grounded, prohibited 0, software 0, subject general, $0.00041, 3929 ms
+haiku script-coffee-shop       11 nodes, grounded, prohibited 0, software 0, subject general, $0.00046, 4281 ms
+haiku script-moon-phases       7 nodes, grounded, prohibited 0, software 0, subject general, $0.00035, 2736 ms
+haiku script-recycling-plastic 12 nodes, grounded, prohibited 0, software 0, subject general, $0.00055, 4255 ms
+haiku script-hospital-triage   7 nodes, grounded, prohibited 0, software 0, subject general, $0.00034, 2751 ms
+haiku script-broadcast         6 nodes, grounded, prohibited 0, software 0, subject general, $0.00032, 2872 ms
+haiku script-river             8 nodes, grounded, prohibited 0, software 0, subject general, $0.00035, 2839 ms
+haiku script-bees              9 nodes, grounded, prohibited 0, software 0, subject general, $0.00041, 3516 ms
+haiku script-library           9 nodes, grounded, prohibited 1 (library "Library catalogue" software), software 0, subject none, $0.00043, 4558 ms
+
+haiku: FAIL; spent $0.0294; written to docs/evaluations/lesson-2026-10-20/README.md and results.json
+exit 1
