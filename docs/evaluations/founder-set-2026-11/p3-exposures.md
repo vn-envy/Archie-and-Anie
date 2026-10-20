@@ -1,0 +1,82 @@
+# P3 held-out exposures
+
+**Integrator and owner only. No builder opens this file** (plan section 0): it names held-out case ids, and WS-A
+step 6 adds the picks of failing held-out cases. The files builders do not open are listed in
+`docs/evaluations/fresh-set-2026-11/README.md`, "Who may read what".
+
+Every way held-out content reaches anyone during P3 is listed here, so that the founder floor and the fresh held-out
+score are read with all of it in view (docs/strategy/p3-explain-anything-plan.md section 0, D3, D4, WS-A steps 0 and
+6). P2's exposures (README.md, "Held-out exposures accepted and recorded", items 1 to 11) still stand and are not
+repeated. This file is the integrator's (plan 8.3). Until a WS-A step 6 entry, it names case ids and words already in
+the plan or the README, and no list or pick that is not already in them.
+
+**Who may read what.**
+- The 25 held-out rows of `scripts/fixtures/resolver/founder77.json` and every row of
+  `scripts/fixtures/resolver/fresh-p3.json`: the integrator and the owner only.
+- No builder opens them: not WS-A's tuner, not WS-B's sidecar and spec authors, not WS-F's template authors. The tuner
+  runs `check-resolver --dev-only`.
+- The same holds for this file, and for the integrator's review sheets and drafts, which show those rows. These are
+  kept out of the repo, in `scratchpad/p3-review/` (the stand-in for the plan's `outputs/p3-review/`):
+  `review-fresh-p3.md`, `review-founder77-amend.md`, `founder77-amend.json` and `founder77-amend.diff`. The fresh set
+  itself is on `wip/p3-A-freeze` until the freeze commit's mini-merge, and the first cut of `wip/p3-int-drafts`
+  (2f43189 to 00c55ee), which held all of them, is never merged.
+
+## Recorded on 20 Oct 2026, by the integrator (WS-A step 0)
+
+**Exposures that existed before the P3 drafts.**
+1. **f03 is named, with its label, its pick and its prohibit list.**
+   - p2-exit-report.md:45, :88, :123-124 and :527 ("Water from roots", drawn as well with status needs-review).
+   - README.md:76-77, and :424-437, which also quote its description, its shortlist and its prohibit list.
+   - The P3 plan: section 1 (:175), D2 (:217), WS-A step 0 (:1073), Q2 (:2462) and Appendix E (:2897).
+   - f06 Calvin cycle and its feedback_loop pick are named at the plan's :176, :1121, :1124 and :2898, and at
+     README.md:442-443.
+2. **An earlier draft of the P3 plan seeded the craft file and root_system from f03.** The draft's craft-file row C07
+   and Appendix A's root_system row came from f03. Review B5 removed both (plan section 13, :3049): C07 now comes from
+   the dev case f07, root_system from the photosynthesis template, and WS-A step 4.1 names no held-out case. Any
+   `shape:` accept on f03 is the integrator's, in the amendment (item 6).
+3. **The plan's word lists match held-out text.** The integrator scanned the plan's lists against the 25 held-out
+   labels and descriptions; the scan printed ids and the plan's words only.
+   - Role rows (3.12): waiter (f24), cook and line cook (f27), doctor (f33), patient (f33, f36), investor and angel
+     (f48), investor (f51).
+   - D5: the patient care words (f36), the consumers guest (f30) and viewer (f66), and the organisation noun company
+     (f51).
+   - Aliases (WS-A 4.11): antibodies (f57). The water rule: water (f03, f09, f12, f15) and ocean (f09).
+
+   Most of these were already P2's items 6 to 8. New in P3: the official row's waiter, the investor row's angel and
+   the patient care words. The tuner implements these rows as the plan writes them and adds no held-out word.
+4. **The spec list overlaps held-out concepts.** Appendix A (approved as Q28) draws its specs from the judged pack
+   and the 10 templates, which are the founder's 10 examples, so planned shapes exist for several held-out concepts.
+   Appendix A names no held-out case as a source. Spec and sidecar authors see the names and the dev cases, never a
+   held-out list.
+5. **The five exit-3 sketches carry held-out labels.** Appendix D's sketches
+   (`scratchpad/p3map-structure-tools/probe/fixtures.mts`) take their concept labels, roles and domains from
+   founder77, and 12 of those concepts are held-out cases: f09, f12 and f15 (water cycle), f18 and f21 (bill to law),
+   f24, f27 and f30 (restaurant), f33 and f36 (hospital), f48 and f51 (fundraising). The sketches carry no accept or
+   prohibit list. WS-C copies them into `scripts/fixtures/layouts/*.ir` with an explicit `icon=` on every concept
+   (WS-C step 1), and the WS-F templates reproduce them with an explicit `icon=` or `shape=@<name>` (D19), so every
+   P3 builder sees these labels, and the owner's layouts sheet repeats them. Those `icon=` and `shape=` choices are
+   WS-C's and WS-F's, made without the held-out lists. This extends P2's item 4, which covered the water cycle's
+   three.
+
+**The integrator's own reading.**
+6. **The founder77 amendment (D4).** To write it, the integrator read all 80 founder77 rows on 20 Oct 2026, the 25
+   held-out ones included: label, description, domain, role, accept and prohibit. It worked from the concept text and
+   the spec-list names only. No case was resolved, and no resolver output for any case was looked at. The held-out
+   shape entries are in the review drafts named above. Once the amendment lands, they are part of founder77.json's
+   held-out rows, which builders do not open.
+7. **The fresh set (D3).** The integrator wrote all 60 rows of fresh-p3.json, the 20 held-out ones included, and the
+   owner sees them all on the review sheet. The integrator never tunes the resolver and never indexes a shape (plan
+   section 0). No fresh case has been resolved.
+   - p12 (held out) is close to one concept of the 20 Oct live run (`docs/evaluations/lesson-2026-10-20/results.json`),
+     which the tuner has seen. The lesson text was not read when the set was written. The owner's sheet names the
+     concept, and the owner may swap p12 at the review. If it stays, the fresh held-out score is read with this in
+     view.
+8. **This record.** To write it, the integrator re-read README.md's exposures, the plan's held-out mentions (item 1)
+   and the held-out rows (item 3), and matched the sketch labels against founder77's labels (item 5, ids only).
+
+## Later exposures
+
+WS-A step 6 adds an entry here for every `--reveal-heldout` run after an "Index shape batch N" commit: the date, the
+batch, the case ids, the picks and who saw them. Any shape the integrator names to the tuner is recorded the same way.
+
+None yet.
