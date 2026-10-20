@@ -1,0 +1,37 @@
+{
+ "names": {
+  "ballot_box": "cs_4db69f1e87cc",
+  "gavel": "cs_da0bcad3d85d",
+  "hospital_bed": "cs_6fe5e93cf48b",
+  "leaf": "cs_d0d3627ea857",
+  "raindrop": "cs_af37c981c0a6",
+  "seedling": "cs_0632e4100993"
+ },
+ "ids": {
+  "cs_0632e4100993": {
+   "kit": 1,
+   "h": "8d8066e040ef4e94604a"
+  },
+  "cs_4db69f1e87cc": {
+   "kit": 1,
+   "h": "0e6a991d59cd442fc221"
+  },
+  "cs_6fe5e93cf48b": {
+   "kit": 1,
+   "h": "ce4c6d1817997ecac3e9"
+  },
+  "cs_af37c981c0a6": {
+   "kit": 1,
+   "h": "255cd12d39cb1557e10d"
+  },
+  "cs_d0d3627ea857": {
+   "kit": 1,
+   "h": "216e7e0cae3a7590e09f"
+  },
+  "cs_da0bcad3d85d": {
+   "kit": 1,
+   "h": "b28c1b537feffb020cad"
+  }
+ },
+ "retired": []
+}

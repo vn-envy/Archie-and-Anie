@@ -1,36 +1,101 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {shapeArt} from '../lib/shapes/compile.ts';
-import {KIT_SHAPES} from '../lib/shapes/registry.ts';
-import {ART_STATES,type CsId,type IconArt} from '../lib/shapes/types.ts';
+import {compileShape} from '../lib/shapes/compile.ts';
+import {canonicalJson} from '../lib/shapes/id.ts';
+import {sha256Hex} from '../lib/shapes/sha256.ts';
+import {ART_STATES,CS_ID,type CsId,type IconArt,type ShapeSpec} from '../lib/shapes/types.ts';
+import type {ComponentPalette} from '../lib/architecture/palette.ts';
+import {nodeSha256} from './lib/shape-hash.ts';
 
-/** Writes lib/architecture/kit-art.json: the drawn art of every kit-shape registry id, retired ones included, in
- *  the 6 states, clean and animated (docs/strategy/p2-explain-foundation-plan.md, D17 and section 7).
- *
- *  In P2 a diagram may hold registry specs only (D17), so a kit shape's art is a pure function of registry data and
- *  can be drawn once, here, at build time. Every runtime renderer (the studio, the Worker's shares, SSR, Node) reads
- *  this file through lib/architecture/kit-art.ts, and the 25 KB gzip compiler (lib/shapes/compile.ts) stays out of
- *  every bundle: the art of the 6 shapes is about 5 KB gzip, and no request ever compiles. check-explain-render
- *  proves the file equals compileShape for every registry id and matches the bytes shapes-golden.json pins, so it can
- *  never drift from the compiler or from what a shipped id once drew.
- *  npm run build:shapes runs it afterwards (package.json postbuild:shapes), so the registry and its drawn art are
- *  written together; on its own: npm run build:kit-art. With --check it writes nothing and fails when the file is
- *  stale (check-explain-render, in check:engine, fails the same way). */
-export const KIT_ART_FILE='lib/architecture/kit-art.json';
+/** Kit art and specs per id (docs/strategy/p3-explain-anything-plan.md, D8 and section 3.13). Reads
+ *  lib/shapes/registry-data.json in Node, draws every registry id once with the compiler, and writes:
+ *    public/kit/<id>.json            {spec, art} for every registry id, retired ones included (all 6 states);
+ *    public/kit/thumbs-<palette>.json {[id]:{label, svg}} for the picker's 4 palettes, current ids only;
+ *    lib/shapes/registry-ids.json     {names, ids:{[id]:{kit, h}}, retired}: what every runtime chunk holds, with h
+ *                                     the sha256 hex digits 13-32 of the spec's canonical text (the id holds 1-12);
+ *    lib/architecture/kit-art-all.json and lib/shapes/registry-all.json: the art and specs of every id, for Node
+ *                                     (lib/art/kit-default.ts, lib/shapes/registry-default.ts) and the lesson's lazy
+ *                                     chunk;
+ *    lib/shapes/registry-p2.json      the six P2 specs, written once and frozen.
+ *  lib/architecture/kit-art.json, the bundled art of the same six, is frozen too: this script never writes it, and
+ *  fails when it is not the compiler's art of P2_IDS byte for byte. Ids are content-addressed and append-only, so a
+ *  per-id file never changes and needs no version folder; a file for an id the registry lacks is removed.
+ *  Before writing, sha256Hex (lib/shapes/sha256.ts, what assertShapes hashes with) must equal node:crypto on every
+ *  spec's canonical text and a fixed set of vectors, and must disagree with a planted wrong hash.
+ *  npm run build:shapes runs it afterwards (package.json postbuild:shapes); on its own: npm run build:kit-art. With
+ *  --check it writes nothing and fails when any output is stale (check-explain-render runs it in check:engine). */
+export const KIT_ART_FILE='lib/architecture/kit-art.json',KIT_ART_ALL_FILE='lib/architecture/kit-art-all.json';
+export const REGISTRY_DATA='lib/shapes/registry-data.json',REGISTRY_IDS_FILE='lib/shapes/registry-ids.json',REGISTRY_ALL_FILE='lib/shapes/registry-all.json',REGISTRY_P2_FILE='lib/shapes/registry-p2.json';
+export const KIT_DIR='public/kit',THUMB_PALETTES:readonly ComponentPalette[]=['light','dark','mono-light','mono-dark'];
+/** The six ids P2 shipped (D8, D10): the bundled art and specs, frozen. check-share-render pins the same list. */
+export const P2_IDS=['cs_0632e4100993','cs_4db69f1e87cc','cs_6fe5e93cf48b','cs_af37c981c0a6','cs_d0d3627ea857','cs_da0bcad3d85d'] as const satisfies readonly CsId[];
+/** kit-art.json's own comment, from P2; the file is frozen with it. */
 export const KIT_ART_COMMENT='Drawn art of every kit-shape registry id (scripts/build-kit-art.ts, from lib/shapes/compile.ts over lib/shapes/registry-data.json). Generated: run npm run build:kit-art after npm run build:shapes.';
-export function kitArtText():string{
- const art:Record<string,IconArt>={};
- for(const id of Object.keys(KIT_SHAPES).sort()){
-  const drawn=shapeArt(id as CsId);
-  art[id]=Object.fromEntries(ART_STATES.map(s=>[s,{clean:drawn[s].clean,animated:drawn[s].animated}])) as IconArt;
- }
- return JSON.stringify({$comment:KIT_ART_COMMENT,art},null,1)+'\n';
+const ALL_ART_COMMENT='Drawn art of every kit-shape registry id, retired ones included, for Node only (lib/art/kit-default.ts; every bundle gets lib/art/kit-none.ts). Generated by scripts/build-kit-art.ts from lib/shapes/compile.ts over lib/shapes/registry-data.json: run npm run build:kit-art.';
+const ALL_SPECS_COMMENT='Every kit-shape registry spec, retired ones included, for Node (lib/shapes/registry-default.ts) and the lesson\'s lazy chunk. Generated by scripts/build-kit-art.ts from lib/shapes/registry-data.json: run npm run build:kit-art.';
+const P2_SPECS_COMMENT='The six P2 kit-shape specs, bundled beside lib/architecture/kit-art.json (D8). Written once by scripts/build-kit-art.ts and frozen.';
+type Registry={names:Record<string,CsId>;specs:Record<string,ShapeSpec>;retired:CsId[]};
+export const kitFile=(id:CsId)=>`${KIT_DIR}/${id}.json`,thumbFile=(p:ComponentPalette)=>`${KIT_DIR}/thumbs-${p}.json`;
+/** The picture artDataUri draws for a thumbnail (lib/architecture/node-art.ts), as text. */
+export const thumbSvg=(art:IconArt,p:ComponentPalette)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-65 -65 130 130">${art[p].clean}</svg>`;
+const states=(a:IconArt)=>Object.fromEntries(ART_STATES.map(s=>[s,{clean:a[s].clean,animated:a[s].animated}])) as IconArt;
+const sortedKeys=<V>(o:Record<string,V>)=>Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]]));
+const pretty=(v:unknown)=>JSON.stringify(v,null,1)+'\n';
+
+/** sha256Hex against node:crypto: every text given, then fixed vectors (empty, one and two blocks at each padding
+ *  edge, multi-byte and astral UTF-8, a lone surrogate). Returns the texts where they differ. */
+export function hashMismatches(texts:string[],hash:(s:string)=>string=sha256Hex):string[]{
+ const vectors=['','abc','abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq','é ü 中文','🙂 🧪','\ud800x',...[55,56,63,64,65,119,120,1000].map(n=>'a'.repeat(n))];
+ return [...texts,...vectors].filter(s=>hash(s)!==nodeSha256(s));
+}
+
+/** Every output this script owns, path → text, from the registry at `root`. Throws on a registry that breaks the
+ *  rules the outputs rest on: an id that is not its spec's hash, or a P2 id that is gone. */
+export function kitOutputs(root='.'){
+ const reg=JSON.parse(readFileSync(path.join(root,REGISTRY_DATA),'utf8')) as Registry;
+ const ids=Object.keys(reg.specs).filter(id=>CS_ID.test(id)).sort() as CsId[],retired=new Set<string>(reg.retired);
+ const texts=new Map(ids.map(id=>[id,canonicalJson(reg.specs[id])]));
+ for(const id of ids)if(`cs_${nodeSha256(texts.get(id)!).slice(0,12)}`!==id)throw new Error(`${REGISTRY_DATA}: ${id} is not the hash of its spec.`);
+ for(const id of P2_IDS)if(!ids.includes(id))throw new Error(`${REGISTRY_DATA}: the P2 id ${id} is gone; the registry is append-only.`);
+ const bad=hashMismatches([...texts.values()]);
+ if(bad.length)throw new Error(`lib/shapes/sha256.ts differs from node:crypto on ${bad.length} text(s), first ${JSON.stringify(bad[0].slice(0,80))}.`);
+ if(!hashMismatches(['planted'],s=>sha256Hex(s+'\n')).length)throw new Error('the sha256 comparison passed a planted wrong hash.');
+ const art=new Map(ids.map(id=>[id,states(compileShape(reg.specs[id]))]));
+ const names=sortedKeys(Object.fromEntries(Object.entries(reg.names).filter(([,id])=>texts.has(id)&&!retired.has(id))));
+ const active=[...new Set(Object.values(names))].sort();
+ const files=new Map<string,string>();
+ for(const id of ids)files.set(kitFile(id),JSON.stringify({spec:reg.specs[id],art:art.get(id)}));
+ for(const p of THUMB_PALETTES)files.set(thumbFile(p),JSON.stringify(Object.fromEntries(active.map(id=>[id,{label:reg.specs[id].label,svg:thumbSvg(art.get(id)!,p)}]))));
+ files.set(REGISTRY_IDS_FILE,pretty({names,ids:Object.fromEntries(ids.map(id=>[id,{kit:reg.specs[id].kit,h:nodeSha256(texts.get(id)!).slice(12,32)}])),retired:[...reg.retired].sort()}));
+ files.set(KIT_ART_ALL_FILE,pretty({$comment:ALL_ART_COMMENT,art:Object.fromEntries(ids.map(id=>[id,art.get(id)]))}));
+ files.set(REGISTRY_ALL_FILE,pretty({$comment:ALL_SPECS_COMMENT,specs:Object.fromEntries(ids.map(id=>[id,reg.specs[id]]))}));
+ files.set(REGISTRY_P2_FILE,pretty({$comment:P2_SPECS_COMMENT,specs:Object.fromEntries(P2_IDS.map(id=>[id,reg.specs[id]]))}));
+ // Frozen: compared, never written.
+ const frozen=pretty({$comment:KIT_ART_COMMENT,art:Object.fromEntries(P2_IDS.map(id=>[id,art.get(id)]))});
+ return {files,frozen,ids,active};
+}
+const read=(f:string)=>{try{return readFileSync(f,'utf8');}catch{return null;}};
+/** What is out of date at `root`: outputs that differ or are missing, per-id files for no registry id, and the frozen
+ *  kit-art.json if it is not the six's art. */
+export function kitStale(root='.'){
+ const {files,frozen,ids,active}=kitOutputs(root),dir=path.join(root,KIT_DIR);
+ const stale=[...files].filter(([f,text])=>read(path.join(root,f))!==text).map(([f])=>f);
+ const extra=existsSync(dir)?readdirSync(dir).map(n=>`${KIT_DIR}/${n}`).filter(f=>!files.has(f)):[];
+ return {files,stale,extra,frozenOk:read(path.join(root,KIT_ART_FILE))===frozen,ids,active};
 }
 if(import.meta.url===pathToFileURL(process.argv[1]).href){
- const want=kitArtText(),have=(()=>{try{return readFileSync(KIT_ART_FILE,'utf8');}catch{return '';}})();
+ const r=kitStale(),what=`${r.ids.length} ids (${r.active.length} current), ${r.files.size} files`;
+ if(!r.frozenOk){console.error(`${KIT_ART_FILE} is frozen at the six P2 ids (D8) and is not their compiled art byte for byte: restore it from git, never regenerate it.`);process.exit(1);}
  if(process.argv.includes('--check')){
-  if(want!==have){console.error(`${KIT_ART_FILE} is not current: run npm run build:kit-art.`);process.exit(1);}
-  console.log(`${KIT_ART_FILE}: current (${Object.keys(KIT_SHAPES).length} ids).`);
- }else if(want===have)console.log(`${KIT_ART_FILE}: already current (${Object.keys(KIT_SHAPES).length} ids).`);
- else{writeFileSync(KIT_ART_FILE,want);console.log(`${KIT_ART_FILE}: written (${Object.keys(KIT_SHAPES).length} ids, ${want.length} bytes).`);}
+  if(r.stale.length||r.extra.length){console.error(`Kit outputs are not current (${[...r.stale,...r.extra.map(f=>`${f} (no such id)`)].join(', ')}): run npm run build:kit-art.`);process.exit(1);}
+  console.log(`Kit outputs current: ${what}; ${KIT_ART_FILE} frozen at the six; sha256Hex equals node:crypto.`);
+ }else{
+  // registry-p2.json is written once: a different one on disk means a P2 spec changed, which content addressing forbids.
+  if(r.stale.includes(REGISTRY_P2_FILE)&&existsSync(REGISTRY_P2_FILE)){console.error(`${REGISTRY_P2_FILE} is frozen and differs from the registry's six specs.`);process.exit(1);}
+  mkdirSync(KIT_DIR,{recursive:true});
+  for(const f of r.stale)writeFileSync(f,r.files.get(f)!);
+  for(const f of r.extra)rmSync(f,{recursive:true,force:true});
+  console.log(r.stale.length||r.extra.length?`Kit outputs: wrote ${r.stale.length}, removed ${r.extra.length}; ${what}.`:`Kit outputs already current: ${what}.`);
+ }
 }
