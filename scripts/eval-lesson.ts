@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import {anthropicMock,isLessonDraft,lessonScenes,type Body,type Scene} from './anthropic-mock.ts';
 import {generateLessonWithFallback} from '../lib/architecture/provider.ts';
 import {CLAUDE_PAUSE,CLAUDE_PRICING,claudeCost,claudePaused,claudeTokens,resetClaudePause,type ClaudeConfig} from '../lib/architecture/claude.ts';
-import {generateCompact} from '../lib/architecture/generate-compact.ts';
+import {generateCompact,lessonLine} from '../lib/architecture/generate-compact.ts';
 import {parseIr} from '../lib/ir/text.ts';
 import {draftWithFallback,scriptDocument,LESSON_SYSTEM,LESSON_MARKER,type LessonInput,type LessonKind} from '../lib/architecture/lesson.ts';
 import {SpendBudget,DEFAULT_BUDGET,estimateTokens} from '../lib/architecture/budget.ts';
@@ -33,8 +33,9 @@ import type {Architecture,Usage} from '../lib/architecture/model.ts';
  *  A lesson that is not drawn records why: the primary's stage, reason, status and message, the last stop_reason, the
  *  validation issues of each rejected answer, every Claude call's usage and cost, the last answer (1,500 characters),
  *  every compact and repair answer (12,000 each) and the document (40 lines); the README groups them by reason. A
- *  drawn lesson records each concept's icon report and the IR it was drawn from (12,000 characters), and, when its
- *  first answer was rejected, its issues and answers too. A lesson the Claude breaker (claude.ts claudeOutcome) made Claude sit out says so, as
+ *  drawn lesson records each concept's icon report, the IR it was drawn from (12,000 characters), the lines read as
+ *  meant (`read`: a bare `domain health`, a `relation` statement; generate-compact.ts lessonLine), the document (40
+ *  lines), and, when its first answer was rejected, its issues and answers too. A lesson the Claude breaker (claude.ts claudeOutcome) made Claude sit out says so, as
  *  `claude_paused` when it was not drawn; the breaker is reset before each arm and its trips are in results.json.
  *  --ids id,… runs only those items, live or mock (a rerun of the ones a run failed).
  *  --mock runs the whole eval against scripts/anthropic-mock.ts and a local Luna stand-in instead (no key, no network),
@@ -89,7 +90,7 @@ const haiku:ClaudeConfig={apiKey:anthropicKey,model:'claude-haiku-5-5',baseURL,c
 // each Claude call of the current lesson, read from a clone of its response. claudeClient's fetch (noWait, claude.ts)
 // calls the global fetch, so every Messages request passes here and the route gets its response untouched. Kept: the
 // HTTP status, the API's error, stop_reason, usage and the answer text; never a header, a key or the request, which is
-// read only to label the call (a repair's user turn has the previous answer and the note as further blocks). fellBack's
+// read only to label the call (a repair's user turn ends with its note; a lesson's also has LESSON_FORMAT). fellBack's
 // console.warn is the one place the route reports the primary's reason and status after a fallback, and claudeOutcome's
 // the breaker tripping (then claudePaused() keeps Claude out of every lesson for CLAUDE_PAUSE.ms).
 // `cut`: the stream did not end with message_stop, so its usage is what claude.ts bills such a call.
@@ -101,7 +102,7 @@ const inner=globalThis.fetch,warn=console.warn,failed=(e:unknown)=>`${(e as Erro
 globalThis.fetch=(async(input:string|URL|Request,init?:RequestInit)=>{
  if(!tap||!/\/v1\/messages(\?|$)/.test(input instanceof Request?input.url:String(input)))return inner(input,init);
  let body:Body|undefined;try{body=JSON.parse(String(init?.body));}catch{/* labelled compact */}
- const c:Call={stage:body&&isLessonDraft(body)?'draft':(body?.messages?.[0]?.content?.length??0)>1?'repair':'compact',status:0,stopReason:null,usage:null,text:''};tap.calls.push(c);
+ const c:Call={stage:body&&isLessonDraft(body)?'draft':body?.messages?.[0]?.content?.some(b=>b.text?.startsWith('Your previous answer could not be used'))?'repair':'compact',status:0,stopReason:null,usage:null,text:''};tap.calls.push(c);
  const r=await inner(input,init).catch((e:unknown)=>{c.thrown=failed(e);throw e;});
  c.status=r.status;tap.reads.push(readCall(r.clone(),c).catch((e:unknown)=>{c.thrown??=failed(e);}));
  return r;
@@ -138,14 +139,15 @@ async function readCall(r:Response,c:Call){
 const replay=(document:string,text:string)=>generateCompact(document,{openai:''},undefined,undefined,undefined,
  {name:'replay',rate:{input:0,output:0,per:1},maxOutput:0,prompt:()=>({text:[],body:{}}),async *send(){yield* text.split('\n');}},undefined,{iconProfile:2})
  .then(()=>'Accepted on replay: the live rejection does not reproduce offline.',(e:Error)=>e.message);
-/** The lines acceptLine (generate-compact.ts, whose ev rewrite this copies) drops with a warning it returns only with a
- *  drawn answer: a statement parseIr refuses, a concept that cites no real nonempty line or comes after the 15th; then
- *  what generateCompact and validateArchitecture make of the whole answer: a relation to an id that is not a grounded
- *  concept (dropped), one from a concept to itself (dropped) and a second group with the same id (refused). */
+/** The lines acceptLine (generate-compact.ts, whose lesson reading lessonLine this uses and whose ev rewrite it copies)
+ *  drops with a warning it returns only with a drawn answer: a statement parseIr refuses, a concept that cites no real
+ *  nonempty line or comes after the 15th; then what generateCompact and validateArchitecture make of the whole answer: a
+ *  relation to an id that is not a grounded concept (dropped), one from a concept to itself (dropped) and a second group
+ *  with the same id (refused). */
 function lineIssues(text:string,source:string[]){
  const out:string[]=[],grounded=new Set<string>(),groups=new Set<string>(),rels:{from:string;to:string}[]=[];
  for(const raw of text.split('\n')){const s=raw.trim();if(!s||s.startsWith('#')||s.startsWith('```'))continue;
-  try{const p=parseIr(s.replace(/\bev=L?(\d+)\b/,(_m,n)=>`ev="#L${n}"`));
+  try{const p=parseIr(lessonLine(s).line.replace(/\bev=L?(\d+)\b/,(_m,n)=>`ev="#L${n}"`));
    for(const c of p.concepts){const n=Number(/^#L(\d+)$/.exec(c.evidence??'')?.[1]);if(!(n>=1&&source[n-1]?.trim()))out.push(`${c.id} cites no real line (${c.evidence??'no ev'})`);else if(grounded.size>=15)out.push(`over 15 concepts: ${c.id} left out`);else grounded.add(c.id);}
    rels.push(...p.relations);
    for(const g of p.groups){if(groups.has(g.id))out.push(`duplicate group id ${g.id}`);groups.add(g.id);}}
@@ -171,9 +173,11 @@ async function claudeLog(document:string,drawn:boolean){
 }
 /** The kind of a line issue: its wording without the line's own ids and text. */
 const kindOf=(v:string)=>{const s=v.replace(/^\w+ line: /,'');return /^\S+ cites no real line/.test(s)?'cites no real line':/^(dangling relation|self-relation|duplicate group id|over \d+ concepts|Write an? \w+ as|Unknown \w+|Unexpected text|Unclosed quote|Unsupported IR version|[^.:]*)/.exec(s)![1];};
-/** A drawn result's icon decisions (the top 3 candidates of each) and its IR text. */
-const drawnAs=(result:object)=>{const r=result as {icons?:IconReport[];irText?:string};return {icons:(r.icons??[]).map(({id,label,domain,icon,status,candidates})=>({id,label,domain:domain??null,icon,status,candidates:candidates.slice(0,3).map(c=>({icon:c.icon,score:+c.score.toFixed(3)}))})),
- irText:(r.irText??'').slice(0,12000)};};
+/** A drawn result's icon decisions (the top 3 candidates of each), its IR text and the lines generate-compact read as
+ *  meant (its one warning for them, "Read 9 lines as meant: ..."). */
+const drawnAs=(result:object)=>{const r=result as {icons?:IconReport[];irText?:string;warnings?:string[]},read=(r.warnings??[]).find(w=>/^Read \d+ lines? as meant: /.test(w));
+ return {icons:(r.icons??[]).map(({id,label,domain,icon,status,candidates})=>({id,label,domain:domain??null,icon,status,candidates:candidates.slice(0,3).map(c=>({icon:c.icon,score:+c.score.toFixed(3)}))})),
+ irText:(r.irText??'').slice(0,12000),...read?{read}:{}};};
 type IconRow=ReturnType<typeof drawnAs>['icons'][number];
 
 // 1. count_tokens on the prompt alone (free): under 512 tokens, Claude Haiku 5.5 would not cache it.
@@ -195,8 +199,11 @@ type Failure={stage:'draft'|'extract'|'explain';reason:string;status:number|null
  usage:{input:number;cached:number;cacheWrite:number;output:number;costUsd:number};raw:string;answers:{stage:string;text:string}[]};
 type CallRow=Omit<Call,'usage'|'text'>&{input:number;cached:number;cacheWrite:number;output:number;costUsd:number;chars:number};
 type Row={arm:string;id:string;kind:LessonKind;ok:boolean;error?:string;grounded?:boolean;prohibited?:string[];software?:string[];subject?:string|null;softwareAllowed:boolean;costUsd:number;latencyMs:number;inputTokens:number;cachedTokens:number;drafted:boolean;provider?:string;fallbackUsed?:boolean;nodes?:number;
- failure?:Failure;issues?:string[];calls?:CallRow[];fellBack?:FellBack[];claudeSkipped?:string[];note?:string;icons?:IconRow[];irText?:string;answers?:{stage:string;text:string}[];document?:string};
+ failure?:Failure;issues?:string[];calls?:CallRow[];fellBack?:FellBack[];claudeSkipped?:string[];note?:string;icons?:IconRow[];irText?:string;read?:string;answers?:{stage:string;text:string}[];document?:string};
 const rows:Row[]=[];let spent=0;
+/** The document Claude extracted from (a draft's, or the script), drawn or not, so a cited line can be checked and a
+ *  later replay is complete: 40 lines at most. */
+const excerpt=(document:string)=>document?{document:document.split('\n').slice(0,40).join('\n')}:{};
 const tokens=(u?:Usage)=>({input:u?.inputTokens??0,cached:u?.cachedTokens??0});
 /** One lesson exactly as POST /api/generate draws it, under the Espresso cap: the draft, the extraction, then the
  *  explain pass that writes node.rep and the subject. */
@@ -224,7 +231,7 @@ async function lesson(arm:'haiku'|'luna',item:Item):Promise<Row>{
    inputTokens:d.input+x.input,cachedTokens:d.cached+x.cached,drafted:!!draft,provider:String(result.provider),fallbackUsed:!!result.fallbackUsed,nodes:a.nodes.length};
   const log=await claudeLog(document,!result.fallbackUsed);
   // Claude's answers when one of them was not drawn: the first was rejected (or cut), or Luna drew the lesson.
-  return {...row,...log.issues.length?{issues:log.issues}:{},...added(log,skipped(result.lead)),...drawnAs(result),...log.answers.length>(result.fallbackUsed?0:1)?{answers:log.answers}:{}};
+  return {...row,...log.issues.length?{issues:log.issues}:{},...added(log,skipped(result.lead)),...drawnAs(result),...log.answers.length>(result.fallbackUsed?0:1)?{answers:log.answers}:{},...excerpt(document)};
  }catch(e){
   const latencyMs=Date.now()-started,x=e as Error&{usage?:Usage;primaryUsage?:Usage;reason?:string;status?:number;raw?:string;lead?:string};
   // A throw once the extraction was drawn (finishExplain, the row) is the explain stage's own, after an accepted answer.
@@ -244,9 +251,7 @@ async function lesson(arm:'haiku'|'luna',item:Item):Promise<Row>{
   // Every billed call's tokens: the draft's (and Claude's before a Luna draft), then Claude's before the fallback and the thrower's own.
   const t=[draft?.usage,draft?.primaryUsage,x?.primaryUsage,x?.usage].map(tokens);
   return {arm,id:item.id,kind:item.kind,ok:false,softwareAllowed:item.softwareAllowed,error:`${(e as Error)?.name}: ${(e as Error)?.message}`.slice(0,200),costUsd:budget.spentUsd||(x?.usage?.costUsd??0)+(x?.primaryUsage?.costUsd??0)+(draft?.usage.costUsd??0),latencyMs,
-   inputTokens:t.reduce((n,u)=>n+u.input,0),cachedTokens:t.reduce((n,u)=>n+u.cached,0),drafted:!!draft,failure,...added(log,stages),...result?drawnAs(result):{},
-   // The document Claude extracted from (a draft's, or the numbered script), so a cited line can be checked: 40 lines at most.
-   ...document?{document:document.split('\n').slice(0,40).join('\n')}:{}};
+   inputTokens:t.reduce((n,u)=>n+u.input,0),cachedTokens:t.reduce((n,u)=>n+u.cached,0),drafted:!!draft,failure,...added(log,stages),...result?drawnAs(result):{},...excerpt(document)};
  }finally{tap=null;noLuna=false;}
 }
 /** The concepts behind a drawn lesson's prohibited or software picks, for the console. */

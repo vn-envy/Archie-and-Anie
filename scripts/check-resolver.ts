@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
 import {isDeepStrictEqual} from 'node:util';
 import {iconGroups,iconIds} from '../lib/architecture/icon-catalog.ts';
-import {SOFTWARE_GROUPS} from '../lib/architecture/software.ts';
+import {SOFTWARE_GROUPS,isSoftwareIcon} from '../lib/architecture/software.ts';
 import {importSource} from '../lib/import/index.ts';
 import type {IrConcept} from '../lib/ir/model.ts';
 import {inferDomain,normaliseDomain,resolveIcon,THRESHOLDS,type ConceptInput,type IconResolution,type ResolverProfile} from '../lib/ir/resolve-icon.ts';
@@ -116,7 +116,21 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
  assert.deepEqual(['the event stream fans out','a push channel to each device','copies each event to every subscriber','streaming to subscribers over channels'].map(t=>inferDomain(t,2)),[null,null,null,null],'DOMAIN_CUES2: stream, channel and subscriber are not media cues');
  assert.deepEqual(['civics','government','culinary','streaming','media'].map(d=>normaliseDomain(d,2)),['people','people','business','business','business'],'DOMAIN_ALIASES2');
  assert.deepEqual(['civics','culinary','streaming'].map(d=>normaliseDomain(d)),[null,null,null],'profile 1 aliases unchanged');
- console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, and the domain cues and aliases, each against profile 1.');
+ // softwareFree, the owner's rule for lessons (20 Oct 2026): a stated domain that is not software or ai draws no
+ // software-family icon, nor lists one as a candidate; it takes the best remaining one, or its domain's generic pick,
+ // which is never software-family either. Profile 1 is unchanged. A domain read from the words only does not count: the
+ // media cues read a domain-less "Upload handler" as business (plan section 12), and it still draws upload.
+ const pay={label:'Take payment',description:'The cashier takes the payment for the order.',domain:'business',role:'action'} as const;
+ is(p1(pay),'checkout','needs-review','profile 1 draws a business payment as checkout');is(p2(pay),'transfer','exact','softwareFree: a business payment is a transfer');
+ const screen={label:'Order screen',description:'shows the order form and the search box',domain:'business',role:'object',kind:'client'} as const;
+ is(p1(screen),'search','exact','profile 1 draws a business screen as search');is(p2(screen),'concept_card','generic','softwareFree: no frontend icon is left for a business screen');
+ for(const r of [p2(pay),p2(screen),...(['actor','object','action','state','decision','resource','outcome'] as const).map(role=>p2({label:'Zorbit',description:'',domain:'business',role,kind:'client'}))])
+  assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: ${r.icon} (${r.reason}) and its candidates are not software-family`);
+ for(const c of traps.filter(c=>normaliseDomain(c.domain,2)&&!['software','ai'].includes(normaliseDomain(c.domain,2)!))){const r=p2({label:c.label,description:c.description,domain:c.domain,role:c.role as never});
+  assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
+ const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
+ assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
+ console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------

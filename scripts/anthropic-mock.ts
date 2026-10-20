@@ -96,10 +96,14 @@ export async function anthropicMock(){
  *  the scenes a lesson plays, from scripts/fixtures/lesson/. `draft` answers the plain JSON draft call with the vaccine
  *  script and `extract` streams the compact IR that cites it, at the output sizes check-claude section 30 projects the
  *  lesson's cost with (400 and 900 tokens); `thin` is a draft too short to use and `invalid` an extraction that fails
- *  validation (one concept, no relation). */
+ *  validation (one concept, no relation). The live lesson eval's slips, each on that IR: `bareDomain` writes
+ *  `domain health` on every concept, `relationWord` begins every relation `relation`, and `noEv` leaves ev off every
+ *  concept (its relations keep theirs). */
 export const isLessonDraft=(b:Body)=>Array.isArray(b.system)&&!!b.system[0]?.text?.startsWith(LESSON_MARKER);
 export function lessonScenes(dir='scripts/fixtures/lesson'){
  const read=(f:string)=>readFileSync(`${dir}/${f}`,'utf8');
  const draft=read('vaccine.draft.txt'),ir=read('vaccine.ir'),invalid=read('invalid.ir'),topic=read('vaccine.topic.txt').trim();
- return {topic,draftText:draft,irText:ir,invalidText:invalid,draft:{text:draft,output:400} as Scene,extract:{text:ir,output:900} as Scene,thin:{text:'Vaccines help.'} as Scene,invalid:{text:invalid} as Scene};
+ const slip=(text:string):Scene=>({text,output:900});
+ return {topic,draftText:draft,irText:ir,invalidText:invalid,draft:{text:draft,output:400} as Scene,extract:{text:ir,output:900} as Scene,thin:{text:'Vaccines help.'} as Scene,invalid:{text:invalid} as Scene,
+  bareDomain:slip(ir.replace(/\bdomain=(\w+)/g,'domain $1')),relationWord:slip(ir.replace(/^rel /gm,'relation ')),noEv:slip(ir.replace(/^(concept .*?) ev=L\d+/gm,'$1'))};
 }

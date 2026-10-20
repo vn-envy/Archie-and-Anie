@@ -1,6 +1,7 @@
 import guidance from '../../assets/isometry/guidance.json';
 import {classifyIcon} from '../architecture/classify-icon.ts';
 import {catalog,iconGroups,iconIds,type IconId} from '../architecture/icon-catalog.ts';
+import {isSoftwareIcon} from '../architecture/software.ts';
 import type {Kind} from '../architecture/model.ts';
 import {hintFor} from './icons.ts';
 import {KIND_OF_ROLE,type Role} from './model.ts';
@@ -232,18 +233,26 @@ const WHOLE_PROCESS:Partial<Record<IconId,RegExp|null>>={
 /** Lower-case words separated by single spaces, for whole-name matching on raw text (stop words kept). */
 const plain=(s:string)=>` ${s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()} `;
 
-/** The rule tables each profile reads. */
-type Tables={person:RegExp;group:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>;aliases:[RegExp,Domain][];cues:[Domain,RegExp][];explain:boolean};
+/** The rule tables each profile reads. `softwareFree` is the owner's rule for lessons (20 Oct 2026), "a step in a
+ *  non-software subject never gets a software icon", at the concept: a concept whose domain= the resolver knows
+ *  (normaliseDomain) and is neither software nor ai never draws a software-family icon (lib/architecture/software.ts
+ *  SOFTWARE_GROUPS). In practice business loses frontend, which ALLOWED gives it ("Take payment" was drawn as checkout).
+ *  It falls to the best remaining candidate under the same thresholds, or to its domain's generic pick, and no generic
+ *  pick of such a domain is software-family (GENERIC_ABSTRACT2, customer). A domain inferred from the concept's words
+ *  does not count: DOMAIN_CUES2's media cues read domain-less software text as business ("Upload handler", "Video
+ *  player"; plan section 12), and an IR imported without domains keeps its software icons. A lesson's concept that
+ *  states no domain takes the lesson's main domain instead (generate-compact.ts lessonSubject). */
+type Tables={person:RegExp;group:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>;aliases:[RegExp,Domain][];cues:[Domain,RegExp][];explain:boolean;softwareFree:boolean};
 const TABLES:Record<ResolverProfile,Tables>={
- 1:{person:PERSON,group:GROUP1,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES,aliases:DOMAIN_ALIASES,cues:DOMAIN_CUES,explain:false},
- 2:{person:PERSON2,group:GROUP2,genericAbstract:GENERIC_ABSTRACT2,requires:REQUIRES2,aliases:DOMAIN_ALIASES2,cues:DOMAIN_CUES2,explain:true},
+ 1:{person:PERSON,group:GROUP1,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES,aliases:DOMAIN_ALIASES,cues:DOMAIN_CUES,explain:false,softwareFree:false},
+ 2:{person:PERSON2,group:GROUP2,genericAbstract:GENERIC_ABSTRACT2,requires:REQUIRES2,aliases:DOMAIN_ALIASES2,cues:DOMAIN_CUES2,explain:true,softwareFree:true},
 };
 
 export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):IconResolution{
  index??=build();
  const profile:ResolverProfile=opts.profile===2?2:1,t=TABLES[profile];
  const label=c.label??'',description=c.description??'',text=`${label} ${description}`,low=text.toLowerCase();
- const domain=normaliseDomain(c.domain,profile)??inferDomain(text,profile);
+ const stated=normaliseDomain(c.domain,profile),domain=stated??inferDomain(text,profile);
  // Document context is only a prior: mixed documents (a water study that calls an API) must not
  // lose their subject's components because one line sounds like software.
  const prior=domain?null:inferDomain(c.context??'',profile),preferred=prior?new Set(ALLOWED[prior]):null;
@@ -276,7 +285,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  }
  const rule=classifyIcon({id:'x',label,kind:c.kind??'service',description,evidence:''});
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
- const allowedGroups=domain?new Set(ALLOWED[domain]):null;
+ const allowedGroups=domain?new Set(ALLOWED[domain]):null,softwareFree=t.softwareFree&&stated!==null&&stated!=='software'&&stated!=='ai';
  const persist=PERSIST.test(low);
  const scored:IconCandidate[]=[];
  /** Profile 2: the icons the label itself supports (a label word, a catalogue name in the label, or a name or person
@@ -284,6 +293,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  const labelled=new Set<IconId>();
  for(const e of index.entries){
   if(allowedGroups&&!(t.explain&&PEOPLE_ICONS.has(e.id))&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
+  if(softwareFree&&isSoftwareIcon(e.id))continue;
   const need=t.requires[e.id];if(need&&!need.test(low))continue;
   if(t.explain&&Object.hasOwn(WHOLE_PROCESS,e.id)){const cue=WHOLE_PROCESS[e.id];if(cue&&!cue.test(labelLow))continue;}
   if(persist&&(e.id==='cancel'||e.id==='wait'||e.id==='safety'))continue;
