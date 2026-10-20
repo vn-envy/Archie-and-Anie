@@ -4,6 +4,7 @@ import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { sites } from "./build/sites-vite-plugin";
 import { artEnvPlugin } from "./build/art-env-plugin";
+import { moduleLedgerPlugin } from "./build/module-ledger-plugin";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
@@ -66,6 +67,8 @@ export default defineConfig(async () => {
       sites({ mockAuth: !managedLinux }),
       // The Worker's RSC environment bundles no icon art; its share renders load it per id from static assets.
       artEnvPlugin(),
+      // Which source module each byte of every chunk came from (dist/.module-ledger), for check-startup's byte ledger.
+      moduleLedgerPlugin(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
