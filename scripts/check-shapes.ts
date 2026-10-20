@@ -332,9 +332,31 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  assert.ok(Math.abs(near({k:'cyl',from:[0,0,-20],to:[0,0,20],r:4})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a cylinder is met on its side');
  assert.ok(Math.abs(near({k:'lathe',at:[0,0,-20],rings:[[4,0],[4,40]]})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a lathe is met as its cylinder is');
  assert.equal(near({k:'box',lo:[40,40,-5],hi:[50,50,5]}),null,'G9: a ray that passes a block misses it');
+ const spec=(parts:object[])=>({kit:1,label:'G9 control',family:'blue',parts}) as unknown as ShapeSpec,g9=(s:ShapeSpec,shortcut=true)=>depthOrder(s,compileReport(s),shortcut);
+ /* a prism is met as its block is: a rect extrude on each plane and the same slab written as a box, over a ray grid
+    (every wall, the profile's far edge among them; the two offsets keep every ray off the edges, where a grazing ray
+    is a tie); planted: the box moved 1 along the normal disagrees */
+ {
+  const plan=(p:object)=>compileReport(spec([p])).plans[0],same=(a:number|null,b:number|null)=>a===null?b===null:b!==null&&Math.abs(a-b)<1e-6;
+  for(const [plane,[a,b,c]] of [['uv',[0,1,2]],['uw',[0,2,1]],['vw',[1,2,0]]] as const){
+   const at=[3,-2,-5],w=18,h=12,depth=8,lo=[...at],size=[0,0,0];lo[a]-=w/2;lo[b]-=h/2;size[a]=w;size[b]=h;size[c]=depth;
+   const prism=plan({p:'extrude',at,plane,profile:{shape:'rect',w,h},depth}),box=plan({p:'box',at:lo,size}),moved=plan({p:'box',at:lo.map((x,i)=>i===c?x+1:x),size});
+   let met=0,off=0,shifted=0;
+   for(let x=-29.87;x<30;x+=0.5)for(let y=-29.61;y<30;y+=0.5){
+    const q:[number,number,number]=[100+x,100+y,100-x-y],tb=nearestHit(box,q);
+    if(tb!==null)met++;if(!same(nearestHit(prism,q),tb))off++;if(!same(nearestHit(moved,q),tb))shifted++;
+   }
+   assert.ok(met>0&&off===0,`G9: a rect extrude on ${plane} is met as its box is (${off} of ${met} rays differ)`);
+   assert.ok(shifted>0,`G9 planted: a box moved off the extrude on ${plane} is not met as it is`);
+  }
+  /* the pair that passed while a prism dropped its far wall: a block, then a slab in front of it in places and behind
+     it in others; it fails as the same slab written as a box does */
+  const blk={p:'box',id:'blk',at:[7,-2,-13],size:[6,8,7]},slab=g9(spec([blk,{p:'extrude',id:'slab',at:[5,-5,-8],plane:'uv',profile:{shape:'rect',w:18,h:19},depth:8}]));
+  assert.ok(slab.issues.length>0&&slab.issues.every(i=>i.gate==='G9'),`G9 planted: a block and a rect extrude that interlock fail (${JSON.stringify(slab.issues)})`);
+  assert.deepEqual(slab.issues,g9(spec([blk,{p:'box',id:'slab',at:[-4,-14.5,-8],size:[18,19,8]}])).issues,'G9: the extrude fails as the same slab written as a box does');
+ }
  /* planted: the same two stacked blocks, written in order and swapped; side by side; and two bars that cross */
  const lower={p:'box',id:'lower',at:[-15,-15,-14],size:[30,30,12]},upper={p:'box',id:'upper',at:[-8,-8,-2],size:[16,16,12]};
- const spec=(parts:object[])=>({kit:1,label:'G9 control',family:'blue',parts}) as unknown as ShapeSpec,g9=(s:ShapeSpec,shortcut=true)=>depthOrder(s,compileReport(s),shortcut);
  const flush=spec([lower,upper]),flushAll=g9(flush,false);
  assert.deepEqual(g9(flush).issues,[],'G9 planted: a flush box-on-box contact passes');
  assert.deepEqual(flushAll.issues,[],'G9 planted: a flush box-on-box contact passes with every pair sampled');

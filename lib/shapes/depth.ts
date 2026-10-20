@@ -89,6 +89,8 @@ type Poly={x:Float64Array;y:Float64Array;box:[number,number,number,number];
  /** the edges (i - 1 to i) that reach each of BANDS equal bands of y, so a test reads only the edges near its y */
  bands:Int32Array[];y0:number;dy:number};
 const BANDS=16;
+/** The band that holds y. */
+const band0=(y:number,y0:number,dy:number)=>Math.max(0,Math.min(BANDS-1,Math.floor((y-y0)/dy)));
 const polys=new WeakMap<object,Poly>();
 function polyOf(s:Extract<Solid,{k:'prism'}>):Poly{
  let p=polys.get(s.loop);if(p)return p;
@@ -100,11 +102,12 @@ function polyOf(s:Extract<Solid,{k:'prism'}>):Poly{
  }
  const x=Float64Array.from(pts,q=>q[0]),y=Float64Array.from(pts,q=>q[1]),box=loopBox(s.loop),y0=box[1],dy=(box[3]-box[1])/BANDS||1,m=pts.length;
  const lists:number[][]=Array.from({length:BANDS},()=>[]);
- for(let i=0;i<m;i++){const j=(i+m-1)%m,a=Math.min(y[i],y[j]),b=Math.max(y[i],y[j]);for(let k=Math.max(0,Math.floor((a-y0)/dy));k<=Math.min(BANDS-1,Math.floor((b-y0)/dy));k++)lists[k].push(i);}
+ /* both ends clamped: an edge along the box's far side (y = box[3]) belongs to the last band, not to none */
+ for(let i=0;i<m;i++){const j=(i+m-1)%m,a=Math.min(y[i],y[j]),b=Math.max(y[i],y[j]);for(let k=band0(a,y0,dy);k<=band0(b,y0,dy);k++)lists[k].push(i);}
  p={x,y,box,bands:lists.map(l=>Int32Array.from(l)),y0,dy};
  polys.set(s.loop,p);return p;
 }
-const band=(P:Poly,y:number)=>Math.max(0,Math.min(BANDS-1,Math.floor((y-P.y0)/P.dy)));
+const band=(P:Poly,y:number)=>band0(y,P.y0,P.dy);
 function prismHit(s:Extract<Solid,{k:'prism'}>,o:V3):number|null{
  const rx=o[0]-s.o[0],ry=o[1]-s.o[1],rz=o[2]-s.o[2],{e1,e2,n}=s;
  const z0=rx*n[0]+ry*n[1]+rz*n[2],dz=D*(n[0]+n[1]+n[2]),ta0=-z0/dz,tb0=(s.depth-z0)/dz,ta=Math.min(ta0,tb0),tb=Math.max(ta0,tb0);
