@@ -55,7 +55,7 @@ export function profileLoop(p:Profile):Loop{
  *  the light active face and near-black on the dark one, as the house's marks need; on anything else it is the
  *  family's strong colour in every state. */
 export const tokenOf=(t:ToneName,role:Role):PaletteToken=>t==='mark'?(role==='mark'?'detail':'mark'):t;
-const baseOf=(p:SpecPart):ToneName|undefined=>p.tone===undefined||p.tone==='auto'?undefined:p.tone;
+const baseOf=(p:SpecPart):ToneName|undefined=>{const t='tone' in p?p.tone:undefined;return t===undefined||t==='auto'?undefined:t;};
 
 /** What the compiler decided for one part: its role, its world extent, and the palette token on each of its faces
  *  (`body` for a one-silhouette part, `stroke` for a line or ring), for gates G2, G3 and G7. */
@@ -136,6 +136,8 @@ function worldBox(c:Ctx,p:SpecPart,i:number):[V3,V3]{
   case 'tube':for(const q of p.path)take(q);break;
   case 'ring':{const [e1,e2]={w:PLANE_AXES.uv,v:PLANE_AXES.uw,u:PLANE_AXES.vw}[p.axis];for(const s of [-1,1])for(const t of [-1,1])take(add(add(p.at as V3,mul(e1,s*p.r)),mul(e2,t*p.r)));break;}
   case 'glyph':{const f=faceOf(c,p);if(f){const s=glyphSize(p,f);for(const a of [-1,1])for(const b of [-1,1])take(add(add(f.centre,mul(f.e1,a*s/2)),mul(f.e2,b*s/2)));}break;}
+  /* a figure's box comes from its pose table, when it is drawn; a recess is not drawn yet */
+  case 'figure':case 'recess':take([0,0,0]);break;
  }
  return [lo,hi];
 }
@@ -222,7 +224,13 @@ function drawGlyph(c:Ctx,p:Extract<SpecPart,{p:'glyph'}>,plan:PartPlan,T:Tones):
  const subs=pts[p.glyph].map(line=>pr.lineOn(line,fr));
  return [subs.length===1?kit.line(subs[0],t,GLYPH_W[p.glyph]):kit.path(subs.flatMap(l=>l.map((q,k)=>[k?'L':'M',q] as ['M'|'L',Pt])),'none',t,GLYPH_W[p.glyph])];
 }
+/** What kit 2 does not draw yet throws, so no draft is authored on art that a later drawer would move. */
+const notYet=(what:string,step:string,part:string)=>{throw new ShapeError(`Kit 2 does not draw ${what} yet (${step}).`,[{gate:'G0',part,message:`${what} is not drawn yet (${step})`}]);};
 function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
+ if(c.s.kit===2){
+  if(p.p==='ring'&&p.band!==undefined)notYet('a flush or collar band','P12, WS-Ba step 4',plan.name);
+  if(p.p==='tube'&&p.behind!==undefined)notYet('a tube drawn behind another part','P13, WS-Ba step 4',plan.name);
+ }
  switch(p.p){
   case 'box':return drawBox(c,p,plan,T);
   case 'cyl':return drawCyl(c,p,plan,T);
@@ -233,6 +241,8 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
   case 'tube':return drawTube(c,p,plan,T);
   case 'ring':return drawRing(c,p,plan,T);
   case 'glyph':return drawGlyph(c,p,plan,T);
+  case 'figure':return notYet('the figure','P10, WS-Ba step 2',plan.name);
+  case 'recess':return notYet('a recess','P14, WS-Ba step 8',plan.name);
  }
 }
 
@@ -327,10 +337,11 @@ const TRUSTED=new WeakSet<object>(Object.values(KIT_SHAPES));
  *  synchronous, so they never overlap). */
 let shared:{kit:Kit;pr:Primitives}|undefined;
 const ICON='s';
-/** Major 1, with everything the gates read. `directEmit` emits each state on its own (check-shapes compares). */
+/** Majors 1 and 2, with everything the gates read. Kit 2 draws every kit-1 kind with the same drawers, except where
+ *  drawPart says otherwise. `directEmit` emits each state on its own (check-shapes compares). */
 export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean}={}):CompileReport{
  const s=(spec!==null&&typeof spec==='object'&&TRUSTED.has(spec)?spec:parseShapeSpec(spec)) as unknown as KitShapeSpec;
- if(s.kit!==1)throw new ShapeError(`Kit major ${s.kit} has no compiler.`);
+ if(s.kit!==1&&s.kit!==2)throw new ShapeError(`Kit major ${String(s.kit)} has no compiler.`);
  if(!shared){const kit=createKit();shared={kit,pr:primitives(kit)};}
  const {kit,pr}=shared,d=draw(s,kit,pr);
  try{
@@ -349,8 +360,9 @@ export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean}={}):Comp
  }finally{delete kit.ICONS[ICON];delete kit.ANIM[ICON];}
 }
 function compileV1(spec:ShapeSpec):IconArt{return compileReport(spec).art;}
+function compileV2(spec:ShapeSpec):IconArt{return compileReport(spec).art;}
 
-export const COMPILERS:{[K in KitMajor]:(spec:ShapeSpec)=>IconArt}={1:compileV1};
+export const COMPILERS:{[K in KitMajor]:(spec:ShapeSpec)=>IconArt}={1:compileV1,2:compileV2};
 /** COMPILERS[spec.kit]: pure and deterministic; check-shapes gates its cost. */
 export function compileShape(spec:ShapeSpec):IconArt{
  const c=(COMPILERS as Record<number,((s:ShapeSpec)=>IconArt)|undefined>)[spec?.kit as number];

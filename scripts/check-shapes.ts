@@ -38,6 +38,8 @@ import * as studioProject from '../lib/studio/project.ts';
  *    registry.
  *  - G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31): its planted controls fail or pass as they should,
  *    in this run; the six P2 shapes are reported, not gated; its time is measured and held to D31's outer bounds.
+ *  - Kit 2 (D5, D32): its grammar reads kit 1's parts exactly, its own fields have planted G0 cases, a kit-1 spec
+ *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it.
  *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates, the geometry gates,
  *    anything under scripts/ or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
@@ -110,7 +112,7 @@ ok();
  assert.ok(Object.isFrozen(first)&&Object.isFrozen(first.light));
  for(const bad of ['cs_000000000000','__proto__','toString','','gavel','CS_'+id.slice(3)])
   assert.throws(()=>shapeArt(bad as CsId),ShapeError,`shapeArt(${JSON.stringify(bad)}) is refused`);
- assert.throws(()=>compileShape({...KIT_SHAPES[id],kit:2} as unknown as ShapeSpec),ShapeError,'a kit major with no compiler is refused');
+ assert.throws(()=>compileShape({...KIT_SHAPES[id],kit:3} as unknown as ShapeSpec),ShapeError,'a kit major with no compiler is refused');
  ok();
 }
 
@@ -208,7 +210,7 @@ ok();
   ['gold for anything but money',edit(ballot,s=>{s.accents={gold:'pass'};})],
   ['a glyph outside the closed set',edit(ballot,s=>{s.parts[2].glyph='star';})],
   ['a riding part that does not follow its motion part',edit(gavel,s=>{s.parts.splice(4,0,{p:'box',at:[-20,-3,-14],size:[6,6,6]});})],
-  ['another kit major',edit(gavel,s=>{s.kit=2;})],
+  ['another kit major',edit(gavel,s=>{s.kit=3;})],
  ] as const)only(validateShape(bad),'G0',what);
  /* G1: over budget (6 solids) */
  only(validateShape(edit(gavel,s=>{s.parts.push({p:'box',at:[-20,8,-14],size:[6,6,6]},{p:'box',at:[-26,0,-14],size:[6,6,6]},{p:'box',at:[-20,-8,-14],size:[6,6,6]});})),'G1','six solids');
@@ -351,6 +353,46 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   rows.push(`  G9 ${nameOf(id).padEnd(13)} ${d.issues.length?d.issues.map(i=>i.message).join('; '):'passes'}${d.cycles.length?` (cycles ${d.cycles.map(c=>c.join('+')).join(', ')})`:''}; wanted ${d.wanted.join(' > ')}; ${d.pairs} pairs, ${d.samples} rays; ${first.toFixed(2)} ms first, ${warm.toFixed(2)} ms warm`);
  }
  console.log(`  G9 (reported for the P2 shapes; raster ${G9.cell}, refined ${G9.fine}, core ${G9.core} unit², level within ${G9.depth} along the ray):\n${rows.join('\n')}`);
+ ok();
+}
+
+// ---- Kit 2 (WS-Ba; D5, D32): the grammar, G1, and G9 gated.
+{
+ const only=(issues:ShapeIssue[],gate:ShapeIssue['gate'],what:string)=>{
+  assert.ok(issues.length>0,`${what}: refused`);
+  assert.deepEqual([...new Set(issues.map(i=>i.gate))],[gate],`${what}: refused by ${gate} alone, not ${issues.map(i=>`${i.gate} ${i.message}`).join('; ')}`);
+ };
+ const k2=(parts:object[],extra:object={})=>({kit:2,label:'Kit 2 control',family:'violet',parts,...extra}) as unknown as ShapeSpec;
+ const base={p:'box',id:'base',at:[-20,-20,-14],size:[40,40,10]};
+ /* a P2 spec written as kit 2 parses to itself and, with no kind whose kit-2 drawer differs, draws the same bytes */
+ for(const id of ids){
+  const s={...structuredClone(KIT_SHAPES[id]),kit:2} as ShapeSpec;
+  assert.deepStrictEqual(parseShapeSpec(s),s,`${nameOf(id)} as kit 2 parses to itself`);
+  if(!s.parts.some(p=>p.p==='lathe'))assert.deepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 draws kit 1's bytes`);
+ }
+ for(const [what,bad] of [
+  ['kit-2 lathe corners in a kit-1 spec',{kit:1,label:'X',family:'blue',parts:[{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[3,12]],corners:[1]}]}],
+  ['a figure in a kit-1 spec',{kit:1,label:'X',family:'violet',parts:[{p:'figure',pose:'stand'}]}],
+  ['lathe corners at an end of the profile',k2([{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[3,12]],corners:[2]}])],
+  ['lathe corners out of order',k2([{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[5,9],[3,12]],corners:[2,1]}])],
+  ['a band off a cylinder',k2([base,{p:'ring',on:'base',at:[0,0,-4],axis:'w',r:8,band:'flush'}])],
+  ['a collar\'s width on a flush band',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'flush',w:2}])],
+  ['a tube behind a later part',k2([{p:'tube',path:[[0,0,0],[0,0,10]],gauge:4,behind:'base'},base])],
+  ['a recess (reserved for P14)',k2([base,{p:'recess',on:'base',face:'top',shape:'rect',at:[0,0],size:[10,10],depth:2}])],
+  ['a prop outside the twelve',k2([{p:'figure',pose:'stand',prop:'stethoscope'}])],
+  ['a figure with a tone',k2([{p:'figure',pose:'sit',tone:'mark'}])],
+  ['a pose outside stand and sit',k2([{p:'figure',pose:'kneel'}])],
+ ] as const)only(validateShape(bad as unknown as ShapeSpec),'G0',what);
+ /* G1: up to 4 solids may be details, each at most a fifth of the span (40 here); a fifth detail, or one too big, fails */
+ const bit=(k:number,size=[4,4,4])=>({p:'box',role:'detail',at:[-18+8*k,-2,-4],size});
+ assert.deepEqual(validateShape(k2([base,bit(0),bit(1),bit(2),bit(3)])),[],'kit 2: four small details pass');
+ only(validateShape(k2([base,bit(0),bit(1),bit(2),bit(3),bit(4)])),'G1','planted: a fifth detail');
+ only(validateShape(k2([base,bit(0,[8.5,4,4])])),'G1','planted: a detail larger than a fifth of the span');
+ only(validateShape({...structuredClone(KIT_SHAPES[KIT_SHAPE_NAMES.gavel]),parts:[...KIT_SHAPES[KIT_SHAPE_NAMES.gavel].parts.map(p=>p.p==='cyl'&&p.id==='block'?{...p,role:'detail'}:p)]} as ShapeSpec),'G1','kit 1 keeps its rule: a cylinder is not a detail');
+ /* G9 is gated on kit 2 */
+ const lower={p:'box',id:'lower',at:[-15,-15,-14],size:[30,30,12]},upper={p:'box',id:'upper',at:[-8,-8,-2],size:[16,16,12]};
+ assert.deepEqual(validateShape(k2([lower,upper])),[],'kit 2: stacked blocks pass G9');
+ only(validateShape(k2([upper,lower])),'G9','planted: kit 2 gates G9 (two parts swapped)');
  ok();
 }
 

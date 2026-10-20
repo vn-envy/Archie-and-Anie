@@ -1,14 +1,18 @@
 import {createKit} from './kit/isogen.ts';
 import {compileReport,type CompileReport,type PartPlan} from './compile.ts';
+import {depthOrder} from './depth.ts';
 import {MAX_PARTS,cylAxis,grammarIssues,roleOf,type KitShapeSpec} from './spec.ts';
 import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} from './types.ts';
-/** Gates G0–G5 and G7 (docs/strategy/p2-explain-foundation-plan.md, WS-C step 4). Build and test time only:
+/** Gates G0–G5 and G7 (docs/strategy/p2-explain-foundation-plan.md, WS-C step 4), and for kit 2 G9
+ *  (docs/strategy/p3-explain-anything-plan.md, D31). Build and test time only:
  *  scripts/build-shapes.ts and scripts/check-shapes.ts run them over the registry, and no request path calls this.
  *  [] means the spec passes. The constants are binding for P2.
  *  - G0 grammar: lib/shapes/spec.ts (strict schema, closed vocabularies, unique ids, motion part, marks on hosts,
  *    finite numbers, sizes and radii above 0, at most 12 parts).
  *  - G1 budget: at most 4 solids (a union is 1 with up to 3 members, otherwise its member count), 3 marks, 1 glyph and
- *    1 motion. Only tubes and rings may be details; every body kind counts as a solid unless it is a mark.
+ *    1 motion. Only tubes and rings may be details; every body kind counts as a solid unless it is a mark. Kit 2 (D5,
+ *    D32): a figure is 1 solid and its prop 1 mark, with at most 2 figures; and up to 4 solids may be details, each
+ *    at most a fifth of the shape's span (its largest world extent), outside the 4-solid budget.
  *  - G2 projection: every number is a multiple of 0.5; every coordinate (of every corner a part reaches) is within
  *    ±60; solid extents are at least 6 (a plate's thickness at least 2); a mark's extents are at least 3 both ways
  *    across it (its two largest; a flat mark has no third); cylinders run along u, v or w; every emitted ellipse and
@@ -23,12 +27,14 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *    at most one shrink pass ran.
  *  - G7 contrast: every mark differs from its `on` host's top-face tone (the token of the host's up-facing surface,
  *    PartPlan.top) by at least 0.12 in WCAG 2.x relative luminance (sRGB linearised) of the resolved hex, in all 6
- *    states. */
+ *    states.
+ *  - G9 depth order (kit 2; reported for kit 1 by check-shapes): lib/shapes/depth.ts. */
 
 export const STROKES=[0.7,1,1.2,1.4,1.6,1.7,2,2.2,2.4,3] as const;
 export const ISO_RATIO=0.5774,ISO_TOL=0.002;
 export const CONTRAST=0.12;
-export const LIMITS={solids:4,marks:3,glyphs:1,motions:1,coordinate:60,solidExtent:6,plateT:2,markExtent:3,grid:0.5,fit:0.5,frame:122,passes:1};
+export const LIMITS={solids:4,marks:3,glyphs:1,motions:1,coordinate:60,solidExtent:6,plateT:2,markExtent:3,grid:0.5,fit:0.5,frame:122,passes:1,
+ figures:2,details:4,detailSpan:1/5};
 
 /** WCAG 2.x relative luminance of #rrggbb. */
 export function luminance(hex:string):number{
@@ -47,6 +53,7 @@ export function validateShape(spec:ShapeSpec,art?:IconArt):ShapeIssue[]{
  let report:CompileReport|undefined;
  try{report=compileReport(spec);}catch(e){issue('G2',`it does not compile: ${(e as Error).message}`);return out;}
  const drawn=art??report.art;
+ if(s.kit===2){details(report.plans,issue);out.push(...depthOrder(spec,report).issues);}
  extents(report.plans,issue);
  output(s,drawn,issue);
  palette(s,report.plans,drawn,issue);
@@ -57,19 +64,30 @@ export function validateShape(spec:ShapeSpec,art?:IconArt):ShapeIssue[]{
 type Issue=(gate:ShapeIssue['gate'],message:string,part?:string,state?:ArtState)=>void;
 
 function budget(s:KitShapeSpec,issue:Issue){
- let solids=0,marks=0,glyphs=0;
+ let solids=0,marks=0,glyphs=0,figures=0;
  s.parts.forEach((p,i)=>{
   const role=roleOf(p),name=p.id??`#${i}`;
-  if(role==='detail'&&p.p!=='tube'&&p.p!=='ring')issue('G1',`a ${p.p} is not a detail: only tubes and rings are`,name);
+  if(role==='detail'&&p.p!=='tube'&&p.p!=='ring'&&s.kit===1)issue('G1',`a ${p.p} is not a detail: only tubes and rings are`,name);
   if(p.p==='glyph'&&role!=='mark')issue('G1','a glyph is a mark',name);
   if(role==='solid')solids+=p.p==='union'&&p.of.length>3?p.of.length:1;
   if(role==='mark')marks++;
   if(p.p==='glyph')glyphs++;
+  if(p.p==='figure'){figures++;if(p.prop)marks++;}
  });
  if(solids>LIMITS.solids)issue('G1',`${solids} solids; at most ${LIMITS.solids}`);
+ if(figures>LIMITS.figures)issue('G1',`${figures} figures; at most ${LIMITS.figures}`);
  if(marks>LIMITS.marks)issue('G1',`${marks} marks; at most ${LIMITS.marks}`);
  if(glyphs>LIMITS.glyphs)issue('G1',`${glyphs} glyphs; at most ${LIMITS.glyphs}`);
  if(s.parts.length>MAX_PARTS)issue('G1',`${s.parts.length} parts; at most ${MAX_PARTS}`);
+}
+/** Kit 2's details: at most 4 solids given role detail (tubes and rings are details by kind), each at most a fifth of
+ *  the shape's span. */
+function details(plans:PartPlan[],issue:Issue){
+ const ext=(b:PartPlan['box'])=>Math.max(...[0,1,2].map(i=>b[1][i]-b[0][i]));
+ const lo=[0,1,2].map(i=>Math.min(...plans.map(p=>p.box[0][i]))),hi=[0,1,2].map(i=>Math.max(...plans.map(p=>p.box[1][i])));
+ const span=Math.max(...[0,1,2].map(i=>hi[i]-lo[i])),bodies=plans.filter(p=>p.role==='detail'&&p.kind!=='tube'&&p.kind!=='ring');
+ if(bodies.length>LIMITS.details)issue('G1',`${bodies.length} solids are details; at most ${LIMITS.details}`);
+ for(const p of bodies)if(ext(p.box)>span*LIMITS.detailSpan+1e-9)issue('G1',`a detail is ${ext(p.box)} across, more than a fifth of the shape's span (${span})`,p.name);
 }
 function grid(s:KitShapeSpec,issue:Issue){
  const walk=(v:unknown,at:string):void=>{

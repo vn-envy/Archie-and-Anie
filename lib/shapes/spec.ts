@@ -31,6 +31,16 @@ import {KIT_MAJORS,ShapeError,type KitMajor,type ShapeIssue,type ShapeSpec} from
  *  part it sits on or hangs from. A mark must name `on`. The motion moves its part and every part whose `on` chain
  *  reaches it; those parts follow it directly in `parts`.
  *
+ *  Kit major 2 (docs/strategy/p3-explain-anything-plan.md, 3.10, D5 and D32) is every part above, read exactly as kit 1
+ *  reads it, plus these optional fields and two kinds, so a kit-2 spec without them reads like kit 1:
+ *  - lathe   corners?: int[]             hard knots (indices 1 to n - 2, rising): the profile is smooth between them
+ *  - ring    band?: flush | collar       a band on its cylinder host (P12), with w? and lift? for a collar
+ *  - tube    behind?: id                 an earlier part the tube's back chunk is drawn before (P13)
+ *  - figure  {pose, at?, face?, prop?}   a person standing or sitting at (u, v), facing left or right, with at most one
+ *                                        prop from PROPS (P10); it takes `id` and `on`, and no tone or role
+ *  - recess  {on, face, shape, at, size, depth}  a cut into a face of its host (P14; reserved until P14 is drawn)
+ *  and `role: 'detail'` on a solid (G1 bounds it).
+ *
  *  This module is G0 (grammar): the schema plus the cross-field rules below. The other gates, which need geometry or
  *  the compiled art, are in validate.ts. */
 
@@ -56,6 +66,16 @@ export const ACCENT_REASONS={hot:['blood','fire','alarm','medical'],go:['leaf','
 export type Accent=keyof typeof ACCENT_REASONS;
 export const GAUGES=[4,6,8] as const;
 export const MAX_PARTS=12;
+/** Kit 2. A figure's prop rests on one of its pose's three frames (D5): its hand, its head or its torso. */
+export const PROPS=['medic_cross','toque','gown','briefcase','coin','sheet','gavel','headset','camera','hard_hat','mortarboard','ballot'] as const;
+export type Prop=(typeof PROPS)[number];
+export type PropFrame='hand'|'head'|'torso';
+export const PROP_FRAME:Record<Prop,PropFrame>={medic_cross:'torso',toque:'head',gown:'torso',briefcase:'hand',coin:'hand',sheet:'hand',
+ gavel:'hand',headset:'head',camera:'hand',hard_hat:'head',mortarboard:'head',ballot:'hand'};
+export const POSES=['stand','sit'] as const;
+export type Pose=(typeof POSES)[number];
+export const BANDS=['flush','collar'] as const;
+export const RECESS_SHAPES=['rect','stadium','arch'] as const;
 
 const num=z.number().finite();
 /** A size, radius, thickness or depth: above 0 (a negative size would be a second spelling of the same drawing). */
@@ -83,38 +103,53 @@ const cylBody={p:z.literal('cyl'),from:v3,to:v3,r:pos};
 const convexBody={p:z.literal('convex'),at:v3,radii:size3};
 /** A union member: the body only. It takes the union's tone and is never named. */
 const member=z.discriminatedUnion('p',[z.object(boxBody).strict(),z.object(cylBody).strict(),z.object(convexBody).strict()]);
-const part=z.discriminatedUnion('p',[
- z.object({...boxBody,...common}).strict(),
- z.object({...cylBody,...common}).strict(),
- z.object({p:z.literal('extrude'),at:v3,plane,profile,depth:pos,...common}).strict(),
- z.object({p:z.literal('lathe'),at:v3,profile:z.array(v2).min(2).max(12),...common}).strict(),
- z.object({p:z.literal('union'),of:z.array(member).min(2).max(4),...common}).strict(),
- z.object({p:z.literal('tube'),path:z.array(v3).min(2).max(8),gauge:z.union([z.literal(4),z.literal(6),z.literal(8)]),...common}).strict(),
- z.object({p:z.literal('plate'),at:v3,plane,profile,t:pos,...common}).strict(),
- z.object({...convexBody,...common}).strict(),
- z.object({p:z.literal('ring'),at:v3,axis:z.enum(AXES),r:pos,...common}).strict(),
- z.object({p:z.literal('glyph'),on:partId,face:z.enum(FACES),glyph:z.enum(GLYPHS),size:pos.optional(),
+const latheBody={p:z.literal('lathe'),at:v3,profile:z.array(v2).min(2).max(12)};
+const tubeBody={p:z.literal('tube'),path:z.array(v3).min(2).max(8),gauge:z.union([z.literal(4),z.literal(6),z.literal(8)])};
+const ringBody={p:z.literal('ring'),at:v3,axis:z.enum(AXES),r:pos};
+const kinds={
+ box:z.object({...boxBody,...common}).strict(),
+ cyl:z.object({...cylBody,...common}).strict(),
+ extrude:z.object({p:z.literal('extrude'),at:v3,plane,profile,depth:pos,...common}).strict(),
+ union:z.object({p:z.literal('union'),of:z.array(member).min(2).max(4),...common}).strict(),
+ plate:z.object({p:z.literal('plate'),at:v3,plane,profile,t:pos,...common}).strict(),
+ convex:z.object({...convexBody,...common}).strict(),
+ glyph:z.object({p:z.literal('glyph'),on:partId,face:z.enum(FACES),glyph:z.enum(GLYPHS),size:pos.optional(),
   id:common.id,tone:common.tone,role:common.role}).strict(),
+};
+/** Kit 1's parts, exactly as P2 shipped them. */
+const part=z.discriminatedUnion('p',[kinds.box,kinds.cyl,kinds.extrude,z.object({...latheBody,...common}).strict(),kinds.union,
+ z.object({...tubeBody,...common}).strict(),kinds.plate,kinds.convex,z.object({...ringBody,...common}).strict(),kinds.glyph]);
+/** Kit 2's: kit 1's with their optional kit-2 fields, plus the figure and the recess. */
+const part2=z.discriminatedUnion('p',[kinds.box,kinds.cyl,kinds.extrude,
+ z.object({...latheBody,corners:z.array(z.number().int()).min(1).max(10).optional(),...common}).strict(),kinds.union,
+ z.object({...tubeBody,behind:partId.optional(),...common}).strict(),kinds.plate,kinds.convex,
+ z.object({...ringBody,band:z.enum(BANDS).optional(),w:pos.optional(),lift:pos.optional(),...common}).strict(),kinds.glyph,
+ z.object({p:z.literal('figure'),pose:z.enum(POSES),at:v2.optional(),face:z.enum(['left','right']).optional(),prop:z.enum(PROPS).optional(),
+  id:common.id,on:common.on}).strict(),
+ z.object({p:z.literal('recess'),on:partId,face:z.enum(FACES),shape:z.enum(RECESS_SHAPES),at:v2,size:z.tuple([pos,pos]),depth:pos,id:common.id}).strict(),
 ]);
-export type SpecPart=z.infer<typeof part>;
+/** A part of either major: kit 2's union, which holds every kit-1 part. */
+export type SpecPart=z.infer<typeof part2>;
 export type PartKind=SpecPart['p'];
 export type UnionMember=z.infer<typeof member>;
 const reason=(a:Accent)=>z.enum(ACCENT_REASONS[a] as unknown as [string,...string[]]);
 const kitMajor=z.custom<KitMajor>(v=>typeof v==='number'&&(KIT_MAJORS as readonly number[]).includes(v),{message:`kit is one of ${KIT_MAJORS.join(', ')}`});
-const raw=z.object({
- kit:kitMajor,
+const head={
  label:z.string().min(1).max(40).regex(/^[^\u0000-\u001f\u007f]*\S[^\u0000-\u001f\u007f]*$/,'a label is 1 to 40 printable characters'),
  family:z.enum(['blue','violet','teal','amber']),
  accents:z.object({hot:reason('hot').optional(),go:reason('go').optional(),gold:reason('gold').optional()}).strict().optional(),
- parts:z.array(part).min(1).max(MAX_PARTS),
  motion:z.object({part:partId,verb:z.enum(VERBS),amount:num.optional()}).strict().optional(),
  size:num.min(40).max(122).optional(),
-}).strict();
-export type KitShapeSpec=z.infer<typeof raw>;
+};
+const raw=z.object({kit:kitMajor,...head,parts:z.array(part).min(1).max(MAX_PARTS)}).strict();
+const raw2=z.object({kit:z.literal(2),...head,parts:z.array(part2).min(1).max(MAX_PARTS)}).strict();
+/** A parsed spec of either major. */
+export type KitShapeSpec=Omit<z.infer<typeof raw2>,'kit'>&{kit:KitMajor};
 
 /** The default role of each kind, and the roles it may be given. */
-export const ROLE_OF:Record<PartKind,Role>={box:'solid',cyl:'solid',extrude:'solid',lathe:'solid',union:'solid',tube:'detail',plate:'solid',convex:'solid',ring:'detail',glyph:'mark'};
-export const roleOf=(p:SpecPart):Role=>p.role??ROLE_OF[p.p];
+export const ROLE_OF:Record<PartKind,Role>={box:'solid',cyl:'solid',extrude:'solid',lathe:'solid',union:'solid',tube:'detail',plate:'solid',convex:'solid',ring:'detail',glyph:'mark',
+ figure:'solid',recess:'mark'};
+export const roleOf=(p:SpecPart):Role=>('role' in p?p.role:undefined)??ROLE_OF[p.p];
 /** The faces each host kind has, for glyphs: a box has all three; a cylinder, plate or extrusion has its end. */
 export const PLANE_FACE:Record<Plane,Face>={uv:'top',uw:'left',vw:'right'};
 export const AXIS_FACE:Record<Axis,Face>={w:'top',v:'left',u:'right'};
@@ -138,6 +173,7 @@ function grammar(s:KitShapeSpec):ShapeIssue[]{
  s.parts.forEach((p,i)=>{
   const name=p.id??`#${i}`;
   if(roleOf(p)==='mark'&&p.on===undefined)issue('a mark names the part it sits on (on)',name);
+  kit2(s,p,index,name,issue);
   /* the host is looked up before this part's own id is registered, so a part can never sit on itself */
   if(p.on!==undefined){
    const h=index.get(p.on);
@@ -168,6 +204,20 @@ function grammar(s:KitShapeSpec):ShapeIssue[]{
  }
  return out;
 }
+/** G0's kit-2 rules, for the fields only a kit-2 spec can hold. `index` holds the ids of the parts before this one. */
+function kit2(s:KitShapeSpec,p:SpecPart,index:Map<string,number>,name:string,issue:(message:string,part?:string)=>void){
+ if(p.p==='lathe'&&p.corners){
+  const n=p.profile.length;
+  if(p.corners.some((k,j)=>k<1||k>n-2||(j>0&&k<=p.corners![j-1])))issue(`lathe corners are rising indices from 1 to ${n-2} (inner points of the profile)`,name);
+ }
+ if(p.p==='ring'){
+  const h=p.on===undefined?undefined:index.get(p.on),host=h===undefined?undefined:s.parts[h];
+  if(p.band!==undefined&&!(host?.p==='cyl'&&cylAxis(host.from,host.to)===p.axis))issue('a band sits on a cylinder of its own axis (on)',name);
+  if((p.w!==undefined||p.lift!==undefined)&&p.band!=='collar')issue('w and lift belong to a collar band',name);
+ }
+ if(p.p==='tube'&&p.behind!==undefined&&!index.has(p.behind))issue(`behind names ${p.behind}, which is not an earlier part`,name);
+ if(p.p==='recess')issue('recess is reserved for P14, which is not drawn yet',name);
+}
 const polyArea=(pts:readonly (readonly number[])[])=>{let a=0;for(let i=0;i<pts.length;i++){const q=pts[(i+1)%pts.length];a+=pts[i][0]*q[1]-q[0]*pts[i][1];}return a/2;};
 /** Indices of the motion part and every part whose `on` chain reaches it. */
 export function movingParts(s:Pick<KitShapeSpec,'parts'|'motion'>):Set<number>{
@@ -182,16 +232,17 @@ export function movingParts(s:Pick<KitShapeSpec,'parts'|'motion'>):Set<number>{
  return out;
 }
 
-/** The strict schema, cross-field rules included. */
-export const shapeSpecSchema:z.ZodType<ShapeSpec>=raw.superRefine((s,ctx)=>{for(const i of grammar(s))ctx.addIssue({code:z.ZodIssueCode.custom,message:i.message,path:i.part?['parts',i.part]:[]});}) as unknown as z.ZodType<ShapeSpec>;
+/** The strict schema of either major (dispatched on `kit`), cross-field rules included. */
+export const shapeSpecSchema:z.ZodType<ShapeSpec>=z.unknown().superRefine((v,ctx)=>{for(const i of grammarIssues(v).issues)ctx.addIssue({code:z.ZodIssueCode.custom,message:i.message,path:i.part?['parts',i.part]:[]});}) as unknown as z.ZodType<ShapeSpec>;
 
-/** G0 for any value: the issues, or [] with the parsed spec. The value must be plain JSON first (canonicalJson). */
+/** G0 for any value: the issues, or [] with the parsed spec. The value must be plain JSON first (canonicalJson). It
+ *  dispatches on `kit`: 2 reads the kit-2 grammar, anything else kit 1's exactly. */
 export function grammarIssues(v:unknown):{spec?:KitShapeSpec;issues:ShapeIssue[]}{
  try{canonicalJson(v);}catch(e){return {issues:[{gate:'G0',message:(e as Error).message}]};}
- const r=raw.safeParse(v);
+ const r=((v as {kit?:unknown}|null)?.kit===2?raw2:raw).safeParse(v);
  if(!r.success)return {issues:r.error.issues.map(i=>({gate:'G0' as const,...(i.path.length?{part:i.path.join('.')}:{}),message:i.message}))};
- const issues=grammar(r.data);
- return issues.length?{issues}:{spec:r.data,issues:[]};
+ const s=r.data as KitShapeSpec,issues=grammar(s);
+ return issues.length?{issues}:{spec:s,issues:[]};
 }
 /** Returns a value deep-equal to `v`, or throws ShapeError with the G0 issues. */
 export function parseShapeSpec(v:unknown):ShapeSpec{

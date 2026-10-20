@@ -2,11 +2,13 @@
  *  A shape is a ShapeSpec, stored as written and named by its content: `cs_` + 12 hex digits of
  *  sha256(canonicalJson(spec)) (lib/shapes/id.ts). Ids are computed at build and test time only, in Node. */
 
-/** Every kit major that COMPILERS can still draw. Append-only: a stored spec names its own major and stays drawable. */
-export const KIT_MAJORS=[1] as const;
+/** Every kit major that COMPILERS can still draw. Append-only: a stored spec names its own major and stays drawable.
+ *  Major 1 draws the six P2 shapes only; major 2 (docs/strategy/p3-explain-anything-plan.md, D5 and D32) is every
+ *  major-1 part kind with the kit-2 drawers, plus the figure and the recess. */
+export const KIT_MAJORS=[1,2] as const;
 export type KitMajor=(typeof KIT_MAJORS)[number];
 /** The newest major; new specs are written with it. It is never an input to an id on its own. */
-export const KIT_MAJOR:KitMajor=1;
+export const KIT_MAJOR:KitMajor=2;
 export const CS_ID=/^cs_[0-9a-f]{12}$/;
 export type CsId=`cs_${string}`;
 export type Family='blue'|'violet'|'teal'|'amber';
