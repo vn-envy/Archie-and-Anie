@@ -126,22 +126,28 @@ function prismHit(s:Extract<Solid,{k:'prism'}>,o:V3):number|null{
  return best<=1?ta+best*(tb-ta):null;
 }
 
-const radii=new WeakMap<object,number>();
+/** A lathe's rings as arrays, and its widest radius, made once per solid. */
+const lathes=new WeakMap<object,{h:Float64Array;r:Float64Array;rmax:number}>();
 function latheHit(s:Extract<Solid,{k:'lathe'}>,o:V3):number|null{
- const x0=o[0]-s.at[0],y0=o[1]-s.at[1],z0=o[2]-s.at[2],R=s.rings;
- /* the ray's level track runs along (1, 1) at (x0 - y0)/√2 from the axis, so a frustum narrower than that is missed */
- const p2=(x0-y0)*(x0-y0)/2;
- let rmax=radii.get(R);if(rmax===undefined){rmax=Math.max(...R.map(q=>q[0]));radii.set(R,rmax);}
- if(p2>rmax*rmax)return null;
- /* top down: the ray falls as it goes, so the first frustum it meets holds the nearest surface */
- for(let i=R.length-1;i>0;i--){
-  const [ra,ha]=R[i-1],[rb,hb]=R[i],m=Math.max(ra,rb);
+ let L=lathes.get(s.rings);
+ if(!L){L={h:Float64Array.from(s.rings,q=>q[1]),r:Float64Array.from(s.rings,q=>q[0]),rmax:Math.max(...s.rings.map(q=>q[0]))};lathes.set(s.rings,L);}
+ const x0=o[0]-s.at[0],y0=o[1]-s.at[1],z0=o[2]-s.at[2],H=L.h,R=L.r;
+ /* the ray's level track runs along (1, 1): (x0 - y0)/√2 off the axis, and s(t) along it, so it is within rmax of the
+    axis only while s² ≤ rmax² - p², which bounds the heights where it can meet the body */
+ const p2=(x0-y0)*(x0-y0)/2,room=L.rmax*L.rmax-p2;
+ if(room<0)return null;
+ const s0=(x0+y0)/Math.SQRT2,ds=D*Math.SQRT2,q=Math.sqrt(room),ta=Math.min((-q-s0)/ds,(q-s0)/ds),tb=Math.max((-q-s0)/ds,(q-s0)/ds);
+ const zhi=z0+ta*D,zlo=z0+tb*D;
+ /* top down from the highest frustum the window reaches: the ray falls as it goes, so the first it meets is nearest */
+ let i=H.length-1;while(i>0&&H[i-1]>zhi)i--;
+ for(;i>0&&H[i]>=zlo;i--){
+  const ra=R[i-1],ha=H[i-1],rb=R[i],hb=H[i],m=Math.max(ra,rb);
   if(p2>m*m)continue;
   const lo=(hb-z0)/D,hi=(ha-z0)/D,k=(rb-ra)/(hb-ha),c0=ra+k*(z0-ha),c1=k*D,x=x0+lo*D,y=y0+lo*D,r=c0+c1*lo;
   if(x*x+y*y-r*r<=0)return lo;
   /* a frustum is convex, so the ray meets it in one interval: its entry is the first root inside the slab */
-  const q=roots(2*D*D-c1*c1,D*(x0+y0)-c0*c1,x0*x0+y0*y0-c0*c0);
-  if(q)for(const t of q)if(t>=lo&&t<=hi&&c0+c1*t>=0)return t;
+  const qq=roots(2*D*D-c1*c1,D*(x0+y0)-c0*c1,x0*x0+y0*y0-c0*c0);
+  if(qq)for(const t of qq)if(t>=lo&&t<=hi&&c0+c1*t>=0)return t;
  }
  return null;
 }
@@ -219,7 +225,9 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
    const all=whole(x,y,1);
    for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
     const X=(x0+x)*h+(sx+0.5)*fh,Y=(y0+y)*h+(sy+0.5)*fh;
-    f[(y*sub+sy)*fx+x*sub+sx]=all||cls(at(items[i].solid,X,Y),at(items[j].solid,X,Y))===1?1:0;
+    let k=all?1:0;
+    if(!all){const first=at(items[small?i:j].solid,X,Y);if(first!==Infinity){const other=at(items[small?j:i].solid,X,Y);k=cls(small?first:other,small?other:first);}}
+    f[(y*sub+sy)*fx+x*sub+sx]=k===1?1:0;
    }
   }
   let core=0;
