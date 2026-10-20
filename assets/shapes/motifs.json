@@ -1,0 +1,15 @@
+{
+ "$comment": "The motif-collision registry (docs/strategy/p3-explain-anything-plan.md, D6 and 3.11; the owner's list, Q5, approved 20 Oct 2026). A shape that draws a motif (by its detector, or by G8 similarity at or above the threshold against a reference icon) must carry that meaning: its sidecar declares the motif (motif, or person for a figure, or a coin prop) and its object and useWhen match `allowed` (a case-insensitive regexp source). Anything else is a flag, and exit 2 needs 0 flags. Gold stays money-only (G3). A threshold left out is calibrated (calibrate-raster-gates.ts) and adopted by the integrator in docs/evaluations/raster-gates-2026-11/thresholds.json.",
+ "motifs": [
+  {"id": "coin", "meaning": "money", "detect": "coin-stack", "references": [],
+   "allowed": "\\b(money|coins?|cash|pay(ments?|ing|s)?|prices?|costs?|fees?|fund(s|ing|raising)?|budgets?|tax(es)?|wages?|salar(y|ies)|donat\\w*|savings?|revenue|profits?|earnings?|invest\\w*|currenc(y|ies)|tips?|loans?)\\b"},
+  {"id": "person", "meaning": "a person", "detect": "figure", "references": ["customer", "team", "mentor"],
+   "allowed": "\\b(persons?|people|someone|humans?|workers?|staff|employees?|officials?|patients?|nurses?|doctors?|medics?|surgeons?|chefs?|cooks?|waiters?|judges?|clerks?|teachers?|tutors?|mentors?|students?|pupils?|graduates?|investors?|founders?|business ?(person|man|woman|people)|voters?|citizens?|creators?|presenters?|hosts?|support staff|operators?|builders?|labou?rers?|guests?|customers?|users?|diners?|viewers?|members?|teams?|crew|audiences?|reviewers?|farmers?|drivers?|reporters?|journalists?)\\b"},
+  {"id": "hex", "meaning": "a model or compute", "detect": "hex-prism", "references": ["function", "transformer"],
+   "allowed": "\\b(models?|compute|computing|processors?|cpus?|gpus?|tpus?|accelerators?|neural|ai|machine learning|ml|llms?|transformers?|inference|training|functions?|serverless|chips?)\\b"},
+  {"id": "truck", "meaning": "road freight and delivery", "detect": "raster", "references": ["line_haul", "first_mile"],
+   "allowed": "\\b(trucks?|lorr(y|ies)|freight|haul\\w*|deliver\\w*|shipping|shipments?|logistics|cargo|couriers?|vans?|pick-?ups?|first mile|last mile)\\b"},
+  {"id": "bot", "meaning": "an agent", "detect": "raster", "references": ["environment", "reflect", "sandbox", "swarm"],
+   "allowed": "\\b(agents?|agentic|bots?|robots?|assistants?|autonomous|swarms?)\\b"}
+ ]
+}

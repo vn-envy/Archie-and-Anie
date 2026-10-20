@@ -30,7 +30,11 @@ export type Registry={names:Record<string,CsId>;specs:Record<string,ShapeSpec>;r
 export type Golden={$comment:string;ids:Record<string,Record<string,{clean:string;animated:string}>>};
 const sha=nodeSha256;
 const sorted=<V>(o:Record<string,V>)=>Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]]));
-const jsonFiles=(dir:string)=>existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.json')).sort():[];
+/** The JSON in assets/shapes that is not a spec (docs/strategy/p3-explain-anything-plan.md, 3.10, 3.11 and D31): the
+ *  sidecars (<name>.meta.json), the approvals, the motif registry and the float allowlist. Briefs, review records and
+ *  drafts sit in their own folders. */
+export const NOT_SPECS=new Set(['approvals.json','motifs.json','floats.json']);
+const jsonFiles=(dir:string)=>existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.json')&&!f.endsWith('.meta.json')&&!NOT_SPECS.has(f)).sort():[];
 export const registryText=(r:Registry)=>JSON.stringify({names:sorted(r.names),specs:sorted(r.specs),retired:[...r.retired].sort()},null,1)+'\n';
 export const goldenText=(g:Golden)=>JSON.stringify({$comment:g.$comment,ids:sorted(g.ids)},null,1)+'\n';
 export const GOLDEN_COMMENT='sha256 of every kit-shape registry id × art state × clean/animated (scripts/build-shapes.ts). An id here keeps these bytes for good: changing a shape adds a new id (assets/shapes/retired/README.md).';
