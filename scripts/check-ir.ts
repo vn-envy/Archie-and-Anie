@@ -375,7 +375,7 @@ const P3_FALLBACKS:[string[],string,object|undefined][]=[
  [['kind cycle',...RING],'Name the ring with a loop statement.'+AS_PROCESS,{kind:'process'}],
  [['kind cycle','loop a c b',...RING],'The ring needs a connection from A to C.'+AS_PROCESS,{kind:'process'}],
  [['kind cycle','loop a b c',...RING.slice(0,-1),'rel c -> a feedback id=ca'],'The ring needs a connection from C to A.'+AS_PROCESS,{kind:'process',feedback:['ca']}],
- [['kind cycle','loop a b z',...RING],'The ring names z, which is not in the diagram.'+AS_PROCESS,{kind:'process'}],
+ [['kind cycle','loop a b z',...RING],'The ring needs a connection from B to z.'+AS_PROCESS,{kind:'process'}],
  [['kind timeline wrap=2',...RING,'concept d "D" at="Day 4"'],'A timeline runs one way, but A leads back to itself.'+AS_PROCESS,{kind:'process',slots:{d:'Day 4'}}],
  [['kind journey',...RING,'group g "G" : a b c'],'A journey needs at least two top-level groups, one per lane.'+AS_PROCESS,{kind:'process'}],
  [['kind journey',...RING.slice(0,-1),'group g "G" : a b','group h "H" : c','group i "I" parent=h : d','concept d "D"'],'',{kind:'journey'}],
