@@ -30,7 +30,7 @@ export const shapeMetaSchema=z.object({
  domains:z.array(z.enum(DOMAINS)).min(1).refine(d=>new Set(d).size===d.length,'each domain once'),
  roles:z.array(role).min(1).refine(r=>new Set(r).size===r.length,'each role once').optional(),
  person:z.object({role,pose:z.enum(POSES),prop:z.enum(PROPS).optional()}).strict().optional(),
- fallbackIcon:z.enum(iconIds as unknown as [IconId,...IconId[]]),kind:z.enum(KINDS),
+ fallbackIcon:z.string().refine(v=>(iconIds as readonly string[]).includes(v),'a library icon id'),kind:z.enum(KINDS),
  mark:text(80).optional(),motif:word.optional(),requires:source.optional(),
 }).strict().refine(m=>m.roles===undefined||m.person!==undefined,'role words belong to a person shape');
 

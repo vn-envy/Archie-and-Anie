@@ -8,7 +8,7 @@ import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/sh
 import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
-import {polyP,primitives,tone,type V2} from '../lib/shapes/kit/primitives.ts';
+import {pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
 import {parseShapeSpec} from '../lib/shapes/spec.ts';
@@ -39,7 +39,9 @@ import * as studioProject from '../lib/studio/project.ts';
  *  - G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31): its planted controls fail or pass as they should,
  *    in this run; the six P2 shapes are reported, not gated; its time is measured and held to D31's outer bounds.
  *  - Kit 2 (D5, D32): its grammar reads kit 1's parts exactly, its own fields have planted G0 cases, a kit-1 spec
- *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it.
+ *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it. P11's lathe: PCHIP runs that
+ *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
+ *    are reported.
  *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates, the geometry gates,
  *    anything under scripts/ or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
@@ -393,6 +395,27 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  const lower={p:'box',id:'lower',at:[-15,-15,-14],size:[30,30,12]},upper={p:'box',id:'upper',at:[-8,-8,-2],size:[16,16,12]};
  assert.deepEqual(validateShape(k2([lower,upper])),[],'kit 2: stacked blocks pass G9');
  only(validateShape(k2([upper,lower])),'G9','planted: kit 2 gates G9 (two parts swapped)');
+ /* P11: PCHIP keeps each interval within its points (a Catmull-Rom curve overshoots this step), one band per run */
+ for(const run of pchipRuns([[2,0],[2,1],[8,2],[8,10]],[]))assert.ok(run.samples.every(([r])=>r>=2-1e-9&&r<=8+1e-9),'P11: PCHIP never overshoots its points');
+ assert.equal(primitives(createKit()).latheProfile([[2,0],[2,1],[8,2],[8,10]]).some(([r])=>r>8+1e-6),true,'(kit 1\'s Catmull-Rom does overshoot there)');
+ const bottle=k2([{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]);
+ const flask=k2([{p:'lathe',id:'flask',at:[0,0,-20],profile:[[0,0],[12,4],[14,12],[6,24],[4,30],[4,36]]}]);
+ for(const [what,spec,bands] of [['a bottle with three knots',bottle,4],['a smooth flask',flask,1]] as const){
+  assert.deepEqual(validateShape(spec),[],`P11: ${what} passes G0-G13`);
+  const r=compileReport(spec),fits=r.fitted.filter(f=>r.plans[f.part].kind==='lathe');
+  assert.equal(fits.length,bands,`P11: ${what} is ${bands} band(s)`);
+  /* each band's outline within CURVE_TOL of its dense outline after layout, both ways (Béziers at 32 points) */
+  const pts=(segs:PathSeg[])=>{const out:Pt[]=[];let cur:Pt=[0,0];for(const g of segs){if(g[0]==='M'||g[0]==='L'){cur=g[1];out.push(cur);}else if(g[0]==='C'){const p0=cur;for(let i=1;i<=32;i++){const t=i/32,m=1-t;out.push([0,1].map(d=>m*m*m*p0[d]+3*m*m*t*g[1][d]+3*m*t*t*g[2][d]+t*t*t*g[3][d]) as Pt);}cur=g[3];}}return out;};
+  const gap=(a:Pt[],b:Pt[])=>Math.max(...a.map(p=>Math.min(...b.slice(1).map((q,i)=>{const o=b[i],dx=q[0]-o[0],dy=q[1]-o[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-o[0])*dx+(p[1]-o[1])*dy)/L)):0;return Math.hypot(p[0]-o[0]-dx*t,p[1]-o[1]-dy*t);}))));
+  for(const f of fits){const d=pts(f.path),dense=[...f.dense,f.dense[0]];assert.ok(Math.max(gap(f.dense,d),gap(d,dense))*r.scale<=CURVE_TOL,`P11: ${what}: a band's outline is within ${CURVE_TOL} of its dense outline`);}
+ }
+ /* G13: a run whose radius turns more than once fails; a corner at the turn splits it and passes */
+ const lurch=[[3,0],[6,4],[3,8],[6,12],[3,16]];
+ only(validateShape(k2([{p:'lathe',id:'vase',at:[0,0,-8],profile:lurch}])),'G13','planted: a hand-typed profile that lurches');
+ assert.deepEqual(validateShape(k2([{p:'lathe',id:'vase',at:[0,0,-8],profile:lurch,corners:[2]}])),[],'G13: a corner at the turn passes');
+ const kit1=ids.filter(id=>KIT_SHAPES[id].parts.some(p=>p.p==='lathe')).map(id=>`${nameOf(id)} ${KIT_SHAPES[id].parts.filter(p=>p.p==='lathe').map(p=>slopeTurns(primitives(createKit()).latheProfile(p.profile as [number,number][]))).join(', ')}`);
+ assert.ok(kit1.length>0,'G13: a kit-1 lathe to report');
+ console.log(`  G13 (reported for kit 1's Catmull-Rom lathes): radius turns ${kit1.join('; ')} (kit 2 fails above 1 per run)`);
  ok();
 }
 

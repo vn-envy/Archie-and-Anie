@@ -1,4 +1,5 @@
 import {createKit} from './kit/isogen.ts';
+import {pchipRuns,slopeTurns} from './kit/primitives.ts';
 import {compileReport,type CompileReport,type PartPlan} from './compile.ts';
 import {depthOrder} from './depth.ts';
 import {MAX_PARTS,cylAxis,grammarIssues,roleOf,type KitShapeSpec} from './spec.ts';
@@ -28,7 +29,9 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *  - G7 contrast: every mark differs from its `on` host's top-face tone (the token of the host's up-facing surface,
  *    PartPlan.top) by at least 0.12 in WCAG 2.x relative luminance (sRGB linearised) of the resolved hex, in all 6
  *    states.
- *  - G9 depth order (kit 2; reported for kit 1 by check-shapes): lib/shapes/depth.ts. */
+ *  - G9 depth order (kit 2; reported for kit 1 by check-shapes): lib/shapes/depth.ts.
+ *  - G13 wobble (kit 2): a lathe's smooth run (between its hard knots) whose radius turns from growing to shrinking,
+ *    or back, more than once fails. Kit 1's Catmull-Rom lathes are reported only (check-shapes). */
 
 export const STROKES=[0.7,1,1.2,1.4,1.6,1.7,2,2.2,2.4,3] as const;
 export const ISO_RATIO=0.5774,ISO_TOL=0.002;
@@ -53,7 +56,7 @@ export function validateShape(spec:ShapeSpec,art?:IconArt):ShapeIssue[]{
  let report:CompileReport|undefined;
  try{report=compileReport(spec);}catch(e){issue('G2',`it does not compile: ${(e as Error).message}`);return out;}
  const drawn=art??report.art;
- if(s.kit===2){details(report.plans,issue);out.push(...depthOrder(spec,report).issues);}
+ if(s.kit===2){details(report.plans,issue);out.push(...depthOrder(spec,report).issues);wobble(s,issue);}
  extents(report.plans,issue);
  output(s,drawn,issue);
  palette(s,report.plans,drawn,issue);
@@ -88,6 +91,15 @@ function details(plans:PartPlan[],issue:Issue){
  const span=Math.max(...[0,1,2].map(i=>hi[i]-lo[i])),bodies=plans.filter(p=>p.role==='detail'&&p.kind!=='tube'&&p.kind!=='ring');
  if(bodies.length>LIMITS.details)issue('G1',`${bodies.length} solids are details; at most ${LIMITS.details}`);
  for(const p of bodies)if(ext(p.box)>span*LIMITS.detailSpan+1e-9)issue('G1',`a detail is ${ext(p.box)} across, more than a fifth of the shape's span (${span})`,p.name);
+}
+function wobble(s:KitShapeSpec,issue:Issue){
+ s.parts.forEach((p,i)=>{
+  if(p.p!=='lathe')return;
+  pchipRuns(p.profile as [number,number][],p.corners??[]).forEach((run,k)=>{
+   const turns=slopeTurns(run.samples);
+   if(turns>1)issue('G13',`smooth run ${k+1} of the profile turns ${turns} times (at most once; a corner splits it)`,p.id??`#${i}`);
+  });
+ });
 }
 function grid(s:KitShapeSpec,issue:Issue){
  const walk=(v:unknown,at:string):void=>{

@@ -171,6 +171,16 @@ function drawLathe(c:Ctx,p:Extract<SpecPart,{p:'lathe'}>,plan:PartPlan,T:Tones):
  c.deferred.push({shape:out[0],kind:'fit',part:plan.index,dense:dense.loop,segs:sc=>sc>0?c.pr.latheSegs(dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(dense.loop,true,0)});
  return out;
 }
+/** P11, kit 2's lathe: one band per smooth run, each fitted in layout units once the scale is known, as P4's outline
+ *  is; the cap, when the top has a radius. */
+function drawLathe2(c:Ctx,p:Extract<SpecPart,{p:'lathe'}>,plan:PartPlan,T:Tones):Shape[]{
+ const cap=T.own(UP),out=c.pr.lathe2(p.at as V3,p.profile as [number,number][],p.corners??[],{side:n=>T.side(n),cap});
+ const tones=[...new Set(out.bands.map(b=>b.shape.fill as PaletteToken))];
+ plan.faces={body:tones[0],...(tones[1]?{side:tones[1]}:{}),...(out.cap?{cap,top:cap}:{})};plan.top=out.cap?cap:out.bands[out.bands.length-1].shape.fill as PaletteToken;
+ plan.solid={k:'lathe',at:[...p.at] as V3,rings:out.rings};
+ for(const b of out.bands)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
+ return [...out.bands.map(b=>b.shape),...(out.cap?[out.cap]:[])];
+}
 function memberSolid(m:UnionMemberGeom|Extract<SpecPart,{p:'box'|'cyl'|'convex'}>):Solid{
  return m.p==='box'?{k:'box',lo:[...m.at] as V3,hi:add(m.at as V3,m.size as V3)}:m.p==='cyl'?{k:'cyl',from:[...m.from] as V3,to:[...m.to] as V3,r:m.r}:{k:'ell',at:[...m.at] as V3,radii:[...m.radii] as V3};
 }
@@ -235,7 +245,7 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
   case 'box':return drawBox(c,p,plan,T);
   case 'cyl':return drawCyl(c,p,plan,T);
   case 'extrude':case 'plate':return drawSlab(c,p,plan,T);
-  case 'lathe':return drawLathe(c,p,plan,T);
+  case 'lathe':return c.s.kit===2?drawLathe2(c,p,plan,T):drawLathe(c,p,plan,T);
   case 'union':return drawUnion(c,p,plan,T);
   case 'convex':return drawConvex(c,p,plan,T);
   case 'tube':return drawTube(c,p,plan,T);

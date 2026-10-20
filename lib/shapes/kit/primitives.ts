@@ -22,6 +22,9 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  - P7 plate3(profile, frame, t)          a thin plate in any axis plane (P3 with depth t)
  *  - P8 convex(at, radii)                  an ellipsoid: its outline is the projected ellipse
  *  - P9 visibleArc(c, axis, r)             the half of a ring that faces the eye (bands on cylinders)
+ *  Kit 2 (docs/strategy/p3-explain-anything-plan.md, D5 and D32), additive: the P1-P9 drawers above are kit 1's and
+ *  are not changed.
+ *  - P11 lathe2(at, profile, corners)      a body of revolution whose profile is smooth between hard knots
  *  - helpers onPlane, lineOn, leafP, stadiumP, archP and crossP (plus rectP and polyP).
  *  Everything here is deterministic: no Date, no Math.random, and a fixed order of operations. */
 
@@ -362,15 +365,15 @@ export function primitives(kit:Kit){
   return out;
  }
  /** P4's dense outline: the envelope of the projected circles of the smooth profile, symmetric about the axis,
-  *  sampled on 33 scanlines that crowd toward the top and bottom: the closed loop, its right half (top to foot) and
-  *  the axis. */
- function latheDense(c:V3,profile:[number,number][]):{loop:Pt[];right:Pt[];ax:number}{
-  const base=P(c),rings=latheProfile(profile).map(([r,h])=>({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r})).filter(e=>e.ry>0);
+  *  sampled on 33 scanlines (N + 1) that crowd toward the top and bottom: the closed loop, its right half (top to foot)
+  *  and the axis. */
+ function latheDense(c:V3,profile:[number,number][],smooth?:[number,number][],N=32):{loop:Pt[];right:Pt[];ax:number}{
+  const base=P(c),rings=(smooth??latheProfile(profile)).map(([r,h])=>({cy:base[1]-h,rx:ISO_RX*r,ry:ISO_RY*r})).filter(e=>e.ry>0);
   let y0=Infinity,y1=-Infinity,maxRy=0;for(const e of rings){y0=Math.min(y0,e.cy-e.ry);y1=Math.max(y1,e.cy+e.ry);maxRy=Math.max(maxRy,e.ry);}
   for(const [r,h] of [profile[0],profile[profile.length-1]])if(r===0){y0=Math.min(y0,base[1]-h);y1=Math.max(y1,base[1]-h);}
   /* rings in screen order, so each scanline reads only the window of rings that can reach it */
   rings.sort((a,b)=>a.cy-b.cy);
-  const N=32,right:Pt[]=[];let lo=0;
+  const right:Pt[]=[];let lo=0;
   for(let i=0;i<=N;i++){
    const y=y0+(y1-y0)*(1-Math.cos(Math.PI*i/N))/2;let hw=0;
    while(lo<rings.length&&rings[lo].cy<y-maxRy)lo++;
@@ -434,10 +437,65 @@ export function primitives(kit:Kit){
   *  every face. */
  function tube(path:V3[],width:number,fill:string):Shape{return kit.path(tubeSegs(path,width),fill,'stroke',1.7);}
 
+ /* ---------- P11 (kit 2) ---------- */
+ /** P11. A body of revolution about the vertical through `at`, from [radius, height] points with hard knots at
+  *  `corners`: each smooth run between knots is its own band (pchipRuns), bottom to top, toned by P1 from its meridian
+  *  normal (the run's chord, turned outward, on the meridian that faces the eye) and outlined at 1.7 like every face;
+  *  then the top's cap, when it has a radius. Its dense outlines take 65 scanlines (P4's take 33), so the fitted curve
+  *  stays within the curve tolerance of the dense polyline both ways. A crease ring (P9's visible half) sits at each knot: it is the upper
+  *  band's own lower edge, where that band does not overhang it, so it is drawn with the band and never twice. Each
+  *  band is drawn as its dense outline until the compiler knows the layout scale and fits it (as P4's). */
+ function lathe2(c:V3,profile:[number,number][],corners:readonly number[],tones:{side:(n:V3)=>string;cap:string}):{bands:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[];cap?:Shape;rings:[number,number][]}{
+  const runs=pchipRuns(profile,corners),bands=runs.map(run=>{
+   const [r0,h0]=run.points[0],[r1,h1]=run.points[run.points.length-1],m=Math.hypot(h1-h0,r1-r0)||1,nr=(h1-h0)/m,nh=-(r1-r0)/m;
+   const dense=latheDense(c,run.points,run.samples,64);
+   return {shape:kit.path(fitPath(dense.loop,true,0),tones.side([nr*Math.SQRT1_2,nr*Math.SQRT1_2,nh]),'stroke',1.7),dense};
+  });
+  const [rl,hl]=profile[profile.length-1],rings=runs.flatMap((r,i)=>i?r.samples.slice(1):r.samples);
+  return {bands,...(rl>0?{cap:kit.path(fullEllipse(axisEllipse([c[0],c[1],c[2]+hl],'w',rl)),tones.cap,'stroke',1.7)}:{}),rings};
+ }
+
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2};
 }
 export type Primitives=ReturnType<typeof primitives>;
+/** P11's smooth runs: the profile split at its hard knots, each run a PCHIP curve r(h), the shape-preserving piecewise
+ *  cubic Hermite interpolant (Fritsch and Butland, 1984: slopes by the weighted harmonic mean of the neighbouring
+ *  secants, zero where they change sign, and the three-point ends of Moler's pchip), so a run never overshoots its
+ *  points. Heights rise (G0), so r is a function of h. Each run is sampled as P4 samples its curve: steps of 0.1 to 0.4
+ *  in height, by the radius. A run of two points is a frustum. */
+export function pchipRuns(profile:[number,number][],corners:readonly number[]):{points:[number,number][];samples:[number,number][]}[]{
+ const cuts=[0,...corners,profile.length-1];
+ return cuts.slice(1).map((b,i)=>{const points=profile.slice(cuts[i],b+1);return {points,samples:pchipSamples(points)};});
+}
+function pchipSamples(pts:[number,number][]):[number,number][]{
+ const n=pts.length,H:number[]=[],S:number[]=[],d=new Array<number>(n).fill(0),out:[number,number][]=[];
+ for(let i=0;i<n-1;i++){H.push(pts[i+1][1]-pts[i][1]);S.push((pts[i+1][0]-pts[i][0])/H[i]);}
+ const end=(h0:number,h1:number,s0:number,s1:number)=>{
+  const e=((2*h0+h1)*s0-h0*s1)/(h0+h1);
+  return Math.sign(e)!==Math.sign(s0)?0:Math.sign(s0)!==Math.sign(s1)&&Math.abs(e)>Math.abs(3*s0)?3*s0:e;
+ };
+ if(n===2)d[0]=d[1]=S[0];
+ else{
+  for(let k=1;k<n-1;k++)if(S[k-1]*S[k]>0){const w1=2*H[k]+H[k-1],w2=H[k]+2*H[k-1];d[k]=(w1+w2)/(w1/S[k-1]+w2/S[k]);}
+  d[0]=end(H[0],H[1],S[0],S[1]);d[n-1]=end(H[n-2],H[n-3],S[n-2],S[n-3]);
+ }
+ for(let k=0;k<n-1;k++){
+  const [ra,ha]=pts[k],[rb]=pts[k+1],step=Math.max(0.1,Math.min(0.4,0.7*ISO_RY*Math.min(ra,rb))),m=Math.max(2,Math.ceil(H[k]/step));
+  for(let j=0;j<m;j++){
+   const t=j/m,t2=t*t,t3=t2*t;
+   out.push([Math.max(0,(2*t3-3*t2+1)*ra+(t3-2*t2+t)*H[k]*d[k]+(-2*t3+3*t2)*rb+(t3-t2)*H[k]*d[k+1]),ha+t*H[k]]);
+  }
+ }
+ out.push([pts[n-1][0],pts[n-1][1]]);
+ return out;
+}
+/** G13's measure: how often a run's radius turns from growing to shrinking or back (level stretches skipped). */
+export function slopeTurns(samples:readonly (readonly number[])[]):number{
+ let turns=0,last=0;
+ for(let i=1;i<samples.length;i++){const d=samples[i][0]-samples[i-1][0],s=Math.abs(d)<1e-9?0:Math.sign(d);if(s&&last&&s!==last)turns++;if(s)last=s;}
+ return turns;
+}
 /** A union member's geometry, as spec.ts writes it. */
 export type UnionMemberGeom={p:'box';at:V3;size:V3}|{p:'cyl';from:V3;to:V3;r:number}|{p:'convex';at:V3;radii:V3};
 /** A capsule: every point within r of the segment from a to b (a sphere when a is b). */
