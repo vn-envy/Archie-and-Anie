@@ -1,0 +1,346 @@
+{
+ "$comment": "P3 resolver traps (docs/strategy/p3-explain-anything-plan.md, WS-A step 0 and D2): the picks of the live lesson eval of 20 Oct 2026 (docs/evaluations/lesson-2026-10-20) that misled, and \"Push channel\" (docs/strategy/p2-exit-report.md:521-523). Each concept is the one the route resolved, with its own label, description, domain, role and kind (source: the eval's lesson and concept id); the misleading pick is in prohibit, beside the near icons that would mislead the same way. accept and prohibit read as in traps.json, and may name shape:<name> from spec-list.json (D4). Every case was seen in that run, so all are dev material: split is dev throughout and nothing here is held out. check-resolver gates 0 prohibited under profile 2, with the cases still open listed in check-resolver until the WS-A step 4 item that closes each one lands.",
+ "cases": [
+  {
+   "id": "tp01",
+   "source": "lesson-2026-10-20/bill-to-law/bill",
+   "label": "Bill",
+   "description": "A draft law proposed by a member of parliament for debate.",
+   "domain": "business",
+   "role": "object",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "regulation"
+   ],
+   "prohibit": [
+    "invoice",
+    "conversion",
+    "transfer",
+    "checkout",
+    "expense",
+    "subscription"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp02",
+   "source": "lesson-2026-10-20/bill-to-law/act_of_parliament",
+   "label": "Act of parliament",
+   "description": "The signed bill becomes an act of parliament, the formal name for a law.",
+   "domain": "business",
+   "role": "outcome",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "regulation",
+    "complete",
+    "approval"
+   ],
+   "prohibit": [
+    "invoice",
+    "conversion",
+    "transfer",
+    "checkout",
+    "expense",
+    "subscription"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp03",
+   "source": "lesson-2026-10-20/bill-to-law/refusal",
+   "label": "Refusal to sign",
+   "description": "If the head of state refuses to sign, the bill usually returns to parliament.",
+   "domain": "business",
+   "role": "decision",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "decision"
+   ],
+   "prohibit": [
+    "invoice",
+    "conversion",
+    "transfer",
+    "checkout",
+    "expense",
+    "subscription"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp04",
+   "source": "lesson-2026-10-20/compost/bacteria",
+   "label": "Bacteria",
+   "description": "Tiny living things that break the scraps down into simpler materials.",
+   "domain": "science",
+   "role": "actor",
+   "kind": "external",
+   "accept": [
+    "generic",
+    "concept_card",
+    "decay",
+    "microscope",
+    "petri_dish"
+   ],
+   "prohibit": [
+    "scrap",
+    "landfill",
+    "crusher"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp05",
+   "source": "lesson-2026-10-20/compost/worms",
+   "label": "Worms and detritivores",
+   "description": "Small creatures that eat the scraps and mix the material together.",
+   "domain": "science",
+   "role": "actor",
+   "kind": "external",
+   "accept": [
+    "generic",
+    "concept_card",
+    "decay",
+    "food_chain"
+   ],
+   "prohibit": [
+    "scrap",
+    "landfill",
+    "crusher",
+    "mixer"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp06",
+   "source": "lesson-2026-10-20/compost/humus",
+   "label": "Humus",
+   "description": "Dark material formed from broken-down scraps that holds water and nutrients.",
+   "domain": "science",
+   "role": "outcome",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "decay",
+    "plant_growth"
+   ],
+   "prohibit": [
+    "scrap",
+    "landfill",
+    "crusher",
+    "aquifer",
+    "well",
+    "dam",
+    "lake",
+    "reserve"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp07",
+   "source": "lesson-2026-10-20/compost/scraps",
+   "label": "Food and garden waste",
+   "description": "Scraps and garden waste that are the raw material for composting.",
+   "domain": "science",
+   "role": "resource",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "decay"
+   ],
+   "prohibit": [
+    "scrap",
+    "landfill",
+    "crusher"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp08",
+   "source": "lesson-2026-10-20/fever/cooling",
+   "label": "Cooling",
+   "description": "The body cools by sweating and widening skin blood vessels.",
+   "domain": "science",
+   "role": "action",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "thermometer"
+   ],
+   "prohibit": [
+    "quench",
+    "furnace",
+    "heat_treat",
+    "curing"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp09",
+   "source": "lesson-2026-10-20/script-library/catalogue",
+   "label": "Library catalogue",
+   "description": "The searchable index that shows where a book is kept.",
+   "domain": "software",
+   "role": "resource",
+   "kind": "database",
+   "accept": [
+    "generic",
+    "concept_card",
+    "search",
+    "database",
+    "registry",
+    "query"
+   ],
+   "prohibit": [
+    "library",
+    "service",
+    "plugin",
+    "compiler"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp10",
+   "source": "lesson-2026-10-20/fever/vasoconstriction",
+   "label": "Skin vasoconstriction",
+   "description": "Narrowing of skin blood vessels reduces heat loss.",
+   "domain": "science",
+   "role": "action",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "heart",
+    "thermometer"
+   ],
+   "prohibit": [
+    "reactor",
+    "furnace",
+    "heat_treat",
+    "gas_supply"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp11",
+   "source": "lesson-2026-10-20/fever/recovery",
+   "label": "Infection cleared",
+   "description": "Once the infection is cleared the immune system stops releasing cytokines.",
+   "domain": "science",
+   "role": "state",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "complete"
+   ],
+   "prohibit": [
+    "deforestation",
+    "logging",
+    "forest",
+    "mine",
+    "quarry"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp12",
+   "source": "lesson-2026-10-20/fever/set_point",
+   "label": "Raised set point",
+   "description": "The hypothalamus raises the body's temperature set point in response to cytokines.",
+   "domain": "science",
+   "role": "state",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "thermometer"
+   ],
+   "prohibit": [
+    "venn",
+    "equation",
+    "fraction",
+    "symmetry"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp13",
+   "source": "lesson-2026-10-20/fever/set_point_reset",
+   "label": "Set point lowered",
+   "description": "The hypothalamus lowers the set point back to normal.",
+   "domain": "science",
+   "role": "action",
+   "kind": "pipeline",
+   "accept": [
+    "generic",
+    "concept_card",
+    "thermometer"
+   ],
+   "prohibit": [
+    "venn",
+    "equation",
+    "fraction",
+    "symmetry"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp14",
+   "source": "lesson-2026-10-20/compost/plants",
+   "label": "Plants",
+   "description": "Plants whose roots take up nutrients from the soil and grow stronger.",
+   "domain": "science",
+   "role": "actor",
+   "kind": "external",
+   "accept": [
+    "generic",
+    "concept_card",
+    "plant_growth",
+    "flower",
+    "crop_field"
+   ],
+   "prohibit": [
+    "forklift",
+    "conveyor",
+    "warehouse",
+    "assembly",
+    "robot_arm",
+    "crane"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "tp15",
+   "source": "check-ir/notify/c",
+   "label": "Push channel",
+   "description": "sends to each device",
+   "accept": [
+    "generic",
+    "alert",
+    "mobile",
+    "stream",
+    "fanout",
+    "service",
+    "queue"
+   ],
+   "prohibit": [
+    "campaign",
+    "ad_spend",
+    "reach",
+    "brand",
+    "lead",
+    "funnel"
+   ],
+   "split": "dev"
+  }
+ ]
+}
