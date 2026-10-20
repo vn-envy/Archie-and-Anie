@@ -3,6 +3,7 @@ import { layout } from '../architecture/render';
 import { packetShape } from '../architecture/shapes';
 import {diagramPalette,componentColorsOf} from '../architecture/palette';
 import {nodeArt} from '../architecture/node-art';
+import type {StepPlan} from './story-schedule';
 export type PlayerConfig = {
     nodes: {
         id: string;
@@ -38,6 +39,10 @@ export type PlayerConfig = {
     colors?: ReturnType<typeof diagramPalette>;
     /** On-screen size of captions and connection names; 1 is the studio's own size (13 px body). Video raises it. */
     textScale?: number;
+    /** A narrated story's per-step dwell and text (story-schedule.ts stepPlan); omitted when the project narrates nothing. */
+    steps?: StepPlan[];
+    /** The caption safe box, as a fraction of the visible view; only a narrated 9:16 video export sets it (D11). */
+    safe?: { x0: number; y0: number; x1: number; y1: number };
 };
 export function playerConfig(p: Project, mode: 'compose' | 'story' | 'flow' = p.presentation.mode): PlayerConfig {
  const positions=layout(p.architecture,p.positions).points;
