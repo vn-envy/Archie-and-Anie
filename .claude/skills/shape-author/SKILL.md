@@ -23,8 +23,9 @@ session.
   (`lib/shapes/**`); ask WS-Ba for a drawer change.
 - **When rounds count.** Batch 1 is authored on the tag `p3-Ba2`; rounds before it are sketches (`--dry`). Batch 1's
   sheet waits for `p3-B0`. A draft whose art moves after `p3-Ba2` gets a new round before its sheet.
-- **Gates.** G0-G5 and G7, and Ba's G9, G10, G12 and G13 once landed, always block. G6, G8 and the motif check report
-  only until `docs/evaluations/raster-gates-2026-11/thresholds.json` says `gate`.
+- **Gates.** G0-G5 and G7, and Ba's G9, G10, G12 and G13 once landed, always block. G6, G8 and the motif check each
+  report only until `docs/evaluations/raster-gates-2026-11/thresholds.json` says `gate` for it (and, for G6, for the
+  draft's batch).
 
 ## Files
 
@@ -82,10 +83,11 @@ session.
    > guesses of the object it shows, each under 40 characters, or "don't know". Answer only with JSON:
    > `{"px24": [...], "px32": [...], "px64": [...]}`
 
-   Never give it the name, label, spec, brief or any other file. Save its answer and run `--name-it <file>`. A guess
-   that names a library icon or an approved spec is kept as a collision candidate for the motif check.
-9. **Stage.** `--stage` needs a 64 px hit and a last round with no blocking gate. A miss means another round, or stuck
-   at the cap.
+   Never give it the name, label, spec, brief or any other file. Save its answer, add `"render": "<that png path>"`,
+   and run `--name-it <file>`; it refuses guesses of any render but the last round's. A guess that names a library
+   icon or an approved spec is kept as a collision candidate for the motif check.
+9. **Stage.** `--stage` needs a 64 px hit on the last round and a last round with no blocking gate. A new round or a
+   new cycle needs a new pre-screen. A miss means another round, or stuck at the cap.
 
 ## Redraws
 
@@ -93,10 +95,11 @@ A redraw keeps the shape's name and record (templates use `@<name>`). Open the n
 
 - `--open redraw --batch <B>`: the owner's redraw verdict in batch B of `approvals.json`;
 - `--open stuck --batch <B>`: the owner's directed redraw of a spec sent as stuck;
-- `--open floor --batch R`: a blind-naming round-1 floor failure.
+- `--open floor --batch R`: a blind-naming round-1 floor failure (once only).
 
-check-shapes refuses a cycle that nothing opened, a cycle past its cap, and a registered id whose last round is not the
-approved spec.
+Each cycle cites its own opening: one verdict opens one cycle, and each cycle's batch comes after the batch of the
+cycle before it. check-shapes refuses a cycle that nothing of its own opened, a cycle past its cap, a staged record
+whose name-it hit is not of its last round, and a registered id whose last round is not the approved spec and art.
 
 ## AUTHORING.md
 

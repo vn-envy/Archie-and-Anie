@@ -3,7 +3,7 @@ import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,fold,hits,jsonSha256,
  readApprovals,readJson,recordProblems,reviewSchema,specSha256,synonymsOf,type ShapeBrief,type ShapeReview,type Technique} from './lib/authoring.ts';
-import {g6,g8,libraryLabels,libraryRasters,partLayers,similarity,thresholds,type Neighbour,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
+import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
@@ -27,7 +27,7 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *    cycle 1):
  *    - r<N>.png: the 6 states at 128, 64, 32 and 24 px beside the 3 nearest neighbours by G8, and the motion's poses;
  *    - r<N>-crops.png: every contact pair (a part and its host, or two solids whose boxes meet) and every open line
- *      end, at 4x and 8x, light and dark, numbered as in the report;
+ *      end, at 4x and 8x, light and dark, numbered as in the report (none when the parts cannot be told apart);
  *    - r<N>-256.png: the 6 states at 256 px, in one column;
  *    - r<N>-vs-<previous>.png: this round beside the round before it;
  *    - r<N>.json: the gate report, G9's wanted order, the nearest neighbours, the 2 nearest approved exemplars and
@@ -36,13 +36,19 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *    and appends round N to assets/shapes/reviews/<name>.json. --open starts a new review cycle first; --dry writes
  *    the views as dry-* and leaves the record alone (sketches before p3-Ba2, whose rounds do not count).
  *  ... --critique <file.json>  {findings, improved, regressed, tokens, minutes} for the last round
- *  ... --name-it <file.json>   {px24, px32, px64}: the pre-screen's guesses, scored against the draft synonym list
- *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit; stuck needs the cycle at its cap */
+ *  ... --name-it <file.json>   {render, px24, px32, px64}: the pre-screen's guesses of the last round's name-it render
+ *                              (its path), scored against the draft synonym list
+ *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit on the last round; stuck needs the cycle
+ *                              at its cap */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const today=()=>new Date().toISOString().slice(0,10);
 const write=(f:string,data:string|Uint8Array)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,data);};
 const pretty=(v:unknown)=>JSON.stringify(v,null,1)+'\n';
 export const roundTag=(cycle:number,n:number)=>cycle===1?`r${n}`:`c${cycle}-r${n}`;
+/** The name-it render of a round: its file name means nothing to the pre-screen. */
+export const nameItRender=(name:string,tag:string,spec:string)=>join(NAMEIT_OUT,`${nodeSha256(`${name}\u0000${tag}\u0000${spec}`).slice(0,12)}.png`);
+/** The batch a draft folder counts in: the preview's figures are approved in batch 2 (D7). */
+const batchOf=(b:string):number|'R'=>b==='R'?'R':b==='P'?2:Number(b);
 
 /** Modules other streams land later: WS-Ba's depth.ts (p3-Ba1) and screen-gates.ts (p3-Ba2). Undefined until then. */
 type Depth={depthOrder:(s:ShapeSpec,r:CompileReport)=>{issues:ShapeIssue[];wanted:string[];cycles:string[][]}};
@@ -94,8 +100,9 @@ const PX=FRAME*2;
 const toFrame=(i:number):[number,number]=>[-FRAME/2+((i%PX)+0.5)/2,-FRAME/2+(Math.floor(i/PX)+0.5)/2];
 const centroid=(idx:number[]):[number,number]=>{let x=0,y=0;for(const i of idx){const p=toFrame(i);x+=p[0];y+=p[1];}return [Math.round(x/idx.length*10)/10,Math.round(y/idx.length*10)/10];};
 /** Every contact pair (a part and its `on` host, or two solids whose world boxes meet within 0.5) at the seam where
- *  one's outline meets the other as drawn, and every open line end; at most `max`, contacts first. */
-export function junctions(spec:ShapeSpec,report:CompileReport,max=24):Junction[]{
+ *  one's outline meets the other as drawn, and every open line end, contacts first. Throws when partLayers cannot
+ *  tell the parts apart. */
+export function junctions(spec:ShapeSpec,report:CompileReport):Junction[]{
  const parts=spec.parts as SpecPart[],layers=partLayers(spec),name=(i:number)=>parts[i].id??`#${i}`;
  const masks=layers.map(l=>l?mask(rasterArt(l,PX)):new Uint8Array(PX*PX));
  const edge=masks.map(m=>{const e=morph(m,PX,1);return m.map((v,i)=>v&&!e[i]?1:0);}),grown=masks.map(m=>morph(morph(m,PX,-1),PX,-1));
@@ -116,7 +123,7 @@ export function junctions(spec:ShapeSpec,report:CompileReport,max=24):Junction[]
  layers.forEach((l,i)=>{
   for(const m of l.matchAll(/<path\b[^>]*?\bd="([^"]*)"[^>]*?\bfill="none"/g))for(const at of openEnds(m[1]))out.push({k:0,kind:'end',parts:[name(i)],at:[Math.round(at[0]*10)/10,Math.round(at[1]*10)/10]});
  });
- return out.slice(0,max).map((j,k)=>({...j,k:k+1}));
+ return out.map((j,k)=>({...j,k:k+1}));
 }
 
 // ---- The views. Every cell is drawn by resvg at its own size, so a 24 px cell is the 24 px raster.
@@ -172,10 +179,10 @@ export function sheetPng(title:string,art:IconArt,neighbours:Shown[]):Uint8Array
  return png(Math.max(W,24+frames.length*(128+G)),y+128+12,`<rect x="12" y="34" width="${W-24}" height="1" fill="${RULE}"/>`+b);
 }
 /** Every junction at 4x and 8x of the 128 px view, light and dark, two junctions a row. */
-export function cropsPng(title:string,art:IconArt,js:Junction[]):Uint8Array{
+export function cropsPng(title:string,art:IconArt,js:Junction[],none='NO CONTACTS OR OPEN LINE ENDS'):Uint8Array{
  const C=160,G=8,unit=(k:number)=>C/(k*128/FRAME),block=4*(C+G),W=12+2*block+16+12;
  let y=12,b=label(title,12,y,2,INK);y+=26;
- if(!js.length)b+=label('NO CONTACTS OR OPEN LINE ENDS',12,y,1,INK);
+ if(!js.length)b+=label(none,12,y,1,INK);
  js.forEach((j,i)=>{
   const x0=12+(i%2)*(block+16),y0=y+Math.floor(i/2)*(C+28);
   b+=label(`#${j.k} ${j.kind} ${j.parts.join(' ON ')}${j.note?' - NOT TOUCHING':''}`,x0,y0,2,INK);
@@ -240,11 +247,15 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  // exemplars, junctions, views
  const sim=(n:string)=>{const q=pool.get(`shape:${n}`);return q?similarity(pool.get(key)!,q).sim:0;};
  const ex=exemplars(name,brief.techniques,sim).map(e=>({...e,spec:join('assets/shapes',`${e.name}.json`),sheet:exemplarSheet(e.name)}));
- const js=junctions(spec,report);
+ let js:Junction[]=[],jsFailed=false;
+ try{js=junctions(spec,report);}catch(e){jsFailed=true;notes.push(`no junction crops: ${(e as Error).message}`);}
  const record:ShapeReview=existsSync(p.record)?reviewSchema.parse(readJson(p.record)):{name,briefSha256:jsonSha256(brief),exemplars:[],cycles:[{cycle:1,opened:'first'}],rounds:[]};
  if(o.open&&!o.dry){
   if(!record.rounds.length)throw new Error('shape-draft: --open starts a later cycle; cycle 1 has no rounds yet');
   record.cycles.push({cycle:record.cycles.length+1,opened:o.open.opened,batch:o.open.batch,...(o.open.note?{note:o.open.note}:{})});delete record.outcome;
+  /* the opening is checked before anything is drawn */
+  const problems=recordProblems(name,record,{approvals:readApprovals(),rows:craftRows()});
+  if(problems.length)throw new Error(`shape-draft: the new cycle would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  }
  const cycle=record.cycles[record.cycles.length-1].cycle,done=record.rounds.filter(x=>x.cycle===cycle).length;
  if(!o.dry){
@@ -256,9 +267,9 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  const failing=Object.entries(issuesByGate(issues,ran)).filter(([,v])=>!v.pass).map(([g])=>g);
  const title=`${name} ${tag} ${failing.length?`fails ${failing.join(' ')}`:'gates pass'}`;
  const views={sheet:`${base}.png`,crops:`${base}-crops.png`,col256:`${base}-256.png`,
-  vs:prev?`${base}-vs-${roundTag(prev.cycle,prev.n)}.png`:null,nameIt:join(NAMEIT_OUT,`${nodeSha256(`${name}\u0000${tag}\u0000${specSha256(spec)}`).slice(0,12)}.png`)};
+  vs:prev?`${base}-vs-${roundTag(prev.cycle,prev.n)}.png`:null,nameIt:nameItRender(name,tag,specSha256(spec))};
  write(views.sheet,sheetPng(title,art,neighbours));
- write(views.crops,cropsPng(`${name} ${tag} junctions`,art,js));
+ write(views.crops,cropsPng(`${name} ${tag} junctions`,art,js,jsFailed?'THE PARTS ARE NOT PAINTED IN PART ORDER, SO THEY CANNOT BE TOLD APART: SEE THE NOTES':undefined));
  write(views.col256,column256Png(`${name} ${tag}`,art));
  write(views.nameIt,nameItPng(art));
  if(prev&&views.vs){
@@ -268,7 +279,7 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  }
  const gateReport={name,batch,cycle,round:o.dry?null:o.round,tag,specSha256:specSha256(spec),artSha256:artSha256(art),
   gates:Object.fromEntries(Object.entries(issuesByGate(issues,ran)).map(([g,v])=>[g,{...v,messages:issues.filter(i=>i.gate===g).map(i=>`${i.state?`${i.state} `:''}${i.part?`${i.part}: `:''}${i.message}`)}])),
-  rasterGates:`${th.status} (${th.source})`,order:order?{wanted:order.wanted,cycles:order.cycles}:'G9 lands with p3-Ba1',
+  rasterGates:`${statusLine(th)} (${th.source})`,order:order?{wanted:order.wanted,cycles:order.cycles}:'G9 lands with p3-Ba1',
   g6:{mark:six.mark,stats:six.stats},nearest:eight.nearest,exemplars:ex,junctions:js,
   bytes:{clean:ART_STATES.map(s=>art[s].clean.length),animated:ART_STATES.map(s=>art[s].animated.length)},views,notes};
  write(`${base}.json`,pretty(gateReport));
@@ -305,24 +316,30 @@ export function critique(name:string,f:string){
  return last;
 }
 export function nameIt(name:string,f:string){
- const {file,r}=loadRecord(name),g=readJson(f) as {px24:string[];px32:string[];px64:string[]};
+ const {file,r}=loadRecord(name),g=readJson(f) as {render?:string;px24:string[];px32:string[];px64:string[]},last=r.rounds[r.rounds.length-1];
+ if(!last)throw new Error('shape-draft: no round to pre-screen');
+ const want=nameItRender(name,roundTag(last.cycle,last.n),last.specSha256);
+ if(g.render!==want)throw new Error(`shape-draft: ${f} gives guesses of ${g.render===undefined?'no render':g.render}; the last round's (${last.cycle}.${last.n}) name-it render is ${want}`);
  const synonyms=synonymsOf(name);
  if(!synonyms)throw new Error(`shape-draft: ${ITEMS_FILE} holds no draft synonym list for ${name}; draft it (D7) before the pre-screen`);
  const words=new Map<string,string>();
  for(const [id,l] of libraryLabels())for(const w of [id.replace(/_/g,' '),...l.split('/')])words.set(fold(w),id);
  for(const n of Object.keys(KIT_SHAPE_NAMES))if(n!==name)words.set(fold(n.replace(/_/g,' ')),`shape:${n}`);
  const collisions=[...new Set([...g.px24,...g.px32,...g.px64].flatMap(x=>{const id=words.get(fold(x));return id?[`${x} → ${id}`]:[];}))];
- r.nameIt={at:today(),px24:g.px24,px32:g.px32,px64:g.px64,hit64:hits(g.px64,synonyms),collisions};
+ r.nameIt={at:today(),cycle:last.cycle,n:last.n,artSha256:last.artSha256,px24:g.px24,px32:g.px32,px64:g.px64,hit64:hits(g.px64,synonyms),collisions};
  saveRecord(name,file,reviewSchema.parse(r));
  return r.nameIt;
 }
-export function outcome(name:string,to:'staged'|'stuck'){
+export function outcome(name:string,to:'staged'|'stuck',batch:string){
  const {file,r}=loadRecord(name),cur=r.cycles[r.cycles.length-1].cycle,used=r.rounds.filter(x=>x.cycle===cur).length;
  if(!used)throw new Error(`shape-draft: cycle ${cur} has no round`);
  if(to==='staged'){
-  if(!r.nameIt?.hit64)throw new Error('shape-draft: staging needs a 64 px name-it hit (D33 item 7); run the pre-screen, or mark it stuck at the cap');
-  /* G6, G8 and the motif check block only once the integrator's thresholds say gate (D6) */
-  const last=r.rounds[r.rounds.length-1],raster=thresholds().status==='gate',hard=Object.entries(last.gates).filter(([g,v])=>!v.pass&&(raster||!['G6','G8','M'].includes(g))).map(([g])=>g);
+  const last=r.rounds[r.rounds.length-1],ni=r.nameIt;
+  if(!ni?.hit64)throw new Error('shape-draft: staging needs a 64 px name-it hit (D33 item 7); run the pre-screen, or mark it stuck at the cap');
+  if(ni.cycle!==last.cycle||ni.n!==last.n)throw new Error(`shape-draft: the name-it hit is of round ${ni.cycle}.${ni.n}; pre-screen the last round, ${last.cycle}.${last.n}`);
+  /* G6, G8 and the motif check block only where the integrator's thresholds say gate (D6) */
+  const th=thresholds(),raster=(g:string)=>(RASTER_GATES as readonly string[]).includes(g);
+  const hard=Object.entries(last.gates).filter(([g,v])=>!v.pass&&(!raster(g)||gating(th,g as RasterGate,batchOf(batch)))).map(([g])=>g);
   if(hard.length)throw new Error(`shape-draft: the last round fails ${hard.join(', ')}`);
  }
  r.outcome=to;
@@ -338,7 +355,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
  try{
   if(arg('--critique')){const r=critique(name,arg('--critique')!);console.log(`shape-draft: round ${r.cycle}.${r.n} of ${name}: ${r.findings.length} findings, ${r.improved.length} improved, ${r.regressed.length} regressed`);}
   else if(arg('--name-it')){const r=nameIt(name,arg('--name-it')!);console.log(`shape-draft: name-it for ${name}: ${r.hit64?'a hit':'no hit'} at 64 px${r.collisions.length?`; collision candidates ${r.collisions.join(', ')}`:''}`);}
-  else if(process.argv.includes('--stage')||process.argv.includes('--stuck')){const r=outcome(name,process.argv.includes('--stage')?'staged':'stuck');console.log(`shape-draft: ${name} is ${r.outcome}`);}
+  else if(process.argv.includes('--stage')||process.argv.includes('--stuck')){const r=outcome(name,process.argv.includes('--stage')?'staged':'stuck',batch);console.log(`shape-draft: ${name} is ${r.outcome}`);}
   else{
    const round=Number(arg('--round')),open=arg('--open'),dry=process.argv.includes('--dry');
    if(!dry&&!(round>=1))throw new Error('shape-draft: --round N (or --dry)');

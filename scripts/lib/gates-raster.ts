@@ -21,7 +21,10 @@ import {FRAME,lightness,mask,maskBox,morph,rasterArt,type Raster} from './raster
  *    and every registry shape. A shape whose nearest neighbour reaches T names it in its sidecar's `distinguish`;
  *    T + 0.10 fails as a near-duplicate.
  *  T and any G6 rule that more than 10% of the library fails are calibrated (calibrate-raster-gates.ts). The integrator
- *  records what is adopted in RASTER_DIR/thresholds.json; until that file says `gate`, the gates report only. */
+ *  records what is adopted in RASTER_DIR/thresholds.json, each gate's status on its own (G6 also reports only for a
+ *  batch whose engine mask run disagreed or did not happen); a gate reports only until that file says `gate` for it.
+ *  Every raster is the 122-unit layout frame (FRAME) at px, as 3.11 has it; the product draws the 130-unit viewBox, so
+ *  G6's 32 px is about 34 px of the product's 32 px icon, and the engine mask step must use the same frame. */
 
 /** What G6, G8 and the motif check report; the same shape as ShapeIssue, whose gate union names them once WS-Ba's
  *  types are merged. */
@@ -39,17 +42,27 @@ export type G6Rules={components:number;coverage:[number,number];levels:number;ma
 export const G6_RULES:G6Rules={components:1,coverage:[0.15,0.55],levels:3,mark:12};
 export const COMPONENT=0.01,LEVEL_SHARE=0.03,DUPLICATE=0.1;
 export const RASTER_DIR='docs/evaluations/raster-gates-2026-11';
-export type Thresholds={status:'report'|'gate';g6:G6Rules;T:number|null;motifs:Record<string,number>;source:string};
-const unit=z.number().min(0).max(1);
-const adoptedSchema=z.object({status:z.enum(['report','gate']),g6:z.object({components:z.number().int().min(1),coverage:z.tuple([unit,unit]),
- levels:z.number().int().min(1).max(9),mark:z.number().positive()}).strict(),T:unit,motifs:z.record(unit)}).strict();
+export const RASTER_GATES=['G6','G8','M'] as const;
+export type RasterGate=(typeof RASTER_GATES)[number];
+type Batch=number|'R';
+/** status: each gate's own; g6ReportOnly: the batches whose engine mask run disagreed or did not happen (D6). */
+export type Thresholds={status:Record<RasterGate,'report'|'gate'>;g6ReportOnly:Batch[];g6:G6Rules;T:number|null;motifs:Record<string,number>;source:string};
+const unit=z.number().min(0).max(1),mode=z.enum(['report','gate']);
+const adoptedSchema=z.object({status:z.object({G6:mode,G8:mode,M:mode}).strict(),g6ReportOnly:z.array(z.union([z.number().int().min(1),z.literal('R')])),
+ g6:z.object({components:z.number().int().min(1),coverage:z.tuple([unit,unit]),levels:z.number().int().min(1).max(9),mark:z.number().positive()}).strict(),
+ T:unit,motifs:z.record(unit)}).strict();
+export const REPORT_ONLY={G6:'report',G8:'report',M:'report'} as const;
 /** The adopted thresholds, or until the integrator records them the plan's G6 rules, the calibrated T, report only. */
 export function thresholds(root='.'):Thresholds{
  const adopted=join(root,RASTER_DIR,'thresholds.json'),cal=join(root,RASTER_DIR,'calibration.json');
  if(existsSync(adopted))return {...adoptedSchema.parse(JSON.parse(readFileSync(adopted,'utf8'))) as Omit<Thresholds,'source'>,source:adopted};
  const T=existsSync(cal)?(JSON.parse(readFileSync(cal,'utf8')) as {g8:{T:number}}).g8.T:null;
- return {status:'report',g6:G6_RULES,T,motifs:{},source:T===null?'the plan (no calibration yet)':`${cal} (proposed T; not adopted)`};
+ return {status:{...REPORT_ONLY},g6ReportOnly:[],g6:G6_RULES,T,motifs:{},source:T===null?'the plan (no calibration yet)':`${cal} (proposed T; not adopted)`};
 }
+/** Whether `gate` blocks a shape of `batch` (unknown: every batch). */
+export const gating=(th:Pick<Thresholds,'status'|'g6ReportOnly'>,gate:RasterGate,batch?:Batch)=>
+ th.status[gate]==='gate'&&!(gate==='G6'&&batch!==undefined&&th.g6ReportOnly.includes(batch));
+export const statusLine=(th:Pick<Thresholds,'status'|'g6ReportOnly'>)=>RASTER_GATES.map(g=>`${g} ${th.status[g]}`).join(', ')+(th.g6ReportOnly.length?` (G6 reports for batch ${th.g6ReportOnly.join(', ')})`:'');
 
 // ---- G6.
 export type G6Stat={state:(typeof G6_STATES)[number];px:number;components:number;coverage:number;levels:number};
@@ -93,18 +106,24 @@ export function g6Issues(stats:G6Stat[],rules:G6Rules=G6_RULES):RasterIssue[]{
  return out;
 }
 /** The light clean art cut into what each part drew, in part order: each part's own elements (a morph or a motion
- *  drawn at rest), found by compiling every prefix of the parts, since a part's elements never depend on later parts. */
-export function partLayers(spec:ShapeSpec):string[]{
- const leaves=(s:ShapeSpec)=>[...compileShape(s).light.animated.matchAll(/<(path|circle|ellipse)\b([^>]*?)(\/>|>[\s\S]*?<\/\1>)/g)].map(m=>`<${m[1]}${m[2]}/>`);
- const all=leaves(spec),parts=spec.parts as SpecPart[],ids=parts.map(p=>p.id);
+ *  drawn at rest), found by compiling every prefix of the parts. That holds while parts paint in part order and no
+ *  part redraws an earlier one, so each prefix's elements must be the full drawing's first ones by tag, fill and
+ *  stroke (the fit moves only the geometry); a drawing that breaks it (a tube drawn behind an earlier part, a collar
+ *  that splits its host) throws, until compileReport gives each part's element range. `draw` is the light animated
+ *  art (a planted control swaps it). */
+export function partLayers(spec:ShapeSpec,draw=(s:ShapeSpec)=>compileShape(s).light.animated):string[]{
+ const leaves=(s:ShapeSpec)=>[...draw(s).matchAll(/<(path|circle|ellipse)\b([^>]*?)(\/>|>[\s\S]*?<\/\1>)/g)].map(m=>`<${m[1]}${m[2]}/>`);
+ const look=(e:string)=>`${/^<\w+/.exec(e)![0]} ${(e.match(/\b(fill|stroke|stroke-width)="[^"]*"/g)??[]).join(' ')}`;
+ const all=leaves(spec),parts=spec.parts as SpecPart[],ids=parts.map(p=>p.id),name=(i:number)=>parts[i].id??`#${i}`;
  const prefix=(k:number)=>{const s={...spec,parts:spec.parts.slice(0,k)};if(s.motion&&!ids.slice(0,k).includes(s.motion.part))delete s.motion;return s;};
  const layers:string[]=[];let from=0;
  for(let k=1;k<=parts.length;k++){
-  const n=k===parts.length?all.length:leaves(prefix(k)).length;
-  if(n<from)throw new Error(`partLayers: part ${k-1} draws ${n-from} elements`);
+  const mine=k===parts.length?all:leaves(prefix(k)),n=mine.length;
+  if(n<from)throw new Error(`partLayers: part ${name(k-1)} draws ${n-from} elements`);
+  const at=mine.findIndex((e,i)=>look(e)!==look(all[i]));
+  if(at>=0)throw new Error(`partLayers: part ${name(k-1)} is not painted in part order (element ${at} of the drawing is not the prefix's); its elements cannot be told apart`);
   layers.push(all.slice(from,n).join(''));from=n;
  }
- if(from!==all.length)throw new Error('partLayers: the parts do not account for every element');
  return layers;
 }
 /** The distinguishing part of G6 (d): the part the sidecar's `mark` names, else the glyph, else the first mark. */
@@ -122,7 +141,9 @@ export function drawnExtent(layer:string):number{
 export function g6(art:IconArt,spec:ShapeSpec,mark?:string,rules:G6Rules=G6_RULES):{issues:RasterIssue[];stats:G6Stat[];mark:{part?:string;extent?:number;missing?:string}}{
  const stats=g6Stats(art),issues=g6Issues(stats,rules),m=markPart(spec,mark);
  if('missing' in m){issues.push({gate:'G6',message:`(d) ${m.missing}`});return {issues,stats,mark:{missing:m.missing}};}
- const extent=drawnExtent(partLayers(spec)[m.index]);
+ let layers:string[];
+ try{layers=partLayers(spec);}catch(e){const missing=`not measured: ${(e as Error).message}`;issues.push({gate:'G6',part:m.name,message:`(d) ${missing}`});return {issues,stats,mark:{part:m.name,missing}};}
+ const extent=drawnExtent(layers[m.index]);
  if(extent<rules.mark)issues.push({gate:'G6',part:m.name,message:`(d) the distinguishing part is ${extent.toFixed(2)} units across its shorter side; at least ${rules.mark}`});
  return {issues,stats,mark:{part:m.name,extent}};
 }

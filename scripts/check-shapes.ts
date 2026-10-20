@@ -15,8 +15,8 @@ import {validateShape} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,REVIEWS_DIR,briefSchema,craftRows,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
-import {DUPLICATE,RASTER_DIR,g6,g6Issues,g6Stats,g8,libraryLabels,libraryRasters,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
+import {BRIEFS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,partLayers,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
 import {artFor} from '../lib/art/source.ts';
@@ -38,9 +38,9 @@ import type {IconId} from '../lib/architecture/icon-catalog.ts';
  *  - assertShapes refuses tampered copies of a civic diagram that draws a component with the gavel, and an unused
  *    shape is dropped (D18).
  *  - Raster gates (docs/strategy/p3-explain-anything-plan.md, D6 and 3.11): G6, G8 and the motif check run their
- *    planted controls, which must fail, in this run; the six P2 shapes are reported; a P3 id is gated once
- *    docs/evaluations/raster-gates-2026-11/thresholds.json says `gate` (the integrator's calibration record) and
- *    reported until then.
+ *    planted controls, which must fail, in this run; the six P2 shapes are reported; a P3 id is gated by each gate
+ *    that docs/evaluations/raster-gates-2026-11/thresholds.json (the integrator's calibration record) says `gate` for
+ *    its batch, and reported by the rest.
  *  - Review records (D33, 3.17): every P3 registry id has a complete record and an approval of its last round's spec;
  *    the records, briefs and craft-file rows on disk are well formed; planted records fail as they should.
  *  - Cost, printed and gated: cold, in fresh processes (each spec as the first compile of a fresh process, the
@@ -343,7 +343,7 @@ ok();
 }
 
 // ---- Raster gates G6 and G8, and the motif check (WS-Bb; D6, 3.11). Planted controls first; the six P2 shapes are
-//      reported; a P3 id is gated once the integrator's thresholds.json says `gate`, and reported until then.
+//      reported; a P3 id is gated by each gate the integrator's thresholds.json says `gate` for its batch.
 const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string[]).includes(n)).sort();
 {
  const th=thresholds(),T=th.T,motifs=loadMotifs(),lib=libraryRasters();
@@ -367,6 +367,12 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  {const dot=plant([cube,{p:'glyph',on:'body',face:'top',glyph:'dot',size:11.5}]),r=g6(compileShape(dot),dot,undefined,th.g6);
   assert.ok(Math.abs((r.mark.extent??0)-10)<=0.5,`the planted dot is drawn 10 units across (${r.mark.extent})`);alone(r.issues,'d','a 10-unit mark');}
  alone(run(plant([cube]),'lid'),'d','a sidecar mark that names no part');
+ {/* partLayers refuses a drawing whose parts do not paint in part order (a tube drawn behind an earlier part) */
+  const s=plant([cube,{p:'glyph',on:'body',face:'left',glyph:'plus',size:16}]),draw=(x:ShapeSpec)=>compileShape(x).light.animated;
+  assert.equal(partLayers(s).length,2,'a cube and its glyph are two layers');
+  const behind=(x:ShapeSpec)=>{const a=draw(x);if(x.parts.length<2)return a;const e=[...a.matchAll(/<path\b[^>]*\/>/g)].map(m=>m[0]);return a.replace(e[e.length-1],'').replace(e[0],e[e.length-1]+e[0]);};
+  assert.throws(()=>partLayers(s,behind),/not painted in part order/,'planted: a later part painted among an earlier one\'s elements fails partLayers');
+ }
  /* G8, against the library and the registry */
  const pool=new Map(lib);
  for(const [name,id] of Object.entries(KIT_SHAPE_NAMES))pool.set(`shape:${name}`,rasterArt(art.get(id)!.light.clean,64));
@@ -387,15 +393,26 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  }
  /* the motif check */
  {
-  const r=pool.get('shape:gavel')!,o={motifs,T,thresholds:th.motifs};
-  const stack=plant([0,1,2].map(k=>({p:'cyl',from:[0,0,-12+5*k],to:[0,0,-8+5*k],r:14})));
+  const o={motifs,T,thresholds:th.motifs},raster=(s:ShapeSpec)=>rasterArt(compileShape(s).light.clean,64);
+  const stack=plant([0,1,2].map(k=>({p:'cyl',from:[0,0,-12+5*k],to:[0,0,-8+5*k],r:14}))),r=raster(stack);
   const plates:SidecarText={object:'a stack of dinner plates',useWhen:'dishes waiting to be washed',distinguish:''};
   assert.deepEqual(motifFlags(stack,plates,r,lib,o).map(f=>f.motif),['coin'],'planted: a coin stack that is not money flags');
   assert.deepEqual(motifFlags(stack,{...plates,object:'a stack of coins',useWhen:'savings put by',motif:'coin'},r,lib,o),[],'a declared coin stack that means money passes');
   assert.deepEqual(motifFlags(stack,{...plates,motif:'coin'},r,lib,o).map(f=>f.motif),['coin'],'planted: a declared coin stack that does not mean money flags');
-  const figure=plant([{p:'figure',pose:'stand'}]);
-  assert.deepEqual(motifFlags(figure,{object:'a desk lamp',useWhen:'light to read by',distinguish:''},r,lib,o).map(f=>f.motif),['person'],'planted: a figure part in a shape that is not a person flags');
-  assert.deepEqual(motifFlags(figure,{object:'a nurse',useWhen:'the nurse who checks on a patient',distinguish:'',person:{}},r,lib,o),[],'a figure that is a person passes');
+  /* kit 1 draws no figure, so the planted cube's raster stands in for the figure's own */
+  const figure=plant([{p:'figure',pose:'stand'}]),box=raster(plant([cube]));
+  assert.deepEqual(motifFlags(figure,{object:'a desk lamp',useWhen:'light to read by',distinguish:''},box,lib,o).map(f=>f.motif),['person'],'planted: a figure part in a shape that is not a person flags');
+  assert.deepEqual(motifFlags(figure,{object:'a nurse',useWhen:'the nurse who checks on a patient',distinguish:'',person:{}},box,lib,o),[],'a figure that is a person passes');
+  /* the raster path: the bot motif's reference sandbox drawn as a shape, with nothing structural to detect */
+  const sandbox=lib.get('sandbox')!;
+  assert.deepEqual(motifFlags(plant([cube]),{object:'a sand tray',useWhen:'children at play',distinguish:''},sandbox,lib,o).map(f=>f.motif),['bot'],'planted: a shape drawn like a bot reference that is not an agent flags');
+  assert.deepEqual(motifFlags(plant([cube]),{object:'a helper bot',useWhen:'an agent that books the trip',distinguish:'',motif:'bot'},sandbox,lib,o),[],'a declared bot that means an agent passes');
+ }
+ /* each gate's own status, and G6 reporting for a batch whose engine mask run disagreed */
+ {
+  const mixed={status:{G6:'gate',G8:'gate',M:'report'} as const,g6ReportOnly:[1]};
+  assert.ok(!gating(mixed,'G6',1)&&gating(mixed,'G6',2)&&gating(mixed,'G6',undefined)&&gating(mixed,'G8',1)&&!gating(mixed,'M',2),'planted: G6 reports for batch 1 alone, G8 gates, M reports');
+  assert.ok(!gating({status:REPORT_ONLY,g6ReportOnly:[]},'G8',2),'report-only blocks nothing');
  }
  const check=(name:string,spec:ShapeSpec,meta:SidecarText)=>{
   const key=`shape:${name}`,six=g6(art.get(KIT_SHAPE_NAMES[name])!,spec,meta.mark,th.g6),eight=g8(key,meta,pool,T);
@@ -406,14 +423,17 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   const spec=KIT_SHAPES[KIT_SHAPE_NAMES[name]],r=check(name,spec,{object:spec.label,useWhen:'',distinguish:''});
   console.log(`  raster, reported: ${name.padEnd(13)} ${r.issues.length?say(r.issues as RasterIssue[]):'pass'}; nearest ${r.nearest.map(n=>`${n.id} ${n.sim.toFixed(2)}`).join(', ')}`);
  }
+ const approvals=readApprovals();
  for(const name of P3_NAMES){
   const file=join('assets/shapes',`${name}.meta.json`);
   assert.ok(existsSync(file),`${name} has a sidecar (${file})`);
-  const r=check(name,KIT_SHAPES[KIT_SHAPE_NAMES[name]],readJson(file) as SidecarText);
-  if(th.status==='gate')assert.deepEqual(r.issues,[],`${name} passes G6, G8 and the motif check`);
-  else if(r.issues.length)console.log(`  raster, report-only: ${name} ${say(r.issues as RasterIssue[])}`);
+  /* the batch that approved it decides G6 (D6) */
+  const r=check(name,KIT_SHAPES[KIT_SHAPE_NAMES[name]],readJson(file) as SidecarText),batch=decisionsOf(approvals,name).filter(d=>d.decision.verdict==='approve').pop()?.batch;
+  const hard=r.issues.filter(i=>gating(th,i.gate,batch)),soft=r.issues.filter(i=>!hard.includes(i));
+  assert.deepEqual(hard,[],`${name} passes the raster gates that gate it (${statusLine(th)})`);
+  if(soft.length)console.log(`  raster, report-only: ${name} ${say(soft as RasterIssue[])}`);
  }
- console.log(`  raster gates: ${th.status==='gate'?'gated':'report-only'} (thresholds: ${th.source}); T = ${T}; G6 ${JSON.stringify(th.g6)}; the planted controls failed as they should; ${P3_NAMES.length} P3 ids`);
+ console.log(`  raster gates: ${statusLine(th)} (thresholds: ${th.source}); T = ${T}; G6 ${JSON.stringify(th.g6)}; the planted controls failed as they should; ${P3_NAMES.length} P3 ids`);
  ok();
 }
 
@@ -431,6 +451,8 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  const approved=(spec:string,stuck=false):Approvals=>({batches:[...voted.batches,batch(2,{planted:{verdict:'approve',specSha256:spec,artSha256:sha('b'),floats:[],...(stuck?{stuck}:{})}})]});
  const problems=(raw:unknown,ctx:Partial<RecordContext>={})=>recordProblems('planted',raw,{approvals:voted,rows,...ctx}).join('\n');
  const first={cycle:1,opened:'first'} as const,redraw={cycle:2,opened:'redraw',batch:1} as const,four=[1,2,3,4].map(n=>rnd(1,n));
+ const named=(cycle:number,n:number,extra:Partial<NonNullable<ShapeReview['nameIt']>>={}):Partial<ShapeReview>=>({outcome:'staged',
+  nameIt:{at:'2026-10-21',cycle,n,artSha256:sha('b'),px24:['film'],px32:['film roll'],px64:['film roll'],hit64:true,collisions:[],...extra}});
  assert.match(problems(undefined,{registered:true}),/no review record/,'planted: a P3 id with no record fails');
  assert.equal(problems(rec([first],four)),'','four rounds in cycle 1 pass');
  assert.match(problems(rec([first],[...four,rnd(1,5)])),/cycle 1 has 5 rounds; at most 4/,'planted: a fifth round in cycle 1 fails');
@@ -439,13 +461,38 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  assert.match(problems(rec([first,redraw],[...four,rnd(2,1)]),{approvals:{batches:[]}}),/no redraw verdict in batch 1/,'planted: a cycle with no opening verdict fails');
  assert.match(problems(rec([first,{cycle:2,opened:'floor',batch:'R'}],[...four,rnd(2,1)])),/floor failure/,'planted: a floor cycle with no blind-naming result fails');
  assert.match(problems(rec([first,{cycle:2,opened:'stuck',batch:1}],[...four,rnd(2,1)])),/directed redraw of a stuck spec/,'planted: a stuck cycle opened by a plain redraw fails');
+ {/* each later cycle cites its own opening */
+  const two=rnd(2,2),again={cycle:3,opened:'redraw',batch:1} as const,thrice=[...four,rnd(2,1),two,rnd(3,1),rnd(3,2)];
+  assert.match(problems(rec([first,redraw,again],thrice)),/cites batch 1, whose verdict already opened cycle 2/,'planted: two cycles opened by one redraw verdict fail');
+  const later:Approvals={batches:[...voted.batches,batch(3,{planted:{verdict:'redraw',note:'still lost at 32 px'}})]};
+  assert.equal(problems(rec([first,redraw,{...again,batch:3}],thrice),{approvals:later}),'','a third cycle opened by a later batch\'s redraw verdict passes');
+  assert.match(problems(rec([first,{...redraw,batch:3},{...again,batch:1}],thrice),{approvals:later}),/cites batch 1, earlier than cycle 2's batch 3/,'planted: a cycle citing an earlier batch than the cycle before it fails');
+  const floor={cycle:2,opened:'floor',batch:'R'} as const,floors=new Set(['planted']);
+  assert.equal(problems(rec([first,floor],[...four,rnd(2,1)]),{floors}),'','a floor cycle with its blind-naming result passes');
+  assert.match(problems(rec([first,floor,{cycle:3,opened:'floor'}],thrice),{floors}),/second floor-failure cycle/,'planted: a second floor-failure cycle fails');
+ }
+ {/* the name-it hit is of the last round */
+  const ok={registered:true,approvals:approved(sha('a'))};
+  assert.match(problems(rec([first],four,{outcome:'staged'}),ok),/staged with no 64 px name-it hit/,'planted: a staged record with no name-it fails');
+  assert.match(problems(rec([first],four,named(1,3)),ok),/name-it hit of round 1\.3, not of its last round 1\.4/,'planted: a staged record whose name-it predates its last round fails');
+  assert.match(problems(rec([first,redraw],[...four,rnd(2,1)],named(1,4))),/name-it hit of round 1\.4, not of its last round 2\.1/,'planted: a redraw cycle staged on cycle 1\'s name-it hit fails');
+  assert.match(problems(rec([first],four,named(1,4,{hit64:false})),ok),/staged with no 64 px name-it hit/,'planted: a staged record whose name-it missed fails');
+  assert.match(problems(rec([first],four,named(1,4,{artSha256:sha('f')})),ok),/saw art f{12}, not round 1\.4's/,'planted: a name-it of other art than its round\'s fails');
+  assert.match(problems(rec([first],four,named(1,5)),ok),/round 1\.5, which the record does not hold/,'planted: a name-it of a round the record does not hold fails');
+ }
  assert.match(problems(rec([first],[rnd(1,1),rnd(1,3)])),/should be 1\.2/,'planted: a skipped round fails');
  assert.match(problems(rec([first],[{...rnd(1,1),findings:[{row:'C99',where:'lid',note:'a row that does not exist'}]}])),/cites C99/,'planted: a finding that cites no craft row fails');
- assert.match(problems(rec([first],four,{outcome:'staged'}),{registered:true,approvals:approved(sha('e'))}),/not the approved one/,'planted: a last round whose spec is not the approved one fails');
- assert.equal(problems(rec([first],four,{outcome:'staged'}),{registered:true,approvals:approved(sha('a'))}),'','a staged record approved on its last round passes');
+ assert.match(problems(rec([first],four,named(1,4)),{registered:true,approvals:approved(sha('e'))}),/last round's spec .* is not the approved one/,'planted: a last round whose spec is not the approved one fails');
+ {const art={...voted,batches:[...voted.batches,batch(2,{planted:{verdict:'approve',specSha256:sha('a'),artSha256:sha('e'),floats:[]}})]};
+  assert.match(problems(rec([first],four,named(1,4)),{registered:true,approvals:art}),/last round's art .* is not the approved one/,'planted: a last round whose art is not the approved one fails');}
+ assert.equal(problems(rec([first],four,named(1,4)),{registered:true,approvals:approved(sha('a'))}),'','a staged record approved on its last round, with its name-it hit, passes');
  assert.match(problems(rec([first],four,{outcome:'stuck'}),{registered:true,approvals:approved(sha('a'))}),/approved as stuck/,'planted: a stuck outcome without a stuck verdict fails');
  assert.equal(problems(rec([first],four,{outcome:'stuck'}),{registered:true,approvals:approved(sha('a'),true)}),'','a stuck spec approved as stuck passes');
  assert.match(problems(rec([first],[rnd(1,1)],{outcome:'stuck'})),/stuck after 1 of cycle 1's 4 rounds/,'planted: stuck before the cap fails');
+ /* name-it scoring folds case, articles and plurals alike on both sides */
+ for(const [a,b] of [['bus','buses'],['glass','glasses'],['box','boxes'],['watch','watches'],['brush','brushes'],['horse','horses'],['nurse','nurses'],
+  ['virus','viruses'],['battery','batteries'],['pie','pies'],['The Pill','pills'],['a fire truck','Fire trucks']])assert.equal(fold(a),fold(b),`${a} and ${b} fold alike`);
+ assert.notEqual(fold('glass'),fold('gas'),'planted: glass and gas fold apart');
  const records=recordFiles();
  for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows}),[],`${REVIEWS_DIR}/${f} is well formed`);
  const briefs=existsSync(BRIEFS_DIR)?readdirSync(BRIEFS_DIR).filter(f=>f.endsWith('.json')):[];

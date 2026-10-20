@@ -93,7 +93,8 @@ for(const {name,id,spec,where,note,lib} of entries){
  const prev=previousRound(name);
  if(prev)for(const st of ['light','dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${[128,...SIZES].map(px=>svg(prev.art[st].clean,px,spec.label)).join('')}<figcaption>${b.title}: the round before, ${prev.tag}</figcaption></figure>`;}
  body+=`</div>`;
- const js=junctions(spec,compileReport(spec));
+ let js:ReturnType<typeof junctions>=[];
+ try{js=junctions(spec,compileReport(spec));}catch(e){body+=`<p class="note">No junction crops: ${esc((e as Error).message)}</p>`;}
  if(js.length){
   body+=`<div class="junctions">`;
   for(const j of js){

@@ -12,8 +12,9 @@ import type {IconArt,ShapeSpec} from '../../lib/shapes/types.ts';
  *    later cycle (opened by a redraw verdict, a directed redraw of a stuck spec, or a blind-naming floor failure) up to
  *    2. A redraw keeps its name and its record (templates use @<name>, D19).
  *  - assets/shapes/approvals.json: the owner's verdicts, append-only (3.10).
- *  recordProblems is the check: a P3 id with no record, a current cycle over its cap, a cycle with nothing to open it,
- *  a last round whose spec is not the approved one, or a stuck spec approved without being marked stuck. */
+ *  recordProblems is the check: a P3 id with no record, a current cycle over its cap, a cycle with nothing of its own to
+ *  open it, a staged outcome without a 64 px name-it hit on its last round, a last round whose spec or art is not the
+ *  approved one, or a stuck spec approved without being marked stuck. */
 export const BRIEFS_DIR='assets/shapes/briefs',REVIEWS_DIR='assets/shapes/reviews',DRAFTS_DIR='assets/shapes/drafts';
 export const APPROVALS_FILE='assets/shapes/approvals.json',AUTHORING_FILE='assets/shapes/AUTHORING.md';
 export const DRAFTS_OUT='outputs/p3-drafts',NAMEIT_OUT='outputs/p3-nameit',ITEMS_FILE='docs/evaluations/blind-naming-2026-11/items.json';
@@ -60,7 +61,9 @@ const cycle=z.object({cycle:z.number().int().min(1),opened:z.enum(['first','redr
 export type ReviewCycle=z.infer<typeof cycle>;
 const guesses=z.array(text(40)).max(3);
 export const reviewSchema=z.object({name,briefSha256:sha,exemplars:z.array(name).max(2),cycles:z.array(cycle).min(1),rounds:z.array(round),
- nameIt:z.object({at:day,px24:guesses,px32:guesses,px64:guesses,hit64:z.boolean(),collisions:z.array(z.string())}).strict().optional(),
+ /** the latest pre-screen, and the round (cycle, n and art) whose render it saw */
+ nameIt:z.object({at:day,cycle:z.number().int().min(1),n:z.number().int().min(1),artSha256:sha,px24:guesses,px32:guesses,px64:guesses,
+  hit64:z.boolean(),collisions:z.array(z.string())}).strict().optional(),
  /** absent while the cycle's rounds run; staged when it may go in a batch, stuck when its cycle reached the cap */
  outcome:z.enum(['staged','stuck']).optional()}).strict();
 export type ShapeReview=z.infer<typeof reviewSchema>;
@@ -119,20 +122,45 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
  const cur=r.cycles[r.cycles.length-1],used=per(cur.cycle),cap=capOf(cur.cycle);
  if(used>cap)say(`cycle ${cur.cycle} has ${used} rounds; at most ${cap}`);
  if(r.outcome==='stuck'&&used<cap)say(`stuck after ${used} of cycle ${cur.cycle}'s ${cap} rounds`);
+ /* each later cycle has an opening of its own: one floor failure at most, and each cited batch later than the one before
+    (a batch holds one verdict per name, so no verdict opens two cycles) */
+ const rank=(b:number|'R')=>b==='R'?Infinity:b,cited=new Map<number|'R',number>();
+ let floors=0,before:{batch:number|'R';cycle:number}|undefined;
  for(const c of r.cycles.slice(1)){
-  if(c.opened==='floor'){if(!ctx.floors?.has(n))say(`cycle ${c.cycle} was opened by a floor failure that no blind-naming result records`);continue;}
+  if(c.batch!==undefined){
+   if(cited.has(c.batch))say(`cycle ${c.cycle} (${c.opened}) cites batch ${c.batch}, whose verdict already opened cycle ${cited.get(c.batch)}`);
+   else if(before&&rank(c.batch)<rank(before.batch))say(`cycle ${c.cycle} (${c.opened}) cites batch ${c.batch}, earlier than cycle ${before.cycle}'s batch ${before.batch}`);
+   cited.set(c.batch,c.cycle);before={batch:c.batch,cycle:c.cycle};
+  }
+  if(c.opened==='floor'){
+   if(++floors>1)say(`cycle ${c.cycle} is a second floor-failure cycle; a floor failure is redrawn once (D7)`);
+   if(!ctx.floors?.has(n))say(`cycle ${c.cycle} was opened by a floor failure that no blind-naming result records`);
+   continue;
+  }
   if(c.batch===undefined){say(`cycle ${c.cycle} (${c.opened}) names no batch whose verdict opened it`);continue;}
   const opened=decisionsOf(ctx.approvals,n).some(d=>d.batch===c.batch&&d.decision.verdict==='redraw'&&(c.opened!=='stuck'||d.decision.stuck===true));
   if(!opened)say(`cycle ${c.cycle} (${c.opened}) has no ${c.opened==='stuck'?'directed redraw of a stuck spec':'redraw verdict'} in batch ${c.batch} of ${APPROVALS_FILE}`);
  }
  if(ctx.rows)for(const x of r.rounds)for(const f of x.findings)if(f.row!=='new'&&!ctx.rows.has(f.row))say(`round ${x.cycle}.${x.n} cites ${f.row}, which AUTHORING.md does not hold`);
+ /* the pre-screen is of one round's drawing: staged needs its hit on the last round */
+ const last=r.rounds[r.rounds.length-1],ni=r.nameIt;
+ if(ni){
+  const on=r.rounds.find(x=>x.cycle===ni.cycle&&x.n===ni.n);
+  if(!on)say(`the name-it pre-screen ran on round ${ni.cycle}.${ni.n}, which the record does not hold`);
+  else if(on.artSha256!==ni.artSha256)say(`the name-it pre-screen saw art ${ni.artSha256.slice(0,12)}, not round ${ni.cycle}.${ni.n}'s (${on.artSha256.slice(0,12)})`);
+ }
+ if(r.outcome==='staged'){
+  if(!ni?.hit64)say('staged with no 64 px name-it hit (D33 item 7)');
+  else if(last&&(ni.cycle!==last.cycle||ni.n!==last.n))say(`staged on the name-it hit of round ${ni.cycle}.${ni.n}, not of its last round ${last.cycle}.${last.n}`);
+ }
  if(ctx.registered){
-  const last=r.rounds[r.rounds.length-1],ok=approvalOf(ctx.approvals,n);
+  const ok=approvalOf(ctx.approvals,n);
   if(!r.outcome)say('registered with no outcome (staged or stuck)');
   if(!last)say('registered with no round');
   else if(!ok)say(`registered with no approve verdict in ${APPROVALS_FILE}`);
   else{
    if(ok.specSha256!==last.specSha256)say(`the last round's spec (${last.specSha256.slice(0,12)}) is not the approved one (${ok.specSha256!.slice(0,12)})`);
+   if(ok.artSha256!==last.artSha256)say(`the last round's art (${last.artSha256.slice(0,12)}) is not the approved one (${ok.artSha256!.slice(0,12)})`);
    if(r.outcome==='stuck'&&ok.stuck!==true)say('stuck, but its approval does not say it was approved as stuck');
   }
  }
@@ -140,10 +168,13 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
 }
 
 // ---- The name-it pre-screen (D33 item 7), scored against the draft synonym lists (D7).
-/** Case folded, articles and punctuation dropped, plurals stripped. */
+/** Case folded, articles and punctuation dropped, plurals stripped: -ies to -y, else a final s (not after s or u:
+ *  glass, bus, virus); then a final e after s, x, z, ch or sh is dropped, so that horse and horses, bus and buses, and
+ *  glass and glasses each fold alike. */
 export function fold(s:string):string{
+ const one=(w:string)=>w.length>4&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>3&&/[^su]s$/.test(w)?w.slice(0,-1):w;
  return s.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w&&!['a','an','the'].includes(w))
-  .map(w=>w.length>3&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>3&&/[^s]s$/.test(w)?w.slice(0,-1):w).join(' ');
+  .map(w=>{const x=one(w);return x.length>2&&/(s|x|z|ch|sh)e$/.test(x)?x.slice(0,-1):x;}).join(' ');
 }
 export const hits=(guesses:readonly string[],synonyms:readonly string[])=>{const s=new Set(synonyms.map(fold));return guesses.some(g=>s.has(fold(g)));};
 /** The draft synonym list of `name`, if the blind-naming items file holds one. */

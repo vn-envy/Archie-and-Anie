@@ -17,9 +17,9 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
  *    percentile (the worst value of each icon over the sizes and states the rule reads);
  *  - G8: every library icon's nearest library neighbour, and T, the 95th percentile of those similarities rounded up
  *    to 0.01;
- *  - the motif check over the library at T (or a motif's own threshold): every icon that reaches a reference icon,
- *    marked legitimate when its label and catalogue group match the motif's `allowed`, the way a sidecar's object
- *    and useWhen are read; the structural detectors need a spec, so they run on the P2 six only;
+ *  - the motif check over the library at T: every icon that reaches a reference icon, marked legitimate when its
+ *    label and catalogue group match the motif's `allowed`, the way a sidecar's object and useWhen are read; the
+ *    structural detectors need a spec, so they run on the P2 six only;
  *  - the six P2 shapes, reported: G6 with its stats, their 3 nearest neighbours and their motif flags.
  *  Nothing here is adopted: the integrator records the thresholds in RASTER_DIR/thresholds.json and README.md, and
  *  the owner approves only the motif list (Q5). The output has no clock in it, so a rerun on the same tree is
@@ -52,7 +52,7 @@ export function calibrate(){
  // ---- The motif check over the library.
  const motifs=loadMotifs(),group=new Map(index.icons.map(i=>[i.id,i.group]));
  const motifRows=Object.fromEntries(motifs.map(m=>{
-  const t=m.threshold??T,hits:{id:string;label:string;ref:string;sim:number;legit:boolean}[]=[];
+  const t=T,hits:{id:string;label:string;ref:string;sim:number;legit:boolean}[]=[];
   if(m.references.length)for(const id of ids){
    if((m.references as string[]).includes(id))continue;
    let top={ref:'',sim:-1};for(const ref of m.references){const s=similarity(lib.get(id)!,lib.get(ref)!).sim;if(s>top.sim)top={ref,sim:s};}

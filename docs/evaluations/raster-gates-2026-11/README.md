@@ -4,7 +4,12 @@ The G6 and G8 raster gates and the motif check (docs/strategy/p3-explain-anythin
 calibrated here, over the 385 library icons and the six P2 shapes, before they gate batch 1.
 
 **Status: report-only.** check-shapes runs every gate and its planted controls, reports the P2 six, and reports P3 ids
-without failing them, until `thresholds.json` exists here with `"status": "gate"`.
+without failing them, until `thresholds.json` exists here and says `"gate"` for a gate.
+
+Every raster is the 122-unit layout frame (the isogen layout's `FRAME`) drawn at the size named, as 3.11 has it. The
+product draws icons in the 130-unit viewBox (-65 to 65), so G6's 32 px is about 34 px of the product's 32 px icon. The
+engine mask step of `check-shapes-browser` (WS-Bb step 4) must render the same 122-unit frame, or its masks will not
+compare with these.
 
 ## Files
 
@@ -22,11 +27,16 @@ without failing them, until `thresholds.json` exists here with `"status": "gate"
   and the proposed `T` from `calibration.json`, and report only.
 
   ```json
-  {"status": "gate", "g6": {"components": 1, "coverage": [0.15, 0.55], "levels": 3, "mark": 12}, "T": 0.64, "motifs": {}}
+  {"status": {"G6": "report", "G8": "gate", "M": "gate"}, "g6ReportOnly": [],
+   "g6": {"components": 1, "coverage": [0.15, 0.55], "levels": 3, "mark": 12}, "T": 0.64, "motifs": {}}
   ```
 
-  `motifs` sets a threshold for a raster-detected motif (`truck`, `bot`, and the reference icons of `person` and
-  `hex`); a motif left out uses `T`. The owner approves only the motif list (`assets/shapes/motifs.json`, Q5, approved
+  `status` sets each gate on its own: `report` or `gate`. G6 gates only once the engine mask run of days 10-12 agrees
+  (D6); `g6ReportOnly` lists the batches (`1` to `7`, or `"R"`) whose run disagreed or did not happen, and G6 only
+  reports for their ids while it gates the rest. A P3 id's batch is the batch that approved it in
+  `assets/shapes/approvals.json`; a draft in `drafts/P/` counts as batch 2. `motifs` sets a threshold for a
+  raster-detected motif (`truck`, `bot`, and the reference icons of `person` and `hex`); a motif left out uses `T`.
+  `assets/shapes/motifs.json` carries no thresholds, so this file decides them all. The owner approves only the motif list (`assets/shapes/motifs.json`, Q5, approved
   on 20 Oct 2026); the thresholds are the integrator's engineering call, recorded below with their reasons.
 - `compile-cost.json` (WS-Bb step 8, later): each id's compile medians from `check:shapes:cost`.
 

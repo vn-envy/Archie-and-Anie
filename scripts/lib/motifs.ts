@@ -7,15 +7,15 @@ import {similarity,type SidecarText} from './gates-raster.ts';
 import type {Raster} from './raster.ts';
 /** The motif check (docs/strategy/p3-explain-anything-plan.md, D6 and 3.11), over assets/shapes/motifs.json. A shape
  *  matches a motif by its structural detector, or by G8 similarity at or above the motif's threshold against one of
- *  its reference icons (64 px, light). A match is a flag unless the sidecar declares the motif and its object and
+ *  its reference icons (64 px, light). The thresholds are the integrator's (thresholds.json), never the motif list's. A match is a flag unless the sidecar declares the motif and its object and
  *  useWhen match the motif's `allowed`. A figure's sidecar declares `person` by its `person` field, and a figure
  *  holding a coin declares `coin` too. Build and test time only. */
-export type Motif={id:string;meaning:string;allowed:string;references:IconId[];detect:'figure'|'coin-stack'|'hex-prism'|'raster';threshold?:number};
+export type Motif={id:string;meaning:string;allowed:string;references:IconId[];detect:'figure'|'coin-stack'|'hex-prism'|'raster'};
 export const MOTIFS_FILE='assets/shapes/motifs.json';
 const source=z.string().min(1).refine(v=>{try{new RegExp(v,'i');return true;}catch{return false;}},'a regexp source');
 const motifSchema=z.object({id:z.string().regex(/^[a-z][a-z0-9_]*$/),meaning:z.string().min(1),allowed:source,
  references:z.array(z.string().refine(v=>(iconIds as readonly string[]).includes(v),'a library icon id')),
- detect:z.enum(['figure','coin-stack','hex-prism','raster']),threshold:z.number().min(0).max(1).optional()}).strict();
+ detect:z.enum(['figure','coin-stack','hex-prism','raster'])}).strict();
 export function loadMotifs(file=MOTIFS_FILE):Motif[]{
  const raw=JSON.parse(readFileSync(file,'utf8')) as {motifs:unknown};
  const list=z.array(motifSchema).min(1).parse(raw.motifs) as Motif[];
@@ -55,14 +55,14 @@ export function declared(meta:Pick<SidecarText,'motif'|'person'>):Set<string>{
 }
 export type MotifFlag={motif:string;reason:string};
 /** The flags of one shape. `spec` is null for a drawing with no spec (a library icon in the calibration), which only
- *  the raster detection reads; `refs` holds the reference icons' rasters; a motif with no threshold of its own uses
- *  `thresholds[id]`, then `T`, and skips raster detection when neither is known. */
+ *  the raster detection reads; `refs` holds the reference icons' rasters; a motif's threshold is `thresholds[id]`,
+ *  else `T`, and raster detection is skipped when neither is known. */
 export function motifFlags(spec:Pick<ShapeSpec,'parts'|'accents'>|null,meta:SidecarText,r:Raster,refs:ReadonlyMap<string,Raster>,
  o:{motifs:Motif[];T:number|null;thresholds?:Record<string,number>;self?:string}):MotifFlag[]{
  const out:MotifFlag[]=[],mine=declared(meta),text=`${meta.object} ${meta.useWhen}`;
  for(const m of o.motifs){
   let why=spec?detect(spec,m):null;
-  const t=m.threshold??o.thresholds?.[m.id]??o.T;
+  const t=o.thresholds?.[m.id]??o.T;
   if(!why&&t!==null&&t!==undefined)for(const ref of m.references){
    if(ref===o.self)continue;
    const q=refs.get(ref);if(!q)throw new Error(`motifFlags: no raster for the reference icon ${ref}`);
