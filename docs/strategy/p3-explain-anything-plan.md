@@ -2431,6 +2431,14 @@ day 8 (8.5). The combined line is checked against R12's "owner checklist ≤5 h 
 
 ## 10. Decisions the owner must make (each with a recommended answer), by when they are needed
 
+**Answered, 20 Oct 2026.** The owner approved the recommended answer to every decision in this section: Q1, Q28, Q2,
+Q3, Q7, Q13, Q18, Q27, Q10, Q5, Q6, Q20, Q21, Q16, Q19, Q8 and Q17 (the owner brief, `p3-owner-brief.md`, decisions 1
+to 15). The owner also approved pushing `claude/p3-explain-anything` and one `wip/p3-<ID>` branch per builder; no pull
+request, and nothing to `develop` or `main`. The branch is cut at 8255cb3 (a3cff9d plus the plan documents), so every
+"a3cff9d" pin in this plan reads as its code. Reviews the owner still gives on their dates (the fresh set and the
+founder77 amendment, `expected.json`, the Person v2 preview, the calibration report, the batches, the synonym lists and
+the fact review) are inputs, not decisions, and stay as section 9 schedules them.
+
 The defaults in section 2 apply until the owner answers. Each question is dated by its first use. Engineering calls the
 integrator owns are listed at the end, so the owner can see them without answering them. Q4, Q22 and the mechanics of
 Q5 and Q6 moved there in review; Q23 and Q24 are withdrawn (below).
