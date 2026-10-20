@@ -9,14 +9,39 @@ export type Kind = (typeof KINDS)[number];
 /** `shape` draws the node with one of the diagram's kit shapes (it must be a key of Architecture.shapes); `rep` is
  *  editor metadata about the icon choice (rep.ts). Both are version-2 project fields. */
 export type Node = {id:string;label:string;kind:Kind;icon?:IconId;description:string;evidence:string;shape?:CsId;rep?:IconRep};
-export type Edge = {id:string;source:string;target:string;label:string;kind:(typeof EDGE_KINDS)[number];evidence:string;inferred:boolean};
-export type Flow = {id:string;label:string;description:string;edgeIds:string[]};
+/** `carries` draws the packet as that object; `say` (≤240 characters) narrates the step that arrives over the edge, in
+ *  every flow that uses it. Both are version-2 project fields. */
+export type Edge = {id:string;source:string;target:string;label:string;kind:(typeof EDGE_KINDS)[number];evidence:string;inferred:boolean;carries?:Carry;say?:string};
+/** `say` narrates the story's first step; a version-2 project field. */
+export type Flow = {id:string;label:string;description:string;edgeIds:string[];say?:string};
 /** A region that houses components rather than being one. `parent` is '' at the top level;
  *  nesting is capped at two levels, so a boundary with a parent may not itself be a parent. */
 export type Boundary = {id:string;label:string;parent:string;nodeIds:string[];evidence:string};
+export const VIEW_KINDS=['process','cycle','journey','timeline'] as const;
+export type ViewKind=(typeof VIEW_KINDS)[number];
+export const CARRIES=['water','coin','person','document','spark'] as const;
+export type Carry=(typeof CARRIES)[number];
+/** How a diagram is laid out. Absent: today's layout, byte for byte. A version-2 field (D16). */
+export type View={
+ kind:ViewKind;
+ /** The engine version (D29). Absent means 1. A changed engine is a new number; old numbers keep their code. */
+ engine?:1;
+ /** Edges that return to an earlier step: kept out of ranking and drawn on a return channel. */
+ feedback?:string[];
+ /** cycle: ring members in clockwise order; loop[0] sits at 12 o'clock. compileIr always writes it (declared or inferred). */
+ loop?:string[];
+ /** Slot captions by node id, ≤16 characters, from at= or slot=. Engine defaults (STAGE n) are never stored. */
+ slots?:Record<string,string>;
+ /** timeline: order key by node id, 0-999; ties keep concept order. */
+ order?:Record<string,number>;
+ /** timeline: events per row before the rail turns back, 2-8; absent means one row. */
+ wrap?:number;
+};
 /** `shapes` holds the registry specs the nodes draw with (lib/shapes/registry.ts); `subject:'general'` marks a
- *  non-software diagram for honest rendering. Both are version-2 project fields; no existing diagram carries them. */
-export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[];shapes?:Record<CsId,ShapeSpec>;subject?:'general'};
+ *  non-software diagram for honest rendering; `view` lays it out as a process, cycle, journey or timeline. All three
+ *  are version-2 project fields; no existing diagram carries them. architectureSchema and validateArchitecture leave
+ *  them out, since document generations never write them. */
+export type Architecture = {title:string;summary:string;nodes:Node[];edges:Edge[];boundaries:Boundary[];flows:Flow[];notes:string[];shapes?:Record<CsId,ShapeSpec>;subject?:'general';view?:View};
 /** `rescueUsd` is the part of costUsd a rescue billed (generate-compact.ts), when one ran. */
 export type Usage = {model:string;inputTokens:number;cachedTokens:number;outputTokens:number;costUsd:number;latencyMs:number;attempts:number;softenedEdges:number;rescueUsd?:number};
 /** A provider that could not answer: an outage, an overload, a refusal, an answer cut off. A second
