@@ -458,6 +458,9 @@ now, re-score once" and "Keep it failing".
 scraps & garden waste" and scrap for "Bacteria", "Worms & detritivores" and "Humus", are carried to P3; the lesson-only
 icon rule (profile 2 `softwareFree`, and `lessonSubject`) leaves the held-out score at 1/0/7/22 (prohibited,
 wrong-exact, exact, acceptable).
+After the lesson fix, the live run of 20 Oct (652cdb8) drew the same compost misses and three more word matches, also
+carried to P3 by the founder's decision that day: invoice for "Bill", "Act of parliament" and "Refusal to sign"
+(bill-to-law, tagged business), quench for "Cooling" (fever) and library for "Library catalogue" (script-library).
 
 **The general rule: "water" on its own never picks a water feature.** It moves to P3 and is measured there on a
 fresh held-out set. As proposed, each water icon under profile 2 would need a word of its own catalogue sense

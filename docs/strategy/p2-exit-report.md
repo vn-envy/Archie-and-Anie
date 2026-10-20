@@ -14,14 +14,15 @@ spend the founder approved. Production and staging were not touched.
 
 ## Verdict
 
-**P2 has not exited yet, but every exit that this environment can prove is now proven on the integration branch.**
-- **Met:** exits 1 (under the founder's decision (A)), 2, 3, 4, 5, 6 and 8. Exits 4 and 5 are met in Node and
-  Chromium; WebKit and Firefox are a phase-exit gate. Exit 8 is met on the local runtime; its gate (b) waits for the
-  staging deploy.
-- **Exit 7: pending the next live run.** Three live runs of the lesson eval (haiku arm, 19 Oct) cost a mean of at most
-  $0.00093 per lesson against $0.003, but drew only 21-23 of 41 lessons and drew icons the gate refuses. The fix for
-  the format slips and the owner's lesson icon rule are in (exit 7 below). The compost misses are recorded for P3, so
-  the next run will still report them unless the owner accepts them as the known miss.
+**P2 has not exited yet: all 8 exit criteria are met, and it waits on its phase-exit gates (WebKit and Firefox, the P1
+sync point and the staging deploy).**
+- **Met:** all 8 exits: 1 and 7 under the founder's decisions ((A), and 20 Oct), 2, 3, 4, 5, 6 and 8. Exits 4 and 5
+  are met in Node and Chromium; WebKit and Firefox are a phase-exit gate. Exit 8 is met on the local runtime; its gate
+  (b) waits for the staging deploy.
+- **Exit 7, measured live:** after the lesson fix, the live run of 20 Oct (652cdb8) drew 41 of 41 lessons, 100%
+  grounded, with 0 software-family icons where none are allowed and the vaccine lesson general, at a mean of $0.00072
+  per lesson against $0.003. Its 9 prohibited picks in 4 lessons are the icon picker's word matches, carried to P3 by
+  the founder's decision of 20 Oct (exit 7 below).
 - **Phase-exit gates:** the cumulative `check:switches` and the final `check:engine` are met. The browser gates are
   met on Chromium; WebKit and Firefox wait on the owner. The staging smoke waits for the staging deploy.
 
@@ -71,7 +72,7 @@ spend the founder approved. Production and staging were not touched.
 | 4 | A `cs_` shape round-trips byte-stably on every surface | **Met** in Node and Chromium. WebKit and Firefox are a phase-exit gate (below) | 8ecaa31 |
 | 5 | The 20 saved projects render byte-identically with the flag off and on | **Met** in Node and Chromium. WebKit and Firefox are a phase-exit gate (below) | 8ecaa31 |
 | 6 | The water-cycle IR renders with 0 software-family icons or captions | **Met**, in Node and in Chromium | 8ecaa31 (check-ir's part also at 3afb5f9) |
-| 7 | The vaccine topic gives a grounded diagram, every concept citing a script line, at a mean cost of at most $0.003 | **Pending the next live run.** The live runs of 19 Oct cost a mean of at most $0.00093 per lesson but drew 21-23 of 41 lessons (format slips) and missed icons; the fix is in, and the compost misses are recorded for P3 | 8ecaa31; live runs 74d4166 (eval/lesson-live), e8ad62d (eval/lesson-diag), c31621d (eval/lesson-capture) |
+| 7 | The vaccine topic gives a grounded diagram, every concept citing a script line, at a mean cost of at most $0.003 | **Met** under the founder's decision of 20 Oct, measured live: 41/41 drawn, 100% grounded, vaccine general, $0.00072 per lesson; 9 prohibited word-match picks in 4 lessons carried to P3 | f4d4a7e; live run 652cdb8 (eval/lesson-final); before the fix 74d4166, e8ad62d, c31621d; all merged at 7449a1c |
 | 8 | Built-Worker startup stays under 400 ms, with no growth from art | **Met** on the local runtime. Gate (b), the startup time Cloudflare reports on a staging deploy, waits for that deploy | 8ecaa31 |
 
 ### Exit 1: the founder set and the traps
@@ -330,10 +331,21 @@ spend the founder approved. Production and staging were not touched.
     haiku PASS, luna PASS; the R21 rows pass on the built Worker (R21-budget latte: 70,920 of 80,000 micros).
 - **The owner's decision, 20 Oct 2026:** the narrow lesson-only icon rule is in P2. The compost wording misses
   (landfill for food scraps; scrap for bacteria, worms and humus) are recorded for P3 beside f03 (founder-set README).
-- **Status: pending the next live run.** On the mock both halves pass; live, neither has yet. Exit 7 is not met until
-  a live run passes the gate, or the owner signs off. Offline on the captured answers the gate would still fail on
-  compost's 4 prohibited icons (the recorded P3 miss), so the owner decides whether that run counts compost as the
-  known miss.
+- **The live run after the fix, 20 Oct 2026** (652cdb8 on `eval/lesson-final`, at f4d4a7e plus the docs; results in
+  `docs/evaluations/lesson-2026-10-20/`):
+  - Drawn: 41 of 41. Claude's first answer was rejected on 4 lessons (vaccine-exit7, volcano, outline-food-chain,
+    outline-newsroom); the repair drew all 4.
+  - 100% grounded; 0 software-family icons where none are allowed; vaccine-exit7 drawn with 11 nodes, subject
+    general, 0 prohibited.
+  - Cost: a mean of $0.00072 per lesson ($0.0294 for 41); cache-read share 77%; p50/p95 6112/11066 ms.
+  - The gate printed FAIL on 9 prohibited picks in 4 lessons, all word matches of the frozen icon picker:
+    compost (scrap for "Bacteria", "Worms and detritivores", "Humus"; landfill for "Food and garden waste"),
+    bill-to-law (invoice for "Bill", "Act of parliament", "Refusal to sign", each tagged business this run; the same
+    lesson drew none in 74d4166), fever (quench for "Cooling") and script-library (library for "Library catalogue",
+    tagged software).
+- **The founder's decision on exit 7, 20 Oct 2026:** exit 7 is **met**, as exit 1 is with f03. The 9 word-match picks
+  above are carried to P3, to be fixed and measured on a fresh held-out set.
+- **Status: met** under that decision. On the mock both halves pass; live, everything but the 9 recorded picks.
 - **Note from the follow-up review:** every vaccine component is drawn as `concept_card`, with status generic and an
   empty shortlist. The assertions hold, but they would also hold for a resolver that gave up on every concept. This is
   a P3 quality measure, not a P2 gate.
@@ -482,32 +494,24 @@ imports WS-A's types and calls `resolveIcon` directly, with the same function an
 ## Still open
 
 **Blocking the P2 exit**, in the order in which they unblock each other:
-1. **The next live lesson eval, with the founder's Claude key** (exit 7). The three runs of 19 Oct failed the gate on
-   lessons drawn; the fix is in (exit 7).
-   - It needs `STAGING_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) and a spend approval that covers Anthropic and
-     OpenAI: Haiku about $0.10-0.30, Luna about $0.05, with a hard cap of $1. Alternatively, the run can be narrowed to
-     `--arms haiku`.
-   - It runs `eval-lesson.ts --live`. The gate: every lesson drawn; 100% grounding; 0 prohibited; 0 software-family
-     icons where none are allowed; the vaccine lesson drawn with subject general; a mean of at most $0.003 on the
-     haiku arm; `count_tokens` of at least 512 for `LESSON_SYSTEM`. The cost is measured live ($0.00093 at most).
-   - Compost's prohibited icons are the recorded P3 miss; the owner decides whether the run counts them.
-2. **WebKit and Firefox.** This needs one of:
+1. **WebKit and Firefox.** This needs one of:
    - one approved `workflow_dispatch` run of `.github/workflows/browser-matrix.yml`, which needs no secrets and deploys
      nothing;
    - a written P2 waiver covering the browser half of exits 4 and 5 (and the exit-6 browser step).
 
    The exit-6 browser steps patch `URL.createObjectURL` and `fillText` in the page. They are proven on Chromium 141
    only.
-3. **The P1 sync point** (plan section 8.5).
+2. **The P1 sync point** (plan section 8.5).
    - After the P1 exit and the 4-6 Nov freeze: merge `develop` into the integration branch once, resolve F's and E's
      files with their owners, and rerun the whole section 8.4 checklist.
    - `wip/p2-E-ci` (dc86491, the CI gates) is not in `develop` yet. It lands through P1's process.
-4. **The staging deploy with `EXPLAIN=staff`**, from develop to staging, after the P1 sync point and no earlier than
+3. **The staging deploy with `EXPLAIN=staff`**, from develop to staging, after the P1 sync point and no earlier than
    7 Nov. It also gives exit 8 (b).
-5. **`ADMIN_EMAILS` on the `archie-anie-staging` Worker**, set as a secret and checked there.
+4. **`ADMIN_EMAILS` on the `archie-anie-staging` Worker**, set as a secret and checked there. The secret is set (its name
+   is listed on the Worker, 19 Oct); checking it is part of the staging smoke.
    - Staging's config lists no admin.
    - Without it, `EXPLAIN=staff` admits nobody, and the staging smoke cannot sign in as staff.
-6. **The staging smoke**, run by the owner: `npm run smoke:staging`, with an admin cookie; it spends a few cents of
+5. **The staging smoke**, run by the owner: `npm run smoke:staging`, with an admin cookie; it spends a few cents of
    model time. `--with-shapes` no longer waits on LIC-5.
 
 **Not blocking P2, but needed before `EXPLAIN` goes past staff:**
@@ -520,8 +524,11 @@ imports WS-A's types and calls `resolveIcon` directly, with the same function an
   profile 1 does, from a lexical match. Dropping those cues is the same kind of fix and the owner's call.
 - **Workers Paid**, confirmed on the Cloudflare account before the first production deploy that carries P2.
 
-**Carried to P3** (decision (A)): f03 and the general water rule, on a fresh held-out set; the generic share; f06's
-pick. See exit 1.
+**Carried to P3** (decision (A), and the founder's decisions of 20 Oct): f03 and the general water rule, on a fresh
+held-out set; the generic share; f06's pick (exit 1). The live lesson eval's 9 word-match picks (compost, bill-to-law,
+fever, script-library; exit 7). The lesson icon notes from review: the alphabetical tie-break, REQUIRES2 entries for
+narrow icons that generic words reach, the "server" and "service" software cues, and concept-level domain
+correction.
 
 **Follow-ups the reviews found, for the builders:**
 - **Exit 6 in Node does not run the Worker's share code.** `shareBody` and `expectedShare` in
@@ -535,7 +542,7 @@ pick. See exit 1.
 - **The vaccine lesson draws every component as concept_card** (exit 7's note).
 
 **Done since the first version of this report:** the exit-1 decision, the WS-A merge, the follow-ups merge, exits 1 and
-6 and the icon half of exit 7 on the integration branch, the media-cue choice, plan sections 8.2 and 12, and the stale
+6 on the integration branch, exit 7 measured live and met under the founder's decision (f4d4a7e, 652cdb8, 7449a1c), the media-cue choice, plan sections 8.2 and 12, and the stale
 LIC-5 text (`docs/ops/environments.md`, `docs/strategy/agents-mcp-2026-10-15.md`, `marketing/explainers/kit/README.md`,
 `marketing/explainers/DAILY.md`, `marketing/explainers/tools/rules.mjs`, `scripts/smoke-staging.mjs` and the plan).
 
