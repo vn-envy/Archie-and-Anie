@@ -1,0 +1,154 @@
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {z} from 'zod';
+import {nodeSha256} from './shape-hash.ts';
+import {canonicalJson} from '../../lib/shapes/id.ts';
+import {MAX_PARTS,VERBS} from '../../lib/shapes/spec.ts';
+import type {IconArt,ShapeSpec} from '../../lib/shapes/types.ts';
+/** The shape-authoring records (docs/strategy/p3-explain-anything-plan.md, D33 and 3.17), read by shape-draft and
+ *  check-shapes. Build and test time only; none of it is hashed into a spec or reaches the shape index.
+ *  - assets/shapes/briefs/<name>.json: the brief, written before any geometry.
+ *  - assets/shapes/reviews/<name>.json: the review record. Cycle 1 runs up to 4 rounds before the first sheet; each
+ *    later cycle (opened by a redraw verdict, a directed redraw of a stuck spec, or a blind-naming floor failure) up to
+ *    2. A redraw keeps its name and its record (templates use @<name>, D19).
+ *  - assets/shapes/approvals.json: the owner's verdicts, append-only (3.10).
+ *  recordProblems is the check: a P3 id with no record, a current cycle over its cap, a cycle with nothing to open it,
+ *  a last round whose spec is not the approved one, or a stuck spec approved without being marked stuck. */
+export const BRIEFS_DIR='assets/shapes/briefs',REVIEWS_DIR='assets/shapes/reviews',DRAFTS_DIR='assets/shapes/drafts';
+export const APPROVALS_FILE='assets/shapes/approvals.json',AUTHORING_FILE='assets/shapes/AUTHORING.md';
+export const DRAFTS_OUT='outputs/p3-drafts',NAMEIT_OUT='outputs/p3-nameit',ITEMS_FILE='docs/evaluations/blind-naming-2026-11/items.json';
+export const TECHNIQUES=['lathe','tube','recess','figure','union','extrude','plate','band'] as const;
+export type Technique=(typeof TECHNIQUES)[number];
+/** Rounds per review cycle: the first cycle, and each later one. */
+export const ROUND_CAP={first:4,later:2} as const;
+export const capOf=(cycle:number)=>cycle===1?ROUND_CAP.first:ROUND_CAP.later;
+export const specSha256=(s:ShapeSpec)=>nodeSha256(canonicalJson(s));
+/** The sha256 of the compiled 6-state art, clean and animated: what an approval freezes beside the spec (D32). */
+export const artSha256=(a:IconArt)=>nodeSha256(canonicalJson(a));
+export const jsonSha256=(v:unknown)=>nodeSha256(canonicalJson(v));
+
+const name=z.string().regex(/^[a-z][a-z0-9_]{0,39}$/,'a lower-case shape name');
+const partId=z.string().regex(/^[a-z][a-z0-9_]{0,23}$/,'a part id');
+const text=(max:number)=>z.string().min(1).max(max).regex(/^[^\u0000-\u001f\u007f]*\S[^\u0000-\u001f\u007f]*$/,'printable text');
+const sha=z.string().regex(/^[0-9a-f]{64}$/,'a sha256');
+const day=z.string().regex(/^20\d\d-[01]\d-[0-3]\d$/,'a date, YYYY-MM-DD');
+const count=z.number().int().min(0);
+const batch=z.union([z.number().int().min(1),z.literal('R')]);
+const unique=<T>(key:(x:T)=>string)=>(a:T[])=>new Set(a.map(key)).size===a.length;
+
+export const briefSchema=z.object({
+ name,
+ /** the literal object a 14-year-old would name */
+ object:text(80),
+ /** the one feature that sets it apart from its 3 nearest library icons */
+ distinguish:text(240),
+ motion:z.object({verb:z.enum(VERBS),meaning:text(160)}).strict(),
+ parts:z.array(z.object({id:partId,job:text(120)}).strict()).min(1).max(MAX_PARTS).refine(unique(p=>p.id),'each part once'),
+ accents:z.array(z.object({accent:z.enum(['hot','go','gold']),reason:text(160)}).strict()).refine(unique(a=>a.accent),'each accent once'),
+ techniques:z.array(z.enum(TECHNIQUES)).refine(unique(t=>t),'each technique once'),
+}).strict();
+export type ShapeBrief=z.infer<typeof briefSchema>;
+
+const round=z.object({cycle:z.number().int().min(1),n:z.number().int().min(1),at:day,specSha256:sha,artSha256:sha,
+ gates:z.record(z.string().regex(/^(G\d{1,2}|M)$/),z.object({pass:z.boolean(),issues:count}).strict()),
+ sheet:text(200),crops:text(200),
+ /** row: a "You see | Fix" row of AUTHORING.md, or `new` for a case the table does not hold yet */
+ findings:z.array(z.object({row:z.string().regex(/^(C\d{2,}|new)$/),where:text(80),note:text(240)}).strict()),
+ improved:z.array(text(160)),regressed:z.array(text(160)),tokens:count,minutes:z.number().min(0)}).strict();
+export type ReviewRound=z.infer<typeof round>;
+const cycle=z.object({cycle:z.number().int().min(1),opened:z.enum(['first','redraw','floor','stuck']),batch:batch.optional(),note:text(240).optional()}).strict();
+export type ReviewCycle=z.infer<typeof cycle>;
+const guesses=z.array(text(40)).max(3);
+export const reviewSchema=z.object({name,briefSha256:sha,exemplars:z.array(name).max(2),cycles:z.array(cycle).min(1),rounds:z.array(round),
+ nameIt:z.object({at:day,px24:guesses,px32:guesses,px64:guesses,hit64:z.boolean(),collisions:z.array(z.string())}).strict().optional(),
+ /** absent while the cycle's rounds run; staged when it may go in a batch, stuck when its cycle reached the cap */
+ outcome:z.enum(['staged','stuck']).optional()}).strict();
+export type ShapeReview=z.infer<typeof reviewSchema>;
+
+const decision=z.object({verdict:z.enum(['approve','redraw','reject']),specSha256:sha.optional(),artSha256:sha.optional(),
+ floats:z.array(z.object({part:z.string(),pose:z.enum(['rest','extreme']),reason:text(240)}).strict()).optional(),
+ /** the sheet marked it stuck (its cycle reached the cap) */
+ stuck:z.boolean().optional(),note:text(400).optional()}).strict()
+ .refine(d=>d.verdict!=='approve'||d.specSha256!==undefined&&d.artSha256!==undefined,'an approval records the spec and art sha256')
+ .refine(d=>d.verdict!=='redraw'||d.note!==undefined,'a redraw carries a note');
+export const approvalsSchema=z.object({batches:z.array(z.object({batch,sheet:text(200),sheetSha256:sha,reviewedBy:text(80),at:day,
+ decisions:z.record(name,decision)}).strict())}).strict();
+export type Approvals=z.infer<typeof approvalsSchema>;
+export type Decision=z.infer<typeof decision>;
+
+export const readJson=(f:string):unknown=>JSON.parse(readFileSync(f,'utf8'));
+export const readApprovals=(root='.'):Approvals=>{const f=join(root,APPROVALS_FILE);return existsSync(f)?approvalsSchema.parse(readJson(f)):{batches:[]};};
+/** Every decision about `name`, in file order. */
+export const decisionsOf=(a:Approvals,n:string)=>a.batches.flatMap(b=>Object.hasOwn(b.decisions,n)?[{batch:b.batch,decision:b.decisions[n]}]:[]);
+/** The latest approval of `name`, if any. */
+export const approvalOf=(a:Approvals,n:string)=>decisionsOf(a,n).filter(d=>d.decision.verdict==='approve').pop()?.decision;
+/** The row ids of AUTHORING.md's "You see | Fix" table. */
+export function craftRows(root='.'):Set<string>{
+ const f=join(root,AUTHORING_FILE);
+ return new Set(existsSync(f)?[...readFileSync(f,'utf8').matchAll(/^\| (C\d{2,}) \|/gm)].map(m=>m[1]):[]);
+}
+export const recordFiles=(root='.')=>{const d=join(root,REVIEWS_DIR);return existsSync(d)?readdirSync(d).filter(f=>f.endsWith('.json')).sort():[];};
+
+export type RecordContext={approvals:Approvals;
+ /** the id is in the registry: it needs an outcome and an approval of its last round's spec */
+ registered?:boolean;
+ /** names with a blind-naming floor failure on record (round 1), which opens a cycle */
+ floors?:ReadonlySet<string>;
+ /** AUTHORING.md's row ids, which findings cite */
+ rows?:ReadonlySet<string>};
+export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
+ if(raw===undefined)return [`${n}: no review record (${REVIEWS_DIR}/${n}.json)`];
+ const parsed=reviewSchema.safeParse(raw);
+ if(!parsed.success)return parsed.error.issues.map(i=>`${n}: ${i.path.join('.')||'record'}: ${i.message}`);
+ const r=parsed.data,out:string[]=[],say=(m:string)=>out.push(`${n}: ${m}`);
+ if(r.name!==n)say(`the record is named ${r.name}`);
+ r.cycles.forEach((c,i)=>{
+  if(c.cycle!==i+1)say(`cycle ${i+1} is numbered ${c.cycle}`);
+  if((i===0)!==(c.opened==='first'))say(i===0?`cycle 1 is opened by ${c.opened}, not first`:`cycle ${c.cycle} is opened as first`);
+ });
+ let at={cycle:1,n:0};
+ for(const x of r.rounds){
+  if(x.cycle<at.cycle||x.cycle>r.cycles.length){say(`round ${x.cycle}.${x.n} is out of order or in no cycle`);continue;}
+  const want=x.cycle===at.cycle?at.n+1:1;
+  if(x.n!==want)say(`round ${x.cycle}.${x.n} should be ${x.cycle}.${want}`);
+  at={cycle:x.cycle,n:x.n};
+ }
+ const per=(c:number)=>r.rounds.filter(x=>x.cycle===c).length;
+ for(const c of r.cycles.slice(0,-1))if(!per(c.cycle))say(`cycle ${c.cycle} has no rounds, but a later cycle was opened`);
+ /* the current cycle only: within its cap */
+ const cur=r.cycles[r.cycles.length-1],used=per(cur.cycle),cap=capOf(cur.cycle);
+ if(used>cap)say(`cycle ${cur.cycle} has ${used} rounds; at most ${cap}`);
+ if(r.outcome==='stuck'&&used<cap)say(`stuck after ${used} of cycle ${cur.cycle}'s ${cap} rounds`);
+ for(const c of r.cycles.slice(1)){
+  if(c.opened==='floor'){if(!ctx.floors?.has(n))say(`cycle ${c.cycle} was opened by a floor failure that no blind-naming result records`);continue;}
+  if(c.batch===undefined){say(`cycle ${c.cycle} (${c.opened}) names no batch whose verdict opened it`);continue;}
+  const opened=decisionsOf(ctx.approvals,n).some(d=>d.batch===c.batch&&d.decision.verdict==='redraw'&&(c.opened!=='stuck'||d.decision.stuck===true));
+  if(!opened)say(`cycle ${c.cycle} (${c.opened}) has no ${c.opened==='stuck'?'directed redraw of a stuck spec':'redraw verdict'} in batch ${c.batch} of ${APPROVALS_FILE}`);
+ }
+ if(ctx.rows)for(const x of r.rounds)for(const f of x.findings)if(f.row!=='new'&&!ctx.rows.has(f.row))say(`round ${x.cycle}.${x.n} cites ${f.row}, which AUTHORING.md does not hold`);
+ if(ctx.registered){
+  const last=r.rounds[r.rounds.length-1],ok=approvalOf(ctx.approvals,n);
+  if(!r.outcome)say('registered with no outcome (staged or stuck)');
+  if(!last)say('registered with no round');
+  else if(!ok)say(`registered with no approve verdict in ${APPROVALS_FILE}`);
+  else{
+   if(ok.specSha256!==last.specSha256)say(`the last round's spec (${last.specSha256.slice(0,12)}) is not the approved one (${ok.specSha256!.slice(0,12)})`);
+   if(r.outcome==='stuck'&&ok.stuck!==true)say('stuck, but its approval does not say it was approved as stuck');
+  }
+ }
+ return out;
+}
+
+// ---- The name-it pre-screen (D33 item 7), scored against the draft synonym lists (D7).
+/** Case folded, articles and punctuation dropped, plurals stripped. */
+export function fold(s:string):string{
+ return s.toLowerCase().replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w&&!['a','an','the'].includes(w))
+  .map(w=>w.length>3&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>3&&/[^s]s$/.test(w)?w.slice(0,-1):w).join(' ');
+}
+export const hits=(guesses:readonly string[],synonyms:readonly string[])=>{const s=new Set(synonyms.map(fold));return guesses.some(g=>s.has(fold(g)));};
+/** The draft synonym list of `name`, if the blind-naming items file holds one. */
+export function synonymsOf(n:string,root='.'):string[]|undefined{
+ const f=join(root,ITEMS_FILE);if(!existsSync(f))return undefined;
+ const items=(readJson(f) as {items?:Record<string,{synonyms?:string[]}>}).items??{};
+ return Object.hasOwn(items,n)?items[n].synonyms:undefined;
+}
