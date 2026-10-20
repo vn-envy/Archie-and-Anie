@@ -1,0 +1,1812 @@
+{
+ "base": "a3cff9d",
+ "note": "Recorded with node --import tsx scripts/check-startup.ts --measure --base a3cff9d (the P3 measuring code, added by the commits after this one) on a fresh npm run build of 97ec8a3, which is a3cff9d plus the three P3 plan documents and no code change, before any P3 code change. Every field outside p3 is byte-identical to the unmodified script's --measure of the same build (compared). It records, it re-bases nothing: gate (e) keeps P2's 8a68dbc + 60 KiB line until the Q13 re-base (WS-E step 1b). startupMs: wrangler 4.92, offline, median of 3 on a shared 4-CPU machine (load average 2.2-2.6); two other runs of the same build today gave medians of 25.0 ms and 45.4 ms, and P2 recorded 25.5 ms. p3: the ledger's host modules and each host chunk's non-art gzip-6; the Worker non-art total M (870,317 B = 849.9 KiB, 8a68dbc + 51.8 KiB); the client home graph's non-art gzip; the files in dist/client (deploy.mjs's count); the sha256 of kit-art.json, the frozen six; and the (j) scans. The importer and the domain resolver are still in dist/server/ssr here: WS-0a's SSR guard removes them (S = 76.6 KiB, measured in a throwaway worktree).",
+ "measured": "2026-10-20",
+ "startupMs": {
+  "median": 32.5,
+  "runs": [
+   35.6,
+   29.9,
+   32.5
+  ]
+ },
+ "server": {
+  "files": 112,
+  "raw": 17375994,
+  "gzip": 1373413,
+  "artRaw": 14051455,
+  "artGzip": 503096,
+  "artChunks": [
+   {
+    "file": "ssr/_next/static/render-*.js",
+    "raw": 14219445,
+    "artRaw": 14051455,
+    "artGzip": 503096,
+    "icons": 385
+   }
+  ],
+  "rsc": {
+   "files": 79,
+   "raw": 1753791,
+   "gzip": 432822,
+   "artRaw": 0,
+   "artGzip": 0,
+   "artChunks": []
+  },
+  "ssr": {
+   "files": 33,
+   "raw": 15622203,
+   "gzip": 940591,
+   "artRaw": 14051455,
+   "artGzip": 503096,
+   "artChunks": [
+    {
+     "file": "ssr/_next/static/render-*.js",
+     "raw": 14219445,
+     "artRaw": 14051455,
+     "artGzip": 503096,
+     "icons": 385
+    }
+   ]
+  }
+ },
+ "client": {
+  "all": {
+   "files": 36,
+   "raw": 15792540,
+   "gzip": 989665,
+   "artRaw": 14051455,
+   "artGzip": 503096,
+   "artChunks": [
+    {
+     "file": "_next/static/chunks/render-*.js",
+     "raw": 14219445,
+     "artRaw": 14051455,
+     "artGzip": 503096,
+     "icons": 385
+    }
+   ]
+  },
+  "home": {
+   "files": 13,
+   "raw": 15202444,
+   "gzip": 797469,
+   "artRaw": 14051455,
+   "artGzip": 503096,
+   "artChunks": [
+    {
+     "file": "_next/static/chunks/render-*.js",
+     "raw": 14219445,
+     "artRaw": 14051455,
+     "artGzip": 503096,
+     "icons": 385
+    }
+   ],
+   "entries": 15
+  }
+ },
+ "graph": {
+  "index": {
+   "chunks": 25,
+   "art": false,
+   "artChunks": []
+  },
+  "routes": {
+   "app/admin/page.tsx": {
+    "chunks": 6,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/admin/overview/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/admin/shares/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/admin/users/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/auth/email/route.ts": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/auth/github/callback/route.ts": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/auth/github/route.ts": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/auth/google/callback/route.ts": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/auth/google/route.ts": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/auth/signout/route.ts": {
+    "chunks": 3,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/billing/route.ts": {
+    "chunks": 3,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/billing/sync/route.ts": {
+    "chunks": 4,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/events/route.ts": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/generate/result/route.ts": {
+    "chunks": 3,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/generate/route.ts": {
+    "chunks": 9,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/github/route.ts": {
+    "chunks": 3,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/me/route.ts": {
+    "chunks": 7,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/oembed/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/shares/[id]/report/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/shares/[id]/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/shares/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/subscribe/route.ts": {
+    "chunks": 4,
+    "art": false,
+    "artChunks": []
+   },
+   "app/api/webhooks/dodo/route.ts": {
+    "chunks": 3,
+    "art": false,
+    "artChunks": []
+   },
+   "app/e/[id]/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/page.tsx": {
+    "chunks": 5,
+    "art": false,
+    "artChunks": []
+   },
+   "app/privacy/page.tsx": {
+    "chunks": 9,
+    "art": false,
+    "artChunks": []
+   },
+   "app/refund/page.tsx": {
+    "chunks": 9,
+    "art": false,
+    "artChunks": []
+   },
+   "app/s/[id]/animated.svg/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/s/[id]/preview.png/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/s/[id]/project.json/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/s/[id]/report/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/s/[id]/route.ts": {
+    "chunks": 8,
+    "art": false,
+    "artChunks": []
+   },
+   "app/sitemap.xml/route.ts": {
+    "chunks": 3,
+    "art": false,
+    "artChunks": []
+   },
+   "app/terms/page.tsx": {
+    "chunks": 9,
+    "art": false,
+    "artChunks": []
+   }
+  }
+ },
+ "cold": {
+  "GET /terms": {
+   "status": "200",
+   "firstMs": 135.1,
+   "secondMs": 17.5,
+   "runs": [
+    [
+     144.8,
+     17.4
+    ],
+    [
+     135.1,
+     17.5
+    ],
+    [
+     145.6,
+     18
+    ],
+    [
+     117.7,
+     16.9
+    ],
+    [
+     127.8,
+     20.2
+    ]
+   ]
+  },
+  "GET /api/me": {
+   "status": "200",
+   "firstMs": 18.8,
+   "secondMs": 6.7,
+   "runs": [
+    [
+     23.5,
+     6.7
+    ],
+    [
+     19.5,
+     13.4
+    ],
+    [
+     18.8,
+     9
+    ],
+    [
+     16.3,
+     5.7
+    ],
+    [
+     18.2,
+     6.6
+    ]
+   ]
+  },
+  "POST /api/events": {
+   "status": "200",
+   "firstMs": 30.9,
+   "secondMs": 17.2,
+   "runs": [
+    [
+     35.4,
+     16.6
+    ],
+    [
+     32.3,
+     18.8
+    ],
+    [
+     30.5,
+     20
+    ],
+    [
+     30.6,
+     15.2
+    ],
+    [
+     30.9,
+     17.2
+    ]
+   ]
+  },
+  "GET /s/<id> 404": {
+   "status": "404",
+   "firstMs": 39,
+   "secondMs": 9.5,
+   "runs": [
+    [
+     38.9,
+     10.2
+    ],
+    [
+     59.8,
+     13.5
+    ],
+    [
+     46.3,
+     9.5
+    ],
+    [
+     36.4,
+     8.3
+    ],
+    [
+     39,
+     9.5
+    ]
+   ]
+  },
+  "GET /s/<id> drawn": {
+   "status": "200 drawn, 200 stored",
+   "firstMs": 72.2,
+   "secondMs": 16.8,
+   "runs": [
+    [
+     73.6,
+     18.6
+    ],
+    [
+     80.7,
+     16.8
+    ],
+    [
+     70.8,
+     13
+    ],
+    [
+     72.2,
+     20.4
+    ],
+    [
+     67,
+     14.8
+    ]
+   ]
+  },
+  "GET /api/oembed": {
+   "status": "404",
+   "firstMs": 39.4,
+   "secondMs": 9.8,
+   "runs": [
+    [
+     43.1,
+     9.4
+    ],
+    [
+     39.4,
+     9.8
+    ],
+    [
+     43.2,
+     19.4
+    ],
+    [
+     26.9,
+     7.8
+    ],
+    [
+     28.7,
+     10.3
+    ]
+   ]
+  },
+  "GET / (SSR)": {
+   "status": "200",
+   "firstMs": 162.3,
+   "secondMs": 33.4,
+   "runs": [
+    [
+     162.3,
+     31
+    ],
+    [
+     182.7,
+     33.4
+    ],
+    [
+     164.8,
+     35
+    ],
+    [
+     141,
+     26.2
+    ],
+    [
+     151.3,
+     39.8
+    ]
+   ]
+  }
+ },
+ "heapSRouteMb": 2.1,
+ "perIdArt": {
+  "version": "0c7691954308",
+  "expectedVersion": "0c7691954308",
+  "versions": [
+   "0c7691954308"
+  ],
+  "files": 385,
+  "extra": 0,
+  "wrong": 0
+ },
+ "shares": {
+  "ok": true,
+  "detail": "share a973308f…: stored page.html, stored embed.html, /s (stored), /e (stored), project.json (new isolate), README image (drawn, new isolate), README image (stored), /s (redrawn, new isolate), /e (redrawn, new isolate) byte-equal to Node (the inlined player is the built mountStory); 5 isolates over one D1 and R2, 0 art_missing_retry, 0 art_fetch_failed; ASSETS art fetches per isolate: publish 13, project.json 0, README 13, /s redraw 13, /e redraw 13 (≤ 30, the diagram's 13 icons each once)"
+ },
+ "kit": {
+  "ids": 6,
+  "raw": 130771,
+  "gzip": 5173,
+  "chunks": [
+   {
+    "file": "server/_next/static/shares-*.js",
+    "ids": 6,
+    "copies": 1,
+    "compiler": false
+   },
+   {
+    "file": "server/ssr/_next/static/render-*.js",
+    "ids": 6,
+    "copies": 1,
+    "compiler": false
+   },
+   {
+    "file": "client/_next/static/chunks/render-*.js",
+    "ids": 6,
+    "copies": 1,
+    "compiler": false
+   }
+  ]
+ },
+ "chunks": {
+  "server": [
+   {
+    "file": "__vite_rsc_assets_manifest.js",
+    "raw": 4026,
+    "gzip": 746,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/accounts-DOE29rKH.js",
+    "raw": 5109,
+    "gzip": 1936,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-page-cache-Do1V3kU7.js",
+    "raw": 5188,
+    "gzip": 1673,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-page-cache-finalizer-ckORod9Y.js",
+    "raw": 3479,
+    "gzip": 1306,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-page-cache-render-BtqPz_OO.js",
+    "raw": 1916,
+    "gzip": 897,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-page-stream-BR_Xlyze.js",
+    "raw": 9934,
+    "gzip": 3719,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-prerender-endpoints-Bbn4CFW-.js",
+    "raw": 2012,
+    "gzip": 862,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-prerender-static-params-By2KCOpn.js",
+    "raw": 170,
+    "gzip": 153,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-route-handler-dispatch-CVlDXAs_.js",
+    "raw": 17244,
+    "gzip": 5322,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-segment-config-18rZziOM.js",
+    "raw": 28846,
+    "gzip": 9587,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/app-static-generation-D8u9alXx.js",
+    "raw": 916,
+    "gzip": 514,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/auth-BujZRAU9.js",
+    "raw": 540,
+    "gzip": 381,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/auth-http-Dzj_EcGH.js",
+    "raw": 728,
+    "gzip": 490,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/cache-headers-DH820l2g.js",
+    "raw": 48255,
+    "gzip": 15439,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/claude-BnjvG_qh.js",
+    "raw": 327353,
+    "gzip": 94317,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/config-headers-D3zbNr4V.js",
+    "raw": 336,
+    "gzip": 257,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/config-matchers-DYpLlDxB.js",
+    "raw": 16360,
+    "gzip": 5412,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/data-CoK88IHW.js",
+    "raw": 11945,
+    "gzip": 4596,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/external-url-9-6oveTs.js",
+    "raw": 86,
+    "gzip": 101,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/flag-_rDRHt6Z.js",
+    "raw": 364,
+    "gzip": 289,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/framework~index-Ma3Y2bIh.js",
+    "raw": 217,
+    "gzip": 178,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/framework~index~page~layout~page~page~page~app-page-cache-render~app-page-cache~app-route-h~fjnrume7-CqpH1DKs.js",
+    "raw": 824,
+    "gzip": 547,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/framework~index~page~layout~page~page~page~page~app-page-cache-render~app-page-cache~app-ro~czc1rg2u-CiqxImYN.js",
+    "raw": 5499,
+    "gzip": 2283,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/framework~index~page~layout~page~page~page~page~app-route-handler-dispatch-DUlXOVIM.js",
+    "raw": 56617,
+    "gzip": 16744,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/implicit-tags-BplqrT_A.js",
+    "raw": 1667,
+    "gzip": 880,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/isr-cache-Dm4uBG5k.js",
+    "raw": 4976,
+    "gzip": 2230,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/isr-decision-CGRTsAw9.js",
+    "raw": 763,
+    "gzip": 365,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/legal-DWZpIg_h.js",
+    "raw": 3060,
+    "gzip": 1525,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/node-CQOTyfmI.js",
+    "raw": 391,
+    "gzip": 214,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/node-YVvMq9n8.js",
+    "raw": 38692,
+    "gzip": 12606,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/offer-CsQw-D5s.js",
+    "raw": 1103,
+    "gzip": 620,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/page-C4B_eS08.js",
+    "raw": 443,
+    "gzip": 334,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/page-CCyqWhF_.js",
+    "raw": 181,
+    "gzip": 168,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/page-Cjc05aNT.js",
+    "raw": 10139,
+    "gzip": 3741,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/page-PO5Kf8jR.js",
+    "raw": 12263,
+    "gzip": 4027,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/page-fGhic4ig.js",
+    "raw": 4900,
+    "gzip": 1855,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/parse-cookie-C_vyd1xk.js",
+    "raw": 1718,
+    "gzip": 808,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/protocol-headers-MzHF3qaV.js",
+    "raw": 416,
+    "gzip": 209,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/record-BJ3QlmrM.js",
+    "raw": 4751,
+    "gzip": 1984,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/refs-BLElVsNq.js",
+    "raw": 67,
+    "gzip": 84,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/rolldown-runtime-DUnMT5BP.js",
+    "raw": 694,
+    "gzip": 422,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/root-params-C7-VfGVv.js",
+    "raw": 1356,
+    "gzip": 655,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-B-so45e8.js",
+    "raw": 603,
+    "gzip": 392,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-B0w5yIJR.js",
+    "raw": 1113,
+    "gzip": 702,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-B970UUnp2.js",
+    "raw": 469,
+    "gzip": 315,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-BDu7fcK-.js",
+    "raw": 531,
+    "gzip": 422,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-BSXYHCQ2.js",
+    "raw": 2209,
+    "gzip": 1207,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-BU15taEr.js",
+    "raw": 621,
+    "gzip": 404,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-BpQuJRSr.js",
+    "raw": 756,
+    "gzip": 509,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-Bsk0rNNN.js",
+    "raw": 217,
+    "gzip": 187,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-BucLG-OF.js",
+    "raw": 657,
+    "gzip": 445,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-C2eEhfW8.js",
+    "raw": 850,
+    "gzip": 554,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-CFgatSHj.js",
+    "raw": 3178,
+    "gzip": 1409,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-CHUzhVLg.js",
+    "raw": 787,
+    "gzip": 477,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-CKGIslDI.js",
+    "raw": 503,
+    "gzip": 366,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-CR2aqkPS.js",
+    "raw": 835,
+    "gzip": 497,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-CpfEX40j.js",
+    "raw": 782,
+    "gzip": 502,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-D6eCAZVU.js",
+    "raw": 11429,
+    "gzip": 4784,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-DG0PdNk72.js",
+    "raw": 513,
+    "gzip": 363,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-DNGpZtwx.js",
+    "raw": 782,
+    "gzip": 503,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-DWTyPkOM.js",
+    "raw": 1620,
+    "gzip": 827,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-DZ5Lfr-Z.js",
+    "raw": 502,
+    "gzip": 349,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-Dk9ttGvb.js",
+    "raw": 940,
+    "gzip": 572,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-DnSvpFkV.js",
+    "raw": 686,
+    "gzip": 456,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-IxYi0Mr-.js",
+    "raw": 269,
+    "gzip": 231,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-NbHBVE9l.js",
+    "raw": 179,
+    "gzip": 164,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-Rtl45krb.js",
+    "raw": 31890,
+    "gzip": 12436,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-SNmISTbe.js",
+    "raw": 524,
+    "gzip": 325,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-TjSErm_X.js",
+    "raw": 1028,
+    "gzip": 607,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-cDDE0tNU.js",
+    "raw": 214,
+    "gzip": 184,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/route-faOEskZG.js",
+    "raw": 320,
+    "gzip": 245,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/rsc-DIXNQmjb.js",
+    "raw": 752,
+    "gzip": 463,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/runtime-DwmejJXA.js",
+    "raw": 39287,
+    "gzip": 12773,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/shares-BgO5GJEC.js",
+    "raw": 275895,
+    "gzip": 48700,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/software-R_GT9Z56.js",
+    "raw": 142701,
+    "gzip": 37544,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/text-stream-COwGVBKx.js",
+    "raw": 19414,
+    "gzip": 5618,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/visitor-z7rlEOww.js",
+    "raw": 2380,
+    "gzip": 1157,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "index.js",
+    "raw": 565668,
+    "gzip": 94543,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/__vite_rsc_assets_manifest.js",
+    "raw": 4026,
+    "gzip": 746,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/app-prefetch-fetch-queue-D5w2WsT5.js",
+    "raw": 0,
+    "gzip": 20,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/app-router-scroll-CqTguWsn.js",
+    "raw": 2548,
+    "gzip": 1145,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/brand-DofH1pSC.js",
+    "raw": 590,
+    "gzip": 349,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/circle-CG0D3bJp.js",
+    "raw": 117,
+    "gzip": 120,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/dashboard-mWVrDG4E.js",
+    "raw": 44813,
+    "gzip": 12793,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/detect-B8Xei6sp.js",
+    "raw": 1401,
+    "gzip": 759,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/diagram-studio-BiPgb8FB.js",
+    "raw": 173376,
+    "gzip": 55391,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/domain-DAcwom4y.js",
+    "raw": 65844,
+    "gzip": 23719,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/drafts-Dcejz-E6.js",
+    "raw": 64,
+    "gzip": 79,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/error-boundary-D1SBVFO8.js",
+    "raw": 5404,
+    "gzip": 1609,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/export-BTQhdWVg.js",
+    "raw": 1126,
+    "gzip": 665,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/icon-catalog-BXaXCvHw.js",
+    "raw": 132502,
+    "gzip": 33695,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/icons-B8Rf9Ep9.js",
+    "raw": 7270,
+    "gzip": 3103,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/import-IZ3-RteJ.js",
+    "raw": 157304,
+    "gzip": 50810,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/layout-segment-context-CihIOVPH.js",
+    "raw": 381,
+    "gzip": 280,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/legal-shell-DQCqkdB0.js",
+    "raw": 1648,
+    "gzip": 738,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/model-Cf-n76t2.js",
+    "raw": 210,
+    "gzip": 175,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/page-Cw12I_r9.js",
+    "raw": 244907,
+    "gzip": 63672,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/pdf-CYi6HYLp.js",
+    "raw": 1976,
+    "gzip": 1159,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/plus-DdiUVuta.js",
+    "raw": 194951,
+    "gzip": 59790,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/product-motion-Cb9gsnES.js",
+    "raw": 488,
+    "gzip": 274,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/project-BJ44FRz9.js",
+    "raw": 64684,
+    "gzip": 15740,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/registry-CL0iGZIa.js",
+    "raw": 5295,
+    "gzip": 2149,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/render-BHtyuIGT.js",
+    "raw": 14219445,
+    "gzip": 520575,
+    "artRaw": 14051455,
+    "artGzip": 503096
+   },
+   {
+    "file": "ssr/_next/static/scene-BRakcJp-.js",
+    "raw": 1447,
+    "gzip": 816,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/software-DpIFPvEP.js",
+    "raw": 388,
+    "gzip": 302,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/static.edge-Dlff7RDq.js",
+    "raw": 168,
+    "gzip": 134,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/streamed-icons-rTUU-_dk.js",
+    "raw": 691,
+    "gzip": 444,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/types-14ic6MJy.js",
+    "raw": 213,
+    "gzip": 174,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/_next/static/zap-DUi30VNN.js",
+    "raw": 3056,
+    "gzip": 1453,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/index.js",
+    "raw": 278727,
+    "gzip": 86599,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "ssr/vinext-client-assets.js",
+    "raw": 7143,
+    "gzip": 1114,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "vinext-client-assets.js",
+    "raw": 7143,
+    "gzip": 1114,
+    "artRaw": 0,
+    "artGzip": 0
+   }
+  ],
+  "client": [
+   {
+    "file": "_next/static/c19f963a-9d8d-44c9-95e3-aaf88ee5e65a/_buildManifest.js",
+    "raw": 159,
+    "gzip": 121,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/c19f963a-9d8d-44c9-95e3-aaf88ee5e65a/_ssgManifest.js",
+    "raw": 76,
+    "gzip": 60,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/app-route-prefetch-policy-DoqmodgO.js",
+    "raw": 937,
+    "gzip": 489,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/brand-BSj69qqL.js",
+    "raw": 599,
+    "gzip": 359,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/dashboard-DpEzOh-G.js",
+    "raw": 44890,
+    "gzip": 12803,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/detect-H3kYNdLe.js",
+    "raw": 1401,
+    "gzip": 759,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/diagram-studio-D2YF5m-Q.js",
+    "raw": 149061,
+    "gzip": 46486,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/domain-DnJghKZU.js",
+    "raw": 65844,
+    "gzip": 23717,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/drafts--Ypy2yyL.js",
+    "raw": 64,
+    "gzip": 79,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/export-BeGOUiDY.js",
+    "raw": 2537,
+    "gzip": 1376,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/export-BmJBzWZd.js",
+    "raw": 1149,
+    "gzip": 679,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/framework-D_rUT4EX.js",
+    "raw": 190152,
+    "gzip": 59092,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/gifenc-_I2anoGA.js",
+    "raw": 8969,
+    "gzip": 3915,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/icon-catalog-BrFo1Y_A.js",
+    "raw": 132502,
+    "gzip": 33695,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/icons-GkWfC2vL.js",
+    "raw": 7270,
+    "gzip": 3103,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/import-CDq9YU5f.js",
+    "raw": 157724,
+    "gzip": 50978,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/index-CZw4v45o.js",
+    "raw": 210329,
+    "gzip": 57627,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/layout-segment-context-CHOYx6mI.js",
+    "raw": 494,
+    "gzip": 342,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/legal-shell-1_sEguue.js",
+    "raw": 1701,
+    "gzip": 773,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/model-BS_XhoT5.js",
+    "raw": 210,
+    "gzip": 175,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/mp4-muxer-BI7fbtx1.js",
+    "raw": 30738,
+    "gzip": 8920,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/page-DRW8XmVW.js",
+    "raw": 247545,
+    "gzip": 64307,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/pdf-9GrwFGqU.js",
+    "raw": 1976,
+    "gzip": 1159,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/product-motion-CDK1ttt6.js",
+    "raw": 541,
+    "gzip": 307,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/project-DXUkYUm9.js",
+    "raw": 64721,
+    "gzip": 15758,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/registry-CvKWGTcN.js",
+    "raw": 5295,
+    "gzip": 2149,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/render-DoegtYlM.js",
+    "raw": 14219445,
+    "gzip": 520568,
+    "artRaw": 14051455,
+    "artGzip": 503096
+   },
+   {
+    "file": "_next/static/chunks/rolldown-runtime-C60lm6uB.js",
+    "raw": 694,
+    "gzip": 422,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/scene-fWzw440n.js",
+    "raw": 1447,
+    "gzip": 814,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/software-Bg4UJ5MA.js",
+    "raw": 388,
+    "gzip": 301,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/streamed-icons-DimOoWMi.js",
+    "raw": 772,
+    "gzip": 490,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/textarea-BUCfcykY.js",
+    "raw": 195857,
+    "gzip": 58505,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/types-hJv3Kv8a.js",
+    "raw": 213,
+    "gzip": 174,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/video-export-CRdcY-42.js",
+    "raw": 14368,
+    "gzip": 6162,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/video-layout-BlyZ41OP.js",
+    "raw": 29363,
+    "gzip": 11516,
+    "artRaw": 0,
+    "artGzip": 0
+   },
+   {
+    "file": "_next/static/chunks/zap-DuQ88loM.js",
+    "raw": 3109,
+    "gzip": 1485,
+    "artRaw": 0,
+    "artGzip": 0
+   }
+  ]
+ },
+ "p3": {
+  "hosts": {
+   "render": {
+    "module": "lib/architecture/render.ts",
+    "marker": "Group boundaries need more space. Move the component away from the other group.",
+    "chunks": [
+     "_next/static/shares-BgO5GJEC.js",
+     "ssr/_next/static/render-BHtyuIGT.js"
+    ]
+   },
+   "project": {
+    "module": "lib/studio/project.ts",
+    "marker": "The project contains duplicate IDs.",
+    "chunks": [
+     "_next/static/shares-BgO5GJEC.js",
+     "ssr/_next/static/project-BJ44FRz9.js"
+    ]
+   },
+   "grammar": {
+    "module": "lib/ir/text.ts",
+    "marker": "A concept needs a lowercase id.",
+    "chunks": [
+     "_next/static/claude-BnjvG_qh.js",
+     "ssr/_next/static/import-IZ3-RteJ.js"
+    ]
+   },
+   "resolver": {
+    "module": "lib/ir/resolve-icon.ts",
+    "marker": "an activity only the description names",
+    "chunks": [
+     "_next/static/claude-BnjvG_qh.js",
+     "ssr/_next/static/domain-DAcwom4y.js"
+    ]
+   },
+   "registry": {
+    "module": "lib/shapes/registry.ts",
+    "marker": "This diagram uses a shape that is not in the kit.",
+    "chunks": [
+     "_next/static/software-R_GT9Z56.js",
+     "ssr/_next/static/registry-CL0iGZIa.js"
+    ]
+   },
+   "kitArt": {
+    "module": "lib/architecture/kit-art.ts",
+    "marker": "This shape is not in the kit.",
+    "chunks": [
+     "_next/static/shares-BgO5GJEC.js",
+     "ssr/_next/static/render-BHtyuIGT.js"
+    ]
+   },
+   "player": {
+    "module": "lib/studio/story-player.ts",
+    "marker": "M0 -4.5A4.5 4.5 0 1 1 -4.5 0",
+    "chunks": [
+     "_next/static/shares-BgO5GJEC.js",
+     "ssr/_next/static/diagram-studio-BiPgb8FB.js"
+    ]
+   },
+   "studio": {
+    "module": "components/studio/diagram-studio.tsx",
+    "marker": "Choose two different components without an existing connection in this direction.",
+    "chunks": [
+     "ssr/_next/static/diagram-studio-BiPgb8FB.js"
+    ]
+   },
+   "studioTab": {
+    "module": "components/studio/studio-tab.tsx",
+    "marker": "That draw did not finish. Your credit was given back.",
+    "chunks": [
+     "ssr/_next/static/page-Cw12I_r9.js"
+    ]
+   },
+   "iconReport": {
+    "module": "components/studio/icon-report.tsx",
+    "marker": "This icon matched the component exactly.",
+    "chunks": [
+     "ssr/_next/static/diagram-studio-BiPgb8FB.js"
+    ]
+   }
+  },
+  "chunks": [
+   {
+    "file": "_next/static/claude-BnjvG_qh.js",
+    "env": "rsc",
+    "hosts": [
+     "grammar",
+     "resolver"
+    ],
+    "code": 94317
+   },
+   {
+    "file": "_next/static/shares-BgO5GJEC.js",
+    "env": "rsc",
+    "hosts": [
+     "render",
+     "project",
+     "kitArt",
+     "player"
+    ],
+    "code": 48700
+   },
+   {
+    "file": "_next/static/software-R_GT9Z56.js",
+    "env": "rsc",
+    "hosts": [
+     "registry"
+    ],
+    "code": 37544
+   },
+   {
+    "file": "ssr/_next/static/diagram-studio-BiPgb8FB.js",
+    "env": "ssr",
+    "hosts": [
+     "player",
+     "studio",
+     "iconReport"
+    ],
+    "code": 55391
+   },
+   {
+    "file": "ssr/_next/static/domain-DAcwom4y.js",
+    "env": "ssr",
+    "hosts": [
+     "resolver"
+    ],
+    "code": 23719
+   },
+   {
+    "file": "ssr/_next/static/import-IZ3-RteJ.js",
+    "env": "ssr",
+    "hosts": [
+     "grammar"
+    ],
+    "code": 50810
+   },
+   {
+    "file": "ssr/_next/static/page-Cw12I_r9.js",
+    "env": "ssr",
+    "hosts": [
+     "studioTab"
+    ],
+    "code": 63672
+   },
+   {
+    "file": "ssr/_next/static/project-BJ44FRz9.js",
+    "env": "ssr",
+    "hosts": [
+     "project"
+    ],
+    "code": 15740
+   },
+   {
+    "file": "ssr/_next/static/registry-CL0iGZIa.js",
+    "env": "ssr",
+    "hosts": [
+     "registry"
+    ],
+    "code": 2149
+   },
+   {
+    "file": "ssr/_next/static/render-BHtyuIGT.js",
+    "env": "ssr",
+    "hosts": [
+     "render",
+     "kitArt"
+    ],
+    "code": 17479
+   }
+  ],
+  "code": 870317,
+  "clientHome": 294373,
+  "staticAssets": {
+   "distClient": 7489
+  },
+  "kitArtSha256": "ca45072174b88b4cdd91651e0b44da2864bfe57395b80b8b48f30ec04cb7841d",
+  "kitFiles": 0,
+  "guarded": [
+   {
+    "name": "lib/shapes/kit/isogen.ts",
+    "why": "createKit, the kit closure",
+    "where": "all",
+    "exists": true,
+    "literals": 9,
+    "hits": [],
+    "sample": "a d string is not accepted; give the geometry as numbers through path()"
+   },
+   {
+    "name": "lib/shapes/depth.ts",
+    "why": "the geometry gates (D31)",
+    "where": "all",
+    "exists": false,
+    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "lib/shapes/seat.ts",
+    "why": "the geometry gates (D31)",
+    "where": "all",
+    "exists": false,
+    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "lib/studio/prepare.ts",
+    "why": "client-only: kitThumbs and the loaders",
+    "where": "server",
+    "exists": false,
+    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "components/studio/view-control.tsx",
+    "why": "a client-only studio panel",
+    "where": "server",
+    "exists": false,
+    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "components/studio/narration-panel.tsx",
+    "why": "a client-only studio panel",
+    "where": "server",
+    "exists": false,
+    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "components/studio/template-gallery.tsx",
+    "why": "a client-only studio panel",
+    "where": "server",
+    "exists": false,
+    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "/^lib\\/import\\/(?!detect\\.ts$)/",
+    "why": "the studio importer (detect.ts stays static in studio-tab; the GitHub route keeps parts in the RSC output)",
+    "where": "ssr",
+    "pending": "WS-0a's SSR guard on the studio importer (studio-tab.tsx:135), merging on day 2",
+    "exists": true,
+    "literals": 77,
+    "hits": [
+     "server/ssr/_next/static/import-IZ3-RteJ.js holds \"This workflow has no jobs.\""
+    ],
+    "sample": "This workflow has no jobs."
+   },
+   {
+    "name": "lib/ir/resolve-icon.ts",
+    "why": "the domain resolver (the lesson branch keeps it in the RSC output)",
+    "where": "ssr",
+    "pending": "WS-0a's SSR guard on the studio importer (studio-tab.tsx:135), merging on day 2",
+    "exists": true,
+    "literals": 6,
+    "hits": [
+     "server/ssr/_next/static/domain-DAcwom4y.js holds \"after before during while until across around th\""
+    ],
+    "sample": "after before during while until across around through again within another other left right new old good main thing way part time day make get take keep go come work service system module component"
+   }
+  ],
+  "gpu": [],
+  "createKit": [],
+  "p3Art": {
+   "ids": 0,
+   "slices": 0,
+   "chunks": []
+  },
+  "sixAsP3": [
+   "server/_next/static/shares-*.js",
+   "server/ssr/_next/static/render-*.js",
+   "client/_next/static/chunks/render-*.js"
+  ]
+ }
+}
