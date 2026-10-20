@@ -442,14 +442,15 @@ export function primitives(kit:Kit){
  /** P11. A body of revolution about the vertical through `at`, from [radius, height] points with hard knots at
   *  `corners`: each smooth run between knots is its own band (pchipRuns), bottom to top, toned by P1 from its meridian
   *  normal (the run's chord, turned outward, on the meridian that faces the eye) and outlined at 1.7 like every face;
-  *  then the top's cap, when it has a radius. Its dense outlines take 65 scanlines (P4's take 33), so the fitted curve
-  *  stays within the curve tolerance of the dense polyline both ways. A crease ring (P9's visible half) sits at each knot: it is the upper
-  *  band's own lower edge, where that band does not overhang it, so it is drawn with the band and never twice. Each
-  *  band is drawn as its dense outline until the compiler knows the layout scale and fits it (as P4's). */
+  *  then the top's cap, when it has a radius. A band's dense outline takes 2 scanline intervals per unit of its height
+  *  on screen, 16 to 64 (P4's takes 32), so the fitted curve stays within the curve tolerance of the dense polyline
+  *  both ways. A crease ring (P9's visible half) sits at each knot: it is the upper band's own lower edge, where that
+  *  band does not overhang it, so it is drawn with the band and never twice. Each band is drawn as its dense outline
+  *  until the compiler knows the layout scale and fits it (as P4's). */
  function lathe2(c:V3,profile:[number,number][],corners:readonly number[],tones:{side:(n:V3)=>string;cap:string}):{bands:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[];cap?:Shape;rings:[number,number][]}{
   const runs=pchipRuns(profile,corners),bands=runs.map(run=>{
    const [r0,h0]=run.points[0],[r1,h1]=run.points[run.points.length-1],m=Math.hypot(h1-h0,r1-r0)||1,nr=(h1-h0)/m,nh=-(r1-r0)/m;
-   const dense=latheDense(c,run.points,run.samples,64);
+   const tall=h1-h0+2*ISO_RY*Math.max(...run.points.map(q=>q[0])),dense=latheDense(c,run.points,run.samples,Math.min(64,Math.max(16,2*Math.ceil(tall))));
    return {shape:kit.path(fitPath(dense.loop,true,0),tones.side([nr*Math.SQRT1_2,nr*Math.SQRT1_2,nh]),'stroke',1.7),dense};
   });
   const [rl,hl]=profile[profile.length-1],rings=runs.flatMap((r,i)=>i?r.samples.slice(1):r.samples);
