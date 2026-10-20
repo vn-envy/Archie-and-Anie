@@ -1,10 +1,11 @@
 import {spawnSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
+import ts from 'typescript';
 import {project} from '../lib/studio/project';
 import {publicProject} from '../lib/studio/presentation';
 import {adoptPlayer,expectedShare,playerSource} from '../lib/studio/share-page';
@@ -15,6 +16,9 @@ import type {Architecture} from '../lib/architecture/model';
 import {publishBody} from './lib/share-fixture';
 import {artIdsOf} from '../lib/art/source';
 import {ART_VERSION} from '../lib/art/version';
+import {loadArtFromAssets,loadedKitArt,withArt} from '../lib/art/worker';
+import {KIT_DIR,P2_IDS,THUMB_PALETTES,kitOutputs,thumbFile} from './build-kit-art';
+import type {CsId,IconArt} from '../lib/shapes/types';
 
 /** Exit criterion 8 (docs/strategy/p2-explain-foundation-plan.md, D14 and section 7) on the BUILT Worker: startup stays
  *  under 400 ms with no growth from art. It reads dist/ (run `npm run build` first) and gates it against
@@ -37,14 +41,35 @@ import {ART_VERSION} from '../lib/art/version';
  *    (j) Kit shapes (D17): the registry's drawn art (lib/architecture/kit-art.json) is reported on its own, with every
  *        chunk that holds it and its bytes there; the scans in (b) and (e) know library art only, so these bytes are
  *        counted as code in (e). Gated: no chunk holds it twice, and no runtime chunk holds the shape compiler.
- *  Run: node --import tsx scripts/check-startup.ts [--measure] [--skip-cold] [--out <file>] */
+ *  P3 (docs/strategy/p3-explain-anything-plan.md, section 7 and WS-E step 7), against
+ *  scripts/fixtures/startup-baseline-p3.json, recorded at a3cff9d (8a68dbc's file above is left alone):
+ *    (e) The byte ledger. Each Worker item of section 7 lives in host modules, each found in dist/server by a string
+ *        literal of its own. An item's copies are the environments (rsc, ssr) whose chunks hold a host; a copy where
+ *        the baseline had none fails the item by name. Host chunks are matched to the baseline's through the hosts
+ *        they share, so a renamed or merged chunk is still the same copy, and each group may grow by the per-copy
+ *        caps of the items it hosts. Code outside the host chunks may grow by OUTSIDE_SLACK; the Worker in all by T;
+ *        the client home graph by 30 KiB. The cumulative change over 8a68dbc prints beside it. P2's 8a68dbc + 60 KiB
+ *        line above stays until the Q13 re-base (WS-E step 1b).
+ *    (i) --player-out <file> writes the built mountStory found in the RSC output (check-player-parity's second pass).
+ *        The kit route of lib/art/worker.ts is probed in Node: a cs_ id outside the bundled six is fetched once from
+ *        /kit/<id>.json, the six never, a malformed file is logged and not kept, and a KitArtMissing redraws.
+ *    (j) kit-art.json is the pinned six-shape file; no chunk holds P3 kit art (an id kit-art-all.json adds); no
+ *        runtime chunk holds createKit; no chunk holds a string literal of its own from a build-time module (the
+ *        geometry gates) or, in dist/server, from a client-only one (the studio panels, prepare.ts), or, in
+ *        dist/server/ssr, from the importer and the domain resolver (WS-0a's SSR guard); no dist/server chunk holds
+ *        webgl, navigator.gpu or GPUDevice (D37).
+ *    (k) dist/client/kit/ holds exactly build-kit-art's files, byte for byte: {spec, art} for every registry id, each
+ *        at most KIT_FILE_MAX, and the 4 thumbnail sheets, each at most 64 KiB gzip.
+ *    Static assets in dist/client (deploy.mjs's count) at most the baseline + 150.
+ *  Each P3 gate evaluates planted faults in the same run and fails if one of them passes.
+ *  Run: node --import tsx scripts/check-startup.ts [--measure [--base <sha>]] [--skip-cold] [--out <file>] [--player-out <file>] */
 // es-module-lexer is not a dependency of this project. It is loaded from @vitejs/plugin-rsc, a direct dependency that
 // declares it, so this check does not rest on npm hoisting it to the top of node_modules.
 type Lexer={init:Promise<void>;parse:(source:string,name?:string)=>readonly [readonly {n:string|undefined;d:number}[],...unknown[]]};
 const {init,parse}=createRequire(path.resolve('node_modules/@vitejs/plugin-rsc/package.json'))('es-module-lexer') as Lexer;
 const arg=(name:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:undefined;
 const MEASURE=process.argv.includes('--measure'),SKIP_COLD=process.argv.includes('--skip-cold');
-const SERVER='dist/server',CLIENT='dist/client',WORK='.wrangler/check-startup',BASELINE='scripts/fixtures/startup-baseline.json';
+const SERVER='dist/server',CLIENT='dist/client',WORK='.wrangler/check-startup',BASELINE='scripts/fixtures/startup-baseline.json',BASELINE_P3='scripts/fixtures/startup-baseline-p3.json';
 const KIB=1024,MB=1048576;
 /** Every route chunk gate (c) names, by the route file the Vite manifest maps it from. */
 const GATED:Record<string,string[]>={
@@ -168,9 +193,9 @@ const TARGETS:[string,()=>[string,RequestInit?]][]=[
  ['GET /api/oembed',()=>[COLD_ORIGIN+'/api/oembed?url='+encodeURIComponent(COLD_ORIGIN+'/s/'+'a'.repeat(32))]],
  ['GET / (SSR)',()=>[COLD_ORIGIN+'/']],
 ];
-/** What gate (i) puts between the Worker and its ASSETS binding: every /art/ request is logged, then answered by the
+/** What gate (i) puts between the Worker and its ASSETS binding: every /art/ and /kit/ request is logged, then answered by the
  *  same static assets (dist/client) the Worker would reach directly. */
-const ASSETS_COUNTER=`export default {async fetch(request,env){const path=new URL(request.url).pathname;if(path.startsWith('/art/'))console.log(JSON.stringify({event:'assets_art_fetch',path}));return env.ASSETS.fetch(request);}};`;
+const ASSETS_COUNTER=`export default {async fetch(request,env){const path=new URL(request.url).pathname;if(path.startsWith('/art/')||path.startsWith('/kit/'))console.log(JSON.stringify({event:'assets_art_fetch',path}));return env.ASSETS.fetch(request);}};`;
 /** A fresh isolate of the built Worker, with D1 migrated, an empty R2 and dist/client as ASSETS. Nothing leaves it.
  *  With `state`, D1 and R2 live in that folder, so an isolate opened on it later sees what this one stored (migrated
  *  only when `migrate`). With `logs`, the runtime's output is kept there instead of printed, and the Worker's ASSETS
@@ -274,11 +299,12 @@ async function sharePaths(bundlesArt:boolean){
   });
   const rsc=walk(SERVER).filter(f=>!f.startsWith('ssr/')&&f.endsWith('.js')).map(f=>readFileSync(path.join(SERVER,f),'utf8'));
   if(!players.size||[...players].some(src=>!rsc.some(t=>t.includes(src))))throw new Error(`the inlined player is not the built mountStory (${players.size} distinct sources)`);
+  if(arg('--player-out')){if(players.size!==1)throw new Error(`--player-out: the shares inline ${players.size} distinct player sources, wanted one`);writeFileSync(arg('--player-out')!,[...players][0]);}
   // The Worker's own account of its art: no retries, no failed fetches, and only the files this diagram draws.
   const expected=artIdsOf(want.project.architecture).map(icon=>`/art/${ART_VERSION}/${icon}.json`).sort(),fetched:string[]=[];
   for(const x of isolates){
    const events=x.lines.flatMap(l=>{try{const e=JSON.parse(l.slice(l.indexOf('{')));return e&&typeof e.event==='string'?[e as {event:string;path?:string;id?:string}]:[];}catch{return [];}});
-   const bad=events.filter(e=>e.event==='art_missing_retry'||e.event==='art_fetch_failed'),paths=events.filter(e=>e.event==='assets_art_fetch').map(e=>e.path!).sort();
+   const bad=events.filter(e=>e.event==='art_missing_retry'||e.event==='art_fetch_failed'||e.event==='kit_fetch_failed'),paths=events.filter(e=>e.event==='assets_art_fetch').map(e=>e.path!).sort();
    if(bad.length)throw new Error(`${x.name} isolate logged ${bad.map(e=>`${e.event} ${e.id}`).join(', ')}`);
    const want=x.draws&&!bundlesArt?expected:[];
    if(paths.length>30||paths.join()!==want.join())throw new Error(`${x.name} isolate fetched ${paths.length} art file(s) (${paths.map(p=>p.split('/').pop()).join(', ')||'none'}), wanted ${want.length}${want.length?` (${want.map(p=>p.split('/').pop()).join(', ')})`:''}, each once, at most 30`);
@@ -308,6 +334,212 @@ function perIdArt(){
  return {version,expectedVersion,versions,files:files.length,extra:files.filter(f=>!Object.hasOwn(artwork,f.replace(/\.json$/,''))).length,wrong:wrong.length};
 }
 
+// --- P3: the byte ledger (section 7) ---------------------------------------------------------------------------------
+/** Host modules, each found in dist/server by a string literal that no other runtime source holds (gate e checks it,
+ *  so a reworded message fails here instead of hiding a host). */
+const HOSTS:Record<string,{module:string;marker:string}>={
+ render:{module:'lib/architecture/render.ts',marker:'Group boundaries need more space. Move the component away from the other group.'},
+ project:{module:'lib/studio/project.ts',marker:'The project contains duplicate IDs.'},
+ grammar:{module:'lib/ir/text.ts',marker:'A concept needs a lowercase id.'},
+ resolver:{module:'lib/ir/resolve-icon.ts',marker:'an activity only the description names'},
+ registry:{module:'lib/shapes/registry.ts',marker:'This diagram uses a shape that is not in the kit.'},
+ kitArt:{module:'lib/architecture/kit-art.ts',marker:'This shape is not in the kit.'},
+ player:{module:'lib/studio/story-player.ts',marker:'M0 -4.5A4.5 4.5 0 1 1 -4.5 0'},
+ studio:{module:'components/studio/diagram-studio.tsx',marker:'Choose two different components without an existing connection in this direction.'},
+ studioTab:{module:'components/studio/studio-tab.tsx',marker:'That draw did not finish. Your credit was given back.'},
+ iconReport:{module:'components/studio/icon-report.tsx',marker:'This icon matched the component exactly.'},
+};
+/** Section 7's Worker items: the hosts each lives in and its cap per copy, KiB. The lesson branch's lazy chunk (full
+ *  specs, the shape index) gets a host when WS-E step 3 and WS-A create it; until then it would be code outside the
+ *  hosts, which OUTSIDE_SLACK fails. */
+const ITEMS:{item:string;hosts:string[];perCopy:number}[]=[
+ {item:'layout engines, geometry, path, scaffold, router occupancy',hosts:['render'],perCopy:4.5},
+ {item:'viewProblem and the version-2 schema checks',hosts:['project'],perCopy:1},
+ {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',hosts:['grammar','resolver'],perCopy:2.5},
+ {item:'registry-ids.json',hosts:['registry'],perCopy:2.5},
+ {item:'kit runtime: sha256, the kit-art and spec chains, the art route',hosts:['registry','kitArt'],perCopy:1.5},
+ {item:'full specs (registry-all), lazy',hosts:[],perCopy:10},
+ {item:'shape index, lazy',hosts:[],perCopy:5},
+ {item:'narration: story-schedule, playerConfig steps, the mountStory edits',hosts:['player'],perCopy:1},
+ {item:'player behaviour batch (D35)',hosts:['player'],perCopy:1},
+ {item:'studio code that stays static',hosts:['studio','studioTab','iconReport'],perCopy:1.5},
+];
+/** T (Q13, approved 20 Oct); hash and import-line noise outside the hosts; the client home line; static files. */
+const T_KIB=42,OUTSIDE_SLACK=1024,CLIENT_HOME_KIB=30,STATIC_SLACK=150;
+type HostChunk={file:string;env:'rsc'|'ssr';hosts:string[];code:number};
+type P3Side={chunks:HostChunk[];code:number};
+const envOf=(file:string)=>file.startsWith('ssr/')?'ssr' as const:'rsc' as const;
+function hostChunks(chunks:{file:string;gzip:number;artGzip:number}[]):HostChunk[]{
+ return chunks.flatMap(c=>{const text=readFileSync(path.join(SERVER,c.file),'utf8'),hosts=Object.keys(HOSTS).filter(h=>text.includes(HOSTS[h].marker));return hosts.length?[{file:c.file,env:envOf(c.file),hosts,code:c.gzip-c.artGzip}]:[];});
+}
+const kibs=(n:number)=>`${(n/KIB).toFixed(2)} KiB`;
+/** Copies per item, and the host chunks grouped with the baseline's: base and current chunks of one environment that
+ *  hold a common host are one copy, so a rename, a merge or a split is matched, and the group's growth is gated by
+ *  the caps of the items it hosts. */
+function ledger(base:P3Side,now:P3Side){
+ const envs=(cs:HostChunk[],hosts:string[])=>[...new Set(cs.filter(c=>c.hosts.some(h=>hosts.includes(h))).map(c=>c.env))].sort();
+ const items=ITEMS.map(it=>{const was=envs(base.chunks,it.hosts),is=envs(now.chunks,it.hosts);return {...it,was,is,added:is.filter(e=>!was.includes(e))};});
+ const nodes=[...base.chunks.map(c=>({side:'base',c})),...now.chunks.map(c=>({side:'now',c}))],up=nodes.map((_,i)=>i);
+ const find=(i:number):number=>up[i]===i?i:(up[i]=find(up[i]));
+ nodes.forEach((a,i)=>nodes.forEach((b,j)=>{if(j>i&&a.c.env===b.c.env&&a.c.hosts.some(h=>b.c.hosts.includes(h)))up[find(i)]=find(j);}));
+ const groups=new Map<number,typeof nodes>();nodes.forEach((n,i)=>groups.set(find(i),[...(groups.get(find(i))??[]),n]));
+ const clusters=[...groups.values()].map(g=>{
+  const hosts=[...new Set(g.flatMap(n=>n.c.hosts))].sort(),hosted=ITEMS.filter(it=>it.hosts.some(h=>hosts.includes(h)));
+  const side=(s:string)=>g.filter(n=>n.side===s),bytes=(s:string)=>side(s).reduce((t,n)=>t+n.c.code,0);
+  return {env:g[0].c.env,hosts,base:side('base').map(n=>n.c.file),now:side('now').map(n=>n.c.file),growth:bytes('now')-bytes('base'),budget:hosted.reduce((t,it)=>t+it.perCopy*KIB,0),items:hosted.map(it=>it.item)};
+ }).sort((a,b)=>a.env.localeCompare(b.env)||b.budget-a.budget);
+ const inHosts=(s:P3Side)=>s.chunks.reduce((t,c)=>t+c.code,0);
+ const outside=(now.code-inHosts(now))-(base.code-inHosts(base)),total=now.code-base.code;
+ const problems=[...items.filter(it=>it.added.length).map(it=>`${it.item}: a new copy in ${it.added.join(', ')} (its host reached another environment)`),
+  ...clusters.filter(c=>c.growth>c.budget).map(c=>`${c.env} ${c.now.join(' + ')||'(gone)'}: +${c.growth} B, over its ${kibs(c.budget)} (${c.items.join('; ')})`),
+  ...(outside>OUTSIDE_SLACK?[`code outside the host chunks grew ${outside} B, over ${OUTSIDE_SLACK} B`]:[]),
+  ...(total>T_KIB*KIB?[`the Worker's non-art code grew ${kibs(total)}, over T = ${T_KIB} KiB`]:[])];
+ return {items,clusters,outside,total,problems};
+}
+/** Planted faults the ledger must catch, and a merge it must not flag; returns what it got wrong. */
+function ledgerControls(base:P3Side):string[]{
+ const copy=():P3Side=>({code:base.code,chunks:base.chunks.map(c=>({...c,hosts:[...c.hosts]}))}),wrong:string[]=[];
+ const caught=(now:P3Side,what:string,want:RegExp)=>{if(!ledger(base,now).problems.some(p=>want.test(p)))wrong.push(`${what} passed`);};
+ {const now=copy();now.chunks.push({file:'planted-studio.js',env:'rsc',hosts:['studio'],code:0});caught(now,'the studio host in the RSC output',/a new copy in rsc/);}
+ {const cap=(c:HostChunk)=>ITEMS.filter(it=>it.hosts.some(h=>c.hosts.includes(h))).reduce((t,it)=>t+it.perCopy*KIB,0),now=copy(),c=now.chunks.reduce((a,x)=>cap(x)<cap(a)?x:a),extra=cap(c)+KIB;c.code+=extra;now.code+=extra;caught(now,`1 KiB past the tightest host chunk's cap (${c.file})`,/over its/);}
+ {const now=copy();now.code+=2*KIB;caught(now,'2 KiB outside the hosts',/outside the host chunks/);}
+ {const now=copy(),c=now.chunks[0],extra=(T_KIB+1)*KIB;c.code+=extra;now.code+=extra;caught(now,'T + 1 KiB',/over T/);}
+ const ssr=base.chunks.filter(c=>c.env==='ssr');
+ if(ssr.length<2)wrong.push(`the merge control needs two SSR host chunks (${ssr.length})`);
+ else{const [a,b]=ssr,now=copy();now.chunks=now.chunks.filter(c=>c.file!==a.file&&c.file!==b.file);now.chunks.push({file:'planted-merged.js',env:'ssr',hosts:[...new Set([...a.hosts,...b.hosts])],code:a.code+b.code});const r=ledger(base,now);if(r.problems.length)wrong.push(`two SSR host chunks merged with the same bytes were flagged: ${r.problems[0]}`);}
+ return wrong;
+}
+
+// --- P3 (j): modules that must reach no chunk, found by string literals only they hold ---------------------------------
+const CODE_FILE=/\.(?:[mc]?[jt]s|tsx|jsx)$/;
+const sourceWalk=(dir:string):string[]=>!existsSync(dir)?[]:readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const f=path.posix.join(dir,e.name);return e.isDirectory()?sourceWalk(f):CODE_FILE.test(e.name)?[f]:[];});
+/** Build-time modules: the compiler, the kit and the geometry gates (check-explain-render guards their imports). */
+const BUILD_ONLY=/^lib\/shapes\/(?:compile|spec|validate|depth|seat|face|meta)\.ts$|^lib\/shapes\/kit\//;
+const runtimeSources=()=>[...sourceWalk('app'),...sourceWalk('components'),...sourceWalk('lib'),...sourceWalk('hooks'),...existsSync('proxy.ts')?['proxy.ts']:[]];
+/** The JSON a runtime module may bundle (the art among it): a literal that also occurs there is not a module's own. */
+const dataWalk=(dir:string):string[]=>!existsSync(dir)?[]:readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const f=path.posix.join(dir,e.name);return e.isDirectory()?dataWalk(f):e.name.endsWith('.json')?[f]:[];});
+/** Where a module's own literals may not appear: every chunk, dist/server, or dist/server/ssr. `pending` names what
+ *  must merge first; until it does, hits are reported, not gated. */
+const SSR_GUARD_PENDING='WS-0a\'s SSR guard on the studio importer (studio-tab.tsx:135), merging on day 2';
+const GUARDED:{modules:string|RegExp;where:'all'|'server'|'ssr';why:string;pending?:string}[]=[
+ {modules:'lib/shapes/kit/isogen.ts',where:'all',why:'createKit, the kit closure'},
+ {modules:'lib/shapes/depth.ts',where:'all',why:'the geometry gates (D31)'},
+ {modules:'lib/shapes/seat.ts',where:'all',why:'the geometry gates (D31)'},
+ {modules:'lib/studio/prepare.ts',where:'server',why:'client-only: kitThumbs and the loaders'},
+ {modules:'components/studio/view-control.tsx',where:'server',why:'a client-only studio panel'},
+ {modules:'components/studio/narration-panel.tsx',where:'server',why:'a client-only studio panel'},
+ {modules:'components/studio/template-gallery.tsx',where:'server',why:'a client-only studio panel'},
+ {modules:/^lib\/import\/(?!detect\.ts$)/,where:'ssr',why:'the studio importer (detect.ts stays static in studio-tab; the GitHub route keeps parts in the RSC output)',pending:SSR_GUARD_PENDING},
+ {modules:'lib/ir/resolve-icon.ts',where:'ssr',why:'the domain resolver (the lesson branch keeps it in the RSC output)',pending:SSR_GUARD_PENDING},
+];
+/** A module's string and template literals of 20 or more printable ASCII characters with no quote or backslash, so
+ *  the minifier prints them as they are; import specifiers are left out. */
+function literalsOf(file:string,text:string):string[]{
+ const out:string[]=[],sf=ts.createSourceFile(file,text,ts.ScriptTarget.Latest,true,file.endsWith('x')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
+ const visit=(n:ts.Node)=>{
+  if((ts.isStringLiteral(n)||ts.isNoSubstitutionTemplateLiteral(n)||ts.isTemplateHead(n)||ts.isTemplateMiddle(n)||ts.isTemplateTail(n))&&!ts.isImportDeclaration(n.parent)&&!ts.isExportDeclaration(n.parent)&&!(ts.isCallExpression(n.parent)&&n.parent.expression.kind===ts.SyntaxKind.ImportKeyword)&&/^[\x20-\x7e]{20,200}$/.test(n.text)&&!/['"`\\]/.test(n.text)&&n.text.trim().length>=20)out.push(n.text);
+  ts.forEachChild(n,visit);
+ };
+ visit(sf);return out;
+}
+/** The literals of `files` that no other runtime source, and no JSON under lib/, holds. */
+function ownLiterals(files:string[],texts:Map<string,string>):string[]{
+ const others=[...[...texts].filter(([f])=>!files.includes(f)&&!BUILD_ONLY.test(f)).map(([,t])=>t),...dataWalk('lib').map(f=>readFileSync(f,'utf8'))],out=new Set<string>();
+ for(const f of files)for(const s of literalsOf(f,texts.get(f)??readFileSync(f,'utf8')))if(!others.some(t=>t.includes(s)))out.add(s);
+ return [...out];
+}
+type Scoped={file:string;text:string;scope:Set<'all'|'server'|'ssr'>};
+const guardedHits=(chunks:{file:string;text:string}[],lits:string[])=>chunks.flatMap(c=>{const l=lits.find(x=>c.text.includes(x));return l?[`${c.file} holds ${JSON.stringify(l.slice(0,48))}`]:[];});
+function guardedScan(chunks:Scoped[]){
+ const files=runtimeSources(),texts=new Map(files.map(f=>[f,readFileSync(f,'utf8')]));
+ return GUARDED.map(g=>{
+  const mods=typeof g.modules==='string'?(existsSync(g.modules)?[g.modules]:[]):files.filter(f=>(g.modules as RegExp).test(f));
+  const lits=mods.length?ownLiterals([...new Set(mods)],texts):[];
+  const hits=guardedHits(chunks.filter(c=>c.scope.has(g.where)),lits);
+  return {name:typeof g.modules==='string'?g.modules:String(g.modules),why:g.why,where:g.where,pending:g.pending,exists:mods.length>0,literals:lits.length,hits,sample:lits[0]};
+ });
+}
+const GPU=/webgl|navigator\.gpu|GPUDevice/i;
+/** The guarded scan's planted chunk: one own literal inside minified code, put through the scan's own matcher. */
+const guardedScanProbe=(literal:string)=>guardedHits([{file:'planted.js',text:`x;throw new Error(${JSON.stringify(literal)});`}],[literal]).length===1&&!guardedHits([{file:'clean.js',text:'x;'}],[literal]).length;
+
+// --- P3 (k): the per-id kit files ------------------------------------------------------------------------------------
+/** 6 states × (check-shapes' 4,000 B cap on a clean entry + 4,800 B for its animated twin) + 2,048 B for the spec. */
+const STATE_CLEAN=4000,STATE_ANIMATED=4800,SPEC_SLACK=2048,KIT_FILE_MAX=6*(STATE_CLEAN+STATE_ANIMATED)+SPEC_SLACK,THUMBS_MAX=64*KIB;
+function kitDirProblems(dir:string,want:Map<string,string>):string[]{
+ const out:string[]=[],names=new Set([...want.keys()].map(f=>path.basename(f)));
+ for(const [f,text] of want){
+  const n=path.basename(f),p=path.join(dir,n);
+  if(n.startsWith('thumbs-')?gz(text)>THUMBS_MAX:Buffer.byteLength(text)>KIT_FILE_MAX)out.push(`${n} is above its cap (${n.startsWith('thumbs-')?`${gz(text)} B gzip, cap ${THUMBS_MAX}`:`${Buffer.byteLength(text)} B, cap ${KIT_FILE_MAX}`})`);
+  if(!existsSync(p))out.push(`${n} is missing`);else if(readFileSync(p,'utf8')!==text)out.push(`${n} differs from build-kit-art's`);
+ }
+ for(const n of existsSync(dir)?readdirSync(dir):[])if(!names.has(n))out.push(`${n} is not a registry file`);
+ return out;
+}
+function kitDirControls(want:Map<string,string>):string[]{
+ const dir=path.join(WORK,'planted-kit'),wrong:string[]=[],[first]=[...want].filter(([f])=>!f.includes('thumbs-'));
+ rmSync(dir,{recursive:true,force:true});mkdirSync(dir,{recursive:true});
+ for(const [f,text] of want)writeFileSync(path.join(dir,path.basename(f)),text);
+ writeFileSync(path.join(dir,path.basename(first[0])),first[1].replace('"kit":','"kit" :'));
+ writeFileSync(path.join(dir,'cs_ffffffffffff.json'),'{}');
+ const big=new Map(want);big.set(`${KIT_DIR}/cs_eeeeeeeeeeee.json`,'x'.repeat(KIT_FILE_MAX+1));big.set(thumbFile('light'),randomBytes(96*KIB).toString('base64'));
+ writeFileSync(path.join(dir,'cs_eeeeeeeeeeee.json'),big.get(`${KIT_DIR}/cs_eeeeeeeeeeee.json`)!);writeFileSync(path.join(dir,'thumbs-light.json'),big.get(thumbFile('light'))!);
+ const got=kitDirProblems(dir,big).join('\n');
+ for(const [what,want2] of [['a changed byte',/differs/],['a file for no id',/cs_ffffffffffff\.json is not/],['a file above 54,848 B',/cs_eeeeeeeeeeee\.json is above/],['a sheet above 64 KiB gzip',/thumbs-light\.json is above/]] as const)if(!want2.test(got))wrong.push(`${what} passed`);
+ rmSync(WORK,{recursive:true,force:true});
+ return wrong;
+}
+const countFiles=(dir:string):number=>existsSync(dir)?readdirSync(dir,{withFileTypes:true}).reduce((n,e)=>n+(e.isDirectory()?countFiles(path.join(dir,e.name)):1),0):0;
+
+// --- P3 (i): the Worker's kit route, in Node --------------------------------------------------------------------------
+async function kitRoute(){
+ const fake='cs_00000000000f' as CsId,late='cs_0000000000c1' as CsId,broken='cs_0000000000b0' as CsId,art=kitArtwork[P2_IDS[0]] as unknown as IconArt;
+ const paths:string[]=[],lines:string[]=[],wrong:string[]=[];
+ const assets={fetch:async(u:string)=>{const p=new URL(u).pathname;paths.push(p);
+  if(p===`/kit/${fake}.json`||p===`/kit/${late}.json`)return new Response(JSON.stringify({spec:{kit:1},art}));
+  if(p===`/kit/${broken}.json`)return new Response('{"spec":{},"art":{"light":1}}');
+  if(p===`/art/${ART_VERSION}/database.json`)return new Response(JSON.stringify(artwork.database));
+  return new Response('',{status:404});}} as unknown as Fetcher;
+ const log=console.log;console.log=(...a:unknown[])=>{lines.push(a.map(String).join(' '));};
+ try{
+  await loadArtFromAssets([...P2_IDS,fake,broken,'database'],assets);
+  if(paths.some(p=>P2_IDS.some(id=>p.includes(id))))wrong.push('a bundled P2 shape was fetched');
+  if(paths.filter(p=>p===`/kit/${fake}.json`).length!==1||JSON.stringify(loadedKitArt(fake))!==JSON.stringify(art))wrong.push(`${fake} was not fetched once from /kit/ and kept`);
+  if(!paths.includes(`/art/${ART_VERSION}/database.json`))wrong.push('a library icon did not go to /art/');
+  if(loadedKitArt(broken)||!lines.some(l=>l.includes('kit_fetch_failed')&&l.includes(broken)))wrong.push('a malformed kit file was kept, or not logged');
+  paths.length=0;await loadArtFromAssets([fake],assets);if(paths.length)wrong.push('a loaded shape was fetched again');
+  let draws=0;
+  const missing=()=>{const e=Object.assign(new Error('No art is loaded for this kit shape.'),{id:late});e.name='KitArtMissing';return e;};
+  const r=await withArt([],assets,()=>{draws++;if(!loadedKitArt(late))throw missing();return 'drawn';});
+  if(r!=='drawn'||draws!==2)wrong.push(`a KitArtMissing did not load the shape and redraw (${draws} draws)`);
+  // Planted: an error that is not a missing art is thrown at once.
+  draws=0;await withArt([],assets,()=>{draws++;throw new Error('not art');}).catch(()=>{});if(draws!==1)wrong.push('a plain error was retried');
+ }finally{console.log=log;}
+ return {ok:!wrong.length,detail:wrong.length?wrong.join('; '):`the six never fetched; ${fake} once from /kit/ and kept; a malformed file logged (kit_fetch_failed) and dropped; a KitArtMissing redraws once loaded; a plain error is not retried (planted)`};
+}
+const CREATE_KIT=['kit path: '],holdsCreateKit=(text:string)=>CREATE_KIT.some(k=>text.includes(k));
+const ALL_ART_FILE='lib/architecture/kit-art-all.json';
+type ArtMap=Record<string,Record<string,{clean:string;animated:string}>>;
+/** 64-character openings of long paths in `art` that `skip` does not claim, by id. */
+function openings(art:[string,ArtMap[string]][],skip:(x:string)=>boolean){const out=new Map<string,string>();for(const [id,a] of art)for(const s of Object.values(a))for(const x of [s.clean,s.animated])for(const k of x.matchAll(/\bd="([^"\\]{64})/g))if(!skip(k[1]))out.set(k[1],id);return out;}
+const holds=(text:string,m:Map<string,string>)=>{const ids=new Set<string>();for(const k of text.matchAll(SLICE)){const id=m.get(k[1]);if(id)ids.add(id);}return ids;};
+/** Every scan that reads the chunk texts: guarded modules, GPU code, createKit, and P3 kit art (an id kit-art-all.json
+ *  holds and kit-art.json does not), with the six themselves scanned as if they were P3 as the positive control. */
+function p3Scans(serverFiles:string[],clientFiles:string[]){
+ const chunks:Scoped[]=[...serverFiles.map(f=>({file:`server/${f}`,text:readFileSync(path.join(SERVER,f),'utf8'),scope:new Set<'all'|'server'|'ssr'>(f.startsWith('ssr/')?['all','server','ssr']:['all','server'])})),
+  ...clientFiles.map(f=>({file:`client/${f}`,text:readFileSync(path.join(CLIENT,f),'utf8'),scope:new Set<'all'|'server'|'ssr'>(['all'])}))];
+ const short=(f:string)=>f.replace(/-[\w-]{8}\.js$/,'-*.js');
+ const p3Art=existsSync(ALL_ART_FILE)?Object.entries((JSON.parse(readFileSync(ALL_ART_FILE,'utf8')) as {art:ArtMap}).art).filter(([id])=>!Object.hasOwn(kitArtwork,id)):[];
+ const p3Slices=openings(p3Art,x=>slices.has(x)||kitSlices.has(x)),sixSlices=openings(Object.entries(kitArtwork),x=>slices.has(x));
+ return {
+  guarded:guardedScan(chunks),
+  gpu:chunks.filter(c=>c.scope.has('server')&&GPU.test(c.text)).map(c=>short(c.file)),
+  createKit:chunks.filter(c=>holdsCreateKit(c.text)).map(c=>short(c.file)),
+  p3Art:{ids:p3Art.length,slices:p3Slices.size,chunks:chunks.filter(c=>holds(c.text,p3Slices).size).map(c=>short(c.file))},
+  sixAsP3:chunks.filter(c=>holds(c.text,sixSlices).size).map(c=>short(c.file)),
+ };
+}
+
 // --- measure ---------------------------------------------------------------------------------------------------------
 async function measure(){
  if(!existsSync(`${SERVER}/wrangler.json`)||!existsSync(`${SERVER}/.vite/manifest.json`))throw new Error('No built Worker in dist/: run `npm run build` first.');
@@ -323,10 +555,11 @@ async function measure(){
  const homeEntries=[...assets.appBootstrapPreinitModules.map(f=>f.replace(/^\//,'')),...(assets.dynamicPreloads['app/page.tsx']||[])].filter(f=>f.endsWith('.js'));
  const homeFiles=(await graph(CLIENT))(homeEntries),home=sum(client.filter(c=>homeFiles.includes(c.file)));
  const rsc=server.filter(c=>!c.file.startsWith('ssr/')),ssr=server.filter(c=>c.file.startsWith('ssr/'));
+ const hosted=hostChunks(server),all=sum(server);
  const startupRuns=[0,1,2].map(startupOnce);
  const sRoute=manifest['app/s/[id]/route.ts']?.file;
  const out={
-  base:'',measured:new Date().toISOString().slice(0,10),
+  base:arg('--base')??'',measured:new Date().toISOString().slice(0,10),
   startupMs:{median:median(startupRuns),runs:startupRuns},
   server:{...sum(server),rsc:sum(rsc),ssr:sum(ssr)},
   client:{all:sum(client),home:{...home,entries:homeEntries.length}},
@@ -337,6 +570,15 @@ async function measure(){
   shares:await sharePaths(rsc.some(c=>c.artRaw>0)),
   kit:{ids:kitIds.length,raw:Buffer.byteLength(kitText),gzip:gz(kitText),chunks:[...kitScan(SERVER,walk(SERVER)),...kitScan(CLIENT,clientFiles)]},
   chunks:{server:server.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip})),client:client.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip}))},
+  // P3: the ledger's hosts and host chunks (non-art gzip-6), the totals it compares, and the (j)/(k) scans.
+  p3:{
+   hosts:Object.fromEntries(Object.entries(HOSTS).map(([h,x])=>[h,{...x,chunks:hosted.filter(c=>c.hosts.includes(h)).map(c=>c.file)}])),
+   chunks:hosted,code:all.gzip-all.artGzip,clientHome:home.gzip-home.artGzip,
+   staticAssets:{distClient:countFiles(CLIENT)},
+   kitArtSha256:createHash('sha256').update(kitText).digest('hex'),
+   kitFiles:countFiles(path.join(CLIENT,'kit')),
+   ...p3Scans(walk(SERVER),clientFiles),
+  },
  };
  return out;
 }
@@ -389,7 +631,49 @@ const kit=m.kit,kitHeld=kit.chunks.filter(c=>c.ids>0),kitOdd=kitHeld.filter(c=>c
 console.log(`j kit art: ${KIT_FILE} (${kit.ids} ids, ${kib(kit.raw)} raw, ${kib(kit.gzip)} gzip) in ${kitHeld.length} chunk(s): ${kitHeld.map(c=>`${c.file} (${c.ids} ids)`).join(', ')||'none'}; reported, and counted as code in (e), not as art`);
 gate('j kit art once per chunk',!kitOdd.length,kitOdd.length?`more than one copy in ${kitOdd.map(c=>`${c.file} (${c.copies})`).join(', ')}`:`${kitHeld.length} chunk(s), one copy each`);
 gate('j no shape compiler',!kitCompiler.length,kitCompiler.length?`the compiler is in ${kitCompiler.map(c=>c.file).join(', ')}`:`no chunk in dist/server or dist/client holds lib/shapes/compile.ts`);
+
+// --- P3, against startup-baseline-p3.json (section 7, WS-E step 7) --------------------------------------------------
+const p3b=JSON.parse(readFileSync(BASELINE_P3,'utf8')) as {base:string;p3:Measured['p3']},pb=p3b.p3,pm=m.p3;
+// (e) the byte ledger
+const sources=runtimeSources().filter(f=>!BUILD_ONLY.test(f)),sourceText=new Map(sources.map(f=>[f,readFileSync(f,'utf8')]));
+const badHosts=Object.entries(HOSTS).flatMap(([h,x])=>{const in_=sources.filter(f=>sourceText.get(f)!.includes(x.marker));return in_.join()!==x.module?[`${h}'s marker is in ${in_.join(', ')||'no source'}, not ${x.module} alone`]:pm.hosts[h].chunks.length?[]:[`no dist/server chunk holds ${h}'s marker`];});
+gate('e P3 host markers',!badHosts.length,badHosts.length?badHosts.join('; '):`${Object.keys(HOSTS).length} hosts, each marker in its own module alone, ${pm.chunks.length} host chunks in dist/server`);
+const L=ledger(pb,pm),planted=ledgerControls(pb),cum=code(m.server)-code(b.server),sign=(n:number)=>n>=0?'+':'';
+console.log(`P3 byte ledger: non-art gzip-6 per copy x copies, against ${p3b.base} (cap per item = per copy x its copies at ${p3b.base}):`);
+for(const it of L.items)console.log(`  ${it.item.padEnd(66)} ${it.perCopy} KiB x ${it.was.length} (${it.was.join('+')||'none yet'}) = ${(it.perCopy*it.was.length).toFixed(1)} KiB${it.is.join()!==it.was.join()?`; now in ${it.is.join('+')||'none'}`:''}`);
+for(const c of L.clusters)console.log(`  ${c.env} ${(c.now.join(' + ')||'(gone)').replace(/-[\w-]{8}\.js/g,'-*.js').padEnd(56)} ${sign(c.growth)}${c.growth} B of ${kibs(c.budget)} [${c.hosts.join(', ')}]`);
+console.log(`  outside the host chunks ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B). Worker non-art ${kib(pm.code)}: P3 ${sign(L.total)}${kibs(L.total)} over ${p3b.base} (T = ${T_KIB} KiB); cumulative ${sign(cum)}${kibs(cum)} over ${b.base} (P2's line, +60 KiB).`);
+const newCopies=L.items.filter(it=>it.added.length),over=L.clusters.filter(c=>c.growth>c.budget);
+gate('e P3 item copies',!newCopies.length,newCopies.length?L.problems.filter(x=>x.includes('a new copy')).join('; '):`${L.items.filter(it=>it.is.length).length} items with copies, none in an environment new since ${p3b.base}`);
+gate('e P3 host chunks',!over.length,over.length?L.problems.filter(x=>x.includes('over its')).join('; '):`${L.clusters.length} host chunk groups, each within the caps of the items it hosts`);
+gate('e P3 outside the hosts',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside the host chunks, slack ${OUTSIDE_SLACK} B`);
+gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${p3b.base}, T = ${T_KIB} KiB (re-based at M - S by WS-E step 1b)`);
+gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):'a new copy, a host chunk over its cap, growth outside the hosts and T + 1 KiB all fail; two SSR host chunks merged with the same bytes pass');
+gate('e P3 client home',pm.clientHome<=pb.clientHome+CLIENT_HOME_KIB*KIB,`${kib(pm.clientHome)} gzip, ${sign(pm.clientHome-pb.clientHome)}${kibs(pm.clientHome-pb.clientHome)} over ${p3b.base}, budget +${CLIENT_HOME_KIB} KiB; cumulative ${sign(code(m.client.home)-code(b.client.home))}${kibs(code(m.client.home)-code(b.client.home))} over ${b.base} (P2's line, +40 KiB)`);
+// (i) the kit route, in Node
+const route=await kitRoute();
+gate('i kit route (Node)',route.ok,route.detail);
+// (j)
+const sha=(t:string)=>createHash('sha256').update(t).digest('hex');
+const pinned=(t:string)=>sha(t)===pb.kitArtSha256;
+gate('j kit-art.json pinned',pinned(kitText)&&pm.kitArtSha256===pb.kitArtSha256&&!pinned(kitText.replace('"art"','"art" ')),`sha256 ${pm.kitArtSha256.slice(0,16)}…, the six-shape file pinned at ${p3b.base}${pm.kitArtSha256===pb.kitArtSha256?'':` (${pb.kitArtSha256.slice(0,16)}…)`}; a one-byte change does not match (planted)`);
+const sixFound=pm.sixAsP3.filter(f=>kit.chunks.some(c=>c.ids>0&&f===c.file));
+gate('j no P3 kit art',!pm.p3Art.chunks.length&&sixFound.length===kitHeld.length&&kitHeld.length>0,pm.p3Art.chunks.length?`P3 kit art in ${pm.p3Art.chunks.join(', ')}`:`${pm.p3Art.ids} P3 id(s) in ${ALL_ART_FILE} (${pm.p3Art.slices} path openings), in no chunk; the six, scanned as if they were P3, are found in all ${sixFound.length} chunks that bundle them (planted)`);
+const kitProbe=holdsCreateKit('x;function f(w){throw new Error("kit path: "+w)}')&&!holdsCreateKit('x;')&&CREATE_KIT.every(k=>readFileSync('lib/shapes/kit/isogen.ts','utf8').includes(k));
+gate('j no createKit',!pm.createKit.length&&kitProbe,pm.createKit.length?`createKit is in ${pm.createKit.join(', ')}`:`no chunk in dist/server or dist/client holds ${CREATE_KIT.map(k=>JSON.stringify(k)).join(', ')} (lib/shapes/kit/isogen.ts); a planted chunk holding it is caught`);
+const gated=pm.guarded.filter(g=>!g.pending),waiting=pm.guarded.filter(g=>g.pending),noMarker=pm.guarded.filter(g=>g.exists&&!g.literals);
+const sample=gated.find(g=>g.sample)?.sample,guardProbe=!!sample&&guardedScanProbe(sample);
+gate('j guarded modules',!gated.some(g=>g.hits.length)&&!noMarker.length&&guardProbe,[...gated.filter(g=>g.hits.length).map(g=>`${g.name} (${g.why}): ${g.hits.slice(0,3).join('; ')}`),...noMarker.map(g=>`${g.name} has no string literal of its own to find it by: add one`)].join('; ')||`${gated.filter(g=>g.exists).map(g=>`${g.name} (${g.literals} literals, ${g.where})`).join(', ')}: in no chunk they must not reach; not yet created: ${gated.filter(g=>!g.exists).map(g=>g.name).join(', ')}; a planted chunk holding one is caught`);
+for(const g of waiting)console.log(`j ${g.name} (${g.why}, ${g.where}): ${g.literals} literals, ${g.hits.length?`in ${g.hits.length} chunk(s), first ${g.hits[0]}`:'in no chunk'}; reported until ${g.pending}`);
+const gpuProbe=['canvas.getContext("webgl2")','navigator.gpu.requestAdapter()','new GPUDevice'].every(t=>GPU.test(t))&&!GPU.test('Accelerator / GPU');
+gate('j no GPU code',!pm.gpu.length&&gpuProbe,pm.gpu.length?`webgl, navigator.gpu or GPUDevice in ${pm.gpu.join(', ')}`:'no dist/server chunk holds webgl, navigator.gpu or GPUDevice; planted probes of each are caught and "Accelerator / GPU" is not (D37)');
+// (k)
+const kitWant=new Map([...kitOutputs().files].filter(([f])=>f.startsWith(`${KIT_DIR}/`))),kitBad=kitDirProblems(path.join(CLIENT,'kit'),kitWant),kitPlanted=kitDirControls(kitWant);
+const perId=[...kitWant].filter(([f])=>!f.includes('thumbs-')).map(([,t])=>Buffer.byteLength(t)),sheets=THUMB_PALETTES.map(p=>gz(kitWant.get(thumbFile(p))!));
+gate('k per-id kit files',!kitBad.length&&!kitPlanted.length&&perId.length>=P2_IDS.length,[...kitBad,...kitPlanted.map(x=>`planted: ${x}`)].join('; ')||`dist/client/kit holds ${perId.length} {spec, art} files (${Math.min(...perId)}-${Math.max(...perId)} B, cap ${KIT_FILE_MAX}) and ${sheets.length} thumbnail sheets (${Math.max(...sheets)} B gzip at most, cap ${THUMBS_MAX}), byte-equal to build-kit-art; a changed byte, a stray file and files over each cap are caught (planted)`);
+const withinStatic=(n:number)=>n<=pb.staticAssets.distClient+STATIC_SLACK;
+gate('static assets',withinStatic(pm.staticAssets.distClient)&&!withinStatic(pb.staticAssets.distClient+STATIC_SLACK+1),`${pm.staticAssets.distClient} files in dist/client (${sign(pm.staticAssets.distClient-pb.staticAssets.distClient)}${pm.staticAssets.distClient-pb.staticAssets.distClient} over ${p3b.base}), budget +${STATIC_SLACK}; P2's own ceiling is 8,000`);
 for(const r of rows)console.log(`${r.ok?'pass':'FAIL'}  ${r.gate.padEnd(28)} ${r.detail}`);
 const failed=rows.filter(r=>!r.ok);
-if(failed.length){console.log(`FAIL: ${failed.length} of ${rows.length} startup and bundle gates (baseline ${b.base}).`);process.exit(1);}
-console.log(`PASS: ${rows.length} startup and bundle gates against the baseline at ${b.base}: startup ${m.startupMs.median} ms, art in dist/server ${mb(m.server.artRaw)} (was ${mb(b.server.artRaw)}), no library art in the RSC output, per-id art complete; kit art ${kib(kit.gzip)} gzip in ${kitHeld.length} chunk(s), no shape compiler.`);
+if(failed.length){console.log(`FAIL: ${failed.length} of ${rows.length} startup and bundle gates (baselines ${b.base} and ${p3b.base}).`);process.exit(1);}
+console.log(`PASS: ${rows.length} startup and bundle gates against the baselines at ${b.base} and ${p3b.base}: startup ${m.startupMs.median} ms, art in dist/server ${mb(m.server.artRaw)} (was ${mb(b.server.artRaw)}), no library art in the RSC output, per-id art complete; kit art ${kib(kit.gzip)} gzip in ${kitHeld.length} chunk(s), no shape compiler, no createKit, no P3 kit art; the P3 ledger ${sign(L.total)}${kibs(L.total)} of T = ${T_KIB} KiB (${sign(cum)}${kibs(cum)} over ${b.base}); ${perId.length} per-id kit files.`);
