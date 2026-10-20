@@ -247,6 +247,13 @@ ok();
  assert.deepEqual(passes.ok.ir.concepts.map(c=>c.id),['web','api','pg']);assert(passes.ok.ir.concepts.every(c=>c.shape===undefined));
  assert.equal(passes.ok.ir.subject,undefined);assert.equal(passes.ok.architecture.subject,undefined);assert.equal(passes.ok.ir.version,1);
  assert.equal(sha(passes),'3764c9bbd2bf036c7a4bd0abf608a0dbfd810d86bba0af3672c932ab1aa4aded','the passing generation is unchanged');
+ // P3's forms are skipped the same way, each with version 1's error, and a feedback relation stays a plain relation with
+ // no view: the whole result is a3cff9d's, byte for byte.
+ const p3=await run(['version 2','title Orders','kind process','summary Orders flow from the web app to Postgres.','concept web "Web app" role=actor kind=client domain=software ev=L2 desc="Sends orders."','concept api "API service" role=actor kind=service domain=software ev=L2 desc="Receives orders." slot="START"','concept q "Order queue" role=resource kind=queue domain=software ev=L4 desc="Carries order events." at="Day 1" order=2','concept pg "Postgres" role=resource kind=database domain=software ev=L3 desc="Stores orders."','rel web -> api request "sends" ev=L2 say="The web app sends the order."','rel web -> api request "sends" ev=L2','rel api -> pg write "writes" ev=L3 carries=document','rel api -> pg write "writes" ev=L3','rel pg -> web feedback "confirms" ev=L3','loop web api pg','kind cycle','story main "Order" say="An order arrives." : e_web_api e_api_pg']);
+ assert(p3.ok,'the generation succeeds');
+ assert.deepEqual(p3.ok.warnings.slice(0,9),['Line 1: Unsupported IR version 2.','Line 1: Unknown statement kind.','Line 1: Unknown option slot.','Line 1: Unknown option at.','Line 1: Unknown option say.','Line 1: Unknown option carries.','Line 1: Unknown statement loop.','Line 1: Unknown statement kind.','Line 1: Unknown option say.'].map(m=>`Skipped a line the extractor wrote incorrectly: ${m}`));
+ assert.equal(p3.ok.ir.version,1);assert.equal(p3.ok.architecture.view,undefined);assert.deepEqual(p3.ok.ir.relations.map(r=>r.type),['feedback']);
+ assert.equal(sha(p3),'c67227f755c6518b98b5fe163888d4787082bd0fd2f2a952aefd4a11102ed928','a generation whose answer holds P3 lines is unchanged');
 }
 // Shapes resolve through the registry only: an unknown id is dropped with a warning, a v1 document cannot carry one.
 const unknown=compileIr(v2);
@@ -273,5 +280,119 @@ const restored=compileIr(parseIr(serializeIr(asIr)),{tours:false,resolveIcons:fa
 assert.equal(restored.subject,'general');assert.deepEqual(restored.nodes.map(n=>n.icon),general.nodes.map(n=>n.icon));assert(restored.nodes.every(n=>n.rep===undefined));
 assert.equal(architectureToIr({...general,subject:undefined,nodes:general.nodes.map(n=>({...n,shape:shapeId}))}).version,2,'a node shape makes the text version 2');
 ok();
+// --- IR v2, P3: views and narration (plan 3.2, D16) ---------------------------------------------------------------------
+// Each P3 form in a version-1 text raises exactly version 1's error, as a3cff9d raised it; a `version 2` text whose only
+// novelty is a feedback relation is refused as before, since feedback is a version-1 relation.
+const P3_V1_ERRORS:[string,string][]=[
+ ['kind cycle','Line 1: Unknown statement kind.'],['kind timeline wrap=3','Line 1: Unknown statement kind.'],['loop a b c','Line 1: Unknown statement loop.'],
+ ['concept a "A" at="Day 1"','Line 1: Unknown option at.'],['concept a "A" kind=service slot="S1"','Line 1: Unknown option slot.'],['concept a "A" order=3','Line 1: Unknown option order.'],
+ ['rel a -> b transfer "x" carries=water','Line 1: Unknown option carries.'],['rel a -> b transfer say="x"','Line 1: Unknown option say.'],['story s "S" say="x" : e1','Line 1: Unknown option say.'],
+ ['version 1\nkind cycle','Line 2: Unknown statement kind.'],['kind cycle\nversion 2','Line 1: Unknown statement kind.'],['version 2\ntitle T\nrel a -> b feedback','Line 1: Unsupported IR version 2.'],
+ ['concept a "A" at','Line 1: Unknown word at.'],['version 2\nconcept a "A" at','Line 2: Unknown word at.'],['version 2\nrel a -> b event carries','Line 2: Unknown word carries.'],
+];
+for(const [text,message] of P3_V1_ERRORS)assert.throws(()=>parseIr(text),(e:unknown)=>e instanceof IrSyntaxError&&e.message===message,`${JSON.stringify(text)} raises version 1's error`);
+ok();
+// A feedback relation without a kind compiles exactly as today, in either version: an event edge and no view (digests
+// recorded at a3cff9d).
+{
+ const fb=water+'rel ground -> evap feedback "springs feed it"\nrel river -> rain feedback\n',a=compileIr(parseIr(fb)).architecture;
+ assert.equal(sha(compileIr(parseIr(fb))),'3627f7211bdf141206e28f7bf188c92cf0e5b064abb411a262e68cc3b0fb1350','a feedback relation without a kind compiles as at a3cff9d');
+ assert.equal(sha(compileIr(parseIr('version 2\nsubject general\n'+fb))),'df3976cc8d20747c5e5430f4350139fa2f5617391f075be2b44a855b8e5cd54d','and so does a version-2 text without a kind');
+ assert.equal(a.view,undefined);assert.deepEqual(a.edges.slice(-2).map(e=>e.kind),['event','event']);
+}
+ok();
+// The version-2 round trip, one text per kind: the text is canonical, compiles with no warning to its view and
+// narration, and Architecture → IR → text → Architecture is lossless with the same SVG.
+const P3_TEXTS:{text:string[];view:object}[]=[
+ {text:['version 2','title The water cycle','subject general','kind cycle','loop ocean evap cloud rain river',
+  'concept ocean "Ocean" icon=lake slot="START"','concept evap "Evaporation" icon=water_cycle','concept cloud "Clouds" icon=cloud','concept rain "Precipitation" icon=rain','concept river "Rivers and runoff" icon=river','concept ground "Groundwater" icon=aquifer',
+  'rel ocean -> evap transfer "heat lifts vapour" id=r1 carries=water say="The sun warms the ocean."','rel evap -> cloud transfer "vapour condenses" id=r2 carries=water','rel cloud -> rain transfer "droplets fall" id=r3 say="Droplets grow until they fall."',
+  'rel rain -> river transfer "runs off" id=r4','rel river -> ocean transfer "flows back" id=r5','rel rain -> ground transfer "soaks in" id=r6','rel ground -> rain feedback "springs feed it" id=r7',
+  'story round "Round the cycle" say="Follow one drop of water." : r1 r2 r3 r4 r5',''],
+  view:{kind:'cycle',feedback:['r7'],loop:['ocean','evap','cloud','rain','river'],slots:{ocean:'START'}}},
+ {text:['version 2','title A bill becomes law','kind timeline wrap=3',
+  'concept draft "Draft bill" icon=regulation at="Week 1" order=10','concept debate "Debate" icon=meeting at="Week 3" order=20','concept vote "Vote" icon=approval at="Week 4" slot="PASSED" order=30','concept sign "Signed into law" icon=regulation at="Week 6" order=999',
+  'rel draft -> debate sequence "tabled" id=t1','rel debate -> vote sequence "called" id=t2','rel vote -> sign sequence "sent up" id=t3 say="The bill goes to be signed."','rel vote -> debate feedback "amended" id=t4',
+  'story law "Into law" : t1 t2 t3',''],
+  view:{kind:'timeline',feedback:['t4'],slots:{draft:'Week 1',debate:'Week 3',vote:'PASSED',sign:'Week 6'},order:{draft:10,debate:20,vote:30,sign:999},wrap:3}},
+ {text:['version 2','title A hospital visit','kind journey',
+  'concept arrive "Arrive" icon=customer','concept wait "Wait" icon=team','concept triage "Triage" icon=approval','concept treat "Treat" icon=meeting',
+  'rel arrive -> triage request "checks in" id=j1','rel triage -> wait event "queued" id=j2','rel wait -> treat request "called in" id=j3','rel treat -> arrive feedback "follow-up" id=j4',
+  'group patient "Patient" : arrive wait','group staff "Staff" : triage treat','story visit "The visit" : j1 j2 j3',''],
+  view:{kind:'journey',feedback:['j4']}},
+ {text:['version 2','title Fundraising','kind process','concept pitch "Pitch" icon=meeting order=0','concept fund "Funding" icon=approval','concept build "Build" icon=team slot=""',
+  'rel pitch -> fund request "asks" id=p1','rel fund -> build transfer "pays for" id=p2 carries=coin','rel build -> pitch feedback "shows results" id=p3',''],
+  view:{kind:'process',feedback:['p3'],slots:{build:''},order:{pitch:0}}},
+];
+for(const {text:lines,view} of P3_TEXTS){
+ const text=lines.join('\n'),ir=parseIr(text),title=ir.title;
+ assert.equal(ir.version,2);assert.equal(serializeIr(ir),text,`${title}: the text is canonical`);assert.deepEqual(parseIr(serializeIr(ir)),ir);
+ const c=compileIr(ir),a=c.architecture;assert.deepEqual(c.warnings,[],title);assert.deepEqual(a.view,view,`${title}: the declared view`);
+ for(const r of ir.relations){const e=a.edges.find(x=>x.id===r.id)!;assert.equal(e.kind,r.type==='feedback'?'event':e.kind);assert.equal(e.carries,r.carries);assert.equal(e.say,r.say);}
+ assert.deepEqual(a.flows.filter(f=>ir.stories.some(s=>s.id===f.id)).map(f=>f.say),ir.stories.map(s=>s.say),`${title}: story say`);
+ const back=serializeIr(architectureToIr(a));assert.match(back,/^version 2\n/);assert.equal(serializeIr(parseIr(back)),back,`${title}: the written text is canonical`);
+ const again=compileIr(parseIr(back),{tours:false,resolveIcons:false});assert.deepEqual(again.warnings,[]);assert.deepEqual(again.architecture,a,`${title}: lossless round trip`);
+ assert.equal(renderSvg(again.architecture),renderSvg(a),`${title}: render parity`);
+ assert.deepEqual(compileIr(parseIr(text)),c,`${title}: deterministic`);
+ // A version-1 document object never carries them: the compiler reads none of these fields.
+ const v1=compileIr({...ir,version:1}).architecture;
+ assert.equal(v1.view,undefined);assert(v1.edges.every(e=>e.carries===undefined&&e.say===undefined)&&v1.flows.every(f=>f.say===undefined),`${title}: version 1 ignores them`);
+}
+// The timeline's slot wins over its at=, and is written back as the timeline's at=.
+assert.match(serializeIr(architectureToIr(compileIr(parseIr(P3_TEXTS[1].text.join('\n'))).architecture)),/concept vote "Vote" kind=\S+ icon=approval at="PASSED" order=30 /);
+ok();
+// Version 2's own errors are located and strict; the bounds themselves are accepted.
+const many=(n:number)=>Array.from({length:n},(_,i)=>`c${i}`).join(' ');
+const P3_V2_ERRORS:[string,number,string][]=[
+ ...['kind ring','kind','kind "cycle"','kind Cycle'].map(k=>[`version 2\n${k}`,2,'Write the kind as: kind process, kind cycle, kind journey or kind timeline.'] as [string,number,string]),
+ ['version 2\nkind cycle\nkind process',3,'Write one kind statement.'],
+ ['version 2\nkind cycle wrap=3',2,'Only kind timeline takes wrap=.'],
+ ...['9','1','03','x',''].map(w=>[`version 2\nkind timeline wrap=${w}`,2,'Write wrap= as a whole number from 2 to 8.'] as [string,number,string]),
+ ['version 2\nkind timeline wrap',2,'Unknown word wrap.'],['version 2\nkind timeline step=2',2,'Unknown option step.'],['version 2\nkind timeline "x"',2,'Unexpected text "x".'],
+ ...['loop a b',`loop ${many(17)}`,'loop a b C','loop a b "c"','loop'].map(l=>[`version 2\nkind cycle\n${l}`,3,'Write a loop as: loop followed by 3 to 16 concept ids.'] as [string,number,string]),
+ ['version 2\nkind cycle\nloop a b a',3,'A loop names each concept once.'],
+ ['version 2\nkind cycle\nloop a b c\nloop a b c',4,'Write one loop statement.'],
+ ['version 2\nloop a b c\nconcept a "A"',2,'A loop needs kind cycle.'],['version 2\nkind process\nloop a b c',3,'A loop needs kind cycle.'],
+ ['version 2\nconcept a "A" at="12345678901234567"',2,'Keep at= to 16 characters.'],['version 2\nconcept a "A" slot="12345678901234567"',2,'Keep slot= to 16 characters.'],
+ ...['1000','-1','01','1.5','x',''].map(o=>[`version 2\nconcept a "A" order=${o}`,2,'Write order= as a whole number from 0 to 999.'] as [string,number,string]),
+ ['version 2\nrel a -> b event carries=fire',2,'Write carries= as water, coin, person, document or spark.'],['version 2\nrel a -> b event carries=',2,'Write carries= as water, coin, person, document or spark.'],
+ [`version 2\nrel a -> b event say="${'x'.repeat(241)}"`,2,'Keep say= to 240 characters.'],[`version 2\nstory s "S" say="${'x'.repeat(241)}" : e1`,2,'Keep say= to 240 characters.'],
+];
+for(const [text,line,message] of P3_V2_ERRORS)assert.throws(()=>parseIr(text),(e:unknown)=>e instanceof IrSyntaxError&&e.line===line&&e.message===`Line ${line}: ${message}`,JSON.stringify(text));
+{
+ const edge=parseIr(['version 2','title B','kind timeline wrap=8',`concept a "A" at="${'x'.repeat(16)}" slot="${'y'.repeat(16)}" order=999`,`rel a -> b event say="${'z'.repeat(240)}"`,`story s "S" say="${'w'.repeat(240)}" : e1`].join('\n'));
+ assert.deepEqual([edge.wrap,edge.concepts[0].at?.length,edge.concepts[0].slot?.length,edge.concepts[0].order,edge.relations[0].say?.length,edge.stories[0].say?.length],[8,16,16,999,240,240],'the bounds are accepted');
+ assert.deepEqual(parseIr(`version 2\nkind cycle\nloop ${many(16)}`).loop?.length,16);assert.equal(parseIr('version 2\nkind timeline wrap=2').wrap,2);
+ assert.deepEqual(['water','coin','person','document','spark'].map(c=>parseIr(`version 2\nrel a -> b event carries=${c}`).relations[0].carries),['water','coin','person','document','spark']);
+}
+ok();
+// compileIr never throws for a kind (D29): a view that fails its preconditions warns and falls back to process, or to no
+// view when process does not fit either. Inference is WS-C's, so a cycle with no loop statement falls back too.
+const viewOf=(lines:string[])=>compileIr(parseIr(['version 2','title F',...lines].join('\n')),{tours:false});
+const RING=['concept a "A"','concept b "B"','concept c "C"','rel a -> b event id=ab','rel b -> c event id=bc','rel c -> a event id=ca'];
+const AS_PROCESS=' It is laid out as a process instead.';
+const P3_FALLBACKS:[string[],string,object|undefined][]=[
+ [['kind cycle',...RING],'Name the ring with a loop statement.'+AS_PROCESS,{kind:'process'}],
+ [['kind cycle','loop a c b',...RING],'The ring needs a connection from A to C.'+AS_PROCESS,{kind:'process'}],
+ [['kind cycle','loop a b c',...RING.slice(0,-1),'rel c -> a feedback id=ca'],'The ring needs a connection from C to A.'+AS_PROCESS,{kind:'process',feedback:['ca']}],
+ [['kind cycle','loop a b z',...RING],'The ring names z, which is not in the diagram.'+AS_PROCESS,{kind:'process'}],
+ [['kind timeline wrap=2',...RING,'concept d "D" at="Day 4"'],'A timeline runs one way, but A leads back to itself.'+AS_PROCESS,{kind:'process',slots:{d:'Day 4'}}],
+ [['kind journey',...RING,'group g "G" : a b c'],'A journey needs at least two top-level groups, one per lane.'+AS_PROCESS,{kind:'process'}],
+ [['kind journey',...RING.slice(0,-1),'group g "G" : a b','group h "H" : c','group i "I" parent=h : d','concept d "D"'],'',{kind:'journey'}],
+ [['kind journey',...RING.slice(0,-1),'group g "G" : a','group h "H" : b'],'Every component needs one lane: put C in exactly one top-level group.'+AS_PROCESS,{kind:'process'}],
+ [['kind process',...Array.from({length:61},(_,i)=>`concept c${i} "C${i}"`)],'A process holds up to 60 components; this diagram has 61. It keeps the system layout.',undefined],
+ [['kind cycle','loop c0 c1 c2',...Array.from({length:61},(_,i)=>`concept c${i} "C${i}"`),'rel c0 -> c1 event','rel c1 -> c2 event','rel c2 -> c0 event'],'A cycle holds up to 60 components; this diagram has 61. It keeps the system layout.',undefined],
+];
+for(const [lines,warning,view] of P3_FALLBACKS){
+ const c=viewOf(lines);assert.deepEqual(c.warnings,warning?[warning]:[],lines.join(' | '));assert.deepEqual(c.architecture.view,view,lines.join(' | '));
+}
+// Slot captions and order= with no kind are dropped with a warning; the diagram is the one without them.
+{
+ const c=viewOf(['concept a "A" at="Day 1" order=3','concept b "B" slot="END"','rel a -> b event']);
+ assert.deepEqual(c.warnings,['Slot captions and order= need a kind statement; they were left out.']);
+ assert.deepEqual(c.architecture,compileIr(parseIr('title F\nconcept a "A"\nconcept b "B"\nrel a -> b event'),{tours:false}).architecture);
+}
+ok();
 console.log(`IR checks passed: ${checks}. ${projects} projects round-trip losslessly with identical SVG; planned tours reach ${toured}/${edges} connections, with the rest disclosed in ${disclosed} projects. The water cycle under the domain resolver: ${wa.nodes.length} nodes (${wa.nodes.map(n=>`${n.label} ${n.icon}/${n.rep?.status}`).join(', ')}), 0 software-family icons, Ocean not a coral reef, subject ${wa.subject}.`);
 console.log(`Registry shapes: 5 checks over a temporary registry of ${MAX_SHAPES+1} specs; ${kitIds.length?`${realShapeChecks} over the ${kitIds.length} registry specs`:'the registry itself is still empty (WS-C fills it)'}.`);
+console.log(`P3 grammar: ${P3_V1_ERRORS.length} forms raise version 1's errors in a version-1 text, a feedback relation without a kind compiles as at a3cff9d, ${P3_TEXTS.length} kinded texts (cycle, timeline, journey, process) round-trip losslessly, ${P3_V2_ERRORS.length} version-2 errors are located, ${P3_FALLBACKS.length} views fall back or fit as viewProblem says.`);
