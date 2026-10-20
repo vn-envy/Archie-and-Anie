@@ -1,11 +1,13 @@
 import {nodeIcon,type IconId} from '../architecture/icon-catalog.ts';
 import type {Architecture} from '../architecture/model.ts';
-import type {IconArt} from '../shapes/types.ts';
+import type {CsId,IconArt} from '../shapes/types.ts';
 /** Where library artwork comes from (D7). Sources form a chain: artFor asks each in order and the first that has
  *  the id answers. A source is added, never replaced, so the Worker's per-id loader can go first while the bundled
  *  copy (lib/art/default.ts, which every Node script, client page and SSR page gets through isometry-assets.ts)
  *  stays behind it. Only artFor reads artwork; nothing imports isometry-data.json or bundled.ts directly. */
 export interface ArtSource{get(id:IconId):IconArt|undefined}
+/** An id the Worker loads art for: a library icon (/art/<ART_VERSION>/<id>.json) or a kit shape (/kit/<id>.json, D8). */
+export type ArtId=IconId|CsId;
 const chain:ArtSource[]=[];
 /** Adding the same source object twice is a no-op. */
 export function addArtSource(s:ArtSource,at:'first'|'last'='last'):void{
