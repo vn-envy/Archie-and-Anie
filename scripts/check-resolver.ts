@@ -30,7 +30,9 @@ import {parseIr} from '../lib/ir/text.ts';
  *  - --reveal-heldout (the integrator's only, WS-A step 6) names the failing held-out cases;
  *  - --score-fresh-heldout scores the fresh held-out third, once (WS-A step 9);
  *  - --exit is the exit run (WS-A step 10), once, after that score: it gates P3's exit 1 and prints the held-out
- *    aggregates and the generic shares. */
+ *    aggregates and the generic shares.
+ *  P2's one-shot writers (--baseline, --score-heldout, --record-heldout-cases) are refused now that their files are
+ *  committed, so no other run prints a held-out aggregate. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
 const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),casesFile=arg('--record-heldout-cases'),devOnly=flag('--dev-only');
@@ -70,7 +72,7 @@ const entryProblems=(c:Lists,names:ReadonlySet<string>)=>{
 };
 /** Each problem of a set's lists, naming a held-out case only under --reveal-heldout (no entry of a held-out row may reach
  *  the tuner, even from a failure). */
-const listProblems=(cases:readonly (Lists&{id:string;split:string})[])=>[...new Set(cases.flatMap(c=>entryProblems(c,specNames).map(p=>c.split!=='heldout'||revealHeldout?`${c.id} ${p}`:'a held-out case has an invalid accept or prohibit entry (--reveal-heldout names it, on the integrator\'s machine only)')))];
+const listProblems=(cases:readonly (Lists&{id:string;split:string})[],reveal=revealHeldout)=>[...new Set(cases.flatMap(c=>entryProblems(c,specNames).map(p=>c.split!=='heldout'||reveal?`${c.id} ${p}`:'a held-out case has an invalid accept or prohibit entry (--reveal-heldout names it, on the integrator\'s machine only)')))];
 type Shaped=Omit<IconResolution,'candidates'>&{shape?:string;candidates:{icon:string;score:number;shape?:string}[]};
 const judge=(c:Lists,r:IconResolution,shapes:ReadonlyMap<string,ShapeRef>=SHAPES)=>{
  const ref=(id:string)=>{const s=shapes.get(id);assert(s,`the picked shape ${id} is in ${SHAPE_INDEX}`);return s;};
@@ -90,6 +92,8 @@ const scoreCase=(c:GateCase,profile:ResolverProfile):Scored=>{
  const r=resolveIcon(given({label:c.label,description:c.description,domain:c.domain,role:c.role,kind:c.kind}),{profile});
  return {c,r,...judge(c,r)};
 };
+/** A founder or fresh case as resolved. Under --dev-only a held-out one fails before it is resolved (P3 plan D2). */
+const scoreGate=(c:GateCase,profile:ResolverProfile,dev=devOnly)=>{assert(!(dev&&c.split==='heldout'),'--dev-only never resolves a held-out case');return scoreCase(c,profile);};
 const aggregate=(xs:readonly Scored[])=>({cases:xs.length,exact:xs.filter(x=>x.r.status==='exact').length,review:xs.filter(x=>x.r.status==='needs-review').length,generic:xs.filter(x=>x.r.status==='generic').length,
  prohibited:xs.filter(x=>x.prohibited).length,wrongExact:xs.filter(x=>x.wrongExact).length,prohibitedInShortlist:xs.filter(x=>x.inShortlist).length,acceptable:xs.filter(x=>x.acceptable).length});
 type Aggregate=ReturnType<typeof aggregate>;
@@ -127,8 +131,33 @@ const setProblems=(cases:readonly {id:string;label:string;accept:string[];prohib
  cases.some(c=>typeof c.id!=='string'||typeof c.label!=='string'||!Array.isArray(c.accept)||!Array.isArray(c.prohibit))&&'a case without an id, a label, or an accept or prohibit list',
  cases.some((c,i)=>c.split!==((i+1)%3===0?'heldout':'dev'))&&'a case off the split by index (every third held out, the rest dev)',
 ].filter((x):x is string=>typeof x==='string');
-/** The fresh dev cases that are prohibited or wrong-exact now and were not at the freeze (its baseline's `open`). */
-const newlyBad=(now:readonly Scored[],open:{prohibited:readonly string[];wrongExact:readonly string[]})=>now.filter(x=>(x.prohibited&&!open.prohibited.includes(x.c.id))||(x.wrongExact&&!open.wrongExact.includes(x.c.id)));
+type Open={prohibited:readonly string[];wrongExact:readonly string[]};
+/** The fresh dev ratchet: no dev case prohibited or wrong-exact outside the open lists, each open case still so (the
+ *  commit that fixes one closes it), and nothing open that was not at the freeze (the baseline's `open`). */
+const freshDevProblems=(now:readonly Scored[],frozen:Open,open:Open)=>(['prohibited','wrongExact'] as const).flatMap(k=>[
+ ...open[k].filter(id=>!frozen[k].includes(id)).map(id=>`${id} is open as ${k} in FRESH_DEV_OPEN but was not at the freeze`),
+ ...now.filter(x=>x[k]&&!open[k].includes(x.c.id)).map(x=>`${x.c.id} is ${k} under profile 2 and not open`),
+ ...open[k].filter(id=>!now.some(x=>x.c.id===id&&x[k])).map(id=>`${id} is no longer ${k} under profile 2: close it in FRESH_DEV_OPEN (with FRESH_BASELINE_SHA256 pinned)`)]);
+/** The fresh set's stage, from the files on disk and the pins in this file (P3 plan D3, WS-A steps 1 and 9): reviewedBy and
+ *  the baseline come together at the freeze, the baseline's pin after it, and the held-out score's two files with their
+ *  two pins. A pin needs its files, so deleting a frozen or scored file, or blanking reviewedBy, never switches a gate back
+ *  off (P2 removed the same fallback for the founder set); each writer runs once, in order. */
+type FreshState={set:boolean;reviewed:boolean;baseline:boolean;final:boolean;finalCases:boolean;pinned:{baseline:boolean;final:boolean;finalCases:boolean};writeBaseline:boolean;score:boolean};
+const freshStateProblems=(s:FreshState)=>{
+ const scored=s.final||s.finalCases,scorePinned=s.pinned.final||s.pinned.finalCases;
+ return [
+  s.baseline&&!s.reviewed&&`${FRESH_BASELINE} is committed, so ${FRESH} names its reviewer (reviewedBy)`,
+  s.reviewed&&!s.baseline&&!s.writeBaseline&&`${FRESH} names its reviewer, so it is frozen and ${FRESH_BASELINE} is committed`,
+  s.writeBaseline&&!s.reviewed&&`the freeze commit names the fresh set's reviewer (reviewedBy in ${FRESH}) before its baseline is written`,
+  s.writeBaseline&&(s.baseline||s.pinned.baseline)&&'the fresh baseline is written once, with the freeze',
+  s.pinned.baseline&&!(s.set&&s.baseline)&&`FRESH_BASELINE_SHA256 is pinned, so ${FRESH} and ${FRESH_BASELINE} are committed`,
+  scored&&!(s.pinned.final&&s.pinned.finalCases)&&'the fresh held-out score is committed, so FRESH_FINAL_SHA256 and FRESH_FINAL_CASES_SHA256 pin it (in the score commit)',
+  scorePinned&&!(s.final&&s.finalCases)&&`the fresh held-out score is pinned, so ${FRESH_FINAL} and ${FRESH_FINAL_CASES} are committed`,
+  scorePinned&&!s.pinned.baseline&&'the fresh held-out score is pinned after the baseline (FRESH_BASELINE_SHA256)',
+  s.score&&!s.pinned.baseline&&'the fresh held-out third is scored after the freeze, with FRESH_BASELINE_SHA256 pinned',
+  s.score&&(scored||scorePinned)&&'the fresh held-out third is scored once (WS-A step 9)',
+ ].filter((x):x is string=>typeof x==='string');
+};
 /** traps-p3 (WS-A step 0): profile 2 draws no case prohibited outside the open list, and every open case is still
  *  prohibited (so the commit that fixes one closes it); profile 1, frozen, draws exactly its pinned cases prohibited. */
 const trapsP3Problems=(p2:readonly string[],open:readonly string[],p1:readonly string[],p1Pinned:readonly string[])=>[
@@ -168,6 +197,14 @@ const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly s
  const names=new Set(['syringe']);
  assert.deepEqual(entryProblems({accept:['generic','shape:syringe','transfer','shape:unlisted'],prohibit:['shape:syringe','nonsense','shape:not_listed','reactor','reactor']},names).length,5,'planted: an unknown icon, an unlisted shape, a repeat and an entry both accepted and prohibited each fail');
  assert.deepEqual(entryProblems({accept:['generic','shape:syringe'],prohibit:['injection_mold']},names),[],'a valid shape: entry passes');
+ // Held-out discipline: a held-out row's invalid entry fails unnamed, and --dev-only resolves no held-out case.
+ const lists=[{id:'pd1',accept:['nonsense'],prohibit:[],split:'dev'},{id:'ph1',accept:['generic'],prohibit:['ph1_entry'],split:'heldout'}];
+ const hidden=listProblems(lists,false);
+ assert(hidden.length===2&&hidden[0].startsWith('pd1 ')&&!hidden.some(p=>p.includes('ph1')),'planted: a held-out row\'s invalid entry fails without naming the row or the entry');
+ assert(listProblems(lists,true).some(p=>p.startsWith('ph1 ')),'--reveal-heldout names a held-out row\'s invalid entry');
+ const zorbit={id:'z1',label:'Zorbit',accept:['generic'],prohibit:[],split:'heldout'};
+ assert.throws(()=>scoreGate(zorbit,2,true),/never resolves/,'planted: --dev-only resolving a held-out case fails');
+ assert.doesNotThrow(()=>{scoreGate({...zorbit,split:'dev'},2,true);scoreGate(zorbit,2,false);},'--dev-only resolves a dev case, and the default run a held-out one');
  // The floor: four held-out cases; at the score h2 was prohibited and h4 neither acceptable nor prohibited.
  const sc=(id:string,r:IconResolution,accept:string[],prohibit:string[]):Scored=>({c:{id,label:id,accept,prohibit,split:'heldout'},r,...judge({accept,prohibit},r)});
  const h1=sc('h1',pick('transfer','exact'),['transfer'],['ledger']),h2=sc('h2',pick('ledger','needs-review'),['transfer','generic'],['ledger']),h3=sc('h3',pick('loan','exact'),['loan'],['debt']),h4=sc('h4',pick('loan','needs-review'),['transfer'],['ledger']);
@@ -181,13 +218,33 @@ const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly s
  assert.equal(line([sc('h1',pick('transfer','needs-review'),['transfer'],['ledger']),h2,sc('h3',pick('loan','needs-review'),['loan'],['debt']),h4]),'held-out floor: fail (2 cases)','floor planted: two exact picks lost, both still acceptable, fail as 2 cases');
  assert.equal(line([sc('h1',pick('ledger','exact'),['transfer'],['ledger']),h2,sc('h3',pick('debt','exact'),['loan'],['debt']),h4]),'held-out floor: fail (2 cases)','floor planted: two cases newly prohibited fail as 2 cases');
  for(const now of [[h1,h2,h3,h4],[sc('h1',pick('ledger','exact'),['transfer'],['ledger']),h2,h3,h4]])assert.match(line(now),/^held-out floor: (pass|fail \(\d+ cases?\))$/,'the floor line holds no aggregate and no case id');
- // A set's shape, the fresh dev ratchet, traps-p3 and P3's exit 1.
+ // A set's shape, the fresh set's stage, the fresh dev ratchet, traps-p3 and P3's exit 1.
  const set=Array.from({length:60},(_,i)=>({id:`s${i+1}`,label:'x',accept:['generic'],prohibit:[],split:(i+1)%3===0?'heldout':'dev'}));
  assert.deepEqual(setProblems(set,60),[],'a set split by index passes');
  assert.equal(setProblems([...set.slice(0,2),{...set[2],split:'dev'},...set.slice(3)],60).length,1,'planted: a held-out case marked dev fails');
  assert.equal(setProblems(set.slice(1),60).length,2,'planted: a set one case short (and so off its split) fails');
- const d1=sc('d1',pick('ledger','exact'),['transfer'],['ledger']),d2=sc('d2',pick('loan','exact'),['transfer'],['ledger']);
- assert.deepEqual(newlyBad([d1,d2],{prohibited:['d1'],wrongExact:['d1']}).map(x=>x.c.id),['d2'],'fresh dev planted: a case wrong-exact now and not at the freeze fails; one open at the freeze is reported');
+ assert.equal(setProblems([{...set[0],id:'s2'},...set.slice(1)],60).length,1,'planted: a repeated id fails');
+ assert.equal(setProblems([{...set[0],label:undefined as unknown as string},...set.slice(1)],60).length,1,'planted: a case without a label fails');
+ const st=(o:Partial<Omit<FreshState,'pinned'>>,pinned:Partial<FreshState['pinned']>={}):FreshState=>({set:false,reviewed:false,baseline:false,final:false,finalCases:false,writeBaseline:false,score:false,...o,pinned:{baseline:false,final:false,finalCases:false,...pinned}});
+ const frozen={set:true,reviewed:true,baseline:true},all={baseline:true,final:true,finalCases:true};
+ for(const s of [st({}),st({set:true}),st({set:true,reviewed:true,writeBaseline:true}),st(frozen),st(frozen,{baseline:true}),st({...frozen,score:true},{baseline:true}),st({...frozen,final:true,finalCases:true},all)])
+  assert.deepEqual(freshStateProblems(s),[],`fresh stage: ${JSON.stringify(s)} passes`);
+ // Each planted stage breaks one rule only, so dropping any one rule fails here.
+ for(const [s,why] of [[st({set:true,baseline:true}),'reviewedBy blanked with the baseline committed'],[st({set:true,reviewed:true}),'the baseline deleted while unpinned, reviewedBy set'],
+  [st({set:true,writeBaseline:true}),'the baseline written without a reviewer'],[st({...frozen,writeBaseline:true}),'the baseline written twice'],
+  [st({set:true},{baseline:true}),'the pinned baseline deleted and reviewedBy blanked'],[st({},{baseline:true}),'the pinned baseline and the set deleted'],
+  [st({...frozen,final:true,finalCases:true},{baseline:true}),'an unpinned score'],[st(frozen,all),'the pinned score files deleted'],
+  [st({...frozen,final:true,finalCases:true},{final:true,finalCases:true}),'a score pinned before the baseline'],[st({...frozen,score:true}),'a score before the baseline is pinned'],
+  [st({...frozen,final:true,finalCases:true,score:true},all),'a second score']] as const)
+  assert.equal(freshStateProblems(s).length,1,`fresh stage planted: ${why} fails`);
+ const d1=sc('d1',pick('ledger','exact'),['transfer'],['ledger']),d2=sc('d2',pick('loan','exact'),['transfer'],['ledger']),d1fixed=sc('d1',pick('transfer','exact'),['transfer'],['ledger']);
+ const both={prohibited:['d1'],wrongExact:['d1']},none={prohibited:[],wrongExact:[]};
+ assert.deepEqual(freshDevProblems([d1],both,both),[],'fresh dev: a case open at the freeze, and still open, passes');
+ assert.equal(freshDevProblems([d1,d2],both,both).length,1,'fresh dev planted: a case wrong-exact now and not open fails');
+ assert.equal(freshDevProblems([d1fixed],both,both).length,2,'fresh dev planted: an open case fixed and not closed fails (once per list)');
+ assert.equal(freshDevProblems([d1],both,{prohibited:[],wrongExact:['d1']}).length,1,'fresh dev planted: a closed case broken again fails');
+ assert.equal(freshDevProblems([d1],{prohibited:['d1'],wrongExact:[]},both).length,1,'fresh dev planted: a case open but not at the freeze fails');
+ assert.equal(freshDevProblems([d2],none,none).length,1,'fresh dev planted: with nothing open, 0/0 is required');
  assert.deepEqual(trapsP3Problems(['t1'],['t1','t2'],['t1'],['t1']).length,1,'traps-p3 planted: an open case no longer prohibited fails (close it)');
  assert.deepEqual(trapsP3Problems(['t1','t3'],['t1'],['t1'],['t1']).length,1,'traps-p3 planted: a case prohibited outside the open list fails');
  assert.deepEqual(trapsP3Problems(['t1'],['t1'],['t1','t3'],['t1']).length,1,'traps-p3 planted: profile 1 drifting from its pin fails');
@@ -195,9 +252,9 @@ const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly s
  const agg=(o:Partial<Aggregate>):Aggregate=>({cases:77,exact:0,review:0,generic:0,prohibited:0,wrongExact:0,prohibitedInShortlist:0,acceptable:0,...o});
  const exit=(o:Partial<Parameters<typeof exitProblems>[0]>)=>exitProblems({founder:agg({generic:EXIT_GENERIC_MAX}),extras:agg({cases:3}),trapsP3Open:[],freshDev:agg({cases:40}),freshHeldout:agg({cases:20}),...o});
  assert.deepEqual(exit({}),[],'exit 1: 15 of 77 generic with every gate at 0 passes');
- for(const [o,why] of [[{founder:agg({generic:EXIT_GENERIC_MAX+1})},'16 of 77 generic'],[{founder:agg({generic:EXIT_GENERIC_MAX,prohibited:1})},'a prohibited pick on the 77'],[{founder:agg({generic:EXIT_GENERIC_MAX,wrongExact:1})},'a wrong-exact pick on the 77'],[{extras:agg({cases:3,prohibited:1})},'a prohibited extra'],[{trapsP3Open:['t1']},'a traps-p3 case open'],[{freshDev:agg({cases:40,wrongExact:1})},'a fresh dev wrong-exact'],[{freshHeldout:agg({cases:20,prohibited:1})},'a fresh held-out prohibited pick']] as const)
+ for(const [o,why] of [[{founder:agg({cases:76,generic:EXIT_GENERIC_MAX})},'76 founder concepts'],[{founder:agg({generic:EXIT_GENERIC_MAX+1})},'16 of 77 generic'],[{founder:agg({generic:EXIT_GENERIC_MAX,prohibited:1})},'a prohibited pick on the 77'],[{founder:agg({generic:EXIT_GENERIC_MAX,wrongExact:1})},'a wrong-exact pick on the 77'],[{extras:agg({cases:3,prohibited:1})},'a prohibited extra'],[{trapsP3Open:['t1']},'a traps-p3 case open'],[{freshDev:agg({cases:40,wrongExact:1})},'a fresh dev wrong-exact'],[{freshHeldout:agg({cases:20,prohibited:1})},'a fresh held-out prohibited pick']] as const)
   assert.equal(exit(o).length,1,`exit 1 planted: ${why} fails`);
- console.log('PASS: planted controls — D4 shape scoring and shape: entries, the held-out floor and its pass/fail line, a set\'s split by index, the fresh dev ratchet, traps-p3 open and pinned cases, and P3\'s exit 1 each fail on a planted fault.');
+ console.log('PASS: planted controls — D4 shape scoring and shape: entries, a held-out row\'s entries unnamed and no held-out case resolved by --dev-only, the held-out floor and its pass/fail line, a set\'s shape, the fresh set\'s stage (each pin to its files), the fresh dev ratchet, traps-p3 open and pinned cases, and P3\'s exit 1 each fail on a planted fault.');
 }
 
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
@@ -246,7 +303,7 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
 // frozen by the snapshot (D2), so it can never leave these picks: they are pinned as they are, and a change either way
 // fails.
 /** The traps-p3 cases still prohibited under profile 2, with the WS-A step 4 item that closes each. */
-const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp01:'4.3 invoice',tp02:'4.3 invoice',tp03:'4.3 invoice',tp04:'4.3 scrap',tp05:'4.3 scrap',tp06:'4.3 scrap',tp07:'4.3 landfill',tp08:'4.3 quench',tp09:'4.3 library',tp10:'4.4 reactor',tp11:'4.4 deforestation',tp12:'4.4 venn',tp13:'4.4 venn',tp14:'4.4 forklift',tp15:'4.4 campaign (Q18)'};
+const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp01:'4.3 invoice',tp02:'4.3 invoice',tp03:'4.3 invoice',tp04:'4.3 scrap',tp05:'4.3 scrap',tp06:'4.3 scrap',tp07:'4.3 landfill',tp08:'4.3 quench',tp09:'4.3 library',tp10:'4.4 reactor',tp11:'4.4 deforestation',tp12:'4.4 venn',tp13:'4.4 venn',tp14:'4.5 ALLOWED.science',tp15:'4.4 campaign (Q18)'};
 /** The traps-p3 cases profile 1 draws prohibited: all 15, as at a3cff9d. */
 const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','tp07','tp08','tp09','tp10','tp11','tp12','tp13','tp14','tp15'];
 {
@@ -439,7 +496,7 @@ const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxid
  *  reported, not gated; their gate is prohibited = 0, above). */
 const trapTally=(profile:ResolverProfile)=>{const xs=traps.map(c=>scoreCase(c,profile));return {dev:aggregate(xs.filter(x=>x.c.split==='dev')),heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))};};
 const inRun=founder.cases.filter(c=>!devOnly||c.split!=='heldout');
-const scored=Object.fromEntries(PROFILES.map(p=>[p,inRun.map(c=>scoreCase(c,p))])) as Record<ResolverProfile,Scored[]>;
+const scored=Object.fromEntries(PROFILES.map(p=>[p,inRun.map(c=>scoreGate(c,p))])) as Record<ResolverProfile,Scored[]>;
 const bySplitOf=(xs:Scored[],held:boolean)=>({dev:aggregate(xs.filter(x=>x.c.split==='dev')),...(held?{heldout:aggregate(xs.filter(x=>x.c.split==='heldout'))}:{}),extra:aggregate(xs.filter(x=>x.c.split==='extra'))});
 /** The aggregates by split. --baseline records the held-out ones too (P2's freeze); only --exit prints them (P3 plan D2). */
 const reportOf=(held:boolean)=>Object.fromEntries(PROFILES.map(p=>[`profile${p}`,{traps:trapTally(p),founder:bySplitOf(scored[p],held)}]));
@@ -482,7 +539,10 @@ const heldoutScored=scored[2].filter(x=>x.c.split==='heldout'),heldout2=aggregat
  *  the freeze; any later change to a list, a concept or the split fails here, until an owner amendment lands as its own
  *  "Amend the founder set" commit that records the new digest in the baseline (D15 step 2). */
 const casesSha256=createHash('sha256').update(canonical(founder.cases)).digest('hex');
+// P2's one-shot writers ran once each and their files are committed. Each would print or write the held-out aggregate,
+// which only --exit prints now (P3 plan D2), so each refuses before it prints or writes anything.
 if(baselineFile){
+ assert(!existsSync(BASELINE),`the founder set was frozen with ${BASELINE}, so --baseline is refused`);
  assert(!existsSync(baselineFile),`${baselineFile} exists: the baseline is recorded once, with the freeze, before any tuning`);
  mkdirSync(baselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(baselineFile,JSON.stringify({$comment:'Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning. casesSha256 is the SHA-256 of the canonical JSON of founder77.json\'s cases at the freeze; check-resolver requires it to match.',reviewedBy:founder.reviewedBy,casesSha256,thresholds:THRESHOLDS,...report},null,1)+'\n');console.log(`Wrote ${baselineFile}.`);
 }
@@ -490,6 +550,7 @@ assert(founder.reviewedBy.trim()!=='','the founder set is frozen (D15 step 1), s
 assert(existsSync(BASELINE),`the founder set is frozen (D15 step 1), so ${BASELINE} is committed`);
 assert.equal(casesSha256,(JSON.parse(read(BASELINE)) as {casesSha256?:string}).casesSha256,`founder77.json's cases are the ones frozen in ${BASELINE} (casesSha256)`);
 if(scoreFile){
+ assert(!existsSync(FINAL),`the held-out third was scored once, in ${FINAL}, so --score-heldout is refused`);
  assert(!existsSync(scoreFile),`${scoreFile} exists: the held-out third is scored once`);
  const record:HeldoutRecord={$comment:'The held-out third of the founder set, scored once under profile 2 (D15 step 3). check-resolver fails if a later run is worse.',profile:2,aggregate:heldout2};
  writeFileSync(scoreFile,JSON.stringify(record,null,1)+'\n');console.log(`Wrote ${scoreFile}: ${JSON.stringify(heldout2)}.`);
@@ -497,6 +558,7 @@ if(scoreFile){
 if(casesFile){
  // Written once, after the founder's decision (A), so that the gate below can tell when a case stops being acceptable.
  // It records the first score: the resolver must still give FINAL's aggregate exactly (lib/ unchanged since SCORED_AT).
+ assert(!existsSync(FINAL_CASES),`the first score was recorded case by case once, in ${FINAL_CASES}, so --record-heldout-cases is refused`);
  assert(!existsSync(casesFile),`${casesFile} exists: the first score is recorded case by case once`);
  assert(existsSync(FINAL),`${FINAL} is committed before its cases are recorded`);
  assert.deepEqual(heldout2,(JSON.parse(read(FINAL)) as HeldoutRecord).aggregate,`the resolver still gives the first score (${FINAL}) exactly, so the cases recorded are the first score's`);
@@ -557,29 +619,35 @@ const extras2=scored[2].filter(x=>x.c.split==='extra');
 // 60 concepts over 10 new topics, in founder77's case shape, written by the integrator and never from resolver output.
 // Every third case (1-based) is held out (20), the rest is dev (40). Until its freeze commit (reviewedBy set, and
 // FRESH_BASELINE written by --fresh-baseline) only its shape and lists are checked, and nothing is resolved. From the
-// freeze, on every run, the dev cases under profile 2: none prohibited or wrong-exact that was not at the freeze (the
-// baseline lists those as open; --exit requires none). The held-out third is resolved only by --score-fresh-heldout
-// (once, WS-A step 9) and --exit, and after that score by the default run too, which holds it to its first score as the
-// founder floor is held, pass or fail only. --dev-only never resolves it.
+// freeze, on every run, the dev cases under profile 2: none prohibited or wrong-exact outside the open lists (the
+// baseline's `open` until FRESH_BASELINE_SHA256 is pinned, FRESH_DEV_OPEN after), and each open case still so (--exit
+// requires none). The held-out third is resolved only by --score-fresh-heldout (once, WS-A step 9) and --exit, and after
+// that score by the default run too, which holds it to its first score as the founder floor is held, pass or fail only.
+// --dev-only never resolves it. freshStateProblems holds each stage to the one before it, in every mode.
 /** The SHA-256 of the fresh baseline and of the fresh held-out score and its cases, byte for byte as committed, pinned
  *  here after the freeze and in the score commit, so that no data-file edit moves a gate. Empty until then: an unpinned
- *  baseline is reported, an unpinned score fails. */
+ *  baseline is named on the PASS line, with the digest to pin; an unpinned score fails. A pinned file must be there. */
 const FRESH_BASELINE_SHA256:string='',FRESH_FINAL_SHA256:string='',FRESH_FINAL_CASES_SHA256:string='';
+/** The fresh dev cases still prohibited, and still wrong-exact, under profile 2: set with FRESH_BASELINE_SHA256 from the
+ *  baseline's `open`, and closed by the commit that fixes each case. Left empty at the pin, fresh dev is a literal 0/0. */
+const FRESH_DEV_OPEN:Open={prohibited:[],wrongExact:[]};
 type FreshBaseline={$comment:string;reviewedBy:string;casesSha256:string;thresholds:typeof THRESHOLDS;profile2:{dev:Aggregate};open:{prohibited:string[];wrongExact:string[]}};
 type FreshCases={$comment:string;profile:2;cases:(FirstCase&{prohibited:boolean;wrongExact:boolean})[]};
 let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
 {
  const fresh=existsSync(FRESH)?(JSON.parse(read(FRESH)) as {reviewedBy?:string;cases:FCase[]}):undefined;
+ const reviewer=typeof fresh?.reviewedBy==='string'?fresh.reviewedBy.trim():'';
+ const pinned={baseline:FRESH_BASELINE_SHA256!=='',final:FRESH_FINAL_SHA256!=='',finalCases:FRESH_FINAL_CASES_SHA256!==''};
+ const stage=freshStateProblems({set:fresh!==undefined,reviewed:reviewer!=='',baseline:existsSync(FRESH_BASELINE),final:existsSync(FRESH_FINAL),finalCases:existsSync(FRESH_FINAL_CASES),pinned,writeBaseline:freshBaselineFile!==undefined,score:scoreFresh});
+ assert(stage.length===0,`the P3 fresh set: ${stage.join('; ')}`);
  if(!fresh){
-  assert(![FRESH_BASELINE,FRESH_FINAL,FRESH_FINAL_CASES].some(f=>existsSync(f))&&!freshBaselineFile&&!scoreFresh,`${FRESH} is not written yet (D3), so it has no baseline and no score`);
   console.log(`PENDING: the P3 fresh set (${FRESH}) is not written yet (D3); its gates start at its freeze.`);
  }else{
   const sp=setProblems(fresh.cases,60);assert(sp.length===0,`${FRESH}: ${sp.join('; ')}`);
   const lp=listProblems(fresh.cases);assert(lp.length===0,`${FRESH}: ${lp.join('; ')}`);
-  const reviewer=typeof fresh.reviewedBy==='string'?fresh.reviewedBy.trim():'',freshSha=createHash('sha256').update(canonical(fresh.cases)).digest('hex');
-  const devOf=()=>fresh.cases.filter(c=>c.split==='dev').map(c=>scoreCase(c,2));
+  const freshSha=createHash('sha256').update(canonical(fresh.cases)).digest('hex');
+  const devOf=()=>fresh.cases.filter(c=>c.split==='dev').map(c=>scoreGate(c,2));
   if(freshBaselineFile){
-   assert(reviewer!=='',`the freeze commit names the fresh set's reviewer (reviewedBy in ${FRESH}, D3) before its baseline is written`);
    assert(!existsSync(freshBaselineFile),`${freshBaselineFile} exists: the fresh baseline is recorded once, with the freeze, before any tuning`);
    const d=devOf();
    const b:FreshBaseline={$comment:'P3 fresh-set baseline (P3 plan D3, WS-A step 1): the dev cases under profile 2, recorded with the freeze, before any P3 tuning; no held-out case was resolved. casesSha256 is the SHA-256 of the canonical JSON of fresh-p3.json\'s cases at the freeze, which check-resolver requires to match. open lists the dev cases prohibited or wrong-exact at the freeze: check-resolver fails on any other, and --exit on any at all.',
@@ -587,26 +655,23 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
    mkdirSync(freshBaselineFile.replace(/\/[^/]*$/,''),{recursive:true});writeFileSync(freshBaselineFile,JSON.stringify(b,null,1)+'\n');console.log(`Wrote ${freshBaselineFile}: dev ${JSON.stringify(b.profile2.dev)}, open ${JSON.stringify(b.open)}.`);
   }
   if(!existsSync(FRESH_BASELINE)){
-   assert(![FRESH_FINAL,FRESH_FINAL_CASES].some(f=>existsSync(f))&&!scoreFresh,'the fresh held-out third is scored only after the freeze (D3)');
    console.log(`PENDING: the P3 fresh set (${fresh.cases.length} cases) awaits its freeze (D3): its shape and lists are checked and nothing is resolved. The freeze commit sets reviewedBy and commits ${FRESH_BASELINE} (--fresh-baseline ${FRESH_BASELINE}).`);
   }else{
-   assert(reviewer!=='',`${FRESH_BASELINE} is committed, so ${FRESH} names its reviewer (reviewedBy)`);
    const base=JSON.parse(read(FRESH_BASELINE)) as FreshBaseline;
    assert.equal(freshSha,base.casesSha256,`${FRESH}'s cases are the ones frozen in ${FRESH_BASELINE} (casesSha256)`);
-   assert(!FRESH_BASELINE_SHA256||sha(FRESH_BASELINE)===FRESH_BASELINE_SHA256,`${FRESH_BASELINE} is byte-identical to the baseline as committed (FRESH_BASELINE_SHA256)`);
+   assert(!pinned.baseline||sha(FRESH_BASELINE)===FRESH_BASELINE_SHA256,`${FRESH_BASELINE} is byte-identical to the baseline as committed (FRESH_BASELINE_SHA256)`);
    assert(Array.isArray(base.open?.prohibited)&&Array.isArray(base.open?.wrongExact),`${FRESH_BASELINE} lists the dev cases open at the freeze`);
-   const dev=devOf(),bad=newlyBad(dev,base.open),still=dev.filter(x=>x.prohibited||x.wrongExact);
+   const open=pinned.baseline?FRESH_DEV_OPEN:base.open,dev=devOf(),problems=freshDevProblems(dev,base.open,open);
    for(const x of dev){if(x.prohibited)show(x,'PROHIBITED (fresh dev, profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (fresh dev, profile 2)');}
-   assert(bad.length===0,`fresh dev: ${bad.map(x=>x.c.id).join(', ')} prohibited or wrong-exact under profile 2, and not at the freeze`);
+   assert(problems.length===0,`fresh dev: ${problems.join('; ')}`);
    const g=dev.filter(x=>x.r.status==='generic').length;
    console.log(JSON.stringify({freshSet:{profile2:{dev:aggregate(dev)}}}));
    console.log(`Generic share on the ${dev.length} fresh dev cases under profile 2 (the exit expectation is at most 35%, P3 plan D2): ${g} of ${dev.length}, ${(100*g/dev.length).toFixed(1)}%.`);
    let held='the held-out third is not scored yet (WS-A step 9), so it was not resolved';
    if(devOnly)held='a dev-only run: the held-out third was not resolved, shown or gated';
-   else if(scoreFresh||exitRun||existsSync(FRESH_FINAL)||existsSync(FRESH_FINAL_CASES)){
-    const h=fresh.cases.filter(c=>c.split==='heldout').map(c=>scoreCase(c,2)),agg=aggregate(h);
+   else if(scoreFresh||exitRun||pinned.final||pinned.finalCases||existsSync(FRESH_FINAL)||existsSync(FRESH_FINAL_CASES)){
+    const h=fresh.cases.filter(c=>c.split==='heldout').map(c=>scoreGate(c,2)),agg=aggregate(h);
     if(scoreFresh){
-     assert(![FRESH_FINAL,FRESH_FINAL_CASES].some(f=>existsSync(f)),'the fresh held-out third is scored once (WS-A step 9)');
      writeFileSync(FRESH_FINAL,JSON.stringify({$comment:'The held-out third of the P3 fresh set, scored once under profile 2 (P3 plan D3, WS-A step 9), after the final index commit and the last tuning commit. check-resolver pins this file by its SHA-256 and fails if a later run is worse.',profile:2,aggregate:agg},null,1)+'\n');
      const cases:FreshCases={$comment:'The fresh held-out third\'s score (heldout-final.json) case by case: whether each pick was acceptable, prohibited and wrong-exact, and the pick as outputSha256 (the SHA-256 of its canonical JSON), so no pick is stored in clear. check-resolver pins this file by its SHA-256 and fails if a case gets worse.',profile:2,cases:h.map(x=>({id:x.c.id,acceptable:x.acceptable,prohibited:x.prohibited,wrongExact:x.wrongExact,outputSha256:outputSha256(x.r)}))};
      writeFileSync(FRESH_FINAL_CASES,JSON.stringify(cases,null,1)+'\n');
@@ -627,7 +692,8 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
     }
     freshExit={dev,heldout:h};
    }
-   console.log(`PASS: fresh set (reviewed by ${reviewer}) — no dev case prohibited or wrong-exact under profile 2 that was not at the freeze (${still.length} of the ${new Set([...base.open.prohibited,...base.open.wrongExact]).size} open at the freeze still are; --exit requires none); ${held}.`);
+   const unpinned=pinned.baseline?'':`; ${FRESH_BASELINE} is unpinned: pin FRESH_BASELINE_SHA256 = ${sha(FRESH_BASELINE)}, and FRESH_DEV_OPEN from its open, in the next WS-A commit`;
+   console.log(`PASS: fresh set (reviewed by ${reviewer}${unpinned}) — no dev case prohibited or wrong-exact under profile 2 outside the ${new Set([...open.prohibited,...open.wrongExact]).size} open (${pinned.baseline?'FRESH_DEV_OPEN':'the baseline\'s open, until the pin'}), and each still so, so the commit that fixes one closes it (--exit requires none); ${held}.`);
   }
  }
 }
