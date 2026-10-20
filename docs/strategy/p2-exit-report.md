@@ -1,7 +1,7 @@
 # P2 exit report: Explain foundation
 
-The integrator wrote this report on 19 Oct 2026 and updated it the same day, after the founder's exit-1 decision and the
-WS-A merge. It covers phase P2 of `scratchpad/plan/phase-plan.md` (lines 301-336), built to
+The integrator wrote this report on 19 Oct 2026, updated it the same day after the founder's exit-1 decision and the
+WS-A merge, and again on 20 Oct after the live lesson eval. It covers phase P2 of `scratchpad/plan/phase-plan.md` (lines 301-336), built to
 `docs/strategy/p2-explain-foundation-plan.md` ("the plan"). For each of the 8 exit criteria (plan section 1) and each
 phase-exit gate (plan section 5.1) it gives the status, the check and its command, the output, and the commit. The
 last part lists what is still open.
@@ -9,7 +9,8 @@ last part lists what is still open.
 Every command below ran through the integrator's env wrapper (`scratchpad/int-w5/tools/env.sh`, which hands over to
 `scratchpad/int-w2d/tools/env.sh`). The wrapper unsets every model, payment, Cloudflare, Sarvam, GitHub, Google, Resend
 and cloud credential, the harness's own token variables, and `EXPLAIN`. Nothing was pushed or deployed. No paid model
-API was called; the lesson eval ran on the mock. Production and staging were not touched.
+API was called from it; the live lesson eval (exit 7) ran in separate sessions that held the founder's key, within the
+spend the founder approved. Production and staging were not touched.
 
 ## Verdict
 
@@ -17,8 +18,10 @@ API was called; the lesson eval ran on the mock. Production and staging were not
 - **Met:** exits 1 (under the founder's decision (A)), 2, 3, 4, 5, 6 and 8. Exits 4 and 5 are met in Node and
   Chromium; WebKit and Firefox are a phase-exit gate. Exit 8 is met on the local runtime; its gate (b) waits for the
   staging deploy.
-- **Exit 7:** the icon half is met on the integration branch. The cost half is projected, not measured: it waits on
-  the live lesson eval with the founder's Claude key, or the founder's written sign-off on the projection.
+- **Exit 7: pending the next live run.** Three live runs of the lesson eval (haiku arm, 19 Oct) cost a mean of at most
+  $0.00093 per lesson against $0.003, but drew only 21-23 of 41 lessons and drew icons the gate refuses. The fix for
+  the format slips and the owner's lesson icon rule are in (exit 7 below). The compost misses are recorded for P3, so
+  the next run will still report them unless the owner accepts them as the known miss.
 - **Phase-exit gates:** the cumulative `check:switches` and the final `check:engine` are met. The browser gates are
   met on Chromium; WebKit and Firefox wait on the owner. The staging smoke waits for the staging deploy.
 
@@ -68,7 +71,7 @@ API was called; the lesson eval ran on the mock. Production and staging were not
 | 4 | A `cs_` shape round-trips byte-stably on every surface | **Met** in Node and Chromium. WebKit and Firefox are a phase-exit gate (below) | 8ecaa31 |
 | 5 | The 20 saved projects render byte-identically with the flag off and on | **Met** in Node and Chromium. WebKit and Firefox are a phase-exit gate (below) | 8ecaa31 |
 | 6 | The water-cycle IR renders with 0 software-family icons or captions | **Met**, in Node and in Chromium | 8ecaa31 (check-ir's part also at 3afb5f9) |
-| 7 | The vaccine topic gives a grounded diagram, every concept citing a script line, at a mean cost of at most $0.003 | **Icon half: met. Cost half: waiting on owner.** The cost is projected, not measured: $0.001047 cold on the mock. The live eval needs the founder's Claude key and his approval of the spend, or his written sign-off on the projection | 8ecaa31 |
+| 7 | The vaccine topic gives a grounded diagram, every concept citing a script line, at a mean cost of at most $0.003 | **Pending the next live run.** The live runs of 19 Oct cost a mean of at most $0.00093 per lesson but drew 21-23 of 41 lessons (format slips) and missed icons; the fix is in, and the compost misses are recorded for P3 | 8ecaa31; live runs 74d4166 (eval/lesson-live), e8ad62d (eval/lesson-diag), c31621d (eval/lesson-capture) |
 | 8 | Built-Worker startup stays under 400 ms, with no growth from art | **Met** on the local runtime. Gate (b), the startup time Cloudflare reports on a staging deploy, waits for that deploy | 8ecaa31 |
 
 ### Exit 1: the founder set and the traps
@@ -293,7 +296,44 @@ API was called; the lesson eval ran on the mock. Production and staging were not
     - haiku arm: 41 of 41 drawn, 100% grounded, 0 prohibited, 0 software icons where none are allowed, vaccine subject
       general, a mean of $0.00065 per lesson: PASS;
     - luna arm: the same, at $0.00074: PASS.
-- **Status:** the icon half is **met on the integration branch**. The cost half is **projected, not measured**.
+- **The live runs, 19 Oct 2026** (haiku arm, `--live --arms haiku`, each lesson under the Espresso cap): 74d4166 on
+  `eval/lesson-live`, e8ad62d on `eval/lesson-diag` (the diagnostic run) and c31621d on `eval/lesson-capture` (the
+  capture run, the first with every Claude answer recorded):
+  - Cost: a mean of $0.00093, $0.00089 and $0.00093 per lesson, against $0.003. `count_tokens` put `LESSON_SYSTEM`
+    at 1238 tokens (at least 512 to cache).
+  - Drawn: 23, 23 and 21 of 41, so the gate failed. Claude Haiku 5.5's compact answers were rejected for format
+    slips, with no fallback on that arm: a bare `domain health` for `domain=health` (parseIr's "Unknown word", the first
+    line issue on 15 of the capture run's 20 failures), concept lines with no `ev`, and `relation` for `rel`. Told only
+    "too little to diagram (<its own note>)", the repair wrote the same slips again.
+  - Icon misses: script-coffee-shop's "Take payment" drew checkout, prohibited and software-family (74d4166 and
+    c31621d); restaurant-order drew dashboard, software-family (74d4166); compost drew landfill (e8ad62d records the icon only;
+    c31621d names its concept, "Food scraps & garden waste") and scrap for "Bacteria", "Worms & detritivores" and "Humus" (c31621d), which
+    its item prohibits.
+- **The fix (20 Oct 2026, this change)**, on the lesson chain (resolver profile 2); `softwareFree`, a profile-2 rule,
+  also reaches an explain viewer's IR import (plan section 12):
+  - `lessonLine` (generate-compact.ts) reads a bare `domain <word>`, when the word is a domain or alias the resolver
+    knows, as `domain=<word>`, and a statement begun `relation` as `rel`, with one warning naming the lines.
+  - `repairNote` tells the repair what was left out and why, ahead of the reason: at most 5 problems and 600
+    characters, at most 40 characters of model text in each piece, every cut well formed.
+  - `LESSON_FORMAT` (claude.ts), one line after the document on Claude's lesson extraction and repair, restates the
+    concept line and `rel`. Luna gets the note, never the line.
+  - The owner's icon rule: `softwareFree` (resolve-icon.ts: a stated domain that is not software or ai draws no
+    software-family icon) and `lessonSubject` (generate-compact.ts: in a lesson whose stated domains are mostly one
+    non-software domain, stated by at least 2 concepts and 2/3 of those that state one, each concept tagged software or ai,
+    or stating no known domain, whose words name no software is resolved under that domain; the rule stays off for the
+    whole lesson when any concept tagged software or ai is real software, by its words or by kind service, database or
+    queue).
+  - COMPACT_SYSTEM, parseIr and the document path (D2) are byte-identical.
+  - Offline, on the capture run's answers: the chains of the 24 lessons rejected live now draw 17 (4 before); scored
+    as the eval scores them, 4 prohibited (compost only) and 0 software-family icons where none are allowed, against
+    5 and 7 with the parse fix alone. check-claude sections 35-37 and check-resolver gate it; `eval-lesson.ts --mock`:
+    haiku PASS, luna PASS; the R21 rows pass on the built Worker (R21-budget latte: 70,920 of 80,000 micros).
+- **The owner's decision, 20 Oct 2026:** the narrow lesson-only icon rule is in P2. The compost wording misses
+  (landfill for food scraps; scrap for bacteria, worms and humus) are recorded for P3 beside f03 (founder-set README).
+- **Status: pending the next live run.** On the mock both halves pass; live, neither has yet. Exit 7 is not met until
+  a live run passes the gate, or the owner signs off. Offline on the captured answers the gate would still fail on
+  compost's 4 prohibited icons (the recorded P3 miss), so the owner decides whether that run counts compost as the
+  known miss.
 - **Note from the follow-up review:** every vaccine component is drawn as `concept_card`, with status generic and an
   empty shortlist. The assertions hold, but they would also hold for a resolver that gave up on every concept. This is
   a P3 quality measure, not a P2 gate.
@@ -442,13 +482,15 @@ imports WS-A's types and calls `resolveIcon` directly, with the same function an
 ## Still open
 
 **Blocking the P2 exit**, in the order in which they unblock each other:
-1. **The live lesson eval, with the founder's Claude key** (the cost half of exit 7).
+1. **The next live lesson eval, with the founder's Claude key** (exit 7). The three runs of 19 Oct failed the gate on
+   lessons drawn; the fix is in (exit 7).
    - It needs `STAGING_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) and a spend approval that covers Anthropic and
      OpenAI: Haiku about $0.10-0.30, Luna about $0.05, with a hard cap of $1. Alternatively, the run can be narrowed to
      `--arms haiku`.
-   - It runs `eval-lesson.ts --live`. The gate: 100% grounding; 0 prohibited; a mean of at most $0.003 on the haiku
-     arm; `count_tokens` of at least 512 for `LESSON_SYSTEM`.
-   - Without the live run, exit 7 is met only by the founder's written sign-off on the projected cost.
+   - It runs `eval-lesson.ts --live`. The gate: every lesson drawn; 100% grounding; 0 prohibited; 0 software-family
+     icons where none are allowed; the vaccine lesson drawn with subject general; a mean of at most $0.003 on the
+     haiku arm; `count_tokens` of at least 512 for `LESSON_SYSTEM`. The cost is measured live ($0.00093 at most).
+   - Compost's prohibited icons are the recorded P3 miss; the owner decides whether the run counts them.
 2. **WebKit and Firefox.** This needs one of:
    - one approved `workflow_dispatch` run of `.github/workflows/browser-matrix.yml`, which needs no secrets and deploys
      nothing;

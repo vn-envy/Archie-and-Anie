@@ -454,6 +454,11 @@ is the 1 prohibited pick of the first score. It stays in the frozen score, and t
 worse. Its lists are not amended. The founder did not choose the other two answers offered: "Apply the water rule
 now, re-score once" and "Keep it failing".
 
+**Beside f03, the compost lesson (the owner, 20 Oct 2026):** the live lesson eval's compost misses, landfill for "Food
+scraps & garden waste" and scrap for "Bacteria", "Worms & detritivores" and "Humus", are carried to P3; the lesson-only
+icon rule (profile 2 `softwareFree`, and `lessonSubject`) leaves the held-out score at 1/0/7/22 (prohibited,
+wrong-exact, exact, acceptable).
+
 **The general rule: "water" on its own never picks a water feature.** It moves to P3 and is measured there on a
 fresh held-out set. As proposed, each water icon under profile 2 would need a word of its own catalogue sense
 besides "water":
