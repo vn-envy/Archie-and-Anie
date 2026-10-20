@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/shapes/compile.ts';
+import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
 import {polyP,primitives,tone,type V2} from '../lib/shapes/kit/primitives.ts';
@@ -35,7 +36,10 @@ import * as studioProject from '../lib/studio/project.ts';
  *    compiler's own first run included, and the whole registry), against the ceilings COLD_FIRST_MS and
  *    COLD_REGISTRY_MS; and uncached once the compiler has run in the process, against 5 ms per spec and 30 ms for the
  *    registry.
- *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates or the hash.
+ *  - G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31): its planted controls fail or pass as they should,
+ *    in this run; the six P2 shapes are reported, not gated; its time is measured and held to D31's outer bounds.
+ *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates, the geometry gates,
+ *    anything under scripts/ or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
 let checks=0;const ok=()=>checks++;
 const t0=performance.now();
@@ -308,24 +312,104 @@ ok();
  ok();
 }
 
+// ---- G9, depth order (WS-Ba; D31, 3.16). Gated on every P3 id (validateShape, kit 2); the six P2 shapes are reported.
+const geometryMs:{name:string;first:number;warm:number}[]=[];
+{
+ const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
+ /* the ray-solid distances against their closed forms: a ray down the view axis through the centre of each solid */
+ const o:[number,number,number]=[30,30,30],R3=Math.sqrt(3),near=(solid:Parameters<typeof nearestHit>[0]['solid'])=>nearestHit({solid} as Parameters<typeof nearestHit>[0],o);
+ assert.ok(Math.abs(near({k:'box',lo:[-5,-5,-5],hi:[5,5,5]})!-25*R3)<1e-9,'G9: a cube is met at its near corner');
+ assert.ok(Math.abs(near({k:'ell',at:[0,0,0],radii:[6,6,6]})!-(30*R3-6))<1e-9,'G9: a sphere is met r before its centre');
+ assert.ok(Math.abs(near({k:'caps',caps:[{a:[0,0,-20],b:[0,0,20],r:4}]})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a capsule is met on its side');
+ assert.ok(Math.abs(near({k:'cyl',from:[0,0,-20],to:[0,0,20],r:4})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a cylinder is met on its side');
+ assert.ok(Math.abs(near({k:'lathe',at:[0,0,-20],rings:[[4,0],[4,40]]})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a lathe is met as its cylinder is');
+ assert.equal(near({k:'box',lo:[40,40,-5],hi:[50,50,5]}),null,'G9: a ray that passes a block misses it');
+ /* planted: the same two stacked blocks, written in order and swapped; side by side; and two bars that cross */
+ const lower={p:'box',id:'lower',at:[-15,-15,-14],size:[30,30,12]},upper={p:'box',id:'upper',at:[-8,-8,-2],size:[16,16,12]};
+ const spec=(parts:object[])=>({kit:1,label:'G9 control',family:'blue',parts}) as unknown as ShapeSpec,g9=(s:ShapeSpec,shortcut=true)=>depthOrder(s,compileReport(s),shortcut);
+ const flush=spec([lower,upper]),flushAll=g9(flush,false);
+ assert.deepEqual(g9(flush).issues,[],'G9 planted: a flush box-on-box contact passes');
+ assert.deepEqual(flushAll.issues,[],'G9 planted: a flush box-on-box contact passes with every pair sampled');
+ assert.ok(flushAll.samples>0&&flushAll.pairs===1,'G9: the flush contact was sampled');
+ const swapped=g9(spec([upper,lower]));
+ assert.ok(swapped.issues.length===1&&swapped.issues[0].gate==='G9'&&swapped.issues[0].part==='upper'&&/painted before/.test(swapped.issues[0].message),`G9 planted: two parts swapped fail (${JSON.stringify(swapped.issues)})`);
+ assert.deepEqual(swapped.wanted,['lower','upper'],'G9 prints the order the geometry asks for');
+ assert.deepEqual(g9(spec([{p:'box',id:'a',at:[-20,-10,-10],size:[20,20,20]},{p:'box',id:'b',at:[0,-10,-10],size:[20,20,20]}]),false).issues,[],'G9 planted: blocks face to face pass');
+ const cross=g9(spec([{p:'box',id:'a',at:[-20,-4,-4],size:[40,8,8]},{p:'box',id:'b',at:[-4,-20,-4],size:[8,40,8]}]));
+ assert.ok(cross.issues.length===1&&/interlock/.test(cross.issues[0].message)&&JSON.stringify(cross.cycles)==='[["a","b"]]',`G9 planted: two bars that cross are a cycle (${JSON.stringify(cross)})`);
+ /* checkOrder over raw solids: a ball in front of a block passes; written the other way round it fails */
+ const ball={name:'ball',solid:{k:'ell' as const,at:[18,18,0] as [number,number,number],radii:[6,6,6] as [number,number,number]}},block={name:'block',solid:{k:'box' as const,lo:[-10,-10,-10] as [number,number,number],hi:[10,10,10] as [number,number,number]}};
+ assert.deepEqual(checkOrder([block,ball],2,{shortcut:false}).issues,[],'G9: a ball in front of a block, drawn after it, passes');
+ assert.equal(checkOrder([ball,block],2).issues.length,1,'G9 planted: the ball drawn first fails');
+ /* the six P2 shapes, reported; the shortcut never changes a verdict */
+ const rows:string[]=[];
+ for(const id of ids){
+  const s=KIT_SHAPES[id],r=compileReport(s),t0=performance.now(),d=depthOrder(s,r),first=performance.now()-t0;
+  const warm=med([0,1,2].map(()=>{const a=performance.now();depthOrder(s,r);return performance.now()-a;}));
+  assert.deepEqual(depthOrder(s,r,false).issues,d.issues,`${nameOf(id)}: G9 gives the same verdict with every pair sampled`);
+  geometryMs.push({name:nameOf(id),first,warm});
+  rows.push(`  G9 ${nameOf(id).padEnd(13)} ${d.issues.length?d.issues.map(i=>i.message).join('; '):'passes'}${d.cycles.length?` (cycles ${d.cycles.map(c=>c.join('+')).join(', ')})`:''}; wanted ${d.wanted.join(' > ')}; ${d.pairs} pairs, ${d.samples} rays; ${first.toFixed(2)} ms first, ${warm.toFixed(2)} ms warm`);
+ }
+ console.log(`  G9 (reported for the P2 shapes; raster ${G9.cell}, refined ${G9.fine}, core ${G9.core} unit², level within ${G9.depth} along the ray):\n${rows.join('\n')}`);
+ ok();
+}
+
+// ---- Geometry-gate time (D31). The integrator sets the caps at x2 of WS-Ba's measurements on day 8; until then the
+// times are held to D31's outer bounds: a warm median of 3 within 10 ms per spec, and the registry within 1.5 s.
+{
+ const WARM_MS=10,REGISTRY_MS=1500;
+ const over=(rows:{name:string;warm:number}[])=>[...rows.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`),
+  ...(rows.reduce((x,r)=>x+r.warm,0)>REGISTRY_MS?['the registry']:[])];
+ assert.deepEqual(over([{name:'planted',warm:WARM_MS+0.01}]),[`planted ${(WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm bound fails');
+ assert.ok(geometryMs.length>0,'the geometry gates were timed');
+ const total=geometryMs.reduce((x,r)=>x+r.warm,0);
+ console.log(`  geometry-gate time: warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})`);
+ assert.deepEqual(over(geometryMs),[],'the geometry gates stay within D31\'s outer bounds');
+ ok();
+}
+
 // ---- Guards.
 {
  const read=(f:string)=>readFileSync(f,'utf8');
- for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts'])
+ for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts'])
   assert.ok(!/\bDate\b|Math\.random|\beval\(|new Function|node:vm|node:crypto/.test(read(f).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),`${f} is deterministic and eval-free`);
- /* the gates and the hash are build- and test-time only: no static import, import() or require() of either */
+ /* the gates (validate.ts, and the geometry gates depth.ts and seat.ts, D31), anything under scripts/ and the hash are
+    build- and test-time only: no static import, import() or require() of any of them from app, lib or components */
  const files:string[]=[];
  const walk=(d:string)=>{for(const e of readdirSync(d)){const p=join(d,e);if(statSync(p).isDirectory()){if(e!=='node_modules')walk(p);}else if(/\.(ts|tsx|mjs|js|cjs)$/.test(e))files.push(p);}};
  for(const d of ['app','lib','components'])if(existsSync(d))walk(d);
  const reach=(what:string)=>new RegExp(`(\\bfrom|\\bimport\\s*\\(|\\brequire\\s*\\(|\\bimport)\\s*['"\`][^'"\`]*${what}(\\.ts)?['"\`]`);
- const gates=reach('shapes/validate'),hash=reach('shape-hash');
- for(const bad of [`import {validateShape} from '../shapes/validate';`,`const v=await import("../../lib/shapes/validate.ts");`,"require(`./shapes/validate`)",`import '../shapes/validate';`])
+ const gates=reach('shapes/(?:validate|depth|seat)'),hash=reach('shape-hash'),scripts=reach('\\bscripts/[^\'"`]*');
+ const lazyDepth=/\bimport\s*\(\s*['"`][^'"`]*shapes\/depth(\.ts)?['"`]\s*\)/,lazyDepths=new RegExp(lazyDepth.source,'g');
+ for(const bad of [`import {validateShape} from '../shapes/validate';`,`const v=await import("../../lib/shapes/validate.ts");`,"require(`./shapes/validate`)",`import '../shapes/validate';`,
+  `import {depthOrder} from '../shapes/depth';`,`await import("@/lib/shapes/seat.ts")`,`import type {Floats} from '../../lib/shapes/seat';`])
   assert.ok(gates.test(bad),`the guard sees ${bad}`);
- for(const f of files){
-  if(f===join('lib','shapes','validate.ts'))continue;
-  const src=read(f);
-  assert.ok(!gates.test(src),`${f} imports the gates, which no request path may`);
+ for(const bad of [`import {flattenSvg} from '../../scripts/lib/flatten';`,`await import('@/scripts/lib/screen-gates.ts')`,`require("../scripts/check-shapes")`])assert.ok(scripts.test(bad),`the guard sees ${bad}`);
+ assert.ok(!scripts.test(`import {x} from './descripts/y';`),'the scripts/ guard needs the folder name');
+ /* who may import a gate: validate.ts (it calls depthOrder and seated), seat.ts (it imports depth.ts), and one module
+    in lib/explainer/ that loads depth.ts through import() alone (P4's lint panel, plan 8.6 rule 11) */
+ const EXEMPT=new Set([join('lib','shapes','validate.ts'),join('lib','shapes','seat.ts')]);
+ const offenders=(srcs:[string,string][])=>{
+  const out:string[]=[],lazy=srcs.filter(([f,src])=>f.startsWith(join('lib','explainer')+'/')&&lazyDepth.test(src));
+  for(const [f,src] of srcs){
+   if(EXEMPT.has(f))continue;
+   const rest=lazy.length===1&&lazy[0][0]===f?src.replace(lazyDepths,''):src;
+   if(gates.test(rest))out.push(`${f} imports a gate`);
+  }
+  if(lazy.length>1)out.push(`${lazy.length} modules in lib/explainer load depth.ts; one may`);
+  return out;
+ };
+ assert.deepEqual(offenders([['lib/shapes/validate.ts',`import {depthOrder} from './depth.ts';`],['lib/shapes/seat.ts',`import {VIEW} from './depth.ts';`],
+  ['lib/explainer/lint.ts',`const d=await import('../shapes/depth.ts');`]]),[],'the named exemptions pass');
+ assert.deepEqual(offenders([['lib/explainer/lint.ts',`import {depthOrder} from '../shapes/depth.ts';`]]),['lib/explainer/lint.ts imports a gate'],'planted: a static import in lib/explainer fails');
+ assert.deepEqual(offenders([['lib/explainer/a.ts',`await import('../shapes/depth')`],['lib/explainer/b.ts',`await import('../shapes/depth')`]]),['lib/explainer/a.ts imports a gate','lib/explainer/b.ts imports a gate','2 modules in lib/explainer load depth.ts; one may'],'planted: a second explainer import fails');
+ assert.deepEqual(offenders([['lib/explainer/lint.ts',`await import('../shapes/depth');import '../shapes/seat';`]]),['lib/explainer/lint.ts imports a gate'],'planted: the explainer exemption covers depth.ts through import() only');
+ assert.deepEqual(offenders([['components/studio/lint.tsx',`const d=await import('@/lib/shapes/depth');`]]),['components/studio/lint.tsx imports a gate'],'planted: a lazy import outside lib/explainer fails');
+ const srcs=files.map(f=>[f,read(f)] as [string,string]);
+ assert.deepEqual(offenders(srcs),[],'no request path imports the gates');
+ for(const [f,src] of srcs){
   assert.ok(!hash.test(src),`${f} imports the shape hash, which no request path may`);
+  assert.ok(!scripts.test(src),`${f} imports from scripts/, which no request path may`);
  }
  ok();
 }

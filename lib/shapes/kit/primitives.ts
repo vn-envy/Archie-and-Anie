@@ -435,11 +435,20 @@ export function primitives(kit:Kit){
  function tube(path:V3[],width:number,fill:string):Shape{return kit.path(tubeSegs(path,width),fill,'stroke',1.7);}
 
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,tube,tubeSegs,fullEllipse};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse};
 }
 export type Primitives=ReturnType<typeof primitives>;
 /** A union member's geometry, as spec.ts writes it. */
 export type UnionMemberGeom={p:'box';at:V3;size:V3}|{p:'cyl';from:V3;to:V3;r:number}|{p:'convex';at:V3;radii:V3};
+/** A capsule: every point within r of the segment from a to b (a sphere when a is b). */
+export type Capsule={a:V3;b:V3;r:number};
+/** The solid a drawn part stands for, in world units, for the geometry gates (lib/shapes/depth.ts): a block from lo to
+ *  hi; a cylinder on a world axis; an ellipsoid; a prism (a profile loop on a plane through o, pushed `depth` along
+ *  n); a body of revolution about the vertical through `at`, as its smooth profile's [radius, height] samples (one
+ *  frustum between each two); capsules (a tube's run, a ring's circle, a figure's limbs); or several of these. */
+export type Solid={k:'box';lo:V3;hi:V3}|{k:'cyl';from:V3;to:V3;r:number}|{k:'ell';at:V3;radii:V3}|
+ {k:'prism';o:V3;e1:V3;e2:V3;n:V3;depth:number;loop:Loop}|{k:'lathe';at:V3;rings:[number,number][]}|{k:'caps';caps:Capsule[]}|
+ {k:'group';of:Solid[]};
 /** One piece of an outline: a line, or the arc of E(t) = c + M cos t + N sin t from t0 to t1. */
 export type PieceE={k:'E';c:Pt;M:Pt;N:Pt;t0:number;t1:number};
 export type Piece={k:'L';a:Pt;b:Pt}|PieceE;

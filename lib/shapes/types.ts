@@ -28,7 +28,8 @@ export type ShapeSpec={
  /** Absent: the compiler for `kit` fits the drawing to 100. Never written in. */
  size?:number;
 };
-export type ShapeIssue={gate:'G0'|'G1'|'G2'|'G3'|'G4'|'G5'|'G7';state?:ArtState;part?:string;message:string};
+/** G0-G13 (G11 is P4's temporal replay) and M, the motif registry (docs/strategy/p3-explain-anything-plan.md, 3.10). */
+export type ShapeIssue={gate:'G0'|'G1'|'G2'|'G3'|'G4'|'G5'|'G6'|'G7'|'G8'|'G9'|'G10'|'G12'|'G13'|'M';state?:ArtState;part?:string;message:string};
 export class ShapeError extends Error{
  override name='ShapeError';readonly issues:ShapeIssue[];
  constructor(message:string,issues:ShapeIssue[]=[]){super(message);this.issues=issues;}
