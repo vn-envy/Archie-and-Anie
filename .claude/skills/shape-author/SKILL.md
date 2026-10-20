@@ -1,0 +1,104 @@
+---
+name: shape-author
+description: Author or redraw one P3 kit shape (a kit-2 spec in assets/shapes/drafts/) through the render-and-critique loop of the P3 plan's D33. Use it for every draft round, critique, name-it pre-screen and staging of a shape on the approved spec list (docs/strategy/p3-explain-anything-plan.md, Appendix A). It is build-time only; no script calls a model.
+---
+
+# Shape author
+
+One shape at a time, from brief to a staged draft. The loop is D33 of `docs/strategy/p3-explain-anything-plan.md`; the
+rules and the "You see | Fix" table are in `assets/shapes/AUTHORING.md`. Read both before the first round of a
+session.
+
+## Ground rules
+
+- **No paid API, no credentials.** Run every command through the stream's env-stripping wrapper. You (this session)
+  are the critic; the scripts only compile, gate and render.
+- **Held-out discipline.** Never open the held-out rows of `scripts/fixtures/resolver/founder77.json` or any row of
+  `scripts/fixtures/resolver/fresh-p3.json`. Write the brief and the sidecar from the object, the spec list and the dev
+  cases only. If you see a held-out case by accident, record it in
+  `docs/evaluations/founder-set-2026-11/p3-exposures.md`.
+- **Our own material only.** Nothing from the Anatomy repository (code, text or images) goes into a spec, a brief, a
+  record or AUTHORING.md, and none of its scripts is run.
+- **Kit 2 only.** Every P3 spec has `"kit": 2`. Kit 1 serves the six P2 shapes and nothing else. Do not edit the kit
+  (`lib/shapes/**`); ask WS-Ba for a drawer change.
+- **When rounds count.** Batch 1 is authored on the tag `p3-Ba2`; rounds before it are sketches (`--dry`). Batch 1's
+  sheet waits for `p3-B0`. A draft whose art moves after `p3-Ba2` gets a new round before its sheet.
+- **Gates.** G0-G5 and G7, and Ba's G9, G10, G12 and G13 once landed, always block. G6, G8 and the motif check report
+  only until `docs/evaluations/raster-gates-2026-11/thresholds.json` says `gate`.
+
+## Files
+
+| What | Where |
+|---|---|
+| Brief (before any geometry) | `assets/shapes/briefs/<name>.json` |
+| Draft spec | `assets/shapes/drafts/<batch>/<name>.json` |
+| Sidecar (`lib/shapes/meta.ts`) | `assets/shapes/drafts/<batch>/<name>.meta.json` |
+| Review record | `assets/shapes/reviews/<name>.json` (written by `scripts/shape-draft.ts`) |
+| Round views and gate report | `outputs/p3-drafts/<name>/r<N>*` (`c<C>-r<N>*` after cycle 1) |
+| Name-it render | `outputs/p3-nameit/<hex>.png` |
+| Draft synonym list | `docs/evaluations/blind-naming-2026-11/items.json` |
+| Verdicts | `assets/shapes/approvals.json` (the owner's, through the batch commits) |
+
+`<batch>` is the batch number of Appendix A, `P` for the Person v2 preview, or `R` for the redraw round.
+
+## The loop
+
+1. **Brief.** Write `briefs/<name>.json`:
+   - `object`: the literal object a 14-year-old would name;
+   - `distinguish`: the one feature that sets it apart from its 3 nearest library icons;
+   - `motion`: `{verb, meaning}`, one verb from the kit's list, and what the motion says;
+   - `parts`: at most 12, each `{id, job}`; every part id in the spec has a job here;
+   - `accents`: each `{accent, reason}` (hot and go only where the real object has that colour; gold is money);
+   - `techniques`: from `lathe, tube, recess, figure, union, extrude, plate, band`.
+2. **Sidecar.** Write `<name>.meta.json` beside the draft. Its `object` is the brief's, word for word. Name the
+   distinguishing part's id in `mark`. Declare a reserved motif only if the shape means it (`assets/shapes/motifs.json`).
+3. **Exemplars.** Write a first spec, run `--dry`, and open the 2 exemplars the report names (their spec JSON and
+   their sheet PNG in `outputs/p3-drafts/_exemplars/`) before you shape anything further. They are the nearest approved
+   specs by shared technique, then by G8 similarity.
+4. **Round N.** `node --import tsx scripts/shape-draft.ts <batch>/<name> --round N`. It refuses a round number out of
+   sequence and a round past the cycle's cap, and appends the round to the record.
+5. **Read the round, in this order, and write down what you see at each step:**
+   1. `r<N>.png`, before anything else: what would you call it at 24 px, then at 32 px, without reading the title?
+   2. The distinguishing feature: is it the first thing you see, and is its part at least 12 units (G6 (d))?
+   3. Paint order: G9's wanted order in `r<N>.json`; anything drawn over what should hide it.
+   4. Seating: every `contact` crop in `r<N>-crops.png` (and any marked "not touching").
+   5. Line ends and bands: every `end` crop; an end lands on a stroke, an outline or under a later fill.
+   6. Tubes: bends, ends and clearance.
+   7. Tones in all 6 states, in `r<N>.png` and `r<N>-256.png`: faces read apart, marks read on their host.
+   8. Motion: the poses row; the moving group stays seated and inside the frame.
+   9. Bytes: the per-state sizes in `r<N>.json` (mean 2,500 B and max 4,000 B clean; 4,800 B animated).
+   Then `r<N>-vs-r<N-1>.png`: what improved and what regressed since the round before.
+6. **Record the reading.** Write a JSON file `{findings, improved, regressed, tokens, minutes}`, where each finding is
+   `{row, where, note}` and `row` is an AUTHORING.md row id (`C01`...), or `new` for a case the table does not hold;
+   then `node --import tsx scripts/shape-draft.ts <batch>/<name> --critique <file>`. Count the tokens and minutes the
+   round took you, roughly; the day-7 trial compares them with the P2 spike's 4 critique rounds.
+7. **Fix and go again** while the cycle has rounds left: 4 in cycle 1, 2 in each later cycle. At the cap, stop:
+   `--stuck` marks it for the owner (approve as is, retire, or one directed redraw; at most 2 stuck specs a batch).
+8. **Name-it pre-screen**, once the gates pass. The item's draft synonym list must be in `items.json` first (D7: a
+   synonym sits in one list only, and no shared class word such as "cell", "person" or "box"). Start a fresh-context
+   subagent and give it nothing but the path of the round's `outputs/p3-nameit/<hex>.png` and this prompt:
+
+   > The image shows one small icon three times, at 24, 32 and 64 pixels, left to right. For each size, give up to 3
+   > guesses of the object it shows, each under 40 characters, or "don't know". Answer only with JSON:
+   > `{"px24": [...], "px32": [...], "px64": [...]}`
+
+   Never give it the name, label, spec, brief or any other file. Save its answer and run `--name-it <file>`. A guess
+   that names a library icon or an approved spec is kept as a collision candidate for the motif check.
+9. **Stage.** `--stage` needs a 64 px hit and a last round with no blocking gate. A miss means another round, or stuck
+   at the cap.
+
+## Redraws
+
+A redraw keeps the shape's name and record (templates use `@<name>`). Open the new cycle on its first round:
+
+- `--open redraw --batch <B>`: the owner's redraw verdict in batch B of `approvals.json`;
+- `--open stuck --batch <B>`: the owner's directed redraw of a spec sent as stuck;
+- `--open floor --batch R`: a blind-naming round-1 floor failure.
+
+check-shapes refuses a cycle that nothing opened, a cycle past its cap, and a registered id whose last round is not the
+approved spec.
+
+## AUTHORING.md
+
+A new "You see | Fix" row needs a dated case of our own: a rejected round or an owner note. Give it the next id, the
+case and the date, and cite it from then on.
