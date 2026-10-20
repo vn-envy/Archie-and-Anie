@@ -1,6 +1,6 @@
 {
  "base": "a3cff9d",
- "note": "Recorded with node --import tsx scripts/check-startup.ts --measure --base a3cff9d (the P3 measuring code, added by the commits after this one) on a fresh npm run build of 97ec8a3, which is a3cff9d plus the three P3 plan documents and no code change, before any P3 code change. Every field outside p3 is byte-identical to the unmodified script's --measure of the same build (compared). It records, it re-bases nothing: gate (e) keeps P2's 8a68dbc + 60 KiB line until the Q13 re-base (WS-E step 1b). startupMs: wrangler 4.92, offline, median of 3 on a shared 4-CPU machine (load average 2.2-2.6); two other runs of the same build today gave medians of 25.0 ms and 45.4 ms, and P2 recorded 25.5 ms. p3: the ledger's host modules and each host chunk's non-art gzip-6; the Worker non-art total M (870,317 B = 849.9 KiB, 8a68dbc + 51.8 KiB); the client home graph's non-art gzip; the files in dist/client (deploy.mjs's count); the sha256 of kit-art.json, the frozen six; and the (j) scans. The importer and the domain resolver are still in dist/server/ssr here: WS-0a's SSR guard removes them (S = 76.6 KiB, measured in a throwaway worktree).",
+ "note": "Recorded with node --import tsx scripts/check-startup.ts --measure --base a3cff9d (the P3 measuring code, added by the commits after this one) on a fresh npm run build of 97ec8a3, which is a3cff9d plus the three P3 plan documents and no code change, before any P3 code change. Every field outside p3 is byte-identical to the unmodified script's --measure of the same build (compared). It records, it re-bases nothing: gate (e) keeps P2's 8a68dbc + 60 KiB line until the Q13 re-base (WS-E step 1b). startupMs: wrangler 4.92, offline, median of 3 on a shared 4-CPU machine (load average 2.2-2.6); two other runs of the same build today gave medians of 25.0 ms and 45.4 ms, and P2 recorded 25.5 ms. p3: the ledger's host modules, by marker; the byte ledger, each section 7 item's non-art gzip-6 per copy and chunk (leave one out), its copies and the code outside every item, measured on 20 Oct on two more fresh builds of 97ec8a3 with build/module-ledger-plugin.ts added, which changes no output: both gave the same item bytes and copies, every host chunk in them is byte-equal in size and gzip to this build's, and M differs by 16-18 B of build-id noise outside the hosts; the (j) guarded scan, by the module ledger, from the second; the Worker non-art total M (870,317 B = 849.9 KiB, 8a68dbc + 51.8 KiB); the client home graph's non-art gzip; the files in dist/client (deploy.mjs's count); the sha256 of kit-art.json, the frozen six; and the (j) scans. The importer and the domain resolver are still in dist/server/ssr here: WS-0a's SSR guard removes them (ssrGuardS: S = 78,476 B = 76.6 KiB, measured on a throwaway build of a3cff9d with the guard; gate (e) takes it off once SSR_GUARD_PENDING is cleared, until WS-E step 1b re-measures it on the merged tree).",
  "measured": "2026-10-20",
  "startupMs": {
   "median": 32.5,
@@ -1617,96 +1617,153 @@
     ]
    }
   },
-  "chunks": [
-   {
-    "file": "_next/static/claude-BnjvG_qh.js",
-    "env": "rsc",
-    "hosts": [
-     "grammar",
-     "resolver"
-    ],
-    "code": 94317
+  "ledger": {
+   "items": {
+    "IR grammar, planView, inferLoop, profile-2 rules and aliases": {
+     "rsc": {
+      "bytes": 11029,
+      "chunks": {
+       "_next/static/claude-BnjvG_qh.js": 10824,
+       "_next/static/route-Rtl45krb.js": 205
+      }
+     },
+     "ssr": {
+      "bytes": 11740,
+      "chunks": {
+       "ssr/_next/static/domain-DAcwom4y.js": 6638,
+       "ssr/_next/static/icons-B8Rf9Ep9.js": 1494,
+       "ssr/_next/static/import-IZ3-RteJ.js": 3608
+      }
+     }
+    },
+    "layout engines, geometry, path, scaffold, router occupancy": {
+     "rsc": {
+      "bytes": 8609,
+      "chunks": {
+       "_next/static/shares-BgO5GJEC.js": 8609
+      }
+     },
+     "ssr": {
+      "bytes": 9872,
+      "chunks": {
+       "ssr/_next/static/render-BHtyuIGT.js": 9872
+      }
+     }
+    },
+    "viewProblem and the version-2 schema checks": {
+     "rsc": {
+      "bytes": 1415,
+      "chunks": {
+       "_next/static/shares-BgO5GJEC.js": 1415
+      }
+     },
+     "ssr": {
+      "bytes": 2665,
+      "chunks": {
+       "ssr/_next/static/project-BJ44FRz9.js": 2665
+      }
+     }
+    },
+    "kit runtime: sha256, the kit-art and spec chains, the art route": {
+     "rsc": {
+      "bytes": 1225,
+      "chunks": {
+       "_next/static/shares-BgO5GJEC.js": 691,
+       "_next/static/software-R_GT9Z56.js": 534
+      }
+     },
+     "ssr": {
+      "bytes": 864,
+      "chunks": {
+       "ssr/_next/static/registry-CL0iGZIa.js": 542,
+       "ssr/_next/static/render-BHtyuIGT.js": 322
+      }
+     }
+    },
+    "narration and the player batch (D35)": {
+     "rsc": {
+      "bytes": 8024,
+      "chunks": {
+       "_next/static/shares-BgO5GJEC.js": 8024
+      }
+     },
+     "ssr": {
+      "bytes": 7845,
+      "chunks": {
+       "ssr/_next/static/diagram-studio-BiPgb8FB.js": 7845
+      }
+     }
+    },
+    "studio code that stays static": {
+     "ssr": {
+      "bytes": 18450,
+      "chunks": {
+       "ssr/_next/static/diagram-studio-BiPgb8FB.js": 12231,
+       "ssr/_next/static/page-Cw12I_r9.js": 6219
+      }
+     }
+    }
    },
-   {
-    "file": "_next/static/shares-BgO5GJEC.js",
-    "env": "rsc",
-    "hosts": [
-     "render",
-     "project",
-     "kitArt",
-     "player"
+   "copies": {
+    "IR grammar, planView, inferLoop, profile-2 rules and aliases": [
+     "rsc",
+     "ssr"
     ],
-    "code": 48700
+    "layout engines, geometry, path, scaffold, router occupancy": [
+     "rsc",
+     "ssr"
+    ],
+    "viewProblem and the version-2 schema checks": [
+     "rsc",
+     "ssr"
+    ],
+    "kit runtime: sha256, the kit-art and spec chains, the art route": [
+     "rsc",
+     "ssr"
+    ],
+    "narration and the player batch (D35)": [
+     "rsc",
+     "ssr"
+    ],
+    "registry-ids.json": [
+     "rsc",
+     "ssr"
+    ],
+    "studio code that stays static": [
+     "ssr"
+    ]
    },
-   {
-    "file": "_next/static/software-R_GT9Z56.js",
-    "env": "rsc",
-    "hosts": [
-     "registry"
-    ],
-    "code": 37544
-   },
-   {
-    "file": "ssr/_next/static/diagram-studio-BiPgb8FB.js",
-    "env": "ssr",
-    "hosts": [
-     "player",
-     "studio",
-     "iconReport"
-    ],
-    "code": 55391
-   },
-   {
-    "file": "ssr/_next/static/domain-DAcwom4y.js",
-    "env": "ssr",
-    "hosts": [
-     "resolver"
-    ],
-    "code": 23719
-   },
-   {
-    "file": "ssr/_next/static/import-IZ3-RteJ.js",
-    "env": "ssr",
-    "hosts": [
-     "grammar"
-    ],
-    "code": 50810
-   },
-   {
-    "file": "ssr/_next/static/page-Cw12I_r9.js",
-    "env": "ssr",
-    "hosts": [
-     "studioTab"
-    ],
-    "code": 63672
-   },
-   {
-    "file": "ssr/_next/static/project-BJ44FRz9.js",
-    "env": "ssr",
-    "hosts": [
-     "project"
-    ],
-    "code": 15740
-   },
-   {
-    "file": "ssr/_next/static/registry-CL0iGZIa.js",
-    "env": "ssr",
-    "hosts": [
-     "registry"
-    ],
-    "code": 2149
-   },
-   {
-    "file": "ssr/_next/static/render-BHtyuIGT.js",
-    "env": "ssr",
-    "hosts": [
-     "render",
-     "kitArt"
-    ],
-    "code": 17479
-   }
-  ],
+   "outside": 788591,
+   "unplaced": [
+    {
+     "file": "__vite_rsc_assets_manifest.js",
+     "bytes": 743,
+     "why": "not a bundle chunk (a plugin writes it)"
+    },
+    {
+     "file": "ssr/__vite_rsc_assets_manifest.js",
+     "bytes": 743,
+     "why": "not a bundle chunk (a plugin writes it)"
+    },
+    {
+     "file": "ssr/_next/static/plus-DdiUVuta.js",
+     "bytes": 59790,
+     "why": "minifying the rendered code again does not give the built code"
+    },
+    {
+     "file": "ssr/vinext-client-assets.js",
+     "bytes": 1111,
+     "why": "not a bundle chunk (a plugin writes it)"
+    },
+    {
+     "file": "vinext-client-assets.js",
+     "bytes": 1111,
+     "why": "not a bundle chunk (a plugin writes it)"
+    }
+   ]
+  },
   "code": 870317,
+  "ssrGuardS": 78476,
   "clientHome": 294373,
   "staticAssets": {
    "distClient": 7489
@@ -1719,16 +1776,13 @@
     "why": "createKit, the kit closure",
     "where": "all",
     "exists": true,
-    "literals": 9,
-    "hits": [],
-    "sample": "a d string is not accepted; give the geometry as numbers through path()"
+    "hits": []
    },
    {
     "name": "lib/shapes/depth.ts",
     "why": "the geometry gates (D31)",
     "where": "all",
     "exists": false,
-    "literals": 0,
     "hits": []
    },
    {
@@ -1736,7 +1790,48 @@
     "why": "the geometry gates (D31)",
     "where": "all",
     "exists": false,
-    "literals": 0,
+    "hits": []
+   },
+   {
+    "name": "lib/shapes/validate.ts",
+    "why": "the shape validator, build-time",
+    "where": "all",
+    "exists": true,
+    "hits": []
+   },
+   {
+    "name": "lib/shapes/spec.ts",
+    "why": "the spec schema, build-time",
+    "where": "all",
+    "exists": true,
+    "hits": []
+   },
+   {
+    "name": "lib/shapes/meta.ts",
+    "why": "the kit-2 metadata, build-time",
+    "where": "all",
+    "exists": false,
+    "hits": []
+   },
+   {
+    "name": "lib/shapes/face.ts",
+    "why": "the kit-2 faces, build-time",
+    "where": "all",
+    "exists": false,
+    "hits": []
+   },
+   {
+    "name": "scripts/lib/flatten.ts",
+    "why": "the flattener (router lint, screen gates)",
+    "where": "all",
+    "exists": false,
+    "hits": []
+   },
+   {
+    "name": "/^scripts\\/lib\\/(?:screen-gates|gates-raster|raster|authoring|flash)\\.ts$/",
+    "why": "the screen and raster gates, authoring records, the flash check",
+    "where": "all",
+    "exists": false,
     "hits": []
    },
    {
@@ -1744,7 +1839,6 @@
     "why": "client-only: kitThumbs and the loaders",
     "where": "server",
     "exists": false,
-    "literals": 0,
     "hits": []
    },
    {
@@ -1752,7 +1846,6 @@
     "why": "a client-only studio panel",
     "where": "server",
     "exists": false,
-    "literals": 0,
     "hits": []
    },
    {
@@ -1760,7 +1853,6 @@
     "why": "a client-only studio panel",
     "where": "server",
     "exists": false,
-    "literals": 0,
     "hits": []
    },
    {
@@ -1768,7 +1860,6 @@
     "why": "a client-only studio panel",
     "where": "server",
     "exists": false,
-    "literals": 0,
     "hits": []
    },
    {
@@ -1777,11 +1868,9 @@
     "where": "ssr",
     "pending": "WS-0a's SSR guard on the studio importer (studio-tab.tsx:135), merging on day 2",
     "exists": true,
-    "literals": 77,
     "hits": [
-     "server/ssr/_next/static/import-IZ3-RteJ.js holds \"This workflow has no jobs.\""
-    ],
-    "sample": "This workflow has no jobs."
+     "server/ssr/_next/static/import-IZ3-RteJ.js holds lib/import/source.ts, lib/import/actions.ts, lib/import/compose.ts, lib/import/kubernetes.ts, lib/import/mermaid.ts, lib/import/openapi.ts, lib/import/terraform.ts, lib/import/workflows.ts, lib/import/index.ts"
+    ]
    },
    {
     "name": "lib/ir/resolve-icon.ts",
@@ -1789,11 +1878,9 @@
     "where": "ssr",
     "pending": "WS-0a's SSR guard on the studio importer (studio-tab.tsx:135), merging on day 2",
     "exists": true,
-    "literals": 6,
     "hits": [
-     "server/ssr/_next/static/domain-DAcwom4y.js holds \"after before during while until across around th\""
-    ],
-    "sample": "after before during while until across around through again within another other left right new old good main thing way part time day make get take keep go come work service system module component"
+     "server/ssr/_next/static/domain-DAcwom4y.js holds lib/ir/resolve-icon.ts"
+    ]
    }
   ],
   "gpu": [],
