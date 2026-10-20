@@ -201,6 +201,15 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
  /* 1: the earlier item is nearer (wrong); 2: the later one is (right); 0: one is missed, or level */
  const cls=(ti:number,tj:number)=>ti===Infinity||tj===Infinity?0:ti<tj-G9.depth?1:tj<ti-G9.depth?2:0;
  const before:[number,number][]=[],wrong:{i:number;j:number;area:number}[]=[],later:[number,number][]=[];
+ /* how many of each cell's 3 x 3 neighbourhood (itself included) hold class k: 9 is a cell inside the region */
+ const around=(c:Uint8Array,nx:number,ny:number,k:number)=>{
+  const n=new Uint8Array(nx*ny);
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(c[y*nx+x]===k)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<nx&&Y<ny)n[Y*nx+X]++;}
+  return n;
+ };
+ /* the later item's core (the order the written one agrees with), counted only when some pair fails and the order has
+    to be solved */
+ const rights:{i:number;j:number;c:Uint8Array;nx:number;ny:number}[]=[];
  const measure=(i:number,j:number)=>{
   const A=gridOf(i),B=gridOf(j),x0=Math.max(A.ix,B.ix),y0=Math.max(A.iy,B.iy),nx=Math.min(A.ix+A.nx,B.ix+B.nx)-x0,ny=Math.min(A.iy+A.ny,B.iy+B.ny)-y0;
   if(nx<=0||ny<=0)return;
@@ -212,29 +221,19 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
    else{const tj=read(j,B,x0+x,y0+y);if(tj!==Infinity)k=cls(read(i,A,x0+x,y0+y),tj);}
    c[y*nx+x]=k;if(k===1)any=true;
   }
-  const is=(x:number,y:number,k:number)=>x>=0&&y>=0&&x<nx&&y<ny&&c[y*nx+x]===k;
-  const near=(x:number,y:number,k:number)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(is(x+dx,y+dy,k))return true;return false;};
-  const whole=(x:number,y:number,k:number)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(!is(x+dx,y+dy,k))return false;return true;};
-  let right=0;for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(whole(x,y,2))right++;
-  if(right>=coarseCore)before.push([i,j]);
+  rights.push({i,j,c,nx,ny});
   if(!any)return;
   /* the wrong region at 0.125: cells inside it stay wrong, cells on its edge are sampled again */
-  const fx=nx*sub,fy=ny*sub,f=new Uint8Array(fx*fy);
+  const n=around(c,nx,ny,1),fx=nx*sub,fy=ny*sub,f=new Uint8Array(fx*fy);
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-   if(!near(x,y,1))continue;
-   const all=whole(x,y,1);
+   const m=n[y*nx+x];if(!m)continue;
    for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
-    const X=(x0+x)*h+(sx+0.5)*fh,Y=(y0+y)*h+(sy+0.5)*fh;
-    let k=all?1:0;
-    if(!all){const first=at(items[small?i:j].solid,X,Y);if(first!==Infinity){const other=at(items[small?j:i].solid,X,Y);k=cls(small?first:other,small?other:first);}}
+    let k=m===9?1:0;
+    if(m<9){const X=(x0+x)*h+(sx+0.5)*fh,Y=(y0+y)*h+(sy+0.5)*fh,first=at(items[small?i:j].solid,X,Y);if(first!==Infinity){const other=at(items[small?j:i].solid,X,Y);k=cls(small?first:other,small?other:first);}}
     f[(y*sub+sy)*fx+x*sub+sx]=k===1?1:0;
    }
   }
-  let core=0;
-  for(let y=1;y<fy-1;y++)for(let x=1;x<fx-1;x++){
-   let all=true;for(let dy=-1;dy<=1&&all;dy++)for(let dx=-1;dx<=1;dx++)if(!f[(y+dy)*fx+x+dx]){all=false;break;}
-   if(all)core++;
-  }
+  const core=around(f,fx,fy,1).reduce((a,v)=>a+(v===9?1:0),0);
   if(core>=coreCells){wrong.push({i,j,area:core*G9.fine*G9.fine});before.push([j,i]);}
  };
  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
@@ -243,7 +242,10 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
   pairs++;
   if(o.shortcut!==false&&[0,1,2].some(k=>world[j][0][k]>=world[i][1][k]))later.push([i,j]);else measure(i,j);
  }
- if(wrong.length)for(const [i,j] of later)measure(i,j);
+ if(wrong.length){
+  for(const [i,j] of later)measure(i,j);
+  for(const r of rights)if(around(r.c,r.nx,r.ny,2).reduce((a,v)=>a+(v===9?1:0),0)>=coarseCore)before.push([r.i,r.j]);
+ }
  const {order,sccs}=solve(items.length,before);
  const issues:ShapeIssue[]=wrong.map(({i,j,area})=>({gate:'G9' as const,part:items[i].name,message:sccs.some(g=>g.includes(i)&&g.includes(j))?
   `${items[i].name} and ${items[j].name} interlock: each is in front of the other somewhere (a cycle), so no paint order draws both right`:
