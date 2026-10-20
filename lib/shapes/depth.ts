@@ -17,9 +17,10 @@ import type {ShapeIssue,ShapeSpec} from './types.ts';
  *  has to be solved.
  *
  *  Exempt: marks (glyphs among them), and a ring against its own `on` host. A pair that is each in front of the other
- *  somewhere interlocks: no order draws it, and it is reported as a cycle. The order the cores ask for (a stable
- *  topological sort, written order among equals and inside a cycle) is printed for the author as `wanted`. A part
- *  drawn from pieces in a fixed order (a figure) has that order checked the same way. */
+ *  somewhere interlocks: no order draws it, and it is reported as a cycle; so is a longer cycle (each in front of the
+ *  next somewhere), naming the items it runs through. The order the cores ask for (a stable topological sort, written
+ *  order among equals and inside a cycle) is printed for the author as `wanted`. A part drawn from pieces in a fixed
+ *  order (a figure) has that order checked the same way. */
 
 /** The house projection's view ray, into the drawing. */
 export const VIEW:V3=[-1/Math.sqrt(3),-1/Math.sqrt(3),-1/Math.sqrt(3)];
@@ -250,9 +251,13 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
   for(const r of rights)if(around(r.c,r.nx,r.ny,2).reduce((a,v)=>a+(v===9?1:0),0)>=coarseCore)before.push([r.i,r.j]);
  }
  const {order,sccs}=solve(items.length,before);
- const issues:ShapeIssue[]=wrong.map(({i,j,area})=>({gate:'G9' as const,part:items[i].name,message:sccs.some(g=>g.includes(i)&&g.includes(j))?
-  `${items[i].name} and ${items[j].name} interlock: each is in front of the other somewhere (a cycle), so no paint order draws both right`:
-  `${items[i].name} is in front of ${items[j].name} over ${area.toFixed(2)} units² but is painted before it`}));
+ /* a pair on a cycle interlocks when the later item is in front somewhere too; else the cycle runs through others */
+ const issues:ShapeIssue[]=wrong.map(({i,j,area})=>{
+  const a=items[i].name,b=items[j].name,g=sccs.find(g=>g.includes(i)&&g.includes(j)),wrongly=`${a} is in front of ${b} over ${area.toFixed(2)} units² but is painted before it`;
+  return {gate:'G9' as const,part:a,message:!g?wrongly:before.some(([x,y])=>x===i&&y===j)?
+   `${a} and ${b} interlock: each is in front of the other somewhere (a cycle), so no paint order draws both right`:
+   `${wrongly}, on a cycle through ${g.filter(k=>k!==i&&k!==j).map(k=>items[k].name).join(', ')}, so no paint order draws them all right`};
+ });
  return {issues,wanted:order.map(k=>items[k].name),cycles:sccs.map(s=>s.map(k=>items[k].name)),pairs,samples};
 }
 /** The order the cores ask for: strongly connected groups (Tarjan) in a stable topological order, each group and each

@@ -367,6 +367,10 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  assert.deepEqual(g9(spec([{p:'box',id:'a',at:[-20,-10,-10],size:[20,20,20]},{p:'box',id:'b',at:[0,-10,-10],size:[20,20,20]}]),false).issues,[],'G9 planted: blocks face to face pass');
  const cross=g9(spec([{p:'box',id:'a',at:[-20,-4,-4],size:[40,8,8]},{p:'box',id:'b',at:[-4,-20,-4],size:[8,40,8]}]));
  assert.ok(cross.issues.length===1&&/interlock/.test(cross.issues[0].message)&&JSON.stringify(cross.cycles)==='[["a","b"]]',`G9 planted: two bars that cross are a cycle (${JSON.stringify(cross)})`);
+ /* planted: three bars on u, v and w, each in front of the next at one corner, are a cycle with no pair in front both
+    ways, so the pair that fails is not said to interlock */
+ const wheel=g9(spec([{p:'box',id:'u',at:[-14,10,10],size:[28,4,4]},{p:'box',id:'v',at:[-6,-6,18],size:[4,28,4]},{p:'box',id:'w',at:[2,2,2],size:[4,4,28]}]));
+ assert.ok(wheel.issues.length===1&&wheel.issues[0].part==='u'&&/in front of w .*on a cycle through v/.test(wheel.issues[0].message)&&JSON.stringify(wheel.cycles)==='[["u","v","w"]]',`G9 planted: three bars in a pinwheel are one cycle (${JSON.stringify(wheel)})`);
  /* checkOrder over raw solids: a ball in front of a block passes; written the other way round it fails */
  const ball={name:'ball',solid:{k:'ell' as const,at:[18,18,0] as [number,number,number],radii:[6,6,6] as [number,number,number]}},block={name:'block',solid:{k:'box' as const,lo:[-10,-10,-10] as [number,number,number],hi:[10,10,10] as [number,number,number]}};
  assert.deepEqual(checkOrder([block,ball],2,{shortcut:false}).issues,[],'G9: a ball in front of a block, drawn after it, passes');
@@ -376,9 +380,11 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  for(const id of ids){
   const s=KIT_SHAPES[id],r=compileReport(s),t0=performance.now(),d=depthOrder(s,r),first=performance.now()-t0;
   const warm=med([0,1,2].map(()=>{const a=performance.now();depthOrder(s,r);return performance.now()-a;}));
-  assert.deepEqual(depthOrder(s,r,false).issues,d.issues,`${nameOf(id)}: G9 gives the same verdict with every pair sampled`);
+  const all=depthOrder(s,r,false);
+  assert.deepEqual(all.issues,d.issues,`${nameOf(id)}: G9 gives the same verdict with every pair sampled`);
+  assert.ok(all.pairs>0&&all.samples>0,`${nameOf(id)}: G9 sampled its pairs (${all.pairs} pairs, ${all.samples} rays)`);
   geometryMs.push({name:nameOf(id),first,warm});
-  rows.push(`  G9 ${nameOf(id).padEnd(13)} ${d.issues.length?d.issues.map(i=>i.message).join('; '):'passes'}${d.cycles.length?` (cycles ${d.cycles.map(c=>c.join('+')).join(', ')})`:''}; wanted ${d.wanted.join(' > ')}; ${d.pairs} pairs, ${d.samples} rays; ${first.toFixed(2)} ms first, ${warm.toFixed(2)} ms warm`);
+  rows.push(`  G9 ${nameOf(id).padEnd(13)} ${d.issues.length?d.issues.map(i=>i.message).join('; '):'passes'}${d.cycles.length?` (cycles ${d.cycles.map(c=>c.join('+')).join(', ')})`:''}; wanted ${d.wanted.join(' > ')}; ${d.pairs} pairs, ${d.samples} rays (${all.samples} with every pair sampled); ${first.toFixed(2)} ms first, ${warm.toFixed(2)} ms warm`);
  }
  console.log(`  G9 (reported for the P2 shapes; raster ${G9.cell}, refined ${G9.fine}, core ${G9.core} unit², level within ${G9.depth} along the ray):\n${rows.join('\n')}`);
  ok();
@@ -516,13 +522,15 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  const files:string[]=[];
  const walk=(d:string)=>{for(const e of readdirSync(d)){const p=join(d,e);if(statSync(p).isDirectory()){if(e!=='node_modules')walk(p);}else if(/\.(ts|tsx|mjs|js|cjs)$/.test(e))files.push(p);}};
  for(const d of ['app','lib','components'])if(existsSync(d))walk(d);
- const reach=(what:string)=>new RegExp(`(\\bfrom|\\bimport\\s*\\(|\\brequire\\s*\\(|\\bimport)\\s*['"\`][^'"\`]*${what}(\\.ts)?['"\`]`);
+ const reach=(what:string)=>new RegExp(`(\\bfrom|\\bimport\\s*\\(|\\brequire\\s*\\(|\\bimport)\\s*['"\`][^'"\`]*${what}(\\.[cm]?[jt]sx?)?['"\`]`);
  const gates=reach('shapes/(?:validate|depth|seat)'),hash=reach('shape-hash'),scripts=reach('\\bscripts/[^\'"`]*');
- const lazyDepth=/\bimport\s*\(\s*['"`][^'"`]*shapes\/depth(\.ts)?['"`]\s*\)/,lazyDepths=new RegExp(lazyDepth.source,'g');
+ const lazyDepth=/\bimport\s*\(\s*['"`][^'"`]*shapes\/depth(\.[cm]?[jt]sx?)?['"`]\s*\)/,lazyDepths=new RegExp(lazyDepth.source,'g');
  for(const bad of [`import {validateShape} from '../shapes/validate';`,`const v=await import("../../lib/shapes/validate.ts");`,"require(`./shapes/validate`)",`import '../shapes/validate';`,
-  `import {depthOrder} from '../shapes/depth';`,`await import("@/lib/shapes/seat.ts")`,`import type {Floats} from '../../lib/shapes/seat';`])
+  `import {depthOrder} from '../shapes/depth';`,`await import("@/lib/shapes/seat.ts")`,`import type {Floats} from '../../lib/shapes/seat';`,
+  `import {depthOrder} from '../shapes/depth.js';`,`await import('../../lib/shapes/validate.mjs')`])
   assert.ok(gates.test(bad),`the guard sees ${bad}`);
  for(const bad of [`import {flattenSvg} from '../../scripts/lib/flatten';`,`await import('@/scripts/lib/screen-gates.ts')`,`require("../scripts/check-shapes")`])assert.ok(scripts.test(bad),`the guard sees ${bad}`);
+ assert.ok(hash.test(`import {nodeSha256} from '../../scripts/lib/shape-hash.js';`),'the guard sees a .js specifier of the hash');
  assert.ok(!scripts.test(`import {x} from './descripts/y';`),'the scripts/ guard needs the folder name');
  /* who may import a gate: validate.ts (it calls depthOrder and seated), seat.ts (it imports depth.ts), and one module
     in lib/explainer/ that loads depth.ts through import() alone (P4's lint panel, plan 8.6 rule 11) */
