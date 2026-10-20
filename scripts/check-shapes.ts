@@ -6,7 +6,9 @@ import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './b
 import {nodeSha256} from './lib/shape-hash.ts';
 import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/shapes/compile.ts';
 import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
+import {onFace} from '../lib/shapes/face.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
+import {parseShapeMeta} from '../lib/shapes/meta.ts';
 import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
 import {POSES_P10,TORSO_P10,pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
@@ -437,6 +439,20 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  const crowd=(n:number)=>k2(Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',at:[25*i-25,0]})));
  assert.deepEqual(validateShape(crowd(2)),[],'G1: two figures pass');
  only(validateShape(crowd(3)),'G1','planted: three figures');
+ /* onFace (P13 and G10's seating test): the visible face a point lies on, within 0.5 */
+ {
+  const body=compileReport(KIT_SHAPES[KIT_SHAPE_NAMES.ballot_box]).plans[0],block=compileReport(KIT_SHAPES[KIT_SHAPE_NAMES.gavel]).plans[0],ground=compileReport(KIT_SHAPES[KIT_SHAPE_NAMES.leaf]).plans[0];
+  assert.deepEqual([onFace([0,0,12],body),onFace([0,15,0],body),onFace([15,0,0],body),onFace([0,0,12.6],body),onFace([0,0,0],body)],['top','left','right',null,null],'onFace on a block');
+  assert.deepEqual([onFace([0,0,-8.4],block),onFace([0,14.5,-8],block),onFace([0,0,-19],ground),onFace([17,0,-19],ground)],['top','top','top',null],'onFace on a cylinder\'s cap and a plate\'s');
+ }
+ /* the sidecar schema (lib/shapes/meta.ts) */
+ {
+  const meta={name:'syringe',object:'a syringe',useWhen:'an injection or a vaccine dose',distinguish:'a barrel and a plunger, not a pen',domains:['health'],fallbackIcon:'concept_card',kind:'service'};
+  assert.deepEqual(parseShapeMeta(meta).issues,[],'a sidecar parses');
+  for(const [what,bad] of [['an unknown domain',{...meta,domains:['cooking']}],['a domain twice',{...meta,domains:['health','health']}],['an unknown icon',{...meta,fallbackIcon:'syringe'}],
+   ['an extra field',{...meta,synonyms:['jab']}],['role words on a shape that is not a person',{...meta,roles:['nurse']}],['a regexp that does not compile',{...meta,requires:'(vaccin'}]] as const)
+   assert.ok(parseShapeMeta(bad).issues.length>0,`a sidecar with ${what} is refused`);
+ }
  ok();
 }
 
@@ -469,7 +485,7 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
 // ---- Guards.
 {
  const read=(f:string)=>readFileSync(f,'utf8');
- for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts'])
+ for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts','lib/shapes/face.ts','lib/shapes/meta.ts'])
   assert.ok(!/\bDate\b|Math\.random|\beval\(|new Function|node:vm|node:crypto/.test(read(f).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),`${f} is deterministic and eval-free`);
  /* the gates (validate.ts, and the geometry gates depth.ts and seat.ts, D31), anything under scripts/ and the hash are
     build- and test-time only: no static import, import() or require() of any of them from app, lib or components */
