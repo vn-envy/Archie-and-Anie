@@ -1,0 +1,114 @@
+{
+ "slug": "el-nino",
+ "topic": "How El Niño builds in the Pacific",
+ "kind": "daily",
+ "trend": {
+  "what": "On 8 October 2026 NOAA's Climate Prediction Center kept its El Niño Advisory in force and gave a better than 83 % chance of a strong-to-very-strong El Niño through January-March 2027, with an 83 % chance (October-December) that it exceeds every event since 1950; the same discussion put the September Niño-3.4 anomaly at +2.1 °C (NOAA's index is now measured relative to the tropics, per its 19 October status update). On 15 October NASA reported that its sea-level satellites had tracked the event's warm Kelvin waves since January and a sea surface 30-40 cm higher than normal in places. Weather and general press ran 'super El Niño' explainers through 16-19 October. The video explains the mechanism as settled and the event only as 'a strong one is forming' (as of October 2026); it names no agency, satellite, mission or country on screen.",
+  "where": [
+   "news: NASA Earth Observatory, 'NASA Satellites Observe Historic 2026 El Niño' (15 Oct 2026)",
+   "news: The Weather Channel, 'What a historic super El Niño ahead means for your fall and winter' (16 Oct 2026); Infobae, 'Los satélites de la NASA siguen el avance de El Niño' (19 Oct 2026)",
+   "agency: NOAA Climate Prediction Center, ENSO Diagnostic Discussion (8 Oct 2026) and ENSO status update (19 Oct 2026)",
+   "social: the platforms' own trend lists were not reachable by search; the trend rests on the news coverage above"
+  ],
+  "seen": "8-19 October 2026, searched 20 October 2026; the news coverage cited is within the 7 days before the post date, 22 October 2026"
+ },
+ "sources": [
+  {
+   "title": "NOAA Climate Prediction Center, El Niño/Southern Oscillation (ENSO) Diagnostic Discussion (8 October 2026)",
+   "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml"
+  },
+  {
+   "title": "NOAA Climate Prediction Center, ENSO: Recent Evolution, Current Status and Predictions (19 October 2026)",
+   "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/lanina/enso_evolution-status-fcsts-web.pdf"
+  },
+  {
+   "title": "NOAA Climate Prediction Center, Frequently Asked Questions about El Niño and La Niña (26 April 2012)",
+   "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ensofaq.shtml"
+  },
+  {
+   "title": "NOAA Climate Prediction Center, The ENSO Cycle: Evolution: Low-Level Winds (19 December 2005)",
+   "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensocycle/cycle_winds.shtml"
+  },
+  {
+   "title": "NASA Earth Observatory, NASA Satellites Observe Historic 2026 El Niño (15 October 2026)",
+   "url": "https://science.nasa.gov/earth/earth-observatory/nasa-satellites-observe-historic-2026-el-nino/"
+  },
+  {
+   "title": "NASA Earth Observatory, El Niño Is Underway (18 June 2026)",
+   "url": "https://science.nasa.gov/earth/earth-observatory/el-nino-is-underway/"
+  },
+  {
+   "title": "NASA Jet Propulsion Laboratory, NASA-European Sea Level Mission Homes in on El Niño (27 May 2026)",
+   "url": "https://www.jpl.nasa.gov/news/nasa-european-sea-level-mission-homes-in-on-el-nino/"
+  },
+  {
+   "title": "NASA Sea Level Change Portal, How do satellites measure sea-level change?",
+   "url": "https://sealevel.nasa.gov/faq/19/how-do-satellites-measure-sea-level-change/"
+  },
+  {
+   "title": "NOAA Pacific Marine Environmental Laboratory, What is El Niño?",
+   "url": "https://www.pmel.noaa.gov/elnino/what-is-el-nino"
+  },
+  {
+   "title": "NOAA Pacific Marine Environmental Laboratory, Frequently asked questions about El Niño",
+   "url": "https://www.pmel.noaa.gov/elnino/faq"
+  },
+  {
+   "title": "NOAA PMEL Global Tropical Moored Buoy Array, Moorings",
+   "url": "https://www.pmel.noaa.gov/gtmba/moorings"
+  },
+  {
+   "title": "NOAA PMEL Publications, Kessler, McPhaden and Weickmann, Forcing of intraseasonal Kelvin waves in the equatorial Pacific (1995)",
+   "url": "https://pmel.noaa.gov/pubs/outstand/kess1565/abstract.shtml"
+  },
+  {
+   "title": "NOAA National Weather Service JetStream, ENSO Patterns (26 July 2023)",
+   "url": "https://www.noaa.gov/jetstream/tropical/enso/enso-patterns"
+  },
+  {
+   "title": "NOAA's ENSO Blog (archived), Michelle L'Heureux, Oceanic Kelvin waves: The next polar vortex (22 January 2015)",
+   "url": "https://www.climate.gov/news-features/blogs/enso/oceanic-kelvin-waves-next-polar-vortex"
+  },
+  {
+   "title": "NOAA's ENSO Blog (archived), Tom Di Liberto, The Walker Circulation: ENSO's atmospheric buddy (1 August 2014)",
+   "url": "https://www.climate.gov/news-features/blogs/enso/walker-circulation-ensos-atmospheric-buddy"
+  },
+  {
+   "title": "NOAA's climate site (archived), El Niño and La Niña: Frequently asked questions (18 January 2016)",
+   "url": "https://www.climate.gov/news-features/understanding-climate/el-ni%C3%B1o-and-la-ni%C3%B1a-frequently-asked-questions"
+  },
+  {
+   "title": "The Weather Channel, What a historic super El Niño ahead means for your fall and winter (16 October 2026)",
+   "url": "https://weather.com/2026/10/16/news/weather/super-el-nino-update-winter"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How El Niño builds: a warm pool tips across the Pacific",
+  "shortsTitle": "How El Niño builds in the Pacific",
+  "hook": "Forecasters put the odds at 83 % that the strongest El Niño since 1950 is forming right now. Here is how one builds.",
+  "lines": [
+   "The trade winds pile a warm pool in the western Pacific. When they slacken, a hump of warm water slides east at a jogging pace, and the sea and the air start feeding each other.",
+   "This year the sea stands up to 40 cm higher than normal in places, read from orbit by a radar satellite every ten days."
+  ],
+  "hashtags": [
+   "#ElNino",
+   "#ocean",
+   "#weather",
+   "#science",
+   "#howitworks"
+  ],
+  "tags": [
+   "how el nino works",
+   "el nino explained",
+   "el nino 2026",
+   "kelvin wave",
+   "pacific ocean",
+   "trade winds",
+   "thermocline",
+   "how it works",
+   "ocean explained",
+   "isometric animation"
+  ],
+  "sourcesLine": "NOAA Climate Prediction Center's October 2026 ENSO discussion and status update; NASA Earth Observatory on the 2026 El Niño (15 October 2026); NOAA PMEL, JetStream and NOAA's ENSO blog on how El Niño works."
+ }
+}

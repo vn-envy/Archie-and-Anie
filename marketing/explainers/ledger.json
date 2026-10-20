@@ -78,6 +78,196 @@
     "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5) <https://doi.org/10.1029/97JA00196>",
     "WebExhibits, Causes of Color: the aurora (secondary) <https://www.webexhibits.org/causesofcolor/4D.html>"
    ]
+  },
+  {
+   "date": "2026-10-18",
+   "slug": "mars-transfer",
+   "topic": "How spacecraft reach Mars",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 280.27,
+    "short": 129.47
+   },
+   "files": {
+    "long": "mars-transfer-youtube-16x9.mp4",
+    "short": "mars-transfer-vertical-9x16.mp4",
+    "long-srt": "mars-transfer-youtube-16x9.srt",
+    "long-vtt": "mars-transfer-youtube-16x9.vtt",
+    "short-srt": "mars-transfer-vertical-9x16.srt",
+    "short-vtt": "mars-transfer-vertical-9x16.vtt",
+    "long-sheet": "mars-transfer-youtube-16x9-sheet.jpg",
+    "short-sheet": "mars-transfer-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Basics of Space Flight, Chapter 4: Trajectories <https://science.nasa.gov/learn/basics-of-space-flight/chapter4-1/>",
+    "NASA Goddard (D. P. Stern), From Stargazers to Starships: Flight to Mars, the Return Trip <https://pwg.gsfc.nasa.gov/stargaze/Smars3.htm>",
+    "NASA NSSDCA, Mars Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html>",
+    "NASA NSSDCA, Earth Fact Sheet <https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html>",
+    "ESA, Mars moon lander set to launch on 19 October (trend) <https://www.esa.int/Science_Exploration/Space_Science/Mars_moon_lander_set_to_launch_on_19_October>",
+    "NASA Science, NASA to Help Unlock Mysteries of Mars' Moons in Upcoming Mission (trend) <https://science.nasa.gov/directorates/smd/planetary-science-division/nasa-to-help-unlock-mysteries-of-mars-moons-in-upcoming-mission/>"
+   ]
+  },
+  {
+   "date": "2026-10-19",
+   "slug": "orionid-meteors",
+   "topic": "How shooting stars glow",
+   "palettes": {
+    "16x9": "anie-dark",
+    "9x16": "archie-dark"
+   },
+   "durations": {
+    "long": 299.93,
+    "short": 133.27
+   },
+   "files": {
+    "long": "orionid-meteors-youtube-16x9.mp4",
+    "short": "orionid-meteors-vertical-9x16.mp4",
+    "long-srt": "orionid-meteors-youtube-16x9.srt",
+    "long-vtt": "orionid-meteors-youtube-16x9.vtt",
+    "short-srt": "orionid-meteors-vertical-9x16.srt",
+    "short-vtt": "orionid-meteors-vertical-9x16.vtt",
+    "long-sheet": "orionid-meteors-youtube-16x9-sheet.jpg",
+    "short-sheet": "orionid-meteors-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, Orionids <https://science.nasa.gov/solar-system/meteors-meteorites/orionids/>",
+    "American Meteor Society, Meteor FAQs <https://www.amsmeteors.org/faq/>",
+    "American Meteor Society, Fireball FAQs <https://www.amsmeteors.org/fireballs/faqf/>",
+    "NASA Science, Meteors and Meteorites: Facts <https://science.nasa.gov/solar-system/meteors-meteorites/facts/>",
+    "NASA JPL Small-Body Database, 1P/Halley (orbit used for the drawing) <https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=1P>",
+    "Space (the space news site), How to see the Orionid meteor shower 2026 peak this week (trend) <https://www.space.com/stargazing/meteor-showers/how-to-see-the-orionid-meteor-shower-2026-peak-this-week-and-when-to-look>"
+   ]
+  },
+  {
+   "date": "2026-10-20",
+   "slug": "telescope-focus",
+   "topic": "How a space telescope focuses",
+   "palettes": {
+    "16x9": "archie-light",
+    "9x16": "mono-light"
+   },
+   "durations": {
+    "long": 303,
+    "short": 138.67
+   },
+   "files": {
+    "long": "telescope-focus-youtube-16x9.mp4",
+    "short": "telescope-focus-vertical-9x16.mp4",
+    "long-srt": "telescope-focus-youtube-16x9.srt",
+    "long-vtt": "telescope-focus-youtube-16x9.vtt",
+    "short-srt": "telescope-focus-vertical-9x16.srt",
+    "short-vtt": "telescope-focus-vertical-9x16.vtt",
+    "long-sheet": "telescope-focus-youtube-16x9-sheet.jpg",
+    "short-sheet": "telescope-focus-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NASA Science, NASA Roman Team Checks Out Main Instrument, Sharpens Telescope's Focus (14 Oct 2026) <https://science.nasa.gov/blogs/roman/2026/10/14/nasa-roman-team-checks-out-main-instrument-sharpens-telescopes-focus/>",
+    "NASA Science, Roman Space Telescope: The Telescope <https://science.nasa.gov/mission/roman-space-telescope/telescope/>",
+    "NASA Science, Hubble: Optics (the two-mirror Cassegrain design) <https://science.nasa.gov/mission/hubble/observatory/design/optics/>",
+    "NASA Goddard Scientific Visualization Studio, Roman launch narrative: spacecraft overview (light path) <https://svs.gsfc.nasa.gov/vis/a010000/a015000/a015090/Launch_Flash_Talk_Spacecraft_Overview_Narrative.pdf>",
+    "Wikipedia, Cassegrain reflector (pointer: the two-mirror layout) <https://en.wikipedia.org/wiki/Cassegrain_reflector>",
+    "ScienceDaily, the focus result (17 Oct 2026; trend) <https://www.sciencedaily.com/releases/2026/10/261016070630.htm>"
+   ]
+  },
+  {
+   "date": "2026-10-21",
+   "slug": "harness-evolution",
+   "topic": "How an AI agent harness improves itself",
+   "palettes": {
+    "16x9": "colour-dark",
+    "9x16": "colour-light"
+   },
+   "durations": {
+    "long": 310.97,
+    "short": 147.11,
+    "x": 131
+   },
+   "files": {
+    "long": "harness-evolution-youtube-16x9.mp4",
+    "short": "harness-evolution-vertical-9x16.mp4",
+    "x": "harness-evolution-x-9x16.mp4",
+    "long-srt": "harness-evolution-youtube-16x9.srt",
+    "long-vtt": "harness-evolution-youtube-16x9.vtt",
+    "short-srt": "harness-evolution-vertical-9x16.srt",
+    "short-vtt": "harness-evolution-vertical-9x16.vtt",
+    "x-srt": "harness-evolution-x-9x16.srt",
+    "x-vtt": "harness-evolution-x-9x16.vtt",
+    "long-sheet": "harness-evolution-youtube-16x9-sheet.jpg",
+    "short-sheet": "harness-evolution-vertical-9x16-sheet.jpg",
+    "x-sheet": "harness-evolution-x-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 3,
+   "sources": [
+    "arXiv, Harness²: Recursive Agent Harnessing for an Open World (Xu, Chen, CuiZhu et al., Google Cloud AI Research, 9 Oct 2026) <https://arxiv.org/abs/2610.14224>",
+    "GitHub, google-research/harness2 (README: the eight components, parallel and sequential recursion, Apache 2.0, not an officially supported Google product) <https://github.com/google-research/harness2>",
+    "arXiv, ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 6 Oct 2022): the thought-action-observation loop <https://arxiv.org/abs/2210.03629>",
+    "OpenAI developer docs, deprecations page: function calling announced 13 June 2023 <https://developers.openai.com/api/docs/deprecations>",
+    "Anthropic, Introducing the Model Context Protocol (25 Nov 2024): a universal open standard for connecting AI systems to data and tools <https://www.anthropic.com/news/model-context-protocol>",
+    "Anthropic, Building effective agents (19 Dec 2024): the augmented LLM (retrieval, tools, memory) and the agent-computer interface <https://www.anthropic.com/research/building-effective-agents>",
+    "arXiv, SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering (Yang et al., 6 May 2024): interface design moves agent scores without changing weights <https://arxiv.org/abs/2405.15793>",
+    "Lilian Weng, Harness Engineering for Self-Improvement (4 Jul 2026): the harness as the system around a base model (the post the paper cites for its Agent = Model + Harness view) <https://lilianweng.github.io/posts/2026-07-04-harness/>",
+    "Hugging Face Papers, Harness² (submitted to Daily Papers 14 Oct 2026; trend only) <https://huggingface.co/papers/2610.14224>",
+    "Trendshift, google-research/harness2 (daily star gains 14-19 Oct 2026; trend only) <https://trendshift.io/repositories/307358>"
+   ]
+  },
+  {
+   "date": "2026-10-22",
+   "slug": "el-nino",
+   "topic": "How El Niño builds in the Pacific",
+   "palettes": {
+    "16x9": "anie-light",
+    "9x16": "mono-dark"
+   },
+   "durations": {
+    "long": 319.58,
+    "short": 151.71,
+    "x": 134.6
+   },
+   "files": {
+    "long": "el-nino-youtube-16x9.mp4",
+    "short": "el-nino-vertical-9x16.mp4",
+    "x": "el-nino-x-9x16.mp4",
+    "long-srt": "el-nino-youtube-16x9.srt",
+    "long-vtt": "el-nino-youtube-16x9.vtt",
+    "short-srt": "el-nino-vertical-9x16.srt",
+    "short-vtt": "el-nino-vertical-9x16.vtt",
+    "x-srt": "el-nino-x-9x16.srt",
+    "x-vtt": "el-nino-x-9x16.vtt",
+    "long-sheet": "el-nino-youtube-16x9-sheet.jpg",
+    "short-sheet": "el-nino-vertical-9x16-sheet.jpg",
+    "x-sheet": "el-nino-x-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "NOAA Climate Prediction Center, El Niño/Southern Oscillation (ENSO) Diagnostic Discussion (8 October 2026) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml>",
+    "NOAA Climate Prediction Center, ENSO: Recent Evolution, Current Status and Predictions (19 October 2026) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/lanina/enso_evolution-status-fcsts-web.pdf>",
+    "NOAA Climate Prediction Center, Frequently Asked Questions about El Niño and La Niña (26 April 2012) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ensofaq.shtml>",
+    "NOAA Climate Prediction Center, The ENSO Cycle: Evolution: Low-Level Winds (19 December 2005) <https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensocycle/cycle_winds.shtml>",
+    "NASA Earth Observatory, NASA Satellites Observe Historic 2026 El Niño (15 October 2026) <https://science.nasa.gov/earth/earth-observatory/nasa-satellites-observe-historic-2026-el-nino/>",
+    "NASA Earth Observatory, El Niño Is Underway (18 June 2026) <https://science.nasa.gov/earth/earth-observatory/el-nino-is-underway/>",
+    "NASA Jet Propulsion Laboratory, NASA-European Sea Level Mission Homes in on El Niño (27 May 2026) <https://www.jpl.nasa.gov/news/nasa-european-sea-level-mission-homes-in-on-el-nino/>",
+    "NASA Sea Level Change Portal, How do satellites measure sea-level change? <https://sealevel.nasa.gov/faq/19/how-do-satellites-measure-sea-level-change/>",
+    "NOAA Pacific Marine Environmental Laboratory, What is El Niño? <https://www.pmel.noaa.gov/elnino/what-is-el-nino>",
+    "NOAA Pacific Marine Environmental Laboratory, Frequently asked questions about El Niño <https://www.pmel.noaa.gov/elnino/faq>",
+    "NOAA PMEL Global Tropical Moored Buoy Array, Moorings <https://www.pmel.noaa.gov/gtmba/moorings>",
+    "NOAA PMEL Publications, Kessler, McPhaden and Weickmann, Forcing of intraseasonal Kelvin waves in the equatorial Pacific (1995) <https://pmel.noaa.gov/pubs/outstand/kess1565/abstract.shtml>",
+    "NOAA National Weather Service JetStream, ENSO Patterns (26 July 2023) <https://www.noaa.gov/jetstream/tropical/enso/enso-patterns>",
+    "NOAA's ENSO Blog (archived), Michelle L'Heureux, Oceanic Kelvin waves: The next polar vortex (22 January 2015) <https://www.climate.gov/news-features/blogs/enso/oceanic-kelvin-waves-next-polar-vortex>",
+    "NOAA's ENSO Blog (archived), Tom Di Liberto, The Walker Circulation: ENSO's atmospheric buddy (1 August 2014) <https://www.climate.gov/news-features/blogs/enso/walker-circulation-ensos-atmospheric-buddy>",
+    "NOAA's climate site (archived), El Niño and La Niña: Frequently asked questions (18 January 2016) <https://www.climate.gov/news-features/understanding-climate/el-ni%C3%B1o-and-la-ni%C3%B1a-frequently-asked-questions>",
+    "The Weather Channel, What a historic super El Niño ahead means for your fall and winter (16 October 2026) <https://weather.com/2026/10/16/news/weather/super-el-nino-update-winter>"
+   ]
   }
  ]
 }
