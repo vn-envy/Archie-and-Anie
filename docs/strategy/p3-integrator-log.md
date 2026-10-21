@@ -53,3 +53,21 @@ the force-update that replaced the first cut, whose held-out content sat in buil
 Wave 0 ran ahead of the plan's calendar: days 0-2 were built on 20 Oct, and day 3 is Mon 26 Oct. Owner reviews keep
 their dates. The day-3 build wave waits until the account's weekly usage reset (22 Oct 06:00 UTC), so that the 22 Oct
 daily explainer run (00:17 UTC) keeps its headroom; this moves nothing on the plan's calendar.
+
+## The owner's direction decision, 21 Oct 2026
+
+**The test.** On 21 Oct the daily explainer session made the day's topic twice: with the marketing kit, and end to end
+with the product (`scripts/daily-product.ts` on `wip/p3-daily-test` at d6c75fd: the live lesson pipeline on Claude
+Haiku 5.5, then the studio's own exporters, no hand edits). The topic was "How a volcano's lava fountain works". The
+product drew 10 components in a left-to-right chain, 3 of them generic cards and 4 needs-review (a gas piston for
+dissolved gases, a flood for magma rising), in a 37.8 s story; the kit drew the volcano itself in 5:08 and 2:25 cuts.
+The owner liked the kit's version and found the product's "a non-meaning workflow" for a volcano. The export also
+showed defects: in 9:16 the diagram is a thin strip with unreadable labels, a caption card is cut off at the left edge,
+the end card's logo overlaps the last caption, the sound is -24.9 LUFS (the kit's is -14.4), and the badge shows the web
+address. The record is the product run's README (scratchpad copy `p3/daily-product-2026-10-21.md`).
+
+**The decision: split by topic.** P3's layouts stay for human processes (restaurants, hospitals, laws, fundraising),
+where a diagram carries meaning. Physical "how it works" topics (volcanoes, weather, the body, machines) get a scene
+instead: the explainers engine (P4, the kit as a product engine) comes forward, with an early "lesson to scene" pilot.
+P3 and P4 are re-planned before the next P3 wave; the scheduled day-3 wave is cancelled until then. The 15 answers of
+20 Oct stand except where the re-plan names one to ask again.
