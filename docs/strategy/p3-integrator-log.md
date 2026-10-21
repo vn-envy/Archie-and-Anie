@@ -71,3 +71,11 @@ where a diagram carries meaning. Physical "how it works" topics (volcanoes, weat
 instead: the explainers engine (P4, the kit as a product engine) comes forward, with an early "lesson to scene" pilot.
 P3 and P4 are re-planned before the next P3 wave; the scheduled day-3 wave is cancelled until then. The 15 answers of
 20 Oct stand except where the re-plan names one to ask again.
+
+### The split plan, 21 Oct 2026
+
+`docs/strategy/p3-p4-split-plan.md` (from three read-only maps, revised after two reviews that raised 10 blocking items)
+and its owner brief `docs/strategy/p3-p4-owner-brief.md`. In short: a word-list router (`lessonSide`, no model call)
+suggests diagram or scene and the user decides; P3 keeps its approved scope for human processes; a scene pilot runs
+26 Oct to 13 Nov outside the product tree if Q31 is yes; three video fixes go to P1 before the 5 Nov launch if Q32 is
+yes. Q29 to Q32 are due Fri 23 Oct; Q33 on 13 Nov; Q17 is asked again on 9 Dec; Q34 only if the pilot passes.
