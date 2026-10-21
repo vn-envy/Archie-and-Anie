@@ -146,5 +146,36 @@ already drawn in the same diagram. There are three causes:
 
 **What it changes.** Today a picture is chosen for each component on its own (`resolveIcon` in
 `lib/ir/resolve-icon.ts`), with no view of the rest of the diagram. The fix is a pass over the whole diagram, in WS-A.
-Its design is in `docs/strategy/p3-icon-variety.md` (to be written). It must not trade meaning for variety: no
+Its design is in `docs/strategy/p3-icon-variety.md`. It must not trade meaning for variety: no
 nonsense pick, no lowered status, no prohibited pick, and traps-p3 unchanged. Saved diagrams keep their pictures.
+
+### The design, 21 Oct 2026
+
+`docs/strategy/p3-icon-variety.md`, with the brief `p3-icon-variety-brief.md` and the evidence in
+`docs/evaluations/icon-variety-2026-10-21/`. It came from three maps (resolver, census, visual options), was reviewed
+for meaning and for engineering, and five blocking items were fixed.
+
+**What P3 does.** In P3, only the stand-ins change. Each different thing drawn with the blank stand-in card gets one
+of ten small stored marks. Two cards share a mark only when their labels match after case, punctuation, "a/an/the" and
+plurals. No picture, status or report changes.
+
+**Measured on the 41 dev lessons:**
+- repeats among different things go from 184 to 94;
+- blank-card repeats go from 90 to 0;
+- 0 picks are changed.
+
+**Swaps are out.** A swap to "the next best picture" was measured under seven floors. It is not shipped: every floor
+that moved anything made a worse pick somewhere.
+
+**Placement.** The work is WS-A step 4.13, with C's mark drawing, D's studio part and F's lint. It lands in wave 2
+(11-12 Nov) and takes about 3 days in all.
+
+**The integrator's calls** are in the design's section 14:
+- C and D merge in wave 2;
+- if A slips, 4.13 moves whole to wave 3;
+- the drawing list feeds WS-Bb's batches, human-process gaps first.
+
+**Open for the owner:** Q-V1 to Q-V4.
+
+**Branches.** The owner approved pushing `fix/export-launch` (L) and `wip/p4-scene-pilot` (the pilot) on 21 Oct.
+
