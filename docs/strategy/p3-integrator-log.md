@@ -108,3 +108,43 @@ encoder, so the product wrote VP9 and Opus; in a desktop Chrome it tries avc1 an
 (lib/studio/video-export.ts:156-183). The owner got H.264 and AAC transcodes, labelled as such, so the files play on a
 phone. The exports were made from the working tree just before c768c3b; redrawn on c768c3b, every still
 file, both frame digests and the video packets of every cut are identical (only Opus noise differs).
+
+## The owner's answers to Q29-Q32, 21 Oct 2026
+
+Given two days early, after the three redraws: **"As recommended"** to all four.
+
+- **Q29:** until scenes exist, a typed nature, body or machine lesson still draws, for 1 credit, behind the honest
+  label, and a matching free template is offered.
+- **Q30:** yes. Lessons about people offer a free "Show as journey, timeline or cycle" hint, and the user picks. WS-C
+  takes S9's hint in wave 2, at most 1 day.
+- **Q31:** yes. The scene pilot runs 26 Oct to 13 Nov on `wip/p4-scene-pilot`, with the never-posted film as an
+  exception to the daily rules. Step 5 of 8.1 runs on Tue 27 Oct.
+- **Q32:** all three video fixes ship before launch: loudness, the end-card dip and the 9:16 note. L runs as in 8.2.
+
+These go to L, G and the pilot builder through their session prompts, which cite this entry.
+
+## A new owner requirement, 21 Oct 2026: no repeated pictures for different things
+
+**What the owner asked.** "Avoid repetitive component icons in the same workflow unless it represents the exact same
+thing in the flow/architecture." It covers every diagram, architectures as well as lessons.
+
+**How common it is.** In the 20 Oct live run, 40 of 41 lessons repeat a picture. 192 of 417 components reuse a picture
+already drawn in the same diagram. There are three causes:
+
+1. **Stand-ins.** With no library match, every unmatched thing gets the same card: `concept_card` up to 11 times in
+   one lesson (outline-kidneys), and `step` up to 5 times (election-count, blood donation, ambulance).
+2. **One real picture stretched over different things.**
+   - `volcano` 4 times: magma chamber, explosive eruption, volcano cone, quiet period.
+   - `loan` 4 times: credit history, credit score, loan paid out, repayment.
+   - `client` 4 times: browser, domain name system, style sheet, finished page.
+   - `seeds` 4 times: seed, germination, root, shoot.
+   - `moon` 5 times, `river` 4 times and `flower` 4 times.
+
+   The next-best candidate is often worse: quiet period → `pendulum`, observers on Earth → `periodic_table`.
+   Sometimes it is better: herons → `bird`, instead of `fish`.
+3. **The same thing, which may repeat.** Flower and next flower; phase 1 trial and phase 2 trial.
+
+**What it changes.** Today a picture is chosen for each component on its own (`resolveIcon` in
+`lib/ir/resolve-icon.ts`), with no view of the rest of the diagram. The fix is a pass over the whole diagram, in WS-A.
+Its design is in `docs/strategy/p3-icon-variety.md` (to be written). It must not trade meaning for variety: no
+nonsense pick, no lowered status, no prohibited pick, and traps-p3 unchanged. Saved diagrams keep their pictures.
