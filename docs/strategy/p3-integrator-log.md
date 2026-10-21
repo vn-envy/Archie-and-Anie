@@ -79,3 +79,32 @@ and its owner brief `docs/strategy/p3-p4-owner-brief.md`. In short: a word-list 
 suggests diagram or scene and the user decides; P3 keeps its approved scope for human processes; a scene pilot runs
 26 Oct to 13 Nov outside the product tree if Q31 is yes; three video fixes go to P1 before the 5 Nov launch if Q32 is
 yes. Q29 to Q32 are due Fri 23 Oct; Q33 on 13 Nov; Q17 is asked again on 9 Dec; Q34 only if the pilot passes.
+
+### The three $0 redraws, 21 Oct 2026 (split plan 8.1 step 2)
+
+Made a day early, at $0 and with no model request. `scripts/daily-product.ts --ir <file> --script <file>`
+(`wip/p3-daily-test` c768c3b) plays the stored 20 Oct answers of `volcano`, `restaurant-order` and `election-count`
+through the lesson route's own steps, in Claude's place: `generateWithFallback` called as `generateLessonWithFallback`
+calls it (compact only, resolver profile 2), then the tours and `finishExplain`, then the studio's exporters at 9:16 and
+16:9, dark theme, badge and sound on.
+
+**Deviation from 8.1 step 2: not the Paste tab.** The Paste tab (`importSource` with resolver `domain`) refuses
+`restaurant-order` outright ("Line 8: A concept needs a lowercase id.", from `concept sauté`). For the other two it
+gives each component the bare citation `L1` as its evidence, not the line it cites, and it skips lessonLine, the limits,
+lessonSubject, validateArchitecture and continuousFlows. The lesson path draws what the owner's users would see.
+Contrary to 8.1's expectation ("icons may differ"), the redraws match the 20 Oct rows exactly: 13, 7 and 12
+components, the same icon, status and domain for every one, and the same subject. lib/, components/studio and
+app/api/generate are identical between c768c3b and this branch, so none of the P3 A/Ba/Bb work is in them. The Paste
+tab's refusal of a non-ASCII id is a small defect, carried to WS-0b's grammar owner.
+
+**What they show.** Generic icons: 4 of 13, 5 of 7 and 11 of 12. The restaurant is drawn as software, because "Server"
+matches SOFTWARE_WORDS in finishExplain. Its story starts at the Expediter and repeats the Expediter's caption 3 times.
+The volcano's story starts mid-process and steps backward, because Claude's answer has `bubbles -> dissolved_gas`. The
+first tour leaves 2 volcano and 4 election components uncaptioned. In 9:16 the labels are about 10 px on a 1080-wide
+frame, which can't be read on a phone. The sound is -24.5 to -24.7 LUFS. These are inputs to Q30 and Q32, not new work.
+
+**Files.** The exports are scratchpad-only, under `p3/brief-videos/<id>/`. The headless Chromium has no H.264 or AAC
+encoder, so the product wrote VP9 and Opus; in a desktop Chrome it tries avc1 and AAC first
+(lib/studio/video-export.ts:156-183). The owner got H.264 and AAC transcodes, labelled as such, so the files play on a
+phone. The exports were made from the working tree just before c768c3b; redrawn on c768c3b, every still
+file, both frame digests and the video packets of every cut are identical (only Opus noise differs).
