@@ -213,6 +213,35 @@ reads `$0.000000`.
 - run it a second time after a run that billed anything, or ever a third time;
 - let it delay the kit's 9:00 IST delivery.
 
+## 7 · Redraw a stored lesson with no model call (`--ir`, not part of the daily run)
+
+For redraws such as the owner's three videos of 22 Oct: a lesson answer already paid for, drawn and exported again at
+$0. No key is read, and every request is refused.
+
+```
+node --import tsx scripts/daily-product.ts --ir '<answer.ir>' --script '<script.txt>' [--topic '<topic as typed>'] \
+  --from 'the 20 Oct live run' --out '<dir>'
+```
+
+- **`--ir`** is the Archie IR Claude wrote: a run's `lesson.ir`, or an eval row's `irText`. **`--script`** is the lines it
+  cites: that run's `script.txt`, or the row's `document`. `--topic` is only recorded, and `--from` fills the README's
+  line "input: stored IR from <from>, no model call".
+- **The path** is the lesson route's own, after the extraction: generateWithFallback with the stored answer as its only
+  provider, called as generateLessonWithFallback calls it (compact only, resolver profile 2). So generateCompact reads
+  the answer line by line, as it reads Claude's stream: lessonLine, grounding each `ev=L<n>` on the script, the limits,
+  lessonSubject, compileIr and validateArchitecture. Then come continuousFlows and completeTours (the tours), then
+  finishExplain.
+- **What differs from the live lesson:** there is no draft and no call, so nothing can fail over, and an answer this code
+  would send back for repair ends the run. The code is the checkout's, not the stored run's.
+- **Not the Paste tab.** The studio's Paste tab (importSource, resolver 'domain') reads `ev=L3` as the text "L3", not
+  the cited line. It refuses a whole answer for one line the lesson would skip, such as the 20 Oct restaurant lesson's
+  `concept sauté`. The README records what the Paste tab makes of the same text.
+- **Checked (21 Oct).** The volcano, restaurant-order and election-count answers of the 20 Oct live eval
+  (`docs/evaluations/lesson-2026-10-20/results.json` on `claude/p3-explain-anything`) drew as they did live. They kept
+  the same components (13, 7 and 12) with the same icon, status and domain for every one, and the same subject.
+  Two runs of each gave byte-identical still files and the same frame digests. A `--mock` run still matches the proof
+  below. An answer with its `ev` removed stopped at stage **replay**, wrote its README and exited 1.
+
 ## Proof it works (20 Oct, the build container, `--mock`)
 
 The code at `8fb04e3` was run three times with `--mock` (the vaccine lesson's fixture, no model called):

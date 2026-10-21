@@ -6,7 +6,9 @@ import path from 'node:path';
 import {build} from 'esbuild';
 import {anthropicMock,isLessonDraft,lessonScenes,type Body} from './anthropic-mock.ts';
 import {FFMPEG,probe} from '../marketing/explainers/tools/lib.mjs';
-import {generateLessonWithFallback,stages} from '../lib/architecture/provider.ts';
+import {generateLessonWithFallback,generateWithFallback,stages,type Extract} from '../lib/architecture/provider.ts';
+import {generateCompact,type CompactModel} from '../lib/architecture/generate-compact.ts';
+import {importSource,loadDomainResolver} from '../lib/import/index.ts';
 import {draftWithFallback,parseLessonBody,scriptDocument,type LessonInput} from '../lib/architecture/lesson.ts';
 import {finishExplain,type IconReport} from '../lib/ir/explain.ts';
 import {budgetFrom} from '../lib/architecture/budget.ts';
@@ -47,7 +49,18 @@ import type Anthropic from '@anthropic-ai/sdk';
  *  section for the comparison with the kit version).
  *  --mock answers with scripts/anthropic-mock.ts (the vaccine lesson's fixture draft and IR, whatever the topic): no key,
  *  no network, no spend.
+ *  --ir <file> redraws a stored lesson with no model call: the file is the Archie IR answer Claude wrote (a run's
+ *  lesson.ir, or an eval row's irText) and --script the lines it cites (that run's script.txt, or the row's document).
+ *  The draft and the extraction call are skipped, and every request is refused. The stored answer takes Claude's place
+ *  in the lesson's own chain: generateWithFallback as generateLessonWithFallback calls it (compact only, resolver profile
+ *  2), so generateCompact reads it line by line as it reads Claude's stream (lessonLine, grounding against the script,
+ *  the limits, lessonSubject, compileIr, validateArchitecture), then continuousFlows and completeTours (the tours), then
+ *  finishExplain. An answer this code would send back for repair ends the run (there is no model to repair it). The
+ *  README also says what the studio's Paste tab (importSource, resolver 'domain') makes of the same text, and has no
+ *  kit comparison section. --topic is optional there and only recorded; --from names where the IR came from (default:
+ *  its path).
  *    node --import tsx scripts/daily-product.ts --live|--mock --topic "<topic>" | --script <file> --out <dir> [--theme dark|light]
+ *    node --import tsx scripts/daily-product.ts --ir <file> --script <file> [--topic "<topic>"] [--from "<where>"] --out <dir> [--theme dark|light]
  *  playwright-core comes from PW_ROOT, else the main clone's marketing/explainers (its npm ci; this checkout may be a
  *  worktree of it), else this checkout's; Chromium from CHROME, else playwright's own (PLAYWRIGHT_BROWSERS_PATH), else
  *  /opt/pw-browsers/chromium-1194. ffmpeg (FFMPEG, default /usr/local/bin/ffmpeg) probes the MP4s. All of them, the
@@ -55,11 +68,14 @@ import type Anthropic from '@anthropic-ai/sdk';
  *  export gets 10 minutes and the run 14, so it always ends with a README. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const live=process.argv.includes('--live'),mock=process.argv.includes('--mock'),topic=arg('--topic'),scriptFile=arg('--script'),theme=arg('--theme')??'dark',outArg=arg('--out');
-if(live===mock||!topic===!scriptFile||!outArg||!['dark','light'].includes(theme)){console.error('usage: node --import tsx scripts/daily-product.ts --live|--mock --topic "<topic>" | --script <file> --out <dir> [--theme dark|light]');process.exit(2);}
+// --ir: a stored answer and the script it cites, never a model (so neither --live nor --mock); --topic is only recorded.
+const irFile=arg('--ir'),stored=process.argv.includes('--ir'),from=arg('--from');
+if((stored?live||mock||!irFile||irFile.startsWith('--')||!scriptFile:live===mock||!topic===!scriptFile||process.argv.includes('--from'))||!outArg||!['dark','light'].includes(theme)){console.error('usage: node --import tsx scripts/daily-product.ts --live|--mock --topic "<topic>" | --script <file> --out <dir> [--theme dark|light]\n   or: node --import tsx scripts/daily-product.ts --ir <file> --script <file> [--topic "<topic>"] [--from "<where>"] --out <dir> [--theme dark|light]');process.exit(2);}
 const ROOT=path.resolve(import.meta.dirname,'..'),out=path.resolve(outArg),started=Date.now(),at=new Date().toISOString();
 mkdirSync(out,{recursive:true});
 // Anthropic only. The key is read once, then every key leaves the environment, so Chromium and ffmpeg never inherit one.
-const keyName=live?['ANTHROPIC_API_KEY','STAGING_ANTHROPIC_API_KEY'].find(k=>process.env[k]?.trim()):'mock',apiKey=live?process.env[keyName??'']?.trim()??'':'mock-key';
+// A stored-IR run reads no key at all.
+const keyName=live?['ANTHROPIC_API_KEY','STAGING_ANTHROPIC_API_KEY'].find(k=>process.env[k]?.trim()):mock?'mock':undefined,apiKey=live?process.env[keyName??'']?.trim()??'':'mock-key';
 for(const k of ['OPENAI_API_KEY','TYPESAFE_API_KEY','ANTHROPIC_API_KEY','STAGING_ANTHROPIC_API_KEY','ANTHROPIC_BASE_URL','ANTHROPIC_AUTH_TOKEN'])delete process.env[k];
 const mocked=mock?await anthropicMock():null,L=lessonScenes(path.join(ROOT,'scripts/fixtures/lesson'));
 const claude:ClaudeConfig={apiKey,model:'claude-haiku-5-5',baseURL:mocked?.baseURL??'https://api.anthropic.com',cache:'1h',vision:true,rescue:null};
@@ -75,6 +91,7 @@ type Call={stage:string;model:string;status:number;stop:string|null;usage:Anthro
 const calls:Call[]=[],reads:Promise<void>[]=[],warned:string[]=[],real=globalThis.fetch,warn=console.warn,said=(e:unknown)=>String((e as Error)?.message??e).slice(0,200);
 globalThis.fetch=(async(input:string|URL|Request,init?:RequestInit)=>{
  const url=input instanceof Request?input.url:String(input);
+ if(stored)throw new Error(`A stored-IR run calls no model; ${new URL(url).host} refused.`);
  if(!url.startsWith(`${claude.baseURL}/v1/messages`))throw new Error(`The daily product run calls only Claude's Messages API; ${new URL(url).host} refused.`);
  let body:Body|undefined;try{body=JSON.parse(String(init?.body));}catch{/* labelled extract */}
  const c:Call={stage:body&&isLessonDraft(body)?'draft':body?.messages?.[0]?.content?.some(b=>b.text?.startsWith('Your previous answer could not be used'))?'repair':'extract',model:body?.model??'',status:0,stop:null,usage:null,ms:0},t=Date.now();calls.push(c);
@@ -126,21 +143,39 @@ async function preflight(){
  }catch(e){await browser.close();throw e;}
 }
 
-// 1. The lesson, as the route draws it.
-const text=topic??readFileSync(path.resolve(scriptFile!),'utf8'),kind=topic?'topic':'script';
+/** --ir: the stored answer in Claude's place. generateCompact reads it line by line, as it reads Claude's stream, and
+ *  bills nothing (no tokens, and no budget is passed). With no model there is no repair: an answer this code would
+ *  send back for one ends the run with the repair note, and there is no fallback to ask. */
+function replayed(answer:string):{primary:Extract;fallback:Extract}{
+ let repair='';
+ const model:CompactModel={name:'stored-ir',rate:{input:0,output:0,per:1},maxOutput:0,
+  prompt:(_numbered,r)=>{repair=r?.error??'';return {text:[],body:{}};},
+  async *send(){if(repair)throw new Error(`This code did not accept the stored answer (${repair}), and with no model there is no repair.`);yield* answer.split('\n');}};
+ return {primary:(d,k,s,b,e,o)=>generateCompact(d,k,s,b,e,model,undefined,o),fallback:()=>Promise.reject(new Error('A stored-IR run has no fallback.'))};
+}
+
+// 1. The lesson, as the route draws it (--ir: from the stored answer, as the route draws Claude's).
+const text=stored||!topic?readFileSync(path.resolve(scriptFile!),'utf8'):topic,kind=stored||!topic?'script':'topic';
+let answer='';
 // Luna's key is never read: the placeholder only gets generateWithFallback past its check, and Luna's endpoint is refused.
 const budget=budgetFrom(()=>'',ai.perCreditUsd.espresso),keys={openai:'luna-off',typesafe:''};
 let stage='input',lesson:LessonInput|undefined,draft:Awaited<ReturnType<typeof draftWithFallback>>|null=null,document='',failure:Record<string,unknown>|null=null;
 let result:(Awaited<ReturnType<typeof generateLessonWithFallback>>&{icons?:IconReport[];irText?:string;warnings?:string[]})|undefined;
 let studio:Awaited<ReturnType<typeof preflight>>|undefined;
 if(live&&!apiKey)failure={stage,name:'NoKey',message:'Neither ANTHROPIC_API_KEY nor STAGING_ANTHROPIC_API_KEY is set: Claude was not called.'};
-else try{lesson=parseLessonBody({kind,text});stage='preflight';studio=await preflight();}catch(e){failure=failed(e,stage);}
+else try{if(stored)answer=readFileSync(path.resolve(irFile!),'utf8').replace(/\r?\n$/,'');lesson=parseLessonBody({kind,text});stage='preflight';studio=await preflight();}catch(e){failure=failed(e,stage);}
 if(lesson&&studio&&!failure)try{
  const opened=Date.now(),deadline=AbortSignal.timeout(240000);
- mocked?.play(lesson.kind==='script'?[L.extract]:[L.draft,L.extract]);
- if(lesson.kind!=='script'){stage='draft';draft=await timed('Draft the script (Claude)',()=>draftWithFallback(lesson!,keys,deadline,budget,claude));}
- document=draft?draft.document:scriptDocument(lesson.text);stage='extract';
- result=await timed('Extract the diagram (Claude, resolver profile 2)',()=>generateLessonWithFallback(document,keys,deadline,budget,{claude,windowMs:Math.min(150000,240000-(Date.now()-opened)-15000)}));
+ if(stored){
+  // generateLessonWithFallback's own call, with the stored answer as the one provider: compact only, profile 2.
+  document=scriptDocument(lesson.text);stage='replay';
+  result=await timed('Replay the stored IR (the lesson\'s compact path, resolver profile 2)',()=>generateWithFallback(document,keys,deadline,replayed(answer),undefined,{compactOnly:true,iconProfile:2}));
+ }else{
+  mocked?.play(lesson.kind==='script'?[L.extract]:[L.draft,L.extract]);
+  if(lesson.kind!=='script'){stage='draft';draft=await timed('Draft the script (Claude)',()=>draftWithFallback(lesson!,keys,deadline,budget,claude));}
+  document=draft?draft.document:scriptDocument(lesson.text);stage='extract';
+  result=await timed('Extract the diagram (Claude, resolver profile 2)',()=>generateLessonWithFallback(document,keys,deadline,budget,{claude,windowMs:Math.min(150000,240000-(Date.now()-opened)-15000)}));
+ }
  stage='explain';const r=result;r.architecture=await timed('Explain pass',()=>finishExplain(r.architecture,r.icons??[]));
 }catch(e){
  // After Claude fails the product asks Luna, which this run refuses: Claude's own reason is in fellBack's line.
@@ -172,16 +207,26 @@ if(result&&studio&&!failure)try{
 }catch(e){failure=failed(e,stage);}
 await studio?.close().catch(()=>{});
 
+// --ir: what the studio's Paste tab makes of the same text for an explain viewer (importSource, resolver 'domain'), for
+// the record only: it reads ev=L<n> as the bare citation, never the cited line, and refuses the whole text on one bad line.
+let paste:{drawn:boolean;message?:string;nodes?:number;iconsDiffer?:number;evidence?:string}|null=null;
+if(stored&&answer&&result)try{await loadDomainResolver();const p=importSource(answer,'lesson.ir',{resolver:'domain'}).architecture,drawn=result.architecture.nodes;
+ paste={drawn:true,nodes:p.nodes.length,iconsDiffer:p.nodes.filter(n=>{const m=drawn.find(x=>x.id===n.id);return !m||nodeIcon(m)!==nodeIcon(n);}).length,evidence:p.nodes[0]?.evidence??''};}
+catch(e){paste={drawn:false,message:said(e)};}
+
 // 3. The record.
 const rows=calls.map(c=>{const t=claudeTokens(c.usage);return {...c,usage:undefined,input:t.input,cached:t.cached,cacheWrite:t.writes,output:t.output,costUsd:c.usage?+claudeCost(claude.model,c.usage,claude.cache).toFixed(6):0};});
-const callsUsd=rows.reduce((n,r)=>n+r.costUsd,0),spend=result?stages(result.lead,result.lead==='claude'?claude.model:LUNA_MODEL,result,draft??undefined,true):null;
+const callsUsd=rows.reduce((n,r)=>n+r.costUsd,0),spend=result&&!stored?stages(result.lead,result.lead==='claude'?claude.model:LUNA_MODEL,result,draft??undefined,true):null;
 const productUsd=result?result.usage.costUsd+(draft?.usage.costUsd??0):budget.spentUsd;
 const head=spawnSync('git',['rev-parse','--short','HEAD'],{cwd:ROOT,encoding:'utf8'}).stdout.trim(),branch=spawnSync('git',['branch','--show-current'],{cwd:ROOT,encoding:'utf8'}).stdout.trim();
 const nodes=(a?.nodes??[]).map(n=>({id:n.id,label:n.label,icon:nodeIcon(n),shape:n.shape??null,status:n.rep?.status??null,domain:n.rep?.domain??null,candidates:n.rep?.candidates??[],evidence:n.evidence}));
 const flow=a?.flows[0],words=a?surfaceCopy(a.subject):null,total=(Date.now()-started)/1000;
-const record={at,mode:live?'live':'mock',head,branch,input:{kind,text,...scriptFile?{file:scriptFile}:{}},theme,
- claude:{model:claude.model,baseURL:claude.baseURL,key:keyName,cache:claude.cache,luna:'off (OPENAI_API_KEY removed; its endpoint refused)'},
- drawn:!failure,failure,provider:result?{provider:result.provider,lead:result.lead,fallbackUsed:result.fallbackUsed,model:spend?.model}:null,fellBack:warned,
+const irLines=answer?answer.split('\n').filter(l=>l.trim()).length:0;
+const record={at,mode:live?'live':mock?'mock':'stored-ir',head,branch,
+ input:stored?{kind:'ir',from:from??irFile,ir:{file:irFile,lines:irLines,sha256:sha(answer)},script:{file:scriptFile,lines:document?document.split('\n').length:0},...topic?{topic}:{},text}:{kind,text,...scriptFile?{file:scriptFile}:{}},theme,
+ claude:stored?{called:false,note:'no model call: the stored answer took its place, and every request was refused'}:{model:claude.model,baseURL:claude.baseURL,key:keyName,cache:claude.cache,luna:'off (OPENAI_API_KEY removed; its endpoint refused)'},
+ drawn:!failure,failure,provider:result?stored?{provider:'stored IR, replayed through the lesson\'s compact path (generateWithFallback, compact only, profile 2)',lead:null,fallbackUsed:false,model:null}:{provider:result.provider,lead:result.lead,fallbackUsed:result.fallbackUsed,model:spend?.model}:null,fellBack:warned,
+ ...stored?{paste}:{},
  calls:rows,costUsd:{product:productUsd,calls:+callsUsd.toFixed(6),cap:budget.capUsd,budget:budget.report,budgetLog:budget.log},times,totalSeconds:total,
  diagram:a?{title:a.title,summary:a.summary,subject:a.subject??null,nodes,edges:a.edges.length,flows:a.flows.length,steps:flow?.edgeIds.length??0,groups:a.boundaries.length,warnings:result?.warnings??[]}:null,
  files:files.map(f=>{const b=readFileSync(path.join(out,f));return {file:f,bytes:b.length,sha256:sha(b)};}),videos};
@@ -189,35 +234,57 @@ writeFileSync(path.join(out,'run.json'),JSON.stringify(record,null,1)+'\n');
 
 const cell=(v:unknown)=>String(v??'').replace(/\|/g,'\\|').replace(/\s+/g,' ').trim(),usd=(v:number)=>`$${v.toFixed(6)}`;
 const pngSize=(f:string)=>{const b=readFileSync(path.join(out,f));return b.length>24?`${b.readUInt32BE(16)}×${b.readUInt32BE(20)} PNG`:'';};
-const what:Record<string,string>={'project.archie.json':'the editable project, as the studio saves it (reopens with parseProject)','lesson.ir':'the compact IR Claude answered with, as drawn','script.txt':'the evidence lines the components cite',
+const what:Record<string,string>={'project.archie.json':'the editable project, as the studio saves it (reopens with parseProject)','lesson.ir':stored?'the stored IR, replayed in Claude\'s place, as drawn':'the compact IR Claude answered with, as drawn','script.txt':'the evidence lines the components cite',
  'diagram.svg':'Download → Vector · SVG (renderSvg, badge on)','diagram.png':`Download → Image · PNG (raster.ts)${png?`, ${pngSize('diagram.png')}`:''}`};
 const subject=a?a.subject==='general'?`\`general\`: drawn honestly as a general explainer, not as software (the video cards say "${words!.videoKicker}" and "${words!.videoEndLine}")`:`none: drawn as a software architecture (the video cards say "${words!.videoKicker}")`:'';
-writeFileSync(path.join(out,'README.md'),`# Product run: ${a?.title??(kind==='topic'?text:scriptFile)}${mock?' (MOCK RUN: no model was called)':''}
+const pasteLine=!paste?'not checked, since nothing was drawn':paste.drawn?`it draws ${paste.nodes} components, ${paste.iconsDiffer?`${paste.iconsDiffer} of them with a different icon`:'with the same icons'}, but each component's evidence is the bare citation (\`${cell(paste.evidence)}\`), not the line it cites, and it runs none of lessonLine, the limits, lessonSubject, validateArchitecture or continuousFlows`:`it refuses this text: ${cell(paste.message).replace(/\.$/,'')}`;
+const intro=stored?`The product with no hand edits and no model call: a stored lesson answer drawn by the lesson route's own steps after
+the extraction, then the studio's own exporters. The path: generateWithFallback with the stored answer as its one
+provider, called as generateLessonWithFallback calls it (compact only, resolver profile 2), so generateCompact reads the
+answer line by line as it reads Claude's stream (lessonLine, each ev=L<n> grounded on the script's line, the limits of
+15 components, 26 connections and 6 groups, lessonSubject, compileIr, validateArchitecture); then continuousFlows and
+completeTours (the tours) and finishExplain, as POST /api/generate does.
 
-${at} · \`${branch||'detached'}\` at \`${head}\` · \`node --import tsx scripts/daily-product.ts ${process.argv.slice(2).map(s=>/\s/.test(s)?JSON.stringify(s):s).join(' ')}\`
-
-The product end to end with no hand edits: the lesson as POST /api/generate draws it on Espresso (parseLessonBody,
+How this differs from the live lesson:
+- No draft and no extraction call: the script and the answer are the stored ones, so nothing was billed and no budget
+  was opened. A Claude failure, a repair or a Luna fallback cannot happen; an answer this code would send back for
+  repair ends the run instead.
+- The code is this checkout's (\`${head}\`), not the stored run's: where the two differ, the drawing follows this one.
+- The studio's Paste tab (importSource with resolver 'domain', for an explain viewer) is not this path: ${pasteLine}.
+`:`The product end to end with no hand edits: the lesson as POST /api/generate draws it on Espresso (parseLessonBody,
 ${kind==='topic'?'draftWithFallback, ':''}generateLessonWithFallback at resolver profile 2, finishExplain), then the studio's own exporters.
 This is the Claude-led lesson as staging runs it (config/staging.json: MODEL_PROVIDER=claude, EXPLAIN=staff). Production
 today leads with GPT-6 Luna (config/production.json: MODEL_PROVIDER=luna) and has lesson mode off (no EXPLAIN), so this
 shows the direction under test, not what production serves now.
-${mock?'\n**Mock:** scripts/anthropic-mock.ts answered every call with the vaccine lesson\'s fixture draft and IR, whatever the input, so this checks the pipeline only and says nothing about the model.\n':''}
+${mock?'\n**Mock:** scripts/anthropic-mock.ts answered every call with the vaccine lesson\'s fixture draft and IR, whatever the input, so this checks the pipeline only and says nothing about the model.\n':''}`;
+const input=stored?`- input: stored IR from ${from?cell(from):`\`${irFile}\``}, no model call
+- IR: \`${irFile}\` (${irLines} statements, sha256 \`${sha(answer).slice(0,12)}\`), in Claude's place
+- Script: \`${scriptFile}\` (${document?document.split('\n').length:0} lines), the lines the IR cites
+${topic?`- Topic as typed on that run: "${cell(topic)}" (recorded only: no draft was made)\n`:''}`:`- Kind: ${kind}${scriptFile?` (\`${scriptFile}\`, ${scriptDocument(text).split('\n').length} lines)`:''}
+- Text: ${kind==='topic'?`"${cell(text)}"`:`"${cell(scriptDocument(text).split('\n').slice(0,3).join(' / '))}…"`}
+`;
+const provider=stored?`- No model was called: the stored answer took Claude's place, every request was refused, and GPT-6 Luna was off.
+- ${result?'Drawn from the stored answer.':'Nothing was drawn.'} Spend: ${usd(productUsd)}.
+`:`- Lead: ${claude.model} at \`${claude.baseURL}\`${live?` (key from ${keyName??'none'})`:' (the local mock)'}, prompt cache ${claude.cache}; GPT-6 Luna, the product's fallback, was **off**: OPENAI_API_KEY was removed and every request but Claude's Messages API was refused.
+- ${result?`Drawn by \`${result.provider}\`${result.fallbackUsed?' after a fallback':''}, model ${spend?.model}.`:'Nothing was drawn.'}
+- Spend: ${usd(productUsd)} as the product bills it (${usd(callsUsd)} summed over the calls below), under the Espresso cap of $${budget.capUsd} per lesson (the budget settled ${usd(budget.report.spentUsd)} over ${budget.report.calls} calls).
+`;
+writeFileSync(path.join(out,'README.md'),`# Product run: ${a?.title??(kind==='topic'?text:scriptFile)}${mock?' (MOCK RUN: no model was called)':stored?' (STORED IR: no model was called)':''}
+
+${at} · \`${branch||'detached'}\` at \`${head}\` · \`node --import tsx scripts/daily-product.ts ${process.argv.slice(2).map(s=>/\s/.test(s)?JSON.stringify(s):s).join(' ')}\`
+
+${intro}
 ## Input
 
-- Kind: ${kind}${scriptFile?` (\`${scriptFile}\`, ${scriptDocument(text).split('\n').length} lines)`:''}
-- Text: ${kind==='topic'?`"${cell(text)}"`:`"${cell(scriptDocument(text).split('\n').slice(0,3).join(' / '))}…"`}
-- Page theme: ${theme} (a new studio tab's project: project(architecture, '${theme}'))
+${input}- Page theme: ${theme} (a new studio tab's project: project(architecture, '${theme}'))
 
 ## Model and provider
 
-- Lead: ${claude.model} at \`${claude.baseURL}\`${live?` (key from ${keyName??'none'})`:' (the local mock)'}, prompt cache ${claude.cache}; GPT-6 Luna, the product's fallback, was **off**: OPENAI_API_KEY was removed and every request but Claude's Messages API was refused.
-- ${result?`Drawn by \`${result.provider}\`${result.fallbackUsed?' after a fallback':''}, model ${spend?.model}.`:'Nothing was drawn.'}
-- Spend: ${usd(productUsd)} as the product bills it (${usd(callsUsd)} summed over the calls below), under the Espresso cap of $${budget.capUsd} per lesson (the budget settled ${usd(budget.report.spentUsd)} over ${budget.report.calls} calls).
-${warned.length?`- Claude fell back: ${warned.map(cell).join('; ')}\n`:''}${proxyNote?`- ${proxyNote}\n`:''}${failure?`
+${provider}${warned.length?`- Claude fell back: ${warned.map(cell).join('; ')}\n`:''}${proxyNote?`- ${proxyNote}\n`:''}${failure?`
 ## ${a?'Not finished':'Not drawn'}
 
 The run stopped at **${failure.stage}**${failure.reason?`: Claude failed (${cell(failure.reason)}${failure.status?`, HTTP ${failure.status}`:''})`:''}. ${cell(failure.name)}: ${cell(failure.message)}
-${failure.stage==='draft'||failure.stage==='extract'?'Claude could not draw it, and with GPT-6 Luna off nothing else was asked, so nothing was drawn.\n':''}${calls.length?'':'No Claude call was made and nothing was spent.\n'}`:''}
+${failure.stage==='draft'||failure.stage==='extract'?'Claude could not draw it, and with GPT-6 Luna off nothing else was asked, so nothing was drawn.\n':''}${failure.stage==='replay'?'This code did not draw the stored answer, and with no model nothing else was asked.\n':''}${calls.length?'':'No Claude call was made and nothing was spent.\n'}`:''}
 ## Claude calls
 
 | # | Stage | Model | HTTP | Stop | Input | Cache read | Cache write | Output | Cost | ms |
@@ -254,11 +321,11 @@ ${videos.some(v=>!String(v.codec).startsWith('avc1'))?'This Chromium has no H.26
 | File | Preset | Resolution | Duration | Size | fps | Frames | Codec | Audio | Probe | Frame digest | Export |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 ${videos.map(x=>`| \`${x.file}\` | ${x.preset} | ${x.width}×${x.height} | ${x.duration.toFixed(2)} s | ${(x.bytes/1048576).toFixed(2)} MB | ${x.fps} | ${x.frames} | ${x.codec}${x.realtime?' (real-time WebM)':''} | ${x.audio??'none (this browser has no AAC encoder)'} | ${x.probe.vcodec} ${x.probe.width}×${x.probe.height}, ${x.probe.duration.toFixed(2)} s${x.probe.acodec?`, ${x.probe.acodec}`:''} | \`${x.frameDigest}\` | ${(x.exportMs/1000).toFixed(1)} s |`).join('\n')}
-`:''}
+`:''}${stored?'':`
 ## Compared with the kit version
 
 _For the daily session to fill in: the kit's two cuts beside these, on the same topic._
-
+`}
 `);
 console.log(`${failure?`${a?'Not finished':'Not drawn'} (${failure.stage}${failure.reason?`, Claude: ${failure.reason} ${failure.status??''}`:''}: ${failure.message})`:`Drawn: ${nodes.length} components, ${videos.length} videos`}; ${usd(productUsd)}; ${total.toFixed(1)} s; written to ${out}`);
 process.exit(failure?1:0);
