@@ -1,0 +1,107 @@
+{
+ "slug": "lava-fountain",
+ "topic": "How a lava fountain fires",
+ "kind": "daily",
+ "trend": {
+  "what": "On 17 October 2026 Kīlauea's summit eruption in Hawaii produced its 55th lava fountain episode since December 2024. It came after the eruption's longest pause, reached about 220 m, ran from 3:19 to 9:03 a.m. HST and ended abruptly. The USGS Hawaiian Volcano Observatory posted daily updates from 17 to 20 October (21 microradians of summit deflation, a preliminary 7 million cubic metres of lava, and the summit refilling from the moment the fountain stopped). Hawaii and science news covered the fountain and its abrupt end on 17-20 October. The video explains the mechanism, which is settled, and treats the episode only as a past event. It names no volcano, crater, place, agency or person on screen and gives no forecast.",
+  "where": [
+   "news: Honolulu Star-Advertiser, 'Kilauea lava fountaining ends after nearly 6 hours in Halemaumau crater' (17 Oct 2026)",
+   "news: Nature World News, on the fountain ending a 53-day pause and stopping abruptly (20 Oct 2026)",
+   "agency: USGS Hawaiian Volcano Observatory, daily updates and volcano notices of 17, 18, 19 and 20 Oct 2026, and its episode 55 photo and video chronology",
+   "social: the platforms' own trend lists were not checked; the trend rests on the news and observatory coverage above"
+  ],
+  "seen": "17-20 October 2026, searched 21 October 2026; the coverage cited is within the 7 days before the post date, 23 October 2026"
+ },
+ "sources": [
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano notice: Kīlauea daily update after lava fountain episode 55 (20 October 2026)",
+   "url": "https://volcanoes.usgs.gov/hans-public/notice/DOI-USGS-HVO-2026-10-20T18:46:06+00:00"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano notice: Kīlauea daily update on lava fountain episode 55 (17 October 2026)",
+   "url": "https://volcanoes.usgs.gov/hans-public/notice/DOI-USGS-HVO-2026-10-17T15:47:29+00:00"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Photo and video chronology: Kīlauea summit episode 55 (17 October 2026)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/photo-video-chronology-kilauea-summit-episode-55-0"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Kīlauea summit eruption information and episode table (read 21 October 2026)",
+   "url": "https://www.usgs.gov/volcanoes/kilauea/science/eruption-information"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: An intrusion during an eruption at the summit of Kīlauea (1 October 2026)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-intrusion-during-eruption-summit-kilauea"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: The ups and downs of episode forecasting using tilt data (17 September 2026)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-ups-and-downs-episode-forecasting-using-tilt-data"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Hawaii Five-O! Fifty fountaining episodes at Kīlauea summit (2 July 2026)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-hawaii-five-o-fifty-fountaining-episodes-kilauea-summit"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Catching up on Kīlauea: 36 episodes and counting (13 November 2025)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-catching-kilauea-36-episodes-and-counting"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: When have lava fountains formed on Kīlauea and what are their hazards? (6 March 2025)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-when-have-lava-fountains-formed-kilauea-and-what-are-their"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Where is magma stored in Kīlauea? (11 January 2024)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-where-magma-stored-kilauea"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Tiltmeters measure tiny changes that can have big consequences (27 September 2018)",
+   "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-tiltmeters-measure-tiny-changes-can-have-big-consequences"
+  },
+  {
+   "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Gases are what drives volcanoes' spectacular fountains (1 October 1993)",
+   "url": "https://www.usgs.gov/news/volcano-watch-gases-are-what-drives-volcanoes-spectacular-fountains"
+  },
+  {
+   "title": "USGS, Professional Paper 1801 chapter 8: The dynamics of Hawaiian-style eruptions, a century of study (2014)",
+   "url": "https://pubs.usgs.gov/pp/1801/downloads/pp1801_Chap8_Mangan.pdf"
+  },
+  {
+   "title": "Honolulu Star-Advertiser, Kilauea lava fountaining ends after nearly 6 hours in Halemaumau crater (17 October 2026)",
+   "url": "https://www.staradvertiser.com/2026/10/17/breaking-news/lava-fountaining-returns-to-kilaueas-halemaumau-crater-5/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a lava fountain fires: the gas engine under a volcano",
+  "shortsTitle": "How a lava fountain fires",
+  "hook": "On 17 October a lava fountain at a Hawaiian volcano reached about 220 m, ran for just under six hours, then stopped abruptly. Here is how one fires.",
+  "lines": [
+   "Magma refills a store 1 to 2 km under the summit, and a tiltmeter reads the ground's bulge in millionths of a radian. As the magma rises, its dissolved gas comes out as bubbles, and the expanding gas drives the fountain.",
+   "The fountain drains the store far faster than it refills, weakens and stops; refilling starts at once. This volcano has fountained 55 times since December 2024, usually days or weeks apart."
+  ],
+  "hashtags": [
+   "#volcano",
+   "#lava",
+   "#geology",
+   "#science",
+   "#howitworks"
+  ],
+  "tags": [
+   "how lava fountains work",
+   "lava fountain explained",
+   "how volcanoes erupt",
+   "volcano explained",
+   "hawaiian volcano",
+   "magma",
+   "volcanic gas",
+   "tiltmeter",
+   "geology",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "USGS Hawaiian Volcano Observatory; US Geological Survey; Honolulu Star-Advertiser."
+ },
+ "palette": {
+  "needsColour": true,
+  "why": "The lava, the glowing reservoir and the cooled cinders must read as hot and cooling: in the accent palettes the power role draws the fountain lavender or blue, which reads as water (frame review, 21 Oct)."
+ }
+}
