@@ -179,3 +179,19 @@ that moved anything made a worse pick somewhere.
 
 **Branches.** The owner approved pushing `fix/export-launch` (L) and `wip/p4-scene-pilot` (the pilot) on 21 Oct.
 
+
+### The owner's answers to Q-V1 to Q-V4, 21 Oct 2026
+
+- **Q-V1, the marks: yes.** WS-A step 4.13 builds them as designed, with C's drawing and D's studio part, in wave 2.
+- **Q-V2, a real picture shared by different things: keep it.** The editor names the share, and the picture goes on
+  the drawing list. No status is lowered.
+- **Q-V3, the step stand-in: yes.** In a batch due by 20 Nov, the integrator swaps out one Appendix A spec that no
+  dev lesson or template asks for. C adds its mark face at the 24 Nov data merge.
+- **Q-V4, architectures: examples now, the rest in P4.** In P3, WS-F redraws dify-frontend, dify-ux-flow, tauri and
+  dify-process with distinct pictures wherever an honest one exists. The redraws are new example files with their own
+  pins; the frozen originals stay as check-render-golden's inputs. Same-kind parts may share a picture only when it is
+  true of all of them, such as Postgres and MySQL as databases. Resolver work for architectures (word-sense errors such
+  as DNS drawn as a client) and badges for same-kind parts are P4.
+  - Placement: WS-F, about 1 day, in wave 3.
+  - Before WS-F starts, the integrator checks which file lists the gallery's examples. If it is a P1 file, the switch
+    to the new files waits for P3's merge into develop.

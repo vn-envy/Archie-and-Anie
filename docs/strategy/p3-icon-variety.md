@@ -1,6 +1,6 @@
 # P3 icon variety: one picture, one thing
 
-**Status:** design, revised 21 Oct 2026 after two reviews (meaning and engineering), and accepted by the integrator the same day with the calls in section 14. It answers the integrator log entry of 21 Oct ("A new owner requirement"). The owner questions Q-V1 to Q-V4 (section 12) are open. The measured results, hand judgements and the marks sheet are in `docs/evaluations/icon-variety-2026-10-21/`; the prototype's source stays with the integrator (TypeScript under docs/ would be type-checked), and the shipped module's draft is reproduced in that folder's README.
+**Status:** design, revised 21 Oct 2026 after two reviews (meaning and engineering), and accepted by the integrator the same day with the calls in section 14. It answers the integrator log entry of 21 Oct ("A new owner requirement"). The owner answered Q-V1 to Q-V4 the same day (section 15). The measured results, hand judgements and the marks sheet are in `docs/evaluations/icon-variety-2026-10-21/`; the prototype's source stays with the integrator (TypeScript under docs/ would be type-checked), and the shipped module's draft is reproduced in that folder's README.
 
 **Owner's words (21 Oct):** "Avoid repetitive component icons in the same workflow unless it represents the exact same thing in the flow/architecture. Currently some examples overuse some components in the architecture, where we have a lot of components."
 
@@ -462,4 +462,14 @@ Run it from wt-p3: `node --import tsx ../p3/icon-variety/proto/run.ts && node --
    documents such as a bill, an act or a ticket. Physical gaps (magma chamber, moon phases, delta) wait for scenes.
 5. **Not committed:** the census's `data/` extraction, which holds the sync corpus's case files. It stays in the
    integrator's scratch folder.
+
+## 15. The owner's answers, 21 Oct 2026
+
+- **Q-V1:** yes, the marks.
+- **Q-V2:** keep a shared real picture.
+- **Q-V3:** yes, the step stand-in.
+- **Q-V4:** examples now, the rest in P4. In P3, WS-F redraws dify-frontend, dify-ux-flow, tauri and dify-process
+  as new example files with distinct pictures wherever an honest one exists. The frozen originals stay as
+  golden inputs. Same-kind parts may share a picture only when it is true of all of them. Section 6's row for the
+  shipped examples now reads "unchanged in place; redrawn copies added by WS-F".
 
