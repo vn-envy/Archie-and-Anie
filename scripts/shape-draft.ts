@@ -1,10 +1,10 @@
 import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,fold,hits,jsonSha256,
+import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
  readApprovals,readJson,recordProblems,reviewSchema,specSha256,synonymsOf,type ShapeBrief,type ShapeReview,type Technique} from './lib/authoring.ts';
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
-import {loadMotifs,motifFlags} from './lib/motifs.ts';
+import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {artFor} from '../lib/art/source.ts';
@@ -225,14 +225,14 @@ export function nameItPng(art:IconArt):Uint8Array{
 export type GateIssue={gate:string;state?:string;part?:string;message:string};
 export async function runGates(name:string,spec:ShapeSpec,art:IconArt,report:CompileReport,meta:SidecarText){
  const [depth,screen]=await Promise.all([later<Depth>('../lib/shapes/depth.ts'),later<Screen>('./lib/screen-gates.ts')]);
- const ran=['G0','G1','G2','G3','G4','G5','G7',...(depth?['G9','G13']:[]),...(existsSync(new URL('../lib/shapes/seat.ts',import.meta.url))||screen?['G10']:[]),...(screen?['G12']:[]),'G6','G8','M'];
+ const ran=['G0','G1','G2','G3','G4','G5','G7',...(depth?['G9','G13']:[]),...(existsSync(new URL('../lib/shapes/seat.ts',import.meta.url))||screen?['G10']:[]),...(screen?['G12']:[]),'G6','G8','M','Mr'];
  const th=thresholds(),motifs=loadMotifs(),lib=libraryRasters(),pool=new Map(lib),key=`shape:${name}`;
  for(const [n,id] of Object.entries(KIT_SHAPE_NAMES))if(n!==name)pool.set(`shape:${n}`,rasterArt(compileShape(KIT_SHAPES[id]).light.clean,64));
  pool.set(key,rasterArt(art.light.clean,64));
  const six=g6(art,spec,meta.mark,th.g6),eight=th.T===null?{issues:[] as RasterIssue[],nearest:[] as Neighbour[]}:g8(key,meta,pool,th.T);
  const flags=motifFlags(spec,meta,pool.get(key)!,lib,{motifs,T:th.T,thresholds:th.motifs});
  const issues:GateIssue[]=[...validateShape(spec),...(screen?[...screen.lineEnds(art),...screen.crowding(art,report)]:[]),
-  ...six.issues,...eight.issues,...flags.map(f=>({gate:'M',message:f.reason}))];
+  ...six.issues,...eight.issues,...flags.map(f=>({gate:motifGate(f),message:f.reason}))];
  const order=depth?depth.depthOrder(spec,report):null;
  return {ran,issues,six,eight,flags,order,pool,key,th};
 }
@@ -247,13 +247,10 @@ const pathsOf=(batch:string,name:string):Paths=>({spec:join(DRAFTS_DIR,batch,`${
 export async function draftRound(batch:string,name:string,o:{round:number;dry?:boolean;open?:{opened:'redraw'|'floor'|'stuck';batch:number|'R';note?:string}}){
  const p=pathsOf(batch,name);
  for(const f of [p.brief,p.spec,p.meta])if(!existsSync(f))throw new Error(`shape-draft: ${f} is missing (the brief comes first, then the draft and its sidecar)`);
- const brief:ShapeBrief=briefSchema.parse(readJson(p.brief));
- if(brief.name!==name)throw new Error(`shape-draft: ${p.brief} is the brief of ${brief.name}`);
- const parsed=parseShapeMeta(readJson(p.meta));
- if(!parsed.meta)throw new Error(`shape-draft: ${p.meta} is not a sidecar (lib/shapes/meta.ts): ${parsed.issues.join('; ')}`);
- const meta:SidecarText=parsed.meta;
- if(parsed.meta.name!==name)throw new Error(`shape-draft: ${p.meta} is the sidecar of ${parsed.meta.name}`);
- if(meta.object!==brief.object)throw new Error(`shape-draft: the sidecar's object (${JSON.stringify(meta.object)}) is not the brief's (${JSON.stringify(brief.object)})`);
+ /* the same check as check-shapes' drafts sweep: the sidecar schema, the names, the brief's object, the mark */
+ const problems=draftProblems(name,{spec:readJson(p.spec),meta:readJson(p.meta),brief:readJson(p.brief)});
+ if(problems.length)throw new Error(`shape-draft: ${batch}/${name} is not ready for a round:\n  ${problems.join('\n  ')}`);
+ const brief:ShapeBrief=briefSchema.parse(readJson(p.brief)),meta:SidecarText=parseShapeMeta(readJson(p.meta)).meta!;
  const spec=parseShapeSpec(readJson(p.spec)),art=compileShape(spec),report=compileReport(spec);
  const notes:string[]=[];
  const ids=new Set((spec.parts as SpecPart[]).flatMap(q=>q.id?[q.id]:[])),briefIds=new Set(brief.parts.map(q=>q.id));

@@ -52,7 +52,9 @@ session.
    - `accents`: each `{accent, reason}` (hot and go only where the real object has that colour; gold is money);
    - `techniques`: from `lathe, tube, recess, figure, union, extrude, plate, band`.
 2. **Sidecar.** Write `<name>.meta.json` beside the draft. Its `object` is the brief's, word for word. Name the
-   distinguishing part's id in `mark`. Declare a reserved motif only if the shape means it (`assets/shapes/motifs.json`).
+   distinguishing part's id in `mark`: the part the brief's `distinguish` names, never a larger part that passes G6 (d)
+   in its place. In a person shape the mark is the figure, so G6 (d) measures its prop (shape-draft refuses any other
+   part). Declare a reserved motif only if the shape means it (`assets/shapes/motifs.json`).
 3. **Exemplars.** Write a first spec, run `--dry`, and open the 2 exemplars the report names (their spec JSON and
    their sheet PNG in `outputs/p3-drafts/_exemplars/`) before you shape anything further. They are the nearest approved
    specs by shared technique, then by G8 similarity.
@@ -60,7 +62,8 @@ session.
    sequence and a round past the cycle's cap, and appends the round to the record.
 5. **Read the round, in this order, and write down what you see at each step:**
    1. `r<N>.png`, before anything else: what would you call it at 24 px, then at 32 px, without reading the title?
-   2. The distinguishing feature: is it the first thing you see, and is its part at least 12 units (G6 (d))?
+   2. The distinguishing feature: is it the first thing you see, is it the part the sidecar's `mark` names, and is that
+      part at least 12 units (G6 (d))?
    3. Paint order: G9's wanted order in `r<N>.json`; anything drawn over what should hide it.
    4. Seating: every `contact` crop in `r<N>-crops.png` (and any marked "not touching").
    5. Line ends and bands: every `end` crop; an end lands on a stroke, an outline or under a later fill.

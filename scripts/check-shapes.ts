@@ -18,9 +18,9 @@ import {validateShape} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
-import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
-import {loadMotifs,motifFlags} from './lib/motifs.ts';
+import {BRIEFS_DIR,DRAFTS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftProblems,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
+import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
 import {artFor} from '../lib/art/source.ts';
 import type {IconId} from '../lib/architecture/icon-catalog.ts';
@@ -636,7 +636,7 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   const o={motifs,T,thresholds:th.motifs},raster=(s:ShapeSpec)=>rasterArt(compileShape(s).light.clean,64);
   const stack=plant([0,1,2].map(k=>({p:'cyl',from:[0,0,-12+5*k],to:[0,0,-8+5*k],r:14}))),r=raster(stack);
   const plates:SidecarText={object:'a stack of dinner plates',useWhen:'dishes waiting to be washed',distinguish:''};
-  assert.deepEqual(motifFlags(stack,plates,r,lib,o).map(f=>f.motif),['coin'],'planted: a coin stack that is not money flags');
+  assert.deepEqual(motifFlags(stack,plates,r,lib,o).map(f=>[f.motif,motifGate(f)]),[['coin','M']],'planted: a coin stack that is not money flags, under the structural gate M');
   assert.deepEqual(motifFlags(stack,{...plates,object:'a stack of coins',useWhen:'savings put by',motif:'coin'},r,lib,o),[],'a declared coin stack that means money passes');
   assert.deepEqual(motifFlags(stack,{...plates,motif:'coin'},r,lib,o).map(f=>f.motif),['coin'],'planted: a declared coin stack that does not mean money flags');
   /* kit 1 draws no figure, so the planted cube's raster stands in for the figure's own */
@@ -645,19 +645,29 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.deepEqual(motifFlags(figure,{object:'a nurse',useWhen:'the nurse who checks on a patient',distinguish:'',person:{}},box,lib,o),[],'a figure that is a person passes');
   /* the raster path: the bot motif's reference sandbox drawn as a shape, with nothing structural to detect */
   const sandbox=lib.get('sandbox')!;
-  assert.deepEqual(motifFlags(plant([cube]),{object:'a sand tray',useWhen:'children at play',distinguish:''},sandbox,lib,o).map(f=>f.motif),['bot'],'planted: a shape drawn like a bot reference that is not an agent flags');
+  assert.deepEqual(motifFlags(plant([cube]),{object:'a sand tray',useWhen:'children at play',distinguish:''},sandbox,lib,o).map(f=>[f.motif,motifGate(f)]),[['bot','Mr']],'planted: a shape drawn like a bot reference that is not an agent flags, under the raster gate Mr');
   assert.deepEqual(motifFlags(plant([cube]),{object:'a helper bot',useWhen:'an agent that books the trip',distinguish:'',motif:'bot'},sandbox,lib,o),[],'a declared bot that means an agent passes');
  }
  /* each gate's own status, and G6 reporting for a batch whose engine mask run disagreed */
  {
-  const mixed={status:{G6:'gate',G8:'gate',M:'report'} as const,g6ReportOnly:[1]};
+  const mixed={status:{G6:'gate',G8:'gate',M:'report',Mr:'report'} as const,g6ReportOnly:[1]};
   assert.ok(!gating(mixed,'G6',1)&&gating(mixed,'G6',2)&&gating(mixed,'G6',undefined)&&gating(mixed,'G8',1)&&!gating(mixed,'M',2),'planted: G6 reports for batch 1 alone, G8 gates, M reports');
   assert.ok(!gating({status:REPORT_ONLY,g6ReportOnly:[]},'G8',2),'report-only blocks nothing');
+  /* call 10: the structural detectors gate first. A file without Mr leaves the raster detection reporting, and Mr
+     cannot gate while M reports */
+  const base={g6ReportOnly:[1,2,3,4,5,6,7,'R'],g6:{components:1,coverage:[0.15,0.55],levels:3,mark:12},T:0.64,motifs:{}};
+  const first=parseThresholds({...base,status:{G6:'report',G8:'gate',M:'gate'}});
+  assert.ok(first.status.Mr==='report'&&gating(first,'M',1)&&!gating(first,'Mr',1),'M gating with Mr left out: a structural flag blocks, a raster flag reports');
+  assert.throws(()=>parseThresholds({...base,status:{G6:'report',G8:'gate',M:'report',Mr:'gate'}}),/gates only once M/,'planted: Mr gating while M reports is refused');
+  assert.ok(!gating(first,'G6',1)&&!gating({...first,status:{...first.status,G6:'gate'}},'G6',7),'G6 reports for every batch g6ReportOnly lists, even once its status says gate');
+  /* WS-Bb's proposal parses as thresholds.json would, so the integrator can adopt it by renaming it */
+  const proposed=join(RASTER_DIR,'thresholds.proposed.json');
+  if(existsSync(proposed))parseThresholds(readJson(proposed));
  }
  const check=(name:string,spec:ShapeSpec,meta:SidecarText)=>{
   const key=`shape:${name}`,six=g6(art.get(KIT_SHAPE_NAMES[name])!,spec,meta.mark,th.g6),eight=g8(key,meta,pool,T);
   const flags=motifFlags(spec,meta,pool.get(key)!,lib,{motifs,T,thresholds:th.motifs});
-  return {issues:[...six.issues,...eight.issues,...flags.map(f=>({gate:'M' as const,message:f.reason}))],nearest:eight.nearest};
+  return {issues:[...six.issues,...eight.issues,...flags.map(f=>({gate:motifGate(f),message:f.reason}))],nearest:eight.nearest};
  };
  for(const name of SPIKE){
   const spec=KIT_SHAPES[KIT_SHAPE_NAMES[name]],r=check(name,spec,{object:spec.label,useWhen:'',distinguish:''});
@@ -737,21 +747,31 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows}),[],`${REVIEWS_DIR}/${f} is well formed`);
  const briefs=existsSync(BRIEFS_DIR)?readdirSync(BRIEFS_DIR).filter(f=>f.endsWith('.json')):[];
  for(const f of briefs){const b=briefSchema.parse(readJson(join(BRIEFS_DIR,f)));assert.equal(`${b.name}.json`,f,`${BRIEFS_DIR}/${f} is the brief of ${b.name}`);}
- /* drafts (D33 step 1): each spec parses, has a sidecar that passes the sidecar schema and names it, and has a brief
-    whose object the sidecar repeats word for word */
+ /* drafts (D33 step 1): draftProblems, which shape-draft also runs. Planted drafts first, so the check is shown to
+    fire even when no draft is on disk */
+ {
+  const spec={kit:2,label:'Probe',family:'teal',parts:[{p:'box',id:'body',at:[-10,-10,-10],size:[20,20,20]}]};
+  const meta={name:'probe',object:'a probe box',useWhen:'a planted draft',distinguish:'a plain box',domains:['science'],fallbackIcon:'concept_card',kind:'external',mark:'body'};
+  const brief={name:'probe',object:'a probe box',distinguish:'a plain box',motion:{verb:'lift',meaning:'a hop'},parts:[{id:'body',job:'the box'}],accents:[],techniques:[]};
+  const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
+  const person={...spec,label:'Person',family:'violet',parts:[disc,{p:'figure',id:'person',pose:'stand',on:'disc',prop:'toque'}]};
+  const run=(o:{spec?:unknown;meta?:unknown;brief?:unknown})=>draftProblems('probe',{spec,meta,brief,...o}).join('\n');
+  assert.equal(run({}),'','a planted draft with its sidecar and brief passes');
+  assert.match(run({meta:{...meta,fallbackIcon:'no_such_icon'}}),/sidecar fails its schema: fallbackIcon/,'planted: a sidecar with an unknown fallbackIcon fails');
+  assert.match(run({meta:{...meta,name:'other'}}),/the sidecar is other's/,'planted: a sidecar that names another shape fails');
+  assert.match(draftProblems('probe',{spec,meta}).join('\n'),/no brief/,'planted: a draft with no brief fails');
+  assert.match(run({brief:{...brief,object:'a probe crate'}}),/is not the brief's/,'planted: a sidecar whose object differs from the brief\'s fails');
+  assert.match(run({meta:{...meta,mark:'lid'}}),/names no part/,'planted: a sidecar mark that names no part fails');
+  assert.match(run({spec:person,meta:{...meta,mark:'disc'}}),/is not the figure/,'planted: a figure shape whose mark names a larger part fails');
+  assert.equal(run({spec:person,meta:{...meta,mark:'person'}}),'','a figure shape whose mark is the figure passes');
+ }
  const drafts=existsSync(DRAFTS_DIR)?readdirSync(DRAFTS_DIR).sort().flatMap(b=>readdirSync(join(DRAFTS_DIR,b)).filter(f=>f.endsWith('.json')&&!f.endsWith('.meta.json')).sort().map(f=>join(DRAFTS_DIR,b,f))):[];
  for(const f of drafts){
-  const n=basename(f,'.json'),side=f.replace(/\.json$/,'.meta.json'),brief=join(BRIEFS_DIR,`${n}.json`);
-  parseShapeSpec(readJson(f));
-  assert.ok(existsSync(side),`${f} has its sidecar, ${side}`);
-  const {meta,issues}=parseShapeMeta(readJson(side));
-  assert.deepEqual(issues,[],`${side} passes the sidecar schema`);
-  assert.equal(meta!.name,n,`${side} is the sidecar of ${n}`);
-  assert.ok(existsSync(brief),`${f} has its brief, ${brief} (the brief comes first)`);
-  assert.equal(meta!.object,briefSchema.parse(readJson(brief)).object,`${side}'s object is its brief's, word for word`);
+  const n=basename(f,'.json'),side=f.replace(/\.json$/,'.meta.json'),brief=join(BRIEFS_DIR,`${n}.json`),read=(x:string)=>existsSync(x)?readJson(x):undefined;
+  assert.deepEqual(draftProblems(n,{spec:readJson(f),meta:read(side),brief:read(brief)}),[],`${f}, its sidecar and its brief are well formed`);
  }
  for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,registered:true}),[],`${n} has a complete review record`);}
- console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief), ${P3_NAMES.length} P3 registry ids; the planted records failed as they should`);
+ console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief), ${P3_NAMES.length} P3 registry ids; the planted records and drafts failed as they should`);
  ok();
 }
 

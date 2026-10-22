@@ -7,7 +7,8 @@ import {similarity,type SidecarText} from './gates-raster.ts';
 import type {Raster} from './raster.ts';
 /** The motif check (docs/strategy/p3-explain-anything-plan.md, D6 and 3.11), over assets/shapes/motifs.json. A shape
  *  matches a motif by its structural detector, or by G8 similarity at or above the motif's threshold against one of
- *  its reference icons (64 px, light). The thresholds are the integrator's (thresholds.json), never the motif list's. A match is a flag unless the sidecar declares the motif and its object and
+ *  its reference icons (64 px, light). Each flag says which (`by`), because the two gate on their own (M and Mr in
+ *  gates-raster.ts). The thresholds are the integrator's (thresholds.json), never the motif list's. A match is a flag unless the sidecar declares the motif and its object and
  *  useWhen match the motif's `allowed`. A figure's sidecar declares `person` by its `person` field, and a figure
  *  holding a coin declares `coin` too. Build and test time only. */
 export type Motif={id:string;meaning:string;allowed:string;references:IconId[];detect:'figure'|'coin-stack'|'hex-prism'|'raster'};
@@ -53,7 +54,9 @@ export function declared(meta:Pick<SidecarText,'motif'|'person'>):Set<string>{
  if(meta.person){out.add('person');if(meta.person.prop==='coin')out.add('coin');}
  return out;
 }
-export type MotifFlag={motif:string;reason:string};
+export type MotifFlag={motif:string;reason:string;by:'structure'|'raster'};
+/** The gate a flag counts under: M for a structural detector, Mr for raster similarity alone. */
+export const motifGate=(f:Pick<MotifFlag,'by'>):'M'|'Mr'=>f.by==='raster'?'Mr':'M';
 /** The flags of one shape. `spec` is null for a drawing with no spec (a library icon in the calibration), which only
  *  the raster detection reads; `refs` holds the reference icons' rasters; a motif's threshold is `thresholds[id]`,
  *  else `T`, and raster detection is skipped when neither is known. */
@@ -61,16 +64,16 @@ export function motifFlags(spec:Pick<ShapeSpec,'parts'|'accents'>|null,meta:Side
  o:{motifs:Motif[];T:number|null;thresholds?:Record<string,number>;self?:string}):MotifFlag[]{
  const out:MotifFlag[]=[],mine=declared(meta),text=`${meta.object} ${meta.useWhen}`;
  for(const m of o.motifs){
-  let why=spec?detect(spec,m):null;
+  let why=spec?detect(spec,m):null,by:MotifFlag['by']='structure';
   const t=o.thresholds?.[m.id]??o.T;
   if(!why&&t!==null&&t!==undefined)for(const ref of m.references){
    if(ref===o.self)continue;
    const q=refs.get(ref);if(!q)throw new Error(`motifFlags: no raster for the reference icon ${ref}`);
-   const s=similarity(r,q).sim;if(s>=t){why=`sim ${s.toFixed(3)} to ${ref} (threshold ${t})`;break;}
+   const s=similarity(r,q).sim;if(s>=t){why=`sim ${s.toFixed(3)} to ${ref} (threshold ${t})`;by='raster';break;}
   }
   if(!why)continue;
-  if(!mine.has(m.id))out.push({motif:m.id,reason:`draws the ${m.id} motif (${why}), and the sidecar does not declare it`});
-  else if(!new RegExp(m.allowed,'i').test(text))out.push({motif:m.id,reason:`declares the ${m.id} motif (${why}), but its object and useWhen do not mean ${m.meaning}`});
+  if(!mine.has(m.id))out.push({motif:m.id,by,reason:`draws the ${m.id} motif (${why}), and the sidecar does not declare it`});
+  else if(!new RegExp(m.allowed,'i').test(text))out.push({motif:m.id,by,reason:`declares the ${m.id} motif (${why}), but its object and useWhen do not mean ${m.meaning}`});
  }
  return out;
 }

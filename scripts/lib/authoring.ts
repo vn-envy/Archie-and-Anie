@@ -3,7 +3,8 @@ import {join} from 'node:path';
 import {z} from 'zod';
 import {nodeSha256} from './shape-hash.ts';
 import {canonicalJson} from '../../lib/shapes/id.ts';
-import {MAX_PARTS,VERBS} from '../../lib/shapes/spec.ts';
+import {parseShapeMeta} from '../../lib/shapes/meta.ts';
+import {MAX_PARTS,VERBS,parseShapeSpec,type SpecPart} from '../../lib/shapes/spec.ts';
 import type {IconArt,ShapeSpec} from '../../lib/shapes/types.ts';
 /** The shape-authoring records (docs/strategy/p3-explain-anything-plan.md, D33 and 3.17), read by shape-draft and
  *  check-shapes. Build and test time only; none of it is hashed into a spec or reaches the shape index.
@@ -50,8 +51,36 @@ export const briefSchema=z.object({
 }).strict();
 export type ShapeBrief=z.infer<typeof briefSchema>;
 
+/** What is wrong with a draft and its two records (D33 step 1), [] when nothing is. A file that is not there is
+ *  `undefined`. The spec parses; the sidecar passes the sidecar schema (lib/shapes/meta.ts) and names the draft; the
+ *  brief is there first, passes its schema, names the draft and has the sidecar's object word for word; the
+ *  sidecar's `mark` names a part; and in a shape with a figure the mark is the figure, because G6 (d) then measures
+ *  the figure's prop (D6), where any larger part would pass in its place. shape-draft refuses a draft with a problem,
+ *  and check-shapes runs it over every draft on disk. */
+export function draftProblems(name:string,files:{spec?:unknown;meta?:unknown;brief?:unknown}):string[]{
+ const out:string[]=[];
+ let parts:SpecPart[]|undefined;
+ if(files.spec===undefined)out.push('no draft spec');
+ else try{parts=parseShapeSpec(files.spec).parts as SpecPart[];}catch(e){out.push(`the spec does not parse: ${(e as Error).message}`);}
+ const side=files.meta===undefined?undefined:parseShapeMeta(files.meta),meta=side?.meta;
+ if(!side)out.push('no sidecar');
+ else if(!meta)out.push(...side.issues.map(i=>`the sidecar fails its schema: ${i}`));
+ else if(meta.name!==name)out.push(`the sidecar is ${meta.name}'s, not ${name}'s`);
+ const parsed=files.brief===undefined?undefined:briefSchema.safeParse(files.brief),brief=parsed?.success?parsed.data:undefined;
+ if(!parsed)out.push('no brief (the brief comes first)');
+ else if(!parsed.success)out.push(...parsed.error.issues.map(i=>`the brief fails its schema: ${i.path.join('.')||'brief'}: ${i.message}`));
+ else if(parsed.data.name!==name)out.push(`the brief is ${parsed.data.name}'s, not ${name}'s`);
+ if(meta&&brief&&meta.object!==brief.object)out.push(`the sidecar's object (${JSON.stringify(meta.object)}) is not the brief's (${JSON.stringify(brief.object)})`);
+ if(parts&&meta?.mark!==undefined){
+  const at=parts.find(p=>p.id===meta.mark),figure=parts.find(p=>p.p==='figure');
+  if(!at)out.push(`the sidecar's mark ${JSON.stringify(meta.mark)} names no part`);
+  else if(figure&&at.p!=='figure')out.push(`the sidecar's mark ${JSON.stringify(meta.mark)} is not the figure (${figure.id??'unnamed'}): a figure's distinguishing part is its prop, which G6 (d) measures only when the mark names the figure`);
+ }
+ return out;
+}
+
 const round=z.object({cycle:z.number().int().min(1),n:z.number().int().min(1),at:day,specSha256:sha,artSha256:sha,
- gates:z.record(z.string().regex(/^(G\d{1,2}|M)$/),z.object({pass:z.boolean(),issues:count}).strict()),
+ gates:z.record(z.string().regex(/^(G\d{1,2}|Mr?)$/),z.object({pass:z.boolean(),issues:count}).strict()),
  sheet:text(200),crops:text(200),
  /** row: a "You see | Fix" row of AUTHORING.md, or `new` for a case the table does not hold yet */
  findings:z.array(z.object({row:z.string().regex(/^(C\d{2,}|new)$/),where:text(80),note:text(240)}).strict()),

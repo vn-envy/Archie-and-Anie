@@ -24,12 +24,16 @@ import {FRAME,lightness,mask,maskBox,morph,rasterArt,type Raster} from './raster
  *  T and any G6 rule that more than 10% of the library fails are calibrated (calibrate-raster-gates.ts). The integrator
  *  records what is adopted in RASTER_DIR/thresholds.json, each gate's status on its own (G6 also reports only for a
  *  batch whose engine mask run disagreed or did not happen); a gate reports only until that file says `gate` for it.
+ *  The motif check is two gates (integrator call 10 of 21 Oct: "the motif check gates on the structural detectors
+ *  first"): M, a flag found by a structural detector (a figure, a coin stack, a hex prism), and Mr, a flag found only
+ *  by raster similarity to a motif's reference icons. Mr may gate only once M does, and reports when the file leaves it
+ *  out.
  *  Every raster is the 122-unit layout frame (FRAME) at px, as 3.11 has it; the product draws the 130-unit viewBox, so
  *  G6's 32 px is about 34 px of the product's 32 px icon, and the engine mask step must use the same frame. */
 
 /** What G6, G8 and the motif check report; the same shape as ShapeIssue, whose gate union names them once WS-Ba's
  *  types are merged. */
-export type RasterIssue={gate:'G6'|'G8'|'M';state?:ArtState;part?:string;message:string};
+export type RasterIssue={gate:'G6'|'G8'|'M'|'Mr';state?:ArtState;part?:string;message:string};
 /** The sidecar text the raster gates and the motif check read (lib/shapes/meta.ts's ShapeMeta has these fields). */
 export type SidecarText={object:string;useWhen:string;distinguish:string;mark?:string;motif?:string;person?:{prop?:string}};
 /** The house backgrounds (shape-sheet.ts's light and ink-on-light pages). */
@@ -43,20 +47,24 @@ export type G6Rules={components:number;coverage:[number,number];levels:number;ma
 export const G6_RULES:G6Rules={components:1,coverage:[0.15,0.55],levels:3,mark:12};
 export const COMPONENT=0.01,LEVEL_SHARE=0.03,DUPLICATE=0.1;
 export const RASTER_DIR='docs/evaluations/raster-gates-2026-11';
-export const RASTER_GATES=['G6','G8','M'] as const;
+export const RASTER_GATES=['G6','G8','M','Mr'] as const;
 export type RasterGate=(typeof RASTER_GATES)[number];
 type Batch=number|'R';
 /** status: each gate's own; g6ReportOnly: the batches whose engine mask run disagreed or did not happen (D6). */
 export type Thresholds={status:Record<RasterGate,'report'|'gate'>;g6ReportOnly:Batch[];g6:G6Rules;T:number|null;motifs:Record<string,number>;source:string};
 const unit=z.number().min(0).max(1),mode=z.enum(['report','gate']);
-const adoptedSchema=z.object({status:z.object({G6:mode,G8:mode,M:mode}).strict(),g6ReportOnly:z.array(z.union([z.number().int().min(1),z.literal('R')])),
+const adoptedSchema=z.object({status:z.object({G6:mode,G8:mode,M:mode,Mr:mode.default('report')}).strict()
+  .refine(s=>s.Mr!=='gate'||s.M==='gate','Mr (the raster motif detection) gates only once M (the structural detectors) does: integrator call 10'),
+ g6ReportOnly:z.array(z.union([z.number().int().min(1),z.literal('R')])),
  g6:z.object({components:z.number().int().min(1),coverage:z.tuple([unit,unit]),levels:z.number().int().min(1).max(9),mark:z.number().positive()}).strict(),
  T:unit,motifs:z.record(unit)}).strict();
-export const REPORT_ONLY={G6:'report',G8:'report',M:'report'} as const;
+/** thresholds.json's content, checked; Mr reports when the file leaves it out. */
+export const parseThresholds=(v:unknown):Omit<Thresholds,'source'>=>adoptedSchema.parse(v) as Omit<Thresholds,'source'>;
+export const REPORT_ONLY={G6:'report',G8:'report',M:'report',Mr:'report'} as const;
 /** The adopted thresholds, or until the integrator records them the plan's G6 rules, the calibrated T, report only. */
 export function thresholds(root='.'):Thresholds{
  const adopted=join(root,RASTER_DIR,'thresholds.json'),cal=join(root,RASTER_DIR,'calibration.json');
- if(existsSync(adopted))return {...adoptedSchema.parse(JSON.parse(readFileSync(adopted,'utf8'))) as Omit<Thresholds,'source'>,source:adopted};
+ if(existsSync(adopted))return {...parseThresholds(JSON.parse(readFileSync(adopted,'utf8'))),source:adopted};
  const T=existsSync(cal)?(JSON.parse(readFileSync(cal,'utf8')) as {g8:{T:number}}).g8.T:null;
  return {status:{...REPORT_ONLY},g6ReportOnly:[],g6:G6_RULES,T,motifs:{},source:T===null?'the plan (no calibration yet)':`${cal} (proposed T; not adopted)`};
 }
