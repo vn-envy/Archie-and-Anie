@@ -33,6 +33,11 @@ const ALIASES2:readonly Alias[]=[
  {names:'(recommendation|recommender|ranking|personali[sz]ation) (models?|engines?)',icons:['model'],domains:['software','ai']},
  // Venture capital is an investment: f49 Venture capital firm (an organisation, so no person, D5).
  {names:'(vcs?|venture capital(ists?)?)( (firms?|funds?|investors?))?',icons:['investment'],domains:['finance','business']},
+ // The icon-variety design's per-concept fixes (docs/strategy/p3-icon-variety.md V5): a named bird is a bird (Herons,
+ // drawn as fish from "hunt fish"), and the sea or the ocean is drawn as tide and shore (Sea, drawn as a river or the
+ // sun from its description).
+ {names:'(\\w+ )?(herons?|egrets?|storks?|wading birds?|seabirds?|gulls?|seagulls?|eagles?|owls?|sparrows?|pigeons?|penguins?|parrots?|pelicans?|flamingos?|finch(es)?|falcons?|vultures?|swans?|geese|woodpeckers?|hummingbirds?)',icons:['bird'],domains:['science','earth','education']},
+ {names:'(open )?(seas?|oceans?)',icons:['tide'],domains:['science','earth','education']},
 ];
 const COMPILED=ALIASES2.map(a=>({...a,re:new RegExp(`^((the|a|an) )?${a.names}$`)}));
 /** The icons the label names through an alias, in the concept's domain (none without a domain). */

@@ -267,6 +267,9 @@ const REQUIRES2:Partial<Record<IconId,RegExp>>={
  landfill:/^(?![\s\S]*\bcompost)[\s\S]*\b(landfill\w*|dump(s|ed|ing)?|dispos\w*|garbage|trash|rubbish|throw\w* away)\b/,
  quench:/\b(metal\w*|steel|iron|alloys?|forg(e|ed|es|ing)|harden\w*|temper(ed|ing)?|heat.?treat\w*|furnace\w*|industr\w*|factor(y|ies)|foundr\w*|plating|electroplat\w*|smelt\w*|weld\w*|molten|castings?)\b/,
  library:/\b(sdks?|software|packages?|modules?|code|crates?|dependenc\w*|frameworks?|npm|apis?|runtimes?|plugins?|webviews?|binar(y|ies)|apps?|builds?|compil\w*|programm\w*|developers?|functions?|(dynamic|shared|client|utility) librar(y|ies))\b/,
+ // The icon-variety design's per-concept fix (WS-A 4.11, docs/strategy/p3-icon-variety.md V5): the moon needs a word of
+ // the moon, so the phase of a trial, of matter or of a project is no moon phase ("Phase 1 trial" was drawn as the moon).
+ moon:/\b(moons?|lunar|crescent|gibbous|wax(es|ing)|wan(es|ing)|nights?)\b/,
  // The water rule (P3 plan WS-A 4.1, the founder's decision (A) of 19 Oct 2026): a bare "water" never picks a water
  // feature. Each needs a word of its own catalogue sense besides "water" (its catalogue name and use words).
  well:/\b((?<!as )wells?|boreholes?|pump\w*|shafts?|water suppl(y|ies))\b/,
