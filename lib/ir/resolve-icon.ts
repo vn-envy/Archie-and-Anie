@@ -70,6 +70,8 @@ const DOMAIN_CUES:[Domain,RegExp][]=[
  ['health',/\b(sleep|exercise|diet|nutrition|heart rate|patient|body|physical health)\b/],
  ['earth',/\b(river|forest|soil|climate|rain\w*|ocean|reservoir|wetland|species|habitat)\b/],
 ];
+/** Catalogue order, profile 2's last tie-break (WS-A 4.7). */
+const CATALOGUE_ORDER=new Map<IconId,number>(iconIds.map((id,i)=>[id,i]));
 /** Icons with no catalogue group are none; this is a safety net for future additions. */
 const groupsOf=new Map<IconId,Group[]>();
 for(const [g,ids] of Object.entries(iconGroups) as [Group,readonly IconId[]][])for(const id of ids)groupsOf.set(id,[...(groupsOf.get(id)??[]),g]);
@@ -354,7 +356,10 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   if(preferred&&(groupsOf.get(e.id)??[]).some(g=>preferred.has(g)))s*=1.15;
   if(s>0)scored.push({icon:e.id,score:+s.toFixed(3)});
  }
- scored.sort((a,b)=>b.score-a.score||a.icon.localeCompare(b.icon));
+ // Ties: profile 1 by id, as always; profile 2 (WS-A 4.7) by the rank of the icon's best group in its domain's list
+ // (none ranks last), then catalogue order, so a tie goes to the domain's own kind of picture and never to the alphabet.
+ const ranked=domain?t.allowed[domain]:null,rank=(id:IconId)=>ranked?Math.min(ranked.length,...(groupsOf.get(id)??[]).map(g=>ranked.indexOf(g)).filter(i=>i>=0)):0;
+ scored.sort(t.explain?(a,b)=>b.score-a.score||rank(a.icon)-rank(b.icon)||CATALOGUE_ORDER.get(a.icon)!-CATALOGUE_ORDER.get(b.icon)!:(a,b)=>b.score-a.score||a.icon.localeCompare(b.icon));
  const top=scored[0],second=scored[1],margin=top?(top.score-(second?.score??0))/top.score:0;
  const abstract=domain!==null&&!['software','ai'].includes(domain);
  const generic=(why:string):IconResolution=>{
