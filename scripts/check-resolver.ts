@@ -303,7 +303,7 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
 // frozen by the snapshot (D2), so it can never leave these picks: they are pinned as they are, and a change either way
 // fails.
 /** The traps-p3 cases still prohibited under profile 2, with the WS-A step 4 item that closes each. */
-const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp14:'4.5 ALLOWED.science'};
+const TRAPS_P3_OPEN:Readonly<Record<string,string>>={};
 /** The traps-p3 cases profile 1 draws prohibited: all 15, as at a3cff9d. */
 const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','tp07','tp08','tp09','tp10','tp11','tp12','tp13','tp14','tp15'];
 {
@@ -347,6 +347,10 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  assert(has(p1(fresh),'well')&&has(p1(fresh),'water_cycle'),'profile 1 draws a bare water word as a water feature');
  assert(!WATER.some(x=>has(p2(fresh),x)),`the water rule: a bare water word picks and lists no water feature (got ${p2(fresh).icon})`);
  is(p2({label:'Village well',description:'a bucket draws water up the shaft',domain:'earth',role:'resource'}),'well','exact','the water rule: a feature\'s own word still picks it');
+ // ALLOWED2 (WS-A 4.5): a science concept draws no manufacturing icon ("in-plant transport" made a plant a forklift).
+ const roots={label:'Plant roots',description:'take up nutrients from the soil',domain:'science',role:'actor'} as const,factory=new Set<string>(iconGroups.manufacturing);
+ assert(has(p1(roots),'forklift'),'profile 1 lets a science concept draw a factory icon');
+ assert.deepEqual([p2(roots).icon,...p2(roots).candidates.map(x=>x.icon)].filter(x=>factory.has(x)),[],`ALLOWED2: a science concept picks and lists no manufacturing icon (got ${p2(roots).icon})`);
  // A cycle in chemistry or biology (WS-A 4.2) is no feedback or practice loop and not the lunar cycle; a review cycle is.
  const krebs={label:'Krebs cycle',description:'enzymes break glucose down and release carbon dioxide',domain:'science',role:'action'} as const;
  assert(has(p1(krebs),'feedback_loop')&&has(p1(krebs),'moon'),'profile 1 lists the loop and the moon for a chemistry cycle');
@@ -419,7 +423,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------

@@ -176,6 +176,9 @@ const GROUP2=/\b(class|team|staff|group|department|crew|students|people|users|cu
 const PEOPLE_ICONS=new Set<IconId>(['customer','team','mentor']);
 /** A non-person actor in a non-software domain (a cell, a firm, a machine) is a concept, never an external system. */
 const GENERIC_ABSTRACT2:Record<Role,IconId>={...GENERIC_ABSTRACT,actor:'concept_card'};
+/** The groups each domain may draw from under profile 2: profile 1's, except that science loses manufacturing (WS-A
+ *  4.5): a plant in a compost heap is no forklift's load, and bacteria are no hopper. */
+const ALLOWED2:Record<Domain,Group[]>={...ALLOWED,science:ALLOWED.science.filter(g=>g!=='manufacturing')};
 /** Domain aliases: profile 1's, plus civics, food service and media folded onto the fixed set (D2: DOMAINS gains no
  *  value, so the compact prompt is unchanged). */
 const DOMAIN_ALIASES2:[RegExp,Domain][]=[
@@ -280,10 +283,10 @@ const plain=(s:string)=>` ${s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]
  *  does not count: DOMAIN_CUES2's media cues read domain-less software text as business ("Upload handler", "Video
  *  player"; plan section 12), and an IR imported without domains keeps its software icons. A lesson's concept that
  *  states no domain takes the lesson's main domain instead (generate-compact.ts lessonSubject). */
-type Tables={person:RegExp;group:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>;aliases:[RegExp,Domain][];cues:[Domain,RegExp][];explain:boolean;softwareFree:boolean};
+type Tables={allowed:Record<Domain,Group[]>;person:RegExp;group:RegExp;genericAbstract:Record<Role,IconId>;requires:Partial<Record<IconId,RegExp>>;aliases:[RegExp,Domain][];cues:[Domain,RegExp][];explain:boolean;softwareFree:boolean};
 const TABLES:Record<ResolverProfile,Tables>={
- 1:{person:PERSON,group:GROUP1,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES,aliases:DOMAIN_ALIASES,cues:DOMAIN_CUES,explain:false,softwareFree:false},
- 2:{person:PERSON2,group:GROUP2,genericAbstract:GENERIC_ABSTRACT2,requires:REQUIRES2,aliases:DOMAIN_ALIASES2,cues:DOMAIN_CUES2,explain:true,softwareFree:true},
+ 1:{allowed:ALLOWED,person:PERSON,group:GROUP1,genericAbstract:GENERIC_ABSTRACT,requires:REQUIRES,aliases:DOMAIN_ALIASES,cues:DOMAIN_CUES,explain:false,softwareFree:false},
+ 2:{allowed:ALLOWED2,person:PERSON2,group:GROUP2,genericAbstract:GENERIC_ABSTRACT2,requires:REQUIRES2,aliases:DOMAIN_ALIASES2,cues:DOMAIN_CUES2,explain:true,softwareFree:true},
 };
 
 export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):IconResolution{
@@ -293,7 +296,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  const stated=normaliseDomain(c.domain,profile),domain=stated??inferDomain(text,profile);
  // Document context is only a prior: mixed documents (a water study that calls an API) must not
  // lose their subject's components because one line sounds like software.
- const prior=domain?null:inferDomain(c.context??'',profile),preferred=prior?new Set(ALLOWED[prior]):null;
+ const prior=domain?null:inferDomain(c.context??'',profile),preferred=prior?new Set(t.allowed[prior]):null;
  const role:Role=c.role??(c.kind==='client'||c.kind==='external'?'actor':c.kind==='database'||c.kind==='storage'||c.kind==='queue'?'resource':'action');
  const missing=negated(text);
  const q=new Map<string,number>();
@@ -323,7 +326,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  }
  const rule=classifyIcon({id:'x',label,kind:c.kind??'service',description,evidence:''});
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
- const allowedGroups=domain?new Set(ALLOWED[domain]):null,softwareFree=t.softwareFree&&stated!==null&&stated!=='software'&&stated!=='ai';
+ const allowedGroups=domain?new Set(t.allowed[domain]):null,softwareFree=t.softwareFree&&stated!==null&&stated!=='software'&&stated!=='ai';
  const persist=PERSIST.test(low),chemCycle=t.explain&&/\bcycles?\b/.test(labelLow)&&CHEM_BIO.test(low);
  const scored:IconCandidate[]=[];
  /** Profile 2: the icons the label itself supports (a label word, a catalogue name in the label, or a name or person
