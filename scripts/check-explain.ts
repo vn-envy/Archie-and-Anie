@@ -193,7 +193,7 @@ const sampleId=csIdOf(canonicalJson(sample),sha);
 assert.match(sampleId,CS_ID);assert.equal(sampleId,csIdOf(canonicalJson(JSON.parse(JSON.stringify(sample))),sha),'the id is the content: a copy has the same id');
 assert.notEqual(sampleId,csIdOf(canonicalJson({...sample,kit:2}),sha),'the spec\'s own kit major is hashed with the rest');
 assert.throws(()=>csIdOf('{}',s=>sha(s).toUpperCase()),ShapeError);assert.throws(()=>csIdOf('{}',()=>'abc'),ShapeError);
-assert(KIT_MAJORS.includes(KIT_MAJOR)&&KIT_MAJOR===1);
+assert(KIT_MAJORS.includes(KIT_MAJOR)&&KIT_MAJOR===2);
 assert(new ShapeError('x').issues.length===0&&new ShapeError('x') instanceof Error&&new ShapeError('x').name==='ShapeError');
 ok();
 

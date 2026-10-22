@@ -5,9 +5,12 @@ import {join} from 'node:path';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/shapes/compile.ts';
+import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
+import {onFace} from '../lib/shapes/face.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
+import {parseShapeMeta} from '../lib/shapes/meta.ts';
 import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
-import {polyP,primitives,tone,type V2} from '../lib/shapes/kit/primitives.ts';
+import {POSES_P10,TORSO_P10,pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
 import {parseShapeSpec} from '../lib/shapes/spec.ts';
@@ -47,7 +50,16 @@ import type {IconId} from '../lib/architecture/icon-catalog.ts';
  *    compiler's own first run included, and the whole registry), against the ceilings COLD_FIRST_MS and
  *    COLD_REGISTRY_MS; and uncached once the compiler has run in the process, against 5 ms per spec and 30 ms for the
  *    registry.
- *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates or the hash.
+ *  - G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31): its planted controls fail or pass as they should,
+ *    in this run; the six P2 shapes are reported, not gated; its time is measured and reported against D31's outer
+ *    bounds until the integrator sets the caps (day 8).
+ *  - Kit 2 (D5, D32): its grammar reads kit 1's parts exactly, its own fields have planted G0 cases, a kit-1 spec
+ *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it. P11's lathe: PCHIP runs that
+ *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
+ *    are reported. P10's figure: both pose tables pass G9 facing either way, a piece out of order fails, three
+ *    figures fail G1, and a prop not drawn yet is refused.
+ *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates, the geometry gates,
+ *    anything under scripts/ or the hash.
  *  Run: node --import tsx scripts/check-shapes.ts */
 let checks=0;const ok=()=>checks++;
 const t0=performance.now();
@@ -118,7 +130,7 @@ ok();
  assert.ok(Object.isFrozen(first)&&Object.isFrozen(first.light));
  for(const bad of ['cs_000000000000','__proto__','toString','','gavel','CS_'+id.slice(3)])
   assert.throws(()=>shapeArt(bad as CsId),ShapeError,`shapeArt(${JSON.stringify(bad)}) is refused`);
- assert.throws(()=>compileShape({...KIT_SHAPES[id],kit:2} as unknown as ShapeSpec),ShapeError,'a kit major with no compiler is refused');
+ assert.throws(()=>compileShape({...KIT_SHAPES[id],kit:3} as unknown as ShapeSpec),ShapeError,'a kit major with no compiler is refused');
  ok();
 }
 
@@ -216,7 +228,7 @@ ok();
   ['gold for anything but money',edit(ballot,s=>{s.accents={gold:'pass'};})],
   ['a glyph outside the closed set',edit(ballot,s=>{s.parts[2].glyph='star';})],
   ['a riding part that does not follow its motion part',edit(gavel,s=>{s.parts.splice(4,0,{p:'box',at:[-20,-3,-14],size:[6,6,6]});})],
-  ['another kit major',edit(gavel,s=>{s.kit=2;})],
+  ['another kit major',edit(gavel,s=>{s.kit=3;})],
  ] as const)only(validateShape(bad),'G0',what);
  /* G1: over budget (6 solids) */
  only(validateShape(edit(gavel,s=>{s.parts.push({p:'box',at:[-20,8,-14],size:[6,6,6]},{p:'box',at:[-26,0,-14],size:[6,6,6]},{p:'box',at:[-20,-8,-14],size:[6,6,6]});})),'G1','six solids');
@@ -320,24 +332,242 @@ ok();
  ok();
 }
 
+// ---- G9, depth order (WS-Ba; D31, 3.16). Gated on every P3 id (validateShape, kit 2); the six P2 shapes are reported.
+const geometryMs:{name:string;first:number;warm:number}[]=[];
+{
+ const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
+ /* the ray-solid distances against their closed forms: a ray down the view axis through the centre of each solid */
+ const o:[number,number,number]=[30,30,30],R3=Math.sqrt(3),near=(solid:Parameters<typeof nearestHit>[0]['solid'])=>nearestHit({solid} as Parameters<typeof nearestHit>[0],o);
+ assert.ok(Math.abs(near({k:'box',lo:[-5,-5,-5],hi:[5,5,5]})!-25*R3)<1e-9,'G9: a cube is met at its near corner');
+ assert.ok(Math.abs(near({k:'ell',at:[0,0,0],radii:[6,6,6]})!-(30*R3-6))<1e-9,'G9: a sphere is met r before its centre');
+ assert.ok(Math.abs(near({k:'caps',caps:[{a:[0,0,-20],b:[0,0,20],r:4}]})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a capsule is met on its side');
+ assert.ok(Math.abs(near({k:'cyl',from:[0,0,-20],to:[0,0,20],r:4})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a cylinder is met on its side');
+ assert.ok(Math.abs(near({k:'lathe',at:[0,0,-20],rings:[[4,0],[4,40]]})!-(30*R3-4*Math.sqrt(1.5)))<1e-9,'G9: a lathe is met as its cylinder is');
+ assert.equal(near({k:'box',lo:[40,40,-5],hi:[50,50,5]}),null,'G9: a ray that passes a block misses it');
+ const spec=(parts:object[])=>({kit:1,label:'G9 control',family:'blue',parts}) as unknown as ShapeSpec,g9=(s:ShapeSpec,shortcut=true)=>depthOrder(s,compileReport(s),shortcut);
+ /* a prism is met as its block is: a rect extrude on each plane and the same slab written as a box, over a ray grid
+    (every wall, the profile's far edge among them; the two offsets keep every ray off the edges, where a grazing ray
+    is a tie); planted: the box moved 1 along the normal disagrees */
+ {
+  const plan=(p:object)=>compileReport(spec([p])).plans[0],same=(a:number|null,b:number|null)=>a===null?b===null:b!==null&&Math.abs(a-b)<1e-6;
+  for(const [plane,[a,b,c]] of [['uv',[0,1,2]],['uw',[0,2,1]],['vw',[1,2,0]]] as const){
+   const at=[3,-2,-5],w=18,h=12,depth=8,lo=[...at],size=[0,0,0];lo[a]-=w/2;lo[b]-=h/2;size[a]=w;size[b]=h;size[c]=depth;
+   const prism=plan({p:'extrude',at,plane,profile:{shape:'rect',w,h},depth}),box=plan({p:'box',at:lo,size}),moved=plan({p:'box',at:lo.map((x,i)=>i===c?x+1:x),size});
+   let met=0,off=0,shifted=0;
+   for(let x=-29.87;x<30;x+=0.5)for(let y=-29.61;y<30;y+=0.5){
+    const q:[number,number,number]=[100+x,100+y,100-x-y],tb=nearestHit(box,q);
+    if(tb!==null)met++;if(!same(nearestHit(prism,q),tb))off++;if(!same(nearestHit(moved,q),tb))shifted++;
+   }
+   assert.ok(met>0&&off===0,`G9: a rect extrude on ${plane} is met as its box is (${off} of ${met} rays differ)`);
+   assert.ok(shifted>0,`G9 planted: a box moved off the extrude on ${plane} is not met as it is`);
+  }
+  /* the pair that passed while a prism dropped its far wall: a block, then a slab in front of it in places and behind
+     it in others; it fails as the same slab written as a box does */
+  const blk={p:'box',id:'blk',at:[7,-2,-13],size:[6,8,7]},slab=g9(spec([blk,{p:'extrude',id:'slab',at:[5,-5,-8],plane:'uv',profile:{shape:'rect',w:18,h:19},depth:8}]));
+  assert.ok(slab.issues.length>0&&slab.issues.every(i=>i.gate==='G9'),`G9 planted: a block and a rect extrude that interlock fail (${JSON.stringify(slab.issues)})`);
+  assert.deepEqual(slab.issues,g9(spec([blk,{p:'box',id:'slab',at:[-4,-14.5,-8],size:[18,19,8]}])).issues,'G9: the extrude fails as the same slab written as a box does');
+ }
+ /* planted: the same two stacked blocks, written in order and swapped; side by side; and two bars that cross */
+ const lower={p:'box',id:'lower',at:[-15,-15,-14],size:[30,30,12]},upper={p:'box',id:'upper',at:[-8,-8,-2],size:[16,16,12]};
+ const flush=spec([lower,upper]),flushAll=g9(flush,false);
+ assert.deepEqual(g9(flush).issues,[],'G9 planted: a flush box-on-box contact passes');
+ assert.deepEqual(flushAll.issues,[],'G9 planted: a flush box-on-box contact passes with every pair sampled');
+ assert.ok(flushAll.samples>0&&flushAll.pairs===1,'G9: the flush contact was sampled');
+ const swapped=g9(spec([upper,lower]));
+ assert.ok(swapped.issues.length===1&&swapped.issues[0].gate==='G9'&&swapped.issues[0].part==='upper'&&/painted before/.test(swapped.issues[0].message),`G9 planted: two parts swapped fail (${JSON.stringify(swapped.issues)})`);
+ assert.deepEqual(swapped.wanted,['lower','upper'],'G9 prints the order the geometry asks for');
+ assert.deepEqual(g9(spec([{p:'box',id:'a',at:[-20,-10,-10],size:[20,20,20]},{p:'box',id:'b',at:[0,-10,-10],size:[20,20,20]}]),false).issues,[],'G9 planted: blocks face to face pass');
+ const cross=g9(spec([{p:'box',id:'a',at:[-20,-4,-4],size:[40,8,8]},{p:'box',id:'b',at:[-4,-20,-4],size:[8,40,8]}]));
+ assert.ok(cross.issues.length===1&&/interlock/.test(cross.issues[0].message)&&JSON.stringify(cross.cycles)==='[["a","b"]]',`G9 planted: two bars that cross are a cycle (${JSON.stringify(cross)})`);
+ /* planted: three bars on u, v and w, each in front of the next at one corner, are a cycle with no pair in front both
+    ways, so the pair that fails is not said to interlock */
+ const wheel=g9(spec([{p:'box',id:'u',at:[-14,10,10],size:[28,4,4]},{p:'box',id:'v',at:[-6,-6,18],size:[4,28,4]},{p:'box',id:'w',at:[2,2,2],size:[4,4,28]}]));
+ assert.ok(wheel.issues.length===1&&wheel.issues[0].part==='u'&&/in front of w .*on a cycle through v/.test(wheel.issues[0].message)&&JSON.stringify(wheel.cycles)==='[["u","v","w"]]',`G9 planted: three bars in a pinwheel are one cycle (${JSON.stringify(wheel)})`);
+ /* checkOrder over raw solids: a ball in front of a block passes; written the other way round it fails */
+ const ball={name:'ball',solid:{k:'ell' as const,at:[18,18,0] as [number,number,number],radii:[6,6,6] as [number,number,number]}},block={name:'block',solid:{k:'box' as const,lo:[-10,-10,-10] as [number,number,number],hi:[10,10,10] as [number,number,number]}};
+ assert.deepEqual(checkOrder([block,ball],2,{shortcut:false}).issues,[],'G9: a ball in front of a block, drawn after it, passes');
+ assert.equal(checkOrder([ball,block],2).issues.length,1,'G9 planted: the ball drawn first fails');
+ /* the six P2 shapes, reported; the shortcut never changes a verdict */
+ const rows:string[]=[];
+ for(const id of ids){
+  const s=KIT_SHAPES[id],r=compileReport(s),t0=performance.now(),d=depthOrder(s,r),first=performance.now()-t0;
+  const warm=med([0,1,2].map(()=>{const a=performance.now();depthOrder(s,r);return performance.now()-a;}));
+  const all=depthOrder(s,r,false);
+  assert.deepEqual(all.issues,d.issues,`${nameOf(id)}: G9 gives the same verdict with every pair sampled`);
+  assert.ok(all.pairs>0&&all.samples>0,`${nameOf(id)}: G9 sampled its pairs (${all.pairs} pairs, ${all.samples} rays)`);
+  geometryMs.push({name:nameOf(id),first,warm});
+  rows.push(`  G9 ${nameOf(id).padEnd(13)} ${d.issues.length?d.issues.map(i=>i.message).join('; '):'passes'}${d.cycles.length?` (cycles ${d.cycles.map(c=>c.join('+')).join(', ')})`:''}; wanted ${d.wanted.join(' > ')}; ${d.pairs} pairs, ${d.samples} rays (${all.samples} with every pair sampled); ${first.toFixed(2)} ms first, ${warm.toFixed(2)} ms warm`);
+ }
+ console.log(`  G9 (reported for the P2 shapes; raster ${G9.cell}, refined ${G9.fine}, core ${G9.core} unit², level within ${G9.depth} along the ray):\n${rows.join('\n')}`);
+ ok();
+}
+
+// ---- Kit 2 (WS-Ba; D5, D32): the grammar, G1, and G9 gated.
+{
+ const only=(issues:ShapeIssue[],gate:ShapeIssue['gate'],what:string)=>{
+  assert.ok(issues.length>0,`${what}: refused`);
+  assert.deepEqual([...new Set(issues.map(i=>i.gate))],[gate],`${what}: refused by ${gate} alone, not ${issues.map(i=>`${i.gate} ${i.message}`).join('; ')}`);
+ };
+ const k2=(parts:object[],extra:object={})=>({kit:2,label:'Kit 2 control',family:'violet',parts,...extra}) as unknown as ShapeSpec;
+ const base={p:'box',id:'base',at:[-20,-20,-14],size:[40,40,10]};
+ /* a P2 spec written as kit 2 parses to itself and, with no kind whose kit-2 drawer differs, draws the same bytes */
+ for(const id of ids){
+  const s={...structuredClone(KIT_SHAPES[id]),kit:2} as ShapeSpec;
+  assert.deepStrictEqual(parseShapeSpec(s),s,`${nameOf(id)} as kit 2 parses to itself`);
+  if(!s.parts.some(p=>p.p==='lathe'))assert.deepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 draws kit 1's bytes`);
+ }
+ for(const [what,bad] of [
+  ['kit-2 lathe corners in a kit-1 spec',{kit:1,label:'X',family:'blue',parts:[{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[3,12]],corners:[1]}]}],
+  ['a figure in a kit-1 spec',{kit:1,label:'X',family:'violet',parts:[{p:'figure',pose:'stand'}]}],
+  ['lathe corners at an end of the profile',k2([{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[3,12]],corners:[2]}])],
+  ['lathe corners out of order',k2([{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[5,9],[3,12]],corners:[2,1]}])],
+  ['a band off a cylinder',k2([base,{p:'ring',on:'base',at:[0,0,-4],axis:'w',r:8,band:'flush'}])],
+  ['a collar\'s width on a flush band',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'flush',w:2}])],
+  ['a tube behind a later part',k2([{p:'tube',path:[[0,0,0],[0,0,10]],gauge:4,behind:'base'},base])],
+  ['a recess (reserved for P14)',k2([base,{p:'recess',on:'base',face:'top',shape:'rect',at:[0,0],size:[10,10],depth:2}])],
+  ['a prop outside the twelve',k2([{p:'figure',pose:'stand',prop:'stethoscope'}])],
+  ['a figure with a tone',k2([{p:'figure',pose:'sit',tone:'mark'}])],
+  ['a pose outside stand and sit',k2([{p:'figure',pose:'kneel'}])],
+ ] as const)only(validateShape(bad as unknown as ShapeSpec),'G0',what);
+ /* G1: up to 4 solids may be details, each at most a fifth of the span (40 here); a fifth detail, or one too big, fails */
+ const bit=(k:number,size=[4,4,4])=>({p:'box',role:'detail',at:[-18+8*k,-2,-4],size});
+ assert.deepEqual(validateShape(k2([base,bit(0),bit(1),bit(2),bit(3)])),[],'kit 2: four small details pass');
+ only(validateShape(k2([base,bit(0),bit(1),bit(2),bit(3),bit(4)])),'G1','planted: a fifth detail');
+ only(validateShape(k2([base,bit(0,[8.5,4,4])])),'G1','planted: a detail larger than a fifth of the span');
+ only(validateShape({...structuredClone(KIT_SHAPES[KIT_SHAPE_NAMES.gavel]),parts:[...KIT_SHAPES[KIT_SHAPE_NAMES.gavel].parts.map(p=>p.p==='cyl'&&p.id==='block'?{...p,role:'detail'}:p)]} as ShapeSpec),'G1','kit 1 keeps its rule: a cylinder is not a detail');
+ /* G9 is gated on kit 2 */
+ const lower={p:'box',id:'lower',at:[-15,-15,-14],size:[30,30,12]},upper={p:'box',id:'upper',at:[-8,-8,-2],size:[16,16,12]};
+ assert.deepEqual(validateShape(k2([lower,upper])),[],'kit 2: stacked blocks pass G9');
+ only(validateShape(k2([upper,lower])),'G9','planted: kit 2 gates G9 (two parts swapped)');
+ /* P11: PCHIP keeps each interval within its points (a Catmull-Rom curve overshoots this step), one band per run */
+ for(const run of pchipRuns([[2,0],[2,1],[8,2],[8,10]],[]))assert.ok(run.samples.every(([r])=>r>=2-1e-9&&r<=8+1e-9),'P11: PCHIP never overshoots its points');
+ assert.equal(primitives(createKit()).latheProfile([[2,0],[2,1],[8,2],[8,10]]).some(([r])=>r>8+1e-6),true,'(kit 1\'s Catmull-Rom does overshoot there)');
+ const bottle=k2([{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]);
+ const flask=k2([{p:'lathe',id:'flask',at:[0,0,-20],profile:[[0,0],[12,4],[14,12],[6,24],[4,30],[4,36]]}]);
+ for(const [what,spec,bands] of [['a bottle with three knots',bottle,4],['a smooth flask',flask,1]] as const){
+  assert.deepEqual(validateShape(spec),[],`P11: ${what} passes G0-G13`);
+  const r=compileReport(spec),fits=r.fitted.filter(f=>r.plans[f.part].kind==='lathe');
+  assert.equal(fits.length,bands,`P11: ${what} is ${bands} band(s)`);
+  /* each band's outline within CURVE_TOL of its dense outline after layout, both ways (Béziers at 32 points) */
+  const pts=(segs:PathSeg[])=>{const out:Pt[]=[];let cur:Pt=[0,0];for(const g of segs){if(g[0]==='M'||g[0]==='L'){cur=g[1];out.push(cur);}else if(g[0]==='C'){const p0=cur;for(let i=1;i<=32;i++){const t=i/32,m=1-t;out.push([0,1].map(d=>m*m*m*p0[d]+3*m*m*t*g[1][d]+3*m*t*t*g[2][d]+t*t*t*g[3][d]) as Pt);}cur=g[3];}}return out;};
+  const gap=(a:Pt[],b:Pt[])=>Math.max(...a.map(p=>Math.min(...b.slice(1).map((q,i)=>{const o=b[i],dx=q[0]-o[0],dy=q[1]-o[1],L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p[0]-o[0])*dx+(p[1]-o[1])*dy)/L)):0;return Math.hypot(p[0]-o[0]-dx*t,p[1]-o[1]-dy*t);}))));
+  for(const f of fits){const d=pts(f.path),dense=[...f.dense,f.dense[0]];assert.ok(Math.max(gap(f.dense,d),gap(d,dense))*r.scale<=CURVE_TOL,`P11: ${what}: a band's outline is within ${CURVE_TOL} of its dense outline`);}
+ }
+ /* G13: a run whose radius turns more than once fails; a corner at the turn splits it and passes */
+ const lurch=[[3,0],[6,4],[3,8],[6,12],[3,16]];
+ only(validateShape(k2([{p:'lathe',id:'vase',at:[0,0,-8],profile:lurch}])),'G13','planted: a hand-typed profile that lurches');
+ assert.deepEqual(validateShape(k2([{p:'lathe',id:'vase',at:[0,0,-8],profile:lurch,corners:[2]}])),[],'G13: a corner at the turn passes');
+ const kit1=ids.filter(id=>KIT_SHAPES[id].parts.some(p=>p.p==='lathe')).map(id=>`${nameOf(id)} ${KIT_SHAPES[id].parts.filter(p=>p.p==='lathe').map(p=>slopeTurns(primitives(createKit()).latheProfile(p.profile as [number,number][]))).join(', ')}`);
+ assert.ok(kit1.length>0,'G13: a kit-1 lathe to report');
+ console.log(`  G13 (reported for kit 1's Catmull-Rom lathes): radius turns ${kit1.join('; ')} (kit 2 fails above 1 per run)`);
+ /* P10, the figure (D5): two literal pose tables, each piece's order checked by G9, facing right or left */
+ const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2},seat={p:'box',id:'seat',at:[-6,-7,-26],size:[12,14,11.5]};
+ for(const pose of ['stand','sit'] as const)for(const face of ['right','left'] as const){
+  const spec=k2([pose==='stand'?disc:seat,{p:'figure',id:'person',pose,face,...(pose==='stand'?{on:'disc'}:{})}]),r=compileReport(spec),fig=r.plans[1];
+  assert.deepEqual(validateShape(spec),[],`P10: a ${pose} figure facing ${face} passes G0-G13`);
+  assert.deepEqual(fig.pieces!.map(x=>x.name),POSES_P10[pose].pieces.map(x=>x.name),`P10: the ${pose} figure paints in its table's order`);
+  const own=checkOrder(fig.pieces!,r.scale,{shortcut:false});
+  assert.ok(own.issues.length===0&&own.samples>0,`G9: the ${pose} pose's order passes over its pieces, every pair sampled, facing ${face} (${JSON.stringify(own.issues)})`);
+  const moved=[fig.pieces!.find(x=>x.name==='near_arm')!,...fig.pieces!.filter(x=>x.name!=='near_arm')];
+  assert.ok(checkOrder(moved,r.scale).issues.some(i=>i.part==='near_arm'),`G9 planted: the ${pose} figure's near arm painted first fails, facing ${face}`);
+ }
+ assert.ok(pchipRuns(TORSO_P10,[]).every(run=>slopeTurns(run.samples)<=1),'G13: the torso\'s profile turns once');
+ const medic=k2([disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}],{accents:{hot:'medical'}}),chef=k2([disc,{p:'figure',id:'chef',pose:'stand',on:'disc',face:'left',prop:'toque'}]);
+ assert.deepEqual(validateShape(medic),[],'P10: the medic preview (medic_cross on the torso frame) passes');
+ assert.deepEqual(validateShape(chef),[],'P10: the chef preview (toque on the head frame) passes');
+ assert.deepEqual(compileReport(medic).plans[1].prop,{token:'hot',host:'mid'},'P10: the medic cross is read against the torso (G7)');
+ assert.throws(()=>compileShape(k2([disc,{p:'figure',pose:'stand',prop:'briefcase'}])),(e:unknown)=>e instanceof ShapeError&&/step 5/.test(e.message),'P10: a prop not drawn yet is refused');
+ const crowd=(n:number)=>k2(Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',at:[25*i-25,0]})));
+ assert.deepEqual(validateShape(crowd(2)),[],'G1: two figures pass');
+ only(validateShape(crowd(3)),'G1','planted: three figures');
+ /* onFace (P13 and G10's seating test): the visible face a point lies on, within 0.5 */
+ {
+  const body=compileReport(KIT_SHAPES[KIT_SHAPE_NAMES.ballot_box]).plans[0],block=compileReport(KIT_SHAPES[KIT_SHAPE_NAMES.gavel]).plans[0],ground=compileReport(KIT_SHAPES[KIT_SHAPE_NAMES.leaf]).plans[0];
+  assert.deepEqual([onFace([0,0,12],body),onFace([0,15,0],body),onFace([15,0,0],body),onFace([0,0,12.6],body),onFace([0,0,0],body)],['top','left','right',null,null],'onFace on a block');
+  assert.deepEqual([onFace([0,0,-8.4],block),onFace([0,14.5,-8],block),onFace([0,0,-19],ground),onFace([17,0,-19],ground)],['top','top','top',null],'onFace on a cylinder\'s cap and a plate\'s');
+ }
+ /* the sidecar schema (lib/shapes/meta.ts) */
+ {
+  const meta={name:'syringe',object:'a syringe',useWhen:'an injection or a vaccine dose',distinguish:'a barrel and a plunger, not a pen',domains:['health'],fallbackIcon:'concept_card',kind:'service'};
+  assert.deepEqual(parseShapeMeta(meta).issues,[],'a sidecar parses');
+  for(const [what,bad] of [['an unknown domain',{...meta,domains:['cooking']}],['a domain twice',{...meta,domains:['health','health']}],['an unknown icon',{...meta,fallbackIcon:'syringe'}],
+   ['an extra field',{...meta,synonyms:['jab']}],['role words on a shape that is not a person',{...meta,roles:['nurse']}],['a regexp that does not compile',{...meta,requires:'(vaccin'}]] as const)
+   assert.ok(parseShapeMeta(bad).issues.length>0,`a sidecar with ${what} is refused`);
+ }
+ ok();
+}
+
+// ---- Geometry-gate time (D31). The integrator sets the caps at x2 of WS-Ba's measurements on day 8, within D31's outer
+// bounds (a warm median of 3 within 10 ms per spec, the registry within 1.5 s); until then the times are reported
+// against those bounds, and the comparison the caps will gate is proven on a planted measurement.
+{
+ const WARM_MS=10,REGISTRY_MS=1500;
+ const over=(rows:{name:string;warm:number}[])=>[...rows.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`),
+  ...(rows.reduce((x,r)=>x+r.warm,0)>REGISTRY_MS?['the registry']:[])];
+ assert.deepEqual(over([{name:'planted',warm:WARM_MS+0.01}]),[`planted ${(WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm bound is caught');
+ /* WS-Ba step 2's measurements: G9 on the stand figure, and the warm compile of a kit-2 lathe and of the figure (their
+    first compile in a fresh process is measured by the integrator's cost probe, WS-Bb step 8) */
+ {
+  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
+  const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
+  const figure={kit:2,label:'Medic',family:'violet',accents:{hot:'medical'},parts:[disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}]} as unknown as ShapeSpec;
+  const bottle={kit:2,label:'Bottle',family:'teal',parts:[{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]} as unknown as ShapeSpec;
+  const r=compileReport(figure),t0=performance.now();depthOrder(figure,r);const first=performance.now()-t0;
+  geometryMs.push({name:'stand figure',first,warm:med([0,1,2].map(()=>{const a=performance.now();depthOrder(figure,r);return performance.now()-a;}))});
+  const warm=(s:ShapeSpec)=>{compileShape(s);return med([0,1,2,3,4].map(()=>{const a=performance.now();compileShape(s);return performance.now()-a;}));};
+  console.log(`  kit-2 compile, uncached once the compiler has run (median of 5, reported): a lathe with three knots ${warm(bottle).toFixed(2)} ms, the stand figure with its prop ${warm(figure).toFixed(2)} ms (today's ceiling ${WARM_EACH_MS})`);
+ }
+ assert.ok(geometryMs.length>0,'the geometry gates were timed');
+ const total=geometryMs.reduce((x,r)=>x+r.warm,0);
+ const late=over(geometryMs);
+ console.log(`  geometry-gate time (reported until day 8): warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})${late.length?`; over the bound in this run: ${late.join(', ')}`:''}`);
+ ok();
+}
+
 // ---- Guards.
 {
  const read=(f:string)=>readFileSync(f,'utf8');
- for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts'])
+ for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts','lib/shapes/face.ts','lib/shapes/meta.ts'])
   assert.ok(!/\bDate\b|Math\.random|\beval\(|new Function|node:vm|node:crypto/.test(read(f).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),`${f} is deterministic and eval-free`);
- /* the gates and the hash are build- and test-time only: no static import, import() or require() of either */
+ /* the gates (validate.ts, and the geometry gates depth.ts and seat.ts, D31), anything under scripts/ and the hash are
+    build- and test-time only: no static import, import() or require() of any of them from app, lib or components */
  const files:string[]=[];
  const walk=(d:string)=>{for(const e of readdirSync(d)){const p=join(d,e);if(statSync(p).isDirectory()){if(e!=='node_modules')walk(p);}else if(/\.(ts|tsx|mjs|js|cjs)$/.test(e))files.push(p);}};
  for(const d of ['app','lib','components'])if(existsSync(d))walk(d);
- const reach=(what:string)=>new RegExp(`(\\bfrom|\\bimport\\s*\\(|\\brequire\\s*\\(|\\bimport)\\s*['"\`][^'"\`]*${what}(\\.ts)?['"\`]`);
- const gates=reach('shapes/validate'),hash=reach('shape-hash');
- for(const bad of [`import {validateShape} from '../shapes/validate';`,`const v=await import("../../lib/shapes/validate.ts");`,"require(`./shapes/validate`)",`import '../shapes/validate';`])
+ const reach=(what:string)=>new RegExp(`(\\bfrom|\\bimport\\s*\\(|\\brequire\\s*\\(|\\bimport)\\s*['"\`][^'"\`]*${what}(\\.[cm]?[jt]sx?)?['"\`]`);
+ const gates=reach('shapes/(?:validate|depth|seat)'),hash=reach('shape-hash'),scripts=reach('\\bscripts/[^\'"`]*');
+ const lazyDepth=/\bimport\s*\(\s*['"`][^'"`]*shapes\/depth(\.[cm]?[jt]sx?)?['"`]\s*\)/,lazyDepths=new RegExp(lazyDepth.source,'g');
+ for(const bad of [`import {validateShape} from '../shapes/validate';`,`const v=await import("../../lib/shapes/validate.ts");`,"require(`./shapes/validate`)",`import '../shapes/validate';`,
+  `import {depthOrder} from '../shapes/depth';`,`await import("@/lib/shapes/seat.ts")`,`import type {Floats} from '../../lib/shapes/seat';`,
+  `import {depthOrder} from '../shapes/depth.js';`,`await import('../../lib/shapes/validate.mjs')`])
   assert.ok(gates.test(bad),`the guard sees ${bad}`);
- for(const f of files){
-  if(f===join('lib','shapes','validate.ts'))continue;
-  const src=read(f);
-  assert.ok(!gates.test(src),`${f} imports the gates, which no request path may`);
+ for(const bad of [`import {flattenSvg} from '../../scripts/lib/flatten';`,`await import('@/scripts/lib/screen-gates.ts')`,`require("../scripts/check-shapes")`])assert.ok(scripts.test(bad),`the guard sees ${bad}`);
+ assert.ok(hash.test(`import {nodeSha256} from '../../scripts/lib/shape-hash.js';`),'the guard sees a .js specifier of the hash');
+ assert.ok(!scripts.test(`import {x} from './descripts/y';`),'the scripts/ guard needs the folder name');
+ /* who may import a gate: validate.ts (it calls depthOrder and seated), seat.ts (it imports depth.ts), and one module
+    in lib/explainer/ that loads depth.ts through import() alone (P4's lint panel, plan 8.6 rule 11) */
+ const EXEMPT=new Set([join('lib','shapes','validate.ts'),join('lib','shapes','seat.ts')]);
+ const offenders=(srcs:[string,string][])=>{
+  const out:string[]=[],lazy=srcs.filter(([f,src])=>f.startsWith(join('lib','explainer')+'/')&&lazyDepth.test(src));
+  for(const [f,src] of srcs){
+   if(EXEMPT.has(f))continue;
+   const rest=lazy.length===1&&lazy[0][0]===f?src.replace(lazyDepths,''):src;
+   if(gates.test(rest))out.push(`${f} imports a gate`);
+  }
+  if(lazy.length>1)out.push(`${lazy.length} modules in lib/explainer load depth.ts; one may`);
+  return out;
+ };
+ assert.deepEqual(offenders([['lib/shapes/validate.ts',`import {depthOrder} from './depth.ts';`],['lib/shapes/seat.ts',`import {VIEW} from './depth.ts';`],
+  ['lib/explainer/lint.ts',`const d=await import('../shapes/depth.ts');`]]),[],'the named exemptions pass');
+ assert.deepEqual(offenders([['lib/explainer/lint.ts',`import {depthOrder} from '../shapes/depth.ts';`]]),['lib/explainer/lint.ts imports a gate'],'planted: a static import in lib/explainer fails');
+ assert.deepEqual(offenders([['lib/explainer/a.ts',`await import('../shapes/depth')`],['lib/explainer/b.ts',`await import('../shapes/depth')`]]),['lib/explainer/a.ts imports a gate','lib/explainer/b.ts imports a gate','2 modules in lib/explainer load depth.ts; one may'],'planted: a second explainer import fails');
+ assert.deepEqual(offenders([['lib/explainer/lint.ts',`await import('../shapes/depth');import '../shapes/seat';`]]),['lib/explainer/lint.ts imports a gate'],'planted: the explainer exemption covers depth.ts through import() only');
+ assert.deepEqual(offenders([['components/studio/lint.tsx',`const d=await import('@/lib/shapes/depth');`]]),['components/studio/lint.tsx imports a gate'],'planted: a lazy import outside lib/explainer fails');
+ const srcs=files.map(f=>[f,read(f)] as [string,string]);
+ assert.deepEqual(offenders(srcs),[],'no request path imports the gates');
+ for(const [f,src] of srcs){
   assert.ok(!hash.test(src),`${f} imports the shape hash, which no request path may`);
+  assert.ok(!scripts.test(src),`${f} imports from scripts/, which no request path may`);
  }
  ok();
 }

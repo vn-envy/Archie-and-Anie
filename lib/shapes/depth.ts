@@ -1,0 +1,301 @@
+import type {CompileReport,PartPlan} from './compile.ts';
+import {loopBox,segPoint,type Capsule,type Solid,type V2,type V3} from './kit/primitives.ts';
+import type {ShapeIssue,ShapeSpec} from './types.ts';
+/** G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31 and 3.16). Build and test time only, in Node:
+ *  validate.ts and scripts call it, and no request path imports it (check-shapes guards that).
+ *
+ *  Parts paint in written order, each over the ones before (spec.ts), and the compiler never reorders, because the
+ *  order is part of the hashed spec. G9 checks that order against the geometry. For each pair of parts whose screen
+ *  boxes overlap, every cell of a 0.5-unit raster (layout units) over the overlap casts the house view ray, −(1,1,1),
+ *  and takes each part's nearest surface by analytic ray-solid intersection (nearestHit; no marching): a block, a
+ *  cylinder on a world axis, an ellipsoid, a prism, a union's nearest member, capsules (a tube's run, a ring, a
+ *  figure's limbs), and a body of revolution as frustums between its smooth profile's samples. Where both are hit and
+ *  the part painted first is nearer by more than G9.depth, the drawing is wrong there. Cells next to a wrong cell are
+ *  sampled again at 0.125; the wrong region is eroded by one fine cell, and a core of at least 1 unit² fails. The other
+ *  way round (the later part nearer, as it should be) is measured on the coarse raster, eroded by one cell. A pair
+ *  whose later part lies wholly past the earlier one in u, v or w cannot fail, so it is sampled only when the order
+ *  has to be solved.
+ *
+ *  Exempt: marks (glyphs among them), and a ring against its own `on` host. A pair that is each in front of the other
+ *  somewhere interlocks: no order draws it, and it is reported as a cycle; so is a longer cycle (each in front of the
+ *  next somewhere), naming the items it runs through. The order the cores ask for (a stable topological sort, written
+ *  order among equals and inside a cycle) is printed for the author as `wanted`. A part drawn from pieces in a fixed
+ *  order (a figure) has that order checked the same way. */
+
+/** The house projection's view ray, into the drawing. */
+export const VIEW:V3=[-1/Math.sqrt(3),-1/Math.sqrt(3),-1/Math.sqrt(3)];
+/** Raster cell and refined cell (layout units), the failing core (layout units²), and the depth margin along the ray
+ *  (world units) inside which two surfaces count as level. Tuned on the planted controls and the P2 six. */
+export const G9={cell:0.5,fine:0.125,core:1,depth:0.25};
+const D=VIEW[0],C=Math.cos(Math.PI/6);
+/** Ray origins sit on the plane u + v + w = K, in front of anything the ±60 grid allows. */
+const K=400;
+type Box3=[V3,V3];
+
+/** The distance along VIEW from o to the solid's nearest surface, or null when the ray misses it. */
+export function nearestHit(part:PartPlan,o:V3):number|null{return part.solid?hit(part.solid,o):null;}
+function hit(s:Solid,o:V3):number|null{
+ switch(s.k){
+  case 'box':{const r=slab(s.lo,s.hi,o);return r?r[0]:null;}
+  case 'cyl':return cylHit(s,o);
+  case 'ell':return ellHit(s.at,s.radii,o);
+  case 'prism':return prismHit(s,o);
+  case 'lathe':return latheHit(s,o);
+  case 'caps':{let best:number|null=null;for(const c of s.caps){const t=capsuleHit(c,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  case 'group':{let best:number|null=null;for(const m of s.of){const t=hit(m,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+ }
+}
+function slab(lo:V3,hi:V3,o:V3):[number,number]|null{
+ let t0=-Infinity,t1=Infinity;
+ for(let i=0;i<3;i++){const a=(lo[i]-o[i])/D,b=(hi[i]-o[i])/D;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
+ return t0<=t1?[t0,t1]:null;
+}
+/** The smaller root of A t² + 2B t + C = 0, and the larger, or null with no real root. */
+function roots(A:number,B:number,Cc:number):[number,number]|null{
+ if(Math.abs(A)<1e-12){if(Math.abs(B)<1e-12)return null;const t=-Cc/(2*B);return [t,t];}
+ const disc=B*B-A*Cc;if(disc<0)return null;
+ const q=Math.sqrt(disc),a=(-B-q)/A,b=(-B+q)/A;return a<b?[a,b]:[b,a];
+}
+function cylHit(s:Extract<Solid,{k:'cyl'}>,o:V3):number|null{
+ const i=[0,1,2].find(k=>s.from[k]!==s.to[k])??2,[j,k]=[0,1,2].filter(x=>x!==i);
+ const lo=Math.min(s.from[i],s.to[i]),hi=Math.max(s.from[i],s.to[i]),a=(lo-o[i])/D,b=(hi-o[i])/D;
+ const x=o[j]-s.from[j],y=o[k]-s.from[k],r=roots(2*D*D,D*(x+y),x*x+y*y-s.r*s.r);
+ if(!r)return null;
+ const t0=Math.max(Math.min(a,b),r[0]),t1=Math.min(Math.max(a,b),r[1]);
+ return t0<=t1?t0:null;
+}
+function ellHit(c:V3,radii:V3,o:V3):number|null{
+ let A=0,B=0,Cc=-1;for(let i=0;i<3;i++){const x=(o[i]-c[i])/radii[i],d=D/radii[i];A+=d*d;B+=x*d;Cc+=x*x;}
+ const r=roots(A,B,Cc);return r?r[0]:null;
+}
+function sphereHit(c:V3,r:number,o:V3):number|null{
+ const x=o[0]-c[0],y=o[1]-c[1],z=o[2]-c[2],q=roots(3*D*D,D*(x+y+z),x*x+y*y+z*z-r*r);return q?q[0]:null;
+}
+function capsuleHit(c:Capsule,o:V3):number|null{
+ const ba:V3=[c.b[0]-c.a[0],c.b[1]-c.a[1],c.b[2]-c.a[2]],L2=ba[0]*ba[0]+ba[1]*ba[1]+ba[2]*ba[2];
+ let best=sphereHit(c.a,c.r,o);
+ if(L2<1e-12)return best;
+ const tb=sphereHit(c.b,c.r,o);if(tb!==null&&(best===null||tb<best))best=tb;
+ /* the body: points r from the axis line whose foot lies on the segment */
+ const oa:V3=[o[0]-c.a[0],o[1]-c.a[1],o[2]-c.a[2]],bd=D*(ba[0]+ba[1]+ba[2]),bo=ba[0]*oa[0]+ba[1]*oa[1]+ba[2]*oa[2];
+ const od=D*(oa[0]+oa[1]+oa[2]),oo=oa[0]*oa[0]+oa[1]*oa[1]+oa[2]*oa[2];
+ const r=roots(L2-bd*bd,L2*od-bo*bd,L2*oo-bo*bo-c.r*c.r*L2);
+ if(r){const y=bo+r[0]*bd;if(y>=0&&y<=L2&&(best===null||r[0]<best))best=r[0];}
+ return best;
+}
+/** A prism's profile as a polygon in its plane, with its extent: lines as they are, arcs and Béziers in as few chords as
+ *  keep within 0.02 of the curve (a cubic's chords sag at most max|B''| / 8n², and |B''| is at most 6 times its
+ *  control polygon's largest second difference). */
+type Poly={x:Float64Array;y:Float64Array;box:[number,number,number,number];
+ /** the edges (i - 1 to i) that reach each of BANDS equal bands of y, so a test reads only the edges near its y */
+ bands:Int32Array[];y0:number;dy:number};
+const BANDS=16;
+/** The band that holds y. */
+const band0=(y:number,y0:number,dy:number)=>Math.max(0,Math.min(BANDS-1,Math.floor((y-y0)/dy)));
+const polys=new WeakMap<object,Poly>();
+function polyOf(s:Extract<Solid,{k:'prism'}>):Poly{
+ let p=polys.get(s.loop);if(p)return p;
+ const pts:V2[]=[];
+ for(const g of s.loop){
+  const n=g.k==='L'?1:g.k==='C'?Math.max(2,Math.ceil(Math.sqrt(0.75*Math.max(...[0,1].map(k=>Math.hypot(...[0,1].map(d=>g.p[k][d]-2*g.p[k+1][d]+g.p[k+2][d]))))/0.02))):
+   Math.max(2,Math.ceil(Math.abs(g.a1-g.a0)/(2*Math.acos(Math.max(-1,1-0.02/g.r)))));
+  for(let i=0;i<n;i++)pts.push(segPoint(g,i/n));
+ }
+ const x=Float64Array.from(pts,q=>q[0]),y=Float64Array.from(pts,q=>q[1]),box=loopBox(s.loop),y0=box[1],dy=(box[3]-box[1])/BANDS||1,m=pts.length;
+ const lists:number[][]=Array.from({length:BANDS},()=>[]);
+ /* both ends clamped: an edge along the box's far side (y = box[3]) belongs to the last band, not to none */
+ for(let i=0;i<m;i++){const j=(i+m-1)%m,a=Math.min(y[i],y[j]),b=Math.max(y[i],y[j]);for(let k=band0(a,y0,dy);k<=band0(b,y0,dy);k++)lists[k].push(i);}
+ p={x,y,box,bands:lists.map(l=>Int32Array.from(l)),y0,dy};
+ polys.set(s.loop,p);return p;
+}
+const band=(P:Poly,y:number)=>band0(y,P.y0,P.dy);
+function prismHit(s:Extract<Solid,{k:'prism'}>,o:V3):number|null{
+ const rx=o[0]-s.o[0],ry=o[1]-s.o[1],rz=o[2]-s.o[2],{e1,e2,n}=s;
+ const z0=rx*n[0]+ry*n[1]+rz*n[2],dz=D*(n[0]+n[1]+n[2]),ta0=-z0/dz,tb0=(s.depth-z0)/dz,ta=Math.min(ta0,tb0),tb=Math.max(ta0,tb0);
+ const x0=rx*e1[0]+ry*e1[1]+rz*e1[2],y0=rx*e2[0]+ry*e2[1]+rz*e2[2],dx=D*(e1[0]+e1[1]+e1[2]),dy=D*(e2[0]+e2[1]+e2[2]);
+ const ax=x0+ta*dx,ay=y0+ta*dy,bx=x0+tb*dx,by=y0+tb*dy,P=polyOf(s),X=P.x,Y=P.y,m=X.length,b=P.box;
+ if(Math.max(ax,bx)<b[0]||Math.min(ax,bx)>b[2]||Math.max(ay,by)<b[1]||Math.min(ay,by)>b[3])return null;
+ /* the cap the ray meets first, if the segment starts inside the profile (even-odd, over the edges that reach ay) */
+ let inside=false;
+ if(ay>=b[1]&&ay<=b[3])for(const i of P.bands[band(P,ay)]){const j=(i+m-1)%m;if((Y[i]>ay)!==(Y[j]>ay)&&ax<(X[j]-X[i])*(ay-Y[i])/(Y[j]-Y[i])+X[i])inside=!inside;}
+ if(inside)return ta;
+ /* else a wall: the first crossing of the segment with the profile's edges */
+ let best=Infinity;const ex=bx-ax,ey=by-ay;
+ for(let k=band(P,Math.min(ay,by)),last=band(P,Math.max(ay,by));k<=last;k++)for(const i of P.bands[k]){
+  const j=(i+m-1)%m,fx=X[i]-X[j],fy=Y[i]-Y[j],den=ex*fy-ey*fx;
+  if(Math.abs(den)<1e-12)continue;
+  const wx=X[j]-ax,wy=Y[j]-ay,u=(wx*fy-wy*fx)/den,v=(wx*ey-wy*ex)/den;
+  if(u>=0&&u<=1&&v>=0&&v<=1&&u<best)best=u;
+ }
+ return best<=1?ta+best*(tb-ta):null;
+}
+
+/** A lathe's rings as arrays, and its widest radius, made once per solid. */
+const lathes=new WeakMap<object,{h:Float64Array;r:Float64Array;rmax:number}>();
+function latheHit(s:Extract<Solid,{k:'lathe'}>,o:V3):number|null{
+ let L=lathes.get(s.rings);
+ if(!L){L={h:Float64Array.from(s.rings,q=>q[1]),r:Float64Array.from(s.rings,q=>q[0]),rmax:Math.max(...s.rings.map(q=>q[0]))};lathes.set(s.rings,L);}
+ const x0=o[0]-s.at[0],y0=o[1]-s.at[1],z0=o[2]-s.at[2],H=L.h,R=L.r;
+ /* the ray's level track runs along (1, 1): (x0 - y0)/√2 off the axis, and s(t) along it, so it is within rmax of the
+    axis only while s² ≤ rmax² - p², which bounds the heights where it can meet the body */
+ const p2=(x0-y0)*(x0-y0)/2,room=L.rmax*L.rmax-p2;
+ if(room<0)return null;
+ const s0=(x0+y0)/Math.SQRT2,ds=D*Math.SQRT2,q=Math.sqrt(room),ta=Math.min((-q-s0)/ds,(q-s0)/ds),tb=Math.max((-q-s0)/ds,(q-s0)/ds);
+ const zhi=z0+ta*D,zlo=z0+tb*D;
+ /* top down from the highest frustum the window reaches: the ray falls as it goes, so the first it meets is nearest */
+ let i=H.length-1;while(i>0&&H[i-1]>zhi)i--;
+ for(;i>0&&H[i]>=zlo;i--){
+  const ra=R[i-1],ha=H[i-1],rb=R[i],hb=H[i],m=Math.max(ra,rb);
+  if(p2>m*m)continue;
+  const lo=(hb-z0)/D,hi=(ha-z0)/D,k=(rb-ra)/(hb-ha),c0=ra+k*(z0-ha),c1=k*D,x=x0+lo*D,y=y0+lo*D,r=c0+c1*lo;
+  if(x*x+y*y-r*r<=0)return lo;
+  /* a frustum is convex, so the ray meets it in one interval: its entry is the first root inside the slab */
+  const qq=roots(2*D*D-c1*c1,D*(x0+y0)-c0*c1,x0*x0+y0*y0-c0*c0);
+  if(qq)for(const t of qq)if(t>=lo&&t<=hi&&c0+c1*t>=0)return t;
+ }
+ return null;
+}
+
+/** The world box a solid fills, and its box on the screen (the house projection, before layout). */
+function worldBox(s:Solid):Box3{
+ const lo:V3=[Infinity,Infinity,Infinity],hi:V3=[-Infinity,-Infinity,-Infinity];
+ const take=(p:readonly number[],r:readonly number[]=[0,0,0])=>{for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]-r[i]);hi[i]=Math.max(hi[i],p[i]+r[i]);}};
+ const walk=(x:Solid)=>{
+  switch(x.k){
+   case 'box':take(x.lo);take(x.hi);break;
+   case 'cyl':{const r=[0,1,2].map(i=>x.from[i]===x.to[i]?x.r:0);take(x.from,r);take(x.to,r);break;}
+   case 'ell':take(x.at,x.radii);break;
+   case 'prism':{const b=loopBox(x.loop);for(const a of [b[0],b[2]])for(const c of [b[1],b[3]])for(const z of [0,x.depth])take([0,1,2].map(i=>x.o[i]+x.e1[i]*a+x.e2[i]*c+x.n[i]*z));break;}
+   case 'lathe':{const r=Math.max(...x.rings.map(q=>q[0]));for(const [,h] of [x.rings[0],x.rings[x.rings.length-1]])take([x.at[0],x.at[1],x.at[2]+h],[r,r,0]);break;}
+   case 'caps':for(const c of x.caps){take(c.a,[c.r,c.r,c.r]);take(c.b,[c.r,c.r,c.r]);}break;
+   case 'group':x.of.forEach(walk);break;
+  }
+ };
+ walk(s);return [lo,hi];
+}
+function screenBox(s:Solid):[number,number,number,number]{
+ const [lo,hi]=worldBox(s),b:[number,number,number,number]=[Infinity,Infinity,-Infinity,-Infinity];
+ for(const u of [lo[0],hi[0]])for(const v of [lo[1],hi[1]])for(const w of [lo[2],hi[2]]){const x=(u-v)*C,y=(u+v)/2-w;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y);}
+ return b;
+}
+/** The ray origin over screen point (x, y). */
+function origin(x:number,y:number):V3{const a=x/C,b=(y+K)/1.5;return [(b+a)/2,(b-a)/2,K-b];}
+
+/** One item in paint order: a part, or a piece of a figure. */
+export type DepthItem={name:string;solid:Solid};
+type Grid={ix:number;iy:number;nx:number;ny:number;t:Float64Array};
+export type OrderResult={issues:ShapeIssue[];wanted:string[];cycles:string[][];pairs:number;samples:number};
+/** G9 over items in paint order, at the layout scale `scale` (layout units per projected world unit). `exempt`
+ *  names pairs (earlier, later) that are never compared. A later item whose world box lies wholly on the near side of
+ *  the earlier one's (past it in u, v or w) is in front wherever both are hit, since the ray falls in all three as it
+ *  goes, so such a pair is sampled only when some other pair fails and the order has to be solved (`shortcut: false`
+ *  samples every pair). */
+export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b:number)=>boolean;shortcut?:boolean}={}):OrderResult{
+ const h=G9.cell/scale,sub=Math.round(G9.cell/G9.fine),fh=h/sub,coreCells=G9.core/(G9.fine*G9.fine),coarseCore=G9.core/(G9.cell*G9.cell);
+ const boxes=items.map(x=>screenBox(x.solid)),world=items.map(x=>worldBox(x.solid)),grids=new Map<number,Grid>();
+ let samples=0,pairs=0;
+ const at=(s:Solid,x:number,y:number)=>{samples++;return hit(s,origin(x,y))??Infinity;};
+ /* each item's hits on the shared raster, computed when a pair first reads them (NaN: not yet) */
+ const gridOf=(i:number):Grid=>{
+  let g=grids.get(i);if(g)return g;
+  const b=boxes[i],ix=Math.floor(b[0]/h),iy=Math.floor(b[1]/h),nx=Math.floor(b[2]/h)-ix+1,ny=Math.floor(b[3]/h)-iy+1;
+  g={ix,iy,nx,ny,t:new Float64Array(nx*ny).fill(NaN)};grids.set(i,g);return g;
+ };
+ const read=(i:number,g:Grid,x:number,y:number)=>{const k=(y-g.iy)*g.nx+x-g.ix;let t=g.t[k];if(t!==t){t=at(items[i].solid,(x+0.5)*h,(y+0.5)*h);g.t[k]=t;}return t;};
+ /* 1: the earlier item is nearer (wrong); 2: the later one is (right); 0: one is missed, or level */
+ const cls=(ti:number,tj:number)=>ti===Infinity||tj===Infinity?0:ti<tj-G9.depth?1:tj<ti-G9.depth?2:0;
+ const before:[number,number][]=[],wrong:{i:number;j:number;area:number}[]=[],later:[number,number][]=[];
+ /* how many of each cell's 3 x 3 neighbourhood (itself included) hold class k: 9 is a cell inside the region */
+ const around=(c:Uint8Array,nx:number,ny:number,k:number)=>{
+  const n=new Uint8Array(nx*ny);
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(c[y*nx+x]===k)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<nx&&Y<ny)n[Y*nx+X]++;}
+  return n;
+ };
+ /* the later item's core (the order the written one agrees with), counted only when some pair fails and the order has
+    to be solved */
+ const rights:{i:number;j:number;c:Uint8Array;nx:number;ny:number}[]=[];
+ const measure=(i:number,j:number)=>{
+  const A=gridOf(i),B=gridOf(j),x0=Math.max(A.ix,B.ix),y0=Math.max(A.iy,B.iy),nx=Math.min(A.ix+A.nx,B.ix+B.nx)-x0,ny=Math.min(A.iy+A.ny,B.iy+B.ny)-y0;
+  if(nx<=0||ny<=0)return;
+  const c=new Uint8Array(nx*ny),small=A.nx*A.ny<=B.nx*B.ny;let any=false;
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+   /* the item with the smaller box is cast first: a miss decides the cell, so the other is not cast */
+   let k=0;
+   if(small){const ti=read(i,A,x0+x,y0+y);if(ti!==Infinity)k=cls(ti,read(j,B,x0+x,y0+y));}
+   else{const tj=read(j,B,x0+x,y0+y);if(tj!==Infinity)k=cls(read(i,A,x0+x,y0+y),tj);}
+   c[y*nx+x]=k;if(k===1)any=true;
+  }
+  rights.push({i,j,c,nx,ny});
+  if(!any)return;
+  /* the wrong region at 0.125: cells inside it stay wrong, cells on its edge are sampled again */
+  const n=around(c,nx,ny,1),fx=nx*sub,fy=ny*sub,f=new Uint8Array(fx*fy);
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+   const m=n[y*nx+x];if(!m)continue;
+   for(let sy=0;sy<sub;sy++)for(let sx=0;sx<sub;sx++){
+    let k=m===9?1:0;
+    if(m<9){const X=(x0+x)*h+(sx+0.5)*fh,Y=(y0+y)*h+(sy+0.5)*fh,first=at(items[small?i:j].solid,X,Y);if(first!==Infinity){const other=at(items[small?j:i].solid,X,Y);k=cls(small?first:other,small?other:first);}}
+    f[(y*sub+sy)*fx+x*sub+sx]=k===1?1:0;
+   }
+  }
+  const core=around(f,fx,fy,1).reduce((a,v)=>a+(v===9?1:0),0);
+  if(core>=coreCells){wrong.push({i,j,area:core*G9.fine*G9.fine});before.push([j,i]);}
+ };
+ for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
+  const a=boxes[i],b=boxes[j];
+  if(o.exempt?.(i,j)||a[0]>b[2]||b[0]>a[2]||a[1]>b[3]||b[1]>a[3])continue;
+  pairs++;
+  if(o.shortcut!==false&&[0,1,2].some(k=>world[j][0][k]>=world[i][1][k]))later.push([i,j]);else measure(i,j);
+ }
+ if(wrong.length){
+  for(const [i,j] of later)measure(i,j);
+  for(const r of rights)if(around(r.c,r.nx,r.ny,2).reduce((a,v)=>a+(v===9?1:0),0)>=coarseCore)before.push([r.i,r.j]);
+ }
+ const {order,sccs}=solve(items.length,before);
+ /* a pair on a cycle interlocks when the later item is in front somewhere too; else the cycle runs through others */
+ const issues:ShapeIssue[]=wrong.map(({i,j,area})=>{
+  const a=items[i].name,b=items[j].name,g=sccs.find(g=>g.includes(i)&&g.includes(j)),wrongly=`${a} is in front of ${b} over ${area.toFixed(2)} units² but is painted before it`;
+  return {gate:'G9' as const,part:a,message:!g?wrongly:before.some(([x,y])=>x===i&&y===j)?
+   `${a} and ${b} interlock: each is in front of the other somewhere (a cycle), so no paint order draws both right`:
+   `${wrongly}, on a cycle through ${g.filter(k=>k!==i&&k!==j).map(k=>items[k].name).join(', ')}, so no paint order draws them all right`};
+ });
+ return {issues,wanted:order.map(k=>items[k].name),cycles:sccs.map(s=>s.map(k=>items[k].name)),pairs,samples};
+}
+/** The order the cores ask for: strongly connected groups (Tarjan) in a stable topological order, each group and each
+ *  tie in written order; the groups of more than one item are the cycles. */
+function solve(n:number,edges:[number,number][]):{order:number[];sccs:number[][]}{
+ const out=Array.from({length:n},()=>[] as number[]);for(const [a,b] of edges)out[a].push(b);
+ const idx=new Array<number>(n).fill(-1),low=new Array<number>(n).fill(0),on=new Array<boolean>(n).fill(false),st:number[]=[],comp=new Array<number>(n).fill(-1),groups:number[][]=[];
+ let next=0;
+ const visit=(v:number)=>{
+  idx[v]=low[v]=next++;st.push(v);on[v]=true;
+  for(const w of out[v]){if(idx[w]<0){visit(w);low[v]=Math.min(low[v],low[w]);}else if(on[w])low[v]=Math.min(low[v],idx[w]);}
+  if(low[v]===idx[v]){const g:number[]=[];let w:number;do{w=st.pop()!;on[w]=false;comp[w]=groups.length;g.push(w);}while(w!==v);groups.push(g.sort((x,y)=>x-y));}
+ };
+ for(let v=0;v<n;v++)if(idx[v]<0)visit(v);
+ const indeg=new Array<number>(groups.length).fill(0),gout=groups.map(()=>new Set<number>());
+ for(const [a,b] of edges)if(comp[a]!==comp[b]&&!gout[comp[a]].has(comp[b])){gout[comp[a]].add(comp[b]);indeg[comp[b]]++;}
+ const order:number[]=[],done=new Array<boolean>(groups.length).fill(false);
+ for(let k=0;k<groups.length;k++){
+  let pick=-1;for(let g=0;g<groups.length;g++)if(!done[g]&&indeg[g]===0&&(pick<0||groups[g][0]<groups[pick][0]))pick=g;
+  done[pick]=true;order.push(...groups[pick]);for(const g of gout[pick])indeg[g]--;
+ }
+ return {order,sccs:groups.filter(g=>g.length>1).sort((a,b)=>a[0]-b[0])};
+}
+
+/** G9 for a compiled spec: its parts (marks exempt, and a ring against its own `on` host), then each figure's pieces in
+ *  its pose's order table. */
+export function depthOrder(s:ShapeSpec,r:CompileReport,shortcut=true):OrderResult{
+ const parts=s.parts as {p:string;on?:string;id?:string}[],ids=new Map<string,number>();
+ parts.forEach((p,i)=>{if(p.id!==undefined)ids.set(p.id,i);});
+ const plans=r.plans.filter((p:PartPlan)=>p.role!=='mark'&&p.solid);
+ const exempt=(a:number,b:number)=>{
+  const pa=plans[a],pb=plans[b],ring=(x:PartPlan,y:PartPlan)=>x.kind==='ring'&&parts[x.index].on!==undefined&&ids.get(parts[x.index].on!)===y.index;
+  return ring(pa,pb)||ring(pb,pa);
+ };
+ const all=checkOrder(plans.map(p=>({name:p.name,solid:p.solid!})),r.scale,{exempt,shortcut});
+ for(const p of r.plans)if(p.pieces){
+  const own=checkOrder(p.pieces.map(x=>({name:`${p.name}.${x.name}`,solid:x.solid})),r.scale,{shortcut});
+  all.issues.push(...own.issues);all.cycles.push(...own.cycles);all.pairs+=own.pairs;all.samples+=own.samples;
+ }
+ return all;
+}

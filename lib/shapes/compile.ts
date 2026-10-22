@@ -1,6 +1,6 @@
 import {createKit,type Anim,type Kit,type KitPalette,type Layout,type PaletteToken,type PathSeg,type Pt,type Shape} from './kit/isogen.ts';
-import {AXIS_VEC,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,type Frame,
- type Loop,type Primitives,type ToneName,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
+import {AXIS_FRAME,AXIS_VEC,ISO_RX,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,
+ type Capsule,type Frame,type Loop,type Primitives,type Solid,type ToneName,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
 import {AXIS_FACE,PLANE_FACE,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
  type Role,type SpecPart} from './spec.ts';
 import {KIT_SHAPES,shapeById} from './registry.ts';
@@ -55,16 +55,21 @@ export function profileLoop(p:Profile):Loop{
  *  the light active face and near-black on the dark one, as the house's marks need; on anything else it is the
  *  family's strong colour in every state. */
 export const tokenOf=(t:ToneName,role:Role):PaletteToken=>t==='mark'?(role==='mark'?'detail':'mark'):t;
-const baseOf=(p:SpecPart):ToneName|undefined=>p.tone===undefined||p.tone==='auto'?undefined:p.tone;
+const baseOf=(p:SpecPart):ToneName|undefined=>{const t='tone' in p?p.tone:undefined;return t===undefined||t==='auto'?undefined:t;};
 
 /** What the compiler decided for one part: its role, its world extent, and the palette token on each of its faces
  *  (`body` for a one-silhouette part, `stroke` for a line or ring), for gates G2, G3 and G7. */
-export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:[V3,V3];faces:Partial<Record<Face|'side'|'cap'|'body'|'stroke',PaletteToken>>;
+export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:[V3,V3];faces:Partial<Record<Face|'side'|'cap'|'body'|'stroke'|'prop',PaletteToken>>;
  /** the token of the part's up-facing surface: a box's top, an upright cylinder's end or a lying one's wall, a flat
   *  plate's cap or an upright one's upper edge, a lathe's cap (or its body when it ends in a point), a silhouette's body */
  top?:PaletteToken;
  /** a mark's host, and the host's top-face token, which G7 reads the mark against */
- host?:{index:number;token:PaletteToken};band?:boolean};
+ host?:{index:number;token:PaletteToken};band?:boolean;
+ /** the solid the part draws, for the geometry gates (G9 reads it; a glyph has none), and for a part drawn from pieces
+  *  in a fixed paint order (a figure), each piece's solid in that order */
+ solid?:Solid;pieces?:{name:string;solid:Solid}[];
+ /** a figure's prop (its one mark, G1) and the token of the piece it rests on, which G7 reads it against */
+ prop?:{token:PaletteToken;host:PaletteToken}};
 /** A fitted or union outline before layout: its part, its dense outline (a union's is made when read) and the curve
  *  drawn for it. */
 export type FittedOutline={part:number;dense:Pt[];path:PathSeg[]};
@@ -133,6 +138,8 @@ function worldBox(c:Ctx,p:SpecPart,i:number):[V3,V3]{
   case 'tube':for(const q of p.path)take(q);break;
   case 'ring':{const [e1,e2]={w:PLANE_AXES.uv,v:PLANE_AXES.uw,u:PLANE_AXES.vw}[p.axis];for(const s of [-1,1])for(const t of [-1,1])take(add(add(p.at as V3,mul(e1,s*p.r)),mul(e2,t*p.r)));break;}
   case 'glyph':{const f=faceOf(c,p);if(f){const s=glyphSize(p,f);for(const a of [-1,1])for(const b of [-1,1])take(add(add(f.centre,mul(f.e1,a*s/2)),mul(f.e2,b*s/2)));}break;}
+  /* a figure's box comes from its pose table, when it is drawn; a recess is not drawn yet */
+  case 'figure':case 'recess':take([0,0,0]);break;
  }
  return [lo,hi];
 }
@@ -140,18 +147,19 @@ function worldBox(c:Ctx,p:SpecPart,i:number):[V3,V3]{
 /* ---------- one drawer per part kind (only the kinds a spec uses are ever run) ---------- */
 function drawBox(c:Ctx,p:Extract<SpecPart,{p:'box'}>,plan:PartPlan,T:Tones):Shape[]{
  const top=T.own(UP),left=T.side([0,1,0]),right=T.side([1,0,0]);
- plan.faces={top,left,right};plan.top=top;
+ plan.faces={top,left,right};plan.top=top;plan.solid={k:'box',lo:[...p.at] as V3,hi:add(p.at as V3,p.size as V3)};
  return c.kit.box(p.at[0],p.at[1],p.at[2],p.size[0],p.size[1],p.size[2],{top,left,right});
 }
 function drawCyl(c:Ctx,p:Extract<SpecPart,{p:'cyl'}>,plan:PartPlan,T:Tones):Shape[]{
  const a=cylAxis(p.from,p.to);if(!a)throw new ShapeError('A cylinder runs along u, v or w.',[{gate:'G2',part:plan.name,message:'a cylinder runs along u, v or w'}]);
  const av=AXIS_VEC[a],wall=T.side(unit(add(VIEW,mul(av,-1)))),cap=T.own(av);
- plan.faces={side:wall,cap,[AXIS_FACE[a]]:cap};plan.top=a==='w'?cap:wall;
+ plan.faces={side:wall,cap,[AXIS_FACE[a]]:cap};plan.top=a==='w'?cap:wall;plan.solid={k:'cyl',from:[...p.from] as V3,to:[...p.to] as V3,r:p.r};
  return c.pr.cylAxis(p.from as V3,p.to as V3,p.r,wall as ToneName,cap as ToneName);
 }
 function drawSlab(c:Ctx,p:Extract<SpecPart,{p:'extrude'|'plate'}>,plan:PartPlan,T:Tones):Shape[]{
  const [e1,e2]=PLANE_AXES[p.plane],n=PLANE_NORMAL[p.plane],f:Frame={o:p.at as V3,e1,e2},cap=T.own(n),loop=profiled(c,plan.index,p.profile).loop;
  plan.faces={cap,[PLANE_FACE[p.plane]]:cap};plan.top=p.plane==='uv'?cap:T.side(UP);
+ plan.solid={k:'prism',o:[...p.at] as V3,e1,e2,n,depth:p.p==='plate'?p.t:p.depth,loop};
  const tones={cap:cap as ToneName,side:(nn:V3)=>T.side(nn) as ToneName};
  return p.p==='plate'?c.pr.plate3(loop,f,p.t,tones):c.pr.extrude(loop,f,mul(n,p.depth),tones);
 }
@@ -160,19 +168,60 @@ function drawSlab(c:Ctx,p:Extract<SpecPart,{p:'extrude'|'plate'}>,plan:PartPlan,
 function drawLathe(c:Ctx,p:Extract<SpecPart,{p:'lathe'}>,plan:PartPlan,T:Tones):Shape[]{
  const body=T.tk(T.strong??'mid'),cap=T.own(UP),capped=p.profile[p.profile.length-1][0]>0;
  plan.faces={body,...(capped?{cap,top:cap}:{})};plan.top=capped?cap:body;
+ plan.solid={k:'lathe',at:[...p.at] as V3,rings:c.pr.latheProfile(p.profile as [number,number][])};
  const dense=c.pr.latheDense(p.at as V3,p.profile as [number,number][]),out=c.pr.lathe(p.at as V3,p.profile as [number,number][],body,cap,0,dense);
  c.deferred.push({shape:out[0],kind:'fit',part:plan.index,dense:dense.loop,segs:sc=>sc>0?c.pr.latheSegs(dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(dense.loop,true,0)});
  return out;
 }
+/** P11, kit 2's lathe: one band per smooth run, each fitted in layout units once the scale is known, as P4's outline
+ *  is; the cap, when the top has a radius. */
+function drawLathe2(c:Ctx,p:Extract<SpecPart,{p:'lathe'}>,plan:PartPlan,T:Tones):Shape[]{
+ const cap=T.own(UP),out=c.pr.lathe2(p.at as V3,p.profile as [number,number][],p.corners??[],{side:n=>T.side(n),cap});
+ const tones=[...new Set(out.bands.map(b=>b.shape.fill as PaletteToken))];
+ plan.faces={body:tones[0],...(tones[1]?{side:tones[1]}:{}),...(out.cap?{cap,top:cap}:{})};plan.top=out.cap?cap:out.bands[out.bands.length-1].shape.fill as PaletteToken;
+ plan.solid={k:'lathe',at:[...p.at] as V3,rings:out.rings};
+ for(const b of out.bands)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
+ return [...out.bands.map(b=>b.shape),...(out.cap?[out.cap]:[])];
+}
+/** The props P10 draws so far; the rest come with WS-Ba step 5. */
+const DRAWN_PROPS=new Set(['medic_cross','toque']);
+/** P10, the figure: its pose table's pieces in their fixed order, then its prop. Its torso and a lathe prop are fitted
+ *  once the layout scale is known, as P11's bands are. */
+function drawFigure(c:Ctx,p:Extract<SpecPart,{p:'figure'}>,plan:PartPlan,T:Tones):Shape[]{
+ if(p.prop!==undefined&&!DRAWN_PROPS.has(p.prop))notYet(`the ${p.prop} prop`,'WS-Ba step 5',plan.name);
+ const at=p.at??[0,0],f=c.pr.figure({pose:p.pose,u:at[0],v:at[1],face:p.face??'right',prop:p.prop,side:n=>T.side(n)});
+ const tones=[...new Set(f.pieces.map(x=>x.tone as PaletteToken))],head=f.pieces.find(x=>x.name==='head')!.tone as PaletteToken;
+ plan.faces={body:tones[0],...(tones[1]?{side:tones[1]}:{}),...(f.prop?{prop:f.prop.tone as PaletteToken}:{})};plan.top=head;plan.box=f.box;
+ plan.pieces=f.pieces.map(({name,solid})=>({name,solid}));plan.solid={k:'group',of:f.pieces.map(x=>x.solid)};
+ if(f.prop)plan.prop={token:f.prop.tone as PaletteToken,host:f.pieces.find(x=>x.name===f.prop!.on)!.tone as PaletteToken};
+ for(const b of f.fits)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
+ return f.shapes;
+}
+function memberSolid(m:UnionMemberGeom|Extract<SpecPart,{p:'box'|'cyl'|'convex'}>):Solid{
+ return m.p==='box'?{k:'box',lo:[...m.at] as V3,hi:add(m.at as V3,m.size as V3)}:m.p==='cyl'?{k:'cyl',from:[...m.from] as V3,to:[...m.to] as V3,r:m.r}:{k:'ell',at:[...m.at] as V3,radii:[...m.radii] as V3};
+}
+/** The solids whose thickness is a width on screen, once the layout scale is known: a tube's run and a ring's circle
+ *  (32 chords) as capsules whose screen width is the band's or the stroke's. */
+function screenSolids(s:KitShapeSpec,plans:PartPlan[],scale:number){
+ const radius=(w:number)=>w/(2*scale*ISO_RX);
+ for(const plan of plans){
+  const p=s.parts[plan.index];
+  if(p.p==='tube'){const r=radius(p.gauge),caps:Capsule[]=[];for(let k=1;k<p.path.length;k++)caps.push({a:[...p.path[k-1]] as V3,b:[...p.path[k]] as V3,r});plan.solid={k:'caps',caps};}
+  else if(p.p==='ring'){
+   const r=radius(plan.band?BAND_W:RING_W),[e1,e2]=AXIS_FRAME[p.axis],pt=(k:number):V3=>{const a=2*Math.PI*k/32;return add(add(p.at as V3,mul(e1,p.r*Math.cos(a))),mul(e2,p.r*Math.sin(a)));};
+   plan.solid={k:'caps',caps:Array.from({length:32},(_,k)=>({a:pt(k),b:pt(k+1),r}))};
+  }
+ }
+}
 /** A union: its outline is exact (lines and Bézier arcs), so it is drawn once. */
 function drawUnion(c:Ctx,p:Extract<SpecPart,{p:'union'}>,plan:PartPlan,T:Tones):Shape[]{
- const body=T.own(VIEW);plan.faces={body};plan.top=body;
+ const body=T.own(VIEW);plan.faces={body};plan.top=body;plan.solid={k:'group',of:p.of.map(memberSolid)};
  const members=p.of.map(m=>({...m})) as UnionMemberGeom[],outline=c.pr.unionDense(members);
  c.outlines.push({part:plan.index,path:outline.segs,get dense(){return outline.dense;}});
  return [c.pr.union(members,body,outline)];
 }
 function drawConvex(c:Ctx,p:Extract<SpecPart,{p:'convex'}>,plan:PartPlan,T:Tones):Shape[]{
- const body=T.own(VIEW);plan.faces={body};plan.top=body;
+ const body=T.own(VIEW);plan.faces={body};plan.top=body;plan.solid=memberSolid(p);
  return [c.pr.convex(p.at as V3,p.radii as V3,body)];
 }
 /** A tube: its band is `gauge` wide on screen, so it is drawn as its centreline until the layout scale is known. */
@@ -201,17 +250,25 @@ function drawGlyph(c:Ctx,p:Extract<SpecPart,{p:'glyph'}>,plan:PartPlan,T:Tones):
  const subs=pts[p.glyph].map(line=>pr.lineOn(line,fr));
  return [subs.length===1?kit.line(subs[0],t,GLYPH_W[p.glyph]):kit.path(subs.flatMap(l=>l.map((q,k)=>[k?'L':'M',q] as ['M'|'L',Pt])),'none',t,GLYPH_W[p.glyph])];
 }
+/** What kit 2 does not draw yet throws, so no draft is authored on art that a later drawer would move. */
+const notYet=(what:string,step:string,part:string)=>{throw new ShapeError(`Kit 2 does not draw ${what} yet (${step}).`,[{gate:'G0',part,message:`${what} is not drawn yet (${step})`}]);};
 function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
+ if(c.s.kit===2){
+  if(p.p==='ring'&&p.band!==undefined)notYet('a flush or collar band','P12, WS-Ba step 4',plan.name);
+  if(p.p==='tube'&&p.behind!==undefined)notYet('a tube drawn behind another part','P13, WS-Ba step 4',plan.name);
+ }
  switch(p.p){
   case 'box':return drawBox(c,p,plan,T);
   case 'cyl':return drawCyl(c,p,plan,T);
   case 'extrude':case 'plate':return drawSlab(c,p,plan,T);
-  case 'lathe':return drawLathe(c,p,plan,T);
+  case 'lathe':return c.s.kit===2?drawLathe2(c,p,plan,T):drawLathe(c,p,plan,T);
   case 'union':return drawUnion(c,p,plan,T);
   case 'convex':return drawConvex(c,p,plan,T);
   case 'tube':return drawTube(c,p,plan,T);
   case 'ring':return drawRing(c,p,plan,T);
   case 'glyph':return drawGlyph(c,p,plan,T);
+  case 'figure':return drawFigure(c,p,plan,T);
+  case 'recess':return notYet('a recess','P14, WS-Ba step 8',plan.name);
  }
 }
 
@@ -306,10 +363,11 @@ const TRUSTED=new WeakSet<object>(Object.values(KIT_SHAPES));
  *  synchronous, so they never overlap). */
 let shared:{kit:Kit;pr:Primitives}|undefined;
 const ICON='s';
-/** Major 1, with everything the gates read. `directEmit` emits each state on its own (check-shapes compares). */
+/** Majors 1 and 2, with everything the gates read. Kit 2 draws every kit-1 kind with the same drawers, except where
+ *  drawPart says otherwise. `directEmit` emits each state on its own (check-shapes compares). */
 export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean}={}):CompileReport{
  const s=(spec!==null&&typeof spec==='object'&&TRUSTED.has(spec)?spec:parseShapeSpec(spec)) as unknown as KitShapeSpec;
- if(s.kit!==1)throw new ShapeError(`Kit major ${s.kit} has no compiler.`);
+ if(s.kit!==1&&s.kit!==2)throw new ShapeError(`Kit major ${String(s.kit)} has no compiler.`);
  if(!shared){const kit=createKit();shared={kit,pr:primitives(kit)};}
  const {kit,pr}=shared,d=draw(s,kit,pr);
  try{
@@ -321,14 +379,16 @@ export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean}={}):Comp
   if(L.span>kit.FRAME){target=target*(kit.FRAME/L.span)*0.995;settle(kit,d,target,false);L=kit.layout(ICON,target);passes=1;}
   if(d.grow)kit.walkG(L.shapes,g=>{if(g.cls==='m'&&g.path)g.origin=[g.path[0][0],g.path[0][1]];});
   const b=kit.bbox(L.shapes.filter(x=>!x.motionOnly));
+  screenSolids(s,d.plans,L.scale);
   return {art:emitStates(kit,L,s.family,opts.directEmit===true),plans:d.plans,scale:L.scale,target,passes,staticFit:Math.max(b[2]-b[0],b[3]-b[1]),span:L.span,
    tol:fitScale?CURVE_TOL*FIT_MARGIN*L.scale/fitScale:0,
    fitted:[...d.outlines,...d.deferred.filter(x=>x.kind==='fit').map(x=>({part:x.part,dense:x.dense!,path:x.path!}))].sort((a,b)=>a.part-b.part)};
  }finally{delete kit.ICONS[ICON];delete kit.ANIM[ICON];}
 }
 function compileV1(spec:ShapeSpec):IconArt{return compileReport(spec).art;}
+function compileV2(spec:ShapeSpec):IconArt{return compileReport(spec).art;}
 
-export const COMPILERS:{[K in KitMajor]:(spec:ShapeSpec)=>IconArt}={1:compileV1};
+export const COMPILERS:{[K in KitMajor]:(spec:ShapeSpec)=>IconArt}={1:compileV1,2:compileV2};
 /** COMPILERS[spec.kit]: pure and deterministic; check-shapes gates its cost. */
 export function compileShape(spec:ShapeSpec):IconArt{
  const c=(COMPILERS as Record<number,((s:ShapeSpec)=>IconArt)|undefined>)[spec?.kit as number];
