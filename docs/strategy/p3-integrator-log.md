@@ -253,3 +253,38 @@ and develop's encode loop (:237-242) is byte-identical, now at :240-245. The han
 - **Owner, 22 Oct:** the owner heard a level-matched A/B and chose **the limiter**, so it ships as built at about
   -15.5 LUFS. The sign-off is in the hand-off note (`fix/export-launch` e19ccba). L is ready for P1's
   integrator, a week ahead of the 29 Oct date.
+
+## The wave starts early, 22 Oct 2026 (the owner: "go now, don't wait")
+
+The day-3 wave started on Thu 22 Oct, not Mon 26 Oct. Only the start date moved: every gate, wait, tag and owner
+review keeps its own rule and date.
+
+**Five builder sessions, the most allowed at once.** Each one builds, then gets two adversarial reviews, then a fix
+pass:
+
+| Stream | Branch | Base | Target |
+|---|---|---|---|
+| WS-G | `wip/p3-G-side` | 12ebb5d | S2-S6; "ready to tag `p3-G-lists`" |
+| WS-Bb | `wip/p3-Bb-specs` | a460678, plus 12ebb5d and `p3-Ba1` | Person v2 preview; Q-V3's step stand-in and swap proposal; batch plan; calibration report; batch-1 drafts (report-only) |
+| WS-Ba | `wip/p3-Ba-kit` | 127b1db, plus 12ebb5d | `p3-Ba2` (G10, G12, P12, P13, details) |
+| WS-C | `wip/p3-C-structure` | 12ebb5d | `p3-C1` (engines and arcs); Q30's hint only after |
+| Scene pilot | `wip/p4-scene-pilot` | `origin/explainer/2026-10-21` (2ec1822) | `pilot-grammar-v0`, then `pilot-family-v0` |
+
+**Waiting their turn:** WS-D, WS-E, WS-F, the held-out kit film, and the router's two blind sessions.
+
+**12ebb5d** merges `wip/p3-int-drafts` (da8268c) into this branch. Its `spec-list.json` is a superset of 1ddd9ac's:
+the same `approved`, `source`, `persons` and `specs`, plus figures, indexing, level2, batches and notes. The merge
+also brings `expected.json` (draft; Q10 review due 28 Oct), the fresh-set protocol and the exposures record.
+
+**The held-out organ** was drawn at 2026-10-22T10:22:23Z with a fair 4-sided roll (`secrets.randbelow`) over heart,
+lungs, kidneys and digestion. Only its commitment is recorded here:
+
+`sha256(organ|salt) = 7b7ec71b00628968f96c84078f907b68208fb4f0f911fc0495165992ebed3623`
+
+The organ and its salt stay in the integrator's sealed folder until pilot day 6. No builder is told.
+
+**Housekeeping.**
+- Disk was nearly full, with 466 MB left. Twelve finished worktrees were removed, each clean and pushed, along with
+  scratch audio.
+- G and C share wt-p3's `node_modules`, and the pilot shares the P2 kit's (the same lockfile).
+- No builder may install packages.
