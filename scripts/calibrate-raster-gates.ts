@@ -18,8 +18,9 @@ import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
  *  - G8: every library icon's nearest library neighbour, and T, the 95th percentile of those similarities rounded up
  *    to 0.01;
  *  - the motif check over the library at T: every icon that reaches a reference icon, marked legitimate when its
- *    label and catalogue group match the motif's `allowed`, the way a sidecar's object and useWhen are read; the
- *    structural detectors need a spec, so they run on the P2 six only;
+ *    label and catalogue group match the motif's `allowed`, the way a sidecar's object and useWhen are read, and the
+ *    5 nearest icons whatever their similarity (the margin under a motif threshold); the structural detectors need
+ *    a spec, so they run on the P2 six only;
  *  - the six P2 shapes, reported: G6 with its stats, their 3 nearest neighbours and their motif flags.
  *  Nothing here is adopted: the integrator records the thresholds in RASTER_DIR/thresholds.json and README.md, and
  *  the owner approves only the motif list (Q5). The output has no clock in it, so a rerun on the same tree is
@@ -52,14 +53,17 @@ export function calibrate(){
  // ---- The motif check over the library.
  const motifs=loadMotifs(),group=new Map(index.icons.map(i=>[i.id,i.group]));
  const motifRows=Object.fromEntries(motifs.map(m=>{
-  const t=T,hits:{id:string;label:string;ref:string;sim:number;legit:boolean}[]=[];
+  type Hit={id:string;label:string;ref:string;sim:number;legit:boolean};
+  const t=T,all:Hit[]=[];
   if(m.references.length)for(const id of ids){
    if((m.references as string[]).includes(id))continue;
    let top={ref:'',sim:-1};for(const ref of m.references){const s=similarity(lib.get(id)!,lib.get(ref)!).sim;if(s>top.sim)top={ref,sim:s};}
-   if(top.sim>=t){const label=libraryLabels().get(id)!;hits.push({id,label,ref:top.ref,sim:r4(top.sim),legit:new RegExp(m.allowed,'i').test(`${label} ${group.get(id as IconId)}`)});}
+   const label=libraryLabels().get(id)!;all.push({id,label,ref:top.ref,sim:r4(top.sim),legit:new RegExp(m.allowed,'i').test(`${label} ${group.get(id as IconId)}`)});
   }
-  hits.sort((x,y)=>y.sim-x.sim||(x.id<y.id?-1:1));
-  return [m.id,{threshold:m.references.length?t:null,detector:m.detect,hits,flags:hits.filter(h=>!h.legit).length}];
+  all.sort((x,y)=>y.sim-x.sim||(x.id<y.id?-1:1));
+  const hits=all.filter(h=>h.sim>=t);
+  /* nearest: the 5 closest library icons whatever their similarity, so a motif threshold can be set with its margin in view */
+  return [m.id,{threshold:m.references.length?t:null,detector:m.detect,hits,flags:hits.filter(h=>!h.legit).length,nearest:all.slice(0,5)}];
  }));
  // ---- The six P2 shapes, reported.
  const pool=new Map(lib);

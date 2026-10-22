@@ -2067,25 +2067,137 @@
    "threshold": null,
    "detector": "coin-stack",
    "hits": [],
-   "flags": 0
+   "flags": 0,
+   "nearest": []
   },
   "person": {
    "threshold": 0.64,
    "detector": "figure",
    "hits": [],
-   "flags": 0
+   "flags": 0,
+   "nearest": [
+    {
+     "id": "profit",
+     "label": "Profit / margin",
+     "ref": "team",
+     "sim": 0.6066,
+     "legit": false
+    },
+    {
+     "id": "flask",
+     "label": "Flask / colour change",
+     "ref": "team",
+     "sim": 0.5254,
+     "legit": false
+    },
+    {
+     "id": "seasons",
+     "label": "Seasons",
+     "ref": "team",
+     "sim": 0.516,
+     "legit": false
+    },
+    {
+     "id": "tree",
+     "label": "Tree / growth",
+     "ref": "team",
+     "sim": 0.5111,
+     "legit": false
+    },
+    {
+     "id": "investment",
+     "label": "Investment / capex",
+     "ref": "team",
+     "sim": 0.5043,
+     "legit": false
+    }
+   ]
   },
   "hex": {
    "threshold": 0.64,
    "detector": "hex-prism",
    "hits": [],
-   "flags": 0
+   "flags": 0,
+   "nearest": [
+    {
+     "id": "fine_tune",
+     "label": "Fine-tuning",
+     "ref": "transformer",
+     "sim": 0.4752,
+     "legit": true
+    },
+    {
+     "id": "service",
+     "label": "Service",
+     "ref": "transformer",
+     "sim": 0.4582,
+     "legit": false
+    },
+    {
+     "id": "storefront",
+     "label": "Store / point of sale",
+     "ref": "transformer",
+     "sim": 0.4374,
+     "legit": false
+    },
+    {
+     "id": "warehouse",
+     "label": "Warehouse / inbound",
+     "ref": "transformer",
+     "sim": 0.4364,
+     "legit": false
+    },
+    {
+     "id": "worker",
+     "label": "Background worker",
+     "ref": "transformer",
+     "sim": 0.4164,
+     "legit": false
+    }
+   ]
   },
   "truck": {
    "threshold": 0.64,
    "detector": "raster",
    "hits": [],
-   "flags": 0
+   "flags": 0,
+   "nearest": [
+    {
+     "id": "queue",
+     "label": "Message queue",
+     "ref": "line_haul",
+     "sim": 0.4785,
+     "legit": false
+    },
+    {
+     "id": "synthetic_data",
+     "label": "Synthetic data",
+     "ref": "first_mile",
+     "sim": 0.4746,
+     "legit": false
+    },
+    {
+     "id": "conveyor",
+     "label": "Conveyor",
+     "ref": "line_haul",
+     "sim": 0.4208,
+     "legit": false
+    },
+    {
+     "id": "reaction",
+     "label": "Reaction A + B → AB",
+     "ref": "line_haul",
+     "sim": 0.397,
+     "legit": false
+    },
+    {
+     "id": "container",
+     "label": "Container",
+     "ref": "first_mile",
+     "sim": 0.39,
+     "legit": false
+    }
+   ]
   },
   "bot": {
    "threshold": 0.64,
@@ -2099,7 +2211,44 @@
      "legit": false
     }
    ],
-   "flags": 1
+   "flags": 1,
+   "nearest": [
+    {
+     "id": "vector_store",
+     "label": "Vector store",
+     "ref": "sandbox",
+     "sim": 0.6811,
+     "legit": false
+    },
+    {
+     "id": "world_model",
+     "label": "World model / simulation",
+     "ref": "sandbox",
+     "sim": 0.5027,
+     "legit": false
+    },
+    {
+     "id": "churn",
+     "label": "Churn",
+     "ref": "environment",
+     "sim": 0.4828,
+     "legit": false
+    },
+    {
+     "id": "debt",
+     "label": "Debt / liability",
+     "ref": "environment",
+     "sim": 0.4709,
+     "legit": false
+    },
+    {
+     "id": "flood",
+     "label": "Flood",
+     "ref": "environment",
+     "sim": 0.459,
+     "legit": false
+    }
+   ]
   }
  },
  "p2": {
@@ -2197,10 +2346,10 @@
   },
   "leaf": {
    "g6": [
-    "(d) no part is named as the mark (sidecar mark), and there is no glyph or mark"
+    "(d) no part is named as the mark (sidecar mark), and there is no glyph, prop or mark"
    ],
    "mark": {
-    "missing": "no part is named as the mark (sidecar mark), and there is no glyph or mark"
+    "missing": "no part is named as the mark (sidecar mark), and there is no glyph, prop or mark"
    },
    "stats": [
     "light 24: 1 silhouettes, coverage 0.328, 5 levels",
@@ -2263,10 +2412,10 @@
   },
   "seedling": {
    "g6": [
-    "(d) no part is named as the mark (sidecar mark), and there is no glyph or mark"
+    "(d) no part is named as the mark (sidecar mark), and there is no glyph, prop or mark"
    ],
    "mark": {
-    "missing": "no part is named as the mark (sidecar mark), and there is no glyph or mark"
+    "missing": "no part is named as the mark (sidecar mark), and there is no glyph, prop or mark"
    },
    "stats": [
     "light 24: 1 silhouettes, coverage 0.292, 4 levels",
