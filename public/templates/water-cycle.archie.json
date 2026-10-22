@@ -1,0 +1,188 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "The water cycle",
+  "summary": "Water moves from the ocean to the air and back over the land, driven by the sun's heat and by gravity.",
+  "nodes": [
+   {
+    "id": "ocean",
+    "label": "Ocean",
+    "kind": "storage",
+    "icon": "tide",
+    "description": "Holds most of Earth's water. Sunlight warms its surface.",
+    "evidence": ""
+   },
+   {
+    "id": "evap",
+    "label": "Evaporation",
+    "kind": "pipeline",
+    "icon": "water_cycle",
+    "description": "Warmed surface water turns into water vapour, an invisible gas, and rises.",
+    "evidence": ""
+   },
+   {
+    "id": "cloud",
+    "label": "Clouds",
+    "kind": "external",
+    "icon": "cloud",
+    "description": "Rising vapour cools and condenses on specks of dust into tiny droplets.",
+    "evidence": ""
+   },
+   {
+    "id": "rain",
+    "label": "Precipitation",
+    "kind": "pipeline",
+    "icon": "rain",
+    "description": "Droplets merge until they are too heavy to float and fall as rain, snow or hail.",
+    "evidence": ""
+   },
+   {
+    "id": "river",
+    "label": "Rivers and runoff",
+    "kind": "pipeline",
+    "icon": "river",
+    "description": "Water runs over the land into streams and rivers, and downhill to the sea.",
+    "evidence": ""
+   },
+   {
+    "id": "ground",
+    "label": "Groundwater",
+    "kind": "storage",
+    "icon": "aquifer",
+    "description": "Some water soaks into soil and rock and moves slowly underground.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_ocean_evap",
+    "source": "ocean",
+    "target": "evap",
+    "label": "heat lifts vapour",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Warm surface water evaporates and rises as invisible water vapour."
+   },
+   {
+    "id": "e_evap_cloud",
+    "source": "evap",
+    "target": "cloud",
+    "label": "vapour condenses",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Higher up, the vapour cools and condenses into cloud droplets."
+   },
+   {
+    "id": "e_cloud_rain",
+    "source": "cloud",
+    "target": "rain",
+    "label": "droplets fall",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Droplets merge until they are heavy enough to fall as rain."
+   },
+   {
+    "id": "e_rain_river",
+    "source": "rain",
+    "target": "river",
+    "label": "runs off",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Rain that does not soak in runs off into rivers."
+   },
+   {
+    "id": "e_rain_ground",
+    "source": "rain",
+    "target": "ground",
+    "label": "soaks in",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Some rain soaks into the ground and becomes groundwater."
+   },
+   {
+    "id": "e_river_ocean",
+    "source": "river",
+    "target": "ocean",
+    "label": "flows back",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Rivers carry the water back to the ocean, and the cycle repeats."
+   },
+   {
+    "id": "e_ground_ocean",
+    "source": "ground",
+    "target": "ocean",
+    "label": "seeps back",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "water",
+    "say": "Groundwater seeps slowly through rock and back to the sea."
+   }
+  ],
+  "boundaries": [],
+  "flows": [
+   {
+    "id": "cycle",
+    "label": "Round the water cycle",
+    "description": "Ocean, air, cloud, rain and river, and back to the ocean.",
+    "edgeIds": [
+     "e_ocean_evap",
+     "e_evap_cloud",
+     "e_cloud_rain",
+     "e_rain_river",
+     "e_river_ocean"
+    ],
+    "say": "The sun warms the ocean, where most of Earth's water is."
+   },
+   {
+    "id": "tour_2",
+    "label": "Precipitation → Ocean",
+    "description": "Connected path: soaks in → seeps back.",
+    "edgeIds": [
+     "e_rain_ground",
+     "e_ground_ocean"
+    ]
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "cycle",
+   "loop": [
+    "ocean",
+    "evap",
+    "cloud",
+    "rain",
+    "river"
+   ]
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "cycle",
+ "speed": 1
+}

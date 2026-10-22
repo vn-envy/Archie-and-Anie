@@ -1,0 +1,28 @@
+# The water cycle template (P3 plan Appendix C, D19).
+# The concept ids, relations, labels and their order are WS-C's exit-3 fixture
+# (scripts/fixtures/layouts/water-cycle.ir, wip/p3-C-structure 0ab5bb5), so this template gives the same view and
+# layout (check-layouts, from wave 1). Only text is added: descriptions, say= and carries=.
+# Art is explicit on every concept, so no resolver runs. Ocean is drawn as tide (sea and shore), not the fixture's
+# lake (still fresh water); a picture never moves a node, so the layout is the same.
+# Planned kit shapes (spec list, batch 6), switched in by name once approved:
+#   evap shape=@vapour_rise, ocean shape=@ocean_wave, ground shape=@soil_layers
+version 2
+title The water cycle
+summary Water moves from the ocean to the air and back over the land, driven by the sun's heat and by gravity.
+subject general
+kind cycle
+loop ocean evap cloud rain river
+concept ocean "Ocean" role=resource icon=tide domain=earth desc="Holds most of Earth's water. Sunlight warms its surface."
+concept evap "Evaporation" role=action icon=water_cycle domain=earth desc="Warmed surface water turns into water vapour, an invisible gas, and rises."
+concept cloud "Clouds" role=object icon=cloud domain=earth desc="Rising vapour cools and condenses on specks of dust into tiny droplets."
+concept rain "Precipitation" role=action icon=rain domain=earth desc="Droplets merge until they are too heavy to float and fall as rain, snow or hail."
+concept river "Rivers and runoff" role=action icon=river domain=earth desc="Water runs over the land into streams and rivers, and downhill to the sea."
+concept ground "Groundwater" role=resource icon=aquifer domain=earth desc="Some water soaks into soil and rock and moves slowly underground."
+rel ocean -> evap transfer "heat lifts vapour" carries=water say="Warm surface water evaporates and rises as invisible water vapour."
+rel evap -> cloud transfer "vapour condenses" carries=water say="Higher up, the vapour cools and condenses into cloud droplets."
+rel cloud -> rain transfer "droplets fall" carries=water say="Droplets merge until they are heavy enough to fall as rain."
+rel rain -> river transfer "runs off" carries=water say="Rain that does not soak in runs off into rivers."
+rel rain -> ground transfer "soaks in" carries=water say="Some rain soaks into the ground and becomes groundwater."
+rel river -> ocean transfer "flows back" carries=water say="Rivers carry the water back to the ocean, and the cycle repeats."
+rel ground -> ocean transfer "seeps back" carries=water say="Groundwater seeps slowly through rock and back to the sea."
+story cycle "Round the water cycle" desc="Ocean, air, cloud, rain and river, and back to the ocean." say="The sun warms the ocean, where most of Earth's water is." : e_ocean_evap e_evap_cloud e_cloud_rain e_rain_river e_river_ocean

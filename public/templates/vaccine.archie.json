@@ -1,0 +1,227 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "How a vaccine trains the immune system",
+  "summary": "A vaccine shows the immune system a harmless antigen, so memory cells can stop the real germ quickly.",
+  "nodes": [
+   {
+    "id": "vaccine",
+    "label": "Vaccine",
+    "kind": "external",
+    "icon": "concept_card",
+    "description": "Holds a weakened or inactivated germ, or a harmless piece of one. The immune system learns its antigen.",
+    "evidence": ""
+   },
+   {
+    "id": "dendritic",
+    "label": "Dendritic cells",
+    "kind": "external",
+    "icon": "concept_card",
+    "description": "Immune cells that pick up the antigen where the vaccine went in.",
+    "evidence": ""
+   },
+   {
+    "id": "lymph",
+    "label": "Lymph node",
+    "kind": "storage",
+    "icon": "concept_card",
+    "description": "A small gland where immune cells meet. Here the antigen is shown to helper T cells.",
+    "evidence": ""
+   },
+   {
+    "id": "helper",
+    "label": "Helper T cells",
+    "kind": "external",
+    "icon": "concept_card",
+    "description": "Recognise the antigen and switch on the B cells that match it.",
+    "evidence": ""
+   },
+   {
+    "id": "bcells",
+    "label": "B cells",
+    "kind": "external",
+    "icon": "cell_division",
+    "description": "The B cells that match the antigen multiply and start to make antibodies.",
+    "evidence": ""
+   },
+   {
+    "id": "antibodies",
+    "label": "Antibodies",
+    "kind": "external",
+    "icon": "concept_card",
+    "description": "Proteins that stick to the antigen and stop the germ from infecting cells.",
+    "evidence": ""
+   },
+   {
+    "id": "memory",
+    "label": "Memory cells",
+    "kind": "service",
+    "icon": "concept_card",
+    "description": "Some B and T cells stay in the body for years, ready for the same germ.",
+    "evidence": ""
+   },
+   {
+    "id": "germ",
+    "label": "Real germ",
+    "kind": "external",
+    "icon": "concept_card",
+    "description": "The real virus or bacterium, met later. It carries the same antigen.",
+    "evidence": ""
+   },
+   {
+    "id": "immunity",
+    "label": "Immunity",
+    "kind": "pipeline",
+    "icon": "concept_card",
+    "description": "A fast, prepared response that stops the germ before it causes serious illness.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_vaccine_dendritic",
+    "source": "vaccine",
+    "target": "dendritic",
+    "label": "antigen picked up",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "say": "Dendritic cells pick up the antigen where the vaccine went in."
+   },
+   {
+    "id": "e_dendritic_lymph",
+    "source": "dendritic",
+    "target": "lymph",
+    "label": "carry the antigen",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "say": "They carry it to a nearby lymph node."
+   },
+   {
+    "id": "e_lymph_helper",
+    "source": "lymph",
+    "target": "helper",
+    "label": "antigen shown",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "There they show the antigen to helper T cells."
+   },
+   {
+    "id": "e_helper_bcells",
+    "source": "helper",
+    "target": "bcells",
+    "label": "activate",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Helper T cells switch on B cells that match the antigen."
+   },
+   {
+    "id": "e_bcells_antibodies",
+    "source": "bcells",
+    "target": "antibodies",
+    "label": "make",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The matching B cells multiply and make antibodies against the antigen."
+   },
+   {
+    "id": "e_bcells_memory",
+    "source": "bcells",
+    "target": "memory",
+    "label": "become",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Some activated B cells become memory cells that last for years."
+   },
+   {
+    "id": "e_memory_germ",
+    "source": "memory",
+    "target": "germ",
+    "label": "recognise its antigen",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Memory cells recognise the real germ's antigen straight away."
+   },
+   {
+    "id": "e_memory_antibodies",
+    "source": "memory",
+    "target": "antibodies",
+    "label": "make many antibodies",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "When the real germ comes, memory cells quickly make many antibodies."
+   },
+   {
+    "id": "e_antibodies_immunity",
+    "source": "antibodies",
+    "target": "immunity",
+    "label": "block the germ",
+    "kind": "dependency",
+    "evidence": "",
+    "inferred": false,
+    "say": "Antibodies block the germ before it can make you seriously ill."
+   }
+  ],
+  "boundaries": [],
+  "flows": [
+   {
+    "id": "trained",
+    "label": "From vaccine to immunity",
+    "description": "The vaccine's antigen is passed along until memory cells are ready for the real germ.",
+    "edgeIds": [
+     "e_vaccine_dendritic",
+     "e_dendritic_lymph",
+     "e_lymph_helper",
+     "e_helper_bcells",
+     "e_bcells_memory",
+     "e_memory_antibodies",
+     "e_antibodies_immunity"
+    ],
+    "say": "A vaccine brings a harmless antigen, a marker of the germ."
+   },
+   {
+    "id": "tour_2",
+    "label": "B cells → Antibodies",
+    "description": "Connected path: make.",
+    "edgeIds": [
+     "e_bcells_antibodies"
+    ]
+   },
+   {
+    "id": "tour_3",
+    "label": "Memory cells → Real germ",
+    "description": "Connected path: recognise its antigen.",
+    "edgeIds": [
+     "e_memory_germ"
+    ]
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "process"
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "trained",
+ "speed": 1
+}

@@ -1,0 +1,24 @@
+[
+ {
+  "id": "water-cycle",
+  "title": "The water cycle",
+  "subject": "earth",
+  "kind": "cycle",
+  "ir": "water-cycle.ir",
+  "flowId": "cycle",
+  "presentation": {"popups": true},
+  "topics": ["water cycle", "hydrologic cycle", "hydrological cycle"],
+  "facts": {"status": "draft", "notes": "Draft of 22 Oct 2026, written from the object and WS-C's exit-3 fixture. Reviewer (Q21): the paid science reviewer, by day 24."}
+ },
+ {
+  "id": "vaccine",
+  "title": "How a vaccine works",
+  "subject": "health",
+  "kind": "process",
+  "ir": "vaccine.ir",
+  "flowId": "trained",
+  "presentation": {"popups": true},
+  "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
+  "facts": {"status": "draft", "notes": "Draft of 22 Oct 2026, from scripts/fixtures/lesson/vaccine.ir with the descriptions rewritten. Reviewer (Q21): the paid science reviewer, by day 24."}
+ }
+]
