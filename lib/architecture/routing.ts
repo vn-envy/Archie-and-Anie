@@ -19,20 +19,36 @@ class Frontier{
 /** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
  * previously occupied tracks and crossings carry a cost so routes spread out. */
 export type RouteStats={fallbacks:string[];relaxed?:string[]};
-/** `fixed`: paths a layout engine drew itself (a cycle's ring arcs). They are returned as they are and never searched;
- *  every other edge is routed as if they were absent until WS-C marks their samples occupied. */
+/** `fixed`: paths a layout engine drew itself (a cycle's ring arcs). They are returned as they are and never searched.
+ *  Their samples mark the grid occupied (P3 plan 3.5), as an earlier route's points and tracks are: a connection that
+ *  shares no component with a fixed path may cross it, but never turns within NEAR units of it, and never turns at,
+ *  steps onto or runs past its two ends. Contact at a shared component's dock is allowed. */
 export type RouteOptions={fixed?:ReadonlyMap<string,FixedPath>};
+/** The obstacle rectangle of a component centred at p: its icon and caption, which no route may enter except at its
+ *  own ports (the bounds routeOnGrid tests, open on every side). diagram-lint's port and foreign-node counts use it. */
+export const nodeRect=(p:Point)=>({x0:p.x-96,x1:p.x+96,y0:p.y-76,y1:p.y+148});
+/** How close to a fixed path a stranger may not turn: the lint's clearance (two 1.6-unit strokes and 1 unit), plus a
+ *  margin for the chords between samples. */
+const NEAR=6;
+type Occupied={id:string;ends:[string,string];samples:Point[]};
 export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteStats,plan:[number,'source'|'span'][]=[[2,'source'],[4,'source'],[2,'span'],[4,'span'],[6,'span']],opts:RouteOptions={}):Map<string,string>{
  // With no fixed path, the search and its result are today's.
  const fixed=opts.fixed;
- if(fixed?.size){const routes=routeEdges({...a,edges:a.edges.filter(e=>!fixed.has(e.id))},points,stats,plan);for(const e of a.edges){const f=fixed.get(e.id);if(f)routes.set(e.id,f.d);}return routes;}
+ if(fixed?.size){
+  const occupied:Occupied[]=a.edges.flatMap(e=>{const f=fixed.get(e.id);return f?[{id:e.id,ends:[e.source,e.target] as [string,string],samples:f.samples}]:[];});
+  const routes=searchRoutes({...a,edges:a.edges.filter(e=>!fixed.has(e.id))},points,stats,plan,occupied);
+  return new Map(a.edges.map(e=>[e.id,fixed.get(e.id)?.d??routes.get(e.id)!]));
+ }
+ return searchRoutes(a,points,stats,plan,[]);
+}
+function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|undefined,plan:[number,'source'|'span'][],occupied:readonly Occupied[]):Map<string,string>{
  // Try the original grid first so diagrams that already route cleanly keep identical paths. Only
  // when a connection cannot keep clear of unrelated routes, open more spare channels between
  // columns and rows and keep whichever attempt leaves the fewest compromised connections.
  let best:{routes:Map<string,string>;stats:Required<RouteStats>}|null=null;
  const score=(x:Required<RouteStats>)=>x.fallbacks.length+x.relaxed.length;
  const attempt=(spare:number,order:'source'|'span',first:string[]=[])=>{
-  const tried={fallbacks:[] as string[],relaxed:[] as string[]},routes=routeOnGrid(a,points,tried,spare,order,first);
+  const tried={fallbacks:[] as string[],relaxed:[] as string[]},routes=routeOnGrid(a,points,tried,spare,order,first,occupied);
   if(!best||score(tried)<score(best.stats))best={routes,stats:tried};
   return tried;
  };
@@ -51,7 +67,7 @@ export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteS
  stats?.fallbacks.push(...best!.stats.fallbacks);stats?.relaxed?.push(...best!.stats.relaxed);
  return best!.routes;
 }
-function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number,order:'source'|'span'='source',first:string[]=[]){
+function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number,order:'source'|'span'='source',first:string[]=[],occupied:readonly Occupied[]=[]){
  const ps=[...points.values()];
  // Sides are decided before the grid exists so each port can claim its own track.
  const geom=a.edges.map(e=>{const s=points.get(e.source)!,t=points.get(e.target)!;const direction=t.x>=s.x?1:-1;const same=s.x===t.x;
@@ -75,20 +91,22 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
   return out;};
  const xs=channel([...new Set(ps.flatMap(p=>[p.x-138,p.x-116,p.x+116,p.x+138]))].sort((a,b)=>a-b),60,spare);
  const ys=channel([...new Set([...ps.flatMap(p=>[p.y-104,p.y-86,p.y,p.y+164,p.y+182]),...portYs])].sort((a,b)=>a-b),60,spare);
- const blocked=(x:number,y:number)=>ps.some(p=>x>p.x-96&&x<p.x+96&&y>p.y-76&&y<p.y+148);
- const clear=(p:Point,q:Point)=>!ps.some(n=>p.x===q.x?p.x>n.x-96&&p.x<n.x+96&&Math.max(p.y,q.y)>n.y-76&&Math.min(p.y,q.y)<n.y+148:p.y>n.y-76&&p.y<n.y+148&&Math.max(p.x,q.x)>n.x-96&&Math.min(p.x,q.x)<n.x+96);
+ const rects=ps.map(nodeRect);
+ const blocked=(x:number,y:number)=>rects.some(r=>x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1);
+ const clear=(p:Point,q:Point)=>!rects.some(r=>p.x===q.x?p.x>r.x0&&p.x<r.x1&&Math.max(p.y,q.y)>r.y0&&Math.min(p.y,q.y)<r.y1:p.y>r.y0&&p.y<r.y1&&Math.max(p.x,q.x)>r.x0&&Math.min(p.x,q.x)<r.x1);
  const used=new Map<string,number>(),visits=new Map<number,number>();const output=new Map<string,string>();
  // Where earlier routes run and where they turn, by edge. Two connections that share no component
  // must never meet at a bend or run along the same track: either reads as a junction that does
  // not exist. A plain perpendicular crossing stays legal, because it reads as a crossing.
  const through=new Map<number|string,Set<string>>(),turns=new Map<number|string,Set<string>>(),tracks=new Map<number|string,Set<string>>();
- const ends=new Map(a.edges.map(e=>[e.id,[e.source,e.target]]));
+ const ends=new Map<string,string[]>(a.edges.map(e=>[e.id,[e.source,e.target]]));for(const o of occupied)ends.set(o.id,o.ends);
  const key=(i:number,j:number)=>i<j?`${i}:${j}`:`${j}:${i}`;
  // Obstacles never move within one attempt, so test each grid point and track once.
  const blockCache=new Map<number,boolean>(),clearCache=new Map<string,boolean>();
  const blockedAt=(id:number)=>{let v=blockCache.get(id);if(v===undefined){const q=point(id);v=blocked(q.x,q.y);blockCache.set(id,v);}return v;};
  const clearAt=(i:number,j:number)=>{const k=key(i,j);let v=clearCache.get(k);if(v===undefined){v=clear(point(i),point(j));clearCache.set(k,v);}return v;};
  const point=(id:number)=>({x:xs[id%xs.length],y:ys[Math.floor(id/xs.length)]});
+ if(occupied.length)occupy(occupied,xs,ys,through,turns,tracks,key);
  const span=(g:typeof geom[number])=>Math.abs(g.t.x-g.s.x)+Math.abs(g.t.y-g.s.y);
  const rank=(g:typeof geom[number])=>{const i=first.indexOf(g.e.id);return i<0?first.length:i;};
  const sequence=order==='source'&&!first.length?geom:[...geom].sort((x,y)=>rank(x)-rank(y)||(order==='span'?span(y)-span(x):0));
@@ -137,4 +155,29 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
   output.set(e.id,route.map((p,i)=>i?(p.x===route[i-1].x?`V${p.y}`:`H${p.x}`):`M${p.x} ${p.y}`).join(' '));
  }
  return output;
+}
+/** Marks the grid round each fixed path (routeEdges' `fixed`) as an earlier route's would be: every grid point within
+ *  NEAR of its polyline in `through` (no stranger turns there), and, round each of its two ends, the grid points in
+ *  `turns` (no stranger steps there) and the tracks that pass within NEAR in `tracks` (no stranger runs past). It
+ *  only searches the grid lines inside each chord's box, so it costs little beside the route search. */
+function occupy(occupied:readonly Occupied[],xs:number[],ys:number[],through:Map<number|string,Set<string>>,turns:Map<number|string,Set<string>>,tracks:Map<number|string,Set<string>>,key:(i:number,j:number)=>string){
+ const claim=(map:Map<number|string,Set<string>>,at:number|string,id:string)=>map.set(at,(map.get(at)||new Set()).add(id));
+ const within=(v:number[],lo:number,hi:number)=>{const out:number[]=[];for(let i=0;i<v.length;i++)if(v[i]>=lo&&v[i]<=hi)out.push(i);return out;};
+ const gap=(p:Point,a:Point,b:Point)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);};
+ for(const o of occupied){
+  const s=o.samples;if(!s.length)continue;
+  for(let k=1;k<s.length;k++){const a=s[k-1],b=s[k];
+   for(const j of within(ys,Math.min(a.y,b.y)-NEAR,Math.max(a.y,b.y)+NEAR))for(const i of within(xs,Math.min(a.x,b.x)-NEAR,Math.max(a.x,b.x)+NEAR))
+    if(gap({x:xs[i],y:ys[j]},a,b)<NEAR)claim(through,j*xs.length+i,o.id);}
+  for(const end of [s[0],s[s.length-1]]){
+   const near=(v:number,c:number)=>Math.abs(v-c)<NEAR;
+   for(let j=0;j<ys.length;j++)for(let i=0;i<xs.length;i++){
+    const id=j*xs.length+i;
+    if(near(xs[i],end.x)&&near(ys[j],end.y))claim(turns,id,o.id);
+    // A track from here to the next grid point right or down that passes within NEAR of the end.
+    if(i+1<xs.length&&near(ys[j],end.y)&&xs[i]-NEAR<end.x&&xs[i+1]+NEAR>end.x)claim(tracks,key(id,id+1),o.id);
+    if(j+1<ys.length&&near(xs[i],end.x)&&ys[j]-NEAR<end.y&&ys[j+1]+NEAR>end.y)claim(tracks,key(id,id+xs.length),o.id);
+   }
+  }
+ }
 }
