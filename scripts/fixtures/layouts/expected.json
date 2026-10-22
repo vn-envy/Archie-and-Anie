@@ -1,0 +1,63 @@
+{
+ "$comment": "Expected layouts of the five exit-3 fixtures (docs/strategy/p3-explain-anything-plan.md D13, Appendix D; exit 3). Kinds as the owner approved them on 20 Oct 2026 (Q10). Drafted by the integrator from the source sketches (scratchpad/p3map-structure-tools/probe/fixtures.mts), whose concept ids WS-C keeps when it copies them to scripts/fixtures/layouts/<id>.ir; the matching templates (Appendix C) must reproduce them. Edges are [source, target] pairs, since edge ids follow from them. check-layouts compares each fixture with this file, beside its own gates (0 router fallbacks, 0 corner touches, clockwise ring order, monotonic chronology). cycle: loop is the ring in clockwise order, loop[0] at 12 o'clock; ringEdges get fixed arcs; offRing nodes sit off the track and orthogonal edges are routed around it. journey: lanes top to bottom in IR group order, each node in exactly its own lane. before: rank(a) < rank(b) for each [a, b], where rank is the engine's ranks (journey: layer; process: column; timeline: position along the rail). sameRank: nodes that share a layer. feedback: edges recorded in view.feedback and kept out of ranking. reviewedBy stays empty until the owner has reviewed this file (15 min, sent day 3, due day 5), before the engines are tuned.",
+ "reviewedBy": "Neekhil (founder), chat, 22 Oct 2026, approved as is (Q10 kinds as recommended on 20 Oct)",
+ "fixtures": [
+  {
+   "id": "water-cycle",
+   "template": "water-cycle",
+   "kind": "cycle",
+   "reads": "ocean → evap → cloud → rain → river → ocean, clockwise from 12 o'clock at ocean; ground off the ring (rain → ground, ground → ocean routed orthogonally)",
+   "loop": ["ocean","evap","cloud","rain","river"],
+   "ringEdges": [["ocean","evap"],["evap","cloud"],["cloud","rain"],["rain","river"],["river","ocean"]],
+   "offRing": ["ground"],
+   "orthogonal": [["rain","ground"],["ground","ocean"]],
+   "feedback": []
+  },
+  {
+   "id": "restaurant",
+   "template": "restaurant",
+   "kind": "journey",
+   "reads": "guest < waiter < ticket < kds < cook < expo < served < paid; lanes Guest {guest, paid}, Floor {waiter, ticket, served}, Kitchen {kds, cook, expo}",
+   "lanes": [
+    {"group":"l_guest","label":"Guest","members":["guest","paid"]},
+    {"group":"l_floor","label":"Floor","members":["waiter","ticket","served"]},
+    {"group":"l_kitchen","label":"Kitchen","members":["kds","cook","expo"]}
+   ],
+   "before": [["guest","waiter"],["waiter","ticket"],["ticket","kds"],["kds","cook"],["cook","expo"],["expo","served"],["served","paid"]],
+   "sameRank": [],
+   "feedback": []
+  },
+  {
+   "id": "hospital",
+   "template": "hospital",
+   "kind": "journey",
+   "reads": "patient < triage < doctor < {lab, xray} < bed < pharmacy < discharge; lanes Emergency {patient, triage, doctor}, Diagnostics {lab, xray}, Ward {bed, pharmacy, discharge}; lab and xray share a layer",
+   "lanes": [
+    {"group":"l_front","label":"Emergency","members":["patient","triage","doctor"]},
+    {"group":"l_dx","label":"Diagnostics","members":["lab","xray"]},
+    {"group":"l_ward","label":"Ward","members":["bed","pharmacy","discharge"]}
+   ],
+   "before": [["patient","triage"],["triage","doctor"],["doctor","lab"],["doctor","xray"],["lab","bed"],["xray","bed"],["bed","pharmacy"],["pharmacy","discharge"]],
+   "sameRank": [["lab","xray"]],
+   "feedback": []
+  },
+  {
+   "id": "bill-to-law",
+   "template": "bill-to-law",
+   "kind": "process",
+   "reads": "draft < committee < floor < second < sign < law, and sign < veto; the veto loops back to the floor vote (veto → floor, the override vote), kept out of ranking",
+   "before": [["draft","committee"],["committee","floor"],["floor","second"],["second","sign"],["sign","law"],["sign","veto"]],
+   "sameRank": [],
+   "feedback": [["veto","floor"]]
+  },
+  {
+   "id": "fundraising",
+   "template": "fundraising",
+   "kind": "timeline",
+   "reads": "founder < deck < angel < vc < terms < dd < wired, along the rail",
+   "before": [["founder","deck"],["deck","angel"],["angel","vc"],["vc","terms"],["terms","dd"],["dd","wired"]],
+   "sameRank": [],
+   "feedback": []
+  }
+ ]
+}

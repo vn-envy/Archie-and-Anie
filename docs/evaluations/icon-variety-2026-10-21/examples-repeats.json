@@ -1,0 +1,164 @@
+{
+ "total": {
+  "examples": 19,
+  "withARepeat": 14,
+  "repeats": 38,
+  "nodes": 219
+ },
+ "examples": [
+  {
+   "example": "dify-frontend.json",
+   "nodes": 13,
+   "repeats": 7,
+   "groups": [
+    "component x7: BlockSelector, BlockSelectorPanels, ToolPanel, ToolBrowser, DataSources, AllStartBlocks, Snippets",
+    "library x2: PopoverTrigger (Dify UI), Dify UI popover API"
+   ]
+  },
+  {
+   "example": "dify-process.json",
+   "nodes": 11,
+   "repeats": 4,
+   "groups": [
+    "service x2: shellctl server, snapshot endpoints",
+    "worker x2: process runner, runner-exit recorder",
+    "library x2: internal implementations, modernc.org/sqlite",
+    "storage x2: Home filesystem, output / stderr logs"
+   ]
+  },
+  {
+   "example": "dify-ux-flow.json",
+   "nodes": 11,
+   "repeats": 4,
+   "groups": [
+    "component x5: Block Selector, Active panel, Block row, Compound row, Preview card content"
+   ]
+  },
+  {
+   "example": "tauri-detailed.json",
+   "nodes": 12,
+   "repeats": 4,
+   "groups": [
+    "library x3: WRY, TAO, @tauri-apps/api",
+    "bridge x2: tauri-runtime, tauri-runtime-wry",
+    "compiler x2: tauri-macros, tauri-codegen"
+   ]
+  },
+  {
+   "example": "tauri.json",
+   "nodes": 12,
+   "repeats": 4,
+   "groups": [
+    "library x3: WRY, TAO, @tauri-apps/api",
+    "bridge x2: tauri-runtime, tauri-runtime-wry",
+    "compiler x2: tauri-macros, tauri-codegen"
+   ]
+  },
+  {
+   "example": "deno.json",
+   "nodes": 10,
+   "repeats": 3,
+   "groups": [
+    "bridge x2: Module loader, deno_core",
+    "runtime x2: deno_runtime, V8 + Tokio",
+    "plugin x2: Extensions (ext/*), Node compatibility"
+   ]
+  },
+  {
+   "example": "dify-execution-flow.json",
+   "nodes": 7,
+   "repeats": 3,
+   "groups": [
+    "runtime x3: pty mode, stdio mode, tmux lifecycle owner",
+    "storage x2: output.log, stderr.log"
+   ]
+  },
+  {
+   "example": "rust-analyzer.json",
+   "nodes": 10,
+   "repeats": 2,
+   "groups": [
+    "service x2: ide feature layer, hir semantic model",
+    "library x2: syntax trees, Recursive descent parser"
+   ]
+  },
+  {
+   "example": "v3-04-sustainability-inventory.json",
+   "nodes": 13,
+   "repeats": 2,
+   "groups": [
+    "emissions x3: Direct emissions calc, Purchased-energy calc, Value-chain calc"
+   ]
+  },
+  {
+   "example": "dify-ai.json",
+   "nodes": 10,
+   "repeats": 1,
+   "groups": [
+    "dashboard x2: Dify Dashboard, LLMOps"
+   ]
+  },
+  {
+   "example": "dify-deployment.json",
+   "nodes": 10,
+   "repeats": 1,
+   "groups": [
+    "database x2: PostgreSQL / MySQL, Vector Database"
+   ]
+  },
+  {
+   "example": "lettuce.json",
+   "nodes": 13,
+   "repeats": 1,
+   "groups": [
+    "service x2: Async commands impl, Reactive commands impl"
+   ]
+  },
+  {
+   "example": "prometheus-detailed.json",
+   "nodes": 15,
+   "repeats": 1,
+   "groups": [
+    "discovery x2: Scrape discovery manager, Notifier discovery"
+   ]
+  },
+  {
+   "example": "prometheus.json",
+   "nodes": 15,
+   "repeats": 1,
+   "groups": [
+    "discovery x2: Scrape discovery manager, Notifier discovery"
+   ]
+  },
+  {
+   "example": "cluster-pipeline.json",
+   "nodes": 7,
+   "repeats": 0,
+   "groups": []
+  },
+  {
+   "example": "v3-01-plant-ai-quality.json",
+   "nodes": 13,
+   "repeats": 0,
+   "groups": []
+  },
+  {
+   "example": "v3-02-teacher-phenology.json",
+   "nodes": 13,
+   "repeats": 0,
+   "groups": []
+  },
+  {
+   "example": "v3-03-researcher-water.json",
+   "nodes": 13,
+   "repeats": 0,
+   "groups": []
+  },
+  {
+   "example": "v3-05-ops-food-recovery.json",
+   "nodes": 11,
+   "repeats": 0,
+   "groups": []
+  }
+ ]
+}

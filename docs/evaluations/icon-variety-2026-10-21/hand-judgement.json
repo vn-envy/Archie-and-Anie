@@ -1,0 +1,2891 @@
+{
+ "$comment": "Hand judgement of every repeated group in the 41 lessons of the 20 Oct live run (one reviewer, 21 Oct 2026). Key: lesson/icon. kind: stand-in (a neutral placeholder over different things), stretched (one real picture over different things), same-thing (the members are the same kind of thing; sharing is allowed). owner: the member the picture honestly depicts, or null. pairs: member pairs that are not 'different': 'same' (same kind of thing, they differ only in which one: an ordinal, next, side, new) or 'state' (the same entity or kind in another state, stage or event: needs a variant picture, not the same one). m: per member [role, alt, existing, need, theme, spec]. role: owner | same | state | stand-in | stretched. alt: a candidate from the member's own ranked list that I judge a real match (or null). existing: a catalogue picture that fits but the resolver did not rank (a vocabulary or domain gap, not an authoring need). need: the new picture it would need. theme: demand theme. spec: the planned P3 spec (Appendix A of docs/strategy/p3-explain-anything-plan.md), an existing kit shape (kit:<name>), or null when nothing is planned.",
+ "themes": {
+  "body-organs": "Body organs, parts and controls",
+  "body-cells": "Cells, germs and the immune system",
+  "substances": "Body fluids, molecules and substances",
+  "care": "Medicine and care",
+  "people": "People and roles",
+  "civics": "Law, government and elections",
+  "earth": "Earth, rocks, water and sky",
+  "living": "Plants, animals and soil life",
+  "food": "Food and kitchen",
+  "money": "Money and lending",
+  "media": "News, broadcast and audio",
+  "industry": "Materials and processing",
+  "web": "Web and software",
+  "outcomes": "Abstract outcomes"
+ },
+ "groups": {
+  "vaccine-exit7/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [
+    [
+     "b_cell",
+     "memory_b",
+     "state"
+    ]
+   ],
+   "m": {
+    "vaccine": [
+     "stand-in",
+     null,
+     null,
+     "vaccine (vial and syringe)",
+     "care",
+     "syringe"
+    ],
+    "germ_piece": [
+     "stand-in",
+     null,
+     null,
+     "antigen (harmless germ piece)",
+     "body-cells",
+     null
+    ],
+    "apc": [
+     "stand-in",
+     null,
+     null,
+     "antigen-presenting cell",
+     "body-cells",
+     "dendritic_cell"
+    ],
+    "b_cell": [
+     "stand-in",
+     null,
+     null,
+     "B cell",
+     "body-cells",
+     "immune_cell"
+    ],
+    "antibody": [
+     "stand-in",
+     null,
+     null,
+     "antibody",
+     "body-cells",
+     "antibody"
+    ],
+    "memory_b": [
+     "stand-in",
+     null,
+     null,
+     "memory B cell",
+     "body-cells",
+     "immune_cell"
+    ],
+    "memory_t": [
+     "stand-in",
+     null,
+     null,
+     "memory T cell",
+     "body-cells",
+     "immune_cell"
+    ],
+    "germ": [
+     "stand-in",
+     null,
+     null,
+     "germ (virus or bacterium)",
+     "body-cells",
+     "virus"
+    ],
+    "infected": [
+     "stand-in",
+     null,
+     null,
+     "infected body cell",
+     "body-cells",
+     null
+    ],
+    "outcome": [
+     "stand-in",
+     null,
+     null,
+     "germ destroyed",
+     "outcomes",
+     null
+    ]
+   }
+  },
+  "vaccine/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "vaccine": [
+     "stand-in",
+     null,
+     null,
+     "vaccine (vial and syringe)",
+     "care",
+     "syringe"
+    ],
+    "apc": [
+     "stand-in",
+     null,
+     null,
+     "antigen-presenting cell",
+     "body-cells",
+     "dendritic_cell"
+    ],
+    "lymph": [
+     "stand-in",
+     null,
+     null,
+     "lymph node",
+     "body-organs",
+     null
+    ],
+    "plasma": [
+     "stand-in",
+     null,
+     null,
+     "plasma cell",
+     "body-cells",
+     "immune_cell"
+    ],
+    "antibody": [
+     "stand-in",
+     null,
+     null,
+     "antibody",
+     "body-cells",
+     "antibody"
+    ],
+    "memory_b": [
+     "stand-in",
+     null,
+     null,
+     "memory B cell",
+     "body-cells",
+     "immune_cell"
+    ],
+    "real_germ": [
+     "stand-in",
+     null,
+     null,
+     "germ (virus or bacterium)",
+     "body-cells",
+     "virus"
+    ]
+   }
+  },
+  "water-cycle/river": {
+   "kind": "stretched",
+   "owner": "rivers",
+   "pairs": [],
+   "m": {
+    "rivers": [
+     "owner"
+    ],
+    "runoff": [
+     "stretched",
+     null,
+     null,
+     "surface runoff (water flowing over land)",
+     "earth",
+     null
+    ]
+   }
+  },
+  "photosynthesis/sun": {
+   "kind": "stretched",
+   "owner": "sunlight",
+   "pairs": [],
+   "m": {
+    "sunlight": [
+     "owner"
+    ],
+    "chlorophyll": [
+     "stretched",
+     null,
+     null,
+     "chlorophyll in a chloroplast",
+     "living",
+     "chloroplast"
+    ]
+   }
+  },
+  "photosynthesis/well": {
+   "kind": "stretched",
+   "owner": "water",
+   "pairs": [],
+   "note": "well is a fair stand-in for water; kit:raindrop would be better",
+   "m": {
+    "water": [
+     "owner"
+    ],
+    "stem": [
+     "stretched",
+     null,
+     null,
+     "plant stem carrying water",
+     "living",
+     null
+    ]
+   }
+  },
+  "photosynthesis/plant_growth": {
+   "kind": "stretched",
+   "owner": "growth",
+   "pairs": [],
+   "m": {
+    "growth": [
+     "owner"
+    ],
+    "leaves": [
+     "stretched",
+     null,
+     null,
+     "leaf",
+     "living",
+     "kit:leaf"
+    ],
+    "glucose": [
+     "stretched",
+     null,
+     "molecule",
+     "glucose (sugar)",
+     "substances",
+     "glucose_ring"
+    ]
+   }
+  },
+  "photosynthesis/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "co2": [
+     "stand-in",
+     null,
+     "molecule",
+     "carbon dioxide molecule",
+     "substances",
+     "co2_molecule"
+    ],
+    "oxygen": [
+     "stand-in",
+     null,
+     "molecule",
+     "oxygen molecule",
+     "substances",
+     "o2_molecule"
+    ]
+   }
+  },
+  "bill-to-law/invoice": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [
+    [
+     "bill",
+     "act_of_parliament",
+     "state"
+    ]
+   ],
+   "note": "word-sense error: a parliamentary bill drawn as a billing invoice (traps-p3 tp01)",
+   "m": {
+    "bill": [
+     "stretched",
+     "regulation",
+     null,
+     "draft bill (scroll)",
+     "civics",
+     "bill_scroll"
+    ],
+    "act_of_parliament": [
+     "state",
+     "regulation",
+     null,
+     "act of parliament (law book)",
+     "civics",
+     "law_book"
+    ],
+    "refusal": [
+     "stretched",
+     null,
+     null,
+     "veto (refusal to sign)",
+     "civics",
+     "veto_stamp"
+    ]
+   }
+  },
+  "bill-to-law/meeting": {
+   "kind": "same-thing",
+   "owner": "committee",
+   "pairs": [
+    [
+     "committee",
+     "joint_committee",
+     "same"
+    ]
+   ],
+   "note": "two committees doing the same kind of work; borderline (one studies, one seeks a compromise)",
+   "m": {
+    "committee": [
+     "owner"
+    ],
+    "joint_committee": [
+     "same"
+    ]
+   }
+  },
+  "bill-to-law/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "agree_text": [
+     "stand-in",
+     null,
+     null,
+     "two matching texts (agreement)",
+     "civics",
+     null
+    ],
+    "head_of_state": [
+     "stand-in",
+     null,
+     null,
+     "head of state (person)",
+     "people",
+     "person_official"
+    ]
+   }
+  },
+  "restaurant-order/customer": {
+   "kind": "stretched",
+   "owner": "customer",
+   "pairs": [],
+   "m": {
+    "customer": [
+     "owner"
+    ],
+    "grill": [
+     "stand-in",
+     null,
+     null,
+     "cook (person)",
+     "people",
+     "person_chef"
+    ],
+    "plate": [
+     "stretched",
+     null,
+     null,
+     "plated dish",
+     "food",
+     "plated_dish"
+    ]
+   }
+  },
+  "restaurant-order/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "server": [
+     "stand-in",
+     null,
+     null,
+     "waiter (person)",
+     "people",
+     null
+    ],
+    "ticket": [
+     "stand-in",
+     null,
+     null,
+     "order ticket",
+     "food",
+     "order_ticket"
+    ],
+    "expediter": [
+     "stand-in",
+     null,
+     null,
+     "expediter at the pass (person)",
+     "people",
+     "person_chef"
+    ]
+   }
+  },
+  "heart/heart": {
+   "kind": "stretched",
+   "owner": "heart",
+   "pairs": [],
+   "m": {
+    "heart": [
+     "owner"
+    ],
+    "valves": [
+     "stretched",
+     null,
+     null,
+     "heart valve",
+     "body-organs",
+     null
+    ]
+   }
+  },
+  "heart/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [
+    [
+     "right_atrium",
+     "left_atrium",
+     "same"
+    ]
+   ],
+   "m": {
+    "right_atrium": [
+     "stand-in",
+     null,
+     null,
+     "heart atrium (upper chamber)",
+     "body-organs",
+     null
+    ],
+    "left_atrium": [
+     "same",
+     null,
+     null,
+     "heart atrium (upper chamber)",
+     "body-organs",
+     null
+    ],
+    "aorta": [
+     "stand-in",
+     null,
+     null,
+     "aorta (main artery)",
+     "body-organs",
+     null
+    ]
+   }
+  },
+  "heart/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [
+    [
+     "right_ventricle",
+     "left_ventricle",
+     "same"
+    ]
+   ],
+   "m": {
+    "right_ventricle": [
+     "stand-in",
+     null,
+     null,
+     "heart ventricle (lower chamber)",
+     "body-organs",
+     null
+    ],
+    "lungs": [
+     "stand-in",
+     null,
+     null,
+     "lungs",
+     "body-organs",
+     null
+    ],
+    "left_ventricle": [
+     "same",
+     null,
+     null,
+     "heart ventricle (lower chamber)",
+     "body-organs",
+     null
+    ],
+    "capillaries": [
+     "stand-in",
+     null,
+     null,
+     "capillaries",
+     "body-organs",
+     null
+    ]
+   }
+  },
+  "news-story/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "note": "editor and copy editor are both editors but do different jobs; judged different",
+   "m": {
+    "draft": [
+     "stand-in",
+     null,
+     "paper",
+     "story draft (manuscript)",
+     "media",
+     null
+    ],
+    "editor": [
+     "stand-in",
+     null,
+     null,
+     "editor (person)",
+     "people",
+     null
+    ],
+    "copy_editor": [
+     "stand-in",
+     null,
+     null,
+     "copy editor (person)",
+     "people",
+     null
+    ],
+    "layout": [
+     "stand-in",
+     null,
+     null,
+     "layout designer (person)",
+     "people",
+     null
+    ],
+    "delivery": [
+     "stand-in",
+     null,
+     null,
+     "delivered newspaper",
+     "media",
+     null
+    ],
+    "front_page": [
+     "stand-in",
+     null,
+     null,
+     "newspaper front page",
+     "media",
+     null
+    ]
+   }
+  },
+  "election-count/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "vote_marking": [
+     "stand-in",
+     null,
+     null,
+     "voter marking a ballot",
+     "civics",
+     "person_voter"
+    ],
+    "box_transport": [
+     "stand-in",
+     null,
+     null,
+     "sealed ballot boxes carried",
+     "civics",
+     "kit:ballot_box"
+    ],
+    "sorting": [
+     "stand-in",
+     null,
+     null,
+     "sorting ballot papers",
+     "civics",
+     null
+    ],
+    "counting": [
+     "stand-in",
+     null,
+     null,
+     "counting ballots",
+     "civics",
+     null
+    ],
+    "results_forms": [
+     "stand-in",
+     null,
+     null,
+     "results form sent",
+     "civics",
+     null
+    ]
+   }
+  },
+  "election-count/decision": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "polling_close": [
+     "stand-in",
+     null,
+     null,
+     "polling station closes",
+     "civics",
+     null
+    ],
+    "spoiled": [
+     "stand-in",
+     null,
+     null,
+     "spoiled ballot set aside",
+     "civics",
+     null
+    ]
+   }
+  },
+  "election-count/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "national_total": [
+     "stand-in",
+     null,
+     null,
+     "national total",
+     "civics",
+     null
+    ],
+    "seat_winner": [
+     "stand-in",
+     null,
+     null,
+     "seat winner",
+     "civics",
+     null
+    ],
+    "government": [
+     "stand-in",
+     null,
+     null,
+     "government formed",
+     "civics",
+     "capitol_dome"
+    ],
+    "publication": [
+     "stand-in",
+     null,
+     null,
+     "results published",
+     "civics",
+     null
+    ]
+   }
+  },
+  "digestion/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "mouth": [
+     "stand-in",
+     null,
+     null,
+     "mouth and teeth",
+     "body-organs",
+     null
+    ],
+    "tongue": [
+     "stand-in",
+     null,
+     null,
+     "tongue",
+     "body-organs",
+     null
+    ],
+    "oesophagus": [
+     "stand-in",
+     null,
+     null,
+     "oesophagus",
+     "body-organs",
+     null
+    ],
+    "peptides": [
+     "stand-in",
+     null,
+     null,
+     "protein broken into peptides",
+     "substances",
+     null
+    ],
+    "chyme": [
+     "stand-in",
+     null,
+     null,
+     "chyme",
+     "substances",
+     null
+    ],
+    "pancreas": [
+     "stand-in",
+     null,
+     null,
+     "pancreas",
+     "body-organs",
+     null
+    ],
+    "liver": [
+     "stand-in",
+     null,
+     null,
+     "liver",
+     "body-organs",
+     null
+    ],
+    "bile": [
+     "stand-in",
+     null,
+     null,
+     "bile",
+     "substances",
+     null
+    ],
+    "blood": [
+     "stand-in",
+     null,
+     null,
+     "blood",
+     "substances",
+     null
+    ],
+    "faeces": [
+     "stand-in",
+     null,
+     null,
+     "faeces",
+     "substances",
+     null
+    ]
+   }
+  },
+  "digestion/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "stomach": [
+     "stand-in",
+     null,
+     null,
+     "stomach",
+     "body-organs",
+     null
+    ],
+    "absorption": [
+     "stand-in",
+     null,
+     null,
+     "intestine wall absorbing into blood",
+     "body-organs",
+     null
+    ],
+    "large_intestine": [
+     "stand-in",
+     null,
+     null,
+     "large intestine",
+     "body-organs",
+     null
+    ]
+   }
+  },
+  "volcano/strata": {
+   "kind": "stretched",
+   "owner": "layers",
+   "pairs": [],
+   "m": {
+    "layers": [
+     "owner"
+    ],
+    "magma": [
+     "stretched",
+     null,
+     null,
+     "magma (molten rock)",
+     "earth",
+     null
+    ]
+   }
+  },
+  "volcano/volcano": {
+   "kind": "stretched",
+   "owner": "cone",
+   "pairs": [
+    [
+     "cone",
+     "eruption",
+     "state"
+    ],
+    [
+     "cone",
+     "quiet",
+     "state"
+    ],
+    [
+     "eruption",
+     "quiet",
+     "state"
+    ]
+   ],
+   "m": {
+    "cone": [
+     "owner"
+    ],
+    "magma_chamber": [
+     "stretched",
+     null,
+     null,
+     "magma chamber",
+     "earth",
+     null
+    ],
+    "eruption": [
+     "state",
+     null,
+     null,
+     "erupting volcano (variant)",
+     "earth",
+     null
+    ],
+    "quiet": [
+     "state",
+     null,
+     null,
+     "dormant volcano (variant)",
+     "earth",
+     null
+    ]
+   }
+  },
+  "volcano/gas_piston": {
+   "kind": "stretched",
+   "owner": "pressure",
+   "pairs": [
+    [
+     "dissolved_gas",
+     "bubbles",
+     "state"
+    ]
+   ],
+   "m": {
+    "pressure": [
+     "owner"
+    ],
+    "dissolved_gas": [
+     "stretched",
+     null,
+     null,
+     "gas dissolved in magma",
+     "earth",
+     null
+    ],
+    "bubbles": [
+     "stretched",
+     null,
+     null,
+     "gas bubbles in magma",
+     "earth",
+     null
+    ]
+   }
+  },
+  "volcano/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "conduit": [
+     "stand-in",
+     null,
+     null,
+     "volcanic conduit",
+     "earth",
+     null
+    ],
+    "ash_lava": [
+     "stand-in",
+     null,
+     null,
+     "ash and lava",
+     "earth",
+     null
+    ]
+   }
+  },
+  "compost/scrap": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "note": "humus's real match decay is taken by the 'compost' component",
+   "m": {
+    "bacteria": [
+     "stretched",
+     null,
+     null,
+     "bacteria",
+     "living",
+     null
+    ],
+    "worms": [
+     "stretched",
+     null,
+     null,
+     "earthworm",
+     "living",
+     null
+    ],
+    "humus": [
+     "stretched",
+     null,
+     null,
+     "humus (dark crumbly soil)",
+     "living",
+     "soil_layers"
+    ]
+   }
+  },
+  "compost/fungus": {
+   "kind": "stretched",
+   "owner": "fungi",
+   "pairs": [],
+   "m": {
+    "fungi": [
+     "owner"
+    ],
+    "soil": [
+     "stretched",
+     null,
+     null,
+     "soil",
+     "earth",
+     "soil_layers"
+    ]
+   }
+  },
+  "bank-loan/debt": {
+   "kind": "stretched",
+   "owner": "dti_ratio",
+   "pairs": [],
+   "m": {
+    "dti_ratio": [
+     "owner"
+    ],
+    "application": [
+     "stretched",
+     null,
+     null,
+     "loan application form",
+     "money",
+     null
+    ]
+   }
+  },
+  "bank-loan/loan": {
+   "kind": "stretched",
+   "owner": "disbursement",
+   "pairs": [
+    [
+     "disbursement",
+     "repayment",
+     "state"
+    ]
+   ],
+   "note": "credit score's alt risk is a loose match: a score signals risk",
+   "m": {
+    "disbursement": [
+     "owner"
+    ],
+    "credit_history": [
+     "stretched",
+     null,
+     null,
+     "credit history (record)",
+     "money",
+     null
+    ],
+    "credit_score": [
+     "stretched",
+     "risk",
+     null,
+     "credit score gauge",
+     "money",
+     null
+    ],
+    "repayment": [
+     "state",
+     null,
+     null,
+     "repayment with interest",
+     "money",
+     null
+    ]
+   }
+  },
+  "bank-loan/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [
+    [
+     "collateral",
+     "recovery",
+     "state"
+    ]
+   ],
+   "m": {
+    "collateral": [
+     "stand-in",
+     null,
+     null,
+     "collateral (pledged house or asset)",
+     "money",
+     null
+    ],
+    "recovery": [
+     "stand-in",
+     null,
+     null,
+     "collateral seized (variant)",
+     "money",
+     null
+    ]
+   }
+  },
+  "paper-recycling/paper": {
+   "kind": "stretched",
+   "owner": "collect",
+   "pairs": [],
+   "note": "paper is a manuscript picture; fair for used paper",
+   "m": {
+    "collect": [
+     "owner"
+    ],
+    "fibre_loss": [
+     "stretched",
+     null,
+     null,
+     "worn-out paper fibres",
+     "industry",
+     null
+    ]
+   }
+  },
+  "paper-recycling/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "sort": [
+     "stand-in",
+     null,
+     null,
+     "sorting out contaminants",
+     "industry",
+     null
+    ],
+    "deink": [
+     "stand-in",
+     null,
+     null,
+     "deinking",
+     "industry",
+     null
+    ],
+    "screen": [
+     "stand-in",
+     null,
+     null,
+     "mesh screen",
+     "industry",
+     null
+    ]
+   }
+  },
+  "paper-recycling/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "pulper": [
+     "stand-in",
+     null,
+     null,
+     "pulper tank",
+     "industry",
+     null
+    ],
+    "pulp": [
+     "stand-in",
+     null,
+     null,
+     "fibre pulp",
+     "industry",
+     null
+    ],
+    "new_paper": [
+     "stand-in",
+     null,
+     null,
+     "new paper (rolls)",
+     "industry",
+     null
+    ]
+   }
+  },
+  "paper-recycling/bending": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "note": "word sense: press brake for press rollers",
+   "m": {
+    "press": [
+     "stretched",
+     "press",
+     null,
+     "press rollers",
+     "industry",
+     null
+    ],
+    "dry": [
+     "stretched",
+     null,
+     null,
+     "heated drying drums",
+     "industry",
+     null
+    ]
+   }
+  },
+  "clinical-trial/test_tubes": {
+   "kind": "same-thing",
+   "owner": "clinical_trials",
+   "pairs": [
+    [
+     "clinical_trials",
+     "phase3",
+     "same"
+    ]
+   ],
+   "note": "Clinical trials (all phases) and Phase 3 trial: the same kind of thing",
+   "m": {
+    "clinical_trials": [
+     "owner"
+    ],
+    "phase3": [
+     "same"
+    ]
+   }
+  },
+  "clinical-trial/moon": {
+   "kind": "same-thing",
+   "owner": null,
+   "pairs": [
+    [
+     "phase1",
+     "phase2",
+     "same"
+    ]
+   ],
+   "note": "same-thing pair on a wrong picture (word sense 'phase' -> moon phases); both rank test_tubes second, which their own kind already uses: sharing it is allowed",
+   "m": {
+    "phase1": [
+     "same",
+     "test_tubes",
+     null,
+     null,
+     "care",
+     null
+    ],
+    "phase2": [
+     "same",
+     "test_tubes",
+     null,
+     null,
+     "care",
+     null
+    ]
+   }
+  },
+  "clinical-trial/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "note": "placebo's alt experiment (control vs treatment) is a loose match",
+   "m": {
+    "placebo": [
+     "stand-in",
+     "experiment",
+     null,
+     "placebo pill",
+     "care",
+     "pill_bottle"
+    ],
+    "blinding": [
+     "stand-in",
+     null,
+     null,
+     "blinding (hidden label)",
+     "care",
+     null
+    ]
+   }
+  },
+  "tides/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [
+    [
+     "near_bulge",
+     "far_bulge",
+     "same"
+    ]
+   ],
+   "note": "the lesson's main domain is physical, which shuts out the earth group, so tide and day_night are never ranked",
+   "m": {
+    "near_bulge": [
+     "stand-in",
+     null,
+     "tide",
+     "tidal bulge (high tide)",
+     "earth",
+     "ocean_wave"
+    ],
+    "far_bulge": [
+     "same",
+     null,
+     "tide",
+     "tidal bulge (high tide)",
+     "earth",
+     "ocean_wave"
+    ],
+    "spring_tide": [
+     "stand-in",
+     null,
+     "tide",
+     "spring tide",
+     "earth",
+     null
+    ],
+    "rotation_slowdown": [
+     "stand-in",
+     null,
+     "day_night",
+     "Earth's rotation slowing",
+     "earth",
+     null
+    ]
+   }
+  },
+  "podcast/gantt": {
+   "kind": "stretched",
+   "owner": "script",
+   "pairs": [],
+   "m": {
+    "script": [
+     "owner"
+    ],
+    "host": [
+     "stretched",
+     null,
+     null,
+     "podcast host (person)",
+     "people",
+     "person_creator"
+    ]
+   }
+  },
+  "podcast/audio_output": {
+   "kind": "stretched",
+   "owner": "recording",
+   "pairs": [
+    [
+     "recording",
+     "export",
+     "state"
+    ]
+   ],
+   "m": {
+    "recording": [
+     "owner"
+    ],
+    "export": [
+     "state",
+     null,
+     null,
+     "exported audio file",
+     "media",
+     null
+    ],
+    "hosting": [
+     "stretched",
+     null,
+     "storage",
+     "hosting server",
+     "web",
+     null
+    ]
+   }
+  },
+  "web-page/client": {
+   "kind": "stretched",
+   "owner": "browser",
+   "pairs": [],
+   "m": {
+    "browser": [
+     "owner"
+    ],
+    "dns": [
+     "stretched",
+     null,
+     "discovery",
+     "domain name lookup",
+     "web",
+     null
+    ],
+    "style_sheet": [
+     "stretched",
+     null,
+     null,
+     "style sheet",
+     "web",
+     null
+    ],
+    "screen": [
+     "stretched",
+     null,
+     null,
+     "finished page on screen",
+     "web",
+     null
+    ]
+   }
+  },
+  "web-page/pipeline": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "note": "html is the kind fallback (generic); render is a word-sense error (build -> CI/CD)",
+   "m": {
+    "html": [
+     "stand-in",
+     null,
+     null,
+     "HTML document",
+     "web",
+     null
+    ],
+    "render": [
+     "stretched",
+     null,
+     "compositor",
+     "page rendering",
+     "web",
+     null
+    ]
+   }
+  },
+  "fever/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "macrophage": [
+     "stand-in",
+     null,
+     null,
+     "macrophage",
+     "body-cells",
+     "immune_cell"
+    ],
+    "cytokine": [
+     "stand-in",
+     null,
+     null,
+     "cytokine (chemical messenger)",
+     "body-cells",
+     null
+    ]
+   }
+  },
+  "fever/thermometer": {
+   "kind": "stretched",
+   "owner": "fever",
+   "pairs": [],
+   "m": {
+    "fever": [
+     "owner"
+    ],
+    "hypothalamus": [
+     "stretched",
+     null,
+     null,
+     "hypothalamus (brain region)",
+     "body-organs",
+     null
+    ]
+   }
+  },
+  "fever/venn": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [
+    [
+     "set_point",
+     "set_point_reset",
+     "state"
+    ]
+   ],
+   "note": "word sense: 'set' point drawn as a Venn diagram of sets",
+   "m": {
+    "set_point": [
+     "stretched",
+     null,
+     null,
+     "temperature set point (thermostat dial)",
+     "body-organs",
+     null
+    ],
+    "set_point_reset": [
+     "state",
+     null,
+     null,
+     "set point lowered (variant)",
+     "body-organs",
+     null
+    ]
+   }
+  },
+  "earthquake/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "mantle": [
+     "stand-in",
+     null,
+     null,
+     "mantle",
+     "earth",
+     null
+    ],
+    "plates": [
+     "stand-in",
+     null,
+     null,
+     "tectonic plates",
+     "earth",
+     null
+    ],
+    "boundary": [
+     "stand-in",
+     null,
+     null,
+     "plate boundary",
+     "earth",
+     null
+    ]
+   }
+  },
+  "earthquake/gas_piston": {
+   "kind": "stretched",
+   "owner": "pressure",
+   "pairs": [],
+   "m": {
+    "pressure": [
+     "owner"
+    ],
+    "slip": [
+     "stretched",
+     null,
+     null,
+     "fault slip",
+     "earth",
+     null
+    ]
+   }
+  },
+  "earthquake/lens": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "note": "word sense: earthquake focus drawn as an optical lens",
+   "m": {
+    "focus": [
+     "stretched",
+     null,
+     null,
+     "earthquake focus (point underground)",
+     "earth",
+     null
+    ],
+    "epicentre": [
+     "stretched",
+     null,
+     null,
+     "epicentre (point on the surface)",
+     "earth",
+     null
+    ]
+   }
+  },
+  "outline-kidneys/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [
+    [
+     "urine",
+     "dilute",
+     "state"
+    ],
+    [
+     "urine",
+     "concentrated",
+     "state"
+    ],
+    [
+     "dilute",
+     "concentrated",
+     "state"
+    ]
+   ],
+   "m": {
+    "blood": [
+     "stand-in",
+     null,
+     null,
+     "blood",
+     "substances",
+     null
+    ],
+    "kidney": [
+     "stand-in",
+     null,
+     null,
+     "kidney",
+     "body-organs",
+     null
+    ],
+    "nephron": [
+     "stand-in",
+     null,
+     null,
+     "nephron (tiny filter)",
+     "body-organs",
+     null
+    ],
+    "waste": [
+     "stand-in",
+     null,
+     null,
+     "waste products (urea)",
+     "substances",
+     null
+    ],
+    "urine": [
+     "stand-in",
+     null,
+     null,
+     "urine",
+     "substances",
+     null
+    ],
+    "ureter": [
+     "stand-in",
+     null,
+     null,
+     "ureter",
+     "body-organs",
+     null
+    ],
+    "bladder": [
+     "stand-in",
+     null,
+     null,
+     "bladder",
+     "body-organs",
+     null
+    ],
+    "urethra": [
+     "stand-in",
+     null,
+     null,
+     "urethra",
+     "body-organs",
+     null
+    ],
+    "water": [
+     "stand-in",
+     null,
+     null,
+     "water balance",
+     "substances",
+     null
+    ],
+    "dilute": [
+     "stand-in",
+     null,
+     null,
+     "dilute urine (variant)",
+     "substances",
+     null
+    ],
+    "concentrated": [
+     "stand-in",
+     null,
+     null,
+     "concentrated urine (variant)",
+     "substances",
+     null
+    ]
+   }
+  },
+  "outline-courts/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "police": [
+     "stand-in",
+     null,
+     null,
+     "police officer (person)",
+     "people",
+     null
+    ],
+    "suspect": [
+     "stand-in",
+     null,
+     null,
+     "suspect (person)",
+     "people",
+     null
+    ],
+    "evidence": [
+     "stand-in",
+     null,
+     null,
+     "evidence (documents and exhibits)",
+     "civics",
+     null
+    ],
+    "prosecution": [
+     "stand-in",
+     null,
+     null,
+     "prosecutor (person)",
+     "people",
+     null
+    ],
+    "defence": [
+     "stand-in",
+     null,
+     null,
+     "defence lawyer (person)",
+     "people",
+     null
+    ],
+    "judge": [
+     "stand-in",
+     "regulation",
+     null,
+     "judge (person)",
+     "people",
+     "person_judge"
+    ],
+    "sentence": [
+     "stand-in",
+     null,
+     null,
+     "sentence (fine or prison)",
+     "civics",
+     null
+    ],
+    "release": [
+     "stand-in",
+     null,
+     null,
+     "release (freed)",
+     "civics",
+     null
+    ]
+   }
+  },
+  "outline-courts/decision": {
+   "kind": "stand-in",
+   "owner": "verdict",
+   "pairs": [],
+   "m": {
+    "verdict": [
+     "owner"
+    ],
+    "jury": [
+     "stand-in",
+     null,
+     "team",
+     "jury",
+     "people",
+     null
+    ]
+   }
+  },
+  "outline-bread/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "dough": [
+     "stand-in",
+     null,
+     null,
+     "dough",
+     "food",
+     null
+    ],
+    "crust": [
+     "stand-in",
+     null,
+     null,
+     "baked loaf with crust",
+     "food",
+     null
+    ]
+   }
+  },
+  "outline-bread/hopper": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "sugars": [
+     "stretched",
+     null,
+     null,
+     "sugars in flour",
+     "food",
+     null
+    ],
+    "gas": [
+     "stretched",
+     null,
+     null,
+     "carbon dioxide",
+     "substances",
+     "co2_molecule"
+    ]
+   }
+  },
+  "outline-bread/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "knead": [
+     "stand-in",
+     null,
+     null,
+     "kneading dough",
+     "food",
+     null
+    ],
+    "shape": [
+     "stand-in",
+     null,
+     null,
+     "shaping a loaf",
+     "food",
+     null
+    ]
+   }
+  },
+  "outline-bread/gas_piston": {
+   "kind": "stretched",
+   "owner": "expand",
+   "pairs": [],
+   "m": {
+    "expand": [
+     "owner"
+    ],
+    "rise": [
+     "stretched",
+     null,
+     null,
+     "rising dough",
+     "food",
+     null
+    ]
+   }
+  },
+  "outline-rain/water_cycle": {
+   "kind": "stretched",
+   "owner": "evaporation",
+   "pairs": [],
+   "m": {
+    "evaporation": [
+     "owner"
+    ],
+    "vapour": [
+     "stretched",
+     null,
+     null,
+     "water vapour rising",
+     "earth",
+     "vapour_rise"
+    ]
+   }
+  },
+  "outline-rain/cloud": {
+   "kind": "stretched",
+   "owner": "clouds",
+   "pairs": [],
+   "m": {
+    "clouds": [
+     "owner"
+    ],
+    "droplets": [
+     "stretched",
+     null,
+     null,
+     "droplets growing in a cloud",
+     "earth",
+     "kit:raindrop"
+    ]
+   }
+  },
+  "outline-food-chain/fish": {
+   "kind": "stretched",
+   "owner": "fish",
+   "pairs": [],
+   "m": {
+    "fish": [
+     "owner"
+    ],
+    "herons": [
+     "stretched",
+     "bird",
+     null,
+     null,
+     "living",
+     null
+    ]
+   }
+  },
+  "outline-blood-donation/customer": {
+   "kind": "stand-in",
+   "owner": "patient",
+   "pairs": [],
+   "m": {
+    "patient": [
+     "owner"
+    ],
+    "donor": [
+     "stand-in",
+     null,
+     null,
+     "blood donor (person)",
+     "people",
+     null
+    ]
+   }
+  },
+  "outline-blood-donation/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "nurse_check": [
+     "stand-in",
+     null,
+     null,
+     "health check by a nurse",
+     "care",
+     "person_medic"
+    ],
+    "needle_draw": [
+     "stand-in",
+     null,
+     null,
+     "drawing blood with a needle",
+     "care",
+     "syringe"
+    ],
+    "lab_test": [
+     "stand-in",
+     null,
+     null,
+     "blood testing",
+     "care",
+     "blood_sample"
+    ],
+    "separate_parts": [
+     "stand-in",
+     null,
+     null,
+     "separating blood parts (centrifuge)",
+     "care",
+     null
+    ],
+    "transfusion": [
+     "stand-in",
+     null,
+     null,
+     "transfusion drip",
+     "care",
+     null
+    ]
+   }
+  },
+  "outline-blood-donation/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "donation_bag": [
+     "stand-in",
+     null,
+     null,
+     "blood bag",
+     "care",
+     null
+    ],
+    "body_replace": [
+     "stand-in",
+     null,
+     null,
+     "body replaces fluid",
+     "body-organs",
+     null
+    ],
+    "storage": [
+     "stand-in",
+     null,
+     null,
+     "cold storage",
+     "care",
+     "cold_box"
+    ],
+    "lives_saved": [
+     "stand-in",
+     null,
+     null,
+     "lives helped",
+     "outcomes",
+     null
+    ]
+   }
+  },
+  "outline-tax/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "wages": [
+     "stand-in",
+     "payroll",
+     null,
+     null,
+     "money",
+     null
+    ],
+    "government": [
+     "stand-in",
+     null,
+     null,
+     "government",
+     "civics",
+     "capitol_dome"
+    ],
+    "public_services": [
+     "stand-in",
+     null,
+     null,
+     "public services (school, road, hospital)",
+     "civics",
+     null
+    ]
+   }
+  },
+  "outline-tax/revenue": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "note": "income tax's real match is tax (35.735, tied top), which two stretched components already hold",
+   "m": {
+    "employer": [
+     "stretched",
+     null,
+     null,
+     "employer (business)",
+     "money",
+     "person_business"
+    ],
+    "income_tax": [
+     "stretched",
+     "tax",
+     null,
+     null,
+     "money",
+     null
+    ]
+   }
+  },
+  "outline-tax/tax": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "tax_records": [
+     "stretched",
+     null,
+     "ledger",
+     "tax records",
+     "money",
+     null
+    ],
+    "take_home": [
+     "stretched",
+     null,
+     "payroll",
+     "take-home pay",
+     "money",
+     null
+    ]
+   }
+  },
+  "outline-newsroom/team": {
+   "kind": "stretched",
+   "owner": "newsroom",
+   "pairs": [],
+   "note": "three different groups of staff on one team picture",
+   "m": {
+    "newsroom": [
+     "owner"
+    ],
+    "reporters": [
+     "stretched",
+     null,
+     null,
+     "reporter (person)",
+     "people",
+     null
+    ],
+    "layout": [
+     "stretched",
+     null,
+     null,
+     "layout designer (person)",
+     "people",
+     null
+    ]
+   }
+  },
+  "outline-newsroom/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "gather": [
+     "stand-in",
+     null,
+     null,
+     "gathering facts (interview)",
+     "media",
+     null
+    ],
+    "check": [
+     "stand-in",
+     null,
+     null,
+     "checking a story",
+     "media",
+     null
+    ],
+    "compare": [
+     "stand-in",
+     null,
+     null,
+     "comparing with notes",
+     "media",
+     null
+    ]
+   }
+  },
+  "outline-newsroom/customer": {
+   "kind": "stand-in",
+   "owner": "readers",
+   "pairs": [],
+   "m": {
+    "readers": [
+     "owner"
+    ],
+    "editors": [
+     "stand-in",
+     null,
+     null,
+     "editor (person)",
+     "people",
+     null
+    ]
+   }
+  },
+  "outline-newsroom/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "publish": [
+     "stand-in",
+     null,
+     null,
+     "published story",
+     "media",
+     "content_feed"
+    ],
+    "trust": [
+     "stand-in",
+     null,
+     null,
+     "reliable news",
+     "outcomes",
+     null
+    ]
+   }
+  },
+  "outline-newsroom/retry": {
+   "kind": "stretched",
+   "owner": "fix",
+   "pairs": [],
+   "m": {
+    "fix": [
+     "owner"
+    ],
+    "correction": [
+     "stretched",
+     null,
+     null,
+     "reader's correction request",
+     "media",
+     "comment_bubble"
+    ]
+   }
+  },
+  "outline-seed/seeds": {
+   "kind": "stretched",
+   "owner": "seed",
+   "pairs": [],
+   "note": "germination and shoot both want plant_growth; shoot fits it better",
+   "m": {
+    "seed": [
+     "owner"
+    ],
+    "germination": [
+     "stretched",
+     null,
+     null,
+     "germinating seed",
+     "living",
+     "kit:seedling"
+    ],
+    "root": [
+     "stretched",
+     null,
+     null,
+     "root",
+     "living",
+     "root_system"
+    ],
+    "shoot": [
+     "stretched",
+     "plant_growth",
+     null,
+     null,
+     "living",
+     null
+    ]
+   }
+  },
+  "outline-ambulance/customer": {
+   "kind": "stand-in",
+   "owner": "caller",
+   "pairs": [],
+   "m": {
+    "caller": [
+     "owner"
+    ],
+    "doctors": [
+     "stand-in",
+     null,
+     null,
+     "doctors and nurses (people)",
+     "people",
+     "person_medic"
+    ]
+   }
+  },
+  "outline-ambulance/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "emergency_call": [
+     "stand-in",
+     null,
+     null,
+     "emergency phone call",
+     "care",
+     null
+    ],
+    "questions": [
+     "stand-in",
+     null,
+     null,
+     "triage questions",
+     "care",
+     "triage_tag"
+    ],
+    "assessment": [
+     "stand-in",
+     null,
+     null,
+     "patient assessment",
+     "care",
+     "heart_monitor"
+    ],
+    "on_scene_care": [
+     "stand-in",
+     null,
+     null,
+     "treatment at the scene",
+     "care",
+     null
+    ],
+    "handover": [
+     "stand-in",
+     null,
+     null,
+     "handover report",
+     "care",
+     null
+    ]
+   }
+  },
+  "outline-ambulance/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "call_handler": [
+     "stand-in",
+     null,
+     null,
+     "call handler (person with headset)",
+     "people",
+     "person_support"
+    ],
+    "ambulance": [
+     "stand-in",
+     null,
+     null,
+     "ambulance",
+     "care",
+     "ambulance"
+    ],
+    "paramedics": [
+     "stand-in",
+     null,
+     null,
+     "paramedics (people)",
+     "people",
+     "person_medic"
+    ],
+    "stable": [
+     "stand-in",
+     null,
+     null,
+     "patient stable in a hospital bed",
+     "care",
+     "kit:hospital_bed"
+    ]
+   }
+  },
+  "script-lungs/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "airway": [
+     "stand-in",
+     null,
+     null,
+     "windpipe",
+     "body-organs",
+     null
+    ],
+    "bronchi": [
+     "stand-in",
+     null,
+     null,
+     "bronchi",
+     "body-organs",
+     null
+    ],
+    "oxygen": [
+     "stand-in",
+     null,
+     "molecule",
+     "oxygen",
+     "substances",
+     "o2_molecule"
+    ],
+    "blood": [
+     "stand-in",
+     null,
+     null,
+     "blood",
+     "substances",
+     null
+    ],
+    "co2": [
+     "stand-in",
+     null,
+     "molecule",
+     "carbon dioxide",
+     "substances",
+     "co2_molecule"
+    ]
+   }
+  },
+  "script-voting/customer": {
+   "kind": "stand-in",
+   "owner": "voter",
+   "pairs": [],
+   "m": {
+    "voter": [
+     "owner"
+    ],
+    "clerk": [
+     "stand-in",
+     null,
+     null,
+     "poll clerk (person)",
+     "people",
+     "person_official"
+    ]
+   }
+  },
+  "script-voting/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "register": [
+     "stand-in",
+     null,
+     null,
+     "voter register (list)",
+     "civics",
+     null
+    ],
+    "polling": [
+     "stand-in",
+     null,
+     null,
+     "polling station",
+     "civics",
+     null
+    ],
+    "ballot": [
+     "stand-in",
+     null,
+     null,
+     "ballot paper",
+     "civics",
+     null
+    ],
+    "box": [
+     "stand-in",
+     null,
+     null,
+     "sealed ballot box",
+     "civics",
+     "kit:ballot_box"
+    ],
+    "officer": [
+     "stand-in",
+     null,
+     null,
+     "returning officer (person)",
+     "people",
+     "person_official"
+    ],
+    "result": [
+     "stand-in",
+     null,
+     null,
+     "announced result",
+     "civics",
+     null
+    ]
+   }
+  },
+  "script-voting/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "reg_step": [
+     "stand-in",
+     null,
+     null,
+     "registering to vote",
+     "civics",
+     null
+    ],
+    "counting": [
+     "stand-in",
+     null,
+     null,
+     "counting ballots",
+     "civics",
+     null
+    ]
+   }
+  },
+  "script-coffee-shop/customer": {
+   "kind": "stretched",
+   "owner": "customer",
+   "pairs": [],
+   "m": {
+    "customer": [
+     "owner"
+    ],
+    "collect": [
+     "stretched",
+     null,
+     null,
+     "collecting the order at the counter",
+     "food",
+     null
+    ]
+   }
+  },
+  "script-coffee-shop/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "cashier": [
+     "stand-in",
+     null,
+     null,
+     "cashier (person)",
+     "people",
+     null
+    ],
+    "order_cup": [
+     "stand-in",
+     null,
+     null,
+     "cup with the order written on it",
+     "food",
+     null
+    ],
+    "espresso": [
+     "stand-in",
+     null,
+     null,
+     "espresso shot",
+     "food",
+     null
+    ],
+    "milk": [
+     "stand-in",
+     null,
+     null,
+     "steamed milk",
+     "food",
+     null
+    ]
+   }
+  },
+  "script-coffee-shop/grinding": {
+   "kind": "stretched",
+   "owner": null,
+   "pairs": [],
+   "note": "word sense: coffee grinding drawn as a metal grinding wheel",
+   "m": {
+    "barista": [
+     "stretched",
+     null,
+     null,
+     "barista (person)",
+     "people",
+     null
+    ],
+    "grind": [
+     "stretched",
+     null,
+     null,
+     "coffee grinder and espresso machine",
+     "food",
+     null
+    ]
+   }
+  },
+  "script-moon-phases/moon": {
+   "kind": "stretched",
+   "owner": "moon",
+   "pairs": [
+    [
+     "moon",
+     "new_moon",
+     "state"
+    ],
+    [
+     "moon",
+     "full_moon",
+     "state"
+    ],
+    [
+     "new_moon",
+     "full_moon",
+     "state"
+    ]
+   ],
+   "m": {
+    "moon": [
+     "owner"
+    ],
+    "lit_half": [
+     "stretched",
+     null,
+     null,
+     "Moon half lit by the Sun",
+     "earth",
+     null
+    ],
+    "earth_observers": [
+     "stretched",
+     "team",
+     null,
+     null,
+     "people",
+     null
+    ],
+    "new_moon": [
+     "state",
+     null,
+     null,
+     "new moon (variant)",
+     "earth",
+     null
+    ],
+    "full_moon": [
+     "state",
+     null,
+     null,
+     "full moon (variant)",
+     "earth",
+     null
+    ]
+   }
+  },
+  "script-recycling-plastic/scrap": {
+   "kind": "stretched",
+   "owner": "bin",
+   "pairs": [
+    [
+     "bottles",
+     "newbottles",
+     "same"
+    ]
+   ],
+   "m": {
+    "bin": [
+     "owner"
+    ],
+    "bottles": [
+     "stretched",
+     null,
+     null,
+     "plastic bottle",
+     "industry",
+     null
+    ],
+    "newbottles": [
+     "same",
+     null,
+     null,
+     "plastic bottle",
+     "industry",
+     null
+    ]
+   }
+  },
+  "script-hospital-triage/step": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "triage": [
+     "stand-in",
+     null,
+     null,
+     "triage assessment",
+     "care",
+     "triage_tag"
+    ],
+    "doctor_exam": [
+     "stand-in",
+     null,
+     null,
+     "doctor's examination",
+     "care",
+     "person_medic"
+    ]
+   }
+  },
+  "script-hospital-triage/decision": {
+   "kind": "stretched",
+   "owner": "disposition",
+   "pairs": [],
+   "m": {
+    "disposition": [
+     "owner"
+    ],
+    "home": [
+     "stretched",
+     null,
+     null,
+     "sent home",
+     "care",
+     null
+    ],
+    "admitted": [
+     "stretched",
+     null,
+     null,
+     "admitted to a hospital bed",
+     "care",
+     "kit:hospital_bed"
+    ]
+   }
+  },
+  "script-broadcast/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "presenter": [
+     "stand-in",
+     null,
+     null,
+     "news presenter (person)",
+     "people",
+     "person_creator"
+    ],
+    "cameras": [
+     "stand-in",
+     null,
+     null,
+     "studio camera",
+     "media",
+     null
+    ],
+    "aerials": [
+     "stand-in",
+     null,
+     null,
+     "rooftop aerial",
+     "media",
+     null
+    ],
+    "televisions": [
+     "stand-in",
+     null,
+     null,
+     "television set",
+     "media",
+     "video_screen"
+    ]
+   }
+  },
+  "script-river/river": {
+   "kind": "stretched",
+   "owner": "river",
+   "pairs": [],
+   "m": {
+    "river": [
+     "owner"
+    ],
+    "meanders": [
+     "stretched",
+     null,
+     null,
+     "river meanders",
+     "earth",
+     null
+    ],
+    "delta": [
+     "stretched",
+     null,
+     null,
+     "river delta",
+     "earth",
+     null
+    ],
+    "sea": [
+     "stretched",
+     "tide",
+     null,
+     null,
+     "earth",
+     null
+    ]
+   }
+  },
+  "script-bees/flower": {
+   "kind": "stretched",
+   "owner": "flower",
+   "pairs": [
+    [
+     "flower",
+     "next_flower",
+     "same"
+    ]
+   ],
+   "m": {
+    "flower": [
+     "owner"
+    ],
+    "next_flower": [
+     "same"
+    ],
+    "nectar": [
+     "stretched",
+     null,
+     null,
+     "nectar",
+     "living",
+     null
+    ],
+    "pollen": [
+     "stretched",
+     null,
+     null,
+     "pollen grains",
+     "living",
+     null
+    ]
+   }
+  },
+  "script-bees/concept_card": {
+   "kind": "stand-in",
+   "owner": null,
+   "pairs": [],
+   "m": {
+    "honey": [
+     "stand-in",
+     null,
+     null,
+     "honey",
+     "food",
+     null
+    ],
+    "colony": [
+     "stand-in",
+     null,
+     null,
+     "bee colony in a hive",
+     "living",
+     null
+    ]
+   }
+  },
+  "script-library/customer": {
+   "kind": "stand-in",
+   "owner": "reader",
+   "pairs": [],
+   "m": {
+    "reader": [
+     "owner"
+    ],
+    "librarian": [
+     "stand-in",
+     null,
+     null,
+     "librarian (person)",
+     "people",
+     null
+    ]
+   }
+  },
+  "script-library/returns": {
+   "kind": "stretched",
+   "owner": "return_book",
+   "pairs": [],
+   "m": {
+    "return_book": [
+     "owner"
+    ],
+    "reshelve": [
+     "stretched",
+     null,
+     null,
+     "putting a book back on the shelf",
+     "media",
+     "shelf_rack"
+    ]
+   }
+  }
+ },
+ "cross": {
+  "vaccine-exit7: apc / helper_t": "different",
+  "vaccine-exit7: helper_t / b_cell": "different",
+  "vaccine-exit7: helper_t / memory_b": "different",
+  "vaccine-exit7: helper_t / memory_t": "different",
+  "vaccine-exit7: helper_t / infected": "different",
+  "vaccine: apc / helper_t": "different",
+  "vaccine: apc / b_cell": "different",
+  "vaccine: helper_t / b_cell": "different",
+  "vaccine: helper_t / plasma": "different",
+  "vaccine: helper_t / memory_b": "different",
+  "vaccine: b_cell / plasma": "state",
+  "vaccine: b_cell / memory_b": "state",
+  "water-cycle: oceans / rivers": "different",
+  "photosynthesis: roots / growth": "different",
+  "bill-to-law: first_chamber / second_chamber": "same",
+  "election-count: counting / national_total": "different",
+  "digestion: small_intestine / large_intestine": "different",
+  "digestion: absorption / blood": "different",
+  "paper-recycling: collect / new_paper": "state",
+  "clinical-trial: clinical_trials / phase1": "same",
+  "clinical-trial: clinical_trials / phase2": "same",
+  "clinical-trial: phase1 / phase3": "same",
+  "clinical-trial: phase2 / phase3": "same",
+  "tides: near_bulge / low_tide": "state",
+  "tides: near_bulge / neap_tide": "different",
+  "tides: far_bulge / low_tide": "state",
+  "tides: far_bulge / neap_tide": "different",
+  "tides: rotation / rotation_slowdown": "state",
+  "tides: low_tide / spring_tide": "different",
+  "tides: low_tide / neap_tide": "different",
+  "tides: spring_tide / neap_tide": "state",
+  "outline-newsroom: check / publish": "different",
+  "script-coffee-shop: espresso / grind": "different",
+  "script-coffee-shop: coffee / collect": "different",
+  "script-moon-phases: orbit / earth_observers": "different",
+  "script-bees: honey / hive_make": "different",
+  "script-library: catalogue / search": "different",
+  "script-library: scan / return_book": "different",
+  "script-library: scan / reshelve": "different"
+ },
+ "$comment_cross": "cross: pairs drawn with different pictures that at least one candidate test calls the same thing, judged by hand: same, state or different (the census lists any it finds unjudged)."
+}

@@ -1,7 +1,7 @@
 import {readFileSync,readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {layout} from '../../lib/architecture/render.ts';
-import {routeEdges} from '../../lib/architecture/routing.ts';
+import {geometry} from '../../lib/architecture/geometry.ts';
+import {parsePath} from '../../lib/architecture/path.ts';
 import type {Architecture} from '../../lib/architecture/model.ts';
 
 /** Deterministic readability baseline for saved projects. No model calls.
@@ -12,10 +12,8 @@ import type {Architecture} from '../../lib/architecture/model.ts';
  *  Usage: node --import tsx scripts/benchmark/diagram-lint.ts [--gate] [project.json ...]
  *  --gate exits nonzero on any corner touch or router fallback, so it can block a release. */
 type P={x:number;y:number};type Seg=[P,P];
-const polyline=(d:string)=>{const out:P[]=[];let at:P={x:0,y:0};
- for(const m of d.matchAll(/([MHV])\s*(-?[\d.]+)(?:\s+(-?[\d.]+))?/g)){
-  at=m[1]==='M'?{x:+m[2],y:+m[3]}:m[1]==='H'?{x:+m[2],y:at.y}:{x:at.x,y:+m[2]};out.push(at);}
- return out;};
+// parsePath throws on a command it does not read, so no route is ever measured as shorter than it is drawn (D34).
+const polyline=(d:string)=>{const s=parsePath(d);return s.length?[s[0].from,...s.map(x=>x.to)]:[];};
 const segments=(ps:P[])=>ps.slice(1).map((p,i)=>[ps[i],p] as Seg);
 const span=(u:number,v:number)=>[Math.min(u,v),Math.max(u,v)];
 /** Routes are orthogonal, so every contact is a perpendicular hit or a collinear overlap. */
@@ -28,9 +26,9 @@ function touch(a:Seg,b:Seg):P|null{
  return Math.max(a0,b0)<=Math.min(a1,b1)?{[axis]:Math.max(a0,b0),[other]:a[0][other]} as P:null;
 }
 export function lint(a:Architecture,positions?:Record<string,P>){
- const stats={fallbacks:[] as string[],relaxed:[] as string[]};
- const routes=routeEdges(a,layout(a,positions).points,stats);
- const path=new Map(a.edges.map(e=>[e.id,polyline(routes.get(e.id)!)]));
+ // The geometry the renderer draws (its layout, cache and routes), so the lint measures the very paths that are drawn.
+ const g=geometry(a,positions),stats=g.routeStats;
+ const path=new Map(a.edges.map(e=>[e.id,polyline(g.paths.get(e.id)!)]));
  let contacts=0,corners=0;
  for(let i=0;i<a.edges.length;i++)for(let j=i+1;j<a.edges.length;j++){
   const e=a.edges[i],f=a.edges[j];
