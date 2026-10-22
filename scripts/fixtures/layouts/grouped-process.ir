@@ -1,0 +1,37 @@
+# A grouped process (WS-C review fix, 22 Oct 2026): the 20 Oct dev lesson outline-ambulance
+# (docs/evaluations/lesson-2026-10-20/results.json), drawn as a process. Its steps cross two groups and five
+# ungrouped components, and the ambulance crew is a nested group. The system layout's bands restart each group's
+# columns at the left, so drawn that way 7 of its edges ran backward; check-layouts asserts strict chronology, one
+# region per group and D34's counts at 0. Not an exit-3 fixture: expected.json does not list it.
+version 2
+title Emergency medical response from call to hospital care
+summary A person in trouble calls emergency services, and a chain of handlers, paramedics and hospital staff takes them from the scene to stable care.
+subject general
+kind process
+concept caller "Person in trouble" role=actor kind=external domain=people desc="A person in trouble makes an emergency call."
+concept emergency_call "Emergency call" role=action kind=pipeline domain=people desc="The person dials the emergency number."
+concept call_handler "Call handler" role=actor kind=service domain=people desc="A trained operator who answers the emergency call."
+concept questions "Triage questions" role=action kind=pipeline domain=people desc="The call handler asks questions to learn the location and problem."
+concept ambulance "Ambulance" role=resource kind=external domain=physical desc="The vehicle sent to the patient's location."
+concept paramedics "Paramedics" role=actor kind=external domain=people desc="Medical professionals trained to treat emergencies."
+concept assessment "Patient assessment" role=action kind=pipeline domain=health desc="Paramedics check breathing, pulse and injuries."
+concept on_scene_care "On-scene treatment" role=action kind=pipeline domain=health desc="Paramedics treat the patient at the scene and en route."
+concept hospital_ed "Hospital emergency department" role=actor kind=service domain=health desc="Takes over the patient's care from the paramedics."
+concept doctors "Doctors and nurses" role=actor kind=external domain=people desc="Hospital staff who decide further tests and treatment."
+concept handover "Handover report" role=action kind=pipeline domain=health desc="Paramedics describe the patient's condition to hospital staff."
+concept stable "Patient stable" role=outcome kind=pipeline domain=health desc="The patient receives treatment in hospital until they are stable."
+rel caller -> emergency_call sequence "dials number"
+rel emergency_call -> call_handler request "answered by"
+rel call_handler -> questions sequence "asks"
+rel call_handler -> ambulance request "sends"
+rel ambulance -> paramedics dependency "carries"
+rel paramedics -> assessment sequence "assesses"
+rel paramedics -> on_scene_care sequence "treats"
+rel ambulance -> hospital_ed sequence "takes patient to"
+rel hospital_ed -> doctors sequence "hands over to"
+rel paramedics -> handover event "hands over report"
+rel handover -> doctors event "informs"
+rel doctors -> stable sequence "treats until"
+group pre_hospital "Pre-hospital care" : ambulance
+group crew "Ambulance crew" parent=pre_hospital : paramedics assessment on_scene_care
+group hospital_care "Hospital care" : hospital_ed doctors stable

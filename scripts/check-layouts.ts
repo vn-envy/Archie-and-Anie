@@ -12,6 +12,8 @@ import {kindLint} from '../lib/architecture/layouts/lint.ts';
 import {project,parseProject} from '../lib/studio/project.ts';
 import {publicProject,routesFor} from '../lib/studio/presentation.ts';
 import {softwareCaptions,slotOf} from './lib/software-captions.ts';
+import {parseIr} from '../lib/ir/text.ts';
+import {compileIr} from '../lib/ir/compile.ts';
 import {lint,measure,plantedControls,kinded,KINDED} from './benchmark/diagram-lint.ts';
 
 /** Exit 3 and the layout half of exit 4 (docs/strategy/p3-explain-anything-plan.md, WS-C step 9; D13, D21, D29, D34).
@@ -26,6 +28,7 @@ import {lint,measure,plantedControls,kinded,KINDED} from './benchmark/diagram-li
  *  - The 20 saved projects: the dispatcher is the system layout, and diagram-lint's counts are the frozen baseline.
  *  - Adversarial views: viewProblem names each, parseProject refuses each, and the dispatcher draws the system layout,
  *    marked precondition. A dense 20-component graph stops inferLoop on its step bound within 50 ms.
+ *  - Grouped processes keep strict chronology, with one region per top-level group.
  *  - Timing: each engine ≤5 ms on a 15-component diagram; inferLoop ≤30 ms at 20 concepts.
  *  - Round trip: project(), parseProject, publicProject, edgeRoutes and routesFor; D21's arc rule on the water cycle.
  *  Run: node --import tsx scripts/check-layouts.ts [--record] */
@@ -44,23 +47,32 @@ function drawn(g:Geometry){
  return {points:[...g.points].map(([id,p])=>[id,p.x,p.y]),paths:[...g.paths],scaffold:g.scaffold??[],slots:[...g.slots??[]]};
 }
 
+/** The checks every kinded fixture and every template gets: the kind, no engine fallback, the scaffold exactly for a
+ *  cycle or a timeline, 0 router fallbacks and 0 compromised routes, D34's counts at 0 over a non-zero number of
+ *  segments, kindLint clean, and no software caption. */
+function common(id:string,a:Architecture,kind:ViewKind|undefined){
+ const view=a.view;
+ assert.equal(view?.kind,kind,`${id}: ${kind?`a ${kind}`:'no view'}`);
+ const g=geometry(a),svg=renderSvg(a,{}),k=kindLint(a,g),m=measure(a,g);
+ assert.equal(g.fallback,undefined,`${id}: no engine fallback`);
+ assert.equal(svg.includes('data-scaffold='),kind==='cycle'||kind==='timeline',`${id}: a scaffold exactly for a cycle or a timeline`);
+ if(kind==='cycle')assert(svg.includes('data-scaffold="ring"'));if(kind==='timeline')assert(svg.includes('data-scaffold="rail"'));
+ assert.deepEqual(g.routeStats.fallbacks,[],`${id}: 0 router fallbacks`);
+ assert.deepEqual(g.routeStats.relaxed,[],`${id}: 0 compromised routes`);
+ assert.deepEqual({corners:m.corners,clearance:m.clearance,offPort:m.offPort,foreign:m.foreign},{corners:0,clearance:0,offPort:0,foreign:0},`${id}: D34's counts`);
+ assert(m.segments>0,`${id}: a non-zero segment count`);
+ assert.deepEqual({chronology:k.chronology,lanes:k.lanes,overlaps:k.overlaps,fallback:k.fallback},{chronology:[],lanes:[],overlaps:[],fallback:undefined},`${id}: kindLint`);
+ assert.deepEqual(softwareCaptions(svg,a),[],`${id}: no software caption, and every slot caption is the view's`);
+ return {g,svg,k,m};
+}
+
 // 1. The kinded fixtures.
 assert.deepEqual(expected.map(x=>x.id),KINDED,'expected.json and the lint name the same five fixtures');
 const digests:Record<string,Record<string,string>>={};
 for(const x of expected){
  const c=kinded(x.id),a=c.architecture,view=a.view;
  assert.deepEqual(c.warnings,[],`${x.id}: compiles with no warning`);
- assert.equal(view?.kind,x.kind,`${x.id}: a ${x.kind}`);
- const g=geometry(a),svg=renderSvg(a,{}),k=kindLint(a,g),m=measure(a,g);
- assert.equal(g.fallback,undefined,`${x.id}: no engine fallback`);
- assert.equal(svg.includes('data-scaffold='),x.kind==='cycle'||x.kind==='timeline',`${x.id}: a scaffold exactly for a cycle or a timeline`);
- if(x.kind==='cycle')assert(svg.includes('data-scaffold="ring"'));if(x.kind==='timeline')assert(svg.includes('data-scaffold="rail"'));
- assert.deepEqual(g.routeStats.fallbacks,[],`${x.id}: 0 router fallbacks`);
- assert.deepEqual(g.routeStats.relaxed,[],`${x.id}: 0 compromised routes`);
- assert.deepEqual({corners:m.corners,clearance:m.clearance,offPort:m.offPort,foreign:m.foreign},{corners:0,clearance:0,offPort:0,foreign:0},`${x.id}: D34's counts`);
- assert(m.segments>0,`${x.id}: a non-zero segment count`);
- assert.deepEqual({chronology:k.chronology,lanes:k.lanes,overlaps:k.overlaps,fallback:k.fallback},{chronology:[],lanes:[],overlaps:[],fallback:undefined},`${x.id}: kindLint`);
- assert.deepEqual(softwareCaptions(svg,a),[],`${x.id}: no software caption, and every slot caption is the view's`);
+ const {g,svg,k,m}=common(x.id,a,x.kind);
  const ids=(pairs:Pair[]=[])=>pairs.map(p=>edgeOf(a,p).id);
  assert.deepEqual(view?.feedback??[],ids(x.feedback),`${x.id}: the feedback edges`);
  for(const [s,t] of x.before??[])assert(g.ranks!.get(s)!<g.ranks!.get(t)!,`${x.id}: ${s} before ${t}`);
@@ -140,6 +152,24 @@ let stopped:ReturnType<typeof inferLoop>|undefined;const denseMs=median(()=>{sto
 assert.equal(stopped?.bound,'steps','a dense 20-component graph stops on the step bound');
 assert(denseMs<=50,`inferLoop stops within 50 ms on the dense graph (median ${denseMs.toFixed(1)} ms)`);
 
+// 4b. A grouped process (plan 3.4: no two ranks share a column, chronology strict): the grouped-process fixture (a dev
+// lesson with five ungrouped steps, two groups and a nested group) and a six-step chain in three groups in order. Each
+// gets the common checks, and each top-level group with components is one region, in group order, holding exactly
+// its own components and its nested groups'.
+const steps=['grow','harvest','pack','ship','stock','sell'];
+const farm=compileIr(parseIr(['version 2','title Farm to shelf','summary Food moves from the farm to the shop shelf.','subject general','kind process',
+ ...steps.map(id=>`concept ${id} "${id[0].toUpperCase()}${id.slice(1)}" role=action domain=food desc="The ${id} step."`),
+ ...steps.slice(1).map((id,i)=>`rel ${steps[i]} -> ${id} sequence "then"`),
+ ...['farm','depot','shop'].map((g,i)=>`group ${g} "${g[0].toUpperCase()}${g.slice(1)}" : ${steps[2*i]} ${steps[2*i+1]}`)].join('\n'))).architecture;
+for(const [id,a] of [['grouped-process',compileIr(parseIr(readFileSync(`${DIR}/grouped-process.ir`,'utf8'))).architecture],['three groups in order',farm]] as [string,Architecture][]){
+ const {g}=common(id,a,'process'),top=a.boundaries.filter(b=>!b.parent);
+ const own=(b:Architecture['boundaries'][number])=>new Set([b,...a.boundaries.filter(k=>k.parent===b.id)].flatMap(x=>x.nodeIds));
+ assert.deepEqual(g.boxes.map(b=>b.id),top.filter(b=>own(b).size).map(b=>b.id),`${id}: one region per top-level group, in order`);
+ for(const b of g.boxes){const mine=own(top.find(t=>t.id===b.id)!);
+  for(const n of a.nodes){const p=g.points.get(n.id)!;assert.equal(p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h,mine.has(n.id),`${id}: ${n.id} ${mine.has(n.id)?'inside':'outside'} ${b.id}`);}}
+ for(const e of a.edges)assert(g.points.get(e.target)!.x>g.points.get(e.source)!.x,`${id}: ${e.source} → ${e.target} runs left to right`);
+}
+
 // 5. Timing: each engine on a 15-component diagram, and inferLoop at 20 concepts.
 const fifteen:Record<ViewKind,Architecture>={
  process:chain(15,{kind:'process'}),timeline:chain(15,{kind:'timeline',wrap:5}),
@@ -191,6 +221,7 @@ console.log(`PASS: check-layouts: ${expected.length} kinded fixtures in their ex
 for(const line of report)console.log(`  ${line}`);
 for(const line of controls)console.log(`  planted control fails as it must: ${line}`);
 console.log(`  templates: ${templates} (they join these checks when WS-F lands them)`);
+console.log(`  2 grouped processes: strict chronology, one region per top-level group with exactly its own components, every edge left to right`);
 console.log(`  20 saved projects: the dispatcher is the system layout, diagram-lint's frozen counts hold; D34 reported: ${d34.clearance} clearance, ${d34.offPort} off port, ${d34.foreign} through a foreign component, ${d34.segments} segments`);
 console.log(`  ${adversarial.length} adversarial views named, refused and drawn as the system layout; inferLoop stops on its step bound on a dense 20-component graph in ${denseMs.toFixed(1)} ms`);
 console.log(`  timing (median): ${timing.join(', ')}; inferLoop at 20 concepts ${loopMs.toFixed(2)} ms`);

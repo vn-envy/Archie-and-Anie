@@ -37,6 +37,27 @@ export function frame(points:Map<string,Point>,boxes:Layout['boxes'],extents:rea
  for(const b of [...boxes.map(b=>({x0:b.x,y0:b.y,x1:b.x+b.w,y1:b.y+b.h})),...extents]){minX=Math.min(minX,b.x0-30);minY=Math.min(minY,b.y0-30);maxX=Math.max(maxX,b.x1+30);maxY=Math.max(maxY,b.y1+30);}
  return {points,boxes,width:maxX-minX,height:maxY-minY,minX,minY};
 }
+/** Components in lanes, top to bottom (a journey's lanes, a grouped process's bands), each at x = column·330. Those of
+ *  one lane that share a column stack 350 apart, in `order` (concept order unless given). A lane is 390 + 350·(stack − 1) tall, and lanes are
+ *  pitched at that height plus 30. A lane with a group is drawn as one full-width region by the existing region
+ *  renderer, so lane membership is exact. Linear in the graph's size. */
+export function laned(a:Architecture,lanes:readonly ({id:string;label:string}|undefined)[],laneOf:ReadonlyMap<string,number>,column:ReadonlyMap<string,number>,order=a.nodes):Layout{
+ const last=Math.max(0,...column.values()),points=new Map<string,Point>(),boxes:Layout['boxes']=[];
+ let y=0;
+ lanes.forEach((b,i)=>{
+  const stack=new Map<number,number>();
+  for(const n of order){
+   if(laneOf.get(n.id)!==i)continue;
+   const l=column.get(n.id)!,k=stack.get(l)??0;stack.set(l,k+1);
+   // The system layout's region margins: its first row sits 202 below the region's top edge (render.ts).
+   points.set(n.id,{x:l*330,y:y+202+350*k});
+  }
+  const h=390+350*(Math.max(1,...stack.values())-1);
+  if(b)boxes.push({id:b.id,label:b.label,depth:0,x:-221,y,w:last*330+442,h});
+  y+=h+30;
+ });
+ return frame(points,boxes);
+}
 /** The view's own slot captions, by component. */
 export const viewSlots=(a:Architecture)=>new Map(Object.entries(a.view?.slots??{}));
 /** A timeline's events in order (plan 3.4): `view.order`, then the forward layer, then concept order. An event without
