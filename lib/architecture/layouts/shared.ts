@@ -1,0 +1,41 @@
+import type {Architecture,Edge} from '../model.ts';
+import type {Layout} from '../render.ts';
+import type {Point} from './types.ts';
+
+/** What the four engines (and the kind-aware tours) share: the graph they rank, its layers, the spacing rule and the
+ *  canvas frame. Pure, and linear or quadratic in the graph's size, with no iteration that could run unbounded. */
+
+/** The edges a kinded view ranks by: every edge but the view's feedback edges, between two components it holds. */
+export function forward(a:Architecture,feedback:readonly string[]=a.view?.feedback??[]):Edge[]{
+ const back=new Set(feedback),ids=new Set(a.nodes.map(n=>n.id));
+ return a.edges.filter(e=>!back.has(e.id)&&ids.has(e.source)&&ids.has(e.target));
+}
+/** Each component's longest-path layer over acyclic edges (Kahn's order). A component on a cycle, which the
+ *  preconditions keep away from the engines that call this, keeps the layer it had reached instead of looping. */
+export function layers(a:Architecture,edges:readonly Edge[]):Map<string,number>{
+ const layer=new Map(a.nodes.map(n=>[n.id,0])),indegree=new Map(layer),out=new Map(a.nodes.map(n=>[n.id,[] as Edge[]]));
+ for(const e of edges){indegree.set(e.target,indegree.get(e.target)!+1);out.get(e.source)!.push(e);}
+ const todo=a.nodes.filter(n=>!indegree.get(n.id)).map(n=>n.id);
+ for(let i=0;i<todo.length;i++)for(const e of out.get(todo[i])!){
+  layer.set(e.target,Math.max(layer.get(e.target)!,layer.get(todo[i])!+1));
+  if(indegree.set(e.target,indegree.get(e.target)!-1).get(e.target)===0)todo.push(e.target);
+ }
+ return layer;
+}
+/** parseProject's spacing rule (lib/studio/project.ts): no two components within 220 across and 270 down. */
+export const spaced=(points:ReadonlyMap<string,Point>,also:readonly Point[]=[])=>{
+ const ps=[...points.values(),...also];
+ for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(Math.abs(ps[i].x-ps[j].x)<220&&Math.abs(ps[i].y-ps[j].y)<270)return false;
+ return true;
+};
+export type Extent={x0:number;y0:number;x1:number;y1:number};
+/** The canvas of a layout, with the system layout's margins round its components and regions (render.ts), widened to
+ *  hold every scaffold extent with the same 30-unit margin as a region. */
+export function frame(points:Map<string,Point>,boxes:Layout['boxes'],extents:readonly Extent[]=[]):Layout{
+ const ps=[...points.values()];
+ let minX=Math.min(...ps.map(p=>p.x))-170,minY=Math.min(...ps.map(p=>p.y))-220,maxX=Math.max(...ps.map(p=>p.x))+170,maxY=Math.max(...ps.map(p=>p.y))+210;
+ for(const b of [...boxes.map(b=>({x0:b.x,y0:b.y,x1:b.x+b.w,y1:b.y+b.h})),...extents]){minX=Math.min(minX,b.x0-30);minY=Math.min(minY,b.y0-30);maxX=Math.max(maxX,b.x1+30);maxY=Math.max(maxY,b.y1+30);}
+ return {points,boxes,width:maxX-minX,height:maxY-minY,minX,minY};
+}
+/** The view's own slot captions, by component. */
+export const viewSlots=(a:Architecture)=>new Map(Object.entries(a.view?.slots??{}));
