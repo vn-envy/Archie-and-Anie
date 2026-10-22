@@ -303,7 +303,7 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
 // frozen by the snapshot (D2), so it can never leave these picks: they are pinned as they are, and a change either way
 // fails.
 /** The traps-p3 cases still prohibited under profile 2, with the WS-A step 4 item that closes each. */
-const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp01:'4.3 invoice',tp02:'4.3 invoice',tp03:'4.3 invoice',tp04:'4.3 scrap',tp05:'4.3 scrap',tp06:'4.3 scrap',tp07:'4.3 landfill',tp08:'4.3 quench',tp09:'4.3 library',tp10:'4.4 reactor',tp11:'4.4 deforestation',tp12:'4.4 venn',tp13:'4.4 venn',tp14:'4.5 ALLOWED.science',tp15:'4.4 campaign (Q18)'};
+const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp10:'4.4 reactor',tp11:'4.4 deforestation',tp12:'4.4 venn',tp13:'4.4 venn',tp14:'4.5 ALLOWED.science',tp15:'4.4 campaign (Q18)'};
 /** The traps-p3 cases profile 1 draws prohibited: all 15, as at a3cff9d. */
 const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','tp07','tp08','tp09','tp10','tp11','tp12','tp13','tp14','tp15'];
 {
@@ -372,9 +372,18 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   ['injection_mold',{label:'Injection line',description:'parts are made',domain:'physical',role:'action'}],
   ['reactor',{label:'Pressure chamber',description:'a closed tank that is stirred',domain:'physical',role:'object'}],
   ['probe',{label:'Status check',description:'checks the service',domain:'software',role:'action'}],
+  // WS-A 4.3: the word-match picks of 20 Oct, each without a word of its own context.
+  ['invoice',{label:'Draft bill',description:'a proposed law the assembly debates',domain:'business',role:'object'}],
+  ['scrap',{label:'Kitchen scraps',description:'peelings that worms break down',domain:'science',role:'resource'}],
+  ['landfill',{label:'Garden waste',description:'leaves and peelings that go on the compost heap',domain:'science',role:'resource'}],
+  ['quench',{label:'Cooling down',description:'the runner cools by sweating',domain:'science',role:'action'}],
+  ['library',{label:'Library card',description:'lets a reader borrow books',domain:'software',role:'object'}],
  ];
  for(const [icon,c] of without)assert(has(p1(c),icon)&&!has(p2(c),icon),`REQUIRES2: ${icon} needs a word of its own sense (${c.label})`);
  assert(has(p2({label:'Mixing vessel',description:'stirred closed tank',domain:'physical',role:'object'}),'reactor'),'REQUIRES2: a vessel is still a reactor');
+ for(const [icon,c] of [['invoice',{label:'Electricity invoice',description:'the amount the plant owes the utility',domain:'business',role:'object'}],['scrap',{label:'Metal offcuts',description:'trimmed off in the factory',domain:'physical',role:'resource'}],
+  ['quench',{label:'Quench tank',description:'hot steel parts are hardened in oil',domain:'physical',role:'action'}],['library',{label:'HTTP client library',description:'SDK the app imports',domain:'software',role:'object'}]] as [string,ConceptInput][])
+  assert.equal(p2(c).icon,icon,`REQUIRES2: ${icon} with a word of its own context is still drawn (${c.label})`);
  // An activity icon for a thing that only the description supports goes to review; the label supporting it keeps exact.
  const receipt={label:'Receipt',description:'proof of the payment settlement',domain:'finance',role:'object'} as const;
  is(p1(receipt),'transfer','exact','profile 1 draws the receipt as the payment');

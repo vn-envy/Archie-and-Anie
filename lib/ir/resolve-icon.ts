@@ -195,6 +195,8 @@ const DOMAIN_CUES2:[Domain,RegExp][]=[
  ['people',/\b(bills?|laws?|legislat\w*|senate|congress|parliament\w*|committees?|votes?|voting|ballots?|elections?|president\w*|veto\w*|courts?|citizens?)\b/],
  ['business',/\b(restaurants?|kitchens?|chefs?|cooks?|waiters?|diners?|menus?|dish(es)?|order tickets?|videos?|viewers?|creators?|upload(s|ed|ing)?|audiences?)\b/],
 ];
+/** A money or payment word (WS-A 4.3), which the finance icons that share an everyday word need ("bill", "act"). */
+const MONEY=/\b(invoic\w*|billing|billed|pay\w*|money|cash|owe[ds]?|owing|charg\w*|fees?|prices?|costs?|vat|purchas\w*|vendors?|suppliers?|receivables?|payables?|loans?|lend\w*|borrow\w*|credit\w*|debt\w*|mortgag\w*|interest|repay\w*|banks?|subscri\w*|recurring|renew\w*|funds?|financ\w*|dollars?|pounds?|euros?)\b/;
 /** Profile 2's REQUIRES: profile 1's, plus icons whose catalogue sense is narrow and that are drawn on a shared word
  *  alone ("carbon" is not a carbon sink, "signs" is not a sign-up, "watch" is not a wearable, "tests" is not a quiz,
  *  "model" is not a data model, "capital" is not cash flow, "funds" is not capex, a content "policy" is not identity).
@@ -216,6 +218,16 @@ const REQUIRES2:Partial<Record<IconId,RegExp>>={
  cashflow:/\b(cash\w*|flows?|working capital|liquidity|inflows?|outflows?)\b/,
  investment:/\b(invest\w*|capex|capital|funding|fund.?rais\w*|spend\w*|r ?& ?d|equity|stakes?|venture)\b/,
  security:/\b(secur\w*|auth\w*|identit\w*|log.?ins?|sign.?ins?|permission\w*|access|credentials?|passwords?|iam|rbac|oauth|sso|privileges?)\b/,
+ // The word-match picks of the 20 Oct live run (WS-A 4.3, traps-p3): each needs a word of its own context. A bill is
+ // not an invoice without money (nor a subscription, nor an act a loan, nor a bill going back to parliament a customer
+ // return), food scraps are not manufacturing scrap, compost never goes to landfill, a body cooling is no quench and a
+ // book library is no SDK.
+ invoice:MONEY,subscription:MONEY,loan:MONEY,
+ returns:/\b(refund\w*|customers?|orders?|parcels?|products?|goods|purchas\w*|shop\w*|stores?|retail\w*|sellers?|exchang\w*)\b/,
+ scrap:/\b(manufactur\w*|factor(y|ies)|machin\w*|metals?|steel|alumin\w*|plastics?|offcuts?|production|recycl\w*|yield loss|defect\w*|reject\w*|foundr\w*|workshops?)\b/,
+ landfill:/^(?![\s\S]*\bcompost)[\s\S]*\b(landfill\w*|dump(s|ed|ing)?|dispos\w*|garbage|trash|rubbish|throw\w* away)\b/,
+ quench:/\b(metal\w*|steel|iron|alloys?|forg(e|ed|es|ing)|harden\w*|temper(ed|ing)?|heat.?treat\w*|furnace\w*|industr\w*|factor(y|ies)|foundr\w*|plating|electroplat\w*|smelt\w*|weld\w*|molten|castings?)\b/,
+ library:/\b(sdks?|software|packages?|modules?|code|crates?|dependenc\w*|frameworks?|npm|apis?|runtimes?|plugins?|webviews?|binar(y|ies)|apps?|builds?|compil\w*|programm\w*|developers?|functions?|(dynamic|shared|client|utility) librar(y|ies))\b/,
  // The water rule (P3 plan WS-A 4.1, the founder's decision (A) of 19 Oct 2026): a bare "water" never picks a water
  // feature. Each needs a word of its own catalogue sense besides "water" (its catalogue name and use words).
  well:/\b((?<!as )wells?|boreholes?|pump\w*|shafts?|water suppl(y|ies))\b/,
