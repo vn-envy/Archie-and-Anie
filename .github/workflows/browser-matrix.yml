@@ -1,17 +1,35 @@
-# The phase-exit browser pass (docs/strategy/p2-explain-foundation-plan.md, section 5.1): the switch matrix's browser
-# checks and the kit-shape export checks in Chromium, WebKit and Firefox, against the built Worker on the local runtime
-# with every provider mocked. WebKit and Firefox cannot run where the project is built, so this runs here, by hand only
-# (Actions, "Browser matrix", Run workflow) once the owner approves a run. It needs no secrets, deploys nothing and
+# The phase-exit browser pass (docs/strategy/p2-explain-foundation-plan.md, section 5.1; P3 plan, D26 and 5.1): the
+# switch matrix's browser checks, the kit-shape export checks and, as they land, the player, caption and accessibility
+# checks, in Chromium, WebKit and Firefox, against the built Worker on the local runtime with every provider mocked.
+# WebKit and Firefox cannot run where the project is built, so this runs here. It needs no secrets, deploys nothing and
 # reaches no environment.
 #
-# A step passes only if the engine it names is the one that ran. Each check runs with Playwright's launch log on
-# (DEBUG=pw:browser), and the step then fails unless every browser launched was that engine's, at least one was, and
-# Chromium is build 1194. The step prints the engine, its build and its version. CHROME (the Chromium binary the
-# switch checks fall back to) is set for the Chromium steps only, so a check that ignores ENGINE cannot pass as WebKit
-# or Firefox by running Chromium.
+# When it runs. By hand (Actions, "Browser matrix", Run workflow), or by a push to a ci/browser-matrix/** branch: the
+# owner said yes to Q27 on 20 Oct, so the integrator runs it by pushing ci/browser-matrix/p3-<sha>, with no approval per
+# run, for P3 and for P2's own exit. GitHub runs a pushed commit's own copy of this file, so a push needs no release to
+# put it on main.
+#
+# One job per engine, each with a 60-minute budget and a budget per step, then an aggregate job that reads the three
+# reports. A step passes only if the engine it names is the one that ran. Each check runs with Playwright's launch log
+# on (DEBUG=pw:browser), and the step then fails unless every browser launched was that engine's, at least one was, and
+# Chromium is build 1194. The step prints the engine, its build and its version. CHROME (the Chromium binary the switch
+# checks fall back to) is set for Chromium only, so a check that ignores ENGINE cannot pass as WebKit or Firefox by
+# running Chromium. A check whose npm script has not landed on the pushed commit is reported as "not landed", never run.
+#
+# The aggregate fails when an engine job failed, when no engine ran a frame-hash step (check-shapes-browser reports
+# "MP4 frame hashes" as not applicable where it cannot hash, as on an engine that records MP4 in real time), or, once
+# check:captions:browser has landed, when Chromium did not run its caption exports: an engine without VideoEncoder falls
+# back to MediaRecorder, which refuses captions (video-export.ts), so there its export steps are not applicable, but
+# Chromium has VideoEncoder and must run them. Each browser check writes <--out>/browser.json, {engine, version,
+# results: [{name, result: pass | fail | not applicable, evidence}]}, as check-shapes-browser does; each job keeps its
+# check-shapes-browser report as browser-<engine>.json. The aggregate first judges planted reports, and fails if a
+# planted fault passes.
 name: Browser matrix
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'ci/browser-matrix/**'
 concurrency:
   group: browser-matrix-${{ github.ref_name }}
   cancel-in-progress: true
@@ -23,12 +41,20 @@ env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
   CHROMIUM_BUILD: '1194'
 jobs:
-  browsers:
+  engine:
+    name: ${{ matrix.engine }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
     defaults:
       run:
         shell: bash
+    env:
+      E: ${{ matrix.engine }}
+      OUT: .wrangler/browser-matrix/${{ matrix.engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,23 +62,41 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Playwright and the three engines
+      - name: ffmpeg (the caption and frame checks decode MP4s with it)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -version | head -1
+      - name: Playwright and the engine
         run: |
           npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" "playwright-core@$PLAYWRIGHT_CORE_VERSION"
-          npx --prefix "$RUNNER_TEMP/pw" playwright-core install --with-deps chromium webkit firefox
+          npx --prefix "$RUNNER_TEMP/pw" playwright-core install --with-deps "$E"
           echo "PW_ROOT=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
-          test -x "$PLAYWRIGHT_BROWSERS_PATH/chromium-$CHROMIUM_BUILD/chrome-linux/chrome"
-          # engine-run.sh <engine> <npm script> [args]: runs the script for that engine with the launch log on, then
-          # fails unless the browsers it launched were that engine's. Logs go to .wrangler/browser-matrix/.
-          mkdir -p .wrangler/browser-matrix
+          if [ "$E" = chromium ]; then
+            test -x "$PLAYWRIGHT_BROWSERS_PATH/chromium-$CHROMIUM_BUILD/chrome-linux/chrome"
+            echo "CHROME=$PLAYWRIGHT_BROWSERS_PATH/chromium-$CHROMIUM_BUILD/chrome-linux/chrome" >> "$GITHUB_ENV"
+          fi
+          # engine-run.sh <npm script> [args]: runs the script for this job's engine with the launch log on, then fails
+          # unless the browsers it launched were this engine's. A script the commit does not have is reported as not
+          # landed. Each script's log and status go to $OUT.
+          mkdir -p "$OUT"
           cat > "$RUNNER_TEMP/engine-run.sh" <<'SH'
           #!/usr/bin/env bash
           set -uo pipefail
-          engine=$1; shift
-          log=".wrangler/browser-matrix/$engine-${1//:/-}.log"
-          ENGINE="$engine" DEBUG=pw:browser npm run -s "$@" 2>&1 | tee "$log"
+          script=$1; shift
+          mkdir -p "$OUT"
+          name=${script//:/-}
+          log="$OUT/$name.log"
+          status_file="$OUT/$name.status.json"
+          if ! node -e 'process.exit(require("./package.json").scripts?.[process.argv[1]]?0:1)' "$script"; then
+            echo "::notice::$script has not landed on this commit: not run on $E"
+            printf '{"engine":"%s","script":"%s","result":"not landed"}\n' "$E" "$script" > "$status_file"
+            exit 0
+          fi
+          ENGINE="$E" DEBUG=pw:browser npm run -s "$script" "$@" 2>&1 | tee "$log"
           status=${PIPESTATUS[0]}
-          node "$RUNNER_TEMP/engine-launched.mjs" "$engine" "$log" || status=1
+          node "$RUNNER_TEMP/engine-launched.mjs" "$E" "$log" || status=1
+          printf '{"engine":"%s","script":"%s","result":"%s"}\n' "$E" "$script" "$([ "$status" = 0 ] && echo pass || echo fail)" > "$status_file"
           exit "$status"
           SH
           cat > "$RUNNER_TEMP/engine-launched.mjs" <<'JS'
@@ -78,34 +122,102 @@ jobs:
           console.log(`ENGINE=${engine}: launched ${ran}, ${launches.length} launch(es)`);
           JS
       - run: npm run build
-      # Each engine runs even when an earlier one failed; the job fails if any did. CHROME is for the Chromium steps only.
-      - name: check:switches:browser (Chromium)
+      # Every step runs even when an earlier one failed; the job fails if any did.
+      - name: check:switches:browser
         if: success() || failure()
-        env:
-          CHROME: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}/chromium-${{ env.CHROMIUM_BUILD }}/chrome-linux/chrome
-        run: bash "$RUNNER_TEMP/engine-run.sh" chromium check:switches:browser -- --shots .wrangler/browser-matrix/chromium
-      - name: check:shapes:browser (Chromium)
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:switches:browser -- --out "$OUT/switches" --shots "$OUT/switches/shots"
+      - name: check:shapes:browser
         if: success() || failure()
-        env:
-          CHROME: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}/chromium-${{ env.CHROMIUM_BUILD }}/chrome-linux/chrome
-        run: bash "$RUNNER_TEMP/engine-run.sh" chromium check:shapes:browser
-      - name: check:switches:browser (WebKit)
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:shapes:browser -- --out "$OUT/shapes"
+      - name: check:player:browser
         if: success() || failure()
-        run: bash "$RUNNER_TEMP/engine-run.sh" webkit check:switches:browser -- --shots .wrangler/browser-matrix/webkit
-      - name: check:shapes:browser (WebKit)
+        timeout-minutes: 10
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:player:browser -- --out "$OUT/player"
+      - name: check:captions:browser
         if: success() || failure()
-        run: bash "$RUNNER_TEMP/engine-run.sh" webkit check:shapes:browser
-      - name: check:switches:browser (Firefox)
+        timeout-minutes: 25
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:captions:browser -- --out "$OUT/captions"
+      - name: check:player:a11y
         if: success() || failure()
-        run: bash "$RUNNER_TEMP/engine-run.sh" firefox check:switches:browser -- --shots .wrangler/browser-matrix/firefox
-      - name: check:shapes:browser (Firefox)
-        if: success() || failure()
-        run: bash "$RUNNER_TEMP/engine-run.sh" firefox check:shapes:browser
-      - name: Screenshots and launch logs of failed checks
-        if: failure()
+        timeout-minutes: 10
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:player:a11y -- --out "$OUT/a11y"
+      - name: This engine's reports
+        if: always()
+        run: |
+          if [ -f "$OUT/shapes/browser.json" ]; then cp "$OUT/shapes/browser.json" "$OUT/browser-$E.json"; fi
+          ls -R "$OUT" | head -50
+      - name: Upload this engine's reports, logs and screenshots
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-matrix-screenshots
-          path: .wrangler/browser-matrix/
-          if-no-files-found: ignore
+          name: browser-matrix-${{ matrix.engine }}
+          path: .wrangler/browser-matrix/${{ matrix.engine }}/
+          include-hidden-files: true
+          if-no-files-found: warn
           retention-days: 14
+  aggregate:
+    needs: engine
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: browser-matrix-*
+          path: reports
+      - name: The three engines together
+        env:
+          ENGINE_JOBS: ${{ needs.engine.result }}
+        run: |
+          cat > "$RUNNER_TEMP/aggregate.mjs" <<'JS'
+          // The matrix's own verdict over the three engines' reports (P3 plan, D26 and section 0).
+          import {existsSync, readFileSync, readdirSync} from 'node:fs';
+          import path from 'node:path';
+          const ENGINES = ['chromium', 'webkit', 'firefox'];
+          const read = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+          /** One engine's reports: the status of each script, and the report each wrote. */
+          function load(dir, engine) {
+            const statuses = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.status.json')).map(f => read(path.join(dir, f))) : [];
+            const report = sub => read(path.join(dir, sub, 'browser.json'));
+            return {engine, statuses, shapes: read(path.join(dir, `browser-${engine}.json`)), captions: report('captions')};
+          }
+          /** A frame-hash step ran: check-shapes-browser's MP4 frame step passed, and it did not report the hashes as not applicable. */
+          const hashed = r => !!r.shapes && r.shapes.results.some(x => x.name.startsWith('MP4 frames') && x.result === 'pass') && !r.shapes.results.some(x => x.name === 'MP4 frame hashes' && x.result === 'not applicable');
+          const landed = (r, script) => r.statuses.some(s => s.script === script && s.result !== 'not landed');
+          /** What is wrong with the matrix, given each engine's reports and whether every engine job passed. */
+          function judge(all, jobsPassed) {
+            const wrong = [];
+            if (!jobsPassed) wrong.push('an engine job failed');
+            for (const e of ENGINES) if (!all.some(r => r.engine === e && r.statuses.length)) wrong.push(`${e} left no report`);
+            if (!all.some(hashed)) wrong.push('no engine ran a frame-hash step');
+            const chromium = all.find(r => r.engine === 'chromium');
+            if (chromium && landed(chromium, 'check:captions:browser')) {
+              const steps = chromium.captions?.results ?? [];
+              if (!steps.some(x => x.result === 'pass') || steps.some(x => x.result !== 'pass')) wrong.push(`Chromium did not run the caption exports (${steps.filter(x => x.result !== 'pass').map(x => `${x.name}: ${x.result}`).join('; ') || 'no report'})`);
+            }
+            return wrong;
+          }
+          // Planted reports first: each fault must fail, and a sound set must pass.
+          const step = (name, result) => ({name, result, evidence: ''});
+          const engineReports = (e, frames, captions) => ({engine: e, statuses: [{engine: e, script: 'check:shapes:browser', result: 'pass'}, {engine: e, script: 'check:captions:browser', result: captions ? 'pass' : 'not landed'}],
+            shapes: {engine: e, results: frames ? [step('MP4 frames and GIF bytes', 'pass')] : [step('MP4 frames and GIF bytes', 'pass'), step('MP4 frame hashes', 'not applicable')]},
+            captions: captions ? {engine: e, results: [step('export', captions)]} : null});
+          const sound = [engineReports('chromium', true, 'pass'), engineReports('webkit', false, 'not applicable'), engineReports('firefox', false, 'not applicable')];
+          const planted = [
+            ['no engine hashed frames', [engineReports('chromium', false, 'pass'), engineReports('webkit', false, null), engineReports('firefox', false, null)], true],
+            ['Chromium skipped its caption exports', [engineReports('chromium', true, 'not applicable'), ...sound.slice(1)], true],
+            ['an engine job failed', sound, false],
+            ['an engine left no report', sound.slice(0, 2), true],
+          ];
+          const control = [...planted.filter(([, all, jobs]) => !judge(all, jobs).length).map(([name]) => `planted "${name}" passed`), ...judge(sound, true).map(x => `a sound planted set failed: ${x}`)];
+          if (control.length) { console.log(`::error::${control.join('; ')}`); process.exit(1); }
+          const all = ENGINES.map(e => load(path.join('reports', `browser-matrix-${e}`), e));
+          for (const r of all) console.log(`${r.engine}: ${r.statuses.map(s => `${s.script} ${s.result}`).join(', ') || 'no report'}; frame hashes ${hashed(r) ? 'run' : 'not run'}`);
+          const wrong = judge(all, process.env.ENGINE_JOBS === 'success');
+          if (wrong.length) { console.log(`::error::${wrong.join('; ')}`); process.exit(1); }
+          console.log(`PASS: the matrix on ${ENGINES.join(', ')}; ${all.filter(hashed).map(r => r.engine).join(', ')} hashed frames; planted: no frame hashes, Chromium's caption exports skipped, a failed job and a missing engine each fail`);
+          JS
+          node "$RUNNER_TEMP/aggregate.mjs"
