@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useRef,useState,type RefObject} from 'react';
+import {useEffect,useRef,useState,type RefObject} from 'react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import type {Project} from '@/lib/studio/project';
 import {renderSvg} from '@/lib/architecture/render';
@@ -12,14 +12,19 @@ const CODEC:Record<string,string>={avc:'H.264',vp9:'VP9',av1:'AV1',aac:'AAC',opu
 type Support={video:'avc'|'vp9'|'av1'|null;audio:'aac'|'opus'|null};
 /** The tall shapes fit the diagram to the frame's width, so one more than twice as wide as it is tall becomes a thin strip. */
 const WIDE_NOTE='Wide diagrams read best in 16:9 or 1:1.';
-/** Width over height of the diagram as the export frames it: the studio's own framing (renderSvg's viewBox). */
-function diagramAspect(architecture:Project['architecture'],positions:Project['positions']){const [,,w,h]=(renderSvg(architecture,{positions,interactive:true}).match(/viewBox="([^"]+)"/)?.[1]??'').split(/\s+/).map(Number);return w>0&&h>0?w/h:1;}
+/** Width over height of the diagram as the export frames it: the studio's own framing (renderSvg's viewBox). 1 if it cannot be drawn. */
+function diagramAspect(architecture:Project['architecture'],positions:Project['positions']){try{const [,,w,h]=(renderSvg(architecture,{positions,interactive:true}).match(/viewBox="([^"]+)"/)?.[1]??'').split(/\s+/).map(Number);return w>0&&h>0?w/h:1;}catch{return 1;}}
 /** One entry point for MP4/GIF. The encoder module is imported on demand so it never reaches the Worker bundle. */
 /** `initial` is the format and preset a share kit asks for (per network); the viewer can still change them. */
 export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial,badge=true}:{badge?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;project:Project;dark:boolean;triggerRef?:RefObject<HTMLButtonElement|null>;initial?:{format:VideoFormat;preset:VideoPreset}}){
  const [format,setFormat]=useState<VideoFormat>(initial?.format??'mp4'),[preset,setPreset]=useState<VideoPreset>(initial?.preset??'16:9'),[progress,setProgress]=useState<number|null>(null),[note,setNote]=useState(''),[error,setError]=useState(''),[sound,setSound]=useState(true),[support,setSupport]=useState<Support|null>(null);
  const job=useRef<AbortController|null>(null);
- const aspect=useMemo(()=>open?diagramAspect(project.architecture,project.positions):1,[open,project.architecture,project.positions]),wide=(preset==='9:16'||preset==='4:5')&&aspect>2;
+ // The note's measurement is taken only for the tall shapes, and only after the dialog has painted: with saved positions,
+ // renderSvg routes every connection again (about 0.2 s on Prometheus, 2 s at the share caps). It is kept for the open
+ // project, so moving between 4:5 and 9:16 does not repeat it.
+ const tall=preset==='9:16'||preset==='4:5',[shape,setShape]=useState<{of:[Project['architecture'],Project['positions']];aspect:number}|null>(null);
+ const measured=shape&&shape.of[0]===project.architecture&&shape.of[1]===project.positions?shape.aspect:null,wide=tall&&measured!==null&&measured>2;
+ useEffect(()=>{if(!open||!tall||measured!==null)return;let timer=0;const frame=requestAnimationFrame(()=>{timer=window.setTimeout(()=>setShape({of:[project.architecture,project.positions],aspect:diagramAspect(project.architecture,project.positions)}),0);});return()=>{cancelAnimationFrame(frame);clearTimeout(timer);};},[open,tall,measured,project.architecture,project.positions]);
  useEffect(()=>()=>job.current?.abort(),[]);
  // Ask the browser what it can encode before anything is made, so a VP9 "MP4" is never a surprise at upload time.
  useEffect(()=>{if(import.meta.env.SSR)return;if(!open||support)return;let live=true;void import('@/lib/studio/video-export').then(m=>m.mp4Support()).then(s=>{if(live)setSupport(s);}).catch(()=>{});return()=>{live=false;};},[open,support]);

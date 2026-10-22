@@ -10,7 +10,9 @@ export type LoudnessMode='limit'|'gain';
  *  peaky soundtrack lands under the target and nothing is limited (about -17 LUFS on the 16 Oct export; about -20.5 on
  *  the 22 Oct exports, whose peaks sit 18.5 dB over their loudness). */
 export const LOUDNESS_MODE:LoudnessMode='limit';
-export type LoudnessReport={mode:LoudnessMode|'none';before:{lufs:number;peak:number};after:{lufs:number;peak:number};gain:number;passes:number};
+/** `first` is the level after the first pass (before any correction), and `trim` the final safety trim in dB (0 when the
+ *  limiter alone held the ceiling). */
+export type LoudnessReport={mode:LoudnessMode|'none';before:{lufs:number;peak:number};after:{lufs:number;peak:number};gain:number;passes:number;first:number;trim:number};
 
 const toDb=(x:number)=>20*Math.log10(x),fromDb=(d:number)=>10**(d/20);
 type Biquad=[b0:number,b1:number,b2:number,a1:number,a2:number];
@@ -94,24 +96,31 @@ const scaled=(channels:Float32Array[],k:number)=>channels.map(x=>x.map(v=>v*k));
 /** The export's normalisation of a whole soundtrack (new channels; the input is untouched). Silence gets no gain. */
 export function normalize(channels:Float32Array[],rate:number,mode:LoudnessMode=LOUDNESS_MODE):{channels:Float32Array[];report:LoudnessReport}{
  const lufs=loudness(channels,rate),peak=truePeak(channels),ceiling=fromDb(CEILING_DBTP),before={lufs,peak:toDb(peak)};
- if(!Number.isFinite(lufs)||!(peak>0))return {channels:channels.map(x=>x.slice()),report:{mode:'none',before,after:before,gain:1,passes:0}};
- let gain=fromDb(TARGET_LUFS-lufs),out:Float32Array[],passes=1;
- if(mode==='gain'){gain=Math.min(gain,ceiling/peak);out=scaled(channels,gain);}
+ if(!Number.isFinite(lufs)||!(peak>0))return {channels:channels.map(x=>x.slice()),report:{mode:'none',before,after:before,gain:1,passes:0,first:lufs,trim:0}};
+ let gain=fromDb(TARGET_LUFS-lufs),out:Float32Array[],passes=1,first:number;
+ if(mode==='gain'){gain=Math.min(gain,ceiling/peak);out=scaled(channels,gain);first=lufs+toDb(gain);}
  else{
   out=limited(channels,rate,gain,CEILING_DBTP);
   // Limiting lowers the level a little; one correction pass if it moved more than 0.3 LU. The extra gain is limited too,
   // so the shortfall is scaled by how much of the limiting it came from (depth D dB of limiting lost `short` LU; the
   // extra gain e loses short*e/D more), at most doubled.
-  const moved=loudness(out,rate),short=TARGET_LUFS-moved,depth=TARGET_LUFS-lufs-(CEILING_DBTP-toDb(peak));
+  first=loudness(out,rate);const short=TARGET_LUFS-first,depth=TARGET_LUFS-lufs-(CEILING_DBTP-toDb(peak));
   if(Math.abs(short)>.3){gain*=fromDb(short>0&&depth>0?short*depth/Math.max(depth-short,depth/2):short);out=limited(channels,rate,gain,CEILING_DBTP);passes=2;}
  }
  // The limiter's detector reads the signal before its own gain changes; any residue over the ceiling is a hair, trimmed here.
- const over=truePeak(out);if(over>ceiling){out=scaled(out,ceiling/over);gain*=ceiling/over;}
- return {channels:out,report:{mode,before,after:{lufs:loudness(out,rate),peak:toDb(Math.min(over,ceiling))},gain,passes}};
+ const over=truePeak(out);let trim=0;if(over>ceiling){trim=toDb(ceiling/over);out=scaled(out,ceiling/over);gain*=ceiling/over;}
+ return {channels:out,report:{mode,before,after:{lufs:loudness(out,rate),peak:toDb(Math.min(over,ceiling))},gain,passes,first,trim}};
 }
-/** video-export.ts, between soundtrack() and encodeAudio(): the rendered soundtrack, normalised in place. */
+/** Every sample a number (x*0 is 0 for each finite x, NaN otherwise): a plain loop, about 7 ms a channel for 70 s. */
+const finite=(x:Float32Array)=>{let s=0;for(let i=0;i<x.length;i++)s+=x[i]*0;return s===0;};
+/** video-export.ts, between soundtrack() and encodeAudio(): the rendered soundtrack, normalised in place. If normalising
+ *  fails (say, memory runs out on a very long soundtrack), the export keeps the soundtrack as rendered rather than going
+ *  out silent; the buffer is only written once a whole, finite result is in hand. */
 export function normalizeSoundtrack(buffer:AudioBuffer):AudioBuffer{
- const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
- normalize(channels,buffer.sampleRate).channels.forEach((x,i)=>channels[i].set(x));
+ try{
+  const channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i)),out=normalize(channels,buffer.sampleRate).channels;
+  if(!out.every((x,i)=>x.length===channels[i].length&&finite(x)))throw new Error('the normalised soundtrack does not fit its buffer');
+  out.forEach((x,i)=>channels[i].set(x));
+ }catch(e){console.warn('Video export: the soundtrack could not be normalised, so it is exported as rendered.',e);}
  return buffer;
 }
