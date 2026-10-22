@@ -4,7 +4,7 @@ import {packetShape,packetRoles,packetLegend} from './shapes.ts';
 import {families} from './icon-catalog.ts';
 import {nodeArt,artMarkup,type NodeArt} from './node-art.ts';
 import {surfaceCopy} from '../studio/copy.ts';
-import {pathPoints,parsePath,arcLength} from './path.ts';
+import {pathPoints,parsePath,arcLength,type Seg} from './path.ts';
 import {scaffoldMarkup} from './scaffold.ts';
 import {layoutView} from './layouts/index.ts';
 import type {EngineExtras} from './layouts/types.ts';
@@ -256,14 +256,12 @@ export type Placed={cx:number;cy:number;w:number;h:number};
 export const hits=(a:Placed,b:Placed)=>Math.abs(a.cx-b.cx)<(a.w+b.w)/2&&Math.abs(a.cy-b.cy)<(a.h+b.h)/2;
 // Candidates along every run long enough to hold the plate, longest run first, so a blocked
 // midpoint can slide along its own edge before the label is given up entirely.
-// A ring arc offers its midpoint, with the arc's drawn length as its run (D21); a route without one is read as before.
+// A route with a ring arc (D21) offers the arc's midpoint alone, with the arc's drawn length as its run; a route
+// without one is read as before.
 export function labelAnchors(d:string,text:string){
  if(!text)return [];const width=text.length*6+14,out:{x:number;y:number;width:number;len:number}[]=[];
- if(d.includes('A')){for(const s of parsePath(d)){
-  const len=s.kind==='arc'?arcLength(s):Math.abs(s.to.x-s.from.x)+Math.abs(s.to.y-s.from.y);if(len<width+18)continue;
-  if(s.kind==='arc'){const m=s.samples[s.samples.length/2-1];out.push({x:m.x,y:m.y,width,len});}
-  else for(const at of [0.5,0.34,0.66])out.push({x:s.from.x+(s.to.x-s.from.x)*at,y:s.from.y+(s.to.y-s.from.y)*at,width,len});}
-  return out.sort((p,q)=>q.len-p.len);}
+ if(d.includes('A')){const s=parsePath(d).find((x):x is Extract<Seg,{kind:'arc'}>=>x.kind==='arc')!,m=s.samples[s.samples.length/2-1],len=arcLength(s);
+  return len<width+18?out:[{x:m.x,y:m.y,width,len}];}
  const pts=pathPoints(d);
  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);
   if(len<width+18)continue;

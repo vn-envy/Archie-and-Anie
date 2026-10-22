@@ -37,6 +37,13 @@ export function frame(points:Map<string,Point>,boxes:Layout['boxes'],extents:rea
  for(const b of [...boxes.map(b=>({x0:b.x,y0:b.y,x1:b.x+b.w,y1:b.y+b.h})),...extents]){minX=Math.min(minX,b.x0-30);minY=Math.min(minY,b.y0-30);maxX=Math.max(maxX,b.x1+30);maxY=Math.max(maxY,b.y1+30);}
  return {points,boxes,width:maxX-minX,height:maxY-minY,minX,minY};
 }
+/** The top-level groups, and each component's index among them: a nested group's components are its top-level
+ *  group's. A component in no group has none. */
+export function topGroups(a:Architecture){
+ const top=a.boundaries.filter(b=>!b.parent),of=new Map<string,number>();
+ top.forEach((b,i)=>{for(const g of [b,...a.boundaries.filter(k=>k.parent===b.id)])for(const id of g.nodeIds)of.set(id,i);});
+ return {top,of};
+}
 /** Components in lanes, top to bottom (a journey's lanes, a grouped process's bands), each at x = column·330. Those of
  *  one lane that share a column stack 350 apart, in `order` (concept order unless given). A lane is 390 + 350·(stack − 1) tall, and lanes are
  *  pitched at that height plus 30. A lane with a group is drawn as one full-width region by the existing region

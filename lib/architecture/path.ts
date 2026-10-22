@@ -5,13 +5,12 @@ export type Seg={kind:'line';from:Point;to:Point}|{kind:'arc';from:Point;to:Poin
 /** An arc is sampled at most this many times, so a label search and the canvas bounds stay bounded (D21). The radii
  *  are the Worker's limits on a stored route (presentation.ts routesFor). */
 export const MAX_ARC_SAMPLES=64,MAX_ARC_RX=1500,MAX_ARC_RY=900;
-const NUM=/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y,GAP=/[\s,]*/y;
 /** A stored route as the renderer writes it (presentation.ts routesFor): a move, then up to 60 horizontal runs, vertical
  *  runs or ring arcs, space-separated. It accepts every route the old M/H/V pattern accepted. */
 export const ROUTE_PATH=/^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: (?:[HV]-?\d+(?:\.\d+)?|A\d+(?:\.\d+)? \d+(?:\.\d+)? 0 0 [01] -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?)){0,60}$/;
 /** Sample coordinates are kept to 1/100 of a unit, so engines whose Math.sin and Math.cos differ in the last bit
  *  still read the same points. */
-const r2=(v:number)=>Math.round(v*100)/100||0;
+export const r2=(v:number)=>Math.round(v*100)/100||0;
 /** An arc's samples: SVG's endpoint arc (SVG 1.1 F.6.5) in centre form, at an even count of equal angle steps, so the
  *  middle sample is the arc's midpoint and the last is its end. Only the ring arcs of D21 are read: rotation 0, the
  *  small arc, radii that reach the end without SVG's silent scaling (within 0.1%), and a finite end. Anything else
@@ -30,24 +29,26 @@ function arcSamples(from:Point,to:Point,rx:number,ry:number,sweep:0|1,d:string):
  for(let i=1;i<n;i++){const t=t1+dt*i/n;out.push({x:r2(cx+rx*Math.cos(t)),y:r2(cy+ry*Math.sin(t))});}
  out.push(to);return out;
 }
-/** The segments of a route: M, then H, V or the ring arc A<rx> <ry> 0 0 <sweep> <x> <y>. Throws on any other command
- *  or on malformed data, so a measure built on it can never skip what it cannot read (diagram-lint's old reader
- *  silently dropped other commands). */
+/** The segments of a route as the router, the engines and the Worker (ROUTE_PATH) write it: tokens split by single
+ *  spaces, M<x> <y>, then H<x>, V<y> or the ring arc A<rx> <ry> 0 0 <sweep> <x> <y>. Throws on any other command, any
+ *  token that is not a finite number and any other spacing, so a measure built on it can never skip what it cannot
+ *  read (diagram-lint's old reader silently dropped other commands). */
 export function parsePath(d:string):Seg[]{
- let i=0,at:Point={x:0,y:0};const out:Seg[]=[];
- const gap=()=>{GAP.lastIndex=i;GAP.exec(d);i=GAP.lastIndex;};
- const num=()=>{gap();NUM.lastIndex=i;const m=NUM.exec(d);if(!m)throw new Error(`Expected a number at ${i} in route "${d.slice(0,60)}".`);i=NUM.lastIndex;return +m[0];};
- gap();if(d[i]!=='M')throw new Error(`A route starts with M: "${d.slice(0,60)}".`);
- i++;at={x:num(),y:num()};
- for(gap();i<d.length;gap()){
-  const c=d[i++];
+ const t=d.split(' '),out:Seg[]=[];let i=0;
+ const fail=()=>{throw new Error(`Route "${d.slice(0,60)}" is not M, then H, V or A<rx> <ry> 0 0 <0|1> <x> <y>.`);};
+ const num=(s=t[i++])=>{const v=s?+s:NaN;return Number.isFinite(v)?v:fail();};
+ if(t[0][0]!=='M')fail();
+ let at:Point={x:num(t[i++].slice(1)),y:num()};
+ while(i<t.length){
+  const c=t[i][0],v=t[i++].slice(1);
   if(c==='A'){
-   const rx=num(),ry=num(),rotation=num(),large=num(),sweep=num(),to={x:num(),y:num()};
-   if(rotation!==0||large!==0||(sweep!==0&&sweep!==1))throw new Error(`A route's arc is A<rx> <ry> 0 0 <0|1> <x> <y>: "${d.slice(0,60)}".`);
-   out.push({kind:'arc',from:at,to,rx,ry,sweep,samples:arcSamples(at,to,rx,ry,sweep,d)});at=to;continue;
+   const rx=num(v),ry=num();if(num()!==0||num()!==0)fail();
+   const sweep=num() as 0|1,to={x:num(),y:num()};if(sweep!==0&&sweep!==1)fail();
+   out.push({kind:'arc',from:at,to,rx,ry,sweep,samples:arcSamples(at,to,rx,ry,sweep,d)});at=to;
+  }else{
+   if(c!=='H'&&c!=='V')fail();
+   const to=c==='H'?{x:num(v),y:at.y}:{x:at.x,y:num(v)};out.push({kind:'line',from:at,to});at=to;
   }
-  if(c!=='H'&&c!=='V')throw new Error(`Unknown route command ${c} in "${d.slice(0,60)}".`);
-  const v=num(),to=c==='H'?{x:v,y:at.y}:{x:at.x,y:v};out.push({kind:'line',from:at,to});at=to;
  }
  return out;
 }

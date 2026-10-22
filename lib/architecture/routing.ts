@@ -162,22 +162,21 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
  *  only searches the grid lines inside each chord's box, so it costs little beside the route search. */
 function occupy(occupied:readonly Occupied[],xs:number[],ys:number[],through:Map<number|string,Set<string>>,turns:Map<number|string,Set<string>>,tracks:Map<number|string,Set<string>>,key:(i:number,j:number)=>string){
  const claim=(map:Map<number|string,Set<string>>,at:number|string,id:string)=>map.set(at,(map.get(at)||new Set()).add(id));
- const within=(v:number[],lo:number,hi:number)=>{const out:number[]=[];for(let i=0;i<v.length;i++)if(v[i]>=lo&&v[i]<=hi)out.push(i);return out;};
+ // The indices of the grid lines strictly within NEAR of c (or of the span lo..hi).
+ const within=(v:number[],lo:number,hi=lo)=>{const out:number[]=[];for(let i=0;i<v.length;i++)if(v[i]>lo-NEAR&&v[i]<hi+NEAR)out.push(i);return out;};
  const gap=(p:Point,a:Point,b:Point)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);};
  for(const o of occupied){
   const s=o.samples;if(!s.length)continue;
   for(let k=1;k<s.length;k++){const a=s[k-1],b=s[k];
-   for(const j of within(ys,Math.min(a.y,b.y)-NEAR,Math.max(a.y,b.y)+NEAR))for(const i of within(xs,Math.min(a.x,b.x)-NEAR,Math.max(a.x,b.x)+NEAR))
+   for(const j of within(ys,Math.min(a.y,b.y),Math.max(a.y,b.y)))for(const i of within(xs,Math.min(a.x,b.x),Math.max(a.x,b.x)))
     if(gap({x:xs[i],y:ys[j]},a,b)<NEAR)claim(through,j*xs.length+i,o.id);}
   for(const end of [s[0],s[s.length-1]]){
-   const near=(v:number,c:number)=>Math.abs(v-c)<NEAR;
-   for(let j=0;j<ys.length;j++)for(let i=0;i<xs.length;i++){
-    const id=j*xs.length+i;
-    if(near(xs[i],end.x)&&near(ys[j],end.y))claim(turns,id,o.id);
-    // A track from here to the next grid point right or down that passes within NEAR of the end.
-    if(i+1<xs.length&&near(ys[j],end.y)&&xs[i]-NEAR<end.x&&xs[i+1]+NEAR>end.x)claim(tracks,key(id,id+1),o.id);
-    if(j+1<ys.length&&near(xs[i],end.x)&&ys[j]-NEAR<end.y&&ys[j+1]+NEAR>end.y)claim(tracks,key(id,id+xs.length),o.id);
+   // The grid points round the end, and the tracks to the next grid point right or down that pass within NEAR of it.
+   for(const j of within(ys,end.y))for(let i=0;i<xs.length;i++){
+    if(Math.abs(xs[i]-end.x)<NEAR)claim(turns,j*xs.length+i,o.id);
+    if(xs[i]-NEAR<end.x&&xs[i+1]+NEAR>end.x)claim(tracks,key(j*xs.length+i,j*xs.length+i+1),o.id);
    }
+   for(const i of within(xs,end.x))for(let j=0;j+1<ys.length;j++)if(ys[j]-NEAR<end.y&&ys[j+1]+NEAR>end.y)claim(tracks,key(j*xs.length+i,(j+1)*xs.length+i),o.id);
   }
  }
 }
