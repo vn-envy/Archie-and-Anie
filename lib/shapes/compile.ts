@@ -1,7 +1,8 @@
 import {createKit,type Anim,type Kit,type KitPalette,type Layout,type PaletteToken,type PathSeg,type Pt,type Shape} from './kit/isogen.ts';
 import {AXIS_FRAME,AXIS_VEC,ISO_RX,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,
- type Capsule,type Frame,type Loop,type Primitives,type Solid,type ToneName,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
-import {AXIS_FACE,PLANE_FACE,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
+ type Capsule,type Frame,type Loop,type Primitives,type Solid,type ToneName,type TubeEnd,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
+import {onFace} from './face.ts';
+import {AXIS_FACE,COLLAR_W,PLANE_FACE,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
  type Role,type SpecPart} from './spec.ts';
 import {KIT_SHAPES,shapeById} from './registry.ts';
 import {ART_STATES,ShapeError,type ArtEntry,type CsId,type IconArt,type KitMajor,type ShapeSpec} from './types.ts';
@@ -38,6 +39,10 @@ const FACE_AXIS:Record<Face,Axis>={top:'w',left:'v',right:'u'};
 /** Glyph stroke widths (G4's set). */
 const GLYPH_W={check:3,minus:2.4,plus:2.4,arrow:2.4} as const;
 const RING_W=2.2,BAND_W=1.6;
+/** P12's collar when a spec leaves them out: its width along the axis, and how far it stands off the host (world). */
+const COLLAR_LIFT=1.5;
+/** P13: every bend is rounded with a 3D fillet of this many gauges (the tube's world diameter). */
+const FILLET_GAUGES=2;
 const UP:V3=[0,0,1];
 
 export function profileLoop(p:Profile):Loop{
@@ -69,19 +74,33 @@ export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:
   *  in a fixed paint order (a figure), each piece's solid in that order */
  solid?:Solid;pieces?:{name:string;solid:Solid}[];
  /** a figure's prop (its one mark, G1) and the token of the piece it rests on, which G7 reads it against */
- prop?:{token:PaletteToken;host:PaletteToken}};
+ prop?:{token:PaletteToken;host:PaletteToken};
+ /** a tube's run for the seating gate (G10 (d), (f)-(h)): its centreline in world units (P13's bends rounded), its
+  *  radius (the band's half-width on screen, in world units), its gauge, and which ends are drawn flat */
+ tube?:{line:V3[];r:number;gauge:number;flat:[boolean,boolean]};
+ /** a tube's back chunks (P13's `behind`): each solid, and the part it is painted just before */
+ chunks?:{solid:Solid;before:number}[]};
 /** A fitted or union outline before layout: its part, its dense outline (a union's is made when read) and the curve
  *  drawn for it. */
 export type FittedOutline={part:number;dense:Pt[];path:PathSeg[]};
-export type CompileReport={art:IconArt;plans:PartPlan[];scale:number;target:number;passes:number;staticFit:number;span:number;tol:number;fitted:FittedOutline[]};
+/** `owners`: the part that draws each element of the clean art, in paint order (the screen gates name parts by it). */
+export type CompileReport={art:IconArt;plans:PartPlan[];scale:number;target:number;passes:number;staticFit:number;span:number;tol:number;fitted:FittedOutline[];
+ owners:number[]};
 
 type Face3={centre:V3;e1:V3;e2:V3;dims:[number,number];axis:Axis};
 /** A shape whose geometry waits for the layout scale (see the header): drawn with probe geometry, then redrawn in place. */
 type Deferred={shape:Shape;kind:'fit'|'tube';part:number;segs:(scale:number)=>PathSeg[];dense?:Pt[];path?:PathSeg[]};
 type Ctx={s:KitShapeSpec;kit:Kit;pr:Primitives;ids:Map<string,number>;plans:PartPlan[];deferred:Deferred[];outlines:FittedOutline[];
+ /** shapes a later part paints just before an earlier one (P13's back chunks), by that part's index; and what waits
+  *  until every part is drawn (a P13 tube's ends look for the face they sit on) */
+ before:Map<number,Shape[]>;finish:(()=>void)[];partOf:Map<Shape,number>;
+ /** each kit-2 tube's run for a layout scale, made once per scale */
+ runs:Map<number,(scale:number)=>Run2>;
  /** each profiled part's loop and its extent, made once per compile */
  loops:Map<number,{loop:Loop;box:[number,number,number,number]}>};
-type Drawing={shapes:Shape[];plans:PartPlan[];grow?:Pt;deferred:Deferred[];outlines:FittedOutline[]};
+type Drawing={shapes:Shape[];plans:PartPlan[];grow?:Pt;deferred:Deferred[];outlines:FittedOutline[];
+ /** the part each drawn shape belongs to */
+ partOf:Map<Shape,number>;runs:Map<number,(scale:number)=>Run2>};
 type Tones={role:Role;base?:ToneName;strong?:ToneName;tk:(t:ToneName)=>PaletteToken;own:(n:V3)=>PaletteToken;side:(n:V3)=>PaletteToken};
 
 /** A tone colours the part's own face (a box's top, a cylinder's end, a plate's or an extrusion's cap); its other
@@ -154,7 +173,19 @@ function drawCyl(c:Ctx,p:Extract<SpecPart,{p:'cyl'}>,plan:PartPlan,T:Tones):Shap
  const a=cylAxis(p.from,p.to);if(!a)throw new ShapeError('A cylinder runs along u, v or w.',[{gate:'G2',part:plan.name,message:'a cylinder runs along u, v or w'}]);
  const av=AXIS_VEC[a],wall=T.side(unit(add(VIEW,mul(av,-1)))),cap=T.own(av);
  plan.faces={side:wall,cap,[AXIS_FACE[a]]:cap};plan.top=a==='w'?cap:wall;plan.solid={k:'cyl',from:[...p.from] as V3,to:[...p.to] as V3,r:p.r};
- return c.pr.cylAxis(p.from as V3,p.to as V3,p.r,wall as ToneName,cap as ToneName);
+ /* P12: kit-2 collars on this cylinder split it into far body, collar and near body, painted far to near */
+ const collars=c.s.kit===2&&p.id!==undefined?c.s.parts.flatMap((q,j)=>j>plan.index&&q.p==='ring'&&q.band==='collar'&&q.on===p.id?[q]:[]):[];
+ if(!collars.length)return c.pr.cylAxis(p.from as V3,p.to as V3,p.r,wall as ToneName,cap as ToneName);
+ const k='uvw'.indexOf(a),lo=Math.min(p.from[k],p.to[k]),hi=Math.max(p.from[k],p.to[k]),at=(x:number):V3=>{const q=[...p.from] as V3;q[k]=x;return q;};
+ const out:Shape[]=[];let from=lo;
+ for(const q of collars.slice().sort((x,y)=>x.at[k]-y.at[k])){
+  const w=q.w??COLLAR_W,lift=q.lift??COLLAR_LIFT,Q=tonesOf(q),qwall=(Q.base?Q.side(unit(add(VIEW,mul(av,-1)))):wall),qcap=(Q.base?Q.own(av):cap);
+  if(q.at[k]-w/2>from)out.push(...c.pr.cylAxis(at(from),at(q.at[k]-w/2),p.r,wall as ToneName,cap as ToneName));
+  out.push(...c.pr.cylAxis(at(q.at[k]-w/2),at(q.at[k]+w/2),p.r+lift,qwall as ToneName,qcap as ToneName));
+  from=q.at[k]+w/2;
+ }
+ if(hi>from)out.push(...c.pr.cylAxis(at(from),at(hi),p.r,wall as ToneName,cap as ToneName));
+ return out;
 }
 function drawSlab(c:Ctx,p:Extract<SpecPart,{p:'extrude'|'plate'}>,plan:PartPlan,T:Tones):Shape[]{
  const [e1,e2]=PLANE_AXES[p.plane],n=PLANE_NORMAL[p.plane],f:Frame={o:p.at as V3,e1,e2},cap=T.own(n),loop=profiled(c,plan.index,p.profile).loop;
@@ -202,11 +233,21 @@ function memberSolid(m:UnionMemberGeom|Extract<SpecPart,{p:'box'|'cyl'|'convex'}
 }
 /** The solids whose thickness is a width on screen, once the layout scale is known: a tube's run and a ring's circle
  *  (32 chords) as capsules whose screen width is the band's or the stroke's. */
-function screenSolids(s:KitShapeSpec,plans:PartPlan[],scale:number){
+function screenSolids(s:KitShapeSpec,plans:PartPlan[],scale:number,runs:Map<number,(scale:number)=>Run2>){
  const radius=(w:number)=>w/(2*scale*ISO_RX);
  for(const plan of plans){
   const p=s.parts[plan.index];
-  if(p.p==='tube'){const r=radius(p.gauge),caps:Capsule[]=[];for(let k=1;k<p.path.length;k++)caps.push({a:[...p.path[k-1]] as V3,b:[...p.path[k]] as V3,r});plan.solid={k:'caps',caps};}
+  if(p.p==='tube'&&s.kit===2){
+   /* P13: the run as drawn, as rods (flat where the end is), split into the chunks it is painted in */
+   const run=runs.get(plan.index)!(scale),line=run.line,rods=(k0:number,k1:number):Solid=>({k:'group',of:line.slice(k0,k1).map((a,k)=>({k:'rod' as const,a,b:line[k0+k+1],r:run.r,
+    round:[!(k0+k===0&&run.ends[0].kind==='flat'),!(k0+k+1===line.length-1&&run.ends[1].kind==='flat')] as [boolean,boolean]}))});
+   plan.solid=rods(0,line.length-1);
+   plan.tube={line,r:run.r,gauge:p.gauge,flat:[run.ends[0].kind==='flat',run.ends[1].kind==='flat']};
+   if(run.chunks.length>1)plan.chunks=run.chunks.map(q=>({solid:rods(q.k0,q.k1),before:q.before??plan.index}));
+  }
+  else if(p.p==='tube'){const r=radius(p.gauge),caps:Capsule[]=[];for(let k=1;k<p.path.length;k++)caps.push({a:[...p.path[k-1]] as V3,b:[...p.path[k]] as V3,r});plan.solid={k:'caps',caps};
+   plan.tube={line:p.path.map(q=>[...q] as V3),r,gauge:p.gauge,flat:[false,false]};}
+  else if(p.p==='ring'&&p.band==='collar')continue;
   else if(p.p==='ring'){
    const r=radius(plan.band?BAND_W:RING_W),[e1,e2]=AXIS_FRAME[p.axis],pt=(k:number):V3=>{const a=2*Math.PI*k/32;return add(add(p.at as V3,mul(e1,p.r*Math.cos(a))),mul(e2,p.r*Math.sin(a)));};
    plan.solid={k:'caps',caps:Array.from({length:32},(_,k)=>({a:pt(k),b:pt(k+1),r}))};
@@ -235,7 +276,81 @@ function drawRing(c:Ctx,p:Extract<SpecPart,{p:'ring'}>,plan:PartPlan,T:Tones):Sh
  const stroke=T.tk(T.base??'mark'),h=hostOf(c,p),host=h===undefined?undefined:c.s.parts[h];
  const band=host?.p==='cyl'&&cylAxis(host.from,host.to)===p.axis;
  plan.faces={stroke};plan.top=stroke;plan.band=band;
+ if(c.s.kit===2&&host?.p==='cyl'&&p.band==='collar'){
+  /* P12: the collar is drawn by its host (drawCyl), in the host's place */
+  const k='uvw'.indexOf(p.axis),w=p.w??COLLAR_W,lift=p.lift??COLLAR_LIFT,av=AXIS_VEC[p.axis],from=[...p.at] as V3,to=[...p.at] as V3;from[k]-=w/2;to[k]+=w/2;
+  const H=tonesOf(host),side=(T.base?T:H).side(unit(add(VIEW,mul(av,-1)))),cap=(T.base?T:H).own(av);
+  plan.faces={side,cap,[AXIS_FACE[p.axis]]:cap};plan.top=p.axis==='w'?cap:side;plan.solid={k:'cyl',from,to,r:host.r+lift};
+  return [];
+ }
+ if(c.s.kit===2&&host?.p==='cyl'&&p.band==='flush'){
+  /* P12: a flush band on the host's surface, its ends trimmed inside the silhouette once the scale is known */
+  const shape=c.kit.path(c.pr.bandArc(p.at as V3,p.axis,host.r,0),'none',stroke,BAND_W);
+  c.deferred.push({shape,kind:'tube',part:plan.index,segs:sc=>c.pr.bandArc(p.at as V3,p.axis,host.r,sc>0?BAND_W/sc:0)});
+  return [shape];
+ }
  return [band?c.pr.visibleArc(p.at as V3,p.axis,p.r,stroke,BAND_W):c.pr.ringAxis(p.at as V3,p.axis,p.r,stroke,RING_W)];
+}
+/** A kit-2 tube's run at one layout scale: its centreline with the bends rounded, its world radius, how each end is
+ *  closed, and its chunks (index ranges of the line; a back chunk names the part it is painted before). */
+type Run2={line:V3[];r:number;ends:[TubeEnd,TubeEnd];chunks:{k0:number;k1:number;before?:number}[]};
+/** P13. The band is drawn when the scale is known (its width is on the screen, its fillets two gauges in the world).
+ *  An end on a u, v or w face of another part (onFace), whose leg runs square to that face, is flat: that plane's iso
+ *  ellipse, drawn whole on top when it faces the eye; any other end is round. With `behind`, the run is cut where it
+ *  crosses the depth of that part's centre (the plane square to the view through it), and the chunks behind it are
+ *  painted just before it; the author declares it, and the compiler never decides an order. */
+function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):Shape[]{
+ const body=T.tk(T.base??'mid'),path=p.path as V3[],n=path.length;plan.faces={body,stroke:'stroke'};plan.top=body;
+ const legAxis=(a:V3,b:V3)=>{const d=[0,1,2].filter(i=>a[i]!==b[i]);return d.length===1?(['u','v','w'] as const)[d[0]]:null;};
+ const X=p.behind===undefined?undefined:c.ids.get(p.behind)!,depth=(q:V3)=>q[0]+q[1]+q[2];
+ const mid=X===undefined?0:(()=>{const b=c.plans[X].box;return depth([(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2,(b[0][2]+b[1][2])/2]);})();
+ const backAt=(q:V3)=>depth(q)<mid;
+ /* the chunks as written: a new one wherever the path crosses the depth of the part it goes behind */
+ const classes:boolean[]=[];if(X!==undefined)for(let k=0;k<n;k++){const b=backAt(path[k]);if(!classes.length||k>0&&b!==backAt(path[k-1]))classes.push(b);}
+ if(!classes.length)classes.push(false);
+ const ends:[TubeEnd,TubeEnd]=[{kind:'round'},{kind:'round'}];
+ const shapes=classes.map(()=>c.pr.tube(path,0,body)),caps=[0,1].map(()=>Object.assign(c.pr.tube(path,0,'none'),{hidden:true}));
+ /* the ends' faces, once every part is drawn */
+ c.finish.push(()=>{
+  for(const e of [0,1] as const){
+   const q=path[e?n-1:0],o=path[e?n-2:1],ax=legAxis(o,q);if(!ax)continue;
+   for(const other of c.plans){if(other.index===plan.index||!other.solid)continue;const f=onFace(q,other);if(f&&AXIS_FACE[ax]===f){ends[e]={kind:'flat',axis:ax,r:0};break;}}
+   /* a flat end that faces the eye shows its whole disc, in its own tone */
+   const out=add(q,mul(o,-1));
+   if(ends[e].kind==='flat'&&out[0]+out[1]+out[2]>0){caps[e].hidden=false;caps[e].fill=T.own(unit(out));}
+  }
+ });
+ const memo=new Map<number,Run2>();
+ const runAt=(sc:number):Run2=>{
+  let hit=memo.get(sc);if(hit)return hit;
+  const r=sc>0?p.gauge/(2*sc*ISO_RX):0,line=sc>0?c.pr.tube2Line(path,FILLET_GAUGES*2*r):path.map(q=>[...q] as V3);
+  /* cut where the run crosses the depth of the part it goes behind (at the crossing itself) */
+  const chunks:Run2['chunks']=[];let k0=0;
+  if(X!==undefined)for(let k=1;k<line.length;k++){
+   const a=depth(line[k-1])-mid,b=depth(line[k])-mid;
+   if((a<0)!==(b<0)){const t=a/(a-b),q=add(line[k-1],mul(add(line[k],mul(line[k-1],-1)),t));line.splice(k,0,q);chunks.push({k0,k1:k});k0=k;k++;}
+  }
+  chunks.push({k0,k1:line.length-1});
+  if(chunks.length!==classes.length)throw new ShapeError(`The tube ${plan.name} crosses ${p.behind}'s middle ${chunks.length-1} times once its bends are rounded, but ${classes.length-1} times as written; move a bend off it.`,
+   [{gate:'G0',part:plan.name,message:`the tube's chunks behind ${p.behind} change when its bends are rounded`}]);
+  chunks.forEach((q,i)=>{if(classes[i])q.before=X;});
+  hit={line,r,ends:[ends[0].kind==='flat'?{...ends[0],r}:ends[0],ends[1].kind==='flat'?{...ends[1],r}:ends[1]],chunks};memo.set(sc,hit);return hit;
+ };
+ c.runs.set(plan.index,runAt);
+ shapes.forEach((shape,i)=>c.deferred.push({shape,kind:'tube',part:plan.index,segs:sc=>{
+  if(!(sc>0))return c.pr.tubeSegs(path,0);
+  const run=runAt(sc),q=run.chunks[i],cut:TubeEnd={kind:'cut'};
+  return c.pr.tube2Segs(run.line,q.k0,q.k1,p.gauge/sc,[q.k0===0?run.ends[0]:cut,q.k1===run.line.length-1?run.ends[1]:cut],CURVE_TOL*FIT_MARGIN/sc);
+ }}));
+ caps.forEach((shape,e)=>c.deferred.push({shape,kind:'tube',part:plan.index,segs:sc=>{
+  const run=runAt(sc),end=run.ends[e];if(!(sc>0)||end.kind!=='flat')return c.pr.tubeSegs(path,0);
+  return c.pr.tube2Cap(run.line[e?run.line.length-1:0],end.axis,run.r);
+ }}));
+ /* paint order: each chunk with the cap of its end; a back chunk just before the part it goes behind */
+ const own:Shape[]=[];
+ classes.forEach((back,i)=>{const list=[shapes[i],...(i===0?[caps[0]]:[]),...(i===classes.length-1?[caps[1]]:[])];
+  if(back){const b=c.before.get(X!)??[];b.push(...list);c.before.set(X!,b);for(const x of list)c.partOf.set(x,plan.index);}else own.push(...list);});
+ return own;
 }
 function drawGlyph(c:Ctx,p:Extract<SpecPart,{p:'glyph'}>,plan:PartPlan,T:Tones):Shape[]{
  const f=faceOf(c,p);if(!f)throw new ShapeError('A glyph sits on a face of its host.',[{gate:'G0',part:plan.name,message:'a glyph sits on a face of its host'}]);
@@ -253,10 +368,6 @@ function drawGlyph(c:Ctx,p:Extract<SpecPart,{p:'glyph'}>,plan:PartPlan,T:Tones):
 /** What kit 2 does not draw yet throws, so no draft is authored on art that a later drawer would move. */
 const notYet=(what:string,step:string,part:string)=>{throw new ShapeError(`Kit 2 does not draw ${what} yet (${step}).`,[{gate:'G0',part,message:`${what} is not drawn yet (${step})`}]);};
 function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
- if(c.s.kit===2){
-  if(p.p==='ring'&&p.band!==undefined)notYet('a flush or collar band','P12, WS-Ba step 4',plan.name);
-  if(p.p==='tube'&&p.behind!==undefined)notYet('a tube drawn behind another part','P13, WS-Ba step 4',plan.name);
- }
  switch(p.p){
   case 'box':return drawBox(c,p,plan,T);
   case 'cyl':return drawCyl(c,p,plan,T);
@@ -264,7 +375,7 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
   case 'lathe':return c.s.kit===2?drawLathe2(c,p,plan,T):drawLathe(c,p,plan,T);
   case 'union':return drawUnion(c,p,plan,T);
   case 'convex':return drawConvex(c,p,plan,T);
-  case 'tube':return drawTube(c,p,plan,T);
+  case 'tube':return c.s.kit===2?drawTube2(c,p,plan,T):drawTube(c,p,plan,T);
   case 'ring':return drawRing(c,p,plan,T);
   case 'glyph':return drawGlyph(c,p,plan,T);
   case 'figure':return drawFigure(c,p,plan,T);
@@ -275,15 +386,20 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
 /** The drawing of a parsed spec: the kit shapes in paint order (the motion group's class set), what was decided per
  *  part, and the shapes that wait for the layout scale. */
 function draw(s:KitShapeSpec,kit:Kit,pr:Primitives):Drawing{
- const c:Ctx={s,kit,pr,ids:new Map(),plans:[],deferred:[],outlines:[],loops:new Map()};
+ const c:Ctx={s,kit,pr,ids:new Map(),plans:[],deferred:[],outlines:[],loops:new Map(),before:new Map(),finish:[],partOf:new Map(),runs:new Map()};
  s.parts.forEach((p,i)=>{if(p.id!==undefined)c.ids.set(p.id,i);});
  const shapes:Shape[][]=[];
  s.parts.forEach((p,i)=>{
   const T=tonesOf(p),plan:PartPlan={index:i,name:p.id??`#${i}`,kind:p.p,role:T.role,box:worldBox(c,p,i),faces:{}};
   const out=drawPart(c,p,plan,T),h=hostOf(c,p);
+  kit.walk(out,x=>c.partOf.set(x,i));
   if(h!==undefined&&T.role==='mark'){const token=c.plans[h].top;if(token)plan.host={index:h,token};}
   c.plans.push(plan);shapes.push(out);
  });
+ for(const f of c.finish)f();
+ /* a later part's shapes painted just before an earlier one (P13's back chunks) */
+ for(const [x,list] of c.before)shapes[x].unshift(...list);
+ const partOf=c.partOf;
  /* the motion part and the parts riding on it, as one group (spec.ts keeps them consecutive) */
  const moving=movingParts(s),flat:Shape[]=[];let group:Shape[]|null=null,grow:Pt|undefined;
  shapes.forEach((sh,i)=>{
@@ -293,7 +409,7 @@ function draw(s:KitShapeSpec,kit:Kit,pr:Primitives):Drawing{
   /* kit.G copied the array it was given, so the group's children are appended to it directly */
   (flat[flat.length-1].ch as Shape[]).push(...sh);
  });
- return {shapes:flat,plans:c.plans,grow,deferred:c.deferred,outlines:c.outlines};
+ return {shapes:flat,plans:c.plans,grow,deferred:c.deferred,outlines:c.outlines,partOf,runs:c.runs};
 }
 function motionAnim(kit:Kit,verb:string,amount:number|undefined):Anim[]{
  switch(verb){
@@ -334,6 +450,17 @@ function settle(kit:Kit,d:Drawing,target:number,fits:boolean):number{
   sc=next;
  }
  return fitScale;
+}
+/** The part of each element the clean art holds, in paint order: the laid-out shapes mirror the drawn ones (layout
+ *  works on a copy), and emit skips what is hidden or motion-only and writes a cylinder as two elements. */
+function ownersOf(d:Drawing,laid:Shape[]):number[]{
+ const out:number[]=[];
+ const zip=(a:Shape[],b:Shape[])=>a.forEach((x,k)=>{
+  const y=b[k];if(y.hidden||y.motionOnly)return;
+  if(x.t==='g'){zip(x.ch!,y.ch!);return;}
+  const i=d.partOf.get(x)!;out.push(i);if(x.t==='cyl')out.push(i);
+ });
+ zip(d.shapes,laid);return out;
 }
 const HOLE=/\u0001(\d+)\u0002/g;
 /** The 6 states' entries. The laid-out drawing is emitted twice, clean and animated, against a palette of
@@ -379,10 +506,11 @@ export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean}={}):Comp
   if(L.span>kit.FRAME){target=target*(kit.FRAME/L.span)*0.995;settle(kit,d,target,false);L=kit.layout(ICON,target);passes=1;}
   if(d.grow)kit.walkG(L.shapes,g=>{if(g.cls==='m'&&g.path)g.origin=[g.path[0][0],g.path[0][1]];});
   const b=kit.bbox(L.shapes.filter(x=>!x.motionOnly));
-  screenSolids(s,d.plans,L.scale);
+  screenSolids(s,d.plans,L.scale,d.runs);
   return {art:emitStates(kit,L,s.family,opts.directEmit===true),plans:d.plans,scale:L.scale,target,passes,staticFit:Math.max(b[2]-b[0],b[3]-b[1]),span:L.span,
    tol:fitScale?CURVE_TOL*FIT_MARGIN*L.scale/fitScale:0,
-   fitted:[...d.outlines,...d.deferred.filter(x=>x.kind==='fit').map(x=>({part:x.part,dense:x.dense!,path:x.path!}))].sort((a,b)=>a.part-b.part)};
+   fitted:[...d.outlines,...d.deferred.filter(x=>x.kind==='fit').map(x=>({part:x.part,dense:x.dense!,path:x.path!}))].sort((a,b)=>a.part-b.part),
+   owners:ownersOf(d,L.shapes)};
  }finally{delete kit.ICONS[ICON];delete kit.ANIM[ICON];}
 }
 function compileV1(spec:ShapeSpec):IconArt{return compileReport(spec).art;}

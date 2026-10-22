@@ -42,6 +42,7 @@ function hit(s:Solid,o:V3):number|null{
   case 'prism':return prismHit(s,o);
   case 'lathe':return latheHit(s,o);
   case 'caps':{let best:number|null=null;for(const c of s.caps){const t=capsuleHit(c,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  case 'rod':return rodHit(s,o);
   case 'group':{let best:number|null=null;for(const m of s.of){const t=hit(m,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
  }
 }
@@ -83,16 +84,39 @@ function capsuleHit(c:Capsule,o:V3):number|null{
  if(r){const y=bo+r[0]*bd;if(y>=0&&y<=L2&&(best===null||r[0]<best))best=r[0];}
  return best;
 }
+/** A rod: its side (the capsule's body, where the foot of the hit lies on the segment), its flat ends (the plane square
+ *  to the axis through each end, within r of it) and its round ends (spheres). It is convex, so the nearest hit is the
+ *  entry. */
+function rodHit(s:Extract<Solid,{k:'rod'}>,o:V3):number|null{
+ const ba:V3=[s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]],L2=ba[0]*ba[0]+ba[1]*ba[1]+ba[2]*ba[2];
+ let best:number|null=null;const take=(t:number|null)=>{if(t!==null&&(best===null||t<best))best=t;};
+ if(s.round[0])take(sphereHit(s.a,s.r,o));
+ if(s.round[1])take(sphereHit(s.b,s.r,o));
+ if(L2<1e-12)return best;
+ const oa:V3=[o[0]-s.a[0],o[1]-s.a[1],o[2]-s.a[2]],bd=D*(ba[0]+ba[1]+ba[2]),bo=ba[0]*oa[0]+ba[1]*oa[1]+ba[2]*oa[2];
+ const od=D*(oa[0]+oa[1]+oa[2]),oo=oa[0]*oa[0]+oa[1]*oa[1]+oa[2]*oa[2];
+ const r=roots(L2-bd*bd,L2*od-bo*bd,L2*oo-bo*bo-s.r*s.r*L2);
+ if(r){const y=bo+r[0]*bd;if(y>=0&&y<=L2)take(r[0]);}
+ /* a flat end: where the ray meets the end's plane, within r of the end */
+ if(Math.abs(bd)>1e-12)for(const [end,y] of [[0,0],[1,L2]] as const){
+  if(s.round[end])continue;
+  const t=(y-bo)/bd,q:V3=[oa[0]+t*D-(end?ba[0]:0),oa[1]+t*D-(end?ba[1]:0),oa[2]+t*D-(end?ba[2]:0)];
+  if(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]<=s.r*s.r)take(t);
+ }
+ return best;
+}
 /** A prism's profile as a polygon in its plane, with its extent: lines as they are, arcs and Béziers in as few chords as
  *  keep within 0.02 of the curve (a cubic's chords sag at most max|B''| / 8n², and |B''| is at most 6 times its
  *  control polygon's largest second difference). */
-type Poly={x:Float64Array;y:Float64Array;box:[number,number,number,number];
+export type Poly={x:Float64Array;y:Float64Array;box:[number,number,number,number];
  /** the edges (i - 1 to i) that reach each of BANDS equal bands of y, so a test reads only the edges near its y */
  bands:Int32Array[];y0:number;dy:number};
-const BANDS=16;
+export const BANDS=16;
 /** The band that holds y. */
 const band0=(y:number,y0:number,dy:number)=>Math.max(0,Math.min(BANDS-1,Math.floor((y-y0)/dy)));
 const polys=new WeakMap<object,Poly>();
+/** A prism's profile as the polygon G9 meets (within 0.02 of its curves), for the seating gate (lib/shapes/seat.ts). */
+export function prismPolygon(s:Extract<Solid,{k:'prism'}>):Readonly<Poly>{return polyOf(s);}
 function polyOf(s:Extract<Solid,{k:'prism'}>):Poly{
  let p=polys.get(s.loop);if(p)return p;
  const pts:V2[]=[];
@@ -157,6 +181,7 @@ function latheHit(s:Extract<Solid,{k:'lathe'}>,o:V3):number|null{
 }
 
 /** The world box a solid fills, and its box on the screen (the house projection, before layout). */
+export function solidBox(s:Solid):Box3{return worldBox(s);}
 function worldBox(s:Solid):Box3{
  const lo:V3=[Infinity,Infinity,Infinity],hi:V3=[-Infinity,-Infinity,-Infinity];
  const take=(p:readonly number[],r:readonly number[]=[0,0,0])=>{for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]-r[i]);hi[i]=Math.max(hi[i],p[i]+r[i]);}};
@@ -168,6 +193,7 @@ function worldBox(s:Solid):Box3{
    case 'prism':{const b=loopBox(x.loop);for(const a of [b[0],b[2]])for(const c of [b[1],b[3]])for(const z of [0,x.depth])take([0,1,2].map(i=>x.o[i]+x.e1[i]*a+x.e2[i]*c+x.n[i]*z));break;}
    case 'lathe':{const r=Math.max(...x.rings.map(q=>q[0]));for(const [,h] of [x.rings[0],x.rings[x.rings.length-1]])take([x.at[0],x.at[1],x.at[2]+h],[r,r,0]);break;}
    case 'caps':for(const c of x.caps){take(c.a,[c.r,c.r,c.r]);take(c.b,[c.r,c.r,c.r]);}break;
+   case 'rod':take(x.a,[x.r,x.r,x.r]);take(x.b,[x.r,x.r,x.r]);break;
    case 'group':x.of.forEach(walk);break;
   }
  };
@@ -177,6 +203,20 @@ function screenBox(s:Solid):[number,number,number,number]{
  const [lo,hi]=worldBox(s),b:[number,number,number,number]=[Infinity,Infinity,-Infinity,-Infinity];
  for(const u of [lo[0],hi[0]])for(const v of [lo[1],hi[1]])for(const w of [lo[2],hi[2]]){const x=(u-v)*C,y=(u+v)/2-w;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y);}
  return b;
+}
+/** The same solid moved by `by` (world units): a motion's extreme pose (G10 (i)). */
+export function moveSolid(s:Solid,by:V3):Solid{
+ const m=(p:V3):V3=>[p[0]+by[0],p[1]+by[1],p[2]+by[2]];
+ switch(s.k){
+  case 'box':return {k:'box',lo:m(s.lo),hi:m(s.hi)};
+  case 'cyl':return {...s,from:m(s.from),to:m(s.to)};
+  case 'ell':return {...s,at:m(s.at)};
+  case 'prism':return {...s,o:m(s.o)};
+  case 'lathe':return {...s,at:m(s.at)};
+  case 'caps':return {k:'caps',caps:s.caps.map(c=>({a:m(c.a),b:m(c.b),r:c.r}))};
+  case 'rod':return {...s,a:m(s.a),b:m(s.b)};
+  case 'group':return {k:'group',of:s.of.map(x=>moveSolid(x,by))};
+ }
 }
 /** The ray origin over screen point (x, y). */
 function origin(x:number,y:number):V3{const a=x/C,b=(y+K)/1.5;return [(b+a)/2,(b-a)/2,K-b];}
@@ -283,17 +323,30 @@ function solve(n:number,edges:[number,number][]):{order:number[];sccs:number[][]
 }
 
 /** G9 for a compiled spec: its parts (marks exempt, and a ring against its own `on` host), then each figure's pieces in
- *  its pose's order table. */
-export function depthOrder(s:ShapeSpec,r:CompileReport,shortcut=true):OrderResult{
+ *  its pose's order table. A tube drawn in chunks (P13's `behind`) is its chunks, each where it is painted: a back chunk
+ *  just before the part it goes behind, the rest at the tube's own place. `moved` poses the motion group at its
+ *  extreme (G10 (i)): those parts are moved by `by`, and only the pairs of a moved item and a still one other than the
+ *  motion part's host are compared. */
+export function depthOrder(s:ShapeSpec,r:CompileReport,o:boolean|{shortcut?:boolean;moved?:{parts:ReadonlySet<number>;by:V3;host?:number}}=true):OrderResult{
+ const {shortcut=true,moved}=typeof o==='boolean'?{shortcut:o}:o;
  const parts=s.parts as {p:string;on?:string;id?:string}[],ids=new Map<string,number>();
  parts.forEach((p,i)=>{if(p.id!==undefined)ids.set(p.id,i);});
- const plans=r.plans.filter((p:PartPlan)=>p.role!=='mark'&&p.solid);
+ const solidOf=(p:PartPlan,x:Solid)=>moved?.parts.has(p.index)?moveSolid(x,moved.by):x;
+ const items:(DepthItem&{plan:PartPlan})[]=[],plans=r.plans.filter((p:PartPlan)=>p.role!=='mark'&&p.solid);
+ for(const p of plans){
+  for(const t of plans)if(t!==p)for(const c of t.chunks??[])if(c.before===p.index)items.push({name:`${t.name}.back`,solid:solidOf(t,c.solid),plan:t});
+  /* a part drawn in chunks is its chunks; those painted in its own place are here */
+  if(p.chunks)for(const c of p.chunks){if(c.before===p.index)items.push({name:p.name,solid:solidOf(p,c.solid),plan:p});}
+  else items.push({name:p.name,solid:solidOf(p,p.solid!),plan:p});
+ }
  const exempt=(a:number,b:number)=>{
-  const pa=plans[a],pb=plans[b],ring=(x:PartPlan,y:PartPlan)=>x.kind==='ring'&&parts[x.index].on!==undefined&&ids.get(parts[x.index].on!)===y.index;
-  return ring(pa,pb)||ring(pb,pa);
+  const pa=items[a].plan,pb=items[b].plan,ring=(x:PartPlan,y:PartPlan)=>x.kind==='ring'&&parts[x.index].on!==undefined&&ids.get(parts[x.index].on!)===y.index;
+  /* at the extreme: moved against still, except the host a press goes into */
+  if(moved&&(moved.parts.has(pa.index)===moved.parts.has(pb.index)||pa.index===moved.host||pb.index===moved.host))return true;
+  return pa===pb||ring(pa,pb)||ring(pb,pa);
  };
- const all=checkOrder(plans.map(p=>({name:p.name,solid:p.solid!})),r.scale,{exempt,shortcut});
- for(const p of r.plans)if(p.pieces){
+ const all=checkOrder(items,r.scale,{exempt,shortcut});
+ if(!moved)for(const p of r.plans)if(p.pieces){
   const own=checkOrder(p.pieces.map(x=>({name:`${p.name}.${x.name}`,solid:x.solid})),r.scale,{shortcut});
   all.issues.push(...own.issues);all.cycles.push(...own.cycles);all.pairs+=own.pairs;all.samples+=own.samples;
  }

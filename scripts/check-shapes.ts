@@ -402,7 +402,9 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  for(const id of ids){
   const s={...structuredClone(KIT_SHAPES[id]),kit:2} as ShapeSpec;
   assert.deepStrictEqual(parseShapeSpec(s),s,`${nameOf(id)} as kit 2 parses to itself`);
-  if(!s.parts.some(p=>p.p==='lathe'))assert.deepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 draws kit 1's bytes`);
+  /* P11 and P13 redraw lathes and tubes; every other kind draws kit 1's bytes */
+  if(!s.parts.some(p=>p.p==='lathe'||p.p==='tube'))assert.deepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 draws kit 1's bytes`);
+  else assert.notDeepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 is drawn by P11 or P13`);
  }
  for(const [what,bad] of [
   ['kit-2 lathe corners in a kit-1 spec',{kit:1,label:'X',family:'blue',parts:[{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[3,12]],corners:[1]}]}],
@@ -413,6 +415,12 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['a collar\'s width on a flush band',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'flush',w:2}])],
   ['a tube behind a later part',k2([{p:'tube',path:[[0,0,0],[0,0,10]],gauge:4,behind:'base'},base])],
   ['a recess (reserved for P14)',k2([base,{p:'recess',on:'base',face:'top',shape:'rect',at:[0,0],size:[10,10],depth:2}])],
+  ['a band whose radius is not its host\'s',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6.5,band:'flush'}])],
+  ['a band off its host\'s axis',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[1,0,0],axis:'w',r:6,band:'flush'}])],
+  ['a band past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,12],axis:'w',r:6,band:'flush'}])],
+  ['a collar past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,9],axis:'w',r:6,band:'collar'}])],
+  ['two collars that overlap',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'},{p:'ring',on:'post',at:[0,0,2],axis:'w',r:6,band:'collar'}])],
+  ['a tube behind a part that moves while it stays',k2([base,{p:'box',id:'lid',at:[-6,-6,-4],size:[12,12,6]},{p:'tube',path:[[-14,0,-4],[-14,0,8],[14,0,8]],gauge:4,behind:'lid'}],{motion:{part:'lid',verb:'lift'}})],
   ['a prop outside the twelve',k2([{p:'figure',pose:'stand',prop:'stethoscope'}])],
   ['a figure with a tone',k2([{p:'figure',pose:'sit',tone:'mark'}])],
   ['a pose outside stand and sit',k2([{p:'figure',pose:'kneel'}])],
@@ -465,7 +473,8 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  assert.deepEqual(validateShape(chef),[],'P10: the chef preview (toque on the head frame) passes');
  assert.deepEqual(compileReport(medic).plans[1].prop,{token:'hot',host:'mid'},'P10: the medic cross is read against the torso (G7)');
  assert.throws(()=>compileShape(k2([disc,{p:'figure',pose:'stand',prop:'briefcase'}])),(e:unknown)=>e instanceof ShapeError&&/step 5/.test(e.message),'P10: a prop not drawn yet is refused');
- const crowd=(n:number)=>k2(Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',at:[25*i-25,0]})));
+ /* figures standing on one floor (G10 (b) wants every part to reach the lowest solid) */
+ const crowd=(n:number)=>k2([{p:'plate',id:'floor',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:80,h:30},t:2},...Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',on:'floor',at:[25*i-25,0]}))]);
  assert.deepEqual(validateShape(crowd(2)),[],'G1: two figures pass');
  only(validateShape(crowd(3)),'G1','planted: three figures');
  /* onFace (P13 and G10's seating test): the visible face a point lies on, within 0.5 */
