@@ -195,3 +195,22 @@ that moved anything made a worse pick somewhere.
   - Placement: WS-F, about 1 day, in wave 3.
   - Before WS-F starts, the integrator checks which file lists the gallery's examples. If it is a P1 file, the switch
     to the new files waits for P3's merge into develop.
+
+### Where the gallery lists its examples, 22 Oct 2026 (for Q-V4)
+
+**Where the list lives.** The studio's example list (`EXAMPLES`) and its loader (`loadExample`) are in
+`components/studio/studio-tab.tsx:29` and `:149`. P1 watches that file. The loader fetches
+`/examples/<id>.md` and `.json`, and maps tauri and prometheus to their `-detailed` files.
+
+**WS-F's route, so the redraw needs no edit to that file:**
+- Copy the four frozen originals into check-render-golden's own fixtures, with the golden bytes unchanged.
+- Point the check at those copies.
+- Redraw `public/examples/{dify-frontend,dify-ux-flow,tauri-detailed,dify-process}.json` in place.
+
+The gallery then shows the redraws with no change to studio-tab.tsx. The integrator reviews the change to the check's
+input path. Any other reader of `public/examples` (share rows, the homepage's persona buttons) is listed before WS-F
+starts.
+
+**L started.** L began on `fix/export-launch` from develop 87372f1 at 05:20 UTC on 22 Oct. It was built and reviewed in
+one run. The 22 Oct daily run had already finished: its long cut failed one text check, and the daily session owns
+that.
