@@ -347,6 +347,11 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  assert(has(p1(fresh),'well')&&has(p1(fresh),'water_cycle'),'profile 1 draws a bare water word as a water feature');
  assert(!WATER.some(x=>has(p2(fresh),x)),`the water rule: a bare water word picks and lists no water feature (got ${p2(fresh).icon})`);
  is(p2({label:'Village well',description:'a bucket draws water up the shaft',domain:'earth',role:'resource'}),'well','exact','the water rule: a feature\'s own word still picks it');
+ // A cycle in chemistry or biology (WS-A 4.2) is no feedback or practice loop and not the lunar cycle; a review cycle is.
+ const krebs={label:'Krebs cycle',description:'enzymes break glucose down and release carbon dioxide',domain:'science',role:'action'} as const;
+ assert(has(p1(krebs),'feedback_loop')&&has(p1(krebs),'moon'),'profile 1 lists the loop and the moon for a chemistry cycle');
+ assert(!['feedback_loop','practice_loop','moon'].some(x=>has(p2(krebs),x)),`a chemistry cycle picks and lists no loop and no moon (got ${p2(krebs).icon})`);
+ assert.equal(p2({label:'Review cycle',description:'each draft gets feedback and is corrected',domain:'education',role:'action'}).icon,'feedback_loop','a review cycle is still the feedback loop');
  // People: consumers exact, workers and officials the generic stand-in, groups a team, people icons in every domain.
  is(p2({label:'Diner',description:'eats the meal',domain:'business',role:'actor'}),'customer','exact','a consumer is the customer figure, exact');
  const chef=p2({label:'Head chef',description:'runs the kitchen',domain:'business',role:'actor'});
@@ -397,7 +402,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — the water rule, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------

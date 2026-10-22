@@ -245,6 +245,10 @@ const WHOLE_PROCESS:Partial<Record<IconId,RegExp|null>>={
  feedback_loop:null,
  practice_loop:null,
 };
+/** A cycle in chemistry or biology (WS-A 4.2): a label's "cycle" with a chemistry or biology term in the concept is a
+ *  reaction cycle ("Calvin cycle", "Krebs cycle", a life cycle), never a feedback or practice loop or the lunar cycle. */
+const CYCLE_ICONS=new Set<IconId>(['feedback_loop','practice_loop','moon']);
+const CHEM_BIO=/\b(carbon|dioxide|oxygen|nitrogen|hydrogen|glucose|sugars?|starch|atp|nadph|enzym\w*|proteins?|amino|acids?|molecul\w*|atoms?|chemic\w*|reacti\w*|catalys\w*|cells?|cellular|dna|rna|genes?|chloroplast\w*|mitochondri\w*|photosynth\w*|metaboli\w*|respirat\w*|bacteri\w*|microb\w*|organisms?|plants?|leaf|leaves|roots?|fung(i|us)|eggs?|larva\w*|caterpillars?|pupa\w*|insects?|nutrients?|nitrates?)\b/;
 /** Lower-case words separated by single spaces, for whole-name matching on raw text (stop words kept). */
 const plain=(s:string)=>` ${s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()} `;
 
@@ -301,7 +305,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  const rule=classifyIcon({id:'x',label,kind:c.kind??'service',description,evidence:''});
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
  const allowedGroups=domain?new Set(ALLOWED[domain]):null,softwareFree=t.softwareFree&&stated!==null&&stated!=='software'&&stated!=='ai';
- const persist=PERSIST.test(low);
+ const persist=PERSIST.test(low),chemCycle=t.explain&&/\bcycles?\b/.test(labelLow)&&CHEM_BIO.test(low);
  const scored:IconCandidate[]=[];
  /** Profile 2: the icons the label itself supports (a label word, a catalogue name in the label, or a name or person
   *  the label states). */
@@ -311,6 +315,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   if(softwareFree&&isSoftwareIcon(e.id))continue;
   const need=t.requires[e.id];if(need&&!need.test(low))continue;
   if(t.explain&&Object.hasOwn(WHOLE_PROCESS,e.id)){const cue=WHOLE_PROCESS[e.id];if(cue&&!cue.test(labelLow))continue;}
+  if(chemCycle&&CYCLE_ICONS.has(e.id))continue;
   if(persist&&(e.id==='cancel'||e.id==='wait'||e.id==='safety'))continue;
   if([...missing].some(m=>e.phrases.some(p=>p.includes(m))))continue;
   // A whole catalogue name inside the label ("cell division", "cash reserve") is decisive; one
