@@ -303,7 +303,7 @@ console.log(`PASS: icon resolver — 0 prohibited mappings on ${rows.length} tra
 // frozen by the snapshot (D2), so it can never leave these picks: they are pinned as they are, and a change either way
 // fails.
 /** The traps-p3 cases still prohibited under profile 2, with the WS-A step 4 item that closes each. */
-const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp10:'4.4 reactor',tp11:'4.4 deforestation',tp12:'4.4 venn',tp13:'4.4 venn',tp14:'4.5 ALLOWED.science',tp15:'4.4 campaign (Q18)'};
+const TRAPS_P3_OPEN:Readonly<Record<string,string>>={tp14:'4.5 ALLOWED.science'};
 /** The traps-p3 cases profile 1 draws prohibited: all 15, as at a3cff9d. */
 const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','tp07','tp08','tp09','tp10','tp11','tp12','tp13','tp14','tp15'];
 {
@@ -378,11 +378,19 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   ['landfill',{label:'Garden waste',description:'leaves and peelings that go on the compost heap',domain:'science',role:'resource'}],
   ['quench',{label:'Cooling down',description:'the runner cools by sweating',domain:'science',role:'action'}],
   ['library',{label:'Library card',description:'lets a reader borrow books',domain:'software',role:'object'}],
+  // WS-A 4.4: the unflagged wrong exacts and "Push channel".
+  ['reactor',{label:'Flushed skin',description:'skin blood vessels widen in the heat',domain:'science',role:'state'}],
+  ['deforestation',{label:'Rash cleared',description:'the redness is cleared and the skin heals',domain:'science',role:'state'}],
+  ['venn',{label:'Body set point',description:'the level the brain holds',domain:'science',role:'state'}],
+  ['titration',{label:'Freezing point',description:'where water turns to ice',domain:'science',role:'state'}],
+  ['campaign',{label:'Push alert',description:'sends a note to each phone',role:'action'}],
  ];
  for(const [icon,c] of without)assert(has(p1(c),icon)&&!has(p2(c),icon),`REQUIRES2: ${icon} needs a word of its own sense (${c.label})`);
  assert(has(p2({label:'Mixing vessel',description:'stirred closed tank',domain:'physical',role:'object'}),'reactor'),'REQUIRES2: a vessel is still a reactor');
+ assert(has(p2({label:'Forest cleared',description:'trees are cut down for farmland',domain:'earth',role:'action'}),'deforestation'),'REQUIRES2: a forest cleared is still deforestation');
  for(const [icon,c] of [['invoice',{label:'Electricity invoice',description:'the amount the plant owes the utility',domain:'business',role:'object'}],['scrap',{label:'Metal offcuts',description:'trimmed off in the factory',domain:'physical',role:'resource'}],
-  ['quench',{label:'Quench tank',description:'hot steel parts are hardened in oil',domain:'physical',role:'action'}],['library',{label:'HTTP client library',description:'SDK the app imports',domain:'software',role:'object'}]] as [string,ConceptInput][])
+  ['quench',{label:'Quench tank',description:'hot steel parts are hardened in oil',domain:'physical',role:'action'}],['library',{label:'HTTP client library',description:'SDK the app imports',domain:'software',role:'object'}],
+  ['venn',{label:'Sets of shapes',description:'the overlap of two sets',domain:'education',role:'object'}],['campaign',{label:'Spring campaign',description:'adverts promote the new range',domain:'business',role:'action'}]] as [string,ConceptInput][])
   assert.equal(p2(c).icon,icon,`REQUIRES2: ${icon} with a word of its own context is still drawn (${c.label})`);
  // An activity icon for a thing that only the description supports goes to review; the label supporting it keeps exact.
  const receipt={label:'Receipt',description:'proof of the payment settlement',domain:'finance',role:'object'} as const;

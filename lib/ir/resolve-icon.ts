@@ -212,12 +212,19 @@ const REQUIRES2:Partial<Record<IconId,RegExp>>={
  schema:/\b(schema\w*|tables?|fields?|columns?|data models?|erd|record types?)\b/,
  probe:/\b(probes?|probing|health.?checks?|uptime|liveness|readiness)\b/,
  injection_mold:/\b(mou?ld\w*|plastics?|die.?cast\w*)\b/,
- reactor:/\b(reactors?|nuclear|chemical plants?|digesters?|vessels?|electrolysis cells?)\b/,
+ reactor:/\b(reactors?|nuclear|chemical plants?|digesters?|(?<!(blood|skin) )vessels?|electrolysis cells?)\b/,
  emissions:/\b(emission\w*|emit\w*|pollut\w*|exhaust\w*|smokestacks?|smog|flue|combust\w*|footprints?|carbon output)\b/,
  gas_supply:/\b(gas|gases|cylinders?|bottles?|lances?|utilit\w*|suppl(y|ies|ied))\b/,
  cashflow:/\b(cash\w*|flows?|working capital|liquidity|inflows?|outflows?)\b/,
  investment:/\b(invest\w*|capex|capital|funding|fund.?rais\w*|spend\w*|r ?& ?d|equity|stakes?|venture)\b/,
  security:/\b(secur\w*|auth\w*|identit\w*|log.?ins?|sign.?ins?|permission\w*|access|credentials?|passwords?|iam|rbac|oauth|sso|privileges?)\b/,
+ // The unflagged wrong exacts of the 20 Oct live run and "Push channel" (WS-A 4.4, traps-p3): a blood vessel is no
+ // reactor vessel (above), an infection cleared is no forest cleared, a set point is no set nor a titration's end point,
+ // and a push is no campaign without a marketing word.
+ deforestation:/\b(deforest\w*|forests?|trees?|woodlands?|rainforests?|logging|loggers?|habitat loss|timber)\b/,
+ venn:/\b(venn|sets|set theory|subsets?|intersect\w*|unions?|overlap\w*|logic\w*)\b/,
+ titration:/\b(titrat\w*|burettes?|indicators?|acids?|alkal\w*|neutrali[sz]\w*|concentrations?|quantitative)\b/,
+ campaign:/\b(campaign\w*|marketing|advert\w*|promot\w*|ads?|brand\w*|audiences?|outreach|newsletters?|billboards?|posters?|sales|leads?|customers?)\b/,
  // The word-match picks of the 20 Oct live run (WS-A 4.3, traps-p3): each needs a word of its own context. A bill is
  // not an invoice without money (nor a subscription, nor an act a loan, nor a bill going back to parliament a customer
  // return), food scraps are not manufacturing scrap, compost never goes to landfill, a body cooling is no quench and a
