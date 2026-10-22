@@ -29,12 +29,12 @@ export const SIDE_MAX_LINES=40;
 export const SIDE_LISTS:Record<'h'|'s'|'p'|'x'|SceneCategory,string>={
  h:'approve buy count elect forecast hire monitor name order paid pay prepare publish recall register sell sold vote warn',
  s:'decide deliver handle issue match pass plan report respond review serve sort test treat',
- p:'agency ambulance bakery bank brigade business charity chef city clinic company cook council dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law listener market mechanic newspaper nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery tourist vet zoo',
+ p:'agency ambulance bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law listener market mechanic newspaper newsroom nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery ticket tourist vet zoo',
  x:'ate eat food_chain harvest manufacture predator prey recycle',
- earth:'cave coast earthquake erupt geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
+ earth:'cave coast crust earthquake erupt geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
  weather:'climate cloud el_niño evaporate flood fog hail hurricane lightning pressure rain rainbow sky snow storm thunder thunderstorm tornado vapour weather wind',
  space:'black_hole comet earth eclipse galaxy gravity mars moon northern_lights orbit planet satellite solar space spacecraft star sun',
- body:'antibody blood body bone brain breathe cell digest ear eye fever germ gut heart immune infect kidney liver lung mouth muscle nerve nose organ skin stomach teeth vaccine vein virus wound',
+ body:'antibody blood body bone brain breathe cell digest ear eye fever germ gut heart immune infect kidney liver lung mouth muscle nerve nose organ skin stomach teeth vaccine valve vein virus wound',
  life:'animal bacteria bee bird butterfly compost fish flower frog insect leaf leaves photosynthesis plant root seed tree',
  machine:'balloon battery bicycle boat brake camera car electricity engine fridge gear helicopter jet lens lock machine microwave motor oven plane pump radio refrigerator rocket ship submarine telescope television turbine tv wheel',
  chemistry:'bread candle carbon dissolve dough fire gas molecule oxygen react rust vinegar yeast',
@@ -56,7 +56,7 @@ function judge(s:string):Line{
   const [w,c]=look(x)??[];if(!w||cues.includes(w))return;
   if(c==='h'||c==='s'&&(cues.some(y=>dict.get(y)==='p')||/ed$/.test(x)&&/^(is|are|was|were|be|been|being)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w)))human=true;
   else if(c==='x')mixed=true;
-  else if(c==='h'||c==='s')return;
+  else if(c==='s')return;
   else{first||=c!;if(c==='p')p++;else m++;}
   cues.push(w);
  });

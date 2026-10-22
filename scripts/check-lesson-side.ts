@@ -104,6 +104,10 @@ for(const [t,c] of [['How planets form','space'],['How the kidneys clean blood',
 // or an institution, or in the passive.
 assert.equal(sideOf('How a volcano is monitored').side,'diagram');assert.equal(sideOf('How food passes through the gut').side,'scene');
 assert.equal(sideOf('How a lab tests river water').side,'diagram');assert.equal(sideOf('How blood delivers oxygen').side,'scene');
+// A.1's nouns, each on its list: the people, institution and document nouns, then the 7 groups' nouns.
+for(const w of 'courts councils banks newsrooms kitchens clinics schools brigades tickets ballots warnings'.split(' '))assert.equal(sideOf(`How ${w} work`).cls,'process',`A.1's ${w}`);
+for(const [c,ws] of Object.entries({earth:'magma crust plate river tide',weather:'cloud storm pressure rain',space:'orbit Moon solar_wind',body:'heart valve lung kidney cell gut blood',life:'seed leaf bee root',machine:'turbine engine gear lock motor lens',chemistry:'reaction molecule yeast'}))
+ for(const w of ws.split(' '))assert.equal(sideOf(`How the ${w.replace('_',' ')} works`).category,c,`A.1's ${w}`);
 ok();
 
 // ---- The restated constants, outlines and scripts, and determinism.
