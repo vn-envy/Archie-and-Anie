@@ -28,7 +28,7 @@ let checks=0;const ok=()=>checks++;
 /** p3-icon-variety.md V2: two labels name the same thing when they are equal after lower case, punctuation to spaces,
  *  dropping "a", "an" and "the", and folding plurals. Nothing else is dropped. (WS-A's lib/ir/icon-variety.ts ships the
  *  same rule in wave 2; this check then imports it.) */
-export function sameThingKey(label:string):string{
+function sameThingKey(label:string):string{
  return label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(w=>w&&!['a','an','the'].includes(w))
   .map(w=>w.length>3&&w.endsWith('ies')?`${w.slice(0,-3)}y`:/(?:ch|sh|ss|x)es$/.test(w)?w.slice(0,-2):w.length>1&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');
 }
@@ -59,7 +59,7 @@ function variety(b:Built):{problems:string[];waiting:string[]}{
 }
 
 /** Every gate one built template must pass, as problems; and the stand-in repeats that wait. */
-export function templateProblems(b:Built):{problems:string[];waiting:string[]}{
+function templateProblems(b:Built):{problems:string[];waiting:string[]}{
  const {id}=b.entry,p=b.project,a=p.architecture,out:string[]=[];
  for(const w of b.warnings)out.push(`${id}: compileIr warned: ${w}`);
  for(const n of a.nodes)if(!n.icon&&!n.shape)out.push(`${id}: ${n.id} has no explicit art`);
