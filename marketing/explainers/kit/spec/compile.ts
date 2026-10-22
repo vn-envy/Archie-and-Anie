@@ -60,13 +60,14 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   const stageOf = (id: string): Part & { kind: 'stage' } | null => { let q: Part | undefined = P.get(id); while (q && q.kind !== 'stage') { const h = (q as any).in || (q as any).on || (q as any).at || (q as any).from; q = h ? P.get(h) : undefined; } return (q as any) || null; };
   // ---- the stage: its tile, its top (flat or a dome, plus a swell), its crater
   type StageGeo = { U0: number; U1: number; V0: number; V1: number; D: number; cu: number; cv: number; HD: number; RD: number; SWA: number; RSW: number; swCh?: string;
-    rec?: { RC: number; RF: number; CD: number }; section: boolean; flat: boolean; strata: number; id: string };
+    rec?: { RC: number; RF: number; CD: number }; section: boolean; flat: boolean; strata: number; id: string; sea?: Tilt };
+  type Tilt = { rest: [number, number]; to: [number, number]; ch: string };
   const SG = new Map<string, StageGeo>();
   for (const p of spec.parts) if (p.kind === 'stage') {
     const U = m(p.size[0]), V = m(p.size[1]), sec = p.section === 'front';
     const sw = phenOn(p.id, 'swell')[0];
     const g: StageGeo = { U0: -U / 2, U1: U / 2, V0: -V, V1: 0, D: m(p.depth), cu: 0, cv: sec ? 0 : -V / 2, HD: p.dome ? m(p.dome.height) : 0, RD: p.dome ? m(p.dome.radius) : 1,
-      SWA: sw ? m(sw.size ?? .065 * p.size[0]) : 0, RSW: p.dome ? .41 * m(p.dome.radius) : U / 6, swCh: sw?.ch, section: sec, flat: p.top === 'flat', strata: p.strata, id: p.id };
+      SWA: sw ? m(sw.size ?? .065 * p.size[0]) : 0, RSW: p.dome ? .41 * m(p.dome.radius) : U / 6, swCh: sw?.ch, section: sec, flat: p.top === 'flat', strata: p.strata, id: p.id, sea: p.surface };
     const rc = spec.parts.find(q => q.kind === 'recess' && q.on === p.id) as any;
     if (rc) g.rec = { RC: m(rc.radius), RF: m(rc.floor), CD: m(rc.depth) };
     SG.set(p.id, g);
@@ -81,6 +82,34 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     const a = Math.abs(u - g.cu), R = g.rec; if (!R) return zTopS(g, u, g.V1, sw);
     const zr = zTopS(g, g.cu + R.RC, g.cv, sw);
     return a >= R.RC ? zTopS(g, u, g.V1, sw) : a >= R.RF ? lerp(zr - R.CD, zr, (a - R.RF) / (R.RC - R.RF)) : zr - R.CD;
+  };
+  // ---- a sea (top 'sea', earth.ocean): its surface and its layers' beds tilt with their channels; a swell on a layer is
+  // a bulge (its channel > 0) or a returning trough (< 0) at its pos along the sea, size = its depth in metres
+  const tiltZ = (T: Tilt, k: number, x: X) => m(lerp(lerp(T.rest[0], T.rest[1], k), lerp(T.to[0], T.to[1], k), clamp(nrm(T.ch, x))));
+  const kOf = (g: StageGeo, u: number) => clamp((u - g.U0) / (g.U1 - g.U0));
+  const layersIn = (g: StageGeo) => spec.parts.filter(q => q.kind === 'layer' && q.in === g.id) as (Part & { kind: 'layer' })[];
+  const bulge = (lid: string, g: StageGeo, u: number, x: X) => { const f = phenOn(lid, 'swell')[0]; if (!f?.ch) return 0; const d = m(f.size ?? 70); return x[f.ch] * d * gauss((kOf(g, u) - (f.pos ? clamp(nrm(f.pos, x)) : .5)) * (g.U1 - g.U0) / (2.5 * d)); };
+  const zSea = (g: StageGeo, u: number, x: X) => (g.sea ? tiltZ(g.sea, kOf(g, u), x) : 0) + layersIn(g).reduce((z, ly) => z + .18 * Math.max(0, bulge(ly.id, g, u, x)), 0);
+  const zBed = (ly: Part & { kind: 'layer' }, g: StageGeo, u: number, x: X) => { const b = bulge(ly.id, g, u, x); return Math.max(-(ly.tilt ? tiltZ(ly.tilt, kOf(g, u), x) : m(ly.to)) - (b > 0 ? b : .5 * b), -g.D + .8); };
+  // flows over a sea: lines along it (a wind over its surface) or up its near face at an end (water welling up); a loop
+  // in the near face's plane (a circulation cell) whose rising branch stands at its pos channel
+  type FlowGeo = { g: StageGeo; lines: (x: X) => V3[][]; lx: (x: X) => number };
+  const FLW = new Map<string, FlowGeo>();
+  const flowOf = (q: any, g: StageGeo): FlowGeo => {
+    const L = g.U1 - g.U0, Dv = g.V1 - g.V0, r = m(q.reach), lx = (x: X) => g.U0 + L * (q.pos ? clamp(nrm(q.pos, x)) : .2);
+    if (q.form === 'loops') return { g, lx, lines: x => {
+      const a = lx(x), vp = g.V1 + .4, zt = r, ue = g.U1 - L / 15, rc = r / 6, Q: [number, number][] = [], zb = (u: number) => zSea(g, u, x) + .113 * r;
+      const corner = (cx: number, cz: number, a0: number, a1: number) => { for (let i = 1; i < 7; i++) { const t = a0 + (a1 - a0) * i / 7; Q.push([cx + rc * Math.cos(t), cz + rc * Math.sin(t)]); } };
+      for (let u = ue - rc; u >= a + rc; u -= 2) Q.push([u, zb(u)]);
+      corner(a + rc, zb(a) + rc, -Math.PI / 2, -Math.PI); for (let z = zb(a) + rc; z <= zt - rc; z += 1.5) Q.push([a, z]);
+      corner(a + rc, zt - rc, Math.PI, Math.PI / 2); for (let u = a + rc; u <= ue - rc; u += 2) Q.push([u, zt]);
+      corner(ue - rc, zt - rc, Math.PI / 2, 0); for (let z = zt - rc; z >= zb(ue) + rc; z -= 1.5) Q.push([ue, z]);
+      corner(ue - rc, zb(ue) + rc, 0, -Math.PI / 2);
+      return [Q.map(([u, z]) => [u, vp, z] as V3)];
+    } };
+    if (q.dir === '+w' || q.dir === '-w') return { g, lx, lines: x => [2.8, 4.1, 5.4].map(du => { const u = q.at === 'left' ? g.U0 + du : g.U1 - du; return [[u, g.V1 + .05, -g.D + 1], [u, g.V1 + .05, zSea(g, u, x) - .5]] as V3[]; }) };
+    const [k0, k1] = q.at === 'left' ? [.033, .433] : q.at === 'right' ? [.567, .967] : [.033, .967], rows = q.at === 'left' || q.at === 'right' ? [.6] : [.2, .5, .8], n = rows.length > 1 ? 14 : 8;
+    return { g, lx, lines: x => rows.map(fv => Array.from({ length: n + 1 }, (_, i) => { const u = g.U0 + L * lerp(q.dir === '+u' ? k0 : k1, q.dir === '+u' ? k1 : k0, i / n); return [u, g.V0 + Dv * fv, zSea(g, u, x) + r] as V3; })) };
   };
   // ---- lens chambers in a stage's section (a reservoir): centre and half-axes, swelling with their channel
   type LensGeo = { u: number; z: number; RA: number; RB: number; swCh?: string; stage: StageGeo };
@@ -101,12 +130,22 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     switch (p.kind) {
       case 'stage': {
         const g = SG.get(p.id)!;
+        // a sea: anchors on its surface (16:9 toward the back edge, so a caption's leader clears the near face; 9:16 the front)
+        if (g.sea) { solid(p, x => [[g.U0, g.V0, -g.D * 1.125], [g.U1, g.V1, -g.D * 1.125], [g.U0, g.V1, zSea(g, g.U0, x)], [g.U1, g.V0, zSea(g, g.U1, x)]], (a, x) => { const Dv = g.V1 - g.V0, L = g.U1 - g.U0, q = (u: number, v: number): V3 => [u, v, zSea(g, u, x) + .1];
+          return a === 'right' ? q(g.U1 - L / 15, A(g.V0 + .3 * Dv, g.V1 - .2 * Dv)) : a === 'left' ? q(g.U0 + L / 6, A(g.V0 + .55 * Dv, g.V0 + .2 * Dv)) : a === 'front' ? [g.cu, g.V1, -g.D / 2]
+            : a === 'start' ? [g.U0 - 2, g.V1 + 2, zSea(g, g.U0, x) + .4] : a === 'end' ? [g.U1 + 2, g.V0 - 2, 2.4] : q(g.cu, (g.V0 + g.V1) / 2); }); break; }
         solid(p, x => [[g.U0, g.V0, -g.D], [g.U1, g.V1, -g.D], [g.U0, g.V1, zTop(g, g.U0, g.V1, x)], [g.U1, g.V0, zTop(g, g.U1, g.V0, x)], [g.cu, g.cv, zTop(g, g.cu, g.cv, x) + 0.01]],
           (a, x) => a === 'top' ? [g.cu + g.RSW * 1.08, g.V1 + .01, profS(g, g.cu + g.RSW * 1.08, 0)] : a === 'front' ? [g.cu, g.V1, -g.D / 2] : a === 'right' ? [g.U1, g.V1, 0] : a === 'left' ? [g.U0, g.V1, 0] : [g.cu, g.cv, zTop(g, g.cu, g.cv, x)]);
         break;
       }
       case 'layer': {
         const g = SG.get(p.in)!;
+        if (g.sea) {
+          const at = (k: number, f: number, x: X): V3 => { const u = g.U0 + (g.U1 - g.U0) * k; return [u, g.V1, zBed(p, g, u, x) * f]; };
+          solid(p, x => [[g.U0, g.V1, zSea(g, g.U0, x)], [g.U1, g.V1, zSea(g, g.U1, x)], at(0, 1, x), at(1, 1, x)], (a, x) => { const f = phenOn(p.id, 'swell')[0];
+            return a === 'bottom' ? at(.2, 1, x) : a === 'right' ? at(.95, .5, x) : a === 'mid' ? (q => [q[0], q[1], q[2] + .6] as V3)(at(f?.pos ? clamp(nrm(f.pos, x)) : .5, 1, x)) : at(.2, 1 / 3, x); });
+          break;
+        }
         solid(p, () => [[g.U0, g.V1, -m(p.from)], [g.U1, g.V1, -m(p.to)]], a => [a === 'left' ? g.U0 + 2 : a === 'right' ? g.U1 - 2 : g.cu, g.V1, -(m(p.from) + m(p.to)) / 2]);
         break;
       }
@@ -182,7 +221,20 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         break;
       }
       case 'prop': {
-        const host = p.in ? BG.get(p.in) : undefined, sz = p.size.map(m) as V3;
+        const host = p.in ? BG.get(p.in) : undefined, sz = p.size.map(m) as V3, fl = p.on ? FLW.get(p.on) : undefined, sg = p.on ? SG.get(p.on) : undefined;
+        if (p.form === 'cloud' && fl) {
+          // a cloud tower over a loop's rising branch: puffs from its base (size[2] up) to about twice that
+          const g = fl.g, v = g.V0 + .75 * (g.V1 - g.V0), sc = sz[2] / 7.2;
+          solid(p, x => { const u = fl.lx(x); return [[u - 4 * sc, v, sz[2]], [u + 4 * sc, v, sz[2]], [u - 4 * sc, v, 15.5 * sc], [u + 4 * sc, v, 15.5 * sc]]; },
+            (a, x) => { const u = fl.lx(x); return a === 'top' ? [u + .3 * sc, v, 15.2 * sc] : a === 'bottom' ? [u - 3 * sc, v + 1.2 * sc, 5 * sc] : a === 'right' ? [u + 3 * sc, v, 11 * sc] : [u - 2.6 * sc, v, 12.6 * sc]; });
+          break;
+        }
+        if (p.form === 'ridge' && sg) {
+          // a low ridge across the stage at one end (a coast)
+          const e = p.at === 'left' ? sg.U0 : sg.U1, sgn = p.at === 'left' ? -1 : 1;
+          solid(p, () => boxPts([e - sgn * sz[0], sg.V0, 0], [e, sg.V1, sz[2]]), a => [e - sgn * sz[0] * (a === 'top' ? .35 : .8), sg.V1, a === 'top' ? sz[2] : sz[2] * .5]);
+          break;
+        }
         if (host) {
           const a: V3 = [host.uc + .1, host.a[1] + .3, host.a[2] + .25], b: V3 = [a[0] + sz[0], a[1] + sz[1], a[2] + sz[2]];
           solid(p, () => boxPts(a, b), an => an === 'top' ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[2]] : an === 'right' ? [b[0], (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] : [(a[0] + b[0]) / 2, b[1], (a[2] + b[2]) / 2], p.in);
@@ -191,6 +243,13 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       }
       case 'instrument': {
         const g = SG.get(stageOf(p.on)?.id ?? '') || null, h = m(p.height);
+        if ((p.form === 'radar' || p.form === 'buoy') && g) {
+          // a radar altimeter high over the surface, or a moored buoy on the near edge, offset along u
+          const u = g.cu + m(p.offset ?? 0), v = p.form === 'radar' ? g.V0 + .3 * (g.V1 - g.V0) : g.V1;
+          if (p.form === 'radar') solid(p, () => [[u - 3, v - .6, h - .5], [u + 3, v + .6, h + .2]], a => a === 'top' ? [u, v, h + .5] : a === 'bottom' ? [u, v, h - .5] : [u - .6, v, h]);
+          else solid(p, x => [[u - .6, v - .9, zSea(g, u, x) - .3], [u + .6, v, zSea(g, u, x) + h], [u, v, -g.D]], (a, x) => a === 'bottom' ? [u, v, -g.D / 2] : [u, v - .3, zSea(g, u, x) + .3]);
+          break;
+        }
         if (p.form === 'dial' && g) {
           const R = g.rec ? g.rec.RC * 1.14 : 4, TM: V3 = [g.cu + R * Math.cos(5 * Math.PI / 6), g.cv - R * Math.sin(5 * Math.PI / 6), 0];
           solid(p, x => { const z = zTop(g, TM[0], TM[1], x); return [[TM[0] - .2, TM[1] - .2, z], [TM[0] + .2, TM[1] + .2, z + h + 1.6]]; },
@@ -244,7 +303,16 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       }
       case 'body': { const R = m(p.radius), c: V3 = p.at ? S.get(p.at)!.anchor('centre', rest) : [0, 0, 0]; solid(p, () => [[c[0] - R, c[1] - R, c[2] - R], [c[0] + R, c[1] + R, c[2] + R]], a => a === 'top' ? [c[0], c[1], c[2] + R] : a === 'right' ? [c[0] + R, c[1], c[2]] : c); break; }
       case 'marker': { const h = S.get(p.at)!, d = m(p.distance); solid(p, x => { const q = h.anchor(p.side, x); return [[q[0], q[1], q[2] + d]]; }, (a, x) => { const q = h.anchor(p.side, x); return [q[0], q[1], q[2] + d]; }); break; }
-      case 'field': { const h = S.get(p.around)!, r = m(p.reach); solid(p, x => h.pts(x).concat(h.pts(x).map(q => [q[0], q[1], q[2] + r] as V3)), (a, x) => h.anchor(a, x)); break; }
+      case 'field': {
+        const sg = SG.get(p.around);
+        if (sg?.sea) {
+          const F = flowOf(p, sg); FLW.set(p.id, F);
+          solid(p, x => F.lines(x).flat(), (a, x) => { const L = F.lines(x), mid = L[L.length >> 1];
+            if (p.form === 'loops') { const r = m(p.reach), ue = sg.U1 - (sg.U1 - sg.U0) / 15, vp = sg.V1 + .4; return a === 'top' ? [ue - 4, vp, r] : a === 'right' ? [ue, vp, .56 * r] : a === 'left' ? [F.lx(x), vp, .63 * r] : [(F.lx(x) + ue) / 2, vp, r]; }
+            return K.along(mid, a === 'start' ? .15 : a === 'end' ? .75 : .4); });
+          break;
+        }
+        const h = S.get(p.around)!, r = m(p.reach); solid(p, x => h.pts(x).concat(h.pts(x).map(q => [q[0], q[1], q[2] + r] as V3)), (a, x) => h.anchor(a, x)); break; }
     }
   }
   const EDGE_SET = EDGE;
@@ -258,7 +326,8 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   const spinParts = spec.parts.filter(p => (p.kind === 'rotor' || p.kind === 'shaft' || p.kind === 'gear') && (p as any).spin) as any[];
 
   /* ================= drawing ================= */
-  type WS = { level: string; lit: Set<string>; open: Record<string, number>; rest: number; flow: number; magOn?: boolean; mag?: { part: string; p: number; leave: number } | null };
+  type WS = { level: string; lit: Set<string>; open: Record<string, number>; rest: number; flow: number; magOn?: boolean; mag?: { part: string; p: number; leave: number } | null;
+    live: Record<string, number>; ref?: { op: number; east: boolean } };
   const MAG = () => col('power', 'face', 'lit');
   const onMag = () => pick([col('power', 'face'), page().bg, page().ink, col('power', 'stroke')], [MAG()]);
   const st = (on: boolean) => (on ? 'lit' : 'normal');
@@ -379,6 +448,71 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       const liveOn = ws.lit.has(p.id) || fl > .9;
       s += comets(pts, phase, flowC, Math.min(1, pop * (.45 + .55 * Math.max(fl, liveOn ? 1 : 0))), 3, .11, (LG.has(p.from) ? 1.6 : 2.0) * SW);
       if (liveOn && pop > .9) K.mark(`${p.id}-flow`, flowC, 1, mag);
+    }
+    return s;
+  }
+  /* ---- a sea opened along its near face (El Nino world.ts, generalised): the warm layer over the cold deep, the bed
+   *      between them (a thermocline) bold, then what lives on and over the sea, back to front ---- */
+  function drawSea(g: StageGeo, c: Cam, t: number, x: X, ws: WS) {
+    const Sx = (q: V3) => scr(c, q), N = 48, us = Array.from({ length: N + 1 }, (_, i) => g.U0 + (g.U1 - g.U0) * i / N), { V0, V1, U0, U1, D } = g, PR = K.proj;
+    const dark = K.isDark(), WARM = dark ? 'shade' : 'face', COLD = dark ? 'face' : 'shade', ly = layersIn(g)[0], PGt = page(), stc = col('water', 'stroke');
+    const zS = (u: number) => zSea(g, u, x), zT = (u: number) => (ly ? zBed(ly, g, u, x) : -D / 2), on = (q: Part) => ws.live[q.id] ?? REST;
+    let s = K.em(K.box(U0, V0, -D * 1.125, U1 - U0, V1 - V0, D / 8, { top: 'mid' }), c, 'ground');
+    const pool = !!ly && ws.lit.has(ly.id), ls = pool ? 'accent' : 'stroke', lw = pool ? 2.2 : 1.1, ends = (z0: (u: number) => number, z1: (u: number) => number) => ([[U1, V0, z0(U1)], [U1, V1, z0(U1)], [U1, V1, z1(U1)], [U1, V0, z1(U1)]] as V3[]).map(PR);
+    s += K.em([K.poly(us.map(u => PR([u, V1, zT(u)])).concat([PR([U1, V1, -D]), PR([U0, V1, -D])]), COLD, 'stroke', 1.1), K.poly(ends(zT, () => -D), COLD, 'stroke', 1.1),
+      K.poly(us.map(u => PR([u, V0, zS(u)])).concat(us.slice().reverse().map(u => PR([u, V1, zS(u)]))), 'mid', 'stroke', 1.1),
+      K.poly(us.map(u => PR([u, V1, zS(u)])).concat(us.slice().reverse().map(u => PR([u, V1, zT(u)]))), WARM, ls, lw), K.poly(ends(zS, zT), WARM, ls, lw)], c, 'water');
+    // the cold deep keeps its difference by form too: faint strata under the bed
+    for (let i = 0; i < g.strata; i++) { const fr = .36 + .68 * i / Math.max(1, g.strata), zz = (u: number) => zT(u) + (-D - zT(u)) * fr; s += pathEl(us.map(u => Sx([u, V1 + .01, zz(u)])), stc, SW, { dash: '4 7', op: .3 }) + pathEl([Sx([U1 + .01, V1, zz(U1)]), Sx([U1 + .01, V0, zz(U1)])], stc, SW, { dash: '4 7', op: .3 }); }
+    if (ws.ref && ws.ref.op > 0) { const zr = zS(ws.ref.east ? U1 : U0); s += pathEl([Sx([U0, V1 + .02, zr]), Sx([U1, V1 + .02, zr])], PGt.muted, 1.3, { dash: '6 5', op: ws.ref.op }); }
+    if (ly) { const th = spec.parts.some(q => q.kind === 'marker' && q.at === ly.id && ws.lit.has(q.id)); s += pathEl(us.map(u => Sx([u, V1 + .02, zT(u)])).concat([Sx([U1 + .02, V1, zT(U1)]), Sx([U1 + .02, V0, zT(U1)])]), th ? accent('water') : stc, (th ? 2.8 : 1.8) * SW); }
+    const mine = spec.parts.filter(q => (q as any).around === g.id || (q as any).on === g.id || ((q as any).on && FLW.get((q as any).on)?.g === g)) as any[];
+    const rank = (q: any) => q.kind === 'field' ? (q.dir === '+w' ? 0 : q.form === 'loops' ? 4 : 3) : q.form === 'buoy' ? 1 : q.form === 'ridge' ? 2 : q.form === 'cloud' ? 5 : 6;
+    for (const q of mine.sort((a, b) => rank(a) - rank(b))) {
+      const f = phenOn(q.id)[0], k = f?.ch ? clamp(nrm(f.ch, x)) : 1, lit = ws.lit.has(q.id), ph = (SPIN['flow:' + q.id] || ((tt: number) => tt * 7))(t);
+      if (q.kind === 'field' && q.dir === '+w') {
+        // water welling up the near face at an end: comets rising, fading with its channel (capped)
+        const op = on(q) * k; if (op <= .003) continue;
+        const cw = col('water', WARM), cc = col('water', COLD), colr = lit ? ([live('water'), stc, PGt.ink].find(y => K.contrast(y, cw) >= 3.4 && K.contrast(y, cc) >= 3.4) || PGt.ink) : PGt.muted;
+        if (lit) K.mark(q.id, colr, op, K.contrast(colr, cw) < K.contrast(colr, cc) ? cw : cc);
+        FLW.get(q.id)!.lines(x).forEach(([a, b], i) => { for (let j = 0; j < 2; j++) { const kk = ((t * .4 + i * .31 + j * .5) % 1 + 1) % 1, zh = lerp(a[2], b[2], kk), ztl = Math.max(a[2], zh - 1.6), fo = Math.sin(Math.PI * kk); s += pathEl([Sx([a[0] - .5 * (ztl - a[2]) / (b[2] - a[2]), a[1], ztl]), Sx([a[0] - .5 * kk, a[1], zh])], colr, 2.2 * SW, { op: Math.min(1, op * (lit ? 1 : 1.6)) * fo }); } });
+      } else if (q.kind === 'field' && q.form === 'loops') {
+        // a circulation cell: a dashed loop in the near face's plane with comets riding it
+        const LP = FLW.get(q.id)!.lines(x)[0].map(Sx), op = on(q), cl = lit ? live(q.role || 'air') : PGt.muted, Sc = LP.concat([LP[0]]);
+        s += pathEl(Sc, cl, 1.4 * SW, { dash: '7 5', op: op * .85 });
+        for (let j = 0; j < 5; j++) { const b = ((t / 6 + j / 5) % 1 + 1) % 1, a = b - .07, sg = a >= 0 ? K.subPath(Sc, a, b) : K.subPath(Sc, a + 1, 1).concat(K.subPath(Sc, 0, b)); if (sg.length > 1) s += pathEl(sg, cl, 2.2 * SW, { op: Math.min(1, op * (lit ? 1 : 1.5)) }); }
+        if (lit) K.mark(q.id, cl, op);
+      } else if (q.kind === 'field') {
+        // a wind along the surface: a flow at rest strength unless its channel starts at zero (a burst: only while it blows)
+        const op = f?.ch && CH[f.ch].init <= CH[f.ch].min ? k : on(q) * (.3 + .7 * k); if (op <= .003) continue;
+        FLW.get(q.id)!.lines(x).forEach((pts, i) => { s += K.stream(c, pts, ph + i * 9, { role: q.role || 'air', op, live: (lit && k > .6) || CH[f?.ch ?? '']?.init === 0, n: 4, len: (1.5 + 3.5 * k) * (q.at === 'top' || !q.at ? 1 : 1.2), spacing: q.at === 'top' || !q.at ? 14 : 8, base: false, on: col('water', 'mid') }); });
+      } else if (q.form === 'buoy') {
+        // a moored buoy, only in a beat that lights it: its float, its string of sensors down to the bed, the mooring
+        if (ws.live[q.id] === undefined) continue;
+        const u = S.get(q.id)!.anchor('top', x)[0], zb = zS(u), bop = clamp(on(q) * 1.6), sc = lit ? pick([live('signal'), col('signal', 'stroke'), PGt.ink], [col('water', WARM)], 3.2) : col('structure', 'mid');
+        s += pathEl([Sx([u, V1 + .03, zb - .3]), Sx([u, V1 + .03, -D + .2])], col('structure', 'stroke'), 1.3 * SW, { op: bop });
+        for (let z = zb - 1.5; z > zT(u) - .5; z -= 1.3) { const p2 = Sx([u, V1 + .03, z]); s += `<circle cx="${f1(p2[0])}" cy="${f1(p2[1])}" r="${f1(Math.max(3.5, .2 * c.k))}" fill="${sc}" stroke="${col('structure', 'stroke')}" stroke-width="1.4"${K.opAttr(bop)}/>`; }
+        if (lit) K.mark('buoy-sensors', sc, bop, col('water', WARM));
+        s += K.em(K.cylAxis([u, V1 - .3, zb - .3], [u, V1 - .3, zb + m(q.height)], .55), c, 'structure', st(lit), { op: bop });
+      } else if (q.form === 'ridge') {
+        const b = S.get(q.id)!.pts(rest), e = b[7], w = e[0] - b[0][0], h = e[2] - b[0][2], u0 = b[0][0];
+        s += K.em(K.extrude([[0, 0], [w, 0], [w, .8 * h], [.65 * w, h], [.2 * w, .6 * h]].map(([a, z]) => [u0 + a, z] as K.V2), [0, V0, 0], [1, 0, 0], [0, 0, 1], [0, V1 - V0, 0], {}, { stroke: 'stroke', w: 1.1 }), c, q.role || 'ground', st(lit));
+      } else if (q.form === 'cloud') {
+        const fl = FLW.get(q.on)!, lx = fl.lx(x), v = V0 + .75 * (V1 - V0), sc = m(q.size[2]) / 7.2, rop = on(FLW.has(q.on) ? P.get(q.on)! : q);
+        for (let i = 0; i < 5; i++) { const u = lx - 3 * sc + i * 1.5 * sc, vv = v + (i % 2 ? 1.2 : -1.2); s += pathEl([Sx([u, vv, 7.1 * sc]), Sx([u, vv, zS(u) + .4])], col('air', 'shade'), 1.6 * SW, { dash: '3 8', off: -((t * 28 + i * 3) % 11), op: rop }); }
+        s += K.em(K.union(([[0, 0, 9.2, 3.1], [-2.4, .4, 8.4, 2.3], [2.5, -.3, 8.6, 2.4], [.3, 0, 11.6, 2.7], [-1.6, 0, 13.4, 2.0], [1.7, 0, 13.1, 1.9]] as number[][]).map(([du, dv, w, r]) => K.puff([lx + du * sc, v + dv * sc, w * sc], r * sc, 7.2 * sc)), 'face'), c, 'air', st(lit));
+        if (Math.abs(lx - fl.lx(xAt(t + 1 / 30))) > 1e-4) K.moving(q.id, c, [[lx - 4 * sc, v, 7 * sc], [lx + 4 * sc, v, 7 * sc], [lx - 4 * sc, v, 15.5 * sc], [lx + 4 * sc, v, 15.5 * sc]]);
+      } else if (q.form === 'radar') {
+        // a radar altimeter: its body and panels; while it is lit in a beat, its pulse down to the sea and the echo back up
+        const C = S.get(q.id)!.anchor('centre', x), [u, v, h] = [C[0] + .6, C[1], C[2]], SAT: V3 = [u, v, h];
+        s += K.em([...K.box(u - 2.9, v - .35, h - .05, 2.3, .7, .12, { top: 'mid' }), ...K.box(u + .6, v - .35, h - .05, 2.3, .7, .12, { top: 'mid' }), ...K.box(u - .6, v - .6, h - .5, 1.2, 1.2, 1.0, { top: 'face' })], c, 'structure', st(lit));
+        if (ws.live[q.id] !== undefined) {
+          const foot: V3 = [u, v, zS(u)], L = h - foot[2] - .6, sop = on(q), pp = ((t / 3 % 1) + 1) % 1, d = (pp < .5 ? pp : pp - .5) * 2 * (L + 3);
+          s += K.cone(c, SAT, [0, 0, -1], .07, .8, L, 'signal', sop * .8);
+          s += pp < .5 ? K.waveArcs(c, SAT, [0, 0, -1], .07, 1.2, d, .8, L, live('signal'), { op: sop, packet: [d - 3.2, d], fadeIn: .3, fadeOut: .5 }) : K.waveArcs(c, foot, [0, 0, 1], .07, 1.2, d, .5, L - .3, live('signal'), { op: sop, packet: [d - 3.2, d], fadeIn: .3, fadeOut: .5 });
+          if (pp > .47 && pp < .57) s += K.pulse(Sx(foot), seg(pp, .47, .57), live('signal'));
+        }
+      }
     }
     return s;
   }
@@ -566,7 +700,8 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     K.setLOD(c.k);
     let s = '';
     for (const [, g] of SG) {
-      if (g.flat) s += K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, g.strata ? [.3, .65].slice(0, g.strata) : []), c, 'ground');
+      if (g.sea) s += drawSea(g, c, t, x, ws);
+      else if (g.flat) s += K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, g.strata ? [.3, .65].slice(0, g.strata) : []), c, 'ground');
       else s += drawDome(g, c, t, x, ws);
     }
     // machines, back to front: towers, cables on the outside, housings (open at their level), what is inside, rotors
@@ -684,7 +819,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   /* ================= shots: solved per aspect inside the safe box ================= */
   const RECT: Record<string, { h: [number, number, number, number]; v: [number, number, number, number] }> = {
     'caption-side': { h: [.1, .14, .56, .8], v: [.25, .42, .98, .72] },
-    'band-top': { h: [.1, .14, .56, .8], v: [.25, .42, .98, .72] },
+    // a caption plate beside the subject in 16:9 and a band above it in 9:16, the subject kept left of the platform's
+    // buttons: as wide as the frame allows between the safe edge and the plate
+    'band-top': { h: [.06, .14, .575, .8], v: [.1, .42, .86, .72] },
     magnifier: { h: [.05, .2, .44, .8], v: [.03, .45, .46, .76] },
   };
   const ranged = (): X[] => { const lo: X = { ...rest }, hi: X = { ...rest }; for (const k in CH) { lo[k] = CH[k].min; hi[k] = CH[k].max; } return [rest, lo, hi]; };
@@ -724,7 +861,12 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     for (const [gid] of SG) open[gid] = sectionOpen(gid, b, t);
     if (B?.reveal?.explode) open[B.reveal.explode] = b.reveal(t) * (1 - b.unreveal(t, .8));
     const flow = B ? b.live(t, .4, .1) : REST;
-    return { level: levelOfShot(sid), lit, open, rest: restOf(b, t), flow, magOn: !!B?.reveal?.magnify };
+    // the parts a beat lights run live: at rest strength (REST) elsewhere, ramping to full as the camera settles
+    const lv: Record<string, number> = {}; (B?.lit || []).forEach(p => { lv[p] = REST + (1 - REST) * b.live(t); });
+    // a note on a sea's level shows the other end's level as a dashed line while it is read
+    const rn = (B?.notes || []).find(n => SG.get(n.part)?.sea && n.form !== 'note' && b.items[n.id]);
+    const ref = rn ? { op: seg(t, b.at(rn.id) - 1, b.at(rn.id) - .5) * (1 - seg(t, b.readEnd, b.readEnd + .5)), east: rn.at !== 'right' && rn.at !== 'end' } : undefined;
+    return { level: levelOfShot(sid), lit, open, rest: restOf(b, t), flow, magOn: !!B?.reveal?.magnify, live: lv, ...(ref ? { ref } : {}) };
   }
   // sections: closed before the beat that opens them (in this cut), opening during it, open after
   let OPENER: Record<string, number> = {};
@@ -742,8 +884,12 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     return inn * (b.next && !restBeats.has(b.next.id) ? 1 - seg(t, b.b - .6, b.b) : 1);
   };
   /** label plates: beside their parts, away from the caption (16:9: left; 9:16: toward the middle), stacked */
-  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>, magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = []) {
+  /** where each part's label plate sits this frame: a quantity on a labelled part goes under its name */
+  let PLATE: Record<string, { at: number[]; anchor: 'start' | 'middle' | 'end' }> = {};
+  const TAGGED = (text: string) => ['SCHEMATIC', 'NOT TO SCALE', 'TIME-LAPSE', 'SLOWED', 'EXAGGERATED', 'MAGNIFIED', 'SECTION'].some(k => text.toUpperCase().startsWith(k));
+  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>, magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [], capX?: number) {
     let s = '';
+    PLATE = {};
     const used: number[][] = [], h = 22 * K.FR.TS + 10;
     const free = (y: number) => { let yy = y; for (let k = 0; k < 8; k++) { if (!used.some(u => Math.abs(u[1] - yy) < h)) break; yy += h; } return yy; };
     let mi = 0;
@@ -759,20 +905,32 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         s += K.label(b, l.id, t, p, [to[0], yy], A('start', 'middle') as any);
         continue;
       }
-      const from = P_(c, S.get(l.part)!.anchor(l.at ?? 'left', x));
+      // a plate stays where it appeared; its leader follows the part (a wave sliding along its layer)
+      const from = P_(c, S.get(l.part)!.anchor(l.at ?? 'left', x)), pin = P_(c, S.get(l.part)!.anchor(l.at ?? 'left', xAt(Math.min(t, b.at(l.id)))));
       const T = l.text.toUpperCase(), w = K.monoWidth(T, 11 * K.FR.TS, 11 * K.FR.TS * .08) + 18 * K.FR.TS, L = A(140, 90), sf = K.FR.safe;
       let to: [number, number], side: number;
+      if (K.FR.vertical && spec.shots[B.shot].room === 'band-top') {
+        // 9:16 under a caption band: the plate hangs under its subject on a vertical leader (above it when the safe
+        // area's floor is too close), its x kept inside the safe area left of the buttons
+        // clear of the caption's own vertical leader and of the honesty tags stacked up from the safe floor
+        const cx = capX ?? -1e3, x0 = clamp(pin[0], sf.x0 + w / 2 + 4, 950 - w / 2 - 4), xs = Math.abs(x0 - cx) < w / 2 + 14 ? (cx - w / 2 - 18 >= sf.x0 + w / 2 + 4 ? cx - w / 2 - 18 : cx + w / 2 + 18) : x0;
+        const floor = 1457 - 60 * itemsOf(B, b.id).filter(it => b.items[it.id] && TAGGED(it.text)).length, down = free(pin[1] + 230);
+        to = down > floor ? [xs, pin[1] - 130] : [xs, down]; used.push(to); PLATE[l.part] = { at: to, anchor: 'middle' };
+        s += K.label(b, l.id, t, from, to, 'middle'); continue;
+      }
       if (K.FR.vertical) {
         // 9:16: a column of plates ending at x 440 left of the subject (the world sits right of it), or starting at
         // x 640 right of a subject on the left
-        side = from[0] > 470 ? -1 : 1; to = [side < 0 ? 440 : Math.max(640, from[0] + L), from[1]];
+        side = pin[0] > 470 ? -1 : 1; to = [side < 0 ? 440 : Math.max(640, pin[0] + L), pin[1]];
       } else {
         side = l.at === 'left' ? -1 : l.at === 'right' || l.at === 'rim' || l.at === 'end' ? 1 : -1;
-        if (side > 0 && from[0] + L + w > 1110) side = -1;
-        if (side < 0 && from[0] - L - w < sf.x0 + 4) side = 1;
-        to = [from[0] + side * L, from[1]];
+        if (side > 0 && pin[0] + L + w > 1110) side = -1;
+        // no room on the left at the full leader: a short leader up and to the left, as a hand-placed plate would sit
+        if (side < 0 && pin[0] - L - w < sf.x0 + 4 && pin[0] - 60 - w >= sf.x0 + 4) { const yy = free(pin[1] - 70); used.push([pin[0] - 60, yy]); PLATE[l.part] = { at: [pin[0] - 60, yy], anchor: 'end' }; s += K.label(b, l.id, t, from, [pin[0] - 60, yy], 'end'); continue; }
+        if (side < 0 && pin[0] - L - w < sf.x0 + 4) side = 1;
+        to = [pin[0] + side * L, pin[1]];
       }
-      const yy = free(to[1]); used.push([to[0], yy]);
+      const yy = free(to[1]); used.push([to[0], yy]); PLATE[l.part] = { at: [to[0], yy], anchor: side < 0 ? 'end' : 'start' };
       s += K.label(b, l.id, t, from, [to[0], yy], side < 0 ? 'end' : 'start');
     }
     return s;
@@ -783,7 +941,16 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       if (!b.items[n.id]) return;
       const s0 = S.get(n.part)!;
       const jt = P.get(n.part)?.kind === 'mouth' ? phenOn(n.part, 'jet')[0] : undefined;
-      if (n.form === 'dim' && jt) {
+      const sg = SG.get(n.part)?.sea ? SG.get(n.part)! : P.get(n.part)?.kind === 'layer' && SG.get((P.get(n.part) as any).in)?.sea ? SG.get((P.get(n.part) as any).in)! : null;
+      if (sg && n.form === 'dim') {
+        // on a sea: the drop between its two ends' levels (at an end), or a layer's thickness near an end
+        const end = n.at === 'right' ? 1 : -1, u = end > 0 ? sg.U1 - 3 : sg.U0 + 3, ly = P.get(n.part)?.kind === 'layer' ? P.get(n.part) as any : null;
+        const a: V3 = ly ? [u, sg.V1 + .02, zSea(sg, u, x)] : [sg.U0 - 1.2, sg.V1 + 1.2, zSea(sg, sg.U1, x)], e: V3 = ly ? [u, sg.V1 + .02, zBed(ly, sg, u, x)] : [a[0], a[1], zSea(sg, sg.U0, x)];
+        const inside = (ly && end < 0) || P_(c, a)[0] - 14 - K.monoWidth(n.text, 11 * K.FR.TS) < K.FR.safe.x0 + 4;   // the words go inside when the safe edge is near
+        s += K.dimItem(b, n.id, t, a, e, [1, -1, 0], c, inside ? { anchor: 'start', lx: 14, ly: 7 } : { anchor: 'end', lx: ly ? -20 : -14, ly: 7 });
+      } else if (n.form === 'note') {
+        const p = P_(c, s0.anchor(n.at ?? 'centre', x)); s += K.noteItem(b, n.id, t, p[0], p[1] + A(40, 44) * (n.at === 'start' ? 1 : -.3), 'middle');
+      } else if (n.form === 'dim' && jt) {
         // a jet's height: a dimension beside the column, from the vent floor to the jet's full height (to scale)
         const g = SG.get(stageOf(n.part)!.id)!, r = m((P.get(n.part) as any).radius), zf = zFloor(g, x), HF = m(jt.size ?? 200);
         const a: V3 = A([g.cu - 2.2 * r, 1.7 * r, zf] as V3, [g.cu - 1.5 * r, r, zf] as V3), e: V3 = [a[0], a[1], zf + HF];
@@ -797,12 +964,15 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const a: V3 = ax === 'w' ? [lo[0] - .25 * span - .6, hi[1] + .25 * span + .3, lo[2]] : ax === 'u' ? [lo[0], hi[1], lo[2] - .2] : [hi[0], lo[1], lo[2] - .2];
         const e: V3 = ax === 'w' ? [a[0], a[1], hi[2]] : ax === 'u' ? [hi[0], hi[1], lo[2] - .2] : [hi[0], hi[1], lo[2] - .2];
         s += K.dimItem(b, n.id, t, a, e, ax === 'w' ? [1, -1, 0] : [0, 0, 1], c, { anchor: 'end', lx: -16, ly: 7 });
+      } else if (n.form === 'qty' && PLATE[n.part]) {
+        // 16:9 above the name (its leader leaves level or downward), 9:16 under the hanging plate (its leader leaves upward)
+        const q = PLATE[n.part]; s += K.qtyItem(b, n.id, t, q.at[0], q.at[1] + A(-58, 80), q.anchor);
       } else if (met && P.get(n.part)?.kind === 'instrument') {
         const p = i === 0 ? met.bot : met.top; s += K.qtyItem(b, n.id, t, p[0], p[1], 'start');
       } else if (PG.has(n.part) && !PG.get(n.part)!.section) {
         // a quantity on a cable: beside its far run (down the tower and out underground), clear of the subject's caption leader
         const p = P_(c, PG.get(n.part)!.cl(.85, x)); s += K.qtyItem(b, n.id, t, p[0] + 26, p[1] - 30 * (i + 1), 'start');
-      } else { const p = P_(c, s0.anchor('right', x)); s += K.qtyItem(b, n.id, t, p[0] + 26, p[1] - 30 * i, 'start'); }
+      } else { const p = P_(c, s0.anchor(n.at ?? 'right', x)); s += K.qtyItem(b, n.id, t, p[0] + 26, p[1] - 30 * i, 'start'); }
     });
     return s;
   }
@@ -834,6 +1004,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       const C = AX.get(along)!.p0, R = m((P.get(along) as any).radius);
       return { pts: Array.from({ length: 9 }, (_, i) => scr(c, [C[0] + R * .55, C[1] + R * 1.3 * (1 - i / 8), C[2] + R * .3])), dy: 6 };
     }
+    if (along && FLW.has(along)) { const L = FLW.get(along)!.lines(x), ln = L[L.length >> 1]; return { pts: [ln[0], ln[ln.length - 1], K.add(ln[ln.length - 1], [-5, 0, 4])].map(q => scr(c, q)), anchor: 'left' as const, dx: 24 }; }
     if (along && AX.has(along)) { const a = AX.get(along)!; return { pts: [scr(c, a.p0), scr(c, a.p1)], dy: -10 }; }
     const nx = b.next && bIdx.has(b.next.id) ? lib[bIdx.get(b.next.id)!] : null;
     const a = scr(c, S.get(B.caption.part)!.anchor('centre', x)), e = nx ? scr(c, S.get(nx.caption.part)!.anchor('centre', x)) : [a[0] + 200, a[1]];
@@ -845,10 +1016,10 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     const tagMag = (B.tags || []).find(tg => tg.kind === 'MAGNIFIED')?.id;
     const def: BeatDef = {
       acc: accOf(B), text: B.text, ...(B.short ? { short: B.short } : {}), shot: shotCam(B.shot),
-      ...(B.enter && typeof B.enter !== 'string' ? { enter: 'dive' in B.enter ? { dive: { src: S.get(B.enter.dive)!.anchor('centre', rest), r1: 42, m: 6, c0: [.72, .44] } } : { surface: { src: S.get(B.enter.surface)!.anchor('centre', rest), r1: 42, m: 6, c0: [.72, .44] } } } : {}),
+      ...(B.enter && typeof B.enter !== 'string' ? { enter: 'dive' in B.enter ? { dive: { src: S.get(B.enter.dive)!.anchor('centre', rest), r1: 42, m: B.enter.m ?? 6, c0: [.72, .44] } } : { surface: { src: S.get(B.enter.surface)!.anchor('centre', rest), r1: 42, m: B.enter.m ?? 6, c0: [.72, .44] } } } : {}),
       ...(B.reveal?.s !== undefined ? { reveal: B.reveal.s } : B.reveal ? { reveal: 1.0 } : {}),
       ...(B.holdCam ? { holdCam: true } : {}), ...(B.push !== undefined ? { push: B.push } : {}), ...(B.extra !== undefined ? { extra: B.extra } : {}),
-      items: itemsOf(B, B.id), ...(B.hand ? { hand: { text: B.hand.text } } : {}),
+      items: itemsOf(B, B.id), ...(B.hand ? { hand: { text: B.hand.text, ...(B.hand.travel ? { travel: B.hand.travel } : {}) } } : {}),
       view: (b, t) => {
         const c = b.cam(t), x = xAt(t), ws = wsOf(B, b, t, B.shot);
         let over = '';
@@ -868,10 +1039,11 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
           const hold = b.next && b.next.id === 'hold';
           const op = b.live(t, .5) * (hold ? 1 : 1 - seg(t, b.readEnd, b.readEnd + .5)), litD = b.capUp(t);
           if (ins.form === 'dial') { const big = B.caption.part === ins.id; const d = dial(c, t, ins, op, litD, big); over += d.svg; dials[ins.id] = d.scale; }
-          else { const mt = meter(c, t, ins, op); over += mt.svg; met = mt; }
+          else if (ins.form === 'meter') { const mt = meter(c, t, ins, op); over += mt.svg; met = mt; }
         }
         over += tagsOf(B, b, t, tagMag);
-        over += labelsOf(B, b, t, c, x, magPts, mg, dials, magNotes);
+        const cp = capOf(B, c, x, !!mg) as K.CapPlaceLike;
+        over += labelsOf(B, b, t, c, x, magPts, mg, dials, magNotes, cp.band ? cp.anchor[0] : undefined);
         over += notesOf(B, b, t, c, x, met);
         // a dial's needle scale is where its label (urad) points when the caption is on the dial
         const view: View = { level: ws.level || 'L1', cam: c, ws, over, cap: capOf(B, c, x, !!mg) };
@@ -927,6 +1099,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     for (const f of spec.phen) {
       if (f.kind === 'stream' && P.get(f.part)?.kind === 'pipe') { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => .05 + .45 * (k ? nrm(f.ch!, { [f.ch!]: keyed(k, t) }) : 0), until); }
       if (f.kind === 'stream' && P.get(f.part)?.kind === 'rotor') { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => (k ? keyed(k, t) : 8) * 1.0 / M, until); }
+      if (f.kind === 'stream' && FLW.has(f.part)) { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => 7 * (k ? clamp(nrm(f.ch!, { [f.ch!]: keyed(k, t) })) : 1), until); }
       if (f.kind === 'current') { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => .4 + .8 * (k ? nrm(f.ch!, { [f.ch!]: keyed(k, t) }) : 0), until); }
       if (f.kind === 'bubbles') { const k = f.ch ? keys[f.ch] : null; SPIN['rise:' + f.part] = K.integrator(t => { const g = k ? keyed(k, t) : 0; return .03 + .03 * Math.min(1, g) + .29 * clamp(g - 1); }, until); }
     }
