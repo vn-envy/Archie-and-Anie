@@ -1,5 +1,6 @@
 import {z} from 'zod';
-import {KINDS,EDGE_KINDS,type Architecture} from '../architecture/model';
+import {KINDS,EDGE_KINDS,CARRIES,VIEW_KINDS,type Architecture} from '../architecture/model';
+import {viewProblem} from '../architecture/layouts/validate';
 import {iconIds} from '../architecture/icon-catalog';
 import {layout,type ComponentPalette} from '../architecture/render';
 import {pruneShapes} from '../shapes/prune';
@@ -7,42 +8,61 @@ import {KIT_SHAPES,assertShapes} from '../shapes/registry';
 import {CS_ID,type CsId} from '../shapes/types';
 export type Positions=Record<string,{x:number;y:number}>;
 export type Lens='shallow'|'deep'|'follow';
-export type Presentation={mode:'story'|'flow';afterStory:boolean;focus:boolean;lens?:Lens;aperture?:number;push?:boolean;popups:boolean;loop:boolean;dwell:Record<string,number>};
+/** `stepDwell[flowId][edgeId|'^start']` is a story step's own dwell in seconds (D17), a version-2 field. */
+export type Presentation={mode:'story'|'flow';afterStory:boolean;focus:boolean;lens?:Lens;aperture?:number;push?:boolean;popups:boolean;loop:boolean;dwell:Record<string,number>;stepDwell?:Record<string,Record<string,number>>};
 /** A saved project (D4). Version 1 is the schema every project had before P2, byte for byte. Version 2 is version 1
- *  plus the explain fields: `architecture.subject`, `architecture.shapes`, `node.shape` and `node.rep`. project()
- *  writes version 1 unless the diagram needs a version-2 field, and nothing ever downgrades a version-2 project.
- *  Opening and drawing either version needs no switch; who may publish version 2 is shares.ts's rule (D16). */
+ *  plus the explain fields: `architecture.subject`, `.shapes` and `.view`, `node.shape` and `node.rep`, `edge.carries`
+ *  and `edge.say`, `flow.say`, `presentation.stepDwell`, and a dwell above 7 (up to 20). project() writes version 1
+ *  unless the project needs a version-2 field, and nothing ever downgrades a version-2 project. Opening and drawing
+ *  either version needs no switch; who may publish version 2 is shares.ts's rule (D16). */
 export type ProjectV1={componentPalette:ComponentPalette;nodePalettes:Record<string,ComponentPalette>;presentation:Presentation;version:1;architecture:Architecture;positions:Positions;dark:boolean;mono:boolean;flowId:string;speed:number};
 export type ProjectV2=Omit<ProjectV1,'version'>&{version:2};
 export type Project=ProjectV1|ProjectV2;
 const id=z.string().regex(/^[a-z][a-z0-9_-]{0,40}$/).refine(v=>!['__proto__','prototype','constructor'].includes(v));
 const point=z.object({x:z.number().finite().min(-15000).max(15000),y:z.number().finite().min(-15000).max(15000)}).strict();
 const node=z.object({id,label:z.string().trim().min(1).max(45),kind:z.enum(KINDS),icon:z.enum(iconIds).optional(),description:z.string().max(350),evidence:z.string().max(1200)}).strict();
+const edge=z.object({id,source:id,target:id,label:z.string().max(55),kind:z.enum(EDGE_KINDS),evidence:z.string().max(1200),inferred:z.boolean()}).strict();
+const flow=z.object({id,label:z.string().max(70),description:z.string().max(400),edgeIds:z.array(id).min(1).max(300)}).strict();
 const graph=z.object({
  title:z.string().trim().min(1).max(100),summary:z.string().max(700),
  nodes:z.array(node).max(100),
- edges:z.array(z.object({id,source:id,target:id,label:z.string().max(55),kind:z.enum(EDGE_KINDS),evidence:z.string().max(1200),inferred:z.boolean()}).strict()).max(300),
+ edges:z.array(edge).max(300),
  boundaries:z.array(z.object({id,label:z.string().trim().min(1).max(60),parent:z.union([z.literal(''),id]),nodeIds:z.array(id).max(100),evidence:z.string().max(1200)}).strict()).max(100),
- flows:z.array(z.object({id,label:z.string().max(70),description:z.string().max(400),edgeIds:z.array(id).min(1).max(300)}).strict()).max(300),notes:z.array(z.string().max(500)).max(30)
+ flows:z.array(flow).max(300),notes:z.array(z.string().max(500)).max(30)
 }).strict();
 const palette=z.enum(['light','dark','mono-light','mono-dark']);
-const presentation=z.object({mode:z.enum(['story','flow']).default('story'),afterStory:z.boolean().default(true),focus:z.boolean().default(true),lens:z.enum(['shallow','deep','follow']).optional(),aperture:z.number().finite().min(.5).max(2).optional(),push:z.boolean().optional(),popups:z.boolean().default(true),loop:z.boolean().default(true),dwell:z.record(id,z.number().finite().min(2).max(7)).default({})}).strict().default({mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}});
+const presentationFields=z.object({mode:z.enum(['story','flow']).default('story'),afterStory:z.boolean().default(true),focus:z.boolean().default(true),lens:z.enum(['shallow','deep','follow']).optional(),aperture:z.number().finite().min(.5).max(2).optional(),push:z.boolean().optional(),popups:z.boolean().default(true),loop:z.boolean().default(true),dwell:z.record(id,z.number().finite().min(2).max(7)).default({})}).strict();
+const NEW_PRESENTATION={mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}} as const;
+const presentation=presentationFields.default(NEW_PRESENTATION);
 const v1=z.object({componentPalette:palette.optional(),nodePalettes:z.record(id,palette).default({}),presentation,version:z.literal(1),architecture:graph,positions:z.record(id,point),dark:z.boolean(),mono:z.boolean().default(false),flowId:z.string().max(41),speed:z.union([z.literal(.5),z.literal(1),z.literal(1.5),z.literal(2)])}).strict();
 // Version 2 adds fields and changes nothing else: every key keeps its place, so the output order is version 1's with
-// the new keys after. `shapes` values are checked against the registry once parsed (assertShapes, D17). The dwell
-// maximum stays 7 (P3 raises it).
-const rep=z.object({status:z.enum(['exact','needs-review','generic']),candidates:z.array(z.enum(iconIds)).max(4),domain:z.string().max(20).nullable()}).strict();
+// the new keys after. `shapes` values are checked against the registry once parsed (assertShapes, D17); the view and
+// stepDwell against the graph (parseProject). The dwell maximum is 20 in version 2 only (D17).
+const dwell=z.number().finite().min(2).max(20);
+const rep=z.object({status:z.enum(['exact','needs-review','generic']),candidates:z.array(z.enum(iconIds)).max(4),domain:z.string().max(20).nullable(),shapeCandidates:z.array(z.string().regex(CS_ID)).max(4).optional()}).strict();
 const nodeV2=node.extend({shape:z.string().regex(CS_ID).optional(),rep:rep.optional()}).strict();
-const graphV2=graph.extend({nodes:z.array(nodeV2).max(100),subject:z.literal('general').optional(),shapes:z.record(z.string().regex(CS_ID),z.unknown()).optional()}).strict();
-const v2=v1.extend({version:z.literal(2),architecture:graphV2}).strict();
+const edgeV2=edge.extend({carries:z.enum(CARRIES).optional(),say:z.string().max(240).optional()}).strict();
+const flowV2=flow.extend({say:z.string().max(240).optional()}).strict();
+const view=z.object({kind:z.enum(VIEW_KINDS),engine:z.literal(1).optional(),feedback:z.array(id).max(300).optional(),
+ loop:z.array(id).min(3).max(16).optional(),slots:z.record(id,z.string().max(16)).optional(),
+ order:z.record(id,z.number().int().min(0).max(999)).optional(),wrap:z.number().int().min(2).max(8).optional()}).strict();
+const graphV2=graph.extend({nodes:z.array(nodeV2).max(100),edges:z.array(edgeV2).max(300),flows:z.array(flowV2).max(300),subject:z.literal('general').optional(),shapes:z.record(z.string().regex(CS_ID),z.unknown()).optional(),view:view.optional()}).strict();
+const presentationV2=presentationFields.extend({dwell:z.record(id,dwell).default({}),stepDwell:z.record(id,z.record(z.string().regex(/^(?:\^start|[a-z][a-z0-9_-]{0,40})$/),dwell)).optional()}).strict().default(NEW_PRESENTATION);
+const v2=v1.extend({version:z.literal(2),architecture:graphV2,presentation:presentationV2}).strict();
 const schema=z.discriminatedUnion('version',[v1,v2]);
 /** Whether a diagram uses a field only version 2 can hold. A key present with no value counts for nothing. */
 export function needsV2(a:Architecture):boolean{
- return !!a.subject||!!a.shapes&&Object.keys(a.shapes).length>0||a.nodes.some(n=>!!n.shape||!!n.rep);
+ return !!a.subject||!!a.shapes&&Object.keys(a.shapes).length>0||a.view!==undefined||a.nodes.some(n=>!!n.shape||!!n.rep)||a.edges.some(e=>e.carries!==undefined||e.say!==undefined)||a.flows.some(f=>f.say!==undefined);
+}
+/** Whether a project uses a field only version 2 can hold: the diagram's (needsV2), a dwell above 7 or a stepDwell. The
+ *  version of every new and every public project (project(), publicProject). */
+export function projectNeedsV2(p:Pick<Project,'architecture'|'presentation'>):boolean{
+ return needsV2(p.architecture)||Object.values(p.presentation.dwell).some(s=>s>7)||p.presentation.stepDwell!==undefined;
 }
 /** The same project as version 2, for the studio when it adds a version-2 field. */
 export function withV2(p:Project):ProjectV2{return p.version===2?p:{...p,version:2};}
-export function project(a:Architecture,pageTheme?:'light'|'dark'):Project{const architecture=cleanGraph(a);return {version:needsV2(architecture)?2:1,componentPalette:pageTheme?(pageTheme==='dark'?'mono-dark':'mono-light'):'light',nodePalettes:{},presentation:{mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}},architecture,positions:{},dark:pageTheme==='dark',mono:false,flowId:architecture.flows[0]?.id||'',speed:1};}
+/** A new project. `presentation` is a new project's unless given; the version counts it (projectNeedsV2). */
+export function project(a:Architecture,pageTheme?:'light'|'dark',presentation:Presentation={mode:'story',afterStory:true,focus:true,popups:true,loop:true,dwell:{}}):Project{const architecture=cleanGraph(a);return {version:projectNeedsV2({architecture,presentation})?2:1,componentPalette:pageTheme?(pageTheme==='dark'?'mono-dark':'mono-light'):'light',nodePalettes:{},presentation,architecture,positions:{},dark:pageTheme==='dark',mono:false,flowId:architecture.flows[0]?.id||'',speed:1};}
 export function parseProject(text:string):Project{
  if(text.length>500000)throw Error('Use an Archie & Anie project under 500 KB.');
  const result=schema.safeParse(JSON.parse(text));if(!result.success)throw Error('This is not a supported Archie & Anie project. Choose a .archie.json file saved from the studio.');
@@ -59,6 +79,14 @@ export function parseProject(text:string):Project{
  if(!unique(housed)||housed.some(id=>!nodes.has(id)))throw Error('A component has invalid group membership.');
  if(a.boundaries.some(b=>{const parent=a.boundaries.find(r=>r.id===b.parent);return b.parent&&(b.parent===b.id||!parent||parent.parent);}))throw Error('Invalid group nesting.');
  if(a.boundaries.some(b=>!b.nodeIds.length&&!a.boundaries.some(c=>c.parent===b.id)))throw Error('A group is empty.');
+ // Version 2's view and step dwells name what the graph holds, and the view fits it (D29), before anything is laid out.
+ if(p.version===2){
+  const v=a.view;
+  if(v&&!unique(v.feedback??[]))throw Error('The project contains duplicate IDs.');
+  if(v&&((v.feedback??[]).some(id=>!edges.has(id))||[...v.loop??[],...Object.keys(v.slots??{}),...Object.keys(v.order??{})].some(id=>!nodes.has(id))))throw Error('The layout refers to missing components.');
+  const problem=viewProblem(a);if(problem)throw Error(problem);
+  if(Object.entries(p.presentation.stepDwell??{}).some(([flowId,steps])=>{const f=a.flows.find(x=>x.id===flowId);return !f||Object.keys(steps).some(k=>k!=='^start'&&!f.edgeIds.includes(k));}))throw Error('A step timing refers to a missing step.');
+ }
  const placed=layout(a,p.positions);for(const n of a.nodes)for(const m of a.nodes){if(n.id>=m.id)continue;const x=placed.points.get(n.id)!,y=placed.points.get(m.id)!;if(Math.abs(x.x-y.x)<220&&Math.abs(x.y-y.y)<270)throw Error('Two components overlap. Move them apart before reopening this project.');}
  if(p.version===1)return p;
  // Version 2: a kit shape no component uses is dropped, not refused (D18); what is left must be registry specs, and

@@ -1,0 +1,255 @@
+# P3 integrator log
+
+The integrator's engineering calls during P3 (plan section 10, "engineering calls the integrator owns"), in the order
+they were made. Each names the plan section it settles or amends. Owner decisions are in plan section 10; this file
+holds only calls that need no owner answer.
+
+## Wave 0 (days 0-2, built 20 Oct 2026)
+
+What landed: WS-0 merged at 3f4a78b (WS-0b at c1a25f2, WS-0a at 3ca9fe0). Streams pushed, each reviewed and its
+blocking items fixed: `wip/p3-E-platform` accabc5, `wip/p3-Ba-kit` 127b1db (local tag `p3-Ba1`), `wip/p3-Bb-specs`
+a460678, `wip/p3-A-resolver` a81e600. The integrator's drafts are on `wip/p3-int-drafts` da8268c (the owner approved
+the force-update that replaced the first cut, whose held-out content sat in builder-readable files); the fresh set is on
+`wip/p3-A-freeze` c27c716. Owner reviews out: the fresh set, the founder77 amendment and `expected.json`, due 28 Oct.
+
+### Calls made on 21 Oct 2026
+
+1. **traps-p3 under profile 1 (D2, WS-A step 2).** Profile 1 is frozen by its snapshot and draws all 15 live picks, so
+   "0 prohibited under both profiles" cannot hold for it. The gate is 0 prohibited under profile 2 only; profile 1's
+   prohibited set is pinned as drawn (`TRAPS_P3_P1`), and any change in either direction fails. The plan text is
+   corrected here, not in place.
+2. **The fresh dev gate during the build (D3).** Every default run gates fresh dev as a ratchet: no case open at the
+   freeze baseline may get worse, and no closed case may reopen (`FRESH_DEV_OPEN` set at the pin commit after the
+   freeze mini-merge). `--exit` still requires 0 prohibited and 0 wrong-exact. A literal 0/0 on every run would turn
+   check:engine red for every stream until WS-A's carry items land.
+3. **The figure's `on` field (3.10, before `p3-B0`).** Kept. spec.ts part 2 accepts it and the stand previews use it;
+   removing it after the freeze would not be additive. 3.10's interface gains it.
+4. **Kit-2 lathe creases (D32).** Accepted as Ba's seventh deviation: a corner's crease is the upper band's own lower
+   edge, not a separate P9 ring. The visual result is the same and it saves a part.
+5. **Tube ends sunk into their host (D31, G9 and G10).** No G9 exemption. A kit-2 tube must end seated on its host's
+   surface, flush within G10's tolerance (a rim on a round host at sqrt(R^2 - a^2)), never sunk. G9 stays strict.
+   The P2 seedling, whose stem sits 0.5 inside its seed and fails G9 as a cycle, is kit 1 and frozen: it is reported,
+   not gated, and recorded here as a known defect.
+6. **viewProblem and the v2 schema against their per-copy cap (section 7).** Measured on WS-0 + E: +1,181 B in rsc and
+   +1,200 B in ssr against a 1 KiB cap per copy. The item's cap becomes 1.25 KiB per copy, taken from the item with
+   the most measured slack (WS-E names it in the ledger commit); the total T (42 KiB) does not change. No code is
+   trimmed for it.
+7. **`artIdsOf` returning shape ids (WS-E steps 4-5).** WS-E may change the three assertions that expect library ids
+   only (`scripts/check-explain.ts:355`, `scripts/check-explain-render.ts:144` and `:333`) in its art-route hand-off
+   commit, so that each also accepts a `cs_` id. WS-D reviews the two check-explain-render lines.
+8. **Q13 outcome.** Measured with gate (e)'s own method: P3 lands at +17.2 KiB over 8a68dbc with the importer's SSR
+   guard (+2.2 KiB with the ASSETS option), inside P2's approved +60 KiB. Nothing is raised; the re-base the owner
+   approved (Q13) is applied as a re-base only, with the itemised 42 KiB ledger. Without the guard it would be +93.8
+   KiB, so the guard (WS-0a's importer SSR guard, confirmed on the merged tree) is mandatory.
+9. **Q7 outcome.** D10's substitution stands. For the record, the fallback (a separate narrated player) measured
+   +0.75 KiB, not the "up to 17 KiB" the plan estimated, because gzip shares the near-copy inside each chunk.
+10. **Raster gates and motifs (D6, D31; due day 6).** G6 stays report-only, and its batches are listed in
+    `g6ReportOnly`, until the engine-mask run of days 10-12 agrees. The motif check gates on the structural detectors
+    first. The raster motif threshold of 0.64 and the `sandbox` reference matching `vector_store` at 0.68 are settled
+    in `docs/evaluations/raster-gates-2026-11/thresholds.json` with the day-6 calibration, not before.
+
+### Scheduling
+
+Wave 0 ran ahead of the plan's calendar: days 0-2 were built on 20 Oct, and day 3 is Mon 26 Oct. Owner reviews keep
+their dates. The day-3 build wave waits until the account's weekly usage reset (22 Oct 06:00 UTC), so that the 22 Oct
+daily explainer run (00:17 UTC) keeps its headroom; this moves nothing on the plan's calendar.
+
+## The owner's direction decision, 21 Oct 2026
+
+**The test.** On 21 Oct the daily explainer session made the day's topic twice: with the marketing kit, and end to end
+with the product (`scripts/daily-product.ts` on `wip/p3-daily-test` at d6c75fd: the live lesson pipeline on Claude
+Haiku 5.5, then the studio's own exporters, no hand edits). The topic was "How a volcano's lava fountain works". The
+product drew 10 components in a left-to-right chain, 3 of them generic cards and 4 needs-review (a gas piston for
+dissolved gases, a flood for magma rising), in a 37.8 s story; the kit drew the volcano itself in 5:08 and 2:25 cuts.
+The owner liked the kit's version and found the product's "a non-meaning workflow" for a volcano. The export also
+showed defects: in 9:16 the diagram is a thin strip with unreadable labels, a caption card is cut off at the left edge,
+the end card's logo overlaps the last caption, the sound is -24.9 LUFS (the kit's is -14.4), and the badge shows the web
+address. The record is the product run's README (scratchpad copy `p3/daily-product-2026-10-21.md`).
+
+**The decision: split by topic.** P3's layouts stay for human processes (restaurants, hospitals, laws, fundraising),
+where a diagram carries meaning. Physical "how it works" topics (volcanoes, weather, the body, machines) get a scene
+instead: the explainers engine (P4, the kit as a product engine) comes forward, with an early "lesson to scene" pilot.
+P3 and P4 are re-planned before the next P3 wave; the scheduled day-3 wave is cancelled until then. The 15 answers of
+20 Oct stand except where the re-plan names one to ask again.
+
+### The split plan, 21 Oct 2026
+
+`docs/strategy/p3-p4-split-plan.md` (from three read-only maps, revised after two reviews that raised 10 blocking items)
+and its owner brief `docs/strategy/p3-p4-owner-brief.md`. In short: a word-list router (`lessonSide`, no model call)
+suggests diagram or scene and the user decides; P3 keeps its approved scope for human processes; a scene pilot runs
+26 Oct to 13 Nov outside the product tree if Q31 is yes; three video fixes go to P1 before the 5 Nov launch if Q32 is
+yes. Q29 to Q32 are due Fri 23 Oct; Q33 on 13 Nov; Q17 is asked again on 9 Dec; Q34 only if the pilot passes.
+
+### The three $0 redraws, 21 Oct 2026 (split plan 8.1 step 2)
+
+Made a day early, at $0 and with no model request. `scripts/daily-product.ts --ir <file> --script <file>`
+(`wip/p3-daily-test` c768c3b) plays the stored 20 Oct answers of `volcano`, `restaurant-order` and `election-count`
+through the lesson route's own steps, in Claude's place: `generateWithFallback` called as `generateLessonWithFallback`
+calls it (compact only, resolver profile 2), then the tours and `finishExplain`, then the studio's exporters at 9:16 and
+16:9, dark theme, badge and sound on.
+
+**Deviation from 8.1 step 2: not the Paste tab.** The Paste tab (`importSource` with resolver `domain`) refuses
+`restaurant-order` outright ("Line 8: A concept needs a lowercase id.", from `concept sauté`). For the other two it
+gives each component the bare citation `L1` as its evidence, not the line it cites, and it skips lessonLine, the limits,
+lessonSubject, validateArchitecture and continuousFlows. The lesson path draws what the owner's users would see.
+Contrary to 8.1's expectation ("icons may differ"), the redraws match the 20 Oct rows exactly: 13, 7 and 12
+components, the same icon, status and domain for every one, and the same subject. lib/, components/studio and
+app/api/generate are identical between c768c3b and this branch, so none of the P3 A/Ba/Bb work is in them. The Paste
+tab's refusal of a non-ASCII id is a small defect, carried to WS-0b's grammar owner.
+
+**What they show.** Generic icons: 4 of 13, 5 of 7 and 11 of 12. The restaurant is drawn as software, because "Server"
+matches SOFTWARE_WORDS in finishExplain. Its story starts at the Expediter and repeats the Expediter's caption 3 times.
+The volcano's story starts mid-process and steps backward, because Claude's answer has `bubbles -> dissolved_gas`. The
+first tour leaves 2 volcano and 4 election components uncaptioned. In 9:16 the labels are about 10 px on a 1080-wide
+frame, which can't be read on a phone. The sound is -24.5 to -24.7 LUFS. These are inputs to Q30 and Q32, not new work.
+
+**Files.** The exports are scratchpad-only, under `p3/brief-videos/<id>/`. The headless Chromium has no H.264 or AAC
+encoder, so the product wrote VP9 and Opus; in a desktop Chrome it tries avc1 and AAC first
+(lib/studio/video-export.ts:156-183). The owner got H.264 and AAC transcodes, labelled as such, so the files play on a
+phone. The exports were made from the working tree just before c768c3b; redrawn on c768c3b, every still
+file, both frame digests and the video packets of every cut are identical (only Opus noise differs).
+
+## The owner's answers to Q29-Q32, 21 Oct 2026
+
+Given two days early, after the three redraws: **"As recommended"** to all four.
+
+- **Q29:** until scenes exist, a typed nature, body or machine lesson still draws, for 1 credit, behind the honest
+  label, and a matching free template is offered.
+- **Q30:** yes. Lessons about people offer a free "Show as journey, timeline or cycle" hint, and the user picks. WS-C
+  takes S9's hint in wave 2, at most 1 day.
+- **Q31:** yes. The scene pilot runs 26 Oct to 13 Nov on `wip/p4-scene-pilot`, with the never-posted film as an
+  exception to the daily rules. Step 5 of 8.1 runs on Tue 27 Oct.
+- **Q32:** all three video fixes ship before launch: loudness, the end-card dip and the 9:16 note. L runs as in 8.2.
+
+These go to L, G and the pilot builder through their session prompts, which cite this entry.
+
+## A new owner requirement, 21 Oct 2026: no repeated pictures for different things
+
+**What the owner asked.** "Avoid repetitive component icons in the same workflow unless it represents the exact same
+thing in the flow/architecture." It covers every diagram, architectures as well as lessons.
+
+**How common it is.** In the 20 Oct live run, 40 of 41 lessons repeat a picture. 192 of 417 components reuse a picture
+already drawn in the same diagram. There are three causes:
+
+1. **Stand-ins.** With no library match, every unmatched thing gets the same card: `concept_card` up to 11 times in
+   one lesson (outline-kidneys), and `step` up to 5 times (election-count, blood donation, ambulance).
+2. **One real picture stretched over different things.**
+   - `volcano` 4 times: magma chamber, explosive eruption, volcano cone, quiet period.
+   - `loan` 4 times: credit history, credit score, loan paid out, repayment.
+   - `client` 4 times: browser, domain name system, style sheet, finished page.
+   - `seeds` 4 times: seed, germination, root, shoot.
+   - `moon` 5 times, `river` 4 times and `flower` 4 times.
+
+   The next-best candidate is often worse: quiet period → `pendulum`, observers on Earth → `periodic_table`.
+   Sometimes it is better: herons → `bird`, instead of `fish`.
+3. **The same thing, which may repeat.** Flower and next flower; phase 1 trial and phase 2 trial.
+
+**What it changes.** Today a picture is chosen for each component on its own (`resolveIcon` in
+`lib/ir/resolve-icon.ts`), with no view of the rest of the diagram. The fix is a pass over the whole diagram, in WS-A.
+Its design is in `docs/strategy/p3-icon-variety.md`. It must not trade meaning for variety: no
+nonsense pick, no lowered status, no prohibited pick, and traps-p3 unchanged. Saved diagrams keep their pictures.
+
+### The design, 21 Oct 2026
+
+`docs/strategy/p3-icon-variety.md`, with the brief `p3-icon-variety-brief.md` and the evidence in
+`docs/evaluations/icon-variety-2026-10-21/`. It came from three maps (resolver, census, visual options), was reviewed
+for meaning and for engineering, and five blocking items were fixed.
+
+**What P3 does.** In P3, only the stand-ins change. Each different thing drawn with the blank stand-in card gets one
+of ten small stored marks. Two cards share a mark only when their labels match after case, punctuation, "a/an/the" and
+plurals. No picture, status or report changes.
+
+**Measured on the 41 dev lessons:**
+- repeats among different things go from 184 to 94;
+- blank-card repeats go from 90 to 0;
+- 0 picks are changed.
+
+**Swaps are out.** A swap to "the next best picture" was measured under seven floors. It is not shipped: every floor
+that moved anything made a worse pick somewhere.
+
+**Placement.** The work is WS-A step 4.13, with C's mark drawing, D's studio part and F's lint. It lands in wave 2
+(11-12 Nov) and takes about 3 days in all.
+
+**The integrator's calls** are in the design's section 14:
+- C and D merge in wave 2;
+- if A slips, 4.13 moves whole to wave 3;
+- the drawing list feeds WS-Bb's batches, human-process gaps first.
+
+**Open for the owner:** Q-V1 to Q-V4.
+
+**Branches.** The owner approved pushing `fix/export-launch` (L) and `wip/p4-scene-pilot` (the pilot) on 21 Oct.
+
+
+### The owner's answers to Q-V1 to Q-V4, 21 Oct 2026
+
+- **Q-V1, the marks: yes.** WS-A step 4.13 builds them as designed, with C's drawing and D's studio part, in wave 2.
+- **Q-V2, a real picture shared by different things: keep it.** The editor names the share, and the picture goes on
+  the drawing list. No status is lowered.
+- **Q-V3, the step stand-in: yes.** In a batch due by 20 Nov, the integrator swaps out one Appendix A spec that no
+  dev lesson or template asks for. C adds its mark face at the 24 Nov data merge.
+- **Q-V4, architectures: examples now, the rest in P4.** In P3, WS-F redraws dify-frontend, dify-ux-flow, tauri and
+  dify-process with distinct pictures wherever an honest one exists. The redraws are new example files with their own
+  pins; the frozen originals stay as check-render-golden's inputs. Same-kind parts may share a picture only when it is
+  true of all of them, such as Postgres and MySQL as databases. Resolver work for architectures (word-sense errors such
+  as DNS drawn as a client) and badges for same-kind parts are P4.
+  - Placement: WS-F, about 1 day, in wave 3.
+  - Before WS-F starts, the integrator checks which file lists the gallery's examples. If it is a P1 file, the switch
+    to the new files waits for P3's merge into develop.
+
+### Where the gallery lists its examples, 22 Oct 2026 (for Q-V4)
+
+**Where the list lives.** The studio's example list (`EXAMPLES`) and its loader (`loadExample`) are in
+`components/studio/studio-tab.tsx:29` and `:149`. P1 watches that file. The loader fetches
+`/examples/<id>.md` and `.json`, and maps tauri and prometheus to their `-detailed` files.
+
+**WS-F's route, so the redraw needs no edit to that file:**
+- Copy the four frozen originals into check-render-golden's own fixtures, with the golden bytes unchanged.
+- Point the check at those copies.
+- Redraw `public/examples/{dify-frontend,dify-ux-flow,tauri-detailed,dify-process}.json` in place.
+
+The gallery then shows the redraws with no change to studio-tab.tsx. The integrator reviews the change to the check's
+input path. Any other reader of `public/examples` (share rows, the homepage's persona buttons) is listed before WS-F
+starts.
+
+**L started.** L began on `fix/export-launch` from develop 87372f1 at 05:20 UTC on 22 Oct. It was built and reviewed in
+one run. The 22 Oct daily run had already finished: its long cut failed one text check, and the daily session owns
+that.
+
+### L: the launch export fixes, built and pushed, 22 Oct 2026
+
+`fix/export-launch` at 0b1cc24, from develop 87372f1, has 6 commits. One builder made it, two reviewers checked it (the
+sound processing, and launch safety), and a fixer cleared 3 blocking items. Every review finding was about the
+hand-off note's figures and test coverage; none was a defect in the shipped code.
+
+**What it changes:**
+- **Loudness.** A new `lib/studio/loudness.ts` meters loudness to BS.1770-4, measures true peak at 4x, and limits
+  peaks to -2 dBTP with a 5 ms look-ahead. It runs on the export path only.
+- **The end card.** It now dips: the diagram fades out, then the card fades in.
+- **The 9:16 and 4:5 note** for diagrams wider than 2:1.
+- **Tests.** check-loudness has 89 checks; check-video gains the rule that the frame and the card are never both
+  above 5% opacity, which fails on develop's code.
+
+**Measured on 3 real MP4s:**
+
+| Export | Before | After |
+|---|---|---|
+| wide-chain 9:16 | -24.6 LUFS | -15.5 LUFS, -1.3 dBTP |
+| prometheus 16:9 | -25.0 LUFS | -15.5 LUFS, -1.6 dBTP |
+| vaccine 4:5 | -24.7 LUFS | -15.5 LUFS, -1.6 dBTP |
+
+**Checks.** All of develop's checks pass, including check:switches at 243 of 243 values and its 18 of 18 browser
+checks. The integrator re-ran check-loudness, check-video and tsc. No P1 file is touched, story-sound.ts is unchanged,
+and develop's encode loop (:237-242) is byte-identical, now at :240-245. The hand-off note is
+`docs/ops/export-launch-fixes.md` on that branch.
+
+**Open:**
+- **The limiter works harder than planned.** Today's soundtracks peak 18.5 dB above their loudness, not 15.1, so the
+  limiter takes up to about 7 dB off the reveal swell and the final chord. The D.2 fallback reaches only about
+  -20.5 LUFS, not -17. Before P1 ships, the owner listens to a level-matched A/B and picks the limiter or the
+  fallback.
+- **The peak margin on AAC is thin.** If P1's desktop-Chrome AAC reading goes over -1.0 dBTP, `CEILING_DBTP = -2.5` is
+  the tested switch.
+- **wide-chain is not wide on develop.** It draws at 1.76:1, so S19a's lens probe needs a fixture wider than 2:1.
+- **Owner, 22 Oct:** the owner heard a level-matched A/B and chose **the limiter**, so it ships as built at about
+  -15.5 LUFS. The sign-off is in the hand-off note (`fix/export-launch` e19ccba). L is ready for P1's
+  integrator, a week ahead of the 29 Oct date.

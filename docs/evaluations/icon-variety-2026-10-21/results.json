@@ -1,0 +1,7663 @@
+{
+ "generated": "2026-10-21",
+ "worktree": "wt-p3 e1520ef, read-only",
+ "command": "cd wt-p3 && node --import tsx ../p3/icon-variety/proto/run.ts && node --import tsx ../p3/icon-variety/proto/report.ts",
+ "problems": [],
+ "marks": 10,
+ "floors": {
+  "F0": "status only",
+  "F1": "status, and the same resolver group",
+  "F2": "status, and catalogue confusables (guidance.json `distinguish`, either way)",
+  "F3": "F2, and the label alone scores the new picture higher than the shared one",
+  "F4": "F1, and the label alone scores the new picture higher than the shared one",
+  "F5": "status, and the label alone scores the new picture higher than the shared one",
+  "F6": "\"description echo\": the keeper's label names the shared picture, the mover's label alone gives it nothing, the new pick is exact and in the same resolver group"
+ },
+ "modes": {
+  "today": {
+   "marks": false
+  },
+  "design": {
+   "marks": true
+  },
+  "F0": {
+   "swap": "F0",
+   "marks": false
+  },
+  "F1": {
+   "swap": "F1",
+   "marks": false
+  },
+  "F2": {
+   "swap": "F2",
+   "marks": false
+  },
+  "F3": {
+   "swap": "F3",
+   "marks": false
+  },
+  "F4": {
+   "swap": "F4",
+   "marks": false
+  },
+  "F5": {
+   "swap": "F5",
+   "marks": false
+  },
+  "F6": {
+   "swap": "F6",
+   "marks": false
+  },
+  "demote-review": {
+   "marks": true,
+   "demote": "needs-review"
+  },
+  "demote-all": {
+   "marks": true,
+   "demote": "all"
+  },
+  "design+step": {
+   "marks": true,
+   "step": true
+  },
+  "projected-specs": {
+   "marks": true,
+   "project": "specs"
+  },
+  "projected-specs+catalogue": {
+   "marks": true,
+   "project": "specs+catalogue"
+  },
+  "projected-specs+catalogue+step": {
+   "marks": true,
+   "project": "specs+catalogue",
+   "step": true
+  }
+ },
+ "lessons": {
+  "runs": {
+   "today": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 192
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 184
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 64
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 8
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 40
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   },
+   "design": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 100
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 94
+     },
+     "standIn": {
+      "before": 120,
+      "after": 30
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 64
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 6
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 32
+     },
+     "marked": 92,
+     "marksStored": 126,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 28,
+      "2": 19,
+      "3": 14,
+      "4": 8,
+      "5": 7,
+      "6": 5,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   },
+   "F0": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 174
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 167
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 47
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 7
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 39
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 18,
+     "better": 3,
+     "same": 1,
+     "worse": 14,
+     "unjudged": 0,
+     "status": {
+      "up": 9,
+      "same": 9,
+      "down": 0
+     }
+    },
+    "changes": [
+     {
+      "where": "photosynthesis",
+      "id": "growth",
+      "label": "Growth of new leaves and roots",
+      "from": "plant_growth",
+      "to": "tree",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 32.476,
+      "scoreTo": 27.464,
+      "fromLabel": "Plant growth",
+      "toLabel": "Tree / growth",
+      "verdict": "worse",
+      "note": "Revised after the meaning review: by hand Growth of new leaves and roots owns plant_growth by an exact name match; the move puts it on a weaker picture (a tree is not new leaves and roots) only because Leaves out-ranks it as keeper."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "act_of_parliament",
+      "label": "Act of parliament",
+      "from": "invoice",
+      "to": "loan",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.294,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Loan / credit",
+      "verdict": "worse",
+      "note": "A loan for an act of parliament. invoice was also wrong (traps-p3 tp02); loan is neither accepted nor prohibited, so the swap hides the trap before WS-A 4.3."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "refusal",
+      "label": "Refusal to sign",
+      "from": "invoice",
+      "to": "returns",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Returns / reverse logistics",
+      "verdict": "worse",
+      "note": "'returns to parliament' read as reverse logistics."
+     },
+     {
+      "where": "heart",
+      "id": "valves",
+      "label": "Valves",
+      "from": "heart",
+      "to": "cancel",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 17.868,
+      "scoreTo": 15.796,
+      "fromLabel": "Heart / circulation",
+      "toLabel": "Stop / cancel",
+      "verdict": "worse",
+      "note": "Valves 'stop blood flowing backwards' read as a cancel button; the heart picture was at least the right organ."
+     },
+     {
+      "where": "volcano",
+      "id": "bubbles",
+      "label": "Gas bubbles form",
+      "from": "gas_piston",
+      "to": "offshore_rig",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 45.331,
+      "scoreTo": 27.464,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Offshore rig / gas",
+      "verdict": "worse",
+      "note": "Gas bubbles in magma drawn as an offshore gas rig."
+     },
+     {
+      "where": "volcano",
+      "id": "quiet",
+      "label": "Quiet period",
+      "from": "volcano",
+      "to": "pendulum",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.879,
+      "scoreTo": 23.823,
+      "fromLabel": "Volcano",
+      "toLabel": "Pendulum / oscillation",
+      "verdict": "worse",
+      "note": "'period' read as a pendulum's period; the volcano picture was true of a quiet volcano."
+     },
+     {
+      "where": "compost",
+      "id": "humus",
+      "label": "Humus",
+      "from": "scrap",
+      "to": "hopper",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.587,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Hopper / raw material feed",
+      "verdict": "worse",
+      "note": "Both wrong; the swap hides traps-p3 tp06 (scrap) before WS-A 4.3 fixes it at the cause."
+     },
+     {
+      "where": "compost",
+      "id": "soil",
+      "label": "Soil structure",
+      "from": "fungus",
+      "to": "atom",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 21.061,
+      "scoreTo": 19.45,
+      "fromLabel": "Fungus",
+      "toLabel": "Atom",
+      "verdict": "worse",
+      "note": "Soil structure drawn as an atom."
+     },
+     {
+      "where": "clinical-trial",
+      "id": "phase2",
+      "label": "Phase 2 trial",
+      "from": "moon",
+      "to": "distillation",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Distillation / separation",
+      "verdict": "worse",
+      "note": "'phase' read as phase separation. The moon was a word-sense error too, but the pass must not add a new one."
+     },
+     {
+      "where": "podcast",
+      "id": "export",
+      "label": "Exported audio",
+      "from": "audio_output",
+      "to": "scraper",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 35.735,
+      "scoreTo": 23.823,
+      "fromLabel": "Spoken response",
+      "toLabel": "Scraper / exporter",
+      "verdict": "worse",
+      "note": "'exported' read as a metrics exporter; the audio picture was true of the exported file."
+     },
+     {
+      "where": "podcast",
+      "id": "hosting",
+      "label": "Hosting service",
+      "from": "audio_output",
+      "to": "upload",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Spoken response",
+      "toLabel": "File upload",
+      "verdict": "better",
+      "note": "Marginal: a hosting service that stores uploaded audio, drawn as an upload; the spoken-audio picture was wrong."
+     },
+     {
+      "where": "fever",
+      "id": "fever",
+      "label": "Fever",
+      "from": "thermometer",
+      "to": "finding",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 17.868,
+      "scoreTo": 16.238,
+      "fromLabel": "Thermometer / temperature",
+      "toLabel": "Finding / result",
+      "verdict": "worse",
+      "note": "The thermometer was the right picture for Fever; it moves only because Hypothalamus keeps it on a tie."
+     },
+     {
+      "where": "fever",
+      "id": "set_point_reset",
+      "label": "Set point lowered",
+      "from": "venn",
+      "to": "titration",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 16.708,
+      "fromLabel": "Venn / sets",
+      "toLabel": "Titration",
+      "verdict": "worse",
+      "note": "Both wrong; the swap hides traps-p3 tp13 (venn) before WS-A 4.4."
+     },
+     {
+      "where": "outline-bread",
+      "id": "gas",
+      "label": "Carbon dioxide",
+      "from": "hopper",
+      "to": "gas_supply",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 15.796,
+      "scoreTo": 13.732,
+      "fromLabel": "Hopper / raw material feed",
+      "toLabel": "Process gas supply",
+      "verdict": "same",
+      "note": "Both loose: a hopper was wrong, a gas cylinder at least shows a gas. WS-A 4.11 plans molecule for Carbon dioxide."
+     },
+     {
+      "where": "outline-bread",
+      "id": "rise",
+      "label": "Rising",
+      "from": "gas_piston",
+      "to": "offshore_rig",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 13.732,
+      "scoreTo": 13.732,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Offshore rig / gas",
+      "verdict": "worse",
+      "note": "Rising dough drawn as an offshore gas rig."
+     },
+     {
+      "where": "outline-rain",
+      "id": "vapour",
+      "label": "Water vapour",
+      "from": "water_cycle",
+      "to": "well",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 20.529,
+      "scoreTo": 20.529,
+      "fromLabel": "Water cycle",
+      "toLabel": "Well / water supply",
+      "verdict": "worse",
+      "note": "Water vapour drawn as a well."
+     },
+     {
+      "where": "outline-food-chain",
+      "id": "herons",
+      "label": "Herons",
+      "from": "fish",
+      "to": "bird",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 16.64,
+      "scoreTo": 15.796,
+      "fromLabel": "Fish",
+      "toLabel": "Bird",
+      "verdict": "better",
+      "note": "Herons are birds; fish came only from 'hunt fish' in the description."
+     },
+     {
+      "where": "script-river",
+      "id": "sea",
+      "label": "Sea",
+      "from": "river",
+      "to": "tide",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 33.424,
+      "scoreTo": 23.114,
+      "fromLabel": "River",
+      "toLabel": "Tide / shore",
+      "verdict": "better",
+      "note": "The sea drawn as tide and shore instead of a river; river came only from the description."
+     }
+    ]
+   },
+   "F1": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 185
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 178
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 58
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 7
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 39
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 7,
+     "better": 3,
+     "same": 1,
+     "worse": 3,
+     "unjudged": 0,
+     "status": {
+      "up": 4,
+      "same": 3,
+      "down": 0
+     }
+    },
+    "changes": [
+     {
+      "where": "bill-to-law",
+      "id": "act_of_parliament",
+      "label": "Act of parliament",
+      "from": "invoice",
+      "to": "loan",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.294,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Loan / credit",
+      "verdict": "worse",
+      "note": "A loan for an act of parliament. invoice was also wrong (traps-p3 tp02); loan is neither accepted nor prohibited, so the swap hides the trap before WS-A 4.3."
+     },
+     {
+      "where": "compost",
+      "id": "humus",
+      "label": "Humus",
+      "from": "scrap",
+      "to": "hopper",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.587,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Hopper / raw material feed",
+      "verdict": "worse",
+      "note": "Both wrong; the swap hides traps-p3 tp06 (scrap) before WS-A 4.3 fixes it at the cause."
+     },
+     {
+      "where": "clinical-trial",
+      "id": "phase3",
+      "label": "Phase 3 trial",
+      "from": "test_tubes",
+      "to": "distillation",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 35.735,
+      "scoreTo": 21.061,
+      "fromLabel": "Test tubes / samples",
+      "toLabel": "Distillation / separation",
+      "verdict": "worse",
+      "note": "'phase' read as phase separation; test tubes were right, and by hand Phase 3 trial is the same kind of thing as Clinical trials."
+     },
+     {
+      "where": "podcast",
+      "id": "hosting",
+      "label": "Hosting service",
+      "from": "audio_output",
+      "to": "upload",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Spoken response",
+      "toLabel": "File upload",
+      "verdict": "better",
+      "note": "Marginal: a hosting service that stores uploaded audio, drawn as an upload; the spoken-audio picture was wrong."
+     },
+     {
+      "where": "outline-bread",
+      "id": "gas",
+      "label": "Carbon dioxide",
+      "from": "hopper",
+      "to": "gas_supply",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 15.796,
+      "scoreTo": 13.732,
+      "fromLabel": "Hopper / raw material feed",
+      "toLabel": "Process gas supply",
+      "verdict": "same",
+      "note": "Both loose: a hopper was wrong, a gas cylinder at least shows a gas. WS-A 4.11 plans molecule for Carbon dioxide."
+     },
+     {
+      "where": "outline-food-chain",
+      "id": "herons",
+      "label": "Herons",
+      "from": "fish",
+      "to": "bird",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 16.64,
+      "scoreTo": 15.796,
+      "fromLabel": "Fish",
+      "toLabel": "Bird",
+      "verdict": "better",
+      "note": "Herons are birds; fish came only from 'hunt fish' in the description."
+     },
+     {
+      "where": "script-river",
+      "id": "sea",
+      "label": "Sea",
+      "from": "river",
+      "to": "tide",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 33.424,
+      "scoreTo": 23.114,
+      "fromLabel": "River",
+      "toLabel": "Tide / shore",
+      "verdict": "better",
+      "note": "The sea drawn as tide and shore instead of a river; river came only from the description."
+     }
+    ]
+   },
+   "F2": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 191
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 183
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 63
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 8
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 40
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 1,
+     "better": 0,
+     "same": 0,
+     "worse": 1,
+     "unjudged": 0,
+     "status": {
+      "up": 1,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": [
+     {
+      "where": "photosynthesis",
+      "id": "growth",
+      "label": "Growth of new leaves and roots",
+      "from": "plant_growth",
+      "to": "tree",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 32.476,
+      "scoreTo": 27.464,
+      "fromLabel": "Plant growth",
+      "toLabel": "Tree / growth",
+      "verdict": "worse",
+      "note": "Revised after the meaning review: by hand Growth of new leaves and roots owns plant_growth by an exact name match; the move puts it on a weaker picture (a tree is not new leaves and roots) only because Leaves out-ranks it as keeper."
+     }
+    ]
+   },
+   "F3": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 192
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 184
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 64
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 8
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 40
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   },
+   "F4": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 190
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 182
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 62
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 8
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 40
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 2,
+     "better": 1,
+     "same": 0,
+     "worse": 1,
+     "unjudged": 0,
+     "status": {
+      "up": 1,
+      "same": 1,
+      "down": 0
+     }
+    },
+    "changes": [
+     {
+      "where": "bill-to-law",
+      "id": "act_of_parliament",
+      "label": "Act of parliament",
+      "from": "invoice",
+      "to": "loan",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.294,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Loan / credit",
+      "verdict": "worse",
+      "note": "A loan for an act of parliament. invoice was also wrong (traps-p3 tp02); loan is neither accepted nor prohibited, so the swap hides the trap before WS-A 4.3."
+     },
+     {
+      "where": "script-river",
+      "id": "sea",
+      "label": "Sea",
+      "from": "river",
+      "to": "tide",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 33.424,
+      "scoreTo": 23.114,
+      "fromLabel": "River",
+      "toLabel": "Tide / shore",
+      "verdict": "better",
+      "note": "The sea drawn as tide and shore instead of a river; river came only from the description."
+     }
+    ]
+   },
+   "F5": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 189
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 181
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 61
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 8
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 40
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 3,
+     "better": 1,
+     "same": 0,
+     "worse": 2,
+     "unjudged": 0,
+     "status": {
+      "up": 1,
+      "same": 2,
+      "down": 0
+     }
+    },
+    "changes": [
+     {
+      "where": "bill-to-law",
+      "id": "act_of_parliament",
+      "label": "Act of parliament",
+      "from": "invoice",
+      "to": "loan",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.294,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Loan / credit",
+      "verdict": "worse",
+      "note": "A loan for an act of parliament. invoice was also wrong (traps-p3 tp02); loan is neither accepted nor prohibited, so the swap hides the trap before WS-A 4.3."
+     },
+     {
+      "where": "volcano",
+      "id": "quiet",
+      "label": "Quiet period",
+      "from": "volcano",
+      "to": "pendulum",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.879,
+      "scoreTo": 23.823,
+      "fromLabel": "Volcano",
+      "toLabel": "Pendulum / oscillation",
+      "verdict": "worse",
+      "note": "'period' read as a pendulum's period; the volcano picture was true of a quiet volcano."
+     },
+     {
+      "where": "script-river",
+      "id": "sea",
+      "label": "Sea",
+      "from": "river",
+      "to": "tide",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 33.424,
+      "scoreTo": 23.114,
+      "fromLabel": "River",
+      "toLabel": "Tide / shore",
+      "verdict": "better",
+      "note": "The sea drawn as tide and shore instead of a river; river came only from the description."
+     }
+    ]
+   },
+   "F6": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 190
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 182
+     },
+     "standIn": {
+      "before": 120,
+      "after": 120
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 62
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 8
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 39
+     },
+     "marked": 0,
+     "marksStored": 0,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 90
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0
+     },
+     "newlyProhibited": [],
+     "changed": 2,
+     "better": 2,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 1,
+      "same": 1,
+      "down": 0
+     }
+    },
+    "changes": [
+     {
+      "where": "outline-food-chain",
+      "id": "herons",
+      "label": "Herons",
+      "from": "fish",
+      "to": "bird",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 16.64,
+      "scoreTo": 15.796,
+      "fromLabel": "Fish",
+      "toLabel": "Bird",
+      "verdict": "better",
+      "note": "Herons are birds; fish came only from 'hunt fish' in the description."
+     },
+     {
+      "where": "script-river",
+      "id": "sea",
+      "label": "Sea",
+      "from": "river",
+      "to": "tide",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 33.424,
+      "scoreTo": 23.114,
+      "fromLabel": "River",
+      "toLabel": "Tide / shore",
+      "verdict": "better",
+      "note": "The sea drawn as tide and shore instead of a river; river came only from the description."
+     }
+    ]
+   },
+   "demote-review": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 79
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 74
+     },
+     "standIn": {
+      "before": 120,
+      "after": 30
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 44
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 5
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 27
+     },
+     "marked": 110,
+     "marksStored": 147,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 147
+     },
+     "lessonsReachingMark": {
+      "1": 32,
+      "2": 26,
+      "3": 20,
+      "4": 9,
+      "5": 7,
+      "6": 5,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 21,
+     "better": 11,
+     "same": 3,
+     "worse": 7,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 21
+     }
+    },
+    "changes": [
+     {
+      "where": "photosynthesis",
+      "id": "stem",
+      "label": "Stem",
+      "from": "well",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 12.364,
+      "scoreTo": 12.364,
+      "fromLabel": "Well / water supply",
+      "toLabel": "Concept / definition",
+      "mark": 4,
+      "verdict": "better",
+      "note": "A well for a stem misleads."
+     },
+     {
+      "where": "photosynthesis",
+      "id": "glucose",
+      "label": "Glucose",
+      "from": "plant_growth",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 16.238,
+      "scoreTo": 16.238,
+      "fromLabel": "Plant growth",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "better",
+      "note": "Plant growth for glucose misleads."
+     },
+     {
+      "where": "photosynthesis",
+      "id": "growth",
+      "label": "Growth of new leaves and roots",
+      "from": "plant_growth",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 32.476,
+      "scoreTo": 32.476,
+      "fromLabel": "Plant growth",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "worse",
+      "note": "By hand Growth owns plant_growth; it is demoted only because Leaves out-ranks it as keeper."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "act_of_parliament",
+      "label": "Act of parliament",
+      "from": "invoice",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "invoice is a word-sense error (traps-p3 tp02)."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "refusal",
+      "label": "Refusal to sign",
+      "from": "invoice",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "better",
+      "note": "invoice is a word-sense error (traps-p3 tp03)."
+     },
+     {
+      "where": "heart",
+      "id": "valves",
+      "label": "Valves",
+      "from": "heart",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Heart / circulation",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "same",
+      "note": "The heart picture is the right organ for its valves."
+     },
+     {
+      "where": "compost",
+      "id": "worms",
+      "label": "Worms and detritivores",
+      "from": "scrap",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "better",
+      "note": "scrap is a word-match error (traps-p3 tp05)."
+     },
+     {
+      "where": "compost",
+      "id": "humus",
+      "label": "Humus",
+      "from": "scrap",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "scrap is a word-match error (traps-p3 tp06)."
+     },
+     {
+      "where": "compost",
+      "id": "soil",
+      "label": "Soil structure",
+      "from": "fungus",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 21.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Fungus",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "better",
+      "note": "A fungus for soil structure misleads."
+     },
+     {
+      "where": "clinical-trial",
+      "id": "phase3",
+      "label": "Phase 3 trial",
+      "from": "test_tubes",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Test tubes / samples",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "By hand the same kind of thing as Clinical trials; test tubes are true of it."
+     },
+     {
+      "where": "podcast",
+      "id": "script",
+      "label": "Script or outline",
+      "from": "gantt",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 14.587,
+      "scoreTo": 14.587,
+      "fromLabel": "Timeline / plan",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "worse",
+      "note": "By hand Script or outline owns the plan picture; Host out-ranks it as keeper on a tie."
+     },
+     {
+      "where": "podcast",
+      "id": "export",
+      "label": "Exported audio",
+      "from": "audio_output",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Spoken response",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "The exported audio is the recording in another state; the picture is true of it."
+     },
+     {
+      "where": "podcast",
+      "id": "hosting",
+      "label": "Hosting service",
+      "from": "audio_output",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Spoken response",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "better",
+      "note": "Spoken audio for a hosting service misleads."
+     },
+     {
+      "where": "fever",
+      "id": "fever",
+      "label": "Fever",
+      "from": "thermometer",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Thermometer / temperature",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "The thermometer is the right picture for Fever; Hypothalamus out-ranks it as keeper on a tie."
+     },
+     {
+      "where": "outline-bread",
+      "id": "gas",
+      "label": "Carbon dioxide",
+      "from": "hopper",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Hopper / raw material feed",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A hopper for carbon dioxide misleads."
+     },
+     {
+      "where": "outline-bread",
+      "id": "rise",
+      "label": "Rising",
+      "from": "gas_piston",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 13.732,
+      "scoreTo": 13.732,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "same",
+      "note": "Gas pressure is how dough rises; loosely related."
+     },
+     {
+      "where": "outline-rain",
+      "id": "vapour",
+      "label": "Water vapour",
+      "from": "water_cycle",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 20.529,
+      "scoreTo": 20.529,
+      "fromLabel": "Water cycle",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "same",
+      "note": "The water cycle is related context for water vapour."
+     },
+     {
+      "where": "outline-rain",
+      "id": "droplets",
+      "label": "Droplets growing",
+      "from": "cloud",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 13.732,
+      "scoreTo": 13.732,
+      "fromLabel": "Cloud",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "Droplets grow inside a cloud; the cloud picture is fair."
+     },
+     {
+      "where": "outline-food-chain",
+      "id": "herons",
+      "label": "Herons",
+      "from": "fish",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 16.64,
+      "scoreTo": 16.64,
+      "fromLabel": "Fish",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A fish for herons misleads."
+     },
+     {
+      "where": "outline-tax",
+      "id": "employer",
+      "label": "Employer",
+      "from": "revenue",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Revenue / income",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A revenue picture for the employer misleads."
+     },
+     {
+      "where": "script-moon-phases",
+      "id": "lit_half",
+      "label": "Lit half",
+      "from": "moon",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "The lit half is part of the Moon; the picture is true of it."
+     }
+    ]
+   },
+   "demote-all": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 34
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 33
+     },
+     "standIn": {
+      "before": 120,
+      "after": 30
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 3
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 1
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 14
+     },
+     "marked": 152,
+     "marksStored": 192,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 23
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 192
+     },
+     "lessonsReachingMark": {
+      "1": 38,
+      "2": 35,
+      "3": 32,
+      "4": 18,
+      "5": 11,
+      "6": 6,
+      "7": 5,
+      "8": 3,
+      "9": 3,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 66,
+     "better": 24,
+     "same": 22,
+     "worse": 20,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 66
+     }
+    },
+    "changes": [
+     {
+      "where": "water-cycle",
+      "id": "runoff",
+      "label": "Runoff",
+      "from": "river",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 42.137,
+      "scoreTo": 42.137,
+      "fromLabel": "River",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "same",
+      "note": "River for runoff is related context."
+     },
+     {
+      "where": "photosynthesis",
+      "id": "stem",
+      "label": "Stem",
+      "from": "well",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 12.364,
+      "scoreTo": 12.364,
+      "fromLabel": "Well / water supply",
+      "toLabel": "Concept / definition",
+      "mark": 5,
+      "verdict": "better",
+      "note": "A well for a stem misleads."
+     },
+     {
+      "where": "photosynthesis",
+      "id": "chlorophyll",
+      "label": "Chlorophyll",
+      "from": "sun",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 25.918,
+      "scoreTo": 25.918,
+      "fromLabel": "Sun / sunlight",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "better",
+      "note": "The sun for chlorophyll misleads."
+     },
+     {
+      "where": "photosynthesis",
+      "id": "glucose",
+      "label": "Glucose",
+      "from": "plant_growth",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 16.238,
+      "scoreTo": 16.238,
+      "fromLabel": "Plant growth",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "better",
+      "note": "Plant growth for glucose misleads."
+     },
+     {
+      "where": "photosynthesis",
+      "id": "growth",
+      "label": "Growth of new leaves and roots",
+      "from": "plant_growth",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 32.476,
+      "scoreTo": 32.476,
+      "fromLabel": "Plant growth",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "worse",
+      "note": "By hand Growth owns plant_growth; it is demoted only because Leaves out-ranks it as keeper."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "joint_committee",
+      "label": "Joint committee",
+      "from": "meeting",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 23.823,
+      "scoreTo": 23.823,
+      "fromLabel": "Meeting / sync",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "worse",
+      "note": "By hand the same kind of thing as Committee study; the label test splits them."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "act_of_parliament",
+      "label": "Act of parliament",
+      "from": "invoice",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "invoice is a word-sense error (traps-p3 tp02)."
+     },
+     {
+      "where": "bill-to-law",
+      "id": "refusal",
+      "label": "Refusal to sign",
+      "from": "invoice",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Invoice / billing",
+      "toLabel": "Concept / definition",
+      "mark": 4,
+      "verdict": "better",
+      "note": "invoice is a word-sense error (traps-p3 tp03)."
+     },
+     {
+      "where": "restaurant-order",
+      "id": "plate",
+      "label": "Assembled plate",
+      "from": "customer",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 14.587,
+      "scoreTo": 14.587,
+      "fromLabel": "Customer / user",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "The customer figure for an assembled plate misleads."
+     },
+     {
+      "where": "heart",
+      "id": "valves",
+      "label": "Valves",
+      "from": "heart",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Heart / circulation",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "same",
+      "note": "The heart picture is the right organ for its valves."
+     },
+     {
+      "where": "volcano",
+      "id": "magma",
+      "label": "Magma",
+      "from": "strata",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 21.636,
+      "scoreTo": 21.636,
+      "fromLabel": "Strata / geology",
+      "toLabel": "Concept / definition",
+      "mark": 5,
+      "verdict": "better",
+      "note": "Rock strata for magma misleads."
+     },
+     {
+      "where": "volcano",
+      "id": "magma_chamber",
+      "label": "Magma chamber",
+      "from": "volcano",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Volcano",
+      "toLabel": "Concept / definition",
+      "mark": 6,
+      "verdict": "same",
+      "note": "The volcano is fair context for its chamber."
+     },
+     {
+      "where": "volcano",
+      "id": "dissolved_gas",
+      "label": "Dissolved gases",
+      "from": "gas_piston",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "same",
+      "note": "A gas and pressure picture is loosely related."
+     },
+     {
+      "where": "volcano",
+      "id": "bubbles",
+      "label": "Gas bubbles form",
+      "from": "gas_piston",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 45.331,
+      "scoreTo": 45.331,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Concept / definition",
+      "mark": 4,
+      "verdict": "same",
+      "note": "A gas and pressure picture is loosely related."
+     },
+     {
+      "where": "volcano",
+      "id": "eruption",
+      "label": "Explosive eruption",
+      "from": "volcano",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 23.823,
+      "scoreTo": 23.823,
+      "fromLabel": "Volcano",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "worse",
+      "note": "An erupting volcano is the volcano in another state; the picture is true of it."
+     },
+     {
+      "where": "volcano",
+      "id": "quiet",
+      "label": "Quiet period",
+      "from": "volcano",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 31.879,
+      "scoreTo": 31.879,
+      "fromLabel": "Volcano",
+      "toLabel": "Concept / definition",
+      "mark": 7,
+      "verdict": "worse",
+      "note": "A quiet volcano is the volcano in another state; the picture is true of it."
+     },
+     {
+      "where": "compost",
+      "id": "worms",
+      "label": "Worms and detritivores",
+      "from": "scrap",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "better",
+      "note": "scrap is a word-match error (traps-p3 tp05)."
+     },
+     {
+      "where": "compost",
+      "id": "humus",
+      "label": "Humus",
+      "from": "scrap",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "scrap is a word-match error (traps-p3 tp06)."
+     },
+     {
+      "where": "compost",
+      "id": "soil",
+      "label": "Soil structure",
+      "from": "fungus",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 21.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Fungus",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "better",
+      "note": "A fungus for soil structure misleads."
+     },
+     {
+      "where": "bank-loan",
+      "id": "application",
+      "label": "Loan application form",
+      "from": "debt",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 38.929,
+      "scoreTo": 38.929,
+      "fromLabel": "Debt / liability",
+      "toLabel": "Concept / definition",
+      "mark": 4,
+      "verdict": "same",
+      "note": "A debt picture for a loan application form is loosely related."
+     },
+     {
+      "where": "bank-loan",
+      "id": "credit_history",
+      "label": "Credit history",
+      "from": "loan",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Loan / credit",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "same",
+      "note": "A loan picture for credit history is related context."
+     },
+     {
+      "where": "bank-loan",
+      "id": "credit_score",
+      "label": "Credit score",
+      "from": "loan",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Loan / credit",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "same",
+      "note": "A loan picture for a credit score is related context."
+     },
+     {
+      "where": "bank-loan",
+      "id": "repayment",
+      "label": "Repayment with interest",
+      "from": "loan",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Loan / credit",
+      "toLabel": "Concept / definition",
+      "mark": 5,
+      "verdict": "worse",
+      "note": "Repaying the loan is the loan in another state; the picture is true of it."
+     },
+     {
+      "where": "paper-recycling",
+      "id": "dry",
+      "label": "Hot drum drying",
+      "from": "bending",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 21.29,
+      "scoreTo": 21.29,
+      "fromLabel": "Bending / press brake",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "better",
+      "note": "A press brake for drum drying misleads (word sense)."
+     },
+     {
+      "where": "paper-recycling",
+      "id": "fibre_loss",
+      "label": "Fibres used up",
+      "from": "paper",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Paper / manuscript",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "same",
+      "note": "Paper for worn fibres is related context."
+     },
+     {
+      "where": "clinical-trial",
+      "id": "phase2",
+      "label": "Phase 2 trial",
+      "from": "moon",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 31.592,
+      "scoreTo": 31.592,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "better",
+      "note": "The moon is a word-sense error for a trial phase ('phase' matched Moon / phases); a marked blank card is more honest."
+     },
+     {
+      "where": "clinical-trial",
+      "id": "phase3",
+      "label": "Phase 3 trial",
+      "from": "test_tubes",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Test tubes / samples",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "worse",
+      "note": "By hand the same kind of thing as Clinical trials; test tubes are true of it."
+     },
+     {
+      "where": "podcast",
+      "id": "script",
+      "label": "Script or outline",
+      "from": "gantt",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 14.587,
+      "scoreTo": 14.587,
+      "fromLabel": "Timeline / plan",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "worse",
+      "note": "By hand Script or outline owns the plan picture; Host out-ranks it as keeper on a tie."
+     },
+     {
+      "where": "podcast",
+      "id": "export",
+      "label": "Exported audio",
+      "from": "audio_output",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Spoken response",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "The exported audio is the recording in another state; the picture is true of it."
+     },
+     {
+      "where": "podcast",
+      "id": "hosting",
+      "label": "Hosting service",
+      "from": "audio_output",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Spoken response",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "better",
+      "note": "Spoken audio for a hosting service misleads."
+     },
+     {
+      "where": "web-page",
+      "id": "dns",
+      "label": "Domain name system",
+      "from": "client",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 15,
+      "scoreTo": 15,
+      "fromLabel": "Frontend",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A browser picture for DNS misleads."
+     },
+     {
+      "where": "web-page",
+      "id": "style_sheet",
+      "label": "Style sheet",
+      "from": "client",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 18.159,
+      "scoreTo": 18.159,
+      "fromLabel": "Frontend",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "better",
+      "note": "A browser picture for a style sheet misleads."
+     },
+     {
+      "where": "web-page",
+      "id": "screen",
+      "label": "Finished page on screen",
+      "from": "client",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 18.159,
+      "scoreTo": 18.159,
+      "fromLabel": "Frontend",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "The finished page on screen is what the frontend picture shows."
+     },
+     {
+      "where": "fever",
+      "id": "fever",
+      "label": "Fever",
+      "from": "thermometer",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Thermometer / temperature",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "The thermometer is the right picture for Fever; Hypothalamus out-ranks it as keeper on a tie."
+     },
+     {
+      "where": "fever",
+      "id": "set_point_reset",
+      "label": "Set point lowered",
+      "from": "venn",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 31.592,
+      "scoreTo": 31.592,
+      "fromLabel": "Venn / sets",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "better",
+      "note": "venn is a word-sense error (traps-p3 tp13)."
+     },
+     {
+      "where": "earthquake",
+      "id": "slip",
+      "label": "Sudden slip",
+      "from": "gas_piston",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "better",
+      "note": "A gas piston for a fault slip misleads."
+     },
+     {
+      "where": "earthquake",
+      "id": "epicentre",
+      "label": "Epicentre",
+      "from": "lens",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Lens / focus",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A lens for an epicentre misleads (word sense)."
+     },
+     {
+      "where": "outline-bread",
+      "id": "gas",
+      "label": "Carbon dioxide",
+      "from": "hopper",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Hopper / raw material feed",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A hopper for carbon dioxide misleads."
+     },
+     {
+      "where": "outline-bread",
+      "id": "rise",
+      "label": "Rising",
+      "from": "gas_piston",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 13.732,
+      "scoreTo": 13.732,
+      "fromLabel": "Gas and piston / pressure",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "same",
+      "note": "Gas pressure is how dough rises; loosely related."
+     },
+     {
+      "where": "outline-rain",
+      "id": "vapour",
+      "label": "Water vapour",
+      "from": "water_cycle",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 20.529,
+      "scoreTo": 20.529,
+      "fromLabel": "Water cycle",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "same",
+      "note": "The water cycle is related context for water vapour."
+     },
+     {
+      "where": "outline-rain",
+      "id": "droplets",
+      "label": "Droplets growing",
+      "from": "cloud",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 13.732,
+      "scoreTo": 13.732,
+      "fromLabel": "Cloud",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "Droplets grow inside a cloud; the cloud picture is fair."
+     },
+     {
+      "where": "outline-food-chain",
+      "id": "herons",
+      "label": "Herons",
+      "from": "fish",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 16.64,
+      "scoreTo": 16.64,
+      "fromLabel": "Fish",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A fish for herons misleads."
+     },
+     {
+      "where": "outline-tax",
+      "id": "employer",
+      "label": "Employer",
+      "from": "revenue",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Revenue / income",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A revenue picture for the employer misleads."
+     },
+     {
+      "where": "outline-tax",
+      "id": "take_home",
+      "label": "Take-home pay",
+      "from": "tax",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Tax",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "same",
+      "note": "A tax picture for take-home pay is related context."
+     },
+     {
+      "where": "outline-newsroom",
+      "id": "newsroom",
+      "label": "Local newsroom",
+      "from": "team",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Team",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "By hand Local newsroom owns the team picture; Layout staff out-ranks it as keeper."
+     },
+     {
+      "where": "outline-newsroom",
+      "id": "reporters",
+      "label": "Reporters",
+      "from": "team",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 14.526,
+      "scoreTo": 14.526,
+      "fromLabel": "Team",
+      "toLabel": "Concept / definition",
+      "mark": 4,
+      "verdict": "worse",
+      "note": "Reporters are a team; the picture is true of them."
+     },
+     {
+      "where": "outline-newsroom",
+      "id": "fix",
+      "label": "Publish correction",
+      "from": "retry",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 29.174,
+      "scoreTo": 29.174,
+      "fromLabel": "Retry / correction",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "By hand Publish correction owns the correction picture; the keeper tie goes the other way."
+     },
+     {
+      "where": "outline-seed",
+      "id": "germination",
+      "label": "Germination",
+      "from": "seeds",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Seeds / dispersal",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "same",
+      "note": "Seeds for germination are related context."
+     },
+     {
+      "where": "outline-seed",
+      "id": "root",
+      "label": "Root",
+      "from": "seeds",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Seeds / dispersal",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "same",
+      "note": "Seeds for the root are related context."
+     },
+     {
+      "where": "outline-seed",
+      "id": "shoot",
+      "label": "Shoot",
+      "from": "seeds",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Seeds / dispersal",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "same",
+      "note": "Seeds for the shoot are related context."
+     },
+     {
+      "where": "script-coffee-shop",
+      "id": "barista",
+      "label": "Barista",
+      "from": "grinding",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Grinding / polishing",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "better",
+      "note": "A metal grinding wheel for the barista misleads (word sense)."
+     },
+     {
+      "where": "script-coffee-shop",
+      "id": "collect",
+      "label": "Collect coffee",
+      "from": "customer",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 14.587,
+      "scoreTo": 14.587,
+      "fromLabel": "Customer / user",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "same",
+      "note": "The customer figure for 'Collect coffee' is related: the customer collects it."
+     },
+     {
+      "where": "script-moon-phases",
+      "id": "lit_half",
+      "label": "Lit half",
+      "from": "moon",
+      "to": "concept_card",
+      "statusFrom": "needs-review",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "The lit half is part of the Moon; the picture is true of it."
+     },
+     {
+      "where": "script-moon-phases",
+      "id": "earth_observers",
+      "label": "Observers on Earth",
+      "from": "moon",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 15.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "better",
+      "note": "The Moon for observers on Earth misleads."
+     },
+     {
+      "where": "script-moon-phases",
+      "id": "new_moon",
+      "label": "New moon",
+      "from": "moon",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 37.592,
+      "scoreTo": 37.592,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "worse",
+      "note": "A new moon is the Moon in another phase; the picture is true of it."
+     },
+     {
+      "where": "script-moon-phases",
+      "id": "full_moon",
+      "label": "Full moon",
+      "from": "moon",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 31.592,
+      "scoreTo": 31.592,
+      "fromLabel": "Moon / phases",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "A full moon is the Moon in another phase; the picture is true of it."
+     },
+     {
+      "where": "script-recycling-plastic",
+      "id": "bottles",
+      "label": "Plastic bottles",
+      "from": "scrap",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 26.221,
+      "scoreTo": 26.221,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "same",
+      "note": "Scrap and recycling for plastic bottles in a recycling lesson is related."
+     },
+     {
+      "where": "script-recycling-plastic",
+      "id": "newbottles",
+      "label": "New bottles",
+      "from": "scrap",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Scrap / recycling",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "same",
+      "note": "As Plastic bottles; the two stay together."
+     },
+     {
+      "where": "script-hospital-triage",
+      "id": "home",
+      "label": "Sent home",
+      "from": "decision",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Decision",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "same",
+      "note": "A decision signpost for an outcome of the decision is related."
+     },
+     {
+      "where": "script-river",
+      "id": "meanders",
+      "label": "Meanders",
+      "from": "river",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 33.728,
+      "scoreTo": 33.728,
+      "fromLabel": "River",
+      "toLabel": "Concept / definition",
+      "mark": 1,
+      "verdict": "worse",
+      "note": "Meanders are part of the river; the picture is true of them."
+     },
+     {
+      "where": "script-river",
+      "id": "delta",
+      "label": "Delta",
+      "from": "river",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "River",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "worse",
+      "note": "A delta is the river's mouth; the river picture is fair."
+     },
+     {
+      "where": "script-river",
+      "id": "sea",
+      "label": "Sea",
+      "from": "river",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 33.424,
+      "scoreTo": 33.424,
+      "fromLabel": "River",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "better",
+      "note": "A river for the sea misleads."
+     },
+     {
+      "where": "script-bees",
+      "id": "nectar",
+      "label": "Nectar",
+      "from": "flower",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 14.587,
+      "scoreTo": 14.587,
+      "fromLabel": "Flower / bloom",
+      "toLabel": "Concept / definition",
+      "mark": 2,
+      "verdict": "same",
+      "note": "A flower for nectar is related context."
+     },
+     {
+      "where": "script-bees",
+      "id": "pollen",
+      "label": "Pollen",
+      "from": "flower",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 14.587,
+      "scoreTo": 14.587,
+      "fromLabel": "Flower / bloom",
+      "toLabel": "Concept / definition",
+      "mark": 4,
+      "verdict": "same",
+      "note": "A flower for pollen is related context."
+     },
+     {
+      "where": "script-bees",
+      "id": "next_flower",
+      "label": "Next flower",
+      "from": "flower",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 29.174,
+      "scoreTo": 29.174,
+      "fromLabel": "Flower / bloom",
+      "toLabel": "Concept / definition",
+      "mark": 3,
+      "verdict": "worse",
+      "note": "The flower picture is true of the next flower; a blank card loses it."
+     },
+     {
+      "where": "script-library",
+      "id": "reshelve",
+      "label": "Reshelve book",
+      "from": "returns",
+      "to": "concept_card",
+      "statusFrom": "exact",
+      "statusTo": "generic",
+      "scoreFrom": 18.955,
+      "scoreTo": 18.955,
+      "fromLabel": "Returns / reverse logistics",
+      "toLabel": "Concept / definition",
+      "mark": 0,
+      "verdict": "same",
+      "note": "Returns for reshelving is related."
+     }
+    ]
+   },
+   "design+step": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 76
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 71
+     },
+     "standIn": {
+      "before": 120,
+      "after": 7
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 64
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 5
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 31
+     },
+     "marked": 116,
+     "marksStored": 173,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 5
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "step": {
+       "before": 23,
+       "after": 0
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 126
+     },
+     "lessonsReachingMark": {
+      "1": 29,
+      "2": 20,
+      "3": 15,
+      "4": 11,
+      "5": 7,
+      "6": 5,
+      "7": 4,
+      "8": 3,
+      "9": 3,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   },
+   "projected-specs": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 79
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 72
+     },
+     "standIn": {
+      "before": 120,
+      "after": 26
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 46
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 7
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 32
+     },
+     "marked": 57,
+     "marksStored": 89,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 3
+      },
+      "decision": {
+       "before": 2,
+       "after": 2
+      },
+      "shape:immune_cell": {
+       "before": 0,
+       "after": 3
+      },
+      "shape:person_chef": {
+       "before": 0,
+       "after": 1
+      },
+      "shape:person_medic": {
+       "before": 0,
+       "after": 1
+      },
+      "shape:person_official": {
+       "before": 0,
+       "after": 1
+      },
+      "step": {
+       "before": 23,
+       "after": 15
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 89
+     },
+     "lessonsReachingMark": {
+      "1": 20,
+      "2": 13,
+      "3": 6,
+      "4": 4,
+      "5": 4,
+      "6": 3,
+      "7": 2,
+      "8": 2,
+      "9": 2,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   },
+   "projected-specs+catalogue": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 74
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 67
+     },
+     "standIn": {
+      "before": 120,
+      "after": 25
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 42
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 7
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 30
+     },
+     "marked": 55,
+     "marksStored": 86,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 3
+      },
+      "decision": {
+       "before": 2,
+       "after": 1
+      },
+      "shape:immune_cell": {
+       "before": 0,
+       "after": 3
+      },
+      "shape:person_chef": {
+       "before": 0,
+       "after": 1
+      },
+      "shape:person_medic": {
+       "before": 0,
+       "after": 1
+      },
+      "shape:person_official": {
+       "before": 0,
+       "after": 1
+      },
+      "step": {
+       "before": 23,
+       "after": 15
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 86
+     },
+     "lessonsReachingMark": {
+      "1": 19,
+      "2": 13,
+      "3": 6,
+      "4": 4,
+      "5": 3,
+      "6": 3,
+      "7": 2,
+      "8": 2,
+      "9": 2,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   },
+   "projected-specs+catalogue+step": {
+    "totals": {
+     "components": 417,
+     "pictureRepeats": {
+      "before": 192,
+      "after": 58
+     },
+     "differentThings": {
+      "before": 184,
+      "after": 52
+     },
+     "standIn": {
+      "before": 120,
+      "after": 10
+     },
+     "realPicture": {
+      "before": 64,
+      "after": 42
+     },
+     "sameThingKept": {
+      "before": 8,
+      "after": 6
+     },
+     "lessonsWithARepeatOfDifferentThings": {
+      "before": 40,
+      "after": 29
+     },
+     "marked": 71,
+     "marksStored": 124,
+     "standInByPicture": {
+      "concept_card": {
+       "before": 90,
+       "after": 0
+      },
+      "customer": {
+       "before": 5,
+       "after": 3
+      },
+      "decision": {
+       "before": 2,
+       "after": 1
+      },
+      "shape:immune_cell": {
+       "before": 0,
+       "after": 3
+      },
+      "shape:person_chef": {
+       "before": 0,
+       "after": 1
+      },
+      "shape:person_medic": {
+       "before": 0,
+       "after": 1
+      },
+      "shape:person_official": {
+       "before": 0,
+       "after": 1
+      },
+      "step": {
+       "before": 23,
+       "after": 0
+      }
+     },
+     "standInCards": {
+      "before": 126,
+      "after": 86
+     },
+     "lessonsReachingMark": {
+      "1": 21,
+      "2": 15,
+      "3": 7,
+      "4": 4,
+      "5": 3,
+      "6": 3,
+      "7": 2,
+      "8": 2,
+      "9": 2,
+      "10": 1
+     },
+     "newlyProhibited": [],
+     "changed": 0,
+     "better": 0,
+     "same": 0,
+     "worse": 0,
+     "unjudged": 0,
+     "status": {
+      "up": 0,
+      "same": 0,
+      "down": 0
+     }
+    },
+    "changes": []
+   }
+  },
+  "marks": [
+   {
+    "lesson": "vaccine-exit7",
+    "cards": 10,
+    "drawings": 10,
+    "pairs": 45,
+    "differentToldApart": 45,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Vaccine [9]; Harmless germ piece [4]; Antigen-presenting cells [1]; B cells [2]; Antibodies [plain]; Memory B cells [6]; Memory T cells [7]; Real germ [8]; Infected cells [5]; Germ destroyed [3]"
+   },
+   {
+    "lesson": "vaccine",
+    "cards": 7,
+    "drawings": 7,
+    "pairs": 21,
+    "differentToldApart": 21,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Vaccine [6]; Antigen-presenting cell [1]; Lymph node [2]; Plasma cell [4]; Antibody [plain]; Memory B cell [3]; Real germ [5]"
+   },
+   {
+    "lesson": "photosynthesis",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Carbon dioxide [plain]; Oxygen [1]"
+   },
+   {
+    "lesson": "bill-to-law",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Identical text [1]; Head of state [plain]"
+   },
+   {
+    "lesson": "restaurant-order",
+    "cards": 3,
+    "drawings": 3,
+    "pairs": 3,
+    "differentToldApart": 3,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Server [2]; Order ticket [1]; Expediter [plain]"
+   },
+   {
+    "lesson": "heart",
+    "cards": 3,
+    "drawings": 3,
+    "pairs": 3,
+    "differentToldApart": 2,
+    "sameKeptTogether": 0,
+    "falseSplits": [
+     "Left atrium / Right atrium"
+    ],
+    "stillAlike": [],
+    "cardsAndMarks": "Right atrium [2]; Left atrium [1]; Aorta [plain]"
+   },
+   {
+    "lesson": "news-story",
+    "cards": 6,
+    "drawings": 6,
+    "pairs": 15,
+    "differentToldApart": 15,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "News story draft [5]; Editor [2]; Copy editor [plain]; Layout designer [4]; Delivered newspaper [1]; Front page placement [3]"
+   },
+   {
+    "lesson": "election-count",
+    "cards": 4,
+    "drawings": 4,
+    "pairs": 6,
+    "differentToldApart": 6,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "National total [2]; Constituency winner [plain]; Government formed [1]; Results published [3]"
+   },
+   {
+    "lesson": "digestion",
+    "cards": 10,
+    "drawings": 10,
+    "pairs": 45,
+    "differentToldApart": 45,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Mouth [5]; Tongue [9]; Oesophagus [6]; Protein breakdown [8]; Chyme [2]; Pancreas [7]; Liver [4]; Bile [plain]; Blood [1]; Faeces [3]"
+   },
+   {
+    "lesson": "volcano",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Conduit [1]; Ash and lava [plain]"
+   },
+   {
+    "lesson": "bank-loan",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Collateral [plain]; Collateral seized [1]"
+   },
+   {
+    "lesson": "paper-recycling",
+    "cards": 3,
+    "drawings": 3,
+    "pairs": 3,
+    "differentToldApart": 3,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Pulper tank [2]; Fibre pulp [plain]; New paper [1]"
+   },
+   {
+    "lesson": "clinical-trial",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Placebo [1]; Blinding [plain]"
+   },
+   {
+    "lesson": "tides",
+    "cards": 4,
+    "drawings": 4,
+    "pairs": 6,
+    "differentToldApart": 5,
+    "sameKeptTogether": 0,
+    "falseSplits": [
+     "High tide (far side) / High tide (near side)"
+    ],
+    "stillAlike": [],
+    "cardsAndMarks": "High tide (near side) [1]; High tide (far side) [plain]; Spring tide [3]; Slowing of rotation [2]"
+   },
+   {
+    "lesson": "fever",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Macrophage [1]; Cytokine [plain]"
+   },
+   {
+    "lesson": "earthquake",
+    "cards": 3,
+    "drawings": 3,
+    "pairs": 3,
+    "differentToldApart": 3,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Mantle [plain]; Tectonic plates [2]; Plate boundary [1]"
+   },
+   {
+    "lesson": "outline-kidneys",
+    "cards": 11,
+    "drawings": 11,
+    "pairs": 55,
+    "differentToldApart": 55,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Blood [1]; Kidney [4]; Nephron [5]; Waste products [9]; Urine [8]; Ureter [6]; Bladder [plain]; Urethra [7]; Water balance [10]; Dilute urine [3]; Concentrated urine [2]"
+   },
+   {
+    "lesson": "outline-courts",
+    "cards": 8,
+    "drawings": 8,
+    "pairs": 28,
+    "differentToldApart": 28,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Police [3]; Suspect [7]; Evidence [1]; Prosecution [4]; Defence [plain]; Judge [2]; Sentence [6]; Release [5]"
+   },
+   {
+    "lesson": "outline-bread",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Dough [1]; Crisp crust [plain]"
+   },
+   {
+    "lesson": "outline-blood-donation",
+    "cards": 4,
+    "drawings": 4,
+    "pairs": 6,
+    "differentToldApart": 6,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Donated blood bag [2]; Body replaces fluid [plain]; Cold storage [1]; Several lives helped [3]"
+   },
+   {
+    "lesson": "outline-tax",
+    "cards": 3,
+    "drawings": 3,
+    "pairs": 3,
+    "differentToldApart": 3,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Wages [2]; Government [plain]; Public services [1]"
+   },
+   {
+    "lesson": "outline-newsroom",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Published story [plain]; Reliable news [1]"
+   },
+   {
+    "lesson": "outline-ambulance",
+    "cards": 4,
+    "drawings": 4,
+    "pairs": 6,
+    "differentToldApart": 6,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Call handler [1]; Ambulance [plain]; Paramedics [2]; Patient stable [3]"
+   },
+   {
+    "lesson": "script-lungs",
+    "cards": 5,
+    "drawings": 5,
+    "pairs": 10,
+    "differentToldApart": 10,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Windpipe [4]; Bronchi [1]; Oxygen [3]; Blood [plain]; Carbon dioxide [2]"
+   },
+   {
+    "lesson": "script-voting",
+    "cards": 6,
+    "drawings": 6,
+    "pairs": 15,
+    "differentToldApart": 15,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Voter register [5]; Polling station [2]; Ballot paper [1]; Sealed ballot box [4]; Returning officer [3]; Announced result [plain]"
+   },
+   {
+    "lesson": "script-coffee-shop",
+    "cards": 4,
+    "drawings": 4,
+    "pairs": 6,
+    "differentToldApart": 6,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Cashier [plain]; Order on cup [2]; Espresso shot [1]; Steamed milk [3]"
+   },
+   {
+    "lesson": "script-broadcast",
+    "cards": 4,
+    "drawings": 4,
+    "pairs": 6,
+    "differentToldApart": 6,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Presenter [1]; Studio cameras [2]; Home aerials [plain]; Televisions [3]"
+   },
+   {
+    "lesson": "script-bees",
+    "cards": 2,
+    "drawings": 2,
+    "pairs": 1,
+    "differentToldApart": 1,
+    "sameKeptTogether": 0,
+    "falseSplits": [],
+    "stillAlike": [],
+    "cardsAndMarks": "Honey [1]; Colony [plain]"
+   }
+  ],
+  "shown": {
+   "volcano": [
+    {
+     "id": "magma",
+     "label": "Magma",
+     "today": "strata (exact)",
+     "design": "strata (exact)",
+     "why": "shared",
+     "naiveF0": "",
+     "demoteAll": "concept_card + mark 5 (generic)"
+    },
+    {
+     "id": "magma_chamber",
+     "label": "Magma chamber",
+     "today": "volcano (exact)",
+     "design": "volcano (exact)",
+     "why": "shared",
+     "naiveF0": "",
+     "demoteAll": "concept_card + mark 6 (generic)"
+    },
+    {
+     "id": "rising",
+     "label": "Magma rises",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "alone",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "dissolved_gas",
+     "label": "Dissolved gases",
+     "today": "gas_piston (exact)",
+     "design": "gas_piston (exact)",
+     "why": "shared",
+     "naiveF0": "",
+     "demoteAll": "concept_card + mark 2 (generic)"
+    },
+    {
+     "id": "bubbles",
+     "label": "Gas bubbles form",
+     "today": "gas_piston (exact)",
+     "design": "gas_piston (exact)",
+     "why": "shared",
+     "naiveF0": "offshore_rig (exact)",
+     "demoteAll": "concept_card + mark 4 (generic)"
+    },
+    {
+     "id": "conduit",
+     "label": "Conduit",
+     "today": "concept_card (generic)",
+     "design": "concept_card + mark 1 (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "pressure",
+     "label": "Pressure build-up",
+     "today": "gas_piston (exact)",
+     "design": "gas_piston (exact)",
+     "why": "keeps",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "vent",
+     "label": "Vent",
+     "today": "decision (generic)",
+     "design": "decision (generic)",
+     "why": "alone",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "eruption",
+     "label": "Explosive eruption",
+     "today": "volcano (exact)",
+     "design": "volcano (exact)",
+     "why": "shared",
+     "naiveF0": "",
+     "demoteAll": "concept_card + mark 3 (generic)"
+    },
+    {
+     "id": "ash_lava",
+     "label": "Ash and lava",
+     "today": "concept_card (generic)",
+     "design": "concept_card (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "layers",
+     "label": "Rock layers",
+     "today": "strata (exact)",
+     "design": "strata (exact)",
+     "why": "keeps",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "cone",
+     "label": "Volcano cone",
+     "today": "volcano (exact)",
+     "design": "volcano (exact)",
+     "why": "keeps",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "quiet",
+     "label": "Quiet period",
+     "today": "volcano (exact)",
+     "design": "volcano (exact)",
+     "why": "shared",
+     "naiveF0": "pendulum (exact)",
+     "demoteAll": "concept_card + mark 7 (generic)"
+    }
+   ],
+   "restaurant-order": [
+    {
+     "id": "customer",
+     "label": "Customer",
+     "today": "customer (exact)",
+     "design": "customer (exact)",
+     "why": "keeps",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "server",
+     "label": "Server",
+     "today": "concept_card (generic)",
+     "design": "concept_card + mark 2 (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "ticket",
+     "label": "Order ticket",
+     "today": "concept_card (generic)",
+     "design": "concept_card + mark 1 (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "expediter",
+     "label": "Expediter",
+     "today": "concept_card (generic)",
+     "design": "concept_card (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "grill",
+     "label": "Grill cook",
+     "today": "customer (generic)",
+     "design": "customer (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "plate",
+     "label": "Assembled plate",
+     "today": "customer (exact)",
+     "design": "customer (exact)",
+     "why": "shared",
+     "naiveF0": "",
+     "demoteAll": "concept_card (generic)"
+    },
+    {
+     "id": "cleanup",
+     "label": "Clean and restock",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "alone",
+     "naiveF0": "",
+     "demoteAll": ""
+    }
+   ],
+   "election-count": [
+    {
+     "id": "vote_marking",
+     "label": "Voter marks ballot",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "polling_close",
+     "label": "Polling station closes",
+     "today": "decision (generic)",
+     "design": "decision (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "box_transport",
+     "label": "Sealed boxes carried",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "sorting",
+     "label": "Sort papers by candidate",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "counting",
+     "label": "Count and record totals",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "observers",
+     "label": "Party observers",
+     "today": "deal (needs-review)",
+     "design": "deal (needs-review)",
+     "why": "alone",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "spoiled",
+     "label": "Spoiled papers set aside",
+     "today": "decision (generic)",
+     "design": "decision (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "results_forms",
+     "label": "Results forms sent",
+     "today": "step (generic)",
+     "design": "step (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "national_total",
+     "label": "National total",
+     "today": "concept_card (generic)",
+     "design": "concept_card + mark 2 (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "seat_winner",
+     "label": "Constituency winner",
+     "today": "concept_card (generic)",
+     "design": "concept_card (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "government",
+     "label": "Government formed",
+     "today": "concept_card (generic)",
+     "design": "concept_card + mark 1 (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    },
+    {
+     "id": "publication",
+     "label": "Results published",
+     "today": "concept_card (generic)",
+     "design": "concept_card + mark 3 (generic)",
+     "why": "stand-in",
+     "naiveF0": "",
+     "demoteAll": ""
+    }
+   ]
+  },
+  "perLesson": [
+   {
+    "id": "vaccine-exit7",
+    "before": {
+     "diff": {
+      "stand-in": 9,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 9
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Vaccine: concept_card#9",
+     "Harmless germ piece: concept_card#4",
+     "Antigen-presenting cells: concept_card#1",
+     "Helper T cells: neuron",
+     "B cells: concept_card#2",
+     "Antibodies: concept_card",
+     "Memory B cells: concept_card#6",
+     "Memory T cells: concept_card#7",
+     "Real germ: concept_card#8",
+     "Infected cells: concept_card#5",
+     "Germ destroyed: concept_card#3"
+    ]
+   },
+   {
+    "id": "vaccine",
+    "before": {
+     "diff": {
+      "stand-in": 6,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 6
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Vaccine: concept_card#6",
+     "Antigen-presenting cell: concept_card#1",
+     "Lymph node: concept_card#2",
+     "Helper T cell: neuron",
+     "Activated B cell: step",
+     "Plasma cell: concept_card#4",
+     "Antibody: concept_card",
+     "Memory B cell: concept_card#3",
+     "Real germ: concept_card#5",
+     "Fast antibody response: cancel"
+    ]
+   },
+   {
+    "id": "water-cycle",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Sun: sun",
+     "Oceans, lakes, rivers: lake",
+     "Evaporation: water_cycle",
+     "Transpiration: step",
+     "Condensation: quench",
+     "Clouds: cloud",
+     "Precipitation: rain",
+     "Groundwater: aquifer",
+     "Runoff: river",
+     "Rivers: river"
+    ]
+   },
+   {
+    "id": "photosynthesis",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Sunlight: sun",
+     "Water: well",
+     "Roots: fungus",
+     "Stem: well",
+     "Leaves: plant_growth",
+     "Carbon dioxide: concept_card",
+     "Chlorophyll: sun",
+     "Photosynthesis: photosynthesis",
+     "Glucose: plant_growth",
+     "Oxygen: concept_card#1",
+     "Growth of new leaves and roots: plant_growth",
+     "Starch store: seeds"
+    ]
+   },
+   {
+    "id": "bill-to-law",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Bill: invoice",
+     "First chamber: step",
+     "Committee study: meeting",
+     "Chamber vote: decision",
+     "Second chamber: mastery_steps",
+     "Identical text: concept_card#1",
+     "Joint committee: meeting",
+     "Head of state: concept_card",
+     "Act of parliament: invoice",
+     "Refusal to sign: invoice"
+    ]
+   },
+   {
+    "id": "restaurant-order",
+    "before": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Customer: customer",
+     "Server: concept_card#2",
+     "Order ticket: concept_card#1",
+     "Expediter: concept_card",
+     "Grill cook: customer",
+     "Assembled plate: customer",
+     "Clean and restock: step"
+    ]
+   },
+   {
+    "id": "heart",
+    "before": {
+     "diff": {
+      "stand-in": 3,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 2,
+     "standInBy": {
+      "concept_card": 1,
+      "step": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {
+      "step": 2
+     }
+    },
+    "drawn": [
+     "Heart: heart",
+     "Right atrium: concept_card#2",
+     "Right ventricle: step",
+     "Lungs: step",
+     "Left atrium: concept_card#1",
+     "Left ventricle: step",
+     "Aorta: concept_card",
+     "Capillaries: step",
+     "Valves: heart"
+    ]
+   },
+   {
+    "id": "news-story",
+    "before": {
+     "diff": {
+      "stand-in": 5,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 5
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Reporter: customer",
+     "News story draft: concept_card#5",
+     "Editor: concept_card#2",
+     "Rewrite story: rating",
+     "Copy editor: concept_card",
+     "Layout designer: concept_card#4",
+     "Production team: team",
+     "Delivered newspaper: concept_card#1",
+     "Front page placement: concept_card#3"
+    ]
+   },
+   {
+    "id": "election-count",
+    "before": {
+     "diff": {
+      "stand-in": 8,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 4,
+      "decision": 1,
+      "concept_card": 3
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 5,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 4,
+      "decision": 1
+     }
+    },
+    "drawn": [
+     "Voter marks ballot: step",
+     "Polling station closes: decision",
+     "Sealed boxes carried: step",
+     "Sort papers by candidate: step",
+     "Count and record totals: step",
+     "Party observers: deal",
+     "Spoiled papers set aside: decision",
+     "Results forms sent: step",
+     "National total: concept_card#2",
+     "Constituency winner: concept_card",
+     "Government formed: concept_card#1",
+     "Results published: concept_card#3"
+    ]
+   },
+   {
+    "id": "digestion",
+    "before": {
+     "diff": {
+      "stand-in": 11,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 9,
+      "step": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 2
+     }
+    },
+    "drawn": [
+     "Mouth: concept_card#5",
+     "Saliva: start",
+     "Tongue: concept_card#9",
+     "Oesophagus: concept_card#6",
+     "Stomach: step",
+     "Protein breakdown: concept_card#8",
+     "Chyme: concept_card#2",
+     "Small intestine: microscope",
+     "Pancreas: concept_card#7",
+     "Liver: concept_card#4",
+     "Bile: concept_card",
+     "Absorption into blood: step",
+     "Blood: concept_card#1",
+     "Large intestine: step",
+     "Faeces: concept_card#3"
+    ]
+   },
+   {
+    "id": "volcano",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 6,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 6,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Magma: strata",
+     "Magma chamber: volcano",
+     "Magma rises: step",
+     "Dissolved gases: gas_piston",
+     "Gas bubbles form: gas_piston",
+     "Conduit: concept_card#1",
+     "Pressure build-up: gas_piston",
+     "Vent: decision",
+     "Explosive eruption: volcano",
+     "Ash and lava: concept_card",
+     "Rock layers: strata",
+     "Volcano cone: volcano",
+     "Quiet period: volcano"
+    ]
+   },
+   {
+    "id": "compost",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Compost pile: decay",
+     "Bacteria: scrap",
+     "Fungi: fungus",
+     "Worms and detritivores: scrap",
+     "Air (oxygen): gas_supply",
+     "Moisture: concept_card",
+     "Heat: burner",
+     "Humus: scrap",
+     "Soil structure: fungus",
+     "Plants: forklift",
+     "Food and garden waste: landfill"
+    ]
+   },
+   {
+    "id": "bank-loan",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Loan application form: debt",
+     "Credit history: loan",
+     "Credit officer: customer",
+     "Credit score: loan",
+     "Debt-to-income ratio: debt",
+     "Collateral: concept_card",
+     "Loan approver: decision",
+     "Loan paid out: loan",
+     "Repayment with interest: loan",
+     "Missed repayments: start",
+     "Collateral seized: concept_card#1"
+    ]
+   },
+   {
+    "id": "paper-recycling",
+    "before": {
+     "diff": {
+      "stand-in": 4,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 2,
+      "concept_card": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 2
+     }
+    },
+    "drawn": [
+     "Collect used paper: paper",
+     "Sort out contaminants: step",
+     "Pulper tank: concept_card#2",
+     "Fibre pulp: concept_card",
+     "Deinking: step",
+     "Mesh screen: step",
+     "Wet sheet: etching",
+     "Press rollers: bending",
+     "Hot drum drying: bending",
+     "Roll and cut: rolling_mill",
+     "New paper: concept_card#1",
+     "Fibres used up: paper"
+    ]
+   },
+   {
+    "id": "clinical-trial",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 2,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 2,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Lab and animal tests: lab_notebook",
+     "Early results: start",
+     "Clinical trials: test_tubes",
+     "Phase 1 trial: moon",
+     "Phase 2 trial: moon",
+     "Phase 3 trial: test_tubes",
+     "Placebo: concept_card#1",
+     "Randomisation: step",
+     "Blinding: concept_card",
+     "Outcome data: observation",
+     "Safety committee: team",
+     "Regulator review: practice_loop",
+     "Post-approval monitoring: approval"
+    ]
+   },
+   {
+    "id": "tides",
+    "before": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {
+      "concept_card": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Moon's gravity: moon",
+     "Ocean water: water_cycle",
+     "High tide (near side): concept_card#1",
+     "High tide (far side): concept_card",
+     "Earth's rotation: step",
+     "Low tide: valve",
+     "Sun's pull: sun",
+     "Spring tide: concept_card#3",
+     "Neap tide: cancel",
+     "Slowing of rotation: concept_card#2"
+    ]
+   },
+   {
+    "id": "podcast",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Host: gantt",
+     "Script or outline: gantt",
+     "Recorded audio: audio_output",
+     "Audio editing: editor",
+     "Master file: download",
+     "Exported audio: audio_output",
+     "Hosting service: audio_output",
+     "RSS feed: pipeline",
+     "Podcast directories: external",
+     "Listener: customer",
+     "Podcast app: mobile"
+    ]
+   },
+   {
+    "id": "web-page",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "You: concept_card",
+     "Browser: client",
+     "Domain name system: client",
+     "Web server: scraper",
+     "HTML page: pipeline",
+     "Images and styles: builder",
+     "Style sheet: client",
+     "Scripts: click",
+     "Build the page: pipeline",
+     "Finished page on screen: client"
+    ]
+   },
+   {
+    "id": "fever",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Infection: start",
+     "Macrophage: concept_card#1",
+     "Cytokine: concept_card",
+     "Hypothalamus: thermometer",
+     "Raised set point: venn",
+     "Heat production: burner",
+     "Skin vasoconstriction: reactor",
+     "Fever: thermometer",
+     "Slowed microbe growth: tree",
+     "Faster immune cells: robot_arm",
+     "Infection cleared: deforestation",
+     "Set point lowered: venn",
+     "Cooling: quench"
+    ]
+   },
+   {
+    "id": "school-lunch",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Weekly menu: meeting",
+     "Check storeroom stock: inventory",
+     "Food suppliers: supplier",
+     "Prepare main meal: step",
+     "Food temperature limits: thermometer",
+     "Serving line: expense",
+     "Till payment: transfer",
+     "Students: team",
+     "Wash trays and cutlery: quench",
+     "Leftover food record: gantt"
+    ]
+   },
+   {
+    "id": "earthquake",
+    "before": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Mantle: concept_card",
+     "Internal heat: geothermal",
+     "Tectonic plates: concept_card#2",
+     "Plate boundary: concept_card#1",
+     "Stuck rock: strata",
+     "Built-up pressure: gas_piston",
+     "Sudden slip: gas_piston",
+     "Seismic waves: wave",
+     "Focus: lens",
+     "Epicentre: lens",
+     "Earthquake: earthquake"
+    ]
+   },
+   {
+    "id": "outline-kidneys",
+    "before": {
+     "diff": {
+      "stand-in": 10,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 10
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Blood: concept_card#1",
+     "Kidney: concept_card#4",
+     "Nephron: concept_card#5",
+     "Waste products: concept_card#9",
+     "Useful substances returned: step",
+     "Urine: concept_card#8",
+     "Ureter: concept_card#6",
+     "Bladder: concept_card",
+     "Urethra: concept_card#7",
+     "Water balance: concept_card#10",
+     "Dilute urine: concept_card#3",
+     "Concentrated urine: concept_card#2"
+    ]
+   },
+   {
+    "id": "outline-courts",
+    "before": {
+     "diff": {
+      "stand-in": 8,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 7,
+      "decision": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "decision": 1
+     }
+    },
+    "drawn": [
+     "Police: concept_card#3",
+     "Suspect: concept_card#7",
+     "Evidence: concept_card#1",
+     "Prosecution: concept_card#4",
+     "Defence: concept_card",
+     "Jury: decision",
+     "Judge: concept_card#2",
+     "Guilty verdict: decision",
+     "Sentence: concept_card#6",
+     "Release: concept_card#5"
+    ]
+   },
+   {
+    "id": "outline-bread",
+    "before": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 1,
+      "step": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 1
+     }
+    },
+    "drawn": [
+     "Dough: concept_card#1",
+     "Yeast: fungus",
+     "Flour sugars: hopper",
+     "Carbon dioxide: hopper",
+     "Kneading: step",
+     "Gluten network: neuron",
+     "Rising: gas_piston",
+     "Shaping: step",
+     "Hot oven: heat_treat",
+     "Gas expansion: gas_piston",
+     "Crisp crust: concept_card"
+    ]
+   },
+   {
+    "id": "outline-rain",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Sea: tide",
+     "Sun: sun",
+     "Evaporation: water_cycle",
+     "Water vapour: water_cycle",
+     "Cooling: quench",
+     "Condensation: step",
+     "Clouds: cloud",
+     "Droplets growing: cloud",
+     "Rain: rain",
+     "River flow: river"
+    ]
+   },
+   {
+    "id": "outline-food-chain",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Algae: sun",
+     "Tadpoles: concept_card",
+     "Fish: fish",
+     "Herons: fish",
+     "Energy lost as heat: burner"
+    ]
+   },
+   {
+    "id": "outline-blood-donation",
+    "before": {
+     "diff": {
+      "stand-in": 8,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1,
+      "step": 4,
+      "concept_card": 3
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 5,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1,
+      "step": 4
+     }
+    },
+    "drawn": [
+     "Donor: customer",
+     "Nurse health check: step",
+     "Draw blood: step",
+     "Donated blood bag: concept_card#2",
+     "Body replaces fluid: concept_card",
+     "Laboratory testing: step",
+     "Passes all tests: decision",
+     "Separate blood parts: step",
+     "Cold storage: concept_card#1",
+     "Patient: customer",
+     "Transfusion: step",
+     "Several lives helped: concept_card#3"
+    ]
+   },
+   {
+    "id": "outline-tax",
+    "before": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 2
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Wages: concept_card#2",
+     "Employer: revenue",
+     "Income tax: revenue",
+     "Tax office: team",
+     "Worker tax records: tax",
+     "Government: concept_card",
+     "Public services: concept_card#1",
+     "Take-home pay: tax"
+    ]
+   },
+   {
+    "id": "outline-newsroom",
+    "before": {
+     "diff": {
+      "stand-in": 4,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 2,
+      "customer": 1,
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 3,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 2,
+      "customer": 1
+     }
+    },
+    "drawn": [
+     "Local newsroom: team",
+     "Reporters: team",
+     "Gather facts: step",
+     "Editors: customer",
+     "Check story: step",
+     "Layout staff: team",
+     "Published story: concept_card",
+     "Readers: customer",
+     "Correction request: retry",
+     "Compare with notes: step",
+     "Publish correction: retry",
+     "Reliable news: concept_card#1"
+    ]
+   },
+   {
+    "id": "outline-seed",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Seed: seeds",
+     "Water uptake: water_cycle",
+     "Germination: seeds",
+     "Root: seeds",
+     "Shoot: seeds",
+     "First leaves: fungus",
+     "Photosynthesis: photosynthesis",
+     "Sugar: concept_card"
+    ]
+   },
+   {
+    "id": "outline-ambulance",
+    "before": {
+     "diff": {
+      "stand-in": 8,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1,
+      "step": 4,
+      "concept_card": 3
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 5,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1,
+      "step": 4
+     }
+    },
+    "drawn": [
+     "Person in trouble: customer",
+     "Emergency call: step",
+     "Call handler: concept_card#1",
+     "Triage questions: step",
+     "Ambulance: concept_card",
+     "Paramedics: concept_card#2",
+     "Patient assessment: step",
+     "On-scene treatment: step",
+     "Hospital emergency department: team",
+     "Doctors and nurses: customer",
+     "Handover report: step",
+     "Patient stable: concept_card#3"
+    ]
+   },
+   {
+    "id": "script-lungs",
+    "before": {
+     "diff": {
+      "stand-in": 4,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 4
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Air: wind",
+     "Windpipe: concept_card#4",
+     "Bronchi: concept_card#1",
+     "Alveoli: gas_piston",
+     "Oxygen: concept_card#3",
+     "Blood: concept_card",
+     "Carbon dioxide: concept_card#2",
+     "Breathe out: step"
+    ]
+   },
+   {
+    "id": "script-voting",
+    "before": {
+     "diff": {
+      "stand-in": 7,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1,
+      "concept_card": 5,
+      "step": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 2,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1,
+      "step": 1
+     }
+    },
+    "drawn": [
+     "Voter: customer",
+     "Voter register: concept_card#5",
+     "Register to vote: step",
+     "Polling station: concept_card#2",
+     "Poll clerk: customer",
+     "Ballot paper: concept_card#1",
+     "Sealed ballot box: concept_card#4",
+     "Hand counting: step",
+     "Returning officer: concept_card#3",
+     "Announced result: concept_card"
+    ]
+   },
+   {
+    "id": "script-coffee-shop",
+    "before": {
+     "diff": {
+      "stand-in": 3,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 3
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Customer: customer",
+     "Cashier: concept_card",
+     "Barista: grinding",
+     "Order on cup: concept_card#2",
+     "Espresso shot: concept_card#1",
+     "Grind and pull shot: grinding",
+     "Steamed milk: concept_card#3",
+     "Pour milk over espresso: ladle",
+     "Call name: andon",
+     "Finished coffee: first_mile",
+     "Collect coffee: customer"
+    ]
+   },
+   {
+    "id": "script-moon-phases",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 4,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Sunlight: sun",
+     "Moon: moon",
+     "Lit half: moon",
+     "Orbit around Earth: orbit",
+     "Observers on Earth: moon",
+     "New moon: moon",
+     "Full moon: moon"
+    ]
+   },
+   {
+    "id": "script-recycling-plastic",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Plastic bottles: scrap",
+     "People: team",
+     "Recycling bin: scrap",
+     "Collection truck: first_mile",
+     "Sorting centre: cnc_mill",
+     "Sorting machines: andon",
+     "Plastic flakes: concept_card",
+     "Washing and shredding: quench",
+     "Plastic pellets: hopper",
+     "Melting and pelletising: furnace",
+     "Bottle factory: supplier",
+     "New bottles: scrap"
+    ]
+   },
+   {
+    "id": "script-hospital-triage",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "step": 1
+     }
+    },
+    "drawn": [
+     "Patient: customer",
+     "Triage assessment: step",
+     "Priority level: mastery_steps",
+     "Doctor examination: step",
+     "Discharge or admit: decision",
+     "Sent home: decision",
+     "Admitted to hospital: decision"
+    ]
+   },
+   {
+    "id": "script-broadcast",
+    "before": {
+     "diff": {
+      "stand-in": 3,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "concept_card": 3
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 0,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Presenter: concept_card#1",
+     "Studio cameras: concept_card#2",
+     "Control room: valve",
+     "Transmitter: step",
+     "Home aerials: concept_card",
+     "Televisions: concept_card#3"
+    ]
+   },
+   {
+    "id": "script-river",
+    "before": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 3,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Rain: rain",
+     "Small streams: microscope",
+     "River: river",
+     "Erosion of rock: erosion",
+     "Sediment load: strata",
+     "Meanders: river",
+     "Delta: river",
+     "Sea: river"
+    ]
+   },
+   {
+    "id": "script-bees",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {
+      "concept_card": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 0,
+      "stretched": 2,
+      "same-thing": 0
+     },
+     "allowed": 1,
+     "standInBy": {}
+    },
+    "drawn": [
+     "Worker bee: customer",
+     "Flower: flower",
+     "Nectar: flower",
+     "Pollen: flower",
+     "Next flower: flower",
+     "Fertilisation: seeds",
+     "Honey: concept_card#1",
+     "Turn nectar into honey: lathe",
+     "Colony: concept_card"
+    ]
+   },
+   {
+    "id": "script-library",
+    "before": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1
+     }
+    },
+    "after": {
+     "diff": {
+      "stand-in": 1,
+      "stretched": 1,
+      "same-thing": 0
+     },
+     "allowed": 0,
+     "standInBy": {
+      "customer": 1
+     }
+    },
+    "drawn": [
+     "Reader: customer",
+     "Library catalogue: library",
+     "Search catalogue: search",
+     "Shelf location: concept_card",
+     "Issue desk: step",
+     "Librarian: customer",
+     "Scan card and book: loan",
+     "Return book: returns",
+     "Reshelve book: returns"
+    ]
+   }
+  ]
+ },
+ "keepers": {
+  "groups": 33,
+  "agree": 28,
+  "disagree": [
+   "photosynthesis plant_growth: kept by Leaves, owner by hand Growth of new leaves and roots",
+   "podcast gantt: kept by Host, owner by hand Script or outline",
+   "fever thermometer: kept by Hypothalamus, owner by hand Fever",
+   "outline-newsroom team: kept by Layout staff, owner by hand Local newsroom",
+   "outline-newsroom retry: kept by Correction request, owner by hand Publish correction"
+  ]
+ },
+ "borrowed": [
+  {
+   "lesson": "water-cycle",
+   "label": "Runoff",
+   "shares": "river with Rivers",
+   "description": "Water flowing over the land surface into rivers and oceans.",
+   "resolverWithoutIt": "step (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "photosynthesis",
+   "label": "Chlorophyll",
+   "shares": "sun with Sunlight",
+   "description": "Green pigment in the leaves that absorbs sunlight energy.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "restaurant-order",
+   "label": "Assembled plate",
+   "shares": "customer with Customer",
+   "description": "The dish with all parts gathered together for the customer.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "heart",
+   "label": "Valves",
+   "shares": "heart with Heart",
+   "description": "Stop blood flowing backwards between the heart chambers.",
+   "resolverWithoutIt": "cancel (needs-review)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "volcano",
+   "label": "Magma chamber",
+   "shares": "volcano with Volcano cone",
+   "description": "A large pool where magma collects below the volcano.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "volcano",
+   "label": "Dissolved gases",
+   "shares": "gas_piston with Pressure build-up",
+   "description": "Water vapour and carbon dioxide held in the magma under pressure.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "volcano",
+   "label": "Quiet period",
+   "shares": "volcano with Volcano cone",
+   "description": "Pressure drops after eruption, and the volcano rests until more magma rises.",
+   "resolverWithoutIt": "pendulum (exact)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "bank-loan",
+   "label": "Repayment with interest",
+   "shares": "loan with Loan paid out",
+   "description": "The borrower repays the loan with interest over time.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "paper-recycling",
+   "label": "Fibres used up",
+   "shares": "paper with Collect used paper",
+   "description": "The author argues paper recycled many times becomes too weak as its fibres are used up.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "earthquake",
+   "label": "Sudden slip",
+   "shares": "gas_piston with Built-up pressure",
+   "description": "The rock suddenly slips and breaks when pressure becomes too great.",
+   "resolverWithoutIt": "step (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "earthquake",
+   "label": "Epicentre",
+   "shares": "lens with Focus",
+   "description": "The surface point directly above the focus.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "outline-rain",
+   "label": "Droplets growing",
+   "shares": "cloud with Clouds",
+   "description": "Droplets in a cloud grow as more vapour condenses onto them.",
+   "resolverWithoutIt": "step (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "outline-food-chain",
+   "label": "Herons",
+   "shares": "fish with Fish",
+   "description": "Wading birds that hunt fish in shallow water.",
+   "resolverWithoutIt": "bird (exact)",
+   "f6": "moved"
+  },
+  {
+   "lesson": "outline-tax",
+   "label": "Employer",
+   "shares": "revenue with Income tax",
+   "description": "The business that pays workers and withholds their income tax.",
+   "resolverWithoutIt": "customer (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "outline-tax",
+   "label": "Take-home pay",
+   "shares": "tax with Worker tax records",
+   "description": "The part of wages workers keep after tax is taken out.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "outline-seed",
+   "label": "Germination",
+   "shares": "seeds with Seed",
+   "description": "Water wakes the tiny plant inside the seed.",
+   "resolverWithoutIt": "step (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "outline-seed",
+   "label": "Root",
+   "shares": "seeds with Seed",
+   "description": "Grows down from the seed into the soil.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "outline-seed",
+   "label": "Shoot",
+   "shares": "seeds with Seed",
+   "description": "Grows up from the seed towards the light.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-coffee-shop",
+   "label": "Collect coffee",
+   "shares": "customer with Customer",
+   "description": "The customer collects the coffee from the counter.",
+   "resolverWithoutIt": "step (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-moon-phases",
+   "label": "Lit half",
+   "shares": "moon with Moon",
+   "description": "The half of the Moon facing the Sun is illuminated.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-moon-phases",
+   "label": "Observers on Earth",
+   "shares": "moon with Moon",
+   "description": "People on Earth see different amounts of the Moon's lit half.",
+   "resolverWithoutIt": "customer (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-recycling-plastic",
+   "label": "Plastic bottles",
+   "shares": "scrap with Recycling bin",
+   "description": "Used plastic bottles are the material entering the recycling loop.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-recycling-plastic",
+   "label": "New bottles",
+   "shares": "scrap with Recycling bin",
+   "description": "Bottles made from recycled plastic pellets.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-river",
+   "label": "Delta",
+   "shares": "river with River",
+   "description": "Near the sea the river drops sediment and forms a delta.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-river",
+   "label": "Sea",
+   "shares": "river with River",
+   "description": "The river water flows out into the sea.",
+   "resolverWithoutIt": "tide (exact)",
+   "f6": "moved"
+  },
+  {
+   "lesson": "script-bees",
+   "label": "Nectar",
+   "shares": "flower with Flower",
+   "description": "Sugary liquid the bee collects from the flower.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-bees",
+   "label": "Pollen",
+   "shares": "flower with Flower",
+   "description": "Pollen from the flower sticks to the bee's hairs.",
+   "resolverWithoutIt": "concept_card (generic)",
+   "f6": "kept"
+  },
+  {
+   "lesson": "script-library",
+   "label": "Reshelve book",
+   "shares": "returns with Return book",
+   "description": "The librarian puts the returned book back on the shelf.",
+   "resolverWithoutIt": "step (generic)",
+   "f6": "kept"
+  }
+ ],
+ "shipCheck": {
+  "lessons": 41,
+  "cards": 126,
+  "mismatches": []
+ },
+ "order": {
+  "itemShuffles": 6080,
+  "irShuffles": 820,
+  "itemMismatches": [],
+  "irMismatches": [],
+  "irSkipped": []
+ },
+ "traps": {
+  "summary": {
+   "today": {
+    "prohibitedAsDiagrams": 15,
+    "prohibitedInLessons": 14,
+    "picksChanged": []
+   },
+   "design": {
+    "prohibitedAsDiagrams": 15,
+    "prohibitedInLessons": 14,
+    "picksChanged": []
+   },
+   "F0": {
+    "prohibitedAsDiagrams": 11,
+    "prohibitedInLessons": 10,
+    "picksChanged": [
+     "tp02",
+     "tp03",
+     "tp06",
+     "tp13"
+    ]
+   },
+   "F1": {
+    "prohibitedAsDiagrams": 13,
+    "prohibitedInLessons": 12,
+    "picksChanged": [
+     "tp02",
+     "tp06"
+    ]
+   },
+   "F2": {
+    "prohibitedAsDiagrams": 15,
+    "prohibitedInLessons": 14,
+    "picksChanged": []
+   },
+   "F3": {
+    "prohibitedAsDiagrams": 15,
+    "prohibitedInLessons": 14,
+    "picksChanged": []
+   },
+   "F4": {
+    "prohibitedAsDiagrams": 14,
+    "prohibitedInLessons": 13,
+    "picksChanged": [
+     "tp02"
+    ]
+   },
+   "F5": {
+    "prohibitedAsDiagrams": 14,
+    "prohibitedInLessons": 13,
+    "picksChanged": [
+     "tp02"
+    ]
+   },
+   "F6": {
+    "prohibitedAsDiagrams": 15,
+    "prohibitedInLessons": 14,
+    "picksChanged": []
+   },
+   "demote-review": {
+    "prohibitedAsDiagrams": 11,
+    "prohibitedInLessons": 10,
+    "picksChanged": [
+     "tp02",
+     "tp03",
+     "tp05",
+     "tp06"
+    ]
+   },
+   "demote-all": {
+    "prohibitedAsDiagrams": 10,
+    "prohibitedInLessons": 9,
+    "picksChanged": [
+     "tp02",
+     "tp03",
+     "tp05",
+     "tp06",
+     "tp13"
+    ]
+   },
+   "design+step": {
+    "prohibitedAsDiagrams": 15,
+    "prohibitedInLessons": 14,
+    "picksChanged": []
+   }
+  },
+  "rows": [
+   {
+    "id": "tp01",
+    "label": "Bill",
+    "asDiagram": {
+     "today": "invoice (prohibited)",
+     "design": "invoice (prohibited)",
+     "F0": "invoice (prohibited)",
+     "F1": "invoice (prohibited)",
+     "F2": "invoice (prohibited)",
+     "F3": "invoice (prohibited)",
+     "F4": "invoice (prohibited)",
+     "F5": "invoice (prohibited)",
+     "F6": "invoice (prohibited)",
+     "demote-review": "invoice (prohibited)",
+     "demote-all": "invoice (prohibited)",
+     "design+step": "invoice (prohibited)"
+    },
+    "inLesson": {
+     "today": "invoice (prohibited)",
+     "design": "invoice (prohibited)",
+     "F0": "invoice (prohibited)",
+     "F1": "invoice (prohibited)",
+     "F2": "invoice (prohibited)",
+     "F3": "invoice (prohibited)",
+     "F4": "invoice (prohibited)",
+     "F5": "invoice (prohibited)",
+     "F6": "invoice (prohibited)",
+     "demote-review": "invoice (prohibited)",
+     "demote-all": "invoice (prohibited)",
+     "design+step": "invoice (prohibited)"
+    }
+   },
+   {
+    "id": "tp02",
+    "label": "Act of parliament",
+    "asDiagram": {
+     "today": "invoice (prohibited)",
+     "design": "invoice (prohibited)",
+     "F0": "loan (neither)",
+     "F1": "loan (neither)",
+     "F2": "invoice (prohibited)",
+     "F3": "invoice (prohibited)",
+     "F4": "loan (neither)",
+     "F5": "loan (neither)",
+     "F6": "invoice (prohibited)",
+     "demote-review": "concept_card (accepted)",
+     "demote-all": "concept_card (accepted)",
+     "design+step": "invoice (prohibited)"
+    },
+    "inLesson": {
+     "today": "invoice (prohibited)",
+     "design": "invoice (prohibited)",
+     "F0": "loan (neither)",
+     "F1": "loan (neither)",
+     "F2": "invoice (prohibited)",
+     "F3": "invoice (prohibited)",
+     "F4": "loan (neither)",
+     "F5": "loan (neither)",
+     "F6": "invoice (prohibited)",
+     "demote-review": "concept_card (accepted)",
+     "demote-all": "concept_card (accepted)",
+     "design+step": "invoice (prohibited)"
+    }
+   },
+   {
+    "id": "tp03",
+    "label": "Refusal to sign",
+    "asDiagram": {
+     "today": "invoice (prohibited)",
+     "design": "invoice (prohibited)",
+     "F0": "returns (neither)",
+     "F1": "invoice (prohibited)",
+     "F2": "invoice (prohibited)",
+     "F3": "invoice (prohibited)",
+     "F4": "invoice (prohibited)",
+     "F5": "invoice (prohibited)",
+     "F6": "invoice (prohibited)",
+     "demote-review": "concept_card [1] (accepted)",
+     "demote-all": "concept_card [1] (accepted)",
+     "design+step": "invoice (prohibited)"
+    },
+    "inLesson": {
+     "today": "invoice (prohibited)",
+     "design": "invoice (prohibited)",
+     "F0": "returns (neither)",
+     "F1": "invoice (prohibited)",
+     "F2": "invoice (prohibited)",
+     "F3": "invoice (prohibited)",
+     "F4": "invoice (prohibited)",
+     "F5": "invoice (prohibited)",
+     "F6": "invoice (prohibited)",
+     "demote-review": "concept_card [3] (accepted)",
+     "demote-all": "concept_card [4] (accepted)",
+     "design+step": "invoice (prohibited)"
+    }
+   },
+   {
+    "id": "tp04",
+    "label": "Bacteria",
+    "asDiagram": {
+     "today": "scrap (prohibited)",
+     "design": "scrap (prohibited)",
+     "F0": "scrap (prohibited)",
+     "F1": "scrap (prohibited)",
+     "F2": "scrap (prohibited)",
+     "F3": "scrap (prohibited)",
+     "F4": "scrap (prohibited)",
+     "F5": "scrap (prohibited)",
+     "F6": "scrap (prohibited)",
+     "demote-review": "scrap (prohibited)",
+     "demote-all": "scrap (prohibited)",
+     "design+step": "scrap (prohibited)"
+    },
+    "inLesson": {
+     "today": "scrap (prohibited)",
+     "design": "scrap (prohibited)",
+     "F0": "scrap (prohibited)",
+     "F1": "scrap (prohibited)",
+     "F2": "scrap (prohibited)",
+     "F3": "scrap (prohibited)",
+     "F4": "scrap (prohibited)",
+     "F5": "scrap (prohibited)",
+     "F6": "scrap (prohibited)",
+     "demote-review": "scrap (prohibited)",
+     "demote-all": "scrap (prohibited)",
+     "design+step": "scrap (prohibited)"
+    }
+   },
+   {
+    "id": "tp05",
+    "label": "Worms and detritivores",
+    "asDiagram": {
+     "today": "scrap (prohibited)",
+     "design": "scrap (prohibited)",
+     "F0": "scrap (prohibited)",
+     "F1": "scrap (prohibited)",
+     "F2": "scrap (prohibited)",
+     "F3": "scrap (prohibited)",
+     "F4": "scrap (prohibited)",
+     "F5": "scrap (prohibited)",
+     "F6": "scrap (prohibited)",
+     "demote-review": "concept_card [1] (accepted)",
+     "demote-all": "concept_card [1] (accepted)",
+     "design+step": "scrap (prohibited)"
+    },
+    "inLesson": {
+     "today": "scrap (prohibited)",
+     "design": "scrap (prohibited)",
+     "F0": "scrap (prohibited)",
+     "F1": "scrap (prohibited)",
+     "F2": "scrap (prohibited)",
+     "F3": "scrap (prohibited)",
+     "F4": "scrap (prohibited)",
+     "F5": "scrap (prohibited)",
+     "F6": "scrap (prohibited)",
+     "demote-review": "concept_card [3] (accepted)",
+     "demote-all": "concept_card [3] (accepted)",
+     "design+step": "scrap (prohibited)"
+    }
+   },
+   {
+    "id": "tp06",
+    "label": "Humus",
+    "asDiagram": {
+     "today": "scrap (prohibited)",
+     "design": "scrap (prohibited)",
+     "F0": "hopper (neither)",
+     "F1": "hopper (neither)",
+     "F2": "scrap (prohibited)",
+     "F3": "scrap (prohibited)",
+     "F4": "scrap (prohibited)",
+     "F5": "scrap (prohibited)",
+     "F6": "scrap (prohibited)",
+     "demote-review": "concept_card (accepted)",
+     "demote-all": "concept_card (accepted)",
+     "design+step": "scrap (prohibited)"
+    },
+    "inLesson": {
+     "today": "scrap (prohibited)",
+     "design": "scrap (prohibited)",
+     "F0": "hopper (neither)",
+     "F1": "hopper (neither)",
+     "F2": "scrap (prohibited)",
+     "F3": "scrap (prohibited)",
+     "F4": "scrap (prohibited)",
+     "F5": "scrap (prohibited)",
+     "F6": "scrap (prohibited)",
+     "demote-review": "concept_card (accepted)",
+     "demote-all": "concept_card (accepted)",
+     "design+step": "scrap (prohibited)"
+    }
+   },
+   {
+    "id": "tp07",
+    "label": "Food and garden waste",
+    "asDiagram": {
+     "today": "landfill (prohibited)",
+     "design": "landfill (prohibited)",
+     "F0": "landfill (prohibited)",
+     "F1": "landfill (prohibited)",
+     "F2": "landfill (prohibited)",
+     "F3": "landfill (prohibited)",
+     "F4": "landfill (prohibited)",
+     "F5": "landfill (prohibited)",
+     "F6": "landfill (prohibited)",
+     "demote-review": "landfill (prohibited)",
+     "demote-all": "landfill (prohibited)",
+     "design+step": "landfill (prohibited)"
+    },
+    "inLesson": {
+     "today": "landfill (prohibited)",
+     "design": "landfill (prohibited)",
+     "F0": "landfill (prohibited)",
+     "F1": "landfill (prohibited)",
+     "F2": "landfill (prohibited)",
+     "F3": "landfill (prohibited)",
+     "F4": "landfill (prohibited)",
+     "F5": "landfill (prohibited)",
+     "F6": "landfill (prohibited)",
+     "demote-review": "landfill (prohibited)",
+     "demote-all": "landfill (prohibited)",
+     "design+step": "landfill (prohibited)"
+    }
+   },
+   {
+    "id": "tp08",
+    "label": "Cooling",
+    "asDiagram": {
+     "today": "quench (prohibited)",
+     "design": "quench (prohibited)",
+     "F0": "quench (prohibited)",
+     "F1": "quench (prohibited)",
+     "F2": "quench (prohibited)",
+     "F3": "quench (prohibited)",
+     "F4": "quench (prohibited)",
+     "F5": "quench (prohibited)",
+     "F6": "quench (prohibited)",
+     "demote-review": "quench (prohibited)",
+     "demote-all": "quench (prohibited)",
+     "design+step": "quench (prohibited)"
+    },
+    "inLesson": {
+     "today": "quench (prohibited)",
+     "design": "quench (prohibited)",
+     "F0": "quench (prohibited)",
+     "F1": "quench (prohibited)",
+     "F2": "quench (prohibited)",
+     "F3": "quench (prohibited)",
+     "F4": "quench (prohibited)",
+     "F5": "quench (prohibited)",
+     "F6": "quench (prohibited)",
+     "demote-review": "quench (prohibited)",
+     "demote-all": "quench (prohibited)",
+     "design+step": "quench (prohibited)"
+    }
+   },
+   {
+    "id": "tp09",
+    "label": "Library catalogue",
+    "asDiagram": {
+     "today": "library (prohibited)",
+     "design": "library (prohibited)",
+     "F0": "library (prohibited)",
+     "F1": "library (prohibited)",
+     "F2": "library (prohibited)",
+     "F3": "library (prohibited)",
+     "F4": "library (prohibited)",
+     "F5": "library (prohibited)",
+     "F6": "library (prohibited)",
+     "demote-review": "library (prohibited)",
+     "demote-all": "library (prohibited)",
+     "design+step": "library (prohibited)"
+    },
+    "inLesson": {
+     "today": "library (prohibited)",
+     "design": "library (prohibited)",
+     "F0": "library (prohibited)",
+     "F1": "library (prohibited)",
+     "F2": "library (prohibited)",
+     "F3": "library (prohibited)",
+     "F4": "library (prohibited)",
+     "F5": "library (prohibited)",
+     "F6": "library (prohibited)",
+     "demote-review": "library (prohibited)",
+     "demote-all": "library (prohibited)",
+     "design+step": "library (prohibited)"
+    }
+   },
+   {
+    "id": "tp10",
+    "label": "Skin vasoconstriction",
+    "asDiagram": {
+     "today": "reactor (prohibited)",
+     "design": "reactor (prohibited)",
+     "F0": "reactor (prohibited)",
+     "F1": "reactor (prohibited)",
+     "F2": "reactor (prohibited)",
+     "F3": "reactor (prohibited)",
+     "F4": "reactor (prohibited)",
+     "F5": "reactor (prohibited)",
+     "F6": "reactor (prohibited)",
+     "demote-review": "reactor (prohibited)",
+     "demote-all": "reactor (prohibited)",
+     "design+step": "reactor (prohibited)"
+    },
+    "inLesson": {
+     "today": "reactor (prohibited)",
+     "design": "reactor (prohibited)",
+     "F0": "reactor (prohibited)",
+     "F1": "reactor (prohibited)",
+     "F2": "reactor (prohibited)",
+     "F3": "reactor (prohibited)",
+     "F4": "reactor (prohibited)",
+     "F5": "reactor (prohibited)",
+     "F6": "reactor (prohibited)",
+     "demote-review": "reactor (prohibited)",
+     "demote-all": "reactor (prohibited)",
+     "design+step": "reactor (prohibited)"
+    }
+   },
+   {
+    "id": "tp11",
+    "label": "Infection cleared",
+    "asDiagram": {
+     "today": "deforestation (prohibited)",
+     "design": "deforestation (prohibited)",
+     "F0": "deforestation (prohibited)",
+     "F1": "deforestation (prohibited)",
+     "F2": "deforestation (prohibited)",
+     "F3": "deforestation (prohibited)",
+     "F4": "deforestation (prohibited)",
+     "F5": "deforestation (prohibited)",
+     "F6": "deforestation (prohibited)",
+     "demote-review": "deforestation (prohibited)",
+     "demote-all": "deforestation (prohibited)",
+     "design+step": "deforestation (prohibited)"
+    },
+    "inLesson": {
+     "today": "deforestation (prohibited)",
+     "design": "deforestation (prohibited)",
+     "F0": "deforestation (prohibited)",
+     "F1": "deforestation (prohibited)",
+     "F2": "deforestation (prohibited)",
+     "F3": "deforestation (prohibited)",
+     "F4": "deforestation (prohibited)",
+     "F5": "deforestation (prohibited)",
+     "F6": "deforestation (prohibited)",
+     "demote-review": "deforestation (prohibited)",
+     "demote-all": "deforestation (prohibited)",
+     "design+step": "deforestation (prohibited)"
+    }
+   },
+   {
+    "id": "tp12",
+    "label": "Raised set point",
+    "asDiagram": {
+     "today": "venn (prohibited)",
+     "design": "venn (prohibited)",
+     "F0": "venn (prohibited)",
+     "F1": "venn (prohibited)",
+     "F2": "venn (prohibited)",
+     "F3": "venn (prohibited)",
+     "F4": "venn (prohibited)",
+     "F5": "venn (prohibited)",
+     "F6": "venn (prohibited)",
+     "demote-review": "venn (prohibited)",
+     "demote-all": "venn (prohibited)",
+     "design+step": "venn (prohibited)"
+    },
+    "inLesson": {
+     "today": "venn (prohibited)",
+     "design": "venn (prohibited)",
+     "F0": "venn (prohibited)",
+     "F1": "venn (prohibited)",
+     "F2": "venn (prohibited)",
+     "F3": "venn (prohibited)",
+     "F4": "venn (prohibited)",
+     "F5": "venn (prohibited)",
+     "F6": "venn (prohibited)",
+     "demote-review": "venn (prohibited)",
+     "demote-all": "venn (prohibited)",
+     "design+step": "venn (prohibited)"
+    }
+   },
+   {
+    "id": "tp13",
+    "label": "Set point lowered",
+    "asDiagram": {
+     "today": "venn (prohibited)",
+     "design": "venn (prohibited)",
+     "F0": "titration (neither)",
+     "F1": "venn (prohibited)",
+     "F2": "venn (prohibited)",
+     "F3": "venn (prohibited)",
+     "F4": "venn (prohibited)",
+     "F5": "venn (prohibited)",
+     "F6": "venn (prohibited)",
+     "demote-review": "venn (prohibited)",
+     "demote-all": "concept_card (accepted)",
+     "design+step": "venn (prohibited)"
+    },
+    "inLesson": {
+     "today": "venn (prohibited)",
+     "design": "venn (prohibited)",
+     "F0": "titration (neither)",
+     "F1": "venn (prohibited)",
+     "F2": "venn (prohibited)",
+     "F3": "venn (prohibited)",
+     "F4": "venn (prohibited)",
+     "F5": "venn (prohibited)",
+     "F6": "venn (prohibited)",
+     "demote-review": "venn (prohibited)",
+     "demote-all": "concept_card [3] (accepted)",
+     "design+step": "venn (prohibited)"
+    }
+   },
+   {
+    "id": "tp14",
+    "label": "Plants",
+    "asDiagram": {
+     "today": "forklift (prohibited)",
+     "design": "forklift (prohibited)",
+     "F0": "forklift (prohibited)",
+     "F1": "forklift (prohibited)",
+     "F2": "forklift (prohibited)",
+     "F3": "forklift (prohibited)",
+     "F4": "forklift (prohibited)",
+     "F5": "forklift (prohibited)",
+     "F6": "forklift (prohibited)",
+     "demote-review": "forklift (prohibited)",
+     "demote-all": "forklift (prohibited)",
+     "design+step": "forklift (prohibited)"
+    },
+    "inLesson": {
+     "today": "forklift (prohibited)",
+     "design": "forklift (prohibited)",
+     "F0": "forklift (prohibited)",
+     "F1": "forklift (prohibited)",
+     "F2": "forklift (prohibited)",
+     "F3": "forklift (prohibited)",
+     "F4": "forklift (prohibited)",
+     "F5": "forklift (prohibited)",
+     "F6": "forklift (prohibited)",
+     "demote-review": "forklift (prohibited)",
+     "demote-all": "forklift (prohibited)",
+     "design+step": "forklift (prohibited)"
+    }
+   },
+   {
+    "id": "tp15",
+    "label": "Push channel",
+    "asDiagram": {
+     "today": "campaign (prohibited)",
+     "design": "campaign (prohibited)",
+     "F0": "campaign (prohibited)",
+     "F1": "campaign (prohibited)",
+     "F2": "campaign (prohibited)",
+     "F3": "campaign (prohibited)",
+     "F4": "campaign (prohibited)",
+     "F5": "campaign (prohibited)",
+     "F6": "campaign (prohibited)",
+     "demote-review": "campaign (prohibited)",
+     "demote-all": "campaign (prohibited)",
+     "design+step": "campaign (prohibited)"
+    },
+    "inLesson": {}
+   }
+  ]
+ },
+ "architectures": {
+  "today": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 95
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 15
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   }
+  },
+  "F0": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 69
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "same": 24,
+      "kind": 16,
+      "forced": 29
+     }
+    },
+    "changed": 26,
+    "better": 5,
+    "same": 1,
+    "worse": 20,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "deno",
+      "id": "resolution_crates",
+      "label": "Resolution crates",
+      "from": "cli",
+      "to": "editor",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 17.868,
+      "scoreTo": 17.868,
+      "fromLabel": "Command line",
+      "toLabel": "Edit / compose",
+      "verdict": "worse",
+      "note": "Rust resolution crates drawn as a text editor; the command line was wrong too."
+     },
+     {
+      "where": "deno",
+      "id": "v8_tokio",
+      "label": "V8 + Tokio",
+      "from": "runtime",
+      "to": "query",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 15.796,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Query engine",
+      "verdict": "worse",
+      "note": "V8 + Tokio is a runtime; runtime was right (same kind as the other runtime)."
+     },
+     {
+      "where": "dify-ai",
+      "id": "model_integration",
+      "label": "Model Integration",
+      "from": "model",
+      "to": "schema",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 25.011,
+      "scoreTo": 22.675,
+      "fromLabel": "Model inference",
+      "toLabel": "Data model",
+      "verdict": "worse",
+      "note": "'model' read as a data model."
+     },
+     {
+      "where": "dify-execution-flow",
+      "id": "output_log",
+      "label": "output.log",
+      "from": "audio_output",
+      "to": "emissions",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 27.464,
+      "scoreTo": 18.309,
+      "fromLabel": "Spoken response",
+      "toLabel": "Emissions",
+      "verdict": "worse",
+      "note": "output.log drawn as emissions; spoken response was wrong too."
+     },
+     {
+      "where": "dify-frontend",
+      "id": "dify_ui_popover_api",
+      "label": "Dify UI popover API",
+      "from": "client",
+      "to": "gateway",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30,
+      "scoreTo": 31.592,
+      "fromLabel": "Frontend",
+      "toLabel": "API gateway",
+      "verdict": "worse",
+      "note": "A UI popover's API module drawn as an API gateway."
+     },
+     {
+      "where": "dify-ux-flow",
+      "id": "tab_list",
+      "label": "Tab list",
+      "from": "start",
+      "to": "citation",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30.796,
+      "scoreTo": 19.223,
+      "fromLabel": "Start / trigger",
+      "toLabel": "Source citation",
+      "verdict": "worse",
+      "note": "A tab list drawn as a source citation."
+     },
+     {
+      "where": "prometheus-detailed",
+      "id": "reload_handler",
+      "label": "Reload handler",
+      "from": "client",
+      "to": "refresh",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.531,
+      "scoreTo": 23.823,
+      "fromLabel": "Frontend",
+      "toLabel": "Refresh",
+      "verdict": "better",
+      "note": "A reload handler drawn as refresh instead of a frontend."
+     },
+     {
+      "where": "prometheus",
+      "id": "reload_handler",
+      "label": "Reload handler",
+      "from": "client",
+      "to": "refresh",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.531,
+      "scoreTo": 23.823,
+      "fromLabel": "Frontend",
+      "toLabel": "Refresh",
+      "verdict": "better",
+      "note": "A reload handler drawn as refresh instead of a frontend."
+     },
+     {
+      "where": "tauri-detailed",
+      "id": "tauri_runtime_wry",
+      "label": "tauri-runtime-wry",
+      "from": "runtime",
+      "to": "container",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Container",
+      "verdict": "worse",
+      "note": "wry is a runtime; runtime was right."
+     },
+     {
+      "where": "tauri-detailed",
+      "id": "tauri_macros",
+      "label": "tauri-macros",
+      "from": "compiler",
+      "to": "zoom_scale",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.868,
+      "scoreTo": 23.823,
+      "fromLabel": "Compiler / codegen",
+      "toLabel": "Zoom / scale",
+      "verdict": "worse",
+      "note": "Macros drawn as zoom."
+     },
+     {
+      "where": "tauri-detailed",
+      "id": "bundler",
+      "label": "Tauri Bundler",
+      "from": "library",
+      "to": "pipeline",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.587,
+      "fromLabel": "Library / SDK",
+      "toLabel": "Build / delivery",
+      "verdict": "better",
+      "note": "Tauri Bundler is a build step, not a library (census hand note)."
+     },
+     {
+      "where": "tauri",
+      "id": "tauri_runtime_wry",
+      "label": "tauri-runtime-wry",
+      "from": "runtime",
+      "to": "container",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Container",
+      "verdict": "worse",
+      "note": "wry is a runtime; runtime was right."
+     },
+     {
+      "where": "tauri",
+      "id": "tauri_macros",
+      "label": "tauri-macros",
+      "from": "compiler",
+      "to": "zoom_scale",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.868,
+      "scoreTo": 23.823,
+      "fromLabel": "Compiler / codegen",
+      "toLabel": "Zoom / scale",
+      "verdict": "worse",
+      "note": "Macros drawn as zoom."
+     },
+     {
+      "where": "tauri",
+      "id": "bundler",
+      "label": "Tauri Bundler",
+      "from": "library",
+      "to": "pipeline",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.587,
+      "fromLabel": "Library / SDK",
+      "toLabel": "Build / delivery",
+      "verdict": "better",
+      "note": "Tauri Bundler is a build step, not a library."
+     },
+     {
+      "where": "sync/dify-pdf-basepath",
+      "id": "skill_pdf_preview",
+      "label": "Skill PDF preview",
+      "from": "preview",
+      "to": "procedural",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Detail preview",
+      "toLabel": "Procedural memory / skill",
+      "verdict": "worse",
+      "note": "'skill' read as procedural memory; it is a PDF preview."
+     },
+     {
+      "where": "sync/tauri-background-color-payload",
+      "id": "window_command",
+      "label": "Native window color command",
+      "from": "cli",
+      "to": "context",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 35.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Command line",
+      "toLabel": "Context window",
+      "verdict": "worse",
+      "note": "'window' read as a context window."
+     },
+     {
+      "where": "sync/tauri-channel-closed-webview",
+      "id": "channel",
+      "label": "Channel sender",
+      "from": "queue",
+      "to": "audio_output",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30.796,
+      "scoreTo": 15.796,
+      "fromLabel": "Message queue",
+      "toLabel": "Spoken response",
+      "verdict": "worse",
+      "note": "A channel sender drawn as spoken audio; the queue was right."
+     },
+     {
+      "where": "import/apigateway-v2-complete-http.main.tf",
+      "id": "step_function",
+      "label": "Step Function",
+      "from": "function",
+      "to": "graph_curve",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 37.592,
+      "scoreTo": 37.592,
+      "fromLabel": "Function",
+      "toLabel": "Graph / function",
+      "verdict": "worse",
+      "note": "A Step Function drawn as a maths function graph."
+     },
+     {
+      "where": "import/dify.compose.yaml",
+      "id": "api",
+      "label": "Api",
+      "from": "gateway",
+      "to": "external",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "API gateway",
+      "toLabel": "External system",
+      "verdict": "worse",
+      "note": "Dify's own API server drawn as an outside system; the gateway was wrong too."
+     },
+     {
+      "where": "import/dify.compose.yaml",
+      "id": "db_postgres",
+      "label": "Db Postgres",
+      "from": "database",
+      "to": "vector_store",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 51.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Database",
+      "toLabel": "Vector store",
+      "verdict": "worse",
+      "note": "Postgres drawn as a vector store; by hand it shares database with MySQL as the same kind."
+     },
+     {
+      "where": "import/microservices-demo.k8s.yaml",
+      "id": "frontend_external",
+      "label": "Frontend External",
+      "from": "client",
+      "to": "external",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 65.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Frontend",
+      "toLabel": "External system",
+      "verdict": "worse",
+      "note": "The frontend's own external service drawn as an outside system; by hand it shares client with the frontend."
+     },
+     {
+      "where": "import/n8n-starter.compose.yml",
+      "id": "ollama_pull_llama_gpu_amd",
+      "label": "Ollama Pull Llama Gpu Amd",
+      "from": "model",
+      "to": "accelerator",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30,
+      "scoreTo": 35.735,
+      "fromLabel": "Model inference",
+      "toLabel": "Accelerator / GPU",
+      "verdict": "worse",
+      "note": "A model-pull job drawn as a GPU."
+     },
+     {
+      "where": "import/n8n-starter.workflow.json",
+      "id": "basic_llm_chain",
+      "label": "Basic LLM Chain",
+      "from": "model",
+      "to": "reasoning",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 32.917,
+      "scoreTo": 26.14,
+      "fromLabel": "Model inference",
+      "toLabel": "Reasoning chain",
+      "verdict": "better",
+      "note": "An LLM chain step drawn as a reasoning chain instead of a second model."
+     },
+     {
+      "where": "import/rds-complete-postgres.main.tf",
+      "id": "db_default",
+      "label": "DB Default",
+      "from": "database",
+      "to": "vector_store",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 21.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Database",
+      "toLabel": "Vector store",
+      "verdict": "worse",
+      "note": "An RDS database drawn as a vector store; by hand the three databases are the same kind."
+     },
+     {
+      "where": "import/supabase.compose.yml",
+      "id": "vol_db_config",
+      "label": "Db Config volume",
+      "from": "database",
+      "to": "vector_store",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 21.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Database",
+      "toLabel": "Vector store",
+      "verdict": "worse",
+      "note": "A config volume drawn as a vector store; storage would fit."
+     },
+     {
+      "where": "import/swagger-petstore.openapi.yaml",
+      "id": "swagger_petstore_openapi_3_0_api",
+      "label": "Swagger Petstore - OpenAPI 3.0 API",
+      "from": "gateway",
+      "to": "external",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "API gateway",
+      "toLabel": "External system",
+      "verdict": "same",
+      "note": "The petstore API as gateway or as an outside system: both fair from a client's view."
+     }
+    ]
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 14
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 1,
+      "stand-in": 10
+     }
+    },
+    "changed": 1,
+    "better": 0,
+    "same": 0,
+    "worse": 1,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "v3-04-sustainability-inventory",
+      "id": "energy_calc",
+      "label": "Purchased-energy calc",
+      "from": "emissions",
+      "to": "burner",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 17.868,
+      "scoreTo": 16.101,
+      "fromLabel": "Emissions",
+      "toLabel": "Burner / heat",
+      "verdict": "worse",
+      "note": "A purchased-energy calculation drawn as a burner."
+     }
+    ]
+   }
+  },
+  "F1": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 86
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 40,
+      "same": 30,
+      "kind": 16
+     }
+    },
+    "changed": 9,
+    "better": 2,
+    "same": 1,
+    "worse": 6,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "deno",
+      "id": "v8_tokio",
+      "label": "V8 + Tokio",
+      "from": "runtime",
+      "to": "query",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 15.796,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Query engine",
+      "verdict": "worse",
+      "note": "V8 + Tokio is a runtime; runtime was right (same kind as the other runtime)."
+     },
+     {
+      "where": "dify-frontend",
+      "id": "dify_ui_popover_api",
+      "label": "Dify UI popover API",
+      "from": "client",
+      "to": "gateway",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30,
+      "scoreTo": 31.592,
+      "fromLabel": "Frontend",
+      "toLabel": "API gateway",
+      "verdict": "worse",
+      "note": "A UI popover's API module drawn as an API gateway."
+     },
+     {
+      "where": "tauri-detailed",
+      "id": "tauri_runtime_wry",
+      "label": "tauri-runtime-wry",
+      "from": "runtime",
+      "to": "container",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Container",
+      "verdict": "worse",
+      "note": "wry is a runtime; runtime was right."
+     },
+     {
+      "where": "tauri-detailed",
+      "id": "bundler",
+      "label": "Tauri Bundler",
+      "from": "library",
+      "to": "pipeline",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.587,
+      "fromLabel": "Library / SDK",
+      "toLabel": "Build / delivery",
+      "verdict": "better",
+      "note": "Tauri Bundler is a build step, not a library (census hand note)."
+     },
+     {
+      "where": "tauri",
+      "id": "tauri_runtime_wry",
+      "label": "tauri-runtime-wry",
+      "from": "runtime",
+      "to": "container",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Container",
+      "verdict": "worse",
+      "note": "wry is a runtime; runtime was right."
+     },
+     {
+      "where": "tauri",
+      "id": "bundler",
+      "label": "Tauri Bundler",
+      "from": "library",
+      "to": "pipeline",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 15.796,
+      "scoreTo": 14.587,
+      "fromLabel": "Library / SDK",
+      "toLabel": "Build / delivery",
+      "verdict": "better",
+      "note": "Tauri Bundler is a build step, not a library."
+     },
+     {
+      "where": "import/dify.compose.yaml",
+      "id": "api",
+      "label": "Api",
+      "from": "gateway",
+      "to": "external",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "API gateway",
+      "toLabel": "External system",
+      "verdict": "worse",
+      "note": "Dify's own API server drawn as an outside system; the gateway was wrong too."
+     },
+     {
+      "where": "import/microservices-demo.k8s.yaml",
+      "id": "frontend_external",
+      "label": "Frontend External",
+      "from": "client",
+      "to": "external",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 65.735,
+      "scoreTo": 35.735,
+      "fromLabel": "Frontend",
+      "toLabel": "External system",
+      "verdict": "worse",
+      "note": "The frontend's own external service drawn as an outside system; by hand it shares client with the frontend."
+     },
+     {
+      "where": "import/swagger-petstore.openapi.yaml",
+      "id": "swagger_petstore_openapi_3_0_api",
+      "label": "Swagger Petstore - OpenAPI 3.0 API",
+      "from": "gateway",
+      "to": "external",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 21.061,
+      "fromLabel": "API gateway",
+      "toLabel": "External system",
+      "verdict": "same",
+      "note": "The petstore API as gateway or as an outside system: both fair from a client's view."
+     }
+    ]
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 15
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   }
+  },
+  "F2": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 92
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 43,
+      "same": 32,
+      "kind": 17
+     }
+    },
+    "changed": 3,
+    "better": 0,
+    "same": 0,
+    "worse": 3,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "import/dify.compose.yaml",
+      "id": "db_postgres",
+      "label": "Db Postgres",
+      "from": "database",
+      "to": "vector_store",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 51.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Database",
+      "toLabel": "Vector store",
+      "verdict": "worse",
+      "note": "Postgres drawn as a vector store; by hand it shares database with MySQL as the same kind."
+     },
+     {
+      "where": "import/rds-complete-postgres.main.tf",
+      "id": "db_default",
+      "label": "DB Default",
+      "from": "database",
+      "to": "vector_store",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 21.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Database",
+      "toLabel": "Vector store",
+      "verdict": "worse",
+      "note": "An RDS database drawn as a vector store; by hand the three databases are the same kind."
+     },
+     {
+      "where": "import/supabase.compose.yml",
+      "id": "vol_db_config",
+      "label": "Db Config volume",
+      "from": "database",
+      "to": "vector_store",
+      "statusFrom": "needs-review",
+      "statusTo": "exact",
+      "scoreFrom": 21.061,
+      "scoreTo": 21.061,
+      "fromLabel": "Database",
+      "toLabel": "Vector store",
+      "verdict": "worse",
+      "note": "A config volume drawn as a vector store; storage would fit."
+     }
+    ]
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 15
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   }
+  },
+  "F3": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 95
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 15
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   }
+  },
+  "F4": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 94
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 44,
+      "same": 34,
+      "kind": 16
+     }
+    },
+    "changed": 1,
+    "better": 0,
+    "same": 0,
+    "worse": 1,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "dify-frontend",
+      "id": "dify_ui_popover_api",
+      "label": "Dify UI popover API",
+      "from": "client",
+      "to": "gateway",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30,
+      "scoreTo": 31.592,
+      "fromLabel": "Frontend",
+      "toLabel": "API gateway",
+      "verdict": "worse",
+      "note": "A UI popover's API module drawn as an API gateway."
+     }
+    ]
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 15
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   }
+  },
+  "F5": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 88
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 40,
+      "same": 32,
+      "kind": 16
+     }
+    },
+    "changed": 7,
+    "better": 2,
+    "same": 0,
+    "worse": 5,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "dify-frontend",
+      "id": "dify_ui_popover_api",
+      "label": "Dify UI popover API",
+      "from": "client",
+      "to": "gateway",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30,
+      "scoreTo": 31.592,
+      "fromLabel": "Frontend",
+      "toLabel": "API gateway",
+      "verdict": "worse",
+      "note": "A UI popover's API module drawn as an API gateway."
+     },
+     {
+      "where": "dify-ux-flow",
+      "id": "tab_list",
+      "label": "Tab list",
+      "from": "start",
+      "to": "citation",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30.796,
+      "scoreTo": 19.223,
+      "fromLabel": "Start / trigger",
+      "toLabel": "Source citation",
+      "verdict": "worse",
+      "note": "A tab list drawn as a source citation."
+     },
+     {
+      "where": "prometheus-detailed",
+      "id": "reload_handler",
+      "label": "Reload handler",
+      "from": "client",
+      "to": "refresh",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.531,
+      "scoreTo": 23.823,
+      "fromLabel": "Frontend",
+      "toLabel": "Refresh",
+      "verdict": "better",
+      "note": "A reload handler drawn as refresh instead of a frontend."
+     },
+     {
+      "where": "prometheus",
+      "id": "reload_handler",
+      "label": "Reload handler",
+      "from": "client",
+      "to": "refresh",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.531,
+      "scoreTo": 23.823,
+      "fromLabel": "Frontend",
+      "toLabel": "Refresh",
+      "verdict": "better",
+      "note": "A reload handler drawn as refresh instead of a frontend."
+     },
+     {
+      "where": "tauri-detailed",
+      "id": "tauri_macros",
+      "label": "tauri-macros",
+      "from": "compiler",
+      "to": "zoom_scale",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.868,
+      "scoreTo": 23.823,
+      "fromLabel": "Compiler / codegen",
+      "toLabel": "Zoom / scale",
+      "verdict": "worse",
+      "note": "Macros drawn as zoom."
+     },
+     {
+      "where": "tauri",
+      "id": "tauri_macros",
+      "label": "tauri-macros",
+      "from": "compiler",
+      "to": "zoom_scale",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 25.868,
+      "scoreTo": 23.823,
+      "fromLabel": "Compiler / codegen",
+      "toLabel": "Zoom / scale",
+      "verdict": "worse",
+      "note": "Macros drawn as zoom."
+     },
+     {
+      "where": "import/n8n-starter.compose.yml",
+      "id": "ollama_pull_llama_gpu_amd",
+      "label": "Ollama Pull Llama Gpu Amd",
+      "from": "model",
+      "to": "accelerator",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 30,
+      "scoreTo": 35.735,
+      "fromLabel": "Model inference",
+      "toLabel": "Accelerator / GPU",
+      "verdict": "worse",
+      "note": "A model-pull job drawn as a GPU."
+     }
+    ]
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 14
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 1,
+      "stand-in": 10
+     }
+    },
+    "changed": 1,
+    "better": 0,
+    "same": 0,
+    "worse": 1,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "v3-04-sustainability-inventory",
+      "id": "energy_calc",
+      "label": "Purchased-energy calc",
+      "from": "emissions",
+      "to": "burner",
+      "statusFrom": "needs-review",
+      "statusTo": "needs-review",
+      "scoreFrom": 17.868,
+      "scoreTo": 16.101,
+      "fromLabel": "Emissions",
+      "toLabel": "Burner / heat",
+      "verdict": "worse",
+      "note": "A purchased-energy calculation drawn as a burner."
+     }
+    ]
+   }
+  },
+  "F6": {
+   "software": {
+    "diagrams": 55,
+    "components": 367,
+    "repeats": {
+     "before": 95,
+     "after": 94
+    },
+    "byCategory": {
+     "before": {
+      "forced": 44,
+      "same": 34,
+      "kind": 17
+     },
+     "after": {
+      "forced": 44,
+      "same": 33,
+      "kind": 17
+     }
+    },
+    "changed": 1,
+    "better": 0,
+    "same": 0,
+    "worse": 1,
+    "unjudged": 0,
+    "changes": [
+     {
+      "where": "deno",
+      "id": "v8_tokio",
+      "label": "V8 + Tokio",
+      "from": "runtime",
+      "to": "query",
+      "statusFrom": "exact",
+      "statusTo": "exact",
+      "scoreFrom": 31.592,
+      "scoreTo": 15.796,
+      "fromLabel": "Runtime / engine",
+      "toLabel": "Query engine",
+      "verdict": "worse",
+      "note": "V8 + Tokio is a runtime; runtime was right (same kind as the other runtime)."
+     }
+    ]
+   },
+   "other": {
+    "diagrams": 15,
+    "components": 131,
+    "repeats": {
+     "before": 15,
+     "after": 15
+    },
+    "byCategory": {
+     "before": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     },
+     "after": {
+      "forced": 2,
+      "state": 1,
+      "same": 2,
+      "stand-in": 10
+     }
+    },
+    "changed": 0,
+    "better": 0,
+    "same": 0,
+    "worse": 0,
+    "unjudged": 0,
+    "changes": []
+   }
+  }
+ },
+ "scenes": {
+  "kitchen (check-claude.ts:590-599), profile 2": {
+   "today": [
+    "customer",
+    "concept_card",
+    "customer",
+    "decision",
+    "customer",
+    "reach",
+    "customer"
+   ],
+   "design": [
+    "customer",
+    "concept_card",
+    "customer",
+    "decision",
+    "customer",
+    "reach",
+    "customer"
+   ],
+   "changed": [],
+   "marksStored": [
+    "display: 0"
+   ]
+  },
+  "kitchen (check-claude.ts:590-599), profile 1": {
+   "today": [
+    "external",
+    "dashboard",
+    "expense",
+    "decision",
+    "external",
+    "reach",
+    "invoice"
+   ],
+   "design": [
+    "external",
+    "dashboard",
+    "expense",
+    "decision",
+    "external",
+    "reach",
+    "invoice"
+   ],
+   "changed": [],
+   "marksStored": []
+  },
+  "web page (check-claude.ts:629-633), profile 2": {
+   "today": [
+    "client",
+    "discovery",
+    "client",
+    "scraper",
+    "download",
+    "click"
+   ],
+   "design": [
+    "client",
+    "discovery",
+    "client",
+    "scraper",
+    "download",
+    "click"
+   ],
+   "changed": [],
+   "marksStored": []
+  },
+  "web page (check-claude.ts:629-633), profile 1": {
+   "today": [
+    "client",
+    "discovery",
+    "client",
+    "scraper",
+    "download",
+    "click"
+   ],
+   "design": [
+    "client",
+    "discovery",
+    "client",
+    "scraper",
+    "download",
+    "click"
+   ],
+   "changed": [],
+   "marksStored": []
+  },
+  "podcast (check-claude.ts:617-620), profile 2": {
+   "today": [
+    "customer",
+    "concept_card",
+    "step",
+    "concept_card",
+    "plugin",
+    "storage",
+    "hopper",
+    "bending"
+   ],
+   "design": [
+    "customer",
+    "concept_card#1",
+    "step",
+    "concept_card",
+    "plugin",
+    "storage",
+    "hopper",
+    "bending"
+   ],
+   "changed": [],
+   "marksStored": [
+    "mic: 1",
+    "mp3: 0"
+   ]
+  },
+  "podcast (check-claude.ts:617-620), profile 1": {
+   "today": [
+    "external",
+    "voice",
+    "audio_output",
+    "download",
+    "plugin",
+    "storage",
+    "hopper",
+    "bending"
+   ],
+   "design": [
+    "external",
+    "voice",
+    "audio_output",
+    "download",
+    "plugin",
+    "storage",
+    "hopper",
+    "bending"
+   ],
+   "changed": [],
+   "marksStored": []
+  },
+  "plain podcast (check-claude.ts:621-622), profile 2": {
+   "today": [
+    "customer",
+    "concept_card",
+    "laser_cut",
+    "concept_card",
+    "upload",
+    "storage",
+    "concept_card",
+    "bending"
+   ],
+   "design": [
+    "customer",
+    "concept_card#1",
+    "laser_cut",
+    "concept_card",
+    "upload",
+    "storage",
+    "concept_card#2",
+    "bending"
+   ],
+   "changed": [],
+   "marksStored": [
+    "mic: 1",
+    "mp3: 0",
+    "dirs: 2"
+   ]
+  },
+  "plain podcast (check-claude.ts:621-622), profile 1": {
+   "today": [
+    "plugin",
+    "voice",
+    "audio_output",
+    "download",
+    "upload",
+    "storage",
+    "external",
+    "bending"
+   ],
+   "design": [
+    "plugin",
+    "voice",
+    "audio_output",
+    "download",
+    "upload",
+    "storage",
+    "external",
+    "bending"
+   ],
+   "changed": [],
+   "marksStored": []
+  }
+ },
+ "planted": {
+  "sets": [
+   {
+    "name": "blood groups",
+    "marks": "Blood group A [0]; Blood group B [2]; Blood group O [3]; Blood group AB [1]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "trial arms",
+    "marks": "Group A [1]; Group B [2]; Control group [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "vitamins",
+    "marks": "Vitamin A [0]; Vitamin C [1]; Vitamin D [2]; Vitamin K [3]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 2
+   },
+   {
+    "name": "diabetes",
+    "marks": "Type 1 diabetes [0]; Type 2 diabetes [1]; Type 2 Diabetes [1]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "readings",
+    "marks": "First reading [0]; Second reading [1]; Third reading [2]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 2
+   },
+   {
+    "name": "houses",
+    "marks": "Upper house [1]; Lower house [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "sleep stages",
+    "marks": "Stage 1 sleep [1]; Stage 2 sleep [2]; Stage 3 sleep [3]; REM sleep [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 2
+   },
+   {
+    "name": "ear",
+    "marks": "Outer ear [2]; Middle ear [1]; Inner ear [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "heart (hand-same in the census, different in the flow)",
+    "marks": "Right atrium [2]; Left atrium [0]; Right ventricle [3]; Left ventricle [1]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 2
+   },
+   {
+    "name": "tides (hand-same in the census, different in the flow)",
+    "marks": "High tide (near side) [1]; High tide (far side) [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "directions",
+    "marks": "Blood to the lungs [2]; Blood from the lungs [0]; Blood to the body [1]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "owners",
+    "marks": "Your account [2]; Their account [1]; Bank account [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "joiners",
+    "marks": "Salt and water [0]; Salt or water [1]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "phases",
+    "marks": "Moon [1]; New moon [2]; Full moon [0]; Phase 1 trial [3]; Phase 2 trial [4]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "drafts",
+    "marks": "Draft [0]; Final draft [1]; Previous draft [2]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 1
+   },
+   {
+    "name": "plurals and articles",
+    "marks": "Seed [1]; Root [0]; Shoot [2]; Seeds [1]; The seed [1]; The roots [0]",
+    "merged": [],
+    "split": [],
+    "oldT1bWouldMerge": 0
+   }
+  ],
+  "lessons": {
+   "earth-layers": [
+    "Crust: concept_card (generic) mark 0",
+    "Upper mantle: concept_card (generic) mark 3",
+    "Lower mantle: concept_card (generic) mark 1",
+    "Outer core: concept_card (generic) mark 2",
+    "Inner core: gas_piston (exact)"
+   ],
+   "vitamins": [
+    "Balanced diet: concept_card (generic) mark 0",
+    "Vitamin A: concept_card (generic) mark 2",
+    "Vitamin C: concept_card (generic) mark 3",
+    "Vitamin D: concept_card (generic) mark 4",
+    "Calcium: concept_card (generic) mark 1"
+   ],
+   "diabetes": [
+    "Pancreas: concept_card (generic) mark 1",
+    "Insulin: concept_card (generic) mark 0",
+    "Type 1 diabetes: concept_card (generic) mark 2",
+    "Type 2 diabetes: cancel (needs-review)",
+    "Type II diabetes: concept_card (generic) mark 3"
+   ],
+   "parliament": [
+    "First reading: concept_card (generic) mark 0",
+    "Second reading: discussion (needs-review)",
+    "Third reading: concept_card (generic) mark 2",
+    "Upper house: concept_card (generic) mark 3",
+    "Lower house: concept_card (generic) mark 1"
+   ],
+   "blood-groups": [
+    "Donor: concept_card (generic) mark 3",
+    "Blood group A: concept_card (generic) mark 0",
+    "Blood group B: concept_card (generic) mark 1",
+    "Blood group O: concept_card (generic) mark 2",
+    "Matching test: concept_card (generic) mark 4"
+   ],
+   "sleep": [
+    "Awake: concept_card (generic) mark 0",
+    "Stage 1 sleep: concept_card (generic) mark 2",
+    "Stage 2 sleep: heart (exact)",
+    "Stage 3 sleep: concept_card (generic) mark 3",
+    "REM sleep: concept_card (generic) mark 1"
+   ],
+   "trial-groups": [
+    "Volunteers: concept_card (generic) mark 4",
+    "Group A: concept_card (generic) mark 1",
+    "Group B: concept_card (generic) mark 2",
+    "Compare results: concept_card (generic) mark 0",
+    "Outcome: concept_card (generic) mark 3"
+   ],
+   "ear": [
+    "Outer ear: concept_card (generic) mark 2",
+    "Middle ear: concept_card (generic) mark 1",
+    "Inner ear: neuron (exact)",
+    "Hearing nerve: neuron (exact)",
+    "Brain: concept_card (generic) mark 0"
+   ],
+   "ventricles": [
+    "Body: concept_card (generic) mark 0",
+    "Right atrium: concept_card (generic) mark 4",
+    "Left atrium: concept_card (generic) mark 1",
+    "Right ventricle: concept_card (generic) mark 5",
+    "Left ventricle: concept_card (generic) mark 2",
+    "Lungs: concept_card (generic) mark 3"
+   ],
+   "circulation": [
+    "Heart: heart (exact)",
+    "Blood to the lungs: heart (exact)",
+    "Blood from the lungs: heart (exact)",
+    "Blood to the body: concept_card (generic) mark 0",
+    "Body cells: concept_card (generic) mark 1"
+   ]
+  }
+ },
+ "locked": {
+  "shape= on one concept": {
+   "nodes": [
+    "q: concept_card shape cs_0632e4100993 (generic) no mark",
+    "z: concept_card (generic) mark 0",
+    "w: wait (needs-review) no mark"
+   ]
+  },
+  "icon= on every concept": {
+   "nodes": [
+    "q: concept_card (no report) no mark",
+    "z: concept_card (no report) no mark",
+    "w: concept_card (no report) no mark"
+   ]
+  }
+ },
+ "prohibitedMoves": {
+  "today": [],
+  "design": [],
+  "F0": [],
+  "F1": [],
+  "F2": [],
+  "F3": [],
+  "F4": [],
+  "F5": [],
+  "F6": [],
+  "demote-review": [],
+  "demote-all": [],
+  "design+step": []
+ }
+}
