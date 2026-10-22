@@ -330,21 +330,25 @@ function solve(n:number,edges:[number,number][]):{order:number[];sccs:number[][]
 }
 
 /** G9 for a compiled spec: its parts (marks exempt, and a ring against its own `on` host), then each figure's pieces in
- *  its pose's order table. A tube drawn in chunks (P13's `behind`) is its chunks, each where it is painted: a back chunk
- *  just before the part it goes behind, the rest at the tube's own place. `moved` poses the motion group at its
- *  extreme (G10 (i)): those parts are moved by `by`, and only the pairs of a moved item and a still one other than the
- *  motion part's host are compared. */
+ *  its pose's order table. A collar (P12) is where its host is painted, since the host draws it. A tube drawn in chunks
+ *  (P13's `behind`) is its chunks, each where it is painted: a back chunk just before the part it goes behind, the rest
+ *  at the tube's own place. `moved` poses the motion group at its extreme (G10 (i)): those parts are moved by `by`, and
+ *  only the pairs of a moved item and a still one other than the motion part's host are compared. */
 export function depthOrder(s:ShapeSpec,r:CompileReport,o:boolean|{shortcut?:boolean;moved?:{parts:ReadonlySet<number>;by:V3;host?:number}}=true):OrderResult{
  const {shortcut=true,moved}=typeof o==='boolean'?{shortcut:o}:o;
  const parts=s.parts as {p:string;on?:string;id?:string}[],ids=new Map<string,number>();
  parts.forEach((p,i)=>{if(p.id!==undefined)ids.set(p.id,i);});
  const solidOf=(p:PartPlan,x:Solid)=>moved?.parts.has(p.index)?moveSolid(x,moved.by):x;
  const items:(DepthItem&{plan:PartPlan})[]=[],plans=r.plans.filter((p:PartPlan)=>p.role!=='mark'&&p.solid);
+ const collar=(p:PartPlan)=>p.kind==='ring'&&(parts[p.index] as {band?:string}).band==='collar';
  for(const p of plans){
+  /* P12: a collar is drawn by its host, in the host's place (below) */
+  if(collar(p))continue;
   for(const t of plans)if(t!==p)for(const c of t.chunks??[])if(c.before===p.index)items.push({name:`${t.name}.back`,solid:solidOf(t,c.solid),plan:t});
   /* a part drawn in chunks is its chunks; those painted in its own place are here */
   if(p.chunks)for(const c of p.chunks){if(c.before===p.index)items.push({name:p.name,solid:solidOf(p,c.solid),plan:p});}
   else items.push({name:p.name,solid:solidOf(p,p.solid!),plan:p});
+  for(const t of plans)if(collar(t)&&parts[t.index].on!==undefined&&ids.get(parts[t.index].on!)===p.index)items.push({name:t.name,solid:solidOf(t,t.solid!),plan:t});
  }
  const exempt=(a:number,b:number)=>{
   const pa=items[a].plan,pb=items[b].plan,ring=(x:PartPlan,y:PartPlan)=>x.kind==='ring'&&parts[x.index].on!==undefined&&ids.get(parts[x.index].on!)===y.index;

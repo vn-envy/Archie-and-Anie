@@ -609,6 +609,8 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['P12 two flush bands',k2([disc,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,10],r:8},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:8,band:'flush'},{p:'ring',on:'post',at:[0,0,5],axis:'w',r:8,band:'flush'}])],
   ['P12 a flush band on a lying cylinder',k2([ground,{p:'cyl',id:'pipe',on:'ground',from:[0,-20,-15],to:[0,20,-15],r:8},{p:'ring',on:'pipe',at:[0,-6,-15],axis:'v',r:8,band:'flush'}])],
   ['P12 a collar',k2([disc,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,10],r:8},{p:'ring',id:'collar',on:'post',at:[0,0,-4],axis:'w',r:8,band:'collar'}])],
+  ['P12 a collar written after a crate in front of it (G9 reads the collar where its host draws it)',k2([disc,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,10],r:6},
+   {p:'box',id:'crate',on:'ground',at:[6,6,-23],size:[10,10,22]},{p:'ring',id:'collar',on:'post',at:[0,0,-6],axis:'w',r:6,band:'collar'}])],
   ['P12 a collar on a lying pipe',k2([ground,{p:'box',id:'saddle',on:'ground',at:[-15,-4,-23],size:[6,8,6]},{p:'box',id:'saddle2',on:'ground',at:[9,-4,-23],size:[6,8,6]},
    {p:'cyl',id:'pipe',on:'saddle',from:[-20,0,-9],to:[20,0,-9],r:8},{p:'ring',id:'collar',on:'pipe',at:[2,0,-9],axis:'u',r:8,band:'collar',w:4}])],
   ['P13 a pipe from a tank\'s face to the ground (flat ends)',k2([ground,{p:'box',id:'tank',on:'ground',at:[-14,-8,-23],size:[10,16,20]},{p:'tube',id:'pipe',path:[[-4,0,-10],[10,0,-10],[10,0,-23]],gauge:6}])],
@@ -642,7 +644,10 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
    const ends=mine.filter(m=>m.fill!=='none'&&m.stroked);
    assert.ok(ends.length===2&&ends.every(m=>!/Z/.test(m.d)),'P13: the hoop\'s end chunks are open paths, so no cut is stroked');
   }
-  if(/collar/.test(what)){const s=plan('collar').solid as {k:string;r:number};assert.equal(s.r,9.5,'P12: a collar stands 1.5 off its host');}
+  if(/collar/.test(what)){
+   const ring=spec.parts.find(p=>p.id==='collar') as {on:string},host=spec.parts.find(p=>p.id===ring.on) as {r:number};
+   assert.equal((plan('collar').solid as {r:number}).r-host.r,1.5,'P12: a collar stands 1.5 off its host');
+  }
  }
  console.log(`  kit 2 through G0-G13, G10 (e) and G12 (bytes clean/animated, the larger state; warm compile): ${bytes.join('; ')}`);
 
