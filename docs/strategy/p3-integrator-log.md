@@ -214,3 +214,39 @@ starts.
 **L started.** L began on `fix/export-launch` from develop 87372f1 at 05:20 UTC on 22 Oct. It was built and reviewed in
 one run. The 22 Oct daily run had already finished: its long cut failed one text check, and the daily session owns
 that.
+
+### L: the launch export fixes, built and pushed, 22 Oct 2026
+
+`fix/export-launch` at 0b1cc24, from develop 87372f1, has 6 commits. One builder made it, two reviewers checked it (the
+sound processing, and launch safety), and a fixer cleared 3 blocking items. Every review finding was about the
+hand-off note's figures and test coverage; none was a defect in the shipped code.
+
+**What it changes:**
+- **Loudness.** A new `lib/studio/loudness.ts` meters loudness to BS.1770-4, measures true peak at 4x, and limits
+  peaks to -2 dBTP with a 5 ms look-ahead. It runs on the export path only.
+- **The end card.** It now dips: the diagram fades out, then the card fades in.
+- **The 9:16 and 4:5 note** for diagrams wider than 2:1.
+- **Tests.** check-loudness has 89 checks; check-video gains the rule that the frame and the card are never both
+  above 5% opacity, which fails on develop's code.
+
+**Measured on 3 real MP4s:**
+
+| Export | Before | After |
+|---|---|---|
+| wide-chain 9:16 | -24.6 LUFS | -15.5 LUFS, -1.3 dBTP |
+| prometheus 16:9 | -25.0 LUFS | -15.5 LUFS, -1.6 dBTP |
+| vaccine 4:5 | -24.7 LUFS | -15.5 LUFS, -1.6 dBTP |
+
+**Checks.** All of develop's checks pass, including check:switches at 243 of 243 values and its 18 of 18 browser
+checks. The integrator re-ran check-loudness, check-video and tsc. No P1 file is touched, story-sound.ts is unchanged,
+and develop's encode loop (:237-242) is byte-identical, now at :240-245. The hand-off note is
+`docs/ops/export-launch-fixes.md` on that branch.
+
+**Open:**
+- **The limiter works harder than planned.** Today's soundtracks peak 18.5 dB above their loudness, not 15.1, so the
+  limiter takes up to about 7 dB off the reveal swell and the final chord. The D.2 fallback reaches only about
+  -20.5 LUFS, not -17. Before P1 ships, the owner listens to a level-matched A/B and picks the limiter or the
+  fallback.
+- **The peak margin on AAC is thin.** If P1's desktop-Chrome AAC reading goes over -1.0 dBTP, `CEILING_DBTP = -2.5` is
+  the tested switch.
+- **wide-chain is not wide on develop.** It draws at 1.76:1, so S19a's lens probe needs a fixture wider than 2:1.
