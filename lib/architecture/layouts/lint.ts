@@ -1,9 +1,41 @@
 import type {Architecture} from '../model.ts';
 import type {Geometry} from '../geometry.ts';
 import {nodeRect} from '../routing.ts';
-import {RING_X,RING_Y,bandParts,partMeets} from '../scaffold.ts';
+import {RING_X,RING_Y,SIDE,RAIL_WIDTH,TURN} from '../scaffold.ts';
+import type {Scaffold} from './types.ts';
+import type {Extent} from './shared.ts';
 import {forward} from './shared.ts';
 
+/** A scaffold's band as parts the overlap test measures exactly: a screen rectangle, or an annulus r0..r1 in plan units
+ *  about (cx, cy) with axis scales sx, sy (the ring's ellipse, or a rail U-turn's circle), clipped to `clip`, each with
+ *  its side copy (+6, +4). The runtime frame uses scaffold.ts's coarser boxes; this is the test's own geometry. */
+export type BandPart={kind:'rect';x0:number;y0:number;x1:number;y1:number}|{kind:'ring';cx:number;cy:number;sx:number;sy:number;r0:number;r1:number;clip?:Extent};
+export function bandParts(s:Scaffold):BandPart[]{
+ const parts:BandPart[]=[],h=RAIL_WIDTH/2;
+ if(s.kind==='ring')parts.push({kind:'ring',cx:s.cx,cy:s.cy,sx:RING_X,sy:RING_Y,r0:s.r-s.width/2,r1:s.r+s.width/2});
+ else{
+  for(let i=0;i+1<s.points.length;i+=2){const a=s.points[i],b=s.points[i+1];parts.push({kind:'rect',x0:Math.min(a.x,b.x),y0:a.y-h,x1:Math.max(a.x,b.x),y1:a.y+h});}
+  // Each U-turn (scaffold.ts rail()): a quarter turn of radius TURN, a straight drop, and a quarter turn back.
+  for(let i=1;i+1<s.points.length;i+=2){
+   const at=s.points[i],to=s.points[i+1],out=at.x>=s.points[i-1].x?1:-1,x=at.x+out*TURN,lo=Math.min(at.x,x+out*h),hi=Math.max(at.x,x+out*h);
+   parts.push({kind:'ring',cx:at.x,cy:at.y+TURN,sx:1,sy:1,r0:TURN-h,r1:TURN+h,clip:{x0:lo,y0:at.y-h,x1:hi,y1:at.y+TURN}},
+    {kind:'rect',x0:x-h,y0:at.y+TURN,x1:x+h,y1:to.y-TURN},
+    {kind:'ring',cx:to.x,cy:to.y-TURN,sx:1,sy:1,r0:TURN-h,r1:TURN+h,clip:{x0:lo,y0:to.y-TURN,x1:hi,y1:to.y+h}});
+  }
+ }
+ const shift=(e:Extent)=>({x0:e.x0+SIDE.x,y0:e.y0+SIDE.y,x1:e.x1+SIDE.x,y1:e.y1+SIDE.y});
+ return [...parts,...parts.map(p=>p.kind==='rect'?{...p,...shift(p)}:{...p,cx:p.cx+SIDE.x,cy:p.cy+SIDE.y,...(p.clip?{clip:shift(p.clip)}:{})})];
+}
+/** Whether a screen rectangle meets a band part: for an annulus, whether the rectangle's range of plan radius (its
+ *  nearest and farthest points, after clipping) meets r0..r1. */
+export function partMeets(p:BandPart,b:Extent):boolean{
+ if(p.kind==='rect')return b.x0<p.x1&&b.x1>p.x0&&b.y0<p.y1&&b.y1>p.y0;
+ const c=p.clip?{x0:Math.max(b.x0,p.clip.x0),y0:Math.max(b.y0,p.clip.y0),x1:Math.min(b.x1,p.clip.x1),y1:Math.min(b.y1,p.clip.y1)}:b;
+ if(c.x0>=c.x1||c.y0>=c.y1)return false;
+ const u0=(c.x0-p.cx)/p.sx,u1=(c.x1-p.cx)/p.sx,v0=(c.y0-p.cy)/p.sy,v1=(c.y1-p.cy)/p.sy;
+ const near=Math.hypot(u0>0?u0:u1<0?u1:0,v0>0?v0:v1<0?v1:0),far=Math.hypot(Math.max(-u0,u1),Math.max(-v0,v1));
+ return near<p.r1&&far>p.r0;
+}
 /** Exit 3's per-kind checks (plan 3.4), for scripts/check-layouts.ts only: nothing at run time imports this module.
  *  - clockwise (cycle): loop[0]'s screen angle atan2(y − cy, x − cx) is within 1° of −90°; the screen angle strictly
  *    increases round the loop (unwrapped) with a total sweep under 360°; and each member's plan angle

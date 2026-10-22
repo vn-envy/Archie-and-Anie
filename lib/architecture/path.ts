@@ -17,11 +17,9 @@ const r2=(v:number)=>Math.round(v*100)/100||0;
  *  small arc, radii that reach the end without SVG's silent scaling (within 0.1%), and a finite end. Anything else
  *  throws, so a measure built on these points can never be fed an arc it has not understood. */
 function arcSamples(from:Point,to:Point,rx:number,ry:number,sweep:0|1,d:string):Point[]{
- const what=`arc in route "${d.slice(0,60)}"`;
- if(!(rx>0&&ry>0&&Number.isFinite(rx)&&Number.isFinite(ry)))throw new Error(`An ${what} needs two positive radii.`);
- if(from.x===to.x&&from.y===to.y)throw new Error(`An ${what} ends where it starts.`);
  const x1=(from.x-to.x)/2,y1=(from.y-to.y)/2,lam=x1*x1/(rx*rx)+y1*y1/(ry*ry);
- if(lam>1.001)throw new Error(`An ${what} has radii too small to reach its end.`);
+ // Two positive finite radii, an end that is not the start, and radii that reach it (lam is NaN for zero radii).
+ if(!(rx>0&&ry>0&&rx<Infinity&&ry<Infinity&&lam>0&&lam<=1.001))throw new Error(`An arc in route "${d.slice(0,60)}" needs positive radii that reach its end.`);
  const k=(sweep?1:-1)*Math.sqrt(Math.max(0,(1-lam)/lam)),cxp=k*rx*y1/ry,cyp=-k*ry*x1/rx;
  const cx=cxp+(from.x+to.x)/2,cy=cyp+(from.y+to.y)/2;
  const angle=(ux:number,uy:number)=>Math.atan2(uy,ux);

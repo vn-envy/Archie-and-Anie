@@ -1,6 +1,6 @@
 import type {Engine,FixedPath,Point,Scaffold} from './types.ts';
 import {forward,frame,spaced,viewSlots} from './shared.ts';
-import {RING_X,RING_Y,bandParts,partMeets,scaffoldExtents} from '../scaffold.ts';
+import {RING_X,RING_Y,ringMeets,scaffoldExtents} from '../scaffold.ts';
 import {MAX_ARC_RX,MAX_ARC_RY} from '../path.ts';
 import {nodeRect} from '../routing.ts';
 
@@ -60,7 +60,7 @@ export const cycleEngine:Engine=(a,c)=>{
  let R=Math.max(BASE_R,Math.ceil(OUT*n/(2*Math.PI))),points=place(R);
  for(let i=0;i<R_TRIES&&!spaced(points);i++)points=place(R+=R_STEP);
  if(!spaced(points)||RING_X*R>MAX_ARC_RX||RING_Y*R>MAX_ARC_RY)return {...c.system(a),fallback:'spacing'};
- const scaffold:Scaffold[]=[{kind:'ring',cx:0,cy:0,r:R,width:TRACK}],band=bandParts(scaffold[0]);
+ const track={kind:'ring' as const,cx:0,cy:0,r:R,width:TRACK},scaffold:Scaffold[]=[track];
  // Each member's angle as the lint reads it back, from its placed (whole-unit) centre.
  const psi=new Map(loop.map(id=>[id,planAngle(centre,points.get(id)!)]));
  // Off-ring components, nearest the ring first: those with a ring neighbour, then outward through their neighbours.
@@ -76,7 +76,7 @@ export const cycleEngine:Engine=(a,c)=>{
   const t=!from.length?Math.PI/2:Math.hypot(sx,sy)<1e-9?theta.get(from[0])!:Math.atan2(sy,sx);
   const steps=from.length?1+Math.min(...from.map(m=>depth.get(m)!)):1;
   let r=R+OUT*steps,p:Point;
-  const clear=(q:Point)=>{const box=nodeRect(q);return spaced(new Map([...points,[id,q]]))&&!band.some(b=>partMeets(b,box));};
+  const clear=(q:Point)=>spaced(new Map([...points,[id,q]]))&&!ringMeets(track,nodeRect(q));
   for(;;){const q=onRing(centre,r,t);p={x:Math.round(q.x),y:Math.round(q.y)};if(clear(p))break;if(++nudges>NUDGES)return {...c.system(a),fallback:'spacing'};r+=NUDGE;}
   points.set(id,p);depth.set(id,steps);theta.set(id,t);
  }
