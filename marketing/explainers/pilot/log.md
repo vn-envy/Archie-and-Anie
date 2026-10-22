@@ -12,7 +12,12 @@ The plan started early: on 22 Oct the owner said "go now", so pilot days 1-3 ran
 |---|---|---|
 | 1 | 10:24 - 10:55 | Day 1: the four references and their kit timelines, the probe tools, spec.ts. First commits at 10:42:41. Cut off at about 10:55 by an account error, with compile.ts started (uncommitted). |
 | (outage) | 10:55 - 11:03 | Not builder time. |
-| 2 | 11:03 - | Reviewed and kept session 1's work. Days 2-3: compile.ts finished, lava and wind specs, the gate tools. |
+| 2 | 11:03 - 11:48 | Reviewed and kept session 1's work. Days 2-3: compile.ts finished, lava and wind specs, the gate tools. Cut off by the usage limit after 9b04d73 (pushed as a backup by the integrator). |
+| (stopped) | 11:48 - 18:19 | Not builder time. |
+| 3 | 18:19 - | Re-ran the grammar-v0 gates on 9b04d73 (green, 18:21-18:24). Days 4-5: El Niño, the body family card, arms.mjs, then northern lights. |
+
+Session 3 did not merge `origin/claude/p3-explain-anything`, though its resume note asked for it: the stream's rules say
+this branch never merges P3 (S11), and nothing in the pilot reads the integrated base's files.
 
 | Topic | First commit | QA green and beat times in tolerance | Builder hours |
 |---|---|---|---|
@@ -20,6 +25,12 @@ The plan started early: on 22 Oct the owner said "go now", so pilot days 1-3 ran
 | wind (on the same compiler) | 11:23 (lava committed) | 11:40 (wind QA GREEN, `pilot/results/wind-qa.txt`) | 0.3 h |
 
 Day 1 before the first commit took about 0.3 h more (10:24 - 10:42).
+
+## `pilot-grammar-v0`: ready to tag at 9b04d73
+
+Re-run on 22 Oct at 18:21-18:24 UTC on 9b04d73 (load 1.2-3.7): tsc clean; lava long and short PASS (worst 0.145 s and
+0.40 s); wind long and short PASS (0 s); kit QA GREEN, 108 checks per spec (`streams/pilot/s3/verify-v0.log` in the
+scratchpad). Nothing in days 1-3 needed redoing.
 
 ## Gate measures for `pilot-grammar-v0` (the design set)
 
@@ -121,3 +132,82 @@ starts (`--since pilot-grammar-v0`).
   Its four names sit inside the bubble but crowd at 9:16.
 - Labels follow per-aspect rules taken from the references (a column ending at x 440 in 9:16, a 140 px leader in
   16:9). The references place some labels by hand (lava's VENT up and to the right); the spec's are plainer.
+
+## Day 4: El Niño (test set), from v0
+
+**Hours.** Reading the reference from 18:24, first edit at 18:31, QA green in all three palettes at 18:44, committed at
+18:46 (9c51151, ff5b045, 9829da3). Port time: **0.4 builder hours** (18:24 - 18:47). C.5 counts from the first commit;
+the work ran before its first commit, so the log gives the span from the first read to QA green instead.
+
+**Outside lines (O): 0.** `git diff --name-only 9b04d73` lists only `kit/spec/spec.ts`, `kit/spec/compile.ts`, the spec
+JSON and `pilot/**`. Nothing in `kit/src/**`, `tools/**` or the product.
+
+**Single-use lines (S): 113** of compile.ts (V8 coverage of lava, wind and El Niño, lines added since 9b04d73 that only
+El Niño runs; `pilot/results/coverage-elnino.json`). Under the cap of 200. The lines are dense: 13,671 bytes, 121 bytes a
+line against compile.ts's mean of 87, so at the file's mean density they would be about 157 lines. spec.ts adds 0
+single-use lines: its schema and grammar run for every spec.
+
+What El Niño added to the grammar (spec.ts): a sea top whose surface tilts with a channel; a layer bed that tilts; flows
+as fields (lines along a surface or up a face, a loop whose rising branch moves); a cloud tower and a ridge as props; a
+radar altimeter and a moored buoy; plain notes; a hand-off's travel; a dive's magnification; a reveal of seconds only;
+16 drives a beat. General compiler rules it needed, now used by every spec: a plate stays where it appeared; a quantity
+sits with its part's name; 9:16 plates hang under their subject below a caption band, clear of the caption's leader
+and the tags; a short leader up and left when the left has no room; lit parts run live.
+
+**Spec size:** `elnino.spec.json` 17,852 B canonical (20,692 B file), `xs_f4fb121ccc55`; 11 parts, 7 channels, 7
+phenomena, 5 shots, 15 beats, 18 facts. Under 25 KB.
+
+**Beat times** (`compare.mjs`, Chromium; `pilot/results/elnino-times.json`): long 319.58 s and short 151.707 s, the
+kit's own lengths; **worst difference 0 s** on every mark of every beat, both cuts.
+
+**Kit QA** (`qa-spec.mjs`, QA_VERSION 2): **GREEN, 108 checks**, in colour-light, colour-dark and mono-light (long,
+short, and the lesson cut at 16:9 and 9:16; `pilot/results/elnino-qa.txt`). One fix on the way: the buoy's sensors
+read 2.40:1 on the warm water in colour-dark, so they take the first signal colour that keeps 3.2:1.
+
+**Lesson cut:** r-pool, wave, arrive, r-feedback: 89.8 s at 16:9 and 66.8 s at 9:16 (60-90 s).
+
+**Frame build** (`measure.mjs`, 400 frames a cut; load 3.6-4.1 on 4 CPUs at 18:53, so noisy;
+`pilot/results/elnino-frames.json`):
+
+| Page | p50 | p95 | max | Bundle, min + gzip |
+|---|---|---|---|---|
+| reference, long | 4.58 ms | 8.24 ms | 19.5 ms | 43.3 KB |
+| spec, long | 5.02 ms | 8.41 ms | 29.5 ms | 80.9 KB |
+| spec, lesson 16:9 | 5.06 ms | 12.54 ms | 54.3 ms | 80.9 KB |
+| reference, short | 5.53 ms | 11.27 ms | 32.9 ms | 43.3 KB |
+| spec, short | 6.63 ms | 10.63 ms | 24.9 ms | 80.9 KB |
+| spec, lesson 9:16 | 4.82 ms | 8.46 ms | 20.3 ms | 80.9 KB |
+
+Every p95 is under 33 ms; one lesson 16:9 frame reached 54 ms under the shared load.
+
+**Regression check.** After El Niño's compiler changes, lava and wind keep their beat times (0.145 / 0.40 s and 0 s)
+and stay QA green in all three palettes (18:43-18:44).
+
+**Known weak spots** (for 11 Nov, not gated): the 9:16 plates hang straight down rather than where a hand would put
+them; the satellite label sits up and left on a short leader; the cloud tower rises under the header in the section
+shots (the reference does the same).
+
+## Day 5: the body family card
+
+`pilot/family/body.organ.md` (e6ddabd, 18:48), written from the corpus's 7 body lessons only: heart, lungs
+(`script-lungs`), kidneys (`outline-kidneys`), digestion, fever and both vaccine lessons, read with `git show` from
+`origin/claude/p3-explain-anything` at c77db04. It sets three levels (body, organ in section, a magnifier), five beat
+types, honesty and science rules, and what a pack should cost. spec.ts gains its `valve`, `membrane` and `cell` with
+their grammar rules; the compiler refuses them until the first body pack draws them, so that pack's S includes their
+drawing. Written in about 15 minutes. It is frozen with `pilot-family-v0`.
+
+## arms.mjs (S13, C.5), against a mock
+
+`pilot/arms.mjs` (d45fff6). Pack fill: draft, fill, at most 1 repair, one batched Haiku fact-check. Compose: the whole
+spec from the family card, the grammar and the fact sheet, at most 1 repair, the same fact-check. Both run on Haiku and
+Sonnet, 3 repeats each. The static lint is what the product can run: G0, the compiler, and the lesson cut inside
+60-90 s at both aspects. Runs are priced at claude.ts's rates and stop at the $5 cap.
+
+There is no live mode and no key path: `runArms()` takes a client; the command line passes only the mock; `--live`
+exits 2. The mock answers from the pack and plants one fault on every third repeat. **36 of 36 mock runs pass the lint
+within one repair** over El Niño, lava and wind (`pilot/results/arms-mock.json`); the mock's token counts are its own,
+not an estimate of the live ones. Two things the mock found and fixed: a world's honesty tags must hold from the first
+beat a fill writes, and a lesson's BeatRefs must keep their item lists.
+
+For the integrator's day 6: compose for El Niño and northern lights has the grammar and the fact sheet but no family
+card (only `body.organ` has one); `runArms({ cards })` takes one per family if the integrator wants to add them.
