@@ -25,8 +25,9 @@ No builder opens any of these: not WS-A's tuner, not WS-B's sidecar and spec aut
   integrator's branch `wip/p3-A-freeze` and reaches `claude/p3-explain-anything` only with the freeze commit (step 2
   below), so no builder branch holds it before then.
 - **State:** drafted on 20 Oct 2026. The owner approved it as drafted on 22 Oct 2026, and it was frozen in "Freeze
-  the P3 fresh set before tuning" (109fa14), with `reviewedBy` filled. WS-A wrote `baseline.json` from a `--dev-only`
-  run on the frozen resolver (no held-out case resolved).
+  the P3 fresh set before tuning" (109fa14), with `reviewedBy` filled. The integrator wrote `baseline.json` in 22d1af0,
+  from a `--dev-only --fresh-baseline` run on the frozen resolver (no held-out case resolved). WS-A's own run of it
+  (dec6c76) gave the same bytes. check-resolver pins its SHA-256 (`FRESH_BASELINE_SHA256`).
 - **Owner review:** the integrator's sheet (sent day 3, due day 5).
 - **60 concepts,** 6 from each of the 10 Appendix B topics, in that order: a dental check-up and filling; matching a
   donated organ to a patient; a city council passing a budget; issuing a passport; a food truck serving lunch; making
