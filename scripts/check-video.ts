@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
+import {parseProject} from '../lib/studio/project.ts';
 import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
 let checks=0;const ok=(v:unknown,msg:string)=>{assert.ok(v,msg);checks++;};const eq=(a:unknown,b:unknown,msg:string)=>{assert.deepEqual(a,b,msg);checks++;};
 
@@ -74,4 +75,8 @@ const walk=(d:string)=>{for(const n of readdirSync(d)){if(['node_modules','.git'
 walk(root);eq(offenders,[],'no static imports of the video encoder module');
 ok(/import\('@\/lib\/studio\/video-export'\)/.test(readFileSync(path.join(root,'components/studio/video-dialog.tsx'),'utf8')),'the dialog loads the exporter on demand');
 ok(/import\.meta\.env\.SSR/.test(readFileSync(path.join(root,'components/studio/video-dialog.tsx'),'utf8')),'SSR build folds the import away');
+// The wide-chain fixture (the stored 20 Oct volcano lesson through this code's Paste path, saved as the studio saves
+// it): loudness acceptance and the 9:16 lens probe export it, so it must keep opening here.
+const wide=parseProject(readFileSync(path.join(root,'scripts/fixtures/video/wide-chain.archie.json'),'utf8'));
+eq([wide.architecture.nodes.length,wide.architecture.flows.find(f=>f.id===wide.flowId)?.edgeIds.length],[13,11],'the wide-chain fixture opens: 13 components, a tour over 11 connections');
 console.log(`video contract: ${checks} checks passed`);

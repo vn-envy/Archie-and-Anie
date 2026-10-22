@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "componentPalette": "mono-dark",
+  "nodePalettes": {},
+  "presentation": {
+    "mode": "story",
+    "afterStory": true,
+    "focus": true,
+    "popups": true,
+    "loop": true,
+    "dwell": {}
+  },
+  "architecture": {
+    "title": "How a volcano erupts",
+    "summary": "Magma rises from deep underground, gas pressure builds in a conduit, and the eruption builds the volcano over time.",
+    "nodes": [
+      {
+        "id": "magma",
+        "label": "Magma",
+        "kind": "external",
+        "icon": "external",
+        "description": "Molten rock formed deep beneath the surface.",
+        "evidence": "L1"
+      },
+      {
+        "id": "magma_chamber",
+        "label": "Magma chamber",
+        "kind": "storage",
+        "icon": "storage",
+        "description": "A large pool where magma collects below the volcano.",
+        "evidence": "L3"
+      },
+      {
+        "id": "rising",
+        "label": "Magma rises",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Magma moves upward because it is less dense than the surrounding rock.",
+        "evidence": "L2"
+      },
+      {
+        "id": "dissolved_gas",
+        "label": "Dissolved gases",
+        "kind": "storage",
+        "icon": "storage",
+        "description": "Water vapour and carbon dioxide held in the magma under pressure.",
+        "evidence": "L4"
+      },
+      {
+        "id": "bubbles",
+        "label": "Gas bubbles form",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Falling pressure lets dissolved gases form bubbles as magma rises.",
+        "evidence": "L5"
+      },
+      {
+        "id": "conduit",
+        "label": "Conduit",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "A narrow tube that magma and bubbles are pushed up through.",
+        "evidence": "L6"
+      },
+      {
+        "id": "pressure",
+        "label": "Pressure build-up",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Pressure rises in the conduit until the rock above cracks.",
+        "evidence": "L7"
+      },
+      {
+        "id": "vent",
+        "label": "Vent",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "The point where the overlying rock cracks open.",
+        "evidence": "L7"
+      },
+      {
+        "id": "eruption",
+        "label": "Explosive eruption",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Gases burst out and drive magma explosively into the air.",
+        "evidence": "L8"
+      },
+      {
+        "id": "ash_lava",
+        "label": "Ash and lava",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Cooled magma that falls as solid ash or flows as lava.",
+        "evidence": "L9"
+      },
+      {
+        "id": "layers",
+        "label": "Rock layers",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Hardened lava forms layers that build the cone over many eruptions.",
+        "evidence": "L10"
+      },
+      {
+        "id": "cone",
+        "label": "Volcano cone",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "The cone shape built up by repeated layers.",
+        "evidence": "L11"
+      },
+      {
+        "id": "quiet",
+        "label": "Quiet period",
+        "kind": "pipeline",
+        "icon": "pipeline",
+        "description": "Pressure drops after eruption, and the volcano rests until more magma rises.",
+        "evidence": "L12"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e_magma_magma_chamber",
+        "source": "magma",
+        "target": "magma_chamber",
+        "label": "collects in",
+        "kind": "storage",
+        "evidence": "L3",
+        "inferred": false
+      },
+      {
+        "id": "e_magma_rising",
+        "source": "magma",
+        "target": "rising",
+        "label": "rises because less dense",
+        "kind": "event",
+        "evidence": "L2",
+        "inferred": false
+      },
+      {
+        "id": "e_dissolved_gas_magma",
+        "source": "dissolved_gas",
+        "target": "magma",
+        "label": "held in",
+        "kind": "storage",
+        "evidence": "L4",
+        "inferred": false
+      },
+      {
+        "id": "e_rising_bubbles",
+        "source": "rising",
+        "target": "bubbles",
+        "label": "pressure drops",
+        "kind": "event",
+        "evidence": "L5",
+        "inferred": false
+      },
+      {
+        "id": "e_bubbles_dissolved_gas",
+        "source": "bubbles",
+        "target": "dissolved_gas",
+        "label": "from gases",
+        "kind": "storage",
+        "evidence": "L5",
+        "inferred": true
+      },
+      {
+        "id": "e_bubbles_conduit",
+        "source": "bubbles",
+        "target": "conduit",
+        "label": "expand and push up",
+        "kind": "event",
+        "evidence": "L6",
+        "inferred": false
+      },
+      {
+        "id": "e_conduit_pressure",
+        "source": "conduit",
+        "target": "pressure",
+        "label": "pressure builds",
+        "kind": "event",
+        "evidence": "L7",
+        "inferred": false
+      },
+      {
+        "id": "e_pressure_vent",
+        "source": "pressure",
+        "target": "vent",
+        "label": "rock cracks open",
+        "kind": "event",
+        "evidence": "L7",
+        "inferred": false
+      },
+      {
+        "id": "e_vent_eruption",
+        "source": "vent",
+        "target": "eruption",
+        "label": "gases burst out",
+        "kind": "event",
+        "evidence": "L8",
+        "inferred": false
+      },
+      {
+        "id": "e_eruption_ash_lava",
+        "source": "eruption",
+        "target": "ash_lava",
+        "label": "cools and falls",
+        "kind": "event",
+        "evidence": "L9",
+        "inferred": false
+      },
+      {
+        "id": "e_ash_lava_layers",
+        "source": "ash_lava",
+        "target": "layers",
+        "label": "hardens into layers",
+        "kind": "event",
+        "evidence": "L10",
+        "inferred": false
+      },
+      {
+        "id": "e_layers_cone",
+        "source": "layers",
+        "target": "cone",
+        "label": "builds up into",
+        "kind": "dependency",
+        "evidence": "L11",
+        "inferred": false
+      },
+      {
+        "id": "e_eruption_quiet",
+        "source": "eruption",
+        "target": "quiet",
+        "label": "pressure drops",
+        "kind": "event",
+        "evidence": "L12",
+        "inferred": false
+      },
+      {
+        "id": "e_quiet_magma",
+        "source": "quiet",
+        "target": "magma",
+        "label": "more magma rises",
+        "kind": "event",
+        "evidence": "L12",
+        "inferred": false
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "underground",
+        "label": "Underground",
+        "parent": "",
+        "nodeIds": [
+          "magma",
+          "magma_chamber",
+          "dissolved_gas",
+          "conduit"
+        ],
+        "evidence": "L1"
+      }
+    ],
+    "flows": [
+      {
+        "id": "tour_1",
+        "label": "Gas bubbles form → Volcano cone",
+        "description": "Connected path: from gases → held in → rises because less dense → pressure drops → expand and push up → pressure builds → rock cracks open → gases burst out → cools and falls → hardens into layers → builds up into.",
+        "edgeIds": [
+          "e_bubbles_dissolved_gas",
+          "e_dissolved_gas_magma",
+          "e_magma_rising",
+          "e_rising_bubbles",
+          "e_bubbles_conduit",
+          "e_conduit_pressure",
+          "e_pressure_vent",
+          "e_vent_eruption",
+          "e_eruption_ash_lava",
+          "e_ash_lava_layers",
+          "e_layers_cone"
+        ]
+      },
+      {
+        "id": "tour_2",
+        "label": "Explosive eruption → Magma chamber",
+        "description": "Connected path: pressure drops → more magma rises → collects in.",
+        "edgeIds": [
+          "e_eruption_quiet",
+          "e_quiet_magma",
+          "e_magma_magma_chamber"
+        ]
+      }
+    ],
+    "notes": [
+      "The document does not explain what triggers the initial melting of rock."
+    ]
+  },
+  "positions": {},
+  "dark": true,
+  "mono": false,
+  "flowId": "tour_1",
+  "speed": 1
+}
