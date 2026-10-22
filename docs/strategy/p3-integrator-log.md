@@ -288,3 +288,43 @@ The organ and its salt stay in the integrator's sealed folder until pilot day 6.
   scratch audio.
 - G and C share wt-p3's `node_modules`, and the pilot shares the P2 kit's (the same lockfile).
 - No builder may install packages.
+
+## The owner approves everything waiting, 22 Oct 2026 ("Approved all in waiting. So move ahead fast now")
+
+**Reviews, approved as is, six days early:**
+- **The fresh set.** Frozen in "Freeze the P3 fresh set before tuning" (109fa14, `wip/p3-A-freeze`, pushed), with
+  `reviewedBy` filled. It was mini-merged as d1b3659, with the fixture only. WS-A writes `baseline.json` from
+  `--dev-only` runs.
+- **The founder77 amendment.** "Amend the founder set for P3 shapes" (76a861c) is the integrator's reviewed diff,
+  applied unchanged: 63 of 80 cases, 54 accepts and 71 prohibits. `reviewedBy` records both reviews.
+- **`expected.json` and Q10's kinds**, as recommended (61187eb).
+
+**Taken as approved with the same reply:**
+- A.3's contested router verdicts (†), as the plan lists them;
+- the router blind set's labels;
+- the 5-session cap. Every stream that was waiting started at once.
+
+The Person v2 preview (P) is still owed to the owner as a picture: it is a go/no-go on art not yet drawn. Batch 2's
+figures wait on it.
+
+**Started, 22 Oct (at most 11 sessions, on 4 CPUs):**
+- WS-A (`wip/p3-A-resolver`): `baseline.json`, then the carry items through 4.11, including the icon-variety
+  per-concept fixes.
+- WS-D (`wip/p3-D-narration`, new): parity, the schedule, captions, carries, the 9:16 safe area and the caption clamp,
+  toward wave 1.
+- WS-E (`wip/p3-E-platform`): the gate (e) re-base, the chain and registry, and the ledger lines for G and for the
+  icon-variety marks, toward wave 1.
+- WS-F (`wip/p3-F-templates`, new): the template format, the gallery and two drafts, plus the Q-V4 redraw proposal.
+  No example file or golden changes yet.
+- The held-out kit film, on `local/p4-heldout` in the integrator's folder. It is local only, never pushed or posted,
+  with no ledger entry. Its trend reads "founder-directed exception: pilot held-out reference, not posted (Q31)".
+- The router blind set: a writer, then a blind labeller, each given only S1's text. Their disagreements go to the
+  owner. `side-heldout.json` is committed only after `p3-G-lists`.
+
+**New guards for these builders:**
+- `p3-tools/heavy.sh`: two machine-wide slots for builds, browser runs and renders.
+- `p3-tools/check-engine-dev.sh`: check:engine with check-resolver pinned to `--dev-only`.
+
+The five streams started earlier were told to run plain check:engine. On this branch, that prints only P2's trap
+held-out aggregates: the P2 traps were already scored at P2's exit, and no founder77 or fresh-p3 row is printed. Their
+reviews will confirm what each one ran, and any real exposure goes into `p3-exposures.md`.
