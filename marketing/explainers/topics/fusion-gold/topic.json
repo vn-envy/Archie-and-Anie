@@ -1,0 +1,211 @@
+{
+ "slug": "fusion-gold",
+ "topic": "How fusion turns mercury into gold",
+ "kind": "daily",
+ "trend": {
+  "what": "Founder-requested topic, 22 Oct 2026: the startup's posts and paper. Marathon Fusion (San Francisco) posted on X on 21 Oct 2026 that it had turned mercury into stable gold with fusion neutrons (no amount, no data release, not independently verified), and that medical isotopes are the reason; its preprints of Feb and Mar 2026 put a dollar value on a fusion neutron by what it makes. The video explains the mechanism (D-T neutrons, the one-in two-out knock-out, the decay to gold-197 and to actinium-225) and the startup's own economics, attributed on screen; it names no company, drug brand or person on screen.",
+  "where": [
+   "X: the startup's thread of 21 Oct 2026 (the gold claim, and medical isotopes as the reason)",
+   "news: RuntimeWire (21 Oct 2026) and Business Today (22 Oct 2026), both noting that the gold claim has no quantity and no independent check",
+   "arXiv: the startup's preprints, The Value and Cost of Fusion Neutrons (28 Feb 2026) and Isotope Production in Fusion Systems (v2, 22 Mar 2026)"
+  ],
+  "seen": "21-22 Oct 2026 (the thread on 21 Oct; coverage on 21 and 22 Oct); requested by the founder and fact-checked on 22 Oct 2026",
+  "exception": true
+ },
+ "exception": {
+  "rule": "DAILY.md section 1.3 rejects brands and companies, health or medical topics, finance, and news that is still unfolding.",
+  "decision": "Founder-directed exception (22 Oct 2026): the founder asked for a fast-paced explainer of this startup's claim and numbers for X, the day after its thread.",
+  "mitigations": [
+   "No company, drug brand or person is named on screen: the captions say 'a startup', 'the startup's math', 'their math' and 'their plan'. Marathon Fusion is named only in the post copy (the hook and the disclaimer), as the source of the claim and the estimates.",
+   "The gold claim is the startup's own and carries the on-screen tag UNVERIFIED COMPANY CLAIM; the captions never say it 'made gold' unqualified, and nothing implies a weighable amount.",
+   "Every dollar-per-neutron value, break-even gain, the price of actinium-225 and the plan are the startup's own non-peer-reviewed estimates, attributed in the caption or chip of the beat that shows them.",
+   "Radium and the molybdenum-99 route are proposals: the radium beat says 'On paper'; the video never says the startup has made actinium-225 or molybdenum-99.",
+   "No medical advice or claims: actinium-225 is 'an isotope in cancer-drug trials'; no cure, no treatment, no dosing, no drug names, no approval implied.",
+   "Nothing about weapons, enrichment or handling radioactive material.",
+   "Never co-branded; the post copy carries the not-affiliated disclaimer on every channel."
+  ],
+  "freshness": "The thread is one day old. Right before posting, re-check the startup's X thread and any new coverage: if it publishes a quantity, a paper or data, or an outside group checks the claim, update the hook's tag and the hook line; if a credible report disputes the claim, hold the post.",
+  "factCheck": "22 Oct 2026, three passes (company materials, physics, medicine and markets), key quotes re-checked against saved copies of the papers. Of the brief's 35 claims: 24 confirmed, 10 corrected, 1 unsourced (the $1,200-2,500 per millicurie price, dropped). The corrections the video uses are listed in script.md, 'What the brief claimed that the video corrected'."
+ },
+ "windows": {
+  "short": {
+   "range": [
+    90,
+    140
+   ],
+   "decidedBy": "founder",
+   "date": "2026-10-22",
+   "reason": "The founder asked for a fast-paced explainer for X: one 9:16 cut under X's 2:20 limit, so the same file posts on X."
+  }
+ },
+ "sources": [
+  {
+   "title": "Marathon Fusion (arXiv preprint), The Value and Cost of Fusion Neutrons (28 Feb 2026)",
+   "url": "https://arxiv.org/abs/2603.00835"
+  },
+  {
+   "title": "Marathon Fusion (arXiv preprint), Scalable Chrysopoeia via (n,2n) Reactions Driven by Deuterium-Tritium Fusion Neutrons (3 Aug 2025)",
+   "url": "https://arxiv.org/abs/2507.13461"
+  },
+  {
+   "title": "Marathon Fusion (arXiv preprint), Isotope Production in Fusion Systems (22 Mar 2026)",
+   "url": "https://arxiv.org/abs/2512.09242"
+  },
+  {
+   "title": "Marathon Fusion, post on X announcing mercury transmuted into gold (21 Oct 2026)",
+   "url": "https://x.com/MarathonFusion/status/2113001085912895846"
+  },
+  {
+   "title": "Marathon Fusion, post on X on medical isotopes and radiotherapy trials (21 Oct 2026)",
+   "url": "https://x.com/MarathonFusion/status/2113001074982609091"
+  },
+  {
+   "title": "Marathon Fusion via PR Newswire, Marathon Fusion publishes new pathway for scalable production of promising cancer treatment isotope terbium-149 (24 Sep 2026)",
+   "url": "https://www.prnewswire.com/news-releases/marathon-fusion-publishes-new-pathway-for-scalable-production-of-promising-cancer-treatment-isotope-terbium-149-302888691.html"
+  },
+  {
+   "title": "RuntimeWire, Marathon Fusion gold claim and isotope enrichment (21 Oct 2026)",
+   "url": "https://runtimewire.com/article/marathon-fusion-gold-claim-isotope-enrichment"
+  },
+  {
+   "title": "Business Today, Mercury to gold: Marathon Fusion claims 10x CERN record, but can modern alchemy work? (22 Oct 2026)",
+   "url": "https://www.businesstoday.in/technology/story/mercury-to-gold-marathon-fusion-claims-10x-cern-record-but-can-modern-alchemy-work-563022-2026-10-22"
+  },
+  {
+   "title": "CERN, ALICE detects the conversion of lead into gold at the LHC (8 May 2025)",
+   "url": "https://home.cern/alice-detects-conversion-lead-gold-lhc"
+  },
+  {
+   "title": "IAEA, Neutron Generators for Analytical Purposes (2012)",
+   "url": "https://www-pub.iaea.org/MTCD/Publications/PDF/P1535_web.pdf"
+  },
+  {
+   "title": "IAEA Nuclear Data Section, LiveChart nuclide data for mercury-197 (accessed 22 Oct 2026)",
+   "url": "https://nds.iaea.org/relnsd/v1/data?fields=ground_states&nuclides=197hg"
+  },
+  {
+   "title": "Palvanov et al., Acta Physica Polonica B Proceedings Supplement, Excitation of isomeric states in (n,2n) and (gamma,n) reactions on 198,200Hg nuclei (2023)",
+   "url": "https://www.actaphys.uj.edu.pl/S/16/2-A7/pdf"
+  },
+  {
+   "title": "Iwahashi et al., Processes, Neutronic Study on Ac-225 Production for Cancer Therapy by (n,2n) Reaction of Ra-226 or Th-230 Using Fast Reactor Joyo (22 Jun 2022)",
+   "url": "https://mdpi-res.com/d_attachment/processes/processes-10-01239/article_deploy/processes-10-01239.pdf"
+  },
+  {
+   "title": "US Nuclear Regulatory Commission, A1 and A2 values for radionuclides, Table 25-1 (Jan 2015)",
+   "url": "https://www.nrc.gov/docs/ML1500/ML15005A124.pdf"
+  },
+  {
+   "title": "US DOE Isotope Program, Actinium-225 (Thorium-229 decay product) product information (Jul 2025)",
+   "url": "https://isotopes.gov/sites/default/files/2025-07/Actinium-225%20%28Thorium-229%20Decay%20Product%29%20Product%20Information.pdf"
+  },
+  {
+   "title": "Novartis, AcTFirst Phase III trial of an actinium-225 therapy in metastatic prostate cancer, NCT06855277 (updated 15 Oct 2026)",
+   "url": "https://www.novartis.com/clinicaltrials/study/nct06855277"
+  },
+  {
+   "title": "OECD Nuclear Energy Agency, Current Trends in the Supply and Utilisation of Medical Radioisotopes (21 Oct 2025)",
+   "url": "https://oecd-nea.org/upload/docs/application/pdf/2025-10/7743_medical_radioisotopes_supply_rev.pdf"
+  },
+  {
+   "title": "World Nuclear Association, Radioisotopes in Medicine (updated 9 Oct 2026)",
+   "url": "https://world-nuclear.org/information-library/non-power-nuclear-applications/radioisotopes-research/radioisotopes-in-medicine"
+  },
+  {
+   "title": "EUROfusion, Keilhacker et al., High Fusion Performance from Deuterium-Tritium Plasmas in JET (Oct 1998)",
+   "url": "https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
+  },
+  {
+   "title": "Nature, Nuclear-fusion reactor smashes energy record (17 Feb 2022)",
+   "url": "https://media.nature.com/original/magazine-assets/d41586-022-00391-1/d41586-022-00391-1.pdf"
+  },
+  {
+   "title": "Lawrence Livermore National Laboratory, Achieving Fusion Ignition (accessed 22 Oct 2026)",
+   "url": "https://lmf.llnl.gov/science/achieving-fusion-ignition"
+  },
+  {
+   "title": "Lawrence Livermore National Laboratory, IAEA webinar explores NIF's ignition and energy gain breakthroughs (6 Mar 2023)",
+   "url": "https://lmf.llnl.gov/news/iaea-webinar-explores-nifs-ignition-energy-gain-breakthroughs"
+  },
+  {
+   "title": "Novartis, Full-year 2025 results media release (4 Feb 2026)",
+   "url": "https://www.novartis.com/news/media-releases/novartis-delivered-high-single-digit-sales-growth-achieved-40-core-margin-and-further-advanced-pipeline-2025"
+  },
+  {
+   "title": "BioPharma Dive, FDA approves Novartis radioligand therapy for prostate cancer (24 Mar 2022)",
+   "url": "https://www.biopharmadive.com/news/novartis-fda-approval-pluvicto-prostate-cancer-endocyte/620973/"
+  },
+  {
+   "title": "World Gold Council, Gold Demand Trends Full Year 2025 executive summary (29 Jan 2026)",
+   "url": "https://www.gold.org/download/file/20432/GDT-Full-Year-2025-Exec-Summary.pdf"
+  }
+ ],
+ "sourcesNote": "`sources` lists every source of the fact sheet of 22 Oct 2026 that the video, the post copy or script.md rests on (primary first), by publisher and work. The post's sources line (post.sourcesLine) names the publishers whose sources the video and the post use. The Novartis results, BioPharma Dive and World Gold Council sources support script.md's corrections and what was left out, not the video. The fact sheet's UK Government and UKAEA source (JET's final tritium experiments, 8 Feb 2024) is not listed: no claim here rests on it.",
+ "post": {
+  "youtubeTitle": "How fusion turns mercury into gold, and why gold is the cheap part",
+  "shortsTitle": "Fusion can turn mercury into gold. The startup's own math says gold is the cheap part",
+  "hook": "Marathon Fusion says it turned mercury into gold with fusion neutrons. By its own math, gold is the cheap part.",
+  "lines": [
+   "It hasn't said how much gold, and nobody outside the company has checked the claim yet.",
+   "Its own preprint puts a fusion neutron's value as gold about level with electricity. Aimed at radium, on paper, the same knock-out leads to actinium-225, an isotope in cancer-drug trials, worth about 3 billion times more per neutron by its estimate.",
+   "So the plan it describes: medical isotopes from small machines first, gold to help fund big ones."
+  ],
+  "hashtags": [
+   "#Fusion",
+   "#Physics",
+   "#NuclearPhysics",
+   "#HowItWorks"
+  ],
+  "hashtagsX": [
+   "#Fusion",
+   "#Physics"
+  ],
+  "disclaimer": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Marathon Fusion or any company mentioned. Figures are the company's published estimates; illustrations are simplified and not to scale.",
+  "disclaimerShort": "Independent explainer. Not affiliated with Marathon Fusion. Figures are its own estimates.",
+  "pinned": "Independent explainer by Archie & Anie. Not affiliated with, sponsored or endorsed by Marathon Fusion or any company mentioned. Figures are the company's published estimates; illustrations are simplified and not to scale. The gold claim is the company's own: it has given no amount, and it has not been independently verified. The value of a neutron, the break-even gains and the price of actinium-225 come from its non-peer-reviewed preprints. Sources are in the description.",
+  "tags": [
+   "fusion",
+   "Marathon Fusion",
+   "mercury to gold",
+   "nuclear transmutation",
+   "fusion neutrons",
+   "deuterium tritium fusion",
+   "actinium-225",
+   "molybdenum-99",
+   "medical isotopes",
+   "fusion energy gain",
+   "physics explained",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "Marathon Fusion (preprints, posts on X and a press release); RuntimeWire; Business Today; IAEA; Palvanov et al. (Acta Physica Polonica B); Iwahashi et al. (Processes); Novartis clinical trial record; US Nuclear Regulatory Commission; OECD Nuclear Energy Agency; World Nuclear Association; EUROfusion; Nature; Lawrence Livermore National Laboratory; CERN.",
+  "never": [
+   "alchemy is real",
+   "free gold",
+   "cure",
+   "cures",
+   "life-saving",
+   "saves lives",
+   "made gold (unqualified)",
+   "proved",
+   "confirmed",
+   "gold bars",
+   "ounces",
+   "tens of billions a gram",
+   "best result so far (unqualified)",
+   "the same reaction (for molybdenum-99)",
+   "approved (for the actinium-225 drug)",
+   "Official",
+   "Marathon Fusion x Archie & Anie"
+  ],
+  "notes": [
+   "The gold claim is the startup's own: no amount, no data release, no outside check (RuntimeWire, Business Today). The video tags it UNVERIFIED COMPANY CLAIM; keep every reply to that standard: never 'made gold' unqualified, never an amount.",
+   "The economics on screen (the value of a neutron, the break-even gains, about $500B a gram for actinium-225, the plan) are the startup's own non-peer-reviewed preprint estimates, attributed on screen as 'the startup's math', 'their math' and 'STARTUP:'. If a comment asks, say so and point to the sources line.",
+   "Actinium-225 and molybdenum-99 production by fusion are proposals: the startup has not shown it can make either. The actinium-225 prostate drug is investigational (Phase III), not approved: never name a drug brand or code in replies, and give no medical advice.",
+   "Best gain so far: the video's marker is the best magnetic machine (JET, about 0.6 for a split second in 1997; it held about 0.33 for 5 s in 2021). Laser fusion at NIF has gone above 1 (target gain 4.13); if a comment raises it, that is why the marker says MAGNETIC.",
+   "Comments: never @-tag the startup or its people; filter gold and crypto giveaway scams; never post wallet, QR or giveaway links.",
+   "Pin the disclaimer as the first comment on YouTube.",
+   "Before posting: re-check the startup's X thread and any new coverage (the freshness note in the topic file)."
+  ]
+ }
+}
