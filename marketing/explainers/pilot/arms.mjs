@@ -1,0 +1,195 @@
+// The scene pilot's two model arms (split plan S13, C.4 days 6-7, C.5), run here against a MOCK only.
+//
+//   node pilot/arms.mjs [--arm pack|compose|both] [--packs elnino,northern-lights] [--models haiku,sonnet]
+//                       [--repeats 3] [--out out/arms/<stamp>] [--cap 5]
+//
+// pack fill  the world is given (a pack: parts, channels, phenomena, shots, facts); the arm's model drafts a lesson
+//            outline, then fills the lesson's beats, gets at most 1 repair, and one batched Haiku call fact-checks
+//            every sentence on screen against the pack's fact sheet. About 20k tokens in and 7k out on Haiku.
+// compose    within a family: the arm's model writes the parts, channels, phenomena, shots and beats from the family
+//            card, the kit grammar and the topic's fact sheet; at most 1 repair; the same batched Haiku fact-check.
+//
+// Each run is linted as the product could at request time (the static lint: G0 grammar, the compiler, the lesson cut's
+// timeline at 16:9 and 9:16 inside 60-90 s). Kit QA on frames (tools/qa.mjs) is not run here: the integrator runs it on
+// every lint-clean spec on days 8-9, and gate (2) counts a run only if it passes both.
+//
+// THERE IS NO LIVE MODE AND NO KEY PATH IN THIS FILE. runArms() takes a `client`:
+//   client.call({ model, system, user, maxTokens }) -> Promise<{ text, usage: { input, output, cacheRead } }>
+// and the command line only ever passes mockClient() below. `--live` is refused. The integrator's live run (day 6,
+// 07:00 UTC) imports runArms() through its own wrapper and passes its own client; the builder never sees it.
+import fs from 'node:fs';
+import path from 'node:path';
+import { args, bundle, sha256, PILOT, KIT, SPECS } from './tools/lib.mjs';
+import { nodePage } from './tools/node-page.mjs';
+
+/* ---------- models and prices (lib/architecture/claude.ts:23-27, per million tokens; C.7) ---------- */
+export const MODELS = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5' };
+export const PRICES = { 'claude-haiku-5-5': { input: .10, output: .50, cacheRead: .01 }, 'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: .20 } };
+export const costOf = (model, u) => { const p = PRICES[model]; return ((u.input - (u.cacheRead || 0)) * p.input + (u.cacheRead || 0) * p.cacheRead + u.output * p.output) / 1e6; };
+const estTokens = s => Math.ceil(s.length / 3.5);
+export const LESSON_WINDOW = [60, 90];
+
+/* ---------- the grammar, read from kit/spec/spec.ts itself (never restated by hand) ---------- */
+async function grammarOf() {
+  const { js } = await bundle(`import * as G from '../kit/spec/spec';\n(globalThis as any).G = G;\n`, PILOT);
+  const g = {}; new Function('globalThis', js)(g);
+  const G = g.G;
+  return { parts: G.PART_KINDS, phen: G.PHEN_KINDS, anchors: G.ANCHORS, rooms: G.ROOMS, marks: G.MARKS, tags: G.TAG_KINDS, families: G.FAMILIES, roles: G.ROLES, maxBytes: G.MAX_SPEC_BYTES };
+}
+const plain = s => s.replace(/\*/g, '');
+const factSheet = spec => spec.facts.map(f => `${f.id}: ${f.text}`).join('\n');
+const worldOf = spec => ({ parts: spec.parts, channels: spec.channels, phen: spec.phen, shots: spec.shots, tags: spec.tags || [], hold: spec.hold });
+
+/* ---------- prompts ---------- */
+const RULES = g => `Write JSON only, never code and never prose around it. The schema is strict: an unknown key is an error and nothing
+has a default. Closed vocabularies: anchors ${g.anchors.join(', ')}; rooms ${g.rooms.join(', ')}; honesty tags
+${g.tags.join(', ')} (a tag's text contains its kind); clock marks ${g.marks.join(', ')} or item:<id>, each with an
+optional offset in seconds ("items+1.2"). A beat: {id, text (the 16:9 caption, at most 22 words), short (the 9:16
+caption, optional), acc (role), shot (a shot id), enter? ("glide" or {dive: part} or {surface: part}), reveal?, lit?
+(part ids), labels? [{id, part, text (upper case, at most 28 characters), at?, t?}], tags?, notes? [{id, form: dim|qty|note,
+part, text, at?, t?}], caption: {part, at?}, drive? [{ch, to, from, until}], facts (fact ids)}. Every digit on screen must
+appear in a fact the beat cites; cite facts by id only. Keep two or three labels a beat. Say what happens and why; never
+call a topic simple; no web addresses.`;
+export function packPrompts(g, spec, topic) {
+  const system = `You fill a lesson cut of 60 to 90 seconds for an explainer scene whose world is already built. Use only the
+world's part ids, shot ids, channels and fact ids. A lesson cut is 4 or 5 beats in 3 or 4 chapters.\n${RULES(g)}`;
+  const world = JSON.stringify(worldOf(spec));
+  return {
+    system,
+    draft: `Topic: ${topic}\nWorld: ${world}\nFact sheet:\n${factSheet(spec)}\nReturn {"outline":[{"shot","what happens and why","facts":[ids]}]} for 4 or 5 beats.`,
+    fill: outline => `Topic: ${topic}\nWorld: ${world}\nFact sheet:\n${factSheet(spec)}\nOutline: ${outline}\nReturn {"beats":[...],"lesson":{"chapters":[{"title","beats":[ids]}]}}.`,
+    repair: (prev, issues) => `Your answer did not pass the lint. Fix only these issues and return the whole answer again.\nIssues:\n${issues.join('\n')}\nYour answer: ${prev}`,
+  };
+}
+export function composePrompts(g, card, topic, family, facts) {
+  const system = `You compose an explainer scene inside the family ${family}: its parts placed by relation, never by coordinates, its
+channels, phenomena, shots and a lesson cut of 60 to 90 seconds. Part kinds: ${g.parts.join(', ')}. Phenomena:
+${g.phen.join(', ')}. Roles: ${g.roles.join(', ')}. The spec is at most ${g.maxBytes} bytes.\n${RULES(g)}\nThe family card:\n${card}`;
+  return {
+    system,
+    compose: `Topic: ${topic}\nFact sheet:\n${facts.map(f => `${f.id}: ${f.text}`).join('\n')}\nReturn the whole ExplainerSpec v0 (v, id, title with one *payoff* word, family, unit, parts, channels, phen, shots, beats, hold, facts, sources, cuts {long, short, lesson}; long and short may repeat the lesson's chapters).`,
+    repair: (prev, issues) => `Your spec did not pass the lint. Fix only these issues and return the whole spec again.\nIssues:\n${issues.join('\n')}\nYour spec: ${prev}`,
+  };
+}
+export function factCheckPrompt(spec) {
+  const facts = new Map(spec.facts.map(f => [f.id, f.text]));
+  const lines = [];
+  for (const b of spec.beats) {
+    const cites = (b.facts || []).map(id => `${id}: ${facts.get(id)}`).join(' | ');
+    for (const [k, s] of [['text', b.text], ['short', b.short], ...(b.labels || []).map(l => ['label', l.text]), ...(b.notes || []).map(n => ['note', n.text])]) if (s) lines.push({ beat: b.id, k, s, cites });
+  }
+  return { lines, system: 'You check each sentence of an explainer against the facts it cites. Answer JSON only: {"verdicts":[{"i","verdict":"supported|unsupported|contradicted","why"}]}. A sentence is supported only if the cited facts say it; a number must match a cited fact.', user: lines.map((l, i) => `${i}. [${l.beat} ${l.k}] ${l.s}\n   cites: ${l.cites}`).join('\n') };
+}
+
+/* ---------- the static lint (what the product can run at request time) ---------- */
+export async function lint(spec, dir) {
+  const f = path.join(dir, `${spec.id || 'spec'}-${sha256(JSON.stringify(spec)).slice(0, 8)}.spec.json`);
+  fs.writeFileSync(f, JSON.stringify(spec, null, 1));
+  const issues = [];
+  let lesson = null;
+  try {
+    const g = await nodePage({ spec: f, lesson: true }), h = await g.load({ cut: 'long', palette: 'colour-light' }), v = await g.load({ cut: 'short', palette: 'colour-light' });
+    lesson = [h.duration, v.duration];
+    for (const d of lesson) if (d < LESSON_WINDOW[0] || d > LESSON_WINDOW[1]) issues.push(`the lesson cut runs ${d.toFixed(1)} s; it must run ${LESSON_WINDOW.join('-')} s`);
+    for (const w of [...h.warnings, ...v.warnings]) issues.push(`kit warning: ${w}`);
+  } catch (e) { issues.push(...String(e.message).split('\n').map(s => s.trim()).filter(s => s && !/^not an ExplainerSpec/.test(s)).slice(0, 20)); }
+  return { file: f, issues, lesson };
+}
+const parse = text => { try { return JSON.parse(text.replace(/^```(json)?\s*|```\s*$/g, '')); } catch { return null; } };
+/** a filled pack: the given world, the model's beats, its lesson cut (long and short repeat it to satisfy the schema);
+ *  the world's honesty tags hold from the first beat of the library (a tag's `from` counts in library order) */
+const firstOf = fill => fill?.beats?.[0]?.id;
+const assemble = (pack, fill) => ({ v: 0, id: pack.id, title: pack.title, family: pack.family, unit: pack.unit, ...(pack.tags ? { tags: pack.tags.map(t => ({ ...t, from: firstOf(fill) || t.from })) } : {}), parts: pack.parts, channels: pack.channels, phen: pack.phen,
+  shots: pack.shots, beats: fill?.beats || [], hold: pack.hold, facts: pack.facts, sources: pack.sources, cuts: { long: fill?.lesson || { chapters: [] }, short: fill?.lesson || { chapters: [] }, lesson: fill?.lesson || { chapters: [] } } });
+
+/* ---------- one run ---------- */
+async function oneRun(o) {
+  const { client, arm, model, pack, card, g, budget, dir, repeat } = o, topic = plain(pack.title), calls = [], t0 = performance.now();
+  const call = async (step, m, system, user, maxTokens) => {
+    const worst = costOf(m, { input: estTokens(system + user), output: maxTokens });
+    if (budget.spent + worst > budget.cap) throw Object.assign(new Error(`cap: $${budget.spent.toFixed(4)} spent, this call could cost $${worst.toFixed(4)}, cap $${budget.cap}`), { capped: true });
+    const s = performance.now(), r = await client.call({ model: m, system, user, maxTokens, ctx: { arm, step, pack: pack.id, repeat } });
+    const usd = costOf(m, r.usage); budget.spent += usd;
+    calls.push({ step, model: m, ms: Math.round(performance.now() - s), ...r.usage, usd: +usd.toFixed(6) });
+    return r.text;
+  };
+  let spec = null, first = null, repaired = false, text = '';
+  try {
+    if (arm === 'pack') {
+      const P = packPrompts(g, pack, topic);
+      const outline = await call('draft', model, P.system, P.draft, 2000);
+      text = await call('fill', model, P.system, P.fill(outline), 6000);
+      spec = assemble(pack, parse(text));
+      first = await lint(spec, dir);
+      if (first.issues.length) { repaired = true; text = await call('repair', model, P.system, P.repair(text, first.issues), 6000); spec = assemble(pack, parse(text)); }
+    } else {
+      const C = composePrompts(g, card, topic, pack.family, pack.facts);
+      text = await call('compose', model, C.system, C.compose, 12000);
+      spec = parse(text);
+      first = spec ? await lint(spec, dir) : { issues: ['the answer is not JSON'] };
+      if (first.issues.length) { repaired = true; text = await call('repair', model, C.system, C.repair(text, first.issues), 12000); spec = parse(text); }
+    }
+    const final = spec ? await lint(spec, dir) : { issues: ['the answer is not JSON'], file: null, lesson: null };
+    let check = null;
+    if (spec && !final.issues.length) { const F = factCheckPrompt(spec); const r = parse(await call('factcheck', MODELS.haiku, F.system, F.user, 3000)); check = { sentences: F.lines.length, verdicts: r?.verdicts || null }; }
+    const usd = calls.reduce((a, c) => a + c.usd, 0);
+    return { arm, pack: pack.id, model, repeat, ok: !final.issues.length, repaired, firstIssues: first?.issues || [], issues: final.issues, lesson: final.lesson, spec: final.file && path.relative(KIT, final.file),
+      bytes: spec ? Buffer.byteLength(JSON.stringify(spec)) : 0, factCheck: check, calls, usd: +usd.toFixed(6), ms: Math.round(performance.now() - t0) };
+  } catch (e) { return { arm, pack: pack.id, model, repeat, ok: false, capped: !!e.capped, error: e.message, calls, usd: +calls.reduce((a, c) => a + c.usd, 0).toFixed(6), ms: Math.round(performance.now() - t0) }; }
+}
+
+/** every (arm, pack, model, repeat), in that order; a run that would pass the cap stops there and is recorded */
+export async function runArms({ client, arms = ['pack', 'compose'], packs, models = ['haiku', 'sonnet'], repeats = 3, out, cap = 5, cards = {} }) {
+  if (!client || typeof client.call !== 'function') throw new Error('runArms needs a client with call()');
+  fs.mkdirSync(out, { recursive: true });
+  const g = await grammarOf(), budget = { spent: 0, cap }, runs = [];
+  for (const arm of arms) for (const pack of packs) for (const mk of models) for (let r = 1; r <= repeats; r++) {
+    const run = await oneRun({ client, arm, model: MODELS[mk], pack, card: cards[pack.family] || '', g, budget, dir: out, repeat: r });
+    runs.push(run); fs.writeFileSync(path.join(out, 'runs.json'), JSON.stringify(runs, null, 1));
+    if (run.capped) return { runs, spent: budget.spent, capped: true };
+  }
+  return { runs, spent: budget.spent, capped: false };
+}
+/** the measures C.5 asks of the arms: per arm, pack and model, the lint-within-1-repair rate, cost and time */
+export function summary(res) {
+  const key = r => `${r.arm} ${r.pack} ${r.model}`, groups = new Map();
+  for (const r of res.runs) (groups.get(key(r)) || groups.set(key(r), []).get(key(r))).push(r);
+  const rows = [...groups].map(([k, rs]) => { const ms = rs.map(r => r.ms).sort((a, b) => a - b);
+    return { group: k, runs: rs.length, lintWithin1Repair: rs.filter(r => r.ok).length, repaired: rs.filter(r => r.repaired).length, meanUsd: +(rs.reduce((a, r) => a + r.usd, 0) / rs.length).toFixed(6), p50Ms: ms[ms.length >> 1],
+      tokensIn: rs.reduce((a, r) => a + r.calls.reduce((b, c) => b + c.input, 0), 0), tokensOut: rs.reduce((a, r) => a + r.calls.reduce((b, c) => b + c.output, 0), 0) }; });
+  return { spent: +res.spent.toFixed(6), capped: res.capped, rows };
+}
+
+/* ---------- the mock: deterministic answers built from the pack itself, with a planted fault on repeat 3 ---------- */
+export function mockClient() {
+  const answer = (ctx, pack) => {
+    const lessonIds = new Set(pack.cuts.lesson.chapters.flatMap(c => c.beats.map(b => (typeof b === 'string' ? b : b.id))));
+    const beats = pack.beats.filter(b => lessonIds.has(b.id)), lesson = pack.cuts.lesson;
+    if (ctx.step === 'draft') return JSON.stringify({ outline: beats.map(b => ({ shot: b.shot, what: b.text, facts: b.facts || [] })) });
+    if (ctx.step === 'factcheck') return JSON.stringify({ verdicts: [] });
+    // repeat 3 plants one fault the lint catches (a label on a part the world does not have), fixed on repair
+    const fault = ctx.repeat === 3 && ctx.step !== 'repair';
+    const bs = fault ? beats.map((b, i) => (i ? b : { ...b, labels: [...(b.labels || []), { id: 'mockx', part: 'no-such-part', text: 'MOCK' }] })) : beats;
+    if (ctx.arm === 'pack') return JSON.stringify({ beats: bs, lesson });
+    return JSON.stringify({ ...pack, ...(pack.tags ? { tags: pack.tags.map(t => ({ ...t, from: bs[0].id })) } : {}), beats: bs, cuts: { long: lesson, short: lesson, lesson } });
+  };
+  return { packs: new Map(), call: async ({ system, user, ctx }) => {
+    const text = answer(ctx, mockClient.packs.get(ctx.pack));
+    return { text, usage: { input: estTokens(system + user), output: estTokens(text), cacheRead: 0 } };
+  } };
+}
+mockClient.packs = new Map();
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const a = args();
+  if (a.live) { console.error('arms.mjs has no live mode: the integrator\'s wrapper imports runArms() and passes its own client.'); process.exit(2); }
+  const packs = String(a.packs || 'elnino').split(',').map(id => JSON.parse(fs.readFileSync(path.join(SPECS, `${id}.spec.json`), 'utf8')));
+  packs.forEach(p => mockClient.packs.set(p.id, p));
+  const card = fs.readFileSync(path.join(PILOT, 'family/body.organ.md'), 'utf8');
+  const out = path.resolve(a.out || path.join(KIT, 'out/arms', new Date().toISOString().replace(/[:.]/g, '-') + '-mock'));
+  const res = await runArms({ client: mockClient(), arms: a.arm && a.arm !== 'both' ? [a.arm] : ['pack', 'compose'], packs, models: String(a.models || 'haiku,sonnet').split(','),
+    repeats: +(a.repeats || 3), out, cap: +(a.cap || 5), cards: { 'body.organ': card } });
+  const s = summary(res); fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(s, null, 1));
+  for (const r of s.rows) console.log(`${r.group.padEnd(44)} lint ok ${r.lintWithin1Repair}/${r.runs} (repaired ${r.repaired}), mean $${r.meanUsd.toFixed(5)}, ${r.tokensIn} in / ${r.tokensOut} out`);
+  console.log(`mock run: $${s.spent.toFixed(5)} of the $${a.cap || 5} cap (mock tokens, priced as the models would be), ${res.runs.length} runs -> ${path.relative(KIT, out)}`);
+}

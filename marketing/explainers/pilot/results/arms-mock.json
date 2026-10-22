@@ -1,0 +1,126 @@
+{
+ "spent": 0.611098,
+ "capped": false,
+ "rows": [
+  {
+   "group": "pack el-nino claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.001122,
+   "p50Ms": 753,
+   "tokensIn": 13719,
+   "tokensOut": 3989
+  },
+  {
+   "group": "pack el-nino claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.020953,
+   "p50Ms": 910,
+   "tokensIn": 13719,
+   "tokensOut": 3989
+  },
+  {
+   "group": "pack lava-fountain claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.001027,
+   "p50Ms": 502,
+   "tokensIn": 14930,
+   "tokensOut": 3175
+  },
+  {
+   "group": "pack lava-fountain claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.018455,
+   "p50Ms": 479,
+   "tokensIn": 14930,
+   "tokensOut": 3175
+  },
+  {
+   "group": "pack wind-turbine claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.001176,
+   "p50Ms": 580,
+   "tokensIn": 16854,
+   "tokensOut": 3689
+  },
+  {
+   "group": "pack wind-turbine claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.020229,
+   "p50Ms": 600,
+   "tokensIn": 16854,
+   "tokensOut": 3689
+  },
+  {
+   "group": "compose el-nino claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.002463,
+   "p50Ms": 785,
+   "tokensIn": 9323,
+   "tokensOut": 12917
+  },
+  {
+   "group": "compose el-nino claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.047782,
+   "p50Ms": 738,
+   "tokensIn": 9323,
+   "tokensOut": 12917
+  },
+  {
+   "group": "compose lava-fountain claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.0025,
+   "p50Ms": 733,
+   "tokensIn": 10816,
+   "tokensOut": 12837
+  },
+  {
+   "group": "compose lava-fountain claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.047919,
+   "p50Ms": 554,
+   "tokensIn": 10816,
+   "tokensOut": 12837
+  },
+  {
+   "group": "compose wind-turbine claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.002066,
+   "p50Ms": 624,
+   "tokensIn": 11483,
+   "tokensOut": 10097
+  },
+  {
+   "group": "compose wind-turbine claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.038008,
+   "p50Ms": 711,
+   "tokensIn": 11483,
+   "tokensOut": 10097
+  }
+ ]
+}
