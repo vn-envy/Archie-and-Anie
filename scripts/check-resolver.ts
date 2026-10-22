@@ -351,6 +351,11 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  const roots={label:'Plant roots',description:'take up nutrients from the soil',domain:'science',role:'actor'} as const,factory=new Set<string>(iconGroups.manufacturing);
  assert(has(p1(roots),'forklift'),'profile 1 lets a science concept draw a factory icon');
  assert.deepEqual([p2(roots).icon,...p2(roots).candidates.map(x=>x.icon)].filter(x=>factory.has(x)),[],`ALLOWED2: a science concept picks and lists no manufacturing icon (got ${p2(roots).icon})`);
+ // CROSS2 (WS-A 4.6): a farm's harvest or irrigation in a business concept, with its own anchoring word; not without.
+ const grapes={label:'Grape harvest',description:'pickers bring in the crop',domain:'business',role:'action'} as const;
+ assert(!has(p1(grapes),'harvest'),'profile 1 keeps harvest out of business');is(p2(grapes),'harvest','exact','CROSS2: a business harvest with its anchoring word');
+ is(p2({label:'Drip irrigation',description:'lines water the rows',domain:'business',role:'action'}),'irrigation','exact','CROSS2: business irrigation with its anchoring word');
+ assert(!has(p2({label:'Reaping the rewards',description:'the yield on the investment comes in',domain:'business',role:'outcome'}),'harvest'),'CROSS2: no anchoring word, no harvest');
  // A cycle in chemistry or biology (WS-A 4.2) is no feedback or practice loop and not the lunar cycle; a review cycle is.
  const krebs={label:'Krebs cycle',description:'enzymes break glucose down and release carbon dioxide',domain:'science',role:'action'} as const;
  assert(has(p1(krebs),'feedback_loop')&&has(p1(krebs),'moon'),'profile 1 lists the loop and the moon for a chemistry cycle');
@@ -423,7 +428,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------

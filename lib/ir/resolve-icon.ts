@@ -179,6 +179,10 @@ const GENERIC_ABSTRACT2:Record<Role,IconId>={...GENERIC_ABSTRACT,actor:'concept_
 /** The groups each domain may draw from under profile 2: profile 1's, except that science loses manufacturing (WS-A
  *  4.5): a plant in a compost heap is no forklift's load, and bacteria are no hopper. */
 const ALLOWED2:Record<Domain,Group[]>={...ALLOWED,science:ALLOWED.science.filter(g=>g!=='manufacturing')};
+/** Cross-domain allowances (WS-A 4.6): single icons a profile-2 concept may draw outside its domain's groups, when the
+ *  concept holds the icon's own anchoring word. A farm's harvest or irrigation is drawn as such in a business lesson
+ *  too. */
+const CROSS2:Partial<Record<IconId,RegExp>>={harvest:/\b(harvest\w*|crops?|farm\w*)\b/,irrigation:/\birrigat\w*/};
 /** Domain aliases: profile 1's, plus civics, food service and media folded onto the fixed set (D2: DOMAINS gains no
  *  value, so the compact prompt is unchanged). */
 const DOMAIN_ALIASES2:[RegExp,Domain][]=[
@@ -333,7 +337,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   *  the label states). */
  const labelled=new Set<IconId>();
  for(const e of index.entries){
-  if(allowedGroups&&!(t.explain&&PEOPLE_ICONS.has(e.id))&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
+  if(allowedGroups&&!(t.explain&&(PEOPLE_ICONS.has(e.id)||CROSS2[e.id]?.test(low)))&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
   if(softwareFree&&isSoftwareIcon(e.id))continue;
   const need=t.requires[e.id];if(need&&!need.test(low))continue;
   if(t.explain&&Object.hasOwn(WHOLE_PROCESS,e.id)){const cue=WHOLE_PROCESS[e.id];if(cue&&!cue.test(labelLow))continue;}
