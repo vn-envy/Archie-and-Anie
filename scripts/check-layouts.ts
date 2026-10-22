@@ -172,6 +172,17 @@ for(const [id,a] of [['grouped-process',compileIr(parseIr(readFileSync(`${DIR}/g
  for(const e of a.edges)assert(g.points.get(e.target)!.x>g.points.get(e.source)!.x,`${id}: ${e.source} → ${e.target} runs left to right`);
 }
 
+// 4c. Two engine edge cases the reviews found.
+// A cycle whose off-ring components fell a unit apart (-795 and -796) gave the router two channels 1 unit apart, and
+// two routes ran as one line for 246 units (D34 clearance 2). Off-ring components now sit on a 30-unit grid.
+const offRing:Architecture={...chain(10,{kind:'cycle',loop:['n0','n1','n2']}),edges:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9],[2,0],[3,9],[0,3],[2,5]]
+ .map(([s,t],i)=>({id:`e${i}`,source:`n${s}`,target:`n${t}`,label:'next',kind:'request' as const,evidence:'',inferred:false}))};
+{const g=geometry(offRing),m=measure(offRing,g);assert.equal(g.fallback,undefined);assert.deepEqual({corners:m.corners,clearance:m.clearance},{corners:0,clearance:0},'off-ring components a unit apart: no two routes drawn as one');}
+// A timeline whose order= keys run against its edges still keeps chronology along the rail: an event never sorts
+// before its own cause (shared.ts timelineOrder).
+{const f=kinded('fundraising').architecture,against={...f,view:{...f.view!,order:Object.fromEntries(f.nodes.map((n,i)=>[n.id,f.nodes.length-i]))}};
+ assert.equal(viewProblem(against),'');assert.deepEqual(kindLint(against,geometry(against)).chronology,[],'a timeline with order= keys against its edges keeps chronology');}
+
 // 5. Timing: each engine on a 15-component diagram, and inferLoop at 20 concepts.
 const fifteen:Record<ViewKind,Architecture>={
  process:chain(15,{kind:'process'}),timeline:chain(15,{kind:'timeline',wrap:5}),
@@ -224,6 +235,7 @@ for(const line of report)console.log(`  ${line}`);
 for(const line of controls)console.log(`  planted control fails as it must: ${line}`);
 console.log(`  templates: ${checked.length} checked as the fixtures are${checked.length?`: ${checked.join(', ')}`:' (none yet: WS-F lands them)'}`);
 console.log(`  2 grouped processes: strict chronology, one region per top-level group with exactly its own components, every edge left to right`);
+console.log(`  off-ring components a unit apart: 0 clearance; a timeline with order= keys against its edges: chronology holds`);
 console.log(`  20 saved projects: the dispatcher is the system layout, diagram-lint's frozen counts hold; D34 reported: ${d34.clearance} clearance, ${d34.offPort} off port, ${d34.foreign} through a foreign component, ${d34.segments} segments`);
 console.log(`  ${adversarial.length} adversarial views named, refused and drawn as the system layout; inferLoop stops on its step bound on a dense 20-component graph in ${denseMs.toFixed(1)} ms`);
 console.log(`  timing (median): ${timing.join(', ')}; inferLoop at 20 concepts ${loopMs.toFixed(2)} ms`);

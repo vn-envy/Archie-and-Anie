@@ -7,14 +7,15 @@ import {MAX_ARC_RX,MAX_ARC_RY,parsePath,r2} from '../path.ts';
  *  - Ring: n = loop.length, plan radius R = max(420, ⌈330·n/2π⌉), grown by 30 (at most 40 times) until every pair of
  *    ring members clears the spacing rule. Member i sits at plan angle −90° + 360°·i/n (y down, so clockwise).
  *  - Off-ring components sit outward from the mean angle of their ring neighbours, 330 plan units out per step away
- *    from the ring, then are nudged outward by 30 (at most 200 nudges in all) until they clear the spacing rule.
+ *    from the ring, on a 30-unit grid, then are nudged outward by 30 (at most 200 nudges in all) until they clear the
+ *    spacing rule.
  *    They never meet the track: in the ring's plan units (x/1.2247, y/0.7071), a component's rectangle (routing.ts
  *    nodeRect) reaches at most 231 from its centre, with the track's side copy, and its centre is at least R + 330
  *    out, so its nearest point is 71 clear of the track's outer edge R + 28. kindLint tests the band exactly.
  *  - Ring edges get fixed arcs that dock 96 units of arc clear of each member's centre; every other edge is routed
  *    orthogonally round them (routing.ts `fixed`).
  *  `ranks` is the ring index; a member's default slot caption is STAGE i+1. */
-export const DOCK=96,TRACK=56,BASE_R=420,R_STEP=30,R_TRIES=40,OUT=330,NUDGE=30,NUDGES=200;
+export const DOCK=96,TRACK=56,BASE_R=420,R_STEP=30,R_TRIES=40,OUT=330,NUDGE=30,NUDGES=200,SNAP=30;
 /** Where plan angle ψ lands on the ring of plan radius r about (cx, cy). */
 export const onRing=(s:{cx:number;cy:number},r:number,psi:number):Point=>({x:s.cx+RING_X*r*Math.cos(psi),y:s.cy+RING_Y*r*Math.sin(psi)});
 /** The plan angle of a screen point about the ring's centre: atan2((y−cy)/0.7071, (x−cx)/1.2247). */
@@ -66,7 +67,9 @@ export const cycleEngine:Engine=(a,c)=>{
   const t=!from.length?Math.PI/2:Math.hypot(sx,sy)<1e-9?theta.get(from[0])!:Math.atan2(sy,sx);
   const steps=from.length?1+Math.min(...from.map(m=>depth.get(m)!)):1;
   let r=R+OUT*steps,p:Point;
-  for(;;){const q=onRing(centre,r,t);p={x:Math.round(q.x),y:Math.round(q.y)};if(spaced(new Map([...points,[id,p]])))break;if(++nudges>NUDGES)return {...c.system(a),fallback:'spacing'};r+=NUDGE;}
+  // On a 30-unit grid, so two off-ring components never sit a unit or two apart, which would give the router two
+  // channels that close (two routes drawn as one line, D34's clearance).
+  for(;;){const q=onRing(centre,r,t);p={x:Math.round(q.x/SNAP)*SNAP,y:Math.round(q.y/SNAP)*SNAP};if(spaced(new Map([...points,[id,p]])))break;if(++nudges>NUDGES)return {...c.system(a),fallback:'spacing'};r+=NUDGE;}
   points.set(id,p);depth.set(id,steps);theta.set(id,t);
  }
  // Ring edges: the first forward edge from each member to the next, the closing edge included.

@@ -67,15 +67,16 @@ export function laned(a:Architecture,lanes:readonly ({id:string;label:string}|un
 }
 /** The view's own slot captions, by component. */
 export const viewSlots=(a:Architecture)=>new Map(Object.entries(a.view?.slots??{}));
-/** A timeline's events in order (plan 3.4): `view.order`, then the forward layer, then concept order. An event without
- *  order= takes the largest key of the events that lead to it (0 when none), so it never sorts before its own cause.
- *  The timeline engine lays them out in this order, and the tours walk it. */
+/** A timeline's events in order (plan 3.4): `view.order`, then the forward layer, then concept order. An event takes
+ *  the largest of its own order= key (0 without one) and the keys of the events that lead to it, so it never sorts
+ *  before its own cause, even when its order= key is the smaller: chronology along the rail holds for every view
+ *  viewProblem accepts. The timeline engine lays them out in this order, and the tours walk it. */
 export function timelineOrder(a:Architecture):string[]{
  const edges=forward(a),layer=layers(a,edges),index=new Map(a.nodes.map((n,i)=>[n.id,i]));
  const own=a.view?.order??{},key=new Map<string,number>(),into=new Map<string,string[]>(a.nodes.map(n=>[n.id,[]]));
  for(const e of edges)into.get(e.target)!.push(e.source);
  // Layer order is a topological order of the forward graph, so every cause has its key before its effects.
  const byLayer=[...a.nodes].sort((x,y)=>layer.get(x.id)!-layer.get(y.id)!||index.get(x.id)!-index.get(y.id)!);
- for(const n of byLayer)key.set(n.id,Object.hasOwn(own,n.id)?own[n.id]:Math.max(0,...into.get(n.id)!.map(s=>key.get(s)!)));
+ for(const n of byLayer)key.set(n.id,Math.max(Object.hasOwn(own,n.id)?own[n.id]:0,...into.get(n.id)!.map(s=>key.get(s)!)));
  return a.nodes.map(n=>n.id).sort((x,y)=>key.get(x)!-key.get(y)!||layer.get(x)!-layer.get(y)!||index.get(x)!-index.get(y)!);
 }
