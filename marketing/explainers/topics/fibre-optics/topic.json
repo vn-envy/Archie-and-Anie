@@ -1,0 +1,138 @@
+{
+ "slug": "fibre-optics",
+ "topic": "How a fibre cable carries light",
+ "kind": "daily",
+ "trend": {
+  "what": "Fibre optics is in the news. On 17 October 2026 Live Science (syndicated by NewsBeep) reported a planned 7,000 km transatlantic cable designed to carry 1 petabit per second over 24 pairs of two-core fibres, expected in 2029. On 19 October 2026 an industry body released what it calls the first international standard for multicore optical fibre, reported on 19-21 October. The video explains the settled mechanism (light trapped in glass by total internal reflection, fading, erbium repeaters powered from shore, many wavelengths per fibre) and names no company, cable, product, channel or place on screen: the news cable appears only as 'a planned cable', with no capacity or date claims.",
+  "where": [
+   "news: Live Science, syndicated by NewsBeep, on a planned 7,000 km transatlantic subsea cable with two-core fibre, designed for 1 petabit per second and expected in 2029 (17 Oct 2026)",
+   "news: BigGo Finance (19 Oct 2026), Science and Technology Daily (20 Oct 2026) and IT Home (21 Oct 2026), on an industry standard for multicore optical fibre released on 19 Oct 2026, which its organisers call the world's first"
+  ],
+  "seen": "News coverage 17-21 October 2026; searched 22 October 2026; the news coverage cited is within the 7 days before the post date, 24 October 2026"
+ },
+ "sources": [
+  {
+   "title": "ITU-T, Recommendation G.652: Characteristics of a single-mode optical fibre and cable (29 August 2024)",
+   "url": "https://www.itu.int/rec/T-REC-G.652-202408-I/en"
+  },
+  {
+   "title": "ITU-T, Recommendation G.654: Characteristics of a cut-off shifted single-mode optical fibre and cable (29 August 2024)",
+   "url": "https://www.itu.int/rec/T-REC-G.654/en"
+  },
+  {
+   "title": "ITU-T, Recommendation G.977: Characteristics of optically amplified optical fibre submarine cable systems (13 January 2015)",
+   "url": "https://www.itu.int/rec/T-REC-G.977/en"
+  },
+  {
+   "title": "The Fiber Optic Association, Optical Fiber, FOA Reference Guide (undated)",
+   "url": "https://www.thefoa.org/tech/ref/basic/fiber.html"
+  },
+  {
+   "title": "The Fiber Optic Association, Total Internal Reflection: The Basic Principle of Optical Fiber and Fiber Numerical Aperture (undated)",
+   "url": "https://www.thefoa.org/tech/ref/basic/total_internal_reflection.html"
+  },
+  {
+   "title": "The Fiber Optic Association, Fiber Amplifiers (undated)",
+   "url": "https://www.thefoa.org/tech/fiberamp.htm"
+  },
+  {
+   "title": "The Fiber Optic Association, Wavelength Division Multiplexing (undated)",
+   "url": "https://www.thefoa.org/tech/dwdm.htm"
+  },
+  {
+   "title": "The Fiber Optic Association, Fiber Optic Datalinks, FOA Reference Guide (undated)",
+   "url": "https://www.thefoa.org/tech/ref/appln/datalink.html"
+  },
+  {
+   "title": "The Fiber Optic Association, Hollow Core Fiber (undated)",
+   "url": "https://www.thefoa.org/tech/ref/fiber/Hollow-core-fiber.html"
+  },
+  {
+   "title": "OpenStax (Rice University), University Physics Volume 3, 1.4 Total Internal Reflection (29 September 2016)",
+   "url": "https://openstax.org/books/university-physics-volume-3/pages/1-4-total-internal-reflection"
+  },
+  {
+   "title": "OpenStax (Rice University), University Physics Volume 3, 1.1 The Propagation of Light (29 September 2016)",
+   "url": "https://openstax.org/books/university-physics-volume-3/pages/1-1-the-propagation-of-light"
+  },
+  {
+   "title": "Carter and Burnett, Subsea Telecommunications, Routledge Handbook of Ocean Resources and Management (2015)",
+   "url": "https://www.iscpc.org/documents/?id=2115"
+  },
+  {
+   "title": "International Cable Protection Committee, Glossary and Abbreviations (updated 29 May 2025)",
+   "url": "https://www.iscpc.org/information/glossary-and-abbreviations/"
+  },
+  {
+   "title": "International Cable Protection Committee, About Submarine Telecommunications Cables (October 2011)",
+   "url": "https://www.iscpc.org/documents/?id=1753"
+  },
+  {
+   "title": "UNEP-WCMC and International Cable Protection Committee, Submarine cables and the oceans: connecting the world (2009)",
+   "url": "https://www.iscpc.org/documents/?id=132"
+  },
+  {
+   "title": "UNEP-WCMC and International Cable Protection Committee, Submarine cables and marine biodiversity (2025)",
+   "url": "https://www.iscpc.org/documents/?id=4266"
+  },
+  {
+   "title": "Howe et al., Frontiers in Marine Science, SMART Cables for Observing the Global Ocean: Science and Implementation (2 August 2019)",
+   "url": "https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2019.00424/full"
+  },
+  {
+   "title": "NEC Technical Journal, Construction Technology for Use in Repeatered Transoceanic Optical Submarine Cable Systems (2010)",
+   "url": "https://www.nec.com/en/global/techrep/journal/g10/n01/pdf/100110.pdf"
+  },
+  {
+   "title": "Lentz and Howe, IEEE/MTS OCEANS conference slides, SMART Cable Systems: Integration of Sensors into Telecommunications Repeaters (probably May 2018)",
+   "url": "https://www.smartcables.org/s/Lentz-Howe-OceansKobe-SMART-cables-sensor-integration.pdf"
+  },
+  {
+   "title": "TeleGeography, Submarine Cable Frequently Asked Questions (2026)",
+   "url": "https://www2.telegeography.com/submarine-cable-faqs-frequently-asked-questions"
+  },
+  {
+   "title": "NOAA Office of General Counsel, Submarine Cables (updated 5 March 2024)",
+   "url": "https://www.noaa.gov/submarine-cables"
+  },
+  {
+   "title": "Science and Technology Daily, 全球首个多芯光纤国际标准在武汉发布 [World's first international standard for multicore optical fibre released in Wuhan] (20 October 2026)",
+   "url": "https://www.stdaily.com/web/gdxw/2026-10/20/content_599699.html"
+  },
+  {
+   "title": "NewsBeep (syndicating Live Science), Meta's 4,300-mile-long internet cable will shuttle data along the ocean floor at 1 million gigabits per second (17 October 2026)",
+   "url": "https://www.newsbeep.com/us/885608/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a fibre cable carries light across the ocean",
+  "shortsTitle": "How a fibre cable carries light under the sea",
+  "hook": "Nearly all data between continents crosses the sea floor as flashes of light in hair-thin glass fibres. Here is how the light gets across.",
+  "lines": [
+   "Light meeting the cladding at a shallow angle reflects back into the glass core, with no mirror coating. Subsea fibre still loses about 4% of the light per kilometre, so roughly every 70-100 km a repeater boosts it: a pump laser energises erbium-laced fibre, and the passing signal makes it release matching light without becoming electricity.",
+   "Shore stations push about 1 amp, at around 10,000 volts, along the cable's copper to power every repeater. Dozens of wavelengths share a fibre, and crossing 7,000 km of glass takes the light about 0.035 seconds."
+  ],
+  "hashtags": [
+   "#fibreoptics",
+   "#internet",
+   "#engineering",
+   "#science",
+   "#howitworks"
+  ],
+  "tags": [
+   "how fibre optics work",
+   "fiber optics explained",
+   "fibre optic cable",
+   "subsea cable",
+   "undersea internet cable",
+   "how the internet crosses the ocean",
+   "total internal reflection",
+   "optical amplifier",
+   "erbium doped fibre amplifier",
+   "wavelength division multiplexing",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "ITU-T; The Fiber Optic Association; OpenStax (Rice University); International Cable Protection Committee; UNEP-WCMC; Routledge; Frontiers; NEC Technical Journal; TeleGeography; NOAA; Live Science (via NewsBeep); Science and Technology Daily."
+ }
+}
