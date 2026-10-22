@@ -1,0 +1,66 @@
+{
+ "spec": "lava.spec.json",
+ "ref": "lava-fountain",
+ "samples": 400,
+ "method": "pilot/tools/probe/probe.mjs (Node, measureText stub 0.52 em)",
+ "ref-long": {
+  "duration_s": 308,
+  "frame_ms_p50": 5.28,
+  "frame_ms_p95": 9.67,
+  "frame_ms_max": 22.63,
+  "bundle_min_gz_kb": 45.2,
+  "kit_min_kb": 86.1,
+  "topic_min_kb": 29.4,
+  "svg_kb_p95": 32
+ },
+ "spec-long": {
+  "duration_s": 307.8,
+  "frame_ms_p50": 5.63,
+  "frame_ms_p95": 8.07,
+  "frame_ms_max": 51.39,
+  "bundle_min_gz_kb": 75.8,
+  "kit_min_kb": 87,
+  "topic_min_kb": 132.8,
+  "svg_kb_p95": 32.9
+ },
+ "lesson-16x9": {
+  "duration_s": 84.4,
+  "frame_ms_p50": 4.61,
+  "frame_ms_p95": 7.95,
+  "frame_ms_max": 17.36,
+  "bundle_min_gz_kb": 75.8,
+  "kit_min_kb": 87,
+  "topic_min_kb": 132.8,
+  "svg_kb_p95": 36.9
+ },
+ "ref-short": {
+  "duration_s": 144.8,
+  "frame_ms_p50": 4.58,
+  "frame_ms_p95": 9.23,
+  "frame_ms_max": 35.31,
+  "bundle_min_gz_kb": 45.2,
+  "kit_min_kb": 86.1,
+  "topic_min_kb": 29.4,
+  "svg_kb_p95": 34.9
+ },
+ "spec-short": {
+  "duration_s": 144.4,
+  "frame_ms_p50": 4.26,
+  "frame_ms_p95": 8.56,
+  "frame_ms_max": 21.32,
+  "bundle_min_gz_kb": 75.8,
+  "kit_min_kb": 87,
+  "topic_min_kb": 132.8,
+  "svg_kb_p95": 35.1
+ },
+ "lesson-9x16": {
+  "duration_s": 63.5,
+  "frame_ms_p50": 3.94,
+  "frame_ms_p95": 6.22,
+  "frame_ms_max": 17.8,
+  "bundle_min_gz_kb": 75.8,
+  "kit_min_kb": 87,
+  "topic_min_kb": 132.8,
+  "svg_kb_p95": 37.1
+ }
+}

@@ -1,0 +1,122 @@
+# Scene pilot: builder log
+
+The builder's log for the scene pilot (split plan S11-S15, Appendix C). It holds the hours, the measures of C.5 and
+each gate result, with the command that made it. Results files are in `pilot/results/`. Every command runs from
+`marketing/explainers` through `p3-tools/env-pilot.sh` (heavy ones through `p3-tools/heavy.sh`).
+
+## Hours (C.5 "port time": builder hours from the first commit to QA green)
+
+The plan started early: on 22 Oct the owner said "go now", so pilot days 1-3 ran on Thu 22 Oct, not 26-28 Oct.
+
+| Session | UTC, 22 Oct | What |
+|---|---|---|
+| 1 | 10:24 - 10:55 | Day 1: the four references and their kit timelines, the probe tools, spec.ts. First commits at 10:42:41. Cut off at about 10:55 by an account error, with compile.ts started (uncommitted). |
+| (outage) | 10:55 - 11:03 | Not builder time. |
+| 2 | 11:03 - | Reviewed and kept session 1's work. Days 2-3: compile.ts finished, lava and wind specs, the gate tools. |
+
+| Topic | First commit | QA green and beat times in tolerance | Builder hours |
+|---|---|---|---|
+| grammar + compiler + lava | 10:42 | 11:40 (lava QA GREEN, `pilot/results/lava-qa.txt`) | 0.85 h (58 min less the 8 min outage) |
+| wind (on the same compiler) | 11:23 (lava committed) | 11:40 (wind QA GREEN, `pilot/results/wind-qa.txt`) | 0.3 h |
+
+Day 1 before the first commit took about 0.3 h more (10:24 - 10:42).
+
+## Gate measures for `pilot-grammar-v0` (the design set)
+
+### Outside lines (O)
+
+**O = 0 for both topics.** Each renders from `kit/spec/compile.ts`, `kit/spec/spec.ts` and its spec JSON alone. The page
+entry (`pilot/tools/lib.mjs` `specEntry`) is the same four lines for every spec. Nothing in `kit/src/**`, `tools/**` or
+any product file was edited (`git diff 2ec1822 --name-only` lists only files under `kit/spec/` and `pilot/`).
+
+### Spec size (S15: at most 25 KB each)
+
+| Spec | Canonical JSON | File | Content id |
+|---|---|---|---|
+| `pilot/specs/lava.spec.json` | 17,717 B | 20,286 B | `xs_ea3bc433b12e` |
+| `pilot/specs/wind.spec.json` | 13,843 B | 16,171 B | `xs_7963b2fe9722` |
+
+S12 estimated lava at 8-12 KB. It is 17.7 KB: its 23 facts with their quoted text are 3.2 KB of it.
+
+### Beat times against the kit's timelines (S15: every beat within ±0.5 s)
+
+`node pilot/tools/compare.mjs --spec pilot/specs/<s>.spec.json --ref <slug>` (Chromium, the same page loader as the
+references). Every clock mark of every beat (start, move end, settle, text, typed, read end, caption out, end, each
+item) is compared two ways: in the cut ("abs") and from the beat's own start ("rel").
+
+| Topic | Cut | Length, kit → spec | Worst abs | Worst rel | Result |
+|---|---|---|---|---|---|
+| lava | long | 307.966 → 307.821 s | 0.145 s | 0.145 s | PASS (16 beats) |
+| lava | short | 144.8 → 144.4 s | 0.40 s | 0.40 s | PASS (10 beats) |
+| wind | long | 302.997 → 302.997 s | 0 | 0 | PASS (15 beats) |
+| wind | short | 151.538 → 151.538 s | 0 | 0 | PASS (10 beats) |
+
+The only differences are two camera moves in lava: `stop` glides 3.055 s, not 3.2 s, and the short cut's `fountain`
+1.6 s, not 2.0 s. The kit times a move from how far the frame travels; the spec's solved cameras travel a little less.
+
+### Kit QA (`tools/qa.mjs` staticQA and crossQA, QA_VERSION 2, unchanged)
+
+`node pilot/tools/qa-spec.mjs --spec pilot/specs/<s>.spec.json` runs the kit's static QA on four pages per topic:
+the long and short cuts (house windows) and the lesson cut at 16:9 and 9:16. The lesson page's two window checks are
+read against 60-90 s (gaps.md G2); every other check is the kit's.
+
+| Topic | Checks | Result | Lesson cut (16:9 / 9:16) |
+|---|---|---|---|
+| lava | 108 | GREEN | inside, r-charge, r-gas, fountain: 84.4 s / 63.5 s |
+| wind | 108 | GREEN | air, lift, gen, tower: 88.8 s / 65.2 s |
+
+Full kit QA on rendered frames (`tools/qa.mjs <run dir>`) belongs to days 8-9.
+
+### Frame build (C.3's method; `node pilot/tools/measure.mjs`)
+
+Node, measureText stubbed at 0.52 em, 400 frames per cut after 30 warm frames. The machine was shared: load average
+6-9 on 4 CPUs while these ran (11:40 UTC), so every number is noisy. The reference and the spec ran back to back.
+
+| Topic | Page | p50 | p95 | max | Bundle, min + gzip |
+|---|---|---|---|---|---|
+| lava | reference, long | 5.28 ms | 9.67 ms | 22.6 ms | 45.2 KB |
+| lava | spec, long | 5.63 ms | 8.07 ms | 51.4 ms | 75.8 KB |
+| lava | spec, lesson 16:9 | 4.61 ms | 7.95 ms | 17.4 ms | 75.8 KB |
+| lava | reference, short | 4.58 ms | 9.23 ms | 35.3 ms | 45.2 KB |
+| lava | spec, short | 4.26 ms | 8.56 ms | 21.3 ms | 75.8 KB |
+| lava | spec, lesson 9:16 | 3.94 ms | 6.22 ms | 17.8 ms | 75.8 KB |
+| wind | reference, long | 3.56 ms | 13.29 ms | 22.2 ms | 49.5 KB |
+| wind | spec, long | 1.73 ms | 8.33 ms | 25.1 ms | 75.0 KB |
+| wind | spec, lesson 16:9 | 1.80 ms | 10.30 ms | 29.9 ms | 75.0 KB |
+| wind | reference, short | 4.33 ms | 16.45 ms | 37.4 ms | 49.5 KB |
+| wind | spec, short | 2.76 ms | 11.39 ms | 22.1 ms | 75.0 KB |
+| wind | spec, lesson 9:16 | 1.62 ms | 9.13 ms | 16.2 ms | 75.0 KB |
+
+Every p95 is under the 33 ms frame budget. **The bundle is 30 KB larger**: the spec page carries zod (the schema and its
+checks) and the compiler. S14 puts zod validation in the Worker; a client that compiles an already validated spec would
+not need zod. P4 should measure that split before it budgets the engine.
+
+### Single-use lines (S): the design-set baseline
+
+`node pilot/tools/coverage.mjs pilot/specs/lava.spec.json pilot/specs/wind.spec.json` (V8 precise coverage, mapped to
+source lines through the bundle's source map; every cut of both pages built and 240 frames of each drawn).
+
+| File | Executable lines | Run by lava | Run by wind | Only lava | Only wind | Run by neither |
+|---|---|---|---|---|---|---|
+| kit/spec/spec.ts | 218 | 218 | 218 | 0 | 0 | 0 |
+| kit/spec/compile.ts | 843 | 607 | 587 | 240 | 220 | 16 |
+
+C.5 gates S only on lines added after `pilot-grammar-v0` (El Niño and northern lights: at most 200 each). For the
+design set it is reported: 367 compile.ts lines serve both topics, 460 serve one. The test topics are where the count
+starts (`--since pilot-grammar-v0`).
+
+## What the ports needed from the grammar
+
+- Lava: 7 parts, 5 channels, 7 phenomena, 6 shots, 15 beats, 23 facts. Every drive is a clock mark with an offset.
+- Wind: 12 parts on three levels (the turbine, the open nacelle, the open generator), 7 channels, 11 shots with dives
+  and surfaces, 14 beats, 18 facts. It added to the grammar: the series number (`number`), and that a tag's display
+  factor (SLOWED ×20) needs no fact.
+- Kit gaps found (logged in `pilot/gaps.md`, never patched): G5 (a drive cannot depend on which beats a cut holds),
+  G6 (no relative drive), G7 (`markOn` can miss 3:1 on a cable's fill).
+
+## Known weak spots (for the owner's review on 11 Nov, not gated now)
+
+- Wind's blade section is a schematic triangle drawn by compile.ts, not the reference's velocity triangle to scale.
+  Its four names sit inside the bubble but crowd at 9:16.
+- Labels follow per-aspect rules taken from the references (a column ending at x 440 in 9:16, a 140 px leader in
+  16:9). The references place some labels by hand (lava's VENT up and to the right); the spec's are plainer.

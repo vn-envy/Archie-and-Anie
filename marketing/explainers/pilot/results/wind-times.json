@@ -1,0 +1,330 @@
+{
+ "spec": "pilot/specs/wind.spec.json",
+ "ref": "wind-turbine",
+ "source": "chromium",
+ "tol": 0.5,
+ "long": {
+  "duration": [
+   302.997,
+   302.997
+  ],
+  "dDuration": 0,
+  "worstAbs": 0,
+  "worstRel": 0,
+  "ok": true,
+  "rows": [
+   {
+    "id": "site",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "air",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "cube",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "lift",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "shaft",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "gearbox",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "gen",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "trafo",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "tower",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "pitch",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-wind",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-gear",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-grid",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-year",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "hold",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   }
+  ]
+ },
+ "short": {
+  "duration": [
+   151.538,
+   151.538
+  ],
+  "dDuration": 0,
+  "worstAbs": 0,
+  "worstRel": 0,
+  "ok": true,
+  "rows": [
+   {
+    "id": "site",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "air",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "lift",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "shaft",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "gearbox",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "gen",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "trafo",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "tower",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "pitch",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "hold",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   }
+  ]
+ }
+}

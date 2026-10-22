@@ -1,0 +1,342 @@
+{
+ "spec": "pilot/specs/lava.spec.json",
+ "ref": "lava-fountain",
+ "source": "chromium",
+ "tol": 0.5,
+ "long": {
+  "duration": [
+   307.966,
+   307.821
+  ],
+  "dDuration": -0.145,
+  "worstAbs": 0.145,
+  "worstRel": 0.145,
+  "ok": true,
+  "rows": [
+   {
+    "id": "site",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "inside",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "recharge",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "tilt",
+    "M": [
+     3.2,
+     3.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "fizz",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "bubbles",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "foam",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "fountain",
+    "M": [
+     3.2,
+     3.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "drain",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "stop",
+    "M": [
+     3.2,
+     3.055
+    ],
+    "abs": 0.145,
+    "absAt": "settleEnd",
+    "rel": 0.145,
+    "relAt": "settleEnd",
+    "ok": true
+   },
+   {
+    "id": "reset",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0.145,
+    "absAt": "settleEnd",
+    "rel": 0,
+    "relAt": "settleEnd",
+    "ok": true
+   },
+   {
+    "id": "record",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0.145,
+    "absAt": "textAt",
+    "rel": 0,
+    "relAt": "textAt",
+    "ok": true
+   },
+   {
+    "id": "r-charge",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0.145,
+    "absAt": "textAt",
+    "rel": 0,
+    "relAt": "textAt",
+    "ok": true
+   },
+   {
+    "id": "r-gas",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0.145,
+    "absAt": "a",
+    "rel": 0,
+    "relAt": "settleEnd",
+    "ok": true
+   },
+   {
+    "id": "r-cycle",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0.145,
+    "absAt": "readEnd",
+    "rel": 0,
+    "relAt": "readEnd",
+    "ok": true
+   },
+   {
+    "id": "hold",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0.145,
+    "absAt": "a",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   }
+  ]
+ },
+ "short": {
+  "duration": [
+   144.8,
+   144.4
+  ],
+  "dDuration": -0.4,
+  "worstAbs": 0.4,
+  "worstRel": 0.4,
+  "ok": true,
+  "rows": [
+   {
+    "id": "site",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "inside",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "recharge",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "tilt",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "fizz",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "foam",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "fountain",
+    "M": [
+     2,
+     1.6
+    ],
+    "abs": 0.4,
+    "absAt": "settleEnd",
+    "rel": 0.4,
+    "relAt": "settleEnd",
+    "ok": true
+   },
+   {
+    "id": "drain",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0.4,
+    "absAt": "a",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "reset",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0.4,
+    "absAt": "a",
+    "rel": 0,
+    "relAt": "textAt",
+    "ok": true
+   },
+   {
+    "id": "hold",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0.4,
+    "absAt": "a",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   }
+  ]
+ }
+}
