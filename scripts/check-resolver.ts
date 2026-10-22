@@ -627,10 +627,10 @@ const extras2=scored[2].filter(x=>x.c.split==='extra');
 /** The SHA-256 of the fresh baseline and of the fresh held-out score and its cases, byte for byte as committed, pinned
  *  here after the freeze and in the score commit, so that no data-file edit moves a gate. Empty until then: an unpinned
  *  baseline is named on the PASS line, with the digest to pin; an unpinned score fails. A pinned file must be there. */
-const FRESH_BASELINE_SHA256:string='',FRESH_FINAL_SHA256:string='',FRESH_FINAL_CASES_SHA256:string='';
+const FRESH_BASELINE_SHA256:string='fcc4cbbead57501cc594be8b036344fd2e708920db5996fd233c31fab845c286',FRESH_FINAL_SHA256:string='',FRESH_FINAL_CASES_SHA256:string='';
 /** The fresh dev cases still prohibited, and still wrong-exact, under profile 2: set with FRESH_BASELINE_SHA256 from the
  *  baseline's `open`, and closed by the commit that fixes each case. Left empty at the pin, fresh dev is a literal 0/0. */
-const FRESH_DEV_OPEN:Open={prohibited:[],wrongExact:[]};
+const FRESH_DEV_OPEN:Open={prohibited:['p46','p58'],wrongExact:['p14','p17','p22','p28','p47','p56','p59']};
 type FreshBaseline={$comment:string;reviewedBy:string;casesSha256:string;thresholds:typeof THRESHOLDS;profile2:{dev:Aggregate};open:{prohibited:string[];wrongExact:string[]}};
 type FreshCases={$comment:string;profile:2;cases:(FirstCase&{prohibited:boolean;wrongExact:boolean})[]};
 let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
