@@ -1,6 +1,6 @@
 {
  "$comment": "Expected layouts of the five exit-3 fixtures (docs/strategy/p3-explain-anything-plan.md D13, Appendix D; exit 3). Kinds as the owner approved them on 20 Oct 2026 (Q10). Drafted by the integrator from the source sketches (scratchpad/p3map-structure-tools/probe/fixtures.mts), whose concept ids WS-C keeps when it copies them to scripts/fixtures/layouts/<id>.ir; the matching templates (Appendix C) must reproduce them. Edges are [source, target] pairs, since edge ids follow from them. check-layouts compares each fixture with this file, beside its own gates (0 router fallbacks, 0 corner touches, clockwise ring order, monotonic chronology). cycle: loop is the ring in clockwise order, loop[0] at 12 o'clock; ringEdges get fixed arcs; offRing nodes sit off the track and orthogonal edges are routed around it. journey: lanes top to bottom in IR group order, each node in exactly its own lane. before: rank(a) < rank(b) for each [a, b], where rank is the engine's ranks (journey: layer; process: column; timeline: position along the rail). sameRank: nodes that share a layer. feedback: edges recorded in view.feedback and kept out of ranking. reviewedBy stays empty until the owner has reviewed this file (15 min, sent day 3, due day 5), before the engines are tuned.",
- "reviewedBy": "",
+ "reviewedBy": "Neekhil (founder), chat, 22 Oct 2026, approved as is (Q10 kinds as recommended on 20 Oct)",
  "fixtures": [
   {
    "id": "water-cycle",
