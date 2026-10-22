@@ -228,14 +228,17 @@ function kit2(s:KitShapeSpec,p:SpecPart,index:Map<string,number>,name:string,iss
  if(p.p==='tube'&&p.behind!==undefined&&!index.has(p.behind))issue(`behind names ${p.behind}, which is not an earlier part`,name);
  if(p.p==='recess')issue('recess is reserved for P14, which is not drawn yet',name);
 }
-/** G0's kit-2 rules over the whole spec: collars on one host do not overlap, and a tube drawn behind a part moves with
- *  it or stays with it (its back chunk is painted in that part's place). */
+/** G0's kit-2 rules over the whole spec: collars on one host do not overlap, a collar moves only with its host (the
+ *  host draws it), and a tube drawn behind a part moves with it or stays with it (its back chunk is painted in that
+ *  part's place). */
 function kit2Whole(s:KitShapeSpec,issue:(message:string,part?:string)=>void){
  const moving=movingParts(s),ids=new Map<string,number>();s.parts.forEach((p,i)=>{if(p.id!==undefined&&!ids.has(p.id))ids.set(p.id,i);});
  const spans=new Map<string,[number,number,string][]>();
  s.parts.forEach((p,i)=>{
   const name=p.id??`#${i}`;
   if(p.p==='tube'&&p.behind!==undefined){const x=ids.get(p.behind);if(x!==undefined&&x<i&&moving.has(x)!==moving.has(i))issue(`a tube and the part it is drawn behind (${p.behind}) both move or both stay`,name);}
+  /* its host draws a collar, so it moves only with its host */
+  if(p.p==='ring'&&p.band==='collar'&&p.on!==undefined){const h=ids.get(p.on);if(h!==undefined&&moving.has(i)&&!moving.has(h))issue(`a collar moves only with its host (${p.on}), which draws it`,name);}
   if(p.p==='ring'&&p.band==='collar'&&p.on!==undefined){const k=AXES.indexOf(p.axis),w=(p.w??COLLAR_W)/2,list=spans.get(p.on)??[];
    for(const [a,b,other] of list)if(p.at[k]-w<b&&p.at[k]+w>a)issue(`collars ${other} and ${name} overlap on ${p.on}`,name);
    list.push([p.at[k]-w,p.at[k]+w,name]);spans.set(p.on,list);}

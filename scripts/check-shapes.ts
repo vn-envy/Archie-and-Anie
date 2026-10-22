@@ -428,6 +428,7 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['a band past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,12],axis:'w',r:6,band:'flush'}])],
   ['a collar past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,9],axis:'w',r:6,band:'collar'}])],
   ['two collars that overlap',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'},{p:'ring',on:'post',at:[0,0,2],axis:'w',r:6,band:'collar'}])],
+  ['a collar that moves without its host',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',id:'collar',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'}],{motion:{part:'collar',verb:'lift'}})],
   ['a tube behind a part that moves while it stays',k2([base,{p:'box',id:'lid',at:[-6,-6,-4],size:[12,12,6]},{p:'tube',path:[[-14,0,-4],[-14,0,8],[14,0,8]],gauge:4,behind:'lid'}],{motion:{part:'lid',verb:'lift'}})],
   ['a prop outside the twelve',k2([{p:'figure',pose:'stand',prop:'stethoscope'}])],
   ['a figure with a tone',k2([{p:'figure',pose:'sit',tone:'mark'}])],
