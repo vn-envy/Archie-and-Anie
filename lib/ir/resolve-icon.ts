@@ -360,7 +360,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
  // Profile 2's lexical aliases (WS-A 4.11, lib/ir/aliases2.ts): a label that is a name the catalogue lacks ("Carbon
  // dioxide", "Lab tests") is evidence for the picture of that thing.
- const aliased=t.explain?aliasesFor(label,domain):new Set<IconId>();
+ const aliased=t.explain?aliasesFor(label,low,domain):new Set<IconId>();
  for(const id of aliased)if((boosts.get(id)?.score??0)<ALIAS_SCORE)boosts.set(id,{score:ALIAS_SCORE,why:'alias'});
  const allowedGroups=domain?new Set(t.allowed[domain]):null,softwareFree=t.softwareFree&&stated!==null&&stated!=='software'&&stated!=='ai';
  const persist=PERSIST.test(low),chemCycle=t.explain&&/\bcycles?\b/.test(labelLow)&&CHEM_BIO.test(low);
@@ -399,9 +399,9 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  // Profile 2: a worker or an official named as the actor is the person stand-in, whatever else matched.
  if(standIn)return {icon:'customer',kind:kindFor(c,'customer',true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:'person stand-in'};
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');
- // An alias's boost lets its pick be exact at any margin, except over another aliased pick it ties with or nearly so:
- // two pictures the label names equally are a close call (WS-A 4.11).
- const boosted=boosts.has(top.icon)&&!(t.explain&&aliased.has(top.icon)&&!!second&&aliased.has(second.icon)&&margin<THRESHOLDS.margin);
+ // A boost lets its pick be exact at any margin, except an alias's (WS-A 4.11): an aliased pick needs the margin, so a
+ // runner-up close to it, aliased or not, makes it a close call.
+ const boosted=boosts.has(top.icon)&&!(t.explain&&aliased.has(top.icon));
  // Profile 2 caps two kinds of exact pick at needs-review:
  //  - a whole-process icon whose catalogue name the label does not hold (WHOLE_PROCESS);
  //  - an activity icon (catalogue kind pipeline) for a thing (role object, resource or state) that only the description
@@ -419,7 +419,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  // A product or person named in the label is the strongest evidence there is: it decides.
  const decisive=[...boosts].find(([id,b])=>b.score>=30&&scored.some(x=>x.icon===id));
  if(decisive){const [icon,b]=decisive;return exact({icon,kind:kindFor(c,icon),status:'exact',score:scored.find(x=>x.icon===icon)!.score,margin,candidates:scored.slice(0,4),domain,reason:b.why});}
- if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted))return exact({icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosted?boosts.get(top.icon)!.why:'clear lexical match'});
+ if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted))return exact({icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosts.get(top.icon)?.why??'clear lexical match'});
  // Close calls go to review with the catalogue's own confusables kept in the short list.
  const list=scored.slice(0,3);for(const x of index.entries.find(e=>e.id===top.icon)!.confusable){const hit=scored.find(s=>s.icon===x);if(hit&&!list.includes(hit)&&list.length<4)list.push(hit);}
  return {icon:top.icon,kind:kindFor(c,top.icon),status:'needs-review',score:top.score,margin,candidates:list,domain,reason:top.score<THRESHOLDS.exact?'weak match':`close to ${second?.icon}`};

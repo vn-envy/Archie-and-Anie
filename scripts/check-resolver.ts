@@ -461,7 +461,18 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   ['complete',{label:'Discharge or admit',description:'the doctor decides whether the patient goes home',domain:'health',role:'decision'}],
   ['complete',{label:'Discharge',description:'the capacitor releases its charge',domain:'physical',role:'action'}],
   ['approval',{label:'Upper chambers',description:'the atria receive blood',domain:'health',role:'object'}],
+  ['bird',{label:'Night owls',description:'people who stay up late',domain:'science',role:'actor'}],
  ] as [string,ConceptInput][])assert(!has(p2(c),icon),`an alias needs the whole label, in its own domains (${c.label}: ${p2(c).icon})`);
+ // A name with two senses in one domain needs a word of its own sense (an alias's `when`): a bare "discharge" in health
+ // is a patient leaving care beside "ward" or "home", and not the fluid that leaks from a wound or a nose, under either
+ // profile.
+ is(p2({label:'Discharge',description:'the patient leaves the ward',domain:'health',role:'action'}),'complete','exact','a discharge from the ward completes the stay');
+ for(const d of ['pus and fluid leak from the infected wound','fluid from the nose when you have a cold','pus is discharged from the wound']){
+  const c={label:'Discharge',description:d,domain:'health',role:'state'} as const;
+  for(const r of [p1(c),p2(c)])assert(r.icon!=='complete',`a discharge that leaks is no completed stay ("${d}": ${r.icon}, ${r.status})`);}
+ // An aliased pick is exact only with the margin: a runner-up close to it, aliased or not, makes a close call.
+ const oxygen=p2({label:'Oxygen',description:'the gas piston pushes compressed gas',domain:'science',role:'resource'});
+ assert(oxygen.icon==='molecule'&&oxygen.status==='needs-review',`an aliased pick close to a runner-up is a close call (got ${oxygen.icon}, ${oxygen.status})`);
  const signals=p2({label:'Engagement signals',description:'likes and replies',domain:'software',role:'resource'});
  assert(signals.status==='needs-review'&&['collector','timeseries'].every(x=>has(signals,x)),`two pictures an alias names equally are a close call (got ${signals.icon}, ${signals.status})`);
  // WS-A 4.11, the icon-variety design's per-concept fixes (V5): a named bird is a bird, not the fish it hunts; the sea is
@@ -475,7 +486,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  const trial={label:'Phase 2 trial',description:'patients take the medicine to see whether it helps',domain:'science',role:'action'} as const;
  assert(p1(trial).icon==='moon'&&!has(p2(trial),'moon'),`REQUIRES2: a trial's phase is no moon phase (got ${p2(trial).icon})`);
  is(p2({label:'New moon',description:'the moon is dark',domain:'science',role:'state'}),'moon','exact','REQUIRES2: the moon is still the moon');
- console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, the software cue rule, the Q18 cue side effects, the lexical aliases (a whole label, in their own domains) and the icon-variety fixes (herons, the sea, the phase of a trial), WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, the software cue rule, the Q18 cue side effects, the lexical aliases (a whole label, in their own domains, a word of their sense where a name has two, and the margin) and the icon-variety fixes (herons, the sea, the phase of a trial), WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
