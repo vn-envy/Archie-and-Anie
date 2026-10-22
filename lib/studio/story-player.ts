@@ -69,7 +69,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     const base = svg.getAttribute('viewBox')!.split(/\s+/).map(Number), view = [...base], nodes = new Map(config.nodes.map(n => [n.id, n])), edges = new Map(config.edges.map(e => [e.id, e])), tour = config.edgeIds.map(id => edges.get(id)).filter(Boolean) as PlayerConfig['edges'];
     const sequence = tour.length ? [tour[0].source, ...tour.map(e => e.target)] : config.nodes.length === 1 ? [config.nodes[0].id] : [];
     let total = 0;
-    const timings = sequence.map((id, i) => { const dwell = nodes.get(id)?.dwell || 3.5, t = { start: total, reveal: total + .55, read: total + .55 + dwell, end: total + .55 + dwell + (i < sequence.length - 1 ? 1.3 : 0) }; total = t.end; return t; });
+    const timings = sequence.map((id, i) => { const dwell = config.steps?.[i]?.dwell ?? (nodes.get(id)?.dwell || 3.5), t = { start: total, reveal: total + .55, read: total + .55 + dwell, end: total + .55 + dwell + (i < sequence.length - 1 ? 1.3 : 0) }; total = t.end; return t; });
     total = Math.round(total * 1000) / 1000;
     if (!total)
         playing = false;
@@ -184,6 +184,9 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
     live.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
     host.appendChild(live);
     let inspected = '', focused = '', clearHover = 0;
+    // A narrated video's caption safe box (config.safe, fractions of the visible view), in diagram units, each paint.
+    let zone: number[] | null = null;
+    const narrated = !!(config.steps || config.safe);
     // Caption state for the component on show.
     let capWords: number[] = [], capKey = '', capLines: SVGElement[] = [], capText: string[] = [], capTotal = 0, capWidth = W, capHeight = 0, capSide = 0, capFull = false, capAccent = brand, capRate = 60, payFor = '', payLabel = '', payWidth = 0;
     function clear(e: Element) { while (e.firstChild) (e.firstChild as Element).remove(); }
@@ -194,7 +197,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         eyebrow.textContent = inspect ? '' : `${String(i + 1).padStart(2, '0')} / ${String(sequence.length).padStart(2, '0')}`;
         eyebrow.setAttribute('fill', capAccent);
         clear(body);
-        const prose = wrap(detail.description || detail.label, max, 13, 400, sans, 7), top = inspect ? P + 13 : P + 9 + 22;
+        const own = inspect ? undefined : config.steps?.[i], prose = wrap(own?.text ?? (detail.description || detail.label), max, 13, 400, sans, 7), top = inspect ? P + 13 : P + 9 + 22;
         capLines = prose.map((_, j) => make('tspan', { x: P, y: top + j * 19 }, body));
         capText = prose; capTotal = prose.reduce((n, l) => n + l.length, 0);
         // Where each word starts in the typed text (lines lose the space they broke on): one key sound per word.
@@ -208,19 +211,20 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         [leader, portA, portB].forEach(e => { e.setAttribute(e === leader ? 'stroke' : 'fill', capAccent); });
         caret.setAttribute('fill', capAccent); spinner.setAttribute('stroke', capAccent); check.setAttribute('stroke', capAccent);
         // Typing finishes within about half the dwell, however long the description is.
-        capRate = Math.max(55, capTotal / Math.max(.8, detail.dwell * .5));
+        capRate = Math.max(55, capTotal / Math.max(.8, (own ? own.dwell : detail.dwell) * .5));
         capFull = false;
     }
     /** Straight out from the component: level with it to the right or left, or centred above or below, so the leader
      *  is one clean line. Returns the box, the leader's two ends (units) and the port on the box (box pixels). */
     function place(detail: PlayerConfig['nodes'][number], j: number, s: number) {
-        const w = capWidth * s, h = capHeight * s, gap = 30 * s, m = 10 * s, vx = view[0] + m, vy = view[1] + m, vw = view[0] + view[2] - m, vh = view[1] + view[3] - m;
+        const w = capWidth * s, h = capHeight * s, gap = 30 * s, m = 10 * s, z = zone, vx = (z ? z[0] : view[0]) + m, vy = (z ? z[1] : view[1]) + m, vw = (z ? z[2] : view[0] + view[2]) - m, vh = (z ? z[3] : view[1] + view[3]) - m;
         if (j < 2) {
-            const x = j === 0 ? detail.x + 104 + gap : detail.x - 104 - gap - w, y = clamp(detail.y - 4 - h / 2, vy, Math.max(vy, vh - h));
+            let x = j === 0 ? detail.x + 104 + gap : detail.x - 104 - gap - w; if (z) x = clamp(x, vx, Math.max(vx, vw - w));
+            const y = clamp(detail.y - 4 - h / 2, vy, Math.max(vy, vh - h));
             const ly = clamp(detail.y - 4, y + 12 * s, y + h - 12 * s), from = detail.x + (j === 0 ? 104 : -104), to = j === 0 ? x : x + w;
             return { x, y, w, h, a: [from, ly], b: [to, ly], port: [j === 0 ? 0 : capWidth, (ly - y) / s], side: j };
         }
-        const x = clamp(detail.x - w / 2, vx, Math.max(vx, vw - w)), y = j === 2 ? detail.y - 84 - gap - h : detail.y + 160 + gap;
+        const x = clamp(detail.x - w / 2, vx, Math.max(vx, vw - w)); let y = j === 2 ? detail.y - 84 - gap - h : detail.y + 160 + gap; if (z) y = clamp(y, vy, Math.max(vy, vh - h));
         const lx = clamp(detail.x, x + 12 * s, x + w - 12 * s);
         return { x, y, w, h, a: [lx, j === 2 ? detail.y - 84 : detail.y + 160], b: [lx, j === 2 ? y + h : y], port: [(lx - x) / s, j === 2 ? capHeight : 0], side: j };
     }
@@ -383,7 +387,8 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
         svg.setAttribute('viewBox', view.join(' '));
         cameraMoving = lensMoving || pushing || view.some((v, j) => Math.abs(v - target[j]) > .1);
         paintTime = time;
-        const previewId = focused || inspected, detail = nodes.get(previewId) || node, u = units(), s = u * textScale;
+        const previewId = focused || inspected, detail = nodes.get(previewId) || node, u = units(), s = u * textScale, safe = config.safe;
+        if (safe) { const r = svg.getBoundingClientRect(), w = r.width * u, h = r.height * u, x = view[0] + view[2] / 2 - w / 2, y = view[1] + view[3] / 2 - h / 2; zone = [x + safe.x0 * w, y + safe.y0 * h, x + safe.x1 * w, y + safe.y1 * h]; }
         const fit = (x: number, y: number, w: number, h: number) => [clamp(x, view[0] + 10 * u, view[0] + view[2] - 10 * u - w), clamp(y, view[1] + 10 * u, view[1] + view[3] - 10 * u - h)];
         // Caption: a leader runs out of the component, the box outline traces from its port, then the step types in.
         // Leaving, it un-draws in reverse as the packet sets off. Hover, pause and reduced motion draw it whole.
@@ -405,6 +410,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             outline(r);
             cap.setAttribute('transform', `translate(${r.x.toFixed(2)} ${r.y.toFixed(2)}) scale(${s.toFixed(4)})`);
             cap.setAttribute('opacity', '1');
+            if (narrated) { if (previewId) cap.removeAttribute('data-caption-step'); else cap.setAttribute('data-caption-step', String(i)); }
             edges2.forEach(e => e.setAttribute('stroke-dashoffset', (1 - edge).toFixed(4)));
             plate.setAttribute('fill-opacity', (.94 * fill).toFixed(3));
             leader.setAttribute('d', `M${r.a[0].toFixed(2)} ${r.a[1].toFixed(2)}L${r.b[0].toFixed(2)} ${r.b[1].toFixed(2)}`);
@@ -424,7 +430,7 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             if (previewId) status.setAttribute('opacity', '0');
             spinner.setAttribute('opacity', typing ? '1' : '0'); check.setAttribute('opacity', typing ? '0' : '1');
             spinner.setAttribute('transform', `rotate(${((time * 400) % 360).toFixed(1)})`);
-        } else { cap.setAttribute('opacity', '0'); [leader, portA, portB].forEach(e => e.setAttribute('opacity', '0')); capKey = ''; }
+        } else { cap.setAttribute('opacity', '0'); [leader, portA, portB].forEach(e => e.setAttribute('opacity', '0')); capKey = ''; if (narrated) cap.removeAttribute('data-caption-step'); }
         // Payload: the connection's name leaves with the packet, decoding as it goes, and lands with a check.
         let pay: { edge: PlayerConfig['edges'][number]; k: number; at: { x: number; y: number }; alpha: number } | null = null;
         if (mode !== 'compose' && !still() && !complete && t) {
