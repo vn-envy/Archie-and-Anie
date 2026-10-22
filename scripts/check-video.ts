@@ -58,6 +58,41 @@ for(const p of VIDEO_PRESETS)for(const s of [480,1080]){
 }
 ok(videoLayout('9:16').footer&&videoLayout('4:5').footer&&!videoLayout('16:9').footer&&!videoLayout('1:1').footer,'portrait presets carry the brand in a footer');
 
+// P3 (plan 3.8, D11, split plan S20): a narrated 9:16 export lays its words inside the platforms' text-safe box. Every
+// other layout, and 9:16 without narration, is today's (the assertions above stay as they are).
+import {safeArea,TEXT_SAFE_9X16} from '../lib/studio/video-layout.ts';
+{
+ // The box is the explainer kit's, pinned to marketing/explainers/kit/src/frame.ts: the documented line 10 and the data.
+ const frame=readFileSync(path.join(import.meta.dirname,'..','marketing/explainers/kit/src/frame.ts'),'utf8').split('\n');
+ const doc=frame[9].match(/x (\d+)\.\.(\d+), y (\d+)\.\.(\d+)/),data=frame.find(l=>l.includes("'9x16': {"))?.match(/safe: \{ x0: (\d+), y0: (\d+), x1: (\d+), y1: (\d+) \}/);
+ ok(doc&&data,'frame.ts line 10 documents the 9:16 safe box and ASPECTS holds it');
+ eq([+doc![1],+doc![3],+doc![2],+doc![4]],[TEXT_SAFE_9X16.x0,TEXT_SAFE_9X16.y0,TEXT_SAFE_9X16.x1,TEXT_SAFE_9X16.y1],'TEXT_SAFE_9X16 is frame.ts:10 (x 54..950, y 231..1497)');
+ eq(data!.slice(1).map(Number),[TEXT_SAFE_9X16.x0,TEXT_SAFE_9X16.y0,TEXT_SAFE_9X16.x1,TEXT_SAFE_9X16.y1],'and the kit\'s ASPECTS 9x16 safe box');
+ eq(safeArea('9:16'),{x:54,y:231,w:896,h:1266},'9:16 at 1080×1920: x 54..950, y 231..1497');
+ for(const p of VIDEO_PRESETS)if(p!=='9:16')eq(safeArea(p),null,`${p} has no safe area in P3`);
+ const inside=(r:{x:number;y:number;w:number;h:number},S:{x:number;y:number;w:number;h:number})=>r.x>=S.x&&r.y>=S.y&&r.x+r.w<=S.x+S.w&&r.y+r.h<=S.y+S.h;
+ for(const s of [270,480,720,1080,1440]){
+  for(const p of VIDEO_PRESETS){
+   eq(JSON.stringify(videoLayout(p,s,{})),JSON.stringify(videoLayout(p,s)),`${p}@${s}: no options, today's layout`);
+   eq(JSON.stringify(videoLayout(p,s,{safe:false})),JSON.stringify(videoLayout(p,s)),`${p}@${s}: safe off, today's layout`);
+   if(p!=='9:16')eq(JSON.stringify(videoLayout(p,s,{safe:true})),JSON.stringify(videoLayout(p,s)),`${p}@${s}: a preset without a safe area keeps today's layout narrated`);
+  }
+  const S=safeArea('9:16',s)!,L=videoLayout('9:16',s,{safe:true}),plain=videoLayout('9:16',s),k=s/1080;
+  ok(Math.abs(S.x-54*k)<=.5&&Math.abs(S.y-231*k)<=.5&&Math.abs(S.x+S.w-950*k)<=1&&Math.abs(S.y+S.h-1497*k)<=1,`9:16@${s}: the box scales with the short side`);
+  eq(L.safe,S,`9:16@${s}: the narrated layout names its box`);
+  ok(inside(L.header,S)&&inside(L.diagram,S)&&!!L.footer&&inside(L.footer,S),`9:16@${s}: title, diagram and footer inside the safe box`);
+  ok(L.header.y+L.header.h<=L.diagram.y&&L.diagram.y+L.diagram.h<=L.footer!.y,`9:16@${s}: header, diagram and footer stack without overlap`);
+  eq([L.header.h,L.footer!.h,L.header.w,L.diagram.w,L.footer!.w],[plain.header.h,plain.footer!.h,S.w,S.w,S.w],`9:16@${s}: the bands keep their heights and take the box's width`);
+  eq([L.progress,L.type,L.textScale,L.titleLines,L.width,L.height],[plain.progress,plain.type,plain.textScale,plain.titleLines,plain.width,plain.height],`9:16@${s}: the progress bar keeps its place, and type sizes are unchanged`);
+  ok(L.header.x+L.header.w/2===S.x+S.w/2&&plain.header.x+plain.header.w/2===plain.width/2,`9:16@${s}: the title centres on its own band (today's at the frame's centre)`);
+  ok(L.diagram.h>=L.width*.4,`9:16@${s}: the narrated diagram keeps a usable height`);
+ }
+ // The kit's minimum text size on a 1080×1920 frame is 26 px: the caption body (13 px × textScale) clears it.
+ ok(13*videoLayout('9:16',1080,{safe:true}).textScale>=26,'the narrated 9:16 caption body is at least 26 px');
+ // The caption box fits the safe diagram's width with the player's 10 px margins (story-player.ts: W 272, m 10).
+ {const L=videoLayout('9:16',1080,{safe:true});ok((272+20)*L.textScale<=L.diagram.w,'a full-width caption fits the narrated 9:16 diagram');}
+}
+
 // Wrapping: respects the width, the line cap, and ellipsises what does not fit.
 const mono=(s:string)=>s.length*10;
 eq(wrapText('one two three four',100,mono,2),['one two','three four'],'wraps on words');

@@ -42,9 +42,14 @@ export function cardAlpha(f:{kind:SegmentKind;local:number;length:number},fade=.
 /** GIF delays are centiseconds; rounding each frame's end (not its length) keeps the total from drifting. */
 export function gifDelay(i:number,fps:number,span=1){return (Math.round((i+span)*100/fps)-Math.round(i*100/fps))*10;}
 /** `textScale` sizes the captions the player draws inside the diagram (1 = the studio's 13 px body). */
-export type VideoLayout={width:number;height:number;scale:number;header:Rect;diagram:Rect;footer:Rect|null;progress:Rect;type:{title:number;sub:number;body:number;brand:number;hero:number};titleLines:number;textScale:number};
-/** Everything scales from the short side; vertical presets get bigger type because they are watched on phones at ~⅓ size. */
-export function videoLayout(preset:VideoPreset,short=1080):VideoLayout{
+export type VideoLayout={width:number;height:number;scale:number;header:Rect;diagram:Rect;footer:Rect|null;progress:Rect;type:{title:number;sub:number;body:number;brand:number;hero:number};titleLines:number;textScale:number;
+ /** A narrated export's text-safe box (safeArea), when it has one: the header, the diagram and the footer sit inside it. */
+ safe?:Rect};
+/** Everything scales from the short side; vertical presets get bigger type because they are watched on phones at ~⅓ size.
+ *  `o.safe` (a narrated export, D11) lays the header, the diagram and the footer inside the preset's safeArea, when it
+ *  has one; the progress bar, a picture, keeps its place. Without it, or for a preset with no safe area, the layout is
+ *  today's, key for key. */
+export function videoLayout(preset:VideoPreset,short=1080,o:{safe?:boolean}={}):VideoLayout{
  const {width,height}=videoSize(preset,short),s=Math.min(width,height)/1080,tall=height>width;
  const k={'16:9':{head:96,foot:0,title:34,body:24,tl:1},'1:1':{head:132,foot:0,title:42,body:32,tl:2},'4:5':{head:180,foot:96,title:46,body:34,tl:2},'9:16':{head:250,foot:120,title:56,body:38,tl:2}}[preset];
  const m=Math.round((tall?56:40)*s),head=Math.round(k.head*s),foot=Math.round(k.foot*s),bar=Math.max(2,Math.round(6*s));
@@ -52,7 +57,19 @@ export function videoLayout(preset:VideoPreset,short=1080):VideoLayout{
  // Captions live inside the diagram now, so the diagram runs down to the footer (or the progress bar).
  const diagram={x:0,y:head,w:width,h:height-bar-foot-head},body=Math.round(k.body*s);
  return {width,height,scale:s,header,diagram,footer,progress:{x:0,y:height-bar,w:width,h:bar},titleLines:k.tl,textScale:body/13,
-  type:{title:Math.round(k.title*s),sub:Math.round(k.title*.62*s),body,brand:Math.round((tall?30:24)*s),hero:Math.round((tall?84:preset==='16:9'?72:76)*s)}};
+  type:{title:Math.round(k.title*s),sub:Math.round(k.title*.62*s),body,brand:Math.round((tall?30:24)*s),hero:Math.round((tall?84:preset==='16:9'?72:76)*s)},
+  ...(()=>{const S=o.safe?safeArea(preset,short):null;if(!S)return {};
+   return {header:{x:S.x,y:S.y,w:S.w,h:head},diagram:{x:S.x,y:S.y+head,w:S.w,h:S.h-head-foot},footer:foot?{x:S.x,y:S.y+S.h-foot,w:S.w,h:foot}:null,safe:S};})()};
+}
+/** The 9:16 text-safe box at 1080×1920, as the explainer kit draws it (marketing/explainers/kit/src/frame.ts:10, pinned
+ *  by check-video): TikTok, Reels and Shorts put their UI over the top 12 %, the bottom 22 % and the right 12 %, and
+ *  the left keeps a 5 % margin. Pictures may run under the platform UI; words may not (S20). */
+export const TEXT_SAFE_9X16={x0:54,y0:231,x1:950,y1:1497} as const;
+/** The preset's text-safe box in frame pixels at short side `short`, or null: in P3 only 9:16 has one (D11). */
+export function safeArea(preset:VideoPreset,short=1080):Rect|null{
+ if(preset!=='9:16')return null;
+ const k=Math.min(videoSize(preset,short).width,videoSize(preset,short).height)/1080,B=TEXT_SAFE_9X16;
+ return {x:Math.round(B.x0*k),y:Math.round(B.y0*k),w:Math.round(B.x1*k)-Math.round(B.x0*k),h:Math.round(B.y1*k)-Math.round(B.y0*k)};
 }
 /** Greedy word wrap against any measure (canvas in the browser, a stub in tests); the last line gets an ellipsis. */
 export function wrapText(text:string,max:number,measure:(s:string)=>number,lines=2){
