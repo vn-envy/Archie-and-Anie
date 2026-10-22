@@ -54,10 +54,17 @@ export function parseTemplateCards(text:string):TemplateCard[]{
   return c.topics===undefined?card:{...card,topics:[...c.topics as string[]]};
  });
 }
-/** The gallery index, fetched. */
-export async function templateCards(get:typeof fetch=fetch):Promise<TemplateCard[]>{
+async function fetchCards(get:typeof fetch):Promise<TemplateCard[]>{
  const res=await get(TEMPLATE_INDEX);if(!res.ok)throw new Error('The templates could not be loaded.');
  return parseTemplateCards(await res.text());
+}
+let cached:Promise<TemplateCard[]>|undefined;
+/** The gallery index, fetched. With the default fetch it is fetched once per page and shared (the chip asks on every
+ *  topic change); a failed fetch is not kept, so the next call tries again. A caller that passes `get` always fetches. */
+export function templateCards(get?:typeof fetch):Promise<TemplateCard[]>{
+ if(get)return fetchCards(get);
+ cached??=fetchCards(fetch).catch(e=>{cached=undefined;throw e;});
+ return cached;
 }
 
 /** Lower case, accents dropped, and every run of other characters made one space, padded: phrases then match as whole
@@ -69,8 +76,9 @@ export function templateFor(text:string,cards:readonly TemplateCard[]):TemplateC
  const t=plain(text);
  return cards.find(c=>c.topics?.some(p=>{const w=plain(p);return w.trim()!==''&&t.includes(w);}));
 }
-/** What the chip shows beside a mechanism topic (S4): "Open the <title> template" and its address, or null when no
- *  card matches or the template route is not built yet. */
+/** What the chip links to beside a mechanism topic (S4): the matching card's id, title and address, or null when no
+ *  card matches or the template route is not built yet. `title` is the gallery title as written ("The water cycle"),
+ *  so the chip shows it as it is and adds no article. */
 export function templateLink(text:string,cards:readonly TemplateCard[],routed:boolean=TEMPLATE_ROUTE):{id:string;title:string;href:string}|null{
  const c=routed?templateFor(text,cards):undefined;
  return c?{id:c.id,title:c.title,href:templateHref(c.id)}:null;
@@ -85,7 +93,8 @@ async function browserOpener():Promise<TemplateOpener>{
  return {parse:parseProject,prepare:prepareProject};
 }
 /** A template as a project, once its id is checked against the gallery index (D19): an id the index does not list is
- *  never fetched. `open` replaces the browser's parser and loader (scripts pass their own). */
+ *  never fetched. `open` replaces the browser's parser and loader. A Node caller (a script under tsx) must pass it,
+ *  since import.meta.env, which the browser opener's SSR guard reads, is a Vite value and is undefined there. */
 export async function loadTemplate(id:string,get:typeof fetch=fetch,open?:TemplateOpener):Promise<Project>{
  if(!TEMPLATE_ID.test(id)||!(await templateCards(get)).some(c=>c.id===id))throw new Error('This template is not in the gallery.');
  const res=await get(templatePath(id));if(!res.ok)throw new Error('This template could not be loaded.');

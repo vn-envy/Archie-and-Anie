@@ -3,7 +3,7 @@ import {mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from
 import {tmpdir} from 'node:os';
 import {join,posix} from 'node:path';
 import {parseProject,type Project} from '../lib/studio/project.ts';
-import {loadTemplate,parseTemplateCards,templateFor,templateHref,templateLink,TEMPLATE_ROUTE,type TemplateCard,type TemplateEntry} from '../lib/studio/templates.ts';
+import {loadTemplate,parseTemplateCards,templateCards,templateFor,templateHref,templateLink,TEMPLATE_ROUTE,type TemplateCard,type TemplateEntry} from '../lib/studio/templates.ts';
 import {OUT,SOURCE,buildTemplate,buildTemplates,builtFiles,readEntries,scheduleOf,staleFiles,strayFiles,thingKey,type Built} from './build-templates.ts';
 
 /** The tier-0 template gates (P3 plan WS-F step 1, 3.14, D19, section 7's template row; the icon-variety lint of
@@ -181,6 +181,16 @@ ok();
  await assert.rejects(loadTemplate('../examples/tauri',get,open),/not in the gallery/,'planted: a path is refused');
  assert(!asked.some(u=>u!=='/templates/index.json'),'a refused id is never fetched');
  const p=await loadTemplate('water-cycle',get,open);assert.equal(p.architecture.view?.kind,'cycle');assert.equal(p.version,2);ok();}
+{// With the default fetch, the index is fetched once and shared (the chip asks on every topic change); a failure is
+ // not kept, so the next call tries again.
+ const realFetch=globalThis.fetch,index=readFileSync(`${OUT}/index.json`,'utf8');let calls=0,up=false;
+ globalThis.fetch=(async()=>{calls++;return new Response(up?index:'down',{status:up?200:503});}) as typeof fetch;
+ try{
+  await assert.rejects(templateCards(),/could not be loaded/,'planted: a failed index fetch rejects');
+  up=true;const [a,b]=await Promise.all([templateCards(),templateCards()]);assert.deepEqual(a,cards);assert.equal(a,b);await templateCards();
+  assert.equal(calls,2,'the failed fetch is retried, then the index is fetched once and shared');
+ }finally{globalThis.fetch=realFetch;}
+ ok();}
 {// The module the chip and the gallery import stays light: types only, and import() for the parser and the loader.
  // A value import, a value re-export (`export {x} from`, `export * from`) and a side-effect import all count.
  const light=(src:string)=>[...src.matchAll(/^\s*(?:import|export)\s+(?!type\b)[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm)].map(m=>m[1]??m[2]);
@@ -222,6 +232,6 @@ assert.deepEqual(indexProblems(all.index),[],`the gallery index is at most ${MAX
 assert.deepEqual(parseTemplateCards(all.index),all.built.map(b=>b.card) as TemplateCard[],'the gallery index reads back card for card');
 ok();
 assert(all.built.length>=2&&checks>30,'the check measured something');
-console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, flowId, warnings, kind, pop-ups, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash${exit?', facts':''}, matcher, index parse, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
+console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, flowId, warnings, kind, pop-ups, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash${exit?', facts':''}, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
 if(waiting.length)console.log(`stand-in repeats, listed until --exit (a named deviation from icon-variety section 6; V6's marks never reach a template): ${waiting.join('; ')}.`);
 console.log(`facts: ${all.built.filter(b=>b.entry.facts.status==='reviewed').length} of ${all.built.length} reviewed (gated under --exit).`);

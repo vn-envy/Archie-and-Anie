@@ -19,7 +19,7 @@ export function TemplateGallery({onOpen}:TemplateGalleryProps){
  async function open(c:TemplateCard){
   setError('');setOpening(c.id);
   try{onOpen(await loadTemplate(c.id));}
-  catch{setError(`The ${c.title} template could not be opened. Try again.`);}
+  catch{setError('This template could not be opened. Try again.');}
   finally{setOpening('');}
  }
  return <div className="source-examples" role="group" aria-label="Templates" aria-busy={!!opening}>
