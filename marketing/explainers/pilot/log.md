@@ -14,7 +14,7 @@ The plan started early: on 22 Oct the owner said "go now", so pilot days 1-3 ran
 | (outage) | 10:55 - 11:03 | Not builder time. |
 | 2 | 11:03 - 11:48 | Reviewed and kept session 1's work. Days 2-3: compile.ts finished, lava and wind specs, the gate tools. Cut off by the usage limit after 9b04d73 (pushed as a backup by the integrator). |
 | (stopped) | 11:48 - 18:19 | Not builder time. |
-| 3 | 18:19 - | Re-ran the grammar-v0 gates on 9b04d73 (green, 18:21-18:24). Days 4-5: El Niño, the body family card, arms.mjs, then northern lights. |
+| 3 | 18:19 - 19:25 | Re-ran the grammar-v0 gates on 9b04d73 (green, 18:21-18:24). Days 4-5: El Niño, the body family card, arms.mjs, then northern lights; the family gates over all four specs (19:14-19:21). |
 
 Session 3 did not merge `origin/claude/p3-explain-anything`, though its resume note asked for it: the stream's rules say
 this branch never merges P3 (S11), and nothing in the pilot reads the integrated base's files.
@@ -23,6 +23,11 @@ this branch never merges P3 (S11), and nothing in the pilot reads the integrated
 |---|---|---|---|
 | grammar + compiler + lava | 10:42 | 11:40 (lava QA GREEN, `pilot/results/lava-qa.txt`) | 0.85 h (58 min less the 8 min outage) |
 | wind (on the same compiler) | 11:23 (lava committed) | 11:40 (wind QA GREEN, `pilot/results/wind-qa.txt`) | 0.3 h |
+| El Niño (test set) | 18:46 (after QA green) | 18:44 | 0.4 h, from the first read (18:24) |
+| northern lights (test set) | 19:20 (after QA green) | 19:15 (all three palettes) | 0.35 h, from the first read (18:54) |
+
+Builder hours from the first commit (10:42) to the family gates (19:21): 0.2 h + 0.75 h + 1.1 h = **2.05 h**, over
+three sessions. With day 1 before its first commit, 2.35 h.
 
 Day 1 before the first commit took about 0.3 h more (10:24 - 10:42).
 
@@ -142,10 +147,11 @@ the work ran before its first commit, so the log gives the span from the first r
 **Outside lines (O): 0.** `git diff --name-only 9b04d73` lists only `kit/spec/spec.ts`, `kit/spec/compile.ts`, the spec
 JSON and `pilot/**`. Nothing in `kit/src/**`, `tools/**` or the product.
 
-**Single-use lines (S): 113** of compile.ts (V8 coverage of lava, wind and El Niño, lines added since 9b04d73 that only
-El Niño runs; `pilot/results/coverage-elnino.json`). Under the cap of 200. The lines are dense: 13,671 bytes, 121 bytes a
-line against compile.ts's mean of 87, so at the file's mean density they would be about 157 lines. spec.ts adds 0
-single-use lines: its schema and grammar run for every spec.
+**Single-use lines (S): 104** of compile.ts (V8 coverage of all four specs, lines added since 9b04d73 that only El Niño
+runs; `pilot/results/coverage-family.json`). Under the cap of 200. Measured with lava and wind only, it was 113
+(`pilot/results/coverage-elnino.json`); nine of those lines also serve northern lights. The lines are dense: 12,911
+bytes, 124 bytes a line, against a mean of 82 bytes a non-blank line in compile.ts at `pilot-grammar-v0`. At that
+density they would be about 157 lines. spec.ts adds 0 single-use lines: its schema and grammar run for every spec.
 
 What El Niño added to the grammar (spec.ts): a sea top whose surface tilts with a channel; a layer bed that tilts; flows
 as fields (lines along a surface or up a face, a loop whose rising branch moves); a cloud tower and a ridge as props; a
@@ -187,6 +193,90 @@ and stay QA green in all three palettes (18:43-18:44).
 them; the satellite label sits up and left on a short leader; the cloud tower rises under the header in the section
 shots (the reference does the same).
 
+## Day 5: northern lights (test set), from v0
+
+**Hours.** Reading the reference from 18:54, first draft at 18:58, kit QA green in colour-light at 19:14 and in all
+three palettes at 19:15, committed at 19:20 (3ce70cb, 0fe5fe6, a990701). Port time: **0.35 builder hours** (18:54 -
+19:15), counted as for El Niño.
+
+**Outside lines (O): 0.** `git diff --stat 9b04d73` outside `kit/spec/**` and `pilot/**` is empty. Nothing in
+`kit/src/**`, `tools/**` or the product.
+
+**Single-use lines (S): 180** of compile.ts (V8 coverage of all four specs, lines added since 9b04d73 that only northern
+lights runs; `pilot/results/coverage-family.json`). Under the cap of 200, with 20 to spare. The lines are as dense as El
+Niño's: 21,923 bytes, 122 bytes a line. At grammar-v0's 82 bytes a line they would be about 267 lines, over the cap.
+The gate counts lines, so it passes; whether line density should count is the integrator's call (see the note below).
+
+What northern lights added to the grammar (spec.ts): a body that travels from one part to another on a channel, or sits
+at an offset from the part it is placed from; a stage's own unit (the sky in km under an Earth in metres); a second
+magnifier bubble on one reveal; a cut that ends on its own hold; a label's side; a zoom cap per aspect; up to 24
+phenomena. General compiler rules it needed, now used by every spec: a label's side, flipped when it would cross the
+caption's leader; a closing hold under its own id; caption anchors for a magnifier bubble.
+
+**Spec size:** `northern-lights.spec.json` 20,219 B canonical (24,084 B file), `xs_37902d5c8f58`; 12 parts on two
+levels (the Earth in space, the sky over the land), 21 channels, 21 phenomena, 8 shots, 14 beats and a hold, 16 facts,
+13 sources. Under 25 KB. The file was laid out like `elnino.spec.json` after the gate run; its parsed value and its id
+did not change.
+
+**Beat times** (`compare.mjs`, Chromium; `pilot/results/northern-lights-times.json`): long 298.761 s and short 139.151 s,
+the kit's own lengths; **worst difference 0 s** on every mark of every beat, both cuts. Two shots (`tail`, `shield`)
+needed a zoom cap per aspect for their moves to take the kit's time.
+
+**Kit QA** (`qa-spec.mjs`, QA_VERSION 2): **GREEN, 108 checks**, in colour-light, colour-dark and mono-light (long,
+short, and the lesson cut at 16:9 and 9:16; `pilot/results/northern-lights-qa.txt`). Fixes on the way, all in the spec
+or compile.ts: the solar storm's action ran while its labels were up (dropped); a leader crossed the speed plate (the
+plate moved to the storm's top); leaders crossed other labels (labels now take a side); the field's 9:16 label sat
+under the UI (moved right); at 9:16 the atoms' quantities sat in the light cones (placed above the high atom and
+below and right of the low one); the lesson ran 90.1 s (the oval chapter keeps one label).
+
+**Lesson cut:** r-sun, link, oval, atom: 89.8 s at 16:9 and 63.4 s at 9:16 (60-90 s).
+
+**Frame build** (`measure.mjs`, 400 frames a cut; load 1.8 on 4 CPUs at 19:18;
+`pilot/results/northern-lights-frames.json`):
+
+| Page | p50 | p95 | max | Bundle, min + gzip |
+|---|---|---|---|---|
+| reference, long | 5.87 ms | 13.23 ms | 29.9 ms | 48.4 KB |
+| spec, long | 9.29 ms | 15.08 ms | 19.9 ms | 88.2 KB |
+| spec, lesson 16:9 | 9.32 ms | 15.33 ms | 21.2 ms | 88.2 KB |
+| reference, short | 4.68 ms | 10.60 ms | 17.1 ms | 48.4 KB |
+| spec, short | 9.28 ms | 14.93 ms | 18.2 ms | 88.2 KB |
+| spec, lesson 9:16 | 9.25 ms | 15.91 ms | 26.5 ms | 88.2 KB |
+
+Every p95 is under 33 ms. The spec page's median frame is about twice the reference's; the cause was not looked into.
+The bundle is 40 KB larger (zod and the compiler, as for the design set).
+
+**Regression check.** After northern lights' compiler changes, El Niño keeps 0 s, lava 0.145 / 0.40 s and wind 0 s,
+and all three stay QA green in all three palettes (`pilot/results/gates-family.log`, 19:14-19:16).
+
+**Known weak spots** (for 11 Nov, not gated): each atom shows one hit per beat, with no repeats and no level dial; the
+solar wind always draws all ten of its lines; both atoms in the magnifier are drawn from one fixed place on the
+curtain.
+
+No new kit gaps: nothing in `kit/src/**` stopped either port.
+
+## `pilot-family-v0`: ready to tag
+
+Both test topics are ported and gated, and the family card is written:
+
+| Gate (S15, C.5) | El Niño | Northern lights |
+|---|---|---|
+| Outside lines (O) | 0 | 0 |
+| Single-use lines (S, at most 200) | 104 | 180 |
+| Spec size (at most 25 KB canonical) | 17,852 B | 20,219 B |
+| Beat times (within ±0.5 s) | 0 s, both cuts | 0 s, both cuts |
+| Kit QA, three palettes | GREEN | GREEN |
+| Lesson cut (60-90 s, both aspects) | 89.8 / 66.8 s | 89.8 / 63.4 s |
+| Frame build p95 (under 33 ms) | 12.5 ms worst | 15.9 ms worst |
+| Port time | 0.4 h | 0.35 h |
+
+The code, specs and results are complete at a990701; the commit that adds this section only adds the log, and the tag
+goes on it. The design set stays green on the same code (lava and wind, above).
+
+**A note on S.** compile.ts is written densely, and the test topics' single-use lines are denser still (122-124 bytes a
+line against 82). C.5 counts lines, so both topics pass. Counted at grammar-v0's density, northern lights would be about
+267, over the cap. The integrator may want the held-out port's S read in bytes as well as lines.
+
 ## Day 5: the body family card
 
 `pilot/family/body.organ.md` (e6ddabd, 18:48), written from the corpus's 7 body lessons only: heart, lungs
@@ -204,8 +294,9 @@ Sonnet, 3 repeats each. The static lint is what the product can run: G0, the com
 60-90 s at both aspects. Runs are priced at claude.ts's rates and stop at the $5 cap.
 
 There is no live mode and no key path: `runArms()` takes a client; the command line passes only the mock; `--live`
-exits 2. The mock answers from the pack and plants one fault on every third repeat. **36 of 36 mock runs pass the lint
-within one repair** over El Niño, lava and wind (`pilot/results/arms-mock.json`); the mock's token counts are its own,
+exits 2. The mock answers from the pack and plants one fault on every third repeat. **48 of 48 mock runs pass the lint
+within one repair** over El Niño, northern lights, lava and wind (`pilot/results/arms-mock.json`, re-run at 19:19; the
+first run at 18:53 had 36 of 36 over the three specs then written); the mock's token counts are its own,
 not an estimate of the live ones. Two things the mock found and fixed: a world's honesty tags must hold from the first
 beat a fill writes, and a lesson's BeatRefs must keep their item lists.
 
