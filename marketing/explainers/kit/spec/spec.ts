@@ -52,6 +52,8 @@ const anchor = z.enum(ANCHORS);
 const at = z.object({ part: id, at: anchor.optional() }).strict();
 /** a time on the beat's clock: a mark, or item:<id>, with an offset in seconds ("items+1.2", "readEnd-0.3") */
 const MARK_RE = new RegExp(`^(${MARKS.join('|')}|item:[a-z][a-z0-9-]{0,23})([+-]\\d{1,2}(\\.\\d{1,2})?)?$`);
+/** the item a mark names, parsed as the compiler parses it: item:p10-0.4 is item p10, 0.4 s before it */
+export const MARK_ITEM_RE = /^item:([a-z][a-z0-9-]{0,23}?)(?:[+-]\d{1,2}(?:\.\d{1,2})?)?$/;
 const mark = z.string().regex(MARK_RE, `a clock mark: ${MARKS.join(', ')} or item:<id>, with an optional +/- offset in seconds`);
 /** an edge of the stage a pipe can come in from: reserved words, never a part's id */
 export const EDGES = ['below', 'left', 'right', 'beyond', 'above'] as const;
@@ -131,6 +133,8 @@ const raw = z.object({
   v: z.literal(0),
   id: z.string().regex(/^[a-z][a-z0-9-]{1,40}$/),
   title: words(80).refine(s => (s.match(/\*/g) || []).length === 2, 'the title marks one *payoff* word'),
+  /** the episode number on the long cut's title card, only when the founder numbers the series (kit README) */
+  number: z.string().regex(/^\d{2}$/).optional(),
   family: z.enum(FAMILIES),
   unit: pos,
   tags: z.array(worldTag).max(2).optional(),
@@ -151,6 +155,8 @@ export type SpecIssue = { path: string; message: string };
 const HOSTED_IN: Partial<Record<PartKind, PartKind[]>> = { layer: ['stage'], recess: ['stage'], instrument: ['stage', 'chamber'], gear: ['chamber'] };
 /** the digit runs a text shows (a number on screen must come from a fact the beat cites) */
 export const numbersOf = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) || []).map(x => x.replace(',', '.'));
+/** a display factor in an honesty tag: ×20 after SLOWED, TIME-LAPSE, EXAGGERATED or MAGNIFIED */
+export const DISPLAY_FACTOR = /(?<=\b(?:SLOWED|TIME-LAPSE|EXAGGERATED|MAGNIFIED)\s*)×\s?\d+(?:[.,]\d+)?/g;
 function grammar(s: ExplainerSpec): SpecIssue[] {
   const out: SpecIssue[] = [], issue = (path: string, message: string) => out.push({ path, message });
   const parts = new Map<string, Part>();
@@ -213,13 +219,14 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     (b.notes || []).forEach(n => item('notes', n.id, n.part));
     (b.drive || []).forEach((d, j) => {
       if (!s.channels[d.ch]) issue(`${P0}.drive.${j}`, `no channel ${d.ch}`);
-      for (const m of [d.from, d.until]) { const it = /^item:([a-z0-9-]+)/.exec(m); if (it && !mine.has(it[1])) issue(`${P0}.drive.${j}`, `${m}: the beat has no item ${it[1]}`); }
+      for (const m of [d.from, d.until]) { const it = MARK_ITEM_RE.exec(m); if (it && !mine.has(it[1])) issue(`${P0}.drive.${j}`, `${m}: the beat has no item ${it[1]}`); }
       if (d.action && !parts.has(d.action)) issue(`${P0}.drive.${j}.action`, `no part ${d.action}`);
     });
     // every number on screen comes from a fact the beat cites (facts are ids only; the digits live in the fact)
     const cited = (b.facts || []).map(f => facts.get(f));
     (b.facts || []).forEach((f, j) => { if (!facts.has(f)) issue(`${P0}.facts.${j}`, `no fact ${f}`); });
-    const shown = [b.text, b.short || '', ...(b.labels || []).map(l => l.text), ...(b.notes || []).map(n => n.text), b.hand?.text || '', ...(b.tags || []).map(t => t.text)];
+    // an honesty tag's display factor (SLOWED ×20, TIME-LAPSE ×5) is how the video is drawn, not a claim: it needs no fact
+    const shown = [b.text, b.short || '', ...(b.labels || []).map(l => l.text), ...(b.notes || []).map(n => n.text), b.hand?.text || '', ...(b.tags || []).map(t => t.text.replace(DISPLAY_FACTOR, ''))];
     const factNums = new Set(cited.flatMap(f => (f ? numbersOf(f.text) : [])));
     shown.forEach(x => numbersOf(x).forEach(n => { if (!factNums.has(n)) issue(`${P0}`, `the number ${n} ("${x.slice(0, 40)}") is in no fact the beat cites`); }));
   });
@@ -254,8 +261,9 @@ export function canonicalJson(v: unknown): string {
     let s: string;
     if (Array.isArray(o)) s = `[${o.map((y, i) => write(y, `${p}[${i}]`)).join(',')}]`;
     else {
-      const proto = Object.getPrototypeOf(o);
-      if ((proto !== Object.prototype && proto !== null) || Object.getOwnPropertySymbols(o).length) throw new TypeError(`canonicalJson: ${p} is not a plain object`);
+      // a plain object of any realm (a page's, a vm's): its prototype is an Object.prototype (whose own is null) or null
+      const proto = Object.getPrototypeOf(o), plain = proto === null || (Object.getPrototypeOf(proto) === null && Object.prototype.toString.call(o) === '[object Object]');
+      if (!plain || Object.getOwnPropertySymbols(o).length) throw new TypeError(`canonicalJson: ${p} is not a plain object`);
       const r = o as Record<string, unknown>;
       s = `{${Object.keys(r).sort().map(k => `${JSON.stringify(k)}:${write(r[k], `${p}.${k}`)}`).join(',')}}`;
     }
