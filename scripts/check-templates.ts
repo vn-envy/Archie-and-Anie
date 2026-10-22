@@ -143,8 +143,8 @@ clean(buildTemplate(water,twice),'the same thing twice ("Cloud", "Clouds") on on
 caught(buildTemplate({...water,shares:[{ids:['cloud','rain'],why:'stale'}]},twice),/names no picture drawn for different things/,'a stale share (the same thing needs none)');
 {const b=buildTemplate(water,swap(waterIr,'icon=aquifer','icon=concept_card').replace('icon=river','icon=concept_card')),v=templateProblems(b);
  assert(exit?v.problems.some(x=>/stand-in card/.test(x)):v.waiting.some(x=>/2 different things share the stand-in card/.test(x))&&!v.problems.length,'planted: repeated stand-in cards are listed (and fail under --exit)');ok();
- const one=templateProblems(buildTemplate(water,swap(waterIr,'icon=aquifer','icon=concept_card')));
- assert(!one.problems.length&&!one.waiting.length,'control: one stand-in card is no repeat');ok();}
+ const one=buildTemplate(water,swap(waterIr,'icon=aquifer','icon=concept_card'));
+ clean(one,'one stand-in card is no repeat');assert.deepEqual(templateProblems(one).waiting,[],'control: one stand-in card is not listed');}
 caught(buildTemplate({...vaccine,id:'restaurant'},vaccineIr),/only the physical templates/,'topics on a template that is not physical');
 assert.equal(thingKey('The Memory cells'),'memory cell');assert.equal(thingKey('Antibodies'),'antibody');assert.equal(thingKey('Boxes, the'),'box');assert.equal(thingKey('Glasses'),'glass');
 assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKey('Blood to the lungs'),thingKey('Blood from the lungs'));assert.notEqual(thingKey('Glass'),thingKey('Gla'));assert.equal(thingKey('Gas'),'gas');ok();
