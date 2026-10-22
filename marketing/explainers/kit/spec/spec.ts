@@ -67,14 +67,17 @@ const DIRS = ['+u', '-u', '+v', '-v', '+w', '-w'] as const;
 /* ---------- parts ---------- */
 const P = { id, label: words(32).optional(), role: role.optional(), scale: z.enum(['true', 'exaggerated', 'schematic']).optional() };
 const stage = z.object({ ...P, kind: z.literal('stage'), size: z.tuple([pos, pos]), depth: pos, top: z.enum(['flat', 'dome', 'sea']),
-  dome: z.object({ height: pos, radius: pos }).strict().optional(), surface: tilt.optional(), section: z.enum(['front', 'none']), strata: z.number().int().min(0).max(5) }).strict();
+  dome: z.object({ height: pos, radius: pos }).strict().optional(), surface: tilt.optional(), unit: pos.optional(), section: z.enum(['front', 'none']), strata: z.number().int().min(0).max(5) }).strict();
 const layer = z.object({ ...P, kind: z.literal('layer'), in: id, from: nonneg, to: pos, tilt: tilt.optional() }).strict();
 const chamber = z.object({ ...P, kind: z.literal('chamber'), shape: z.enum(['lens', 'box']), size: z.tuple([pos, pos, pos]),
   in: id.optional(), on: id.optional(), depth: nonneg.optional(), offset: num.optional(), open: z.enum(['section', 'lid']).optional() }).strict();
 const pipe = z.object({ ...P, kind: z.literal('pipe'), from: end, to: end, width: pos, path: z.enum(['straight', 'wiggle', 'curve']).optional(), in: id.optional() }).strict();
 const recess = z.object({ ...P, kind: z.literal('recess'), on: id, radius: pos, floor: pos, depth: pos }).strict();
 const mouth = z.object({ ...P, kind: z.literal('mouth'), at: id, radius: pos }).strict();
-const body = z.object({ ...P, kind: z.literal('body'), radius: pos, form: z.enum(['globe', 'disc']), at: id.optional() }).strict();
+/** a body: a globe (a planet, a star) or a disc (a cloud, an atom). `at` a part it is placed from, `offset` metres from
+ *  it along the section's sunward axis (space.field: the noon-midnight plane, the Sun to the left), or `pos` a channel
+ *  for where it is between `at` (0) and `to` (1), for a body that travels */
+const body = z.object({ ...P, kind: z.literal('body'), radius: pos, form: z.enum(['globe', 'disc']), at: id.optional(), to: id.optional(), offset: num.optional(), pos: chId.optional() }).strict();
 /** a rotor: blades on a hub (hub = the hub's radius), or a drum inside a housing (hub = its axial length). spin: a
  *  channel in rpm as shown (a SLOWED tag says when that is not the true speed); pitch: a channel in degrees */
 const rotor = z.object({ ...P, kind: z.literal('rotor'), on: id.optional(), in: id.optional(), radius: pos, form: z.enum(['blades', 'drum']), blades: z.number().int().min(0).max(8), hub: pos,
@@ -121,15 +124,17 @@ const phen = z.object({
 export type Phen = z.infer<typeof phen>;
 
 /* ---------- shots, beats, cuts ---------- */
-const shot = z.object({ frame: z.array(z.union([id, at])).min(1).max(6), room: z.enum(ROOMS), kMax: pos.optional(), level: id.optional() }).strict();
-const label = z.object({ id, part: id, text: words(28), at: anchor.optional(), t: nonneg.optional(), until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
+/** a shot: the parts (or points on them) it frames, the room it leaves, and a cap on its zoom (one, or 16:9 and 9:16) */
+const shot = z.object({ frame: z.array(z.union([id, at])).min(1).max(6), room: z.enum(ROOMS), kMax: z.union([pos, z.tuple([pos, pos])]).optional(), level: id.optional() }).strict();
+/** a label on a part; side puts its plate above or below the part on a vertical leader, or to one side */
+const label = z.object({ id, part: id, text: words(28), at: anchor.optional(), side: z.enum(['left', 'right', 'up', 'down']).optional(), t: nonneg.optional(), until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 const tag = z.object({ id, kind: z.enum(TAG_KINDS), text: words(40), phase: z.enum(['reveal', 'caption']).optional(), t: nonneg.optional(), until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 /** a quantity on screen: a dimension along a part (dim) or a plate beside it (qty) */
 const note = z.object({ id, form: z.enum(['dim', 'qty', 'note']), part: id, text: words(28), axis: z.enum(['u', 'v', 'w']).optional(), at: anchor.optional(), t: nonneg.optional(),
   until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 const drive = z.object({ ch: chId, to: num, from: mark, until: mark, min: pos.optional(), action: id.optional() }).strict();
 const enter = z.union([z.literal('glide'), z.object({ dive: id, m: pos.optional() }).strict(), z.object({ surface: id, m: pos.optional() }).strict()]);
-const reveal = z.object({ section: id.optional(), open: id.optional(), magnify: id.optional(), explode: id.optional(), s: pos.optional(), chip: words(24).optional() }).strict();
+const reveal = z.object({ section: id.optional(), open: id.optional(), magnify: id.optional(), also: id.optional(), explode: id.optional(), s: pos.optional(), chip: words(24).optional() }).strict();
 const beat = z.object({
   id, text: words(170), short: words(170).optional(), acc: role.optional(),
   shot: id, enter: enter.optional(), reveal: reveal.optional(), holdCam: z.boolean().optional(), push: nonneg.max(.06).optional(), extra: nonneg.max(6).optional(),
@@ -140,7 +145,8 @@ const beat = z.object({
 export type Beat = z.infer<typeof beat>;
 const ref = z.union([id, z.object({ id, hand: z.literal(false).optional(), labels: z.array(id).optional() }).strict()]);
 const chapter = z.object({ title: words(40), beats: z.array(ref).min(1).max(6) }).strict();
-const cut = z.object({ chapters: z.array(chapter).min(1).max(8), xDrop: z.array(id).optional(), headline: words(80).optional() }).strict();
+/** a cut may end on its own hold: a closing hold that keeps the last picture (holdCam) under its own id */
+const cut = z.object({ chapters: z.array(chapter).min(1).max(8), xDrop: z.array(id).optional(), headline: words(80).optional(), hold: z.object({ id, holdCam: z.boolean().optional() }).strict().optional() }).strict();
 const fact = z.object({ id, text: words(300), source: z.number().int().min(0) }).strict();
 const source = z.object({ title: words(200), url: z.string().url() }).strict();
 const worldTag = z.object({ id, kind: z.enum(TAG_KINDS), text: words(40), from: id }).strict();
@@ -156,7 +162,7 @@ const raw = z.object({
   tags: z.array(worldTag).max(2).optional(),
   parts: z.array(partSchema).min(1).max(MAX_PARTS),
   channels: z.record(chId, channel),
-  phen: z.array(phen).max(16),
+  phen: z.array(phen).max(24),
   shots: z.record(id, shot),
   beats: z.array(beat).min(1).max(MAX_BEATS),
   hold: z.object({ shot: id, holdCam: z.boolean().optional(), drive: z.array(drive).max(4).optional() }).strict(),
@@ -203,6 +209,7 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     if (p.kind === 'field' && p.pos && !s.channels[p.pos]) issue(`parts.${i}.pos`, `no channel ${p.pos}`);
     if (p.kind === 'valve' || p.kind === 'membrane') p.between.forEach((e, j) => rel(`between.${j}`, e));
     if (p.kind === 'valve' && !s.channels[p.open]) issue(`parts.${i}.open`, `no channel ${p.open}`);
+    if (p.kind === 'body' && p.pos && (!s.channels[p.pos] || !p.at || !p.to)) issue(`parts.${i}.pos`, 'a travelling body names its channel, where it starts (at) and where it goes (to)');
     if (p.kind === 'layer' && p.to <= p.from) issue(`parts.${i}`, 'a layer runs from its top depth down to a deeper one');
     if (p.kind === 'stage' && p.top === 'dome' && !p.dome) issue(`parts.${i}.dome`, 'a dome top gives its height and radius');
     if (p.kind === 'recess' && p.floor >= p.radius) issue(`parts.${i}`, 'a recess floor is narrower than its rim');
