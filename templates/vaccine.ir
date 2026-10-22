@@ -1,29 +1,36 @@
 # The vaccine template (P3 plan Appendix C, D19), from scripts/fixtures/lesson/vaccine.ir: the same concepts and
-# relations, with explicit art, a process kind, narration, and descriptions rewritten for accuracy. The fixture's
-# evidence lines (ev=L…) cite a lesson script this template does not carry, so they are left out.
-# Art is explicit on every concept, so no resolver runs. The library has no honest picture of a vaccine, an immune
-# cell, a lymph node, an antibody or a germ, so those concepts are stand-in cards until their kit shapes are approved.
-# A card is the honest picture of "no picture fits yet"; the cards get marks with V6 (wave 2), and check-templates
-# lists them until then. B cells are drawn as cell_division: the B cells that match the antigen multiply.
+# relations, with explicit art, a process kind and narration. The descriptions are rewritten in plain words. They are
+# a draft for the fact review (Q21) and have not been checked yet. The fixture's evidence lines (ev=L…) cite a lesson
+# script this template does not carry, so they are left out.
+# Every concept has icon=, so no resolver runs. The library has no honest picture of a vaccine, an immune cell, a
+# lymph node, an antibody or a germ, so those concepts are stand-in cards (concept_card). A card is the honest picture
+# of "no picture fits yet". But 8 different things on one card break the rule that different things never share a
+# picture, and V6's marks never reach a template: a concept with icon= is never resolved, so it is never a marked card
+# (p3-icon-variety.md section 4 step 1, V8). check-templates lists the repeat until --exit, and fails it there.
+# B cells are drawn as cell_division: the B cells that match the antigen multiply.
 # Planned kit shapes (spec list), switched in by name once approved:
 #   vaccine shape=@syringe (batch 1), dendritic shape=@dendritic_cell (batch 1),
 #   helper and memory shape=@immune_cell (batch 1; both are immune cells, a share that is true of both),
 #   antibodies shape=@antibody (batch 3), germ shape=@virus (batch 3).
-#   No spec is planned for the lymph node or immunity.
+#   No spec is planned for the lymph node or for immunity. With every planned shape, those two still share the card,
+#   so this template cannot pass --exit until one of them gets an honest picture (an integrator ask).
+# Picture questions for the reviewer (Q21) or the owner, not taken: molecule for Antibodies (an antibody is a large
+# protein molecule, but the picture is a small ball-and-stick model) and petri_dish for Real germ (a microbe culture,
+# but a lab setting).
 version 2
 title How a vaccine trains the immune system
-summary A vaccine shows the immune system a harmless antigen, so memory cells can stop the real germ quickly.
+summary A vaccine teaches the immune system a germ's antigen without the illness, so the body can respond fast to the real germ.
 subject general
 kind process
-concept vaccine "Vaccine" role=object icon=concept_card domain=health desc="Holds a weakened or inactivated germ, or a harmless piece of one. The immune system learns its antigen."
+concept vaccine "Vaccine" role=object icon=concept_card domain=health desc="Holds a weakened or killed germ, a harmless piece of one, or instructions (such as mRNA) that let your cells make that piece. The immune system learns its antigen."
 concept dendritic "Dendritic cells" role=actor icon=concept_card domain=health desc="Immune cells that pick up the antigen where the vaccine went in."
-concept lymph "Lymph node" role=resource icon=concept_card domain=health desc="A small gland where immune cells meet. Here the antigen is shown to helper T cells."
+concept lymph "Lymph node" role=resource icon=concept_card domain=health desc="A small organ where immune cells meet. Here the antigen is shown to helper T cells."
 concept helper "Helper T cells" role=actor icon=concept_card domain=health desc="Recognise the antigen and switch on the B cells that match it."
 concept bcells "B cells" role=actor icon=cell_division domain=health desc="The B cells that match the antigen multiply and start to make antibodies."
-concept antibodies "Antibodies" role=object icon=concept_card domain=health desc="Proteins that stick to the antigen and stop the germ from infecting cells."
-concept memory "Memory cells" role=state icon=concept_card domain=health desc="Some B and T cells stay in the body for years, ready for the same germ."
+concept antibodies "Antibodies" role=object icon=concept_card domain=health desc="Proteins that stick to the antigen. They can stop the germ from entering cells and mark it for destruction."
+concept memory "Memory cells" role=state icon=concept_card domain=health desc="Some B and T cells stay in the body, often for years, ready for the same germ."
 concept germ "Real germ" role=actor icon=concept_card domain=health desc="The real virus or bacterium, met later. It carries the same antigen."
-concept immunity "Immunity" role=outcome icon=concept_card domain=health desc="A fast, prepared response that stops the germ before it causes serious illness."
+concept immunity "Immunity" role=outcome icon=concept_card domain=health desc="A fast, prepared response that usually stops the germ before it causes serious illness."
 rel vaccine -> dendritic transfer "antigen picked up" say="Dendritic cells pick up the antigen where the vaccine went in."
 rel dendritic -> lymph transfer "carry the antigen" say="They carry it to a nearby lymph node."
 rel lymph -> helper sequence "antigen shown" say="There they show the antigen to helper T cells."
@@ -31,6 +38,6 @@ rel helper -> bcells sequence "activate" say="Helper T cells switch on B cells t
 rel bcells -> antibodies sequence "make" say="The matching B cells multiply and make antibodies against the antigen."
 rel bcells -> memory sequence "become" say="Some activated B cells become memory cells that last for years."
 rel memory -> germ evaluate "recognise its antigen" say="Memory cells recognise the real germ's antigen straight away."
-rel memory -> antibodies sequence "make many antibodies" say="When the real germ comes, memory cells quickly make many antibodies."
-rel antibodies -> immunity supports "block the germ" say="Antibodies block the germ before it can make you seriously ill."
-story trained "From vaccine to immunity" desc="The vaccine's antigen is passed along until memory cells are ready for the real germ." say="A vaccine brings a harmless antigen, a marker of the germ." : e_vaccine_dendritic e_dendritic_lymph e_lymph_helper e_helper_bcells e_bcells_memory e_memory_antibodies e_antibodies_immunity
+rel memory -> antibodies sequence "make many antibodies" say="On a later infection, memory B cells quickly make many antibodies."
+rel antibodies -> immunity supports "help stop the germ" say="Antibodies help stop the germ before it makes you seriously ill."
+story trained "From vaccine to immunity" desc="The vaccine's antigen is passed along until memory cells are ready for the real germ." say="A vaccine shows the body the germ's antigen, a harmless marker." : e_vaccine_dendritic e_dendritic_lymph e_lymph_helper e_helper_bcells e_bcells_memory e_memory_antibodies e_antibodies_immunity

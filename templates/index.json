@@ -19,6 +19,6 @@
   "flowId": "trained",
   "presentation": {"popups": true},
   "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
-  "facts": {"status": "draft", "notes": "Draft of 22 Oct 2026, from scripts/fixtures/lesson/vaccine.ir with the descriptions rewritten. Reviewer (Q21): the paid science reviewer, by day 24."}
+  "facts": {"status": "draft", "notes": "Draft of 22 Oct 2026, from scripts/fixtures/lesson/vaccine.ir with the descriptions rewritten in plain words, not yet checked. Reviewer (Q21): the paid science reviewer, by day 24. Picture questions for the reviewer are in the source's header."}
  }
 ]

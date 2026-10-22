@@ -43,7 +43,7 @@
     "label": "Precipitation",
     "kind": "pipeline",
     "icon": "rain",
-    "description": "Droplets merge until they are too heavy to float and fall as rain, snow or hail.",
+    "description": "Droplets or ice crystals grow until they are too heavy to stay up, and fall as rain, snow or hail.",
     "evidence": ""
    },
    {

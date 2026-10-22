@@ -12,14 +12,14 @@
  },
  "architecture": {
   "title": "How a vaccine trains the immune system",
-  "summary": "A vaccine shows the immune system a harmless antigen, so memory cells can stop the real germ quickly.",
+  "summary": "A vaccine teaches the immune system a germ's antigen without the illness, so the body can respond fast to the real germ.",
   "nodes": [
    {
     "id": "vaccine",
     "label": "Vaccine",
     "kind": "external",
     "icon": "concept_card",
-    "description": "Holds a weakened or inactivated germ, or a harmless piece of one. The immune system learns its antigen.",
+    "description": "Holds a weakened or killed germ, a harmless piece of one, or instructions (such as mRNA) that let your cells make that piece. The immune system learns its antigen.",
     "evidence": ""
    },
    {
@@ -35,7 +35,7 @@
     "label": "Lymph node",
     "kind": "storage",
     "icon": "concept_card",
-    "description": "A small gland where immune cells meet. Here the antigen is shown to helper T cells.",
+    "description": "A small organ where immune cells meet. Here the antigen is shown to helper T cells.",
     "evidence": ""
    },
    {
@@ -59,7 +59,7 @@
     "label": "Antibodies",
     "kind": "external",
     "icon": "concept_card",
-    "description": "Proteins that stick to the antigen and stop the germ from infecting cells.",
+    "description": "Proteins that stick to the antigen. They can stop the germ from entering cells and mark it for destruction.",
     "evidence": ""
    },
    {
@@ -67,7 +67,7 @@
     "label": "Memory cells",
     "kind": "service",
     "icon": "concept_card",
-    "description": "Some B and T cells stay in the body for years, ready for the same germ.",
+    "description": "Some B and T cells stay in the body, often for years, ready for the same germ.",
     "evidence": ""
    },
    {
@@ -83,7 +83,7 @@
     "label": "Immunity",
     "kind": "pipeline",
     "icon": "concept_card",
-    "description": "A fast, prepared response that stops the germ before it causes serious illness.",
+    "description": "A fast, prepared response that usually stops the germ before it causes serious illness.",
     "evidence": ""
    }
   ],
@@ -166,17 +166,17 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "When the real germ comes, memory cells quickly make many antibodies."
+    "say": "On a later infection, memory B cells quickly make many antibodies."
    },
    {
     "id": "e_antibodies_immunity",
     "source": "antibodies",
     "target": "immunity",
-    "label": "block the germ",
+    "label": "help stop the germ",
     "kind": "dependency",
     "evidence": "",
     "inferred": false,
-    "say": "Antibodies block the germ before it can make you seriously ill."
+    "say": "Antibodies help stop the germ before it makes you seriously ill."
    }
   ],
   "boundaries": [],
@@ -194,7 +194,7 @@
      "e_memory_antibodies",
      "e_antibodies_immunity"
     ],
-    "say": "A vaccine brings a harmless antigen, a marker of the germ."
+    "say": "A vaccine shows the body the germ's antigen, a harmless marker."
    },
    {
     "id": "tour_2",
