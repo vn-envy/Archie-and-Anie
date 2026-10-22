@@ -1,0 +1,12 @@
+{
+ "name": "person_chef",
+ "object": "a chef in a tall white chef's hat",
+ "useWhen": "a person who cooks food in a kitchen: a chef, cook, line cook or baker",
+ "distinguish": "the tall white chef's hat; customer, team and mentor are bare-headed people",
+ "domains": ["people", "business"],
+ "roles": ["chef", "cook", "line cook", "baker"],
+ "person": {"role": "chef", "pose": "stand", "prop": "toque"},
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "chef"
+}

@@ -1,0 +1,12 @@
+{
+ "name": "person_medic",
+ "object": "a medic with a red cross on their chest",
+ "useWhen": "a health worker who treats people: a nurse, doctor, paramedic or medic",
+ "distinguish": "the red cross on the chest; customer, team and mentor are people with no badge, and hospital_bed puts its cross on a bed",
+ "domains": ["health", "people"],
+ "roles": ["nurse", "doctor", "clinician", "paramedic", "medic", "surgeon"],
+ "person": {"role": "medic", "pose": "stand", "prop": "medic_cross"},
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "medic"
+}
