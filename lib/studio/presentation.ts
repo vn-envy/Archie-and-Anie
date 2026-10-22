@@ -1,5 +1,6 @@
 import {brandMarkDataUri, brandFaviconDataUri} from '../brand-assets';
 import { renderSvg } from '../architecture/render';
+import { ROUTE_PATH, parsePath, MAX_ARC_RX, MAX_ARC_RY } from '../architecture/path';
 import {diagramPalette} from '../architecture/palette';
 import { projectNeedsV2, type Project } from './project';
 import { MAX_SHAPES } from '../shapes/limits';
@@ -18,14 +19,26 @@ export const presentationSvg = (p: Project, routes?: Record<string, string>) => 
  *  sizes that one render stays within a few milliseconds of CPU (scripts/check-share-render.ts measures it).
  *  Bigger diagrams still download as animated HTML, video or SVG. `shapes` is MAX_SHAPES (lib/shapes/limits.ts). */
 export const SHARE_LIMITS = { components: 30, connections: 60, groups: 30, flows: 30, bytes: 150000, shapes: MAX_SHAPES } as const;
-// Routed paths as the renderer writes them: a move, then horizontal and vertical runs, inside the canvas range.
-const PATH = /^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: [HV]-?\d+(?:\.\d+)?){0,60}$/;
+/** A ring arc's radii, as the route grammar spells them (A<rx> <ry> 0 0 <sweep> <x> <y>). */
+const ARC = /A(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) /g;
 /** The browser's edge routes for exactly this project's edges, or null. A bad route can only draw its own share
- *  badly: each one is numbers and three letters, never markup. */
+ *  badly: each one is numbers and four letters, never markup. Routes are ROUTE_PATH (a move, then horizontal and
+ *  vertical runs, inside the canvas range), and D21 allows one ring arc in a cycle view's ring edge: an arc only on an
+ *  edge from one loop member to the next (the closing edge included), at most one per route, rx at most 1,500 and ry
+ *  at most 900, and only an arc parsePath reads, so the render that follows cannot throw on it. */
 export function routesFor(p: Project, routes: unknown) {
     if (!routes || typeof routes !== 'object' || Array.isArray(routes) || Object.keys(routes).length !== p.architecture.edges.length) return null;
+    const view = p.architecture.view, feedback = new Set(view?.feedback), loop = view?.kind === 'cycle' ? view.loop ?? [] : [];
+    const ring = new Set(loop.map((id, i) => `${id}\u0000${loop[(i + 1) % loop.length]}`));
     const out: Record<string, string> = {};
-    for (const e of p.architecture.edges) { const d = Object.hasOwn(routes, e.id) ? (routes as Record<string, unknown>)[e.id] : null; if (typeof d !== 'string' || d.length > 800 || !PATH.test(d) || d.match(/-?\d+(?:\.\d+)?/g)!.some(v => Math.abs(+v) > 20000)) return null; out[e.id] = d; }
+    for (const e of p.architecture.edges) {
+        const d = Object.hasOwn(routes, e.id) ? (routes as Record<string, unknown>)[e.id] : null;
+        if (typeof d !== 'string' || d.length > 800 || !ROUTE_PATH.test(d) || d.match(/-?\d+(?:\.\d+)?/g)!.some(v => Math.abs(+v) > 20000)) return null;
+        const arcs = [...d.matchAll(ARC)];
+        if (arcs.length && (arcs.length > 1 || feedback.has(e.id) || !ring.has(`${e.source}\u0000${e.target}`) || +arcs[0][1] > MAX_ARC_RX || +arcs[0][2] > MAX_ARC_RY)) return null;
+        if (arcs.length) try { parsePath(d); } catch { return null; }
+        out[e.id] = d;
+    }
     return out;
 }
 /** Why this diagram cannot be published as a public copy, or '' when it can. */

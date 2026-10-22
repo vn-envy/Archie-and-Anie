@@ -6,6 +6,9 @@ export type Seg={kind:'line';from:Point;to:Point}|{kind:'arc';from:Point;to:Poin
  *  are the Worker's limits on a stored route (presentation.ts routesFor). */
 export const MAX_ARC_SAMPLES=64,MAX_ARC_RX=1500,MAX_ARC_RY=900;
 const NUM=/[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/y,GAP=/[\s,]*/y;
+/** A stored route as the renderer writes it (presentation.ts routesFor): a move, then up to 60 horizontal runs, vertical
+ *  runs or ring arcs, space-separated. It accepts every route the old M/H/V pattern accepted. */
+export const ROUTE_PATH=/^M-?\d+(?:\.\d+)? -?\d+(?:\.\d+)?(?: (?:[HV]-?\d+(?:\.\d+)?|A\d+(?:\.\d+)? \d+(?:\.\d+)? 0 0 [01] -?\d+(?:\.\d+)? -?\d+(?:\.\d+)?)){0,60}$/;
 /** Sample coordinates are kept to 1/100 of a unit, so engines whose Math.sin and Math.cos differ in the last bit
  *  still read the same points. */
 const r2=(v:number)=>Math.round(v*100)/100||0;
