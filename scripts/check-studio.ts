@@ -21,5 +21,15 @@ tamper(v=>v.presentation.lens='tilt');
 assert.deepEqual([playerConfig(project(sample)).aperture,playerConfig(project(sample)).push],[1,true],'standard focus strength and push-in by default');
 {const v={...p,presentation:{...p.presentation,aperture:1.7,push:false}};assert.deepEqual(parseProject(JSON.stringify(v)).presentation,v.presentation);}
 tamper(v=>v.presentation.aperture=5);tamper(v=>v.presentation.push='yes');
+// The video dialog's note (S18 3): for 9:16 and 4:5 only, when the diagram is more than twice as wide as it is tall.
+{const dialog=readFileSync('components/studio/video-dialog.tsx','utf8');
+ assert.equal(dialog.split("'Wide diagrams read best in 16:9 or 1:1.'").length,2,'the wide-diagram note keeps its exact copy');
+ assert.match(dialog,/wide=\(preset==='9:16'\|\|preset==='4:5'\)&&aspect>2;/,'the note is for 9:16 and 4:5 when the diagram is wider than 2:1');
+ assert.match(dialog,/\{wide&&<p className="video-warning" role="note">\{WIDE_NOTE\}<\/p>\}/,'the note is shown in the dialog');
+ const aspect=(a:Parameters<typeof renderSvg>[0])=>{const [,,w,h]=renderSvg(a,{interactive:true}).match(/viewBox="([^"]+)"/)![1].split(/\s+/).map(Number);return w/h;};
+ const shown=Object.fromEntries(['prometheus','v3-01-plant-ai-quality','dify-ux-flow','tauri','dify-ai','deno'].map(f=>[f,aspect(project(JSON.parse(readFileSync(`public/examples/${f}.json`,'utf8')).architecture).architecture)>2]));
+ assert.deepEqual(shown,{prometheus:true,'v3-01-plant-ai-quality':true,'dify-ux-flow':true,tauri:false,'dify-ai':false,deno:false},'which examples get the note');
+ // The stored volcano lesson draws 1.76:1 through this code's Paste path (not the split plan's 2.38:1 chain).
+ assert.equal(aspect(parseProject(readFileSync('scripts/fixtures/video/wide-chain.archie.json','utf8')).architecture)>2,false,'the wide-chain fixture opens at 1.76:1 here');}
 const size=pngSize(340,30430);assert(size.width*size.height<=24000000);assert(size.height<=10000);assert(size.width<=2400);
-console.log(`Studio checks passed: ${checked} example round-trips, empty draft, immutable deletion, unique split flows, position/export parity, collision guard, unsafe imports, story camera, bounded PNG.`);
+console.log(`Studio checks passed: ${checked} example round-trips, empty draft, immutable deletion, unique split flows, position/export parity, collision guard, unsafe imports, story camera, video note, bounded PNG.`);

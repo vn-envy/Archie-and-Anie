@@ -1,7 +1,8 @@
 'use client';
-import {useEffect,useRef,useState,type RefObject} from 'react';
+import {useEffect,useMemo,useRef,useState,type RefObject} from 'react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
 import type {Project} from '@/lib/studio/project';
+import {renderSvg} from '@/lib/architecture/render';
 import {GIF_LIMIT,type VideoFormat,type VideoPreset} from '@/lib/studio/video-layout';
 import {saveAsset} from '@/lib/studio/export';
 import './video-dialog.css';
@@ -9,11 +10,16 @@ import './video-dialog.css';
 const presets:[VideoPreset,string][]=[['16:9','Landscape'],['1:1','Square'],['4:5','Portrait'],['9:16','Vertical']];
 const CODEC:Record<string,string>={avc:'H.264',vp9:'VP9',av1:'AV1',aac:'AAC',opus:'Opus'};
 type Support={video:'avc'|'vp9'|'av1'|null;audio:'aac'|'opus'|null};
+/** The tall shapes fit the diagram to the frame's width, so one more than twice as wide as it is tall becomes a thin strip. */
+const WIDE_NOTE='Wide diagrams read best in 16:9 or 1:1.';
+/** Width over height of the diagram as the export frames it: the studio's own framing (renderSvg's viewBox). */
+function diagramAspect(architecture:Project['architecture'],positions:Project['positions']){const [,,w,h]=(renderSvg(architecture,{positions,interactive:true}).match(/viewBox="([^"]+)"/)?.[1]??'').split(/\s+/).map(Number);return w>0&&h>0?w/h:1;}
 /** One entry point for MP4/GIF. The encoder module is imported on demand so it never reaches the Worker bundle. */
 /** `initial` is the format and preset a share kit asks for (per network); the viewer can still change them. */
 export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial,badge=true}:{badge?:boolean;open:boolean;onOpenChange:(v:boolean)=>void;project:Project;dark:boolean;triggerRef?:RefObject<HTMLButtonElement|null>;initial?:{format:VideoFormat;preset:VideoPreset}}){
  const [format,setFormat]=useState<VideoFormat>(initial?.format??'mp4'),[preset,setPreset]=useState<VideoPreset>(initial?.preset??'16:9'),[progress,setProgress]=useState<number|null>(null),[note,setNote]=useState(''),[error,setError]=useState(''),[sound,setSound]=useState(true),[support,setSupport]=useState<Support|null>(null);
  const job=useRef<AbortController|null>(null);
+ const aspect=useMemo(()=>open?diagramAspect(project.architecture,project.positions):1,[open,project.architecture,project.positions]),wide=(preset==='9:16'||preset==='4:5')&&aspect>2;
  useEffect(()=>()=>job.current?.abort(),[]);
  // Ask the browser what it can encode before anything is made, so a VP9 "MP4" is never a surprise at upload time.
  useEffect(()=>{if(import.meta.env.SSR)return;if(!open||support)return;let live=true;void import('@/lib/studio/video-export').then(m=>m.mp4Support()).then(s=>{if(live)setSupport(s);}).catch(()=>{});return()=>{live=false;};},[open,support]);
@@ -41,6 +47,7 @@ export function VideoDialog({open,onOpenChange,project,dark,triggerRef,initial,b
   <DialogDescription>Title card, the story tour and an end card with your link. Rendered frame by frame in this browser; nothing is uploaded.</DialogDescription>
   <fieldset disabled={busy}><legend>Format</legend><div className="video-choice" role="radiogroup">{(['mp4','gif'] as const).map(f=><button key={f} type="button" role="radio" aria-checked={format===f} onClick={()=>setFormat(f)}><strong>{f.toUpperCase()}</strong><small>{f==='mp4'?'1080p, 30 fps':'Up to 480p, loops, sized for README limits'}</small></button>)}</div></fieldset>
   <fieldset disabled={busy}><legend>Shape</legend><div className="video-choice video-shapes" role="radiogroup">{presets.map(([id,label])=><button key={id} type="button" role="radio" aria-checked={preset===id} onClick={()=>setPreset(id)}><i data-shape={id} aria-hidden="true"/><strong>{id}</strong><small>{label}</small></button>)}</div></fieldset>
+  {wide&&<p className="video-warning" role="note">{WIDE_NOTE}</p>}
   {format==='mp4'&&support&&support.video!=='avc'&&<p className="video-warning" role="note">{support.video?`This browser can only make ${CODEC[support.video]} video. The MP4 plays in Chrome, Edge and Firefox, but not on iPhone, in QuickTime or Keynote, and X refuses it. For those, use Chrome or Safari, or make a GIF.`:'This browser cannot encode video directly, so it records in real time as WebM, which iPhone and X do not take. For those, use Chrome or Safari, or make a GIF.'} <button type="button" disabled={busy} onClick={()=>setFormat('gif')}>Make a GIF instead</button></p>}
   {format==='mp4'&&support?.video==='avc'&&!support.audio&&sound&&<p className="video-warning" role="note">This browser cannot encode AAC sound, so this MP4 will be silent.</p>}
   {format==='mp4'&&<label className="video-sound"><input type="checkbox" checked={sound} disabled={busy} onChange={e=>setSound(e.target.checked)}/><span><strong>Sound</strong><small>Soft keys, swooshes and a chime, timed to every step.</small></span></label>}
