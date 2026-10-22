@@ -14,7 +14,7 @@ import {publicProject,routesFor} from '../lib/studio/presentation.ts';
 import {softwareCaptions,slotOf} from './lib/software-captions.ts';
 import {parseIr} from '../lib/ir/text.ts';
 import {compileIr} from '../lib/ir/compile.ts';
-import {lint,measure,plantedControls,kinded,KINDED} from './benchmark/diagram-lint.ts';
+import {lint,measure,plantedControls,kinded,templates,KINDED} from './benchmark/diagram-lint.ts';
 
 /** Exit 3 and the layout half of exit 4 (docs/strategy/p3-explain-anything-plan.md, WS-C step 9; D13, D21, D29, D34).
  *  - Each kinded fixture compiles with no warning to its expected kind, and its render holds: the scaffold (cycle and
@@ -26,6 +26,7 @@ import {lint,measure,plantedControls,kinded,KINDED} from './benchmark/diagram-li
  *    scripts/fixtures/layouts/golden.json. An engine-1 change fails them; a new behaviour is a new engine (D29).
  *    `--record` writes the file only when it is absent.
  *  - The 20 saved projects: the dispatcher is the system layout, and diagram-lint's counts are the frozen baseline.
+ *  - WS-F's templates (templates/index.json) get the fixtures' common checks with their index kind.
  *  - Adversarial views: viewProblem names each, parseProject refuses each, and the dispatcher draws the system layout,
  *    marked precondition. A dense 20-component graph stops inferLoop on its step bound within 50 ms.
  *  - Grouped processes keep strict chronology, with one region per top-level group.
@@ -98,8 +99,9 @@ for(const x of expected){
 }
 // The same lint's planted controls, in this run.
 const controls=plantedControls();
-// The templates join these checks once WS-F lands them (the five fixtures plus five more).
-const templates=existsSync('templates')?readdirSync('templates').filter(f=>f.endsWith('.ir')).length:0;
+// WS-F's templates get the same checks, with the kind their index entry gives (the five fixtures plus five more);
+// templates() refuses a templates/*.ir the index does not list, so none is present but unchecked.
+const checked=templates().map(t=>{const {m}=common(`template ${t.id}`,t.architecture,t.kind==='system'?undefined:t.kind as ViewKind);return `${t.id} (${t.kind}, ${m.segments} segments)`;});
 
 // 2. The per-kind goldens (D29).
 if(!existsSync(GOLDEN)){
@@ -220,7 +222,7 @@ for(const id of KINDED){
 console.log(`PASS: check-layouts: ${expected.length} kinded fixtures in their expected kinds, each with 0 router fallbacks, 0 compromised routes and D34's counts at 0 over a non-zero number of segments, a clockwise ring, monotonic chronology, exact lanes, no overlaps and no engine fallback, matching expected.json and the per-kind goldens (${Object.keys(digests).join(', ')}).`);
 for(const line of report)console.log(`  ${line}`);
 for(const line of controls)console.log(`  planted control fails as it must: ${line}`);
-console.log(`  templates: ${templates} (they join these checks when WS-F lands them)`);
+console.log(`  templates: ${checked.length} checked as the fixtures are${checked.length?`: ${checked.join(', ')}`:' (none yet: WS-F lands them)'}`);
 console.log(`  2 grouped processes: strict chronology, one region per top-level group with exactly its own components, every edge left to right`);
 console.log(`  20 saved projects: the dispatcher is the system layout, diagram-lint's frozen counts hold; D34 reported: ${d34.clearance} clearance, ${d34.offPort} off port, ${d34.foreign} through a foreign component, ${d34.segments} segments`);
 console.log(`  ${adversarial.length} adversarial views named, refused and drawn as the system layout; inferLoop stops on its step bound on a dense 20-component graph in ${denseMs.toFixed(1)} ms`);

@@ -1,4 +1,4 @@
-import {readFileSync,readdirSync} from 'node:fs';
+import {existsSync,readFileSync,readdirSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {geometry,type Geometry} from '../../lib/architecture/geometry.ts';
 import {parsePath} from '../../lib/architecture/path.ts';
@@ -7,6 +7,7 @@ import {RING_X,RING_Y} from '../../lib/architecture/scaffold.ts';
 import {planAngle,ringLength,DOCK} from '../../lib/architecture/layouts/cycle.ts';
 import {parseIr} from '../../lib/ir/text.ts';
 import {compileIr} from '../../lib/ir/compile.ts';
+import {parseProject} from '../../lib/studio/project.ts';
 import {flattenPath} from '../lib/flatten.ts';
 import type {Architecture} from '../../lib/architecture/model.ts';
 
@@ -21,8 +22,8 @@ import type {Architecture} from '../../lib/architecture/model.ts';
  *    are measured too, and an unknown command throws, so no route is ever skipped.
  *  Usage: node --import tsx scripts/benchmark/diagram-lint.ts [--gate] [project.json ...]
  *  --gate exits nonzero on any corner touch or router fallback, so it can block a release. With no file named it also
- *  lints the kinded exit-3 fixtures (scripts/fixtures/layouts/*.ir), gated on every D34 count, and runs the planted
- *  controls, each of which must fail or throw. The 20 projects keep today's counts, and their D34 counts are reported. */
+ *  lints the kinded exit-3 fixtures (scripts/fixtures/layouts/*.ir) and WS-F's templates, gated on every D34 count,
+ *  and runs the planted controls, each of which must fail or throw. The 20 projects keep today's counts, and their D34 counts are reported. */
 type P={x:number;y:number};type Seg=[P,P];
 // parsePath throws on a command it does not read, so no route is ever measured as shorter than it is drawn (D34).
 // A ring arc is flattened to 0.25 units; its flattening points are not bends. Every join of two segments is a bend, as
@@ -126,6 +127,21 @@ export function lint(a:Architecture,positions?:Record<string,P>){
 /** The kinded exit-3 fixtures (P3 plan D13), compiled from their IR. */
 export const KINDED=['water-cycle','restaurant','hospital','bill-to-law','fundraising'];
 export const kinded=(id:string)=>compileIr(parseIr(readFileSync(`scripts/fixtures/layouts/${id}.ir`,'utf8')));
+/** WS-F's templates (templates/index.json, P3 plan 3.14), each with the kind its entry gives: its built project when
+ *  public/templates/<id>.archie.json exists, as the gallery serves it, and otherwise its IR compiled. Every
+ *  templates/*.ir must be in the index, so a template is never present but unchecked; check-layouts and --gate check
+ *  each one as they check the fixtures. */
+export function templates(dir='templates'):{id:string;kind:string;architecture:Architecture}[]{
+ const files=existsSync(dir)?readdirSync(dir).filter(f=>f.endsWith('.ir')).sort():[];
+ if(!files.length)return [];
+ const index=JSON.parse(readFileSync(`${dir}/index.json`,'utf8')) as {id:string;kind:string;ir:string}[];
+ const stray=files.filter(f=>!index.some(t=>t.ir===f));
+ if(stray.length)throw new Error(`${stray.map(f=>`${dir}/${f}`).join(', ')}: not in ${dir}/index.json, so nothing would check it.`);
+ return index.map(t=>{
+  const built=`public/templates/${t.id}.archie.json`;
+  return {id:t.id,kind:t.kind,architecture:existsSync(built)?parseProject(readFileSync(built,'utf8')).architecture:compileIr(parseIr(readFileSync(`${dir}/${t.ir}`,'utf8'))).architecture};
+ });
+}
 /** D34's planted controls, on the water cycle's own geometry. Each must fail or throw, or the lint is not measuring:
  *  an arc grazing an unrelated route's corner, a route with an unknown command, a route through a foreign component,
  *  and an arc ending 5 units off its dock. Returns what each one gave. */
@@ -176,6 +192,11 @@ function main(){
    const c=kinded(id),m=measure(c.architecture,geometry(c.architecture));
    console.log(`${id} (${c.architecture.view?.kind})\tcorner touches ${m.corners}\tclearance touches ${m.clearance}\tends off their port ${m.offPort}\tthrough a foreign component ${m.foreign}\tsegments ${m.segments}\trouter fallbacks ${m.fallbacks}\tcompromised routes ${m.relaxed}`);
    if(m.corners||m.clearance||m.offPort||m.foreign||!m.segments||m.fallbacks)failed||=`the kinded fixture ${id} fails D34`;
+  }
+  for(const t of templates()){
+   const m=measure(t.architecture,geometry(t.architecture));
+   console.log(`template ${t.id} (${t.kind})\tcorner touches ${m.corners}\tclearance touches ${m.clearance}\tends off their port ${m.offPort}\tthrough a foreign component ${m.foreign}\tsegments ${m.segments}\trouter fallbacks ${m.fallbacks}\tcompromised routes ${m.relaxed}`);
+   if(m.corners||m.clearance||m.offPort||m.foreign||!m.segments||m.fallbacks)failed||=`the template ${t.id} fails D34`;
   }
   for(const line of plantedControls())console.log(`Planted control fails as it must: ${line}`);
  }
