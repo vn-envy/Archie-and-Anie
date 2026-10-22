@@ -28,8 +28,8 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  - P11 lathe2(at, profile, corners)      a body of revolution whose profile is smooth between hard knots
  *  - P12 bandArc(c, axis, r, w)            a flush band: the ring's visible half, trimmed so its caps stay inside the
  *                                          host's silhouette (a collar is drawn by the compiler from P2 cylinders)
- *  - P13 tube2Line(path, rho), tube2Segs   a tube whose bends are 3D fillets, outlined by fitted offsets, its ends flat
- *                                          (an end disc's iso ellipse), round or cut
+ *  - P13 tube2Line(path, rho), tube2Segs,  a tube whose bends are 3D fillets, outlined by fitted offsets, its ends flat
+ *        tube2Sides                        (an end disc's iso ellipse), round or cut (a cut is never stroked)
  *  - helpers onPlane, lineOn, leafP, stadiumP, archP and crossP (plus rectP and polyP).
  *  Everything here is deterministic: no Date, no Math.random, and a fixed order of operations. */
 
@@ -543,8 +543,24 @@ export function primitives(kit:Kit){
  /** P13's outline over the run's points from k0 to k1: a band `w` wide on the screen (this drawing's units), its two
   *  sides offset from the projected run and fitted (Schneider, to `tol`), and each end closed by its kind: `flat`, the
   *  end's iso ellipse (its leg runs along `axis`), the half away from the band; `round`, P6's half circle; or `cut`,
-  *  a straight line across (where a chunk meets the next, P13's `behind`). */
+  *  where a chunk meets the next (P13's `behind`). A cut is never stroked, so the band runs on across it with no seam:
+  *  with one cut, the outline starts at one of its corners and stops at the other (an open path is filled as if it
+  *  were closed, and its stroke leaves the closing line out); with two, this is the band to fill alone, and
+  *  tube2Sides strokes its sides. */
  function tube2Segs(line:V3[],k0:number,k1:number,w:number,ends:[TubeEnd,TubeEnd],tol:number):PathSeg[]{
+  const q=tube2Band(line,k0,k1,w,ends,tol),cut0=ends[0].kind==='cut',cut1=ends[1].kind==='cut';
+  if(cut1&&!cut0)return [['M',q.R1],...q.bwd,...q.c0,...q.fwd];
+  if(cut0&&!cut1)return [['M',q.L0],...q.fwd,...q.c1,...q.bwd];
+  return [['M',q.L0],...q.fwd,...q.c1,...q.bwd,...q.c0,['Z']];
+ }
+ /** The two sides of a band cut at both ends (a middle chunk), as one stroke-only path of two runs. */
+ function tube2Sides(line:V3[],k0:number,k1:number,w:number,tol:number):PathSeg[]{
+  const q=tube2Band(line,k0,k1,w,[{kind:'cut'},{kind:'cut'}],tol);
+  return [['M',q.L0],...q.fwd,['M',q.R1],...q.bwd];
+ }
+ /** tube2Segs' pieces: the band's corners (L0 and R1 start its two sides), its sides (fwd from L0, bwd from R1) and
+  *  its end closures (c1 from the far end of fwd to R1; c0 from the far end of bwd to L0). */
+ function tube2Band(line:V3[],k0:number,k1:number,w:number,ends:[TubeEnd,TubeEnd],tol:number){
   const s=line.slice(k0,k1+1).map(P),n=s.length,h=w/2;
   /* screen tangents: central differences, borrowed from a neighbour where the run points at the eye */
   const tg:V2[]=s.map((_,k)=>{const a=s[Math.max(0,k-1)],b=s[Math.min(n-1,k+1)];return [b[0]-a[0],b[1]-a[1]];});
@@ -566,15 +582,15 @@ export function primitives(kit:Kit){
    const tip=[c[0]+out[0]*h,c[1]+out[1]*h] as Pt,u=unit2(sub2(from as V2,c as V2));
    return [['C',[from[0]+out[0]*KAPPA*h,from[1]+out[1]*KAPPA*h],[tip[0]+u[0]*KAPPA*h,tip[1]+u[1]*KAPPA*h],tip],['C',[tip[0]-u[0]*KAPPA*h,tip[1]-u[1]*KAPPA*h],[to[0]+out[0]*KAPPA*h,to[1]+out[1]*KAPPA*h],to]];
   };
-  return [['M',L[0]],...side(L,t0,mul2(t1,-1)),...close(ends[1],e1,L[n-1],R[n-1],t1,s[n-1]),
-   ...side(R.slice().reverse(),mul2(t1,-1),t0),...close(ends[0],e0,R[0],L[0],mul2(t0,-1),s[0]),['Z']];
+  return {L0:L[0],R1:R[n-1],fwd:side(L,t0,mul2(t1,-1)),bwd:side(R.slice().reverse(),mul2(t1,-1),t0),
+   c1:close(ends[1],e1,L[n-1],R[n-1],t1,s[n-1]),c0:close(ends[0],e0,R[0],L[0],mul2(t0,-1),s[0])};
  }
 
  /** A flat end's whole disc, drawn on top where it faces the eye: four Béziers (see tube2Segs). */
  function tube2Cap(c:V3,axis:'u'|'v'|'w',r:number):PathSeg[]{const E=axisEllipse(c,axis,r);return [['M',[E.c[0]+E.major[0],E.c[1]+E.major[1]]],...pieceSegs({k:'E',c:E.c,M:E.major,N:E.minor,t0:0,t1:2*Math.PI},0,1),['Z']];}
 
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Segs,tube2Cap};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Segs,tube2Sides,tube2Cap};
 }
 export type Primitives=ReturnType<typeof primitives>;
 /** How P13 closes a run's end: `flat`, the end disc square to a leg along `axis`, of radius r (world units); `round`,

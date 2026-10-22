@@ -614,6 +614,8 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['P13 a pipe from a tank\'s face to the ground (flat ends)',k2([ground,{p:'box',id:'tank',on:'ground',at:[-14,-8,-23],size:[10,16,20]},{p:'tube',id:'pipe',path:[[-4,0,-10],[10,0,-10],[10,0,-23]],gauge:6}])],
   ['P13 a strap drawn behind a board',k2([disc,{p:'plate',id:'board',on:'ground',at:[0,0,-23],plane:'vw',profile:{shape:'arch',w:16,h:18},t:2},{p:'tube',id:'strap',path:[[-8,0,-23],[-8,0,1],[10,0,1],[10,0,-23]],gauge:4,behind:'board'}])],
   ['P13 a tube seated on a drum',k2([ground,drum,{...onDrum(-7),id:'pipe'}])],
+  ['P13 a hoop drawn behind a post (two chunks cut at both ends)',k2([ground,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,5],r:4},
+   {p:'tube',id:'hoop',path:[[12,6,-23],[12,6,-9],[-8,6,-9],[-8,-6,-9],[12,-6,-9],[12,-6,-23]],gauge:4,behind:'post'}])],
   ['a detail on its body',k2([ground,{p:'box',id:'body',on:'ground',at:[-12,-12,-23],size:[24,24,16]},{p:'box',id:'knob',role:'detail',on:'body',at:[-3,-3,-7],size:[6,6,3]}])],
  ];
  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
@@ -626,7 +628,20 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
   if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
-  if(/behind/.test(what))assert.ok((plan('strap').chunks?.length??0)>1&&plan('strap').chunks!.some(x=>x.before===plan('board').index),'P13: the strap is drawn in chunks, its back chunk just before the board');
+  if(/strap/.test(what))assert.ok((plan('strap').chunks?.length??0)>1&&plan('strap').chunks!.some(x=>x.before===plan('board').index),'P13: the strap is drawn in chunks, its back chunk just before the board');
+  if(/hoop/.test(what)){
+   /* each cut runs on unstroked: the end chunks are open paths, and each middle chunk is a fill with its sides
+      stroked apart (G12 passes above, so every side runs on into the next) */
+   const H=plan('hoop').index,X=plan('post').index;
+   assert.deepEqual(plan('hoop').chunks?.map(x=>x.before),[H,X,H,X],'P13: the hoop is four chunks, two of them behind the post');
+   const mine=[...r.art.light.clean.matchAll(/<(path|ellipse|circle|rect|line|polyline|polygon)\b([^>]*)>/g)].filter((_,k)=>r.owners[k]===H).map(m=>({
+    d:/\bd="([^"]*)"/.exec(m[2])?.[1]??'',fill:/\bfill="([^"]*)"/.exec(m[2])?.[1],stroked:/\bstroke=/.test(m[2])}));
+   assert.ok(mine.filter(m=>m.fill!=='none'&&!m.stroked).length===2&&mine.filter(m=>m.fill==='none').length>=2,`P13: the hoop's two middle chunks are filled alone, their sides stroked apart (${mine.length} elements)`);
+   /* its ends stand on the ground facing away from the eye, so it draws no end disc: its filled and stroked paths are
+      its two end chunks */
+   const ends=mine.filter(m=>m.fill!=='none'&&m.stroked);
+   assert.ok(ends.length===2&&ends.every(m=>!/Z/.test(m.d)),'P13: the hoop\'s end chunks are open paths, so no cut is stroked');
+  }
   if(/collar/.test(what)){const s=plan('collar').solid as {k:string;r:number};assert.equal(s.r,9.5,'P12: a collar stands 1.5 off its host');}
  }
  console.log(`  kit 2 through G0-G13, G10 (e) and G12 (bytes clean/animated, the larger state; warm compile): ${bytes.join('; ')}`);

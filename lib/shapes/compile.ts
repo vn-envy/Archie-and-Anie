@@ -309,7 +309,12 @@ function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):S
  const classes:boolean[]=[];if(X!==undefined)for(let k=0;k<n;k++){const b=backAt(path[k]);if(!classes.length||k>0&&b!==backAt(path[k-1]))classes.push(b);}
  if(!classes.length)classes.push(false);
  const ends:[TubeEnd,TubeEnd]=[{kind:'round'},{kind:'round'}];
- const shapes=classes.map(()=>c.pr.tube(path,0,body)),caps=[0,1].map(()=>Object.assign(c.pr.tube(path,0,'none'),{hidden:true}));
+ /* a chunk cut at both ends (in the middle of the run) is filled alone and its sides stroked apart, so no cut is
+    stroked (P13: the band runs on across a cut with no seam) */
+ const middle=(i:number)=>i>0&&i<classes.length-1;
+ const shapes=classes.map((_,i)=>middle(i)?c.kit.path(c.pr.tubeSegs(path,0),body,null):c.pr.tube(path,0,body));
+ const sides=classes.map((_,i)=>middle(i)?c.kit.path(c.pr.tubeSegs(path,0),'none','stroke',1.7):undefined);
+ const caps=[0,1].map(()=>Object.assign(c.pr.tube(path,0,'none'),{hidden:true}));
  /* the ends' faces, once every part is drawn */
  c.finish.push(()=>{
   for(const e of [0,1] as const){
@@ -342,13 +347,17 @@ function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):S
   const run=runAt(sc),q=run.chunks[i],cut:TubeEnd={kind:'cut'};
   return c.pr.tube2Segs(run.line,q.k0,q.k1,p.gauge/sc,[q.k0===0?run.ends[0]:cut,q.k1===run.line.length-1?run.ends[1]:cut],CURVE_TOL*FIT_MARGIN/sc);
  }}));
+ sides.forEach((shape,i)=>{if(shape)c.deferred.push({shape,kind:'tube',part:plan.index,segs:sc=>{
+  if(!(sc>0))return c.pr.tubeSegs(path,0);
+  const q=runAt(sc).chunks[i];return c.pr.tube2Sides(runAt(sc).line,q.k0,q.k1,p.gauge/sc,CURVE_TOL*FIT_MARGIN/sc);
+ }});});
  caps.forEach((shape,e)=>c.deferred.push({shape,kind:'tube',part:plan.index,segs:sc=>{
   const run=runAt(sc),end=run.ends[e];if(!(sc>0)||end.kind!=='flat')return c.pr.tubeSegs(path,0);
   return c.pr.tube2Cap(run.line[e?run.line.length-1:0],end.axis,run.r);
  }}));
  /* paint order: each chunk with the cap of its end; a back chunk just before the part it goes behind */
  const own:Shape[]=[];
- classes.forEach((back,i)=>{const list=[shapes[i],...(i===0?[caps[0]]:[]),...(i===classes.length-1?[caps[1]]:[])];
+ classes.forEach((back,i)=>{const list=[shapes[i],...(sides[i]?[sides[i]!]:[]),...(i===0?[caps[0]]:[]),...(i===classes.length-1?[caps[1]]:[])];
   if(back){const b=c.before.get(X!)??[];b.push(...list);c.before.set(X!,b);for(const x of list)c.partOf.set(x,plan.index);}else own.push(...list);});
  return own;
 }

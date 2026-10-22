@@ -10,10 +10,12 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue} from '../../lib/s
  *  for every state that draws it.
  *
  *  G12: every end of every open stroke lands. An end lands when it lies within G12.land of another stroke painted at
- *  or after it (of that stroke's ink), on a dot (within G12.land), under a fill painted after it (inside it, or within
- *  G12.land), or on the outline of a face painted before it, from inside: its round cap reaches the outline within
- *  G12.land and does not cross it by more (a cap that crosses notches the outline, as kit 1's gavel bands do). A
- *  glyph's strokes are a mark's own drawing, free on its face, so they are not line ends.
+ *  or after it (of that stroke's ink), on a dot (a small fill with no stroke, within G12.land), under a fill painted
+ *  after it (inside it, or within G12.land), or on the outline of a face painted before it, from inside: its round cap
+ *  reaches the outline within G12.land and does not cross it by more (a cap that crosses notches the outline, as kit
+ *  1's gavel bands do). An end that runs on into the end of another open stroke of its width is no end: the line goes
+ *  on (P13's chunks meet so). A glyph's strokes are a mark's own drawing, free on its face, so they are not line
+ *  ends.
  *
  *  G10 (e): no silhouette extreme, corner (a turn of more than CROWD.corner degrees) or line end of one part lies at
  *  CROWD.touch < d < 1.7 + 1 from the outline of another part it is not in contact with: it either touches it or
@@ -24,22 +26,30 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue} from '../../lib/s
  *  screen between things that do not touch is the accident this gate looks for. */
 
 export const G12={land:0.5,tol:0.05} as const;
+/** The largest fill with no stroke that counts as a dot (layout units across). */
+const DOT=4;
 export const CROWD={touch:0.5,gap:1.7+1,corner:45} as const;
 
 type Pt=Point;
 const segDist=(p:Pt,a:Pt,b:Pt)=>{const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy,t=L?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/L)):0;return Math.hypot(p.x-a.x-dx*t,p.y-a.y-dy*t);};
-function polyDist(p:Pt,q:Poly):number{
+/** The distance from p to a polyline, closed or not (`closed` overrides the poly's own flag). */
+function polyDist(p:Pt,q:Poly,closed=q.closed):number{
  const P=q.points,n=P.length;if(n===1)return Math.hypot(p.x-P[0].x,p.y-P[0].y);
- let d=Infinity;for(let i=0;i<(q.closed?n:n-1);i++)d=Math.min(d,segDist(p,P[i],P[(i+1)%n]));return d;
+ let d=Infinity;for(let i=0;i<(closed?n:n-1);i++)d=Math.min(d,segDist(p,P[i],P[(i+1)%n]));return d;
 }
-/** Inside the closed polylines of an element (even-odd over all of them). */
-function insideOf(p:Pt,polys:Poly[]):boolean{
+/** Inside an element's fill (even-odd over its subpaths). SVG fills an open subpath as if it were closed, so every
+ *  subpath counts: P13 draws a chunk of a tube cut by `behind` as an open path, so the cut is filled but not stroked. */
+function insideOf(p:Pt,e:Drawn):boolean{
+ if(!e.fill)return false;
  let inside=false;
- for(const q of polys){if(!q.closed)continue;const P=q.points,n=P.length;for(let i=0,j=n-1;i<n;j=i++)if((P[i].y>p.y)!==(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)inside=!inside;}
+ for(const q of e.polys){const P=q.points,n=P.length;if(n<3)continue;for(let i=0,j=n-1;i<n;j=i++)if((P[i].y>p.y)!==(P[j].y>p.y)&&p.x<(P[j].x-P[i].x)*(p.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)inside=!inside;}
  return inside;
 }
-/** The signed distance from p to an element's closed outline: positive inside. */
-const signed=(p:Pt,e:Drawn)=>{let d=Infinity;for(const q of e.polys)if(q.closed)d=Math.min(d,polyDist(p,q));return insideOf(p,e.polys)?d:-d;};
+/** The signed distance from p to the edge of an element's fill (an open subpath closed): positive inside. */
+const signed=(p:Pt,e:Drawn)=>{let d=Infinity;for(const q of e.polys)d=Math.min(d,polyDist(p,q,true));return insideOf(p,e)?d:-d;};
+/** The signed distance from p to an element's stroked outline (each subpath as drawn, an open one left open):
+ *  positive inside its fill. */
+const inked=(p:Pt,e:Drawn)=>{let d=Infinity;for(const q of e.polys)d=Math.min(d,polyDist(p,q));return insideOf(p,e)?d:-d;};
 const boxOf=(e:Drawn)=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const q of e.polys)for(const p of q.points){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}return {x0,y0,x1,y1};};
 const nearBox=(p:Pt,b:{x0:number;y0:number;x1:number;y1:number},m:number)=>p.x>=b.x0-m&&p.x<=b.x1+m&&p.y>=b.y0-m&&p.y<=b.y1+m;
 
@@ -82,14 +92,18 @@ export function endsOf(svg:string,r?:CompileReport):LineEnd[]{
     for(const [j,f] of drawn.entries()){
      if(!nearBox(E,boxes[j],m+f.width))continue;
      const what=part(j)??`element ${j}`;
+     /* runs on into the end of another open stroke of its width: the line goes on, so it has no end here (P13's
+        chunks meet so where a tube is cut by `behind`) */
+     if(f.stroke&&f.width===e.width&&f.polys.some(p=>p!==q&&!p.closed&&p.points.length>1&&
+      (Math.hypot(E.x-p.points[0].x,E.y-p.points[0].y)<=G12.land||Math.hypot(E.x-p.points[p.points.length-1].x,E.y-p.points[p.points.length-1].y)<=G12.land))){on=`running on into ${what}'s line`;break;}
      /* under a fill painted after it */
      if(j>k&&f.fill&&signed(E,f)>=-G12.land){on=`under ${what}`;break;}
      /* on a stroke painted at or after it (its ink), not its own line */
      if(j>=k&&f.stroke&&f.width>0&&f.polys.some(p=>p!==q&&polyDist(E,p)<=G12.land+f.width/2)){on=`on ${what}'s line`;break;}
-     /* on a dot */
-     if(f.fill&&!f.stroke&&(insideOf(E,f.polys)||f.polys.some(p=>polyDist(E,p)<=G12.land))&&j!==k){on=`on a dot of ${what}`;break;}
+     /* on a dot: a small fill with no stroke */
+     if(j!==k&&f.fill&&!f.stroke&&Math.max(boxes[j].x1-boxes[j].x0,boxes[j].y1-boxes[j].y0)<=DOT&&(insideOf(E,f)||f.polys.some(p=>polyDist(E,p,true)<=G12.land))){on=`on a dot of ${what}`;break;}
      /* on the outline of a face painted before it, from inside, its cap not crossing it */
-     if(j<k&&f.fill&&f.stroke&&Math.abs(signed(E,f)-hw)<=G12.land){on=`on ${what}'s outline`;break;}
+     if(j<k&&f.fill&&f.stroke&&Math.abs(inked(E,f)-hw)<=G12.land){on=`on ${what}'s outline`;break;}
     }
     out.push({part:part(k),at:E,lands:on!==undefined,...(on?{on}:{})});
    }
@@ -114,7 +128,7 @@ export function crowdsOf(svg:string,r?:CompileReport):Crowd[]{
  const {drawn,part}=named(svg,r),boxes=drawn.map(boxOf),out:Crowd[]=[],seen=new Set<string>();
  const touching=(k:number,j:number)=>{if(!r)return false;const a=r.owners[k],b=r.owners[j];return a===b||contacts.has(a<b?`${a},${b}`:`${b},${a}`);};
  const cos=Math.cos(CROWD.corner*Math.PI/180);
- const covered=(p:Pt,k:number)=>drawn.some((o,j)=>j>k&&o.fill&&nearBox(p,boxes[j],0)&&insideOf(p,o.polys));
+ const covered=(p:Pt,k:number)=>drawn.some((o,j)=>j>k&&o.fill&&nearBox(p,boxes[j],0)&&insideOf(p,o));
  /* each element's visible outline: its segments whose middle no later fill covers */
  const visible=drawn.map((e,k)=>e.polys.flatMap(q=>{const P=q.points,n=P.length,segs:[Pt,Pt][]=[];
   if(n===1)return [[P[0],P[0]] as [Pt,Pt]];
