@@ -349,3 +349,44 @@ one-line topics and 8 outlines. Their labels are 14 process, 14 mechanism, 8 mix
 all 40, so there are no disagreements to send the owner. The set is kept in the integrator's folder
 (`router-blind/blind-2026-10-22.json`), where WS-G never sees it. It becomes `side-heldout.json` after `p3-G-lists`
 and is scored once, as S6 says.
+
+### A usage limit, a red base, and the restart, 22 Oct 2026
+
+**The limit.** At about 12:40 UTC, every session hit "You've hit your session limit · resets 4pm (UTC)". Ten parallel
+builders spent the window in about an hour. Three builds had finished by then: Bb at 6d62548, C at bf1de10 (ready
+for `p3-C1`) and F at b29553b. Their reviews did not run. G, A, Ba, D, E, the pilot and the held-out film stopped
+mid-build.
+
+**The integration branch was red, and this was the integrator's error.** The founder-set amendment (76a861c) added
+`shape:` entries, which the base's check-resolver rejects. The amendment commit also left the founder baseline's
+`casesSha256` stale, though WS-A step 3 says the amendment records it. Fixed at 22d1af0:
+- **87c5211** mini-merges WS-A's reviewed gate code (a81e600), ahead of its wave-2 merge. It allows `shape:` entries,
+  scores them by D4, and adds the P3 modes. It brings no carry items.
+- **22d1af0** records the amended set's `casesSha256`. No pick changes: the amendment adds shape names only, and
+  nothing is indexed. The same commit writes the freeze's fresh-set baseline from `--dev-only --fresh-baseline`: 40
+  dev cases, no held-out case resolved. WS-A pins its sha in its next commit.
+- `check-resolver --dev-only` passes, and so does the integrator's default run (the held-out floor reads "pass"). tsc
+  is clean.
+
+**Backups.** Every stream branch is pushed with its committed work so far (unreviewed), because the container is
+ephemeral:
+
+| Branch | Commit |
+|---|---|
+| G | 574b000 |
+| Bb | a0d3fc9 |
+| Ba | 2c4810d |
+| C | 7ea0564 |
+| pilot | 9b04d73 |
+| A | 7e712e7 |
+| D | 6c9b7d4 |
+| E | 9d13e15 |
+| F | 918d26a |
+
+Bb, C and F also got 22d1af0 merged in by the integrator.
+
+**The restart, about 18:30 UTC.** The streams were relaunched in order, so a limit stops fewer of them half-done:
+1. Bb, C and F's reviews and fixes, reusing their cached builds.
+2. G, A and the pilot, resuming.
+3. Ba, D and E start when the first three finish.
+4. The held-out film follows the pilot's day 5.
