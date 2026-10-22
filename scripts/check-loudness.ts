@@ -48,23 +48,23 @@ const plr=(chs:Float32Array[])=>dB(truePeak(chs))-loudness(chs,R);
 let lo=.01,hi=1.5;for(let k=0;k<40;k++){const mid=(lo+hi)/2;if(plr(bursts(30,mid))<15)lo=mid;else hi=mid;}
 const sparse=bursts(30,(lo+hi)/2),sparseIn=sparse.map(x=>x.slice());
 near(plr(sparse),15,.05,'the burst vector has a 15 dB peak-to-loudness ratio');
-const t0=performance.now(),norm=normalize(sparse,R),ms=performance.now()-t0;
+const t0=performance.now(),norm=normalize(sparse,R,'limit'),ms=performance.now()-t0;
 near(loudness(norm.channels,R),TARGET_LUFS,.5,'15 dB PLR bursts come out at -15 LUFS');
 ok(truePeak(norm.channels)<=ceiling,`no 4x-oversampled sample above -2 dBTP (got ${dB(truePeak(norm.channels)).toFixed(3)} dBTP)`);
 ok(finite(norm.channels)&&samplePeak(norm.channels)<1,'the bursts are not clipped');
 ok(norm.report.mode==='limit'&&norm.report.passes>=1&&norm.report.passes<=2,'the limiter ran, with at most one correction pass');
 near(norm.report.after.lufs,loudness(norm.channels,R),1e-9,'the report reads the output');
 ok(sparse.every((x,i)=>x.every((v,j)=>v===sparseIn[i][j])),'normalize leaves its input untouched');
-ok(JSON.stringify(normalize(sparse,R).report)===JSON.stringify(norm.report),'normalize is deterministic');
+ok(JSON.stringify(normalize(sparse,R,'limit').report)===JSON.stringify(norm.report),'normalize is deterministic');
 // The fallback (LOUDNESS_MODE 'gain'): gain only, stopped at the ceiling, so 15 dB PLR lands at -17 LUFS.
 const fallback=normalize(sparse,R,'gain');
 near(dB(truePeak(fallback.channels)),CEILING_DBTP,.01,'the fallback stops at -2 dBTP');
 near(loudness(fallback.channels,R),CEILING_DBTP-15,.1,'the fallback reaches -17 LUFS on 15 dB PLR');
-ok(LOUDNESS_MODE==='limit','exports use the limiter');
+ok(LOUDNESS_MODE==='limit','exports use the limiter (the switch: \'gain\' is the D.2 fallback; every other row tests both modes as named)');
 
 // The limiter's shape: an isolated accent over a steady tone. It looks 5 ms ahead and recovers in about 50 ms.
 {const bed=sine(440,-30,3),click=sine(3000,-3,.004,{fade:.002}),x=bed.slice(),at=R*1.5;for(let i=0;i<click.length;i++)x[at+i]+=click[i];
- const out=normalize([x,x.slice()],R),k=out.report.gain,red=(t:number)=>{const i=Math.round(at+t*R);return dB(Math.abs(out.channels[0][i])/(Math.abs(x[i])*k));};
+ const out=normalize([x,x.slice()],R,'limit'),k=out.report.gain,red=(t:number)=>{const i=Math.round(at+t*R);return dB(Math.abs(out.channels[0][i])/(Math.abs(x[i])*k));};
  const near0=(t:number)=>{let w=0;for(let d=-20;d<=20;d++){const i=Math.round(at+t*R)+d;if(Math.abs(x[i])>amp(-40))w=Math.max(w,Math.abs(dB(Math.abs(out.channels[0][i])/(Math.abs(x[i])*k))));}return w;};
  ok(truePeak(out.channels)<=ceiling,'an isolated accent is held under -2 dBTP');
  ok(near0(-.012)<.01,`no gain change 12 ms before the accent (got ${near0(-.012).toFixed(4)} dB)`);
@@ -77,11 +77,11 @@ for(const quiet of [new Float32Array(R*4),sine(1000,-90,4)]){const r=normalize(s
  ok(r.report.gain===1&&r.report.mode==='none'&&finite(r.channels)&&r.channels[0].every((v,i)=>v===quiet[i]),'silence: no gain and no NaN');}
 // Buffers of 2 s or less: no NaN, no clipping, under the ceiling, the target where a block fits.
 for(const [name,chs] of [['2 s of bursts',bursts(2,.9)],['a 0.25 s pop',stereo(sine(1320,-1,.25,{fade:.01}))],['a 5 ms click',stereo(sine(3000,0,.005))],['one sample',[new Float32Array([.9]),new Float32Array([-.9])]],['an empty buffer',[new Float32Array(0),new Float32Array(0)]]] as [string,Float32Array[]][]){
- const r=normalize(chs,R);ok(finite(r.channels)&&samplePeak(r.channels)<=1,`${name}: no NaN, no clipping`);ok(truePeak(r.channels)<=ceiling,`${name}: under -2 dBTP`);}
-near(loudness(normalize(bursts(2,.9),R).channels,R),TARGET_LUFS,.5,'2 s of bursts reaches -15 LUFS');
+ for(const mode of ['limit','gain'] as const){const r=normalize(chs,R,mode);ok(finite(r.channels)&&samplePeak(r.channels)<=1,`${name} (${mode}): no NaN, no clipping`);ok(truePeak(r.channels)<=ceiling,`${name} (${mode}): under the ceiling`);}}
+near(loudness(normalize(bursts(2,.9),R,'limit').channels,R),TARGET_LUFS,.5,'2 s of bursts reaches -15 LUFS');
 
 // Time: the longest soundtrack expected (70 s, the volcano lesson) must not stall the end of an export.
-const long=bursts(70,(lo+hi)/2),t1=performance.now();normalize(long,R);const longMs=performance.now()-t1;
+const long=bursts(70,(lo+hi)/2),t1=performance.now();normalize(long,R,'limit');const longMs=performance.now()-t1;
 ok(longMs<5000,`70 s stereo processed in ${Math.round(longMs)} ms`);
 
 // Wiring: the export path alone. The studio's and share pages' sound (story-sound.ts) never passes through it.
