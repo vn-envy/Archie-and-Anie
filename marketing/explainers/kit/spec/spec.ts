@@ -58,12 +58,17 @@ const mark = z.string().regex(MARK_RE, `a clock mark: ${MARKS.join(', ')} or ite
 /** an edge of the stage a pipe can come in from: reserved words, never a part's id */
 export const EDGES = ['below', 'left', 'right', 'beyond', 'above'] as const;
 const end = id;
+/** a level that tilts: its height (or depth) in metres at the -u and +u ends at rest, and where it goes as its channel
+ *  runs from min to max (a sea surface piled up in the west, a thermocline that flattens) */
+const tilt = z.object({ rest: z.tuple([num, num]), to: z.tuple([num, num]), ch: chId }).strict();
+/** a flow's direction in the world's axes */
+const DIRS = ['+u', '-u', '+v', '-v', '+w', '-w'] as const;
 
 /* ---------- parts ---------- */
 const P = { id, label: words(32).optional(), role: role.optional(), scale: z.enum(['true', 'exaggerated', 'schematic']).optional() };
-const stage = z.object({ ...P, kind: z.literal('stage'), size: z.tuple([pos, pos]), depth: pos, top: z.enum(['flat', 'dome']),
-  dome: z.object({ height: pos, radius: pos }).strict().optional(), section: z.enum(['front', 'none']), strata: z.number().int().min(0).max(5) }).strict();
-const layer = z.object({ ...P, kind: z.literal('layer'), in: id, from: nonneg, to: pos }).strict();
+const stage = z.object({ ...P, kind: z.literal('stage'), size: z.tuple([pos, pos]), depth: pos, top: z.enum(['flat', 'dome', 'sea']),
+  dome: z.object({ height: pos, radius: pos }).strict().optional(), surface: tilt.optional(), section: z.enum(['front', 'none']), strata: z.number().int().min(0).max(5) }).strict();
+const layer = z.object({ ...P, kind: z.literal('layer'), in: id, from: nonneg, to: pos, tilt: tilt.optional() }).strict();
 const chamber = z.object({ ...P, kind: z.literal('chamber'), shape: z.enum(['lens', 'box']), size: z.tuple([pos, pos, pos]),
   in: id.optional(), on: id.optional(), depth: nonneg.optional(), offset: num.optional(), open: z.enum(['section', 'lid']).optional() }).strict();
 const pipe = z.object({ ...P, kind: z.literal('pipe'), from: end, to: end, width: pos, path: z.enum(['straight', 'wiggle', 'curve']).optional(), in: id.optional() }).strict();
@@ -78,11 +83,16 @@ const shaft = z.object({ ...P, kind: z.literal('shaft'), radius: z.union([pos, z
   in: id.optional(), spin: chId.optional() }).strict();
 const gear = z.object({ ...P, kind: z.literal('gear'), in: id, radius: pos, length: pos, stages: z.number().int().min(1).max(3), spin: chId.optional() }).strict();
 /** a dial on a post (a tiltmeter) or a bar meter beside its host; either reads its channel between min and max */
-const instrument = z.object({ ...P, kind: z.literal('instrument'), form: z.enum(['dial', 'meter']), on: id, at: anchor, dial: chId, height: pos }).strict();
-const prop = z.object({ ...P, kind: z.literal('prop'), in: id.optional(), on: id.optional(), form: z.enum(['box', 'cyl']), size: z.tuple([pos, pos, pos]),
+const instrument = z.object({ ...P, kind: z.literal('instrument'), form: z.enum(['dial', 'meter', 'radar', 'buoy']), on: id, at: anchor, dial: chId.optional(), height: pos,
+  offset: num.optional() }).strict();
+const prop = z.object({ ...P, kind: z.literal('prop'), in: id.optional(), on: id.optional(), at: anchor.optional(), form: z.enum(['box', 'cyl', 'cloud', 'ridge']), size: z.tuple([pos, pos, pos]),
   shape: z.string().regex(/^cs_[0-9a-f]{12}$/).optional() }).strict();
 const marker = z.object({ ...P, kind: z.literal('marker'), at: id, side: anchor, distance: nonneg }).strict();
-const field = z.object({ ...P, kind: z.literal('field'), around: id, form: z.enum(['loops', 'lines']), reach: pos }).strict();
+/** a flow or a field around a part: lines (a wind along a surface, water rising at a coast) or loops (a circulation cell,
+ *  field lines); at says over which part of the host, dir which way it flows, pos a channel for where a loop's near
+ *  branch stands (0 at the host's -u end, 1 at its +u end) */
+const field = z.object({ ...P, kind: z.literal('field'), around: id, form: z.enum(['loops', 'lines']), reach: pos, at: anchor.optional(), dir: z.enum(DIRS).optional(),
+  pos: chId.optional() }).strict();
 export const partSchema = z.discriminatedUnion('kind', [stage, layer, chamber, pipe, recess, mouth, body, rotor, shaft, gear, instrument, prop, marker, field]);
 export type Part = z.infer<typeof partSchema>;
 export type PartKind = Part['kind'];
@@ -110,16 +120,17 @@ const shot = z.object({ frame: z.array(z.union([id, at])).min(1).max(6), room: z
 const label = z.object({ id, part: id, text: words(28), at: anchor.optional(), t: nonneg.optional(), until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 const tag = z.object({ id, kind: z.enum(TAG_KINDS), text: words(40), phase: z.enum(['reveal', 'caption']).optional(), t: nonneg.optional(), until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 /** a quantity on screen: a dimension along a part (dim) or a plate beside it (qty) */
-const note = z.object({ id, form: z.enum(['dim', 'qty']), part: id, text: words(28), axis: z.enum(['u', 'v', 'w']).optional(), t: nonneg.optional(), until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
+const note = z.object({ id, form: z.enum(['dim', 'qty', 'note']), part: id, text: words(28), axis: z.enum(['u', 'v', 'w']).optional(), at: anchor.optional(), t: nonneg.optional(),
+  until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 const drive = z.object({ ch: chId, to: num, from: mark, until: mark, min: pos.optional(), action: id.optional() }).strict();
-const enter = z.union([z.literal('glide'), z.object({ dive: id }).strict(), z.object({ surface: id }).strict()]);
+const enter = z.union([z.literal('glide'), z.object({ dive: id, m: pos.optional() }).strict(), z.object({ surface: id, m: pos.optional() }).strict()]);
 const reveal = z.object({ section: id.optional(), open: id.optional(), magnify: id.optional(), explode: id.optional(), s: pos.optional(), chip: words(24).optional() }).strict();
 const beat = z.object({
   id, text: words(170), short: words(170).optional(), acc: role.optional(),
   shot: id, enter: enter.optional(), reveal: reveal.optional(), holdCam: z.boolean().optional(), push: nonneg.max(.06).optional(), extra: nonneg.max(6).optional(),
   lit: z.array(id).max(6).optional(), labels: z.array(label).max(6).optional(), tags: z.array(tag).max(3).optional(), notes: z.array(note).max(4).optional(),
-  caption: at, hand: z.object({ text: words(32), along: id.optional() }).strict().optional(),
-  drive: z.array(drive).max(8).optional(), facts: z.array(id).max(6).optional(),
+  caption: at, hand: z.object({ text: words(32), along: id.optional(), travel: pos.max(4).optional() }).strict().optional(),
+  drive: z.array(drive).max(16).optional(), facts: z.array(id).max(6).optional(),
 }).strict();
 export type Beat = z.infer<typeof beat>;
 const ref = z.union([id, z.object({ id, hand: z.literal(false).optional(), labels: z.array(id).optional() }).strict()]);
@@ -172,7 +183,8 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
       else if (kinds && !kinds.includes(h.kind)) issue(`parts.${i}.${k}`, `a ${p.kind} sits in or on a ${kinds.join(' or ')}, not a ${h.kind}`);
     };
     const q = p as Record<string, unknown>;
-    for (const k of ['in', 'on', 'at', 'from', 'to', 'around']) if (k in q && !(k === 'at' && p.kind === 'instrument')) rel(k, q[k], k === 'in' || k === 'on' ? HOSTED_IN[p.kind] : undefined);
+    // `at` names a part for a mouth, a body or a marker; on an instrument, a field or a prop it is an anchor word
+    for (const k of ['in', 'on', 'at', 'from', 'to', 'around']) if (k in q && !(k === 'at' && !['mouth', 'body', 'marker'].includes(p.kind))) rel(k, q[k], k === 'in' || k === 'on' ? HOSTED_IN[p.kind] : undefined);
     if (p.kind === 'chamber' && !!p.in === !!p.on) issue(`parts.${i}`, 'a chamber is either in a host (a section) or on one (a housing)');
     if (p.kind === 'chamber' && p.in && p.depth === undefined) issue(`parts.${i}.depth`, 'a chamber in a host says how deep its centre is');
     if (p.kind === 'shaft' && !p.to && p.height === undefined && p.length === undefined) issue(`parts.${i}`, 'a shaft runs to a part, or has a height or a length');
@@ -180,7 +192,10 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     if (p.kind === 'rotor' && !!p.in === !!p.on) issue(`parts.${i}`, 'a rotor is on a host (blades) or in one (a drum)');
     if (p.kind === 'rotor' && p.pitch && !s.channels[p.pitch]) issue(`parts.${i}.pitch`, `no channel ${p.pitch}`);
     if ((p.kind === 'rotor' || p.kind === 'shaft' || p.kind === 'gear') && p.spin && !s.channels[p.spin]) issue(`parts.${i}.spin`, `no channel ${p.spin}`);
-    if (p.kind === 'instrument' && !s.channels[p.dial]) issue(`parts.${i}.dial`, `no channel ${p.dial}`);
+    if (p.kind === 'instrument' && (p.dial ? !s.channels[p.dial] : p.form === 'dial' || p.form === 'meter')) issue(`parts.${i}.dial`, `no channel ${p.dial ?? '(none)'}: a dial or a meter reads one`);
+    if (p.kind === 'stage' && (p.top === 'sea') !== !!p.surface) issue(`parts.${i}.surface`, 'a sea top, and only a sea top, gives its surface');
+    for (const tl of [p.kind === 'stage' ? p.surface : undefined, p.kind === 'layer' ? p.tilt : undefined]) if (tl && !s.channels[tl.ch]) issue(`parts.${i}`, `no channel ${tl.ch}`);
+    if (p.kind === 'field' && p.pos && !s.channels[p.pos]) issue(`parts.${i}.pos`, `no channel ${p.pos}`);
     if (p.kind === 'layer' && p.to <= p.from) issue(`parts.${i}`, 'a layer runs from its top depth down to a deeper one');
     if (p.kind === 'stage' && p.top === 'dome' && !p.dome) issue(`parts.${i}.dome`, 'a dome top gives its height and radius');
     if (p.kind === 'recess' && p.floor >= p.radius) issue(`parts.${i}`, 'a recess floor is narrower than its rim');
@@ -205,7 +220,9 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     if (!shotIds.has(b.shot)) issue(`${P0}.shot`, `no shot ${b.shot}`);
     if (!parts.has(b.caption.part)) issue(`${P0}.caption`, `no part ${b.caption.part}`);
     for (const k of ['section', 'open', 'magnify', 'explode'] as const) { const v = b.reveal?.[k]; if (v && !parts.has(v)) issue(`${P0}.reveal.${k}`, `no part ${v}`); }
-    if (b.reveal && !b.reveal.section && !b.reveal.open && !b.reveal.magnify && !b.reveal.explode) issue(`${P0}.reveal`, 'a reveal opens a section, a lid, a magnifier or an explode');
+    // a reveal opens a section, a lid, a magnifier or an explode; with none it is only its seconds, the stretch before
+    // the caption in which the beat's reveal-phase drives play (a cloud tower shifting east)
+    if (b.reveal && !b.reveal.section && !b.reveal.open && !b.reveal.magnify && !b.reveal.explode && b.reveal.s === undefined) issue(`${P0}.reveal`, 'a reveal opens a section, a lid, a magnifier or an explode, or gives its seconds');
     if (b.enter && typeof b.enter !== 'string') { const v = 'dive' in b.enter ? b.enter.dive : b.enter.surface; if (!parts.has(v)) issue(`${P0}.enter`, `no part ${v}`); }
     (b.lit || []).forEach(p => { if (!parts.has(p)) issue(`${P0}.lit`, `no part ${p}`); });
     const mine = new Set<string>();
