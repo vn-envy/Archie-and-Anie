@@ -25,6 +25,7 @@ export const timelineEngine:Engine=(a,c)=>{
   else rail.push({x:right,y},{x:full?-RAIL_END:(wrap-k)*STEP-RAIL_END,y});
  }
  const scaffold:Scaffold[]=[{kind:'rail',points:rail,ticks}];
- if(!m||!spaced(points))return {...c.system(a),fallback:'spacing'};
+ if(!m)return c.system(a);
+ if(!spaced(points))return {...c.system(a),fallback:'spacing'};
  return {...frame(points,[],scaffoldExtents(scaffold)),scaffold,ranks,slots};
 };

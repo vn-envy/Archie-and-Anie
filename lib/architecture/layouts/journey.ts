@@ -27,6 +27,7 @@ export const journeyEngine:Engine=(a,c)=>{
   boxes.push({id:b.id,label:b.label,depth:0,x:-221,y,w:last*COLUMN+442,h});
   y+=h+LANE_GAP;
  });
+ if(!a.nodes.length)return c.system(a);
  if(points.size!==a.nodes.length||!spaced(points))return {...c.system(a),fallback:'spacing'};
  return {...frame(points,boxes),ranks:layer,slots:viewSlots(a)};
 };

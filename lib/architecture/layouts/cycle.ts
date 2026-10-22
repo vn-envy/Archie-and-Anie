@@ -81,12 +81,15 @@ export const cycleEngine:Engine=(a,c)=>{
   points.set(id,p);depth.set(id,steps);theta.set(id,t);
  }
  // Ring edges: the first forward edge from each member to the next, the closing edge included.
+ // viewProblem checks the ring against every edge; one whose ends are not both components (data no parse has checked)
+ // leaves a gap here, and the diagram keeps the system layout rather than throwing.
  const fixed=new Map<string,FixedPath>(),edges=forward(a);
- loop.forEach((from,i)=>{
-  const to=loop[(i+1)%n],e=edges.find(x=>x.source===from&&x.target===to)!;
+ for(let i=0;i<n;i++){
+  const from=loop[i],to=loop[(i+1)%n],e=edges.find(x=>x.source===from&&x.target===to);
+  if(!e)return {...c.system(a),fallback:'precondition'};
   const p0=psi.get(from)!;let p1=psi.get(to)!;while(p1<=p0)p1+=2*Math.PI;
   fixed.set(e.id,ringArc(centre,R,alongRing(R,p0,DOCK,1),alongRing(R,p1,DOCK,-1)));
- });
+ }
  const slots=new Map(loop.map((id,i)=>[id,`STAGE ${i+1}`]));for(const [id,s] of viewSlots(a))slots.set(id,s);
  return {...frame(points,[],scaffoldExtents(scaffold)),scaffold,fixed,slots,ranks:new Map(loop.map((id,i)=>[id,i]))};
 };
