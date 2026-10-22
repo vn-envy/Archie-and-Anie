@@ -216,13 +216,28 @@ const REQUIRES2:Partial<Record<IconId,RegExp>>={
  cashflow:/\b(cash\w*|flows?|working capital|liquidity|inflows?|outflows?)\b/,
  investment:/\b(invest\w*|capex|capital|funding|fund.?rais\w*|spend\w*|r ?& ?d|equity|stakes?|venture)\b/,
  security:/\b(secur\w*|auth\w*|identit\w*|log.?ins?|sign.?ins?|permission\w*|access|credentials?|passwords?|iam|rbac|oauth|sso|privileges?)\b/,
+ // The water rule (P3 plan WS-A 4.1, the founder's decision (A) of 19 Oct 2026): a bare "water" never picks a water
+ // feature. Each needs a word of its own catalogue sense besides "water" (its catalogue name and use words).
+ well:/\b((?<!as )wells?|boreholes?|pump\w*|shafts?|water suppl(y|ies))\b/,
+ aquifer:/\b(aquifers?|groundwater|water ?tables?)\b/,
+ dam:/\b(dams?|reservoirs?|spillways?|water storage|flood control)\b/,
+ lake:/\b(lakes?|ponds?|lagoons?|standing water)\b/,
+ river:/\b(rivers?|streams?|creeks?|brooks?|tributar\w*|estuar\w*)\b/,
+ rain:/\b(rain\w*|precipit\w*|drizzl\w*|downpours?|showers?)\b/,
+ tide:/\b(tides?|tidal|coast\w*|shores?|sea ?levels?|seaside|beach\w*)\b/,
+ waterfall:/\b(waterfalls?|cascad\w*|hydraulic head)\b/,
+ flood:/\b(flood\w*|inundat\w*|rising water|overflow\w*)\b/,
+ irrigation:/\b(irrigat\w*|sprinkl\w*)\b/,
+ hydro_power:/\b(hydro.?(electric\w*|power)|hydropower|water ?(wheels?|turbines?|power|energy))\b/,
+ wetland:/\b(wetlands?|marsh\w*|swamps?|bogs?|fens?|reeds?)\b/,
 };
 /** Icons that draw a whole process. Such an icon is a candidate only when the concept's label carries one of its cues
  *  (null: no cue required), and it is drawn exact only when the label holds a whole catalogue name; otherwise it is at
  *  most needs-review. The rule reads the label, never the description: "Calvin cycle" (fixes carbon into sugar) is not
- *  the water cycle, and "Light reactions" (split water and make ATP) is not either. */
+ *  the water cycle, and "Light reactions" (split water and make ATP) is not either. The water rule (WS-A 4.1) holds here
+ *  too: a bare "water" is not a cue of the water cycle, only its own name and stages are. */
 const WHOLE_PROCESS:Partial<Record<IconId,RegExp|null>>={
- water_cycle:/\b(waters?|rain(s|fall|water)?|evapor\w*|precipit\w*|condens\w*|runoff|hydrolog\w*)\b/,
+ water_cycle:/\b(water ?cycles?|rain(s|fall|water)?|evapor\w*|precipit\w*|condens\w*|runoff|hydrolog\w*)\b/,
  photosynthesis:/\b(photosynth\w*|chloroplasts?|chlorophyll\w*)\b/,
  food_chain:/\b(food chains?|food webs?|predators?|prey|trophic\w*)\b/,
  day_night:/\b(days?|nights?|sunrise\w*|sunset\w*|rotation\w*)\b/,

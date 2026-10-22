@@ -340,6 +340,13 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  is(p2({label:'The water cycle',description:'evaporation and rain',domain:'earth',role:'action'}),'water_cycle','exact','WHOLE_PROCESS: the whole catalogue name in the label may be exact');
  const leaf={label:'Leaf sugar factory',description:'photosynthesis makes sugar',domain:'science',role:'action'} as const;
  assert(has(p1(leaf),'photosynthesis')&&!has(p2(leaf),'photosynthesis'),'WHOLE_PROCESS: photosynthesis needs its cue in the label');
+ // The water rule (WS-A 4.1, decision (A)): a bare "water" picks no water feature and is no cue of the water cycle; a
+ // feature's own word still picks it.
+ const WATER=['well','aquifer','dam','lake','river','rain','tide','waterfall','flood','irrigation','hydro_power','wetland','water_cycle'];
+ const fresh={label:'Fresh water',description:'water for the town',domain:'earth',role:'resource'} as const;
+ assert(has(p1(fresh),'well')&&has(p1(fresh),'water_cycle'),'profile 1 draws a bare water word as a water feature');
+ assert(!WATER.some(x=>has(p2(fresh),x)),`the water rule: a bare water word picks and lists no water feature (got ${p2(fresh).icon})`);
+ is(p2({label:'Village well',description:'a bucket draws water up the shaft',domain:'earth',role:'resource'}),'well','exact','the water rule: a feature\'s own word still picks it');
  // People: consumers exact, workers and officials the generic stand-in, groups a team, people icons in every domain.
  is(p2({label:'Diner',description:'eats the meal',domain:'business',role:'actor'}),'customer','exact','a consumer is the customer figure, exact');
  const chef=p2({label:'Head chef',description:'runs the kitchen',domain:'business',role:'actor'});
@@ -390,7 +397,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
@@ -504,8 +511,10 @@ const report=reportOf(!devOnly);
 console.log(JSON.stringify({founderSet:exitRun?report:reportOf(false)}));
 const p2dev=scored[2].filter(x=>x.c.split==='dev'),devGeneric=p2dev.filter(x=>x.r.status==='generic').length;
 console.log(`Generic share on the ${p2dev.length} dev cases under profile 2 (WS-A's working target is at most 4, P3 plan D2): ${devGeneric} of ${p2dev.length}, ${(100*devGeneric/p2dev.length).toFixed(1)}%.`);
-if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)
- console.log(`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}`);
+/** A gate case's lists for a --verbose line, without the software family every non-software case prohibits. */
+const listsOf=(c:Lists)=>`accept ${c.accept.join(',')}; prohibit ${c.prohibit.filter(x=>!SOFTWARE_ICONS.includes(x)).join(',')||'-'}`;
+const verboseLine=(x:Scored,p:ResolverProfile)=>`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}${p===2?`\n    ${x.c.domain??'-'}/${x.c.role??'-'}${x.c.kind?`/${x.c.kind}`:''} "${x.c.description??''}": ${listsOf(x.c)}`:''}`;
+if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)console.log(verboseLine(x,p));
 // The freeze commit (D15 step 1) set reviewedBy and committed BASELINE, written by --baseline, and the score commit
 // (D15 step 3) committed FINAL. Both have landed, so the gates are always on: a missing reviewer, baseline or held-out
 // record fails, and no edit to those files can switch the gates off (blanking reviewedBy and deleting BASELINE used to
@@ -630,7 +639,7 @@ const extras2=scored[2].filter(x=>x.c.split==='extra');
 const FRESH_BASELINE_SHA256:string='fcc4cbbead57501cc594be8b036344fd2e708920db5996fd233c31fab845c286',FRESH_FINAL_SHA256:string='',FRESH_FINAL_CASES_SHA256:string='';
 /** The fresh dev cases still prohibited, and still wrong-exact, under profile 2: set with FRESH_BASELINE_SHA256 from the
  *  baseline's `open`, and closed by the commit that fixes each case. Left empty at the pin, fresh dev is a literal 0/0. */
-const FRESH_DEV_OPEN:Open={prohibited:['p46','p58'],wrongExact:['p14','p17','p22','p28','p47','p56','p59']};
+const FRESH_DEV_OPEN:Open={prohibited:['p46','p58'],wrongExact:['p14','p17','p22','p28','p47','p59']};
 type FreshBaseline={$comment:string;reviewedBy:string;casesSha256:string;thresholds:typeof THRESHOLDS;profile2:{dev:Aggregate};open:{prohibited:string[];wrongExact:string[]}};
 type FreshCases={$comment:string;profile:2;cases:(FirstCase&{prohibited:boolean;wrongExact:boolean})[]};
 let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
@@ -662,6 +671,7 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
    assert(!pinned.baseline||sha(FRESH_BASELINE)===FRESH_BASELINE_SHA256,`${FRESH_BASELINE} is byte-identical to the baseline as committed (FRESH_BASELINE_SHA256)`);
    assert(Array.isArray(base.open?.prohibited)&&Array.isArray(base.open?.wrongExact),`${FRESH_BASELINE} lists the dev cases open at the freeze`);
    const open=pinned.baseline?FRESH_DEV_OPEN:base.open,dev=devOf(),problems=freshDevProblems(dev,base.open,open);
+   if(verbose)for(const x of dev)console.log(verboseLine(x,2));
    for(const x of dev){if(x.prohibited)show(x,'PROHIBITED (fresh dev, profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (fresh dev, profile 2)');}
    assert(problems.length===0,`fresh dev: ${problems.join('; ')}`);
    const g=dev.filter(x=>x.r.status==='generic').length;
