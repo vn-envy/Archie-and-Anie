@@ -2,9 +2,10 @@ import {createKit} from './kit/isogen.ts';
 import {pchipRuns,slopeTurns} from './kit/primitives.ts';
 import {compileReport,type CompileReport,type PartPlan} from './compile.ts';
 import {depthOrder} from './depth.ts';
+import {seated,type Float} from './seat.ts';
 import {MAX_PARTS,cylAxis,grammarIssues,roleOf,type KitShapeSpec} from './spec.ts';
 import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} from './types.ts';
-/** Gates G0–G5 and G7 (docs/strategy/p2-explain-foundation-plan.md, WS-C step 4), and for kit 2 G9
+/** Gates G0–G5 and G7 (docs/strategy/p2-explain-foundation-plan.md, WS-C step 4), and for kit 2 G9, G10 and G13
  *  (docs/strategy/p3-explain-anything-plan.md, D31). Build and test time only:
  *  scripts/build-shapes.ts and scripts/check-shapes.ts run them over the registry, and no request path calls this.
  *  [] means the spec passes. The constants are binding for P2.
@@ -30,6 +31,8 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *    PartPlan.top) by at least 0.12 in WCAG 2.x relative luminance (sRGB linearised) of the resolved hex, in all 6
  *    states.
  *  - G9 depth order (kit 2; reported for kit 1 by check-shapes): lib/shapes/depth.ts.
+ *  - G10 seated, (a)-(d) and (f)-(i) (kit 2; reported for kit 1 by check-shapes): lib/shapes/seat.ts. (e) and G12 read
+ *    the compiled SVG, so scripts/lib/screen-gates.ts has them; build-shapes, shape-draft and check-shapes run them.
  *  - G13 wobble (kit 2): a lathe's smooth run (between its hard knots) whose radius turns from growing to shrinking,
  *    or back, more than once fails. Kit 1's Catmull-Rom lathes are reported only (check-shapes). */
 
@@ -46,7 +49,8 @@ export function luminance(hex:string):number{
 }
 const ACCENT_TOKENS=['hot','go','gold'] as const;
 
-export function validateShape(spec:ShapeSpec,art?:IconArt):ShapeIssue[]{
+/** `floats`: the intended floats of this shape (assets/shapes/floats.json's entries for its id), which G10 exempts. */
+export function validateShape(spec:ShapeSpec,art?:IconArt,o:{floats?:readonly Float[]}={}):ShapeIssue[]{
  const g0=grammarIssues(spec);
  if(!g0.spec)return g0.issues;
  const s=g0.spec,out:ShapeIssue[]=[];
@@ -56,7 +60,7 @@ export function validateShape(spec:ShapeSpec,art?:IconArt):ShapeIssue[]{
  let report:CompileReport|undefined;
  try{report=compileReport(spec);}catch(e){issue('G2',`it does not compile: ${(e as Error).message}`);return out;}
  const drawn=art??report.art;
- if(s.kit===2){details(report.plans,issue);out.push(...depthOrder(spec,report).issues);wobble(s,issue);}
+ if(s.kit===2){details(report.plans,issue);out.push(...depthOrder(spec,report).issues,...seated(spec,report,o.floats));wobble(s,issue);}
  extents(report.plans,issue);
  output(s,drawn,issue);
  palette(s,report.plans,drawn,issue);
