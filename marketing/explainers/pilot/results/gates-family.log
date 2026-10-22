@@ -1,0 +1,25 @@
+Thu Oct 22 19:14:31 UTC 2026
+ 19:14:31 up  1:04,  0 user,  load average: 1.29, 2.51, 3.11
+tsc: kit/spec clean
+long: PASS  duration 298.761 -> 298.761 s (+0), worst abs 0 s, worst rel 0 s
+short: PASS  duration 139.151 -> 139.151 s (+0), worst abs 0 s, worst rel 0 s
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/northern-lights.spec.json, palette colour-light: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/northern-lights.spec.json, palette colour-dark: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/northern-lights.spec.json, palette mono-light: GREEN (108 checks)
+long: PASS  duration 319.58 -> 319.58 s (+0), worst abs 0 s, worst rel 0 s
+short: PASS  duration 151.707 -> 151.707 s (+0), worst abs 0 s, worst rel 0 s
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/elnino.spec.json, palette colour-light: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/elnino.spec.json, palette colour-dark: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/elnino.spec.json, palette mono-light: GREEN (108 checks)
+long: PASS  duration 307.966 -> 307.821 s (-0.145), worst abs 0.145 s, worst rel 0.145 s
+short: PASS  duration 144.8 -> 144.4 s (-0.4), worst abs 0.4 s, worst rel 0.4 s
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/lava.spec.json, palette colour-light: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/lava.spec.json, palette colour-dark: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/lava.spec.json, palette mono-light: GREEN (108 checks)
+long: PASS  duration 302.997 -> 302.997 s (+0), worst abs 0 s, worst rel 0 s
+short: PASS  duration 151.538 -> 151.538 s (+0), worst abs 0 s, worst rel 0 s
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/wind.spec.json, palette colour-light: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/wind.spec.json, palette colour-dark: GREEN (108 checks)
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/wind.spec.json, palette mono-light: GREEN (108 checks)
+Thu Oct 22 19:16:09 UTC 2026
+ 19:16:09 up  1:05,  0 user,  load average: 4.67, 3.34, 3.35

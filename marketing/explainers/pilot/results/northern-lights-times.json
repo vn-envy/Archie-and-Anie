@@ -1,0 +1,342 @@
+{
+ "spec": "pilot/specs/northern-lights.spec.json",
+ "ref": "northern-lights",
+ "source": "chromium",
+ "tol": 0.5,
+ "long": {
+  "duration": [
+   298.761,
+   298.761
+  ],
+  "dDuration": 0,
+  "worstAbs": 0,
+  "worstRel": 0,
+  "ok": true,
+  "rows": [
+   {
+    "id": "sky",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "cme",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "cross",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "shield",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "link",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "tail",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "oval",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "storm",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "atom",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "red",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "nitro",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-sun",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-field",
+    "M": [
+     2,
+     2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "r-glow",
+    "M": [
+     2.5,
+     2.5
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "hold",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   }
+  ]
+ },
+ "short": {
+  "duration": [
+   139.151,
+   139.151
+  ],
+  "dDuration": 0,
+  "worstAbs": 0,
+  "worstRel": 0,
+  "ok": true,
+  "rows": [
+   {
+    "id": "sky",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "cme",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "cross",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "shield",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "link",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "tail",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "oval",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "storm",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "atom",
+    "M": [
+     1.6,
+     1.6
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "red",
+    "M": [
+     1.2,
+     1.2
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   },
+   {
+    "id": "hold-short",
+    "M": [
+     0,
+     0
+    ],
+    "abs": 0,
+    "absAt": "",
+    "rel": 0,
+    "relAt": "",
+    "ok": true
+   }
+  ]
+ }
+}

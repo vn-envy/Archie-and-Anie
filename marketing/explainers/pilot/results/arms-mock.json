@@ -1,5 +1,5 @@
 {
- "spent": 0.611098,
+ "spent": 0.856235,
  "capped": false,
  "rows": [
   {
@@ -8,7 +8,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.001122,
-   "p50Ms": 753,
+   "p50Ms": 585,
    "tokensIn": 13719,
    "tokensOut": 3989
   },
@@ -18,9 +18,29 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.020953,
-   "p50Ms": 910,
+   "p50Ms": 532,
    "tokensIn": 13719,
    "tokensOut": 3989
+  },
+  {
+   "group": "pack northern-lights claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.001345,
+   "p50Ms": 333,
+   "tokensIn": 17422,
+   "tokensOut": 4587
+  },
+  {
+   "group": "pack northern-lights claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.025106,
+   "p50Ms": 245,
+   "tokensIn": 17422,
+   "tokensOut": 4587
   },
   {
    "group": "pack lava-fountain claude-haiku-5-5",
@@ -28,7 +48,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.001027,
-   "p50Ms": 502,
+   "p50Ms": 513,
    "tokensIn": 14930,
    "tokensOut": 3175
   },
@@ -38,7 +58,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.018455,
-   "p50Ms": 479,
+   "p50Ms": 513,
    "tokensIn": 14930,
    "tokensOut": 3175
   },
@@ -48,7 +68,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.001176,
-   "p50Ms": 580,
+   "p50Ms": 523,
    "tokensIn": 16854,
    "tokensOut": 3689
   },
@@ -58,7 +78,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.020229,
-   "p50Ms": 600,
+   "p50Ms": 585,
    "tokensIn": 16854,
    "tokensOut": 3689
   },
@@ -68,7 +88,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.002463,
-   "p50Ms": 785,
+   "p50Ms": 657,
    "tokensIn": 9323,
    "tokensOut": 12917
   },
@@ -78,9 +98,29 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.047782,
-   "p50Ms": 738,
+   "p50Ms": 581,
    "tokensIn": 9323,
    "tokensOut": 12917
+  },
+  {
+   "group": "compose northern-lights claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.002718,
+   "p50Ms": 244,
+   "tokensIn": 10106,
+   "tokensOut": 14282
+  },
+  {
+   "group": "compose northern-lights claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "meanUsd": 0.052545,
+   "p50Ms": 220,
+   "tokensIn": 10106,
+   "tokensOut": 14282
   },
   {
    "group": "compose lava-fountain claude-haiku-5-5",
@@ -88,7 +128,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.0025,
-   "p50Ms": 733,
+   "p50Ms": 434,
    "tokensIn": 10816,
    "tokensOut": 12837
   },
@@ -98,7 +138,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.047919,
-   "p50Ms": 554,
+   "p50Ms": 449,
    "tokensIn": 10816,
    "tokensOut": 12837
   },
@@ -108,7 +148,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.002066,
-   "p50Ms": 624,
+   "p50Ms": 629,
    "tokensIn": 11483,
    "tokensOut": 10097
   },
@@ -118,7 +158,7 @@
    "lintWithin1Repair": 3,
    "repaired": 1,
    "meanUsd": 0.038008,
-   "p50Ms": 711,
+   "p50Ms": 545,
    "tokensIn": 11483,
    "tokensOut": 10097
   }

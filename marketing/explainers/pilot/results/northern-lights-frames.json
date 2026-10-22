@@ -1,0 +1,66 @@
+{
+ "spec": "northern-lights.spec.json",
+ "ref": "northern-lights",
+ "samples": 400,
+ "method": "pilot/tools/probe/probe.mjs (Node, measureText stub 0.52 em)",
+ "ref-long": {
+  "duration_s": 298.8,
+  "frame_ms_p50": 5.87,
+  "frame_ms_p95": 13.23,
+  "frame_ms_max": 29.91,
+  "bundle_min_gz_kb": 48.4,
+  "kit_min_kb": 86.1,
+  "topic_min_kb": 36.8,
+  "svg_kb_p95": 61.8
+ },
+ "spec-long": {
+  "duration_s": 298.8,
+  "frame_ms_p50": 9.29,
+  "frame_ms_p95": 15.08,
+  "frame_ms_max": 19.86,
+  "bundle_min_gz_kb": 88.2,
+  "kit_min_kb": 87.2,
+  "topic_min_kb": 165.5,
+  "svg_kb_p95": 59.8
+ },
+ "lesson-16x9": {
+  "duration_s": 89.8,
+  "frame_ms_p50": 9.32,
+  "frame_ms_p95": 15.33,
+  "frame_ms_max": 21.24,
+  "bundle_min_gz_kb": 88.2,
+  "kit_min_kb": 87.2,
+  "topic_min_kb": 165.5,
+  "svg_kb_p95": 76.7
+ },
+ "ref-short": {
+  "duration_s": 139.2,
+  "frame_ms_p50": 4.68,
+  "frame_ms_p95": 10.6,
+  "frame_ms_max": 17.11,
+  "bundle_min_gz_kb": 48.4,
+  "kit_min_kb": 86.1,
+  "topic_min_kb": 36.8,
+  "svg_kb_p95": 62.2
+ },
+ "spec-short": {
+  "duration_s": 139.2,
+  "frame_ms_p50": 9.28,
+  "frame_ms_p95": 14.93,
+  "frame_ms_max": 18.19,
+  "bundle_min_gz_kb": 88.2,
+  "kit_min_kb": 87.2,
+  "topic_min_kb": 165.5,
+  "svg_kb_p95": 61.3
+ },
+ "lesson-9x16": {
+  "duration_s": 63.4,
+  "frame_ms_p50": 9.25,
+  "frame_ms_p95": 15.91,
+  "frame_ms_max": 26.53,
+  "bundle_min_gz_kb": 88.2,
+  "kit_min_kb": 87.2,
+  "topic_min_kb": 165.5,
+  "svg_kb_p95": 75.4
+ }
+}

@@ -1,0 +1,462 @@
+{
+ "v": 0,
+ "id": "northern-lights",
+ "title": "How the northern lights *glow*",
+ "family": "space.field",
+ "unit": 6371000,
+ "parts": [
+  { "id": "earth", "kind": "body", "form": "globe", "radius": 6371000, "role": "ground" },
+  { "id": "sun", "kind": "body", "form": "globe", "radius": 47782500, "at": "earth", "offset": 229356000, "role": "power", "scale": "schematic" },
+  { "id": "field", "kind": "field", "around": "earth", "form": "loops", "reach": 45871200, "role": "structure" },
+  { "id": "mpause", "kind": "field", "around": "earth", "form": "lines", "reach": 63710000, "role": "structure" },
+  { "id": "wind", "kind": "field", "around": "sun", "form": "lines", "reach": 6371000, "dir": "-u", "role": "power" },
+  { "id": "cme", "kind": "body", "form": "disc", "radius": 8919400, "at": "sun", "to": "earth", "pos": "CX", "role": "power", "scale": "schematic" },
+  { "id": "land", "kind": "stage", "size": [300000, 300000], "depth": 18000, "top": "flat", "section": "none", "strata": 2, "unit": 1000 },
+  { "id": "clouds", "kind": "prop", "on": "land", "form": "cloud", "size": [60000, 60000, 7200], "role": "air" },
+  { "id": "curtain", "kind": "field", "around": "land", "form": "lines", "reach": 440000, "role": "signal" },
+  { "id": "skyfield", "kind": "field", "around": "curtain", "form": "lines", "reach": 720000, "dir": "-w", "role": "structure" },
+  { "id": "low", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 150000, "role": "structure", "scale": "schematic" },
+  { "id": "high", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 380000, "role": "structure", "scale": "schematic" }
+ ],
+ "channels": {
+  "CX": { "init": 0, "min": 0, "max": 1 },
+  "CO": { "init": 0, "min": 0, "max": 1 },
+  "CS": { "init": 0, "min": 0, "max": 1 },
+  "PR": { "init": 0, "min": 0, "max": 1 },
+  "ST": { "init": 0.35, "min": 0, "max": 2 },
+  "OP": { "init": 0, "min": 0, "max": 1 },
+  "FL": { "init": 0, "min": 0, "max": 1 },
+  "NA": { "init": 0, "min": 0, "max": 1 },
+  "TE": { "init": 0, "min": 0, "max": 1 },
+  "SH": { "init": 0, "min": 0, "max": 10 },
+  "GR": { "init": 0.35, "min": 0, "max": 1 },
+  "RD": { "init": 0.35, "min": 0, "max": 1 },
+  "FR": { "init": 0.35, "min": 0, "max": 1 },
+  "AL": { "init": 0, "min": 0, "max": 2 },
+  "AH": { "init": 0, "min": 0, "max": 2 },
+  "AG": { "init": 0, "min": 0, "max": 1 },
+  "AB": { "init": 0, "min": 0, "max": 2 },
+  "AC": { "init": 0, "min": 0, "max": 1 },
+  "BL": { "init": 0, "min": 0, "max": 2 },
+  "BH": { "init": 0, "min": 0, "max": 2 },
+  "BR": { "init": 0, "min": 0, "max": 1 }
+ },
+ "phen": [
+  { "kind": "fieldLoop", "part": "field", "ch": "ST", "pos": "OP" },
+  { "kind": "particles", "part": "field", "ch": "TE" },
+  { "kind": "swell", "part": "mpause", "ch": "PR" },
+  { "kind": "stream", "part": "mpause", "ch": "FL" },
+  { "kind": "force", "part": "mpause", "ch": "NA" },
+  { "kind": "stream", "part": "wind" },
+  { "kind": "plume", "part": "cme", "ch": "CO" },
+  { "kind": "force", "part": "cme", "ch": "CS" },
+  { "kind": "rings", "part": "earth", "ch": "SH" },
+  { "kind": "rays", "part": "curtain", "ch": "GR" },
+  { "kind": "rays", "part": "curtain", "ch": "RD" },
+  { "kind": "rays", "part": "curtain", "ch": "FR" },
+  { "kind": "particles", "part": "skyfield" },
+  { "kind": "swell", "part": "low", "ch": "AL" },
+  { "kind": "particles", "part": "low", "ch": "AH" },
+  { "kind": "rays", "part": "low", "ch": "AG" },
+  { "kind": "heat", "part": "low", "ch": "AB" },
+  { "kind": "bubbles", "part": "low", "ch": "AC" },
+  { "kind": "swell", "part": "high", "ch": "BL" },
+  { "kind": "particles", "part": "high", "ch": "BH" },
+  { "kind": "rays", "part": "high", "ch": "BR" }
+ ],
+ "shots": {
+  "sky": {
+   "frame": [{ "part": "curtain", "at": "top" }, { "part": "curtain", "at": "bottom" }, "clouds"],
+   "room": "band-top",
+   "kMax": [1.12, 1.45],
+   "level": "land"
+  },
+  "space": { "frame": [{ "part": "sun", "at": "left" }, { "part": "wind", "at": "centre" }], "room": "band-top", "kMax": [17, 26] },
+  "cross": { "frame": [{ "part": "sun", "at": "left" }, { "part": "earth", "at": "centre" }], "room": "band-top", "kMax": [17, 17] },
+  "shield": { "frame": [{ "part": "mpause", "at": "start" }, { "part": "earth", "at": "centre" }], "room": "band-top", "kMax": [28, 37] },
+  "tail": { "frame": [{ "part": "field", "at": "mid" }, { "part": "earth", "at": "centre" }], "room": "band-top", "kMax": [21, 26] },
+  "globe": {
+   "frame": [{ "part": "earth", "at": "top" }, { "part": "earth", "at": "right" }, { "part": "earth", "at": "left" }],
+   "room": "band-top",
+   "kMax": [380, 560],
+   "level": "earth"
+  },
+  "atom": { "frame": [{ "part": "curtain", "at": "top" }, { "part": "curtain", "at": "bottom" }], "room": "magnifier", "kMax": [1, 1.12], "level": "land" },
+  "edge": { "frame": [{ "part": "curtain", "at": "bottom" }, { "part": "curtain", "at": "right" }], "room": "band-top", "kMax": [1.55, 1.85], "level": "land" }
+ },
+ "beats": [
+  {
+   "id": "sky",
+   "acc": "signal",
+   "shot": "sky",
+   "extra": 1,
+   "text": "The northern lights are not in the clouds. They are thin air glowing high above them, from 100 km up.",
+   "short": "The northern lights are thin air glowing, 100 km and more above the ground.",
+   "labels": [{ "id": "clouds", "part": "clouds", "text": "CLOUDS", "t": 1.4 }],
+   "notes": [{ "id": "alt", "form": "dim", "part": "curtain", "text": "100 km", "at": "start", "t": 2.6 }],
+   "caption": { "part": "curtain", "at": "left" },
+   "drive": [
+    { "ch": "GR", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "RD", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "FR", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "GR", "to": 0.35, "from": "end", "until": "end+0.1" },
+    { "ch": "RD", "to": 0.35, "from": "end", "until": "end+0.1" },
+    { "ch": "FR", "to": 0.35, "from": "end", "until": "end+0.1" }
+   ],
+   "facts": ["f-height", "f-clouds"]
+  },
+  {
+   "id": "cme",
+   "acc": "power",
+   "shot": "space",
+   "enter": { "surface": "earth", "m": 1 },
+   "extra": 1,
+   "text": "The Sun always blows a wind of charged gas. A storm hurls out billions of tonnes more, with its own magnetic field.",
+   "short": "A storm on the Sun hurls out billions of tonnes of charged gas, with its own magnetic field.",
+   "tags": [{ "id": "nts", "kind": "NOT TO SCALE", "text": "NOT TO SCALE", "phase": "reveal", "t": 0.3, "until": "keep" }],
+   "labels": [
+    { "id": "wind", "part": "wind", "text": "SOLAR WIND", "t": 1.4 },
+    { "id": "cmel", "part": "cme", "text": "CORONAL MASS EJECTION", "at": "bottom", "t": 2.8, "side": "down" }
+   ],
+   "lit": ["cme"],
+   "caption": { "part": "sun", "at": "rim" },
+   "drive": [{ "ch": "CO", "to": 1, "from": "settle", "until": "settle+0.5" }, { "ch": "CX", "to": 0.2527, "from": "settle", "until": "readEnd" }],
+   "facts": ["f-wind", "f-cme"]
+  },
+  {
+   "id": "cross",
+   "acc": "power",
+   "shot": "cross",
+   "extra": 1,
+   "text": "The cloud crosses 150 million km of space. The fastest reach Earth in about 15 hours; slower ones take days.",
+   "short": "It takes 15 hours to several days to cross 150 million km.",
+   "tags": [{ "id": "nts", "kind": "NOT TO SCALE", "text": "NOT TO SCALE", "phase": "caption", "until": "beat" }],
+   "notes": [
+    { "id": "dist", "form": "note", "part": "sun", "text": "150 million km", "at": "left", "t": 1.4 },
+    { "id": "spd", "form": "qty", "part": "cme", "text": "250–3 000 km/s", "at": "top", "t": 2.8 }
+   ],
+   "lit": ["cme"],
+   "caption": { "part": "sun", "at": "left" },
+   "drive": [{ "ch": "CX", "to": 0.4591, "from": "settle", "until": "readEnd-0.4" }, { "ch": "PR", "to": 1, "from": "readEnd-1.6", "until": "readEnd-0.4" }],
+   "facts": ["f-dist", "f-speed"]
+  },
+  {
+   "id": "shield",
+   "acc": "structure",
+   "shot": "shield",
+   "extra": 1,
+   "text": "Earth's magnetic field is a shield. About 60 000 km out, it meets the gas and turns most of it aside.",
+   "short": "Earth's magnetic field is a shield. About 60 000 km out, it turns most gas aside.",
+   "tags": [{ "id": "ntsc", "kind": "NOT TO SCALE", "text": "CLOUD NOT TO SCALE", "phase": "reveal", "t": 0.3, "until": "keep" }],
+   "labels": [{ "id": "field", "part": "field", "text": "MAGNETIC FIELD", "at": "right", "t": 1.4, "side": "up" }],
+   "notes": [{ "id": "r60", "form": "dim", "part": "mpause", "text": "~60 000 km", "axis": "u", "t": 2.8 }],
+   "lit": ["wind", "field"],
+   "caption": { "part": "mpause", "at": "top" },
+   "facts": ["f-standoff"]
+  },
+  {
+   "id": "link",
+   "acc": "structure",
+   "shot": "shield",
+   "extra": 1,
+   "text": "But when the cloud's own field points south, against Earth's, the two fields join, and energy pours in.",
+   "short": "But if the cloud's field points south, against Earth's, the fields join and energy pours in.",
+   "tags": [{ "id": "ntsc", "kind": "NOT TO SCALE", "text": "CLOUD NOT TO SCALE", "phase": "reveal", "until": "beat" }],
+   "labels": [
+    { "id": "south", "part": "cme", "text": "ITS FIELD: SOUTH", "at": "bottom", "t": 1.4, "side": "down" },
+    { "id": "join", "part": "mpause", "text": "FIELDS JOIN", "at": "start", "t": 2.8 }
+   ],
+   "lit": ["field", "cme"],
+   "caption": { "part": "mpause", "at": "top" },
+   "drive": [
+    { "ch": "CS", "to": 1, "from": "item:south-0.7", "until": "item:south-0.1" },
+    { "ch": "NA", "to": 1, "from": "item:south-0.7", "until": "item:south-0.1" },
+    { "ch": "OP", "to": 1, "from": "item:join-0.6", "until": "item:join+0.6" },
+    { "ch": "FL", "to": 1, "from": "item:join-0.2", "until": "item:join+0.6" },
+    { "ch": "CS", "to": 0, "from": "readEnd", "until": "readEnd+0.5" },
+    { "ch": "NA", "to": 0, "from": "readEnd", "until": "readEnd+0.5" },
+    { "ch": "FL", "to": 0, "from": "readEnd", "until": "readEnd+0.6" },
+    { "ch": "CX", "to": 0.4377, "from": "readEnd", "until": "readEnd+1.6" },
+    { "ch": "CO", "to": 0, "from": "readEnd", "until": "readEnd+1.4" },
+    { "ch": "PR", "to": 0, "from": "readEnd", "until": "readEnd+2.5" }
+   ],
+   "facts": ["f-join"]
+  },
+  {
+   "id": "tail",
+   "acc": "structure",
+   "shot": "tail",
+   "extra": 1,
+   "text": "The energy stretches the field's night-side tail even longer. When it snaps back, it fires electrons toward the poles.",
+   "short": "That energy stretches the night-side tail even longer. When it snaps back, it fires electrons at the poles.",
+   "labels": [
+    { "id": "tail", "part": "field", "text": "MAGNETOTAIL", "at": "end", "t": 1.4, "side": "up" },
+    { "id": "snap", "part": "field", "text": "SNAPS BACK", "at": "mid", "t": 2.8, "side": "down" }
+   ],
+   "lit": ["field"],
+   "caption": { "part": "field", "at": "top" },
+   "drive": [
+    { "ch": "ST", "to": 2, "from": "settle+0.3", "until": "item:tail+0.6" },
+    { "ch": "ST", "to": 0.35, "from": "item:snap+1.2", "until": "item:snap+1.65", "action": "field" },
+    { "ch": "OP", "to": 0, "from": "item:snap+0.6", "until": "item:snap+1.2" },
+    { "ch": "TE", "to": 1, "from": "item:snap+1.2", "until": "item:snap+1.5" },
+    { "ch": "TE", "to": 0, "from": "readEnd+0.4", "until": "end" }
+   ],
+   "facts": ["f-tail"]
+  },
+  {
+   "id": "oval",
+   "acc": "signal",
+   "shot": "globe",
+   "enter": { "dive": "earth", "m": 6 },
+   "extra": 1,
+   "text": "The electrons pour down the field lines into a ring around each magnetic pole: the auroral oval.",
+   "short": "They pour down into a ring around each magnetic pole: the auroral oval.",
+   "labels": [{ "id": "ring", "part": "earth", "text": "AURORAL OVAL", "at": "right", "t": 1.4 }],
+   "notes": [{ "id": "lat", "form": "qty", "part": "earth", "text": "~65–75° MAGNETIC LAT.", "t": 2.8, "at": "left" }],
+   "lit": ["earth"],
+   "caption": { "part": "earth", "at": "top" },
+   "facts": ["f-oval"]
+  },
+  {
+   "id": "storm",
+   "acc": "signal",
+   "shot": "globe",
+   "extra": 1,
+   "text": "A stronger storm pushes the ring toward the equator, so the lights reach places that rarely see them.",
+   "short": "A stronger storm pushes the ring toward the equator, so the lights reach farther south.",
+   "labels": [{ "id": "g2", "part": "earth", "text": "STORM: ~55° MAGNETIC LAT.", "at": "left", "t": 1.4 }],
+   "lit": ["earth"],
+   "caption": { "part": "earth", "at": "top" },
+   "drive": [{ "ch": "SH", "to": 10, "from": "item:g2-1.6", "until": "item:g2-0.1" }],
+   "facts": ["f-storm"]
+  },
+  {
+   "id": "atom",
+   "acc": "signal",
+   "shot": "atom",
+   "enter": { "dive": "earth", "m": 1 },
+   "extra": 1,
+   "reveal": { "magnify": "low", "s": 1 },
+   "text": "A hit lifts an oxygen atom's electron to a higher level. Within a second it drops down a level, giving off green light.",
+   "short": "A hit lifts an oxygen atom's electron. Within a second it drops a level, giving off green light.",
+   "tags": [{ "id": "schem", "kind": "SCHEMATIC", "text": "SCHEMATIC", "phase": "reveal", "t": 0.7 }],
+   "labels": [{ "id": "ex", "part": "low", "text": "LIFTED", "t": 1.4 }],
+   "notes": [{ "id": "gl", "form": "qty", "part": "low", "text": "GREEN · 557.7 nm", "t": 2.8 }],
+   "lit": ["skyfield"],
+   "caption": { "part": "low" },
+   "drive": [
+    { "ch": "GR", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "AH", "to": 1, "from": "item:ex-1.15", "until": "item:ex-0.35" },
+    { "ch": "AH", "to": 2, "from": "item:ex-0.35", "until": "item:ex+0.35" },
+    { "ch": "AL", "to": 2, "from": "item:ex-0.35", "until": "item:ex-0.17" },
+    { "ch": "AL", "to": 1, "from": "item:gl-0.45", "until": "item:gl-0.27" },
+    { "ch": "AG", "to": 1, "from": "item:gl-0.45", "until": "item:gl+1.35" },
+    { "ch": "GR", "to": 0.35, "from": "end", "until": "end+0.1" }
+   ],
+   "facts": ["f-hit", "f-green"]
+  },
+  {
+   "id": "red",
+   "acc": "signal",
+   "shot": "atom",
+   "extra": 1,
+   "reveal": { "magnify": "high", "also": "low", "s": 1 },
+   "text": "Red light takes over a minute to come. Low down, a collision steals the energy first, so red glows only up high.",
+   "short": "Red light takes over a minute. Low down, a collision steals it first, so red glows only up high.",
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE ×15", "phase": "reveal", "t": 0.7, "until": "beat" }],
+   "notes": [
+    { "id": "bump", "form": "qty", "part": "low", "text": "BUMPED: NO LIGHT", "t": 1.4 },
+    { "id": "redl", "form": "qty", "part": "high", "text": "RED · 630 nm", "t": 2.8 }
+   ],
+   "lit": ["skyfield"],
+   "caption": { "part": "high" },
+   "drive": [
+    { "ch": "RD", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "AC", "to": 1, "from": "start+0.5", "until": "start+1.2" },
+    { "ch": "BH", "to": 1, "from": "settle-0.25", "until": "settle+0.55" },
+    { "ch": "BH", "to": 2, "from": "settle+0.55", "until": "settle+1.25" },
+    { "ch": "BL", "to": 1, "from": "settle+0.55", "until": "settle+0.73" },
+    { "ch": "AB", "to": 1, "from": "item:bump-1.5", "until": "item:bump-0.4" },
+    { "ch": "AL", "to": 0, "from": "item:bump-0.4", "until": "item:bump-0.22" },
+    { "ch": "AB", "to": 2, "from": "item:bump-0.4", "until": "item:bump+0.8" },
+    { "ch": "BL", "to": 0, "from": "item:redl-0.45", "until": "item:redl-0.27" },
+    { "ch": "BR", "to": 1, "from": "item:redl-0.45", "until": "item:redl+1.35" },
+    { "ch": "RD", "to": 0.35, "from": "end", "until": "end+0.1" }
+   ],
+   "facts": ["f-red", "f-redhigh"]
+  },
+  {
+   "id": "nitro",
+   "acc": "signal",
+   "shot": "edge",
+   "extra": 1,
+   "text": "Nitrogen glows too: a thin fringe of blue and purple along the curtain's lowest edge, near 100 km.",
+   "labels": [{ "id": "n2", "part": "curtain", "text": "NITROGEN", "at": "bottom", "t": 1.4 }],
+   "lit": ["skyfield"],
+   "caption": { "part": "curtain", "at": "right" },
+   "drive": [
+    { "ch": "FR", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "GR", "to": 0.65, "from": "settle", "until": "settle+0.6" },
+    { "ch": "FR", "to": 0.35, "from": "end", "until": "end+0.1" },
+    { "ch": "GR", "to": 0.35, "from": "end", "until": "end+0.1" }
+   ],
+   "facts": ["f-nitro"]
+  },
+  {
+   "id": "r-sun",
+   "acc": "power",
+   "shot": "space",
+   "enter": { "surface": "earth", "m": 1 },
+   "extra": 0.6,
+   "push": 0,
+   "text": "A storm on the Sun sends a cloud of charged gas toward Earth.",
+   "lit": ["wind", "cme"],
+   "caption": { "part": "sun", "at": "rim" },
+   "drive": [
+    { "ch": "CX", "to": 0, "from": "start", "until": "start" },
+    { "ch": "CO", "to": 1, "from": "settle", "until": "settle+0.4" },
+    { "ch": "CX", "to": 0.2527, "from": "settle", "until": "readEnd+0.6" }
+   ],
+   "facts": ["f-cme"]
+  },
+  {
+   "id": "r-field",
+   "acc": "structure",
+   "shot": "tail",
+   "extra": 0.6,
+   "push": 0,
+   "text": "Earth's field takes in its energy, then fires electrons toward the poles.",
+   "lit": ["field", "wind"],
+   "caption": { "part": "field", "at": "top" },
+   "drive": [
+    { "ch": "CO", "to": 0, "from": "start", "until": "start+0.3" },
+    { "ch": "ST", "to": 1.85, "from": "settle+0.2", "until": "text+1.6" },
+    { "ch": "ST", "to": 0.35, "from": "text+1.8", "until": "text+2.25" },
+    { "ch": "TE", "to": 1, "from": "text+1.8", "until": "text+2.1" },
+    { "ch": "TE", "to": 0, "from": "readEnd", "until": "end" }
+   ],
+   "facts": ["f-tail"]
+  },
+  {
+   "id": "r-glow",
+   "acc": "signal",
+   "shot": "sky",
+   "enter": { "dive": "earth", "m": 1 },
+   "extra": 0.6,
+   "push": 0,
+   "text": "There they make the air glow: green lower down, red up high.",
+   "lit": ["skyfield"],
+   "caption": { "part": "curtain", "at": "left" },
+   "drive": [
+    { "ch": "GR", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "RD", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "FR", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "GR", "to": 0.35, "from": "readEnd", "until": "end" },
+    { "ch": "RD", "to": 0.35, "from": "readEnd", "until": "end" },
+    { "ch": "FR", "to": 0.35, "from": "readEnd", "until": "end" }
+   ],
+   "facts": ["f-redhigh"]
+  }
+ ],
+ "hold": {
+  "shot": "sky",
+  "drive": [
+   { "ch": "GR", "to": 0.6, "from": "start", "until": "start+0.5" },
+   { "ch": "RD", "to": 0.5, "from": "start", "until": "start+0.5" },
+   { "ch": "FR", "to": 0.5, "from": "start", "until": "start+0.5" }
+  ]
+ },
+ "facts": [
+  { "id": "f-height", "text": "The aurora shines from about 80 to 500 km up; oxygen's green light comes from about 100 to 300 km.", "source": 0 },
+  { "id": "f-clouds", "text": "Clouds stay in the troposphere, about 9 km high at 50 degrees north and 6 km at the poles.", "source": 10 },
+  { "id": "f-wind", "text": "The Sun constantly sends out the solar wind, a flow of charged gas carrying its magnetic field.", "source": 5 },
+  { "id": "f-cme", "text": "A coronal mass ejection throws billions of tons of charged gas, with its own magnetic field, out of the Sun.", "source": 1 },
+  { "id": "f-dist", "text": "The Sun is about 150 million km from Earth.", "source": 7 },
+  {
+   "id": "f-speed",
+   "text": "Coronal mass ejections travel from slower than 250 km/s to near 3 000 km/s; the fastest reach Earth in as little as 15-18 hours, slower ones in several days.",
+   "source": 1
+  },
+  { "id": "f-standoff", "text": "On the day side the magnetosphere reaches 6 to 10 Earth radii, about 60 000 km (10 x 6 371 km = 63 710 km).", "source": 5 },
+  {
+   "id": "f-join",
+   "text": "When the solar wind's magnetic field points south, opposite Earth's, the two connect and energy enters the magnetosphere.",
+   "source": 2
+  },
+  {
+   "id": "f-tail",
+   "text": "Energy stored in the stretched magnetotail is released when it snaps back, sending electrons down toward both poles.",
+   "source": 6
+  },
+  { "id": "f-oval", "text": "The auroral oval lies at about 65 to 75 degrees geomagnetic latitude around each magnetic pole.", "source": 4 },
+  { "id": "f-storm", "text": "In a moderate (G2) storm the aurora is typically seen as low as about 55 degrees geomagnetic latitude.", "source": 3 },
+  {
+   "id": "f-hit",
+   "text": "Electrons colliding with oxygen and nitrogen in the upper air excite them, and the atoms give the energy off as light.",
+   "source": 0
+  },
+  { "id": "f-green", "text": "Oxygen's green line is at 557.7 nm; its upper level lives of order a second.", "source": 9 },
+  { "id": "f-red", "text": "Oxygen's red line is at 630 nm; that level lives more than a minute, so in denser air a collision empties it first.", "source": 9 },
+  { "id": "f-redhigh", "text": "Oxygen gives green light from about 100 to 300 km up and red light above 300 km.", "source": 8 },
+  { "id": "f-nitro", "text": "Nitrogen adds blue and violet light, mostly along the lowest edge of the aurora near 100 km.", "source": 12 }
+ ],
+ "sources": [
+  { "title": "NOAA Space Weather Prediction Center, Aurora", "url": "https://www.spaceweather.gov/phenomena/aurora" },
+  { "title": "NOAA Space Weather Prediction Center, Coronal Mass Ejections", "url": "https://www.spaceweather.gov/phenomena/coronal-mass-ejections" },
+  { "title": "NOAA Space Weather Prediction Center, Geomagnetic Storms", "url": "https://www.spaceweather.gov/phenomena/geomagnetic-storms" },
+  { "title": "NOAA Space Weather Prediction Center, NOAA Space Weather Scales", "url": "https://www.spaceweather.gov/noaa-scales-explanation" },
+  {
+   "title": "Royal Belgian Institute for Space Aeronomy (BIRA-IASB), Auroral ovals around the two geomagnetic poles",
+   "url": "https://aeronomy.be/en/encyclopedia/auroral-ovals-two-geomagnetic-poles"
+  },
+  { "title": "NASA Science, Magnetosphere and Ionosphere (Heliophysics)", "url": "https://science.nasa.gov/heliophysics/focus-areas/magnetosphere-ionosphere/" },
+  {
+   "title": "NASA, NASA's THEMIS Sees Auroras Move to the Rhythm of Earth's Magnetic Field (2016)",
+   "url": "https://www.nasa.gov/missions/themis/nasas-themis-sees-auroras-move-to-the-rhythm-of-earths-magnetic-field"
+  },
+  { "title": "NASA Science, Sun: Facts", "url": "https://science.nasa.gov/sun/facts/" },
+  { "title": "UCAR Center for Science Education, Auroras", "url": "https://scied.ucar.edu/learning-zone/sun-space-weather/aurora" },
+  {
+   "title": "J. B. Tatum, Stellar Atmospheres (University of Victoria), 7.25 Some forbidden lines worth knowing",
+   "url": "https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Stellar_Atmospheres_(Tatum)/07:_Atomic_Spectroscopy/7.25:_Some_forbidden_lines_worth_knowing"
+  },
+  { "title": "NOAA JetStream, Layers of the Atmosphere", "url": "https://www.noaa.gov/jetstream/atmosphere/layers-of-atmosphere" },
+  {
+   "title": "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5)",
+   "url": "https://doi.org/10.1029/97JA00196"
+  },
+  { "title": "WebExhibits, Causes of Color: the aurora (secondary)", "url": "https://www.webexhibits.org/causesofcolor/4D.html" }
+ ],
+ "cuts": {
+  "long": {
+   "chapters": [
+    { "title": "Light in the sky", "beats": ["sky"] },
+    { "title": "A storm on the Sun", "beats": ["cme", "cross"] },
+    { "title": "Earth's shield", "beats": ["shield", "link", "tail"] },
+    { "title": "The auroral oval", "beats": ["oval", "storm"] },
+    { "title": "Why the air glows", "beats": ["atom", "red", "nitro"] },
+    { "title": "Recap", "beats": ["r-sun", "r-field", "r-glow"] }
+   ]
+  },
+  "short": {
+   "chapters": [
+    { "title": "Light in the sky", "beats": ["sky"] },
+    { "title": "From the Sun", "beats": [{ "id": "cme", "labels": ["nts", "cmel"] }, { "id": "cross", "labels": ["nts", "spd"] }] },
+    { "title": "Earth's shield", "beats": ["shield", "link", { "id": "tail", "labels": ["tail"] }] },
+    { "title": "The oval", "beats": [{ "id": "oval", "labels": ["ring"] }, "storm"] },
+    { "title": "The glow", "beats": ["atom", "red"] }
+   ],
+   "xDrop": ["cross"],
+   "hold": { "id": "hold-short", "holdCam": true }
+  },
+  "lesson": {
+   "chapters": [
+    { "title": "A storm on the Sun", "beats": ["r-sun"] },
+    { "title": "Earth's shield", "beats": ["link"] },
+    { "title": "The oval", "beats": [{ "id": "oval", "labels": ["ring"] }] },
+    { "title": "Why the air glows", "beats": ["atom"] }
+   ]
+  }
+ }
+}
