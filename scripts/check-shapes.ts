@@ -19,7 +19,7 @@ import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
 import {BRIEFS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
-import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,partLayers,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
+import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
 import {artFor} from '../lib/art/source.ts';
@@ -597,6 +597,16 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  {const dot=plant([cube,{p:'glyph',on:'body',face:'top',glyph:'dot',size:11.5}]),r=g6(compileShape(dot),dot,undefined,th.g6);
   assert.ok(Math.abs((r.mark.extent??0)-10)<=0.5,`the planted dot is drawn 10 units across (${r.mark.extent})`);alone(r.issues,'d','a 10-unit mark');}
  alone(run(plant([cube]),'lid'),'d','a sidecar mark that names no part');
+ {/* a figure's distinguishing part is its prop (D6): G6 (d) measures the prop, never the whole figure */
+  const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
+  const fig=(prop?:string)=>({kit:2,label:'Planted',family:'violet',parts:[disc,{p:'figure',id:'person',pose:'stand',on:'disc',...(prop?{prop}:{})}]} as unknown as ShapeSpec);
+  const hat=fig('toque'),bare=fig(),r=g6(compileShape(hat),hat,'person',th.g6),whole=g6(compileShape(bare),bare,'person',th.g6).mark.extent??0;
+  assert.deepEqual(markPart(hat),{index:1,name:'person',prop:true},'with no sidecar mark, a figure with a prop is the distinguishing part, measured by its prop');
+  assert.ok(r.mark.part==="person's prop"&&(r.mark.extent??0)>=th.g6.mark&&(r.mark.extent??0)<whole,`G6 (d) measures the toque (${r.mark.extent}), not the whole figure (${whole})`);
+  const layers=partLayers(hat),swapped=[...layers];
+  {const e=[...layers[1].matchAll(/<(path|circle|ellipse)\b[^>]*?\/>/g)].map(m=>m[0]);swapped[1]=[e[e.length-1],...e.slice(0,-1)].join('');}
+  assert.throws(()=>propLayer(hat,1,swapped),/not drawn after its figure/,'planted: a prop painted before its figure cannot be measured');
+ }
  {/* partLayers refuses a drawing whose parts do not paint in part order (a tube drawn behind an earlier part) */
   const s=plant([cube,{p:'glyph',on:'body',face:'left',glyph:'plus',size:16}]),draw=(x:ShapeSpec)=>compileShape(x).light.animated;
   assert.equal(partLayers(s).length,2,'a cube and its glyph are two layers');

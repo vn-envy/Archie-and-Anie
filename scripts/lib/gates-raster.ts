@@ -14,8 +14,9 @@ import {FRAME,lightness,mask,maskBox,morph,rasterArt,type Raster} from './raster
  *    background: (a) one silhouette, i.e. exactly one 8-connected component of the alpha >= 0.5 mask holds at least 1%
  *    of the frame, at 32 and 64 px (24 px is reported); (b) that mask covers 0.15 to 0.55 of the frame; (c) at least 3
  *    tonal levels, i.e. distinct round(L* / 100 × 8) bins each holding at least 3% of the opaque pixels, at 32 and
- *    64 px; (d) the distinguishing part (the part the sidecar's `mark` names, else the glyph, else the first mark) is
- *    at least 12 units across its shorter side as drawn, after the fit.
+ *    64 px; (d) the distinguishing part (the part the sidecar's `mark` names, else the glyph, else a figure's prop,
+ *    else the first mark; a figure's own distinguishing part is its prop) is at least 12 units across its shorter side
+ *    as drawn, after the fit.
  *  - G8, distinctness, at 64 px in the light state: sim = 0.4 IoU(silhouettes) + 0.6 Pearson(Sobel magnitude of L*
  *    inside each silhouette eroded by a pixel, over the union of the two silhouettes), against the 385 library icons
  *    and every registry shape. A shape whose nearest neighbour reaches T names it in its sidecar's `distinguish`;
@@ -126,12 +127,29 @@ export function partLayers(spec:ShapeSpec,draw=(s:ShapeSpec)=>compileShape(s).li
  }
  return layers;
 }
-/** The distinguishing part of G6 (d): the part the sidecar's `mark` names, else the glyph, else the first mark. */
-export function markPart(spec:ShapeSpec,mark?:string):{index:number;name:string}|{missing:string}{
- const parts=spec.parts as SpecPart[],name=(i:number)=>parts[i].id??`#${i}`;
- if(mark!==undefined){const i=parts.findIndex(p=>p.id===mark);return i<0?{missing:`the sidecar's mark ${JSON.stringify(mark)} names no part`}:{index:i,name:mark};}
- let i=parts.findIndex(p=>p.p==='glyph');if(i<0)i=parts.findIndex(p=>roleOf(p)==='mark');
- return i<0?{missing:'no part is named as the mark (sidecar mark), and there is no glyph or mark'}:{index:i,name:name(i)};
+/** The distinguishing part of G6 (d): the part the sidecar's `mark` names, else the glyph, else a figure with a prop,
+ *  else the first mark. A figure's distinguishing part is its prop (D6), so `prop` marks that its prop is measured,
+ *  not the whole figure. */
+export function markPart(spec:ShapeSpec,mark?:string):{index:number;name:string;prop?:true}|{missing:string}{
+ const parts=spec.parts as SpecPart[],name=(i:number)=>parts[i].id??`#${i}`,propOf=(i:number)=>{const q=parts[i];return q.p==='figure'&&q.prop!==undefined;};
+ const at=(i:number)=>({index:i,name:name(i),...(propOf(i)?{prop:true as const}:{})});
+ if(mark!==undefined){const i=parts.findIndex(p=>p.id===mark);return i<0?{missing:`the sidecar's mark ${JSON.stringify(mark)} names no part`}:at(i);}
+ let i=parts.findIndex(p=>p.p==='glyph');if(i<0)i=parts.findIndex((_,k)=>propOf(k));if(i<0)i=parts.findIndex(p=>roleOf(p)==='mark');
+ return i<0?{missing:'no part is named as the mark (sidecar mark), and there is no glyph, prop or mark'}:at(i);
+}
+/** What a figure's prop drew: the figure's layer ends with its prop (P10 draws it last, at its frame), so the prop is
+ *  that layer's elements past the ones the same figure draws without it. Throws when the figure without its prop does
+ *  not draw the same first elements. */
+export function propLayer(spec:ShapeSpec,index:number,layers=partLayers(spec)):string{
+ const parts=spec.parts as SpecPart[],q=parts[index];
+ if(q.p!=='figure'||q.prop===undefined)throw new Error(`propLayer: part ${q.id??`#${index}`} is not a figure with a prop`);
+ const bare={...q};delete bare.prop;
+ const without={...spec,parts:parts.map((x,k)=>k===index?bare:x)} as ShapeSpec;
+ const el=(l:string)=>[...l.matchAll(/<(path|circle|ellipse)\b[^>]*?\/>/g)].map(m=>m[0]);
+ const look=(e:string)=>`${/^<\w+/.exec(e)![0]} ${(e.match(/\b(fill|stroke|stroke-width)="[^"]*"/g)??[]).join(' ')}`;
+ const all=el(layers[index]),base=el(partLayers(without)[index]);
+ if(base.length>=all.length||base.some((e,k)=>look(e)!==look(all[k])))throw new Error(`propLayer: the ${q.prop} prop is not drawn after its figure`);
+ return all.slice(base.length).join('');
 }
 /** The shorter side of a layer as drawn, in frame units (drawn at 4 px a unit). */
 export function drawnExtent(layer:string):number{
@@ -143,9 +161,11 @@ export function g6(art:IconArt,spec:ShapeSpec,mark?:string,rules:G6Rules=G6_RULE
  if('missing' in m){issues.push({gate:'G6',message:`(d) ${m.missing}`});return {issues,stats,mark:{missing:m.missing}};}
  let layers:string[];
  try{layers=partLayers(spec);}catch(e){const missing=`not measured: ${(e as Error).message}`;issues.push({gate:'G6',part:m.name,message:`(d) ${missing}`});return {issues,stats,mark:{part:m.name,missing}};}
- const extent=drawnExtent(layers[m.index]);
- if(extent<rules.mark)issues.push({gate:'G6',part:m.name,message:`(d) the distinguishing part is ${extent.toFixed(2)} units across its shorter side; at least ${rules.mark}`});
- return {issues,stats,mark:{part:m.name,extent}};
+ let layer=layers[m.index];
+ if(m.prop){try{layer=propLayer(spec,m.index,layers);}catch(e){const missing=`not measured: ${(e as Error).message}`;issues.push({gate:'G6',part:m.name,message:`(d) ${missing}`});return {issues,stats,mark:{part:m.name,missing}};}}
+ const extent=drawnExtent(layer),what=m.prop?`${m.name}'s prop`:m.name;
+ if(extent<rules.mark)issues.push({gate:'G6',part:m.name,message:`(d) the distinguishing part${m.prop?' (the figure\'s prop)':''} is ${extent.toFixed(2)} units across its shorter side; at least ${rules.mark}`});
+ return {issues,stats,mark:{part:what,extent}};
 }
 
 // ---- G8.
