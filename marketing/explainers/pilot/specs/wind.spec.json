@@ -1,0 +1,276 @@
+{
+ "v": 0,
+ "id": "wind-turbine",
+ "title": "How a wind turbine makes *electricity*",
+ "number": "01",
+ "family": "machine.rotor",
+ "unit": 1,
+ "parts": [
+  { "id": "ground", "kind": "stage", "size": [110, 110], "depth": 11, "top": "flat", "section": "none", "strata": 2 },
+  { "id": "tower", "kind": "shaft", "from": "ground", "height": 107.9, "radius": [3, 1.5] },
+  { "id": "nacelle", "kind": "chamber", "shape": "box", "on": "tower", "size": [4.2, 12.6, 4.4], "open": "lid" },
+  { "id": "rotor", "kind": "rotor", "on": "nacelle", "form": "blades", "blades": 3, "radius": 65, "hub": 2, "faces": "+v", "spin": "RPM", "pitch": "PITCH" },
+  { "id": "mainshaft", "kind": "shaft", "in": "nacelle", "from": "rotor", "radius": 0.29, "length": 4.4, "spin": "RPM" },
+  { "id": "gearbox", "kind": "gear", "in": "nacelle", "radius": 1.12, "length": 2.55, "stages": 3, "spin": "RPM" },
+  { "id": "fastshaft", "kind": "shaft", "in": "nacelle", "from": "gearbox", "radius": 0.144, "length": 2, "spin": "HS" },
+  { "id": "generator", "kind": "rotor", "in": "nacelle", "form": "drum", "blades": 0, "radius": 0.86, "hub": 1.8, "faces": "+v", "spin": "GS", "scale": "schematic" },
+  { "id": "transformer", "kind": "prop", "in": "nacelle", "form": "box", "size": [1.7, 1.1, 1.95] },
+  { "id": "lvcable", "kind": "pipe", "from": "generator", "to": "transformer", "width": 0.3 },
+  { "id": "hvcable", "kind": "pipe", "from": "transformer", "to": "right", "width": 0.15 },
+  { "id": "meter", "kind": "instrument", "form": "meter", "on": "nacelle", "at": "top", "dial": "PW", "height": 1 }
+ ],
+ "channels": {
+  "W": { "init": 9.8, "min": 0, "max": 25 },
+  "RPM": { "init": 11.75, "min": 0, "max": 11.75 },
+  "PITCH": { "init": 0, "min": 0, "max": 90 },
+  "PW": { "init": 0.94, "min": 0, "max": 1 },
+  "HS": { "init": 30, "min": 0, "max": 30 },
+  "GS": { "init": 14.25, "min": 0, "max": 14.25 },
+  "I": { "init": 0.35, "min": 0, "max": 1 }
+ },
+ "phen": [
+  { "kind": "stream", "part": "rotor", "ch": "W" },
+  { "kind": "current", "part": "lvcable", "ch": "I" },
+  { "kind": "current", "part": "hvcable", "ch": "I" }
+ ],
+ "shots": {
+  "wide": { "frame": ["ground", "rotor"], "room": "caption-side" },
+  "air": { "frame": ["rotor"], "room": "caption-side", "kMax": 4.4 },
+  "cube": { "frame": ["rotor", "meter"], "room": "caption-side" },
+  "blade": { "frame": ["rotor"], "room": "magnifier" },
+  "inshaft": { "frame": ["mainshaft", "gearbox"], "room": "caption-side", "kMax": 62, "level": "nacelle" },
+  "ingear": { "frame": ["gearbox", "fastshaft"], "room": "caption-side", "kMax": 54, "level": "nacelle" },
+  "ingen": { "frame": ["generator"], "room": "caption-side", "kMax": 330, "level": "generator" },
+  "intrafo": { "frame": ["transformer", "generator"], "room": "caption-side", "kMax": 58, "level": "nacelle" },
+  "inrecap": { "frame": ["gearbox", "generator"], "room": "caption-side", "kMax": 44, "level": "nacelle" },
+  "tower": { "frame": ["tower", "rotor"], "room": "caption-side" },
+  "pitch": { "frame": ["rotor"], "room": "caption-side" }
+ },
+ "beats": [
+  {
+   "id": "site", "acc": "air", "shot": "wide",
+   "text": "Wind turns the blades, and the machine behind them turns that motion into electricity.",
+   "short": "Wind turns the blades. The machine behind them turns that motion into electricity.",
+   "notes": [{ "id": "hub110", "form": "dim", "part": "rotor", "text": "110 m to the hub", "axis": "w", "t": 2.6 }],
+   "hand": { "text": "WIND 9.8 m/s", "along": "rotor" },
+   "caption": { "part": "tower", "at": "mid" },
+   "facts": ["f-hub", "f-rated", "f-how"]
+  },
+  {
+   "id": "air", "acc": "air", "shot": "air",
+   "text": "Moving air carries energy. The blades take some of it out, so the air behind them is slower and spreads wider.",
+   "short": "Moving air carries energy. The blades take some, so the air behind them slows and spreads.",
+   "hand": { "text": "9.8 → ~6.5 m/s", "along": "rotor" },
+   "caption": { "part": "rotor", "at": "right" },
+   "facts": ["f-wake", "f-rated"]
+  },
+  {
+   "id": "cube", "acc": "air", "shot": "cube",
+   "text": "Power grows with the cube of the wind speed: twice the wind carries eight times the power.",
+   "notes": [
+    { "id": "p5", "form": "qty", "part": "meter", "text": "5 m/s · POWER ×1", "t": 1.6 },
+    { "id": "p10", "form": "qty", "part": "meter", "text": "10 m/s · POWER ×8", "t": 4.4 }
+   ],
+   "caption": { "part": "rotor", "at": "right" },
+   "drive": [
+    { "ch": "W", "to": 5, "from": "text", "until": "item:p5-0.4" },
+    { "ch": "RPM", "to": 6, "from": "text+0.6", "until": "item:p5+0.6" },
+    { "ch": "PW", "to": 0.125, "from": "text", "until": "item:p5-0.4" },
+    { "ch": "W", "to": 10, "from": "item:p5+1.4", "until": "item:p10-0.4" },
+    { "ch": "RPM", "to": 11.75, "from": "item:p5+1.8", "until": "item:p10" },
+    { "ch": "PW", "to": 1, "from": "item:p5+1.4", "until": "item:p10-0.4" },
+    { "ch": "W", "to": 9.8, "from": "readEnd", "until": "readEnd+1.6" },
+    { "ch": "PW", "to": 0.94, "from": "readEnd", "until": "readEnd+1.6" }
+   ],
+   "facts": ["f-cube"]
+  },
+  {
+   "id": "lift", "acc": "structure", "shot": "blade",
+   "text": "Each blade is a wing. Moving fast, it meets the air almost side-on, so its lift leans forward and pulls it round.",
+   "short": "Each blade is a wing. Its lift leans forward and pulls it round, like a sail.",
+   "reveal": { "magnify": "rotor", "s": 1 },
+   "tags": [
+    { "id": "slow", "kind": "SLOWED", "text": "ROTOR SLOWED ×20", "phase": "reveal", "t": 0.2 },
+    { "id": "seca", "kind": "SECTION", "text": "SECTION A–A", "phase": "reveal", "t": 1 }
+   ],
+   "labels": [
+    { "id": "wind", "part": "rotor", "text": "WIND ~6.5 m/s", "t": 1.2 },
+    { "id": "head", "part": "rotor", "text": "HEADWIND 57 m/s", "t": 2 },
+    { "id": "app", "part": "rotor", "text": "APPARENT WIND", "t": 2.8 },
+    { "id": "lift", "part": "rotor", "text": "LIFT", "t": 3.6 }
+   ],
+   "hand": { "text": "TORQUE 2.9 MN·m", "along": "mainshaft" },
+   "caption": { "part": "rotor", "at": "right" },
+   "drive": [
+    { "ch": "RPM", "to": 0.59, "from": "start", "until": "settle" },
+    { "ch": "RPM", "to": 11.75, "from": "readEnd", "until": "readEnd+0.8" }
+   ],
+   "facts": ["f-wake", "f-headwind", "f-rated", "f-lift"]
+  },
+  {
+   "id": "shaft", "acc": "structure", "shot": "inshaft",
+   "text": "The rotor turns one thick main shaft: slowly, but with enormous twisting force.",
+   "short": "Inside, the rotor turns one thick shaft: slowly, with enormous force.",
+   "enter": { "dive": "nacelle" },
+   "hand": { "text": "11.75 rpm", "along": "mainshaft" },
+   "lit": ["mainshaft"],
+   "caption": { "part": "mainshaft", "at": "top" },
+   "facts": ["f-drivetrain", "f-rated"]
+  },
+  {
+   "id": "gearbox", "acc": "structure", "shot": "ingear",
+   "text": "The gearbox trades that force for speed: its output shaft spins about 100 times faster.",
+   "short": "A gearbox trades force for speed: the output spins about 100 times faster.",
+   "reveal": { "explode": "gearbox", "s": 1 },
+   "labels": [{ "id": "g97", "part": "gearbox", "text": "GEARBOX 1 : 97", "at": "bottom", "t": 1.4 }],
+   "tags": [{ "id": "hslow", "kind": "SLOWED", "text": "SLOWED ×38", "phase": "caption", "t": 2.6 }],
+   "hand": { "text": "11.75 → 1 140 rpm", "along": "fastshaft" },
+   "lit": ["gearbox"],
+   "caption": { "part": "gearbox", "at": "top" },
+   "facts": ["f-drivetrain", "f-ratio"]
+  },
+  {
+   "id": "gen", "acc": "power", "shot": "ingen",
+   "text": "Spinning electromagnets sweep their field past copper coils, and the changing field pushes current through them.",
+   "short": "Spinning magnets sweep past copper coils, and that pushes current through them.",
+   "enter": { "dive": "generator" },
+   "tags": [{ "id": "schem", "kind": "SCHEMATIC", "text": "SCHEMATIC · SLOWED ×80", "phase": "reveal", "t": 0.3 }],
+   "hand": { "text": "690 V · AC", "along": "lvcable" },
+   "caption": { "part": "generator", "at": "rim" },
+   "drive": [{ "ch": "I", "to": 1, "from": "settle+0.7", "until": "settle+1" }],
+   "facts": ["f-poles", "f-generator", "f-690"]
+  },
+  {
+   "id": "trafo", "acc": "power", "shot": "intrafo",
+   "text": "A transformer raises the voltage, so far less current flows and far less power is lost as heat.",
+   "short": "A transformer raises the voltage, so less current flows and less power is lost as heat.",
+   "enter": { "surface": "generator" },
+   "hand": { "text": "690 V → 34.5 kV", "along": "hvcable" },
+   "lit": ["transformer"],
+   "caption": { "part": "transformer", "at": "right" },
+   "facts": ["f-transformer", "f-690", "f-losses"]
+  },
+  {
+   "id": "tower", "acc": "power", "shot": "tower",
+   "text": "Cables carry the power down the tower and underground, out to the shared grid.",
+   "short": "Cables carry it down the tower and underground, out to the grid.",
+   "enter": { "surface": "nacelle" },
+   "notes": [{ "id": "kv", "form": "qty", "part": "hvcable", "text": "34.5 kV", "t": 1.2 }],
+   "lit": ["hvcable"],
+   "caption": { "part": "tower", "at": "mid" },
+   "drive": [
+    { "ch": "I", "to": 1, "from": "settle+0.2", "until": "settle+0.5" },
+    { "ch": "I", "to": 0.35, "from": "readEnd", "until": "end" }
+   ],
+   "facts": ["f-690", "f-buried"]
+  },
+  {
+   "id": "pitch", "acc": "structure", "shot": "pitch",
+   "text": "In a storm, each blade turns on its long axis until it is edge-on to the wind, and the rotor stops.",
+   "short": "In a storm, each blade turns edge-on to the wind, and the rotor stops.",
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE ×5", "phase": "reveal", "t": 0.4, "until": "beat" }],
+   "lit": ["rotor"],
+   "caption": { "part": "rotor", "at": "right" },
+   "drive": [
+    { "ch": "W", "to": 25, "from": "settle", "until": "settle+0.8" },
+    { "ch": "PITCH", "to": 90, "from": "settle+0.5", "until": "settle+3.1" },
+    { "ch": "RPM", "to": 0, "from": "settle+1.1", "until": "settle+3.5" },
+    { "ch": "W", "to": 9.8, "from": "readEnd", "until": "readEnd+1.2" },
+    { "ch": "PITCH", "to": 0, "from": "readEnd+0.2", "until": "readEnd+2.8" },
+    { "ch": "RPM", "to": 11.75, "from": "readEnd+0.6", "until": "readEnd+3.2" }
+   ],
+   "facts": ["f-rated", "f-pitch"]
+  },
+  {
+   "id": "r-wind", "acc": "air", "shot": "air", "push": 0,
+   "text": "The blades take energy from the wind, and lift turns the rotor.",
+   "lit": ["rotor"],
+   "caption": { "part": "rotor", "at": "right" },
+   "facts": ["f-wake", "f-lift"]
+  },
+  {
+   "id": "r-gear", "acc": "structure", "shot": "inrecap", "push": 0,
+   "text": "Inside, a gearbox speeds the slow shaft up about 100 times for the generator.",
+   "enter": { "dive": "nacelle" },
+   "lit": ["gearbox", "fastshaft", "generator"],
+   "caption": { "part": "gearbox", "at": "top" },
+   "facts": ["f-ratio"]
+  },
+  {
+   "id": "r-grid", "acc": "power", "shot": "tower", "push": 0,
+   "text": "A transformer raises the voltage, and cables carry the power down to the grid.",
+   "enter": { "surface": "nacelle" },
+   "lit": ["hvcable"],
+   "caption": { "part": "tower", "at": "mid" },
+   "drive": [
+    { "ch": "I", "to": 1, "from": "settle+0.2", "until": "settle+0.5" },
+    { "ch": "I", "to": 0.35, "from": "readEnd", "until": "end" }
+   ],
+   "facts": ["f-transformer", "f-buried"]
+  },
+  {
+   "id": "r-year", "acc": "power", "shot": "wide", "push": 0,
+   "text": "In a year it makes about 14 GWh: the use of about 1 300 US homes.",
+   "caption": { "part": "tower", "at": "mid" },
+   "drive": [
+    { "ch": "I", "to": 1, "from": "settle", "until": "settle+0.4" },
+    { "ch": "I", "to": 0.35, "from": "readEnd", "until": "end" }
+   ],
+   "facts": ["f-aep", "f-homes"]
+  }
+ ],
+ "hold": { "shot": "wide" },
+ "facts": [
+  { "id": "f-how", "text": "Wind turbines use blades to collect the wind's kinetic energy; the rotor turns a shaft and a generator makes electricity.", "source": 3 },
+  { "id": "f-hub", "text": "IEA-3.4-130-RWT: rotor diameter 130 m, hub height 110 m (Table 2).", "source": 0 },
+  { "id": "f-rated", "text": "Cut-in, rated and cut-out wind speeds of 4, 9.8 and 25 m/s; rated rotor speed 11.75 rpm (minimum 3.8 rpm); rated torque 2.925 MN·m, about 2.9 MN·m (Table 7).", "source": 0 },
+  { "id": "f-wake", "text": "At the optimum the air leaves at 1/3 of its upstream speed and passes the rotor at 2/3 of it: 9.8 m/s upstream is about 6.5 m/s at the rotor.", "source": 2 },
+  { "id": "f-cube", "text": "Wind power through an area is ½ρAv³, so twice the speed (5 to 10 m/s) carries eight times (×8 against ×1) the power.", "source": 2 },
+  { "id": "f-lift", "text": "The blades act like an airplane wing: lift on the blade makes the rotor turn.", "source": 3 },
+  { "id": "f-headwind", "text": "At 70 % span the section moves at 2π × 46.1 m × 11.75 rpm = 56.7 m/s, about 57 m/s.", "source": 1 },
+  { "id": "f-drivetrain", "text": "A 3-stage gearbox (2 planetary stages and 1 parallel) drives a doubly fed induction generator, with an uptower transformer (section 4.4.1).", "source": 0 },
+  { "id": "f-ratio", "text": "Gearbox ratio 1 : 97: 11.75 rpm × 97 = 1 140 rpm, about 100 times faster.", "source": 0 },
+  { "id": "f-poles", "text": "The generator has 3 pole pairs.", "source": 1 },
+  { "id": "f-generator", "text": "The generator turns the rotation into electricity.", "source": 3 },
+  { "id": "f-690", "text": "The generators are 690 V class machines; the collection system runs at 34.5 kV.", "source": 5 },
+  { "id": "f-transformer", "text": "An uptower transformer raises the generator voltage.", "source": 0 },
+  { "id": "f-losses", "text": "Raising the voltage lowers the current for the same power, so less power is lost as heat in the cables.", "source": 3 },
+  { "id": "f-buried", "text": "Buried collector cables carry the power from the turbines to the substation and the grid.", "source": 5 },
+  { "id": "f-pitch", "text": "In high winds the blades pitch to feather, at up to 7 degrees a second, and the rotor stops.", "source": 0 },
+  { "id": "f-aep", "text": "Electrical energy per year 13.94 GWh, about 14 GWh (Table 2).", "source": 0 },
+  { "id": "f-homes", "text": "An average US home used 10 791 kWh in 2022: 13 940 000 kWh / 10 791 kWh is about 1 300 homes.", "source": 4 }
+ ],
+ "sources": [
+  { "title": "IEA Wind TCP Task 37: Systems Engineering in Wind Energy, WP2.1 Reference Wind Turbines (IEA-3.4-130-RWT), NREL/TP-5000-73492", "url": "https://docs.nrel.gov/docs/fy19osti/73492.pdf" },
+  { "title": "IEA-3.4-130-RWT windIO model (turbine geometry)", "url": "https://github.com/IEAWindTask37/IEA-3.4-130-RWT" },
+  { "title": "Wikipedia, Betz's law", "url": "https://en.wikipedia.org/wiki/Betz%27s_law" },
+  { "title": "US DOE, How a Wind Turbine Works (text version)", "url": "https://www.energy.gov/eere/wind/how-wind-turbine-works-text-version" },
+  { "title": "US EIA, How much electricity does an American home use?", "url": "https://www.eia.gov/tools/faqs/faq.php?id=97&t=3" },
+  { "title": "North Dakota PSC case 10-0147 (690 V generators, 34.5 kV collection)", "url": "https://psc.nd.gov/" }
+ ],
+ "cuts": {
+  "long": { "chapters": [
+   { "title": "Wind in, electricity out", "beats": [{ "id": "site", "hand": false }] },
+   { "title": "The wind", "beats": [{ "id": "air", "hand": false }, "cube"] },
+   { "title": "The blades", "beats": ["lift"] },
+   { "title": "Inside the nacelle", "beats": [{ "id": "shaft", "hand": false }, "gearbox", "gen"] },
+   { "title": "To the grid", "beats": ["trafo", "tower"] },
+   { "title": "Storms", "beats": ["pitch"] },
+   { "title": "Recap", "beats": ["r-wind", "r-gear", "r-grid", "r-year"] }
+  ] },
+  "short": { "chapters": [
+   { "title": "Wind in", "beats": ["site", "air"] },
+   { "title": "Lift", "beats": ["lift"] },
+   { "title": "Speed up", "beats": ["shaft", "gearbox"] },
+   { "title": "Electricity", "beats": ["gen", "trafo"] },
+   { "title": "To the grid", "beats": ["tower"] },
+   { "title": "Storms", "beats": ["pitch"] }
+  ], "xDrop": ["shaft"] },
+  "lesson": { "chapters": [
+   { "title": "The wind", "beats": [{ "id": "air", "hand": false }] },
+   { "title": "The blades", "beats": ["lift"] },
+   { "title": "Electricity", "beats": [{ "id": "gen", "hand": false }] },
+   { "title": "To the grid", "beats": ["tower"] }
+  ] }
+ }
+}
