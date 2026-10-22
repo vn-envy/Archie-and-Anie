@@ -418,6 +418,11 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  // Domain tables: civics as people, food service and media as business, health widened; profile 1 unchanged.
  assert.deepEqual([inferDomain('a vaccine trains the immune system',2),inferDomain('the senate votes on the bill',2),inferDomain('the restaurant kitchen sends the dish',2),inferDomain('the creator uploads a video',2)],['health','people','business','business'],'DOMAIN_CUES2');
  assert.deepEqual([inferDomain('a vaccine trains the immune system'),inferDomain('the senate votes on the bill')],[null,null],'profile 1 cues unchanged');
+ // WS-A 4.9: server, service, queue and app on their own infer no software under profile 2; two cues or a software noun
+ // phrase still do.
+ const weak=['the server brings the plates to the table','people join the queue at the counter','the council offers the service'];
+ assert.deepEqual([weak.map(t=>inferDomain(t)),weak.map(t=>inferDomain(t,2))],[weak.map(()=>'software'),weak.map(()=>null)],'a lone server, queue or service is software under profile 1 only');
+ assert.deepEqual(['the web server sends the page','jobs wait in a message queue','the app server answers','the server reads the database'].map(t=>inferDomain(t,2)),['software','software','software','software'],'a software noun phrase, or two cues, is still software');
  // Software shares stream, channel and subscriber with media, so they are not business cues (plan section 12).
  assert.deepEqual(['the event stream fans out','a push channel to each device','copies each event to every subscriber','streaming to subscribers over channels'].map(t=>inferDomain(t,2)),[null,null,null,null],'DOMAIN_CUES2: stream, channel and subscriber are not media cues');
  assert.deepEqual(['civics','government','culinary','streaming','media'].map(d=>normaliseDomain(d,2)),['people','people','business','business','business'],'DOMAIN_ALIASES2');
@@ -436,7 +441,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, the software cue rule, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
