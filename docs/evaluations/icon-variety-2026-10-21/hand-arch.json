@@ -1,0 +1,678 @@
+{
+ "$comment": "Hand judgement of every repeated picture in set 2 (one reviewer, 21 Oct 2026). Key: diagram|drawing|icon, drawing = shipped (what the product draws today) or p1 (resolveIcon at profile 1 on label, description and kind). cat: same = the same thing, or the same specific kind (three Postgres databases, Redis master and replica, Code 1/2/3): sharing is allowed; kind = different things that share only a broad kind, drawn with that kind's generic picture (ten microservices as service): the picture is not wrong, but it cannot tell them apart; forced = different things forced onto one specific picture, or a wrong picture (DNS drawn as a client); stand-in = a neutral placeholder over different things in a non-software diagram; state = one thing at two stages. A group that mixes is given its worst member's category, with the split in the note.",
+ "groups": {
+  "deno|shipped|bridge": {
+   "cat": "forced",
+   "note": "Module loader and deno_core are different parts"
+  },
+  "deno|shipped|runtime": {
+   "cat": "same",
+   "note": "deno_runtime and V8 + Tokio: both runtimes"
+  },
+  "deno|shipped|plugin": {
+   "cat": "same",
+   "note": "Extensions and Node compatibility: both extension layers"
+  },
+  "deno|p1|cli": {
+   "cat": "forced",
+   "note": "Resolution crates drawn as a command line"
+  },
+  "deno|p1|runtime": {
+   "cat": "same",
+   "note": "both runtimes"
+  },
+  "dify-ai|shipped|dashboard": {
+   "cat": "same",
+   "note": "Dify Dashboard and LLMOps: both dashboards"
+  },
+  "dify-ai|p1|model": {
+   "cat": "forced",
+   "note": "Model Integration is an adapter layer, External LLM Providers are the models"
+  },
+  "dify-deployment|shipped|database": {
+   "cat": "same",
+   "note": "PostgreSQL / MySQL and Vector Database: both databases (vector_store would be the better picture for the second)"
+  },
+  "dify-deployment|p1|database": {
+   "cat": "same",
+   "note": "as shipped"
+  },
+  "dify-execution-flow|shipped|runtime": {
+   "cat": "forced",
+   "note": "pty mode and stdio mode are the same kind (same); tmux lifecycle owner is a supervisor, forced"
+  },
+  "dify-execution-flow|shipped|storage": {
+   "cat": "same",
+   "note": "output.log and stderr.log: two log files"
+  },
+  "dify-execution-flow|p1|service": {
+   "cat": "kind",
+   "note": "pty mode and tmux lifecycle owner on the generic service"
+  },
+  "dify-execution-flow|p1|audio_output": {
+   "cat": "forced",
+   "note": "word sense: 'output' drawn as Spoken response, for a sanitizer and a log file"
+  },
+  "dify-frontend|shipped|component": {
+   "cat": "kind",
+   "note": "seven different UI components on the one UI component picture"
+  },
+  "dify-frontend|shipped|library": {
+   "cat": "same",
+   "note": "PopoverTrigger and the popover API: the same Dify UI library"
+  },
+  "dify-frontend|p1|client": {
+   "cat": "kind",
+   "note": "a panel, a trigger and an API on the Frontend box"
+  },
+  "dify-frontend|p1|start": {
+   "cat": "forced",
+   "note": "word sense: AllStartBlocks and PreviewCardTrigger drawn as a start trigger"
+  },
+  "dify-frontend|p1|preview": {
+   "cat": "forced",
+   "note": "PreviewCard fits; Snippets is not a preview"
+  },
+  "dify-process|shipped|service": {
+   "cat": "kind",
+   "note": "shellctl server and snapshot endpoints"
+  },
+  "dify-process|shipped|worker": {
+   "cat": "forced",
+   "note": "process runner fits; runner-exit recorder is a record store"
+  },
+  "dify-process|shipped|library": {
+   "cat": "kind",
+   "note": "internal implementations and modernc.org/sqlite"
+  },
+  "dify-process|shipped|storage": {
+   "cat": "kind",
+   "note": "home filesystem and log files"
+  },
+  "dify-process|p1|database": {
+   "cat": "kind",
+   "note": "runner-exit recorder and sqlite: both keep records"
+  },
+  "dify-ux-flow|shipped|component": {
+   "cat": "kind",
+   "note": "five different UI parts on the UI component picture"
+  },
+  "dify-ux-flow|p1|client": {
+   "cat": "kind",
+   "note": "three UI parts on the Frontend box"
+  },
+  "dify-ux-flow|p1|start": {
+   "cat": "forced",
+   "note": "Tab list and Expandable group drawn as a start trigger"
+  },
+  "dify-ux-flow|p1|preview": {
+   "cat": "same",
+   "note": "PreviewCard root and Preview card content: the same card"
+  },
+  "lettuce|shipped|service": {
+   "cat": "same",
+   "note": "async and reactive command implementations: two implementations of one API"
+  },
+  "lettuce|p1|cli": {
+   "cat": "forced",
+   "note": "word sense: Redis 'commands' drawn as a command line, four times"
+  },
+  "lettuce|p1|service": {
+   "cat": "kind",
+   "note": "CommandEncoder and RedisStateMachine"
+  },
+  "prometheus-detailed|shipped|discovery": {
+   "cat": "same",
+   "note": "two discovery managers"
+  },
+  "prometheus-detailed|p1|client": {
+   "cat": "forced",
+   "note": "Reload handler drawn as a frontend"
+  },
+  "prometheus-detailed|p1|discovery": {
+   "cat": "same",
+   "note": "discovery managers and mechanisms"
+  },
+  "prometheus-detailed|p1|alert": {
+   "cat": "forced",
+   "note": "Notifier fits; Rule manager evaluates rules"
+  },
+  "prometheus|shipped|discovery": {
+   "cat": "same",
+   "note": "two discovery managers"
+  },
+  "prometheus|p1|client": {
+   "cat": "forced",
+   "note": "Reload handler drawn as a frontend"
+  },
+  "prometheus|p1|discovery": {
+   "cat": "same",
+   "note": "discovery managers and mechanisms"
+  },
+  "prometheus|p1|alert": {
+   "cat": "forced",
+   "note": "Notifier fits; Rule manager evaluates rules"
+  },
+  "rust-analyzer|shipped|service": {
+   "cat": "kind",
+   "note": "ide feature layer and hir semantic model"
+  },
+  "rust-analyzer|shipped|library": {
+   "cat": "kind",
+   "note": "syntax trees and the parser"
+  },
+  "tauri-detailed|shipped|bridge": {
+   "cat": "same",
+   "note": "tauri-runtime and its wry implementation"
+  },
+  "tauri-detailed|shipped|library": {
+   "cat": "kind",
+   "note": "WRY, TAO and the JS API: three different libraries"
+  },
+  "tauri-detailed|shipped|compiler": {
+   "cat": "same",
+   "note": "tauri-macros and tauri-codegen"
+  },
+  "tauri-detailed|p1|runtime": {
+   "cat": "same",
+   "note": "as shipped bridge"
+  },
+  "tauri-detailed|p1|library": {
+   "cat": "forced",
+   "note": "Tauri Bundler is a build step, not a library"
+  },
+  "tauri-detailed|p1|compiler": {
+   "cat": "same",
+   "note": "as shipped"
+  },
+  "tauri|shipped|bridge": {
+   "cat": "same",
+   "note": "tauri-runtime and its wry implementation"
+  },
+  "tauri|shipped|library": {
+   "cat": "kind",
+   "note": "WRY, TAO and the JS API"
+  },
+  "tauri|shipped|compiler": {
+   "cat": "same",
+   "note": "tauri-macros and tauri-codegen"
+  },
+  "tauri|p1|runtime": {
+   "cat": "same",
+   "note": "as shipped bridge"
+  },
+  "tauri|p1|library": {
+   "cat": "forced",
+   "note": "Tauri Bundler is a build step"
+  },
+  "tauri|p1|compiler": {
+   "cat": "same",
+   "note": "as shipped"
+  },
+  "sync/dify-pdf-basepath|shipped|client": {
+   "cat": "same",
+   "note": "two PDF previews"
+  },
+  "sync/dify-pdf-basepath|p1|preview": {
+   "cat": "same",
+   "note": "two PDF previews"
+  },
+  "sync/dify-smtp-cleanup|shipped|service": {
+   "cat": "kind",
+   "note": "SMTP send and SMTP cleanup"
+  },
+  "sync/n8n-api-path-validation|shipped|security": {
+   "cat": "same",
+   "note": "authentication and scope checks: both access policy"
+  },
+  "sync/n8n-empty-state-layout|shipped|client": {
+   "cat": "kind",
+   "note": "a landing state and a sidebar"
+  },
+  "sync/n8n-oauth-wrappers|shipped|service": {
+   "cat": "kind",
+   "note": "OAuth callbacks and an OAuth proxy"
+  },
+  "sync/prometheus-static-provider-removal|shipped|service": {
+   "cat": "kind",
+   "note": "a helper and the discovery manager (discovery exists)"
+  },
+  "sync/tauri-background-color-payload|shipped|service": {
+   "cat": "same",
+   "note": "two colour commands"
+  },
+  "sync/tauri-background-color-payload|p1|cli": {
+   "cat": "same",
+   "note": "two colour commands, on a wrong picture (word sense 'command')"
+  },
+  "sync/tauri-channel-closed-webview|p1|queue": {
+   "cat": "forced",
+   "note": "Channel sender is a sender, not a queue"
+  },
+  "sync/tauri-invoke-rename-noop|shipped|service": {
+   "cat": "kind",
+   "note": "application manager, plugin store, registered plugin"
+  },
+  "sync/tauri-invoke-rename-noop|p1|plugin": {
+   "cat": "forced",
+   "note": "Webview and Application manager drawn as plugins"
+  },
+  "import/apigateway-v2-complete-http.main.tf|shipped|gateway": {
+   "cat": "forced",
+   "note": "API Gateway and API Gateway Disabled are the same (same); External Authorizer is an auth check, forced"
+  },
+  "import/apigateway-v2-complete-http.main.tf|shipped|storage": {
+   "cat": "same",
+   "note": "S3 bucket and S3 object"
+  },
+  "import/apigateway-v2-complete-http.main.tf|p1|gateway": {
+   "cat": "same",
+   "note": "API Gateway and API Gateway Disabled"
+  },
+  "import/apigateway-v2-complete-http.main.tf|p1|function": {
+   "cat": "forced",
+   "note": "Step Function is a workflow, not a function"
+  },
+  "import/apigateway-v2-complete-http.main.tf|p1|storage": {
+   "cat": "same",
+   "note": "S3 bucket and S3 object"
+  },
+  "import/bank-of-anthos-accounts-db.k8s.yaml|p1|database": {
+   "cat": "same",
+   "note": "the database and the service in front of it"
+  },
+  "import/dify.compose.yaml|shipped|service": {
+   "cat": "forced",
+   "note": "Api and Agent Backend are services (kind); Web is a frontend; Oceanbase and Seekdb are databases"
+  },
+  "import/dify.compose.yaml|shipped|worker": {
+   "cat": "forced",
+   "note": "Worker fits; Worker Beat is a scheduler"
+  },
+  "import/dify.compose.yaml|shipped|database": {
+   "cat": "same",
+   "note": "Postgres and MySQL"
+  },
+  "import/dify.compose.yaml|shipped|sandbox": {
+   "cat": "same",
+   "note": "two sandboxes"
+  },
+  "import/dify.compose.yaml|shipped|gateway": {
+   "cat": "same",
+   "note": "two SSRF proxies"
+  },
+  "import/dify.compose.yaml|shipped|storage": {
+   "cat": "same",
+   "note": "two volumes"
+  },
+  "import/dify.compose.yaml|p1|service": {
+   "cat": "forced",
+   "note": "databases and an init job on the generic service"
+  },
+  "import/dify.compose.yaml|p1|gateway": {
+   "cat": "forced",
+   "note": "the proxies fit; Api is not a gateway"
+  },
+  "import/dify.compose.yaml|p1|worker": {
+   "cat": "forced",
+   "note": "Worker Beat is a scheduler"
+  },
+  "import/dify.compose.yaml|p1|database": {
+   "cat": "same",
+   "note": "Postgres and MySQL"
+  },
+  "import/dify.compose.yaml|p1|sandbox": {
+   "cat": "forced",
+   "note": "two sandboxes (same) and two volumes drawn as sandboxes"
+  },
+  "import/dify.conditional_parallel_code_execution_workflow.yml|shipped|sandbox": {
+   "cat": "same",
+   "note": "Code 1, Code 2, Code 3"
+  },
+  "import/dify.conditional_parallel_code_execution_workflow.yml|p1|dna": {
+   "cat": "same",
+   "note": "Code 1, 2, 3, on a wrong picture (word sense: 'code' drawn as DNA)"
+  },
+  "import/dify.iteration_flatten_output_enabled_workflow.yml|shipped|sandbox": {
+   "cat": "same",
+   "note": "two code steps"
+  },
+  "import/dify.iteration_flatten_output_enabled_workflow.yml|p1|service": {
+   "cat": "same",
+   "note": "two code steps"
+  },
+  "import/dify.loop_contains_answer.yml|shipped|complete": {
+   "cat": "same",
+   "note": "two nodes both labelled Answer 2"
+  },
+  "import/dify.loop_contains_answer.yml|p1|pipeline": {
+   "cat": "same",
+   "note": "two nodes both labelled Answer 2"
+  },
+  "import/guestbook.k8s.yaml|shipped|discovery": {
+   "cat": "same",
+   "note": "Redis master and replica services"
+  },
+  "import/guestbook.k8s.yaml|shipped|cache": {
+   "cat": "same",
+   "note": "Redis master and replica"
+  },
+  "import/guestbook.k8s.yaml|p1|cache": {
+   "cat": "same",
+   "note": "Redis master and replica, and their services"
+  },
+  "import/guestbook.k8s.yaml|p1|client": {
+   "cat": "same",
+   "note": "the frontend and its service"
+  },
+  "import/lead-agent.workflow.json|shipped|model": {
+   "cat": "forced",
+   "note": "Qualify lead is an agent step; OpenAI Chat Model is the model"
+  },
+  "import/microservices-demo.k8s.yaml|shipped|service": {
+   "cat": "kind",
+   "note": "ten different microservices on the generic service (Loadgenerator is a load tool)"
+  },
+  "import/microservices-demo.k8s.yaml|p1|service": {
+   "cat": "kind",
+   "note": "ten different microservices on the generic service"
+  },
+  "import/microservices-demo.k8s.yaml|p1|client": {
+   "cat": "same",
+   "note": "the frontend and its external service"
+  },
+  "import/n8n-starter.compose.yml|shipped|service": {
+   "cat": "kind",
+   "note": "the n8n app and its import job"
+  },
+  "import/n8n-starter.compose.yml|shipped|model": {
+   "cat": "forced",
+   "note": "three Ollama servers (same) and three model-pull jobs drawn as model inference"
+  },
+  "import/n8n-starter.compose.yml|shipped|storage": {
+   "cat": "same",
+   "note": "three volumes"
+  },
+  "import/n8n-starter.compose.yml|p1|database": {
+   "cat": "same",
+   "note": "Postgres and its volume"
+  },
+  "import/n8n-starter.compose.yml|p1|editor": {
+   "cat": "forced",
+   "note": "n8n, its import job and four Ollama services drawn as a text editor"
+  },
+  "import/n8n-starter.compose.yml|p1|vector_store": {
+   "cat": "same",
+   "note": "Qdrant and its volume"
+  },
+  "import/n8n-starter.compose.yml|p1|model": {
+   "cat": "forced",
+   "note": "an Ollama server and a pull job"
+  },
+  "import/n8n-starter.workflow.json|shipped|model": {
+   "cat": "forced",
+   "note": "an LLM chain step and the chat model"
+  },
+  "import/n8n-starter.workflow.json|p1|model": {
+   "cat": "forced",
+   "note": "an LLM chain step and the chat model"
+  },
+  "import/petstore-expanded.swagger.json|shipped|schema": {
+   "cat": "same",
+   "note": "three data models"
+  },
+  "import/petstore-expanded.swagger.json|p1|schema": {
+   "cat": "same",
+   "note": "three data models"
+  },
+  "import/rds-complete-postgres.main.tf|shipped|database": {
+   "cat": "same",
+   "note": "three instances of one database module, and its backup replication"
+  },
+  "import/rds-complete-postgres.main.tf|p1|database": {
+   "cat": "same",
+   "note": "three instances of one database module"
+  },
+  "import/rds-complete-postgres.main.tf|p1|security": {
+   "cat": "forced",
+   "note": "KMS is encryption; Security Group is network policy"
+  },
+  "import/supabase.compose.yml|shipped|service": {
+   "cat": "forced",
+   "note": "eight parts on the generic service; Studio is a UI, Storage is storage, Functions are functions"
+  },
+  "import/supabase.compose.yml|shipped|storage": {
+   "cat": "same",
+   "note": "two volumes"
+  },
+  "import/supabase.compose.yml|p1|database": {
+   "cat": "forced",
+   "note": "Studio, Realtime, Meta and Supavisor drawn as databases"
+  },
+  "import/supabase.compose.yml|p1|service": {
+   "cat": "kind",
+   "note": "Rest and Imgproxy"
+  },
+  "import/support.mmd|shipped|service": {
+   "cat": "forced",
+   "note": "Ticket API fits; Page on-call is an alert; Support agent is a person"
+  },
+  "import/swagger-petstore.openapi.yaml|shipped|service": {
+   "cat": "kind",
+   "note": "three API groups"
+  },
+  "import/swagger-petstore.openapi.yaml|shipped|security": {
+   "cat": "same",
+   "note": "two auth schemes"
+  },
+  "import/swagger-petstore.openapi.yaml|shipped|schema": {
+   "cat": "same",
+   "note": "four data models"
+  },
+  "import/swagger-petstore.openapi.yaml|p1|gateway": {
+   "cat": "forced",
+   "note": "Api Key drawn as a gateway"
+  },
+  "import/swagger-petstore.openapi.yaml|p1|customer": {
+   "cat": "forced",
+   "note": "the User API group and the User model drawn as a person"
+  },
+  "import/swagger-petstore.openapi.yaml|p1|schema": {
+   "cat": "same",
+   "note": "three data models"
+  },
+  "import/vite-ci.workflow.yml|shipped|evaluate": {
+   "cat": "forced",
+   "note": "CI jobs drawn as AI evaluation"
+  },
+  "v3-02-teacher-phenology|p1|observation": {
+   "cat": "forced",
+   "note": "Field notebook drawn as an observation"
+  },
+  "v3-03-researcher-water|p1|paper": {
+   "cat": "state",
+   "note": "Draft paper and Paper revision: one paper at two stages"
+  },
+  "v3-04-sustainability-inventory|shipped|emissions": {
+   "cat": "same",
+   "note": "Scope 1, 2 and 3 calculations"
+  },
+  "v3-04-sustainability-inventory|p1|emissions": {
+   "cat": "same",
+   "note": "two calculations and the emissions dataset"
+  },
+  "compact/article.mock.ir|shipped|step": {
+   "cat": "stand-in",
+   "note": "four habits on the process step"
+  },
+  "compact/article.mock.ir|shipped|concept_card": {
+   "cat": "stand-in",
+   "note": "three ideas on the concept card"
+  },
+  "compact/article.mock.ir|p1|step": {
+   "cat": "stand-in",
+   "note": "as shipped"
+  },
+  "compact/article.mock.ir|p1|concept_card": {
+   "cat": "stand-in",
+   "note": "as shipped"
+  },
+  "ir/water-cycle.ir|shipped|storage": {
+   "cat": "stand-in",
+   "note": "ocean and groundwater on the kind picture (legacy path)"
+  },
+  "ir/water-cycle.ir|shipped|pipeline": {
+   "cat": "stand-in",
+   "note": "three processes on the kind picture (legacy path)"
+  },
+  "render-golden/water-cycle-legacy.ir|shipped|storage": {
+   "cat": "stand-in",
+   "note": "as ir/water-cycle.ir"
+  },
+  "render-golden/water-cycle-legacy.ir|shipped|pipeline": {
+   "cat": "stand-in",
+   "note": "as ir/water-cycle.ir"
+  },
+  "render-golden/science.mmd|shipped|service": {
+   "cat": "stand-in",
+   "note": "six different things on the generic service (Mermaid import)"
+  },
+  "consistency-article/consistency.archie.json|p1|step": {
+   "cat": "stand-in",
+   "note": "six habits on the process step"
+  },
+  "consistency-article/consistency.archie.json|p1|screen_read": {
+   "cat": "forced",
+   "note": "word sense: visual cues and offline mornings drawn as Screen reading"
+  }
+ },
+ "$comment_samePairs": "samePairs: in a group whose cat is not 'same', the pairs that are the same thing; every other pair there is different. In a 'same' group every pair is the same thing.",
+ "samePairs": [
+  [
+   "dify-execution-flow",
+   "shipped",
+   "runtime",
+   "pty mode",
+   "stdio mode"
+  ],
+  [
+   "dify-frontend",
+   "p1",
+   "client",
+   "PopoverTrigger (Dify UI)",
+   "Dify UI popover API"
+  ],
+  [
+   "dify-ux-flow",
+   "shipped",
+   "component",
+   "Block row",
+   "Compound row"
+  ],
+  [
+   "import/apigateway-v2-complete-http.main.tf",
+   "shipped",
+   "gateway",
+   "API Gateway",
+   "API Gateway Disabled"
+  ],
+  [
+   "import/dify.compose.yaml",
+   "shipped",
+   "service",
+   "Oceanbase",
+   "Seekdb"
+  ],
+  [
+   "import/dify.compose.yaml",
+   "p1",
+   "service",
+   "Oceanbase",
+   "Seekdb"
+  ],
+  [
+   "import/dify.compose.yaml",
+   "p1",
+   "gateway",
+   "Agent Ssrf Proxy",
+   "Ssrf Proxy"
+  ],
+  [
+   "import/dify.compose.yaml",
+   "p1",
+   "sandbox",
+   "Sandbox",
+   "Local Sandbox"
+  ],
+  [
+   "import/dify.compose.yaml",
+   "p1",
+   "sandbox",
+   "Dify Agent Local Sandbox Home volume",
+   "Dify Agent Local Sandbox Workspace volume"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "shipped",
+   "model",
+   "Ollama Cpu",
+   "Ollama Gpu"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "shipped",
+   "model",
+   "Ollama Cpu",
+   "Ollama Gpu Amd"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "shipped",
+   "model",
+   "Ollama Gpu",
+   "Ollama Gpu Amd"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "shipped",
+   "model",
+   "Ollama Pull Llama Cpu",
+   "Ollama Pull Llama Gpu"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "shipped",
+   "model",
+   "Ollama Pull Llama Cpu",
+   "Ollama Pull Llama Gpu Amd"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "shipped",
+   "model",
+   "Ollama Pull Llama Gpu",
+   "Ollama Pull Llama Gpu Amd"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "p1",
+   "editor",
+   "Ollama Cpu",
+   "Ollama Gpu"
+  ],
+  [
+   "import/n8n-starter.compose.yml",
+   "p1",
+   "editor",
+   "Ollama Pull Llama Cpu",
+   "Ollama Pull Llama Gpu"
+  ],
+  [
+   "lettuce",
+   "p1",
+   "cli",
+   "Async commands impl",
+   "Reactive commands impl"
+  ]
+ ]
+}

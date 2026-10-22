@@ -1,11 +1,12 @@
 import type {IconId} from '../architecture/icon-catalog.ts';
-import type {Architecture,Boundary,Edge,Kind,Node} from '../architecture/model.ts';
+import {CARRIES,type Architecture,type Boundary,type Edge,type Kind,type Node,type View} from '../architecture/model.ts';
 import {MAX_SHAPES,shapeById} from '../shapes/registry.ts';
 import type {CsId,ShapeSpec} from '../shapes/types.ts';
 import type {DomainResolver} from './domain.ts';
 import type {DomainIconReport} from './explain.ts';
 import {EDGE_KIND_OF,IR_VERSION,IR_VERSIONS,isRelation,slug,type IrDocument,type IrVersion} from './model.ts';
 import {resolveConcept} from './icons.ts';
+import {planView} from './plan.ts';
 import {completeTours} from './tours.ts';
 
 let domainResolver:DomainResolver|undefined;
@@ -30,7 +31,10 @@ const clip=(s:string|undefined,n:number)=>(s??'').slice(0,n);
  *  sets Architecture.subject through finishExplain (plan D2, D3); it needs `await loadDomainResolver()` first, and
  *  throws without it. A concept with an explicit icon= is the author's choice on both paths and gets no rep. A
  *  version-2 document may also name kit shapes (shape=, registry ids only) and state its subject: `subject general`
- *  turns honest rendering on, `subject software` keeps it off. */
+ *  turns honest rendering on, `subject software` keeps it off. It may also declare a view (kind, loop, wrap; at= and
+ *  slot= as view.slots, slot winning; order=; feedback relations as view.feedback), which planView validates, and
+ *  narration (carries= and say= on the edge, say= on the flow). A feedback relation without a kind is drawn exactly as
+ *  before: an event edge, no view (D16). */
 export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boolean;hints?:Record<string,string>;resolver?:'legacy'|'domain'}={}):{architecture:Architecture;warnings:string[];icons?:DomainIconReport[]}{
  if(!(IR_VERSIONS as readonly number[]).includes(ir.version))throw new Error(`Unsupported IR version ${ir.version}.`);
  const explain=opts.resolver==='domain'?domainResolver:undefined;
@@ -39,6 +43,7 @@ export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boole
  if(ir.relations.length>MAX_RELATIONS)throw new Error(`This source has ${ir.relations.length} connections; the studio holds up to ${MAX_RELATIONS}. Import a smaller part.`);
  const warnings:string[]=[],taken=new Set<string>(),idOf=new Map<string,string>();
  const nodes:Node[]=[],reports:DomainIconReport[]=[],v2=ir.version===2,shapes:Record<CsId,ShapeSpec>={};
+ const slots:Record<string,string>={},order:Record<string,number>={},feedback:string[]=[];
  const context=[ir.title,ir.summary].filter(Boolean).join(' ');
  for(const c of ir.concepts){
   if(idOf.has(c.id)){warnings.push(`Duplicate component ${c.id} ignored.`);continue;}
@@ -51,6 +56,9 @@ export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boole
   else ({kind,icon}=resolveConcept(c,opts.hints?.[c.id]));
   const shape=c.shape===undefined?undefined:shapeFor(c.shape,c.id,v2,shapes,warnings);
   nodes.push({id,label:cut(c.label,45)||id,kind,...(keep?{}:{icon}),description:clip(c.description,350),evidence:clip(c.evidence,1200),...(shape?{shape}:{})});
+  if(!v2)continue;
+  const slot=c.slot??c.at;if(slot!==undefined)slots[id]=clip(slot,16);
+  if(c.order!==undefined){if(Number.isInteger(c.order)&&c.order>=0&&c.order<=999)order[id]=c.order;else warnings.push(`Order ${c.order} on ${c.id} was left out.`);}
  }
  const edges:Edge[]=[],edgeTaken=new Set<string>(),edgeOf=new Map<string,string>();
  ir.relations.forEach((r,i)=>{
@@ -61,7 +69,10 @@ export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boole
   const id=r.id&&/^[a-z][a-z0-9_-]{0,40}$/.test(r.id)&&!edgeTaken.has(r.id)?(edgeTaken.add(r.id),r.id):slug(`e_${source}_${target}`,edgeTaken);
   edgeOf.set(r.id??`#${i}`,id);
   const label=r.condition&&!r.label?`if ${r.condition}`:r.label;
-  edges.push({id,source,target,label:cut(label,55),kind:EDGE_KIND_OF[r.type],evidence:clip(r.evidence,1200),inferred:!!r.inferred});
+  let carries=v2?r.carries:undefined;
+  if(carries!==undefined&&!(CARRIES as readonly unknown[]).includes(carries)){warnings.push(`Unknown carries ${String(carries).slice(0,20)} was left out.`);carries=undefined;}
+  edges.push({id,source,target,label:cut(label,55),kind:EDGE_KIND_OF[r.type],evidence:clip(r.evidence,1200),inferred:!!r.inferred,...(carries?{carries}:{}),...(v2&&r.say!==undefined?{say:clip(r.say,240)}:{})});
+  if(r.type==='feedback')feedback.push(id);
  });
  // Groups: at most two levels, one group per component, the innermost wins.
  const boundaries:Boundary[]=[],housed=new Set<string>(),groupIds=new Set(ir.groups.map(g=>g.id));
@@ -85,9 +96,14 @@ export function compileIr(ir:IrDocument,opts:{tours?:boolean;resolveIcons?:boole
  const flows=ir.stories.flatMap(s=>{
   const edgeIds=s.path.map(p=>edgeOf.get(p)??(edges.some(e=>e.id===p)?p:'')).filter(Boolean);
   if(edgeIds.length!==s.path.length)warnings.push(`Story ${s.label} refers to missing connections; those steps were left out.`);
-  return edgeIds.length?[{id:s.id,label:cut(s.label,70),description:clip(s.description,400),edgeIds}]:[];
+  return edgeIds.length?[{id:s.id,label:cut(s.label,70),description:clip(s.description,400),edgeIds,...(v2&&s.say!==undefined?{say:clip(s.say,240)}:{})}]:[];
  });
  let architecture:Architecture={title:cut(ir.title,100)||'Untitled diagram',summary:cut(ir.summary,700),nodes,edges,boundaries:live,flows,notes:ir.notes.map(n=>clip(n,500)).slice(0,30),...(Object.keys(shapes).length?{shapes}:{})};
+ // The view is planned before the tours, which follow it (WS-C). Feedback is recorded only under a declared kind.
+ const kind=v2?ir.kind:undefined,has=(o:object)=>Object.keys(o).length>0;
+ if(!kind&&(has(slots)||has(order)))warnings.push('Slot captions and order= need a kind statement; they were left out.');
+ const declared:View|undefined=kind&&{kind,...(feedback.length?{feedback}:{}),...(kind==='cycle'&&ir.loop?{loop:ir.loop.map(m=>idOf.get(m)??m)}:{}),...(has(slots)?{slots}:{}),...(has(order)?{order}:{}),...(kind==='timeline'&&ir.wrap!==undefined?{wrap:ir.wrap}:{})};
+ const view=planView(architecture,declared,warnings);if(view)architecture.view=view;
  if(opts.tours!==false)architecture=completeTours(architecture);
  if(explain)architecture=explain.finish(architecture,reports);
  // The author's statement outranks the inference.
@@ -109,14 +125,19 @@ function shapeFor(id:CsId,concept:string,v2:boolean,shapes:Record<CsId,ShapeSpec
  return id;
 }
 
-/** Architecture → IR, losslessly, so every existing project has a text form. Kit shapes and the subject are written
- *  (as version 2); node.rep is not, since compiling regenerates it. */
+/** Architecture → IR, losslessly, so every existing project has a text form. Kit shapes, the subject, the view and the
+ *  narration are written (as version 2); node.rep is not, since compiling regenerates it. A slot is written as a
+ *  timeline's at= and as slot= otherwise, a feedback edge as a feedback relation, and a loop or wrap only with the kind
+ *  that uses it; the engine number is not written, since compiling writes engine 1. */
 export function architectureToIr(a:Architecture):IrDocument{
- const version:IrVersion=a.subject||a.nodes.some(n=>n.shape)?2:IR_VERSION;
+ const view=a.view,feedback=new Set(view?.feedback);
+ const version:IrVersion=a.subject||view||a.nodes.some(n=>n.shape)||a.edges.some(e=>e.carries!==undefined||e.say!==undefined)||a.flows.some(f=>f.say!==undefined)?2:IR_VERSION;
+ const slot=(id:string)=>view?.slots&&Object.hasOwn(view.slots,id)?{[view.kind==='timeline'?'at':'slot']:view.slots[id]}:{};
  return {version,title:a.title,summary:a.summary,
-  concepts:a.nodes.map(n=>({id:n.id,label:n.label,kind:n.kind,...(n.icon?{icon:n.icon}:{}),...(n.shape?{shape:n.shape}:{}),description:n.description,evidence:n.evidence})),
-  relations:a.edges.map(e=>({id:e.id,from:e.source,to:e.target,type:e.kind,label:e.label,evidence:e.evidence,...(e.inferred?{inferred:true}:{})})),
+  concepts:a.nodes.map(n=>({id:n.id,label:n.label,kind:n.kind,...(n.icon?{icon:n.icon}:{}),...(n.shape?{shape:n.shape}:{}),...slot(n.id),...(view?.order&&Object.hasOwn(view.order,n.id)?{order:view.order[n.id]}:{}),description:n.description,evidence:n.evidence})),
+  relations:a.edges.map(e=>({id:e.id,from:e.source,to:e.target,type:feedback.has(e.id)?'feedback' as const:e.kind,label:e.label,evidence:e.evidence,...(e.inferred?{inferred:true}:{}),...(e.carries?{carries:e.carries}:{}),...(e.say!==undefined?{say:e.say}:{})})),
   groups:a.boundaries.map(b=>({id:b.id,label:b.label,...(b.parent?{parent:b.parent}:{}),members:b.nodeIds,evidence:b.evidence})),
-  stories:a.flows.map(f=>({id:f.id,label:f.label,description:f.description,path:f.edgeIds})),
-  notes:a.notes,...(a.subject?{subject:a.subject}:{})};
+  stories:a.flows.map(f=>({id:f.id,label:f.label,description:f.description,path:f.edgeIds,...(f.say!==undefined?{say:f.say}:{})})),
+  notes:a.notes,...(a.subject?{subject:a.subject}:{}),
+  ...(view?{kind:view.kind,...(view.kind==='cycle'&&view.loop?{loop:view.loop}:{}),...(view.kind==='timeline'&&view.wrap!==undefined?{wrap:view.wrap}:{})}:{})};
 }

@@ -1,4 +1,5 @@
 import type {Architecture} from './model';
+import type {FixedPath} from './layouts/types.ts';
 type Point={x:number;y:number};
 type Entry={state:number;cost:number;score:number};
 /** Binary heap with the exact pop order of the original "sort descending, pop the last" queue:
@@ -18,7 +19,13 @@ class Frontier{
 /** Orthogonal visibility grid. Component/label rectangles are hard obstacles;
  * previously occupied tracks and crossings carry a cost so routes spread out. */
 export type RouteStats={fallbacks:string[];relaxed?:string[]};
-export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteStats,plan:[number,'source'|'span'][]=[[2,'source'],[4,'source'],[2,'span'],[4,'span'],[6,'span']]){
+/** `fixed`: paths a layout engine drew itself (a cycle's ring arcs). They are returned as they are and never searched;
+ *  every other edge is routed as if they were absent until WS-C marks their samples occupied. */
+export type RouteOptions={fixed?:ReadonlyMap<string,FixedPath>};
+export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteStats,plan:[number,'source'|'span'][]=[[2,'source'],[4,'source'],[2,'span'],[4,'span'],[6,'span']],opts:RouteOptions={}):Map<string,string>{
+ // With no fixed path, the search and its result are today's.
+ const fixed=opts.fixed;
+ if(fixed?.size){const routes=routeEdges({...a,edges:a.edges.filter(e=>!fixed.has(e.id))},points,stats,plan);for(const e of a.edges){const f=fixed.get(e.id);if(f)routes.set(e.id,f.d);}return routes;}
  // Try the original grid first so diagrams that already route cleanly keep identical paths. Only
  // when a connection cannot keep clear of unrelated routes, open more spare channels between
  // columns and rows and keep whichever attempt leaves the fewest compromised connections.

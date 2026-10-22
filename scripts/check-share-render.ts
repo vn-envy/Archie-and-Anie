@@ -3,13 +3,16 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { project, parseProject, withV2, type Project } from '../lib/studio/project';
-import { KIT_SHAPES, KIT_SHAPE_NAMES } from '../lib/shapes/registry';
+import { KIT_SHAPES } from '../lib/shapes/registry';
+import type { CsId } from '../lib/shapes/types';
 import { sample } from '../lib/architecture/sample';
 import { edgeRoutes, layout } from '../lib/architecture/render';
 import { renderPresentation, presentationSvg, publicProject, shareProblem, routesFor, renderStill, removedPage, reportPage, SHARE_LIMITS, DEFAULT_ORIGIN } from '../lib/studio/presentation';
 import { readmeSvg, readmeSvgProblem } from '../lib/studio/readme-svg';
 import { cardSvg, carouselPages, CARD } from '../lib/studio/card';
 import { networkOf } from '../lib/security/limits';
+import { mountStory } from '../lib/studio/story-player';
+import { pinPlayer } from './check-render-golden';
 /** Shares are drawn once on the Worker from routes the publishing browser computed. This checks that those routes
  *  draw exactly what the Worker's own route search would, that the Worker only accepts well-formed routes, the size
  *  caps, the badge per plan, the link card's layout, the CPU a publication costs at the caps, and that a change to what
@@ -138,10 +141,17 @@ pass();
 
 // Stored renders are served until RENDER_VERSION changes, so whatever changes them (the renderer, palette, player or
 // page wrappers) must come with a new version. Their digest for a fixed set of shares is recorded per version.
+// The P3 golden policy (docs/strategy/p3-explain-anything-plan.md D10): the page and the embed are digested with the
+// player the renders were recorded with (render-golden/player-golden.txt) in place of today's, so a mountStory edit,
+// which every new share inlines, never moves a stored render. While mountStory is that text, the substitution must
+// change nothing.
+const playerPin = readFileSync('scripts/fixtures/render-golden/player-golden.txt', 'utf8'), atPin = mountStory.toString() === playerPin;
+let substituted = 0;
+const pinned = (html: string) => { const out = pinPlayer(html, playerPin); if (atPin) assert.equal(out, html, 'at the pin the player substitution changes nothing'); substituted++; return out; };
 const version = Number(readFileSync('lib/studio/shares.ts', 'utf8').match(/export const RENDER_VERSION = (\d+);/)![1]), fixture = 'scripts/fixtures/share-renders.json';
 const renders = [base, ...examples.filter(e => ['prometheus.json', 'tauri.json', 'v3-01-plant-ai-quality.json'].includes(e.f)).map(e => e.p)].flatMap(p => [true, false].flatMap(badge => {
     const routes = edgeRoutes(p.architecture, p.positions), svg = presentationSvg(p, routes), url = 'https://x.test/s/' + 'a'.repeat(32), report = url + '/report';
-    return [renderPresentation(p, { url, preview: url + '/preview.png', origin: 'https://x.test', ref: 'shared-diagram', remixId: 'a'.repeat(32), badge, routes, report, svg }), renderPresentation(p, { url, origin: 'https://x.test', ref: 'embed', embed: true, badge, routes, report, svg }), readmeSvg(p, { badge, routes, svg }), renderStill(p, { url, origin: 'https://x.test', id: 'a'.repeat(32), badge, report })];
+    return [pinned(renderPresentation(p, { url, preview: url + '/preview.png', origin: 'https://x.test', ref: 'shared-diagram', remixId: 'a'.repeat(32), badge, routes, report, svg })), pinned(renderPresentation(p, { url, origin: 'https://x.test', ref: 'embed', embed: true, badge, routes, report, svg })), readmeSvg(p, { badge, routes, svg }), renderStill(p, { url, origin: 'https://x.test', id: 'a'.repeat(32), badge, report })];
 }));
 const digest = createHash('sha256').update(renders.join('\u0000')).digest('hex');
 if (process.argv.includes('--update')) writeFileSync(fixture, JSON.stringify({ version, digest }, null, 1) + '\n');
@@ -150,14 +160,15 @@ assert(recorded.version === version, `RENDER_VERSION is ${version} but ${fixture
 assert(recorded.digest === digest, `Stored share renders changed without a new RENDER_VERSION: shares already published would keep the old render. Bump RENDER_VERSION in lib/studio/shares.ts, then run this check with --update.`);
 pass();
 
-// Kit shapes at the caps (D17): 30 components, every one drawn with one of the registry's current shapes, so every
-// family they use (today blue, teal and amber). Used by the version-2 digest below and by the CPU rows after it.
-const kitIds = Object.values(KIT_SHAPE_NAMES), kitCap = ((): Project => {
+// Kit shapes at the caps (D17): 30 components, every one drawn with one of the 6 P2 shapes, so every family they use
+// (blue, teal and amber). Used by the version-2 digest below and by the CPU rows after it. The ids are listed here, not
+// read from the registry, so registry growth (P3 D10) never moves the version-2 digest.
+const kitIds = ['cs_4db69f1e87cc', 'cs_da0bcad3d85d', 'cs_6fe5e93cf48b', 'cs_d0d3627ea857', 'cs_af37c981c0a6', 'cs_0632e4100993'] as CsId[], kitCap = ((): Project => {
     const p = synth(SHARE_LIMITS.components, SHARE_LIMITS.connections);
     const nodes = p.architecture.nodes.map((n, i) => ({ ...n, shape: kitIds[i % kitIds.length] }));
     return withV2({ ...p, architecture: { ...p.architecture, nodes, shapes: Object.fromEntries(kitIds.map(id => [id, structuredClone(KIT_SHAPES[id])])) } });
 })();
-assert.equal(kitIds.length, 6);assert.equal(shareProblem(kitCap), '');assert.equal(Object.keys(kitCap.architecture.shapes!).length, 6);
+assert.equal(kitIds.length, 6);assert(kitIds.every(id => Object.hasOwn(KIT_SHAPES, id)), 'the P2 six stay in the registry');assert.equal(shareProblem(kitCap), '');assert.equal(Object.keys(kitCap.architecture.shapes!).length, 6);
 assert(kitIds.length <= SHARE_LIMITS.shapes);
 const kitPosted = JSON.stringify(kitCap), kitRoutes = Object.fromEntries(kitCap.architecture.edges.map(e => { const pts = layout(kitCap.architecture).points, s = pts.get(e.source)!, t = pts.get(e.target)!; return [e.id, `M${s.x} ${s.y} H${t.x} V${t.y}`]; }));
 
@@ -173,11 +184,12 @@ const kitShare = publicProject(parseProject(kitPosted));
 assert.equal(kitShare.version, 2, 'the kit-shape project publishes as version 2');
 const rendersV2 = ([[civic, edgeRoutes(civic.architecture, civic.positions)], [kitShare, kitRoutes]] as const).flatMap(([p, routes]) => [true, false].flatMap(badge => {
     const svg = presentationSvg(p, routes), url = 'https://x.test/s/' + 'a'.repeat(32), report = url + '/report';
-    return [JSON.stringify(p), renderPresentation(p, { url, preview: url + '/preview.png', origin: 'https://x.test', ref: 'shared-diagram', remixId: 'a'.repeat(32), badge, routes, report, svg }), renderPresentation(p, { url, origin: 'https://x.test', ref: 'embed', embed: true, badge, routes, report, svg }), readmeSvg(p, { badge, routes, svg }), renderStill(p, { url, origin: 'https://x.test', id: 'a'.repeat(32), badge, report })];
+    return [JSON.stringify(p), pinned(renderPresentation(p, { url, preview: url + '/preview.png', origin: 'https://x.test', ref: 'shared-diagram', remixId: 'a'.repeat(32), badge, routes, report, svg })), pinned(renderPresentation(p, { url, origin: 'https://x.test', ref: 'embed', embed: true, badge, routes, report, svg })), readmeSvg(p, { badge, routes, svg }), renderStill(p, { url, origin: 'https://x.test', id: 'a'.repeat(32), badge, report })];
 }));
 assert(rendersV2.slice(1, 4).every(r => r.includes('data-icon="cs_da0bcad3d85d"')), 'cs-civic: the page, embed and README image draw the gavel');
 assert(rendersV2.slice(11, 14).every(r => kitIds.every(id => r.includes(`data-icon="${id}"`))), 'the kit-shape project: the page, embed and README image draw all 6 shapes');
 const digestV2 = createHash('sha256').update(rendersV2.join('\u0000')).digest('hex');
+assert.equal(substituted, 24, 'every stored page and embed (16 version-1 and 8 version-2) was digested with the pinned player');
 if (process.argv.includes('--update') || process.argv.includes('--update-v2')) writeFileSync(fixtureV2, JSON.stringify({ version, digest: digestV2 }, null, 1) + '\n');
 const recordedV2 = JSON.parse(readFileSync(fixtureV2, 'utf8')) as { version: number; digest: string };
 assert(recordedV2.version === version, `RENDER_VERSION is ${version} but ${fixtureV2} records ${recordedV2.version}: run this check with --update to record the new renders.`);
@@ -207,4 +219,4 @@ assert(kitPublishMs < 40, `publish render with kit shapes ${kitPublishMs.toFixed
 assert(kitReadmeMs < 60, `README render with kit shapes ${kitReadmeMs.toFixed(1)} ms`);
 assert(kitSourceMs < 10, `project.json read with kit shapes ${kitSourceMs.toFixed(1)} ms`);
 pass();
-console.log(`PASS: ${count} share render checks (browser routes match the route search, route validation, caps, CPU at the caps, badge per plan, link card layout, report and acceptable-use links, IPv6 /64 limits, render version; kit shapes: the version-2 render digest and CPU at the caps).`);
+console.log(`PASS: ${count} share render checks (browser routes match the route search, route validation, caps, CPU at the caps, badge per plan, link card layout, report and acceptable-use links, IPv6 /64 limits, render version; kit shapes: the version-2 render digest and CPU at the caps); ${substituted} stored pages and embeds digested with the pinned player (D10)${atPin ? ', which at the pin changes nothing' : ''}.`);
