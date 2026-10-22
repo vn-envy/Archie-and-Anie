@@ -253,3 +253,140 @@ and develop's encode loop (:237-242) is byte-identical, now at :240-245. The han
 - **Owner, 22 Oct:** the owner heard a level-matched A/B and chose **the limiter**, so it ships as built at about
   -15.5 LUFS. The sign-off is in the hand-off note (`fix/export-launch` e19ccba). L is ready for P1's
   integrator, a week ahead of the 29 Oct date.
+
+## The wave starts early, 22 Oct 2026 (the owner: "go now, don't wait")
+
+The day-3 wave started on Thu 22 Oct, not Mon 26 Oct. Only the start date moved: every gate, wait, tag and owner
+review keeps its own rule and date.
+
+**Five builder sessions, the most allowed at once.** Each one builds, then gets two adversarial reviews, then a fix
+pass:
+
+| Stream | Branch | Base | Target |
+|---|---|---|---|
+| WS-G | `wip/p3-G-side` | 12ebb5d | S2-S6; "ready to tag `p3-G-lists`" |
+| WS-Bb | `wip/p3-Bb-specs` | a460678, plus 12ebb5d and `p3-Ba1` | Person v2 preview; Q-V3's step stand-in and swap proposal; batch plan; calibration report; batch-1 drafts (report-only) |
+| WS-Ba | `wip/p3-Ba-kit` | 127b1db, plus 12ebb5d | `p3-Ba2` (G10, G12, P12, P13, details) |
+| WS-C | `wip/p3-C-structure` | 12ebb5d | `p3-C1` (engines and arcs); Q30's hint only after |
+| Scene pilot | `wip/p4-scene-pilot` | `origin/explainer/2026-10-21` (2ec1822) | `pilot-grammar-v0`, then `pilot-family-v0` |
+
+**Waiting their turn:** WS-D, WS-E, WS-F, the held-out kit film, and the router's two blind sessions.
+
+**12ebb5d** merges `wip/p3-int-drafts` (da8268c) into this branch. Its `spec-list.json` is a superset of 1ddd9ac's:
+the same `approved`, `source`, `persons` and `specs`, plus figures, indexing, level2, batches and notes. The merge
+also brings `expected.json` (draft; Q10 review due 28 Oct), the fresh-set protocol and the exposures record.
+
+**The held-out organ** was drawn at 2026-10-22T10:22:23Z with a fair 4-sided roll (`secrets.randbelow`) over heart,
+lungs, kidneys and digestion. Only its commitment is recorded here:
+
+`sha256(organ|salt) = 7b7ec71b00628968f96c84078f907b68208fb4f0f911fc0495165992ebed3623`
+
+The organ and its salt stay in the integrator's sealed folder until pilot day 6. No builder is told.
+
+**Housekeeping.**
+- Disk was nearly full, with 466 MB left. Twelve finished worktrees were removed, each clean and pushed, along with
+  scratch audio.
+- G and C share wt-p3's `node_modules`, and the pilot shares the P2 kit's (the same lockfile).
+- No builder may install packages.
+
+## The owner approves everything waiting, 22 Oct 2026 ("Approved all in waiting. So move ahead fast now")
+
+**Reviews, approved as is, six days early:**
+- **The fresh set.** Frozen in "Freeze the P3 fresh set before tuning" (109fa14, `wip/p3-A-freeze`, pushed), with
+  `reviewedBy` filled. It was mini-merged as d1b3659, with the fixture only. WS-A writes `baseline.json` from
+  `--dev-only` runs.
+- **The founder77 amendment.** "Amend the founder set for P3 shapes" (76a861c) is the integrator's reviewed diff,
+  applied unchanged: 63 of 80 cases, 54 accepts and 71 prohibits. `reviewedBy` records both reviews.
+- **`expected.json` and Q10's kinds**, as recommended (61187eb).
+
+**Taken as approved with the same reply:**
+- A.3's contested router verdicts (†), as the plan lists them;
+- the router blind set's labels;
+- the 5-session cap. Every stream that was waiting started at once.
+
+The Person v2 preview (P) is still owed to the owner as a picture: it is a go/no-go on art not yet drawn. Batch 2's
+figures wait on it.
+
+**Started, 22 Oct (at most 11 sessions, on 4 CPUs):**
+- WS-A (`wip/p3-A-resolver`): `baseline.json`, then the carry items through 4.11, including the icon-variety
+  per-concept fixes.
+- WS-D (`wip/p3-D-narration`, new): parity, the schedule, captions, carries, the 9:16 safe area and the caption clamp,
+  toward wave 1.
+- WS-E (`wip/p3-E-platform`): the gate (e) re-base, the chain and registry, and the ledger lines for G and for the
+  icon-variety marks, toward wave 1.
+- WS-F (`wip/p3-F-templates`, new): the template format, the gallery and two drafts, plus the Q-V4 redraw proposal.
+  No example file or golden changes yet.
+- The held-out kit film, on `local/p4-heldout` in the integrator's folder. It is local only, never pushed or posted,
+  with no ledger entry. Its trend reads "founder-directed exception: pilot held-out reference, not posted (Q31)".
+- The router blind set: a writer, then a blind labeller, each given only S1's text. Their disagreements go to the
+  owner. `side-heldout.json` is committed only after `p3-G-lists`.
+
+**New guards for these builders:**
+- `p3-tools/heavy.sh`: two machine-wide slots for builds, browser runs and renders.
+- `p3-tools/check-engine-dev.sh`: check:engine with check-resolver pinned to `--dev-only`.
+
+The five streams started earlier were told to run plain check:engine. On this branch, that prints only P2's trap
+held-out aggregates: the P2 traps were already scored at P2's exit, and no founder77 or fresh-p3 row is printed. Their
+reviews will confirm what each one ran, and any real exposure goes into `p3-exposures.md`.
+
+### An account error interrupted every builder, 22 Oct 2026, about 10:50-10:55 UTC
+
+Every builder session stopped with the same error from the account, not from the work: "Your organization has
+disabled Claude subscription access for Claude Code". Access came back within minutes.
+
+**What the stopped builders left.** Their commits and uncommitted changes stayed in the worktrees:
+- Bb: the Person v2 preview drafts.
+- Ba, A and E: their merges of the integrated base.
+- C: the five exit-3 fixtures, plus uncommitted arcs and scaffold work.
+- The pilot: the day-1 grammar, plus an uncommitted compile.ts.
+- G: two uncommitted files.
+
+**The restart.** All nine streams and the held-out film were restarted at about 11:05 with a resume note. Each
+continues from its worktree's state and never discards work without saying why.
+
+**The router blind set is done.** A writer and a blind labeller, each given only S1's text, produced 40 topics: 32
+one-line topics and 8 outlines. Their labels are 14 process, 14 mechanism, 8 mixed and 4 unknown, and they agree on
+all 40, so there are no disagreements to send the owner. The set is kept in the integrator's folder
+(`router-blind/blind-2026-10-22.json`), where WS-G never sees it. It becomes `side-heldout.json` after `p3-G-lists`
+and is scored once, as S6 says.
+
+### A usage limit, a red base, and the restart, 22 Oct 2026
+
+**The limit.** At about 12:40 UTC, every session hit "You've hit your session limit · resets 4pm (UTC)". Ten parallel
+builders spent the window in about an hour. Three builds had finished by then: Bb at 6d62548, C at bf1de10 (ready
+for `p3-C1`) and F at b29553b. Their reviews did not run. G, A, Ba, D, E, the pilot and the held-out film stopped
+mid-build.
+
+**The integration branch was red, and this was the integrator's error.** The founder-set amendment (76a861c) added
+`shape:` entries, which the base's check-resolver rejects. The amendment commit also left the founder baseline's
+`casesSha256` stale, though WS-A step 3 says the amendment records it. Fixed at 22d1af0:
+- **87c5211** mini-merges WS-A's reviewed gate code (a81e600), ahead of its wave-2 merge. It allows `shape:` entries,
+  scores them by D4, and adds the P3 modes. It brings no carry items.
+- **22d1af0** records the amended set's `casesSha256`. No pick changes: the amendment adds shape names only, and
+  nothing is indexed. The same commit writes the freeze's fresh-set baseline from `--dev-only --fresh-baseline`: 40
+  dev cases, no held-out case resolved. WS-A pins its sha in its next commit.
+- `check-resolver --dev-only` passes, and so does the integrator's default run (the held-out floor reads "pass"). tsc
+  is clean.
+
+**Backups.** Every stream branch is pushed with its committed work so far (unreviewed), because the container is
+ephemeral:
+
+| Branch | Commit |
+|---|---|
+| G | 574b000 |
+| Bb | a0d3fc9 |
+| Ba | 2c4810d |
+| C | 7ea0564 |
+| pilot | 9b04d73 |
+| A | 7e712e7 |
+| D | 6c9b7d4 |
+| E | 9d13e15 |
+| F | 918d26a |
+
+Bb, C and F also got 22d1af0 merged in by the integrator.
+
+**The restart, about 18:30 UTC.** The streams were relaunched in order, so a limit stops fewer of them half-done:
+1. Bb, C and F's reviews and fixes, reusing their cached builds.
+2. G, A and the pilot, resuming.
+3. Ba, D and E start when the first three finish.
+4. The held-out film follows the pilot's day 5.
