@@ -1,40 +1,41 @@
 import assert from 'node:assert/strict';
-import {existsSync,readFileSync,readdirSync} from 'node:fs';
+import {mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,posix} from 'node:path';
 import {parseProject,type Project} from '../lib/studio/project.ts';
 import {loadTemplate,parseTemplateCards,templateFor,templateHref,templateLink,TEMPLATE_ROUTE,type TemplateCard,type TemplateEntry} from '../lib/studio/templates.ts';
-import {OUT,SOURCE,buildTemplate,buildTemplates,builtFiles,readEntries,scheduleOf,type Built} from './build-templates.ts';
+import {OUT,SOURCE,buildTemplate,buildTemplates,builtFiles,readEntries,scheduleOf,staleFiles,strayFiles,thingKey,type Built} from './build-templates.ts';
 
-/** The tier-0 template gates (P3 plan WS-F step 1, 3.14, D19; the icon-variety lint of p3-icon-variety.md section 6).
- *  Planted controls first, in this run: each fault below must be caught, or the check fails. Then every template in
- *  templates/index.json is built in memory and must:
- *   - compile with 0 warnings, with explicit art (icon= or shape=) on every concept, in the manifest's view kind;
- *   - be byte-equal to its committed file, at most 40 KB, and open through parseProject (the gallery index at most 4 KB,
- *     and no other file in public/templates);
+/** The tier-0 template gates (P3 plan WS-F step 1, 3.14, D19, section 7's template row; the icon-variety lint of
+ *  p3-icon-variety.md section 6). Planted controls first, in this run: each fault below must be caught, or the check
+ *  fails. Then every template in templates/index.json is built in memory and must:
+ *   - compile with 0 warnings, with icon= on every concept (a kit shape on top), in the manifest's view kind;
+ *   - be byte-equal to its committed file, at most 40 KB, and open through parseProject; the gallery index is at most
+ *     4 KB, and public/templates holds no other file;
  *   - have component pop-ups on, so its captions are burned in;
  *   - tell a story of at most 8 steps, each narrated by say=, of at most 11 words at 8 steps (12 at 7 or fewer), each
  *     readable in its step's dwell at 2.5 words a second, in a 9:16 video of at most 60.0 s at speed 1 (storySchedule
  *     and timeline());
- *   - draw no picture for two different things (the narrow same-thing key), unless the manifest lists the share as true
- *     of all of them. Stand-in cards that repeat are listed until their marks land (V6, wave 2), and fail under --exit;
+ *   - draw no picture for two different things (V2's narrow same-thing key), unless the manifest lists the share as
+ *     true of all of them;
  *   - under --exit only: facts.status reviewed, and facts.textSha256 equal to the text's sha256.
- *  The lesson chip's matcher (split plan S4) and loadTemplate's id check are checked too.
+ *  No file under app/, lib/ or components/ imports a template file, so none lands in a JS chunk (section 7). The lesson
+ *  chip's matcher (split plan S4) and loadTemplate's id check are checked too.
+ *
+ *  One named deviation, for the integrator to accept: icon-variety section 6 asks for the share lint with no stand-in
+ *  exemption. Here, different things on the stand-in card (concept_card) are listed, not failed, until --exit. V6's
+ *  marks never reach a template: every template concept has icon=, so it is never resolved, has no report and is never
+ *  a card (section 4 step 1, V8). So the listing does not end by itself. It ends when each listed concept gets an honest
+ *  picture or kit shape, or when the integrator lets build-templates store marks on explicit cards (an amendment to V8).
  *    node --import tsx scripts/check-templates.ts [--exit] */
 const exit=process.argv.includes('--exit');
 const MAX_FILE=40_000,MAX_INDEX=4_000,MAX_SECONDS=60,MAX_STEPS=8,STAND_IN='concept_card';
 /** The templates S4's chip may offer beside a lesson: the three physical ones. Another needs the owner's word. */
 const PHYSICAL=new Set(['water-cycle','photosynthesis','vaccine']);
 let checks=0;const ok=()=>checks++;
-
-/** p3-icon-variety.md V2: two labels name the same thing when they are equal after lower case, punctuation to spaces,
- *  dropping "a", "an" and "the", and folding plurals. Nothing else is dropped. (WS-A's lib/ir/icon-variety.ts ships the
- *  same rule in wave 2; this check then imports it.) */
-function sameThingKey(label:string):string{
- return label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(w=>w&&!['a','an','the'].includes(w))
-  .map(w=>w.length>3&&w.endsWith('ies')?`${w.slice(0,-3)}y`:/(?:ch|sh|ss|x)es$/.test(w)?w.slice(0,-2):w.length>1&&w.endsWith('s')&&!w.endsWith('ss')?w.slice(0,-1):w).join(' ');
-}
 const words=(s:string)=>s.trim().split(/\s+/).filter(Boolean).length;
 
-/** Pictures drawn for different things: problems, and stand-in repeats that wait for marks. */
+/** Pictures drawn for different things: problems, and the stand-in repeats listed before --exit (the deviation above). */
 function variety(b:Built):{problems:string[];waiting:string[]}{
  const {id}=b.entry,a=b.project.architecture,problems:string[]=[],waiting:string[]=[];
  const picture=(n:Project['architecture']['nodes'][number])=>n.shape?`shape ${n.shape}`:`icon ${n.icon}`;
@@ -42,11 +43,11 @@ function variety(b:Built):{problems:string[];waiting:string[]}{
  for(const n of a.nodes)groups.set(picture(n),[...groups.get(picture(n))??[],n]);
  const shares=b.entry.shares??[],used=new Set<number>();
  for(const [art,nodes] of groups){
-  if(new Set(nodes.map(n=>sameThingKey(n.label))).size<2)continue;
+  if(new Set(nodes.map(n=>thingKey(n.label))).size<2)continue;
   const listed=shares.findIndex(s=>nodes.every(n=>s.ids.includes(n.id)));
   if(listed>=0){used.add(listed);continue;}
   const names=nodes.map(n=>n.label).join(', ');
-  if(art===`icon ${STAND_IN}`)(exit?problems:waiting).push(`${id}: ${nodes.length} different things share the stand-in card (${names})${exit?'; give each its own picture or mark':''}`);
+  if(art===`icon ${STAND_IN}`)(exit?problems:waiting).push(`${id}: ${nodes.length} different things share the stand-in card (${names})${exit?'; give each an honest picture or kit shape (marks do not reach templates)':''}`);
   else problems.push(`${id}: different things share ${art} (${names}); give each an honest picture, or list the share in templates/index.json with why it is true of all of them`);
  }
  shares.forEach((s,i)=>{
@@ -58,11 +59,26 @@ function variety(b:Built):{problems:string[];waiting:string[]}{
  return {problems,waiting};
 }
 
-/** Every gate one built template must pass, as problems; and the stand-in repeats that wait. */
+/** The gallery index's own gate: at most 4 KB (section 7). */
+const indexProblems=(index:string)=>Buffer.byteLength(index)>MAX_INDEX?[`the gallery index is ${Buffer.byteLength(index)} B, over ${MAX_INDEX}`]:[];
+
+/** Section 7: template files are never in a JS chunk. A static import, re-export, import() or require() in app/, lib/
+ *  or components/ whose path resolves to templates/** or public/templates/** would put one there. The gallery and the
+ *  chip fetch the built files at run time instead. */
+const SPECIFIER=/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)['"`]([^'"`]+)['"`]/gm;
+function templateImports(file:string,src:string):string[]{
+ return [...src.matchAll(SPECIFIER)].map(m=>m[1]).filter(spec=>{
+  const path=spec.startsWith('@/')?spec.slice(2):spec.startsWith('/')?spec.slice(1):spec.startsWith('.')?posix.normalize(posix.join(posix.dirname(file),spec)):null;
+  return path!==null&&/^(?:public\/)?templates(?:\/|$)/.test(path);
+ }).map(spec=>`${file} imports ${spec}`);
+}
+const codeFiles=(dir:string):string[]=>readdirSync(dir).flatMap(n=>{const p=`${dir}/${n}`;return statSync(p).isDirectory()?codeFiles(p):/\.[cm]?[jt]sx?$/.test(n)?[p]:[];});
+
+/** Every gate one built template must pass, as problems; and the stand-in repeats listed before --exit. */
 function templateProblems(b:Built):{problems:string[];waiting:string[]}{
  const {id}=b.entry,p=b.project,a=p.architecture,out:string[]=[];
  for(const w of b.warnings)out.push(`${id}: compileIr warned: ${w}`);
- for(const n of a.nodes)if(!n.icon&&!n.shape)out.push(`${id}: ${n.id} has no explicit art`);
+ for(const n of a.nodes)if(!n.icon)out.push(`${id}: ${n.id} has no explicit icon`);
  if((a.view?.kind??'system')!==b.entry.kind)out.push(`${id}: drawn as ${a.view?.kind??'system'}, but the manifest says ${b.entry.kind}`);
  const bytes=Buffer.byteLength(b.file);if(bytes>MAX_FILE)out.push(`${id}: ${bytes} B, over ${MAX_FILE}`);
  if(!p.presentation.popups)out.push(`${id}: component pop-ups are off, so no caption is burned in`);
@@ -98,7 +114,10 @@ const chain=(n:number,say:number)=>['version 2','title Planted chain','kind proc
 const chainEntry=(n:number):TemplateEntry=>({id:`chain-${n}`,title:'Planted chain',subject:'business',kind:'process',ir:`chain-${n}.ir`,flowId:'main',facts:{status:'draft'}});
 const rescheduled=(b:Built,edit:(p:Project)=>void):Built=>{const p=structuredClone(b.project);edit(p);return {...b,project:p,...scheduleOf(p)};};
 
-assert.throws(()=>buildTemplate(water,swap(waterIr,' icon=tide','')),/names its art/,'planted: a concept with no icon= or shape= stops the build');ok();
+assert.throws(()=>buildTemplate(water,swap(waterIr,' icon=tide','')),/names its art with icon=/,'planted: a concept with no icon= stops the build');ok();
+assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=rain','shape=@raindrop')),/names its art with icon=.*rain do not/,'planted: a kit shape with no icon= under it stops the build (it would be resolved)');ok();
+assert.doesNotThrow(()=>buildTemplate(water,swap(waterIr,'icon=rain','icon=rain shape=@raindrop')),'control: a kit shape on top of icon= builds');ok();
+assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=rain','icon=rain shape=cs_0123456789ab')),/write a kit shape by name/,'planted: a raw shape id in a source stops the build');ok();
 assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=tide','icon=tide shape=@no_such_shape')),/no approved kit shape is named no_such_shape/,'planted: an unknown shape name stops the build');ok();
 assert.doesNotThrow(()=>buildTemplate(water,`# shape=@no_such_shape\n${waterIr}`),'control: a shape name in a comment is left alone');ok();
 assert.throws(()=>buildTemplate({...water,flowId:'nope'},waterIr),/flowId nope/,'planted: a flowId the template lacks stops the build');ok();
@@ -123,16 +142,20 @@ const twice=swap(swap(waterIr,'"Clouds" role=object icon=cloud','"Cloud" role=ob
 clean(buildTemplate(water,twice),'the same thing twice ("Cloud", "Clouds") on one picture');
 caught(buildTemplate({...water,shares:[{ids:['cloud','rain'],why:'stale'}]},twice),/names no picture drawn for different things/,'a stale share (the same thing needs none)');
 {const b=buildTemplate(water,swap(waterIr,'icon=aquifer','icon=concept_card').replace('icon=river','icon=concept_card')),v=templateProblems(b);
- assert(exit?v.problems.some(x=>/stand-in card/.test(x)):v.waiting.some(x=>/2 different things share the stand-in card/.test(x))&&!v.problems.length,'planted: repeated stand-in cards are listed (and fail under --exit)');ok();}
+ assert(exit?v.problems.some(x=>/stand-in card/.test(x)):v.waiting.some(x=>/2 different things share the stand-in card/.test(x))&&!v.problems.length,'planted: repeated stand-in cards are listed (and fail under --exit)');ok();
+ const one=templateProblems(buildTemplate(water,swap(waterIr,'icon=aquifer','icon=concept_card')));
+ assert(!one.problems.length&&!one.waiting.length,'control: one stand-in card is no repeat');ok();}
 caught(buildTemplate({...vaccine,id:'restaurant'},vaccineIr),/only the physical templates/,'topics on a template that is not physical');
-assert.equal(sameThingKey('The Memory cells'),'memory cell');assert.equal(sameThingKey('Antibodies'),'antibody');assert.equal(sameThingKey('Boxes, the'),'box');
-assert.notEqual(sameThingKey('Group A'),sameThingKey('Group B'));assert.notEqual(sameThingKey('Blood to the lungs'),sameThingKey('Blood from the lungs'));assert.notEqual(sameThingKey('Glass'),sameThingKey('Gla'));ok();
+assert.equal(thingKey('The Memory cells'),'memory cell');assert.equal(thingKey('Antibodies'),'antibody');assert.equal(thingKey('Boxes, the'),'box');assert.equal(thingKey('Glasses'),'glass');
+assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKey('Blood to the lungs'),thingKey('Blood from the lungs'));assert.notEqual(thingKey('Glass'),thingKey('Gla'));assert.equal(thingKey('Gas'),'gas');ok();
 {// The facts gates hold only under --exit; their logic is checked either way, against a reviewed copy.
  const b=buildTemplate(water,waterIr),reviewed=(sha:string)=>({...b,entry:{...b.entry,facts:{status:'reviewed' as const,textSha256:sha}}});
  assert.equal(templateProblems(reviewed(b.textSha256)).problems.length,0,'control: reviewed facts with the right sha pass');
  if(exit){caught(b,/facts are not reviewed/,'draft facts at the exit');caught(reviewed('0'.repeat(64)),/textSha256 is not/,'a stale textSha256 at the exit');}
  else assert.equal(templateProblems(reviewed('0'.repeat(64))).problems.length,0,'facts are not gated before --exit');
  assert.notEqual(buildTemplate(water,swap(waterIr,'Holds most of','Holds nearly all of')).textSha256,b.textSha256,'a text edit changes textSha256');
+ assert.notEqual(buildTemplate({...water,title:'Water on the move'},waterIr).textSha256,b.textSha256,'a new gallery title changes textSha256');
+ assert.equal(buildTemplate({...water,topics:['rain']},waterIr).textSha256,b.textSha256,'topics, which no reader sees, leave textSha256 alone');
  assert.equal(buildTemplate(water,swap(waterIr,'icon=tide','icon=lake')).textSha256,b.textSha256,'a picture swap leaves textSha256 alone');
  ok();}
 
@@ -159,9 +182,16 @@ ok();
  assert(!asked.some(u=>u!=='/templates/index.json'),'a refused id is never fetched');
  const p=await loadTemplate('water-cycle',get,open);assert.equal(p.architecture.view?.kind,'cycle');assert.equal(p.version,2);ok();}
 {// The module the chip and the gallery import stays light: types only, and import() for the parser and the loader.
- const light=(src:string)=>[...src.matchAll(/^import\s+(?!type\b)[^;]*from\s*['"]([^'"]+)['"]/gm)].map(m=>m[1]);
+ // A value import, a value re-export (`export {x} from`, `export * from`) and a side-effect import all count.
+ const light=(src:string)=>[...src.matchAll(/^\s*(?:import|export)\s+(?!type\b)[^;'"]*?\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm)].map(m=>m[1]??m[2]);
  assert.deepEqual(light(readFileSync('lib/studio/templates.ts','utf8')),[],'lib/studio/templates.ts has no value import');
- assert.deepEqual(light("import type {A} from './a';\nimport {parseProject} from './project';"),['./project'],'planted: a value import is caught');ok();}
+ assert.deepEqual(light("import type {A} from './a';\nexport type {B} from './b';\nconst p=import('./c');\nimport {parseProject} from './project';\nexport {prepareProject} from './prepare';\nexport * from './x';\nimport './side';"),
+  ['./project','./prepare','./x','./side'],'planted: value imports, re-exports and side-effect imports are caught, types and import() are not');ok();}
+{// Section 7: no template file in a JS chunk.
+ assert.deepEqual(templateImports('components/studio/x.tsx',"import cards from '@/public/templates/index.json';\nconst t=import('../../templates/vaccine.ir?raw');\nimport {templateCards} from '@/lib/studio/templates';\nfetch('/templates/index.json');"),
+  ['components/studio/x.tsx imports @/public/templates/index.json','components/studio/x.tsx imports ../../templates/vaccine.ir?raw'],'planted: a template file imported into app code is caught, the module and a fetch are not');
+ const found=['app','lib','components'].flatMap(codeFiles);assert(found.length>100,'the scan read the app code');
+ assert.deepEqual(found.flatMap(f=>templateImports(f,readFileSync(f,'utf8'))),[],'no file under app/, lib/ or components/ imports a template file');ok();}
 
 // ---- The real templates.
 const all=buildTemplates(),files=builtFiles(all),waiting:string[]=[],report:string[]=[];
@@ -173,15 +203,25 @@ for(const b of all.built){
  report.push(`${b.entry.id} ${b.card.kind} ${b.schedule.steps.length} steps ${b.seconds916.toFixed(1)} s ${Buffer.byteLength(b.file)} B (${b.planner})`);
  ok();
 }
-const stale=[...files].filter(([n,text])=>!existsSync(`${OUT}/${n}`)||readFileSync(`${OUT}/${n}`,'utf8')!==text).map(([n])=>n);
-assert.deepEqual(stale,[],'every built file is byte-equal to a rebuild (run: node --import tsx scripts/build-templates.ts)');
-assert.deepEqual(readdirSync(OUT).filter(n=>!files.has(n)),[],`${OUT} holds only built files`);
-assert(Buffer.byteLength(all.index)<=MAX_INDEX,`the gallery index is at most ${MAX_INDEX} B`);
+{// Planted, on a folder seeded from this build: one changed byte, one missing file and one extra file are each caught,
+ // and the folder as built passes. Then the same functions run on public/templates.
+ const dir=mkdtempSync(join(tmpdir(),'check-templates-'));
+ try{
+  for(const [n,text] of files)writeFileSync(`${dir}/${n}`,text);
+  assert.deepEqual([staleFiles(files,dir),strayFiles(files,dir)],[[],[]],'control: a folder as built has no stale or stray file');
+  const [[first,text],[second]]=[...files];
+  writeFileSync(`${dir}/${first}`,`${text.slice(0,-2)}x\n`);rmSync(`${dir}/${second}`);writeFileSync(`${dir}/extra.json`,'{}\n');
+  assert.deepEqual(staleFiles(files,dir),[first,second],'planted: a changed byte and a missing file differ from the rebuild');
+  assert.deepEqual(strayFiles(files,dir),['extra.json'],'planted: a file no template builds is caught');
+ }finally{rmSync(dir,{recursive:true,force:true});}
+ ok();
+ assert.equal(indexProblems(`[${' '.repeat(MAX_INDEX)}]`).length,1,'planted: an index over 4 KB is caught');ok();}
+assert.deepEqual(staleFiles(files,OUT),[],'every built file is byte-equal to a rebuild (run: npm run build:templates)');
+assert.deepEqual(strayFiles(files,OUT),[],`${OUT} holds only built files`);
+assert.deepEqual(indexProblems(all.index),[],`the gallery index is at most ${MAX_INDEX} B`);
 assert.deepEqual(parseTemplateCards(all.index),all.built.map(b=>b.card) as TemplateCard[],'the gallery index reads back card for card');
-{// A planted stale file: one changed byte must count as a difference.
- const [n,text]=[...files][0];assert.notEqual(`${text.slice(0,-2)}x\n`,text,`planted: a changed ${n} differs from the rebuild`);}
 ok();
 assert(all.built.length>=2&&checks>30,'the check measured something');
-console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls (art, shape names, warnings, kind, pop-ups, size, steps, words, dwell, 60 s, speed, picture shares, facts, matcher, index, id check, light module) all caught; gallery index ${Buffer.byteLength(all.index)} B.`);
-if(waiting.length)console.log(`waiting for marks (V6, wave 2) or kit shapes: ${waiting.join('; ')}.`);
+console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, flowId, warnings, kind, pop-ups, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash${exit?', facts':''}, matcher, index parse, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
+if(waiting.length)console.log(`stand-in repeats, listed until --exit (a named deviation from icon-variety section 6; V6's marks never reach a template): ${waiting.join('; ')}.`);
 console.log(`facts: ${all.built.filter(b=>b.entry.facts.status==='reviewed').length} of ${all.built.length} reviewed (gated under --exit).`);
