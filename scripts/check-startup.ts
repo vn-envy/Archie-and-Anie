@@ -29,8 +29,9 @@ import type {CsId,IconArt} from '../lib/shapes/types';
  *    (c) No route chunk for /s, /e, /api/events, /api/oembed, /api/shares, /api/admin/shares, /api/generate or /api/me
  *        statically imports a chunk holding art.
  *    (d) index.js statically imports no art, so startup stays art-free.
- *    (e) Non-art code (total gzip minus art gzip): Worker ≤ baseline + 60 KiB. Client home-page graph: art ≤ baseline,
- *        non-art gzip ≤ baseline + 40 KiB.
+ *    (e) Non-art code (total gzip minus art gzip). The Worker's line, baseline + 60 KiB, was retired by the Q13
+ *        re-base (WS-E step 1b): the P3 ledger below gates the Worker, and prints its change over this baseline
+ *        beside its own. Client home-page graph: art ≤ baseline, non-art gzip ≤ baseline + 40 KiB.
  *    (f) Cold first-hit times in Miniflare, median of 5 isolates, printed against the baseline; only a 400 ms cap fails.
  *    (g) Node heap growth from importing the /s route chunk, reported against a 20 MB target.
  *    (h) dist/client/art/<ART_VERSION>/ holds exactly the 385 files, each byte-equal to JSON.stringify(artwork[id]).
@@ -51,9 +52,9 @@ import type {CsId,IconArt} from '../lib/shapes/types';
  *        plan) had none in fails the item by name; both print beside the bytes. Host markers, string literals each
  *        host module holds alone, must sit inside the ranges the ledger gives that module. Code outside every item may
  *        grow by OUTSIDE_SLACK; the Worker in all by T; the client home graph by 30 KiB. The cumulative change over
- *        8a68dbc prints beside it. P2's 8a68dbc + 60 KiB line above stays until the Q13 re-base (WS-E step 1b); until
- *        then, once SSR_GUARD_PENDING is cleared at the day-3 merge, the total and the code outside every item compare
- *        against the baseline less S, what the importer's SSR guard removes (ssrGuardS, measured on days 0-2).
+ *        8a68dbc prints beside it. Since the Q13 re-base (WS-E step 1b; integrator log, 21 Oct, call 8) the base is
+ *        M - S: the baseline less S, what WS-0a's SSR guard on the studio importer removes (ssrGuardS, measured on
+ *        days 0-2), with the IR item's ssr copy gone (lessS). P2's 8a68dbc + 60 KiB Worker line is retired.
  *    (i) --player-out <file> writes the built mountStory found in the RSC output (check-player-parity's second pass).
  *        The kit route of lib/art/worker.ts is probed in Node: a cs_ id outside the bundled six is fetched once from
  *        /kit/<id>.json, the six never, a malformed file is logged and not kept, and a KitArtMissing redraws.
@@ -502,10 +503,10 @@ const sourceWalk=(dir:string):string[]=>!existsSync(dir)?[]:readdirSync(dir,{wit
 const BUILD_ONLY=/^lib\/shapes\/(?:compile|spec|validate|depth|seat|face|meta)\.ts$|^lib\/shapes\/kit\//;
 const runtimeSources=()=>[...sourceWalk('app'),...sourceWalk('components'),...sourceWalk('lib'),...sourceWalk('hooks'),...existsSync('proxy.ts')?['proxy.ts']:[]];
 /** Where a module may not appear: every chunk, dist/server, or dist/server/ssr. `pending` names what must merge first;
- *  until it does, hits are reported, not gated: clear SSR_GUARD_PENDING at the day-3 merge, which also takes S off the
- *  P3 baseline (gate e). Section 7's modules that are not in the Worker at all (the compiler's own markers are
- *  COMPILER's) and the scripts the runtime may not import (D31) are 'all'. */
-const SSR_GUARD_PENDING='WS-0a\'s SSR guard on the studio importer (studio-tab.tsx:135), merging on day 2';
+ *  until it does, hits are reported, not gated. Section 7's modules that are not in the Worker at all (the compiler's
+ *  own markers are COMPILER's) and the scripts the runtime may not import (D31) are 'all'. The importer and the domain
+ *  resolver are gated in ssr since the day-3 merge brought WS-0a's SSR guard on the studio importer
+ *  (studio-tab.tsx:140), which is what takes S off the P3 base (gate e, lessS). */
 type Guard={modules:string|RegExp;where:'all'|'server'|'ssr';why:string;pending?:string};
 const GUARDED:Guard[]=[
  {modules:'lib/shapes/kit/isogen.ts',where:'all',why:'createKit, the kit closure'},
@@ -521,8 +522,8 @@ const GUARDED:Guard[]=[
  {modules:'components/studio/view-control.tsx',where:'server',why:'a client-only studio panel'},
  {modules:'components/studio/narration-panel.tsx',where:'server',why:'a client-only studio panel'},
  {modules:'components/studio/template-gallery.tsx',where:'server',why:'a client-only studio panel'},
- {modules:/^lib\/import\/(?!detect\.ts$)/,where:'ssr',why:'the studio importer (detect.ts stays static in studio-tab; the GitHub route keeps parts in the RSC output)',pending:SSR_GUARD_PENDING},
- {modules:'lib/ir/resolve-icon.ts',where:'ssr',why:'the domain resolver (the lesson branch keeps it in the RSC output)',pending:SSR_GUARD_PENDING},
+ {modules:/^lib\/import\/(?!detect\.ts$)/,where:'ssr',why:'the studio importer (detect.ts stays static in studio-tab; the GitHub route keeps parts in the RSC output)'},
+ {modules:'lib/ir/resolve-icon.ts',where:'ssr',why:'the domain resolver (the lesson branch keeps it in the RSC output)'},
 ];
 /** Every built chunk, with where it is and the modules it holds: dist/server from the module ledger's placed chunks
  *  (or, for one it cannot place, the modules the bundler says it renders), dist/client from the ledger's client file.
@@ -735,7 +736,8 @@ for(const [route,files] of Object.entries(GATED)){
 gate('d index.js',!m.graph.index.art,`${m.graph.index.chunks} chunks statically reachable, ${m.graph.index.art?'with art: '+m.graph.index.artChunks.join(', '):'none holds art'}`);
 // (e)
 const code=(t:{gzip:number;artGzip:number})=>t.gzip-t.artGzip;
-gate('e Worker non-art code',code(m.server)<=code(b.server)+60*KIB,`${kib(code(m.server))} gzip, baseline ${kib(code(b.server))}, change ${kib(code(m.server)-code(b.server))}, budget +60 KiB`);
+// The Worker's line (8a68dbc + 60 KiB) was retired by the Q13 re-base: 'e P3 Worker total' gates the Worker, and prints
+// the change over 8a68dbc beside its own.
 gate('e client home art',m.client.home.artRaw<=b.client.home.artRaw,`${m.client.home.artRaw} B raw (${kib(m.client.home.artGzip)} gzip), baseline ${b.client.home.artRaw} B`);
 gate('e client home non-art code',code(m.client.home)<=code(b.client.home)+40*KIB,`${kib(code(m.client.home))} gzip over ${m.client.home.files} chunks, baseline ${kib(code(b.client.home))}, change ${kib(code(m.client.home)-code(b.client.home))}, budget +40 KiB`);
 // (f)
@@ -771,24 +773,37 @@ const hostPlanted=[
 ].filter(Boolean);
 const placedShare=(()=>{let all=0,placed=0;for(const c of lastPlaced){all+=c.text.length;for(const r of Object.values(c.modules??{}))for(let i=0;i<r.length;i+=2)placed+=r[i+1]-r[i];}return placed/all;})();
 gate('e P3 host markers',!badHosts.length&&!hostPlanted.length,[...badHosts,...hostPlanted.map(x=>`planted: ${x}`)].join('; ')||`${Object.keys(HOSTS).length} hosts, each marker its module's alone and, in the ${Object.values(pm.hosts).reduce((n,h)=>n+h.chunks.length,0)} chunk copies that hold one, inside the ranges the module ledger gives that module (${(placedShare*100).toFixed(1)}% of dist/server's characters placed); a marker copied into a second module and render.ts placed away from its marker are caught (planted)`);
-/** S, what WS-0a's SSR guard takes out of dist/server at a3cff9d (day 0-2, a throwaway build with the guard). Once
- *  SSR_GUARD_PENDING is cleared at the day-3 merge, the Worker total compares against M - S and the code outside every
- *  item against the baseline's less S's share of it (S less the IR item's SSR copy, which the guard also removes),
- *  until WS-E step 1b re-bases at M - S as measured on the merged tree. */
-const S_GUARD=SSR_GUARD_PENDING?0:pb.ssrGuardS,S_OUTSIDE=S_GUARD?S_GUARD-(pb.ledger.items[itemOf('IR grammar').item]?.ssr?.bytes??0):0;
-const nonArtOf=new Map(m.chunks.server.map(c=>[c.file,c.gzip-c.artGzip])),baseL={ledger:{...pb.ledger,outside:pb.ledger.outside-S_OUTSIDE},code:pb.code-S_GUARD},nowL={ledger:pm.ledger,code:pm.code};
-const baseName=S_GUARD?`${p3b.base} less S (${kibs(S_GUARD)})`:p3b.base;
+/** M - S, the base gate (e) compares against since the Q13 re-base (WS-E step 1b; integrator log, 21 Oct, call 8): the
+ *  a3cff9d baseline as WS-0a's SSR guard on the studio importer leaves it. S (ssrGuardS, 78,476 B) is what the guard
+ *  took out of dist/server on a throwaway build of a3cff9d with it (days 0-2): the importer's and the domain
+ *  resolver's ssr chunks (domain-*.js, import-*.js and icons-*.js). They held the whole ssr copy of each item in
+ *  GUARD_REMOVES and code outside every item. So at M - S the Worker total is the baseline's less S; those items have
+ *  no ssr copy, and one that comes back fails by name; and the code outside every item is the baseline's less the
+ *  rest of S. In 8a68dbc's terms the base is 8a68dbc - 24.8 KiB, and with T on it +17.2 KiB, inside P2's approved
+ *  +60 KiB: nothing is raised. */
+const GUARD_REMOVES:{item:string;env:Env}[]=[{item:itemOf('IR grammar').item,env:'ssr'}];
+function lessS(base:{ledger:Ledger;code:number;ssrGuardS:number}):{ledger:Ledger;code:number;sOutside:number}{
+ const items:ItemBytes=JSON.parse(JSON.stringify(base.ledger.items)),copies:Ledger['copies']=JSON.parse(JSON.stringify(base.ledger.copies));let inItems=0;
+ for(const {item,env} of GUARD_REMOVES){inItems+=items[item]?.[env]?.bytes??0;if(items[item])delete items[item][env];copies[item]=(copies[item]??[]).filter(e=>e!==env);}
+ const sOutside=base.ssrGuardS-inItems;
+ return {ledger:{...base.ledger,items,copies,outside:base.ledger.outside-sOutside},code:base.code-base.ssrGuardS,sOutside};
+}
+const S_GUARD=pb.ssrGuardS,baseL=lessS(pb),S_OUTSIDE=baseL.sOutside;
+const nonArtOf=new Map(m.chunks.server.map(c=>[c.file,c.gzip-c.artGzip])),nowL={ledger:pm.ledger,code:pm.code};
+const baseName=`${p3b.base} less S (${kibs(S_GUARD)})`;
 const L=ledger(baseL,nowL),planted=ledgerControls(nowL,lastPlaced,f=>nonArtOf.get(f)??0),cum=code(m.server)-code(b.server),sign=(n:number)=>n>=0?'+':'';
-console.log(`P3 byte ledger, against ${baseName}: non-art gzip-6 per copy, each item measured by leaving its modules out of the chunks that hold them (dist/.module-ledger), its copies summed per environment; cap per copy x the copies at ${p3b.base}:`);
+// Planted on the re-based base: the ssr copy each guard-removed item lost comes back, and fails that item by name.
+for(const {item,env} of GUARD_REMOVES){const l:Ledger=JSON.parse(JSON.stringify(nowL.ledger));l.copies[item]=[...new Set([...l.copies[item]??[],env])].sort() as Env[];if(!ledger(baseL,{ledger:l,code:nowL.code}).problems.some(p=>p.startsWith(`${item}: a new copy in ${env}`)))planted.push(`${item}: its ${env} copy, which the SSR guard removed, came back and passed`);}
+console.log(`P3 byte ledger, against ${baseName}: non-art gzip-6 per copy, each item measured by leaving its modules out of the chunks that hold them (dist/.module-ledger), its copies summed per environment; cap per copy x the copies at ${baseName}:`);
 for(const r of L.rows){const envs=r.was.length?r.was:r.planned??[];console.log(`  ${r.item.padEnd(66)} ${r.per.map(p=>`${p.env} ${p.now} B (${sign(p.growth)}${p.growth} B)`).join(', ')||'no copy yet'}; cap ${r.perCopy} KiB per copy x ${envs.length} (${envs.join('+')||'none'}${r.was.length?'':', planned'})${r.is.join()!==r.was.join()?`; now in ${r.is.join('+')||'none'}`:''}`);}
-console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B${S_GUARD?`, less S's ${S_OUTSIDE} B`:''}; ${pm.ledger.unplaced.length} chunk(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}).`);
-console.log(`  Worker non-art ${kib(pm.code)}: P3 ${sign(L.total)}${kibs(L.total)} over ${baseName} (T = ${T_KIB} KiB${S_GUARD?'':`; S comes off when SSR_GUARD_PENDING is cleared at the day-3 merge`}); cumulative ${sign(cum)}${kibs(cum)} over ${b.base} (P2's line, +60 KiB).`);
+console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B, the base less S's ${S_OUTSIDE} B outside the items; ${pm.ledger.unplaced.length} chunk(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}).`);
+console.log(`  Worker non-art ${kib(pm.code)}: P3 ${sign(L.total)}${kibs(L.total)} over ${baseName} (T = ${T_KIB} KiB, Q13); cumulative ${sign(cum)}${kibs(cum)} over ${b.base}, where M - S + T is ${sign(baseL.code+T_KIB*KIB-code(b.server))}${kibs(baseL.code+T_KIB*KIB-code(b.server))} (P2's +60 KiB line, retired at the re-base).`);
 const newCopies=L.rows.filter(r=>r.added.length),over=L.rows.filter(r=>r.over.length);
 gate('e P3 item copies',!newCopies.length,newCopies.length?L.problems.filter(x=>x.includes('a new copy')).join('; '):`${L.rows.filter(r=>r.is.length).length} items with copies, none in an environment new since ${p3b.base} (or unplanned)`);
 gate('e P3 items per copy',!over.length,over.length?L.problems.filter(x=>x.includes('copy grew')).join('; '):`${L.rows.filter(r=>r.per.length).length} items measured, each copy within its cap per copy`);
 gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B`);
-gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${baseName}, T = ${T_KIB} KiB (${S_GUARD?'S as measured on day 0-2':'S not yet taken off'}; WS-E step 1b re-bases at M - S as measured on the merged tree)`);
-gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again, each failing its item by name, measured at no less than its own gzip, no other item in the chunk moving by more than 64 B: 2 KiB in project.ts (rsc) on viewProblem's 1 KiB copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's 2 KiB copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap passes`);
+gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${baseName} (M - S, the Q13 re-base), T = ${T_KIB} KiB; cumulative ${sign(cum)}${kibs(cum)} over ${b.base}`);
+gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again, each failing its item by name, measured at no less than its own gzip, no other item in the chunk moving by more than 64 B: 2 KiB in project.ts (rsc) on viewProblem's 1 KiB copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's 2 KiB copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, the IR item's ssr copy back after the SSR guard took it, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap passes`);
 const withinHome=(n:number)=>n<=pb.clientHome+CLIENT_HOME_KIB*KIB;
 gate('e P3 client home',withinHome(pm.clientHome)&&!withinHome(pb.clientHome+CLIENT_HOME_KIB*KIB+1),`${kib(pm.clientHome)} gzip, ${sign(pm.clientHome-pb.clientHome)}${kibs(pm.clientHome-pb.clientHome)} over ${p3b.base}, budget +${CLIENT_HOME_KIB} KiB (1 B over it fails, planted); cumulative ${sign(code(m.client.home)-code(b.client.home))}${kibs(code(m.client.home)-code(b.client.home))} over ${b.base} (P2's line, +40 KiB)`);
 // (i) the kit route, in Node
