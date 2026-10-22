@@ -20,3 +20,9 @@ export function kitArt(id:CsId):IconArt{
 }
 /** Every id this file draws, sorted. */
 export const KIT_ART_IDS:readonly CsId[]=Object.freeze(Object.keys(table).sort() as CsId[]);
+/** No art is held for this id. WS-E's chain throws it from a strict draw, where the browser would otherwise draw a
+ *  placeholder (P3 plan 3.13, D8). */
+export class KitArtMissing extends ShapeError{override name='KitArtMissing';readonly id:CsId;constructor(id:CsId){super('Some shapes did not load. Check your connection and try again.');this.id=id;}}
+/** Runs one synchronous draw for a file or a share with the browser's placeholder off, so none can reach either. Every
+ *  kit shape is bundled today, so it is a pass-through until WS-E adds the placeholder. */
+export function strictKitArt<T>(draw:()=>T):T{return draw();}

@@ -1,0 +1,457 @@
+{
+ "$comment": "My hand judgement (one reviewer, 21 Oct 2026) of every pick the prototype changed. lessons and archs: key <diagram>/<component id>:<new picture>, a move by a swap floor. demote: key <lesson>/<component id>, drawing that component as a stand-in card instead of the real picture it shares (the owner option). better: the new drawing is truer to the component. same: as true, or as loosely related. worse: less true, or a nonsense pick, even when the old picture was wrong too (a pass must not introduce nonsense of its own). Revised 21 Oct by the reviser: photosynthesis/growth:tree is now worse (meaning review); three moves that the narrow V2 key creates were judged (clinical-trial phase2 under F0 and demote-all, script-bees next_flower under demote-all).",
+ "lessons": {
+  "photosynthesis/growth:tree": {
+   "verdict": "worse",
+   "note": "Revised after the meaning review: by hand Growth of new leaves and roots owns plant_growth by an exact name match; the move puts it on a weaker picture (a tree is not new leaves and roots) only because Leaves out-ranks it as keeper."
+  },
+  "bill-to-law/act_of_parliament:loan": {
+   "verdict": "worse",
+   "note": "A loan for an act of parliament. invoice was also wrong (traps-p3 tp02); loan is neither accepted nor prohibited, so the swap hides the trap before WS-A 4.3."
+  },
+  "bill-to-law/refusal:returns": {
+   "verdict": "worse",
+   "note": "'returns to parliament' read as reverse logistics."
+  },
+  "heart/valves:cancel": {
+   "verdict": "worse",
+   "note": "Valves 'stop blood flowing backwards' read as a cancel button; the heart picture was at least the right organ."
+  },
+  "volcano/bubbles:offshore_rig": {
+   "verdict": "worse",
+   "note": "Gas bubbles in magma drawn as an offshore gas rig."
+  },
+  "volcano/quiet:pendulum": {
+   "verdict": "worse",
+   "note": "'period' read as a pendulum's period; the volcano picture was true of a quiet volcano."
+  },
+  "compost/humus:hopper": {
+   "verdict": "worse",
+   "note": "Both wrong; the swap hides traps-p3 tp06 (scrap) before WS-A 4.3 fixes it at the cause."
+  },
+  "compost/soil:atom": {
+   "verdict": "worse",
+   "note": "Soil structure drawn as an atom."
+  },
+  "clinical-trial/phase3:distillation": {
+   "verdict": "worse",
+   "note": "'phase' read as phase separation; test tubes were right, and by hand Phase 3 trial is the same kind of thing as Clinical trials."
+  },
+  "podcast/export:scraper": {
+   "verdict": "worse",
+   "note": "'exported' read as a metrics exporter; the audio picture was true of the exported file."
+  },
+  "podcast/hosting:upload": {
+   "verdict": "better",
+   "note": "Marginal: a hosting service that stores uploaded audio, drawn as an upload; the spoken-audio picture was wrong."
+  },
+  "fever/fever:finding": {
+   "verdict": "worse",
+   "note": "The thermometer was the right picture for Fever; it moves only because Hypothalamus keeps it on a tie."
+  },
+  "fever/set_point_reset:titration": {
+   "verdict": "worse",
+   "note": "Both wrong; the swap hides traps-p3 tp13 (venn) before WS-A 4.4."
+  },
+  "outline-bread/gas:gas_supply": {
+   "verdict": "same",
+   "note": "Both loose: a hopper was wrong, a gas cylinder at least shows a gas. WS-A 4.11 plans molecule for Carbon dioxide."
+  },
+  "outline-bread/rise:offshore_rig": {
+   "verdict": "worse",
+   "note": "Rising dough drawn as an offshore gas rig."
+  },
+  "outline-rain/vapour:well": {
+   "verdict": "worse",
+   "note": "Water vapour drawn as a well."
+  },
+  "outline-food-chain/herons:bird": {
+   "verdict": "better",
+   "note": "Herons are birds; fish came only from 'hunt fish' in the description."
+  },
+  "script-river/sea:tide": {
+   "verdict": "better",
+   "note": "The sea drawn as tide and shore instead of a river; river came only from the description."
+  },
+  "clinical-trial/phase2:distillation": {
+   "verdict": "worse",
+   "note": "'phase' read as phase separation. The moon was a word-sense error too, but the pass must not add a new one."
+  }
+ },
+ "archs": {
+  "deno/resolution_crates:editor": {
+   "verdict": "worse",
+   "note": "Rust resolution crates drawn as a text editor; the command line was wrong too."
+  },
+  "deno/v8_tokio:query": {
+   "verdict": "worse",
+   "note": "V8 + Tokio is a runtime; runtime was right (same kind as the other runtime)."
+  },
+  "dify-ai/model_integration:schema": {
+   "verdict": "worse",
+   "note": "'model' read as a data model."
+  },
+  "dify-execution-flow/output_log:emissions": {
+   "verdict": "worse",
+   "note": "output.log drawn as emissions; spoken response was wrong too."
+  },
+  "dify-frontend/dify_ui_popover_api:gateway": {
+   "verdict": "worse",
+   "note": "A UI popover's API module drawn as an API gateway."
+  },
+  "dify-ux-flow/tab_list:citation": {
+   "verdict": "worse",
+   "note": "A tab list drawn as a source citation."
+  },
+  "prometheus-detailed/reload_handler:refresh": {
+   "verdict": "better",
+   "note": "A reload handler drawn as refresh instead of a frontend."
+  },
+  "prometheus/reload_handler:refresh": {
+   "verdict": "better",
+   "note": "A reload handler drawn as refresh instead of a frontend."
+  },
+  "tauri-detailed/tauri_runtime_wry:container": {
+   "verdict": "worse",
+   "note": "wry is a runtime; runtime was right."
+  },
+  "tauri-detailed/tauri_macros:zoom_scale": {
+   "verdict": "worse",
+   "note": "Macros drawn as zoom."
+  },
+  "tauri-detailed/bundler:pipeline": {
+   "verdict": "better",
+   "note": "Tauri Bundler is a build step, not a library (census hand note)."
+  },
+  "tauri/tauri_runtime_wry:container": {
+   "verdict": "worse",
+   "note": "wry is a runtime; runtime was right."
+  },
+  "tauri/tauri_macros:zoom_scale": {
+   "verdict": "worse",
+   "note": "Macros drawn as zoom."
+  },
+  "tauri/bundler:pipeline": {
+   "verdict": "better",
+   "note": "Tauri Bundler is a build step, not a library."
+  },
+  "sync/dify-pdf-basepath/skill_pdf_preview:procedural": {
+   "verdict": "worse",
+   "note": "'skill' read as procedural memory; it is a PDF preview."
+  },
+  "sync/tauri-background-color-payload/window_command:context": {
+   "verdict": "worse",
+   "note": "'window' read as a context window."
+  },
+  "sync/tauri-channel-closed-webview/channel:audio_output": {
+   "verdict": "worse",
+   "note": "A channel sender drawn as spoken audio; the queue was right."
+  },
+  "import/apigateway-v2-complete-http.main.tf/step_function:graph_curve": {
+   "verdict": "worse",
+   "note": "A Step Function drawn as a maths function graph."
+  },
+  "import/dify.compose.yaml/api:external": {
+   "verdict": "worse",
+   "note": "Dify's own API server drawn as an outside system; the gateway was wrong too."
+  },
+  "import/dify.compose.yaml/db_postgres:vector_store": {
+   "verdict": "worse",
+   "note": "Postgres drawn as a vector store; by hand it shares database with MySQL as the same kind."
+  },
+  "import/microservices-demo.k8s.yaml/frontend_external:external": {
+   "verdict": "worse",
+   "note": "The frontend's own external service drawn as an outside system; by hand it shares client with the frontend."
+  },
+  "import/n8n-starter.compose.yml/ollama_pull_llama_gpu_amd:accelerator": {
+   "verdict": "worse",
+   "note": "A model-pull job drawn as a GPU."
+  },
+  "import/n8n-starter.workflow.json/basic_llm_chain:reasoning": {
+   "verdict": "better",
+   "note": "An LLM chain step drawn as a reasoning chain instead of a second model."
+  },
+  "import/rds-complete-postgres.main.tf/db_default:vector_store": {
+   "verdict": "worse",
+   "note": "An RDS database drawn as a vector store; by hand the three databases are the same kind."
+  },
+  "import/supabase.compose.yml/vol_db_config:vector_store": {
+   "verdict": "worse",
+   "note": "A config volume drawn as a vector store; storage would fit."
+  },
+  "import/swagger-petstore.openapi.yaml/swagger_petstore_openapi_3_0_api:external": {
+   "verdict": "same",
+   "note": "The petstore API as gateway or as an outside system: both fair from a client's view."
+  },
+  "v3-04-sustainability-inventory/energy_calc:burner": {
+   "verdict": "worse",
+   "note": "A purchased-energy calculation drawn as a burner."
+  }
+ },
+ "demote": {
+  "water-cycle/runoff": {
+   "verdict": "same",
+   "note": "River for runoff is related context."
+  },
+  "photosynthesis/stem": {
+   "verdict": "better",
+   "note": "A well for a stem misleads."
+  },
+  "photosynthesis/chlorophyll": {
+   "verdict": "better",
+   "note": "The sun for chlorophyll misleads."
+  },
+  "photosynthesis/glucose": {
+   "verdict": "better",
+   "note": "Plant growth for glucose misleads."
+  },
+  "photosynthesis/growth": {
+   "verdict": "worse",
+   "note": "By hand Growth owns plant_growth; it is demoted only because Leaves out-ranks it as keeper."
+  },
+  "bill-to-law/joint_committee": {
+   "verdict": "worse",
+   "note": "By hand the same kind of thing as Committee study; the label test splits them."
+  },
+  "bill-to-law/act_of_parliament": {
+   "verdict": "better",
+   "note": "invoice is a word-sense error (traps-p3 tp02)."
+  },
+  "bill-to-law/refusal": {
+   "verdict": "better",
+   "note": "invoice is a word-sense error (traps-p3 tp03)."
+  },
+  "restaurant-order/plate": {
+   "verdict": "better",
+   "note": "The customer figure for an assembled plate misleads."
+  },
+  "heart/valves": {
+   "verdict": "same",
+   "note": "The heart picture is the right organ for its valves."
+  },
+  "volcano/magma": {
+   "verdict": "better",
+   "note": "Rock strata for magma misleads."
+  },
+  "volcano/magma_chamber": {
+   "verdict": "same",
+   "note": "The volcano is fair context for its chamber."
+  },
+  "volcano/dissolved_gas": {
+   "verdict": "same",
+   "note": "A gas and pressure picture is loosely related."
+  },
+  "volcano/bubbles": {
+   "verdict": "same",
+   "note": "A gas and pressure picture is loosely related."
+  },
+  "volcano/eruption": {
+   "verdict": "worse",
+   "note": "An erupting volcano is the volcano in another state; the picture is true of it."
+  },
+  "volcano/quiet": {
+   "verdict": "worse",
+   "note": "A quiet volcano is the volcano in another state; the picture is true of it."
+  },
+  "compost/worms": {
+   "verdict": "better",
+   "note": "scrap is a word-match error (traps-p3 tp05)."
+  },
+  "compost/humus": {
+   "verdict": "better",
+   "note": "scrap is a word-match error (traps-p3 tp06)."
+  },
+  "compost/soil": {
+   "verdict": "better",
+   "note": "A fungus for soil structure misleads."
+  },
+  "bank-loan/application": {
+   "verdict": "same",
+   "note": "A debt picture for a loan application form is loosely related."
+  },
+  "bank-loan/credit_history": {
+   "verdict": "same",
+   "note": "A loan picture for credit history is related context."
+  },
+  "bank-loan/credit_score": {
+   "verdict": "same",
+   "note": "A loan picture for a credit score is related context."
+  },
+  "bank-loan/repayment": {
+   "verdict": "worse",
+   "note": "Repaying the loan is the loan in another state; the picture is true of it."
+  },
+  "paper-recycling/dry": {
+   "verdict": "better",
+   "note": "A press brake for drum drying misleads (word sense)."
+  },
+  "paper-recycling/fibre_loss": {
+   "verdict": "same",
+   "note": "Paper for worn fibres is related context."
+  },
+  "clinical-trial/phase3": {
+   "verdict": "worse",
+   "note": "By hand the same kind of thing as Clinical trials; test tubes are true of it."
+  },
+  "podcast/script": {
+   "verdict": "worse",
+   "note": "By hand Script or outline owns the plan picture; Host out-ranks it as keeper on a tie."
+  },
+  "podcast/export": {
+   "verdict": "worse",
+   "note": "The exported audio is the recording in another state; the picture is true of it."
+  },
+  "podcast/hosting": {
+   "verdict": "better",
+   "note": "Spoken audio for a hosting service misleads."
+  },
+  "web-page/dns": {
+   "verdict": "better",
+   "note": "A browser picture for DNS misleads."
+  },
+  "web-page/style_sheet": {
+   "verdict": "better",
+   "note": "A browser picture for a style sheet misleads."
+  },
+  "web-page/screen": {
+   "verdict": "worse",
+   "note": "The finished page on screen is what the frontend picture shows."
+  },
+  "fever/fever": {
+   "verdict": "worse",
+   "note": "The thermometer is the right picture for Fever; Hypothalamus out-ranks it as keeper on a tie."
+  },
+  "fever/set_point_reset": {
+   "verdict": "better",
+   "note": "venn is a word-sense error (traps-p3 tp13)."
+  },
+  "earthquake/slip": {
+   "verdict": "better",
+   "note": "A gas piston for a fault slip misleads."
+  },
+  "earthquake/epicentre": {
+   "verdict": "better",
+   "note": "A lens for an epicentre misleads (word sense)."
+  },
+  "outline-bread/gas": {
+   "verdict": "better",
+   "note": "A hopper for carbon dioxide misleads."
+  },
+  "outline-bread/rise": {
+   "verdict": "same",
+   "note": "Gas pressure is how dough rises; loosely related."
+  },
+  "outline-rain/vapour": {
+   "verdict": "same",
+   "note": "The water cycle is related context for water vapour."
+  },
+  "outline-rain/droplets": {
+   "verdict": "worse",
+   "note": "Droplets grow inside a cloud; the cloud picture is fair."
+  },
+  "outline-food-chain/herons": {
+   "verdict": "better",
+   "note": "A fish for herons misleads."
+  },
+  "outline-tax/employer": {
+   "verdict": "better",
+   "note": "A revenue picture for the employer misleads."
+  },
+  "outline-tax/take_home": {
+   "verdict": "same",
+   "note": "A tax picture for take-home pay is related context."
+  },
+  "outline-newsroom/newsroom": {
+   "verdict": "worse",
+   "note": "By hand Local newsroom owns the team picture; Layout staff out-ranks it as keeper."
+  },
+  "outline-newsroom/reporters": {
+   "verdict": "worse",
+   "note": "Reporters are a team; the picture is true of them."
+  },
+  "outline-newsroom/fix": {
+   "verdict": "worse",
+   "note": "By hand Publish correction owns the correction picture; the keeper tie goes the other way."
+  },
+  "outline-seed/germination": {
+   "verdict": "same",
+   "note": "Seeds for germination are related context."
+  },
+  "outline-seed/root": {
+   "verdict": "same",
+   "note": "Seeds for the root are related context."
+  },
+  "outline-seed/shoot": {
+   "verdict": "same",
+   "note": "Seeds for the shoot are related context."
+  },
+  "script-coffee-shop/barista": {
+   "verdict": "better",
+   "note": "A metal grinding wheel for the barista misleads (word sense)."
+  },
+  "script-coffee-shop/collect": {
+   "verdict": "same",
+   "note": "The customer figure for 'Collect coffee' is related: the customer collects it."
+  },
+  "script-moon-phases/lit_half": {
+   "verdict": "worse",
+   "note": "The lit half is part of the Moon; the picture is true of it."
+  },
+  "script-moon-phases/earth_observers": {
+   "verdict": "better",
+   "note": "The Moon for observers on Earth misleads."
+  },
+  "script-moon-phases/new_moon": {
+   "verdict": "worse",
+   "note": "A new moon is the Moon in another phase; the picture is true of it."
+  },
+  "script-moon-phases/full_moon": {
+   "verdict": "worse",
+   "note": "A full moon is the Moon in another phase; the picture is true of it."
+  },
+  "script-recycling-plastic/bottles": {
+   "verdict": "same",
+   "note": "Scrap and recycling for plastic bottles in a recycling lesson is related."
+  },
+  "script-recycling-plastic/newbottles": {
+   "verdict": "same",
+   "note": "As Plastic bottles; the two stay together."
+  },
+  "script-hospital-triage/home": {
+   "verdict": "same",
+   "note": "A decision signpost for an outcome of the decision is related."
+  },
+  "script-river/meanders": {
+   "verdict": "worse",
+   "note": "Meanders are part of the river; the picture is true of them."
+  },
+  "script-river/delta": {
+   "verdict": "worse",
+   "note": "A delta is the river's mouth; the river picture is fair."
+  },
+  "script-river/sea": {
+   "verdict": "better",
+   "note": "A river for the sea misleads."
+  },
+  "script-bees/nectar": {
+   "verdict": "same",
+   "note": "A flower for nectar is related context."
+  },
+  "script-bees/pollen": {
+   "verdict": "same",
+   "note": "A flower for pollen is related context."
+  },
+  "script-library/reshelve": {
+   "verdict": "same",
+   "note": "Returns for reshelving is related."
+  },
+  "clinical-trial/phase2": {
+   "verdict": "better",
+   "note": "The moon is a word-sense error for a trial phase ('phase' matched Moon / phases); a marked blank card is more honest."
+  },
+  "script-bees/next_flower": {
+   "verdict": "worse",
+   "note": "The flower picture is true of the next flower; a blank card loses it."
+  }
+ }
+}

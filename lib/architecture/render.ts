@@ -1,9 +1,13 @@
 import type {Architecture,Kind} from './model';
 import {routeEdges} from './routing.ts';
-import {packetShape,packetRoles} from './shapes.ts';
+import {packetShape,packetRoles,packetLegend} from './shapes.ts';
 import {families} from './icon-catalog.ts';
 import {nodeArt,artMarkup,type NodeArt} from './node-art.ts';
 import {surfaceCopy} from '../studio/copy.ts';
+import {pathPoints} from './path.ts';
+import {layoutView} from './layouts/index.ts';
+import type {EngineExtras} from './layouts/types.ts';
+import type {Geometry} from './geometry.ts';
 export const escapeXml=(s:string)=>s.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!));
 /** Mono exports repaint every colour as its luminance grey. */
 const grey=(hex:string)=>{const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const shade=Math.round(c[0]*.2126+c[1]*.7152+c[2]*.0722).toString(16).padStart(2,'0');return '#'+shade.repeat(3)};
@@ -19,10 +23,10 @@ export type RenderOptions={componentPalette?:ComponentPalette;nodePalettes?:Reco
  /** Edge paths already routed for this graph and these positions (see edgeRoutes): skips the route search. */
  routes?:Record<string,string>};
 export type Layout={points:Map<string,{x:number;y:number}>;boxes:{id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[];width:number;height:number;minX:number;minY:number};
-export function layout(a:Architecture,positions?:Record<string,{x:number;y:number}>):Layout{
+export function systemLayout(a:Architecture,positions?:Record<string,{x:number;y:number}>,o:{cap?:number}={}):Layout{
  if(!a.nodes.length)return {points:new Map<string,{x:number;y:number}>(),boxes:[] as {id:string;label:string;depth:number;x:number;y:number;w:number;h:number}[],width:900,height:560,minX:-450,minY:-280};
  if(positions&&Object.keys(positions).length){
-  const original=layout(a),points=new Map(original.points);
+  const original=systemLayout(a),points=new Map(original.points);
   for(const n of a.nodes){const p=positions[n.id];if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))points.set(n.id,p);}
   const boxes=original.boxes.map(b=>{
    const region=a.boundaries.find(r=>r.id===b.id)!;
@@ -51,7 +55,7 @@ export function layout(a:Architecture,positions?:Record<string,{x:number;y:numbe
  const groupOf=new Map<string,number>();groups.forEach((g,i)=>g.forEach(id=>groupOf.set(id,i)));
  const ranks=new Map<number,number>();function rank(g:number):number{if(ranks.has(g))return ranks.get(g)!;const parents=a.edges.filter(e=>groupOf.get(e.target)===g&&groupOf.get(e.source)!==g).map(e=>groupOf.get(e.source)!);const r=parents.length?1+Math.max(...parents.map(rank)):0;ranks.set(g,r);return r;}
  groups.forEach((_,i)=>rank(i));const max=Math.max(...ranks.values());
- const cols=new Map<number,string[]>();a.nodes.forEach(n=>{const r=ranks.get(groupOf.get(n.id)!)!;const c=max>6?Math.floor(r*6/(max+1)):r;cols.set(c,[...(cols.get(c)||[]),n.id]);});
+ const cols=new Map<number,string[]>();a.nodes.forEach(n=>{const r=ranks.get(groupOf.get(n.id)!)!;const c=max>(o.cap??6)?Math.floor(r*(o.cap??6)/(max+1)):r;cols.set(c,[...(cols.get(c)||[]),n.id]);});
  // Rank order alone is arbitrary within a column. Sweep barycentres so neighbours line up and edges stop crossing.
  const ranked=[...cols.entries()].sort((x,y)=>x[0]-y[0]).map(([,ids])=>ids);
  const rankOf=new Map<string,number>();ranked.forEach((ids,i)=>ids.forEach(id=>rankOf.set(id,i)));
@@ -239,12 +243,14 @@ export function layout(a:Architecture,positions?:Record<string,{x:number;y:numbe
  for(const b of boxes){minX=Math.min(minX,b.x-30);minY=Math.min(minY,b.y-30);maxX=Math.max(maxX,b.x+b.w+30);maxY=Math.max(maxY,b.y+b.h+30);}
  return {points,boxes,width:maxX-minX,height:maxY-minY,minX,minY};
 }
+/** The layout every caller uses. A diagram with a kinded view (Architecture.view) goes to its engine
+ *  (layouts/index.ts), which ignores hand-placed positions (D20); every other diagram gets systemLayout, today's code. */
+export function layout(a:Architecture,positions?:Record<string,{x:number;y:number}>):Layout&EngineExtras{
+ return a.view?layoutView(a,{system:systemLayout}):systemLayout(a,positions);
+}
 /** Shortens to `max` characters on a word boundary where possible, always with an ellipsis, never mid-cut. */
 function clip(text:string,max:number){if(text.length<=max)return text;const cut=text.slice(0,max-1),space=cut.lastIndexOf(' ');return (space>max*.6?cut.slice(0,space):cut).replace(/[\s.,;:·-]+$/,'')+'…';}
 function lines(text:string,max=21){const words=text.split(/\s+/),out:string[]=[''];for(const word of words){const last=out.length-1;if((out[last]+' '+word).trim().length>max&&out[last])out.push(word);else out[last]+=(out[last]?' ':'')+word;}if(out.length>3)out[2]=out[2].replace(/[.,;:]$/,'')+'…';return out.slice(0,3);}
-// Routed paths come back as M/H/V strings; read them back to place a label on the longest run.
-function pathPoints(d:string){const t=d.split(' ');const pts=[{x:parseFloat(t[0].slice(1)),y:parseFloat(t[1])}];
- for(let i=2;i<t.length;i++){const last=pts[pts.length-1],v=parseFloat(t[i].slice(1));pts.push(t[i][0]==='H'?{x:v,y:last.y}:{x:last.x,y:v});}return pts;}
 export type Placed={cx:number;cy:number;w:number;h:number};
 export const hits=(a:Placed,b:Placed)=>Math.abs(a.cx-b.cx)<(a.w+b.w)/2&&Math.abs(a.cy-b.cy)<(a.h+b.h)/2;
 // Candidates along every run long enough to hold the plate, longest run first, so a blocked
@@ -257,8 +263,9 @@ export function labelAnchors(d:string,text:string){
  return out.sort((p,q)=>q.len-p.len);}
 // Theme, playback speed and export format do not change geometry. Cache per immutable
 // graph so these controls do not repeat the visibility-grid search for every edge.
-const geometryCache=new WeakMap<Architecture,ReturnType<typeof layout>&{paths:Map<string,string>;routeStats:{fallbacks:string[]}}>();
-function geometryFor(a:Architecture,positions?:RenderOptions['positions'],routes?:RenderOptions['routes']){if(routes)return {...layout(a,positions),routeStats:{fallbacks:[] as string[]},paths:new Map(a.edges.map(e=>[e.id,routes[e.id]||'']))};if(positions&&Object.keys(positions).length){const geometry=layout(a,positions),routeStats={fallbacks:[] as string[]};return {...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};}let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats)};geometryCache.set(a,value);}return value;}
+// A kinded view ignores positions (D20), so it drops them first and stays cached. geometry.ts exports this as geometry().
+const geometryCache=new WeakMap<Architecture,Geometry>();
+export function geometryFor(a:Architecture,positions?:RenderOptions['positions'],routes?:RenderOptions['routes']):Geometry{if(a.view)positions=undefined;if(routes)return {...layout(a,positions),routeStats:{fallbacks:[] as string[],relaxed:[] as string[]},paths:new Map(a.edges.map(e=>[e.id,routes[e.id]||'']))};if(positions&&Object.keys(positions).length){const geometry=layout(a,positions),routeStats={fallbacks:[] as string[],relaxed:[] as string[]};return {...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats,undefined,{fixed:geometry.fixed})};}let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[],relaxed:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats,undefined,{fixed:geometry.fixed})};geometryCache.set(a,value);}return value;}
 /** The routed path of every edge, so a page rendered elsewhere (a published share) can skip routing. */
 export const edgeRoutes=(a:Architecture,positions?:RenderOptions['positions'])=>Object.fromEntries(geometryFor(a,positions).paths);
 export function animationDuration(a:Architecture,o:RenderOptions={}){const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];return Math.max(6,(flow?.edgeIds.length||0)*2.6+1)/(o.speed||1);}
@@ -289,7 +296,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  // catalogue subtitle or a role in its tooltip, there is no role legend, and the boundary and footer words are
  // neutral (lib/studio/copy.ts). The mark is data on the diagram; without it every byte above is today's.
  const general=a.subject==='general',words=surfaceCopy(a.subject);
- const shownPackets=o.animated?Object.entries(packetRoles).filter(([id])=>a.edges.some(e=>e.kind===id)):[];
+ const shownPackets=packetLegend(a,!!o.animated);
  const legendCols=Math.max(1,Math.floor((width-48)/235));const packetCols=Math.min(4,legendCols);
  const familyRows=Math.ceil(shownFamilies.length/legendCols),packetRows=Math.ceil(shownPackets.length/packetCols);
  const height=baseHeight+(o.interactive?0:familyRows*24+(packetRows?packetRows*24+12:0)+33);
@@ -304,6 +311,8 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="${o.interactive?'group':'img'}" aria-labelledby="diagram-title diagram-desc" data-surface="${bg}" style="max-width:100%;height:auto;--diagram-accent:${tokens.accent}"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
  `<defs>${[...new Map(a.edges.map(e=>{const c=nodeColors(e.target).primary;return [arrowId(c),c];}))].map(([id,c])=>`<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${c}" stroke-width="1.4"/></marker>`).join('')}<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${tokens.dots}"/></pattern></defs><style>text{font-family:'IBM Plex Sans',Inter,Arial,sans-serif}.aa-mono{font-family:'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
+ // The engine's scaffold (a cycle's track, a timeline's rail) lies on the dots and under the regions. WS-C draws it.
+ for(const s of geometry.scaffold??[])parts.push(`<g data-scaffold="${s.kind}"/>`);
  // Region surfaces preserve the layout's reserved header and nesting geometry.
  // Boundaries share the chosen component palette.
  for(const box of boxes){
@@ -323,13 +332,13 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  a.edges.forEach(e=>{
   const at=labels.get(e.id);if(!at)return;
   parts.push(`<g data-edge-label="${escapeXml(e.id)}" style="--node-accent:${nodeColors(e.target).primary}">${o.transparent?'':`<rect x="${at.x-at.width/2}" y="${at.y-9}" width="${at.width}" height="18" rx="4" fill="${bg}"/>`}<text class="aa-mono" x="${at.x}" y="${at.y+3.5}" text-anchor="middle" font-size="10" fill="${nodeColors(e.target).primary}">${escapeXml(e.label)}</text></g>`);});
- a.nodes.forEach(n=>{const p=points.get(n.id)!,art=arts.get(n.id)!,kind=art.key,palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColorsOf(art.family,palette),role={label:art.label,color:colors.primary},generic=general||!software&&kind==='service';parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" style="--node-accent:${colors.primary}" transform="translate(${p.x} ${p.y})"${o.interactive?` tabindex="0" role="button" aria-label="Component: ${escapeXml(n.label)}"`:''}>${o.interactive?'<rect class="node-hit" x="-108" y="-78" width="216" height="234" rx="18" fill="transparent" stroke="transparent" stroke-width="2"/>':''}<title>${escapeXml(n.description)}${generic?'':` · ${escapeXml(role.label)}`}</title>${artMarkup(art,{dark:iconDark,active:false,animated,speed:o.speed,mono:iconMono})}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${colors.ink}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text>${generic?'':`<text class="aa-mono" x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="1.2" fill="${role.color}">${escapeXml((kind==='dataset'?'Dataset':role.label).toUpperCase())}</text>`}</g>`);});
+ a.nodes.forEach(n=>{const p=points.get(n.id)!,art=arts.get(n.id)!,kind=art.key,palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColorsOf(art.family,palette),role={label:art.label,color:colors.primary},generic=general||!software&&kind==='service',slot=geometry.slots?.get(n.id);parts.push(`<g data-node="${escapeXml(n.id)}" data-kind="${n.kind}" data-icon="${kind}" style="--node-accent:${colors.primary}" transform="translate(${p.x} ${p.y})"${o.interactive?` tabindex="0" role="button" aria-label="Component: ${escapeXml(n.label)}"`:''}>${o.interactive?'<rect class="node-hit" x="-108" y="-78" width="216" height="234" rx="18" fill="transparent" stroke="transparent" stroke-width="2"/>':''}<title>${escapeXml(n.description)}${generic?'':` · ${escapeXml(role.label)}`}</title>${artMarkup(art,{dark:iconDark,active:false,animated,speed:o.speed,mono:iconMono})}<text x="0" y="87" text-anchor="middle" font-size="17" font-weight="600" fill="${colors.ink}">${lines(n.label).map((l,j)=>`<tspan x="0" dy="${j?18:0}">${escapeXml(l)}</tspan>`).join('')}</text>${slot!==undefined?`<text class="aa-mono" data-slot="1" x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="1.2" fill="${role.color}">${escapeXml(slot)}</text>`:generic?'':`<text class="aa-mono" x="0" y="${111+(lines(n.label).length-1)*18}" text-anchor="middle" font-size="9.5" font-weight="500" letter-spacing="1.2" fill="${role.color}">${escapeXml((kind==='dataset'?'Dataset':role.label).toUpperCase())}</text>`}</g>`);});
  if(animated){selected.forEach((id,i)=>{
   const path=paths.get(id),e=a.edges.find(e=>e.id===id);if(!path||!e)return;
   const n=a.nodes.find(n=>n.id===e.target)!,p=points.get(n.id)!,art=arts.get(n.id)!,palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColorsOf(art.family,palette),accent=colors.primary;
   const start=(i+.015)/frame,arrival=(i+.48)/frame,lit=(i+.54)/frame,depart=(i+.91)/frame,end=(i+1)/frame;
   const times=`0;${start};${arrival};${depart};${end};1`;
-  parts.push(`<g class="aa-packet" data-packet-kind="${e.kind}">${packetShape(e.kind,packetColors(e.target))}<animate attributeName="opacity" values="0;1;1;1;0;0" keyTimes="${times}" dur="${duration}s" repeatCount="indefinite"/><animateMotion dur="${duration}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1;1;1" keyTimes="${times}" calcMode="linear"/></g>`);
+  parts.push(`<g class="aa-packet" data-packet-kind="${e.kind}">${packetShape(e.kind,packetColors(e.target),e.carries)}<animate attributeName="opacity" values="0;1;1;1;0;0" keyTimes="${times}" dur="${duration}s" repeatCount="indefinite"/><animateMotion dur="${duration}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1;1;1" keyTimes="${times}" calcMode="linear"/></g>`);
   const pulse=`<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;${arrival};${lit};${depart};${end};1" dur="${duration}s" repeatCount="indefinite"/>`;
   parts.push(`<g class="aa-active" data-active-node="${escapeXml(n.id)}" pointer-events="none" opacity="0" transform="translate(${p.x} ${p.y})">${pulse}${artMarkup(art,{dark:iconDark,active:true,animated:true,speed:o.speed,mono:iconMono})}</g>`);
   const copy=lines(n.description,34);

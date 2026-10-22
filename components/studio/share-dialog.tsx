@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { publicProject, shareProblem } from '@/lib/studio/presentation';
 import { edgeRoutes } from '@/lib/architecture/render';
+import { strictKitArt } from '@/lib/architecture/kit-art';
+import { preparedProject } from '@/lib/studio/kit-client';
 import { rasterizeExact } from '@/lib/studio/raster';
 import { cardSvg, carouselPages, tourEdges, CARD, PAGE } from '@/lib/studio/card';
 import { readmeSvg, readmeMarkdown } from '@/lib/studio/readme-svg';
@@ -98,7 +100,9 @@ export function ShareDialog({ open, onOpenChange, project: p, dark, triggerRef, 
     const text = edits[network] ?? captionFor(network, title, p.architecture.subject), fullText = withLink(network, text, live?.url);
     async function ensurePublished(): Promise<Shared> {
         if (live) return live;
-        const blob = await currentCard();
+        // A share is drawn strictly, once its kit shapes have loaded, so it never holds a placeholder (D8).
+        await preparedProject(clean);
+        const blob = await strictKitArt(() => currentCard());
         const preview = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(Error('Preview could not be created.')); reader.readAsDataURL(blob); });
         // The routes this browser drew are sent with the copy, so the Worker can draw the page once without the route search.
         const routes = routed?.fingerprint === fingerprint ? routed.routes : edgeRoutes(clean.architecture, clean.positions);
