@@ -559,8 +559,8 @@ const report=reportOf(!devOnly);
 console.log(JSON.stringify({founderSet:exitRun?report:reportOf(false)}));
 const p2dev=scored[2].filter(x=>x.c.split==='dev'),devGeneric=p2dev.filter(x=>x.r.status==='generic').length;
 console.log(`Generic share on the ${p2dev.length} dev cases under profile 2 (WS-A's working target is at most 4, P3 plan D2): ${devGeneric} of ${p2dev.length}, ${(100*devGeneric/p2dev.length).toFixed(1)}%.`);
-/** A gate case's lists for a --verbose line, without the software family every non-software case prohibits. */
-const listsOf=(c:Lists)=>`accept ${c.accept.join(',')}; prohibit ${c.prohibit.filter(x=>!SOFTWARE_ICONS.includes(x)).join(',')||'-'}`;
+/** A gate case's lists for a --verbose line; a non-software case's line leaves out the software family it prohibits. */
+const listsOf=(c:Lists&{domain?:string})=>`accept ${c.accept.join(',')}; prohibit ${c.prohibit.filter(x=>['software','ai'].includes(c.domain??'')||!SOFTWARE_ICONS.includes(x)).join(',')||'-'}`;
 const verboseLine=(x:Scored,p:ResolverProfile)=>`${x.prohibited?'✗':x.wrongExact?'!':x.acceptable?'✓':'·'} p${p} ${x.c.id} ${x.c.split.padEnd(7)} ${x.c.label.padEnd(28)} → ${x.r.icon.padEnd(15)} ${x.r.status.padEnd(12)} ${x.r.candidates.map(y=>`${y.icon}:${y.score}`).join(' ')}${p===2?`\n    ${x.c.domain??'-'}/${x.c.role??'-'}${x.c.kind?`/${x.c.kind}`:''} "${x.c.description??''}": ${listsOf(x.c)}`:''}`;
 if(verbose)for(const p of PROFILES)for(const x of scored[p])if(x.c.split!=='heldout'||revealHeldout)console.log(verboseLine(x,p));
 // The freeze commit (D15 step 1) set reviewedBy and committed BASELINE, written by --baseline, and the score commit
