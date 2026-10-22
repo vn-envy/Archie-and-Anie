@@ -1,5 +1,6 @@
 import {flattenSvg,type Drawn,type Point,type Poly} from './flatten.ts';
 import type {CompileReport} from '../../lib/shapes/compile.ts';
+import {contactPairs} from '../../lib/shapes/seat.ts';
 import {ART_STATES,type ArtState,type IconArt,type ShapeIssue} from '../../lib/shapes/types.ts';
 /** The shape gates that read the compiled SVG (docs/strategy/p3-explain-anything-plan.md, D31 and 3.16): G12, line
  *  ends, and G10 (e), crowding. Node only, over scripts/lib/flatten.ts, which throws on any path command or element it
@@ -15,10 +16,12 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue} from '../../lib/s
  *  glyph's strokes are a mark's own drawing, free on its face, so they are not line ends.
  *
  *  G10 (e): no silhouette extreme, corner (a turn of more than CROWD.corner degrees) or line end of one part lies at
- *  CROWD.touch < d < 1.7 + 1 from the outline of another part: it either touches it or keeps a clear gap. A feature
- *  under a fill painted after it is not seen, nor is a stretch of outline under one; an open line is measured from its
- *  ink; and a part's own elements (a block's faces, a lathe's bands) meet by construction, so only other parts'
- *  outlines count. */
+ *  CROWD.touch < d < 1.7 + 1 from the outline of another part it is not in contact with: it either touches it or
+ *  keeps a clear gap. A feature under a fill painted after it is not seen, nor is a stretch of outline under one; an
+ *  open line is measured from its ink. A part's own elements (a block's faces, a lathe's bands) meet by construction,
+ *  and two parts in contact in the world (G10's seat tolerance, or a mark on its host: seat.ts's contactPairs) meet
+ *  where they touch, so only the outlines of other parts, apart from it in the world, count: a near miss on the
+ *  screen between things that do not touch is the accident this gate looks for. */
 
 export const G12={land:0.5,tol:0.05} as const;
 export const CROWD={touch:0.5,gap:1.7+1,corner:45} as const;
@@ -50,8 +53,15 @@ function drawings(art:IconArt):{states:ArtState[];svg:string}[]{
  return out;
 }
 type Named={drawn:Drawn[];part:(k:number)=>string|undefined;glyph:(k:number)=>boolean};
+/** The last few drawings flattened (G12 and (e) read the same states, so each is flattened once). */
+const FLAT=new Map<string,Drawn[]>();
+function flat(svg:string):Drawn[]{
+ let d=FLAT.get(svg);
+ if(!d){d=flattenSvg(svg,{tol:G12.tol});if(FLAT.size>=8)FLAT.delete(FLAT.keys().next().value!);FLAT.set(svg,d);}
+ return d;
+}
 function named(svg:string,r?:CompileReport):Named{
- const drawn=flattenSvg(svg,{tol:G12.tol});
+ const drawn=flat(svg);
  if(r&&r.owners.length!==drawn.length)throw new Error(`The compile report names ${r.owners.length} elements, but the art draws ${drawn.length}.`);
  return {drawn,part:k=>r?r.plans[r.owners[k]].name:undefined,glyph:k=>!!r&&r.plans[r.owners[k]].kind==='glyph'};
 }
@@ -100,7 +110,9 @@ export type Crowd={part?:string;other?:string;at:Pt;d:number;what:string};
  *  line's features are measured from its ink, so a band whose cap reaches an outline touches it. Only the outline a
  *  viewer sees counts: the stretches of it under a fill painted later are left out. */
 export function crowdsOf(svg:string,r?:CompileReport):Crowd[]{
+ const contacts=r?contactPairs(r):new Set<string>();
  const {drawn,part}=named(svg,r),boxes=drawn.map(boxOf),out:Crowd[]=[],seen=new Set<string>();
+ const touching=(k:number,j:number)=>{if(!r)return false;const a=r.owners[k],b=r.owners[j];return a===b||contacts.has(a<b?`${a},${b}`:`${b},${a}`);};
  const cos=Math.cos(CROWD.corner*Math.PI/180);
  const covered=(p:Pt,k:number)=>drawn.some((o,j)=>j>k&&o.fill&&nearBox(p,boxes[j],0)&&insideOf(p,o.polys));
  /* each element's visible outline: its segments whose middle no later fill covers */
@@ -125,8 +137,8 @@ export function crowdsOf(svg:string,r?:CompileReport):Crowd[]{
   for(const f of feats){
    /* a feature under a fill painted after it is not seen */
    if(covered(f.p,k))continue;
-   for(const [j,o] of drawn.entries()){
-    if(j===k||!nearBox(f.p,boxes[j],CROWD.gap+line)||(r&&r.owners[j]===r.owners[k]))continue;
+   for(let j=0;j<drawn.length;j++){
+    if(j===k||!nearBox(f.p,boxes[j],CROWD.gap+line)||touching(k,j))continue;
     let d=Infinity;for(const [a,b] of visible[j])d=Math.min(d,segDist(f.p,a,b));
     d=Math.max(0,d-line);
     if(d>CROWD.touch&&d<CROWD.gap){

@@ -46,6 +46,31 @@ import type {CsId,ShapeIssue,ShapeSpec} from './types.ts';
 
 export type Float={part:string;pose:'rest'|'extreme';reason:string};
 export type Floats=Record<CsId,Float[]>;
+/** Where the intended floats live (build and test time only; build-shapes, shape-draft and check-shapes read it). */
+export const FLOATS_FILE='assets/shapes/floats.json';
+/** The floats file's schema: an object keyed by cs_ id, each a non-empty list of {part, pose, reason} with nothing
+ *  else, the pose 'rest' or 'extreme', the reason written out (12 characters or more), and no part and pose twice.
+ *  [] means it reads; each issue names the entry. */
+export function floatsIssues(v:unknown):string[]{
+ const out:string[]=[];
+ if(!v||typeof v!=='object'||Array.isArray(v))return ['the floats file is an object keyed by cs_ id'];
+ for(const [id,list] of Object.entries(v)){
+  if(!/^cs_[0-9a-f]{12}$/.test(id))out.push(`${id}: not a cs_ id`);
+  if(!Array.isArray(list)||!list.length){out.push(`${id}: a non-empty list of floats`);continue;}
+  const seen=new Set<string>();
+  list.forEach((f:unknown,k)=>{
+   const at=`${id}[${k}]`,x=f as Record<string,unknown>;
+   if(!f||typeof f!=='object'||Array.isArray(f)){out.push(`${at}: {part, pose, reason}`);return;}
+   const extra=Object.keys(x).filter(key=>!['part','pose','reason'].includes(key));
+   if(extra.length)out.push(`${at}: unknown field ${extra.join(', ')}`);
+   if(typeof x.part!=='string'||!x.part)out.push(`${at}: part names a part (its id, or #index)`);
+   if(x.pose!=='rest'&&x.pose!=='extreme')out.push(`${at}: pose is rest or extreme`);
+   if(typeof x.reason!=='string'||x.reason.trim().length<12)out.push(`${at}: a reason, written out`);
+   const key=`${String(x.part)}|${String(x.pose)}`;if(seen.has(key))out.push(`${at}: ${String(x.part)} at ${String(x.pose)} twice`);seen.add(key);
+  });
+ }
+ return out;
+}
 /** Tolerances (layout units), the fold rule's angles (degrees) and window (radii), and the sample step (world units).
  *  Tuned on the planted controls and the P2 six; the integrator records them with the D6 calibration. */
 export const G10={seat:0.5,sink:0.5,pierce:0.5,clear:0.5,foldScreen:140,foldWorld:110,foldRadii:4,pinch:0.5,step:1} as const;
@@ -175,8 +200,14 @@ function surface(s:Solid,h:number,out:Pts=[]):Pts{
    const P=prismPolygon(s),X=P.x,Y=P.y,m=X.length,nz=Math.max(1,Math.ceil(s.depth/h)),{o,e1,e2,n:nn}=s;
    const at=(x:number,y:number,z:number)=>out.push(o[0]+e1[0]*x+e2[0]*y+nn[0]*z,o[1]+e1[1]*x+e2[1]*y+nn[1]*z,o[2]+e1[2]*x+e2[2]*y+nn[2]*z);
    for(let i=0;i<m;i++){const j=(i+1)%m,n=Math.max(1,Math.ceil(Math.hypot(X[j]-X[i],Y[j]-Y[i])/h));for(let a=0;a<n;a++){const x=X[i]+(X[j]-X[i])*a/n,y=Y[i]+(Y[j]-Y[i])*a/n;for(let b=0;b<=nz;b++)at(x,y,s.depth*b/nz);}}
-   const [x0,y0,x1,y1]=P.box;
-   for(let x=x0+h/2;x<x1;x+=h)for(let y=y0+h/2;y<y1;y+=h)if(polySd(P,x,y)<0){at(x,y,0);at(x,y,s.depth);}
+   /* the caps: a grid of points h apart inside the profile, row by row from the profile's crossings (even-odd) */
+   const [x0,y0,x1,y1]=P.box,xs:number[]=[];
+   for(let y=y0+h/2;y<y1;y+=h){
+    xs.length=0;
+    for(let i=0,j=m-1;i<m;j=i++)if((Y[i]>y)!==(Y[j]>y))xs.push(X[j]+(y-Y[j])*(X[i]-X[j])/(Y[i]-Y[j]));
+    xs.sort((a,b)=>a-b);
+    for(let k=0;k+1<xs.length;k+=2)for(let x=x0+h/2+Math.max(0,Math.ceil((xs[k]-x0-h/2)/h))*h;x<xs[k+1]&&x<x1;x+=h)if(x>xs[k]){at(x,y,0);at(x,y,s.depth);}
+   }
    return out;
   }
   case 'lathe':{
@@ -241,6 +272,24 @@ function least(from:Body,to:Body,m:number,all=false):number{
 /** The separation of two bodies: below 0 they interpenetrate by that much, above they stay that far apart (Infinity
  *  when neither comes within m of the other's box). */
 const sep=(a:Body,b:Body,m:number)=>meetsBox(grow(a.box,m),b.box)?Math.min(least(a,b,m),least(b,a,m)):Infinity;
+
+/** The pairs of parts in contact in the world, as "i,j" (part indices, i < j): every two parts with solids within the
+ *  seat tolerance of each other, and each mark with its host. G10 (e) reads it: an outline that a part touches in the
+ *  world is not crowded by that part's features on the screen (D31: "an outline it is not in contact with"). */
+export function contactPairs(r:CompileReport):ReadonlySet<string>{
+ const hit=contacts.get(r);if(hit)return hit;
+ const seatT=G10.seat/r.scale,out=new Set<string>(),key=(i:number,j:number)=>i<j?`${i},${j}`:`${j},${i}`;
+ /* surfaces are sampled only for the parts whose boxes come within the tolerance of another's */
+ const parts=r.plans.filter(p=>p.solid).map(p=>({i:p.index,name:p.name,solid:p.solid!,box:solidBox(p.solid!),pts:null as Pts|null}));
+ const body=(x:(typeof parts)[number]):Body=>{x.pts??=surface(x.solid,G10.step);return x as Body;};
+ for(const p of r.plans)if(p.host)out.add(key(p.index,p.host.index));
+ for(let a=0;a<parts.length;a++)for(let b=a+1;b<parts.length;b++){
+  if(out.has(key(parts[a].i,parts[b].i))||!meetsBox(grow(parts[a].box,seatT),parts[b].box))continue;
+  if(sep(body(parts[a]),body(parts[b]),seatT)<=seatT)out.add(key(parts[a].i,parts[b].i));
+ }
+ contacts.set(r,out);return out;
+}
+const contacts=new WeakMap<CompileReport,ReadonlySet<string>>();
 
 export type SeatReport={issues:ShapeIssue[];floats:Float[];bodies:number;pairs:number;samples:number};
 /** G10 (a)-(d) and (f)-(i) over a compiled spec, with the intended floats of this shape (floats.json's entries for its
