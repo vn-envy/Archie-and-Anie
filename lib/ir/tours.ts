@@ -7,7 +7,9 @@ import {forward,layers,timelineOrder} from '../architecture/layouts/shared.ts';
  *  A diagram with a view (P3 plan 3.6) is toured along it; without one, every tour is today's.
  *  - A cycle's first tour runs once round its loop from loop[0].
  *  - A journey's, timeline's or process's tours walk in the engine's rank order: forward edges first, starts and
- *    branches taken lowest rank first, and only then the feedback edges, which run back against it. */
+ *    branches taken lowest rank first, and only then the feedback edges, which run back against it. A forward edge
+ *    into a component whose only ways on are feedback edges waits for that second pass, so a loop back (bill to
+ *    law's sign → veto → floor) is toured as one walk, not as two one-step tours. */
 export const MAX_TOURS=8,MAX_STEPS=12;
 const DISCLOSE=/^Shown only in the full view: /;
 
@@ -40,7 +42,8 @@ export function completeTours(a:Architecture,opts:{maxTours?:number;maxSteps?:nu
  }
  // A kinded view's other tours walk in rank order: forward edges first, then everything.
  const rank=rankOf(a),back=new Set(view?.feedback);
- for(const edges of rank?[a.edges.filter(e=>!back.has(e.id)),a.edges]:[a.edges])plan(edges);
+ const loopsBack=(id:string)=>{const on=a.edges.filter(e=>e.source===id);return on.length>0&&on.every(e=>back.has(e.id));};
+ for(const edges of rank?[a.edges.filter(e=>!back.has(e.id)&&!loopsBack(e.target)),a.edges]:[a.edges])plan(edges);
  function plan(edges:typeof a.edges){
   const out=new Map<string,typeof a.edges>();for(const n of a.nodes)out.set(n.id,[]);
   const ordered=rank?[...edges].sort((x,y)=>(rank.get(x.target)??0)-(rank.get(y.target)??0)):edges;
