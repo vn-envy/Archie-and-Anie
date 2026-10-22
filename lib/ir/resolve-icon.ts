@@ -124,13 +124,22 @@ export function inferDomain(text:string,profile:ResolverProfile=1):Domain|null{
  for(const [d,re] of TABLES[profile].cues){let n=(low.match(new RegExp(re.source,'g'))??[]).length;if(profile===2)n=cueHits2(d,n,low);if(n>hits){best=d;hits=n;}}
  return best;
 }
+/** Profile 1's software cues, which Q18's media rule reads (all of them, a lone weak one included). */
+const SOFTWARE_CUE=new RegExp(DOMAIN_CUES.find(([d])=>d==='software')![1].source,'g');
 /** Profile 2's software cue rule (WS-A 4.9): server, service, queue and app on their own infer no software (a waiter is a
  *  server, a council offers a service, a queue forms at a counter, a lesson has an app); it takes two software cues, or a
  *  software noun phrase. */
 const WEAK_SOFTWARE=/\b(server|service|queue|app)\b/g;
 const SOFTWARE_PHRASE=/\b((web|api|app|application|database|file|mail|dns|proxy|game|media|auth\w*) servers?|(message|job|task|work) queues?|(mobile|web|phone|desktop) apps?|(web|cloud|micro|backend|api|rest) ?services?|(dynamic|shared|software) librar\w*|source code)\b/;
+/** Q18's cue side effects (WS-A 4.10): "diagnos-" counts toward health only with another health word in the concept (a
+ *  fault or a car is diagnosed too), and upload, video, audience and menu infer business only when no software cue is
+ *  present (a video player, an upload API and an app's menu are software). */
+const DIAGNOSIS=/\bdiagnos\w*/g,MEDIA2=/\b(videos?|upload(s|ed|ing)?|audiences?|menus?)\b/g;
 function cueHits2(d:Domain,n:number,low:string){
- if(d==='software'&&n===1&&(low.match(WEAK_SOFTWARE)??[]).length===1&&!SOFTWARE_PHRASE.test(low))return 0;
+ const count=(re:RegExp)=>(low.match(re)??[]).length;
+ if(d==='software'&&n===1&&count(WEAK_SOFTWARE)===1&&!SOFTWARE_PHRASE.test(low))return 0;
+ if(d==='health'&&n===count(DIAGNOSIS))return 0;
+ if(d==='business'&&count(SOFTWARE_CUE)>0)return n-count(MEDIA2);
  return n;
 }
 
