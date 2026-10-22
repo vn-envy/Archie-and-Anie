@@ -170,7 +170,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
           const host = BG.get(p.on!)!, R = m(p.radius), hub = m(p.hub);
           const C: V3 = [host.uc, host.front + hub, host.zc];
           AX.set(p.id, { p0: C, p1: [C[0], C[1] - .1, C[2]], r: hub });
-          solid(p, () => [[C[0] - R, C[1], C[2] - R], [C[0] + R, C[1], C[2] + R]], a => a === 'tip' || a === 'right' ? [C[0] + R, C[1], C[2]] : a === 'top' ? [C[0], C[1], C[2] + R] : a === 'bottom' ? [C[0], C[1], C[2] - R] : a === 'left' ? [C[0] - R, C[1], C[2]] : a === 'rim' ? [C[0] + R * .7, C[1], C[2] + R * .7] : C);
+          // with the air through it: the stream's reach upwind (1.4 R) and downwind (1.6 R) is part of what a shot frames
+          const nv: V3 = p.faces === '+v' ? [0, 1, 0] : p.faces === '-v' ? [0, -1, 0] : p.faces === '+u' ? [1, 0, 0] : [-1, 0, 0], air = phenOn(p.id, 'stream').length > 0;
+          solid(p, () => [[C[0] - R, C[1], C[2] - R], [C[0] + R, C[1], C[2] + R], [C[0] - R, C[1], C[2] + R], [C[0] + R, C[1], C[2] - R], ...(air ? [K.add(C, K.mul(nv, 1.4 * R)), K.add(C, K.mul(nv, -1.6 * R))] : [])], a => a === 'tip' || a === 'right' ? [C[0] + R, C[1], C[2]] : a === 'top' ? [C[0], C[1], C[2] + R] : a === 'bottom' ? [C[0], C[1], C[2] - R] : a === 'left' ? [C[0] - R, C[1], C[2]] : a === 'rim' ? [C[0] + R * .7, C[1], C[2] + R * .7] : C);
         } else {
           const host = BG.get(p.in!)!, R = m(p.radius), L = m(p.hub), z = host.zc - .15;
           const p0: V3 = [host.uc, host.cursor, z], p1: V3 = [host.uc, host.cursor - L, z]; host.cursor -= L + .1;
@@ -256,7 +258,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   const spinParts = spec.parts.filter(p => (p.kind === 'rotor' || p.kind === 'shaft' || p.kind === 'gear') && (p as any).spin) as any[];
 
   /* ================= drawing ================= */
-  type WS = { level: string; lit: Set<string>; open: Record<string, number>; rest: number; flow: number; mag?: { part: string; p: number; leave: number } | null };
+  type WS = { level: string; lit: Set<string>; open: Record<string, number>; rest: number; flow: number; magOn?: boolean; mag?: { part: string; p: number; leave: number } | null };
   const MAG = () => col('power', 'face', 'lit');
   const onMag = () => pick([col('power', 'face'), page().bg, page().ink, col('power', 'stroke')], [MAG()]);
   const st = (on: boolean) => (on ? 'lit' : 'normal');
@@ -432,7 +434,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   }
   /* ---- machines: towers, housings, shafts, gears, rotors, props, cables ---- */
   function rotorAngle(p: any, t: number) { return SPIN[p.id] ? SPIN[p.id](t) : 0; }
-  function blades(p: any, c: Cam, t: number, x: X, lit: boolean) {
+  function blades(p: any, c: Cam, t: number, x: X, lit: boolean, sMax = 1) {
     const ax = AX.get(p.id)!, C = ax.p0, R = m(p.radius), hub = m(p.hub), th = rotorAngle(p, t), beta = p.pitch ? x[p.pitch] * D2R : 0;
     const out: string[] = [];
     const n: V3 = p.faces === '+v' ? [0, 1, 0] : p.faces === '-v' ? [0, -1, 0] : p.faces === '+u' ? [1, 0, 0] : [-1, 0, 0];
@@ -443,7 +445,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       const stations = [0, .15, .35, .6, .85, 1].map(sp => {
         const chord = R * [.03, .062, .058, .042, .028, .006][[0, .15, .35, .6, .85, 1].indexOf(sp)], tw = [20, 14, 6, 1, -2, -4][[0, .15, .35, .6, .85, 1].indexOf(sp)] * D2R + beta;
         const le = K.add(K.mul(mo, Math.cos(tw)), K.mul(n, Math.sin(tw)));
-        return { c: K.add(C, K.mul(d, hub + (R - hub) * sp)), le, chord, off: chord * .3 };
+        return { c: K.add(C, K.mul(d, hub + (R - hub) * sp * sMax)), le, chord, off: chord * .3 };
       });
       sh.push({ d: K.depth(K.add(C, K.mul(d, R / 2))), s: K.loft(stations, R * .004) });
     }
@@ -453,7 +455,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     out.push(K.em(K.cylAxis(K.add(C, K.mul(n, -hub * .6)), K.add(C, K.mul(n, hub * .5)), hub * .7), c, 'structure', st(lit)));
     out.push(K.em(K.cylAxis(K.add(C, K.mul(n, hub * .5)), K.add(C, K.mul(n, hub * 1.1)), hub * .35), c, 'structure', st(lit)));
     front.forEach(b => out.push(K.em(b.s, c, 'structure', st(lit))));
-    if (Math.abs(rotorRate(p, t)) > .01 && x[p.spin] > .5) K.moving('rotor:' + p.id, c, [[C[0] - R, C[1], C[2] - R], [C[0] + R, C[1], C[2] + R], [C[0] - R, C[1], C[2] + R], [C[0] + R, C[1], C[2] - R]]);
+    if (sMax >= 1 && Math.abs(rotorRate(p, t)) > .01 && x[p.spin] > .5) K.moving('rotor:' + p.id, c, [[C[0] - R, C[1], C[2] - R], [C[0] + R, C[1], C[2] + R], [C[0] - R, C[1], C[2] + R], [C[0] + R, C[1], C[2] - R]]);
     return out.join('');
   }
   const rotorRate = (p: any, t: number) => (p.spin ? keyed(KEYS[p.spin], t) : 0);
@@ -481,7 +483,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       s += pathEl(pole, col('power', 'stroke'), 1.2 * SW, { close: true, fill: q % 2 ? col('power', 'mid') : col('power', 'face', 'lit') });
       if (fieldOp > .05) {
         const a2 = a + Math.PI / nP, Sp = [[Rr, a], [Rt * 1.02, a + .1], [Rt * 1.02, a2 - .1], [Rr, a2]].map(([r, aa]) => scr(c, [F[0] + r * Math.cos(aa), F[1] + .04, F[2] + r * Math.sin(aa)]));
-        s += K.fieldLoop(Sp, t + q * .37, { role: 'power', op: fieldOp, knock: false });
+        s += K.fieldLoop(Sp, t + q * .37, { role: 'structure', op: fieldOp });
       }
     }
     K.moving('drum:' + p.id, c, [[F[0] - Rt, F[1], F[2] - Rt], [F[0] + Rt, F[1], F[2] + Rt]]);
@@ -526,16 +528,18 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     return s;
   }
   function cableDraw(p: any, c: Cam, t: number, x: X, ws: WS) {
-    const G = PG.get(p.id)!, pts = G.pts3!(x).map(q => scr(c, q)), lit = ws.lit.has(p.id);
-    const f = phenOn(p.id, 'current')[0], on = f?.ch ? nrm(f.ch, x) : REST;
+    const G = PG.get(p.id)!, pts = G.pts3!(x).map(q => scr(c, q));
+    const f = phenOn(p.id, 'current')[0], on = f?.ch ? nrm(f.ch, x) : REST, lit = ws.lit.has(p.id) || on > .5;
     let s = K.conductor(pts, 4.2, { role: 'power', lit, op: 1 });
-    if (f) s += K.current(pts, (SPIN['flow:' + p.id] || (() => t))(t), { op: Math.max(REST, on), role: 'power', w: 2.6, dash: [9, 8], on: col(lit ? 'power' : 'structure', 'mid') });
+    // the dashes take the first colour keeping 3:1 on the conductor's fill
+    const fill = col(lit ? 'power' : 'structure', 'mid'), dc = pick([K.markOn('power', fill), col('power', 'stroke'), col('structure', 'stroke'), page().ink], [fill], 3.2);
+    if (f) s += K.current(pts, (SPIN['flow:' + p.id] || (() => t))(t), { op: Math.max(REST, on), role: 'power', w: 2.6, dash: [9, 8], color: dc, on: fill });
     return s;
   }
   /* ---- the air through a rotor: stream lines, slowing and widening behind it ---- */
   function airStream(f: Phen, c: Cam, t: number, x: X, ws: WS) {
     const p: any = P.get(f.part)!, ax = AX.get(p.id)!, C = ax.p0, R = m(p.radius), on = f.ch ? nrm(f.ch, x) : REST;
-    const liveOn = ws.lit.has(f.part) || ws.lit.has('air:' + f.part);
+    const liveOn = (ws.lit.has(f.part) || ws.lit.has('air:' + f.part)) && !ws.magOn;
     const ph = (SPIN['flow:' + f.part] || ((tt: number) => tt * 8))(t);
     let s = '';
     const lines = [[.95, 40], [.75, 130], [.9, 220], [.6, 300], [.85, 0]];
@@ -544,13 +548,13 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       for (let k = 0; k <= 1.0001; k += .05) { const v = C[1] + R * 1.4 - k * R * 3.0; pts.push([C[0] + off(k) * Math.cos(a), v, C[2] + off(k) * Math.sin(a)]); }
       s += K.stream(c, pts, ph + i * 17, { role: 'air', op: Math.max(.35, on * (liveOn ? 1 : .6)), live: liveOn, n: 3, len: R * .18 });
     });
-    if (liveOn) K.moving('air:' + f.part, c, [[C[0] - R, C[1] + R * 1.4, C[2] - R], [C[0] + R, C[1] - R * 1.6, C[2] + R]]);
+    // the air is not a moving region (the wind reference declares none): its thin comets may pass behind a caption
     return s;
   }
   function phenDraw(c: Cam, t: number, x: X, ws: WS, level: string) {
     let s = '';
     for (const f of spec.phen) {
-      const host = S.get(f.part)!; if (host.level && host.level !== level && !isInside(level, host.level) && level !== host.level) continue;
+      const hl = S.get(f.part)!.level || ''; if (hl !== level && !(hl && isInside(level, hl))) continue;
       if (f.kind === 'jet') s += jet(f, c, t);
       else if (f.kind === 'plume') s += plume(f, c, t);
       else if (f.kind === 'stream' && P.get(f.part)!.kind === 'rotor') s += airStream(f, c, t, x, ws);
@@ -582,7 +586,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         }
       }
     }
-    for (const p of spec.parts) if (p.kind === 'rotor' && p.form === 'blades') s += blades(p, c, t, x, ws.lit.has(p.id));
+    for (const p of spec.parts) if (p.kind === 'rotor' && p.form === 'blades') s += blades(p, c, t, x, ws.lit.has(p.id), lvl === '' ? 1 : .05);
     s += phenDraw(c, t, x, ws, lvl);
     // the beat's action: the subject itself moving
     for (const a of ACT) if (t >= a.a - .05 && t <= a.b + .05) K.action(a.part, c, S.get(a.part)!.pts(x).concat(S.get(a.part)!.pts(rest)));
@@ -620,7 +624,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     K.mark('meter', lvC, op, PGt.surface);
     return { svg, top: [mx + mw + 20, my - mh], bot: [mx + mw + 20, my - mh / 8] };
   }
-  const BUB = () => A({ c: [1230, 380], r: 210 }, { c: [690, 1010], r: 200 });
+  /** the magnifier per aspect: a parcel in a pipe (lava's bubble), or a blade's true section (wind's, larger: it holds
+   *  a velocity triangle and its four names) */
+  const BUB = (part?: string) => (part && P.get(part)?.kind === 'rotor' ? A({ c: [1420, 428], r: 255 }, { c: [560, 1000], r: 320 }) : A({ c: [1230, 380], r: 210 }, { c: [690, 1010], r: 200 }));
   /** the magnifier's content: a parcel of magma in a pipe (gas dissolved, bubbles, foam), or a blade's true section */
   const SITES = (() => { const r = K.rng(5), out: { x: number; y: number; n: number; g: number; dot: boolean }[] = []; for (let i = 0; i < 90; i++) out.push({ x: r() * 2 - 1, y: r() * 2 - 1, n: r() * .85, g: r(), dot: i >= 44 }); return out; })();
   function magmaIn(C: number[], R: number, t: number, f: Phen) {
@@ -653,21 +659,26 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     s += arr(lc, lt, cD);
     K.mark('section-arrows', cA, op, PGt.surface); K.mark('lift', cD, op, PGt.surface);
     K.keepClear('lift-head', [lt], op, 12);
-    return { svg: s, pts: [wind, [head[0] - 75 * sc, head[1]], [(head[0] + P0[0]) / 2, (head[1] + P0[1]) / 2], lt] };
+    // where each quantity is named, inside the bubble beside its arrow: wind (left of it), headwind (above it), the
+    // apparent wind (below its middle), lift (right of its head)
+    const notes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [
+      { p: [P0[0] + 12, P0[1] - 100 * sc], anchor: 'start' }, { p: [head[0] - 75 * sc, head[1] - 16], anchor: 'middle' },
+      { p: [(head[0] + P0[0]) / 2 + 22, (head[1] + P0[1]) / 2 + 30], anchor: 'start' }, { p: [lt[0] + 14, lt[1] + 6], anchor: 'start' }];
+    return { svg: s, pts: [wind, [head[0] - 75 * sc, head[1]], [(head[0] + P0[0]) / 2, (head[1] + P0[1]) / 2], lt], notes };
   }
   function magnifier(b: Clock, t: number, c: Cam, part: string, t0: number, leave: number, tagId: string | undefined) {
-    const B = BUB(), x = xAt(t), f = phenOn(part, 'bubbles')[0], pk = P.get(part)!;
-    let srcW: V3, inner: () => string, pts: number[][] = [];
+    const B = BUB(part), x = xAt(t), f = phenOn(part, 'bubbles')[0], pk = P.get(part)!;
+    let srcW: V3, inner: () => string, pts: number[][] = [], notes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [];
     if (pk.kind === 'pipe') {
       const k = f?.pos ? clamp(nrm(f.pos, x)) : .5, G = PG.get(part)!; srcW = G.cl(lerp(.08, .92, k), x); inner = () => (f ? magmaIn(B.c, B.r, t, f) : '');
       // labels on the magnified part start inside the bubble (on the parcel), never on the pipe the cone leaves
       pts = [[.1, .25], [.2, .1], [-.15, .3]].map(([a, bb]) => [B.c[0] + B.r * a, B.c[1] + B.r * bb]);
     }
-    else { const S0 = S.get(part)!; srcW = S0.anchor('rim', x); const sec = bladeSection(B.c, B.r, t, 1 - leave); pts = sec.pts; inner = () => sec.svg; }
+    else { const S0 = S.get(part)!; srcW = S0.anchor('rim', x); const sec = bladeSection(B.c, B.r, t, 1 - leave); pts = sec.pts; notes = sec.notes; inner = () => sec.svg; }
     const src = scr(c, srcW);
     const tp = A([B.c[0] + B.r + 16, B.c[1] - B.r * .62], [B.c[0] + B.r * .9, B.c[1] - B.r * .95]);
     const chip = tagId && b.items[tagId] ? K.tagItem(b, tagId, t, tp[0], tp[1], A('start', 'middle') as any) : '';
-    return { svg: K.bubble({ src, r1: 20, c: B.c, r2: B.r, acc: accent(b.acc), inner }, t - t0, leave) + chip, pts };
+    return { svg: K.bubble({ src, r1: 20, c: B.c, r2: B.r, acc: accent(b.acc), inner }, t - t0, leave) + chip, pts, notes };
   }
 
   /* ================= shots: solved per aspect inside the safe box ================= */
@@ -690,9 +701,14 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   const itemsOf = (b: Beat | null, bid: string): ItemDef[] => {
     const its: ItemDef[] = worldTagsFor(bid).map(tg => ({ id: tg.id, text: tg.text, phase: 'reveal', at: .3, until: 'keep' }));
     if (!b) return its;
-    (b.tags || []).forEach(tg => its.push({ id: tg.id, text: tg.text, phase: tg.phase ?? 'reveal', ...(tg.t !== undefined ? { at: tg.t } : {}), ...(tg.until ? { until: tg.until } : {}) }));
-    (b.labels || []).forEach(l => its.push({ id: l.id, text: l.text, ...(l.t !== undefined ? { at: l.t } : {}), ...(l.until ? { until: l.until } : {}) }));
-    (b.notes || []).forEach(n => its.push({ id: n.id, text: n.text, ...(n.t !== undefined ? { at: n.t } : {}), ...(n.until ? { until: n.until } : {}) }));
+    // the kit schedules a beat's items one at a time in list order: tags, labels and notes are merged by their earliest
+    // time (t; the kit's default when absent), reveal-phase items first, so the order on screen is the order of their t
+    const mine: (ItemDef & { k: number })[] = [];
+    (b.tags || []).forEach(tg => mine.push({ id: tg.id, text: tg.text, phase: tg.phase ?? 'reveal', ...(tg.t !== undefined ? { at: tg.t } : {}), ...(tg.until ? { until: tg.until } : {}), k: 0 }));
+    (b.labels || []).forEach(l => mine.push({ id: l.id, text: l.text, ...(l.t !== undefined ? { at: l.t } : {}), ...(l.until ? { until: l.until } : {}), k: 0 }));
+    (b.notes || []).forEach(n => mine.push({ id: n.id, text: n.text, ...(n.t !== undefined ? { at: n.t } : {}), ...(n.until ? { until: n.until } : {}), k: 0 }));
+    mine.forEach((it, i) => { it.k = (it.phase === 'reveal' ? 0 : 1e3) + (it.at ?? (it.phase === 'reveal' ? .6 : 0)) + i * 1e-6; });
+    mine.sort((a, c) => a.k - c.k).forEach(({ k, ...it }) => { void k; its.push(it); });
     return its;
   };
   const accOf = (b: Beat): Role => (b.acc as Role) || S.get(b.caption.part)!.role;
@@ -708,7 +724,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     for (const [gid] of SG) open[gid] = sectionOpen(gid, b, t);
     if (B?.reveal?.explode) open[B.reveal.explode] = b.reveal(t) * (1 - b.unreveal(t, .8));
     const flow = B ? b.live(t, .4, .1) : REST;
-    return { level: levelOfShot(sid), lit, open, rest: restOf(b, t), flow };
+    return { level: levelOfShot(sid), lit, open, rest: restOf(b, t), flow, magOn: !!B?.reveal?.magnify };
   }
   // sections: closed before the beat that opens them (in this cut), opening during it, open after
   let OPENER: Record<string, number> = {};
@@ -726,7 +742,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     return inn * (b.next && !restBeats.has(b.next.id) ? 1 - seg(t, b.b - .6, b.b) : 1);
   };
   /** label plates: beside their parts, away from the caption (16:9: left; 9:16: toward the middle), stacked */
-  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>) {
+  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>, magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = []) {
     let s = '';
     const used: number[][] = [], h = 22 * K.FR.TS + 10;
     const free = (y: number) => { let yy = y; for (let k = 0; k < 8; k++) { if (!used.some(u => Math.abs(u[1] - yy) < h)) break; yy += h; } return yy; };
@@ -735,8 +751,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       if (!b.items[l.id]) continue;
       // a label on an instrument with a dial on screen names its scale: the leader starts at the needle's arc
       if (dials[l.part]) { const sp = dials[l.part]; s += K.label(b, l.id, t, sp, [sp[0] - A(120, 70), sp[1] - A(90, 120)], 'end'); continue; }
+      if (magPart && l.part === magPart && magNotes.length) { const nn = magNotes[mi++ % magNotes.length]; s += K.noteItem(b, l.id, t, nn.p[0], nn.p[1], nn.anchor); continue; }
       if (magPart && l.part === magPart && magPts.length) {
-        const p = magPts[mi++ % magPts.length], Bb = BUB();
+        const p = magPts[mi++ % magPts.length], Bb = BUB(magPart);
         const to = A([Bb.c[0] + Bb.r + 46, p[1]], [Bb.c[0] + Bb.r * .45, Bb.c[1] + Bb.r + 84 + 60 * (mi - 1)]);
         const yy = free(to[1]); used.push([to[0], yy]);
         s += K.label(b, l.id, t, p, [to[0], yy], A('start', 'middle') as any);
@@ -771,6 +788,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const g = SG.get(stageOf(n.part)!.id)!, r = m((P.get(n.part) as any).radius), zf = zFloor(g, x), HF = m(jt.size ?? 200);
         const a: V3 = A([g.cu - 2.2 * r, 1.7 * r, zf] as V3, [g.cu - 1.5 * r, r, zf] as V3), e: V3 = [a[0], a[1], zf + HF];
         s += K.dimItem(b, n.id, t, a, e, [1, -1, 0], c, { anchor: 'end', lx: -16, ly: 7 });
+      } else if (n.form === 'dim' && P.get(n.part)?.kind === 'rotor' && AX.has(n.part)) {
+        const C = AX.get(n.part)!.p0, R = m((P.get(n.part) as any).radius) * .68, a: V3 = [C[0] - R, C[1] + R, 0], e: V3 = [C[0] - R, C[1] + R, C[2]];
+        s += K.dimItem(b, n.id, t, a, e, [1, 0, 0], c, A({ anchor: 'start' as const, lx: 18, ly: 8 }, { anchor: 'end' as const, lx: -18, ly: 8 }));
       } else if (n.form === 'dim') {
         const bx = s0.pts(x), lo = bx.reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.min(a[2], q[2])] as V3, [1e9, 1e9, 1e9] as V3), hi = bx.reduce((a, q) => [Math.max(a[0], q[0]), Math.max(a[1], q[1]), Math.max(a[2], q[2])] as V3, [-1e9, -1e9, -1e9] as V3);
         const ax = n.axis ?? 'w', span = (hi[0] - lo[0]) + (hi[1] - lo[1]);
@@ -779,6 +799,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         s += K.dimItem(b, n.id, t, a, e, ax === 'w' ? [1, -1, 0] : [0, 0, 1], c, { anchor: 'end', lx: -16, ly: 7 });
       } else if (met && P.get(n.part)?.kind === 'instrument') {
         const p = i === 0 ? met.bot : met.top; s += K.qtyItem(b, n.id, t, p[0], p[1], 'start');
+      } else if (PG.has(n.part) && !PG.get(n.part)!.section) {
+        // a quantity on a cable: beside its far run (down the tower and out underground), clear of the subject's caption leader
+        const p = P_(c, PG.get(n.part)!.cl(.85, x)); s += K.qtyItem(b, n.id, t, p[0] + 26, p[1] - 30 * (i + 1), 'start');
       } else { const p = P_(c, s0.anchor('right', x)); s += K.qtyItem(b, n.id, t, p[0] + 26, p[1] - 30 * i, 'start'); }
     });
     return s;
@@ -796,7 +819,10 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   }
   const capOf = (B: Beat, c: Cam, x: X, magOn: boolean) => {
     const an = P_(c, S.get(B.caption.part)!.anchor(B.caption.at ?? 'right', x));
-    if (magOn) { const Bb = BUB(); return A({ anchor: [Bb.c[0], Bb.c[1] + Bb.r] as [number, number], side: 'down' as const, y: Bb.c[1] + Bb.r + 56 }, { anchor: [Bb.c[0], Bb.c[1] - Bb.r] as [number, number], band: 'top' as const }); }
+    // under the bubble in 16:9; a long caption under the larger blade bubble starts its leader inside it (wind's
+    // reference: 50 px in, a 92 px gap), so the plate never sits on the rim it names
+    const big = P.get(B.reveal?.magnify ?? '')?.kind === 'rotor';
+    if (magOn) { const Bb = BUB(B.reveal?.magnify); return A<K.CapPlaceLike>(big ? { anchor: [Bb.c[0], Bb.c[1] + Bb.r - 50] as [number, number], side: 'down' as const, gap: 92, shift: -30 } : { anchor: [Bb.c[0], Bb.c[1] + Bb.r] as [number, number], side: 'down' as const, y: Bb.c[1] + Bb.r + 56 }, { anchor: [Bb.c[0], Bb.c[1] - Bb.r] as [number, number], band: 'top' as const }); }
     return A({ anchor: an, side: 'right' as const, x: 1180 }, { anchor: an, band: 'top' as const });
   };
   /** the hand-off path: along a part (a pipe, a stream line, a shaft), else from this caption's part to the next beat's */
@@ -804,6 +830,10 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     if (!B.hand) return null;
     const along = B.hand.along;
     if (along && PG.has(along)) { const G = PG.get(along)!; return { pts: Array.from({ length: 13 }, (_, i) => scr(c, G.cl(i / 12, x))), dy: 6 }; }
+    if (along && P.get(along)?.kind === 'rotor' && phenOn(along, 'stream').length) {
+      const C = AX.get(along)!.p0, R = m((P.get(along) as any).radius);
+      return { pts: Array.from({ length: 9 }, (_, i) => scr(c, [C[0] + R * .55, C[1] + R * 1.3 * (1 - i / 8), C[2] + R * .3])), dy: 6 };
+    }
     if (along && AX.has(along)) { const a = AX.get(along)!; return { pts: [scr(c, a.p0), scr(c, a.p1)], dy: -10 }; }
     const nx = b.next && bIdx.has(b.next.id) ? lib[bIdx.get(b.next.id)!] : null;
     const a = scr(c, S.get(B.caption.part)!.anchor('centre', x)), e = nx ? scr(c, S.get(nx.caption.part)!.anchor('centre', x)) : [a[0] + 200, a[1]];
@@ -823,12 +853,12 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const c = b.cam(t), x = xAt(t), ws = wsOf(B, b, t, B.shot);
         let over = '';
         const mg = magOf(B);
-        let magPts: number[][] = [];
+        let magPts: number[][] = [], magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [];
         if (mg) {
           const prevSame = b.prev && magOf(lib[bIdx.get(b.prev.id) ?? -1] ?? null) === mg, nextSame = b.next && magOf(lib[bIdx.get(b.next.id) ?? -1] ?? null) === mg;
           const leave = nextSame ? 0 : b.unreveal(t, .8);
           const r = magnifier(b, t, c, mg, prevSame ? -99 : b.revealStart, leave, tagMag);
-          over += r.svg; magPts = r.pts;
+          over += r.svg; magPts = r.pts; magNotes = r.notes;
         }
         // instruments framed by the shot show their dial or meter while the beat is live
         let met: { top: number[]; bot: number[] } | undefined;
@@ -841,7 +871,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
           else { const mt = meter(c, t, ins, op); over += mt.svg; met = mt; }
         }
         over += tagsOf(B, b, t, tagMag);
-        over += labelsOf(B, b, t, c, x, magPts, mg, dials);
+        over += labelsOf(B, b, t, c, x, magPts, mg, dials, magNotes);
         over += notesOf(B, b, t, c, x, met);
         // a dial's needle scale is where its label (urad) points when the caption is on the dial
         const view: View = { level: ws.level || 'L1', cam: c, ws, over, cap: capOf(B, c, x, !!mg) };
@@ -868,7 +898,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
 
   /* ================= setup: the drives become keyed tweens on this cut's clocks ================= */
   const markT = (b: Clock, mk: string) => {
-    const r = /^([a-zA-Z]+)(?::([a-z0-9-]+))?([+-][\d.]+)?$/.exec(mk)!, off = r[3] ? +r[3] : 0;
+    const r = /^([a-zA-Z]+)(?::([a-z0-9-]+?))?([+-][\d.]+)?$/.exec(mk)!, off = r[3] ? +r[3] : 0;   // the item id read as spec.ts MARK_ITEM_RE reads it
     const lastItem = () => Math.max(b.textAt, ...Object.values(b.items).filter(i => !i.carried && i.def.phase !== 'reveal').map(i => i.at));
     const base: Record<string, () => number> = { start: () => b.a, settle: () => b.settleEnd, reveal: () => b.revealEnd, text: () => b.textAt, typed: () => b.typedAt, items: lastItem, readEnd: () => b.readEnd, capOut: () => b.capOut, end: () => b.b, item: () => (b.items[r[2]!] ? b.at(r[2]!) : lastItem()) };
     return base[r[1]]() + off;
@@ -907,7 +937,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     name, aspect, ...(name !== 'long' ? { shortText: true } : {}), ...o, ...(c.headline ? { headline: c.headline } : {}), ...(c.xDrop ? { xDrop: c.xDrop } : {}),
     chapters: c.chapters.map(ch => ({ title: ch.title, beats: ch.beats.map(r => (typeof r === 'string' ? r : { id: r.id, ...(r.hand === false ? { hand: false as const } : {}), ...(r.labels ? { items: r.labels } : {}) })) })),
   });
-  const world: K.World = { slug: spec.id, title: spec.title, beats: beatDefs, draw, setup };
+  const world: K.World = { slug: spec.id, title: spec.title, ...(spec.number ? { number: spec.number } : {}), beats: beatDefs, draw, setup };
   return {
     id: o.sha256Hex ? specIdOf(canonical, o.sha256Hex) : null, bytes, spec, world, warnings,
     long: cutOf('long', '16x9', spec.cuts.long), short: cutOf('short', '9x16', spec.cuts.short),
