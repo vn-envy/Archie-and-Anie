@@ -10,7 +10,8 @@ No builder opens any of these: not WS-A's tuner, not WS-B's sidecar and spec aut
 (plan section 0). The integrator and the owner may.
 - The 25 held-out rows of `scripts/fixtures/resolver/founder77.json`.
 - Any row of `scripts/fixtures/resolver/fresh-p3.json`, the dev rows included. The tuner sees the fresh dev cases only
-  through `check-resolver --dev-only` output.
+  through `check-resolver --dev-only` output. That output names an open or failing dev case by its id, label, pick and
+  status only. It prints no description and no list, with or without `--verbose`.
 - `docs/evaluations/founder-set-2026-11/p3-exposures.md`, the integrator's record of exposures. It names held-out case
   ids, and WS-A step 6 adds the picks of failing held-out cases to it.
 - The integrator's review sheets and drafts, which show held-out rows. They are kept out of the repo, as the plan's

@@ -271,7 +271,7 @@ const rows=traps.filter(c=>split==='all'||c.split===split).map(c=>{
 });
 const tally=(rs:typeof rows)=>({cases:rs.length,prohibited:rs.filter(r=>r.prohibited).length,acceptable:rs.filter(r=>r.acceptable).length,exact:rs.filter(r=>r.status==='exact').length,review:rs.filter(r=>r.status==='needs-review').length,generic:rs.filter(r=>r.status==='generic').length});
 const bySplit={dev:tally(rows.filter(r=>r.split==='dev')),heldout:tally(rows.filter(r=>r.split==='heldout'))};
-if(verbose)for(const r of rows)console.log(`${r.prohibited?'✗':r.acceptable?'✓':'·'} ${r.id} ${r.split.padEnd(7)} ${r.label.padEnd(28)} → ${r.icon.padEnd(15)} ${r.status.padEnd(12)} ${r.candidates}`);
+if(verbose)for(const r of rows)if(!devOnly||r.split!=='heldout')console.log(`${r.prohibited?'✗':r.acceptable?'✓':'·'} ${r.id} ${r.split.padEnd(7)} ${r.label.padEnd(28)} → ${r.icon.padEnd(15)} ${r.status.padEnd(12)} ${r.candidates}`);
 
 // Agreement with the icons in the shipped examples (V3 reviewed, benchmark and Dify examples). The
 // examples were authored by the model and then reviewed, so this measures consistency with
@@ -749,7 +749,8 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
    assert(!pinned.baseline||sha(FRESH_BASELINE)===FRESH_BASELINE_SHA256,`${FRESH_BASELINE} is byte-identical to the baseline as committed (FRESH_BASELINE_SHA256)`);
    assert(Array.isArray(base.open?.prohibited)&&Array.isArray(base.open?.wrongExact),`${FRESH_BASELINE} lists the dev cases open at the freeze`);
    const open=pinned.baseline?FRESH_DEV_OPEN:base.open,dev=devOf(),problems=freshDevProblems(dev,base.open,open);
-   if(verbose)for(const x of dev)console.log(verboseLine(x,2));
+   // No --verbose listing here: the tuner sees a fresh dev case only as an open or failing case's id, label, pick and
+   // status (show), never its text or lists (P3 plan :62).
    for(const x of dev){if(x.prohibited)show(x,'PROHIBITED (fresh dev, profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (fresh dev, profile 2)');}
    assert(problems.length===0,`fresh dev: ${problems.join('; ')}`);
    const g=dev.filter(x=>x.r.status==='generic').length;
