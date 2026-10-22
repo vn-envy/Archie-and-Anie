@@ -68,7 +68,7 @@ export const refEntry = () => `import * as K from '../../../kit/src';\nimport wo
  *  aspects (the kit's runtime knows only long, short and x: a gap, logged in pilot/gaps.md) */
 export const specEntry = (specFile, cutSet = 'kit') => `import * as K from '${path.relative(PILOT, path.join(KIT, 'kit/src')).split(path.sep).join('/')}';
 import { compileSpec } from '${path.relative(PILOT, path.join(KIT, 'kit/spec/compile')).split(path.sep).join('/')}';
-import spec from '${path.relative(PILOT, specFile).split(path.sep).join('/')}';
+import spec from './${path.relative(PILOT, specFile).split(path.sep).join('/')}';
 const c = compileSpec(spec);
 K.mount(c.world, ${cutSet === 'lesson' ? '{ long: c.lesson.h, short: c.lesson.v }' : '{ long: c.long, short: c.short }'});
 (window as any).__SPEC = { id: c.id, bytes: c.bytes, warnings: c.warnings };
