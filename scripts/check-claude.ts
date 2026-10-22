@@ -603,7 +603,8 @@ try{
  const app=await scene(kitchenDoc,[...kitchen,`concept app "Ordering app" role=object kind=client domain=software desc="Diners order from the app on their phones." ev=L1`,'rel app -> display event "sends" ev=L2',
   `concept bill "Pay the bill" role=action kind=pipeline domain=business desc="The diners pay at the end of the meal." ev=L6`,'rel diners -> bill sequence "pay" ev=L6'],2);
  const mixed=await scene(kitchenDoc,kitchen.map(l=>l.replace('kind=external domain=business desc="Read','kind=external domain=people desc="Read').replace('kind=pipeline domain=business desc="The head','kind=pipeline domain=health desc="The head')),2);
- assert.deepEqual([app.by.display.icon,app.by.runner.icon,app.by.app.icon,mixed.by.display.icon,mixed.by.runner.icon,app.by.display.domain,mixed.by.display.domain],['dashboard','external','mobile','dashboard','external','software','software']);
+ // The kitchen display names no dashboard word, so profile 2 draws it as its kind, client (WS-A 4.8), not a dashboard.
+ assert.deepEqual([app.by.display.icon,app.by.runner.icon,app.by.app.icon,mixed.by.display.icon,mixed.by.runner.icon,app.by.display.domain,mixed.by.display.domain],['client','external','mobile','client','external','software','software']);
  // Real software in media words (the reviewer's scenes): a concept that states software with kind service, database or
  // queue is real software, so the lesson is drawn as extracted, each concept resolved under the domain it states. The
  // kitchen display (kind client) and the "Server" (kind external) above are not.

@@ -397,13 +397,17 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   ['venn',{label:'Body set point',description:'the level the brain holds',domain:'science',role:'state'}],
   ['titration',{label:'Freezing point',description:'where water turns to ice',domain:'science',role:'state'}],
   ['campaign',{label:'Push alert',description:'sends a note to each phone',role:'action'}],
+  // WS-A 4.8: a screen without data shown as a dashboard, and a book checked out without a payment.
+  ['dashboard',{label:'Order display',description:'the screen shows each order',domain:'software',role:'object'}],
+  ['checkout',{label:'Book checkout',description:'the reader takes the book home',domain:'software',role:'action'}],
  ];
  for(const [icon,c] of without)assert(has(p1(c),icon)&&!has(p2(c),icon),`REQUIRES2: ${icon} needs a word of its own sense (${c.label})`);
  assert(has(p2({label:'Mixing vessel',description:'stirred closed tank',domain:'physical',role:'object'}),'reactor'),'REQUIRES2: a vessel is still a reactor');
  assert(has(p2({label:'Forest cleared',description:'trees are cut down for farmland',domain:'earth',role:'action'}),'deforestation'),'REQUIRES2: a forest cleared is still deforestation');
  for(const [icon,c] of [['invoice',{label:'Electricity invoice',description:'the amount the plant owes the utility',domain:'business',role:'object'}],['scrap',{label:'Metal offcuts',description:'trimmed off in the factory',domain:'physical',role:'resource'}],
   ['quench',{label:'Quench tank',description:'hot steel parts are hardened in oil',domain:'physical',role:'action'}],['library',{label:'HTTP client library',description:'SDK the app imports',domain:'software',role:'object'}],
-  ['venn',{label:'Sets of shapes',description:'the overlap of two sets',domain:'education',role:'object'}],['campaign',{label:'Spring campaign',description:'adverts promote the new range',domain:'business',role:'action'}]] as [string,ConceptInput][])
+  ['venn',{label:'Sets of shapes',description:'the overlap of two sets',domain:'education',role:'object'}],['campaign',{label:'Spring campaign',description:'adverts promote the new range',domain:'business',role:'action'}],
+  ['dashboard',{label:'Sales dashboard',description:'charts of the week',domain:'software',role:'object'}],['checkout',{label:'Checkout page',description:'the shopper pays by card',domain:'software',role:'action'}]] as [string,ConceptInput][])
   assert.equal(p2(c).icon,icon,`REQUIRES2: ${icon} with a word of its own context is still drawn (${c.label})`);
  // An activity icon for a thing that only the description supports goes to review; the label supporting it keeps exact.
  const receipt={label:'Receipt',description:'proof of the payment settlement',domain:'finance',role:'object'} as const;

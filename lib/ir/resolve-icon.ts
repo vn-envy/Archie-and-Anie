@@ -227,6 +227,10 @@ const REQUIRES2:Partial<Record<IconId,RegExp>>={
  cashflow:/\b(cash\w*|flows?|working capital|liquidity|inflows?|outflows?)\b/,
  investment:/\b(invest\w*|capex|capital|funding|fund.?rais\w*|spend\w*|r ?& ?d|equity|stakes?|venture)\b/,
  security:/\b(secur\w*|auth\w*|identit\w*|log.?ins?|sign.?ins?|permission\w*|access|credentials?|passwords?|iam|rbac|oauth|sso|privileges?)\b/,
+ // WS-A 4.8: a screen is no dashboard without data shown as such, and checking out is no payment step without a payment
+ // or shopping word (a library book or a hospital patient is checked out too).
+ dashboard:/\b(dashboards?|charts?|graphs?|metrics?|kpis?|analytics|admin\w*|reports?|reporting|monitor\w*|bi|visuali[sz]\w*|stats|statistics)\b/,
+ checkout:/\b(carts?|baskets?|pay\w*|cards?|purchas\w*|buy\w*|shop\w*|billing|e-?commerce|online stores?)\b/,
  // The unflagged wrong exacts of the 20 Oct live run and "Push channel" (WS-A 4.4, traps-p3): a blood vessel is no
  // reactor vessel (above), an infection cleared is no forest cleared, a set point is no set nor a titration's end point,
  // and a push is no campaign without a marketing word.
