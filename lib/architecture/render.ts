@@ -4,7 +4,8 @@ import {packetShape,packetRoles,packetLegend} from './shapes.ts';
 import {families} from './icon-catalog.ts';
 import {nodeArt,artMarkup,type NodeArt} from './node-art.ts';
 import {surfaceCopy} from '../studio/copy.ts';
-import {pathPoints} from './path.ts';
+import {pathPoints,parsePath,arcLength} from './path.ts';
+import {scaffoldMarkup} from './scaffold.ts';
 import {layoutView} from './layouts/index.ts';
 import type {EngineExtras} from './layouts/types.ts';
 import type {Geometry} from './geometry.ts';
@@ -255,8 +256,15 @@ export type Placed={cx:number;cy:number;w:number;h:number};
 export const hits=(a:Placed,b:Placed)=>Math.abs(a.cx-b.cx)<(a.w+b.w)/2&&Math.abs(a.cy-b.cy)<(a.h+b.h)/2;
 // Candidates along every run long enough to hold the plate, longest run first, so a blocked
 // midpoint can slide along its own edge before the label is given up entirely.
+// A ring arc offers its midpoint, with the arc's drawn length as its run (D21); a route without one is read as before.
 export function labelAnchors(d:string,text:string){
- if(!text)return [];const pts=pathPoints(d),width=text.length*6+14,out:{x:number;y:number;width:number;len:number}[]=[];
+ if(!text)return [];const width=text.length*6+14,out:{x:number;y:number;width:number;len:number}[]=[];
+ if(d.includes('A')){for(const s of parsePath(d)){
+  const len=s.kind==='arc'?arcLength(s):Math.abs(s.to.x-s.from.x)+Math.abs(s.to.y-s.from.y);if(len<width+18)continue;
+  if(s.kind==='arc'){const m=s.samples[s.samples.length/2-1];out.push({x:m.x,y:m.y,width,len});}
+  else for(const at of [0.5,0.34,0.66])out.push({x:s.from.x+(s.to.x-s.from.x)*at,y:s.from.y+(s.to.y-s.from.y)*at,width,len});}
+  return out.sort((p,q)=>q.len-p.len);}
+ const pts=pathPoints(d);
  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],len=Math.abs(b.x-a.x)+Math.abs(b.y-a.y);
   if(len<width+18)continue;
   for(const at of [0.5,0.34,0.66])out.push({x:a.x+(b.x-a.x)*at,y:a.y+(b.y-a.y)*at,width,len});}
@@ -276,6 +284,8 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const taken:Placed[]=boxes.map(b=>({cx:b.x+20+b.label.length*3.4,cy:b.y+19,w:b.label.length*6.8+40,h:30}));
  taken.push(...a.nodes.flatMap(n=>{const p=points.get(n.id)!,rows=lines(n.label).length;
   return [{cx:p.x,cy:p.y-4,w:136,h:128},{cx:p.x,cy:p.y+96+(rows-1)*9,w:206,h:46+(rows-1)*18}];}));
+ // A rail's tick labels (scaffold.ts) are text too, so an edge label keeps off them.
+ for(const s of geometry.scaffold??[])if(s.kind==='rail')for(const t of s.ticks)if(t.label)taken.push({cx:t.x,cy:t.y+42,w:t.label.length*7+16,h:18});
  const labels=new Map<string,ReturnType<typeof labelAnchors>[number]>();
  for(const e of a.edges){const at=labelAnchors(paths.get(e.id)||'',e.label).find(c=>!taken.some(t=>hits({cx:c.x,cy:c.y,w:c.width+10,h:22},t)));if(at){labels.set(e.id,at);taken.push({cx:at.x,cy:at.y,w:at.width+10,h:22});}}
  let minX=geometry.minX,minY=geometry.minY,maxX=minX+geometry.width,maxY=minY+geometry.height;
@@ -311,8 +321,8 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${minX} ${minY} ${width} ${height}" width="${Math.ceil(width)}" height="${Math.ceil(height)}" role="${o.interactive?'group':'img'}" aria-labelledby="diagram-title diagram-desc" data-surface="${bg}" style="max-width:100%;height:auto;--diagram-accent:${tokens.accent}"><title id="diagram-title">${escapeXml(a.title)}</title><desc id="diagram-desc">${escapeXml(a.summary)} ${a.edges.map(e=>escapeXml(`${a.nodes.find(n=>n.id===e.source)?.label} → ${a.nodes.find(n=>n.id===e.target)?.label}: ${e.label}.`)).join(' ')}</desc>`,
  `<defs>${[...new Map(a.edges.map(e=>{const c=nodeColors(e.target).primary;return [arrowId(c),c];}))].map(([id,c])=>`<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${c}" stroke-width="1.4"/></marker>`).join('')}<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${tokens.dots}"/></pattern></defs><style>text{font-family:'IBM Plex Sans',Inter,Arial,sans-serif}.aa-mono{font-family:'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
- // The engine's scaffold (a cycle's track, a timeline's rail) lies on the dots and under the regions. WS-C draws it.
- for(const s of geometry.scaffold??[])parts.push(`<g data-scaffold="${s.kind}"/>`);
+ // The engine's scaffold (a cycle's track, a timeline's rail) lies on the dots and under the regions.
+ if(geometry.scaffold?.length)parts.push(scaffoldMarkup(geometry.scaffold,tokens,{mono:!!o.mono}));
  // Region surfaces preserve the layout's reserved header and nesting geometry.
  // Boundaries share the chosen component palette.
  for(const box of boxes){
@@ -338,7 +348,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
   const n=a.nodes.find(n=>n.id===e.target)!,p=points.get(n.id)!,art=arts.get(n.id)!,palette=o.nodePalettes?.[n.id]||o.componentPalette||`${o.mono?'mono-':''}${dark?'dark':'light'}`,iconDark=palette.endsWith('dark'),iconMono=palette.startsWith('mono'),colors=componentColorsOf(art.family,palette),accent=colors.primary;
   const start=(i+.015)/frame,arrival=(i+.48)/frame,lit=(i+.54)/frame,depart=(i+.91)/frame,end=(i+1)/frame;
   const times=`0;${start};${arrival};${depart};${end};1`;
-  parts.push(`<g class="aa-packet" data-packet-kind="${e.kind}">${packetShape(e.kind,packetColors(e.target),e.carries)}<animate attributeName="opacity" values="0;1;1;1;0;0" keyTimes="${times}" dur="${duration}s" repeatCount="indefinite"/><animateMotion dur="${duration}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1;1;1" keyTimes="${times}" calcMode="linear"/></g>`);
+  parts.push(`<g class="aa-packet" data-packet-kind="${e.kind}">${packetShape(e.kind,packetColors(e.target),e.carries)}<animate attributeName="opacity" values="0;1;1;1;0;0" keyTimes="${times}" dur="${duration}s" repeatCount="indefinite"/><animateMotion dur="${duration}s" repeatCount="indefinite" path="${path}" keyPoints="0;0;1;1;1;1" keyTimes="${times}" calcMode="${e.carries?'spline" keySplines="0 0 1 1;.42 0 .58 1;0 0 1 1;0 0 1 1;0 0 1 1':'linear'}"/></g>`);
   const pulse=`<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;${arrival};${lit};${depart};${end};1" dur="${duration}s" repeatCount="indefinite"/>`;
   parts.push(`<g class="aa-active" data-active-node="${escapeXml(n.id)}" pointer-events="none" opacity="0" transform="translate(${p.x} ${p.y})">${pulse}${artMarkup(art,{dark:iconDark,active:true,animated:true,speed:o.speed,mono:iconMono})}</g>`);
   const copy=lines(n.description,34);
