@@ -41,11 +41,18 @@ function hit(s:Solid,o:V3):number|null{
   case 'ell':return ellHit(s.at,s.radii,o);
   case 'prism':return prismHit(s,o);
   case 'lathe':return latheHit(s,o);
-  case 'caps':{let best:number|null=null;for(const c of s.caps){const t=capsuleHit(c,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  case 'caps':{const x=(o[0]-o[1])*C,y=(o[0]+o[1])/2-o[2];let best:number|null=null;for(const c of s.caps){if(off(capBox(c),x,y))continue;const t=capsuleHit(c,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
   case 'rod':return rodHit(s,o);
-  case 'group':{let best:number|null=null;for(const m of s.of){const t=hit(m,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  case 'group':{const x=(o[0]-o[1])*C,y=(o[0]+o[1])/2-o[2];let best:number|null=null;for(const m of s.of){if(off(memberBox(m),x,y))continue;const t=hit(m,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
  }
 }
+/** A ray whose screen point (x, y) lies outside a member's screen box misses it, so a group's members and a run's
+ *  capsules (a kit-2 tube is dozens of rods, a ring 32 capsules) are tried only where their boxes are. The boxes are
+ *  the projected corners of each one's world box, so they hold everything it covers on the screen. */
+const off=(b:readonly number[],x:number,y:number)=>x<b[0]-1e-9||x>b[2]+1e-9||y<b[1]-1e-9||y>b[3]+1e-9;
+const memberBoxes=new WeakMap<object,[number,number,number,number]>();
+const memberBox=(m:Solid)=>{let b=memberBoxes.get(m);if(!b){b=screenBox(m);memberBoxes.set(m,b);}return b;};
+const capBox=(c:Capsule)=>{let b=memberBoxes.get(c);if(!b){b=screenBox({k:'caps',caps:[c]});memberBoxes.set(c,b);}return b;};
 function slab(lo:V3,hi:V3,o:V3):[number,number]|null{
  let t0=-Infinity,t1=Infinity;
  for(let i=0;i<3;i++){const a=(lo[i]-o[i])/D,b=(hi[i]-o[i])/D;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
