@@ -23,7 +23,9 @@ No builder opens any of these: not WS-A's tuner, not WS-B's sidecar and spec aut
 - **Set:** `scripts/fixtures/resolver/fresh-p3.json`, the integrator's file (plan 8.3). It is drafted on the
   integrator's branch `wip/p3-A-freeze` and reaches `claude/p3-explain-anything` only with the freeze commit (step 2
   below), so no builder branch holds it before then.
-- **State:** drafted on 20 Oct 2026. Not reviewed and not frozen: `reviewedBy` is empty.
+- **State:** drafted on 20 Oct 2026. The owner approved it as drafted on 22 Oct 2026, and it was frozen in "Freeze
+  the P3 fresh set before tuning" (109fa14), with `reviewedBy` filled. WS-A wrote `baseline.json` from a `--dev-only`
+  run on the frozen resolver (no held-out case resolved).
 - **Owner review:** the integrator's sheet (sent day 3, due day 5).
 - **60 concepts,** 6 from each of the 10 Appendix B topics, in that order: a dental check-up and filling; matching a
   donated organ to a patient; a city council passing a budget; issuing a passport; a food truck serving lunch; making
@@ -48,7 +50,10 @@ A case is held out when its 1-based index is divisible by 3: p03, p06, p09, ...,
    `wip/p3-A-freeze`, sets `reviewedBy` and adds `baseline.json` here (profile 2, dev aggregates only). It is merged
    into `claude/p3-explain-anything` on its own, as a fixture-only mini-merge, and every later tuning or index commit
    descends from it (8.4 step 8).
-3. **Gate.** Fresh dev: 0 prohibited and 0 wrong-exact on every run. The held-out third is never resolved before
+3. **Gate.** Fresh dev, during the build: a ratchet (the integrator's call 2 of 21 Oct, in
+   `docs/strategy/p3-integrator-log.md`). The dev cases open at the freeze are listed in `baseline.json` and in
+   check-resolver's `FRESH_DEV_OPEN`. No other case may be prohibited or wrong-exact, and the commit that fixes an open
+   case closes it there. `--exit` requires 0 prohibited and 0 wrong-exact. The held-out third is never resolved before
    `--score-fresh-heldout` (WS-A step 9: after the final index commit, every round-2 retirement and the last tuning
    commit). It is then gated against its own first score.
 4. **Exit** (`--exit`). The dev and held-out generic shares are reported against D2's expectation of at most 35% each.
