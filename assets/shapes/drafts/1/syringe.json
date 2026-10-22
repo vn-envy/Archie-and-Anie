@@ -1,0 +1,5 @@
+{"kit":2,"label":"Syringe","family":"teal","motion":{"part":"rod","verb":"press"},"parts":[
+ {"p":"cyl","id":"needle","from":[0,0,-44],"to":[0,0,-18],"r":3,"tone":"shade"},
+ {"p":"lathe","id":"barrel","at":[0,0,-18],"profile":[[5.5,0],[5.5,4],[12,9],[12,44],[17,44.5],[17,48]],"corners":[1,2,3,4]},
+ {"p":"cyl","id":"rod","on":"barrel","from":[0,0,30],"to":[0,0,44],"r":4,"tone":"mid"},
+ {"p":"cyl","id":"press","on":"rod","from":[0,0,44],"to":[0,0,50],"r":11,"tone":"shade"}]}

@@ -1,0 +1,31 @@
+{
+ "name": "order_ticket",
+ "object": "a restaurant order ticket: a paper slip with the order written on it",
+ "distinguish": "A narrow paper slip with a torn zigzag bottom edge and lines of writing; the library's invoice is a box with a slot, paper is a document on a stand.",
+ "motion": {
+  "verb": "drop_in",
+  "meaning": "the ticket drops in: a new order has arrived"
+ },
+ "parts": [
+  {
+   "id": "slip",
+   "job": "the paper slip, torn off along its zigzag bottom edge"
+  },
+  {
+   "id": "line_a",
+   "job": "the first line of the order"
+  },
+  {
+   "id": "line_b",
+   "job": "the second line of the order"
+  },
+  {
+   "id": "line_c",
+   "job": "the third line of the order"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate"
+ ]
+}

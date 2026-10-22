@@ -1,0 +1,31 @@
+{
+ "name": "syringe",
+ "object": "a syringe with a needle, used to give a vaccine or an injection",
+ "distinguish": "An upright syringe, needle down, with its plunger and thumb press on top; the library's test_tubes and sample are open glass, thermometer has no plunger or needle.",
+ "motion": {
+  "verb": "press",
+  "meaning": "the plunger pushes down: the injection is being given"
+ },
+ "parts": [
+  {
+   "id": "needle",
+   "job": "the needle and its hub, pointing down"
+  },
+  {
+   "id": "barrel",
+   "job": "the barrel that holds the dose"
+  },
+  {
+   "id": "rod",
+   "job": "the plunger rod, which the motion pushes down into the barrel"
+  },
+  {
+   "id": "press",
+   "job": "the round thumb press on top of the rod"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "lathe"
+ ]
+}

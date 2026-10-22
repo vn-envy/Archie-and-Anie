@@ -1,0 +1,31 @@
+{
+ "name": "ticket_rail",
+ "object": "a kitchen ticket rail: a metal bar with order tickets hanging in a row",
+ "distinguish": "A long bar with three paper tickets hanging from it in a row; the library's queue is boxes in a line, and screens show no paper.",
+ "motion": {
+  "verb": "drop_in",
+  "meaning": "the newest ticket drops onto the rail: the next order is waiting"
+ },
+ "parts": [
+  {
+   "id": "rail",
+   "job": "the metal rail the tickets hang from"
+  },
+  {
+   "id": "t1",
+   "job": "the oldest ticket, first in the row, with a line of writing"
+  },
+  {
+   "id": "t2",
+   "job": "the next ticket, with a line of writing"
+  },
+  {
+   "id": "t3",
+   "job": "the newest ticket, which the motion drops in"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate"
+ ]
+}

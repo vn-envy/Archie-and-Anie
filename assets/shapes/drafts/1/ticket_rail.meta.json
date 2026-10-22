@@ -1,0 +1,13 @@
+{
+ "name": "ticket_rail",
+ "object": "a kitchen ticket rail: a metal bar with order tickets hanging in a row",
+ "useWhen": "the kitchen's ticket rail or order queue, where orders wait for the cooks",
+ "distinguish": "a bar with three tickets hanging in a row; queue is boxes in a line, a kitchen display screen shows no paper",
+ "domains": [
+  "business",
+  "people"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "queue",
+ "mark": "t1"
+}

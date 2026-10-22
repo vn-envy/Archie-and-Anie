@@ -1,0 +1,34 @@
+{
+ "name": "plated_dish",
+ "object": "a plate of food ready to serve: a meal on a round plate with a green garnish",
+ "distinguish": "A round plate with a heap of food and a green leaf on top; a bare disc reads as a coin, so the food and the garnish carry it. The library's food_chain and petri_dish are not meals.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: the dish is served now"
+ },
+ "parts": [
+  {
+   "id": "plate",
+   "job": "the round plate with its rim"
+  },
+  {
+   "id": "food",
+   "job": "the lumpy heap of food on the plate"
+  },
+  {
+   "id": "garnish",
+   "job": "the green leaf standing on top of the food"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "go",
+   "reason": "the garnish is a green leaf"
+  }
+ ],
+ "techniques": [
+  "lathe",
+  "union",
+  "plate"
+ ]
+}

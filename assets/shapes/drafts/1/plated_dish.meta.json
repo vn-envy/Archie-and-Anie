@@ -1,0 +1,13 @@
+{
+ "name": "plated_dish",
+ "object": "a plate of food ready to serve: a meal on a round plate with a green garnish",
+ "useWhen": "a dish or a meal served to a customer; a plated order ready to go out",
+ "distinguish": "a round plate heaped with food and a green leaf; a bare disc would read as a coin, petri_dish is a lab dish",
+ "domains": [
+  "business",
+  "people"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "external",
+ "mark": "garnish"
+}

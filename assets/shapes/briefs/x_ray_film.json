@@ -1,0 +1,31 @@
+{
+ "name": "x_ray_film",
+ "object": "an X-ray film showing a white bone, clipped to a lit viewing box",
+ "distinguish": "A dark film with one white bone on it, on a lit box; the library's poster and paper are light sheets with text, and video screens show no bone.",
+ "motion": {
+  "verb": "blink",
+  "meaning": "the bone shows up on the film: the X-ray is taken"
+ },
+ "parts": [
+  {
+   "id": "lightbox",
+   "job": "the lit viewing box the film is clipped to"
+  },
+  {
+   "id": "film",
+   "job": "the dark X-ray film on the box's front"
+  },
+  {
+   "id": "bone_b",
+   "job": "the lower half of the white bone the X-ray shows"
+  },
+  {
+   "id": "bone_a",
+   "job": "the upper half of the bone, drawn as one with the lower"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate"
+ ]
+}

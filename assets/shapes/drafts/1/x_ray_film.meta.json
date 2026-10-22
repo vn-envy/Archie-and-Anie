@@ -1,0 +1,12 @@
+{
+ "name": "x_ray_film",
+ "object": "an X-ray film showing a white bone, clipped to a lit viewing box",
+ "useWhen": "an X-ray, a scan or imaging of bones in a hospital or clinic",
+ "distinguish": "a dark film with a white bone on a lit box; poster and paper are light sheets with text, screens show no bone",
+ "domains": [
+  "health"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "external",
+ "mark": "bone_b"
+}
