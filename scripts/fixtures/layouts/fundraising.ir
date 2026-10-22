@@ -1,0 +1,17 @@
+version 2
+title How a startup raises money
+subject general
+kind timeline
+concept founder "Founder" role=actor icon=team domain=finance
+concept deck "Pitch deck" role=object icon=talk domain=finance
+concept angel "Angel investor" role=actor icon=mentor domain=finance
+concept vc "Venture capital firm" role=actor icon=investment domain=finance
+concept terms "Term sheet" role=object icon=deal domain=finance
+concept dd "Due diligence" role=action icon=compliance domain=finance
+concept wired "Funds wired" role=outcome icon=transfer domain=finance
+rel founder -> deck sequence "writes"
+rel deck -> angel offer "pitches"
+rel angel -> vc sequence "introduces"
+rel vc -> terms offer "issues"
+rel terms -> dd sequence "signed, then checked"
+rel dd -> wired transfer "closes"

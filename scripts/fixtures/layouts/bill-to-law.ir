@@ -1,0 +1,18 @@
+version 2
+title How a bill becomes law
+subject general
+kind process
+concept draft "Legislator drafts bill" role=actor icon=paper domain=civics
+concept committee "Committee review" role=action icon=meeting domain=civics
+concept floor "Floor vote" role=decision icon=approval domain=civics
+concept second "Second chamber" role=action icon=peer_review domain=civics
+concept sign "President signs" role=action icon=deal domain=civics
+concept veto "Veto" role=decision icon=cancel domain=civics
+concept law "Law enacted" role=outcome icon=regulation domain=civics
+rel draft -> committee sequence "introduces"
+rel committee -> floor sequence "reports out"
+rel floor -> second sequence "passes" if="majority"
+rel second -> sign sequence "passes"
+rel sign -> law sequence "signs"
+rel sign -> veto sequence "refuses"
+rel veto -> floor feedback "override vote" if="two-thirds"

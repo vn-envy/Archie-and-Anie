@@ -1,0 +1,22 @@
+version 2
+title A restaurant order, table to kitchen
+subject general
+kind journey
+concept guest "Guest" role=actor icon=customer domain=food desc="Orders at the table."
+concept waiter "Waiter takes order" role=action icon=team domain=food
+concept ticket "Order ticket" role=object icon=paper domain=food
+concept kds "Kitchen display" role=object icon=kanban domain=food
+concept cook "Line cook" role=actor icon=operator domain=food
+concept expo "Expo pass" role=action icon=quality domain=food
+concept served "Dish served" role=outcome icon=complete domain=food
+concept paid "Bill paid" role=action icon=invoice domain=food
+rel guest -> waiter sequence "orders"
+rel waiter -> ticket sequence "writes the order"
+rel ticket -> kds transfer "sent to the kitchen"
+rel kds -> cook sequence "shows the order"
+rel cook -> expo sequence "plates the dish"
+rel expo -> served transfer "runs the food"
+rel served -> paid sequence "asks for the bill"
+group l_guest "Guest" : guest paid
+group l_floor "Floor" : waiter ticket served
+group l_kitchen "Kitchen" : kds cook expo

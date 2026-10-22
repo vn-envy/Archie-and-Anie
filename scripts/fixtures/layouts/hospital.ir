@@ -1,0 +1,23 @@
+version 2
+title A hospital visit, door to discharge
+subject general
+kind journey
+concept patient "Patient arrives" role=actor icon=customer domain=health
+concept triage "Triage nurse" role=actor icon=decision domain=health
+concept doctor "Doctor exam" role=action icon=observation domain=health
+concept lab "Lab tests" role=action icon=test_tubes domain=health
+concept xray "X-ray imaging" role=action icon=sensor domain=health
+concept bed "Hospital bed" role=resource icon=wait domain=health
+concept pharmacy "Pharmacy" role=object icon=beaker domain=health
+concept discharge "Discharge" role=outcome icon=complete domain=health
+rel patient -> triage sequence "checks in"
+rel triage -> doctor sequence "assigns priority"
+rel doctor -> lab sequence "orders tests"
+rel doctor -> xray sequence "orders imaging"
+rel lab -> bed sequence "results back"
+rel xray -> bed sequence "images read"
+rel bed -> pharmacy sequence "treatment plan"
+rel pharmacy -> discharge sequence "medicines dispensed"
+group l_front "Emergency" : patient triage doctor
+group l_dx "Diagnostics" : lab xray
+group l_ward "Ward" : bed pharmacy discharge
