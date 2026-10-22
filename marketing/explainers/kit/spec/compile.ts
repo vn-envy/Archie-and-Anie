@@ -60,13 +60,13 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   const stageOf = (id: string): Part & { kind: 'stage' } | null => { let q: Part | undefined = P.get(id); while (q && q.kind !== 'stage') { const h = (q as any).in || (q as any).on || (q as any).at || (q as any).from; q = h ? P.get(h) : undefined; } return (q as any) || null; };
   // ---- the stage: its tile, its top (flat or a dome, plus a swell), its crater
   type StageGeo = { U0: number; U1: number; V0: number; V1: number; D: number; cu: number; cv: number; HD: number; RD: number; SWA: number; RSW: number; swCh?: string;
-    rec?: { RC: number; RF: number; CD: number }; section: boolean; flat: boolean; strata: number; id: string; sea?: Tilt };
+    rec?: { RC: number; RF: number; CD: number }; section: boolean; flat: boolean; strata: number; id: string; sea?: Tilt; unit: number };
   type Tilt = { rest: [number, number]; to: [number, number]; ch: string };
   const SG = new Map<string, StageGeo>();
   for (const p of spec.parts) if (p.kind === 'stage') {
-    const U = m(p.size[0]), V = m(p.size[1]), sec = p.section === 'front';
+    const su = p.unit ?? M, U = p.size[0] / su, V = p.size[1] / su, sec = p.section === 'front';   // a stage may have its own unit (a sky tile in km)
     const sw = phenOn(p.id, 'swell')[0];
-    const g: StageGeo = { U0: -U / 2, U1: U / 2, V0: -V, V1: 0, D: m(p.depth), cu: 0, cv: sec ? 0 : -V / 2, HD: p.dome ? m(p.dome.height) : 0, RD: p.dome ? m(p.dome.radius) : 1,
+    const g: StageGeo = { U0: -U / 2, U1: U / 2, V0: -V, V1: 0, D: p.depth / su, unit: su, cu: 0, cv: sec ? 0 : -V / 2, HD: p.dome ? m(p.dome.height) : 0, RD: p.dome ? m(p.dome.radius) : 1,
       SWA: sw ? m(sw.size ?? .065 * p.size[0]) : 0, RSW: p.dome ? .41 * m(p.dome.radius) : U / 6, swCh: sw?.ch, section: sec, flat: p.top === 'flat', strata: p.strata, id: p.id, sea: p.surface };
     const rc = spec.parts.find(q => q.kind === 'recess' && q.on === p.id) as any;
     if (rc) g.rec = { RC: m(rc.radius), RF: m(rc.floor), CD: m(rc.depth) };
@@ -111,6 +111,45 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     const [k0, k1] = q.at === 'left' ? [.033, .433] : q.at === 'right' ? [.567, .967] : [.033, .967], rows = q.at === 'left' || q.at === 'right' ? [.6] : [.2, .5, .8], n = rows.length > 1 ? 14 : 8;
     return { g, lx, lines: x => rows.map(fv => Array.from({ length: n + 1 }, (_, i) => { const u = g.U0 + L * lerp(q.dir === '+u' ? k0 : k1, q.dir === '+u' ? k1 : k0, i / n); return [u, g.V0 + Dv * fv, zSea(g, u, x) + r] as V3; })) };
   };
+  /* ================= space.field (northern lights world.ts, space.ts and sky.ts, generalised) =================
+   * L0: bodies in the noon-midnight plane (x toward the star, screen left; z north), a planet's dipole field and its
+   * magnetopause, the star's wind bending round it, a travelling cloud. L1 (a shot whose level is the planet): the polar
+   * view, its oval and the field lines rising out of it. L2: a flat stage at its own unit (a sky tile in km) with a
+   * curtain of glowing air, field lines and falling electrons; L3: atoms on the curtain, magnified. */
+  const XS: V3 = K.unit([-1, 1, 0]), YS: V3 = K.unit([-1, -1, 0]), ZN: V3 = [0, 0, 1], VU = K.unit(K.VIEW);
+  const PL = (x: number, z: number): V3 => K.add(K.mul(XS, x), K.mul(ZN, z));
+  const dep = (q: V3) => K.dot3(q, VU), liveQ = (op: number) => (op >= .995 ? 1 : Math.min(op, .89));
+  const behind = (q: V3) => { const d = dep(q), pp = K.len3(K.sub(q, K.mul(VU, d))); return pp < 1 && d < Math.sqrt(1 - pp * pp) - .004; };
+  const runsOf = (pts: V3[]) => { const rs: V3[][] = []; let cur: V3[] = []; pts.forEach(q => { if (!behind(q)) cur.push(q); else { if (cur.length > 1) rs.push(cur); cur = []; } }); if (cur.length > 1) rs.push(cur); return rs; };
+  const geo = (lat: number, phi: number, r = 1): V3 => { const l = lat * D2R, p = phi * D2R; return K.mul(K.add(K.add(K.mul(XS, Math.cos(l) * Math.cos(p)), K.mul(YS, Math.cos(l) * Math.sin(p))), K.mul(ZN, Math.sin(l))), r); };
+  const facing = (q: V3) => dep(K.unit(q)) > .02;
+  const planet = spec.parts.find(p => p.kind === 'body' && !p.at && p.form === 'globe') as any;
+  const fieldOf = (form: string) => spec.parts.find(p => p.kind === 'field' && p.form === form && p.around === planet?.id && !p.dir) as any;
+  const mpF = () => fieldOf('lines'), magF = () => fieldOf('loops');
+  /** the magnetopause stand-off (its reach, pressed in by a swell on it) and the Shue shape r0 (2 / (1 + cos th))^.58 */
+  const r0Of = (x: X) => { const f = mpF(); if (!f) return 10; const sw = phenOn(f.id, 'swell')[0]; return m(f.reach) * (1 - .14 * (sw?.ch ? clamp(nrm(sw.ch, x)) : 0)); };
+  const shue = (r0: number, th: number) => r0 * Math.pow(2 / (1 + Math.cos(th)), .58);
+  const mpZ = (xq: number, r0: number) => { if (xq >= r0) return 0; let lo = 0, hi = 2.6; for (let i = 0; i < 30; i++) { const md = (lo + hi) / 2; if (shue(r0, md) * Math.cos(md) > xq) lo = md; else hi = md; } return shue(r0, lo) * Math.sin(lo); };
+  const dipole = (L: number, side: 1 | -1, stretch = 0, n = 64): V3[] => { const l0 = Math.acos(Math.sqrt(1 / L)), o: V3[] = []; for (let i = 0; i <= n; i++) { const lam = -l0 + 2 * l0 * i / n, r = L * Math.cos(lam) ** 2; let xx = r * Math.cos(lam) * side, z = r * Math.sin(lam); if (side < 0) { const g = Math.pow(r / L, 3); xx *= 1 + stretch * g * L / 3; z *= 1 - .35 * Math.min(1, stretch / 2) * g; } o.push(PL(xx, z)); } return o; };
+  const lobe = (latF: number, zl: number, hemi: 1 | -1, xEnd = -62, n = 56): V3[] => { const lf = latF * D2R, P0 = [Math.cos(lf), Math.sin(lf)], P1 = [Math.cos(lf) * 3.2, Math.sin(lf) * 3.2], P2 = [-5, zl], P3 = [xEnd, zl]; return Array.from({ length: n + 1 }, (_, i) => { const s = i / n, a = (1 - s) ** 3, b = 3 * (1 - s) ** 2 * s, c = 3 * (1 - s) * s * s, d = s ** 3; return PL(a * P0[0] + b * P1[0] + c * P2[0] + d * P3[0], hemi * (a * P0[1] + b * P1[1] + c * P2[1] + d * P3[1])); }); };
+  /** the field's lines: closed shells (the outermost dayside one opens when the fields join), open lobe lines */
+  const fieldLinesOf = (outer: number, stretch: number, open: number) => {
+    const SH = [.31, .47, .69, 1].map(k => k * outer), L: { pts: V3[]; off: number }[] = [];
+    SH.forEach((s, i) => { if (!(i === SH.length - 1 && open > .5)) L.push({ pts: dipole(s, 1), off: i * .21 }); L.push({ pts: dipole(s, -1, stretch * (i >= 2 ? 1 : .5)), off: i * .13 + .5 }); });
+    [[78, 3.6], [83, 5.6], [88, 7.8]].forEach(([lat, zl], i) => { const pull = 1 - .25 * stretch; L.push({ pts: lobe(lat, zl * pull, 1).reverse(), off: i * .3 }); L.push({ pts: lobe(lat, zl * pull, -1), off: i * .3 + .1 }); });
+    if (open > .5) { const k = clamp((open - .5) * 2); L.push({ pts: lobe(74, lerp(1.5, 2.6, k), 1, lerp(9, -62, k)).reverse(), off: .05 }); L.push({ pts: lobe(74, lerp(1.5, 2.6, k), -1, lerp(9, -62, k)), off: .55 }); }
+    return L;
+  };
+  const magState = (x: X) => { const f = magF(), ph = f ? phenOn(f.id, 'fieldLoop')[0] : undefined; return { stretch: ph?.ch ? x[ph.ch] : .35, open: ph?.pos ? clamp(nrm(ph.pos, x)) : 0 }; };
+  /** where a travelling body is: from its start body's near limb toward where it goes; it widens as it travels */
+  const travel = (p: any, x: X) => { const a = S.get(p.at)!, A0 = a.anchor('centre', rest), Ra = m((P.get(p.at) as any).radius), e = S.get(p.to)!.anchor('centre', rest), st = K.sub(A0, K.mul(XS, Ra + .4)), k = p.pos ? clamp(nrm(p.pos, x)) : 0, L = K.len3(K.sub(st, e)); return { c: K.lerp3(st, e, k), r: m(p.radius) + .3 * (k * L + .4) }; };
+  /* ---- space.field, L2: a sky tile; the curtain runs along (DU, DV) over its far side, folding slowly ---- */
+  const CDU = .958, CDV = -.287;
+  const baseOf = (g: StageGeo, s: number, t: number): V3 => { const w = 24 * Math.sin(2.4 * s + .2 * t) + 9 * Math.sin(5.7 * s - .3 * t + 1); return [g.cu - 6 + 140 * s * CDU - w * CDV, g.cv - 40 + 140 * s * CDV + w * CDU, 0]; };
+  function curtainAt(g: StageGeo, s: number, z: number, t: number): V3 { const b = baseOf(g, s, t); return [b[0], b[1], z]; }
+  const zBot = (s: number, t: number) => 96 + 5 * Math.sin(3.1 * s + .5 * t);
+  const rulerOf = (g: StageGeo): V3 => [g.cu - 6 - 140 * 1.04 * CDU, g.cv - 40 - 140 * 1.04 * CDV, 0];
+  const tOf = (_x: X) => 0;
   // ---- lens chambers in a stage's section (a reservoir): centre and half-axes, swelling with their channel
   type LensGeo = { u: number; z: number; RA: number; RB: number; swCh?: string; stage: StageGeo };
   const LG = new Map<string, LensGeo>();
@@ -229,6 +268,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
             (a, x) => { const u = fl.lx(x); return a === 'top' ? [u + .3 * sc, v, 15.2 * sc] : a === 'bottom' ? [u - 3 * sc, v + 1.2 * sc, 5 * sc] : a === 'right' ? [u + 3 * sc, v, 11 * sc] : [u - 2.6 * sc, v, 12.6 * sc]; });
           break;
         }
+        if (p.form === 'cloud' && sg) { const kk = (sg.U1 - sg.U0) / 300, q: V3 = [sg.cu + 46 * kk, sg.cv + 18 * kk, 9 * sz[2] / 7.2]; solid(p, () => [q, K.add(q, [30 * kk, 14 * kk, 0])], () => q); break; }   // a cloud bank over a sky tile
         if (p.form === 'ridge' && sg) {
           // a low ridge across the stage at one end (a coast)
           const e = p.at === 'left' ? sg.U0 : sg.U1, sgn = p.at === 'left' ? -1 : 1;
@@ -301,11 +341,40 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         }
         break;
       }
-      case 'body': { const R = m(p.radius), c: V3 = p.at ? S.get(p.at)!.anchor('centre', rest) : [0, 0, 0]; solid(p, () => [[c[0] - R, c[1] - R, c[2] - R], [c[0] + R, c[1] + R, c[2] + R]], a => a === 'top' ? [c[0], c[1], c[2] + R] : a === 'right' ? [c[0] + R, c[1], c[2]] : c); break; }
+      case 'body': {
+        const R = m(p.radius);
+        if (p.pos) { solid(p, x => { const q = travel(p, x); return [K.add(q.c, PL(q.r, q.r)), K.add(q.c, PL(-q.r, -q.r))]; }, (a, x) => { const q = travel(p, x); return a === 'bottom' ? K.add(q.c, PL(0, -.55 * q.r)) : a === 'top' ? K.add(q.c, PL(0, .55 * q.r)) : q.c; }); break; }
+        if (p.at && SG.get(p.at)) {
+          // an atom in the air over a stage: on the curtain at its height (offset, metres), in the stage's unit
+          const g = SG.get(p.at)!, z = (p.offset ?? 0) / g.unit; solid(p, x => [curtainAt(g, .9, z, 0)], () => curtainAt(g, .9, z, 0)); break;
+        }
+        const c: V3 = p.at ? K.add(S.get(p.at)!.anchor('centre', rest), K.mul(XS, m(p.offset ?? 0))) : [0, 0, 0];
+        if (!p.at) { const sh = (x: X) => { const f = phenOn(p.id, 'rings')[0]; return f?.ch ? x[f.ch] : 0; };   // a planet: its pole, and its oval's noon point and west edge
+          solid(p, () => [[c[0] - R, c[1] - R, c[2] - R], [c[0] + R, c[1] + R, c[2] + R]], (a, x) => a === 'top' ? [0, 0, 1.06 * R] : a === 'right' ? geo(ovalLat(0, 0), 0, 1.012) : a === 'left' ? geo(ovalLat(270, sh(x)) - 2.6, 270, 1.012) : c); break; }
+        // anchors: its limbs; rim the upper limb facing the planet (a star's), pole the north pole
+        solid(p, () => [[c[0] - R, c[1] - R, c[2] - R], [c[0] + R, c[1] + R, c[2] + R]], a => a === 'top' ? [c[0], c[1], c[2] + 1.06 * R] : a === 'right' ? [c[0] + R, c[1], c[2]] : a === 'rim' ? K.add(c, K.add(K.mul(XS, -.64 * R), K.mul(ZN, .77 * R))) : a === 'left' ? K.add(c, K.mul(XS, -1.04 * R)) : c);
+        break;
+      }
       case 'marker': { const h = S.get(p.at)!, d = m(p.distance); solid(p, x => { const q = h.anchor(p.side, x); return [[q[0], q[1], q[2] + d]]; }, (a, x) => { const q = h.anchor(p.side, x); return [q[0], q[1], q[2] + d]; }); break; }
       case 'valve': case 'membrane': case 'cell': throw new Error(`a ${p.kind} is in the grammar (pilot/family/body.organ.md); the first body pack draws it`);
       case 'field': {
         const sg = SG.get(p.around);
+        if (P.get(p.around)?.kind === 'body') {
+          // a planet's field (loops), its magnetopause (lines), or a star's wind (lines with a direction)
+          const r = m(p.reach);
+          if (p.form === 'loops') solid(p, x => { const st = magState(x); return [...dipole(r, 1), ...dipole(r, -1, st.stretch)]; }, (a, x) => a === 'left' ? PL(-.58 * r, .53 * r) : a === 'right' ? PL(.36 * r, -.44 * r) : a === 'end' ? A(PL(-3.3 * r, .86 * r), PL(-2.2 * r, -.78 * r)) : a === 'mid' ? PL(-1.25 * r, 0) : a === 'top' ? [0, 0, 1.06] : PL(0, r * .5));
+          else if (!p.dir) solid(p, x => { const r0 = r0Of(x); return [PL(r0, 0), PL(-r0, 2 * r0), PL(-r0, -2 * r0)]; }, (a, x) => { const r0 = r0Of(x), th = (a === 'right' ? 35 : 20) * D2R, rr = shue(r0, th); return a === 'start' ? PL(r0, 0) : PL(rr * Math.cos(th), rr * Math.sin(th)); });
+          else solid(p, () => [PL(m((P.get(p.around) as any).radius) * 4.8, 0), PL(0, 0)], () => PL(11, 8));
+          break;
+        }
+        if (sg && !sg.sea) {
+          // a curtain of glowing air over a stage, up to its reach (in the stage's unit); field lines over it ('-w')
+          const top = (p.reach) / sg.unit;
+          if (p.dir) solid(p, () => [curtainAt(sg, -.86, top, 0), curtainAt(sg, .86, top, 0)], () => curtainAt(sg, 0, top, 0));
+          else solid(p, x => [curtainAt(sg, -1, 96, 0), curtainAt(sg, 1, 96, 0), curtainAt(sg, -1, top, 0), curtainAt(sg, 1, top, 0)],
+            (a, x) => a === 'left' ? curtainAt(sg, .9, 260, 0) : a === 'top' ? curtainAt(sg, 0, 440, 0) : a === 'bottom' ? curtainAt(sg, -.55, zBot(-.55, 0), 0) : a === 'right' ? curtainAt(sg, .62, zBot(.62, 0), 0) : a === 'start' ? K.add(rulerOf(sg), [0, 0, 0]) : curtainAt(sg, 0, 300, 0));
+          break;
+        }
         if (sg?.sea) {
           const F = flowOf(p, sg); FLW.set(p.id, F);
           solid(p, x => F.lines(x).flat(), (a, x) => { const L = F.lines(x), mid = L[L.length >> 1];
@@ -517,6 +586,173 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     }
     return s;
   }
+  /* ---- space.field, L0 and L1 ---- */
+  function sphereSVG(c: Cam, ctr: V3, r: number, role: string, op = 1) {
+    const p = scr(c, ctr), R = 1.2247 * r * c.k, id = K.uid('gl'), hc = [p[0] - R * .38, p[1] - R * .42];
+    return `<g${op < .999 ? ` opacity="${op.toFixed(3)}"` : ''}><defs><radialGradient id="${id}" cx="${f1(hc[0])}" cy="${f1(hc[1])}" r="${f1(R * .62)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${col(role as Role, 'glint')}" stop-opacity=".42"/><stop offset="1" stop-color="${col(role as Role, 'glint')}" stop-opacity="0"/></radialGradient></defs>` +
+      `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="${col(role as Role, 'body')}"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R)}" fill="url(#${id})" stroke="${col(role as Role, 'stroke')}" stroke-width="${f1(1.7 * SW)}"/></g>`;
+  }
+  const sphereCurve = (c: Cam, pts: V3[], colr: string, w: number, o: { op?: number; dash?: string } = {}) => { let out = '', run: number[][] = []; for (const q of pts) { if (facing(q)) run.push(scr(c, q)); else { if (run.length > 1) out += pathEl(run, colr, w, o); run = []; } } return run.length > 1 ? out + pathEl(run, colr, w, o) : out; };
+  function nightPoly(c: Cam) {
+    const dY = dep(YS), dZ = dep(ZN), a0 = Math.atan2(-dY, dZ), arc: number[][] = [];
+    for (let i = 0; i <= 72; i++) { const a = a0 + Math.PI * i / 72; arc.push(scr(c, K.add(K.mul(YS, Math.cos(a)), K.mul(ZN, Math.sin(a))))); }
+    if (dep(K.add(K.mul(YS, Math.cos(a0 + Math.PI / 2)), K.mul(ZN, Math.sin(a0 + Math.PI / 2)))) < 0) arc.reverse();
+    const ctr = scr(c, [0, 0, 0]), R = 1.2247 * c.k, ang = (p: number[]) => Math.atan2(p[1] - ctr[1], p[0] - ctr[0]), ae = ang(arc[arc.length - 1]);
+    let d = ang(arc[0]) - ae; while (d < 0) d += 2 * Math.PI; if (Math.cos(ae + d / 2) < 0) d -= 2 * Math.PI;
+    return arc.concat(Array.from({ length: 47 }, (_, i) => { const a = ae + d * (i + 1) / 48; return [ctr[0] + R * Math.cos(a), ctr[1] + R * Math.sin(a)]; }));
+  }
+  const glowCol = (kind: 'green' | 'red' | 'blue', on: string) => { const c0 = kind === 'green' ? col('signal', 'go') : kind === 'red' ? col('signal', 'hot') : live('signal'); return K.contrast(c0, on) >= 3 ? c0 : K.markOn('signal', on); };
+  const ovalLat = (phi: number, shift: number) => 70 + 5 * Math.cos(phi * D2R) - shift;
+  function electrons(paths: number[][][], t: number, op: number, speed = .9, r = 4.6) {
+    if (op <= .003 || !paths.length) return '';
+    op = liveQ(op); const sf = page().surface, cE = K.markOn('power', sf, 3.4); K.mark('electrons', cE, op, sf);
+    let s = '';
+    paths.concat(paths).slice(0, 24).forEach((Pp, i) => { const k = (((t * speed * .25) + ((i * .618 + .37) % 1)) % 1 + 1) % 1, q = K.pointAt(Pp, k), a = op * Math.min(1, Math.sin(Math.PI * k) * 3); if (a > .003) s += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(r)}" fill="${cE}" stroke="${sf}" stroke-width="1.8" opacity="${a.toFixed(3)}"/>`; });
+    return s;
+  }
+  function drawSpace(c: Cam, t: number, x: X, ws: WS) {
+    const polar = ws.level === planet.id, on = (id: string) => ws.live[id] ?? REST, r0 = r0Of(x), PGt = page();
+    K.setLOD(Math.min(c.k, 60));
+    let s = '';
+    const star = spec.parts.find(q => q.kind === 'body' && q.at === planet.id && q.form === 'globe') as any;
+    if (star && !polar) {
+      const C = S.get(star.id)!.anchor('centre', x), R = m(star.radius), p = scr(c, C), RR = 1.2247 * R * c.k, st = col('power', 'shade');
+      s += sphereSVG(c, C, R, star.role || 'power');
+      for (let i = -2; i <= 2; i++) { const a = Math.PI + i * .22, k = .5 + .5 * Math.sin(t * 1.3 + i); s += pathEl([[p[0] + RR * 1.04 * Math.cos(a), p[1] + RR * 1.04 * Math.sin(a)], [p[0] + RR * (1.1 + .06 * k) * Math.cos(a), p[1] + RR * (1.1 + .06 * k) * Math.sin(a)]], st, 2.4 * SW, { op: .8 }); }
+      // the line from the star to the planet, broken: the real gap is far larger (NOT TO SCALE)
+      const sx = K.dot3(C, XS), a = scr(c, PL(sx - R - .3, 0)), mm = scr(c, PL(sx * .68, 0)), e = scr(c, PL(r0 + .3, 0)), mu = PGt.muted;
+      s += pathEl([a, [mm[0] - 9, mm[1]]], mu, 1.4, { dash: '2 6' }) + pathEl([[mm[0] + 9, mm[1]], e], mu, 1.4, { dash: '2 6' }) + K.scaleBreak(mm, [1, 0], 13);
+      // its wind: streamlines bending round the magnetopause, comets riding them
+      const wf = spec.parts.find(q => q.kind === 'field' && q.around === star.id) as any;
+      if (wf) [-15, -11.5, -8, -4.5, -1.2, 1.2, 4.5, 8, 11.5, 15].forEach((z0, i) => {
+        const pts: V3[] = []; for (let xx = sx - R - 1; xx >= -50; xx -= 1) { const mz = mpZ(xx, r0) + 1.4; pts.push(PL(xx, Math.sign(z0) * Math.pow(Math.pow(Math.abs(z0), 5) + Math.pow(mz, 5), 1 / 5))); }
+        const op = on(wf.id), lv = ws.lit.has(wf.id); s += K.stream(c, pts, t * 7 + i * 3.1, { role: 'power', op: lv ? liveQ(op) : op, live: lv, n: 4, len: 2.6, spacing: 22 });
+      });
+      const mp = mpF(); if (mp) { const n: number[][] = [], so: number[][] = []; for (let i = 0; i <= 80; i++) { const th = i / 80 * 2.2, rr = shue(r0, th); n.push(scr(c, PL(rr * Math.cos(th), rr * Math.sin(th)))); so.push(scr(c, PL(rr * Math.cos(th), -rr * Math.sin(th)))); } s += pathEl(n, PGt.muted, 1.5, { op: .7 }) + pathEl(so, PGt.muted, 1.5, { op: .7 }); }
+    }
+    // the planet: its body, the night side, the equator (and 60 degrees in the polar view), the pole, the oval
+    const gS = col('ground', 'stroke'), gF = col('ground', 'face'), ref = K.contrast(gF, col('ground', 'body')) >= 1.6 ? gF : gS, rop = ref === gF ? .8 : .35;
+    s += sphereSVG(c, [0, 0, 0], 1, planet.role || 'ground');
+    const np = nightPoly(c); if (np.length > 2) s += `<path d="${K.pth(np, true)}" fill="${PGt.ink}" fill-opacity=".060"/>`;
+    (polar ? [0, 60] : [0]).forEach(la => { s += sphereCurve(c, Array.from({ length: 121 }, (_, i) => geo(la, i * 3)), ref, 1.3 * SW, { op: rop, dash: la ? '5 6' : undefined }); });
+    const ov = phenOn(planet.id, 'rings')[0], shift = ov?.ch ? x[ov.ch] : 0;
+    if (polar) {
+      const pp = scr(c, geo(90, 0)), op = liveQ(on(planet.id)), g = glowCol('green', PGt.surface), sf = PGt.surface, lo: number[][] = [], hi: number[][] = [];
+      s += `<circle cx="${f1(pp[0])}" cy="${f1(pp[1])}" r="5" fill="${col('structure', 'face')}" stroke="${PGt.ink}" stroke-width="2"/>`;
+      for (let i = 0; i <= 120; i++) { const ph = i * 3, la = ovalLat(ph, shift); lo.push(scr(c, geo(la - 2.6, ph, 1.012))); hi.push(scr(c, geo(la + 2.6, ph, 1.012))); }
+      s += `<path d="${K.pth(lo, true)}${K.pth(hi.slice().reverse(), true)}" fill="${g}" fill-opacity="${(.3 * op).toFixed(3)}" fill-rule="evenodd"/>` + pathEl(lo, sf, 2.4 * SW + 5, { op: op * .9, close: true }) + pathEl(hi, sf, 2 * SW + 5, { op: op * .9, close: true }) + pathEl(lo, g, 2.4 * SW, { op, close: true }) + pathEl(hi, g, 2 * SW, { op, close: true });
+      K.mark('oval', g, op, sf);
+      // field lines rising out of the oval, electrons pouring down them
+      const paths: number[][][] = [], fl = ws.lit.has(planet.id);
+      for (let i = 0; i < 10; i++) { const ph = i * 36 + 18, la = ovalLat(ph, shift) * D2R, Ls = 1 / Math.cos(la) ** 2, pts: V3[] = []; for (let k = 0; k <= 40; k++) { const r = lerp(2, 1.01, k / 40); pts.push(geo(Math.acos(Math.sqrt(Math.min(1, r / Ls))) / D2R, ph, r)); } const Sv = pts.filter(q => !behind(q)).map(q => scr(c, q)); if (Sv.length > 1) { s += K.fieldLoop(Sv, t, { role: 'structure', op: liveQ(op * (fl ? 1 : .55)), period: 3.5, offset: i * .17 }); paths.push(Sv); } }
+      s += electrons(paths, t, op, 1.2);
+      return s;
+    }
+    const mf = magF();
+    if (mf) {
+      const st = magState(x), op = on(mf.id), lv = ws.lit.has(mf.id);
+      fieldLinesOf(m(mf.reach), st.stretch, st.open).forEach(l => runsOf(l.pts).forEach(run => { const Sv = run.map(q => scr(c, q)).filter(p => p[0] > -400 && p[0] < K.FR.W + 400 && p[1] > -400 && p[1] < K.FR.H + 400); if (Sv.length > 1) s += K.fieldLoop(Sv, t, { role: 'structure', op: liveQ(op * (lv ? 1 : .55)), period: 4, offset: l.off }); }));
+      const te = phenOn(mf.id, 'particles')[0], teo = te?.ch ? clamp(nrm(te.ch, x)) : 0;
+      if (teo > .003) { const paths: number[][][] = []; [.69, 1].forEach(k => { const pts = dipole(m(mf.reach) * k, -1, st.stretch), md = pts.length >> 1; [pts.slice(md), pts.slice(0, md + 1).reverse()].forEach(h => { const v = h.filter(q => !behind(q)).map(q => scr(c, q)); if (v.length > 1) paths.push(v); }); }); s += electrons(paths, t, teo, 1.1); }
+    }
+    const mp = mpF();
+    if (mp) {
+      // energy pouring in where the fields join, over both poles; the planet's own field at the nose, pointing north
+      const fl = phenOn(mp.id, 'stream')[0], flo = fl?.ch ? clamp(nrm(fl.ch, x)) : 0, na = phenOn(mp.id, 'force')[0], nao = na?.ch ? clamp(nrm(na.ch, x)) : 0;
+      if (flo > .003) [1, -1].forEach((h, i) => { const pts: V3[] = []; for (let j = 0; j <= 70; j++) { const th = j / 70 * 2.25, r = shue(r0, th) * (.9 - .06 * th); pts.push(PL(r * Math.cos(th), h * r * Math.sin(th))); } s += K.stream(c, pts, t * 9 + i * 4, { role: 'power', op: liveQ(flo), live: true, n: 6, len: 2.4, spacing: 12 }); });
+      if (nao > .003) { const colr = live('structure'); K.mark('earth-north', colr, liveQ(nao)); s += K.force(c, PL(r0 - 1.6, -1.8), [0, 0, 1], XS, 3.6, colr, nao, 1); }
+    }
+    // a travelling cloud of charged gas with its own field loop, and that field's direction (south) as an arrow
+    for (const q of spec.parts) if (q.kind === 'body' && q.pos) {
+      const pl = phenOn(q.id, 'plume')[0], op = pl?.ch ? clamp(nrm(pl.ch, x)) : 1; if (op <= .003) continue;
+      const { c: ctr, r } = travel(q, x), parts: { c: V3; r: number }[] = [];
+      for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * Math.PI, rr = r * (.62 + .08 * Math.sin(i * 2.3 + t * .8)); parts.push({ c: K.add(ctr, K.add(K.mul(XS, Math.cos(a) * r * .42), K.mul(ZN, Math.sin(a) * r * .42))), r: rr * .62 }); }
+      parts.push({ c: ctr, r: r * .75 });
+      s += K.em(K.union(parts, 'mid'), c, (q.role || 'power') as Role, 'normal', { op: op * .9 });
+      const loop: number[][] = []; for (let i = 0; i <= 48; i++) { const a = -Math.PI / 2 + i / 48 * 2 * Math.PI; loop.push(scr(c, K.add(ctr, K.add(K.mul(XS, Math.cos(a) * r * .45), K.mul(ZN, Math.sin(a) * r * .55))))); }
+      s += K.fieldLoop(loop, t, { role: 'structure', op: liveQ(op * (ws.lit.has(q.id) ? 1 : .6)), period: 3 });
+      const so = phenOn(q.id, 'force')[0], soo = so?.ch ? clamp(nrm(so.ch, x)) : 0;
+      if (soo > .003) { const colr = K.markOn('structure', col('power', 'mid')); s += K.force(c, K.add(ctr, K.mul(ZN, r * .55)), K.mul(ZN, -1), XS, r * 1.1, colr, soo, 1); K.mark('cme-south', colr, soo, col('power', 'mid')); }
+      K.moving(q.id, c, [K.add(ctr, PL(r, r)), K.add(ctr, PL(-r, -r))]);
+    }
+    return s;
+  }
+  function drawSky(g: StageGeo, c: Cam, t: number, x: X, ws: WS) {
+    K.setLOD(c.k);
+    const PGt = page(), bg = PGt.bg, kk = (g.U1 - g.U0) / 300;
+    let s = K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, [.4, .75]), c, 'ground');
+    s += K.em(([[[30, 60], [62, 48], [80, 70], [70, 96], [40, 102], [24, 84]], [[-90, 20], [-60, 6], [-44, 28], [-62, 52], [-92, 44]], [[96, -40], [118, -52], [130, -30], [112, -12], [94, -20]], [[-20, 120], [6, 110], [14, 132], [-8, 140]]] as number[][][]).map(L => K.onW(L.map(([u, v]) => [g.cu + u * kk, g.cv + v * kk]), 0.02, 'mid', 'stroke', 1.1)), c, 'water');
+    const R0p = rulerOf(g), mu = PGt.muted, ra = scr(c, R0p);
+    s += pathEl([ra, scr(c, K.add(R0p, [0, 0, 500]))], mu, 1.4);
+    for (let z = 100; z <= 500; z += 100) { const p = scr(c, K.add(R0p, [0, 0, z])); s += pathEl([[p[0] - 7, p[1]], [p[0] + 7, p[1]]], mu, 1.4); }
+    for (const q of spec.parts) if (q.kind === 'field' && q.around === g.id && !q.dir) {
+      // the curtain: a glow band behind rays (green low, red high, dashed), the fringe along its lowest edge
+      const rs = phenOn(q.id, 'rays'), gl = (i: number) => (rs[i]?.ch ? clamp(nrm(rs[i].ch!, x)) : REST), G = gl(0), Rd = gl(1), Fr = gl(2);
+      const cG = glowCol('green', bg), cR = glowCol('red', bg), cB = glowCol('blue', bg), bot: number[][] = [], gT: number[][] = [], rT: number[][] = [];
+      for (let i = 0; i <= 48; i++) { const u = -1 + 2 * i / 48; bot.push(scr(c, curtainAt(g, u, zBot(u, t), t))); gT.push(scr(c, curtainAt(g, u, 300, t))); rT.push(scr(c, curtainAt(g, u, 440, t))); }
+      s += `<path d="${K.pth(bot.concat(gT.slice().reverse()), true)}" fill="${cG}" fill-opacity="${(.13 * (.35 + .65 * G)).toFixed(3)}"/><path d="${K.pth(gT.concat(rT.slice().reverse()), true)}" fill="${cR}" fill-opacity="${(.08 * (.35 + .65 * Rd)).toFixed(3)}"/>`;
+      for (let i = 0; i < 64; i++) {
+        const u = -1 + 2 * (i + .5) / 64, band = .7 + .3 * Math.sin(i / 64 * 9.4 - t * .5), a0 = curtainAt(g, u - .01, 0, t), a1 = curtainAt(g, u + .01, 0, t), du = a1[0] - a0[0], dv = a1[1] - a0[1];
+        const f = band * (.62 + .38 * Math.sin(t * (.9 + (i % 7) * .13) + i * 2.17) * Math.sin(t * .37 + i * .7)) * clamp(.55 / (Math.abs(du - dv) * .866 / (Math.hypot(du, dv) || 1) + .2), .5, 1.25);
+        const zg = lerp(190, 290, .5 + .5 * Math.sin(i * 1.3 + t * .4)), gop = (.35 + .65 * G) * f, rop = (.35 + .65 * Rd) * f;
+        s += pathEl([scr(c, curtainAt(g, u, zBot(u, t) + 8, t)), scr(c, curtainAt(g, u, 175, t))], cG, 2.2 * SW, { op: gop }) + pathEl([scr(c, curtainAt(g, u, 175, t)), scr(c, curtainAt(g, u, zg, t))], cG, 1.8 * SW, { op: gop * .6 });
+        if (i % 2 === 0) s += pathEl([scr(c, curtainAt(g, u, 312, t)), scr(c, curtainAt(g, u, 440 - 20 * f, t))], cR, 1.8 * SW, { op: rop * .8, dash: '7 6' });
+      }
+      s += pathEl(bot, cB, (3.4 + 1.6 * Fr) * SW, { op: .4 + .6 * Fr });
+      K.mark('aurora-green', cG, G); K.mark('aurora-red', cR, Rd); K.mark('aurora-fringe', cB, Fr);
+      K.moving(q.id, c, [curtainAt(g, -1, 86, t), curtainAt(g, 1, 86, t), curtainAt(g, -1, 440, t), curtainAt(g, 1, 440, t)]);
+    }
+    for (const q of spec.parts) if (q.kind === 'field' && q.dir && P.get(q.around)?.kind === 'field' && (P.get(q.around) as any).around === g.id) {
+      // field lines standing almost vertical over the curtain, electrons raining down them into it
+      const op = ws.live[q.id] ?? REST, lv = ws.lit.has(q.id), top = q.reach / g.unit;
+      [-.86, -.43, 0, .43, .86].forEach((u, i) => { const b = baseOf(g, u, 0); s += K.fieldLoop([scr(c, [b[0] - 18, b[1] - 18, top]), scr(c, [b[0], b[1], 460])], t, { role: 'structure', op: op * (lv ? 1 : .55), period: 3, offset: i * .2 }); });
+      const pe = phenOn(q.id, 'particles')[0], eo = pe?.ch ? clamp(nrm(pe.ch, x)) : op;
+      s += electrons(Array.from({ length: 12 }, (_, i) => { const u = -.9 + 1.8 * ((i * .618) % 1), b = baseOf(g, u, 0); return [scr(c, [b[0] - 18, b[1] - 18, top]), scr(c, [b[0], b[1], lerp(100, 280, (i * .37) % 1)])]; }), t, eo, .8, 4.2);
+    }
+    for (const q of spec.parts) if (q.kind === 'prop' && q.form === 'cloud' && q.on === g.id) {
+      const sc = (q.size[2] / g.unit) / 7.2, cs = [[46, 18, 4.2, 5.6], [60, 8, 3.8, 5], [32, 32, 4, 5.2], [72, 22, 3.4, 4.4], [-70, 96, 4, 5.2], [-56, 108, 3.6, 4.6]];
+      s += K.em(K.union(cs.flatMap(([u, v, w, r]) => [K.puff([g.cu + u * kk, g.cv + v * kk, w * sc], r * sc, 2 * sc), K.puff([g.cu + (u + r * .8) * kk, g.cv + (v - r * .5) * kk, (w - 1) * sc], r * .75 * sc, 2 * sc)]), 'face'), c, 'air');
+    }
+    return s;
+  }
+  /* ---- space.field, L3: an atom on the curtain, drawn flat in a magnifier (SCHEMATIC). Its phenomena are its states:
+   *      swell its outer electron's level (0 ground, 1 middle, 2 top), particles an electron hitting it (0-1 in, 1-2
+   *      out), rays the light it gives off (0-1; red from high up, green below), bubbles the crowd of molecules round
+   *      it, heat a molecule's bump that empties a level with no light (0-1 in, 1-2 away) ---- */
+  const LV = [78, 104, 128], OA = -2.25;
+  const isHigh = (q: any) => (q.offset ?? 0) / (SG.get(q.at)?.unit ?? 1) > 300;
+  const atomBub = (part: string, pair: boolean) => isHigh(P.get(part)) ? A({ c: [860, 300], r: 148 }, { c: [760, 905], r: 112 }) : pair ? A({ c: [860, 660], r: 148 }, { c: [760, 1248], r: 112 }) : A({ c: [860, 480], r: 210 }, { c: [740, 1080], r: 160 });
+  const atomPt = (q: any, bc: number[], R: number, x: X) => { const f = phenOn(q.id, 'swell')[0], lv = f?.ch ? x[f.ch] : 0, r6 = (lv <= 1 ? lerp(LV[0], LV[1], lv) : lerp(LV[1], LV[2], lv - 1)) * R / 172; return [bc[0] + r6 * Math.cos(OA), bc[1] + r6 * Math.sin(OA)]; };
+  function atomIn(q: any, bc: number[], R: number, t: number, x: X) {
+    const k = R / 172, PGt = page(), sf = PGt.surface, ink = col('structure', 'stroke'), mid = col('structure', 'mid'), mu = PGt.muted, red = isHigh(q);
+    const ch = (kind: string) => { const f = phenOn(q.id, kind)[0]; return f?.ch ? x[f.ch] : 0; };
+    const lv = ch('swell'), hit = ch('particles'), light = ch('rays'), bump = ch('heat'), crowd = ch('bubbles'), cP = glowCol(red ? 'red' : 'green', sf), cE = K.markOn('power', sf, 3.4), cL = live('signal');
+    let s = K.circle(bc, 40 * k, 'none', { stroke: mu, w: 1.3, op: .7 });
+    LV.forEach((r, i) => { s += K.circle(bc, r * k, 'none', { stroke: mu, w: 1.4, op: i ? .55 : .8, dash: i ? '5 5' : undefined }); });
+    s += K.circle(bc, 15 * k, mid, { stroke: ink, w: 2 });
+    for (let i = 0; i < 2; i++) { const a = t * .7 + i * Math.PI; s += K.circle([bc[0] + 40 * k * Math.cos(a), bc[1] + 40 * k * Math.sin(a)], 5.2 * k + 1.5, ink); }
+    for (let i = 0; i < 5; i++) { const a = OA + (i + 1) * Math.PI / 3; s += K.circle([bc[0] + LV[0] * k * Math.cos(a), bc[1] + LV[0] * k * Math.sin(a)], 5.6 * k + 1.5, ink); }
+    const pe = atomPt(q, bc, R, x), lit = lv > .5;
+    if (lit) { s += K.circle(pe, 11 * k + 3, 'none', { stroke: cL, w: 2.2 }); K.mark('lifted', cL, 1, sf); }
+    s += K.circle(pe, 6.2 * k + 1.8, lit ? cL : ink);
+    if (hit > 0 && hit < 1) { const p = [lerp(bc[0] - R * .95, pe[0], hit), lerp(bc[1] - R * .55, pe[1], hit)]; s += pathEl([[p[0] - 26 * k, p[1] - 15 * k], p], cE, 2.4, { op: .6 }) + K.circle(p, 6 * k + 1.5, cE); K.mark('electron-in', cE, 1, sf); }
+    if (hit > 1 && hit < 2) { const ok = hit - 1, p = [lerp(pe[0], bc[0] + R * .9, ok), lerp(pe[1], bc[1] - R * .2, ok)]; s += K.circle(p, 6 * k + 1.5, cE, { op: 1 - ok }) + K.pulse(pe, ok, cE); }
+    if (light > 0 && light < 1) {
+      // light leaves as a wave packet (red has the longer wave: 630 nm against 557.7 nm)
+      const d = [Math.cos(-.6), Math.sin(-.6)], n = [-d[1], d[0]], r0 = lerp((LV[2] + 6) * k, R * .42, inOut(light)), fade = 1 - seg(light, .8, 1), lam = red ? 20 * 630 / 557.7 : 20, pts: number[][] = [];
+      for (let j = 0; j <= 72; j++) { const xx = j / 72 * 130 * k, y = Math.sin(xx / (lam * k) * 2 * Math.PI) * 15 * k * Math.sin(Math.PI * j / 72) ** .7; pts.push([bc[0] + d[0] * (r0 + xx) + n[0] * y, bc[1] + d[1] * (r0 + xx) + n[1] * y]); }
+      K.mark('light', cP, fade, sf);
+      s += pathEl(pts, cP, 10, { op: .22 * fade }) + pathEl(pts, cP, 4, { op: fade, dash: red ? '10 6' : undefined }) + K.headAt(pts[pts.length - 1], -.6, 16, cP, fade);
+    }
+    if (crowd > 0) for (let i = 0; i < 5; i++) {
+      const ph = i * 1.256 + .4, rr = R * (.66 + .1 * Math.sin(i * 2.1)), a = ph + t * .23 * (i % 2 ? 1 : -1), dd = [Math.cos(a * 1.7) * 8 * k, Math.sin(a * 1.7) * 8 * k], st = col('structure', 'stroke'), fc = col('structure', 'face');
+      let p = [bc[0] + rr * Math.cos(a), bc[1] + rr * Math.sin(a)];
+      if (i === 0 && bump > 0) { const w = inOut(clamp(bump)) * (1 - .8 * clamp(bump - 1)); p = [lerp(p[0], pe[0] + 16 * k, w), lerp(p[1], pe[1] - 10 * k, w)]; }
+      s += `<g opacity="${clamp(crowd).toFixed(3)}">` + K.circle([p[0] - dd[0], p[1] - dd[1]], 9 * k + 1.5, fc, { stroke: st, w: 1.8 }) + K.circle([p[0] + dd[0], p[1] + dd[1]], 9 * k + 1.5, fc, { stroke: st, w: 1.8 }) + `</g>`;
+    }
+    if (bump > 1 && bump < 2) for (let i = 0; i < 3; i++) { const hk = bump - 1, xx = pe[0] + (i - 1) * 16 * k, y0 = pe[1] - 18 * k - hk * 30 * k; s += pathEl(Array.from({ length: 9 }, (_, j) => [xx + Math.sin(j / 8 * Math.PI * 2) * 4 * k, y0 - j * 3 * k]), mu, 2, { op: Math.sin(Math.PI * hk) }); }
+    return s;
+  }
   /* ---- a fountain of clots from a mouth, rebuilt from each clot's launch phase every frame (lava world.ts) ---- */
   const NC = 120;
   const CL = (() => { const r = K.rng(11); return Array.from({ length: NC }, (_, i) => ({ ph: (i + r() * .6) / NC, h: .5 + .5 * Math.sqrt(r()), du: r() - .5, dv: r(), sz: r() })); })();
@@ -691,20 +927,24 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     for (const f of spec.phen) {
       const hl = S.get(f.part)!.level || ''; if (hl !== level && !(hl && isInside(level, hl))) continue;
       if (f.kind === 'jet') s += jet(f, c, t);
-      else if (f.kind === 'plume') s += plume(f, c, t);
+      else if (f.kind === 'plume' && P.get(f.part)?.kind === 'mouth') s += plume(f, c, t);
       else if (f.kind === 'stream' && P.get(f.part)!.kind === 'rotor') s += airStream(f, c, t, x, ws);
     }
     return s;
   }
+  const LEVELS = new Set(Object.values(spec.shots).map(sh => sh.level).filter(Boolean) as string[]);
   function draw(v: View, t: number) {
     const c = v.cam, ws: WS = v.ws, x = xAt(t);
     K.setLOD(c.k);
     let s = '';
     for (const [, g] of SG) {
+      if (LEVELS.has(g.id) && ws.level !== g.id) continue;   // a stage that is a shot's level is drawn only there
       if (g.sea) s += drawSea(g, c, t, x, ws);
+      else if (g.flat && spec.parts.some(q => q.kind === 'field' && q.around === g.id)) s += drawSky(g, c, t, x, ws);
       else if (g.flat) s += K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, g.strata ? [.3, .65].slice(0, g.strata) : []), c, 'ground');
       else s += drawDome(g, c, t, x, ws);
     }
+    if (planet && (ws.level === '' || ws.level === planet.id)) s += drawSpace(c, t, x, ws);
     // machines, back to front: towers, cables on the outside, housings (open at their level), what is inside, rotors
     const lvl = ws.level;
     for (const p of spec.parts) if (p.kind === 'shaft' && !p.in) s += shaftDraw(p, c, t, ws);
@@ -762,7 +1002,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   }
   /** the magnifier per aspect: a parcel in a pipe (lava's bubble), or a blade's true section (wind's, larger: it holds
    *  a velocity triangle and its four names) */
-  const BUB = (part?: string) => (part && P.get(part)?.kind === 'rotor' ? A({ c: [1420, 428], r: 255 }, { c: [560, 1000], r: 320 }) : A({ c: [1230, 380], r: 210 }, { c: [690, 1010], r: 200 }));
+  const BUB = (part?: string) => (part && P.get(part)?.kind === 'body' ? atomBub(part, false) : part && P.get(part)?.kind === 'rotor' ? A({ c: [1420, 428], r: 255 }, { c: [560, 1000], r: 320 }) : A({ c: [1230, 380], r: 210 }, { c: [690, 1010], r: 200 }));
   /** the magnifier's content: a parcel of magma in a pipe (gas dissolved, bubbles, foam), or a blade's true section */
   const SITES = (() => { const r = K.rng(5), out: { x: number; y: number; n: number; g: number; dot: boolean }[] = []; for (let i = 0; i < 90; i++) out.push({ x: r() * 2 - 1, y: r() * 2 - 1, n: r() * .85, g: r(), dot: i >= 44 }); return out; })();
   function magmaIn(C: number[], R: number, t: number, f: Phen) {
@@ -805,7 +1045,8 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   function magnifier(b: Clock, t: number, c: Cam, part: string, t0: number, leave: number, tagId: string | undefined) {
     const B = BUB(part), x = xAt(t), f = phenOn(part, 'bubbles')[0], pk = P.get(part)!;
     let srcW: V3, inner: () => string, pts: number[][] = [], notes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [];
-    if (pk.kind === 'pipe') {
+    if (pk.kind === 'body') { srcW = S.get(part)!.anchor('centre', x); inner = () => atomIn(pk, B.c, B.r, t, x); pts = [atomPt(pk, B.c, B.r, x)]; }
+    else if (pk.kind === 'pipe') {
       const k = f?.pos ? clamp(nrm(f.pos, x)) : .5, G = PG.get(part)!; srcW = G.cl(lerp(.08, .92, k), x); inner = () => (f ? magmaIn(B.c, B.r, t, f) : '');
       // labels on the magnified part start inside the bubble (on the parcel), never on the pipe the cone leaves
       pts = [[.1, .25], [.2, .1], [-.15, .3]].map(([a, bb]) => [B.c[0] + B.r * a, B.c[1] + B.r * bb]);
@@ -830,7 +1071,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     const sh = spec.shots[id], pts: V3[] = [];
     for (const xx of ranged()) for (const f of sh.frame) { const s0 = S.get(typeof f === 'string' ? f : f.part)!; if (typeof f === 'string') pts.push(...s0.pts(xx)); else pts.push(s0.anchor(f.at ?? 'centre', xx)); }
     const R = RECT[sh.room];
-    return K.shotFit(pts, R.h, R.v, { pad: 8, kMax: sh.kMax ? sh.kMax : undefined });
+    return K.shotFit(pts, R.h, R.v, { pad: 8, kMax: Array.isArray(sh.kMax) ? A(sh.kMax[0], sh.kMax[1]) : sh.kMax });
   };
 
   /* ================= beats ================= */
@@ -887,8 +1128,8 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   /** label plates: beside their parts, away from the caption (16:9: left; 9:16: toward the middle), stacked */
   /** where each part's label plate sits this frame: a quantity on a labelled part goes under its name */
   let PLATE: Record<string, { at: number[]; anchor: 'start' | 'middle' | 'end' }> = {};
-  const TAGGED = (text: string) => ['SCHEMATIC', 'NOT TO SCALE', 'TIME-LAPSE', 'SLOWED', 'EXAGGERATED', 'MAGNIFIED', 'SECTION'].some(k => text.toUpperCase().startsWith(k));
-  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>, magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [], capX?: number) {
+  const TAGGED = (text: string) => ['SCHEMATIC', 'NOT TO SCALE', 'TIME-LAPSE', 'SLOWED', 'EXAGGERATED', 'MAGNIFIED', 'SECTION'].some(k => text.toUpperCase().includes(k));
+  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>, magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [], capX?: number, capAt?: K.CapPlaceLike) {
     let s = '';
     PLATE = {};
     const used: number[][] = [], h = 22 * K.FR.TS + 10;
@@ -899,6 +1140,11 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       // a label on an instrument with a dial on screen names its scale: the leader starts at the needle's arc
       if (dials[l.part]) { const sp = dials[l.part]; s += K.label(b, l.id, t, sp, [sp[0] - A(120, 70), sp[1] - A(90, 120)], 'end'); continue; }
       if (magPart && l.part === magPart && magNotes.length) { const nn = magNotes[mi++ % magNotes.length]; s += K.noteItem(b, l.id, t, nn.p[0], nn.p[1], nn.anchor); continue; }
+      if (magPart && l.part === magPart && magPts.length && P.get(magPart)?.kind === 'body') {
+        // a label on a magnified atom: above its bubble, on a vertical leader from the electron it names
+        const p = magPts[0], Q = atomBub(magPart, false), to: [number, number] = [p[0] - 20, Q.c[1] - Q.r - A(34, 44)]; PLATE[l.part] = { at: to, anchor: 'middle' };
+        s += K.label(b, l.id, t, p, to, 'middle'); continue;
+      }
       if (magPart && l.part === magPart && magPts.length) {
         const p = magPts[mi++ % magPts.length], Bb = BUB(magPart);
         const to = A([Bb.c[0] + Bb.r + 46, p[1]], [Bb.c[0] + Bb.r * .45, Bb.c[1] + Bb.r + 84 + 60 * (mi - 1)]);
@@ -916,9 +1162,13 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         // clear of the caption's own vertical leader and of the honesty tags stacked up from the safe floor
         const cx = capX ?? -1e3, x0 = clamp(pin[0], sf.x0 + w / 2 + 4, 950 - w / 2 - 4), xs = Math.abs(x0 - cx) < w / 2 + 14 ? (cx - w / 2 - 18 >= sf.x0 + w / 2 + 4 ? cx - w / 2 - 18 : cx + w / 2 + 18) : x0;
         const floor = 1457 - 60 * itemsOf(B, b.id).filter(it => b.items[it.id] && TAGGED(it.text)).length, down = free(pin[1] + 230);
-        to = down > floor ? [xs, pin[1] - 130] : [xs, down]; used.push(to); PLATE[l.part] = { at: to, anchor: 'middle' };
+        to = down > floor || l.side === 'up' ? [xs, pin[1] - 130] : [xs, down]; used.push(to); PLATE[l.part] = { at: to, anchor: 'middle' };
         s += K.label(b, l.id, t, from, to, 'middle'); continue;
       }
+      if (l.side === 'up' || l.side === 'down') {
+        let dir = l.side === 'up' ? -1 : 1; const capY = capAt?.side === 'right' ? capAt.anchor[1] : null;
+        if (capY !== null && Math.abs(pin[1] + dir * A(150, 230) - capY) < 40 && pin[0] + w / 2 > capAt!.anchor[0]) dir = -dir;   // clear of the caption's leader
+        const yy = free(pin[1] + dir * A(150, 230)); to = [pin[0], yy]; used.push(to); PLATE[l.part] = { at: to, anchor: 'middle' }; s += K.label(b, l.id, t, from, to, 'middle'); continue; }
       if (K.FR.vertical) {
         // 9:16: a column of plates ending at x 440 left of the subject (the world sits right of it), or starting at
         // x 640 right of a subject on the left
@@ -949,6 +1199,12 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const a: V3 = ly ? [u, sg.V1 + .02, zSea(sg, u, x)] : [sg.U0 - 1.2, sg.V1 + 1.2, zSea(sg, sg.U1, x)], e: V3 = ly ? [u, sg.V1 + .02, zBed(ly, sg, u, x)] : [a[0], a[1], zSea(sg, sg.U0, x)];
         const inside = (ly && end < 0) || P_(c, a)[0] - 14 - K.monoWidth(n.text, 11 * K.FR.TS) < K.FR.safe.x0 + 4;   // the words go inside when the safe edge is near
         s += K.dimItem(b, n.id, t, a, e, [1, -1, 0], c, inside ? { anchor: 'start', lx: 14, ly: 7 } : { anchor: 'end', lx: ly ? -20 : -14, ly: 7 });
+      } else if (n.form === 'dim' && P.get(n.part)?.kind === 'field' && !(P.get(n.part) as any).dir && P.get((P.get(n.part) as any).around)?.kind === 'body') {
+        // a magnetopause's stand-off: from the planet's centre to the nose, under them
+        const zd = A(-9.6, -9); s += K.dimItem(b, n.id, t, PL(0, zd), PL(r0Of(x), zd), [0, 0, 1], c, { ly: 34 });
+      } else if (n.form === 'dim' && P.get(n.part)?.kind === 'field' && SG.get((P.get(n.part) as any).around)) {
+        // a curtain's height: up the ruler at its west end, to its lowest edge (to the nearest 100 km)
+        const g = SG.get((P.get(n.part) as any).around)!, a = rulerOf(g); s += K.dimItem(b, n.id, t, a, K.add(a, [0, 0, 100]), [1, -1, 0], c, { anchor: 'end', lx: -18, ly: 8 });
       } else if (n.form === 'note') {
         const p = P_(c, s0.anchor(n.at ?? 'centre', x)); s += K.noteItem(b, n.id, t, p[0], p[1] + A(40, 44) * (n.at === 'start' ? 1 : -.3), 'middle');
       } else if (n.form === 'dim' && jt) {
@@ -965,7 +1221,13 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const a: V3 = ax === 'w' ? [lo[0] - .25 * span - .6, hi[1] + .25 * span + .3, lo[2]] : ax === 'u' ? [lo[0], hi[1], lo[2] - .2] : [hi[0], lo[1], lo[2] - .2];
         const e: V3 = ax === 'w' ? [a[0], a[1], hi[2]] : ax === 'u' ? [hi[0], hi[1], lo[2] - .2] : [hi[0], hi[1], lo[2] - .2];
         s += K.dimItem(b, n.id, t, a, e, ax === 'w' ? [1, -1, 0] : [0, 0, 1], c, { anchor: 'end', lx: -16, ly: 7 });
-      } else if (n.form === 'qty' && PLATE[n.part]) {
+      } else if (n.form === 'qty' && P.get(n.part)?.kind === 'body' && SG.get((P.get(n.part) as any).at)) {
+        // a quantity on a magnified atom: beside its bubble (16:9), under it (9:16)
+        // (9:16: above the bubble when its part is labelled, the label's plate taking the space under it)
+        const Q = atomBub(n.part, B.reveal?.also === n.part), hi = isHigh(P.get(n.part)), lab = !!PLATE[n.part];
+        const q = lab ? A([Q.c[0] + Q.r * .42, Q.c[1] - Q.r * .86, 'start'], [Q.c[0] + Q.r * .58, Q.c[1] - Q.r - 128, 'end']) : hi ? A([Q.c[0] + Q.r + 40, Q.c[1] - Q.r * .44, 'start'], [Q.c[0] - 10, Q.c[1] - Q.r - 30, 'end']) : A([Q.c[0], Q.c[1] + Q.r + 42, 'middle'], [Q.c[0] + Q.r + 30, Q.c[1] + Q.r + 100, 'end']);   // 9:16: clear of the cones (above the high bubble, below the low one's)
+        s += K.qtyItem(b, n.id, t, q[0] as number, q[1] as number, q[2] as any);
+      } else if (n.form === 'qty' && PLATE[n.part] && !n.at) {
         // 16:9 above the name (its leader leaves level or downward), 9:16 under the hanging plate (its leader leaves upward)
         const q = PLATE[n.part]; s += K.qtyItem(b, n.id, t, q.at[0], q.at[1] + A(-58, 80), q.anchor);
       } else if (met && P.get(n.part)?.kind === 'instrument') {
@@ -993,6 +1255,8 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     // under the bubble in 16:9; a long caption under the larger blade bubble starts its leader inside it (wind's
     // reference: 50 px in, a 92 px gap), so the plate never sits on the rim it names
     const big = P.get(B.reveal?.magnify ?? '')?.kind === 'rotor';
+    // an atom's bubble: the plate beside it (16:9), the band's leader to its upper right rim (9:16)
+    if (magOn && P.get(B.reveal?.magnify ?? '')?.kind === 'body') { const Q = atomBub(B.reveal!.magnify!, false), pair = !!B.reveal?.also; return A<K.CapPlaceLike>(pair ? { anchor: [Q.c[0] + Q.r * .73, Q.c[1] + Q.r * .68], side: 'right', x: 1110 } : { anchor: [Q.c[0] + Q.r, Q.c[1] + 40], side: 'right', gap: 40 }, { anchor: [Q.c[0] + Q.r * .72, Q.c[1] - Q.r * .7], band: 'top' }); }
     if (magOn) { const Bb = BUB(B.reveal?.magnify); return A<K.CapPlaceLike>(big ? { anchor: [Bb.c[0], Bb.c[1] + Bb.r - 50] as [number, number], side: 'down' as const, gap: 92, shift: -30 } : { anchor: [Bb.c[0], Bb.c[1] + Bb.r] as [number, number], side: 'down' as const, y: Bb.c[1] + Bb.r + 56 }, { anchor: [Bb.c[0], Bb.c[1] - Bb.r] as [number, number], band: 'top' as const }); }
     return A({ anchor: an, side: 'right' as const, x: 1180 }, { anchor: an, band: 'top' as const });
   };
@@ -1031,6 +1295,8 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
           const leave = nextSame ? 0 : b.unreveal(t, .8);
           const r = magnifier(b, t, c, mg, prevSame ? -99 : b.revealStart, leave, tagMag);
           over += r.svg; magPts = r.pts; magNotes = r.notes;
+          // a second magnified part beside the first (an atom lower down), already open
+          const al = B.reveal?.also; if (al) { const Q = atomBub(al, true), q = P.get(al)!; over += K.bubble({ src: scr(c, S.get(al)!.anchor('centre', x)), r1: 20, c: Q.c, r2: Q.r, acc: accent(b.acc), inner: () => atomIn(q, Q.c, Q.r, t, x) }, 9, leave); }
         }
         // instruments framed by the shot show their dial or meter while the beat is live
         let met: { top: number[]; bot: number[] } | undefined;
@@ -1044,7 +1310,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         }
         over += tagsOf(B, b, t, tagMag);
         const cp = capOf(B, c, x, !!mg) as K.CapPlaceLike;
-        over += labelsOf(B, b, t, c, x, magPts, mg, dials, magNotes, cp.band ? cp.anchor[0] : undefined);
+        over += labelsOf(B, b, t, c, x, magPts, mg, dials, magNotes, cp.band ? cp.anchor[0] : undefined, cp);
         over += notesOf(B, b, t, c, x, met);
         // a dial's needle scale is where its label (urad) points when the caption is on the dial
         const view: View = { level: ws.level || 'L1', cam: c, ws, over, cap: capOf(B, c, x, !!mg) };
@@ -1068,6 +1334,9 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       return { level: ws.level || 'L1', cam: c, ws, over };
     },
   };
+
+  // a cut's own closing hold: the world's hold under its id, keeping the last picture when it says so
+  for (const c of Object.values(spec.cuts)) if (c.hold) beatDefs[c.hold.id] = { ...beatDefs.hold, ...(c.hold.holdCam ? { holdCam: true } : {}) };
 
   /* ================= setup: the drives become keyed tweens on this cut's clocks ================= */
   const markT = (b: Clock, mk: string) => {
@@ -1108,7 +1377,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
 
   /* ================= cuts ================= */
   const cutOf = (name: string, aspect: '16x9' | '9x16', c: ExplainerSpec['cuts']['long'], o: Partial<CutSpec> = {}): CutSpec => ({
-    name, aspect, ...(name !== 'long' ? { shortText: true } : {}), ...o, ...(c.headline ? { headline: c.headline } : {}), ...(c.xDrop ? { xDrop: c.xDrop } : {}),
+    name, aspect, ...(name !== 'long' ? { shortText: true } : {}), ...o, ...(c.headline ? { headline: c.headline } : {}), ...(c.xDrop ? { xDrop: c.xDrop } : {}), ...(c.hold ? { holdId: c.hold.id } : {}),
     chapters: c.chapters.map(ch => ({ title: ch.title, beats: ch.beats.map(r => (typeof r === 'string' ? r : { id: r.id, ...(r.hand === false ? { hand: false as const } : {}), ...(r.labels ? { items: r.labels } : {}) })) })),
   });
   const world: K.World = { slug: spec.id, title: spec.title, ...(spec.number ? { number: spec.number } : {}), beats: beatDefs, draw, setup };
