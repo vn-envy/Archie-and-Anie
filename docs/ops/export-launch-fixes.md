@@ -222,7 +222,9 @@ lengths. Run against develop's `cardAlpha` and blend, that assertion fails (30 f
    ```
    Pass: `I:` between -16.0 and -14.0 LUFS, and `Peak:` at most -1.0 dBFS (true peak). Repeat with a 16:9 export of
    the prometheus example.
-4. **Listen before the owner signs off the limiter.** Make the same wide-chain 9:16 export from a build with
+4. **The owner signed off the limiter on 22 Oct 2026**, after a level-matched A/B of the wide-chain soundtrack (its first
+   9 s and last 10 s, with and without the limiter). Repeat the A/B only if you change the ceiling or the target.
+   **How the A/B was made:** Make the same wide-chain 9:16 export from a build with
    `LOUDNESS_MODE = 'gain'`, and compare the two files on headphones. Turn the limited one down about 5 dB so they play
    at the same loudness. Listen to two places:
    - the reveal at 2.4-2.9 s, the deepest limiting at the start;
