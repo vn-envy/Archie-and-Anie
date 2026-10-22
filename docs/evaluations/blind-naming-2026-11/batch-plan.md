@@ -13,7 +13,7 @@ It sits in this folder because a batch's number decides its blind-naming round: 
 | Change | From | To | Why |
 |---|---|---|---|
 | **process_step** joins (Q-V3) | — | 3 | The step stand-in with a face. The owner said yes on 21 Oct. |
-| **pallet** leaves (the swap) | 6 | — | No dev lesson, template or drawing-list entry asks for it (below). |
+| **pallet** leaves (the swap) | 6 | — | No dev lesson, template or drawing-list entry asks for it. crate ties with it on that evidence, and the integrator picks (below). |
 | bill_scroll, law_book, veto_stamp, capitol_dome | 4 | 3 | The bill and the act are the documents call 4 names; all four serve bill-to-law, an exit-3 template. |
 | person_seated, pill_bottle, antibody, heart_monitor | 3 | 4 | They make room. Antibody is a body item; person_seated is never indexed; heart_monitor's `recess` stays available. |
 | virus | 3 | 6 | Takes pallet's slot. It is a body item (the vaccine lessons), so it waits longest. |
@@ -47,46 +47,88 @@ different things (results.md section 2), such as the election count's five ident
 step marks takes the repeats among different things from 94 to 71 (results.md section 1).
 
 The draft is `assets/shapes/drafts/3/process_step.json`, with its brief and sidecar. It is a chevron block on its flat
-base, pointing up and forward, with a white 24 x 20 panel on its front face for the mark. It is drawn with an extrude
+base, pointing up and forward, with a white 30 x 26 panel on its front face for the mark. On screen the panel's face
+is 41.2 x 41.3 units, about three quarters of the stand-in card's screen (51.8 x 42.7). It is drawn with an extrude
 and a plate, so p3-Ba2 changes nothing in it. Its dry sketch passes every gate the tree has, and its nearest neighbour
-by G8 is far from T (poster, 0.35 against 0.64).
+by G8 is far from T (poster, 0.34 against 0.64). The batch-3 sheet shows the panel holding each of the ten marks, in
+light and dark, beside the card with the same mark.
+
+The first draft's panel was 24 x 20: a 33.0 x 31.7 face, under half the card's screen. The ten marks fitted it only
+at about 0.72 of their size on the card, and a review found the outlined marks blurred together at 32 px. The fix
+pass of 22 Oct enlarged it.
 
 Batch 3 is out on day 15 and due on day 17 (13 Nov). That meets Q-V3's "due by 20 Nov" and gives C eleven days before
 the 24 Nov data merge to add the mark face. Batch 1 would give C more time, but batch 1 is all dev cases and holds
 the day-7 skill trial, so it is left alone.
 
-**For C:** the panel is a plate on the `vw` plane (the right-hand face as drawn), on the chevron's front face: u = 4
-to 6, centred at v = -4.5 and w = 0, 24 units along v and 20 up. The card's screen faces the other way (its left-hand
-face), so the step's marks are the card's marks mirrored across the vertical.
+**For C:** draw the card's five mark paths **unmirrored**. The card's screen face and the step's panel face point the
+same way on screen: both have vertical sides, and both have their other edges at a slope of -0.577 (rising to the
+right). A mark mirrored across the vertical would be sheared against the panel, so the square would become a rhombus
+and the triangles would point sideways. Move and scale each path instead:
 
-## Why pallet is the one to swap
+`transform="translate(11.68 -1.19) scale(0.952) translate(0 11.97)"`
 
-Q-V3 asks for an Appendix A spec that no dev lesson or template asks for. Pallet and stock_pot are the only specs
-with no evidence in any dev source below. Of the two, only pallet serves no template, and the library already draws
-its meanings. Its row in Appendix A says "judged", with no dev case and no template.
+That takes the card face's centre (0, -11.97) to the panel face's centre (11.68, -1.19). At 0.95 the marks keep the
+card's own 6.2 units to the face's top and bottom edges, and 5.8 units to its sides (the card keeps 10.3). Keep the
+outlined marks' stroke at 3.4 on screen, which is 3.57 inside the scaled group. Use the same inks as on the card: the
+family's detail colour in the light states (violet `#8060c9` for the step), the ink token in the dark and ink states.
+In the spec, the panel is a plate on the `vw` plane, on the chevron's front face: u = 4 to 6, centred at v = -2.5 and
+w = 0, 30 units along v and 26 up. These numbers are measured on the draft. The batch-3 sheet measures them from the
+panel part on every run, so take them from the sheet of the approved art.
 
-| Source | pallet | stock_pot (runner-up) | dining_table |
+## Why pallet is the one to swap, and why crate ties with it
+
+Q-V3 asks for an Appendix A spec that no dev lesson or template asks for. Twelve specs have only "judged" as their
+source in Appendix A, with no dev case and no template: chamber, committee_table, veto_stamp, signing_pen,
+dining_table, stove_range, heat_pass, stock_pot, video_screen, chloroplast, crate and pallet. Nine of them have dev
+evidence: the dev lessons name the chamber, the committee, a signature, the customer's table, the cooks and the
+expediter, and the drawing list names the veto, the chloroplast and a finished page on a screen (video_screen).
+**Three have none at all: pallet, crate and stock_pot.**
+
+| Source | pallet | crate | stock_pot |
 |---|---|---|---|
-| Appendix A source | judged | judged (pot) | judged (table) |
-| The 10 templates (Appendix C) | none named | restaurant has a Kitchen lane | restaurant has a Guest lane |
+| Appendix A source | judged | judged | judged (pot) |
+| Appendix A risk | — | storage, container icons | — |
+| The 10 templates (Appendix C) | none named; farm-to-shelf could use one | none named; farm-to-shelf could use one | none named; the restaurant's Kitchen lane could use one |
 | Dev lesson fixtures (`scripts/fixtures/lesson/*`) | 0 lines | 0 lines | 0 lines |
-| The 41 dev lessons of 20 Oct (labels, IR, documents) | 0 | 0 (one "storeroom stock" is inventory) | the restaurant lesson names the customer's table |
+| The 41 dev lessons of 20 Oct (labels, IR, documents) | 0 | 0 | 0 (one "storeroom stock" is inventory) |
 | The drawing list (`hand-judgement.json`) | 0 members | 0 members | 0 members |
-| The library already draws it | forklift ("pallet handling"), warehouse, inventory | nothing | nothing |
+| The library already draws it | forklift ("pallet handling") | supplier and warehouse (a crate is their load); storage and container | nothing |
 
-- **pallet** is a logistics object, and after the 21 Oct split P3 is for human processes. Its meanings are already in
-  the library.
-- **stock_pot** is the runner-up. It has no dev evidence either, but the restaurant, an exit-3 template, has a
-  Kitchen lane that can use it. Pallet serves no template.
-- **dining_table** comes third. A dev lesson names the customer's table, and the restaurant's Guest lane will likely
-  want one. Dropping it would also remove its committee_table risk, but that is not enough.
+The counts are whole-word matches (`\bpallets?\b`, `\bcrates?\b`, `stock ?pots?`) over the named files only. The one
+"crate" in `docs/evaluations/icon-variety-2026-10-21/results.md` is a Rust package in the deno architecture example, not
+a box.
 
-Not considered: specs with a dev case in Appendix A (for example x_ray_film, f35) or with a template source (for
-example podium, cloche, thumbnail_card, plant_cell, term_sheet), even where the dev lessons are silent.
+**The template argument, applied to all three.** No template names any of them in Appendix A. Each could serve one:
+pallet and crate the farm-to-shelf template, stock_pot the restaurant's Kitchen lane. The restaurant is an exit-3
+template and a human process, the side of the 21 Oct split that P3 keeps. Farm-to-shelf is a supply chain with no flow
+kind in P3 (Appendix C). So stock_pot is the least swappable of the three, and comes third.
 
-**What the integrator checks before the swap:** whether any gold list names `shape:pallet` (founder77, fresh-p3, traps
-or traps-p3). WS-Bb cannot look, because those lists hold held-out rows. If one does, stock_pot is the next
-candidate, with the same check.
+**Pallet against crate.** They tie on every source above, so the choice is a judgement, and the integrator may weigh
+it differently.
+
+For swapping pallet:
+- a bare pallet is the harder of the two to name in blind naming (a lay reviewer may say "wooden platform" or "slats",
+  and D7 counts only the spec's own synonyms), so drawing it risks a floor failure and a redraw cycle;
+- a pallet is a specialist logistics object, a forklift's load; a crate is a general container that a lesson about
+  food, farms or shipping may name.
+
+For swapping crate:
+- Appendix A gives crate a look-alike risk (storage and container), and cold_box's risk names crate, so dropping crate
+  also removes a look-alike pair from batch 6; pallet has no risk listed;
+- the library already draws a crate as the load of supplier and warehouse, so a lesson that says "crate" has an
+  honest fallback; a pallet's only fallback is forklift, which draws the machine, not the pallet.
+
+WS-Bb weighs the naming risk most, because a floor failure costs a redraw cycle and a blind-naming round.
+
+**The proposal:** swap out pallet. **The runner-up is crate**, not stock_pot. Either way batch 6 keeps 10, because
+virus takes the freed slot.
+
+**What the integrator checks before the swap:** whether any gold list names `shape:pallet` (founder77 with its
+held-out rows, fresh-p3, traps and traps-p3). founder77, fresh-p3 and the P2 traps hold held-out rows, so WS-Bb does
+not open them; WS-Bb has not opened traps-p3 either. If a gold list names pallet, the same check runs for crate, and
+then for stock_pot. The integrator also rules whether this evidence stands, after the exposure under "Sources and
+discipline" below.
 
 ## Batches 1-3 from the drawing list
 
@@ -99,15 +141,40 @@ person outside batch 2. The investor has no drawing-list demand; it serves the f
 specs are all in batch 7.
 
 **Documents.** The ticket (order_ticket) is in batch 1. The bill (bill_scroll), the act (law_book) and the refusal to
-sign (veto_stamp) are the bill-to-law lesson's documents. All three are drawn with `invoice` today; the act's and the
-refusal's picks are traps-p3 tp02 and tp03. capitol_dome is the government in two dev lessons (election count and tax). All four move up to batch
-3, beside chamber and committee_table, so the bill-to-law template's specs land together.
+sign (veto_stamp) are the bill-to-law lesson's documents. All three are drawn with `invoice` today. The act's and
+the refusal's picks are traps-p3 tp02 and tp03, as `docs/evaluations/icon-variety-2026-10-21/results.md` cites them (it
+lists traps-p3 as 15 dev cases); WS-Bb did not open traps-p3.json. capitol_dome is the government in two dev lessons
+(election count and tax). All four move up to batch 3, beside chamber and committee_table, so the bill-to-law
+template's specs land together.
 
 **Care.** triage_tag (2), ambulance (1) and blood_sample (1) stay in batch 3. pill_bottle and heart_monitor (1 each)
 move to batch 4, still in round 1.
 
 **What moves later.** antibody and virus are the vaccine lessons' body items, a physical topic since the split. They
 move to batches 4 and 6. person_seated is never indexed (templates and the picker only), so batch 4 is soon enough.
+
+## Batch 1: the work done before the day-7 skill trial
+
+The day-7 skill trial (plan WS-Bb step 2) records rounds, tokens and minutes for syringe, x_ray_film, co2_molecule,
+o2_molecule and glucose_ring against the P2 spike. Step 2 lets Bb sketch batch-1 drafts on `p3-Ba1` from day 4, and
+those rounds do not count. Four of the five trial specs already have pre-trial work, so the trial's numbers must be
+read with it. The times are the builder's tool-call times on 22 Oct (UTC); tokens were not recorded.
+
+| Spec | What was done before the trial | Dry runs | Time |
+|---|---|---|---|
+| syringe | brief, draft and sidecar (11:26:42), then redrawn; kept in `assets/shapes/drafts/1/` | 4, plus one re-run at 11:40 after a brief fix | 11:26:42 to 11:30:25, about 4 min |
+| x_ray_film | brief, draft and sidecar (11:31:29), then redrawn; kept | 5, alongside the order_ticket, ticket_rail and plated_dish sketches, plus the 11:40 re-run | 11:31:29 to 11:36:51, about 5.5 min, shared |
+| co2_molecule | one brief, spec and sidecar (11:26:42) and one dry run (11:27:49), which failed G9: the cylinder bonds and the atoms form depth cycles. The draft was deleted at 11:28:13 and the brief at 11:37:23 | 1 | about 1.5 min with o2_molecule |
+| o2_molecule | the same as co2_molecule, in the same calls, with the same G9 failure | 1 | (with co2_molecule) |
+| glucose_ring | nothing | 0 | 0 |
+
+The builder also read the kit's families, ranges and sidecar rules for all of them from 11:24:32, about 2 minutes. The
+builder's own estimate for syringe and x_ray_film was about 25 minutes, reading included. The fix pass of 22 Oct
+changed only syringe's sidecar `mark` (to the needle, the part its brief names) and drew nothing.
+
+So the trial starts with two of its five specs sketched and two tried once. Its counted rounds start from those
+sketches and from nothing, and its minutes should be compared with the spike's after adding about 13 minutes of
+tool-call time (11:24:32 to 11:37:23, shared with three non-trial sketches).
 
 ## What waits, and what no spec covers
 
@@ -128,9 +195,35 @@ actions among them:
 
 - `docs/evaluations/icon-variety-2026-10-21/hand-judgement.json` (the drawing list) and `results.md`;
 - `docs/evaluations/lesson-2026-10-20/results.json` (the 41 dev lessons of 20 Oct);
-- `scripts/fixtures/lesson/{topics,outlines,scripts}.json`, `vaccine.ir` and `vaccine.draft.txt`;
+- `scripts/fixtures/lesson/{topics,outlines,scripts}.json`, `vaccine.ir`, `vaccine.draft.txt` and `vaccine.topic.txt`;
 - Appendix A and C of `docs/strategy/p3-explain-anything-plan.md`, and `spec-list.json` (read only);
 - `assets/isometry/index.json` and `guidance.json` for what the library already draws.
 
-No held-out row was read: not founder77's, not fresh-p3's, not `heldout-*.json`. WS-F's template drafts were not
-read, so "template" means Appendix A and C only.
+WS-F's template drafts were not read, so "template" means Appendix A and C only.
+
+**An exposure, for the integrator's `p3-exposures.md`.** No held-out row was shown to WS-Bb, but held-out files were
+read by a search. At 11:14:47 UTC on 22 Oct the builder ran, from the worktree's root:
+
+`grep -rn -l -E "pallet|dining_table" --include=*.json --include=*.ts --include=*.md . | grep -v node_modules | grep -v -E 'founder77|fresh-p3|heldout' | head -20`
+
+- **What grep read:** every .json, .ts and .md file in the worktree, among them
+  `scripts/fixtures/resolver/founder77.json`, `scripts/fixtures/resolver/fresh-p3.json`,
+  `docs/evaluations/founder-set-2026-11/heldout-final.json` and `heldout-final-cases.json`, the P2 traps
+  (`scripts/fixtures/resolver/traps.json`, which hold held-out rows), and
+  `scripts/fixtures/resolver/profile1-snapshot.json`, which records the label, description, domain and role of all 80
+  founder cases, the held-out ones included.
+- **What reached the builder (11:15:00):** 8 file names: `public/icon-library/guidance.json`,
+  `public/icon-library/catalog.json`, `public/icon-library/REGISTRY.md`, `assets/isometry/guidance.json`,
+  `assets/isometry/REGISTRY.md`, `scripts/fixtures/resolver/spec-list.json`, `lib/architecture/isometry-catalog.ts`
+  and `docs/strategy/p3-explain-anything-plan.md`. The filter hid any match in a file whose path names founder77,
+  fresh-p3 or heldout. No line of any file was printed.
+- **The signal in it:** a negative one. No other file names "pallet" or "dining_table", so neither traps.json nor
+  profile1-snapshot.json's founder inputs, the held-out cases' included, name either word. That bears on the pallet
+  swap above. It says nothing about crate or stock_pot. The fix pass learned the same signal from the review's text,
+  and read the 8 names from the builder's transcript, where that call's result holds nothing else from those files.
+
+The first version of this note said no held-out row was read, and the builder's hand-off did not report the search.
+Both were wrong. The dev evidence for the swap stands without it: the counts above come from the named dev files
+only, and a review reproduced them. **The integrator rules** whether the swap evidence stands, and checks every gold
+list itself. From now on WS-Bb searches named dev paths only, or excludes the held-out files by name
+(`--exclude=founder77.json --exclude=fresh-p3.json --exclude=profile1-snapshot.json --exclude-dir=founder-set-2026-11`).
