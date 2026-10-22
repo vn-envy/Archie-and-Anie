@@ -1,0 +1,98 @@
+{
+ "slug": "northern-lights",
+ "topic": "How the northern lights glow",
+ "kind": "daily",
+ "trend": {
+  "what": "The northern lights after a strong solar storm: two coronal mass ejections left the Sun on 6 October 2026 after an M1.4 flare from Active Region 4549; one hit Earth on 10 October and NOAA's Space Weather Prediction Center confirmed G3 (strong) storm levels from about 17:58 UTC. The aurora was seen across Britain on 9 and 10 October, and forecasts of more aurora for the northern US states were still in the news on 13 October.",
+  "where": [
+   "news: RusTourismNews, 'Northern Lights Alert After Strong Geomagnetic Storm' (11 Oct 2026): NOAA confirmed G3 levels on 10 October from about 17:58 UTC",
+   "news: Travel and Tour World, the northern lights over Britain on 9 and 10 October (12 Oct 2026)",
+   "news: Geo TV, 'Geomagnetic storm Aurora visibility Northern US: Forecast, states, viewing tips' (13 Oct 2026)",
+   "news, before the storm: The Weather Network (7 Oct 2026, two CMEs about four hours apart on 6 October), BBC Sky at Night Magazine, Hola! USA ('as many as 22 U.S. states') and Narcity (all 8 Oct 2026)",
+   "social: aurora photos are shared whenever a storm is forecast (the platforms' own trend lists, X, TikTok and Reddit, were not reachable by search)"
+  ],
+  "seen": "7-13 October 2026, searched 16 October 2026; the newest coverage (11-13 October) is within the 7 days before the post date, 17 October"
+ },
+ "palette": {
+  "needsColour": true,
+  "why": "The captions and the recap name the aurora's colours (green lower down, red up high, a blue-purple fringe): a mono or accent palette would show grey where the words say green."
+ },
+ "sources": [
+  {
+   "title": "NOAA Space Weather Prediction Center, Aurora",
+   "url": "https://www.spaceweather.gov/phenomena/aurora"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, Coronal Mass Ejections",
+   "url": "https://www.spaceweather.gov/phenomena/coronal-mass-ejections"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, Geomagnetic Storms",
+   "url": "https://www.spaceweather.gov/phenomena/geomagnetic-storms"
+  },
+  {
+   "title": "NOAA Space Weather Prediction Center, NOAA Space Weather Scales",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation"
+  },
+  {
+   "title": "Royal Belgian Institute for Space Aeronomy (BIRA-IASB), Auroral ovals around the two geomagnetic poles",
+   "url": "https://aeronomy.be/en/encyclopedia/auroral-ovals-two-geomagnetic-poles"
+  },
+  {
+   "title": "NASA Science, Magnetosphere and Ionosphere (Heliophysics)",
+   "url": "https://science.nasa.gov/heliophysics/focus-areas/magnetosphere-ionosphere/"
+  },
+  {
+   "title": "NASA, NASA's THEMIS Sees Auroras Move to the Rhythm of Earth's Magnetic Field (2016)",
+   "url": "https://www.nasa.gov/missions/themis/nasas-themis-sees-auroras-move-to-the-rhythm-of-earths-magnetic-field"
+  },
+  {
+   "title": "NASA Science, Sun: Facts",
+   "url": "https://science.nasa.gov/sun/facts/"
+  },
+  {
+   "title": "UCAR Center for Science Education, Auroras",
+   "url": "https://scied.ucar.edu/learning-zone/sun-space-weather/aurora"
+  },
+  {
+   "title": "J. B. Tatum, Stellar Atmospheres (University of Victoria), 7.25 Some forbidden lines worth knowing",
+   "url": "https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Stellar_Atmospheres_(Tatum)/07:_Atomic_Spectroscopy/7.25:_Some_forbidden_lines_worth_knowing"
+  },
+  {
+   "title": "NOAA JetStream, Layers of the Atmosphere",
+   "url": "https://www.noaa.gov/jetstream/atmosphere/layers-of-atmosphere"
+  },
+  {
+   "title": "J.-H. Shue et al. (1997), A new functional form to study the solar wind control of the magnetopause size and shape, JGR 102(A5)",
+   "url": "https://doi.org/10.1029/97JA00196"
+  },
+  {
+   "title": "WebExhibits, Causes of Color: the aurora (secondary)",
+   "url": "https://www.webexhibits.org/causesofcolor/4D.html"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a solar storm makes the northern lights glow",
+  "hook": "The brightest northern lights start with a storm on the Sun. Here is how that storm turns into green and red light.",
+  "lines": [
+   "Earth's magnetic field takes in the storm's energy and fires electrons down toward the poles.",
+   "Oxygen glows green within a second. Red takes over a minute, so it only survives high up."
+  ],
+  "hashtags": [
+   "#northernlights",
+   "#aurora",
+   "#space",
+   "#howitworks"
+  ],
+  "tags": [
+   "northern lights",
+   "aurora borealis",
+   "solar storm",
+   "geomagnetic storm",
+   "how it works",
+   "space weather",
+   "isometric animation"
+  ],
+  "shortsTitle": "How the northern lights glow"
+ }
+}

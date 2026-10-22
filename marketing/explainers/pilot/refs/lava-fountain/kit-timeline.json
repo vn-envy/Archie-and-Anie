@@ -1,0 +1,669 @@
+{
+ "name": "ref-lava-fountain",
+ "long": {
+  "slug": "lava-fountain",
+  "cut": "long",
+  "aspect": "16x9",
+  "duration": 307.966,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "site",
+    "a": 7,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 7,
+    "textAt": 7.9,
+    "typedAt": 9.7,
+    "readEnd": 22,
+    "capOut": 22.6,
+    "b": 23.6,
+    "items": []
+   },
+   {
+    "id": "inside",
+    "a": 28.3,
+    "M": 2.5,
+    "kRatio": 2.787,
+    "enter": "glide",
+    "settleEnd": 31.4,
+    "textAt": 34.7,
+    "typedAt": 36.5,
+    "readEnd": 47.2,
+    "capOut": 47.8,
+    "b": 48.8,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "res",
+      37.5
+     ],
+     [
+      "cond",
+      39
+     ],
+     [
+      "vent",
+      40.5
+     ]
+    ]
+   },
+   {
+    "id": "recharge",
+    "a": 53.85,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 56.45,
+    "textAt": 58.25,
+    "typedAt": 60.05,
+    "readEnd": 70.55,
+    "capOut": 71.15,
+    "b": 72.15,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "tld",
+      56.75
+     ],
+     [
+      "feed",
+      61.05
+     ],
+     [
+      "rest",
+      62.55
+     ]
+    ]
+   },
+   {
+    "id": "tilt",
+    "a": 72.15,
+    "M": 3.2,
+    "kRatio": 4.455,
+    "enter": "glide",
+    "settleEnd": 75.95,
+    "textAt": 76.85,
+    "typedAt": 78.65,
+    "readEnd": 90.35,
+    "capOut": 90.95,
+    "b": 91.95,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "tld",
+      56.75
+     ],
+     [
+      "urad",
+      79.65
+     ]
+    ]
+   },
+   {
+    "id": "fizz",
+    "a": 97.35,
+    "M": 2.5,
+    "kRatio": 3.09,
+    "enter": "glide",
+    "settleEnd": 100.45,
+    "textAt": 103.75,
+    "typedAt": 105.55,
+    "readEnd": 117.95,
+    "capOut": 118.55,
+    "b": 119.55,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "mag",
+      101.45
+     ],
+     [
+      "dis",
+      106.55
+     ]
+    ]
+   },
+   {
+    "id": "bubbles",
+    "a": 119.55,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 119.55,
+    "textAt": 122.45,
+    "typedAt": 124.25,
+    "readEnd": 133.2,
+    "capOut": 133.8,
+    "b": 134.8,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "mag",
+      101.45
+     ],
+     [
+      "bub",
+      125.25
+     ]
+    ]
+   },
+   {
+    "id": "foam",
+    "a": 134.8,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 134.8,
+    "textAt": 137.7,
+    "typedAt": 139.5,
+    "readEnd": 149.5,
+    "capOut": 150.1,
+    "b": 151.1,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "mag",
+      101.45
+     ],
+     [
+      "foam",
+      140.5
+     ]
+    ]
+   },
+   {
+    "id": "fountain",
+    "a": 156.15,
+    "M": 3.2,
+    "kRatio": 3.538,
+    "enter": "glide",
+    "settleEnd": 159.95,
+    "textAt": 161.75,
+    "typedAt": 163.55,
+    "readEnd": 176.05,
+    "capOut": 176.65,
+    "b": 177.65,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "nts",
+      160.25
+     ],
+     [
+      "fnt",
+      164.55
+     ],
+     [
+      "plm",
+      166.05
+     ],
+     [
+      "h220",
+      171.55
+     ]
+    ]
+   },
+   {
+    "id": "drain",
+    "a": 177.65,
+    "M": 2.5,
+    "kRatio": 3.79,
+    "enter": "glide",
+    "settleEnd": 180.75,
+    "textAt": 182.55,
+    "typedAt": 184.35,
+    "readEnd": 193.65,
+    "capOut": 194.25,
+    "b": 195.25,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "tlh",
+      181.05
+     ]
+    ]
+   },
+   {
+    "id": "stop",
+    "a": 195.25,
+    "M": 3.2,
+    "kRatio": 3.573,
+    "enter": "glide",
+    "settleEnd": 199.05,
+    "textAt": 199.95,
+    "typedAt": 201.483,
+    "readEnd": 208.383,
+    "capOut": 208.983,
+    "b": 209.983,
+    "items": [
+     [
+      "sch",
+      31.7
+     ]
+    ]
+   },
+   {
+    "id": "reset",
+    "a": 215.033,
+    "M": 2.5,
+    "kRatio": 3.79,
+    "enter": "glide",
+    "settleEnd": 218.133,
+    "textAt": 219.933,
+    "typedAt": 221.733,
+    "readEnd": 231.833,
+    "capOut": 232.433,
+    "b": 233.433,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "tld",
+      218.433
+     ]
+    ]
+   },
+   {
+    "id": "record",
+    "a": 233.433,
+    "M": 2.5,
+    "kRatio": 1.786,
+    "enter": "glide",
+    "settleEnd": 236.533,
+    "textAt": 238.333,
+    "typedAt": 240.133,
+    "readEnd": 248.733,
+    "capOut": 249.333,
+    "b": 250.333,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "nts",
+      236.833
+     ],
+     [
+      "h220r",
+      241.133
+     ]
+    ]
+   },
+   {
+    "id": "r-charge",
+    "a": 255.033,
+    "M": 2.5,
+    "kRatio": 2.787,
+    "enter": "glide",
+    "settleEnd": 258.133,
+    "textAt": 259.033,
+    "typedAt": 260.3,
+    "readEnd": 266.45,
+    "capOut": 267.05,
+    "b": 268.05,
+    "items": [
+     [
+      "sch",
+      31.7
+     ]
+    ]
+   },
+   {
+    "id": "r-gas",
+    "a": 268.05,
+    "M": 2.5,
+    "kRatio": 1.529,
+    "enter": "glide",
+    "settleEnd": 271.15,
+    "textAt": 274.25,
+    "typedAt": 275.672,
+    "readEnd": 282.872,
+    "capOut": 283.472,
+    "b": 284.472,
+    "items": [
+     [
+      "sch",
+      31.7
+     ],
+     [
+      "mag",
+      271.75
+     ]
+    ]
+   },
+   {
+    "id": "r-cycle",
+    "a": 284.472,
+    "M": 2,
+    "kRatio": 1.04,
+    "enter": "glide",
+    "settleEnd": 287.072,
+    "textAt": 287.972,
+    "typedAt": 289.616,
+    "readEnd": 297.016,
+    "capOut": 297.616,
+    "b": 298.616,
+    "items": [
+     [
+      "sch",
+      31.7
+     ]
+    ]
+   },
+   {
+    "id": "hold",
+    "a": 298.616,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 298.616,
+    "textAt": 298.616,
+    "typedAt": 298.616,
+    "readEnd": 302.616,
+    "capOut": 302.616,
+    "b": 302.616,
+    "items": [
+     [
+      "sch",
+      31.7
+     ]
+    ]
+   }
+  ]
+ },
+ "short": {
+  "slug": "lava-fountain",
+  "cut": "short",
+  "aspect": "9x16",
+  "duration": 144.8,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "site",
+    "a": 3.15,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 3.15,
+    "textAt": 4.05,
+    "typedAt": 5.45,
+    "readEnd": 15.033,
+    "capOut": 15.533,
+    "b": 16.033,
+    "items": []
+   },
+   {
+    "id": "inside",
+    "a": 16.033,
+    "M": 1.6,
+    "kRatio": 4.226,
+    "enter": "glide",
+    "settleEnd": 17.983,
+    "textAt": 20.683,
+    "typedAt": 22.083,
+    "readEnd": 30.683,
+    "capOut": 31.183,
+    "b": 31.683,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "res",
+      23.083
+     ],
+     [
+      "cond",
+      24.283
+     ],
+     [
+      "vent",
+      25.483
+     ]
+    ]
+   },
+   {
+    "id": "recharge",
+    "a": 31.683,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 33.233,
+    "textAt": 35.233,
+    "typedAt": 36.633,
+    "readEnd": 45.65,
+    "capOut": 46.15,
+    "b": 46.65,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "tld",
+      33.933
+     ],
+     [
+      "feed",
+      37.633
+     ],
+     [
+      "rest",
+      38.833
+     ]
+    ]
+   },
+   {
+    "id": "tilt",
+    "a": 46.65,
+    "M": 2,
+    "kRatio": 4.902,
+    "enter": "glide",
+    "settleEnd": 49,
+    "textAt": 49.9,
+    "typedAt": 51.3,
+    "readEnd": 60.05,
+    "capOut": 60.55,
+    "b": 61.05,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "tld",
+      33.933
+     ],
+     [
+      "urad",
+      52.3
+     ]
+    ]
+   },
+   {
+    "id": "fizz",
+    "a": 61.05,
+    "M": 1.6,
+    "kRatio": 2.975,
+    "enter": "glide",
+    "settleEnd": 63,
+    "textAt": 65.7,
+    "typedAt": 67.1,
+    "readEnd": 76.517,
+    "capOut": 77.017,
+    "b": 77.517,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "mag",
+      64
+     ],
+     [
+      "dis",
+      68.1
+     ]
+    ]
+   },
+   {
+    "id": "foam",
+    "a": 77.517,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 77.517,
+    "textAt": 79.817,
+    "typedAt": 81.217,
+    "readEnd": 91.3,
+    "capOut": 91.8,
+    "b": 92.3,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "mag",
+      64
+     ],
+     [
+      "foam",
+      82.217
+     ]
+    ]
+   },
+   {
+    "id": "fountain",
+    "a": 92.3,
+    "M": 2,
+    "kRatio": 3.333,
+    "enter": "glide",
+    "settleEnd": 94.65,
+    "textAt": 96.65,
+    "typedAt": 98.05,
+    "readEnd": 110.2,
+    "capOut": 110.7,
+    "b": 111.2,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "nts",
+      95.35
+     ],
+     [
+      "fnt",
+      99.05
+     ],
+     [
+      "plm",
+      100.25
+     ],
+     [
+      "h220",
+      106.45
+     ]
+    ]
+   },
+   {
+    "id": "drain",
+    "a": 111.2,
+    "M": 1.6,
+    "kRatio": 4.08,
+    "enter": "glide",
+    "settleEnd": 113.15,
+    "textAt": 114.75,
+    "typedAt": 116.15,
+    "readEnd": 123.9,
+    "capOut": 124.4,
+    "b": 124.9,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "tlh",
+      113.45
+     ]
+    ]
+   },
+   {
+    "id": "reset",
+    "a": 124.9,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 126.45,
+    "textAt": 128.45,
+    "typedAt": 129.85,
+    "readEnd": 137.85,
+    "capOut": 138.35,
+    "b": 138.85,
+    "items": [
+     [
+      "sch",
+      18.683
+     ],
+     [
+      "tld",
+      127.15
+     ]
+    ]
+   },
+   {
+    "id": "hold",
+    "a": 138.85,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 138.85,
+    "textAt": 138.85,
+    "typedAt": 138.85,
+    "readEnd": 140.05,
+    "capOut": 140.05,
+    "b": 140.05,
+    "items": [
+     [
+      "sch",
+      18.683
+     ]
+    ]
+   }
+  ]
+ }
+}

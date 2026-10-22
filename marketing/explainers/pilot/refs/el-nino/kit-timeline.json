@@ -1,0 +1,687 @@
+{
+ "name": "ref-el-nino",
+ "long": {
+  "slug": "el-nino",
+  "cut": "long",
+  "aspect": "16x9",
+  "duration": 319.58,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "site",
+    "a": 7.7,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 7.7,
+    "textAt": 9.9,
+    "typedAt": 11.7,
+    "readEnd": 21.1,
+    "capOut": 21.7,
+    "b": 22.7,
+    "items": [
+     [
+      "nts",
+      8.4
+     ],
+     [
+      "tw",
+      12.7
+     ],
+     [
+      "west",
+      14.2
+     ],
+     [
+      "east",
+      15.7
+     ]
+    ]
+   },
+   {
+    "id": "pile",
+    "a": 28.1,
+    "M": 2,
+    "kRatio": 1.329,
+    "enter": "glide",
+    "settleEnd": 30.7,
+    "textAt": 31.6,
+    "typedAt": 33.4,
+    "readEnd": 43.4,
+    "capOut": 44,
+    "b": 45,
+    "items": [
+     [
+      "nts",
+      8.4
+     ],
+     [
+      "pool",
+      34.4
+     ],
+     [
+      "half",
+      35.9
+     ]
+    ]
+   },
+   {
+    "id": "thermocline",
+    "a": 45,
+    "M": 2.5,
+    "kRatio": 1.046,
+    "enter": "dive",
+    "settleEnd": 48.1,
+    "textAt": 49,
+    "typedAt": 50.8,
+    "readEnd": 62.7,
+    "capOut": 63.3,
+    "b": 64.3,
+    "items": [
+     [
+      "thermo",
+      51.8
+     ],
+     [
+      "dw",
+      53.3
+     ],
+     [
+      "upw",
+      54.9
+     ]
+    ]
+   },
+   {
+    "id": "loop",
+    "a": 64.3,
+    "M": 2,
+    "kRatio": 1.311,
+    "enter": "glide",
+    "settleEnd": 66.9,
+    "textAt": 68.7,
+    "typedAt": 70.5,
+    "readEnd": 81.4,
+    "capOut": 82,
+    "b": 83,
+    "items": [
+     [
+      "nts",
+      67.2
+     ],
+     [
+      "tower",
+      71.5
+     ]
+    ]
+   },
+   {
+    "id": "slacken",
+    "a": 88.05,
+    "M": 2,
+    "kRatio": 1.193,
+    "enter": "glide",
+    "settleEnd": 90.65,
+    "textAt": 91.55,
+    "typedAt": 93.35,
+    "readEnd": 104.25,
+    "capOut": 104.85,
+    "b": 105.85,
+    "items": [
+     [
+      "nts",
+      67.2
+     ],
+     [
+      "gust",
+      94.35
+     ]
+    ]
+   },
+   {
+    "id": "wave",
+    "a": 105.85,
+    "M": 2,
+    "kRatio": 1.431,
+    "enter": "glide",
+    "settleEnd": 108.45,
+    "textAt": 110.25,
+    "typedAt": 112.05,
+    "readEnd": 125.25,
+    "capOut": 125.85,
+    "b": 126.85,
+    "items": [
+     [
+      "nts",
+      67.2
+     ],
+     [
+      "tl",
+      108.75
+     ],
+     [
+      "kw",
+      113.05
+     ],
+     [
+      "spd",
+      114.55
+     ]
+    ]
+   },
+   {
+    "id": "arrive",
+    "a": 126.85,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 129.45,
+    "textAt": 130.35,
+    "typedAt": 132.15,
+    "readEnd": 144.05,
+    "capOut": 144.65,
+    "b": 149.99,
+    "items": [
+     [
+      "nts",
+      67.2
+     ],
+     [
+      "tl",
+      108.75
+     ],
+     [
+      "capped",
+      133.15
+     ]
+    ]
+   },
+   {
+    "id": "feedback",
+    "a": 155.39,
+    "M": 2.5,
+    "kRatio": 1.518,
+    "enter": "glide",
+    "settleEnd": 158.49,
+    "textAt": 162.19,
+    "typedAt": 163.99,
+    "readEnd": 175.59,
+    "capOut": 176.19,
+    "b": 177.19,
+    "items": [
+     [
+      "tl",
+      108.75
+     ],
+     [
+      "fb",
+      164.99
+     ],
+     [
+      "rain",
+      166.49
+     ]
+    ]
+   },
+   {
+    "id": "measure",
+    "a": 182.24,
+    "M": 2,
+    "kRatio": 1.226,
+    "enter": "glide",
+    "settleEnd": 184.84,
+    "textAt": 186.64,
+    "typedAt": 188.44,
+    "readEnd": 202.74,
+    "capOut": 203.34,
+    "b": 204.34,
+    "items": [
+     [
+      "nts",
+      185.14
+     ],
+     [
+      "sat",
+      189.44
+     ],
+     [
+      "h",
+      190.94
+     ],
+     [
+      "buoy",
+      192.44
+     ]
+    ]
+   },
+   {
+    "id": "planet",
+    "a": 204.34,
+    "M": 2,
+    "kRatio": 1.301,
+    "enter": "glide",
+    "settleEnd": 206.94,
+    "textAt": 207.84,
+    "typedAt": 209.64,
+    "readEnd": 219.74,
+    "capOut": 220.34,
+    "b": 221.34,
+    "items": [
+     [
+      "nts",
+      185.14
+     ],
+     [
+      "slosh",
+      210.64
+     ]
+    ]
+   },
+   {
+    "id": "reset",
+    "a": 226.39,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 228.99,
+    "textAt": 230.79,
+    "typedAt": 232.59,
+    "readEnd": 245.09,
+    "capOut": 245.69,
+    "b": 246.69,
+    "items": [
+     [
+      "nts",
+      185.14
+     ],
+     [
+      "tl",
+      229.29
+     ],
+     [
+      "rec",
+      233.59
+     ]
+    ]
+   },
+   {
+    "id": "scale",
+    "a": 246.69,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 246.69,
+    "textAt": 247.59,
+    "typedAt": 249.39,
+    "readEnd": 259.59,
+    "capOut": 260.19,
+    "b": 261.19,
+    "items": [
+     [
+      "nts",
+      185.14
+     ]
+    ]
+   },
+   {
+    "id": "r-pool",
+    "a": 265.89,
+    "M": 2,
+    "kRatio": 1.29,
+    "enter": "glide",
+    "settleEnd": 268.49,
+    "textAt": 269.39,
+    "typedAt": 270.968,
+    "readEnd": 278.518,
+    "capOut": 279.118,
+    "b": 280.118,
+    "items": [
+     [
+      "nts",
+      185.14
+     ]
+    ]
+   },
+   {
+    "id": "r-wave",
+    "a": 280.118,
+    "M": 2,
+    "kRatio": 1.077,
+    "enter": "glide",
+    "settleEnd": 282.718,
+    "textAt": 283.618,
+    "typedAt": 284.974,
+    "readEnd": 291.824,
+    "capOut": 292.424,
+    "b": 293.424,
+    "items": [
+     [
+      "nts",
+      185.14
+     ]
+    ]
+   },
+   {
+    "id": "r-feedback",
+    "a": 293.424,
+    "M": 2,
+    "kRatio": 1.273,
+    "enter": "glide",
+    "settleEnd": 296.024,
+    "textAt": 296.924,
+    "typedAt": 298.48,
+    "readEnd": 306.03,
+    "capOut": 306.63,
+    "b": 307.63,
+    "items": [
+     [
+      "nts",
+      185.14
+     ]
+    ]
+   },
+   {
+    "id": "hold",
+    "a": 307.63,
+    "M": 2,
+    "kRatio": 1.158,
+    "enter": "glide",
+    "settleEnd": 310.23,
+    "textAt": 310.23,
+    "typedAt": 310.23,
+    "readEnd": 314.23,
+    "capOut": 314.23,
+    "b": 314.23,
+    "items": [
+     [
+      "nts",
+      185.14
+     ]
+    ]
+   }
+  ]
+ },
+ "short": {
+  "slug": "el-nino",
+  "cut": "short",
+  "aspect": "9x16",
+  "duration": 151.707,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "site",
+    "a": 3.15,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 3.15,
+    "textAt": 5.15,
+    "typedAt": 6.55,
+    "readEnd": 14.317,
+    "capOut": 14.817,
+    "b": 15.317,
+    "items": [
+     [
+      "nts",
+      3.85
+     ],
+     [
+      "tw",
+      7.55
+     ],
+     [
+      "west",
+      8.75
+     ],
+     [
+      "east",
+      9.95
+     ]
+    ]
+   },
+   {
+    "id": "pile",
+    "a": 15.317,
+    "M": 1.2,
+    "kRatio": 1.135,
+    "enter": "glide",
+    "settleEnd": 16.867,
+    "textAt": 17.767,
+    "typedAt": 19.167,
+    "readEnd": 27.667,
+    "capOut": 28.167,
+    "b": 28.667,
+    "items": [
+     [
+      "nts",
+      3.85
+     ],
+     [
+      "pool",
+      20.167
+     ],
+     [
+      "half",
+      21.367
+     ]
+    ]
+   },
+   {
+    "id": "thermocline",
+    "a": 28.667,
+    "M": 1.6,
+    "kRatio": 1.025,
+    "enter": "dive",
+    "settleEnd": 30.617,
+    "textAt": 31.517,
+    "typedAt": 32.917,
+    "readEnd": 42.85,
+    "capOut": 43.35,
+    "b": 43.85,
+    "items": [
+     [
+      "thermo",
+      33.917
+     ],
+     [
+      "de",
+      35.917
+     ],
+     [
+      "upw",
+      37.417
+     ]
+    ]
+   },
+   {
+    "id": "slacken",
+    "a": 43.85,
+    "M": 1.2,
+    "kRatio": 1.235,
+    "enter": "glide",
+    "settleEnd": 45.4,
+    "textAt": 47.4,
+    "typedAt": 48.8,
+    "readEnd": 57.883,
+    "capOut": 58.383,
+    "b": 58.883,
+    "items": [
+     [
+      "nts",
+      46.1
+     ],
+     [
+      "gust",
+      49.8
+     ]
+    ]
+   },
+   {
+    "id": "wave",
+    "a": 58.883,
+    "M": 1.2,
+    "kRatio": 1.187,
+    "enter": "glide",
+    "settleEnd": 60.433,
+    "textAt": 62.033,
+    "typedAt": 63.433,
+    "readEnd": 74.483,
+    "capOut": 74.983,
+    "b": 75.483,
+    "items": [
+     [
+      "nts",
+      46.1
+     ],
+     [
+      "tl",
+      60.733
+     ],
+     [
+      "kw",
+      64.433
+     ],
+     [
+      "spd",
+      65.633
+     ]
+    ]
+   },
+   {
+    "id": "arrive",
+    "a": 75.483,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 77.033,
+    "textAt": 77.933,
+    "typedAt": 79.333,
+    "readEnd": 87.916,
+    "capOut": 88.416,
+    "b": 93.056,
+    "items": [
+     [
+      "nts",
+      46.1
+     ],
+     [
+      "tl",
+      60.733
+     ],
+     [
+      "capped",
+      80.333
+     ]
+    ]
+   },
+   {
+    "id": "feedback",
+    "a": 93.056,
+    "M": 1.2,
+    "kRatio": 1.235,
+    "enter": "glide",
+    "settleEnd": 94.606,
+    "textAt": 97.706,
+    "typedAt": 99.106,
+    "readEnd": 109.623,
+    "capOut": 110.123,
+    "b": 110.623,
+    "items": [
+     [
+      "nts",
+      46.1
+     ],
+     [
+      "tl",
+      60.733
+     ],
+     [
+      "fb",
+      100.106
+     ],
+     [
+      "rain",
+      101.306
+     ]
+    ]
+   },
+   {
+    "id": "measure",
+    "a": 110.623,
+    "M": 1.2,
+    "kRatio": 1.084,
+    "enter": "glide",
+    "settleEnd": 112.173,
+    "textAt": 113.073,
+    "typedAt": 114.473,
+    "readEnd": 126.74,
+    "capOut": 127.24,
+    "b": 127.74,
+    "items": [
+     [
+      "nts",
+      46.1
+     ],
+     [
+      "sat",
+      115.473
+     ],
+     [
+      "h",
+      116.673
+     ],
+     [
+      "buoy",
+      117.873
+     ]
+    ]
+   },
+   {
+    "id": "reset",
+    "a": 127.74,
+    "M": 1.2,
+    "kRatio": 1.127,
+    "enter": "glide",
+    "settleEnd": 129.29,
+    "textAt": 131.29,
+    "typedAt": 132.69,
+    "readEnd": 143.207,
+    "capOut": 143.707,
+    "b": 144.207,
+    "items": [
+     [
+      "nts",
+      46.1
+     ],
+     [
+      "tl",
+      129.99
+     ],
+     [
+      "rec",
+      133.69
+     ]
+    ]
+   },
+   {
+    "id": "hold",
+    "a": 144.207,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 145.757,
+    "textAt": 145.757,
+    "typedAt": 145.757,
+    "readEnd": 146.957,
+    "capOut": 146.957,
+    "b": 146.957,
+    "items": [
+     [
+      "nts",
+      46.1
+     ]
+    ]
+   }
+  ]
+ }
+}

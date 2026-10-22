@@ -1,0 +1,488 @@
+{
+ "name": "ref-wind-turbine",
+ "long": {
+  "slug": "wind-turbine",
+  "cut": "long",
+  "aspect": "16x9",
+  "duration": 302.997,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "site",
+    "a": 8.05,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 8.05,
+    "textAt": 8.95,
+    "typedAt": 10.75,
+    "readEnd": 20.65,
+    "capOut": 21.25,
+    "b": 22.25,
+    "items": [
+     [
+      "hub110",
+      11.75
+     ]
+    ]
+   },
+   {
+    "id": "air",
+    "a": 27.3,
+    "M": 2,
+    "kRatio": 1.13,
+    "enter": "glide",
+    "settleEnd": 29.9,
+    "textAt": 30.8,
+    "typedAt": 32.6,
+    "readEnd": 43.6,
+    "capOut": 44.2,
+    "b": 45.2,
+    "items": []
+   },
+   {
+    "id": "cube",
+    "a": 45.2,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 47.8,
+    "textAt": 48.7,
+    "typedAt": 50.5,
+    "readEnd": 61,
+    "capOut": 61.6,
+    "b": 62.6,
+    "items": [
+     [
+      "p5",
+      51.5
+     ],
+     [
+      "p10",
+      53.1
+     ]
+    ]
+   },
+   {
+    "id": "lift",
+    "a": 67.65,
+    "M": 2,
+    "kRatio": 1.094,
+    "enter": "glide",
+    "settleEnd": 70.25,
+    "textAt": 73.45,
+    "typedAt": 75.25,
+    "readEnd": 88.95,
+    "capOut": 89.55,
+    "b": 95.13,
+    "items": [
+     [
+      "slow",
+      70.45
+     ],
+     [
+      "secA",
+      71.95
+     ],
+     [
+      "wind",
+      76.25
+     ],
+     [
+      "head",
+      77.75
+     ],
+     [
+      "app",
+      79.25
+     ],
+     [
+      "lift",
+      80.75
+     ]
+    ]
+   },
+   {
+    "id": "shaft",
+    "a": 100.53,
+    "M": 2.5,
+    "kRatio": 15.049,
+    "enter": "dive",
+    "settleEnd": 103.63,
+    "textAt": 104.53,
+    "typedAt": 106.286,
+    "readEnd": 114.186,
+    "capOut": 114.786,
+    "b": 115.786,
+    "items": []
+   },
+   {
+    "id": "gearbox",
+    "a": 115.786,
+    "M": 2,
+    "kRatio": 1.183,
+    "enter": "glide",
+    "settleEnd": 118.386,
+    "textAt": 121.486,
+    "typedAt": 123.286,
+    "readEnd": 132.586,
+    "capOut": 133.186,
+    "b": 139.466,
+    "items": [
+     [
+      "g97",
+      124.286
+     ],
+     [
+      "hslow",
+      125.786
+     ]
+    ]
+   },
+   {
+    "id": "gen",
+    "a": 139.466,
+    "M": 2.5,
+    "kRatio": 5.933,
+    "enter": "dive",
+    "settleEnd": 142.566,
+    "textAt": 144.366,
+    "typedAt": 146.166,
+    "readEnd": 157.366,
+    "capOut": 157.966,
+    "b": 163.896,
+    "items": [
+     [
+      "schem",
+      142.866
+     ]
+    ]
+   },
+   {
+    "id": "trafo",
+    "a": 169.296,
+    "M": 2.5,
+    "kRatio": 5.86,
+    "enter": "surface",
+    "settleEnd": 172.396,
+    "textAt": 173.296,
+    "typedAt": 175.096,
+    "readEnd": 184.596,
+    "capOut": 185.196,
+    "b": 191.476,
+    "items": []
+   },
+   {
+    "id": "tower",
+    "a": 191.476,
+    "M": 2.5,
+    "kRatio": 15.721,
+    "enter": "surface",
+    "settleEnd": 194.576,
+    "textAt": 195.476,
+    "typedAt": 197.209,
+    "readEnd": 205.109,
+    "capOut": 205.709,
+    "b": 206.709,
+    "items": [
+     [
+      "kv",
+      198.209
+     ]
+    ]
+   },
+   {
+    "id": "pitch",
+    "a": 211.409,
+    "M": 2,
+    "kRatio": 1.252,
+    "enter": "glide",
+    "settleEnd": 214.009,
+    "textAt": 215.909,
+    "typedAt": 217.709,
+    "readEnd": 228.059,
+    "capOut": 228.659,
+    "b": 229.659,
+    "items": [
+     [
+      "tl",
+      214.409
+     ]
+    ]
+   },
+   {
+    "id": "r-wind",
+    "a": 234.359,
+    "M": 2,
+    "kRatio": 1.188,
+    "enter": "glide",
+    "settleEnd": 236.959,
+    "textAt": 237.859,
+    "typedAt": 239.259,
+    "readEnd": 246.459,
+    "capOut": 247.059,
+    "b": 248.059,
+    "items": []
+   },
+   {
+    "id": "r-gear",
+    "a": 248.059,
+    "M": 2.5,
+    "kRatio": 10.353,
+    "enter": "dive",
+    "settleEnd": 251.159,
+    "textAt": 252.059,
+    "typedAt": 253.77,
+    "readEnd": 261.67,
+    "capOut": 262.27,
+    "b": 263.27,
+    "items": []
+   },
+   {
+    "id": "r-grid",
+    "a": 263.27,
+    "M": 2.5,
+    "kRatio": 11.579,
+    "enter": "surface",
+    "settleEnd": 266.37,
+    "textAt": 267.27,
+    "typedAt": 269.003,
+    "readEnd": 276.903,
+    "capOut": 277.503,
+    "b": 278.503,
+    "items": []
+   },
+   {
+    "id": "r-year",
+    "a": 278.503,
+    "M": 2,
+    "kRatio": 1.041,
+    "enter": "glide",
+    "settleEnd": 281.103,
+    "textAt": 282.003,
+    "typedAt": 283.447,
+    "readEnd": 292.047,
+    "capOut": 292.647,
+    "b": 293.647,
+    "items": []
+   },
+   {
+    "id": "hold",
+    "a": 293.647,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 293.647,
+    "textAt": 293.647,
+    "typedAt": 293.647,
+    "readEnd": 297.647,
+    "capOut": 297.647,
+    "b": 297.647,
+    "items": []
+   }
+  ]
+ },
+ "short": {
+  "slug": "wind-turbine",
+  "cut": "short",
+  "aspect": "9x16",
+  "duration": 151.538,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "site",
+    "a": 3.15,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 3.15,
+    "textAt": 4.05,
+    "typedAt": 5.417,
+    "readEnd": 12.25,
+    "capOut": 12.75,
+    "b": 17.31,
+    "items": [
+     [
+      "hub110",
+      6.65
+     ]
+    ]
+   },
+   {
+    "id": "air",
+    "a": 17.31,
+    "M": 1.2,
+    "kRatio": 1.09,
+    "enter": "glide",
+    "settleEnd": 18.86,
+    "textAt": 19.76,
+    "typedAt": 21.16,
+    "readEnd": 28.66,
+    "capOut": 29.16,
+    "b": 34.02,
+    "items": []
+   },
+   {
+    "id": "lift",
+    "a": 34.02,
+    "M": 1.2,
+    "kRatio": 1.87,
+    "enter": "glide",
+    "settleEnd": 35.57,
+    "textAt": 38.77,
+    "typedAt": 40.053,
+    "readEnd": 48.687,
+    "capOut": 49.187,
+    "b": 53.747,
+    "items": [
+     [
+      "slow",
+      36.27
+     ],
+     [
+      "secA",
+      37.47
+     ],
+     [
+      "wind",
+      41.053
+     ],
+     [
+      "head",
+      42.253
+     ],
+     [
+      "app",
+      43.453
+     ],
+     [
+      "lift",
+      44.653
+     ]
+    ]
+   },
+   {
+    "id": "shaft",
+    "a": 53.747,
+    "M": 1.6,
+    "kRatio": 17.974,
+    "enter": "dive",
+    "settleEnd": 55.697,
+    "textAt": 56.597,
+    "typedAt": 57.747,
+    "readEnd": 63.547,
+    "capOut": 64.047,
+    "b": 68.307,
+    "items": []
+   },
+   {
+    "id": "gearbox",
+    "a": 68.307,
+    "M": 1.2,
+    "kRatio": 1.122,
+    "enter": "glide",
+    "settleEnd": 69.857,
+    "textAt": 72.357,
+    "typedAt": 73.59,
+    "readEnd": 80.524,
+    "capOut": 81.024,
+    "b": 86.184,
+    "items": [
+     [
+      "g97",
+      74.59
+     ],
+     [
+      "hslow",
+      75.79
+     ]
+    ]
+   },
+   {
+    "id": "gen",
+    "a": 86.184,
+    "M": 1.6,
+    "kRatio": 5.637,
+    "enter": "dive",
+    "settleEnd": 88.134,
+    "textAt": 90.134,
+    "typedAt": 91.451,
+    "readEnd": 98.034,
+    "capOut": 98.534,
+    "b": 103.394,
+    "items": [
+     [
+      "schem",
+      88.834
+     ]
+    ]
+   },
+   {
+    "id": "trafo",
+    "a": 103.394,
+    "M": 1.6,
+    "kRatio": 5.332,
+    "enter": "surface",
+    "settleEnd": 105.344,
+    "textAt": 106.244,
+    "typedAt": 107.644,
+    "readEnd": 114.944,
+    "capOut": 115.444,
+    "b": 120.604,
+    "items": []
+   },
+   {
+    "id": "tower",
+    "a": 120.604,
+    "M": 1.6,
+    "kRatio": 9.757,
+    "enter": "surface",
+    "settleEnd": 122.554,
+    "textAt": 123.454,
+    "typedAt": 124.521,
+    "readEnd": 130.621,
+    "capOut": 131.121,
+    "b": 131.621,
+    "items": [
+     [
+      "kv",
+      125.521
+     ]
+    ]
+   },
+   {
+    "id": "pitch",
+    "a": 131.621,
+    "M": 1.2,
+    "kRatio": 1.023,
+    "enter": "glide",
+    "settleEnd": 133.171,
+    "textAt": 135.171,
+    "typedAt": 136.338,
+    "readEnd": 143.038,
+    "capOut": 143.538,
+    "b": 144.038,
+    "items": [
+     [
+      "tl",
+      133.871
+     ]
+    ]
+   },
+   {
+    "id": "hold",
+    "a": 144.038,
+    "M": 1.2,
+    "kRatio": 1.042,
+    "enter": "glide",
+    "settleEnd": 145.588,
+    "textAt": 145.588,
+    "typedAt": 145.588,
+    "readEnd": 146.788,
+    "capOut": 146.788,
+    "b": 146.788,
+    "items": []
+   }
+  ]
+ }
+}

@@ -1,0 +1,594 @@
+{
+ "name": "ref-northern-lights",
+ "long": {
+  "slug": "northern-lights",
+  "cut": "long",
+  "aspect": "16x9",
+  "duration": 298.761,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "sky",
+    "a": 7,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 7,
+    "textAt": 7.9,
+    "typedAt": 9.7,
+    "readEnd": 20.8,
+    "capOut": 21.4,
+    "b": 22.4,
+    "items": [
+     [
+      "clouds",
+      10.7
+     ],
+     [
+      "alt",
+      12.2
+     ]
+    ]
+   },
+   {
+    "id": "cme",
+    "a": 28.5,
+    "M": 2.5,
+    "kRatio": 14.736,
+    "enter": "surface",
+    "settleEnd": 31.6,
+    "textAt": 33.4,
+    "typedAt": 35.2,
+    "readEnd": 47.7,
+    "capOut": 48.3,
+    "b": 49.3,
+    "items": [
+     [
+      "nts",
+      31.9
+     ],
+     [
+      "wind",
+      36.2
+     ],
+     [
+      "cmel",
+      37.7
+     ]
+    ]
+   },
+   {
+    "id": "cross",
+    "a": 49.3,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 51.9,
+    "textAt": 52.8,
+    "typedAt": 54.6,
+    "readEnd": 66.4,
+    "capOut": 67,
+    "b": 68,
+    "items": [
+     [
+      "nts",
+      31.9
+     ],
+     [
+      "dist",
+      55.6
+     ],
+     [
+      "spd",
+      57.1
+     ]
+    ]
+   },
+   {
+    "id": "shield",
+    "a": 73.05,
+    "M": 2.5,
+    "kRatio": 1.599,
+    "enter": "glide",
+    "settleEnd": 76.15,
+    "textAt": 77.95,
+    "typedAt": 79.75,
+    "readEnd": 91.1,
+    "capOut": 91.7,
+    "b": 92.7,
+    "items": [
+     [
+      "ntsc",
+      76.45
+     ],
+     [
+      "field",
+      80.75
+     ],
+     [
+      "r60",
+      82.25
+     ]
+    ]
+   },
+   {
+    "id": "link",
+    "a": 92.7,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 95.3,
+    "textAt": 96.2,
+    "typedAt": 98,
+    "readEnd": 109.3,
+    "capOut": 109.9,
+    "b": 110.9,
+    "items": [
+     [
+      "ntsc",
+      76.45
+     ],
+     [
+      "south",
+      99
+     ],
+     [
+      "join",
+      100.5
+     ]
+    ]
+   },
+   {
+    "id": "tail",
+    "a": 110.9,
+    "M": 2,
+    "kRatio": 1.373,
+    "enter": "glide",
+    "settleEnd": 113.5,
+    "textAt": 114.4,
+    "typedAt": 116.2,
+    "readEnd": 129,
+    "capOut": 129.6,
+    "b": 130.6,
+    "items": [
+     [
+      "tail",
+      117.2
+     ],
+     [
+      "snap",
+      118.7
+     ]
+    ]
+   },
+   {
+    "id": "oval",
+    "a": 136,
+    "M": 2.5,
+    "kRatio": 17.568,
+    "enter": "dive",
+    "settleEnd": 139.1,
+    "textAt": 140,
+    "typedAt": 141.8,
+    "readEnd": 152.9,
+    "capOut": 153.5,
+    "b": 154.5,
+    "items": [
+     [
+      "ring",
+      142.8
+     ],
+     [
+      "lat",
+      144.3
+     ]
+    ]
+   },
+   {
+    "id": "storm",
+    "a": 154.5,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 157.1,
+    "textAt": 158,
+    "typedAt": 159.8,
+    "readEnd": 170.9,
+    "capOut": 171.5,
+    "b": 172.5,
+    "items": [
+     [
+      "g2",
+      160.8
+     ]
+    ]
+   },
+   {
+    "id": "atom",
+    "a": 178.25,
+    "M": 2.5,
+    "kRatio": 391.4,
+    "enter": "dive",
+    "settleEnd": 181.35,
+    "textAt": 184.45,
+    "typedAt": 186.25,
+    "readEnd": 199.15,
+    "capOut": 199.75,
+    "b": 200.75,
+    "items": [
+     [
+      "schem",
+      182.05
+     ],
+     [
+      "ex",
+      187.25
+     ],
+     [
+      "gl",
+      188.75
+     ]
+    ]
+   },
+   {
+    "id": "red",
+    "a": 200.75,
+    "M": 2,
+    "kRatio": 1.03,
+    "enter": "glide",
+    "settleEnd": 203.35,
+    "textAt": 206.45,
+    "typedAt": 208.25,
+    "readEnd": 220.45,
+    "capOut": 221.05,
+    "b": 222.05,
+    "items": [
+     [
+      "tl",
+      204.05
+     ],
+     [
+      "bump",
+      209.25
+     ],
+     [
+      "redl",
+      210.75
+     ]
+    ]
+   },
+   {
+    "id": "nitro",
+    "a": 222.05,
+    "M": 2.5,
+    "kRatio": 1.505,
+    "enter": "glide",
+    "settleEnd": 225.15,
+    "textAt": 226.05,
+    "typedAt": 227.85,
+    "readEnd": 238.65,
+    "capOut": 239.25,
+    "b": 240.25,
+    "items": [
+     [
+      "n2",
+      228.85
+     ]
+    ]
+   },
+   {
+    "id": "r-sun",
+    "a": 244.95,
+    "M": 2.5,
+    "kRatio": 10.648,
+    "enter": "surface",
+    "settleEnd": 248.05,
+    "textAt": 248.95,
+    "typedAt": 250.306,
+    "readEnd": 258.456,
+    "capOut": 259.056,
+    "b": 260.056,
+    "items": []
+   },
+   {
+    "id": "r-field",
+    "a": 260.056,
+    "M": 2,
+    "kRatio": 1.235,
+    "enter": "glide",
+    "settleEnd": 262.656,
+    "textAt": 263.556,
+    "typedAt": 265.178,
+    "readEnd": 273.078,
+    "capOut": 273.678,
+    "b": 274.678,
+    "items": []
+   },
+   {
+    "id": "r-glow",
+    "a": 274.678,
+    "M": 2.5,
+    "kRatio": 18.75,
+    "enter": "dive",
+    "settleEnd": 277.778,
+    "textAt": 278.678,
+    "typedAt": 280.011,
+    "readEnd": 287.811,
+    "capOut": 288.411,
+    "b": 289.411,
+    "items": []
+   },
+   {
+    "id": "hold",
+    "a": 289.411,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 289.411,
+    "textAt": 289.411,
+    "typedAt": 289.411,
+    "readEnd": 293.411,
+    "capOut": 293.411,
+    "b": 293.411,
+    "items": []
+   }
+  ]
+ },
+ "short": {
+  "slug": "northern-lights",
+  "cut": "short",
+  "aspect": "9x16",
+  "duration": 139.151,
+  "warnings": [],
+  "beats": [
+   {
+    "id": "sky",
+    "a": 3.15,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 3.15,
+    "textAt": 4.05,
+    "typedAt": 5.3,
+    "readEnd": 12,
+    "capOut": 12.5,
+    "b": 13,
+    "items": [
+     [
+      "clouds",
+      6.3
+     ],
+     [
+      "alt",
+      7.5
+     ]
+    ]
+   },
+   {
+    "id": "cme",
+    "a": 13,
+    "M": 1.6,
+    "kRatio": 17.579,
+    "enter": "surface",
+    "settleEnd": 14.95,
+    "textAt": 16.95,
+    "typedAt": 18.35,
+    "readEnd": 26.367,
+    "capOut": 26.867,
+    "b": 27.367,
+    "items": [
+     [
+      "nts",
+      15.65
+     ],
+     [
+      "cmel",
+      19.75
+     ]
+    ]
+   },
+   {
+    "id": "cross",
+    "a": 27.367,
+    "M": 1.2,
+    "kRatio": 1.56,
+    "enter": "glide",
+    "settleEnd": 28.917,
+    "textAt": 29.817,
+    "typedAt": 30.784,
+    "readEnd": 36.884,
+    "capOut": 37.384,
+    "b": 37.884,
+    "items": [
+     [
+      "nts",
+      15.65
+     ],
+     [
+      "spd",
+      32.617
+     ]
+    ]
+   },
+   {
+    "id": "shield",
+    "a": 37.884,
+    "M": 1.6,
+    "kRatio": 2.134,
+    "enter": "glide",
+    "settleEnd": 39.834,
+    "textAt": 41.834,
+    "typedAt": 43.184,
+    "readEnd": 51.251,
+    "capOut": 51.751,
+    "b": 52.251,
+    "items": [
+     [
+      "ntsc",
+      40.534
+     ],
+     [
+      "field",
+      44.184
+     ],
+     [
+      "r60",
+      45.384
+     ]
+    ]
+   },
+   {
+    "id": "link",
+    "a": 52.251,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 53.801,
+    "textAt": 54.701,
+    "typedAt": 56.101,
+    "readEnd": 64.618,
+    "capOut": 65.118,
+    "b": 65.618,
+    "items": [
+     [
+      "ntsc",
+      40.534
+     ],
+     [
+      "south",
+      57.101
+     ],
+     [
+      "join",
+      58.301
+     ]
+    ]
+   },
+   {
+    "id": "tail",
+    "a": 65.618,
+    "M": 1.2,
+    "kRatio": 1.452,
+    "enter": "glide",
+    "settleEnd": 67.168,
+    "textAt": 68.068,
+    "typedAt": 69.468,
+    "readEnd": 78.385,
+    "capOut": 78.885,
+    "b": 79.385,
+    "items": [
+     [
+      "tail",
+      70.468
+     ]
+    ]
+   },
+   {
+    "id": "oval",
+    "a": 79.385,
+    "M": 1.6,
+    "kRatio": 21.116,
+    "enter": "dive",
+    "settleEnd": 81.335,
+    "textAt": 82.235,
+    "typedAt": 83.418,
+    "readEnd": 89.818,
+    "capOut": 90.318,
+    "b": 90.818,
+    "items": [
+     [
+      "ring",
+      84.418
+     ]
+    ]
+   },
+   {
+    "id": "storm",
+    "a": 90.818,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 92.368,
+    "textAt": 93.268,
+    "typedAt": 94.668,
+    "readEnd": 102.601,
+    "capOut": 103.101,
+    "b": 103.601,
+    "items": [
+     [
+      "g2",
+      95.668
+     ]
+    ]
+   },
+   {
+    "id": "atom",
+    "a": 103.601,
+    "M": 1.6,
+    "kRatio": 510,
+    "enter": "dive",
+    "settleEnd": 105.551,
+    "textAt": 108.051,
+    "typedAt": 109.451,
+    "readEnd": 117.451,
+    "capOut": 117.951,
+    "b": 118.451,
+    "items": [
+     [
+      "schem",
+      106.251
+     ],
+     [
+      "ex",
+      110.451
+     ],
+     [
+      "gl",
+      111.651
+     ]
+    ]
+   },
+   {
+    "id": "red",
+    "a": 118.451,
+    "M": 1.2,
+    "kRatio": 1.02,
+    "enter": "glide",
+    "settleEnd": 120.001,
+    "textAt": 122.501,
+    "typedAt": 123.901,
+    "readEnd": 132.201,
+    "capOut": 132.701,
+    "b": 133.201,
+    "items": [
+     [
+      "tl",
+      120.701
+     ],
+     [
+      "bump",
+      124.901
+     ],
+     [
+      "redl",
+      126.101
+     ]
+    ]
+   },
+   {
+    "id": "hold-short",
+    "a": 133.201,
+    "M": 0,
+    "kRatio": 1,
+    "enter": "glide",
+    "settleEnd": 133.201,
+    "textAt": 133.201,
+    "typedAt": 133.201,
+    "readEnd": 134.401,
+    "capOut": 134.401,
+    "b": 134.401,
+    "items": []
+   }
+  ]
+ }
+}
