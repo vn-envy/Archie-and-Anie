@@ -1,0 +1,309 @@
+{
+ "v": 0,
+ "id": "lava-fountain",
+ "title": "How a lava fountain *fires*",
+ "family": "earth.volcano",
+ "unit": 100,
+ "tags": [
+  { "id": "sch", "kind": "SCHEMATIC", "text": "SCHEMATIC · BULGE EXAGGERATED", "from": "inside" }
+ ],
+ "parts": [
+  { "id": "ground", "kind": "stage", "size": [4000, 2400], "depth": 3000, "top": "dome", "dome": { "height": 180, "radius": 1600 }, "section": "front", "strata": 5 },
+  { "id": "crater", "kind": "recess", "on": "ground", "radius": 320, "floor": 260, "depth": 120 },
+  { "id": "vent", "kind": "mouth", "at": "crater", "radius": 50, "role": "power" },
+  { "id": "tilt", "kind": "instrument", "form": "dial", "on": "ground", "at": "rim", "dial": "S", "height": 56, "scale": "exaggerated" },
+  { "id": "reservoir", "kind": "chamber", "shape": "lens", "size": [1080, 1080, 340], "in": "ground", "depth": 1500, "scale": "schematic" },
+  { "id": "feeder", "kind": "pipe", "from": "below", "to": "reservoir", "width": 110, "path": "curve", "scale": "schematic" },
+  { "id": "conduit", "kind": "pipe", "from": "reservoir", "to": "vent", "width": 48, "path": "wiggle", "scale": "schematic" }
+ ],
+ "channels": {
+  "F": { "init": 1, "min": 0, "max": 1 },
+  "S": { "init": 0.08, "min": 0, "max": 1 },
+  "FD": { "init": 0.35, "min": 0, "max": 1 },
+  "G": { "init": 0, "min": 0, "max": 2.1 },
+  "SRC": { "init": 0, "min": 0, "max": 1 }
+ },
+ "phen": [
+  { "kind": "swell", "part": "ground", "ch": "S", "size": 260 },
+  { "kind": "swell", "part": "reservoir", "ch": "S" },
+  { "kind": "stream", "part": "feeder", "ch": "FD" },
+  { "kind": "stream", "part": "conduit", "ch": "F" },
+  { "kind": "bubbles", "part": "conduit", "ch": "G", "pos": "SRC" },
+  { "kind": "jet", "part": "vent", "ch": "F", "size": 220 },
+  { "kind": "plume", "part": "vent" }
+ ],
+ "shots": {
+  "summit": { "frame": ["crater", "vent"], "room": "caption-side", "kMax": 46 },
+  "sect": { "frame": ["ground"], "room": "caption-side" },
+  "tilt": { "frame": ["tilt"], "room": "caption-side", "kMax": 78 },
+  "gas": { "frame": ["conduit", "reservoir"], "room": "magnifier", "kMax": 26 },
+  "fnt": { "frame": ["vent"], "room": "caption-side", "kMax": 92 },
+  "drain": { "frame": ["reservoir", "crater", "tilt"], "room": "caption-side" }
+ },
+ "beats": [
+  {
+   "id": "site", "acc": "power", "shot": "summit",
+   "text": "A volcano's glowing lava fountain can rise hundreds of metres for hours, then weaken and abruptly stop, like a tap closing.",
+   "short": "A volcano's lava fountain can rise hundreds of metres for hours, then weaken and abruptly stop, like a tap closing.",
+   "caption": { "part": "crater", "at": "rim" },
+   "drive": [{ "ch": "F", "to": 0, "from": "readEnd-2.6", "until": "readEnd-1.2" }],
+   "facts": ["f-height-range", "f-hours", "f-abrupt"]
+  },
+  {
+   "id": "inside", "acc": "power", "shot": "sect",
+   "text": "Slice it open: a magma reservoir 1 to 2 km down, and a conduit up to a vent in the crater floor.",
+   "short": "Inside: a magma reservoir 1 to 2 km down, and a conduit up to a vent in the crater floor.",
+   "reveal": { "section": "ground", "s": 1.2 },
+   "labels": [
+    { "id": "res", "part": "reservoir", "text": "MAGMA RESERVOIR", "at": "left", "t": 1.4 },
+    { "id": "cond", "part": "conduit", "text": "CONDUIT", "at": "left", "t": 2.9 },
+    { "id": "vent", "part": "vent", "text": "VENT", "at": "left", "t": 4.4 }
+   ],
+   "caption": { "part": "reservoir", "at": "right" },
+   "facts": ["f-depth", "f-conduit"]
+  },
+  {
+   "id": "recharge", "acc": "power", "shot": "sect",
+   "text": "Fresh magma rises from deeper down into the reservoir, which swells as the pressure builds.",
+   "tags": [{ "id": "tld", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: days in seconds", "t": 0.3, "until": "keep" }],
+   "labels": [
+    { "id": "feed", "part": "feeder", "text": "FEEDER", "at": "bottom", "t": 1.4 },
+    { "id": "rest", "part": "ground", "text": "GROUND AT REST", "at": "top", "t": 2.9 }
+   ],
+   "lit": ["feeder"],
+   "caption": { "part": "reservoir", "at": "right" },
+   "drive": [
+    { "ch": "FD", "to": 1, "from": "settle+0.2", "until": "settle+0.8" },
+    { "ch": "S", "to": 0.62, "from": "items+1.2", "until": "readEnd-0.3", "min": 4.2, "action": "reservoir" }
+   ],
+   "facts": ["f-feeder", "f-inflate"]
+  },
+  {
+   "id": "tilt", "acc": "structure", "shot": "tilt",
+   "text": "The ground bulges slightly. A tiltmeter near the summit tips by millionths of a radian: the volcano's pressure gauge.",
+   "short": "The ground bulges slightly. A tiltmeter near the summit tips by millionths of a radian: a pressure gauge.",
+   "tags": [{ "id": "tld", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: days in seconds", "t": 0.3 }],
+   "labels": [{ "id": "urad", "part": "tilt", "text": "MICRORADIANS", "t": 1.4 }],
+   "caption": { "part": "tilt", "at": "foot" },
+   "drive": [
+    { "ch": "S", "to": 1, "from": "settle+0.2", "until": "readEnd-0.3" },
+    { "ch": "FD", "to": 0.35, "from": "readEnd", "until": "readEnd+0.8" }
+   ],
+   "facts": ["f-microradian", "f-tilt-gauge"]
+  },
+  {
+   "id": "fizz", "acc": "power", "shot": "gas",
+   "text": "Deep down, magma holds a little water, carbon dioxide and sulfur gas, dissolved under pressure like fizz in a sealed bottle.",
+   "short": "Deep down, magma holds a little water, carbon dioxide and sulfur gas, dissolved under pressure like bottled fizz.",
+   "reveal": { "magnify": "conduit", "s": 1.2 }, "push": 0,
+   "tags": [{ "id": "mag", "kind": "MAGNIFIED", "text": "MAGNIFIED", "t": 1.0, "until": "keep" }],
+   "labels": [{ "id": "dis", "part": "conduit", "text": "DISSOLVED GAS", "t": 1.4 }],
+   "lit": ["reservoir"],
+   "caption": { "part": "conduit" },
+   "facts": ["f-gases", "f-soda"]
+  },
+  {
+   "id": "bubbles", "acc": "power", "shot": "gas",
+   "text": "As magma climbs the conduit, the weight above it drops and the gas comes out as bubbles.",
+   "reveal": { "magnify": "conduit", "s": 0.8 }, "push": 0,
+   "tags": [{ "id": "mag", "kind": "MAGNIFIED", "text": "MAGNIFIED", "until": "keep" }],
+   "labels": [{ "id": "bub", "part": "conduit", "text": "GAS BUBBLES", "t": 1.4 }],
+   "lit": ["conduit"],
+   "caption": { "part": "conduit" },
+   "drive": [
+    { "ch": "SRC", "to": 0.5, "from": "settle+0.1", "until": "settle+1.4" },
+    { "ch": "G", "to": 1, "from": "text+0.6", "until": "text+3.6" }
+   ],
+   "facts": ["f-bubbles"]
+  },
+  {
+   "id": "foam", "acc": "power", "shot": "gas",
+   "text": "The bubbles keep growing: the magma turns to foam, gets lighter, and the expanding gas drives it up.",
+   "short": "As magma rises, the pressure drops: its gas forms bubbles that grow into lighter foam, which the expanding gas drives up.",
+   "reveal": { "magnify": "conduit", "s": 0.8 }, "push": 0,
+   "tags": [{ "id": "mag", "kind": "MAGNIFIED", "text": "MAGNIFIED" }],
+   "labels": [{ "id": "foam", "part": "conduit", "text": "FOAM", "t": 1.4 }],
+   "lit": ["conduit"],
+   "caption": { "part": "conduit" },
+   "drive": [
+    { "ch": "SRC", "to": 0.86, "from": "settle+0.1", "until": "settle+1.4" },
+    { "ch": "G", "to": 1, "from": "settle+0.3", "until": "settle+1.4" },
+    { "ch": "G", "to": 1.75, "from": "text+0.6", "until": "item:foam+0.2" },
+    { "ch": "G", "to": 2.1, "from": "item:foam+0.4", "until": "readEnd-0.6" }
+   ],
+   "facts": ["f-bubbles", "f-foam"]
+  },
+  {
+   "id": "fountain", "acc": "power", "shot": "fnt",
+   "text": "The foam bursts from the vent and tears into glowing clots: most land as lava, small bits cool into cinders.",
+   "tags": [{ "id": "nts", "kind": "NOT TO SCALE", "text": "TILTMETER NOT TO SCALE", "t": 0.3, "until": "beat" }],
+   "labels": [
+    { "id": "fnt", "part": "vent", "text": "FOUNTAIN", "t": 1.4 },
+    { "id": "plm", "part": "vent", "text": "GAS PLUME", "at": "right", "t": 2.9 }
+   ],
+   "notes": [{ "id": "h220", "form": "dim", "part": "vent", "text": "about 220 m", "axis": "w", "t": 9.8 }],
+   "lit": ["vent"],
+   "caption": { "part": "crater", "at": "rim" },
+   "drive": [
+    { "ch": "F", "to": 0.2, "from": "settle+0.1", "until": "settle+1" },
+    { "ch": "F", "to": 1, "from": "item:plm+1.2", "until": "item:plm+4.2", "action": "vent" }
+   ],
+   "facts": ["f-shred", "f-height", "f-cinders"]
+  },
+  {
+   "id": "drain", "acc": "power", "shot": "drain",
+   "text": "The reservoir drains far faster than it refills: the ground sinks, the tiltmeter swings back.",
+   "tags": [{ "id": "tlh", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: hours in seconds", "t": 0.3, "until": "beat" }],
+   "lit": ["reservoir"],
+   "caption": { "part": "reservoir", "at": "right" },
+   "drive": [{ "ch": "S", "to": 0.1, "from": "items+1.2", "until": "readEnd-0.4", "min": 4.5, "action": "reservoir" }],
+   "facts": ["f-deflate", "f-recovered"]
+  },
+  {
+   "id": "stop", "acc": "power", "shot": "fnt",
+   "text": "As the pressure drops, the fountain weakens, then shuts off abruptly.",
+   "lit": ["conduit"],
+   "caption": { "part": "crater", "at": "rim" },
+   "drive": [{ "ch": "F", "to": 0, "from": "text+1.2", "until": "text+3.6" }],
+   "facts": ["f-depressurise", "f-abrupt"]
+  },
+  {
+   "id": "reset", "acc": "power", "shot": "drain",
+   "text": "Refilling starts at once and the gauge creeps back up: the cycle usually repeats days or weeks later.",
+   "short": "Refilling starts at once and the gauge creeps up: the cycle usually repeats days or weeks later.",
+   "tags": [{ "id": "tld", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: days in seconds", "t": 0.3, "until": "beat" }],
+   "lit": ["feeder"],
+   "caption": { "part": "reservoir", "at": "right" },
+   "drive": [
+    { "ch": "F", "to": 0, "from": "start", "until": "start+1.4" },
+    { "ch": "FD", "to": 1, "from": "settle+0.2", "until": "settle+0.8" },
+    { "ch": "S", "to": 0.8, "from": "items+1.2", "until": "readEnd-0.3", "min": 5, "action": "reservoir" },
+    { "ch": "FD", "to": 0.35, "from": "readEnd", "until": "readEnd+0.8" }
+   ],
+   "facts": ["f-resume", "f-pauses"]
+  },
+  {
+   "id": "record", "acc": "power", "shot": "summit",
+   "text": "On 17 October 2026, one such fountain reached about 220 m and lasted under six hours.",
+   "tags": [{ "id": "nts", "kind": "NOT TO SCALE", "text": "TILTMETER NOT TO SCALE", "t": 0.3, "until": "beat" }],
+   "notes": [{ "id": "h220r", "form": "dim", "part": "vent", "text": "about 220 m", "axis": "w", "t": 1.4, "until": "beat" }],
+   "caption": { "part": "crater", "at": "rim" },
+   "drive": [
+    { "ch": "F", "to": 1, "from": "settle+0.1", "until": "settle+1.4" },
+    { "ch": "S", "to": 0.6, "from": "settle+1.4", "until": "readEnd" },
+    { "ch": "F", "to": 0, "from": "readEnd", "until": "readEnd+1.6" }
+   ],
+   "facts": ["f-date", "f-height", "f-duration"]
+  },
+  {
+   "id": "r-charge", "acc": "power", "shot": "sect", "push": 0,
+   "text": "Magma refills a shallow reservoir, and the summit swells.",
+   "lit": ["reservoir"],
+   "caption": { "part": "reservoir", "at": "right" },
+   "drive": [
+    { "ch": "FD", "to": 1, "from": "settle", "until": "settle+0.6" },
+    { "ch": "S", "to": 0.95, "from": "settle+0.2", "until": "readEnd" },
+    { "ch": "FD", "to": 0.35, "from": "readEnd", "until": "readEnd+0.8" }
+   ],
+   "facts": ["f-inflate"]
+  },
+  {
+   "id": "r-gas", "acc": "power", "shot": "gas", "push": 0,
+   "text": "Rising, it fizzes into foam, and the expanding gas drives it up.",
+   "reveal": { "magnify": "conduit", "s": 1 },
+   "tags": [{ "id": "mag", "kind": "MAGNIFIED", "text": "MAGNIFIED", "t": 0.6 }],
+   "lit": ["conduit"],
+   "caption": { "part": "conduit" },
+   "drive": [
+    { "ch": "SRC", "to": 0.86, "from": "start", "until": "start+0.1" },
+    { "ch": "G", "to": 2.1, "from": "start", "until": "start+0.1" }
+   ],
+   "facts": ["f-foam"]
+  },
+  {
+   "id": "r-cycle", "acc": "power", "shot": "drain", "push": 0,
+   "text": "The fountain releases pressure, stops, and the slow refill begins at once.",
+   "lit": ["reservoir"],
+   "caption": { "part": "reservoir", "at": "right" },
+   "drive": [
+    { "ch": "F", "to": 1, "from": "settle+0.1", "until": "settle+1.3" },
+    { "ch": "S", "to": 0.25, "from": "settle+1", "until": "readEnd-1.8" },
+    { "ch": "F", "to": 0, "from": "readEnd-2", "until": "readEnd-0.4" }
+   ],
+   "facts": ["f-depressurise", "f-resume"]
+  }
+ ],
+ "hold": {
+  "shot": "drain", "holdCam": true,
+  "drive": [
+   { "ch": "S", "to": 1, "from": "start", "until": "end+2" },
+   { "ch": "FD", "to": 0.6, "from": "start", "until": "start+1" }
+  ]
+ },
+ "facts": [
+  { "id": "f-height-range", "text": "Producing the highest fountains of this eruption at 1770 feet (540 meters) during episode 43.", "source": 7 },
+  { "id": "f-hours", "text": "Lava fountaining episodes generally lasted for less than 12 hours.", "source": 0 },
+  { "id": "f-abrupt", "text": "In contrast to their slow buildup, fountain episodes quit abruptly.", "source": 12 },
+  { "id": "f-depth", "text": "Magma is stored in the Halemaʻumaʻu reservoir, which lies about one mile (1–2 km) below the crater.", "source": 9 },
+  { "id": "f-conduit", "text": "As magma rises within the eruptive conduit beneath the vents.", "source": 8 },
+  { "id": "f-feeder", "text": "It is fed by the hot spot and feeds the shallower Halemaʻumaʻu reservoir.", "source": 9 },
+  { "id": "f-inflate", "text": "As magma moves into a subsurface reservoir, the reservoir expands to accommodate additional magma.", "source": 10 },
+  { "id": "f-microradian", "text": "One microradian is about 50 millionths of a degree: a very small change in ground slope, which is what a tiltmeter measures.", "source": 10 },
+  { "id": "f-tilt-gauge", "text": "Tilt records are thought to show changes in pressurization of this magma storage region.", "source": 9 },
+  { "id": "f-gases", "text": "The main gases dissolved in magma are water vapor, carbon dioxide, and sulfur gases.", "source": 11 },
+  { "id": "f-soda", "text": "Gases are trapped (dissolved) in magma at depth, where pressures within the Earth's crust are very great.", "source": 11 },
+  { "id": "f-bubbles", "text": "As magma rises and the pressure on it drops, the dissolved gas comes out of solution as bubbles.", "source": 12 },
+  { "id": "f-foam", "text": "The turbulent core of expanding gas streaming through the conduit drives the magma up and out.", "source": 12 },
+  { "id": "f-shred", "text": "The expanding gas shreds the magma at the walls to produce the dispersed jet of molten pyroclasts associated with fountaining.", "source": 12 },
+  { "id": "f-height", "text": "The maximum lava fountain height was approximately 720 feet (220 meters) above ground level from the north vent.", "source": 0 },
+  { "id": "f-cinders", "text": "Tephra generally accumulates in the area immediately downwind of the vent and can build features such as cinder cones.", "source": 8 },
+  { "id": "f-deflate", "text": "Rapid deflationary tilt began when the summit magma chamber began to rapidly deflate at the onset of fountaining.", "source": 1 },
+  { "id": "f-recovered", "text": "The UWD tiltmeter has recovered a total of 8.6 microradians of inflationary tilt since the end of episode 55.", "source": 0 },
+  { "id": "f-depressurise", "text": "A lava fountaining episode from the north or south vents then depressurizes the system until fountaining stops.", "source": 5 },
+  { "id": "f-resume", "text": "Inflationary tilt resumed immediately upon cessation of fountains.", "source": 0 },
+  { "id": "f-pauses", "text": "Averaging about 11 days between eruptions; the longest pause was just under 30 days and the shortest was less than one day.", "source": 7 },
+  { "id": "f-date", "text": "Episode 55 began at 3:19 a.m. HST on 17 October 2026 and ended abruptly at 9:03 a.m. HST on the same day.", "source": 0 },
+  { "id": "f-duration", "text": "Episode 55 fountaining ended abruptly at 9:03 a.m. HST after just under six hours of eruption.", "source": 0 }
+ ],
+ "sources": [
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano notice: Kīlauea daily update after lava fountain episode 55 (20 October 2026)", "url": "https://volcanoes.usgs.gov/hans-public/notice/DOI-USGS-HVO-2026-10-20T18:46:06+00:00" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano notice: Kīlauea daily update on lava fountain episode 55 (17 October 2026)", "url": "https://volcanoes.usgs.gov/hans-public/notice/DOI-USGS-HVO-2026-10-17T15:47:29+00:00" },
+  { "title": "USGS Hawaiian Volcano Observatory, Photo and video chronology: Kīlauea summit episode 55 (17 October 2026)", "url": "https://www.usgs.gov/observatories/hvo/news/photo-video-chronology-kilauea-summit-episode-55-0" },
+  { "title": "USGS Hawaiian Volcano Observatory, Kīlauea summit eruption information and episode table (read 21 October 2026)", "url": "https://www.usgs.gov/volcanoes/kilauea/science/eruption-information" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: An intrusion during an eruption at the summit of Kīlauea (1 October 2026)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-intrusion-during-eruption-summit-kilauea" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: The ups and downs of episode forecasting using tilt data (17 September 2026)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-ups-and-downs-episode-forecasting-using-tilt-data" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Hawaii Five-O! Fifty fountaining episodes at Kīlauea summit (2 July 2026)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-hawaii-five-o-fifty-fountaining-episodes-kilauea-summit" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Catching up on Kīlauea: 36 episodes and counting (13 November 2025)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-catching-kilauea-36-episodes-and-counting" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: When have lava fountains formed on Kīlauea and what are their hazards? (6 March 2025)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-when-have-lava-fountains-formed-kilauea-and-what-are-their" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Where is magma stored in Kīlauea? (11 January 2024)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-where-magma-stored-kilauea" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Tiltmeters measure tiny changes that can have big consequences (27 September 2018)", "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-tiltmeters-measure-tiny-changes-can-have-big-consequences" },
+  { "title": "USGS Hawaiian Volcano Observatory, Volcano Watch: Gases are what drives volcanoes' spectacular fountains (1 October 1993)", "url": "https://www.usgs.gov/news/volcano-watch-gases-are-what-drives-volcanoes-spectacular-fountains" },
+  { "title": "USGS, Professional Paper 1801 chapter 8: The dynamics of Hawaiian-style eruptions, a century of study (2014)", "url": "https://pubs.usgs.gov/pp/1801/downloads/pp1801_Chap8_Mangan.pdf" },
+  { "title": "Honolulu Star-Advertiser, Kilauea lava fountaining ends after nearly 6 hours in Halemaumau crater (17 October 2026)", "url": "https://www.staradvertiser.com/2026/10/17/breaking-news/lava-fountaining-returns-to-kilaueas-halemaumau-crater-5/" }
+ ],
+ "cuts": {
+  "long": { "chapters": [
+   { "title": "Fire, then stop", "beats": ["site"] },
+   { "title": "Inside", "beats": ["inside"] },
+   { "title": "Charging up", "beats": ["recharge", "tilt"] },
+   { "title": "The gas engine", "beats": ["fizz", "bubbles", "foam"] },
+   { "title": "The fountain", "beats": ["fountain", "drain", "stop"] },
+   { "title": "The reset", "beats": ["reset", "record"] },
+   { "title": "Recap", "beats": ["r-charge", "r-gas", "r-cycle"] }
+  ] },
+  "short": { "chapters": [
+   { "title": "Fire, then stop", "beats": ["site"] },
+   { "title": "Inside", "beats": ["inside"] },
+   { "title": "Charging up", "beats": ["recharge", "tilt"] },
+   { "title": "The gas engine", "beats": ["fizz", "foam"] },
+   { "title": "The fountain", "beats": ["fountain", "drain"] },
+   { "title": "The reset", "beats": ["reset"] }
+  ], "xDrop": ["tilt"] },
+  "lesson": { "chapters": [
+   { "title": "Inside", "beats": ["inside"] },
+   { "title": "Charging up", "beats": ["r-charge"] },
+   { "title": "The gas engine", "beats": ["r-gas"] },
+   { "title": "The fountain", "beats": ["fountain"] }
+  ] }
+ }
+}
