@@ -1,0 +1,10 @@
+{
+ "name": "process_step",
+ "object": "an arrow-shaped block, one step of a process chart",
+ "useWhen": "an action or step in a process that no picture fits yet; each different step in one diagram gets its own stand-in mark on the panel",
+ "distinguish": "a chevron block pointing up and forward with a blank front panel; the library's step is a gate on a rail, concept_card a screen on a stand, decision a signpost, pipeline three rising steps",
+ "domains": ["business", "people", "finance", "health", "education", "mind", "science", "physical", "earth"],
+ "fallbackIcon": "step",
+ "kind": "pipeline",
+ "mark": "panel"
+}

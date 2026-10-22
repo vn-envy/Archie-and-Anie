@@ -1,0 +1,24 @@
+{
+ "name": "process_step",
+ "object": "an arrow-shaped block, one step of a process chart",
+ "distinguish": "A thick chevron standing on its flat base, pointing forward, with a large blank panel on its front for a stand-in mark. The library's step is a gate on a rail (read as a bench or conveyor); pipeline is three rising steps.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this is the step happening now"
+ },
+ "parts": [
+  {
+   "id": "chevron",
+   "job": "the step itself: a process-chart chevron, notched at the back and pointed at the front, standing on its flat base"
+  },
+  {
+   "id": "panel",
+   "job": "the blank face on the chevron's front, as large as the stand-in card's screen, where a stand-in mark goes"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "extrude",
+  "plate"
+ ]
+}
