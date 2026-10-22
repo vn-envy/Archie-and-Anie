@@ -3,7 +3,7 @@ import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:
 import {dirname,join} from 'node:path';
 import '../lib/art/default.ts';
 import {DRAFTS_DIR,DRAFTS_OUT,REVIEWS_DIR,readJson,reviewSchema,type ShapeReview} from './lib/authoring.ts';
-import {RASTER_GATES,gating,libraryLabels,libraryRasters,nearest,statusLine,type RasterGate,type SidecarText} from './lib/gates-raster.ts';
+import {RASTER_GATES,gating,libraryLabels,libraryRasters,nearest,partLayers,statusLine,type RasterGate,type SidecarText} from './lib/gates-raster.ts';
 import {FRAME,rasterArt} from './lib/raster.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {issuesByGate,junctions,roundTag,runGates,type GateIssue} from './shape-draft.ts';
@@ -131,8 +131,78 @@ function previewContext():string{
    for(const px of [128,64,32,24])h+=`<tr>${items.map(x=>`<td>${svg(x.art[st].clean,px,x.id)}</td>`).join('')}</tr>`;h+=`</table><figcaption>${b.title}: ${esc(cap)}</figcaption></figure>`;}
   return h+`</div>`;
  };
- return `<section class="shape"><header><h2>The person motif</h2><p class="note">D5: the figure is re-derived from the shipped customer, team and mentor art (a violet person on a disc) and must match that motif. The two preview figures beside the three library people, at 128, 64, 32 and 24 px.</p></header>${row([...refs,...figs],'the library\'s people, then the two preview figures')}</section>`+
+ return `<section class="shape"><header><h2>The person motif</h2><p class="note">D5: the figure is re-derived from the shipped customer, team and mentor art and must match that motif. D5 words it as a violet person on a disc, but only customer is drawn that way: team is blue and mentor teal, each on a flat plate. The two preview figures (violet, on a disc) beside the three library people, at 128, 64, 32 and 24 px.</p></header>${row([...refs,...figs],'the library\'s people, then the two preview figures')}</section>`+
   `<section class="shape"><header><h2>The two pose tables, bare</h2><p class="note">Every figure is one of two static drawings, stand or sit, facing right or left (D5); a motion moves the whole figure, never a limb. The props sit at three frames: the <b>hand</b> (the near forearm's end: briefcase, coin, sheet, gavel, camera, ballot), the <b>head</b> (toque, hard hat, mortarboard, headset) and the <b>torso</b> (gown, the medic's cross). Only the cross and the toque are drawn so far; WS-Ba draws the other ten after this preview. A sitting figure needs a seat under it (person_patient, person_seated).</p></header>${row([bare('stand','right'),bare('stand','left'),bare('sit','right'),bare('sit','left')],'the stand and sit pose tables, no prop')}</section>`;
+}
+// ---- The ten stand-in marks on a stand-in draft's face (Q-V3; docs/strategy/p3-icon-variety.md sections 7 and 15).
+/** The drafts that carry the stand-in marks, and the part whose front face takes them. */
+const MARK_FACES:Record<string,string>={process_step:'panel'};
+/** The stand-in card's five mark paths in its own frame, and the screen face they sit on: a copy of the design draft
+ *  (the integrator's scratchpad, p3/icon-variety/marks/draft/stand-in-marks.ts), for this preview only. C's
+ *  lib/architecture/stand-in-marks.ts replaces it in wave 2. Marks 1-5 are filled, 6-10 the same outlined, with a 3.4
+ *  stroke that does not scale. The card's title bar and definition lines are what a mark replaces on the card. */
+const MARK_PATHS=['M-12.15 -18.11L12.15 -32.13L12.15 -7.83L-12.15 6.19Z','M-13.5 0.9C-13.5 -8.42 -7.46 -19.47 0 -23.77C7.46 -28.07 13.5 -24.01 13.5 -14.69Z',
+ 'M13.5 -20.76C13.5 -13.31 7.46 -3.77 0 0.53C-7.46 4.83 -13.5 2.28 -13.5 -5.18C-13.5 -12.63 -7.46 -22.17 0 -26.47C7.46 -30.77 13.5 -28.22 13.5 -20.76Z',
+ 'M0 1.21L15.59 -33.31L-15.59 -15.31Z','M0 -27.15L15.59 -10.63L-15.59 7.37Z'];
+const CARD_FACE='M25.91 -5.56L-25.91 24.36L-25.91 -18.38L25.91 -48.29Z',MARK_STROKE=3.4;
+const CARD_LINES=/<g>(?:<animate[^>]*\/>)?<path d="M22\.39 -(?:27\.03|19\.55|12\.07)[^>]*>(?:<\/path>)?<\/g>|<path d="M22\.39 -34\.83[^>]*>(?:<\/path>)?/g;
+/** The family's detail colour in the light states (lib/shapes/kit/isogen.ts, FAM), the ink token elsewhere. */
+const DETAIL:Record<string,string>={blue:'#357ac9',violet:'#8060c9',teal:'#208c8c',amber:'#bd7d24'};
+const markInk=(family:string,st:ArtState)=>st==='light'||st==='light-active'?DETAIL[family]:st==='mono-light'?'#2a2f38':st==='mono-dark'?'#0a0d12':'#0b0f16';
+type Pt=[number,number];
+/** A path's points, with each cubic sampled (the kit and the marks write M, L, C and Z only). */
+function pathPoints(d:string):Pt[]{
+ const t=d.match(/[MLCZ]|-?\d+(?:\.\d+)?/g)??[],out:Pt[]=[];let i=0,cmd='',cur:Pt=[0,0];
+ while(i<t.length){
+  if(/[MLCZ]/.test(t[i])){cmd=t[i++];if(cmd==='Z')continue;}
+  if(cmd==='C'){const c=[0,1,2].map(k=>[Number(t[i+2*k]),Number(t[i+2*k+1])] as Pt),p0=cur;i+=6;
+   for(let k=1;k<=24;k++){const s=k/24,m=1-s;out.push([0,1].map(j=>m*m*m*p0[j]+3*m*m*s*c[0][j]+3*m*s*s*c[1][j]+s*s*s*c[2][j]) as Pt);}cur=c[2];}
+  else{cur=[Number(t[i]),Number(t[i+1])];i+=2;out.push(cur);}
+ }
+ return out;
+}
+/** A face drawn as a parallelogram with two vertical sides: its centre, width, the length of its vertical sides, and
+ *  the slope of its other two. Undefined for any other outline. */
+function faceOf(d:string):{c:Pt;w:number;h:number;slope:number}|undefined{
+ const p=pathPoints(d).filter((q,k,a)=>a.findIndex(r=>Math.abs(r[0]-q[0])<0.01&&Math.abs(r[1]-q[1])<0.01)===k);
+ if(p.length!==4)return undefined;
+ const xs=p.map(q=>q[0]),lo=Math.min(...xs),hi=Math.max(...xs),left=p.filter(q=>Math.abs(q[0]-lo)<0.01),right=p.filter(q=>Math.abs(q[0]-hi)<0.01);
+ if(left.length!==2||right.length!==2||hi-lo<1)return undefined;
+ const top=(s:Pt[])=>s[0][1]<s[1][1]?s[0]:s[1];
+ return {c:[(lo+hi)/2,p.reduce((a,q)=>a+q[1],0)/4],w:hi-lo,h:Math.abs(left[0][1]-left[1][1]),slope:(top(right)[1]-top(left)[1])/(hi-lo)};
+}
+/** How far the marks reach from the card face's centre: across (x), and up or down along the face's vertical sides. */
+function markReach(card:{c:Pt;slope:number}):{x:number;v:number}{
+ let x=0,v=0;
+ for(const d of MARK_PATHS)for(const [px,py] of pathPoints(d)){const dx=px-card.c[0],dy=py-card.c[1];x=Math.max(x,Math.abs(dx));v=Math.max(v,Math.abs(dy-card.slope*dx));}
+ return {x,v};
+}
+/** The marks on the stand-in draft's face beside the same marks on the card, with the placement C copies: the card's
+ *  paths unmirrored, moved to the face's centre and scaled so they keep the card's own margin to the face's top and
+ *  bottom edges. */
+function standInMarks(name:string,spec:ShapeSpec,art:IconArt):string{
+ const card=faceOf(CARD_FACE)!,cardArt=artFor('concept_card' as IconId),reach=markReach(card);
+ assert.ok(cardArt.light.clean.includes(`<path d="${CARD_FACE.replace(/Z$/,'')}`),'the library card still draws its screen face where the marks were sized');
+ const parts=spec.parts as {id?:string}[],at=parts.findIndex(p=>p.id===MARK_FACES[name]);
+ assert.ok(at>=0,`${name} has no part ${MARK_FACES[name]} for the stand-in marks`);
+ const faces=[...partLayers(spec)[at].matchAll(/<path\b[^>]*?\bd="([^"]*)"/g)].map(m=>faceOf(m[1])).filter(f=>f!==undefined).sort((a,b)=>b.w*b.h-a.w*a.h);
+ const face=faces[0];
+ if(!face||Math.abs(face.slope-card.slope)>0.01)return `<p class="note"><b class="bad">No stand-in marks:</b> ${esc(MARK_FACES[name])} has no front face drawn like the card's screen (two vertical sides, the others at the card's slope ${card.slope.toFixed(3)}), so the card's marks cannot be placed on it unmirrored.</p>`;
+ const s=Math.min(1,(face.h/2-(card.h/2-reach.v))/reach.v),side=face.w/2-s*reach.x;
+ const move=`translate(${face.c[0].toFixed(2)} ${face.c[1].toFixed(2)}) scale(${s.toFixed(3)}) translate(${(-card.c[0]).toFixed(2)} ${(-card.c[1]).toFixed(2)})`;
+ const mark=(k:number,ink:string,scale:number)=>{const d=MARK_PATHS[(k-1)%5];return k<=5?`<path d="${d}" fill="${ink}" stroke-linejoin="round"/>`:`<path d="${d}" fill="none" stroke="${ink}" stroke-width="${(MARK_STROKE/scale).toFixed(3)}" stroke-linejoin="round"/>`;};
+ const on=(markup:string,add:string)=>{assert.match(markup,/<\/g>$/,'the art ends with its group');return markup.replace(/<\/g>$/,`${add}</g>`);};
+ const onStep=(st:ArtState,k:number)=>k?on(art[st].clean,`<g transform="${move}">${mark(k,markInk(spec.family,st),s)}</g>`):art[st].clean;
+ const onCard=(st:ArtState,k:number)=>k?on(cardArt[st].clean.replace(CARD_LINES,''),mark(k,markInk('teal',st),1)):cardArt[st].clean;
+ let h=`<div class="marks"><h3>The ten stand-in marks on the ${esc(MARK_FACES[name])} (Q-V3)</h3><p class="note">For C: draw the stand-in card's five mark paths <b>unmirrored</b>, with <code>transform="${move}"</code>: moved from the card face's centre (${card.c.map(n=>n.toFixed(2)).join(', ')}) to this face's centre (${face.c.map(n=>n.toFixed(2)).join(', ')}) and scaled by ${s.toFixed(2)}, with the outlined marks' stroke kept at ${MARK_STROKE} (${(MARK_STROKE/s).toFixed(2)} inside the scaled group). The face is ${face.w.toFixed(1)} x ${face.h.toFixed(1)} units on screen, against the card's ${card.w.toFixed(1)} x ${card.h.toFixed(1)}; its horizontal edges have the card's slope, so the two faces point the same way. At ${s.toFixed(2)} the marks keep the card's own ${(card.h/2-reach.v).toFixed(1)} units to the face's top and bottom edges, and ${side.toFixed(1)} to its sides (the card keeps ${(card.w/2-reach.x).toFixed(1)}). Ink: the family's detail colour on light, the ink token on dark and in ink. Measured on this draft: re-measure on the approved art.</p>`;
+ for(const st of ['light','dark'] as const){
+  const b=BG[st];
+  h+=`<figure class="state" style="background:${b.bg};color:${b.fg}"><figcaption>${b.title}: the plain draft, then marks 1-10, on the draft (88, 64, 32, 24 px) and on the card (32, 24 px)</figcaption><table><tr><th></th>${[...Array(11).keys()].map(k=>`<th>${k||'plain'}</th>`).join('')}</tr>`;
+  for(const px of [88,64,32,24])h+=`<tr><th>${px}</th>${[...Array(11).keys()].map(k=>`<td>${svg(onStep(st,k),px,`${spec.label}, mark ${k}`)}</td>`).join('')}</tr>`;
+  for(const px of [32,24])h+=`<tr><th>card ${px}</th>${[...Array(11).keys()].map(k=>`<td>${svg(onCard(st,k),px,`stand-in card, mark ${k}`)}</td>`).join('')}</tr>`;
+  h+=`</table></figure>`;
+ }
+ return h+`</div>`;
 }
 let body=batch==='P'?previewContext():'';
 const totals:number[]=[];
@@ -147,6 +217,7 @@ for(const {name,id,spec,where,note,lib,meta} of entries){
  const prev=previousRound(name);
  if(prev)for(const st of ['light','dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${[128,...SIZES].map(px=>svg(prev.art[st].clean,px,spec.label)).join('')}<figcaption>${b.title}: the round before, ${prev.tag}</figcaption></figure>`;}
  body+=`</div>`;
+ if(drafts!==undefined&&MARK_FACES[name])body+=standInMarks(name,spec,art);
  let js:ReturnType<typeof junctions>=[];
  try{js=junctions(spec,compileReport(spec));}catch(e){body+=`<p class="note">No junction crops: ${esc((e as Error).message)}</p>`;}
  if(js.length){
@@ -170,9 +241,9 @@ for(const {name,id,spec,where,note,lib,meta} of entries){
 const mean=totals.reduce((a,b)=>a+b,0)/totals.length;
 const title=arg('--title')??(batch==='P'?'Person v2 preview (P): a go/no-go on direction':batch?`Shape batch ${batch}: ${entries.length} for review`:`Kit shapes: ${entries.length} for review`);
 const lede=batch==='P'?`<p class="lede"><b>This approves nothing.</b> It asks one question: is the direction of the Person v2 figure right? The two figures, person_medic and person_chef, are drawn on WS-Ba's tag <code>p3-Ba1</code> (the stand and sit pose tables, the three frames, and the first two props). They are approved once, later, in batch 2, on frozen art. A <b>go</b> lets the other figures start. A <b>no-go</b> sends the pose tables or frames back to WS-Ba (at most 3 days), this sheet comes back once, and batch 2 moves by the same days; until then workers and officials stay on the library's customer picture.</p>
-<ol><li><b>Pose.</b> Standing straight, arms down, facing right (medic) or left (chef). Does it read as a person at 24 and 32 px?</li><li><b>Proportion.</b> Head, torso and legs against the library's customer, team and mentor (the first panel). Is it the same family, or too thin?</li><li><b>Frames.</b> The cross sits on the chest (torso frame) and the hat on the head (head frame). Are those the right places? The hand frame is shown when the hand props are drawn.</li><li><b>Prop scale.</b> Is the cross big enough to see at 32 px? Gate G6 (d) measures it below its 12-unit floor (see the medic's readout); the toque passes. Is the hat the right size?</li></ol>
-<p class="lede">Answer with <b>go</b>, or <b>no-go</b> and a note naming pose, proportion, frames or prop scale.</p>`:`<p class="lede">Each new shape is shown in the six art states at 64, 32 and 24 px, in the outlined column, beside the three nearest icons of its library group at the same sizes. The 128 px views show the still and its motion, then the still at 256 px; where the shape meets itself (a part on its host, two solids that touch, an open line end) it is shown at 4x and 8x. Every shape compiles from a short spec in <code>assets/shapes/</code>, passes gates G0–G5 and G7, and averages ${mean.toFixed(0)} B per state here (the exit-3 budget is 2,500 B).</p>
-<ol><li>Does each shape read as its subject at 24 and 32 px?</li><li>Does it sit in the same family as its neighbours: weight, tones, outline, level of detail?</li><li>Anything that collides with a house motif (money as coins, a person, a truck)?</li></ol>${batch?`<p class="lede">For each shape: <b>approve</b>, <b>redraw</b> with a note, or <b>reject</b>.</p>`:''}`;
+<ol><li><b>Pose.</b> Standing, facing right (medic) or left (chef). The far arm hangs down. The near arm is bent 90 degrees at the elbow, with the forearm held 6 units forward: that is where a hand prop sits. The medic and the chef hold nothing, so at 128 and 256 px the forearm can look as if it holds the stomach. Does the figure read as a person at 24 and 32 px? Should a figure with no hand prop keep the bent arm?</li><li><b>Proportion.</b> Head, torso and legs against the library's customer, team and mentor (the first panel). Is it the same family, or too thin?</li><li><b>Frames.</b> The cross sits on the chest (torso frame) and the hat on the head (head frame). Are those the right places? The hand frame is shown when the hand props are drawn.</li><li><b>Prop scale.</b> Is the cross big enough to see at 32 px? Gate G6 (d) measures it at 11.25 units, under its 12-unit floor (see the medic's readout), so at 24-32 px it is a 2-3 px red fleck. The toque passes, but in the light states it is white on a near-white head (#ffffff on #e9e4f6), so at 24-32 px the chef reads as bare-headed: the hat shows only on dark. Each figure is 16-18.5 units wide, against 48 for customer's whole drawing, so at 24-40 px (9:16 video) they read as a person, not yet as a role. Is the hat the right size?</li><li><b>The cross.</b> A red cross on a white chest is close to the protected Red Cross emblem. A green cross, or a white cross on a red patch, would avoid the question. Keep red, or change it?</li></ol>
+<p class="lede">Answer with <b>go</b>, or <b>no-go</b> and a note naming pose, proportion, frames or prop scale; and say whether the cross stays red.</p>`:`<p class="lede">Each new shape is shown in the six art states at 64, 32 and 24 px, in the outlined column, beside ${drafts===undefined?'the three nearest icons of its library group':'its three nearest neighbours by G8, across the 385 library icons and the registry shapes,'} at the same sizes. The 128 px views show the still and its motion, then the still at 256 px; where the shape meets itself (a part on its host, two solids that touch, an open line end) it is shown at 4x and 8x. Every shape compiles from a short spec in <code>assets/shapes/</code>${drafts===undefined?', passes gates G0–G5 and G7,':' (its gate readouts are under its name),'} and averages ${mean.toFixed(0)} B per state here (the exit-3 budget is 2,500 B).</p>
+<ol><li>Does each shape read as its subject at 24 and 32 px?</li><li>Does it sit in the same family as its neighbours: weight, tones, outline, level of detail?</li><li>Anything that collides with a house motif: coins (money), a person, a hex prism (a model or compute), a truck (road freight) or a round bot (an agent)?</li></ol>${batch?`<p class="lede">For each shape: <b>approve</b>, <b>redraw</b> with a note, or <b>reject</b>.</p>`:''}`;
 const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
 :root{--ink:#1f2430;--muted:#5c657c;--line:#e3e6ee;--page:#ffffff;--good:#2f7d4a;--bad:#b3261e}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -186,6 +257,7 @@ table{border-collapse:collapse}th{font-size:10.5px;font-weight:500;opacity:.75;p
 td.new{box-shadow:inset 0 0 0 1px currentColor;border-radius:6px}ol{margin:6px 0 0;padding-left:20px;color:var(--muted);max-width:80ch}
 .junctions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}.junctions figure{margin:0;width:660px}.junctions figcaption,.junctions p{font-size:11.5px;color:var(--muted);margin:2px 0}
 .junctions span{display:inline-block;width:160px;height:160px;margin-right:4px;border-radius:6px;overflow:hidden}
+.marks h3{font-size:15px;margin:12px 0 2px}.marks figure.state{margin:8px 0;overflow-x:auto}
 .warn{color:#8a5a00}.soft{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px}
 table.gates{margin:8px 0 4px;font-size:12px}table.gates th,table.gates td{text-align:left;border-top:1px solid var(--line);padding:3px 10px 3px 0;opacity:1}
 @media (max-width:700px){.junctions figure{width:100%}.junctions span{width:44%;height:auto;aspect-ratio:1}.hero figure{overflow-x:auto;max-width:100%}}

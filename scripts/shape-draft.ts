@@ -100,9 +100,16 @@ export function openEnds(d:string):[number,number][]{
 const PX=FRAME*2;
 const toFrame=(i:number):[number,number]=>[-FRAME/2+((i%PX)+0.5)/2,-FRAME/2+(Math.floor(i/PX)+0.5)/2];
 const centroid=(idx:number[]):[number,number]=>{let x=0,y=0;for(const i of idx){const p=toFrame(i);x+=p[0];y+=p[1];}return [Math.round(x/idx.length*10)/10,Math.round(y/idx.length*10)/10];};
+/** The seam pixel nearest the seam's centroid. A part drawn wholly inside its host (a panel on a face) has a closed
+ *  seam whose centroid is in the middle of the part, where an 8x crop would show only a flat fill. */
+const onSeam=(idx:number[]):[number,number]=>{
+ const c=centroid(idx);let best=idx[0],d=Infinity;
+ for(const i of idx){const p=toFrame(i),e=Math.hypot(p[0]-c[0],p[1]-c[1]);if(e<d){d=e;best=i;}}
+ const p=toFrame(best);return [Math.round(p[0]*10)/10,Math.round(p[1]*10)/10];
+};
 /** Every contact pair (a part and its `on` host, or two solids whose world boxes meet within 0.5) at the seam where
- *  one's outline meets the other as drawn, and every open line end, contacts first. Throws when partLayers cannot
- *  tell the parts apart. */
+ *  one's outline meets the other as drawn (the seam pixel nearest its centroid), and every open line end, contacts
+ *  first. Throws when partLayers cannot tell the parts apart. */
 export function junctions(spec:ShapeSpec,report:CompileReport):Junction[]{
  const parts=spec.parts as SpecPart[],layers=partLayers(spec),name=(i:number)=>parts[i].id??`#${i}`;
  const masks=layers.map(l=>l?mask(rasterArt(l,PX)):new Uint8Array(PX*PX));
@@ -118,7 +125,7 @@ export function junctions(spec:ShapeSpec,report:CompileReport):Junction[]{
   const seam=(x:number,y:number)=>{const idx:number[]=[];for(let i=0;i<edge[x].length;i++)if(edge[x][i]&&grown[y][i])idx.push(i);return idx;};
   let idx=seam(a,b);if(!idx.length)idx=seam(b,a);
   const own=[...masks[a].keys()].filter(i=>masks[a][i]);
-  out.push(idx.length?{k:0,kind:'contact',parts:[name(a),name(b)],at:centroid(idx)}:
+  out.push(idx.length?{k:0,kind:'contact',parts:[name(a),name(b)],at:onSeam(idx)}:
    {k:0,kind:'contact',parts:[name(a),name(b)],at:own.length?centroid(own):[0,0],note:'they do not meet on screen'});
  }
  layers.forEach((l,i)=>{
