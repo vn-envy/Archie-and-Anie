@@ -1,0 +1,312 @@
+{
+ "v": 0,
+ "id": "el-nino",
+ "title": "How El Niño *builds* in the Pacific",
+ "family": "earth.ocean",
+ "unit": 25,
+ "tags": [
+  { "id": "nts", "kind": "NOT TO SCALE", "text": "NOT TO SCALE", "from": "site" }
+ ],
+ "parts": [
+  { "id": "sea", "kind": "stage", "role": "water", "size": [1500, 500], "depth": 300, "top": "sea", "surface": { "rest": [50, 0], "to": [7.5, 35], "ch": "E" }, "section": "front", "strata": 2, "scale": "exaggerated" },
+  { "id": "warm", "kind": "layer", "in": "sea", "from": 0, "to": 200, "tilt": { "rest": [200, 50], "to": [140, 140], "ch": "E" }, "role": "water", "scale": "exaggerated" },
+  { "id": "thermo", "kind": "marker", "at": "warm", "side": "bottom", "distance": 0, "role": "water" },
+  { "id": "coast", "kind": "prop", "on": "sea", "at": "right", "form": "ridge", "size": [50, 500, 50], "role": "ground" },
+  { "id": "upwell", "kind": "field", "around": "sea", "form": "lines", "reach": 25, "at": "right", "dir": "+w", "role": "water" },
+  { "id": "trades", "kind": "field", "around": "sea", "form": "lines", "reach": 32.5, "at": "top", "dir": "-u", "role": "air" },
+  { "id": "gust", "kind": "field", "around": "sea", "form": "lines", "reach": 80, "at": "left", "dir": "+u", "role": "air" },
+  { "id": "walker", "kind": "field", "around": "sea", "form": "loops", "reach": 355, "pos": "LX", "role": "air" },
+  { "id": "tower", "kind": "prop", "on": "walker", "form": "cloud", "size": [200, 100, 180], "role": "air" },
+  { "id": "sat", "kind": "instrument", "form": "radar", "on": "sea", "at": "top", "height": 500, "offset": 250, "role": "signal" },
+  { "id": "buoy", "kind": "instrument", "form": "buoy", "on": "sea", "at": "front", "height": 25, "offset": 400 }
+ ],
+ "channels": {
+  "E": { "init": 0, "min": 0, "max": 1 },
+  "W": { "init": 1, "min": 0, "max": 1 },
+  "G": { "init": 0, "min": 0, "max": 1 },
+  "UP": { "init": 1, "min": 0, "max": 1 },
+  "LX": { "init": 0.2, "min": 0, "max": 1 },
+  "KW": { "init": 0, "min": -1, "max": 1 },
+  "KX": { "init": 0.183, "min": 0, "max": 1 }
+ },
+ "phen": [
+  { "kind": "swell", "part": "warm", "ch": "KW", "pos": "KX", "size": 70 },
+  { "kind": "stream", "part": "upwell", "ch": "UP" },
+  { "kind": "stream", "part": "trades", "ch": "W" },
+  { "kind": "stream", "part": "gust", "ch": "G" },
+  { "kind": "stream", "part": "walker" },
+  { "kind": "particles", "part": "tower" },
+  { "kind": "waveArcs", "part": "sat" }
+ ],
+ "shots": {
+  "wide": { "frame": ["sea", "walker"], "room": "band-top", "kMax": 9.5 },
+  "pool": { "frame": ["warm", { "part": "tower", "at": "top" }], "room": "band-top", "kMax": 13 },
+  "sect": { "frame": ["warm", "coast", { "part": "sea", "at": "front" }], "room": "band-top", "kMax": 14 },
+  "loop": { "frame": ["walker", "tower"], "room": "band-top", "kMax": 11 },
+  "meas": { "frame": ["sat", "buoy", "coast"], "room": "band-top", "kMax": 12 }
+ },
+ "beats": [
+  {
+   "id": "site", "acc": "air", "shot": "wide",
+   "text": "At rest, the trade winds blow west along the equator, across the widest ocean on Earth.",
+   "labels": [{ "id": "tw", "part": "trades", "text": "TRADE WINDS", "at": "mid", "t": 1.4 }],
+   "notes": [
+    { "id": "west", "form": "note", "part": "sea", "text": "WEST", "at": "start", "t": 2.9, "until": "beat" },
+    { "id": "east", "form": "note", "part": "sea", "text": "EAST", "at": "end", "t": 4.4, "until": "beat" }
+   ],
+   "lit": ["trades"],
+   "caption": { "part": "sea", "at": "right" },
+   "facts": ["f-trades"]
+  },
+  {
+   "id": "pile", "acc": "water", "shot": "pool",
+   "text": "The winds drag warm water west into a pool about 8 °C warmer, half a metre higher than the east.",
+   "labels": [{ "id": "pool", "part": "warm", "text": "WARM POOL", "at": "left", "t": 1.4 }],
+   "notes": [{ "id": "half", "form": "dim", "part": "sea", "text": "about 0.5 m", "at": "left", "t": 3.0 }],
+   "lit": ["warm", "trades"],
+   "caption": { "part": "sea", "at": "left" },
+   "facts": ["f-pool"]
+  },
+  {
+   "id": "thermocline", "acc": "water", "shot": "sect", "enter": { "dive": "warm", "m": 1.3 },
+   "text": "The thermocline tilts: 150 m deep in the west, 30 m in the east, so cold water wells up at the coast.",
+   "labels": [
+    { "id": "thermo", "part": "thermo", "text": "THERMOCLINE", "t": 1.4 },
+    { "id": "upw", "part": "upwell", "text": "COLD UPWELLING", "at": "mid", "t": 5.9 }
+   ],
+   "notes": [
+    { "id": "dw", "form": "dim", "part": "warm", "text": "about 150 m", "at": "left", "t": 2.9 },
+    { "id": "de", "form": "dim", "part": "warm", "text": "about 30 m", "at": "right", "t": 4.4 }
+   ],
+   "lit": ["thermo", "upwell"],
+   "caption": { "part": "sea", "at": "right" },
+   "facts": ["f-thermo", "f-upwell"]
+  },
+  {
+   "id": "loop", "acc": "air", "shot": "loop",
+   "text": "Moist air rises over the pool into cloud towers, returns high and sinks over the cool east, closing the loop.",
+   "labels": [{ "id": "tower", "part": "tower", "text": "CLOUD TOWER", "at": "left", "t": 1.4 }],
+   "lit": ["walker", "tower"],
+   "caption": { "part": "walker", "at": "right" },
+   "facts": ["f-loop"]
+  },
+  {
+   "id": "slacken", "acc": "air", "shot": "wide",
+   "text": "Then the trades slacken. A westerly burst blows in the west, and the piled warm water is no longer held back.",
+   "labels": [{ "id": "gust", "part": "gust", "text": "WESTERLY BURST", "at": "end", "t": 1.4 }],
+   "lit": ["trades"],
+   "caption": { "part": "sea", "at": "right" },
+   "drive": [
+    { "ch": "W", "to": 0.4, "from": "settle+0.3", "until": "settle+2.1" },
+    { "ch": "G", "to": 1, "from": "item:gust-0.6", "until": "item:gust" },
+    { "ch": "G", "to": 0, "from": "readEnd", "until": "readEnd+0.8" }
+   ],
+   "facts": ["f-burst"]
+  },
+  {
+   "id": "wave", "acc": "water", "shot": "sect",
+   "text": "A Kelvin wave: a warm bulge thousands of km long slides east at a jogging pace, crossing in two to three months.",
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "phase": "reveal", "t": 0.3, "until": "keep" }],
+   "labels": [{ "id": "kw", "part": "warm", "text": "KELVIN WAVE", "at": "mid", "t": 1.4 }],
+   "notes": [{ "id": "spd", "form": "qty", "part": "warm", "text": "ABOUT 2.4 m/s", "t": 2.9 }],
+   "lit": ["thermo"],
+   "caption": { "part": "sea", "at": "right" },
+   "drive": [
+    { "ch": "KX", "to": 0.183, "from": "start", "until": "start" },
+    { "ch": "KW", "to": 1, "from": "items+0.5", "until": "items+1.2" },
+    { "ch": "KX", "to": 0.9, "from": "items+1.2", "until": "readEnd-0.3", "min": 4.5, "action": "warm" }
+   ],
+   "facts": ["f-kelvin", "f-speed"]
+  },
+  {
+   "id": "arrive", "acc": "water", "shot": "sect",
+   "text": "On arrival the eastern thermocline sinks and flattens, capping the upwelling; the sea there typically warms 1.5-2.5 °C.",
+   "short": "The eastern thermocline sinks and flattens, capping the upwelling: the east typically warms 1.5-2.5 °C.",
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "phase": "reveal", "t": 0.3, "until": "keep" }],
+   "labels": [{ "id": "capped", "part": "upwell", "text": "UPWELLING CAPPED", "at": "mid", "t": 1.4 }],
+   "lit": ["thermo", "upwell"],
+   "caption": { "part": "sea", "at": "right" },
+   "hand": { "text": "cool → warm", "along": "upwell", "travel": 1.6 },
+   "drive": [
+    { "ch": "E", "to": 0.75, "from": "item:capped+1.2", "until": "item:capped+3.8", "action": "warm" },
+    { "ch": "UP", "to": 0.29, "from": "item:capped+1.2", "until": "item:capped+3.8" },
+    { "ch": "KW", "to": 0, "from": "item:capped+1.7", "until": "item:capped+3.3" }
+   ],
+   "facts": ["f-capped", "f-warms"]
+  },
+  {
+   "id": "feedback", "acc": "air", "shot": "wide", "reveal": { "s": 1.6 },
+   "text": "The warm east heats its own air: clouds shift east, the trades weaken further, more warm water slides east.",
+   "short": "The warm east heats its own air: clouds shift east, the trades weaken, more warm water slides east. It feeds itself.",
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "phase": "reveal", "t": 1.1, "until": "beat" }],
+   "labels": [
+    { "id": "fb", "part": "walker", "text": "THE FEEDBACK", "at": "top", "t": 1.4 },
+    { "id": "rain", "part": "tower", "text": "RAIN MOVES EAST", "at": "bottom", "t": 2.9 }
+   ],
+   "lit": ["walker", "tower"],
+   "caption": { "part": "sea", "at": "right" },
+   "drive": [
+    { "ch": "LX", "to": 0.567, "from": "settle+0.2", "until": "settle+1.8" },
+    { "ch": "W", "to": 0.15, "from": "settle+0.2", "until": "settle+1.8" },
+    { "ch": "KX", "to": 0.367, "from": "items+0.5", "until": "items+0.5" },
+    { "ch": "KW", "to": 0.8, "from": "items+0.6", "until": "items+1.2" },
+    { "ch": "KX", "to": 0.883, "from": "items+1.2", "until": "items+4.6", "action": "warm" },
+    { "ch": "E", "to": 1, "from": "items+2.8", "until": "items+5" },
+    { "ch": "UP", "to": 0.05, "from": "items+2.8", "until": "items+5" },
+    { "ch": "KW", "to": 0, "from": "items+5.2", "until": "items+6.4" }
+   ],
+   "facts": ["f-feedback"]
+  },
+  {
+   "id": "measure", "acc": "signal", "shot": "meas",
+   "text": "Warm water stands higher, this year up to 40 cm in places. A radar altimeter satellite times its echo; buoys read below.",
+   "labels": [
+    { "id": "sat", "part": "sat", "text": "RADAR ALTIMETER", "at": "left", "t": 1.4 },
+    { "id": "buoy", "part": "buoy", "text": "MOORED BUOY", "at": "top", "t": 4.4 }
+   ],
+   "notes": [{ "id": "h", "form": "qty", "part": "sea", "text": "up to 40 cm (2026)", "at": "end", "t": 2.9 }],
+   "lit": ["sat", "buoy", "trades"],
+   "caption": { "part": "sat", "at": "top" },
+   "facts": ["f-height", "f-altimeter", "f-buoy"]
+  },
+  {
+   "id": "planet", "acc": "air", "shot": "wide",
+   "text": "The shifted rain nudges the winds that steer weather, and the whole planet usually has a warmer year.",
+   "notes": [{ "id": "slosh", "form": "note", "part": "walker", "text": "WEATHER FAR AWAY", "at": "top", "t": 1.4 }],
+   "lit": ["walker", "tower"],
+   "caption": { "part": "tower", "at": "top" },
+   "facts": ["f-planet"]
+  },
+  {
+   "id": "reset", "acc": "air", "shot": "wide",
+   "text": "Waves can bounce back west, the thermocline re-tilts, the trades recover: it repeats every two to seven years.",
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "phase": "reveal", "t": 0.3, "until": "beat" }],
+   "labels": [{ "id": "rec", "part": "trades", "text": "TRADE WINDS RECOVER", "at": "mid", "t": 1.4 }],
+   "lit": ["trades"],
+   "caption": { "part": "sea", "at": "right" },
+   "drive": [
+    { "ch": "KX", "to": 0.933, "from": "items+0.6", "until": "items+0.6" },
+    { "ch": "KW", "to": -1, "from": "items+0.7", "until": "items+1.2" },
+    { "ch": "KX", "to": 0.433, "from": "items+1.2", "until": "items+4.4", "action": "warm" },
+    { "ch": "E", "to": 0, "from": "items+1.2", "until": "items+4.4" },
+    { "ch": "UP", "to": 1, "from": "items+1.2", "until": "items+4.4" },
+    { "ch": "LX", "to": 0.2, "from": "items+1.2", "until": "items+3.8" },
+    { "ch": "W", "to": 1, "from": "items+1.6", "until": "items+4.4" },
+    { "ch": "KW", "to": 0, "from": "items+4.8", "until": "items+5.8" }
+   ],
+   "facts": ["f-reset", "f-cycle"]
+  },
+  {
+   "id": "scale", "acc": "signal", "shot": "wide", "holdCam": true,
+   "text": "A continent-sized mountain of warm water, moving at a jogging pace, read to the centimetre from orbit.",
+   "lit": ["sat"],
+   "caption": { "part": "sat", "at": "top" },
+   "facts": ["f-kelvin", "f-speed", "f-precise"]
+  },
+  {
+   "id": "r-pool", "acc": "water", "shot": "pool", "push": 0,
+   "text": "The trades pile warm water into a western pool over a deep thermocline.",
+   "lit": ["warm", "trades"],
+   "caption": { "part": "sea", "at": "left" },
+   "facts": ["f-pool", "f-thermo"]
+  },
+  {
+   "id": "r-wave", "acc": "water", "shot": "sect", "push": 0,
+   "text": "When they slacken, a Kelvin wave slides that warm water east.",
+   "lit": ["thermo"],
+   "caption": { "part": "sea", "at": "right" },
+   "drive": [
+    { "ch": "KX", "to": 0.183, "from": "start", "until": "start" },
+    { "ch": "KW", "to": 1, "from": "settle-0.2", "until": "settle+0.4" },
+    { "ch": "KX", "to": 0.9, "from": "settle+0.4", "until": "readEnd-0.3", "min": 3.5, "action": "warm" },
+    { "ch": "KW", "to": 0, "from": "readEnd", "until": "readEnd+0.9" }
+   ],
+   "facts": ["f-kelvin"]
+  },
+  {
+   "id": "r-feedback", "acc": "air", "shot": "loop", "push": 0,
+   "text": "The warm east shifts the rain and weakens the trades: it feeds itself.",
+   "lit": ["walker", "tower"],
+   "caption": { "part": "walker", "at": "right" },
+   "drive": [
+    { "ch": "LX", "to": 0.567, "from": "settle+0.3", "until": "settle+2.1" },
+    { "ch": "W", "to": 0.5, "from": "settle+0.3", "until": "settle+2.1" },
+    { "ch": "E", "to": 0.8, "from": "settle+0.3", "until": "settle+2.1" },
+    { "ch": "UP", "to": 0.24, "from": "settle+0.3", "until": "settle+2.1" },
+    { "ch": "KX", "to": 0.367, "from": "settle+0.6", "until": "settle+0.6" },
+    { "ch": "KW", "to": 0.8, "from": "settle+0.7", "until": "settle+1.3" },
+    { "ch": "KX", "to": 0.883, "from": "settle+1.3", "until": "readEnd-0.3", "min": 3.5 },
+    { "ch": "LX", "to": 0.2, "from": "readEnd", "until": "readEnd+1.2" },
+    { "ch": "W", "to": 1, "from": "readEnd", "until": "readEnd+1.2" },
+    { "ch": "E", "to": 0, "from": "readEnd", "until": "readEnd+1.2" },
+    { "ch": "UP", "to": 1, "from": "readEnd", "until": "readEnd+1.2" },
+    { "ch": "KW", "to": 0, "from": "readEnd+0.3", "until": "readEnd+1.5" }
+   ],
+   "facts": ["f-feedback"]
+  }
+ ],
+ "hold": { "shot": "wide" },
+ "facts": [
+  { "id": "f-trades", "text": "The trade winds at the equator blow relentlessly from east to west.", "source": 14 },
+  { "id": "f-pool", "text": "The western Pacific is about 8 °C warmer than the eastern Pacific, and the sea about 0.5 m (half a metre) higher at Indonesia than at Ecuador.", "source": 8 },
+  { "id": "f-thermo", "text": "A deep 150 m warm layer in the west; the shallow 30 m eastern thermocline.", "source": 12 },
+  { "id": "f-upwell", "text": "Cold, nutrient-rich water wells up off the coast in the eastern Pacific.", "source": 8 },
+  { "id": "f-loop", "text": "Rising air in the west and sinking air in the east connect the flow in one big, continuous loop.", "source": 14 },
+  { "id": "f-burst", "text": "Brief periods when winds over the far western equatorial Pacific shift from easterlies to westerlies start the event.", "source": 4 },
+  { "id": "f-kelvin", "text": "The thick warm layer sloshes east as a Kelvin wave thousands of miles long, which takes two to three months to cross the tropical Pacific.", "source": 13 },
+  { "id": "f-speed", "text": "Intraseasonal Kelvin waves in the equatorial Pacific travel east at about 2.4 m/s.", "source": 11 },
+  { "id": "f-capped", "text": "The warm water deepens the surface layer, lowers the thermocline and suppresses the upwelling.", "source": 5 },
+  { "id": "f-warms", "text": "In a typical El Niño the eastern equatorial Pacific warms by about 1.5-2.5 °C.", "source": 2 },
+  { "id": "f-feedback", "text": "The warm water heats the air above it, making it rise, which weakens or even reverses the trade winds.", "source": 4 },
+  { "id": "f-height", "text": "In 2026 the sea surface stood as much as 30 to 40 cm higher than normal in some areas.", "source": 4 },
+  { "id": "f-altimeter", "text": "A radar altimeter measures sea level by timing a radar pulse's echo off the sea surface.", "source": 7 },
+  { "id": "f-buoy", "text": "Moored buoys carry a string of temperature sensors down a cable below the surface.", "source": 10 },
+  { "id": "f-planet", "text": "Globally averaged temperatures go up a few tenths of a degree C a few months after the peak warming.", "source": 9 },
+  { "id": "f-reset", "text": "The equatorial easterly winds become re-established, which increases the oceanic upwelling.", "source": 2 },
+  { "id": "f-cycle", "text": "El Niño recurs irregularly, every two to seven years.", "source": 9 },
+  { "id": "f-precise", "text": "The altimeter reads the sea's height down to fractions of an inch.", "source": 6 }
+ ],
+ "sources": [
+  { "title": "NOAA Climate Prediction Center, El Niño/Southern Oscillation (ENSO) Diagnostic Discussion (8 October 2026)", "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" },
+  { "title": "NOAA Climate Prediction Center, ENSO: Recent Evolution, Current Status and Predictions (19 October 2026)", "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/lanina/enso_evolution-status-fcsts-web.pdf" },
+  { "title": "NOAA Climate Prediction Center, Frequently Asked Questions about El Niño and La Niña (26 April 2012)", "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensostuff/ensofaq.shtml" },
+  { "title": "NOAA Climate Prediction Center, The ENSO Cycle: Evolution: Low-Level Winds (19 December 2005)", "url": "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ensocycle/cycle_winds.shtml" },
+  { "title": "NASA Earth Observatory, NASA Satellites Observe Historic 2026 El Niño (15 October 2026)", "url": "https://science.nasa.gov/earth/earth-observatory/nasa-satellites-observe-historic-2026-el-nino/" },
+  { "title": "NASA Earth Observatory, El Niño Is Underway (18 June 2026)", "url": "https://science.nasa.gov/earth/earth-observatory/el-nino-is-underway/" },
+  { "title": "NASA Jet Propulsion Laboratory, NASA-European Sea Level Mission Homes in on El Niño (27 May 2026)", "url": "https://www.jpl.nasa.gov/news/nasa-european-sea-level-mission-homes-in-on-el-nino/" },
+  { "title": "NASA Sea Level Change Portal, How do satellites measure sea-level change?", "url": "https://sealevel.nasa.gov/faq/19/how-do-satellites-measure-sea-level-change/" },
+  { "title": "NOAA Pacific Marine Environmental Laboratory, What is El Niño?", "url": "https://www.pmel.noaa.gov/elnino/what-is-el-nino" },
+  { "title": "NOAA Pacific Marine Environmental Laboratory, Frequently asked questions about El Niño", "url": "https://www.pmel.noaa.gov/elnino/faq" },
+  { "title": "NOAA PMEL Global Tropical Moored Buoy Array, Moorings", "url": "https://www.pmel.noaa.gov/gtmba/moorings" },
+  { "title": "NOAA PMEL Publications, Kessler, McPhaden and Weickmann, Forcing of intraseasonal Kelvin waves in the equatorial Pacific (1995)", "url": "https://pmel.noaa.gov/pubs/outstand/kess1565/abstract.shtml" },
+  { "title": "NOAA National Weather Service JetStream, ENSO Patterns (26 July 2023)", "url": "https://www.noaa.gov/jetstream/tropical/enso/enso-patterns" },
+  { "title": "NOAA's ENSO Blog (archived), Michelle L'Heureux, Oceanic Kelvin waves: The next polar vortex (22 January 2015)", "url": "https://www.climate.gov/news-features/blogs/enso/oceanic-kelvin-waves-next-polar-vortex" },
+  { "title": "NOAA's ENSO Blog (archived), Tom Di Liberto, The Walker Circulation: ENSO's atmospheric buddy (1 August 2014)", "url": "https://www.climate.gov/news-features/blogs/enso/walker-circulation-ensos-atmospheric-buddy" },
+  { "title": "NOAA's climate site (archived), El Niño and La Niña: Frequently asked questions (18 January 2016)", "url": "https://www.climate.gov/news-features/understanding-climate/el-ni%C3%B1o-and-la-ni%C3%B1a-frequently-asked-questions" },
+  { "title": "The Weather Channel, What a historic super El Niño ahead means for your fall and winter (16 October 2026)", "url": "https://weather.com/2026/10/16/news/weather/super-el-nino-update-winter" }
+ ],
+ "cuts": {
+  "long": { "chapters": [
+   { "title": "The widest ocean", "beats": ["site"] },
+   { "title": "The warm pool", "beats": ["pile", { "id": "thermocline", "labels": ["thermo", "dw", "upw"] }, "loop"] },
+   { "title": "The slip", "beats": ["slacken", "wave", "arrive"] },
+   { "title": "It feeds itself", "beats": [{ "id": "feedback", "labels": ["tl", "fb", "rain"] }] },
+   { "title": "Reading it", "beats": ["measure", "planet"] },
+   { "title": "The reset", "beats": ["reset", "scale"] },
+   { "title": "Recap", "beats": ["r-pool", "r-wave", "r-feedback"] }
+  ] },
+  "short": { "chapters": [
+   { "title": "The widest ocean", "beats": ["site"] },
+   { "title": "The warm pool", "beats": ["pile", { "id": "thermocline", "labels": ["thermo", "de", "upw"] }] },
+   { "title": "The slip", "beats": ["slacken", "wave", "arrive"] },
+   { "title": "It feeds itself", "beats": ["feedback"] },
+   { "title": "Reading it", "beats": ["measure"] },
+   { "title": "The reset", "beats": ["reset"] }
+  ], "xDrop": ["measure"] },
+  "lesson": { "chapters": [
+   { "title": "The warm pool", "beats": ["r-pool"] },
+   { "title": "The slip", "beats": ["wave", "arrive"] },
+   { "title": "It feeds itself", "beats": ["r-feedback"] }
+  ] }
+ }
+}

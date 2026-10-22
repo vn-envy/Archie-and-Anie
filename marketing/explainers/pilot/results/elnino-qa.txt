@@ -1,0 +1,115 @@
+kit QA (tools/qa.mjs staticQA + crossQA, QA_VERSION 2) of pilot/specs/elnino.spec.json, palette colour-light: GREEN (108 checks)
+el-nino long (16x9, colour-light) static: all passed (27 checks)
+  ok   duration: 5:19.6 (window 4:40.0-5:20.0)
+  ok   window: kit window 280-320 s = QA window 280-320 s
+  ok   pace-profile: long: 10 chars/s, 3 s + 0.35 s/word, settle 0.6 s, breath 1.2 / 1 s
+  ok   chapters: 7 chapters
+  ok   reading-time: 57 texts, each up for its typing + reading time
+  ok   caption-hold: 15 captions held >= 3 s + 0.35 s/word and <= 10 chars/s, counted from fully typed
+  ok   beat-reading-load: every beat <= 10 chars/s of everything on screen (heaviest wave 10.0)
+  ok   item-spacing: labels wait 1 s after the caption is typed and come >= 1.5 s apart
+  ok   text-gap: 57 appearances, all >= 0.6 s apart
+  ok   big-moves: every dive and every scale change over x1.5 takes >= 2.5 s
+  ok   no-url: no text on screen looks like a web address or a handle
+  ok   beat-order: each beat starts after the previous caption hold and hand-off
+  ok   glyphs: every character is in the committed fonts
+  ok   camera-settled: camera at rest (< 4 px/s) at all 57 text appearances
+  ok   safe-area: clean on every 245 sampled frame
+  ok   overlap: clean on every 245 sampled frame
+  ok   caption-on-moving: clean on every 245 sampled frame
+  ok   contrast: clean on every 245 sampled frame
+  ok   mark-contrast: clean on every 245 sampled frame
+  ok   min-size: clean on every 245 sampled frame
+  ok   leader-crosses-text: clean on every 245 sampled frame
+  ok   port-clear: clean on every 245 sampled frame
+  ok   leader-reaches-text: clean on every 245 sampled frame
+  ok   leader-length: clean on every 245 sampled frame
+  ok   subject-in-ui: clean on every 245 sampled frame
+  ok   label-on-mark: clean on every 245 sampled frame
+  ok   item-during-action: clean on every 245 sampled frame
+el-nino short (9x16, colour-light) static: all passed (26 checks)
+  ok   duration: 2:31.7 (window 2:00.0-2:50.0)
+  ok   window: kit window 120-170 s = QA window 120-170 s
+  ok   pace-profile: short: 12 chars/s, 2.5 s + 0.3 s/word, settle 0.35 s, breath 0.6 / 0.5 s
+  ok   reading-time: 41 texts, each up for its typing + reading time
+  ok   caption-hold: 9 captions held >= 2.5 s + 0.3 s/word and <= 12 chars/s, counted from fully typed
+  ok   beat-reading-load: every beat <= 12 chars/s of everything on screen (heaviest thermocline 12.0)
+  ok   item-spacing: labels wait 1 s after the caption is typed and come >= 1.2 s apart
+  ok   text-gap: 41 appearances, all >= 0.6 s apart
+  ok   big-moves: every dive and every scale change over x2 takes >= 1.6 s
+  ok   no-url: no text on screen looks like a web address or a handle
+  ok   beat-order: each beat starts after the previous caption hold and hand-off
+  ok   glyphs: every character is in the committed fonts
+  ok   camera-settled: camera at rest (< 4 px/s) at all 41 text appearances
+  ok   safe-area: clean on every 182 sampled frame
+  ok   overlap: clean on every 182 sampled frame
+  ok   caption-on-moving: clean on every 182 sampled frame
+  ok   contrast: clean on every 182 sampled frame
+  ok   mark-contrast: clean on every 182 sampled frame
+  ok   min-size: clean on every 182 sampled frame
+  ok   leader-crosses-text: clean on every 182 sampled frame
+  ok   port-clear: clean on every 182 sampled frame
+  ok   leader-reaches-text: clean on every 182 sampled frame
+  ok   leader-length: clean on every 182 sampled frame
+  ok   subject-in-ui: clean on every 182 sampled frame
+  ok   label-on-mark: clean on every 182 sampled frame
+  ok   item-during-action: clean on every 182 sampled frame
+el-nino long vs short: all passed (1 checks)
+  ok   long-slower: long 0.125 s/char vs short 0.106 (x1.18, needs >= 1.15); reading 10 vs 12 chars/s; median camera move 2.0 vs 1.2 s
+el-nino lesson-16x9 (16x9, colour-light) static: all passed (27 checks)
+  ok   duration: 1:29.8 (lesson window 1:00.0-1:30.0, split plan S12; read here, the kit has none: gaps.md G2)
+  ok   window: lesson cut: the kit holds no lesson window (gaps.md G1), so it adds no reading room; its length is checked against 60-90 s above
+  ok   pace-profile: long: 10 chars/s, 3 s + 0.35 s/word, settle 0.6 s, breath 1.2 / 1 s
+  ok   chapters: 3 chapters
+  ok   reading-time: 16 texts, each up for its typing + reading time
+  ok   caption-hold: 4 captions held >= 3 s + 0.35 s/word and <= 10 chars/s, counted from fully typed
+  ok   beat-reading-load: every beat <= 10 chars/s of everything on screen (heaviest wave 10.0)
+  ok   item-spacing: labels wait 1 s after the caption is typed and come >= 1.5 s apart
+  ok   text-gap: 16 appearances, all >= 0.6 s apart
+  ok   big-moves: every dive and every scale change over x1.5 takes >= 2.5 s
+  ok   no-url: no text on screen looks like a web address or a handle
+  ok   beat-order: each beat starts after the previous caption hold and hand-off
+  ok   glyphs: every character is in the committed fonts
+  ok   camera-settled: camera at rest (< 4 px/s) at all 16 text appearances
+  ok   safe-area: clean on every 70 sampled frame
+  ok   overlap: clean on every 70 sampled frame
+  ok   caption-on-moving: clean on every 70 sampled frame
+  ok   contrast: clean on every 70 sampled frame
+  ok   mark-contrast: clean on every 70 sampled frame
+  ok   min-size: clean on every 70 sampled frame
+  ok   leader-crosses-text: clean on every 70 sampled frame
+  ok   port-clear: clean on every 70 sampled frame
+  ok   leader-reaches-text: clean on every 70 sampled frame
+  ok   leader-length: clean on every 70 sampled frame
+  ok   subject-in-ui: clean on every 70 sampled frame
+  ok   label-on-mark: clean on every 70 sampled frame
+  ok   item-during-action: clean on every 70 sampled frame
+el-nino lesson-9x16 (9x16, colour-light) static: all passed (26 checks)
+  ok   duration: 1:06.8 (lesson window 1:00.0-1:30.0, split plan S12; read here, the kit has none: gaps.md G2)
+  ok   window: lesson cut: the kit holds no lesson window (gaps.md G1), so it adds no reading room; its length is checked against 60-90 s above
+  ok   pace-profile: short: 12 chars/s, 2.5 s + 0.3 s/word, settle 0.35 s, breath 0.6 / 0.5 s
+  ok   reading-time: 16 texts, each up for its typing + reading time
+  ok   caption-hold: 4 captions held >= 2.5 s + 0.3 s/word and <= 12 chars/s, counted from fully typed
+  ok   beat-reading-load: every beat <= 12 chars/s of everything on screen (heaviest wave 12.0)
+  ok   item-spacing: labels wait 1 s after the caption is typed and come >= 1.2 s apart
+  ok   text-gap: 16 appearances, all >= 0.6 s apart
+  ok   big-moves: every dive and every scale change over x2 takes >= 1.6 s
+  ok   no-url: no text on screen looks like a web address or a handle
+  ok   beat-order: each beat starts after the previous caption hold and hand-off
+  ok   glyphs: every character is in the committed fonts
+  ok   camera-settled: camera at rest (< 4 px/s) at all 16 text appearances
+  ok   safe-area: clean on every 70 sampled frame
+  ok   overlap: clean on every 70 sampled frame
+  ok   caption-on-moving: clean on every 70 sampled frame
+  ok   contrast: clean on every 70 sampled frame
+  ok   mark-contrast: clean on every 70 sampled frame
+  ok   min-size: clean on every 70 sampled frame
+  ok   leader-crosses-text: clean on every 70 sampled frame
+  ok   port-clear: clean on every 70 sampled frame
+  ok   leader-reaches-text: clean on every 70 sampled frame
+  ok   leader-length: clean on every 70 sampled frame
+  ok   subject-in-ui: clean on every 70 sampled frame
+  ok   label-on-mark: clean on every 70 sampled frame
+  ok   item-during-action: clean on every 70 sampled frame
+el-nino long vs short (lesson 16:9 against 9:16): all passed (1 checks)
+  ok   long-slower: long 0.128 s/char vs short 0.106 (x1.21, needs >= 1.15); reading 10 vs 12 chars/s; median camera move 2.0 vs 1.2 s
