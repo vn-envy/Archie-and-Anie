@@ -445,7 +445,26 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
   assert.deepEqual([r.icon,...r.candidates.map(x=>x.icon)].filter(isSoftwareIcon),[],`softwareFree: trap ${c.id} (${c.domain}) draws and lists no software-family icon`);}
  const upload={label:'Upload handler',description:'receives each upload and stores the file',kind:'service'} as const;
  assert.deepEqual([p2(upload).icon,p2(upload).domain],['upload','business'],'softwareFree reads the stated domain only');
- console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, the software cue rule, the Q18 cue side effects, WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ // WS-A 4.11: the lexical aliases (lib/ir/aliases2.ts). A whole label that names a thing the catalogue has no word for
+ // draws that thing's picture, in the alias's own domains only, even outside the domain's groups (test tubes in
+ // health); a label that only mentions the name does not, nor the same word in another domain. Profile 1 has none.
+ for(const [icon,c] of [
+  ['molecule',{label:'Carbon dioxide',description:'the gas the leaves take in',domain:'science',role:'resource'}],
+  ['test_tubes',{label:'Blood tests',description:'samples are checked in the lab',domain:'health',role:'action'}],
+  ['complete',{label:'Patient discharged',description:'goes home after treatment',domain:'health',role:'outcome'}],
+  ['approval',{label:'Upper house',description:'the lords pass the bill',domain:'people',role:'action'}],
+  ['safety',{label:'Comment moderation',description:'rude posts are hidden',domain:'software',role:'action'}],
+  ['model',{label:'Ranking model',description:'orders results for each user',domain:'software',role:'object'}],
+ ] as [string,ConceptInput][]){assert.notEqual(p1(c).icon,icon,`profile 1 has no alias (${c.label})`);is(p2(c),icon,'exact',`the alias draws ${c.label} as ${icon}`);}
+ for(const [icon,c] of [
+  ['molecule',{label:'Oxygen tank',description:'stores oxygen for the patient',domain:'health',role:'resource'}],
+  ['complete',{label:'Discharge or admit',description:'the doctor decides whether the patient goes home',domain:'health',role:'decision'}],
+  ['complete',{label:'Discharge',description:'the capacitor releases its charge',domain:'physical',role:'action'}],
+  ['approval',{label:'Upper chambers',description:'the atria receive blood',domain:'health',role:'object'}],
+ ] as [string,ConceptInput][])assert(!has(p2(c),icon),`an alias needs the whole label, in its own domains (${c.label}: ${p2(c).icon})`);
+ const signals=p2({label:'Engagement signals',description:'likes and replies',domain:'software',role:'resource'});
+ assert(signals.status==='needs-review'&&['collector','timeseries'].every(x=>has(signals,x)),`two pictures an alias names equally are a close call (got ${signals.icon}, ${signals.status})`);
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, the software cue rule, the Q18 cue side effects, the lexical aliases (a whole label, in their own domains), WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------

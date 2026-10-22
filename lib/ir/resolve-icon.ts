@@ -3,6 +3,7 @@ import {classifyIcon} from '../architecture/classify-icon.ts';
 import {catalog,iconGroups,iconIds,type IconId} from '../architecture/icon-catalog.ts';
 import {isSoftwareIcon} from '../architecture/software.ts';
 import type {Kind} from '../architecture/model.ts';
+import {ALIAS_SCORE,aliasesFor} from './aliases2.ts';
 import {hintFor} from './icons.ts';
 import {KIND_OF_ROLE,type Role} from './model.ts';
 
@@ -354,6 +355,10 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  }
  const rule=classifyIcon({id:'x',label,kind:c.kind??'service',description,evidence:''});
  if(rule!==(c.kind??'service'))boosts.set(rule,{score:Math.max(boosts.get(rule)?.score??0,8),why:boosts.get(rule)?.why??'lexical rule'});
+ // Profile 2's lexical aliases (WS-A 4.11, lib/ir/aliases2.ts): a label that is a name the catalogue lacks ("Carbon
+ // dioxide", "Lab tests") is evidence for the picture of that thing.
+ const aliased=t.explain?aliasesFor(label,domain):new Set<IconId>();
+ for(const id of aliased)if((boosts.get(id)?.score??0)<ALIAS_SCORE)boosts.set(id,{score:ALIAS_SCORE,why:'alias'});
  const allowedGroups=domain?new Set(t.allowed[domain]):null,softwareFree=t.softwareFree&&stated!==null&&stated!=='software'&&stated!=='ai';
  const persist=PERSIST.test(low),chemCycle=t.explain&&/\bcycles?\b/.test(labelLow)&&CHEM_BIO.test(low);
  const scored:IconCandidate[]=[];
@@ -361,9 +366,9 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   *  the label states). */
  const labelled=new Set<IconId>();
  for(const e of index.entries){
-  if(allowedGroups&&!(t.explain&&(PEOPLE_ICONS.has(e.id)||CROSS2[e.id]?.test(low)))&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
+  if(allowedGroups&&!(t.explain&&(PEOPLE_ICONS.has(e.id)||CROSS2[e.id]?.test(low)||aliased.has(e.id)))&&!(groupsOf.get(e.id)??[]).some(g=>allowedGroups.has(g)))continue;
   if(softwareFree&&isSoftwareIcon(e.id))continue;
-  const need=t.requires[e.id];if(need&&!need.test(low))continue;
+  const need=t.requires[e.id];if(need&&!need.test(low)&&!aliased.has(e.id))continue;
   if(t.explain&&Object.hasOwn(WHOLE_PROCESS,e.id)){const cue=WHOLE_PROCESS[e.id];if(cue&&!cue.test(labelLow))continue;}
   if(chemCycle&&CYCLE_ICONS.has(e.id))continue;
   if(persist&&(e.id==='cancel'||e.id==='wait'||e.id==='safety'))continue;
@@ -373,7 +378,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
   let s=0,named=false;
   for(const p of e.phrases){const ph=p.join(' ');if(p.length>1&&` ${labelWords} `.includes(` ${ph} `)){s+=10;named=true;}else if(p.length===1&&labelWords===ph)s+=6;}
   for(const [t,w] of q){let iw=e.terms.get(t);if(!iw)continue;if(!named&&e.compound.has(t))iw=Math.min(iw,0.6);s+=w*iw*(index.idf.get(t)??0);}
-  if(t.explain&&(s>0&&(named||e.phrases.some(p=>p.join(' ')===labelWords)||[...q].some(([x,w])=>w===2&&e.terms.has(x)))||['named product or role','people as actor'].includes(boosts.get(e.id)?.why??'')))labelled.add(e.id);
+  if(t.explain&&(s>0&&(named||e.phrases.some(p=>p.join(' ')===labelWords)||[...q].some(([x,w])=>w===2&&e.terms.has(x)))||['named product or role','people as actor','alias'].includes(boosts.get(e.id)?.why??'')))labelled.add(e.id);
   s+=boosts.get(e.id)?.score??0;
   if(preferred&&(groupsOf.get(e.id)??[]).some(g=>preferred.has(g)))s*=1.15;
   if(s>0)scored.push({icon:e.id,score:+s.toFixed(3)});
@@ -391,7 +396,9 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  // Profile 2: a worker or an official named as the actor is the person stand-in, whatever else matched.
  if(standIn)return {icon:'customer',kind:kindFor(c,'customer',true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:'person stand-in'};
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');
- const boosted=boosts.has(top.icon);
+ // An alias's boost lets its pick be exact at any margin, except over another aliased pick it ties with or nearly so:
+ // two pictures the label names equally are a close call (WS-A 4.11).
+ const boosted=boosts.has(top.icon)&&!(t.explain&&aliased.has(top.icon)&&!!second&&aliased.has(second.icon)&&margin<THRESHOLDS.margin);
  // Profile 2 caps two kinds of exact pick at needs-review:
  //  - a whole-process icon whose catalogue name the label does not hold (WHOLE_PROCESS);
  //  - an activity icon (catalogue kind pipeline) for a thing (role object, resource or state) that only the description
