@@ -586,11 +586,11 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  }
  const inject=(art:IconArt,svg:string):IconArt=>Object.fromEntries(ART_STATES.map(st=>[st,{...art[st],clean:art[st].clean.replace(/<\/g>$/,`${svg}</g>`)}])) as unknown as IconArt;
  {
-  const arc=lineEnds(inject(banded.art,'<path d="M-40 -40A12 12 0 0 1 -20 -40" fill="none" stroke="#123456" stroke-width="1.7"/>'));
+  const arc=lineEnds(inject(banded.art,'<path d="M-40 -40A12 12 0 0 1 -20 -40" fill="none" stroke="#123456" stroke-width="1.7"/>'),null);
   assert.ok(arc.length===12&&arc.every(i=>i.gate==='G12'&&/lands on nothing/.test(i.message)),`G12 planted: an open arc ending in mid-air fails at both ends in all 6 states (${arc.length})`);
   for(const [what,svg,re] of [['an unknown path command','<path d="M0 0X5 5" fill="none" stroke="#000" stroke-width="1.7"/>',/Unknown path command X/],
    ['an unmodelled element','<image href="a.png" width="4" height="4"/>',/<image> is not modelled/],['a transform','<path d="M0 0L5 5" transform="scale(2)" stroke="#000"/>',/transform> is not modelled/]] as const){
-   assert.throws(()=>lineEnds(inject(banded.art,svg)),re,`G12 planted: ${what} throws`);
+   assert.throws(()=>lineEnds(inject(banded.art,svg),null),re,`G12 planted: ${what} throws`);
    assert.throws(()=>crowding(inject(banded.art,svg),banded),re,`G10 (e) planted: ${what} throws`);
   }
  }
@@ -646,7 +646,7 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
    assert.ok(ends.length===2&&ends.every(m=>!/Z/.test(m.d)),'P13: the hoop\'s end chunks are open paths, so no cut is stroked');
   }
   if(/collar/.test(what)){
-   const ring=spec.parts.find(p=>p.id==='collar') as {on:string},host=spec.parts.find(p=>p.id===ring.on) as {r:number};
+   const ring=spec.parts.find(p=>p.id==='collar') as unknown as {on:string},host=spec.parts.find(p=>p.id===ring.on) as unknown as {r:number};
    assert.equal((plan('collar').solid as {r:number}).r-host.r,1.5,'P12: a collar stands 1.5 off its host');
   }
  }

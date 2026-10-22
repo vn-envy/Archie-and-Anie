@@ -70,7 +70,7 @@ function flat(svg:string):Drawn[]{
  if(!d){d=flattenSvg(svg,{tol:G12.tol});if(FLAT.size>=8)FLAT.delete(FLAT.keys().next().value!);FLAT.set(svg,d);}
  return d;
 }
-function named(svg:string,r?:CompileReport):Named{
+function named(svg:string,r:CompileReport|null):Named{
  const drawn=flat(svg);
  if(r&&r.owners.length!==drawn.length)throw new Error(`The compile report names ${r.owners.length} elements, but the art draws ${drawn.length}.`);
  return {drawn,part:k=>r?r.plans[r.owners[k]].name:undefined,glyph:k=>!!r&&r.plans[r.owners[k]].kind==='glyph'};
@@ -79,7 +79,7 @@ const at=(p:Pt)=>`(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`;
 
 export type LineEnd={part?:string;at:Pt;lands:boolean;on?:string};
 /** G12 over one drawing: every open stroke's ends, and what each lands on. */
-export function endsOf(svg:string,r?:CompileReport):LineEnd[]{
+export function endsOf(svg:string,r:CompileReport|null):LineEnd[]{
  const {drawn,part,glyph}=named(svg,r),out:LineEnd[]=[];
  const boxes=drawn.map(boxOf),m=G12.land+3;
  drawn.forEach((e,k)=>{
@@ -111,8 +111,10 @@ export function endsOf(svg:string,r?:CompileReport):LineEnd[]{
  });
  return out;
 }
-/** G12 on the 6 clean states. With the compile report, each end is named by its part (and glyphs are skipped). */
-export function lineEnds(art:IconArt,r?:CompileReport):ShapeIssue[]{
+/** G12 on the 6 clean states, with the compile report of the spec that drew them: each end is named by its part, and
+ *  a glyph's strokes are skipped. `null` reads art alone (a doctored copy, say): every open stroke then counts, a
+ *  glyph's among them, so a gate run passes the report. */
+export function lineEnds(art:IconArt,r:CompileReport|null):ShapeIssue[]{
  const out:ShapeIssue[]=[];
  for(const g of drawings(art))for(const e of endsOf(g.svg,r))if(!e.lands)for(const state of g.states)
   out.push({gate:'G12',state,...(e.part?{part:e.part}:{}),message:`a line end of ${e.part??'the drawing'} at ${at(e.at)} lands on nothing: no stroke painted at or after it, dot or fill painted after it within ${G12.land}, and no face outline it reaches from inside`});
@@ -123,7 +125,7 @@ export type Crowd={part?:string;other?:string;at:Pt;d:number;what:string};
 /** G10 (e) over one drawing. Distances run between outlines (the 1.7 + 1 rule is for two outlined faces); an open
  *  line's features are measured from its ink, so a band whose cap reaches an outline touches it. Only the outline a
  *  viewer sees counts: the stretches of it under a fill painted later are left out. */
-export function crowdsOf(svg:string,r?:CompileReport):Crowd[]{
+export function crowdsOf(svg:string,r:CompileReport|null):Crowd[]{
  const contacts=r?contactPairs(r):new Set<string>();
  const {drawn,part}=named(svg,r),boxes=drawn.map(boxOf),out:Crowd[]=[],seen=new Set<string>();
  const touching=(k:number,j:number)=>{if(!r)return false;const a=r.owners[k],b=r.owners[j];return a===b||contacts.has(a<b?`${a},${b}`:`${b},${a}`);};
