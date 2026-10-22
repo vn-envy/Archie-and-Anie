@@ -1,0 +1,917 @@
+/* compile.ts: ExplainerSpec v0 -> a kit K.World and its cuts (split plan S12, C.2).
+ *
+ * The spec places parts by relation; this file is where geometry, anchors and cameras live, written once per part
+ * kind and never per topic. Every drawing is a pure function of t through the CHANNELS: the spec's drives become keyed
+ * tweens on the beat clocks of each cut (setup), exactly as a kit topic keys its physics, and every part's geometry is
+ * a function of the channel state X, so a shot can frame a part through its whole range of motion.
+ *
+ *   solve()   parts -> solids: points (for framing), anchors, the level they live on
+ *   draw()    a view's world: stage, sections, housings, shafts, rotors, props, then the phenomena
+ *   beats     shots solved per aspect with K.shotFit, items (tags, labels, notes) scheduled by the kit, captions
+ *             anchored on parts, labels placed beside their parts, the magnifier, dives and surfaces
+ *   cuts      long, short and lesson (60-90 s; mounted as long + short of its own page: pilot/gaps.md G1)
+ *
+ * Coordinates are the kit's world units (spec.unit metres each): u across, v into the picture (the near face of a
+ * stage is v = 0), w up. Nothing here names a colour: roles and tokens only. */
+import * as K from '../src';
+import type { V3, Cam, Clock, View, BeatDef, Timeline, CutSpec, ItemDef } from '../src';
+import { parseSpec, canonicalJson, specIdOf, type ExplainerSpec, type Part, type Phen, type Beat } from './spec';
+
+type X = Record<string, number>;
+type Role = 'structure' | 'ground' | 'water' | 'air' | 'power' | 'signal';
+type Solid = { p: Part; role: Role; level: string; pts: (x: X) => V3[]; anchor: (a: string, x: X) => V3 };
+type Key = { t: number; v: number };
+export type Compiled = { id: string | null; bytes: number; spec: ExplainerSpec; world: K.World; long: CutSpec; short: CutSpec; lesson: { h: CutSpec; v: CutSpec }; warnings: string[] };
+
+const { A, seg, clamp, lerp, inOut, scr, col, live, accent, page, SW, f1 } = K;
+const pathEl = K.path;
+const gauss = (x: number) => Math.exp(-x * x);
+const D2R = Math.PI / 180;
+const REST = .35;
+/** the first candidate keeping `min` contrast on every background (lava world.ts pick) */
+function pick(cands: string[], bgs: string[], min = 3.4) {
+  for (const c of cands) if (c && c.startsWith('#') && bgs.every(b => K.contrast(c, b) >= min)) return c;
+  const worst = (c: string) => Math.min(...bgs.map(b => K.contrast(c, b)));
+  return cands.reduce((a, b) => (worst(b) > worst(a) ? b : a));
+}
+const worstOf = (c: string, bgs: string[]) => bgs.reduce((a, b) => (K.contrast(c, b) < K.contrast(c, a) ? b : a));
+const keyed = (keys: Key[], t: number) => {
+  if (t <= keys[0].t) return keys[0].v;
+  for (let i = 1; i < keys.length; i++) if (t < keys[i].t) { const a = keys[i - 1], b = keys[i]; return lerp(a.v, b.v, inOut(seg(t, a.t, b.t))); }
+  return keys[keys.length - 1].v;
+};
+const boxPts = (a: V3, b: V3): V3[] => { const o: V3[] = []; for (const u of [a[0], b[0]]) for (const v of [a[1], b[1]]) for (const w of [a[2], b[2]]) o.push([u, v, w]); return o; };
+
+export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => string } = {}): Compiled {
+  const spec = parseSpec(input);
+  const canonical = canonicalJson(spec), bytes = new TextEncoder().encode(canonical).length;
+  const warnings: string[] = [];
+  const M = spec.unit, m = (x: number) => x / M;
+  const P = new Map<string, Part>(spec.parts.map(p => [p.id, p]));
+  const phenOn = (id: string, kind?: string) => spec.phen.filter(f => f.part === id && (!kind || f.kind === kind));
+  const roleOf = (p: Part): Role => (p.role as Role) || (p.kind === 'stage' || p.kind === 'recess' || p.kind === 'layer' ? 'ground' : p.kind === 'chamber' && p.in ? 'power' : p.kind === 'pipe' ? 'power' : 'structure');
+  const CH = spec.channels;
+  /** a channel normalised to 0..1 over its range */
+  const nrm = (ch: string, x: X) => (x[ch] - CH[ch].min) / (CH[ch].max - CH[ch].min);
+  const rest: X = Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, c.init]));
+
+  /* ================= solve: parts -> solids ================= */
+  const S = new Map<string, Solid>();
+  const stageOf = (id: string): Part & { kind: 'stage' } | null => { let q: Part | undefined = P.get(id); while (q && q.kind !== 'stage') { const h = (q as any).in || (q as any).on || (q as any).at || (q as any).from; q = h ? P.get(h) : undefined; } return (q as any) || null; };
+  // ---- the stage: its tile, its top (flat or a dome, plus a swell), its crater
+  type StageGeo = { U0: number; U1: number; V0: number; V1: number; D: number; cu: number; cv: number; HD: number; RD: number; SWA: number; RSW: number; swCh?: string;
+    rec?: { RC: number; RF: number; CD: number }; section: boolean; flat: boolean; strata: number; id: string };
+  const SG = new Map<string, StageGeo>();
+  for (const p of spec.parts) if (p.kind === 'stage') {
+    const U = m(p.size[0]), V = m(p.size[1]), sec = p.section === 'front';
+    const sw = phenOn(p.id, 'swell')[0];
+    const g: StageGeo = { U0: -U / 2, U1: U / 2, V0: -V, V1: 0, D: m(p.depth), cu: 0, cv: sec ? 0 : -V / 2, HD: p.dome ? m(p.dome.height) : 0, RD: p.dome ? m(p.dome.radius) : 1,
+      SWA: sw ? m(sw.size ?? .065 * p.size[0]) : 0, RSW: p.dome ? .41 * m(p.dome.radius) : U / 6, swCh: sw?.ch, section: sec, flat: p.top === 'flat', strata: p.strata, id: p.id };
+    const rc = spec.parts.find(q => q.kind === 'recess' && q.on === p.id) as any;
+    if (rc) g.rec = { RC: m(rc.radius), RF: m(rc.floor), CD: m(rc.depth) };
+    SG.set(p.id, g);
+  }
+  const swOf = (g: StageGeo, x: X) => (g.swCh ? nrm(g.swCh, x) : 0);
+  const zTopS = (g: StageGeo, u: number, v: number, sw: number) => g.flat ? 0 : g.HD * gauss(Math.hypot(u - g.cu, v - g.cv) / g.RD) + g.SWA * sw * gauss(Math.hypot(u - g.cu, v - g.cv) / g.RSW);
+  const zTop = (g: StageGeo, u: number, v: number, x: X) => zTopS(g, u, v, swOf(g, x));
+  const zRim = (g: StageGeo, x: X) => zTop(g, g.cu + (g.rec?.RC ?? 0), g.cv, x);
+  const zFloor = (g: StageGeo, x: X) => zRim(g, x) - (g.rec?.CD ?? 0);
+  /** the section's top edge at swell sw (the crater cut through: its wall a straight slope, its floor flat) */
+  const profS = (g: StageGeo, u: number, sw: number) => {
+    const a = Math.abs(u - g.cu), R = g.rec; if (!R) return zTopS(g, u, g.V1, sw);
+    const zr = zTopS(g, g.cu + R.RC, g.cv, sw);
+    return a >= R.RC ? zTopS(g, u, g.V1, sw) : a >= R.RF ? lerp(zr - R.CD, zr, (a - R.RF) / (R.RC - R.RF)) : zr - R.CD;
+  };
+  // ---- lens chambers in a stage's section (a reservoir): centre and half-axes, swelling with their channel
+  type LensGeo = { u: number; z: number; RA: number; RB: number; swCh?: string; stage: StageGeo };
+  const LG = new Map<string, LensGeo>();
+  const lensAB = (L: LensGeo, x: X) => { const s = L.swCh ? nrm(L.swCh, x) : 0; return [L.RA * (1 + .1 * s), L.RB * (1 + .45 * s)]; };
+  // ---- housings on a shaft, and what is inside them, laid out front to back along the rotor axis
+  type BoxGeo = { a: V3; b: V3; axis: V3; zc: number; uc: number; front: number; cursor: number };
+  const BG = new Map<string, BoxGeo>();
+  type AxGeo = { p0: V3; p1: V3; r: number | [number, number] };
+  const AX = new Map<string, AxGeo>();
+  type PipeGeo = { cl: (k: number, x: X) => V3; w: number; section: boolean; pts3?: (x: X) => V3[] };
+  const PG = new Map<string, PipeGeo>();
+
+  const solid = (p: Part, pts: (x: X) => V3[], anchor: (a: string, x: X) => V3, level = '') => S.set(p.id, { p, role: roleOf(p), level, pts, anchor });
+  const levelOf = (id?: string): string => { if (!id) return ''; const h = P.get(id); if (!h) return ''; if (h.kind === 'chamber' && h.on) return h.id; if (h.kind === 'rotor' && h.form === 'drum') return h.id; return S.get(id)?.level ?? ''; };
+
+  for (const p of spec.parts) {
+    switch (p.kind) {
+      case 'stage': {
+        const g = SG.get(p.id)!;
+        solid(p, x => [[g.U0, g.V0, -g.D], [g.U1, g.V1, -g.D], [g.U0, g.V1, zTop(g, g.U0, g.V1, x)], [g.U1, g.V0, zTop(g, g.U1, g.V0, x)], [g.cu, g.cv, zTop(g, g.cu, g.cv, x) + 0.01]],
+          (a, x) => a === 'top' ? [g.cu + g.RSW * 1.08, g.V1 + .01, profS(g, g.cu + g.RSW * 1.08, 0)] : a === 'front' ? [g.cu, g.V1, -g.D / 2] : a === 'right' ? [g.U1, g.V1, 0] : a === 'left' ? [g.U0, g.V1, 0] : [g.cu, g.cv, zTop(g, g.cu, g.cv, x)]);
+        break;
+      }
+      case 'layer': {
+        const g = SG.get(p.in)!;
+        solid(p, () => [[g.U0, g.V1, -m(p.from)], [g.U1, g.V1, -m(p.to)]], a => [a === 'left' ? g.U0 + 2 : a === 'right' ? g.U1 - 2 : g.cu, g.V1, -(m(p.from) + m(p.to)) / 2]);
+        break;
+      }
+      case 'recess': {
+        const g = SG.get(p.on)!, R = g.rec!;
+        solid(p, x => [[g.cu - R.RC, g.cv - R.RC, zFloor(g, x)], [g.cu + R.RC, g.cv, zRim(g, x)]],
+          (a, x) => a === 'rim' || a === 'right' ? [g.cu + R.RC, g.V1, zRim(g, x)] : a === 'left' ? [g.cu - R.RC, g.V1, zRim(g, x)] : [g.cu, g.cv - .4, zFloor(g, x)]);
+        break;
+      }
+      case 'mouth': {
+        const h = P.get(p.at)!, g = stageOf(p.at) ? SG.get(stageOf(p.at)!.id)! : null;
+        if (h.kind === 'recess' && g) {
+          const r = m(p.radius), jet = phenOn(p.id, 'jet')[0], plume = phenOn(p.id, 'plume')[0], HF = jet ? m(jet.size ?? 200) : 0;
+          solid(p, x => { const z = zFloor(g, x), f = jet?.ch ? nrm(jet.ch, x) : 0; const out: V3[] = [[g.cu - r, g.cv - r, z], [g.cu + r, g.cv, z + .01]]; if (jet) out.push([g.cu - 1, -.3, z + HF * Math.max(f, .02)], [g.cu + 1.4, -.3, z + HF * Math.max(f, .02)]); if (plume) { const sc = HF / 2.2 || 1; out.push([g.cu + 4.6 * sc, -.8, z + 3 * sc], [g.cu + 4.6 * sc, -.8, z + 6.8 * sc], [g.cu - .6, -.8, z + 6.8 * sc]); } return out; },   // the plume's moving box (plume())
+            (a, x) => { const z = zFloor(g, x), sc = HF / 2.2 || 1; return a === 'top' || a === 'tip' ? [g.cu - .45 * r * 2, -.25, z + HF * .6] : a === 'left' ? [g.cu - r * .6, -.2, z + .02] : a === 'right' && plume ? [g.cu + 1.2 * sc, -.9, z + 3.6 * sc] : [g.cu - .45 * r, -.25, z + .05]; });
+        } else solid(p, () => [[0, 0, 0]], () => [0, 0, 0]);
+        break;
+      }
+      case 'chamber': {
+        if (p.in) {
+          const g = SG.get(stageOf(p.in)!.id)!, sw = phenOn(p.id, 'swell')[0];
+          const L: LensGeo = { u: g.cu + m(p.offset ?? 0), z: -m(p.depth!), RA: m(p.size[0]) / 2, RB: m(p.size[2]) / 2, swCh: sw?.ch, stage: g };
+          LG.set(p.id, L);
+          solid(p, x => { const [ra, rb] = lensAB(L, x).map(r => r * 1.35); return [[L.u - ra, g.V1, L.z - rb], [L.u + ra, g.V1, L.z + rb], [L.u - ra, g.V1, L.z + rb], [L.u + ra, g.V1, L.z - rb]]; },
+            (a, x) => { const [ra, rb] = lensAB(L, x); return a === 'left' ? [L.u - ra, g.V1, L.z] : a === 'right' || a === 'rim' ? [L.u + ra, g.V1, L.z] : a === 'top' ? [L.u, g.V1, L.z + rb] : a === 'bottom' ? [L.u, g.V1, L.z - rb] : [L.u, g.V1, L.z]; });
+        } else {
+          // a housing on top of a shaft (a nacelle): 1/4 of it ahead of the shaft, 3/4 behind, its long side along v
+          const ax = AX.get(p.on!)!, top = ax.p1, Lv = m(p.size[1]), Wu = m(p.size[0]), H = m(p.size[2]);
+          const a: V3 = [top[0] - Wu / 2, top[1] - .76 * Lv, top[2] - .1], b: V3 = [top[0] + Wu / 2, top[1] + .24 * Lv, top[2] - .1 + H];
+          const Bx: BoxGeo = { a, b, axis: [0, 1, 0], zc: (a[2] + b[2]) / 2, uc: top[0], front: b[1], cursor: b[1] - .25 };
+          BG.set(p.id, Bx);
+          solid(p, () => boxPts(a, b), an => an === 'top' ? [Bx.uc, (a[1] + b[1]) / 2, b[2]] : an === 'front' ? [Bx.uc, b[1], Bx.zc] : an === 'back' ? [Bx.uc, a[1], Bx.zc] : an === 'right' ? [b[0], (a[1] + b[1]) / 2, Bx.zc] : [Bx.uc, (a[1] + b[1]) / 2, Bx.zc]);
+        }
+        break;
+      }
+      case 'shaft': {
+        const host = p.in ? BG.get(p.in) : undefined;
+        if (host) {
+          const L = m(p.length ?? 1), r = m(Array.isArray(p.radius) ? p.radius[0] : p.radius), z = host.zc - (P.get(p.from)?.kind === 'gear' ? .35 * (host.b[2] - host.a[2]) / 4.4 : 0);
+          const p0: V3 = [host.uc, host.cursor, z], p1: V3 = [host.uc, host.cursor - L, z]; host.cursor -= L;
+          AX.set(p.id, { p0, p1, r });
+          solid(p, () => [[p0[0] - r, p1[1], p0[2] - r], [p0[0] + r, p0[1], p0[2] + r]], a => a === 'start' || a === 'front' ? p0 : a === 'end' || a === 'back' ? p1 : a === 'top' ? [p0[0], (p0[1] + p1[1]) / 2, z + r] : [p0[0], (p0[1] + p1[1]) / 2, z], p.in);
+        } else {
+          // a column standing on a stage (a tower)
+          const g = SG.get(stageOf(p.from)!.id)!, base: V3 = [g.cu, g.flat ? -(g.V1 - g.V0) / 2 : g.cv, 0], H = m(p.height ?? 10);
+          const r0 = m(Array.isArray(p.radius) ? p.radius[0] : p.radius), r1 = m(Array.isArray(p.radius) ? p.radius[1] : p.radius);
+          AX.set(p.id, { p0: base, p1: [base[0], base[1], H], r: [r0, r1] });
+          solid(p, () => [[base[0] - r0, base[1] - r0, 0], [base[0] + r0, base[1] + r0, H]], a => a === 'top' ? [base[0], base[1], H] : a === 'foot' || a === 'bottom' ? [base[0] + r0, base[1], 1] : a === 'mid' || a === 'centre' ? [base[0] + (r0 + r1) / 2, base[1], H * .24] : [base[0], base[1], H / 2]);
+        }
+        break;
+      }
+      case 'gear': {
+        const host = BG.get(p.in)!, L = m(p.length), r = m(p.radius), z = host.zc - .1;
+        const p0: V3 = [host.uc, host.cursor, z], p1: V3 = [host.uc, host.cursor - L, z]; host.cursor -= L;
+        AX.set(p.id, { p0, p1, r });
+        solid(p, () => [[p0[0] - r, p1[1], z - r], [p0[0] + r, p0[1], z + r]], a => a === 'top' ? [p0[0], (p0[1] + p1[1]) / 2, z + r] : a === 'bottom' ? [p0[0], (p0[1] + p1[1]) / 2, z - r] : a === 'front' || a === 'start' ? [p0[0], p0[1], z] : a === 'back' || a === 'end' ? [p0[0], p1[1], z] : [p0[0] + r, (p0[1] + p1[1]) / 2, z], p.in);
+        break;
+      }
+      case 'rotor': {
+        if (p.form === 'blades') {
+          const host = BG.get(p.on!)!, R = m(p.radius), hub = m(p.hub);
+          const C: V3 = [host.uc, host.front + hub, host.zc];
+          AX.set(p.id, { p0: C, p1: [C[0], C[1] - .1, C[2]], r: hub });
+          solid(p, () => [[C[0] - R, C[1], C[2] - R], [C[0] + R, C[1], C[2] + R]], a => a === 'tip' || a === 'right' ? [C[0] + R, C[1], C[2]] : a === 'top' ? [C[0], C[1], C[2] + R] : a === 'bottom' ? [C[0], C[1], C[2] - R] : a === 'left' ? [C[0] - R, C[1], C[2]] : a === 'rim' ? [C[0] + R * .7, C[1], C[2] + R * .7] : C);
+        } else {
+          const host = BG.get(p.in!)!, R = m(p.radius), L = m(p.hub), z = host.zc - .15;
+          const p0: V3 = [host.uc, host.cursor, z], p1: V3 = [host.uc, host.cursor - L, z]; host.cursor -= L + .1;
+          AX.set(p.id, { p0, p1, r: R });
+          solid(p, () => [[p0[0] - R, p1[1], z - R], [p0[0] + R, p0[1], z + R]], a => a === 'front' || a === 'centre' ? p0 : a === 'rim' || a === 'right' ? [p0[0] + R * .6, p0[1], z + R * .6] : a === 'top' ? [p0[0], (p0[1] + p1[1]) / 2, z + R] : [p0[0], p1[1], z], p.in);
+        }
+        break;
+      }
+      case 'prop': {
+        const host = p.in ? BG.get(p.in) : undefined, sz = p.size.map(m) as V3;
+        if (host) {
+          const a: V3 = [host.uc + .1, host.a[1] + .3, host.a[2] + .25], b: V3 = [a[0] + sz[0], a[1] + sz[1], a[2] + sz[2]];
+          solid(p, () => boxPts(a, b), an => an === 'top' ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[2]] : an === 'right' ? [b[0], (a[1] + b[1]) / 2, (a[2] + b[2]) / 2] : [(a[0] + b[0]) / 2, b[1], (a[2] + b[2]) / 2], p.in);
+        } else { const c = S.get(p.on!)!.anchor('top', rest); solid(p, () => boxPts([c[0] - sz[0] / 2, c[1] - sz[1] / 2, c[2]], [c[0] + sz[0] / 2, c[1] + sz[1] / 2, c[2] + sz[2]]), () => [c[0], c[1], c[2] + sz[2]]); }
+        break;
+      }
+      case 'instrument': {
+        const g = SG.get(stageOf(p.on)?.id ?? '') || null, h = m(p.height);
+        if (p.form === 'dial' && g) {
+          const R = g.rec ? g.rec.RC * 1.14 : 4, TM: V3 = [g.cu + R * Math.cos(5 * Math.PI / 6), g.cv - R * Math.sin(5 * Math.PI / 6), 0];
+          solid(p, x => { const z = zTop(g, TM[0], TM[1], x); return [[TM[0] - .2, TM[1] - .2, z], [TM[0] + .2, TM[1] + .2, z + h + 1.6]]; },
+            (a, x) => { const z = zTop(g, TM[0], TM[1], x); return a === 'top' ? [TM[0], TM[1], z + h] : [TM[0] + .2, TM[1], z + .2]; });
+        } else { const host = S.get(p.on)!; solid(p, x => [host.anchor(p.at, x)], x => host.anchor(p.at, rest)); }
+        break;
+      }
+      case 'pipe': {
+        const sec = !!(stageOf(p.from) || stageOf(p.to)) && !p.in && ![p.from, p.to].some(e => BG.has(e) || AX.has(e) && P.get(e)?.kind !== 'shaft');
+        const w = m(p.width);
+        if (sec && (LG.has(p.from) || LG.has(p.to))) {
+          // a pipe in a stage's section: from an edge or a lens to a lens or a mouth
+          const L = (LG.get(p.to) || LG.get(p.from))!, g = L.stage;
+          const top = () => L.z + L.RB * .6;
+          const endPt = (e: string, up: boolean, x: X): [number, number] => {
+            if (LG.has(e)) { const [ra, rb] = lensAB(LG.get(e)!, x), Le = LG.get(e)!; return up ? [Le.u, Le.z + rb * .6 - .3] : [Le.u - ra * .22, Le.z - rb * .55]; }
+            if (P.get(e)?.kind === 'mouth') return [g.cu, zFloor(g, x) + .02];
+            if (e === 'below') return [L.u - L.RA * 1.02, -g.D - 2.5];
+            if (e === 'left') return [g.U0, L.z]; if (e === 'right') return [g.U1, L.z];
+            return [L.u, top()];
+          };
+          const cl = (k: number, x: X): V3 => {
+            const a = endPt(p.from, true, x), b = endPt(p.to, false, x);
+            const kk = p.path === 'curve' ? Math.sqrt(k) : k;
+            const u = lerp(a[0], b[0], kk) + (p.path === 'wiggle' ? .73 * w * Math.sin(Math.PI * k) : 0);
+            return [u, g.V1, lerp(a[1], b[1], k)];
+          };
+          PG.set(p.id, { cl, w, section: true });
+          solid(p, x => [cl(0, x), cl(.5, x), cl(1, x)].map(q => [q[0] + w, q[1], q[2]] as V3).concat([cl(0, x), cl(1, x)].map(q => [q[0] - w, q[1], q[2]] as V3)),
+            (a, x) => a === 'start' || a === 'bottom' ? cl(.02, x) : a === 'end' || a === 'top' ? cl(.97, x) : a === 'left' ? (q => [q[0] - w / 2, q[1], q[2]] as V3)(cl(.55, x)) : cl(.5, x));
+        } else {
+          // a cable: between terminals inside a housing, or down a tower and under the ground to an edge
+          const term = (e: string): V3 => { const s = S.get(e); return s ? s.anchor('top', rest) : [0, 0, 0]; };
+          const route = (): V3[] => {
+            const a = term(p.from);
+            if ((EDGE as string[]).includes(p.to)) {
+              const host = [...BG.entries()].find(([hid]) => S.get(p.from)?.level === hid || hid === p.from);
+              const tower = host ? spec.parts.find(q => q.kind === 'chamber' && q.id === host[0]) as any : null;
+              const ax = tower ? AX.get(tower.on) : null, g = SG.values().next().value as StageGeo;
+              if (ax) { const x0 = ax.p0[0] + .4, y0 = ax.p0[1] + .5; return [a, [x0, y0, a[2]], [x0, y0, ax.p1[2] - .5], [x0, y0, 1.2], [x0 + .8, y0 - .3, -1.6], [g.U1, y0 - .3, -1.6]]; }
+              return [a, [g.U1, a[1], a[2]]];
+            }
+            const b = term(p.to); return [a, [a[0], a[1], a[2] + .3], [b[0], b[1], a[2] + .3], b];
+          };
+          const pts3 = () => route();
+          PG.set(p.id, { cl: k => K.along(pts3(), k), w, section: false, pts3 });
+          const lv = p.in || levelOf(p.from);
+          solid(p, () => pts3(), a => a === 'start' ? K.along(pts3(), .05) : a === 'end' ? K.along(pts3(), .95) : a === 'foot' || a === 'bottom' ? K.along(pts3(), .62) : K.along(pts3(), .5), lv);
+        }
+        break;
+      }
+      case 'body': { const R = m(p.radius), c: V3 = p.at ? S.get(p.at)!.anchor('centre', rest) : [0, 0, 0]; solid(p, () => [[c[0] - R, c[1] - R, c[2] - R], [c[0] + R, c[1] + R, c[2] + R]], a => a === 'top' ? [c[0], c[1], c[2] + R] : a === 'right' ? [c[0] + R, c[1], c[2]] : c); break; }
+      case 'marker': { const h = S.get(p.at)!, d = m(p.distance); solid(p, x => { const q = h.anchor(p.side, x); return [[q[0], q[1], q[2] + d]]; }, (a, x) => { const q = h.anchor(p.side, x); return [q[0], q[1], q[2] + d]; }); break; }
+      case 'field': { const h = S.get(p.around)!, r = m(p.reach); solid(p, x => h.pts(x).concat(h.pts(x).map(q => [q[0], q[1], q[2] + r] as V3)), (a, x) => h.anchor(a, x)); break; }
+    }
+  }
+  const EDGE_SET = EDGE;
+  void EDGE_SET;
+
+  /* ================= channels: keyed tweens, set per cut in setup() ================= */
+  let KEYS: Record<string, Key[]> = Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, [{ t: 0, v: c.init }]]));
+  let SPIN: Record<string, (t: number) => number> = {};
+  let ACT: { part: string; a: number; b: number }[] = [];
+  const xAt = (t: number): X => { const o: X = {}; for (const k in KEYS) o[k] = keyed(KEYS[k], t); return o; };
+  const spinParts = spec.parts.filter(p => (p.kind === 'rotor' || p.kind === 'shaft' || p.kind === 'gear') && (p as any).spin) as any[];
+
+  /* ================= drawing ================= */
+  type WS = { level: string; lit: Set<string>; open: Record<string, number>; rest: number; flow: number; mag?: { part: string; p: number; leave: number } | null };
+  const MAG = () => col('power', 'face', 'lit');
+  const onMag = () => pick([col('power', 'face'), page().bg, page().ink, col('power', 'stroke')], [MAG()]);
+  const st = (on: boolean) => (on ? 'lit' : 'normal');
+
+  function comets(Sp: number[][], phase: number, colr: string, op: number, n = 3, len = .12, w = 2.2 * SW) {
+    let s = '';
+    for (let k = 0; k < n; k++) {
+      const b = ((phase + k / n) % 1 + 1) % 1, a = Math.max(0, b - len), f = Math.min(1, b / .1, (1 - b) / .1);
+      const Pp = K.subPath(Sp, a, b);
+      if (Pp.length > 1 && f > 0) s += pathEl(Pp, colr, w, { op: op * f });
+    }
+    return s;
+  }
+  /* ---- a domed stage, opened along its near face (lava world.ts, generalised) ---- */
+  function drawDome(g: StageGeo, c: Cam, t: number, x: X, ws: WS) {
+    const Sx = (q: V3) => scr(c, q), N = 40;
+    const zr = g.rec ? zRim(g, x) : 0, zf = g.rec ? zFloor(g, x) : 0, R = g.rec;
+    const us = Array.from({ length: N + 1 }, (_, i) => g.U0 + (g.U1 - g.U0) * i / N);
+    const prof = (u: number) => (R && Math.abs(u - g.cu) < R.RC ? zr : zTop(g, u, g.V1, x));
+    let s = '';
+    const top: V3[] = [];
+    us.forEach(u => top.push([u, g.V1, prof(u)]));
+    for (let i = 1; i <= 12; i++) { const vv = g.V1 + (g.V0 - g.V1) * i / 12; top.push([g.U1, vv, zTop(g, g.U1, vv, x)]); }
+    us.slice().reverse().forEach(u => top.push([u, g.V0, zTop(g, u, g.V0, x)]));
+    for (let i = 11; i >= 1; i--) { const vv = g.V1 + (g.V0 - g.V1) * i / 12; top.push([g.U0, vv, zTop(g, g.U0, vv, x)]); }
+    s += K.em([K.poly(top.map(K.proj), 'face', 'stroke', 1.1)], c, 'ground');
+    [g.HD / 3, g.HD * 2 / 3].forEach(h => {
+      const pts: number[][] = [];
+      for (let i = 0; i <= 48; i++) {
+        const a = Math.PI * i / 48, dir = [Math.cos(a), -Math.sin(a)];
+        let lo = (R?.RC ?? 0) + .1, hi = 40; for (let j = 0; j < 30; j++) { const mm = (lo + hi) / 2; if (zTop(g, g.cu + dir[0] * mm, g.cv + dir[1] * mm, x) > h) lo = mm; else hi = mm; }
+        const u = g.cu + dir[0] * lo, vv = g.cv + dir[1] * lo; if (u < g.U0 || u > g.U1 || vv < g.V0) continue; pts.push(Sx([u, vv, h]));
+      }
+      s += pathEl(pts, col('ground', 'stroke'), 1.0 * SW, { dash: '4 7', op: .35 });
+    });
+    if (R) {
+      const rim = (a: number): V3 => [g.cu + R.RC * Math.cos(a), g.cv - R.RC * Math.sin(a), zr], flo = (a: number): V3 => [g.cu + R.RF * Math.cos(a), g.cv - R.RF * Math.sin(a), zf];
+      const AS = Array.from({ length: 37 }, (_, i) => Math.PI * i / 36);
+      s += K.em([K.poly(AS.map(a => K.proj(rim(a))), 'mid', 'stroke', 1.1)], c, 'ground');
+      s += K.em([K.poly(AS.map(a => K.proj(flo(a))), 'mid', 'stroke', .9)], c, 'ground');
+      const vis = AS.filter(a => -Math.cos(a) * R.CD + Math.sin(a) * R.CD + (R.RC - R.RF) > 0);
+      if (vis.length > 1) s += K.em([K.poly(vis.map(a => K.proj(rim(a))).concat(vis.slice().reverse().map(a => K.proj(flo(a)))), 'shade', 'stroke', 1.1)], c, 'ground');
+      for (const mo of spec.parts) if (mo.kind === 'mouth' && mo.at === spec.parts.find(q => q.kind === 'recess' && q.on === g.id)?.id) {
+        const r = m(mo.radius), ventPts = Array.from({ length: 25 }, (_, i) => { const a = Math.PI * i / 24; return K.proj([g.cu + r * Math.cos(a), g.cv - r * Math.sin(a), zf + .01]); });
+        s += K.em([K.poly(ventPts, 'face', 'stroke', 1.1)], c, 'power', 'lit');
+      }
+    }
+    // instruments standing on the dome (a post and its head; the dial is an overlay)
+    for (const ins of spec.parts) if (ins.kind === 'instrument' && ins.form === 'dial' && stageOf(ins.on)?.id === g.id) {
+      const q = S.get(ins.id)!.anchor('foot', x), h = m(ins.height), tz = q[2] - .2, TM = [q[0] - .2, q[1]];
+      s += K.em([...K.box(TM[0] - .09, TM[1] - .09, tz, .18, .18, h * .75, { top: 'face' }), ...K.box(TM[0] - .16, TM[1] - .16, tz + h * .75, .32, .32, h * .25, { top: 'face' })], c, 'structure', st(ws.lit.has(ins.id)));
+    }
+    if (g.section) {
+      const face: [number, number][] = [[g.U0, -g.D], [g.U1, -g.D]];
+      for (let i = N; i >= 0; i--) { const u = us[i]; if (!R || u >= g.cu + R.RC) face.push([u, zTop(g, u, g.V1, x)]); }
+      if (R) face.push([g.cu + R.RC, zr], [g.cu + R.RF, zf], [g.cu - R.RF, zf], [g.cu - R.RC, zr]);
+      for (let i = N; i >= 0; i--) { const u = g.U0 + (g.U1 - g.U0) * (N - i) / N; if (!R || u <= g.cu - R.RC) face.push([u, zTop(g, u, g.V1, x)]); }
+      const endF: V3[] = [[g.U1, g.V1, -g.D], [g.U1, g.V0, -g.D]];
+      for (let i = 12; i >= 0; i--) { const vv = g.V1 + (g.V0 - g.V1) * i / 12; endF.push([g.U1, vv, zTop(g, g.U1, vv, x)]); }
+      s += K.em([K.poly(face.map(([u, w]) => K.proj([u, g.V1, w])), 'mid', 'stroke', 1.1), K.poly(endF.map(K.proj), 'shade', 'stroke', 1.1)], c, 'ground');
+      const stc = col('ground', 'stroke'), depths = Array.from({ length: g.strata }, (_, i) => g.D * (.053 + .3 * Math.pow(i / Math.max(1, g.strata - 1), 1.4) * (g.strata > 1 ? 1 : 0)));
+      depths.forEach(d => {
+        let run: number[][] = [], prevU = -1e9;
+        const flush = () => { if (run.length > 1) s += pathEl(run, stc, 1.0 * SW, { dash: '4 7', op: .32 }); run = []; };
+        us.forEach(u => { const z = zTop(g, u, g.V1, x) - d; if (R && Math.abs(u - g.cu) <= R.RC + .2 && z >= zf - .25) { flush(); prevU = -1e9; return; } if (u - prevU > (g.U1 - g.U0) / N + .01) flush(); run.push(Sx([u, g.V1 + .01, z])); prevU = u; });
+        flush();
+        const e: number[][] = []; for (let i = 0; i <= 12; i++) { const vv = g.V1 + (g.V0 - g.V1) * i / 12; e.push(Sx([g.U1 + .01, vv, zTop(g, g.U1, vv, x) - d])); }
+        s += pathEl(e, stc, 1.0 * SW, { dash: '4 7', op: .32 });
+      });
+      for (const ly of spec.parts) if (ly.kind === 'layer' && ly.in === g.id) [m(ly.from), m(ly.to)].forEach(d => { s += pathEl([Sx([g.U0, g.V1 + .01, -d]), Sx([g.U1, g.V1 + .01, -d]), Sx([g.U1 + .01, g.V0, -d])], stc, 1.0 * SW, { dash: '4 7', op: .25 }); });
+      // the ground at rest: a dashed line along the section's top edge, the lifted sliver above it tinted
+      if (ws.rest > .003 && g.swCh) {
+        const PGt = page(), sNow = swOf(g, x), uu: number[] = [];
+        for (let u = g.cu - g.RSW * 1.7; u <= g.cu + g.RSW * 1.7 + .001; u += .25) uu.push(u);
+        if (R) uu.push(g.cu - R.RC, g.cu - R.RF, g.cu + R.RF, g.cu + R.RC); uu.sort((a, b) => a - b);
+        const cur = uu.map(u => Sx([u, g.V1 + .01, profS(g, u, sNow)])), rst = uu.map(u => Sx([u, g.V1 + .01, profS(g, u, 0)]));
+        const restC = pick([PGt.ink, PGt.muted], [col('ground', 'mid'), col('ground', 'face'), col('ground', 'shade'), PGt.bg]);
+        s += pathEl(cur.concat(rst.slice().reverse()), 'none', 1, { close: true, fill: PGt.muted, fop: .26, op: ws.rest });
+        s += pathEl(rst, restC, 1.8 * SW, { dash: '8 6', op: ws.rest * .95 });
+        K.mark('rest-level', restC, ws.rest * .95, worstOf(restC, [col('ground', 'mid'), col('ground', 'face'), col('ground', 'shade')]));
+      }
+      s += drawSection(g, c, t, x, ws);
+    }
+    return s;
+  }
+  /** the plumbing on a stage's near face (SCHEMATIC): lens chambers, their glow, pipes, flow comets */
+  function drawSection(g: StageGeo, c: Cam, t: number, x: X, ws: WS) {
+    const pop = ws.open[g.id] ?? 1; if (pop <= .003) return '';
+    let s = '';
+    const Sx = (q: V3) => scr(c, q), P2 = (u: number, w: number) => K.proj([u, g.V1 + .02, w]);
+    const mag = MAG(), flowC = onMag();
+    const band = (pts: V3[], hw: number) => { const Lp: number[][] = [], Rp: number[][] = []; pts.forEach(q => { Lp.push(P2(q[0] - hw, q[2])); Rp.push(P2(q[0] + hw, q[2])); }); return Lp.concat(Rp.reverse()); };
+    for (const [id, L] of LG) if (L.stage === g) {
+      const [ra, rb] = lensAB(L, x), ell = (k: number) => Array.from({ length: 64 }, (_, i) => { const a = 2 * Math.PI * i / 64; return P2(L.u + ra * k * Math.cos(a), L.z + rb * k * Math.sin(a)); });
+      s += K.em([K.poly(ell(1.35), 'face', null as any)], c, 'power', 'lit', { op: pop * .22 });
+      s += K.em([K.poly(ell(1.15), 'face', null as any)], c, 'power', 'lit', { op: pop * .3 });
+      void id;
+    }
+    // pipes first (the feeder passes behind the lens' rim), lenses over them, then the upper pipes
+    const pipes = spec.parts.filter(p => p.kind === 'pipe' && PG.get(p.id)?.section && (LG.get((p as any).to)?.stage === g || LG.get((p as any).from)?.stage === g)) as any[];
+    const drawPipe = (p: any) => {
+      const G = PG.get(p.id)!, n = 24, pts = Array.from({ length: n + 1 }, (_, i) => G.cl(i / n, x));
+      const inSlab = pts.filter(q => q[2] >= -g.D), below = pts.filter(q => q[2] <= -g.D + .3), lit = ws.lit.has(p.id);
+      s += K.em([K.poly(band(inSlab, G.w / 2), 'face', lit ? 'accent' : 'stroke', lit ? 2.4 : 1.2)], c, 'power', 'lit', { op: pop });
+      if (below.length > 1) [-G.w / 2, G.w / 2].forEach(oo => { s += pathEl(below.map(q => Sx([q[0] + oo, g.V1, q[2]])), col('power', 'stroke'), 1.3 * SW, { dash: K.DASH, op: pop * .8 }); });
+    };
+    pipes.filter(p => !LG.has(p.from)).forEach(drawPipe);
+    for (const [id, L] of LG) if (L.stage === g) {
+      const [ra, rb] = lensAB(L, x), lit = ws.lit.has(id), ell = Array.from({ length: 64 }, (_, i) => { const a = 2 * Math.PI * i / 64; return P2(L.u + ra * Math.cos(a), L.z + rb * Math.sin(a)); });
+      s += K.em([K.poly(ell, 'face', lit ? 'accent' : 'stroke', lit ? 2.6 : 1.4)], c, 'power', 'lit', { op: pop });
+    }
+    pipes.filter(p => LG.has(p.from)).forEach(drawPipe);
+    // flow: dark dashes riding up the pipes (faster while their stream channel is up)
+    if (pop > .5) for (const p of pipes) {
+      const f = phenOn(p.id, 'stream')[0]; if (!f) continue;
+      const G = PG.get(p.id)!, fl = f.ch ? nrm(f.ch, x) : REST, pts = Array.from({ length: 25 }, (_, i) => G.cl(i / 24, x)).filter(q => q[2] >= -g.D).map(q => Sx([q[0], g.V1 + .03, q[2]]));
+      const phase = (SPIN['flow:' + p.id] || (() => t * .05))(t);
+      const liveOn = ws.lit.has(p.id) || fl > .9;
+      s += comets(pts, phase, flowC, Math.min(1, pop * (.45 + .55 * Math.max(fl, liveOn ? 1 : 0))), 3, .11, (LG.has(p.from) ? 1.6 : 2.0) * SW);
+      if (liveOn && pop > .9) K.mark(`${p.id}-flow`, flowC, 1, mag);
+    }
+    return s;
+  }
+  /* ---- a fountain of clots from a mouth, rebuilt from each clot's launch phase every frame (lava world.ts) ---- */
+  const NC = 120;
+  const CL = (() => { const r = K.rng(11); return Array.from({ length: NC }, (_, i) => ({ ph: (i + r() * .6) / NC, h: .5 + .5 * Math.sqrt(r()), du: r() - .5, dv: r(), sz: r() })); })();
+  function jet(f: Phen, c: Cam, t: number) {
+    const g = SG.get(stageOf(f.part)!.id)!, x = xAt(t), zf = zFloor(g, x), PGt = page(), hot = live('power');
+    const HF = m(f.size ?? 200), G = .098 * 100 / M, PER = 2 * Math.sqrt(2 * G * HF) / G, JET: [number, number] = [g.cu, -.25];
+    const fK = (tt: number) => (f.ch ? nrm(f.ch, xAt(tt)) : 1);
+    const bgs = [PGt.bg, col('ground', 'mid'), col('ground', 'shade'), col('ground', 'face'), col('air', 'face')];
+    const hotOk = bgs.every(b => K.contrast(hot, b) >= 3.4), rimC = hotOk ? '' : pick([col('power', 'stroke'), PGt.ink], bgs), cinder = pick([PGt.muted, col('ground', 'stroke'), PGt.ink], bgs);
+    let s = '', nHot = 0, nCin = 0;
+    const r0 = clamp(.08 * c.k, 2.4, 8) * A(1, 1.15), F = fK(t);
+    if (F > .02) {
+      const hc = HF * F * .97, core = (k: number) => { const pts: number[][] = [], wv = (h: number) => lerp(.34, .03, Math.pow(h / Math.max(.01, hc), 1.4)) * k; for (let i = 0; i <= 12; i++) { const h = hc * i / 12; pts.push(scr(c, [JET[0] - wv(h) + .08 * h * h, JET[1], zf + h])); } for (let i = 12; i >= 0; i--) { const h = hc * i / 12; pts.push(scr(c, [JET[0] + wv(h) + .08 * h * h, JET[1], zf + h])); } return pts; };
+      const on = clamp(F * 4);
+      s += pathEl(core(2.6), 'none', 1, { close: true, fill: MAG(), fop: .16, op: on * .9 }) + pathEl(core(1.7), 'none', 1, { close: true, fill: MAG(), fop: .3, op: on * .9 });
+      s += pathEl(core(1), col('power', 'stroke'), 1.2 * SW, { close: true, fill: MAG(), op: on });
+    }
+    CL.forEach(cl => {
+      const age = ((t - cl.ph * PER) % PER + PER) % PER, tl = t - age, Fl = fK(tl);
+      if (Fl < .03) return;
+      const v0 = Math.sqrt(2 * G * HF * Fl * cl.h), z = v0 * age - G * age * age / 2;
+      if (z < 0) return;
+      const ap = v0 / G, after = Math.max(0, age - ap);
+      const q: V3 = [JET[0] + cl.du * .2 * v0 * age + .07 * after, JET[1] - cl.dv * .1 * v0 * age, zf + z];
+      const p = scr(c, q), cool = age > ap * 1.25, r = r0 * (cool ? .75 : 1) * (.8 + .4 * cl.sz);
+      if (cool) { s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="${cinder}"/>`; nCin++; }
+      else { s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r)}" fill="${hot}"${rimC ? ` stroke="${rimC}" stroke-width="1.6"` : ''}/>`; nHot++; }
+    });
+    if (nHot > 3) K.mark('clots', hotOk ? hot : rimC, 1, worstOf(hotOk ? hot : rimC, bgs));
+    if (nCin > 3) K.mark('cinders', cinder, 1, worstOf(cinder, bgs));
+    if (nHot + nCin > 0 || F > .02) K.moving('fountain', c, [[JET[0] - 1.2, -.3, zf], [JET[0] + 1.8, -.3, zf], [JET[0] - 1.2, -.3, zf + HF + .2], [JET[0] + 1.8, -.3, zf + HF + .2]]);
+    return s;
+  }
+  function plume(f: Phen, c: Cam, t: number) {
+    const g = SG.get(stageOf(f.part)!.id)!, zf = zFloor(g, xAt(t)), jf = phenOn(f.part, 'jet')[0];
+    const fK = (tt: number) => (jf?.ch ? nrm(jf.ch, xAt(tt)) : .3), PL = .3 + .7 * (fK(t - .4) + fK(t - 1.4) + fK(t - 2.8)) / 3;
+    const n = 16, Pp = 12, haze = page().muted, sc = (jf ? m(jf.size ?? 200) : 2.2) / 2.2;
+    let top = zf, s = '';
+    for (let i = 0; i < n; i++) {
+      const k = ((t / Pp + i / n) % 1 + 1) % 1, grow = Math.min(1, k / .1) * Math.min(1, (1 - k) / .35);
+      if (grow <= .02) continue;
+      const h = zf + (1.0 + (1.8 + 3.6 * PL) * k) * sc, r = (.35 + 1.3 * k) * (.45 + .55 * PL) * sc;
+      const q: V3 = [g.cu + (.25 + (1.2 + 2.8 * PL) * Math.pow(k, 1.3)) * sc, -.7 - .4 * k, h], p = scr(c, q);
+      s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(r * c.k * 1.2247)}" fill="${haze}"${K.opAttr((.06 + .09 * PL) * grow)}/>`;
+      if (grow > .4) top = Math.max(top, h + r * .8);
+    }
+    if (!s) return '';
+    K.moving('plume', c, [[g.cu - .6, -.8, zf + 1], [g.cu + 4.6 * sc, -.8, zf + 1], [g.cu - .6, -.8, top], [g.cu + 4.6 * sc, -.8, top]]);
+    return s;
+  }
+  /* ---- machines: towers, housings, shafts, gears, rotors, props, cables ---- */
+  function rotorAngle(p: any, t: number) { return SPIN[p.id] ? SPIN[p.id](t) : 0; }
+  function blades(p: any, c: Cam, t: number, x: X, lit: boolean) {
+    const ax = AX.get(p.id)!, C = ax.p0, R = m(p.radius), hub = m(p.hub), th = rotorAngle(p, t), beta = p.pitch ? x[p.pitch] * D2R : 0;
+    const out: string[] = [];
+    const n: V3 = p.faces === '+v' ? [0, 1, 0] : p.faces === '-v' ? [0, -1, 0] : p.faces === '+u' ? [1, 0, 0] : [-1, 0, 0];
+    const E: V3 = Math.abs(n[0]) > .5 ? [0, 1, 0] : [1, 0, 0], Wz: V3 = [0, 0, 1];
+    const sh: any[] = [];
+    for (let i = 0; i < p.blades; i++) {
+      const a = th + i * 2 * Math.PI / p.blades, d = K.add(K.mul(Wz, Math.cos(a)), K.mul(E, Math.sin(a))), mo = K.add(K.mul(Wz, -Math.sin(a)), K.mul(E, Math.cos(a)));
+      const stations = [0, .15, .35, .6, .85, 1].map(sp => {
+        const chord = R * [.03, .062, .058, .042, .028, .006][[0, .15, .35, .6, .85, 1].indexOf(sp)], tw = [20, 14, 6, 1, -2, -4][[0, .15, .35, .6, .85, 1].indexOf(sp)] * D2R + beta;
+        const le = K.add(K.mul(mo, Math.cos(tw)), K.mul(n, Math.sin(tw)));
+        return { c: K.add(C, K.mul(d, hub + (R - hub) * sp)), le, chord, off: chord * .3 };
+      });
+      sh.push({ d: K.depth(K.add(C, K.mul(d, R / 2))), s: K.loft(stations, R * .004) });
+    }
+    sh.sort((a, b) => a.d - b.d);
+    const back = sh.filter(b => b.d < K.depth(C)), front = sh.filter(b => b.d >= K.depth(C));
+    back.forEach(b => out.push(K.em(b.s, c, 'structure', st(lit))));
+    out.push(K.em(K.cylAxis(K.add(C, K.mul(n, -hub * .6)), K.add(C, K.mul(n, hub * .5)), hub * .7), c, 'structure', st(lit)));
+    out.push(K.em(K.cylAxis(K.add(C, K.mul(n, hub * .5)), K.add(C, K.mul(n, hub * 1.1)), hub * .35), c, 'structure', st(lit)));
+    front.forEach(b => out.push(K.em(b.s, c, 'structure', st(lit))));
+    if (Math.abs(rotorRate(p, t)) > .01 && x[p.spin] > .5) K.moving('rotor:' + p.id, c, [[C[0] - R, C[1], C[2] - R], [C[0] + R, C[1], C[2] + R], [C[0] - R, C[1], C[2] + R], [C[0] + R, C[1], C[2] - R]]);
+    return out.join('');
+  }
+  const rotorRate = (p: any, t: number) => (p.spin ? keyed(KEYS[p.spin], t) : 0);
+  function drum(p: any, c: Cam, t: number, x: X, ws: WS) {
+    const ax = AX.get(p.id)!, R = m(p.radius), open = ws.level === p.id, lit = ws.lit.has(p.id);
+    if (!open) return K.em(K.cylAxis(ax.p0, ax.p1, R), c, 'power', st(lit));
+    // its end shield off: the stator ring with coils on teeth, the poles turning inside (SCHEMATIC)
+    const F = ax.p0, ring = (r: number, n = 72) => Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n; return scr(c, [F[0] + r * Math.cos(a), F[1], F[2] + r * Math.sin(a)]); });
+    const PGt = page(), A0 = rotorAngle(p, t), nT = 9, nP = 6, Rt = R * .67, Rr = R * .39, coil = live('power');
+    let s = K.em(K.cylAxis([F[0], F[1] - .02, F[2]], ax.p1, R), c, 'structure');
+    s += pathEl(ring(R), col('structure', 'stroke'), 1.6 * SW, { close: true, fill: col('structure', 'mid') });
+    s += pathEl(ring(Rt * 1.12), col('structure', 'stroke'), 1.2 * SW, { close: true, fill: PGt.bg });
+    const fieldOp = ws.flow;
+    for (let j = 0; j < nT; j++) {
+      const a = Math.PI / 2 - (j + .5) * 2 * Math.PI / nT, near = Math.min(...Array.from({ length: nP }, (_, q) => Math.abs(((a - A0 - q * 2 * Math.PI / nP) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI)));
+      const glow = clamp(1.3 - near / (14 * D2R)) * fieldOp;
+      const tooth = [[Rt, -.06], [R * .98, -.09], [R * .98, .09], [Rt, .06]].map(([r, da]) => scr(c, [F[0] + r * Math.cos(a + da), F[1] + .01, F[2] + r * Math.sin(a + da)]));
+      s += pathEl(tooth, col('structure', 'stroke'), 1.1 * SW, { close: true, fill: col('structure', 'shade') });
+      const loop = [[Rt * 1.04, -.12], [R * .9, -.14], [R * .9, .14], [Rt * 1.04, .12]].map(([r, da]) => scr(c, [F[0] + r * Math.cos(a + da), F[1] + .02, F[2] + r * Math.sin(a + da)]));
+      s += pathEl(loop, glow > .5 ? coil : col('power', 'stroke'), (glow > .5 ? 2.6 : 1.6) * SW, { close: true });
+      if (glow > .9) K.mark('coil', coil, 1, PGt.bg);
+    }
+    for (let q = 0; q < nP; q++) {
+      const a = A0 + q * 2 * Math.PI / nP, pole = [[Rr * .3, -.18], [Rr, -.22], [Rr, .22], [Rr * .3, .18]].map(([r, da]) => scr(c, [F[0] + r * Math.cos(a + da), F[1] + .03, F[2] + r * Math.sin(a + da)]));
+      s += pathEl(pole, col('power', 'stroke'), 1.2 * SW, { close: true, fill: q % 2 ? col('power', 'mid') : col('power', 'face', 'lit') });
+      if (fieldOp > .05) {
+        const a2 = a + Math.PI / nP, Sp = [[Rr, a], [Rt * 1.02, a + .1], [Rt * 1.02, a2 - .1], [Rr, a2]].map(([r, aa]) => scr(c, [F[0] + r * Math.cos(aa), F[1] + .04, F[2] + r * Math.sin(aa)]));
+        s += K.fieldLoop(Sp, t + q * .37, { role: 'power', op: fieldOp, knock: false });
+      }
+    }
+    K.moving('drum:' + p.id, c, [[F[0] - Rt, F[1], F[2] - Rt], [F[0] + Rt, F[1], F[2] + Rt]]);
+    return s;
+  }
+  function housing(p: any, c: Cam, t: number, ws: WS) {
+    const B = BG.get(p.id)!, a = B.a, b = B.b, lit = ws.lit.has(p.id);
+    if (ws.level !== p.id && !isInside(ws.level, p.id)) return K.em(K.box(a[0], a[1], a[2], b[0] - a[0], b[1] - a[1], b[2] - a[2], { top: 'face' }), c, 'structure', st(lit));
+    // cut open: the floor and the two far walls; the lid and the near walls (+u, +v) are off
+    const fl = K.box(a[0], a[1], a[2], b[0] - a[0], b[1] - a[1], .12, { top: 'mid' });
+    const wu = [K.poly([[a[0], a[1], a[2]], [a[0], b[1], a[2]], [a[0], b[1], b[2]], [a[0], a[1], b[2]]].map(q => K.proj(q as V3)), 'shade', 'stroke', 1.1)];
+    const wv = [K.poly([[a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], a[1], b[2]], [a[0], a[1], b[2]]].map(q => K.proj(q as V3)), 'mid', 'stroke', 1.1)];
+    let s = K.em([...wu, ...wv, ...fl], c, 'structure');
+    s += pathEl([[a[0], b[1], b[2]], [b[0], b[1], b[2]], [b[0], a[1], b[2]]].map(q => scr(c, q as V3)), col('structure', 'stroke'), 1.2 * SW, { dash: K.DASH, op: .6 });
+    return s;
+  }
+  const isInside = (level: string, host: string): boolean => { let q = level ? P.get(level) : undefined; while (q) { const h = (q as any).in; if (h === host) return true; q = h ? P.get(h) : undefined; } return false; };
+  function shaftDraw(p: any, c: Cam, t: number, ws: WS) {
+    const ax = AX.get(p.id)!, lit = ws.lit.has(p.id);
+    if (!p.in) { const r = ax.r as [number, number]; return K.em(K.frustum(ax.p0, [[0, r[0]], [ax.p1[2] * .6, (r[0] + r[1]) / 2 * 1.02], [ax.p1[2], r[1]]], 'mid', 'face'), c, 'structure', st(lit)); }
+    const r = ax.r as number, th = rotorAngle(p, t);
+    let s = K.em(K.cylAxis(ax.p0, ax.p1, r), c, 'structure', st(lit));
+    const k = Math.cos(th) > 0 ? 1 : 0, sp = (q: V3) => K.add(q, [r * Math.sin(th) * .9, 0, r * Math.cos(th) * .9]);
+    if (k) s += pathEl([scr(c, sp(ax.p0)), scr(c, sp(ax.p1))], col('structure', 'stroke'), 1.6 * SW, { op: .8 });
+    return s;
+  }
+  function gearDraw(p: any, c: Cam, t: number, x: X, ws: WS, ex: number) {
+    const ax = AX.get(p.id)!, r = ax.r as number, lit = ws.lit.has(p.id), n = p.stages, L = ax.p0[1] - ax.p1[1];
+    let s = '';
+    for (let i = n - 1; i >= 0; i--) {
+      const y0 = ax.p0[1] - L * i / n + ex * (n / 2 - i) * .25 * L / n, y1 = y0 - L / n * .9, rr = r * (1 - .18 * i);
+      s += K.em(K.cylAxis([ax.p0[0], y0, ax.p0[2]], [ax.p0[0], y1, ax.p0[2]], rr), c, 'structure', st(lit));
+      const th = rotorAngle(p, t) * (1 + i * 1.6);
+      s += pathEl(K.arcPts(0, 0, 1, 0, 0, 1).length ? [scr(c, [ax.p0[0] + rr * .7 * Math.sin(th), y0 + .01, ax.p0[2] + rr * .7 * Math.cos(th)]), scr(c, [ax.p0[0], y0 + .01, ax.p0[2]])] : [], col('structure', 'stroke'), 1.4 * SW, { op: .7 });
+    }
+    return s;
+  }
+  function propDraw(p: any, c: Cam, ws: WS) {
+    const s0 = S.get(p.id)!.pts(rest), a = s0[0], b = s0[7], lit = ws.lit.has(p.id);
+    let s = K.em(p.form === 'cyl' ? K.cylAxis([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, a[2]], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, b[2]], (b[0] - a[0]) / 2) : K.box(a[0], a[1], a[2], b[0] - a[0], b[1] - a[1], b[2] - a[2], { top: 'face' }), c, roleOf(p), st(lit));
+    if (p.form === 'box') for (let i = 1; i < 4; i++) { const y = lerp(a[1], b[1], i / 4); s += pathEl([scr(c, [b[0] + .01, y, a[2] + .1]), scr(c, [b[0] + .01, y, b[2] - .1])], col(roleOf(p), 'stroke'), 1.2 * SW); }
+    return s;
+  }
+  function cableDraw(p: any, c: Cam, t: number, x: X, ws: WS) {
+    const G = PG.get(p.id)!, pts = G.pts3!(x).map(q => scr(c, q)), lit = ws.lit.has(p.id);
+    const f = phenOn(p.id, 'current')[0], on = f?.ch ? nrm(f.ch, x) : REST;
+    let s = K.conductor(pts, 4.2, { role: 'power', lit, op: 1 });
+    if (f) s += K.current(pts, (SPIN['flow:' + p.id] || (() => t))(t), { op: Math.max(REST, on), role: 'power', w: 2.6, dash: [9, 8], on: col(lit ? 'power' : 'structure', 'mid') });
+    return s;
+  }
+  /* ---- the air through a rotor: stream lines, slowing and widening behind it ---- */
+  function airStream(f: Phen, c: Cam, t: number, x: X, ws: WS) {
+    const p: any = P.get(f.part)!, ax = AX.get(p.id)!, C = ax.p0, R = m(p.radius), on = f.ch ? nrm(f.ch, x) : REST;
+    const liveOn = ws.lit.has(f.part) || ws.lit.has('air:' + f.part);
+    const ph = (SPIN['flow:' + f.part] || ((tt: number) => tt * 8))(t);
+    let s = '';
+    const lines = [[.95, 40], [.75, 130], [.9, 220], [.6, 300], [.85, 0]];
+    lines.forEach(([rf, ang], i) => {
+      const a = ang * D2R, off = (k: number) => R * rf * (1 + .28 * clamp((k - .45) / .4)), pts: V3[] = [];
+      for (let k = 0; k <= 1.0001; k += .05) { const v = C[1] + R * 1.4 - k * R * 3.0; pts.push([C[0] + off(k) * Math.cos(a), v, C[2] + off(k) * Math.sin(a)]); }
+      s += K.stream(c, pts, ph + i * 17, { role: 'air', op: Math.max(.35, on * (liveOn ? 1 : .6)), live: liveOn, n: 3, len: R * .18 });
+    });
+    if (liveOn) K.moving('air:' + f.part, c, [[C[0] - R, C[1] + R * 1.4, C[2] - R], [C[0] + R, C[1] - R * 1.6, C[2] + R]]);
+    return s;
+  }
+  function phenDraw(c: Cam, t: number, x: X, ws: WS, level: string) {
+    let s = '';
+    for (const f of spec.phen) {
+      const host = S.get(f.part)!; if (host.level && host.level !== level && !isInside(level, host.level) && level !== host.level) continue;
+      if (f.kind === 'jet') s += jet(f, c, t);
+      else if (f.kind === 'plume') s += plume(f, c, t);
+      else if (f.kind === 'stream' && P.get(f.part)!.kind === 'rotor') s += airStream(f, c, t, x, ws);
+    }
+    return s;
+  }
+  function draw(v: View, t: number) {
+    const c = v.cam, ws: WS = v.ws, x = xAt(t);
+    K.setLOD(c.k);
+    let s = '';
+    for (const [, g] of SG) {
+      if (g.flat) s += K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, g.strata ? [.3, .65].slice(0, g.strata) : []), c, 'ground');
+      else s += drawDome(g, c, t, x, ws);
+    }
+    // machines, back to front: towers, cables on the outside, housings (open at their level), what is inside, rotors
+    const lvl = ws.level;
+    for (const p of spec.parts) if (p.kind === 'shaft' && !p.in) s += shaftDraw(p, c, t, ws);
+    for (const p of spec.parts) if (p.kind === 'pipe' && !PG.get(p.id)!.section && !p.in && lvl === '') s += cableDraw(p, c, t, x, { ...ws, lit: ws.lit });
+    for (const p of spec.parts) if (p.kind === 'chamber' && p.on) {
+      s += housing(p, c, t, ws);
+      if (lvl === p.id || isInside(lvl, p.id)) {
+        const inside = spec.parts.filter(q => (q as any).in === p.id).sort((a, b) => K.depth(S.get(a.id)!.anchor('centre', x)) - K.depth(S.get(b.id)!.anchor('centre', x)));
+        for (const q of spec.parts) if (q.kind === 'pipe' && (q.in === p.id || S.get(q.id)!.level === p.id)) s += cableDraw(q, c, t, x, ws);
+        for (const q of inside) {
+          if (q.kind === 'shaft') s += shaftDraw(q, c, t, ws);
+          else if (q.kind === 'gear') s += gearDraw(q, c, t, x, ws, ws.open[q.id] ?? 0);
+          else if (q.kind === 'rotor') s += drum(q, c, t, x, ws);
+          else if (q.kind === 'prop') s += propDraw(q, c, ws);
+        }
+      }
+    }
+    for (const p of spec.parts) if (p.kind === 'rotor' && p.form === 'blades') s += blades(p, c, t, x, ws.lit.has(p.id));
+    s += phenDraw(c, t, x, ws, lvl);
+    // the beat's action: the subject itself moving
+    for (const a of ACT) if (t >= a.a - .05 && t <= a.b + .05) K.action(a.part, c, S.get(a.part)!.pts(x).concat(S.get(a.part)!.pts(rest)));
+    return s;
+  }
+
+  /* ================= overlays: the dial, the magnifier, labels ================= */
+  function dialAt(c: Cam, t: number, ins: any, big = false) {
+    const q = S.get(ins.id)!.anchor('top', xAt(t)), p = scr(c, q), R = big ? A(66, 76) : A(50, 58);
+    return { p, R, ctr: [p[0], p[1] - R - 10] as [number, number] };
+  }
+  function dial(c: Cam, t: number, ins: any, op: number, lit: boolean, big: boolean) {
+    if (op <= .003) return { svg: '', ctr: [0, 0] as [number, number], R: 0, scale: [0, 0] as [number, number] };
+    const PGt = page(), { p, R, ctr } = dialAt(c, t, ins, big), x = xAt(t);
+    const ang = (v: number) => (-90 - 60 * v) * Math.PI / 180, pt = (a: number, r: number) => [ctr[0] + r * Math.cos(a), ctr[1] + r * Math.sin(a)];
+    const needle = lit ? live('structure') : PGt.ink, ncol = K.contrast(needle, PGt.surface) >= 3.4 ? needle : PGt.ink;
+    let s = `<g opacity="${op.toFixed(3)}">`;
+    s += pathEl([p, [ctr[0], ctr[1] + R]], PGt.muted, 1.6);
+    s += `<circle cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="${f1(R)}" fill="${PGt.surface}" stroke="${accent('structure')}" stroke-width="2"/>`;
+    s += pathEl(K.arcPts(ctr[0], ctr[1], R * .78, ang(1.05), ang(-.35), 32), PGt.muted, 1.6);
+    for (let i = -1; i <= 4; i++) { const a = ang(i / 4), w = i === 0 ? 2.6 : 1.4; s += pathEl([pt(a, R * .66), pt(a, R * (i === 0 ? .92 : .86))], i === 0 ? PGt.ink : PGt.muted, w); }
+    const a = ang(clamp(nrm(ins.dial, x), -.2, 1.05));
+    s += pathEl([ctr, pt(a, R * .8)], ncol, 3.2) + `<circle cx="${f1(ctr[0])}" cy="${f1(ctr[1])}" r="4.5" fill="${ncol}"/>`;
+    s += `</g>`;
+    K.mark('dial-needle', ncol, op, PGt.surface);
+    K.keepClear('dial', [[ctr[0] - R, ctr[1] - R], [ctr[0] + R, ctr[1] + R]], op, 2);
+    return { svg: s, ctr, R, scale: pt(ang(.5), R * .78) as [number, number] };
+  }
+  function meter(c: Cam, t: number, ins: any, op: number) {
+    if (op <= .003) return { svg: '', top: [0, 0], bot: [0, 0] };
+    const PGt = page(), x = xAt(t), lv = clamp(nrm(ins.dial, x)), mx = A(1190, 820), my = A(440, 1440), mh = A(250, 300), mw = A(42, 46), lvC = live('air');
+    const tick = (k: number) => `<path d="M${f1(mx - 8)} ${f1(my - mh * k)}H${f1(mx + mw + 8)}" stroke="${PGt.muted}" stroke-width="1.6"/>`;
+    const svg = `<g opacity="${op.toFixed(3)}"><rect x="${f1(mx)}" y="${f1(my - mh)}" width="${mw}" height="${mh}" rx="3" fill="${PGt.surface}" stroke="${PGt.muted}" stroke-width="1.6"/>` +
+      `<rect x="${f1(mx + 5)}" y="${f1(my - 5 - (mh - 10) * lv)}" width="${mw - 10}" height="${f1((mh - 10) * lv)}" rx="2" fill="${lvC}"/>` + tick(1 / 8) + tick(1) + `</g>`;
+    K.mark('meter', lvC, op, PGt.surface);
+    return { svg, top: [mx + mw + 20, my - mh], bot: [mx + mw + 20, my - mh / 8] };
+  }
+  const BUB = () => A({ c: [1230, 380], r: 210 }, { c: [690, 1010], r: 200 });
+  /** the magnifier's content: a parcel of magma in a pipe (gas dissolved, bubbles, foam), or a blade's true section */
+  const SITES = (() => { const r = K.rng(5), out: { x: number; y: number; n: number; g: number; dot: boolean }[] = []; for (let i = 0; i < 90; i++) out.push({ x: r() * 2 - 1, y: r() * 2 - 1, n: r() * .85, g: r(), dot: i >= 44 }); return out; })();
+  function magmaIn(C: number[], R: number, t: number, f: Phen) {
+    const x = xAt(t), g = f.ch ? x[f.ch] : 0, ph = (SPIN['rise:' + f.part] || ((tt: number) => tt * .03))(t), mag = MAG(), out = onMag(), gas = page().surface;
+    let s = `<circle cx="${f1(C[0])}" cy="${f1(C[1])}" r="${f1(R + 2)}" fill="${mag}"/>`;
+    const pos = (q: { x: number; y: number }, j: number) => { const y = ((q.y + 1 - ph * 2) % 2 + 2) % 2 - 1; return [C[0] + R * (q.x + .015 * Math.sin(t * 3 + j)), C[1] + R * (y + .015 * Math.cos(t * 2.6 + j * 1.7))]; };
+    const dop = clamp(1 - g * 1.2);
+    if (dop > .01) SITES.forEach((q, j) => { const p = pos(q, j); s += `<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="${f1(R * .013 + 1.3)}" fill="${out}"${K.opAttr(dop)}/>`; });
+    const bs: { p: number[]; r: number }[] = [];
+    SITES.forEach((q, j) => { if (q.dot) return; const born = clamp((g - q.n) * 3), grow = clamp(g - 1), r = R * (born * (.055 + .03 * q.g) + grow * (.06 + .08 * q.g)); if (r > .5) bs.push({ p: pos(q, j), r }); });
+    if (bs.length) { s += bs.map(b => `<circle cx="${f1(b.p[0])}" cy="${f1(b.p[1])}" r="${f1(b.r + 1.6)}" fill="${out}"/>`).join(''); s += bs.map(b => `<circle cx="${f1(b.p[0])}" cy="${f1(b.p[1])}" r="${f1(Math.max(.2, b.r - 1.2))}" fill="${gas}"/>`).join(''); }
+    K.mark('gas', out, 1, mag);
+    return s;
+  }
+  /** a blade's true section (A-A): the airfoil, the wind, the headwind of its own motion, the apparent wind, lift */
+  function bladeSection(C: number[], R: number, t: number, op: number) {
+    const PGt = page(), cD = live('structure'), cA = live('air'), sc = R / 210;
+    const L = 250 * sc, th = 8 * D2R, cd = [-Math.cos(th), Math.sin(th)], cn = [Math.sin(th), Math.cos(th)];
+    const yt = (u: number) => 1.05 * (.2969 * Math.sqrt(u) - .126 * u - .3516 * u * u + .2843 * u ** 3 - .1015 * u ** 4) * .5;
+    const at = (u: number, y: number) => [C[0] + 40 * sc + (u - .35) * L * cd[0] * -1 + y * L * cn[0] * -1, C[1] + (u - .35) * L * cd[1] * -1 + y * L * cn[1] * -1];
+    const up: number[][] = [], lo: number[][] = []; for (let i = 0; i <= 24; i++) { const u = (1 - Math.cos(Math.PI * i / 24)) / 2; up.push(at(u, yt(u) + .03 * Math.sin(Math.PI * u))); lo.unshift(at(u, -yt(u) + .03 * Math.sin(Math.PI * u))); }
+    let s = `<path d="${K.pth(up.concat(lo), true)}" fill="${col('structure', 'mid')}" stroke="${col('structure', 'stroke')}" stroke-width="2"/>`;
+    const P0 = [C[0] - 120 * sc, C[1] + 60 * sc], arr = (a: number[], b: number[], cc: string) => pathEl([a, b], cc, 3.2) + K.arrowHead(b, a, cc, 16);
+    const wind = [P0[0], P0[1] - 130 * sc], head = [P0[0] + 150 * sc, P0[1] - 130 * sc];
+    s += arr([P0[0], P0[1]], wind, cA);
+    s += arr([P0[0] + 150 * sc, P0[1]], [P0[0] + 150 * sc - 150 * sc * 0, P0[1]], cA);
+    s += arr(head, [head[0] - 150 * sc, head[1]], cA);
+    s += arr([head[0], head[1] + 0], [P0[0] - 0, P0[1] - 0], PGt.muted);
+    const lc = [C[0] + 30 * sc, C[1] - 10 * sc], lt = [lc[0] - 60 * sc, lc[1] - 150 * sc];
+    s += arr(lc, lt, cD);
+    K.mark('section-arrows', cA, op, PGt.surface); K.mark('lift', cD, op, PGt.surface);
+    K.keepClear('lift-head', [lt], op, 12);
+    return { svg: s, pts: [wind, [head[0] - 75 * sc, head[1]], [(head[0] + P0[0]) / 2, (head[1] + P0[1]) / 2], lt] };
+  }
+  function magnifier(b: Clock, t: number, c: Cam, part: string, t0: number, leave: number, tagId: string | undefined) {
+    const B = BUB(), x = xAt(t), f = phenOn(part, 'bubbles')[0], pk = P.get(part)!;
+    let srcW: V3, inner: () => string, pts: number[][] = [];
+    if (pk.kind === 'pipe') {
+      const k = f?.pos ? clamp(nrm(f.pos, x)) : .5, G = PG.get(part)!; srcW = G.cl(lerp(.08, .92, k), x); inner = () => (f ? magmaIn(B.c, B.r, t, f) : '');
+      // labels on the magnified part start inside the bubble (on the parcel), never on the pipe the cone leaves
+      pts = [[.1, .25], [.2, .1], [-.15, .3]].map(([a, bb]) => [B.c[0] + B.r * a, B.c[1] + B.r * bb]);
+    }
+    else { const S0 = S.get(part)!; srcW = S0.anchor('rim', x); const sec = bladeSection(B.c, B.r, t, 1 - leave); pts = sec.pts; inner = () => sec.svg; }
+    const src = scr(c, srcW);
+    const tp = A([B.c[0] + B.r + 16, B.c[1] - B.r * .62], [B.c[0] + B.r * .9, B.c[1] - B.r * .95]);
+    const chip = tagId && b.items[tagId] ? K.tagItem(b, tagId, t, tp[0], tp[1], A('start', 'middle') as any) : '';
+    return { svg: K.bubble({ src, r1: 20, c: B.c, r2: B.r, acc: accent(b.acc), inner }, t - t0, leave) + chip, pts };
+  }
+
+  /* ================= shots: solved per aspect inside the safe box ================= */
+  const RECT: Record<string, { h: [number, number, number, number]; v: [number, number, number, number] }> = {
+    'caption-side': { h: [.1, .14, .56, .8], v: [.25, .42, .98, .72] },
+    'band-top': { h: [.1, .14, .56, .8], v: [.25, .42, .98, .72] },
+    magnifier: { h: [.05, .2, .44, .8], v: [.03, .45, .46, .76] },
+  };
+  const ranged = (): X[] => { const lo: X = { ...rest }, hi: X = { ...rest }; for (const k in CH) { lo[k] = CH[k].min; hi[k] = CH[k].max; } return [rest, lo, hi]; };
+  const shotCam = (id: string) => () => {
+    const sh = spec.shots[id], pts: V3[] = [];
+    for (const xx of ranged()) for (const f of sh.frame) { const s0 = S.get(typeof f === 'string' ? f : f.part)!; if (typeof f === 'string') pts.push(...s0.pts(xx)); else pts.push(s0.anchor(f.at ?? 'centre', xx)); }
+    const R = RECT[sh.room];
+    return K.shotFit(pts, R.h, R.v, { pad: 8, kMax: sh.kMax ? sh.kMax : undefined });
+  };
+
+  /* ================= beats ================= */
+  const lib = spec.beats, bIdx = new Map(lib.map((b, i) => [b.id, i]));
+  const worldTagsFor = (bid: string) => (spec.tags || []).filter(tg => (bIdx.get(bid) ?? 1e9) >= (bIdx.get(tg.from) ?? 1e9));
+  const itemsOf = (b: Beat | null, bid: string): ItemDef[] => {
+    const its: ItemDef[] = worldTagsFor(bid).map(tg => ({ id: tg.id, text: tg.text, phase: 'reveal', at: .3, until: 'keep' }));
+    if (!b) return its;
+    (b.tags || []).forEach(tg => its.push({ id: tg.id, text: tg.text, phase: tg.phase ?? 'reveal', ...(tg.t !== undefined ? { at: tg.t } : {}), ...(tg.until ? { until: tg.until } : {}) }));
+    (b.labels || []).forEach(l => its.push({ id: l.id, text: l.text, ...(l.t !== undefined ? { at: l.t } : {}), ...(l.until ? { until: l.until } : {}) }));
+    (b.notes || []).forEach(n => its.push({ id: n.id, text: n.text, ...(n.t !== undefined ? { at: n.t } : {}), ...(n.until ? { until: n.until } : {}) }));
+    return its;
+  };
+  const accOf = (b: Beat): Role => (b.acc as Role) || S.get(b.caption.part)!.role;
+  const levelOfShot = (sid: string) => spec.shots[sid].level ?? '';
+  const P_ = (c: Cam, q: V3) => scr(c, q) as [number, number];
+  /** a beat's world state at t: its level, lit parts, open sections, the rest line, the magnifier */
+  function wsOf(B: Beat | null, b: Clock, t: number, sid: string): WS {
+    const lit = new Set<string>();
+    if (B && b.capUp(t)) (B.lit || []).forEach(p => lit.add(p));
+    // a label lights its part from its time until the next label's (one subject at a time)
+    if (B?.labels?.length && t < b.readEnd) { const ls = B.labels.filter(l => b.items[l.id]); ls.forEach((l, i) => { const a0 = b.at(l.id) - .4, a1 = i + 1 < ls.length ? b.at(ls[i + 1].id) - .4 : b.readEnd; if (t > a0 && t < a1) lit.add(l.part); }); }
+    const open: Record<string, number> = {};
+    for (const [gid] of SG) open[gid] = sectionOpen(gid, b, t);
+    if (B?.reveal?.explode) open[B.reveal.explode] = b.reveal(t) * (1 - b.unreveal(t, .8));
+    const flow = B ? b.live(t, .4, .1) : REST;
+    return { level: levelOfShot(sid), lit, open, rest: restOf(b, t), flow };
+  }
+  // sections: closed before the beat that opens them (in this cut), opening during it, open after
+  let OPENER: Record<string, number> = {};
+  const sectionOpen = (gid: string, b: Clock, t: number) => {
+    const at = OPENER[gid]; if (at === undefined) return 1;
+    const i = (b as any).__i as number; if (i < at) return 0; if (i > at) return 1;
+    return b.reveal(t);
+  };
+  // the swell's rest line: in beats that move the ground or read its gauge, fading in at the start
+  const restBeats = new Set(lib.filter(B => (B.drive || []).some(d => [...SG.values()].some(g => g.swCh === d.ch)) || spec.shots[B.shot].frame.some(f => P.get(typeof f === 'string' ? f : f.part)?.kind === 'instrument')).map(B => B.id));
+  if (spec.hold.drive?.some(d => [...SG.values()].some(g => g.swCh === d.ch)) || spec.shots[spec.hold.shot].frame.some(f => P.get(typeof f === 'string' ? f : f.part)?.kind === 'instrument')) restBeats.add('hold');
+  const restOf = (b: Clock, t: number) => {
+    if (!restBeats.has(b.id)) return 0;
+    const inn = b.prev && restBeats.has(b.prev.id) ? 1 : seg(t, b.a, b.a + .8);
+    return inn * (b.next && !restBeats.has(b.next.id) ? 1 - seg(t, b.b - .6, b.b) : 1);
+  };
+  /** label plates: beside their parts, away from the caption (16:9: left; 9:16: toward the middle), stacked */
+  function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>) {
+    let s = '';
+    const used: number[][] = [], h = 22 * K.FR.TS + 10;
+    const free = (y: number) => { let yy = y; for (let k = 0; k < 8; k++) { if (!used.some(u => Math.abs(u[1] - yy) < h)) break; yy += h; } return yy; };
+    let mi = 0;
+    for (const l of B.labels || []) {
+      if (!b.items[l.id]) continue;
+      // a label on an instrument with a dial on screen names its scale: the leader starts at the needle's arc
+      if (dials[l.part]) { const sp = dials[l.part]; s += K.label(b, l.id, t, sp, [sp[0] - A(120, 70), sp[1] - A(90, 120)], 'end'); continue; }
+      if (magPart && l.part === magPart && magPts.length) {
+        const p = magPts[mi++ % magPts.length], Bb = BUB();
+        const to = A([Bb.c[0] + Bb.r + 46, p[1]], [Bb.c[0] + Bb.r * .45, Bb.c[1] + Bb.r + 84 + 60 * (mi - 1)]);
+        const yy = free(to[1]); used.push([to[0], yy]);
+        s += K.label(b, l.id, t, p, [to[0], yy], A('start', 'middle') as any);
+        continue;
+      }
+      const from = P_(c, S.get(l.part)!.anchor(l.at ?? 'left', x));
+      const T = l.text.toUpperCase(), w = K.monoWidth(T, 11 * K.FR.TS, 11 * K.FR.TS * .08) + 18 * K.FR.TS, L = A(140, 90), sf = K.FR.safe;
+      let to: [number, number], side: number;
+      if (K.FR.vertical) {
+        // 9:16: a column of plates ending at x 440 left of the subject (the world sits right of it), or starting at
+        // x 640 right of a subject on the left
+        side = from[0] > 470 ? -1 : 1; to = [side < 0 ? 440 : Math.max(640, from[0] + L), from[1]];
+      } else {
+        side = l.at === 'left' ? -1 : l.at === 'right' || l.at === 'rim' || l.at === 'end' ? 1 : -1;
+        if (side > 0 && from[0] + L + w > 1110) side = -1;
+        if (side < 0 && from[0] - L - w < sf.x0 + 4) side = 1;
+        to = [from[0] + side * L, from[1]];
+      }
+      const yy = free(to[1]); used.push([to[0], yy]);
+      s += K.label(b, l.id, t, from, [to[0], yy], side < 0 ? 'end' : 'start');
+    }
+    return s;
+  }
+  function notesOf(B: Beat, b: Clock, t: number, c: Cam, x: X, met?: { top: number[]; bot: number[] }) {
+    let s = '';
+    (B.notes || []).forEach((n, i) => {
+      if (!b.items[n.id]) return;
+      const s0 = S.get(n.part)!;
+      const jt = P.get(n.part)?.kind === 'mouth' ? phenOn(n.part, 'jet')[0] : undefined;
+      if (n.form === 'dim' && jt) {
+        // a jet's height: a dimension beside the column, from the vent floor to the jet's full height (to scale)
+        const g = SG.get(stageOf(n.part)!.id)!, r = m((P.get(n.part) as any).radius), zf = zFloor(g, x), HF = m(jt.size ?? 200);
+        const a: V3 = A([g.cu - 2.2 * r, 1.7 * r, zf] as V3, [g.cu - 1.5 * r, r, zf] as V3), e: V3 = [a[0], a[1], zf + HF];
+        s += K.dimItem(b, n.id, t, a, e, [1, -1, 0], c, { anchor: 'end', lx: -16, ly: 7 });
+      } else if (n.form === 'dim') {
+        const bx = s0.pts(x), lo = bx.reduce((a, q) => [Math.min(a[0], q[0]), Math.min(a[1], q[1]), Math.min(a[2], q[2])] as V3, [1e9, 1e9, 1e9] as V3), hi = bx.reduce((a, q) => [Math.max(a[0], q[0]), Math.max(a[1], q[1]), Math.max(a[2], q[2])] as V3, [-1e9, -1e9, -1e9] as V3);
+        const ax = n.axis ?? 'w', span = (hi[0] - lo[0]) + (hi[1] - lo[1]);
+        const a: V3 = ax === 'w' ? [lo[0] - .25 * span - .6, hi[1] + .25 * span + .3, lo[2]] : ax === 'u' ? [lo[0], hi[1], lo[2] - .2] : [hi[0], lo[1], lo[2] - .2];
+        const e: V3 = ax === 'w' ? [a[0], a[1], hi[2]] : ax === 'u' ? [hi[0], hi[1], lo[2] - .2] : [hi[0], hi[1], lo[2] - .2];
+        s += K.dimItem(b, n.id, t, a, e, ax === 'w' ? [1, -1, 0] : [0, 0, 1], c, { anchor: 'end', lx: -16, ly: 7 });
+      } else if (met && P.get(n.part)?.kind === 'instrument') {
+        const p = i === 0 ? met.bot : met.top; s += K.qtyItem(b, n.id, t, p[0], p[1], 'start');
+      } else { const p = P_(c, s0.anchor('right', x)); s += K.qtyItem(b, n.id, t, p[0] + 26, p[1] - 30 * i, 'start'); }
+    });
+    return s;
+  }
+  function tagsOf(B: Beat | null, b: Clock, t: number, magTag?: string) {
+    let s = ''; let k = 0;
+    const its = itemsOf(B, b.id).filter(it => !it.text.includes('MAGNIFIED') || it.id !== magTag);
+    for (const it of its) {
+      const isTag = worldTagsFor(b.id).some(w => w.id === it.id) || (B?.tags || []).some(tg => tg.id === it.id);
+      if (!isTag || !b.items[it.id] || t >= b.b || it.id === magTag) continue;
+      const p = A([K.FR.safe.x0 + 4 + 520 * k, 930], [K.FR.safe.x0 + 4, 1468 - 60 * k]);
+      s += K.tagItem(b, it.id, t, p[0], p[1], 'start'); k++;
+    }
+    return s;
+  }
+  const capOf = (B: Beat, c: Cam, x: X, magOn: boolean) => {
+    const an = P_(c, S.get(B.caption.part)!.anchor(B.caption.at ?? 'right', x));
+    if (magOn) { const Bb = BUB(); return A({ anchor: [Bb.c[0], Bb.c[1] + Bb.r] as [number, number], side: 'down' as const, y: Bb.c[1] + Bb.r + 56 }, { anchor: [Bb.c[0], Bb.c[1] - Bb.r] as [number, number], band: 'top' as const }); }
+    return A({ anchor: an, side: 'right' as const, x: 1180 }, { anchor: an, band: 'top' as const });
+  };
+  /** the hand-off path: along a part (a pipe, a stream line, a shaft), else from this caption's part to the next beat's */
+  const payOf = (B: Beat, b: Clock, c: Cam, x: X) => {
+    if (!B.hand) return null;
+    const along = B.hand.along;
+    if (along && PG.has(along)) { const G = PG.get(along)!; return { pts: Array.from({ length: 13 }, (_, i) => scr(c, G.cl(i / 12, x))), dy: 6 }; }
+    if (along && AX.has(along)) { const a = AX.get(along)!; return { pts: [scr(c, a.p0), scr(c, a.p1)], dy: -10 }; }
+    const nx = b.next && bIdx.has(b.next.id) ? lib[bIdx.get(b.next.id)!] : null;
+    const a = scr(c, S.get(B.caption.part)!.anchor('centre', x)), e = nx ? scr(c, S.get(nx.caption.part)!.anchor('centre', x)) : [a[0] + 200, a[1]];
+    return { pts: [a, [(a[0] + e[0]) / 2, Math.min(a[1], e[1]) - 40], e], dy: 6 };
+  };
+  const magOf = (B: Beat | null) => B?.reveal?.magnify;
+  const beatDefs: Record<string, BeatDef> = {};
+  lib.forEach(B => {
+    const tagMag = (B.tags || []).find(tg => tg.kind === 'MAGNIFIED')?.id;
+    const def: BeatDef = {
+      acc: accOf(B), text: B.text, ...(B.short ? { short: B.short } : {}), shot: shotCam(B.shot),
+      ...(B.enter && typeof B.enter !== 'string' ? { enter: 'dive' in B.enter ? { dive: { src: S.get(B.enter.dive)!.anchor('centre', rest), r1: 42, m: 6, c0: [.72, .44] } } : { surface: { src: S.get(B.enter.surface)!.anchor('centre', rest), r1: 42, m: 6, c0: [.72, .44] } } } : {}),
+      ...(B.reveal?.s !== undefined ? { reveal: B.reveal.s } : B.reveal ? { reveal: 1.0 } : {}),
+      ...(B.holdCam ? { holdCam: true } : {}), ...(B.push !== undefined ? { push: B.push } : {}), ...(B.extra !== undefined ? { extra: B.extra } : {}),
+      items: itemsOf(B, B.id), ...(B.hand ? { hand: { text: B.hand.text } } : {}),
+      view: (b, t) => {
+        const c = b.cam(t), x = xAt(t), ws = wsOf(B, b, t, B.shot);
+        let over = '';
+        const mg = magOf(B);
+        let magPts: number[][] = [];
+        if (mg) {
+          const prevSame = b.prev && magOf(lib[bIdx.get(b.prev.id) ?? -1] ?? null) === mg, nextSame = b.next && magOf(lib[bIdx.get(b.next.id) ?? -1] ?? null) === mg;
+          const leave = nextSame ? 0 : b.unreveal(t, .8);
+          const r = magnifier(b, t, c, mg, prevSame ? -99 : b.revealStart, leave, tagMag);
+          over += r.svg; magPts = r.pts;
+        }
+        // instruments framed by the shot show their dial or meter while the beat is live
+        let met: { top: number[]; bot: number[] } | undefined;
+        const dials: Record<string, [number, number]> = {};
+        for (const f of spec.shots[B.shot].frame) {
+          const ins: any = P.get(typeof f === 'string' ? f : f.part); if (ins?.kind !== 'instrument') continue;
+          const hold = b.next && b.next.id === 'hold';
+          const op = b.live(t, .5) * (hold ? 1 : 1 - seg(t, b.readEnd, b.readEnd + .5)), litD = b.capUp(t);
+          if (ins.form === 'dial') { const big = B.caption.part === ins.id; const d = dial(c, t, ins, op, litD, big); over += d.svg; dials[ins.id] = d.scale; }
+          else { const mt = meter(c, t, ins, op); over += mt.svg; met = mt; }
+        }
+        over += tagsOf(B, b, t, tagMag);
+        over += labelsOf(B, b, t, c, x, magPts, mg, dials);
+        over += notesOf(B, b, t, c, x, met);
+        // a dial's needle scale is where its label (urad) points when the caption is on the dial
+        const view: View = { level: ws.level || 'L1', cam: c, ws, over, cap: capOf(B, c, x, !!mg) };
+        const insCap: any = P.get(B.caption.part);
+        if (insCap?.kind === 'instrument' && insCap.form === 'dial') { const d = dialAt(c, t, insCap, true); view.cap = A({ anchor: P_(c, S.get(insCap.id)!.anchor('foot', x)), side: 'right' as const, x: 1180 }, { anchor: [d.ctr[0] + d.R - 1, d.ctr[1]] as [number, number], band: 'top' as const }); }
+        const pay = payOf(B, b, c, x); if (pay) view.pay = pay;
+        return view;
+      },
+    };
+    beatDefs[B.id] = def;
+  });
+  beatDefs.hold = {
+    acc: (lib[lib.length - 1].acc as Role) || 'structure', text: '', shot: shotCam(spec.hold.shot), ...(spec.hold.holdCam ? { holdCam: true } : {}), items: itemsOf(null, 'hold'),
+    view: (b, t) => {
+      const c = b.cam(t), ws = wsOf(null, b, t, spec.hold.shot);
+      let over = '';
+      // the dials of the picture being held: with holdCam the camera stays on the beat before, so its shot's
+      const held = spec.hold.holdCam && b.prev && bIdx.has(b.prev.id) ? lib[bIdx.get(b.prev.id)!].shot : spec.hold.shot;
+      for (const f of spec.shots[held].frame) { const ins: any = P.get(typeof f === 'string' ? f : f.part); if (ins?.kind === 'instrument' && ins.form === 'dial') over += dial(c, t, ins, 1, false, false).svg; }
+      over += tagsOf(null, b, t);
+      return { level: ws.level || 'L1', cam: c, ws, over };
+    },
+  };
+
+  /* ================= setup: the drives become keyed tweens on this cut's clocks ================= */
+  const markT = (b: Clock, mk: string) => {
+    const r = /^([a-zA-Z]+)(?::([a-z0-9-]+))?([+-][\d.]+)?$/.exec(mk)!, off = r[3] ? +r[3] : 0;
+    const lastItem = () => Math.max(b.textAt, ...Object.values(b.items).filter(i => !i.carried && i.def.phase !== 'reveal').map(i => i.at));
+    const base: Record<string, () => number> = { start: () => b.a, settle: () => b.settleEnd, reveal: () => b.revealEnd, text: () => b.textAt, typed: () => b.typedAt, items: lastItem, readEnd: () => b.readEnd, capOut: () => b.capOut, end: () => b.b, item: () => (b.items[r[2]!] ? b.at(r[2]!) : lastItem()) };
+    return base[r[1]]() + off;
+  };
+  function setup(T: Timeline) {
+    const keys: Record<string, Key[]> = Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, [{ t: 0, v: c.init }]]));
+    const cur: X = { ...rest };
+    const to = (ch: string, t0: number, t1: number, v: number) => { const ks = keys[ch], t0b = Math.max(t0, ks[ks.length - 1].t); ks.push({ t: t0b, v: cur[ch] }, { t: Math.max(t1, t0b + .05), v }); cur[ch] = v; };
+    ACT = []; OPENER = {};
+    T.beats.forEach((b, i) => {
+      (b as any).__i = i;
+      const B = b.id === 'hold' ? null : lib[bIdx.get(b.id)!];
+      const drives = B ? B.drive || [] : spec.hold.drive || [];
+      for (const d of drives) {
+        const t0 = markT(b, d.from), t1 = Math.max(markT(b, d.until), t0 + (d.min ?? .05));
+        to(d.ch, t0, t1, d.to);
+        if (d.action) ACT.push({ part: d.action, a: t0, b: t1 });
+      }
+      if (B?.reveal?.section && OPENER[B.reveal.section] === undefined) OPENER[B.reveal.section] = i;
+    });
+    KEYS = keys;
+    // spins (rpm channels -> angle), pipe flows and the magnified parcel's rise, integrated over the cut
+    SPIN = {};
+    const until = T.DURATION + 2;
+    for (const p of spinParts) { const k = keys[p.spin]; SPIN[p.id] = K.integrator(t => keyed(k, t) / 60 * 2 * Math.PI, until); }
+    for (const f of spec.phen) {
+      if (f.kind === 'stream' && P.get(f.part)?.kind === 'pipe') { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => .05 + .45 * (k ? nrm(f.ch!, { [f.ch!]: keyed(k, t) }) : 0), until); }
+      if (f.kind === 'stream' && P.get(f.part)?.kind === 'rotor') { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => (k ? keyed(k, t) : 8) * 1.0 / M, until); }
+      if (f.kind === 'current') { const k = f.ch ? keys[f.ch] : null; SPIN['flow:' + f.part] = K.integrator(t => .4 + .8 * (k ? nrm(f.ch!, { [f.ch!]: keyed(k, t) }) : 0), until); }
+      if (f.kind === 'bubbles') { const k = f.ch ? keys[f.ch] : null; SPIN['rise:' + f.part] = K.integrator(t => { const g = k ? keyed(k, t) : 0; return .03 + .03 * Math.min(1, g) + .29 * clamp(g - 1); }, until); }
+    }
+  }
+
+  /* ================= cuts ================= */
+  const cutOf = (name: string, aspect: '16x9' | '9x16', c: ExplainerSpec['cuts']['long'], o: Partial<CutSpec> = {}): CutSpec => ({
+    name, aspect, ...(name !== 'long' ? { shortText: true } : {}), ...o, ...(c.headline ? { headline: c.headline } : {}), ...(c.xDrop ? { xDrop: c.xDrop } : {}),
+    chapters: c.chapters.map(ch => ({ title: ch.title, beats: ch.beats.map(r => (typeof r === 'string' ? r : { id: r.id, ...(r.hand === false ? { hand: false as const } : {}), ...(r.labels ? { items: r.labels } : {}) })) })),
+  });
+  const world: K.World = { slug: spec.id, title: spec.title, beats: beatDefs, draw, setup };
+  return {
+    id: o.sha256Hex ? specIdOf(canonical, o.sha256Hex) : null, bytes, spec, world, warnings,
+    long: cutOf('long', '16x9', spec.cuts.long), short: cutOf('short', '9x16', spec.cuts.short),
+    lesson: { h: cutOf('lesson', '16x9', spec.cuts.lesson, { chapterCards: false }), v: cutOf('lesson', '9x16', spec.cuts.lesson, { chapterCards: false }) },
+  };
+}
+const EDGE = ['below', 'left', 'right', 'beyond', 'above'];
