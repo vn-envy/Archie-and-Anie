@@ -328,3 +328,24 @@ figures wait on it.
 The five streams started earlier were told to run plain check:engine. On this branch, that prints only P2's trap
 held-out aggregates: the P2 traps were already scored at P2's exit, and no founder77 or fresh-p3 row is printed. Their
 reviews will confirm what each one ran, and any real exposure goes into `p3-exposures.md`.
+
+### An account error interrupted every builder, 22 Oct 2026, about 10:50-10:55 UTC
+
+Every builder session stopped with the same error from the account, not from the work: "Your organization has
+disabled Claude subscription access for Claude Code". Access came back within minutes.
+
+**What the stopped builders left.** Their commits and uncommitted changes stayed in the worktrees:
+- Bb: the Person v2 preview drafts.
+- Ba, A and E: their merges of the integrated base.
+- C: the five exit-3 fixtures, plus uncommitted arcs and scaffold work.
+- The pilot: the day-1 grammar, plus an uncommitted compile.ts.
+- G: two uncommitted files.
+
+**The restart.** All nine streams and the held-out film were restarted at about 11:05 with a resume note. Each
+continues from its worktree's state and never discards work without saying why.
+
+**The router blind set is done.** A writer and a blind labeller, each given only S1's text, produced 40 topics: 32
+one-line topics and 8 outlines. Their labels are 14 process, 14 mechanism, 8 mixed and 4 unknown, and they agree on
+all 40, so there are no disagreements to send the owner. The set is kept in the integrator's folder
+(`router-blind/blind-2026-10-22.json`), where WS-G never sees it. It becomes `side-heldout.json` after `p3-G-lists`
+and is scored once, as S6 says.
