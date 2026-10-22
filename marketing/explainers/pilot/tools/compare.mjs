@@ -11,8 +11,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { args, buildSpec, compact, REFS } from './lib.mjs';
 
+// item ids are not on screen, and a spec's are lower case: they are compared lower-cased
 const MARKS = ['a', 'moveEnd', 'settleEnd', 'textAt', 'typedAt', 'readEnd', 'capOut', 'b'];
-const marksOf = b => { const o = {}; MARKS.forEach(k => { if (b[k] !== undefined) o[k] = b[k]; }); (b.items || []).forEach(([id, at]) => { o['item:' + id] = at; }); return o; };
+const marksOf = b => { const o = {}; MARKS.forEach(k => { if (b[k] !== undefined) o[k] = b[k]; }); (b.items || []).forEach(([id, at]) => { o['item:' + id.toLowerCase()] = at; }); return o; };
 export function compareCut(ref, got, tol = .5) {
   const rows = [], byId = new Map(got.beats.map(b => [b.id, b]));
   let worstAbs = 0, worstRel = 0;

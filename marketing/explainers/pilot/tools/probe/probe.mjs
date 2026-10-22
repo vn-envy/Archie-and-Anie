@@ -21,7 +21,7 @@ const isogen = fs.readFileSync(path.join(W, 'assets/isometry/source/isogen.js'),
 // a minimal page: canvas measure approximated (0.55 em per char; mono 0.6 em)
 const ctx = { font: '', measureText(t) { const m = /(\d+(?:\.\d+)?)px\s+(.*)$/.exec(this.font) || [0, 16, '']; const em = /Mono/.test(m[2]) ? .6 : .52; return { width: [...t].length * +m[1] * em }; } };
 const stage = { style: {}, innerHTML: '' };
-const g = { console, Math, JSON, Date, Intl, Promise, Set, Map, WeakMap, Array, Object, Number, String, Symbol, Error, RegExp, Uint8Array, Float32Array, Float64Array, Int16Array, ArrayBuffer, isFinite, parseFloat, parseInt, setTimeout,
+const g = { console, Math, JSON, Date, Intl, Promise, Set, Map, WeakMap, Array, Object, Number, String, Symbol, Error, RegExp, Uint8Array, Float32Array, Float64Array, Int16Array, ArrayBuffer, isFinite, parseFloat, parseInt, setTimeout, TextEncoder, URL,   // PILOT: a compiled spec measures its bytes and checks its source URLs
   navigator: { webdriver: true }, location: { search: '?still' }, performance,
   document: { createElement: () => ({ getContext: () => ctx }), getElementById: () => stage, documentElement: { style: {} }, fonts: { load: async () => [], ready: Promise.resolve() } },
   URLSearchParams, requestAnimationFrame: () => 0 };
