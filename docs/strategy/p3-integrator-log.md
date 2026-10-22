@@ -250,3 +250,6 @@ and develop's encode loop (:237-242) is byte-identical, now at :240-245. The han
 - **The peak margin on AAC is thin.** If P1's desktop-Chrome AAC reading goes over -1.0 dBTP, `CEILING_DBTP = -2.5` is
   the tested switch.
 - **wide-chain is not wide on develop.** It draws at 1.76:1, so S19a's lens probe needs a fixture wider than 2:1.
+- **Owner, 22 Oct:** the owner heard a level-matched A/B and chose **the limiter**, so it ships as built at about
+  -15.5 LUFS. The sign-off is in the hand-off note (`fix/export-launch` d-commit after 0b1cc24). L is ready for P1's
+  integrator, a week ahead of the 29 Oct date.
