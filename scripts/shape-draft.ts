@@ -213,12 +213,29 @@ export function nameItPng(art:IconArt):Uint8Array{
  return pngOf(page(184,96,b),184);
 }
 
+// ---- Every gate the tree has, on one draft (shape-draft's rounds and shape-sheet's readouts).
+export type GateIssue={gate:string;state?:string;part?:string;message:string};
+export async function runGates(name:string,spec:ShapeSpec,art:IconArt,report:CompileReport,meta:SidecarText){
+ const [depth,screen]=await Promise.all([later<Depth>('../lib/shapes/depth.ts'),later<Screen>('./lib/screen-gates.ts')]);
+ const ran=['G0','G1','G2','G3','G4','G5','G7',...(depth?['G9','G13']:[]),...(existsSync(new URL('../lib/shapes/seat.ts',import.meta.url))||screen?['G10']:[]),...(screen?['G12']:[]),'G6','G8','M'];
+ const th=thresholds(),motifs=loadMotifs(),lib=libraryRasters(),pool=new Map(lib),key=`shape:${name}`;
+ for(const [n,id] of Object.entries(KIT_SHAPE_NAMES))if(n!==name)pool.set(`shape:${n}`,rasterArt(compileShape(KIT_SHAPES[id]).light.clean,64));
+ pool.set(key,rasterArt(art.light.clean,64));
+ const six=g6(art,spec,meta.mark,th.g6),eight=th.T===null?{issues:[] as RasterIssue[],nearest:[] as Neighbour[]}:g8(key,meta,pool,th.T);
+ const flags=motifFlags(spec,meta,pool.get(key)!,lib,{motifs,T:th.T,thresholds:th.motifs});
+ const issues:GateIssue[]=[...validateShape(spec),...(screen?[...screen.lineEnds(art),...screen.crowding(art,report)]:[]),
+  ...six.issues,...eight.issues,...flags.map(f=>({gate:'M',message:f.reason}))];
+ const order=depth?depth.depthOrder(spec,report):null;
+ return {ran,issues,six,eight,flags,order,pool,key,th};
+}
+/** Each gate that ran, or that an issue names: pass, and its issue count. */
+export const issuesByGate=(all:{gate:string}[],ran:string[])=>Object.fromEntries([...new Set([...ran,...all.map(i=>i.gate)])].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
+ .map(g=>[g,{pass:!all.some(i=>i.gate===g),issues:all.filter(i=>i.gate===g).length}]));
+
 // ---- One round.
 type Paths={spec:string;meta:string;brief:string;record:string;dir:string};
 const pathsOf=(batch:string,name:string):Paths=>({spec:join(DRAFTS_DIR,batch,`${name}.json`),meta:join(DRAFTS_DIR,batch,`${name}.meta.json`),
  brief:join(BRIEFS_DIR,`${name}.json`),record:join(REVIEWS_DIR,`${name}.json`),dir:join(DRAFTS_OUT,name)});
-const issuesByGate=(all:{gate:string}[],ran:string[])=>Object.fromEntries([...new Set([...ran,...all.map(i=>i.gate)])].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
- .map(g=>[g,{pass:!all.some(i=>i.gate===g),issues:all.filter(i=>i.gate===g).length}]));
 export async function draftRound(batch:string,name:string,o:{round:number;dry?:boolean;open?:{opened:'redraw'|'floor'|'stuck';batch:number|'R';note?:string}}){
  const p=pathsOf(batch,name);
  for(const f of [p.brief,p.spec,p.meta])if(!existsSync(f))throw new Error(`shape-draft: ${f} is missing (the brief comes first, then the draft and its sidecar)`);
@@ -233,17 +250,8 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  for(const id of ids)if(!briefIds.has(id))notes.push(`the spec's part ${id} has no job in the brief`);
  for(const id of briefIds)if(!ids.has(id))notes.push(`the brief's part ${id} is not in the spec`);
  // gates
- const [depth,screen]=await Promise.all([later<Depth>('../lib/shapes/depth.ts'),later<Screen>('./lib/screen-gates.ts')]);
- const ran=['G0','G1','G2','G3','G4','G5','G7',...(depth?['G9','G13']:[]),...(existsSync(new URL('../lib/shapes/seat.ts',import.meta.url))||screen?['G10']:[]),...(screen?['G12']:[]),'G6','G8','M'];
- const th=thresholds(),motifs=loadMotifs(),lib=libraryRasters(),pool=new Map(lib),key=`shape:${name}`;
- for(const [n,id] of Object.entries(KIT_SHAPE_NAMES))if(n!==name)pool.set(`shape:${n}`,rasterArt(compileShape(KIT_SHAPES[id]).light.clean,64));
- pool.set(key,rasterArt(art.light.clean,64));
- const six=g6(art,spec,meta.mark,th.g6),eight=th.T===null?{issues:[] as RasterIssue[],nearest:[] as Neighbour[]}:g8(key,meta,pool,th.T);
- const flags=motifFlags(spec,meta,pool.get(key)!,lib,{motifs,T:th.T,thresholds:th.motifs});
- const issues:{gate:string;state?:string;part?:string;message:string}[]=[...validateShape(spec),...(screen?[...screen.lineEnds(art),...screen.crowding(art,report)]:[]),
-  ...six.issues,...eight.issues,...flags.map(f=>({gate:'M',message:f.reason}))];
+ const {ran,issues,six,eight,order,pool,key,th}=await runGates(name,spec,art,report,meta);
  if(th.T===null)notes.push('G8 has no T yet (run scripts/calibrate-raster-gates.ts)');
- const order=depth?depth.depthOrder(spec,report):null;
  // exemplars, junctions, views
  const sim=(n:string)=>{const q=pool.get(`shape:${n}`);return q?similarity(pool.get(key)!,q).sim:0;};
  const ex=exemplars(name,brief.techniques,sim).map(e=>({...e,spec:join('assets/shapes',`${e.name}.json`),sheet:exemplarSheet(e.name)}));
