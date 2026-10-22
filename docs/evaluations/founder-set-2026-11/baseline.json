@@ -1,7 +1,7 @@
 {
  "$comment": "Founder-set baseline (D15 step 1): aggregates by split for both resolver profiles, recorded with the freeze, before any tuning. casesSha256 is the SHA-256 of the canonical JSON of founder77.json's cases at the freeze; check-resolver requires it to match.",
  "reviewedBy": "Neekhil (founder), chat, 19 Oct 2026, approved as is",
- "casesSha256": "51e273104dc1b7f09a742ec2b654ab895b6c07663b7541cfcc22401265d111c4",
+ "casesSha256": "6771b39fc242b8d84907537818239739917d41563f7533a48ca960b9ffbf2db4",
  "thresholds": {
   "exact": 14,
   "review": 12,

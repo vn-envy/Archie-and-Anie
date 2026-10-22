@@ -1,0 +1,37 @@
+{
+ "$comment": "P3 fresh-set baseline (P3 plan D3, WS-A step 1): the dev cases under profile 2, recorded with the freeze, before any P3 tuning; no held-out case was resolved. casesSha256 is the SHA-256 of the canonical JSON of fresh-p3.json's cases at the freeze, which check-resolver requires to match. open lists the dev cases prohibited or wrong-exact at the freeze: check-resolver fails on any other, and --exit on any at all.",
+ "reviewedBy": "Neekhil (founder), chat, 22 Oct 2026, approved as is",
+ "casesSha256": "f70d5c38ee109c0bd0c6d6f13de671c2eb3e1e31bab6055e269e356618ab9c3f",
+ "thresholds": {
+  "exact": 14,
+  "review": 12,
+  "margin": 0.18
+ },
+ "profile2": {
+  "dev": {
+   "cases": 40,
+   "exact": 11,
+   "review": 4,
+   "generic": 25,
+   "prohibited": 2,
+   "wrongExact": 7,
+   "prohibitedInShortlist": 12,
+   "acceptable": 29
+  }
+ },
+ "open": {
+  "prohibited": [
+   "p46",
+   "p58"
+  ],
+  "wrongExact": [
+   "p14",
+   "p17",
+   "p22",
+   "p28",
+   "p47",
+   "p56",
+   "p59"
+  ]
+ }
+}
