@@ -65,7 +65,8 @@ read against 60-90 s (gaps.md G2); every other check is the kit's.
 | lava | 108 | GREEN | inside, r-charge, r-gas, fountain: 84.4 s / 63.5 s |
 | wind | 108 | GREEN | air, lift, gen, tower: 88.8 s / 65.2 s |
 
-Full kit QA on rendered frames (`tools/qa.mjs <run dir>`) belongs to days 8-9.
+The same QA is GREEN in colour-dark and mono-light too (108 checks per topic each, `--palette`). Full kit QA on
+rendered frames (`tools/qa.mjs <run dir>`) belongs to days 8-9.
 
 ### Frame build (C.3's method; `node pilot/tools/measure.mjs`)
 
