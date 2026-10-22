@@ -367,12 +367,15 @@ for(const [text,line,message] of P3_V2_ERRORS)assert.throws(()=>parseIr(text),(e
 }
 ok();
 // compileIr never throws for a kind (D29): a view that fails its preconditions warns and falls back to process, or to no
-// view when process does not fit either. Inference is WS-C's, so a cycle with no loop statement falls back too.
+// view when process does not fit either. A cycle with no loop statement gets the ring inferLoop finds (WS-C); when the
+// search finds none, or stops on a bound (here, more than 20 concepts), it falls back too.
 const viewOf=(lines:string[])=>compileIr(parseIr(['version 2','title F',...lines].join('\n')),{tours:false});
 const RING=['concept a "A"','concept b "B"','concept c "C"','rel a -> b event id=ab','rel b -> c event id=bc','rel c -> a event id=ca'];
 const AS_PROCESS=' It is laid out as a process instead.';
 const P3_FALLBACKS:[string[],string,object|undefined][]=[
- [['kind cycle',...RING],'Name the ring with a loop statement.'+AS_PROCESS,{kind:'process'}],
+ [['kind cycle',...RING],'',{kind:'cycle',loop:['a','b','c']}],
+ [['kind cycle',...RING.slice(0,-1)],'No ring of 3 to 16 steps runs through this diagram.'+AS_PROCESS,{kind:'process'}],
+ [['kind cycle',...RING,...Array.from({length:18},(_,i)=>`concept x${i} "X${i}"`)],'Name the ring with a loop statement.'+AS_PROCESS,{kind:'process'}],
  [['kind cycle','loop a c b',...RING],'The ring needs a connection from A to C.'+AS_PROCESS,{kind:'process'}],
  [['kind cycle','loop a b c',...RING.slice(0,-1),'rel c -> a feedback id=ca'],'The ring needs a connection from C to A.'+AS_PROCESS,{kind:'process',feedback:['ca']}],
  [['kind cycle','loop a b z',...RING],'The ring needs a connection from B to z.'+AS_PROCESS,{kind:'process'}],
