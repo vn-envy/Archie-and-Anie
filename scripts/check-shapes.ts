@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
-import {join} from 'node:path';
+import {basename,join} from 'node:path';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/shapes/compile.ts';
@@ -18,7 +18,7 @@ import {validateShape} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {BRIEFS_DIR,DRAFTS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
@@ -737,8 +737,21 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows}),[],`${REVIEWS_DIR}/${f} is well formed`);
  const briefs=existsSync(BRIEFS_DIR)?readdirSync(BRIEFS_DIR).filter(f=>f.endsWith('.json')):[];
  for(const f of briefs){const b=briefSchema.parse(readJson(join(BRIEFS_DIR,f)));assert.equal(`${b.name}.json`,f,`${BRIEFS_DIR}/${f} is the brief of ${b.name}`);}
+ /* drafts (D33 step 1): each spec parses, has a sidecar that passes the sidecar schema and names it, and has a brief
+    whose object the sidecar repeats word for word */
+ const drafts=existsSync(DRAFTS_DIR)?readdirSync(DRAFTS_DIR).sort().flatMap(b=>readdirSync(join(DRAFTS_DIR,b)).filter(f=>f.endsWith('.json')&&!f.endsWith('.meta.json')).sort().map(f=>join(DRAFTS_DIR,b,f))):[];
+ for(const f of drafts){
+  const n=basename(f,'.json'),side=f.replace(/\.json$/,'.meta.json'),brief=join(BRIEFS_DIR,`${n}.json`);
+  parseShapeSpec(readJson(f));
+  assert.ok(existsSync(side),`${f} has its sidecar, ${side}`);
+  const {meta,issues}=parseShapeMeta(readJson(side));
+  assert.deepEqual(issues,[],`${side} passes the sidecar schema`);
+  assert.equal(meta!.name,n,`${side} is the sidecar of ${n}`);
+  assert.ok(existsSync(brief),`${f} has its brief, ${brief} (the brief comes first)`);
+  assert.equal(meta!.object,briefSchema.parse(readJson(brief)).object,`${side}'s object is its brief's, word for word`);
+ }
  for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,registered:true}),[],`${n} has a complete review record`);}
- console.log(`  review records: ${records.length} records and ${briefs.length} briefs on disk, ${P3_NAMES.length} P3 registry ids; the planted records failed as they should`);
+ console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief), ${P3_NAMES.length} P3 registry ids; the planted records failed as they should`);
  ok();
 }
 
