@@ -191,9 +191,9 @@ function gpuScan(){
  assert(files.length>100,'the GPU scan read the source tree');
  return files.length;
 }
-/** The layout seams (P3 plan 3.4, 3.5, 3.9): with no view every caller gets the system layout, a kinded view's stub
- *  engine draws the system layout, and the router, packet and path seams change nothing. WS-C's check-layouts
- *  takes over the dispatcher identity once the engines exist. */
+/** The layout seams (P3 plan 3.4, 3.5, 3.9): with no view every caller gets the system layout, a kinded view drops
+ *  hand-placed positions, and the router, packet and path seams change nothing. What the engines draw is gated by
+ *  WS-C's check-layouts. */
 function seams(inputs:Input[]){
  let n=0;
  for(const {name,p} of inputs){
@@ -211,16 +211,17 @@ function seams(inputs:Input[]){
   n++;
  }
  for(const bad of ['M0 0 A5 5 0 0 1 9 9','M0 0 L4 4','M0 0 H4 C1 1 2 2 3 3','H4','M0 0 h4'])assert.throws(()=>parsePath(bad),Error,`parsePath refuses ${bad}`);
- // A kinded view: its stub engine draws the system layout without hand-placed positions, marked not built; a view that
- // fails its preconditions draws the same, marked precondition.
+ // A kinded view: its engine (WS-C; check-layouts gates what it draws) lays it out without hand-placed positions; a
+ // view that fails its preconditions, or names an engine this build lacks, draws the system layout, marked.
  const ring:Architecture={...sample,view:{kind:'cycle',loop:['browser','api','queue','worker','notify']}};
- const moved={browser:{x:900,y:900}},plainSvg=renderSvg(sample,{animated:true});
- assert.equal(layout(ring,moved).fallback,'not-built');assert.deepEqual({...layout(ring,moved),fallback:undefined},{...systemLayout(sample),fallback:undefined});
+ const moved={browser:{x:900,y:900}},plainSvg=renderSvg(ring,{animated:true});
+ assert.equal(layout(ring,moved).fallback,undefined);assert.deepEqual(layout(ring,moved),layout(ring));
  assert.equal(layout({...sample,view:{kind:'cycle',loop:['browser','api','storage']}}).fallback,'precondition');
  assert.equal(layout({...sample,view:{kind:'cycle',engine:7 as 1,loop:['browser','api','queue','worker','notify']}}).fallback,'not-built','an engine this build lacks');
- assert.equal(renderSvg(ring,{animated:true,positions:moved}),plainSvg,'a kinded view drops positions and draws what the stub engine laid out');
+ assert.equal(renderSvg(ring,{animated:true,positions:moved}),plainSvg,'a kinded view drops positions and draws what its engine laid out');
  assert.equal(geometry(ring,moved),geometry(ring),'and stays in the geometry cache');
- // A fixed path is returned as it is, never searched; the other edges route as if it were absent.
+ // A fixed path is returned as it is, never searched; with no samples it occupies nothing, so the other edges route as
+ // if it were absent.
  const pts=systemLayout(sample).points,d='M0 0 A100 100 0 0 1 200 0';
  const fixed=routeEdges(sample,pts,undefined,undefined,{fixed:new Map([['upload',{d,samples:[]}]])}),rest=routeEdges({...sample,edges:sample.edges.filter(e=>e.id!=='upload')},pts);
  assert.equal(fixed.get('upload'),d);assert.deepEqual([...fixed].filter(([id])=>id!=='upload'),[...rest]);
