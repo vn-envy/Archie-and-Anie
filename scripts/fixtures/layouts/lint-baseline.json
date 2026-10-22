@@ -1,0 +1,126 @@
+{
+ "$comment": "diagram-lint's counts for the 20 saved projects, frozen at the WS-C branch point 12ebb5d (P3 plan D34, WS-C step 5b): unrelated contacts, corner touches, router fallbacks and compromised routes, measured by today's touch(). check-layouts asserts lint() still gives exactly these; D34's new counts are reported for these projects, not gated.",
+ "base": "12ebb5d",
+ "projects": {
+  "cluster-pipeline.json": {
+   "contacts": 1,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "deno.json": {
+   "contacts": 2,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "dify-ai.json": {
+   "contacts": 1,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "dify-deployment.json": {
+   "contacts": 2,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "dify-execution-flow.json": {
+   "contacts": 0,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "dify-frontend.json": {
+   "contacts": 10,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "dify-process.json": {
+   "contacts": 1,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "dify-ux-flow.json": {
+   "contacts": 2,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "lettuce.json": {
+   "contacts": 11,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "prometheus-detailed.json": {
+   "contacts": 16,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "prometheus.json": {
+   "contacts": 16,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "rust-analyzer.json": {
+   "contacts": 1,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "tauri-detailed.json": {
+   "contacts": 13,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "tauri.json": {
+   "contacts": 13,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "v3-01-plant-ai-quality.json": {
+   "contacts": 3,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "v3-02-teacher-phenology.json": {
+   "contacts": 1,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "v3-03-researcher-water.json": {
+   "contacts": 3,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "v3-04-sustainability-inventory.json": {
+   "contacts": 6,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "v3-05-ops-food-recovery.json": {
+   "contacts": 18,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  },
+  "consistency.archie.json": {
+   "contacts": 7,
+   "corners": 0,
+   "fallbacks": 0,
+   "relaxed": 0
+  }
+ }
+}

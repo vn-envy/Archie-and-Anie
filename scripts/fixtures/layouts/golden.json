@@ -1,0 +1,18 @@
+{
+ "$comment": "sha256 of each kinded fixture's points, paths, scaffold and slots, keyed by kind@engine (P3 plan WS-C step 9, D29). Recorded once, when WS-C merges. An engine-1 change fails it; a new behaviour must be a new engine number. check-layouts writes it only when it is absent.",
+ "digests": {
+  "cycle@1": {
+   "water-cycle": "a0b28248cfc3a686adb749aad9818efe347e87490100365b14fb638854466ab7"
+  },
+  "journey@1": {
+   "restaurant": "dc13420b6c3d6fe9d12f69d12667f591cc74c267f6f483e45d7306a35ff6b3d4",
+   "hospital": "681b91d6efc726dc5b23d8ec9494015ea00468c5c9627c9b8236f1925e80035e"
+  },
+  "process@1": {
+   "bill-to-law": "3eb33d70d05351a7ea83e88cf33c3d509944f5a7df1494aab9be16f82e34fd0b"
+  },
+  "timeline@1": {
+   "fundraising": "ac7e4159422ea27c4828af4042cf478437e0e8bb35224a658ac467aedc842f5b"
+  }
+ }
+}
