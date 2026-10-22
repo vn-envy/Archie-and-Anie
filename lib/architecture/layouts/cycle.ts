@@ -21,9 +21,9 @@ export const onRing=(s:{cx:number;cy:number},r:number,psi:number):Point=>({x:s.c
 export const planAngle=(s:{cx:number;cy:number},p:Point)=>Math.atan2((p.y-s.cy)/RING_Y,(p.x-s.cx)/RING_X);
 /** The screen speed of the ring point at plan angle ψ, per radian. */
 const speed=(r:number,psi:number)=>r*Math.hypot(RING_X*Math.sin(psi),RING_Y*Math.cos(psi));
-const ARC_STEP=0.0005;
+const ARC_STEP=0.002;
 /** The plan angle `units` of drawn arc from ψ, clockwise (dir 1) or anticlockwise (−1), by the midpoint rule in steps
- *  of 0.0005 rad, interpolated in the last step. Bounded: at most 2π/0.0005 steps. */
+ *  of 0.002 rad, interpolated in the last step. Bounded: at most two turns of steps. */
 export function alongRing(r:number,psi:number,units:number,dir:1|-1):number{
  let at=psi,left=units;
  for(let i=0;i<4*Math.PI/ARC_STEP;i++){
@@ -44,8 +44,12 @@ export function ringLength(r:number,psi0:number,psi1:number):number{
 function ringArc(s:{cx:number;cy:number},r:number,psi0:number,psi1:number):FixedPath{
  const from=onRing(s,r,psi0),to=onRing(s,r,psi1),len=ringLength(r,psi0,psi1),every=Math.max(24,len/64);
  const samples:Point[]=[{x:r2(from.x),y:r2(from.y)}];
- let at=psi0;
- for(let i=0;i<64;i++){at=alongRing(r,at,every,1);if(at>=psi1-1e-9||ringLength(r,at,psi1)<every/2)break;const p=onRing(s,r,at);samples.push({x:r2(p.x),y:r2(p.y)});}
+ // One walk in steps of ARC_STEP: a sample each time another `every` units are drawn, none in the last half step.
+ const steps=Math.max(1,Math.ceil((psi1-psi0)/ARC_STEP)),h=(psi1-psi0)/steps;
+ for(let i=0,sum=0,next=every;i<steps;i++){
+  sum+=speed(r,psi0+h*(i+.5))*h;
+  if(sum>=next&&len-sum>=every/2){const p=onRing(s,r,psi0+h*(i+1));samples.push({x:r2(p.x),y:r2(p.y)});next+=every;}
+ }
  samples.push({x:r2(to.x),y:r2(to.y)});
  return {d:`M${r2(from.x)} ${r2(from.y)} A${r2(RING_X*r)} ${r2(RING_Y*r)} 0 0 1 ${r2(to.x)} ${r2(to.y)}`,samples};
 }
