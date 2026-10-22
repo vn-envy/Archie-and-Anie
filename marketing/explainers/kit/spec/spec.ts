@@ -20,8 +20,8 @@ import { z } from 'zod';
 export const SPEC_VERSION = 0;
 
 /* ---------- closed vocabularies ---------- */
-/** v0 part kinds (C.2). The body family adds valve, membrane and cell with its family card. */
-export const PART_KINDS = ['stage', 'layer', 'chamber', 'pipe', 'recess', 'mouth', 'body', 'rotor', 'shaft', 'gear', 'instrument', 'prop', 'marker', 'field'] as const;
+/** v0 part kinds (C.2), and the three the body family adds (pilot/family/body.organ.md): valve, membrane, cell */
+export const PART_KINDS = ['stage', 'layer', 'chamber', 'pipe', 'recess', 'mouth', 'body', 'rotor', 'shaft', 'gear', 'instrument', 'prop', 'marker', 'field', 'valve', 'membrane', 'cell'] as const;
 /** the kit's 12 phenomena (kit/src/phen.ts, less pulse) plus jet, plume, bubbles and swell lifted from lava world.ts */
 export const PHEN_KINDS = ['stream', 'arcArrow', 'current', 'conductor', 'fieldLoop', 'waveArcs', 'cone', 'rings', 'rays', 'heat', 'particles', 'force', 'jet', 'plume', 'bubbles', 'swell'] as const;
 /** the kit's roles (kit/src/palette.ts): a topic never names a colour */
@@ -93,7 +93,12 @@ const marker = z.object({ ...P, kind: z.literal('marker'), at: id, side: anchor,
  *  branch stands (0 at the host's -u end, 1 at its +u end) */
 const field = z.object({ ...P, kind: z.literal('field'), around: id, form: z.enum(['loops', 'lines']), reach: pos, at: anchor.optional(), dir: z.enum(DIRS).optional(),
   pos: chId.optional() }).strict();
-export const partSchema = z.discriminatedUnion('kind', [stage, layer, chamber, pipe, recess, mouth, body, rotor, shaft, gear, instrument, prop, marker, field]);
+/* the body family (its card, section 3): a one-way valve across a join, opened by its channel; a thin wall or filter
+ * between two parts that particles cross; cells drawn as a group inside a part */
+const valve = z.object({ ...P, kind: z.literal('valve'), between: z.tuple([id, id]), open: chId, way: z.enum(['+', '-']).optional() }).strict();
+const membrane = z.object({ ...P, kind: z.literal('membrane'), between: z.tuple([id, id]), form: z.enum(['wall', 'filter']), area: pos.optional() }).strict();
+const cell = z.object({ ...P, kind: z.literal('cell'), in: id, form: z.enum(['round', 'disc', 'immune', 'branched']), count: z.number().int().min(1).max(40), size: pos }).strict();
+export const partSchema = z.discriminatedUnion('kind', [stage, layer, chamber, pipe, recess, mouth, body, rotor, shaft, gear, instrument, prop, marker, field, valve, membrane, cell]);
 export type Part = z.infer<typeof partSchema>;
 export type PartKind = Part['kind'];
 
@@ -196,6 +201,8 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     if (p.kind === 'stage' && (p.top === 'sea') !== !!p.surface) issue(`parts.${i}.surface`, 'a sea top, and only a sea top, gives its surface');
     for (const tl of [p.kind === 'stage' ? p.surface : undefined, p.kind === 'layer' ? p.tilt : undefined]) if (tl && !s.channels[tl.ch]) issue(`parts.${i}`, `no channel ${tl.ch}`);
     if (p.kind === 'field' && p.pos && !s.channels[p.pos]) issue(`parts.${i}.pos`, `no channel ${p.pos}`);
+    if (p.kind === 'valve' || p.kind === 'membrane') p.between.forEach((e, j) => rel(`between.${j}`, e));
+    if (p.kind === 'valve' && !s.channels[p.open]) issue(`parts.${i}.open`, `no channel ${p.open}`);
     if (p.kind === 'layer' && p.to <= p.from) issue(`parts.${i}`, 'a layer runs from its top depth down to a deeper one');
     if (p.kind === 'stage' && p.top === 'dome' && !p.dome) issue(`parts.${i}.dome`, 'a dome top gives its height and radius');
     if (p.kind === 'recess' && p.floor >= p.radius) issue(`parts.${i}`, 'a recess floor is narrower than its rim');

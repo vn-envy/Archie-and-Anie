@@ -303,6 +303,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       }
       case 'body': { const R = m(p.radius), c: V3 = p.at ? S.get(p.at)!.anchor('centre', rest) : [0, 0, 0]; solid(p, () => [[c[0] - R, c[1] - R, c[2] - R], [c[0] + R, c[1] + R, c[2] + R]], a => a === 'top' ? [c[0], c[1], c[2] + R] : a === 'right' ? [c[0] + R, c[1], c[2]] : c); break; }
       case 'marker': { const h = S.get(p.at)!, d = m(p.distance); solid(p, x => { const q = h.anchor(p.side, x); return [[q[0], q[1], q[2] + d]]; }, (a, x) => { const q = h.anchor(p.side, x); return [q[0], q[1], q[2] + d]; }); break; }
+      case 'valve': case 'membrane': case 'cell': throw new Error(`a ${p.kind} is in the grammar (pilot/family/body.organ.md); the first body pack draws it`);
       case 'field': {
         const sg = SG.get(p.around);
         if (sg?.sea) {
