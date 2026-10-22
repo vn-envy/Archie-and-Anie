@@ -90,9 +90,9 @@ function setup(T: Timeline) {
       }
     }
   }
-  // a cut that leaves out the beat that raises a ruler still shows it whole from the plan on
+  // the rulers sink back into the plinth as the plan opens (in its wide shot they would stand behind the header and caption)
   const plan = T.beats.find(b => b.id === 'plan');
-  if (plan) { if (VG[VG.length - 1].v < 1) to(VG, plan.a, plan.a + .8, 1); if (GG[GG.length - 1].v < 1) to(GG, plan.a, plan.a + .8, 1); if (BS[BS.length - 1].v < 1) to(BS, plan.a, plan.a + .8, 1); }
+  if (plan) { to(VG, plan.a, plan.a + .9, 0); to(GG, plan.a, plan.a + .9, 0); to(BS, plan.a, plan.a + .6, 0); }
   AUK = AU; VGK = VG; GGK = GG; BSK = BS;
 }
 
