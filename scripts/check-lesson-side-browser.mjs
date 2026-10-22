@@ -16,11 +16,12 @@ import {EVENTS,isEvent} from '../lib/studio/referrals.ts';
  *  - the counter posts only closed events: shown, steps and left, as the chip counts them;
  *  - the template link: none until WS-F's list names a match and its route is built; then it opens
  *    /?template=water-cycle.
- *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> node --import tsx scripts/check-lesson-side-browser.mjs [--port 8857 --shots <dir>]
+ *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> node --import tsx scripts/check-lesson-side-browser.mjs [--port 8857 --out <dir> --shots <dir>]
  *  ENGINE=chromium (the default), webkit or firefox, as check-switches-browser.mjs takes it; Chromium runs the binary at
- *  CHROME (default /opt/pw-browsers). */
+ *  CHROME (default /opt/pw-browsers). The report, {engine, version, results}, goes to --out/browser.json, and the
+ *  screenshots to --shots (default --out), as the browser-matrix workflow passes them. */
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
-const PORT=Number(arg('--port','8857')),SHOTS=arg('--shots','.wrangler/check-lesson-side');mkdirSync(SHOTS,{recursive:true});
+const PORT=Number(arg('--port','8857')),OUT=arg('--out','.wrangler/check-lesson-side'),SHOTS=arg('--shots',OUT);mkdirSync(SHOTS,{recursive:true});mkdirSync(OUT,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
 const ENGINE=(process.env.ENGINE||'chromium').trim().toLowerCase();
 if(!['chromium','webkit','firefox'].includes(ENGINE))throw new Error(`ENGINE=${ENGINE} is not chromium, webkit or firefox.`);
@@ -112,6 +113,6 @@ try{
 }catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  ${ENGINE} | browser pass stopped part-way\n      ${e instanceof Error?e.message:e}`);}
 finally{
  const odd=w.unexpected();results.push({name:'no request left this machine',result:odd.length?'fail':'pass',evidence:odd.length?`the Worker called unmocked hosts: ${[...new Set(odd)].join('; ')}`:`the Worker reached only its mocks; the page's outside requests were stubbed or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`:' (none)'}`});
- await w.dispose();await browser.close();claude.close();writeFileSync(`${SHOTS}/browser.json`,JSON.stringify({engine:ENGINE,version:VERSION,results},null,1));}
-const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} lesson-side browser checks in ${ENGINE} ${VERSION} on the built Worker. Screenshots: ${SHOTS}`);
+ await w.dispose();await browser.close();claude.close();writeFileSync(`${OUT}/browser.json`,JSON.stringify({engine:ENGINE,version:VERSION,results},null,1));}
+const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} lesson-side browser checks in ${ENGINE} ${VERSION} on the built Worker. Report: ${OUT}/browser.json; screenshots: ${SHOTS}`);
 process.exit(failed.length?1:0);
