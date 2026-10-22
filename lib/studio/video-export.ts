@@ -6,7 +6,7 @@ import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
 import {normalizeSoundtrack} from './loudness';
-import {videoLayout,timeline,frameCount,frameAt,cardAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
+import {videoLayout,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
  format:VideoFormat;preset:VideoPreset;
@@ -126,7 +126,7 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  /** `dt` eases the camera exactly as live playback would; frames must therefore be drawn in order from i=0.
   *  Returns false when the frame is identical to the previous one (nothing repainted), so encoders can reuse it. */
  async function draw(ctx:CanvasRenderingContext2D,i:number,dt:number){
-  const f=frameAt(i,fps,line),alpha=Math.round(cardAlpha(f)*1000)/1000,state=player!.renderAt(f.storyTime*speed,dt);
+  const f=frameAt(i,fps,line),alpha=Math.round(cardAlpha(f)*1000)/1000,shown=Math.round(frameAlpha(f)*1000)/1000,state=player!.renderAt(f.storyTime*speed,dt);
   const lit=f.kind==='title'?0:state.complete||f.kind!=='story'?steps:state.step+1;
   if(alpha>=1){const sig=`card:${f.kind}`;if(sig===painted)return false;painted=sig;cardFrame(ctx,f.kind==='title'?'title':'end',1);return true;}
    // Rasterising the SVG is the dominant cost (~15 ms parse + raster); dwell frames repeat the last snapshot. ViewBox rounding
@@ -134,9 +134,11 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
    const view=svg.getAttribute('viewBox')!.split(/\s+/).map(n=>Math.round(+n*2)/2);svg.setAttribute('viewBox',view.join(' '));
    const xml=serializer.serializeToString(svg);
    if(xml!==snap){const img=await svgImage(xml);layerCtx.clearRect(0,0,D.w,D.h);layerCtx.drawImage(img,0,0,D.w,D.h);snap=xml;stats.snapshots++;}
-   const sig=`${stats.snapshots}|${lit}|${alpha}`;
+   const sig=`${stats.snapshots}|${lit}|${alpha}|${shown}`;
    if(sig===painted)return false;painted=sig;
-   chrome(ctx,lit);dots(ctx,view);ctx.drawImage(layer,D.x,D.y);
+   if(shown>0){chrome(ctx,lit);dots(ctx,view);ctx.drawImage(layer,D.x,D.y);}
+   // The end card's dip: the frame fades into the card's own ground colour, and only then does the card fade in.
+   if(shown<1){ctx.save();ctx.globalAlpha=1-shown;ctx.fillStyle=BRAND.deep;ctx.fillRect(0,0,L.width,L.height);ctx.restore();}
    if(alpha>0)cardFrame(ctx,f.kind==='title'?'title':'end',alpha);
    return true;
  }

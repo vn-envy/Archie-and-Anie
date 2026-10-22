@@ -32,13 +32,17 @@ export function frameAt(i:number,fps:number,line:{segments:Segment[];total:numbe
  const story=line.segments.find(s=>s.kind==='story');
  return {t,kind:seg.kind,local:t-seg.start,length:seg.end-seg.start,storyTime:story?Math.min(story.end-story.start,Math.max(0,t-story.start)):0};
 }
-/** Cards cross-fade over the diagram instead of cutting; `fade` seconds at the card's inner edge. */
+const ease=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k);
+/** Card opacity. The title card dissolves into the story over its last `fade` s. The end card is a dip, never a
+ *  cross-fade over the last caption: the frame fades out over the end segment's first `fade` s (frameAlpha), then the
+ *  card fades in over the next `fade` s. Segment lengths are unchanged. */
 export function cardAlpha(f:{kind:SegmentKind;local:number;length:number},fade=.45){
- const ease=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k);
  if(f.kind==='title')return 1-ease((f.local-(f.length-fade))/fade);
- if(f.kind==='end')return ease(f.local/fade);
+ if(f.kind==='end')return ease((f.local-fade)/fade);
  return 0;
 }
+/** How much of the frame (chrome and diagram) shows under the end card's dip; 1 everywhere else. */
+export function frameAlpha(f:{kind:SegmentKind;local:number},fade=.45){return f.kind==='end'?1-ease(f.local/fade):1;}
 /** GIF delays are centiseconds; rounding each frame's end (not its length) keeps the total from drifting. */
 export function gifDelay(i:number,fps:number,span=1){return (Math.round((i+span)*100/fps)-Math.round(i*100/fps))*10;}
 /** `textScale` sizes the captions the player draws inside the diagram (1 = the studio's 13 px body). */

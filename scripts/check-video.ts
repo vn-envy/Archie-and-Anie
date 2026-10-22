@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {parseProject} from '../lib/studio/project.ts';
-import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
+import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
 let checks=0;const ok=(v:unknown,msg:string)=>{assert.ok(v,msg);checks++;};const eq=(a:unknown,b:unknown,msg:string)=>{assert.deepEqual(a,b,msg);checks++;};
 
 // Sizes: platform-native 1080-class frames, always even (H.264 4:2:0).
@@ -41,6 +41,17 @@ eq(cardAlpha({kind:'title',local:0,length:2.5}),1,'title opaque at start');eq(ca
 eq(cardAlpha({kind:'end',local:0,length:3}),0,'end card starts clear');eq(cardAlpha({kind:'end',local:3,length:3}),1,'end card opaque');
 eq(cardAlpha({kind:'story',local:1,length:9}),0,'no card during the story');eq(cardAlpha({kind:'hold',local:1,length:1.5}),0,'no card during the hold');
 let prev=2;for(let t=0;t<=2.5;t+=.05){const a=cardAlpha({kind:'title',local:t,length:2.5});ok(a<=prev+1e-12,'title fade is monotone');prev=a;}
+// The end card is a dip (S18 2): draw() paints the frame at frameAlpha over the card's ground colour, then the card at
+// cardAlpha over both, so the frame shows at frameAlpha × (1 - card) and the card at card. Never both above 5%, at any
+// frame rate or story length; the segments keep their lengths. (The title card still dissolves into the story.)
+const overlaps:string[]=[];
+for(const rate of [30,60,24,12,8])for(const story of [0,4.2,25.45,61]){const tl=timeline(story);for(let i=0;i<frameCount(tl.total,rate);i++){const f=frameAt(i,rate,tl);if(f.kind!=='hold'&&f.kind!=='end')continue;
+ const card=cardAlpha(f),frame=frameAlpha(f)*(1-card);if(frame>.05&&card>.05)overlaps.push(`${rate} fps, ${story} s story, ${f.kind} +${f.local.toFixed(3)} s: frame ${frame.toFixed(2)}, card ${card.toFixed(2)}`);}}
+eq(overlaps.slice(0,3),[],'the frame and the end card are never both above 5% opacity');
+eq(timeline(25.45).segments.map(s=>+(s.end-s.start).toFixed(6)),[2.5,25.45,1.5,3],'the dip keeps every segment\'s length');
+ok(frameAlpha({kind:'hold',local:1.5})===1&&frameAlpha({kind:'end',local:0})===1&&frameAlpha({kind:'end',local:.45})===0,'the frame is whole through the hold and gone before the card');
+ok(cardAlpha({kind:'end',local:.45,length:3})===0&&cardAlpha({kind:'end',local:.9,length:3})===1,'the end card then fades in, opaque by 0.9 s');
+prev=2;for(let t=0;t<=3;t+=.05){const a=frameAlpha({kind:'end',local:t});ok(a<=prev+1e-12,'the frame fade is monotone');prev=a;}
 
 // GIF delays: centiseconds that never drift from the true timeline.
 for(const f of [10,12,15,24]){let sum=0;for(let i=0;i<f*7;i++)sum+=gifDelay(i,f);eq(sum,7000,`${f} fps GIF delays sum to 7 s`);}
