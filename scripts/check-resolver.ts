@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {existsSync,readFileSync,readdirSync,writeFileSync,mkdirSync} from 'node:fs';
-import {isDeepStrictEqual} from 'node:util';
+import {inspect,isDeepStrictEqual} from 'node:util';
 import {iconGroups,iconIds} from '../lib/architecture/icon-catalog.ts';
 import {SOFTWARE_GROUPS,isSoftwareIcon} from '../lib/architecture/software.ts';
 import {importSource} from '../lib/import/index.ts';
@@ -32,7 +32,9 @@ import {parseIr} from '../lib/ir/text.ts';
  *  - --exit is the exit run (WS-A step 10), once, after that score: it gates P3's exit 1 and prints the held-out
  *    aggregates and the generic shares.
  *  P2's one-shot writers (--baseline, --score-heldout, --record-heldout-cases) are refused now that their files are
- *  committed, so no other run prints a held-out aggregate. */
+ *  committed, so no other run prints a held-out aggregate. Every mode but --reveal-heldout prints a fresh case by its id
+ *  alone, never its label, description, lists or pick, and the leak row fails if any fresh-p3 label is in the run's
+ *  output (the integrator log, 23 Oct morning call 3). */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
 const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),casesFile=arg('--record-heldout-cases'),devOnly=flag('--dev-only');
@@ -49,6 +51,47 @@ const given=(o:Record<string,unknown>)=>Object.fromEntries(Object.entries(o).fil
 /** JSON with the keys sorted at every level, so a digest does not depend on property order. */
 const canonical=(v:unknown)=>JSON.stringify(v,(_k,x:unknown)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:a>b?1:0)):x);
 const sha=(f:string)=>createHash('sha256').update(readFileSync(f)).digest('hex');
+
+// --- No fresh-p3 text in the output (P3 plan :58-66; the integrator log, 23 Oct morning call 3) ------------------------
+// Builders run this file with --dev-only, and no builder may see any row of the fresh set. So a fresh case is printed by
+// its id alone, and nothing of its label, description, lists or pick is printed, in every mode but --reveal-heldout. The
+// leak row at the end holds the run's whole output to that: stdout, stderr and an uncaught failure's message.
+/** Everything this run writes to stdout and stderr, for the leak row. */
+const written:string[]=[];
+for(const s of [process.stdout,process.stderr]){const write=s.write.bind(s) as (...a:unknown[])=>boolean;s.write=((chunk:unknown,...rest:unknown[])=>{written.push(typeof chunk==='string'?chunk:Buffer.from(chunk as Uint8Array).toString());return write(chunk,...rest);}) as typeof s.write;}
+type LeakCase={id:string;label:string;split:string};
+/** The fresh cases, by id, label and split only, for the leak row (none before the set is written). */
+const FRESH_LEAK_CASES:readonly LeakCase[]=existsSync(FRESH)?(JSON.parse(read(FRESH)).cases as LeakCase[]).map(({id,label,split})=>({id:String(id),label:typeof label==='string'?label:'',split:String(split)})):[];
+/** What the run may print from the other sets and corpora (their labels and descriptions, and no row a builder may not
+ *  see), filled as each is read. The leak row looks past these texts, so another set's text is no leak. */
+const seenTexts:string[]=[];
+const seeTexts=(...xs:(string|undefined)[])=>{for(const x of xs)if(x?.trim())seenTexts.push(x.trim());};
+/** This file's own text: its prose and its synthetic concepts. */
+const SOURCE=readFileSync(new URL(import.meta.url),'utf8');
+const wordRe=(w:string,flags='u')=>new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?![\\p{L}\\p{N}])`,flags);
+/** The fresh cases whose label is in `text` (case-sensitive, whole words): after the case's id on the same line (within
+ *  60 characters, as the old fresh dev line and a --verbose line print it), or anywhere once every `seen` text is masked.
+ *  A label that is also a word of `source` is looked for after its id only, since this file's prose and synthetic
+ *  concepts may print it. So a label that is also another set's text, or this file's, is missed when it is printed
+ *  without its id. A held-out case is never named. */
+const freshLeaks=(text:string,cases:readonly LeakCase[],seen:readonly string[],source:string)=>{
+ let masked=text;
+ for(const s of [...new Set(seen)].sort((a,b)=>b.length-a.length))if(masked.includes(s))masked=masked.replace(wordRe(s,'gu'),'\u0000');
+ const hit=cases.filter(c=>{const l=c.label.trim();if(!l)return false;
+  const byId=new RegExp(`(?<![\\p{L}\\p{N}])${c.id.replace(/[^A-Za-z0-9_-]/g,'')}(?![\\p{L}\\p{N}])[^\\n]{1,60}?(?<![\\p{L}\\p{N}])${l.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?![\\p{L}\\p{N}])`,'u');
+  return byId.test(text)||(!wordRe(l).test(source)&&wordRe(l).test(masked));});
+ return {dev:hit.filter(c=>c.split!=='heldout').map(c=>c.id),heldout:hit.some(c=>c.split==='heldout')};
+};
+const leakLine=(l:ReturnType<typeof freshLeaks>)=>[l.dev.length?`the label of fresh dev ${l.dev.join(', ')}`:'',l.heldout?'a fresh held-out label (not named)':''].filter(Boolean).join(' and ');
+// An uncaught failure is printed here, not by Node, so that its message is held to the same rule: a message that holds
+// fresh label text is withheld. --reveal-heldout (the integrator's machine only) prints every message.
+process.on('uncaughtException',e=>{
+ const text=inspect(e),own=revealHeldout?{dev:[],heldout:false}:freshLeaks(text,FRESH_LEAK_CASES,seenTexts,SOURCE);
+ process.stderr.write(own.dev.length||own.heldout?`check-resolver failed, and its message is withheld: it holds ${leakLine(own)} (P3 plan :58-66). The integrator can read it with --reveal-heldout.\n`:`${text}\n`);
+ const before=revealHeldout?{dev:[],heldout:false}:freshLeaks(written.join(''),FRESH_LEAK_CASES,seenTexts,SOURCE);
+ if(before.dev.length||before.heldout)process.stderr.write(`LEAK: this run's output holds ${leakLine(before)}.\n`);
+ process.exitCode=1;
+});
 
 // --- Kit shapes in the gate sets (P3 plan D4) --------------------------------------------------------------------------
 // accept and prohibit may name shape:<name>, for a name on the approved spec list (persons and specs). A shape pick is
@@ -71,8 +114,9 @@ const entryProblems=(c:Lists,names:ReadonlySet<string>)=>{
   ...c.accept.filter(a=>c.prohibit.includes(a)).map(a=>`accepts and prohibits ${a}`)];
 };
 /** Each problem of a set's lists, naming a held-out case only under --reveal-heldout (no entry of a held-out row may reach
- *  the tuner, even from a failure). */
-const listProblems=(cases:readonly (Lists&{id:string;split:string})[],reveal=revealHeldout)=>[...new Set(cases.flatMap(c=>entryProblems(c,specNames).map(p=>c.split!=='heldout'||reveal?`${c.id} ${p}`:'a held-out case has an invalid accept or prohibit entry (--reveal-heldout names it, on the integrator\'s machine only)')))];
+ *  the tuner, even from a failure). With `entries` false (the fresh set, whose rows no builder sees), a dev case is named
+ *  by its id and its entry is withheld. */
+const listProblems=(cases:readonly (Lists&{id:string;split:string})[],reveal=revealHeldout,entries=true)=>[...new Set(cases.flatMap(c=>entryProblems(c,specNames).map(p=>reveal||(c.split!=='heldout'&&entries)?`${c.id} ${p}`:c.split!=='heldout'?`${c.id} has an invalid, repeated or contradictory accept or prohibit entry (withheld: no fresh-p3 list is printed)`:'a held-out case has an invalid accept or prohibit entry (--reveal-heldout names it, on the integrator\'s machine only)')))];
 type Shaped=Omit<IconResolution,'candidates'>&{shape?:string;candidates:{icon:string;score:number;shape?:string}[]};
 const judge=(c:Lists,r:IconResolution,shapes:ReadonlyMap<string,ShapeRef>=SHAPES)=>{
  const ref=(id:string)=>{const s=shapes.get(id);assert(s,`the picked shape ${id} is in ${SHAPE_INDEX}`);return s;};
@@ -202,6 +246,22 @@ const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly s
  const hidden=listProblems(lists,false);
  assert(hidden.length===2&&hidden[0].startsWith('pd1 ')&&!hidden.some(p=>p.includes('ph1')),'planted: a held-out row\'s invalid entry fails without naming the row or the entry');
  assert(listProblems(lists,true).some(p=>p.startsWith('ph1 ')),'--reveal-heldout names a held-out row\'s invalid entry');
+ const freshLists=listProblems(lists,false,false);
+ assert(freshLists.length===2&&freshLists[0].startsWith('pd1 ')&&!freshLists.some(p=>p.includes('nonsense')||p.includes('ph1')),'planted: a fresh row\'s invalid entry fails by its id alone, with the entry withheld');
+ // The leak row: a fresh label in the output fails, naming a dev case by its id and a held-out case not at all. A label
+ // that is also another set's text, or this file's, is a leak only next to its id.
+ const lc=[{id:'pd1',label:'Zorbit lantern',split:'dev'},{id:'pd2',label:'Quillon',split:'dev'},{id:'pd3',label:'Marrow gate',split:'dev'},{id:'ph1',label:'Vellum span',split:'heldout'}];
+ const leaks=(text:string)=>freshLeaks(text,lc,['Quillon','Vellum span keeper'],'the Marrow gate of this file');
+ assert.deepEqual(leaks('PASS: 0 prohibited. Quillon → team (exact). Vellum span keeper. Marrow gate. pd1 pd2 ph1.'),{dev:[],heldout:false},'leak row: another set\'s text, this file\'s text and bare ids are no leak');
+ for(const [text,dev,heldout,why] of [
+  ['PROHIBITED (fresh dev, profile 2) pd1 Zorbit lantern → bird (exact)',['pd1'],false,'the fresh dev line as printed before 23 Oct'],
+  ['the Zorbit lantern is drawn as a bird',['pd1'],false,'a fresh dev label anywhere'],
+  ['WRONG-EXACT (fresh dev, profile 2) pd2 Quillon → team (exact)',['pd2'],false,'a fresh label that is also another set\'s, next to its id'],
+  ['✗ p2 pd2 dev     Quillon                      → team            exact',['pd2'],false,'a fresh label that is also another set\'s, after its id on a --verbose line'],
+  ['pd3: Marrow gate',['pd3'],false,'a fresh label that is also this file\'s, next to its id'],
+  ['NEWLY PROHIBITED ph1 Vellum span → bridge',[],true,'a fresh held-out label'],
+ ] as [string,string[],boolean,string][])assert.deepEqual(leaks(text),{dev,heldout},`leak row planted: ${why} fails`);
+ assert.equal(leakLine(leaks('Vellum span, Zorbit lantern')),'the label of fresh dev pd1 and a fresh held-out label (not named)','the leak line names a dev case by its id, and no held-out case');
  const zorbit={id:'z1',label:'Zorbit',accept:['generic'],prohibit:[],split:'heldout'};
  assert.throws(()=>scoreGate(zorbit,2,true),/never resolves/,'planted: --dev-only resolving a held-out case fails');
  assert.doesNotThrow(()=>{scoreGate({...zorbit,split:'dev'},2,true);scoreGate(zorbit,2,false);},'--dev-only resolves a dev case, and the default run a held-out one');
@@ -254,7 +314,7 @@ const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly s
  assert.deepEqual(exit({}),[],'exit 1: 15 of 77 generic with every gate at 0 passes');
  for(const [o,why] of [[{founder:agg({cases:76,generic:EXIT_GENERIC_MAX})},'76 founder concepts'],[{founder:agg({generic:EXIT_GENERIC_MAX+1})},'16 of 77 generic'],[{founder:agg({generic:EXIT_GENERIC_MAX,prohibited:1})},'a prohibited pick on the 77'],[{founder:agg({generic:EXIT_GENERIC_MAX,wrongExact:1})},'a wrong-exact pick on the 77'],[{extras:agg({cases:3,prohibited:1})},'a prohibited extra'],[{trapsP3Open:['t1']},'a traps-p3 case open'],[{freshDev:agg({cases:40,wrongExact:1})},'a fresh dev wrong-exact'],[{freshHeldout:agg({cases:20,prohibited:1})},'a fresh held-out prohibited pick']] as const)
   assert.equal(exit(o).length,1,`exit 1 planted: ${why} fails`);
- console.log('PASS: planted controls — D4 shape scoring and shape: entries, a held-out row\'s entries unnamed and no held-out case resolved by --dev-only, the held-out floor and its pass/fail line, a set\'s shape, the fresh set\'s stage (each pin to its files), the fresh dev ratchet, traps-p3 open and pinned cases, and P3\'s exit 1 each fail on a planted fault.');
+ console.log('PASS: planted controls — D4 shape scoring and shape: entries, a held-out row\'s entries unnamed, a fresh row\'s entries withheld and no held-out case resolved by --dev-only, the fresh-p3 leak row, the held-out floor and its pass/fail line, a set\'s shape, the fresh set\'s stage (each pin to its files), the fresh dev ratchet, traps-p3 open and pinned cases, and P3\'s exit 1 each fail on a planted fault.');
 }
 
 type Case={id:string;source:string;label:string;description:string;domain:string;role:string;accept:string[];prohibit:string[];split:'dev'|'heldout'};
@@ -263,6 +323,7 @@ const traps:Case[]=JSON.parse(read('scripts/fixtures/resolver/traps.json')).case
 type TrapP3=Omit<Case,'domain'|'role'|'split'>&{domain?:string;role?:string;kind?:string;split:'dev'};
 const TRAPS_P3='scripts/fixtures/resolver/traps-p3.json';
 const trapsP3:TrapP3[]=JSON.parse(read(TRAPS_P3)).cases;
+for(const c of [...traps,...trapsP3])if(!devOnly||c.split!=='heldout')seeTexts(c.label,c.description);
 {const lp=listProblems(traps);assert(lp.length===0,`traps.json: ${lp.join('; ')}`);}
 const rows=traps.filter(c=>split==='all'||c.split===split).map(c=>{
  const r=resolveIcon({label:c.label,description:c.description,domain:c.domain,role:c.role as never});
@@ -554,6 +615,7 @@ function writeSnapshotFile(live:Live[]){
  console.log(`Wrote ${SNAPSHOT}: ${entries.length} entries.`);
 }
 const live=corpora();
+for(const x of live)if(!digested(x.key))seeTexts(x.input.label,x.input.description);
 if(writeSnapshot)writeSnapshotFile(live);
 const snapshot=JSON.parse(read(SNAPSHOT)) as {entries:Entry[]};
 let drift=0;
@@ -562,7 +624,7 @@ assert.equal(drift,0,'the default profile reproduces the profile-1 snapshot');
 assert.deepEqual(snapshot.entries.filter(e=>digested(e.key)&&!('outputSha256' in e&&/^[0-9a-f]{64}$/.test(e.outputSha256))).map(e=>e.key),[],'founder results are recorded as digests only');
 const recorded=new Map(snapshot.entries.map(e=>[e.key,e]));
 const unrecorded=live.filter(x=>{const e=recorded.get(x.key);return !e||!isDeepStrictEqual(e.input,x.input);});
-for(const x of unrecorded)if(x.strict)console.error(`NOT IN THE SNAPSHOT ${x.key}: ${JSON.stringify(x.input)}`);
+for(const x of unrecorded)if(x.strict)console.error(`NOT IN THE SNAPSHOT ${x.key}${digested(x.key)?'':`: ${JSON.stringify(x.input)}`}`);
 assert.equal(unrecorded.filter(x=>x.strict).length,0,'every concept corpus is in the profile-1 snapshot (run with --write-snapshot after adding a corpus)');
 const mocksNew=unrecorded.filter(x=>!x.strict).length;
 const counts=Object.entries(Object.groupBy(snapshot.entries,e=>e.key.split('/')[0])).map(([k,v])=>`${k} ${v!.length}`).join(', ');
@@ -574,6 +636,7 @@ console.log(`PASS: profile 1 equals the snapshot — ${snapshot.entries.length} 
 // (P3 plan D2): its aggregates are printed by --exit alone, and its cases named by --reveal-heldout alone. It was scored
 // once, after the freeze, and recorded in docs/evaluations/founder-set-2026-11/heldout-final.json.
 const founder=JSON.parse(read(FOUNDER)) as {$comment:string;reviewedBy:string;cases:FCase[]};
+for(const c of founder.cases)if(c.split!=='heldout')seeTexts(c.label,c.description);
 const SOFTWARE_ICONS=SOFTWARE_GROUPS.flatMap(g=>[...iconGroups[g]]) as string[];
 /** The named prohibited picks the plan requires (WS-A step 2), by label. */
 const REQUIRED:[string,string][]=[['Calvin cycle','water_cycle'],['Carbon dioxide','carbon_sink'],['Ocean','coral_reef'],['President signs','conversion'],['Watch-time signals','wearable'],['Recommendation model','schema'],['Lab tests','quiz'],['Content ID check','probe'],['Viewer watch history','wearable'],['President signs or vetoes','conversion']];
@@ -742,9 +805,12 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
   console.log(`PENDING: the P3 fresh set (${FRESH}) is not written yet (D3); its gates start at its freeze.`);
  }else{
   const sp=setProblems(fresh.cases,60);assert(sp.length===0,`${FRESH}: ${sp.join('; ')}`);
-  const lp=listProblems(fresh.cases);assert(lp.length===0,`${FRESH}: ${lp.join('; ')}`);
+  const lp=listProblems(fresh.cases,revealHeldout,false);assert(lp.length===0,`${FRESH}: ${lp.join('; ')}`);
   const freshSha=createHash('sha256').update(canonical(fresh.cases)).digest('hex');
-  const devOf=()=>fresh.cases.filter(c=>c.split==='dev').map(c=>scoreGate(c,2));
+  /** A fresh case as resolved. A failure while resolving or scoring one is reported by the case's id alone (a held-out
+   *  case's not at all), since its message may hold the case's pick. */
+  const freshScore=(c:FCase)=>{try{return scoreGate(c,2);}catch(e){if(revealHeldout)throw e;throw new Error(`resolving or scoring ${c.split==='heldout'?'a fresh held-out case':`fresh dev ${c.id}`} failed; its message is withheld, since it may name the case's pick (P3 plan :58-66)`);}};
+  const devOf=()=>fresh.cases.filter(c=>c.split==='dev').map(freshScore);
   if(freshBaselineFile){
    assert(!existsSync(freshBaselineFile),`${freshBaselineFile} exists: the fresh baseline is recorded once, with the freeze, before any tuning`);
    const d=devOf();
@@ -760,9 +826,10 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
    assert(!pinned.baseline||sha(FRESH_BASELINE)===FRESH_BASELINE_SHA256,`${FRESH_BASELINE} is byte-identical to the baseline as committed (FRESH_BASELINE_SHA256)`);
    assert(Array.isArray(base.open?.prohibited)&&Array.isArray(base.open?.wrongExact),`${FRESH_BASELINE} lists the dev cases open at the freeze`);
    const open=pinned.baseline?FRESH_DEV_OPEN:base.open,dev=devOf(),problems=freshDevProblems(dev,base.open,open);
-   // No --verbose listing here: the tuner sees a fresh dev case only as an open or failing case's id, label, pick and
-   // status (show), never its text or lists (P3 plan :62).
-   for(const x of dev){if(x.prohibited)show(x,'PROHIBITED (fresh dev, profile 2)');if(x.wrongExact)show(x,'WRONG-EXACT (fresh dev, profile 2)');}
+   // No --verbose listing here, and no label or pick: the tuner sees a fresh dev case only as an open or failing case's
+   // id, never its label, text, lists or pick (P3 plan :62; the 23 Oct leak, which printed the label and pick).
+   const freshLine=(x:Scored,k:'prohibited'|'wrongExact')=>console.error(`${k==='prohibited'?'PROHIBITED':'WRONG-EXACT'} (fresh dev, profile 2) ${x.c.id}${open[k].includes(x.c.id)?' (open)':' (not open)'}`);
+   for(const x of dev){if(x.prohibited)freshLine(x,'prohibited');if(x.wrongExact)freshLine(x,'wrongExact');}
    assert(problems.length===0,`fresh dev: ${problems.join('; ')}`);
    const g=dev.filter(x=>x.r.status==='generic').length;
    console.log(JSON.stringify({freshSet:{profile2:{dev:aggregate(dev)}}}));
@@ -770,7 +837,7 @@ let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
    let held='the held-out third is not scored yet (WS-A step 9), so it was not resolved';
    if(devOnly)held='a dev-only run: the held-out third was not resolved, shown or gated';
    else if(scoreFresh||exitRun||pinned.final||pinned.finalCases||existsSync(FRESH_FINAL)||existsSync(FRESH_FINAL_CASES)){
-    const h=fresh.cases.filter(c=>c.split==='heldout').map(c=>scoreGate(c,2)),agg=aggregate(h);
+    const h=fresh.cases.filter(c=>c.split==='heldout').map(freshScore),agg=aggregate(h);
     if(scoreFresh){
      writeFileSync(FRESH_FINAL,JSON.stringify({$comment:'The held-out third of the P3 fresh set, scored once under profile 2 (P3 plan D3, WS-A step 9), after the final index commit and the last tuning commit. check-resolver pins this file by its SHA-256 and fails if a later run is worse.',profile:2,aggregate:agg},null,1)+'\n');
      const cases:FreshCases={$comment:'The fresh held-out third\'s score (heldout-final.json) case by case: whether each pick was acceptable, prohibited and wrong-exact, and the pick as outputSha256 (the SHA-256 of its canonical JSON), so no pick is stored in clear. check-resolver pins this file by its SHA-256 and fails if a case gets worse.',profile:2,cases:h.map(x=>({id:x.c.id,acceptable:x.acceptable,prohibited:x.prohibited,wrongExact:x.wrongExact,outputSha256:outputSha256(x.r)}))};
@@ -811,4 +878,19 @@ if(exitRun){
  const problems=exitProblems({founder:agg77,extras:aggregate(extras2),trapsP3Open:Object.keys(TRAPS_P3_OPEN),freshDev:aggregate(freshExit.dev),freshHeldout:aggregate(freshExit.heldout)});
  assert(problems.length===0,`P3 exit 1 (D2): ${problems.join('; ')}`);
  console.log(`PASS: P3 exit 1 — ${agg77.generic} of the 77 generic (at most ${EXIT_GENERIC_MAX}), 0 prohibited and 0 wrong-exact on the 77, 0 prohibited on the extras, the decision-(A) floor held, no traps-p3 case open, and the fresh set 0/0 on dev and held-out.`);
+}
+
+// --- The leak row (the integrator log, 23 Oct morning call 3) ------------------------------------------------------------
+// Until 23 Oct a failing fresh dev case was printed with its label and pick, in --dev-only runs too. Every fresh line now
+// names the case's id alone; this row fails if any fresh-p3 label is in this run's output, naming a dev case by its id
+// and a held-out case not at all. Its planted control is the old fresh dev line of every fresh case, built in memory and
+// never printed: the row must catch each one, so it can fail on the real set. --reveal-heldout names cases by design, on
+// the integrator's machine only, so the row does not run there.
+if(!revealHeldout){
+ const old=(c:LeakCase)=>`PROHIBITED (fresh dev, profile 2) ${c.id} ${c.label} → concept_card (exact)`;
+ const missed=FRESH_LEAK_CASES.filter(c=>{const l=freshLeaks(old(c),[c],seenTexts,SOURCE);return c.split==='heldout'?!l.heldout:!l.dev.includes(c.id);});
+ assert(missed.length===0,`leak row planted: the old fresh dev line of ${missed.filter(c=>c.split!=='heldout').map(c=>c.id).join(', ')||'-'}${missed.some(c=>c.split==='heldout')?' and of a held-out case':''} is not caught`);
+ const leak=freshLeaks(written.join(''),FRESH_LEAK_CASES,seenTexts,SOURCE);
+ assert(leak.dev.length===0&&!leak.heldout,`the leak row: this run's output holds ${leakLine(leak)} (P3 plan :58-66)`);
+ console.log(`PASS: the leak row — no fresh-p3 label in this run's output (${FRESH_LEAK_CASES.length} labels looked for; the old fresh dev line of each, planted, is caught).`);
 }
