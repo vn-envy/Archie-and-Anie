@@ -80,3 +80,32 @@ WS-A step 6 adds an entry here for every `--reveal-heldout` run after an "Index 
 batch, the case ids, the picks and who saw them. Any shape the integrator names to the tuner is recorded the same way.
 
 None yet.
+
+## Recorded on 22 Oct 2026, by the integrator
+
+1. **WS-Bb's recursive grep, 11:14:47 UTC** (disclosed in `docs/evaluations/blind-naming-2026-11/batch-plan.md`,
+   "Sources and discipline", on `wip/p3-Bb-specs`).
+   - **What happened.** `grep -rln -E "pallet|dining_table"` ran over the worktree. It read every `.json`, `.ts` and
+     `.md` file, among them founder77.json, fresh-p3.json, the heldout-final files, traps.json and
+     profile1-snapshot.json.
+   - **What reached the builder.** Only 8 file names, none of them held-out files. The pipe's filter hid any match in
+     a path naming founder77, fresh-p3 or heldout. No line was printed.
+   - **What it reveals.** One negative signal: no held-out case names "pallet" or "dining_table". The integrator's own
+     count, made for the Q-V3 swap, shows the same for `shape:pallet`.
+   - **Effect.** None on any gate. Pallet leaves the spec list, and dining_table is not authored from it.
+2. **Plain check:engine on 22 Oct.** The first-wave builders, and Bb's fix pass, ran plain check:engine. Its default
+   check-resolver printed P2's trap held-out aggregate line: 22 cases, counts only, no id or text.
+   - Those traps were scored at P2's exit, and no founder77 or fresh-p3 row or aggregate was printed.
+   - Builders now use `p3-tools/check-engine-dev.sh`. The P3 default mode, merged at 87c5211, prints the founder
+     held-out floor as pass or fail only.
+3. **The integrator read held-out files, as allowed.** It counted `shape:pallet` and `shape:crate` in founder77,
+   fresh-p3, traps, traps-p3 and the heldout-final files (counts only) for the Q-V3 swap. It also ran check-resolver
+   in default mode to verify 22d1af0.
+4. **WS-A's verbose fresh dev listing, 22 Oct.**
+   - From 473587d (carry item 4.1) to the fix pass, `check-resolver --dev-only --verbose` printed each fresh-p3 dev
+     case's description and lists, so the tuner saw the 40 fresh dev rows. Section 0 lets no builder open any
+     fresh-p3 row.
+   - No held-out row was printed: `--dev-only` never resolves the held-out third.
+   - The fix pass (2636267 onward) removed the listing. It deleted the 35 scratch logs that held the rows, unread.
+   - **Effect.** The fresh dev ratchet stands; no dev pick changed in the fix pass. The tuner's later carry items are
+     judged knowing this. The held-out third is untouched, and is scored once at step 9.
