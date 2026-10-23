@@ -6,12 +6,34 @@
 // spec when any code on it ran at least once. It prints, per file, the executable lines, the lines each spec ran, and
 // the lines only one spec ran. With --since, S counts only lines added after that ref (git diff), as C.5 defines it:
 // "kit/spec/** lines added after pilot-grammar-v0 that only one topic's spec executes".
+// With --format, both sides are first run through one fixed formatter (TypeScript's own printer, comments dropped: one
+// statement a line, every block opened), the formatted HEAD is what runs, and S counts the formatted lines added since
+// the ref: a reading of S that does not depend on how densely the code was written (the 23 Oct review, gates 1).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import inspector from 'node:inspector';
 import { execFileSync } from 'node:child_process';
-import { args, bundle, PILOT, KIT, REPO } from './lib.mjs';
+import { createRequire } from 'node:module';
+import { args, bundle, PILOT, KIT, REPO, OUT } from './lib.mjs';
+
+/** the fixed formatter: TypeScript's printer (the kit's own typescript), comments dropped */
+export function formatTs(src) {
+  const ts = createRequire(path.join(KIT, 'node_modules/'))('typescript');
+  return ts.createPrinter({ newLine: ts.NewLineKind.LineFeed, removeComments: true }).printFile(ts.createSourceFile('x.ts', src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS));
+}
+const SPEC_FILES = ['kit/spec/spec.ts', 'kit/spec/compile.ts'];
+/** a formatted copy of kit/spec at HEAD (and of the ref, for the diff) under out/.build/pilot-fmt, kit/src linked */
+function formatted(since) {
+  const root = path.join(OUT, '.build', 'pilot-fmt'), base = path.join(root, 'base');
+  fs.rmSync(root, { recursive: true, force: true }); fs.mkdirSync(path.join(root, 'kit/spec'), { recursive: true }); fs.mkdirSync(path.join(root, 'pilot')); fs.mkdirSync(path.join(base, 'kit/spec'), { recursive: true });
+  fs.symlinkSync(path.join(KIT, 'kit/src'), path.join(root, 'kit/src'));
+  for (const f of SPEC_FILES) {
+    fs.writeFileSync(path.join(root, f), formatTs(fs.readFileSync(path.join(KIT, f), 'utf8')));
+    fs.writeFileSync(path.join(base, f), formatTs(execFileSync('git', ['-C', REPO, 'show', `${since}:marketing/explainers/${f}`], { encoding: 'utf8', maxBuffer: 1 << 26 })));
+  }
+  return { root, base };
+}
 
 /* ---- source maps: decode esbuild's inline map (base64 VLQ) ---- */
 const B64 = Object.fromEntries([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'].map((c, i) => [c, i]));
@@ -63,25 +85,28 @@ async function covered(js, segs, sources, specFile, frames) {
 export async function coverage(specFiles, o = {}) {
   const entry = `import * as K from '../kit/src';\nimport { compileSpec } from '../kit/spec/compile';\n` +
     `(globalThis as any).PILOT = { mount(spec: unknown, set: string) { const c = compileSpec(spec); K.mount(c.world, set === 'lesson' ? { long: c.lesson.h, short: c.lesson.v } : { long: c.long, short: c.short }); } };\n`;
-  const { js } = await bundle(entry, PILOT, { sourcemap: true });
+  const F = o.format ? formatted(o.since) : null, home = F ? F.root : KIT;
+  const { js } = await bundle(entry, F ? path.join(F.root, 'pilot') : PILOT, { sourcemap: true });
   const map = JSON.parse(Buffer.from(js.slice(js.lastIndexOf('base64,') + 7).trim(), 'base64').toString('utf8'));
   const segs = decodeMap(map), mine = /kit\/spec\/[^/]+\.ts$/;
   // esbuild names the sources relative to the working directory (the kit folder, as env-pilot.sh runs every tool)
-  const sources = map.sources.map(s => { const abs = path.resolve(process.cwd(), s); return mine.test(abs) ? path.relative(KIT, abs) : null; });
+  const sources = map.sources.map(s => { const abs = path.resolve(process.cwd(), s); return mine.test(abs) ? path.relative(home, abs) : null; });
   const per = {}; let allLines = null;
   for (const f of specFiles) { const r = await covered(js, segs, sources, f, +(o.frames || 240)); per[path.basename(f)] = r.ran; allLines = r.all; }
   // lines added since a ref (C.5's S counts only those)
   let added = null;
   if (o.since) {
     added = new Map();
-    const diff = execFileSync('git', ['-C', REPO, 'diff', '-U0', o.since, '--', 'marketing/explainers/kit/spec'], { encoding: 'utf8' });
+    // --format: the formatted ref against the formatted HEAD (git diff --no-index exits 1 when they differ)
+    const diff = F ? SPEC_FILES.map(f => { try { return execFileSync('git', ['diff', '--no-index', '-U0', path.join(F.base, f), path.join(F.root, f)], { encoding: 'utf8', maxBuffer: 1 << 26 }); } catch (e) { return e.stdout.replace(/^\+\+\+ b?\/?.*$/m, `+++ b/marketing/explainers/${f}`); } }).join('\n')
+      : execFileSync('git', ['-C', REPO, 'diff', '-U0', o.since, '--', 'marketing/explainers/kit/spec'], { encoding: 'utf8' });
     let file = null;
     for (const l of diff.split('\n')) {
       const fm = /^\+\+\+ b\/marketing\/explainers\/(.*)$/.exec(l); if (fm) { file = fm[1]; added.set(file, new Set()); continue; }
       const hm = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(l); if (hm && file) { const a = +hm[1], n = hm[2] === undefined ? 1 : +hm[2]; for (let i = 0; i < n; i++) added.get(file).add(a + i); }
     }
   }
-  const out = { specs: specFiles.map(f => path.basename(f)), since: o.since || null, files: {} };
+  const out = { specs: specFiles.map(f => path.basename(f)), since: o.since || null, formatted: !!F, files: {} };
   for (const [file, lines] of allLines) {
     const row = { executable: lines.size, ran: {}, only: {}, unused: 0 };
     const counted = l => !added || (added.get(file) && added.get(file).has(l));
@@ -97,7 +122,8 @@ export async function coverage(specFiles, o = {}) {
   return out;
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const a = args(), r = await coverage(a._, { since: a.since, frames: a.frames });
+  const a = args(), r = await coverage(a._, { since: a.since, frames: a.frames, format: !!a.format });
+  if (a.format && !a.since) throw new Error('--format needs --since <ref>');
   for (const [f, row] of Object.entries(r.files)) {
     console.log(`${f}: ${row.executable} executable lines, ${row.unused} run by no spec`);
     for (const s of r.specs) console.log(`  ${s.padEnd(22)} ran ${row.ran[s]}, only this spec${r.since ? ` (added since ${r.since})` : ''}: ${row.only[s]?.n || 0}`);
