@@ -555,6 +555,13 @@ const exampleMs:{name:string;warm:number}[]=[];
    {p:'convex',id:'cap',role:'detail',on:'knob',at:[0,0,-9],radii:[2,2,2]}]),/the detail cap touches no solid/],
   ['(c) a detail sunk into a solid',k2([base,{p:'box',id:'knob',role:'detail',at:[-3,-3,-17],size:[6,6,5]}]),/base and knob interpenetrate/],
  ] as const)has(validateShape(spec as ShapeSpec),'G10',re,`G10 planted: ${what}`);
+ /* the tilted end fails (d) alone, by a clear margin: its first leg leans 34 degrees off the face's normal, so its rim
+    runs about 0.9 into and off the face (a leg leaning 18 degrees failed by 0.01, and on (g) as well) */
+ {
+  const tilted=validateShape(k2([base,{p:'tube',id:'pipe',path:[[-12,0,-14],[0,0,4],[16,0,4],[16,0,-14]],gauge:4}]));
+  const rim=tilted.length===1?/its rim runs (-?[\d.]+) to (-?[\d.]+)/.exec(tilted[0].message):null;
+  assert.ok(rim&&-Number(rim[1])>G10.seat+0.25&&Number(rim[2])>G10.seat+0.25,`G10 planted: the tilted end fails (d) alone, by more than 0.25 (${tilted.map(i=>i.message).join('; ')})`);
+ }
  /* (d) reads an end's direction from the nearest point of the run that is not the end, and fails closed: a run that
     repeats its end point (doctored here; the compiler never draws one) is still measured, and one with no length is
     refused, never read as seated */
