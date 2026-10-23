@@ -330,6 +330,8 @@ ok();
 
 // ---- G9, depth order (WS-Ba; D31, 3.16). Gated on every P3 id (validateShape, kit 2); the six P2 shapes are reported.
 const geometryMs:{name:string;first:number;warm:number}[]=[];
+/** The same gates' warm time on kit 2's own examples (bands, tubes, details), reported with the P2 rows. */
+const exampleMs:{name:string;warm:number}[]=[];
 {
  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
  /* the ray-solid distances against their closed forms: a ray down the view axis through the centre of each solid */
@@ -544,6 +546,9 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['(i) a press that sinks into a non-host solid',k2([base,{p:'plate',id:'pad',on:'base',at:[0,0,-14],plane:'uv',profile:{shape:'rect',w:20,h:20},t:2},{p:'box',id:'key',on:'pad',at:[-4,-4,-12],size:[8,8,6]}],{motion:{part:'key',verb:'press',amount:4}}),/at the press's extreme \(-4 along w\), base and key interpenetrate/],
   ['(i) a lift that clips a neighbour',k2([base,lid(0),{p:'box',id:'post',at:[12,-4,-14],size:[6,8,11]},{p:'box',id:'bar',at:[-12,-4,-3],size:[30,8,6]}],{motion:{part:'lid',verb:'lift'}}),/at the lift's extreme \(\+4 along w\), lid and bar interpenetrate/],
   ['(b) a floating cloud with no float',cloud,/cloud does not reach base/],
+  ['(b) a detail that rests only on another detail (each touches a solid, D32)',k2([base,{p:'box',id:'knob',role:'detail',on:'base',at:[-3,-3,-14],size:[6,6,3]},
+   {p:'convex',id:'cap',role:'detail',on:'knob',at:[0,0,-9],radii:[2,2,2]}]),/the detail cap touches no solid/],
+  ['(c) a detail sunk into a solid',k2([base,{p:'box',id:'knob',role:'detail',at:[-3,-3,-17],size:[6,6,5]}]),/base and knob interpenetrate/],
  ] as const)has(validateShape(spec as ShapeSpec),'G10',re,`G10 planted: ${what}`);
  /* (d) reads an end's direction from the nearest point of the run that is not the end, and fails closed: a run that
     repeats its end point (doctored here; the compiler never draws one) is still measured, and one with no length is
@@ -656,6 +661,10 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['P13 a pipe wholly behind a tank, from its back face, starting on the depth it is cut at',k2([ground,{p:'box',id:'tank',on:'ground',at:[-4,-8,-23],size:[10,16,16]},
    {p:'tube',id:'pipe',path:[[-4,5,-15],[-14,5,-15],[-14,5,-23]],gauge:4,behind:'tank'}])],
   ['a detail on its body',k2([ground,{p:'box',id:'body',on:'ground',at:[-12,-12,-23],size:[24,24,16]},{p:'box',id:'knob',role:'detail',on:'body',at:[-3,-3,-7],size:[6,6,3]}])],
+  ['a table on four detail legs (the limit of four, each under a fifth of the span)',k2([ground,...[[-11,-7],[11,-7],[-11,7],[11,7]].map(([x,y],k)=>({p:'cyl',id:`leg${k}`,role:'detail',on:'ground',from:[x,y,-23],to:[x,y,-15],r:2.5})),
+   {p:'box',id:'top',at:[-14,-10,-15],size:[28,20,6]}])],
+  ['a chest on four detail ball feet',k2([ground,...[[-9,-9],[9,-9],[-9,9],[9,9]].map(([x,y],k)=>({p:'convex',id:`foot${k}`,role:'detail',on:'ground',at:[x,y,-20.5],radii:[2.5,2.5,2.5]})),
+   {p:'box',id:'chest',at:[-12,-12,-18],size:[24,24,14]}])],
  ];
  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
  const bytes:string[]=[];
@@ -665,6 +674,9 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
   compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
   assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
+  /* G9 + G10 + G12 + G10 (e), warm: one untimed pass, then a fresh report object each time */
+  const gates=(q:CompileReport)=>{depthOrder(spec,q);seatReport(spec,q);lineEnds(q.art,q);crowding(q.art,q);};gates({...r});
+  exampleMs.push({name:what.replace(/ \(.*$/,''),warm:med([0,1,2].map(()=>{const x=performance.now();gates({...r});return performance.now()-x;}))});
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
   if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
   /* a run is never cut into a chunk of no length, and never holds a point twice (a cut on a point of the run is made
@@ -741,6 +753,11 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   const warm=(s:ShapeSpec)=>{compileShape(s);return med([0,1,2,3,4].map(()=>{const a=performance.now();compileShape(s);return performance.now()-a;}));};
   console.log(`  kit-2 compile, uncached once the compiler has run (median of 5, reported): a lathe with three knots ${warm(bottle).toFixed(2)} ms, the stand figure with its prop ${warm(figure).toFixed(2)} ms (today's ceiling ${WARM_EACH_MS})`);
  }
+ /* kit 2's own examples (P12, P13 and details), reported beside the registry rows: batch 1's specs look like these,
+    so the day-8 caps need them too */
+ assert.ok(exampleMs.length>=10,'the kit-2 examples were timed');
+ const lateEx=exampleMs.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`);
+ console.log(`  geometry-gate time on kit 2's examples (warm medians of 3, reported): ${exampleMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS})${lateEx.length?`; over the bound in this run: ${lateEx.join(', ')}`:''}`);
  assert.ok(geometryMs.length>0,'the geometry gates were timed');
  const total=geometryMs.reduce((x,r)=>x+r.warm,0);
  const late=over(geometryMs);
