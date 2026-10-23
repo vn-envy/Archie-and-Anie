@@ -227,3 +227,62 @@ Both were wrong. The dev evidence for the swap stands without it: the counts abo
 only, and a review reproduced them. **The integrator rules** whether the swap evidence stands, and checks every gold
 list itself. From now on WS-Bb searches named dev paths only, or excludes the held-out files by name
 (`--exclude=founder77.json --exclude=fresh-p3.json --exclude=profile1-snapshot.json --exclude-dir=founder-set-2026-11`).
+
+## Batches 1 and 2 on kit 2 (23 Oct 2026)
+
+Drawn on `p3-Ba2` (d583d62), merged with the integration branch at 8e4e877. Rounds count from `p3-Ba2`. The raster
+gates follow `thresholds.json` as adopted on 23 Oct: G8 and M gate, G6 and Mr report. The batch sheets are
+`outputs/p3-review/batch-1.html` and `batch-2.html` (`node --import tsx scripts/shape-sheet.ts --batch N`).
+
+**Batch 1: 10 of 10 drawn, every gate passes** (G0-G13 with G10 (e) and G12, G8 and M; G6 and Mr report and pass too).
+
+| Spec | Rounds | Mark (G6 (d), units) | G8 nearest | Clean bytes, the largest state |
+|---|---|---|---|---|
+| syringe | 4 | the red dose, 33.5 | start 0.39 | 2,323 |
+| x_ray_film | 2 | the bone, 20 | test_tubes 0.39 | 2,481 |
+| dendritic_cell | 1 | the cell and its arms, 88 | curing 0.27 | 810 |
+| immune_cell | 1 | the nucleus, 42.75 | pricing 0.45 | 812 |
+| order_ticket | 3 | the first line, 20.25 | form 0.34 | 1,726 |
+| ticket_rail | 2 | the first ticket, 21.75 | runtime 0.30 | 2,947 |
+| plated_dish | 3 | the leaf, 17.5 | sink 0.49 | 1,916 |
+| co2_molecule | 1 | the carbon, 40.25 | experiment 0.30 | 825 |
+| o2_molecule | 3 | the near oxygen, 47.5 | magnet 0.28 | 477 |
+| glucose_ring | 4 | the oxygen, 26.25 | wafer 0.23 | 1,475 |
+
+Five of them were sketched on 22 Oct; their round 1 is that sketch as it stood. syringe and glucose_ring used all
+four rounds of cycle 1, so a redraw verdict gives them a cycle of two more.
+
+**The day-7 skill trial** (syringe, x_ray_film, co2_molecule, o2_molecule, glucose_ring): 14 rounds in all, 1 to 4
+each (mean 2.8), against the P2 spike's 4 critique rounds. The records give about 70,000 tokens and 60 minutes for
+the five, the builder's own rough count per round. Read them with the pre-trial work above (about 13 minutes on 22 Oct).
+Before each new spec's round 1, the builder also sketched it in dry runs and numeric probes of the kit (compile and
+gates, no views), as the skill's step 3 allows; those are not rounds.
+
+**Batch 2: 2 of 10 drawn.** person_medic and person_chef pass every gate, in round 1. Every figure is drawn at
+`size: 108`, the house person size: at the default size the medic's cross is 11.25 units, and at 108 it is 12.25
+and passes G6 (d) (integrator call 5 of 23 Oct). The other eight figures need props that `p3-Ba2` does not draw:
+gown, briefcase, ballot, sheet, gavel, headset, camera and hard hat. WS-Ba draws them in its step 5, tagged in
+`p3-B0`. Their briefs, sidecars and specs are written, and the sheet lists them as waiting. The patient sits on the
+near end of a white bed; with the bare sit pose, that bed passes every gate.
+
+**Not done here, and why.**
+- **The name-it pre-screen.** The skill gives the 24, 32 and 64 px render to a fresh-context helper that knows
+  nothing of the shape. This session cannot start one, and the builder knows every name, so it did not guess for
+  itself. No shape is staged. The renders are in `outputs/p3-nameit/`, one per last round (the record names it), and
+  the draft synonym lists are in `items.json`.
+- **Batch 2's other eight rounds**, until `p3-B0`.
+- **Indexing and registration.** Indexing is WS-A's "Index shape batch N" commit after the integrator's review;
+  registration is the owner's "Approve shape batch N".
+
+**Spec bytes** (the full-specs item; zlib level 6, as check-startup measures, each batch added to what comes before):
+
+| | Specs | Raw | Gzip added | A spec |
+|---|---|---|---|---|
+| The P2 six | 6 | — | 1,030 in all | — |
+| Batch 1 | 10 | 5,677 | +1,231 | about 123 |
+| Batch 2 (two drawn, eight waiting) | 10 | 2,961 | +443 | about 44 |
+| process_step (batch 3) | 1 | 381 | +107 | 107 |
+
+Batch 1 runs about 14 B a spec over the 109 B the item was planned at; batch 2's figures are nearly alike and
+compress well, so batches 1 and 2 together come to about 84 B a spec. The eight waiting figures' bytes move when their
+props land.
