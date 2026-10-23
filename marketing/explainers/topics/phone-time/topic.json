@@ -1,0 +1,131 @@
+{
+ "slug": "phone-time",
+ "topic": "How your phone knows the time",
+ "kind": "daily",
+ "trend": {
+  "what": "The clocks go back on Sunday 25 October 2026 across the UK, Ireland and the EU: summer time ends at 01:00 UTC (2 am BST becomes 1 am GMT in the UK). In the week before, UK and European outlets ran explainers on the change; Time Out London and the University of Glasgow's student news said phones and computers change by themselves while older clocks need changing by hand. The video explains the settled mechanism behind that line: how a phone gets the exact time (atomic clocks, UTC, time servers, the round trip, quartz) and why its hour falls back by itself (a UTC count plus a time-zone rulebook). It leaves out the debate over scrapping clock changes, and names no phone, maker, network or person on screen.",
+  "where": [
+   "news: Time Out London, 'When do the clocks go back in 2026? Here's when British Summer Time officially ends' (20 Oct 2026): 25 October at 2am; phones, computers, smart TVs and modern cars change on their own",
+   "news: Countryfile, 'The clocks go back this weekend - here's what you need to know' (22 Oct 2026)",
+   "university: University of Glasgow student living news, 'Remember! The clocks are going back...' (20 Oct 2026): most phones and laptops change automatically unless the settings were changed",
+   "news: Euronews, on why the EU's clock changes still happen (22 Oct 2026); the video leaves this policy question out",
+   "social: the platforms' own trend lists were not checked for this topic; the trend rests on the coverage above and on the change falling on the post date"
+  ],
+  "seen": "20-22 October 2026, searched 23 October 2026; the coverage cited is within the 7 days before the post date, 25 October 2026 (the day the clocks go back)"
+ },
+ "sources": [
+  {
+   "title": "BIPM, SI base unit: second",
+   "url": "https://www.bipm.org/en/si-base-units/second"
+  },
+  {
+   "title": "NIST, Time and Frequency from A to Z: C to Ce (cesium oscillator)",
+   "url": "https://www.nist.gov/pml/time-and-frequency-division/popular-links/time-frequency-z/time-and-frequency-z-c-ce"
+  },
+  {
+   "title": "NIST, Time and Frequency from A to Z: Ch to Cy (clock)",
+   "url": "https://www.nist.gov/pml/time-and-frequency-division/popular-links/time-frequency-z/time-and-frequency-z-ch-cy"
+  },
+  {
+   "title": "NIST, Second: The Present",
+   "url": "https://www.nist.gov/si-redefinition/second/second-present"
+  },
+  {
+   "title": "ITU, Coordinated Universal Time: An overview (P. Tavella, BIPM, 2023)",
+   "url": "https://www.itu.int/hub/2023/07/coordinated-universal-time-an-overview/"
+  },
+  {
+   "title": "NIST, How is UTC(NIST) related to Coordinated Universal Time (UTC)",
+   "url": "https://www.nist.gov/pml/time-and-frequency-division/how-utcnist-related-coordinated-universal-time-utc-international"
+  },
+  {
+   "title": "National Physical Laboratory, Time scales",
+   "url": "https://www.npl.co.uk/research/time-frequency/time-scales"
+  },
+  {
+   "title": "IETF, RFC 5905: Network Time Protocol Version 4",
+   "url": "https://www.rfc-editor.org/rfc/rfc5905"
+  },
+  {
+   "title": "IETF, RFC 4330: Simple Network Time Protocol Version 4",
+   "url": "https://www.rfc-editor.org/rfc/rfc4330"
+  },
+  {
+   "title": "NIST (A. N. Novick and M. A. Lombardi), Practical Limitations of NTP Time Transfer",
+   "url": "https://tf.nist.gov/general/pdf/2776.pdf"
+  },
+  {
+   "title": "3GPP, TS 22.042: Network Identity and TimeZone (NITZ), service description",
+   "url": "https://www.etsi.org/deliver/etsi_ts/122000_122099/122042/17.00.00_60/ts_122042v170000p.pdf"
+  },
+  {
+   "title": "Android Open Source Project, Time overview (time detection and time zones)",
+   "url": "https://source.android.com/docs/core/connect/time"
+  },
+  {
+   "title": "IEEE and The Open Group, POSIX Base Definitions: Seconds Since the Epoch",
+   "url": "https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html"
+  },
+  {
+   "title": "IANA, Time Zone Database",
+   "url": "https://www.iana.org/time-zones"
+  },
+  {
+   "title": "European Parliament and Council, Directive 2000/84/EC on summer-time arrangements",
+   "url": "https://www.legislation.gov.uk/eudr/2000/84/pdfs/eudr_20000084_adopted_en.pdf"
+  },
+  {
+   "title": "UK Government, The Summer Time Order 2002",
+   "url": "https://www.legislation.gov.uk/uksi/2002/262/made"
+  },
+  {
+   "title": "UK Government, When do the clocks change?",
+   "url": "https://www.gov.uk/when-do-the-clocks-change"
+  },
+  {
+   "title": "IEEE Instrumentation and Measurement Magazine (M. A. Lombardi, NIST), The Evolution of Time Measurement, Part 2: Quartz Clocks",
+   "url": "https://tf.nist.gov/general/pdf/2534.pdf"
+  },
+  {
+   "title": "Raltron, Tuning Fork Crystal Units, Series R26 (datasheet)",
+   "url": "https://www.raltron.com/webproducts/specs/CRYSTAL/R26.pdf"
+  },
+  {
+   "title": "Microchip, AT03155: Real-Time-Clock Calibration and Compensation (application note)",
+   "url": "http://ww1.microchip.com/downloads/en/appnotes/atmel-42251-rtc-calibration-and-compensation_ap-note_at03155.pdf"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How your phone knows the time, and turns its own clock back",
+  "shortsTitle": "How your phone knows the clocks went back",
+  "hook": "When the clocks go back, your phone changes by itself. Ordinary wall clocks don't. Here's how a phone knows the time, and the hour.",
+  "lines": [
+   "Caesium clocks count the microwave waves that flip caesium atoms: 9,192,631,770 make one second. Over 400 atomic clocks, of several kinds, in over 80 labs are averaged into UTC, the world's time.",
+   "Your phone can ask a time server, times the round trip and adds half, and keeps time with quartz in between. It counts in UTC; a built-in rulebook moves the hour on the screen (in the UK, at 01:00 UTC on the last Sunday in October)."
+  ],
+  "hashtags": [
+   "#ClocksGoBack",
+   "#howitworks",
+   "#science",
+   "#physics",
+   "#technology"
+  ],
+  "hashtagsX": [
+   "#ClocksGoBack",
+   "#science"
+  ],
+  "tags": [
+   "clocks go back",
+   "how does my phone know the time",
+   "atomic clock explained",
+   "UTC explained",
+   "network time protocol",
+   "quartz crystal",
+   "daylight saving time",
+   "time zones",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "BIPM; NIST; National Physical Laboratory; ITU; IETF; 3GPP; IANA Time Zone Database; UK Government; UK and EU summer-time law."
+ }
+}
