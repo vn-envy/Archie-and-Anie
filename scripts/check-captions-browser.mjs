@@ -26,7 +26,10 @@ import {safeArea,videoLayout} from '../lib/studio/video-layout.ts';
  *      measured as drawn), and the svg words the diagram snapshot draws (labels, eyebrow, payloads, tags: every visible
  *      svg text, as clipped to the diagram rect); every caption body at least 26 px. Planted: a line moved out of the box
  *      is caught; and the title card laid out on the full frame (paintCard without the safe box, bundled apart) puts its
- *      words outside the box, which (e)'s rule catches on its first frames;
+ *      words outside the box, which (e)'s rule catches on its first frames. And lone over-long words (the restaurant-order
+ *      lesson with a title, summary and flow label that each hold a word wider than the box): through the title card and
+ *      into the story at 10 fps, every word stays inside and the card and header cut those words with an ellipsis;
+ *      planted, the header and title card without wrapText's strict mode draw them whole, which (e) catches on both;
  *  (f) the SRT and VTT are written, and read back to the export's cues;
  *  (g) D36's flash check, once WS-E lands scripts/lib/flash.ts (not applicable before; a failure from the day the file
  *      exists until it is wired in); (h) the narrated footer readout, with D35's batch.
@@ -70,6 +73,15 @@ const NL=videoLayout('9:16',1080,{safe:true}),D=NL.diagram,ZONE={x0:Math.max(0,S
 const GAP=30*NL.textScale,MARGIN=10*NL.textScale;   // story-player.ts place(): gap = 30·s, m = 10·s, s = units × textScale
 const RESTAURANT={name:'restaurant-order.v2.archie.json',text:readFileSync('scripts/fixtures/captions/restaurant-order.v2.archie.json','utf8')};
 parseProject(RESTAURANT.text);
+// Lone over-long words: the restaurant-order lesson retitled so that its title, summary and flow label each hold a word
+// wider than the box at its own size (the 84 px hero and the 56 px header title, the 30 px summary, the 35 px flow label),
+// followed by words that wrap, as a long identifier or compound would.
+const LONG=(()=>{const p=JSON.parse(RESTAURANT.text),a=p.architecture;
+ a.title='Pneumonoultramicroscopicsilicovolcanoconiosis and the order ticket';
+ a.summary='restaurant_order_ticket_from_the_dining_room_to_the_kitchen_stations_and_back_to_the_table explains how one dinner order travels.';
+ for(const f of a.flows)f.label='dining_room_to_kitchen_stations_to_expediter_to_table_and_cleanup';
+ return {name:'restaurant-order (long words)',text:JSON.stringify(p)};})();
+parseProject(LONG.text);
 
 const bundle=async(name,plugins=[])=>(await build({stdin:{contents:`import {exportVideo} from './lib/studio/video-export.ts';import {parseProject} from './lib/studio/project.ts';globalThis.${name}={exportVideo,parseProject};`,resolveDir:process.cwd(),loader:'ts'},
  bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'},plugins})).outputFiles[0].text;
@@ -92,6 +104,9 @@ const oldSide=await bundle('__oldSide',[plant('old side',PLAYER,[[/if \(zone && 
 // The planted full-frame title card: paintCard without the narrated layout's safe box, as at 0d91940.
 const EXPORTER=/lib[\\/]studio[\\/]video-export\.ts$/;
 const fullCard=await bundle('__fullCard',[plant('full card',EXPORTER,[[/,B=L\.safe,/,',B=null,']])]);
+// The planted loose wrap: the narrated header (title, flow label) and title card (hero, summary) without wrapText's strict
+// mode, as before a00789a, so a lone word wider than the box is drawn whole.
+const loose=await bundle('__loose',[plant('loose wrap',EXPORTER,[[/,L\.titleLines,!!L\.safe\)/,',L.titleLines)'],[/,titleW,1,!!L\.safe\)/,',titleW,1)'],[/,tall\?4:3,!!B\)/,',tall?4:3)'],[/,tall\?4:2,!!B\)/,',tall?4:2)']])]);
 // The planted unguarded exporter: c944527's guard on the second pickCodec answer removed, so a captioned export whose
 // second answer is null takes the real-time WebM path.
 const noGuard=await bundle('__noGuard',[plant('no second guard',EXPORTER,[[/^[ \t]*if\(!codec&&o\.captions\)throw new Error\(FRAME_BY_FRAME\);\n/m,'']])]);
@@ -109,12 +124,13 @@ let upload=null;
 await ctx.route(url=>!url.href.startsWith(ORIGIN),r=>r.abort());
 await ctx.route(`${ORIGIN}/**`,async r=>{
  const u=new URL(r.request().url());
- if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>captions</title><body><script type="module" src="/harness.js"></script><script type="module" src="/drifted.js"></script><script type="module" src="/unclamped.js"></script><script type="module" src="/oldside.js"></script><script type="module" src="/fullcard.js"></script><script type="module" src="/noguard.js"></script>'});
+ if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>captions</title><body><script type="module" src="/harness.js"></script><script type="module" src="/drifted.js"></script><script type="module" src="/unclamped.js"></script><script type="module" src="/oldside.js"></script><script type="module" src="/fullcard.js"></script><script type="module" src="/loose.js"></script><script type="module" src="/noguard.js"></script>'});
  if(u.pathname==='/harness.js')return r.fulfill({contentType:'text/javascript',body:harness});
  if(u.pathname==='/drifted.js')return r.fulfill({contentType:'text/javascript',body:drifted});
  if(u.pathname==='/unclamped.js')return r.fulfill({contentType:'text/javascript',body:unclamped});
  if(u.pathname==='/oldside.js')return r.fulfill({contentType:'text/javascript',body:oldSide});
  if(u.pathname==='/fullcard.js')return r.fulfill({contentType:'text/javascript',body:fullCard});
+ if(u.pathname==='/loose.js')return r.fulfill({contentType:'text/javascript',body:loose});
  if(u.pathname==='/noguard.js')return r.fulfill({contentType:'text/javascript',body:noGuard});
  if(u.pathname==='/upload'){upload=r.request().postDataBuffer();return r.fulfill({status:204,body:''});}
  const f=path.join('public',decodeURIComponent(u.pathname));
@@ -130,7 +146,7 @@ await ctx.addInitScript(()=>{
  P.fillText=function(text,x,y,...rest){
   if(String(text).trim()&&this.globalAlpha>0){const m=this.measureText(text),t=this.getTransform(),px=+(/(\d+(?:\.\d+)?)px/.exec(this.font)||[0,0])[1];
    const x0=x-m.actualBoundingBoxLeft,x1=x+m.actualBoundingBoxRight,y0=y-m.actualBoundingBoxAscent,y1=y+m.actualBoundingBoxDescent;
-   of(this.canvas).push({text:String(text).slice(0,48),x:t.a*x0+t.e,y:t.d*y0+t.f,w:t.a*(x1-x0),h:t.d*(y1-y0),px:px*t.a,src:'canvas'});}
+   of(this.canvas).push({text:String(text).slice(0,48),x:t.a*x0+t.e,y:t.d*y0+t.f,w:t.a*(x1-x0),h:t.d*(y1-y0),px:px*t.a,src:'canvas',ell:/…$/.test(String(text))});}
   return fill.call(this,text,x,y,...rest);};
  P.drawImage=function(src,...a){
   if(src instanceof HTMLCanvasElement&&drawn.has(src)&&this.globalAlpha>0){const t=this.getTransform(),dx=a[0]||0,dy=a[1]||0;for(const b of drawn.get(src))of(this.canvas).push({...b,x:t.a*(b.x+dx)+t.e,y:t.d*(b.y+dy)+t.f,src:'card'});}
@@ -161,7 +177,7 @@ await ctx.addInitScript(()=>{
    return {step:cap.getAttribute('data-caption-step'),side,plate:[p.left-R.left,p.top-R.top,p.width,p.height],lead:+(lead.getAttribute('opacity')||0)>0?Math.hypot(e[2]-e[0],e[3]-e[1])*k:null};}};
 });
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.goto(ORIGIN+'/');await page.waitForFunction(()=>['__harness','__drifted','__unclamped','__oldSide','__fullCard','__noGuard'].every(k=>!!globalThis[k]),null,{timeout:60000});
+await page.goto(ORIGIN+'/');await page.waitForFunction(()=>['__harness','__drifted','__unclamped','__oldSide','__fullCard','__loose','__noGuard'].every(k=>!!globalThis[k]),null,{timeout:60000});
 const support=await page.evaluate(()=>typeof VideoEncoder!=='undefined');
 
 // The guards, on the first project: each refusal comes before a frame is drawn (the frame probe never runs), and the
@@ -247,7 +263,7 @@ function wordProblems(words,frames){
 /** The page side of a frame's record: its words summarised against the box, and its caption. */
 const RECORD=`(i,c,box,D)=>{const w=globalThis.__words.frame(c.canvas,D),cap=globalThis.__words.caption();
  const out=w?w.filter(b=>b.x<box.x0-.5||b.y<box.y0-.5||b.x+b.w>box.x1+.5||b.y+b.h>box.y1+.5).slice(0,4):[];
- return {words:w?{n:w.length,svg:w.filter(b=>b.src==='svg').length,cut:w.filter(b=>b.cut).length,px:Math.min(Infinity,...w.filter(b=>b.px).map(b=>b.px)),out}:null,cap};}`;
+ return {words:w?{n:w.length,svg:w.filter(b=>b.src==='svg').length,cut:w.filter(b=>b.cut).length,px:Math.min(Infinity,...w.filter(b=>b.px).map(b=>b.px)),out,ell:w.filter(b=>b.ell).map(b=>b.src+' "'+b.text+'"')}:null,cap};}`;
 /** Placement rows over one export's caption records: no drawn leader shorter than the gap; and, against the unclamped
  *  player's records of the same project, each step keeps the unclamped side wherever that side fits the zone. */
 function shortLeaders(caps){const bad=[];caps.forEach((c,i)=>{if(c&&c.lead!==null&&c.lead<GAP-.5)bad.push({i,step:c.step,lead:c.lead});});return bad;}
@@ -385,6 +401,27 @@ if(support){
  if(card.error)record('(e) planted: a full-frame title card','fail',card.error);
  else step('(e) planted: the title card laid out on the full frame puts words outside the box, and (e) catches them',()=>{
   const bad=wordProblems(card.frames.map(f=>f?.words),[0,1,2]);assert(bad.length>0,'the full-frame title card stayed in the box');return `${bad.length} word boxes outside, e.g. ${bad[0]}`;});
+ // (e) on lone over-long words (a00789a's strict wrap, at its narrated call sites): through the title card, its fade and
+ // the first story frames at 10 fps (the card alone to frame 20, the header under it from 21, the header alone from 25),
+ // every word stays in the box and the long words are cut with an ellipsis on the card and in the header. Planted: the
+ // same export without the strict arguments draws them whole, outside the box, on the card and in the header.
+ const STOP=27,span=[...Array(STOP).keys()],header=STOP-1,longRuns={};
+ for(const [key,bundleName] of [['head','__harness'],['loose','__loose']])longRuns[key]=await exportRecords(bundleName,LONG.text,{fps:10,stop:STOP});
+ const wordsAt=(run,i)=>run.frames[i]?.words;
+ const tagged=(run,i,src)=>(wordsAt(run,i)?.ell||[]).filter(t=>t.startsWith(src+' '));
+ if(longRuns.head.error)record(`${LONG.name}: title card and header at 10 fps`,'fail',longRuns.head.error);
+ else step(`${LONG.name} (e): every word of the title card and the header inside the box, the long words cut`,()=>{
+  assert(span.every(i=>wordsAt(longRuns.head,i)),'every frame has its words');
+  const bad=wordProblems(longRuns.head.frames.map(f=>f?.words),span);assert.deepEqual(bad.slice(0,5),[]);
+  const card=tagged(longRuns.head,0,'card'),head=tagged(longRuns.head,header,'canvas');
+  assert(card.length>=2,`the title card cut ${card.length} lines (hero and summary expected): ${card.join(', ')}`);
+  assert(head.length>=2,`the header cut ${head.length} lines (title and flow label expected): ${head.join(', ')}`);
+  return `${STOP} frames; card ${card.join(', ')}; header ${head.join(', ')}`;});
+ if(longRuns.loose.error)record(`planted: ${LONG.name} without strict wrap`,'fail',longRuns.loose.error);
+ else step(`(e) planted: the narrated title card and header without strict wrap put a long word outside the box, and (e) catches it`,()=>{
+  const words=longRuns.loose.frames.map(f=>f?.words),card=wordProblems(words,[0]).filter(b=>/: card "/.test(b)),head=wordProblems(words,[header]).filter(b=>/: canvas "/.test(b));
+  assert(card.length>0,'the loose title card stayed in the box');assert(head.length>0,'the loose header stayed in the box');
+  return `card: ${card[0]}; header: ${head[0]}`;});
 }
 step('page errors',()=>{assert.deepEqual(errors,[]);});
 await browser.close();
