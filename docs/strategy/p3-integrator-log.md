@@ -539,3 +539,63 @@ check, the pilot's reviews, the held-out film, Ba's reviews, then D, then E.
    - **For WS-A's next pass:** `scripts/check-resolver.ts:665` prints the case id only.
 4. **WS-G.** The fix pass (243c41a) is being checked independently before `p3-G-lists`, because the lists freeze at
    the tag. G's asks are answered when that check lands.
+
+## 23 Oct 2026, mid-morning: `p3-G-lists`, the blind set scored, `pilot-grammar-v0`
+
+**Calls:**
+1. **WS-G: `p3-G-lists` is tagged at 156eaef (local tag), pushed. The lists freeze.**
+   - An independent check of the first fix pass (243c41a) found 7 blocking items:
+     - 3 regressions: a person after "team of" was no longer the subject; a passive done "by a machine" lifted a lab
+       test onto the scene side; nouns lost their -ed and -ing forms;
+     - the subject and agent rules held only for the fixer's own examples;
+     - a copy guard that read 3 renders and no attributes;
+     - S2 rows that could not fail.
+   - A second fix pass fixed all 7. On the checkers' 300 probe topics it has fewer gate-type misses than the build
+     did: 59 against 78 on one set, and 42 against 59 on the other.
+   - One miss is chosen and documented: "How coins are sorted by a machine" stays on the diagram side.
+   - Every one of 18 planted router mutations now fails check-lesson-side.
+   - The integrator re-ran check-lesson-side, check-engine-dev.sh and tsc on 156eaef. The dev gate on 420 items:
+     0 of 170 process items shown the chip, 0 of 186 named-group items without it, 67 traps at their verdicts.
+   - The chip chunk is 2,548 B gzip, measured as check-startup measures it (zlib level 6), against the 2,560 B cap.
+2. **G's asks, answered.**
+   - **studio-tab.tsx:** accepted. 1 line on :235 inside the lesson block, and the 3-line lazy declaration at the end
+     of the file, since React.lazy must sit at module level. No base line moves, and the total is 4 of the 6 lines
+     allowed. D sees it at the wave-1 merge.
+   - **The browser matrix:** in their next passes, G adds the npm script `check:lesson-side:browser` (one line of
+     package.json, allowed for this) and E adds its matrix step. The WebKit and Firefox rows then run on the
+     ci/browser-matrix push.
+   - **The client-asset manifest (+396 B raw in each of the 2 Worker copies):** it counts against the Worker. E books
+     it under G's ledger line as the manifest entry for G's lazy chunk. "The router adds 0 to the Worker" stays true
+     of the router's code.
+   - **The chip's last 12 B:** when the blind set's misses go to dev, G trims code before adding words. If they cannot
+     fit, G reports them instead of passing 2,560 B.
+   - **/api/events allows 60 posts per IP per 10 minutes.** Scene counts share that budget with visits, so a busy
+     shared IP under-counts. That route is a P1 file; this is a note for the owner, not a P3 change.
+3. **The blind set, scored once on `p3-G-lists` (S6, reported, not gated).** 40 topics:
+   - 1 of 14 process topics was shown the chip, an organ-transplant waiting list read from its organ noun alone;
+   - 2 of 14 mechanism topics were not shown it (a CPU and a thermostat: no list word);
+   - 3 of 8 mixed topics were shown it (a bread outline, a TV broadcast chain, a water treatment plant);
+   - 0 of 4 unknown topics were shown it;
+   - the router put 34 of 40 on the labellers' side, and agreed on the class of 26.
+
+   `side-heldout.json` is committed after `pilot-family-v0`, so that no fixture naming a body organ lands before the
+   pilot's body card is frozen. Its misses then go to G's dev corpus.
+4. **The scene pilot.**
+   - **`pilot-grammar-v0` is tagged at 9b04d73 (local tag).** Days 1-3 were green there.
+   - **The fix pass.** Two reviews found 6 blocking items, and 4e9c5c3 fixed them:
+     - lesson cuts that opened in the wrong state;
+     - 9:16 plates over other subjects;
+     - a lint that checked no references, ranges or on-screen digits;
+     - phenomena the compiler silently did not draw;
+     - a held-out compose that could not lint;
+     - S's density.
+
+     The branch is pushed at 4e9c5c3. O stays 0.
+   - **S's reading is the owner's question.** C.5 counts S in lines. Northern lights passes on lines (192 of 200)
+     only because its code is denser than v0's. Read at v0's density (bytes, tokens, statements, or one formatter
+     run), it is 260-292, over the cap. El Niño passes both readings (105 lines; 121-172).
+     - The integrator recommends the density-neutral reading.
+     - Neither reading triggers the Fri 30 Oct early kill.
+     - The answer is needed before the held-out port's S is counted. Under the density reading, one more break means
+       Kill (S15).
+   - **`pilot-family-v0` waits** for an independent check of the 9 fix commits. The body card freezes at that tag.
