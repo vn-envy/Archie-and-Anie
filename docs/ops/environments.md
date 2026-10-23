@@ -483,6 +483,33 @@ blocks opening sales until it is fixed.
   answer 503, because that Worker cannot parse version 2; its stored `page.html` and `embed.html` still serve from
   R2. Version-1 projects and shares are unaffected. Keep such a rollback short and roll forward; do not delete the
   version-2 shares.
+- **Kit art and specs per id (P3).** Every bundle holds only the six P2 kit shapes: their art in
+  `lib/architecture/kit-art.json` and their specs in `lib/shapes/registry-p2.json`, both frozen. Every other shape is a
+  static file:
+  - `scripts/build-kit-art.ts` (run by `postbuild:shapes`) writes `public/kit/<id>.json` = `{spec, art}` for every
+    registry id, retired ones included, and `public/kit/thumbs-<palette>.json` for the picker's 4 palettes. An id is
+    the start of its spec's sha256, so a file's path never changes and needs no version folder.
+  - Each bundle holds `lib/shapes/registry-ids.json` instead of the specs: every id's name, kit and the next 20 hex
+    digits of its hash. A posted spec the bundle does not hold is checked against that hash, so the Worker checks a
+    P3 shape without holding its spec.
+  - On the Worker, a share draw fetches `/kit/<id>.json` through ASSETS for each shape it lacks (at most 12 a
+    share), keeps it for the isolate's life, and draws again (`lib/art/worker.ts`). A file that fails or is malformed
+    logs `kit_fetch_failed` and is not kept. Repeated `kit_fetch_failed` lines mean the deployed version's static
+    assets are missing kit files: check `dist/client/kit/` (check:startup gate k holds it to the registry, byte for
+    byte).
+  - In the browser, a shape the page lacks draws as a plain card while it loads, then the canvas redraws. Downloads,
+    video and share publishing first load every shape and then draw strictly, so a stand-in card never reaches a file
+    or a share.
+- **Rolling back past P3.** P3's fields are version-2 fields: `view`, `say`, `carries`, `stepDwell`, and kit ids
+  beyond the six. A Worker from before P3:
+  - refuses version-2 projects that carry any of them, and refuses share routes that hold an arc (`A`);
+  - as in the P2 note above, its routes that must parse a stored P3 share (`project.json`, a first README view, a
+    redraw) are expected to fail, while the stored `page.html` and `embed.html` still serve from R2 (not yet measured:
+    no P3 share exists until the first kinded publish);
+  - a studio tab opened before a P3 deploy must be reloaded before it keeps a staff lesson the new Worker drew, since
+    its older schema has no `view`.
+  Version-1 projects and shares, and version-2 ones without P3 fields, are unaffected. As with P2: keep the rollback
+  short and roll forward; do not delete the shares.
 - The old OpenAI Sites deployment (`.openai/hosting.json`) is no longer production.
 - Bursts of deploys can hit Cloudflare's API rate limit (error 971/429): each deploy checks about 7,000
   static assets. Wait a few minutes and rerun; deploys and secret uploads are idempotent.
