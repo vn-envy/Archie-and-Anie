@@ -101,5 +101,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 1,
+  "artSha256": "3b13daf556ad11bc1fbd6fb1f1ce5009235a9c8013ed103a9b68b83dcd0f8dbd",
+  "px24": [
+   "game pawn figure",
+   "figurine on base",
+   "person on platform"
+  ],
+  "px32": [
+   "figurine on base",
+   "game piece pawn",
+   "statue"
+  ],
+  "px64": [
+   "toy soldier figurine",
+   "guard figure on round base",
+   "game player token"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

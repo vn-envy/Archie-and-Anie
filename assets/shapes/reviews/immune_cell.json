@@ -96,5 +96,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 1,
+  "artSha256": "1ca3805d96e86aefe56c4d3ca427b8624422433ec846467a78a158693d7bbd96",
+  "px24": [
+   "user avatar",
+   "snowman",
+   "bowl with lid"
+  ],
+  "px32": [
+   "user avatar",
+   "bowl with lid",
+   "mushroom"
+  ],
+  "px64": [
+   "lidded bowl / pot",
+   "user profile avatar",
+   "acorn"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

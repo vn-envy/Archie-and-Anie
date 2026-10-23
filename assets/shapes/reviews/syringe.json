@@ -365,5 +365,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 4,
+  "artSha256": "815eddb7fff243109893ed97c4f7cfa02d649f54f1ec0a4188243b6f8e677645",
+  "px24": [
+   "syringe",
+   "vial with dropper",
+   "pipette"
+  ],
+  "px32": [
+   "syringe",
+   "blood sample vial",
+   "dropper / pipette"
+  ],
+  "px64": [
+   "syringe with blood",
+   "medical injection",
+   "pipette / dropper"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

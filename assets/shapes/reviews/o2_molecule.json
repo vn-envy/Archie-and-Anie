@@ -265,5 +265,30 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 3,
+  "artSha256": "0f37773a766150281cfe6b60d3de83b0d61809f1a737886f22df1b535814ec85",
+  "px24": [
+   "dumbbell",
+   "molecule",
+   "link / connection"
+  ],
+  "px32": [
+   "molecule (two atoms bonded)",
+   "dumbbell",
+   "link / connected nodes"
+  ],
+  "px64": [
+   "molecule (two atoms bonded)",
+   "connected nodes / link",
+   "dumbbell"
+  ],
+  "hit64": false,
+  "collisions": [
+   "molecule → molecule"
+  ]
+ }
 }

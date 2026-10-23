@@ -103,5 +103,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 1,
+  "artSha256": "36b29f0282b593f354b86788a88aedf6bcc34b072ae83b4a5e3346d527d5b26c",
+  "px24": [
+   "person standing on a platform",
+   "figure on a pedestal",
+   "don't know"
+  ],
+  "px32": [
+   "person standing on a platform",
+   "statue on a pedestal",
+   "person with a red badge"
+  ],
+  "px64": [
+   "person on a pedestal with red heart",
+   "statue on a round base",
+   "user avatar with red badge"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

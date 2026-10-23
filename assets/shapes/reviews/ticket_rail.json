@@ -175,5 +175,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 2,
+  "artSha256": "094a018e6a8db19219129f19a2400841d1ccbd6f410c2371f5a9c9b62120894d",
+  "px24": [
+   "wooden bench",
+   "small table",
+   "fence"
+  ],
+  "px32": [
+   "wooden fence gate",
+   "bench",
+   "row of lockers"
+  ],
+  "px64": [
+   "hanging banners on a rail",
+   "row of lockers or stall doors",
+   "wooden fence or gate"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

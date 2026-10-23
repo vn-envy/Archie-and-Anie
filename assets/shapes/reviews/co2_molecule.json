@@ -96,5 +96,30 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 1,
+  "artSha256": "bc710b956dcf923bbfd5d99513e19e85265d1daa9efbe732437d63d713e6186d",
+  "px24": [
+   "molecule",
+   "linked dots",
+   "atom chain"
+  ],
+  "px32": [
+   "molecule",
+   "three connected nodes",
+   "atom model"
+  ],
+  "px64": [
+   "molecule (e.g. CO2/H2O ball model)",
+   "connected network nodes",
+   "atom bond diagram"
+  ],
+  "hit64": false,
+  "collisions": [
+   "molecule → molecule"
+  ]
+ }
 }

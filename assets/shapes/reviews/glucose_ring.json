@@ -353,5 +353,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 4,
+  "artSha256": "67b86fdae846df675b685880954604db45a94f1a093644552a197447ca531afe",
+  "px24": [
+   "connected nodes",
+   "network graph",
+   "chain link"
+  ],
+  "px32": [
+   "connected nodes",
+   "network graph",
+   "cycle loop"
+  ],
+  "px64": [
+   "network graph of nodes",
+   "connected nodes loop",
+   "cyclic workflow"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

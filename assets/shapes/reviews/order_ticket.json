@@ -260,5 +260,30 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 3,
+  "artSha256": "913e021e3523fa50c480bae7beb2f4bc60e8510b1c5c29a3e0c4861f0ae3f9f1",
+  "px24": [
+   "receipt",
+   "rupee bill",
+   "paper slip"
+  ],
+  "px32": [
+   "rupee receipt",
+   "bill",
+   "invoice"
+  ],
+  "px64": [
+   "rupee receipt",
+   "torn bill / invoice",
+   "payment receipt"
+  ],
+  "hit64": false,
+  "collisions": [
+   "invoice → invoice"
+  ]
+ }
 }

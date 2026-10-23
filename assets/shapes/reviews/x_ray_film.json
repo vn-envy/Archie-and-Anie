@@ -180,5 +180,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 2,
+  "artSha256": "dc96db4038e00b3ee07b6feceef1ddd55754090c9be2b34dbac450d31e203310",
+  "px24": [
+   "bone tile",
+   "wrench",
+   "don't know"
+  ],
+  "px32": [
+   "bone",
+   "wrench",
+   "x-ray"
+  ],
+  "px64": [
+   "bone on a dark tile",
+   "x-ray of a bone",
+   "dog bone"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }

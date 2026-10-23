@@ -265,5 +265,28 @@
    "tokens": null,
    "minutes": null
   }
- ]
+ ],
+ "nameIt": {
+  "at": "2026-10-23",
+  "cycle": 1,
+  "n": 3,
+  "artSha256": "cad915fae1f56679c5d2a290ce5bbc754e822b50e13ca9152fdcebdbc869a1f0",
+  "px24": [
+   "dish of food on a plate",
+   "dumpling on a plate",
+   "dessert on a plate"
+  ],
+  "px32": [
+   "food on a plate with garnish",
+   "dumpling on a plate",
+   "rice mound on a plate"
+  ],
+  "px64": [
+   "mashed potatoes with herb garnish",
+   "dumpling on a plate",
+   "rice or dessert with mint leaf"
+  ],
+  "hit64": false,
+  "collisions": []
+ }
 }
