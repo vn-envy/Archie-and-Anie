@@ -166,10 +166,13 @@ export function cylAxis(from:readonly number[],to:readonly number[]):Axis|null{
 const RANGES:Record<Exclude<Verb,'blink'>,[number,number,string]>={drop_in:[1,60,'world units'],lift:[1,60,'world units'],press:[1,60,'world units'],
  travel:[1,60,'world units'],pulse:[2,30,'percent'],grow:[10,90,'percent of full size at the start']};
 
+/** P12's collar width when a spec leaves it out (compile.ts draws it). */
+export const COLLAR_W=3;
 /** The cross-field rules of G0. */
 function grammar(s:KitShapeSpec):ShapeIssue[]{
  const out:ShapeIssue[]=[],issue=(message:string,part?:string)=>out.push({gate:'G0',...(part?{part}:{}),message});
  const index=new Map<string,number>();
+ kit2Whole(s,issue);
  s.parts.forEach((p,i)=>{
   const name=p.id??`#${i}`;
   if(roleOf(p)==='mark'&&p.on===undefined)issue('a mark names the part it sits on (on)',name);
@@ -213,10 +216,33 @@ function kit2(s:KitShapeSpec,p:SpecPart,index:Map<string,number>,name:string,iss
  if(p.p==='ring'){
   const h=p.on===undefined?undefined:index.get(p.on),host=h===undefined?undefined:s.parts[h];
   if(p.band!==undefined&&!(host?.p==='cyl'&&cylAxis(host.from,host.to)===p.axis))issue('a band sits on a cylinder of its own axis (on)',name);
+  else if(p.band!==undefined&&host?.p==='cyl'){
+   /* P12: one spelling per band: at the host's radius, centred on its axis, within its length (a collar wholly) */
+   const k=AXES.indexOf(p.axis),lo=Math.min(host.from[k],host.to[k]),hi=Math.max(host.from[k],host.to[k]),half=p.band==='collar'?(p.w??COLLAR_W)/2:0;
+   if(p.r!==host.r)issue(`a band's r is its host's radius (${host.r})`,name);
+   if([0,1,2].some(i=>i!==k&&p.at[i]!==host.from[i]))issue('a band is centred on its host\'s axis',name);
+   if(p.at[k]-half<lo||p.at[k]+half>hi)issue(`a band lies within its host's length (${lo} to ${hi} along ${p.axis})`,name);
+  }
   if((p.w!==undefined||p.lift!==undefined)&&p.band!=='collar')issue('w and lift belong to a collar band',name);
  }
  if(p.p==='tube'&&p.behind!==undefined&&!index.has(p.behind))issue(`behind names ${p.behind}, which is not an earlier part`,name);
  if(p.p==='recess')issue('recess is reserved for P14, which is not drawn yet',name);
+}
+/** G0's kit-2 rules over the whole spec: collars on one host do not overlap, a collar moves only with its host (the
+ *  host draws it), and a tube drawn behind a part moves with it or stays with it (its back chunk is painted in that
+ *  part's place). */
+function kit2Whole(s:KitShapeSpec,issue:(message:string,part?:string)=>void){
+ const moving=movingParts(s),ids=new Map<string,number>();s.parts.forEach((p,i)=>{if(p.id!==undefined&&!ids.has(p.id))ids.set(p.id,i);});
+ const spans=new Map<string,[number,number,string][]>();
+ s.parts.forEach((p,i)=>{
+  const name=p.id??`#${i}`;
+  if(p.p==='tube'&&p.behind!==undefined){const x=ids.get(p.behind);if(x!==undefined&&x<i&&moving.has(x)!==moving.has(i))issue(`a tube and the part it is drawn behind (${p.behind}) both move or both stay`,name);}
+  /* its host draws a collar, so it moves only with its host */
+  if(p.p==='ring'&&p.band==='collar'&&p.on!==undefined){const h=ids.get(p.on);if(h!==undefined&&moving.has(i)&&!moving.has(h))issue(`a collar moves only with its host (${p.on}), which draws it`,name);}
+  if(p.p==='ring'&&p.band==='collar'&&p.on!==undefined){const k=AXES.indexOf(p.axis),w=(p.w??COLLAR_W)/2,list=spans.get(p.on)??[];
+   for(const [a,b,other] of list)if(p.at[k]-w<b&&p.at[k]+w>a)issue(`collars ${other} and ${name} overlap on ${p.on}`,name);
+   list.push([p.at[k]-w,p.at[k]+w,name]);spans.set(p.on,list);}
+ });
 }
 const polyArea=(pts:readonly (readonly number[])[])=>{let a=0;for(let i=0;i<pts.length;i++){const q=pts[(i+1)%pts.length];a+=pts[i][0]*q[1]-q[0]*pts[i][1];}return a/2;};
 /** Indices of the motion part and every part whose `on` chain reaches it. */

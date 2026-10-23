@@ -4,8 +4,9 @@ import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
 import {basename,join} from 'node:path';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
-import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt} from '../lib/shapes/compile.ts';
+import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt,type CompileReport} from '../lib/shapes/compile.ts';
 import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
+import {CROWD,G12,crowding,lineEnds} from './lib/screen-gates.ts';
 import {onFace} from '../lib/shapes/face.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {parseShapeMeta} from '../lib/shapes/meta.ts';
@@ -14,7 +15,8 @@ import {POSES_P10,TORSO_P10,pchipRuns,polyP,primitives,slopeTurns,tone,type V2} 
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
 import {parseShapeSpec} from '../lib/shapes/spec.ts';
-import {validateShape} from '../lib/shapes/validate.ts';
+import {FLOATS_FILE,G10,floatsIssues,seatReport,type Float,type Floats} from '../lib/shapes/seat.ts';
+import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
@@ -53,6 +55,14 @@ import type {IconId} from '../lib/architecture/icon-catalog.ts';
  *  - G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31): its planted controls fail or pass as they should,
  *    in this run; the six P2 shapes are reported, not gated; its time is measured and reported against D31's outer
  *    bounds until the integrator sets the caps (day 8).
+ *  - G10, seated, and G12, line ends (D31): G10 (a)-(d) and (f)-(i) gated on kit 2 by validateShape with the shape's
+ *    intended floats (assets/shapes/floats.json, its schema checked), G10 (e) and G12 (scripts/lib/screen-gates.ts) on
+ *    every kit-2 registry id; each item's planted control fails in this run; the six P2 shapes are reported; P12 bands,
+ *    P13 tubes and details pass all of it within the byte and compile ceilings. (g) holds every kit-2 bend to P13's
+ *    2-gauge fillet (D32); P13's chunks never have no length and are read by G9 where they are painted; a detail
+ *    touches a solid that is not a detail. A tube seated on a round host at sqrt(R² − a²) (call 5 of 21 Oct) passes on
+ *    six hosts, drawn flat, and the same seat with a round cap fails G9; (f) exempts an end's seat only near that end;
+ *    a float that exempts nothing is stale; G12's run-on rule respects paint order.
  *  - Kit 2 (D5, D32): its grammar reads kit 1's parts exactly, its own fields have planted G0 cases, a kit-1 spec
  *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it. P11's lathe: PCHIP runs that
  *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
@@ -85,6 +95,10 @@ for(const name of SPIKE)assert.ok(Object.hasOwn(KIT_SHAPE_NAMES,name),`the spike
 assert.deepEqual(Object.keys(COMPILERS).map(Number),[...KIT_MAJORS],'one compiler for every kit major ever shipped');
 ok();
 const nameOf=(id:string)=>Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===id)?.[0]??id;
+/** The intended floats (D31), which G10 exempts. The file is not in the tree yet: this branch's build-shapes (Bb's)
+ *  reads every assets/shapes/*.json as a spec, so the file lands once build-shapes skips it (the integrator's call);
+ *  until then a missing file reads as no floats. */
+const FLOATS:Floats=existsSync(FLOATS_FILE)?JSON.parse(readFileSync(FLOATS_FILE,'utf8')) as Floats:{};
 
 // ---- Every registry spec.
 const art=new Map<CsId,IconArt>();
@@ -111,7 +125,7 @@ for(const id of ids){
   assert.ok(!/undefined|NaN|Infinity|null|\u0001|\u0002/.test(svg),`${id} ${st} ${v}: every number and colour is real`);
   if(v==='animated')assert.ok(/dur="3\.6s"/.test(svg)||!spec.motion,`${id}: the motion runs on the house clock`);
  }
- assert.deepEqual(validateShape(spec),[],`${id}: passes G0–G5 and G7`);
+ assert.deepEqual(validateShape(spec,undefined,{floats:FLOATS[id]}),[],`${id}: passes G0–G5 and G7 (and, on kit 2, G9, G10 and G13)`);
  assert.ok(Object.hasOwn(golden.ids,id),`${id} is pinned in shapes-golden.json`);
  assert.deepEqual(artDigest(a),golden.ids[id],`${id}: the bytes shapes-golden.json pins`);
  const other=compileShape(strip(spec));
@@ -334,6 +348,8 @@ ok();
 
 // ---- G9, depth order (WS-Ba; D31, 3.16). Gated on every P3 id (validateShape, kit 2); the six P2 shapes are reported.
 const geometryMs:{name:string;first:number;warm:number}[]=[];
+/** The same gates' warm time on kit 2's own examples (bands, tubes, details), reported with the P2 rows. */
+const exampleMs:{name:string;warm:number}[]=[];
 {
  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
  /* the ray-solid distances against their closed forms: a ray down the view axis through the centre of each solid */
@@ -414,7 +430,9 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  for(const id of ids){
   const s={...structuredClone(KIT_SHAPES[id]),kit:2} as ShapeSpec;
   assert.deepStrictEqual(parseShapeSpec(s),s,`${nameOf(id)} as kit 2 parses to itself`);
-  if(!s.parts.some(p=>p.p==='lathe'))assert.deepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 draws kit 1's bytes`);
+  /* P11 and P13 redraw lathes and tubes; every other kind draws kit 1's bytes */
+  if(!s.parts.some(p=>p.p==='lathe'||p.p==='tube'))assert.deepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 draws kit 1's bytes`);
+  else assert.notDeepEqual(compileShape(s),art.get(id),`${nameOf(id)} as kit 2 is drawn by P11 or P13`);
  }
  for(const [what,bad] of [
   ['kit-2 lathe corners in a kit-1 spec',{kit:1,label:'X',family:'blue',parts:[{p:'lathe',at:[0,0,0],profile:[[4,0],[6,6],[3,12]],corners:[1]}]}],
@@ -425,6 +443,13 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['a collar\'s width on a flush band',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'flush',w:2}])],
   ['a tube behind a later part',k2([{p:'tube',path:[[0,0,0],[0,0,10]],gauge:4,behind:'base'},base])],
   ['a recess (reserved for P14)',k2([base,{p:'recess',on:'base',face:'top',shape:'rect',at:[0,0],size:[10,10],depth:2}])],
+  ['a band whose radius is not its host\'s',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6.5,band:'flush'}])],
+  ['a band off its host\'s axis',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[1,0,0],axis:'w',r:6,band:'flush'}])],
+  ['a band past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,12],axis:'w',r:6,band:'flush'}])],
+  ['a collar past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,9],axis:'w',r:6,band:'collar'}])],
+  ['two collars that overlap',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'},{p:'ring',on:'post',at:[0,0,2],axis:'w',r:6,band:'collar'}])],
+  ['a collar that moves without its host',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',id:'collar',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'}],{motion:{part:'collar',verb:'lift'}})],
+  ['a tube behind a part that moves while it stays',k2([base,{p:'box',id:'lid',at:[-6,-6,-4],size:[12,12,6]},{p:'tube',path:[[-14,0,-4],[-14,0,8],[14,0,8]],gauge:4,behind:'lid'}],{motion:{part:'lid',verb:'lift'}})],
   ['a prop outside the twelve',k2([{p:'figure',pose:'stand',prop:'stethoscope'}])],
   ['a figure with a tone',k2([{p:'figure',pose:'sit',tone:'mark'}])],
   ['a pose outside stand and sit',k2([{p:'figure',pose:'kneel'}])],
@@ -477,7 +502,8 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  assert.deepEqual(validateShape(chef),[],'P10: the chef preview (toque on the head frame) passes');
  assert.deepEqual(compileReport(medic).plans[1].prop,{token:'hot',host:'mid'},'P10: the medic cross is read against the torso (G7)');
  assert.throws(()=>compileShape(k2([disc,{p:'figure',pose:'stand',prop:'briefcase'}])),(e:unknown)=>e instanceof ShapeError&&/step 5/.test(e.message),'P10: a prop not drawn yet is refused');
- const crowd=(n:number)=>k2(Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',at:[25*i-25,0]})));
+ /* figures standing on one floor (G10 (b) wants every part to reach the lowest solid) */
+ const crowd=(n:number)=>k2([{p:'plate',id:'floor',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:80,h:30},t:2},...Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',on:'floor',at:[25*i-25,0]}))]);
  assert.deepEqual(validateShape(crowd(2)),[],'G1: two figures pass');
  only(validateShape(crowd(3)),'G1','planted: three figures');
  /* onFace (P13 and G10's seating test): the visible face a point lies on, within 0.5 */
@@ -497,6 +523,296 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  ok();
 }
 
+// ---- G10 seated and G12 line ends (WS-Ba; D31, 3.16). validateShape gates G10 (a)-(d) and (f)-(i) on kit 2, with the
+// shape's intended floats; G10 (e) and G12 read the compiled SVG (scripts/lib/screen-gates.ts) and are gated here on
+// every kit-2 registry id. Each item's planted control fails in this run and its clean control passes; the six P2
+// shapes are reported, not gated; kit 2's bands, tubes and details are run through all of it.
+{
+ const k2=(parts:object[],extra:object={})=>({kit:2,label:'G10 control',family:'blue',parts,...extra}) as unknown as ShapeSpec;
+ const has=(issues:ShapeIssue[],gate:ShapeIssue['gate'],re:RegExp,what:string)=>
+  assert.ok(issues.some(i=>i.gate===gate&&re.test(i.message)),`${what}: refused by ${gate} (${re}), not ${issues.map(i=>`${i.gate} ${i.message}`).join('; ')||'passed'}`);
+ const clean=(s:ShapeSpec,what:string,floats?:Float[])=>{
+  const r=compileReport(s),all=[...validateShape(s,undefined,{floats}),...lineEnds(r.art,r),...crowding(r.art,r)];
+  assert.deepEqual(all,[],`${what}: passes G0-G13 with G10 (e) and G12 (${all.map(i=>`${i.gate} ${i.message}`).join('; ')})`);
+  return r;
+ };
+ /* (a)-(d), (f)-(i): base's top face is at w = -14 */
+ const base={p:'box',id:'base',at:[-20,-20,-24],size:[40,40,10]},lid=(dw:number)=>({p:'box',id:'lid',on:'base',at:[-8,-8,-14+dw],size:[16,16,8]});
+ const ground={p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:44,h:44},t:3};
+ const drum={p:'cyl',id:'drum',on:'ground',from:[-16,0,-15],to:[16,0,-15],r:8},onDrum=(w:number)=>({p:'tube',on:'drum',path:[[0,0,w],[0,0,6],[0,12,6],[0,12,-23]],gauge:4});
+ const plate=(w:number)=>({p:'plate',on:'base',at:[0,0,w],plane:'uv',profile:{shape:'rect',w:10,h:4},t:2,role:'mark',tone:'mark'});
+ const cloud=k2([base,{p:'union',id:'cloud',of:[{p:'convex',at:[-4,0,10],radii:[6,6,6]},{p:'convex',at:[5,0,10],radii:[6,6,6]}]}]);
+ clean(k2([base,lid(0)]),'G10: a box seated on its host');
+ clean(k2([base,plate(-14)]),'G10: a mark on its host\'s face');
+ clean(k2([ground,drum,onDrum(-7)]),'G10 (d): a tube ending on the top line of a drum (the end at z = R; its rim\'s sides stand about a²/2R off the curve, within the seat tolerance)');
+ clean(k2([base,lid(0)],{motion:{part:'lid',verb:'lift'}}),'G10 (i): a plain lift of a seated part, with no float');
+ clean(k2([base,{p:'box',id:'key',on:'base',at:[-4,-4,-14],size:[8,8,6]}],{motion:{part:'key',verb:'press'}}),'G10 (i): a press into its own host');
+ for(const [what,spec,re] of [
+  ['(a) a floating box',k2([base,lid(3)]),/lid floats [\d.]+ off its host base/],
+  ['(a) a sunk box',k2([base,lid(-3)]),/lid sinks [\d.]+ into its host base/],
+  ['(a) a mark off its host face',k2([base,plate(-11)]),/floats [\d.]+ off its host base/],
+  ['(b) a sitting figure on nothing',k2([{p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2},{p:'figure',id:'person',pose:'sit',on:'disc'}]),/person sits on nothing/],
+  ['(b) a detail that touches no solid',k2([base,{p:'box',id:'bit',role:'detail',at:[-2,-2,-10],size:[4,4,4]}]),/the detail bit touches no solid/],
+  ['(c) two solids that interpenetrate',k2([base,{p:'box',id:'a',on:'base',at:[-10,-4,-14],size:[10,8,8]},{p:'box',id:'b',on:'base',at:[-2,-4,-14],size:[10,8,8]}]),/a and b interpenetrate/],
+  ['(d) a tube with a loose end',k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,6]],gauge:6}]),/the end of the tube pipe is loose/],
+  ['(d) a tube end sunk into a block',k2([base,{p:'tube',id:'pipe',path:[[0,0,-16],[0,0,4],[14,0,4],[14,0,-14]],gauge:4}]),/the start of the tube pipe sinks [\d.]+ into base; it ends seated on the surface, never sunk/],
+  ['(d) a tube end sunk into a round host (call 5)',k2([ground,drum,{...onDrum(-8.5),id:'pipe'}]),/the start of the tube pipe sinks [\d.]+ into drum/],
+  ['(d) a tilted tube end',k2([base,{p:'tube',id:'pipe',path:[[-12,0,-14],[0,0,4],[16,0,4],[16,0,-14]],gauge:4}]),/the start of the tube pipe does not sit flush on base/],
+  ['(f) a tube that goes on through the block it starts on (a seat is exempt only near its end)',k2([base,{p:'box',id:'block',on:'base',at:[-6,-6,-14],size:[12,12,10]},{p:'tube',id:'pipe',path:[[0,0,-4],[0,0,-14]],gauge:4}]),/the tube pipe passes through block/],
+  ['(f) a tube through a box',k2([base,{p:'box',id:'block',at:[-6,-6,-14],size:[12,12,12]},{p:'tube',id:'pipe',path:[[-14,0,-14],[-14,0,-6],[14,0,-6],[14,0,-14]],gauge:4}]),/the tube pipe passes through block/],
+  ['(g) a close U-bend',k2([base,{p:'tube',id:'pipe',path:[[-3,0,-14],[-3,0,6],[3,0,6],[3,0,-14]],gauge:6}]),/the tube pipe pinches/],
+  ['(g) a fold: up, then toward the eye',k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,2],[6,6,2],[6,6,-14]],gauge:4}]),/the tube pipe folds on the screen/],
+  ['(i) a press that sinks into a non-host solid',k2([base,{p:'plate',id:'pad',on:'base',at:[0,0,-14],plane:'uv',profile:{shape:'rect',w:20,h:20},t:2},{p:'box',id:'key',on:'pad',at:[-4,-4,-12],size:[8,8,6]}],{motion:{part:'key',verb:'press',amount:4}}),/at the press's extreme \(-4 along w\), base and key interpenetrate/],
+  ['(i) a lift that clips a neighbour',k2([base,lid(0),{p:'box',id:'post',at:[12,-4,-14],size:[6,8,11]},{p:'box',id:'bar',at:[-12,-4,-3],size:[30,8,6]}],{motion:{part:'lid',verb:'lift'}}),/at the lift's extreme \(\+4 along w\), lid and bar interpenetrate/],
+  ['(b) a floating cloud with no float',cloud,/cloud does not reach base/],
+  ['(b) a detail that rests only on another detail (each touches a solid, D32)',k2([base,{p:'box',id:'knob',role:'detail',on:'base',at:[-3,-3,-14],size:[6,6,3]},
+   {p:'convex',id:'cap',role:'detail',on:'knob',at:[0,0,-9],radii:[2,2,2]}]),/the detail cap touches no solid/],
+  ['(c) a detail sunk into a solid',k2([base,{p:'box',id:'knob',role:'detail',at:[-3,-3,-17],size:[6,6,5]}]),/base and knob interpenetrate/],
+ ] as const)has(validateShape(spec as ShapeSpec),'G10',re,`G10 planted: ${what}`);
+ /* the tilted end fails (d) alone, by a clear margin: its first leg leans 34 degrees off the face's normal, so its rim
+    runs about 0.9 into and off the face (a leg leaning 18 degrees failed by 0.01, and on (g) as well) */
+ {
+  const tilted=validateShape(k2([base,{p:'tube',id:'pipe',path:[[-12,0,-14],[0,0,4],[16,0,4],[16,0,-14]],gauge:4}]));
+  const rim=tilted.length===1?/its rim runs (-?[\d.]+) to (-?[\d.]+)/.exec(tilted[0].message):null;
+  assert.ok(rim&&-Number(rim[1])>G10.seat+0.25&&Number(rim[2])>G10.seat+0.25,`G10 planted: the tilted end fails (d) alone, by more than 0.25 (${tilted.map(i=>i.message).join('; ')})`);
+ }
+ /* (d) reads an end's direction from the nearest point of the run that is not the end, and fails closed: a run that
+    repeats its end point (doctored here; the compiler never draws one) is still measured, and one with no length is
+    refused, never read as seated */
+ {
+  const loose=k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,6]],gauge:6}]),r=compileReport(loose);
+  const doctor=(f:(l:CompileReport['plans'][number]['tube'] &{})=>[number,number,number][])=>({...r,plans:r.plans.map(p=>p.tube?{...p,tube:{...p.tube,line:f(p.tube)}}:p)});
+  const twice=seatReport(loose,doctor(t=>[...t.line,t.line[t.line.length-1]])).issues;
+  assert.deepEqual(twice,seatReport(loose,r).issues,'G10 (d) planted: a run that repeats its end point is measured as the run is');
+  has(twice,'G10',/the end of the tube pipe is loose/,'G10 (d) planted: the loose end of a run that repeats its end point');
+  const none=seatReport(loose,doctor(t=>[t.line[0],t.line[0]])).issues;
+  has(none,'G10',/the start of the tube pipe cannot be measured/,'G10 (d) planted: a run of no length');
+ }
+ /* call 5 of 21 Oct: a kit-2 tube ends seated on its host's surface, flush within G10's tolerance, its rim on a round
+    host at sqrt(R² − a²) (a, the tube's world radius) with its disc inside, never sunk; G9 has no exemption. P13
+    draws such an end flat (face.ts's onOrIn), its disc never whole, so the band closes on the seam. Each control is
+    gauge 6 with its end at the 0.5-grid point nearest sqrt(R² − a²) along its leg (asserted from the report's own a),
+    on a drum, a post, a ball, two balls, a mug's lathe and, off the axes, a bond between two balls; each passes G0-G13
+    with G10 (e) and G12. Drawn with a round cap instead (doctored), the same seat is refused by G9 */
+ {
+  const floor={p:'plate',id:'ground',at:[0,0,-30],plane:'uv',profile:{shape:'rect',w:60,h:60},t:3};
+  const ball=(id:string,at:number[],r:number)=>({p:'convex',id,at,radii:[r,r,r]});
+  const D=[1,0,1],S2=Math.SQRT2;
+  const seats:[string,ShapeSpec,{R:number;d:number;step:number}[]][]=[
+   ['a handle on a drum\'s top, both ends 7.5 above its axis (R 8)',k2([floor,{p:'cyl',id:'drum',on:'ground',from:[-20,0,-19],to:[20,0,-19],r:8},
+    {p:'tube',id:'pipe',on:'drum',path:[[-12,0,-11.5],[-12,0,4],[12,0,4],[12,0,-11.5]],gauge:6}]),[{R:8,d:7.5,step:0.5},{R:8,d:7.5,step:0.5}]],
+   ['a pipe into a post\'s side, 7.5 from its axis (R 8)',k2([floor,{p:'cyl',id:'post',on:'ground',from:[0,0,-27],to:[0,0,8],r:8},
+    {p:'tube',id:'pipe',on:'post',path:[[7.5,0,-4],[22,0,-4],[22,0,-27]],gauge:6}]),[{R:8,d:7.5,step:0.5}]],
+   ['a pipe down onto a ball, 7.5 above its centre (R 8)',k2([floor,{...ball('ball',[0,0,-19],8),on:'ground'},
+    {p:'tube',id:'pipe',on:'ball',path:[[0,0,-11.5],[0,0,4],[0,24,4],[0,24,-27]],gauge:6}]),[{R:8,d:7.5,step:0.5}]],
+   ['a bond between two balls, 7.5 from each centre (R 8)',k2([floor,{...ball('a',[0,0,-19],8),on:'ground'},{p:'tube',id:'pipe',path:[[0,0,-11.5],[0,0,8.5]],gauge:6},ball('b',[0,0,16],8)]),
+    [{R:8,d:7.5,step:0.5},{R:8,d:7.5,step:0.5}]],
+   ['a mug\'s handle, both ends 9.5 from its axis (r 10)',k2([floor,{p:'lathe',id:'mug',on:'ground',at:[0,0,-27],profile:[[9,0],[10,2],[10,34]],corners:[1]},
+    {p:'tube',id:'pipe',on:'mug',path:[[9.5,0,3],[24,0,3],[24,0,-19],[9.5,0,-19]],gauge:6}]),[{R:10,d:9.5,step:0.5},{R:10,d:9.5,step:0.5}]],
+   ['a bond off the axes, along (1, 0, 1), between two balls (R 8 and 6)',k2([floor,{...ball('a',[0,-6,-19],8),on:'ground'},
+    {p:'tube',id:'pipe',path:[[5.5*D[0],-6,-19+5.5*D[2]],[20-4*D[0],-6,1-4*D[2]]],gauge:6},ball('b',[20,-6,1],6)]),[{R:8,d:5.5*S2,step:S2/2},{R:6,d:4*S2,step:S2/2}]],
+  ];
+  for(const [what,spec,ends] of seats){
+   const r=clean(spec,`G10 (d), call 5: ${what}`),t=r.plans.find(p=>p.name==='pipe')!,a=t.tube!.r;
+   for(const e of ends){const at=Math.sqrt(e.R*e.R-a*a);assert.ok(Math.abs(e.d-at)<=e.step/2+1e-9,`call 5: ${what}: the end is at ${e.d.toFixed(2)}, the 0.5-grid point nearest sqrt(R² − a²) = ${at.toFixed(2)} (a ${a.toFixed(2)})`);}
+   assert.deepEqual(t.tube!.flat,[true,true],`P13: ${what}: both ends are drawn flat`);
+   assert.equal(r.owners.filter(o=>o===t.index).length,1,`P13: ${what}: the tube is its band alone (no end disc drawn whole)`);
+  }
+  /* G9 stays strict: with a round cap at its seated end, painted over the ball, the third seat is refused */
+  const [,spec]=seats[2],r=compileReport(spec),pipe=r.plans.find(p=>p.name==='pipe')!;
+  const rods=(pipe.solid as {k:'group';of:{k:'rod';round:[boolean,boolean]}[]}).of;
+  const capped={...pipe,solid:{k:'group' as const,of:rods.map((x,k)=>k===0?{...x,round:[true,x.round[1]] as [boolean,boolean]}:x)}} as typeof pipe;
+  const order=depthOrder(spec,{...r,plans:r.plans.map(p=>p===pipe?capped:p)}).issues;
+  assert.ok(order.some(i=>i.gate==='G9'&&/ball/.test(i.message)),`G9 planted: a round cap over a round host is refused (${order.map(i=>i.message).join('; ')||'passed'})`);
+ }
+ /* P13's chunks as written must survive the rounding of the bends: here the corner that takes the run behind the block
+    is rounded off in front of it, so the tube is refused (it does not compile), not drawn in the wrong order */
+ {
+  const cut=k2([ground,{p:'box',id:'blk',on:'ground',at:[-3,-13.5,-23],size:[10,13,6]},{p:'tube',id:'t',path:[[16,2,-23],[-9,2,-23],[-9,2,4]],gauge:8,behind:'blk'}]);
+  const refused=validateShape(cut);
+  assert.ok(refused.length===1&&/does not compile: The tube t crosses blk's middle 0 times once its bends are rounded, but 2 times as written/.test(refused[0].message),`P13 planted: a bend whose rounding loses the crossings is refused (${JSON.stringify(refused)})`);
+  assert.throws(()=>compileShape(cut),ShapeError,'P13 planted: it does not compile');
+ }
+ /* (h) apart from (g): a bridge over the base whose top leg runs on the diagonal (3, 1, 0), so its bends turn in planes
+    seen nearly edge-on. Both ends stand flat on the base and both fillets are P13's full 2 gauges, so no (g) item
+    fires (no fold, no pinch, no short fillet), but on the screen the band turns tighter than its half-width */
+ {
+  const tight=validateShape(k2([base,{p:'tube',id:'pipe',path:[[-12,-4,-14],[-12,-4,2],[12,4,2],[12,4,-14]],gauge:6}]));
+  has(tight,'G10',/the tube pipe turns on a screen radius of [\d.]+, under its half-width 3/,'G10 planted: (h) a turn tighter than the half-width');
+  assert.ok(tight.every(i=>/turns on a screen radius/.test(i.message)),`G10 (h) is caught on its own, not as (g) or anything else: ${tight.map(i=>i.message).join('; ')}`);
+ }
+ /* (g)'s fillets: P13 rounds every bend at 2 gauges (D32: at least 2) and shrinks a fillet only where a leg is too
+    short for it; such a bend is refused, named. A U-bend 8 across at gauge 4 has room for 1.77 gauges at each bend
+    (and no fold, pinch or tight screen turn); 10 across has room for the full 2 */
+ {
+  const u=(w:number)=>k2([base,{p:'tube',id:'pipe',path:[[-w/2,0,-14],[-w/2,0,-2],[w/2,0,-2],[w/2,0,-14]],gauge:4}]);
+  const short=validateShape(u(8));
+  for(const x of [-4,4])has(short,'G10',new RegExp(`\\(g\\) the tube pipe's bend at \\(${x}, 0, -2\\) is rounded at 1\\.77 gauges, under the 2 P13 draws`),`G10 planted: (g) a bend with no room for its fillet, at u ${x}`);
+  assert.equal(short.length,2,`G10 (g)'s fillet rule alone refuses the short U-bend: ${short.map(i=>i.message).join('; ')}`);
+  clean(u(10),'G10 (g): a U-bend 10 across has room for its fillets');
+ }
+ /* intended floats: a rest entry exempts that part at rest; an extreme entry alone does not */
+ {
+  const rest:Float={part:'cloud',pose:'rest',reason:'a cloud drifts above the ground'};
+  clean(cloud,'G10: a floating cloud with a rest float',[rest]);
+  has(validateShape(cloud,undefined,{floats:[{...rest,pose:'extreme'}]}),'G10',/cloud does not reach base/,'G10 planted: an extreme float does not exempt the rest pose');
+  assert.deepEqual(seatReport(cloud,compileReport(cloud),[rest]).floats,[rest],'G10 reports the floats it used');
+  /* a float exempts something only when taking it away brings an issue back: one on a seated part, or on the lowest
+     solid, exempts nothing, so the floats file's stale check refuses it */
+  const seatedLid=k2([base,lid(0)]),r=compileReport(seatedLid);
+  for(const part of ['lid','base'])assert.deepEqual(seatReport(seatedLid,r,[{part,pose:'rest',reason:'planted: exempts nothing'}]).floats,[],`G10 planted: a rest float on ${part}, which needs none, is reported as exempting nothing`);
+ }
+ /* the floats file (assets/shapes/floats.json): its schema, with a planted entry for each rule */
+ assert.deepEqual(floatsIssues(FLOATS),[],`${FLOATS_FILE} reads`);
+ const okFloat={part:'drop',pose:'rest',reason:'a falling drop leaves the cloud'};
+ assert.deepEqual(floatsIssues({cs_0123456789ab:[okFloat]}),[],'a floats entry reads');
+ for(const [what,bad] of [['a list for a file',[]],['a key that is not a cs_ id',{drop:[okFloat]}],['an empty list',{cs_0123456789ab:[]}],['a pose outside rest and extreme',{cs_0123456789ab:[{...okFloat,pose:'always'}]}],
+  ['no reason',{cs_0123456789ab:[{...okFloat,reason:' '}]}],['an extra field',{cs_0123456789ab:[{...okFloat,owner:'x'}]}],['no part',{cs_0123456789ab:[{pose:'rest',reason:okFloat.reason}]}],['one part and pose twice',{cs_0123456789ab:[okFloat,okFloat]}]] as const)
+  assert.ok(floatsIssues(bad).length>0,`the floats schema refuses ${what}`);
+ const floatRows:string[]=[];
+ for(const [id,list] of Object.entries(FLOATS) as [CsId,Float[]][]){
+  if(!Object.hasOwn(KIT_SHAPES,id)){floatRows.push(`${id} (not registered: a draft) ${list.map(f=>`${f.part} at ${f.pose}`).join(', ')}`);continue;}
+  const s=KIT_SHAPES[id],r=compileReport(s),names=new Set(r.plans.map(p=>p.name));
+  for(const f of list)assert.ok(names.has(f.part),`${FLOATS_FILE}: ${nameOf(id)} has no part ${f.part}`);
+  const used=seatReport(s,r,list).floats;
+  for(const f of list)assert.ok(used.includes(f),`${FLOATS_FILE}: ${nameOf(id)}'s float ${f.part} at ${f.pose} exempts nothing (stale)`);
+  floatRows.push(...list.map(f=>`${nameOf(id)} ${f.part} at ${f.pose}: ${f.reason}`));
+ }
+ console.log(`  G10 floats (${existsSync(FLOATS_FILE)?FLOATS_FILE:`${FLOATS_FILE} is not in the tree yet: none`}): ${floatRows.length?floatRows.join('; '):'none listed'}`);
+
+ /* G12 and G10 (e) */
+ const post=(kit:1|2)=>({kit,label:'Band control',family:'teal',parts:[ground,{p:'cyl',id:'post',...(kit===2?{on:'ground'}:{}),from:[0,0,-23],to:[0,0,10],r:8},
+  {p:'ring',id:'band',on:'post',at:[0,0,0],axis:'w',...(kit===2?{r:8,band:'flush'}:{r:8.5})}]}) as unknown as ShapeSpec;
+ const banded=clean(post(2),'G12: a kit-2 flush band (P12) lands both ends on its host\'s outline');
+ {
+  const r=compileReport(post(1)),ends=lineEnds(r.art,r);
+  assert.ok(ends.length===12&&ends.every(i=>i.gate==='G12'&&i.part==='band'),`G12 planted: a kit-1 band, whose ends pass its host's silhouette, fails at both ends in all 6 states (${ends.length})`);
+ }
+ const inject=(art:IconArt,svg:string):IconArt=>Object.fromEntries(ART_STATES.map(st=>[st,{...art[st],clean:art[st].clean.replace(/<\/g>$/,`${svg}</g>`)}])) as unknown as IconArt;
+ {
+  const arc=lineEnds(inject(banded.art,'<path d="M-40 -40A12 12 0 0 1 -20 -40" fill="none" stroke="#123456" stroke-width="1.7"/>'),null);
+  assert.ok(arc.length===12&&arc.every(i=>i.gate==='G12'&&/lands on nothing/.test(i.message)),`G12 planted: an open arc ending in mid-air fails at both ends in all 6 states (${arc.length})`);
+  for(const [what,svg,re] of [['an unknown path command','<path d="M0 0X5 5" fill="none" stroke="#000" stroke-width="1.7"/>',/Unknown path command X/],
+   ['an unmodelled element','<image href="a.png" width="4" height="4"/>',/<image> is not modelled/],['a transform','<path d="M0 0L5 5" transform="scale(2)" stroke="#000"/>',/transform> is not modelled/]] as const){
+   assert.throws(()=>lineEnds(inject(banded.art,svg),null),re,`G12 planted: ${what} throws`);
+   assert.throws(()=>crowding(inject(banded.art,svg),banded),re,`G10 (e) planted: ${what} throws`);
+  }
+  /* running on into another line counts only where nothing painted between the two covers the joint: a line that
+     starts on a face, where the line it meets ends hidden under that face, starts in mid-air as seen */
+  const at=(svg:string)=>lineEnds(inject(banded.art,svg),null).filter(i=>i.state==='light').map(i=>/at \(([^)]*)\)/.exec(i.message)![1]);
+  const a='<path d="M40 60L50 60" fill="none" stroke="#123456" stroke-width="1.7"/>',b='<path d="M50 60L52 62" fill="none" stroke="#123456" stroke-width="1.7"/>';
+  assert.ok(!at(a+b).includes('50.0, 60.0'),'G12: two lines that meet at their ends run on');
+  assert.ok(at(a+'<path d="M48 55L54 55L54 65L48 65Z" fill="#eeeeee" stroke="#123456" stroke-width="1.7"/>'+b).includes('50.0, 60.0'),
+   'G12 planted: a line that runs on into another whose end is hidden under a face painted between them lands on nothing');
+  /* a call that leaves the report out (as a one-argument lineEnds would) is refused, not read as art alone */
+  const missing=undefined as unknown as CompileReport;
+  assert.throws(()=>lineEnds(banded.art,missing),/read the compile report/,'G12 planted: a call with no compile report throws');
+  assert.throws(()=>crowding(banded.art,missing),/read the compile report/,'G10 (e) planted: a call with no compile report throws');
+ }
+ {
+  const pair=(gap:number)=>k2([base,{p:'box',id:'a',on:'base',at:[-12,-4,-14],size:[8,8,8]},{p:'box',id:'b',on:'base',at:[-4+gap,-4,-14],size:[8,8,8]}]);
+  const near=compileReport(pair(1)),crowds=crowding(near.art,near);
+  assert.ok(crowds.length>0&&crowds.every(i=>i.gate==='G10'&&/^\(e\)/.test(i.message)&&(i.part==='a'||i.part==='b')),`G10 (e) planted: a near-tangent pair fails (${crowds.length})`);
+  assert.deepEqual(validateShape(pair(1)),[],'G10 (e) is the screen gates\' alone: the near pair passes validateShape');
+  clean(pair(0),'G10 (e): a pair in contact passes');
+  clean(pair(8),'G10 (e): a pair 2.7 or more apart on the screen passes');
+ }
+
+ /* kit 2's P12 bands, P13 tubes and details, each through G0-G13 with G10 (e) and G12 (D32); bytes per state within
+    4,000 clean and 4,800 animated, and compile time within today's ceiling */
+ const disc={p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:40,h:40},t:3};
+ const examples:[string,ShapeSpec][]=[
+  ['P12 two flush bands',k2([disc,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,10],r:8},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:8,band:'flush'},{p:'ring',on:'post',at:[0,0,5],axis:'w',r:8,band:'flush'}])],
+  ['P12 a flush band on a lying cylinder',k2([ground,{p:'cyl',id:'pipe',on:'ground',from:[0,-20,-15],to:[0,20,-15],r:8},{p:'ring',on:'pipe',at:[0,-6,-15],axis:'v',r:8,band:'flush'}])],
+  ['P12 a collar',k2([disc,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,10],r:8},{p:'ring',id:'collar',on:'post',at:[0,0,-4],axis:'w',r:8,band:'collar'}])],
+  ['P12 a collar written after a crate in front of it (G9 reads the collar where its host draws it)',k2([disc,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,10],r:6},
+   {p:'box',id:'crate',on:'ground',at:[6,6,-23],size:[10,10,22]},{p:'ring',id:'collar',on:'post',at:[0,0,-6],axis:'w',r:6,band:'collar'}])],
+  ['P12 a collar on a lying pipe',k2([ground,{p:'box',id:'saddle',on:'ground',at:[-15,-4,-23],size:[6,8,6]},{p:'box',id:'saddle2',on:'ground',at:[9,-4,-23],size:[6,8,6]},
+   {p:'cyl',id:'pipe',on:'saddle',from:[-20,0,-9],to:[20,0,-9],r:8},{p:'ring',id:'collar',on:'pipe',at:[2,0,-9],axis:'u',r:8,band:'collar',w:4}])],
+  ['P13 a pipe from a tank\'s face to the ground (flat ends)',k2([ground,{p:'box',id:'tank',on:'ground',at:[-14,-8,-23],size:[10,16,20]},{p:'tube',id:'pipe',path:[[-4,0,-10],[10,0,-10],[10,0,-23]],gauge:6}])],
+  ['P13 a strap drawn behind a board',k2([disc,{p:'plate',id:'board',on:'ground',at:[0,0,-23],plane:'vw',profile:{shape:'arch',w:16,h:18},t:2},{p:'tube',id:'strap',path:[[-8,0,-23],[-8,0,1],[10,0,1],[10,0,-23]],gauge:4,behind:'board'}])],
+  ['P13 a tube seated on a drum',k2([ground,drum,{...onDrum(-7),id:'pipe'}])],
+  ['P13 a mug\'s handle seated on its side (both ends flat, call 5)',k2([{p:'plate',id:'ground',at:[0,0,-30],plane:'uv',profile:{shape:'rect',w:60,h:60},t:3},
+   {p:'lathe',id:'mug',on:'ground',at:[0,0,-27],profile:[[9,0],[10,2],[10,34]],corners:[1]},{p:'tube',id:'pipe',on:'mug',path:[[9.5,0,3],[24,0,3],[24,0,-19],[9.5,0,-19]],gauge:6}])],
+  ['P13 a hoop drawn behind a post (two chunks cut at both ends)',k2([ground,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,5],r:4},
+   {p:'tube',id:'hoop',path:[[12,6,-23],[12,6,-9],[-8,6,-9],[-8,-6,-9],[12,-6,-9],[12,-6,-23]],gauge:4,behind:'post'}])],
+  ['P13 a strap with a point on the board\'s middle depth, between its back and front (cut there)',k2([disc,{p:'plate',id:'board',on:'ground',at:[0,0,-23],plane:'vw',profile:{shape:'arch',w:16,h:18},t:2},
+   {p:'tube',id:'strap',path:[[-8,0,-23],[-8,0,-5],[-8,0,1],[10,0,1],[10,0,-23]],gauge:4,behind:'board'}])],
+  ['P13 a pipe wholly behind a tank, from its back face, starting on the depth it is cut at',k2([ground,{p:'box',id:'tank',on:'ground',at:[-4,-8,-23],size:[10,16,16]},
+   {p:'tube',id:'pipe',path:[[-4,5,-15],[-14,5,-15],[-14,5,-23]],gauge:4,behind:'tank'}])],
+  ['a detail on its body',k2([ground,{p:'box',id:'body',on:'ground',at:[-12,-12,-23],size:[24,24,16]},{p:'box',id:'knob',role:'detail',on:'body',at:[-3,-3,-7],size:[6,6,3]}])],
+  ['a table on four detail legs (the limit of four, each under a fifth of the span)',k2([ground,...[[-11,-7],[11,-7],[-11,7],[11,7]].map(([x,y],k)=>({p:'cyl',id:`leg${k}`,role:'detail',on:'ground',from:[x,y,-23],to:[x,y,-15],r:2.5})),
+   {p:'box',id:'top',at:[-14,-10,-15],size:[28,20,6]}])],
+  ['a chest on four detail ball feet',k2([ground,...[[-9,-9],[9,-9],[-9,9],[9,9]].map(([x,y],k)=>({p:'convex',id:`foot${k}`,role:'detail',on:'ground',at:[x,y,-20.5],radii:[2.5,2.5,2.5]})),
+   {p:'box',id:'chest',at:[-12,-12,-18],size:[24,24,14]}])],
+ ];
+ const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
+ const bytes:string[]=[];
+ for(const [what,spec] of examples){
+  const r=clean(spec,what),plan=(name:string)=>r.plans.find(p=>p.name===name)!;
+  const c=Math.max(...ART_STATES.map(st=>r.art[st].clean.length)),a=Math.max(...ART_STATES.map(st=>r.art[st].animated.length));
+  assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
+  compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
+  assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
+  /* G9 + G10 + G12 + G13 + G10 (e), warm: one untimed pass, then a fresh copy of the report each time (the caches
+     keyed by its solids and art stay warm, as in a gate run) */
+  const gates=(q:CompileReport)=>{depthOrder(spec,q);seatReport(spec,q);lineEnds(q.art,q);wobbleIssues(spec);crowding(q.art,q);};gates({...r});
+  exampleMs.push({name:what.replace(/ \(.*$/,''),warm:med([0,1,2].map(()=>{const x=performance.now();gates({...r});return performance.now()-x;}))});
+  bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
+  if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
+  if(/both ends flat/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the handle are seated on the mug\'s round side, so both are flat');
+  /* a run is never cut into a chunk of no length, and never holds a point twice (a cut on a point of the run is made
+     there, with nothing put in) */
+  for(const p of r.plans){
+   for(const x of p.chunks??[])assert.ok(x.solid.k==='group'&&x.solid.of.length>0,`P13: ${what}: every chunk of ${p.name} has a length`);
+   const l=p.tube?.line??[];assert.ok(l.every((q,k)=>!k||Math.hypot(q[0]-l[k-1][0],q[1]-l[k-1][1],q[2]-l[k-1][2])>1e-9),`P13: ${what}: the run of ${p.name} holds no point twice`);
+  }
+  if(/wholly behind/.test(what)){
+   /* its start is on the tank's middle depth, the next point behind it: one chunk, painted before the tank, which G9
+      reads where it is painted (it passed above) */
+   assert.deepEqual(plan('pipe').chunks?.map(x=>x.before),[plan('tank').index],'P13: a tube wholly behind its part is one chunk, painted just before it');
+  }
+  if(/strap/.test(what))assert.ok((plan('strap').chunks?.length??0)>1&&plan('strap').chunks!.some(x=>x.before===plan('board').index),'P13: the strap is drawn in chunks, its back chunk just before the board');
+  if(/hoop/.test(what)){
+   /* each cut runs on unstroked: the end chunks are open paths, and each middle chunk is a fill with its sides
+      stroked apart (G12 passes above, so every side runs on into the next) */
+   const H=plan('hoop').index,X=plan('post').index;
+   assert.deepEqual(plan('hoop').chunks?.map(x=>x.before),[H,X,H,X],'P13: the hoop is four chunks, two of them behind the post');
+   const mine=[...r.art.light.clean.matchAll(/<(path|ellipse|circle|rect|line|polyline|polygon)\b([^>]*)>/g)].filter((_,k)=>r.owners[k]===H).map(m=>({
+    d:/\bd="([^"]*)"/.exec(m[2])?.[1]??'',fill:/\bfill="([^"]*)"/.exec(m[2])?.[1],stroked:/\bstroke=/.test(m[2])}));
+   assert.ok(mine.filter(m=>m.fill!=='none'&&!m.stroked).length===2&&mine.filter(m=>m.fill==='none').length>=2,`P13: the hoop's two middle chunks are filled alone, their sides stroked apart (${mine.length} elements)`);
+   /* its ends stand on the ground facing away from the eye, so it draws no end disc: its filled and stroked paths are
+      its two end chunks */
+   const ends=mine.filter(m=>m.fill!=='none'&&m.stroked);
+   assert.ok(ends.length===2&&ends.every(m=>!/Z/.test(m.d)),'P13: the hoop\'s end chunks are open paths, so no cut is stroked');
+  }
+  if(/collar/.test(what)){
+   const ring=spec.parts.find(p=>p.id==='collar') as unknown as {on:string},host=spec.parts.find(p=>p.id===ring.on) as unknown as {r:number};
+   assert.equal((plan('collar').solid as {r:number}).r-host.r,1.5,'P12: a collar stands 1.5 off its host');
+  }
+ }
+ console.log(`  kit 2 through G0-G13, G10 (e) and G12 (bytes clean/animated, the larger state; warm compile): ${bytes.join('; ')}`);
+
+ /* every kit-2 registry id gated on G10 (e) and G12 (its G10 (a)-(i) is in validateShape, with its floats); the six P2
+    shapes reported */
+ const rows:string[]=[];
+ for(const id of ids){
+  const s=KIT_SHAPES[id],r=compileReport(s),ends=lineEnds(r.art,r),crowds=crowding(r.art,r);
+  if(s.kit===2){assert.deepEqual([...ends,...crowds],[],`${nameOf(id)}: passes G10 (e) and G12`);continue;}
+  const t0=performance.now(),seat=seatReport(s,r,FLOATS[id]),g10=performance.now()-t0;
+  const t1=performance.now();lineEnds(r.art,r);crowding(r.art,r);const screen=performance.now()-t1;
+  /* one more untimed pass, then a fresh copy of the report each time (the caches keyed by its solids and art stay
+     warm, as in a gate run); G9's warm time is added from its own block */
+  const pass=()=>{const q={...r};seatReport(s,q,FLOATS[id]);lineEnds(q.art,q);wobbleIssues(s);crowding(q.art,q);};pass();
+  const warm=med([0,1,2].map(()=>{const x=performance.now();pass();return performance.now()-x;}));
+  const row=geometryMs.find(x=>x.name===nameOf(id))!;row.first+=g10+screen;row.warm+=warm;
+  const light=(x:ShapeIssue[])=>x.filter(i=>i.state===undefined||i.state==='light');
+  rows.push(`  G10 ${nameOf(id).padEnd(13)} ${seat.issues.length?seat.issues.map(i=>i.message).join('; '):'passes'}; G12 ${light(ends).length?light(ends).map(i=>`${i.part} ${/at \([^)]*\)/.exec(i.message)![0]}`).join(', ')+' land on nothing':'passes'}; (e) ${light(crowds).length?[...new Set(light(crowds).map(i=>`${i.part}/${/from (\S+?)'s/.exec(i.message)![1]}`))].join(', '):'passes'} (${seat.pairs} pairs, ${seat.samples} samples)`);
+ }
+ console.log(`  G10 and G12 (reported for the P2 shapes, light state; tolerances ${JSON.stringify(G10)}, G12 ${JSON.stringify(G12)}, (e) ${JSON.stringify(CROWD)}):\n${rows.join('\n')}`);
+ ok();
+}
+
 // ---- Geometry-gate time (D31). The integrator sets the caps at x2 of WS-Ba's measurements on day 8, within D31's outer
 // bounds (a warm median of 3 within 10 ms per spec, the registry within 1.5 s); until then the times are reported
 // against those bounds, and the comparison the caps will gate is proven on a planted measurement.
@@ -505,29 +821,37 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
  const over=(rows:{name:string;warm:number}[])=>[...rows.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`),
   ...(rows.reduce((x,r)=>x+r.warm,0)>REGISTRY_MS?['the registry']:[])];
  assert.deepEqual(over([{name:'planted',warm:WARM_MS+0.01}]),[`planted ${(WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm bound is caught');
- /* WS-Ba step 2's measurements: G9 on the stand figure, and the warm compile of a kit-2 lathe and of the figure (their
-    first compile in a fresh process is measured by the integrator's cost probe, WS-Bb step 8) */
+ /* WS-Ba steps 2 and 3's measurements: G9, G10, G12, G13 and G10 (e) on the stand figure (seedling and leaf are among the
+    P2 rows), and the warm compile of a kit-2 lathe and of the figure (their first compile in a fresh process is
+    measured by the integrator's cost probe, WS-Bb step 8) */
  {
   const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
   const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
   const figure={kit:2,label:'Medic',family:'violet',accents:{hot:'medical'},parts:[disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}]} as unknown as ShapeSpec;
   const bottle={kit:2,label:'Bottle',family:'teal',parts:[{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]} as unknown as ShapeSpec;
-  const r=compileReport(figure),t0=performance.now();depthOrder(figure,r);const first=performance.now()-t0;
-  geometryMs.push({name:'stand figure',first,warm:med([0,1,2].map(()=>{const a=performance.now();depthOrder(figure,r);return performance.now()-a;}))});
+  const gates=(q:CompileReport)=>{depthOrder(figure,q);seatReport(figure,q);lineEnds(q.art,q);wobbleIssues(figure);crowding(q.art,q);};
+  const r=compileReport(figure),t0=performance.now();gates(r);const first=performance.now()-t0;
+  /* a fresh copy of the report each time (the caches keyed by its solids and art stay warm, as in a gate run) */
+  gates({...r});geometryMs.push({name:'stand figure',first,warm:med([0,1,2].map(()=>{const a=performance.now();gates({...r});return performance.now()-a;}))});
   const warm=(s:ShapeSpec)=>{compileShape(s);return med([0,1,2,3,4].map(()=>{const a=performance.now();compileShape(s);return performance.now()-a;}));};
   console.log(`  kit-2 compile, uncached once the compiler has run (median of 5, reported): a lathe with three knots ${warm(bottle).toFixed(2)} ms, the stand figure with its prop ${warm(figure).toFixed(2)} ms (today's ceiling ${WARM_EACH_MS})`);
  }
+ /* kit 2's own examples (P12, P13 and details), reported beside the registry rows: batch 1's specs look like these,
+    so the day-8 caps need them too */
+ assert.ok(exampleMs.length>=10,'the kit-2 examples were timed');
+ const lateEx=exampleMs.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`);
+ console.log(`  geometry-gate time on kit 2's examples (warm medians of 3, reported): ${exampleMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS})${lateEx.length?`; over the bound in this run: ${lateEx.join(', ')}`:''}`);
  assert.ok(geometryMs.length>0,'the geometry gates were timed');
  const total=geometryMs.reduce((x,r)=>x+r.warm,0);
  const late=over(geometryMs);
- console.log(`  geometry-gate time (reported until day 8): warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})${late.length?`; over the bound in this run: ${late.join(', ')}`:''}`);
+ console.log(`  geometry-gate time, G9 + G10 + G12 + G13 + G10 (e) per spec (reported until day 8): warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})${late.length?`; over the bound in this run: ${late.join(', ')}`:''}`);
  ok();
 }
 
 // ---- Guards.
 {
  const read=(f:string)=>readFileSync(f,'utf8');
- for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts','lib/shapes/face.ts','lib/shapes/meta.ts'])
+ for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts','lib/shapes/seat.ts','lib/shapes/face.ts','lib/shapes/meta.ts','scripts/lib/screen-gates.ts'])
   assert.ok(!/\bDate\b|Math\.random|\beval\(|new Function|node:vm|node:crypto/.test(read(f).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),`${f} is deterministic and eval-free`);
  /* the gates (validate.ts, and the geometry gates depth.ts and seat.ts, D31), anything under scripts/ and the hash are
     build- and test-time only: no static import, import() or require() of any of them from app, lib or components */

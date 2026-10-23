@@ -26,6 +26,11 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  are not changed.
  *  - P10 figure(pose, u, v, face, prop?)   a person from one of two static pose tables, with its prop
  *  - P11 lathe2(at, profile, corners)      a body of revolution whose profile is smooth between hard knots
+ *  - P12 bandArc(c, axis, r, w)            a flush band: the ring's visible half, trimmed so its caps stay inside the
+ *                                          host's silhouette (a collar is drawn by the compiler from P2 cylinders)
+ *  - P13 tube2Line(path, rho), tube2Segs,  a tube whose bends are 3D fillets, outlined by fitted offsets, its ends flat
+ *        tube2Sides                        (the end disc's ellipse: iso on a u, v or w leg), round or cut (a cut is
+ *                                          never stroked)
  *  - helpers onPlane, lineOn, leafP, stadiumP, archP and crossP (plus rectP and polyP).
  *  Everything here is deterministic: no Date, no Math.random, and a fixed order of operations. */
 
@@ -507,10 +512,117 @@ export function primitives(kit:Kit){
   return {shapes,pieces,fits,frames,box:[lo,hi],...(prop?{prop}:{})};
  }
 
+ /* ---------- P12 (kit 2) ---------- */
+ /** P12, a flush band: P9's visible half of the ring at the host's radius, trimmed at each limb until its round cap
+  *  (half the stroke `w`, in this drawing's units) just reaches the host's silhouette, so it never notches the
+  *  outline (kit 1's band passes it: the gavel's nubs). The silhouette line runs through the major axis's end, square
+  *  to it, so a point at angle t from that end is rx(1 − cos t) inside it. */
+ function bandArc(c:V3,axis:'u'|'v'|'w',r:number,w:number):PathSeg[]{
+  const e=axisEllipse(c,axis,r),d=dir(AXIS_VEC[axis]),mn:Pt=dot2(e.minor,d)>=0?[-e.minor[0],-e.minor[1]]:e.minor;
+  const t0=Math.acos(Math.max(-1,Math.min(1,1-w/2/e.rx))),E=(t:number):Pt=>[e.c[0]+e.major[0]*Math.cos(t)+mn[0]*Math.sin(t),e.c[1]+e.major[1]*Math.cos(t)+mn[1]*Math.sin(t)];
+  return [['M',E(t0)],['A',e.rx,e.ry,e.rot,0,cross2(e.major,mn)>0?1:0,E(Math.PI-t0)]];
+ }
+
+ /* ---------- P13 (kit 2) ---------- */
+ /** P13's fillet at the inner point i of a path, for radius `rho` (world units), or null where the path runs straight
+  *  on: the turn th, the legs' directions a and b, how far back the fillet starts (T) and its radius r. It is shrunk only
+  *  where a leg is too short for it: a fillet takes at most half a leg it shares with another bend, and all of a leg
+  *  to an end of the path or to a point where the path runs straight on (which needs none). */
+ function bend2(path:readonly V3[],i:number,rho:number){
+  const n=path.length,len=(a:V3)=>Math.hypot(a[0],a[1],a[2]),dir=(k:number)=>{const d=sub(path[k+1],path[k]);return mul(d,1/len(d));};
+  const turn=(k:number)=>k<=0||k>=n-1?0:Math.acos(Math.max(-1,Math.min(1,dot3(dir(k-1),dir(k)))));
+  const pa=sub(path[i],path[i-1]),pb=sub(path[i+1],path[i]),la=len(pa),lb=len(pb),a=mul(pa,1/la),b=mul(pb,1/lb);
+  const th=Math.acos(Math.max(-1,Math.min(1,dot3(a,b))));
+  if(th<1e-6)return null;
+  const room=Math.min(la*(i===1||turn(i-1)<1e-6?1:0.5),lb*(i===n-2||turn(i+1)<1e-6?1:0.5)),tn=Math.tan(th/2),T=Math.min(rho*tn,room);
+  return {th,a,b,T,r:T/tn};
+ }
+ /** P13's run: the path with every bend rounded by a 3D fillet of radius `rho` (world units), shrunk only where a leg
+  *  is too short for it (bend2), as dense points (bends every 10 degrees or less). */
+ function tube2Line(path:V3[],rho:number):V3[]{
+  const n=path.length,out:V3[]=[[...path[0]] as V3],len=(a:V3)=>Math.hypot(a[0],a[1],a[2]);
+  for(let i=1;i<n-1;i++){
+   const f0=bend2(path,i,rho);
+   if(!f0){out.push([...path[i]] as V3);continue;}
+   const {th,a,b,T,r}=f0;
+   const s=sub(path[i],mul(a,T)),perp=sub(b,mul(a,dot3(a,b))),nn=mul(perp,1/(len(perp)||1)),cc=add(s,mul(nn,r));
+   const steps=Math.max(2,Math.ceil(th/(Math.PI/18)));
+   for(let k=0;k<=steps;k++){const f=th*k/steps;out.push(add(cc,add(mul(nn,-r*Math.cos(f)),mul(a,r*Math.sin(f)))));}
+  }
+  out.push([...path[n-1]] as V3);
+  return out.filter((p,k)=>k===0||len(sub(p,out[k-1]))>1e-9);
+ }
+ /** The radius each bend of a path is rounded at by tube2Line (world units), with its point; straight points left out. */
+ function tube2Fillets(path:V3[],rho:number):{at:V3;r:number}[]{
+  const out:{at:V3;r:number}[]=[];
+  for(let i=1;i<path.length-1;i++){const f=bend2(path,i,rho);if(f)out.push({at:[...path[i]] as V3,r:f.r});}
+  return out;
+ }
+ /** P13's outline over the run's points from k0 to k1: a band `w` wide on the screen (this drawing's units), its two
+  *  sides offset from the projected run and fitted (Schneider, to `tol`), and each end closed by its kind: `flat`, the
+  *  end disc's ellipse (endEllipse: iso when its leg runs along u, v or w), the half away from the band; `round`, P6's half circle; or `cut`,
+  *  where a chunk meets the next (P13's `behind`). A cut is never stroked, so the band runs on across it with no seam:
+  *  with one cut, the outline starts at one of its corners and stops at the other (an open path is filled as if it
+  *  were closed, and its stroke leaves the closing line out); with two, this is the band to fill alone, and
+  *  tube2Sides strokes its sides. */
+ function tube2Segs(line:V3[],k0:number,k1:number,w:number,ends:[TubeEnd,TubeEnd],tol:number):PathSeg[]{
+  const q=tube2Band(line,k0,k1,w,ends,tol),cut0=ends[0].kind==='cut',cut1=ends[1].kind==='cut';
+  if(cut1&&!cut0)return [['M',q.R1],...q.bwd,...q.c0,...q.fwd];
+  if(cut0&&!cut1)return [['M',q.L0],...q.fwd,...q.c1,...q.bwd];
+  return [['M',q.L0],...q.fwd,...q.c1,...q.bwd,...q.c0,['Z']];
+ }
+ /** The two sides of a band cut at both ends (a middle chunk), as one stroke-only path of two runs. */
+ function tube2Sides(line:V3[],k0:number,k1:number,w:number,tol:number):PathSeg[]{
+  const q=tube2Band(line,k0,k1,w,[{kind:'cut'},{kind:'cut'}],tol);
+  return [['M',q.L0],...q.fwd,['M',q.R1],...q.bwd];
+ }
+ /** tube2Segs' pieces: the band's corners (L0 and R1 start its two sides), its sides (fwd from L0, bwd from R1) and
+  *  its end closures (c1 from the far end of fwd to R1; c0 from the far end of bwd to L0). */
+ function tube2Band(line:V3[],k0:number,k1:number,w:number,ends:[TubeEnd,TubeEnd],tol:number){
+  const s=line.slice(k0,k1+1).map(P),n=s.length,h=w/2;
+  /* screen tangents: central differences, borrowed from a neighbour where the run points at the eye */
+  const tg:V2[]=s.map((_,k)=>{const a=s[Math.max(0,k-1)],b=s[Math.min(n-1,k+1)];return [b[0]-a[0],b[1]-a[1]];});
+  for(let pass=0;pass<2;pass++)for(let k=0;k<n;k++)if(len2(tg[k])<1e-9){const o=tg[k-1]??tg[k+1];if(o)tg[k]=o;}
+  const nrm=tg.map(t=>{const u=unit2(t);return [-u[1],u[0]] as V2;}),L:Pt[]=s.map((p,k)=>[p[0]+nrm[k][0]*h,p[1]+nrm[k][1]*h]),R:Pt[]=s.map((p,k)=>[p[0]-nrm[k][0]*h,p[1]-nrm[k][1]*h]);
+  /* a flat end's sides meet its ellipse at the ends of the major axis (square to the leg on the screen) */
+  const ell=(k:number,e:TubeEnd)=>{
+   if(e.kind!=='flat')return undefined;
+   const E=endEllipse(line[k0+k],e.axis,e.r),m=dot2(E.major,nrm[k])>=0?E.major:[-E.major[0],-E.major[1]] as Pt;
+   L[k]=[E.c[0]+m[0],E.c[1]+m[1]];R[k]=[E.c[0]-m[0],E.c[1]-m[1]];return E;
+  };
+  const e0=ell(0,ends[0]),e1=ell(n-1,ends[1]);
+  const side=(pts:Pt[],into0:V2,into1:V2)=>pts.length<2?[]:fitPath(pts,false,tol,25,[unit2(into0),unit2(into1)]).slice(1);
+  const t0=unit2(tg[0]),t1=unit2(tg[n-1]);
+  const close=(e:TubeEnd,E:ReturnType<typeof axisEllipse>|undefined,from:Pt,to:Pt,out:V2,c:Pt):PathSeg[]=>{
+   if(e.kind==='cut'||!E&&e.kind==='flat')return [['L',to]];
+   /* the end disc's outer half, as Béziers (rounded arc radii would leave a small disc off the iso ratio, G2) */
+   if(E){const u:Pt=[from[0]-E.c[0],from[1]-E.c[1]],mo:Pt=dot2(E.minor,out)>=0?E.minor:[-E.minor[0],-E.minor[1]];return pieceSegs({k:'E',c:E.c,M:u,N:mo,t0:0,t1:Math.PI},0,1);}
+   const tip=[c[0]+out[0]*h,c[1]+out[1]*h] as Pt,u=unit2(sub2(from as V2,c as V2));
+   return [['C',[from[0]+out[0]*KAPPA*h,from[1]+out[1]*KAPPA*h],[tip[0]+u[0]*KAPPA*h,tip[1]+u[1]*KAPPA*h],tip],['C',[tip[0]-u[0]*KAPPA*h,tip[1]-u[1]*KAPPA*h],[to[0]+out[0]*KAPPA*h,to[1]+out[1]*KAPPA*h],to]];
+  };
+  return {L0:L[0],R1:R[n-1],fwd:side(L,t0,mul2(t1,-1)),bwd:side(R.slice().reverse(),mul2(t1,-1),t0),
+   c1:close(ends[1],e1,L[n-1],R[n-1],t1,s[n-1]),c0:close(ends[0],e0,R[0],L[0],mul2(t0,-1),s[0])};
+ }
+
+ /** A flat end's disc as an ellipse on the screen: that plane's iso ellipse for a leg along u, v or w; for any other
+  *  leg (an end seated on a round host), the circle square to it, through ellipseOf (G2 reads only emitted ellipses and
+  *  arcs; this one is drawn as Béziers). */
+ function endEllipse(c:V3,axis:'u'|'v'|'w'|V3,r:number){
+  if(typeof axis==='string')return axisEllipse(c,axis,r);
+  const e1=unit(cross3(axis,Math.abs(axis[0])<0.9?[1,0,0]:[0,1,0])),e2=cross3(axis,e1);
+  return {c:P(c),...ellipseOf(mapOf({o:c,e1,e2}),r)};
+ }
+ /** A flat end's whole disc, drawn on top where it faces the eye: four Béziers (see tube2Segs). */
+ function tube2Cap(c:V3,axis:'u'|'v'|'w'|V3,r:number):PathSeg[]{const E=endEllipse(c,axis,r);return [['M',[E.c[0]+E.major[0],E.c[1]+E.major[1]]],...pieceSegs({k:'E',c:E.c,M:E.major,N:E.minor,t0:0,t1:2*Math.PI},0,1),['Z']];}
+
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Fillets,tube2Segs,tube2Sides,tube2Cap};
 }
 export type Primitives=ReturnType<typeof primitives>;
+/** How P13 closes a run's end: `flat`, the end disc square to its leg, of radius r (world units), the leg along
+ *  `axis` (u, v or w, or a unit world direction for a leg off them, which only an end seated on a round host has);
+ *  `round`, P6's half circle; `cut`, a straight line across, where a chunk meets the next. */
+export type TubeEnd={kind:'flat';axis:'u'|'v'|'w'|V3;r:number}|{kind:'round'}|{kind:'cut'};
 /** P11's smooth runs: the profile split at its hard knots, each run a PCHIP curve r(h), the shape-preserving piecewise
  *  cubic Hermite interpolant (Fritsch and Butland, 1984: slopes by the weighted harmonic mean of the neighbouring
  *  secants, zero where they change sign, and the three-point ends of Moler's pchip), so a run never overshoots its
@@ -595,10 +707,11 @@ export type Capsule={a:V3;b:V3;r:number};
 /** The solid a drawn part stands for, in world units, for the geometry gates (lib/shapes/depth.ts): a block from lo to
  *  hi; a cylinder on a world axis; an ellipsoid; a prism (a profile loop on a plane through o, pushed `depth` along
  *  n); a body of revolution about the vertical through `at`, as its smooth profile's [radius, height] samples (one
- *  frustum between each two); capsules (a tube's run, a ring's circle, a figure's limbs); or several of these. */
+ *  frustum between each two); capsules (a tube's run, a ring's circle, a figure's limbs); a rod (a cylinder from a to b
+ *  on any axis, each end flat or, where `round` says so, a half sphere: a kit-2 tube's run, P13); or several of these. */
 export type Solid={k:'box';lo:V3;hi:V3}|{k:'cyl';from:V3;to:V3;r:number}|{k:'ell';at:V3;radii:V3}|
  {k:'prism';o:V3;e1:V3;e2:V3;n:V3;depth:number;loop:Loop}|{k:'lathe';at:V3;rings:[number,number][]}|{k:'caps';caps:Capsule[]}|
- {k:'group';of:Solid[]};
+ {k:'rod';a:V3;b:V3;r:number;round:[boolean,boolean]}|{k:'group';of:Solid[]};
 /** One piece of an outline: a line, or the arc of E(t) = c + M cos t + N sin t from t0 to t1. */
 export type PieceE={k:'E';c:Pt;M:Pt;N:Pt;t0:number;t1:number};
 export type Piece={k:'L';a:Pt;b:Pt}|PieceE;
