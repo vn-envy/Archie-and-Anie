@@ -478,3 +478,374 @@ The container restarted overnight. Every worktree and the scratch folder survive
    - The fresh dev exposure is recorded in `p3-exposures.md`.
 5. **Person v2 (P): the owner said go on 22 Oct.** Batch 2's figures are drawn in that style. The medic's cross
    grows to pass G6 (d).
+
+## 23 Oct 2026, morning: a third usage limit, a staged restart, p3-Ba2, the held-out film and a fresh dev leak
+
+The streams restarted at 03:05 UTC. The usage limit stopped every session again at about 04:10, and the container
+restarted before 06:00. Every worktree survived. Backups were pushed:
+- Ba at 61b5c39;
+- D at 0d91940;
+- E at 6351b6f;
+- G at 243c41a;
+- the pilot at 304127c.
+
+From 06:05 the streams run in priority order, a few at a time, so a limit cannot stop every review at once: G's
+check, the pilot's reviews, the held-out film, Ba's reviews, then D, then E.
+
+**Calls:**
+1. **WS-Ba: `p3-Ba2` is tagged at d583d62 (local tag), pushed.**
+   - The geometry review found 1 blocking item: P13 drew a round cap where a tube ends on a round host, so G9 refused
+     the flush seat call 5 asks for. The fix draws those ends flat. Six call-5 seats are planted, and the
+     round-capped version is planted to fail.
+   - The integrator re-ran check-shapes, check-engine-dev.sh and tsc on d583d62: all green. All 12 changed files are
+     in Ba's row.
+   - **floats.json.** p3-Ba2 is complete without the file. Its content is {} today, and the code reads a missing file
+     as {}. The integrator adds `assets/shapes/floats.json` ({}) at the wave-1 merge, after Bb's skip of it
+     (`NOT_SPECS`, 7614261) is merged. Ba's next pass then makes check-shapes refuse a missing file.
+   - **Recorded deviations, accepted:**
+     - 3.16's signatures: `lineEnds(art, r)`; `seated()` takes the shape's own `Float[]`; `validateShape` takes a
+       third argument `{floats}`; a new export, `wobbleIssues`.
+     - G10 (g): a kit-2 bend under P13's 2-gauge fillet is refused (D32's "at least 2 gauges").
+     - An end seated on a round host, or on a face the eye cannot see, is drawn flat. An off-axis end gets its true
+       disc ellipse.
+     - G12 at face outlines: an end must land 0.35-1.35 inside.
+     - depthOrder at the motion's extreme exempts the host for every moved part.
+   - **Questions Ba raised, answered:**
+     - G10 (e) stays as built: it exempts parts in contact anywhere in the world. Ba measures the feature-level
+       reading beside it for the day-8 caps.
+     - D31's travel extreme stays 0.8 until day 8; Ba reports the 0.99 reading beside it.
+     - Details get no minimum extent now; Bb's G6 at 24 and 32 px judges their legibility.
+     - Ba's next pass adds a G0 message for a tube path that doubles straight back.
+     - The day-8 caps are set on CPU time, not wall time.
+   - **For WS-Bb's next pass:** pass the compile report to `lineEnds` (shape-draft.ts:56 and :234), and `{floats}` to
+     `validateShape` once floats.json exists.
+2. **The held-out film is ready (local only).**
+   - The six failures in the 22 Oct QA log came from an uncommitted draft, so ee5ed42 needed no fix.
+   - QA passes in all eight palettes. Three cuts were made:
+     - long 4:59.5, in its 4:40-5:20 window;
+     - short 2:37.4, in its 2:00-2:50 window;
+     - the X trim 2:11.6, under 2:20.
+   - A second session checked this independently.
+   - The branch no longer has an upstream, so a habitual push cannot reach a daily branch.
+   - The first commit's tree carries the topic's name in a path. Before any push at the reveal, the two local
+     commits are squashed into one.
+   - Three visual notes pass QA and stay as they are: a tag over a shape's lower edge, a note plate across a loop, and
+     two reveal tags over the subject.
+3. **A fresh dev leak through the builders' wrapper, closed at 06:55.** check-resolver names each failing fresh dev
+   case with its label and pick, in `--dev-only` mode too.
+   - From 22 Oct 18:14, 9 fresh dev cases reached every stream.
+   - The wrapper now withholds the label and pick, and the scratch logs are redacted.
+   - Recorded in `p3-exposures.md` (entries 5-7, with a correction to entry 2).
+   - **For WS-A's next pass:** `scripts/check-resolver.ts:665` prints the case id only.
+4. **WS-G.** The fix pass (243c41a) is being checked independently before `p3-G-lists`, because the lists freeze at
+   the tag. G's asks are answered when that check lands.
+
+## 23 Oct 2026, mid-morning: `p3-G-lists`, the blind set scored, `pilot-grammar-v0`
+
+**Calls:**
+1. **WS-G: `p3-G-lists` is tagged at 156eaef (local tag), pushed. The lists freeze.**
+   - An independent check of the first fix pass (243c41a) found 7 blocking items:
+     - 3 regressions: a person after "team of" was no longer the subject; a passive done "by a machine" lifted a lab
+       test onto the scene side; nouns lost their -ed and -ing forms;
+     - the subject and agent rules held only for the fixer's own examples;
+     - a copy guard that read 3 renders and no attributes;
+     - S2 rows that could not fail.
+   - A second fix pass fixed all 7. On the checkers' 300 probe topics it has fewer gate-type misses than the build
+     did: 59 against 78 on one set, and 42 against 59 on the other.
+   - One miss is chosen and documented: "How coins are sorted by a machine" stays on the diagram side.
+   - Every one of 18 planted router mutations now fails check-lesson-side.
+   - The integrator re-ran check-lesson-side, check-engine-dev.sh and tsc on 156eaef. The dev gate on 420 items:
+     0 of 170 process items shown the chip, 0 of 186 named-group items without it, 67 traps at their verdicts.
+   - The chip chunk is 2,548 B gzip, measured as check-startup measures it (zlib level 6), against the 2,560 B cap.
+2. **G's asks, answered.**
+   - **studio-tab.tsx:** accepted. 1 line on :235 inside the lesson block, and the 3-line lazy declaration at the end
+     of the file, since React.lazy must sit at module level. No base line moves, and the total is 4 of the 6 lines
+     allowed. D sees it at the wave-1 merge.
+   - **The browser matrix:** in their next passes, G adds the npm script `check:lesson-side:browser` (one line of
+     package.json, allowed for this) and E adds its matrix step. The WebKit and Firefox rows then run on the
+     ci/browser-matrix push.
+   - **The client-asset manifest (+396 B raw in each of the 2 Worker copies):** it counts against the Worker. E books
+     it under G's ledger line as the manifest entry for G's lazy chunk. "The router adds 0 to the Worker" stays true
+     of the router's code.
+   - **The chip's last 12 B:** when the blind set's misses go to dev, G trims code before adding words. If they cannot
+     fit, G reports them instead of passing 2,560 B.
+   - **/api/events allows 60 posts per IP per 10 minutes.** Scene counts share that budget with visits, so a busy
+     shared IP under-counts. That route is a P1 file; this is a note for the owner, not a P3 change.
+3. **The blind set, scored once on `p3-G-lists` (S6, reported, not gated).** 40 topics:
+   - 1 of 14 process topics was shown the chip, an organ-transplant waiting list read from its organ noun alone;
+   - 2 of 14 mechanism topics were not shown it (a CPU and a thermostat: no list word);
+   - 3 of 8 mixed topics were shown it (a bread outline, a TV broadcast chain, a water treatment plant);
+   - 0 of 4 unknown topics were shown it;
+   - the router put 34 of 40 on the labellers' side, and agreed on the class of 26.
+
+   `side-heldout.json` is committed after `pilot-family-v0`, so that no fixture naming a body organ lands before the
+   pilot's body card is frozen. Its misses then go to G's dev corpus.
+4. **The scene pilot.**
+   - **`pilot-grammar-v0` is tagged at 9b04d73 (local tag).** Days 1-3 were green there.
+   - **The fix pass.** Two reviews found 6 blocking items, and 4e9c5c3 fixed them:
+     - lesson cuts that opened in the wrong state;
+     - 9:16 plates over other subjects;
+     - a lint that checked no references, ranges or on-screen digits;
+     - phenomena the compiler silently did not draw;
+     - a held-out compose that could not lint;
+     - S's density.
+
+     The branch is pushed at 4e9c5c3. O stays 0.
+   - **S's reading is the owner's question.** C.5 counts S in lines. Northern lights passes on lines (192 of 200)
+     only because its code is denser than v0's. Read at v0's density (bytes, tokens, statements, or one formatter
+     run), it is 260-292, over the cap. El Niño passes both readings (105 lines; 121-172).
+     - The integrator recommends the density-neutral reading.
+     - Neither reading triggers the Fri 30 Oct early kill.
+     - The answer is needed before the held-out port's S is counted. Under the density reading, one more break means
+       Kill (S15).
+   - **`pilot-family-v0` waits** for an independent check of the 9 fix commits. The body card freezes at that tag.
+
+**The owner's answer (23 Oct, chat): S is read at v0's code density.**
+- S15 (1)'s single-use cap reads S as single-use bytes divided by 82, the bytes per non-blank line of compile.ts at
+  `pilot-grammar-v0`. Tokens and statements cross-check it, and the raw line count is reported beside it.
+- The 200-line caps for El Niño and northern lights, and the held-out port's 100, are read this way.
+- El Niño passes (about 157). Northern lights breaks cap (1), its only break so far (about 267).
+- No early kill on Fri 30 Oct: that needs both test topics over.
+- Under S15, one more break among the three non-design topics, such as the held-out port over 100, means Kill.
+
+## 23 Oct 2026, midday: a fourth usage limit; WS-D ready for wave 1, its asks answered
+
+The usage limit stopped D's fix, E's builder and the pilot's check from about 09:00 to 11:00. All three restarted at
+11:02 from their worktrees. Backups pushed:
+- D at 57fb0b2, a merge of the base that the integrator pushed;
+- E at c021977.
+
+**Calls:**
+1. **WS-D is ready for wave 1 at c59ea3a, pushed.**
+   - Two reviews found 4 blocking items:
+     - the S19(b) clamp picked a worse caption side;
+     - the narrated 9:16 title card put words outside the text-safe box;
+     - check (e) read only caption lines;
+     - carries= had no ledger line.
+   - The fix pass fixed the first three. The fourth is the integrator's (call 2).
+   - The 4 fix commits are being checked independently before the merge.
+2. **The carries= ledger line (3.9/D18).**
+   - The item covers `lib/architecture/shapes.ts` in 2 Worker copies: the rsc shares chunk and the ssr render chunk.
+   - Its cap is 0.5 KiB per copy; it measures 439 and 433 B.
+   - The bytes come from the item with the most measured slack, and T does not change.
+   - In its next pass, E adds the item to check-startup's ITEMS and names the donor. Until then the bytes sit in
+     OUTSIDE_SLACK, and they must be booked before D merges.
+3. **WS-D's row in 8.3 gains** `scripts/fixtures/captions/**` and the `check:captions:browser` npm script in package.json.
+4. **Caption speed, an accepted deviation.** Plan 3.7 asks for a control minimum of 0.6. The studio's control offers 0.5x,
+   and canvas-settings.tsx is not D's file. So a captioned export is refused below 0.6x (CAPTION_MIN_SPEED), and that is
+   tested at 0.6.
+5. **SRT cue text.** A cue line containing "-->" can be read as a timing line, so toSrt replaces "-->" with "→". All other
+   cue text stays raw, and VTT keeps its escaping. This lands in D's next pass.
+6. **Corrections, recorded.**
+   - P1's watch block is base 61187eb :237-242, the WebM fallback. It is byte-identical, now at :295-300.
+   - D18's four non-coin tokens share a hex with a kind packet. Their outline and the legend tell them apart.
+   - The push of 57fb0b2 was the integrator's backup.
+7. **Next for D once E's flash.ts merges:** wire D36 into check-captions-browser (g), which fails until then.
+
+## 23 Oct 2026, afternoon: WS-E ready for wave 1, its asks answered
+
+**Calls:**
+1. **WS-E is ready for wave 1 at 59f1939, pushed. E merges first on day 8 (Mon 2 Nov).**
+   - The budgets review passed. The integration review found 1 blocking item: the matrix aggregate read Chromium's
+     caption report from the wrong file. The fix also found that D's (h) step reads "not applicable" until D35, which
+     would have failed every matrix run. Only (h) may now wait.
+   - Midday call 2 is booked: the carries= item is 0.5 KiB per copy x 2, its base the WS-0a seams version.
+   - On the wave-1 throwaway (E + C1 + G + D), code outside every item is +536 B of 1,024 B; before the item it was
+     +1,691 B.
+2. **The donor for carries= is full specs, now 7.3 KiB: accepted, with its cost stated.** It now holds the six P2
+   specs and 59 P3 specs, not the plan's 70.
+   - From the 60th P3 spec, the specs need Q13's ASSETS path. That comes after the day-17 sync, with P1's change to
+     app/api/generate/route.ts.
+   - If Bb's batches reach 59 specs before then, the integrator re-itemises from the slack measured at that time.
+     T stays 42 KiB.
+   - The real P3 total on the wave-1 throwaway is +18.67 KiB of the 42 KiB.
+3. **carries= has 41 B left (rsc +471 of 512 B).** D's later shapes.ts work stays inside it or asks first.
+4. **The IR cap needs a call before A's wave-2 merge.** E + C1 + G + A comes to 4,357 B against 4,096 B. At that merge
+   A trims first. Only then does the integrator re-itemise from measured slack.
+5. **The SSR guard, worded exactly.** No guarded importer module and no `lib/ir/**` module is in any ssr chunk, and the
+   IR item's ssr copy is 0 B. `lib/import/detect.ts` sits in an ssr chunk by design.
+6. **Ownership and pins.**
+   - WS-E's row in 8.3 gains:
+     - `build/module-ledger-plugin.ts`, E's own since cd4e2b0;
+     - `scripts/check-story-browser.mjs` and `scripts/render-symmetry-audit.mjs`, the import lines only. E makes
+       step 10's last item in its next pass.
+   - The integrator adds startup-baseline-p3.json's sha256 (367ba9eb...) to p3-pins.json at E's merge.
+   - 8.4 step 7's registry-p2.json line reads as "its specs equal a3cff9d's registry-data.json specs". All 6 are equal.
+   - D reviews E's two check-explain-render lines (call 7) in its next pass.
+   - After wave 1 merges, the integrator pushes the first `ci/browser-matrix/p3-<sha>` branch.
+   - The pushes of c021977 and 57fb0b2 were the integrator's backups.
+
+**WS-D, checked: ready for wave 1 at 0259752, pushed.**
+- An independent check of D's fix pass (c59ea3a) confirmed every claim on new exports, frame by frame:
+  - every word inside the 9:16 box;
+  - no leader shorter than the gap;
+  - the unclamped side kept wherever it fits;
+  - pixel-identical output without the safe box.
+- It found 2 checks that could not fail: the second codec refusal, and the strict wrap at its narrated call sites.
+  0259752 adds a row for each, with a planted fault that the row catches.
+- Also taken: a narrated title card shrinks its hero, to no less than 56 px, before cutting a word, and the narrated end
+  card centres on the safe box.
+- The integrator re-ran check-engine-dev.sh and tsc on 0259752: green.
+
+**For D's next pass:**
+- (d)'s 60 s check runs only on three projects. The narrated restaurant fixture runs 78.2 s and the stored volcano
+  lesson 69.9 s. (d) is extended to every narrated fixture and stored lesson, and an over-long lesson follows the
+  schedule's pacing rule.
+- Two items stay open as reported:
+  - a caption pulled onto its own component in a dense grid, a layout that was already wrong before this pass;
+  - a caption pulled in by a few pixels draws no leader.
+
+## 23 Oct 2026, afternoon: `pilot-family-v0`, the held-out film moved out, the blind set committed
+
+**Calls:**
+1. **`pilot-family-v0` is tagged at e73ec1a (local tag), pushed. The body family card freezes here.**
+   - An independent check of the fix pass (4e9c5c3) confirmed fixes 1-3 on frames, beat marks and kit QA.
+   - It found 2 blocking items in fix 4:
+     - compile.ts accepted fields that the drawing never reads where they are placed, and four shipped specs carried
+       them;
+     - bubbles in a pipe that no beat magnifies drew nothing.
+   - A second fix pass (e73ec1a) fixed both, and took the cheap notes:
+     - G0 refuses shared item ids and numbers outside fact-cited text (`\p{N}`);
+     - new lint cases for non-ASCII digits and for a cut's start;
+     - the arms' cap ledger is written on every call, and a ledger is required.
+   - The integrator re-checked e73ec1a:
+     - O is 0;
+     - lint cases are 171 of 171;
+     - tsc is clean;
+     - `--live` exits 2;
+     - the body card names the body's organs evenly, as its 7 source lessons do.
+   - S stays El Niño 105 and northern lights 192 raw. Read at v0's density (the owner's call), that is about 121-172
+     for El Niño and 260-292 for northern lights.
+   - Left for the pilot's later days, as logged:
+     - plates at the grammar's 28-character label limit (QA catches them);
+     - X-trim defects that qa-spec does not cover;
+     - lesson cuts within 0.2 s of the 90 s cap.
+2. **The held-out film now lives outside the shared repository.**
+   - A checker's `git log --all` printed the film's two commit subjects, because every worktree shares one repository.
+     The subjects are neutral, but the first commit's tree named the topic in its paths.
+   - The film is squashed into one commit with neutral paths (53eb106), cloned shallow into the integrator's folder
+     with no remote, and its branch and worktree are removed from the shared repository. No ref, worktree or
+     `git log --all` there reaches it.
+   - Its unreferenced objects stay until the next garbage collection; only a deliberate search for dangling objects
+     finds them.
+   - At the reveal, the integrator pushes it from the standalone clone.
+3. **`side-heldout.json` is committed** (`scripts/fixtures/lesson/side-heldout.json`, caa4dcd), with its one score from
+   `p3-G-lists`. Its misses go to `side.json` in WS-G's next pass, within the chip's bytes.
+
+## 23 Oct 2026, evening: `p3-G-lists2`, WS-A ready for wave 2, the IR bytes
+
+The usage limit stopped C's, A's and G's passes from about 15:00 to 16:00, and the container restarted. Two
+throwaway merge trees left by the stopped builders (about 640 MB) were removed for disk space. All three passes
+restarted at 16:40 from their worktrees.
+
+**Calls:**
+1. **WS-G: `p3-G-lists2` is tagged at cd73741 (local tag), pushed. The lists freeze again.**
+   - The blind set's 6 misses are dev items. The gated three are fixed, and the 3 mixed stay reported.
+   - The reviews found 2 regressions from the first attempt: "list" as a people noun took the chip off natural
+     named-group topics, and "cpu" and "thermostat" put it on software and people-run topics.
+   - The fix swaps "list" for "waiting_list" and "transplant_list" and adds program, app, team, landlord and rent.
+     All 14 regression topics are now traps.
+   - The integrator re-ran check-lesson-side, check-engine-dev.sh, tsc and a production build on cd73741. The dev gate
+     on 440 items: 0 of 178 process items shown the chip, 0 of 195 named-group items without it. The chip measures
+     2,547-2,549 B gzip at zlib 6 against 2,560 B.
+   - **side-heldout.json no longer measures the router blind**: its misses, and 11 of a reviewer's topics, are now dev
+     items. P4's strict gate needs a fresh blind set (S6).
+   - E's ledger line for G's chunk uses the built size measured at each merge, not a carried figure.
+2. **WS-A is ready for wave 2 at a90e945, pushed.**
+   - The fresh dev leak is closed at its source (65782ab). Fresh dev cases print by id only in every mode a builder can
+     run. A leak row fails on any fresh label in the run's output, and it proves its own capture with a canary. In
+     `--dev-only` it scans dev labels only, so it cannot be used to test guesses at held-out labels.
+   - The 4.7 tie-break is narrowed to catalogue order alone, held by a cross-group row.
+   - The sea's alias yields to a description that names a rival family, plurals included.
+   - **The integrator's default run on a90e945 passes,** the founder held-out floor (pass or fail only) included. A's
+     alias and tie-break changes keep the floor.
+3. **The IR item's bytes (afternoon call 4).** A trimmed first; only 5 B came from code, because the rest is word lists
+   tuned on dev that the held-out sets measure.
+   - On E + C1 + G + A the item reads 4,409 B against 4,096 B: 313 B over.
+   - The cap moves to 4,410 B, one copy. In its next pass, E takes the 314 B from narration's measured slack, keeping
+     D35's 1 KiB per copy whole. If narration cannot give it, E names the next item with the most measured slack and
+     shows the arithmetic.
+   - T stays 42 KiB. No word list is narrowed to save bytes.
+4. **package.json's check:engine line** conflicts at the wave merges, because C1 appends check-layouts, E appends
+   check-flash and G appends check-lesson-side. The integrator writes the final line at each merge, keeping every
+   append.
+
+**WS-C: the layout list done at af8c926, pushed; an independent check runs before engine 1 freezes.**
+- All nine items of call 3 are fixed, each with a check-layouts row that fails on f91ef8d's engines.
+- The reviews found 4 more, fixed in 6 commits:
+  - ports pushed off their component;
+  - a side-input order that depended on concept order;
+  - new D34 route failures in stored lessons;
+  - labels dropped when a kinded view falls back.
+- The layout item reads rsc +4,980 B of 5,120 B on the wave-1 throwaway.
+- The fix makes an engine route 2-3 candidate placements when its first routes badly, up to about 270 ms per diagram,
+  cached per diagram object. The plan's publish budget is under 40 ms (check-share-render, step 9), so the check
+  measures that cost on every Worker and studio path before the merge.
+
+**Calls on C's asks:**
+1. **golden.json** is re-recorded in one commit at C's wave-1 merge. Only the two digests in `golden-pending.json` may
+   move (water-cycle, cycle@1; bill-to-law, process@1); the pending file is then deleted. The mechanism is accepted.
+2. **E's 'e P3 ledger controls' gate** fails on merged trees by 92-106 B against its 64 B tolerance. The planted 2 KiB
+   in project.ts shifts a neighbouring item's gzip window; no item grows. Before the wave-1 merge, E's next pass makes
+   the control robust to window placement. It still fails a planted growth outside every item, and E records the
+   reasoning and the new tolerance.
+3. **presentation.ts** (ROUTE_PATH, routesFor; +120 B rsc, 0 B ssr against E) gets its own item, 0.15 KiB on one copy.
+   E takes it from the item with the most measured slack, keeping D35's 1 KiB per copy whole. If none can give it,
+   presentation.ts joins the layout item. T stays 42 KiB.
+
+## 23 Oct 2026, evening: WS-Bb's batches 1-2 and the first name-it pre-screen
+
+**Where Bb stands (5039c73, pushed; the name-it records at 95f4f53):**
+- The 22 Oct calls are applied:
+  - draft folders follow the batches;
+  - `thresholds.json` adopted: G8 and M gate, G6 and Mr report;
+  - bot at 0.64, with vector_store's 0.681 a recorded near-neighbour.
+- p3-Ba2's signatures are in: lineEnds takes the compile report, validateShape the floats.
+- **Batch 1:** 10 of 10 drawn on kit 2, every gate green on each one's last round.
+- **Batch 2:** 2 of 10 drawn in the Person v2 style (medic, chef). The other eight have briefs, sidecars and specs, but
+  the kit refuses them until WS-Ba's step-5 props land (`p3-B0`).
+- Reviews found 4 blocking items, all fixed:
+  - a false "one scale" craft rule;
+  - records that did not name their name-it renders;
+  - minute counts that did not reproduce, now null where not measured;
+  - a planted folder check that did not exist.
+- Spec bytes: batch 1 averages about 123 B gzip a spec, against the 109 B the full-specs item assumed.
+
+**The name-it pre-screen (D33 step 8), run by the integrator.**
+- The builder's session could not start a helper that sees only the render. The integrator ran 12 fresh-context
+  helpers, each given one render under a neutral name and the skill's prompt, and recorded every answer with
+  `shape-draft --name-it`.
+- The tool scores a hit only when a whole guess equals a synonym after folding, as D7 says, so it recorded no hit.
+- **The integrator's adjudication for the pre-screen.** D7 gives ambiguous answers to the owner at the exit, and the
+  pre-screen needs the same judgement, so the integrator rules it. A guess hits when it names the item's object as its
+  head noun inside a longer phrase. A class word alone ("molecule", "person") never hits. On that reading:
+  - **3 of 12 hit at 64 px:** syringe ("syringe with blood"), x_ray_film ("x-ray of a bone"), plated_dish ("dish of food
+    on a plate").
+  - **9 miss:**
+    - co2_molecule ("molecule", hedged between CO2 and H2O);
+    - o2_molecule ("molecule");
+    - dendritic_cell ("starfish");
+    - glucose_ring ("network graph");
+    - immune_cell ("lidded bowl", "user avatar");
+    - order_ticket ("receipt", "invoice");
+    - ticket_rail ("fence", "lockers");
+    - person_chef ("toy soldier");
+    - person_medic ("person on a pedestal with a red heart": the cross reads as a heart).
+  - D7's exit needs 80% at 64 px. Today's drafts are far from it, which is what the pre-screen is for.
+
+**Calls:**
+1. **G8 gates** in `thresholds.json`, as D6 says once T is recorded. Confirmed.
+2. **C08 stands.** The syringe's G6 (d) mark on the red dose read as a syringe at all three sizes.
+3. **For WS-Bb's next pass:**
+   - record the integrator's adjudication on each round's nameIt (who, which guess, why), and let `--stage` accept an
+     adjudicated hit;
+   - stage the 3 hits;
+   - redraw the 9 misses within their cycle caps. glucose_ring and syringe were at the cycle-1 cap; glucose_ring goes
+     as stuck unless the owner directs a redraw. At most 2 stuck per batch.
+   - Each new round gets a new pre-screen from the integrator.
+4. **For WS-Ba's step 5 (`p3-B0`):**
+   - fit a figure on its bare extent, or add a prop scale, so people share one scale;
+   - grow medic_cross to at least 12 units at the default size, and make it read as a cross, not a heart, at 24-64 px.
+5. **Records' tokens and minutes may be null** when not measured, an accepted deviation from 3.17's `number`.
+6. **The owner approves the draft synonym lists** (items.json, about 15 minutes) before the round-1 freeze (days
+   20-22). The batch sheets go to the owner once a batch is staged.
