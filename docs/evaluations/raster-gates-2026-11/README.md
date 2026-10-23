@@ -160,4 +160,18 @@ Adopted on 23 Oct 2026 by WS-Bb, on the integrator's call 3 of 22 Oct ("The inte
 | M | `gate` | Call 10: the motif check gates on the structural detectors first (a figure, a coin stack, a hex prism). |
 | Mr | `report` | Call 3: the raster similarity reports until the engine-mask run. The schema refuses `Mr` at `gate` while `M` reports. |
 | motifs | `T` (0.64) for person, hex, truck and bot | The calibration's margins: the closest other icon to the person references is profit at 0.607, to hex fine_tune at 0.475 (a model, so allowed), to truck queue at 0.479. |
-| bot | 0.64, with vector_store recorded | vector_store reaches the bot reference sandbox at 0.681. It is a library icon, never checked, so it flags nothing. Raising bot to 0.69 would clear it, but would also pass a real bot look-alike between 0.64 and 0.69. It is kept in `nearNeighbours`, so a P3 shape drawn like it is seen under G8 too. |
+| bot | 0.64, with vector_store recorded | vector_store reaches the bot reference sandbox at 0.681. It is a library icon, never checked, so it flags nothing. Raising bot to 0.69 would clear it, but would also pass a real bot look-alike between 0.64 and 0.69. It is kept in `nearNeighbours` as a record: check-shapes re-measures it, and fails if it drifts or drops under 0.64. The list does not feed G8. G8 sees vector_store anyway, as one of the library icons it compares every draft with. |
+
+### What G6 does not catch (the review of batches 1 and 2, 23 Oct)
+
+None of the 12 drawn drafts fails G6, which is right by its rules. Three weaknesses showed anyway. They are for the
+engine-mask run of days 10-12, before G6 gates:
+
+- **(c) is judged at 32 and 64 px only.** dendritic_cell in the light state has 2 tonal levels at 24 px (reported, not
+  judged) and exactly 3 at 32 px: a near-white star with a thin outline. o2_molecule also has 2 levels at 24 px.
+- **(d) measures the shorter side of the mark's bounding box.** A thin part that runs on a diagonal passes: the
+  order_ticket's writing lines are about 5 units thick on screen (about 1 px at 24 px), but their box is 20.25 units
+  across.
+- **(d) measures geometry only.** A mark that loses its contrast in an ink state still passes. The medic's cross
+  passes at 12.25 units, but in ink it all but goes at 24 and 32 px: taking the prop away changes 3 pixels at 24 px
+  and 5 at 32 px in mono-light (the largest lightness change 0.20 and 0.26).
