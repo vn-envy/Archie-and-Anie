@@ -513,15 +513,23 @@ const WATER_TEXT=readFileSync('scripts/fixtures/ir/water-cycle.ir','utf8'),WATER
 
 // ---- The registry's art, drawn at build time (lib/architecture/kit-art.json, scripts/build-kit-art.ts).
 {
- // Exactly the registry, retired ids included, each id the compiler's art byte for byte and the bytes
- // shapes-golden.json pins, so the file can never drift from the compiler or from what a shipped id once drew.
- assert.deepEqual([...KIT_ART_IDS],Object.keys(KIT_SHAPES).sort(),'kit-art.json holds every registry id and nothing else');
+ // kit-art.json, bundled, is frozen at exactly the six P2 ids (D8). Every registry id, retired ones included, is a
+ // per-id file, public/kit/<id>.json, with its registry spec and the compiler's art byte for byte, and kitArt (in Node,
+ // the bundled six and then kit-art-all.json) draws that art: each the bytes shapes-golden.json pins, so no file can
+ // drift from the compiler or from what a shipped id once drew.
+ const {P2_IDS}=await import('./build-kit-art.ts');
+ assert.deepEqual([...KIT_ART_IDS],[...P2_IDS].sort(),'kit-art.json holds exactly the six P2 ids, frozen (D8)');
  const golden=(JSON.parse(readFileSync('scripts/fixtures/shapes-golden.json','utf8')) as {ids:Record<string,Record<ArtState,{clean:string;animated:string}>>}).ids;
- for(const id of KIT_ART_IDS){
-  const art=kitArt(id),compiled=shapeArt(id);
+ const registryIds=Object.keys(KIT_SHAPES).sort() as CsId[];
+ assert(P2_IDS.every(id=>registryIds.includes(id)),'the registry still holds the six');
+ for(const id of registryIds){
+  const art=kitArt(id),compiled=shapeArt(id),file=JSON.parse(readFileSync(`public/kit/${id}.json`,'utf8')) as {spec:unknown;art:Record<ArtState,{clean:string;animated:string}>};
+  assert.equal(canonicalJson(file.spec),canonicalJson(KIT_SHAPES[id]),`${id}: public/kit/${id}.json holds its registry spec`);
+  assert(Object.hasOwn(golden,id),`${id}: shapes-golden.json pins its bytes`);
   for(const s of ART_STATES){
-   assert.equal(art[s].clean,compiled[s].clean,`${id} ${s}: kit-art.json is the compiler's clean art`);
+   assert.equal(art[s].clean,compiled[s].clean,`${id} ${s}: kitArt draws the compiler's clean art`);
    assert.equal(art[s].animated,compiled[s].animated,`${id} ${s}: and its animated art`);
+   assert.deepEqual({clean:file.art[s].clean,animated:file.art[s].animated},{clean:compiled[s].clean,animated:compiled[s].animated},`${id} ${s}: public/kit/${id}.json holds the compiler's art`);
    assert.deepEqual({clean:sha(art[s].clean),animated:sha(art[s].animated)},golden[id][s],`${id} ${s}: the bytes shapes-golden.json pins`);
   }
   assert(Object.isFrozen(art)&&ART_STATES.every(s=>Object.isFrozen(art[s])),'frozen, so no caller can change what every later draw uses');
