@@ -63,6 +63,8 @@ import type {CsId,IconArt} from '../lib/shapes/types';
  *        item's 1.25 KiB (call 6), the stand-in marks, and SCENE_EVENTS, whose copies may grow by 300 B raw in all. An
  *        item may hold part of its cap for a module not landed yet (the IR item: 429 B for lib/ir/icon-variety.ts).
  *        WS-G's client line: the router and its chip, lazy, at most 2.5 KiB gzip in the client chunks that hold them.
+ *        Their entries in the client-asset manifest, which both Worker copies hold, are a Worker item at 0.1 KiB per
+ *        copy (integrator log, 23 Oct, mid-morning, call 2), its 204 B taken from the full specs' cap.
  *        The client home line's items (integrator log, 23 Oct, call 1): render.ts is in the client home graph, so
  *        WS-C's engines are an item of that line, at most 5.0 KiB over their a3cff9d bytes there (HOME_BASE, measured
  *        on a fresh a3cff9d build), and the rest of the line at most 25 KiB; measured from the client module ledger.
@@ -82,7 +84,7 @@ import type {CsId,IconArt} from '../lib/shapes/types';
  *  Run: node --import tsx scripts/check-startup.ts [--measure [--base <sha>]] [--skip-cold] [--out <file>] [--player-out <file>] */
 // es-module-lexer is not a dependency of this project. It is loaded from @vitejs/plugin-rsc, a direct dependency that
 // declares it, so this check does not rest on npm hoisting it to the top of node_modules.
-type Lexer={init:Promise<void>;parse:(source:string,name?:string)=>readonly [readonly {n:string|undefined;d:number}[],...unknown[]]};
+type Lexer={init:Promise<void>;parse:(source:string,name?:string)=>readonly [readonly {n:string|undefined;d:number;s:number;e:number}[],...unknown[]]};
 const {init,parse}=createRequire(path.resolve('node_modules/@vitejs/plugin-rsc/package.json'))('es-module-lexer') as Lexer;
 const arg=(name:string)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:undefined;
 const MEASURE=process.argv.includes('--measure'),SKIP_COLD=process.argv.includes('--skip-cold');
@@ -390,30 +392,90 @@ type Env='rsc'|'ssr';
  *    2 KiB holds 70 index entries of the structural fields (name, domains, fallbackIcon, kind, requires: about 1.6 KiB
  *    from the same 8 sidecars), not entries that carry each sidecar's object and useWhen text (about 6.0 KiB, over
  *    the old 5 KiB as well). WS-C's engines are also an item of the client home line (HOME_ENGINES).
+ *  - 23 Oct, mid-morning, call 2: WS-G's lazy chunks add their entries to the client-asset manifest
+ *    (vinext-client-assets.js), which both Worker copies hold: 396 B raw and 54 B gzip-6 per copy on a throwaway merge
+ *    of p3-G-lists (156eaef). That counts against the Worker, so it is booked under G's line as its own item, 0.1 KiB
+ *    per copy on 2 copies (102 x 2 = 204 B). The item with the most measured slack gives it: the full specs (8,704 B,
+ *    still no copy) go from 8.5 to 8.3 KiB (8,704 - 8,499 = 205 B). The caps then sum to 43,006 B of T = 43,008 B.
+ *    8.3 KiB holds the six and 68 P3 specs at 109 B each (1,043 + 68 x 109 = 8,455 B), not 70; if the specs outgrow
+ *    it, Q13's ASSETS path moves them off the Worker after the day-17 sync, with no T raise.
  *  `since` is the base of an item a3cff9d's baseline does not itemise: its bytes per copy there, which move out of the
  *  base's code outside every item, measured where its modules are a3cff9d's own blobs. `rawCap` caps the raw
  *  characters its copies grow by in all. `booked` holds part of its cap for a named module that has not landed yet:
- *  the copy's growth and the bookings not landed must fit the cap together. */
-type Item={item:string;modules:RegExp;hosts?:RegExp;planned?:Env[];perCopy:number;since?:{measured:string;blobs:Record<string,string>;gzip:Partial<Record<Env,number>>;raw:Partial<Record<Env,number>>};rawCap?:number;booked?:{module:string;what:string;bytes:number}[]};
+ *  the copy's growth and the bookings not landed must fit the cap together. `manifest` marks an item that holds no
+ *  module: its bytes are WS-G's entries in the client-asset manifest (sideManifest), which would otherwise count whole
+ *  outside every item. */
+type Item={item:string;modules:RegExp;hosts?:RegExp;planned?:Env[];perCopy:number;since?:{measured:string;blobs:Record<string,string>;gzip:Partial<Record<Env,number>>;raw:Partial<Record<Env,number>>};rawCap?:number;booked?:{module:string;what:string;bytes:number}[];manifest?:true};
 const ITEMS:Item[]=[
  {item:'layout engines, geometry, path, scaffold, router occupancy',modules:/^lib\/architecture\/(?:render|geometry|path|routing|scaffold)\.ts$|^lib\/architecture\/layouts\/(?!validate\.ts$)/,perCopy:5},
  {item:'viewProblem and the version-2 schema checks',modules:/^lib\/studio\/project\.ts$|^lib\/architecture\/layouts\/validate\.ts$/,perCopy:1.25},
  {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',modules:/^lib\/ir\/[^/]+\.ts$/,perCopy:4,booked:[{module:'lib/ir/icon-variety.ts',what:'standInMarks and the same-thing key (icon variety section 9, WS-A 4.13)',bytes:429}]},
  {item:'registry-ids.json',modules:/^lib\/shapes\/registry-ids\.json$/,hosts:/^lib\/shapes\/registry\.ts$/,perCopy:2.5},
  {item:'kit runtime: sha256, the kit-art and spec chains, the art route',modules:/^lib\/shapes\/(?:registry|registry-none|sha256)\.ts$|^lib\/architecture\/kit-art\.ts$|^lib\/art\/(?:source|worker|kit-none)\.ts$/,perCopy:1.5},
- {item:'full specs (registry-all), lazy',modules:/^lib\/shapes\/registry-all\.json$/,planned:['rsc'],perCopy:8.5},
+ {item:'full specs (registry-all), lazy',modules:/^lib\/shapes\/registry-all\.json$/,planned:['rsc'],perCopy:8.3},
  {item:'shape index, lazy',modules:/^lib\/shapes\/shape-index\.json$|^lib\/ir\/indexed-shapes\.json$/,planned:['rsc'],perCopy:2},
  {item:'narration and the player batch (D35)',modules:/^lib\/studio\/(?:story-player|story-player-narrated|story-schedule|captions)\.ts$/,perCopy:2},
  {item:'studio code that stays static',modules:/^components\/studio\/(?:diagram-studio|studio-tab|icon-report)\.tsx$|^lib\/studio\/kit-client\.ts$/,perCopy:1.5},
  {item:'stand-in marks (icon variety)',modules:/^lib\/architecture\/stand-in-marks\.ts$/,planned:['rsc','ssr'],perCopy:0.6},
  {item:'SCENE_EVENTS (WS-G, S5)',modules:/^lib\/studio\/referrals\.ts$/,perCopy:0.3,rawCap:300,since:{measured:'1d7677a',blobs:{'lib/studio/referrals.ts':'35da0dae67db0ebeb59cb5b2bf4dae8f50dba23e'},gzip:{rsc:277},raw:{rsc:456}}},
+ {item:'WS-G\'s lazy chunks in the client-asset manifest',modules:/(?!)/,manifest:true,planned:['rsc','ssr'],perCopy:0.1},
 ];
 /** T (Q13, approved 20 Oct); code outside every item (hash and import-line noise); the client home line; static files. */
 const T_KIB=42,OUTSIDE_SLACK=1024,CLIENT_HOME_KIB=30,STATIC_SLACK=150;
 /** WS-G's client line (split plan 8.3 and A.2): the router and its chip load with the Lesson tab, so no chunk of the
  *  client home graph holds them, and every client chunk that does counts whole, at most 2.5 KiB gzip in all. On the
- *  Worker they are 0 B: gate (j) guards both out of dist/server. */
+ *  Worker their code is 0 B: gate (j) guards both out of dist/server. Their entries in the client-asset manifest are
+ *  on the Worker, and are an item of the ledger (23 Oct, mid-morning, call 2). */
 const SIDE_MODULES=['lib/architecture/lesson-side.ts','components/studio/lesson-side-chip.tsx'],SIDE_CLIENT_KIB=2.5;
+/** The client-asset manifest (vinext-client-assets.js, one in each Worker copy) names every lazy client chunk
+ *  (lazyChunks) and, for every dynamic import target, the chunks it preloads, its own chunk first (dynamicPreloads).
+ *  G's lazy chunks are the client chunks that hold one of SIDE_MODULES, and every chunk that only they import
+ *  dynamically: the chip reads WS-F's templates.ts through import(), which gives templates.ts a chunk and an entry of
+ *  its own. Their entries are the manifest item's bytes, measured as every item is, by leaving them out. SIDE_LAZY is
+ *  set from the build by measure(). */
+let SIDE_LAZY=new Set<string>();
+const MANIFEST_FILE='vinext-client-assets.js',MANIFEST_HEAD='export default ',MANIFEST_TAIL=';\n';
+type ClientManifest={lazyChunks:string[];dynamicPreloads:Record<string,string[]>};
+/** G's lazy chunks: those holding SIDE_MODULES, then, until none is added, any chunk all of whose dynamic importers are
+ *  G's. */
+function sideLazyChunks(members:Map<string,Set<string>>,dynamic:Map<string,string[]>):Set<string>{
+ const out=new Set([...members].filter(([,m])=>SIDE_MODULES.some(x=>m.has(x))).map(([f])=>f)),by=new Map<string,Set<string>>();
+ for(const [f,targets] of dynamic)for(const t of targets){if(!by.has(t))by.set(t,new Set());by.get(t)!.add(f);}
+ for(let grew=true;grew;){grew=false;for(const [t,importers] of by)if(!out.has(t)&&[...importers].every(f=>out.has(f))){out.add(t);grew=true;}}
+ return out;
+}
+/** Each client chunk's dynamic import() targets, as paths under `root`. The build writes them as template literals
+ *  (import(`./x-<hash>.js`)), which the lexer finds but leaves unnamed, so the specifier is read from the text. */
+async function dynamicTargets(root:string,files:string[]):Promise<Map<string,string[]>>{
+ await init;const out=new Map<string,string[]>();
+ for(const file of files.filter(f=>f.endsWith('.js'))){
+  const text=readFileSync(path.join(root,file),'utf8'),[found]=parse(text,file),targets:string[]=[];
+  for(const i of found){
+   if(i.d<0)continue;
+   const spec=i.n??/^`([^`$]*)`$/.exec(text.slice(i.s,i.e))?.[1];
+   if(spec&&(spec.startsWith('.')||spec.startsWith('/')))targets.push(spec.startsWith('/')?spec.slice(1):path.posix.normalize(path.posix.join(path.posix.dirname(file),spec)));
+  }
+  if(targets.length)out.set(file,targets);
+ }
+ return out;
+}
+/** G's entries in one client-asset manifest: how many, and their gzip-6 and raw bytes, as the manifest less the
+ *  manifest without them. The file is `export default <JSON>;\n` as JSON.stringify writes it; a file in any other form
+ *  cannot be measured, and says why. */
+function sideManifest(text:string,side:Set<string>):{gzip:number;raw:number;entries:number;problem?:string}{
+ const none={gzip:0,raw:0,entries:0},bad=(why:string)=>({...none,problem:`${MANIFEST_FILE} ${why}, so WS-G's entries in it cannot be measured`});
+ if(!text.startsWith(MANIFEST_HEAD)||!text.endsWith(MANIFEST_TAIL))return bad(`is not "${MANIFEST_HEAD}<JSON>;"`);
+ let m:ClientManifest;
+ try{m=JSON.parse(text.slice(MANIFEST_HEAD.length,-MANIFEST_TAIL.length)) as ClientManifest;}catch{return bad('does not parse as JSON');}
+ if(MANIFEST_HEAD+JSON.stringify(m)+MANIFEST_TAIL!==text)return bad('is not written as JSON.stringify writes it');
+ if(!Array.isArray(m.lazyChunks)||!m.dynamicPreloads||typeof m.dynamicPreloads!=='object')return bad('has no lazyChunks or dynamicPreloads');
+ const ours=(f:string|undefined)=>!!f&&side.has(f.replace(/^\//,''));
+ const lazy=m.lazyChunks.filter(f=>!ours(f)),preloads=Object.entries(m.dynamicPreloads).filter(([,v])=>!ours(v[0]));
+ const entries=m.lazyChunks.length-lazy.length+Object.keys(m.dynamicPreloads).length-preloads.length;
+ if(!entries)return none;
+ const without=MANIFEST_HEAD+JSON.stringify({...m,lazyChunks:lazy,dynamicPreloads:Object.fromEntries(preloads)})+MANIFEST_TAIL;
+ return {gzip:gz(text)-gz(without),raw:text.length-without.length,entries};
+}
 const envOf=(file:string):Env=>file.startsWith('ssr/')?'ssr':'rsc';
 const kibs=(n:number)=>`${(n/KIB).toFixed(2)} KiB`;
 /** The library art's module: left out of every chunk before an item is measured, as (e) leaves art out. */
@@ -442,15 +504,27 @@ const cut=(text:string,ranges:number[][])=>{let out='',at=0;for(const [s,e] of [
 /** Per item and environment: gzip bytes per copy, by chunk; raw characters; and the gzip bytes of each booked module
  *  that has landed, by booking. */
 type ItemBytes=Record<string,Partial<Record<Env,{bytes:number;chunks:Record<string,number>;raw?:number;booked?:Record<string,number>}>>>;
-type Ledger={items:ItemBytes;copies:Record<string,Env[]>;outside:number;unplaced:{file:string;bytes:number;why:string}[]};
+type Ledger={items:ItemBytes;copies:Record<string,Env[]>;outside:number;unplaced:{file:string;bytes:number;why:string}[];manifest?:{file:string;env:Env;gzip:number;raw:number;entries:number;problem?:string}[]};
 /** Each item's non-art gzip-6 per copy: in every chunk holding its modules, the chunk's gzip less the gzip of the chunk
  *  without them (leave one out), summed over the chunks of an environment, so one copy is counted once however many
  *  chunks of that environment hold it. `outside` is the gzip of every chunk with all items (and art) left out; an
- *  unplaced chunk counts there whole. */
-function measureLedger(chunks:Placed[],nonArt:(file:string)=>number):Ledger{
- const items:ItemBytes={},copies:Record<string,Env[]>={},unplaced:Ledger['unplaced']=[];let outside=0;
+ *  unplaced chunk counts there whole, except WS-G's entries in a client-asset manifest (`side`, G's lazy client
+ *  chunks), which count in the manifest item. */
+function measureLedger(chunks:Placed[],nonArt:(file:string)=>number,side:Set<string>=SIDE_LAZY):Ledger{
+ const items:ItemBytes={},copies:Record<string,Env[]>={},unplaced:Ledger['unplaced']=[],manifest:NonNullable<Ledger['manifest']>=[];let outside=0;
+ const mi=ITEMS.find(it=>it.manifest);
  for(const c of chunks){
-  if(!c.modules){const bytes=nonArt(c.file);outside+=bytes;unplaced.push({file:c.file,bytes,why:c.why??''});continue;}
+  if(!c.modules){
+   let bytes=nonArt(c.file),why=c.why??'';
+   if(mi&&path.posix.basename(c.file)===MANIFEST_FILE){
+    const s=sideManifest(c.text,side);manifest.push({file:c.file,env:c.env,...s});
+    if(s.entries&&!s.problem){
+     const at=((items[mi.item]??={})[c.env]??={bytes:0,chunks:{}});at.bytes+=s.gzip;at.chunks[c.file]=s.gzip;at.raw=(at.raw??0)+s.raw;
+     copies[mi.item]=[...new Set([...copies[mi.item]??[],c.env])].sort() as Env[];bytes-=s.gzip;why+=`, less WS-G's ${s.entries} entries (${s.gzip} B), counted in their item`;
+    }
+   }
+   outside+=bytes;unplaced.push({file:c.file,bytes,why});continue;
+  }
   const art=rangesOf(c,m=>ART_MODULE.test(m)),whole=gz(cut(c.text,art)),all:number[][]=[];
   for(const it of ITEMS){
    const r=rangesOf(c,m=>it.modules.test(m));
@@ -463,7 +537,7 @@ function measureLedger(chunks:Placed[],nonArt:(file:string)=>number):Ledger{
   }
   outside+=gz(cut(c.text,[...art,...all]));
  }
- return {items,copies,outside,unplaced};
+ return {items,copies,outside,unplaced,manifest};
 }
 /** The base with every item that has a `since` measured into it: its bytes per copy move out of the code outside every
  *  item, where a3cff9d's baseline counted them. */
@@ -569,7 +643,7 @@ let splitDone='';
  *  dist/.module-ledger/client.json (the plugin places the client for this item), summed. The other Worker items'
  *  home-graph bytes print beside them, reported only. */
 const HOME_ENGINES={item:'layout engines (WS-C) in the client home graph',modules:ITEMS[0].modules,perCopy:5};
-const HOME_REPORTED=[HOME_ENGINES,...ITEMS.slice(1)].map(it=>({item:it.item,modules:it.modules}));
+const HOME_REPORTED=[HOME_ENGINES,...ITEMS.slice(1).filter(it=>!it.manifest)].map(it=>({item:it.item,modules:it.modules}));
 /** The home graph's bytes per item at a3cff9d. The baseline does not itemise the client, so they were measured with
  *  --home-items-of on a fresh build of 97ec8a3 (a3cff9d's sources, with build/module-ledger-plugin.ts placing the
  *  client), as accabc5 measured the Worker's items. In that build the one home chunk that holds the engines'
@@ -900,6 +974,8 @@ async function measure(){
  const rsc=server.filter(c=>!c.file.startsWith('ssr/')),ssr=server.filter(c=>c.file.startsWith('ssr/'));
  const all=sum(server),placed=placedChunks(walk(SERVER)),nonArt=new Map(server.map(c=>[c.file,c.gzip-c.artGzip]));
  lastPlaced=placed;
+ // WS-G's lazy client chunks, whose entries in the client-asset manifest are an item of the Worker's ledger.
+ SIDE_LAZY=sideLazyChunks(clientMembers(),await dynamicTargets(CLIENT,clientFiles));
  const startupRuns=[0,1,2].map(startupOnce);
  const sRoute=manifest['app/s/[id]/route.ts']?.file;
  const out={
@@ -1056,7 +1132,43 @@ const sidePlanted=[
  sideLine([fakeSide(0.5,true,[SIDE_MODULES[1]])]).problems.length?'':'the chip in the client home graph passed',
  sideLine([fakeSide(SIDE_CLIENT_KIB-0.1,false,SIDE_MODULES)]).problems.length?`a lazy chunk of ${SIDE_CLIENT_KIB-0.1} KiB holding both failed`:'',
 ].filter(Boolean);
-gate('e P3 WS-G client line',!side.problems.length&&!sidePlanted.length,[...side.problems,...sidePlanted.map(x=>`planted: ${x}`)].join('; ')||`${side.held.length?`${side.gzip} B gzip in ${side.held.join(', ')}${side.others.length?` (also holding ${side.others.slice(0,4).join(', ')}${side.others.length>4?', …':''})`:''}, none in the client home graph`:`not landed yet (${SIDE_MODULES.join(', ')}): reserved`}, at most ${SIDE_CLIENT_KIB} KiB gzip, lazy; 0 B on the Worker (gate j); a lazy chunk over the line and the chip in the home graph fail, one under it passes (planted)`);
+// On the Worker, G's lazy chunks' entries in the client-asset manifest: an item of the ledger (23 Oct, mid-morning,
+// call 2), measured with the rest of it. Its controls plant entries into the real manifest of the RSC output.
+const mItem=ITEMS.find(it=>it.manifest)!,mNow=pm.ledger.manifest??[],mFound=mNow.filter(x=>x.entries&&!x.problem);
+const mProblems=[...mNow.flatMap(x=>x.problem?[x.problem]:[]),...side.held.length&&mFound.length<2?[`G's lazy chunks are built, but ${2-mFound.length} of the 2 Worker copies of ${MANIFEST_FILE} name none of them`]:[]];
+function manifestControls():string[]{
+ const wrong:string[]=[],real=lastPlaced.find(c=>c.env==='rsc'&&path.posix.basename(c.file)===MANIFEST_FILE);
+ if(!real)return [`no ${MANIFEST_FILE} in the RSC output to plant into`];
+ // The chip's chunk, a chunk only it imports and one only that chunk imports are G's; one the page imports too is not.
+ const lazy=sideLazyChunks(new Map([['chip.js',new Set([SIDE_MODULES[1]])],['page.js',new Set(['app/page.tsx'])],['t1.js',new Set(['lib/studio/templates.ts'])],['t2.js',new Set(['lib/x.ts'])],['t3.js',new Set(['lib/y.ts'])]]),new Map([['page.js',['chip.js','t2.js']],['chip.js',['t1.js','t2.js']],['t1.js',['t3.js']]]));
+ if([...lazy].sort().join()!=='chip.js,t1.js,t3.js')wrong.push(`G's lazy chunks came out as ${[...lazy].sort().join(', ')}, not chip.js, t1.js and t3.js`);
+ if(sideLazyChunks(new Map([['page.js',new Set(['app/page.tsx'])],['t1.js',new Set(['lib/x.ts'])]]),new Map([['page.js',['t1.js']]])).size)wrong.push('with no chunk holding G\'s modules, a chunk was counted as G\'s');
+ const m=JSON.parse(real.text.slice(MANIFEST_HEAD.length,-MANIFEST_TAIL.length)) as ClientManifest,file='_next/static/chunks/planted-side-AAAAAAAA.js';
+ const entry=(deps:number)=>MANIFEST_HEAD+JSON.stringify({...m,lazyChunks:[...m.lazyChunks,file],dynamicPreloads:{...m.dynamicPreloads,'planted/side.tsx':[file,...Array.from({length:deps},(_,i)=>`_next/static/chunks/p${i}-${incompressible(8,i+7).replace(/[+/]/g,'_')}.js`)]}})+MANIFEST_TAIL;
+ // The real ledger with the RSC manifest measured again from `text`: only that chunk is measured, and its share of the
+ // item and of the code outside every item replaces the real one's.
+ const one=(text:string,s:Set<string>)=>measureLedger([{...real,text}],()=>gz(text),s),was=one(real.text,SIDE_LAZY);
+ const measured=(text:string,s:Set<string>):Ledger=>{
+  const o=one(text,s),l:Ledger=JSON.parse(JSON.stringify(nowL.ledger)),x=o.items[mItem.item]?.rsc,at=(l.items[mItem.item]??={});
+  l.outside+=o.outside-was.outside;if(x)at.rsc=x;else delete at.rsc;
+  l.copies[mItem.item]=[...new Set([...(l.copies[mItem.item]??[]).filter(e=>e!=='rsc'),...x?['rsc' as const]:[]])].sort() as Env[];
+  return l;
+ };
+ const grew=(l:Ledger)=>(l.items[mItem.item]?.rsc?.bytes??0)-(nowL.ledger.items[mItem.item]?.rsc?.bytes??0);
+ const fails=(l:Ledger)=>ledger(nowL,{ledger:l,code:nowL.code}).problems.some(p=>p.startsWith(`${mItem.item}: its rsc copy grew`));
+ const ours=new Set([...SIDE_LAZY,file]);let deps=0;
+ while(deps<400&&(one(entry(deps),ours).items[mItem.item]?.rsc?.bytes??0)-(was.items[mItem.item]?.rsc?.bytes??0)<=mItem.perCopy*KIB+32)deps+=4;
+ const big=measured(entry(deps),ours),small=measured(entry(0),ours),blind=measured(entry(deps),SIDE_LAZY);
+ if(!fails(big))wrong.push(`${grew(big)} B of planted G entries passed the item's ${mItem.perCopy} KiB`);
+ if(fails(small)||grew(small)<=0)wrong.push(`one planted G entry (${grew(small)} B) failed the item, or was not counted in it`);
+ // G's own entries, measured again beside the planted ones, may move by a few bytes of gzip context, not more.
+ if(Math.abs(grew(blind))>16||blind.outside-nowL.ledger.outside<grew(big)/2)wrong.push(`entries for a chunk that is not G's moved the item by ${grew(blind)} B, or did not count outside every item (+${blind.outside-nowL.ledger.outside} B)`);
+ // A manifest in another form cannot be measured, and says so.
+ for(const [what,text] of [['without its semicolon',real.text.slice(0,-MANIFEST_TAIL.length)+'\n'],['pretty-printed',MANIFEST_HEAD+JSON.stringify(m,null,1)+MANIFEST_TAIL]] as const)if(!sideManifest(text,SIDE_LAZY).problem)wrong.push(`a manifest ${what} was measured`);
+ return wrong;
+}
+const mPlanted=manifestControls(),mLine=mFound.length?mFound.map(x=>`${x.env} ${x.gzip} B gzip, ${x.raw} B raw (${x.entries} entries)`).join(', '):'none yet';
+gate('e P3 WS-G client line',!side.problems.length&&!sidePlanted.length&&!mProblems.length&&!mPlanted.length,[...side.problems,...mProblems,...[...sidePlanted,...mPlanted].map(x=>`planted: ${x}`)].join('; ')||`${side.held.length?`${side.gzip} B gzip in ${side.held.join(', ')}${side.others.length?` (also holding ${side.others.slice(0,4).join(', ')}${side.others.length>4?', …':''})`:''}, none in the client home graph`:`not landed yet (${SIDE_MODULES.join(', ')}): reserved`}, at most ${SIDE_CLIENT_KIB} KiB gzip, lazy; their code 0 B on the Worker (gate j); a lazy chunk over the line and the chip in the home graph fail, one under it passes (planted). On the Worker, their entries in ${MANIFEST_FILE}: ${mLine}, the item "${mItem.item}" at ${mItem.perCopy} KiB per copy; planted G entries over it fail it by name and one under it passes, a chunk only G's chunks import is G's and one the page also imports is not, and a manifest in another form is not measured`);
 // (i) the kit route, in Node
 const route=kitRoute();
 gate('i kit chain and route',route.ok,route.detail);
