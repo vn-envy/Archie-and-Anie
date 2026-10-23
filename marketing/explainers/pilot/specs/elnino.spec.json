@@ -8,16 +8,16 @@
   { "id": "nts", "kind": "NOT TO SCALE", "text": "NOT TO SCALE", "from": "site" }
  ],
  "parts": [
-  { "id": "sea", "kind": "stage", "role": "water", "size": [1500, 500], "depth": 300, "top": "sea", "surface": { "rest": [50, 0], "to": [7.5, 35], "ch": "E" }, "section": "front", "strata": 2 },
-  { "id": "warm", "kind": "layer", "in": "sea", "to": 200, "tilt": { "rest": [200, 50], "to": [140, 140], "ch": "E" }, "role": "water" },
-  { "id": "thermo", "kind": "marker", "at": "warm", "side": "bottom", "distance": 0, "role": "water" },
+  { "id": "sea", "kind": "stage", "size": [1500, 500], "depth": 300, "top": "sea", "surface": { "rest": [50, 0], "to": [7.5, 35], "ch": "E" }, "section": "front", "strata": 2 },
+  { "id": "warm", "kind": "layer", "in": "sea", "to": 200, "tilt": { "rest": [200, 50], "to": [140, 140], "ch": "E" } },
+  { "id": "thermo", "kind": "marker", "at": "warm", "side": "bottom", "distance": 0 },
   { "id": "coast", "kind": "prop", "on": "sea", "at": "right", "form": "ridge", "size": [50, 500, 50], "role": "ground" },
-  { "id": "upwell", "kind": "field", "around": "sea", "form": "lines", "at": "right", "dir": "+w", "role": "water" },
+  { "id": "upwell", "kind": "field", "around": "sea", "form": "lines", "at": "right", "dir": "+w" },
   { "id": "trades", "kind": "field", "around": "sea", "form": "lines", "reach": 32.5, "at": "top", "dir": "-u", "role": "air" },
   { "id": "gust", "kind": "field", "around": "sea", "form": "lines", "reach": 80, "at": "left", "dir": "+u", "role": "air" },
   { "id": "walker", "kind": "field", "around": "sea", "form": "loops", "reach": 355, "pos": "LX", "role": "air" },
-  { "id": "tower", "kind": "prop", "on": "walker", "form": "cloud", "size": [200, 100, 180], "role": "air" },
-  { "id": "sat", "kind": "instrument", "form": "radar", "on": "sea", "height": 500, "offset": 250, "role": "signal" },
+  { "id": "tower", "kind": "prop", "on": "walker", "form": "cloud", "size": [200, 100, 180] },
+  { "id": "sat", "kind": "instrument", "form": "radar", "on": "sea", "height": 500, "offset": 250 },
   { "id": "buoy", "kind": "instrument", "form": "buoy", "on": "sea", "height": 25, "offset": 400 }
  ],
  "channels": {
@@ -120,7 +120,7 @@
    "id": "arrive", "acc": "water", "shot": "sect",
    "text": "On arrival the eastern thermocline sinks and flattens, capping the upwelling; the sea there typically warms 1.5-2.5 °C.",
    "short": "The eastern thermocline sinks and flattens, capping the upwelling: the east typically warms 1.5-2.5 °C.",
-   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "phase": "reveal", "t": 0.3, "until": "keep" }],
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "until": "keep" }],
    "labels": [{ "id": "capped", "part": "upwell", "text": "UPWELLING CAPPED", "at": "mid", "t": 1.4 }],
    "lit": ["thermo", "upwell"],
    "caption": { "part": "sea", "at": "right" },
@@ -136,7 +136,7 @@
    "id": "feedback", "acc": "air", "shot": "wide", "reveal": { "s": 1.6 },
    "text": "The warm east heats its own air: clouds shift east, the trades weaken further, more warm water slides east.",
    "short": "The warm east heats its own air: clouds shift east, the trades weaken, more warm water slides east. It feeds itself.",
-   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "phase": "reveal", "t": 1.1, "until": "beat" }],
+   "tags": [{ "id": "tl", "kind": "TIME-LAPSE", "text": "TIME-LAPSE: months in seconds", "until": "beat" }],
    "labels": [
     { "id": "fb", "part": "walker", "text": "THE FEEDBACK", "at": "top", "t": 1.4 },
     { "id": "rain", "part": "tower", "text": "RAIN MOVES EAST", "at": "bottom", "t": 2.9 }

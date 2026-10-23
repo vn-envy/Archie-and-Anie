@@ -147,6 +147,10 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
   // drawn), fields it needs (the grammar leaves them optional), why]. A table every part of every spec is run through,
   // so no row is one topic's code
   const faceFlow = (q: any) => seaFlow(q) && (q.dir === '+w' || q.dir === '-w');
+  // a part's role is drawn by a beat captioned on it with no acc of its own (accOf), a sea's flow along it, a ridge, the
+  // planet, its star, a travelling body and a prop in a housing; the body family's additions take theirs (its card)
+  const accless = new Set(spec.beats.filter(b => !b.acc).map(b => b.caption.part));
+  const roleDrawn = (q: any) => accless.has(q.id) || (seaFlow(q) && !faceFlow(q)) || (q.kind === 'prop' && (q.form === 'ridge' || !!q.in || kindOf(q.on) === 'stage')) || q.id === planet || q.id === star || (q.kind === 'body' && !!q.pos) || BODY_KINDS.has(q.kind);
   const FIELDS: [(q: any) => boolean, string[], string[], string][] = [
     [q => q.kind === 'stage' && q.top === 'sea' && q.section !== 'front', ['=section'], [], "a sea is drawn opened along its near face (drawSea): its section is 'front'"],
     [q => q.kind === 'stage' && q.top === 'flat' && q.section === 'front', ['=section'], [], "a flat stage is drawn whole (no section): 'none'"],
@@ -172,6 +176,7 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
     [q => faceFlow(q), ['reach'], [], "water rising up a sea's face rises to its surface (flowOf)"],
     [q => q.kind === 'field' && !faceFlow(q), [], ['reach'], 'a field is drawn to its reach'],
     [q => q.kind === 'prop', ['shape'], [], "a cs_ shape is drawn by P4's shape compiler (pilot/gaps.md G4): v0 would draw the prop's form instead"],
+    [q => !roleDrawn(q), ['role'], [], "it is drawn in its kind's own role (a part's role is drawn only by a beat captioned on it with no acc, a sea's flow, a ridge, the planet, its star, a travelling body or a prop in a housing)"],
   ];
   spec.parts.forEach((p: any, i) => FIELDS.forEach(([is, unread, needs, why]) => { if (!is(p)) return;
     unread.forEach(k => { const f = k.replace('=', ''); if (p[f] !== undefined) no(`parts.${i}.${f}`, `${p.id}'s ${f}${f === k ? ' is not read here' : ` ${JSON.stringify(p[f])} is not drawn`}: ${why}`); });
@@ -239,9 +244,24 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
       const fixed = (kindOf(l.part) === 'instrument' && P.get(l.part).form === 'dial' && frame.has(l.part)) || l.part === b.reveal?.magnify;
       for (const f of ['at', 'side']) if (fixed && l[f] !== undefined) no(`beats.${i}.labels.${j}.${f}`, `the label ${l.id} on ${l.part} is placed ${l.part === b.reveal?.magnify ? 'in the magnifier' : "at its dial's scale"}, without its ${f} (labelsOf)`);
     });
-    // a magnifier beat's caption hangs from the bubble (capOf), not from its part's anchor
-    if (b.reveal?.magnify && b.caption.at !== undefined) no(`beats.${i}.caption.at`, `the caption of ${b.id} hangs from its magnifier, without its part's anchor (capOf)`);
+    // a magnifier beat's caption hangs from the bubble (capOf), a caption on a dial from the dial (its foot, its face)
+    const dialCap = kindOf(b.caption.part) === 'instrument' && P.get(b.caption.part).form === 'dial';
+    if ((b.reveal?.magnify || dialCap) && b.caption.at !== undefined) no(`beats.${i}.caption.at`, `the caption of ${b.id} hangs from its ${dialCap ? 'dial' : 'magnifier'}, without its part's anchor (capOf)`);
   });
+  // an item the beat before it shows with until 'keep' (the same id) is one continuous item in the kit's timeline: it
+  // keeps that beat's time, so its own t and phase are read only in a cut (long, short, its X trim, lesson) where the
+  // beat before it does not carry it
+  const cutRefs = (['long', 'short', 'lesson'] as const).flatMap(c => { const rs = spec.cuts[c].chapters.flatMap(ch => ch.beats.map(r => (typeof r === 'string' ? { id: r } : r) as { id: string; labels?: string[] })); const xd = spec.cuts[c].xDrop; return c === 'short' && xd ? [rs, rs.filter(r => !xd.includes(r.id))] : [rs]; });
+  const itemsIn = (r: { id: string; labels?: string[] }) => { const b = spec.beats.find(x => x.id === r.id); return [...(b?.tags || []), ...(b?.labels || []), ...(b?.notes || [])].filter(it => !r.labels || r.labels.includes(it.id)) as any[]; };
+  const timed = new Set<string>(), shown = new Set<string>();
+  cutRefs.forEach(rs => rs.forEach((r, k) => { const kept = new Set(k ? itemsIn(rs[k - 1]).filter(it => it.until === 'keep').map(it => it.id) : []); itemsIn(r).forEach(it => { shown.add(`${r.id}|${it.id}`); if (!kept.has(it.id)) timed.add(`${r.id}|${it.id}`); }); }));
+  spec.beats.forEach((b, i) => (['tags', 'labels', 'notes'] as const).forEach(g => ((b as any)[g] || []).forEach((it: any, j: number) => { const key = `${b.id}|${it.id}`;
+    if (shown.has(key) && !timed.has(key)) for (const f of ['t', 'phase']) if (it[f] !== undefined) no(`beats.${i}.${g}.${j}.${f}`, `${it.id} in ${b.id} continues from the beat before it in every cut (until 'keep'): it keeps that beat's time, without its own ${f}`); })));
+  // a part drawn from one point has one anchor (an atom, a star's wind, field lines over a curtain, a cloud over a sky, a
+  // meter, a marker): a frame point's or a caption's at names nothing on it
+  const onePoint = (q: any) => atom(q) || (q.kind === 'field' && (q.around === star || curtain(P.get(q.around)))) || (q.kind === 'prop' && q.form === 'cloud' && sky(P.get(q.on))) || (q.kind === 'instrument' && q.form === 'meter') || q.kind === 'marker';
+  Object.entries(spec.shots).forEach(([k, sh]) => sh.frame.forEach((f, j) => { if (typeof f !== 'string' && f.at !== undefined && onePoint(P.get(f.part))) no(`shots.${k}.frame.${j}.at`, `${f.part} is drawn from one point: the anchor ${f.at} names nothing on it (frame it by its id)`); }));
+  spec.beats.forEach((b, i) => { if (b.caption.at !== undefined && onePoint(P.get(b.caption.part))) no(`beats.${i}.caption.at`, `${b.caption.part} is drawn from one point: the caption's anchor ${b.caption.at} names nothing on it`); });
   // only the short cut is trimmed into the X cut (kit runtime xCut): the long and lesson cuts drop no beat
   (['long', 'lesson'] as const).forEach(c => { if (spec.cuts[c].xDrop) no(`cuts.${c}.xDrop`, 'only the short cut has an X trim (the kit trims the short cut); this xDrop is read by nothing'); });
   return out;

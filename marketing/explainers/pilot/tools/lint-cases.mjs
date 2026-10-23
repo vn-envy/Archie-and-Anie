@@ -164,6 +164,16 @@ refuse('field lines over a curtain as loops', 'nl', s => { part(s, 'skyfield').f
 refuse('an atom as a globe', 'nl', s => { part(s, 'low').form = 'globe'; }, 'an atom is drawn as a disc');
 refuse('a travelling cloud as a globe', 'nl', s => { part(s, 'cme').form = 'globe'; }, 'a travelling cloud or an atom is drawn as a disc');
 refuse("a magnifier beat's caption anchor", 'wind', s => { beat(s, 'lift').caption.at = 'right'; }, 'hangs from its magnifier');
+refuse("a role nothing draws (El Nino's radar is drawn as structure)", 'elnino', s => { part(s, 'sat').role = 'signal'; }, "sat's role is not read here");
+accept("a role a beat's accent reads (a beat captioned on the sea with no acc)", 'elnino', s => { part(s, 'sea').role = 'water'; delete beat(s, 'site').acc; beat(s, 'site').caption = { part: 'sea' }; });
+accept("a role the drawing reads (the planet's)", 'nl', s => { part(s, 'earth').role = 'ground'; });
+accept("a cell's role, in a family preview (its card: its colour is its role)", 'lava', s => { bodyStub(s); part(s, 'cells').role = 'power'; }, { familyPreview: true });
+refuse("a dial caption's anchor", 'lava', s => { beat(s, 'tilt').caption.at = 'foot'; }, 'hangs from its dial');
+refuse("a carried tag's own time (El Nino's TIME-LAPSE in arrive, kept from wave)", 'elnino', s => { beat(s, 'arrive').tags[0].t = 0.3; }, "continues from the beat before it in every cut");
+refuse("a carried tag's own phase (northern lights' NOT TO SCALE in cross)", 'nl', s => { beat(s, 'cross').tags[0].phase = 'caption'; }, 'without its own phase');
+accept("the same tag's time in a cut where the beat before does not carry it (tilt opening lava's lesson)", 'lava', s => { beat(s, 'tilt').tags[0].t = 0.3; s.cuts.lesson.chapters.unshift({ title: 'Tilt', beats: ['tilt'] }); });
+refuse("a frame point's anchor on a part drawn from one point (the Sun's wind)", 'nl', s => { s.shots.space.frame[1] = { part: 'wind', at: 'centre' }; }, 'is drawn from one point');
+refuse("a caption's anchor on a part drawn from one point (a cloud over the sky)", 'nl', s => { beat(s, 'sky').caption = { part: 'clouds', at: 'top' }; }, 'is drawn from one point');
 refuse("the long cut's xDrop", 'lava', s => { s.cuts.long.xDrop = ['tilt']; }, 'only the short cut has an X trim');
 refuse("the lesson cut's xDrop", 'lava', s => { s.cuts.lesson.xDrop = ['inside']; }, 'only the short cut has an X trim');
 /* ---- bubbles in a pipe are drawn only in a magnifier on it (gates fixes 4-6: blocking 2) ---- */

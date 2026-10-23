@@ -7,16 +7,16 @@
  "parts": [
   { "id": "earth", "kind": "body", "form": "globe", "radius": 6371000, "role": "ground" },
   { "id": "sun", "kind": "body", "form": "globe", "radius": 47782500, "at": "earth", "offset": 229356000, "role": "power" },
-  { "id": "field", "kind": "field", "around": "earth", "form": "loops", "reach": 45871200, "role": "structure" },
-  { "id": "mpause", "kind": "field", "around": "earth", "form": "lines", "reach": 63710000, "role": "structure" },
-  { "id": "wind", "kind": "field", "around": "sun", "form": "lines", "reach": 6371000, "dir": "-u", "role": "power" },
+  { "id": "field", "kind": "field", "around": "earth", "form": "loops", "reach": 45871200 },
+  { "id": "mpause", "kind": "field", "around": "earth", "form": "lines", "reach": 63710000 },
+  { "id": "wind", "kind": "field", "around": "sun", "form": "lines", "reach": 6371000, "dir": "-u" },
   { "id": "cme", "kind": "body", "form": "disc", "radius": 8919400, "at": "sun", "to": "earth", "pos": "CX", "role": "power" },
   { "id": "land", "kind": "stage", "size": [300000, 300000], "depth": 18000, "top": "flat", "section": "none", "strata": 2, "unit": 1000 },
-  { "id": "clouds", "kind": "prop", "on": "land", "form": "cloud", "size": [60000, 60000, 7200], "role": "air" },
-  { "id": "curtain", "kind": "field", "around": "land", "form": "lines", "reach": 440000, "role": "signal" },
-  { "id": "skyfield", "kind": "field", "around": "curtain", "form": "lines", "reach": 720000, "dir": "-w", "role": "structure" },
-  { "id": "low", "kind": "body", "form": "disc", "at": "land", "offset": 150000, "role": "structure" },
-  { "id": "high", "kind": "body", "form": "disc", "at": "land", "offset": 380000, "role": "structure" }
+  { "id": "clouds", "kind": "prop", "on": "land", "form": "cloud", "size": [60000, 60000, 7200] },
+  { "id": "curtain", "kind": "field", "around": "land", "form": "lines", "reach": 440000 },
+  { "id": "skyfield", "kind": "field", "around": "curtain", "form": "lines", "reach": 720000, "dir": "-w" },
+  { "id": "low", "kind": "body", "form": "disc", "at": "land", "offset": 150000 },
+  { "id": "high", "kind": "body", "form": "disc", "at": "land", "offset": 380000 }
  ],
  "channels": {
   "CX": { "init": 0, "min": 0, "max": 1 },
@@ -69,7 +69,7 @@
    "kMax": [1.12, 1.45],
    "level": "land"
   },
-  "space": { "frame": [{ "part": "sun", "at": "left" }, { "part": "wind", "at": "centre" }], "room": "band-top", "kMax": [17, 26] },
+  "space": { "frame": [{ "part": "sun", "at": "left" }, { "part": "wind" }], "room": "band-top", "kMax": [17, 26] },
   "cross": { "frame": [{ "part": "sun", "at": "left" }, { "part": "earth", "at": "centre" }], "room": "band-top", "kMax": [17, 17] },
   "shield": { "frame": [{ "part": "mpause", "at": "start" }, { "part": "earth", "at": "centre" }], "room": "band-top", "kMax": [28, 37] },
   "tail": { "frame": [{ "part": "field", "at": "mid" }, { "part": "earth", "at": "centre" }], "room": "band-top", "kMax": [21, 26] },
@@ -128,7 +128,7 @@
    "extra": 1,
    "text": "The cloud crosses 150 million km of space. The fastest reach Earth in about 15 hours; slower ones take days.",
    "short": "It takes 15 hours to several days to cross 150 million km.",
-   "tags": [{ "id": "nts", "kind": "NOT TO SCALE", "text": "NOT TO SCALE", "phase": "caption", "until": "beat" }],
+   "tags": [{ "id": "nts", "kind": "NOT TO SCALE", "text": "NOT TO SCALE", "until": "beat" }],
    "notes": [
     { "id": "dist", "form": "note", "part": "sun", "text": "150 million km", "at": "left", "t": 1.4 },
     { "id": "spd", "form": "qty", "part": "cme", "text": "250–3 000 km/s", "at": "top", "t": 2.8 }
