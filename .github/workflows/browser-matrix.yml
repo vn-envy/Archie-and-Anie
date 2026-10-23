@@ -1,6 +1,7 @@
 # The phase-exit browser pass (docs/strategy/p2-explain-foundation-plan.md, section 5.1; P3 plan, D26 and 5.1): the
 # switch matrix's browser checks, the kit-shape export checks and, as they land, the player, caption and accessibility
-# checks, in Chromium, WebKit and Firefox, against the built Worker on the local runtime with every provider mocked.
+# checks and the Lesson tab's chip (WS-G), in Chromium, WebKit and Firefox, against the built Worker on the local
+# runtime with every provider mocked.
 # WebKit and Firefox cannot run where the project is built, so this runs here. It needs no secrets, deploys nothing and
 # reaches no environment.
 #
@@ -141,6 +142,12 @@ jobs:
         if: success() || failure()
         timeout-minutes: 10
         run: bash "$RUNNER_TEMP/engine-run.sh" check:player:a11y -- --out "$OUT/a11y"
+      # WS-G's Lesson-tab chip on the built Worker (split plan A.5; integrator log, 23 Oct, mid-morning, call 2). G adds
+      # the npm script in its next pass; until then this step reports "not landed".
+      - name: check:lesson-side:browser
+        if: success() || failure()
+        timeout-minutes: 10
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:lesson-side:browser -- --out "$OUT/lesson-side" --shots "$OUT/lesson-side/shots"
       - name: This engine's reports
         if: always()
         run: |
