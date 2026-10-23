@@ -228,7 +228,7 @@
    "caption": { "part": "walker", "at": "right" },
    "drive": [
     { "ch": "LX", "to": 0.567, "from": "settle+0.3", "until": "settle+2.1" },
-    { "ch": "W", "to": 0.5, "from": "settle+0.3", "until": "settle+2.1" },
+    { "ch": "W", "to": 0.25, "from": "settle+0.3", "until": "settle+2.1" },
     { "ch": "E", "to": 0.8, "from": "settle+0.3", "until": "settle+2.1" },
     { "ch": "UP", "to": 0.24, "from": "settle+0.3", "until": "settle+2.1" },
     { "ch": "KX", "to": 0.367, "from": "settle+0.6", "until": "settle+0.6" },
