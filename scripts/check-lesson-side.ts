@@ -23,7 +23,9 @@ import {EVENTS,SCENE_CATEGORIES,SCENE_EVENTS,SCENE_STAGES,isEvent} from '../lib/
  *  - the 21 closed SCENE_EVENTS, each at most 21 characters, and the Worker's events code at most 300 B larger;
  *  - S3 and S4: the studio tab's request body, draft, placeholder and button are unchanged, the chip is mounted in the
  *    lesson block, and what the chip renders is S4's copy (with "Open the <name> template" when one matches) and
- *    nothing else; planted notes after the sentence, in the link and calling a topic unsuitable must fail.
+ *    nothing else, for every group, kind, busy state and link, in its text and its attributes; planted notes (after the
+ *    sentence, in the link, calling a topic unsuitable, for one group only, while drawing only, for outlines only, in
+ *    an attribute) must fail.
  *  Run: node --import tsx scripts/check-lesson-side.ts [-v] */
 const verbose=process.argv.includes('-v');
 let checks=0;const ok=()=>checks++;
@@ -211,39 +213,76 @@ assert.match(tab,/<LessonSideChip kind=\{lessonKind\} text=\{lessonText\} busy=\
 const block=tab.slice(tab.indexOf("{view==='lesson'&&me?.explain&&"),tab.indexOf('<p className="source-hint">A topic of three words'));
 assert(block.length>0&&block.includes('<LessonSideChip '),'the chip is mounted inside the lesson block, under the editor');
 // S4's copy, read from what the chip renders, not from its source text: the chip bundled with a stand-in React (no
-// effect runs, and useState returns the link given), then called once. Its text is every string it renders.
+// effect runs, and useState returns the link given), then called as a function. Its text is every string it renders;
+// its attributes are every other prop it sets, as tag.name=value.
 const S4='How-it-works topic: this draws its steps as cards, not a picture of the thing.';
-async function rendered(source:string,text:string,link?:{id:string;href:string}){
+async function chipOf(source:string){
  const out=await build({stdin:{contents:source,loader:'tsx',resolveDir:path.resolve('components/studio'),sourcefile:'lesson-side-chip.tsx'},bundle:true,write:false,format:'esm',jsx:'automatic',logLevel:'silent',
   plugins:[{name:'stand-in',setup(b){
    b.onResolve({filter:/^react(\/jsx-runtime)?$/},a=>({path:a.path,namespace:'stand-in'}));
    b.onResolve({filter:/^@\/lib\/studio\/templates$/},a=>({path:a.path,external:true}));
    b.onResolve({filter:/^@\//},a=>({path:path.resolve(a.path.slice(2)+(a.path.startsWith('@/components')?'.tsx':'.ts'))}));
    b.onLoad({filter:/.*/,namespace:'stand-in'},a=>({loader:'js',contents:a.path==='react'?'export const useEffect=()=>{},useRef=v=>({current:v}),useState=()=>[globalThis.chipLink,()=>{}],createElement=(type,props,...children)=>({type,props:{...props,children}});':'export const jsx=(type,props)=>({type,props}),jsxs=jsx;'}));}}]});
- (globalThis as {chipLink?:unknown}).chipLink=link&&{...link,text};
- const chip=(await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)).default as (p:object)=>{type:string;props:{role?:string}}|undefined|null|false;
- const root=chip({kind:'topic',text,busy:false,track:()=>{}});
- const say=(n:unknown):string=>typeof n==='string'||typeof n==='number'?String(n):Array.isArray(n)?n.map(say).join(''):n&&typeof n==='object'?say((n as {props?:{children?:unknown}}).props?.children):'';
- return {root,text:say(root)};
+ return (await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)).default as (p:object)=>{type:string;props:Record<string,unknown>}|undefined|null|false;
 }
-/** What is wrong with a chip's copy, or '': for a mechanism topic it says S4's sentence and nothing else, plus "Open
- *  the <name> template" when a template matches; no word anywhere looks forward or calls a topic unsuitable; and a
- *  process topic gets no chip. */
+type Shown={root:unknown;text:string;attrs:string[]};
+function rendered(chip:Awaited<ReturnType<typeof chipOf>>,lesson:LessonInput,busy:boolean,link?:{id:string;href:string}):Shown{
+ (globalThis as {chipLink?:unknown}).chipLink=link&&{...link,text:lesson.text};
+ const root=chip({...lesson,busy,track:()=>{}}),attrs:string[]=[];
+ const say=(n:unknown):string=>{
+  if(typeof n==='string'||typeof n==='number')return String(n);
+  if(Array.isArray(n))return n.map(say).join('');
+  if(!n||typeof n!=='object')return '';
+  const {type,props={}}=n as {type?:string;props?:Record<string,unknown>};
+  for(const [k,v] of Object.entries(props))if(k!=='children'&&v!==undefined&&v!==null&&v!==false)attrs.push(`${type}.${k}=${typeof v==='string'?v:JSON.stringify(v)}`);
+  return say(props.children);
+ };
+ return {root,text:say(root),attrs};
+}
+/** One topic of each group (S2's closed list), each routed to its group. */
+const GROUP_TOPICS:Record<string,string>={earth:'How a volcano erupts',weather:'How a hurricane forms',space:'How the Moon orbits the Earth',body:'How the heart pumps blood',life:'How bees make honey',machine:'How a jet engine works',chemistry:'How yeast makes bread rise'};
+assert.deepEqual(Object.keys(GROUP_TOPICS),[...SIDE_CATEGORIES],'a copy topic for each group');
+for(const [g,t] of Object.entries(GROUP_TOPICS))assert.equal(lessonGroup({kind:'topic',text:t}),g,`the copy topic ${t} is in ${g}`);
+const LINK={id:'water-cycle',href:'/?template=water-cycle'};
+/** What is wrong with a chip's copy, or ''. Each group's topic is rendered as a topic, a two-line outline and a two-line
+ *  script, idle and busy, with and without a matching template: each time the chip is one status paragraph that says
+ *  S4's sentence and nothing else, plus "Open the <name> template" when a template matches, and sets no other prop
+ *  (no title, aria-* or alt text). No word anywhere looks forward or calls a topic unsuitable. Process, mixed and
+ *  unknown lessons, in each form, get no chip. */
 async function copyProblem(source:string){
- const volcano=await rendered(source,'How a volcano erupts'),water=await rendered(source,'How the water cycle works',{id:'water-cycle',href:'/?template=water-cycle'}),bill=await rendered(source,'How a bill becomes a law');
- const root=volcano.root||null;if(root?.type!=='p'||root.props.role!=='status')return `the chip is not a status paragraph: ${JSON.stringify(root)}`;
- if(volcano.text!==S4)return `the chip says ${JSON.stringify(volcano.text)}`;
- if(water.text!==`${S4} Open the water cycle template`)return `with a template it says ${JSON.stringify(water.text)}`;
- const said=volcano.text+' '+water.text;if(/scene|coming|soon|later|unsuitable|not suit|can.?t|cannot|sorry/i.test(said))return `a forward-looking or unsuitable word: ${said}`;
- if(bill.root)return `a process topic gets a chip: ${bill.text}`;
+ const chip=await chipOf(source),said:string[]=[];
+ for(const [g,t] of Object.entries(GROUP_TOPICS))for(const kind of ['topic','outline','script'] as const)for(const busy of [false,true])for(const link of [undefined,LINK]){
+  const lesson={kind,text:kind==='topic'?t:`${t}\n${t}`},r=rendered(chip,lesson,busy,link),at=`${g} ${kind}${busy?' while drawing':''}${link?' with a template':''}`;
+  if((r.root as {type?:string})?.type!=='p')return `${at}: the chip is not a paragraph: ${JSON.stringify(r.root)}`;
+  const want=link?`${S4} Open the water cycle template`:S4,attrs=['p.className=source-hint','p.role=status',...link?[`a.href=${link.href}`]:[]];
+  if(r.text!==want)return `${at}: the chip says ${JSON.stringify(r.text)}`;
+  if(JSON.stringify(r.attrs)!==JSON.stringify(attrs))return `${at}: the chip sets ${JSON.stringify(r.attrs)}`;
+  said.push(r.text,...r.attrs);
+ }
+ const words=said.join(' ').match(/scene|coming|soon|later|unsuitable|not suit|can.?t|cannot|sorry/i);if(words)return `a forward-looking or unsuitable word: ${words[0]}`;
+ for(const t of ['How a bill becomes a law','How paper is recycled','Hello there'])for(const kind of ['topic','outline'] as const)for(const busy of [false,true]){
+  const r=rendered(chip,{kind,text:kind==='topic'?t:`${t}\n${t}`},busy,LINK);if(r.root)return `a ${lessonSide({kind:'topic',text:t}).cls} lesson gets a chip (${kind}${busy?', drawing':''}): ${r.text}`;}
  return '';
 }
 const problem=await copyProblem(chip);assert.equal(problem,'',`S4's copy, exactly, and the link's: ${problem}`);
-// Planted controls: a forward-looking note after S4's sentence, one inside the link, and a topic called unsuitable.
-for(const [what,planted] of [['a note after the sentence',chip.replace('not a picture of the thing.','not a picture of the thing. Scenes are coming soon.')],['a note in the link',chip.replace("' template')","' template, until scenes come')")],['"unsuitable"',chip.replace(S4,'How-it-works topic: unsuitable for a diagram.')]] as const){
+// Planted controls: a forward-looking note after S4's sentence, one inside the link, a topic called unsuitable, and
+// the notes most likely to arrive: one for a single group (Q33's "a dated plan for that category"), one only while a
+// draw runs, one only for outlines and scripts, and one in an attribute.
+const sentence=`'${S4}',`;
+for(const [what,planted] of [
+ ['a note after the sentence',chip.replace('not a picture of the thing.','not a picture of the thing. Scenes are coming soon.')],
+ ['a note in the link',chip.replace("' template')","' template, until scenes come')")],
+ ['"unsuitable"',chip.replace(S4,'How-it-works topic: unsuitable for a diagram.')],
+ ['a note for the body group only',chip.replace(sentence,`${sentence}group==='body'&&' Body scenes are coming in January.',`)],
+ ['"unsuitable" for the space group only',chip.replace(sentence,`${sentence}group==='space'&&' This topic is unsuitable for a diagram.',`)],
+ ['a note while drawing only',chip.replace(sentence,`${sentence}busy&&' Scenes are coming soon.',`)],
+ ['a note for outlines and scripts only',chip.replace(sentence,`${sentence}kind!=='topic'&&' Scenes are coming soon.',`)],
+ ['a note in a title',chip.replace("{className:'source-hint',role:'status'}","{className:'source-hint',role:'status',title:'Scenes are coming soon'}")],
+ ['a body-only note in an aria-label',chip.replace("{className:'source-hint',role:'status'}","{className:'source-hint',role:'status','aria-label':group==='body'?'Body scenes are coming':undefined}")],
+] as const){
  assert.notEqual(planted,chip,`the planted copy (${what}) changed the chip`);assert.notEqual(await copyProblem(planted),'',`a chip with ${what} fails the copy check`);}
 ok();
 
 const groups=Object.fromEntries(SIDE_CATEGORIES.map(c=>[c,count(x=>x.it.category===c)]));
-console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, and three planted chip notes). S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip (router alone ${router} B), at most 2560. SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
+console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, and nine planted chip notes); the chip's copy read in ${Object.keys(GROUP_TOPICS).length*12} renders. S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip (router alone ${router} B), at most 2560. SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
 if(verbose)for(const {it,lesson} of lessons){const r=lessonSide(lesson);console.log(`${(r.side==='scene')===(it.cls==='mechanism')?'    ':'MISS'} ${it.id}: ${it.cls}/${it.category??''} -> ${r.cls}/${r.category??''} [${r.cues.join(' ')}]`);}
