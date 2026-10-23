@@ -16,7 +16,7 @@ import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
 import {parseShapeSpec} from '../lib/shapes/spec.ts';
 import {FLOATS_FILE,G10,floatsIssues,seatReport,type Float,type Floats} from '../lib/shapes/seat.ts';
-import {validateShape} from '../lib/shapes/validate.ts';
+import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
@@ -81,7 +81,9 @@ for(const name of SPIKE)assert.ok(Object.hasOwn(KIT_SHAPE_NAMES,name),`the spike
 assert.deepEqual(Object.keys(COMPILERS).map(Number),[...KIT_MAJORS],'one compiler for every kit major ever shipped');
 ok();
 const nameOf=(id:string)=>Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===id)?.[0]??id;
-/** The intended floats (D31), which G10 exempts; build-shapes skips the file as a spec. */
+/** The intended floats (D31), which G10 exempts. The file is not in the tree yet: this branch's build-shapes (Bb's)
+ *  reads every assets/shapes/*.json as a spec, so the file lands once build-shapes skips it (the integrator's call);
+ *  until then a missing file reads as no floats. */
 const FLOATS:Floats=existsSync(FLOATS_FILE)?JSON.parse(readFileSync(FLOATS_FILE,'utf8')) as Floats:{};
 
 // ---- Every registry spec.
@@ -731,8 +733,9 @@ const exampleMs:{name:string;warm:number}[]=[];
   assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
   compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
   assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
-  /* G9 + G10 + G12 + G10 (e), warm: one untimed pass, then a fresh report object each time */
-  const gates=(q:CompileReport)=>{depthOrder(spec,q);seatReport(spec,q);lineEnds(q.art,q);crowding(q.art,q);};gates({...r});
+  /* G9 + G10 + G12 + G13 + G10 (e), warm: one untimed pass, then a fresh copy of the report each time (the caches
+     keyed by its solids and art stay warm, as in a gate run) */
+  const gates=(q:CompileReport)=>{depthOrder(spec,q);seatReport(spec,q);lineEnds(q.art,q);wobbleIssues(spec);crowding(q.art,q);};gates({...r});
   exampleMs.push({name:what.replace(/ \(.*$/,''),warm:med([0,1,2].map(()=>{const x=performance.now();gates({...r});return performance.now()-x;}))});
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
   if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
@@ -777,8 +780,9 @@ const exampleMs:{name:string;warm:number}[]=[];
   if(s.kit===2){assert.deepEqual([...ends,...crowds],[],`${nameOf(id)}: passes G10 (e) and G12`);continue;}
   const t0=performance.now(),seat=seatReport(s,r,FLOATS[id]),g10=performance.now()-t0;
   const t1=performance.now();lineEnds(r.art,r);crowding(r.art,r);const screen=performance.now()-t1;
-  /* one more untimed pass, then a fresh report object each time (nothing cached from the run before) */
-  const pass=()=>{const q={...r};seatReport(s,q,FLOATS[id]);lineEnds(q.art,q);crowding(q.art,q);};pass();
+  /* one more untimed pass, then a fresh copy of the report each time (the caches keyed by its solids and art stay
+     warm, as in a gate run); G9's warm time is added from its own block */
+  const pass=()=>{const q={...r};seatReport(s,q,FLOATS[id]);lineEnds(q.art,q);wobbleIssues(s);crowding(q.art,q);};pass();
   const warm=med([0,1,2].map(()=>{const x=performance.now();pass();return performance.now()-x;}));
   const row=geometryMs.find(x=>x.name===nameOf(id))!;row.first+=g10+screen;row.warm+=warm;
   const light=(x:ShapeIssue[])=>x.filter(i=>i.state===undefined||i.state==='light');
@@ -796,7 +800,7 @@ const exampleMs:{name:string;warm:number}[]=[];
  const over=(rows:{name:string;warm:number}[])=>[...rows.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`),
   ...(rows.reduce((x,r)=>x+r.warm,0)>REGISTRY_MS?['the registry']:[])];
  assert.deepEqual(over([{name:'planted',warm:WARM_MS+0.01}]),[`planted ${(WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm bound is caught');
- /* WS-Ba steps 2 and 3's measurements: G9, G10, G12 and G10 (e) on the stand figure (seedling and leaf are among the
+ /* WS-Ba steps 2 and 3's measurements: G9, G10, G12, G13 and G10 (e) on the stand figure (seedling and leaf are among the
     P2 rows), and the warm compile of a kit-2 lathe and of the figure (their first compile in a fresh process is
     measured by the integrator's cost probe, WS-Bb step 8) */
  {
@@ -804,9 +808,9 @@ const exampleMs:{name:string;warm:number}[]=[];
   const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
   const figure={kit:2,label:'Medic',family:'violet',accents:{hot:'medical'},parts:[disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}]} as unknown as ShapeSpec;
   const bottle={kit:2,label:'Bottle',family:'teal',parts:[{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]} as unknown as ShapeSpec;
-  const gates=(q:CompileReport)=>{depthOrder(figure,q);seatReport(figure,q);lineEnds(q.art,q);crowding(q.art,q);};
+  const gates=(q:CompileReport)=>{depthOrder(figure,q);seatReport(figure,q);lineEnds(q.art,q);wobbleIssues(figure);crowding(q.art,q);};
   const r=compileReport(figure),t0=performance.now();gates(r);const first=performance.now()-t0;
-  /* a fresh report object each time, so nothing measured is cached from the run before */
+  /* a fresh copy of the report each time (the caches keyed by its solids and art stay warm, as in a gate run) */
   gates({...r});geometryMs.push({name:'stand figure',first,warm:med([0,1,2].map(()=>{const a=performance.now();gates({...r});return performance.now()-a;}))});
   const warm=(s:ShapeSpec)=>{compileShape(s);return med([0,1,2,3,4].map(()=>{const a=performance.now();compileShape(s);return performance.now()-a;}));};
   console.log(`  kit-2 compile, uncached once the compiler has run (median of 5, reported): a lathe with three knots ${warm(bottle).toFixed(2)} ms, the stand figure with its prop ${warm(figure).toFixed(2)} ms (today's ceiling ${WARM_EACH_MS})`);
@@ -819,7 +823,7 @@ const exampleMs:{name:string;warm:number}[]=[];
  assert.ok(geometryMs.length>0,'the geometry gates were timed');
  const total=geometryMs.reduce((x,r)=>x+r.warm,0);
  const late=over(geometryMs);
- console.log(`  geometry-gate time, G9 + G10 + G12 + G10 (e) per spec (reported until day 8): warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})${late.length?`; over the bound in this run: ${late.join(', ')}`:''}`);
+ console.log(`  geometry-gate time, G9 + G10 + G12 + G13 + G10 (e) per spec (reported until day 8): warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})${late.length?`; over the bound in this run: ${late.join(', ')}`:''}`);
  ok();
 }
 

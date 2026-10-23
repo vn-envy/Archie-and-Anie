@@ -96,6 +96,12 @@ function details(plans:PartPlan[],issue:Issue){
  if(bodies.length>LIMITS.details)issue('G1',`${bodies.length} solids are details; at most ${LIMITS.details}`);
  for(const p of bodies)if(ext(p.box)>span*LIMITS.detailSpan+1e-9)issue('G1',`a detail is ${ext(p.box)} across, more than a fifth of the shape's span (${span})`,p.name);
 }
+/** G13 on its own, for the geometry-gate time (check-shapes; D31 times G9 + G10 + G12 + G13). */
+export function wobbleIssues(spec:ShapeSpec):ShapeIssue[]{
+ const g0=grammarIssues(spec),out:ShapeIssue[]=[];
+ if(g0.spec)wobble(g0.spec,(gate,message,part)=>out.push({gate,...(part?{part}:{}),message}));
+ return out;
+}
 function wobble(s:KitShapeSpec,issue:Issue){
  s.parts.forEach((p,i)=>{
   if(p.p!=='lathe')return;
