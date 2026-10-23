@@ -674,6 +674,13 @@ const exampleMs:{name:string;warm:number}[]=[];
    assert.throws(()=>lineEnds(inject(banded.art,svg),null),re,`G12 planted: ${what} throws`);
    assert.throws(()=>crowding(inject(banded.art,svg),banded),re,`G10 (e) planted: ${what} throws`);
   }
+  /* running on into another line counts only where nothing painted between the two covers the joint: a line that
+     starts on a face, where the line it meets ends hidden under that face, starts in mid-air as seen */
+  const at=(svg:string)=>lineEnds(inject(banded.art,svg),null).filter(i=>i.state==='light').map(i=>/at \(([^)]*)\)/.exec(i.message)![1]);
+  const a='<path d="M40 60L50 60" fill="none" stroke="#123456" stroke-width="1.7"/>',b='<path d="M50 60L52 62" fill="none" stroke="#123456" stroke-width="1.7"/>';
+  assert.ok(!at(a+b).includes('50.0, 60.0'),'G12: two lines that meet at their ends run on');
+  assert.ok(at(a+'<path d="M48 55L54 55L54 65L48 65Z" fill="#eeeeee" stroke="#123456" stroke-width="1.7"/>'+b).includes('50.0, 60.0'),
+   'G12 planted: a line that runs on into another whose end is hidden under a face painted between them lands on nothing');
   /* a call that leaves the report out (as a one-argument lineEnds would) is refused, not read as art alone */
   const missing=undefined as unknown as CompileReport;
   assert.throws(()=>lineEnds(banded.art,missing),/read the compile report/,'G12 planted: a call with no compile report throws');

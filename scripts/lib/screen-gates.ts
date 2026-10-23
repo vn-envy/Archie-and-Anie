@@ -14,7 +14,7 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue} from '../../lib/s
  *  after it (inside it, or within G12.land), or on the outline of a face painted before it, from inside: its round cap
  *  reaches the outline within G12.land and does not cross it by more (a cap that crosses notches the outline, as kit
  *  1's gavel bands do). An end that runs on into the end of another open stroke of its width is no end: the line goes
- *  on (P13's chunks meet so). A glyph's strokes are a mark's own drawing, free on its face, so they are not line
+ *  on (P13's chunks meet so), unless another part's fill painted between the two covers where they meet. A glyph's strokes are a mark's own drawing, free on its face, so they are not line
  *  ends.
  *
  *  G10 (e): no silhouette extreme, corner (a turn of more than CROWD.corner degrees) or line end of one part lies at
@@ -88,6 +88,15 @@ export function endsOf(svg:string,r:CompileReport|null):LineEnd[]{
  drawn.forEach((e,k)=>{
   if(!e.stroke||!(e.width>0)||glyph(k))return;
   const hw=e.width/2;
+  /* a fill of another part, painted between elements a and b, that covers p (by more than G12.land) */
+  const coveredBetween=(p:Pt,a:number,b:number)=>{
+   for(let g=Math.min(a,b)+1;g<Math.max(a,b);g++){
+    const G=drawn[g],pg=part(g);
+    if(!G.fill||pg!==undefined&&(pg===part(a)||pg===part(b))||!nearBox(p,boxes[g],0))continue;
+    if(signed(p,G)>G12.land)return true;
+   }
+   return false;
+  };
   for(const q of e.polys){
    if(q.closed||q.points.length<2)continue;
    for(const E of [q.points[0],q.points[q.points.length-1]]){
@@ -96,9 +105,10 @@ export function endsOf(svg:string,r:CompileReport|null):LineEnd[]{
      if(!nearBox(E,boxes[j],m+f.width))continue;
      const what=part(j)??`element ${j}`;
      /* runs on into the end of another open stroke of its width: the line goes on, so it has no end here (P13's
-        chunks meet so where a tube is cut by `behind`) */
+        chunks meet so where a tube is cut by `behind`), unless another part's fill painted between the two covers
+        where they meet: then the line that is seen stops there */
      if(f.stroke&&f.width===e.width&&f.polys.some(p=>p!==q&&!p.closed&&p.points.length>1&&
-      (Math.hypot(E.x-p.points[0].x,E.y-p.points[0].y)<=G12.land||Math.hypot(E.x-p.points[p.points.length-1].x,E.y-p.points[p.points.length-1].y)<=G12.land))){on=`running on into ${what}'s line`;break;}
+      (Math.hypot(E.x-p.points[0].x,E.y-p.points[0].y)<=G12.land||Math.hypot(E.x-p.points[p.points.length-1].x,E.y-p.points[p.points.length-1].y)<=G12.land))&&!coveredBetween(E,j,k)){on=`running on into ${what}'s line`;break;}
      /* under a fill painted after it */
      if(j>k&&f.fill&&signed(E,f)>=-G12.land){on=`under ${what}`;break;}
      /* on a stroke painted at or after it (its ink), not its own line */
