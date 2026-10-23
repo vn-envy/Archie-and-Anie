@@ -31,12 +31,12 @@ export const SIDE_LISTS:Record<'h'|'s'|'p'|'x'|SceneCategory,string>={
  s:'decide deliver handle issue match pass plan report respond review serve sort test treat',
  p:'agency ambulance bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law listener market mechanic newspaper newsroom nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery ticket tourist vet zoo',
  x:'ate eat food_chain harvest manufacture predator prey recycle',
- earth:'cave coast crust earthquake erupt+ geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
+ earth:'cave coast crust earthquake erosion erupt+ geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
  weather:'climate cloud el_nino evaporate+ flood+ fog hail hurricane lightning pressure rain+ rainbow sky snow+ storm thunder thunderstorm tornado vapour weather wind',
- space:'black_hole comet earth eclipse galaxy gravity mars moon northern_lights orbit+ planet satellite solar space spacecraft star sun',
- body:'antibody blood body bone brain breathe+ cell digest+ ear eye fever germ gut heart immune infect+ kidney liver lung mouth muscle nerve nose organ skin stomach teeth vaccine valve vein virus wound',
+ space:'black_hole comet earth+ eclipse galaxy gravity mars moon northern_lights orbit+ planet satellite solar space spacecraft star sun',
+ body:'antibody blood body bone brain breathe+ cell digest+ ear eye fever germ gut heart immune infect+ kidney liver lung mouth muscle nerve nose organ skin+ stomach teeth vaccine valve vein virus wound',
  life:'animal bacteria bee bird butterfly compost+ fish flower frog insect leaf leaves photosynthesis plant root seed tree',
- machine:'balloon battery bicycle boat brake+ camera car electricity engine fridge gear helicopter jet lens lock machine microwave motor oven plane pump+ radio refrigerator rocket ship submarine telescope television turbine tv wheel',
+ machine:'balloon battery bicycle boat brake+ camera car electricity engine fridge gear+ helicopter jet lens lock locking machine microwave+ motor oven plane pump+ radio refrigerator rocket ship submarine telescope television turbine tv wheel+',
  chemistry:'bread candle carbon dissolve+ dough fire gas molecule oxygen react+ rust+ vinegar yeast',
 };
 let dict:Map<string,string>,verbs:Set<string>;
@@ -54,27 +54,37 @@ type Line={c:LessonClass;cues:string[]};
 /** One line, read word by word.
  *  - A human-only verb makes it process.
  *  - So does a shared verb whose subject, the nearest listed noun before it, is a person or an institution. A person in
- *    a possessive ("a patient's body") or after "of" ("the immune system of a patient") is not the subject.
- *  - So does a shared verb in the passive ("is tested"), unless a mechanism is named after "by" ("rocks are sorted by a
- *    river"). Pass, deliver and respond are left out: matter does them too ("food is passed along the gut").
+ *    a possessive ("a patient's body", "patients' lungs") is not the subject, nor is a person after "of", "in",
+ *    "inside" or "from" once a mechanism noun is the subject ("the immune system of an elderly patient", "cells in a
+ *    patient"); with no listed subject before it, that person is the subject ("a team of engineers tests").
+ *  - So does a shared verb in the passive ("is tested"), unless a natural mechanism (not a machine) is named after
+ *    "by" ("rocks are sorted by a river"). A machine that tests or sorts does so for the people who run it ("blood is
+ *    tested by a machine"), so "coins are sorted by a machine" stays on the diagram side too, a miss taken for that.
+ *    Pass, deliver and respond are left out: matter does them too ("food is passed along the gut").
  *  - Otherwise people and institution nouns, and mixed cues, are weighed against the mechanism groups' words, each
- *    word once. A mixed cue makes a process-weighted line mixed. A line whose first noun is a person or an institution
- *    ("How a pilot lands a plane") is never a mechanism. */
+ *    word once. A person after "of" or "inside" a mechanism names whose it is and is not weighed. A mixed cue makes a
+ *    process-weighted line mixed. A line whose first noun is a person or an institution ("How a pilot lands a plane")
+ *    is never a mechanism. */
 function judge(s:string):Line{
- // "El Nino" is "El Niño" typed plainly; a hyphen splits words ("northern-lights").
- const t=s.toLowerCase().replace(/ñ/g,'n').match(/\w+/g)??[],cues:string[]=[];let human=false,passive=false,mixed=false,by=0,first='',subj='',p=0,m=0;
+ // "El Nino" is "El Niño" typed plainly; a hyphen splits words ("northern-lights"); an apostrophe after a word
+ // ("patients'") is read as "'s".
+ const t=s.toLowerCase().replace(/ñ/g,'n').replace(/['’]\B/g,"'s").match(/\w+/g)??[],cues:string[]=[];let human=false,passive=false,mixed=false,by=0,of=0,first='',subj='',p=0,m=0;
  t.forEach((x,k)=>{
-  if(x==='by')by=1;
-  // A two-word name ("water cycle", "black holes") is read at its first word.
-  const [w,c]=look(x+'_'+t[k+1])??look(x)??[];if(!w||cues.includes(w))return;
-  if(c==='h'||c==='s'&&subj==='p')human=true;
-  else if(c==='s'){passive||=/ed$/.test(x)&&/^(is|are|was|were|be(en|ing)?)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w);return;}
-  else if(c==='x'){mixed=true;p++;}
-  // The first listed noun after "by" names the agent: by is 2 for a mechanism, 3 for a person or an institution.
-  else{if(by==1)by=c![1]?2:3;if(c==='p')p++;else m++;if(c!=='p'||t[k+1]!=='s'&&![t[k-1],t[k-2]].includes('of')){subj=c!;first||=c!;}}
-  cues.push(w);
+  // A two-word name ("water cycle", "black holes") is read at its first word. "of" or "inside" is 2, and "in" or
+  // "from" 1, until the next listed word.
+  const [w,c]=look(x+'_'+t[k+1])??look(x)??[],o=of;
+  if(!c)return x=='by'?by=1:of=/^(of|inside)$/.test(x)?2:/^(in|from)$/.test(x)?1:of;
+  of=0;
+  if(c=='h'||c=='s'&&subj=='p')human=true;
+  else if(c=='s')return passive||=/ed$/.test(x)&&/^(is|are|was|were|be(en|ing)?)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w!);
+  else if(c!='x'){
+   // The first listed noun after "by" names the agent: 2 for a natural mechanism, 3 for a machine or a person.
+   if(by==1)by=c<'m'||c>'p'?2:3;
+   if(c=='p'&&o&&subj[1]){if(o>1)return;}else if(c!='p'||t[k+1]!='s'){subj=c;first||=c;}
+  }
+  if(!cues.includes(w!)){cues.push(w!);if(c=='x'){mixed=true;p++;}else if(c=='p')p++;else if(c[1])m++;}
  });
- return {c:human||passive&&by!=2?'process':p>m?mixed?'mixed':'process':m>p&&first!=='p'?'mechanism':p||m?'mixed':'unknown',cues};
+ return {c:human||passive&&by!=2?'process':p>m?mixed?'mixed':'process':m>p&&first!='p'?'mechanism':p||m?'mixed':'unknown',cues};
 }
 /** A lesson's lines as the router reads them, each judged: a topic is one line; an outline or a script is its first 40
  *  non-blank lines. A line ends at a line break (\n, \r\n or \r, as lessonLines), and also at U+2028 or U+2029, which

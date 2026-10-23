@@ -117,14 +117,31 @@ for(const t of ['How carpets are woven','How a planetarium plans its shows','How
 for(const [t,c] of [['How planes fly','machine'],['How planets form','space'],['How the kidneys clean blood','body'],['How hurricanes are tracked by satellites','weather'],['How volcanoes erupted in the past','earth'],['How batteries store electricity','machine'],['How volcanic eruptions happen','earth'],['How lenses bend light','machine'],['How bodies fight a fever','body'],['How breathing works','body'],['How evaporation dries a puddle','weather'],['How El Nino forms','weather'],['How the northern-lights glow','space']] as const)
  assert.equal(sideOf(t).category,c,`endings and names match: ${t} -> ${JSON.stringify(sideOf(t))}`);
 // S2's two verb classes: a human-only verb keeps a line on the diagram side; a shared verb counts only with a person
-// or an institution, or in the passive.
+// or an institution as its subject, or in the passive.
 assert.equal(sideOf('How a volcano is monitored').side,'diagram');assert.equal(sideOf('How food passes through the gut').side,'scene');
-assert.equal(sideOf('How a lab tests river water').side,'diagram');assert.equal(sideOf('How blood delivers oxygen').side,'scene');
-// The subject is the nearest listed noun before the verb, never a person in a possessive or after "of"; a passive is a
-// process unless a mechanism is its agent after "by".
-for(const [t,side] of [['How the immune system of a patient responds to a virus','scene'],["How a patient's body responds to a new kidney",'scene'],["How a patient’s kidneys filter blood",'scene'],["How a pilot's ears pop on a plane",'scene'],['How rocks are sorted by a river','scene'],
- ['How a doctor treats a patient','diagram'],['How a patient is treated by a doctor','diagram'],['How rocks are sorted by a lab','diagram'],['How blood is tested','diagram'],['How the council of a city decides','diagram']] as const)
- assert.equal(sideOf(t).side,side,`S2's subject: ${t} -> ${JSON.stringify(sideOf(t))}`);
+assert.equal(sideOf('How blood delivers oxygen').side,'scene');
+// S2's subject: the nearest listed noun before the shared verb. A person in a possessive (also "patients'") is not the
+// subject, nor is a person after "of", "in", "inside" or "from" once a mechanism noun is the subject, however many words
+// come between; with no listed noun before it, that person is the subject. A person after "of" or "inside" a
+// mechanism is not weighed either; one after "in" or "from" is (it is often a place). A passive is a process unless a
+// natural mechanism, not a machine, is the first listed noun after "by", even one named earlier. Each row asserts the
+// class, so that loosening any one of these (the person-subject rule, the nearest noun, the possessive, the "of" reach,
+// the agent, the be-verb) fails here, as each was shown to on 23 Oct.
+for(const [t,cls] of [
+ ['How the immune system of a patient responds to a virus','mechanism'],["How a patient's body responds to a new kidney",'mechanism'],["How a patient’s kidneys filter blood",'mechanism'],["How a pilot's ears pop on a plane",'mechanism'],
+ ['How rocks are sorted by a river','mechanism'],['How a doctor treats a patient','process'],['How a patient is treated by a doctor','process'],['How rocks are sorted by a lab','process'],['How blood is tested','process'],
+ ['How the council of a city decides','process'],['How a lab tests river water','process'],
+ ['How a team of engineers tests a jet engine','process'],['How a team of doctors tests blood for a virus','process'],['How a panel of doctors reviews a heart scan','process'],
+ ['How a blood sample is tested by a machine','process'],['How a heart is tested by an ECG machine','process'],['How food is handled by the gut','mechanism'],
+ ['How the immune system of an elderly patient responds to a virus','mechanism'],['How the lungs of a transplant patient respond to infection','mechanism'],['How the heart of a young patient responds to a new valve','mechanism'],
+ ['How the brain of a sleeping patient responds to noise','mechanism'],['How the kidneys of a diabetic patient respond to insulin','mechanism'],
+ ["How patients' immune systems respond to vaccines",'mechanism'],['How the patients’ immune systems respond to a vaccine','mechanism'],
+ ['How river stones are sorted by the river','mechanism'],["How the sea's pebbles are sorted by the sea",'mechanism'],
+ ['How white blood cells in a patient respond to an infection','mechanism'],['How the virus inside a patient responds to a drug','mechanism'],
+ ['How an earthquake drill in a school works','mixed'],['How a nurse in a hospital tests blood','process'],['In a hospital, doctors test blood','process'],
+ ['After the storm, engineers test the river and the soil','process'],['How the soil on a farm and its plants respond to rain','mechanism'],
+ ['How rocks and soil from a river are sorted by a lab','process'],['How a river sorted the rocks in its bed','mechanism'],
+] as const)assert.equal(sideOf(t).cls,cls,`S2's subject: ${t} -> ${JSON.stringify(sideOf(t))}`);
 // A.1's nouns, each on its list: the people, institution and document nouns, then the 7 groups' nouns.
 for(const w of 'courts councils banks newsrooms kitchens clinics schools brigades tickets ballots warnings'.split(' '))assert.equal(sideOf(`How ${w} work`).cls,'process',`A.1's ${w}`);
 for(const [c,ws] of Object.entries({earth:'magma crust plate river tide',weather:'cloud storm pressure rain',space:'orbit Moon solar_wind',body:'heart valve lung kidney cell gut blood',life:'seed leaf bee root',machine:'turbine engine gear lock motor lens',chemistry:'reaction molecule yeast'}))
