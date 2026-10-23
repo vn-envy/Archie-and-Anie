@@ -11,15 +11,20 @@ export function forward(a:Architecture,feedback:readonly string[]=a.view?.feedba
  return a.edges.filter(e=>!back.has(e.id)&&ids.has(e.source)&&ids.has(e.target));
 }
 /** Each component's longest-path layer over acyclic edges (Kahn's order). A component on a cycle, which the
- *  preconditions keep away from the engines that call this, keeps the layer it had reached instead of looping. */
+ *  preconditions keep away from the engines that call this, keeps the layer it had reached instead of looping.
+ *  A layer-0 side input (the integrator's 23 Oct call 3: a component nothing leads to, other than the first such in
+ *  concept order, which starts the diagram) then takes the layer before its first consumer's, so it sorts after the
+ *  steps that lead there, not at the start; that consumer is at layer 1 or more, so the result is never below 0. The
+ *  process engine moves it the same way among its columns. */
 export function layers(a:Architecture,edges:readonly Edge[]):Map<string,number>{
  const layer=new Map(a.nodes.map(n=>[n.id,0])),indegree=new Map(layer),out=new Map(a.nodes.map(n=>[n.id,[] as Edge[]]));
  for(const e of edges){indegree.set(e.target,indegree.get(e.target)!+1);out.get(e.source)!.push(e);}
- const todo=a.nodes.filter(n=>!indegree.get(n.id)).map(n=>n.id);
+ const todo=a.nodes.filter(n=>!indegree.get(n.id)).map(n=>n.id),starts=todo.length;
  for(let i=0;i<todo.length;i++)for(const e of out.get(todo[i])!){
   layer.set(e.target,Math.max(layer.get(e.target)!,layer.get(todo[i])!+1));
   if(indegree.set(e.target,indegree.get(e.target)!-1).get(e.target)===0)todo.push(e.target);
  }
+ for(const id of todo.slice(1,starts)){const to=out.get(id)!.map(e=>layer.get(e.target)!);if(to.length)layer.set(id,Math.min(...to)-1);}
  return layer;
 }
 /** parseProject's spacing rule (lib/studio/project.ts): no two components within 220 across and 270 down. */
