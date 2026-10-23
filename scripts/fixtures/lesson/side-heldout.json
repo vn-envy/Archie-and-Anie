@@ -1,0 +1,339 @@
+{
+ "$comment": "The router's blind set (docs/strategy/p3-p4-split-plan.md S6 and Appendix A.5 item 4). One fresh session wrote these 40 topics and a second labelled them, each given only S1's text; they agreed on all 40, so the owner had no disagreements to rule on. Scored once on p3-G-lists (156eaef), reported and not gated: 1 of 14 process topics shown the chip, 2 of 14 mechanism topics without it, 3 of 8 mixed and 0 of 4 unknown shown it; side agreement 34 of 40, class agreement 26 of 40. Its misses go to the dev corpus (side.json) in WS-G's next pass. This file is not a gate and is never re-scored as one; P4's strict gate uses a fresh set.",
+ "scoredAt": "156eaef",
+ "score": {
+  "items": 40,
+  "processShownChip": 1,
+  "processTotal": 14,
+  "mechanismWithoutChip": 2,
+  "mechanismTotal": 14,
+  "mixedShownChip": 3,
+  "mixedTotal": 8,
+  "unknownShownChip": 0,
+  "unknownTotal": 4,
+  "sideAgrees": 34,
+  "classAgrees": 26
+ },
+ "items": [
+  {
+   "id": "b01",
+   "kind": "topic",
+   "text": "How does a bill become a law in the US?",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Legislators and officials move a document through votes and signatures by rule."
+  },
+  {
+   "id": "b02",
+   "kind": "topic",
+   "text": "what happens when you call 911 and the dispatcher sends an ambulance",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Each step is a person deciding and handing off a call or dispatch order, even though an ambulance is involved."
+  },
+  {
+   "id": "b03",
+   "kind": "topic",
+   "text": "How do health insurance claims get approved or denied?",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "A health topic, but the steps are clerks and adjusters applying rules to paperwork and money."
+  },
+  {
+   "id": "b04",
+   "kind": "topic",
+   "text": "Explain how a pull request gets reviewed and merged on GitHub",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Software, but the steps are people reviewing, approving and merging by team rules."
+  },
+  {
+   "id": "b05",
+   "kind": "topic",
+   "text": "how does VAR decide whether a goal stands",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Sport: officials review footage and make a decision by the laws of the game, then hand it to the referee."
+  },
+  {
+   "id": "b06",
+   "kind": "topic",
+   "text": "How an order ticket travels from the waiter to the kitchen to the pass",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Food setting, but what moves each step is a ticket handed between people, not a physical change."
+  },
+  {
+   "id": "b07",
+   "kind": "topic",
+   "text": "How does a pharmacy fill a prescription from your doctor?",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Health topic driven by a document (the prescription) checked and handed on by people."
+  },
+  {
+   "id": "b08",
+   "kind": "topic",
+   "text": "college admissions process, step by step",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "School: applicants submit documents and committees decide by rules."
+  },
+  {
+   "id": "b09",
+   "kind": "outline",
+   "text": "What happens to my ballot?\nPolls close at 8pm\nPoll workers seal the ballot boxes\nCounty clerk tallies and audits\nState board certifies the results",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Ballots handed between officials who count and certify by rule."
+  },
+  {
+   "id": "b10",
+   "kind": "topic",
+   "text": "How does a check clear between two banks",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Money: banks and a clearing house pass a document and funds by rules."
+  },
+  {
+   "id": "b11",
+   "kind": "topic",
+   "text": "Walk me through a criminal case from arrest to verdict",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Law: police, prosecutors, judges and juries act by procedure and decisions."
+  },
+  {
+   "id": "b12",
+   "kind": "topic",
+   "text": "How does the transplant waiting list decide who gets a kidney?",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "Health topic, but the cause is an allocation rule run by an organisation, not biology."
+  },
+  {
+   "id": "b13",
+   "kind": "topic",
+   "text": "how does the Fed decide to raise interest rates",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "An organisation meets, votes and issues a policy decision."
+  },
+  {
+   "id": "b14",
+   "kind": "outline",
+   "text": "Bug ticket lifecycle\nCustomer files a support ticket\nSupport assigns severity\nEngineer picks it up and opens a fix\nQA signs off\nRelease manager ships it",
+   "cls": "process",
+   "source": "blind-2026-10-22",
+   "reason": "A ticket handed between roles, with each step a person's decision."
+  },
+  {
+   "id": "b15",
+   "kind": "topic",
+   "text": "How does the heart pump blood?",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "An organ acting through muscle contraction and valve pressure."
+  },
+  {
+   "id": "b16",
+   "kind": "topic",
+   "text": "What happens in your body when you get a fever",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Health topic driven by biological signals that reset the body's temperature set-point."
+  },
+  {
+   "id": "b17",
+   "kind": "topic",
+   "text": "why does the moon have phases",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Space: orbital geometry and sunlight, a purely physical cause."
+  },
+  {
+   "id": "b18",
+   "kind": "outline",
+   "text": "Thunderstorms\nWarm moist air rises\nWater vapour condenses into towering clouds\nIce and droplets collide and separate charge\nLightning discharges between cloud and ground",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Weather steps caused by heat, condensation and electric charge."
+  },
+  {
+   "id": "b19",
+   "kind": "topic",
+   "text": "How does a car engine turn petrol into motion?",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "A machine acting through combustion and moving parts."
+  },
+  {
+   "id": "b20",
+   "kind": "topic",
+   "text": "How does a vaccine teach your immune system to remember a virus",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Human words ('teach', 'remember') but the cause is cells and antibodies acting biologically."
+  },
+  {
+   "id": "b21",
+   "kind": "topic",
+   "text": "how do your kidneys decide what to keep and what to flush out",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "'Decide' is a figure of speech; the cause is filtration and reabsorption in an organ."
+  },
+  {
+   "id": "b22",
+   "kind": "topic",
+   "text": "why does bread dough rise if you leave it out",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Food, but no person-run chain: yeast fermentation makes gas that inflates the dough."
+  },
+  {
+   "id": "b23",
+   "kind": "topic",
+   "text": "What actually happens inside a CPU when it runs an instruction",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Close to software, but the cause is transistors and electrical signals in a machine."
+  },
+  {
+   "id": "b24",
+   "kind": "topic",
+   "text": "how white blood cells hunt down and kill bacteria",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "'Hunt' is a human word for chemotaxis and phagocytosis by cells."
+  },
+  {
+   "id": "b25",
+   "kind": "topic",
+   "text": "what happens when a star runs out of fuel",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Space: gravity and nuclear fusion drive the collapse."
+  },
+  {
+   "id": "b26",
+   "kind": "topic",
+   "text": "How does a thermostat know when to turn the heat on?",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "'Know' is a human word; a sensor and a switch act physically."
+  },
+  {
+   "id": "b27",
+   "kind": "outline",
+   "text": "Photosynthesis\nLight hits the chloroplast\nWater is split and oxygen released\nCO2 is fixed into sugar",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Steps caused by light energy and chemical reactions in a plant."
+  },
+  {
+   "id": "b28",
+   "kind": "outline",
+   "text": "Muscle contraction\nA nerve signal reaches the muscle\nCalcium is released inside the fibre\nMyosin heads pull on actin\nThe muscle shortens",
+   "cls": "mechanism",
+   "source": "blind-2026-10-22",
+   "reason": "Body steps driven by electrical and chemical causes in tissue."
+  },
+  {
+   "id": "b29",
+   "kind": "topic",
+   "text": "How does recycling work, from curbside bin to new bottle?",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "People and facilities run a chain of physical changes: sorting, shredding, melting, remoulding."
+  },
+  {
+   "id": "b30",
+   "kind": "outline",
+   "text": "Baking sourdough\nBaker feeds the starter the night before\nMixes and kneads the dough\nLeaves it to proof overnight\nBakes it at 250C until the crust browns",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "A person directs each stage, but the stages are fermentation and heat changing the dough."
+  },
+  {
+   "id": "b31",
+   "kind": "topic",
+   "text": "How does a live TV broadcast get from the studio camera to my screen",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "A broadcast chain: crews run cameras, encoders and transmitters that turn the signal into physical forms."
+  },
+  {
+   "id": "b32",
+   "kind": "topic",
+   "text": "explain the food web in a pond",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "A who-eats-whom network."
+  },
+  {
+   "id": "b33",
+   "kind": "topic",
+   "text": "How does a water treatment plant make river water safe to drink?",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "A person-run chain of physical and chemical steps: screening, settling, filtering, chlorinating."
+  },
+  {
+   "id": "b34",
+   "kind": "topic",
+   "text": "how is chocolate made from cacao beans",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "Workers run fermenting, roasting, grinding and conching, all of which change the matter."
+  },
+  {
+   "id": "b35",
+   "kind": "outline",
+   "text": "Arctic food web\nPhytoplankton\nKrill eat phytoplankton\nCod eat krill\nSeals eat cod\nPolar bears eat seals",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "A who-eats-whom chain."
+  },
+  {
+   "id": "b36",
+   "kind": "topic",
+   "text": "What happens to donated blood between my arm and a patient?",
+   "cls": "mixed",
+   "source": "blind-2026-10-22",
+   "reason": "Health topic where staff run a chain of physical steps: collecting, centrifuging, testing, cold storage, transfusing."
+  },
+  {
+   "id": "b37",
+   "kind": "topic",
+   "text": "¿Cómo funciona la fotosíntesis?",
+   "cls": "unknown",
+   "source": "blind-2026-10-22",
+   "reason": "Not in English, so it is unknown by the rule, even though the subject is a mechanism."
+  },
+  {
+   "id": "b38",
+   "kind": "topic",
+   "text": "Erklär mir, wie ein Gesetz verabschiedet wird",
+   "cls": "unknown",
+   "source": "blind-2026-10-22",
+   "reason": "Not in English, so it is unknown by the rule, even though the subject is a legislative process."
+  },
+  {
+   "id": "b39",
+   "kind": "topic",
+   "text": "tell me about the thing my teacher mentioned",
+   "cls": "unknown",
+   "source": "blind-2026-10-22",
+   "reason": "No subject or cue about what causes the steps."
+  },
+  {
+   "id": "b40",
+   "kind": "outline",
+   "text": "Notes for Thursday\nthe second one\nask about it again\npage 12",
+   "cls": "unknown",
+   "source": "blind-2026-10-22",
+   "reason": "An outline with no subject and no cue about what causes the steps."
+  }
+ ]
+}
