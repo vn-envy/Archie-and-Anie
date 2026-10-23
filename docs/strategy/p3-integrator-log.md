@@ -674,3 +674,23 @@ The usage limit stopped D's fix, E's builder and the pilot's check from about 09
    - D reviews E's two check-explain-render lines (call 7) in its next pass.
    - After wave 1 merges, the integrator pushes the first `ci/browser-matrix/p3-<sha>` branch.
    - The pushes of c021977 and 57fb0b2 were the integrator's backups.
+
+**WS-D, checked: ready for wave 1 at 0259752, pushed.**
+- An independent check of D's fix pass (c59ea3a) confirmed every claim on new exports, frame by frame:
+  - every word inside the 9:16 box;
+  - no leader shorter than the gap;
+  - the unclamped side kept wherever it fits;
+  - pixel-identical output without the safe box.
+- It found 2 checks that could not fail: the second codec refusal, and the strict wrap at its narrated call sites.
+  0259752 adds a row for each, with a planted fault that the row catches.
+- Also taken: a narrated title card shrinks its hero, to no less than 56 px, before cutting a word, and the narrated end
+  card centres on the safe box.
+- The integrator re-ran check-engine-dev.sh and tsc on 0259752: green.
+
+**For D's next pass:**
+- (d)'s 60 s check runs only on three projects. The narrated restaurant fixture runs 78.2 s and the stored volcano
+  lesson 69.9 s. (d) is extended to every narrated fixture and stored lesson, and an over-long lesson follows the
+  schedule's pacing rule.
+- Two items stay open as reported:
+  - a caption pulled onto its own component in a dense grid, a layout that was already wrong before this pass;
+  - a caption pulled in by a few pixels draws no leader.
