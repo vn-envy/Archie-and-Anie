@@ -4,7 +4,7 @@ import {geometry,type Geometry} from '../../lib/architecture/geometry.ts';
 import {parsePath} from '../../lib/architecture/path.ts';
 import {nodeRect} from '../../lib/architecture/routing.ts';
 import {RING_X,RING_Y} from '../../lib/architecture/scaffold.ts';
-import {planAngle,ringLength,DOCK} from '../../lib/architecture/layouts/cycle.ts';
+import {planAngle,ringLength,DOCK,DOCK_GAP} from '../../lib/architecture/layouts/cycle.ts';
 import {parseIr} from '../../lib/ir/text.ts';
 import {compileIr} from '../../lib/ir/compile.ts';
 import {parseProject} from '../../lib/studio/project.ts';
@@ -18,7 +18,8 @@ import type {Architecture} from '../../lib/architecture/model.ts';
  *  - Tour coverage: connections and components reached by at least one animated tour.
  *  - D34's fail-closed counts (P3 plan D34, 3.5), over every route flattened by scripts/lib/flatten.ts to 0.25 units:
  *    clearance touches (a bend or end of one route within 2.6 units of an unrelated route: two 1.6-unit strokes and
- *    1 unit), ends off their port, routes through a foreign component's rectangle, and segments measured. Ring arcs
+ *    1 unit), ends off their port (a ring arc's dock, as the cycle engine places it), routes through a foreign
+ *    component's rectangle, and segments measured. Ring arcs
  *    are measured too, and an unknown command throws, so no route is ever skipped.
  *  Usage: node --import tsx scripts/benchmark/diagram-lint.ts [--gate] [project.json ...]
  *  --gate exits nonzero on any corner touch or router fallback, so it can block a release. With no file named it also
@@ -97,14 +98,20 @@ export function measure(a:Architecture,g:Drawn){
   for(const n of a.nodes)if(n.id!==e.source&&n.id!==e.target&&segments(r.pts).some(([p,q])=>enters(p,q,nodeRect(g.points.get(n.id)!))))foreign++;
   if(!s||!t||!segs.length){offPort++;continue;}
   if(r.arc){
-   // A ring arc: one arc on the ring's own ellipse, each end on it within 0.5 units and 96 ± 1 units of arc from its
-   // component's centre, in the direction of travel.
+   // A ring arc: one arc on the ring's own ellipse, each end on it within 0.5 units, in the direction of travel, and
+   // docked as the cycle engine docks (cycle.ts): at least DOCK - 1 units of arc from its component's centre, outside
+   // the component's rectangle grown by DOCK_GAP, and no farther out than it must be: an end beyond DOCK + 1 units of
+   // arc is still inside that rectangle 1 unit back along the ring. Measured here by its own walk, not the engine's.
    const arc=segs[0];
    if(segs.length!==1||arc.kind!=='arc'||!ring||ring.kind!=='ring'||arc.sweep!==1||Math.abs(arc.rx-RING_X*ring.r)>.01||Math.abs(arc.ry-RING_Y*ring.r)>.01){offPort+=2;continue;}
    const onTrack=(p:P)=>Math.abs(Math.hypot((p.x-ring.cx)/RING_X,(p.y-ring.cy)/RING_Y)-ring.r)*RING_X<=.5;
    const along=(from:P,to:P)=>{const a0=planAngle(ring,from);let a1=planAngle(ring,to);while(a1<=a0)a1+=2*Math.PI;return ringLength(ring.r,a0,a1);};
-   if(!onTrack(arc.from)||Math.abs(along(s,arc.from)-DOCK)>1)offPort++;
-   if(!onTrack(arc.to)||Math.abs(along(arc.to,t)-DOCK)>1)offPort++;
+   const inBox=(p:P,n:P,grow:number)=>{const b=nodeRect(n);return p.x>b.x0-grow&&p.x<b.x1+grow&&p.y>b.y0-grow&&p.y<b.y1+grow;};
+   // The ring point 1 unit of arc from p, back towards the component (dir -1 is anticlockwise).
+   const back=(p:P,dir:1|-1)=>{const a=planAngle(ring,p),v=ring.r*Math.hypot(RING_X*Math.sin(a),RING_Y*Math.cos(a)),b=a+dir/v;return {x:ring.cx+RING_X*ring.r*Math.cos(b),y:ring.cy+RING_Y*ring.r*Math.sin(b)};};
+   const docked=(end:P,n:P,length:number,dir:1|-1)=>onTrack(end)&&length>=DOCK-1&&!inBox(end,n,DOCK_GAP-.5)&&(length<=DOCK+1||inBox(back(end,dir),n,DOCK_GAP+.5));
+   if(!docked(arc.from,s,along(s,arc.from),-1))offPort++;
+   if(!docked(arc.to,t,along(arc.to,t),1))offPort++;
    continue;
   }
   // A routed run leaves and arrives horizontally, from inside its own component's rectangle out through a side face.
