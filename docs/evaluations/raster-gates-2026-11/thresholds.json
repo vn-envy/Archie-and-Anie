@@ -1,3 +1,5 @@
-{"status": {"G6": "report", "G8": "report", "M": "gate", "Mr": "report"}, "g6ReportOnly": [1, 2, 3, 4, 5, 6, 7, "R"],
+{"status": {"G6": "report", "G8": "gate", "M": "gate", "Mr": "report"}, "g6ReportOnly": [1, 2, 3, 4, 5, 6, 7, "R"],
  "g6": {"components": 1, "coverage": [0.15, 0.55], "levels": 3, "mark": 12}, "T": 0.64,
- "motifs": {"person": 0.64, "hex": 0.64, "truck": 0.64, "bot": 0.64}}
+ "motifs": {"person": 0.64, "hex": 0.64, "truck": 0.64, "bot": 0.64},
+ "nearNeighbours": [{"motif": "bot", "icon": "vector_store", "reference": "sandbox", "sim": 0.681,
+  "reason": "A library icon, never checked by the motif check, so it flags nothing. bot stays at T = 0.64: raising it to 0.69 to clear vector_store would also pass a real bot look-alike between 0.64 and 0.69 (integrator call 3 of 22 Oct)."}]}

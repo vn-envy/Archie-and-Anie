@@ -23,9 +23,10 @@ session.
   (`lib/shapes/**`); ask WS-Ba for a drawer change.
 - **When rounds count.** Batch 1 is authored on the tag `p3-Ba2`; rounds before it are sketches (`--dry`). Batch 1's
   sheet waits for `p3-B0`. A draft whose art moves after `p3-Ba2` gets a new round before its sheet.
-- **Gates.** G0-G5 and G7, and Ba's G9, G10, G12 and G13 once landed, always block. G6, G8 and the motif check each
-  report only until `docs/evaluations/raster-gates-2026-11/thresholds.json` says `gate` for it (and, for G6, for the
-  draft's batch).
+- **Gates.** G0-G5, G7 and Ba's G9, G10 (with G10 (e)), G12 and G13 always block. The raster gates follow
+  `docs/evaluations/raster-gates-2026-11/thresholds.json`, adopted on 23 Oct: G8 and the structural motif check (`M`)
+  block; G6 and the raster motif check (`Mr`) report until the engine-mask run of days 10-12. Read a reported G6
+  failure anyway: G6 (d) under 12 units is a real legibility fault, and the owner sees it on the sheet.
 
 ## Files
 

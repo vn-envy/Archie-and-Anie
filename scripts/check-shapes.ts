@@ -22,7 +22,7 @@ import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
 import {BRIEFS_DIR,DRAFTS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftProblems,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
-import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
+import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
 import {artFor} from '../lib/art/source.ts';
 import type {IconId} from '../lib/architecture/icon-catalog.ts';
@@ -44,8 +44,9 @@ import type {IconId} from '../lib/architecture/icon-catalog.ts';
  *    shape is dropped (D18).
  *  - Raster gates (docs/strategy/p3-explain-anything-plan.md, D6 and 3.11): G6, G8 and the motif check run their
  *    planted controls, which must fail, in this run; the six P2 shapes are reported; a P3 id is gated by each gate
- *    that docs/evaluations/raster-gates-2026-11/thresholds.json (the integrator's calibration record) says `gate` for
- *    its batch, and reported by the rest.
+ *    that docs/evaluations/raster-gates-2026-11/thresholds.json (adopted on the integrator's call 3 of 22 Oct: G8 and
+ *    M gate, G6 and Mr report) says `gate` for its batch, and reported by the rest; its known near-neighbours still
+ *    measure as recorded.
  *  - Review records (D33, 3.17): every P3 registry id has a complete record and an approval of its last round's spec;
  *    the records, briefs and craft-file rows on disk are well formed; planted records fail as they should.
  *  - Cost, printed and gated: cold, in fresh processes (each spec as the first compile of a fresh process, the
@@ -984,9 +985,21 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.ok(first.status.Mr==='report'&&gating(first,'M',1)&&!gating(first,'Mr',1),'M gating with Mr left out: a structural flag blocks, a raster flag reports');
   assert.throws(()=>parseThresholds({...base,status:{G6:'report',G8:'gate',M:'report',Mr:'gate'}}),/gates only once M/,'planted: Mr gating while M reports is refused');
   assert.ok(!gating(first,'G6',1)&&!gating({...first,status:{...first.status,G6:'gate'}},'G6',7),'G6 reports for every batch g6ReportOnly lists, even once its status says gate');
-  /* WS-Bb's proposal parses as thresholds.json would, so the integrator can adopt it by renaming it */
-  const proposed=join(RASTER_DIR,'thresholds.proposed.json');
-  if(existsSync(proposed))parseThresholds(readJson(proposed));
+  /* thresholds.json, adopted on the integrator's call 3 of 22 Oct: G6 reports for every batch until the engine mask run
+     agrees; M gates and Mr reports until that run (call 10) */
+  const adopted=join(RASTER_DIR,'thresholds.json');
+  assert.ok(existsSync(adopted)&&th.source===adopted,`${adopted} is adopted and read`);
+  assert.ok(th.status.M==='gate'&&th.status.Mr==='report'&&th.status.G6==='report',`call 3: M gates, Mr and G6 report (${statusLine(th)})`);
+  /* each known near-neighbour still measures as recorded, at or above its motif's threshold, and is not that motif;
+     call 3 records vector_store against the bot reference sandbox. Planted: a misrecorded one, a reference recorded as
+     its own near-neighbour, and one under its threshold each fail */
+  const nn=(list:typeof th.nearNeighbours,thr=th.motifs)=>nearNeighbourProblems(list,motifs,lib,{T,thresholds:thr});
+  assert.deepEqual(nn(th.nearNeighbours),[],`${adopted}: its near-neighbours measure as recorded`);
+  assert.ok(th.nearNeighbours.some(n=>n.motif==='bot'&&n.icon==='vector_store'&&n.reference==='sandbox'),'call 3: vector_store is recorded as the bot motif\'s known near-neighbour');
+  const vs=th.nearNeighbours.find(n=>n.icon==='vector_store')!;
+  assert.match(nn([{...vs,sim:0.6}]).join('\n'),/not the recorded 0\.6/,'planted: a near-neighbour whose similarity is misrecorded fails');
+  assert.match(nn([{...vs,icon:'swarm'}]).join('\n'),/outside bot's references/,'planted: a reference icon recorded as its own motif\'s near-neighbour fails');
+  assert.match(nn([vs],{...th.motifs,bot:0.69}).join('\n'),/under bot's threshold 0\.69/,'planted: a near-neighbour under its motif\'s threshold fails');
  }
  const check=(name:string,spec:ShapeSpec,meta:SidecarText)=>{
   const key=`shape:${name}`,six=g6(art.get(KIT_SHAPE_NAMES[name])!,spec,meta.mark,th.g6),eight=g8(key,meta,pool,T);

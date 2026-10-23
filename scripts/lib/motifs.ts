@@ -3,7 +3,7 @@ import {z} from 'zod';
 import {iconIds,type IconId} from '../../lib/architecture/icon-catalog.ts';
 import {cylAxis,type SpecPart} from '../../lib/shapes/spec.ts';
 import type {ShapeSpec} from '../../lib/shapes/types.ts';
-import {similarity,type SidecarText} from './gates-raster.ts';
+import {similarity,type NearNeighbour,type SidecarText} from './gates-raster.ts';
 import type {Raster} from './raster.ts';
 /** The motif check (docs/strategy/p3-explain-anything-plan.md, D6 and 3.11), over assets/shapes/motifs.json. A shape
  *  matches a motif by its structural detector, or by G8 similarity at or above the motif's threshold against one of
@@ -74,6 +74,23 @@ export function motifFlags(spec:Pick<ShapeSpec,'parts'|'accents'>|null,meta:Side
   if(!why)continue;
   if(!mine.has(m.id))out.push({motif:m.id,by,reason:`draws the ${m.id} motif (${why}), and the sidecar does not declare it`});
   else if(!new RegExp(m.allowed,'i').test(text))out.push({motif:m.id,by,reason:`declares the ${m.id} motif (${why}), but its object and useWhen do not mean ${m.meaning}`});
+ }
+ return out;
+}
+/** What is wrong with thresholds.json's known near-neighbours, [] when nothing is: each names a reference icon of a
+ *  raster motif, is a library icon outside that motif's references, still measures its recorded similarity (to 3
+ *  places) and sits at or above the motif's threshold (else it is no near-neighbour). */
+export function nearNeighbourProblems(list:readonly NearNeighbour[],motifs:readonly Motif[],lib:ReadonlyMap<string,Raster>,o:{T:number|null;thresholds?:Record<string,number>}):string[]{
+ const out:string[]=[];
+ for(const n of list){
+  const m=motifs.find(x=>x.id===n.motif),t=o.thresholds?.[n.motif]??o.T,at=`near-neighbour ${n.icon}`;
+  if(!m||m.detect!=='raster'){out.push(`${at}: ${n.motif} is not a raster motif`);continue;}
+  if(!(m.references as string[]).includes(n.reference)){out.push(`${at}: ${n.reference} is not a reference icon of ${n.motif}`);continue;}
+  const a=lib.get(n.icon),b=lib.get(n.reference);
+  if(!a||!b||(m.references as string[]).includes(n.icon)){out.push(`${at}: not a library icon outside ${n.motif}'s references`);continue;}
+  const sim=similarity(a,b).sim;
+  if(sim.toFixed(3)!==n.sim.toFixed(3))out.push(`${at}: measures ${sim.toFixed(4)} to ${n.reference}, not the recorded ${n.sim}`);
+  if(t===null||t===undefined||sim<t)out.push(`${at}: ${sim.toFixed(3)} is under ${n.motif}'s threshold ${t}, so it is no near-neighbour`);
  }
  return out;
 }

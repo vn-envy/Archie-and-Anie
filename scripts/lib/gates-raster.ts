@@ -21,9 +21,11 @@ import {FRAME,lightness,mask,maskBox,morph,rasterArt,type Raster} from './raster
  *    inside each silhouette eroded by a pixel, over the union of the two silhouettes), against the 385 library icons
  *    and every registry shape. A shape whose nearest neighbour reaches T names it in its sidecar's `distinguish`;
  *    T + 0.10 fails as a near-duplicate.
- *  T and any G6 rule that more than 10% of the library fails are calibrated (calibrate-raster-gates.ts). The integrator
- *  records what is adopted in RASTER_DIR/thresholds.json, each gate's status on its own (G6 also reports only for a
- *  batch whose engine mask run disagreed or did not happen); a gate reports only until that file says `gate` for it.
+ *  T and any G6 rule that more than 10% of the library fails are calibrated (calibrate-raster-gates.ts). What is adopted
+ *  is in RASTER_DIR/thresholds.json (adopted on the integrator's call 3 of 22 Oct), each gate's status on its own (G6
+ *  also reports only for a batch whose engine mask run disagreed or did not happen); a gate reports only until that
+ *  file says `gate` for it. The file also records each known near-neighbour of a raster motif: a library icon at or
+ *  above the motif's threshold that is not the motif, kept in view instead of raising the threshold over it.
  *  The motif check is two gates (integrator call 10 of 21 Oct: "the motif check gates on the structural detectors
  *  first"): M, a flag found by a structural detector (a figure, a coin stack, a hex prism), and Mr, a flag found only
  *  by raster similarity to a motif's reference icons. Mr may gate only once M does, and reports when the file leaves it
@@ -50,14 +52,18 @@ export const RASTER_DIR='docs/evaluations/raster-gates-2026-11';
 export const RASTER_GATES=['G6','G8','M','Mr'] as const;
 export type RasterGate=(typeof RASTER_GATES)[number];
 type Batch=number|'R';
+/** A library icon that reaches a raster motif's reference at or above its threshold without being that motif. Library
+ *  icons are never checked, so it flags nothing; a shape drawn like it would sit near it under G8. */
+export type NearNeighbour={motif:string;icon:string;reference:string;sim:number;reason:string};
 /** status: each gate's own; g6ReportOnly: the batches whose engine mask run disagreed or did not happen (D6). */
-export type Thresholds={status:Record<RasterGate,'report'|'gate'>;g6ReportOnly:Batch[];g6:G6Rules;T:number|null;motifs:Record<string,number>;source:string};
+export type Thresholds={status:Record<RasterGate,'report'|'gate'>;g6ReportOnly:Batch[];g6:G6Rules;T:number|null;motifs:Record<string,number>;nearNeighbours:NearNeighbour[];source:string};
 const unit=z.number().min(0).max(1),mode=z.enum(['report','gate']);
 const adoptedSchema=z.object({status:z.object({G6:mode,G8:mode,M:mode,Mr:mode.default('report')}).strict()
   .refine(s=>s.Mr!=='gate'||s.M==='gate','Mr (the raster motif detection) gates only once M (the structural detectors) does: integrator call 10'),
  g6ReportOnly:z.array(z.union([z.number().int().min(1),z.literal('R')])),
  g6:z.object({components:z.number().int().min(1),coverage:z.tuple([unit,unit]),levels:z.number().int().min(1).max(9),mark:z.number().positive()}).strict(),
- T:unit,motifs:z.record(unit)}).strict();
+ T:unit,motifs:z.record(unit),
+ nearNeighbours:z.array(z.object({motif:z.string().min(1),icon:z.string().min(1),reference:z.string().min(1),sim:unit,reason:z.string().min(12)}).strict()).default([])}).strict();
 /** thresholds.json's content, checked; Mr reports when the file leaves it out. */
 export const parseThresholds=(v:unknown):Omit<Thresholds,'source'>=>adoptedSchema.parse(v) as Omit<Thresholds,'source'>;
 export const REPORT_ONLY={G6:'report',G8:'report',M:'report',Mr:'report'} as const;
@@ -66,7 +72,7 @@ export function thresholds(root='.'):Thresholds{
  const adopted=join(root,RASTER_DIR,'thresholds.json'),cal=join(root,RASTER_DIR,'calibration.json');
  if(existsSync(adopted))return {...parseThresholds(JSON.parse(readFileSync(adopted,'utf8'))),source:adopted};
  const T=existsSync(cal)?(JSON.parse(readFileSync(cal,'utf8')) as {g8:{T:number}}).g8.T:null;
- return {status:{...REPORT_ONLY},g6ReportOnly:[],g6:G6_RULES,T,motifs:{},source:T===null?'the plan (no calibration yet)':`${cal} (proposed T; not adopted)`};
+ return {status:{...REPORT_ONLY},g6ReportOnly:[],g6:G6_RULES,T,motifs:{},nearNeighbours:[],source:T===null?'the plan (no calibration yet)':`${cal} (proposed T; not adopted)`};
 }
 /** Whether `gate` blocks a shape of `batch` (unknown: every batch). */
 export const gating=(th:Pick<Thresholds,'status'|'g6ReportOnly'>,gate:RasterGate,batch?:Batch)=>

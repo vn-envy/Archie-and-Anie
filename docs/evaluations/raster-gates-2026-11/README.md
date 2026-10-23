@@ -3,8 +3,10 @@
 The G6 and G8 raster gates and the motif check (docs/strategy/p3-explain-anything-plan.md, D6, 3.11 and Q25) are
 calibrated here, over the 385 library icons and the six P2 shapes, before they gate batch 1.
 
-**Status: report-only.** check-shapes runs every gate and its planted controls, reports the P2 six, and reports P3 ids
-without failing them, until `thresholds.json` exists here and says `"gate"` for a gate.
+**Status: adopted on 23 Oct 2026** (the integrator's call 3 of 22 Oct). `thresholds.json` is the day-6 proposal,
+renamed, with G8 set to gate (below). G8 and the structural motif check (`M`) gate P3 ids; G6 and the raster motif
+check (`Mr`) report until the engine-mask run of days 10-12. check-shapes runs every gate and its planted controls and
+reports the P2 six.
 
 Every raster is the 122-unit layout frame (the isogen layout's `FRAME`) drawn at the size named, as 3.11 has it. The
 product draws icons in the 130-unit viewBox (-65 to 65), so G6's 32 px is about 34 px of the product's 32 px icon. The
@@ -24,12 +26,14 @@ compare with these.
     catalogue group match the motif's `allowed`, and the 5 nearest icons whatever their similarity (the margin under
     a motif threshold);
   - `p2`: the six P2 shapes' G6 results, nearest neighbours and motif flags.
-- `thresholds.json` (the integrator's, by day 6): what is adopted. Until it exists, the gates read the plan's G6 rules
-  and the proposed `T` from `calibration.json`, and report only.
+- `thresholds.json`: what is adopted. Without it, the gates would read the plan's G6 rules and the proposed `T` from
+  `calibration.json`, and report only.
 
   ```json
   {"status": {"G6": "report", "G8": "gate", "M": "gate", "Mr": "report"}, "g6ReportOnly": [1, 2, 3, 4, 5, 6, 7, "R"],
-   "g6": {"components": 1, "coverage": [0.15, 0.55], "levels": 3, "mark": 12}, "T": 0.64, "motifs": {}}
+   "g6": {"components": 1, "coverage": [0.15, 0.55], "levels": 3, "mark": 12}, "T": 0.64,
+   "motifs": {"person": 0.64, "hex": 0.64, "truck": 0.64, "bot": 0.64},
+   "nearNeighbours": [{"motif": "bot", "icon": "vector_store", "reference": "sandbox", "sim": 0.681, "reason": "…"}]}
   ```
 
   `status` sets each gate on its own: `report` or `gate`. The motif check is two gates, as integrator call 10 has it
@@ -39,17 +43,16 @@ compare with these.
   (D6); `g6ReportOnly` lists the batches (`1` to `7`, or `"R"`) whose run disagreed or did not happen, and G6 only
   reports for their ids while it gates the rest. Until that run, call 10 lists every batch there, so G6 reports even if
   its status is set to `gate` by mistake. A P3 id's batch is the batch that approved it in
-  `assets/shapes/approvals.json`; a draft in `drafts/P/` counts as batch 2. `motifs` sets a threshold for a
+  `assets/shapes/approvals.json`; a draft counts in the batch of its folder, `drafts/<N>/`, which follows
+  `spec-list.json`'s batches (the preview's two figures are in `drafts/2/`). `motifs` sets a threshold for a
   raster-detected motif (`truck`, `bot`, and the reference icons of `person` and `hex`); a motif left out uses `T`.
-  `assets/shapes/motifs.json` carries no thresholds, so this file decides them all. The owner approves only the motif list (`assets/shapes/motifs.json`, Q5, approved
-  on 20 Oct 2026); the thresholds are the integrator's engineering call, recorded below with their reasons.
-- `thresholds.proposed.json`: WS-Bb's proposal for `thresholds.json`, from the day-6 run below. The integrator adopts it
-  by renaming it (with any change) and recording the reasons under "Thresholds adopted". check-shapes parses it under
-  the gates' own schema (`parseThresholds` in `scripts/lib/gates-raster.ts`) on every run. It records call 10 as
-  written: G6 reports, with every batch in `g6ReportOnly`; the structural motif detectors gate (`M`); the raster ones
-  report (`Mr`). G8 stays at `report`, as the first proposal had it: call 10 does not settle G8, while D6 has it gate
-  once `T` is recorded, so that is the integrator's call. Adopting the file as it stands changes no result today: no
-  draft on the tree has a structural motif flag, and none reaches `T`.
+  `assets/shapes/motifs.json` carries no thresholds, so this file decides them all. `nearNeighbours` records each
+  library icon that reaches a raster motif's reference at or above the threshold without being that motif; check-shapes
+  fails an entry that no longer measures as recorded (to 3 places), falls under its threshold, or names one of the
+  motif's own references. The owner approves only the motif list (`assets/shapes/motifs.json`, Q5, approved on 20 Oct
+  2026); the thresholds are the integrator's engineering call, recorded below with their reasons.
+- `thresholds.proposed.json` (gone): WS-Bb's day-6 proposal. It was renamed to `thresholds.json` on 23 Oct, so its
+  history follows the file.
 - `compile-cost.json` (WS-Bb step 8, later): each id's compile medians from `check:shapes:cost`.
 
 ## The first run (20 Oct 2026, at the P3 base)
@@ -147,4 +150,14 @@ and gives the median of the three runs' warm medians, with the range. The first 
 
 ## Thresholds adopted
 
-Not yet recorded (the integrator, by day 6).
+Adopted on 23 Oct 2026 by WS-Bb, on the integrator's call 3 of 22 Oct ("The integrator's calls on Bb's asks" in
+`docs/strategy/p3-integrator-log.md`), with check-shapes green on the same tree:
+
+| Gate | Adopted | Why |
+|---|---|---|
+| G6 | `report`, every batch (1-7 and R) in `g6ReportOnly` | Call 10 of 21 Oct and call 3: G6 reports until the engine-mask run of days 10-12 agrees (D6). The rules are the plan's: no rule fails more than 10% of the library. |
+| G8 | `gate`, `T` = 0.64 | D6 has G8 gate once `T` is recorded, and call 3 records it. The proposal left G8 at `report` because call 10 did not settle it; the builder's task for 23 Oct lists G8 among the gates batches 1 and 2 pass. **The integrator confirms this one line**; no draft on the tree reaches `T`, so the choice changes no result today. |
+| M | `gate` | Call 10: the motif check gates on the structural detectors first (a figure, a coin stack, a hex prism). |
+| Mr | `report` | Call 3: the raster similarity reports until the engine-mask run. The schema refuses `Mr` at `gate` while `M` reports. |
+| motifs | `T` (0.64) for person, hex, truck and bot | The calibration's margins: the closest other icon to the person references is profit at 0.607, to hex fine_tune at 0.475 (a model, so allowed), to truck queue at 0.479. |
+| bot | 0.64, with vector_store recorded | vector_store reaches the bot reference sandbox at 0.681. It is a library icon, never checked, so it flags nothing. Raising bot to 0.69 would clear it, but would also pass a real bot look-alike between 0.64 and 0.69. It is kept in `nearNeighbours`, so a P3 shape drawn like it is seen under G8 too. |
