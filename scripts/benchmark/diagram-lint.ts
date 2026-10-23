@@ -4,6 +4,7 @@ import {geometry,type Geometry} from '../../lib/architecture/geometry.ts';
 import {parsePath} from '../../lib/architecture/path.ts';
 import {nodeRect} from '../../lib/architecture/routing.ts';
 import {RING_X,RING_Y} from '../../lib/architecture/scaffold.ts';
+import {kindLint} from '../../lib/architecture/layouts/lint.ts';
 import {planAngle,ringLength,DOCK,DOCK_GAP} from '../../lib/architecture/layouts/cycle.ts';
 import {parseIr} from '../../lib/ir/text.ts';
 import {compileIr} from '../../lib/ir/compile.ts';
@@ -201,8 +202,8 @@ function main(){
    if(m.corners||m.clearance||m.offPort||m.foreign||!m.segments||m.fallbacks)failed||=`the kinded fixture ${id} fails D34`;
   }
   for(const t of templates()){
-   const m=measure(t.architecture,geometry(t.architecture));
-   console.log(`template ${t.id} (${t.kind})\tcorner touches ${m.corners}\tclearance touches ${m.clearance}\tends off their port ${m.offPort}\tthrough a foreign component ${m.foreign}\tsegments ${m.segments}\trouter fallbacks ${m.fallbacks}\tcompromised routes ${m.relaxed}`);
+   const g=geometry(t.architecture),m=measure(t.architecture,g),warn=kindLint(t.architecture,g).warnings;
+   console.log(`template ${t.id} (${t.kind})\tcorner touches ${m.corners}\tclearance touches ${m.clearance}\tends off their port ${m.offPort}\tthrough a foreign component ${m.foreign}\tsegments ${m.segments}\trouter fallbacks ${m.fallbacks}\tcompromised routes ${m.relaxed}${warn.length?`\tgroups not drawn as their own region: ${warn.join(', ')}`:''}`);
    if(m.corners||m.clearance||m.offPort||m.foreign||!m.segments||m.fallbacks)failed||=`the template ${t.id} fails D34`;
   }
   for(const line of plantedControls())console.log(`Planted control fails as it must: ${line}`);

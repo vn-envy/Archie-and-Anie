@@ -45,10 +45,17 @@ export function partMeets(p:BandPart,b:Extent):boolean{
  *  - lanes (journey): every component whose point is not inside its own lane's region, or is inside another's.
  *  - overlaps: two components' rectangles that meet, and an off-ring component on a scaffold band (ring members sit on
  *    the track by design).
- *  - fallback: the engine's, if it gave the system layout instead. */
-export function kindLint(a:Architecture,g:Geometry):{clockwise?:boolean;chronology:string[];lanes:string[];overlaps:string[];fallback?:string}{
- const view=a.view,out:{clockwise?:boolean;chronology:string[];lanes:string[];overlaps:string[];fallback?:string}={chronology:[],lanes:[],overlaps:[],...(g.fallback?{fallback:g.fallback}:{})};
+ *  - fallback: the engine's, if it gave the system layout instead.
+ *  - warnings (the integrator's 23 Oct call 3): groups a kinded view does not draw as their own region, so none is
+ *    dropped silently. A process or a journey draws a nested group as part of its top-level group ("crew in
+ *    pre_hospital"); a cycle or a timeline draws no group ("crew not drawn"). They are reported, not failed. */
+export type KindLint={clockwise?:boolean;chronology:string[];lanes:string[];overlaps:string[];warnings:string[];fallback?:string};
+export function kindLint(a:Architecture,g:Geometry):KindLint{
+ const view=a.view,out:KindLint={chronology:[],lanes:[],overlaps:[],warnings:[],...(g.fallback?{fallback:g.fallback}:{})};
  if(!view)return out;
+ const flat=view.kind==='process'||view.kind==='journey';
+ // A fallback draws the system layout, which draws every group.
+ for(const b of a.boundaries)if(!g.fallback&&(b.parent||!flat))out.warnings.push(flat?`${b.id} in ${b.parent}`:`${b.id} not drawn`);
  const deg=180/Math.PI,ring=g.scaffold?.find(s=>s.kind==='ring');
  if(view.kind==='cycle'){
   const loop=view.loop??[],n=loop.length;
