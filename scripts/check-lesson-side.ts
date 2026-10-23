@@ -142,7 +142,7 @@ for(const [t,cls] of [
  ['How the immune system of a patient responds to a virus','mechanism'],["How a patient's body responds to a new kidney",'mechanism'],["How a patient’s kidneys filter blood",'mechanism'],["How a pilot's ears pop on a plane",'mechanism'],
  ['How rocks are sorted by a river','mechanism'],['How a doctor treats a patient','process'],['How a patient is treated by a doctor','process'],['How rocks are sorted by a lab','process'],['How blood is tested','process'],
  ['How the council of a city decides','process'],['How a lab tests river water','process'],
- ['How a team of engineers tests a jet engine','process'],['How a team of doctors tests blood for a virus','process'],['How a panel of doctors reviews a heart scan','process'],
+ ['How a team of engineers tests a jet engine','process'],['How a group of engineers tests a jet engine','process'],['How a team of doctors tests blood for a virus','process'],['How a panel of doctors reviews a heart scan','process'],
  ['How a blood sample is tested by a machine','process'],['How a heart is tested by an ECG machine','process'],['How food is handled by the gut','mechanism'],
  ['How the immune system of an elderly patient responds to a virus','mechanism'],['How the lungs of a transplant patient respond to infection','mechanism'],['How the heart of a young patient responds to a new valve','mechanism'],
  ['How the brain of a sleeping patient responds to noise','mechanism'],['How the kidneys of a diabetic patient respond to insulin','mechanism'],

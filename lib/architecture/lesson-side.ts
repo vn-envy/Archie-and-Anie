@@ -22,16 +22,16 @@ export const SIDE_MAX_LINES=40;
  *  common topic needs.
  *  - h: human-only verbs. They keep a line on the diagram side whatever its nouns.
  *  - s: shared verbs, a process cue only with a person or an institution as their subject, or in the passive.
- *  - p: people, institutions and places of work, and a few documents (a ballot, a ticket, a waiting list). "people",
- *    "we" and "you" are on no list: they name the body as often as a role. A list counts only as a waiting list or a
- *    transplant list. "list" alone is on no list: it heads a list of parts ("List the parts of the heart"), or a ship
- *    lists.
+ *  - p: people, institutions and places of work, a few documents (a ballot, a ticket, a waiting list) and software (a
+ *    program, an app; S1 puts software on the process side). "people", "we" and "you" are on no list: they name the
+ *    body as often as a role. A list counts only as a waiting list or a transplant list. "list" alone is on no list:
+ *    it heads a list of parts ("List the parts of the heart"), or a ship lists.
  *  - x: mixed cues: a person-run chain of physical changes, or who eats whom.
  *  - then the 7 mechanism groups. */
 export const SIDE_LISTS:Record<'h'|'s'|'p'|'x'|SceneCategory,string>={
- h:'approve buy count elect forecast hire monitor name order paid pay prepare publish recall register sell sold vote warn',
+ h:'approve buy count elect forecast hire monitor name order paid pay prepare publish recall register rent sell sold vote warn',
  s:'decide deliver handle issue match pass plan report respond review serve sort test treat',
- p:'agency ambulance bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law listener market mechanic newspaper newsroom nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery ticket tourist transplant_list vet waiting_list zoo',
+ p:'agency ambulance app bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab landlord law listener market mechanic newspaper newsroom nurse office paramedic patient pilot police program reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery team ticket tourist transplant_list vet waiting_list zoo',
  x:'ate eat food_chain harvest manufacture predator prey recycle',
  earth:'cave coast crust earthquake erosion erupt+ geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
  weather:'climate cloud el_nino evaporate+ flood+ fog hail hurricane lightning pressure rain+ rainbow sky snow+ storm thunder thunderstorm tornado vapour weather wind',
@@ -57,7 +57,7 @@ type Line={c:LessonClass;cues:string[]};
  *  - So does a shared verb whose subject, the nearest listed noun before it, is a person or an institution. A person in
  *    a possessive ("a patient's body", "patients' lungs") is not the subject, nor is a person after "of", "in",
  *    "inside" or "from" once a mechanism noun is the subject ("the immune system of an elderly patient", "cells in a
- *    patient"); with no listed subject before it, that person is the subject ("a team of engineers tests").
+ *    patient"); with no listed subject before it, that person is the subject ("a group of engineers tests").
  *  - So does a shared verb in the passive ("is tested"), unless a natural mechanism (not a machine) is named after
  *    "by" ("rocks are sorted by a river"). A machine that tests or sorts does so for the people who run it ("blood is
  *    tested by a machine"), so "coins are sorted by a machine" stays on the diagram side too, a miss taken for that.
