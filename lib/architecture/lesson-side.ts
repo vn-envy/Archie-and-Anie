@@ -22,14 +22,16 @@ export const SIDE_MAX_LINES=40;
  *  common topic needs.
  *  - h: human-only verbs. They keep a line on the diagram side whatever its nouns.
  *  - s: shared verbs, a process cue only with a person or an institution as their subject, or in the passive.
- *  - p: people, institutions and places of work. "people", "we" and "you" are on no list: they name the body as often
- *    as a role.
+ *  - p: people, institutions and places of work, and a few documents (a ballot, a ticket, a waiting list). "people",
+ *    "we" and "you" are on no list: they name the body as often as a role. A list counts only as a waiting list or a
+ *    transplant list. "list" alone is on no list: it heads a list of parts ("List the parts of the heart"), or a ship
+ *    lists.
  *  - x: mixed cues: a person-run chain of physical changes, or who eats whom.
  *  - then the 7 mechanism groups. */
 export const SIDE_LISTS:Record<'h'|'s'|'p'|'x'|SceneCategory,string>={
  h:'approve buy count elect forecast hire monitor name order paid pay prepare publish recall register sell sold vote warn',
  s:'decide deliver handle issue match pass plan report respond review serve sort test treat',
- p:'agency ambulance bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law list listener market mechanic newspaper newsroom nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery ticket tourist vet zoo',
+ p:'agency ambulance bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law listener market mechanic newspaper newsroom nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery ticket tourist transplant_list vet waiting_list zoo',
  x:'ate eat food_chain harvest manufacture predator prey recycle',
  earth:'cave coast crust earthquake erosion erupt+ geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
  weather:'climate cloud el_nino evaporate+ flood+ fog hail hurricane lightning pressure rain+ rainbow sky snow+ storm thunder thunderstorm tornado vapour weather wind',
