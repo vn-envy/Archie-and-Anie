@@ -88,6 +88,18 @@ export function samePlaced(mine: string, built: string): boolean {
   return mine.slice(at) === built.slice(at);
 }
 
+/** The build's minify options, as minifySync takes them. Vite gives the client build "es9999" among its targets. The
+ *  bundler's own minify pass accepts it, but minifySync refuses it ("Invalid target 'es9999'") and returns no code, so
+ *  no client chunk could be placed. "esnext" is the same target, and with it every client chunk minifies again to its
+ *  built code, byte for byte. */
+export function minifyAgain<T extends object>(m: T): T {
+  const c = (m as { compress?: unknown }).compress;
+  if (!c || typeof c !== "object") return m;
+  const t = (c as { target?: unknown }).target, es = (x: string) => (x.trim() === "es9999" ? "esnext" : x);
+  const target = typeof t === "string" ? t.split(",").map(es).join(",") : Array.isArray(t) ? t.map((x) => (typeof x === "string" ? es(x) : x)) : t;
+  return { ...m, compress: { ...c, target } };
+}
+
 type Chunk = { file: string; bytes: number; sha256: string; modules: Record<string, number[]> | null; why?: string; members?: string[] };
 
 export function moduleLedgerPlugin(o: { envs?: string[]; place?: string[] } = {}): Plugin {
@@ -122,7 +134,7 @@ export function moduleLedgerPlugin(o: { envs?: string[]; place?: string[] } = {}
         const env = this.environment?.name ?? "";
         if (!ours(env)) return;
         const outDir = path.resolve(root, this.environment.config.build.outDir), chunks: Chunk[] = [];
-        const minify = typeof options.minify === "object" ? options.minify : null;
+        const minify = typeof options.minify === "object" ? minifyAgain(options.minify) : null;
         for (const out of Object.values(bundle)) {
           if (out.type !== "chunk") continue;
           const base = { file: out.fileName, bytes: Buffer.byteLength(out.code), sha256: createHash("sha256").update(out.code).digest("hex") };

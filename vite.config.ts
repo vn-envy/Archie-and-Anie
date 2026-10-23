@@ -67,8 +67,9 @@ export default defineConfig(async () => {
       sites({ mockAuth: !managedLinux }),
       // The Worker's RSC environment bundles no icon art; its share renders load it per id from static assets.
       artEnvPlugin(),
-      // Which source module each byte of every chunk came from (dist/.module-ledger), for check-startup's byte ledger.
-      moduleLedgerPlugin(),
+      // Which source module each byte of every chunk came from (dist/.module-ledger), for check-startup's byte ledger:
+      // the Worker's chunks, and the client's, whose home graph holds render.ts and with it WS-C's engines.
+      moduleLedgerPlugin({ place: ["rsc", "ssr", "client"] }),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,

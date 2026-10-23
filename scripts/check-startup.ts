@@ -63,6 +63,9 @@ import type {CsId,IconArt} from '../lib/shapes/types';
  *        item's 1.25 KiB (call 6), the stand-in marks, and SCENE_EVENTS, whose copies may grow by 300 B raw in all. An
  *        item may hold part of its cap for a module not landed yet (the IR item: 429 B for lib/ir/icon-variety.ts).
  *        WS-G's client line: the router and its chip, lazy, at most 2.5 KiB gzip in the client chunks that hold them.
+ *        The client home line's items (integrator log, 23 Oct, call 1): render.ts is in the client home graph, so
+ *        WS-C's engines are an item of that line, at most 5.0 KiB over their a3cff9d bytes there (HOME_BASE, measured
+ *        on a fresh a3cff9d build), and the rest of the line at most 25 KiB; measured from the client module ledger.
  *    (i) --player-out <file> writes the built mountStory found in the RSC output (check-player-parity's second pass).
  *        The kit route of lib/art/worker.ts is probed in Node: a cs_ id outside the bundled six is fetched once from
  *        /kit/<id>.json, the six never, a malformed file is logged and not kept, and a KitArtMissing redraws.
@@ -377,20 +380,29 @@ type Env='rsc'|'ssr';
  *    at most 0.3 KB raw) and the stand-in marks (icon variety section 9, 0.6 KiB per copy on 2 Worker copies; the
  *    client home copy is in the client's +30 KiB);
  *  - each of these is taken from the item with the most measured slack, as call 6 says. On the merged tree (1d7677a)
- *    that is the layout item, at +142 B rsc and +275 B ssr of 4.5 KiB per copy, so it is 3.5 KiB per copy now.
+ *    that was the layout item, at +142 B rsc and +275 B ssr of 4.5 KiB per copy, so it went to 3.5 KiB per copy;
+ *  - 23 Oct, call 1: with WS-C's engines and WS-A's carry items measured, the layout item is 5.0 KiB per copy (+1.5 x 2
+ *    = +3,072 B) and the IR item 4.0 KiB per copy (+1.5 x 1 = +1,536 B), +4,608 B in all. The two items with the
+ *    most measured slack give the same 4,608 B: the full specs (10,240 B of slack, no copy yet) go from 10 to 8.5 KiB
+ *    (-1,536 B), and the shape index (5,120 B, no copy yet) from 5 to 2 KiB (-3,072 B). Both are the lesson's lazy
+ *    chunk, and both are what Q13's ASSETS path would move off the Worker after the day-17 sync. 8.5 KiB holds the six
+ *    and the plan's 70 P3 specs at the 109 B each that WS-Bb's 8 drafts cost (1,043 + 70 x 109 = 8,673 B of 8,704 B);
+ *    2 KiB holds 70 index entries of the structural fields (name, domains, fallbackIcon, kind, requires: about 1.6 KiB
+ *    from the same 8 sidecars), not entries that carry each sidecar's object and useWhen text (about 6.0 KiB, over
+ *    the old 5 KiB as well). WS-C's engines are also an item of the client home line (HOME_ENGINES).
  *  `since` is the base of an item a3cff9d's baseline does not itemise: its bytes per copy there, which move out of the
  *  base's code outside every item, measured where its modules are a3cff9d's own blobs. `rawCap` caps the raw
  *  characters its copies grow by in all. `booked` holds part of its cap for a named module that has not landed yet:
  *  the copy's growth and the bookings not landed must fit the cap together. */
 type Item={item:string;modules:RegExp;hosts?:RegExp;planned?:Env[];perCopy:number;since?:{measured:string;blobs:Record<string,string>;gzip:Partial<Record<Env,number>>;raw:Partial<Record<Env,number>>};rawCap?:number;booked?:{module:string;what:string;bytes:number}[]};
 const ITEMS:Item[]=[
- {item:'layout engines, geometry, path, scaffold, router occupancy',modules:/^lib\/architecture\/(?:render|geometry|path|routing|scaffold)\.ts$|^lib\/architecture\/layouts\/(?!validate\.ts$)/,perCopy:3.5},
+ {item:'layout engines, geometry, path, scaffold, router occupancy',modules:/^lib\/architecture\/(?:render|geometry|path|routing|scaffold)\.ts$|^lib\/architecture\/layouts\/(?!validate\.ts$)/,perCopy:5},
  {item:'viewProblem and the version-2 schema checks',modules:/^lib\/studio\/project\.ts$|^lib\/architecture\/layouts\/validate\.ts$/,perCopy:1.25},
- {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',modules:/^lib\/ir\/[^/]+\.ts$/,perCopy:2.5,booked:[{module:'lib/ir/icon-variety.ts',what:'standInMarks and the same-thing key (icon variety section 9, WS-A 4.13)',bytes:429}]},
+ {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',modules:/^lib\/ir\/[^/]+\.ts$/,perCopy:4,booked:[{module:'lib/ir/icon-variety.ts',what:'standInMarks and the same-thing key (icon variety section 9, WS-A 4.13)',bytes:429}]},
  {item:'registry-ids.json',modules:/^lib\/shapes\/registry-ids\.json$/,hosts:/^lib\/shapes\/registry\.ts$/,perCopy:2.5},
  {item:'kit runtime: sha256, the kit-art and spec chains, the art route',modules:/^lib\/shapes\/(?:registry|registry-none|sha256)\.ts$|^lib\/architecture\/kit-art\.ts$|^lib\/art\/(?:source|worker|kit-none)\.ts$/,perCopy:1.5},
- {item:'full specs (registry-all), lazy',modules:/^lib\/shapes\/registry-all\.json$/,planned:['rsc'],perCopy:10},
- {item:'shape index, lazy',modules:/^lib\/shapes\/shape-index\.json$|^lib\/ir\/indexed-shapes\.json$/,planned:['rsc'],perCopy:5},
+ {item:'full specs (registry-all), lazy',modules:/^lib\/shapes\/registry-all\.json$/,planned:['rsc'],perCopy:8.5},
+ {item:'shape index, lazy',modules:/^lib\/shapes\/shape-index\.json$|^lib\/ir\/indexed-shapes\.json$/,planned:['rsc'],perCopy:2},
  {item:'narration and the player batch (D35)',modules:/^lib\/studio\/(?:story-player|story-player-narrated|story-schedule|captions)\.ts$/,perCopy:2},
  {item:'studio code that stays static',modules:/^components\/studio\/(?:diagram-studio|studio-tab|icon-report)\.tsx$|^lib\/studio\/kit-client\.ts$/,perCopy:1.5},
  {item:'stand-in marks (icon variety)',modules:/^lib\/architecture\/stand-in-marks\.ts$/,planned:['rsc','ssr'],perCopy:0.6},
@@ -425,7 +437,7 @@ function placedChunks(files:string[]):Placed[]{
  return files.filter(f=>f.endsWith('.js')).map(file=>out.get(file)??{file,env:envOf(file),text:readFileSync(path.join(SERVER,file),'utf8'),modules:null,why:'not a bundle chunk (a plugin writes it)'});
 }
 /** The [start, end) ranges of the modules `test` matches, sorted. */
-const rangesOf=(c:Placed,test:(m:string)=>boolean)=>Object.entries(c.modules??{}).filter(([m])=>test(m)).flatMap(([,r])=>r.flatMap((x,i)=>i%2?[]:[[x,r[i+1]]])).sort((a,b)=>a[0]-b[0]);
+const rangesOf=(c:Pick<Placed,'modules'>,test:(m:string)=>boolean)=>Object.entries(c.modules??{}).filter(([m])=>test(m)).flatMap(([,r])=>r.flatMap((x,i)=>i%2?[]:[[x,r[i+1]]])).sort((a,b)=>a[0]-b[0]);
 const cut=(text:string,ranges:number[][])=>{let out='',at=0;for(const [s,e] of [...ranges].sort((a,b)=>a[0]-b[0])){if(s>at)out+=text.slice(at,s);at=Math.max(at,e);}return out+text.slice(at);};
 /** Per item and environment: gzip bytes per copy, by chunk; raw characters; and the gzip bytes of each booked module
  *  that has landed, by booking. */
@@ -491,7 +503,7 @@ function ledger(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code:number}
 /** Deterministic text gzip cannot shrink: `n` base64 characters from a fixed seed. */
 function incompressible(n:number,seed=1){let s=seed>>>0,out='';const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';while(out.length<n){s=(Math.imul(s,1664525)+1013904223)>>>0;out+=B[s>>>26];}return out;}
 /** `c` with `extra` inserted at the end of `module`'s last range, which grows by it (every later range moves). */
-function plant(c:Placed,module:string,extra:string):Placed{
+function plant<C extends Pick<Placed,'text'|'modules'>>(c:C,module:string,extra:string):C{
  const r=c.modules![module],at=r[r.length-1],move=(x:number)=>x>=at?x+extra.length:x;
  return {...c,text:c.text.slice(0,at)+extra+c.text.slice(at),modules:Object.fromEntries(Object.entries(c.modules!).map(([m,x])=>[m,m===module?[...x.slice(0,-1),at+extra.length]:x.map(move)]))};
 }
@@ -547,6 +559,89 @@ function ledgerControls(now:{ledger:Ledger;code:number},chunks:Placed[],nonArt:(
 }
 /** The item and chunks the two-chunk control planted into, for the gate's line. */
 let splitDone='';
+
+// --- P3 (e): the client home line's items ---------------------------------------------------------------------------
+/** WS-C's engines in the client home line (integrator log, 23 Oct, call 1). render.ts is in the client home graph, not
+ *  in a lazy studio chunk as section 7 assumed, so the engines load with the home page. They are an item of the line:
+ *  their bytes in the home graph may grow by at most 5.0 KiB gzip, as each Worker copy may, and the rest of the line by
+ *  at most CLIENT_HOME_KIB - 5 = 25 KiB, so the line stays +30 KiB. They are measured as the Worker items are: in every
+ *  home-graph chunk that holds their modules, the chunk's non-art gzip-6 less the chunk's without them, from
+ *  dist/.module-ledger/client.json (the plugin places the client for this item), summed. The other Worker items'
+ *  home-graph bytes print beside them, reported only. */
+const HOME_ENGINES={item:'layout engines (WS-C) in the client home graph',modules:ITEMS[0].modules,perCopy:5};
+const HOME_REPORTED=[HOME_ENGINES,...ITEMS.slice(1)].map(it=>({item:it.item,modules:it.modules}));
+/** The home graph's bytes per item at a3cff9d. The baseline does not itemise the client, so they were measured with
+ *  --home-items-of on a fresh build of 97ec8a3 (a3cff9d's sources, with build/module-ledger-plugin.ts placing the
+ *  client), as accabc5 measured the Worker's items. In that build the one home chunk that holds the engines'
+ *  modules (render.ts and routing.ts) is the baseline's recorded chunk byte for byte (`chunk`, which the gate checks
+ *  against the baseline file). Its home graph is 294,372 B against the recorded 294,373 B: 5 other home chunks differ
+ *  only in hashed chunk names (the same raw length, gzip within 3 B), so the total may differ by HOME_NOISE. The
+ *  engines' home copy, 9,872 B, is the same as their ssr copy at a3cff9d. */
+const HOME_BASE={measured:'a fresh build of 97ec8a3 with the module ledger plugin, 23 Oct',clientHome:294372,
+ chunk:{file:'_next/static/chunks/render-DoegtYlM.js',raw:14219445,gzip:520568},
+ items:{[HOME_ENGINES.item]:9872,[ITEMS[4].item]:323} as Record<string,number>};
+const HOME_NOISE=16;
+/** The client chunks the a3cff9d baseline recorded (file, raw and gzip bytes). */
+const homeRecorded=()=>(JSON.parse(readFileSync(BASELINE_P3,'utf8')) as {chunks:{client:{file:string;raw:number;gzip:number}[]}}).chunks.client;
+type HomeChunk={file:string;text:string;modules:Record<string,number[]>|null;members:string[]};
+/** The client home graph of the build under `root`: its files, its non-art gzip as gate (e) counts it, and each chunk
+ *  with its module ranges from the client ledger, each checked against the built file. */
+async function homeOf(root:string){
+ const server=path.join(root,'server'),client=path.join(root,'client'),lf=path.join(root,'.module-ledger','client.json');
+ const assets=(await import(pathToFileURL(path.resolve(server,'vinext-client-assets.js')).href)).default as {appBootstrapPreinitModules:string[];dynamicPreloads:Record<string,string[]>};
+ const entries=[...assets.appBootstrapPreinitModules.map(f=>f.replace(/^\//,'')),...(assets.dynamicPreloads['app/page.tsx']||[])].filter(f=>f.endsWith('.js'));
+ const files=(await graph(client))(entries),code=files.map(f=>scanChunk(client,f)).reduce((n,c)=>n+c.gzip-c.artGzip,0);
+ if(!existsSync(lf))throw new Error(`${lf} is missing: build with build/module-ledger-plugin.ts (npm run build).`);
+ const l=JSON.parse(readFileSync(lf,'utf8')) as {chunks:{file:string;sha256:string;modules:Record<string,number[]>|null;members?:string[]}[]},by=new Map(l.chunks.map(c=>[c.file,c]));
+ const chunks:HomeChunk[]=files.filter(f=>f.endsWith('.js')).map(f=>{
+  const c=by.get(f),text=readFileSync(path.join(client,f),'utf8');
+  if(!c)return {file:f,text,modules:null,members:[]};
+  if(createHash('sha256').update(text).digest('hex')!==c.sha256)throw new Error(`${lf}: ${f} is not the built file: rebuild.`);
+  return {file:f,text,modules:c.modules,members:c.modules?Object.keys(c.modules):c.members??[]};
+ });
+ return {files,code,chunks};
+}
+/** Each item's bytes in the home graph: leave one out, summed over the home chunks that hold its modules. A home chunk
+ *  the ledger cannot place but which renders one of the item's modules is listed, as the item cannot be measured there. */
+function homeItems(chunks:HomeChunk[],items:{item:string;modules:RegExp}[]){
+ const out=Object.fromEntries(items.map(it=>[it.item,{bytes:0,chunks:{} as Record<string,number>,unplaced:[] as string[]}]));
+ for(const c of chunks){
+  if(!c.modules){for(const it of items)if(c.members.some(m=>it.modules.test(m)))out[it.item].unplaced.push(c.file);continue;}
+  const art=rangesOf(c,m=>ART_MODULE.test(m)),whole=gz(cut(c.text,art));
+  for(const it of items){const r=rangesOf(c,m=>it.modules.test(m));if(!r.length)continue;const b=whole-gz(cut(c.text,[...art,...r]));out[it.item].chunks[c.file]=b;out[it.item].bytes+=b;}
+ }
+ return out;
+}
+/** The engines item and the rest of the client home line against HOME_BASE and the baseline's clientHome. */
+function homeLine(baseHome:number,engines:{bytes:number;unplaced:string[]},home:number,recorded:{file:string;raw:number;gzip:number}[]=homeRecorded()){
+ const growth=engines.bytes-(HOME_BASE.items[HOME_ENGINES.item]??NaN),rest=home-baseHome-growth,restCap=(CLIENT_HOME_KIB-HOME_ENGINES.perCopy)*KIB;
+ const c=HOME_BASE.chunk,same=recorded.some(r=>r.file===c.file&&r.raw===c.raw&&r.gzip===c.gzip);
+ const problems=[
+  ...Math.abs(HOME_BASE.clientHome-baseHome)>HOME_NOISE?[`the home line's base was measured on a build whose home graph is ${HOME_BASE.clientHome} B, not within ${HOME_NOISE} B of the baseline's ${baseHome} B`]:[],
+  ...!same?[`the engines' base chunk ${c.file} (${c.raw} B, ${c.gzip} B gzip) is not the baseline's recorded chunk`]:[],
+  ...engines.unplaced.map(f=>`${HOME_ENGINES.item}: ${f} renders its modules and the client ledger cannot place it`),
+  ...!(growth<=HOME_ENGINES.perCopy*KIB)?[`${HOME_ENGINES.item} grew ${growth} B, over its ${HOME_ENGINES.perCopy} KiB`]:[],
+  ...rest>restCap?[`the rest of the client home line grew ${rest} B, over ${CLIENT_HOME_KIB-HOME_ENGINES.perCopy} KiB`]:[]];
+ return {growth,rest,restCap,problems};
+}
+/** Planted: incompressible text past the engines' cap in render.ts's range of the real home chunk, measured again,
+ *  fails the item by name; 64 B under the cap passes; the rest of the line 1 B over its 25 KiB, and an engines chunk
+ *  the ledger cannot place, fail. Returns what it got wrong. */
+function homeControls(chunks:HomeChunk[],baseHome:number,now:{bytes:number;unplaced:string[]},home:number):string[]{
+ const wrong:string[]=[],at=chunks.find(c=>c.modules?.['lib/architecture/render.ts']);
+ if(!at)return ['no placed home chunk holds lib/architecture/render.ts to plant into'];
+ const target=HOME_ENGINES.perCopy*KIB+128;let n=Math.ceil(target/0.75);while(gz(incompressible(n,7))<target)n+=64;
+ const extra=incompressible(n,7),alone=gz(extra),again=homeItems(chunks.map(c=>c===at?plant(c,'lib/architecture/render.ts',extra):c),[HOME_ENGINES])[HOME_ENGINES.item],grew=again.bytes-now.bytes;
+ if(grew<alone-64||grew>alone*1.5)wrong.push(`${alone} B planted in render.ts (${at.file}) measured as ${grew} B`);
+ if(!homeLine(baseHome,again,home+alone).problems.some(p=>p.startsWith(`${HOME_ENGINES.item} grew`)))wrong.push(`${kibs(alone)} planted in render.ts passed`);
+ const base=HOME_BASE.items[HOME_ENGINES.item]??0,under=HOME_ENGINES.perCopy*KIB-64;
+ if(homeLine(baseHome,{bytes:base+under,unplaced:[]},baseHome+under).problems.length)wrong.push('the engines 64 B under their cap failed');
+ const g=homeLine(baseHome,now,home);
+ if(!homeLine(baseHome,now,baseHome+g.growth+g.restCap+1).problems.some(p=>p.startsWith('the rest of the client home line')))wrong.push('the rest of the line 1 B over its cap passed');
+ if(!homeLine(baseHome,{...now,unplaced:['planted-AAAAAAAA.js']},home).problems.some(p=>p.includes('cannot place')))wrong.push('an engines chunk the ledger cannot place passed');
+ if(!homeLine(baseHome,now,home,homeRecorded().map(r=>r.file===HOME_BASE.chunk.file?{...r,gzip:r.gzip+1}:r)).problems.some(p=>p.includes('not the baseline\'s recorded chunk')))wrong.push('a base chunk 1 B off the baseline\'s passed');
+ return wrong;
+}
 /** Each host marker is its own module's alone among `sources`, some dist/server chunk holds it, and in every chunk
  *  that does the marker sits inside the ranges the ledger gives that module. */
 function hostProblems(sources:Map<string,string>,chunks:Placed[]):string[]{
@@ -836,6 +931,8 @@ async function measure(){
 type Measured=Awaited<ReturnType<typeof measure>>;
 
 // --- gates -----------------------------------------------------------------------------------------------------------
+// --home-items-of <dist>: the client home graph's bytes per item in another build (how HOME_BASE was recorded).
+if(arg('--home-items-of')){const h=await homeOf(arg('--home-items-of')!),items=homeItems(h.chunks,HOME_REPORTED);console.log(JSON.stringify({clientHome:h.code,files:h.files.length,items:Object.fromEntries(Object.entries(items).map(([k,v])=>[k,v.bytes])),chunks:Object.fromEntries(Object.entries(items).map(([k,v])=>[k,v.chunks])),unplaced:Object.fromEntries(Object.entries(items).filter(([,v])=>v.unplaced.length).map(([k,v])=>[k,v.unplaced]))},null,1));process.exit(0);}
 if(process.argv.includes(BUNDLE_CHILD)){console.log(JSON.stringify(await bundleProbe().catch((e:unknown)=>({ok:false,detail:`the bundle-mode probe threw: ${e instanceof Error?e.message:String(e)}`}))));process.exit(0);}
 const m=await measure();
 rmSync(WORK,{recursive:true,force:true});
@@ -938,6 +1035,12 @@ gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} ov
 gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again, each failing its item by name, measured at no less than its own gzip, no other item in the chunk moving by more than 64 B: 2 KiB in project.ts (rsc) on viewProblem's 1.25 KiB copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's 2 KiB copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
 const withinHome=(n:number)=>n<=pb.clientHome+CLIENT_HOME_KIB*KIB;
 gate('e P3 client home',withinHome(pm.clientHome)&&!withinHome(pb.clientHome+CLIENT_HOME_KIB*KIB+1),`${kib(pm.clientHome)} gzip, ${sign(pm.clientHome-pb.clientHome)}${kibs(pm.clientHome-pb.clientHome)} over ${p3b.base}, budget +${CLIENT_HOME_KIB} KiB (1 B over it fails, planted); cumulative ${sign(code(m.client.home)-code(b.client.home))}${kibs(code(m.client.home)-code(b.client.home))} over ${b.base} (P2's line, +40 KiB)`);
+// The client home line's items (23 Oct, call 1): WS-C's engines, at most 5.0 KiB, and the rest of the line, 25 KiB.
+const home=await homeOf('dist'),homeNow=homeItems(home.chunks,HOME_REPORTED),engines=homeNow[HOME_ENGINES.item],hl=homeLine(pb.clientHome,engines,home.code);
+const homePlanted=[...home.code!==pm.clientHome?[`the home graph measured twice gave ${home.code} B and ${pm.clientHome} B`]:[],...homeControls(home.chunks,pb.clientHome,engines,home.code)];
+const short=(f:string)=>f.replace(/-[\w-]{8}\.js$/,'-*.js');
+console.log(`P3 client home line, against ${p3b.base} (+${CLIENT_HOME_KIB} KiB): ${HOME_ENGINES.item} ${engines.bytes} B (${sign(hl.growth)}${hl.growth} B of ${HOME_ENGINES.perCopy} KiB; ${Object.keys(engines.chunks).map(short).join(', ')||'no chunk'}); the rest of the line ${sign(hl.rest)}${kibs(hl.rest)} of ${CLIENT_HOME_KIB-HOME_ENGINES.perCopy} KiB; base measured on ${HOME_BASE.measured}. Reported, the other items' bytes in the home graph: ${HOME_REPORTED.slice(1).map(it=>{const x=homeNow[it.item],was=HOME_BASE.items[it.item]??0;return `${it.item.split(/[,:(]/)[0].trim()} ${x.bytes} B (${sign(x.bytes-was)}${x.bytes-was} B)${x.unplaced.length?`, and in ${x.unplaced.map(short).join(', ')}, which the ledger cannot place`:''}`;}).join('; ')}.`);
+gate('e P3 client home items',!hl.problems.length&&!homePlanted.length,[...hl.problems,...homePlanted.map(x=>`planted: ${x}`)].join('; ')||`${HOME_ENGINES.item} ${sign(hl.growth)}${hl.growth} B of ${HOME_ENGINES.perCopy} KiB (render.ts is in the home graph), the rest of the line ${sign(hl.rest)}${kibs(hl.rest)} of ${CLIENT_HOME_KIB-HOME_ENGINES.perCopy} KiB, over a base whose home graph is the baseline's ${pb.clientHome} B; ${kibs(HOME_ENGINES.perCopy*KIB+128)} planted in render.ts fails the engines by name, 64 B under passes, the rest 1 B over, an engines chunk the ledger cannot place and a base chunk 1 B off the baseline's fail (planted)`);
 // WS-G's client line: lazy with the Lesson tab, at most 2.5 KiB gzip, every client chunk holding its modules counted whole.
 type SideChunk={file:string;gzip:number;members:Set<string>;home:boolean};
 function sideLine(chunks:SideChunk[]){
