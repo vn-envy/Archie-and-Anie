@@ -12,8 +12,12 @@ No builder opens any of these: not WS-A's tuner, not WS-B's sidecar and spec aut
 - Any row of `scripts/fixtures/resolver/fresh-p3.json`, the dev rows included. The tuner sees the fresh dev cases only
   through `check-resolver --dev-only` output. That output names an open or failing dev case by its id only, and says
   whether it is open. It prints no label, description, list or pick, with or without `--verbose`. Until 23 Oct it also
-  printed the label and pick (the integrator log, 23 Oct morning call 3). check-resolver's leak row now fails if any
-  fresh-p3 label is in a run's output, and an uncaught failure whose message holds one is withheld.
+  printed the label and pick (the integrator log, 23 Oct morning call 3). check-resolver's leak row now fails if a
+  fresh-p3 label is in a run's output, and an uncaught failure whose message holds one is withheld. The tuner's run
+  (`--dev-only`) looks for the dev labels only, so the row can tell the tuner nothing about the held-out labels. The
+  integrator's run looks for all 60. A canary written to stdout and stderr proves the row reads the run's real output.
+  The row has blind spots. The match is case-sensitive and whole-word. A label that is also another set's text, or a
+  word of `check-resolver.ts`, is caught only next to its case id.
 - `docs/evaluations/founder-set-2026-11/p3-exposures.md`, the integrator's record of exposures. It names held-out case
   ids, and WS-A step 6 adds the picks of failing held-out cases to it.
 - The integrator's review sheets and drafts, which show held-out rows. They are kept out of the repo, as the plan's

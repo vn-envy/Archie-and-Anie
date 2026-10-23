@@ -34,7 +34,7 @@ import {parseIr} from '../lib/ir/text.ts';
  *  P2's one-shot writers (--baseline, --score-heldout, --record-heldout-cases) are refused now that their files are
  *  committed, so no other run prints a held-out aggregate. Every mode but --reveal-heldout prints a fresh case by its id
  *  alone, never its label, description, lists or pick, and the leak row fails if any fresh-p3 label is in the run's
- *  output (the integrator log, 23 Oct morning call 3). */
+ *  output, the dev labels only in --dev-only (the integrator log, 23 Oct morning call 3). */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const flag=(k:string)=>process.argv.includes(k);
 const split=arg('--split')??'all',out=arg('--write'),verbose=flag('--verbose'),writeSnapshot=flag('--write-snapshot'),replaceInputs=flag('--replace-changed-inputs'),revealHeldout=flag('--reveal-heldout'),baselineFile=arg('--baseline'),scoreFile=arg('--score-heldout'),casesFile=arg('--record-heldout-cases'),devOnly=flag('--dev-only');
@@ -60,8 +60,13 @@ const sha=(f:string)=>createHash('sha256').update(readFileSync(f)).digest('hex')
 const written:string[]=[];
 for(const s of [process.stdout,process.stderr]){const write=s.write.bind(s) as (...a:unknown[])=>boolean;s.write=((chunk:unknown,...rest:unknown[])=>{written.push(typeof chunk==='string'?chunk:Buffer.from(chunk as Uint8Array).toString());return write(chunk,...rest);}) as typeof s.write;}
 type LeakCase={id:string;label:string;split:string};
-/** The fresh cases, by id, label and split only, for the leak row (none before the set is written). */
-const FRESH_LEAK_CASES:readonly LeakCase[]=existsSync(FRESH)?(JSON.parse(read(FRESH)).cases as LeakCase[]).map(({id,label,split})=>({id:String(id),label:typeof label==='string'?label:'',split:String(split)})):[];
+/** The fresh set's text, parsed. A malformed file fails with a fixed message, since the parser's own message quotes the
+ *  file around the error, and the first parse comes before the handler below is installed. */
+const parseFresh=<T>(text:string):T=>{try{return JSON.parse(text) as T;}catch{throw new Error(`${FRESH} does not parse as JSON; the parser's message is withheld, since it quotes the file (P3 plan :58-66)`);}};
+/** The fresh cases, by id, label and split only, for the leak row (none before the set is written). The tuner's run
+ *  (--dev-only) keeps the dev cases only: a held-out label looked for there would tell the tuner, by a failing row, that a
+ *  string it printed is a held-out label. */
+const FRESH_LEAK_CASES:readonly LeakCase[]=existsSync(FRESH)?parseFresh<{cases:LeakCase[]}>(read(FRESH)).cases.filter(c=>!devOnly||c.split!=='heldout').map(({id,label,split})=>({id:String(id),label:typeof label==='string'?label:'',split:String(split)})):[];
 /** What the run may print from the other sets and corpora (their labels and descriptions, and no row a builder may not
  *  see), filled as each is read. The leak row looks past these texts, so another set's text is no leak. */
 const seenTexts:string[]=[];
@@ -262,6 +267,7 @@ const exitProblems=(x:{founder:Aggregate;extras:Aggregate;trapsP3Open:readonly s
   ['NEWLY PROHIBITED ph1 Vellum span → bridge',[],true,'a fresh held-out label'],
  ] as [string,string[],boolean,string][])assert.deepEqual(leaks(text),{dev,heldout},`leak row planted: ${why} fails`);
  assert.equal(leakLine(leaks('Vellum span, Zorbit lantern')),'the label of fresh dev pd1 and a fresh held-out label (not named)','the leak line names a dev case by its id, and no held-out case');
+ assert.throws(()=>parseFresh('{"cases":[{"id":"pd1","label":"Zorbit lantern"},\n<<<<<<< HEAD\n{"id":"pd2"'),(e:Error)=>e.message.startsWith(`${FRESH} does not parse`)&&!/Zorbit|pd1|HEAD/.test(e.message),'planted: a malformed fresh set fails with a fixed message that quotes none of the file');
  const zorbit={id:'z1',label:'Zorbit',accept:['generic'],prohibit:[],split:'heldout'};
  assert.throws(()=>scoreGate(zorbit,2,true),/never resolves/,'planted: --dev-only resolving a held-out case fails');
  assert.doesNotThrow(()=>{scoreGate({...zorbit,split:'dev'},2,true);scoreGate(zorbit,2,false);},'--dev-only resolves a dev case, and the default run a held-out one');
@@ -811,7 +817,7 @@ type FreshBaseline={$comment:string;reviewedBy:string;casesSha256:string;thresho
 type FreshCases={$comment:string;profile:2;cases:(FirstCase&{prohibited:boolean;wrongExact:boolean})[]};
 let freshExit:{dev:Scored[];heldout:Scored[]}|undefined;
 {
- const fresh=existsSync(FRESH)?(JSON.parse(read(FRESH)) as {reviewedBy?:string;cases:FCase[]}):undefined;
+ const fresh=existsSync(FRESH)?parseFresh<{reviewedBy?:string;cases:FCase[]}>(read(FRESH)):undefined;
  const reviewer=typeof fresh?.reviewedBy==='string'?fresh.reviewedBy.trim():'';
  const pinned={baseline:FRESH_BASELINE_SHA256!=='',final:FRESH_FINAL_SHA256!=='',finalCases:FRESH_FINAL_CASES_SHA256!==''};
  const stage=freshStateProblems({set:fresh!==undefined,reviewed:reviewer!=='',baseline:existsSync(FRESH_BASELINE),final:existsSync(FRESH_FINAL),finalCases:existsSync(FRESH_FINAL_CASES),pinned,writeBaseline:freshBaselineFile!==undefined,score:scoreFresh});
@@ -899,13 +905,20 @@ if(exitRun){
 // Until 23 Oct a failing fresh dev case was printed with its label and pick, in --dev-only runs too. Every fresh line now
 // names the case's id alone; this row fails if any fresh-p3 label is in this run's output, naming a dev case by its id
 // and a held-out case not at all. Its planted control is the old fresh dev line of every fresh case, built in memory and
-// never printed: the row must catch each one, so it can fail on the real set. --reveal-heldout names cases by design, on
-// the integrator's machine only, so the row does not run there.
+// never printed: the row must catch each one, so it can fail on the real set. A second control proves the row reads
+// this run's real output: a canary made now is written to stdout and to stderr, and must be in what the row scans. The
+// tuner's run (--dev-only) looks for the dev labels only (see FRESH_LEAK_CASES). --reveal-heldout names cases by design,
+// on the integrator's machine only, so the row does not run there.
 if(!revealHeldout){
+ assert(!devOnly||FRESH_LEAK_CASES.every(c=>c.split!=='heldout'),'the leak row of the tuner\'s run looks for no held-out label');
  const old=(c:LeakCase)=>`PROHIBITED (fresh dev, profile 2) ${c.id} ${c.label} → concept_card (exact)`;
  const missed=FRESH_LEAK_CASES.filter(c=>{const l=freshLeaks(old(c),[c],seenTexts,SOURCE);return c.split==='heldout'?!l.heldout:!l.dev.includes(c.id);});
  assert(missed.length===0,`leak row planted: the old fresh dev line of ${missed.filter(c=>c.split!=='heldout').map(c=>c.id).join(', ')||'-'}${missed.some(c=>c.split==='heldout')?' and of a held-out case':''} is not caught`);
- const leak=freshLeaks(written.join(''),FRESH_LEAK_CASES,seenTexts,SOURCE);
+ const canary=`leak-row canary ${process.pid}.${Date.now()}`;
+ console.log(`${canary}: stdout is read`);console.error(`${canary}: stderr is read`);
+ const all=written.join('');
+ assert(all.includes(`${canary}: stdout is read`)&&all.includes(`${canary}: stderr is read`),'leak row planted: the row does not read this run\'s stdout and stderr');
+ const leak=freshLeaks(all,FRESH_LEAK_CASES,seenTexts,SOURCE);
  assert(leak.dev.length===0&&!leak.heldout,`the leak row: this run's output holds ${leakLine(leak)} (P3 plan :58-66)`);
- console.log(`PASS: the leak row — no fresh-p3 label in this run's output (${FRESH_LEAK_CASES.length} labels looked for; the old fresh dev line of each, planted, is caught).`);
+ console.log(`PASS: the leak row — no fresh-p3 label in this run's output (${FRESH_LEAK_CASES.length} ${devOnly?'dev ':''}labels looked for; the old fresh dev line of each, planted, is caught; a canary written to stdout and stderr is read back).`);
 }
