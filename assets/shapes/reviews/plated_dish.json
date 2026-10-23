@@ -1,0 +1,265 @@
+{
+ "name": "plated_dish",
+ "briefSha256": "45b575b7450a7665a54988cd25bec57abd4dfb82bc2e0281dd28e44fa23d5bc6",
+ "exemplars": [
+  "raindrop",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "ac2207e47761aaf2c27fe6f672214574884175d1efe610d69b4ea14309db3e08",
+   "artSha256": "6fea0d84d843608981b78a7e800911ad798d89c1c5452ce3258c04039f087c07",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 6
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/plated_dish/r1.png",
+   "crops": "outputs/p3-drafts/plated_dish/r1-crops.png",
+   "findings": [
+    {
+     "row": "C04",
+     "where": "garnish",
+     "note": "G10 (e): the leaf's tip comes 1.83 from the plate's back rim on screen, a near miss"
+    },
+    {
+     "row": "new",
+     "where": "plate",
+     "note": "at 24 px the shallow plate and pale mound read as a fried egg as much as a meal; the green leaf is what says food"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 4500,
+   "minutes": 4
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "245badcb063a670d1cf952fb5ec206932b04f97ad69aab1721b194846ac37795",
+   "artSha256": "c897fd67a4b0895f4a1b5b47c43234bfd97a2d5c439ee5b93e3ff4a511258193",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 1
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/plated_dish/r2.png",
+   "crops": "outputs/p3-drafts/plated_dish/r2-crops.png",
+   "findings": [
+    {
+     "row": "C02",
+     "where": "garnish",
+     "note": "lowered by 2, the leaf now sinks 2.51 into the food it sits on (G10); its base must stay on the food's surface"
+    }
+   ],
+   "improved": [],
+   "regressed": [
+    "G10: the garnish sinks into its host"
+   ],
+   "tokens": 2500,
+   "minutes": 2
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-23",
+   "specSha256": "42a8ae965f7f351be88f7cbfbc40cb6f333a300b0e61772d2a84782104628345",
+   "artSha256": "cad915fae1f56679c5d2a290ce5bbc754e822b50e13ca9152fdcebdbc869a1f0",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/plated_dish/r3.png",
+   "crops": "outputs/p3-drafts/plated_dish/r3-crops.png",
+   "findings": [],
+   "improved": [
+    "the leaf is back on the food's surface and 15 tall, so its tip clears the plate's rim (G10 passes)"
+   ],
+   "regressed": [],
+   "tokens": 2500,
+   "minutes": 2
+  }
+ ]
+}

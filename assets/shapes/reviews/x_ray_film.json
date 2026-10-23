@@ -1,0 +1,181 @@
+{
+ "name": "x_ray_film",
+ "briefSha256": "d0522591ece1eb29f09682b828ac759ff9a819691c6c501e94e53c82928496a5",
+ "exemplars": [
+  "ballot_box",
+  "raindrop"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "01ad39fdb479facbab92ae7c23c912ae54b7f10c75a6b1349d8cb8e6c7893229",
+   "artSha256": "419ec7ba473e7f6e383bf08cd8a66bcce88e5f66336ca7eeeb0136507ff1fe99",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 12
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/x_ray_film/r1.png",
+   "crops": "outputs/p3-drafts/x_ray_film/r1-crops.png",
+   "findings": [
+    {
+     "row": "C04",
+     "where": "bone_a",
+     "note": "G10 (e): the upper knob of the bone comes 2.43 from the lightbox's outline at the film's corner, a near miss"
+    },
+    {
+     "row": "new",
+     "where": "bone_a/bone_b",
+     "note": "the bone is two plates (a poly holds 12 points), so a seam line crosses the shaft at 128 px; it vanishes at 32 px, so it stays"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 5000,
+   "minutes": 4
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "11dd05b3ee521596c2112d62a6e27f11467e62f1546ce6f1312ba9aa1c9f4cd5",
+   "artSha256": "dc96db4038e00b3ee07b6feceef1ddd55754090c9be2b34dbac450d31e203310",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/x_ray_film/r2.png",
+   "crops": "outputs/p3-drafts/x_ray_film/r2-crops.png",
+   "findings": [],
+   "improved": [
+    "the bone is smaller and sits wholly inside the film, clear of the lightbox's edge (G10 (e) passes)"
+   ],
+   "regressed": [],
+   "tokens": 2500,
+   "minutes": 2
+  }
+ ]
+}

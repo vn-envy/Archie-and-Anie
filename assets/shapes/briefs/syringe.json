@@ -1,7 +1,7 @@
 {
  "name": "syringe",
  "object": "a syringe with a needle, used to give a vaccine or an injection",
- "distinguish": "An upright syringe, needle down, with its plunger and thumb press on top; the library's test_tubes and sample are open glass, thermometer has no plunger or needle.",
+ "distinguish": "An upright syringe, needle down: a thin needle under a barrel holding a red dose, a finger flange and a plunger on top; the library's test_tubes are open glass on a rack, and thermometer has a bulb but no needle, flange or plunger.",
  "motion": {
   "verb": "press",
   "meaning": "the plunger pushes down: the injection is being given"
@@ -9,23 +9,34 @@
  "parts": [
   {
    "id": "needle",
-   "job": "the needle and its hub, pointing down"
+   "job": "the thin needle, pointing down"
   },
   {
    "id": "barrel",
    "job": "the barrel that holds the dose"
   },
   {
-   "id": "rod",
-   "job": "the plunger rod, which the motion pushes down into the barrel"
+   "id": "dose",
+   "job": "the red dose in the lower barrel, the mark that reads at 24 px"
   },
   {
-   "id": "press",
-   "job": "the round thumb press on top of the rod"
+   "id": "flange",
+   "job": "the finger flange across the top of the barrel"
+  },
+  {
+   "id": "plunger",
+   "job": "the plunger rod and thumb press, which the motion pushes down"
   }
  ],
- "accents": [],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the dose of medicine in the barrel"
+  }
+ ],
  "techniques": [
+  "band",
+  "plate",
   "lathe"
  ]
 }

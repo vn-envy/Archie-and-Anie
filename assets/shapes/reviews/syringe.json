@@ -1,0 +1,364 @@
+{
+ "name": "syringe",
+ "briefSha256": "3ecf338d4698eade05250ecdf43dcb160c660554c95287dd91fdeec004aee777",
+ "exemplars": [
+  "raindrop",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "9640bf7b1c2309dfca8d2ba219f7b9cbc7606b1beb4e3c5f2190e75eaa2c8bcd",
+   "artSha256": "456c1dacaf9590db6f9f6924f80033ea6817850bda7c4ed00cc558b640cd43dd",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": false,
+     "issues": 1
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/syringe/r1.png",
+   "crops": "outputs/p3-drafts/syringe/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "needle",
+     "note": "G6 (d): the needle, the part the sidecar names, is 9 units across its shorter side; a needle is thin by nature, so it can never be the 12-unit mark"
+    },
+    {
+     "row": "new",
+     "where": "barrel",
+     "note": "at 24 and 32 px the wide short barrel and stubby needle read as a bottle or a dispenser, not a syringe"
+    },
+    {
+     "row": "new",
+     "where": "silhouette",
+     "note": "no finger flange: the T of flange and plunger, which says syringe, is missing"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 7000,
+   "minutes": 6
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "2f247a78480127a3c5a9f68ea28963574af95ea33427b3589a45c34e9ea85a82",
+   "artSha256": "8250194ebf8b287807cff9ed4d7c39e5051a1633ecc51206b60882af4793b24a",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": false,
+     "issues": 37
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 6
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/syringe/r2.png",
+   "crops": "outputs/p3-drafts/syringe/r2-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "needle",
+     "note": "G2: a solid is at least 6 across every way, so a needle of radius 1.5 is refused; the kit's thinnest needle is a cylinder of radius 3"
+    },
+    {
+     "row": "C04",
+     "where": "plunger",
+     "note": "G10 (e): the thumb press's rim comes 1.78 from the barrel's outline on screen, a near miss"
+    }
+   ],
+   "improved": [
+    "the finger flange and plunger now make the T that says syringe",
+    "the red dose gives a 12-unit mark that reads at 24 px"
+   ],
+   "regressed": [
+    "the thin needle fails G2"
+   ],
+   "tokens": 6000,
+   "minutes": 5
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-23",
+   "specSha256": "8278809b1571a174444d7048bbfa63060efd66236910639267084207a75de94c",
+   "artSha256": "8dc98b4e29fcb7a21c160ccf9985d54b4d4f2279a31391b74e4fe75cf8b1c085",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 6
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/syringe/r3.png",
+   "crops": "outputs/p3-drafts/syringe/r3-crops.png",
+   "findings": [
+    {
+     "row": "C04",
+     "where": "plunger",
+     "note": "G10 (e) still: the flange is 16 across along v, narrower than the 22-unit barrel, so the barrel's top rim shows past the flange and the thumb press's rim passes 1.09 from it"
+    }
+   ],
+   "improved": [
+    "a needle of radius 3 and 32 long passes G2 and still reads as a needle at 32 px",
+    "the smaller thumb press keeps the T of flange and plunger"
+   ],
+   "regressed": [],
+   "tokens": 4000,
+   "minutes": 3
+  },
+  {
+   "cycle": 1,
+   "n": 4,
+   "at": "2026-10-23",
+   "specSha256": "8582036749d7f32413101cf6085d4c6132805f67138193640d9eb31dc67b2e04",
+   "artSha256": "815eddb7fff243109893ed97c4f7cfa02d649f54f1ec0a4188243b6f8e677645",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/syringe/r4.png",
+   "crops": "outputs/p3-drafts/syringe/r4-crops.png",
+   "findings": [],
+   "improved": [
+    "the flange is 24 across along v, wider than the barrel, so the barrel's rim hides under it and the thumb press keeps clear (G10 (e) passes)",
+    "it reads as a syringe at 32 px: red dose, flange, plunger and needle"
+   ],
+   "regressed": [],
+   "tokens": 3000,
+   "minutes": 3
+  }
+ ]
+}

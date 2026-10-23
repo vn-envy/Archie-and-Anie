@@ -1,5 +1,1 @@
-{"kit":2,"label":"Syringe","family":"teal","motion":{"part":"rod","verb":"press"},"parts":[
- {"p":"cyl","id":"needle","from":[0,0,-44],"to":[0,0,-18],"r":3,"tone":"shade"},
- {"p":"lathe","id":"barrel","at":[0,0,-18],"profile":[[5.5,0],[5.5,4],[12,9],[12,44],[17,44.5],[17,48]],"corners":[1,2,3,4]},
- {"p":"cyl","id":"rod","on":"barrel","from":[0,0,30],"to":[0,0,44],"r":4,"tone":"mid"},
- {"p":"cyl","id":"press","on":"rod","from":[0,0,44],"to":[0,0,50],"r":11,"tone":"shade"}]}
+{"kit":2,"label":"Syringe","family":"teal","accents":{"hot":"medical"},"motion":{"part":"plunger","verb":"press","amount":2},"parts":[{"p":"cyl","id":"needle","from":[0,0,-54],"to":[0,0,-22],"r":3,"tone":"shade"},{"p":"cyl","id":"barrel","from":[0,0,-22],"to":[0,0,20],"r":11},{"p":"ring","id":"dose","on":"barrel","at":[0,0,-11],"axis":"w","r":11,"band":"collar","w":20,"tone":"hot"},{"p":"plate","id":"flange","on":"barrel","at":[0,0,20],"plane":"uv","profile":{"shape":"stadium","w":36,"h":24},"t":2},{"p":"lathe","id":"plunger","on":"flange","at":[0,0,22],"profile":[[3.5,0],[3.5,10],[7,10.5],[7,13]],"corners":[1,2]}]}

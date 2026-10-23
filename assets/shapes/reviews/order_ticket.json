@@ -1,0 +1,260 @@
+{
+ "name": "order_ticket",
+ "briefSha256": "bdc65e90d2035259906f7dbdeb94a15ffdd98d5a2752e470dcbc15d41d4c7694",
+ "exemplars": [
+  "ballot_box",
+  "leaf"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "fbf97f183970b2c5367b688bfd6fd1fb5f04c293083a2a81b2b38b3c880fe7b1",
+   "artSha256": "ac18c4e74c1e1f018f1747d6b20d1d48da29deb1110afd416bd9b2b08e89d1f3",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/order_ticket/r1.png",
+   "crops": "outputs/p3-drafts/order_ticket/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "line_a, line_b, line_c",
+     "note": "the writing lines are plates 2 units thick, so at 128 and 256 px they stand off the slip as raised bars, not printing"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 4000,
+   "minutes": 3
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "c779e42b53a85b8b6e0c6040e58e73366db8bb9c393bd442691435a9c185743f",
+   "artSha256": "72573c9d20f1ae1b4de285a3a9eb13bdf754c0e331b67cef3a41c77aec86353f",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": false,
+     "issues": 3
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/order_ticket/r2.png",
+   "crops": "outputs/p3-drafts/order_ticket/r2-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "line_a, line_b, line_c",
+     "note": "G2: a plate is at least 2 thick, so 1-unit writing lines are refused; the raised look is the kit's thinnest plate"
+    }
+   ],
+   "improved": [],
+   "regressed": [
+    "fails G2"
+   ],
+   "tokens": 2500,
+   "minutes": 2
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-23",
+   "specSha256": "cc2e0bdd311ea68cf5adadc98ca3f17ef2e2ea37e581de016b725657e26ed909",
+   "artSha256": "913e021e3523fa50c480bae7beb2f4bc60e8510b1c5c29a3e0c4861f0ae3f9f1",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/order_ticket/r3.png",
+   "crops": "outputs/p3-drafts/order_ticket/r3-crops.png",
+   "findings": [],
+   "improved": [
+    "2-thick lines of 14, 10 and 12 units pass G2 and read as writing at 32 px; at 128 px they still stand off the slip, which is the kit's thinnest plate"
+   ],
+   "regressed": [],
+   "tokens": 2500,
+   "minutes": 2
+  }
+ ]
+}

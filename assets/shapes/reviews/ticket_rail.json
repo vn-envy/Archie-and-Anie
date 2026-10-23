@@ -1,0 +1,176 @@
+{
+ "name": "ticket_rail",
+ "briefSha256": "97e8aaf9bdd13c921525f9bcf3b5c56227be2e03fcd8591b9e16b30b8091ab28",
+ "exemplars": [
+  "ballot_box",
+  "hospital_bed"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "a8c0c77cf2ae04a93c9361e7f7cbe545f06c3a782bf0148e0e4388feb1f197a0",
+   "artSha256": "5f78d398e6e85acc0896850d0e42b6c82585e563d536b3750d023841dd08a6a4",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 36
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/ticket_rail/r1.png",
+   "crops": "outputs/p3-drafts/ticket_rail/r1-crops.png",
+   "findings": [
+    {
+     "row": "C04",
+     "where": "t1, t2, t3",
+     "note": "G10 (e): each ticket's corners come 2.24 from the next ticket's outline; 18-unit tickets 22 apart leave too small a gap on screen"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 4000,
+   "minutes": 3
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "fb37cea8127f5a52736fc308c8c61bac7fed0060eeede4ee118a4f29234ce4ce",
+   "artSha256": "094a018e6a8db19219129f19a2400841d1ccbd6f410c2371f5a9c9b62120894d",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/ticket_rail/r2.png",
+   "crops": "outputs/p3-drafts/ticket_rail/r2-crops.png",
+   "findings": [],
+   "improved": [
+    "16-unit tickets 24 apart keep a clear gap on screen (G10 (e) passes); the rail reads as a bar with three slips at 32 px"
+   ],
+   "regressed": [],
+   "tokens": 2500,
+   "minutes": 2
+  }
+ ]
+}
