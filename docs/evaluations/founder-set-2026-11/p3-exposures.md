@@ -109,3 +109,34 @@ None yet.
    - The fix pass (2636267 onward) removed the listing. It deleted the 35 scratch logs that held the rows, unread.
    - **Effect.** The fresh dev ratchet stands; no dev pick changed in the fix pass. The tuner's later carry items are
      judged knowing this. The held-out third is untouched, and is scored once at step 9.
+
+## Recorded on 23 Oct 2026, by the integrator
+
+5. **A correction to entry 2 (22 Oct).** Entry 2 said the plain check:engine runs printed no founder77 aggregate.
+   That is wrong for every run before 87c5211.
+   - WS-Ba's first session (22 Oct, 10:32 UTC) kept its log. The check-resolver of that time printed the founder
+     set's held-out-third line: counts of prohibited, wrong-exact, exact and acceptable picks over the 25 held-out
+     cases, and that all 25 picks were byte-identical to the first score. No case id or text was printed.
+   - The other first-wave runs of the same command printed the same line, whether or not their logs survive.
+   - **Effect.** None. The same line is already in `docs/strategy/p2-exit-report.md:98`, a committed file every
+     builder can read. The floor stays a pass or fail gate against its frozen first score.
+6. **Fresh dev rows through `p3-tools/check-engine-dev.sh`, 22 Oct 18:14 UTC to 23 Oct 06:55 UTC.**
+   - **What happened.** The P3 check-resolver (a81e600, merged at 87c5211) names each fresh dev case that is
+     prohibited or wrong-exact, with its id, its label and its pick (`scripts/check-resolver.ts:665`). It does so in
+     `--dev-only` mode too, so the builders' wrapper printed those lines.
+   - **What reached whom.** 9 fresh dev cases: the 2 prohibited and 7 wrong-exact cases open at the freeze. Their ids
+     were already listed in `docs/evaluations/fresh-set-2026-11/baseline.json`. The labels and picks reached every
+     builder and reviewer who ran the wrapper since 87c5211: WS-A, Ba, Bb, C, D, E, F and G. A reviewer of WS-Ba's
+     work found it.
+   - **What did not.** No held-out case of either set. `--dev-only` never resolves the fresh held-out third, and a
+     founder held-out case is named only with `--reveal-heldout`.
+   - **Fixed.** At 06:55 on 23 Oct the wrapper started keeping the case id and withholding the label and the pick.
+     71 scratch logs that held the lines were redacted in place. WS-A's next pass makes check-resolver itself print
+     the id only.
+   - **Effect.** The fresh dev ratchet stands. The tuner had already seen all 40 fresh dev rows (entry 4). Spec and
+     template authors now know 9 fresh dev concepts by name, so any later spec or template that names one of those
+     concepts is read knowing this. The fresh held-out third is untouched, and is scored once at step 9.
+7. **WS-A's commit 694badc (carry item 4.6), pushed on `wip/p3-A-resolver`.** Its message names one fresh dev case
+   with its label and pick. The tuner wrote it while the verbose listing of entry 4 was live. It reaches the
+   integration branch's history at WS-A's merge. Pushed history is not rewritten. The case is one of the 40 fresh dev
+   cases; no held-out case is named.

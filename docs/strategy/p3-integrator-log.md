@@ -478,3 +478,124 @@ The container restarted overnight. Every worktree and the scratch folder survive
    - The fresh dev exposure is recorded in `p3-exposures.md`.
 5. **Person v2 (P): the owner said go on 22 Oct.** Batch 2's figures are drawn in that style. The medic's cross
    grows to pass G6 (d).
+
+## 23 Oct 2026, morning: a third usage limit, a staged restart, p3-Ba2, the held-out film and a fresh dev leak
+
+The streams restarted at 03:05 UTC. The usage limit stopped every session again at about 04:10, and the container
+restarted before 06:00. Every worktree survived. Backups were pushed:
+- Ba at 61b5c39;
+- D at 0d91940;
+- E at 6351b6f;
+- G at 243c41a;
+- the pilot at 304127c.
+
+From 06:05 the streams run in priority order, a few at a time, so a limit cannot stop every review at once: G's
+check, the pilot's reviews, the held-out film, Ba's reviews, then D, then E.
+
+**Calls:**
+1. **WS-Ba: `p3-Ba2` is tagged at d583d62 (local tag), pushed.**
+   - The geometry review found 1 blocking item: P13 drew a round cap where a tube ends on a round host, so G9 refused
+     the flush seat call 5 asks for. The fix draws those ends flat. Six call-5 seats are planted, and the
+     round-capped version is planted to fail.
+   - The integrator re-ran check-shapes, check-engine-dev.sh and tsc on d583d62: all green. All 12 changed files are
+     in Ba's row.
+   - **floats.json.** p3-Ba2 is complete without the file. Its content is {} today, and the code reads a missing file
+     as {}. The integrator adds `assets/shapes/floats.json` ({}) at the wave-1 merge, after Bb's skip of it
+     (`NOT_SPECS`, 7614261) is merged. Ba's next pass then makes check-shapes refuse a missing file.
+   - **Recorded deviations, accepted:**
+     - 3.16's signatures: `lineEnds(art, r)`; `seated()` takes the shape's own `Float[]`; `validateShape` takes a
+       third argument `{floats}`; a new export, `wobbleIssues`.
+     - G10 (g): a kit-2 bend under P13's 2-gauge fillet is refused (D32's "at least 2 gauges").
+     - An end seated on a round host, or on a face the eye cannot see, is drawn flat. An off-axis end gets its true
+       disc ellipse.
+     - G12 at face outlines: an end must land 0.35-1.35 inside.
+     - depthOrder at the motion's extreme exempts the host for every moved part.
+   - **Questions Ba raised, answered:**
+     - G10 (e) stays as built: it exempts parts in contact anywhere in the world. Ba measures the feature-level
+       reading beside it for the day-8 caps.
+     - D31's travel extreme stays 0.8 until day 8; Ba reports the 0.99 reading beside it.
+     - Details get no minimum extent now; Bb's G6 at 24 and 32 px judges their legibility.
+     - Ba's next pass adds a G0 message for a tube path that doubles straight back.
+     - The day-8 caps are set on CPU time, not wall time.
+   - **For WS-Bb's next pass:** pass the compile report to `lineEnds` (shape-draft.ts:56 and :234), and `{floats}` to
+     `validateShape` once floats.json exists.
+2. **The held-out film is ready (local only).**
+   - The six failures in the 22 Oct QA log came from an uncommitted draft, so ee5ed42 needed no fix.
+   - QA passes in all eight palettes. Three cuts were made:
+     - long 4:59.5, in its 4:40-5:20 window;
+     - short 2:37.4, in its 2:00-2:50 window;
+     - the X trim 2:11.6, under 2:20.
+   - A second session checked this independently.
+   - The branch no longer has an upstream, so a habitual push cannot reach a daily branch.
+   - The first commit's tree carries the topic's name in a path. Before any push at the reveal, the two local
+     commits are squashed into one.
+   - Three visual notes pass QA and stay as they are: a tag over a shape's lower edge, a note plate across a loop, and
+     two reveal tags over the subject.
+3. **A fresh dev leak through the builders' wrapper, closed at 06:55.** check-resolver names each failing fresh dev
+   case with its label and pick, in `--dev-only` mode too.
+   - From 22 Oct 18:14, 9 fresh dev cases reached every stream.
+   - The wrapper now withholds the label and pick, and the scratch logs are redacted.
+   - Recorded in `p3-exposures.md` (entries 5-7, with a correction to entry 2).
+   - **For WS-A's next pass:** `scripts/check-resolver.ts:665` prints the case id only.
+4. **WS-G.** The fix pass (243c41a) is being checked independently before `p3-G-lists`, because the lists freeze at
+   the tag. G's asks are answered when that check lands.
+
+## 23 Oct 2026, mid-morning: `p3-G-lists`, the blind set scored, `pilot-grammar-v0`
+
+**Calls:**
+1. **WS-G: `p3-G-lists` is tagged at 156eaef (local tag), pushed. The lists freeze.**
+   - An independent check of the first fix pass (243c41a) found 7 blocking items:
+     - 3 regressions: a person after "team of" was no longer the subject; a passive done "by a machine" lifted a lab
+       test onto the scene side; nouns lost their -ed and -ing forms;
+     - the subject and agent rules held only for the fixer's own examples;
+     - a copy guard that read 3 renders and no attributes;
+     - S2 rows that could not fail.
+   - A second fix pass fixed all 7. On the checkers' 300 probe topics it has fewer gate-type misses than the build
+     did: 59 against 78 on one set, and 42 against 59 on the other.
+   - One miss is chosen and documented: "How coins are sorted by a machine" stays on the diagram side.
+   - Every one of 18 planted router mutations now fails check-lesson-side.
+   - The integrator re-ran check-lesson-side, check-engine-dev.sh and tsc on 156eaef. The dev gate on 420 items:
+     0 of 170 process items shown the chip, 0 of 186 named-group items without it, 67 traps at their verdicts.
+   - The chip chunk is 2,548 B gzip, measured as check-startup measures it (zlib level 6), against the 2,560 B cap.
+2. **G's asks, answered.**
+   - **studio-tab.tsx:** accepted. 1 line on :235 inside the lesson block, and the 3-line lazy declaration at the end
+     of the file, since React.lazy must sit at module level. No base line moves, and the total is 4 of the 6 lines
+     allowed. D sees it at the wave-1 merge.
+   - **The browser matrix:** in their next passes, G adds the npm script `check:lesson-side:browser` (one line of
+     package.json, allowed for this) and E adds its matrix step. The WebKit and Firefox rows then run on the
+     ci/browser-matrix push.
+   - **The client-asset manifest (+396 B raw in each of the 2 Worker copies):** it counts against the Worker. E books
+     it under G's ledger line as the manifest entry for G's lazy chunk. "The router adds 0 to the Worker" stays true
+     of the router's code.
+   - **The chip's last 12 B:** when the blind set's misses go to dev, G trims code before adding words. If they cannot
+     fit, G reports them instead of passing 2,560 B.
+   - **/api/events allows 60 posts per IP per 10 minutes.** Scene counts share that budget with visits, so a busy
+     shared IP under-counts. That route is a P1 file; this is a note for the owner, not a P3 change.
+3. **The blind set, scored once on `p3-G-lists` (S6, reported, not gated).** 40 topics:
+   - 1 of 14 process topics was shown the chip, an organ-transplant waiting list read from its organ noun alone;
+   - 2 of 14 mechanism topics were not shown it (a CPU and a thermostat: no list word);
+   - 3 of 8 mixed topics were shown it (a bread outline, a TV broadcast chain, a water treatment plant);
+   - 0 of 4 unknown topics were shown it;
+   - the router put 34 of 40 on the labellers' side, and agreed on the class of 26.
+
+   `side-heldout.json` is committed after `pilot-family-v0`, so that no fixture naming a body organ lands before the
+   pilot's body card is frozen. Its misses then go to G's dev corpus.
+4. **The scene pilot.**
+   - **`pilot-grammar-v0` is tagged at 9b04d73 (local tag).** Days 1-3 were green there.
+   - **The fix pass.** Two reviews found 6 blocking items, and 4e9c5c3 fixed them:
+     - lesson cuts that opened in the wrong state;
+     - 9:16 plates over other subjects;
+     - a lint that checked no references, ranges or on-screen digits;
+     - phenomena the compiler silently did not draw;
+     - a held-out compose that could not lint;
+     - S's density.
+
+     The branch is pushed at 4e9c5c3. O stays 0.
+   - **S's reading is the owner's question.** C.5 counts S in lines. Northern lights passes on lines (192 of 200)
+     only because its code is denser than v0's. Read at v0's density (bytes, tokens, statements, or one formatter
+     run), it is 260-292, over the cap. El Niño passes both readings (105 lines; 121-172).
+     - The integrator recommends the density-neutral reading.
+     - Neither reading triggers the Fri 30 Oct early kill.
+     - The answer is needed before the held-out port's S is counted. Under the density reading, one more break means
+       Kill (S15).
+   - **`pilot-family-v0` waits** for an independent check of the 9 fix commits. The body card freezes at that tag.
