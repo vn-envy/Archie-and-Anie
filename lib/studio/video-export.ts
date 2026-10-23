@@ -56,7 +56,7 @@ async function image(src:string){const img=new Image();img.decoding='sync';img.s
 async function svgImage(svg:string){const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));try{return await image(url);}finally{URL.revokeObjectURL(url);}}
 const theme=(p:ComponentPalette,dark:boolean)=>p.replace(/light$|dark$/,dark?'dark':'light') as ComponentPalette;
 
-function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lines:number){ctx.font=font;return wrapText(text,max,s=>ctx.measureText(s).width,lines);}
+function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lines:number,strict=false){ctx.font=font;return wrapText(text,max,s=>ctx.measureText(s).width,lines,strict);}
 
 /** What a video is drawn from (P3 plan 3.7; P4's FrameSource generalises it): the story's length in player seconds, its
  *  caption cues at a speed, a paint at player time t (camera eased by dt), the svg as the snapshot draws it, and the
@@ -139,11 +139,11 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   const H=L.header,t=L.type;
   ctx.fillStyle=colors.background;ctx.fillRect(0,0,L.width,L.height);
   // Header: title (+ flow) with the brand; on portrait presets the brand moves to the footer so the title can use the full width.
-  const titleFont=`700 ${t.title}px ${FONT}`,titleW=L.footer?H.w:H.w-t.brand*9.5,title=fit(ctx,a.title,titleFont,titleW,L.titleLines),sub=flow?.label||'';
+  const titleFont=`700 ${t.title}px ${FONT}`,titleW=L.footer?H.w:H.w-t.brand*9.5,title=fit(ctx,a.title,titleFont,titleW,L.titleLines,!!L.safe),sub=flow?.label||'';
   const block=title.length*t.title*1.18+(sub?t.sub*1.5:0),y0=H.y+(H.h-block)/2+t.title*.9;
   ctx.textAlign=tall?'center':'left';ctx.textBaseline='alphabetic';ctx.fillStyle=colors.ink;ctx.font=titleFont;
   const tx=tall?H.x+H.w/2:H.x;title.forEach((l,i)=>ctx.fillText(l,tx,y0+i*t.title*1.18));
-  if(sub){ctx.font=`500 ${t.sub}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.fillText(fit(ctx,sub,ctx.font,titleW,1)[0]||'',tx,y0+(title.length-1)*t.title*1.18+t.sub*1.55);}
+  if(sub){ctx.font=`500 ${t.sub}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.fillText(fit(ctx,sub,ctx.font,titleW,1,!!L.safe)[0]||'',tx,y0+(title.length-1)*t.title*1.18+t.sub*1.55);}
   if(!L.footer&&o.badge!==false)brand(ctx,H.x+H.w,H.y+H.h/2,t.brand,colors.ink,brandTheme,'right');
   if(L.footer&&o.badge!==false){const F=L.footer;brand(ctx,F.x+F.w/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),F.x+F.w/2,F.y+F.h*.8);}
   const P=L.progress,n=Math.max(1,steps),gap=Math.max(2,Math.round(4*L.scale)),w=(P.w-gap*(n-1))/n;
@@ -156,17 +156,18 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   target.save();target.globalAlpha=alpha;target.drawImage(cards[kind]!,0,0);target.restore();
  }
  function paintCard(ctx:CanvasRenderingContext2D,kind:'title'|'end'){
-  const W=L.width,H=L.height,s=L.scale,T=L.type,m=Math.round((tall?80:96)*s),max=W-2*m;
+  // A narrated export keeps the title card's words inside the text-safe box B as well (D11): centred in it, no wider.
+  const W=L.width,H=L.height,s=L.scale,T=L.type,m=Math.round((tall?80:96)*s),B=L.safe,max=B?B.w:W-2*m,cx=B?B.x+B.w/2:W/2;
   const g=ctx.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,BRAND.deep);g.addColorStop(1,BRAND.mid);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const glow=ctx.createRadialGradient(W*.78,H*.18,0,W*.78,H*.18,Math.max(W,H)*.6);glow.addColorStop(0,'#8060c955');glow.addColorStop(1,'#8060c900');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   if(kind==='title'||o.badge===false){
-   const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2);
-   const label=Math.round(T.hero*.24),block=label*2.2+hero.length*T.hero*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(H-block)/2+label;
-   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText(words.videoKicker,W/2,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
-   ctx.font=`700 ${T.hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*1.1;});
-   ctx.font=`400 ${Math.round(T.hero*.36)}px ${FONT}`;ctx.fillStyle=BRAND.muted;y+=T.hero*.2;summary.forEach(l=>{ctx.fillText(l,W/2,y);y+=T.hero*.36*1.45;});
-   if(o.badge!==false)brand(ctx,W/2,H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
+   const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3,!!B),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2,!!B);
+   const label=Math.round(T.hero*.24),block=label*2.2+hero.length*T.hero*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(B?2*B.y+B.h-block:H-block)/2+label;
+   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText(words.videoKicker,cx,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
+   ctx.font=`700 ${T.hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,cx,y);y+=T.hero*1.1;});
+   ctx.font=`400 ${Math.round(T.hero*.36)}px ${FONT}`;ctx.fillStyle=BRAND.muted;y+=T.hero*.2;summary.forEach(l=>{ctx.fillText(l,cx,y);y+=T.hero*.36*1.45;});
+   if(o.badge!==false)brand(ctx,cx,B?B.y+B.h-m*.9:H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
   }else{
    const logo=brandDark,ls=Math.round(Math.min(W,H)*.2),hero=Math.round(T.hero*.9);let y=H/2-(ls+hero*2.6)/2;
    if(logo){ctx.drawImage(logo,W/2-ls*logo.width/logo.height/2,y,ls*logo.width/logo.height,ls);}y+=ls+hero*1.1;

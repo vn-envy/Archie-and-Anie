@@ -71,15 +71,17 @@ export function safeArea(preset:VideoPreset,short=1080):Rect|null{
  const k=Math.min(videoSize(preset,short).width,videoSize(preset,short).height)/1080,B=TEXT_SAFE_9X16;
  return {x:Math.round(B.x0*k),y:Math.round(B.y0*k),w:Math.round(B.x1*k)-Math.round(B.x0*k),h:Math.round(B.y1*k)-Math.round(B.y0*k)};
 }
-/** Greedy word wrap against any measure (canvas in the browser, a stub in tests); the last line gets an ellipsis. */
-export function wrapText(text:string,max:number,measure:(s:string)=>number,lines=2){
+/** Greedy word wrap against any measure (canvas in the browser, a stub in tests); the last line gets an ellipsis.
+ *  `strict` (a narrated export's words, D11) also ellipsises a lone word wider than `max`, so no line passes it. */
+export function wrapText(text:string,max:number,measure:(s:string)=>number,lines=2,strict=false){
  const words=text.trim().split(/\s+/).filter(Boolean),out:string[]=[];let line='';
+ const done=()=>strict?out.map(l=>ellipsize(l,max,measure)):out;
  for(let i=0;i<words.length;i++){const next=line?line+' '+words[i]:words[i];
   if(measure(next)<=max||!line){line=next;continue;}
   out.push(line);line=words[i];
-  if(out.length===lines){line='';const rest=[out.pop()!,...words.slice(i)].join(' ');out.push(ellipsize(rest,max,measure));return out;}}
+  if(out.length===lines){line='';const rest=[out.pop()!,...words.slice(i)].join(' ');out.push(ellipsize(rest,max,measure));return done();}}
  if(line)out.push(measure(line)>max?ellipsize(line,max,measure):line);
- return out;
+ return done();
 }
 function ellipsize(text:string,max:number,measure:(s:string)=>number){if(measure(text)<=max)return text;let t=text;while(t&&measure(t+'…')>max)t=t.slice(0,-1);return t.trimEnd()+'…';}
 export function videoName(title:string,preset:VideoPreset,format:VideoFormat,ext:string=format){return `${title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'architecture'}-${preset.replace(':','x')}.${ext}`;}

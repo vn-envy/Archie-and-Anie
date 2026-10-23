@@ -100,6 +100,10 @@ const cut=wrapText('alpha beta gamma delta epsilon zeta eta theta',100,mono,2);
 eq(cut.length,2,'caps lines');ok(cut[1].endsWith('…')&&mono(cut[1])<=100,'last line ellipsised within width');
 eq(wrapText('   ',100,mono,2),[],'blank text has no lines');
 ok(mono(wrapText('supercalifragilistic',80,mono,1)[0])<=80,'overlong single word is ellipsised');
+// strict (a narrated export's words, D11): a lone word wider than the line is cut too, on any line, so no line passes it.
+eq(wrapText('supercalifragilistic word',80,mono,2),['supercalifragilistic','word'],'not strict: a lone word on an earlier line keeps today\'s width');
+{const w=wrapText('supercalifragilistic word',80,mono,2,true);eq(w.length,2,'strict keeps the lines');ok(w.every(l=>mono(l)<=80)&&w[0].endsWith('…'),'strict: every line within the width');}
+eq(wrapText('one two three four',100,mono,2,true),['one two','three four'],'strict: text that fits is unchanged');
 eq(videoName('Deno: CLI → V8!','9:16','mp4'),'deno-cli-v8-9x16.mp4','safe file name');eq(videoName('','1:1','gif'),'architecture-1x1.gif','fallback file name');
 
 // Bundle boundary: the encoder module (muxer, GIF encoder) is only ever loaded with import(), never statically,
