@@ -71,8 +71,6 @@ const DOMAIN_CUES:[Domain,RegExp][]=[
  ['health',/\b(sleep|exercise|diet|nutrition|heart rate|patient|body|physical health)\b/],
  ['earth',/\b(river|forest|soil|climate|rain\w*|ocean|reservoir|wetland|species|habitat)\b/],
 ];
-/** Catalogue order, profile 2's tie-break (WS-A 4.7). */
-const CATALOGUE_ORDER=new Map<IconId,number>(iconIds.map((id,i)=>[id,i]));
 /** Icons with no catalogue group are none; this is a safety net for future additions. */
 const groupsOf=new Map<IconId,Group[]>();
 for(const [g,ids] of Object.entries(iconGroups) as [Group,readonly IconId[]][])for(const id of ids)groupsOf.set(id,[...(groupsOf.get(id)??[]),g]);
@@ -85,7 +83,7 @@ const VAGUE=new Set('after before during while until across around through again
 const stem=(w:string)=>w.length<=3?w:w.replace(/ies$/,'y').replace(/(ss)$/,'$1').replace(/([^su])s$/,'$1').replace(/(.{4,})ing$/,'$1').replace(/(.{4,})ed$/,'$1');
 export const words=(text:string)=>(text.toLowerCase().normalize('NFKD').replace(/[`'’]/g,'').match(/[a-z0-9]+/g)??[]).filter(w=>!STOP.has(w)&&!VAGUE.has(w)).map(stem);
 
-type Entry={id:IconId;terms:Map<string,number>;phrases:string[][];confusable:IconId[];size:number;compound:Set<string>};
+type Entry={id:IconId;terms:Map<string,number>;phrases:string[][];confusable:IconId[];compound:Set<string>};
 let index:{entries:Entry[];idf:Map<string,number>}|null=null;
 /** Built once per isolate. Field weights: what the catalogue calls it and when to use it are the
  *  meaning; the artwork description (`object`) is the picture, so it counts for little. */
@@ -103,7 +101,7 @@ function build(){
   const alone=new Set([...phrases.filter(p=>p.length===1).flat(),...words(gd.useWhen??c.meaning)]);
   const compound=new Set(phrases.filter(p=>p.length>1).flat().filter(t=>!alone.has(t)));
   const confusable=[...(gd.distinguish??'').matchAll(/`([a-z0-9_]+)`/g)].map(m=>m[1]).filter((x):x is IconId=>(iconIds as readonly string[]).includes(x));
-  return {id,terms,phrases,confusable,size:terms.size,compound};
+  return {id,terms,phrases,confusable,compound};
  });
  // `distinguish` glosses describe the *other* component: in neuron's "`model` (neural net)" the
  // words "neural net" are evidence for model. Credited there, at below the owner's own fields.
@@ -129,9 +127,10 @@ export function inferDomain(text:string,profile:ResolverProfile=1):Domain|null{
 const SOFTWARE_CUE=new RegExp(DOMAIN_CUES.find(([d])=>d==='software')![1].source,'g');
 /** Profile 2's software cue rule (WS-A 4.9): server, service, queue and app on their own infer no software (a waiter is a
  *  server, a council offers a service, a queue forms at a counter, a lesson has an app); it takes two software cues, or a
- *  software noun phrase. */
+ *  software noun phrase. A phrase is read only when the one cue is a weak word, so a server phrase needs no qualifier
+ *  that is a strong cue itself: "api server" is two cues, and "api servers" has a strong cue and no weak one. */
 const WEAK_SOFTWARE=/\b(server|service|queue|app)\b/g;
-const SOFTWARE_PHRASE=/\b((web|api|app|application|database|file|mail|dns|proxy|game|media|auth\w*) servers?|(message|job|task|work) queues?|(mobile|web|phone|desktop) apps?|(web|cloud|micro|backend|api|rest) ?services?|(dynamic|shared|software) librar\w*|source code)\b/;
+const SOFTWARE_PHRASE=/\b((web|app|application|file|mail|dns|proxy|game|media|auth\w*) servers?|(message|job|task|work) queues?|(mobile|web|phone|desktop) apps?|(web|cloud|micro|backend|api|rest) ?services?|(dynamic|shared|software) librar\w*|source code)\b/;
 /** Q18's cue side effects (WS-A 4.10): "diagnos-" counts toward health only with another health word in the concept (a
  *  fault or a car is diagnosed too), and upload, video, audience and menu infer business only when no software cue is
  *  present (a video player, an upload API and an app's menu are software). */
@@ -179,15 +178,15 @@ export const THRESHOLDS={exact:14,review:12,margin:0.18};
 // --- Profile 2, the explain profile (plan WS-A step 4) ------------------------------------------------------------------
 // These tables are read only under {profile:2}. Profile 1 keeps the tables above, byte for byte in behaviour (the
 // profile-1 snapshot). Every rule here is general: a cue over the concept's own words, never a label pattern for one case.
-/** Who counts as a person: PERSON plus the roles of health, food service, civics, funding, media and farming. Not
- *  `server`, which is a machine as often as a waiter. */
-const PERSON2=/\b(person|people|user|customer|student|learner|teacher|staff|team|reader|buyer|visitor|employee|manager|human|patient|nurse|doctor|physician|clinician|surgeon|chef|cook|waiter|guest|diner|shopper|founder|investor|senator|legislator|lawmaker|voter|citizen|viewer|creator|farmer|worker)s?\b/;
 /** People served by the process are drawn as the customer figure, exact. */
 const CONSUMER2=/\b(guest|diner|shopper|buyer|customer|visitor|patient|viewer|voter|citizen|user|reader|student|learner)s?\b/;
 /** People who work in the process have no figure of their own until Person v2 (P3): they are drawn as the customer
  *  figure with status generic, so the stand-in is never claimed as an exact match ("Line cook" is not a customer).
  *  Teacher, employee and manager are PERSON's own working roles. */
 const WORKER2=/\b(nurse|doctor|physician|clinician|surgeon|chef|cook|waiter|founder|investor|senator|legislator|lawmaker|creator|farmer|worker|teacher|employee|manager)s?\b/;
+/** Who counts as a person: PERSON, the people served and the people who work (the roles of health, food service,
+ *  civics, funding, media and farming). Not `server`, which is a machine as often as a waiter. */
+const PERSON2=new RegExp(`\\b(${[PERSON,CONSUMER2,WORKER2].map(r=>r.source.slice(3,-5)).join('|')})s?\\b`);
 /** In a software or ai domain a worker is a job runner, not a person (as a server is never a waiter). */
 const SOFTWARE_WORKER=/\bworkers?\b/g;
 /** Groups of people are a team: profile 1's group words plus the bodies of civics and governance. */
@@ -305,6 +304,8 @@ const CYCLE_ICONS=new Set<IconId>(['feedback_loop','practice_loop','moon']);
 const CHEM_BIO=/\b(carbon|dioxide|oxygen|nitrogen|hydrogen|glucose|sugars?|starch|atp|nadph|enzym\w*|proteins?|amino|acids?|molecul\w*|atoms?|chemic\w*|reacti\w*|catalys\w*|cells?|cellular|dna|rna|genes?|chloroplast\w*|mitochondri\w*|photosynth\w*|metaboli\w*|respirat\w*|bacteri\w*|microb\w*|organisms?|plants?|leaf|leaves|roots?|fung(i|us)|eggs?|larva\w*|caterpillars?|pupa\w*|insects?|nutrients?|nitrates?)\b/;
 /** Lower-case words separated by single spaces, for whole-name matching on raw text (stop words kept). */
 const plain=(s:string)=>` ${s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()} `;
+/** Whether the text holds one of the icon's catalogue names (a "/" part of its label) as whole words. */
+const namedIn=(id:IconId,text:string)=>catalog[id].label.split('/').some(n=>plain(text).includes(plain(n)));
 
 /** The rule tables each profile reads. `softwareFree` is the owner's rule for lessons (20 Oct 2026), "a step in a
  *  non-software subject never gets a software icon", at the concept: a concept whose domain= the resolver knows
@@ -390,7 +391,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  // that the rule was written for (f41's step before batch). A first key by the group's rank in the domain's list was
  // dropped on 23 Oct (the integrator's call 4): it decided none of those ties and made worse picks across groups (the
  // moon's gravity drawn as an orbit, water vapour as an offshore rig).
- scored.sort(t.explain?(a,b)=>b.score-a.score||CATALOGUE_ORDER.get(a.icon)!-CATALOGUE_ORDER.get(b.icon)!:(a,b)=>b.score-a.score||a.icon.localeCompare(b.icon));
+ scored.sort(t.explain?(a,b)=>b.score-a.score||iconIds.indexOf(a.icon)-iconIds.indexOf(b.icon):(a,b)=>b.score-a.score||a.icon.localeCompare(b.icon));
  const top=scored[0],second=scored[1],margin=top?(top.score-(second?.score??0))/top.score:0;
  const abstract=domain!==null&&!['software','ai'].includes(domain);
  const generic=(why:string):IconResolution=>{
@@ -404,7 +405,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  // runner-up close to it, aliased or not, makes it a close call. An alias that yields (the sea) is a close call too when
  // the description names another candidate by its catalogue name (the integrator's call 4 of 23 Oct).
  const boosted=boosts.has(top.icon)&&!(t.explain&&aliased.has(top.icon));
- const rival=aliased.has(top.icon)&&YIELDS.has(top.icon)?scored.find(x=>x!==top&&catalog[x.icon].label.split('/').some(n=>plain(description).includes(plain(n)))):undefined;
+ const rival=aliased.has(top.icon)&&YIELDS.has(top.icon)?scored.find(x=>x!==top&&namedIn(x.icon,description)):undefined;
  // Profile 2 caps two kinds of exact pick at needs-review:
  //  - a whole-process icon whose catalogue name the label does not hold (WHOLE_PROCESS);
  //  - an activity icon (catalogue kind pipeline) for a thing (role object, resource or state) that only the description
@@ -412,7 +413,7 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  //    proposed investment terms" is a document, not Investment).
  const exact=(r:IconResolution):IconResolution=>{
   if(!t.explain)return r;
-  const partial=Object.hasOwn(WHOLE_PROCESS,r.icon)&&!catalog[r.icon].label.split('/').some(n=>plain(label).includes(plain(n)));
+  const partial=Object.hasOwn(WHOLE_PROCESS,r.icon)&&!namedIn(r.icon,label);
   const activity=(role==='object'||role==='resource'||role==='state')&&catalog[r.icon].kind==='pipeline'&&!labelled.has(r.icon);
   if(!partial&&!activity)return r;
   const chosen=scored.find(x=>x.icon===r.icon)!,list=[chosen,...scored.filter(x=>x!==chosen).slice(0,2)];
