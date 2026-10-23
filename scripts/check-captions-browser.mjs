@@ -37,7 +37,9 @@ import {safeArea,videoLayout} from '../lib/studio/video-layout.ts';
  *  without the clamp penalty, the leader drawn however short) fails both at restaurant-order step 07.
  *  And the exporter's guards (3.7, 3.8): captions are refused for a GIF, without pop-ups, below 0.6x and on the
  *  real-time path, each before a frame is drawn; planted: a player whose timings drifted (.55 to .56, bundled apart)
- *  disagrees with the schedule, and the captioned export stops at the guard.
+ *  disagrees with the schedule, and the captioned export stops at the guard. An encoder that says yes to the caption
+ *  guard and no when the exporter asks again (isConfigSupported stubbed in the page) stops a captioned export before any
+ *  frame; planted: without that second guard, the export leaves as a real-time WebM.
  *  Planted for (e) on real exports: the vaccine lesson and the narrated restaurant-order lesson (whatever --only or the
  *  templates select) exported with the player's clamp to config.safe removed (bundled apart, 10 fps) put typed lines
  *  outside the box, which (e)'s rule catches; so the clamp, not the layout, keeps them in.
@@ -88,7 +90,11 @@ const unclamped=await bundle('__unclamped',[plant('unclamp',PLAYER,[[/z \? clamp
 const oldSide=await bundle('__oldSide',[plant('old side',PLAYER,[[/if \(zone && r\.moved\) score \+= [^\n]*/,'if (zone && r.a[0] === r.b[0] && r.a[1] === r.b[1]) score += 1e12;'],
  [/\(j === 0 \? x < free : x > free\) \? to : from/,'(j === 0 ? from > to : from < to) ? to : from'],[/\(j === 2 \? y > free : y < free\) \? by : ay/,'(j === 2 ? by > ay : by < ay) ? by : ay']])]);
 // The planted full-frame title card: paintCard without the narrated layout's safe box, as at 0d91940.
-const fullCard=await bundle('__fullCard',[plant('full card',/lib[\\/]studio[\\/]video-export\.ts$/,[[/,B=L\.safe,/,',B=null,']])]);
+const EXPORTER=/lib[\\/]studio[\\/]video-export\.ts$/;
+const fullCard=await bundle('__fullCard',[plant('full card',EXPORTER,[[/,B=L\.safe,/,',B=null,']])]);
+// The planted unguarded exporter: c944527's guard on the second pickCodec answer removed, so a captioned export whose
+// second answer is null takes the real-time WebM path.
+const noGuard=await bundle('__noGuard',[plant('no second guard',EXPORTER,[[/^[ \t]*if\(!codec&&o\.captions\)throw new Error\(FRAME_BY_FRAME\);\n/m,'']])]);
 
 const results=[];
 const record=(name,result,evidence='')=>{results.push({name,result,evidence});console.log(`${result==='pass'?'pass ':result==='fail'?'FAIL ':'n/a  '} ${ENGINE} | ${name}${evidence?`: ${evidence}`:''}`);};
@@ -103,12 +109,13 @@ let upload=null;
 await ctx.route(url=>!url.href.startsWith(ORIGIN),r=>r.abort());
 await ctx.route(`${ORIGIN}/**`,async r=>{
  const u=new URL(r.request().url());
- if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>captions</title><body><script type="module" src="/harness.js"></script><script type="module" src="/drifted.js"></script><script type="module" src="/unclamped.js"></script><script type="module" src="/oldside.js"></script><script type="module" src="/fullcard.js"></script>'});
+ if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>captions</title><body><script type="module" src="/harness.js"></script><script type="module" src="/drifted.js"></script><script type="module" src="/unclamped.js"></script><script type="module" src="/oldside.js"></script><script type="module" src="/fullcard.js"></script><script type="module" src="/noguard.js"></script>'});
  if(u.pathname==='/harness.js')return r.fulfill({contentType:'text/javascript',body:harness});
  if(u.pathname==='/drifted.js')return r.fulfill({contentType:'text/javascript',body:drifted});
  if(u.pathname==='/unclamped.js')return r.fulfill({contentType:'text/javascript',body:unclamped});
  if(u.pathname==='/oldside.js')return r.fulfill({contentType:'text/javascript',body:oldSide});
  if(u.pathname==='/fullcard.js')return r.fulfill({contentType:'text/javascript',body:fullCard});
+ if(u.pathname==='/noguard.js')return r.fulfill({contentType:'text/javascript',body:noGuard});
  if(u.pathname==='/upload'){upload=r.request().postDataBuffer();return r.fulfill({status:204,body:''});}
  const f=path.join('public',decodeURIComponent(u.pathname));
  if(u.pathname.startsWith('/brand/')&&existsSync(f))return r.fulfill({contentType:'image/svg+xml',body:readFileSync(f)});
@@ -154,7 +161,7 @@ await ctx.addInitScript(()=>{
    return {step:cap.getAttribute('data-caption-step'),side,plate:[p.left-R.left,p.top-R.top,p.width,p.height],lead:+(lead.getAttribute('opacity')||0)>0?Math.hypot(e[2]-e[0],e[3]-e[1])*k:null};}};
 });
 const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-await page.goto(ORIGIN+'/');await page.waitForFunction(()=>['__harness','__drifted','__unclamped','__oldSide','__fullCard'].every(k=>!!globalThis[k]),null,{timeout:60000});
+await page.goto(ORIGIN+'/');await page.waitForFunction(()=>['__harness','__drifted','__unclamped','__oldSide','__fullCard','__noGuard'].every(k=>!!globalThis[k]),null,{timeout:60000});
 const support=await page.evaluate(()=>typeof VideoEncoder!=='undefined');
 
 // The guards, on the first project: each refusal comes before a frame is drawn (the frame probe never runs), and the
@@ -181,6 +188,29 @@ else{
   assert(/disagree on the story's length/.test(guards['drifted player'].error||''),`drifted: ${guards['drifted player'].error}`);assert.equal(guards['drifted player'].frames,0);
   assert(/cancelled/.test(guards['drifted, no captions'].error||''),`without captions the drifted player is not refused: ${guards['drifted, no captions'].error}`);
   return `refused: "${guards['drifted player'].error}"`;});
+ // The second refusal (c944527): VideoEncoder.isConfigSupported answers truthfully until the caption guard's pickCodec
+ // finds a codec, then refuses every later config, so the exporter's own pickCodec comes back null. The captioned export
+ // must stop there with the first refusal's message, before a frame. Planted: the exporter without that guard leaves with
+ // a real-time WebM and its sidecars. Speed 2 (captions take 1× or faster) halves the time the planted recording takes.
+ const second=await page.evaluate(async text=>{
+  const E=VideoEncoder,real=E.isConfigSupported,p=globalThis.__harness.parseProject(text),out={};
+  for(const [name,api] of [['head','__harness'],['planted','__noGuard']]){
+   let found=0,calls=0,frames=0;
+   E.isConfigSupported=async c=>{calls++;if(found)return {supported:false,config:c};const r=await real.call(E,c);if(r.supported)found=calls;return r;};
+   try{const res=await globalThis[api].exportVideo({...p,speed:2},{format:'mp4',preset:'9:16',height:360,fps:30,sound:false,captions:true,frameProbe:()=>frames++,onFrame:()=>{frames++;}});
+    out[name]={error:null,found,calls,frames,mime:res.mime,codec:res.codec,realtime:res.realtime,cues:res.captions?.cues.length??0};}
+   catch(e){out[name]={error:String(e&&e.message||e),found,calls,frames};}
+   finally{E.isConfigSupported=real;}}
+  return out;},PROJECTS[0].text);
+ /** What the row asks of an export whose second pickCodec answer is null: the second answer was asked for (a codec found
+  *  first, more calls after it), and the export threw the frame-by-frame refusal with no frame drawn and no result. */
+ const secondProblems=x=>[...(x.found>0?[]:['the caption guard found no codec']),...(x.calls>x.found?[]:['the second pickCodec was never asked']),
+  ...(x.error===null?[`it returned ${x.mime} (${x.codec}${x.realtime?', real time':''}) with ${x.cues} cues`]:/frame by frame/.test(x.error)?[]:[`it threw "${x.error}"`]),...(x.frames===0?[]:[`${x.frames} frame calls`])];
+ step('a captioned export whose second codec answer is null stops, before any frame',()=>{
+  assert.deepEqual(secondProblems(second.head),[]);return `refused after ${second.head.calls} isConfigSupported calls (codec found at call ${second.head.found}): "${second.head.error}"`;});
+ step('planted: without the second guard that export leaves as a real-time WebM, which the row refuses',()=>{
+  const x=second.planted;assert.equal(x.error,null,`the planted exporter threw "${x.error}"`);assert.equal(x.mime,'video/webm');assert.equal(x.realtime,true);
+  assert(secondProblems(x).length>0,'the row passed the planted export');return `${x.codec}, ${x.cues} cues: ${secondProblems(x).join('; ')}`;});
 }
 
 /** The decoded frames `want` of an MP4 as grey pictures at 1/k size (the kit's framesAt: select on n, no seeking). */
