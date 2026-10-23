@@ -54,7 +54,14 @@ const groupOf=new Map(index.icons.map(i=>[i.id,i.group]));
  *  reads spec-list.json's P names from drafts/2/. */
 const specList=readJson('scripts/fixtures/resolver/spec-list.json') as {batches:Record<string,string[]>};
 const only=arg('--only')?.split(',')??(drafts==='P'?specList.batches.P:undefined);
-type Entry={name:string;id:string;spec:ShapeSpec;where:string;note:string;lib:{id:string;label:string;art:IconArt}[];meta?:SidecarText};
+type Entry={name:string;id:string;spec:ShapeSpec;where:string;note:string;lib:{id:string;label:string;art:IconArt}[];meta?:SidecarText;
+ /** why the kit cannot draw it yet (a part a later WS-Ba tag draws): shown with its brief, never drawn */
+ waits?:string};
+/** The kit's refusal of a part it does not draw yet (compile.ts's notYet), or undefined for a drawable spec. */
+function waitsFor(spec:ShapeSpec):string|undefined{
+ try{compileShape(spec);return undefined;}
+ catch(e){const m=/^Kit 2 does not draw (.*) yet \((.*)\)\.$/.exec((e as Error).message);if(m)return `${m[1]} is not drawn yet (${m[2]})`;throw e;}
+}
 const draftDir=drafts===undefined?'':join(DRAFTS_DIR,drafts==='P'?'2':drafts);
 const entries:Entry[]=[];
 if(drafts===undefined){
@@ -73,6 +80,8 @@ if(drafts===undefined){
  for(const f of files){
   const n=f.slice(0,-5);if(only&&!only.includes(n))continue;
   const spec=parseShapeSpec(readJson(join(draftDir,f))),meta=existsSync(join(draftDir,`${n}.meta.json`))?readJson(join(draftDir,`${n}.meta.json`)) as SidecarText:undefined;
+  const waits=waitsFor(spec);
+  if(waits){entries.push({name:n,id:`draft ${drafts}`,spec,note:[meta?.object,meta?.distinguish].filter(Boolean).join('. '),where:'not drawn',lib:[],...(meta?{meta}:{}),waits});continue;}
   const key=`draft:${n}`,near=nearest(key,new Map([...pool,[key,rasterArt(compileShape(spec).light.clean,64)]]),3);
   entries.push({name:n,id:`draft ${drafts}, ${csIdOf(canonicalJson(spec),nodeSha256)} once registered`,spec,note:[meta?.object,meta?.distinguish].filter(Boolean).join('. '),where:`nearest by G8: ${near.map(x=>`${x.id} (${x.sim.toFixed(2)})`).join(', ')}`,
    lib:near.map(x=>({id:x.id,label:x.id.startsWith('shape:')?x.id:libraryLabels().get(x.id)??x.id,art:x.id.startsWith('shape:')?art.get(x.id)!:artFor(x.id as IconId)})),...(meta?{meta}:{})});
@@ -208,7 +217,12 @@ function standInMarks(name:string,spec:ShapeSpec,art:IconArt):string{
 }
 let body=batch==='P'?previewContext():'';
 const totals:number[]=[];
-for(const {name,id,spec,where,note,lib,meta} of entries){
+const waiting=entries.filter(e=>e.waits);
+for(const {name,id,spec,where,note,lib,meta,waits} of entries){
+ if(waits){
+  body+=`<section class="shape"><header><h2>${esc(spec.label)}</h2><p class="meta"><code>${name}</code> · <code>${id}</code> · ${spec.family} family · <b class="warn">waits</b>: ${esc(waits)}</p><p class="note">${esc(note)}</p><p class="meta">Its brief, sidecar and spec are written; it gets its first counted round, and its place on this sheet, when the kit draws it. Nothing to review yet.</p></header></section>`;
+  continue;
+ }
  const art=compileShape(spec);
  const issues=validateShape(spec),sizes=ART_STATES.map(s=>art[s].clean.length);totals.push(...sizes);
  body+=`<section class="shape"><header><h2>${esc(spec.label)}</h2><p class="meta"><code>${name}</code> · <code>${id}</code> · ${spec.family} family · ${where}${drafts===undefined?`: ${lib.map(l=>esc(l.label)).join(', ')}`:''}</p>`+
@@ -216,6 +230,7 @@ for(const {name,id,spec,where,note,lib,meta} of entries){
   `${batch?await readouts(name,spec,art,meta):''}</header>`;
  body+=`<div class="hero">`;
  for(const st of ['light','dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${svg(art[st].clean,128,spec.label)}${svg(art[st].animated,128,spec.label)}${svg(art[st].clean,256,spec.label)}<figcaption>${b.title}: still, its motion, and the still at 256 px</figcaption></figure>`;}
+ for(const st of ['mono-light','mono-dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${svg(art[st].clean,256,spec.label)}<figcaption>${b.title}: the still at 256 px</figcaption></figure>`;}
  const prev=previousRound(name);
  if(prev)for(const st of ['light','dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${[128,...SIZES].map(px=>svg(prev.art[st].clean,px,spec.label)).join('')}<figcaption>${b.title}: the round before, ${prev.tag}</figcaption></figure>`;}
  body+=`</div>`;
@@ -241,7 +256,7 @@ for(const {name,id,spec,where,note,lib,meta} of entries){
  body+=`</div></section>`;
 }
 const mean=totals.reduce((a,b)=>a+b,0)/totals.length;
-const title=arg('--title')??(batch==='P'?'Person v2 preview (P): a go/no-go on direction':batch?`Shape batch ${batch}: ${entries.length} for review`:`Kit shapes: ${entries.length} for review`);
+const title=arg('--title')??(batch==='P'?'Person v2 preview (P): a go/no-go on direction':batch?`Shape batch ${batch}: ${entries.length-waiting.length} for review${waiting.length?`, ${waiting.length} waiting for the kit`:''}`:`Kit shapes: ${entries.length} for review`);
 const lede=batch==='P'?`<p class="lede"><b>This approves nothing.</b> It asks one question: is the direction of the Person v2 figure right? The two figures, person_medic and person_chef, are drawn on WS-Ba's tag <code>p3-Ba1</code> (the stand and sit pose tables, the three frames, and the first two props). They are approved once, later, in batch 2, on frozen art. A <b>go</b> lets the other figures start. A <b>no-go</b> sends the pose tables or frames back to WS-Ba (at most 3 days), this sheet comes back once, and batch 2 moves by the same days; until then workers and officials stay on the library's customer picture.</p>
 <ol><li><b>Pose.</b> Standing, facing right (medic) or left (chef). The far arm hangs down. The near arm is bent 90 degrees at the elbow, with the forearm held 6 units forward: that is where a hand prop sits. The medic and the chef hold nothing, so at 128 and 256 px the forearm can look as if it holds the stomach. Does the figure read as a person at 24 and 32 px? Should a figure with no hand prop keep the bent arm?</li><li><b>Proportion.</b> Head, torso and legs against the library's customer, team and mentor (the first panel). Is it the same family, or too thin?</li><li><b>Frames.</b> The cross sits on the chest (torso frame) and the hat on the head (head frame). Are those the right places? The hand frame is shown when the hand props are drawn.</li><li><b>Prop scale.</b> Is the cross big enough to see at 32 px? Gate G6 (d) measures it at 11.25 units, under its 12-unit floor (see the medic's readout), so at 24-32 px it is a 2-3 px red fleck. The toque passes, but in the light states it is white on a near-white head (#ffffff on #e9e4f6), so at 24-32 px the chef reads as bare-headed: the hat shows only on dark. Each figure is 16-18.5 units wide, against 48 for customer's whole drawing, so at 24-40 px (9:16 video) they read as a person, not yet as a role. Is the hat the right size?</li><li><b>The cross.</b> A red cross on a white chest is close to the protected Red Cross emblem. A green cross, or a white cross on a red patch, would avoid the question. Keep red, or change it?</li></ol>
 <p class="lede">Answer with <b>go</b>, or <b>no-go</b> and a note naming pose, proportion, frames or prop scale; and say whether the cross stays red.</p>`:`<p class="lede">Each new shape is shown in the six art states at 64, 32 and 24 px, in the outlined column, beside ${drafts===undefined?'the three nearest icons of its library group':'its three nearest neighbours by G8, across the 385 library icons and the registry shapes,'} at the same sizes. The 128 px views show the still and its motion, then the still at 256 px; where the shape meets itself (a part on its host, two solids that touch, an open line end) it is shown at 4x and 8x. Every shape compiles from a short spec in <code>assets/shapes/</code>${drafts===undefined?', passes gates G0–G5 and G7,':' (its gate readouts are under its name),'} and averages ${mean.toFixed(0)} B per state here (the exit-3 budget is 2,500 B).</p>
