@@ -7,6 +7,10 @@ held-out topic is revealed. The pilot then tests a new pack inside this designed
 The builder does not know the held-out organ and has not tried to narrow it. The card treats every organ the corpus
 asks for the same way, and it names no favourite.
 
+Revised on 23 Oct in the review's fix pass, from the same reading: sections 2 and 3 now say exactly what the grammar
+accepts and what the compiler draws, and how the compose arm lints the family's additions before its first pack. No
+lesson was read again and nothing about the held-out topic was used.
+
 ## 1. Where it comes from
 
 Read with `git show` from `origin/claude/p3-explain-anything` at c77db04:
@@ -34,49 +38,56 @@ Two patterns cover all seven:
 
 ## 2. The family's world
 
-One organ, or a small set of organs that work together, as the stage, opened along its near face like the volcano and
-the sea. Every scene uses the same three levels:
+One organ, or a small set of organs that work together, as the stage, opened along its near face like the volcano.
+In v0 that stage is a `stage` with `top: 'dome'` and `section: 'front'`: the one stage whose section the compiler draws
+with chambers and pipes in it (lava's plumbing). A low dome stands in for the organ's body until a pack draws the organ's
+own outline (section 6). Every scene uses the same three levels:
 
 | Level | What it is | Shot | Scale tag |
 |---|---|---|---|
-| L0 body | A neutral body outline (no face, no sex, no skin tone) with the organ placed where it sits. | `wide`, used for the first beat and the recap. | SCHEMATIC |
+| L0 body | A neutral body outline (no face, no sex, no skin tone) with the organ placed where it sits: a `prop` with `form: 'figure'` on the stage (section 3). | `wide`, used for the first beat and the recap. | SCHEMATIC |
 | L1 organ | The organ (or organ set) in section: chambers, tubes, side organs, the flow through them. | `sect`, plus one shot per part that a beat is about. | SCHEMATIC · NOT TO SCALE |
 | L2 micro | A magnifier over one place in L1: the thin wall, the filter, the valve leaflet, a cell meeting. | `magnifier` room. | MAGNIFIED |
 
 L0 to L1 is a `dive`; L1 to L2 is a `magnify` reveal (lava's bubble), so the organ stays in view around the bubble.
 
-## 3. Grammar the family adds (C.2: valve, membrane, cell)
+## 3. Grammar the family adds, and what v0 already draws
 
-These join v0's parts. Their schemas and grammar rules are in `kit/spec/spec.ts` from `pilot-family-v0`, so a body
-spec parses and is checked. Their drawing is not: the first body pack writes it, and those lines count in that pack's
-single-use lines (S). That overstates a pack's cost rather than hiding part of it. Everything else the seven lessons
-need is already in v0 or in what El Niño added.
+**The rule.** The compiler refuses any part, phenomenon or device it has no drawing for (`kit/spec/compile.ts`
+`drawnIssues`). The family's additions below are in the grammar (`kit/spec/spec.ts`) and listed in `FAMILY_ADDS`
+(`compile.ts`), so a body spec parses and is checked. No pack draws them yet: the family's first pack writes their
+drawing, and those lines count in that pack's single-use lines (S). That overstates a pack's cost rather than hiding part
+of it. Until then, the compose arm lints a body spec as a **family preview**: these additions compile as stand-ins (a
+shot frames them, a label or a caption points at them) and are listed as not drawn, never silently dropped
+(`pilot/arms.mjs`). Anything else the compiler does not draw is refused, as for any family.
 
-| Part | Fields | Draws as | Used by |
+| Addition (its `FAMILY_ADDS` name) | Fields | Draws as (the first pack writes it) | Used by |
 |---|---|---|---|
-| `valve` | `between: [part, part]`, `open: channel` (0 shut, 1 open), `way: '+'` | Two leaflets across the join, opening one way only; a closed valve stops the flow comets at it. | heart (4), veins in general; the gut's sphincters (stomach in and out) |
-| `membrane` | `between: [part, part]`, `form: 'wall' \| 'filter'`, `area` | A thin wall with pores; in a magnifier, particles cross it in the direction of the channel's sign. `filter` keeps big particles back. | lungs (air sac and capillary), kidneys (nephron), gut wall (absorption), skin vessels (fever) |
-| `cell` | `in: part`, `form: 'round' \| 'disc' \| 'immune' \| 'branched'`, `count`, `role` | A soft round shape with a nucleus dot (immune cells, macrophages), a dimpled disc (red cells), drawn in groups; never a box or a gear. | vaccine (both), fever, blood in every organ |
+| `valve` part | `between: [part, part]`, `open: channel` (0 shut, 1 open), `way: '+' \| '-'` | Two leaflets across the join, opening one way only; a closed valve stops the flow comets at it. | heart (4), veins in general; the gut's sphincters (stomach in and out) |
+| `membrane` part | `between: [part, part]`, `form: 'wall' \| 'filter'`, `area` | A thin wall with pores; in a magnifier, particles cross it in the direction of the channel's sign. `filter` keeps big particles back. | lungs (air sac and capillary), kidneys (nephron), gut wall (absorption), skin vessels (fever) |
+| `cell` part | `in: part`, `form: 'round' \| 'disc' \| 'immune' \| 'branched'`, `count` (1-40), `size` (metres); its colour is the part's `role` | A soft round shape with a nucleus dot (immune cells, macrophages), a dimpled disc (red cells), drawn in groups; never a box or a gear. | vaccine (both), fever, blood in every organ |
+| `figure` (a `prop` with `form: 'figure'` on a stage) | `on: stage`, `size` | L0's neutral body outline: no face, no sex, no skin tone. | every lesson's first beat and recap |
+| `side organ` (a `prop`, `box` or `cyl`, on a stage) | `on: stage`, `size` | A side organ as a simple form (the pancreas, the liver). | digestion, kidneys |
+| `squeeze` (a `swell` on a section pipe, with `pos`) | `ch`, `pos`, `size` | A wave of squeeze moving along a tube (El Niño's Kelvin wave along its layer, on a pipe). | digestion, the ureters |
+| `phenomenon on a body part` | any phenomenon on a valve, a membrane, a cell or the figure | `particles` across a membrane (oxygen and carbon dioxide, nutrients, waste, cytokines); `heat` across the skin wall (fever); `rings` from a cell (a signal sent); `force` on a cell (antibodies binding). | all seven |
+| `magnifier on a body part` | `reveal.magnify` on a valve, a membrane or a cell | L2's bubble over the thin wall, the filter, the leaflet or a cell meeting. | all seven |
 
-Parts reused from v0 and El Niño:
+**What v0 already draws, and a body spec may use as it is:**
 
-- `chamber` (lens or a new `form: 'organ'` outline) for heart chambers, the stomach, the bladder, lung lobes;
-- `pipe` with `path: 'curve'` for vessels, airways, ureters, the gut;
-- `field` lines for blood loops and air paths, with `dir`;
-- `instrument` `dial` for a set point (fever) or a level (bladder, water balance);
-- `prop` for a side organ drawn as a simple form (the pancreas, the liver);
-- `marker` for a named place on a part (the site of infection, the hypothalamus).
+- a `stage` with a dome top and a front section, opened by a beat's `reveal.section`;
+- `chamber` with `shape: 'lens'`, `in` the stage, at a `depth`: an ellipse in the section, for heart chambers, the
+  stomach, the bladder and lung lobes; a `swell` on it (its channel) is the heartbeat, the breath, the churn, the
+  filling;
+- `pipe` in the section, from or to a lens chamber (or an edge: `below`, `left`, `right`), with `path: 'curve'` or
+  `'wiggle'`: vessels, airways, ureters, the gut; a `stream` on it (its channel) is blood, air, food or urine flowing;
+- `instrument` with `form: 'dial'` on the stage: a set point (fever) or a level (the bladder, water balance);
+- `marker` at a part: a named place (the site of infection, the hypothalamus);
+- devices: `section` on the stage, `dive` and `surface` between shots, `magnify` on a body part (above, from its first
+  pack). Every label, note, tag, caption and hand-off works as for any family; a hand-off runs `along` a pipe.
 
-Phenomena (no new kinds):
-
-- `stream` along a pipe or a field: blood, air, food, urine; its channel is the flow, `dir` the way it goes;
-- `swell` on a chamber: the heartbeat, the breath, the stomach churning, the bladder filling;
-- `swell` with `pos` on a pipe: a wave of squeeze moving along a tube (the gut), the same mechanism as El Niño's Kelvin
-  wave moving along its layer;
-- `particles` across a membrane: oxygen and carbon dioxide, nutrients, waste, cytokines; `heat` for fever;
-- `rings` from a cell: a signal sent (cytokines, helper T signals); `force` for antibodies binding.
-
-Scene devices: `section` on the organ, `magnify` into L2, `dive` from L0, `explode` to separate a set of organs.
+**Not in v0 for this family:** a `field` around a chamber or a dome stage (fields are drawn around a sea, a sky, a
+planet or its star), `explode` on anything but a gear train, a flat or sea stage's section plumbing, and a chamber shaped
+other than a lens. Flows go along pipes instead of fields.
 
 ## 4. Beats a body lesson is made of
 
@@ -120,5 +131,5 @@ day (S15).
 
 - Lessons about people and services (blood donation, hospital triage, an ambulance): they stay diagrams (S1).
 - Medicine and treatment claims, symptoms of illness, doses: out of scope for a how-it-works scene.
-- Drawing code for `valve`, `membrane` and `cell` before a body spec runs it: untested lines would sit in
-  `kit/spec/**`, and the compiler refuses those kinds until then.
+- Drawing code for the additions in section 3 before a body spec runs it: untested lines would sit in `kit/spec/**`.
+  The compiler refuses them outside a family preview until the first pack draws them.
