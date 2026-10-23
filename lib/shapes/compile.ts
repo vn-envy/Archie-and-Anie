@@ -1,7 +1,7 @@
 import {createKit,type Anim,type Kit,type KitPalette,type Layout,type PaletteToken,type PathSeg,type Pt,type Shape} from './kit/isogen.ts';
 import {AXIS_FRAME,AXIS_VEC,ISO_RX,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,
  type Capsule,type Frame,type Loop,type Primitives,type Solid,type ToneName,type TubeEnd,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
-import {onFace} from './face.ts';
+import {onFace,onOrIn} from './face.ts';
 import {AXIS_FACE,COLLAR_W,PLANE_FACE,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
  type Role,type SpecPart} from './spec.ts';
 import {KIT_SHAPES,shapeById} from './registry.ts';
@@ -301,7 +301,10 @@ function drawRing(c:Ctx,p:Extract<SpecPart,{p:'ring'}>,plan:PartPlan,T:Tones):Sh
 type Run2={line:V3[];r:number;ends:[TubeEnd,TubeEnd];chunks:{k0:number;k1:number;before?:number}[];bends:{at:V3;r:number;want:number}[]};
 /** P13. The band is drawn when the scale is known (its width is on the screen, its fillets two gauges in the world).
  *  An end on a u, v or w face of another part (onFace), whose leg runs square to that face, is flat: that plane's iso
- *  ellipse, drawn whole on top when it faces the eye; any other end is round. With `behind`, the run is cut where it
+ *  ellipse, drawn whole on top when it faces the eye. An end on or in another solid but on no such face (onOrIn: a
+ *  round host's side, where call 5 of 21 Oct seats the rim at sqrt(R² − a²) with the disc inside) is flat too, the
+ *  disc square to its leg, never drawn whole; the band closes on the disc's outer half, the seam. Any other end (in
+ *  mid-air, or on a prism's side wall) is round. With `behind`, the run is cut where it
  *  crosses the depth of that part's centre (the plane square to the view through it), and the chunks behind it are
  *  painted just before it; the author declares it, and the compiler never decides an order. */
 function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):Shape[]{
@@ -326,11 +329,16 @@ function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):S
  /* the ends' faces, once every part is drawn */
  c.finish.push(()=>{
   for(const e of [0,1] as const){
-   const q=path[e?n-1:0],o=path[e?n-2:1],ax=legAxis(o,q);if(!ax)continue;
-   for(const other of c.plans){if(other.index===plan.index||!other.solid)continue;const f=onFace(q,other);if(f&&AXIS_FACE[ax]===f){ends[e]={kind:'flat',axis:ax,r:0};break;}}
+   const q=path[e?n-1:0],o=path[e?n-2:1],ax=legAxis(o,q),out=add(q,mul(o,-1));
+   if(ax)for(const other of c.plans){if(other.index===plan.index||!other.solid)continue;const f=onFace(q,other);if(f&&AXIS_FACE[ax]===f){ends[e]={kind:'flat',axis:ax,r:0};break;}}
    /* a flat end that faces the eye shows its whole disc, in its own tone */
-   const out=add(q,mul(o,-1));
-   if(ends[e].kind==='flat'&&out[0]+out[1]+out[2]>0){caps[e].hidden=false;caps[e].fill=T.own(unit(out));}
+   if(ends[e].kind==='flat'){if(out[0]+out[1]+out[2]>0){caps[e].hidden=false;caps[e].fill=T.own(unit(out));}continue;}
+   /* an end on no face the eye sees, but on or in another solid (a round host's side, where the rim lands at
+      sqrt(R² − a²) with the disc inside: call 5 of 21 Oct), is flat too, its leg along any direction that does not
+      point at the eye; its disc is inside the host, so it is never drawn whole, and the band closes on the disc's
+      outer half (the seam), where a round cap would be painted over the host */
+   const d=unit(out);
+   if(Math.abs(d[0]+d[1]+d[2])<0.999*Math.sqrt(3)&&c.plans.some(other=>other.index!==plan.index&&onOrIn(q,other)))ends[e]={kind:'flat',axis:ax??d,r:0};
   }
  });
  const memo=new Map<number,Run2>();

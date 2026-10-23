@@ -528,7 +528,7 @@ const exampleMs:{name:string;warm:number}[]=[];
  const cloud=k2([base,{p:'union',id:'cloud',of:[{p:'convex',at:[-4,0,10],radii:[6,6,6]},{p:'convex',at:[5,0,10],radii:[6,6,6]}]}]);
  clean(k2([base,lid(0)]),'G10: a box seated on its host');
  clean(k2([base,plate(-14)]),'G10: a mark on its host\'s face');
- clean(k2([ground,drum,onDrum(-7)]),'G10 (d): a tube seated on a round host (its rim lands at sqrt(R² - a²); call 5 of 21 Oct)');
+ clean(k2([ground,drum,onDrum(-7)]),'G10 (d): a tube ending on the top line of a drum (the end at z = R; its rim\'s sides stand about a²/2R off the curve, within the seat tolerance)');
  clean(k2([base,lid(0)],{motion:{part:'lid',verb:'lift'}}),'G10 (i): a plain lift of a seated part, with no float');
  clean(k2([base,{p:'box',id:'key',on:'base',at:[-4,-4,-14],size:[8,8,6]}],{motion:{part:'key',verb:'press'}}),'G10 (i): a press into its own host');
  for(const [what,spec,re] of [
@@ -541,7 +541,7 @@ const exampleMs:{name:string;warm:number}[]=[];
   ['(d) a tube with a loose end',k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,6]],gauge:6}]),/the end of the tube pipe is loose/],
   ['(d) a tube end sunk into a block',k2([base,{p:'tube',id:'pipe',path:[[0,0,-16],[0,0,4],[14,0,4],[14,0,-14]],gauge:4}]),/the start of the tube pipe sinks [\d.]+ into base; it ends seated on the surface, never sunk/],
   ['(d) a tube end sunk into a round host (call 5)',k2([ground,drum,{...onDrum(-8.5),id:'pipe'}]),/the start of the tube pipe sinks [\d.]+ into drum/],
-  ['(d) a tilted tube end',k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[6,0,4],[14,0,4],[14,0,-14]],gauge:4}]),/the start of the tube pipe does not sit flush on base/],
+  ['(d) a tilted tube end',k2([base,{p:'tube',id:'pipe',path:[[-12,0,-14],[0,0,4],[16,0,4],[16,0,-14]],gauge:4}]),/the start of the tube pipe does not sit flush on base/],
   ['(f) a tube through a box',k2([base,{p:'box',id:'block',at:[-6,-6,-14],size:[12,12,12]},{p:'tube',id:'pipe',path:[[-14,0,-14],[-14,0,-6],[14,0,-6],[14,0,-14]],gauge:4}]),/the tube pipe passes through block/],
   ['(g) a close U-bend',k2([base,{p:'tube',id:'pipe',path:[[-3,0,-14],[-3,0,6],[3,0,6],[3,0,-14]],gauge:6}]),/the tube pipe pinches/],
   ['(g) a fold: up, then toward the eye',k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,2],[6,6,2],[6,6,-14]],gauge:4}]),/the tube pipe folds on the screen/],
@@ -563,6 +563,43 @@ const exampleMs:{name:string;warm:number}[]=[];
   has(twice,'G10',/the end of the tube pipe is loose/,'G10 (d) planted: the loose end of a run that repeats its end point');
   const none=seatReport(loose,doctor(t=>[t.line[0],t.line[0]])).issues;
   has(none,'G10',/the start of the tube pipe cannot be measured/,'G10 (d) planted: a run of no length');
+ }
+ /* call 5 of 21 Oct: a kit-2 tube ends seated on its host's surface, flush within G10's tolerance, its rim on a round
+    host at sqrt(R² − a²) (a, the tube's world radius) with its disc inside, never sunk; G9 has no exemption. P13
+    draws such an end flat (face.ts's onOrIn), its disc never whole, so the band closes on the seam. Each control is
+    gauge 6 with its end at the 0.5-grid point nearest sqrt(R² − a²) along its leg (asserted from the report's own a),
+    on a drum, a post, a ball, two balls, a mug's lathe and, off the axes, a bond between two balls; each passes G0-G13
+    with G10 (e) and G12. Drawn with a round cap instead (doctored), the same seat is refused by G9 */
+ {
+  const floor={p:'plate',id:'ground',at:[0,0,-30],plane:'uv',profile:{shape:'rect',w:60,h:60},t:3};
+  const ball=(id:string,at:number[],r:number)=>({p:'convex',id,at,radii:[r,r,r]});
+  const D=[1,0,1],S2=Math.SQRT2;
+  const seats:[string,ShapeSpec,{R:number;d:number;step:number}[]][]=[
+   ['a handle on a drum\'s top, both ends 7.5 above its axis (R 8)',k2([floor,{p:'cyl',id:'drum',on:'ground',from:[-20,0,-19],to:[20,0,-19],r:8},
+    {p:'tube',id:'pipe',on:'drum',path:[[-12,0,-11.5],[-12,0,4],[12,0,4],[12,0,-11.5]],gauge:6}]),[{R:8,d:7.5,step:0.5},{R:8,d:7.5,step:0.5}]],
+   ['a pipe into a post\'s side, 7.5 from its axis (R 8)',k2([floor,{p:'cyl',id:'post',on:'ground',from:[0,0,-27],to:[0,0,8],r:8},
+    {p:'tube',id:'pipe',on:'post',path:[[7.5,0,-4],[22,0,-4],[22,0,-27]],gauge:6}]),[{R:8,d:7.5,step:0.5}]],
+   ['a pipe down onto a ball, 7.5 above its centre (R 8)',k2([floor,{...ball('ball',[0,0,-19],8),on:'ground'},
+    {p:'tube',id:'pipe',on:'ball',path:[[0,0,-11.5],[0,0,4],[0,24,4],[0,24,-27]],gauge:6}]),[{R:8,d:7.5,step:0.5}]],
+   ['a bond between two balls, 7.5 from each centre (R 8)',k2([floor,{...ball('a',[0,0,-19],8),on:'ground'},{p:'tube',id:'pipe',path:[[0,0,-11.5],[0,0,8.5]],gauge:6},ball('b',[0,0,16],8)]),
+    [{R:8,d:7.5,step:0.5},{R:8,d:7.5,step:0.5}]],
+   ['a mug\'s handle, both ends 9.5 from its axis (r 10)',k2([floor,{p:'lathe',id:'mug',on:'ground',at:[0,0,-27],profile:[[9,0],[10,2],[10,34]],corners:[1]},
+    {p:'tube',id:'pipe',on:'mug',path:[[9.5,0,3],[24,0,3],[24,0,-19],[9.5,0,-19]],gauge:6}]),[{R:10,d:9.5,step:0.5},{R:10,d:9.5,step:0.5}]],
+   ['a bond off the axes, along (1, 0, 1), between two balls (R 8 and 6)',k2([floor,{...ball('a',[0,-6,-19],8),on:'ground'},
+    {p:'tube',id:'pipe',path:[[5.5*D[0],-6,-19+5.5*D[2]],[20-4*D[0],-6,1-4*D[2]]],gauge:6},ball('b',[20,-6,1],6)]),[{R:8,d:5.5*S2,step:S2/2},{R:6,d:4*S2,step:S2/2}]],
+  ];
+  for(const [what,spec,ends] of seats){
+   const r=clean(spec,`G10 (d), call 5: ${what}`),t=r.plans.find(p=>p.name==='pipe')!,a=t.tube!.r;
+   for(const e of ends){const at=Math.sqrt(e.R*e.R-a*a);assert.ok(Math.abs(e.d-at)<=e.step/2+1e-9,`call 5: ${what}: the end is at ${e.d.toFixed(2)}, the 0.5-grid point nearest sqrt(R² − a²) = ${at.toFixed(2)} (a ${a.toFixed(2)})`);}
+   assert.deepEqual(t.tube!.flat,[true,true],`P13: ${what}: both ends are drawn flat`);
+   assert.equal(r.owners.filter(o=>o===t.index).length,1,`P13: ${what}: the tube is its band alone (no end disc drawn whole)`);
+  }
+  /* G9 stays strict: with a round cap at its seated end, painted over the ball, the third seat is refused */
+  const [,spec]=seats[2],r=compileReport(spec),pipe=r.plans.find(p=>p.name==='pipe')!;
+  const rods=(pipe.solid as {k:'group';of:{k:'rod';round:[boolean,boolean]}[]}).of;
+  const capped={...pipe,solid:{k:'group' as const,of:rods.map((x,k)=>k===0?{...x,round:[true,x.round[1]] as [boolean,boolean]}:x)}} as typeof pipe;
+  const order=depthOrder(spec,{...r,plans:r.plans.map(p=>p===pipe?capped:p)}).issues;
+  assert.ok(order.some(i=>i.gate==='G9'&&/ball/.test(i.message)),`G9 planted: a round cap over a round host is refused (${order.map(i=>i.message).join('; ')||'passed'})`);
  }
  /* P13's chunks as written must survive the rounding of the bends: here the corner that takes the run behind the block
     is rounded off in front of it, so the tube is refused (it does not compile), not drawn in the wrong order */
@@ -660,6 +697,8 @@ const exampleMs:{name:string;warm:number}[]=[];
   ['P13 a pipe from a tank\'s face to the ground (flat ends)',k2([ground,{p:'box',id:'tank',on:'ground',at:[-14,-8,-23],size:[10,16,20]},{p:'tube',id:'pipe',path:[[-4,0,-10],[10,0,-10],[10,0,-23]],gauge:6}])],
   ['P13 a strap drawn behind a board',k2([disc,{p:'plate',id:'board',on:'ground',at:[0,0,-23],plane:'vw',profile:{shape:'arch',w:16,h:18},t:2},{p:'tube',id:'strap',path:[[-8,0,-23],[-8,0,1],[10,0,1],[10,0,-23]],gauge:4,behind:'board'}])],
   ['P13 a tube seated on a drum',k2([ground,drum,{...onDrum(-7),id:'pipe'}])],
+  ['P13 a mug\'s handle seated on its side (both ends flat, call 5)',k2([{p:'plate',id:'ground',at:[0,0,-30],plane:'uv',profile:{shape:'rect',w:60,h:60},t:3},
+   {p:'lathe',id:'mug',on:'ground',at:[0,0,-27],profile:[[9,0],[10,2],[10,34]],corners:[1]},{p:'tube',id:'pipe',on:'mug',path:[[9.5,0,3],[24,0,3],[24,0,-19],[9.5,0,-19]],gauge:6}])],
   ['P13 a hoop drawn behind a post (two chunks cut at both ends)',k2([ground,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,5],r:4},
    {p:'tube',id:'hoop',path:[[12,6,-23],[12,6,-9],[-8,6,-9],[-8,-6,-9],[12,-6,-9],[12,-6,-23]],gauge:4,behind:'post'}])],
   ['P13 a strap with a point on the board\'s middle depth, between its back and front (cut there)',k2([disc,{p:'plate',id:'board',on:'ground',at:[0,0,-23],plane:'vw',profile:{shape:'arch',w:16,h:18},t:2},
@@ -685,6 +724,7 @@ const exampleMs:{name:string;warm:number}[]=[];
   exampleMs.push({name:what.replace(/ \(.*$/,''),warm:med([0,1,2].map(()=>{const x=performance.now();gates({...r});return performance.now()-x;}))});
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
   if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
+  if(/both ends flat/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the handle are seated on the mug\'s round side, so both are flat');
   /* a run is never cut into a chunk of no length, and never holds a point twice (a cut on a point of the run is made
      there, with nothing put in) */
   for(const p of r.plans){

@@ -30,7 +30,9 @@ import type {CsId,ShapeIssue,ShapeSpec} from './types.ts';
  *    a ring is a line, unless it is a collar (P12), which is a body.
  *  - (d) Both ends of a tube sit on a solid: the end's rim (the circle square to the tube at its end) lies within the
  *    seat tolerance of that solid's surface all round (the integrator's call 5 of 21 Oct: flush, a rim on a round host
- *    at sqrt(R² − a²), never sunk). A loose end, a sunk end and a tilted one fail.
+ *    at sqrt(R² − a²), never sunk). A loose end, a sunk end and a tilted one fail. P13 draws an end seated on a round
+ *    host flat (face.ts's onOrIn), its disc inside the host, so G9, which stays strict, meets the seam and not a round
+ *    cap painted over the host.
  *  - (f) Pass-through: a tube's run stays the clear tolerance away from every solid it is not mounted on (its end seats,
  *    its `on` host and the parts that ride on it).
  *  - (g) Folds and pinches, on the screen: no screen turn over 140 degrees within 4 radii where the turn in the world is

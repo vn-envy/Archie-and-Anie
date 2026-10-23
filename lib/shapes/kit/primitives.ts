@@ -29,7 +29,8 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  - P12 bandArc(c, axis, r, w)            a flush band: the ring's visible half, trimmed so its caps stay inside the
  *                                          host's silhouette (a collar is drawn by the compiler from P2 cylinders)
  *  - P13 tube2Line(path, rho), tube2Segs,  a tube whose bends are 3D fillets, outlined by fitted offsets, its ends flat
- *        tube2Sides                        (an end disc's iso ellipse), round or cut (a cut is never stroked)
+ *        tube2Sides                        (the end disc's ellipse: iso on a u, v or w leg), round or cut (a cut is
+ *                                          never stroked)
  *  - helpers onPlane, lineOn, leafP, stadiumP, archP and crossP (plus rectP and polyP).
  *  Everything here is deterministic: no Date, no Math.random, and a fixed order of operations. */
 
@@ -559,7 +560,7 @@ export function primitives(kit:Kit){
  }
  /** P13's outline over the run's points from k0 to k1: a band `w` wide on the screen (this drawing's units), its two
   *  sides offset from the projected run and fitted (Schneider, to `tol`), and each end closed by its kind: `flat`, the
-  *  end's iso ellipse (its leg runs along `axis`), the half away from the band; `round`, P6's half circle; or `cut`,
+  *  end disc's ellipse (endEllipse: iso when its leg runs along u, v or w), the half away from the band; `round`, P6's half circle; or `cut`,
   *  where a chunk meets the next (P13's `behind`). A cut is never stroked, so the band runs on across it with no seam:
   *  with one cut, the outline starts at one of its corners and stops at the other (an open path is filled as if it
   *  were closed, and its stroke leaves the closing line out); with two, this is the band to fill alone, and
@@ -586,7 +587,7 @@ export function primitives(kit:Kit){
   /* a flat end's sides meet its ellipse at the ends of the major axis (square to the leg on the screen) */
   const ell=(k:number,e:TubeEnd)=>{
    if(e.kind!=='flat')return undefined;
-   const E=axisEllipse(line[k0+k],e.axis,e.r),m=dot2(E.major,nrm[k])>=0?E.major:[-E.major[0],-E.major[1]] as Pt;
+   const E=endEllipse(line[k0+k],e.axis,e.r),m=dot2(E.major,nrm[k])>=0?E.major:[-E.major[0],-E.major[1]] as Pt;
    L[k]=[E.c[0]+m[0],E.c[1]+m[1]];R[k]=[E.c[0]-m[0],E.c[1]-m[1]];return E;
   };
   const e0=ell(0,ends[0]),e1=ell(n-1,ends[1]);
@@ -603,16 +604,25 @@ export function primitives(kit:Kit){
    c1:close(ends[1],e1,L[n-1],R[n-1],t1,s[n-1]),c0:close(ends[0],e0,R[0],L[0],mul2(t0,-1),s[0])};
  }
 
+ /** A flat end's disc as an ellipse on the screen: that plane's iso ellipse for a leg along u, v or w; for any other
+  *  leg (an end seated on a round host), the circle square to it, through ellipseOf (G2 reads only emitted ellipses and
+  *  arcs; this one is drawn as Béziers). */
+ function endEllipse(c:V3,axis:'u'|'v'|'w'|V3,r:number){
+  if(typeof axis==='string')return axisEllipse(c,axis,r);
+  const e1=unit(cross3(axis,Math.abs(axis[0])<0.9?[1,0,0]:[0,1,0])),e2=cross3(axis,e1);
+  return {c:P(c),...ellipseOf(mapOf({o:c,e1,e2}),r)};
+ }
  /** A flat end's whole disc, drawn on top where it faces the eye: four Béziers (see tube2Segs). */
- function tube2Cap(c:V3,axis:'u'|'v'|'w',r:number):PathSeg[]{const E=axisEllipse(c,axis,r);return [['M',[E.c[0]+E.major[0],E.c[1]+E.major[1]]],...pieceSegs({k:'E',c:E.c,M:E.major,N:E.minor,t0:0,t1:2*Math.PI},0,1),['Z']];}
+ function tube2Cap(c:V3,axis:'u'|'v'|'w'|V3,r:number):PathSeg[]{const E=endEllipse(c,axis,r);return [['M',[E.c[0]+E.major[0],E.c[1]+E.major[1]]],...pieceSegs({k:'E',c:E.c,M:E.major,N:E.minor,t0:0,t1:2*Math.PI},0,1),['Z']];}
 
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
   ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Fillets,tube2Segs,tube2Sides,tube2Cap};
 }
 export type Primitives=ReturnType<typeof primitives>;
-/** How P13 closes a run's end: `flat`, the end disc square to a leg along `axis`, of radius r (world units); `round`,
- *  P6's half circle; `cut`, a straight line across, where a chunk meets the next. */
-export type TubeEnd={kind:'flat';axis:'u'|'v'|'w';r:number}|{kind:'round'}|{kind:'cut'};
+/** How P13 closes a run's end: `flat`, the end disc square to its leg, of radius r (world units), the leg along
+ *  `axis` (u, v or w, or a unit world direction for a leg off them, which only an end seated on a round host has);
+ *  `round`, P6's half circle; `cut`, a straight line across, where a chunk meets the next. */
+export type TubeEnd={kind:'flat';axis:'u'|'v'|'w'|V3;r:number}|{kind:'round'}|{kind:'cut'};
 /** P11's smooth runs: the profile split at its hard knots, each run a PCHIP curve r(h), the shape-preserving piecewise
  *  cubic Hermite interpolant (Fritsch and Butland, 1984: slopes by the weighted harmonic mean of the neighbouring
  *  secants, zero where they change sign, and the three-point ends of Moler's pchip), so a run never overshoots its
