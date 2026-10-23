@@ -165,6 +165,10 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
     [q => atom(q), ['radius'], [], 'an atom is drawn at one size in its magnifier (atomIn)'],
     [q => q.kind === 'body' && !atom(q), [], ['radius'], 'a planet, a star or a travelling body is drawn to its radius'],
     [q => seaFlow(q) && q.form === 'loops', ['at'], [], "a sea's loop stands at its pos channel"],
+    [q => q.kind === 'field' && curtain(P.get(q.around)) && q.form !== 'lines', ['=form'], [], 'field lines over a curtain are drawn as lines (drawSky)'],
+    [q => q.kind === 'body' && (!!q.pos || atom(q)) && q.form !== 'disc', ['=form'], [], 'a travelling cloud or an atom is drawn as a disc'],
+    [q => q.kind === 'pipe' && !secPipe(q), ['width'], [], 'a cable is drawn at one width (cableDraw)'],
+    [q => q.kind === 'pipe' && secPipe(q), [], ['width'], 'a pipe in a section is drawn to its width'],
     [q => faceFlow(q), ['reach'], [], "water rising up a sea's face rises to its surface (flowOf)"],
     [q => q.kind === 'field' && !faceFlow(q), [], ['reach'], 'a field is drawn to its reach'],
     [q => q.kind === 'prop', ['shape'], [], "a cs_ shape is drawn by P4's shape compiler (pilot/gaps.md G4): v0 would draw the prop's form instead"],
@@ -235,6 +239,8 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
       const fixed = (kindOf(l.part) === 'instrument' && P.get(l.part).form === 'dial' && frame.has(l.part)) || l.part === b.reveal?.magnify;
       for (const f of ['at', 'side']) if (fixed && l[f] !== undefined) no(`beats.${i}.labels.${j}.${f}`, `the label ${l.id} on ${l.part} is placed ${l.part === b.reveal?.magnify ? 'in the magnifier' : "at its dial's scale"}, without its ${f} (labelsOf)`);
     });
+    // a magnifier beat's caption hangs from the bubble (capOf), not from its part's anchor
+    if (b.reveal?.magnify && b.caption.at !== undefined) no(`beats.${i}.caption.at`, `the caption of ${b.id} hangs from its magnifier, without its part's anchor (capOf)`);
   });
   // only the short cut is trimmed into the X cut (kit runtime xCut): the long and lesson cuts drop no beat
   (['long', 'lesson'] as const).forEach(c => { if (spec.cuts[c].xDrop) no(`cuts.${c}.xDrop`, 'only the short cut has an X trim (the kit trims the short cut); this xDrop is read by nothing'); });
@@ -503,7 +509,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       }
       case 'pipe': {
         const sec = !!(stageOf(p.from) || stageOf(p.to)) && !p.in && ![p.from, p.to].some(e => BG.has(e) || AX.has(e) && P.get(e)?.kind !== 'shaft');
-        const w = m(p.width);
+        const w = m(p.width ?? 0);   // a cable has no width (drawnIssues)
         if (sec && (LG.has(p.from) || LG.has(p.to))) {
           // a pipe in a stage's section: from an edge or a lens to a lens or a mouth
           const L = (LG.get(p.to) || LG.get(p.from))!, g = L.stage;

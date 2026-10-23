@@ -83,7 +83,9 @@ const stage = z.object({ ...P, kind: z.literal('stage'), size: z.tuple([pos, pos
 const layer = z.object({ ...P, kind: z.literal('layer'), in: id, from: nonneg.optional(), to: pos, tilt: tilt.optional() }).strict();
 const chamber = z.object({ ...P, kind: z.literal('chamber'), shape: z.enum(['lens', 'box']), size: z.tuple([pos, pos, pos]),
   in: id.optional(), on: id.optional(), depth: nonneg.optional(), offset: num.optional(), open: z.enum(['section', 'lid']).optional() }).strict();
-const pipe = z.object({ ...P, kind: z.literal('pipe'), from: end, to: end, width: pos, path: z.enum(['straight', 'wiggle', 'curve']).optional(), in: id.optional() }).strict();
+/** a pipe: in a stage's section, drawn to its width; or a cable (in a housing, or down a tower to an edge), drawn at one
+ *  width, so it gives none */
+const pipe = z.object({ ...P, kind: z.literal('pipe'), from: end, to: end, width: pos.optional(), path: z.enum(['straight', 'wiggle', 'curve']).optional(), in: id.optional() }).strict();
 const recess = z.object({ ...P, kind: z.literal('recess'), on: id, radius: pos, floor: pos, depth: pos }).strict();
 const mouth = z.object({ ...P, kind: z.literal('mouth'), at: id, radius: pos }).strict();
 /** a body: a globe (a planet, a star) or a disc (a cloud, an atom). `at` a part it is placed from, `offset` metres from

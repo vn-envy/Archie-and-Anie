@@ -158,6 +158,12 @@ refuse("a cable's quantity's anchor", 'wind', s => { note(s, 'tower', 'kv').at =
 refuse("a label's anchor on a framed dial", 'lava', s => { beat(s, 'tilt').labels[0].at = 'left'; }, "at its dial's scale");
 refuse("a label's side on the magnified part", 'lava', s => { beat(s, 'fizz').labels[0].side = 'up'; }, 'in the magnifier');
 refuse("a label's side 'left' (read by nothing: at says the side)", 'nl', s => { beat(s, 'shield').labels[0].side = 'left'; }, "Invalid enum value");
+refuse("a cable's width", 'wind', s => { part(s, 'hvcable').width = 0.15; }, "hvcable's width is not read here");
+refuse('a pipe in a section with no width', 'lava', s => { delete part(s, 'conduit').width; }, 'conduit needs its width');
+refuse('field lines over a curtain as loops', 'nl', s => { part(s, 'skyfield').form = 'loops'; }, 'field lines over a curtain are drawn as lines');
+refuse('an atom as a globe', 'nl', s => { part(s, 'low').form = 'globe'; }, 'an atom is drawn as a disc');
+refuse('a travelling cloud as a globe', 'nl', s => { part(s, 'cme').form = 'globe'; }, 'a travelling cloud or an atom is drawn as a disc');
+refuse("a magnifier beat's caption anchor", 'wind', s => { beat(s, 'lift').caption.at = 'right'; }, 'hangs from its magnifier');
 refuse("the long cut's xDrop", 'lava', s => { s.cuts.long.xDrop = ['tilt']; }, 'only the short cut has an X trim');
 refuse("the lesson cut's xDrop", 'lava', s => { s.cuts.lesson.xDrop = ['inside']; }, 'only the short cut has an X trim');
 /* ---- bubbles in a pipe are drawn only in a magnifier on it (gates fixes 4-6: blocking 2) ---- */

@@ -15,8 +15,8 @@
   { "id": "fastshaft", "kind": "shaft", "in": "nacelle", "from": "gearbox", "radius": 0.144, "length": 2, "spin": "HS" },
   { "id": "generator", "kind": "rotor", "in": "nacelle", "form": "drum", "radius": 0.86, "hub": 1.8, "spin": "GS" },
   { "id": "transformer", "kind": "prop", "in": "nacelle", "form": "box", "size": [1.7, 1.1, 1.95] },
-  { "id": "lvcable", "kind": "pipe", "from": "generator", "to": "transformer", "width": 0.3 },
-  { "id": "hvcable", "kind": "pipe", "from": "transformer", "to": "right", "width": 0.15 },
+  { "id": "lvcable", "kind": "pipe", "from": "generator", "to": "transformer" },
+  { "id": "hvcable", "kind": "pipe", "from": "transformer", "to": "right" },
   { "id": "meter", "kind": "instrument", "form": "meter", "on": "nacelle", "at": "top", "dial": "PW" }
  ],
  "channels": {
@@ -100,7 +100,7 @@
     { "id": "lift", "part": "rotor", "text": "LIFT", "t": 3.6 }
    ],
    "hand": { "text": "TORQUE 2.9 MN·m", "along": "mainshaft" },
-   "caption": { "part": "rotor", "at": "right" },
+   "caption": { "part": "rotor" },
    "drive": [
     { "ch": "RPM", "to": 0.59, "from": "start", "until": "settle" },
     { "ch": "RPM", "to": 11.75, "from": "readEnd", "until": "readEnd+0.8" }
