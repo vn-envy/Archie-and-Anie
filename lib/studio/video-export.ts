@@ -1,6 +1,9 @@
 /** Client-only MP4/GIF export. Load it with `import()` from the UI: the muxer and encoders must stay out of the Worker bundle. */
 import type {Project} from './project';
 import type {ComponentPalette} from '../architecture/render';
+import {captionCues,captionProblem,narratedProject,toSrt,toVtt,type Cue} from './captions';
+import {storySchedule} from './story-schedule';
+import type {Rect} from './video-layout';
 import {renderSvg} from '../architecture/render';
 import {diagramPalette} from '../architecture/palette';
 import {surfaceCopy} from './copy';
@@ -27,12 +30,21 @@ export type VideoExportOptions={
  realtime?:boolean;
  /** MP4 only: a soundtrack voiced from the story's own moments (default on). GIFs are always silent. */
  sound?:boolean;
+ /** MP4 only: SRT and VTT sidecars from the same schedule as the burned-in captions (P3 plan 3.8, D12). It makes the
+  *  export narrated: a 9:16 one lays its words inside the text-safe box (D11). Refused without component pop-ups, below
+  *  0.6×, and where the browser cannot encode frame by frame. */
+ captions?:boolean;
+ /** The typed caption lines of each frame, in frame pixels, taken from the snapshot the frame is drawn from: the story
+  *  step whose caption shows at least one typed character, or null; the caption body's font size in pixels. */
+ captionProbe?:(index:number,s:{step:number|null;text:Rect[];fontPx:number})=>void;
 };
 export type VideoExportResult={blob:Blob;mime:string;filename:string;frames:number;ms:number;duration:number;width:number;height:number;fps:number;codec:string;realtime:boolean;
  /** Diagnostics: distinct diagram rasters, main-thread render time and time spent waiting on the encoder (MP4 only). */
  stats:{snapshots:number;setupMs?:number;renderMs?:number;encodeWaitMs?:number};
  /** The audio codec in the file, when it has sound. */
- audio?:string};
+ audio?:string;
+ /** With `captions`: the cues on the video clock, as SRT and as VTT. */
+ captions?:{srt:string;vtt:string;cues:Cue[]}};
 
 const FONT="'IBM Plex Sans',Inter,Arial,sans-serif",BRAND={deep:'#15111f',mid:'#2a2050',accent:'#b49aef',ink:'#f3f0fb',muted:'#b9b2cf'};
 // Paint the "current step" emphasis inside the snapshot: the live player gets it from page CSS, which an SVG image cannot see.
@@ -45,6 +57,37 @@ async function svgImage(svg:string){const url=URL.createObjectURL(new Blob([svg]
 const theme=(p:ComponentPalette,dark:boolean)=>p.replace(/light$|dark$/,dark?'dark':'light') as ComponentPalette;
 
 function fit(ctx:CanvasRenderingContext2D,text:string,font:string,max:number,lines:number){ctx.font=font;return wrapText(text,max,s=>ctx.measureText(s).width,lines);}
+
+/** What a video is drawn from (P3 plan 3.7; P4's FrameSource generalises it): the story's length in player seconds, its
+ *  caption cues at a speed, a paint at player time t (camera eased by dt), the svg as the snapshot draws it, and the
+ *  typed caption lines in the host's pixels. */
+export type ExportSource={duration:number;cues(speed:number):Cue[];renderAt(t:number,dt:number):void;snapshot():string;captionLines():{step:number|null;text:Rect[];fontPx:number}};
+/** The story player mounted on `host` (whose svg is the diagram), as the exporter drives it. `safe` is the caption safe
+ *  box as a fraction of the host; the player clamps captions to it. With `guard`, the player's length must be the
+ *  schedule's, so the captions and the video can never come from different timelines. */
+function storySource(project:Project,host:HTMLElement,o:{textScale:number;safe?:{x0:number;y0:number;x1:number;y1:number};guard:boolean;onCue:(cue:CueEvent['cue'],at:number,n:number)=>void}){
+ const config={...playerConfig(project,'story'),textScale:o.textScale,...(o.safe?{safe:o.safe}:{})},svg=host.querySelector('svg')!,serializer=new XMLSerializer();
+ const player=mountStory(host,config,undefined,o.onCue);
+ if(!player){host.remove();throw new Error('This diagram cannot be played. Add components first.');}
+ player.setMode('story');
+ const duration=player.renderAt(0).duration;
+ if(o.guard&&Math.abs(storySchedule(config).total-duration)>1e-6){player.dispose();host.remove();throw new Error('The captions and the video disagree on the story\'s length. Nothing was exported.');}
+ const source:ExportSource={duration,cues:speed=>captionCues(project,{speed}),renderAt:(t,dt)=>{player.renderAt(t,dt);},snapshot:()=>serializer.serializeToString(svg),
+  captionLines(){
+   // D12's "visible": the caption group of a step holds at least one typed character at non-zero opacity. The eyebrow
+   // ("NN / MM") is a separate text and is not counted.
+   const cap=svg.querySelector<SVGGElement>('.journey-caption'),body=cap?.querySelector<SVGTextElement>('text[fill]:not([letter-spacing])')??null,box=svg.getBoundingClientRect();
+   const lines=body?[...body.querySelectorAll('tspan')].filter(t=>t.textContent):[];
+   const shown=!!cap&&cap.getAttribute('opacity')!=='0'&&Number(body?.getAttribute('opacity')??1)>0&&lines.length>0;
+   const ctm=body?.getScreenCTM(),fontPx=ctm?13*Math.hypot(ctm.a,ctm.b):0;
+   if(!shown)return {step:null,text:[],fontPx};
+   // A narrated story stamps its caption with the step; an un-narrated one numbers it in the eyebrow ("03 / 07").
+   const at=cap!.getAttribute('data-caption-step'),eyebrow=parseInt(cap!.querySelector('text[letter-spacing]')?.textContent||'',10);
+   const step=at!==null?Number(at):Number.isFinite(eyebrow)?eyebrow-1:null;
+   return {step,fontPx,text:lines.map(t=>{const r=t.getBoundingClientRect();return {x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height};})};
+  }};
+ return {source,player,config};
+}
 
 /** Renders frame i of a project deterministically: the player clock is set to i/fps, never read from wall time. */
 async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fps:number){
@@ -65,10 +108,10 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
  // Captions and connection names are drawn by the player inside the diagram, sized for the frame.
  // Sound cues arrive in player seconds; they are placed on the video clock once the timeline is known.
  let storyStart=0,speedK=1;const cues:CueEvent[]=[];
- const player=mountStory(host,{...playerConfig(p,'story'),textScale:L.textScale},undefined,(cue,at,n)=>cues.push({cue,at:storyStart+at/speedK,n}));
- if(!player){host.remove();throw new Error('This diagram cannot be played. Add components first.');}
- player.setMode('story');
- const storyClock=player.renderAt(0).duration,speed=p.speed||1,storySeconds=storyClock/speed,line=timeline(storySeconds),frames=frameCount(line.total,fps);
+ // A narrated layout's safe box reaches the player as a fraction of the diagram rect, so captions stay inside it (D11).
+ const S=L.safe,unit=(v:number)=>Math.max(0,Math.min(1,v)),safe=S?{x0:unit((S.x-D.x)/D.w),y0:unit((S.y-D.y)/D.h),x1:unit((S.x+S.w-D.x)/D.w),y1:unit((S.y+S.h-D.y)/D.h)}:undefined;
+ const {source,player}=storySource(p,host,{textScale:L.textScale,safe,guard:!!o.captions,onCue:(cue,at,n)=>cues.push({cue,at:storyStart+at/speedK,n})});
+ const storyClock=source.duration,speed=p.speed||1,storySeconds=storyClock/speed,line=timeline(storySeconds),frames=frameCount(line.total,fps);
  storyStart=line.segments.find(s=>s.kind==='story')?.start||0;speedK=speed;
  const [brandDark,brandTheme]=await Promise.all(['dark',dark?'dark':'light'].map(t=>image(`/brand/archie-anie-${t}-static.svg`).catch(()=>null)));
  if(document.fonts?.ready)await document.fonts.ready;
@@ -99,10 +142,10 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   const titleFont=`700 ${t.title}px ${FONT}`,titleW=L.footer?H.w:H.w-t.brand*9.5,title=fit(ctx,a.title,titleFont,titleW,L.titleLines),sub=flow?.label||'';
   const block=title.length*t.title*1.18+(sub?t.sub*1.5:0),y0=H.y+(H.h-block)/2+t.title*.9;
   ctx.textAlign=tall?'center':'left';ctx.textBaseline='alphabetic';ctx.fillStyle=colors.ink;ctx.font=titleFont;
-  const tx=tall?L.width/2:H.x;title.forEach((l,i)=>ctx.fillText(l,tx,y0+i*t.title*1.18));
+  const tx=tall?H.x+H.w/2:H.x;title.forEach((l,i)=>ctx.fillText(l,tx,y0+i*t.title*1.18));
   if(sub){ctx.font=`500 ${t.sub}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.fillText(fit(ctx,sub,ctx.font,titleW,1)[0]||'',tx,y0+(title.length-1)*t.title*1.18+t.sub*1.55);}
   if(!L.footer&&o.badge!==false)brand(ctx,H.x+H.w,H.y+H.h/2,t.brand,colors.ink,brandTheme,'right');
-  if(L.footer&&o.badge!==false){const F=L.footer;brand(ctx,L.width/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),L.width/2,F.y+F.h*.8);}
+  if(L.footer&&o.badge!==false){const F=L.footer;brand(ctx,F.x+F.w/2,F.y+F.h*.38,t.brand,colors.ink,brandTheme,'center');ctx.font=`500 ${Math.round(t.brand*.8)}px ${FONT}`;ctx.fillStyle=colors.muted;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(link.replace(/^https?:\/\//,''),F.x+F.w/2,F.y+F.h*.8);}
   const P=L.progress,n=Math.max(1,steps),gap=Math.max(2,Math.round(4*L.scale)),w=(P.w-gap*(n-1))/n;
   for(let i=0;i<n;i++){ctx.fillStyle=i<lit?colors.accent:colors.accent+'26';ctx.fillRect(P.x+i*(w+gap),P.y,w,P.h);}
  }
@@ -150,7 +193,9 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
    if(alpha>0)cardFrame(ctx,f.kind==='title'?'title':'end',alpha);
    return true;
  }
- return {frames,line,draw,stats,cues,reset(){painted='';cues.length=0;},dispose(){player.dispose();host.remove();}};
+ /** The frame's typed caption lines, in frame pixels. */
+ const captions=()=>{const c=source.captionLines();return {...c,text:c.text.map(r=>({x:r.x+D.x,y:r.y+D.y,w:r.w,h:r.h}))};};
+ return {frames,line,draw,stats,cues,source,captions,reset(){painted='';cues.length=0;},dispose(){player.dispose();host.remove();}};
 }
 
 const audioConfigs=(sampleRate:number)=>[{codec:'aac' as const,config:{sampleRate,numberOfChannels:2,bitrate:128000,codec:'mp4a.40.2'}},{codec:'opus' as const,config:{sampleRate,numberOfChannels:2,bitrate:128000,codec:'opus'}}];
@@ -199,18 +244,27 @@ export async function mp4Support(preset:VideoPreset='16:9'){
 /** FNV-1a (32 bit) over a frame's RGBA bytes. */
 function fnv1a(px:Uint8ClampedArray){let h=0x811c9dc5;for(let i=0;i<px.length;i++){h^=px[i];h=Math.imul(h,0x01000193);}return h>>>0;}
 export async function exportVideo(project:Project,o:VideoExportOptions):Promise<VideoExportResult>{
- const started=performance.now(),d=videoDefaults[o.format],signal=o.signal;let fps=Math.max(1,Math.min(60,Math.round(o.fps||d.fps))),L=videoLayout(o.preset,o.height||d.short);
+ const narrated=!!o.captions||narratedProject(project);
+ const started=performance.now(),d=videoDefaults[o.format],signal=o.signal;let fps=Math.max(1,Math.min(60,Math.round(o.fps||d.fps))),L=videoLayout(o.preset,o.height||d.short,{safe:narrated});
  if(signal?.aborted)throw aborted();
+ if(o.captions){
+  // Captions are refused before any frame is drawn: GIFs carry no sidecar, the story needs its pop-ups and a speed the
+  // captions can keep, and the real-time WebM fallback cannot place a frame within 1/fps of its cue.
+  const problem=o.format!=='mp4'?'Captions files come with MP4 video only.':captionProblem(project);if(problem)throw new Error(problem);
+  if(o.realtime||typeof VideoEncoder==='undefined'||!(await pickCodec(L.width,L.height,Math.round(Math.min(12e6,Math.max(1.5e6,L.width*L.height*fps*.1))),fps)))throw new Error('Captions need a browser that encodes video frame by frame (Chrome, Edge or Safari). This one records in real time.');
+ }
  let r=await frameRenderer(project,o,L,fps);
  // A GIF without an explicit size is sized from the video's real length so it stays under ~8 MB (see gifPlan).
  const gif=o.format==='gif'&&!o.height&&!o.fps?gifPlan(o.preset,r.line.total):null;
- if(gif&&(gif.short!==d.short||gif.fps!==fps)){r.dispose();fps=gif.fps;L=videoLayout(o.preset,gif.short);r=await frameRenderer(project,o,L,fps);}
+ if(gif&&(gif.short!==d.short||gif.fps!==fps)){r.dispose();fps=gif.fps;L=videoLayout(o.preset,gif.short,{safe:narrated});r=await frameRenderer(project,o,L,fps);}
  const setupMs=Math.round(performance.now()-started);
  const canvas=document.createElement('canvas');canvas.width=L.width;canvas.height=L.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:o.format==='gif',alpha:false})!;
  const progress=(n:number)=>o.onProgress?.(Math.max(0,Math.min(1,n)));
- const probe=(i:number)=>{if(o.frameProbe)o.frameProbe(i,fnv1a(ctx.getImageData(0,0,L.width,L.height).data));};
- const done=(blob:Blob,mime:string,codec:string,realtime:boolean,ext:string):VideoExportResult=>({blob,mime,filename:videoName(project.architecture.title,o.preset,o.format,ext),frames:r.frames,ms:Math.round(performance.now()-started),duration:r.frames/fps,width:L.width,height:L.height,fps,codec,realtime,stats:{snapshots:r.stats.snapshots}});
+ const probe=(i:number)=>{if(o.frameProbe)o.frameProbe(i,fnv1a(ctx.getImageData(0,0,L.width,L.height).data));if(o.captionProbe)o.captionProbe(i,r.captions());};
+ // The sidecars come from the same schedule the guard checked against the player (storySource).
+ const subs=o.captions?(()=>{const cues=r.source.cues(project.speed||1);return {srt:toSrt(cues),vtt:toVtt(cues),cues};})():null;
+ const done=(blob:Blob,mime:string,codec:string,realtime:boolean,ext:string):VideoExportResult=>({blob,mime,filename:videoName(project.architecture.title,o.preset,o.format,ext),frames:r.frames,ms:Math.round(performance.now()-started),duration:r.frames/fps,width:L.width,height:L.height,fps,codec,realtime,stats:{snapshots:r.stats.snapshots},...(subs?{captions:subs}:{})});
  try{
   if(o.format==='gif'){
    const {GIFEncoder,quantize,applyPalette}=await import('gifenc');

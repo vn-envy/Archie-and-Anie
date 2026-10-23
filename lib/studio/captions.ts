@@ -19,6 +19,13 @@ export function captionCues(p:Pick<Project,'architecture'|'presentation'|'flowId
  const at=(t:number)=>story.start+t/speed;
  return steps.map((s,i)=>({index:s.index,start:at(s.start+STORY_TIMING.typing),end:i===steps.length-1?at(total):at(s.read+STORY_TIMING.fadeOut),text:s.text}));
 }
+/** Whether a project carries a P3 field (a view, carries=, say=, a stepDwell or a dwell above 7 s: projectNeedsV2 less
+ *  P2's fields): its video export is narrated, as one that asks for captions is, and a 9:16 one keeps its words inside
+ *  the text-safe box (D11). A version-1 project never is. */
+export function narratedProject(p:Pick<Project,'architecture'|'presentation'>):boolean{
+ const a=p.architecture;
+ return a.view!==undefined||a.edges.some(e=>e.carries!==undefined||e.say!==undefined)||a.flows.some(f=>f.say!==undefined)||p.presentation.stepDwell!==undefined||Object.values(p.presentation.dwell).some(s=>s>7);
+}
 /** Why `p` cannot be exported with captions, or null: burned-in captions exist only with component pop-ups on (D12),
  *  and their first character lands within a frame only from CAPTION_MIN_SPEED up. */
 export function captionProblem(p:Pick<Project,'presentation'|'speed'>):string|null{

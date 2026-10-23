@@ -6,7 +6,7 @@ import {goldenInputs,goldenInputsV2} from './check-render-golden.ts';
 import {parseProject,type Project} from '../lib/studio/project.ts';
 import {playerConfig} from '../lib/studio/story-player.ts';
 import {STORY_TIMING,narrationDwell,scheduleInput,stepPlan,storySchedule} from '../lib/studio/story-schedule.ts';
-import {CAPTION_MIN_SPEED,captionCues,captionProblem,parseSubs,stamp,toSrt,toVtt,type Cue} from '../lib/studio/captions.ts';
+import {CAPTION_MIN_SPEED,captionCues,captionProblem,narratedProject,parseSubs,stamp,toSrt,toVtt,type Cue} from '../lib/studio/captions.ts';
 import {frameAt,frameCount,timeline} from '../lib/studio/video-layout.ts';
 // The kit's own subtitles, read only here, to show the port keeps its semantics (the app never imports the kit).
 import {parseSubs as kitParse,stamp as kitStamp} from '../marketing/explainers/tools/subs.mjs';
@@ -34,6 +34,18 @@ for(const {name,p} of narrated){
  const plan=stepPlan(p);ok(plan&&plan.length>0,`${name} narrates`);
  eq(playerConfig(p).steps,plan,`${name}: playerConfig carries the plan`);
  ok(!('stepDwell' in playerConfig(p)),`${name}: the page config does not repeat stepDwell`);
+}
+// A narrated export (D11: its 9:16 words inside the text-safe box) is one asking for captions or carrying a P3 field.
+// No golden input and no P2 version-2 fixture (cs_ shapes, subject general, rep) is one; each P3 field alone makes one.
+for(const {name,p} of plain)eq(narratedProject(p),false,`${name}: not narrated, so its video export is today's`);
+for(const {name,p} of narrated)eq(narratedProject(p),true,`${name}: narrated`);
+{
+ const q=plain[0].p,a=q.architecture,e0=a.edges[0],f0=a.flows[0];
+ const field:[string,Project,boolean][]=[['a view',{...q,architecture:{...a,view:{kind:'process'}}},true],['carries=',{...q,architecture:{...a,edges:[{...e0,carries:'water'},...a.edges.slice(1)]}},true],
+  ['an edge say=',{...q,architecture:{...a,edges:[{...e0,say:'Hello.'},...a.edges.slice(1)]}},true],['a flow say=',{...q,architecture:{...a,flows:[{...f0,say:'Hello.'},...a.flows.slice(1)]}},true],
+  ['a stepDwell',{...q,presentation:{...q.presentation,stepDwell:{[f0.id]:{'^start':5}}}},true],['a dwell of 8 s',{...q,presentation:{...q.presentation,dwell:{[a.nodes[0].id]:8}}},true],
+  ['a dwell of 7 s',{...q,presentation:{...q.presentation,dwell:{[a.nodes[0].id]:7}}},false],['subject general',{...q,architecture:{...a,subject:'general'}},false]];
+ for(const [what,x,want] of field)eq(narratedProject(x),want,`${what} ${want?'makes':'does not make'} a narrated export`);
 }
 // The light schedule input (no layout) gives the player config's schedule exactly.
 for(const {name,p} of all)eq(storySchedule(scheduleInput(p)),storySchedule(playerConfig(p,'story')),`${name}: scheduleInput schedules as playerConfig does`);
