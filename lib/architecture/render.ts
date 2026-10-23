@@ -269,9 +269,14 @@ export function labelAnchors(d:string,text:string){
  return out.sort((p,q)=>q.len-p.len);}
 // Theme, playback speed and export format do not change geometry. Cache per immutable
 // graph so these controls do not repeat the visibility-grid search for every edge.
-// A kinded view ignores positions (D20), so it drops them first and stays cached. geometry.ts exports this as geometry().
+// A kinded view ignores positions (D20), so it drops them first and stays cached; its engine's extras (fixed paths, the
+// scaffold, ranks) go to the router. geometry.ts exports this as geometry().
 const geometryCache=new WeakMap<Architecture,Geometry>();
-export function geometryFor(a:Architecture,positions?:RenderOptions['positions'],routes?:RenderOptions['routes']):Geometry{if(a.view)positions=undefined;if(routes)return {...layout(a,positions),routeStats:{fallbacks:[] as string[],relaxed:[] as string[]},paths:new Map(a.edges.map(e=>[e.id,routes[e.id]||'']))};if(positions&&Object.keys(positions).length){const geometry=layout(a,positions),routeStats={fallbacks:[] as string[],relaxed:[] as string[]};return {...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats,undefined,{fixed:geometry.fixed})};}let value=geometryCache.get(a);if(!value){const geometry=layout(a),routeStats={fallbacks:[] as string[],relaxed:[] as string[]};value={...geometry,routeStats,paths:routeEdges(a,geometry.points,routeStats,undefined,{fixed:geometry.fixed})};geometryCache.set(a,value);}return value;}
+export function geometryFor(a:Architecture,positions?:RenderOptions['positions'],routes?:RenderOptions['routes']):Geometry{
+ if(a.view)positions=undefined;
+ const make=()=>{const geometry=layout(a,positions),routeStats={fallbacks:[] as string[],relaxed:[] as string[]};return {...geometry,routeStats,paths:routes?new Map(a.edges.map(e=>[e.id,routes[e.id]||''])):routeEdges(a,geometry.points,routeStats,undefined,geometry)};};
+ if(routes||positions&&Object.keys(positions).length)return make();
+ let value=geometryCache.get(a);if(!value)geometryCache.set(a,value=make());return value;}
 /** The routed path of every edge, so a page rendered elsewhere (a published share) can skip routing. */
 export const edgeRoutes=(a:Architecture,positions?:RenderOptions['positions'])=>Object.fromEntries(geometryFor(a,positions).paths);
 export function animationDuration(a:Architecture,o:RenderOptions={}){const flow=a.flows.find(f=>f.id===o.flowId)||[...a.flows].sort((x,y)=>y.edgeIds.length-x.edgeIds.length)[0];return Math.max(6,(flow?.edgeIds.length||0)*2.6+1)/(o.speed||1);}

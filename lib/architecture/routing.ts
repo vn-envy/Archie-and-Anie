@@ -1,5 +1,6 @@
 import type {Architecture} from './model';
-import type {FixedPath} from './layouts/types.ts';
+import type {FixedPath,Scaffold} from './layouts/types.ts';
+import {RAIL_WIDTH} from './scaffold.ts';
 type Point={x:number;y:number};
 type Entry={state:number;cost:number;score:number};
 /** Binary heap with the exact pop order of the original "sort descending, pop the last" queue:
@@ -23,32 +24,42 @@ export type RouteStats={fallbacks:string[];relaxed?:string[]};
  *  Their samples mark the grid occupied (P3 plan 3.5), as an earlier route's points and tracks are: a connection that
  *  shares no component with a fixed path may cross it, but never turns within NEAR units of it, and never turns at,
  *  steps onto or runs past its two ends. Contact at a shared component's dock is allowed. */
-export type RouteOptions={fixed?:ReadonlyMap<string,FixedPath>};
+export type RouteOptions={fixed?:ReadonlyMap<string,FixedPath>;scaffold?:readonly Scaffold[];ranks?:ReadonlyMap<string,number>};
 /** The obstacle rectangle of a component centred at p: its icon and caption, which no route may enter except at its
  *  own ports (the bounds routeOnGrid tests, open on every side). diagram-lint's port and foreign-node counts use it. */
 export const nodeRect=(p:Point)=>({x0:p.x-96,x1:p.x+96,y0:p.y-76,y1:p.y+148});
 /** How close to a fixed path a stranger may not turn: the lint's clearance (two 1.6-unit strokes and 1 unit), plus a
  *  margin for the chords between samples. */
 const NEAR=6;
+/** How far a port keeps from a fixed path's dock on the same side of its component, and how far beyond a timeline
+ *  rail row's band (RAIL_WIDTH) no horizontal grid line runs. */
+const SEP=36,RAIL_CLEAR=40;
 type Occupied={id:string;ends:[string,string];samples:Point[]};
+/** What a kinded view adds to the search (P3 plan 3.5; the integrator's 23 Oct call 3). Empty for every diagram
+ *  without a view, so its search and result are today's:
+ *  - `occupied`, the engine's fixed paths;
+ *  - `rows`, a timeline rail's rows (y): no horizontal grid line lies within RAIL_CLEAR of a row's band, so no route
+ *    runs along the rail, though one may cross it. Its U-turns need nothing: each sits RAIL_END + TURN (315) beyond
+ *    the outermost column, past every vertical grid line (at most 138 beyond a column; spare channels only fill
+ *    gaps between lines);
+ *  - `kinded`: ports on one side with peers at the same height are ordered by reach, the farther peer's port farthest
+ *    from the peers, so the nearer route turns off inside the farther one and they do not cross (bill to law's veto). */
+type Kinded={occupied:readonly Occupied[];rows:number[];kinded:boolean};
 export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteStats,plan:[number,'source'|'span'][]=[[2,'source'],[4,'source'],[2,'span'],[4,'span'],[6,'span']],opts:RouteOptions={}):Map<string,string>{
- // With no fixed path, the search and its result are today's.
- const fixed=opts.fixed;
- if(fixed?.size){
-  const occupied:Occupied[]=a.edges.flatMap(e=>{const f=fixed.get(e.id);return f?[{id:e.id,ends:[e.source,e.target] as [string,string],samples:f.samples}]:[];});
-  const routes=searchRoutes({...a,edges:a.edges.filter(e=>!fixed.has(e.id))},points,stats,plan,occupied);
-  return new Map(a.edges.map(e=>[e.id,fixed.get(e.id)?.d??routes.get(e.id)!]));
- }
- return searchRoutes(a,points,stats,plan,[]);
+ const fixed=opts.fixed??new Map();
+ const occupied:Occupied[]=a.edges.flatMap(e=>{const f=fixed.get(e.id);return f?[{id:e.id,ends:[e.source,e.target] as [string,string],samples:f.samples}]:[];});
+ const routes=searchRoutes({...a,edges:a.edges.filter(e=>!fixed.has(e.id))},points,stats,plan,{occupied,kinded:!!opts.ranks,
+  rows:opts.scaffold?.find((s):s is Extract<Scaffold,{kind:'rail'}>=>s.kind==='rail')?.points.map(p=>p.y)??[]});
+ return new Map(a.edges.map(e=>[e.id,fixed.get(e.id)?.d??routes.get(e.id)!]));
 }
-function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|undefined,plan:[number,'source'|'span'][],occupied:readonly Occupied[]):Map<string,string>{
+function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|undefined,plan:[number,'source'|'span'][],k:Kinded):Map<string,string>{
  // Try the original grid first so diagrams that already route cleanly keep identical paths. Only
  // when a connection cannot keep clear of unrelated routes, open more spare channels between
  // columns and rows and keep whichever attempt leaves the fewest compromised connections.
  let best:{routes:Map<string,string>;stats:Required<RouteStats>}|null=null;
  const score=(x:Required<RouteStats>)=>x.fallbacks.length+x.relaxed.length;
  const attempt=(spare:number,order:'source'|'span',first:string[]=[])=>{
-  const tried={fallbacks:[] as string[],relaxed:[] as string[]},routes=routeOnGrid(a,points,tried,spare,order,first,occupied);
+  const tried={fallbacks:[] as string[],relaxed:[] as string[]},routes=routeOnGrid(a,points,tried,spare,order,first,k);
   if(!best||score(tried)<score(best.stats))best={routes,stats:tried};
   return tried;
  };
@@ -67,20 +78,27 @@ function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|u
  stats?.fallbacks.push(...best!.stats.fallbacks);stats?.relaxed?.push(...best!.stats.relaxed);
  return best!.routes;
 }
-function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number,order:'source'|'span'='source',first:string[]=[],occupied:readonly Occupied[]=[]){
+function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number,order:'source'|'span',first:string[],{occupied,rows,kinded}:Kinded){
  const ps=[...points.values()];
  // Sides are decided before the grid exists so each port can claim its own track.
  const geom=a.edges.map(e=>{const s=points.get(e.source)!,t=points.get(e.target)!;const direction=t.x>=s.x?1:-1;const same=s.x===t.x;
   return {e,s,t,direction,same,sourceSide:direction,targetSide:same?direction:-direction,sy:s.y,ty:t.y};});
  // Incoming and outgoing edges on one side of a node share a slot pool, so nothing docks twice on a pixel.
- const pools=new Map<string,{g:typeof geom[number];source:boolean;peer:number}[]>();
+ const pools=new Map<string,{g:typeof geom[number];source:boolean;peer:number;at:number}[]>();
  for(const g of geom){
-  const add=(k:string,source:boolean,peer:number)=>{const list=pools.get(k)||[];list.push({g,source,peer});pools.set(k,list);};
-  add(`${g.e.source}:${g.sourceSide}`,true,g.t.y);add(`${g.e.target}:${g.targetSide}`,false,g.s.y);
+  const add=(k:string,source:boolean)=>{const list=pools.get(k)||[];list.push({g,source,peer:source?g.t.y:g.s.y,at:source?g.s.y:g.t.y});pools.set(k,list);};
+  add(`${g.e.source}:${g.sourceSide}`,true);add(`${g.e.target}:${g.targetSide}`,false);
  }
- for(const list of pools.values()){
-  list.sort((a,b)=>a.peer-b.peer);const n=list.length,pitch=n<2?0:Math.min(36,108/(n-1));
-  list.forEach((item,i)=>{const offset=(i-(n-1)/2)*pitch;if(item.source)item.g.sy=item.g.s.y+offset;else item.g.ty=item.g.t.y+offset;});
+ // Where each fixed path docks, by the same keys: its component and the side its end is on.
+ const docks=new Map<string,number[]>();
+ for(const o of occupied)if(o.samples.length)[o.samples[0],o.samples.at(-1)!].forEach((p,i)=>{const k=`${o.ends[i]}:${Math.sign(p.x-points.get(o.ends[i])!.x)}`;docks.set(k,[...docks.get(k)??[],p.y]);});
+ for(const [k,list] of pools){
+  // Kinded: the farther peer's port farthest from the peers (reach is negated when the peers are not above).
+  const reach=(i:typeof list[number])=>Math.abs(i.g.t.x-i.g.s.x)*(i.peer<i.at?1:-1),fs=docks.get(k)??[],dir=list.some(i=>i.peer>i.at)?1:-1;
+  list.sort((a,b)=>a.peer-b.peer||(kinded?reach(a)-reach(b):0));const n=list.length,pitch=n<2?0:Math.min(36,108/(n-1)),ys=list.map((item,i)=>item.at+(i-(n-1)/2)*pitch);
+  // On a side a fixed path docks on, the ports step together towards their peers until each is SEP from every dock.
+  let move=0;while(ys.some(y=>fs.some(f=>Math.abs(y+move-f)<SEP)))move+=dir*6;
+  list.forEach((item,i)=>{if(item.source)item.g.sy=ys[i]+move;else item.g.ty=ys[i]+move;});
  }
  const portYs=geom.flatMap(g=>[g.sy,g.ty]);
  // Node-derived tracks alone leave no room between columns, so parallel edges are forced to share one.
@@ -90,7 +108,7 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
    if(d>gap)for(let k=1;k<=count;k++)out.push(v[i]+d*k/(count+1));}
   return out;};
  const xs=channel([...new Set(ps.flatMap(p=>[p.x-138,p.x-116,p.x+116,p.x+138]))].sort((a,b)=>a-b),60,spare);
- const ys=channel([...new Set([...ps.flatMap(p=>[p.y-104,p.y-86,p.y,p.y+164,p.y+182]),...portYs])].sort((a,b)=>a-b),60,spare);
+ const ys=channel([...new Set([...ps.flatMap(p=>[p.y-104,p.y-86,p.y,p.y+164,p.y+182]),...portYs])].sort((a,b)=>a-b),60,spare).filter(y=>!rows.some(r=>Math.abs(y-r)<RAIL_WIDTH/2+RAIL_CLEAR));
  const rects=ps.map(nodeRect);
  const blocked=(x:number,y:number)=>rects.some(r=>x>r.x0&&x<r.x1&&y>r.y0&&y<r.y1);
  const clear=(p:Point,q:Point)=>!rects.some(r=>p.x===q.x?p.x>r.x0&&p.x<r.x1&&Math.max(p.y,q.y)>r.y0&&Math.min(p.y,q.y)<r.y1:p.y>r.y0&&p.y<r.y1&&Math.max(p.x,q.x)>r.x0&&Math.min(p.x,q.x)<r.x1);
@@ -170,7 +188,7 @@ function occupy(occupied:readonly Occupied[],xs:number[],ys:number[],through:Map
   for(let k=1;k<s.length;k++){const a=s[k-1],b=s[k];
    for(const j of within(ys,Math.min(a.y,b.y),Math.max(a.y,b.y)))for(const i of within(xs,Math.min(a.x,b.x),Math.max(a.x,b.x)))
     if(gap({x:xs[i],y:ys[j]},a,b)<NEAR)claim(through,j*xs.length+i,o.id);}
-  for(const end of [s[0],s[s.length-1]]){
+  for(const end of [s[0],s.at(-1)!]){
    // The grid points round the end, and the tracks to the next grid point right or down that pass within NEAR of it.
    for(const j of within(ys,end.y))for(let i=0;i<xs.length;i++){
     if(Math.abs(xs[i]-end.x)<NEAR)claim(turns,j*xs.length+i,o.id);
