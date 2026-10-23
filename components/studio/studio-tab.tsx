@@ -26,7 +26,6 @@ const DiagramStudio=lazy(()=>import('@/components/studio/diagram-studio').then(m
 // Client-only, behind the SSR guard, so neither chunk reaches the SSR build: kit art and specs per id, and the gallery.
 const prepare=()=>import.meta.env.SSR?Promise.reject(new Error('Kit shapes load in the browser.')):import('@/lib/studio/prepare');
 const TemplateGallery=lazy<ComponentType<TemplateGalleryProps>>(()=>import.meta.env.SSR?Promise.resolve({default:()=>null}):import('@/components/studio/template-gallery').then(m=>({default:m.TemplateGallery})));
-const LessonSideChip=lazy<ComponentType<{kind:LessonKind;text:string;busy:boolean;track:(e:FunnelEvent)=>void}>>(()=>import.meta.env.SSR?Promise.resolve({default:()=>null}):import('@/components/studio/lesson-side-chip'));
 /** Four examples, one per kind of reader; the homepage's persona buttons open the others directly. */
 const EXAMPLES=[{id:'v3-01-plant-ai-quality',name:'Factory'},{id:'v3-02-teacher-phenology',name:'Classroom'},{id:'v3-05-ops-food-recovery',name:'Operations'},{id:'dify-ai',name:'AI app'}];
 const MODES=[['document','Paste'],['github','Repo'],['image','Image']] as const;
@@ -233,9 +232,7 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
      <div className="source-editor" style={lessonScript?{flex:'0 0 auto',minHeight:0}:undefined}>
       <Textarea disabled={busy} className="document-editor" style={lessonScript?{minHeight:72}:undefined} aria-label="Lesson" value={lessonText} maxLength={LESSON_MAX[lessonKind]} placeholder="How a vaccine trains the immune system" onChange={e=>setLessonText(e.target.value)}/>
       <div className="source-editor-bar"><span className="source-count">{lessonText.length?`${lessonText.length.toLocaleString()} / ${LESSON_MAX[lessonKind].toLocaleString()}`:''}</span></div>
-     </div>
-     {/* The topic's side of the split (WS-G, split plan S4): a note under the editor for a how-it-works topic. */}
-     <Suspense fallback={null}><LessonSideChip kind={lessonKind} text={lessonText} busy={busy} track={track}/></Suspense>
+     </div><Suspense fallback={null}><LessonSideChip kind={lessonKind} text={lessonText} busy={busy} track={track}/></Suspense>{/* WS-G's chip (split plan S4) */}
      <p className="source-hint">A topic of three words or more, an outline, or a script. One credit. The drafted script is shown so you can check it.</p>
      {lessonScript&&<div className="source-lesson-script" aria-label="The script this diagram cites" style={{flex:'1 1 0',minHeight:96,overflowY:'auto',padding:'10px 12px',border:'1px solid var(--ed-line)',borderRadius:14,background:'var(--ed-bg)'}}>
       {lessonScript.drafted&&<span className="source-format"><Sparkles size={11}/>AI-drafted script</span>}
@@ -259,3 +256,6 @@ export function StudioTab({id,shown,active,fresh=false,draft=null,commands,regis
  if(!shown)return null;
  return <Suspense fallback={<p className="studio-loading" role="status">Opening your canvas…</p>}><DiagramStudio architecture={architecture} incomingProject={remixProject} restore={snapshot} onTitle={onTitle} rename={renameReq} sourcePanel={sourcePanel} overlay={busy&&buildEvents.length>0?<BuildPreview events={buildEvents} dark={pageTheme==='dark'}/>:null} waiting={drawing&&!buildEvents.length} sourceRequest={sourceRequest} active={active} pageTheme={pageTheme} onPageThemeChange={onPageThemeChange} onWallet={onWallet} creditLabel={me?.signedIn?`${tiers[me.plan].name} · ${creditBalance}`:'Sign in'} notify={notify} canEdit={canEdit} badge={badge} onUpgrade={onUpgrade} unlock={unlock} projectRef={mine} onChange={onCanvas} guard={false} planChip={planChip} explain={!!me?.explain}/></Suspense>;
 }
+// WS-G's chip under the Lesson editor (split plan S4), client-only behind the SSR guard. It is declared last so that no
+// line above it moves (P1's watch list).
+const LessonSideChip=lazy<ComponentType<{kind:LessonKind;text:string;busy:boolean;track:(e:FunnelEvent)=>void}>>(()=>import.meta.env.SSR?Promise.resolve({default:()=>null}):import('@/components/studio/lesson-side-chip'));
