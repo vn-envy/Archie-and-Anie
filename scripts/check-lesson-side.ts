@@ -14,13 +14,16 @@ import {EVENTS,SCENE_CATEGORIES,SCENE_EVENTS,SCENE_STAGES,isEvent} from '../lib/
  *  - the S6 dev gate on scripts/fixtures/lesson/side.json: 0 process items shown the chip, 0 items of the owner's named
  *    groups (earth, weather, space, body, machine) without it, and every trap at its verdict; mixed, unknown, life and
  *    chemistry are reported;
+ *  - A.3's verdicts at their classes, the contested ones marked, and A.4's traps;
  *  - the lists: whole words, sorted, each on one list, S2's two verb classes in full, whole-word matching with no ending
  *    stripped into another list word, and S2's subject for shared verbs;
  *  - the restated constants (40 lines, lessonLines) and determinism over 1,000 repeat runs;
  *  - no model code, no resolve-icon.ts and no Worker module on either side of the router;
  *  - the size cap: the chip and the router, esbuild-minified and gzipped, at most 2.5 KiB;
  *  - the 21 closed SCENE_EVENTS, each at most 21 characters, and the Worker's events code at most 300 B larger;
- *  - S3 and S4: the studio tab's request body, draft, placeholder and button are unchanged, and the chip's copy is S4's.
+ *  - S3 and S4: the studio tab's request body, draft, placeholder and button are unchanged, the chip is mounted in the
+ *    lesson block, and what the chip renders is S4's copy (with "Open the <name> template" when one matches) and
+ *    nothing else; planted notes after the sentence, in the link and calling a topic unsuitable must fail.
  *  Run: node --import tsx scripts/check-lesson-side.ts [-v] */
 const verbose=process.argv.includes('-v');
 let checks=0;const ok=()=>checks++;
@@ -74,9 +77,19 @@ assert.deepEqual(fails,[],`S6: process topics shown the chip, or named-group top
 const count=(f:(x:{it:Item;lesson:LessonInput})=>boolean)=>lessons.filter(f).length;
 const traps=count(x=>!!x.it.trap),processes=count(x=>x.it.cls==="process"),named=count(x=>x.it.cls==='mechanism'&&NAMED.includes(x.it.category!));
 assert(traps>=20&&processes>=40&&named>=60,`the corpus is not thin: ${traps} traps, ${processes} process, ${named} named-group items`);
-// A.3's verdicts and A.4's traps are all present.
-const need=['vaccine-exit7','vaccine','fever','paper-recycling','script-recycling-plastic','outline-bread','outline-food-chain','script-broadcast','tpl-manufacturing','appb-butterfly','appb-hurricane'];
-for(const id of need)assert(corpus.items.some(i=>i.id===id),`A.3: ${id} is in the corpus`);
+// A.3's verdicts, each at the class the plan gives it (the owner approved the contested ones, marked †, on 22 Oct), so
+// none can be relabelled while the lists freeze; and A.4's traps, all present.
+const A3:Record<LessonClass,string>={
+ mechanism:'water-cycle photosynthesis heart digestion vaccine† vaccine-exit7† fever† outline-kidneys script-lungs volcano tides earthquake compost outline-rain outline-seed script-moon-phases script-river script-bees appb-butterfly appb-hurricane',
+ process:'bill-to-law restaurant-order news-story election-count bank-loan clinical-trial podcast web-page school-lunch outline-courts outline-blood-donation outline-tax outline-newsroom outline-ambulance script-voting script-coffee-shop script-hospital-triage script-library',
+ mixed:'paper-recycling† script-recycling-plastic† outline-bread† outline-food-chain† script-broadcast tpl-manufacturing†',unknown:''};
+for(const [cls,ids] of Object.entries(A3))for(const w of ids.split(' ').filter(Boolean)){
+ const id=w.replace('†',''),it=corpus.items.find(i=>i.id===id);
+ assert(it&&it.cls===cls&&!!it.contested===w.endsWith('†'),`A.3: ${id} is in the corpus as ${cls}${w.endsWith('†')?', contested':''}: ${JSON.stringify(it&&{cls:it.cls,contested:it.contested})}`);}
+const daggers=Object.values(A3).flatMap(v=>v.split(' ').filter(w=>w.endsWith('†')).map(w=>w.replace('†','')));
+assert.deepEqual(corpus.items.filter(i=>i.contested).map(i=>i.id.replace(/^draft-/,'')).filter(id=>!daggers.includes(id)),['tpl-vaccine'],"contested: only A.3's † verdicts, their drafted scripts and the vaccine template");
+for(const [src,n] of [['template',10],['exit-3 fixture',5],['kit',10],['P3 plan Appendix B title',10]] as const)assert.equal(count(x=>x.it.source===src),n,`A.3's ${src} items`);
+assert.equal(corpus.items.find(i=>i.id==='kit-harness-evolution')?.cls,'process','the kit\'s harness-evolution is process (software)');
 assert.equal(count(x=>x.it.source==='lesson-2026-10-20'),41,'all 41 dev lessons of the 20 Oct eval');
 assert.equal(count(x=>x.it.source==='A.4'),19,'all 19 of A.4\'s traps');
 assert(corpus.items.every(i=>i.reason&&i.source&&(i.cls==='mechanism')===!!i.category&&(!i.category||(SIDE_CATEGORIES as readonly string[]).includes(i.category))),'every verdict has a reason, and a mechanism names its group');
@@ -175,11 +188,43 @@ ok();
 for(const line of ['type TabDraft=Draft&{lesson?:{kind:LessonKind;text:string}};','placeholder="How a vaccine trains the immune system"',"'Draw it · 1 credit'",'lesson?{lesson:{kind:lessonKind,text:lessonText}}',"body:JSON.stringify({...payload,requestId:pendingGeneration.current.requestId})"])
  assert(tab.includes(line),`S3: the studio tab still has ${line}`);
 assert.match(tab,/<LessonSideChip kind=\{lessonKind\} text=\{lessonText\} busy=\{busy\} track=\{track\}\/>/,'the chip is given the lesson to read, the busy flag and the counter, and nothing to change');
-assert(chip.includes('How-it-works topic: this draws its steps as cards, not a picture of the thing.'),'S4\'s copy, exactly');
-const copy=[...chip.matchAll(/>([^<>{}]+)</g)].map(m=>m[1]).join(' ');
-assert(!/scene|coming|soon|later|unsuitable|not suit|can.?t|cannot|sorry/i.test(copy),`no forward-looking note, and no topic called unsuitable: ${copy}`);
+// The mount sits in the lesson block, between the editor and the tab's own hint.
+const block=tab.slice(tab.indexOf("{view==='lesson'&&me?.explain&&"),tab.indexOf('<p className="source-hint">A topic of three words'));
+assert(block.length>0&&block.includes('<LessonSideChip '),'the chip is mounted inside the lesson block, under the editor');
+// S4's copy, read from what the chip renders, not from its source text: the chip bundled with a stand-in React (no
+// effect runs, and useState returns the link given), then called once. Its text is every string it renders.
+const S4='How-it-works topic: this draws its steps as cards, not a picture of the thing.';
+async function rendered(source:string,text:string,link?:{id:string;href:string}){
+ const out=await build({stdin:{contents:source,loader:'tsx',resolveDir:path.resolve('components/studio'),sourcefile:'lesson-side-chip.tsx'},bundle:true,write:false,format:'esm',jsx:'automatic',logLevel:'silent',
+  plugins:[{name:'stand-in',setup(b){
+   b.onResolve({filter:/^react(\/jsx-runtime)?$/},a=>({path:a.path,namespace:'stand-in'}));
+   b.onResolve({filter:/^@\/lib\/studio\/templates$/},a=>({path:a.path,external:true}));
+   b.onResolve({filter:/^@\//},a=>({path:path.resolve(a.path.slice(2)+(a.path.startsWith('@/components')?'.tsx':'.ts'))}));
+   b.onLoad({filter:/.*/,namespace:'stand-in'},a=>({loader:'js',contents:a.path==='react'?'export const useEffect=()=>{},useRef=v=>({current:v}),useState=()=>[globalThis.chipLink,()=>{}],createElement=(type,props,...children)=>({type,props:{...props,children}});':'export const jsx=(type,props)=>({type,props}),jsxs=jsx;'}));}}]});
+ (globalThis as {chipLink?:unknown}).chipLink=link&&{...link,text};
+ const chip=(await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`)).default as (p:object)=>{type:string;props:{role?:string}}|undefined|null|false;
+ const root=chip({kind:'topic',text,busy:false,track:()=>{}});
+ const say=(n:unknown):string=>typeof n==='string'||typeof n==='number'?String(n):Array.isArray(n)?n.map(say).join(''):n&&typeof n==='object'?say((n as {props?:{children?:unknown}}).props?.children):'';
+ return {root,text:say(root)};
+}
+/** What is wrong with a chip's copy, or '': for a mechanism topic it says S4's sentence and nothing else, plus "Open
+ *  the <name> template" when a template matches; no word anywhere looks forward or calls a topic unsuitable; and a
+ *  process topic gets no chip. */
+async function copyProblem(source:string){
+ const volcano=await rendered(source,'How a volcano erupts'),water=await rendered(source,'How the water cycle works',{id:'water-cycle',href:'/?template=water-cycle'}),bill=await rendered(source,'How a bill becomes a law');
+ const root=volcano.root||null;if(root?.type!=='p'||root.props.role!=='status')return `the chip is not a status paragraph: ${JSON.stringify(root)}`;
+ if(volcano.text!==S4)return `the chip says ${JSON.stringify(volcano.text)}`;
+ if(water.text!==`${S4} Open the water cycle template`)return `with a template it says ${JSON.stringify(water.text)}`;
+ const said=volcano.text+' '+water.text;if(/scene|coming|soon|later|unsuitable|not suit|can.?t|cannot|sorry/i.test(said))return `a forward-looking or unsuitable word: ${said}`;
+ if(bill.root)return `a process topic gets a chip: ${bill.text}`;
+ return '';
+}
+const problem=await copyProblem(chip);assert.equal(problem,'',`S4's copy, exactly, and the link's: ${problem}`);
+// Planted controls: a forward-looking note after S4's sentence, one inside the link, and a topic called unsuitable.
+for(const [what,planted] of [['a note after the sentence',chip.replace('not a picture of the thing.','not a picture of the thing. Scenes are coming soon.')],['a note in the link',chip.replace("' template')","' template, until scenes come')")],['"unsuitable"',chip.replace(S4,'How-it-works topic: unsuitable for a diagram.')]] as const){
+ assert.notEqual(planted,chip,`the planted copy (${what}) changed the chip`);assert.notEqual(await copyProblem(planted),'',`a chip with ${what} fails the copy check`);}
 ok();
 
 const groups=Object.fromEntries(SIDE_CATEGORIES.map(c=>[c,count(x=>x.it.category===c)]));
-console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group). S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip (router alone ${router} B), at most 2560. SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
+console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, and three planted chip notes). S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip (router alone ${router} B), at most 2560. SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
 if(verbose)for(const {it,lesson} of lessons){const r=lessonSide(lesson);console.log(`${(r.side==='scene')===(it.cls==='mechanism')?'    ':'MISS'} ${it.id}: ${it.cls}/${it.category??''} -> ${r.cls}/${r.category??''} [${r.cues.join(' ')}]`);}
