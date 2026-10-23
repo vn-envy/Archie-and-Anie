@@ -28,8 +28,9 @@ import {safeArea} from '../lib/studio/video-layout.ts';
  *  And the exporter's guards (3.7, 3.8): captions are refused for a GIF, without pop-ups, below 0.6x and on the
  *  real-time path, each before a frame is drawn; planted: a player whose timings drifted (.55 to .56, bundled apart)
  *  disagrees with the schedule, and the captioned export stops at the guard.
- *  Planted for (e) on a real export: the same projects with the player's clamp to config.safe removed (bundled apart,
- *  10 fps) put typed lines outside the box, which (e)'s rule catches; so the clamp, not the layout, keeps them in.
+ *  Planted for (e) on a real export: the vaccine lesson (whatever --only or the templates select) exported with the
+ *  player's clamp to config.safe removed (bundled apart, 10 fps) puts typed lines outside the box, which (e)'s rule
+ *  catches; so the clamp, not the layout, keeps them in.
  *  The codec is reported. Without ffmpeg, (b) and (c) are not applicable here and required in the browser matrix; on an
  *  engine without VideoEncoder, the exports are not applicable (D26: the real-time fallback refuses captions).
  *    PW_ROOT=<dir holding node_modules/playwright-core> node --import tsx scripts/check-captions-browser.mjs [--out <dir>] [--keep]
@@ -213,17 +214,17 @@ for(const x of PROJECTS){
  record(`${label} (h): narrated 9:16 footer readout`,'not applicable','arrives with D35\'s batch (days 10-18)');
  if(!KEEP)for(const e of ['.mp4'])rmSync(base+e,{force:true});
 }
-// (e) planted on real exports: without the clamp, typed lines leave the box in at least one project.
+// (e) planted on a real export: without the clamp, the vaccine lesson's typed lines leave the box.
 if(support){
  const outside=[];
- for(const x of PROJECTS){
+ for(const x of [{name:'vaccine.ir',text:lesson('scripts/fixtures/lesson/vaccine.ir')}]){
   const probe=await page.evaluate(async text=>{const {exportVideo,parseProject}=globalThis.__unclamped,probe=[];
    await exportVideo(parseProject(text),{format:'mp4',preset:'9:16',height:1080,fps:10,sound:false,captions:true,captionProbe:(i,s)=>{probe[i]={step:s.step,fontPx:s.fontPx,text:s.text.map(q=>({x:q.x,y:q.y,w:q.w,h:q.h}))};}});
    return probe;},x.text).catch(e=>({error:String(e&&e.message||e)}));
   if(probe.error){record(`${x.name} (e) planted export without the clamp`,'fail',probe.error);continue;}
   const bad=safeProblems(probe,probe.map((_,i)=>i));outside.push(`${x.name} ${bad.length}`);console.log(`  unclamped ${x.name}: ${bad.length} frame lines outside the box${bad.length?`, first ${bad[0]}`:''}`);
  }
- step('(e) planted: the same exports without the safe-area clamp put typed lines outside the box',()=>{assert(outside.some(o=>!/ 0$/.test(o)),`no unclamped export left the box: ${outside.join(', ')}`);return outside.join(', ');});
+ step('(e) planted: the vaccine lesson exported without the safe-area clamp puts typed lines outside the box',()=>{assert(outside.length&&outside.every(o=>!/ 0$/.test(o)),`the unclamped export stayed in the box: ${outside.join(', ')}`);return `${outside.join(', ')} frame lines outside`;});
 }
 step('page errors',()=>{assert.deepEqual(errors,[]);});
 await browser.close();
