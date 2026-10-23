@@ -141,8 +141,8 @@ function sd(s:Solid,x:number,y:number,z:number):number{
  switch(s.k){
   case 'box':{let out=0,inside=-Infinity;for(let i=0;i<3;i++){const q=Math.abs((i===0?x:i===1?y:z)-(s.lo[i]+s.hi[i])/2)-(s.hi[i]-s.lo[i])/2;if(q>0)out+=q*q;if(q>inside)inside=q;}return out>0?Math.sqrt(out):inside;}
   case 'cyl':{
-   const p=[x,y,z],k=s.from[0]!==s.to[0]?0:s.from[1]!==s.to[1]?1:2,i=k===0?1:0,j=k===2?1:2;
-   return box2(Math.hypot(p[i]-s.from[i],p[j]-s.from[j])-s.r,Math.abs(p[k]-(s.from[k]+s.to[k])/2)-Math.abs(s.to[k]-s.from[k])/2);
+   const k=s.from[0]!==s.to[0]?0:s.from[1]!==s.to[1]?1:2,i=k===0?1:0,j=k===2?1:2,pi=i===0?x:y,pj=j===1?y:z,pk=k===0?x:k===1?y:z;
+   return box2(Math.hypot(pi-s.from[i],pj-s.from[j])-s.r,Math.abs(pk-(s.from[k]+s.to[k])/2)-Math.abs(s.to[k]-s.from[k])/2);
   }
   case 'ell':{
    const u=x-s.at[0],v=y-s.at[1],w=z-s.at[2],[a,b,c]=s.radii;
@@ -155,10 +155,40 @@ function sd(s:Solid,x:number,y:number,z:number):number{
    return box2(polySd(prismPolygon(s),r0*e1[0]+r1*e1[1]+r2*e1[2],r0*e2[0]+r1*e2[1]+r2*e2[2]),Math.abs(h-s.depth/2)-s.depth/2);
   }
   case 'lathe':return latheSd(s,x,y,z);
-  case 'caps':{let best=Infinity;for(const c of s.caps)best=Math.min(best,segD3(x,y,z,c.a,c.b)-c.r);return best;}
+  case 'caps':{
+   /* a run of capsules (a ring, a figure's limb): each capsule's distance is exact, so one whose box the point lies
+      outside of, already farther than the best so far, cannot be nearer, and is skipped */
+   const B=boxesOf(s,s.caps,capBox);let best=Infinity;
+   for(let m=0,q=0;m<s.caps.length;m++,q+=6){const g=boxGap(B,q,x,y,z);if(g>0&&g>=best)continue;const c=s.caps[m];best=Math.min(best,segD3(x,y,z,c.a,c.b)-c.r);}
+   return best;
+  }
   case 'rod':{let d=rodSd(s,x,y,z);if(s.round[0])d=Math.min(d,Math.hypot(x-s.a[0],y-s.a[1],z-s.a[2])-s.r);if(s.round[1])d=Math.min(d,Math.hypot(x-s.b[0],y-s.b[1],z-s.b[2])-s.r);return d;}
-  case 'group':{let best=Infinity;for(const m of s.of)best=Math.min(best,sd(m,x,y,z));return best;}
+  case 'group':{
+   /* the nearest member; a member whose distance is exact (a rod, capsules, a block, a cylinder: a kit-2 tube is
+      dozens of rods), with the point outside its box and that box already farther than the best so far, is skipped:
+      outside a box, its distance bounds the member's. The others are always read, so the least is the same number. */
+   const B=boxesOf(s,s.of,memberBox);let best=Infinity;
+   for(let m=0,q=0;m<s.of.length;m++,q+=6){const M=s.of[m];if(EXACT.has(M.k)){const g=boxGap(B,q,x,y,z);if(g>0&&g>=best)continue;}best=Math.min(best,sd(M,x,y,z));}
+   return best;
+  }
  }
+}
+/** Solids whose signed distance is the true distance outside them, so for a point outside one's box, the distance to
+ *  that box is a lower bound. */
+const EXACT=new Set<Solid['k']>(['rod','caps','box','cyl']);
+/** Each member's world box (six numbers: lo then hi), kept once per solid. */
+const memberBoxes=new WeakMap<object,Float64Array>();
+const memberBox=(m:Solid):Box3=>solidBox(m),capBox=(c:{a:V3;b:V3;r:number}):Box3=>solidBox({k:'caps',caps:[c]});
+function boxesOf<T>(owner:object,list:readonly T[],box:(m:T)=>Box3):Float64Array{
+ let B=memberBoxes.get(owner);if(B)return B;
+ B=new Float64Array(6*list.length);
+ list.forEach((m,k)=>{const [lo,hi]=box(m);B!.set(lo,6*k);B!.set(hi,6*k+3);});
+ memberBoxes.set(owner,B);return B;
+}
+/** The distance from (x, y, z) to the box at B[q..q+5] (0 inside it). */
+function boxGap(B:Float64Array,q:number,x:number,y:number,z:number){
+ const dx=x<B[q]?B[q]-x:x>B[q+3]?x-B[q+3]:0,dy=y<B[q+1]?B[q+1]-y:y>B[q+4]?y-B[q+4]:0,dz=z<B[q+2]?B[q+2]-z:z>B[q+5]?z-B[q+5]:0;
+ return Math.sqrt(dx*dx+dy*dy+dz*dz);
 }
 const gradOf=(s:Solid,p:V3):V3=>{
  const e=1e-3,g:V3=[0,0,0];
@@ -272,6 +302,13 @@ function least(from:Body,to:Body,m:number,all=false):number{
 /** The separation of two bodies: below 0 they interpenetrate by that much, above they stay that far apart (Infinity
  *  when neither comes within m of the other's box). */
 const sep=(a:Body,b:Body,m:number)=>meetsBox(grow(a.box,m),b.box)?Math.min(least(a,b,m),least(b,a,m)):Infinity;
+/** Whether some sample of `from` within m of `to`'s box lies within `limit` of `to` (limit ≤ m): least(from, to, m) ≤
+ *  limit, stopping at the first such sample. */
+function reaches(from:Body,to:Body,m:number,limit:number):boolean{
+ const b=grow(to.box,m),P=from.pts,S=to.solid;
+ for(let k=0;k<P.length;k+=3)if(inBox(b,P[k],P[k+1],P[k+2])&&sd(S,P[k],P[k+1],P[k+2])<=limit)return true;
+ return false;
+}
 
 /** The pairs of parts in contact in the world, as "i,j" (part indices, i < j): every two parts with solids within the
  *  seat tolerance of each other, and each mark with its host. G10 (e) reads it: an outline that a part touches in the
@@ -285,7 +322,9 @@ export function contactPairs(r:CompileReport):ReadonlySet<string>{
  for(const p of r.plans)if(p.host)out.add(key(p.index,p.host.index));
  for(let a=0;a<parts.length;a++)for(let b=a+1;b<parts.length;b++){
   if(out.has(key(parts[a].i,parts[b].i))||!meetsBox(grow(parts[a].box,seatT),parts[b].box))continue;
-  if(sep(body(parts[a]),body(parts[b]),seatT)<=seatT)out.add(key(parts[a].i,parts[b].i));
+  /* sep(a, b, seatT) <= seatT, read as "some sample either way comes within seatT", stopping at the first */
+  const A=body(parts[a]),B=body(parts[b]);
+  if(reaches(A,B,seatT,seatT)||reaches(B,A,seatT,seatT))out.add(key(parts[a].i,parts[b].i));
  }
  contacts.set(r,out);return out;
 }

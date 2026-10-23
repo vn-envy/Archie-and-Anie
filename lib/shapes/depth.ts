@@ -41,18 +41,25 @@ function hit(s:Solid,o:V3):number|null{
   case 'ell':return ellHit(s.at,s.radii,o);
   case 'prism':return prismHit(s,o);
   case 'lathe':return latheHit(s,o);
-  case 'caps':{const x=(o[0]-o[1])*C,y=(o[0]+o[1])/2-o[2];let best:number|null=null;for(const c of s.caps){if(off(capBox(c),x,y))continue;const t=capsuleHit(c,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  case 'caps':{const x=(o[0]-o[1])*C,y=(o[0]+o[1])/2-o[2],B=boxesOf(s,s.caps,capSolid);let best:number|null=null;
+   for(let m=0,q=0;m<s.caps.length;m++,q+=4){if(x<B[q]||x>B[q+2]||y<B[q+1]||y>B[q+3])continue;const t=capsuleHit(s.caps[m],o);if(t!==null&&(best===null||t<best))best=t;}return best;}
   case 'rod':return rodHit(s,o);
-  case 'group':{const x=(o[0]-o[1])*C,y=(o[0]+o[1])/2-o[2];let best:number|null=null;for(const m of s.of){if(off(memberBox(m),x,y))continue;const t=hit(m,o);if(t!==null&&(best===null||t<best))best=t;}return best;}
+  case 'group':{const x=(o[0]-o[1])*C,y=(o[0]+o[1])/2-o[2],B=boxesOf(s,s.of,same);let best:number|null=null;
+   for(let m=0,q=0;m<s.of.length;m++,q+=4){if(x<B[q]||x>B[q+2]||y<B[q+1]||y>B[q+3])continue;const t=hit(s.of[m],o);if(t!==null&&(best===null||t<best))best=t;}return best;}
  }
 }
 /** A ray whose screen point (x, y) lies outside a member's screen box misses it, so a group's members and a run's
  *  capsules (a kit-2 tube is dozens of rods, a ring 32 capsules) are tried only where their boxes are. The boxes are
- *  the projected corners of each one's world box, so they hold everything it covers on the screen. */
-const off=(b:readonly number[],x:number,y:number)=>x<b[0]-1e-9||x>b[2]+1e-9||y<b[1]-1e-9||y>b[3]+1e-9;
-const memberBoxes=new WeakMap<object,[number,number,number,number]>();
-const memberBox=(m:Solid)=>{let b=memberBoxes.get(m);if(!b){b=screenBox(m);memberBoxes.set(m,b);}return b;};
-const capBox=(c:Capsule)=>{let b=memberBoxes.get(c);if(!b){b=screenBox({k:'caps',caps:[c]});memberBoxes.set(c,b);}return b;};
+ *  the projected corners of each one's world box (G9's tight box, which holds the solid), so they hold everything it
+ *  covers on the screen; each is widened by 1e-9 and kept, four numbers a member, once per solid. */
+const memberBoxes=new WeakMap<object,Float64Array>();
+const same=(m:Solid)=>m,capSolid=(c:Capsule):Solid=>({k:'caps',caps:[c]});
+function boxesOf<T>(owner:object,list:readonly T[],solid:(m:T)=>Solid):Float64Array{
+ let B=memberBoxes.get(owner);if(B)return B;
+ B=new Float64Array(4*list.length);
+ list.forEach((m,k)=>{const b=screenBox(solid(m));B![4*k]=b[0]-1e-9;B![4*k+1]=b[1]-1e-9;B![4*k+2]=b[2]+1e-9;B![4*k+3]=b[3]+1e-9;});
+ memberBoxes.set(owner,B);return B;
+}
 function slab(lo:V3,hi:V3,o:V3):[number,number]|null{
  let t0=-Infinity,t1=Infinity;
  for(let i=0;i<3;i++){const a=(lo[i]-o[i])/D,b=(hi[i]-o[i])/D;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
@@ -65,7 +72,7 @@ function roots(A:number,B:number,Cc:number):[number,number]|null{
  const q=Math.sqrt(disc),a=(-B-q)/A,b=(-B+q)/A;return a<b?[a,b]:[b,a];
 }
 function cylHit(s:Extract<Solid,{k:'cyl'}>,o:V3):number|null{
- const i=[0,1,2].find(k=>s.from[k]!==s.to[k])??2,[j,k]=[0,1,2].filter(x=>x!==i);
+ const i=s.from[0]!==s.to[0]?0:s.from[1]!==s.to[1]?1:2,j=i===0?1:0,k=i===2?1:2;
  const lo=Math.min(s.from[i],s.to[i]),hi=Math.max(s.from[i],s.to[i]),a=(lo-o[i])/D,b=(hi-o[i])/D;
  const x=o[j]-s.from[j],y=o[k]-s.from[k],r=roots(2*D*D,D*(x+y),x*x+y*y-s.r*s.r);
  if(!r)return null;
@@ -95,20 +102,21 @@ function capsuleHit(c:Capsule,o:V3):number|null{
  *  to the axis through each end, within r of it) and its round ends (spheres). It is convex, so the nearest hit is the
  *  entry. */
 function rodHit(s:Extract<Solid,{k:'rod'}>,o:V3):number|null{
- const ba:V3=[s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]],L2=ba[0]*ba[0]+ba[1]*ba[1]+ba[2]*ba[2];
- let best:number|null=null;const take=(t:number|null)=>{if(t!==null&&(best===null||t<best))best=t;};
- if(s.round[0])take(sphereHit(s.a,s.r,o));
- if(s.round[1])take(sphereHit(s.b,s.r,o));
+ /* written without closures or arrays made per call: G9 casts a ray through each rod of a run, thousands a shape */
+ const b0=s.b[0]-s.a[0],b1=s.b[1]-s.a[1],b2=s.b[2]-s.a[2],L2=b0*b0+b1*b1+b2*b2;
+ let best:number|null=null,t:number|null;
+ if(s.round[0]){t=sphereHit(s.a,s.r,o);if(t!==null&&(best===null||t<best))best=t;}
+ if(s.round[1]){t=sphereHit(s.b,s.r,o);if(t!==null&&(best===null||t<best))best=t;}
  if(L2<1e-12)return best;
- const oa:V3=[o[0]-s.a[0],o[1]-s.a[1],o[2]-s.a[2]],bd=D*(ba[0]+ba[1]+ba[2]),bo=ba[0]*oa[0]+ba[1]*oa[1]+ba[2]*oa[2];
- const od=D*(oa[0]+oa[1]+oa[2]),oo=oa[0]*oa[0]+oa[1]*oa[1]+oa[2]*oa[2];
+ const o0=o[0]-s.a[0],o1=o[1]-s.a[1],o2=o[2]-s.a[2],bd=D*(b0+b1+b2),bo=b0*o0+b1*o1+b2*o2;
+ const od=D*(o0+o1+o2),oo=o0*o0+o1*o1+o2*o2;
  const r=roots(L2-bd*bd,L2*od-bo*bd,L2*oo-bo*bo-s.r*s.r*L2);
- if(r){const y=bo+r[0]*bd;if(y>=0&&y<=L2)take(r[0]);}
+ if(r){const y=bo+r[0]*bd;if(y>=0&&y<=L2&&(best===null||r[0]<best))best=r[0];}
  /* a flat end: where the ray meets the end's plane, within r of the end */
- if(Math.abs(bd)>1e-12)for(const [end,y] of [[0,0],[1,L2]] as const){
+ if(Math.abs(bd)>1e-12)for(let end=0;end<2;end++){
   if(s.round[end])continue;
-  const t=(y-bo)/bd,q:V3=[oa[0]+t*D-(end?ba[0]:0),oa[1]+t*D-(end?ba[1]:0),oa[2]+t*D-(end?ba[2]:0)];
-  if(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]<=s.r*s.r)take(t);
+  const tt=((end?L2:0)-bo)/bd,q0=o0+tt*D-(end?b0:0),q1=o1+tt*D-(end?b1:0),q2=o2+tt*D-(end?b2:0);
+  if(q0*q0+q1*q1+q2*q2<=s.r*s.r&&(best===null||tt<best))best=tt;
  }
  return best;
 }
@@ -187,9 +195,12 @@ function latheHit(s:Extract<Solid,{k:'lathe'}>,o:V3):number|null{
  return null;
 }
 
-/** The world box a solid fills, and its box on the screen (the house projection, before layout). */
-export function solidBox(s:Solid):Box3{return worldBox(s);}
-function worldBox(s:Solid):Box3{
+/** The world box a solid fills, and its box on the screen (the house projection, before layout). solidBox pads a rod by
+ *  its radius every way (the seating gate reads that box); G9's own box is a rod's exact one, whose flat end reaches
+ *  r·√(1 − d_i²) past its centre along axis i (d the rod's direction), so a run standing flat on a face is not counted
+ *  as reaching into it, and the pair can take the shortcut below. Both hold the solid. */
+export function solidBox(s:Solid):Box3{return worldBox(s,false);}
+function worldBox(s:Solid,tight=true):Box3{
  const lo:V3=[Infinity,Infinity,Infinity],hi:V3=[-Infinity,-Infinity,-Infinity];
  const take=(p:readonly number[],r:readonly number[]=[0,0,0])=>{for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]-r[i]);hi[i]=Math.max(hi[i],p[i]+r[i]);}};
  const walk=(x:Solid)=>{
@@ -200,7 +211,14 @@ function worldBox(s:Solid):Box3{
    case 'prism':{const b=loopBox(x.loop);for(const a of [b[0],b[2]])for(const c of [b[1],b[3]])for(const z of [0,x.depth])take([0,1,2].map(i=>x.o[i]+x.e1[i]*a+x.e2[i]*c+x.n[i]*z));break;}
    case 'lathe':{const r=Math.max(...x.rings.map(q=>q[0]));for(const [,h] of [x.rings[0],x.rings[x.rings.length-1]])take([x.at[0],x.at[1],x.at[2]+h],[r,r,0]);break;}
    case 'caps':for(const c of x.caps){take(c.a,[c.r,c.r,c.r]);take(c.b,[c.r,c.r,c.r]);}break;
-   case 'rod':take(x.a,[x.r,x.r,x.r]);take(x.b,[x.r,x.r,x.r]);break;
+   case 'rod':{
+    const R:V3=[x.r,x.r,x.r];
+    if(!tight||(x.round[0]&&x.round[1])){take(x.a,R);take(x.b,R);break;}
+    const d0=x.b[0]-x.a[0],d1=x.b[1]-x.a[1],d2=x.b[2]-x.a[2],L=Math.hypot(d0,d1,d2);
+    if(L<1e-12){take(x.a,R);take(x.b,R);break;}
+    const flat=[d0/L,d1/L,d2/L].map(d=>x.r*Math.sqrt(Math.max(0,1-d*d)));
+    take(x.a,x.round[0]?R:flat);take(x.b,x.round[1]?R:flat);break;
+   }
    case 'group':x.of.forEach(walk);break;
   }
  };
