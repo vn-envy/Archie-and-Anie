@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import '../lib/art/default.ts';
-import {DRAFTS_DIR,DRAFTS_OUT,REVIEWS_DIR,readJson,reviewSchema,type ShapeReview} from './lib/authoring.ts';
+import {DRAFTS_DIR,DRAFTS_OUT,REVIEWS_DIR,readJson,reviewSchema,roundTag,type ShapeReview} from './lib/authoring.ts';
 import {RASTER_GATES,gating,libraryLabels,libraryRasters,nearest,partLayers,statusLine,type RasterGate,type SidecarText} from './lib/gates-raster.ts';
-import {FRAME,rasterArt} from './lib/raster.ts';
+import {FRAME,FULL,pngOf,rasterArt,svgDoc} from './lib/raster.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
-import {issuesByGate,junctions,roundTag,runGates,type GateIssue} from './shape-draft.ts';
+import {floatsOf,issuesByGate,junctions,runGates,type GateIssue} from './shape-draft.ts';
 import {artFor} from '../lib/art/source.ts';
 import type {IconId} from '../lib/architecture/icon-catalog.ts';
 import {compileReport,compileShape} from '../lib/shapes/compile.ts';
@@ -96,6 +96,26 @@ const BG:Record<ArtState,{bg:string;fg:string;title:string}>={
 const esc=(s:string)=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]!);
 const svg=(inner:string,px:number,label:string)=>`<svg viewBox="-65 -65 130 130" width="${px}" height="${px}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
 const SIZES=[64,32,24];
+/** A pixel-true cell: the art as resvg draws it for the gates' masks, at px × px on its ground, shown at px CSS px
+ *  without smoothing. A hi-DPI screen then shows each pixel as a block, as a video frame does, instead of redrawing the
+ *  vector sharper than the gates judge it. */
+const pixel=(markup:string,px:number,bg:string,label:string)=>{
+ const png=pngOf(svgDoc(`<rect x="${FULL[0]}" y="${FULL[1]}" width="${FRAME}" height="${FRAME}" fill="${bg}"/>${markup}`,FULL),px);
+ return `<img class="px" src="data:image/png;base64,${Buffer.from(png).toString('base64')}" width="${px}" height="${px}" alt="${esc(label)}">`;
+};
+const PIXEL_STATES:ArtState[]=['light','dark','mono-light','mono-dark'];
+/** The six states at 24 and 32 px, pixel-true. */
+const pixelRow=(art:IconArt,label:string)=>`<div class="hero">${ART_STATES.map(st=>{const b=BG[st];return `<figure style="background:${b.bg};color:${b.fg}">${[24,32].map(px=>pixel(art[st].clean,px,b.bg,label)).join('')}<figcaption>${esc(st)}</figcaption></figure>`;}).join('')}</div><p class="meta">Pixel-true, 24 and 32 px: one image pixel per CSS pixel, as resvg draws them for the gates (the cells below are vector, so a hi-DPI screen draws them sharper than a video frame).</p>`;
+/** Every drawn figure of the batch side by side, then the person motif's library icons (customer, team, mentor), at
+ *  32 and 24 px, pixel-true, in the colour and the ink states: G8 compares a draft only with the library and the
+ *  registry, never with the other drafts of its batch, so this strip is where look-alike figures show (D5). */
+function figureStrip(figs:{id:string;art:IconArt}[]):string{
+ const refs=(['customer','team','mentor'] as IconId[]).map(i=>({id:i,art:artFor(i)})),all=[...figs,...refs];
+ let h=`<section class="shape"><header><h2>The figures side by side</h2><p class="note">Every drawn figure of this batch, then the person motif it must match (the library's customer, team and mentor), at 32 and 24 px, pixel-true. G8 never compares two drafts of one batch, so look here for figures that read alike: at 24 px each prop covers only a few pixels of one shared body.</p></header><div class="hero">`;
+ for(const st of PIXEL_STATES){const b=BG[st];h+=`<figure style="background:${b.bg};color:${b.fg}"><table><tr><th></th>${all.map(x=>`<th>${esc(x.id.replace(/^person_/,''))}</th>`).join('')}</tr>`;
+  for(const px of [32,24])h+=`<tr><th>${px}</th>${all.map(x=>`<td>${pixel(x.art[st].clean,px,b.bg,x.id)}</td>`).join('')}</tr>`;h+=`</table><figcaption>${b.title}</figcaption></figure>`;}
+ return h+`</div></section>`;
+}
 /** A square of the kit frame centred on `at`, `w` units across, as an inline view. */
 const crop=(inner:string,at:[number,number],w:number,px:number)=>`<svg viewBox="${at[0]-w/2} ${at[1]-w/2} ${w} ${w}" width="${px}" height="${px}" role="img" aria-hidden="true">${inner}</svg>`;
 /** The round before the last one in the shape's review record, if its art is still in outputs/p3-drafts/. */
@@ -217,17 +237,24 @@ function standInMarks(name:string,spec:ShapeSpec,art:IconArt):string{
 }
 let body=batch==='P'?previewContext():'';
 const totals:number[]=[];
-const waiting=entries.filter(e=>e.waits);
+const waiting=entries.filter(e=>e.waits),drawn=entries.filter(e=>!e.waits);
+/* D33: a shape goes in a batch only staged (a 64 px name-it hit on its last round) or marked stuck */
+const sent=drawn.filter(e=>{const o=recordOf(e.name)?.outcome;return o==='staged'||o==='stuck';});
+const isFigure=(spec:ShapeSpec)=>(spec.parts as {p:string}[]).some(p=>p.p==='figure');
+if(batch&&batch!=='P'&&drawn.some(e=>isFigure(e.spec)))body+=figureStrip(drawn.filter(e=>isFigure(e.spec)).map(e=>({id:e.name,art:compileShape(e.spec)})));
 for(const {name,id,spec,where,note,lib,meta,waits} of entries){
  if(waits){
   body+=`<section class="shape"><header><h2>${esc(spec.label)}</h2><p class="meta"><code>${name}</code> · <code>${id}</code> · ${spec.family} family · <b class="warn">waits</b>: ${esc(waits)}</p><p class="note">${esc(note)}</p><p class="meta">Its brief, sidecar and spec are written; it gets its first counted round, and its place on this sheet, when the kit draws it. Nothing to review yet.</p></header></section>`;
   continue;
  }
  const art=compileShape(spec);
- const issues=validateShape(spec),sizes=ART_STATES.map(s=>art[s].clean.length);totals.push(...sizes);
+ /* the gates validateShape runs (kit 2 adds G9, G10 and G13), with the draft's intended floats, as shape-draft runs them */
+ const issues=validateShape(spec,undefined,{floats:floatsOf(spec)}),sizes=ART_STATES.map(s=>art[s].clean.length);totals.push(...sizes);
+ const ran=spec.kit===2?'G0–G5, G7, G9, G10 (not (e)) and G13':'G0–G5 and G7';
  body+=`<section class="shape"><header><h2>${esc(spec.label)}</h2><p class="meta"><code>${name}</code> · <code>${id}</code> · ${spec.family} family · ${where}${drafts===undefined?`: ${lib.map(l=>esc(l.label)).join(', ')}`:''}</p>`+
-  `<p class="note">${esc(note)}</p><p class="meta">${batch?'':`Gates G0–G5 and G7: ${issues.length?`<b class="bad">${issues.length} issues</b>`:'<b class="good">pass</b>'} · `}clean ${sizes.join(' / ')} B per state · animated ${art.light.animated.length} B${spec.motion?` · motion: ${spec.motion.verb.replace('_',' ')}`:''}</p>`+
+  `<p class="note">${esc(note)}</p><p class="meta">${batch?'':`Gates ${ran}: ${issues.length?`<b class="bad">${issues.length} issues</b>`:'<b class="good">pass</b>'} · `}clean ${sizes.join(' / ')} B per state · animated ${art.light.animated.length} B${spec.motion?` · motion: ${spec.motion.verb.replace('_',' ')}`:''}</p>`+
   `${batch?await readouts(name,spec,art,meta):''}</header>`;
+ body+=pixelRow(art,spec.label);
  body+=`<div class="hero">`;
  for(const st of ['light','dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${svg(art[st].clean,128,spec.label)}${svg(art[st].animated,128,spec.label)}${svg(art[st].clean,256,spec.label)}<figcaption>${b.title}: still, its motion, and the still at 256 px</figcaption></figure>`;}
  for(const st of ['mono-light','mono-dark'] as const){const b=BG[st];body+=`<figure style="background:${b.bg};color:${b.fg}">${svg(art[st].clean,256,spec.label)}<figcaption>${b.title}: the still at 256 px</figcaption></figure>`;}
@@ -256,12 +283,16 @@ for(const {name,id,spec,where,note,lib,meta,waits} of entries){
  body+=`</div></section>`;
 }
 const mean=totals.reduce((a,b)=>a+b,0)/totals.length;
-const title=arg('--title')??(batch==='P'?'Person v2 preview (P): a go/no-go on direction':batch?`Shape batch ${batch}: ${entries.length-waiting.length} for review${waiting.length?`, ${waiting.length} waiting for the kit`:''}`:`Kit shapes: ${entries.length} for review`);
+const unsent=batch&&batch!=='P'?drawn.length-sent.length:0;
+const title=arg('--title')??(batch==='P'?'Person v2 preview (P): a go/no-go on direction':batch?`Shape batch ${batch}: ${unsent?`${drawn.length} drawn (${sent.length?`${sent.length} staged`:'none staged'}, not for approval yet)`:`${drawn.length} for review`}${waiting.length?`, ${waiting.length} waiting for the kit`:''}`:`Kit shapes: ${entries.length} for review`);
+/* the header says so while any drawn shape is neither staged nor stuck, so the sheet is not sent too early */
+const notStaged=unsent?`<p class="lede"><b class="bad">Not staged yet: not for approval.</b> ${unsent} of the ${drawn.length} drawn shapes ${unsent===1?'has':'have'} no name-it pre-screen hit at 64 px on ${unsent===1?'its':'their'} last round and ${unsent===1?'is':'are'} not marked stuck, so under D33 ${unsent===1?'it':'they'} may not go in a batch yet. This sheet is for the integrator's review; the owner's approve, redraw or reject waits for the pre-screen.</p>`:'';
 const lede=batch==='P'?`<p class="lede"><b>This approves nothing.</b> It asks one question: is the direction of the Person v2 figure right? The two figures, person_medic and person_chef, are drawn on WS-Ba's tag <code>p3-Ba1</code> (the stand and sit pose tables, the three frames, and the first two props). They are approved once, later, in batch 2, on frozen art. A <b>go</b> lets the other figures start. A <b>no-go</b> sends the pose tables or frames back to WS-Ba (at most 3 days), this sheet comes back once, and batch 2 moves by the same days; until then workers and officials stay on the library's customer picture.</p>
 <ol><li><b>Pose.</b> Standing, facing right (medic) or left (chef). The far arm hangs down. The near arm is bent 90 degrees at the elbow, with the forearm held 6 units forward: that is where a hand prop sits. The medic and the chef hold nothing, so at 128 and 256 px the forearm can look as if it holds the stomach. Does the figure read as a person at 24 and 32 px? Should a figure with no hand prop keep the bent arm?</li><li><b>Proportion.</b> Head, torso and legs against the library's customer, team and mentor (the first panel). Is it the same family, or too thin?</li><li><b>Frames.</b> The cross sits on the chest (torso frame) and the hat on the head (head frame). Are those the right places? The hand frame is shown when the hand props are drawn.</li><li><b>Prop scale.</b> Is the cross big enough to see at 32 px? Gate G6 (d) measures it at 11.25 units, under its 12-unit floor (see the medic's readout), so at 24-32 px it is a 2-3 px red fleck. The toque passes, but in the light states it is white on a near-white head (#ffffff on #e9e4f6), so at 24-32 px the chef reads as bare-headed: the hat shows only on dark. Each figure is 16-18.5 units wide, against 48 for customer's whole drawing, so at 24-40 px (9:16 video) they read as a person, not yet as a role. Is the hat the right size?</li><li><b>The cross.</b> A red cross on a white chest is close to the protected Red Cross emblem. A green cross, or a white cross on a red patch, would avoid the question. Keep red, or change it?</li></ol>
 <p class="lede">Answer with <b>go</b>, or <b>no-go</b> and a note naming pose, proportion, frames or prop scale; and say whether the cross stays red.</p>`:`<p class="lede">Each new shape is shown in the six art states at 64, 32 and 24 px, in the outlined column, beside ${drafts===undefined?'the three nearest icons of its library group':'its three nearest neighbours by G8, across the 385 library icons and the registry shapes,'} at the same sizes. The 128 px views show the still and its motion, then the still at 256 px; where the shape meets itself (a part on its host, two solids that touch, an open line end) it is shown at 4x and 8x. Every shape compiles from a short spec in <code>assets/shapes/</code>${drafts===undefined?', passes gates G0–G5 and G7,':' (its gate readouts are under its name),'} and averages ${mean.toFixed(0)} B per state here (the exit-3 budget is 2,500 B).</p>
-<ol><li>Does each shape read as its subject at 24 and 32 px?</li><li>Does it sit in the same family as its neighbours: weight, tones, outline, level of detail?</li><li>Anything that collides with a house motif: coins (money), a person, a hex prism (a model or compute), a truck (road freight) or a round bot (an agent)?</li></ol>${batch?`<p class="lede">For each shape: <b>approve</b>, <b>redraw</b> with a note, or <b>reject</b>.</p>`:''}`;
+<ol><li>Does each shape read as its subject at 24 and 32 px?</li><li>Does it sit in the same family as its neighbours: weight, tones, outline, level of detail?</li><li>Anything that collides with a house motif: coins (money), a person, a hex prism (a model or compute), a truck (road freight) or a round bot (an agent)?</li></ol>${batch&&!unsent?`<p class="lede">For each shape: <b>approve</b>, <b>redraw</b> with a note, or <b>reject</b>.</p>`:''}`;
 const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>
+img.px{image-rendering:crisp-edges;image-rendering:pixelated;display:inline-block;margin:2px}
 :root{--ink:#1f2430;--muted:#5c657c;--line:#e3e6ee;--page:#ffffff;--good:#2f7d4a;--bad:#b3261e}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}h1{font-size:22px;margin:0 0 6px}h2{font-size:18px;margin:0 0 2px}
@@ -279,7 +310,7 @@ td.new{box-shadow:inset 0 0 0 1px currentColor;border-radius:6px}ol{margin:6px 0
 table.gates{margin:8px 0 4px;font-size:12px}table.gates th,table.gates td{text-align:left;border-top:1px solid var(--line);padding:3px 10px 3px 0;opacity:1}
 @media (max-width:700px){.junctions figure{width:100%}.junctions span{width:44%;height:auto;aspect-ratio:1}.hero figure{overflow-x:auto;max-width:100%}}
 </style></head><body><main><h1>${esc(title)}</h1>
-${lede}
+${notStaged}${lede}
 ${body}</main></body></html>
 `;
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,html);
