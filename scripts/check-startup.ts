@@ -416,6 +416,14 @@ type Env='rsc'|'ssr';
  *    specs (1,043 + 59 x 109 = 7,474 B), not 70: from the 60th, the specs need Q13's ASSETS path (after the day-17
  *    sync). The other two have little slack once their planned growth is in: 70 more ids cost about 2,277 B per copy
  *    against registry-ids.json's 2,560 B (about 79 B left per copy), and narration keeps 1 KiB per copy for D35.
+ *  - 23 Oct, evening: the IR item's cap (evening call 3), measured on the wave-1 throwaway (E + C af8c926 + G cd73741
+ *    + D 0259752). The donor reading: an item's measured slack is its cap times its copies less its measured growth,
+ *    its bookings and the growth the plan or a call reserves for it, and a donor's cap per copy may not fall below its
+ *    largest copy's growth with those. Items whose cap a call has just set are not donors.
+ *    - The IR item is 4,410 B on its one copy (E + C1 + G + A read 4,409 B), +314 B. Narration gives it, as the call
+ *      says, keeping D35's 1 KiB per copy whole: 2,048 - 157 = 1,891 B per copy (2 x 157 = 314 B). Narration itself
+ *      then has 1,891 - 1,024 = 867 B per copy, and measures rsc +695 B and ssr +772 B (95 B left on the ssr copy).
+ *    The caps still sum to 43,006 B of T = 43,008 B (+314 - 314).
  *  `since` is the base of an item a3cff9d's baseline does not itemise: its bytes per copy there, which move out of the
  *  base's code outside every item, measured where its modules are the blobs `blobs` names (`of` says whose: a3cff9d's
  *  own, or for the carries= item WS-0a's seams). Gate 'e P3 since bases' re-checks each base on the build where every
@@ -428,12 +436,12 @@ type Item={item:string;modules:RegExp;hosts?:RegExp;planned?:Env[];perCopy:numbe
 const ITEMS:Item[]=[
  {item:'layout engines, geometry, path, scaffold, router occupancy',modules:/^lib\/architecture\/(?:render|geometry|path|routing|scaffold)\.ts$|^lib\/architecture\/layouts\/(?!validate\.ts$)/,perCopy:5},
  {item:'viewProblem and the version-2 schema checks',modules:/^lib\/studio\/project\.ts$|^lib\/architecture\/layouts\/validate\.ts$/,perCopy:1.25},
- {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',modules:/^lib\/ir\/[^/]+\.ts$/,perCopy:4,booked:[{module:'lib/ir/icon-variety.ts',what:'standInMarks and the same-thing key (icon variety section 9, WS-A 4.13)',bytes:429}]},
+ {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',modules:/^lib\/ir\/[^/]+\.ts$/,perCopy:4410/KIB,booked:[{module:'lib/ir/icon-variety.ts',what:'standInMarks and the same-thing key (icon variety section 9, WS-A 4.13)',bytes:429}]},
  {item:'registry-ids.json',modules:/^lib\/shapes\/registry-ids\.json$/,hosts:/^lib\/shapes\/registry\.ts$/,perCopy:2.5},
  {item:'kit runtime: sha256, the kit-art and spec chains, the art route',modules:/^lib\/shapes\/(?:registry|registry-none|sha256)\.ts$|^lib\/architecture\/kit-art\.ts$|^lib\/art\/(?:source|worker|kit-none)\.ts$/,perCopy:1.5},
  {item:'full specs (registry-all), lazy',modules:/^lib\/shapes\/registry-all\.json$/,planned:['rsc'],perCopy:7.3},
  {item:'shape index, lazy',modules:/^lib\/shapes\/shape-index\.json$|^lib\/ir\/indexed-shapes\.json$/,planned:['rsc'],perCopy:2},
- {item:'narration and the player batch (D35)',modules:/^lib\/studio\/(?:story-player|story-player-narrated|story-schedule|captions)\.ts$/,perCopy:2},
+ {item:'narration and the player batch (D35)',modules:/^lib\/studio\/(?:story-player|story-player-narrated|story-schedule|captions)\.ts$/,perCopy:1891/KIB},
  {item:'studio code that stays static',modules:/^components\/studio\/(?:diagram-studio|studio-tab|icon-report)\.tsx$|^lib\/studio\/kit-client\.ts$/,perCopy:1.5},
  {item:'stand-in marks (icon variety)',modules:/^lib\/architecture\/stand-in-marks\.ts$/,planned:['rsc','ssr'],perCopy:0.6},
  {item:'SCENE_EVENTS (WS-G, S5)',modules:/^lib\/studio\/referrals\.ts$/,perCopy:0.3,rawCap:300,since:{measured:'1d7677a',of:"a3cff9d's",blobs:{'lib/studio/referrals.ts':'35da0dae67db0ebeb59cb5b2bf4dae8f50dba23e'},gzip:{rsc:277},raw:{rsc:456}}},
@@ -498,6 +506,8 @@ function sideManifest(text:string,side:Set<string>):{gzip:number;raw:number;entr
 }
 const envOf=(file:string):Env=>file.startsWith('ssr/')?'ssr':'rsc';
 const kibs=(n:number)=>`${(n/KIB).toFixed(2)} KiB`;
+/** An item's cap per copy as the calls give it: in KiB, or in bytes where a call set it in bytes (the IR item's 4,410 B). */
+const capOf=(it:{perCopy:number})=>Math.abs(it.perCopy*100-Math.round(it.perCopy*100))<1e-9?`${it.perCopy} KiB`:`${Math.round(it.perCopy*KIB).toLocaleString('en-US')} B`;
 /** The library art's module: left out of every chunk before an item is measured, as (e) leaves art out. */
 const ART_MODULE=/^lib\/architecture\/isometry-data\.json$/;
 const LEDGER_DIR='dist/.module-ledger';
@@ -612,7 +622,7 @@ function ledger(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code:number}
   return {...it,was,is,added:is.filter(e=>!allowed.has(e)),blind:(now.ledger.blind??[]).filter(b=>b.item===it.item),per,over:per.filter(p=>p.growth+p.reserved>it.perCopy*KIB),rawGrowth,rawOver:it.rawCap!==undefined&&rawGrowth>it.rawCap};
  });
  const outside=now.ledger.outside-base.ledger.outside,total=now.code-base.code;
- const problems=[...rows.flatMap(r=>[...r.added.map(e=>`${r.item}: a new copy in ${e} (its modules reached another environment)`),...r.blind.map(b=>`${r.item}: ${b.file} (${b.env}) renders its modules and the ledger cannot place it, so they cannot be measured there`),...r.over.map(p=>`${r.item}: its ${p.env} copy grew ${p.growth} B (${p.base} to ${p.now} B)${p.reserved?`, with ${p.pending.join(' and ')}`:''}, over its ${r.perCopy} KiB per copy`),...r.rawOver?[`${r.item}: its copies grew ${r.rawGrowth} B raw in all, over its ${r.rawCap} B raw`]:[]]),
+ const problems=[...rows.flatMap(r=>[...r.added.map(e=>`${r.item}: a new copy in ${e} (its modules reached another environment)`),...r.blind.map(b=>`${r.item}: ${b.file} (${b.env}) renders its modules and the ledger cannot place it, so they cannot be measured there`),...r.over.map(p=>`${r.item}: its ${p.env} copy grew ${p.growth} B (${p.base} to ${p.now} B)${p.reserved?`, with ${p.pending.join(' and ')}`:''}, over its ${capOf(r)} per copy`),...r.rawOver?[`${r.item}: its copies grew ${r.rawGrowth} B raw in all, over its ${r.rawCap} B raw`]:[]]),
   ...(outside>OUTSIDE_SLACK?[`code outside every item grew ${outside} B, over ${OUTSIDE_SLACK} B`]:[]),
   ...(total>T_KIB*KIB?[`the Worker's non-art code grew ${kibs(total)}, over T = ${T_KIB} KiB`]:[])];
  return {rows,outside,total,problems};
@@ -1211,7 +1221,7 @@ for(const {item,env} of GUARD_REMOVES){const l:Ledger=JSON.parse(JSON.stringify(
 console.log(`P3 byte ledger, against ${baseName}: non-art gzip-6 per copy, each item measured by leaving its modules out of the chunks that hold them (dist/.module-ledger), its copies summed per environment; cap per copy x the copies at ${baseName}:`);
 for(const r of L.rows){
  const envs=capEnvs(r,baseL.ledger),notes=[...r.per.flatMap(p=>[...p.pending.map(x=>`${p.env}: ${x}, not landed`),...p.landed.map(x=>`${p.env}: ${x}`)]),...r.rawCap!==undefined?[`raw ${sign(r.rawGrowth)}${r.rawGrowth} B of ${r.rawCap} B in all`]:[],...r.since?[`base measured at ${r.since.measured}, its modules ${r.since.of}`]:[],...r.blind.map(b=>`its modules are in ${b.file}, which the ledger cannot place`)];
- console.log(`  ${r.item.padEnd(66)} ${r.per.map(p=>`${p.env} ${p.now} B (${sign(p.growth)}${p.growth} B)`).join(', ')||'no copy yet'}; cap ${r.perCopy} KiB per copy x ${envs.length} (${envs.join('+')||'none'}${r.was.length?'':', planned'})${r.is.join()!==r.was.join()?`; now in ${r.is.join('+')||'none'}`:''}${notes.length?`; ${notes.join('; ')}`:''}`);
+ console.log(`  ${r.item.padEnd(66)} ${r.per.map(p=>`${p.env} ${p.now} B (${sign(p.growth)}${p.growth} B)`).join(', ')||'no copy yet'}; cap ${capOf(r)} per copy x ${envs.length} (${envs.join('+')||'none'}${r.was.length?'':', planned'})${r.is.join()!==r.was.join()?`; now in ${r.is.join('+')||'none'}`:''}${notes.length?`; ${notes.join('; ')}`:''}`);
 }
 console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B, the base less S's ${S_OUTSIDE} B outside the items; ${pm.ledger.unplaced.length} chunk(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}).`);
 console.log(`  Worker non-art ${kib(pm.code)}: P3 ${sign(L.total)}${kibs(L.total)} over ${baseName} (T = ${T_KIB} KiB, Q13); cumulative ${sign(cum)}${kibs(cum)} over ${b.base}, where M - S + T is ${sign(baseL.code+T_KIB*KIB-code(b.server))}${kibs(baseL.code+T_KIB*KIB-code(b.server))} (P2's +60 KiB line, retired at the re-base).`);
@@ -1223,7 +1233,7 @@ gate('e P3 items per copy',!over.length&&!rawOver.length,over.length||rawOver.le
 // The caps times the copies sum to T: a line added later, or a cap raised, is taken from another item's cap.
 const capSum=(items:Item[])=>items.reduce((n,it)=>n+Math.round(it.perCopy*KIB)*capEnvs(it,baseL.ledger).length,0),caps=capSum(ITEMS);
 const capsPlanted=capSum([...ITEMS,{item:'planted',modules:/^$/,planned:['rsc'],perCopy:(T_KIB*KIB-caps+1)/KIB}])>T_KIB*KIB&&capSum(ITEMS.map((it,i)=>i?it:{...it,perCopy:it.perCopy+0.1}))>caps;
-gate('e P3 ledger caps',caps<=T_KIB*KIB&&capsPlanted,`${ITEMS.map(it=>`${it.item.split(/[,:(]/)[0].trim()} ${it.perCopy} x ${capEnvs(it,baseL.ledger).length}`).join(', ')}: ${caps} B of T = ${T_KIB*KIB} B${capsPlanted?'; a line 1 B over what is left, and a cap raised by 0.1 KiB, are counted (planted)':'; PLANTED CONTROL FAILED'}`);
+gate('e P3 ledger caps',caps<=T_KIB*KIB&&capsPlanted,`${ITEMS.map(it=>`${it.item.split(/[,:(]/)[0].trim()} ${capOf(it)} x ${capEnvs(it,baseL.ledger).length}`).join(', ')}: ${caps} B of T = ${T_KIB*KIB} B${capsPlanted?'; a line 1 B over what is left, and a cap raised by 0.1 KiB, are counted (planted)':'; PLANTED CONTROL FAILED'}`);
 // The since bases: re-checked where their modules are unchanged. Planted, on every since item with its blobs taken as
 // unchanged: each copy SINCE_NOISE + 1 B over or under its base fails, and SINCE_NOISE - 1 B over passes.
 const sc=sinceCheck(L.rows),sinceRows=L.rows.filter(r=>r.since),at=(d:number)=>sinceRows.map(r=>({...r,per:r.per.map(p=>({...p,growth:d}))}));
@@ -1232,7 +1242,7 @@ const sincePlanted=[...[SINCE_NOISE+1,-SINCE_NOISE-1].flatMap(d=>sinceCheck(at(d
 gate('e P3 since bases',!sc.problems.length&&!sincePlanted.length,[...sc.problems,...sincePlanted.map(x=>`planted: ${x}`)].join('; ')||`re-checked where the modules are the blobs measured: ${sc.checked.join(', ')||'none'}; not re-checkable here: ${sc.changed.join(', ')||'none'}; within ${SINCE_NOISE} B; every copy ${SINCE_NOISE+1} B over or under its base fails and ${SINCE_NOISE-1} B over passes (planted)`);
 gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B`);
 gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${baseName} (M - S, the Q13 re-base), T = ${T_KIB} KiB; cumulative ${sign(cum)}${kibs(cum)} over ${b.base}`);
-gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again beside a twin, the same text at the same place counted outside every item, each plant failing its item by name and each twin the code outside every item; against its twin each item counts at least its text's own gzip less 64 B and every other item reads the same to ${NEIGHBOUR_TOLERANCE} B (gzip's window moved them, in both alike, by up to ${windowDone}); a neighbour also counting the text, the twin taken as the plant and a range plant() left unmoved are caught: 2 KiB in project.ts (rsc) on viewProblem's 1.25 KiB copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's 2 KiB copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item module in a chunk the ledger cannot place (${blindDone}), the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
+gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again beside a twin, the same text at the same place counted outside every item, each plant failing its item by name and each twin the code outside every item; against its twin each item counts at least its text's own gzip less 64 B and every other item reads the same to ${NEIGHBOUR_TOLERANCE} B (gzip's window moved them, in both alike, by up to ${windowDone}); a neighbour also counting the text, the twin taken as the plant and a range plant() left unmoved are caught: 2 KiB in project.ts (rsc) on viewProblem's ${capOf(itemOf('viewProblem'))} copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's ${capOf(itemOf('narration'))} copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item module in a chunk the ledger cannot place (${blindDone}), the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
 const withinHome=(n:number)=>n<=pb.clientHome+CLIENT_HOME_KIB*KIB;
 gate('e P3 client home',withinHome(pm.clientHome)&&!withinHome(pb.clientHome+CLIENT_HOME_KIB*KIB+1),`${kib(pm.clientHome)} gzip, ${sign(pm.clientHome-pb.clientHome)}${kibs(pm.clientHome-pb.clientHome)} over ${p3b.base}, budget +${CLIENT_HOME_KIB} KiB (1 B over it fails, planted); cumulative ${sign(code(m.client.home)-code(b.client.home))}${kibs(code(m.client.home)-code(b.client.home))} over ${b.base} (P2's line, +40 KiB)`);
 // The client home line's items (23 Oct, call 1): WS-C's engines, at most 5.0 KiB, and the rest of the line, 25 KiB.
