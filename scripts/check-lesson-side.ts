@@ -14,7 +14,8 @@ import {EVENTS,SCENE_CATEGORIES,SCENE_EVENTS,SCENE_STAGES,isEvent} from '../lib/
  *  - the S6 dev gate on scripts/fixtures/lesson/side.json: 0 process items shown the chip, 0 items of the owner's named
  *    groups (earth, weather, space, body, machine) without it, and every trap at its verdict; mixed, unknown, life and
  *    chemistry are reported;
- *  - the lists: whole words, sorted, each on one list, S2's two verb classes in full, and whole-word matching;
+ *  - the lists: whole words, sorted, each on one list, S2's two verb classes in full, whole-word matching with no ending
+ *    stripped into another list word, and S2's subject for shared verbs;
  *  - the restated constants (40 lines, lessonLines) and determinism over 1,000 repeat runs;
  *  - no model code, no resolve-icon.ts and no Worker module on either side of the router;
  *  - the size cap: the chip and the router, esbuild-minified and gzipped, at most 2.5 KiB;
@@ -86,24 +87,31 @@ const mech=lessons.filter(x=>x.it.cls==='mechanism'),sameGroup=mech.filter(x=>le
 const sameClass=count(x=>lessonSide(x.lesson).cls===x.it.cls);
 
 // ---- The lists.
-const all=Object.entries(SIDE_LISTS).flatMap(([k,v])=>v.split(' ').map(w=>({k,w})));
-for(const [k,v] of Object.entries(SIDE_LISTS)){const ws=v.split(' ');assert.deepEqual(ws,[...ws].sort(),`${k} is sorted`);assert(ws.every(w=>/^[a-zñ]+(_[a-zñ]+)?$/.test(w)),`${k}: whole lower-case words`);}
+const all=Object.entries(SIDE_LISTS).flatMap(([k,v])=>v.split(' ').map(w=>({k,w:w.replace('+','')})));
+for(const [k,v] of Object.entries(SIDE_LISTS)){const ws=v.split(' ').map(w=>w.replace(/\+$/,''));assert.deepEqual(ws,[...ws].sort(),`${k} is sorted`);assert(v.split(' ').every(w=>(k[1]?/^[a-z]+(_[a-z]+)?\+?$/:/^[a-z]+(_[a-z]+)?$/).test(w)),`${k}: whole lower-case words, and "+" only on a group's verb`);}
 const dup=all.filter((x,i)=>all.findIndex(y=>y.w===x.w)!==i);assert.deepEqual(dup,[],'each word is on one list');
 for(const w of 'name recall monitor approve vote hire sell pay register publish order forecast warn prepare count'.split(' '))assert(SIDE_LISTS.h.split(' ').includes(w),`S2's human-only verb ${w}`);
 assert.deepEqual(SIDE_LISTS.s.split(' '),'pass respond deliver test sort handle treat serve issue match report plan decide review'.split(' ').sort(),'S2\'s shared verbs, exactly');
 assert.deepEqual(Object.keys(SIDE_LISTS).filter(k=>k.length>1),[...SIDE_CATEGORIES],'the 7 mechanism groups, in order');
 assert.deepEqual([...SIDE_CATEGORIES],[...SCENE_CATEGORIES],'the groups are the events\' categories');
-// Whole words, never a prefix (the probe's sign\w* matched "signals"): a longer word that starts with a listed one
-// is not that word, and a listed word's own endings are.
+// Whole words, never a prefix (the probe's sign\w* matched "signals"), and no ending stripped into another list word:
+// a noun takes only a plural, so "card", "cares", "caring" and "cared" are not "car", "staring" is not "star", "shipped"
+// is not "ship", "fired" is not "fire", and "planes" is "plane", not the shared verb "plan" (the review of 22 Oct). Each
+// case here put a line on the wrong side before that fix, or would under prefix matching.
 const sideOf=(t:string)=>lessonSide({kind:'topic',text:t});
-for(const t of ['How a cartoon studio draws','How carpets are woven','How a planetarium plans its shows','How a hospitality course runs','How a tester signs off a release'])
- assert.notEqual(sideOf(t).side,'scene',`whole words only: ${t} -> ${JSON.stringify(sideOf(t))}`);
-for(const [t,c] of [['How planets form','space'],['How the kidneys clean blood','body'],['How hurricanes are tracked by satellites','weather'],['How volcanoes erupted in the past','earth'],['How batteries store electricity','machine']] as const)
- assert.equal(sideOf(t).category,c,`endings match: ${t}`);
+for(const t of ['How carpets are woven','How a planetarium plans its shows','How a library card is renewed','How a red card is shown','How a card trick works','Who cares for the elderly','How a caring home looks after residents','How staring contests work','How stares are read','How a parcel is shipped','How a worker gets fired'])
+ assert.equal(sideOf(t).side,'diagram',`whole words only: ${t} -> ${JSON.stringify(sideOf(t))}`);
+for(const [t,c] of [['How planes fly','machine'],['How planets form','space'],['How the kidneys clean blood','body'],['How hurricanes are tracked by satellites','weather'],['How volcanoes erupted in the past','earth'],['How batteries store electricity','machine'],['How volcanic eruptions happen','earth'],['How lenses bend light','machine'],['How bodies fight a fever','body'],['How breathing works','body'],['How evaporation dries a puddle','weather'],['How El Nino forms','weather'],['How the northern-lights glow','space']] as const)
+ assert.equal(sideOf(t).category,c,`endings and names match: ${t} -> ${JSON.stringify(sideOf(t))}`);
 // S2's two verb classes: a human-only verb keeps a line on the diagram side; a shared verb counts only with a person
 // or an institution, or in the passive.
 assert.equal(sideOf('How a volcano is monitored').side,'diagram');assert.equal(sideOf('How food passes through the gut').side,'scene');
 assert.equal(sideOf('How a lab tests river water').side,'diagram');assert.equal(sideOf('How blood delivers oxygen').side,'scene');
+// The subject is the nearest listed noun before the verb, never a person in a possessive or after "of"; a passive is a
+// process unless a mechanism is its agent after "by".
+for(const [t,side] of [['How the immune system of a patient responds to a virus','scene'],["How a patient's body responds to a new kidney",'scene'],["How a patient’s kidneys filter blood",'scene'],["How a pilot's ears pop on a plane",'scene'],['How rocks are sorted by a river','scene'],
+ ['How a doctor treats a patient','diagram'],['How a patient is treated by a doctor','diagram'],['How rocks are sorted by a lab','diagram'],['How blood is tested','diagram'],['How the council of a city decides','diagram']] as const)
+ assert.equal(sideOf(t).side,side,`S2's subject: ${t} -> ${JSON.stringify(sideOf(t))}`);
 // A.1's nouns, each on its list: the people, institution and document nouns, then the 7 groups' nouns.
 for(const w of 'courts councils banks newsrooms kitchens clinics schools brigades tickets ballots warnings'.split(' '))assert.equal(sideOf(`How ${w} work`).cls,'process',`A.1's ${w}`);
 for(const [c,ws] of Object.entries({earth:'magma crust plate river tide',weather:'cloud storm pressure rain',space:'orbit Moon solar_wind',body:'heart valve lung kidney cell gut blood',life:'seed leaf bee root',machine:'turbine engine gear lock motor lens',chemistry:'reaction molecule yeast'}))

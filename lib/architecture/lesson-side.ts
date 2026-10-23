@@ -17,11 +17,11 @@ export const SIDE_CATEGORIES:readonly SceneCategory[]=['earth','weather','space'
 export const SIDE_MAX_LINES=40;
 
 /** The lists (Appendix A.1), written from scripts/fixtures/lesson/side.json's dev items, each sorted, each word on one
- *  list. A word matches whole, or with a plural, verb or noun ending ("plates", "erupted", "eruption", "digestive",
- *  "evaporation" for "evaporate"), never as a prefix; two-word names are joined by "_". They fit the 2.5 KiB line
- *  (A.2) with the chip, so each word is one the corpus or a common topic needs.
+ *  list. Words match whole, never as a prefix (look, below); two-word names are joined by "_". A group's word marked
+ *  "+" is a verb as well as a noun. They fit the 2.5 KiB line (A.2) with the chip, so each word is one the corpus or a
+ *  common topic needs.
  *  - h: human-only verbs. They keep a line on the diagram side whatever its nouns.
- *  - s: shared verbs, a process cue only after a person or an institution, or in the passive.
+ *  - s: shared verbs, a process cue only with a person or an institution as their subject, or in the passive.
  *  - p: people, institutions and places of work. "people", "we" and "you" are on no list: they name the body as often
  *    as a role.
  *  - x: mixed cues: a person-run chain of physical changes, or who eats whom.
@@ -31,45 +31,57 @@ export const SIDE_LISTS:Record<'h'|'s'|'p'|'x'|SceneCategory,string>={
  s:'decide deliver handle issue match pass plan report respond review serve sort test treat',
  p:'agency ambulance bakery ballot bank brigade business charity chef city clinic company cook council court dentist doctor donate donor driver engineer factory farm farmer firefighter garage hospital insurance jury kitchen lab law listener market mechanic newspaper newsroom nurse office paramedic patient pilot police reporter restaurant school scientist service shelter shop staff station studio supermarket surgeon surgery ticket tourist vet zoo',
  x:'ate eat food_chain harvest manufacture predator prey recycle',
- earth:'cave coast crust earthquake erupt geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
- weather:'climate cloud el_niño evaporate flood fog hail hurricane lightning pressure rain rainbow sky snow storm thunder thunderstorm tornado vapour weather wind',
- space:'black_hole comet earth eclipse galaxy gravity mars moon northern_lights orbit planet satellite solar space spacecraft star sun',
- body:'antibody blood body bone brain breathe cell digest ear eye fever germ gut heart immune infect kidney liver lung mouth muscle nerve nose organ skin stomach teeth vaccine valve vein virus wound',
- life:'animal bacteria bee bird butterfly compost fish flower frog insect leaf leaves photosynthesis plant root seed tree',
- machine:'balloon battery bicycle boat brake camera car electricity engine fridge gear helicopter jet lens lock machine microwave motor oven plane pump radio refrigerator rocket ship submarine telescope television turbine tv wheel',
- chemistry:'bread candle carbon dissolve dough fire gas molecule oxygen react rust vinegar yeast',
+ earth:'cave coast crust earthquake erupt+ geyser glacier island lake lava magma mountain ocean plate river rock sand sea soil tide tsunami valley volcano water_cycle',
+ weather:'climate cloud el_nino evaporate+ flood+ fog hail hurricane lightning pressure rain+ rainbow sky snow+ storm thunder thunderstorm tornado vapour weather wind',
+ space:'black_hole comet earth eclipse galaxy gravity mars moon northern_lights orbit+ planet satellite solar space spacecraft star sun',
+ body:'antibody blood body bone brain breathe+ cell digest+ ear eye fever germ gut heart immune infect+ kidney liver lung mouth muscle nerve nose organ skin stomach teeth vaccine valve vein virus wound',
+ life:'animal bacteria bee bird butterfly compost+ fish flower frog insect leaf leaves photosynthesis plant root seed tree',
+ machine:'balloon battery bicycle boat brake+ camera car electricity engine fridge gear helicopter jet lens lock machine microwave motor oven plane pump+ radio refrigerator rocket ship submarine telescope television turbine tv wheel',
+ chemistry:'bread candle carbon dissolve+ dough fire gas molecule oxygen react+ rust+ vinegar yeast',
 };
-let dict:Map<string,string>,joins:RegExp;
-/** A token's list word and class: the token, or the token less an ending. */
-function look(t=''):[string,string]|undefined{
- if(!dict){dict=new Map();for(const [k,v] of Object.entries(SIDE_LISTS))for(const w of v.split(' '))dict.set(w,k);joins=RegExp(`\\b(${[...dict.keys()].filter(w=>w.includes('_')).join('|').replace(/_/g,' ')})(?=e?s?\\b)`,'g');}
- for(const w of [t,t.replace(/ie[sd]$/,'y'),t.replace(/(.)\1(ed|ing)$/,'$1'),t.replace(/(e?s|e?d|ings?)$/,''),t.replace(/(s|d|ings?)$/,''),t.replace(/ing$/,'e'),t.replace(/ation$/,'ate'),t.replace(/(ion|ive)$/,'')])if(dict.has(w))return [w,dict.get(w)!];
+let dict:Map<string,string>,verbs:Set<string>;
+/** A token's list word and its list, matched whole. Every word matches as it is or as a plural ("plates", "volcanoes",
+ *  "bodies", "passes"). A verb (every word of h, s, p and x, and a group's word marked "+") also matches its -ed, -ing,
+ *  -ion, -ive or -ation form ("named", "planned", "erupting", "eruptions", "digestive", "evaporation"). A noun never
+ *  takes those: "card", "caring" and "cared" are not "car", "staring" is not "star", "shipped" is not "ship", and
+ *  "planes" is "plane", not "plan". */
+function look(t:string):[string,string]|undefined{
+ if(!dict){dict=new Map();verbs=new Set();for(const [k,v] of Object.entries(SIDE_LISTS))for(let w of v.split(' ')){if(!k[1]||w.endsWith('+'))verbs.add(w=w.replace('+',''));dict.set(w,k);}}
+ for(const w of [t,t.replace(/ies$/,'y'),t.replace(/s$/,''),t.replace(/(s|x|z|ch|sh|o)es$/,'$1')])if(dict.has(w))return [w,dict.get(w)!];
+ for(const w of [t.replace(/(.)\1(ed|ing)$/,'$1'),t.replace(/(ed|ing)s?$/,'e'),t.replace(/(ed|ing|ion|ive)s?$/,''),t.replace(/ations?$/,'ate')])if(verbs.has(w))return [w,dict.get(w)!];
 }
 type Line={c:LessonClass;cues:string[]};
-/** One line. A human-only verb, or a shared verb after a person or an institution or in the passive ("is tested"; not
- *  pass, deliver or respond, which matter does too), makes it process. A mixed cue makes it mixed. Otherwise people
- *  and institution nouns are weighed against the mechanism groups, each word once, and a line whose first noun is a
- *  person or an institution ("How a pilot lands a plane") is never a mechanism. */
+/** One line, read word by word.
+ *  - A human-only verb makes it process.
+ *  - So does a shared verb whose subject, the nearest listed noun before it, is a person or an institution. A person in
+ *    a possessive ("a patient's body") or after "of" ("the immune system of a patient") is not the subject.
+ *  - So does a shared verb in the passive ("is tested"), unless a mechanism is named after "by" ("rocks are sorted by a
+ *    river"). Pass, deliver and respond are left out: matter does them too ("food is passed along the gut").
+ *  - Otherwise people and institution nouns, and mixed cues, are weighed against the mechanism groups' words, each
+ *    word once. A mixed cue makes a process-weighted line mixed. A line whose first noun is a person or an institution
+ *    ("How a pilot lands a plane") is never a mechanism. */
 function judge(s:string):Line{
- look();const t=s.toLowerCase().replace(joins,m=>m.replace(' ','_')).match(/[a-z0-9_ñ]+/g)??[],cues:string[]=[];let human=false,mixed=false,first='',p=0,m=0;
+ // "El Nino" is "El Niño" typed plainly; a hyphen splits words ("northern-lights").
+ const t=s.toLowerCase().replace(/ñ/g,'n').match(/\w+/g)??[],cues:string[]=[];let human=false,passive=false,mixed=false,by=0,first='',subj='',p=0,m=0;
  t.forEach((x,k)=>{
-  const [w,c]=look(x)??[];if(!w||cues.includes(w))return;
-  if(c==='h'||c==='s'&&(cues.some(y=>dict.get(y)==='p')||/ed$/.test(x)&&/^(is|are|was|were|be|been|being)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w)))human=true;
-  else if(c==='x')mixed=true;
-  else if(c==='s')return;
-  else{first||=c!;if(c==='p')p++;else m++;}
+  if(x==='by')by=1;
+  // A two-word name ("water cycle", "black holes") is read at its first word.
+  const [w,c]=look(x+'_'+t[k+1])??look(x)??[];if(!w||cues.includes(w))return;
+  if(c==='h'||c==='s'&&subj==='p')human=true;
+  else if(c==='s'){passive||=/ed$/.test(x)&&/^(is|are|was|were|be(en|ing)?)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w);return;}
+  else if(c==='x'){mixed=true;p++;}
+  // The first listed noun after "by" names the agent: by is 2 for a mechanism, 3 for a person or an institution.
+  else{if(by==1)by=c![1]?2:3;if(c==='p')p++;else m++;if(c!=='p'||t[k+1]!=='s'&&![t[k-1],t[k-2]].includes('of')){subj=c!;first||=c!;}}
   cues.push(w);
  });
- return {c:human?'process':mixed?'mixed':p>m?'process':m>p&&first!=='p'?'mechanism':p||m?'mixed':'unknown',cues};
+ return {c:human||passive&&by!=2?'process':p>m?mixed?'mixed':'process':m>p&&first!=='p'?'mechanism':p||m?'mixed':'unknown',cues};
 }
 /** The side of the split a lesson falls on. Deterministic and pure: the same lesson always gets the same answer. */
 export function lessonSide(i:LessonInput):LessonSide{
- const topic=i.kind==='topic',lines=(topic?[i.text]:i.text.split(/\r?\n|\r/).map(l=>l.trim()).filter(Boolean).slice(0,SIDE_MAX_LINES)).map(judge);
- const count=(c:LessonClass)=>lines.filter(l=>l.c===c).length,mech=count('mechanism'),decided=lines.length-count('unknown'),n:Record<string,number>={};
- let category='';const cues=[...new Set(lines.flatMap(l=>l.cues))].slice(0,12);
- if(topic?mech:decided>1&&mech*3>=decided*2){
-  // The group named most often on the mechanism lines; a tie goes to the group that got there first.
-  for(const l of lines)if(l.c==='mechanism')for(const w of l.cues){const c=dict.get(w)!;if(c[1]&&(n[c]=(n[c]??0)+1)>(n[category]??0))category=c;}
-  return {cls:'mechanism',side:'scene',category:category as SceneCategory,cues};}
- return {cls:topic?lines[0].c:decided<2?'unknown':count('process')*3>=decided*2?'process':'mixed',side:'diagram',cues};
+ const topic=i.kind==='topic',lines=(topic?[i.text]:(i.text.match(/.*\S.*/g)??[]).slice(0,SIDE_MAX_LINES)).map(judge);
+ const count=(c:LessonClass)=>lines.filter(l=>l.c===c).length,mech=count('mechanism'),decided=lines.length-count('unknown'),scene=topic?mech:decided>1&&mech*3>=decided*2,n:Record<string,number>={};
+ let category:string|undefined;
+ // The group named most often on the mechanism lines; a tie goes to the group that got there first.
+ if(scene)for(const l of lines)if(l.c==='mechanism')for(const w of l.cues){const c=dict.get(w)!;if(c[1]&&(n[c]=-~n[c])>~~n[category!])category=c;}
+ return {cls:scene?'mechanism':topic?lines[0].c:decided<2?'unknown':count('process')*3>=decided*2?'process':'mixed',side:scene?'scene':'diagram',category:category as SceneCategory|undefined,cues:lines.flatMap(l=>l.cues)};
 }
