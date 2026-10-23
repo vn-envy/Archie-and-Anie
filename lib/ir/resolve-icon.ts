@@ -3,7 +3,7 @@ import {classifyIcon} from '../architecture/classify-icon.ts';
 import {catalog,iconGroups,iconIds,type IconId} from '../architecture/icon-catalog.ts';
 import {isSoftwareIcon} from '../architecture/software.ts';
 import type {Kind} from '../architecture/model.ts';
-import {ALIAS_SCORE,aliasesFor} from './aliases2.ts';
+import {ALIAS_SCORE,YIELDS,aliasesFor} from './aliases2.ts';
 import {hintFor} from './icons.ts';
 import {KIND_OF_ROLE,type Role} from './model.ts';
 
@@ -401,8 +401,10 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  if(standIn)return {icon:'customer',kind:kindFor(c,'customer',true),status:'generic',score:top?.score??0,margin,candidates:scored.slice(0,4),domain,reason:'person stand-in'};
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');
  // A boost lets its pick be exact at any margin, except an alias's (WS-A 4.11): an aliased pick needs the margin, so a
- // runner-up close to it, aliased or not, makes it a close call.
+ // runner-up close to it, aliased or not, makes it a close call. An alias that yields (the sea) is a close call too when
+ // the description names another candidate by its catalogue name (the integrator's call 4 of 23 Oct).
  const boosted=boosts.has(top.icon)&&!(t.explain&&aliased.has(top.icon));
+ const rival=aliased.has(top.icon)&&YIELDS.has(top.icon)?scored.find(x=>x!==top&&catalog[x.icon].label.split('/').some(n=>plain(description).includes(plain(n)))):undefined;
  // Profile 2 caps two kinds of exact pick at needs-review:
  //  - a whole-process icon whose catalogue name the label does not hold (WHOLE_PROCESS);
  //  - an activity icon (catalogue kind pipeline) for a thing (role object, resource or state) that only the description
@@ -420,10 +422,10 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  // A product or person named in the label is the strongest evidence there is: it decides.
  const decisive=[...boosts].find(([id,b])=>b.score>=30&&scored.some(x=>x.icon===id));
  if(decisive){const [icon,b]=decisive;return exact({icon,kind:kindFor(c,icon),status:'exact',score:scored.find(x=>x.icon===icon)!.score,margin,candidates:scored.slice(0,4),domain,reason:b.why});}
- if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted))return exact({icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosts.get(top.icon)?.why??'clear lexical match'});
+ if(top.score>=THRESHOLDS.exact&&(margin>=THRESHOLDS.margin||boosted)&&!rival)return exact({icon:top.icon,kind:kindFor(c,top.icon),status:'exact',score:top.score,margin,candidates:scored.slice(0,4),domain,reason:boosts.get(top.icon)?.why??'clear lexical match'});
  // Close calls go to review with the catalogue's own confusables kept in the short list.
- const list=scored.slice(0,3);for(const x of index.entries.find(e=>e.id===top.icon)!.confusable){const hit=scored.find(s=>s.icon===x);if(hit&&!list.includes(hit)&&list.length<4)list.push(hit);}
- return {icon:top.icon,kind:kindFor(c,top.icon),status:'needs-review',score:top.score,margin,candidates:list,domain,reason:top.score<THRESHOLDS.exact?'weak match':`close to ${second?.icon}`};
+ const list=scored.slice(0,3);if(rival&&!list.includes(rival))list.push(rival);for(const x of index.entries.find(e=>e.id===top.icon)!.confusable){const hit=scored.find(s=>s.icon===x);if(hit&&!list.includes(hit)&&list.length<4)list.push(hit);}
+ return {icon:top.icon,kind:kindFor(c,top.icon),status:'needs-review',score:top.score,margin,candidates:list,domain,reason:top.score<THRESHOLDS.exact?'weak match':rival?`the description names ${rival.icon}`:`close to ${second?.icon}`};
 }
 /** A matched component knows its own kind; a role's kind is only for neutral icons. */
 function kindFor(c:ConceptInput,icon:IconId,generic=false):Kind{return c.kind??(generic&&c.role?KIND_OF_ROLE[c.role]:catalog[icon].kind);}

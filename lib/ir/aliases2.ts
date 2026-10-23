@@ -15,7 +15,7 @@ import type {Domain} from './resolve-icon.ts';
  *  domain's catalogue groups (test tubes in a health lesson), counts as its own word for REQUIRES2 (a second chamber
  *  needs no "approve"), counts as named by the label, and scores ALIAS_SCORE on top of its own words. Every other rule
  *  still applies: softwareFree, negation, the whole-process cues and caps, and the margin an exact pick needs. */
-type Alias={names:string;icons:readonly IconId[];domains:readonly Domain[];when?:string};
+type Alias={names:string;icons:readonly IconId[];domains:readonly Domain[];when?:string;yields?:true};
 const ALIASES2:readonly Alias[]=[
  // A named gas, sugar or protein is a molecule (the catalogue's "molecular structure, bonds, compounds"), alone or with
  // what happens to it: f04 Carbon dioxide, f07 Glucose, f08 Oxygen released, f58 Antibodies.
@@ -38,9 +38,10 @@ const ALIASES2:readonly Alias[]=[
  {names:'(vcs?|venture capital(ists?)?)( (firms?|funds?|investors?))?',icons:['investment'],domains:['finance','business']},
  // The icon-variety design's per-concept fixes (docs/strategy/p3-icon-variety.md V5): a named bird is a bird (Herons,
  // drawn as fish from "hunt fish"), and the sea or the ocean is drawn as tide and shore (Sea, drawn as a river or the
- // sun from its description).
+ // sun from its description). The sea's alias yields (`yields`, the integrator's call 4 of 23 Oct): when the description
+ // names another candidate by its catalogue name ("the river water flows out into it"), tide is a close call.
  {names:'(herons?|egrets?|storks?|wading birds?|seabirds?|gulls?|seagulls?|eagles?|owls?|sparrows?|pigeons?|penguins?|parrots?|pelicans?|flamingos?|finch(es)?|falcons?|vultures?|swans?|geese|woodpeckers?|hummingbirds?)',icons:['bird'],domains:['science','earth','education']},
- {names:'(open )?(seas?|oceans?)',icons:['tide'],domains:['science','earth','education']},
+ {names:'(open )?(seas?|oceans?)',icons:['tide'],domains:['science','earth','education'],yields:true},
 ];
 const COMPILED=ALIASES2.map(a=>({...a,re:new RegExp(`^((the|a|an) )?(${a.names})$`),when:a.when?new RegExp(a.when):null}));
 /** The icons the label names through an alias, in the concept's domain (none without a domain); `text` is the whole
@@ -51,6 +52,8 @@ export function aliasesFor(label:string,text:string,domain:Domain|null):Set<Icon
  for(const a of COMPILED)if(a.domains.includes(domain)&&a.re.test(name)&&(!a.when||a.when.test(text)))for(const id of a.icons)out.add(id);
  return out;
 }
+/** The icons of an alias that yields to the description (read in resolveIcon). */
+export const YIELDS=new Set(ALIASES2.flatMap(a=>a.yields?a.icons:[]));
 /** What an alias adds to its icon's score: more than one description word gives, less than a product or person named
  *  in the label (30, which decides outright). */
 export const ALIAS_SCORE=20;
