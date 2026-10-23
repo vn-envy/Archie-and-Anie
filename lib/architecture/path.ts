@@ -35,7 +35,7 @@ function arcSamples(from:Point,to:Point,rx:number,ry:number,sweep:0|1,fail:()=>n
  *  read (diagram-lint's old reader silently dropped other commands). */
 export function parsePath(d:string):Seg[]{
  const t=d.split(' '),out:Seg[]=[];let i=0;
- const fail=()=>{throw new Error(`Route "${d.slice(0,60)}" is not M, then H, V or a ring arc that reaches its end.`);};
+ const fail=()=>{throw new Error(`Unreadable route "${d.slice(0,60)}".`);};
  const num=(s=t[i++])=>{const v=s?+s:NaN;return Number.isFinite(v)?v:fail();};
  if(t[0][0]!=='M')fail();
  let at:Point={x:num(t[i++].slice(1)),y:num()};

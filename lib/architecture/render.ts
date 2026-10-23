@@ -325,7 +325,7 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  `<defs>${[...new Map(a.edges.map(e=>{const c=nodeColors(e.target).primary;return [arrowId(c),c];}))].map(([id,c])=>`<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 8 4 0 8" fill="none" stroke="${c}" stroke-width="1.4"/></marker>`).join('')}<pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="${tokens.dots}"/></pattern></defs><style>text{font-family:'IBM Plex Sans',Inter,Arial,sans-serif}.aa-mono{font-family:'IBM Plex Mono','SF Mono',Menlo,Consolas,monospace}.aa-packet{opacity:0}@media(prefers-reduced-motion:reduce){.aa-packet,.aa-active{display:none}}</style>`];
  if(!o.transparent)parts.push(`<rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="${bg}"/><rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="url(#dots)"/>`);
  // The engine's scaffold (a cycle's track, a timeline's rail) lies on the dots and under the regions.
- if(geometry.scaffold?.length)parts.push(scaffoldMarkup(geometry.scaffold,tokens,{mono:!!o.mono}));
+ if(geometry.scaffold?.length)parts.push(scaffoldMarkup(geometry.scaffold,tokens,{mono:!!o.mono,esc:escapeXml}));
  // Region surfaces preserve the layout's reserved header and nesting geometry.
  // Boundaries share the chosen component palette.
  for(const box of boxes){
