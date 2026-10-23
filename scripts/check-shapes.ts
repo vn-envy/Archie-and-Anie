@@ -46,7 +46,9 @@ import * as studioProject from '../lib/studio/project.ts';
  *  - G10, seated, and G12, line ends (D31): G10 (a)-(d) and (f)-(i) gated on kit 2 by validateShape with the shape's
  *    intended floats (assets/shapes/floats.json, its schema checked), G10 (e) and G12 (scripts/lib/screen-gates.ts) on
  *    every kit-2 registry id; each item's planted control fails in this run; the six P2 shapes are reported; P12 bands,
- *    P13 tubes and details pass all of it within the byte and compile ceilings.
+ *    P13 tubes and details pass all of it within the byte and compile ceilings. (g) holds every kit-2 bend to P13's
+ *    2-gauge fillet (D32); P13's chunks never have no length and are read by G9 where they are painted; a detail
+ *    touches a solid that is not a detail.
  *  - Kit 2 (D5, D32): its grammar reads kit 1's parts exactly, its own fields have planted G0 cases, a kit-1 spec
  *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it. P11's lathe: PCHIP runs that
  *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
