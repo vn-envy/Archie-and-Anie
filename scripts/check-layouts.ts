@@ -209,7 +209,8 @@ const timing:string[]=[];
 for(const [kind,a] of Object.entries(fifteen) as [ViewKind,Architecture][]){
  const l=layout(a);assert.equal(l.fallback,undefined,`the 15-component ${kind} is laid out by its engine`);
  assert.deepEqual(kindLint(a,{...l,paths:new Map(),routeStats:{fallbacks:[],relaxed:[]}}).overlaps,[],`the 15-component ${kind} has no overlap`);
- const ms=median(()=>layout(a));timing.push(`${kind} ${ms.toFixed(2)} ms`);
+ // A fresh copy each time: layoutView keeps each diagram's layout.
+ const ms=median(()=>layout({...a}));timing.push(`${kind} ${ms.toFixed(2)} ms`);
  assert(ms<=5,`the ${kind} engine takes at most 5 ms on 15 components (median ${ms.toFixed(2)} ms)`);
 }
 // 20 concepts: a ring of 16 with two detours through the other four and 11 chords, 33 edges in all.
