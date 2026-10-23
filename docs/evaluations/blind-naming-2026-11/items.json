@@ -24,7 +24,9 @@
   "object",
   "thing",
   "machine",
-  "tool"
+  "tool",
+  "screen",
+  "building"
  ],
  "items": {
   "syringe": {
@@ -158,8 +160,7 @@
    "synonyms": [
     "patient",
     "sick person",
-    "hospital patient",
-    "invalid"
+    "hospital patient"
    ]
   },
   "person_business": {
