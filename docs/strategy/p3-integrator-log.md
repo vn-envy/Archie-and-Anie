@@ -641,3 +641,36 @@ The usage limit stopped D's fix, E's builder and the pilot's check from about 09
    - D18's four non-coin tokens share a hex with a kind packet. Their outline and the legend tell them apart.
    - The push of 57fb0b2 was the integrator's backup.
 7. **Next for D once E's flash.ts merges:** wire D36 into check-captions-browser (g), which fails until then.
+
+## 23 Oct 2026, afternoon: WS-E ready for wave 1, its asks answered
+
+**Calls:**
+1. **WS-E is ready for wave 1 at 59f1939, pushed. E merges first on day 8 (Mon 2 Nov).**
+   - The budgets review passed. The integration review found 1 blocking item: the matrix aggregate read Chromium's
+     caption report from the wrong file. The fix also found that D's (h) step reads "not applicable" until D35, which
+     would have failed every matrix run. Only (h) may now wait.
+   - Midday call 2 is booked: the carries= item is 0.5 KiB per copy x 2, its base the WS-0a seams version.
+   - On the wave-1 throwaway (E + C1 + G + D), code outside every item is +536 B of 1,024 B; before the item it was
+     +1,691 B.
+2. **The donor for carries= is full specs, now 7.3 KiB: accepted, with its cost stated.** It now holds the six P2
+   specs and 59 P3 specs, not the plan's 70.
+   - From the 60th P3 spec, the specs need Q13's ASSETS path. That comes after the day-17 sync, with P1's change to
+     app/api/generate/route.ts.
+   - If Bb's batches reach 59 specs before then, the integrator re-itemises from the slack measured at that time.
+     T stays 42 KiB.
+   - The real P3 total on the wave-1 throwaway is +18.67 KiB of the 42 KiB.
+3. **carries= has 41 B left (rsc +471 of 512 B).** D's later shapes.ts work stays inside it or asks first.
+4. **The IR cap needs a call before A's wave-2 merge.** E + C1 + G + A comes to 4,357 B against 4,096 B. At that merge
+   A trims first. Only then does the integrator re-itemise from measured slack.
+5. **The SSR guard, worded exactly.** No guarded importer module and no `lib/ir/**` module is in any ssr chunk, and the
+   IR item's ssr copy is 0 B. `lib/import/detect.ts` sits in an ssr chunk by design.
+6. **Ownership and pins.**
+   - WS-E's row in 8.3 gains:
+     - `build/module-ledger-plugin.ts`, E's own since cd4e2b0;
+     - `scripts/check-story-browser.mjs` and `scripts/render-symmetry-audit.mjs`, the import lines only. E makes
+       step 10's last item in its next pass.
+   - The integrator adds startup-baseline-p3.json's sha256 (367ba9eb...) to p3-pins.json at E's merge.
+   - 8.4 step 7's registry-p2.json line reads as "its specs equal a3cff9d's registry-data.json specs". All 6 are equal.
+   - D reviews E's two check-explain-render lines (call 7) in its next pass.
+   - After wave 1 merges, the integrator pushes the first `ci/browser-matrix/p3-<sha>` branch.
+   - The pushes of c021977 and 57fb0b2 were the integrator's backups.
