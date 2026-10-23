@@ -46,6 +46,7 @@ export type VideoExportResult={blob:Blob;mime:string;filename:string;frames:numb
  /** With `captions`: the cues on the video clock, as SRT and as VTT. */
  captions?:{srt:string;vtt:string;cues:Cue[]}};
 
+const FRAME_BY_FRAME='Captions need a browser that encodes video frame by frame (Chrome, Edge or Safari). This one records in real time.';
 const FONT="'IBM Plex Sans',Inter,Arial,sans-serif",BRAND={deep:'#15111f',mid:'#2a2050',accent:'#b49aef',ink:'#f3f0fb',muted:'#b9b2cf'};
 // Paint the "current step" emphasis inside the snapshot: the live player gets it from page CSS, which an SVG image cannot see.
 const SNAPSHOT_CSS='.journey-current>.node-hit{stroke:var(--node-accent,#9278dc);stroke-width:2;fill:color-mix(in srgb,var(--node-accent,#9278dc) 7%,transparent)}.journey-current{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--node-accent,#9278dc) 28%,transparent))}';
@@ -252,7 +253,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   // Captions are refused before any frame is drawn: GIFs carry no sidecar, the story needs its pop-ups and a speed the
   // captions can keep, and the real-time WebM fallback cannot place a frame within 1/fps of its cue.
   const problem=o.format!=='mp4'?'Captions files come with MP4 video only.':captionProblem(project);if(problem)throw new Error(problem);
-  if(o.realtime||typeof VideoEncoder==='undefined'||!(await pickCodec(L.width,L.height,Math.round(Math.min(12e6,Math.max(1.5e6,L.width*L.height*fps*.1))),fps)))throw new Error('Captions need a browser that encodes video frame by frame (Chrome, Edge or Safari). This one records in real time.');
+  if(o.realtime||typeof VideoEncoder==='undefined'||!(await pickCodec(L.width,L.height,Math.round(Math.min(12e6,Math.max(1.5e6,L.width*L.height*fps*.1))),fps)))throw new Error(FRAME_BY_FRAME);
  }
  let r=await frameRenderer(project,o,L,fps);
  // A GIF without an explicit size is sized from the video's real length so it stays under ~8 MB (see gifPlan).
@@ -263,7 +264,7 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
  const ctx=canvas.getContext('2d',{willReadFrequently:o.format==='gif',alpha:false})!;
  const progress=(n:number)=>o.onProgress?.(Math.max(0,Math.min(1,n)));
  const probe=(i:number)=>{if(o.frameProbe)o.frameProbe(i,fnv1a(ctx.getImageData(0,0,L.width,L.height).data));if(o.captionProbe)o.captionProbe(i,r.captions());};
- // The sidecars come from the same schedule the guard checked against the player (storySource).
+ // The sidecars are captionCues of the project: storySchedule's steps, whose length the guard checked against the player.
  const subs=o.captions?(()=>{const cues=r.source.cues(project.speed||1);return {srt:toSrt(cues),vtt:toVtt(cues),cues};})():null;
  const done=(blob:Blob,mime:string,codec:string,realtime:boolean,ext:string):VideoExportResult=>({blob,mime,filename:videoName(project.architecture.title,o.preset,o.format,ext),frames:r.frames,ms:Math.round(performance.now()-started),duration:r.frames/fps,width:L.width,height:L.height,fps,codec,realtime,stats:{snapshots:r.stats.snapshots},...(subs?{captions:subs}:{})});
  try{
@@ -289,6 +290,8 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   }
   const bitrate=Math.round(Math.min(12e6,Math.max(1.5e6,L.width*L.height*fps*.1)));
   const codec=!o.realtime&&typeof VideoEncoder!=='undefined'?await pickCodec(L.width,L.height,bitrate,fps):null;
+  // Asked a second time, the encoder could still say no: captions never leave with a real-time WebM.
+  if(!codec&&o.captions)throw new Error(FRAME_BY_FRAME);
   if(!codec){
    // No WebCodecs (or no encodable codec): the real-time MediaRecorder path, which takes as long as the video.
    const {recordCanvas}=await import('../story/export');let last=-1;
