@@ -12,8 +12,10 @@ import path from 'node:path';
 import { args, buildSpec, compact, REFS } from './lib.mjs';
 
 // item ids are not on screen, and a spec's are lower case: they are compared lower-cased
+// moveEnd is not in a compact timeline (lib.mjs compact): it is a + M, as the kit's timeline.ts computes it, on both sides
 const MARKS = ['a', 'moveEnd', 'settleEnd', 'textAt', 'typedAt', 'readEnd', 'capOut', 'b'];
-const marksOf = b => { const o = {}; MARKS.forEach(k => { if (b[k] !== undefined) o[k] = b[k]; }); (b.items || []).forEach(([id, at]) => { o['item:' + id.toLowerCase()] = at; }); return o; };
+const marksOf = b => { const o = {}; MARKS.forEach(k => { if (b[k] !== undefined) o[k] = b[k]; }); if (o.moveEnd === undefined && b.a !== undefined && b.M !== undefined) o.moveEnd = +(b.a + b.M).toFixed(3);
+  (b.items || []).forEach(([id, at]) => { o['item:' + id.toLowerCase()] = at; }); return o; };
 export function compareCut(ref, got, tol = .5) {
   const rows = [], byId = new Map(got.beats.map(b => [b.id, b]));
   let worstAbs = 0, worstRel = 0;
