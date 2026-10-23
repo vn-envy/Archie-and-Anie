@@ -1,0 +1,25 @@
+{
+ "name": "person_worker",
+ "object": "a worker in a hard hat",
+ "useWhen": "a person who builds or makes things by hand: a construction worker, a builder, a factory worker",
+ "distinguish": "the hard hat; person_support wears a headset, customer and team are bare-headed",
+ "domains": [
+  "people",
+  "physical"
+ ],
+ "roles": [
+  "worker",
+  "builder",
+  "construction worker",
+  "labourer",
+  "factory worker"
+ ],
+ "person": {
+  "role": "worker",
+  "pose": "stand",
+  "prop": "hard_hat"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "worker"
+}

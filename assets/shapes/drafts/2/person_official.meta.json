@@ -1,0 +1,24 @@
+{
+ "name": "person_official",
+ "object": "an official holding a document",
+ "useWhen": "a public official or clerk who handles forms and records: a registrar, an election official, a tax officer",
+ "distinguish": "the sheet of paper in hand; person_voter holds a ballot, customer and team hold nothing",
+ "domains": [
+  "people"
+ ],
+ "roles": [
+  "official",
+  "clerk",
+  "civil servant",
+  "registrar",
+  "administrator"
+ ],
+ "person": {
+  "role": "official",
+  "pose": "stand",
+  "prop": "sheet"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "official"
+}

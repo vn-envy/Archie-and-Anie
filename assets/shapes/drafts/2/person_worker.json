@@ -1,0 +1,1 @@
+{"kit":2,"label":"Worker","family":"violet","size":108,"motion":{"part":"worker","verb":"lift"},"parts":[{"p":"plate","id":"disc","at":[0,0,-26],"plane":"uv","profile":{"shape":"stadium","w":30,"h":30},"t":2},{"p":"figure","id":"worker","pose":"stand","on":"disc","face":"right","prop":"hard_hat"}]}

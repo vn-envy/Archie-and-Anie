@@ -1,0 +1,1 @@
+{"kit":2,"label":"Judge","family":"violet","size":108,"motion":{"part":"judge","verb":"lift"},"parts":[{"p":"plate","id":"disc","at":[0,0,-26],"plane":"uv","profile":{"shape":"stadium","w":30,"h":30},"t":2},{"p":"figure","id":"judge","pose":"stand","on":"disc","face":"right","prop":"gavel"}]}

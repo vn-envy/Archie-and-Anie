@@ -1,0 +1,24 @@
+{
+ "name": "person_official",
+ "object": "an official holding a document",
+ "distinguish": "A standing person on the house disc holding a sheet of paper in the near hand; customer, team and mentor hold nothing, and person_voter's paper is a ballot.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
+ "parts": [
+  {
+   "id": "disc",
+   "job": "the violet disc the house person stands on (customer, team, mentor)"
+  },
+  {
+   "id": "official",
+   "job": "the standing person; its prop is the sheet of paper, on the hand frame"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "figure",
+  "plate"
+ ]
+}

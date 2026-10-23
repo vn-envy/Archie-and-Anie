@@ -1,0 +1,25 @@
+{
+ "name": "person_business",
+ "object": "a business person carrying a briefcase",
+ "useWhen": "a person at work in business: a manager, an executive, a salesperson or a company's owner",
+ "distinguish": "the briefcase in hand; customer, team and mentor carry nothing, person_investor holds a coin",
+ "domains": [
+  "people",
+  "business"
+ ],
+ "roles": [
+  "business person",
+  "manager",
+  "executive",
+  "entrepreneur",
+  "salesperson"
+ ],
+ "person": {
+  "role": "business person",
+  "pose": "stand",
+  "prop": "briefcase"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "business"
+}

@@ -1,0 +1,25 @@
+{
+ "name": "person_support",
+ "object": "a support agent wearing a headset",
+ "useWhen": "a person who answers calls or chats to help customers: a support agent, a call centre agent, a helpdesk",
+ "distinguish": "the headset on the head; person_worker wears a hard hat, customer and team wear nothing",
+ "domains": [
+  "people",
+  "business"
+ ],
+ "roles": [
+  "support agent",
+  "call centre agent",
+  "helpdesk agent",
+  "operator",
+  "receptionist"
+ ],
+ "person": {
+  "role": "support agent",
+  "pose": "stand",
+  "prop": "headset"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "support"
+}

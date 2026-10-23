@@ -1,0 +1,24 @@
+{
+ "name": "person_support",
+ "object": "a support agent wearing a headset",
+ "distinguish": "A standing person on the house disc wearing a headset with a microphone; customer, team and mentor wear nothing on the head, and person_worker's hat is a hard hat.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
+ "parts": [
+  {
+   "id": "disc",
+   "job": "the violet disc the house person stands on (customer, team, mentor)"
+  },
+  {
+   "id": "support",
+   "job": "the standing person; its prop is the headset, on the head frame"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "figure",
+  "plate"
+ ]
+}

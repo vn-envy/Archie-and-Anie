@@ -1,0 +1,1 @@
+{"kit":2,"label":"Voter","family":"violet","size":108,"motion":{"part":"voter","verb":"lift"},"parts":[{"p":"plate","id":"disc","at":[0,0,-26],"plane":"uv","profile":{"shape":"stadium","w":30,"h":30},"t":2},{"p":"figure","id":"voter","pose":"stand","on":"disc","face":"right","prop":"ballot"}]}

@@ -1,0 +1,25 @@
+{
+ "name": "person_creator",
+ "object": "a video creator holding a camera",
+ "useWhen": "a person who makes videos for an audience: a YouTuber, a vlogger, a streamer",
+ "distinguish": "the camera in hand; customer and team hold nothing, camera icons draw no person",
+ "domains": [
+  "people",
+  "business"
+ ],
+ "roles": [
+  "creator",
+  "youtuber",
+  "vlogger",
+  "streamer",
+  "filmmaker"
+ ],
+ "person": {
+  "role": "creator",
+  "pose": "stand",
+  "prop": "camera"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "creator"
+}

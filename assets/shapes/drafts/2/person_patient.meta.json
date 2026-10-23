@@ -1,0 +1,23 @@
+{
+ "name": "person_patient",
+ "object": "a patient in a hospital gown, sitting on a bed",
+ "useWhen": "a patient being cared for in a hospital or clinic: someone admitted, treated, waiting or recovering",
+ "distinguish": "a person in a gown sitting on a bed; hospital_bed is an empty bed, person_seated sits on a plain seat",
+ "domains": [
+  "health",
+  "people"
+ ],
+ "roles": [
+  "patient",
+  "inpatient",
+  "outpatient"
+ ],
+ "person": {
+  "role": "patient",
+  "pose": "sit",
+  "prop": "gown"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "patient"
+}

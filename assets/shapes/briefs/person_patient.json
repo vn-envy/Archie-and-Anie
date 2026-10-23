@@ -1,0 +1,23 @@
+{
+ "name": "person_patient",
+ "object": "a patient in a hospital gown, sitting on a bed",
+ "distinguish": "A person in a hospital gown sitting on the end of a white bed; the P2 hospital_bed is an empty bed with a red cross, and person_seated sits on a plain seat in ordinary clothes.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small stir: this person is the one the step is about"
+ },
+ "parts": [
+  {
+   "id": "bed",
+   "job": "the white bed the patient sits on (G10 (b): a seat under the pelvis)"
+  },
+  {
+   "id": "patient",
+   "job": "the sitting person; its prop is the gown, on the torso frame"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "figure"
+ ]
+}

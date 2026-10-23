@@ -1,0 +1,105 @@
+{
+ "name": "person_medic",
+ "briefSha256": "6dac41d55f25bf3eee3c9bc2e55398e89ef313a4ba2135efe9909e70437fe37b",
+ "exemplars": [
+  "ballot_box",
+  "raindrop"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "6d3805845195a4863aae88d8cd430afa3939b762be43a03cd59c37321496df9a",
+   "artSha256": "36b29f0282b593f354b86788a88aedf6bcc34b072ae83b4a5e3346d527d5b26c",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/person_medic/r1.png",
+   "crops": "outputs/p3-drafts/person_medic/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "medic",
+     "note": "at the default size the medic_cross is 11.25 units after the fit, under G6 (d)'s 12 (the preview, 22 Oct); drawn at size 108 it is 12.25 and passes, and every batch-2 figure takes size 108 so the people keep one scale"
+    },
+    {
+     "row": "new",
+     "where": "medic",
+     "note": "at 24 and 32 px the cross is still a small red fleck on the chest; the figure reads as a person first, and the role only from 64 px"
+    }
+   ],
+   "improved": [
+    "G6 (d) passes: the cross is 12.25 units across its shorter side"
+   ],
+   "regressed": [],
+   "tokens": 5000,
+   "minutes": 4
+  }
+ ]
+}

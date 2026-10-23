@@ -1,0 +1,24 @@
+{
+ "name": "person_creator",
+ "object": "a video creator holding a camera",
+ "distinguish": "A standing person on the house disc holding a camera in the near hand; customer, team and mentor hold nothing, and the library's media icons draw the camera alone.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
+ "parts": [
+  {
+   "id": "disc",
+   "job": "the violet disc the house person stands on (customer, team, mentor)"
+  },
+  {
+   "id": "creator",
+   "job": "the standing person; its prop is the camera, on the hand frame"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "figure",
+  "plate"
+ ]
+}

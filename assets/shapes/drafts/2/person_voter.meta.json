@@ -1,0 +1,21 @@
+{
+ "name": "person_voter",
+ "object": "a voter holding a ballot paper",
+ "useWhen": "a person who votes in an election: a voter marking or casting a ballot",
+ "distinguish": "the ballot in hand; ballot_box is the box, person_official holds a plain sheet, customer and team hold nothing",
+ "domains": [
+  "people"
+ ],
+ "roles": [
+  "voter",
+  "elector"
+ ],
+ "person": {
+  "role": "voter",
+  "pose": "stand",
+  "prop": "ballot"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "voter"
+}

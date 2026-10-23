@@ -1,0 +1,1 @@
+{"kit":2,"label":"Patient","family":"violet","size":108,"motion":{"part":"patient","verb":"lift"},"parts":[{"p":"box","id":"bed","at":[-6,-21,-26],"size":[12,28,11.5],"tone":"white"},{"p":"figure","id":"patient","pose":"sit","on":"bed","prop":"gown"}]}

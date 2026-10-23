@@ -1,0 +1,22 @@
+{
+ "name": "person_judge",
+ "object": "a judge holding a gavel",
+ "useWhen": "a judge or magistrate who hears a case and decides it in court",
+ "distinguish": "the gavel in hand; the gavel shape is the tool alone, regulation a flat gavel on a plate",
+ "domains": [
+  "people"
+ ],
+ "roles": [
+  "judge",
+  "magistrate",
+  "justice"
+ ],
+ "person": {
+  "role": "judge",
+  "pose": "stand",
+  "prop": "gavel"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "judge"
+}

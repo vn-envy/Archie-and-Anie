@@ -1,0 +1,24 @@
+{
+ "name": "person_judge",
+ "object": "a judge holding a gavel",
+ "distinguish": "A standing person on the house disc holding a gavel in the near hand; the P2 gavel is the gavel alone on its block, and the library's regulation icon is a flat gavel on a plate.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
+ "parts": [
+  {
+   "id": "disc",
+   "job": "the violet disc the house person stands on (customer, team, mentor)"
+  },
+  {
+   "id": "judge",
+   "job": "the standing person; its prop is the gavel, on the hand frame"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "figure",
+  "plate"
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "name": "person_chef",
+ "briefSha256": "a6063d14499f3c39db2a26cf6fafa23712833c40c4a06f3b70ddc02b0554e875",
+ "exemplars": [
+  "raindrop",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "37419f8d42a0ee3053c6b07af7ca3d4533b60743e7006fb5b406c5ac2ffee611",
+   "artSha256": "3b13daf556ad11bc1fbd6fb1f1ce5009235a9c8013ed103a9b68b83dcd0f8dbd",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/person_chef/r1.png",
+   "crops": "outputs/p3-drafts/person_chef/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "chef",
+     "note": "in the light states the white toque sits on a near-white head (#ffffff on #e9e4f6), so at 24 and 32 px the chef reads bare-headed; the hat shows on dark and in ink. The toque's tone is WS-Ba's (P10)"
+    }
+   ],
+   "improved": [
+    "drawn at size 108 like every batch-2 figure, so the chef and the medic share one scale"
+   ],
+   "regressed": [],
+   "tokens": 4000,
+   "minutes": 3
+  }
+ ]
+}
