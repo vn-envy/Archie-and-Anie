@@ -71,6 +71,9 @@ function flat(svg:string):Drawn[]{
  return d;
 }
 function named(svg:string,r:CompileReport|null):Named{
+ /* fail closed: a caller that leaves the report out (a stale one-argument call, say) would have every glyph stroke
+    read as a line end; null is the explicit choice for art alone */
+ if(r===undefined)throw new Error('The screen gates read the compile report that drew the art: pass it (or null, for art alone).');
  const drawn=flat(svg);
  if(r&&r.owners.length!==drawn.length)throw new Error(`The compile report names ${r.owners.length} elements, but the art draws ${drawn.length}.`);
  return {drawn,part:k=>r?r.plans[r.owners[k]].name:undefined,glyph:k=>!!r&&r.plans[r.owners[k]].kind==='glyph'};

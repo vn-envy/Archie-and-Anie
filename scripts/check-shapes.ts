@@ -632,6 +632,10 @@ const exampleMs:{name:string;warm:number}[]=[];
    assert.throws(()=>lineEnds(inject(banded.art,svg),null),re,`G12 planted: ${what} throws`);
    assert.throws(()=>crowding(inject(banded.art,svg),banded),re,`G10 (e) planted: ${what} throws`);
   }
+  /* a call that leaves the report out (as a one-argument lineEnds would) is refused, not read as art alone */
+  const missing=undefined as unknown as CompileReport;
+  assert.throws(()=>lineEnds(banded.art,missing),/read the compile report/,'G12 planted: a call with no compile report throws');
+  assert.throws(()=>crowding(banded.art,missing),/read the compile report/,'G10 (e) planted: a call with no compile report throws');
  }
  {
   const pair=(gap:number)=>k2([base,{p:'box',id:'a',on:'base',at:[-12,-4,-14],size:[8,8,8]},{p:'box',id:'b',on:'base',at:[-4+gap,-4,-14],size:[8,8,8]}]);
