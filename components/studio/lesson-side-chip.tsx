@@ -44,5 +44,5 @@ export default function LessonSideChip({kind,text,busy,track}:{kind:LessonKind;t
   return ()=>{live=false;clearTimeout(wait);};
  },[group,busy,text,track]);
  // createElement, not JSX, so that this lazy chunk carries no jsx runtime import (the 2.5 KiB line, A.2).
- return group&&R.createElement('p',{className:'source-hint',role:'status'},'How-it-works topic: this draws its steps as cards, not a picture of the thing.',link?.text===text&&' ',link?.text===text&&R.createElement('a',{href:link.href},'Open the ',link.id.replace(/-/g,' '),' template'));
+ return group&&R.createElement('p',{className:'source-hint',role:'status'},'How-it-works topic: this draws its steps as cards, not a picture of the thing.',link?.text==text&&' ',link?.text==text&&R.createElement('a',{href:link.href},'Open the ',link.id.replace(/-/g,' '),' template'));
 }

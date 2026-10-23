@@ -39,17 +39,16 @@ export const SIDE_LISTS:Record<'h'|'s'|'p'|'x'|SceneCategory,string>={
  machine:'balloon battery bicycle boat brake+ camera car electricity engine fridge gear+ helicopter jet lens lock locking machine microwave+ motor oven plane pump+ radio refrigerator rocket ship submarine telescope television turbine tv wheel+',
  chemistry:'bread candle carbon dissolve+ dough fire gas molecule oxygen react+ rust+ vinegar yeast',
 };
-let dict:Map<string,string>,verbs:Set<string>;
-/** A token's list word and its list, matched whole. Every word matches as it is or as a plural ("plates", "volcanoes",
- *  "bodies", "passes"). A verb (every word of h, s, p and x, and a group's word marked "+") also matches its -ed, -ing,
- *  -ion, -ive or -ation form ("named", "planned", "erupting", "eruptions", "digestive", "evaporation"). A noun never
- *  takes those: "card", "caring" and "cared" are not "car", "staring" is not "star", "shipped" is not "ship", and
- *  "planes" is "plane", not "plan". */
-function look(t:string):[string,string]|undefined{
- if(!dict){dict=new Map();verbs=new Set();for(const [k,v] of Object.entries(SIDE_LISTS))for(let w of v.split(' ')){if(!k[1]||w.endsWith('+'))verbs.add(w=w.replace('+',''));dict.set(w,k);}}
- for(const w of [t,t.replace(/ies$/,'y'),t.replace(/s$/,''),t.replace(/(s|x|z|ch|sh|o)es$/,'$1')])if(dict.has(w))return [w,dict.get(w)!];
- for(const w of [t.replace(/(.)\1(ed|ing)$/,'$1'),t.replace(/(ed|ing)s?$/,'e'),t.replace(/(ed|ing|ion|ive)s?$/,''),t.replace(/ations?$/,'ate')])if(verbs.has(w))return [w,dict.get(w)!];
-}
+/** Each list word and its list, and the words that are verbs too; built once, when the module loads. */
+const dict=new Map<string,string>(),verbs=new Set<string>();
+for(const [k,v] of Object.entries(SIDE_LISTS))for(let w of v.split(' ')){if(!k[1]||w.endsWith('+'))verbs.add(w=w.replace('+',''));dict.set(w,k);}
+/** A token's list word (dict.get gives its list), matched whole, or undefined. Every word matches as it is or as a
+ *  plural ("plates", "volcanoes", "bodies", "passes"). A verb (every word of h, s, p and x, and a group's word marked
+ *  "+") also matches its -ed, -ing, -ion, -ive or -ation form ("named", "planned", "erupting", "eruptions", "digestive",
+ *  "evaporation"). A noun never takes those: "card", "caring" and "cared" are not "car", "staring" is not "star",
+ *  "shipped" is not "ship", and "planes" is "plane", not "plan". */
+const look=(t:string)=>[t,t.replace(/ies$/,'y'),t.replace(/s$/,''),t.replace(/(s|x|z|ch|sh|o)es$/,'$1')].find(w=>dict.has(w))??
+ [t.replace(/(.)\1(ed|ing)$/,'$1'),t.replace(/(ed|ing)s?$/,'e'),t.replace(/(ed|ing|ion|ive)s?$/,''),t.replace(/ations?$/,'ate')].find(w=>verbs.has(w));
 type Line={c:LessonClass;cues:string[]};
 /** One line, read word by word.
  *  - A human-only verb makes it process.
@@ -72,8 +71,8 @@ function judge(s:string):Line{
  t.forEach((x,k)=>{
   // A two-word name ("water cycle", "black holes") is read at its first word. "of" or "inside" is 2, and "in" or
   // "from" 1, until the next listed word.
-  const [w,c]=look(x+'_'+t[k+1])??look(x)??[],o=of;
-  if(!c)return x=='by'?by=1:of=/^(of|inside)$/.test(x)?2:/^(in|from)$/.test(x)?1:of;
+  const w=look(x+'_'+t[k+1])??look(x),c=dict.get(w!),o=of;
+  if(!c)return x=='by'?by=1:of=x=='of'||x=='inside'?2:x=='in'||x=='from'?1:of;
   of=0;
   if(c=='h'||c=='s'&&subj=='p')human=true;
   else if(c=='s')return passive||=/ed$/.test(x)&&/^(is|are|was|were|be(en|ing)?)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w!);
@@ -89,14 +88,14 @@ function judge(s:string):Line{
 /** A lesson's lines as the router reads them, each judged: a topic is one line; an outline or a script is its first 40
  *  non-blank lines. A line ends at a line break (\n, \r\n or \r, as lessonLines), and also at U+2028 or U+2029, which
  *  lessonLines keeps inside a line; nobody types those. */
-const read=(i:LessonInput)=>(i.kind==='topic'?[i.text]:(i.text.match(/.*\S.*/g)??[]).slice(0,SIDE_MAX_LINES)).map(judge);
+const read=(i:LessonInput)=>(i.kind=='topic'?[i.text]:(i.text.match(/.*\S.*/g)??[]).slice(0,SIDE_MAX_LINES)).map(judge);
 /** The group of a lesson on the scene side, or undefined on the diagram side: what the chip reads, lessonSide(i).category
  *  without the rest, so that the chip's lazy chunk carries only this. A topic is on the scene side when its line is a
  *  mechanism; an outline or a script with 2 or more decided lines of which 2/3 are mechanism lines. The group is the one
  *  named most often on the mechanism lines; a tie goes to the group that got there first. */
 export function lessonGroup(i:LessonInput):SceneCategory|undefined{
  const lines=read(i),mech=lines.filter(l=>l.c=='mechanism'),decided=lines.filter(l=>l.c!='unknown').length,n:Record<string,number>={};let category:string|undefined;
- if(i.kind=='topic'?mech[0]:decided>1&&mech.length*3>=decided*2)for(const l of mech)for(const w of l.cues){const c=dict.get(w)!;if(c[1]&&(n[c]=-~n[c])>~~n[category!])category=c;}
+ if((i.kind=='topic'||decided>1)&&mech.length*3>=decided*2)for(const l of mech)for(const w of l.cues){const c=dict.get(w)!;if(c[1]&&(n[c]=-~n[c])>~~n[category!])category=c;}
  return category as SceneCategory|undefined;
 }
 /** The side of the split a lesson falls on, its class and its cues. Deterministic and pure: the same lesson always gets

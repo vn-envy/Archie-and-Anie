@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
-import {pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
 import {build,transform} from 'esbuild';
 import {lessonGroup,lessonSide,SIDE_CATEGORIES,SIDE_LISTS,SIDE_MAX_LINES,type LessonClass} from '../lib/architecture/lesson-side.ts';
@@ -64,10 +63,11 @@ function gate(items:{it:Item;lesson:LessonInput}[],side=lessonSide){
  // Only the planted miss is compared, so that a real S6 miss is named by the gate below, not here.
  const moved=lessons.map(x=>x.it.id==='bill-to-law'?{...x,it:{...x.it,cls:'mechanism' as const,category:'body'}}:x),real=gate(lessons).fails;
  assert.deepEqual(gate(moved).fails.filter(f=>!real.includes(f)),['bill-to-law (mechanism/body drawn as process)'],'a process topic relabelled as a mechanism fails the gate');
- // Word lists with a process noun moved into a mechanism group fail it too: a fresh copy of the module, its lists
- // changed before its first call.
- const planted=await import(pathToFileURL(path.resolve('lib/architecture/lesson-side.ts')).href+'?planted') as typeof import('../lib/architecture/lesson-side.ts');
- planted.SIDE_LISTS.p=planted.SIDE_LISTS.p.split(' ').filter(w=>w!=='hospital').join(' ');planted.SIDE_LISTS.body+=' hospital';
+ // Word lists with a process noun moved into a mechanism group fail it too: a copy of the module whose source has
+ // "hospital" moved from p to body (the module builds its word maps when it loads).
+ const lists=text('lib/architecture/lesson-side.ts').replace(/(\n p:'[^']*?)\bhospital /,'$1').replace(/(\n body:'[^']*)'/,"$1 hospital'");
+ assert(/\n body:'[^']* hospital'/.test(lists)&&!/\n p:'[^']*\bhospital\b/.test(lists),'the planted copy has "hospital" in body and not in p');
+ const planted=await import(`data:text/javascript;base64,${Buffer.from((await transform(lists,{loader:'ts'})).code).toString('base64')}`) as typeof import('../lib/architecture/lesson-side.ts');
  const caught=gate(lessons,planted.lessonSide).fails;
  assert(caught.some(f=>f.startsWith('trap-heart-attack ')),`"hospital" moved into the body group puts a hospital topic on the scene side: ${caught.join('; ')}`);
  assert.equal(lessonSide({kind:'topic',text:'How a hospital treats a heart attack'}).side,'diagram','and the real module is untouched');
