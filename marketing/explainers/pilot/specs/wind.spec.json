@@ -13,11 +13,11 @@
   { "id": "mainshaft", "kind": "shaft", "in": "nacelle", "from": "rotor", "radius": 0.29, "length": 4.4, "spin": "RPM" },
   { "id": "gearbox", "kind": "gear", "in": "nacelle", "radius": 1.12, "length": 2.55, "stages": 3, "spin": "RPM" },
   { "id": "fastshaft", "kind": "shaft", "in": "nacelle", "from": "gearbox", "radius": 0.144, "length": 2, "spin": "HS" },
-  { "id": "generator", "kind": "rotor", "in": "nacelle", "form": "drum", "blades": 0, "radius": 0.86, "hub": 1.8, "faces": "+v", "spin": "GS" },
+  { "id": "generator", "kind": "rotor", "in": "nacelle", "form": "drum", "radius": 0.86, "hub": 1.8, "spin": "GS" },
   { "id": "transformer", "kind": "prop", "in": "nacelle", "form": "box", "size": [1.7, 1.1, 1.95] },
   { "id": "lvcable", "kind": "pipe", "from": "generator", "to": "transformer", "width": 0.3 },
   { "id": "hvcable", "kind": "pipe", "from": "transformer", "to": "right", "width": 0.15 },
-  { "id": "meter", "kind": "instrument", "form": "meter", "on": "nacelle", "at": "top", "dial": "PW", "height": 1 }
+  { "id": "meter", "kind": "instrument", "form": "meter", "on": "nacelle", "at": "top", "dial": "PW" }
  ],
  "channels": {
   "W": { "init": 9.8, "min": 0, "max": 25 },
@@ -51,7 +51,7 @@
    "id": "site", "acc": "air", "shot": "wide",
    "text": "Wind turns the blades, and the machine behind them turns that motion into electricity.",
    "short": "Wind turns the blades. The machine behind them turns that motion into electricity.",
-   "notes": [{ "id": "hub110", "form": "dim", "part": "rotor", "text": "110 m to the hub", "axis": "w", "t": 2.6 }],
+   "notes": [{ "id": "hub110", "form": "dim", "part": "rotor", "text": "110 m to the hub", "t": 2.6 }],
    "hand": { "text": "WIND 9.8 m/s", "along": "rotor" },
    "caption": { "part": "tower", "at": "mid" },
    "facts": ["f-hub", "f-rated", "f-how"]

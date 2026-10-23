@@ -15,8 +15,8 @@
   { "id": "clouds", "kind": "prop", "on": "land", "form": "cloud", "size": [60000, 60000, 7200], "role": "air" },
   { "id": "curtain", "kind": "field", "around": "land", "form": "lines", "reach": 440000, "role": "signal" },
   { "id": "skyfield", "kind": "field", "around": "curtain", "form": "lines", "reach": 720000, "dir": "-w", "role": "structure" },
-  { "id": "low", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 150000, "role": "structure" },
-  { "id": "high", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 380000, "role": "structure" }
+  { "id": "low", "kind": "body", "form": "disc", "at": "land", "offset": 150000, "role": "structure" },
+  { "id": "high", "kind": "body", "form": "disc", "at": "land", "offset": 380000, "role": "structure" }
  ],
  "channels": {
   "CX": { "init": 0, "min": 0, "max": 1 },
@@ -91,7 +91,7 @@
    "text": "The northern lights are not in the clouds. They are thin air glowing high above them, from 100 km up.",
    "short": "The northern lights are thin air glowing, 100 km and more above the ground.",
    "labels": [{ "id": "clouds", "part": "clouds", "text": "CLOUDS", "t": 1.4 }],
-   "notes": [{ "id": "alt", "form": "dim", "part": "curtain", "text": "100 km", "at": "start", "t": 2.6 }],
+   "notes": [{ "id": "alt", "form": "dim", "part": "curtain", "text": "100 km", "t": 2.6 }],
    "caption": { "part": "curtain", "at": "left" },
    "drive": [
     { "ch": "GR", "to": 1, "from": "settle", "until": "settle+0.6" },
@@ -147,7 +147,7 @@
    "short": "Earth's magnetic field is a shield. About 60 000 km out, it turns most gas aside.",
    "tags": [{ "id": "ntsc", "kind": "NOT TO SCALE", "text": "CLOUD NOT TO SCALE", "phase": "reveal", "t": 0.3, "until": "keep" }],
    "labels": [{ "id": "field", "part": "field", "text": "MAGNETIC FIELD", "at": "right", "t": 1.4, "side": "up" }],
-   "notes": [{ "id": "r60", "form": "dim", "part": "mpause", "text": "~60 000 km", "axis": "u", "t": 2.8 }],
+   "notes": [{ "id": "r60", "form": "dim", "part": "mpause", "text": "~60 000 km", "t": 2.8 }],
    "lit": ["wind", "field"],
    "caption": { "part": "mpause", "at": "top" },
    "facts": ["f-standoff"]

@@ -9,16 +9,16 @@
  ],
  "parts": [
   { "id": "sea", "kind": "stage", "role": "water", "size": [1500, 500], "depth": 300, "top": "sea", "surface": { "rest": [50, 0], "to": [7.5, 35], "ch": "E" }, "section": "front", "strata": 2 },
-  { "id": "warm", "kind": "layer", "in": "sea", "from": 0, "to": 200, "tilt": { "rest": [200, 50], "to": [140, 140], "ch": "E" }, "role": "water" },
+  { "id": "warm", "kind": "layer", "in": "sea", "to": 200, "tilt": { "rest": [200, 50], "to": [140, 140], "ch": "E" }, "role": "water" },
   { "id": "thermo", "kind": "marker", "at": "warm", "side": "bottom", "distance": 0, "role": "water" },
   { "id": "coast", "kind": "prop", "on": "sea", "at": "right", "form": "ridge", "size": [50, 500, 50], "role": "ground" },
-  { "id": "upwell", "kind": "field", "around": "sea", "form": "lines", "reach": 25, "at": "right", "dir": "+w", "role": "water" },
+  { "id": "upwell", "kind": "field", "around": "sea", "form": "lines", "at": "right", "dir": "+w", "role": "water" },
   { "id": "trades", "kind": "field", "around": "sea", "form": "lines", "reach": 32.5, "at": "top", "dir": "-u", "role": "air" },
   { "id": "gust", "kind": "field", "around": "sea", "form": "lines", "reach": 80, "at": "left", "dir": "+u", "role": "air" },
   { "id": "walker", "kind": "field", "around": "sea", "form": "loops", "reach": 355, "pos": "LX", "role": "air" },
   { "id": "tower", "kind": "prop", "on": "walker", "form": "cloud", "size": [200, 100, 180], "role": "air" },
-  { "id": "sat", "kind": "instrument", "form": "radar", "on": "sea", "at": "top", "height": 500, "offset": 250, "role": "signal" },
-  { "id": "buoy", "kind": "instrument", "form": "buoy", "on": "sea", "at": "front", "height": 25, "offset": 400 }
+  { "id": "sat", "kind": "instrument", "form": "radar", "on": "sea", "height": 500, "offset": 250, "role": "signal" },
+  { "id": "buoy", "kind": "instrument", "form": "buoy", "on": "sea", "height": 25, "offset": 400 }
  ],
  "channels": {
   "E": { "init": 0, "min": 0, "max": 1 },

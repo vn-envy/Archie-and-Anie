@@ -47,7 +47,10 @@ const boxPts = (a: V3, b: V3): V3[] => { const o: V3[] = []; for (const u of [a[
  * only, a device on some parts only, and some fields are read only in some placements. A spec asking for anything else
  * would compile and silently draw less than it says, and kit QA (which checks what is drawn) could not see the gap.
  * So compileSpec refuses it, every reason at once, and the static lint (S14: all the product can run at request time)
- * refuses it too. Each rule below mirrors the drawing code it names; pilot/tools/lint-cases.mjs keeps a case for each.
+ * refuses it too: a part, a phenomenon or a device with no drawing, and a field written where its placement does not
+ * read it (a part's in FIELDS, a note's and a label's in their own rules, a cut's xDrop). A field that a placement needs
+ * and the grammar leaves optional (because another placement does not read it) is required here. Each rule below
+ * mirrors the drawing code it names; pilot/tools/lint-cases.mjs keeps a case for each.
  * A family's declared additions (its card's section 3: drawn by its first pack, counted in that pack's S) carry an
  * `adds` key; a family preview (the compose arm before that pack exists) compiles them as stand-ins and lists them. */
 export type Undrawn = { path: string; message: string; adds?: string };
@@ -137,6 +140,35 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
       case 'valve': case 'membrane': case 'cell': no(at, `a ${p.kind} is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack`, p.kind); break;
     }
   });
+  // a part's fields by placement: [the placement, fields its drawing does not read (refused; '=k': this value of k is not
+  // drawn), fields it needs (the grammar leaves them optional), why]. A table every part of every spec is run through,
+  // so no row is one topic's code
+  const faceFlow = (q: any) => seaFlow(q) && (q.dir === '+w' || q.dir === '-w');
+  const FIELDS: [(q: any) => boolean, string[], string[], string][] = [
+    [q => q.kind === 'stage' && q.top === 'sea' && q.section !== 'front', ['=section'], [], "a sea is drawn opened along its near face (drawSea): its section is 'front'"],
+    [q => q.kind === 'stage' && q.top === 'flat' && q.section === 'front', ['=section'], [], "a flat stage is drawn whole (no section): 'none'"],
+    [q => q.kind === 'stage' && q.top === 'flat' && q.strata > 2, ['=strata'], [], 'a flat stage draws at most two strata'],
+    [q => q.kind === 'layer' && sea(stageOf(q.id)), ['from'], [], 'a layer in a sea runs from the surface down to its bed (zBed)'],
+    [q => q.kind === 'layer' && !sea(stageOf(q.id)), ['tilt'], ['from'], "a layer in a section runs from one depth to another; only a sea's layer tilts"],
+    [q => q.kind === 'chamber' && !!q.on, ['offset', 'depth'], [], 'a housing sits on its tower; offset and depth place a lens in a section'],
+    [q => q.kind === 'rotor' && q.form === 'drum', ['pitch', 'blades', 'faces'], [], 'a drum is drawn from its radius, its length (hub) and its spin (drum)'],
+    [q => q.kind === 'shaft' && !q.in, ['spin', 'length'], ['height'], 'a tower is a still column to its height (shaftDraw)'],
+    [q => q.kind === 'shaft' && !!q.in, ['height'], ['length'], 'a shaft in a housing runs its length'],
+    [q => q.kind === 'shaft' && !!q.in && Array.isArray(q.radius), ['radius'], [], 'a shaft in a housing is a cylinder of one radius (only a tower tapers)'],
+    [q => q.kind === 'instrument' && q.form === 'meter', ['height'], ['at'], 'a meter is drawn at one size, beside the anchor (at) of its host'],
+    [q => q.kind === 'instrument' && q.form !== 'meter', ['at'], ['height'], 'a dial, a radar or a buoy stands where its stage puts it, to its height'],
+    [q => q.kind === 'instrument' && (q.form === 'radar' || q.form === 'buoy'), ['dial'], [], 'a radar or a buoy reads no channel'],
+    [q => q.kind === 'body' && !q.at, ['offset'], [], 'a planet is the centre of its space; offset places a body from the part it is at'],
+    [q => atom(q), ['radius'], [], 'an atom is drawn at one size in its magnifier (atomIn)'],
+    [q => q.kind === 'body' && !atom(q), [], ['radius'], 'a planet, a star or a travelling body is drawn to its radius'],
+    [q => seaFlow(q) && q.form === 'loops', ['at'], [], "a sea's loop stands at its pos channel"],
+    [q => faceFlow(q), ['reach'], [], "water rising up a sea's face rises to its surface (flowOf)"],
+    [q => q.kind === 'field' && !faceFlow(q), [], ['reach'], 'a field is drawn to its reach'],
+    [q => q.kind === 'prop', ['shape'], [], "a cs_ shape is drawn by P4's shape compiler (pilot/gaps.md G4): v0 would draw the prop's form instead"],
+  ];
+  spec.parts.forEach((p: any, i) => FIELDS.forEach(([is, unread, needs, why]) => { if (!is(p)) return;
+    unread.forEach(k => { const f = k.replace('=', ''); if (p[f] !== undefined) no(`parts.${i}.${f}`, `${p.id}'s ${f}${f === k ? ' is not read here' : ` ${JSON.stringify(p[f])} is not drawn`}: ${why}`); });
+    needs.forEach(k => { if (p[k] === undefined) no(`parts.${i}.${k}`, `${p.id} needs its ${k}: ${why}`); }); }));
   // phenomena: [drawn on this host, entries it reads, its channel ('need' | 'may' | 'no'), reads size, reads pos]
   type Rule = [boolean, number, 'need' | 'may' | 'no', boolean, boolean];
   const count = new Map<string, number>();
@@ -181,6 +213,26 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
     if (b.hand?.along) { const q = P.get(b.hand.along); if (!(q.kind === 'pipe' || seaFlow(q) || ['shaft', 'gear', 'rotor'].includes(q.kind))) no(`${at}.hand.along`, 'a hand-off runs along a pipe, a flow on a sea, a shaft, a gear or a rotor'); }
   });
   Object.entries(spec.shots).forEach(([k, sh]) => { if (sh.level) { const q = P.get(sh.level); if (!(q.kind === 'stage' || housing(q.id) || (q.kind === 'rotor' && q.form === 'drum') || q.id === planet)) no(`shots.${k}.level`, 'a level is a stage, a housing (opened), a drum (opened) or the planet (its polar view)'); } });
+  // a note's axis and at, as notesOf reads them (its branches in order): a dimension on a sea or its layer reads at (its
+  // end); one on a planet's field, over a stage, on a jet or on a rotor reads neither; any other dimension reads axis; a
+  // note reads at; a quantity reads at unless it is on an atom, on an instrument while the shot frames a meter, or on a
+  // cable. A label's at and side are not read on a dial the shot frames (its leader starts at the needle's scale) or on
+  // the part the beat magnifies (it is placed in the bubble)
+  spec.beats.forEach((b, i) => {
+    const frame = new Set(spec.shots[b.shot].frame.map(f => (typeof f === 'string' ? f : f.part))), metered = [...frame].some(id => kindOf(id) === 'instrument' && P.get(id).form === 'meter');
+    (b.notes || []).forEach((n: any, j) => {
+      const q = P.get(n.part), k = q.kind, dim = n.form === 'dim', seaDim = dim && (sea(q) || (k === 'layer' && sea(P.get(q.in))));
+      const fixed = dim && !seaDim && ((k === 'field' && ((!q.dir && kindOf(q.around) === 'body') || kindOf(q.around) === 'stage')) || (k === 'mouth' && spec.phen.some(f => f.kind === 'jet' && f.part === q.id)) || k === 'rotor');
+      const reads: Record<string, boolean> = { axis: dim && !seaDim && !fixed, at: n.form === 'note' || seaDim || (n.form === 'qty' && !(k === 'body' && kindOf(q.at) === 'stage') && !(metered && k === 'instrument') && !(k === 'pipe' && !secPipe(q))) };
+      for (const f of ['axis', 'at']) if (n[f] !== undefined && !reads[f]) no(`beats.${i}.notes.${j}.${f}`, `the ${n.form} ${n.id} on ${n.part} is placed without its ${f} (notesOf)`);
+    });
+    (b.labels || []).forEach((l: any, j) => {
+      const fixed = (kindOf(l.part) === 'instrument' && P.get(l.part).form === 'dial' && frame.has(l.part)) || l.part === b.reveal?.magnify;
+      for (const f of ['at', 'side']) if (fixed && l[f] !== undefined) no(`beats.${i}.labels.${j}.${f}`, `the label ${l.id} on ${l.part} is placed ${l.part === b.reveal?.magnify ? 'in the magnifier' : "at its dial's scale"}, without its ${f} (labelsOf)`);
+    });
+  });
+  // only the short cut is trimmed into the X cut (kit runtime xCut): the long and lesson cuts drop no beat
+  (['long', 'lesson'] as const).forEach(c => { if (spec.cuts[c].xDrop) no(`cuts.${c}.xDrop`, 'only the short cut has an X trim (the kit trims the short cut); this xDrop is read by nothing'); });
   return out;
 }
 
@@ -332,7 +384,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
             return a === 'bottom' ? at(.2, 1, x) : a === 'right' ? at(.95, .5, x) : a === 'mid' ? (q => [q[0], q[1], q[2] + .6] as V3)(at(f?.pos ? clamp(nrm(f.pos, x)) : .5, 1, x)) : at(.2, 1 / 3, x); });
           break;
         }
-        solid(p, () => [[g.U0, g.V1, -m(p.from)], [g.U1, g.V1, -m(p.to)]], a => [a === 'left' ? g.U0 + 2 : a === 'right' ? g.U1 - 2 : g.cu, g.V1, -(m(p.from) + m(p.to)) / 2]);
+        solid(p, () => [[g.U0, g.V1, -m(p.from!)], [g.U1, g.V1, -m(p.to)]], a => [a === 'left' ? g.U0 + 2 : a === 'right' ? g.U1 - 2 : g.cu, g.V1, -(m(p.from!) + m(p.to)) / 2]);
         break;
       }
       case 'recess': {
@@ -429,7 +481,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         break;
       }
       case 'instrument': {
-        const g = SG.get(stageOf(p.on)?.id ?? '') || null, h = m(p.height);
+        const g = SG.get(stageOf(p.on)?.id ?? '') || null, h = m(p.height ?? 0);   // a meter has no height (drawnIssues)
         if ((p.form === 'radar' || p.form === 'buoy') && g) {
           // a radar altimeter high over the surface, or a moored buoy on the near edge, offset along u
           const u = g.cu + m(p.offset ?? 0), v = p.form === 'radar' ? g.V0 + .3 * (g.V1 - g.V0) : g.V1;
@@ -441,7 +493,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
           const R = g.rec ? g.rec.RC * 1.14 : 4, TM: V3 = [g.cu + R * Math.cos(5 * Math.PI / 6), g.cv - R * Math.sin(5 * Math.PI / 6), 0];
           solid(p, x => { const z = zTop(g, TM[0], TM[1], x); return [[TM[0] - .2, TM[1] - .2, z], [TM[0] + .2, TM[1] + .2, z + h + 1.6]]; },
             (a, x) => { const z = zTop(g, TM[0], TM[1], x); return a === 'top' ? [TM[0], TM[1], z + h] : [TM[0] + .2, TM[1], z + .2]; });
-        } else { const host = S.get(p.on)!; solid(p, x => [host.anchor(p.at, x)], x => host.anchor(p.at, rest)); }
+        } else { const host = S.get(p.on)!; solid(p, x => [host.anchor(p.at!, x)], x => host.anchor(p.at!, rest)); }
         break;
       }
       case 'pipe': {
@@ -489,7 +541,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         break;
       }
       case 'body': {
-        const R = m(p.radius);
+        const R = m(p.radius ?? 0);   // an atom has no radius (drawnIssues)
         if (p.pos) { solid(p, x => { const q = travel(p, x); return [K.add(q.c, PL(q.r, q.r)), K.add(q.c, PL(-q.r, -q.r))]; }, (a, x) => { const q = travel(p, x); return a === 'bottom' ? K.add(q.c, PL(0, -.55 * q.r)) : a === 'top' ? K.add(q.c, PL(0, .55 * q.r)) : q.c; }); break; }
         if (p.at && SG.get(p.at)) {
           // an atom in the air over a stage: on the curtain at its height (offset, metres), in the stage's unit
@@ -511,7 +563,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const sg = SG.get(p.around);
         if (P.get(p.around)?.kind === 'body') {
           // a planet's field (loops), its magnetopause (lines), or a star's wind (lines with a direction)
-          const r = m(p.reach);
+          const r = m(p.reach!);
           if (p.form === 'loops') solid(p, x => { const st = magState(x); return [...dipole(r, 1), ...dipole(r, -1, st.stretch)]; }, (a, x) => a === 'left' ? PL(-.58 * r, .53 * r) : a === 'right' ? PL(.36 * r, -.44 * r) : a === 'end' ? A(PL(-3.3 * r, .86 * r), PL(-2.2 * r, -.78 * r)) : a === 'mid' ? PL(-1.25 * r, 0) : a === 'top' ? [0, 0, 1.06] : PL(0, r * .5));
           else if (!p.dir) solid(p, x => { const r0 = r0Of(x); return [PL(r0, 0), PL(-r0, 2 * r0), PL(-r0, -2 * r0)]; }, (a, x) => { const r0 = r0Of(x), th = (a === 'right' ? 35 : 20) * D2R, rr = shue(r0, th); return a === 'start' ? PL(r0, 0) : PL(rr * Math.cos(th), rr * Math.sin(th)); });
           else solid(p, () => [PL(m((P.get(p.around) as any).radius) * 4.8, 0), PL(0, 0)], () => PL(11, 8));
@@ -519,7 +571,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         }
         if (sg && !sg.sea) {
           // a curtain of glowing air over a stage, up to its reach (in the stage's unit); field lines over it ('-w')
-          const top = (p.reach) / sg.unit;
+          const top = p.reach! / sg.unit;
           if (p.dir) solid(p, () => [curtainAt(sg, -.86, top, 0), curtainAt(sg, .86, top, 0)], () => curtainAt(sg, 0, top, 0));
           else solid(p, x => [curtainAt(sg, -1, 96, 0), curtainAt(sg, 1, 96, 0), curtainAt(sg, -1, top, 0), curtainAt(sg, 1, top, 0)],
             (a, x) => a === 'left' ? curtainAt(sg, .9, 260, 0) : a === 'top' ? curtainAt(sg, 0, 440, 0) : a === 'bottom' ? curtainAt(sg, -.55, zBot(-.55, 0), 0) : a === 'right' ? curtainAt(sg, .62, zBot(.62, 0), 0) : a === 'start' ? K.add(rulerOf(sg), [0, 0, 0]) : curtainAt(sg, 0, 300, 0));
@@ -528,11 +580,11 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         if (sg?.sea) {
           const F = flowOf(p, sg); FLW.set(p.id, F);
           solid(p, x => F.lines(x).flat(), (a, x) => { const L = F.lines(x), mid = L[L.length >> 1];
-            if (p.form === 'loops') { const r = m(p.reach), ue = sg.U1 - (sg.U1 - sg.U0) / 15, vp = sg.V1 + .4; return a === 'top' ? [ue - 4, vp, r] : a === 'right' ? [ue, vp, .56 * r] : a === 'left' ? [F.lx(x), vp, .63 * r] : [(F.lx(x) + ue) / 2, vp, r]; }
+            if (p.form === 'loops') { const r = m(p.reach!), ue = sg.U1 - (sg.U1 - sg.U0) / 15, vp = sg.V1 + .4; return a === 'top' ? [ue - 4, vp, r] : a === 'right' ? [ue, vp, .56 * r] : a === 'left' ? [F.lx(x), vp, .63 * r] : [(F.lx(x) + ue) / 2, vp, r]; }
             return K.along(mid, a === 'start' ? .15 : a === 'end' ? .75 : .4); });
           break;
         }
-        const h = S.get(p.around)!, r = m(p.reach); solid(p, x => h.pts(x).concat(h.pts(x).map(q => [q[0], q[1], q[2] + r] as V3)), (a, x) => h.anchor(a, x)); break; }
+        const h = S.get(p.around)!, r = m(p.reach!); solid(p, x => h.pts(x).concat(h.pts(x).map(q => [q[0], q[1], q[2] + r] as V3)), (a, x) => h.anchor(a, x)); break; }
     }
   }
   const EDGE_SET = EDGE;
@@ -597,7 +649,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     }
     // instruments standing on the dome (a post and its head; the dial is an overlay)
     for (const ins of spec.parts) if (ins.kind === 'instrument' && ins.form === 'dial' && stageOf(ins.on)?.id === g.id) {
-      const q = S.get(ins.id)!.anchor('foot', x), h = m(ins.height), tz = q[2] - .2, TM = [q[0] - .2, q[1]];
+      const q = S.get(ins.id)!.anchor('foot', x), h = m(ins.height!), tz = q[2] - .2, TM = [q[0] - .2, q[1]];
       s += K.em([...K.box(TM[0] - .09, TM[1] - .09, tz, .18, .18, h * .75, { top: 'face' }), ...K.box(TM[0] - .16, TM[1] - .16, tz + h * .75, .32, .32, h * .25, { top: 'face' })], c, 'structure', st(ws.lit.has(ins.id)));
     }
     if (g.section) {
@@ -617,7 +669,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         const e: number[][] = []; for (let i = 0; i <= 12; i++) { const vv = g.V1 + (g.V0 - g.V1) * i / 12; e.push(Sx([g.U1 + .01, vv, zTop(g, g.U1, vv, x) - d])); }
         s += pathEl(e, stc, 1.0 * SW, { dash: '4 7', op: .32 });
       });
-      for (const ly of spec.parts) if (ly.kind === 'layer' && ly.in === g.id) [m(ly.from), m(ly.to)].forEach(d => { s += pathEl([Sx([g.U0, g.V1 + .01, -d]), Sx([g.U1, g.V1 + .01, -d]), Sx([g.U1 + .01, g.V0, -d])], stc, 1.0 * SW, { dash: '4 7', op: .25 }); });
+      for (const ly of spec.parts) if (ly.kind === 'layer' && ly.in === g.id) [m(ly.from!), m(ly.to)].forEach(d => { s += pathEl([Sx([g.U0, g.V1 + .01, -d]), Sx([g.U1, g.V1 + .01, -d]), Sx([g.U1 + .01, g.V0, -d])], stc, 1.0 * SW, { dash: '4 7', op: .25 }); });
       // the ground at rest: a dashed line along the section's top edge, the lifted sliver above it tinted
       if (ws.rest > .003 && g.swCh) {
         const PGt = page(), sNow = swOf(g, x), uu: number[] = [];
@@ -830,7 +882,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   function drawSky(g: StageGeo, c: Cam, t: number, x: X, ws: WS) {
     K.setLOD(c.k);
     const PGt = page(), bg = PGt.bg, kk = (g.U1 - g.U0) / 300;
-    let s = K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, [.4, .75]), c, 'ground');
+    let s = K.em(K.stage(g.U0, g.V0, g.U1, g.V1, g.D, [.4, .75].slice(0, g.strata)), c, 'ground');
     s += K.em(([[[30, 60], [62, 48], [80, 70], [70, 96], [40, 102], [24, 84]], [[-90, 20], [-60, 6], [-44, 28], [-62, 52], [-92, 44]], [[96, -40], [118, -52], [130, -30], [112, -12], [94, -20]], [[-20, 120], [6, 110], [14, 132], [-8, 140]]] as number[][][]).map(L => K.onW(L.map(([u, v]) => [g.cu + u * kk, g.cv + v * kk]), 0.02, 'mid', 'stroke', 1.1)), c, 'water');
     const R0p = rulerOf(g), mu = PGt.muted, ra = scr(c, R0p);
     s += pathEl([ra, scr(c, K.add(R0p, [0, 0, 500]))], mu, 1.4);
@@ -854,7 +906,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     }
     for (const q of spec.parts) if (q.kind === 'field' && q.dir && P.get(q.around)?.kind === 'field' && (P.get(q.around) as any).around === g.id) {
       // field lines standing almost vertical over the curtain, electrons raining down them into it
-      const op = ws.live[q.id] ?? REST, lv = ws.lit.has(q.id), top = q.reach / g.unit;
+      const op = ws.live[q.id] ?? REST, lv = ws.lit.has(q.id), top = q.reach! / g.unit;
       [-.86, -.43, 0, .43, .86].forEach((u, i) => { const b = baseOf(g, u, 0); s += K.fieldLoop([scr(c, [b[0] - 18, b[1] - 18, top]), scr(c, [b[0], b[1], 460])], t, { role: 'structure', op: op * (lv ? 1 : .55), period: 3, offset: i * .2 }); });
       const pe = phenOn(q.id, 'particles')[0], eo = pe?.ch ? clamp(nrm(pe.ch, x)) : op;
       s += electrons(Array.from({ length: 12 }, (_, i) => { const u = -.9 + 1.8 * ((i * .618) % 1), b = baseOf(g, u, 0); return [scr(c, [b[0] - 18, b[1] - 18, top]), scr(c, [b[0], b[1], lerp(100, 280, (i * .37) % 1)])]; }), t, eo, .8, 4.2);
