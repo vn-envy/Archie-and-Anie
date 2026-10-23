@@ -320,13 +320,14 @@ const rows:[string,()=>void][]=[
   }
  }],
  ['layer-0 side inputs sort after their first consumer',()=>{
-  // a → b → c → d, and s → d: s sits just before d, after the steps that lead there, in every kind that ranks.
-  const lines=[...['a','b','c','d','s'].map(id=>concept(id)),'rel a -> b sequence "1"','rel b -> c sequence "2"','rel c -> d sequence "3"','rel s -> d supports "4"'];
-  for(const [kind,extra] of [['process',[]],['timeline',[]],['journey',['group g1 "One" : a b c','group g2 "Two" : d s']],['process',['group g1 "One" : a b','group g2 "Two" : c d s']]] as const){
-   const a=ir(`kind ${kind}`,...lines,...extra).architecture,g=geometry(a),r=g.ranks!;
+  // a → b → c → d, and s → d: s sits just before d, after the steps that lead there, in every kind that ranks, whatever
+  // the concept order: the start is the source with the longest forward chain, not the first listed.
+  const rels=['rel a -> b sequence "1"','rel b -> c sequence "2"','rel c -> d sequence "3"','rel s -> d supports "4"'];
+  for(const order of ['abcds','asbcd','sabcd'])for(const [kind,extra] of [['process',[]],['timeline',[]],['journey',['group g1 "One" : a b c','group g2 "Two" : d s']],['process',['group g1 "One" : a b','group g2 "Two" : c d s']]] as const){
+   const a=ir(`kind ${kind}`,...[...order].map(id=>concept(id)),...rels,...extra).architecture,g=geometry(a),r=g.ranks!,at=`${kind}${extra.length?' with groups':''}, ${order}`;
    assert.equal(a.view?.kind,kind);
-   assert.equal(r.get('s'),r.get('d')!-1,`${kind}${extra.length?' with groups':''}: s ranks just before d (s ${r.get('s')}, c ${r.get('c')}, d ${r.get('d')})`);
-   assert(r.get('s')!>=r.get('c')!,`${kind}: s does not sort before c`);
+   assert.equal(r.get('s'),r.get('d')!-1,`${at}: s ranks just before d (s ${r.get('s')}, c ${r.get('c')}, d ${r.get('d')})`);
+   assert(kind==='timeline'?r.get('s')!>r.get('c')!:r.get('s')!>=r.get('c')!,`${at}: s does not sort before c`);
   }
  }],
  ['timelines wider than 3:1 wrap into rows by default',()=>{

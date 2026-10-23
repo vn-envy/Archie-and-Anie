@@ -12,19 +12,23 @@ export function forward(a:Architecture,feedback:readonly string[]=a.view?.feedba
 }
 /** Each component's longest-path layer over acyclic edges (Kahn's order). A component on a cycle, which the
  *  preconditions keep away from the engines that call this, keeps the layer it had reached instead of looping.
- *  A layer-0 side input (the integrator's 23 Oct call 3: a component nothing leads to, other than the first such in
- *  concept order, which starts the diagram) then takes the layer before its first consumer's, so it sorts after the
- *  steps that lead there, not at the start; that consumer is at layer 1 or more, so the result is never below 0. The
- *  process engine moves it the same way among its columns. */
-export function layers(a:Architecture,edges:readonly Edge[]):Map<string,number>{
- const layer=new Map(a.nodes.map(n=>[n.id,0])),indegree=new Map(layer),out=new Map(a.nodes.map(n=>[n.id,[] as Edge[]]));
+ *  The start is the component nothing leads to with the longest forward chain (the first such in concept order on a
+ *  tie). Every other component nothing leads to is a side input (the integrator's 23 Oct call 3): it takes the layer
+ *  before its first consumer's, so it sorts after the steps that lead there, not at the start, and joins `moved`.
+ *  That consumer is at layer 1 or more, so the result is never below 0. The process engine moves `moved` the same way
+ *  among its columns, and timelineOrder sorts each after the other events of its layer. */
+export function layers(a:Architecture,edges:readonly Edge[],moved=new Set<string>()):Map<string,number>{
+ const layer=new Map(a.nodes.map(n=>[n.id,0])),indegree=new Map(layer),chain=new Map(layer),out=new Map(a.nodes.map(n=>[n.id,[] as Edge[]]));
  for(const e of edges){indegree.set(e.target,indegree.get(e.target)!+1);out.get(e.source)!.push(e);}
- const todo=a.nodes.filter(n=>!indegree.get(n.id)).map(n=>n.id),starts=todo.length;
+ const todo=a.nodes.filter(n=>!indegree.get(n.id)).map(n=>n.id),starts=todo.slice();
  for(let i=0;i<todo.length;i++)for(const e of out.get(todo[i])!){
   layer.set(e.target,Math.max(layer.get(e.target)!,layer.get(todo[i])!+1));
   if(indegree.set(e.target,indegree.get(e.target)!-1).get(e.target)===0)todo.push(e.target);
  }
- for(const id of todo.slice(1,starts)){const to=out.get(id)!.map(e=>layer.get(e.target)!);if(to.length)layer.set(id,Math.min(...to)-1);}
+ // Each component's longest forward chain, effects before causes.
+ for(const id of todo.reverse())for(const e of out.get(id)!)chain.set(id,Math.max(chain.get(id)!,chain.get(e.target)!+1));
+ const start=starts.reduce((s,id)=>chain.get(id)!>chain.get(s)!?id:s,starts[0]);
+ for(const id of starts){const to=out.get(id)!.map(e=>layer.get(e.target)!);if(id!==start&&to.length){layer.set(id,Math.min(...to)-1);moved.add(id);}}
  return layer;
 }
 /** parseProject's spacing rule (lib/studio/project.ts): no two components within 220 across and 270 down. */
@@ -72,16 +76,17 @@ export function laned(a:Architecture,lanes:readonly ({id:string;label:string}|un
 }
 /** The view's own slot captions, by component. */
 export const viewSlots=(a:Architecture)=>new Map(Object.entries(a.view?.slots??{}));
-/** A timeline's events in order (plan 3.4): `view.order`, then the forward layer, then concept order. An event takes
- *  the largest of its own order= key (0 without one) and the keys of the events that lead to it, so it never sorts
- *  before its own cause, even when its order= key is the smaller: chronology along the rail holds for every view
- *  viewProblem accepts. The timeline engine lays them out in this order, and the tours walk it. */
+/** A timeline's events in order (plan 3.4): `view.order`, then the forward layer, then concept order, with a side
+ *  input (layers) after the other events of its layer. An event takes the largest of its own order= key (0 without
+ *  one) and the keys of the events that lead to it, so it never sorts before its own cause, even when its order= key
+ *  is the smaller: chronology along the rail holds for every view viewProblem accepts. The timeline engine lays them
+ *  out in this order, and the tours walk it. */
 export function timelineOrder(a:Architecture):string[]{
- const edges=forward(a),layer=layers(a,edges),index=new Map(a.nodes.map((n,i)=>[n.id,i]));
+ const edges=forward(a),moved=new Set<string>(),layer=layers(a,edges,moved),index=new Map(a.nodes.map((n,i)=>[n.id,i]));
  const own=a.view?.order??{},key=new Map<string,number>(),into=new Map<string,string[]>(a.nodes.map(n=>[n.id,[]]));
  for(const e of edges)into.get(e.target)!.push(e.source);
  // Layer order is a topological order of the forward graph, so every cause has its key before its effects.
  const byLayer=[...a.nodes].sort((x,y)=>layer.get(x.id)!-layer.get(y.id)!||index.get(x.id)!-index.get(y.id)!);
  for(const n of byLayer)key.set(n.id,Math.max(Object.hasOwn(own,n.id)?own[n.id]:0,...into.get(n.id)!.map(s=>key.get(s)!)));
- return a.nodes.map(n=>n.id).sort((x,y)=>key.get(x)!-key.get(y)!||layer.get(x)!-layer.get(y)!||index.get(x)!-index.get(y)!);
+ return a.nodes.map(n=>n.id).sort((x,y)=>key.get(x)!-key.get(y)!||layer.get(x)!-layer.get(y)!||+moved.has(x)-+moved.has(y)||index.get(x)!-index.get(y)!);
 }
