@@ -694,3 +694,40 @@ The usage limit stopped D's fix, E's builder and the pilot's check from about 09
 - Two items stay open as reported:
   - a caption pulled onto its own component in a dense grid, a layout that was already wrong before this pass;
   - a caption pulled in by a few pixels draws no leader.
+
+## 23 Oct 2026, afternoon: `pilot-family-v0`, the held-out film moved out, the blind set committed
+
+**Calls:**
+1. **`pilot-family-v0` is tagged at e73ec1a (local tag), pushed. The body family card freezes here.**
+   - An independent check of the fix pass (4e9c5c3) confirmed fixes 1-3 on frames, beat marks and kit QA.
+   - It found 2 blocking items in fix 4:
+     - compile.ts accepted fields that the drawing never reads where they are placed, and four shipped specs carried
+       them;
+     - bubbles in a pipe that no beat magnifies drew nothing.
+   - A second fix pass (e73ec1a) fixed both, and took the cheap notes:
+     - G0 refuses shared item ids and numbers outside fact-cited text (`\p{N}`);
+     - new lint cases for non-ASCII digits and for a cut's start;
+     - the arms' cap ledger is written on every call, and a ledger is required.
+   - The integrator re-checked e73ec1a:
+     - O is 0;
+     - lint cases are 171 of 171;
+     - tsc is clean;
+     - `--live` exits 2;
+     - the body card names the body's organs evenly, as its 7 source lessons do.
+   - S stays El Niño 105 and northern lights 192 raw. Read at v0's density (the owner's call), that is about 121-172
+     for El Niño and 260-292 for northern lights.
+   - Left for the pilot's later days, as logged:
+     - plates at the grammar's 28-character label limit (QA catches them);
+     - X-trim defects that qa-spec does not cover;
+     - lesson cuts within 0.2 s of the 90 s cap.
+2. **The held-out film now lives outside the shared repository.**
+   - A checker's `git log --all` printed the film's two commit subjects, because every worktree shares one repository.
+     The subjects are neutral, but the first commit's tree named the topic in its paths.
+   - The film is squashed into one commit with neutral paths (53eb106), cloned shallow into the integrator's folder
+     with no remote, and its branch and worktree are removed from the shared repository. No ref, worktree or
+     `git log --all` there reaches it.
+   - Its unreferenced objects stay until the next garbage collection; only a deliberate search for dangling objects
+     finds them.
+   - At the reveal, the integrator pushes it from the standalone clone.
+3. **`side-heldout.json` is committed** (`scripts/fixtures/lesson/side-heldout.json`, caa4dcd), with its one score from
+   `p3-G-lists`. Its misses go to `side.json` in WS-G's next pass, within the chip's bytes.
