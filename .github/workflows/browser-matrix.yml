@@ -21,10 +21,20 @@
 # "MP4 frame hashes" as not applicable where it cannot hash, as on an engine that records MP4 in real time), or, once
 # check:captions:browser has landed, when Chromium did not run its caption exports: an engine without VideoEncoder falls
 # back to MediaRecorder, which refuses captions (video-export.ts), so there its export steps are not applicable, but
-# Chromium has VideoEncoder and must run them. Each browser check writes <--out>/browser.json, {engine, version,
-# results: [{name, result: pass | fail | not applicable, evidence}]}, as check-shapes-browser does; each job keeps its
-# check-shapes-browser report as browser-<engine>.json. The aggregate first judges planted reports, and fails if a
-# planted fault passes.
+# Chromium has VideoEncoder and must run them. So Chromium's caption report must pass at least one "<project>: captioned
+# 9:16 export" step, and every other step must pass too, except a step on the aggregate's CAPTION_WAITS list. That list
+# holds only (h), the narrated footer readout, until WS-D's D35 batch (days 10-18). Its (g), the D36 flash check, is not
+# on it: flash.ts lands with WS-E, which merges first, and WS-D's script fails (g) until it is wired in (integrator log,
+# 23 Oct, midday, call 7). ffmpeg is installed here, so (b) and (c) must pass.
+#
+# The report contract. Each browser check writes {engine, version, results: [{name, result: pass | fail | not applicable
+# | not run, evidence}]} into its --out folder:
+# - check-shapes-browser, check-switches-browser and check-lesson-side-browser write browser.json;
+# - WS-D's check-captions-browser writes captions-<engine>.json, and check-player-parity writes parity-<engine>.json.
+# The aggregate reads <name>-<engine>.json first and browser.json second. A check:player:browser that passed must leave
+# its report. Each job keeps its check-shapes-browser report as browser-<engine>.json. The aggregate first writes planted
+# report folders under these file names, reads them back the way it reads the real ones, and fails if a planted fault
+# passes or a sound set fails.
 name: Browser matrix
 on:
   workflow_dispatch:
@@ -133,7 +143,8 @@ jobs:
       - name: check:player:browser
         if: success() || failure()
         timeout-minutes: 10
-        run: bash "$RUNNER_TEMP/engine-run.sh" check:player:browser -- --out "$OUT/player"
+        # --dist dist: parity on the built Worker's player too (plan section 6), from the build above.
+        run: bash "$RUNNER_TEMP/engine-run.sh" check:player:browser -- --out "$OUT/player" --dist dist
       - name: check:captions:browser
         if: success() || failure()
         timeout-minutes: 25
@@ -181,50 +192,100 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/aggregate.mjs" <<'JS'
           // The matrix's own verdict over the three engines' reports (P3 plan, D26 and section 0).
-          import {existsSync, readFileSync, readdirSync} from 'node:fs';
+          import {existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync} from 'node:fs';
+          import os from 'node:os';
           import path from 'node:path';
           const ENGINES = ['chromium', 'webkit', 'firefox'];
           const read = f => existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
-          /** One engine's reports: the status of each script, and the report each wrote. */
+          /** A check's report in its --out folder: <name>-<engine>.json, as WS-D's scripts write it (captions-<engine>.json,
+           *  parity-<engine>.json), else browser.json, as check-shapes-browser, check-switches-browser and check-lesson-side-browser
+           *  write it. Gives the file it read, so the summary names it. */
+          function reportIn(dir, name, engine) {
+            for (const file of [`${name}-${engine}.json`, 'browser.json']) {
+              const data = read(path.join(dir, file));
+              if (data) return {file: path.join(path.basename(dir), file), ...data};
+            }
+            return null;
+          }
+          /** One engine's reports: the status of each script, and the reports the aggregate reads. */
           function load(dir, engine) {
             const statuses = existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.status.json')).map(f => read(path.join(dir, f))) : [];
-            const report = sub => read(path.join(dir, sub, 'browser.json'));
-            return {engine, statuses, shapes: read(path.join(dir, `browser-${engine}.json`)), captions: report('captions')};
+            return {engine, statuses, shapes: read(path.join(dir, `browser-${engine}.json`)), captions: reportIn(path.join(dir, 'captions'), 'captions', engine), player: reportIn(path.join(dir, 'player'), 'parity', engine)};
           }
+          /** Chromium caption steps that may read "not applicable" on the matrix, each until its owner lands it. Any other Chromium
+           *  caption step that is not "pass" fails the matrix. Remove an entry when its step runs. */
+          const CAPTION_WAITS = [
+            [/ \(h\): narrated 9:16 footer readout$/, "WS-D's D35 batch, days 10-18"],
+          ];
           /** A frame-hash step ran: check-shapes-browser's MP4 frame step passed, and it did not report the hashes as not applicable. */
           const hashed = r => !!r.shapes && r.shapes.results.some(x => x.name.startsWith('MP4 frames') && x.result === 'pass') && !r.shapes.results.some(x => x.name === 'MP4 frame hashes' && x.result === 'not applicable');
           const landed = (r, script) => r.statuses.some(s => s.script === script && s.result !== 'not landed');
+          const passed = (r, script) => r.statuses.some(s => s.script === script && s.result === 'pass');
           /** What is wrong with the matrix, given each engine's reports and whether every engine job passed. */
           function judge(all, jobsPassed) {
             const wrong = [];
             if (!jobsPassed) wrong.push('an engine job failed');
             for (const e of ENGINES) if (!all.some(r => r.engine === e && r.statuses.length)) wrong.push(`${e} left no report`);
             if (!all.some(hashed)) wrong.push('no engine ran a frame-hash step');
+            // A check that passed must leave the report the aggregate reads, or its name has drifted from this file's contract.
+            for (const r of all) if (passed(r, 'check:player:browser') && !r.player) wrong.push(`${r.engine}: check:player:browser passed but left no player/parity-${r.engine}.json or player/browser.json`);
             const chromium = all.find(r => r.engine === 'chromium');
             if (chromium && landed(chromium, 'check:captions:browser')) {
               const steps = chromium.captions?.results ?? [];
-              if (!steps.some(x => x.result === 'pass') || steps.some(x => x.result !== 'pass')) wrong.push(`Chromium did not run the caption exports (${steps.filter(x => x.result !== 'pass').map(x => `${x.name}: ${x.result}`).join('; ') || 'no report'})`);
+              const waits = x => x.result === 'not applicable' && CAPTION_WAITS.some(([re]) => re.test(x.name));
+              const bad = steps.filter(x => x.result !== 'pass' && !waits(x));
+              if (!chromium.captions) wrong.push('Chromium did not run the caption exports (no report at captions/captions-chromium.json or captions/browser.json)');
+              else if (!steps.some(x => / captioned 9:16 export$/.test(x.name) && x.result === 'pass') || bad.length) wrong.push(`Chromium did not run the caption exports (${chromium.captions.file}: ${bad.map(x => `${x.name}: ${x.result}`).join('; ') || 'no captioned 9:16 export passed'})`);
             }
             return wrong;
           }
-          // Planted reports first: each fault must fail, and a sound set must pass.
+          // Planted report folders first, written under the file names each script writes and read back through load(): each
+          // fault must fail, and each sound set must pass.
+          const tmp = mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'planted-'));
           const step = (name, result) => ({name, result, evidence: ''});
-          const engineReports = (e, frames, captions) => ({engine: e, statuses: [{engine: e, script: 'check:shapes:browser', result: 'pass'}, {engine: e, script: 'check:captions:browser', result: captions ? 'pass' : 'not landed'}],
-            shapes: {engine: e, results: frames ? [step('MP4 frames and GIF bytes', 'pass')] : [step('MP4 frames and GIF bytes', 'pass'), step('MP4 frame hashes', 'not applicable')]},
-            captions: captions ? {engine: e, results: [step('export', captions)]} : null});
-          const sound = [engineReports('chromium', true, 'pass'), engineReports('webkit', false, 'not applicable'), engineReports('firefox', false, 'not applicable')];
-          const planted = [
-            ['no engine hashed frames', [engineReports('chromium', false, 'pass'), engineReports('webkit', false, null), engineReports('firefox', false, null)], true],
-            ['Chromium skipped its caption exports', [engineReports('chromium', true, 'not applicable'), ...sound.slice(1)], true],
-            ['an engine job failed', sound, false],
-            ['an engine left no report', sound.slice(0, 2), true],
+          const SOUND_CHROMIUM = [step('vaccine.ir: captioned 9:16 export', 'pass'), step('vaccine.ir (a): each step\'s visible frames within 1 frame of its SRT cue', 'pass'), step('vaccine.ir (h): narrated 9:16 footer readout', 'not applicable')];
+          const SOUND_OTHER = [step('vaccine.ir: captioned 9:16 export', 'not applicable'), step('vaccine.ir (h): narrated 9:16 footer readout', 'not applicable')];
+          /** One planted set: per engine, {frames, captions (the caption steps, or null when the script has not landed), name (the
+           *  caption report's file; null writes none), player (write the player report)}; an engine left out leaves no folder. */
+          function plant(set, engines) {
+            for (const [e, {frames, captions = null, name = `captions-${e}.json`, player = true}] of Object.entries(engines)) {
+              const dir = path.join(tmp, set, `browser-matrix-${e}`);
+              for (const sub of ['captions', 'player']) mkdirSync(path.join(dir, sub), {recursive: true});
+              const status = (script, result) => writeFileSync(path.join(dir, `${script.replace(/:/g, '-')}.status.json`), JSON.stringify({engine: e, script, result}));
+              status('check:shapes:browser', 'pass');
+              status('check:player:browser', 'pass');
+              status('check:captions:browser', captions ? 'pass' : 'not landed');
+              writeFileSync(path.join(dir, `browser-${e}.json`), JSON.stringify({engine: e, results: frames ? [step('MP4 frames and GIF bytes', 'pass')] : [step('MP4 frames and GIF bytes', 'pass'), step('MP4 frame hashes', 'not applicable')]}));
+              if (player) writeFileSync(path.join(dir, 'player', `parity-${e}.json`), JSON.stringify({engine: e, results: [step('parity base vs head', 'pass')]}));
+              if (captions && name) writeFileSync(path.join(dir, 'captions', name), JSON.stringify({engine: e, results: captions}));
+            }
+            return ENGINES.map(e => load(path.join(tmp, set, `browser-matrix-${e}`), e));
+          }
+          const soundWith = (chromium = {}, others = {}) => ({chromium: {frames: true, captions: SOUND_CHROMIUM, ...chromium}, webkit: {frames: false, captions: SOUND_OTHER, ...others}, firefox: {frames: false, captions: SOUND_OTHER, ...others}});
+          const sound = [
+            ["D's file names (captions-<engine>.json, parity-<engine>.json)", plant('sound-d', soundWith())],
+            ['browser.json in captions/', plant('sound-browser', soundWith({name: 'browser.json'}, {name: 'browser.json'}))],
+            ['no caption script landed', plant('sound-none', soundWith({captions: null}, {captions: null}))],
           ];
-          const control = [...planted.filter(([, all, jobs]) => !judge(all, jobs).length).map(([name]) => `planted "${name}" passed`), ...judge(sound, true).map(x => `a sound planted set failed: ${x}`)];
+          const planted = [
+            ['no engine hashed frames', plant('no-hash', soundWith({frames: false})), true],
+            ['Chromium skipped its caption exports', plant('skipped', soundWith({captions: [step('vaccine.ir: captioned 9:16 export', 'not applicable'), SOUND_CHROMIUM[2]]})), true],
+            ['a Chromium caption step failed', plant('step-failed', soundWith({captions: [...SOUND_CHROMIUM, step('vaccine.ir (e): every word drawn inside the 9:16 safe box', 'fail')]})), true],
+            ['a Chromium step not applicable outside the waits', plant('not-waiting', soundWith({captions: [...SOUND_CHROMIUM, step('vaccine.ir (b): decoded frames and timestamps', 'not applicable')]})), true],
+            ["Chromium's caption report holds no export step", plant('no-export', soundWith({captions: [step('page errors', 'pass')]})), true],
+            ["Chromium's caption report missing", plant('no-captions', soundWith({name: null})), true],
+            ["Chromium's caption report under another name", plant('other-name', soundWith({name: 'report.json'})), true],
+            ['a passed player check left no report', plant('no-player', soundWith({}, {player: false})), true],
+            ['an engine job failed', sound[0][1], false],
+            ['an engine left no report', plant('no-firefox', (({firefox, ...rest}) => rest)(soundWith())), true],
+          ];
+          const control = [...planted.filter(([, all, jobs]) => !judge(all, jobs).length).map(([name]) => `planted "${name}" passed`), ...sound.flatMap(([name, all]) => judge(all, true).map(x => `the sound planted set with ${name} failed: ${x}`))];
+          rmSync(tmp, {recursive: true, force: true});
           if (control.length) { console.log(`::error::${control.join('; ')}`); process.exit(1); }
           const all = ENGINES.map(e => load(path.join('reports', `browser-matrix-${e}`), e));
-          for (const r of all) console.log(`${r.engine}: ${r.statuses.map(s => `${s.script} ${s.result}`).join(', ') || 'no report'}; frame hashes ${hashed(r) ? 'run' : 'not run'}`);
+          for (const r of all) console.log(`${r.engine}: ${r.statuses.map(s => `${s.script} ${s.result}`).join(', ') || 'no report'}; frame hashes ${hashed(r) ? 'run' : 'not run'}; ${['captions', 'player'].map(k => r[k] ? `${r[k].file} (${r[k].results.length} steps)` : `no ${k} report`).join(', ')}`);
           const wrong = judge(all, process.env.ENGINE_JOBS === 'success');
           if (wrong.length) { console.log(`::error::${wrong.join('; ')}`); process.exit(1); }
-          console.log(`PASS: the matrix on ${ENGINES.join(', ')}; ${all.filter(hashed).map(r => r.engine).join(', ')} hashed frames; planted: no frame hashes, Chromium's caption exports skipped, a failed job and a missing engine each fail`);
+          console.log(`PASS: the matrix on ${ENGINES.join(', ')}; ${all.filter(hashed).map(r => r.engine).join(', ')} hashed frames; ${sound.length} sound planted sets pass and ${planted.length} planted faults fail`);
           JS
           node "$RUNNER_TEMP/aggregate.mjs"
