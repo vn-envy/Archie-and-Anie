@@ -110,6 +110,7 @@
    "caption": { "part": "sea", "at": "right" },
    "drive": [
     { "ch": "KX", "to": 0.183, "from": "start", "until": "start" },
+    { "ch": "W", "to": 0.4, "from": "start", "until": "settle" },
     { "ch": "KW", "to": 1, "from": "items+0.5", "until": "items+1.2" },
     { "ch": "KX", "to": 0.9, "from": "items+1.2", "until": "readEnd-0.3", "min": 4.5, "action": "warm" }
    ],

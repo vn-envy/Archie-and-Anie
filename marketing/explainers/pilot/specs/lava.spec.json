@@ -299,7 +299,7 @@
    { "title": "The fountain", "beats": ["fountain", "drain"] },
    { "title": "The reset", "beats": ["reset"] }
   ], "xDrop": ["tilt"] },
-  "lesson": { "chapters": [
+  "lesson": { "start": { "F": 0 }, "chapters": [
    { "title": "Inside", "beats": ["inside"] },
    { "title": "Charging up", "beats": ["r-charge"] },
    { "title": "The gas engine", "beats": ["r-gas"] },

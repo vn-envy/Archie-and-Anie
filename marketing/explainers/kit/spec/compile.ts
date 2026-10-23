@@ -56,6 +56,8 @@ export const FAMILY_ADDS: Record<string, string[]> = {
   'body.organ': ['valve', 'membrane', 'cell', 'figure', 'side organ', 'squeeze', 'phenomenon on a body part', 'magnifier on a body part'],
 };
 const BODY_KINDS = new Set(['valve', 'membrane', 'cell']);
+/** parts with a body on screen that a label plate must not cover (a field, a stage, a pipe or a layer spans the scene) */
+const COMPACT = new Set(['body', 'chamber', 'instrument', 'rotor', 'prop', 'mouth', 'gear', 'valve', 'membrane', 'cell']);
 export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
   const out: Undrawn[] = [], no = (path: string, message: string, adds?: string) => { out.push({ path, message, ...(adds ? { adds } : {}) }); };
   const P = new Map<string, any>(spec.parts.map(p => [p.id, p])), kindOf = (id?: string) => (id ? P.get(id)?.kind : undefined);
@@ -1281,7 +1283,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
   function labelsOf(B: Beat, b: Clock, t: number, c: Cam, x: X, magPts: number[][], magPart: string | undefined, dials: Record<string, [number, number]>, magNotes: { p: number[]; anchor: 'start' | 'middle' | 'end' }[] = [], capX?: number, capAt?: K.CapPlaceLike) {
     let s = '';
     PLATE = {};
-    const used: number[][] = [], h = 22 * K.FR.TS + 10;
+    const used: number[][] = [], plates: number[][] = [], h = 22 * K.FR.TS + 10;
     const free = (y: number) => { let yy = y; for (let k = 0; k < 8; k++) { if (!used.some(u => Math.abs(u[1] - yy) < h)) break; yy += h; } return yy; };
     let mi = 0;
     for (const l of B.labels || []) {
@@ -1306,12 +1308,28 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       const T = l.text.toUpperCase(), w = K.monoWidth(T, 11 * K.FR.TS, 11 * K.FR.TS * .08) + 18 * K.FR.TS, L = A(140, 90), sf = K.FR.safe;
       let to: [number, number], side: number;
       if (K.FR.vertical && spec.shots[B.shot].room === 'band-top') {
-        // 9:16 under a caption band: the plate hangs under its subject on a vertical leader (above it when the safe
-        // area's floor is too close), its x kept inside the safe area left of the buttons
-        // clear of the caption's own vertical leader and of the honesty tags stacked up from the safe floor
-        const cx = capX ?? -1e3, x0 = clamp(pin[0], sf.x0 + w / 2 + 4, 950 - w / 2 - 4), xs = Math.abs(x0 - cx) < w / 2 + 14 ? (cx - w / 2 - 18 >= sf.x0 + w / 2 + 4 ? cx - w / 2 - 18 : cx + w / 2 + 18) : x0;
-        const floor = 1457 - 60 * itemsOf(B, b.id).filter(it => b.items[it.id] && TAGGED(it.text)).length, down = free(pin[1] + 230);
-        to = down > floor || l.side === 'up' ? [xs, pin[1] - 130] : [xs, down]; used.push(to); PLATE[l.part] = { at: to, anchor: 'middle' };
+        // 9:16 under a caption band: the plate hangs on a vertical leader under its subject, down to the honesty tags
+        // stacked up from the safe floor (one plate higher when that place is taken), or above its subject; a label's
+        // side ('up') is the first choice here, not the only one. Its x stays inside the safe area left of the buttons.
+        // A place is taken when the plate would sit on the caption's own leader (from the band down to its anchor), on
+        // another plate, or on another subject: a compact part the beat frames or lights, or a body drawn in this view
+        // of space. When every place is taken, the plate takes the one it covers least of
+        const cx = capX ?? -1e3, cy = capAt?.anchor[1] ?? -1e3, hh = h / 2, lo = sf.x0 + w / 2 + 4, hi = 950 - w / 2 - 4, rise = pin[1] - 130;
+        const floor = 1457 - 60 * itemsOf(B, b.id).filter(it => b.items[it.id] && TAGGED(it.text)).length, down = free(pin[1] + 230), room = (y: number) => y - pin[1] >= 120;
+        const downs = [down <= floor ? down : NaN, room(floor) ? floor : NaN, room(floor - h) ? floor - h : NaN].filter(Number.isFinite), ys = l.side === 'up' ? [rise, ...downs] : [...downs, rise];
+        const lvl = levelOfShot(B.shot), inSpace = (q: Part) => q.kind === 'body' && !!planet && (q.id === planet.id ? lvl === '' || lvl === planet.id : lvl === '' && (q.at === planet.id || (!!q.pos && (phenOn(q.id, 'plume')[0]?.ch ? x[phenOn(q.id, 'plume')[0].ch!] > .003 : true))));
+        const others = [...new Set([...spec.shots[B.shot].frame.map(f => (typeof f === 'string' ? f : f.part)), ...(B.lit || []), ...spec.parts.filter(inSpace).map(q => q.id)])]
+          .filter(id => id !== l.part && COMPACT.has(P.get(id)!.kind) && !((P.get(id) as any).form === 'ridge'));
+        // a part's screen box: the 8 corners of its points' world box, projected (two opposite corners of a globe's box
+        // can project to one spot)
+        const boxes = plates.concat(others.map(id => { const w3 = S.get(id)!.pts(x), lo3 = [0, 1, 2].map(k => Math.min(...w3.map(v => v[k]))) as V3, hi3 = [0, 1, 2].map(k => Math.max(...w3.map(v => v[k]))) as V3, q = boxPts(lo3, hi3).map(v => P_(c, v));
+          return [Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))]; }));
+        const onLeader = (xx: number, yy: number) => Math.abs(xx - cx) < w / 2 + 14 && yy - hh < cy + 16;
+        // the area a plate covers of the boxes (1 px in from each edge, so plates stacked flush do not overlap)
+        const cover = (xx: number, yy: number) => boxes.reduce((a, bx) => a + Math.max(0, Math.min(xx + w / 2, bx[2] - 1) - Math.max(xx - w / 2, bx[0] + 1)) * Math.max(0, Math.min(yy + hh, bx[3] - 1) - Math.max(yy - hh, bx[1] + 1)), 0);
+        const cands = ys.flatMap(yy => [clamp(pin[0], lo, hi), cx - w / 2 - 18, cx + w / 2 + 18, lo, hi].filter(xx => xx >= lo - .5 && xx <= hi + .5).map(xx => [xx, yy] as [number, number])), free2 = cands.filter(([xx, yy]) => !onLeader(xx, yy));
+        to = free2.find(([xx, yy]) => cover(xx, yy) <= 0) ?? free2.slice().sort((a, b2) => cover(a[0], a[1]) - cover(b2[0], b2[1]))[0] ?? cands[0];
+        used.push(to); plates.push([to[0] - w / 2, to[1] - hh, to[0] + w / 2, to[1] + hh]); PLATE[l.part] = { at: to, anchor: 'middle' };
         s += K.label(b, l.id, t, from, to, 'middle'); continue;
       }
       if (l.side === 'up' || l.side === 'down') {
@@ -1495,8 +1513,10 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     return base[r[1]]() + off;
   };
   function setup(T: Timeline) {
-    const keys: Record<string, Key[]> = Object.fromEntries(Object.entries(CH).map(([k, c]) => [k, [{ t: 0, v: c.init }]]));
-    const cur: X = { ...rest };
+    // a cut that opens mid-story starts its channels at its own values (spec.ts cut.start), from before its first frame
+    const start = (spec.cuts as Record<string, { start?: Record<string, number> }>)[T.cut.name]?.start || {}, v0 = (k: string) => start[k] ?? CH[k].init;
+    const keys: Record<string, Key[]> = Object.fromEntries(Object.keys(CH).map(k => [k, [{ t: 0, v: v0(k) }]]));
+    const cur: X = Object.fromEntries(Object.keys(CH).map(k => [k, v0(k)]));
     const to = (ch: string, t0: number, t1: number, v: number) => { const ks = keys[ch], t0b = Math.max(t0, ks[ks.length - 1].t); ks.push({ t: t0b, v: cur[ch] }, { t: Math.max(t1, t0b + .05), v }); cur[ch] = v; };
     ACT = []; OPENER = {};
     T.beats.forEach((b, i) => {

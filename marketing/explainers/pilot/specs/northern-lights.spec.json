@@ -167,6 +167,8 @@
    "lit": ["field", "cme"],
    "caption": { "part": "mpause", "at": "top" },
    "drive": [
+    { "ch": "CX", "to": 0.4591, "from": "start", "until": "settle" },
+    { "ch": "PR", "to": 1, "from": "start", "until": "settle" },
     { "ch": "CS", "to": 1, "from": "item:south-0.7", "until": "item:south-0.1" },
     { "ch": "NA", "to": 1, "from": "item:south-0.7", "until": "item:south-0.1" },
     { "ch": "OP", "to": 1, "from": "item:join-0.6", "until": "item:join+0.6" },
