@@ -163,6 +163,24 @@ refuse("the lesson cut's xDrop", 'lava', s => { s.cuts.lesson.xDrop = ['inside']
 /* ---- bubbles in a pipe are drawn only in a magnifier on it (gates fixes 4-6: blocking 2) ---- */
 refuse('bubbles on a section pipe no beat magnifies', 'lava', s => { s.phen.push({ kind: 'bubbles', part: 'feeder', ch: 'G' }); }, 'no beat magnifies feeder');
 refuse('the same, with a place channel', 'lava', s => { s.phen.push({ kind: 'bubbles', part: 'feeder', ch: 'G', pos: 'SRC' }); }, 'no beat magnifies feeder');
+/* ---- G0: ids a beat item shares with a world tag, and twice-used tag and fact ids (gates fixes 4-6) ---- */
+refuse("a label with a world tag's id", 'lava', s => { beat(s, 'inside').labels[0].id = 'sch'; }, "has a world tag's id");
+refuse('two world tags with one id', 'lava', s => { s.tags.push({ id: 'sch', kind: 'NOT TO SCALE', text: 'NOT TO SCALE', from: 'inside' }); }, 'world tag id sch is used twice');
+refuse('two facts with one id', 'lava', s => { s.facts.push({ ...s.facts[0] }); }, 'is used twice');
+/* ---- G0: numbers on screen in any script, and numbers not written in digits ---- */
+refuse('Devanagari digits in the title', 'lava', s => { s.title = 'How a ५ km lava fountain *fires*'; }, 'title: ');
+refuse('Arabic-Indic digits in a world tag', 'lava', s => { s.tags[0].text = 'SCHEMATIC · BULGE ٣'; }, 'tags.0');
+refuse('Thai digits in a chapter title', 'lava', s => { s.cuts.long.chapters[0].title = 'Fire ๕ times'; }, 'cuts.long.chapters.0.title');
+refuse('full-width digits in a headline', 'lava', s => { s.cuts.short.headline = 'A fountain ５ km high'; }, 'cuts.short.headline');
+refuse('a circled number in a chapter title', 'lava', s => { s.cuts.lesson.chapters[0].title = 'Inside ①'; }, 'cuts.lesson.chapters.0.title');
+refuse('a Roman numeral in the title', 'lava', s => { s.title = 'How a lava fountain *fires* Ⅲ'; }, 'title: ');
+refuse('a fraction in a headline', 'lava', s => { s.cuts.short.headline = 'Half (½) of it is gas'; }, 'cuts.short.headline');
+refuse("a superscript exponent in a caption whose fact holds the base ('60 000⁶ km')", 'nl', s => { beat(s, 'shield').text = beat(s, 'shield').text.replace('60 000 km', '60 000⁶ km'); }, 'not a digit');
+/* ---- G0: edge words are a pipe's ends only ---- */
+refuse("a field around an edge ('above')", 'elnino', s => { s.parts.push({ id: 'jet', kind: 'field', around: 'above', form: 'lines', reach: 10 }); }, 'is an edge of the stage');
+refuse("a marker at an edge ('below')", 'lava', s => { s.parts.push({ id: 'deep', kind: 'marker', at: 'below', side: 'top', distance: 0 }); }, 'is an edge of the stage');
+refuse("a membrane between an edge and a part, in a family preview", 'lava', s => { bodyStub(s); part(s, 'wall').between = ['below', 'conduit']; }, 'is an edge of the stage', { familyPreview: true });
+refuse("cells in an edge, in a family preview", 'lava', s => { bodyStub(s); part(s, 'cells').in = 'left'; }, 'is an edge of the stage', { familyPreview: true });
 /* ---- the body family: refused until its first pack draws it, compiled as stand-ins in a family preview ---- */
 refuse('a valve, a membrane, cells and a figure, outside a family preview', 'lava', bodyStub, "body family's grammar");
 accept('the same in a body.organ family preview (the compose arm)', 'lava', bodyStub, { familyPreview: true });

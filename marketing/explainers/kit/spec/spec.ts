@@ -49,8 +49,12 @@ const id = z.string().regex(/^[a-z][a-z0-9-]{0,23}$/, 'an id is a lower-case wor
 const chId = z.string().regex(/^[A-Z][A-Z0-9]{0,5}$/, 'a channel id is an upper-case word of up to 6 letters or digits');
 /** words on screen: printable, no web address (the kit's URL rule is checked again by QA) */
 const words = (max: number) => z.string().min(1).max(max).regex(/^[^\u0000-\u001f\u007f<>]*\S[^\u0000-\u001f\u007f<>]*$/, 'printable words, no < or >');
-/** words on screen that cite no fact (a title, a chapter title, a headline, a world tag): no digit of any script */
-export const DIGIT = /\p{Nd}/u;
+/** words on screen that cite no fact (a title, a chapter title, a headline, a world tag): no number character of any
+ *  script, digits or not (a superscript ⁶, a circled ①, a Roman Ⅲ, a fraction ½) */
+export const DIGIT = /\p{N}/u;
+/** a number on screen that is not written in digits (⁶, ①, Ⅲ, ½): it cannot be matched against a fact, and a
+ *  superscript changes a number by orders of magnitude, so words that cite facts write numbers in digits */
+export const NOT_DIGITS = /[\p{No}\p{Nl}]/u;
 const role = z.enum(ROLES);
 const anchor = z.enum(ANCHORS);
 /** a part and a point on it */
@@ -205,10 +209,10 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
   s.parts.forEach((p, i) => {
     if (parts.has(p.id)) issue(`parts.${i}`, `part id ${p.id} is used twice`);
     if ((EDGES as readonly string[]).includes(p.id)) issue(`parts.${i}`, `${p.id} is an edge word, not a part id`);
-    if ((p.kind !== 'pipe') && ['from', 'to'].some(k => (EDGES as readonly string[]).includes(String((p as Record<string, unknown>)[k])))) issue(`parts.${i}`, 'only a pipe comes in from an edge');
-    // every relation names an EARLIER part, so placement never loops
+    // every relation names an EARLIER part, so placement never loops; an edge word is a relation only for a pipe's ends
     const rel = (k: string, v: unknown, kinds?: PartKind[]) => {
-      if (typeof v !== 'string' || (EDGES as readonly string[]).includes(v)) return;
+      if (typeof v !== 'string') return;
+      if ((EDGES as readonly string[]).includes(v)) { if (!(p.kind === 'pipe' && (k === 'from' || k === 'to'))) issue(`parts.${i}.${k}`, `${v} is an edge of the stage: only a pipe comes in from one or goes out to one`); return; }
       const h = parts.get(v);
       if (!h) issue(`parts.${i}.${k}`, `${k} names ${v}, which is not an earlier part`);
       else if (kinds && !kinds.includes(h.kind)) issue(`parts.${i}.${k}`, `a ${p.kind} sits in or on a ${kinds.join(' or ')}, not a ${h.kind}`);
@@ -251,7 +255,11 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     if (sh.level && !parts.has(sh.level)) issue(`shots.${k}.level`, `no part ${sh.level}`);
   });
   const facts = new Map(s.facts.map(f => [f.id, f]));
-  s.facts.forEach((f, i) => { if (f.source >= s.sources.length) issue(`facts.${i}.source`, `no source ${f.source}`); });
+  s.facts.forEach((f, i) => { if (f.source >= s.sources.length) issue(`facts.${i}.source`, `no source ${f.source}`); if (s.facts.findIndex(g => g.id === f.id) !== i) issue(`facts.${i}`, `fact id ${f.id} is used twice`); });
+  // a world tag is one of every beat's items from its beat on: its id is no other tag's and no beat item's (the kit
+  // finds an item by id, so a label sharing it would be drawn with the label's words)
+  const worldTagIds = new Set((s.tags || []).map(t => t.id));
+  (s.tags || []).forEach((t, i) => { if ((s.tags || []).findIndex(u => u.id === t.id) !== i) issue(`tags.${i}`, `world tag id ${t.id} is used twice`); });
   const beatIds = new Set<string>(), itemIds = new Map<string, string>();
   s.beats.forEach((b, i) => {
     const P0 = `beats.${i}`;
@@ -270,6 +278,7 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     const mine = new Set<string>();
     const item = (k: string, iid: string, part?: string) => {
       if (mine.has(iid)) issue(`${P0}.${k}`, `item ${iid} is used twice in the beat`); mine.add(iid);
+      if (worldTagIds.has(iid)) issue(`${P0}.${k}`, `item ${iid} has a world tag's id`);
       if (part && !parts.has(part)) issue(`${P0}.${k}`, `no part ${part}`);
       itemIds.set(iid, b.id);
     };
@@ -288,6 +297,7 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     const shown = [b.text, b.short || '', ...(b.labels || []).map(l => l.text), ...(b.notes || []).map(n => n.text), b.hand?.text || '', ...(b.tags || []).map(t => t.text.replace(DISPLAY_FACTOR, ''))];
     const factNums = new Set(cited.flatMap(f => (f ? numbersOf(f.text) : [])));
     shown.forEach(x => numbersOf(x).forEach(n => { if (!factNums.has(n)) issue(`${P0}`, `the number ${n} ("${x.slice(0, 40)}") is in no fact the beat cites`); }));
+    shown.forEach(x => { if (NOT_DIGITS.test(x)) issue(`${P0}`, `"${x.slice(0, 40)}" writes a number in a sign that is not a digit (${x.match(NOT_DIGITS)![0]}): write it in digits a cited fact holds`); });
   });
   if (!shotIds.has(s.hold.shot)) issue('hold.shot', `no shot ${s.hold.shot}`);
   (s.hold.drive || []).forEach((d, j) => {
