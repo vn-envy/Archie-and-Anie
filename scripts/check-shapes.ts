@@ -542,6 +542,7 @@ const exampleMs:{name:string;warm:number}[]=[];
   ['(d) a tube end sunk into a block',k2([base,{p:'tube',id:'pipe',path:[[0,0,-16],[0,0,4],[14,0,4],[14,0,-14]],gauge:4}]),/the start of the tube pipe sinks [\d.]+ into base; it ends seated on the surface, never sunk/],
   ['(d) a tube end sunk into a round host (call 5)',k2([ground,drum,{...onDrum(-8.5),id:'pipe'}]),/the start of the tube pipe sinks [\d.]+ into drum/],
   ['(d) a tilted tube end',k2([base,{p:'tube',id:'pipe',path:[[-12,0,-14],[0,0,4],[16,0,4],[16,0,-14]],gauge:4}]),/the start of the tube pipe does not sit flush on base/],
+  ['(f) a tube that goes on through the block it starts on (a seat is exempt only near its end)',k2([base,{p:'box',id:'block',on:'base',at:[-6,-6,-14],size:[12,12,10]},{p:'tube',id:'pipe',path:[[0,0,-4],[0,0,-14]],gauge:4}]),/the tube pipe passes through block/],
   ['(f) a tube through a box',k2([base,{p:'box',id:'block',at:[-6,-6,-14],size:[12,12,12]},{p:'tube',id:'pipe',path:[[-14,0,-14],[-14,0,-6],[14,0,-6],[14,0,-14]],gauge:4}]),/the tube pipe passes through block/],
   ['(g) a close U-bend',k2([base,{p:'tube',id:'pipe',path:[[-3,0,-14],[-3,0,6],[3,0,6],[3,0,-14]],gauge:6}]),/the tube pipe pinches/],
   ['(g) a fold: up, then toward the eye',k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,2],[6,6,2],[6,6,-14]],gauge:4}]),/the tube pipe folds on the screen/],

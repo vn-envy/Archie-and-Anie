@@ -33,8 +33,9 @@ import type {CsId,ShapeIssue,ShapeSpec} from './types.ts';
  *    at sqrt(R² − a²), never sunk). A loose end, a sunk end and a tilted one fail. P13 draws an end seated on a round
  *    host flat (face.ts's onOrIn), its disc inside the host, so G9, which stays strict, meets the seam and not a round
  *    cap painted over the host.
- *  - (f) Pass-through: a tube's run stays the clear tolerance away from every solid it is not mounted on (its end seats,
- *    its `on` host and the parts that ride on it).
+ *  - (f) Pass-through: a tube's run stays the clear tolerance away from every solid it is not mounted on (its `on` host
+ *    and the parts that ride on it, along the whole run; the solid an end sits on, within 2 (r + clear) of that end
+ *    along the run, so a run that goes on through its seat or turns back into it fails).
  *  - (g) Folds and pinches, on the screen: no screen turn over 140 degrees within 4 radii where the turn in the world is
  *    under 110; and the band never comes within half its gauge of its own run elsewhere (a close U-bend). And every
  *    bend of a kit-2 tube keeps P13's fillet of 2 gauges (D32: at least 2): P13 shrinks one only where a leg is too
@@ -446,7 +447,9 @@ export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[
  /* (d) and (f)-(h): tubes */
  for(const i of live){
   const t=plans[i].tube;if(!t)continue;
-  const name=plans[i].name,others=solids.filter(j=>j!==i),mounts=new Set<number>();
+  /* mounts: its `on` host and the parts that ride on it, exempt along the whole run; seats: the solid each end sits
+     on, exempt only near that end */
+  const name=plans[i].name,others=solids.filter(j=>j!==i),mounts=new Set<number>(),seats=new Map<number,(0|1)[]>();
   const hi=hostOf(i);if(hi!==undefined)mounts.add(hi);
   for(const j of live)if(hostOf(j)===i)mounts.add(j);
   const exempt=floating(i,'rest');
@@ -465,19 +468,22 @@ export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[
     if(lo>seatT)continue;
     if(!best||Math.max(up,-lo)<Math.max(best.up,-best.lo))best={j,lo,up};
    }
-   if(best)mounts.add(best.j);
+   if(best)seats.set(best.j,[...(seats.get(best.j)??[]),end]);
    if(exempt)continue;
    const which=end?'end':'start';
    if(!best)issue(name,`the ${which} of the tube ${name} is loose: no solid within ${G10.seat} of its rim`);
    else if(best.lo<-sinkT&&best.up<=seatT)issue(name,`the ${which} of the tube ${name} sinks ${f(-best.lo)} into ${plans[best.j].name}; it ends seated on the surface, never sunk (at most ${G10.sink})`);
    else if(best.up>seatT||best.lo<-sinkT)issue(name,`the ${which} of the tube ${name} does not sit flush on ${plans[best.j].name}: its rim runs ${f(best.lo)} to ${f(best.up)} from the surface; at most ${G10.seat} either way`);
   }
-  /* (f) */
-  const run=densify(t.line,h/2);
+  /* (f) a seat is exempt only within 2 (r + clear) of the end on it, along the run: a flush end on a face or a round
+     host (its disc up to a²/2R inside) has stood clear by then, so a run that turns back into the solid it sits on,
+     or goes on through it, is caught */
+  const run=densify(t.line,h/2),along=[0];for(let k=1;k<run.length;k++)along.push(along[k-1]+Math.hypot(run[k][0]-run[k-1][0],run[k][1]-run[k-1][1],run[k][2]-run[k-1][2]));
+  const zone=2*(t.r+clearT),total=along[along.length-1];
   for(const j of solids){
    if(mounts.has(j))continue;
-   const S=bodyOf(j),b=grow(S.box,t.r+clearT);let clear=Infinity;
-   for(const p of run)if(inBox(b,p[0],p[1],p[2]))clear=Math.min(clear,solidSd(S.solid,p)-t.r);
+   const S=bodyOf(j),b=grow(S.box,t.r+clearT),at=seats.get(j)??[];let clear=Infinity;
+   run.forEach((p,k)=>{if(at.includes(0)&&along[k]<=zone||at.includes(1)&&total-along[k]<=zone)return;if(inBox(b,p[0],p[1],p[2]))clear=Math.min(clear,solidSd(S.solid,p)-t.r);});
    if(clear<clearT)issue(name,clear<0?`the tube ${name} passes through ${plans[j].name} (${f(-clear)} deep)`:`the tube ${name} runs ${f(clear)} from ${plans[j].name}, which it is not mounted on; at least ${G10.clear} clear`);
   }
   screenRun(name,run,t.gauge,sc,issue);
