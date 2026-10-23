@@ -607,3 +607,37 @@ check, the pilot's reviews, the held-out film, Ba's reviews, then D, then E.
 - El Niño passes (about 157). Northern lights breaks cap (1), its only break so far (about 267).
 - No early kill on Fri 30 Oct: that needs both test topics over.
 - Under S15, one more break among the three non-design topics, such as the held-out port over 100, means Kill.
+
+## 23 Oct 2026, midday: a fourth usage limit; WS-D ready for wave 1, its asks answered
+
+The usage limit stopped D's fix, E's builder and the pilot's check from about 09:00 to 11:00. All three restarted at
+11:02 from their worktrees. Backups pushed:
+- D at 57fb0b2, a merge of the base that the integrator pushed;
+- E at c021977.
+
+**Calls:**
+1. **WS-D is ready for wave 1 at c59ea3a, pushed.**
+   - Two reviews found 4 blocking items:
+     - the S19(b) clamp picked a worse caption side;
+     - the narrated 9:16 title card put words outside the text-safe box;
+     - check (e) read only caption lines;
+     - carries= had no ledger line.
+   - The fix pass fixed the first three. The fourth is the integrator's (call 2).
+   - The 4 fix commits are being checked independently before the merge.
+2. **The carries= ledger line (3.9/D18).**
+   - The item covers `lib/architecture/shapes.ts` in 2 Worker copies: the rsc shares chunk and the ssr render chunk.
+   - Its cap is 0.5 KiB per copy; it measures 439 and 433 B.
+   - The bytes come from the item with the most measured slack, and T does not change.
+   - In its next pass, E adds the item to check-startup's ITEMS and names the donor. Until then the bytes sit in
+     OUTSIDE_SLACK, and they must be booked before D merges.
+3. **WS-D's row in 8.3 gains** `scripts/fixtures/captions/**` and the `check:captions:browser` npm script in package.json.
+4. **Caption speed, an accepted deviation.** Plan 3.7 asks for a control minimum of 0.6. The studio's control offers 0.5x,
+   and canvas-settings.tsx is not D's file. So a captioned export is refused below 0.6x (CAPTION_MIN_SPEED), and that is
+   tested at 0.6.
+5. **SRT cue text.** A cue line containing "-->" can be read as a timing line, so toSrt replaces "-->" with "→". All other
+   cue text stays raw, and VTT keeps its escaping. This lands in D's next pass.
+6. **Corrections, recorded.**
+   - P1's watch block is base 61187eb :237-242, the WebM fallback. It is byte-identical, now at :295-300.
+   - D18's four non-coin tokens share a hex with a kind packet. Their outline and the legend tell them apart.
+   - The push of 57fb0b2 was the integrator's backup.
+7. **Next for D once E's flash.ts merges:** wire D36 into check-captions-browser (g), which fails until then.
