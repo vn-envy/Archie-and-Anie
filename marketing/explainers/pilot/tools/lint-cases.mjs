@@ -214,6 +214,17 @@ for (const c of C) {
   } catch (e) { bad++; msg = `BAD  the family preview stub throws while drawing: ${e.message.split('\n')[0]}`; }
   rows.push({ case: 'family preview stub draws', ok: msg.startsWith('ok') }); console.log(msg);
 }
-console.log(`${C.length + 5 - bad} of ${C.length + 5} as expected`);
+// a cut's start is read: lava's lesson opens with the fountain off (start F 0); without its start the same opening
+// beats draw the fountain firing (F's init is 1). If the compiler ignored a cut's start, these frames would match
+{
+  const opening = async spec => { L.mount(spec, {}); const info = await g.load({ cut: 'long', palette: 'colour-light' }); const h = [];
+    for (const t of [2, 6, 10, 14]) h.push(sha256(g.frameSVG(Math.min(t, info.duration)))); return h; };
+  const s = clone('lava'), a = await opening(s); delete s.cuts.lesson.start; const b = await opening(s);
+  const differ = a.filter((x, i) => x !== b[i]).length, ok = differ === a.length;
+  if (!ok) bad++;
+  const msg = `${ok ? 'ok  ' : 'BAD '} lava's lesson start (F 0) is drawn: ${differ} of ${a.length} opening frames differ without it`;
+  rows.push({ case: "a cut's start is drawn", ok }); console.log(msg);
+}
+console.log(`${C.length + 6 - bad} of ${C.length + 6} as expected`);
 const a = args(); if (a.out) fs.writeFileSync(a.out, JSON.stringify({ cases: rows.length, bad, rows }, null, 1) + '\n');
 process.exitCode = bad ? 1 : 0;
