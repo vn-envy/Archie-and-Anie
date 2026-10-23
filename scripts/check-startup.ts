@@ -16,6 +16,10 @@ import {publishBody} from './lib/share-fixture';
 import {artIdsOf} from '../lib/art/source';
 import {ART_VERSION} from '../lib/art/version';
 import {loadArtFromAssets,loadedKitArt,withArt} from '../lib/art/worker';
+import {KitArtMissing,hasKitArt,kitArt,onKitArtLoaded,setKitArtPlaceholder,strictKitArt} from '../lib/architecture/kit-art';
+import {KIT_SHAPES,addLoadedSpec,assertShapes,isKitId,shapeById,shapeByName,specFor} from '../lib/shapes/registry';
+import {canonicalJson} from '../lib/shapes/id';
+import {ShapeError,type ShapeSpec} from '../lib/shapes/types';
 import {KIT_DIR,P2_IDS,THUMB_PALETTES,kitOutputs,thumbFile} from './build-kit-art';
 import {artEnvPlugin} from '../build/art-env-plugin';
 import type {CsId,IconArt} from '../lib/shapes/types';
@@ -659,31 +663,84 @@ function kitDirControls(want:Map<string,string>):string[]{
 }
 const countFiles=(dir:string):number=>existsSync(dir)?readdirSync(dir,{withFileTypes:true}).reduce((n,e)=>n+(e.isDirectory()?countFiles(path.join(dir,e.name)):1),0):0;
 
-// --- P3 (i): the Worker's kit route, in Node --------------------------------------------------------------------------
-async function kitRoute(){
- const fake='cs_00000000000f' as CsId,late='cs_0000000000c1' as CsId,broken='cs_0000000000b0' as CsId,art=kitArtwork[P2_IDS[0]] as unknown as IconArt;
- const paths:string[]=[],lines:string[]=[],wrong:string[]=[];
+// --- P3 (i): the kit chain and the Worker's kit route, in bundle mode ----------------------------------------------
+/** The probe runs in a child process that resolves registry-default.ts and kit-default.ts to their none modules, as
+ *  build/art-env-plugin.ts does in every bundle, and registry-ids.json to a copy with three probe ids added: so it sees
+ *  what the Worker and the browser see, a registry id whose spec and art are not held. */
+const BUNDLE_CHILD='--kit-bundle-child';
+const PROBE_SPECS:ShapeSpec[]=['Probe kept','Probe late','Probe broken'].map((label,i)=>({kit:1,label,family:'amber',parts:[{p:'box',id:'body',w:2+i,h:1.5,d:2}]}) as ShapeSpec);
+const probeIds=()=>PROBE_SPECS.map(spec=>{const h=createHash('sha256').update(canonicalJson(spec),'utf8').digest('hex');return {id:`cs_${h.slice(0,12)}` as CsId,h:h.slice(12,32),spec};});
+const SWAP_HOOK='data:text/javascript,'+encodeURIComponent(`import {register} from 'node:module';register(${JSON.stringify('data:text/javascript,'+encodeURIComponent(
+ 'export async function resolve(s,c,next){const r=await next(s,c),m=JSON.parse(process.env.CHECK_STARTUP_SWAP||"{}");return Object.hasOwn(m,r.url)?{...r,url:m[r.url]}:r;}'))});`);
+/** Runs bundleProbe in a child over the swapped modules; its answer, or why it failed. */
+function kitRoute():{ok:boolean;detail:string}{
+ const dir=path.resolve(WORK,'bundle-child');rmSync(dir,{recursive:true,force:true});mkdirSync(dir,{recursive:true});
+ try{
+  const ids=JSON.parse(readFileSync('lib/shapes/registry-ids.json','utf8')) as {names:Record<string,string>;ids:Record<string,{kit:number;h:string}>;retired:string[]};
+  for(const [k,x] of probeIds().entries()){ids.ids[x.id]={kit:1,h:x.h};ids.names[`probe_${k}`]=x.id;}
+  const temp=path.join(dir,'registry-ids.json');writeFileSync(temp,JSON.stringify(ids));
+  const url=(f:string)=>pathToFileURL(path.resolve(f)).href;
+  const swap={[url('lib/shapes/registry-default.ts')]:url('lib/shapes/registry-none.ts'),[url('lib/art/kit-default.ts')]:url('lib/art/kit-none.ts'),[url('lib/shapes/registry-ids.json')]:pathToFileURL(temp).href};
+  const r=spawnSync(process.execPath,[...process.execArgv,'--import',SWAP_HOOK,process.argv[1],BUNDLE_CHILD],{encoding:'utf8',env:{...childEnv(),CHECK_STARTUP_SWAP:JSON.stringify(swap)}});
+  const line=(r.stdout||'').trim().split('\n').pop()||'';
+  try{return JSON.parse(line) as {ok:boolean;detail:string};}catch{return {ok:false,detail:`the bundle-mode child failed (${r.status}): ${(r.stderr||r.stdout||'').slice(-600)}`};}
+ }finally{rmSync(dir,{recursive:true,force:true});}
+}
+/** In the child: the registry and kit-art chains as a bundle has them, and lib/art/worker.ts's kit route. */
+async function bundleProbe(){
+ const [kept,late,broken]=probeIds(),outside='cs_00000000000e' as CsId,art=kitArtwork[P2_IDS[0]] as unknown as IconArt,wrong:string[]=[];
+ const paths:string[]=[],lines:string[]=[];
+ const throwsAs=(f:()=>unknown,test:(e:unknown)=>boolean)=>{try{f();return false;}catch(e){return test(e);}};
+ const isMissing=(id:CsId)=>(e:unknown)=>e instanceof KitArtMissing&&e.id===id;
+ // The registry: the six held, the probes known by id and hash only.
+ if(Object.keys(KIT_SHAPES).sort().join()!==[...P2_IDS].sort().join())wrong.push(`the bundle holds specs ${Object.keys(KIT_SHAPES).length}, not the six (the swap did not happen)`);
+ if(!isKitId(kept.id)||isKitId(outside))wrong.push('isKitId does not follow registry-ids.json');
+ if(shapeById(kept.id)!==undefined||!throwsAs(()=>specFor(kept.id),e=>e instanceof ShapeError&&/not loaded yet/.test((e as Error).message))||!throwsAs(()=>specFor(outside),e=>e instanceof ShapeError&&/not in the kit/.test((e as Error).message)))wrong.push('specFor answers an id whose spec is not held');
+ const shaped=(id:CsId,spec:unknown)=>({nodes:[{id:'a',label:'A',kind:'service' as const,description:'',evidence:'',shape:id}],shapes:{[id]:spec}}) as unknown as Architecture;
+ const flipped=Object.fromEntries(Object.entries(kept.spec).reverse());
+ try{assertShapes(shaped(kept.id,flipped));}catch(e){wrong.push(`a probe spec in another key order was refused by hash: ${(e as Error).message}`);}
+ if(!throwsAs(()=>assertShapes(shaped(kept.id,{...kept.spec,label:'Changed'})),e=>/differs/.test((e as Error).message)))wrong.push('a changed spec passed the hash check (planted)');
+ if(!throwsAs(()=>assertShapes(shaped(outside,kept.spec)),e=>/not in the kit/.test((e as Error).message)))wrong.push('an id the registry lacks passed');
+ if(!throwsAs(()=>addLoadedSpec(late.id,kept.spec),e=>e instanceof ShapeError))wrong.push('a loaded spec that is not its id\'s was kept (planted)');
+ if(shapeByName('probe_0')!==undefined)wrong.push('a name answered before its spec loaded');
+ addLoadedSpec(kept.id,kept.spec);
+ if(JSON.stringify(shapeById(kept.id))!==JSON.stringify(kept.spec)||!Object.isFrozen(shapeById(kept.id))||shapeByName('probe_0')?.id!==kept.id)wrong.push('a loaded spec is not kept, frozen and named');
+ // The kit-art chain: KitArtMissing for a registry id with no art; the placeholder only outside a strict draw.
+ if(!hasKitArt(P2_IDS[0])||hasKitArt(kept.id))wrong.push('hasKitArt does not follow what is held');
+ if(!throwsAs(()=>kitArt(late.id),isMissing(late.id)))wrong.push('a registry id with no art did not throw KitArtMissing');
+ if(!throwsAs(()=>kitArt(outside),e=>e instanceof ShapeError&&!(e instanceof KitArtMissing)))wrong.push('an id the registry lacks did not throw ShapeError');
+ const stand=kitArt(P2_IDS[1]);setKitArtPlaceholder(()=>stand);
+ try{
+  if(kitArt(late.id)!==stand)wrong.push('the placeholder did not answer outside a strict draw');
+  if(!throwsAs(()=>strictKitArt(()=>kitArt(late.id)),isMissing(late.id)))wrong.push('a strict draw drew the placeholder (planted)');
+  const later=await strictKitArt(async()=>{await new Promise(r=>setTimeout(r,1));return kitArt(late.id);}).then(()=>false,isMissing(late.id));
+  if(!later)wrong.push('an async strict draw drew the placeholder after its first await (planted)');
+  if(kitArt(late.id)!==stand)wrong.push('the placeholder did not come back after a strict draw');
+ }finally{setKitArtPlaceholder(null);}
+ if(artIdsOf({nodes:[{id:'a',label:'A',kind:'service',description:'',evidence:'',shape:kept.id,icon:'cloud'},{id:'b',label:'B',kind:'service',description:'',evidence:'',icon:'tree'}],shapes:{[kept.id]:kept.spec}}).join()!==[kept.id,'tree'].join())wrong.push('artIdsOf does not name a shape node\'s cs_ id');
+ // The Worker's route: /kit/<id>.json for a registry id not held, kept in the chain; nothing for the six or another id.
+ let heard=0;const off=onKitArtLoaded(()=>heard++);
  const assets={fetch:async(u:string)=>{const p=new URL(u).pathname;paths.push(p);
-  if(p===`/kit/${fake}.json`||p===`/kit/${late}.json`)return new Response(JSON.stringify({spec:{kit:1},art}));
-  if(p===`/kit/${broken}.json`)return new Response('{"spec":{},"art":{"light":1}}');
+  if(p===`/kit/${kept.id}.json`||p===`/kit/${late.id}.json`)return new Response(JSON.stringify({spec:kept.spec,art}));
+  if(p===`/kit/${broken.id}.json`)return new Response('{"spec":{},"art":{"light":1}}');
   if(p===`/art/${ART_VERSION}/database.json`)return new Response(JSON.stringify(artwork.database));
   return new Response('',{status:404});}} as unknown as Fetcher;
  const log=console.log;console.log=(...a:unknown[])=>{lines.push(a.map(String).join(' '));};
  try{
-  await loadArtFromAssets([...P2_IDS,fake,broken,'database'],assets);
+  await loadArtFromAssets([...P2_IDS,kept.id,broken.id,outside,'database'],assets);
   if(paths.some(p=>P2_IDS.some(id=>p.includes(id))))wrong.push('a bundled P2 shape was fetched');
-  if(paths.filter(p=>p===`/kit/${fake}.json`).length!==1||JSON.stringify(loadedKitArt(fake))!==JSON.stringify(art))wrong.push(`${fake} was not fetched once from /kit/ and kept`);
+  if(paths.some(p=>p.includes(outside)))wrong.push('an id the registry lacks was fetched');
+  if(paths.filter(p=>p===`/kit/${kept.id}.json`).length!==1||JSON.stringify(loadedKitArt(kept.id))!==JSON.stringify(art)||JSON.stringify(kitArt(kept.id))!==JSON.stringify(art)||heard!==1)wrong.push(`${kept.id} was not fetched once from /kit/, kept in the chain and announced once`);
   if(!paths.includes(`/art/${ART_VERSION}/database.json`))wrong.push('a library icon did not go to /art/');
-  if(loadedKitArt(broken)||!lines.some(l=>l.includes('kit_fetch_failed')&&l.includes(broken)))wrong.push('a malformed kit file was kept, or not logged');
-  paths.length=0;await loadArtFromAssets([fake],assets);if(paths.length)wrong.push('a loaded shape was fetched again');
+  if(loadedKitArt(broken.id)||!lines.some(l=>l.includes('kit_fetch_failed')&&l.includes(broken.id)))wrong.push('a malformed kit file was kept, or not logged');
+  paths.length=0;await loadArtFromAssets([kept.id],assets);if(paths.length)wrong.push('a loaded shape was fetched again');
   let draws=0;
-  const missing=()=>{const e=Object.assign(new Error('No art is loaded for this kit shape.'),{id:late});e.name='KitArtMissing';return e;};
-  const r=await withArt([],assets,()=>{draws++;if(!loadedKitArt(late))throw missing();return 'drawn';});
-  if(r!=='drawn'||draws!==2)wrong.push(`a KitArtMissing did not load the shape and redraw (${draws} draws)`);
+  const r=await withArt([],assets,()=>{draws++;return kitArt(late.id);});
+  if(JSON.stringify(r)!==JSON.stringify(art)||draws!==2)wrong.push(`a KitArtMissing did not load the shape and redraw (${draws} draws)`);
   // Planted: an error that is not a missing art is thrown at once.
   draws=0;await withArt([],assets,()=>{draws++;throw new Error('not art');}).catch(()=>{});if(draws!==1)wrong.push('a plain error was retried');
- }finally{console.log=log;}
- return {ok:!wrong.length,detail:wrong.length?wrong.join('; '):`the six never fetched; ${fake} once from /kit/ and kept; a malformed file logged (kit_fetch_failed) and dropped; a KitArtMissing redraws once loaded; a plain error is not retried (planted)`};
+ }finally{console.log=log;off();}
+ return {ok:!wrong.length,detail:wrong.length?wrong.join('; '):`in bundle mode (registry-none, kit-none, 3 probe ids in registry-ids.json): the six held, a probe spec checked by its hash in any key order and refused when changed, specFor and a name answer only once the spec loads (a wrong one refused); KitArtMissing for a registry id with no art and ShapeError for another id, the placeholder only outside strictKitArt (sync and async, planted); the Worker fetches a probe once from /kit/ into the chain, never the six or an id the registry lacks, drops and logs a malformed file, redraws after a KitArtMissing, and does not retry a plain error (planted)`};
 }
 /** build/art-env-plugin.ts's kit swaps, run on a mock resolve: kit-default and registry-default become their none
  *  modules in each environment kitWithout names (by default rsc, ssr and client), and stay themselves elsewhere. */
@@ -779,6 +836,7 @@ async function measure(){
 type Measured=Awaited<ReturnType<typeof measure>>;
 
 // --- gates -----------------------------------------------------------------------------------------------------------
+if(process.argv.includes(BUNDLE_CHILD)){console.log(JSON.stringify(await bundleProbe().catch((e:unknown)=>({ok:false,detail:`the bundle-mode probe threw: ${e instanceof Error?e.message:String(e)}`}))));process.exit(0);}
 const m=await measure();
 rmSync(WORK,{recursive:true,force:true});
 if(arg('--out'))writeFileSync(arg('--out')!,JSON.stringify(m,null,1)+'\n');
@@ -897,8 +955,8 @@ const sidePlanted=[
 ].filter(Boolean);
 gate('e P3 WS-G client line',!side.problems.length&&!sidePlanted.length,[...side.problems,...sidePlanted.map(x=>`planted: ${x}`)].join('; ')||`${side.held.length?`${side.gzip} B gzip in ${side.held.join(', ')}${side.others.length?` (also holding ${side.others.slice(0,4).join(', ')}${side.others.length>4?', …':''})`:''}, none in the client home graph`:`not landed yet (${SIDE_MODULES.join(', ')}): reserved`}, at most ${SIDE_CLIENT_KIB} KiB gzip, lazy; 0 B on the Worker (gate j); a lazy chunk over the line and the chip in the home graph fail, one under it passes (planted)`);
 // (i) the kit route, in Node
-const route=await kitRoute();
-gate('i kit route (Node)',route.ok,route.detail);
+const route=kitRoute();
+gate('i kit chain and route',route.ok,route.detail);
 const swaps=await kitSwaps();
 gate('j kit swaps (plugin)',swaps.ok,swaps.detail);
 // (j)

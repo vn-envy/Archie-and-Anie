@@ -140,8 +140,8 @@ const groupOf=(id:string)=>Object.entries(iconGroups as Record<string,readonly s
   assert.equal(typeof art.art,'function','a kit shape\'s art is read only when drawn (kit-art.ts)');
  }
  const mixed:Pick<Architecture,'nodes'|'shapes'>={nodes:[node('a',{icon:'tree'}),node('b',{shape:x,icon:'rain'}),node('c',{kind:'database'}),node('d',{shape:y,icon:'cloud'})],shapes:{[x]:spec('teal')}};
- const library=mixed.nodes.map(n=>nodeArt(n,mixed)).filter(a=>a.source==='library').map(a=>a.key);
- assert.deepEqual(artIdsOf(mixed),[...new Set(library)].sort(),'artIdsOf preloads exactly the library art nodeArt draws');
+ const drawn=mixed.nodes.map(n=>nodeArt(n,mixed)).map(a=>a.key);
+ assert.deepEqual(artIdsOf(mixed),[...new Set(drawn)].sort(),'artIdsOf preloads exactly the art nodeArt draws: its library icons and its kit shapes (cs_ ids, D8)');
  ok();
 }
 
@@ -330,7 +330,7 @@ const civic=()=>parseProject(civicText);
  const back=civic(),court=back.architecture.nodes.find(x=>x.id==='court')!,art:NodeArt=nodeArt(court,back.architecture);
  assert.deepEqual({key:art.key,source:art.source,label:art.label,family:art.family,group:art.group,kind:art.kind},{key:GAVEL,source:'shape',label:'Gavel',family:'interface',group:null,kind:'security'});
  assert.equal(art.art(),kitArt(GAVEL),'drawn from the registry\'s art');
- assert.deepEqual(artIdsOf(back.architecture),['customer','meeting','regulation'],'the court needs no library art, not even its fallback icon');
+ assert.deepEqual(artIdsOf(back.architecture),[GAVEL,'customer','meeting','regulation'],'the court needs its kit shape (bundled, so the Worker never fetches it), not even its fallback icon\'s library art');
  assert.equal(shareProblem(back),'');
  const pub=publicProject(back);
  assert.equal(pub.version,2);assert.deepEqual(pub.architecture.shapes,back.architecture.shapes);assert.equal(pub.architecture.nodes[3].shape,GAVEL);

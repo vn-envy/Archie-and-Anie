@@ -1,6 +1,6 @@
 import {nodeIcon,type IconId} from '../architecture/icon-catalog.ts';
 import type {Architecture} from '../architecture/model.ts';
-import type {CsId,IconArt} from '../shapes/types.ts';
+import {CS_ID,type CsId,type IconArt} from '../shapes/types.ts';
 /** Where library artwork comes from (D7). Sources form a chain: artFor asks each in order and the first that has
  *  the id answers. A source is added, never replaced, so the Worker's per-id loader can go first while the bundled
  *  copy (lib/art/default.ts, which every Node script, client page and SSR page gets through isometry-assets.ts)
@@ -23,9 +23,10 @@ export function artFor(id:IconId):IconArt{
  throw new ArtMissing(id);
 }
 export function mapSource(m:Map<IconId,IconArt>):ArtSource{return {get:id=>m.get(id)};}
-/** The library icons a diagram draws, sorted and distinct: nodeIcon(n) of every node that is not drawn from one of
- *  the diagram's own kit shapes (D6 precedence: node.shape when a.shapes holds it, then node.icon, then node.kind). */
-export function artIdsOf(a:Pick<Architecture,'nodes'|'shapes'>):IconId[]{
+/** The art a diagram draws, sorted and distinct (D6 precedence: node.shape when a.shapes holds it, then node.icon,
+ *  then node.kind): the cs_ id of every node drawn from one of the diagram's own kit shapes, and nodeIcon(n) of every
+ *  other node. The Worker loads the ones it lacks before a draw (lib/art/worker.ts). */
+export function artIdsOf(a:Pick<Architecture,'nodes'|'shapes'>):ArtId[]{
  const shapes=a.shapes;
- return [...new Set(a.nodes.filter(n=>!(n.shape&&shapes&&Object.hasOwn(shapes,n.shape))).map(nodeIcon))].sort();
+ return [...new Set(a.nodes.map(n=>n.shape&&CS_ID.test(n.shape)&&shapes&&Object.hasOwn(shapes,n.shape)?n.shape as CsId:nodeIcon(n)))].sort() as ArtId[];
 }

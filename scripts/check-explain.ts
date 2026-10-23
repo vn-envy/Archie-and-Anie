@@ -352,7 +352,7 @@ assert.equal(artFor('zz_later' as IconId).light.clean,'<g data-fake="later-light
 assert.equal(isometryShape('service',true),'<g data-fake="second-dark"/>','the renderer reads through the chain');
 assert(!artFor('database').light.clean.includes('data-fake'),'other ids still come from the bundle');
 const drawn=graph({nodes:[node('a',{icon:'tree'}),node('b',{kind:'database'}),node('c',{icon:'cloud',shape:x}),node('d',{icon:'tree'}),node('e',{icon:'rain',shape:absent})],shapes:{[x]:spec}});
-assert.deepEqual(artIdsOf(drawn),['database','rain','tree'],'sorted and distinct; a node drawn from its own kit shape needs no library art; a shape the diagram lacks falls back');
+assert.deepEqual(artIdsOf(drawn),[x,'database','rain','tree'],'sorted and distinct; a node drawn from its own kit shape needs that shape (D8: /kit/<id>.json on the Worker), not library art; a shape the diagram lacks falls back');
 assert.deepEqual(artIdsOf(graph()),['service']);
 ok();
 
