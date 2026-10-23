@@ -731,3 +731,41 @@ The usage limit stopped D's fix, E's builder and the pilot's check from about 09
    - At the reveal, the integrator pushes it from the standalone clone.
 3. **`side-heldout.json` is committed** (`scripts/fixtures/lesson/side-heldout.json`, caa4dcd), with its one score from
    `p3-G-lists`. Its misses go to `side.json` in WS-G's next pass, within the chip's bytes.
+
+## 23 Oct 2026, evening: `p3-G-lists2`, WS-A ready for wave 2, the IR bytes
+
+The usage limit stopped C's, A's and G's passes from about 15:00 to 16:00, and the container restarted. Two
+throwaway merge trees left by the stopped builders (about 640 MB) were removed for disk space. All three passes
+restarted at 16:40 from their worktrees.
+
+**Calls:**
+1. **WS-G: `p3-G-lists2` is tagged at cd73741 (local tag), pushed. The lists freeze again.**
+   - The blind set's 6 misses are dev items. The gated three are fixed, and the 3 mixed stay reported.
+   - The reviews found 2 regressions from the first attempt: "list" as a people noun took the chip off natural
+     named-group topics, and "cpu" and "thermostat" put it on software and people-run topics.
+   - The fix swaps "list" for "waiting_list" and "transplant_list" and adds program, app, team, landlord and rent.
+     All 14 regression topics are now traps.
+   - The integrator re-ran check-lesson-side, check-engine-dev.sh, tsc and a production build on cd73741. The dev gate
+     on 440 items: 0 of 178 process items shown the chip, 0 of 195 named-group items without it. The chip measures
+     2,547-2,549 B gzip at zlib 6 against 2,560 B.
+   - **side-heldout.json no longer measures the router blind**: its misses, and 11 of a reviewer's topics, are now dev
+     items. P4's strict gate needs a fresh blind set (S6).
+   - E's ledger line for G's chunk uses the built size measured at each merge, not a carried figure.
+2. **WS-A is ready for wave 2 at a90e945, pushed.**
+   - The fresh dev leak is closed at its source (65782ab). Fresh dev cases print by id only in every mode a builder can
+     run. A leak row fails on any fresh label in the run's output, and it proves its own capture with a canary. In
+     `--dev-only` it scans dev labels only, so it cannot be used to test guesses at held-out labels.
+   - The 4.7 tie-break is narrowed to catalogue order alone, held by a cross-group row.
+   - The sea's alias yields to a description that names a rival family, plurals included.
+   - **The integrator's default run on a90e945 passes,** the founder held-out floor (pass or fail only) included. A's
+     alias and tie-break changes keep the floor.
+3. **The IR item's bytes (afternoon call 4).** A trimmed first; only 5 B came from code, because the rest is word lists
+   tuned on dev that the held-out sets measure.
+   - On E + C1 + G + A the item reads 4,409 B against 4,096 B: 313 B over.
+   - The cap moves to 4,410 B, one copy. In its next pass, E takes the 314 B from narration's measured slack, keeping
+     D35's 1 KiB per copy whole. If narration cannot give it, E names the next item with the most measured slack and
+     shows the arithmetic.
+   - T stays 42 KiB. No word list is narrowed to save bytes.
+4. **package.json's check:engine line** conflicts at the wave merges, because C1 appends check-layouts, E appends
+   check-flash and G appends check-lesson-side. The integrator writes the final line at each merge, keeping every
+   append.
