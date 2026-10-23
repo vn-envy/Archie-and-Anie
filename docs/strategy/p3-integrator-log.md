@@ -769,3 +769,26 @@ restarted at 16:40 from their worktrees.
 4. **package.json's check:engine line** conflicts at the wave merges, because C1 appends check-layouts, E appends
    check-flash and G appends check-lesson-side. The integrator writes the final line at each merge, keeping every
    append.
+
+**WS-C: the layout list done at af8c926, pushed; an independent check runs before engine 1 freezes.**
+- All nine items of call 3 are fixed, each with a check-layouts row that fails on f91ef8d's engines.
+- The reviews found 4 more, fixed in 6 commits:
+  - ports pushed off their component;
+  - a side-input order that depended on concept order;
+  - new D34 route failures in stored lessons;
+  - labels dropped when a kinded view falls back.
+- The layout item reads rsc +4,980 B of 5,120 B on the wave-1 throwaway.
+- The fix makes an engine route 2-3 candidate placements when its first routes badly, up to about 270 ms per diagram,
+  cached per diagram object. The plan's publish budget is under 40 ms (check-share-render, step 9), so the check
+  measures that cost on every Worker and studio path before the merge.
+
+**Calls on C's asks:**
+1. **golden.json** is re-recorded in one commit at C's wave-1 merge. Only the two digests in `golden-pending.json` may
+   move (water-cycle, cycle@1; bill-to-law, process@1); the pending file is then deleted. The mechanism is accepted.
+2. **E's 'e P3 ledger controls' gate** fails on merged trees by 92-106 B against its 64 B tolerance. The planted 2 KiB
+   in project.ts shifts a neighbouring item's gzip window; no item grows. Before the wave-1 merge, E's next pass makes
+   the control robust to window placement. It still fails a planted growth outside every item, and E records the
+   reasoning and the new tolerance.
+3. **presentation.ts** (ROUTE_PATH, routesFor; +120 B rsc, 0 B ssr against E) gets its own item, 0.15 KiB on one copy.
+   E takes it from the item with the most measured slack, keeping D35's 1 KiB per copy whole. If none can give it,
+   presentation.ts joins the layout item. T stays 42 KiB.
