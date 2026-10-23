@@ -77,7 +77,10 @@ export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:
  prop?:{token:PaletteToken;host:PaletteToken};
  /** a tube's run for the seating gate (G10 (d), (f)-(h)): its centreline in world units (P13's bends rounded), its
   *  radius (the band's half-width on screen, in world units), its gauge, and which ends are drawn flat */
- tube?:{line:V3[];r:number;gauge:number;flat:[boolean,boolean]};
+ tube?:{line:V3[];r:number;gauge:number;flat:[boolean,boolean];
+  /** a kit-2 tube's bends (P13): each one's point, the radius it is rounded at and the radius P13 asks for (both world
+   *  units), which G10 (g) holds it to */
+  bends?:{at:V3;r:number;want:number}[]};
  /** a tube's back chunks (P13's `behind`): each solid, and the part it is painted just before */
  chunks?:{solid:Solid;before:number}[]};
 /** A fitted or union outline before layout: its part, its dense outline (a union's is made when read) and the curve
@@ -242,7 +245,7 @@ function screenSolids(s:KitShapeSpec,plans:PartPlan[],scale:number,runs:Map<numb
    const run=runs.get(plan.index)!(scale),line=run.line,rods=(k0:number,k1:number):Solid=>({k:'group',of:line.slice(k0,k1).map((a,k)=>({k:'rod' as const,a,b:line[k0+k+1],r:run.r,
     round:[!(k0+k===0&&run.ends[0].kind==='flat'),!(k0+k+1===line.length-1&&run.ends[1].kind==='flat')] as [boolean,boolean]}))});
    plan.solid=rods(0,line.length-1);
-   plan.tube={line,r:run.r,gauge:p.gauge,flat:[run.ends[0].kind==='flat',run.ends[1].kind==='flat']};
+   plan.tube={line,r:run.r,gauge:p.gauge,flat:[run.ends[0].kind==='flat',run.ends[1].kind==='flat'],bends:run.bends};
    /* the chunks it is painted in, whenever one is painted away from its own place (a tube wholly behind its part is
       one chunk, painted before that part) */
    if(run.chunks.some(q=>q.before!==undefined))plan.chunks=run.chunks.map(q=>({solid:rods(q.k0,q.k1),before:q.before??plan.index}));
@@ -295,7 +298,7 @@ function drawRing(c:Ctx,p:Extract<SpecPart,{p:'ring'}>,plan:PartPlan,T:Tones):Sh
 }
 /** A kit-2 tube's run at one layout scale: its centreline with the bends rounded, its world radius, how each end is
  *  closed, and its chunks (index ranges of the line; a back chunk names the part it is painted before). */
-type Run2={line:V3[];r:number;ends:[TubeEnd,TubeEnd];chunks:{k0:number;k1:number;before?:number}[]};
+type Run2={line:V3[];r:number;ends:[TubeEnd,TubeEnd];chunks:{k0:number;k1:number;before?:number}[];bends:{at:V3;r:number;want:number}[]};
 /** P13. The band is drawn when the scale is known (its width is on the screen, its fillets two gauges in the world).
  *  An end on a u, v or w face of another part (onFace), whose leg runs square to that face, is flat: that plane's iso
  *  ellipse, drawn whole on top when it faces the eye; any other end is round. With `behind`, the run is cut where it
@@ -347,7 +350,8 @@ function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):S
   if(chunks.length!==classes.length)throw new ShapeError(`The tube ${plan.name} crosses ${p.behind}'s middle ${chunks.length-1} times once its bends are rounded, but ${classes.length-1} times as written; move a bend off it.`,
    [{gate:'G0',part:plan.name,message:`the tube's chunks behind ${p.behind} change when its bends are rounded`}]);
   chunks.forEach((q,i)=>{if(classes[i])q.before=X;});
-  hit={line,r,ends:[ends[0].kind==='flat'?{...ends[0],r}:ends[0],ends[1].kind==='flat'?{...ends[1],r}:ends[1]],chunks};memo.set(sc,hit);return hit;
+  const want=FILLET_GAUGES*2*r,bends=sc>0?c.pr.tube2Fillets(path,want).map(b=>({...b,want})):[];
+  hit={line,r,ends:[ends[0].kind==='flat'?{...ends[0],r}:ends[0],ends[1].kind==='flat'?{...ends[1],r}:ends[1]],chunks,bends};memo.set(sc,hit);return hit;
  };
  c.runs.set(plan.index,runAt);
  shapes.forEach((shape,i)=>c.deferred.push({shape,kind:'tube',part:plan.index,segs:sc=>{

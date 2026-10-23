@@ -565,11 +565,23 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   assert.ok(refused.length===1&&/does not compile: The tube t crosses blk's middle 0 times once its bends are rounded, but 2 times as written/.test(refused[0].message),`P13 planted: a bend whose rounding loses the crossings is refused (${JSON.stringify(refused)})`);
   assert.throws(()=>compileShape(cut),ShapeError,'P13 planted: it does not compile');
  }
- /* (h) apart from (g): a turn tighter than the band's half-width, with no fold and no pinch */
+ /* (h) apart from (g): a bridge over the base whose top leg runs on the diagonal (3, 1, 0), so its bends turn in planes
+    seen nearly edge-on. Both ends stand flat on the base and both fillets are P13's full 2 gauges, so no (g) item
+    fires (no fold, no pinch, no short fillet), but on the screen the band turns tighter than its half-width */
  {
-  const tight=validateShape(k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,2],[9,3,2],[14,3,2]],gauge:6},{p:'box',id:'stop',at:[14,-1,-14],size:[6,8,24]}]));
+  const tight=validateShape(k2([base,{p:'tube',id:'pipe',path:[[-12,-4,-14],[-12,-4,2],[12,4,2],[12,4,-14]],gauge:6}]));
   has(tight,'G10',/the tube pipe turns on a screen radius of [\d.]+, under its half-width 3/,'G10 planted: (h) a turn tighter than the half-width');
-  assert.ok(!tight.some(i=>/folds on the screen|pinches/.test(i.message)),`G10 (h) is caught on its own, not as (g): ${tight.map(i=>i.message).join('; ')}`);
+  assert.ok(tight.every(i=>/turns on a screen radius/.test(i.message)),`G10 (h) is caught on its own, not as (g) or anything else: ${tight.map(i=>i.message).join('; ')}`);
+ }
+ /* (g)'s fillets: P13 rounds every bend at 2 gauges (D32: at least 2) and shrinks a fillet only where a leg is too
+    short for it; such a bend is refused, named. A U-bend 8 across at gauge 4 has room for 1.77 gauges at each bend
+    (and no fold, pinch or tight screen turn); 10 across has room for the full 2 */
+ {
+  const u=(w:number)=>k2([base,{p:'tube',id:'pipe',path:[[-w/2,0,-14],[-w/2,0,-2],[w/2,0,-2],[w/2,0,-14]],gauge:4}]);
+  const short=validateShape(u(8));
+  for(const x of [-4,4])has(short,'G10',new RegExp(`\\(g\\) the tube pipe's bend at \\(${x}, 0, -2\\) is rounded at 1\\.77 gauges, under the 2 P13 draws`),`G10 planted: (g) a bend with no room for its fillet, at u ${x}`);
+  assert.equal(short.length,2,`G10 (g)'s fillet rule alone refuses the short U-bend: ${short.map(i=>i.message).join('; ')}`);
+  clean(u(10),'G10 (g): a U-bend 10 across has room for its fillets');
  }
  /* intended floats: a rest entry exempts that part at rest; an extreme entry alone does not */
  {

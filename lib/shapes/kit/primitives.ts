@@ -523,22 +523,39 @@ export function primitives(kit:Kit){
  }
 
  /* ---------- P13 (kit 2) ---------- */
+ /** P13's fillet at the inner point i of a path, for radius `rho` (world units), or null where the path runs straight
+  *  on: the turn th, the legs' directions a and b, how far back the fillet starts (T) and its radius r. It is shrunk only
+  *  where a leg is too short for it: a fillet takes at most half a leg it shares with another bend, and all of a leg
+  *  to an end of the path or to a point where the path runs straight on (which needs none). */
+ function bend2(path:readonly V3[],i:number,rho:number){
+  const n=path.length,len=(a:V3)=>Math.hypot(a[0],a[1],a[2]),dir=(k:number)=>{const d=sub(path[k+1],path[k]);return mul(d,1/len(d));};
+  const turn=(k:number)=>k<=0||k>=n-1?0:Math.acos(Math.max(-1,Math.min(1,dot3(dir(k-1),dir(k)))));
+  const pa=sub(path[i],path[i-1]),pb=sub(path[i+1],path[i]),la=len(pa),lb=len(pb),a=mul(pa,1/la),b=mul(pb,1/lb);
+  const th=Math.acos(Math.max(-1,Math.min(1,dot3(a,b))));
+  if(th<1e-6)return null;
+  const room=Math.min(la*(i===1||turn(i-1)<1e-6?1:0.5),lb*(i===n-2||turn(i+1)<1e-6?1:0.5)),tn=Math.tan(th/2),T=Math.min(rho*tn,room);
+  return {th,a,b,T,r:T/tn};
+ }
  /** P13's run: the path with every bend rounded by a 3D fillet of radius `rho` (world units), shrunk only where a leg
-  *  is too short for it (each fillet takes at most half an inner leg and all of an end leg), as dense points (bends
-  *  every 10 degrees or less). */
+  *  is too short for it (bend2), as dense points (bends every 10 degrees or less). */
  function tube2Line(path:V3[],rho:number):V3[]{
   const n=path.length,out:V3[]=[[...path[0]] as V3],len=(a:V3)=>Math.hypot(a[0],a[1],a[2]);
   for(let i=1;i<n-1;i++){
-   const pa=sub(path[i],path[i-1]),pb=sub(path[i+1],path[i]),la=len(pa),lb=len(pb),a=mul(pa,1/la),b=mul(pb,1/lb);
-   const th=Math.acos(Math.max(-1,Math.min(1,dot3(a,b))));
-   if(th<1e-6){out.push([...path[i]] as V3);continue;}
-   const room=Math.min(la*(i===1?1:0.5),lb*(i===n-2?1:0.5)),tn=Math.tan(th/2),T=Math.min(rho*tn,room),r=T/tn;
+   const f0=bend2(path,i,rho);
+   if(!f0){out.push([...path[i]] as V3);continue;}
+   const {th,a,b,T,r}=f0;
    const s=sub(path[i],mul(a,T)),perp=sub(b,mul(a,dot3(a,b))),nn=mul(perp,1/(len(perp)||1)),cc=add(s,mul(nn,r));
    const steps=Math.max(2,Math.ceil(th/(Math.PI/18)));
    for(let k=0;k<=steps;k++){const f=th*k/steps;out.push(add(cc,add(mul(nn,-r*Math.cos(f)),mul(a,r*Math.sin(f)))));}
   }
   out.push([...path[n-1]] as V3);
   return out.filter((p,k)=>k===0||len(sub(p,out[k-1]))>1e-9);
+ }
+ /** The radius each bend of a path is rounded at by tube2Line (world units), with its point; straight points left out. */
+ function tube2Fillets(path:V3[],rho:number):{at:V3;r:number}[]{
+  const out:{at:V3;r:number}[]=[];
+  for(let i=1;i<path.length-1;i++){const f=bend2(path,i,rho);if(f)out.push({at:[...path[i]] as V3,r:f.r});}
+  return out;
  }
  /** P13's outline over the run's points from k0 to k1: a band `w` wide on the screen (this drawing's units), its two
   *  sides offset from the projected run and fitted (Schneider, to `tol`), and each end closed by its kind: `flat`, the
@@ -590,7 +607,7 @@ export function primitives(kit:Kit){
  function tube2Cap(c:V3,axis:'u'|'v'|'w',r:number):PathSeg[]{const E=axisEllipse(c,axis,r);return [['M',[E.c[0]+E.major[0],E.c[1]+E.major[1]]],...pieceSegs({k:'E',c:E.c,M:E.major,N:E.minor,t0:0,t1:2*Math.PI},0,1),['Z']];}
 
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Segs,tube2Sides,tube2Cap};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Fillets,tube2Segs,tube2Sides,tube2Cap};
 }
 export type Primitives=ReturnType<typeof primitives>;
 /** How P13 closes a run's end: `flat`, the end disc square to a leg along `axis`, of radius r (world units); `round`,

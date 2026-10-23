@@ -34,7 +34,9 @@ import type {CsId,ShapeIssue,ShapeSpec} from './types.ts';
  *  - (f) Pass-through: a tube's run stays the clear tolerance away from every solid it is not mounted on (its end seats,
  *    its `on` host and the parts that ride on it).
  *  - (g) Folds and pinches, on the screen: no screen turn over 140 degrees within 4 radii where the turn in the world is
- *    under 110; and the band never comes within half its gauge of its own run elsewhere (a close U-bend).
+ *    under 110; and the band never comes within half its gauge of its own run elsewhere (a close U-bend). And every
+ *    bend of a kit-2 tube keeps P13's fillet of 2 gauges (D32: at least 2): P13 shrinks one only where a leg is too
+ *    short for it, which is the tight bend that folds and pinches, so a shrunk fillet is refused, with its bend named.
  *  - (h) Self-overlap: no screen turning radius under the band's half-width.
  *  - (i) The motion's extreme (drop_in, lift, press and travel): the motion group is posed at its most displaced point
  *    seen at opacity 0.5 or more (lift +amount along w, press −amount, drop_in +h/2, travel 0.8 of its vector), and
@@ -477,6 +479,10 @@ export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[
    if(clear<clearT)issue(name,clear<0?`the tube ${name} passes through ${plans[j].name} (${f(-clear)} deep)`:`the tube ${name} runs ${f(clear)} from ${plans[j].name}, which it is not mounted on; at least ${G10.clear} clear`);
   }
   screenRun(name,run,t.gauge,sc,issue);
+  /* (g) a kit-2 tube's bends: P13 rounds each with a fillet of 2 gauges (D32: at least 2), and shrinks it only where a
+     leg is too short; a shrunk fillet is the tight bend that folds and pinches, so it is refused, with the bend named */
+  for(const b of t.bends??[])if(b.r<b.want*(1-1e-9))
+   issue(name,`(g) the tube ${name}'s bend at (${b.at.join(', ')}) is rounded at ${(b.r/(2*t.r)).toFixed(2)} gauges, under the ${(b.want/(2*t.r)).toFixed(0)} P13 draws (D32): its legs are too short for it, so lengthen them`);
  }
 
  /* (i) */
