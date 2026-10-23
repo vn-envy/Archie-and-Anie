@@ -243,7 +243,9 @@ function screenSolids(s:KitShapeSpec,plans:PartPlan[],scale:number,runs:Map<numb
     round:[!(k0+k===0&&run.ends[0].kind==='flat'),!(k0+k+1===line.length-1&&run.ends[1].kind==='flat')] as [boolean,boolean]}))});
    plan.solid=rods(0,line.length-1);
    plan.tube={line,r:run.r,gauge:p.gauge,flat:[run.ends[0].kind==='flat',run.ends[1].kind==='flat']};
-   if(run.chunks.length>1)plan.chunks=run.chunks.map(q=>({solid:rods(q.k0,q.k1),before:q.before??plan.index}));
+   /* the chunks it is painted in, whenever one is painted away from its own place (a tube wholly behind its part is
+      one chunk, painted before that part) */
+   if(run.chunks.some(q=>q.before!==undefined))plan.chunks=run.chunks.map(q=>({solid:rods(q.k0,q.k1),before:q.before??plan.index}));
   }
   else if(p.p==='tube'){const r=radius(p.gauge),caps:Capsule[]=[];for(let k=1;k<p.path.length;k++)caps.push({a:[...p.path[k-1]] as V3,b:[...p.path[k]] as V3,r});plan.solid={k:'caps',caps};
    plan.tube={line:p.path.map(q=>[...q] as V3),r,gauge:p.gauge,flat:[false,false]};}
@@ -304,9 +306,12 @@ function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):S
  const legAxis=(a:V3,b:V3)=>{const d=[0,1,2].filter(i=>a[i]!==b[i]);return d.length===1?(['u','v','w'] as const)[d[0]]:null;};
  const X=p.behind===undefined?undefined:c.ids.get(p.behind)!,depth=(q:V3)=>q[0]+q[1]+q[2];
  const mid=X===undefined?0:(()=>{const b=c.plans[X].box;return depth([(b[0][0]+b[1][0])/2,(b[0][1]+b[1][1])/2,(b[0][2]+b[1][2])/2]);})();
- const backAt=(q:V3)=>depth(q)<mid;
+ /* which side of that depth each point is on (true: behind it). A point on the depth itself (within 1e-6) takes the side
+    of the point before it, or, at the start, of the first point after it that has one (the front if none has), so a
+    run that starts or ends on it is never cut there into a chunk of no length */
+ const sideOf=(pts:readonly V3[])=>{const s=pts.map(q=>{const d=depth(q)-mid;return Math.abs(d)<1e-6?undefined:d<0;});let last=s.find(x=>x!==undefined)??false;return s.map(x=>x===undefined?last:(last=x));};
  /* the chunks as written: a new one wherever the path crosses the depth of the part it goes behind */
- const classes:boolean[]=[];if(X!==undefined)for(let k=0;k<n;k++){const b=backAt(path[k]);if(!classes.length||k>0&&b!==backAt(path[k-1]))classes.push(b);}
+ const classes:boolean[]=[];if(X!==undefined){const s=sideOf(path);s.forEach((b,k)=>{if(!k||b!==s[k-1])classes.push(b);});}
  if(!classes.length)classes.push(false);
  const ends:[TubeEnd,TubeEnd]=[{kind:'round'},{kind:'round'}];
  /* a chunk cut at both ends (in the middle of the run) is filled alone and its sides stroked apart, so no cut is
@@ -329,12 +334,15 @@ function drawTube2(c:Ctx,p:Extract<SpecPart,{p:'tube'}>,plan:PartPlan,T:Tones):S
  const runAt=(sc:number):Run2=>{
   let hit=memo.get(sc);if(hit)return hit;
   const r=sc>0?p.gauge/(2*sc*ISO_RX):0,line=sc>0?c.pr.tube2Line(path,FILLET_GAUGES*2*r):path.map(q=>[...q] as V3);
-  /* cut where the run crosses the depth of the part it goes behind (at the crossing itself) */
+  /* cut where the run crosses the depth of the part it goes behind (at the crossing itself): between two points on
+     either side, at a point put in there; or at a point on the depth between them, with nothing put in */
   const chunks:Run2['chunks']=[];let k0=0;
-  if(X!==undefined)for(let k=1;k<line.length;k++){
+  if(X!==undefined){const s=sideOf(line);for(let k=1;k<line.length;k++){
+   if(s[k]===s[k-1])continue;
    const a=depth(line[k-1])-mid,b=depth(line[k])-mid;
-   if((a<0)!==(b<0)){const t=a/(a-b),q=add(line[k-1],mul(add(line[k],mul(line[k-1],-1)),t));line.splice(k,0,q);chunks.push({k0,k1:k});k0=k;k++;}
-  }
+   if(Math.abs(a)<1e-6){chunks.push({k0,k1:k-1});k0=k-1;continue;}
+   const t=a/(a-b),q=add(line[k-1],mul(add(line[k],mul(line[k-1],-1)),t));line.splice(k,0,q);s.splice(k,0,s[k]);chunks.push({k0,k1:k});k0=k;k++;
+  }}
   chunks.push({k0,k1:line.length-1});
   if(chunks.length!==classes.length)throw new ShapeError(`The tube ${plan.name} crosses ${p.behind}'s middle ${chunks.length-1} times once its bends are rounded, but ${classes.length-1} times as written; move a bend off it.`,
    [{gate:'G0',part:plan.name,message:`the tube's chunks behind ${p.behind} change when its bends are rounded`}]);

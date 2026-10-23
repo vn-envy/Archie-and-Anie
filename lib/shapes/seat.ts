@@ -447,8 +447,13 @@ export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[
   for(const j of live)if(hostOf(j)===i)mounts.add(j);
   const exempt=floating(i,'rest');
   for(const end of [0,1] as const){
-   const p=t.line[end?t.line.length-1:0],q=t.line[end?t.line.length-2:1],d:V3=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],[e1,e2]=basis(d),rim:Pts=[];
+   /* the end's direction from the nearest point of the run that is not the end itself */
+   const L=t.line,p=L[end?L.length-1:0];let k=end?L.length-2:1;
+   while(k>0&&k<L.length-1&&Math.hypot(L[k][0]-p[0],L[k][1]-p[1],L[k][2]-p[2])<1e-9)k+=end?-1:1;
+   const q=L[k],d:V3=[p[0]-q[0],p[1]-q[1],p[2]-q[2]],[e1,e2]=basis(d),rim:Pts=[];
    circle(rim,p,e1,e2,t.r,h/2);
+   /* fail closed: a rim that cannot be placed is never read as seated */
+   if(!rim.every(Number.isFinite)){if(!floating(i,'rest'))issue(name,`the ${end?'end':'start'} of the tube ${name} cannot be measured: its run has no length there`);continue;}
    let best:{j:number;lo:number;up:number}|undefined;
    for(const j of others){
     if(!meetsBox(grow(bodyOf(j).box,near),[[p[0]-t.r,p[1]-t.r,p[2]-t.r],[p[0]+t.r,p[1]+t.r,p[2]+t.r]]))continue;

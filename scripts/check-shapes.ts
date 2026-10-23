@@ -545,6 +545,26 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['(i) a lift that clips a neighbour',k2([base,lid(0),{p:'box',id:'post',at:[12,-4,-14],size:[6,8,11]},{p:'box',id:'bar',at:[-12,-4,-3],size:[30,8,6]}],{motion:{part:'lid',verb:'lift'}}),/at the lift's extreme \(\+4 along w\), lid and bar interpenetrate/],
   ['(b) a floating cloud with no float',cloud,/cloud does not reach base/],
  ] as const)has(validateShape(spec as ShapeSpec),'G10',re,`G10 planted: ${what}`);
+ /* (d) reads an end's direction from the nearest point of the run that is not the end, and fails closed: a run that
+    repeats its end point (doctored here; the compiler never draws one) is still measured, and one with no length is
+    refused, never read as seated */
+ {
+  const loose=k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,6]],gauge:6}]),r=compileReport(loose);
+  const doctor=(f:(l:CompileReport['plans'][number]['tube'] &{})=>[number,number,number][])=>({...r,plans:r.plans.map(p=>p.tube?{...p,tube:{...p.tube,line:f(p.tube)}}:p)});
+  const twice=seatReport(loose,doctor(t=>[...t.line,t.line[t.line.length-1]])).issues;
+  assert.deepEqual(twice,seatReport(loose,r).issues,'G10 (d) planted: a run that repeats its end point is measured as the run is');
+  has(twice,'G10',/the end of the tube pipe is loose/,'G10 (d) planted: the loose end of a run that repeats its end point');
+  const none=seatReport(loose,doctor(t=>[t.line[0],t.line[0]])).issues;
+  has(none,'G10',/the start of the tube pipe cannot be measured/,'G10 (d) planted: a run of no length');
+ }
+ /* P13's chunks as written must survive the rounding of the bends: here the corner that takes the run behind the block
+    is rounded off in front of it, so the tube is refused (it does not compile), not drawn in the wrong order */
+ {
+  const cut=k2([ground,{p:'box',id:'blk',on:'ground',at:[-3,-13.5,-23],size:[10,13,6]},{p:'tube',id:'t',path:[[16,2,-23],[-9,2,-23],[-9,2,4]],gauge:8,behind:'blk'}]);
+  const refused=validateShape(cut);
+  assert.ok(refused.length===1&&/does not compile: The tube t crosses blk's middle 0 times once its bends are rounded, but 2 times as written/.test(refused[0].message),`P13 planted: a bend whose rounding loses the crossings is refused (${JSON.stringify(refused)})`);
+  assert.throws(()=>compileShape(cut),ShapeError,'P13 planted: it does not compile');
+ }
  /* (h) apart from (g): a turn tighter than the band's half-width, with no fold and no pinch */
  {
   const tight=validateShape(k2([base,{p:'tube',id:'pipe',path:[[0,0,-14],[0,0,2],[9,3,2],[14,3,2]],gauge:6},{p:'box',id:'stop',at:[14,-1,-14],size:[6,8,24]}]));
@@ -619,6 +639,10 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   ['P13 a tube seated on a drum',k2([ground,drum,{...onDrum(-7),id:'pipe'}])],
   ['P13 a hoop drawn behind a post (two chunks cut at both ends)',k2([ground,{p:'cyl',id:'post',on:'ground',from:[0,0,-23],to:[0,0,5],r:4},
    {p:'tube',id:'hoop',path:[[12,6,-23],[12,6,-9],[-8,6,-9],[-8,-6,-9],[12,-6,-9],[12,-6,-23]],gauge:4,behind:'post'}])],
+  ['P13 a strap with a point on the board\'s middle depth, between its back and front (cut there)',k2([disc,{p:'plate',id:'board',on:'ground',at:[0,0,-23],plane:'vw',profile:{shape:'arch',w:16,h:18},t:2},
+   {p:'tube',id:'strap',path:[[-8,0,-23],[-8,0,-5],[-8,0,1],[10,0,1],[10,0,-23]],gauge:4,behind:'board'}])],
+  ['P13 a pipe wholly behind a tank, from its back face, starting on the depth it is cut at',k2([ground,{p:'box',id:'tank',on:'ground',at:[-4,-8,-23],size:[10,16,16]},
+   {p:'tube',id:'pipe',path:[[-4,5,-15],[-14,5,-15],[-14,5,-23]],gauge:4,behind:'tank'}])],
   ['a detail on its body',k2([ground,{p:'box',id:'body',on:'ground',at:[-12,-12,-23],size:[24,24,16]},{p:'box',id:'knob',role:'detail',on:'body',at:[-3,-3,-7],size:[6,6,3]}])],
  ];
  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
@@ -631,6 +655,17 @@ const geometryMs:{name:string;first:number;warm:number}[]=[];
   assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
   if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
+  /* a run is never cut into a chunk of no length, and never holds a point twice (a cut on a point of the run is made
+     there, with nothing put in) */
+  for(const p of r.plans){
+   for(const x of p.chunks??[])assert.ok(x.solid.k==='group'&&x.solid.of.length>0,`P13: ${what}: every chunk of ${p.name} has a length`);
+   const l=p.tube?.line??[];assert.ok(l.every((q,k)=>!k||Math.hypot(q[0]-l[k-1][0],q[1]-l[k-1][1],q[2]-l[k-1][2])>1e-9),`P13: ${what}: the run of ${p.name} holds no point twice`);
+  }
+  if(/wholly behind/.test(what)){
+   /* its start is on the tank's middle depth, the next point behind it: one chunk, painted before the tank, which G9
+      reads where it is painted (it passed above) */
+   assert.deepEqual(plan('pipe').chunks?.map(x=>x.before),[plan('tank').index],'P13: a tube wholly behind its part is one chunk, painted just before it');
+  }
   if(/strap/.test(what))assert.ok((plan('strap').chunks?.length??0)>1&&plan('strap').chunks!.some(x=>x.before===plan('board').index),'P13: the strap is drawn in chunks, its back chunk just before the board');
   if(/hoop/.test(what)){
    /* each cut runs on unstroked: the end chunks are open paths, and each middle chunk is a fill with its sides
