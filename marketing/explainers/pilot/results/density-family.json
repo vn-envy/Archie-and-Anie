@@ -8,6 +8,11 @@
     "tokens": 23.15,
     "stmts": 0.984
    },
+   "formatGrowth": {
+    "formatted": 305,
+    "raw": 227,
+    "factor": 1.344
+   },
    "specs": {
     "northern-lights.spec.json": {
      "lines": 4,
@@ -31,6 +36,11 @@
     "tokens": 33.68,
     "stmts": 1.211
    },
+   "formatGrowth": {
+    "formatted": 1357,
+    "raw": 858,
+    "factor": 1.582
+   },
    "specs": {
     "wind.spec.json": {
      "lines": 3,
@@ -49,7 +59,7 @@
      "lines": 105,
      "perLine": {
       "bytes": 116.9,
-      "tokens": 55.14,
+      "tokens": 55.15,
       "stmts": 1.419
      },
      "atBaseDensity": {
@@ -61,14 +71,27 @@
     "northern-lights.spec.json": {
      "lines": 188,
      "perLine": {
-      "bytes": 116.2,
-      "tokens": 50.98,
+      "bytes": 116.5,
+      "tokens": 51.05,
       "stmts": 1.745
      },
      "atBaseDensity": {
       "bytes": 287,
       "tokens": 285,
       "stmts": 271
+     }
+    },
+    "lava.spec.json": {
+     "lines": 2,
+     "perLine": {
+      "bytes": 178.5,
+      "tokens": 91,
+      "stmts": 2.5
+     },
+     "atBaseDensity": {
+      "bytes": 5,
+      "tokens": 5,
+      "stmts": 4
      }
     }
    }
@@ -92,6 +115,12 @@
    "bytes": 161,
    "tokens": 172,
    "stmts": 123
+  },
+  "lava.spec.json": {
+   "lines": 2,
+   "bytes": 5,
+   "tokens": 5,
+   "stmts": 4
   }
  }
 }

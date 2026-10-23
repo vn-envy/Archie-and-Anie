@@ -1,7 +1,7 @@
 {
  "before": 0,
- "spent": 0.192745,
- "total": 0.192745,
+ "spent": 0.192695,
+ "total": 0.192695,
  "capped": false,
  "rows": [
   {
@@ -15,10 +15,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 63,
-   "meanUsd": 0.003209,
-   "p50Ms": 348,
-   "tokensIn": 30112,
-   "tokensOut": 13230
+   "meanUsd": 0.003208,
+   "p50Ms": 403,
+   "tokensIn": 30293,
+   "tokensOut": 13189
   },
   {
    "group": "compose body-stub claude-sonnet-5-5",
@@ -31,10 +31,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 63,
-   "meanUsd": 0.06104,
-   "p50Ms": 382,
-   "tokensIn": 30112,
-   "tokensOut": 13230
+   "meanUsd": 0.061024,
+   "p50Ms": 369,
+   "tokensIn": 30293,
+   "tokensOut": 13189
   }
  ]
 }

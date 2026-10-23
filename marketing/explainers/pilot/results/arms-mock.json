@@ -1,7 +1,7 @@
 {
- "before": 0.192745,
- "spent": 0.910715,
- "total": 1.10346,
+ "before": 0.192695,
+ "spent": 0.902775,
+ "total": 1.09547,
  "capped": false,
  "rows": [
   {
@@ -15,10 +15,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 48,
-   "meanUsd": 0.001354,
-   "p50Ms": 602,
-   "tokensIn": 20375,
-   "tokensOut": 4049
+   "meanUsd": 0.001342,
+   "p50Ms": 704,
+   "tokensIn": 20140,
+   "tokensOut": 4021
   },
   {
    "group": "pack el-nino claude-sonnet-5-5",
@@ -31,10 +31,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 48,
-   "meanUsd": 0.024745,
-   "p50Ms": 602,
-   "tokensIn": 20375,
-   "tokensOut": 4049
+   "meanUsd": 0.024495,
+   "p50Ms": 624,
+   "tokensIn": 20140,
+   "tokensOut": 4021
   },
   {
    "group": "pack northern-lights claude-haiku-5-5",
@@ -47,9 +47,9 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 60,
-   "meanUsd": 0.001511,
-   "p50Ms": 247,
-   "tokensIn": 21795,
+   "meanUsd": 0.001501,
+   "p50Ms": 238,
+   "tokensIn": 21495,
    "tokensOut": 4710
   },
   {
@@ -63,9 +63,9 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 60,
-   "meanUsd": 0.027773,
-   "p50Ms": 283,
-   "tokensIn": 21795,
+   "meanUsd": 0.027573,
+   "p50Ms": 239,
+   "tokensIn": 21495,
    "tokensOut": 4710
   },
   {
@@ -79,10 +79,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 57,
-   "meanUsd": 0.001266,
-   "p50Ms": 768,
-   "tokensIn": 21989,
-   "tokensOut": 3194
+   "meanUsd": 0.001262,
+   "p50Ms": 503,
+   "tokensIn": 21944,
+   "tokensOut": 3179
   },
   {
    "group": "pack lava-fountain claude-sonnet-5-5",
@@ -95,10 +95,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 57,
-   "meanUsd": 0.022407,
-   "p50Ms": 608,
-   "tokensIn": 21989,
-   "tokensOut": 3194
+   "meanUsd": 0.022327,
+   "p50Ms": 515,
+   "tokensIn": 21944,
+   "tokensOut": 3179
   },
   {
    "group": "pack wind-turbine claude-haiku-5-5",
@@ -111,10 +111,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 72,
-   "meanUsd": 0.001324,
-   "p50Ms": 764,
-   "tokensIn": 21302,
-   "tokensOut": 3689
+   "meanUsd": 0.00132,
+   "p50Ms": 616,
+   "tokensIn": 21193,
+   "tokensOut": 3676
   },
   {
    "group": "pack wind-turbine claude-sonnet-5-5",
@@ -127,10 +127,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 72,
-   "meanUsd": 0.021429,
-   "p50Ms": 721,
-   "tokensIn": 21302,
-   "tokensOut": 3689
+   "meanUsd": 0.021313,
+   "p50Ms": 622,
+   "tokensIn": 21193,
+   "tokensOut": 3676
   },
   {
    "group": "compose el-nino claude-haiku-5-5",
@@ -143,10 +143,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 48,
-   "meanUsd": 0.002586,
-   "p50Ms": 791,
-   "tokensIn": 13560,
-   "tokensOut": 12806
+   "meanUsd": 0.002554,
+   "p50Ms": 713,
+   "tokensIn": 13474,
+   "tokensOut": 12629
   },
   {
    "group": "compose el-nino claude-sonnet-5-5",
@@ -159,10 +159,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 48,
-   "meanUsd": 0.049392,
-   "p50Ms": 715,
-   "tokensIn": 13560,
-   "tokensOut": 12806
+   "meanUsd": 0.048744,
+   "p50Ms": 640,
+   "tokensIn": 13474,
+   "tokensOut": 12629
   },
   {
    "group": "compose northern-lights claude-haiku-5-5",
@@ -175,10 +175,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 60,
-   "meanUsd": 0.002807,
-   "p50Ms": 326,
-   "tokensIn": 13064,
-   "tokensOut": 14233
+   "meanUsd": 0.002771,
+   "p50Ms": 221,
+   "tokensIn": 12974,
+   "tokensOut": 14033
   },
   {
    "group": "compose northern-lights claude-sonnet-5-5",
@@ -191,10 +191,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 60,
-   "meanUsd": 0.053696,
-   "p50Ms": 287,
-   "tokensIn": 13064,
-   "tokensOut": 14233
+   "meanUsd": 0.052969,
+   "p50Ms": 244,
+   "tokensIn": 12974,
+   "tokensOut": 14033
   },
   {
    "group": "compose lava-fountain claude-haiku-5-5",
@@ -207,10 +207,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 57,
-   "meanUsd": 0.002634,
-   "p50Ms": 731,
-   "tokensIn": 15190,
-   "tokensOut": 12762
+   "meanUsd": 0.002625,
+   "p50Ms": 543,
+   "tokensIn": 15139,
+   "tokensOut": 12718
   },
   {
    "group": "compose lava-fountain claude-sonnet-5-5",
@@ -223,10 +223,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 57,
-   "meanUsd": 0.049768,
-   "p50Ms": 631,
-   "tokensIn": 15190,
-   "tokensOut": 12762
+   "meanUsd": 0.049587,
+   "p50Ms": 504,
+   "tokensIn": 15139,
+   "tokensOut": 12718
   },
   {
    "group": "compose wind-turbine claude-haiku-5-5",
@@ -239,10 +239,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 72,
-   "meanUsd": 0.002188,
-   "p50Ms": 850,
-   "tokensIn": 15262,
-   "tokensOut": 10076
+   "meanUsd": 0.002172,
+   "p50Ms": 671,
+   "tokensIn": 15197,
+   "tokensOut": 9993
   },
   {
    "group": "compose wind-turbine claude-sonnet-5-5",
@@ -255,10 +255,10 @@
    "unsupported": 0,
    "contradicted": 0,
    "unanswered": 72,
-   "meanUsd": 0.038692,
-   "p50Ms": 750,
-   "tokensIn": 15262,
-   "tokensOut": 10076
+   "meanUsd": 0.038372,
+   "p50Ms": 665,
+   "tokensIn": 15197,
+   "tokensOut": 9993
   }
  ]
 }

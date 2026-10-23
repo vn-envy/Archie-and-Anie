@@ -1,29 +1,29 @@
 {
- "cases": 89,
+ "cases": 171,
  "bad": 0,
  "rows": [
   {
    "case": "lava as written",
    "ok": true,
-   "id": "xs_0a838190fc08",
+   "id": "xs_f015bec3e5de",
    "msgs": []
   },
   {
    "case": "wind as written",
    "ok": true,
-   "id": "xs_8ee664ed4a12",
+   "id": "xs_6f97b76b6007",
    "msgs": []
   },
   {
    "case": "elnino as written",
    "ok": true,
-   "id": "xs_33a2d8f5adb2",
+   "id": "xs_3d97da368bf4",
    "msgs": []
   },
   {
    "case": "nl as written",
    "ok": true,
-   "id": "xs_b4de7150c82a",
+   "id": "xs_188036ef9728",
    "msgs": []
   },
   {
@@ -319,7 +319,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: arcArrow is not drawn on a stage here"
+    "phen.7: arcArrow is not drawn on a stage or any other host in v0"
    ]
   },
   {
@@ -328,7 +328,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: arcArrow is not drawn on a pipe here"
+    "phen.7: arcArrow is not drawn on a pipe or any other host in v0"
    ]
   },
   {
@@ -337,7 +337,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: conductor is not drawn on a stage here"
+    "phen.7: conductor is not drawn on a stage or any other host in v0"
    ]
   },
   {
@@ -346,7 +346,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: conductor is not drawn on a pipe here"
+    "phen.7: conductor is not drawn on a pipe or any other host in v0"
    ]
   },
   {
@@ -355,7 +355,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: cone is not drawn on a stage here"
+    "phen.7: cone is not drawn on a stage or any other host in v0"
    ]
   },
   {
@@ -364,7 +364,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: cone is not drawn on a pipe here"
+    "phen.7: cone is not drawn on a pipe or any other host in v0"
    ]
   },
   {
@@ -373,7 +373,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: waveArcs is not drawn on a stage here"
+    "phen.7: waveArcs is not drawn on a stage or any other host in v0"
    ]
   },
   {
@@ -382,7 +382,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.7: waveArcs is not drawn on a pipe here"
+    "phen.7: waveArcs is not drawn on a pipe or any other host in v0"
    ]
   },
   {
@@ -517,7 +517,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.4: waveArcs is not drawn on an instrument (radar) here"
+    "phen.4: waveArcs is not drawn on an instrument or any other host in v0"
    ]
   },
   {
@@ -706,7 +706,8 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "parts.12: an atom is drawn in a magnifier, and no beat magnifies mid, which a beat or a shot names"
+    "parts.12: an atom is drawn in a magnifier, and no beat magnifies mid, which a beat or a shot names",
+    "parts.12.radius: mid's radius is not read here: an atom is drawn at one size in its magnifier (atomIn)"
    ]
   },
   {
@@ -731,7 +732,8 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "parts.7: a radar is drawn over or in a sea"
+    "parts.7: a radar is drawn over or in a sea",
+    "parts.7.at: sat's at is not read here: a dial, a radar or a buoy stands where its stage puts it, to its height"
    ]
   },
   {
@@ -741,6 +743,733 @@
    "where": "compile",
    "msgs": [
     "parts.11: a meter is drawn while a shot frames it, and no shot does"
+   ]
+  },
+  {
+   "case": "a drum's pitch",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7.pitch: generator's pitch is not read here: a drum is drawn from its radius, its length (hub) and its spin (drum)"
+   ]
+  },
+  {
+   "case": "a drum's blade count",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7.blades: generator's blades is not read here: a drum is drawn from its radius, its length (hub) and its spin (drum)"
+   ]
+  },
+  {
+   "case": "a drum's faces",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7.faces: generator's faces is not read here: a drum is drawn from its radius, its length (hub) and its spin (drum)"
+   ]
+  },
+  {
+   "case": "a rotor with blades and no blade count",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.3: a rotor with blades says how many (blades) and which way it faces (faces)"
+   ]
+  },
+  {
+   "case": "a housing's offset",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.2.offset: nacelle's offset is not read here: a housing sits on its tower; offset and depth place a lens in a section"
+   ]
+  },
+  {
+   "case": "a housing's depth",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.2.depth: nacelle's depth is not read here: a housing sits on its tower; offset and depth place a lens in a section"
+   ]
+  },
+  {
+   "case": "a planet's offset",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.0.offset: earth's offset is not read here: a planet is the centre of its space; offset places a body from the part it is at"
+   ]
+  },
+  {
+   "case": "a tower's spin",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.1.spin: tower's spin is not read here: a tower is a still column to its height (shaftDraw)"
+   ]
+  },
+  {
+   "case": "a tower's length (it stands to its height)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.1.length: tower's length is not read here: a tower is a still column to its height (shaftDraw)"
+   ]
+  },
+  {
+   "case": "a shaft in a housing's height",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.4.height: mainshaft's height is not read here: a shaft in a housing runs its length"
+   ]
+  },
+  {
+   "case": "a shaft in a housing with two radii",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.4.radius: mainshaft's radius is not read here: a shaft in a housing is a cylinder of one radius (only a tower tapers)"
+   ]
+  },
+  {
+   "case": "a layer in a section's tilt",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7.tilt: sill's tilt is not read here: a layer in a section runs from one depth to another; only a sea's layer tilts"
+   ]
+  },
+  {
+   "case": "a layer in a section with no top depth",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7.from: sill needs its from: a layer in a section runs from one depth to another; only a sea's layer tilts"
+   ]
+  },
+  {
+   "case": "a layer in a sea's top depth",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.1.from: warm's from is not read here: a layer in a sea runs from the surface down to its bed (zBed)"
+   ]
+  },
+  {
+   "case": "a radar's channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.9.dial: sat's dial is not read here: a radar or a buoy reads no channel"
+   ]
+  },
+  {
+   "case": "a radar's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.9.at: sat's at is not read here: a dial, a radar or a buoy stands where its stage puts it, to its height"
+   ]
+  },
+  {
+   "case": "a dial's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.3.at: tilt's at is not read here: a dial, a radar or a buoy stands where its stage puts it, to its height"
+   ]
+  },
+  {
+   "case": "a dial with no height",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.3.height: tilt needs its height: a dial, a radar or a buoy stands where its stage puts it, to its height"
+   ]
+  },
+  {
+   "case": "a meter's height",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.11.height: meter's height is not read here: a meter is drawn at one size, beside the anchor (at) of its host"
+   ]
+  },
+  {
+   "case": "a meter with no anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.11.at: meter needs its at: a meter is drawn at one size, beside the anchor (at) of its host"
+   ]
+  },
+  {
+   "case": "an atom's radius",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.10.radius: low's radius is not read here: an atom is drawn at one size in its magnifier (atomIn)"
+   ]
+  },
+  {
+   "case": "a star with no radius",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.1.radius: sun needs its radius: a planet, a star or a travelling body is drawn to its radius"
+   ]
+  },
+  {
+   "case": "a sea's loop's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7.at: walker's at is not read here: a sea's loop stands at its pos channel"
+   ]
+  },
+  {
+   "case": "water rising up a sea's face with a reach",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.4.reach: upwell's reach is not read here: water rising up a sea's face rises to its surface (flowOf)"
+   ]
+  },
+  {
+   "case": "a field with no reach",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.8.reach: curtain needs its reach: a field is drawn to its reach"
+   ]
+  },
+  {
+   "case": "a sea with no section",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.0.section: sea's section \"none\" is not drawn: a sea is drawn opened along its near face (drawSea): its section is 'front'"
+   ]
+  },
+  {
+   "case": "a flat stage with a section",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.0.section: ground's section \"front\" is not drawn: a flat stage is drawn whole (no section): 'none'"
+   ]
+  },
+  {
+   "case": "a flat stage with three strata",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.0.strata: ground's strata 3 is not drawn: a flat stage draws at most two strata"
+   ]
+  },
+  {
+   "case": "a prop's cs_ shape",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.8.shape: transformer's shape is not read here: a cs_ shape is drawn by P4's shape compiler (pilot/gaps.md G4): v0 would draw the prop's form instead"
+   ]
+  },
+  {
+   "case": "a figure's cs_ shape, in a family preview",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.10.shape: body's shape is not read here: a cs_ shape is drawn by P4's shape compiler (pilot/gaps.md G4): v0 would draw the prop's form instead"
+   ]
+  },
+  {
+   "case": "a jet's height dimension's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.7.notes.0.axis: the dim h220 on vent is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "a rotor's dimension's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.0.notes.0.axis: the dim hub110 on rotor is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "the magnetopause's dimension's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.3.notes.0.axis: the dim r60 on mpause is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "a curtain's dimension's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.0.notes.0.axis: the dim alt on curtain is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "a sea's dimension's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.1.notes.0.axis: the dim half on sea is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "a quantity's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.5.notes.0.axis: the qty spd on warm is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "a plain note's axis",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.0.notes.0.axis: the note west on sea is placed without its axis (notesOf)"
+   ]
+  },
+  {
+   "case": "a plain dimension's axis (the one placement that reads it)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": []
+  },
+  {
+   "case": "a curtain's dimension's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.0.notes.0.at: the dim alt on curtain is placed without its at (notesOf)"
+   ]
+  },
+  {
+   "case": "a jet's dimension's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.7.notes.0.at: the dim h220 on vent is placed without its at (notesOf)"
+   ]
+  },
+  {
+   "case": "an atom's quantity's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.8.notes.0.at: the qty gl on low is placed without its at (notesOf)"
+   ]
+  },
+  {
+   "case": "a quantity's anchor beside a framed meter",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.2.notes.0.at: the qty p5 on meter is placed without its at (notesOf)"
+   ]
+  },
+  {
+   "case": "a cable's quantity's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.8.notes.0.at: the qty kv on hvcable is placed without its at (notesOf)"
+   ]
+  },
+  {
+   "case": "a label's anchor on a framed dial",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.3.labels.0.at: the label urad on tilt is placed at its dial's scale, without its at (labelsOf)"
+   ]
+  },
+  {
+   "case": "a label's side on the magnified part",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.4.labels.0.side: the label dis on conduit is placed in the magnifier, without its side (labelsOf)"
+   ]
+  },
+  {
+   "case": "a label's side 'left' (read by nothing: at says the side)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.3.labels.0.side: Invalid enum value. Expected 'up' | 'down', received 'left'"
+   ]
+  },
+  {
+   "case": "a cable's width",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.10.width: hvcable's width is not read here: a cable is drawn at one width (cableDraw)"
+   ]
+  },
+  {
+   "case": "a pipe in a section with no width",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.6.width: conduit needs its width: a pipe in a section is drawn to its width"
+   ]
+  },
+  {
+   "case": "field lines over a curtain as loops",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.9.form: skyfield's form \"loops\" is not drawn: field lines over a curtain are drawn as lines (drawSky)"
+   ]
+  },
+  {
+   "case": "an atom as a globe",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.10.form: low's form \"globe\" is not drawn: a travelling cloud or an atom is drawn as a disc"
+   ]
+  },
+  {
+   "case": "a travelling cloud as a globe",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.5.form: cme's form \"globe\" is not drawn: a travelling cloud or an atom is drawn as a disc"
+   ]
+  },
+  {
+   "case": "a magnifier beat's caption anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.3.caption.at: the caption of lift hangs from its magnifier, without its part's anchor (capOf)"
+   ]
+  },
+  {
+   "case": "a role nothing draws (El Nino's radar is drawn as structure)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.9.role: sat's role is not read here: it is drawn in its kind's own role (a part's role is drawn only by a beat captioned on it with no acc, a sea's flow, a ridge, the planet, its star, a travelling body or a prop in a housing)"
+   ]
+  },
+  {
+   "case": "a role a beat's accent reads (a beat captioned on the sea with no acc)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": []
+  },
+  {
+   "case": "a role the drawing reads (the planet's)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": []
+  },
+  {
+   "case": "a cell's role, in a family preview (its card: its colour is its role)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "family preview, not drawn: parts.7: a membrane is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "family preview, not drawn: parts.8: a valve is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "family preview, not drawn: parts.9: a cell is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "family preview, not drawn: parts.10: a figure (the body outline) is drawn by the body family's first pack",
+    "family preview, not drawn: phen.7: particles on a membrane is drawn by the body family's first pack",
+    "family preview, not drawn: phen.8: rings on a cell is drawn by the body family's first pack",
+    "family preview, not drawn: beats.13.reveal.magnify: a magnifier on a membrane is drawn by the body family's first pack"
+   ]
+  },
+  {
+   "case": "a dial caption's anchor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.3.caption.at: the caption of tilt hangs from its dial, without its part's anchor (capOf)"
+   ]
+  },
+  {
+   "case": "a carried tag's own time (El Nino's TIME-LAPSE in arrive, kept from wave)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.6.tags.0.t: tl in arrive continues from the beat before it in every cut (until 'keep'): it keeps that beat's time, without its own t"
+   ]
+  },
+  {
+   "case": "a carried tag's own phase (northern lights' NOT TO SCALE in cross)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.2.tags.0.phase: nts in cross continues from the beat before it in every cut (until 'keep'): it keeps that beat's time, without its own phase"
+   ]
+  },
+  {
+   "case": "the same tag's time in a cut where the beat before does not carry it (tilt opening lava's lesson)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": []
+  },
+  {
+   "case": "a frame point's anchor on a part drawn from one point (the Sun's wind)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "shots.space.frame.1.at: wind is drawn from one point: the anchor centre names nothing on it (frame it by its id)"
+   ]
+  },
+  {
+   "case": "a caption's anchor on a part drawn from one point (a cloud over the sky)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.0.caption.at: clouds is drawn from one point: the caption's anchor top names nothing on it"
+   ]
+  },
+  {
+   "case": "the long cut's xDrop",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "cuts.long.xDrop: only the short cut has an X trim (the kit trims the short cut); this xDrop is read by nothing"
+   ]
+  },
+  {
+   "case": "the lesson cut's xDrop",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "cuts.lesson.xDrop: only the short cut has an X trim (the kit trims the short cut); this xDrop is read by nothing"
+   ]
+  },
+  {
+   "case": "bubbles on a section pipe no beat magnifies",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: bubbles in a pipe are drawn in a magnifier on it (magmaIn), and no beat magnifies feeder"
+   ]
+  },
+  {
+   "case": "the same, with a place channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: bubbles in a pipe are drawn in a magnifier on it (magmaIn), and no beat magnifies feeder"
+   ]
+  },
+  {
+   "case": "a label with a world tag's id",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.1.labels: item sch has a world tag's id"
+   ]
+  },
+  {
+   "case": "two world tags with one id",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "tags.1: world tag id sch is used twice"
+   ]
+  },
+  {
+   "case": "two facts with one id",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "facts.23: fact id f-height-range is used twice"
+   ]
+  },
+  {
+   "case": "Devanagari digits in the title",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "title: \"How a ५ km lava fountain *fires*\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "Arabic-Indic digits in a world tag",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "tags.0: \"SCHEMATIC · BULGE ٣\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "Thai digits in a chapter title",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.long.chapters.0.title: \"Fire ๕ times\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "full-width digits in a headline",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.short.headline: \"A fountain ５ km high\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a circled number in a chapter title",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.lesson.chapters.0.title: \"Inside ①\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a Roman numeral in the title",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "title: \"How a lava fountain *fires* Ⅲ\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a fraction in a headline",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.short.headline: \"Half (½) of it is gas\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a superscript exponent in a caption whose fact holds the base ('60 000⁶ km')",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.3: \"Earth's magnetic field is a shield. Abou\" writes a number in a sign that is not a digit (⁶): write it in digits a cited fact holds"
+   ]
+  },
+  {
+   "case": "a field around an edge ('above')",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.11.around: above is an edge of the stage: only a pipe comes in from one or goes out to one"
+   ]
+  },
+  {
+   "case": "a marker at an edge ('below')",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.7.at: below is an edge of the stage: only a pipe comes in from one or goes out to one"
+   ]
+  },
+  {
+   "case": "a membrane between an edge and a part, in a family preview",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.7.between.0: below is an edge of the stage: only a pipe comes in from one or goes out to one"
+   ]
+  },
+  {
+   "case": "cells in an edge, in a family preview",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.9.in: left is an edge of the stage: only a pipe comes in from one or goes out to one"
    ]
   },
   {
@@ -779,7 +1508,7 @@
    "ok": true,
    "where": "compile",
    "msgs": [
-    "phen.9: cone is not drawn on a pipe here"
+    "phen.9: cone is not drawn on a pipe or any other host in v0"
    ]
   },
   {
@@ -799,6 +1528,10 @@
   },
   {
    "case": "family preview stub draws",
+   "ok": true
+  },
+  {
+   "case": "a cut's start is drawn",
    "ok": true
   }
  ]

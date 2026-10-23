@@ -16,6 +16,7 @@ The plan started early: on 22 Oct the owner said "go now", so pilot days 1-3 ran
 | (stopped) | 11:48 - 18:19 | Not builder time. |
 | 3 | 18:19 - 19:25 | Re-ran the grammar-v0 gates on 9b04d73 (green, 18:21-18:24). Days 4-5: El Niño, the body family card, arms.mjs, then northern lights; the family gates over all four specs (19:14-19:21). |
 | 4 (fix pass, 23 Oct) | 06:44 - 07:42 | The two reviews' blocking items: see "Fix pass, 23 Oct" at the end. Not port time for either topic. |
+| 5 (fix pass 2, 23 Oct) | 11:37 - 14:20 | The review of the fix pass: see "Fix pass 2, 23 Oct" at the end. Not port time either. |
 
 Session 3 did not merge `origin/claude/p3-explain-anything`, though its resume note asked for it: the stream's rules say
 this branch never merges P3 (S11), and nothing in the pilot reads the integrated base's files.
@@ -412,8 +413,148 @@ the reference, and the lint still requires no honesty tag; northern lights' 16:9
 arrows over their text are drawing work for 11 Nov's notes; a shown "1" matching any 1 in a cited fact, and numbers
 written as words, stay outside the rule.
 
-### Tags (the integrator makes them)
+### Tags (the integrator makes them; superseded by fix pass 2 below)
 
 - `pilot-grammar-v0`: ready at 9b04d73, as before. The lava lesson defect was spec-only and needs no move.
-- `pilot-family-v0`: the fix pass's last commit is the candidate, once the integrator has ruled how S is read. The body
+- `pilot-family-v0`: the fix pass's last commit was the candidate; the review of the fix pass moved it (below).
+
+## Fix pass 2, 23 Oct (the review of the fix pass, 0647dd7..4e9c5c3)
+
+Session 5, 11:37 - 14:20 UTC on 23 Oct, from 4e9c5c3. The same rules as the first fix pass: no merge of P3, every
+command from `marketing/explainers` through `p3-tools/env-pilot.sh`, heavy ones through `p3-tools/heavy.sh` one at a
+time. Nothing under the scratchpad's `integrator/` or on `local/p4-heldout` was read, and no `git log --all` was run.
+(The review disclosed that one `git log --all` of theirs printed two subject lines from that branch; neither names an
+organ.) Nothing in this pass names or narrows the held-out organ: the body card and log name heart, lungs, kidneys and
+digestion evenly, as the corpus does, and `body-stub.mjs` is unchanged (a relabelled lava).
+
+### What was wrong, and what changed
+
+1. **drawnIssues accepted fields the drawing does not read where they are placed** (gates, blocking 1). A prop's
+   `cs_` shape, a drum's `pitch`, a housing's `offset` and `depth`, the planet's `offset`, a tower's `spin`, a note's
+   `axis` off a plain dimension (all four specs wrote one: lava h220 and h220r, wind hub110, northern lights r60) and
+   `xDrop` on the long or lesson cut each linted clean and drew the same frames as without it. compile.ts `drawnIssues`
+   now has:
+   - a FIELDS table every part of every spec runs through: fields a placement does not read are refused, fields it
+     needs (the grammar leaves them optional, because another placement does not read them) are required, and some
+     values are refused where they are not drawn (a sea's section is `front`, a flat stage's `none`; a flat stage draws
+     at most two strata, and the sky now reads its strata as a plain flat stage does);
+   - a note's `axis` and `at` as notesOf's branches read them; a label's `at` and `side` on a framed dial or on the
+     part the beat magnifies; a caption's anchor in a magnifier beat, on a dial, or on a part drawn from one point (an
+     atom, a star's wind, field lines over a curtain, a cloud over a sky, a meter, a marker), and a frame point's
+     anchor on such a part; `xDrop` outside the short cut;
+   - a part's `role` where nothing draws it: a role is drawn only by a beat captioned on the part with no `acc` of its
+     own, a sea's flow, a ridge, the planet, its star, a travelling body and a prop in a housing (the body family's
+     additions keep theirs: the card gives a cell its role's colour);
+   - an item's own `t` and `phase` where the beat before it carries it (`until: 'keep'`) in every cut that shows it
+     (long, short, its X trim, lesson): the kit keeps the earlier beat's time;
+   - the form of field lines over a curtain, of a travelling cloud and of an atom (drawn as lines, a disc, a disc);
+   - a prop's `cs_` shape refused everywhere, a family preview too (gaps.md G4: P4 has the shape compiler);
+   - a label's side is `up` or `down` only (spec.ts): `left` and `right` were read by nothing.
+   Optional in spec.ts now, and required where read: a rotor's `blades` and `faces` (a drum has none), an instrument's
+   `at` (a meter only) and `height` (not a meter), a body's `radius` (not an atom), a field's `reach` (not water rising
+   up a sea's face), a layer's `from` (not in a sea), a pipe's `width` (not a cable).
+   The specs drop what nothing read: `axis` on h220, h220r, hub110 and r60; northern lights alt's `at`; the generator's
+   `blades` and `faces`; the meter's `height`; the tilt dial's, radar's and buoy's `at`; the upwell's `reach` and the
+   warm layer's `from`; the atoms' `radius`; the cables' `width`; wind lift's and lava tilt's caption `at`; 15 roles
+   (lava's vent; El Niño's sea, warm, thermo, upwell, tower, sat; northern lights' field, mpause, wind, clouds,
+   curtain, skyfield and both atoms); the carried TIME-LAPSE tag's `t` and `phase` in El Niño's arrive and feedback and
+   its `t` in lava's tilt, and the carried NOT TO SCALE tag's `phase` in northern lights' cross; the anchor of the Sun's
+   wind in northern lights' space shot. Every cut of lava, wind and northern lights (long, short, X, lesson at both
+   aspects) draws the same frames and beat clocks as at 4e9c5c3 (96 frames a cut hashed against a copy of 4e9c5c3);
+   El Niño differs only by the r-feedback drive (non-blocking notes below).
+   How the fields were found: the review's list, a read of every branch of the drawing code, and a probe of the four
+   specs (every key of every object deleted; where the lint still passed and no frame changed, every other value
+   tried; each survivor then drawn at every 0.1 s of the beats it can touch, in every cut that holds them). Its first
+   run, at e885072 (2,898 deletions), found the roles, the carried items, the dial caption and the one-point frame
+   anchor above. Its run at the gates (64877f9, 2,875 deletions; the scratchpad's `streams/pilot/verify/fixer2/
+   inert-final.log`) lists nothing that is not read: what it still shows is a value the compiler would choose itself,
+   a cap that does not bind at the value written (a shot's `kMax`, a drive's `min`), an item time the kit's scheduler
+   raises to its own minimum (each read at a larger value), a drive's `action` (kit QA's, not drawn), the fact ids
+   (the fact-check's), the nacelle's `open: 'lid'` (the only value its placement allows) and lit lists that name a
+   part already drawn lit (lava's vent is always lit).
+2. **Bubbles in a pipe no beat magnifies drew nothing** (gates, blocking 2). drawnIssues refuses them, the converse of
+   the magnifier rule (a magnifier on a pipe needs its bubbles).
+
+Each rule has a lint case (`pilot/tools/lint-cases.mjs`): **171 of 171 as expected**, the four specs clean.
+
+### Non-blocking items
+
+Taken:
+- G0 refuses a beat item with a world tag's id, two world tags with one id and two facts with one id (a label sharing
+  a world tag's id drew in the tag's place).
+- The title, world tags, chapter titles and headlines hold no number character of any kind (`\p{N}`: ①, Ⅲ, ½, ⁶),
+  and words that cite facts write numbers in digits (`\p{No}`, `\p{Nl}` refused: "60 000⁶ km" passed before).
+- An edge word is a relation only for a pipe's ends; in, on, at, around and between refuse it (the compiler threw a
+  TypeError before).
+- Lint cases for non-ASCII digits in the title, a world tag, a chapter title and a headline, and one that fails when a
+  cut's `start` is not drawn (planted control: with setup ignoring `start`, "0 of 4 opening frames differ").
+- El Niño's r-feedback drives the trades to 0.25, not 0.5, so they weaken in the lesson too (the wave beat leaves
+  them at 0.4). Frames change in r-feedback and after it only.
+- arms.mjs: runArms refuses to run without a ledger, writes its entry when it starts and after every call, and charges
+  a call that throws its worst case; the compose prompt leaves out the four phenomena drawn on no host
+  (`compile.ts UNHOSTED_PHEN`, refused by name); `--key=value` is parsed, so `--live=1` exits 2 like `--live`.
+- density.mjs records the formatter growth factor (compile.ts at 9b04d73: 1,357 formatted non-blank lines / 858 raw
+  lines = 1.582), the factor log.md's "in 9b04d73 lines" row used without a source.
+- The body card's section 3 rule and gaps.md G4 say the compiler refuses unread fields and the `cs_` shape.
+
+Not taken (recorded for the 11 Nov review or the integrator):
+- The 9:16 plate rule holds for the four specs, not for labels at the grammar's 28-character maximum (El Niño's
+  `capped` plate falls back onto the caption's leader, `fb` and `rain` meet, and notes are not obstacles). Kit QA
+  fails such a spec (8 checks in the review's stress spec), so on days 6-7 it would show as QA failures in compose and
+  pack-fill runs, not as bad frames.
+- X-trim defects present since 304127c: northern lights' shield beat shows no cloud and "CLOUD NOT TO SCALE" with none
+  on screen, that tag's box overlaps the "~60 000 km" note by 9 px; lava's X trim keeps FD at 1 and S at 0.62 from fizz
+  through reset (gaps.md G5). qa-spec.mjs does not run the X trim.
+- Northern lights' lesson keeps OP at 1 through oval and atom (tail is dropped): harmless, the frames match the kit's.
+- Northern lights' short sky beat: the CLOUDS plate sits on the curtain's base (a field, not a COMPACT obstacle); El
+  Niño's short measure beat: the RADAR ALTIMETER plate touches the cloud tower by about 2 px. Both legible.
+- El Niño's and northern lights' 16:9 lesson cuts run 89.8 s, 0.2 s under the 90 s cap: any caption growth breaks it.
+- Fields still written and not read, all inside a tuple the grammar requires: a lens chamber's `size[1]`, a cloud's
+  and a ridge's `size[0..1]`. A beat's `lit` list is not checked against parts that have no lit state (a stage, a
+  recess, a star); the four specs light only parts drawn lit. A marker no label names, and an atom no beat names,
+  draw nothing (by design).
+- The mock's fact-check answers no verdicts, so the verdict counts read "unanswered" (as before).
+
+### Gate measures at fix pass 2's head
+
+| Measure | lava (design) | wind (design) | El Niño | Northern lights |
+|---|---|---|---|---|
+| Outside lines (O) | 0 | 0 | 0 | 0 |
+| S, raw lines (C.5), spec.ts + compile.ts since 9b04d73 | 2 | 3 | **105** | **192** |
+| S at 9b04d73's density: by bytes / tokens / statements | | | 161 / 172 / 123 | 292 / 289 / 276 |
+| S after one formatter run (TypeScript's printer) | 15 | 18 | 191 | 412 |
+| the same, in 9b04d73 lines (÷ 1.582, density.mjs) | | | 121 | 260 |
+| Spec, canonical (at most 25 KB) | 17,583 B | 13,739 B | 17,575 B | 19,958 B |
+| Content id | `xs_f015bec3e5de` | `xs_6f97b76b6007` | `xs_3d97da368bf4` | `xs_188036ef9728` |
+| Beat times, worst (long / short), every mark incl. move end | 0.145 / 0.40 s | 0 / 0 s | 0 / 0 s | 0 / 0 s |
+| Kit QA, colour-light, colour-dark, mono-light | GREEN (108) | GREEN (108) | GREEN (108) | GREEN (108) |
+| Lesson cut, 16:9 / 9:16 | 84.4 / 63.5 s | 88.8 / 65.2 s | 89.8 / 66.8 s | 89.8 / 63.4 s |
+| Frame build p95, worst page (under 33 ms) | 7.8 ms | 7.8 ms | 9.2 ms | 18.6 ms |
+| Spec bundle, min + gzip (reference) | 94.6 KB (45.2) | 93.8 KB (49.5) | 94.8 KB (43.3) | 94.9 KB (48.4) |
+
+Sources: `pilot/results/gates-family.log` (tsc, the lint cases, compare and three-palette QA, 13:29-13:31 UTC) and
+the scratchpad's `streams/pilot/verify/fixer2/gates2.log` (frame build, coverage, density, arms, 13:31-13:34; load
+0.6-2.2 on 4 CPUs, so the frame times are quieter than the first fix pass's), `pilot/results/*-times.json`,
+`*-qa.txt`, `*-frames.json`, `coverage-family.json` (raw), `coverage-format.json` (`--format`),
+`density-family.json` and `lint-cases.json`. tsc is clean. The beat-time and QA files are byte for byte the first fix
+pass's: no beat moved and no check changed. O is 0: `git diff --name-only 2ec1822` lists only `kit/spec/**` and
+`pilot/**`, and nothing in `kit/src/**`, `tools/**` or the product changed.
+
+S, raw: El Niño and northern lights are unchanged (105 and 192). The new lint rules are tables and loops every spec
+runs (FIELDS, the notes, labels, captions and carried items), so none is one topic's line. The design set's 2 and 3
+are lines this pass touched for the optional fields that only that spec runs: lava's dial post and a dome's layer
+depths, wind's meter anchor. Formatted, northern lights is one line up (411 to 412): the fallback field branch that
+only its skyfield takes now carries the `reach!` the optional field needs. spec.ts has 266 executable lines (all run
+by some spec), compile.ts 1,419 (17 run by none, as before: the body family's stand-ins among them).
+
+Mock arms (`--arm compose --stub`, then `--packs elnino,northern-lights,lava,wind`, one ledger): **6 of 6** compose
+runs on the body stub lint within one repair, each listing 7 family-preview items not drawn; **48 of 48** pack-fill
+and compose runs on the four packs. Mock-priced spend $0.19 + $0.90 = $1.10 of the $5 cap, carried by the ledger,
+which now holds each run's entry from its first call. `--live` and `--live=1` exit 2
+(`pilot/results/arms-stub.json`, `arms-mock.json`).
+
+### Tags (the integrator makes them)
+
+- `pilot-grammar-v0`: ready at 9b04d73, as before.
+- `pilot-family-v0`: fix pass 2's last commit is the candidate, once the integrator has ruled how S is read. The body
   card is frozen with it, and the held-out port's S counts from it.
