@@ -4,7 +4,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
 import {build,transform} from 'esbuild';
-import {lessonSide,SIDE_CATEGORIES,SIDE_LISTS,SIDE_MAX_LINES,type LessonClass} from '../lib/architecture/lesson-side.ts';
+import {lessonGroup,lessonSide,SIDE_CATEGORIES,SIDE_LISTS,SIDE_MAX_LINES,type LessonClass} from '../lib/architecture/lesson-side.ts';
 import {LESSON_DRAFT,lessonLines,type LessonInput} from '../lib/architecture/lesson-prompt.ts';
 import {EVENTS,SCENE_CATEGORIES,SCENE_EVENTS,SCENE_STAGES,isEvent} from '../lib/studio/referrals.ts';
 
@@ -142,6 +142,8 @@ assert.equal(lessonSide({kind:'script',text:long}).side,'diagram','lines after t
 assert.equal(lessonSide({kind:'outline',text:'Volcanoes\nnotes for Monday\nbring a pencil'}).cls,'unknown','one decided line is not enough');
 assert.equal(lessonSide({kind:'outline',text:'The heart pumps blood\nThe lungs take in air\nA nurse checks the patient'}).side,'scene','2 of 3 is a 2/3 majority');
 assert.equal(lessonSide({kind:'outline',text:'The heart pumps blood\nA nurse checks the patient\nA doctor reads the chart'}).side,'diagram','1 of 3 is not');
+// The chip reads lessonGroup: a group exactly when the class is mechanism, and the same group lessonSide gives.
+for(const {it,lesson} of lessons){const r=lessonSide(lesson),g=lessonGroup(lesson);assert(g===r.category&&!!g===(r.cls==='mechanism')&&(r.side==='scene')===!!g,`lessonGroup: ${it.id} -> ${g} beside ${JSON.stringify(r)}`);}
 const sample=lessons.filter((_,i)=>i%9===0).map(x=>x.lesson),first=sample.map(l=>JSON.stringify(lessonSide(l)));
 for(let run=0;run<1000;run++){const i=run%sample.length;assert.equal(JSON.stringify(lessonSide(sample[i])),first[i],'1,000 repeat runs give one answer');}
 ok();

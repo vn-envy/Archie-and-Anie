@@ -76,12 +76,22 @@ function judge(s:string):Line{
  });
  return {c:human||passive&&by!=2?'process':p>m?mixed?'mixed':'process':m>p&&first!=='p'?'mechanism':p||m?'mixed':'unknown',cues};
 }
-/** The side of the split a lesson falls on. Deterministic and pure: the same lesson always gets the same answer. */
+/** A lesson's lines as the router reads them, each judged: a topic is one line; an outline or a script is its first 40
+ *  non-blank lines. A line ends at a line break (\n, \r\n or \r, as lessonLines), and also at U+2028 or U+2029, which
+ *  lessonLines keeps inside a line; nobody types those. */
+const read=(i:LessonInput)=>(i.kind==='topic'?[i.text]:(i.text.match(/.*\S.*/g)??[]).slice(0,SIDE_MAX_LINES)).map(judge);
+/** The group of a lesson on the scene side, or undefined on the diagram side: what the chip reads, lessonSide(i).category
+ *  without the rest, so that the chip's lazy chunk carries only this. A topic is on the scene side when its line is a
+ *  mechanism; an outline or a script with 2 or more decided lines of which 2/3 are mechanism lines. The group is the one
+ *  named most often on the mechanism lines; a tie goes to the group that got there first. */
+export function lessonGroup(i:LessonInput):SceneCategory|undefined{
+ const lines=read(i),mech=lines.filter(l=>l.c=='mechanism'),decided=lines.filter(l=>l.c!='unknown').length,n:Record<string,number>={};let category:string|undefined;
+ if(i.kind=='topic'?mech[0]:decided>1&&mech.length*3>=decided*2)for(const l of mech)for(const w of l.cues){const c=dict.get(w)!;if(c[1]&&(n[c]=-~n[c])>~~n[category!])category=c;}
+ return category as SceneCategory|undefined;
+}
+/** The side of the split a lesson falls on, its class and its cues. Deterministic and pure: the same lesson always gets
+ *  the same answer. A mechanism is exactly a lesson with a group. */
 export function lessonSide(i:LessonInput):LessonSide{
- const topic=i.kind==='topic',lines=(topic?[i.text]:(i.text.match(/.*\S.*/g)??[]).slice(0,SIDE_MAX_LINES)).map(judge);
- const count=(c:LessonClass)=>lines.filter(l=>l.c===c).length,mech=count('mechanism'),decided=lines.length-count('unknown'),scene=topic?mech:decided>1&&mech*3>=decided*2,n:Record<string,number>={};
- let category:string|undefined;
- // The group named most often on the mechanism lines; a tie goes to the group that got there first.
- if(scene)for(const l of lines)if(l.c==='mechanism')for(const w of l.cues){const c=dict.get(w)!;if(c[1]&&(n[c]=-~n[c])>~~n[category!])category=c;}
- return {cls:scene?'mechanism':topic?lines[0].c:decided<2?'unknown':count('process')*3>=decided*2?'process':'mixed',side:scene?'scene':'diagram',category:category as SceneCategory|undefined,cues:lines.flatMap(l=>l.cues)};
+ const category=lessonGroup(i),lines=read(i),decided=lines.filter(l=>l.c!='unknown').length;
+ return {cls:category?'mechanism':i.kind=='topic'?lines[0].c:decided<2?'unknown':lines.filter(l=>l.c=='process').length*3>=decided*2?'process':'mixed',side:category?'scene':'diagram',category,cues:lines.flatMap(l=>l.cues)};
 }
