@@ -65,11 +65,12 @@ ${win}<script>/* pilot page ${name} */\n${js}\n</script>
 /** the entry for a reference copied into pilot/refs/<slug>/ */
 export const refEntry = () => `import * as K from '../../../kit/src';\nimport world from './world';\nimport long from './long';\nimport short from './short';\nK.mount(world, { long, short });\n`;
 /** the entry for a compiled spec. cutSet 'kit' mounts its long and short cuts; 'lesson' mounts the lesson cut in both
- *  aspects (the kit's runtime knows only long, short and x: a gap, logged in pilot/gaps.md) */
-export const specEntry = (specFile, cutSet = 'kit') => `import * as K from '${path.relative(PILOT, path.join(KIT, 'kit/src')).split(path.sep).join('/')}';
+ *  aspects (the kit's runtime knows only long, short and x: a gap, logged in pilot/gaps.md). o.familyPreview compiles a
+ *  family's declared additions as stand-ins (compile.ts FAMILY_ADDS; the compose arm before the family's first pack) */
+export const specEntry = (specFile, cutSet = 'kit', o = {}) => `import * as K from '${path.relative(PILOT, path.join(KIT, 'kit/src')).split(path.sep).join('/')}';
 import { compileSpec } from '${path.relative(PILOT, path.join(KIT, 'kit/spec/compile')).split(path.sep).join('/')}';
 import spec from './${path.relative(PILOT, specFile).split(path.sep).join('/')}';
-const c = compileSpec(spec);
+const c = compileSpec(spec${o.familyPreview ? ', { familyPreview: true }' : ''});
 K.mount(c.world, ${cutSet === 'lesson' ? '{ long: c.lesson.h, short: c.lesson.v }' : '{ long: c.long, short: c.short }'});
 (window as any).__SPEC = { id: c.id, bytes: c.bytes, warnings: c.warnings };
 `;
