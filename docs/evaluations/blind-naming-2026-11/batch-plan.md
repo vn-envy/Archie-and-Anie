@@ -250,29 +250,96 @@ gates follow `thresholds.json` as adopted on 23 Oct: G8 and M gate, G6 and Mr re
 | glucose_ring | 4 | the oxygen, 26.25 | wafer 0.23 | 1,475 |
 
 Five of them were sketched on 22 Oct; their round 1 is that sketch as it stood. syringe and glucose_ring used all
-four rounds of cycle 1, so a redraw verdict gives them a cycle of two more.
+four rounds of cycle 1, so a redraw verdict gives them a cycle of two more. **Before the pre-screen:** a name-it miss
+on either makes it stuck, and two stuck specs are batch 1's whole allowance (D33).
 
-**The day-7 skill trial** (syringe, x_ray_film, co2_molecule, o2_molecule, glucose_ring): 14 rounds in all, 1 to 4
-each (mean 2.8), against the P2 spike's 4 critique rounds. The records give about 70,000 tokens and 60 minutes for
-the five, the builder's own rough count per round. Read them with the pre-trial work above (about 13 minutes on 22 Oct).
-Before each new spec's round 1, the builder also sketched it in dry runs and numeric probes of the kit (compile and
-gates, no views), as the skill's step 3 allows; those are not rounds.
+**The day-7 skill trial** (syringe, x_ray_film, co2_molecule, o2_molecule, glucose_ring): 14 counted rounds, 1 to 4
+each (mean 2.8). **Minutes and tokens were not measured.** The first version of this note gave about 60 minutes and
+70,000 tokens, from the builder's own guess for each round. The file times do not bear the minutes out, and nothing
+counted the tokens. So the fix pass of 23 Oct set `tokens` and `minutes` to null ("not measured") in every round of
+the 12 records, and shape-draft now writes null until a critique gives a measured value. What the file times show
+(23 Oct, UTC; `outputs/p3-drafts/<name>/`, the builder's scratch files and the commits):
+
+| Time | What |
+|---|---|
+| 17:44:31-17:44:37 | the two merges |
+| 17:49:51-17:50:10 | one dry run each of the five 22 Oct sketches and the two figures, with views |
+| 17:51:18 | a numeric probe of the medic |
+| 17:55:04-17:55:57 | four code commits |
+| 17:58:13-17:58:24 | round 1 of the five sketches (syringe, x_ray_film, order_ticket, ticket_rail, plated_dish) |
+| 18:01:43-18:05:22 | numeric probes of the five new specs |
+| 18:06:56 | the five sketches' round-1 critiques, written in one call |
+| 18:07:23-18:10:00 | the sketches' rounds 2 to 4 and their critiques, batched the same way |
+| 18:10:03-18:10:13 | one dry run each of the five new specs, with views |
+| 18:10:22 | a numeric probe of the five new specs |
+| 18:11:02-18:12:04 | the five new specs' round 1 and their critiques |
+| 18:12:10-18:14:21 | o2_molecule's rounds 2-3, glucose_ring's rounds 2-4, and their critiques |
+| 18:15:00 | the two batch-1 commits |
+| 18:15:24-18:16:29 | a probe of the figures, then the medic's and the chef's round 1 and their critiques |
+| 18:19:57-18:23:33 | the other commits |
+
+So the five trial specs fit in one **24.5-minute wall-clock window**: from the first dry run (17:49:51) to the last
+trial critique (18:14:21). The same window holds all of batch 1 (10 specs, 22 rounds), the figures' dry runs and
+probe, and four code commits. Rounds of several specs ran in the same calls, so no one round's minutes can be told
+apart. Batch 1's counted views and critiques alone run from 17:58:13 to 18:14:21, 16 minutes. Add the pre-trial work
+above (about 13 minutes on 22 Oct).
+
+**Dry runs wrote views.** The first version said the dry runs before round 1 had no views. They had them:
+`shape-draft --dry` writes `dry.png`, `dry-crops.png` and `dry-256.png`, as a round does. Each spec's last dry run
+survives (the files are overwritten), so the number of dry iterations is not known, but each of the 12 specs had at
+least one on 23 Oct. For four specs the spec changed after its last dry run and before round 1:
+- glucose_ring: the oxygen moved to the opposite corner and now sits on the ring, the ring's gauge went from 8 to 6,
+  and the motion moved from the oxygen to the ring. Its round-1 critique describes the dry render ("with the oxygen
+  at the far corner (the dry sketch) it read as a ring with a gem"), so that render was viewed and critiqued before
+  round 1.
+- o2_molecule: the bond gained a tone.
+- person_medic and person_chef: `size: 108` was added, after the numeric probe.
+
+For the other eight, the last dry run's spec is round 1's spec. The numeric probes printed numbers and drew nothing.
+So the trial's 2.8 is not like for like with the P2 spike's 4 critique rounds. Counting each spec's last dry run as an
+iteration gives at least 19 drawings for the five, at least 3.8 a spec.
 
 **Batch 2: 2 of 10 drawn.** person_medic and person_chef pass every gate, in round 1. Every figure is drawn at
-`size: 108`, the house person size: at the default size the medic's cross is 11.25 units, and at 108 it is 12.25
-and passes G6 (d) (integrator call 5 of 23 Oct). The other eight figures need props that `p3-Ba2` does not draw:
-gown, briefcase, ballot, sheet, gavel, headset, camera and hard hat. WS-Ba draws them in its step 5, tagged in
-`p3-B0`. Their briefs, sidecars and specs are written, and the sheet lists them as waiting. The patient sits on the
-near end of a white bed; with the bare sit pose, that bed passes every gate.
+`size: 108`. At the default size the medic's cross is 11.25 units; at 108 it is 12.25, so it passes G6 (d) by 0.25
+units (integrator call 5 of 23 Oct). **`size` does not give the figures one scale.** It is the fit target for each
+figure's own extent (`compile.ts`). The chef's toque makes the chef taller, so at 108 the chef is drawn at 0.87 of the
+medic's scale (1.755 against 2.014); without the toque it would be 2.014. To match the medic, the chef would need
+`size` 124, over spec.ts's maximum of 122. Each hat prop still to come (hard hat, headset, the mortarboard) and each
+hand prop that widens a figure shrinks its figure the same way. The first version of this note, C09 and the two
+critiques said the figures keep one scale. That was wrong, and each is corrected.
+
+**For WS-Ba's step 5** (the integrator to pass on): if people should share one scale, fit a figure on its bare extent,
+or add a prop scale that leaves the fit alone. And grow medic_cross to at least 12 units at the default size: at 24 px
+the cross is about 2 by 3 px, a red fleck that all but vanishes in ink, and any change to the pose height or the motion's
+extent drops it under 12 at size 108. If `size: 108` then goes, each figure gets a new round.
+
+The other eight figures need props that `p3-Ba2` does not draw: gown, briefcase, ballot, sheet, gavel, headset,
+camera and hard hat. WS-Ba draws them in its step 5, tagged in `p3-B0`. Their briefs, sidecars and specs are written,
+and the sheet lists them as waiting. The patient sits on the near end of a white bed. With the bare sit pose, that bed
+passes every gate, but it reads as a person on a block, close to person_seated ("a plain seat", batch 4); its round 1
+should make the bed read as a bed.
+
+The batch-2 sheet now opens with every drawn figure side by side, beside the person motif's customer, team and mentor,
+at 32 and 24 px, pixel-true. G8 never compares two drafts of one batch, and medic against chef is the closest pair in
+either batch (G8 0.43; silhouette overlap 0.79 at 64 px), so that strip is where look-alike figures show.
 
 **Not done here, and why.**
 - **The name-it pre-screen.** The skill gives the 24, 32 and 64 px render to a fresh-context helper that knows
   nothing of the shape. This session cannot start one, and the builder knows every name, so it did not guess for
-  itself. No shape is staged. The renders are in `outputs/p3-nameit/`, one per last round (the record names it), and
-  the draft synonym lists are in `items.json`.
+  itself. No shape is staged. The renders are in `outputs/p3-nameit/`. The first version said each record names its
+  render; none did. Since the fix pass of 23 Oct each round names its own (`nameItRender`, which shape-draft writes),
+  and check-shapes holds it to the file of its name, round and spec. Give the helper a copy of the PNG and no file
+  tools: the records name each render, so a helper that can search the repository could find the name. The draft
+  synonym lists are in `items.json`.
 - **Batch 2's other eight rounds**, until `p3-B0`.
 - **Indexing and registration.** Indexing is WS-A's "Index shape batch N" commit after the integrator's review;
   registration is the owner's "Approve shape batch N".
+
+**For the owner's 15 minutes on the draft lists.** Some synonyms are loose and may count a vague guess as a hit:
+"food" and "dish" (plated_dish), "ticket" and "receipt" (order_ticket), "baker" (person_chef), "secretary"
+(person_official), "manager" (person_business), and "vaccine" and "vaccination" (syringe: what it is for, not the
+object). "invalid" (person_patient) is dated and can offend, so the fix pass took it out. "screen" and "building" are
+now shared class words (D7), before video_screen, heart_monitor, bank_building and capitol_dome get lists.
 
 **Spec bytes** (the full-specs item; zlib level 6, as check-startup measures, each batch added to what comes before):
 
