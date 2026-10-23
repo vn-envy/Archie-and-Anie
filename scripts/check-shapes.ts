@@ -20,7 +20,7 @@ import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftProblems,fold,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftProblems,fold,itemsProblems,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
@@ -1111,6 +1111,16 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.deepEqual(draftProblems(n,{spec:readJson(f),meta:read(side),brief:read(brief)}),[],`${f}, its sidecar and its brief are well formed`);
   const folder=basename(join(f,'..'));
   assert.ok(folder==='R'||/^[1-7]$/.test(folder)&&(planned[folder]??[]).includes(n),`${f}: ${n} is in batch ${Object.entries(planned).filter(([b,l])=>b!=='P'&&l.includes(n)).map(([b])=>b).join(', ')||'none'} of spec-list.json, not in folder ${folder}`);
+ }
+ /* the draft synonym lists (D7): names on spec-list.json, each synonym in one list only, no shared class word */
+ {
+  const sl=readJson('scripts/fixtures/resolver/spec-list.json') as {persons:string[];specs:string[]},names=new Set([...sl.persons,...sl.specs]);
+  const base={sharedClass:['cell','person'],items:{syringe:{synonyms:['syringe','jab']},immune_cell:{synonyms:['white blood cell']}}};
+  assert.deepEqual(itemsProblems(base,names),[],'planted: two clean lists pass');
+  assert.match(itemsProblems({...base,items:{...base.items,syringe:{synonyms:['syringe','white blood cells']}}},names).join('\n'),/also in syringe's list|also in immune_cell's list/,'planted: a synonym in two lists (after folding plurals) fails');
+  assert.match(itemsProblems({...base,items:{...base.items,immune_cell:{synonyms:['Cells']}}},names).join('\n'),/shared class word/,'planted: a shared class word fails');
+  assert.match(itemsProblems({...base,items:{...base.items,no_such_spec:{synonyms:['thing']}}},names).join('\n'),/not a name on spec-list/,'planted: an item off the spec list fails');
+  if(existsSync(ITEMS_FILE))assert.deepEqual(itemsProblems(readJson(ITEMS_FILE),names),[],`${ITEMS_FILE}'s draft lists are unique and name no shared class`);
  }
  for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,registered:true}),[],`${n} has a complete review record`);}
  console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief), ${P3_NAMES.length} P3 registry ids; the planted records and drafts failed as they should`);

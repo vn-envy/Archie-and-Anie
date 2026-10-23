@@ -1,0 +1,239 @@
+{
+ "$comment": "Draft synonym lists for blind naming (docs/strategy/p3-explain-anything-plan.md, D7 and WS-Bb step 9), written by WS-Bb from the object and the spec list only. The name-it pre-screen scores against them (scripts/shape-draft.ts --name-it) and never writes to them. The owner approves each round's lists before its freeze ('Freeze blind-naming round N'). check-shapes refuses a synonym that sits in two lists (after folding case, articles and plurals) or that is a shared class word below, and an item that is not on spec-list.json.",
+ "sharedClass": [
+  "person",
+  "people",
+  "human",
+  "man",
+  "woman",
+  "figure",
+  "worker in uniform",
+  "cell",
+  "molecule",
+  "atom",
+  "ball",
+  "bubble",
+  "box",
+  "paper",
+  "sheet",
+  "card",
+  "document",
+  "picture",
+  "icon",
+  "shape",
+  "object",
+  "thing",
+  "machine",
+  "tool"
+ ],
+ "items": {
+  "syringe": {
+   "synonyms": [
+    "syringe",
+    "needle",
+    "injection",
+    "jab",
+    "vaccine",
+    "vaccination",
+    "shot",
+    "hypodermic needle"
+   ]
+  },
+  "x_ray_film": {
+   "synonyms": [
+    "x-ray",
+    "xray",
+    "x-ray film",
+    "x-ray image",
+    "radiograph",
+    "bone x-ray"
+   ]
+  },
+  "dendritic_cell": {
+   "synonyms": [
+    "dendritic cell",
+    "dendritic",
+    "dendrite",
+    "antigen presenting cell",
+    "langerhans cell"
+   ]
+  },
+  "immune_cell": {
+   "synonyms": [
+    "immune cell",
+    "white blood cell",
+    "white cell",
+    "t cell",
+    "helper t cell",
+    "b cell",
+    "memory cell",
+    "lymphocyte",
+    "leukocyte"
+   ]
+  },
+  "order_ticket": {
+   "synonyms": [
+    "order ticket",
+    "ticket",
+    "order slip",
+    "kitchen ticket",
+    "docket",
+    "receipt",
+    "chit"
+   ]
+  },
+  "ticket_rail": {
+   "synonyms": [
+    "ticket rail",
+    "order rail",
+    "ticket rack",
+    "ticket holder",
+    "ticket board",
+    "check rail"
+   ]
+  },
+  "plated_dish": {
+   "synonyms": [
+    "plated dish",
+    "dish",
+    "meal",
+    "plate of food",
+    "food",
+    "dinner",
+    "lunch",
+    "main course"
+   ]
+  },
+  "co2_molecule": {
+   "synonyms": [
+    "carbon dioxide",
+    "co2",
+    "co2 molecule",
+    "carbon dioxide molecule",
+    "carbon dioxide gas"
+   ]
+  },
+  "o2_molecule": {
+   "synonyms": [
+    "oxygen",
+    "o2",
+    "oxygen molecule",
+    "o2 molecule",
+    "oxygen gas"
+   ]
+  },
+  "glucose_ring": {
+   "synonyms": [
+    "glucose",
+    "glucose molecule",
+    "glucose ring",
+    "sugar",
+    "sugar molecule",
+    "sugar ring",
+    "carbohydrate"
+   ]
+  },
+  "person_medic": {
+   "synonyms": [
+    "medic",
+    "doctor",
+    "nurse",
+    "paramedic",
+    "health worker",
+    "healthcare worker",
+    "medical worker",
+    "first aider"
+   ]
+  },
+  "person_chef": {
+   "synonyms": [
+    "chef",
+    "cook",
+    "head chef",
+    "baker",
+    "line cook"
+   ]
+  },
+  "person_patient": {
+   "synonyms": [
+    "patient",
+    "sick person",
+    "hospital patient",
+    "invalid"
+   ]
+  },
+  "person_business": {
+   "synonyms": [
+    "business person",
+    "businessperson",
+    "businessman",
+    "businesswoman",
+    "manager",
+    "executive",
+    "office worker",
+    "salesperson"
+   ]
+  },
+  "person_voter": {
+   "synonyms": [
+    "voter",
+    "elector",
+    "person voting"
+   ]
+  },
+  "person_official": {
+   "synonyms": [
+    "official",
+    "clerk",
+    "civil servant",
+    "bureaucrat",
+    "registrar",
+    "government official",
+    "secretary"
+   ]
+  },
+  "person_judge": {
+   "synonyms": [
+    "judge",
+    "magistrate",
+    "justice"
+   ]
+  },
+  "person_support": {
+   "synonyms": [
+    "support agent",
+    "customer support",
+    "customer service",
+    "call centre agent",
+    "call center agent",
+    "helpdesk",
+    "operator",
+    "receptionist",
+    "telemarketer"
+   ]
+  },
+  "person_creator": {
+   "synonyms": [
+    "creator",
+    "content creator",
+    "youtuber",
+    "vlogger",
+    "streamer",
+    "videographer",
+    "camera operator",
+    "cameraman",
+    "filmmaker"
+   ]
+  },
+  "person_worker": {
+   "synonyms": [
+    "worker",
+    "construction worker",
+    "builder",
+    "labourer",
+    "laborer",
+    "foreman"
+   ]
+  }
+ }
+}

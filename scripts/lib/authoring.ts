@@ -212,3 +212,25 @@ export function synonymsOf(n:string,root='.'):string[]|undefined{
  const items=(readJson(f) as {items?:Record<string,{synonyms?:string[]}>}).items??{};
  return Object.hasOwn(items,n)?items[n].synonyms:undefined;
 }
+/** What is wrong with the blind-naming items file (D7), [] when nothing is: every item is a name on spec-list.json
+ *  (`names`), and every synonym, folded, sits in one list only and is not a shared class word. */
+export function itemsProblems(raw:unknown,names:ReadonlySet<string>):string[]{
+ const out:string[]=[];
+ const doc=raw as {sharedClass?:unknown;items?:unknown};
+ if(!doc||typeof doc!=='object'||!Array.isArray(doc.sharedClass)||!doc.items||typeof doc.items!=='object')return ['the items file is {sharedClass: [...], items: {name: {synonyms}}}'];
+ const shared=new Set((doc.sharedClass as unknown[]).map(w=>fold(String(w)))),owner=new Map<string,string>();
+ for(const [n,v] of Object.entries(doc.items as Record<string,{synonyms?:unknown}>)){
+  if(!names.has(n))out.push(`${n}: not a name on spec-list.json`);
+  const list=v?.synonyms;
+  if(!Array.isArray(list)||!list.length||list.some(x=>typeof x!=='string'||!x.trim())){out.push(`${n}: synonyms is a non-empty list of words`);continue;}
+  for(const w of list as string[]){
+   const k=fold(w);
+   if(shared.has(k))out.push(`${n}: ${JSON.stringify(w)} is a shared class word`);
+   const o=owner.get(k);
+   if(o!==undefined&&o!==n)out.push(`${n}: ${JSON.stringify(w)} is also in ${o}'s list`);
+   else if(o===n)out.push(`${n}: ${JSON.stringify(w)} is in its list twice`);
+   owner.set(k,n);
+  }
+ }
+ return out;
+}
