@@ -31,9 +31,9 @@ export const nodeRect=(p:Point)=>({x0:p.x-96,x1:p.x+96,y0:p.y-76,y1:p.y+148});
 /** How close to a fixed path a stranger may not turn: the lint's clearance (two 1.6-unit strokes and 1 unit), plus a
  *  margin for the chords between samples. */
 const NEAR=6;
-/** How far a port keeps from a fixed path's dock on the same side of its component, and how far beyond a timeline
- *  rail row's band (RAIL_WIDTH) no horizontal grid line runs. */
-const SEP=36,RAIL_CLEAR=40;
+/** How far a port keeps from a fixed path's dock on the same side of its component, how far beyond a timeline rail
+ *  row's band (RAIL_WIDTH) no horizontal grid line runs, and half the height of a side's face that ports move in. */
+const SEP=36,RAIL_CLEAR=40,FACE=68;
 type Occupied={id:string;ends:[string,string];samples:Point[]};
 /** What a kinded view adds to the search (P3 plan 3.5; the integrator's 23 Oct call 3). Empty for every diagram
  *  without a view, so its search and result are today's:
@@ -95,9 +95,14 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
  for(const [k,list] of pools){
   // Kinded: the farther peer's port farthest from the peers (reach is negated when the peers are not above).
   const reach=(i:typeof list[number])=>Math.abs(i.g.t.x-i.g.s.x)*(i.peer<i.at?1:-1),fs=docks.get(k)??[],dir=list.some(i=>i.peer>i.at)?1:-1;
-  list.sort((a,b)=>a.peer-b.peer||(kinded?reach(a)-reach(b):0));const n=list.length,pitch=n<2?0:Math.min(36,108/(n-1)),ys=list.map((item,i)=>item.at+(i-(n-1)/2)*pitch);
-  // On a side a fixed path docks on, the ports step together towards their peers until each is SEP from every dock.
-  let move=0;while(ys.some(y=>fs.some(f=>Math.abs(y+move-f)<SEP)))move+=dir*6;
+  list.sort((a,b)=>a.peer-b.peer||(kinded?reach(a)-reach(b):0));const n=list.length,at=list[0].at;let p=n<2?0:Math.min(36,108/(n-1)),move:number,ys:number[];
+  // On a side a fixed path docks on, the ports step together towards their peers until each is SEP from every dock,
+  // inside the side's face, FACE either side of 2 above the centre (-70 to 66): no port leaves its component (nodeRect)
+  // or meets its caption. Where they cannot, they close up 6 at a time while they stay at least 8 apart (an
+  // arrowhead's height) and step again; at the closest, they keep the last step inside the face, nearer a dock than
+  // SEP. On every other side, this is today's spread.
+  const near=()=>ys.some(y=>fs.some(f=>Math.abs(y+move-f)<SEP));
+  do{ys=list.map((_,i)=>at+(i-(n-1)/2)*p);move=0;while(near()&&ys.every(y=>Math.abs(y+move+dir*6-at+2)<=FACE))move+=dir*6;}while(near()&&(p-=6)>=8);
   list.forEach((item,i)=>{if(item.source)item.g.sy=ys[i]+move;else item.g.ty=ys[i]+move;});
  }
  const portYs=geom.flatMap(g=>[g.sy,g.ty]);

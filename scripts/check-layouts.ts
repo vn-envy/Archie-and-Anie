@@ -279,14 +279,20 @@ const rows:[string,()=>void][]=[
   }
  }],
  ['Ocean\'s two arrows take separate ports',()=>{
-  // Where a routed connection and a ring arc end at one component on the same side, their ends are 30 units apart.
-  for(const [name,a] of [['water-cycle',water],['a ring of four',four]] as const){
-   const g=geometry(a);
+  // Where a routed connection and a ring arc end at one component on the same side, their ends are 30 units apart. A
+  // top member with more routed connections on that side than its face holds at that gap (four two-way links, or five
+  // outgoing ones, all to components straight above it) keeps them at least an arrowhead (8) apart. Every port stays on
+  // its component: D34's off-port and foreign counts at 0 (4e320a6 stepped these ports off it, into empty space).
+  const crowded=(back:boolean)=>ir('kind cycle','loop t r b l',...['t','r','b','l'].map(id=>concept(id)),'rel t -> r sequence "a"','rel r -> b sequence "b"','rel b -> l sequence "c"','rel l -> t sequence "d"',
+   ...[1,2,3,4,5].slice(0,back?4:5).flatMap(i=>[concept(`u${i}`),`rel t -> u${i} sequence "to ${i}"`,...back?[`rel u${i} -> t supports "from ${i}"`]:[]])).architecture;
+  for(const [name,a,gap] of [['water-cycle',water,30],['a ring of four',four,30],['four two-way links on a top member',crowded(true),8],['five outgoing links on a top member',crowded(false),8]] as const){
+   const g=geometry(a),m=measure(a,g);
+   assert(!m.offPort&&!m.foreign,`${name}: ${m.offPort} ends off their port, ${m.foreign} through a foreign component`);
    for(const n of a.nodes){
     const p=g.points.get(n.id)!,ends=a.edges.flatMap(e=>{const s=parsePath(g.paths.get(e.id)!),arc=s[0].kind==='arc';
      return [...e.source===n.id?[{arc,at:s[0].from}]:[],...e.target===n.id?[{arc,at:s[s.length-1].to}]:[]];});
     for(const r of ends.filter(x=>!x.arc))for(const f of ends.filter(x=>x.arc))if(Math.sign(r.at.x-p.x)===Math.sign(f.at.x-p.x))
-     assert(Math.abs(r.at.y-f.at.y)>=30,`${name}: a route and an arc end ${Math.abs(r.at.y-f.at.y).toFixed(1)} apart at ${n.id}`);
+     assert(Math.abs(r.at.y-f.at.y)>=gap,`${name}: a route and an arc end ${Math.abs(r.at.y-f.at.y).toFixed(1)} apart at ${n.id}`);
    }
   }
  }],
