@@ -1,0 +1,264 @@
+{
+  "version": 2,
+  "componentPalette": "mono-dark",
+  "nodePalettes": {},
+  "presentation": {
+    "mode": "story",
+    "afterStory": true,
+    "focus": true,
+    "popups": true,
+    "loop": true,
+    "dwell": {}
+  },
+  "architecture": {
+    "title": "Restaurant order flow from dining room to table",
+    "summary": "A customer's order passes from server to kitchen, is split across stations, reassembled by the expediter, and carried back to the table.",
+    "nodes": [
+      {
+        "id": "customer",
+        "label": "Customer",
+        "kind": "external",
+        "icon": "customer",
+        "description": "Places the order in the dining room.",
+        "evidence": "A customer places an order with a server in the dining room.",
+        "rep": {
+          "status": "exact",
+          "candidates": [
+            "customer",
+            "misconception"
+          ],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "server",
+        "label": "Server",
+        "kind": "external",
+        "icon": "concept_card",
+        "description": "Takes the order and carries the finished plate to the table.",
+        "evidence": "A customer places an order with a server in the dining room.",
+        "rep": {
+          "status": "generic",
+          "candidates": [
+            "before_after",
+            "hiring",
+            "misconception"
+          ],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "ticket",
+        "label": "Order ticket",
+        "kind": "client",
+        "icon": "concept_card",
+        "description": "The order sent to the kitchen by printer or screen.",
+        "evidence": "The server sends the order to the kitchen through a ticket printer or screen.",
+        "rep": {
+          "status": "generic",
+          "candidates": [
+            "printer_3d",
+            "control_panel"
+          ],
+          "domain": "business"
+        }
+      },
+      {
+        "id": "expediter",
+        "label": "Expediter",
+        "kind": "external",
+        "icon": "concept_card",
+        "description": "Reads the order, routes parts to stations, and assembles the plate.",
+        "evidence": "The expediter reads the order and sends each part to the right station.",
+        "rep": {
+          "status": "generic",
+          "candidates": [
+            "practice_loop"
+          ],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "grill",
+        "label": "Grill cook",
+        "kind": "external",
+        "icon": "customer",
+        "description": "Cooks the meat and sends it to the expediter when ready.",
+        "evidence": "The grill cook cooks the meat and sends it to the expediter when it is ready.",
+        "rep": {
+          "status": "generic",
+          "candidates": [],
+          "domain": "people"
+        }
+      },
+      {
+        "id": "plate",
+        "label": "Assembled plate",
+        "kind": "pipeline",
+        "icon": "customer",
+        "description": "The dish with all parts gathered together for the customer.",
+        "evidence": "The expediter checks each dish and gathers the parts together onto one plate.",
+        "rep": {
+          "status": "exact",
+          "candidates": [
+            "customer",
+            "extruder",
+            "heat_treat",
+            "returns"
+          ],
+          "domain": "business"
+        }
+      },
+      {
+        "id": "cleanup",
+        "label": "Clean and restock",
+        "kind": "pipeline",
+        "icon": "step",
+        "description": "The kitchen cleans stations and restocks ingredients after serving.",
+        "evidence": "The kitchen cleans the stations and restocks the ingredients after the order is served.",
+        "rep": {
+          "status": "generic",
+          "candidates": [
+            "conveyor",
+            "operator",
+            "robot_arm"
+          ],
+          "domain": "business"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "r1",
+        "source": "customer",
+        "target": "server",
+        "label": "places order",
+        "kind": "request",
+        "evidence": "A customer places an order with a server in the dining room.",
+        "inferred": false,
+        "say": "The server writes it down and walks it back toward the kitchen."
+      },
+      {
+        "id": "r2",
+        "source": "server",
+        "target": "ticket",
+        "label": "sends to kitchen",
+        "kind": "event",
+        "evidence": "The server sends the order to the kitchen through a ticket printer or screen.",
+        "inferred": false,
+        "say": "A ticket prints at the pass."
+      },
+      {
+        "id": "r3",
+        "source": "ticket",
+        "target": "expediter",
+        "label": "read by",
+        "kind": "event",
+        "evidence": "The expediter reads the order and sends each part to the right station.",
+        "inferred": false,
+        "say": "The expediter reads the ticket aloud and calls each part of the dish to its station, then checks every plate before it leaves."
+      },
+      {
+        "id": "r4",
+        "source": "expediter",
+        "target": "grill",
+        "label": "routes meat",
+        "kind": "request",
+        "evidence": "The expediter reads the order and sends each part to the right station.",
+        "inferred": false,
+        "say": "The grill cook takes the meat. Steaks and burgers need the longest, so the grill starts first, before anything else on the plate is touched."
+      },
+      {
+        "id": "r6",
+        "source": "grill",
+        "target": "expediter",
+        "label": "meat ready",
+        "kind": "request",
+        "evidence": "The grill cook cooks the meat and sends it to the expediter when it is ready.",
+        "inferred": false,
+        "say": "Back at the expediter, the meat waits under the heat lamp."
+      },
+      {
+        "id": "r8",
+        "source": "expediter",
+        "target": "plate",
+        "label": "gathers parts",
+        "kind": "event",
+        "evidence": "The expediter checks each dish and gathers the parts together onto one plate.",
+        "inferred": false,
+        "say": "Everything comes together on one plate."
+      },
+      {
+        "id": "r9",
+        "source": "expediter",
+        "target": "server",
+        "label": "calls for collection",
+        "kind": "request",
+        "evidence": "The expediter calls the server to collect the finished plate for the customer.",
+        "inferred": false
+      },
+      {
+        "id": "r10",
+        "source": "server",
+        "target": "customer",
+        "label": "carries plate",
+        "kind": "transfer",
+        "evidence": "The server carries the plate from the kitchen to the customer's table.",
+        "inferred": false,
+        "say": "At the table the customer chooses what to eat."
+      },
+      {
+        "id": "r11",
+        "source": "plate",
+        "target": "cleanup",
+        "label": "after serving",
+        "kind": "event",
+        "evidence": "The kitchen cleans the stations and restocks the ingredients after the order is served.",
+        "inferred": false,
+        "say": "When service ends, the kitchen is cleaned and restocked for tomorrow."
+      }
+    ],
+    "boundaries": [
+      {
+        "id": "kitchen",
+        "label": "Kitchen",
+        "parent": "",
+        "nodeIds": [
+          "ticket",
+          "expediter",
+          "grill",
+          "plate",
+          "cleanup"
+        ],
+        "evidence": "The server sends the order to the kitchen through a ticket printer or screen."
+      }
+    ],
+    "flows": [
+      {
+        "id": "tour_1",
+        "label": "Expediter → Clean and restock",
+        "description": "Connected path: routes meat → meat ready → calls for collection → carries plate → places order → sends to kitchen → read by → gathers parts → after serving.",
+        "edgeIds": [
+          "r4",
+          "r6",
+          "r9",
+          "r10",
+          "r1",
+          "r2",
+          "r3",
+          "r8",
+          "r11"
+        ],
+        "say": "The expediter is the hub of the kitchen: every ticket passes through their hands first."
+      }
+    ],
+    "notes": [
+      "The document does not say what happens if a station is delayed or an item is wrong."
+    ]
+  },
+  "positions": {},
+  "dark": true,
+  "mono": false,
+  "flowId": "tour_1",
+  "speed": 1
+}
