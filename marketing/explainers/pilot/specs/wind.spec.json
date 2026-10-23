@@ -13,7 +13,7 @@
   { "id": "mainshaft", "kind": "shaft", "in": "nacelle", "from": "rotor", "radius": 0.29, "length": 4.4, "spin": "RPM" },
   { "id": "gearbox", "kind": "gear", "in": "nacelle", "radius": 1.12, "length": 2.55, "stages": 3, "spin": "RPM" },
   { "id": "fastshaft", "kind": "shaft", "in": "nacelle", "from": "gearbox", "radius": 0.144, "length": 2, "spin": "HS" },
-  { "id": "generator", "kind": "rotor", "in": "nacelle", "form": "drum", "blades": 0, "radius": 0.86, "hub": 1.8, "faces": "+v", "spin": "GS", "scale": "schematic" },
+  { "id": "generator", "kind": "rotor", "in": "nacelle", "form": "drum", "blades": 0, "radius": 0.86, "hub": 1.8, "faces": "+v", "spin": "GS" },
   { "id": "transformer", "kind": "prop", "in": "nacelle", "form": "box", "size": [1.7, 1.1, 1.95] },
   { "id": "lvcable", "kind": "pipe", "from": "generator", "to": "transformer", "width": 0.3 },
   { "id": "hvcable", "kind": "pipe", "from": "transformer", "to": "right", "width": 0.15 },

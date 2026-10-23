@@ -11,10 +11,10 @@
   { "id": "ground", "kind": "stage", "size": [4000, 2400], "depth": 3000, "top": "dome", "dome": { "height": 180, "radius": 1600 }, "section": "front", "strata": 5 },
   { "id": "crater", "kind": "recess", "on": "ground", "radius": 320, "floor": 260, "depth": 120 },
   { "id": "vent", "kind": "mouth", "at": "crater", "radius": 50, "role": "power" },
-  { "id": "tilt", "kind": "instrument", "form": "dial", "on": "ground", "at": "rim", "dial": "S", "height": 56, "scale": "exaggerated" },
-  { "id": "reservoir", "kind": "chamber", "shape": "lens", "size": [1080, 1080, 340], "in": "ground", "depth": 1500, "scale": "schematic" },
-  { "id": "feeder", "kind": "pipe", "from": "below", "to": "reservoir", "width": 110, "path": "curve", "scale": "schematic" },
-  { "id": "conduit", "kind": "pipe", "from": "reservoir", "to": "vent", "width": 48, "path": "wiggle", "scale": "schematic" }
+  { "id": "tilt", "kind": "instrument", "form": "dial", "on": "ground", "at": "rim", "dial": "S", "height": 56 },
+  { "id": "reservoir", "kind": "chamber", "shape": "lens", "size": [1080, 1080, 340], "in": "ground", "depth": 1500 },
+  { "id": "feeder", "kind": "pipe", "from": "below", "to": "reservoir", "width": 110, "path": "curve" },
+  { "id": "conduit", "kind": "pipe", "from": "reservoir", "to": "vent", "width": 48, "path": "wiggle" }
  ],
  "channels": {
   "F": { "init": 1, "min": 0, "max": 1 },

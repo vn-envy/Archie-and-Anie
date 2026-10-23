@@ -6,17 +6,17 @@
  "unit": 6371000,
  "parts": [
   { "id": "earth", "kind": "body", "form": "globe", "radius": 6371000, "role": "ground" },
-  { "id": "sun", "kind": "body", "form": "globe", "radius": 47782500, "at": "earth", "offset": 229356000, "role": "power", "scale": "schematic" },
+  { "id": "sun", "kind": "body", "form": "globe", "radius": 47782500, "at": "earth", "offset": 229356000, "role": "power" },
   { "id": "field", "kind": "field", "around": "earth", "form": "loops", "reach": 45871200, "role": "structure" },
   { "id": "mpause", "kind": "field", "around": "earth", "form": "lines", "reach": 63710000, "role": "structure" },
   { "id": "wind", "kind": "field", "around": "sun", "form": "lines", "reach": 6371000, "dir": "-u", "role": "power" },
-  { "id": "cme", "kind": "body", "form": "disc", "radius": 8919400, "at": "sun", "to": "earth", "pos": "CX", "role": "power", "scale": "schematic" },
+  { "id": "cme", "kind": "body", "form": "disc", "radius": 8919400, "at": "sun", "to": "earth", "pos": "CX", "role": "power" },
   { "id": "land", "kind": "stage", "size": [300000, 300000], "depth": 18000, "top": "flat", "section": "none", "strata": 2, "unit": 1000 },
   { "id": "clouds", "kind": "prop", "on": "land", "form": "cloud", "size": [60000, 60000, 7200], "role": "air" },
   { "id": "curtain", "kind": "field", "around": "land", "form": "lines", "reach": 440000, "role": "signal" },
   { "id": "skyfield", "kind": "field", "around": "curtain", "form": "lines", "reach": 720000, "dir": "-w", "role": "structure" },
-  { "id": "low", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 150000, "role": "structure", "scale": "schematic" },
-  { "id": "high", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 380000, "role": "structure", "scale": "schematic" }
+  { "id": "low", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 150000, "role": "structure" },
+  { "id": "high", "kind": "body", "form": "disc", "radius": 1, "at": "land", "offset": 380000, "role": "structure" }
  ],
  "channels": {
   "CX": { "init": 0, "min": 0, "max": 1 },

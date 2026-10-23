@@ -14,7 +14,9 @@
  * it per aspect with the kit's shotFit. Times are never written as seconds into the cut: a drive names marks on its
  * beat's clock (settle, text, typed, items, readEnd ...) with an offset, as the kit's topics key their physics.
  *
- * This file is the grammar (G0): the schema plus the cross-field rules. compile.ts and lint.mjs check the rest. */
+ * This file is the grammar (G0): the schema plus the cross-field rules. compile.ts checks the rest: it refuses any
+ * part, phenomenon or device it has no drawing for (drawnIssues), so a spec never lints clean while drawing less than
+ * it says. */
 import { z } from 'zod';
 
 export const SPEC_VERSION = 0;
@@ -46,6 +48,8 @@ const id = z.string().regex(/^[a-z][a-z0-9-]{0,23}$/, 'an id is a lower-case wor
 const chId = z.string().regex(/^[A-Z][A-Z0-9]{0,5}$/, 'a channel id is an upper-case word of up to 6 letters or digits');
 /** words on screen: printable, no web address (the kit's URL rule is checked again by QA) */
 const words = (max: number) => z.string().min(1).max(max).regex(/^[^\u0000-\u001f\u007f<>]*\S[^\u0000-\u001f\u007f<>]*$/, 'printable words, no < or >');
+/** words on screen that cite no fact (a title, a chapter title, a headline, a world tag): no digit of any script */
+export const DIGIT = /\p{Nd}/u;
 const role = z.enum(ROLES);
 const anchor = z.enum(ANCHORS);
 /** a part and a point on it */
@@ -65,7 +69,8 @@ const tilt = z.object({ rest: z.tuple([num, num]), to: z.tuple([num, num]), ch: 
 const DIRS = ['+u', '-u', '+v', '-v', '+w', '-w'] as const;
 
 /* ---------- parts ---------- */
-const P = { id, label: words(32).optional(), role: role.optional(), scale: z.enum(['true', 'exaggerated', 'schematic']).optional() };
+/** every part: its id and its role (a part's name on screen is a beat's label; how true its scale is, a tag's words) */
+const P = { id, role: role.optional() };
 const stage = z.object({ ...P, kind: z.literal('stage'), size: z.tuple([pos, pos]), depth: pos, top: z.enum(['flat', 'dome', 'sea']),
   dome: z.object({ height: pos, radius: pos }).strict().optional(), surface: tilt.optional(), unit: pos.optional(), section: z.enum(['front', 'none']), strata: z.number().int().min(0).max(5) }).strict();
 const layer = z.object({ ...P, kind: z.literal('layer'), in: id, from: nonneg, to: pos, tilt: tilt.optional() }).strict();
@@ -82,13 +87,15 @@ const body = z.object({ ...P, kind: z.literal('body'), radius: pos, form: z.enum
  *  channel in rpm as shown (a SLOWED tag says when that is not the true speed); pitch: a channel in degrees */
 const rotor = z.object({ ...P, kind: z.literal('rotor'), on: id.optional(), in: id.optional(), radius: pos, form: z.enum(['blades', 'drum']), blades: z.number().int().min(0).max(8), hub: pos,
   faces: z.enum(['+u', '-u', '+v', '-v']), spin: chId.optional(), pitch: chId.optional() }).strict();
-const shaft = z.object({ ...P, kind: z.literal('shaft'), radius: z.union([pos, z.tuple([pos, pos])]), from: id, to: id.optional(), height: pos.optional(), length: pos.optional(),
+const shaft = z.object({ ...P, kind: z.literal('shaft'), radius: z.union([pos, z.tuple([pos, pos])]), from: id, height: pos.optional(), length: pos.optional(),
   in: id.optional(), spin: chId.optional() }).strict();
 const gear = z.object({ ...P, kind: z.literal('gear'), in: id, radius: pos, length: pos, stages: z.number().int().min(1).max(3), spin: chId.optional() }).strict();
 /** a dial on a post (a tiltmeter) or a bar meter beside its host; either reads its channel between min and max */
 const instrument = z.object({ ...P, kind: z.literal('instrument'), form: z.enum(['dial', 'meter', 'radar', 'buoy']), on: id, at: anchor, dial: chId.optional(), height: pos,
   offset: num.optional() }).strict();
-const prop = z.object({ ...P, kind: z.literal('prop'), in: id.optional(), on: id.optional(), at: anchor.optional(), form: z.enum(['box', 'cyl', 'cloud', 'ridge']), size: z.tuple([pos, pos, pos]),
+/** a prop: a box or a cylinder in a housing, a cloud over a flow or a sky, a ridge at a sea's end; `figure` is the body
+ *  family's neutral body outline on a stage (pilot/family/body.organ.md, drawn by the family's first pack) */
+const prop = z.object({ ...P, kind: z.literal('prop'), in: id.optional(), on: id.optional(), at: anchor.optional(), form: z.enum(['box', 'cyl', 'cloud', 'ridge', 'figure']), size: z.tuple([pos, pos, pos]),
   shape: z.string().regex(/^cs_[0-9a-f]{12}$/).optional() }).strict();
 const marker = z.object({ ...P, kind: z.literal('marker'), at: id, side: anchor, distance: nonneg }).strict();
 /** a flow or a field around a part: lines (a wind along a surface, water rising at a coast) or loops (a circulation cell,
@@ -113,9 +120,6 @@ const phen = z.object({
   part: id,
   /** the channel that drives its strength (0..1) or, for bubbles, its state (0 dissolved, 1 bubbles, 2 foam) */
   ch: chId.optional(),
-  role: role.optional(),
-  /** a second part (a current's load, a stream's exit) */
-  to: id.optional(),
   /** its size in metres where it has one: a jet's height, a swell's drawn rise, a stream's reach */
   size: pos.optional(),
   /** a channel for where it is along its part (a magnified parcel's place in a pipe, 0 to 1) */
@@ -134,7 +138,9 @@ const note = z.object({ id, form: z.enum(['dim', 'qty', 'note']), part: id, text
   until: z.enum(['read', 'beat', 'keep']).optional() }).strict();
 const drive = z.object({ ch: chId, to: num, from: mark, until: mark, min: pos.optional(), action: id.optional() }).strict();
 const enter = z.union([z.literal('glide'), z.object({ dive: id, m: pos.optional() }).strict(), z.object({ surface: id, m: pos.optional() }).strict()]);
-const reveal = z.object({ section: id.optional(), open: id.optional(), magnify: id.optional(), also: id.optional(), explode: id.optional(), s: pos.optional(), chip: words(24).optional() }).strict();
+/** a reveal opens a stage's section, a magnifier (and a second one beside it: also), or explodes a gear train; s is its
+ *  seconds */
+const reveal = z.object({ section: id.optional(), magnify: id.optional(), also: id.optional(), explode: id.optional(), s: pos.optional() }).strict();
 const beat = z.object({
   id, text: words(170), short: words(170).optional(), acc: role.optional(),
   shot: id, enter: enter.optional(), reveal: reveal.optional(), holdCam: z.boolean().optional(), push: nonneg.max(.06).optional(), extra: nonneg.max(6).optional(),
@@ -146,9 +152,12 @@ export type Beat = z.infer<typeof beat>;
 const ref = z.union([id, z.object({ id, hand: z.literal(false).optional(), labels: z.array(id).optional() }).strict()]);
 const chapter = z.object({ title: words(40), beats: z.array(ref).min(1).max(6) }).strict();
 /** a cut may end on its own hold: a closing hold that keeps the last picture (holdCam) under its own id */
-const cut = z.object({ chapters: z.array(chapter).min(1).max(8), xDrop: z.array(id).optional(), headline: words(80).optional(), hold: z.object({ id, holdCam: z.boolean().optional() }).strict().optional() }).strict();
+/** start: the channels' values as the cut opens, for a cut that starts mid-story (a lesson that opens on the inside of
+ *  a volcano whose long cut opened on the fountain firing); a channel it does not name starts at its init */
+const cut = z.object({ chapters: z.array(chapter).min(1).max(8), xDrop: z.array(id).optional(), headline: words(80).optional(), hold: z.object({ id, holdCam: z.boolean().optional() }).strict().optional(),
+  start: z.record(chId, num).optional() }).strict();
 const fact = z.object({ id, text: words(300), source: z.number().int().min(0) }).strict();
-const source = z.object({ title: words(200), url: z.string().url() }).strict();
+const source = z.object({ title: words(200), url: z.string().url().regex(/^https:\/\/[^\s]+$/, 'a source is an https address') }).strict();
 const worldTag = z.object({ id, kind: z.enum(TAG_KINDS), text: words(40), from: id }).strict();
 
 const raw = z.object({
@@ -175,10 +184,12 @@ export type ExplainerSpec = z.infer<typeof raw>;
 /* ---------- the cross-field rules (G0) ---------- */
 export type SpecIssue = { path: string; message: string };
 const HOSTED_IN: Partial<Record<PartKind, PartKind[]>> = { layer: ['stage'], recess: ['stage'], instrument: ['stage', 'chamber'], gear: ['chamber'] };
-/** the digit runs a text shows (a number on screen must come from a fact the beat cites) */
-export const numbersOf = (s: string) => (s.match(/\d+(?:[.,]\d+)?/g) || []).map(x => x.replace(',', '.'));
-/** a display factor in an honesty tag: ×20 after SLOWED, TIME-LAPSE, EXAGGERATED or MAGNIFIED */
-export const DISPLAY_FACTOR = /(?<=\b(?:SLOWED|TIME-LAPSE|EXAGGERATED|MAGNIFIED)\s*)×\s?\d+(?:[.,]\d+)?/g;
+/** the digit runs a text shows, in any script (a number on screen must come from a fact the beat cites; a full-width
+ *  １ is a digit too, and matches only a fact that writes it the same way) */
+export const numbersOf = (s: string) => (s.match(/\p{Nd}+(?:[.,]\p{Nd}+)?/gu) || []).map(x => x.replace(',', '.'));
+/** a display factor in an honesty tag: ×20 after SLOWED, TIME-LAPSE, EXAGGERATED or MAGNIFIED, ending the tag or a
+ *  part of it (before a · or a closing bracket), so "SLOWED ×999 km" is a claim, not a factor */
+export const DISPLAY_FACTOR = /(?<=\b(?:SLOWED|TIME-LAPSE|EXAGGERATED|MAGNIFIED)\s*)×\s?\d+(?:[.,]\d+)?(?=\s*(?:$|·|\)))/g;
 function grammar(s: ExplainerSpec): SpecIssue[] {
   const out: SpecIssue[] = [], issue = (path: string, message: string) => out.push({ path, message });
   const parts = new Map<string, Part>();
@@ -198,7 +209,7 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     for (const k of ['in', 'on', 'at', 'from', 'to', 'around']) if (k in q && !(k === 'at' && !['mouth', 'body', 'marker'].includes(p.kind))) rel(k, q[k], k === 'in' || k === 'on' ? HOSTED_IN[p.kind] : undefined);
     if (p.kind === 'chamber' && !!p.in === !!p.on) issue(`parts.${i}`, 'a chamber is either in a host (a section) or on one (a housing)');
     if (p.kind === 'chamber' && p.in && p.depth === undefined) issue(`parts.${i}.depth`, 'a chamber in a host says how deep its centre is');
-    if (p.kind === 'shaft' && !p.to && p.height === undefined && p.length === undefined) issue(`parts.${i}`, 'a shaft runs to a part, or has a height or a length');
+    if (p.kind === 'shaft' && p.height === undefined && p.length === undefined) issue(`parts.${i}`, 'a shaft has a height (a tower) or a length (in a housing)');
     if (p.kind === 'prop' && !!p.in === !!p.on) issue(`parts.${i}`, 'a prop is in a host or on one');
     if (p.kind === 'rotor' && !!p.in === !!p.on) issue(`parts.${i}`, 'a rotor is on a host (blades) or in one (a drum)');
     if (p.kind === 'rotor' && p.pitch && !s.channels[p.pitch]) issue(`parts.${i}.pitch`, `no channel ${p.pitch}`);
@@ -216,14 +227,19 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     parts.set(p.id, p);
   });
   Object.entries(s.channels).forEach(([k, c]) => { if (!(c.min <= c.init && c.init <= c.max && c.min < c.max)) issue(`channels.${k}`, 'min <= init <= max, and min < max'); });
+  /** a value a drive (or a cut's start) sets on a channel: the channel exists and the value is in its range, so a shot
+   *  (framed over min..max) still holds what the channel moves */
+  const chValue = (path: string, ch: string, v: number) => { const c = s.channels[ch]; if (!c) issue(path, `no channel ${ch}`); else if (v < c.min || v > c.max) issue(path, `${ch} to ${v} is outside its range ${c.min}..${c.max}`); };
   s.phen.forEach((f, i) => {
     if (!parts.has(f.part)) issue(`phen.${i}.part`, `no part ${f.part}`);
-    if (f.to && !parts.has(f.to)) issue(`phen.${i}.to`, `no part ${f.to}`);
     if (f.ch && !s.channels[f.ch]) issue(`phen.${i}.ch`, `no channel ${f.ch}`);
     if (f.pos && !s.channels[f.pos]) issue(`phen.${i}.pos`, `no channel ${f.pos}`);
   });
   const shotIds = new Set(Object.keys(s.shots));
-  Object.entries(s.shots).forEach(([k, sh]) => sh.frame.forEach((f, j) => { const pid = typeof f === 'string' ? f : f.part; if (!parts.has(pid)) issue(`shots.${k}.frame.${j}`, `no part ${pid}`); }));
+  Object.entries(s.shots).forEach(([k, sh]) => {
+    sh.frame.forEach((f, j) => { const pid = typeof f === 'string' ? f : f.part; if (!parts.has(pid)) issue(`shots.${k}.frame.${j}`, `no part ${pid}`); });
+    if (sh.level && !parts.has(sh.level)) issue(`shots.${k}.level`, `no part ${sh.level}`);
+  });
   const facts = new Map(s.facts.map(f => [f.id, f]));
   s.facts.forEach((f, i) => { if (f.source >= s.sources.length) issue(`facts.${i}.source`, `no source ${f.source}`); });
   const beatIds = new Set<string>(), itemIds = new Map<string, string>();
@@ -233,10 +249,12 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     beatIds.add(b.id);
     if (!shotIds.has(b.shot)) issue(`${P0}.shot`, `no shot ${b.shot}`);
     if (!parts.has(b.caption.part)) issue(`${P0}.caption`, `no part ${b.caption.part}`);
-    for (const k of ['section', 'open', 'magnify', 'explode'] as const) { const v = b.reveal?.[k]; if (v && !parts.has(v)) issue(`${P0}.reveal.${k}`, `no part ${v}`); }
+    for (const k of ['section', 'magnify', 'also', 'explode'] as const) { const v = b.reveal?.[k]; if (v && !parts.has(v)) issue(`${P0}.reveal.${k}`, `no part ${v}`); }
+    if (b.reveal?.also && (!b.reveal.magnify || b.reveal.also === b.reveal.magnify)) issue(`${P0}.reveal.also`, 'a second magnifier opens beside a first one, on another part');
+    if (b.hand?.along && !parts.has(b.hand.along)) issue(`${P0}.hand.along`, `no part ${b.hand.along}`);
     // a reveal opens a section, a lid, a magnifier or an explode; with none it is only its seconds, the stretch before
     // the caption in which the beat's reveal-phase drives play (a cloud tower shifting east)
-    if (b.reveal && !b.reveal.section && !b.reveal.open && !b.reveal.magnify && !b.reveal.explode && b.reveal.s === undefined) issue(`${P0}.reveal`, 'a reveal opens a section, a lid, a magnifier or an explode, or gives its seconds');
+    if (b.reveal && !b.reveal.section && !b.reveal.magnify && !b.reveal.explode && b.reveal.s === undefined) issue(`${P0}.reveal`, 'a reveal opens a section, a magnifier or an explode, or gives its seconds');
     if (b.enter && typeof b.enter !== 'string') { const v = 'dive' in b.enter ? b.enter.dive : b.enter.surface; if (!parts.has(v)) issue(`${P0}.enter`, `no part ${v}`); }
     (b.lit || []).forEach(p => { if (!parts.has(p)) issue(`${P0}.lit`, `no part ${p}`); });
     const mine = new Set<string>();
@@ -249,7 +267,7 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     (b.tags || []).forEach(t => { item('tags', t.id); if (!t.text.toUpperCase().includes(t.kind)) issue(`${P0}.tags`, `the tag "${t.text}" says ${t.kind}`); });
     (b.notes || []).forEach(n => item('notes', n.id, n.part));
     (b.drive || []).forEach((d, j) => {
-      if (!s.channels[d.ch]) issue(`${P0}.drive.${j}`, `no channel ${d.ch}`);
+      chValue(`${P0}.drive.${j}`, d.ch, d.to);
       for (const m of [d.from, d.until]) { const it = MARK_ITEM_RE.exec(m); if (it && !mine.has(it[1])) issue(`${P0}.drive.${j}`, `${m}: the beat has no item ${it[1]}`); }
       if (d.action && !parts.has(d.action)) issue(`${P0}.drive.${j}.action`, `no part ${d.action}`);
     });
@@ -262,13 +280,40 @@ function grammar(s: ExplainerSpec): SpecIssue[] {
     shown.forEach(x => numbersOf(x).forEach(n => { if (!factNums.has(n)) issue(`${P0}`, `the number ${n} ("${x.slice(0, 40)}") is in no fact the beat cites`); }));
   });
   if (!shotIds.has(s.hold.shot)) issue('hold.shot', `no shot ${s.hold.shot}`);
+  (s.hold.drive || []).forEach((d, j) => {
+    chValue(`hold.drive.${j}`, d.ch, d.to);
+    for (const m of [d.from, d.until]) if (MARK_ITEM_RE.test(m)) issue(`hold.drive.${j}`, `${m}: the hold has no items`);
+    if (d.action && !parts.has(d.action)) issue(`hold.drive.${j}.action`, `no part ${d.action}`);
+  });
   (s.tags || []).forEach((t, i) => { if (!beatIds.has(t.from)) issue(`tags.${i}.from`, `no beat ${t.from}`); if (!t.text.toUpperCase().includes(t.kind)) issue(`tags.${i}`, `the tag "${t.text}" says ${t.kind}`); });
+  // words on screen that cite no fact hold no digit: the title, each world tag (less its display factor), each cut's
+  // chapter titles (the kit's header shows them in every cut) and headline
+  const noDigits = (path: string, x: string) => { if (DIGIT.test(x)) issue(path, `"${x.slice(0, 40)}" shows a digit, and cites no fact: write it in a beat that cites one`); };
+  noDigits('title', s.title);
+  (s.tags || []).forEach((t, i) => noDigits(`tags.${i}`, t.text.replace(DISPLAY_FACTOR, '')));
+  const itemsOfBeat = new Map(s.beats.map(b => [b.id, new Set([...(b.labels || []), ...(b.tags || []), ...(b.notes || [])].map(it => it.id).concat((s.tags || []).map(t => t.id)))]));
+  const holds = new Map<string, boolean>();
   for (const [name, c] of Object.entries(s.cuts)) {
-    c.chapters.forEach((ch, i) => ch.beats.forEach((r, j) => {
-      const bid = typeof r === 'string' ? r : r.id;
-      if (!beatIds.has(bid)) issue(`cuts.${name}.chapters.${i}.beats.${j}`, `no beat ${bid}`);
-    }));
-    (c.xDrop || []).forEach(x => { if (!beatIds.has(x)) issue(`cuts.${name}.xDrop`, `no beat ${x}`); });
+    const inCut = new Set<string>();
+    c.chapters.forEach((ch, i) => {
+      noDigits(`cuts.${name}.chapters.${i}.title`, ch.title);
+      ch.beats.forEach((r, j) => {
+        const bid = typeof r === 'string' ? r : r.id, at = `cuts.${name}.chapters.${i}.beats.${j}`;
+        if (!beatIds.has(bid)) issue(at, `no beat ${bid}`);
+        if (inCut.has(bid)) issue(at, `beat ${bid} is in the ${name} cut twice`); inCut.add(bid);
+        // a ref's labels list the items this cut shows in the beat: each one is the beat's (or a world tag)
+        if (typeof r !== 'string') (r.labels || []).forEach(l => { if (beatIds.has(bid) && !itemsOfBeat.get(bid)!.has(l)) issue(`${at}.labels`, `beat ${bid} has no label, tag or note ${l}`); });
+      });
+    });
+    if (c.headline) noDigits(`cuts.${name}.headline`, c.headline);
+    (c.xDrop || []).forEach(x => { if (!beatIds.has(x)) issue(`cuts.${name}.xDrop`, `no beat ${x}`); else if (!inCut.has(x)) issue(`cuts.${name}.xDrop`, `beat ${x} is not in the ${name} cut`); });
+    // a cut's own closing hold is a new beat under its own id: never a beat's id or the world hold's
+    if (c.hold) {
+      if (beatIds.has(c.hold.id) || c.hold.id === 'hold') issue(`cuts.${name}.hold.id`, `${c.hold.id} is a beat's id or the world hold's: a cut's hold has its own`);
+      if (holds.has(c.hold.id) && holds.get(c.hold.id) !== !!c.hold.holdCam) issue(`cuts.${name}.hold`, `two cuts share the hold ${c.hold.id} and differ on holdCam`);
+      holds.set(c.hold.id, !!c.hold.holdCam);
+    }
+    Object.entries(c.start || {}).forEach(([ch, v]) => chValue(`cuts.${name}.start.${ch}`, ch, v));
   }
   return out;
 }
