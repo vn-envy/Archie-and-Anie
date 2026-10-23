@@ -6,6 +6,7 @@ import type {Architecture,View,ViewKind} from '../lib/architecture/model.ts';
 import {layout,systemLayout,renderSvg,edgeRoutes} from '../lib/architecture/render.ts';
 import {geometry,type Geometry} from '../lib/architecture/geometry.ts';
 import {parsePath} from '../lib/architecture/path.ts';
+import {RAIL_WIDTH} from '../lib/architecture/scaffold.ts';
 import {viewProblem} from '../lib/architecture/layouts/validate.ts';
 import {inferLoop} from '../lib/architecture/layouts/loop.ts';
 import {kindLint} from '../lib/architecture/layouts/lint.ts';
@@ -32,11 +33,13 @@ import {lint,measure,plantedControls,kinded,templates,KINDED} from './benchmark/
  *  - Grouped processes keep strict chronology, with one region per top-level group.
  *  - Timing: each engine ≤5 ms on a 15-component diagram; inferLoop ≤30 ms at 20 concepts.
  *  - Round trip: project(), parseProject, publicProject, edgeRoutes and routesFor; D21's arc rule on the water cycle.
+ *  - The wave-1 layout list (integrator log, 23 Oct 2026, call 3): one row per item, each failing on p3-C1's engines,
+ *    and the STAGE 1 guard. Until engine 1 freezes, golden-pending.json names the digests that list moves.
  *  Run: node --import tsx scripts/check-layouts.ts [--record] */
 type Pair=[string,string];
 type Expected={id:string;kind:ViewKind;loop?:string[];ringEdges?:Pair[];offRing?:string[];orthogonal?:Pair[];
  lanes?:{group:string;label:string;members:string[]}[];before?:Pair[];sameRank?:Pair[];feedback:Pair[]};
-const DIR='scripts/fixtures/layouts',GOLDEN=`${DIR}/golden.json`,BASELINE=`${DIR}/lint-baseline.json`;
+const DIR='scripts/fixtures/layouts',GOLDEN=`${DIR}/golden.json`,PENDING=`${DIR}/golden-pending.json`,BASELINE=`${DIR}/lint-baseline.json`;
 const expected=(JSON.parse(readFileSync(`${DIR}/expected.json`,'utf8')) as {fixtures:Expected[]}).fixtures;
 const sha=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const median=(f:()=>unknown,n=9)=>{const t:number[]=[];for(let i=0;i<n;i++){const s=performance.now();f();t.push(performance.now()-s);}return t.sort((x,y)=>x-y)[n>>1];};
@@ -101,16 +104,29 @@ for(const x of expected){
 const controls=plantedControls();
 // WS-F's templates get the same checks, with the kind their index entry gives (the five fixtures plus five more);
 // templates() refuses a templates/*.ir the index does not list, so none is present but unchecked.
-const checked=templates().map(t=>{const {m}=common(`template ${t.id}`,t.architecture,t.kind==='system'?undefined:t.kind as ViewKind);return `${t.id} (${t.kind}, ${m.segments} segments)`;});
+// kindLint's warnings (groups a kinded view does not draw as their own region) are reported with each.
+const checked=templates().map(t=>{const {m,k}=common(`template ${t.id}`,t.architecture,t.kind==='system'?undefined:t.kind as ViewKind);return `${t.id} (${t.kind}, ${m.segments} segments${k.warnings.length?`; warns: ${k.warnings.join(', ')}`:''})`;});
 
-// 2. The per-kind goldens (D29).
+// 2. The per-kind goldens (D29). Until engine 1 freezes at C's wave-1 merge, a digest the wave-1 layout list moves
+// (integrator log, 23 Oct, calls 2 and 3) is listed in golden-pending.json with the digest it moves from and to; the
+// integrator re-records golden.json at that merge and deletes the pending file in the same commit. Every other digest
+// must equal golden.json's, and a pending entry must name exactly the recorded digest and the drawn one.
 if(!existsSync(GOLDEN)){
  assert(process.argv.includes('--record'),`${GOLDEN} is missing: record it once with --record, when WS-C merges`);
+ assert(!existsSync(PENDING),`${PENDING} is for a recorded golden: delete it before --record`);
  writeFileSync(GOLDEN,JSON.stringify({$comment:'sha256 of each kinded fixture\'s points, paths, scaffold and slots, keyed by kind@engine (P3 plan WS-C step 9, D29). Recorded once, when WS-C merges. An engine-1 change fails it; a new behaviour must be a new engine number. check-layouts writes it only when it is absent.',digests},null,1)+'\n');
  report.push(`recorded ${GOLDEN}`);
 }else{
  assert(!process.argv.includes('--record'),`${GOLDEN} exists, and is never re-recorded: a changed engine is a new engine (D29)`);
- assert.deepEqual(digests,(JSON.parse(readFileSync(GOLDEN,'utf8')) as {digests:unknown}).digests,'the per-kind goldens: an engine-1 change is a new engine (D29)');
+ const golden=(JSON.parse(readFileSync(GOLDEN,'utf8')) as {digests:Record<string,Record<string,string>>}).digests;
+ const pending=existsSync(PENDING)?(JSON.parse(readFileSync(PENDING,'utf8')) as {digests:Record<string,Record<string,{from:string;to:string}>>}).digests:{};
+ for(const [key,ids] of Object.entries(pending))for(const [id,{from,to}] of Object.entries(ids)){
+  assert.equal(golden[key]?.[id],from,`${PENDING}: ${key} ${id} moves from the recorded digest (re-recorded already? then delete ${PENDING})`);
+  assert.equal(digests[key]?.[id],to,`${PENDING}: ${key} ${id} moves to the drawn digest`);
+  report.push(`golden moved, re-recorded at C's wave-1 merge: ${key} ${id} ${from.slice(0,12)} → ${to.slice(0,12)}`);
+ }
+ const expect=Object.fromEntries(Object.entries(golden).map(([key,ids])=>[key,Object.fromEntries(Object.entries(ids).map(([id,d])=>[id,pending[key]?.[id]?.to??d]))]));
+ assert.deepEqual(digests,expect,'the per-kind goldens: an engine-1 change is a new engine (D29)');
 }
 
 // 3. The 20 saved projects: the dispatcher is the system layout, and the lint keeps its frozen counts.
@@ -230,6 +246,129 @@ for(const id of KINDED){
  assert.ok(routesFor(publicProject(project(kinded('restaurant').architecture)),v1Routes),'H/V routes are accepted as before');
 }
 
+// 7. The wave-1 layout list (integrator log, 23 Oct 2026, call 3), before engine 1 freezes. Each row fails on p3-C1's
+// engines (f91ef8d) and holds now; the last is a guard the list keeps, not a fix. Every row runs, and the failures are
+// named together, so a run on older engines shows which of them it misses.
+const ir=(...lines:string[])=>compileIr(parseIr(['version 2','title T','summary S.','subject general',...lines].join('\n')));
+const concept=(id:string,extra='')=>`concept ${id} "${id[0].toUpperCase()}${id.slice(1)} step" role=action domain=people desc="The ${id} step."${extra}`;
+// A ring of four (members at 12, 3, 6 and 9 o'clock), with an off-ring component feeding the top member.
+const four=ir('kind cycle','loop top right bottom left',...['top','right','bottom','left','feed'].map(id=>concept(id)),
+ 'rel top -> right sequence "a"','rel right -> bottom sequence "b"','rel bottom -> left sequence "c"','rel left -> top sequence "d"','rel feed -> top sequence "e"').architecture;
+// A ring of six, whose members at 2, 4, 8 and 10 o'clock sit close above one another, so their arcs are the shortest,
+// with the bank-loan lesson's labels.
+const six=ir('kind cycle','loop s0 s1 s2 s3 s4 s5',...['s0','s1','s2','s3','s4','s5'].map(id=>concept(id)),
+ ...['draws on','security for decision','accepted leads to payment','repaid over time','if missed','triggers'].map((l,i)=>`rel s${i} -> s${(i+1)%6} sequence "${l}"`)).architecture;
+type Run={from:{x:number;y:number};to:{x:number;y:number}};
+const runs=(d:string):Run[]=>parsePath(d).filter(s=>s.kind==='line');
+const svgLabels=(svg:string)=>[...svg.matchAll(/<g data-edge-label="([^"]+)"[^>]*><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m=>({id:m[1],x:+m[2],y:+m[3],w:+m[4],h:+m[5]}));
+const lineCount=(svg:string,id:string)=>{const at=svg.indexOf(`<g data-node="${id}"`),text=svg.slice(at,svg.indexOf('</text>',at));return (text.match(/<tspan/g)??[]).length;};
+const rows:[string,()=>void][]=[
+ ['arcs dock clear of the 3 and 9 o\'clock caption bands',()=>{
+  // The caption band renderSvg reserves (206 wide, from 73 below the centre to 119 + 18 per extra label line), with an
+  // arrowhead's 8 units round it: no ring arc may end inside its own member's.
+  // Docking lower shortens an arc, so the ring grows until each arc still holds its label: every one is drawn.
+  for(const [name,a] of [['water-cycle',water],['a ring of four',four],['a ring of six',six]] as const){
+   const g=geometry(a),svg=renderSvg(a,{});
+   assert.deepEqual(svgLabels(svg).map(l=>l.id).filter(id=>g.fixed!.has(id)).sort(),[...g.fixed!.keys()].sort(),`${name}: every ring arc's label is drawn`);
+   // D34's lint measures each dock by its own walk, so it must agree with the engine's at every clock position.
+   const m=measure(a,g);assert(!m.offPort&&!m.clearance&&!m.corners&&!m.foreign&&!m.fallbacks,`${name}: D34 counts ${JSON.stringify(m)}`);
+   for(const [id,f] of g.fixed!)for(const [end,at] of [[parsePath(f.d)[0].from,a.edges.find(e=>e.id===id)!.source],[parsePath(f.d)[0].to,a.edges.find(e=>e.id===id)!.target]] as const){
+    const p=g.points.get(at)!,dx=end.x-p.x,dy=end.y-p.y;
+    assert(!(Math.abs(dx)<111&&dy>65&&dy<127+18*(lineCount(svg,at)-1)),`${name}: ${id} docks on ${at}'s caption (${dx.toFixed(1)}, ${dy.toFixed(1)})`);
+   }
+  }
+ }],
+ ['Ocean\'s two arrows take separate ports',()=>{
+  // Where a routed connection and a ring arc end at one component on the same side, their ends are 30 units apart.
+  for(const [name,a] of [['water-cycle',water],['a ring of four',four]] as const){
+   const g=geometry(a);
+   for(const n of a.nodes){
+    const p=g.points.get(n.id)!,ends=a.edges.flatMap(e=>{const s=parsePath(g.paths.get(e.id)!),arc=s[0].kind==='arc';
+     return [...e.source===n.id?[{arc,at:s[0].from}]:[],...e.target===n.id?[{arc,at:s[s.length-1].to}]:[]];});
+    for(const r of ends.filter(x=>!x.arc))for(const f of ends.filter(x=>x.arc))if(Math.sign(r.at.x-p.x)===Math.sign(f.at.x-p.x))
+     assert(Math.abs(r.at.y-f.at.y)>=30,`${name}: a route and an arc end ${Math.abs(r.at.y-f.at.y).toFixed(1)} apart at ${n.id}`);
+   }
+  }
+ }],
+ ['bill-to-law loses its needless crossing',()=>{
+  // No two routes cross, related ones included (D34's contacts skip a pair that shares a component).
+  const a=kinded('bill-to-law').architecture,g=geometry(a),crossings:string[]=[];
+  for(let i=0;i<a.edges.length;i++)for(let j=i+1;j<a.edges.length;j++)for(const s of runs(g.paths.get(a.edges[i].id)!))for(const t of runs(g.paths.get(a.edges[j].id)!)){
+   const [h,v]=s.from.y===s.to.y?[s,t]:[t,s];if(h.from.y!==h.to.y||v.from.x!==v.to.x)continue;
+   if(v.from.x>Math.min(h.from.x,h.to.x)&&v.from.x<Math.max(h.from.x,h.to.x)&&h.from.y>Math.min(v.from.y,v.to.y)&&h.from.y<Math.max(v.from.y,v.to.y))crossings.push(`${a.edges[i].id} × ${a.edges[j].id}`);
+  }
+  assert.deepEqual(crossings,[],'bill-to-law: no two routes cross');
+ }],
+ ['no route runs along the timeline rail',()=>{
+  // No horizontal run within 40 units of a rail row's band, and no vertical one within 40 of a U-turn's drop; a route
+  // may cross either. A chain of eight with a long jump (one row, then the default rows), and the fundraising fixture.
+  const jump=(wrap:string)=>ir(`kind timeline${wrap}`,...Array.from({length:8},(_,i)=>concept(`e${i}`)),...Array.from({length:7},(_,i)=>`rel e${i} -> e${i+1} sequence "then"`),'rel e1 -> e6 sequence "jumps"').architecture;
+  for(const [name,a] of [['one row',jump(' wrap=8')],['default rows',jump('')],['fundraising',kinded('fundraising').architecture]] as const){
+   const g=geometry(a),rail=g.scaffold!.find(s=>s.kind==='rail')!;assert(rail&&rail.kind==='rail',`${name}: a rail`);
+   const ps=rail.points,near=RAIL_WIDTH/2+40;
+   for(const [id,d] of g.paths)for(const r of runs(d))for(let i=0;i+1<ps.length;i++){
+    const p=ps[i],q=ps[i+1],x=p.x+(p.x<(ps[i-1]?.x??p.x)?-150:150);
+    if(i%2===0&&r.from.y===r.to.y)assert(!(Math.abs(r.from.y-p.y)<near&&Math.max(r.from.x,r.to.x)>Math.min(p.x,q.x)&&Math.min(r.from.x,r.to.x)<Math.max(p.x,q.x)),`${name}: ${id} runs along the rail at y=${r.from.y}`);
+    if(i%2===1&&r.from.x===r.to.x)assert(!(Math.abs(r.from.x-x)<near&&Math.max(r.from.y,r.to.y)>p.y&&Math.min(r.from.y,r.to.y)<q.y),`${name}: ${id} runs along a U-turn at x=${r.from.x}`);
+   }
+  }
+ }],
+ ['layer-0 side inputs sort after their first consumer',()=>{
+  // a → b → c → d, and s → d: s sits just before d, after the steps that lead there, in every kind that ranks.
+  const lines=[...['a','b','c','d','s'].map(id=>concept(id)),'rel a -> b sequence "1"','rel b -> c sequence "2"','rel c -> d sequence "3"','rel s -> d supports "4"'];
+  for(const [kind,extra] of [['process',[]],['timeline',[]],['journey',['group g1 "One" : a b c','group g2 "Two" : d s']],['process',['group g1 "One" : a b','group g2 "Two" : c d s']]] as const){
+   const a=ir(`kind ${kind}`,...lines,...extra).architecture,g=geometry(a),r=g.ranks!;
+   assert.equal(a.view?.kind,kind);
+   assert.equal(r.get('s'),r.get('d')!-1,`${kind}${extra.length?' with groups':''}: s ranks just before d (s ${r.get('s')}, c ${r.get('c')}, d ${r.get('d')})`);
+   assert(r.get('s')!>=r.get('c')!,`${kind}: s does not sort before c`);
+  }
+ }],
+ ['timelines wider than 3:1 wrap into rows by default',()=>{
+  const line=(n:number,wrap?:number)=>{const a=chain(n,wrap?{kind:'timeline',wrap}:{kind:'timeline'}),l=layout(a),rail=l.scaffold?.find(s=>s.kind==='rail');return {l,rows:rail&&rail.kind==='rail'?rail.points.length/2:0};};
+  for(const n of [8,12,20,30]){const {l,rows}=line(n);assert(l.width<=3*l.height,`${n} events: ${l.width}x${l.height} is wider than 3:1`);assert(rows>1,`${n} events: more than one row`);}
+  assert.equal(line(7).rows,1,'seven events (2.86:1) stay on one row');
+  assert.equal(line(8,8).rows,1,'an explicit wrap is kept, even past 3:1');
+ }],
+ ['the at= text is drawn once, on the tick',()=>{
+  const a=ir('kind timeline',...['seed','sprout','bloom'].map((id,i)=>concept(id,` at="Day ${i+1}"`)),'rel seed -> sprout sequence "grows"','rel sprout -> bloom sequence "opens"').architecture;
+  const svg=renderSvg(a,{}),rail=svg.slice(svg.indexOf('data-scaffold="rail"'),svg.indexOf('</g>',svg.indexOf('data-scaffold="rail"')));
+  for(const day of ['Day 1','Day 2','Day 3']){assert.equal(svg.split(`>${day}<`).length-1,1,`${day} is drawn once`);assert(rail.includes(`>${day}<`),`${day} is on the rail's tick`);}
+  assert.deepEqual(softwareCaptions(svg,a),[]);
+ }],
+ ['journey labels sit inside their lane',()=>{
+  // Every edge label is drawn, and wholly inside one lane: never across a lane's border or in the gap between lanes.
+  for(const id of ['restaurant','hospital']){
+   const a=kinded(id).architecture,g=geometry(a),labels=svgLabels(renderSvg(a,{}));
+   assert.equal(labels.length,a.edges.length,`${id}: every edge label is drawn`);
+   for(const l of labels)assert(g.boxes.some(b=>l.x>=b.x&&l.x+l.w<=b.x+b.w&&l.y>=b.y&&l.y+l.h<=b.y+b.h),`${id}: ${l.id}'s label at (${l.x}, ${l.y}) is not inside a lane`);
+  }
+ }],
+ ['nested groups are never dropped silently',()=>{
+  // A nested group's components sit in its top-level group's region, and kindLint warns of it; a timeline (or a cycle)
+  // draws no group, and warns of each.
+  const box=(g:Geometry,id:string)=>g.boxes.find(b=>b.id===id)!,inside=(g:Geometry,n:string,b:{x:number;y:number;w:number;h:number})=>{const p=g.points.get(n)!;return p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h;};
+  const grouped=compileIr(parseIr(readFileSync(`${DIR}/grouped-process.ir`,'utf8'))).architecture,gg=geometry(grouped);
+  assert.deepEqual(kindLint(grouped,gg).warnings,['crew in pre_hospital'],'grouped-process: the crew is drawn as part of pre-hospital care, with a warning');
+  assert(!box(gg,'crew')&&['paramedics','assessment','on_scene_care'].every(n=>inside(gg,n,box(gg,'pre_hospital'))),'grouped-process: the crew sits in pre-hospital care');
+  const hospital=ir(...readFileSync(`${DIR}/hospital.ir`,'utf8').split('\n').slice(3).flatMap(l=>l.startsWith('group l_dx')?['group l_dx "Diagnostics" : lab','group l_scan "Scans" parent=l_dx : xray']:[l])).architecture,hg=geometry(hospital);
+  assert.equal(hospital.view?.kind,'journey');
+  assert.deepEqual(kindLint(hospital,hg).warnings,['l_scan in l_dx'],'a nested lane group: drawn as part of its lane, with a warning');
+  assert(inside(hg,'xray',box(hg,'l_dx')),'a nested lane group: x-ray sits in its lane');
+  const timeline=ir('kind timeline',...['a','b','c'].map(id=>concept(id)),'rel a -> b sequence "1"','rel b -> c sequence "2"','group g "G" : a b').architecture;
+  assert.deepEqual(kindLint(timeline,geometry(timeline)).warnings,['g not drawn'],'a timeline warns of the group it does not draw');
+ }],
+ ['STAGE 1 stays the lowest-index member unless the IR names a start (a guard, not a fix)',()=>{
+  assert.equal(geometry(water).slots?.get('ocean'),'STAGE 1','the water cycle names ocean first');
+  const text=readFileSync(`${DIR}/water-cycle.ir`,'utf8').split('\n').filter(l=>!l.startsWith('loop')),at=text.findIndex(l=>l.startsWith('concept cloud'));
+  const inferred=compileIr(parseIr([...text.slice(0,at-2),text[at],...text.slice(at-2,at),...text.slice(at+1)].join('\n'))).architecture;
+  assert.equal(inferred.nodes[0].id,'cloud');assert.equal(inferred.view?.loop?.[0],'cloud','an inferred ring starts at its lowest-index member');
+  assert.equal(geometry(inferred).slots?.get('cloud'),'STAGE 1');
+ }],
+];
+const missed=rows.flatMap(([name,row])=>{try{row();return [];}catch(e){return [`${name}: ${(e as Error).message.split('\n')[0]}`];}});
+for(const m of missed)console.error(`FAIL (wave-1 layout list): ${m}`);
+assert.deepEqual(missed,[],`the wave-1 layout list: ${missed.length} of ${rows.length} rows fail`);
+
 console.log(`PASS: check-layouts: ${expected.length} kinded fixtures in their expected kinds, each with 0 router fallbacks, 0 compromised routes and D34's counts at 0 over a non-zero number of segments, a clockwise ring, monotonic chronology, exact lanes, no overlaps and no engine fallback, matching expected.json and the per-kind goldens (${Object.keys(digests).join(', ')}).`);
 for(const line of report)console.log(`  ${line}`);
 for(const line of controls)console.log(`  planted control fails as it must: ${line}`);
@@ -240,3 +379,4 @@ console.log(`  20 saved projects: the dispatcher is the system layout, diagram-l
 console.log(`  ${adversarial.length} adversarial views named, refused and drawn as the system layout; inferLoop stops on its step bound on a dense 20-component graph in ${denseMs.toFixed(1)} ms`);
 console.log(`  timing (median): ${timing.join(', ')}; inferLoop at 20 concepts ${loopMs.toFixed(2)} ms`);
 console.log(`  round trip: project, parseProject, publicProject, edgeRoutes and routesFor for each fixture; D21 refuses 8 planted routes`);
+console.log(`  the wave-1 layout list: ${rows.length} rows hold (${rows.map(([name])=>name.replace(/ \(.*\)$/,'')).join('; ')})`);

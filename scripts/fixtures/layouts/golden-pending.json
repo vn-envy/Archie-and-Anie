@@ -1,0 +1,17 @@
+{
+ "$comment": "Golden digests the wave-1 layout list moves (integrator log, 23 Oct 2026, call 3), before engine 1 freezes. Call 2: WS-C does not re-record golden.json; the integrator re-records it at C's wave-1 merge (delete golden.json and this file, then run check-layouts --record) and deletes this file in the same commit. check-layouts accepts a moved digest only when it is listed here with the recorded digest it moves from and the drawn one it moves to. water-cycle: each ring arc docks clear of its member's rectangle grown by 16, which holds the caption band (so Evaporation's and Rivers and runoff's arcs dock below their captions), and ground -> ocean's port steps 36 units clear of the arc's dock at Ocean. bill-to-law: Veto's ports are ordered by reach, so sign -> veto no longer crosses veto -> floor. No other digest moves.",
+ "digests": {
+  "cycle@1": {
+   "water-cycle": {
+    "from": "029474eac825b31e194c3a1e1e78610e99ea63964c3ddd81f0e205ed01921aee",
+    "to": "463040e33feff527ad34e55f55f87484a7a8ed580ccc2e7ebbed3a80c3c0ebca"
+   }
+  },
+  "process@1": {
+   "bill-to-law": {
+    "from": "3eb33d70d05351a7ea83e88cf33c3d509944f5a7df1494aab9be16f82e34fd0b",
+    "to": "0794459c733460df2f7bfe0d98b2a774a3b90b4fc55f17a960af5afaf4a05dcd"
+   }
+  }
+ }
+}
