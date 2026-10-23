@@ -19,18 +19,14 @@ export const timelineEngine:Engine=(a,c)=>{
  const view=a.view!,events=timelineOrder(a),m=events.length,slots=viewSlots(a);
  if(!m)return c.system(a);
  const lay=(wrap:number)=>{
-  const rows=Math.ceil(m/wrap),points=new Map<string,Point>(),ticks:{x:number;y:number;label:string}[]=[];
+  const points=new Map<string,Point>(),ticks:{x:number;y:number;label:string}[]=[],rail:Point[]=[];
   events.forEach((n,i)=>{
    const row=Math.floor(i/wrap),col=i%wrap,x=(row%2?wrap-1-col:col)*STEP,y=row*ROW;
    points.set(n,{x,y:y+(i%2?OFFSET:-OFFSET)});ticks.push({x,y,label:slots.get(n)??''});
   });
-  // Each row's start and end. A row ends where the next one starts, so the U-turn between them closes.
-  const right=(wrap-1)*STEP+RAIL_END,rail:Point[]=[];
-  for(let row=0;row<rows;row++){
-   const k=Math.min(wrap,m-row*wrap),full=k===wrap,y=row*ROW;
-   if(row%2===0)rail.push({x:-RAIL_END,y},{x:full?right:(k-1)*STEP+RAIL_END,y});
-   else rail.push({x:right,y},{x:full?-RAIL_END:(wrap-k)*STEP-RAIL_END,y});
-  }
+  // Each row's start and end: RAIL_END before its first tick and past its last, in the row's direction. A full row
+  // ends where the next one starts, so the U-turn between them closes.
+  for(let i=0;i<m;i+=wrap){const t=ticks.slice(i,i+wrap),s=i/wrap%2?RAIL_END:-RAIL_END;rail.push({x:t[0].x+s,y:t[0].y},{x:t.at(-1)!.x-s,y:t[0].y});}
   const scaffold:Scaffold[]=[{kind:'rail',points:rail,ticks}];
   return {...frame(points,[],scaffoldExtents(scaffold)),scaffold,ranks:new Map(events.map((n,i)=>[n,i]))};
  };
