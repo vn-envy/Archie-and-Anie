@@ -157,7 +157,7 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   target.save();target.globalAlpha=alpha;target.drawImage(cards[kind]!,0,0);target.restore();
  }
  function paintCard(ctx:CanvasRenderingContext2D,kind:'title'|'end'){
-  // A narrated export keeps the title card's words inside the text-safe box B as well (D11): centred in it, no wider.
+  // A narrated export keeps the cards' words inside the text-safe box B as well (D11): centred in it, the title card's no wider.
   const W=L.width,H=L.height,s=L.scale,T=L.type,m=Math.round((tall?80:96)*s),B=L.safe,max=B?B.w:W-2*m,cx=B?B.x+B.w/2:W/2;
   const g=ctx.createLinearGradient(0,0,W*.4,H);g.addColorStop(0,BRAND.deep);g.addColorStop(1,BRAND.mid);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   const glow=ctx.createRadialGradient(W*.78,H*.18,0,W*.78,H*.18,Math.max(W,H)*.6);glow.addColorStop(0,'#8060c955');glow.addColorStop(1,'#8060c900');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
@@ -173,10 +173,10 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
    if(o.badge!==false)brand(ctx,cx,B?B.y+B.h-m*.9:H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
   }else{
    const logo=brandDark,ls=Math.round(Math.min(W,H)*.2),hero=Math.round(T.hero*.9);let y=H/2-(ls+hero*2.6)/2;
-   if(logo){ctx.drawImage(logo,W/2-ls*logo.width/logo.height/2,y,ls*logo.width/logo.height,ls);}y+=ls+hero*1.1;
-   ctx.font=`700 ${hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;ctx.fillText('Archie & Anie',W/2,y);y+=hero*.95;
-   ctx.font=`500 ${Math.round(hero*.42)}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.fillText(link.replace(/^https?:\/\//,''),W/2,y);y+=hero*.8;
-   ctx.font=`400 ${Math.round(hero*.32)}px ${FONT}`;ctx.fillStyle=BRAND.muted;ctx.fillText(words.videoEndLine,W/2,y);
+   if(logo){ctx.drawImage(logo,cx-ls*logo.width/logo.height/2,y,ls*logo.width/logo.height,ls);}y+=ls+hero*1.1;
+   ctx.font=`700 ${hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;ctx.fillText('Archie & Anie',cx,y);y+=hero*.95;
+   ctx.font=`500 ${Math.round(hero*.42)}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.fillText(link.replace(/^https?:\/\//,''),cx,y);y+=hero*.8;
+   ctx.font=`400 ${Math.round(hero*.32)}px ${FONT}`;ctx.fillStyle=BRAND.muted;ctx.fillText(words.videoEndLine,cx,y);
   }
  }
  let painted='';
