@@ -24,19 +24,14 @@ function rail(points:readonly Point[]){
  }
  return d;
 }
-/** Every scaffold's canvas extent, side copy included, for the engine's frame: a ring's ellipse, and a rail's rows and
- *  U-turns as boxes. */
-export const scaffoldExtents=(ss:readonly Scaffold[]):Extent[]=>ss.flatMap(s=>{
- const h=RAIL_WIDTH/2,boxes:Extent[]=[];
- if(s.kind==='ring'){const r=s.r+s.width/2;boxes.push({x0:s.cx-RING_X*r,y0:s.cy-RING_Y*r,x1:s.cx+RING_X*r,y1:s.cy+RING_Y*r});}
- else{
-  // Each row's run, and the U-turn from its end to the next row's start.
-  for(let i=0;i+1<s.points.length;i+=2){
-   const a=s.points[i],b=s.points[i+1],next=s.points[i+2];boxes.push({x0:Math.min(a.x,b.x),y0:a.y-h,x1:Math.max(a.x,b.x),y1:a.y+h});
-   if(next){const x=b.x+(b.x>=a.x?1:-1)*(TURN+h);boxes.push({x0:Math.min(b.x,x),y0:b.y-h,x1:Math.max(b.x,x),y1:next.y+h});}
-  }
- }
- return boxes.map(b=>({...b,x1:b.x1+SIDE.x,y1:b.y1+SIDE.y}));
+/** Every scaffold's canvas extent, side copy included, for the engine's frame (shared.ts frame, which keeps only the
+ *  outermost edges, so one box per scaffold frames exactly what its parts would): a ring's ellipse; a rail's rows,
+ *  with each U-turn's outer edge TURN + RAIL_WIDTH/2 beyond the end of the row it leaves. */
+export const scaffoldExtents=(ss:readonly Scaffold[]):Extent[]=>ss.map(s=>{
+ const h=RAIL_WIDTH/2,r=s.kind==='ring'?s.r+s.width/2:0,ps=s.kind==='ring'?[{x:s.cx-RING_X*r,y:s.cy-RING_Y*r},{x:s.cx+RING_X*r,y:s.cy+RING_Y*r}]
+  :s.points.flatMap((p,i)=>i%2&&s.points[i+1]?[p,{x:p.x+(p.x<s.points[i-1].x?-1:1)*(TURN+h),y:p.y}]:[p]),d=s.kind==='ring'?0:h;
+ const xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);
+ return {x0:Math.min(...xs),y0:Math.min(...ys)-d,x1:Math.max(...xs)+SIDE.x,y1:Math.max(...ys)+d+SIDE.y};
 });
 const ellipse=(cx:number,cy:number,rx:number,ry:number)=>`M${f(cx-rx)} ${f(cy)}A${f(rx)} ${f(ry)} 0 1 0 ${f(cx+rx)} ${f(cy)}A${f(rx)} ${f(ry)} 0 1 0 ${f(cx-rx)} ${f(cy)}Z`;
 /** The scaffold layer renderSvg draws on the dots and under the regions: one <g data-scaffold="ring|rail"> each. */

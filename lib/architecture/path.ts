@@ -15,10 +15,10 @@ export const r2=(v:number)=>Math.round(v*100)/100||0;
  *  middle sample is the arc's midpoint and the last is its end. Only the ring arcs of D21 are read: rotation 0, the
  *  small arc, radii that reach the end without SVG's silent scaling (within 0.1%), and a finite end. Anything else
  *  throws, so a measure built on these points can never be fed an arc it has not understood. */
-function arcSamples(from:Point,to:Point,rx:number,ry:number,sweep:0|1,d:string):Point[]{
+function arcSamples(from:Point,to:Point,rx:number,ry:number,sweep:0|1,fail:()=>never):Point[]{
  const x1=(from.x-to.x)/2,y1=(from.y-to.y)/2,lam=x1*x1/(rx*rx)+y1*y1/(ry*ry);
  // Two positive finite radii, an end that is not the start, and radii that reach it (lam is NaN for zero radii).
- if(!(rx>0&&ry>0&&rx<Infinity&&ry<Infinity&&lam>0&&lam<=1.001))throw new Error(`An arc in route "${d.slice(0,60)}" needs positive radii that reach its end.`);
+ if(!(rx>0&&ry>0&&rx<Infinity&&ry<Infinity&&lam>0&&lam<=1.001))fail();
  const k=(sweep?1:-1)*Math.sqrt(Math.max(0,(1-lam)/lam)),cxp=k*rx*y1/ry,cyp=-k*ry*x1/rx;
  const cx=cxp+(from.x+to.x)/2,cy=cyp+(from.y+to.y)/2;
  const angle=(ux:number,uy:number)=>Math.atan2(uy,ux);
@@ -35,7 +35,7 @@ function arcSamples(from:Point,to:Point,rx:number,ry:number,sweep:0|1,d:string):
  *  read (diagram-lint's old reader silently dropped other commands). */
 export function parsePath(d:string):Seg[]{
  const t=d.split(' '),out:Seg[]=[];let i=0;
- const fail=()=>{throw new Error(`Route "${d.slice(0,60)}" is not M, then H, V or A<rx> <ry> 0 0 <0|1> <x> <y>.`);};
+ const fail=()=>{throw new Error(`Route "${d.slice(0,60)}" is not M, then H, V or a ring arc that reaches its end.`);};
  const num=(s=t[i++])=>{const v=s?+s:NaN;return Number.isFinite(v)?v:fail();};
  if(t[0][0]!=='M')fail();
  let at:Point={x:num(t[i++].slice(1)),y:num()};
@@ -44,7 +44,7 @@ export function parsePath(d:string):Seg[]{
   if(c==='A'){
    const rx=num(v),ry=num();if(num()!==0||num()!==0)fail();
    const sweep=num() as 0|1,to={x:num(),y:num()};if(sweep!==0&&sweep!==1)fail();
-   out.push({kind:'arc',from:at,to,rx,ry,sweep,samples:arcSamples(at,to,rx,ry,sweep,d)});at=to;
+   out.push({kind:'arc',from:at,to,rx,ry,sweep,samples:arcSamples(at,to,rx,ry,sweep,fail)});at=to;
   }else{
    if(c!=='H'&&c!=='V')fail();
    const to=c==='H'?{x:num(v),y:at.y}:{x:at.x,y:num(v)};out.push({kind:'line',from:at,to});at=to;
