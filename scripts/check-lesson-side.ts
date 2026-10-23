@@ -15,7 +15,7 @@ import {EVENTS,SCENE_CATEGORIES,SCENE_EVENTS,SCENE_STAGES,isEvent} from '../lib/
  *    chemistry are reported;
  *  - A.3's verdicts at their classes, the contested ones marked, and A.4's traps;
  *  - the blind set's misses on p3-G-lists (S6), each in the corpus at the blind labels' verdict, and no other blind
- *    topic;
+ *    topic under any source (texts compared with case, punctuation and spacing folded);
  *  - the lists: whole words, sorted, each on one list, S2's two verb classes in full, whole-word matching with no ending
  *    stripped into another list word, and S2's subject for shared verbs;
  *  - the restated constants (40 lines, lessonLines) and determinism over 1,000 repeat runs;
@@ -99,9 +99,18 @@ assert.equal(count(x=>x.it.source==='lesson-2026-10-20'),41,'all 41 dev lessons 
 assert.equal(count(x=>x.it.source==='A.4'),19,'all 19 of A.4\'s traps');
 // S6: the blind set's misses when it was scored on p3-G-lists, each at the blind labels' verdict (the same kind, text and
 // class as its row in side-heldout.json, which is read, never scored here). The process topic shown the chip and the two
-// machine topics without it are gated with the rest; the three mixed topics shown it are reported.
+// machine topics without it are gated with the rest; the three mixed topics shown it are reported. No other blind topic
+// is in the corpus under any source: every dev lesson's text (its own, or its fixture's) is compared with every blind
+// text, in lower case with punctuation and spacing folded.
 const BLIND_MISSES=['b12','b23','b26','b30','b31','b33'],blind=(JSON.parse(text('scripts/fixtures/lesson/side-heldout.json')) as {items:{id:string;kind:string;text:string;cls:string}[]}).items;
-assert.deepEqual(corpus.items.filter(i=>i.source==='side-heldout.json').map(i=>i.id),BLIND_MISSES.map(b=>`blind-${b}`),"the blind set's 6 misses on p3-G-lists, and no other blind topic");
+assert.deepEqual(corpus.items.filter(i=>i.source==='side-heldout.json').map(i=>i.id),BLIND_MISSES.map(b=>`blind-${b}`),"the blind set's 6 misses on p3-G-lists, under source side-heldout.json");
+const fold=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),blindOf=new Map(blind.map(r=>[fold(r.text),r.id]));
+assert.equal(blindOf.size,blind.length,'the blind texts are distinct once folded');
+const copied=(xs:{it:Item;lesson:LessonInput}[])=>xs.filter(x=>blindOf.has(fold(x.lesson.text))).map(x=>`${x.it.id}=${blindOf.get(fold(x.lesson.text))}`);
+assert.deepEqual(copied(lessons),BLIND_MISSES.map(b=>`blind-${b}=${b}`),'no other blind topic is in the corpus, under any source or id');
+// Planted: another blind topic, retyped in capitals with its punctuation changed and filed under WS-G, is caught.
+const other=blind.find(r=>!BLIND_MISSES.includes(r.id))!;
+assert.deepEqual(copied([...lessons,{it:{id:'planted',cls:'unknown',source:'WS-G',reason:'planted'},lesson:{kind:'topic',text:` ${other.text.toUpperCase().replace(/[?.]/g,'')}!`}}]).slice(-1),[`planted=${other.id}`],'a blind topic copied in under another source is caught');
 for(const b of BLIND_MISSES){const it=corpus.items.find(i=>i.id===`blind-${b}`)!,row=blind.find(r=>r.id===b)!;assert.deepEqual([it.kind,it.text,it.cls],[row.kind,row.text,row.cls],`blind-${b} is at the blind labels' verdict`);}
 assert(corpus.items.every(i=>i.reason&&i.source&&(i.cls==='mechanism')===!!i.category&&(!i.category||(SIDE_CATEGORIES as readonly string[]).includes(i.category))),'every verdict has a reason, and a mechanism names its group');
 assert.equal(new Set(corpus.items.map(i=>i.id)).size,corpus.items.length,'ids are unique');
@@ -153,6 +162,11 @@ for(const [t,cls] of [
  ['After the storm, engineers test the river and the soil','process'],['How the soil on a farm and its plants respond to rain','mechanism'],
  ['How rocks and soil from a river are sorted by a lab','process'],['How a river sorted the rocks in its bed','mechanism'],
 ] as const)assert.equal(sideOf(t).cls,cls,`S2's subject: ${t} -> ${JSON.stringify(sideOf(t))}`);
+// A mixed cue (S1: a person-run chain of physical changes, or who eats whom) makes a process-weighted line mixed; with
+// none it stays process. Both are on the diagram side, so only the class tells them apart, and S9's layout hint is for
+// the process class.
+for(const [t,cls] of [['How a factory recycles plastic bottles','mixed'],['How a council recycles glass','mixed'],['How a council collects rubbish','process']] as const)
+ assert.equal(sideOf(t).cls,cls,`a mixed cue: ${t} -> ${JSON.stringify(sideOf(t))}`);
 // A.1's nouns, each on its list: the people, institution and document nouns, then the 7 groups' nouns.
 for(const w of 'courts councils banks newsrooms kitchens clinics schools brigades tickets ballots warnings'.split(' '))assert.equal(sideOf(`How ${w} work`).cls,'process',`A.1's ${w}`);
 for(const [c,ws] of Object.entries({earth:'magma crust plate river tide',weather:'cloud storm pressure rain',space:'orbit Moon solar_wind',body:'heart valve lung kidney cell gut blood',life:'seed leaf bee root',machine:'turbine engine gear lock motor lens',chemistry:'reaction molecule yeast'}))
@@ -193,8 +207,9 @@ ok();
 
 // ---- The size cap (A.2): the chip and the router, minified and gzipped as one lazy chunk, at most 2.5 KiB. The production
 // chunk carries a little more than esbuild's bundle: the bundler's runtime and framework imports and the import()
-// preload wrapper (2,546 B built against 2,495 B here on 23 Oct, 51 B). So this gates esbuild's bundle 60 B under the
-// line; check-startup's client line gates the built chunk itself.
+// preload wrapper (2,546 B built against 2,495 B here on 23 Oct, 51 B; 2,533 B against 2,481 B at lists2, 52 B). So this
+// gates esbuild's bundle 60 B under the line. Nothing on this branch gates the built chunk itself: the integrator
+// measures it (zlib level 6, as check-startup measures) at each merge until WS-E's ledger line for G's chunk lands.
 const sized=async(entry:string,external:RegExp)=>{const out=await build({entryPoints:[entry],bundle:true,write:false,minify:true,format:'esm',jsx:'automatic',logLevel:'silent',
  plugins:[{name:'outside',setup(b){b.onResolve({filter:external},a=>({path:a.path,external:true}));b.onResolve({filter:/^@\//},a=>({path:path.resolve(a.path.slice(2)+(a.path.startsWith('@/components')?'.tsx':'.ts'))}));}}]});
  return gzipSync(out.outputFiles[0].contents,{level:6}).length;};
@@ -297,5 +312,5 @@ for(const [what,planted] of [
 ok();
 
 const groups=Object.fromEntries(SIDE_CATEGORIES.map(c=>[c,count(x=>x.it.category===c)]));
-console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, and nine planted chip notes); the chip's copy read in ${Object.keys(GROUP_TOPICS).length*12} renders. S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts; the blind set's ${BLIND_MISSES.length} misses at its verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip by esbuild (router alone ${router} B), at most ${CAP-MARGIN} (2.5 KiB less ${MARGIN} B for the production bundle). SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
+console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, a blind topic retyped under another source, and nine planted chip notes); the chip's copy read in ${Object.keys(GROUP_TOPICS).length*12} renders. S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts; the blind set's ${BLIND_MISSES.length} misses at its verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip by esbuild (router alone ${router} B), at most ${CAP-MARGIN} (2.5 KiB less ${MARGIN} B for the production bundle). SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
 if(verbose)for(const {it,lesson} of lessons){const r=lessonSide(lesson);console.log(`${(r.side==='scene')===(it.cls==='mechanism')?'    ':'MISS'} ${it.id}: ${it.cls}/${it.category??''} -> ${r.cls}/${r.category??''} [${r.cues.join(' ')}]`);}
