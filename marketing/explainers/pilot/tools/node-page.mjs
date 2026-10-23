@@ -11,6 +11,10 @@ import { args, bundle, refEntry, specEntry, REFS, PILOT, REPO } from './lib.mjs'
 
 export async function nodePage(o) {
   const { js } = o.ref ? await bundle(refEntry(), path.join(REFS, o.ref)) : await bundle(specEntry(path.resolve(o.spec), o.lesson ? 'lesson' : 'kit', { familyPreview: !!o.familyPreview }), PILOT);
+  return vmContext(js);
+}
+/** a vm with the page's host objects stubbed (a canvas for text, no DOM), isogen loaded, then the bundle `js` run */
+export function vmContext(js) {
   const ctx = { font: '', measureText(t) { const m = /(\d+(?:\.\d+)?)px\s+(.*)$/.exec(this.font) || [0, 16, '']; const em = /Mono/.test(m[2]) ? .6 : .52; return { width: [...t].length * +m[1] * em }; } };
   const stage = { style: {}, innerHTML: '' };
   // the vm has its own built-ins (Object, Array, JSON ...): only host objects are passed in, so a parsed spec's objects

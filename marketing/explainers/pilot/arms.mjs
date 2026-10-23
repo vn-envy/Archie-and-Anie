@@ -36,11 +36,13 @@
 // and the command line only ever passes mockClient() below. `--live` is refused. The integrator's live run (day 6,
 // 07:00 UTC) imports runArms() through its own wrapper and passes its own client; the builder never sees it.
 // THE CAP is for the whole pilot, not for one call of runArms: pass the same `ledger` file on day 6 and day 7, and a
-// run starts from the spend the ledger already holds.
+// run starts from the spend the ledger already holds. runArms refuses to run without a ledger; it writes its own entry
+// when it starts and after every call, so a run killed part way still counts, and a call that throws (it may have been
+// billed) is charged its worst case.
 import fs from 'node:fs';
 import path from 'node:path';
 import { args, bundle, sha256, PILOT, KIT, SPECS } from './tools/lib.mjs';
-import { nodePage } from './tools/node-page.mjs';
+import { nodePage, vmContext } from './tools/node-page.mjs';
 import { stubTopic, stubAnswer } from './tools/body-stub.mjs';
 
 /* ---------- models and prices (lib/architecture/claude.ts:21-27 on claude/p3-explain-anything, per million tokens) ---------- */
@@ -60,12 +62,12 @@ export const costOf = (model, u, ttl = '1h') => {
 const estTokens = s => Math.ceil(s.length / 3.5);
 export const LESSON_WINDOW = [60, 90];
 
-/* ---------- the grammar, read from kit/spec/spec.ts itself (never restated by hand) ---------- */
+/* ---------- the grammar, read from kit/spec/spec.ts itself (never restated by hand), and the phenomena the compiler
+ *            draws on no host (compile.ts UNHOSTED_PHEN) ---------- */
 async function grammarOf() {
-  const { js } = await bundle(`import * as G from '../kit/spec/spec';\n(globalThis as any).G = G;\n`, PILOT);
-  const g = {}; new Function('globalThis', js)(g);
-  const G = g.G;
-  return { parts: G.PART_KINDS, phen: G.PHEN_KINDS, anchors: G.ANCHORS, rooms: G.ROOMS, marks: G.MARKS, tags: G.TAG_KINDS, families: G.FAMILIES, roles: G.ROLES, maxBytes: G.MAX_SPEC_BYTES };
+  const { js } = await bundle(`import * as G from '../kit/spec/spec';\nimport { UNHOSTED_PHEN } from '../kit/spec/compile';\n(globalThis as any).G = { ...G, UNHOSTED_PHEN };\n`, PILOT);
+  const G = vmContext(js).G;
+  return { parts: G.PART_KINDS, phen: G.PHEN_KINDS.filter(k => !G.UNHOSTED_PHEN.includes(k)), anchors: G.ANCHORS, rooms: G.ROOMS, marks: G.MARKS, tags: G.TAG_KINDS, families: G.FAMILIES, roles: G.ROLES, maxBytes: G.MAX_SPEC_BYTES };
 }
 const plain = s => s.replace(/\*/g, '');
 const factSheet = t => t.facts.map(f => `${f.id}: ${f.text} [source ${f.source}]`).join('\n') + '\nSources:\n' + t.sources.map((s, i) => `${i}: ${s.title} ${s.url}`).join('\n');
@@ -150,8 +152,12 @@ async function oneRun(o) {
   const call = async (step, m, system, user, maxTokens) => {
     const est = estTokens(system + user), worst = costOf(m, { input: est, cacheWrite: est, output: maxTokens });   // the whole prompt written to the hour's cache
     if (budget.spent + worst > budget.cap) throw Object.assign(new Error(`cap: $${budget.spent.toFixed(4)} spent, this call could cost $${worst.toFixed(4)}, cap $${budget.cap}`), { capped: true });
-    const s = performance.now(), r = await client.call({ model: m, system, user, maxTokens, ctx: { arm, step, pack: pack.id, repeat } });
-    const usd = costOf(m, r.usage); budget.spent += usd;
+    const s = performance.now();
+    let r;
+    // a call that throws may still have been billed: it is charged its worst case, so the cap never undercounts
+    try { r = await client.call({ model: m, system, user, maxTokens, ctx: { arm, step, pack: pack.id, repeat } }); }
+    catch (e) { budget.spent += worst; budget.save(); calls.push({ step, model: m, ms: Math.round(performance.now() - s), error: String(e.message || e), usd: +worst.toFixed(6), charged: 'worst case' }); throw e; }
+    const usd = costOf(m, r.usage); budget.spent += usd; budget.save();
     calls.push({ step, model: m, ms: Math.round(performance.now() - s), ...r.usage, usd: +usd.toFixed(6) });
     return r.text;
   };
@@ -186,15 +192,20 @@ async function oneRun(o) {
 }
 
 /** every (arm, pack or topic, model, repeat), in that order; a run that would pass the cap stops there and is recorded.
- *  `ledger`: a JSON file of every earlier run's spend ({ runs: [{ at, spent }] }); the cap counts it, and this run's
- *  spend is added to it at the end (or when the cap stops it) */
+ *  `ledger` (required): a JSON file of every earlier run's spend ({ runs: [{ at, out, spent }] }). The cap counts it,
+ *  and this run's entry is written when it starts and rewritten after every call, so a run killed part way leaves its
+ *  spend so far in the ledger for the next one */
 export async function runArms({ client, arms = ['pack', 'compose'], packs = [], topics = [], models = ['haiku', 'sonnet'], repeats = 3, out, cap = 5, cards = {}, ledger = null }) {
   if (!client || typeof client.call !== 'function') throw new Error('runArms needs a client with call()');
+  if (!ledger) throw new Error('runArms needs a ledger file: the cap is for the whole pilot, so every call of runArms (day 6 and day 7) passes the same one');
   fs.mkdirSync(out, { recursive: true });
-  const before = ledger && fs.existsSync(ledger) ? JSON.parse(fs.readFileSync(ledger, 'utf8')).runs.reduce((a, r) => a + r.spent, 0) : 0;
-  const g = await grammarOf(), budget = { spent: before, cap }, runs = [];
+  const L = fs.existsSync(ledger) ? JSON.parse(fs.readFileSync(ledger, 'utf8')) : { runs: [] }, before = L.runs.reduce((a, r) => a + r.spent, 0);
+  const entry = { at: new Date().toISOString(), out: path.relative(KIT, out), spent: 0 }; L.runs.push(entry);
+  const g = await grammarOf(), runs = [];
+  const budget = { spent: before, cap, save() { entry.spent = +(this.spent - before).toFixed(6); fs.writeFileSync(ledger, JSON.stringify(L, null, 1) + '\n'); } };
+  budget.save();
   const close = capped => {
-    if (ledger) { const L = fs.existsSync(ledger) ? JSON.parse(fs.readFileSync(ledger, 'utf8')) : { runs: [] }; L.runs.push({ at: new Date().toISOString(), out: path.relative(KIT, out), spent: +(budget.spent - before).toFixed(6) }); fs.writeFileSync(ledger, JSON.stringify(L, null, 1) + '\n'); }
+    budget.save();
     return { runs, before: +before.toFixed(6), spent: +(budget.spent - before).toFixed(6), total: +budget.spent.toFixed(6), capped };
   };
   for (const arm of arms) for (const pack of arm === 'pack' ? packs : [...packs, ...topics]) for (const mk of models) for (let r = 1; r <= repeats; r++) {
@@ -249,8 +260,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (a.stub) { const lava = JSON.parse(fs.readFileSync(path.join(SPECS, 'lava.spec.json'), 'utf8')), t = stubTopic(lava); topics.push(t); mockClient.packs.set(t.id, stubAnswer(lava)); }
   const card = fs.readFileSync(path.join(PILOT, 'family/body.organ.md'), 'utf8');
   const out = path.resolve(a.out || path.join(KIT, 'out/arms', new Date().toISOString().replace(/[:.]/g, '-') + '-mock'));
+  // with no --ledger, the mock keeps its own in the run's folder (a run of its own, for the cap)
   const res = await runArms({ client: mockClient(), arms: a.arm && a.arm !== 'both' ? [a.arm] : ['pack', 'compose'], packs, topics, models: String(a.models || 'haiku,sonnet').split(','),
-    repeats: +(a.repeats || 3), out, cap: +(a.cap || 5), cards: { 'body.organ': card }, ledger: a.ledger ? path.resolve(a.ledger) : null });
+    repeats: +(a.repeats || 3), out, cap: +(a.cap || 5), cards: { 'body.organ': card }, ledger: a.ledger ? path.resolve(a.ledger) : path.join(out, 'ledger.json') });
   const s = summary(res); fs.writeFileSync(path.join(out, 'summary.json'), JSON.stringify(s, null, 1));
   for (const r of s.rows) console.log(`${r.group.padEnd(44)} lint ok ${r.lintWithin1Repair}/${r.runs} (repaired ${r.repaired}${r.withUndrawn ? `, ${r.withUndrawn} with family-preview items not drawn` : ''}), fact lines ${r.factLines}, mean $${r.meanUsd.toFixed(5)}, ${r.tokensIn} in / ${r.tokensOut} out`);
   console.log(`mock run: $${s.spent.toFixed(5)} this run, $${s.total.toFixed(5)} with the ledger, of the $${a.cap || 5} cap (mock tokens, priced as the models would be), ${res.runs.length} runs -> ${path.relative(KIT, out)}`);

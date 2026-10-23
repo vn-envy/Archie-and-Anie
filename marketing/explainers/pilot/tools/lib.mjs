@@ -89,7 +89,8 @@ export async function buildSpec(specFile, o = {}) {
 }
 export function args(argv = process.argv.slice(2)) {
   const o = { _: [] };
-  for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const k = a.slice(2); const v = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; o[k] = v; } else o._.push(a); }
+  // --key value, --key=value, or a bare --flag (true)
+  for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const eq = a.indexOf('='), k = eq > 0 ? a.slice(2, eq) : a.slice(2); const v = eq > 0 ? a.slice(eq + 1) : argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; o[k] = v; } else o._.push(a); }
   return o;
 }
 /** the compact timeline QA and the comparison read: per beat its clock marks */

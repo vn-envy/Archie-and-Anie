@@ -59,6 +59,9 @@ export const FAMILY_ADDS: Record<string, string[]> = {
   'body.organ': ['valve', 'membrane', 'cell', 'figure', 'side organ', 'squeeze', 'phenomenon on a body part', 'magnifier on a body part'],
 };
 const BODY_KINDS = new Set(['valve', 'membrane', 'cell']);
+/** phenomena in the grammar that v0 draws on no host at all (the compose prompt names them, so a model does not spend
+ *  its one repair on them) */
+export const UNHOSTED_PHEN: readonly string[] = ['arcArrow', 'conductor', 'cone', 'waveArcs'];
 /** parts with a body on screen that a label plate must not cover (a field, a stage, a pipe or a layer spans the scene) */
 const COMPACT = new Set(['body', 'chamber', 'instrument', 'rotor', 'prop', 'mouth', 'gear', 'valve', 'membrane', 'cell']);
 export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
@@ -175,6 +178,7 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
   spec.phen.forEach((f, i) => {
     const at = `phen.${i}`, h = P.get(f.part), g = h.kind === 'stage' ? h : stageOf(h.id), key = `${f.kind}@${f.part}`;
     count.set(key, (count.get(key) || 0) + 1);
+    if (UNHOSTED_PHEN.includes(f.kind)) { no(at, `${f.kind} is not drawn on ${/^[aeiou]/.test(h.kind) ? 'an' : 'a'} ${h.kind} or any other host in v0`); return; }
     if (bodyPart(h)) { no(at, `${f.kind} on a ${h.kind === 'prop' ? 'figure' : h.kind} is drawn by the body family's first pack`, 'phenomenon on a body part'); return; }
     if (f.kind === 'swell' && secPipe(h)) { no(at, "a swell along a pipe (a squeeze wave) is drawn by the body family's first pack", 'squeeze'); return; }
     const R: Partial<Record<string, Rule>> = {
