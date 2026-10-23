@@ -417,10 +417,13 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  assert(!has(p1(grapes),'harvest'),'profile 1 keeps harvest out of business');is(p2(grapes),'harvest','exact','CROSS2: a business harvest with its anchoring word');
  is(p2({label:'Drip irrigation',description:'lines water the rows',domain:'business',role:'action'}),'irrigation','exact','CROSS2: business irrigation with its anchoring word');
  assert(!has(p2({label:'Reaping the rewards',description:'the yield on the investment comes in',domain:'business',role:'outcome'}),'harvest'),'CROSS2: no anchoring word, no harvest');
- // The tie-break (WS-A 4.7): a three-way tie goes to the domain's first group under profile 2 (physical lists
- // manufacturing before physics and resources), to catalogue order without a domain, and to the alphabet under profile 1.
+ // The tie-break (WS-A 4.7, narrowed by the integrator's call 4 of 23 Oct): under profile 2 a tie goes to catalogue
+ // order (a process runner's step before batch, as in f41's tie), not to the alphabet; and the group's rank in the
+ // domain's list no longer decides (it gave a gas expanding in a physical concept to manufacturing's gas supply).
+ const run=p2({label:'Process runner',description:'runs each process',role:'action'});
+ assert(run.icon==='step'&&run.candidates[1]?.icon==='batch'&&run.candidates[1].score===run.score,`the tie-break: catalogue order, not the alphabet (got ${run.icon}, ${run.candidates.map(x=>`${x.icon}:${x.score}`).join(' ')})`);
  const gas={label:'Gas expansion',description:'the gas expands and lifts the lid',domain:'physical',role:'action'} as const;
- assert.deepEqual([p1(gas).icon,p2(gas).icon,p2({...gas,domain:undefined}).icon],['gas_piston','gas_supply','gas_piston'],'the tie-break: alphabet (profile 1), group rank, then catalogue order (profile 2)');
+ assert.deepEqual([p1(gas).icon,p2(gas).icon,p2(gas).candidates.slice(0,3).map(x=>x.score)],['gas_piston','gas_piston',[27.464,27.464,27.464]],'the tie-break: no group rank (manufacturing\'s gas_supply came first under physical)');
  // A cycle in chemistry or biology (WS-A 4.2) is no feedback or practice loop and not the lunar cycle; a review cycle is.
  const krebs={label:'Krebs cycle',description:'enzymes break glucose down and release carbon dioxide',domain:'science',role:'action'} as const;
  assert(has(p1(krebs),'feedback_loop')&&has(p1(krebs),'moon'),'profile 1 lists the loop and the moon for a chemistry cycle');
@@ -547,7 +550,7 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  const trial={label:'Phase 2 trial',description:'patients take the medicine to see whether it helps',domain:'science',role:'action'} as const;
  assert(p1(trial).icon==='moon'&&!has(p2(trial),'moon'),`REQUIRES2: a trial's phase is no moon phase (got ${p2(trial).icon})`);
  is(p2({label:'New moon',description:'the moon is dark',domain:'science',role:'state'}),'moon','exact','REQUIRES2: the moon is still the moon');
- console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break, the software cue rule, the Q18 cue side effects, the lexical aliases (a whole label, in their own domains, a word of their sense where a name has two, and the margin) and the icon-variety fixes (herons, the sea, the phase of a trial), WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
+ console.log('PASS: profile 2 rules — the water rule, chemistry and biology cycles, science without manufacturing, CROSS2, the tie-break (catalogue order, no group rank), the software cue rule, the Q18 cue side effects, the lexical aliases (a whole label, in their own domains, a word of their sense where a name has two, and the margin) and the icon-variety fixes (herons, the sea, the phase of a trial), WHOLE_PROCESS cues and cap, consumers, workers, groups and the people bypass, the actor fallback, REQUIRES2, the activity cap for things, the domain cues and aliases, each against profile 1, and softwareFree (no software-family icon, picked or listed, for a stated non-software domain, traps-p3 included; none for one only inferred).');
 }
 
 // --- Profile 1 = the snapshot (plan D2, WS-A step 1) -----------------------------------------------------------------
