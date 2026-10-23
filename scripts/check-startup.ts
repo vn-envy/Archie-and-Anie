@@ -619,31 +619,95 @@ function ledger(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code:number}
 }
 /** Deterministic text gzip cannot shrink: `n` base64 characters from a fixed seed. */
 function incompressible(n:number,seed=1){let s=seed>>>0,out='';const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';while(out.length<n){s=(Math.imul(s,1664525)+1013904223)>>>0;out+=B[s>>>26];}return out;}
-/** `c` with `extra` inserted at the end of `module`'s last range, which grows by it (every later range moves). */
-function plant<C extends Pick<Placed,'text'|'modules'>>(c:C,module:string,extra:string):C{
- const r=c.modules![module],at=r[r.length-1],move=(x:number)=>x>=at?x+extra.length:x;
- return {...c,text:c.text.slice(0,at)+extra+c.text.slice(at),modules:Object.fromEntries(Object.entries(c.modules!).map(([m,x])=>[m,m===module?[...x.slice(0,-1),at+extra.length]:x.map(move)]))};
+/** `c` with `extra` inserted at the end of `module`'s last range. The text is counted in `as`: by default `module`,
+ *  which grows by it; any other name is a module of its own there, as a module outside every item would be. Every range
+ *  that starts at or ends after the insertion point moves by the text's length. `at` is where the text went. */
+function plant<C extends Pick<Placed,'text'|'modules'>>(c:C,module:string,extra:string,as=module):C&{at:number}{
+ const r=c.modules![module],at=r[r.length-1],n=extra.length;
+ const modules=Object.fromEntries(Object.entries(c.modules!).map(([m,x])=>[m,x.map((v,i)=>v>at||(v===at&&i%2===0)?v+n:v)]));
+ if(as===module)modules[module][modules[module].length-1]=at+n;else modules[as]=[...modules[as]??[],at,at+n];
+ return {...c,text:c.text.slice(0,at)+extra+c.text.slice(at),modules,at};
+}
+/** What is wrong with `p`, `c` planted with `n` characters at `p.at` counted in `as`: each planted character must lie in
+ *  `as`'s ranges and in no other module's, and with the text taken out again every module's ranges and the text must be
+ *  `c`'s. */
+function plantedOnce(c:Pick<Placed,'file'|'text'|'modules'>,p:Pick<Placed,'text'|'modules'>&{at:number},n:number,as:string):string[]{
+ const out:string[]=[],end=p.at+n,back=(v:number)=>v<=p.at?v:v>=end?v-n:p.at;
+ const over=Object.entries(p.modules??{}).map(([m,r])=>[m,r.reduce((s,v,i)=>i%2?s+Math.max(0,Math.min(v,end)-Math.max(r[i-1],p.at)):s,0)] as const).filter(([,k])=>k>0);
+ if(over.length!==1||over[0][0]!==as||over[0][1]!==n)out.push(`the ${n} characters planted in ${c.file} at ${p.at} lie in ${over.map(([m,k])=>`${m} (${k})`).join(', ')||'no module'}, not in ${as} alone`);
+ if(p.text.slice(0,p.at)+p.text.slice(end)!==c.text)out.push(`${c.file} planted at ${p.at} is not the chunk with ${n} characters added there`);
+ for(const m of new Set([...Object.keys(c.modules??{}),...Object.keys(p.modules??{})])){
+  const was=c.modules?.[m]??[],is=(p.modules?.[m]??[]).map(back),pairs=is.flatMap((v,i)=>i%2&&v>is[i-1]?[is[i-1],v]:[]);
+  if(pairs.join()!==was.join()){out.push(`planting into ${c.file} at ${p.at} did not move ${m}'s ranges by ${n}`);break;}
+ }
+ return out;
 }
 const itemOf=(name:string)=>ITEMS.find(it=>it.item.startsWith(name))!;
+/** Planting into an item and measuring again moves the other items of the chunk too, though their code is the same:
+ *  each is the chunk's gzip less the chunk's without it, and the planted characters push code that pointed back across
+ *  the insertion point out of gzip's 32 KiB window, while random literals change the Huffman codes of the deflate
+ *  blocks they join, whose boundaries move with every module left out. A fixed tolerance on the neighbours cannot
+ *  separate that from a misattribution: 64 B held on E alone, but on E + C (af8c926) 2.6 KiB in path.ts moved the kit
+ *  runtime in shares-*.js by 106 B, and a sweep of every module end of that tree's item chunks by up to 233 B (the
+ *  narration item, 2 KiB planted in kit-client.ts in ssr diagram-studio-*.js), 11% of what was planted. So each plant has
+ *  a twin, the same text at the same place counted in a module outside every item (TWIN): the window and the blocks are
+ *  the same in both, and only whose the text is differs. Against the twin, the planted item must grow by at least the
+ *  text's own gzip less 64 B (at most 1.5 times it), every other item must read the same to NEIGHBOUR_TOLERANCE (0 B:
+ *  the same text with the same ranges gives the same bytes), and the code outside every item must lose at least the
+ *  text's own gzip less 64 B. The plant must fail its item by name, and the twin must fail the code outside every item.
+ *  Each planted character must lie in one module only, every other range moved by the text's length (plantedOnce),
+ *  since the twin, made by the same plant(), cannot see a range plant() failed to move. How far the window moved the
+ *  other items is printed beside the gate (windowDone), not gated. */
+const NEIGHBOUR_TOLERANCE=0,TWIN='planted/outside-every-item.ts';
 /** Planted faults the ledger must catch by name, and growth it must let through; returns what it got wrong. The first
- *  three plant incompressible text into modules' ranges of real chunks and measure them again: the item must grow by at
- *  least the text's own gzip, and no other item in those chunks by more than 64 B. */
+ *  three plant incompressible text into modules' ranges of real chunks, with their twins, and measure them again. */
 function ledgerControls(now:{ledger:Ledger;code:number},chunks:Placed[],nonArt:(file:string)=>number):string[]{
  const wrong:string[]=[],copy=(l:Ledger):Ledger=>JSON.parse(JSON.stringify(l));
  const flagged=(l:Ledger,code:number,want:RegExp)=>ledger(now,{ledger:l,code}).problems.some(p=>want.test(p));
  const holder=(module:string,env:Env)=>chunks.find(x=>x.env===env&&x.modules?.[module])?.file;
- const realPlant=(it:(typeof ITEMS)[number],env:Env,where:{file:string|undefined;module:string;target:number}[],want:RegExp)=>{
-  let planted=chunks,alone=0;
+ type Spot={file:string;module:string;extra:string};
+ const placed=(spots:Spot[],twin:boolean)=>chunks.map(c=>spots.filter(s=>s.file===c.file).reduce<Placed&{at?:number}>((x,s)=>plant(x,s.module,s.extra,twin?TWIN:s.module),c));
+ const short=(f:string)=>f.replace(/-[\w-]{8}\.js$/,'-*.js'),moved:{d:number;what:string}[]=[];
+ /** The plant `li` against its twin `lt`, in `files` of `env`: the item counts the text, no other item moves, and the
+  *  code outside every item counts the twin's text. */
+ const attribution=(it:Item,env:Env,files:string[],alone:number,li:Ledger,lt:Ledger)=>{
+  const out:string[]=[],per=(l:Ledger,x:Item)=>files.reduce((n,f)=>n+(l.items[x.item]?.[env]?.chunks[f]??0),0),a=per(li,it)-per(lt,it),o=lt.outside-li.outside;
+  if(a<alone-64||a>alone*1.5)out.push(`${it.item}: ${alone} B planted in ${files.map(short).join(' and ')} counted as ${a} B over the same text outside every item`);
+  for(const other of ITEMS.filter(x=>x!==it))for(const f of files){const d=(li.items[other.item]?.[env]?.chunks[f]??0)-(lt.items[other.item]?.[env]?.chunks[f]??0);if(Math.abs(d)>NEIGHBOUR_TOLERANCE)out.push(`planting into ${short(f)} moved ${other.item} by ${d} B over the same text outside every item`);}
+  if(o<alone-64)out.push(`the ${alone} B planted in ${files.map(short).join(' and ')}, counted outside every item, added ${o} B there`);
+  return out;
+ };
+ let checked=false;
+ const realPlant=(it:Item,env:Env,where:{file:string|undefined;module:string;target:number}[],want:RegExp)=>{
+  const spots:Spot[]=[];let alone=0;
   for(const [k,w] of where.entries()){
    if(!w.file){wrong.push(`no ${env} chunk holds ${w.module} to plant into`);return;}
    let n=Math.ceil(w.target/0.75);while(gz(incompressible(n,k+1))<w.target)n+=64;
-   const extra=incompressible(n,k+1);alone+=gz(extra);planted=planted.map(x=>x.file===w.file?plant(x,w.module,extra):x);
+   const extra=incompressible(n,k+1);alone+=gz(extra);spots.push({file:w.file,module:w.module,extra});
   }
-  const l=measureLedger(planted,nonArt),grew=(l.items[it.item]?.[env]?.bytes??0)-(now.ledger.items[it.item]?.[env]?.bytes??0),files=where.map(w=>w.file!);
-  // At least what was planted; more, as random text also costs the code after it some of gzip's window, but not much.
-  if(grew<alone-64||grew>alone*1.5)wrong.push(`${it.item}: ${alone} B planted in ${files.join(' and ')} measured as ${grew} B`);
-  for(const other of ITEMS.filter(x=>x!==it))for(const f of files){const was=now.ledger.items[other.item]?.[env]?.chunks[f];if(was===undefined)continue;const d=(l.items[other.item]?.[env]?.chunks[f]??0)-was;if(Math.abs(d)>64)wrong.push(`planting into ${f} moved ${other.item} by ${d} B`);}
-  if(!flagged(l,now.code+alone,want))wrong.push(`${kibs(alone)} planted in ${where.map(w=>`${w.module} (${w.file})`).join(' and ')} passed`);
+  const files=spots.map(s=>s.file),inside=placed(spots,false),twin=placed(spots,true);
+  for(const s of spots){const c=chunks.find(x=>x.file===s.file)!;wrong.push(...plantedOnce(c,inside.find(x=>x.file===s.file) as Placed&{at:number},s.extra.length,s.module),...plantedOnce(c,twin.find(x=>x.file===s.file) as Placed&{at:number},s.extra.length,TWIN));}
+  const li=measureLedger(inside,nonArt),lt=measureLedger(twin,nonArt);
+  wrong.push(...attribution(it,env,files,alone,li,lt));
+  if(!flagged(li,now.code+alone,want))wrong.push(`${kibs(alone)} planted in ${where.map(w=>`${w.module} (${w.file})`).join(' and ')} passed`);
+  if(!flagged(lt,now.code+alone,/^code outside every item grew/))wrong.push(`${kibs(alone)} planted at the same place in ${files.map(short).join(' and ')}, counted outside every item, passed`);
+  for(const other of ITEMS.filter(x=>x!==it))for(const f of files){const was=now.ledger.items[other.item]?.[env]?.chunks[f];if(was!==undefined)moved.push({d:(li.items[other.item]?.[env]?.chunks[f]??0)-was,what:`${other.item.split(/[,:(]/)[0].trim()} in ${short(f)}`});}
+  if(checked)return;checked=true;
+  // The rules' own controls, on this plant: a plant a neighbour also counts, the twin's text taken as the plant, and a
+  // plant() that leaves a later module's ranges where they were, are each caught.
+  const s=spots[0],c=chunks.find(x=>x.file===s.file)!,p=inside.find(x=>x.file===s.file) as Placed&{at:number},n=s.extra.length;
+  const nb=Object.keys(c.modules!).find(m=>m!==s.module&&ITEMS.some(x=>x!==it&&x.modules.test(m)));
+  if(!nb)wrong.push(`no other item's module in ${short(s.file)} to check the neighbour rule by`);
+  else{
+   const twice={...p,modules:{...p.modules!,[nb]:[...p.modules![nb],p.at,p.at+n]}},l2=measureLedger(inside.map(x=>x===p?twice:x),nonArt);
+   if(!attribution(it,env,files,alone,l2,lt).some(x=>x.includes(`moved ${ITEMS.find(y=>y.modules.test(nb))!.item} by`)))wrong.push(`the planted text counted in ${nb} as well passed the neighbour rule`);
+   if(!plantedOnce(c,twice,n,s.module).length)wrong.push(`the planted text counted in ${nb} as well passed plantedOnce`);
+  }
+  if(!attribution(it,env,files,alone,lt,lt).some(x=>x.startsWith(`${it.item}: `)))wrong.push('the twin taken as the plant passed the item rule');
+  if(!attribution(it,env,files,alone,li,li).some(x=>x.includes('counted outside every item')))wrong.push('the plant taken as the twin passed the outside rule');
+  const later=Object.keys(c.modules!).find(m=>m!==s.module&&c.modules![m][0]>p.at);
+  if(!later)wrong.push(`no module after the insertion point in ${short(s.file)} to check plantedOnce by`);
+  else if(!plantedOnce(c,{...p,modules:{...p.modules!,[later]:c.modules![later]}},n,s.module).length)wrong.push(`a plant that left ${later}'s ranges unmoved passed plantedOnce`);
  };
  realPlant(itemOf('viewProblem'),'rsc',[{file:holder('lib/studio/project.ts','rsc'),module:'lib/studio/project.ts',target:2*KIB}],/^viewProblem.*rsc copy grew/);
  realPlant(itemOf('narration'),'ssr',[{file:holder('lib/studio/story-player.ts','ssr'),module:'lib/studio/story-player.ts',target:2.1*KIB}],/^narration.*ssr copy grew/);
@@ -679,11 +743,13 @@ function ledgerControls(now:{ledger:Ledger;code:number},chunks:Placed[],nonArt:(
   const env=(now.ledger.copies[it.item]??[])[0];if(!env){wrong.push(`${it.item}: no copy to check its raw cap by`);continue;}
   for(const [d,fails] of [[it.rawCap!+1,true],[it.rawCap!-1,false]] as const){const l=copy(now.ledger),x=((l.items[it.item]??={})[env]??={bytes:0,chunks:{}});x.raw=(x.raw??0)+d;if(flaggedBy(l,p=>p.startsWith(`${it.item}: its copies grew`))!==fails)wrong.push(`${it.item}: ${d} B more raw ${fails?'passed':'failed'}`);}
  }
+ const most=[...moved].sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2);
+ windowDone=most.map(x=>`${x.what} ${x.d>0?'+':''}${x.d} B`).join(', ')||'none';
  return wrong;
 }
-/** The item and chunks the two-chunk control planted into, and the unplaced chunk the blind control used, for the gate's
- *  line. */
-let splitDone='',blindDone='';
+/** The item and chunks the two-chunk control planted into, the unplaced chunk the blind control used, and the largest
+ *  moves of other items with a plant (gzip's window, the same in the twin), for the gate's line. */
+let splitDone='',blindDone='',windowDone='';
 
 // --- P3 (e): the client home line's items ---------------------------------------------------------------------------
 /** WS-C's engines in the client home line (integrator log, 23 Oct, call 1). render.ts is in the client home graph, not
@@ -1166,7 +1232,7 @@ const sincePlanted=[...[SINCE_NOISE+1,-SINCE_NOISE-1].flatMap(d=>sinceCheck(at(d
 gate('e P3 since bases',!sc.problems.length&&!sincePlanted.length,[...sc.problems,...sincePlanted.map(x=>`planted: ${x}`)].join('; ')||`re-checked where the modules are the blobs measured: ${sc.checked.join(', ')||'none'}; not re-checkable here: ${sc.changed.join(', ')||'none'}; within ${SINCE_NOISE} B; every copy ${SINCE_NOISE+1} B over or under its base fails and ${SINCE_NOISE-1} B over passes (planted)`);
 gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B`);
 gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${baseName} (M - S, the Q13 re-base), T = ${T_KIB} KiB; cumulative ${sign(cum)}${kibs(cum)} over ${b.base}`);
-gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again, each failing its item by name, measured at no less than its own gzip, no other item in the chunk moving by more than 64 B: 2 KiB in project.ts (rsc) on viewProblem's 1.25 KiB copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's 2 KiB copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item module in a chunk the ledger cannot place (${blindDone}), the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
+gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again beside a twin, the same text at the same place counted outside every item, each plant failing its item by name and each twin the code outside every item; against its twin each item counts at least its text's own gzip less 64 B and every other item reads the same to ${NEIGHBOUR_TOLERANCE} B (gzip's window moved them, in both alike, by up to ${windowDone}); a neighbour also counting the text, the twin taken as the plant and a range plant() left unmoved are caught: 2 KiB in project.ts (rsc) on viewProblem's 1.25 KiB copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's 2 KiB copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item module in a chunk the ledger cannot place (${blindDone}), the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
 const withinHome=(n:number)=>n<=pb.clientHome+CLIENT_HOME_KIB*KIB;
 gate('e P3 client home',withinHome(pm.clientHome)&&!withinHome(pb.clientHome+CLIENT_HOME_KIB*KIB+1),`${kib(pm.clientHome)} gzip, ${sign(pm.clientHome-pb.clientHome)}${kibs(pm.clientHome-pb.clientHome)} over ${p3b.base}, budget +${CLIENT_HOME_KIB} KiB (1 B over it fails, planted); cumulative ${sign(code(m.client.home)-code(b.client.home))}${kibs(code(m.client.home)-code(b.client.home))} over ${b.base} (P2's line, +40 KiB)`);
 // The client home line's items (23 Oct, call 1): WS-C's engines, at most 5.0 KiB, and the rest of the line, 25 KiB.
