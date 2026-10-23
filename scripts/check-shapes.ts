@@ -1090,9 +1090,14 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.equal(run({spec:person,meta:{...meta,mark:'person'}}),'','a figure shape whose mark is the figure passes');
  }
  const drafts=existsSync(DRAFTS_DIR)?readdirSync(DRAFTS_DIR).sort().flatMap(b=>readdirSync(join(DRAFTS_DIR,b)).filter(f=>f.endsWith('.json')&&!f.endsWith('.meta.json')).sort().map(f=>join(DRAFTS_DIR,b,f))):[];
+ /* each draft sits in the folder of its batch in spec-list.json (the integrator's mirror of Appendix A, read only), or
+    in R, the redraw round; the preview's two figures are batch 2's (call 2 of 22 Oct: the folders follow the batches) */
+ const planned=(readJson('scripts/fixtures/resolver/spec-list.json') as {batches:Record<string,string[]>}).batches;
  for(const f of drafts){
   const n=basename(f,'.json'),side=f.replace(/\.json$/,'.meta.json'),brief=join(BRIEFS_DIR,`${n}.json`),read=(x:string)=>existsSync(x)?readJson(x):undefined;
   assert.deepEqual(draftProblems(n,{spec:readJson(f),meta:read(side),brief:read(brief)}),[],`${f}, its sidecar and its brief are well formed`);
+  const folder=basename(join(f,'..'));
+  assert.ok(folder==='R'||/^[1-7]$/.test(folder)&&(planned[folder]??[]).includes(n),`${f}: ${n} is in batch ${Object.entries(planned).filter(([b,l])=>b!=='P'&&l.includes(n)).map(([b])=>b).join(', ')||'none'} of spec-list.json, not in folder ${folder}`);
  }
  for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,registered:true}),[],`${n} has a complete review record`);}
  console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief), ${P3_NAMES.length} P3 registry ids; the planted records and drafts failed as they should`);

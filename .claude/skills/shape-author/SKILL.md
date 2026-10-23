@@ -40,7 +40,9 @@ session.
 | Draft synonym list | `docs/evaluations/blind-naming-2026-11/items.json` |
 | Verdicts | `assets/shapes/approvals.json` (the owner's, through the batch commits) |
 
-`<batch>` is the batch number of Appendix A, `P` for the Person v2 preview, or `R` for the redraw round.
+`<batch>` is the batch number in `scripts/fixtures/resolver/spec-list.json` (the integrator's mirror of Appendix A,
+which check-shapes holds each draft folder to), or `R` for the redraw round. The Person v2 preview's two figures are
+batch 2's drafts, in `drafts/2/`.
 
 ## The loop
 

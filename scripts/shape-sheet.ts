@@ -28,10 +28,11 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *  With --batch <N> (1-7, P or R) it is the owner's batch sheet of WS-Bb step 5, outputs/p3-review/batch-<N>.html: the
  *  drafts of assets/shapes/drafts/<N>/ as --drafts shows them, plus each shape's gate readouts (every gate the tree
  *  has, G6, G8 and the motif check marked report-only until thresholds.json gates them), its allowlisted floats with
- *  their reasons (assets/shapes/floats.json, once WS-Ba lands it), its name-it result and a stuck mark from its review
- *  record. Batch P is the Person v2 preview: a go/no-go on direction (pose, proportion, frames, prop scale) that
- *  approves nothing, so its sheet also shows the person motif it must match (customer, team, mentor) and the two
- *  pose tables bare.
+ *  their reasons (assets/shapes/floats.json, WS-Ba's, from the wave-1 merge), its name-it result and a stuck mark from
+ *  its review record; the 256 px still is shown in the colour and the ink states. Batch P is the Person v2 preview: a
+ *  go/no-go on direction (pose, proportion, frames, prop scale) that approves nothing, so its sheet also shows the
+ *  person motif it must match (customer, team, mentor) and the two pose tables bare. The owner said go on 22 Oct, and
+ *  its two figures are batch 2's drafts now: --batch P reads spec-list.json's P names from drafts/2/.
  *  Run: node --import tsx scripts/shape-sheet.ts [--only gavel,ballot_box] [--drafts 1 | --batch P] [--title "…"] [--out ../outputs/p2-review/shapes.html] */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const batch=arg('--batch');
@@ -49,9 +50,12 @@ const NEIGHBOURS:Record<string,{group:string;ids:IconId[];note:string}>={
 };
 const index=JSON.parse(readFileSync('assets/isometry/index.json','utf8')) as {icons:{id:string;group:string;label:string}[]};
 const groupOf=new Map(index.icons.map(i=>[i.id,i.group]));
-const only=arg('--only')?.split(',');
+/** Batch P, the Person v2 preview, was answered on 22 Oct ("go"); its two figures are batch 2's drafts now, so its sheet
+ *  reads spec-list.json's P names from drafts/2/. */
+const specList=readJson('scripts/fixtures/resolver/spec-list.json') as {batches:Record<string,string[]>};
+const only=arg('--only')?.split(',')??(drafts==='P'?specList.batches.P:undefined);
 type Entry={name:string;id:string;spec:ShapeSpec;where:string;note:string;lib:{id:string;label:string;art:IconArt}[];meta?:SidecarText};
-const draftDir=drafts===undefined?'':join(DRAFTS_DIR,drafts);
+const draftDir=drafts===undefined?'':join(DRAFTS_DIR,drafts==='P'?'2':drafts);
 const entries:Entry[]=[];
 if(drafts===undefined){
  const names=Object.keys(KIT_SHAPE_NAMES).filter(n=>!only||only.includes(n)).sort((a,b)=>Object.keys(NEIGHBOURS).indexOf(a)-Object.keys(NEIGHBOURS).indexOf(b));
