@@ -61,8 +61,9 @@ function gate(items:{it:Item;lesson:LessonInput}[],side=lessonSide){
 // ---- Planted controls: the gate is not vacuous.
 {
  // The corpus with a process topic moved to the scene side (relabelled as a body mechanism) fails the gate.
- const moved=lessons.map(x=>x.it.id==='bill-to-law'?{...x,it:{...x.it,cls:'mechanism' as const,category:'body'}}:x);
- assert.deepEqual(gate(moved).fails,['bill-to-law (mechanism/body drawn as process)'],'a process topic relabelled as a mechanism fails the gate');
+ // Only the planted miss is compared, so that a real S6 miss is named by the gate below, not here.
+ const moved=lessons.map(x=>x.it.id==='bill-to-law'?{...x,it:{...x.it,cls:'mechanism' as const,category:'body'}}:x),real=gate(lessons).fails;
+ assert.deepEqual(gate(moved).fails.filter(f=>!real.includes(f)),['bill-to-law (mechanism/body drawn as process)'],'a process topic relabelled as a mechanism fails the gate');
  // Word lists with a process noun moved into a mechanism group fail it too: a fresh copy of the module, its lists
  // changed before its first call.
  const planted=await import(pathToFileURL(path.resolve('lib/architecture/lesson-side.ts')).href+'?planted') as typeof import('../lib/architecture/lesson-side.ts');
@@ -89,7 +90,7 @@ for(const [cls,ids] of Object.entries(A3))for(const w of ids.split(' ').filter(B
  const id=w.replace('†',''),it=corpus.items.find(i=>i.id===id);
  assert(it&&it.cls===cls&&!!it.contested===w.endsWith('†'),`A.3: ${id} is in the corpus as ${cls}${w.endsWith('†')?', contested':''}: ${JSON.stringify(it&&{cls:it.cls,contested:it.contested})}`);}
 const daggers=Object.values(A3).flatMap(v=>v.split(' ').filter(w=>w.endsWith('†')).map(w=>w.replace('†','')));
-assert.deepEqual(corpus.items.filter(i=>i.contested).map(i=>i.id.replace(/^draft-/,'')).filter(id=>!daggers.includes(id)),['tpl-vaccine'],"contested: only A.3's † verdicts, their drafted scripts and the vaccine template");
+assert.deepEqual(corpus.items.filter(i=>i.contested).map(i=>i.id.replace(/^draft-/,'')).filter(id=>!daggers.includes(id)),[],"contested: only A.3's † verdicts and their drafted scripts");
 for(const [src,n] of [['template',10],['exit-3 fixture',5],['kit',10],['P3 plan Appendix B title',10]] as const)assert.equal(count(x=>x.it.source===src),n,`A.3's ${src} items`);
 assert.equal(corpus.items.find(i=>i.id==='kit-harness-evolution')?.cls,'process','the kit\'s harness-evolution is process (software)');
 assert.equal(count(x=>x.it.source==='lesson-2026-10-20'),41,'all 41 dev lessons of the 20 Oct eval');
@@ -182,12 +183,16 @@ assert(!/^import [^\n]*lesson-side/m.test(tab),'and never imports it statically'
 for(const f of ['lib/architecture/claude.ts','lib/architecture/provider.ts','lib/ir/resolve-icon.ts'])assert(!inputs.includes(f),`no ${f}`);
 ok();
 
-// ---- The size cap (A.2): the chip and the router, minified and gzipped as one lazy chunk, at most 2.5 KiB.
+// ---- The size cap (A.2): the chip and the router, minified and gzipped as one lazy chunk, at most 2.5 KiB. The production
+// chunk carries a little more than esbuild's bundle: the bundler's runtime and framework imports and the import()
+// preload wrapper (2,546 B built against 2,495 B here on 23 Oct, 51 B). So this gates esbuild's bundle 60 B under the
+// line; check-startup's client line gates the built chunk itself.
 const sized=async(entry:string,external:RegExp)=>{const out=await build({entryPoints:[entry],bundle:true,write:false,minify:true,format:'esm',jsx:'automatic',logLevel:'silent',
  plugins:[{name:'outside',setup(b){b.onResolve({filter:external},a=>({path:a.path,external:true}));b.onResolve({filter:/^@\//},a=>({path:path.resolve(a.path.slice(2)+(a.path.startsWith('@/components')?'.tsx':'.ts'))}));}}]});
  return gzipSync(out.outputFiles[0].contents,{level:6}).length;};
 const chunk=await sized('components/studio/lesson-side-chip.tsx',/^(react|react\/jsx-runtime|@\/lib\/studio\/templates)$/),router=await sized('lib/architecture/lesson-side.ts',/^$/);
-assert(chunk<=2560,`the chip and the router: ${chunk} B gzip, over 2.5 KiB`);
+const CAP=2560,MARGIN=60;
+assert(chunk<=CAP-MARGIN,`the chip and the router: ${chunk} B gzip, over 2.5 KiB less a ${MARGIN} B margin for the production bundle`);
 ok();
 
 // ---- SCENE_EVENTS (S5): 21 closed events, each at most 21 characters, and a Worker at most 300 B larger.
@@ -284,5 +289,5 @@ for(const [what,planted] of [
 ok();
 
 const groups=Object.fromEntries(SIDE_CATEGORIES.map(c=>[c,count(x=>x.it.category===c)]));
-console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, and nine planted chip notes); the chip's copy read in ${Object.keys(GROUP_TOPICS).length*12} renders. S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip (router alone ${router} B), at most 2560. SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
+console.log(`PASS: lesson side: ${checks} checks; planted controls caught (a process topic moved to the scene side, "hospital" moved into the body group, and nine planted chip notes); the chip's copy read in ${Object.keys(GROUP_TOPICS).length*12} renders. S6 dev gate on ${lessons.length} items: 0 of ${processes} process items shown the chip, 0 of ${named} named-group items without it, ${traps} traps at their verdicts. Side agreement ${lessons.length-fails.length-reported.length}/${lessons.length}, class ${sameClass}/${lessons.length}, group ${sameGroup}/${mech.length} (${Object.entries(groups).map(([c,n])=>`${c} ${n}`).join(', ')}). Reported, not gated: ${reported.length?reported.join('; '):'none'}. Lists: ${all.length} words. Chip and router: ${chunk} B gzip by esbuild (router alone ${router} B), at most ${CAP-MARGIN} (2.5 KiB less ${MARGIN} B for the production bundle). SCENE_EVENTS: 21, the Worker's events module +${grew} B raw.`);
 if(verbose)for(const {it,lesson} of lessons){const r=lessonSide(lesson);console.log(`${(r.side==='scene')===(it.cls==='mechanism')?'    ':'MISS'} ${it.id}: ${it.cls}/${it.category??''} -> ${r.cls}/${r.category??''} [${r.cues.join(' ')}]`);}
