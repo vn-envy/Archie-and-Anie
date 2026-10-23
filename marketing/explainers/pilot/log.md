@@ -15,6 +15,7 @@ The plan started early: on 22 Oct the owner said "go now", so pilot days 1-3 ran
 | 2 | 11:03 - 11:48 | Reviewed and kept session 1's work. Days 2-3: compile.ts finished, lava and wind specs, the gate tools. Cut off by the usage limit after 9b04d73 (pushed as a backup by the integrator). |
 | (stopped) | 11:48 - 18:19 | Not builder time. |
 | 3 | 18:19 - 19:25 | Re-ran the grammar-v0 gates on 9b04d73 (green, 18:21-18:24). Days 4-5: El Niño, the body family card, arms.mjs, then northern lights; the family gates over all four specs (19:14-19:21). |
+| 4 (fix pass, 23 Oct) | 06:44 - 07:42 | The two reviews' blocking items: see "Fix pass, 23 Oct" at the end. Not port time for either topic. |
 
 Session 3 did not merge `origin/claude/p3-explain-anything`, though its resume note asked for it: the stream's rules say
 this branch never merges P3 (S11), and nothing in the pilot reads the integrated base's files.
@@ -255,7 +256,7 @@ curtain.
 
 No new kit gaps: nothing in `kit/src/**` stopped either port.
 
-## `pilot-family-v0`: ready to tag
+## `pilot-family-v0` as claimed on 22 Oct (superseded by the fix pass below)
 
 Both test topics are ported and gated, and the family card is written:
 
@@ -270,8 +271,8 @@ Both test topics are ported and gated, and the family card is written:
 | Frame build p95 (under 33 ms) | 12.5 ms worst | 15.9 ms worst |
 | Port time | 0.4 h | 0.35 h |
 
-The code, specs and results are complete at a990701; the commit that adds this section only adds the log, and the tag
-goes on it. The design set stays green on the same code (lava and wind, above).
+The code, specs and results were complete at a990701. The 22-23 Oct reviews found three blocking defects behind this
+table and that S's reading needs the integrator's ruling; the fix pass below replaces this claim.
 
 **A note on S.** compile.ts is written densely, and the test topics' single-use lines are denser still (122-124 bytes a
 line against 82). C.5 counts lines, so both topics pass. Counted at grammar-v0's density, northern lights would be about
@@ -302,3 +303,117 @@ beat a fill writes, and a lesson's BeatRefs must keep their item lists.
 
 For the integrator's day 6: compose for El Niño and northern lights has the grammar and the fact sheet but no family
 card (only `body.organ` has one); `runArms({ cards })` takes one per family if the integrator wants to add them.
+
+## Fix pass, 23 Oct (the 22-23 Oct fidelity and gates reviews)
+
+Session 4, 06:44 - 07:42 UTC on 23 Oct, from 304127c (also on origin as a backup). The branch did not merge
+`origin/claude/p3-explain-anything`: the stream's rules say it never merges P3, and nothing in the pilot reads the
+integrated base's files. Every command ran from `marketing/explainers` through `p3-tools/env-pilot.sh`, heavy ones
+through `p3-tools/heavy.sh`, one at a time.
+
+### What was wrong, and what changed
+
+1. **Two lesson cuts opened in a state their beats contradict** (fidelity 1). Lava's lesson fired the fountain through
+   Inside, Charging up and The gas engine; northern lights' lesson joined the fields with the cloud far from Earth.
+   - A cut now takes `start`, its channels' values as it opens, from before its first frame (so no clot "launched before
+     the cut" is drawn). Lava's lesson starts with F at 0.
+   - Northern lights' `link` drives the cloud to the magnetopause (CX 0.4591) and presses it in (PR 1) during its camera
+     move: a no-op in the long and short cuts, where `cross` has done it, and a fix for the X trim, which drops `cross`.
+   - El Niño's `wave` slackens the trades (W 0.4) during its move: a no-op where `slacken` ran; the lesson has none.
+   - The 9:16 band-top plate rule put "ITS FIELD: SOUTH" on Earth. A plate now tries its places in order (under its
+     subject down to the honesty tags, one plate above them, then above it; a label's side is the first choice), at its
+     own x, either side of the caption's leader or at the safe edges, and a place is taken when the plate would sit on
+     the leader (only where the leader runs), on another plate, or on another subject (a compact part the beat frames or
+     lights, or a body drawn in this view of space). The plate hangs under the cloud, as the reference's does.
+     Read at each beat's reading end against the old rule, 12 plates moved in the El Niño and northern lights short cuts
+     (shield's MAGNETIC FIELD came off Earth too, and the storm plate off the oval) and the 2 link plates in northern
+     lights' 9:16 lesson; no 16:9 plate and no lava or wind plate moved. Stills of the changed frames and of the lesson
+     cuts at both aspects were looked at, then deleted.
+2. **G0 did not check its references, ranges or vocabulary** (fidelity 2). spec.ts now refuses a reveal's `also`, a
+   shot's `level` and a hand-off's `along` naming no part; a chapter ref's labels that are not the beat's items; a cut's
+   hold id that is a beat's or `hold`; a hold drive on an unknown channel; any drive or start past its channel's range;
+   a beat twice in a cut; an xDrop beat outside its cut. Fields read nowhere left the vocabulary (a part's `label` and
+   `scale`, a reveal's lid and chip, a phenomenon's `role` and `to`, a shaft's `to`); the four specs drop `scale`.
+3. **The compiler silently drew less than a spec said** (fidelity 2 (5), gates 3). `compile.ts drawnIssues` mirrors the
+   drawing code, and compileSpec refuses every part, phenomenon, field and device it has no drawing for, all reasons at
+   once. arcArrow, conductor, cone and waveArcs have no host at all. The five inert entries are gone (El Niño's stream on
+   its loop, particles on its cloud tower, waveArcs on its radar; northern lights' stream on the Sun's wind, particles on
+   the sky's field lines).
+4. **Digits on screen outside the fact rule** (fidelity 3). The title, world tags (less the display factor), chapter
+   titles and headlines may hold no digit; digits are matched in every script (`\p{Nd}`); a display factor must end its
+   tag or a part of it ("SLOWED ×999 km" is a claim); sources must be https. The batched fact-check sends every line on
+   screen (tags, hand-offs, titles, chapter titles and headlines as lines that cite no fact).
+5. **The compose arm could not lint a body spec, and the card disagreed with spec.ts** (gates 2). Path (a): compose
+   lints as a **family preview**. The body family's declared additions (`FAMILY_ADDS`: valve, membrane, cell, the
+   figure for L0's outline, a side organ, a squeeze wave, phenomena and magnifiers on them) compile as stand-ins a shot
+   can frame and a label can point at, and are listed in the run's `undrawn`; anything else undrawn is refused. The
+   first body pack draws what it uses (counted in its S); the held-out compose specs are rendered after the port, and
+   days 8-9 report those whose `undrawn` the port did not cover. The card's section 3 now lists exactly that, and what
+   v0 already draws for a body spec. `runArms({ topics })` takes the held-out topic as a compose-only stub
+   `{ id, title, family, facts, sources }`, the way the integrator's wrapper passes it on day 6.
+
+### Gate measures at the fix pass's head
+
+| Measure | lava (design) | wind (design) | El Niño | Northern lights |
+|---|---|---|---|---|
+| Outside lines (O) | 0 | 0 | 0 | 0 |
+| S, raw lines (C.5), spec.ts + compile.ts since 9b04d73 | 0 | 3 | **105** | **192** |
+| of which the fix pass's general rules (git blame) | 0 | 3 | 1 | 12 |
+| S at 9b04d73's density: by bytes / tokens / statements | | | 161 / 172 / 123 | 292 / 289 / 276 |
+| S after one formatter run (TypeScript's printer) | 13 | 17 | 191 | 411 |
+| the same, in 9b04d73 lines (its code grows 1.582x formatted) | | | 121 | 260 |
+| Spec, canonical (at most 25 KB) | 17,651 B | 13,823 B | 17,757 B | 20,175 B |
+| Content id | `xs_0a838190fc08` | `xs_8ee664ed4a12` | `xs_33a2d8f5adb2` | `xs_b4de7150c82a` |
+| Beat times, worst (long / short), every mark incl. move end | 0.145 / 0.40 s | 0 / 0 s | 0 / 0 s | 0 / 0 s |
+| Kit QA, colour-light, colour-dark, mono-light | GREEN (108) | GREEN (108) | GREEN (108) | GREEN (108) |
+| Lesson cut, 16:9 / 9:16 | 84.4 / 63.5 s | 88.8 / 65.2 s | 89.8 / 66.8 s | 89.8 / 63.4 s |
+| Frame build p95, worst page (under 33 ms) | 7.5 ms | 8.3 ms | 9.8 ms | 19.5 ms |
+| Spec bundle, min + gzip (reference) | 92.2 KB (45.2) | 91.5 KB (49.5) | 92.4 KB (43.3) | 92.6 KB (48.4) |
+
+Sources: `pilot/results/gates-family.log` (tsc, the lint cases, compare and three-palette QA, 07:30-07:37, load 5.6-6.6
+on 4 CPUs shared with other builders), `coverage-family.json` (raw), `coverage-format.json` (`--format`),
+`density-family.json`, `*-frames.json` (07:39-07:41, load 3.1-4.0) and `lint-cases.json`. The specs' only content
+changes against 304127c are the stripped `scale` fields, the five inert phenomena, lava's lesson `start` and the two
+lesson drives (checked field by field), so their ids changed. The bundle grew about 4 KB with the drawn check; northern
+lights' median frame is still about twice its reference's (not looked into).
+
+spec.ts grew from 218 executable lines at grammar-v0 to 260; every spec runs all of them but 4 (the cut-hold checks,
+which only northern lights' short cut reaches). compile.ts has 1,358 executable lines; 17 run by no spec (the body
+family's stand-ins among them).
+
+**S needs the integrator's ruling before `pilot-family-v0`** (gates 1). On C.5's raw line count both test topics pass
+(105 and 192, under 200; 12 of northern lights' 192 are the fix pass's general lint rules that only it exercises).
+On every density-neutral reading, northern lights breaks the cap (260-292 against 200) and El Niño passes (121-172).
+If the ruling is density-neutral, northern lights is 1 of the 3 non-design topics breaking (1)'s caps, and one more
+break by the held-out port makes S15's Kill. The same rule should be set for the held-out port's 100-line cap, and for
+its port time (the builder's ports were timed from the first read, because their first commits came after QA green),
+before the reveal.
+
+### The lint's own cases, and the mock arms
+
+- `node pilot/tools/lint-cases.mjs`: **89 of 89 as expected**. The four specs are clean; every hole the reviews found is
+  a refusal case; a body-family stub compiles in a family preview, builds its lesson cut and draws 160 frames.
+- `node pilot/arms.mjs --arm compose --stub` then `--packs elnino,northern-lights,lava,wind`, one ledger:
+  **6 of 6** compose runs on the body stub lint within one repair, each listing 7 family-preview items not drawn;
+  **48 of 48** pack-fill and compose runs on the four packs lint within one repair. Mock-priced spend $0.19 + $0.91 =
+  $1.10 of the $5 cap, carried across both calls by the ledger. `--live` exits 2. The mock answers no fact-check
+  verdicts, so they read "unanswered" (`pilot/results/arms-mock.json`, `arms-stub.json`).
+
+### Non-blocking items
+
+Taken: compare.mjs compares move end (a + M on both sides); qa-spec.mjs and gaps.md G2 name the third re-read check;
+`pilot/vendor/` holds the product's export code for gate (4), verbatim from e19ccba; https-only sources; the display
+factor rule; `Compiled.warnings` is filled (family preview); the stray zero-length arrow in wind's blade section; El
+Niño's lesson trades; arms.mjs's cap ledger, cache-write and Haiku long-prompt prices, fact-check verdict counts, and
+the note that days 8-9 QA runs `qa-spec --only lesson`; the El Niño frame-build row re-measured at the head.
+
+Not taken: an honesty tag on northern lights' lesson opening (r-sun) would change the long cut's recap timing against
+the reference, and the lint still requires no honesty tag; northern lights' 16:9 oval plates and wind's 9:16 blade-section
+arrows over their text are drawing work for 11 Nov's notes; a shown "1" matching any 1 in a cited fact, and numbers
+written as words, stay outside the rule.
+
+### Tags (the integrator makes them)
+
+- `pilot-grammar-v0`: ready at 9b04d73, as before. The lava lesson defect was spec-only and needs no move.
+- `pilot-family-v0`: the fix pass's last commit is the candidate, once the integrator has ruled how S is read. The body
+  card is frozen with it, and the held-out port's S counts from it.

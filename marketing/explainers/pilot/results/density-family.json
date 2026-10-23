@@ -1,0 +1,97 @@
+{
+ "base": "9b04d73",
+ "files": {
+  "kit/spec/spec.ts": {
+   "baseCodeLines": 255,
+   "perLine": {
+    "bytes": 79.2,
+    "tokens": 23.15,
+    "stmts": 0.984
+   },
+   "specs": {
+    "northern-lights.spec.json": {
+     "lines": 4,
+     "perLine": {
+      "bytes": 89.8,
+      "tokens": 25.75,
+      "stmts": 1.25
+     },
+     "atBaseDensity": {
+      "bytes": 5,
+      "tokens": 4,
+      "stmts": 5
+     }
+    }
+   }
+  },
+  "kit/spec/compile.ts": {
+   "baseCodeLines": 868,
+   "perLine": {
+    "bytes": 76.2,
+    "tokens": 33.68,
+    "stmts": 1.211
+   },
+   "specs": {
+    "wind.spec.json": {
+     "lines": 3,
+     "perLine": {
+      "bytes": 135.7,
+      "tokens": 34.67,
+      "stmts": 2.667
+     },
+     "atBaseDensity": {
+      "bytes": 5,
+      "tokens": 3,
+      "stmts": 7
+     }
+    },
+    "elnino.spec.json": {
+     "lines": 105,
+     "perLine": {
+      "bytes": 116.9,
+      "tokens": 55.14,
+      "stmts": 1.419
+     },
+     "atBaseDensity": {
+      "bytes": 161,
+      "tokens": 172,
+      "stmts": 123
+     }
+    },
+    "northern-lights.spec.json": {
+     "lines": 188,
+     "perLine": {
+      "bytes": 116.2,
+      "tokens": 50.98,
+      "stmts": 1.745
+     },
+     "atBaseDensity": {
+      "bytes": 287,
+      "tokens": 285,
+      "stmts": 271
+     }
+    }
+   }
+  }
+ },
+ "specs": {
+  "northern-lights.spec.json": {
+   "lines": 192,
+   "bytes": 292,
+   "tokens": 289,
+   "stmts": 276
+  },
+  "wind.spec.json": {
+   "lines": 3,
+   "bytes": 5,
+   "tokens": 3,
+   "stmts": 7
+  },
+  "elnino.spec.json": {
+   "lines": 105,
+   "bytes": 161,
+   "tokens": 172,
+   "stmts": 123
+  }
+ }
+}

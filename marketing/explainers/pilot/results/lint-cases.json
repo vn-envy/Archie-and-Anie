@@ -1,0 +1,805 @@
+{
+ "cases": 89,
+ "bad": 0,
+ "rows": [
+  {
+   "case": "lava as written",
+   "ok": true,
+   "id": "xs_0a838190fc08",
+   "msgs": []
+  },
+  {
+   "case": "wind as written",
+   "ok": true,
+   "id": "xs_8ee664ed4a12",
+   "msgs": []
+  },
+  {
+   "case": "elnino as written",
+   "ok": true,
+   "id": "xs_33a2d8f5adb2",
+   "msgs": []
+  },
+  {
+   "case": "nl as written",
+   "ok": true,
+   "id": "xs_b4de7150c82a",
+   "msgs": []
+  },
+  {
+   "case": "reveal.also names no part",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.9.reveal.also: no part nopart"
+   ]
+  },
+  {
+   "case": "reveal.also without a first magnifier",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.4.reveal.also: a second magnifier opens beside a first one, on another part"
+   ]
+  },
+  {
+   "case": "a cut's hold id is a beat's id",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.short.hold.id: inside is a beat's id or the world hold's: a cut's hold has its own"
+   ]
+  },
+  {
+   "case": "a cut's hold id is the world hold's",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.short.hold.id: hold is a beat's id or the world hold's: a cut's hold has its own"
+   ]
+  },
+  {
+   "case": "two cuts share a hold and differ on holdCam",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.short.hold: two cuts share the hold hold-short and differ on holdCam"
+   ]
+  },
+  {
+   "case": "shot.level names no part",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "shots.inshaft.level: no part nopart"
+   ]
+  },
+  {
+   "case": "a chapter ref's labels name an item the beat lacks",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.long.chapters.1.beats.1.labels: beat thermocline has no label, tag or note nolabel"
+   ]
+  },
+  {
+   "case": "the hold drives an unknown channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "hold.drive.2: no channel ZZ"
+   ]
+  },
+  {
+   "case": "the hold keys a drive to an item",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "hold.drive.2: item:x: the hold has no items"
+   ]
+  },
+  {
+   "case": "a drive past its channel's range",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.0.drive.0: F to 50 is outside its range 0..1"
+   ]
+  },
+  {
+   "case": "a hold drive past its channel's range",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "hold.drive.0: S to -1 is outside its range 0..1"
+   ]
+  },
+  {
+   "case": "a cut's start on an unknown channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.lesson.start.ZZ: no channel ZZ"
+   ]
+  },
+  {
+   "case": "a cut's start past its range",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.lesson.start.F: F to 2 is outside its range 0..1"
+   ]
+  },
+  {
+   "case": "hand.along names no part",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.4.hand.along: no part nopart"
+   ]
+  },
+  {
+   "case": "a beat twice in one cut",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.lesson.chapters.3.beats.1: beat inside is in the lesson cut twice"
+   ]
+  },
+  {
+   "case": "an xDrop beat outside its cut",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.short.xDrop: beat record is not in the short cut"
+   ]
+  },
+  {
+   "case": "a digit in a lesson chapter title",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.lesson.chapters.0.title: \"3 km down\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a digit in a cut headline",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "cuts.long.headline: \"Fountains 500 m high\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a digit in the title",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "title: \"How a 500 m lava fountain *fires*\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "a digit in a world tag",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "tags.0: \"SCHEMATIC · BULGE ×3\" shows a digit, and cites no fact: write it in a beat that cites one"
+   ]
+  },
+  {
+   "case": "full-width digits in a caption",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.0: the number １ (\"A volcano's glowing lava fountain can ri\") is in no fact the beat cites",
+    "beats.0: the number ９ (\"A volcano's glowing lava fountain can ri\") is in no fact the beat cites"
+   ]
+  },
+  {
+   "case": "'SLOWED ×999 km' is a claim, not a display factor",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.5: the number 999 (\"SLOWED ×999 km\") is in no fact the beat cites"
+   ]
+  },
+  {
+   "case": "a display factor ending a tag part ('SLOWED ×20 · SECTION')",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": []
+  },
+  {
+   "case": "a javascript: source",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "sources.0.url: a source is an https address"
+   ]
+  },
+  {
+   "case": "an http source",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "sources.0.url: a source is an https address"
+   ]
+  },
+  {
+   "case": "a part's label",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.0: Unrecognized key(s) in object: 'label'"
+   ]
+  },
+  {
+   "case": "a part's scale",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.0: Unrecognized key(s) in object: 'scale'"
+   ]
+  },
+  {
+   "case": "a reveal's chip",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.1.reveal: Unrecognized key(s) in object: 'chip'"
+   ]
+  },
+  {
+   "case": "a reveal's lid",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "beats.1.reveal: Unrecognized key(s) in object: 'open'"
+   ]
+  },
+  {
+   "case": "a phenomenon's role",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "phen.0: Unrecognized key(s) in object: 'role'"
+   ]
+  },
+  {
+   "case": "a phenomenon's to",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "phen.1: Unrecognized key(s) in object: 'to'"
+   ]
+  },
+  {
+   "case": "a shaft's to",
+   "expect": "refuse",
+   "ok": true,
+   "where": "G0",
+   "msgs": [
+    "parts.4: Unrecognized key(s) in object: 'to'"
+   ]
+  },
+  {
+   "case": "arcArrow on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: arcArrow is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "arcArrow on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: arcArrow is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "conductor on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: conductor is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "conductor on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: conductor is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "cone on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: cone is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "cone on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: cone is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "waveArcs on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: waveArcs is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "waveArcs on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: waveArcs is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "rays on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: rays is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "rays on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: rays is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "rings on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: rings is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "rings on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: rings is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "heat on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: heat is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "heat on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: heat is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "force on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: force is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "force on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: force is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "particles on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: particles is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "particles on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: particles is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "fieldLoop on lava's ground",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: fieldLoop is not drawn on a stage here"
+   ]
+  },
+  {
+   "case": "fieldLoop on lava's conduit",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: fieldLoop is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "El Nino's stream on its loop (walker)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.4: stream is not drawn on a field (loops) here"
+   ]
+  },
+  {
+   "case": "El Nino's particles on its cloud tower",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.4: particles is not drawn on a prop (cloud) here"
+   ]
+  },
+  {
+   "case": "El Nino's waveArcs on its radar",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.4: waveArcs is not drawn on an instrument (radar) here"
+   ]
+  },
+  {
+   "case": "northern lights' stream on the Sun's wind",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.19: stream is not drawn on a field (lines) here"
+   ]
+  },
+  {
+   "case": "northern lights' particles on the sky's field lines, with no channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.19: particles on skyfield draws its channel, and has none"
+   ]
+  },
+  {
+   "case": "a second swell on one stage",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.7: a stage draws one swell: this one is not drawn"
+   ]
+  },
+  {
+   "case": "a fourth rays entry on a curtain",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.19: a field draws 3 rays entries: this one is not drawn"
+   ]
+  },
+  {
+   "case": "a swell with no channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.1: swell on reservoir draws its channel, and has none"
+   ]
+  },
+  {
+   "case": "a plume at a vent with its own channel",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.6.ch: plume on a mouth follows its jet; its own channel is not read"
+   ]
+  },
+  {
+   "case": "a stream's size",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.2.size: the size of stream on a pipe is not drawn"
+   ]
+  },
+  {
+   "case": "a jet's place",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.5.pos: the place of jet on a mouth is not drawn"
+   ]
+  },
+  {
+   "case": "a magnifier on a pipe without bubbles",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.4.reveal.magnify: a magnifier shows a section pipe's bubbles, a blade's true section or an atom"
+   ]
+  },
+  {
+   "case": "a magnifier on a chamber",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.4.reveal.magnify: a magnifier shows a section pipe's bubbles, a blade's true section or an atom"
+   ]
+  },
+  {
+   "case": "a magnifier on a drum (it would draw a blade)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.3.reveal.magnify: a magnifier shows a section pipe's bubbles, a blade's true section or an atom"
+   ]
+  },
+  {
+   "case": "an explode on a stage",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.1.reveal.explode: an explode separates a gear train's stages"
+   ]
+  },
+  {
+   "case": "a section on a sea",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.1.reveal.section: a section opens on a domed stage's front face"
+   ]
+  },
+  {
+   "case": "a level on a pipe",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "shots.gas.level: a level is a stage, a housing (opened), a drum (opened) or the planet (its polar view)"
+   ]
+  },
+  {
+   "case": "a hand-off along a chamber",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "beats.1.hand.along: a hand-off runs along a pipe, a flow on a sea, a shaft, a gear or a rotor"
+   ]
+  },
+  {
+   "case": "a box on a stage (no drawing outside a housing)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7: a box on a stage (a side organ) is drawn by the body family's first pack"
+   ]
+  },
+  {
+   "case": "a field around a domed stage",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7: a field is drawn around a sea, a sky, a planet or its star, or over a curtain"
+   ]
+  },
+  {
+   "case": "a chamber in a flat stage",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.12: a chamber in a host is drawn in the front section of a domed stage"
+   ]
+  },
+  {
+   "case": "a box-shaped chamber in a section",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.4: a chamber in a host is drawn as a lens, open with its host's section"
+   ]
+  },
+  {
+   "case": "a second recess",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7: a stage draws one recess: pit2 is its second"
+   ]
+  },
+  {
+   "case": "an atom a beat labels and no beat magnifies",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.12: an atom is drawn in a magnifier, and no beat magnifies mid, which a beat or a shot names"
+   ]
+  },
+  {
+   "case": "an atom the lesson leaves out (a pack's world holds more than one lesson uses)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": []
+  },
+  {
+   "case": "a second planet",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.12: a scene draws one planet"
+   ]
+  },
+  {
+   "case": "a radar on a dome",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7: a radar is drawn over or in a sea"
+   ]
+  },
+  {
+   "case": "a meter no shot frames",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.11: a meter is drawn while a shot frames it, and no shot does"
+   ]
+  },
+  {
+   "case": "a valve, a membrane, cells and a figure, outside a family preview",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7: a membrane is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "parts.8: a valve is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "parts.9: a cell is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "parts.10: a figure (the body outline) is drawn by the body family's first pack",
+    "phen.7: particles on a membrane is drawn by the body family's first pack",
+    "phen.8: rings on a cell is drawn by the body family's first pack",
+    "beats.13.reveal.magnify: a magnifier on a membrane is drawn by the body family's first pack"
+   ]
+  },
+  {
+   "case": "the same in a body.organ family preview (the compose arm)",
+   "expect": "accept",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "family preview, not drawn: parts.7: a membrane is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "family preview, not drawn: parts.8: a valve is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "family preview, not drawn: parts.9: a cell is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "family preview, not drawn: parts.10: a figure (the body outline) is drawn by the body family's first pack",
+    "family preview, not drawn: phen.7: particles on a membrane is drawn by the body family's first pack",
+    "family preview, not drawn: phen.8: rings on a cell is drawn by the body family's first pack",
+    "family preview, not drawn: beats.13.reveal.magnify: a magnifier on a membrane is drawn by the body family's first pack"
+   ]
+  },
+  {
+   "case": "a family preview accepts only its family declared additions",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "phen.9: cone is not drawn on a pipe here"
+   ]
+  },
+  {
+   "case": "a family preview of a family with no additions (earth.volcano)",
+   "expect": "refuse",
+   "ok": true,
+   "where": "compile",
+   "msgs": [
+    "parts.7: a membrane is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "parts.8: a valve is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "parts.9: a cell is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack",
+    "parts.10: a figure (the body outline) is drawn by the body family's first pack",
+    "phen.7: particles on a membrane is drawn by the body family's first pack",
+    "phen.8: rings on a cell is drawn by the body family's first pack",
+    "beats.13.reveal.magnify: a magnifier on a membrane is drawn by the body family's first pack"
+   ]
+  },
+  {
+   "case": "family preview stub draws",
+   "ok": true
+  }
+ ]
+}

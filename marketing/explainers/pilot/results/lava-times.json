@@ -310,7 +310,7 @@
     "abs": 0.4,
     "absAt": "a",
     "rel": 0,
-    "relAt": "",
+    "relAt": "moveEnd",
     "ok": true
    },
    {

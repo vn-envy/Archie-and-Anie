@@ -1,0 +1,40 @@
+{
+ "before": 0,
+ "spent": 0.192745,
+ "total": 0.192745,
+ "capped": false,
+ "rows": [
+  {
+   "group": "compose body-stub claude-haiku-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "withUndrawn": 3,
+   "factLines": 63,
+   "supported": 0,
+   "unsupported": 0,
+   "contradicted": 0,
+   "unanswered": 63,
+   "meanUsd": 0.003209,
+   "p50Ms": 348,
+   "tokensIn": 30112,
+   "tokensOut": 13230
+  },
+  {
+   "group": "compose body-stub claude-sonnet-5-5",
+   "runs": 3,
+   "lintWithin1Repair": 3,
+   "repaired": 1,
+   "withUndrawn": 3,
+   "factLines": 63,
+   "supported": 0,
+   "unsupported": 0,
+   "contradicted": 0,
+   "unanswered": 63,
+   "meanUsd": 0.06104,
+   "p50Ms": 382,
+   "tokensIn": 30112,
+   "tokensOut": 13230
+  }
+ ]
+}
