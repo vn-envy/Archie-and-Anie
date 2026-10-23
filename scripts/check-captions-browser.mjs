@@ -29,7 +29,8 @@ import {safeArea,videoLayout} from '../lib/studio/video-layout.ts';
  *      words outside the box, which (e)'s rule catches on its first frames. And lone over-long words (the restaurant-order
  *      lesson with a title, summary and flow label that each hold a word wider than the box): through the title card and
  *      into the story at 10 fps, every word stays inside and the card and header cut those words with an ellipsis;
- *      planted, the header and title card without wrapText's strict mode draw them whole, which (e) catches on both;
+ *      planted, the header and title card without wrapText's strict mode draw them whole, which (e) catches on both; and
+ *      a title whose word fits at a smaller hero ("Electroencephalography basics") is shrunk to fit whole, not cut;
  *  (f) the SRT and VTT are written, and read back to the export's cues;
  *  (g) D36's flash check, once WS-E lands scripts/lib/flash.ts (not applicable before; a failure from the day the file
  *      exists until it is wired in); (h) the narrated footer readout, with D35's batch.
@@ -82,6 +83,9 @@ const LONG=(()=>{const p=JSON.parse(RESTAURANT.text),a=p.architecture;
  for(const f of a.flows)f.label='dining_room_to_kitchen_stations_to_expediter_to_table_and_cleanup';
  return {name:'restaurant-order (long words)',text:JSON.stringify(p)};})();
 parseProject(LONG.text);
+// A realistic long word: at the 84 px hero it is wider than the box, and the narrated hero shrinks until it fits whole.
+const SHRINK=(()=>{const p=JSON.parse(RESTAURANT.text);p.architecture.title='Electroencephalography basics';return {name:'restaurant-order (one long word)',text:JSON.stringify(p)};})();
+parseProject(SHRINK.text);
 
 const bundle=async(name,plugins=[])=>(await build({stdin:{contents:`import {exportVideo} from './lib/studio/video-export.ts';import {parseProject} from './lib/studio/project.ts';globalThis.${name}={exportVideo,parseProject};`,resolveDir:process.cwd(),loader:'ts'},
  bundle:true,format:'esm',platform:'browser',target:'es2022',write:false,logLevel:'silent',define:{'import.meta.env.SSR':'false'},plugins})).outputFiles[0].text;
@@ -422,6 +426,12 @@ if(support){
   const words=longRuns.loose.frames.map(f=>f?.words),card=wordProblems(words,[0]).filter(b=>/: card "/.test(b)),head=wordProblems(words,[header]).filter(b=>/: canvas "/.test(b));
   assert(card.length>0,'the loose title card stayed in the box');assert(head.length>0,'the loose header stayed in the box');
   return `card: ${card[0]}; header: ${head[0]}`;});
+ // A word that fits at a smaller size is shrunk to fit, not cut: the title card draws no ellipsis.
+ const shrink=await exportRecords('__harness',SHRINK.text,{fps:10,stop:3});
+ if(shrink.error)record(`${SHRINK.name}: title card at 10 fps`,'fail',shrink.error);
+ else step(`${SHRINK.name}: the narrated title card shrinks "Electroencephalography" to fit whole, inside the box`,()=>{
+  const w=wordsAt(shrink,0);assert(w,'frame 0 has its words');assert.deepEqual(wordProblems(shrink.frames.map(f=>f?.words),[0,1,2]).slice(0,5),[]);
+  assert.deepEqual(w.ell,[],'the title card cut a word');return `${w.n} word boxes on frame 0, none cut, smallest ${w.px} px`;});
 }
 step('page errors',()=>{assert.deepEqual(errors,[]);});
 await browser.close();

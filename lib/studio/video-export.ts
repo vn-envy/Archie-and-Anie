@@ -163,10 +163,12 @@ async function frameRenderer(input:Project,o:VideoExportOptions,L:VideoLayout,fp
   const glow=ctx.createRadialGradient(W*.78,H*.18,0,W*.78,H*.18,Math.max(W,H)*.6);glow.addColorStop(0,'#8060c955');glow.addColorStop(1,'#8060c900');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
   if(kind==='title'||o.badge===false){
-   const hero=fit(ctx,a.title,`700 ${T.hero}px ${FONT}`,max,tall?4:3,!!B),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2,!!B);
-   const label=Math.round(T.hero*.24),block=label*2.2+hero.length*T.hero*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(B?2*B.y+B.h-block:H-block)/2+label;
-   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText(words.videoKicker,cx,y);ctx.letterSpacing='0px';y+=label*1.2+T.hero;
-   ctx.font=`700 ${T.hero}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,cx,y);y+=T.hero*1.1;});
+   // Narrated, the hero shrinks until its longest word fits, no smaller than the header title; past that, strict wrap cuts it.
+   let hp=T.hero;if(B){const wide=(px:number)=>{ctx.font=`700 ${px}px ${FONT}`;return Math.max(0,...a.title.trim().split(/\s+/).map(w=>ctx.measureText(w).width));};while(hp>T.title&&wide(hp)>max)hp--;}
+   const hero=fit(ctx,a.title,`700 ${hp}px ${FONT}`,max,tall?4:3,!!B),summary=fit(ctx,a.summary||flow?.label||'',`400 ${Math.round(T.hero*.36)}px ${FONT}`,Math.min(max,1300*s),tall?4:2,!!B);
+   const label=Math.round(T.hero*.24),block=label*2.2+hero.length*hp*1.1+(summary.length?T.hero*.36*(1+summary.length*1.45):0);let y=(B?2*B.y+B.h-block:H-block)/2+label;
+   ctx.font=`600 ${label}px ${FONT}`;ctx.fillStyle=BRAND.accent;ctx.letterSpacing=`${Math.round(label*.18)}px`;ctx.fillText(words.videoKicker,cx,y);ctx.letterSpacing='0px';y+=label*1.2+hp;
+   ctx.font=`700 ${hp}px ${FONT}`;ctx.fillStyle=BRAND.ink;hero.forEach(l=>{ctx.fillText(l,cx,y);y+=hp*1.1;});
    ctx.font=`400 ${Math.round(T.hero*.36)}px ${FONT}`;ctx.fillStyle=BRAND.muted;y+=T.hero*.2;summary.forEach(l=>{ctx.fillText(l,cx,y);y+=T.hero*.36*1.45;});
    if(o.badge!==false)brand(ctx,cx,B?B.y+B.h-m*.9:H-m*.9-L.progress.h,Math.round(T.brand*1.1),BRAND.ink,brandDark,'center');
   }else{
