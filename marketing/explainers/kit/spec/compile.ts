@@ -42,10 +42,155 @@ const keyed = (keys: Key[], t: number) => {
 };
 const boxPts = (a: V3, b: V3): V3[] => { const o: V3[] = []; for (const u of [a[0], b[0]]) for (const v of [a[1], b[1]]) for (const w of [a[2], b[2]]) o.push([u, v, w]); return o; };
 
-export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => string } = {}): Compiled {
+/* ================= what this compiler draws (drawnIssues) =================
+ * The grammar (spec.ts) is wider than the drawing: a phenomenon is drawn on some hosts only, a part in some placements
+ * only, a device on some parts only, and some fields are read only in some placements. A spec asking for anything else
+ * would compile and silently draw less than it says, and kit QA (which checks what is drawn) could not see the gap.
+ * So compileSpec refuses it, every reason at once, and the static lint (S14: all the product can run at request time)
+ * refuses it too. Each rule below mirrors the drawing code it names; pilot/tools/lint-cases.mjs keeps a case for each.
+ * A family's declared additions (its card's section 3: drawn by its first pack, counted in that pack's S) carry an
+ * `adds` key; a family preview (the compose arm before that pack exists) compiles them as stand-ins and lists them. */
+export type Undrawn = { path: string; message: string; adds?: string };
+/** each family's additions to the grammar that no pack draws yet (pilot/family/<family>.md, section 3) */
+export const FAMILY_ADDS: Record<string, string[]> = {
+  'body.organ': ['valve', 'membrane', 'cell', 'figure', 'side organ', 'squeeze', 'phenomenon on a body part', 'magnifier on a body part'],
+};
+const BODY_KINDS = new Set(['valve', 'membrane', 'cell']);
+export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
+  const out: Undrawn[] = [], no = (path: string, message: string, adds?: string) => { out.push({ path, message, ...(adds ? { adds } : {}) }); };
+  const P = new Map<string, any>(spec.parts.map(p => [p.id, p])), kindOf = (id?: string) => (id ? P.get(id)?.kind : undefined);
+  // the compiler's stageOf: up through in, on, at, from to the stage a part stands in
+  const stageOf = (id?: string): any => { let q = id ? P.get(id) : undefined; for (let n = 0; q && q.kind !== 'stage' && n < 64; n++) { const h = q.in || q.on || q.at || q.from; q = h ? P.get(h) : undefined; } return q?.kind === 'stage' ? q : null; };
+  const dome = (g: any) => g?.top === 'dome', sea = (g: any) => g?.top === 'sea', sectioned = (g: any) => dome(g) && g.section === 'front';   // drawSection runs in drawDome only
+  const sky = (g: any) => g?.kind === 'stage' && g.top === 'flat' && spec.parts.some(q => q.kind === 'field' && q.around === g.id);
+  const housing = (id?: string) => kindOf(id) === 'chamber' && !!P.get(id!).on, lens = (id?: string) => kindOf(id) === 'chamber' && !!P.get(id!).in;
+  const first = (pred: (q: any) => boolean) => spec.parts.find(pred)?.id;
+  const planet = first(q => q.kind === 'body' && !q.at && q.form === 'globe'), star = planet && first(q => q.kind === 'body' && q.at === planet && q.form === 'globe');
+  const magF = planet && first(q => q.kind === 'field' && q.around === planet && q.form === 'loops' && !q.dir), mpF = planet && first(q => q.kind === 'field' && q.around === planet && q.form === 'lines' && !q.dir);
+  const atom = (q: any) => q?.kind === 'body' && !q.pos && kindOf(q.at) === 'stage';
+  const curtain = (q: any) => q?.kind === 'field' && !q.dir && kindOf(q.around) === 'stage' && sky(P.get(q.around));
+  const seaFlow = (q: any) => q?.kind === 'field' && kindOf(q.around) === 'stage' && sea(P.get(q.around));
+  // a pipe in a stage's section (compile's `sec`): to or from a lens, its ends neither a housing, a gear nor a rotor
+  const secPipe = (q: any) => q?.kind === 'pipe' && !!(stageOf(q.from) || stageOf(q.to)) && !q.in && ![q.from, q.to].some((e: string) => housing(e) || kindOf(e) === 'gear' || kindOf(e) === 'rotor') && (lens(q.to) || lens(q.from));
+  const secDrawn = (q: any) => secPipe(q) && sectioned(stageOf(lens(q.to) ? q.to : q.from));
+  const framed = new Set(Object.values(spec.shots).flatMap(sh => sh.frame.map(f => (typeof f === 'string' ? f : f.part))));
+  const magnified = new Set(spec.beats.flatMap(b => [b.reveal?.magnify, b.reveal?.also]).filter(Boolean) as string[]);
+  // the parts a beat or a shot points at (a pack's world may hold parts its lesson leaves out: those are not claims)
+  const named = new Set([...framed, ...spec.beats.flatMap(b => [b.caption.part, b.hand?.along, ...(b.lit || []), ...(b.labels || []).map(l => l.part), ...(b.notes || []).map(n => n.part), ...(b.drive || []).map(d => d.action)])].filter(Boolean) as string[]);
+  const bodyPart = (q: any) => BODY_KINDS.has(q?.kind) || (q?.kind === 'prop' && q.form === 'figure');
+  spec.parts.forEach((p: any, i) => {
+    const at = `parts.${i}`, g = p.kind === 'stage' ? p : stageOf(p.id);
+    switch (p.kind) {
+      case 'stage': if (p.dome && p.top !== 'dome') no(`${at}.dome`, 'only a domed top takes a dome'); break;
+      case 'layer': if (sea(g)) { if (first(q => q.kind === 'layer' && q.in === p.in) !== p.id) no(at, `a sea draws one layer: ${p.id} is its second`); } else if (!sectioned(g)) no(at, 'a layer is drawn in a sea, or on the front section of a domed stage'); break;
+      case 'recess': if (!dome(g)) no(at, 'a recess (a crater) is drawn on a domed stage'); else if (first(q => q.kind === 'recess' && q.on === p.on) !== p.id) no(at, `a stage draws one recess: ${p.id} is its second`); break;
+      case 'mouth': if (kindOf(p.at) !== 'recess' || !dome(stageOf(p.at))) no(at, 'a mouth (a vent) is drawn at a recess on a domed stage'); break;
+      case 'chamber':
+        if (p.in) { if (!sectioned(g)) no(at, 'a chamber in a host is drawn in the front section of a domed stage'); if (p.shape !== 'lens' || (p.open && p.open !== 'section')) no(at, "a chamber in a host is drawn as a lens, open with its host's section"); }
+        else if (kindOf(p.on) !== 'shaft' || P.get(p.on).in) no(at, 'a chamber on a host is a housing on a tower (a shaft standing on a stage)');
+        else if (p.shape !== 'box' || (p.open && p.open !== 'lid')) no(at, 'a housing is drawn as a box, its lid off at its own level');
+        break;
+      case 'shaft': if (p.in ? !housing(p.in) : !g) no(at, 'a shaft is in a housing, or stands on a stage (a tower)'); break;
+      case 'gear': if (!housing(p.in)) no(at, 'a gear train is drawn in a housing'); break;
+      case 'rotor': if (p.form === 'blades' ? !housing(p.on) : !housing(p.in)) no(at, 'a rotor with blades is on a housing; a drum is in one'); break;
+      case 'instrument':
+        if (p.form === 'dial' && !dome(g)) no(at, 'a dial stands on a domed stage');
+        if ((p.form === 'radar' || p.form === 'buoy') && !sea(g)) no(at, `a ${p.form} is drawn over or in a sea`);
+        if (p.form === 'meter' && !framed.has(p.id)) no(at, 'a meter is drawn while a shot frames it, and no shot does');
+        if (p.offset !== undefined && p.form !== 'radar' && p.form !== 'buoy') no(`${at}.offset`, 'only a radar or a buoy is placed by an offset');
+        break;
+      case 'prop':
+        if (p.form === 'figure') { if (kindOf(p.on) !== 'stage') no(at, 'a figure stands on a stage'); else no(at, "a figure (the body outline) is drawn by the body family's first pack", 'figure'); }
+        else if (p.in) { if (!housing(p.in) || (p.form !== 'box' && p.form !== 'cyl')) no(at, 'a prop in a host is a box or a cylinder in a housing'); }
+        else if (p.form === 'cloud') { if (!(seaFlow(P.get(p.on)) || (kindOf(p.on) === 'stage' && sky(P.get(p.on))))) no(at, 'a cloud is drawn over a flow on a sea, or over a sky'); }
+        else if (p.form === 'ridge') { if (!(kindOf(p.on) === 'stage' && sea(P.get(p.on)))) no(at, "a ridge is drawn at a sea's end"); }
+        else if (kindOf(p.on) === 'stage') no(at, `a ${p.form} on a stage (a side organ) is drawn by the body family's first pack`, 'side organ');
+        else no(at, 'a box or a cylinder is drawn in a housing');
+        if (p.at && p.form !== 'ridge') no(`${at}.at`, 'only a ridge says which end it stands at');
+        break;
+      case 'field': {
+        const h = P.get(p.around);
+        if (h.kind === 'body' && h.id === planet) { if (p.dir || first(q => q.kind === 'field' && q.around === h.id && q.form === p.form && !q.dir) !== p.id) no(at, 'a planet draws one field of loops (its field) and one of lines (its magnetopause), neither with a dir'); }
+        else if (h.kind === 'body' && h.id === star) { if (p.form !== 'lines' || !p.dir || first(q => q.kind === 'field' && q.around === h.id) !== p.id) no(at, 'a star draws one field, its wind: lines with a dir'); }
+        else if (seaFlow(p)) { if (p.form === 'loops' ? !!p.dir : !(p.dir === '+u' || p.dir === '-u' || p.dir === '+w')) no(at, "a sea's flows are lines along it (+u, -u) or up its face (+w), or a loop with no dir"); }
+        else if (curtain(p)) { if (p.form !== 'lines') no(at, 'a field over a sky is its curtain: lines with no dir'); }
+        else if (curtain(h)) { if (p.dir !== '-w') no(at, "field lines over a curtain run down it (dir '-w')"); }
+        else no(at, 'a field is drawn around a sea, a sky, a planet or its star, or over a curtain');
+        if (p.pos && !(seaFlow(p) && p.form === 'loops')) no(`${at}.pos`, "only a sea's loop stands at a channel's place");
+        if (p.at && !seaFlow(p)) no(`${at}.at`, "only a sea's flows say where on it they run");
+        break;
+      }
+      case 'body':
+        if (p.pos) { if (!planet) no(at, "a travelling body is drawn in a planet's space"); if (p.offset !== undefined) no(`${at}.offset`, 'a travelling body is placed by its channel, not an offset'); }
+        else if (!p.at) { if (p.id !== planet) no(at, p.form === 'globe' ? 'a scene draws one planet' : 'a disc is placed at a stage (an atom) or travels (pos)'); }
+        else if (atom(p)) { if (!magnified.has(p.id) && named.has(p.id)) no(at, `an atom is drawn in a magnifier, and no beat magnifies ${p.id}, which a beat or a shot names`); }
+        else if (p.id !== star) no(at, "a body at another is its planet's star (a globe), or travels (pos)");
+        if (p.to && !p.pos) no(`${at}.to`, 'only a travelling body (pos) goes to a part');
+        break;
+      case 'pipe':
+        if (p.in && !housing(p.in)) no(at, "a pipe is a cable in a housing, or runs in a stage's section");
+        else if (secPipe(p) && !secDrawn(p)) no(at, 'a pipe to a chamber in a host is drawn in the front section of a domed stage');
+        if (p.path && !secPipe(p)) no(`${at}.path`, 'only a pipe in a section takes a path');
+        break;
+      case 'valve': case 'membrane': case 'cell': no(at, `a ${p.kind} is in the body family's grammar (pilot/family/body.organ.md); its drawing comes with the family's first pack`, p.kind); break;
+    }
+  });
+  // phenomena: [drawn on this host, entries it reads, its channel ('need' | 'may' | 'no'), reads size, reads pos]
+  type Rule = [boolean, number, 'need' | 'may' | 'no', boolean, boolean];
+  const count = new Map<string, number>();
+  spec.phen.forEach((f, i) => {
+    const at = `phen.${i}`, h = P.get(f.part), g = h.kind === 'stage' ? h : stageOf(h.id), key = `${f.kind}@${f.part}`;
+    count.set(key, (count.get(key) || 0) + 1);
+    if (bodyPart(h)) { no(at, `${f.kind} on a ${h.kind === 'prop' ? 'figure' : h.kind} is drawn by the body family's first pack`, 'phenomenon on a body part'); return; }
+    if (f.kind === 'swell' && secPipe(h)) { no(at, "a swell along a pipe (a squeeze wave) is drawn by the body family's first pack", 'squeeze'); return; }
+    const R: Partial<Record<string, Rule>> = {
+      jet: [h.kind === 'mouth' && kindOf(h.at) === 'recess' && dome(g), 1, 'may', true, false],
+      plume: h.kind === 'mouth' ? [kindOf(h.at) === 'recess' && dome(g), 1, 'no', false, false] : [h.kind === 'body' && !!h.pos, 1, 'may', false, false],
+      swell: h.kind === 'stage' ? [dome(h), 1, 'need', true, false] : h.kind === 'layer' ? [sea(g), 1, 'need', true, true] : [lens(h.id) || h.id === mpF || atom(h), 1, 'need', false, false],
+      stream: seaFlow(h) ? [h.form === 'lines', 1, 'may', false, false] : [secDrawn(h) || (h.kind === 'rotor' && h.form === 'blades') || h.id === mpF, 1, h.id === mpF ? 'need' : 'may', false, false],
+      bubbles: h.kind === 'pipe' ? [secDrawn(h), 1, 'may', false, true] : [atom(h), 1, 'need', false, false],   // a pipe's show in a magnifier on it
+      current: [h.kind === 'pipe' && !secPipe(h), 1, 'may', false, false],
+      rings: [h.id === planet, 1, 'need', false, false],
+      fieldLoop: [h.id === magF, 1, 'need', false, true],
+      particles: [h.id === magF || curtain(P.get(h.around)) && h.dir === '-w' || atom(h), 1, 'need', false, false],
+      force: [h.id === mpF || (h.kind === 'body' && !!h.pos), 1, 'need', false, false],
+      rays: [curtain(h) || atom(h), curtain(h) ? 3 : 1, 'need', false, false],
+      heat: [atom(h), 1, 'need', false, false],
+    };
+    const r = R[f.kind];
+    if (!r || !r[0]) { no(at, `${f.kind} is not drawn on ${/^[aeiou]/.test(h.kind) ? 'an' : 'a'} ${h.kind}${h.form ? ` (${h.form})` : ''} here`); return; }
+    if (count.get(key)! > r[1]) no(at, `a ${h.kind} draws ${r[1] === 1 ? 'one' : r[1]} ${f.kind}${r[1] === 1 ? '' : ' entries'}: this one is not drawn`);
+    if (r[2] === 'need' && !f.ch) no(at, `${f.kind} on ${f.part} draws its channel, and has none`);
+    if (r[2] === 'no' && f.ch) no(`${at}.ch`, `${f.kind} on a ${h.kind} follows its jet; its own channel is not read`);
+    if (f.size !== undefined && !r[3]) no(`${at}.size`, `the size of ${f.kind} on a ${h.kind} is not drawn`);
+    if (f.pos && !r[4]) no(`${at}.pos`, `the place of ${f.kind} on a ${h.kind} is not drawn`);
+  });
+  // a sea's flow reads its first phenomenon only
+  spec.parts.forEach(q => { if (seaFlow(q) && spec.phen.filter(f => f.part === q.id).length > 1) no(`parts.${spec.parts.indexOf(q)}`, `a sea's flow draws one phenomenon, its stream: ${q.id} has more`); });
+  // devices: what a section, a magnifier, an explode, a level and a hand-off are drawn on
+  spec.beats.forEach((b, i) => {
+    const at = `beats.${i}`, r = b.reveal;
+    if (r?.section && !(kindOf(r.section) === 'stage' && sectioned(P.get(r.section)))) no(`${at}.reveal.section`, "a section opens on a domed stage's front face");
+    if (r?.magnify) { const q = P.get(r.magnify);
+      if (BODY_KINDS.has(q.kind)) no(`${at}.reveal.magnify`, `a magnifier on a ${q.kind} is drawn by the body family's first pack`, 'magnifier on a body part');
+      else if (!(secDrawn(q) && spec.phen.some(f => f.kind === 'bubbles' && f.part === q.id)) && !(q.kind === 'rotor' && q.form === 'blades') && !atom(q)) no(`${at}.reveal.magnify`, "a magnifier shows a section pipe's bubbles, a blade's true section or an atom"); }
+    if (r?.also && !(atom(P.get(r.also)) && atom(P.get(r.magnify!)))) no(`${at}.reveal.also`, 'a second magnifier shows a second atom beside the first');
+    if (r?.explode && kindOf(r.explode) !== 'gear') no(`${at}.reveal.explode`, "an explode separates a gear train's stages");
+    if (b.hand?.along) { const q = P.get(b.hand.along); if (!(q.kind === 'pipe' || seaFlow(q) || ['shaft', 'gear', 'rotor'].includes(q.kind))) no(`${at}.hand.along`, 'a hand-off runs along a pipe, a flow on a sea, a shaft, a gear or a rotor'); }
+  });
+  Object.entries(spec.shots).forEach(([k, sh]) => { if (sh.level) { const q = P.get(sh.level); if (!(q.kind === 'stage' || housing(q.id) || (q.kind === 'rotor' && q.form === 'drum') || q.id === planet)) no(`shots.${k}.level`, 'a level is a stage, a housing (opened), a drum (opened) or the planet (its polar view)'); } });
+  return out;
+}
+
+export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => string; familyPreview?: boolean } = {}): Compiled {
   const spec = parseSpec(input);
   const canonical = canonicalJson(spec), bytes = new TextEncoder().encode(canonical).length;
   const warnings: string[] = [];
+  // refuse what is not drawn; in a family preview, the family's declared additions are stand-ins, listed as warnings
+  const undrawn = drawnIssues(spec), adds = new Set(FAMILY_ADDS[spec.family] || []), shown = (u: Undrawn) => !!o.familyPreview && !!u.adds && adds.has(u.adds);
+  const refused = undrawn.filter(u => !shown(u));
+  if (refused.length) throw new Error(`the compiler does not draw what this spec asks for:\n${refused.map(u => `  ${u.path}: ${u.message}`).join('\n')}`);
+  undrawn.filter(shown).forEach(u => warnings.push(`family preview, not drawn: ${u.path}: ${u.message}`));
   const M = spec.unit, m = (x: number) => x / M;
   const P = new Map<string, Part>(spec.parts.map(p => [p.id, p]));
   const phenOn = (id: string, kind?: string) => spec.phen.filter(f => f.part === id && (!kind || f.kind === kind));
@@ -356,7 +501,10 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
         break;
       }
       case 'marker': { const h = S.get(p.at)!, d = m(p.distance); solid(p, x => { const q = h.anchor(p.side, x); return [[q[0], q[1], q[2] + d]]; }, (a, x) => { const q = h.anchor(p.side, x); return [q[0], q[1], q[2] + d]; }); break; }
-      case 'valve': case 'membrane': case 'cell': throw new Error(`a ${p.kind} is in the grammar (pilot/family/body.organ.md); the first body pack draws it`);
+      // the body family's kinds, in a family preview only (drawnIssues refuses them otherwise): stand-ins a shot can frame
+      // and a label or a caption can point at, at the join of their two parts or in their host, drawn by no code yet
+      case 'valve': case 'membrane': { const [a, b] = p.between.map(e => S.get(e)!), q = (x: X) => K.lerp3(a.anchor('centre', x), b.anchor('centre', x), .5); solid(p, x => [q(x)], (_a, x) => q(x), a.level); break; }
+      case 'cell': { const h = S.get(p.in)!; solid(p, x => [h.anchor('centre', x)], (_a, x) => h.anchor('centre', x), h.level); break; }
       case 'field': {
         const sg = SG.get(p.around);
         if (P.get(p.around)?.kind === 'body') {
@@ -1051,6 +1199,7 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
       // labels on the magnified part start inside the bubble (on the parcel), never on the pipe the cone leaves
       pts = [[.1, .25], [.2, .1], [-.15, .3]].map(([a, bb]) => [B.c[0] + B.r * a, B.c[1] + B.r * bb]);
     }
+    else if (BODY_KINDS.has(pk.kind)) { srcW = S.get(part)!.anchor('centre', x); inner = () => ''; pts = [B.c]; }   // a family preview's stand-in
     else { const S0 = S.get(part)!; srcW = S0.anchor('rim', x); const sec = bladeSection(B.c, B.r, t, 1 - leave); pts = sec.pts; notes = sec.notes; inner = () => sec.svg; }
     const src = scr(c, srcW);
     const tp = A([B.c[0] + B.r + 16, B.c[1] - B.r * .62], [B.c[0] + B.r * .9, B.c[1] - B.r * .95]);

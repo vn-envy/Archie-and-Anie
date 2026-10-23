@@ -33,10 +33,7 @@
   { "kind": "swell", "part": "warm", "ch": "KW", "pos": "KX", "size": 70 },
   { "kind": "stream", "part": "upwell", "ch": "UP" },
   { "kind": "stream", "part": "trades", "ch": "W" },
-  { "kind": "stream", "part": "gust", "ch": "G" },
-  { "kind": "stream", "part": "walker" },
-  { "kind": "particles", "part": "tower" },
-  { "kind": "waveArcs", "part": "sat" }
+  { "kind": "stream", "part": "gust", "ch": "G" }
  ],
  "shots": {
   "wide": { "frame": ["sea", "walker"], "room": "band-top", "kMax": 9.5 },
