@@ -52,6 +52,15 @@ export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteS
   rows:opts.scaffold?.find((s):s is Extract<Scaffold,{kind:'rail'}>=>s.kind==='rail')?.points.map(p=>p.y)??[]});
  return new Map(a.edges.map(e=>[e.id,fixed.get(e.id)?.d??routes.get(e.id)!]));
 }
+/** The first of `ls`, layouts of one diagram, whose routes are all clean (no fallback, none compromised), else the
+ *  one with the fewest that are not; a lone layout comes back unrouted. Each is routed as geometryFor routes it. An
+ *  engine passes its new placement first and the one it replaces after, so the new one is kept unless it routes worse
+ *  (the integrator's 23 Oct call 3, as reviewed). */
+export function cleanest<L extends RouteOptions&{points:Map<string,Point>}>(a:Architecture,ls:L[]):L{
+ let best=ls[0],low=1/0;
+ for(const l of ls[1]?ls:[]){const s={fallbacks:[] as string[],relaxed:[] as string[]};routeEdges(a,l.points,s,undefined,l);const n=s.fallbacks.length+s.relaxed.length;if(n<low){low=n;best=l;}if(!n)break;}
+ return best;
+}
 function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|undefined,plan:[number,'source'|'span'][],k:Kinded):Map<string,string>{
  // Try the original grid first so diagrams that already route cleanly keep identical paths. Only
  // when a connection cannot keep clear of unrelated routes, open more spare channels between

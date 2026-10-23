@@ -247,8 +247,10 @@ for(const id of KINDED){
 }
 
 // 7. The wave-1 layout list (integrator log, 23 Oct 2026, call 3), before engine 1 freezes. Each row fails on p3-C1's
-// engines (f91ef8d) and holds now; the last is a guard the list keeps, not a fix. Every row runs, and the failures are
-// named together, so a run on older engines shows which of them it misses.
+// engines (f91ef8d) and holds now; the last is a guard the list keeps, not a fix. Rows 2, 5, 6 and 8 also hold what the
+// list's review found at 4e320a6 (ports off their component, an order-bound side input, routes meeting at a corner in
+// two stored lessons, labels lost on a fallback). Every row runs, and the failures are named together, so a run on
+// older engines shows which of them it misses.
 const ir=(...lines:string[])=>compileIr(parseIr(['version 2','title T','summary S.','subject general',...lines].join('\n')));
 const concept=(id:string,extra='')=>`concept ${id} "${id[0].toUpperCase()}${id.slice(1)} step" role=action domain=people desc="The ${id} step."${extra}`;
 // A ring of four (members at 12, 3, 6 and 9 o'clock), with an off-ring component feeding the top member.
@@ -261,6 +263,9 @@ const six=ir('kind cycle','loop s0 s1 s2 s3 s4 s5',...['s0','s1','s2','s3','s4',
 type Run={from:{x:number;y:number};to:{x:number;y:number}};
 const runs=(d:string):Run[]=>parsePath(d).filter(s=>s.kind==='line');
 const svgLabels=(svg:string)=>[...svg.matchAll(/<g data-edge-label="([^"]+)"[^>]*><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m=>({id:m[1],x:+m[2],y:+m[3],w:+m[4],h:+m[5]}));
+// A layout fixture that draws in its own kind with no engine fallback, no compromised route and D34's counts at 0.
+const clean=(id:string)=>{const a=kinded(id).architecture,g=geometry(a),m=measure(a,g);assert.equal(g.fallback,undefined,`${id}: no engine fallback`);
+ assert.deepEqual({corners:m.corners,clearance:m.clearance,offPort:m.offPort,foreign:m.foreign,fallbacks:m.fallbacks,relaxed:m.relaxed},{corners:0,clearance:0,offPort:0,foreign:0,fallbacks:0,relaxed:0},`${id}: D34's counts`);return g;};
 const lineCount=(svg:string,id:string)=>{const at=svg.indexOf(`<g data-node="${id}"`),text=svg.slice(at,svg.indexOf('</text>',at));return (text.match(/<tspan/g)??[]).length;};
 const rows:[string,()=>void][]=[
  ['arcs dock clear of the 3 and 9 o\'clock caption bands',()=>{
@@ -329,12 +334,19 @@ const rows:[string,()=>void][]=[
    assert.equal(r.get('s'),r.get('d')!-1,`${at}: s ranks just before d (s ${r.get('s')}, c ${r.get('c')}, d ${r.get('d')})`);
    assert(kind==='timeline'?r.get('s')!>r.get('c')!:r.get('s')!>=r.get('c')!,`${at}: s does not sort before c`);
   }
+  // A move that routes worse is not made: the stored library lesson's librarian, moved a column on, made two routes meet
+  // at a corner (4e320a6); it stays, with D34's counts at 0.
+  clean('library-process');
  }],
  ['timelines wider than 3:1 wrap into rows by default',()=>{
   const line=(n:number,wrap?:number)=>{const a=chain(n,wrap?{kind:'timeline',wrap}:{kind:'timeline'}),l=layout(a),rail=l.scaffold?.find(s=>s.kind==='rail');return {l,rows:rail&&rail.kind==='rail'?rail.points.length/2:0};};
   for(const n of [8,12,20,30]){const {l,rows}=line(n);assert(l.width<=3*l.height,`${n} events: ${l.width}x${l.height} is wider than 3:1`);assert(rows>1,`${n} events: more than one row`);}
   assert.equal(line(7).rows,1,'seven events (2.86:1) stay on one row');
   assert.equal(line(8,8).rows,1,'an explicit wrap is kept, even past 3:1');
+  // A wrap that routes worse gives way: the stored kidneys lesson in two rows made two routes meet at a corner
+  // (4e320a6); it takes three, with D34's counts at 0.
+  const k=clean('kidneys-timeline'),rail=k.scaffold?.find(s=>s.kind==='rail');
+  assert(rail&&rail.kind==='rail'&&rail.points.length/2===3,'kidneys-timeline: wrapped into three rows');
  }],
  ['the at= text is drawn once, on the tick',()=>{
   const a=ir('kind timeline',...['seed','sprout','bloom'].map((id,i)=>concept(id,` at="Day ${i+1}"`)),'rel seed -> sprout sequence "grows"','rel sprout -> bloom sequence "opens"').architecture;

@@ -1,0 +1,29 @@
+# A stored lesson as a process (WS-C fix pass, 23 Oct 2026): the 20 Oct dev lesson script-library
+# (docs/evaluations/lesson-2026-10-20/results.json, its IR as the model wrote it), drawn as a process. Moving its side
+# input, the librarian, a column on made two routes meet at a corner (a compromised route, D34 clearance 2), so the
+# engine keeps the librarian where it was; check-layouts holds its D34 counts at 0. Not an exit-3 fixture.
+version 2
+kind process
+title Library book borrowing and return
+summary A reader finds a book in the catalogue, borrows it at the issue desk, and returns it, after which the librarian reshelves it.
+concept reader "Reader" role=actor kind=external domain=people ev=L1 desc="A library user who searches for and borrows books."
+concept catalogue "Library catalogue" role=resource kind=database domain=software ev=L1 desc="The searchable index that shows where a book is kept."
+concept search "Search catalogue" role=action kind=pipeline domain=software ev=L1 desc="The reader looks up a book in the catalogue."
+concept shelf_location "Shelf location" role=state kind=storage domain=physical ev=L2 desc="The shelf on which the book is held."
+concept issue_desk "Issue desk" role=action kind=pipeline domain=business ev=L3 desc="The place where the reader takes the book to borrow it."
+concept librarian "Librarian" role=actor kind=external domain=people ev=L4 desc="The staff member who scans the card and book and reshelves returns."
+concept scan "Scan card and book" role=action kind=pipeline domain=business ev=L4 desc="The librarian scans the reader's card and the book to record the loan."
+concept return_book "Return book" role=action kind=pipeline domain=business ev=L5 desc="The reader brings the book back before the due date."
+concept reshelve "Reshelve book" role=action kind=pipeline domain=physical ev=L6 desc="The librarian puts the returned book back on the shelf."
+rel reader -> catalogue request "searches" ev=L1
+rel catalogue -> shelf_location response "shows" ev=L2
+rel reader -> issue_desk sequence "takes book to" ev=L3
+rel issue_desk -> scan sequence "then" ev=L4
+rel librarian -> scan request "scans with" ev=L4
+rel reader -> return_book sequence "returns" ev=L5
+rel return_book -> reshelve sequence "then" ev=L6
+rel librarian -> reshelve request "puts back" ev=L6
+rel search -> catalogue dependency "uses" ev=L1
+rel scan -> reshelve sequence "book then returned" ev=L6 inferred
+group desk "Library counter" ev=L3 : issue_desk, scan, librarian
+note The document does not say what happens if the book is returned late.

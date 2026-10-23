@@ -1,0 +1,33 @@
+# A stored lesson as a timeline (WS-C fix pass, 23 Oct 2026): the 20 Oct dev lesson outline-kidneys
+# (docs/evaluations/lesson-2026-10-20/results.json, its IR as the model wrote it), drawn as a timeline. Wrapped at
+# the default 3:1 into two rows, two of its routes met at a corner (a compromised route, D34 clearance 2), so the
+# engine keeps the next row count; check-layouts holds its D34 counts at 0. Not an exit-3 fixture.
+version 2
+kind timeline
+title Kidney filtration and urine pathway
+summary The kidneys filter waste from blood into urine, which travels through the ureters to the bladder and out via the urethra, while adjusting water balance.
+concept blood "Blood" role=resource kind=storage domain=health ev=L1 desc="The fluid that the kidneys clean as it flows in through the renal arteries."
+concept kidney "Kidney" role=actor kind=service domain=health ev=L1 desc="An organ that cleans the blood and produces urine."
+concept nephron "Nephron" role=actor kind=service domain=health ev=L3 desc="One of about a million tiny filters inside each kidney."
+rel blood -> kidney dependency "renal arteries" ev=L2
+rel kidney -> nephron part_of "filters" ev=L3
+concept waste "Waste products" role=object kind=pipeline domain=health ev=L4 desc="Substances such as urea removed from the blood by each nephron."
+rel nephron -> waste transfer "filters out" ev=L4
+concept reabsorb "Useful substances returned" role=action kind=pipeline domain=health ev=L5 desc="Glucose and some water are returned to the blood as it passes the nephron."
+rel nephron -> reabsorb sequence "returns useful substances" ev=L5
+concept urine "Urine" role=outcome kind=pipeline domain=health ev=L6 desc="The waste left behind in the nephron forms urine."
+rel reabsorb -> urine sequence "leftover waste" ev=L6
+concept ureter "Ureter" role=object kind=pipeline domain=health ev=L7 desc="A tube carrying urine from each kidney down to the bladder."
+rel urine -> ureter transfer "flows down" ev=L7
+concept bladder "Bladder" role=resource kind=storage domain=health ev=L8 desc="The organ where urine is stored before release."
+rel ureter -> bladder transfer "carries urine to" ev=L8
+concept urethra "Urethra" role=object kind=pipeline domain=health ev=L9 desc="The tube through which the bladder releases urine out of the body."
+rel bladder -> urethra sequence "releases through" ev=L9
+concept water "Water balance" role=state kind=pipeline domain=health ev=L10 desc="The kidneys adjust how much water is kept or lost in urine."
+rel kidney -> water configure "controls" ev=L10
+concept dilute "Dilute urine" role=outcome kind=pipeline domain=health ev=L11 desc="Produced when the body has too much water."
+concept concentrated "Concentrated urine" role=outcome kind=pipeline domain=health ev=L12 desc="Produced when the body is short of water."
+rel water -> dilute offer "excess water" ev=L11
+rel water -> concentrated offer "water shortage" ev=L12
+group kidney_unit "Kidney" ev=L1 : kidney nephron
+note The document does not describe the mechanism by which the kidneys sense water levels.
