@@ -304,8 +304,11 @@ const CYCLE_ICONS=new Set<IconId>(['feedback_loop','practice_loop','moon']);
 const CHEM_BIO=/\b(carbon|dioxide|oxygen|nitrogen|hydrogen|glucose|sugars?|starch|atp|nadph|enzym\w*|proteins?|amino|acids?|molecul\w*|atoms?|chemic\w*|reacti\w*|catalys\w*|cells?|cellular|dna|rna|genes?|chloroplast\w*|mitochondri\w*|photosynth\w*|metaboli\w*|respirat\w*|bacteri\w*|microb\w*|organisms?|plants?|leaf|leaves|roots?|fung(i|us)|eggs?|larva\w*|caterpillars?|pupa\w*|insects?|nutrients?|nitrates?)\b/;
 /** Lower-case words separated by single spaces, for whole-name matching on raw text (stop words kept). */
 const plain=(s:string)=>` ${s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()} `;
-/** Whether the text holds one of the icon's catalogue names (a "/" part of its label) as whole words. */
-const namedIn=(id:IconId,text:string)=>catalog[id].label.split('/').some(n=>plain(text).includes(plain(n)));
+/** As plain, with each word stemmed, so a plural names its family ("Rivers" names River). */
+const stemmed=(s:string)=>plain(s).replace(/[a-z0-9]+/g,stem);
+/** Whether the text holds one of the icon's catalogue names (a "/" part of its label) as whole words (as `f` reads
+ *  both: plain, or stemmed). */
+const namedIn=(id:IconId,text:string,f=plain)=>catalog[id].label.split('/').some(n=>f(text).includes(f(n)));
 
 /** The rule tables each profile reads. `softwareFree` is the owner's rule for lessons (20 Oct 2026), "a step in a
  *  non-software subject never gets a software icon", at the concept: a concept whose domain= the resolver knows
@@ -403,9 +406,9 @@ export function resolveIcon(c:ConceptInput,opts:{profile?:ResolverProfile}={}):I
  if(!top||top.score<THRESHOLDS.review)return generic(top?`best match ${top.icon} is too weak`:'no compatible component');
  // A boost lets its pick be exact at any margin, except an alias's (WS-A 4.11): an aliased pick needs the margin, so a
  // runner-up close to it, aliased or not, makes it a close call. An alias that yields (the sea) is a close call too when
- // the description names another candidate by its catalogue name (the integrator's call 4 of 23 Oct).
+ // the description names another candidate by its catalogue name, singular or plural (the integrator's call 4 of 23 Oct).
  const boosted=boosts.has(top.icon)&&!(t.explain&&aliased.has(top.icon));
- const rival=aliased.has(top.icon)&&YIELDS.has(top.icon)?scored.find(x=>x!==top&&namedIn(x.icon,description)):undefined;
+ const rival=aliased.has(top.icon)&&YIELDS.has(top.icon)?scored.find(x=>x!==top&&namedIn(x.icon,description,stemmed)):undefined;
  // Profile 2 caps two kinds of exact pick at needs-review:
  //  - a whole-process icon whose catalogue name the label does not hold (WHOLE_PROCESS);
  //  - an activity icon (catalogue kind pipeline) for a thing (role object, resource or state) that only the description

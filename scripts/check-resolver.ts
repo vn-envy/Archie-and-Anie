@@ -547,10 +547,10 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  const sea={label:'The sea',description:'salt water that covers most of the planet',domain:'earth',role:'object'} as const;
  assert.notEqual(p1({...sea,description:'the river water flows out into it'}).icon,'tide','profile 1 draws the sea as the river');is(p2(sea),'tide','exact','the sea is drawn as tide and shore');
  // The sea's alias yields (the integrator's call 4 of 23 Oct): a description that names another candidate by its
- // catalogue name makes tide a close call, with that candidate in the short list; a candidate it does not name is no
- // rival.
- for(const [d,rival] of [['the river water flows out into it','river'],['the sun heats the sea and water evaporates','sun']] as const){const r=p2({...sea,description:d});
-  assert(r.icon==='tide'&&r.status==='needs-review'&&has(r,rival)&&r.reason===`the description names ${rival}`,`the sea yields to a description that names ${rival} (got ${r.icon}, ${r.status}, ${r.reason})`);}
+ // catalogue name, singular or plural, makes tide a close call, with that candidate in the short list; a candidate it
+ // does not name is no rival.
+ for(const [label,d,rival] of [['The sea','the river water flows out into it','river'],['The sea','the sun heats the sea and water evaporates','sun'],['Sea','Rivers flow out into it','river'],['Ocean','Clouds form over it','cloud']] as const){const r=p2({...sea,label,description:d});
+  assert(r.icon==='tide'&&r.status==='needs-review'&&has(r,rival)&&r.reason===`the description names ${rival}`,`${label} yields to a description that names ${rival} (${d}; got ${r.icon}, ${r.status}, ${r.reason})`);}
  is(p2({...sea,description:'the end of the journey for every raindrop'}),'tide','exact','the sea yields only to a candidate named by its catalogue name (complete is no "end")');
  is(p2({label:'Carbon dioxide',description:'the sun drives the leaf to take it in',domain:'science',role:'resource'}),'molecule','exact','an alias that does not yield is not a close call when the description names another picture');
  assert(!has(p2({label:'Sea spray',description:'salt drops blown off the waves',domain:'earth',role:'object'}),'tide'),'sea spray is not the sea');
