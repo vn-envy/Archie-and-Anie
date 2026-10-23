@@ -10,9 +10,9 @@ import {nodeArt,libraryArt,artMarkup,artDataUri,componentColorsOf,type NodeArt} 
 import {componentColors,diagramPalette} from '../lib/architecture/palette.ts';
 import {catalog,iconIds,iconGroups,iconColors,nodeIcon,type IconId} from '../lib/architecture/icon-catalog.ts';
 import {isometryShape} from '../lib/architecture/isometry-assets.ts';
-import {iconShape} from '../lib/architecture/shapes.ts';
+import {iconShape,packetShape,packetRoles,carryRoles,packetLegend} from '../lib/architecture/shapes.ts';
 import {isSoftwareIcon} from '../lib/architecture/software.ts';
-import type {Architecture,Node} from '../lib/architecture/model.ts';
+import {CARRIES,type Architecture,type Carry,type Edge,type Node} from '../lib/architecture/model.ts';
 import {artFor,artIdsOf} from '../lib/art/source.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
@@ -52,6 +52,8 @@ import {playerConfig} from '../lib/studio/story-player.ts';
  *  - exit 6 itself: scripts/fixtures/ir/water-cycle.ir compiled with resolver 'domain' (WS-A) draws 0 software-family
  *    icons and 0 software captions on every surface Node draws, and each node.rep that finishExplain wrote (the data
  *    the studio's chips and shortlist show) is the resolver's own answer for that concept.
+ *  - carries= packets (P3 plan D18, 3.9): a token replaces its edge's kind glyph in SMIL, in the player and in the
+ *    legend, in its own colour, or in ink on a mono palette, where the outlines still differ; without one, today's.
  *  The browser half of exit 4, and of exit 6 (the studio, story, PNG and MP4 frames), is scripts/check-shapes-browser.mjs.
  *  Run: node --import tsx scripts/check-explain-render.ts */
 let checks=0;const ok=()=>checks++;
@@ -583,4 +585,59 @@ const WATER_TEXT=readFileSync('scripts/fixtures/ir/water-cycle.ir','utf8'),WATER
  ok();
 }
 
-console.log(`PASS: ${checks} explain render checks (nodeArt on the library path over ${iconIds.length} icons; surfaceCopy and its grep guard; Project v2 parse over the registry; cs-civic.v2 with D17 tamper cases, D18 pruning and kit-shape escaping; kit-art.json equal to the compiler and shapes-golden for ${KIT_ART_IDS.length} ids, no runtime compiler; exit 4 in Node over every surface; honest rendering on general diagrams, every Node surface free of software captions; exit 6: the water cycle through resolver domain, node.rep the resolver's answer, every Node surface free of software icons and captions).`);
+// ---- carries= packets (P3 plan D18, 3.9): five tokens, each replacing its edge's kind glyph in SMIL, in the player and in
+// the legend. A token keeps its own colour, or the ink of a mono palette; mono tells them apart by outline alone.
+{
+ const edge=(id:string,source:string,target:string,kind:Edge['kind'],carries?:Carry):Edge=>({id,source,target,label:id,kind,evidence:'',inferred:false,...(carries?{carries}:{})});
+ const edges=[edge('e1','a','b','request'),edge('e2','b','c','transfer','water'),edge('e3','c','d','event','coin'),edge('e4','d','e','storage','document'),edge('e5','e','f','dependency','person'),edge('e6','f','g','transfer','spark'),edge('e7','g','h','event')];
+ const a:Architecture={title:'Carried things',summary:'Each connection carries something.',nodes:'abcdefgh'.split('').map(id=>node(id)),edges,boundaries:[],flows:[{id:'trip',label:'The trip',description:'',edgeIds:edges.map(e=>e.id)}],notes:[]};
+ const bare:Architecture={...a,edges:a.edges.map(({carries:_,...e})=>{void _;return e;})},KINDS=Object.keys(packetRoles) as Edge['kind'][];
+ const p=project(a);assert.equal(p.version,2,'carries= is a version-2 field');
+ // The tokens: five outlines, none a kind's, each in its own colour whatever fill it is offered, on any edge kind.
+ const rim='#ffffff',other='#123456',tokens=CARRIES.map(c=>packetShape('request',{fill:other,stroke:rim},c));
+ assert.equal(new Set(tokens).size,CARRIES.length);
+ CARRIES.forEach((c,i)=>{
+  assert(tokens[i].includes(`fill="${carryRoles[c].color}"`)&&!tokens[i].includes(other),`${c}: drawn in its own colour`);
+  for(const k of KINDS){assert.equal(packetShape(k,{fill:other,stroke:rim},c),tokens[i],`${c} on a ${k} edge`);assert.notEqual(packetShape(k,{fill:carryRoles[c].color,stroke:rim}),tokens[i],`${c} is not the ${k} glyph`);}
+  // The legend passes the token as the key: the same glyph.
+  assert.equal(packetShape(c,{fill:carryRoles[c].color,stroke:rim}),tokens[i],`${c}: the legend's key draws the token`);
+  assert.equal(packetShape(c),packetShape('event',undefined,c),`${c}: no colours given`);
+ });
+ assert.equal(carryRoles.coin.color,'#dcae3c','coin is the kit\'s money gold (G3)');
+ // Without a token, every kind's glyph is today's (check-render-golden holds the bytes for the 24 inputs).
+ for(const k of KINDS)assert.equal(packetShape(k,{fill:other,stroke:rim},undefined),packetShape(k,{fill:other,stroke:rim}));
+ // Mono: a token offered the palette's ink stays in it, and the ten glyphs (five kinds, five tokens) keep ten outlines.
+ for(const palette of ['mono-light','mono-dark'] as const){
+  const t=diagramPalette(palette==='mono-dark',palette),ink=t.ink,mono=CARRIES.map(c=>packetShape('event',{fill:ink,stroke:t.packetRim},c));
+  mono.forEach((g,i)=>assert(g.includes(ink)&&!g.includes(carryRoles[CARRIES[i]].color),`${palette} ${CARRIES[i]}: in ink`));
+  assert.equal(new Set([...mono,...KINDS.map(k=>packetShape(k,{fill:ink,stroke:t.packetRim}))]).size,10,`${palette}: ten outlines`);
+ }
+ // The legend: the kinds of edges that carry nothing (request, event), then the tokens in order. Transfer is gone, since
+ // both its edges carry. A static drawing lists none; with no token the list is today's.
+ assert.deepEqual(packetLegend(a,true).map(([k])=>k),['request','event','water','coin','person','document','spark']);
+ assert.deepEqual(packetLegend(a,true).slice(2).map(([,r])=>r),CARRIES.map(c=>carryRoles[c]));
+ assert.deepEqual(packetLegend(a,false),[]);
+ assert.deepEqual(packetLegend(bare,true),Object.entries(packetRoles).filter(([id])=>bare.edges.some(e=>e.kind===id)));
+ // SMIL and the legend, in every palette: each carrying edge's packet is its token; the legend draws and names them.
+ const strip=(s:string)=>s.replace(/#[0-9a-f]{6}\b/gi,'');
+ for(const componentPalette of PALETTES)for(const dark of [false,true]){
+  const t=diagramPalette(dark,componentPalette),own=diagramPalette(componentPalette.endsWith('dark'),componentPalette),fill=own.mono?own.ink:other;
+  const svg=renderSvg(a,{dark,componentPalette,flowId:'trip',speed:1,animated:true}),still=renderSvg(a,{dark,componentPalette,flowId:'trip',speed:1});
+  for(const e of edges.filter(x=>x.carries))assert(svg.includes(`data-packet-kind="${e.kind}">${packetShape(e.kind,{fill,stroke:own.packetRim},e.carries)}<animate`),`${componentPalette} ${dark}: ${e.id} carries its ${e.carries}`);
+  for(const c of CARRIES){assert(svg.includes(`${packetShape(c,{fill:t.mono?t.ink:carryRoles[c].color,stroke:t.packetRim})}</g><text`)&&svg.includes(`>${escapeXml(carryRoles[c].label)}</text>`),`${componentPalette} ${dark}: the legend shows ${c}`);assert(!still.includes(carryRoles[c].label),`static: no ${c} in the legend`);}
+  assert(!svg.includes(packetRoles.transfer.label)&&svg.includes(packetRoles.request.label)&&svg.includes(packetRoles.event.label),`${componentPalette} ${dark}: the legend's kinds`);
+  // A greyscale export repaints the colours; the outlines are still the tokens'.
+  const grey=renderSvg(a,{dark,componentPalette,flowId:'trip',speed:1,animated:true,mono:true});
+  for(const g of tokens)assert(strip(grey).includes(strip(g)),`${componentPalette} ${dark}: a greyscale export keeps the token outlines`);
+ }
+ // The player: each edge's packet is the token (in ink on a mono palette), and otherwise today's.
+ for(const componentPalette of ['light','mono-dark'] as const){
+  const q={...p,componentPalette},own=diagramPalette(componentPalette.endsWith('dark'),componentPalette),plain=playerConfig({...q,architecture:bare});
+  playerConfig(q).edges.forEach((pe,i)=>{const e=edges[i];
+   if(e.carries)assert.equal(pe.packet,packetShape(e.kind,{fill:own.mono?own.ink:other,stroke:own.packetRim},e.carries),`player ${componentPalette}: ${e.id} carries its ${e.carries}`);
+   else assert.equal(pe.packet,plain.edges[i].packet,`player ${componentPalette}: ${e.id} is today's`);});
+ }
+ ok();
+}
+
+console.log(`PASS: ${checks} explain render checks (nodeArt on the library path over ${iconIds.length} icons; surfaceCopy and its grep guard; Project v2 parse over the registry; cs-civic.v2 with D17 tamper cases, D18 pruning and kit-shape escaping; kit-art.json equal to the compiler and shapes-golden for ${KIT_ART_IDS.length} ids, no runtime compiler; exit 4 in Node over every surface; honest rendering on general diagrams, every Node surface free of software captions; exit 6: the water cycle through resolver domain, node.rep the resolver's answer, every Node surface free of software icons and captions; carries= tokens in SMIL, the player and the legend, mono included).`);
