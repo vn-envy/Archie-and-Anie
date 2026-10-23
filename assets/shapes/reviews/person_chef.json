@@ -89,11 +89,14 @@
      "row": "new",
      "where": "chef",
      "note": "in the light states the white toque sits on a near-white head (#ffffff on #e9e4f6), so at 24 and 32 px the chef reads bare-headed; the hat shows on dark and in ink. The toque's tone is WS-Ba's (P10)"
+    },
+    {
+     "row": "C09",
+     "where": "chef",
+     "note": "corrected 23 Oct: size 108 fits the chef's own extent, toque included, so the chef is drawn at 0.87 of the medic's scale (1.755 against 2.014); the two do not share one scale"
     }
    ],
-   "improved": [
-    "drawn at size 108 like every batch-2 figure, so the chef and the medic share one scale"
-   ],
+   "improved": [],
    "regressed": [],
    "tokens": null,
    "minutes": null

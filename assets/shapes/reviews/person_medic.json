@@ -86,9 +86,9 @@
    "nameItRender": "outputs/p3-nameit/d262ab360c43.png",
    "findings": [
     {
-     "row": "new",
+     "row": "C09",
      "where": "medic",
-     "note": "at the default size the medic_cross is 11.25 units after the fit, under G6 (d)'s 12 (the preview, 22 Oct); drawn at size 108 it is 12.25 and passes, and every batch-2 figure takes size 108 so the people keep one scale"
+     "note": "at the default size the medic_cross is 11.25 units after the fit, under G6 (d)'s 12 (the preview, 22 Oct); at size 108 it is 12.25 and passes. Corrected 23 Oct: size fits each figure's own extent, so it sets no shared scale (C09)"
     },
     {
      "row": "new",
