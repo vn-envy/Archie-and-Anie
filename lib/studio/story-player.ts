@@ -222,11 +222,12 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             let x = j === 0 ? detail.x + 104 + gap : detail.x - 104 - gap - w; if (z) x = clamp(x, vx, Math.max(vx, vw - w));
             const y = clamp(detail.y - 4 - h / 2, vy, Math.max(vy, vh - h));
             const ly = clamp(detail.y - 4, y + 12 * s, y + h - 12 * s), from = detail.x + (j === 0 ? 104 : -104), to = j === 0 ? x : x + w;
-            return { x, y, w, h, a: [from, ly], b: [to, ly], port: [j === 0 ? 0 : capWidth, (ly - y) / s], side: j };
+            // A box the safe area pushed back past its own anchor gets no leader: it would run through the words.
+            return { x, y, w, h, a: [z && (j === 0 ? from > to : from < to) ? to : from, ly], b: [to, ly], port: [j === 0 ? 0 : capWidth, (ly - y) / s], side: j };
         }
         const x = clamp(detail.x - w / 2, vx, Math.max(vx, vw - w)); let y = j === 2 ? detail.y - 84 - gap - h : detail.y + 160 + gap; if (z) y = clamp(y, vy, Math.max(vy, vh - h));
-        const lx = clamp(detail.x, x + 12 * s, x + w - 12 * s);
-        return { x, y, w, h, a: [lx, j === 2 ? detail.y - 84 : detail.y + 160], b: [lx, j === 2 ? y + h : y], port: [(lx - x) / s, j === 2 ? capHeight : 0], side: j };
+        const lx = clamp(detail.x, x + 12 * s, x + w - 12 * s), ay = j === 2 ? detail.y - 84 : detail.y + 160, by = j === 2 ? y + h : y;
+        return { x, y, w, h, a: [lx, z && (j === 2 ? by > ay : by < ay) ? by : ay], b: [lx, by], port: [(lx - x) / s, j === 2 ? capHeight : 0], side: j };
     }
     /** The clearest side: inside the frame, off the component itself and away from the story's next stop. */
     function side(detail: PlayerConfig['nodes'][number], s: number, next?: string) {
@@ -235,6 +236,8 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             const r = place(detail, j, s);
             const outside = Math.max(0, view[0] - r.x) + Math.max(0, r.x + r.w - view[0] - view[2]) + Math.max(0, view[1] - r.y) + Math.max(0, r.y + r.h - view[1] - view[3]);
             let score = j * 30 * s * s + outside * (r.w + r.h) * 4;
+            // Inside a safe area, a placement pushed back past its anchor (its leader collapsed) is the last resort.
+            if (zone && r.a[0] === r.b[0] && r.a[1] === r.b[1]) score += 1e12;
             nodes.forEach(n => { if (nodeEls.get(n.id)?.style.opacity === '0') return; const c = Math.max(0, Math.min(r.x + r.w, n.x + 108) - Math.max(r.x, n.x - 108)) * Math.max(0, Math.min(r.y + r.h, n.y + 156) - Math.max(r.y, n.y - 78)); score += c * (n.id === detail.id ? 6 : n.id === next ? 2 : 1); });
             if (score < low) { low = score; best = j; }
         }
@@ -406,7 +409,8 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             const built = capFull ? 9 : time - t.start, since = built - .9;
             const lead = inOut(seg(built, .1, .4)) * (1 - inOut(seg(leaving, .55, 1))), edge = inOut(seg(built, .34, .84)) * (1 - inOut(seg(leaving, .2, .7)));
             const fill = seg(built, .5, .9) * (1 - seg(leaving, .15, .6)), words = seg(built, .7, .9) * (1 - seg(leaving, 0, .3));
-            const r = place(detail, capSide, s);
+            // A leader the safe area collapsed (place() gives it no length) is not drawn, and nor are its ports.
+            const r = place(detail, capSide, s), bare = r.a[0] === r.b[0] && r.a[1] === r.b[1];
             outline(r);
             cap.setAttribute('transform', `translate(${r.x.toFixed(2)} ${r.y.toFixed(2)}) scale(${s.toFixed(4)})`);
             cap.setAttribute('opacity', '1');
@@ -414,10 +418,10 @@ export function mountStory(host: HTMLElement, config: PlayerConfig, onUpdate: ((
             edges2.forEach(e => e.setAttribute('stroke-dashoffset', (1 - edge).toFixed(4)));
             plate.setAttribute('fill-opacity', (.94 * fill).toFixed(3));
             leader.setAttribute('d', `M${r.a[0].toFixed(2)} ${r.a[1].toFixed(2)}L${r.b[0].toFixed(2)} ${r.b[1].toFixed(2)}`);
-            leader.setAttribute('stroke-width', (1.4 * s).toFixed(3)); leader.setAttribute('stroke-dashoffset', (1 - lead).toFixed(4)); leader.setAttribute('opacity', lead > 0 ? '.75' : '0');
+            leader.setAttribute('stroke-width', (1.4 * s).toFixed(3)); leader.setAttribute('stroke-dashoffset', (1 - lead).toFixed(4)); leader.setAttribute('opacity', lead > 0 && !bare ? '.75' : '0');
             portA.setAttribute('cx', r.a[0].toFixed(2)); portA.setAttribute('cy', r.a[1].toFixed(2)); portB.setAttribute('cx', r.b[0].toFixed(2)); portB.setAttribute('cy', r.b[1].toFixed(2));
             portA.setAttribute('r', (2.6 * s).toFixed(2)); portB.setAttribute('r', (2.6 * s).toFixed(2));
-            portA.setAttribute('opacity', lead > 0 ? '1' : '0'); portB.setAttribute('opacity', lead >= .98 ? '1' : '0');
+            portA.setAttribute('opacity', lead > 0 && !bare ? '1' : '0'); portB.setAttribute('opacity', lead >= .98 && !bare ? '1' : '0');
             const typed = capFull ? capTotal : clamp(Math.floor(since * capRate), 0, capTotal), typing = typed < capTotal, doneFor = capFull ? 9 : since - capTotal / capRate;
             let left = typed, line = -1, lineText = '';
             capLines.forEach((el, j) => { const shown = capText[j].slice(0, Math.max(0, left)); left -= capText[j].length; if (el.textContent !== shown) el.textContent = shown; if (line < 0 && shown.length < capText[j].length) { line = j; lineText = shown; } });
