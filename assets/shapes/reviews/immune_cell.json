@@ -1,0 +1,98 @@
+{
+ "name": "immune_cell",
+ "briefSha256": "fd6fe1c7490fcc63f87a1841f719b9ca1d4cb037b86e6ed6e31bd61c1c6f3f0c",
+ "exemplars": [
+  "raindrop",
+  "leaf"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "36207f84987e80421ba01d6b5f86f521468e54727a35b2e368a5e5a3e612cc7f",
+   "artSha256": "1ca3805d96e86aefe56c4d3ca427b8624422433ec846467a78a158693d7bbd96",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/immune_cell/r1.png",
+   "crops": "outputs/p3-drafts/immune_cell/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "body, nucleus",
+     "note": "a soft round body with a big dark nucleus on top; at 32 px it can also be read as a jelly or a capped mound, so naming rests on the nucleus; kit 2 cannot show a nucleus inside a round body, since a part may not sink into its host"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 8000,
+   "minutes": 7
+  }
+ ]
+}

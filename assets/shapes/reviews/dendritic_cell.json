@@ -1,0 +1,98 @@
+{
+ "name": "dendritic_cell",
+ "briefSha256": "879888afd2350f6b016c09f0a3c5ea8ebcd6cefc069c95e4eb0c9a75c1d4f113",
+ "exemplars": [
+  "raindrop",
+  "gavel"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "e4b4ac4e01857bc3639d33dd7783e5ae614f7158aff4e3487f87620b84b92d07",
+   "artSha256": "f8482d2136cb4fd0ffe2f253d809a9361185ee6f8a5c665e53ebdd6b6dd74565",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/dendritic_cell/r1.png",
+   "crops": "outputs/p3-drafts/dendritic_cell/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "cell",
+     "note": "one union draws the body and six tapering arms as a single outline: a star-shaped cell at every size; it may also be read as a starfish or a splat"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 5000,
+   "minutes": 4
+  }
+ ]
+}

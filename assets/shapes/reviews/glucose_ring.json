@@ -1,0 +1,352 @@
+{
+ "name": "glucose_ring",
+ "briefSha256": "69cc903e814cb08b0ed20f0e2f58c1805308ccc41d5205dfc9ef4f4c6686d39c",
+ "exemplars": [
+  "leaf",
+  "seedling"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "8f4e14697d2f130c19f4637a7c5e11b003d75327ba41c8622ef486f7554fcaae",
+   "artSha256": "bc147f5dc971ff9419a8cd8445d32b45824ddee7ca0b976906da9a5795eb2916",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/glucose_ring/r1.png",
+   "crops": "outputs/p3-drafts/glucose_ring/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "ring, oxygen",
+     "note": "a bare six-sided loop with one dark ball reads as a necklace and pendant, or a ring and its stone, at every size; with the oxygen at the far corner (the dry sketch) it read as a ring with a gem"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 9000,
+   "minutes": 8
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "5de68fc94ff370086299668ad3d08746a49005838931eed2a27d7a2dd2f15781",
+   "artSha256": "1433dc22e0fa933c70263597b884c6e1f04993a89bfc8d2bf1e7adbb224a449f",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 5
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/glucose_ring/r2.png",
+   "crops": "outputs/p3-drafts/glucose_ring/r2-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "bond_back, bond_left, bond_right",
+     "note": "G10 (d) and (f): bond ends rounded to the 0.5 grid along 60-degree directions land off the small atoms (loose ends), and bond_right's last stretch cuts 2.08 into the oxygen; a regular hexagon's diagonals have no exact grid points"
+    }
+   ],
+   "improved": [
+    "atoms at every other corner make it read as a ring molecule, not a necklace"
+   ],
+   "regressed": [
+    "fails G10"
+   ],
+   "tokens": 6000,
+   "minutes": 6
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-23",
+   "specSha256": "7869ac1d5e06d872d340a040d99edbc543b400634a9ca70a2b298c839ff5f8c4",
+   "artSha256": "f4e2caec1272d18eeb88065e0c61b93254a19d702c974eec7a7bb1e2aa105c85",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": false,
+     "issues": 2
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/glucose_ring/r3.png",
+   "crops": "outputs/p3-drafts/glucose_ring/r3-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "carbon_left, oxygen",
+     "note": "G10: on a 3-4-5 hexagon every bond end lands on the grid, but with atoms of radius 8 the bond ends sit 7.5 from the centres, so the atoms sink 0.65 into their host bonds"
+    }
+   ],
+   "improved": [
+    "bond ends on exact grid points: no loose ends and no bond through an atom"
+   ],
+   "regressed": [],
+   "tokens": 5000,
+   "minutes": 5
+  },
+  {
+   "cycle": 1,
+   "n": 4,
+   "at": "2026-10-23",
+   "specSha256": "8f801192d76998e56396c030dc47ae7530e5c369d54c5c5efa991adf4be5675a",
+   "artSha256": "67b86fdae846df675b685880954604db45a94f1a093644552a197447ca531afe",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/glucose_ring/r4.png",
+   "crops": "outputs/p3-drafts/glucose_ring/r4-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "silhouette",
+     "note": "three atoms on a six-sided ring read as a ring molecule at 32 px; at 24 px the ring is a small loop of three balls, and the textbook hexagon shows only at 64 px and up"
+    }
+   ],
+   "improved": [
+    "atoms of radius 7.5 meet the bond ends on their surface (G10 passes): every gate passes"
+   ],
+   "regressed": [],
+   "tokens": 3500,
+   "minutes": 3
+  }
+ ]
+}

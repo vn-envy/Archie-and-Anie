@@ -1,0 +1,1 @@
+{"kit":2,"label":"Dendritic cell","family":"teal","motion":{"part":"cell","verb":"pulse"},"parts":[{"p":"union","id":"cell","of":[{"p":"convex","at":[0,0,0],"radii":[14,14,13]},{"p":"convex","at":[-4,0,-2],"radii":[36,5,5]},{"p":"convex","at":[0,5,1],"radii":[5,32,5]},{"p":"convex","at":[2,0,3],"radii":[5,5,27]}]}]}

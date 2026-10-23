@@ -1,0 +1,39 @@
+{
+ "name": "glucose_ring",
+ "object": "a glucose molecule: a ring of six atoms, one of them oxygen",
+ "distinguish": "A flat six-sided ring with atoms at every other corner, the dark one the ring's oxygen, as a textbook draws glucose; molecule is loose atoms on a plate, function and transformer are solid hex blocks.",
+ "motion": {
+  "verb": "grow",
+  "meaning": "the sugar is made: glucose built in photosynthesis"
+ },
+ "parts": [
+  {
+   "id": "carbon_back",
+   "job": "a carbon atom at the ring's far corner"
+  },
+  {
+   "id": "bond_left",
+   "job": "the left bonds, bent round the ring's left corner"
+  },
+  {
+   "id": "bond_right",
+   "job": "the right bonds, bent round the ring's right corner"
+  },
+  {
+   "id": "carbon_left",
+   "job": "a carbon atom at the ring's near-left corner"
+  },
+  {
+   "id": "oxygen",
+   "job": "the ring's dark oxygen atom at its right corner, the mark"
+  },
+  {
+   "id": "bond_front",
+   "job": "the near bonds, bent round the ring's near corner"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "tube"
+ ]
+}

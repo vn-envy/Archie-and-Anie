@@ -1,0 +1,13 @@
+{
+ "name": "co2_molecule",
+ "object": "a carbon dioxide molecule: one carbon atom between two oxygen atoms",
+ "useWhen": "carbon dioxide, the gas a plant takes in through its leaves or that people and animals breathe out",
+ "distinguish": "three balls in a row with a dark carbon in the middle; molecule is loose atoms on a plate, o2_molecule is two equal balls",
+ "domains": [
+  "science",
+  "earth"
+ ],
+ "fallbackIcon": "molecule",
+ "kind": "external",
+ "mark": "carbon"
+}

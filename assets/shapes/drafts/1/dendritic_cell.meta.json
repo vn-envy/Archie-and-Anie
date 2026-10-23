@@ -1,0 +1,13 @@
+{
+ "name": "dendritic_cell",
+ "object": "a dendritic cell: an immune cell with long arms reaching out",
+ "useWhen": "a dendritic cell that catches a germ and shows it to the other immune cells, in a lesson about vaccines or the immune system",
+ "distinguish": "a star-shaped cell with long arms reaching every way; immune_cell is round with a dark nucleus, cell_division a flat disc",
+ "domains": [
+  "health",
+  "science"
+ ],
+ "fallbackIcon": "cell_division",
+ "kind": "external",
+ "mark": "cell"
+}

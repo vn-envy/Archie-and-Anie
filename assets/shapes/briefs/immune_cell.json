@@ -1,0 +1,23 @@
+{
+ "name": "immune_cell",
+ "object": "an immune cell: a round white blood cell with a large nucleus",
+ "distinguish": "A round, soft cell with a big dark nucleus rising from its top; dendritic_cell is a star with long arms, cell_division is a flat disc on a plate, and a bare disc would read as a coin.",
+ "motion": {
+  "verb": "pulse",
+  "meaning": "the cell is active: it has found a germ and responds"
+ },
+ "parts": [
+  {
+   "id": "body",
+   "job": "the round body of the cell"
+  },
+  {
+   "id": "nucleus",
+   "job": "the large dark nucleus on top, the mark"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "lathe"
+ ]
+}

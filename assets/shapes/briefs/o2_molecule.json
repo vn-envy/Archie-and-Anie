@@ -1,0 +1,27 @@
+{
+ "name": "o2_molecule",
+ "object": "an oxygen molecule: two oxygen atoms joined together",
+ "distinguish": "Two equal balls joined by one thick bond; co2_molecule has a dark carbon between two balls, and the library's molecule is loose atoms on a plate.",
+ "motion": {
+  "verb": "travel",
+  "meaning": "the gas drifts away: oxygen released by a leaf"
+ },
+ "parts": [
+  {
+   "id": "o_back",
+   "job": "the far oxygen atom"
+  },
+  {
+   "id": "bond",
+   "job": "the thick bond between the two atoms"
+  },
+  {
+   "id": "o_front",
+   "job": "the near oxygen atom, the mark"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "tube"
+ ]
+}

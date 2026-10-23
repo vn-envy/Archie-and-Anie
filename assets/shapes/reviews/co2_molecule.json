@@ -1,0 +1,98 @@
+{
+ "name": "co2_molecule",
+ "briefSha256": "dedaefaa4734e6960c61eb85e249a7f67479ae37eb084abdc27007866c1e01b1",
+ "exemplars": [
+  "leaf",
+  "seedling"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "b7d2faf8a2c520a5a67bced5d269dd95a686b6ad4bab141d5b1fb8971c7ff218",
+   "artSha256": "bc710b956dcf923bbfd5d99513e19e85265d1daa9efbe732437d63d713e6186d",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/co2_molecule/r1.png",
+   "crops": "outputs/p3-drafts/co2_molecule/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "silhouette",
+     "note": "at 24 and 32 px it reads as a molecule of three atoms with a dark middle; a reviewer may only say molecule, which is a class word, so naming rests on the dark carbon"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 9000,
+   "minutes": 8
+  }
+ ]
+}

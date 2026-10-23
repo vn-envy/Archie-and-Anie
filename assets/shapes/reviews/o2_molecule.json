@@ -1,0 +1,265 @@
+{
+ "name": "o2_molecule",
+ "briefSha256": "b9bb53a4b8a3939befb18573949b9076033d0c2a50c623c42b39685171874da1",
+ "exemplars": [
+  "leaf",
+  "seedling"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-23",
+   "specSha256": "b2c80bd5a0e15137db79f4c149ea1281700e002ea2bf0b60ec7400eef5761218",
+   "artSha256": "1137a6e2aa40bd952c9fdee1b679920561a75f7c65596188363fd67a91979ed4",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": false,
+     "issues": 1
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/o2_molecule/r1.png",
+   "crops": "outputs/p3-drafts/o2_molecule/r1-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "o_back, o_front",
+     "note": "G6 (c), reported: 2 tonal levels at 32 px; two flat light atoms and a short bond give the drawing one fill and its outline"
+    },
+    {
+     "row": "new",
+     "where": "bond",
+     "note": "the bond is short, so at 24 px the two atoms read as a figure eight or a dumbbell more than a molecule"
+    }
+   ],
+   "improved": [],
+   "regressed": [],
+   "tokens": 4000,
+   "minutes": 3
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-23",
+   "specSha256": "441c9f11c78dbbbe670c6dd382d4a4fcaf2e043ee21aa1f7e1b35413b808b816",
+   "artSha256": "155290270fb998841ba0cf97d0c2d6279f6519b0cd40e00fc66e79e48f15f568",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": false,
+     "issues": 1
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/o2_molecule/r2.png",
+   "crops": "outputs/p3-drafts/o2_molecule/r2-crops.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "bond",
+     "note": "G6 (c), reported: still 2 tonal levels at 32 px; a dark bond 16 long is too small a share of the drawing to count as a level"
+    }
+   ],
+   "improved": [
+    "a bond 16 long makes the pair read as two joined atoms, not a figure eight"
+   ],
+   "regressed": [],
+   "tokens": 3000,
+   "minutes": 2
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-23",
+   "specSha256": "96252197a324e5a27175eeca3e012c95dfc177052be8c29aabc16f5b113bc5e1",
+   "artSha256": "0f37773a766150281cfe6b60d3de83b0d61809f1a737886f22df1b535814ec85",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/o2_molecule/r3.png",
+   "crops": "outputs/p3-drafts/o2_molecule/r3-crops.png",
+   "findings": [],
+   "improved": [
+    "the near atom drawn in the face tone gives a third tonal level (G6 (c) passes) and a sense of depth; both atoms stay light, so neither reads as carbon"
+   ],
+   "regressed": [],
+   "tokens": 2500,
+   "minutes": 2
+  }
+ ]
+}

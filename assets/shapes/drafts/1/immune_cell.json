@@ -1,0 +1,1 @@
+{"kit":2,"label":"Immune cell","family":"teal","motion":{"part":"body","verb":"pulse"},"parts":[{"p":"lathe","id":"body","at":[0,0,-16],"profile":[[18,0],[24,6],[25,12],[22,19],[13,24]]},{"p":"lathe","id":"nucleus","on":"body","at":[0,0,8],"profile":[[13,0],[13.5,3],[10,9],[0,12]],"tone":"mark"}]}

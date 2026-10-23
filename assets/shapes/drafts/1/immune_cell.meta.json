@@ -1,0 +1,13 @@
+{
+ "name": "immune_cell",
+ "object": "an immune cell: a round white blood cell with a large nucleus",
+ "useWhen": "an immune cell such as a helper T cell, a B cell or a memory cell, in a lesson about vaccines, infection or the immune system",
+ "distinguish": "a round cell with a big dark nucleus; dendritic_cell is a star with long arms, cell_division a flat disc on a plate",
+ "domains": [
+  "health",
+  "science"
+ ],
+ "fallbackIcon": "cell_division",
+ "kind": "external",
+ "mark": "nucleus"
+}

@@ -1,0 +1,13 @@
+{
+ "name": "glucose_ring",
+ "object": "a glucose molecule: a ring of six atoms, one of them oxygen",
+ "useWhen": "glucose, the sugar a plant makes in photosynthesis, or the sugar the blood carries to the body's cells as fuel",
+ "distinguish": "a six-sided ring with three atoms at alternate corners, the dark one oxygen; molecule is loose atoms on a plate, function and transformer are solid hexagonal blocks",
+ "domains": [
+  "science",
+  "health"
+ ],
+ "fallbackIcon": "molecule",
+ "kind": "external",
+ "mark": "oxygen"
+}
