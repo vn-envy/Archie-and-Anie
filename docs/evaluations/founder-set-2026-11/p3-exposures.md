@@ -101,3 +101,11 @@ None yet.
 3. **The integrator read held-out files, as allowed.** It counted `shape:pallet` and `shape:crate` in founder77,
    fresh-p3, traps, traps-p3 and the heldout-final files (counts only) for the Q-V3 swap. It also ran check-resolver
    in default mode to verify 22d1af0.
+4. **WS-A's verbose fresh dev listing, 22 Oct.**
+   - From 473587d (carry item 4.1) to the fix pass, `check-resolver --dev-only --verbose` printed each fresh-p3 dev
+     case's description and lists, so the tuner saw the 40 fresh dev rows. Section 0 lets no builder open any
+     fresh-p3 row.
+   - No held-out row was printed: `--dev-only` never resolves the held-out third.
+   - The fix pass (2636267 onward) removed the listing. It deleted the 35 scratch logs that held the rows, unread.
+   - **Effect.** The fresh dev ratchet stands; no dev pick changed in the fix pass. The tuner's later carry items are
+     judged knowing this. The held-out third is untouched, and is scored once at step 9.
