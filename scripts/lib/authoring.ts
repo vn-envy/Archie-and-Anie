@@ -196,6 +196,15 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
  return out;
 }
 
+/** Where a draft may sit (call 2 of 22 Oct): in the folder of its batch in spec-list.json (`batches`, the integrator's
+ *  mirror of Appendix A, read only), or in R, the redraw round. The preview's two figures are batch 2's, so P is no
+ *  folder. undefined when the draft is where it belongs; check-shapes runs it over every draft on disk. */
+export function draftFolderProblem(folder:string,name:string,batches:Readonly<Record<string,readonly string[]>>):string|undefined{
+ if(folder==='R'||/^[1-7]$/.test(folder)&&(batches[folder]??[]).includes(name))return undefined;
+ const at=Object.entries(batches).filter(([b,l])=>b!=='P'&&l.includes(name)).map(([b])=>b);
+ return `${name} is in ${at.length?`batch ${at.join(', ')}`:'no batch'} of spec-list.json, not in folder ${folder}`;
+}
+
 // ---- The name-it pre-screen (D33 item 7), scored against the draft synonym lists (D7).
 /** Case folded, articles and punctuation dropped, plurals stripped: -ies to -y, else a final s (not after s or u:
  *  glass, bus, virus); then a final e after s, x, z, ch or sh is dropped, so that horse and horses, bus and buses, and

@@ -20,7 +20,8 @@ import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftProblems,fold,itemsProblems,readApprovals,readJson,recordFiles,recordProblems,type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,readApprovals,readJson,recordFiles,recordProblems,
+ type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
@@ -1106,12 +1107,24 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  /* each draft sits in the folder of its batch in spec-list.json (the integrator's mirror of Appendix A, read only), or
     in R, the redraw round; the preview's two figures are batch 2's (call 2 of 22 Oct: the folders follow the batches) */
  const planned=(readJson('scripts/fixtures/resolver/spec-list.json') as {batches:Record<string,string[]>}).batches;
+ {/* planted first, with a planted list, so the check is shown to fire whatever the real list holds */
+  const list={'1':['syringe'],'2':['person_medic','person_chef'],P:['person_medic','person_chef']};
+  assert.equal(draftFolderProblem('1','syringe',list),undefined,'planted: a batch-1 draft in drafts/1/ passes');
+  assert.equal(draftFolderProblem('R','syringe',list),undefined,'planted: a draft in the redraw round, drafts/R/, passes');
+  assert.equal(draftFolderProblem('2','person_medic',list),undefined,'planted: a preview figure in drafts/2/ passes');
+  assert.match(draftFolderProblem('2','syringe',list)??'',/^syringe is in batch 1 of spec-list\.json, not in folder 2$/,'planted: a batch-1 draft in drafts/2/ fails');
+  assert.match(draftFolderProblem('P','person_medic',list)??'',/^person_medic is in batch 2 of spec-list\.json, not in folder P$/,'planted: a preview figure in drafts/P/ fails');
+  assert.match(draftFolderProblem('1','no_such_spec',list)??'',/^no_such_spec is in no batch of spec-list\.json, not in folder 1$/,'planted: a draft whose name is not on spec-list.json fails');
+  assert.match(draftFolderProblem('8','syringe',list)??'',/not in folder 8$/,'planted: a draft in a folder that is no batch fails');
+ }
+ const misplaced:string[]=[];
  for(const f of drafts){
   const n=basename(f,'.json'),side=f.replace(/\.json$/,'.meta.json'),brief=join(BRIEFS_DIR,`${n}.json`),read=(x:string)=>existsSync(x)?readJson(x):undefined;
   assert.deepEqual(draftProblems(n,{spec:readJson(f),meta:read(side),brief:read(brief)}),[],`${f}, its sidecar and its brief are well formed`);
-  const folder=basename(join(f,'..'));
-  assert.ok(folder==='R'||/^[1-7]$/.test(folder)&&(planned[folder]??[]).includes(n),`${f}: ${n} is in batch ${Object.entries(planned).filter(([b,l])=>b!=='P'&&l.includes(n)).map(([b])=>b).join(', ')||'none'} of spec-list.json, not in folder ${folder}`);
+  const wrong=draftFolderProblem(basename(join(f,'..')),n,planned);
+  if(wrong)misplaced.push(`${f}: ${wrong}`);
  }
+ assert.deepEqual(misplaced,[],'each draft sits in its spec-list.json batch folder, or in R');
  /* the draft synonym lists (D7): names on spec-list.json, each synonym in one list only, no shared class word */
  {
   const sl=readJson('scripts/fixtures/resolver/spec-list.json') as {persons:string[];specs:string[]},names=new Set([...sl.persons,...sl.specs]);
@@ -1123,7 +1136,7 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   if(existsSync(ITEMS_FILE))assert.deepEqual(itemsProblems(readJson(ITEMS_FILE),names),[],`${ITEMS_FILE}'s draft lists are unique and name no shared class`);
  }
  for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,registered:true}),[],`${n} has a complete review record`);}
- console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief), ${P3_NAMES.length} P3 registry ids; the planted records and drafts failed as they should`);
+ console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief, in its spec-list.json batch folder), ${P3_NAMES.length} P3 registry ids; the planted records, drafts, draft folders and synonym lists failed as they should`);
  ok();
 }
 
