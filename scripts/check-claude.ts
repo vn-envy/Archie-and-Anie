@@ -625,8 +625,8 @@ try{
  assert.deepEqual([await extracted(podcast),await extracted(plainPodcast)],[[['customer','concept_card','step','concept_card','plugin','storage','hopper','bending'],['people',...sw.slice(1)]],
   [['customer','concept_card','laser_cut','concept_card','upload','storage','concept_card','bending'],sw]],'a media-tagged podcast: the hosting service and the feed keep theirs, in software words or plain ones');
  // A genuinely software lesson (how a web page loads): every icon a software one, and the same as on the document path
- // except for a tie: "HTML page file" scores upload and download equally, and profile 2 breaks a tie by group rank, then
- // catalogue order (WS-A 4.7), where profile 1 takes the alphabet.
+ // except for a tie: "HTML page file" scores upload and download equally, and profile 2 breaks a tie by catalogue order
+ // alone (WS-A 4.7, narrowed on 23 Oct), where profile 1 takes the alphabet.
  const webDoc=['You type a web address into the browser.','The browser asks a DNS server for the address of the site.','The browser sends an HTTP request to the web server.','The web server sends back the HTML page file.','The browser renders the page on the screen.','You click a link and the browser asks for the next page.'].join('\n');
  const web=['title How a web page loads',`concept browser "Browser" role=actor kind=client domain=software desc="The program that requests and shows web pages." ev=L1`,`concept dns "DNS server" role=resource kind=service domain=software desc="Turns the web address into the server's address." ev=L2`,
   `concept request "HTTP request" role=action kind=pipeline domain=software desc="The browser asks the web server for the page." ev=L3`,`concept server "Web server" role=actor kind=service domain=software desc="Sends back the HTML page file." ev=L4`,

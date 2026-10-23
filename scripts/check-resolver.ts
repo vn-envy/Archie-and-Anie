@@ -424,6 +424,11 @@ const TRAPS_P3_P1:readonly string[]=['tp01','tp02','tp03','tp04','tp05','tp06','
  assert(run.icon==='step'&&run.candidates[1]?.icon==='batch'&&run.candidates[1].score===run.score,`the tie-break: catalogue order, not the alphabet (got ${run.icon}, ${run.candidates.map(x=>`${x.icon}:${x.score}`).join(' ')})`);
  const gas={label:'Gas expansion',description:'the gas expands and lifts the lid',domain:'physical',role:'action'} as const;
  assert.deepEqual([p1(gas).icon,p2(gas).icon,p2(gas).candidates.slice(0,3).map(x=>x.score)],['gas_piston','gas_piston',[27.464,27.464,27.464]],'the tie-break: no group rank (manufacturing\'s gas_supply came first under physical)');
+ // Catalogue order holds across groups too (two dev lesson ties of 20 Oct): a regulator's review is growth's rating, not
+ // learning's practice loop, and a sorting centre is operations' warehouse, not manufacturing's CNC mill, which the
+ // alphabet would give.
+ for(const [c,icon,next] of [[{label:'Regulator review',description:'The regulator reviews all evidence and decides whether the medicine can be sold.',domain:'people',role:'decision'},'rating','practice_loop'],[{label:'Sorting centre',description:'The sorting centre receives and separates the collected plastic.',domain:'physical',role:'action'},'warehouse','cnc_mill']] as const){const r=p2(c);
+  assert(r.icon===icon&&r.candidates[1]?.icon===next&&r.candidates[1].score===r.score,`the tie-break across groups: catalogue order, not the alphabet (${c.label}: got ${r.icon}, ${r.candidates.map(x=>`${x.icon}:${x.score}`).join(' ')})`);}
  // A cycle in chemistry or biology (WS-A 4.2) is no feedback or practice loop and not the lunar cycle; a review cycle is.
  const krebs={label:'Krebs cycle',description:'enzymes break glucose down and release carbon dioxide',domain:'science',role:'action'} as const;
  assert(has(p1(krebs),'feedback_loop')&&has(p1(krebs),'moon'),'profile 1 lists the loop and the moon for a chemistry cycle');
