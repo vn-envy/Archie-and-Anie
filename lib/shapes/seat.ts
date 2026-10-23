@@ -335,11 +335,17 @@ export function contactPairs(r:CompileReport):ReadonlySet<string>{
 }
 const contacts=new WeakMap<CompileReport,ReadonlySet<string>>();
 
+/** `floats`: the floats that exempt something, each one whose removal alone brings an issue back (a float on a part
+ *  that is seated anyway, or on the lowest solid, exempts nothing, and check-shapes calls it stale). */
 export type SeatReport={issues:ShapeIssue[];floats:Float[];bodies:number;pairs:number;samples:number};
 /** G10 (a)-(d) and (f)-(i) over a compiled spec, with the intended floats of this shape (floats.json's entries for its
  *  id). */
-export function seated(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]=[]):ShapeIssue[]{return seatReport(spec,r,floats).issues;}
+export function seated(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]=[]):ShapeIssue[]{return seatCore(spec,r,floats).issues;}
 export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]=[]):SeatReport{
+ const out=seatCore(spec,r,floats),key=(x:ShapeIssue[])=>x.map(i=>`${i.part}|${i.message}`).join('\n'),now=key(out.issues);
+ return {...out,floats:out.floats.filter(f=>key(seatCore(spec,r,floats.filter(x=>x!==f)).issues)!==now)};
+}
+function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]):SeatReport{
  const s=spec as unknown as KitShapeSpec,sc=r.scale,tol=(x:number)=>x/sc,h=G10.step;
  const seatT=tol(G10.seat),sinkT=tol(G10.sink),pierceT=tol(G10.pierce),clearT=tol(G10.clear),near=4*seatT;
  const issues:ShapeIssue[]=[],used:Float[]=[];let pairs=0,samples=0;

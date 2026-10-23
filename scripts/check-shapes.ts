@@ -634,6 +634,10 @@ const exampleMs:{name:string;warm:number}[]=[];
   clean(cloud,'G10: a floating cloud with a rest float',[rest]);
   has(validateShape(cloud,undefined,{floats:[{...rest,pose:'extreme'}]}),'G10',/cloud does not reach base/,'G10 planted: an extreme float does not exempt the rest pose');
   assert.deepEqual(seatReport(cloud,compileReport(cloud),[rest]).floats,[rest],'G10 reports the floats it used');
+  /* a float exempts something only when taking it away brings an issue back: one on a seated part, or on the lowest
+     solid, exempts nothing, so the floats file's stale check refuses it */
+  const seatedLid=k2([base,lid(0)]),r=compileReport(seatedLid);
+  for(const part of ['lid','base'])assert.deepEqual(seatReport(seatedLid,r,[{part,pose:'rest',reason:'planted: exempts nothing'}]).floats,[],`G10 planted: a rest float on ${part}, which needs none, is reported as exempting nothing`);
  }
  /* the floats file (assets/shapes/floats.json): its schema, with a planted entry for each rule */
  assert.deepEqual(floatsIssues(FLOATS),[],`${FLOATS_FILE} reads`);
