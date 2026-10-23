@@ -19,7 +19,7 @@ import {EVENTS,isEvent} from '../lib/studio/referrals.ts';
  *  - a real page close counts left, in a context with no request interception, as a visitor's browser sends it;
  *  - the template link: none until WS-F's list names a match and its route is built; then it opens
  *    /?template=water-cycle.
- *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> node --import tsx scripts/check-lesson-side-browser.mjs [--port 8857 --out <dir> --shots <dir>]
+ *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> npm run -s check:lesson-side:browser -- [--port 8857 --out <dir> --shots <dir>]
  *  ENGINE=chromium (the default), webkit or firefox, as check-switches-browser.mjs takes it; Chromium runs the binary at
  *  CHROME (default /opt/pw-browsers). The report, {engine, version, results}, goes to --out/browser.json, and the
  *  screenshots to --shots (default --out), as the browser-matrix workflow passes them. */
