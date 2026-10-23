@@ -599,3 +599,11 @@ check, the pilot's reviews, the held-out film, Ba's reviews, then D, then E.
      - The answer is needed before the held-out port's S is counted. Under the density reading, one more break means
        Kill (S15).
    - **`pilot-family-v0` waits** for an independent check of the 9 fix commits. The body card freezes at that tag.
+
+**The owner's answer (23 Oct, chat): S is read at v0's code density.**
+- S15 (1)'s single-use cap reads S as single-use bytes divided by 82, the bytes per non-blank line of compile.ts at
+  `pilot-grammar-v0`. Tokens and statements cross-check it, and the raw line count is reported beside it.
+- The 200-line caps for El Niño and northern lights, and the held-out port's 100, are read this way.
+- El Niño passes (about 157). Northern lights breaks cap (1), its only break so far (about 267).
+- No early kill on Fri 30 Oct: that needs both test topics over.
+- Under S15, one more break among the three non-design topics, such as the held-out port over 100, means Kill.
