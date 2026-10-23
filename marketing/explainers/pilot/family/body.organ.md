@@ -53,13 +53,15 @@ L0 to L1 is a `dive`; L1 to L2 is a `magnify` reveal (lava's bubble), so the org
 
 ## 3. Grammar the family adds, and what v0 already draws
 
-**The rule.** The compiler refuses any part, phenomenon or device it has no drawing for (`kit/spec/compile.ts`
-`drawnIssues`). The family's additions below are in the grammar (`kit/spec/spec.ts`) and listed in `FAMILY_ADDS`
-(`compile.ts`), so a body spec parses and is checked. No pack draws them yet: the family's first pack writes their
-drawing, and those lines count in that pack's single-use lines (S). That overstates a pack's cost rather than hiding part
-of it. Until then, the compose arm lints a body spec as a **family preview**: these additions compile as stand-ins (a
-shot frames them, a label or a caption points at them) and are listed as not drawn, never silently dropped
-(`pilot/arms.mjs`). Anything else the compiler does not draw is refused, as for any family.
+**The rule.** The compiler refuses any part, phenomenon or device it has no drawing for, and any field written where its
+placement does not read it (`kit/spec/compile.ts` `drawnIssues`: a dial takes no `at`, a note's `axis` is read on a
+plain dimension only, and a prop takes no `cs_` shape until P4 draws ShapeSpecs, gaps.md G4). The family's additions
+below are in the grammar (`kit/spec/spec.ts`) and listed in `FAMILY_ADDS` (`compile.ts`), so a body spec parses and is
+checked. No pack draws them yet: the family's first pack writes their drawing, and those lines count in that pack's
+single-use lines (S). That overstates a pack's cost rather than hiding part of it. Until then, the compose arm lints a
+body spec as a **family preview**: these additions compile as stand-ins (a shot frames them, a label or a caption points
+at them) and are listed as not drawn, never silently dropped (`pilot/arms.mjs`). Anything else the compiler does not
+draw is refused, as for any family.
 
 | Addition (its `FAMILY_ADDS` name) | Fields | Draws as (the first pack writes it) | Used by |
 |---|---|---|---|
