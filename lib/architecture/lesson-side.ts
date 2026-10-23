@@ -59,7 +59,8 @@ type Line={c:LessonClass;cues:string[]};
  *  - So does a shared verb in the passive ("is tested"), unless a natural mechanism (not a machine) is named after
  *    "by" ("rocks are sorted by a river"). A machine that tests or sorts does so for the people who run it ("blood is
  *    tested by a machine"), so "coins are sorted by a machine" stays on the diagram side too, a miss taken for that.
- *    Pass, deliver and respond are left out: matter does them too ("food is passed along the gut").
+ *    Pass, deliver and respond are left out: matter does them too ("food is passed along the gut"). They are the only
+ *    shared verbs that start "pas", "del" or "res" (s is S2's list exactly, which check-lesson-side holds).
  *  - Otherwise people and institution nouns, and mixed cues, are weighed against the mechanism groups' words, each
  *    word once. A person after "of" or "inside" a mechanism names whose it is and is not weighed. A mixed cue makes a
  *    process-weighted line mixed. A line whose first noun is a person or an institution ("How a pilot lands a plane")
@@ -75,15 +76,18 @@ function judge(s:string):Line{
   if(!c)return x=='by'?by=1:of=x=='of'||x=='inside'?2:x=='in'||x=='from'?1:of;
   of=0;
   if(c=='h'||c=='s'&&subj=='p')human=true;
-  else if(c=='s')return passive||=/ed$/.test(x)&&/^(is|are|was|were|be(en|ing)?)$/.test(t[k-1])&&!/^(pass|deliver|respond)/.test(w!);
+  else if(c=='s')return passive||=/ed$/.test(x)&&/^(is|are|was|were|be(en|ing)?)$/.test(t[k-1])&&!/^(pas|del|res)/.test(w!);
   else if(c!='x'){
    // The first listed noun after "by" names the agent: 2 for a natural mechanism, 3 for a machine or a person.
    if(by==1)by=c<'m'||c>'p'?2:3;
    if(c=='p'&&o&&subj[1]){if(o>1)return;}else if(c!='p'||t[k+1]!='s'){subj=c;first||=c;}
   }
-  if(!cues.includes(w!)){cues.push(w!);if(c=='x'){mixed=true;p++;}else if(c=='p')p++;else if(c[1])m++;}
+  // A group's word weighs for the mechanism side, and any other word for the process side: a person, an institution, a
+  // mixed cue, or a human-only verb (which has made the line a process already).
+  if(!cues.includes(w!)){cues.push(w!);if(c[1])m++;else{p++;mixed||=c=='x';}}
  });
- return {c:human||passive&&by!=2?'process':p>m?mixed?'mixed':'process':m>p&&first!='p'?'mechanism':p||m?'mixed':'unknown',cues};
+ // A process-weighted line with a mixed cue is mixed, as a tie is.
+ return {c:human||passive&&by!=2||p>m&&!mixed?'process':m>p&&first!='p'?'mechanism':p||m?'mixed':'unknown',cues};
 }
 /** A lesson's lines as the router reads them, each judged: a topic is one line; an outline or a script is its first 40
  *  non-blank lines. A line ends at a line break (\n, \r\n or \r, as lessonLines), and also at U+2028 or U+2029, which
