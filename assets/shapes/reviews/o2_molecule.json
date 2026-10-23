@@ -82,6 +82,7 @@
    },
    "sheet": "outputs/p3-drafts/o2_molecule/r1.png",
    "crops": "outputs/p3-drafts/o2_molecule/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/c05d08e5b8bd.png",
    "findings": [
     {
      "row": "new",
@@ -96,8 +97,8 @@
    ],
    "improved": [],
    "regressed": [],
-   "tokens": 4000,
-   "minutes": 3
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -169,6 +170,7 @@
    },
    "sheet": "outputs/p3-drafts/o2_molecule/r2.png",
    "crops": "outputs/p3-drafts/o2_molecule/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/9b0ecd406c8c.png",
    "findings": [
     {
      "row": "new",
@@ -180,8 +182,8 @@
     "a bond 16 long makes the pair read as two joined atoms, not a figure eight"
    ],
    "regressed": [],
-   "tokens": 3000,
-   "minutes": 2
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -189,6 +191,7 @@
    "at": "2026-10-23",
    "specSha256": "96252197a324e5a27175eeca3e012c95dfc177052be8c29aabc16f5b113bc5e1",
    "artSha256": "0f37773a766150281cfe6b60d3de83b0d61809f1a737886f22df1b535814ec85",
+   "briefSha256": "b9bb53a4b8a3939befb18573949b9076033d0c2a50c623c42b39685171874da1",
    "gates": {
     "G0": {
      "pass": true,
@@ -253,13 +256,14 @@
    },
    "sheet": "outputs/p3-drafts/o2_molecule/r3.png",
    "crops": "outputs/p3-drafts/o2_molecule/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/61e4e03d182e.png",
    "findings": [],
    "improved": [
     "the near atom drawn in the face tone gives a third tonal level (G6 (c) passes) and a sense of depth; both atoms stay light, so neither reads as carbon"
    ],
    "regressed": [],
-   "tokens": 2500,
-   "minutes": 2
+   "tokens": null,
+   "minutes": null
   }
  ]
 }

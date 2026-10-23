@@ -28,6 +28,11 @@ export const specSha256=(s:ShapeSpec)=>nodeSha256(canonicalJson(s));
 /** The sha256 of the compiled 6-state art, clean and animated: what an approval freezes beside the spec (D32). */
 export const artSha256=(a:IconArt)=>nodeSha256(canonicalJson(a));
 export const jsonSha256=(v:unknown)=>nodeSha256(canonicalJson(v));
+/** A round's tag in file names: r<N> in cycle 1, c<C>-r<N> after it. */
+export const roundTag=(cycle:number,n:number)=>cycle===1?`r${n}`:`c${cycle}-r${n}`;
+/** The name-it render of a round (outputs/p3-nameit/<hex>.png): its file name means nothing to the pre-screen. Each
+ *  round records it (`nameItRender`), so the author can find it without the formula. */
+export const nameItRender=(name:string,tag:string,spec:string)=>join(NAMEIT_OUT,`${nodeSha256(`${name}\u0000${tag}\u0000${spec}`).slice(0,12)}.png`);
 
 const name=z.string().regex(/^[a-z][a-z0-9_]{0,39}$/,'a lower-case shape name');
 const partId=z.string().regex(/^[a-z][a-z0-9_]{0,23}$/,'a part id');
@@ -80,11 +85,20 @@ export function draftProblems(name:string,files:{spec?:unknown;meta?:unknown;bri
 }
 
 const round=z.object({cycle:z.number().int().min(1),n:z.number().int().min(1),at:day,specSha256:sha,artSha256:sha,
+ /** the brief this round was drawn against (the record's briefSha256 is the latest round's); absent on rounds drawn
+     before 23 Oct's fix pass, whose brief was not kept */
+ briefSha256:sha.optional(),
  gates:z.record(z.string().regex(/^(G\d{1,2}|Mr?)$/),z.object({pass:z.boolean(),issues:count}).strict()),
  sheet:text(200),crops:text(200),
+ /** the round's name-it render, outputs/p3-nameit/<hex>.png (nameItRender) */
+ nameItRender:text(200).optional(),
  /** row: a "You see | Fix" row of AUTHORING.md, or `new` for a case the table does not hold yet */
  findings:z.array(z.object({row:z.string().regex(/^(C\d{2,}|new)$/),where:text(80),note:text(240)}).strict()),
- improved:z.array(text(160)),regressed:z.array(text(160)),tokens:count,minutes:z.number().min(0)}).strict();
+ improved:z.array(text(160)),regressed:z.array(text(160)),
+ /** the tokens and minutes the round took, when measured; null when not (a guess is not a measurement). A round run
+     beside other shapes' rounds shares its time with them, so its minutes are null too, and batch-plan.md gives the
+     wall-clock window */
+ tokens:count.nullable(),minutes:z.number().min(0).nullable()}).strict();
 export type ReviewRound=z.infer<typeof round>;
 const cycle=z.object({cycle:z.number().int().min(1),opened:z.enum(['first','redraw','floor','stuck']),batch:batch.optional(),note:text(240).optional()}).strict();
 export type ReviewCycle=z.infer<typeof cycle>;
@@ -171,6 +185,11 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   if(!opened)say(`cycle ${c.cycle} (${c.opened}) has no ${c.opened==='stuck'?'directed redraw of a stuck spec':'redraw verdict'} in batch ${c.batch} of ${APPROVALS_FILE}`);
  }
  if(ctx.rows)for(const x of r.rounds)for(const f of x.findings)if(f.row!=='new'&&!ctx.rows.has(f.row))say(`round ${x.cycle}.${x.n} cites ${f.row}, which AUTHORING.md does not hold`);
+ /* a round's recorded name-it render is its own: the file of its name, tag and spec */
+ for(const x of r.rounds){
+  const want=nameItRender(n,roundTag(x.cycle,x.n),x.specSha256);
+  if(x.nameItRender!==undefined&&x.nameItRender!==want)say(`round ${x.cycle}.${x.n} records the name-it render ${x.nameItRender}, not its own (${want})`);
+ }
  /* the pre-screen is of one round's drawing: staged needs its hit on the last round */
  const last=r.rounds[r.rounds.length-1],ni=r.nameIt;
  if(ni){

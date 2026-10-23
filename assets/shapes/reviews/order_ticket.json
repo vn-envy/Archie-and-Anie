@@ -82,6 +82,7 @@
    },
    "sheet": "outputs/p3-drafts/order_ticket/r1.png",
    "crops": "outputs/p3-drafts/order_ticket/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/c596d7aa9937.png",
    "findings": [
     {
      "row": "new",
@@ -91,8 +92,8 @@
    ],
    "improved": [],
    "regressed": [],
-   "tokens": 4000,
-   "minutes": 3
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -164,6 +165,7 @@
    },
    "sheet": "outputs/p3-drafts/order_ticket/r2.png",
    "crops": "outputs/p3-drafts/order_ticket/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/68f411f0f453.png",
    "findings": [
     {
      "row": "new",
@@ -175,8 +177,8 @@
    "regressed": [
     "fails G2"
    ],
-   "tokens": 2500,
-   "minutes": 2
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -184,6 +186,7 @@
    "at": "2026-10-23",
    "specSha256": "cc2e0bdd311ea68cf5adadc98ca3f17ef2e2ea37e581de016b725657e26ed909",
    "artSha256": "913e021e3523fa50c480bae7beb2f4bc60e8510b1c5c29a3e0c4861f0ae3f9f1",
+   "briefSha256": "bdc65e90d2035259906f7dbdeb94a15ffdd98d5a2752e470dcbc15d41d4c7694",
    "gates": {
     "G0": {
      "pass": true,
@@ -248,13 +251,14 @@
    },
    "sheet": "outputs/p3-drafts/order_ticket/r3.png",
    "crops": "outputs/p3-drafts/order_ticket/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/a6884a785177.png",
    "findings": [],
    "improved": [
     "2-thick lines of 14, 10 and 12 units pass G2 and read as writing at 32 px; at 128 px they still stand off the slip, which is the kit's thinnest plate"
    ],
    "regressed": [],
-   "tokens": 2500,
-   "minutes": 2
+   "tokens": null,
+   "minutes": null
   }
  ]
 }

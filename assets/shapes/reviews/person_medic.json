@@ -18,6 +18,7 @@
    "at": "2026-10-23",
    "specSha256": "6d3805845195a4863aae88d8cd430afa3939b762be43a03cd59c37321496df9a",
    "artSha256": "36b29f0282b593f354b86788a88aedf6bcc34b072ae83b4a5e3346d527d5b26c",
+   "briefSha256": "6dac41d55f25bf3eee3c9bc2e55398e89ef313a4ba2135efe9909e70437fe37b",
    "gates": {
     "G0": {
      "pass": true,
@@ -82,6 +83,7 @@
    },
    "sheet": "outputs/p3-drafts/person_medic/r1.png",
    "crops": "outputs/p3-drafts/person_medic/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/d262ab360c43.png",
    "findings": [
     {
      "row": "new",
@@ -98,8 +100,8 @@
     "G6 (d) passes: the cross is 12.25 units across its shorter side"
    ],
    "regressed": [],
-   "tokens": 5000,
-   "minutes": 4
+   "tokens": null,
+   "minutes": null
   }
  ]
 }

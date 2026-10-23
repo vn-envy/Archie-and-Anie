@@ -82,6 +82,7 @@
    },
    "sheet": "outputs/p3-drafts/syringe/r1.png",
    "crops": "outputs/p3-drafts/syringe/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/02c92af31d4f.png",
    "findings": [
     {
      "row": "new",
@@ -101,8 +102,8 @@
    ],
    "improved": [],
    "regressed": [],
-   "tokens": 7000,
-   "minutes": 6
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -174,6 +175,7 @@
    },
    "sheet": "outputs/p3-drafts/syringe/r2.png",
    "crops": "outputs/p3-drafts/syringe/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/cf37da10c32e.png",
    "findings": [
     {
      "row": "new",
@@ -193,8 +195,8 @@
    "regressed": [
     "the thin needle fails G2"
    ],
-   "tokens": 6000,
-   "minutes": 5
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -266,6 +268,7 @@
    },
    "sheet": "outputs/p3-drafts/syringe/r3.png",
    "crops": "outputs/p3-drafts/syringe/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/54935dfa82b4.png",
    "findings": [
     {
      "row": "C04",
@@ -278,8 +281,8 @@
     "the smaller thumb press keeps the T of flange and plunger"
    ],
    "regressed": [],
-   "tokens": 4000,
-   "minutes": 3
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -287,6 +290,7 @@
    "at": "2026-10-23",
    "specSha256": "8582036749d7f32413101cf6085d4c6132805f67138193640d9eb31dc67b2e04",
    "artSha256": "815eddb7fff243109893ed97c4f7cfa02d649f54f1ec0a4188243b6f8e677645",
+   "briefSha256": "3ecf338d4698eade05250ecdf43dcb160c660554c95287dd91fdeec004aee777",
    "gates": {
     "G0": {
      "pass": true,
@@ -351,14 +355,15 @@
    },
    "sheet": "outputs/p3-drafts/syringe/r4.png",
    "crops": "outputs/p3-drafts/syringe/r4-crops.png",
+   "nameItRender": "outputs/p3-nameit/268f924ed6d3.png",
    "findings": [],
    "improved": [
     "the flange is 24 across along v, wider than the barrel, so the barrel's rim hides under it and the thumb press keeps clear (G10 (e) passes)",
     "it reads as a syringe at 32 px: red dose, flange, plunger and needle"
    ],
    "regressed": [],
-   "tokens": 3000,
-   "minutes": 3
+   "tokens": null,
+   "minutes": null
   }
  ]
 }

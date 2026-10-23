@@ -82,6 +82,7 @@
    },
    "sheet": "outputs/p3-drafts/glucose_ring/r1.png",
    "crops": "outputs/p3-drafts/glucose_ring/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/53bdc98ab17d.png",
    "findings": [
     {
      "row": "new",
@@ -91,8 +92,8 @@
    ],
    "improved": [],
    "regressed": [],
-   "tokens": 9000,
-   "minutes": 8
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -164,6 +165,7 @@
    },
    "sheet": "outputs/p3-drafts/glucose_ring/r2.png",
    "crops": "outputs/p3-drafts/glucose_ring/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/ed7c1d0b9d80.png",
    "findings": [
     {
      "row": "new",
@@ -177,8 +179,8 @@
    "regressed": [
     "fails G10"
    ],
-   "tokens": 6000,
-   "minutes": 6
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -250,6 +252,7 @@
    },
    "sheet": "outputs/p3-drafts/glucose_ring/r3.png",
    "crops": "outputs/p3-drafts/glucose_ring/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/8e5f7a6e9603.png",
    "findings": [
     {
      "row": "new",
@@ -261,8 +264,8 @@
     "bond ends on exact grid points: no loose ends and no bond through an atom"
    ],
    "regressed": [],
-   "tokens": 5000,
-   "minutes": 5
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -270,6 +273,7 @@
    "at": "2026-10-23",
    "specSha256": "8f801192d76998e56396c030dc47ae7530e5c369d54c5c5efa991adf4be5675a",
    "artSha256": "67b86fdae846df675b685880954604db45a94f1a093644552a197447ca531afe",
+   "briefSha256": "69cc903e814cb08b0ed20f0e2f58c1805308ccc41d5205dfc9ef4f4c6686d39c",
    "gates": {
     "G0": {
      "pass": true,
@@ -334,6 +338,7 @@
    },
    "sheet": "outputs/p3-drafts/glucose_ring/r4.png",
    "crops": "outputs/p3-drafts/glucose_ring/r4-crops.png",
+   "nameItRender": "outputs/p3-nameit/12f5b16e12ea.png",
    "findings": [
     {
      "row": "new",
@@ -345,8 +350,8 @@
     "atoms of radius 7.5 meet the bond ends on their surface (G10 passes): every gate passes"
    ],
    "regressed": [],
-   "tokens": 3500,
-   "minutes": 3
+   "tokens": null,
+   "minutes": null
   }
  ]
 }

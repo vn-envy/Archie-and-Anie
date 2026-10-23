@@ -82,6 +82,7 @@
    },
    "sheet": "outputs/p3-drafts/plated_dish/r1.png",
    "crops": "outputs/p3-drafts/plated_dish/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/71398d8bfba7.png",
    "findings": [
     {
      "row": "C04",
@@ -96,8 +97,8 @@
    ],
    "improved": [],
    "regressed": [],
-   "tokens": 4500,
-   "minutes": 4
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -169,6 +170,7 @@
    },
    "sheet": "outputs/p3-drafts/plated_dish/r2.png",
    "crops": "outputs/p3-drafts/plated_dish/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/2f0f62276e5a.png",
    "findings": [
     {
      "row": "C02",
@@ -180,8 +182,8 @@
    "regressed": [
     "G10: the garnish sinks into its host"
    ],
-   "tokens": 2500,
-   "minutes": 2
+   "tokens": null,
+   "minutes": null
   },
   {
    "cycle": 1,
@@ -189,6 +191,7 @@
    "at": "2026-10-23",
    "specSha256": "42a8ae965f7f351be88f7cbfbc40cb6f333a300b0e61772d2a84782104628345",
    "artSha256": "cad915fae1f56679c5d2a290ce5bbc754e822b50e13ca9152fdcebdbc869a1f0",
+   "briefSha256": "45b575b7450a7665a54988cd25bec57abd4dfb82bc2e0281dd28e44fa23d5bc6",
    "gates": {
     "G0": {
      "pass": true,
@@ -253,13 +256,14 @@
    },
    "sheet": "outputs/p3-drafts/plated_dish/r3.png",
    "crops": "outputs/p3-drafts/plated_dish/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/2892f04549f8.png",
    "findings": [],
    "improved": [
     "the leaf is back on the food's surface and 15 tall, so its tip clears the plate's rim (G10 passes)"
    ],
    "regressed": [],
-   "tokens": 2500,
-   "minutes": 2
+   "tokens": null,
+   "minutes": null
   }
  ]
 }

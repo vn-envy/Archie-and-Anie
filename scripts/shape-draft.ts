@@ -1,8 +1,8 @@
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
- readApprovals,readJson,recordProblems,reviewSchema,specSha256,synonymsOf,type ShapeBrief,type ShapeReview,type Technique} from './lib/authoring.ts';
+import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
+ nameItRender,readApprovals,readJson,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type ShapeBrief,type ShapeReview,type Technique} from './lib/authoring.ts';
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
@@ -39,8 +39,9 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *    - r<N>.json: the gate report, G9's wanted order, the nearest neighbours, the 2 nearest approved exemplars and
  *      the junctions; r<N>.art.json: the spec and its art, for the next round's comparison;
  *    - outputs/p3-nameit/<hex>.png: the 24, 32 and 64 px light renders alone, for the name-it pre-screen;
- *    and appends round N to assets/shapes/reviews/<name>.json. --open starts a new review cycle first; --dry writes
- *    the views as dry-* and leaves the record alone (sketches before p3-Ba2, whose rounds do not count).
+ *    and appends round N to assets/shapes/reviews/<name>.json, with the brief's sha256 and the name-it render's path
+ *    (tokens and minutes null until a critique gives measured ones). --open starts a new review cycle first; --dry
+ *    writes the same views as dry-* (overwriting the last dry run's) and leaves the record alone.
  *  ... --critique <file.json>  {findings, improved, regressed, tokens, minutes} for the last round
  *  ... --name-it <file.json>   {render, px24, px32, px64}: the pre-screen's guesses of the last round's name-it render
  *                              (its path), scored against the draft synonym list
@@ -50,9 +51,7 @@ const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:proc
 const today=()=>new Date().toISOString().slice(0,10);
 const write=(f:string,data:string|Uint8Array)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,data);};
 const pretty=(v:unknown)=>JSON.stringify(v,null,1)+'\n';
-export const roundTag=(cycle:number,n:number)=>cycle===1?`r${n}`:`c${cycle}-r${n}`;
-/** The name-it render of a round: its file name means nothing to the pre-screen. */
-export const nameItRender=(name:string,tag:string,spec:string)=>join(NAMEIT_OUT,`${nodeSha256(`${name}\u0000${tag}\u0000${spec}`).slice(0,12)}.png`);
+export {nameItRender,roundTag};
 /** The batch a draft folder counts in: the preview's figures are approved in batch 2 (D7). */
 const batchOf=(b:string):number|'R'=>b==='R'?'R':b==='P'?2:Number(b);
 
@@ -309,8 +308,8 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  write(`${base}.art.json`,pretty({spec,art}));
  if(!o.dry){
   record.briefSha256=jsonSha256(brief);record.exemplars=ex.map(e=>e.name);delete record.outcome;
-  record.rounds.push({cycle,n:o.round,at:today(),specSha256:gateReport.specSha256,artSha256:gateReport.artSha256,gates:issuesByGate(issues,ran),
-   sheet:views.sheet,crops:views.crops,findings:[],improved:[],regressed:[],tokens:0,minutes:0});
+  record.rounds.push({cycle,n:o.round,at:today(),specSha256:gateReport.specSha256,artSha256:gateReport.artSha256,briefSha256:record.briefSha256,
+   gates:issuesByGate(issues,ran),sheet:views.sheet,crops:views.crops,nameItRender:views.nameIt,findings:[],improved:[],regressed:[],tokens:null,minutes:null});
   saveRecord(name,p.record,record);
  }
  return {report:gateReport,title};
@@ -341,7 +340,7 @@ export function critique(name:string,f:string){
 export function nameIt(name:string,f:string){
  const {file,r}=loadRecord(name),g=readJson(f) as {render?:string;px24:string[];px32:string[];px64:string[]},last=r.rounds[r.rounds.length-1];
  if(!last)throw new Error('shape-draft: no round to pre-screen');
- const want=nameItRender(name,roundTag(last.cycle,last.n),last.specSha256);
+ const want=last.nameItRender??nameItRender(name,roundTag(last.cycle,last.n),last.specSha256);
  if(g.render!==want)throw new Error(`shape-draft: ${f} gives guesses of ${g.render===undefined?'no render':g.render}; the last round's (${last.cycle}.${last.n}) name-it render is ${want}`);
  const synonyms=synonymsOf(name);
  if(!synonyms)throw new Error(`shape-draft: ${ITEMS_FILE} holds no draft synonym list for ${name}; draft it (D7) before the pre-screen`);

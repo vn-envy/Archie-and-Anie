@@ -60,7 +60,9 @@ batch 2's drafts, in `drafts/2/`.
    part). Declare a reserved motif only if the shape means it (`assets/shapes/motifs.json`).
 3. **Exemplars.** Write a first spec, run `--dry`, and open the 2 exemplars the report names (their spec JSON and
    their sheet PNG in `outputs/p3-drafts/_exemplars/`) before you shape anything further. They are the nearest approved
-   specs by shared technique, then by G8 similarity.
+   specs by shared technique, then by G8 similarity. A dry run writes the same views as a round (`dry.png`,
+   `dry-crops.png`, `dry-256.png`), and they are overwritten by the next one. If you look at a dry view and change the
+   spec, that is an iteration: say so in round 1's critique, so the trial counts it.
 4. **Round N.** `node --import tsx scripts/shape-draft.ts <batch>/<name> --round N`. It refuses a round number out of
    sequence and a round past the cycle's cap, and appends the round to the record.
 5. **Read the round, in this order, and write down what you see at each step:**
@@ -77,19 +79,23 @@ batch 2's drafts, in `drafts/2/`.
    Then `r<N>-vs-r<N-1>.png`: what improved and what regressed since the round before.
 6. **Record the reading.** Write a JSON file `{findings, improved, regressed, tokens, minutes}`, where each finding is
    `{row, where, note}` and `row` is an AUTHORING.md row id (`C01`...), or `new` for a case the table does not hold;
-   then `node --import tsx scripts/shape-draft.ts <batch>/<name> --critique <file>`. Count the tokens and minutes the
-   round took you, roughly; the day-7 trial compares them with the P2 spike's 4 critique rounds.
+   then `node --import tsx scripts/shape-draft.ts <batch>/<name> --critique <file>`. Give `tokens` and `minutes`
+   only when measured, else `null`: minutes from the file times of this round alone (its `r<N>.png` to your critique
+   file), tokens only when the session reports them. A guess is not a measurement. Rounds of several shapes run in one
+   call share their time, so leave them `null` and give the wall-clock window in `batch-plan.md`.
 7. **Fix and go again** while the cycle has rounds left: 4 in cycle 1, 2 in each later cycle. At the cap, stop:
    `--stuck` marks it for the owner (approve as is, retire, or one directed redraw; at most 2 stuck specs a batch).
 8. **Name-it pre-screen**, once the gates pass. The item's draft synonym list must be in `items.json` first (D7: a
    synonym sits in one list only, and no shared class word such as "cell", "person" or "box"). Start a fresh-context
-   subagent and give it nothing but the path of the round's `outputs/p3-nameit/<hex>.png` and this prompt:
+   subagent and give it nothing but the round's name-it render and this prompt. The record names the render
+   (`nameItRender` on each round). Give the helper a copy of the PNG and no file tools: the records name each render,
+   so a helper that can search the repository could find the shape's name.
 
    > The image shows one small icon three times, at 24, 32 and 64 pixels, left to right. For each size, give up to 3
    > guesses of the object it shows, each under 40 characters, or "don't know". Answer only with JSON:
    > `{"px24": [...], "px32": [...], "px64": [...]}`
 
-   Never give it the name, label, spec, brief or any other file. Save its answer, add `"render": "<that png path>"`,
+   Never give it the name, label, spec, brief or any other file. Save its answer, add `"render": "<the round's nameItRender>"`,
    and run `--name-it <file>`; it refuses guesses of any render but the last round's. A guess that names a library
    icon or an approved spec is kept as a collision candidate for the motif check.
 9. **Stage.** `--stage` needs a 64 px hit on the last round and a last round with no blocking gate. A new round or a

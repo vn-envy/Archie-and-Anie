@@ -20,7 +20,7 @@ import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,readApprovals,readJson,recordFiles,recordProblems,
+import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,nameItRender,readApprovals,readJson,recordFiles,recordProblems,
  type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
@@ -1069,6 +1069,12 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(problems(rec([first],four,named(1,5)),ok),/round 1\.5, which the record does not hold/,'planted: a name-it of a round the record does not hold fails');
  }
  assert.match(problems(rec([first],[rnd(1,1),rnd(1,3)])),/should be 1\.2/,'planted: a skipped round fails');
+ {/* a round names its own name-it render (the file of its name, tag and spec); tokens and minutes may be unmeasured */
+  const own=nameItRender('planted','r2',sha('a'));
+  assert.equal(problems(rec([first],[{...rnd(1,1),nameItRender:nameItRender('planted','r1',sha('a'))},{...rnd(1,2),nameItRender:own,tokens:null,minutes:null}])),'','rounds that name their own name-it renders, one unmeasured, pass');
+  assert.match(problems(rec([first],[rnd(1,1),{...rnd(1,2),nameItRender:nameItRender('planted','r1',sha('a'))}])),/round 1\.2 records the name-it render .*, not its own/,'planted: a round that names another round\'s name-it render fails');
+  assert.match(problems(rec([first],[{...rnd(1,1),nameItRender:nameItRender('other','r1',sha('a'))}])),/round 1\.1 records the name-it render/,'planted: a round that names another shape\'s name-it render fails');
+ }
  assert.match(problems(rec([first],[{...rnd(1,1),findings:[{row:'C99',where:'lid',note:'a row that does not exist'}]}])),/cites C99/,'planted: a finding that cites no craft row fails');
  assert.match(problems(rec([first],four,named(1,4)),{registered:true,approvals:approved(sha('e'))}),/last round's spec .* is not the approved one/,'planted: a last round whose spec is not the approved one fails');
  {const art={...voted,batches:[...voted.batches,batch(2,{planted:{verdict:'approve',specSha256:sha('a'),artSha256:sha('e'),floats:[]}})]};
