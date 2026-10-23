@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {crowding,lineEnds} from './lib/screen-gates.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
-import {compileShape} from '../lib/shapes/compile.ts';
+import {compileReport,compileShape} from '../lib/shapes/compile.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
+import {FLOATS_FILE,floatsIssues,type Floats} from '../lib/shapes/seat.ts';
 import {parseShapeSpec} from '../lib/shapes/spec.ts';
 import {validateShape} from '../lib/shapes/validate.ts';
 import {ART_STATES,type CsId,type IconArt,type ShapeSpec} from '../lib/shapes/types.ts';
@@ -14,7 +16,9 @@ import {ART_STATES,type CsId,type IconArt,type ShapeSpec} from '../lib/shapes/ty
  *  replaced: still drawable by id, hidden from the picker). For each spec it:
  *  - parses it with parseShapeSpec and requires the result to deep-equal the file;
  *  - names it csIdOf(canonicalJson(spec), nodeSha256);
- *  - requires validateShape to return [] (gates G0–G5 and G7) when the id is new. An id the previous registry already
+ *  - requires validateShape to return [] (gates G0–G5 and G7; on kit 2 also G9, G10 and G13, with the id's intended
+ *    floats from assets/shapes/floats.json, a missing file reading as none) and, on kit 2, G10 (e) and G12
+ *    (scripts/lib/screen-gates.ts, with the compile report) to find nothing, when the id is new. An id the previous registry already
  *    holds was gated when it was added, can never change, and keeps its bytes through shapes-golden.json, so a later
  *    change to the gates can never make the registry unbuildable (check-shapes still gates every registry spec, so a
  *    gate change that would refuse a shipped id is caught where it is made, and belongs to a new kit major).
@@ -40,14 +44,22 @@ export const goldenText=(g:Golden)=>JSON.stringify({$comment:g.$comment,ids:sort
 export const GOLDEN_COMMENT='sha256 of every kit-shape registry id × art state × clean/animated (scripts/build-shapes.ts). An id here keeps these bytes for good: changing a shape adds a new id (assets/shapes/retired/README.md).';
 /** The sha256 of each state and variant of compiled art. */
 export function artDigest(art:IconArt){return Object.fromEntries(ART_STATES.map(s=>[s,{clean:sha(art[s].clean),animated:sha(art[s].animated)}]));}
+/** The intended floats (D31), keyed by cs_ id: WS-Ba's file, which lands ({}) at the wave-1 merge. */
+export function readFloats(root='.'):Floats{
+ const f=join(root,FLOATS_FILE);if(!existsSync(f))return {};
+ const v=JSON.parse(readFileSync(f,'utf8')) as unknown,bad=floatsIssues(v);
+ assert.deepEqual(bad,[],`${FLOATS_FILE} reads`);
+ return v as Floats;
+}
 /** Reads one spec file: parsed, named, and gated unless `shipped` already holds its id. */
-export function readSpec(file:string,shipped:Readonly<Record<string,unknown>>={}):{id:CsId;spec:ShapeSpec}{
+export function readSpec(file:string,shipped:Readonly<Record<string,unknown>>={},floats:Floats={}):{id:CsId;spec:ShapeSpec}{
  const raw=JSON.parse(readFileSync(file,'utf8')) as unknown;
  const spec=parseShapeSpec(raw);
  assert.deepStrictEqual(spec,raw,`${file}: the parsed spec deep-equals the file`);
  const id=csIdOf(canonicalJson(raw),sha);
  if(!Object.hasOwn(shipped,id)){
-  const issues=validateShape(spec);
+  const r=spec.kit===2?compileReport(spec):undefined;
+  const issues=[...validateShape(spec,undefined,{floats:floats[id]??[]}),...(r?[...lineEnds(r.art,r),...crowding(r.art,r)]:[])];
   assert.deepEqual(issues,[],`${file} fails its gates:\n${issues.map(i=>`  ${i.gate}${i.state?` ${i.state}`:''}${i.part?` ${i.part}`:''}: ${i.message}`).join('\n')}`);
  }
  return {id,spec:raw as ShapeSpec};
@@ -56,9 +68,9 @@ export function readSpec(file:string,shipped:Readonly<Record<string,unknown>>={}
 export function buildRegistry(root='.'):{registry:Registry;golden:Golden;text:string;goldenText:string}{
  const prev=JSON.parse(readFileSync(join(root,REGISTRY_FILE),'utf8')) as Registry;
  const prevGolden:Golden=existsSync(join(root,GOLDEN_FILE))?JSON.parse(readFileSync(join(root,GOLDEN_FILE),'utf8')) as Golden:{$comment:GOLDEN_COMMENT,ids:{}};
- const registry:Registry={names:{},specs:{},retired:[]};
+ const registry:Registry={names:{},specs:{},retired:[]},floats=readFloats(root);
  for(const f of jsonFiles(join(root,SHAPES_DIR))){
-  const {id,spec}=readSpec(join(root,SHAPES_DIR,f),prev.specs),name=f.slice(0,-5);
+  const {id,spec}=readSpec(join(root,SHAPES_DIR,f),prev.specs,floats),name=f.slice(0,-5);
   assert.ok(/^[a-z][a-z0-9_]*$/.test(name),`${f}: a shape file is named in lower case, with _ between words`);
   assert.ok(!Object.hasOwn(registry.specs,id),`${f} is the same spec as another current shape`);
   registry.names[name]=id;registry.specs[id]=spec;

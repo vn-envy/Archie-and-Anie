@@ -1,4 +1,4 @@
-import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
@@ -6,15 +6,19 @@ import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,RE
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
+import {crowding,lineEnds} from './lib/screen-gates.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {artFor} from '../lib/art/source.ts';
 import type {IconId} from '../lib/architecture/icon-catalog.ts';
 import {compileReport,compileShape,type CompileReport} from '../lib/shapes/compile.ts';
+import {depthOrder} from '../lib/shapes/depth.ts';
+import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 import {parseShapeMeta} from '../lib/shapes/meta.ts';
+import {FLOATS_FILE,floatsIssues,type Float,type Floats} from '../lib/shapes/seat.ts';
 import {parseShapeSpec,type SpecPart} from '../lib/shapes/spec.ts';
 import {validateShape} from '../lib/shapes/validate.ts';
-import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
+import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shapes/types.ts';
 
 /** One round of the shape-authoring loop (docs/strategy/p3-explain-anything-plan.md, D33 and 3.17), run by the
  *  shape-author skill (.claude/skills/shape-author/SKILL.md). No script calls a model: the builder's own session reads
@@ -22,9 +26,10 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *
  *  node --import tsx scripts/shape-draft.ts <batch>/<name> --round N [--open redraw|floor|stuck --batch B --note "…"] [--dry]
  *    compiles assets/shapes/drafts/<batch>/<name>.json against its brief (assets/shapes/briefs/<name>.json) and its
- *    sidecar (<name>.meta.json beside the draft, whose object is the brief's), runs every gate the tree has (G0-G5 and
- *    G7; G9, G10 and G13 through validateShape once WS-Ba lands them; G10 (e) and G12 from scripts/lib/screen-gates.ts
- *    when it exists; G6, G8 and the motif check), and writes, in outputs/p3-drafts/<name>/ (r<N>, or c<C>-r<N> after
+ *    sidecar (<name>.meta.json beside the draft, whose object is the brief's), runs every gate the tree has (G0-G5, G7,
+ *    and G9, G10 (a)-(d), (f)-(i) and G13 through validateShape, with the draft's intended floats from
+ *    assets/shapes/floats.json; G10 (e) and G12 from scripts/lib/screen-gates.ts, with the compile report; G6, G8 and
+ *    the motif check, M and Mr), and writes, in outputs/p3-drafts/<name>/ (r<N>, or c<C>-r<N> after
  *    cycle 1):
  *    - r<N>.png: the 6 states at 128, 64, 32 and 24 px beside the 3 nearest neighbours by G8, and the motion's poses;
  *    - r<N>-crops.png: every contact pair (a part and its host, or two solids whose boxes meet) and every open line
@@ -51,10 +56,14 @@ export const nameItRender=(name:string,tag:string,spec:string)=>join(NAMEIT_OUT,
 /** The batch a draft folder counts in: the preview's figures are approved in batch 2 (D7). */
 const batchOf=(b:string):number|'R'=>b==='R'?'R':b==='P'?2:Number(b);
 
-/** Modules other streams land later: WS-Ba's depth.ts (p3-Ba1) and screen-gates.ts (p3-Ba2). Undefined until then. */
-type Depth={depthOrder:(s:ShapeSpec,r:CompileReport)=>{issues:ShapeIssue[];wanted:string[];cycles:string[][]}};
-type Screen={lineEnds:(a:IconArt)=>ShapeIssue[];crowding:(a:IconArt,r:CompileReport)=>ShapeIssue[]};
-const later=async<T>(rel:string):Promise<T|undefined>=>{const url=new URL(rel,import.meta.url);return existsSync(url)?await import(url.href) as T:undefined;};
+/** The intended floats of a draft (D31): assets/shapes/floats.json's entries for the draft's cs_ id, which G10 exempts.
+ *  The file is WS-Ba's and lands ({}) at the wave-1 merge; a missing file reads as no floats, as in check-shapes. */
+export function floatsOf(spec:ShapeSpec,file=FLOATS_FILE):Float[]{
+ if(!existsSync(file))return [];
+ const all=JSON.parse(readFileSync(file,'utf8')) as unknown,bad=floatsIssues(all);
+ if(bad.length)throw new Error(`shape-draft: ${file} does not read: ${bad.join('; ')}`);
+ return (all as Floats)[csIdOf(canonicalJson(spec),nodeSha256)]??[];
+}
 
 // ---- Techniques and exemplars.
 export function techniquesOf(spec:ShapeSpec):Set<Technique>{
@@ -224,17 +233,16 @@ export function nameItPng(art:IconArt):Uint8Array{
 // ---- Every gate the tree has, on one draft (shape-draft's rounds and shape-sheet's readouts).
 export type GateIssue={gate:string;state?:string;part?:string;message:string};
 export async function runGates(name:string,spec:ShapeSpec,art:IconArt,report:CompileReport,meta:SidecarText){
- const [depth,screen]=await Promise.all([later<Depth>('../lib/shapes/depth.ts'),later<Screen>('./lib/screen-gates.ts')]);
- const ran=['G0','G1','G2','G3','G4','G5','G7',...(depth?['G9','G13']:[]),...(existsSync(new URL('../lib/shapes/seat.ts',import.meta.url))||screen?['G10']:[]),...(screen?['G12']:[]),'G6','G8','M','Mr'];
+ const ran=['G0','G1','G2','G3','G4','G5','G7','G9','G10','G12','G13','G6','G8','M','Mr'],floats=floatsOf(spec);
  const th=thresholds(),motifs=loadMotifs(),lib=libraryRasters(),pool=new Map(lib),key=`shape:${name}`;
  for(const [n,id] of Object.entries(KIT_SHAPE_NAMES))if(n!==name)pool.set(`shape:${n}`,rasterArt(compileShape(KIT_SHAPES[id]).light.clean,64));
  pool.set(key,rasterArt(art.light.clean,64));
  const six=g6(art,spec,meta.mark,th.g6),eight=th.T===null?{issues:[] as RasterIssue[],nearest:[] as Neighbour[]}:g8(key,meta,pool,th.T);
  const flags=motifFlags(spec,meta,pool.get(key)!,lib,{motifs,T:th.T,thresholds:th.motifs});
- const issues:GateIssue[]=[...validateShape(spec),...(screen?[...screen.lineEnds(art),...screen.crowding(art,report)]:[]),
+ const issues:GateIssue[]=[...validateShape(spec,undefined,{floats}),...lineEnds(art,report),...crowding(art,report),
   ...six.issues,...eight.issues,...flags.map(f=>({gate:motifGate(f),message:f.reason}))];
- const order=depth?depth.depthOrder(spec,report):null;
- return {ran,issues,six,eight,flags,order,pool,key,th};
+ const order=depthOrder(spec,report);
+ return {ran,issues,six,eight,flags,order,floats,pool,key,th};
 }
 /** Each gate that ran, or that an issue names: pass, and its issue count. */
 export const issuesByGate=(all:{gate:string}[],ran:string[])=>Object.fromEntries([...new Set([...ran,...all.map(i=>i.gate)])].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
@@ -257,7 +265,7 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  for(const id of ids)if(!briefIds.has(id))notes.push(`the spec's part ${id} has no job in the brief`);
  for(const id of briefIds)if(!ids.has(id))notes.push(`the brief's part ${id} is not in the spec`);
  // gates
- const {ran,issues,six,eight,order,pool,key,th}=await runGates(name,spec,art,report,meta);
+ const {ran,issues,six,eight,order,floats,pool,key,th}=await runGates(name,spec,art,report,meta);
  if(th.T===null)notes.push('G8 has no T yet (run scripts/calibrate-raster-gates.ts)');
  // exemplars, junctions, views
  const sim=(n:string)=>{const q=pool.get(`shape:${n}`);return q?similarity(pool.get(key)!,q).sim:0;};
@@ -294,7 +302,7 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
  }
  const gateReport={name,batch,cycle,round:o.dry?null:o.round,tag,specSha256:specSha256(spec),artSha256:artSha256(art),
   gates:Object.fromEntries(Object.entries(issuesByGate(issues,ran)).map(([g,v])=>[g,{...v,messages:issues.filter(i=>i.gate===g).map(i=>`${i.state?`${i.state} `:''}${i.part?`${i.part}: `:''}${i.message}`)}])),
-  rasterGates:`${statusLine(th)} (${th.source})`,order:order?{wanted:order.wanted,cycles:order.cycles}:'G9 lands with p3-Ba1',
+  rasterGates:`${statusLine(th)} (${th.source})`,order:{wanted:order.wanted,cycles:order.cycles},floats,
   g6:{mark:six.mark,stats:six.stats},nearest:eight.nearest,exemplars:ex,junctions:js,
   bytes:{clean:ART_STATES.map(s=>art[s].clean.length),animated:ART_STATES.map(s=>art[s].animated.length)},views,notes};
  write(`${base}.json`,pretty(gateReport));

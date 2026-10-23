@@ -74,7 +74,7 @@ if(drafts===undefined){
   const n=f.slice(0,-5);if(only&&!only.includes(n))continue;
   const spec=parseShapeSpec(readJson(join(draftDir,f))),meta=existsSync(join(draftDir,`${n}.meta.json`))?readJson(join(draftDir,`${n}.meta.json`)) as SidecarText:undefined;
   const key=`draft:${n}`,near=nearest(key,new Map([...pool,[key,rasterArt(compileShape(spec).light.clean,64)]]),3);
-  entries.push({name:n,id:`draft ${drafts}`,spec,note:[meta?.object,meta?.distinguish].filter(Boolean).join('. '),where:`nearest by G8: ${near.map(x=>`${x.id} (${x.sim.toFixed(2)})`).join(', ')}`,
+  entries.push({name:n,id:`draft ${drafts}, ${csIdOf(canonicalJson(spec),nodeSha256)} once registered`,spec,note:[meta?.object,meta?.distinguish].filter(Boolean).join('. '),where:`nearest by G8: ${near.map(x=>`${x.id} (${x.sim.toFixed(2)})`).join(', ')}`,
    lib:near.map(x=>({id:x.id,label:x.id.startsWith('shape:')?x.id:libraryLabels().get(x.id)??x.id,art:x.id.startsWith('shape:')?art.get(x.id)!:artFor(x.id as IconId)})),...(meta?{meta}:{})});
  }
 }
@@ -99,9 +99,7 @@ function previousRound(name:string):{tag:string;art:IconArt}|undefined{
 // ---- Batch sheets (--batch): each shape's gate readouts, floats, name-it result and stuck mark.
 /** The batch a draft folder's verdicts count in: the preview's figures are approved in batch 2 (D7). */
 const countsIn=(b:string):number|'R'=>b==='R'?'R':b==='P'?2:Number(b);
-type Floats=Record<string,{part:string;pose:'rest'|'extreme';reason:string}[]>;
-const FLOATS='assets/shapes/floats.json';
-const floats:Floats|undefined=existsSync(FLOATS)?readJson(FLOATS) as Floats:undefined;
+const FLOATS='assets/shapes/floats.json',hasFloats=existsSync(FLOATS);
 const recordOf=(n:string):ShapeReview|undefined=>{const f=join(REVIEWS_DIR,`${n}.json`);return existsSync(f)?reviewSchema.parse(readJson(f)):undefined;};
 async function readouts(name:string,spec:ShapeSpec,art:IconArt,meta:SidecarText|undefined):Promise<string>{
  if(!meta)return `<p class="meta"><b class="bad">No sidecar</b> (<code>${esc(join(draftDir,`${name}.meta.json`))}</code>), so G6, G8 and the motif check cannot run.</p>`;
@@ -115,10 +113,10 @@ async function readouts(name:string,spec:ShapeSpec,art:IconArt,meta:SidecarText|
   for(const [gate,v] of failed)h+=`<tr><td>${gate}</td><td><b class="${soft(gate)?'warn':'bad'}">${v.issues} issue${v.issues===1?'':'s'}</b>${soft(gate)?' <span class="soft">report only</span>':''}</td><td>${g.issues.filter(i=>i.gate===gate).map(say).join('<br>')}</td></tr>`;
   h+=`</table>`;
  }
- const mk=g.six.mark,id=csIdOf(canonicalJson(spec),nodeSha256),fl=floats?.[id]??[],rec=recordOf(name),ni=rec?.nameIt;
+ const mk=g.six.mark,fl=g.floats,rec=recordOf(name),ni=rec?.nameIt;
  h+=`<p class="meta">G6 (d), the distinguishing part: ${mk.missing?esc(mk.missing):`${esc(mk.part??'')}, ${mk.extent?.toFixed(2)} units across its shorter side (at least ${g.th.g6.mark})`}. `+
   `G8 nearest: ${g.eight.nearest.map(n=>`${esc(n.id)} ${n.sim.toFixed(2)}`).join(', ')||'not measured'} (T ${g.th.T??'not set'}). Raster gates: ${esc(statusLine(g.th))}.</p>`;
- h+=`<p class="meta">Floats: ${!floats?'none yet (assets/shapes/floats.json arrives with WS-Ba\'s G10)':fl.length?fl.map(f=>`<b>${esc(f.part)}</b> at ${f.pose}: ${esc(f.reason)}`).join('; '):'none'}. `+
+ h+=`<p class="meta">Floats: ${!hasFloats?'none (assets/shapes/floats.json, WS-Ba\'s, lands at the wave-1 merge)':fl.length?fl.map(f=>`<b>${esc(f.part)}</b> at ${f.pose}: ${esc(f.reason)}`).join('; '):'none'}. `+
   `Name-it pre-screen: ${ni?`round ${ni.cycle}.${ni.n}: ${ni.hit64?'<b class="good">a hit at 64 px</b>':'<b class="bad">no hit at 64 px</b>'} (64 px guesses: ${esc(ni.px64.join(', '))})${ni.collisions.length?`; collision candidates ${esc(ni.collisions.join(', '))}`:''}`:'not run yet'}. `+
   `Review record: ${rec?`${rec.rounds.length} counted round${rec.rounds.length===1?'':'s'}`:'no counted rounds (sketches only)'}${rec?.outcome==='stuck'?' · <b class="bad">STUCK: its cycle reached the round cap</b>':''}.</p>`;
  return h;
