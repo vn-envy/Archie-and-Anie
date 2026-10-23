@@ -160,6 +160,9 @@ refuse("a label's side on the magnified part", 'lava', s => { beat(s, 'fizz').la
 refuse("a label's side 'left' (read by nothing: at says the side)", 'nl', s => { beat(s, 'shield').labels[0].side = 'left'; }, "Invalid enum value");
 refuse("the long cut's xDrop", 'lava', s => { s.cuts.long.xDrop = ['tilt']; }, 'only the short cut has an X trim');
 refuse("the lesson cut's xDrop", 'lava', s => { s.cuts.lesson.xDrop = ['inside']; }, 'only the short cut has an X trim');
+/* ---- bubbles in a pipe are drawn only in a magnifier on it (gates fixes 4-6: blocking 2) ---- */
+refuse('bubbles on a section pipe no beat magnifies', 'lava', s => { s.phen.push({ kind: 'bubbles', part: 'feeder', ch: 'G' }); }, 'no beat magnifies feeder');
+refuse('the same, with a place channel', 'lava', s => { s.phen.push({ kind: 'bubbles', part: 'feeder', ch: 'G', pos: 'SRC' }); }, 'no beat magnifies feeder');
 /* ---- the body family: refused until its first pack draws it, compiled as stand-ins in a family preview ---- */
 refuse('a valve, a membrane, cells and a figure, outside a family preview', 'lava', bodyStub, "body family's grammar");
 accept('the same in a body.organ family preview (the compose arm)', 'lava', bodyStub, { familyPreview: true });

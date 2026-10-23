@@ -193,6 +193,7 @@ export function drawnIssues(spec: ExplainerSpec): Undrawn[] {
     };
     const r = R[f.kind];
     if (!r || !r[0]) { no(at, `${f.kind} is not drawn on ${/^[aeiou]/.test(h.kind) ? 'an' : 'a'} ${h.kind}${h.form ? ` (${h.form})` : ''} here`); return; }
+    if (f.kind === 'bubbles' && h.kind === 'pipe' && !magnified.has(h.id)) no(at, `bubbles in a pipe are drawn in a magnifier on it (magmaIn), and no beat magnifies ${h.id}`);
     if (count.get(key)! > r[1]) no(at, `a ${h.kind} draws ${r[1] === 1 ? 'one' : r[1]} ${f.kind}${r[1] === 1 ? '' : ' entries'}: this one is not drawn`);
     if (r[2] === 'need' && !f.ch) no(at, `${f.kind} on ${f.part} draws its channel, and has none`);
     if (r[2] === 'no' && f.ch) no(`${at}.ch`, `${f.kind} on a ${h.kind} follows its jet; its own channel is not read`);
