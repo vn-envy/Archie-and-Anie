@@ -1178,7 +1178,6 @@ export function compileSpec(input: unknown, o: { sha256Hex?: (s: string) => stri
     const P0 = [C[0] - 120 * sc, C[1] + 60 * sc], arr = (a: number[], b: number[], cc: string) => pathEl([a, b], cc, 3.2) + K.arrowHead(b, a, cc, 16);
     const wind = [P0[0], P0[1] - 130 * sc], head = [P0[0] + 150 * sc, P0[1] - 130 * sc];
     s += arr([P0[0], P0[1]], wind, cA);
-    s += arr([P0[0] + 150 * sc, P0[1]], [P0[0] + 150 * sc - 150 * sc * 0, P0[1]], cA);
     s += arr(head, [head[0] - 150 * sc, head[1]], cA);
     s += arr([head[0], head[1] + 0], [P0[0] - 0, P0[1] - 0], PGt.muted);
     const lc = [C[0] + 30 * sc, C[1] - 10 * sc], lt = [lc[0] - 60 * sc, lc[1] - 150 * sc];
