@@ -362,6 +362,14 @@ const rows:[string,()=>void][]=[
    assert.equal(labels.length,a.edges.length,`${id}: every edge label is drawn`);
    for(const l of labels)assert(g.boxes.some(b=>l.x>=b.x&&l.x+l.w<=b.x+b.w&&l.y>=b.y&&l.y+l.h<=b.y+b.h),`${id}: ${l.id}'s label at (${l.x}, ${l.y}) is not inside a lane`);
   }
+  // The rule is the engines': a view that falls back to the system layout (an engine this build lacks, or one whose
+  // preconditions fail) draws the very labels its plain system render draws (4e320a6 drew 66 of the
+  // saved examples' 85 as an unbuilt process engine).
+  for(const file of readdirSync('public/examples').filter(n=>n.endsWith('.json'))){
+   const a=(JSON.parse(readFileSync(`public/examples/${file}`,'utf8')) as {architecture?:Architecture}).architecture;if(!a?.boundaries?.length)continue;
+   const plain=svgLabels(renderSvg(a,{}));
+   for(const view of [{kind:'process',engine:2},{kind:'cycle'}] as View[]){const v:Architecture={...a,view};assert(layout(v).fallback,`${file}: falls back`);assert.deepEqual(svgLabels(renderSvg(v,{})),plain,`${file} as ${view.kind}: the plain render's labels`);}
+  }
  }],
  ['nested groups are never dropped silently',()=>{
   // A nested group's components sit in its top-level group's region, and kindLint warns of it; a timeline (or a cycle)

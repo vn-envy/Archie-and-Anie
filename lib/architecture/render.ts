@@ -290,12 +290,12 @@ export function renderSvg(a:Architecture,o:RenderOptions={}){
  // A rail's tick labels (scaffold.ts) are text too, so an edge label keeps off them.
  for(const s of geometry.scaffold??[])if(s.kind==='rail')for(const t of s.ticks)if(t.label)taken.push({cx:t.x,cy:t.y+42,w:t.label.length*7+16,h:18});
  const labels=new Map<string,ReturnType<typeof labelAnchors>[number]>();
- // In a kinded view a label lies wholly inside a region or wholly clear of it, never across its border (a journey's
- // labels sit inside a lane: the integrator's 23 Oct call 3). Without a view, placement is today's.
- // A kinded view's regions are full-width bands (layouts/shared.ts laned), so the test is against their edge lines:
- // the label (18 tall) keeps 15 across and 10 down from its nearer border line, which clears the region's side copy
- // (6 across, 4 down).
- for(const e of a.edges){const at=labelAnchors(paths.get(e.id)||'',e.label).find(c=>!taken.some(t=>hits({cx:c.x,cy:c.y,w:c.width+10,h:22},t))&&!(a.view&&boxes.some(b=>Math.abs(Math.abs(c.x-b.x-b.w/2)-b.w/2)<c.width/2+15||Math.abs(Math.abs(c.y-b.y-b.h/2)-b.h/2)<19)));if(at){labels.set(e.id,at);taken.push({cx:at.x,cy:at.y,w:at.width+10,h:22});}}
+ // Where an engine drew a kinded view (it gives ranks), a label lies wholly inside a region or wholly clear of it, never
+ // across its border (a journey's labels sit inside a lane: the integrator's 23 Oct call 3). Without a view, or where
+ // the engine fell back to the system layout, placement is today's. An engine's regions are full-width bands
+ // (layouts/shared.ts laned), so the test is against their edge lines: the label (18 tall) keeps 15 across and 10 down
+ // from its nearer border line, which clears the region's side copy (6 across, 4 down).
+ for(const e of a.edges){const at=labelAnchors(paths.get(e.id)||'',e.label).find(c=>!taken.some(t=>hits({cx:c.x,cy:c.y,w:c.width+10,h:22},t))&&!(geometry.ranks&&boxes.some(b=>Math.abs(Math.abs(c.x-b.x-b.w/2)-b.w/2)<c.width/2+15||Math.abs(Math.abs(c.y-b.y-b.h/2)-b.h/2)<19)));if(at){labels.set(e.id,at);taken.push({cx:at.x,cy:at.y,w:at.width+10,h:22});}}
  let minX=geometry.minX,minY=geometry.minY,maxX=minX+geometry.width,maxY=minY+geometry.height;
  // Editor framing fits actual artwork and route bounds, without export legend/callout gutters.
  if(o.interactive&&a.nodes.length){const ps=[...points.values()];minX=Math.min(...ps.map(p=>p.x-132),...boxes.map(b=>b.x-24));maxX=Math.max(...ps.map(p=>p.x+132),...boxes.map(b=>b.x+b.w+30));minY=Math.min(...ps.map(p=>p.y-104),...boxes.map(b=>b.y-24));maxY=Math.max(...ps.map(p=>p.y+172),...boxes.map(b=>b.y+b.h+28));}
