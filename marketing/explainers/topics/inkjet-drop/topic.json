@@ -1,0 +1,106 @@
+{
+ "slug": "inkjet-drop",
+ "topic": "How an inkjet fires its drops",
+ "kind": "daily",
+ "trend": {
+  "what": "On 21 October 2026 (the organizer's own release is dated 20 October) the winners of a long-running microscope-photography contest were announced, and first prize went to a picture of ink droplets frozen in mid-air inside a working inkjet printer, shot through a microscope objective with a brief flash. Science News, NBC's stations and CNN (syndicated by CP24 and CTV) carried it the same day; the photographer estimated the drops at nearly 20 m/s. The video explains the settled mechanism behind the picture: how a thermal inkjet fires a drop (heater pulse, vapour bubble, jet, break-off, refill) and the piezo alternative. It names no contest, camera maker, printer maker or person on screen and does not claim which kind of printer was photographed.",
+  "where": [
+   "news: Science News, on the 2026 photomicrography contest (21 Oct 2026): ink droplets frozen in flight; the photographer's estimate of nearly 20 m/s",
+   "news: NBC New York, on the 2026 photomicrography competition (21 Oct 2026): nozzles firing droplets 'one-tenth the width of a human hair'",
+   "news: CP24 and CTV, syndicating CNN, 'Astonishing winning images' from the 2026 competition (21 Oct 2026)",
+   "social: the platforms' own trend lists were not checked for this topic; the trend rests on the coverage above"
+  ],
+  "seen": "21 October 2026, searched 24 October 2026; the coverage cited is within the 7 days before the post date, 26 October 2026"
+ },
+ "sources": [
+  {
+   "title": "Transducer Research Foundation (Hilton Head 1996), A Chronology of Thermal Ink-Jet Structures (C. C. Beatty)",
+   "url": "https://transducer-research-foundation.org/technical_digests/HiltonHead_1996/hh1996_0200.pdf"
+  },
+  {
+   "title": "Annual Review of Materials Research (2010), Inkjet Printing of Functional and Structural Materials (B. Derby), University of Manchester repository",
+   "url": "https://pure.manchester.ac.uk/ws/files/174918681/DERBYwithfigures_2017_02_22_19_00_59_UTC_.pdf"
+  },
+  {
+   "title": "IOP Publishing, Journal of Physics: Conference Series 105 (2008), Inkjet printing: the physics of manipulating liquid jets and drops (Martin, Hoath, Hutchings)",
+   "url": "https://iopscience.iop.org/article/10.1088/1742-6596/105/1/012001/pdf"
+  },
+  {
+   "title": "IEEE Journal of Microelectromechanical Systems (2007), One Inch Thermal Bubble Jet Printhead With Laser Structured Integrated Polyimide Nozzle Plate (Lindemann et al.)",
+   "url": "https://imtek.uni-freiburg.de/data/lehrstuehle/app/dokumente/publikationen/publpdf2007/lindemann-one-inch-thermal-bubble-jet.pdf"
+  },
+  {
+   "title": "Cornell University, Cornell Chronicle (1996), From room temperature to 570 degrees, faster than it takes to read the first word of this headline",
+   "url": "https://news.cornell.edu/index%2ephp/node/293141"
+  },
+  {
+   "title": "University of Twente (2021), The retraction of jetted slender viscoelastic liquid filaments (Sen et al.), preprint",
+   "url": "https://pof-snoeijer.tnw.utwente.nl/Papers/Submitted/Sen2021.pdf"
+  },
+  {
+   "title": "American Physical Society, Physical Review Fluids 3, 110504 (2018), Bubble puzzles: From fundamentals to applications (D. Lohse)",
+   "url": "https://arxiv.org/pdf/2001.00848"
+  },
+  {
+   "title": "US National Nanotechnology Initiative, Just How Small Is Nano?",
+   "url": "https://www.nano.gov/about-nanotechnology/just-how-small-is-nano/"
+  },
+  {
+   "title": "Science News, Peek into hidden worlds revealed by the 2026 Nikon Small World contest (21 Oct 2026)",
+   "url": "https://sciencenews.org/article/nikon-small-world-contest-2026-photos"
+  },
+  {
+   "title": "NBC New York, All the small things: photo contest reveals the unseen world around us (21 Oct 2026)",
+   "url": "https://www.nbcnewyork.com/news/national-international/nikon-small-world-photo-competition-2026/6561056/"
+  },
+  {
+   "title": "Hewlett-Packard Journal (May 1985), Thermodynamics and Hydrodynamics of Thermal Ink Jets (Allen, Meyer, Knight)",
+   "url": "https://www.hparchive.com/Journals/HPJ-1985-05.pdf"
+  },
+  {
+   "title": "Hewlett-Packard Journal (Oct 1988), Development of a High-Resolution Thermal Inkjet Printhead; DeskJet Printer Chassis and Mechanism Design",
+   "url": "https://hparchive.com/Journals/HPJ-1988-10.pdf"
+  },
+  {
+   "title": "Hewlett-Packard Journal (Feb 1994), An Inside View of the Drop Generation Process (Canfield)",
+   "url": "https://hparchive.com/Journals/HPJ-1994-02.pdf"
+  },
+  {
+   "title": "Canon, Inkjet Printers (technology page: nozzles per print-head chip)",
+   "url": "https://global.canon/en/technology/canon-tech/tech/ij/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How an inkjet printer fires its drops: boiling ink in microseconds",
+  "shortsTitle": "How an inkjet printer fires its drops",
+  "hook": "A prize-winning microscope photo caught inkjet drops in mid-air. Here's how a printer fires them, thousands of times a second.",
+  "lines": [
+   "Behind each nozzle, a pulse lasting a few millionths of a second flash-boils a thin film of ink at about 300 °C. The vapour bubble shoves out a jet that snaps off into a drop.",
+   "Surface tension pulls fresh ink back in, and each drop crosses a millimetre or two to land as a dot. Other printers skip the heat and use a piezo element that flexes."
+  ],
+  "hashtags": [
+   "#inkjet",
+   "#howitworks",
+   "#science",
+   "#physics",
+   "#engineering"
+  ],
+  "hashtagsX": [
+   "#inkjet",
+   "#science"
+  ],
+  "tags": [
+   "how inkjet printers work",
+   "thermal inkjet explained",
+   "vapour bubble",
+   "inkjet print head",
+   "piezo inkjet",
+   "drop on demand",
+   "surface tension",
+   "microscope photo",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "IOP Publishing; Annual Review of Materials Research; IEEE; American Physical Society; Transducer Research Foundation; Cornell University; University of Twente; US National Nanotechnology Initiative; Science News; NBC; CNN; printer makers' technical documents."
+ }
+}
