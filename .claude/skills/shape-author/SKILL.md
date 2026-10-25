@@ -95,6 +95,10 @@ batch 2's drafts, in `drafts/2/`.
    > guesses of the object it shows, each under 40 characters, or "don't know". Answer only with JSON:
    > `{"px24": [...], "px32": [...], "px64": [...]}`
 
+   When this session cannot start such a helper, the integrator runs the pre-screen. Make what it needs with
+   `node --import tsx scripts/shape-draft.ts --name-it-pack <P> <batch>/<name> ...`: each draft's last-round render
+   copied under a neutral name into `outputs/p3-nameit/prescreen-<P>/`, and `outputs/p3-nameit/prescreen-<P>.map.json`
+   beside that folder, which maps each file to its shape, its round and its `render`. Never name the drafts yourself.
    Never give it the name, label, spec, brief or any other file. Save its answer, add `"render": "<the round's nameItRender>"`,
    and run `--name-it <file>`; it refuses guesses of any render but the last round's. A guess that names a library
    icon or an approved spec is kept as a collision candidate for the motif check.

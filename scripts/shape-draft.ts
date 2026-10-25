@@ -1,7 +1,7 @@
-import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
+import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
  nameItHit,nameItRender,readApprovals,readJson,readLists,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
  type Technique} from './lib/authoring.ts';
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
@@ -52,7 +52,13 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *                              the owner's) ruling on the pre-screen of the round whose name-it render is `render`
  *                              (authoring.ts, adjudicationProblems); --replace overwrites a ruling already recorded
  *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit on the last round, the exact score or a
- *                              sound ruling of a hit at 64 px (nameItHit); stuck needs the cycle at its cap */
+ *                              sound ruling of a hit at 64 px (nameItHit); stuck needs the cycle at its cap
+ *  node --import tsx scripts/shape-draft.ts --name-it-pack <P> <batch>/<name> [...]
+ *    the renders for pre-screen P, for whoever runs it (the integrator): each draft's last-round name-it render (the 24,
+ *    32 and 64 px light renders alone) copied to outputs/p3-nameit/prescreen-<P>/ under a neutral name (ps<P>-01.png,
+ *    ...), in an order shuffled from P, and outputs/p3-nameit/prescreen-<P>.map.json beside that folder, never in it,
+ *    mapping each neutral file to its shape, its round and the render its record names (the `render` --name-it and
+ *    --adjudicate take). A helper is given a copy of one PNG and nothing else. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const today=()=>new Date().toISOString().slice(0,10);
 const write=(f:string,data:string|Uint8Array)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,data);};
@@ -396,7 +402,34 @@ export function outcome(name:string,to:'staged'|'stuck',batch:string){
  return r;
 }
 
-if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
+export type PackEntry={name:string;batch:string;cycle:number;n:number;round:string;render:string;artSha256:string};
+/** The renders and the mapping of pre-screen `p` (see the header). Refuses a draft with no round, a last round with no
+ *  render on disk, and a name given twice. */
+export function nameItPack(p:string,targets:readonly string[]){
+ if(!/^[1-9]\d{0,2}$/.test(p))throw new Error(`shape-draft: the pre-screen number is 1 to 999, not ${p}`);
+ const items=targets.map(t=>{
+  const m=/^(\d+|R)\/([a-z][a-z0-9_]*)$/.exec(t);if(!m)throw new Error(`shape-draft: ${t} is not <batch>/<name>`);
+  const {r}=loadRecord(m[2]),last=r.rounds[r.rounds.length-1];
+  if(!last)throw new Error(`shape-draft: ${m[2]} has no round`);
+  const render=last.nameItRender??nameItRender(m[2],roundTag(last.cycle,last.n),last.specSha256);
+  if(!existsSync(render))throw new Error(`shape-draft: ${render}, ${m[2]}'s round ${last.cycle}.${last.n} name-it render, is not on disk; draw the round again or restore it`);
+  return {name:m[2],batch:m[1],cycle:last.cycle,n:last.n,round:roundTag(last.cycle,last.n),render,artSha256:last.artSha256};
+ });
+ if(new Set(items.map(i=>i.name)).size!==items.length)throw new Error('shape-draft: a name is given twice');
+ const dir=join(NAMEIT_OUT,`prescreen-${p}`),order=[...items].sort((a,b)=>{const ka=nodeSha256(`${p}\u0000${a.name}`),kb=nodeSha256(`${p}\u0000${b.name}`);return ka<kb?-1:ka>kb?1:0;});
+ mkdirSync(dir,{recursive:true});
+ const files:Record<string,PackEntry>={};
+ order.forEach((it,k)=>{const f=`ps${p}-${String(k+1).padStart(2,'0')}.png`;copyFileSync(it.render,join(dir,f));files[f]=it;});
+ const map={prescreen:Number(p),at:today(),folder:dir,
+  note:'Give each helper a copy of one PNG from the folder and the skill\'s prompt, nothing else. Record its answer with shape-draft --name-it, with "render" set to the entry\'s render.',files};
+ write(join(NAMEIT_OUT,`prescreen-${p}.map.json`),pretty(map));
+ return map;
+}
+
+if(import.meta.url===pathToFileURL(process.argv[1]??'').href&&process.argv[2]==='--name-it-pack'){
+ try{const m=nameItPack(process.argv[3]??'',process.argv.slice(4));console.log(`shape-draft: pre-screen ${m.prescreen}: ${Object.keys(m.files).length} renders in ${m.folder}/, mapping in ${join(NAMEIT_OUT,`prescreen-${m.prescreen}.map.json`)}`);}
+ catch(e){console.error((e as Error).message);process.exit(1);}
+}else if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
  const target=process.argv[2]??'',m=/^(\d+|P|R)\/([a-z][a-z0-9_]*)$/.exec(target);
  if(!m){console.error('usage: node --import tsx scripts/shape-draft.ts <batch>/<name> --round N [--open redraw|floor|stuck --batch B --note "…"] [--dry]\n'+
   '       ... --critique <file.json> | --name-it <file.json> | --adjudicate <file.json> [--replace] | --stage | --stuck');process.exit(2);}
