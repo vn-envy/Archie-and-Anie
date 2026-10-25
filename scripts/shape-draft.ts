@@ -50,7 +50,9 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *  ... --adjudicate <file.json> [--replace]
  *                              {render, by, at, source, px, verdict, guesses, head?, rule, note?}: the integrator's (or
  *                              the owner's) ruling on the pre-screen of the round whose name-it render is `render`
- *                              (authoring.ts, adjudicationProblems); --replace overwrites a ruling already recorded
+ *                              (authoring.ts, adjudicationProblems); `by` is "the integrator" or "the owner", and
+ *                              `source` cites an integrator-log entry by date, or the owner's batch in approvals.json;
+ *                              --replace overwrites a ruling already recorded
  *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit on the last round, the exact score or a
  *                              sound ruling of a hit at 64 px (nameItHit); stuck needs the cycle at its cap
  *  node --import tsx scripts/shape-draft.ts --name-it-pack <P> <batch>/<name> [...]
@@ -389,6 +391,9 @@ export function outcome(name:string,to:'staged'|'stuck',batch:string){
  if(to==='staged'){
   const last=r.rounds[r.rounds.length-1],ni=r.nameIt;
   if(!ni)throw new Error('shape-draft: staging needs a 64 px name-it hit (D33 item 7); run the pre-screen, or mark it stuck at the cap');
+  /* the exact score is the tool's: hit64 must be what the 64 px guesses score against the draft list now */
+  const syn=synonymsOf(name);
+  if(!syn&&ni.hit64||syn&&hits(ni.px64,syn)!==ni.hit64)throw new Error(`shape-draft: the pre-screen's hit64 (${ni.hit64}) is not what its 64 px guesses score against ${name}'s draft synonym list; run --name-it again`);
   const h=nameItHit(name,ni,readLists());
   if(!h.hit)throw new Error(`shape-draft: staging needs a 64 px name-it hit (D33 item 7): ${h.why}`);
   if(ni.cycle!==last.cycle||ni.n!==last.n)throw new Error(`shape-draft: the name-it hit is of round ${ni.cycle}.${ni.n}; pre-screen the last round, ${last.cycle}.${last.n}`);

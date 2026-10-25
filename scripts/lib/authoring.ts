@@ -222,6 +222,13 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   if(on>=0&&before>on)say(`the pre-screen of round ${x.cycle}.${x.n} is recorded after the one of a later round, ${runs[k-1].cycle}.${runs[k-1].n}`);
   for(const m of adjudicationProblems(n,x,ctx.lists))say(`the ruling on round ${x.cycle}.${x.n}'s pre-screen: ${m}`);
  });
+ /* the exact score is the tool's, never typed by hand: the latest pre-screen's hit64 is what its 64 px guesses score
+    against the item's draft list now (an earlier pre-screen was scored against the list of its day) */
+ if(ni&&ctx.lists){
+  const syn=Object.hasOwn(ctx.lists.items,n)?ctx.lists.items[n].synonyms:undefined;
+  if(!syn){if(ni.hit64)say(`the latest pre-screen's hit64 is true, but there is no draft synonym list for ${n} to score it`);}
+  else if(hits(ni.px64,syn)!==ni.hit64)say(`the latest pre-screen's hit64 is ${ni.hit64}, but its 64 px guesses score ${!ni.hit64} against ${n}'s draft synonym list`);
+ }
  if(r.outcome==='staged'){
   const h=ni?nameItHit(n,ni,ctx.lists):undefined;
   if(!ni||!h!.hit)say(`staged with no 64 px name-it hit (D33 item 7)${h?`: ${h.why}`:''}`);
@@ -273,13 +280,24 @@ export function readLists(root='.'):DraftLists|undefined{
  const d=readJson(f) as Partial<DraftLists>;return {sharedClass:d.sharedClass??[],items:d.items??{}};
 }
 const words=(s:string)=>` ${fold(s)} `;
-/** What is wrong with the ruling on a pre-screen of `name`, [] when there is none or nothing is wrong. Each guess it
- *  cites is one the pre-screen gave at that size, word for word. A hit rules on one guess and names its head noun: a
- *  run of whole words in the guess (after folding), which is a synonym on the item's draft list and not a shared class
- *  word. A miss names no head noun. */
+/** Who may rule on a pre-screen: the integrator (call 3 of the 23 Oct evening entry asked that its ruling be recorded)
+ *  or the owner. A builder never rules on its own drawing. */
+export const RULERS=['the integrator','the owner'] as const;
+/** Where a ruling is written down: an entry of the integrator log, by its date (the log also carries the owner's
+ *  notes), or, for the owner, a batch of the owner's verdicts in approvals.json. */
+const LOG_ENTRY=/^docs\/strategy\/p3-integrator-log\.md, \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d\b/;
+const OWNER_BATCH=/^assets\/shapes\/approvals\.json, batch (\d+|R)\b/;
+/** What is wrong with the ruling on a pre-screen of `name`, [] when there is none or nothing is wrong. It is the
+ *  integrator's or the owner's (RULERS), and its source cites an integrator-log entry by date, or the owner's batch in
+ *  approvals.json. Each guess it cites is one the pre-screen gave at that size, word for word. A hit rules on one guess
+ *  and names its head noun: a run of whole words in the guess (after folding), which is a synonym on the item's draft
+ *  list and not a shared class word. A miss names no head noun. */
 export function adjudicationProblems(name:string,run:NameItRun,lists?:DraftLists):string[]{
  const a=run.adjudication;if(!a)return [];
  const out:string[]=[],given=run[`px${a.px}` as const];
+ if(!(RULERS as readonly string[]).includes(a.by))out.push(`it is ruled by ${JSON.stringify(a.by)}; only ${RULERS.join(' or ')} rules on a pre-screen`);
+ else if(!LOG_ENTRY.test(a.source)&&!(a.by==='the owner'&&OWNER_BATCH.test(a.source)))
+  out.push(`its source ${JSON.stringify(a.source)} cites no integrator-log entry ("docs/strategy/p3-integrator-log.md, <d Mon yyyy>…")${a.by==='the owner'?' and no batch of approvals.json ("assets/shapes/approvals.json, batch <B>")':''}`);
  for(const g of a.guesses)if(!given.includes(g))out.push(`it cites ${JSON.stringify(g)}, which is not a ${a.px} px guess word for word (${JSON.stringify(given)})`);
  if(a.verdict==='miss'){if(a.head!==undefined)out.push('a miss names no head noun');return out;}
  if(a.guesses.length!==1)out.push(`a hit rules on one guess, not ${a.guesses.length}`);

@@ -1073,7 +1073,7 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
      shared class word. --stage reads the same nameItHit */
   const lists:DraftLists={sharedClass:['molecule','cell'],items:{planted:{synonyms:['syringe','x-ray','plate of food']}}};
   const ok={registered:true,approvals:approved(sha('a')),lists};
-  const ruling=(a:Pick<Adjudication,'verdict'|'guesses'>&Partial<Adjudication>):Adjudication=>({by:'the integrator',at:'2026-10-23',source:'planted',px:64,rule:'the object as the head noun counts; a class word alone never does',...a});
+  const ruling=(a:Pick<Adjudication,'verdict'|'guesses'>&Partial<Adjudication>):Adjudication=>({by:'the integrator',at:'2026-10-23',source:'docs/strategy/p3-integrator-log.md, 23 Oct 2026, evening (planted)',px:64,rule:'the object as the head noun counts; a class word alone never does',...a});
   const ruled=(px64:string[],a?:Adjudication,hit64=false)=>named(1,4,{px64,hit64,...(a?{adjudication:a}:{})});
   const staged=(x:Partial<ShapeReview>)=>problems(rec([first],four,x),ok);
   const stages=(x:Partial<ShapeReview>)=>nameItHit('planted',x.nameIt!,lists).hit;
@@ -1097,6 +1097,17 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe']}),true)),/ruled it a miss/,'planted: a ruling of a miss over an exact hit does not stage');
   assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe'],head:'syringe'}))),/a miss names no head noun/,'planted: a miss that names a head noun fails');
   assert.match(problems(rec([first],four,hit),{...ok,lists:undefined}),/no draft lists to hold the head noun to/,'planted: a ruling of a hit with no draft lists to check it fails');
+  /* only the integrator or the owner rules, and a ruling cites where it is written down (the picture and process
+     reviews of 25 Oct: a builder's own ruling staged syringe) */
+  const self=ruled(['syringe with blood'],ruling({by:'the builder',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}));
+  assert.match(staged(self),/ruled by "the builder"; only the integrator or the owner rules/,'planted: a builder\'s own ruling of a hit does not stage');
+  assert.equal(stages(self),false,'planted: --stage refuses a builder\'s own ruling');
+  assert.match(staged(ruled(['syringe with blood'],ruling({source:'my notes',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),/cites no integrator-log entry/,'planted: a ruling that cites no integrator-log entry does not stage');
+  assert.match(staged(ruled(['syringe with blood'],ruling({source:'assets/shapes/approvals.json, batch 1',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),/cites no integrator-log entry/,'planted: the integrator\'s ruling cites the log, not approvals.json');
+  assert.equal(staged(ruled(['syringe with blood'],ruling({by:'the owner',source:'assets/shapes/approvals.json, batch 1',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),'','the owner\'s ruling may cite a batch of approvals.json');
+  /* the exact score is recomputed, never taken as typed (the process review of 25 Oct: hit64 set by hand staged) */
+  assert.match(staged(ruled(['mashed potatoes with herb garnish'],undefined,true)),/hit64 is true, but its 64 px guesses score false/,'planted: a hit64 set by hand over guesses that miss fails');
+  assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe']}),false)),/hit64 is false, but its 64 px guesses score true/,'planted: a hit64 cleared by hand over an exact guess fails');
   /* earlier pre-screens keep their rounds and their order */
   const early=(cycle:number,n:number)=>({...named(cycle,n).nameIt!,adjudication:ruling({verdict:'miss',guesses:['film roll']})});
   assert.equal(staged({...hit,earlierNameIt:[early(1,2),early(1,3)]}),'','earlier pre-screens of earlier rounds, each with a ruling, pass');

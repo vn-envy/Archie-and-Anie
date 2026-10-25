@@ -105,7 +105,10 @@ batch 2's drafts, in `drafts/2/`.
    The tool scores a hit only when a whole 64 px guess equals a synonym after folding (D7). A longer guess that names
    the object ("syringe with blood") is not scored; the integrator rules on it (integrator log, 23 Oct 2026, evening,
    call 3). Do not rule yourself. Record each ruling as given with `--adjudicate <file>`:
-   `{render, by, at, source, px, verdict, guesses, head?, rule, note?}`, where `render` is the round's name-it render,
+   `{render, by, at, source, px, verdict, guesses, head?, rule, note?}`, where `by` is "the integrator" or "the owner"
+   (the tool refuses anyone else), `source` cites where the ruling is written: an integrator-log entry by its date
+   ("docs/strategy/p3-integrator-log.md, 23 Oct 2026, evening: ..."), or, for the owner, a batch of approvals.json
+   ("assets/shapes/approvals.json, batch 1"), `render` is the round's name-it render,
    `guesses` are the guesses the ruling cites, word for word as the pre-screen gave them at `px`, and a hit names its
    `head` noun: the words of the guess that name the object, a synonym on the draft list. The tool refuses a ruling
    that cites a guess the pre-screen did not give, a hit on more than one guess, or a head noun that is not in the
@@ -113,7 +116,9 @@ batch 2's drafts, in `drafts/2/`.
    over the exact score. A new pre-screen keeps the one before it, ruling and all, in `earlierNameIt`.
 9. **Stage.** `--stage` needs a 64 px hit on the last round and a last round with no blocking gate. The hit is the
    exact score, or a sound ruling of a hit at 64 px; a ruling of a hit at 24 or 32 px does not stage. A new round or a
-   new cycle needs a new pre-screen. A miss means another round, or stuck at the cap.
+   new cycle needs a new pre-screen. A miss means another round, or stuck at the cap. The tool and check-shapes score
+   the 64 px guesses again against the draft list, so a `hit64` edited by hand never stages; if the list changes after a
+   pre-screen, run `--name-it` again with the same answers.
 
 ## Redraws
 

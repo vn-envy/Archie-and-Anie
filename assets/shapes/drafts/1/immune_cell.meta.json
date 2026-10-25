@@ -2,7 +2,7 @@
  "name": "immune_cell",
  "object": "an immune cell: a round white blood cell with a large nucleus",
  "useWhen": "an immune cell such as a helper T cell, a B cell or a memory cell, in a lesson about vaccines, infection or the immune system",
- "distinguish": "a round cell with a big dark three-lobed nucleus in its middle; dendritic_cell has long arms, cell_division is a flat disc on a plate",
+ "distinguish": "a round cell with one large, round, dark nucleus that fills most of it, as a lymphocyte looks; dendritic_cell has long arms, cell_division is a flat disc on a plate",
  "domains": [
   "health",
   "science"
