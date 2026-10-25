@@ -81,7 +81,10 @@ export function floatsIssues(v:unknown):string[]{
 export const G10={seat:0.5,sink:0.5,pierce:0.5,clear:0.5,foldScreen:140,foldWorld:110,foldRadii:4,pinch:0.5,step:1} as const;
 /** The verbs that move a part, and how far their extreme pose is (world units along w; the amounts' defaults are
  *  compile.ts's). */
-const EXTREME:Record<string,(a?:number)=>number>={lift:a=>a??4,press:a=>-(a??3),drop_in:a=>(a??12)/2,travel:a=>-0.8*(a??12)};
+const EXTREME:Record<string,(a?:number,travel?:number)=>number>={lift:a=>a??4,press:a=>-(a??3),drop_in:a=>(a??12)/2,travel:(a,k=TRAVEL_EXTREME)=>-k*(a??12)};
+/** How far along its vector a travel is posed at its extreme (D31: 0.8, the last point seen at opacity 0.5 or more,
+ *  kept until day 8 by the integrator's call 1 of 23 Oct, morning); check-shapes reports 0.99 beside it. */
+export const TRAVEL_EXTREME=0.8;
 
 type Box3=[V3,V3];
 const C30=Math.cos(Math.PI/6);
@@ -178,6 +181,9 @@ function sd(s:Solid,x:number,y:number,z:number):number{
   }
  }
 }
+/** Whether the solid's signed distance (sd) is the true distance everywhere outside it: every kind but an ellipsoid
+ *  that is not a ball, whose distance is an estimate. */
+const exactSd=(s:Solid):boolean=>s.k==='group'?s.of.every(exactSd):s.k!=='ell'||(s.radii[0]===s.radii[1]&&s.radii[1]===s.radii[2]);
 /** Solids whose signed distance is the true distance outside them, so for a point outside one's box, the distance to
  *  that box is a lower bound. */
 const EXACT=new Set<Solid['k']>(['rod','caps','box','cyl']);
@@ -208,7 +214,10 @@ const basis=(d:V3):[V3,V3]=>{
  return [u,[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]]];
 };
 type Pts=number[];
-const circle=(out:Pts,c:V3,e1:V3,e2:V3,r:number,h:number)=>{const n=r<=1e-9?1:Math.max(6,Math.ceil(2*Math.PI*r/h));for(let k=0;k<n;k++){const a=2*Math.PI*k/n,x=r*Math.cos(a),y=r*Math.sin(a);out.push(c[0]+e1[0]*x+e2[0]*y,c[1]+e1[1]*x+e2[1]*y,c[2]+e1[2]*x+e2[2]*y);}};
+/* the unit circle's n points, cos then sin, made once per n */
+const UNIT=new Map<number,Float64Array>();
+const unit=(n:number)=>{let u=UNIT.get(n);if(!u){u=new Float64Array(2*n);for(let k=0;k<n;k++){const a=2*Math.PI*k/n;u[2*k]=Math.cos(a);u[2*k+1]=Math.sin(a);}UNIT.set(n,u);}return u;};
+const circle=(out:Pts,c:V3,e1:V3,e2:V3,r:number,h:number)=>{const n=r<=1e-9?1:Math.max(6,Math.ceil(2*Math.PI*r/h)),u=unit(n);for(let k=0;k<n;k++){const x=r*u[2*k],y=r*u[2*k+1];out.push(c[0]+e1[0]*x+e2[0]*y,c[1]+e1[1]*x+e2[1]*y,c[2]+e1[2]*x+e2[2]*y);}};
 const disc=(out:Pts,c:V3,e1:V3,e2:V3,r:number,h:number)=>{const n=Math.max(1,Math.ceil(r/h));out.push(c[0],c[1],c[2]);for(let q=1;q<=n;q++)circle(out,c,e1,e2,r*q/n,h);};
 const line=(out:Pts,a:V3,b:V3,h:number)=>{const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/h));for(let k=0;k<=n;k++){const t=k/n;out.push(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);}};
 const AX:V3[]=[[1,0,0],[0,1,0],[0,0,1]];
@@ -287,9 +296,19 @@ function rims(s:Solid,h:number,out:Pts[]=[]):Pts[]{
   case 'rod':{const d:V3=[s.b[0]-s.a[0],s.b[1]-s.a[1],s.b[2]-s.a[2]],[e1,e2]=basis(d);[s.a,s.b].forEach((c,k)=>{if(!s.round[k]){const o:Pts=[];circle(o,c,e1,e2,s.r,h);out.push(o);}});return out;}
   case 'group':for(const m of s.of)rims(m,h,out);
    /* only what lies on the group's own surface is an edge of it */
-   return out.map(c=>{const o:Pts=[];for(let k=0;k<c.length;k+=3){const p:V3=[c[k],c[k+1],c[k+2]];if(solidSd(s,p)>=-h/4)o.push(...p);}return o;}).filter(c=>c.length);
+   return out.map(c=>{const o:Pts=[];for(let k=0;k<c.length;k+=3)if(!deeper(s,c[k],c[k+1],c[k+2],h/4))o.push(c[k],c[k+1],c[k+2]);return o;}).filter(c=>c.length);
   default:return out;
  }
+}
+
+/** Whether the point lies more than `depth` inside the solid (its signed distance below -depth, as solidSd reads it).
+ *  A point inside a solid is inside its world box, so a group's members whose boxes do not hold the point are not read,
+ *  and the first member deep enough answers. */
+function deeper(s:Solid,x:number,y:number,z:number,depth:number):boolean{
+ if(s.k!=='group')return sd(s,x,y,z)<-depth;
+ const B=boxesOf(s,s.of,memberBox);
+ for(let m=0,q=0;m<s.of.length;m++,q+=6)if(x>=B[q]&&x<=B[q+3]&&y>=B[q+1]&&y<=B[q+4]&&z>=B[q+2]&&z<=B[q+5]&&deeper(s.of[m],x,y,z,depth))return true;
+ return false;
 }
 
 /* ---------- bodies and the measures between them ---------- */
@@ -341,11 +360,12 @@ export type SeatReport={issues:ShapeIssue[];floats:Float[];bodies:number;pairs:n
 /** G10 (a)-(d) and (f)-(i) over a compiled spec, with the intended floats of this shape (floats.json's entries for its
  *  id). */
 export function seated(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]=[]):ShapeIssue[]{return seatCore(spec,r,floats).issues;}
-export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]=[]):SeatReport{
- const out=seatCore(spec,r,floats),key=(x:ShapeIssue[])=>x.map(i=>`${i.part}|${i.message}`).join('\n'),now=key(out.issues);
- return {...out,floats:out.floats.filter(f=>key(seatCore(spec,r,floats.filter(x=>x!==f)).issues)!==now)};
+/** `travel`: the fraction of a travel's vector its extreme is posed at (TRAVEL_EXTREME unless a reading asks another). */
+export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]=[],o:{travel?:number}={}):SeatReport{
+ const out=seatCore(spec,r,floats,o.travel),key=(x:ShapeIssue[])=>x.map(i=>`${i.part}|${i.message}`).join('\n'),now=key(out.issues);
+ return {...out,floats:out.floats.filter(f=>key(seatCore(spec,r,floats.filter(x=>x!==f),o.travel).issues)!==now)};
 }
-function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]):SeatReport{
+function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[],travel=TRAVEL_EXTREME):SeatReport{
  const s=spec as unknown as KitShapeSpec,sc=r.scale,tol=(x:number)=>x/sc,h=G10.step;
  const seatT=tol(G10.seat),sinkT=tol(G10.sink),pierceT=tol(G10.pierce),clearT=tol(G10.clear),near=4*seatT;
  const issues:ShapeIssue[]=[],used:Float[]=[];let pairs=0,samples=0;
@@ -355,11 +375,56 @@ function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]):SeatRe
  const plans=r.plans,hostOf=(i:number)=>{const on=s.parts[i].on;return on===undefined?undefined:ids.get(on);};
  const floating=(i:number,pose:'rest'|'extreme')=>{const f=floats.find(x=>x.part===plans[i].name&&x.pose===pose);if(f&&!used.includes(f))used.push(f);return !!f;};
  const isBody=(p:PartPlan)=>p.role!=='mark'&&!!p.solid&&p.kind!=='glyph';
+ /* each solid's surface samples, made once in this run: a group's are its members' in order (as surface() makes
+    them), so a figure, its prop and its pieces share theirs */
+ const sampled=new Map<Solid,Pts>();
+ const pointsOf=(solid:Solid):Pts=>{
+  let pts=sampled.get(solid);if(pts)return pts;
+  if(solid.k==='group'){pts=[];for(const m of solid.of){const q=pointsOf(m);for(let k=0;k<q.length;k++)pts.push(q[k]);}}else pts=surface(solid,h);
+  sampled.set(solid,pts);return pts;
+ };
  const bodies=new Map<number,Body>();
  const bodyOf=(i:number,solid=plans[i].solid!):Body=>{
   const hit=solid===plans[i].solid?bodies.get(i):undefined;if(hit)return hit;
-  const pts=surface(solid,h);samples+=pts.length/3;
+  const pts=pointsOf(solid);samples+=pts.length/3;
   const b={i,name:plans[i].name,solid,box:solidBox(solid),pts};if(solid===plans[i].solid)bodies.set(i,b);return b;
+ };
+ /* a figure's prop and its pieces, which are not parts */
+ const extra=new Map<string,Body>();
+ const bodyAt=(key:string,solid:Solid):Body=>{let b=extra.get(key);if(!b){const pts=pointsOf(solid);samples+=pts.length/3;b={i:-1,name:key,solid,box:solidBox(solid),pts};extra.set(key,b);}return b;};
+ /* (a) for one body on its host: it comes within the seat tolerance (no float), no rim sinks past the sink tolerance,
+    and no point of its contact rim stands off (each followed toward the host, unless the body itself fills the way) */
+ const seatOn=(X:Body,H:Body,part:string,name:string,host:string)=>{
+  let gap=least(X,H,near);if(!Number.isFinite(gap))gap=least(X,H,0,true);
+  if(gap>seatT){issue(part,`${name} floats ${f(gap)} off its host ${host}; at most ${G10.seat}`);return;}
+  const edges=rims(X.solid,h/2);
+  let sink=-gap;
+  if(edges.length){
+   /* only a point inside the host can sink into it, and a point inside it is inside its box (the sink is read only
+      when it is above 0) */
+   sink=-Infinity;for(const c of edges)for(let q=0;q<c.length;q+=3)if(inBox(H.box,c[q],c[q+1],c[q+2]))sink=Math.max(sink,-solidSd(H.solid,[c[q],c[q+1],c[q+2]]));
+   /* the contact rim: each point near the host is followed toward it, unless the part itself fills the way */
+   let at:V3=[0,0,0],best=Infinity;const nb=grow(H.box,near);
+   for(let q=0;q<X.pts.length;q+=3)if(inBox(nb,X.pts[q],X.pts[q+1],X.pts[q+2])){const d=sd(H.solid,X.pts[q],X.pts[q+1],X.pts[q+2]);if(d<best){best=d;at=[X.pts[q],X.pts[q+1],X.pts[q+2]];}}
+   const g=gradOf(H.solid,at),n:V3=[-g[0],-g[1],-g[2]],exact=exactSd(H.solid);let lift=0,where=null as V3|null;
+   for(const c of edges){
+    /* a rim with a point farther than `near` from the host is not on it: off the host's box grown by near, a point
+       is farther than that from a host whose distance is exact */
+    if(exact&&!c.every((v,q)=>q%3||inBox(nb,v,c[q+1],c[q+2])))continue;
+    const ds:number[]=[];for(let q=0;q<c.length;q+=3)ds.push(solidSd(H.solid,[c[q],c[q+1],c[q+2]]));
+    if(Math.max(...ds)>near)continue;
+    ds.forEach((d0,k)=>{
+     if(d0<=seatT)return;
+     const p:V3=[c[3*k],c[3*k+1],c[3*k+2]];let t=0,d=d0;
+     for(let it=0;it<40&&t<=near&&d>1e-3;it++){t+=Math.max(d,1e-3);d=solidSd(H.solid,[p[0]+n[0]*t,p[1]+n[1]*t,p[2]+n[2]*t]);}
+     if(d>1e-3||t>near)return;
+     if(solidSd(X.solid,[p[0]+n[0]*t/2,p[1]+n[1]*t/2,p[2]+n[2]*t/2])<=seatT/4)return;
+     if(t>lift){lift=t;where=p;}
+    });
+   }
+   if(lift>seatT&&where)issue(part,`${name}'s edge stands ${f(lift)} off ${host} at (${(where as V3).map(x=>x.toFixed(1)).join(', ')}); at most ${G10.seat} (a rim lands on a round host at sqrt(R² − a²))`);
+  }
+  if(sink>sinkT)issue(part,`${name} sinks ${f(sink)} into its host ${host}; at most ${G10.sink}`);
  };
  const live=plans.filter(isBody).map(p=>p.index);
  /* a ring is a line, unless it is a collar; a tube is (f)'s */
@@ -380,31 +445,24 @@ function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]):SeatRe
    if(up>seatT||lo<-sinkT)issue(name,`${name} is a ring on ${host}, but its circle runs ${f(lo)} to ${f(up)} from ${host}'s surface; at most ${G10.seat}`);
    continue;
   }
-  let gap=least(X,H,near);if(!Number.isFinite(gap))gap=least(X,H,0,true);
-  if(gap>seatT){issue(name,`${name} floats ${f(gap)} off its host ${host}; at most ${G10.seat}`);continue;}
-  const edges=rims(X.solid,h/2);
-  let sink=-gap;
-  if(edges.length){
-   sink=-Infinity;for(const c of edges)for(let q=0;q<c.length;q+=3)sink=Math.max(sink,-solidSd(H.solid,[c[q],c[q+1],c[q+2]]));
-   /* the contact rim: each point near the host is followed toward it, unless the part itself fills the way */
-   let at:V3=[0,0,0],best=Infinity;const nb=grow(H.box,near);
-   for(let q=0;q<X.pts.length;q+=3)if(inBox(nb,X.pts[q],X.pts[q+1],X.pts[q+2])){const d=sd(H.solid,X.pts[q],X.pts[q+1],X.pts[q+2]);if(d<best){best=d;at=[X.pts[q],X.pts[q+1],X.pts[q+2]];}}
-   const g=gradOf(H.solid,at),n:V3=[-g[0],-g[1],-g[2]];let lift=0,where=null as V3|null;
-   for(const c of edges){
-    const ds:number[]=[];for(let q=0;q<c.length;q+=3)ds.push(solidSd(H.solid,[c[q],c[q+1],c[q+2]]));
-    if(Math.max(...ds)>near)continue;
-    ds.forEach((d0,k)=>{
-     if(d0<=seatT)return;
-     const p:V3=[c[3*k],c[3*k+1],c[3*k+2]];let t=0,d=d0;
-     for(let it=0;it<40&&t<=near&&d>1e-3;it++){t+=Math.max(d,1e-3);d=solidSd(H.solid,[p[0]+n[0]*t,p[1]+n[1]*t,p[2]+n[2]*t]);}
-     if(d>1e-3||t>near)return;
-     if(solidSd(X.solid,[p[0]+n[0]*t/2,p[1]+n[1]*t/2,p[2]+n[2]*t/2])<=seatT/4)return;
-     if(t>lift){lift=t;where=p;}
-    });
-   }
-   if(lift>seatT&&where)issue(name,`${name}'s edge stands ${f(lift)} off ${host} at (${(where as V3).map(x=>x.toFixed(1)).join(', ')}); at most ${G10.seat} (a rim lands on a round host at sqrt(R² − a²))`);
+  seatOn(X,H,name,name,host);
+ }
+ /* (a) and (c) for a figure's prop (D5): it sits on its frame's piece (a mark drawn on that piece's surface lies on it
+    all over), and it pierces no other piece, except those it covers (a gown's legs); against the other parts it is
+    read with its figure, whose solid holds it */
+ for(const p of plans){
+  const pp=p.prop;if(!pp||!p.pieces)continue;
+  const name=p.name,prop=String(field(p.index,'prop')),what=`${name}'s ${prop}`,piece=(n:string)=>p.pieces!.find(x=>x.name===n)!;
+  const X=bodyAt(`${p.index}.prop`,pp.solid),H=bodyAt(`${p.index}.${pp.on}`,piece(pp.on).solid),host=`${name}.${pp.on}`;
+  if(pp.decal){
+   let lo=Infinity,up=-Infinity;for(const q of pp.decal){const d=solidSd(H.solid,q);lo=Math.min(lo,d);up=Math.max(up,d);}
+   if(up>seatT||lo<-sinkT)issue(name,`${what} is drawn on ${host}, but it runs ${f(lo)} to ${f(up)} from its surface; at most ${G10.seat}`);
+  }else seatOn(X,H,name,what,host);
+  for(const q of p.pieces){
+   if(q.name===pp.on||pp.covers.includes(q.name))continue;
+   pairs++;const d=-sep(X,bodyAt(`${p.index}.${q.name}`,q.solid),pierceT);
+   if(d>pierceT)issue(name,`${what} and ${name}.${q.name} interpenetrate by ${f(d)}; at most ${G10.pierce} (a prop pierces only the piece it rests on and the pieces it covers)`);
   }
-  if(sink>sinkT)issue(name,`${name} sinks ${f(sink)} into its host ${host}; at most ${G10.sink}`);
  }
 
  /* contacts, for (b), (c) and the details */
@@ -500,7 +558,7 @@ function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[]):SeatRe
  }
 
  /* (i) */
- const m=s.motion,shift=m&&EXTREME[m.verb]?EXTREME[m.verb](m.amount):0;
+ const m=s.motion,shift=m&&EXTREME[m.verb]?EXTREME[m.verb](m.amount,travel):0;
  if(m&&shift){
   const group=movingParts(s),by:V3=[0,0,shift],root=ids.get(m.part)!,host=hostOf(root);
   const lead=`at the ${m.verb}'s extreme (${shift>0?'+':''}${shift} along w), `;

@@ -13,8 +13,10 @@ import type {ShapeIssue,ShapeSpec} from './types.ts';
  *  the part painted first is nearer by more than G9.depth, the drawing is wrong there. Cells next to a wrong cell are
  *  sampled again at 0.125; the wrong region is eroded by one fine cell, and a core of at least 1 unit² fails. The other
  *  way round (the later part nearer, as it should be) is measured on the coarse raster, eroded by one cell. A pair
- *  whose later part lies wholly past the earlier one in u, v or w cannot fail, so it is sampled only when the order
- *  has to be solved.
+ *  whose later part lies wholly past the earlier one in u, v or w cannot fail, and nor can one whose earlier part's
+ *  leaves are each held in a leaf of the later part or have the later part's leaves wholly past them (openLeaves), so
+ *  such a pair is sampled only when the order has to be solved; when only some leaves are open, only the cells over
+ *  them are sampled first, and the rest when the order has to be solved.
  *
  *  Exempt: marks (glyphs among them), and a ring against its own `on` host. A pair that is each in front of the other
  *  somewhere interlocks: no order draws it, and it is reported as a cycle; so is a longer cycle (each in front of the
@@ -181,11 +183,16 @@ function latheHit(s:Extract<Solid,{k:'lathe'}>,o:V3):number|null{
  if(room<0)return null;
  const s0=(x0+y0)/Math.SQRT2,ds=D*Math.SQRT2,q=Math.sqrt(room),ta=Math.min((-q-s0)/ds,(q-s0)/ds),tb=Math.max((-q-s0)/ds,(q-s0)/ds);
  const zhi=z0+ta*D,zlo=z0+tb*D;
- /* top down from the highest frustum the window reaches: the ray falls as it goes, so the first it meets is nearest */
- let i=H.length-1;while(i>0&&H[i-1]>zhi)i--;
+ /* top down from the highest frustum the window reaches (found by halving): the ray falls as it goes, so the first it
+    meets is nearest */
+ let i=H.length-1;
+ if(i>0&&H[i-1]>zhi){let a=1,b=i;while(a<b){const c=(a+b)>>1;if(H[c-1]>zhi)b=c;else a=c+1;}i=a-1;}
  for(;i>0&&H[i]>=zlo;i--){
   const ra=R[i-1],ha=H[i-1],rb=R[i],hb=H[i],m=Math.max(ra,rb);
-  if(p2>m*m)continue;
+  /* the ray's distance from the axis at height z is √(p² + s²), s = s0 + √2 (z - z0) along its track, so over the
+     frustum's heights it is at least that at the s nearest 0; past the frustum's widest radius, it cannot meet it */
+  const sa=s0+Math.SQRT2*(ha-z0),sb=s0+Math.SQRT2*(hb-z0),s2=sa>0?sa*sa:sb<0?sb*sb:0;
+  if(p2+s2>m*m*(1+1e-9)+1e-12)continue;
   const lo=(hb-z0)/D,hi=(ha-z0)/D,k=(rb-ra)/(hb-ha),c0=ra+k*(z0-ha),c1=k*D,x=x0+lo*D,y=y0+lo*D,r=c0+c1*lo;
   if(x*x+y*y-r*r<=0)return lo;
   /* a frustum is convex, so the ray meets it in one interval: its entry is the first root inside the slab */
@@ -243,6 +250,78 @@ export function moveSolid(s:Solid,by:V3):Solid{
   case 'group':return {k:'group',of:s.of.map(x=>moveSolid(x,by))};
  }
 }
+/** A solid's leaves (a group's members and a run's capsules, all the way down), each with its world box (G9's tight
+ *  one) and its screen box, made once per solid. */
+type Leaf={s:Solid;w:Box3;b:[number,number,number,number]};
+const leafCache=new WeakMap<object,Leaf[]>();
+function leavesOf(s:Solid):Leaf[]{
+ const L=leafCache.get(s);if(L)return L;
+ const out:Leaf[]=[],walk=(x:Solid)=>{if(x.k==='group')x.of.forEach(walk);else if(x.k==='caps'&&x.caps.length>1)x.caps.forEach(c=>walk(capSolid(c)));else out.push({s:x,w:worldBox(x),b:screenBox(x)});};
+ walk(s);leafCache.set(s,out);return out;
+}
+const screenMeet=(p:readonly number[],q:readonly number[])=>!(p[0]>q[2]||q[0]>p[2]||p[1]>q[3]||q[1]>p[3]);
+/** b lies wholly past a in u, v or w: then wherever a ray meets both it meets b first (it falls in all three). */
+const past=(a:Box3,b:Box3)=>b[0][0]>=a[1][0]||b[0][1]>=a[1][1]||b[0][2]>=a[1][2];
+/** A lathe's profile as a function of height (from its axis foot), for the containment test: rings at one height are
+ *  merged to their widest (`wide`, for the solid held) or their narrowest (for the one holding), so the straight run
+ *  between two heights never reads it larger, or smaller, than it is. Null when the heights go down anywhere. */
+function profileOf(rings:readonly (readonly [number,number])[],wide:boolean):{h:number[];r:number[]}|null{
+ const h:number[]=[],r:number[]=[];
+ for(const [x,y] of rings){
+  if(h.length&&y<h[h.length-1])return null;
+  if(h.length&&y===h[h.length-1])r[r.length-1]=wide?Math.max(r[r.length-1],x):Math.min(r[r.length-1],x);else{h.push(y);r.push(x);}
+ }
+ return h.length>1?{h,r}:null;
+}
+const radiusAt=(P:{h:number[];r:number[]},y:number)=>{
+ let k=1;while(k<P.h.length-1&&P.h[k]<y)k++;
+ const h0=P.h[k-1],h1=P.h[k];return P.r[k-1]+(P.r[k]-P.r[k-1])*(y-h0)/(h1-h0);
+};
+/** a is held in b (every point of a is in b), tested conservatively: then wherever a ray meets a it has met b first,
+ *  as it starts outside both. b a block, an ellipsoid, or a lathe: a lathe on a parallel axis by its profile at every
+ *  height either profile turns at (both run straight between those), a single capsule by its segment's widest offset
+ *  from the axis plus its radius, anything else by its world box's corners. */
+function holds(a:Leaf,b:Leaf):boolean{
+ const e=1e-9,[lo,hi]=a.w,B=b.s;
+ if(B.k==='box')return [0,1,2].every(i=>lo[i]>=B.lo[i]-e&&hi[i]<=B.hi[i]+e);
+ if(B.k==='ell'){
+  for(const u of [lo[0],hi[0]])for(const v of [lo[1],hi[1]])for(const w of [lo[2],hi[2]])
+   if(((u-B.at[0])/B.radii[0])**2+((v-B.at[1])/B.radii[1])**2+((w-B.at[2])/B.radii[2])**2>1+e)return false;
+  return true;
+ }
+ if(B.k!=='lathe')return false;
+ const Pb=profileOf(B.rings,false);if(!Pb)return false;
+ const b0=Pb.h[0],b1=Pb.h[Pb.h.length-1],off=(p:readonly number[])=>Math.hypot(p[0]-B.at[0],p[1]-B.at[1]);
+ const least=(y0:number,y1:number)=>Math.min(radiusAt(Pb,y0),radiusAt(Pb,y1),...Pb.r.filter((_,k)=>Pb.h[k]>y0&&Pb.h[k]<y1));
+ const A=a.s;
+ if(A.k==='lathe'){
+  const Pa=profileOf(A.rings,true);if(!Pa)return false;
+  const d=off(A.at),dz=A.at[2]-B.at[2],a0=Pa.h[0]+dz,a1=Pa.h[Pa.h.length-1]+dz;
+  if(a0<b0-e||a1>b1+e)return false;
+  for(const y of [...Pa.h.map(x=>x+dz),...Pb.h.filter(x=>x>a0&&x<a1)])if(radiusAt(Pa,y-dz)+d>radiusAt(Pb,Math.min(b1,Math.max(b0,y)))+e)return false;
+  return true;
+ }
+ if(A.k==='caps'&&A.caps.length===1){
+  const c=A.caps[0],y0=Math.min(c.a[2],c.b[2])-c.r-B.at[2],y1=Math.max(c.a[2],c.b[2])+c.r-B.at[2];
+  return y0>=b0-e&&y1<=b1+e&&Math.max(off(c.a),off(c.b))+c.r<=least(Math.max(b0,y0),Math.min(b1,y1))+e;
+ }
+ const y0=lo[2]-B.at[2],y1=hi[2]-B.at[2];
+ return y0>=b0-e&&y1<=b1+e&&Math.max(off([lo[0],lo[1]]),off([lo[0],hi[1]]),off([hi[0],lo[1]]),off([hi[0],hi[1]]))<=least(Math.max(b0,y0),Math.min(b1,y1))+e;
+}
+/** Where the earlier item i can be in front of the later item j: the screen boxes of i's open leaves, those that reach
+ *  j on the screen, are held in no leaf of j, and are reached on the screen by some leaf of j not wholly past them.
+ *  Wherever a ray meets both items through another leaf of i first, it met j first too (that leaf is held in a leaf of
+ *  j, which the ray entered before it, or every leaf of j the ray meets lies wholly past it), so only the cells over
+ *  the open leaves can fail. Null when none is open, or j's world box lies wholly past i's: the pair cannot fail. */
+function openLeaves(I:Solid,J:Solid,wi:Box3,wj:Box3,bj:readonly number[]):number[]|null{
+ if(past(wi,wj))return null;
+ const B=leavesOf(J),out:number[]=[];
+ for(const a of leavesOf(I)){
+  if(!screenMeet(a.b,bj)||B.some(b=>holds(a,b)))continue;
+  if(B.some(b=>screenMeet(a.b,b.b)&&!past(a.w,b.w)))out.push(a.b[0],a.b[1],a.b[2],a.b[3]);
+ }
+ return out.length?out:null;
+}
 /** The ray origin over screen point (x, y). */
 function origin(x:number,y:number):V3{const a=x/C,b=(y+K)/1.5;return [(b+a)/2,(b-a)/2,K-b];}
 
@@ -253,8 +332,9 @@ export type OrderResult={issues:ShapeIssue[];wanted:string[];cycles:string[][];p
 /** G9 over items in paint order, at the layout scale `scale` (layout units per projected world unit). `exempt`
  *  names pairs (earlier, later) that are never compared. A later item whose world box lies wholly on the near side of
  *  the earlier one's (past it in u, v or w) is in front wherever both are hit, since the ray falls in all three as it
- *  goes, so such a pair is sampled only when some other pair fails and the order has to be solved (`shortcut: false`
- *  samples every pair). */
+ *  goes; so is one that passes that test leaf by leaf, or holds the earlier item's leaves (openLeaves). Such a pair is
+ *  sampled only when some other pair fails and the order has to be solved, and a pair with some leaves open is sampled
+ *  over them, the rest of it then (`shortcut: false` samples every pair, every cell). */
 export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b:number)=>boolean;shortcut?:boolean}={}):OrderResult{
  const h=G9.cell/scale,sub=Math.round(G9.cell/G9.fine),fh=h/sub,coreCells=G9.core/(G9.fine*G9.fine),coarseCore=G9.core/(G9.cell*G9.cell);
  const boxes=items.map(x=>screenBox(x.solid)),world=items.map(x=>worldBox(x.solid)),grids=new Map<number,Grid>();
@@ -278,19 +358,25 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
  };
  /* the later item's core (the order the written one agrees with), counted only when some pair fails and the order has
     to be solved */
- const rights:{i:number;j:number;c:Uint8Array;nx:number;ny:number}[]=[];
- const measure=(i:number,j:number)=>{
+ const rights:{i:number;j:number;c:Uint8Array;nx:number;ny:number;part:boolean}[]=[];
+ /* `open`: only the cells whose centres lie in these screen boxes can be wrong (openLeaves), so only they are cast;
+    `into`: the same pair cast again over every cell, for its core alone, in its place among the others */
+ const within=(B:number[],x:number,y:number)=>{for(let q=0;q<B.length;q+=4)if(x>=B[q]&&x<=B[q+2]&&y>=B[q+1]&&y<=B[q+3])return true;return false;};
+ const measure=(i:number,j:number,open?:number[],into?:number)=>{
   const A=gridOf(i),B=gridOf(j),x0=Math.max(A.ix,B.ix),y0=Math.max(A.iy,B.iy),nx=Math.min(A.ix+A.nx,B.ix+B.nx)-x0,ny=Math.min(A.iy+A.ny,B.iy+B.ny)-y0;
   if(nx<=0||ny<=0)return;
   const c=new Uint8Array(nx*ny),small=A.nx*A.ny<=B.nx*B.ny;let any=false;
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
+   if(open&&!within(open,(x0+x+0.5)*h,(y0+y+0.5)*h))continue;
    /* the item with the smaller box is cast first: a miss decides the cell, so the other is not cast */
    let k=0;
    if(small){const ti=read(i,A,x0+x,y0+y);if(ti!==Infinity)k=cls(ti,read(j,B,x0+x,y0+y));}
    else{const tj=read(j,B,x0+x,y0+y);if(tj!==Infinity)k=cls(read(i,A,x0+x,y0+y),tj);}
    c[y*nx+x]=k;if(k===1)any=true;
   }
-  rights.push({i,j,c,nx,ny});
+  const entry={i,j,c,nx,ny,part:!!open};
+  if(into!==undefined){rights[into]=entry;return;}
+  rights.push(entry);
   if(!any)return;
   /* the wrong region at 0.125: cells inside it stay wrong, cells on its edge are sampled again */
   const n=around(c,nx,ny,1),fx=nx*sub,fy=ny*sub,f=new Uint8Array(fx*fy);
@@ -309,9 +395,11 @@ export function checkOrder(items:DepthItem[],scale:number,o:{exempt?:(a:number,b
   const a=boxes[i],b=boxes[j];
   if(o.exempt?.(i,j)||a[0]>b[2]||b[0]>a[2]||a[1]>b[3]||b[1]>a[3])continue;
   pairs++;
-  if(o.shortcut!==false&&[0,1,2].some(k=>world[j][0][k]>=world[i][1][k]))later.push([i,j]);else measure(i,j);
+  const open=o.shortcut===false?undefined:openLeaves(items[i].solid,items[j].solid,world[i],world[j],b);
+  if(open===null)later.push([i,j]);else measure(i,j,open);
  }
  if(wrong.length){
+  rights.forEach((r,k)=>{if(r.part)measure(r.i,r.j,undefined,k);});
   for(const [i,j] of later)measure(i,j);
   for(const r of rights)if(around(r.c,r.nx,r.ny,2).reduce((a,v)=>a+(v===9?1:0),0)>=coarseCore)before.push([r.i,r.j]);
  }
@@ -348,7 +436,8 @@ function solve(n:number,edges:[number,number][]):{order:number[];sccs:number[][]
 }
 
 /** G9 for a compiled spec: its parts (marks exempt, and a ring against its own `on` host), then each figure's pieces in
- *  its pose's order table. A collar (P12) is where its host is painted, since the host draws it. A tube drawn in chunks
+ *  its pose's order table, with its prop after them (a prop is the figure's one mark, but it is drawn over the figure,
+ *  so it must be in front wherever it overlaps a piece). A collar (P12) is where its host is painted, since the host draws it. A tube drawn in chunks
  *  (P13's `behind`) is its chunks, each where it is painted: a back chunk just before the part it goes behind, the rest
  *  at the tube's own place. `moved` poses the motion group at its extreme (G10 (i)): those parts are moved by `by`, and
  *  only the pairs of a moved item and a still one other than the motion part's host are compared. */
@@ -375,9 +464,17 @@ export function depthOrder(s:ShapeSpec,r:CompileReport,o:boolean|{shortcut?:bool
   return pa===pb||ring(pa,pb)||ring(pb,pa);
  };
  const all=checkOrder(items,r.scale,{exempt,shortcut});
+ /* a figure's pieces in their table's order, then its prop (P10 paints it last, at its frame) as one item, then the
+    pieces the prop draws again over itself (a gown's head and near arm), which is where they then show; and the prop's
+    own items in their order, among themselves (a later item may cover what an earlier one does against a piece: a
+    gown's lap goes under the torso, and its body covers both) */
  if(!moved)for(const p of r.plans)if(p.pieces){
-  const own=checkOrder(p.pieces.map(x=>({name:`${p.name}.${x.name}`,solid:x.solid})),r.scale,{shortcut});
-  all.issues.push(...own.issues);all.cycles.push(...own.cycles);all.pairs+=own.pairs;all.samples+=own.samples;
+  const over=new Set(p.prop?.over??[]),prop=p.prop?[{name:`prop`,solid:p.prop.solid}]:[];
+  const order=[...p.pieces.filter(x=>!over.has(x.name)),...prop,...p.pieces.filter(x=>over.has(x.name))];
+  for(const list of [order,...(p.prop&&p.prop.items.length>1?[p.prop.items.map(x=>({name:`prop.${x.name}`,solid:x.solid}))]:[])]){
+   const own=checkOrder(list.map(x=>({name:`${p.name}.${x.name}`,solid:x.solid})),r.scale,{shortcut});
+   all.issues.push(...own.issues);all.cycles.push(...own.cycles);all.pairs+=own.pairs;all.samples+=own.samples;
+  }
  }
  return all;
 }
