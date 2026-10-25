@@ -35,7 +35,8 @@ import {KIT_MAJORS,ShapeError,type KitMajor,type ShapeIssue,type ShapeSpec} from
  *  reads it, plus these optional fields and two kinds, so a kit-2 spec without them reads like kit 1:
  *  - lathe   corners?: int[]             hard knots (indices 1 to n - 2, rising): the profile is smooth between them
  *  - ring    band?: flush | collar       a band on its cylinder host (P12), with w? and lift? for a collar
- *  - tube    behind?: id                 an earlier part the tube's back chunk is drawn before (P13)
+ *  - tube    behind?: id                 an earlier part the tube's back chunk is drawn before (P13); its path
+ *                                        never doubles straight back (G0)
  *  - figure  {pose, at?, face?, prop?}   a person standing or sitting at (u, v), facing left or right, with at most one
  *                                        prop from PROPS (P10); it takes `id` and `on`, and no tone or role
  *  - recess  {on, face, shape, at, size, depth}  a cut into a face of its host (P14; reserved until P14 is drawn)
@@ -226,6 +227,14 @@ function kit2(s:KitShapeSpec,p:SpecPart,index:Map<string,number>,name:string,iss
   if((p.w!==undefined||p.lift!==undefined)&&p.band!=='collar')issue('w and lift belong to a collar band',name);
  }
  if(p.p==='tube'&&p.behind!==undefined&&!index.has(p.behind))issue(`behind names ${p.behind}, which is not an earlier part`,name);
+ /* a path that doubles straight back has no bend to round (P13's fillet needs a turn under a half turn): the leg in
+    and the leg out point exactly opposite ways (their cross product is 0 and their dot product below 0). Kit 2 only:
+    kit 1's grammar is frozen, and its P6 draws such a path */
+ if(p.p==='tube'&&s.kit===2)for(let k=1;k<p.path.length-1;k++){
+  const a=[0,1,2].map(i=>p.path[k][i]-p.path[k-1][i]),b=[0,1,2].map(i=>p.path[k+1][i]-p.path[k][i]);
+  const cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  if(cross.every(x=>x===0)&&a[0]*b[0]+a[1]*b[1]+a[2]*b[2]<0)issue(`the tube's path doubles straight back at point ${k} (${p.path[k].join(', ')}): a tube turns less than a half turn at each point`,name);
+ }
  if(p.p==='recess')issue('recess is reserved for P14, which is not drawn yet',name);
 }
 /** G0's kit-2 rules over the whole spec: collars on one host do not overlap, a collar moves only with its host (the
