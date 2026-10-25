@@ -1,4 +1,4 @@
-import {chromium} from '/Users/kshitijvatsa/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs';
+import {createRequire} from 'node:module';const {chromium}=createRequire(`${process.env.PW_ROOT||process.cwd()}/package.json`)('playwright-core');
 import assert from 'node:assert/strict';
 import {readFile,writeFile} from 'node:fs/promises';
 const browser=await chromium.launch({headless:true,channel:'chrome'});const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));

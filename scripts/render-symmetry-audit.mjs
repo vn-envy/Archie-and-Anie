@@ -1,4 +1,4 @@
-import sharp from '/Users/kshitijvatsa/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/sharp/dist/index.cjs';
+import sharp from 'sharp';
 import {uxIconIds} from '../lib/architecture/ux-components.ts';
 import {catalog} from '../lib/architecture/icon-catalog.ts';
 import {readFile} from 'node:fs/promises';
