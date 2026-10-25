@@ -466,3 +466,25 @@ spec, and so a new round. o2_molecule and order_ticket have no round left, and s
 bytes alone would leave two for the pre-screen's redraws. So short ids land with each shape's next round, and from
 batch 4 on. The integrator re-itemises the item from measured slack if the specs reach 59 first (23 Oct afternoon,
 call 2).
+
+### An exposure, for the integrator's `p3-exposures.md`
+
+No held-out row was shown to WS-Bb in this pass, but two recursive searches read held-out files, against this note's
+own rule of 22 Oct (search named dev paths only, or exclude the held-out files by name). Both ran early in the pass
+on 25 Oct, before 12:00 UTC, from the worktree's root:
+
+1. `grep -rn -l '123 B' docs assets scripts`, to find where the last pass reported its spec bytes.
+   - **What grep read:** every file under `docs/`, `assets/` and `scripts/`, among them
+     `scripts/fixtures/resolver/founder77.json`, `scripts/fixtures/resolver/fresh-p3.json`, the P2 traps,
+     `scripts/fixtures/resolver/profile1-snapshot.json` and `docs/evaluations/founder-set-2026-11/heldout-*.json`.
+   - **What reached the builder:** one file name, `docs/strategy/p3-integrator-log.md`. No line of any file.
+   - **The signal:** no held-out file holds the text "123 B".
+2. `grep -rn 'nameIt\|hit64' --include=*.ts --include=*.mjs --include=*.md scripts lib .claude docs/evaluations ...`,
+   to find the readers of the record's name-it field.
+   - **What grep read:** the .ts, .mjs and .md files under those paths, among them the .md files of
+     `docs/evaluations/founder-set-2026-11/`. No .json file was read.
+   - **What reached the builder:** six matching lines from four files: `scripts/shape-sheet.ts`, the shape-author skill,
+     this note and plan section 3.17. None from the founder-set folder.
+   - **The signal:** no .md file there holds "nameIt" or "hit64".
+
+Nothing in this pass's briefs, sidecars, lists or drawings comes from either search.
