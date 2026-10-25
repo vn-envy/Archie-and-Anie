@@ -353,3 +353,116 @@ now shared class words (D7), before video_screen, heart_monitor, bank_building a
 Batch 1 runs about 14 B a spec over the 109 B the item was planned at; batch 2's figures are nearly alike and
 compress well, so batches 1 and 2 together come to about 84 B a spec. The eight waiting figures' bytes move when their
 props land.
+
+## Batch 1 round 2 and batch 3 (25 Oct 2026)
+
+Merged with the integration branch at 82fcb0b. Drawn on `p3-Ba2`. The integrator log's 23 Oct evening entry (calls 1-6)
+binds this pass.
+
+### The rulings on the first pre-screen
+
+Each pre-screen now holds the ruling made on it (`adjudication` in the record): who ruled, when, where it is written,
+the size, the guesses it cites word for word, the verdict, the head noun of a hit, the rule and a note. Where there
+is a ruling, it decides. `--stage` stages only a sound hit at 64 px: one guess the pre-screen gave at 64 px, whose head
+noun is words of that guess, on the item's draft list, and not a shared class word. check-shapes plants the cases
+that must not stage, among them an unadjudicated guess that only contains a synonym, and a ruling of a hit on a class
+word only. A mutation of each part of the rule fails a planted case.
+
+The 12 rulings of 23 Oct are recorded as the log gives them:
+
+| Spec | Ruling | Result |
+|---|---|---|
+| syringe | hit at 64 px: "syringe with blood", head noun "syringe" | staged |
+| x_ray_film | hit at 64 px: "x-ray of a bone", head noun "x-ray" | staged |
+| plated_dish | hit on "dish of food on a plate", head noun "dish" | **not staged**: see below |
+| the other nine | misses, as the log rules them | redrawn, stuck, or waiting for p3-B0 |
+
+**plated_dish waits for a ruling at 64 px.** The log counts "dish of food on a plate" as a hit at 64 px. The record
+holds it as the 24 px answer. The 64 px answers were "mashed potatoes with herb garnish", "dumpling on a plate" and
+"rice or dessert with mint leaf", and the log does not rule on them. So the ruling is recorded at 24 px, where the
+guess is, and plated_dish is not staged. It is not redrawn meanwhile: a new round would void its pre-screen.
+
+**order_ticket's list holds "receipt".** The log rules "rupee receipt" and "payment receipt" misses, and they are
+recorded so. But "receipt" is on order_ticket's draft list (flagged to the owner as loose on 23 Oct), so the head-noun
+rule and the list disagree. A bare "receipt" would score as an exact hit. The owner decides the list.
+
+### Batch 1: the redraws
+
+Each redraw takes the wrong guess as its brief. All six pass every gate the tree has, G6 included.
+
+| Spec | Round | The wrong guess | What changed | Mark (G6 (d)) | G8 nearest | Clean bytes, largest state |
+|---|---|---|---|---|---|---|
+| co2_molecule | 1.2 | "molecule", hedged with H2O | O=C=O in one level line; the oxygens larger than the dark carbon; a double bond each side | carbon, 29 | sink 0.28 | 1,518 |
+| o2_molecule | 1.4, the last of cycle 1 | "molecule", "dumbbell" | O=O: two equal balls, a double bond | o_right, 37 | decompose 0.17 | 850 |
+| dendritic_cell | 1.2 | "starfish" | uneven thin arms, a dark nucleus | cell, 99 | meeting 0.30 | 810 |
+| immune_cell | 1.2 | "lidded bowl", "user avatar" | a ball with a dark three-lobed nucleus in its middle | nucleus, 57 | moon 0.49 | 409 |
+| order_ticket | 1.4, the last of cycle 1 | "receipt", "invoice" | a ticket: a tinted tear-off stub split off by a notch in each side, two lines | stub, 41.5 | titration 0.34 | 1,810 |
+| ticket_rail | 1.3 | "fence", "lockers" | shorter notched tickets of different lengths, spaced, on a longer rail | t1, 22.75 | lathe 0.33 | 3,976 |
+
+**The double bond.** The kit refuses two straight tubes off a ball's centre line: G10 (d) wants a tube's end flush
+on its host, and on a ball that holds only within about 15 degrees of the centre line. So each bond leaves its ball
+along the ball's own normal, a flush seat, and bends level, side by side with its pair. At 64 px the two bonds stay
+apart; at 24 and 32 px they merge into one. This is C12 in AUTHORING.md.
+
+**Stuck and at the cap.** glucose_ring is marked stuck at its cycle-1 cap, the first of batch 1's two. o2_molecule and
+order_ticket have now used all four rounds of cycle 1. If either misses this pre-screen it goes stuck too, and a
+third stuck spec holds batch 1 (D33) until the owner clears one (approve as is, retire, or one directed redraw).
+
+**person_chef and person_medic: what waits for p3-B0.** Their briefs now carry the placement brief:
+- the chef's toque: white, tall, pleated and puffed wider than its band, so it reads as a cook's hat and not a
+  soldier's busby (round 1 was named a toy soldier);
+- the medic's cross: equal straight arms, at least 12 units at the default size, so it reads as a cross and not a
+  heart.
+
+No round is drawn for them, and these wait for p3-B0:
+- the props themselves, and so the toque's and the cross's look and size;
+- the one people scale (integrator call 4 to WS-Ba), which moves every figure's fit;
+- the round that judges them, and its pre-screen.
+
+The one prop-free lever is the disc. A disc of 40 instead of 30 reads more like a floor than a pedestal, but it fits
+the medic smaller and takes the cross to 11.5 units, under G6 (d)'s 12. So the disc change waits too, to be drawn
+with the props in one round.
+
+### Batch 3 drafted
+
+All ten of spec-list.json's batch 3 are drawn, since none needs a prop: process_step, blood_sample, triage_tag,
+ambulance, chamber, committee_table, bill_scroll, veto_stamp, law_book and capitol_dome. Each has a brief, a sidecar,
+round 1 with its critique, and a draft synonym list in `items.json`. Every gate passes on round 1, G6 included; G8's
+nearest is 0.31-0.51 against T 0.64, and the motif check (M and Mr) raises no flag. Two notes from the kit:
+- ambulance's wheels are flattened balls, since two flat cylinders would be read as a coin stack by M;
+- law_book has no back cover, since that would be a fifth solid (G1).
+
+The batch sheet is `outputs/p3-review/batch-3.html`. Batch 3 is out on day 15 (Q-V3's due date stands).
+
+### The name-it renders for the integrator
+
+`node --import tsx scripts/shape-draft.ts --name-it-pack <P> <batch>/<name> ...` copies each draft's last-round
+render (24, 32 and 64 px, light, the shape alone) under a neutral name, and writes the mapping beside the folder,
+never in it.
+- **Pre-screen 2** (batch 1's six redraws): `outputs/p3-nameit/prescreen-2/ps2-01.png` to `ps2-06.png`, mapping
+  `outputs/p3-nameit/prescreen-2.map.json`.
+- **Pre-screen 3** (batch 3's round 1): `outputs/p3-nameit/prescreen-3/ps3-01.png` to `ps3-10.png`, mapping
+  `outputs/p3-nameit/prescreen-3.map.json`.
+
+Each mapping entry names the render its record holds (`render`), which `--name-it` and `--adjudicate` take. WS-Bb did
+not name the renders and started no helper.
+
+### Spec bytes (the full-specs item; zlib 6, each batch added to the ones before it)
+
+| | Specs | Raw | Gzip added | A spec |
+|---|---|---|---|---|
+| The P2 six | 6 | — | 1,030 in all | — |
+| Batch 1 (round 2) | 10 | 6,597 | +1,460 | about 146 |
+| Batch 2 (two drawn, eight waiting) | 10 | 2,961 | +442 | about 44 |
+| Batch 3 | 10 | 6,568 | +1,331 | about 133 |
+
+Batch 1 grew from about 123 B a spec: the double bonds, the ticket's stub and the rail's notched tickets each add
+parts. Against the 109 B the item assumes, batches 1 and 3 run 24-37 B a spec over; with batch 2's figures, the
+three batches average about 108 B.
+
+**Not trimmed in this pass.** The one trim that keeps every drawing is shorter part ids: cut to one letter, they save
+about 18-22 B a spec (measured on the drafts: batch 1 to about 125 B, batch 3 to about 108 B). But a new id is a new
+spec, and so a new round. o2_molecule and order_ticket have no round left, and spending one of batch 3's three for
+bytes alone would leave two for the pre-screen's redraws. So short ids land with each shape's next round, and from
+batch 4 on. The integrator re-itemises the item from measured slack if the specs reach 59 first (23 Oct afternoon,
+call 2).
