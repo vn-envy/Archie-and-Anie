@@ -1,0 +1,27 @@
+{
+ "name": "chamber",
+ "object": "a debating chamber: curved rows of seats around a speaker's desk",
+ "distinguish": "Two curved tiers of seats in a horseshoe, the back row higher, around a small speaker's desk; the library's meeting is people round a table, and a stadium has no desk.",
+ "motion": {
+  "verb": "blink",
+  "meaning": "the speaker's desk lights: the chamber is in session"
+ },
+ "parts": [
+  {
+   "id": "back_rows",
+   "job": "the higher back tier of seats, the mark"
+  },
+  {
+   "id": "front_rows",
+   "job": "the lower front tier of seats"
+  },
+  {
+   "id": "desk",
+   "job": "the speaker's desk in the middle, which blinks"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "extrude"
+ ]
+}

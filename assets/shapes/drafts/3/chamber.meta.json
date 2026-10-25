@@ -1,0 +1,12 @@
+{
+ "name": "chamber",
+ "object": "a debating chamber: curved rows of seats around a speaker's desk",
+ "useWhen": "a parliament, senate or council chamber where members debate and vote on a bill",
+ "distinguish": "two curved tiers of seats in a horseshoe around a small desk; meeting is people round a table, and a stadium has no desk",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "meeting",
+ "kind": "external",
+ "mark": "back_rows"
+}

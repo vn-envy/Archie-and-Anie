@@ -1,0 +1,31 @@
+{
+ "name": "law_book",
+ "object": "a law book: a thick closed book with a gavel on it",
+ "distinguish": "A thick closed book, white pages under a dark cover, with a gavel lying on top; the library's library is code, regulation is a document, and the gavel shape stands on a block.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "the gavel lifts: the law is passed"
+ },
+ "parts": [
+  {
+   "id": "pages",
+   "job": "the thick white block of pages"
+  },
+  {
+   "id": "cover",
+   "job": "the dark cover on top"
+  },
+  {
+   "id": "head",
+   "job": "the gavel's head, which the motion lifts; the mark"
+  },
+  {
+   "id": "handle",
+   "job": "the gavel's handle"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate"
+ ]
+}

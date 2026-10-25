@@ -1,0 +1,102 @@
+{
+ "name": "process_step",
+ "briefSha256": "ef05419c94daaf4a8e2abe7adbcbb741e5a5e43b13f31130b1026e770acb7c4f",
+ "exemplars": [
+  "ballot_box",
+  "hospital_bed"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "e5c7b31e4b9b40c6eb8cc4b103550be0aab031bdf934aa7f762c318b1bba8beb",
+   "artSha256": "8b4acd04e3ad829fc7d6812d7a35be806548314084743c3c13bb12c2e18bf8d1",
+   "briefSha256": "ef05419c94daaf4a8e2abe7adbcbb741e5a5e43b13f31130b1026e770acb7c4f",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/process_step/r1.png",
+   "crops": "outputs/p3-drafts/process_step/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/1307f01903fa.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "panel",
+     "note": "the blank white panel on the chevron's front face holds the stand-in mark; drawn as sketched on 22 Oct, now counted on p3-Ba2"
+    }
+   ],
+   "improved": [
+    "a chevron block pointing up and forward reads as a step of a process at 32 px"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

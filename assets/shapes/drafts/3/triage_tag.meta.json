@@ -1,0 +1,12 @@
+{
+ "name": "triage_tag",
+ "object": "a triage tag: a paper tag with a red cross and a red strip",
+ "useWhen": "triage in an emergency department or at an accident: sorting patients by how urgent their care is",
+ "distinguish": "a white tag with a cut top, an eyelet, a red cross and a red tear-off strip at the bottom; paper is a document on a stand, concept_card a screen on a stand",
+ "domains": [
+  "health"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "external",
+ "mark": "strip"
+}

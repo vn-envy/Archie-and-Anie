@@ -1,0 +1,32 @@
+{
+ "name": "veto_stamp",
+ "object": "a veto: a rubber stamp beside a cross stamped on a sheet",
+ "distinguish": "A rubber stamp, a dark block with a round knob, standing on a sheet beside a dark cross it has stamped; the library's cancel and approval have no stamp, and paper has no cross.",
+ "motion": {
+  "verb": "press",
+  "meaning": "the stamp presses down: the bill is refused"
+ },
+ "parts": [
+  {
+   "id": "paper",
+   "job": "the sheet the bill is on"
+  },
+  {
+   "id": "imprint",
+   "job": "the dark cross the stamp has left, the mark"
+  },
+  {
+   "id": "base",
+   "job": "the dark rubber block of the stamp, which presses"
+  },
+  {
+   "id": "handle",
+   "job": "the stamp's neck and round knob"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate",
+  "lathe"
+ ]
+}

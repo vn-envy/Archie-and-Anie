@@ -1,0 +1,13 @@
+{
+ "name": "blood_sample",
+ "object": "a capped tube of blood, taken for a blood test",
+ "useWhen": "a blood sample or a blood test taken in a clinic, a lab or at a blood donation",
+ "distinguish": "one capped tube filled red to its middle with clear glass above; test_tubes is three open tubes in a rack, sample and flask are lab glass with no blood",
+ "domains": [
+  "health",
+  "science"
+ ],
+ "fallbackIcon": "test_tubes",
+ "kind": "external",
+ "mark": "blood"
+}

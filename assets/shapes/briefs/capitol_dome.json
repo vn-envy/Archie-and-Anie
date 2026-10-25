@@ -1,0 +1,39 @@
+{
+ "name": "capitol_dome",
+ "object": "a capitol: a government building with a dome",
+ "distinguish": "A wide low building with three white columns on its front and a big dome with a small lantern on top; the library's storefront and warehouse have flat roofs.",
+ "motion": {
+  "verb": "blink",
+  "meaning": "the lantern lights: the parliament is sitting"
+ },
+ "parts": [
+  {
+   "id": "base",
+   "job": "the wide low building"
+  },
+  {
+   "id": "dome",
+   "job": "the big dome on its drum, the mark"
+  },
+  {
+   "id": "lantern",
+   "job": "the small lantern on the dome, which blinks"
+  },
+  {
+   "id": "col_a",
+   "job": "a column of the front"
+  },
+  {
+   "id": "col_b",
+   "job": "a column of the front"
+  },
+  {
+   "id": "col_c",
+   "job": "a column of the front"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "lathe"
+ ]
+}

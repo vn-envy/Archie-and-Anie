@@ -1,0 +1,12 @@
+{
+ "name": "capitol_dome",
+ "object": "a capitol: a government building with a dome",
+ "useWhen": "the government or the parliament as a building, as in a capitol or a state house",
+ "distinguish": "a wide low building with columns on its front and a big dome on top; storefront and warehouse have flat roofs, and the library has no dome",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "external",
+ "mark": "dome"
+}

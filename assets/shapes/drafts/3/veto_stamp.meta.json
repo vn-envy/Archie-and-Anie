@@ -1,0 +1,12 @@
+{
+ "name": "veto_stamp",
+ "object": "a veto: a rubber stamp beside a cross stamped on a sheet",
+ "useWhen": "a veto or a refusal to sign a bill into law",
+ "distinguish": "a rubber stamp with a round knob on a sheet, beside the dark cross it has stamped; cancel and approval have no stamp, paper no cross",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "cancel",
+ "kind": "external",
+ "mark": "imprint"
+}

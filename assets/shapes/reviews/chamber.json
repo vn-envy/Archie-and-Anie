@@ -1,0 +1,109 @@
+{
+ "name": "chamber",
+ "briefSha256": "15be1ad33f7899d55f12211f13712cffa353a477b73e4a1c4a6a85f4b9c1d3b8",
+ "exemplars": [
+  "gavel",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "590bb83fdfd92c4e288bcc92dbc82060d292ff5de1389e1dfdec5712b4392e23",
+   "artSha256": "7cc0012354b421ca017934fa733470e3686b09c503641a2a165cb6dc926f9b96",
+   "briefSha256": "15be1ad33f7899d55f12211f13712cffa353a477b73e4a1c4a6a85f4b9c1d3b8",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/chamber/r1.png",
+   "crops": "outputs/p3-drafts/chamber/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/2ffd53249af7.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "back_rows, front_rows",
+     "note": "two curved tiers, the back one higher, in a horseshoe open toward the viewer"
+    },
+    {
+     "row": "new",
+     "where": "desk",
+     "note": "the speaker's desk touches the front tier's inner edge at one corner, so it reaches the lowest solid (G10)"
+    }
+   ],
+   "improved": [
+    "a horseshoe of seats with a desk, the shape of a debating chamber"
+   ],
+   "regressed": [
+    "at 24 px the tiers read as an arch or a horseshoe"
+   ],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

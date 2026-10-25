@@ -1,0 +1,36 @@
+{
+ "name": "committee_table",
+ "object": "a committee table: a long table with name cards along it",
+ "distinguish": "A long table with a front panel to the floor and three white tent-shaped name cards along it; the library's meeting is people round a table, and a dining table has plates.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "one name card rises: that member has the floor"
+ },
+ "parts": [
+  {
+   "id": "panel",
+   "job": "the front panel down to the floor"
+  },
+  {
+   "id": "top",
+   "job": "the long table top"
+  },
+  {
+   "id": "card_a",
+   "job": "a member's name card"
+  },
+  {
+   "id": "card_b",
+   "job": "the middle name card, which rises; the mark"
+  },
+  {
+   "id": "card_c",
+   "job": "a member's name card"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate",
+  "extrude"
+ ]
+}

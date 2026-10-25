@@ -235,6 +235,119 @@
     "laborer",
     "foreman"
    ]
+  },
+  "process_step": {
+   "synonyms": [
+    "process step",
+    "step",
+    "next step",
+    "stage",
+    "action step",
+    "chevron"
+   ]
+  },
+  "blood_sample": {
+   "synonyms": [
+    "blood sample",
+    "blood test",
+    "blood tube",
+    "blood vial",
+    "vial of blood",
+    "tube of blood",
+    "sample tube",
+    "blood collection tube"
+   ]
+  },
+  "triage_tag": {
+   "synonyms": [
+    "triage tag",
+    "triage",
+    "triage label",
+    "medical tag",
+    "casualty tag",
+    "emergency tag",
+    "patient tag"
+   ]
+  },
+  "ambulance": {
+   "synonyms": [
+    "ambulance",
+    "ambulance van",
+    "emergency vehicle",
+    "ambulance truck"
+   ]
+  },
+  "chamber": {
+   "synonyms": [
+    "chamber",
+    "parliament",
+    "parliament chamber",
+    "debating chamber",
+    "senate chamber",
+    "council chamber",
+    "assembly hall",
+    "legislature",
+    "hemicycle"
+   ]
+  },
+  "committee_table": {
+   "synonyms": [
+    "committee table",
+    "committee",
+    "committee meeting",
+    "hearing table",
+    "panel table",
+    "conference table",
+    "boardroom table"
+   ]
+  },
+  "bill_scroll": {
+   "synonyms": [
+    "bill",
+    "draft bill",
+    "scroll",
+    "draft law",
+    "proposed law",
+    "parchment",
+    "proclamation",
+    "legislation"
+   ]
+  },
+  "veto_stamp": {
+   "synonyms": [
+    "veto",
+    "veto stamp",
+    "rubber stamp",
+    "stamp",
+    "rejected stamp",
+    "refusal",
+    "denied stamp"
+   ]
+  },
+  "law_book": {
+   "synonyms": [
+    "law book",
+    "lawbook",
+    "statute book",
+    "book of laws",
+    "legal code",
+    "act of parliament",
+    "rule book",
+    "law"
+   ]
+  },
+  "capitol_dome": {
+   "synonyms": [
+    "capitol",
+    "capitol building",
+    "capitol dome",
+    "government building",
+    "parliament building",
+    "congress",
+    "statehouse",
+    "state house",
+    "domed building"
+   ]
   }
  }
 }

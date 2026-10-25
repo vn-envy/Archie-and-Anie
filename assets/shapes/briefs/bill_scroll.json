@@ -1,0 +1,39 @@
+{
+ "name": "bill_scroll",
+ "object": "a bill: a scroll of paper with the draft law written on it",
+ "distinguish": "A sheet of paper hung between two rolls, one at the top in front and one at the bottom behind, with three lines of text; the library's paper is flat on a stand, invoice a box with a slot.",
+ "motion": {
+  "verb": "drop_in",
+  "meaning": "the bill is brought in: a new law is proposed"
+ },
+ "parts": [
+  {
+   "id": "roll_bottom",
+   "job": "the bottom roll, behind the sheet"
+  },
+  {
+   "id": "sheet",
+   "job": "the paper sheet"
+  },
+  {
+   "id": "roll_top",
+   "job": "the top roll, in front of the sheet; the mark"
+  },
+  {
+   "id": "line_a",
+   "job": "a line of the text"
+  },
+  {
+   "id": "line_b",
+   "job": "a line of the text"
+  },
+  {
+   "id": "line_c",
+   "job": "the last, shorter line"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate"
+ ]
+}

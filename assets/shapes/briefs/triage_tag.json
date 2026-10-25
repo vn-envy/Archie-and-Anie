@@ -1,0 +1,36 @@
+{
+ "name": "triage_tag",
+ "object": "a triage tag: a paper tag with a red cross and a red strip",
+ "distinguish": "A white tag with cut top corners, a dark eyelet, a red cross and a red strip across its foot, as triage tags have; the library's paper is a document on a stand and has no cross.",
+ "motion": {
+  "verb": "drop_in",
+  "meaning": "the tag arrives: a patient has been sorted"
+ },
+ "parts": [
+  {
+   "id": "tag",
+   "job": "the white paper tag with cut top corners"
+  },
+  {
+   "id": "eyelet",
+   "job": "the eyelet a string goes through"
+  },
+  {
+   "id": "strip",
+   "job": "the red tear-off strip across the foot, the mark"
+  },
+  {
+   "id": "cross",
+   "job": "the red medical cross on the tag"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "triage tags carry a red cross and a red strip for the most urgent patients"
+  }
+ ],
+ "techniques": [
+  "plate"
+ ]
+}

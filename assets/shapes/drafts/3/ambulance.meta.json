@@ -1,0 +1,12 @@
+{
+ "name": "ambulance",
+ "object": "an ambulance: a white van with a red cross and a beacon",
+ "useWhen": "an ambulance or an emergency vehicle taking a patient to hospital",
+ "distinguish": "a white van with a red cross on its side and a red beacon on the roof; a freight truck has no cross or beacon, and the library has no van",
+ "domains": [
+  "health"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "external",
+ "mark": "cross"
+}

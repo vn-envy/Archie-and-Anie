@@ -1,0 +1,107 @@
+{
+ "name": "law_book",
+ "briefSha256": "8188c33dc56d18c84580f67c1d73f7fbd16300dfcd0cd96d5ad4d16d323bef69",
+ "exemplars": [
+  "hospital_bed",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "4aa8585976132548240d251bcf25151d19262342f1f0ed71be41fe472922f2ec",
+   "artSha256": "4b8bf5af197302f537cf47f908d606987b1ff881f14884fcffc2bb851f1cd9fb",
+   "briefSha256": "8188c33dc56d18c84580f67c1d73f7fbd16300dfcd0cd96d5ad4d16d323bef69",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/law_book/r1.png",
+   "crops": "outputs/p3-drafts/law_book/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/ff701cb85a6a.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "pages, cover",
+     "note": "white pages under an overhanging dark cover read as a closed book; a back cover would be a fifth solid (G1)"
+    },
+    {
+     "row": "new",
+     "where": "head, handle",
+     "note": "a gavel lying on the book says law; G8 does not place the gavel shape among its 3 nearest"
+    }
+   ],
+   "improved": [
+    "reads as a book with a gavel"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

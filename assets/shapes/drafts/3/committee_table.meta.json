@@ -1,0 +1,12 @@
+{
+ "name": "committee_table",
+ "object": "a committee table: a long table with name cards along it",
+ "useWhen": "a committee or a hearing that looks at a bill in detail before the vote",
+ "distinguish": "a long table with a front panel and three name cards along its top; meeting is people round a table, dining_table has plates, not name cards",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "meeting",
+ "kind": "external",
+ "mark": "card_b"
+}

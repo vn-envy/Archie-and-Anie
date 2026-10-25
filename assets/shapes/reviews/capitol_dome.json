@@ -1,0 +1,107 @@
+{
+ "name": "capitol_dome",
+ "briefSha256": "1d5551548e126b047870fc50807790037a32f0ca72fc5cd338637be4bdfad3c3",
+ "exemplars": [
+  "raindrop",
+  "hospital_bed"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "b77f3396b4cfe36e97a84a32e96c38b64fa77653c4693de8d32fa3bee27068ba",
+   "artSha256": "078505354fc13c3cb57f57e51a1c797f46cb8d3ded534ceebecd2b373315ef10",
+   "briefSha256": "1d5551548e126b047870fc50807790037a32f0ca72fc5cd338637be4bdfad3c3",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/capitol_dome/r1.png",
+   "crops": "outputs/p3-drafts/capitol_dome/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/b607b4d1f7df.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "dome, lantern",
+     "note": "the drum and dome are one lathe with a corner at the shoulder; the lantern sits 0.5 lower than the dome's top so its rim lands (G10)"
+    },
+    {
+     "row": "new",
+     "where": "col_a, col_b, col_c",
+     "note": "white columns on a mid base, since mid on face fails G7"
+    }
+   ],
+   "improved": [
+    "a domed building with columns reads as a capitol"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

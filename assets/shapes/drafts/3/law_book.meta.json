@@ -1,0 +1,12 @@
+{
+ "name": "law_book",
+ "object": "a law book: a thick closed book with a gavel on it",
+ "useWhen": "an act of parliament, a statute or the law a bill becomes",
+ "distinguish": "a thick closed book, white pages under a dark cover, with a gavel lying on it; library is a box of code, regulation a document, gavel alone has a block",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "regulation",
+ "kind": "external",
+ "mark": "head"
+}

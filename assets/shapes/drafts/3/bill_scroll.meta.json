@@ -1,0 +1,12 @@
+{
+ "name": "bill_scroll",
+ "object": "a bill: a scroll of paper with the draft law written on it",
+ "useWhen": "a bill or a draft law, from its first draft to the vote",
+ "distinguish": "a sheet with a roll at the top and at the bottom and lines of text; paper is a flat document on a stand, invoice a box with a slot",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "paper",
+ "kind": "external",
+ "mark": "roll_top"
+}

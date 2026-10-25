@@ -1,0 +1,107 @@
+{
+ "name": "veto_stamp",
+ "briefSha256": "a33ba38c861a3b48e11c09958c49907be8f8d7c770d267266b82a77e13ea97f6",
+ "exemplars": [
+  "raindrop",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "c544f382d850f8037f8eee6b4b1180e3b69f0f8724db63fc86d5035a2f9afd55",
+   "artSha256": "0d3c7e2ec4423bf471ad266ab983f7c9da6bbea607afe542707c29130cfc015d",
+   "briefSha256": "a33ba38c861a3b48e11c09958c49907be8f8d7c770d267266b82a77e13ea97f6",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/veto_stamp/r1.png",
+   "crops": "outputs/p3-drafts/veto_stamp/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/db8d0925bb85.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "imprint",
+     "note": "an unturned cross profile on the flat sheet projects as an X on screen; turned 45 degrees it read as a plus"
+    },
+    {
+     "row": "new",
+     "where": "base, handle",
+     "note": "a dark rubber block with a neck and a round knob; the lathe takes a corner at the neck so G13 holds"
+    }
+   ],
+   "improved": [
+    "a stamp and the X it has stamped read as a refusal"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

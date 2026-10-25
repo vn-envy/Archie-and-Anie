@@ -1,0 +1,107 @@
+{
+ "name": "triage_tag",
+ "briefSha256": "ab99bc21f7a3139ca901f913262aca9f706e0e2d5b51ea4a7baccf3c9aad4184",
+ "exemplars": [
+  "ballot_box",
+  "seedling"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "fc1a3289f93a73d308e9520bbd164c691d5ccf73d427786f34f85c00d498875f",
+   "artSha256": "910a1b8cfb12929bc9c908abcec0879cc8a22a81d5819050f4b50f0286d5cfc8",
+   "briefSha256": "ab99bc21f7a3139ca901f913262aca9f706e0e2d5b51ea4a7baccf3c9aad4184",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/triage_tag/r1.png",
+   "crops": "outputs/p3-drafts/triage_tag/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/43f4a1a2cac8.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "strip, cross",
+     "note": "the red strip across the foot and the red cross are the triage cues; the mark is the strip, 44 units across its shorter side"
+    },
+    {
+     "row": "new",
+     "where": "eyelet",
+     "note": "a dark eyelet near the cut top says tag; a luggage or price tag is the nearest wrong reading"
+    }
+   ],
+   "improved": [
+    "reads as a medical tag at 32 px"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

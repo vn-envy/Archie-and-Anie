@@ -1,0 +1,109 @@
+{
+ "name": "committee_table",
+ "briefSha256": "e2d19af07499b8792f4f00c7c7a1437f2f6e7af2fa73000f4c1cf70fb73bd3fd",
+ "exemplars": [
+  "hospital_bed",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "2d3af7a88e6ddd2b0db76deefe7a284fb853b823d0255fdba617ce561dfb14fb",
+   "artSha256": "3ae44fe7c7048a424f4724a431b24e33625b4480bf11999bd284b7068e0ba37b",
+   "briefSha256": "e2d19af07499b8792f4f00c7c7a1437f2f6e7af2fa73000f4c1cf70fb73bd3fd",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/committee_table/r1.png",
+   "crops": "outputs/p3-drafts/committee_table/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/64324a4190ed.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "panel, top",
+     "note": "the front panel is painted first and the top sits on it, as G9 wants; the top is a 4-thick plate, since a box under 6 fails G2"
+    },
+    {
+     "row": "new",
+     "where": "card_a, card_b, card_c",
+     "note": "three white tent cards are details; the middle one rises with the motion"
+    }
+   ],
+   "improved": [
+    "a long table with name cards, not a dining table"
+   ],
+   "regressed": [
+    "the name cards are small at 24 px"
+   ],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

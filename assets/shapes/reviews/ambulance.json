@@ -1,0 +1,107 @@
+{
+ "name": "ambulance",
+ "briefSha256": "d803b9ab3525a80913f18725a621b1957eba1692a75136998c5fd681e4fc00f7",
+ "exemplars": [
+  "raindrop",
+  "hospital_bed"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "df80a93f817336cacadeb257cfd9dbbbd8662fb6b8f2836ac06ae4e16e075504",
+   "artSha256": "a841d5ebf4d99f2f5f442975d7adb0411e759906f298f0d27580601970455a13",
+   "briefSha256": "d803b9ab3525a80913f18725a621b1957eba1692a75136998c5fd681e4fc00f7",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/ambulance/r1.png",
+   "crops": "outputs/p3-drafts/ambulance/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/71fd303ef041.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "wheel_back, wheel_front",
+     "note": "wheels are flattened balls touching the side face: two flat cylinders would be read as a coin stack by M"
+    },
+    {
+     "row": "new",
+     "where": "cross, beacon",
+     "note": "the red cross on the side and the red beacon on the roof set it apart from a freight truck (Appendix A risk); Mr reports no truck match"
+    }
+   ],
+   "improved": [
+    "a white van with a lower cab reads as an ambulance at 32 px"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

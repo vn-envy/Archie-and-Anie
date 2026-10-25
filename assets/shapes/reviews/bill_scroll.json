@@ -1,0 +1,107 @@
+{
+ "name": "bill_scroll",
+ "briefSha256": "216056568f2d95339353f2ad1c6fec5a94b85f4bbbecefe7f1b1fbc8c4da670b",
+ "exemplars": [
+  "ballot_box",
+  "seedling"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "e0c84d3afe442e05f7b2e9f046f54d118eae99715cba0ccb1ee6f67a7cbf7b04",
+   "artSha256": "da398686c1d153e34ee0c338fcb4a72f4683f96dccbaf0563b3b9b4d28c34fee",
+   "briefSha256": "216056568f2d95339353f2ad1c6fec5a94b85f4bbbecefe7f1b1fbc8c4da670b",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/bill_scroll/r1.png",
+   "crops": "outputs/p3-drafts/bill_scroll/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/f1a238ed7b52.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "roll_bottom, roll_top",
+     "note": "the bottom roll is behind the sheet and painted first, the top roll in front of it, so G9's order holds"
+    },
+    {
+     "row": "new",
+     "where": "line_a, line_b, line_c",
+     "note": "the lines sit lower so the top roll keeps 2.7 clear of them (G10 (e))"
+    }
+   ],
+   "improved": [
+    "a scroll with two rolls reads as a bill or a scroll"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

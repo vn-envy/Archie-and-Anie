@@ -1,0 +1,107 @@
+{
+ "name": "blood_sample",
+ "briefSha256": "12502af5ed5a166f5cc90765f2737ec6f06ac6a4cfb1714bd68ff4a3fec5f16f",
+ "exemplars": [
+  "raindrop",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-25",
+   "specSha256": "b8ec266706cd9ffc8321e1c6c6e9c74aeec78c1317a486e43957ad39ad9eada8",
+   "artSha256": "361b0de41aeae0de5b798937a7e3cea11c38ffd1ddfebd70f0df471a7380dc04",
+   "briefSha256": "12502af5ed5a166f5cc90765f2737ec6f06ac6a4cfb1714bd68ff4a3fec5f16f",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/blood_sample/r1.png",
+   "crops": "outputs/p3-drafts/blood_sample/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/eae0922ee186.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "blood, glass",
+     "note": "two parts make the fill line: a red rounded-bottom lathe below, clear glass above, so the tube reads as filled to its middle"
+    },
+    {
+     "row": "new",
+     "where": "cap",
+     "note": "a dark stopper wider than the tube; a tall red cylinder with a dark cap risks reading as a battery at 24 px"
+    }
+   ],
+   "improved": [
+    "one capped tube, not the library's rack of three open tubes"
+   ],
+   "regressed": [],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

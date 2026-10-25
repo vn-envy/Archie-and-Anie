@@ -1,0 +1,32 @@
+{
+ "name": "blood_sample",
+ "object": "a capped tube of blood, taken for a blood test",
+ "distinguish": "One upright tube with a dark cap, red blood filling its lower half and clear glass above; the library's test_tubes are three open tubes in a rack, and flask is wide lab glass.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "the cap lifts: the sample is opened for testing"
+ },
+ "parts": [
+  {
+   "id": "blood",
+   "job": "the lower half of the tube, full of red blood, with a rounded bottom; the mark"
+  },
+  {
+   "id": "glass",
+   "job": "the clear upper half of the tube"
+  },
+  {
+   "id": "cap",
+   "job": "the dark stopper on top, which the motion lifts"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the blood in the tube is red"
+  }
+ ],
+ "techniques": [
+  "lathe"
+ ]
+}
