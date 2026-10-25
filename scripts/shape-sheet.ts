@@ -146,10 +146,16 @@ async function readouts(name:string,spec:ShapeSpec,art:IconArt,meta:SidecarText|
  h+=`<p class="meta">G6 (d), the distinguishing part: ${mk.missing?esc(mk.missing):`${esc(mk.part??'')}, ${mk.extent?.toFixed(2)} units across its shorter side (at least ${g.th.g6.mark})`}. `+
   `G8 nearest: ${g.eight.nearest.map(n=>`${esc(n.id)} ${n.sim.toFixed(2)}`).join(', ')||'not measured'} (T ${g.th.T??'not set'}). Raster gates: ${esc(statusLine(g.th))}.</p>`;
  h+=`<p class="meta">Floats: ${!hasFloats?'none (assets/shapes/floats.json, WS-Ba\'s, lands at the wave-1 merge)':fl.length?fl.map(f=>`<b>${esc(f.part)}</b> at ${f.pose}: ${esc(f.reason)}`).join('; '):'none'}. `+
-  `Name-it pre-screen: ${ni?`round ${ni.cycle}.${ni.n}: ${nameIt(name,ni)} (64 px guesses: ${esc(ni.px64.join(', '))})${ni.collisions.length?`; collision candidates ${esc(ni.collisions.join(', '))}`:''}`:'not run yet'}. `+
+  `Name-it pre-screen: ${ni?`round ${ni.cycle}.${ni.n}: ${nameIt(name,ni)} (64 px guesses: ${esc(ni.px64.join(', '))})${ni.collisions.length?`; collision candidates ${esc(ni.collisions.join(', '))}`:''}`:'not run yet'}${awaits(rec)}. `+
   `${rec?.outcome==='staged'?'<b class="good">Staged.</b> ':''}`+
   `Review record: ${rec?`${rec.rounds.length} counted round${rec.rounds.length===1?'':'s'}`:'no counted rounds (sketches only)'}${rec?.outcome==='stuck'?' · <b class="bad">STUCK: its cycle reached the round cap</b>':''}.</p>`;
  return h;
+}
+/** When the last round is newer than the last pre-screen, it says so: that round's render waits for its own. */
+function awaits(rec:ShapeReview|undefined):string{
+ const last=rec?.rounds[rec.rounds.length-1],ni=rec?.nameIt;
+ if(!last||!ni||ni.cycle===last.cycle&&ni.n===last.n)return '';
+ return `; <b class="warn">round ${last.cycle}.${last.n} waits for its own pre-screen</b>`;
 }
 /** A pre-screen's result as the sheet shows it: the exact score, and the ruling when there is one, which decides. */
 function nameIt(name:string,ni:NonNullable<ShapeReview['nameIt']>):string{
@@ -157,7 +163,7 @@ function nameIt(name:string,ni:NonNullable<ShapeReview['nameIt']>):string{
  const exact=ni.hit64?'a 64 px guess equals a synonym':'no 64 px guess equals a synonym';
  if(!a)return h.hit?`<b class="good">a hit at 64 px</b> (${exact})`:`<b class="bad">no hit at 64 px</b> (${exact})`;
  return `${h.hit?'<b class="good">a hit at 64 px, by ruling</b>':'<b class="bad">no hit at 64 px</b>'} (${exact}; ${esc(a.by)} ruled ${esc(a.verdict)} on `+
-  `${esc(a.guesses.map(g=>JSON.stringify(g)).join(', '))} at ${a.px} px${a.head?`, head noun ${esc(JSON.stringify(a.head))}`:''}${a.note?`: ${esc(a.note)}`:''}${h.hit?'':`; ${esc(h.why)}`})`;
+  `${esc(a.guesses.map(g=>JSON.stringify(g)).join(', '))} at ${a.px} px${a.head?`, head noun ${esc(JSON.stringify(a.head))}`:''}${a.note?`: ${esc(a.note.replace(/\.$/,''))}`:''}${h.hit||a.verdict==='miss'?'':`; ${esc(h.why)}`})`;
 }
 /** Batch P's context: the person motif the figures must match, and the two pose tables bare (D5). */
 function previewContext():string{
