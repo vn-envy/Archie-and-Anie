@@ -287,6 +287,19 @@
    "rice or dessert with mint leaf"
   ],
   "hit64": false,
-  "collisions": []
+  "collisions": [],
+  "adjudication": {
+   "by": "the integrator",
+   "at": "2026-10-23",
+   "source": "docs/strategy/p3-integrator-log.md, 23 Oct 2026, evening: WS-Bb's batches 1-2 and the first name-it pre-screen (call 3)",
+   "px": 24,
+   "verdict": "hit",
+   "guesses": [
+    "dish of food on a plate"
+   ],
+   "head": "dish",
+   "rule": "A guess hits when it names the item's object as its head noun inside a longer phrase; a class word alone (\"molecule\", \"person\") never hits.",
+   "note": "The log counts this as a hit at 64 px, but the record holds \"dish of food on a plate\" as the 24 px answer. The 64 px answers (\"mashed potatoes with herb garnish\", \"dumpling on a plate\", \"rice or dessert with mint leaf\") are not ruled on, so staging waits for a ruling at 64 px."
+  }
  }
 }

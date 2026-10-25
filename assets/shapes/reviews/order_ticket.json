@@ -284,6 +284,20 @@
   "hit64": false,
   "collisions": [
    "invoice → invoice"
-  ]
+  ],
+  "adjudication": {
+   "by": "the integrator",
+   "at": "2026-10-23",
+   "source": "docs/strategy/p3-integrator-log.md, 23 Oct 2026, evening: WS-Bb's batches 1-2 and the first name-it pre-screen (call 3)",
+   "px": 64,
+   "verdict": "miss",
+   "guesses": [
+    "rupee receipt",
+    "torn bill / invoice",
+    "payment receipt"
+   ],
+   "rule": "A guess hits when it names the item's object as its head noun inside a longer phrase; a class word alone (\"molecule\", \"person\") never hits.",
+   "note": "the log cites \"receipt\" and \"invoice\". \"receipt\" is on order_ticket's draft list (flagged to the owner as loose on 23 Oct); the ruling stands as a miss."
+  }
  }
 }

@@ -125,6 +125,18 @@
    "user avatar with red badge"
   ],
   "hit64": false,
-  "collisions": []
+  "collisions": [],
+  "adjudication": {
+   "by": "the integrator",
+   "at": "2026-10-23",
+   "source": "docs/strategy/p3-integrator-log.md, 23 Oct 2026, evening: WS-Bb's batches 1-2 and the first name-it pre-screen (call 3)",
+   "px": 64,
+   "verdict": "miss",
+   "guesses": [
+    "person on a pedestal with red heart"
+   ],
+   "rule": "A guess hits when it names the item's object as its head noun inside a longer phrase; a class word alone (\"molecule\", \"person\") never hits.",
+   "note": "the cross reads as a heart."
+  }
  }
 }
