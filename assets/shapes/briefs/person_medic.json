@@ -1,12 +1,29 @@
 {
  "name": "person_medic",
  "object": "a medic with a red cross on their chest",
- "distinguish": "A standing person on the house disc with a red cross on the chest; the library's customer, team and mentor figures carry no badge, and hospital_bed has its cross on a headboard.",
- "motion": {"verb": "lift", "meaning": "a small hop: this person is the one acting now, as the library's customer does"},
+ "distinguish": "A standing person with a red medical cross on the chest: equal straight arms, at least 12 units across at the default size, so it reads as a cross, not a heart; customer, team and mentor have no cross.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
  "parts": [
-  {"id": "disc", "job": "the violet disc the house person stands on (customer, team, mentor)"},
-  {"id": "medic", "job": "the standing person, its medic_cross prop on the torso frame"}
+  {
+   "id": "disc",
+   "job": "the violet disc the house person stands on (customer, team, mentor), a floor, not a pedestal"
+  },
+  {
+   "id": "medic",
+   "job": "the standing person; the cross centred on the chest frame, equal straight arms, at the people scale"
+  }
  ],
- "accents": [{"accent": "hot", "reason": "the red cross of medical care"}],
- "techniques": ["figure", "plate"]
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the red cross of medical care"
+  }
+ ],
+ "techniques": [
+  "figure",
+  "plate"
+ ]
 }

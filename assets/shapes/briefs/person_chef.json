@@ -1,12 +1,24 @@
 {
  "name": "person_chef",
  "object": "a chef in a tall white chef's hat",
- "distinguish": "A standing person on the house disc in a tall white toque; the library's customer, team and mentor figures are bare-headed.",
- "motion": {"verb": "lift", "meaning": "a small hop: this person is the one acting now, as the library's customer does"},
+ "distinguish": "A standing person in a white chef's toque: tall, pleated and puffed out wider than its band at the top, so it reads as a cook's hat, not a soldier's busby; the library's customer, team and mentor are bare-headed.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
  "parts": [
-  {"id": "disc", "job": "the violet disc the house person stands on (customer, team, mentor)"},
-  {"id": "chef", "job": "the standing person, its toque prop on the head frame"}
+  {
+   "id": "disc",
+   "job": "the violet disc the house person stands on (customer, team, mentor), a floor, not a pedestal"
+  },
+  {
+   "id": "chef",
+   "job": "the standing person; the toque on the head frame, puffed wider than its band, at the people scale"
+  }
  ],
  "accents": [],
- "techniques": ["figure", "plate"]
+ "techniques": [
+  "figure",
+  "plate"
+ ]
 }
