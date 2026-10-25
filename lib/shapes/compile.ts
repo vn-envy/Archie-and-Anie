@@ -2,8 +2,8 @@ import {createKit,type Anim,type Kit,type KitPalette,type Layout,type PaletteTok
 import {AXIS_FRAME,AXIS_VEC,ISO_RX,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,
  type Capsule,type Frame,type Loop,type Primitives,type Solid,type ToneName,type TubeEnd,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
 import {onFace,onOrIn} from './face.ts';
-import {AXIS_FACE,COLLAR_W,PLANE_FACE,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
- type Role,type SpecPart} from './spec.ts';
+import {AXIS_FACE,COLLAR_W,PLANE_FACE,PROP_FRAME,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
+ type PropFrame,type Role,type SpecPart} from './spec.ts';
 import {KIT_SHAPES,shapeById} from './registry.ts';
 import {ART_STATES,ShapeError,type ArtEntry,type CsId,type IconArt,type KitMajor,type ShapeSpec} from './types.ts';
 /** The kit-shape compilers, one per kit major, dispatched on spec.kit (D5). Every major ever shipped stays here, so a
@@ -73,8 +73,11 @@ export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:
  /** the solid the part draws, for the geometry gates (G9 reads it; a glyph has none), and for a part drawn from pieces
   *  in a fixed paint order (a figure), each piece's solid in that order */
  solid?:Solid;pieces?:{name:string;solid:Solid}[];
- /** a figure's prop (its one mark, G1) and the token of the piece it rests on, which G7 reads it against */
- prop?:{token:PaletteToken;host:PaletteToken};
+ /** a figure's prop (its one mark, G1): its main token and the token of the piece it rests on (G7 reads every token
+  *  it is drawn in against that), the piece, its solid, its own items in paint order and the pieces drawn again over
+  *  it (G9), the pieces it covers (G10 (c) exempts them), and, for a mark drawn on its piece's surface, points on it
+  *  (G10 (a)) */
+ prop?:{token:PaletteToken;host:PaletteToken;tones:PaletteToken[];on:string;solid:Solid;items:{name:string;solid:Solid}[];over:string[];covers:string[];decal?:V3[]};
  /** a tube's run for the seating gate (G10 (d), (f)-(h)): its centreline in world units (P13's bends rounded), its
   *  radius (the band's half-width on screen, in world units), its gauge, and which ends are drawn flat */
  tube?:{line:V3[];r:number;gauge:number;flat:[boolean,boolean];
@@ -86,9 +89,13 @@ export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:
 /** A fitted or union outline before layout: its part, its dense outline (a union's is made when read) and the curve
  *  drawn for it. */
 export type FittedOutline={part:number;dense:Pt[];path:PathSeg[]};
-/** `owners`: the part that draws each element of the clean art, in paint order (the screen gates name parts by it). */
+/** `owners`: the part that draws each element of the clean art, in paint order (the screen gates name parts by it).
+ *  `staticFit`: the still's larger extent after layout, a figure's prop left out (D5: people share one scale, so a
+ *  figure is fitted without its prop, the integrator's call 4 of 23 Oct); `propFit`, when a prop is drawn, the same
+ *  with it, and `propBox` the box the props' shapes take after layout (layout units, strokes left out: G6 (d) reads
+ *  their shorter side). */
 export type CompileReport={art:IconArt;plans:PartPlan[];scale:number;target:number;passes:number;staticFit:number;span:number;tol:number;fitted:FittedOutline[];
- owners:number[]};
+ owners:number[];propFit?:number;propBox?:[number,number,number,number]};
 
 type Face3={centre:V3;e1:V3;e2:V3;dims:[number,number];axis:Axis};
 /** A shape whose geometry waits for the layout scale (see the header): drawn with probe geometry, then redrawn in place. */
@@ -100,10 +107,15 @@ type Ctx={s:KitShapeSpec;kit:Kit;pr:Primitives;ids:Map<string,number>;plans:Part
  /** each kit-2 tube's run for a layout scale, made once per scale */
  runs:Map<number,(scale:number)=>Run2>;
  /** each profiled part's loop and its extent, made once per compile */
- loops:Map<number,{loop:Loop;box:[number,number,number,number]}>};
+ loops:Map<number,{loop:Loop;box:[number,number,number,number]}>;
+ /** the shapes the figures' props draw, which the layout's fit leaves out; and the frame a planted control puts every
+  *  prop on */
+ props:Set<Shape>;propFrame?:PropFrame};
 type Drawing={shapes:Shape[];plans:PartPlan[];grow?:Pt;deferred:Deferred[];outlines:FittedOutline[];
  /** the part each drawn shape belongs to */
- partOf:Map<Shape,number>;runs:Map<number,(scale:number)=>Run2>};
+ partOf:Map<Shape,number>;runs:Map<number,(scale:number)=>Run2>;
+ /** the shapes the figures' props draw (Ctx.props) */
+ props:Set<Shape>};
 type Tones={role:Role;base?:ToneName;strong?:ToneName;tk:(t:ToneName)=>PaletteToken;own:(n:V3)=>PaletteToken;side:(n:V3)=>PaletteToken};
 
 /** A tone colours the part's own face (a box's top, a cylinder's end, a plate's or an extrusion's cap); its other
@@ -217,17 +229,21 @@ function drawLathe2(c:Ctx,p:Extract<SpecPart,{p:'lathe'}>,plan:PartPlan,T:Tones)
  for(const b of out.bands)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
  return [...out.bands.map(b=>b.shape),...(out.cap?[out.cap]:[])];
 }
-/** The props P10 draws so far; the rest come with WS-Ba step 5. */
-const DRAWN_PROPS=new Set(['medic_cross','toque']);
-/** P10, the figure: its pose table's pieces in their fixed order, then its prop. Its torso and a lathe prop are fitted
- *  once the layout scale is known, as P11's bands are. */
+/** P10, the figure: its pose table's pieces in their fixed order, then its prop at its frame (PROP_FRAME; a compile
+ *  option plants it on another frame, for check-shapes' control). Its torso and a lathe prop are fitted once the layout
+ *  scale is known, as P11's bands are. Its solid holds its prop, so the gates between parts read the prop with it. */
 function drawFigure(c:Ctx,p:Extract<SpecPart,{p:'figure'}>,plan:PartPlan,T:Tones):Shape[]{
- if(p.prop!==undefined&&!DRAWN_PROPS.has(p.prop))notYet(`the ${p.prop} prop`,'WS-Ba step 5',plan.name);
- const at=p.at??[0,0],f=c.pr.figure({pose:p.pose,u:at[0],v:at[1],face:p.face??'right',prop:p.prop,side:n=>T.side(n)});
+ const at=p.at??[0,0],frame=p.prop===undefined?undefined:c.propFrame??PROP_FRAME[p.prop];
+ const f=c.pr.figure({pose:p.pose,u:at[0],v:at[1],face:p.face??'right',prop:p.prop,frame,side:n=>T.side(n)});
  const tones=[...new Set(f.pieces.map(x=>x.tone as PaletteToken))],head=f.pieces.find(x=>x.name==='head')!.tone as PaletteToken;
  plan.faces={body:tones[0],...(tones[1]?{side:tones[1]}:{}),...(f.prop?{prop:f.prop.tone as PaletteToken}:{})};plan.top=head;plan.box=f.box;
- plan.pieces=f.pieces.map(({name,solid})=>({name,solid}));plan.solid={k:'group',of:f.pieces.map(x=>x.solid)};
- if(f.prop)plan.prop={token:f.prop.tone as PaletteToken,host:f.pieces.find(x=>x.name===f.prop!.on)!.tone as PaletteToken};
+ plan.pieces=f.pieces.map(({name,solid})=>({name,solid}));plan.solid={k:'group',of:[...f.pieces.map(x=>x.solid),...(f.prop?[f.prop.solid]:[])]};
+ if(f.prop){
+  const q=f.prop;
+  plan.prop={token:q.tone as PaletteToken,host:f.pieces.find(x=>x.name===q.on)!.tone as PaletteToken,tones:q.tones as PaletteToken[],on:q.on,solid:q.solid,
+   items:q.items,over:q.over,covers:q.covers,...(q.decal?{decal:q.decal}:{})};
+  for(const x of f.propShapes)c.props.add(x);
+ }
  for(const b of f.fits)c.deferred.push({shape:b.shape,kind:'fit',part:plan.index,dense:b.dense.loop,segs:sc=>sc>0?c.pr.latheSegs(b.dense,CURVE_TOL*FIT_MARGIN/sc):fitPath(b.dense.loop,true,0)});
  return f.shapes;
 }
@@ -414,8 +430,8 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
 
 /** The drawing of a parsed spec: the kit shapes in paint order (the motion group's class set), what was decided per
  *  part, and the shapes that wait for the layout scale. */
-function draw(s:KitShapeSpec,kit:Kit,pr:Primitives):Drawing{
- const c:Ctx={s,kit,pr,ids:new Map(),plans:[],deferred:[],outlines:[],loops:new Map(),before:new Map(),finish:[],partOf:new Map(),runs:new Map()};
+function draw(s:KitShapeSpec,kit:Kit,pr:Primitives,propFrame?:PropFrame):Drawing{
+ const c:Ctx={s,kit,pr,ids:new Map(),plans:[],deferred:[],outlines:[],loops:new Map(),before:new Map(),finish:[],partOf:new Map(),runs:new Map(),props:new Set(),...(propFrame?{propFrame}:{})};
  s.parts.forEach((p,i)=>{if(p.id!==undefined)c.ids.set(p.id,i);});
  const shapes:Shape[][]=[];
  s.parts.forEach((p,i)=>{
@@ -438,7 +454,7 @@ function draw(s:KitShapeSpec,kit:Kit,pr:Primitives):Drawing{
   /* kit.G copied the array it was given, so the group's children are appended to it directly */
   (flat[flat.length-1].ch as Shape[]).push(...sh);
  });
- return {shapes:flat,plans:c.plans,grow,deferred:c.deferred,outlines:c.outlines,partOf,runs:c.runs};
+ return {shapes:flat,plans:c.plans,grow,deferred:c.deferred,outlines:c.outlines,partOf,runs:c.runs,props:c.props};
 }
 function motionAnim(kit:Kit,verb:string,amount:number|undefined):Anim[]{
  switch(verb){
@@ -457,16 +473,16 @@ function redraw(kit:Kit,x:Deferred,scale:number){
  x.shape.cmd=f.cmd;x.shape.pts=f.pts;x.shape.arcs=f.arcs;if(x.kind==='fit')x.path=segs;
 }
 /** Redraws the deferred shapes for the scale layout() will give the drawing at `target` (fit(): the target over the
- *  drawing's larger extent). Fitted outlines are redrawn only when `fits` is set, since a shrink pass only lowers the
- *  scale and with it their tolerance in layout units; tubes are redrawn until their width and the scale agree (each
- *  round changes the scale by about gauge / target of the last change). Returns the scale the outlines were fitted
- *  for, or 0. */
+ *  drawing's larger extent, a figure's prop left out: compileReport hands layout() the target that gives that scale).
+ *  Fitted outlines are redrawn only when `fits` is set, since a shrink pass only lowers the scale and with it their
+ *  tolerance in layout units; tubes are redrawn until their width and the scale agree (each round changes the scale by
+ *  about gauge / target of the last change). Returns the scale the outlines were fitted for, or 0. */
 function settle(kit:Kit,d:Drawing,target:number,fits:boolean):number{
  if(!d.deferred.length)return 0;
  /* the extent of everything else is measured once; bbox() is a min and max over every shape, so it combines */
  const moving=new Set<Shape>(d.deferred.map(x=>x.shape)),still:Shape[]=[];
- kit.walk(d.shapes,x=>{if(!moving.has(x))still.push(x);});
- const fixed=kit.bbox(still),deferred=[...moving];
+ kit.walk(d.shapes,x=>{if(!moving.has(x)&&!d.props.has(x))still.push(x);});
+ const fixed=kit.bbox(still),deferred=d.props.size?[...moving].filter(x=>!d.props.has(x)):[...moving];
  const measure=()=>{const b=kit.bbox(deferred);return target/Math.max(Math.max(b[2],fixed[2])-Math.min(b[0],fixed[0]),Math.max(b[3],fixed[3])-Math.min(b[1],fixed[1]));};
  let sc=measure(),fitScale=0;
  if(fits)for(const x of d.deferred)if(x.kind==='fit'){redraw(kit,x,sc);fitScale=sc;}
@@ -519,27 +535,46 @@ const TRUSTED=new WeakSet<object>(Object.values(KIT_SHAPES));
  *  synchronous, so they never overlap). */
 let shared:{kit:Kit;pr:Primitives}|undefined;
 const ICON='s';
+/** The larger side of a box from bbox(). */
+const extentOf=(b:number[])=>Math.max(b[2]-b[0],b[3]-b[1]);
+/** The target layout() is handed so that its fit (the target over the whole drawing's larger extent) gives the scale
+ *  `target` gives the drawing without its props: people share one scale, whatever prop they hold (D5; the integrator's
+ *  call 4 of 23 Oct). With no prop it is the target itself. */
+function fitTarget(kit:Kit,d:Drawing,target:number):number{
+ if(!d.props.size)return target;
+ const bare:Shape[]=[];kit.walk(d.shapes,x=>{if(!d.props.has(x))bare.push(x);});
+ return target*extentOf(kit.bbox(d.shapes))/extentOf(kit.bbox(bare));
+}
+/** The laid-out leaves of the still (no motion-only group), with or without the props' shapes: layout works on a copy,
+ *  so the laid-out shapes mirror the drawn ones. */
+function stillLeaves(d:Drawing,laid:Shape[],props:boolean|'only'):Shape[]{
+ const out:Shape[]=[];
+ const zip=(a:Shape[],b:Shape[])=>a.forEach((x,k)=>{const y=b[k];if(y.motionOnly)return;if(x.t==='g'){zip(x.ch!,y.ch!);return;}
+  if(props===true||(props==='only')===d.props.has(x))out.push(y);});
+ zip(d.shapes,laid);return out;
+}
 /** Majors 1 and 2, with everything the gates read. Kit 2 draws every kit-1 kind with the same drawers, except where
- *  drawPart says otherwise. `directEmit` emits each state on its own (check-shapes compares). */
-export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean}={}):CompileReport{
+ *  drawPart says otherwise. `directEmit` emits each state on its own (check-shapes compares); `propFrame` draws every
+ *  figure's prop on that frame instead of its own (check-shapes' planted control: a hand prop on the head frame). */
+export function compileReport(spec:ShapeSpec,opts:{directEmit?:boolean;propFrame?:PropFrame}={}):CompileReport{
  const s=(spec!==null&&typeof spec==='object'&&TRUSTED.has(spec)?spec:parseShapeSpec(spec)) as unknown as KitShapeSpec;
  if(s.kit!==1&&s.kit!==2)throw new ShapeError(`Kit major ${String(s.kit)} has no compiler.`);
  if(!shared){const kit=createKit();shared={kit,pr:primitives(kit)};}
- const {kit,pr}=shared,d=draw(s,kit,pr);
+ const {kit,pr}=shared,d=draw(s,kit,pr,opts.propFrame);
  try{
   let target=s.size??100,passes=0;
   const fitScale=settle(kit,d,target,true);
   kit.ICONS[ICON]={build:()=>structuredClone(d.shapes),family:s.family,size:s.size};
   if(s.motion){const anim=motionAnim(kit,s.motion.verb,s.motion.amount);kit.ANIM[ICON]=()=>({m:anim});}
-  let L=kit.layout(ICON,target);
-  if(L.span>kit.FRAME){target=target*(kit.FRAME/L.span)*0.995;settle(kit,d,target,false);L=kit.layout(ICON,target);passes=1;}
+  let L=kit.layout(ICON,fitTarget(kit,d,target));
+  if(L.span>kit.FRAME){target=target*(kit.FRAME/L.span)*0.995;settle(kit,d,target,false);L=kit.layout(ICON,fitTarget(kit,d,target));passes=1;}
   if(d.grow)kit.walkG(L.shapes,g=>{if(g.cls==='m'&&g.path)g.origin=[g.path[0][0],g.path[0][1]];});
-  const b=kit.bbox(L.shapes.filter(x=>!x.motionOnly));
+  const b=d.props.size?kit.bbox(stillLeaves(d,L.shapes,false)):kit.bbox(L.shapes.filter(x=>!x.motionOnly));
   screenSolids(s,d.plans,L.scale,d.runs);
-  return {art:emitStates(kit,L,s.family,opts.directEmit===true),plans:d.plans,scale:L.scale,target,passes,staticFit:Math.max(b[2]-b[0],b[3]-b[1]),span:L.span,
+  return {art:emitStates(kit,L,s.family,opts.directEmit===true),plans:d.plans,scale:L.scale,target,passes,staticFit:extentOf(b),span:L.span,
    tol:fitScale?CURVE_TOL*FIT_MARGIN*L.scale/fitScale:0,
    fitted:[...d.outlines,...d.deferred.filter(x=>x.kind==='fit').map(x=>({part:x.part,dense:x.dense!,path:x.path!}))].sort((a,b)=>a.part-b.part),
-   owners:ownersOf(d,L.shapes)};
+   owners:ownersOf(d,L.shapes),...(d.props.size?{propFit:extentOf(kit.bbox(stillLeaves(d,L.shapes,true))),propBox:kit.bbox(stillLeaves(d,L.shapes,'only')) as [number,number,number,number]}:{})};
  }finally{delete kit.ICONS[ICON];delete kit.ANIM[ICON];}
 }
 function compileV1(spec:ShapeSpec):IconArt{return compileReport(spec).art;}

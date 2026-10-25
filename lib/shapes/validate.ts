@@ -26,10 +26,11 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *    element; every stroked filled face is exactly 1.7; tube gauges are 4, 6 or 8 (spec.ts), and a tube is drawn as a
  *    filled band outlined at 1.7, never as a stroke its gauge wide.
  *  - G5 frame: after layout the still is size (or 100) ± 0.5 across, the motion's extent is at most 122 (FRAME), and
- *    at most one shrink pass ran.
+ *    at most one shrink pass ran. A figure is fitted without its prop (people share one scale, D5), so the still is
+ *    measured without it too; the motion's extent holds the prop.
  *  - G7 contrast: every mark differs from its `on` host's top-face tone (the token of the host's up-facing surface,
  *    PartPlan.top) by at least 0.12 in WCAG 2.x relative luminance (sRGB linearised) of the resolved hex, in all 6
- *    states.
+ *    states; a figure's prop, in every tone it is drawn in, from the piece it rests on.
  *  - G9 depth order (kit 2; reported for kit 1 by check-shapes): lib/shapes/depth.ts.
  *  - G10 seated, (a)-(d) and (f)-(i) (kit 2; reported for kit 1 by check-shapes): lib/shapes/seat.ts. (e) and G12 read
  *    the compiled SVG, so scripts/lib/screen-gates.ts has them; build-shapes, shape-draft and check-shapes run them.
@@ -179,10 +180,10 @@ function frame(s:KitShapeSpec,r:CompileReport,issue:Issue){
 function contrast(s:KitShapeSpec,plans:PartPlan[],issue:Issue){
  const kit=createKit();
  for(const p of plans){
-  /* a figure's prop is its one mark, read against the piece it rests on */
-  if(p.prop)for(const st of ART_STATES){
-   const pal=kit.pal(s.family,st),d=Math.abs(luminance(pal[p.prop.token])-luminance(pal[p.prop.host]));
-   if(d<CONTRAST)issue('G7',`the prop (${p.prop.token}) against the ${p.prop.host} it rests on differs by ${d.toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
+  /* a figure's prop is its one mark, read against the piece it rests on, in every tone it is drawn in */
+  if(p.prop)for(const st of ART_STATES)for(const t of p.prop.tones){
+   const pal=kit.pal(s.family,st),d=Math.abs(luminance(pal[t])-luminance(pal[p.prop.host]));
+   if(d<CONTRAST)issue('G7',`the prop (${t}) against the ${p.prop.host} it rests on differs by ${d.toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
   }
   if(p.role!=='mark')continue;
   if(!p.host){issue('G7','a mark has no host top face to read against',p.name);continue;}

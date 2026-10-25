@@ -477,12 +477,16 @@ export function primitives(kit:Kit){
   *  exact union outline), so a joint never paints one limb over the other; or the torso, a P11 lathe. Pieces paint in
   *  the table's order. The figure stands at (u, v) on w = FIGURE_FLOOR, facing right (+u) or left (+v): facing left
   *  swaps u and v, which mirrors the screen and keeps every depth, so one order serves both. The prop, if any, is drawn
-  *  last, at its frame. */
- function figure(o:{pose:'stand'|'sit';u:number;v:number;face:'left'|'right';prop?:string;side:(n:V3)=>string}):FigureDrawing{
+  *  last, at its frame (`frame`: the one PROP_FRAME names; check-shapes plants a prop on another frame), from PROPS_P10:
+  *  its shapes, then any piece it is drawn over (a gown, which a garment's place in the order would put before the head
+  *  and the near arm, draws those two again over itself). */
+ function figure(o:{pose:'stand'|'sit';u:number;v:number;face:'left'|'right';prop?:string;frame?:'hand'|'head'|'torso';side:(n:V3)=>string}):FigureDrawing{
   const T=POSES_P10[o.pose],W=(q:readonly number[]):V3=>o.face==='left'?[o.u+q[1],o.v+q[0],q[2]]:[o.u+q[0],o.v+q[1],q[2]];
-  const dirOf=(a:'f'|'l'|'w')=>W(LOCAL[a]).map((x,i)=>x-W([0,0,0])[i]) as V3;
+  const dirOf=(a:readonly number[])=>{const p=W(a),z=W([0,0,0]);return [p[0]-z[0],p[1]-z[1],p[2]-z[2]] as V3;};
   const shapes:Shape[]=[],pieces:{name:string;solid:Solid;tone:string}[]=[],fits:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[]=[];
   const lo:V3=[Infinity,Infinity,Infinity],hi:V3=[-Infinity,-Infinity,-Infinity],take=(p:V3,r:number[])=>{for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]-r[i]);hi[i]=Math.max(hi[i],p[i]+r[i]);}};
+  /* each capsule piece's outline, so a prop drawn over it can draw it again */
+  const outlines=new Map<string,{segs:PathSeg[];tone:string}>();
   for(const q of T.pieces){
    if('torso' in q){
     const at=W(q.torso),t=lathe2(at,TORSO_P10,[],{side:o.side,cap:'face'}),r=Math.max(...TORSO_P10.map(x=>x[0]));
@@ -492,24 +496,56 @@ export function primitives(kit:Kit){
    }
    const caps=q.caps.map(([a,b,r])=>({a:W(a),b:W(b),r}));
    const segs=caps.length===1?tubeSegs([caps[0].a,caps[0].b],2*ISO_RX*caps[0].r):unionOutline(caps.map(c=>capsuleRegion(c.a,c.b,c.r))).segs;
-   shapes.push(kit.path(segs,q.tone,'stroke',1.7));
+   shapes.push(kit.path(segs,q.tone,'stroke',1.7));outlines.set(q.name,{segs,tone:q.tone});
    pieces.push({name:q.name,solid:{k:'caps',caps},tone:q.tone});
    for(const c of caps){take(c.a,[c.r,c.r,c.r]);take(c.b,[c.r,c.r,c.r]);}
   }
-  const frames=Object.fromEntries(Object.entries(T.frames).map(([k,f])=>[k,{at:W(f.at),axis:dirOf(f.axis),on:f.on}])) as FigureDrawing['frames'];
-  let prop:FigureDrawing['prop'];
-  if(o.prop==='medic_cross'){
-   /* a red cross on the chest: flat, on the plane square to the frame's axis, 7 across */
-   const f=frames.torso;
-   shapes.push(onPlane(crossP(7,7/3),{o:f.at,e1:dirOf('l'),e2:[0,0,1]},'hot'));prop={tone:'hot',on:f.on};
-   take(f.at,[3.5,3.5,3.5]);
-  }else if(o.prop==='toque'){
-   /* a chef's hat on the head: a P11 band, then the puff, white */
-   const f=frames.head,t=lathe2(f.at,TOQUE_P10,[1],{side:()=>'white',cap:'white'});
-   shapes.push(...t.bands.map(b=>b.shape));fits.push(...t.bands);prop={tone:'white',on:f.on};
-   const r=Math.max(...TOQUE_P10.map(x=>x[0]));take(add(f.at,[0,0,TOQUE_P10[TOQUE_P10.length-1][1]]),[r,r,0]);
-  }
-  return {shapes,pieces,fits,frames,box:[lo,hi],...(prop?{prop}:{})};
+  const frames=Object.fromEntries(Object.entries(T.frames).map(([k,f])=>[k,{at:W(f.at),axis:dirOf(LOCAL[f.axis]),on:f.on}])) as FigureDrawing['frames'];
+  if(o.prop===undefined)return {shapes,pieces,fits,frames,box:[lo,hi],propShapes:[]};
+  const draw=PROPS_P10[o.prop];
+  if(!draw)throw new Error(`P10 draws no prop ${o.prop}`);
+  const fr=T.frames[o.frame??'hand'],torso=T.pieces.find(x=>'torso' in x) as {torso:L3},head=T.pieces.find(x=>x.name==='head') as {caps:(readonly [L3,L3,number])[]};
+  const made=draw({pose:o.pose,frame:fr.at,axis:LOCAL[fr.axis],torso:torso.torso,head:head.caps[0][0],headR:head.caps[0][2],
+   draw:propTools(W,dirOf,take,fits)});
+  const own=[...made.shapes],again=(made.over??[]).map(n=>{const x=outlines.get(n)!;return kit.path(x.segs,x.tone,'stroke',1.7);});
+  shapes.push(...own,...again);
+  return {shapes,pieces,fits,frames,box:[lo,hi],propShapes:[...own,...again],
+   prop:{tone:made.tones[0],tones:made.tones,on:fr.on,solid:made.items.length===1?made.items[0].solid:{k:'group',of:made.items.map(x=>x.solid)},
+    items:made.items,over:made.over??[],covers:made.covers??[],...(made.decal?{decal:made.decal}:{})}};
+ }
+ /** What a prop draws with: world points and directions from the figure's own (f, l, w), and blocks, cylinders, rods,
+  *  balls, plates, lathes and marks on a surface, each in one tone and outlined at 1.7 (a mark, unstroked), each with the
+  *  solid the geometry gates read. Every one takes the figure's coordinates, so it is drawn mirrored when the figure
+  *  faces left. */
+ function propTools(W:(q:readonly number[])=>V3,D:(d:readonly number[])=>V3,take:(p:V3,r:number[])=>void,fits:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[]){
+  const grow=(p:V3,r=0)=>take(p,[r,r,r]);
+  /** a block from local corner lo to hi */
+  const block=(l0:L3,l1:L3,t:string)=>{const a=W(l0),b=W(l1),lo:V3=[0,1,2].map(i=>Math.min(a[i],b[i])) as V3,hi:V3=[0,1,2].map(i=>Math.max(a[i],b[i])) as V3;grow(lo);grow(hi);
+   return {shapes:kit.box(lo[0],lo[1],lo[2],hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2],{top:t,left:t,right:t}),solid:{k:'box',lo,hi} as Solid};};
+  /** a cylinder between two local centres on one axis, its wall in one tone and its near end in another */
+  const cylinder=(l0:L3,l1:L3,r:number,wall:string,end=wall)=>{const a=W(l0),b=W(l1);grow(a,r);grow(b,r);
+   return {shapes:cylAxis(a,b,r,wall as ToneName,end as ToneName),solid:{k:'cyl',from:a,to:b,r} as Solid};};
+  /** a rod along local points (P6's band, its world radius r), round at both ends */
+  const rod=(pts:L3[],r:number,t:string)=>{const q=pts.map(W);for(const p of q)grow(p,r);
+   return {shapes:[kit.path(tubeSegs(q,2*ISO_RX*r),t,'stroke',1.7)],solid:{k:'caps',caps:q.slice(1).map((b,k)=>({a:q[k],b,r}))} as Solid};};
+  const ball=(c:L3,r:number,t:string)=>{const p=W(c);grow(p,r);return {shapes:[kit.circ(P(p),ISO_RX*r,t,'stroke',1.7)],solid:{k:'ell',at:p,radii:[r,r,r]} as Solid};};
+  /** a thin plate standing square to the eye's azimuth (f + l): its profile upright on the screen, its back face
+   *  through local point c, `t` thick toward the eye; and marks on its front face (unstroked). The eye's azimuth is
+   *  the same world direction whichever way the figure faces, and the plate's x runs to the screen's right either way,
+   *  so its marks never read mirrored. */
+  const sign=(c:L3,profile:Loop,t:number,tn:string,marks:{loop:Loop;tone:string}[]=[])=>{
+   const o=W(c),e1:V3=[Math.SQRT1_2,-Math.SQRT1_2,0],e2:V3=[0,0,1],n:V3=[Math.SQRT1_2,Math.SQRT1_2,0],b=loopBox(profile);
+   for(const x of [b[0],b[2]])for(const y of [b[1],b[3]])for(const z of [0,t])grow(add(add(add(o,mul(e1,x)),mul(e2,y)),mul(n,z)));
+   const front:Frame={o:add(o,mul(n,t)),e1,e2};
+   return {shapes:[...plate3(profile,{o,e1,e2},t,{cap:tn as ToneName,side:()=>tn as ToneName}),...marks.map(m=>onPlane(m.loop,front,m.tone))],
+    solid:{k:'prism',o,e1,e2,n,depth:t,loop:profile} as Solid};};
+  /** a P11 lathe about the vertical through local point c, in one tone, fitted once the layout scale is known; `cap`
+   *  false leaves its top open (a garment's neck) */
+  const turned=(c:L3,profile:[number,number][],corners:number[],tn:string,cap=true)=>{
+   const at=W(c),t=lathe2(at,profile,corners,{side:()=>tn,cap:tn}),r=Math.max(...profile.map(x=>x[0]));
+   fits.push(...t.bands);take(add(at,[0,0,profile[0][1]]),[r,r,0]);take(add(at,[0,0,profile[profile.length-1][1]]),[r,r,0]);
+   return {shapes:[...t.bands.map(b=>b.shape),...(cap&&t.cap?[t.cap]:[])],solid:{k:'lathe',at,rings:t.rings} as Solid};};
+  return {W,D,block,cylinder,rod,ball,sign,turned,P,mark:(pts:V3[],tn:string)=>{for(const p of pts)grow(p);return kit.path([['M',P(pts[0])],...pts.slice(1).map(p=>['L',P(p)] as PathSeg),['Z']],tn,null);}};
  }
 
  /* ---------- P12 (kit 2) ---------- */
@@ -655,28 +691,37 @@ function pchipSamples(pts:[number,number][]):[number,number][]{
  return out;
 }
 /** P10's drawing: the shapes in paint order, each piece's solid and tone (G9 checks their order), the outlines the
- *  compiler fits once it knows the scale, the three frames in world space, the world box, and the prop's tone and the
- *  piece it rests on. */
+ *  compiler fits once it knows the scale, the three frames in world space, the world box, the shapes the prop draws
+ *  (the compiler fits the layout without them, so people share one scale), and the prop: its main tone and every tone
+ *  it is drawn in, the piece it rests on, its solid and its own items in paint order (G9 reads them after the pieces,
+ *  and after them the pieces it is drawn over), the pieces it covers (G10 (c) exempts them) and, for a mark drawn on
+ *  its piece's surface, points on that surface (G10 (a)). */
 export type FigureDrawing={shapes:Shape[];pieces:{name:string;solid:Solid;tone:string}[];fits:{shape:Shape;dense:{loop:Pt[];right:Pt[];ax:number}}[];
- frames:Record<'hand'|'head'|'torso',{at:V3;axis:V3;on:string}>;box:[V3,V3];prop?:{tone:string;on:string}};
-/** The figure's own frame: f forward (+u facing right, +v facing left), l across toward the eye, w up. */
+ frames:Record<'hand'|'head'|'torso',{at:V3;axis:V3;on:string}>;box:[V3,V3];propShapes:Shape[];
+ prop?:{tone:string;tones:string[];on:string;solid:Solid;items:{name:string;solid:Solid}[];over:string[];covers:string[];decal?:V3[]}};
+/** The figure's own frame: f forward (+u facing right, +v facing left), l across toward the eye, w up; e is the eye's
+ *  azimuth, (f + l)/√2, the way a vertical surface faces when the eye sees it square on (its profile stays upright on
+ *  the screen, unsheared: the plane's horizontal projects to the screen's horizontal). */
 type L3=readonly [number,number,number];
-const LOCAL:Record<'f'|'l'|'w',L3>={f:[1,0,0],l:[0,1,0],w:[0,0,1]};
+const S2=Math.SQRT1_2;
+const LOCAL:Record<'f'|'l'|'w'|'e',L3>={f:[1,0,0],l:[0,1,0],w:[0,0,1],e:[S2,S2,0]};
 type PosePiece={name:string;caps:(readonly [L3,L3,number])[];tone:ToneName}|{name:string;torso:L3};
 /** The feet stand on this plane; a sitting figure's thighs rest on a seat whose top is SEAT_P10. */
 export const FIGURE_FLOOR=-24,SEAT_P10=-14.5;
 /** The torso, a P11 lathe from the hips (radius 5, wider than both legs together, so it is the pelvis too) to a point
  *  under the head. */
 export const TORSO_P10:[number,number][]=[[5,0],[5.5,4],[6,9],[5,13],[0,15]];
-/** The toque: a band (a knot at its top), then the puff. */
-const TOQUE_P10:[number,number][]=[[3.5,0],[3.5,2.5],[5,4.5],[5.5,6.5],[4,8],[0,8.5]];
+/** The toque: a band (a knot at its top), then the puff; low enough that a standing figure at the default size, with
+ *  its lift, stays inside the frame (G5) when it is fitted without its prop. */
+const TOQUE_P10:[number,number][]=[[3.5,0],[3.5,2],[4.6,3.4],[4.8,4.7],[3.4,6],[0,6.5]];
 /** The two poses, each its pieces in paint order (far side first), every axis on u, v or w (joints at 0 or 90
  *  degrees). The order is G9-clean by construction: each piece lies wholly past the ones before it in l, or above them
  *  in w (a falling ray meets the higher first), except the standing legs, whose tops end inside the torso. A bent limb
  *  is one chain, so its joint never interlocks. Limbs are mid, the bent arm and legs one silhouette each; the head is
- *  mid, so a white hat reads on it (G7). Each pose has three frames: the hand (the near forearm's end), the head (2.5
- *  above its centre, where a hat sits) and the torso (the chest's front, 0.5 inside its surface). */
-export const POSES_P10:Record<'stand'|'sit',{pieces:PosePiece[];frames:Record<'hand'|'head'|'torso',{at:L3;axis:'f'|'l'|'w';on:string}>}>={
+ *  mid, so a white hat reads on it (G7). Each pose has three frames, each a point on its piece's surface, the way out of
+ *  it there, and the piece: the hand (the near forearm's round end), the head (its top) and the torso (the chest, 9 up
+ *  the torso where it is widest, on the meridian that faces the eye). */
+export const POSES_P10:Record<'stand'|'sit',{pieces:PosePiece[];frames:Record<'hand'|'head'|'torso',{at:L3;axis:'f'|'l'|'w'|'e';on:string}>}>={
  stand:{pieces:[
   {name:'far_arm',caps:[[[0,-8,4],[0,-8,-5],2]],tone:'mid'},
   {name:'far_leg',caps:[[[0,-2.5,-8],[0,-2.5,-21.75],2.25]],tone:'mid'},
@@ -684,7 +729,7 @@ export const POSES_P10:Record<'stand'|'sit',{pieces:PosePiece[];frames:Record<'h
   {name:'torso',torso:[0,0,-8]},
   {name:'head',caps:[[[0,0,11.5],[0,0,11.5],4.5]],tone:'mid'},
   {name:'near_arm',caps:[[[0,8,4],[0,8,-2],2],[[0,8,-2],[6,8,-2],2]],tone:'mid'},
- ],frames:{hand:{at:[8,8,-2],axis:'f',on:'near_arm'},head:{at:[0,0,14],axis:'w',on:'head'},torso:{at:[5.5,0,1],axis:'f',on:'torso'}}},
+ ],frames:{hand:{at:[8,8,-2],axis:'f',on:'near_arm'},head:{at:[0,0,16],axis:'w',on:'head'},torso:{at:[6*S2,6*S2,1],axis:'e',on:'torso'}}},
  sit:{pieces:[
   {name:'far_arm',caps:[[[0,-8,2],[0,-8,-6],2]],tone:'mid'},
   {name:'far_leg',caps:[[[0,-2.5,-12.25],[10,-2.5,-12.25],2.25],[[10,-2.5,-12.25],[10,-2.5,-21.75],2.25]],tone:'mid'},
@@ -692,7 +737,115 @@ export const POSES_P10:Record<'stand'|'sit',{pieces:PosePiece[];frames:Record<'h
   {name:'torso',torso:[0,0,-10]},
   {name:'head',caps:[[[0,0,9.5],[0,0,9.5],4.5]],tone:'mid'},
   {name:'near_arm',caps:[[[0,8,2],[0,8,-4],2],[[0,8,-4],[6,8,-4],2]],tone:'mid'},
- ],frames:{hand:{at:[8,8,-4],axis:'f',on:'near_arm'},head:{at:[0,0,12],axis:'w',on:'head'},torso:{at:[5.5,0,-1],axis:'f',on:'torso'}}},
+ ],frames:{hand:{at:[8,8,-4],axis:'f',on:'near_arm'},head:{at:[0,0,14],axis:'w',on:'head'},torso:{at:[6*S2,6*S2,-1],axis:'e',on:'torso'}}},
+};
+/** The near forearm's radius: a hand prop is placed from the fist's centre, its radius back from the hand frame. */
+const FIST_R=2;
+type Drawn={shapes:Shape[];solid:Solid};
+/** What figure() hands a prop's drawer (propTools): world points and directions from the figure's (f, l, w), and
+ *  drawers that each give the shapes and the solid. */
+type PropTools={W:(q:readonly number[])=>V3;D:(d:readonly number[])=>V3;P:(q:V3)=>Pt;
+ block:(l0:L3,l1:L3,t:string)=>Drawn;cylinder:(l0:L3,l1:L3,r:number,wall:string,end?:string)=>Drawn;rod:(pts:L3[],r:number,t:string)=>Drawn;
+ ball:(c:L3,r:number,t:string)=>Drawn;sign:(c:L3,profile:Loop,t:number,tone:string,marks?:{loop:Loop;tone:string}[])=>Drawn;
+ turned:(c:L3,profile:[number,number][],corners:number[],tone:string,cap?:boolean)=>Drawn;mark:(pts:V3[],tone:string)=>Shape};
+/** A prop's drawer is given its pose, its frame (the point and the way out of the piece, in the figure's coordinates),
+ *  the torso's base, the head's centre and radius, and the drawers. It gives its shapes in paint order, its tones (the
+ *  first is its main one), its items (each part of it with a solid, in paint order), the pieces drawn again over it,
+ *  the pieces it covers, and a surface mark's points. */
+type PropIn={pose:'stand'|'sit';frame:L3;axis:L3;torso:L3;head:L3;headR:number;draw:PropTools};
+type PropOut={shapes:Shape[];tones:string[];items:{name:string;solid:Solid}[];over?:string[];covers?:string[];decal?:V3[]};
+const plus=(a:L3,b:L3):L3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const scaled=(a:L3,k:number):L3=>[a[0]*k,a[1]*k,a[2]*k];
+/** The point of a prop drawn from its frame: a hand prop from the fist's centre, a head prop from the head's centre
+ *  (its frame point less the piece's radius along the frame's axis), so a prop planted on another frame is drawn there. */
+const fistOf=(x:PropIn)=>plus(x.frame,scaled(x.axis,-FIST_R)),headOf=(x:PropIn)=>plus(x.frame,scaled(x.axis,-x.headR));
+const one=(name:string,d:Drawn)=>({name,solid:d.solid});
+/** A lathe's rim lands on a ball of radius R where the ball's section is the rim's radius a: sqrt(R² − a²) above its
+ *  centre (call 5 of 21 Oct). */
+const rimOn=(R:number,a:number)=>Math.sqrt(R*R-a*a);
+/** The twelve props of D5, each at its frame (spec.ts PROP_FRAME). Every one touches its frame's piece where the eye
+ *  sees the contact (a hand prop on the fist's front or top, a head prop on the head, the torso's on the chest), so
+ *  painted last it is in front of every piece it overlaps (G9 reads it after the pieces), and every one is at least 12
+ *  units across its shorter side at the default size (G6 (d); check-shapes measures it). Tones are those every family
+ *  reads against the figure's mid in all six states (G7): white, mark, hot and gold. */
+const PROPS_P10:Record<string,(x:PropIn)=>PropOut>={
+ /* a red cross painted on the chest where it faces the eye, so it stands upright and square on the screen: its
+    horizontal arm follows the torso round (an arc), its vertical arm the profile (a vertical line on the screen) */
+ medic_cross:x=>{
+  const A=3,B=3.5,t=1.4,rings=pchipRuns(TORSO_P10,[])[0].samples,base=x.torso,hc=x.frame[2]-base[2]+0.5;
+  const az=Math.atan2(x.frame[1]-base[1],x.frame[0]-base[0]);
+  const rAt=(h:number)=>{for(let k=1;k<rings.length;k++)if(h<=rings[k][1]){const [r0,h0]=rings[k-1],[r1,h1]=rings[k];return r0+(r1-r0)*(h-h0)/(h1-h0);}return rings[rings.length-1][0];};
+  /* (s, z): arc length round the torso from the eye's meridian, and height from the frame plus 0.5, so the cross's
+     foot clears the near forearm in front of it */
+  /* off the profile (a frame planted above the torso) the radius is held above 0, so the gate, not the drawer, refuses */
+  const on=(s:number,z:number,out=0):V3=>{const r0=Math.max(rAt(hc+z),1e-3),r=r0+out,a=az+s/r0;return x.draw.W([base[0]+r*Math.cos(a),base[1]+r*Math.sin(a),base[2]+hc+z]);};
+  const corners:[number,number][]=[[-t,-B],[t,-B],[t,-t],[A,-t],[A,t],[t,t],[t,B],[-t,B],[-t,t],[-A,t],[-A,-t],[-t,-t]],outline:V3[]=[];
+  corners.forEach((p,k)=>{const q=corners[(k+1)%corners.length],n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/0.75));for(let i=0;i<n;i++)outline.push(on(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n));});
+  const inside=(s:number,z:number)=>(Math.abs(s)<=t&&Math.abs(z)<=B)||(Math.abs(s)<=A&&Math.abs(z)<=t),decal:V3[]=[...outline],caps:Capsule[]=[];
+  for(let s=-A;s<=A+1e-9;s+=0.5)for(let z=-B;z<=B+1e-9;z+=0.5)if(inside(s,z)){decal.push(on(s,z));const p=on(s,z,0.15);caps.push({a:p,b:p,r:0.3});}
+  return {shapes:[x.draw.mark(outline,'hot')],tones:['hot'],items:[{name:'medic_cross',solid:{k:'caps',caps}}],decal};
+ },
+ toque:x=>{const h=headOf(x),d=x.draw.turned(plus(h,[0,0,rimOn(x.headR,TOQUE_P10[0][0])]),TOQUE_P10,[1],'white');return {shapes:d.shapes,tones:['white'],items:[one('toque',d)]};},
+ /* a hard hat: a brim, then its dome over the head's top */
+ hard_hat:x=>{const h=headOf(x),d=x.draw.turned(plus(h,[0,0,1]),[[6.2,0],[6.2,0.7],[4.8,1],[4.7,2.4],[3.8,4],[2.2,5],[0,5.4]],[1,2],'mark');return {shapes:d.shapes,tones:['mark'],items:[one('hard_hat',d)]};},
+ /* a mortarboard: a cap on the head, a square board on it (a diamond on the screen), and a tassel over its near edge */
+ mortarboard:x=>{
+  const h=headOf(x),a=3.9,y0=rimOn(x.headR,a),top=4.9,cap=x.draw.turned(plus(h,[0,0,y0]),[[a,0],[a,top-y0]],[],'mark',false);
+  const board=x.draw.block(plus(h,[-5,-5,top]),plus(h,[5,5,top+0.8]),'mark');
+  const cord=x.draw.rod([plus(h,[0,0,top+1.05]),plus(h,[0,4.4,top+1.05]),plus(h,[0,5.3,top+0.4]),plus(h,[0,5.3,top-2.4])],0.3,'white');
+  const knot=x.draw.ball(plus(h,[0,5.3,top-2.9]),0.7,'white');
+  return {shapes:[...cap.shapes,...board.shapes,...cord.shapes,...knot.shapes],tones:['mark','white'],items:[one('cap',cap),one('board',board),one('tassel',cord),one('knot',knot)]};
+ },
+ /* a headset: the band over the head from the near ear cup, the cup, and the microphone's boom to the mouth */
+ headset:x=>{
+  /* the band leaves the cup's top (it is the cup's radius above the ear) and ends where the head is about to hide it */
+  const h=headOf(x),R=x.headR,arc:L3[]=[],a0=Math.asin(2/(R+0.6))*180/Math.PI;for(let k=0;k<=12;k++){const a=(a0+(150-a0)*k/12)*Math.PI/180;arc.push(plus(h,[0,(R+0.6)*Math.cos(a),(R+0.6)*Math.sin(a)]));}
+  const band=x.draw.rod(arc,0.55,'mark'),cup=x.draw.cylinder(plus(h,[0,R-0.4,0]),plus(h,[0,R+0.9,0]),2,'mark');
+  const boom=x.draw.rod([plus(h,[2.4,R+0.4,-0.6]),plus(h,[3.6,3.6,-2.6])],0.4,'mark'),tip=x.draw.ball(plus(h,[3.6,3.6,-2.6]),0.75,'mark');
+  return {shapes:[...cup.shapes,...band.shapes,...boom.shapes,...tip.shapes],tones:['mark'],items:[one('cup',cup),one('band',band),one('boom',boom),one('mic',tip)]};
+ },
+ /* a coin held up against the fist's front, its face square to the forearm */
+ coin:x=>{const c=fistOf(x),d=x.draw.cylinder(plus(c,[FIST_R,0,2.5]),plus(c,[FIST_R+1,0,2.5]),4,'gold');return {shapes:d.shapes,tones:['gold'],items:[one('coin',d)]};},
+ /* a sheet held up in front of the fist, square to the eye, with three lines of text */
+ sheet:x=>{
+  const c=fistOf(x),at=plus(c,scaled(LOCAL.e,FIST_R)),bar=(y:number,w:number)=>({loop:polyP([[-w/2,y],[w/2,y],[w/2,y+0.9],[-w/2,y+0.9]]),tone:'mark'});
+  const d=x.draw.sign(at,polyP([[-3.5,-2],[3.5,-2],[3.5,7],[-3.5,7]]),0.6,'white',[bar(4.6,5),bar(2.6,5),bar(0.6,3.4)]);
+  return {shapes:d.shapes,tones:['white','mark'],items:[one('sheet',d)]};
+ },
+ /* a ballot: a card held up in front of the fist, square to the eye, with a tick */
+ ballot:x=>{
+  const c=fistOf(x),at=plus(c,scaled(LOCAL.e,FIST_R));
+  const tick={loop:polyP([[-2.2,2.6],[-0.9,1.3],[1.9,4.4],[2.7,3.6],[-0.9,-0.3],[-3,1.8]]),tone:'mark'};
+  const d=x.draw.sign(at,polyP([[-3.4,-1.6],[3.4,-1.6],[3.4,5.8],[-3.4,5.8]]),0.6,'white',[tick]);
+  return {shapes:d.shapes,tones:['white','mark'],items:[one('ballot',d)]};
+ },
+ /* a gavel held up: its handle from the fist's top, its head across the top, its near face white */
+ gavel:x=>{
+  const c=fistOf(x),rh=0.75,handle=x.draw.rod([plus(c,[0,0,FIST_R+rh]),plus(c,[0,0,7])],rh,'mark');
+  const head=x.draw.cylinder(plus(c,[0,-3.5,7.75]),plus(c,[0,3.5,7.75]),1.75,'mark','white');
+  return {shapes:[...handle.shapes,...head.shapes],tones:['mark','white'],items:[one('handle',handle),one('head',head)]};
+ },
+ /* a camera held out in front of the fist: its back against the fist's front, its lens forward */
+ camera:x=>{
+  const c=fistOf(x),body=x.draw.block(plus(c,[FIST_R,-2.5,-2.5]),plus(c,[FIST_R+4,2.5,3]),'mark'),lens=x.draw.cylinder(plus(c,[FIST_R+4,0,0.25]),plus(c,[FIST_R+6,0,0.25]),1.75,'mark','white');
+  return {shapes:[...body.shapes,...lens.shapes],tones:['mark','white'],items:[one('body',body),one('lens',lens)]};
+ },
+ /* a briefcase hung from the fist, its long side along the forearm: the case low enough that the forearm hides none of
+    it, and its handle a loop from the case's top up to the fist's front, square to the forearm, where the eye sees the
+    contact (nearer the fist's underside the fist hides the handle round it) */
+ briefcase:x=>{
+  const c=fistOf(x),top=-3.5,cs=x.draw.block(plus(c,[-2,-1.3,top-6]),plus(c,[6,1.3,top]),'mark'),rr=0.45,k=FIST_R+rr;
+  const grip=x.draw.rod([plus(c,[1,0,top]),plus(c,[1.9,0,-1.9]),plus(c,[k,0,0]),plus(c,[3.7,0,-1.4]),plus(c,[4.1,0,top])],rr,'mark');
+  return {shapes:[...cs.shapes,...grip.shapes],tones:['mark'],items:[one('case',cs),one('handle',grip)]};
+ },
+ /* a gown: a garment over the torso and the upper legs, drawn in the torso's place in the order, so the head and the
+    near arm are drawn again over it; sitting, its lap covers the thighs */
+ gown:x=>{
+  const b=x.torso,over=['head','near_arm'],covers=['far_leg','near_leg'];
+  if(x.pose==='stand'){const d=x.draw.turned(b,[[6.3,-7],[5.5,-1.5],[5.75,4],[6.2,9],[5.25,13],[0,15]],[1],'white',false);return {shapes:d.shapes,tones:['white'],items:[one('gown',d)],over,covers};}
+  const lap=x.draw.block(plus(b,[-2.5,-5,-4.5]),plus(b,[12.5,5,0]),'white'),d=x.draw.turned(b,[[5.6,0],[5.75,4],[6.2,9],[5.25,13],[0,15]],[],'white',false);
+  return {shapes:[...lap.shapes,...d.shapes],tones:['white'],items:[one('lap',lap),one('gown',d)],over,covers};
+ },
 };
 /** G13's measure: how often a run's radius turns from growing to shrinking or back (level stretches skipped). */
 export function slopeTurns(samples:readonly (readonly number[])[]):number{
