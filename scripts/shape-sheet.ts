@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import '../lib/art/default.ts';
-import {DRAFTS_DIR,DRAFTS_OUT,REVIEWS_DIR,readJson,reviewSchema,roundTag,type ShapeReview} from './lib/authoring.ts';
+import {DRAFTS_DIR,DRAFTS_OUT,REVIEWS_DIR,nameItHit,readJson,readLists,reviewSchema,roundTag,type ShapeReview} from './lib/authoring.ts';
 import {RASTER_GATES,gating,libraryLabels,libraryRasters,nearest,partLayers,statusLine,type RasterGate,type SidecarText} from './lib/gates-raster.ts';
 import {FRAME,FULL,pngOf,rasterArt,svgDoc} from './lib/raster.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
@@ -146,9 +146,18 @@ async function readouts(name:string,spec:ShapeSpec,art:IconArt,meta:SidecarText|
  h+=`<p class="meta">G6 (d), the distinguishing part: ${mk.missing?esc(mk.missing):`${esc(mk.part??'')}, ${mk.extent?.toFixed(2)} units across its shorter side (at least ${g.th.g6.mark})`}. `+
   `G8 nearest: ${g.eight.nearest.map(n=>`${esc(n.id)} ${n.sim.toFixed(2)}`).join(', ')||'not measured'} (T ${g.th.T??'not set'}). Raster gates: ${esc(statusLine(g.th))}.</p>`;
  h+=`<p class="meta">Floats: ${!hasFloats?'none (assets/shapes/floats.json, WS-Ba\'s, lands at the wave-1 merge)':fl.length?fl.map(f=>`<b>${esc(f.part)}</b> at ${f.pose}: ${esc(f.reason)}`).join('; '):'none'}. `+
-  `Name-it pre-screen: ${ni?`round ${ni.cycle}.${ni.n}: ${ni.hit64?'<b class="good">a hit at 64 px</b>':'<b class="bad">no hit at 64 px</b>'} (64 px guesses: ${esc(ni.px64.join(', '))})${ni.collisions.length?`; collision candidates ${esc(ni.collisions.join(', '))}`:''}`:'not run yet'}. `+
+  `Name-it pre-screen: ${ni?`round ${ni.cycle}.${ni.n}: ${nameIt(name,ni)} (64 px guesses: ${esc(ni.px64.join(', '))})${ni.collisions.length?`; collision candidates ${esc(ni.collisions.join(', '))}`:''}`:'not run yet'}. `+
+  `${rec?.outcome==='staged'?'<b class="good">Staged.</b> ':''}`+
   `Review record: ${rec?`${rec.rounds.length} counted round${rec.rounds.length===1?'':'s'}`:'no counted rounds (sketches only)'}${rec?.outcome==='stuck'?' · <b class="bad">STUCK: its cycle reached the round cap</b>':''}.</p>`;
  return h;
+}
+/** A pre-screen's result as the sheet shows it: the exact score, and the ruling when there is one, which decides. */
+function nameIt(name:string,ni:NonNullable<ShapeReview['nameIt']>):string{
+ const h=nameItHit(name,ni,readLists()),a=ni.adjudication;
+ const exact=ni.hit64?'a 64 px guess equals a synonym':'no 64 px guess equals a synonym';
+ if(!a)return h.hit?`<b class="good">a hit at 64 px</b> (${exact})`:`<b class="bad">no hit at 64 px</b> (${exact})`;
+ return `${h.hit?'<b class="good">a hit at 64 px, by ruling</b>':'<b class="bad">no hit at 64 px</b>'} (${exact}; ${esc(a.by)} ruled ${esc(a.verdict)} on `+
+  `${esc(a.guesses.map(g=>JSON.stringify(g)).join(', '))} at ${a.px} px${a.head?`, head noun ${esc(JSON.stringify(a.head))}`:''}${a.note?`: ${esc(a.note)}`:''}${h.hit?'':`; ${esc(h.why)}`})`;
 }
 /** Batch P's context: the person motif the figures must match, and the two pose tables bare (D5). */
 function previewContext():string{

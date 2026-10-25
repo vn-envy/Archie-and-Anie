@@ -14,7 +14,8 @@ import type {IconArt,ShapeSpec} from '../../lib/shapes/types.ts';
  *    2. A redraw keeps its name and its record (templates use @<name>, D19).
  *  - assets/shapes/approvals.json: the owner's verdicts, append-only (3.10).
  *  recordProblems is the check: a P3 id with no record, a current cycle over its cap, a cycle with nothing of its own to
- *  open it, a staged outcome without a 64 px name-it hit on its last round, a last round whose spec or art is not the
+ *  open it, a pre-screen of a round it does not hold or a ruling on one that does not hold (adjudicationProblems), a
+ *  staged outcome without a 64 px name-it hit on its last round (nameItHit), a last round whose spec or art is not the
  *  approved one, or a stuck spec approved without being marked stuck. */
 export const BRIEFS_DIR='assets/shapes/briefs',REVIEWS_DIR='assets/shapes/reviews',DRAFTS_DIR='assets/shapes/drafts';
 export const APPROVALS_FILE='assets/shapes/approvals.json',AUTHORING_FILE='assets/shapes/AUTHORING.md';
@@ -103,10 +104,27 @@ export type ReviewRound=z.infer<typeof round>;
 const cycle=z.object({cycle:z.number().int().min(1),opened:z.enum(['first','redraw','floor','stuck']),batch:batch.optional(),note:text(240).optional()}).strict();
 export type ReviewCycle=z.infer<typeof cycle>;
 const guesses=z.array(text(40)).max(3);
+/** A ruling on a pre-screen's guesses (D7 leaves ambiguous answers to a person; for the pre-screen the integrator rules,
+ *  integrator log, 23 Oct 2026, evening, call 3). Where there is one, it decides the pre-screen over the exact score.
+ *  - by, at, source: who ruled, when, and where the ruling is written down;
+ *  - px and guesses: the size, and the guesses the ruling cites, each word for word as the pre-screen gave it at that size;
+ *  - verdict: hit or miss. A hit rules on one guess, and names its head noun (`head`): the words in the guess that name
+ *    the item's object, a synonym on the item's draft list. A class word alone ("molecule", "person") never hits;
+ *  - rule: the rule applied; note: anything particular to this item.
+ *  Only a sound hit at 64 px stages a spec (adjudicationProblems, nameItHit). */
+const adjudication=z.object({by:text(80),at:day,source:text(200),px:z.union([z.literal(24),z.literal(32),z.literal(64)]),verdict:z.enum(['hit','miss']),
+ guesses:z.array(text(40)).min(1).max(3),head:text(40).optional(),rule:text(240),note:text(400).optional()}).strict();
+export type Adjudication=z.infer<typeof adjudication>;
+/** One pre-screen, and the round (cycle, n and art) whose render it saw. */
+const nameItRun=z.object({at:day,cycle:z.number().int().min(1),n:z.number().int().min(1),artSha256:sha,px24:guesses,px32:guesses,px64:guesses,
+ /** the exact score (D7): a whole guess at 64 px equals a synonym after folding */
+ hit64:z.boolean(),collisions:z.array(z.string()),adjudication:adjudication.optional()}).strict();
+export type NameItRun=z.infer<typeof nameItRun>;
 export const reviewSchema=z.object({name,briefSha256:sha,exemplars:z.array(name).max(2),cycles:z.array(cycle).min(1),rounds:z.array(round),
- /** the latest pre-screen, and the round (cycle, n and art) whose render it saw */
- nameIt:z.object({at:day,cycle:z.number().int().min(1),n:z.number().int().min(1),artSha256:sha,px24:guesses,px32:guesses,px64:guesses,
-  hit64:z.boolean(),collisions:z.array(z.string())}).strict().optional(),
+ /** the latest pre-screen */
+ nameIt:nameItRun.optional(),
+ /** the pre-screens before it, oldest first: a new pre-screen moves the one before it here, ruling and all */
+ earlierNameIt:z.array(nameItRun).optional(),
  /** absent while the cycle's rounds run; staged when it may go in a batch, stuck when its cycle reached the cap */
  outcome:z.enum(['staged','stuck']).optional()}).strict();
 export type ShapeReview=z.infer<typeof reviewSchema>;
@@ -141,7 +159,9 @@ export type RecordContext={approvals:Approvals;
  /** names with a blind-naming floor failure on record (round 1), which opens a cycle */
  floors?:ReadonlySet<string>;
  /** AUTHORING.md's row ids, which findings cite */
- rows?:ReadonlySet<string>};
+ rows?:ReadonlySet<string>;
+ /** the draft synonym lists (items.json), which an adjudicated hit is held to */
+ lists?:DraftLists};
 export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
  if(raw===undefined)return [`${n}: no review record (${REVIEWS_DIR}/${n}.json)`];
  const parsed=reviewSchema.safeParse(raw);
@@ -190,15 +210,21 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   const want=nameItRender(n,roundTag(x.cycle,x.n),x.specSha256);
   if(x.nameItRender!==undefined&&x.nameItRender!==want)say(`round ${x.cycle}.${x.n} records the name-it render ${x.nameItRender}, not its own (${want})`);
  }
- /* the pre-screen is of one round's drawing: staged needs its hit on the last round */
- const last=r.rounds[r.rounds.length-1],ni=r.nameIt;
- if(ni){
-  const on=r.rounds.find(x=>x.cycle===ni.cycle&&x.n===ni.n);
-  if(!on)say(`the name-it pre-screen ran on round ${ni.cycle}.${ni.n}, which the record does not hold`);
-  else if(on.artSha256!==ni.artSha256)say(`the name-it pre-screen saw art ${ni.artSha256.slice(0,12)}, not round ${ni.cycle}.${ni.n}'s (${on.artSha256.slice(0,12)})`);
- }
+ /* each pre-screen is of one round's drawing, oldest first, and each ruling on it is sound; staged needs a hit on the
+    last round */
+ const last=r.rounds[r.rounds.length-1],ni=r.nameIt,runs=[...(r.earlierNameIt??[]),...(ni?[ni]:[])];
+ if(r.earlierNameIt?.length&&!ni)say('earlier pre-screens are recorded, but no latest one');
+ runs.forEach((x,k)=>{
+  const on=r.rounds.findIndex(y=>y.cycle===x.cycle&&y.n===x.n);
+  if(on<0)say(`the name-it pre-screen ran on round ${x.cycle}.${x.n}, which the record does not hold`);
+  else if(r.rounds[on].artSha256!==x.artSha256)say(`the name-it pre-screen saw art ${x.artSha256.slice(0,12)}, not round ${x.cycle}.${x.n}'s (${r.rounds[on].artSha256.slice(0,12)})`);
+  const before=k?r.rounds.findIndex(y=>y.cycle===runs[k-1].cycle&&y.n===runs[k-1].n):-1;
+  if(on>=0&&before>on)say(`the pre-screen of round ${x.cycle}.${x.n} is recorded after the one of a later round, ${runs[k-1].cycle}.${runs[k-1].n}`);
+  for(const m of adjudicationProblems(n,x,ctx.lists))say(`the ruling on round ${x.cycle}.${x.n}'s pre-screen: ${m}`);
+ });
  if(r.outcome==='staged'){
-  if(!ni?.hit64)say('staged with no 64 px name-it hit (D33 item 7)');
+  const h=ni?nameItHit(n,ni,ctx.lists):undefined;
+  if(!ni||!h!.hit)say(`staged with no 64 px name-it hit (D33 item 7)${h?`: ${h.why}`:''}`);
   else if(last&&(ni.cycle!==last.cycle||ni.n!==last.n))say(`staged on the name-it hit of round ${ni.cycle}.${ni.n}, not of its last round ${last.cycle}.${last.n}`);
  }
  if(ctx.registered){
@@ -239,6 +265,45 @@ export function synonymsOf(n:string,root='.'):string[]|undefined{
  const f=join(root,ITEMS_FILE);if(!existsSync(f))return undefined;
  const items=(readJson(f) as {items?:Record<string,{synonyms?:string[]}>}).items??{};
  return Object.hasOwn(items,n)?items[n].synonyms:undefined;
+}
+/** The draft synonym lists and the shared class words (items.json). */
+export type DraftLists={sharedClass:readonly string[];items:Readonly<Record<string,{synonyms?:readonly string[]}>>};
+export function readLists(root='.'):DraftLists|undefined{
+ const f=join(root,ITEMS_FILE);if(!existsSync(f))return undefined;
+ const d=readJson(f) as Partial<DraftLists>;return {sharedClass:d.sharedClass??[],items:d.items??{}};
+}
+const words=(s:string)=>` ${fold(s)} `;
+/** What is wrong with the ruling on a pre-screen of `name`, [] when there is none or nothing is wrong. Each guess it
+ *  cites is one the pre-screen gave at that size, word for word. A hit rules on one guess and names its head noun: a
+ *  run of whole words in the guess (after folding), which is a synonym on the item's draft list and not a shared class
+ *  word. A miss names no head noun. */
+export function adjudicationProblems(name:string,run:NameItRun,lists?:DraftLists):string[]{
+ const a=run.adjudication;if(!a)return [];
+ const out:string[]=[],given=run[`px${a.px}` as const];
+ for(const g of a.guesses)if(!given.includes(g))out.push(`it cites ${JSON.stringify(g)}, which is not a ${a.px} px guess word for word (${JSON.stringify(given)})`);
+ if(a.verdict==='miss'){if(a.head!==undefined)out.push('a miss names no head noun');return out;}
+ if(a.guesses.length!==1)out.push(`a hit rules on one guess, not ${a.guesses.length}`);
+ if(a.head===undefined){out.push('a hit names the head noun that names the object');return out;}
+ const h=fold(a.head);
+ if(!h)out.push('the head noun is empty once folded');
+ else if(!a.guesses.every(g=>words(g).includes(` ${h} `)))out.push(`the head noun ${JSON.stringify(a.head)} is not words of the guess`);
+ if(!lists){out.push('there are no draft lists to hold the head noun to');return out;}
+ if(lists.sharedClass.some(w=>fold(w)===h))out.push(`the head noun ${JSON.stringify(a.head)} is a shared class word, which never hits (D7)`);
+ const syn=Object.hasOwn(lists.items,name)?lists.items[name].synonyms:undefined;
+ if(!syn)out.push(`there is no draft synonym list for ${name}`);
+ else if(!syn.some(s=>fold(s)===h))out.push(`the head noun ${JSON.stringify(a.head)} is not on ${name}'s draft synonym list`);
+ return out;
+}
+/** Whether a pre-screen stages its round: the ruling decides when there is one, and only a sound hit at 64 px counts;
+ *  without one, the exact score (hit64) does. `why` says what decided it. */
+export function nameItHit(name:string,run:NameItRun,lists?:DraftLists):{hit:boolean;why:string}{
+ const a=run.adjudication;
+ if(!a)return {hit:run.hit64,why:run.hit64?'a 64 px guess equals a synonym':'no 64 px guess equals a synonym, and no ruling makes one a hit'};
+ const bad=adjudicationProblems(name,run,lists);
+ if(bad.length)return {hit:false,why:`the ruling does not hold: ${bad.join('; ')}`};
+ if(a.verdict==='miss')return {hit:false,why:`${a.by} ruled it a miss`};
+ if(a.px!==64)return {hit:false,why:`${a.by} ruled a ${a.px} px guess a hit; staging needs a hit at 64 px`};
+ return {hit:true,why:`${a.by} ruled ${JSON.stringify(a.guesses[0])} a hit on its head noun ${JSON.stringify(a.head)}`};
 }
 /** What is wrong with the blind-naming items file (D7), [] when nothing is: every item is a name on spec-list.json
  *  (`names`), and every synonym, folded, sits in one list only and is not a shared class word. */

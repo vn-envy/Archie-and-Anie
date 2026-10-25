@@ -98,7 +98,17 @@ batch 2's drafts, in `drafts/2/`.
    Never give it the name, label, spec, brief or any other file. Save its answer, add `"render": "<the round's nameItRender>"`,
    and run `--name-it <file>`; it refuses guesses of any render but the last round's. A guess that names a library
    icon or an approved spec is kept as a collision candidate for the motif check.
-9. **Stage.** `--stage` needs a 64 px hit on the last round and a last round with no blocking gate. A new round or a
+   The tool scores a hit only when a whole 64 px guess equals a synonym after folding (D7). A longer guess that names
+   the object ("syringe with blood") is not scored; the integrator rules on it (integrator log, 23 Oct 2026, evening,
+   call 3). Do not rule yourself. Record each ruling as given with `--adjudicate <file>`:
+   `{render, by, at, source, px, verdict, guesses, head?, rule, note?}`, where `render` is the round's name-it render,
+   `guesses` are the guesses the ruling cites, word for word as the pre-screen gave them at `px`, and a hit names its
+   `head` noun: the words of the guess that name the object, a synonym on the draft list. The tool refuses a ruling
+   that cites a guess the pre-screen did not give, a hit on more than one guess, or a head noun that is not in the
+   guess, not on the list, or a shared class word ("molecule", "person"). The ruling, where there is one, decides
+   over the exact score. A new pre-screen keeps the one before it, ruling and all, in `earlierNameIt`.
+9. **Stage.** `--stage` needs a 64 px hit on the last round and a last round with no blocking gate. The hit is the
+   exact score, or a sound ruling of a hit at 64 px; a ruling of a hit at 24 or 32 px does not stage. A new round or a
    new cycle needs a new pre-screen. A miss means another round, or stuck at the cap.
 
 ## Redraws

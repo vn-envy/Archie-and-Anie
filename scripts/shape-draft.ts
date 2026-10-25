@@ -1,8 +1,9 @@
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,REVIEWS_DIR,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
- nameItRender,readApprovals,readJson,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type ShapeBrief,type ShapeReview,type Technique} from './lib/authoring.ts';
+import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
+ nameItHit,nameItRender,readApprovals,readJson,readLists,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
+ type Technique} from './lib/authoring.ts';
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
@@ -44,9 +45,14 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *    writes the same views as dry-* (overwriting the last dry run's) and leaves the record alone.
  *  ... --critique <file.json>  {findings, improved, regressed, tokens, minutes} for the last round
  *  ... --name-it <file.json>   {render, px24, px32, px64}: the pre-screen's guesses of the last round's name-it render
- *                              (its path), scored against the draft synonym list
- *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit on the last round; stuck needs the cycle
- *                              at its cap */
+ *                              (its path), scored against the draft synonym list; the pre-screen before it moves to
+ *                              earlierNameIt, with its ruling
+ *  ... --adjudicate <file.json> [--replace]
+ *                              {render, by, at, source, px, verdict, guesses, head?, rule, note?}: the integrator's (or
+ *                              the owner's) ruling on the pre-screen of the round whose name-it render is `render`
+ *                              (authoring.ts, adjudicationProblems); --replace overwrites a ruling already recorded
+ *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit on the last round, the exact score or a
+ *                              sound ruling of a hit at 64 px (nameItHit); stuck needs the cycle at its cap */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const today=()=>new Date().toISOString().slice(0,10);
 const write=(f:string,data:string|Uint8Array)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,data);};
@@ -276,7 +282,7 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
   if(!record.rounds.length)throw new Error('shape-draft: --open starts a later cycle; cycle 1 has no rounds yet');
   record.cycles.push({cycle:record.cycles.length+1,opened:o.open.opened,batch:o.open.batch,...(o.open.note?{note:o.open.note}:{})});delete record.outcome;
   /* the opening is checked before anything is drawn */
-  const problems=recordProblems(name,record,{approvals:readApprovals(),rows:craftRows()});
+  const problems=recordProblems(name,record,{approvals:readApprovals(),rows:craftRows(),lists:readLists()});
   if(problems.length)throw new Error(`shape-draft: the new cycle would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  }
  const cycle=record.cycles[record.cycles.length-1].cycle,done=record.rounds.filter(x=>x.cycle===cycle).length;
@@ -321,7 +327,7 @@ function exemplarSheet(n:string):string{
  return f;
 }
 function saveRecord(name:string,file:string,r:ShapeReview){
- const problems=recordProblems(name,r,{approvals:readApprovals(),rows:craftRows()});
+ const problems=recordProblems(name,r,{approvals:readApprovals(),rows:craftRows(),lists:readLists()});
  if(problems.length)throw new Error(`shape-draft: the record would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  write(file,pretty(r));
 }
@@ -348,16 +354,37 @@ export function nameIt(name:string,f:string){
  for(const [id,l] of libraryLabels())for(const w of [id.replace(/_/g,' '),...l.split('/')])words.set(fold(w),id);
  for(const n of Object.keys(KIT_SHAPE_NAMES))if(n!==name)words.set(fold(n.replace(/_/g,' ')),`shape:${n}`);
  const collisions=[...new Set([...g.px24,...g.px32,...g.px64].flatMap(x=>{const id=words.get(fold(x));return id?[`${x} → ${id}`]:[];}))];
+ /* the pre-screen before this one is kept, with its ruling */
+ if(r.nameIt)r.earlierNameIt=[...(r.earlierNameIt??[]),r.nameIt];
  r.nameIt={at:today(),cycle:last.cycle,n:last.n,artSha256:last.artSha256,px24:g.px24,px32:g.px32,px64:g.px64,hit64:hits(g.px64,synonyms),collisions};
  saveRecord(name,file,reviewSchema.parse(r));
  return r.nameIt;
+}
+/** Records a ruling on the pre-screen of the round whose name-it render the file names (the latest pre-screen or an
+ *  earlier one). It refuses a ruling that does not hold (adjudicationProblems), and one over a ruling already recorded
+ *  unless `replace`. */
+export function adjudicate(name:string,f:string,replace=false){
+ const {file,r}=loadRecord(name),{render,...a}=readJson(f) as Adjudication&{render?:string};
+ const runs=[...(r.earlierNameIt??[]),...(r.nameIt?[r.nameIt]:[])];
+ const run=runs.filter(x=>{const on=r.rounds.find(y=>y.cycle===x.cycle&&y.n===x.n);return on&&(on.nameItRender??nameItRender(name,roundTag(on.cycle,on.n),on.specSha256))===render;}).pop();
+ if(!run)throw new Error(`shape-draft: no pre-screen of ${name} saw ${render===undefined?'(no render given)':render}; give the render of the round the ruling is about`);
+ if(run.adjudication&&!replace)throw new Error(`shape-draft: round ${run.cycle}.${run.n}'s pre-screen already has a ruling (${run.adjudication.by}, ${run.adjudication.at}: ${run.adjudication.verdict}); pass --replace to overwrite it`);
+ run.adjudication=a;
+ /* the ruling's own schema first, then whether it holds */
+ reviewSchema.parse(r);
+ const bad=adjudicationProblems(name,run,readLists());
+ if(bad.length)throw new Error(`shape-draft: the ruling does not hold:\n  ${bad.join('\n  ')}`);
+ saveRecord(name,file,reviewSchema.parse(r));
+ return {run,verdict:nameItHit(name,run,readLists())};
 }
 export function outcome(name:string,to:'staged'|'stuck',batch:string){
  const {file,r}=loadRecord(name),cur=r.cycles[r.cycles.length-1].cycle,used=r.rounds.filter(x=>x.cycle===cur).length;
  if(!used)throw new Error(`shape-draft: cycle ${cur} has no round`);
  if(to==='staged'){
   const last=r.rounds[r.rounds.length-1],ni=r.nameIt;
-  if(!ni?.hit64)throw new Error('shape-draft: staging needs a 64 px name-it hit (D33 item 7); run the pre-screen, or mark it stuck at the cap');
+  if(!ni)throw new Error('shape-draft: staging needs a 64 px name-it hit (D33 item 7); run the pre-screen, or mark it stuck at the cap');
+  const h=nameItHit(name,ni,readLists());
+  if(!h.hit)throw new Error(`shape-draft: staging needs a 64 px name-it hit (D33 item 7): ${h.why}`);
   if(ni.cycle!==last.cycle||ni.n!==last.n)throw new Error(`shape-draft: the name-it hit is of round ${ni.cycle}.${ni.n}; pre-screen the last round, ${last.cycle}.${last.n}`);
   /* G6, G8 and the motif check block only where the integrator's thresholds say gate (D6) */
   const th=thresholds(),raster=(g:string)=>(RASTER_GATES as readonly string[]).includes(g);
@@ -372,11 +399,12 @@ export function outcome(name:string,to:'staged'|'stuck',batch:string){
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
  const target=process.argv[2]??'',m=/^(\d+|P|R)\/([a-z][a-z0-9_]*)$/.exec(target);
  if(!m){console.error('usage: node --import tsx scripts/shape-draft.ts <batch>/<name> --round N [--open redraw|floor|stuck --batch B --note "…"] [--dry]\n'+
-  '       ... --critique <file.json> | --name-it <file.json> | --stage | --stuck');process.exit(2);}
+  '       ... --critique <file.json> | --name-it <file.json> | --adjudicate <file.json> [--replace] | --stage | --stuck');process.exit(2);}
  const [,batch,name]=m;
  try{
   if(arg('--critique')){const r=critique(name,arg('--critique')!);console.log(`shape-draft: round ${r.cycle}.${r.n} of ${name}: ${r.findings.length} findings, ${r.improved.length} improved, ${r.regressed.length} regressed`);}
   else if(arg('--name-it')){const r=nameIt(name,arg('--name-it')!);console.log(`shape-draft: name-it for ${name}: ${r.hit64?'a hit':'no hit'} at 64 px${r.collisions.length?`; collision candidates ${r.collisions.join(', ')}`:''}`);}
+  else if(arg('--adjudicate')){const {run,verdict}=adjudicate(name,arg('--adjudicate')!,process.argv.includes('--replace'));console.log(`shape-draft: the ruling on round ${run.cycle}.${run.n}'s pre-screen of ${name} is recorded: ${verdict.hit?'it stages':'it does not stage'} (${verdict.why})`);}
   else if(process.argv.includes('--stage')||process.argv.includes('--stuck')){const r=outcome(name,process.argv.includes('--stage')?'staged':'stuck',batch);console.log(`shape-draft: ${name} is ${r.outcome}`);}
   else{
    const round=Number(arg('--round')),open=arg('--open'),dry=process.argv.includes('--dry');

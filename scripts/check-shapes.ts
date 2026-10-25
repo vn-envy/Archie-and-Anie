@@ -20,8 +20,8 @@ import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,nameItRender,readApprovals,readJson,recordFiles,recordProblems,
- type Approvals,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,nameItHit,nameItRender,readApprovals,readJson,readLists,
+ recordFiles,recordProblems,type Adjudication,type Approvals,type DraftLists,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
@@ -1068,6 +1068,42 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(problems(rec([first],four,named(1,4,{artSha256:sha('f')})),ok),/saw art f{12}, not round 1\.4's/,'planted: a name-it of other art than its round\'s fails');
   assert.match(problems(rec([first],four,named(1,5)),ok),/round 1\.5, which the record does not hold/,'planted: a name-it of a round the record does not hold fails');
  }
+ {/* a ruling on a pre-screen (integrator log, 23 Oct 2026, evening, call 3): where there is one it decides, and only a
+     sound hit at 64 px stages: one guess, word for word, whose head noun is on the item's draft list and is not a
+     shared class word. --stage reads the same nameItHit */
+  const lists:DraftLists={sharedClass:['molecule','cell'],items:{planted:{synonyms:['syringe','x-ray','plate of food']}}};
+  const ok={registered:true,approvals:approved(sha('a')),lists};
+  const ruling=(a:Pick<Adjudication,'verdict'|'guesses'>&Partial<Adjudication>):Adjudication=>({by:'the integrator',at:'2026-10-23',source:'planted',px:64,rule:'the object as the head noun counts; a class word alone never does',...a});
+  const ruled=(px64:string[],a?:Adjudication,hit64=false)=>named(1,4,{px64,hit64,...(a?{adjudication:a}:{})});
+  const staged=(x:Partial<ShapeReview>)=>problems(rec([first],four,x),ok);
+  const stages=(x:Partial<ShapeReview>)=>nameItHit('planted',x.nameIt!,lists).hit;
+  const exact=ruled(['syringe with blood']);
+  assert.match(staged(exact),/staged with no 64 px name-it hit .*no ruling makes one a hit/,'planted: an unadjudicated non-exact guess does not stage');
+  assert.equal(stages(exact),false,'planted: --stage refuses an unadjudicated non-exact guess');
+  const hit=ruled(['syringe with blood','pipette'],ruling({verdict:'hit',guesses:['syringe with blood'],head:'syringe'}));
+  assert.equal(staged(hit),'','a ruling of a hit on the object as head noun, at 64 px, stages');
+  assert.equal(stages(hit),true,'--stage accepts an adjudicated hit');
+  const xray=ruled(['x-ray of a bone'],ruling({verdict:'hit',guesses:['x-ray of a bone'],head:'x-ray'}));
+  assert.equal(staged(xray),'','a head noun of two folded words (x-ray) stages');
+  const classWord=ruled(['molecule (two atoms bonded)'],ruling({verdict:'hit',guesses:['molecule (two atoms bonded)'],head:'molecule'}));
+  assert.match(staged(classWord),/"molecule" is a shared class word/,'planted: a ruling of a hit that names a class word only does not stage');
+  assert.equal(stages(classWord),false,'planted: --stage refuses a ruling that names a class word only');
+  assert.match(staged(ruled(['pipette or dropper'],ruling({verdict:'hit',guesses:['pipette or dropper'],head:'pipette'}))),/"pipette" is not on planted's draft synonym list/,'planted: a ruling whose head noun is on no list does not stage');
+  assert.match(staged(ruled(['syringe with blood'],ruling({verdict:'hit',guesses:['syringe with blood'],head:'needle'}))),/"needle" is not words of the guess/,'planted: a head noun that is not in the guess does not stage');
+  assert.match(staged(ruled(['syringe with blood'],ruling({verdict:'hit',guesses:['a syringe'],head:'syringe'}))),/cites "a syringe", which is not a 64 px guess word for word/,'planted: a ruling on a guess the pre-screen did not give does not stage');
+  assert.match(staged(ruled(['syringe with blood','syringe'],ruling({verdict:'hit',guesses:['syringe with blood','syringe'],head:'syringe'}))),/a hit rules on one guess, not 2/,'planted: a hit on two guesses at once fails');
+  assert.match(staged(named(1,4,{px24:['plate of food here'],px64:['dumpling'],hit64:false,adjudication:ruling({px:24,verdict:'hit',guesses:['plate of food here'],head:'plate of food'})})),
+   /ruled a 24 px guess a hit; staging needs a hit at 64 px/,'planted: a ruling of a hit at 24 px does not stage');
+  assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe']}),true)),/ruled it a miss/,'planted: a ruling of a miss over an exact hit does not stage');
+  assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe'],head:'syringe'}))),/a miss names no head noun/,'planted: a miss that names a head noun fails');
+  assert.match(problems(rec([first],four,hit),{...ok,lists:undefined}),/no draft lists to hold the head noun to/,'planted: a ruling of a hit with no draft lists to check it fails');
+  /* earlier pre-screens keep their rounds and their order */
+  const early=(cycle:number,n:number)=>({...named(cycle,n).nameIt!,adjudication:ruling({verdict:'miss',guesses:['film roll']})});
+  assert.equal(staged({...hit,earlierNameIt:[early(1,2),early(1,3)]}),'','earlier pre-screens of earlier rounds, each with a ruling, pass');
+  assert.match(staged({...hit,earlierNameIt:[early(1,3),early(1,2)]}),/the pre-screen of round 1\.2 is recorded after the one of a later round, 1\.3/,'planted: earlier pre-screens out of order fail');
+  assert.match(staged({...hit,earlierNameIt:[early(1,6)]}),/round 1\.6, which the record does not hold/,'planted: an earlier pre-screen of a round the record does not hold fails');
+  assert.match(staged({...hit,earlierNameIt:[{...early(1,2),adjudication:ruling({verdict:'hit',guesses:['dog'],head:'dog'})}]}),/ruling on round 1\.2's pre-screen: it cites "dog"/,'planted: an unsound ruling on an earlier pre-screen fails');
+ }
  assert.match(problems(rec([first],[rnd(1,1),rnd(1,3)])),/should be 1\.2/,'planted: a skipped round fails');
  {/* a round names its own name-it render (the file of its name, tag and spec); tokens and minutes may be unmeasured */
   const own=nameItRender('planted','r2',sha('a'));
@@ -1087,8 +1123,8 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  for(const [a,b] of [['bus','buses'],['glass','glasses'],['box','boxes'],['watch','watches'],['brush','brushes'],['horse','horses'],['nurse','nurses'],
   ['virus','viruses'],['battery','batteries'],['pie','pies'],['The Pill','pills'],['a fire truck','Fire trucks']])assert.equal(fold(a),fold(b),`${a} and ${b} fold alike`);
  assert.notEqual(fold('glass'),fold('gas'),'planted: glass and gas fold apart');
- const records=recordFiles();
- for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows}),[],`${REVIEWS_DIR}/${f} is well formed`);
+ const records=recordFiles(),lists=readLists();
+ for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows,lists}),[],`${REVIEWS_DIR}/${f} is well formed`);
  const briefs=existsSync(BRIEFS_DIR)?readdirSync(BRIEFS_DIR).filter(f=>f.endsWith('.json')):[];
  for(const f of briefs){const b=briefSchema.parse(readJson(join(BRIEFS_DIR,f)));assert.equal(`${b.name}.json`,f,`${BRIEFS_DIR}/${f} is the brief of ${b.name}`);}
  /* drafts (D33 step 1): draftProblems, which shape-draft also runs. Planted drafts first, so the check is shown to
@@ -1141,7 +1177,7 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(itemsProblems({...base,items:{...base.items,no_such_spec:{synonyms:['thing']}}},names).join('\n'),/not a name on spec-list/,'planted: an item off the spec list fails');
   if(existsSync(ITEMS_FILE))assert.deepEqual(itemsProblems(readJson(ITEMS_FILE),names),[],`${ITEMS_FILE}'s draft lists are unique and name no shared class`);
  }
- for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,registered:true}),[],`${n} has a complete review record`);}
+ for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,lists,registered:true}),[],`${n} has a complete review record`);}
  console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief, in its spec-list.json batch folder), ${P3_NAMES.length} P3 registry ids; the planted records, drafts, draft folders and synonym lists failed as they should`);
  ok();
 }
