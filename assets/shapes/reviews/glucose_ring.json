@@ -388,5 +388,6 @@
    "rule": "A guess hits when it names the item's object as its head noun inside a longer phrase; a class word alone (\"molecule\", \"person\") never hits.",
    "note": "it names another object (\"network graph\")."
   }
- }
+ },
+ "outcome": "stuck"
 }

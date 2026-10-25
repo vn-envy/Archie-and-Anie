@@ -1,9 +1,9 @@
 {
  "name": "immune_cell",
- "briefSha256": "fd6fe1c7490fcc63f87a1841f719b9ca1d4cb037b86e6ed6e31bd61c1c6f3f0c",
+ "briefSha256": "049ba1c563924feb976ba6044c5f150724c576f8767f607768e38ec579a4cd6b",
  "exemplars": [
   "raindrop",
-  "leaf"
+  "ballot_box"
  ],
  "cycles": [
   {
@@ -93,6 +93,105 @@
    ],
    "improved": [],
    "regressed": [],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-25",
+   "specSha256": "4b4ca6035c54ac1015caeb80a71225ab6273694db6ce5fa6f14402741a46c767",
+   "artSha256": "b91e07d4b1da48c580c1b600079594fb057fb48827b908c63e1c4288d2b8ffef",
+   "briefSha256": "049ba1c563924feb976ba6044c5f150724c576f8767f607768e38ec579a4cd6b",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/immune_cell/r2.png",
+   "crops": "outputs/p3-drafts/immune_cell/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/71652197d6eb.png",
+   "findings": [
+    {
+     "row": "C15",
+     "where": "body, nucleus",
+     "note": "from the wrong guesses \"lidded bowl\" and \"user avatar\": the dome on top is gone; the body is a ball and the nucleus is seen inside it, in front on the line of sight"
+    },
+    {
+     "row": "new",
+     "where": "nucleus",
+     "note": "a nucleus of three lobes in ink, as a white blood cell looks under a microscope; one lobe touches the body, the others are part of the same union"
+    },
+    {
+     "row": "new",
+     "where": "size",
+     "note": "size 100: at the default fit the round body fills 0.55 of the frame, the top of G6 (b)"
+    }
+   ],
+   "improved": [
+    "it reads as a cell seen whole, with a lobed dark nucleus",
+    "nothing sits on top of it, so no head and shoulders"
+   ],
+   "regressed": [
+    "the nearest library icon is now moon at 0.49 (a round disc), under T 0.64"
+   ],
    "tokens": null,
    "minutes": null
   }

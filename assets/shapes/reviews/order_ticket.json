@@ -1,9 +1,9 @@
 {
  "name": "order_ticket",
- "briefSha256": "bdc65e90d2035259906f7dbdeb94a15ffdd98d5a2752e470dcbc15d41d4c7694",
+ "briefSha256": "c4338158b70c417a16eba4b71e8195730874286b2c382f8583b89794209fb10d",
  "exemplars": [
-  "ballot_box",
-  "leaf"
+  "leaf",
+  "seedling"
  ],
  "cycles": [
   {
@@ -257,6 +257,105 @@
     "2-thick lines of 14, 10 and 12 units pass G2 and read as writing at 32 px; at 128 px they still stand off the slip, which is the kit's thinnest plate"
    ],
    "regressed": [],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 4,
+   "at": "2026-10-25",
+   "specSha256": "df1a332f6076399e2b6d8c34fb36863f17c9df9a153abe46bba1ceca10f55d8d",
+   "artSha256": "51343945b893457e8d236a931c15a102dc1d6a4d60d9a6de3b931bb00c5a6a75",
+   "briefSha256": "c4338158b70c417a16eba4b71e8195730874286b2c382f8583b89794209fb10d",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/order_ticket/r4.png",
+   "crops": "outputs/p3-drafts/order_ticket/r4-crops.png",
+   "nameItRender": "outputs/p3-nameit/16c45296f484.png",
+   "findings": [
+    {
+     "row": "C16",
+     "where": "slip, stub",
+     "note": "from the wrong guesses \"receipt\" and \"invoice\": no zigzag edge; a tinted tear-off stub meets the slip edge to edge, and a notch in each side marks the tear"
+    },
+    {
+     "row": "C16",
+     "where": "line_a, line_b",
+     "note": "two lines, low on the slip, not three stacked near the top (round 3's read as a rupee sign)"
+    },
+    {
+     "row": "new",
+     "where": "stub",
+     "note": "the stub is the mark, 41.5 units across its shorter side after the fit"
+    }
+   ],
+   "improved": [
+    "it reads as a ticket with a stub, not a receipt",
+    "the notches show at 32 px"
+   ],
+   "regressed": [
+    "the stub with narrower notches can read as a tag or a bottle neck at 24 px"
+   ],
    "tokens": null,
    "minutes": null
   }

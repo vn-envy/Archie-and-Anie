@@ -1,6 +1,6 @@
 {
  "name": "co2_molecule",
- "briefSha256": "dedaefaa4734e6960c61eb85e249a7f67479ae37eb084abdc27007866c1e01b1",
+ "briefSha256": "bd2fc3323b297585fb22849e33f02be70100e83acffc1ff18f2d64aeccaf958e",
  "exemplars": [
   "leaf",
   "seedling"
@@ -93,6 +93,111 @@
    ],
    "improved": [],
    "regressed": [],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-25",
+   "specSha256": "2d6be543cd0d721670cc61cb8a8b9519899c2cc5e6a294f297d97d9bc770f847",
+   "artSha256": "67aeffea43513a5e7211f742a7a581b6c104ffa1837370cccb15a3ab4b45d2cf",
+   "briefSha256": "bd2fc3323b297585fb22849e33f02be70100e83acffc1ff18f2d64aeccaf958e",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/co2_molecule/r2.png",
+   "crops": "outputs/p3-drafts/co2_molecule/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/8241f254ab9b.png",
+   "findings": [
+    {
+     "row": "C13",
+     "where": "o_left, o_right, carbon",
+     "note": "the brief from the wrong guess: the oxygens are now larger (13.5) than the dark carbon (12), so the middle no longer reads as water's big oxygen"
+    },
+    {
+     "row": "C12",
+     "where": "bond_llo, bond_lhi, bond_rlo, bond_rhi",
+     "note": "each side is a double bond of two tubes that leave the ball along its normal and bend level; at 64 px the two bonds stay apart, at 24 and 32 px they merge into one thick bond"
+    },
+    {
+     "row": "new",
+     "where": "bond_rlo",
+     "note": "bond_rlo names bond_llo as on only so the drop_in moves the whole molecule; it rests on the carbon and o_right, and the crop marks the pair as not touching"
+    },
+    {
+     "row": "new",
+     "where": "size",
+     "note": "size 118: three atoms in a level line are wide, so the fit is near the frame; coverage 0.17-0.18"
+    }
+   ],
+   "improved": [
+    "O=C=O in one level line across the frame, the textbook drawing of carbon dioxide",
+    "the ends are larger than the middle, unlike water",
+    "gates all pass, G6 included"
+   ],
+   "regressed": [
+    "the bonds are short between big atoms, and at 24 px the double bonds read as single bonds"
+   ],
    "tokens": null,
    "minutes": null
   }

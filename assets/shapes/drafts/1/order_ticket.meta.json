@@ -2,12 +2,12 @@
  "name": "order_ticket",
  "object": "a restaurant order ticket: a paper slip with the order written on it",
  "useWhen": "an order ticket, a kitchen ticket or an order slip passed from the server to the kitchen",
- "distinguish": "a narrow slip with a zigzag torn edge and three lines of writing; invoice is a box with a slot, paper a document on a stand",
+ "distinguish": "a ticket: a slip with a tinted tear-off stub split off by a notch in each side, and two lines; invoice is a box with a slot, paper a document on a stand",
  "domains": [
   "business",
   "people"
  ],
  "fallbackIcon": "concept_card",
  "kind": "external",
- "mark": "line_a"
+ "mark": "stub"
 }

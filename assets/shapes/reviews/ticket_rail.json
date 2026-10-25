@@ -1,9 +1,9 @@
 {
  "name": "ticket_rail",
- "briefSha256": "97e8aaf9bdd13c921525f9bcf3b5c56227be2e03fcd8591b9e16b30b8091ab28",
+ "briefSha256": "a48242a9a8a091c5f4fbc622aefabd6db851abe9e55f8c3ecc2b1d376901fb2f",
  "exemplars": [
-  "ballot_box",
-  "hospital_bed"
+  "hospital_bed",
+  "ballot_box"
  ],
  "cycles": [
   {
@@ -172,6 +172,100 @@
     "16-unit tickets 24 apart keep a clear gap on screen (G10 (e) passes); the rail reads as a bar with three slips at 32 px"
    ],
    "regressed": [],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-25",
+   "specSha256": "9c46b4c30d6feacd56cd2e873f75af5564db5a305c26b635cc7d556f396c3857",
+   "artSha256": "910f1f17a83a0dc5995b979c194d4eecc3fb38604659a37448046c63362ad2c5",
+   "briefSha256": "a48242a9a8a091c5f4fbc622aefabd6db851abe9e55f8c3ecc2b1d376901fb2f",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/ticket_rail/r3.png",
+   "crops": "outputs/p3-drafts/ticket_rail/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/18e57f0a81fe.png",
+   "findings": [
+    {
+     "row": "C17",
+     "where": "t1, t2, t3",
+     "note": "from the wrong guesses \"fence\" and \"lockers\": the tickets are shorter (20 to 26), of different lengths, notched like order_ticket's, and spaced so the rail runs on past the row"
+    },
+    {
+     "row": "new",
+     "where": "t1, t2",
+     "note": "G10 (e): tickets closer than 2.7 on screen fail as a near miss, so the gaps are 24 units"
+    }
+   ],
+   "improved": [
+    "the rail reads as the long bar the tickets hang from, with room for more",
+    "the tickets read as tickets, in the same drawing as order_ticket"
+   ],
+   "regressed": [
+    "the largest state is 3,976 B clean, near the 4,000 B cap, from three notched outlines"
+   ],
    "tokens": null,
    "minutes": null
   }

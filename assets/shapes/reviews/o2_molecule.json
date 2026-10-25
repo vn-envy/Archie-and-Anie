@@ -1,6 +1,6 @@
 {
  "name": "o2_molecule",
- "briefSha256": "b9bb53a4b8a3939befb18573949b9076033d0c2a50c623c42b39685171874da1",
+ "briefSha256": "ede6c62a3da066d18c65125373ebd5a157318c1c44e6ed23c078baacfa620ecc",
  "exemplars": [
   "leaf",
   "seedling"
@@ -262,6 +262,105 @@
     "the near atom drawn in the face tone gives a third tonal level (G6 (c) passes) and a sense of depth; both atoms stay light, so neither reads as carbon"
    ],
    "regressed": [],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 4,
+   "at": "2026-10-25",
+   "specSha256": "34a1271163c89bea7a8092c6510b87c657cc64ea3acd80a0baea8eca1b9fe070",
+   "artSha256": "abbe6b92954eda2dcce8b529274161063e39b98f424bcf25f6c9d46b2b4b5b36",
+   "briefSha256": "ede6c62a3da066d18c65125373ebd5a157318c1c44e6ed23c078baacfa620ecc",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/o2_molecule/r4.png",
+   "crops": "outputs/p3-drafts/o2_molecule/r4-crops.png",
+   "nameItRender": "outputs/p3-nameit/b275d59f602f.png",
+   "findings": [
+    {
+     "row": "C12",
+     "where": "bond_lo, bond_hi",
+     "note": "the double bond the single bond lacked: two tubes leaving each ball along its normal, bent level; the gap between them is about 3 px at 64 px"
+    },
+    {
+     "row": "C08",
+     "where": "o_right",
+     "note": "the double bond is the distinguishing feature but each tube is 4 units across, so the 12-unit mark is the near atom, which the distinguish names"
+    },
+    {
+     "row": "new",
+     "where": "o_left, o_right",
+     "note": "both atoms in the face tone, as co2_molecule's oxygens are, so the two shapes draw oxygen alike; G6 (c) holds at 3 levels"
+    }
+   ],
+   "improved": [
+    "O=O in one level line: two equal balls and a double bond, not a dumbbell",
+    "it sits in the same drawing language as co2_molecule"
+   ],
+   "regressed": [
+    "at 24 px the two bonds merge into one, so 24 px reads as two balls joined, as round 3 did"
+   ],
    "tokens": null,
    "minutes": null
   }

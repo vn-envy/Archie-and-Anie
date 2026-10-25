@@ -2,12 +2,12 @@
  "name": "o2_molecule",
  "object": "an oxygen molecule: two oxygen atoms joined together",
  "useWhen": "oxygen, the gas a plant releases in photosynthesis or that people and animals breathe in",
- "distinguish": "two equal balls joined by a thick bond; co2_molecule has a dark carbon between two balls, molecule is loose atoms on a plate",
+ "distinguish": "two equal balls in a level line joined by a double bond; co2_molecule has a dark carbon between two balls, molecule is loose atoms on a plate",
  "domains": [
   "science",
   "earth"
  ],
  "fallbackIcon": "molecule",
  "kind": "external",
- "mark": "o_front"
+ "mark": "o_right"
 }

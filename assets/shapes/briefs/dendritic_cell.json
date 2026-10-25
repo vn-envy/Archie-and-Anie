@@ -1,7 +1,7 @@
 {
  "name": "dendritic_cell",
  "object": "a dendritic cell: an immune cell with long arms reaching out",
- "distinguish": "A star-shaped cell, a round body with six long tapering arms reaching every way; immune_cell is round with a dark nucleus, and the library's cell_division is a flat disc on a plate.",
+ "distinguish": "A round cell with a dark nucleus and long thin arms of unequal length reaching out; immune_cell is round with no arms, a starfish has even arms and no nucleus, and cell_division is a flat disc.",
  "motion": {
   "verb": "pulse",
   "meaning": "the cell reaches out: it catches a germ to show the other immune cells"
@@ -9,7 +9,11 @@
  "parts": [
   {
    "id": "cell",
-   "job": "the body and its six arms, drawn as one outline; the arms are the mark"
+   "job": "the body and its arms, long and short, drawn as one outline; the arms are the mark"
+  },
+  {
+   "id": "nucleus",
+   "job": "the dark nucleus seen in the middle of the body"
   }
  ],
  "accents": [],

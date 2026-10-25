@@ -1,31 +1,39 @@
 {
  "name": "co2_molecule",
  "object": "a carbon dioxide molecule: one carbon atom between two oxygen atoms",
- "distinguish": "Three balls in a straight line, a dark carbon between two lighter oxygens, joined by short bonds; the library's molecule is loose atoms on a plate, and o2_molecule has two equal balls and no dark middle.",
+ "distinguish": "Three balls in a level line: a smaller dark carbon between two larger light oxygens, each joined to it by a double bond. Water is bent with small ends; o2_molecule has no dark middle; molecule is atoms on a plate.",
  "motion": {
   "verb": "drop_in",
   "meaning": "the gas arrives: carbon dioxide taken in by a leaf, or breathed out"
  },
  "parts": [
   {
-   "id": "o_back",
-   "job": "the far oxygen atom"
+   "id": "bond_llo",
+   "job": "the lower bond of the left double bond; the motion moves it, and the atoms rest on it"
   },
   {
-   "id": "b_back",
-   "job": "the bond from the far oxygen to the carbon"
+   "id": "bond_rlo",
+   "job": "the lower bond of the right double bond"
+  },
+  {
+   "id": "o_left",
+   "job": "the left oxygen atom, larger than the carbon"
   },
   {
    "id": "carbon",
-   "job": "the dark carbon atom in the middle, the mark"
+   "job": "the smaller dark carbon atom in the middle, the mark"
   },
   {
-   "id": "b_front",
-   "job": "the bond from the carbon to the near oxygen"
+   "id": "o_right",
+   "job": "the right oxygen atom, larger than the carbon"
   },
   {
-   "id": "o_front",
-   "job": "the near oxygen atom"
+   "id": "bond_lhi",
+   "job": "the upper bond of the left double bond"
+  },
+  {
+   "id": "bond_rhi",
+   "job": "the upper bond of the right double bond"
   }
  ],
  "accents": [],
