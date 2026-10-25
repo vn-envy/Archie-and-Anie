@@ -138,8 +138,8 @@ export type Crowd={part?:string;other?:string;at:Pt;d:number;what:string};
 /** G10 (e) over one drawing. Distances run between outlines (the 1.7 + 1 rule is for two outlined faces); an open
  *  line's features are measured from its ink, so a band whose cap reaches an outline touches it. Only the outline a
  *  viewer sees counts: the stretches of it under a fill painted later are left out. */
-export function crowdsOf(svg:string,r:CompileReport|null):Crowd[]{
- const contacts=r?contactPairs(r):new Set<string>();
+export function crowdsOf(svg:string,r:CompileReport|null,level:'part'|'feature'='part'):Crowd[]{
+ const contacts=r&&level==='part'?contactPairs(r):new Set<string>();
  const {drawn,part}=named(svg,r),boxes=drawn.map(boxOf),out:Crowd[]=[],seen=new Set<string>();
  const touching=(k:number,j:number)=>{if(!r)return false;const a=r.owners[k],b=r.owners[j];return a===b||contacts.has(a<b?`${a},${b}`:`${b},${a}`);};
  const cos=Math.cos(CROWD.corner*Math.PI/180);
@@ -180,9 +180,12 @@ export function crowdsOf(svg:string,r:CompileReport|null):Crowd[]{
  return out;
 }
 /** G10 (e) on the 6 clean states, each crowded spot named by the two parts. */
-export function crowding(art:IconArt,r:CompileReport):ShapeIssue[]{
+/** `level`: 'part', as built and gated (two parts in contact anywhere in the world do not crowd each other: the
+ *  integrator's call 1 of 23 Oct, morning, keeps it), or 'feature', reported beside it for the day-8 calibration (a
+ *  feature is exempt only by touching the other outline itself on the screen; parts in contact elsewhere still count). */
+export function crowding(art:IconArt,r:CompileReport,o:{level?:'part'|'feature'}={}):ShapeIssue[]{
  const out:ShapeIssue[]=[];
- for(const g of drawings(art))for(const c of crowdsOf(g.svg,r))for(const state of g.states)
+ for(const g of drawings(art))for(const c of crowdsOf(g.svg,r,o.level))for(const state of g.states)
   out.push({gate:'G10',state,...(c.part?{part:c.part}:{}),message:`(e) a ${c.what} of ${c.part} at ${at(c.at)} is ${c.d.toFixed(2)} from ${c.other}'s outline: it touches (within ${CROWD.touch}) or keeps ${CROWD.gap} clear`});
  return out;
 }
