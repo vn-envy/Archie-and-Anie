@@ -467,7 +467,11 @@ const T_KIB=42,OUTSIDE_SLACK=1024,CLIENT_HOME_KIB=30,STATIC_SLACK=150;
 /** WS-G's client line (split plan 8.3 and A.2): the router and its chip load with the Lesson tab, so no chunk of the
  *  client home graph holds them, and every client chunk that does counts whole, at most 2.5 KiB gzip in all. On the
  *  Worker their code is 0 B: gate (j) guards both out of dist/server. Their entries in the client-asset manifest are
- *  on the Worker, and are an item of the ledger (23 Oct, mid-morning, call 2). */
+ *  on the Worker, and are an item of the ledger (23 Oct, mid-morning, call 2). The line is the chunks this build wrote,
+ *  read from dist/client at gzip-6 as WS-G measures them, so at each merge it is the merged tree's own figure, never a
+ *  figure carried from G's branch (23 Oct, evening, call 1): 2,547-2,549 B at p3-G-lists2 (cd73741), 2,552 B on the
+ *  wave-1 throwaway (E + C af8c926 + G + D 0259752), where the chip's chunk names the merged tree's hashed imports.
+ *  Where G's modules are in the tree but no client chunk of the build holds them, the line cannot be read, and fails. */
 const SIDE_MODULES=['lib/architecture/lesson-side.ts','components/studio/lesson-side-chip.tsx'],SIDE_CLIENT_KIB=2.5;
 /** The client-asset manifest (vinext-client-assets.js, one in each Worker copy) names every lazy client chunk
  *  (lazyChunks) and, for every dynamic import target, the chunks it preloads, its own chunk first (dynamicPreloads).
@@ -1281,18 +1285,22 @@ console.log(`P3 client home line, against ${p3b.base} (+${CLIENT_HOME_KIB} KiB):
 gate('e P3 client home items',!hl.problems.length&&!homePlanted.length,[...hl.problems,...homePlanted.map(x=>`planted: ${x}`)].join('; ')||`${HOME_ENGINES.item} ${sign(hl.growth)}${hl.growth} B of ${HOME_ENGINES.perCopy} KiB (render.ts is in the home graph), the rest of the line ${sign(hl.rest)}${kibs(hl.rest)} of ${CLIENT_HOME_KIB-HOME_ENGINES.perCopy} KiB, over a base whose home graph is the baseline's ${pb.clientHome} B; ${kibs(HOME_ENGINES.perCopy*KIB+128)} planted in render.ts fails the engines by name, 64 B under passes, the rest 1 B over, an engines chunk the ledger cannot place and a base chunk 1 B off the baseline's fail (planted)`);
 // WS-G's client line: lazy with the Lesson tab, at most 2.5 KiB gzip, every client chunk holding its modules counted whole.
 type SideChunk={file:string;gzip:number;members:Set<string>;home:boolean};
-function sideLine(chunks:SideChunk[]){
+function sideLine(chunks:SideChunk[],inTree:string[]){
  const held=chunks.filter(c=>SIDE_MODULES.some(x=>c.members.has(x))),gzip=held.reduce((n,c)=>n+c.gzip,0),short=(f:string)=>f.replace(/-[\w-]{8}\.js$/,'-*.js');
- const problems=[...held.filter(c=>c.home).map(c=>`${short(c.file)} holds ${SIDE_MODULES.filter(x=>c.members.has(x)).join(' and ')} and is in the client home graph`),...gzip>SIDE_CLIENT_KIB*KIB?[`${gzip} B gzip in ${held.length} chunk(s), over ${SIDE_CLIENT_KIB} KiB`]:[]];
+ const missing=inTree.filter(x=>!held.some(c=>c.members.has(x)));
+ const problems=[...missing.length?[`${missing.join(' and ')} ${missing.length>1?'are':'is'} in the tree, but no client chunk of this build holds ${missing.length>1?'them':'it'}, so G's line cannot be read from the build`]:[],...held.filter(c=>c.home).map(c=>`${short(c.file)} holds ${SIDE_MODULES.filter(x=>c.members.has(x)).join(' and ')} and is in the client home graph`),...gzip>SIDE_CLIENT_KIB*KIB?[`${gzip} B gzip in ${held.length} chunk(s), over ${SIDE_CLIENT_KIB} KiB`]:[]];
  return {held:held.map(c=>`${short(c.file)} ${c.gzip} B`),gzip,problems,others:[...new Set(held.flatMap(c=>[...c.members].filter(x=>!SIDE_MODULES.includes(x))))]};
 }
 const members=new Map(lastScoped.filter(c=>c.file.startsWith('client/')).map(c=>[c.file.slice(7),c.members]));
-const side=sideLine(m.chunks.client.map(c=>({file:c.file,gzip:c.gzip-c.artGzip,members:members.get(c.file)??new Set<string>(),home:lastHome.includes(c.file)})));
+const sideInTree=SIDE_MODULES.filter(x=>existsSync(x));
+const side=sideLine(m.chunks.client.map(c=>({file:c.file,gzip:c.gzip-c.artGzip,members:members.get(c.file)??new Set<string>(),home:lastHome.includes(c.file)})),sideInTree);
 const fakeSide=(gzipKib:number,home:boolean,mods:string[])=>({file:'_next/static/chunks/planted-AAAAAAAA.js',gzip:Math.round(gzipKib*KIB),members:new Set(mods),home});
 const sidePlanted=[
- sideLine([fakeSide(SIDE_CLIENT_KIB+0.1,false,[SIDE_MODULES[0]])]).problems.length?'':`a lazy chunk of ${SIDE_CLIENT_KIB+0.1} KiB holding the router passed`,
- sideLine([fakeSide(0.5,true,[SIDE_MODULES[1]])]).problems.length?'':'the chip in the client home graph passed',
- sideLine([fakeSide(SIDE_CLIENT_KIB-0.1,false,SIDE_MODULES)]).problems.length?`a lazy chunk of ${SIDE_CLIENT_KIB-0.1} KiB holding both failed`:'',
+ sideLine([fakeSide(SIDE_CLIENT_KIB+0.1,false,[SIDE_MODULES[0]])],[]).problems.length?'':`a lazy chunk of ${SIDE_CLIENT_KIB+0.1} KiB holding the router passed`,
+ sideLine([fakeSide(0.5,true,[SIDE_MODULES[1]])],[]).problems.length?'':'the chip in the client home graph passed',
+ sideLine([fakeSide(SIDE_CLIENT_KIB-0.1,false,SIDE_MODULES)],SIDE_MODULES).problems.length?`a lazy chunk of ${SIDE_CLIENT_KIB-0.1} KiB holding both failed`:'',
+ sideLine([fakeSide(1,false,[SIDE_MODULES[1]])],SIDE_MODULES).problems.length?'':'the router in the tree with no client chunk holding it passed',
+ sideLine([],[]).problems.length?'G not landed (neither module in the tree) failed':'',
 ].filter(Boolean);
 // On the Worker, G's lazy chunks' entries in the client-asset manifest: an item of the ledger (23 Oct, mid-morning,
 // call 2), measured with the rest of it. Its controls plant entries into the real manifest of the RSC output.
@@ -1330,7 +1338,7 @@ function manifestControls():string[]{
  return wrong;
 }
 const mPlanted=manifestControls(),mLine=mFound.length?mFound.map(x=>`${x.env} ${x.gzip} B gzip, ${x.raw} B raw (${x.entries} entries)`).join(', '):'none yet';
-gate('e P3 WS-G client line',!side.problems.length&&!sidePlanted.length&&!mProblems.length&&!mPlanted.length,[...side.problems,...mProblems,...[...sidePlanted,...mPlanted].map(x=>`planted: ${x}`)].join('; ')||`${side.held.length?`${side.gzip} B gzip in ${side.held.join(', ')}${side.others.length?` (also holding ${side.others.slice(0,4).join(', ')}${side.others.length>4?', …':''})`:''}, none in the client home graph`:`not landed yet (${SIDE_MODULES.join(', ')}): reserved`}, at most ${SIDE_CLIENT_KIB} KiB gzip, lazy; their code 0 B on the Worker (gate j); a lazy chunk over the line and the chip in the home graph fail, one under it passes (planted). On the Worker, their entries in ${MANIFEST_FILE}: ${mLine}, the item "${mItem.item}" at ${mItem.perCopy} KiB per copy; planted G entries over it fail it by name and one under it passes, a chunk only G's chunks import is G's and one the page also imports is not, and a manifest in another form is not measured`);
+gate('e P3 WS-G client line',!side.problems.length&&!sidePlanted.length&&!mProblems.length&&!mPlanted.length,[...side.problems,...mProblems,...[...sidePlanted,...mPlanted].map(x=>`planted: ${x}`)].join('; ')||`${side.held.length?`${side.gzip} B gzip-6 in ${side.held.join(', ')}, as this build wrote it${side.others.length?` (also holding ${side.others.slice(0,4).join(', ')}${side.others.length>4?', …':''})`:''}, none in the client home graph`:`not landed yet (${SIDE_MODULES.join(', ')}): reserved`}, at most ${SIDE_CLIENT_KIB} KiB gzip, lazy; their code 0 B on the Worker (gate j); a lazy chunk over the line, the chip in the home graph and a module in the tree that no chunk holds fail, one under it passes (planted). On the Worker, their entries in ${MANIFEST_FILE}: ${mLine}, the item "${mItem.item}" at ${mItem.perCopy} KiB per copy; planted G entries over it fail it by name and one under it passes, a chunk only G's chunks import is G's and one the page also imports is not, and a manifest in another form is not measured`);
 // (i) the kit route, in Node
 const route=kitRoute();
 gate('i kit chain and route',route.ok,route.detail);
