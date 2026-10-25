@@ -1,0 +1,123 @@
+{
+ "slug": "foldable-screen",
+ "topic": "How a folding phone bends",
+ "kind": "daily",
+ "trend": {
+  "what": "On 23 October 2026 a major phone maker's first folding phone went on sale, after reviews on 21-22 October. Unofficial fold-test videos (a robot folding a review unit about 32,000 times; an 11,500-fold YouTube test whose crease grew more visible) were widely re-reported, and AP ran a dos-and-don'ts for folding phones on launch day. The video explains the generic mechanism behind any folding screen (thin toughened glass, the layer stack and its neutral plane, the teardrop hinge, why a crease forms). It names no phone maker, model, reviewer or test on screen and makes no claim about any one phone's durability.",
+  "where": [
+   "news: Digital Trends (22 Oct 2026): two unofficial fold tests of the new folding phone, 11,500 folds and a 32,640-fold robot run, and the crease",
+   "news: MacRumors (21 Oct 2026): a reviewer's rig folded a review unit more than 32,000 times; the maker has published no fold rating",
+   "news: 9to5Mac (22 Oct 2026): a round-up of the folding phone's reviews",
+   "news: CTV News, syndicating AP (23 Oct 2026): dos and don'ts for folding phones as the phone goes on sale",
+   "social: fold-test videos on YouTube re-reported by the outlets above (view counts not verified); the platforms' own trend lists were not checked"
+  ],
+  "seen": "21-23 October 2026, searched 25 October 2026; the coverage cited is within the 7 days before the post date, 27 October 2026"
+ },
+ "sources": [
+  {
+   "title": "SPIE, Proceedings Vol. 9083 (2014), Mechanics of flexible electronics and photonics based on inorganic micro- and nanomaterials (Lu, Yang, Qiao), University of Texas at Austin",
+   "url": "https://sites.utexas.edu/nanshulu/wp-content/uploads/sites/6035/2021/08/c3.pdf"
+  },
+  {
+   "title": "MIT OpenCourseWare, 2.001 Mechanics and Materials I (2006), Lecture 20: Beam Bending",
+   "url": "https://www.ocw.mit.edu/courses/2-001-mechanics-materials-i-fall-2006/cdc72a2007bf26b85b8c6ac32c9df1ac_lec18.pdf"
+  },
+  {
+   "title": "New Jersey Institute of Technology, MET 301 (2013), Bending of Beam, Lecture 2-1",
+   "url": "https://web.njit.edu/~sengupta/met%20301/Fall%202013/Lecture%202-1.pdf"
+  },
+  {
+   "title": "Lehigh University, International Materials Institute (2005), Optical and Photonic Glasses, Lecture 8: Mechanical Properties",
+   "url": "https://www.lehigh.edu/imi/teched/OPG/lecture8.pdf"
+  },
+  {
+   "title": "MDPI Materials (2025), Thin-Film Encapsulation for OLEDs and Its Advances: Toward Engineering",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12251312/"
+  },
+  {
+   "title": "IntechOpen (2019), Optically Clear Adhesives for OLED (Abrahamson, Beagi, Salmon, Campbell)",
+   "url": "https://www.intechopen.com/chapters/68746"
+  },
+  {
+   "title": "MDPI Materials (2022), Analysis on the Mechanical Behavior of Flexible Screens (Niu, Ding, Liu)",
+   "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9032455/fullTextXML"
+  },
+  {
+   "title": "Light: Science and Applications (2023), Fabrication of practical deformable displays: advances and challenges (Kim et al.)",
+   "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9984414/fullTextXML"
+  },
+  {
+   "title": "Advanced Science (2026), Isosorbide-Based Optically Clear Adhesives With Ultrahigh Transparency and Rapid Strain Recovery for Flexible Displays (Choi et al.)",
+   "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13526423/fullTextXML"
+  },
+  {
+   "title": "Soft Science (2024), Towards the optimal design of optically clear adhesives for flexible display (Park et al.)",
+   "url": "https://www.oaepublish.com/articles/ss.2024.22"
+  },
+  {
+   "title": "European Patent Office, EP 4 391 499 A1 (2024), Foldable Hinge and Electronic Device",
+   "url": "https://data.epo.org/publication-server/rest/v1.2/patents/EP4391499NWA1/document.html"
+  },
+  {
+   "title": "US National Nanotechnology Initiative, Just How Small Is Nano?",
+   "url": "https://www.nano.gov/about-nanotechnology/just-how-small-is-nano/"
+  },
+  {
+   "title": "Digital Trends, iPhone Duo's foldable screen is not perfect, after all (22 Oct 2026)",
+   "url": "https://www.digitaltrends.com/phones/someone-folded-the-iphone-duo-over-11000-times-and-the-crease-did-exactly-what-many-feared/"
+  },
+  {
+   "title": "CTV News (AP), One Tech Tip: dos and don'ts for folding phones (23 Oct 2026)",
+   "url": "https://ctvnews.ca/sci-tech/article/one-tech-tip-as-apples-duo-phone-is-released-here-are-dos-and-donts-for-folding-phones"
+  },
+  {
+   "title": "Samsung Display Newsroom (2020), UTG (Ultra Thin Glass), Display Terminology 57",
+   "url": "https://news.samsungdisplay.com/23582"
+  },
+  {
+   "title": "Samsung Display Newsroom (2025), foldable OLED 2.5 times stronger",
+   "url": "https://news.samsungdisplay.com/34357?type=main"
+  },
+  {
+   "title": "Samsung Display Newsroom (2020), foldable OLED with a 1.4R curvature",
+   "url": "https://news.samsungdisplay.com/24427"
+  },
+  {
+   "title": "SCHOTT, Solutions magazine 1-2022, No more shattered screens",
+   "url": "https://www.schott.com/en-tw/solutions-magazine/edition-1-2022/no-more-shattered-screens"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a folding phone bends glass without breaking it",
+  "shortsTitle": "How a folding phone screen bends without cracking",
+  "hook": "Folding phones are the big gadget story right now. Here's how a screen with real glass in it folds in half without cracking.",
+  "lines": [
+   "Ordinary glass cracks once its surface stretches about a thousandth, so many folding screens use ultra-thin glass, toughened in a hot salt bath: the thinner the sheet, the less its surface stretches.",
+   "Inside, the fragile circuits are placed on the neutral plane, where bending neither squeezes nor stretches, and many newer hinges give the fold a teardrop-shaped space for a longer, gentler curve."
+  ],
+  "hashtags": [
+   "#foldablephone",
+   "#howitworks",
+   "#science",
+   "#engineering",
+   "#materials"
+  ],
+  "hashtagsX": [
+   "#foldable",
+   "#science"
+  ],
+  "tags": [
+   "how foldable phones work",
+   "foldable screen",
+   "ultra-thin glass",
+   "neutral plane",
+   "teardrop hinge",
+   "folding phone crease",
+   "flexible OLED",
+   "how it works",
+   "materials science",
+   "isometric animation"
+  ],
+  "sourcesLine": "SPIE; MIT OpenCourseWare; New Jersey Institute of Technology; Lehigh University; MDPI Materials; IntechOpen; Light: Science and Applications; Advanced Science; Soft Science; European Patent Office; US National Nanotechnology Initiative; Digital Trends; The Associated Press; display and glass makers' technical documents."
+ }
+}
