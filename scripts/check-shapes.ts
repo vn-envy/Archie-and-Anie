@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
+import os from 'node:os';
 import {join} from 'node:path';
+import * as buildShapes from './build-shapes.ts';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
 import {COMPILERS,CURVE_TOL,compileReport,compileShape,shapeArt,type CompileReport} from '../lib/shapes/compile.ts';
-import {G9,checkOrder,depthOrder,nearestHit} from '../lib/shapes/depth.ts';
+import {G9,checkOrder,depthOrder,moveSolid,nearestHit} from '../lib/shapes/depth.ts';
 import {CROWD,G12,crowding,lineEnds} from './lib/screen-gates.ts';
 import {onFace} from '../lib/shapes/face.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
@@ -14,7 +16,7 @@ import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
 import {POSES_P10,TORSO_P10,pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
-import {parseShapeSpec} from '../lib/shapes/spec.ts';
+import {PROPS,PROP_FRAME,parseShapeSpec,type Prop} from '../lib/shapes/spec.ts';
 import {FLOATS_FILE,G10,floatsIssues,seatReport,type Float,type Floats} from '../lib/shapes/seat.ts';
 import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
@@ -41,8 +43,11 @@ import * as studioProject from '../lib/studio/project.ts';
  *    COLD_REGISTRY_MS; and uncached once the compiler has run in the process, against 5 ms per spec and 30 ms for the
  *    registry.
  *  - G9, depth order (docs/strategy/p3-explain-anything-plan.md, D31): its planted controls fail or pass as they should,
- *    in this run; the six P2 shapes are reported, not gated; its time is measured and reported against D31's outer
- *    bounds until the integrator sets the caps (day 8).
+ *    in this run; the six P2 shapes are reported, not gated.
+ *  - Geometry-gate time (D31): G9 + G10 + G12 + G13 + G10 (e) on main-thread CPU, warm medians of 3, gated on every P3
+ *    id in the registry at caps set from WS-Ba steps 1-3's measurements at x2, within D31's bounds (10 ms a spec; the
+ *    registry 8.2 ms a spec, at most 1.5 s); the P2 shapes, kit 2's examples and P10's props are reported against
+ *    them, with G10 (e) at feature level and the travel extreme at 0.99 beside the built readings.
  *  - G10, seated, and G12, line ends (D31): G10 (a)-(d) and (f)-(i) gated on kit 2 by validateShape with the shape's
  *    intended floats (assets/shapes/floats.json, its schema checked), G10 (e) and G12 (scripts/lib/screen-gates.ts) on
  *    every kit-2 registry id; each item's planted control fails in this run; the six P2 shapes are reported; P12 bands,
@@ -55,9 +60,12 @@ import * as studioProject from '../lib/studio/project.ts';
  *    cannot hold them, G1 bounds figures and details, and validateShape gates G9 on it. P11's lathe: PCHIP runs that
  *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
  *    are reported. P10's figure: both pose tables pass G9 facing either way, a piece out of order fails, three
- *    figures fail G1, and a prop not drawn yet is refused.
- *  - Guards: the compiler is deterministic and eval-free, and no request path imports the gates, the geometry gates,
- *    anything under scripts/ or the hash.
+ *    figures fail G1; its twelve props (D5), each at its frame in both poses facing either way, pass every gate at the
+ *    scale of the figure without them, with a part at least 12 units across for G6 (d); a hand prop on the head frame
+ *    fails G10 (a). G0 refuses a tube path that doubles straight back.
+ *  - Guards: the compiler and the geometry gates are deterministic and eval-free (planted lines for each word), no
+ *    request path imports the gates, the geometry gates, anything under scripts/ or the hash (a planted import for
+ *    each, and the named exemptions), and check-startup (j)'s marker from each geometry gate is in that gate alone.
  *  Run: node --import tsx scripts/check-shapes.ts */
 let checks=0;const ok=()=>checks++;
 const t0=performance.now();
@@ -70,6 +78,28 @@ const SPIKE=['gavel','raindrop','hospital_bed','ballot_box','seedling','leaf'] a
 const COLD_FIRST_MS=25,COLD_REGISTRY_MS=45;
 /** Uncached compile cost once the compiler has run in the process (WS-C step 3 and section 7). */
 const WARM_EACH_MS=5,WARM_REGISTRY_MS=30;
+/** The geometry gates' time (D31) is main-thread CPU time, not wall time (the integrator's call 1 of 23 Oct, morning):
+ *  a loaded machine stretches wall time far more than the work. This thread's CPU clock moves in steps of up to 4 ms
+ *  here, so a call is timed in batches: one untimed call, then 3 batches, each of as many calls as span 30 ms of CPU,
+ *  and the median batch's mean per call. */
+const cpuNow=()=>{const c=process.threadCpuUsage();return (c.user+c.system)/1000;};
+function warmCpu(f:()=>void):number{
+ f();
+ const per=[0,1,2].map(()=>{let k=0;const t=cpuNow();do{f();k++;}while(cpuNow()-t<30);return (cpuNow()-t)/k;});
+ return per.sort((x,y)=>x-y)[1];
+}
+/** G9 + G10 (with its motion's extreme) + G12 + G13 + G10 (e) on one spec: the set D31 times. */
+const geometryGates=(s:ShapeSpec,q:CompileReport,floats?:Float[])=>{depthOrder(s,q);seatReport(s,q,floats);lineEnds(q.art,q);wobbleIssues(s);crowding(q.art,q);};
+/** WS-Ba steps 1-3's measurements of that set (D31: G9 on the six P2 shapes on day 2, the rest on seedling, leaf and
+ *  the stand figure as they landed), taken again on 25 Oct by warmCpu once the gates had their speed-ups (medians over 5
+ *  fresh processes, load average 3.3-3.9 on 4 CPUs; ms of main-thread CPU). */
+const STEP_MS={ballot_box:3.49,gavel:2.54,hospital_bed:1.9,leaf:6.01,raindrop:2.17,seedling:5.25,'stand figure':7.33};
+/** D31's caps, at x2 of those, within its outer bounds, which only the integrator may exceed: each spec's warm median
+ *  within 2 x the slowest (14.7), so within the 10 ms bound; the registry within 2 x their mean (8.2) per spec, and
+ *  within 1.5 s. The cold first run is measured by check:shapes:cost (WS-Bb step 8), outside this check. */
+const GATE_WARM_MS=Math.min(10,2*Math.max(...Object.values(STEP_MS)));
+const GATE_PER_SPEC_MS=2*Object.values(STEP_MS).reduce((a,x)=>a+x,0)/Object.values(STEP_MS).length;
+const gateRegistryMs=(n:number)=>Math.min(1500,n*GATE_PER_SPEC_MS);
 
 // ---- The registry is current, append-only and content-addressed.
 const built=buildRegistry();
@@ -83,9 +113,15 @@ for(const name of SPIKE)assert.ok(Object.hasOwn(KIT_SHAPE_NAMES,name),`the spike
 assert.deepEqual(Object.keys(COMPILERS).map(Number),[...KIT_MAJORS],'one compiler for every kit major ever shipped');
 ok();
 const nameOf=(id:string)=>Object.entries(KIT_SHAPE_NAMES).find(([,v])=>v===id)?.[0]??id;
-/** The intended floats (D31), which G10 exempts. The file is not in the tree yet: this branch's build-shapes (Bb's)
- *  reads every assets/shapes/*.json as a spec, so the file lands once build-shapes skips it (the integrator's call);
- *  until then a missing file reads as no floats. */
+/** The intended floats (D31), which G10 exempts. The file is not in the tree yet: until build-shapes (WS-Bb's) skips
+ *  it as no spec (its NOT_SPECS, 7614261), build-shapes would read it as one, so the integrator adds it ({}) at the
+ *  wave-1 merge with that skip (the integrator's call 1 of 23 Oct, morning). Until then a missing file reads as no
+ *  floats. The switch is build-shapes knowing the file: once its NOT_SPECS names floats.json, a missing file is
+ *  refused (floatsRequired), so the guard turns on with that merge by itself and deleting the file cannot turn it off. */
+const FLOATS_KNOWN=(buildShapes as {NOT_SPECS?:ReadonlySet<string>}).NOT_SPECS?.has('floats.json')===true;
+/** Why the floats file is refused, or null: it is required once build-shapes knows it. */
+const floatsRequired=(known:boolean,present:boolean)=>known&&!present?`${FLOATS_FILE} is missing, but build-shapes skips it as no spec, so it belongs in the tree ({} when no shape floats)`:null;
+assert.equal(floatsRequired(FLOATS_KNOWN,existsSync(FLOATS_FILE)),null,floatsRequired(FLOATS_KNOWN,existsSync(FLOATS_FILE))??'');
 const FLOATS:Floats=existsSync(FLOATS_FILE)?JSON.parse(readFileSync(FLOATS_FILE,'utf8')) as Floats:{};
 
 // ---- Every registry spec.
@@ -335,9 +371,16 @@ ok();
 }
 
 // ---- G9, depth order (WS-Ba; D31, 3.16). Gated on every P3 id (validateShape, kit 2); the six P2 shapes are reported.
-const geometryMs:{name:string;first:number;warm:number}[]=[];
-/** The same gates' warm time on kit 2's own examples (bands, tubes, details), reported with the P2 rows. */
-const exampleMs:{name:string;warm:number}[]=[];
+/** The geometry gates on kit 2's own examples (bands, tubes, details) and on P10's twelve props, each in both poses
+ *  facing either way: run once each where they are built, and timed in the time block, reported beside the registry. */
+const exampleRuns:{name:string;run:()=>void}[]=[],propRuns:{name:string;run:()=>void}[]=[];
+/** G10 (e) read at feature level beside the part level it is built and gated at (light state; spots counted), for the
+ *  day-8 call: on the registry, kit 2's examples and the prop drawings. */
+const crowdReadings:{name:string;part:number;feature:number}[]=[];
+const readCrowds=(name:string,r:CompileReport)=>{const n=(x:ShapeIssue[])=>x.filter(i=>i.state===undefined||i.state==='light').length;crowdReadings.push({name,part:n(crowding(r.art,r)),feature:n(crowding(r.art,r,{level:'feature'}))});};
+/** G6 (d)'s rule, the distinguishing part's shorter side in units (WS-Bb's scripts/lib/gates-raster.ts, G6_RULES.mark;
+ *  D6): a figure's distinguishing part is its prop. */
+const G6_MARK=12;
 {
  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
  /* the ray-solid distances against their closed forms: a ray down the view axis through the centre of each solid */
@@ -399,7 +442,6 @@ const exampleMs:{name:string;warm:number}[]=[];
   const all=depthOrder(s,r,false);
   assert.deepEqual(all.issues,d.issues,`${nameOf(id)}: G9 gives the same verdict with every pair sampled`);
   assert.ok(all.pairs>0&&all.samples>0,`${nameOf(id)}: G9 sampled its pairs (${all.pairs} pairs, ${all.samples} rays)`);
-  geometryMs.push({name:nameOf(id),first,warm});
   rows.push(`  G9 ${nameOf(id).padEnd(13)} ${d.issues.length?d.issues.map(i=>i.message).join('; '):'passes'}${d.cycles.length?` (cycles ${d.cycles.map(c=>c.join('+')).join(', ')})`:''}; wanted ${d.wanted.join(' > ')}; ${d.pairs} pairs, ${d.samples} rays (${all.samples} with every pair sampled); ${first.toFixed(2)} ms first, ${warm.toFixed(2)} ms warm`);
  }
  console.log(`  G9 (reported for the P2 shapes; raster ${G9.cell}, refined ${G9.fine}, core ${G9.core} unit², level within ${G9.depth} along the ray):\n${rows.join('\n')}`);
@@ -438,10 +480,16 @@ const exampleMs:{name:string;warm:number}[]=[];
   ['two collars that overlap',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'},{p:'ring',on:'post',at:[0,0,2],axis:'w',r:6,band:'collar'}])],
   ['a collar that moves without its host',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',id:'collar',on:'post',at:[0,0,0],axis:'w',r:6,band:'collar'}],{motion:{part:'collar',verb:'lift'}})],
   ['a tube behind a part that moves while it stays',k2([base,{p:'box',id:'lid',at:[-6,-6,-4],size:[12,12,6]},{p:'tube',path:[[-14,0,-4],[-14,0,8],[14,0,8]],gauge:4,behind:'lid'}],{motion:{part:'lid',verb:'lift'}})],
+  ['a tube that doubles straight back',k2([base,{p:'tube',path:[[0,0,-4],[0,0,10],[0,0,2]],gauge:4}])],
+  ['a tube that doubles straight back at a bend',k2([base,{p:'tube',path:[[-10,0,-4],[-10,0,8],[6,0,8],[-4,0,8]],gauge:4}])],
   ['a prop outside the twelve',k2([{p:'figure',pose:'stand',prop:'stethoscope'}])],
   ['a figure with a tone',k2([{p:'figure',pose:'sit',tone:'mark'}])],
   ['a pose outside stand and sit',k2([{p:'figure',pose:'kneel'}])],
  ] as const)only(validateShape(bad as unknown as ShapeSpec),'G0',what);
+ /* the doubled-back message names the point, and kit 1's grammar, frozen, still reads such a path (its P6 draws it) */
+ assert.ok(validateShape(k2([base,{p:'tube',path:[[0,0,-4],[0,0,10],[0,0,2]],gauge:4}])).some(i=>/doubles straight back at point 1 \(0, 0, 10\)/.test(i.message)),'G0: a doubled-back tube names its point');
+ assert.ok(!validateShape({kit:1,label:'X',family:'blue',parts:[base,{p:'tube',path:[[0,0,-4],[0,0,10],[0,0,2]],gauge:4}]} as unknown as ShapeSpec).some(i=>i.gate==='G0'),'G0: kit 1 keeps its grammar for a doubled-back tube');
+ assert.ok(!validateShape(k2([base,{p:'tube',path:[[0,0,-4],[0,0,10],[0,0,12]],gauge:4}])).some(i=>/doubles/.test(i.message)),'G0: a tube that runs straight on does not double back');
  /* G1: up to 4 solids may be details, each at most a fifth of the span (40 here); a fifth detail, or one too big, fails */
  const bit=(k:number,size=[4,4,4])=>({p:'box',role:'detail',at:[-18+8*k,-2,-4],size});
  assert.deepEqual(validateShape(k2([base,bit(0),bit(1),bit(2),bit(3)])),[],'kit 2: four small details pass');
@@ -485,11 +533,79 @@ const exampleMs:{name:string;warm:number}[]=[];
   assert.ok(checkOrder(moved,r.scale).issues.some(i=>i.part==='near_arm'),`G9 planted: the ${pose} figure's near arm painted first fails, facing ${face}`);
  }
  assert.ok(pchipRuns(TORSO_P10,[]).every(run=>slopeTurns(run.samples)<=1),'G13: the torso\'s profile turns once');
- const medic=k2([disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}],{accents:{hot:'medical'}}),chef=k2([disc,{p:'figure',id:'chef',pose:'stand',on:'disc',face:'left',prop:'toque'}]);
- assert.deepEqual(validateShape(medic),[],'P10: the medic preview (medic_cross on the torso frame) passes');
- assert.deepEqual(validateShape(chef),[],'P10: the chef preview (toque on the head frame) passes');
- assert.deepEqual(compileReport(medic).plans[1].prop,{token:'hot',host:'mid'},'P10: the medic cross is read against the torso (G7)');
- assert.throws(()=>compileShape(k2([disc,{p:'figure',pose:'stand',prop:'briefcase'}])),(e:unknown)=>e instanceof ShapeError&&/step 5/.test(e.message),'P10: a prop not drawn yet is refused');
+ /* P10's twelve props (D5, WS-Ba step 5), each at its frame (spec.ts PROP_FRAME), standing on a disc and sitting on a
+    seat, facing either way, with the lift every person shape has: G0-G13 with G10 (e) and G12 (G9 reads the prop after
+    the pieces, G10 (a) on its frame's piece, G10 (c) against every other piece, G7 each of its tones against that
+    piece); at least 12 units across its shorter side at the default size (G6 (d): its laid-out box, strokes left out,
+    which G6 (d)'s mask holds); within the byte and compile ceilings. People share one scale (the integrator's call 4 of
+    23 Oct): every one is fitted as the same figure without its prop is, with no shrink pass. */
+ {
+  const accentsOf=(prop?:string)=>prop==='medic_cross'?{accents:{hot:'medical'}}:prop==='coin'?{accents:{gold:'money'}}:{};
+  const person=(prop:string|undefined,pose:'stand'|'sit',face:'right'|'left')=>k2([pose==='stand'?disc:seat,{p:'figure',id:'person',pose,face,on:pose==='stand'?'disc':'seat',...(prop?{prop}:{})}],
+   {...accentsOf(prop),motion:{part:'person',verb:'lift'}});
+  const FRAME_PIECE=(pose:'stand'|'sit',prop:Prop)=>POSES_P10[pose].frames[PROP_FRAME[prop]].on;
+  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
+  const shorter:string[]=[];
+  for(const pose of ['stand','sit'] as const){
+   const bare=compileReport(person(undefined,pose,'right'));
+   for(const prop of PROPS)for(const face of ['right','left'] as const){
+    const spec=person(prop,pose,face),r=compileReport(spec),what=`P10: ${prop} ${pose}ing, facing ${face}`,fig=r.plans[1];
+    assert.deepEqual(validateShape(spec),[],`${what}: passes G0-G13`);
+    assert.deepEqual([...lineEnds(r.art,r),...crowding(r.art,r)],[],`${what}: passes G10 (e) and G12`);
+    assert.equal(fig.prop?.on,FRAME_PIECE(pose,prop),`${what}: rests on its frame's piece (${PROP_FRAME[prop]})`);
+    assert.ok(Math.abs(r.scale-bare.scale)<1e-9&&r.passes===0,`${what}: drawn at the scale of the same figure without its prop (${r.scale} against ${bare.scale}, ${r.passes} shrink passes)`);
+    const b=r.propBox!,side=Math.min(b[2]-b[0],b[3]-b[1]);
+    assert.ok(side>=G6_MARK,`${what}: the prop is ${side.toFixed(2)} units across its shorter side; G6 (d) wants ${G6_MARK}`);
+    if(face==='right')shorter.push(`${prop} ${pose} ${side.toFixed(1)}`);
+    const c=Math.max(...ART_STATES.map(st=>r.art[st].clean.length)),a=Math.max(...ART_STATES.map(st=>r.art[st].animated.length));
+    assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
+    compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
+    assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
+    /* the geometry gates, timed in the time block below once every spec has run them, on a fresh copy of the report
+       each time (the caches keyed by its solids and art stay warm, as in a gate run) */
+    propRuns.push({name:`${prop} ${pose} ${face}`,run:()=>geometryGates(spec,{...r})});readCrowds(`${prop} ${pose} ${face}`,r);
+   }
+  }
+  console.log(`  P10's props at the default size, shorter side as laid out (G6 (d) wants ${G6_MARK}): ${shorter.join(', ')}`);
+  /* without the fit on the bare figure, the toque's figure would be drawn smaller: its still grows by the hat */
+  const toque=compileReport(person('toque','stand','right'));
+  assert.ok(toque.propFit!>toque.staticFit+5,`one scale: the toque adds ${(toque.propFit!-toque.staticFit).toFixed(1)} to the still, which a fit on the whole drawing would shrink the figure for`);
+  /* planted, G10 (a): a hand prop on the head frame (D5's control: the briefcase hangs into the head); and every prop on
+     each frame not its own fails G10, by (a) or by (c), except the gavel on the head frame, whose handle then stands on
+     the head's top, seated (the frame is a point on its piece's surface), which is right */
+  {
+   const spec=person('briefcase','stand','right'),out=seatReport(spec,compileReport(spec,{propFrame:'head'})).issues;
+   assert.ok(out.some(i=>i.gate==='G10'&&/person's briefcase (sinks [\d.]+ into its host person\.head|floats)/.test(i.message)),`G10 (a) planted: a hand prop on the head frame fails (${JSON.stringify(out.map(i=>i.message))})`);
+  }
+  for(const prop of PROPS)for(const frame of ['hand','head','torso'] as const){
+   if(frame===PROP_FRAME[prop]||(prop==='gavel'&&frame==='head'))continue;
+   const spec=person(prop,'stand','right'),out=seatReport(spec,compileReport(spec,{propFrame:frame})).issues;
+   assert.ok(out.some(i=>i.gate==='G10'&&i.message.startsWith(`person's ${prop}`)),`G10 planted: ${prop} on the ${frame} frame fails (${JSON.stringify(out.map(i=>i.message))})`);
+  }
+  /* planted, G9: a prop that is behind the piece it is drawn over (the cross moved 2 back along the view) */
+  {
+   const spec=person('medic_cross','stand','right'),r=compileReport(spec);
+   assert.deepEqual(depthOrder(spec,r).issues,[],'G9: the medic cross is in front of every piece it overlaps');
+   r.plans[1].prop!.solid=moveSolid(r.plans[1].prop!.solid,[-2,-2,-2]);
+   const out=depthOrder(spec,r).issues;
+   assert.ok(out.some(i=>i.gate==='G9'&&/person\.torso is in front of person\.prop/.test(i.message)),`G9 planted: a prop behind its piece fails (${JSON.stringify(out)})`);
+  }
+  /* planted, G10 (c): a prop that pierces another piece (the briefcase grown into the far leg); a gown with nothing it
+     covers (its skirt holds the legs) and nothing it is drawn under (the head and near arm are in front of it) */
+  {
+   const spec=person('briefcase','stand','right'),r=compileReport(spec),q=r.plans[1].prop!;
+   q.solid={k:'group',of:[q.solid,{k:'box',lo:[-1,-3.5,-16],hi:[4,-1.5,-12]}]};
+   const out=seatReport(spec,r).issues;
+   assert.ok(out.some(i=>i.gate==='G10'&&/person's briefcase and person\.far_leg interpenetrate/.test(i.message)),`G10 (c) planted: a prop that pierces a piece fails (${JSON.stringify(out.map(i=>i.message))})`);
+   const g=person('gown','stand','right'),rg=compileReport(g);rg.plans[1].prop!.covers=[];
+   assert.ok(seatReport(g,rg).issues.some(i=>/person's gown and person\.(far|near)_leg interpenetrate/.test(i.message)),'G10 (c) planted: a gown that covers nothing pierces the legs');
+   const rh=compileReport(g);rh.plans[1].prop!.over=[];
+   assert.ok(depthOrder(g,rh).issues.some(i=>/person\.near_arm is in front of person\.prop/.test(i.message)),'G9 planted: a gown with nothing drawn again over it covers the near arm');
+  }
+  /* the props a pose draws are frozen at p3-B0 (D32): each prop's art for the standing figure facing right, pinned */
+  const pins=Object.fromEntries(PROPS.map(p=>[p,artDigest(compileShape(person(p,'stand','right'))).light.clean.slice(0,16)]));
+  console.log(`  P10 prop art (light, clean, sha256 prefixes): ${JSON.stringify(pins)}`);
+ }
  /* figures standing on one floor (G10 (b) wants every part to reach the lowest solid) */
  const crowd=(n:number)=>k2([{p:'plate',id:'floor',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:80,h:30},t:2},...Array.from({length:n},(_,i)=>({p:'figure',id:`p${i}`,pose:'stand',on:'floor',at:[25*i-25,0]}))]);
  assert.deepEqual(validateShape(crowd(2)),[],'G1: two figures pass');
@@ -650,8 +766,11 @@ const exampleMs:{name:string;warm:number}[]=[];
   const seatedLid=k2([base,lid(0)]),r=compileReport(seatedLid);
   for(const part of ['lid','base'])assert.deepEqual(seatReport(seatedLid,r,[{part,pose:'rest',reason:'planted: exempts nothing'}]).floats,[],`G10 planted: a rest float on ${part}, which needs none, is reported as exempting nothing`);
  }
- /* the floats file (assets/shapes/floats.json): its schema, with a planted entry for each rule */
+ /* the floats file (assets/shapes/floats.json): its schema, with a planted entry for each rule; and the switch that
+    refuses a missing file once build-shapes knows it (planted: known and missing is refused; known and present, and
+    not yet known and missing, as today, pass) */
  assert.deepEqual(floatsIssues(FLOATS),[],`${FLOATS_FILE} reads`);
+ assert.ok(floatsRequired(true,false)!==null&&floatsRequired(true,true)===null&&floatsRequired(false,false)===null,'the floats switch: a missing file is refused once build-shapes skips it');
  const okFloat={part:'drop',pose:'rest',reason:'a falling drop leaves the cloud'};
  assert.deepEqual(floatsIssues({cs_0123456789ab:[okFloat]}),[],'a floats entry reads');
  for(const [what,bad] of [['a list for a file',[]],['a key that is not a cs_ id',{drop:[okFloat]}],['an empty list',{cs_0123456789ab:[]}],['a pose outside rest and extreme',{cs_0123456789ab:[{...okFloat,pose:'always'}]}],
@@ -666,7 +785,7 @@ const exampleMs:{name:string;warm:number}[]=[];
   for(const f of list)assert.ok(used.includes(f),`${FLOATS_FILE}: ${nameOf(id)}'s float ${f.part} at ${f.pose} exempts nothing (stale)`);
   floatRows.push(...list.map(f=>`${nameOf(id)} ${f.part} at ${f.pose}: ${f.reason}`));
  }
- console.log(`  G10 floats (${existsSync(FLOATS_FILE)?FLOATS_FILE:`${FLOATS_FILE} is not in the tree yet: none`}): ${floatRows.length?floatRows.join('; '):'none listed'}`);
+ console.log(`  G10 floats (${existsSync(FLOATS_FILE)?FLOATS_FILE:`${FLOATS_FILE} is not in the tree yet: none`}; a missing file is ${FLOATS_KNOWN?'refused':'allowed until build-shapes skips it'}): ${floatRows.length?floatRows.join('; '):'none listed'}`);
 
  /* G12 and G10 (e) */
  const post=(kit:1|2)=>({kit,label:'Band control',family:'teal',parts:[ground,{p:'cyl',id:'post',...(kit===2?{on:'ground'}:{}),from:[0,0,-23],to:[0,0,10],r:8},
@@ -742,10 +861,8 @@ const exampleMs:{name:string;warm:number}[]=[];
   assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
   compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
   assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
-  /* G9 + G10 + G12 + G13 + G10 (e), warm: one untimed pass, then a fresh copy of the report each time (the caches
-     keyed by its solids and art stay warm, as in a gate run) */
-  const gates=(q:CompileReport)=>{depthOrder(spec,q);seatReport(spec,q);lineEnds(q.art,q);wobbleIssues(spec);crowding(q.art,q);};gates({...r});
-  exampleMs.push({name:what.replace(/ \(.*$/,''),warm:med([0,1,2].map(()=>{const x=performance.now();gates({...r});return performance.now()-x;}))});
+  /* the geometry gates, timed in the time block below (as the props are) */
+  exampleRuns.push({name:what.replace(/ \(.*$/,''),run:()=>geometryGates(spec,{...r})});readCrowds(what.replace(/ \(.*$/,''),r);
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
   if(/flat ends/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the pipe sit on u, v or w faces, so both are flat');
   if(/both ends flat/.test(what))assert.deepEqual(plan('pipe').tube?.flat,[true,true],'P13: both ends of the handle are seated on the mug\'s round side, so both are flat');
@@ -785,15 +902,9 @@ const exampleMs:{name:string;warm:number}[]=[];
     shapes reported */
  const rows:string[]=[];
  for(const id of ids){
-  const s=KIT_SHAPES[id],r=compileReport(s),ends=lineEnds(r.art,r),crowds=crowding(r.art,r);
+  const s=KIT_SHAPES[id],r=compileReport(s),ends=lineEnds(r.art,r),crowds=crowding(r.art,r);readCrowds(nameOf(id),r);
   if(s.kit===2){assert.deepEqual([...ends,...crowds],[],`${nameOf(id)}: passes G10 (e) and G12`);continue;}
-  const t0=performance.now(),seat=seatReport(s,r,FLOATS[id]),g10=performance.now()-t0;
-  const t1=performance.now();lineEnds(r.art,r);crowding(r.art,r);const screen=performance.now()-t1;
-  /* one more untimed pass, then a fresh copy of the report each time (the caches keyed by its solids and art stay
-     warm, as in a gate run); G9's warm time is added from its own block */
-  const pass=()=>{const q={...r};seatReport(s,q,FLOATS[id]);lineEnds(q.art,q);wobbleIssues(s);crowding(q.art,q);};pass();
-  const warm=med([0,1,2].map(()=>{const x=performance.now();pass();return performance.now()-x;}));
-  const row=geometryMs.find(x=>x.name===nameOf(id))!;row.first+=g10+screen;row.warm+=warm;
+  const seat=seatReport(s,r,FLOATS[id]);
   const light=(x:ShapeIssue[])=>x.filter(i=>i.state===undefined||i.state==='light');
   rows.push(`  G10 ${nameOf(id).padEnd(13)} ${seat.issues.length?seat.issues.map(i=>i.message).join('; '):'passes'}; G12 ${light(ends).length?light(ends).map(i=>`${i.part} ${/at \([^)]*\)/.exec(i.message)![0]}`).join(', ')+' land on nothing':'passes'}; (e) ${light(crowds).length?[...new Set(light(crowds).map(i=>`${i.part}/${/from (\S+?)'s/.exec(i.message)![1]}`))].join(', '):'passes'} (${seat.pairs} pairs, ${seat.samples} samples)`);
  }
@@ -801,46 +912,84 @@ const exampleMs:{name:string;warm:number}[]=[];
  ok();
 }
 
-// ---- Geometry-gate time (D31). The integrator sets the caps at x2 of WS-Ba's measurements on day 8, within D31's outer
-// bounds (a warm median of 3 within 10 ms per spec, the registry within 1.5 s); until then the times are reported
-// against those bounds, and the comparison the caps will gate is proven on a planted measurement.
+// ---- Geometry-gate time (D31; WS-Ba step 6). The caps are on main-thread CPU time (STEP_MS, GATE_WARM_MS,
+// gateRegistryMs): gated on every P3 id (kit 2) in the registry; the six P2 shapes, the stand figure, kit 2's examples
+// and P10's props are reported against them. Beside them, the two readings the day-8 call asked for: G10 (e) at feature
+// level, and the travel extreme at 0.99 (the integrator's call 1 of 23 Oct, morning).
 {
- const WARM_MS=10,REGISTRY_MS=1500;
- const over=(rows:{name:string;warm:number}[])=>[...rows.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`),
-  ...(rows.reduce((x,r)=>x+r.warm,0)>REGISTRY_MS?['the registry']:[])];
- assert.deepEqual(over([{name:'planted',warm:WARM_MS+0.01}]),[`planted ${(WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm bound is caught');
- /* WS-Ba steps 2 and 3's measurements: G9, G10, G12, G13 and G10 (e) on the stand figure (seedling and leaf are among the
-    P2 rows), and the warm compile of a kit-2 lathe and of the figure (their first compile in a fresh process is
-    measured by the integrator's cost probe, WS-Bb step 8) */
+ const over=(rows:{name:string;warm:number}[])=>rows.filter(r=>r.warm>GATE_WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`);
+ assert.equal(GATE_WARM_MS,10,'time: the warm cap is D31\'s 10 ms bound, under 2 x the slowest measurement');
+ assert.deepEqual(over([{name:'planted',warm:GATE_WARM_MS+0.01},{name:'at the cap',warm:GATE_WARM_MS}]),[`planted ${(GATE_WARM_MS+0.01).toFixed(2)} ms`],'time planted: a spec over the warm cap is caught, one at it is not');
+ assert.ok(gateRegistryMs(10)===10*GATE_PER_SPEC_MS&&gateRegistryMs(1000)===1500,'time: the registry cap grows with the registry, up to D31\'s 1.5 s');
+ /* planted, the clock: a call that computes for 15 ms of CPU reads as at least 12; one that waits 60 ms on the wall
+    clock reads as next to none */
+ const busy=warmCpu(()=>{const t=cpuNow();while(cpuNow()-t<15);});
+ const hold=new Int32Array(new SharedArrayBuffer(4)),c0=cpuNow(),w0=performance.now();for(let k=0;k<4;k++)Atomics.wait(hold,0,0,15);
+ const idle=cpuNow()-c0,waited=performance.now()-w0;
+ assert.ok(busy>=12&&busy<=25,`time planted: 15 ms of computing reads as ${busy.toFixed(2)} ms of CPU`);
+ assert.ok(waited>=55&&idle<=8,`time planted: ${waited.toFixed(0)} ms of waiting reads as ${idle.toFixed(2)} ms of CPU`);
+ /* every registry spec with its intended floats, and the stand figure (WS-Ba step 3's); then kit 2's examples and the
+    props. Each runs the gates once before any is timed, so no spec pays for the code's first runs. */
+ const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
+ const figure={kit:2,label:'Medic',family:'violet',accents:{hot:'medical'},parts:[disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}]} as unknown as ShapeSpec;
+ const runs=[...ids.map(id=>{const s=KIT_SHAPES[id],r=compileReport(s);return {name:nameOf(id),run:()=>geometryGates(s,{...r},FLOATS[id]),gated:s.kit===2};}),
+  (()=>{const r=compileReport(figure);return {name:'stand figure',run:()=>geometryGates(figure,{...r}),gated:false};})()];
+ for(const x of [...runs,...exampleRuns,...propRuns])x.run();
+ const rows=runs.map(x=>({name:x.name,warm:warmCpu(x.run),gated:x.gated}));
+ const exampleMs=exampleRuns.map(x=>({name:x.name,warm:warmCpu(x.run)})),propMs=propRuns.map(x=>({name:x.name,warm:warmCpu(x.run)}));
+ const gated=rows.filter(r=>r.gated),total=gated.reduce((x,r)=>x+r.warm,0),late=over(gated);
+ assert.deepEqual(late,[],`the geometry gates take over ${GATE_WARM_MS} ms of CPU (warm median of 3) on: ${late.join(', ')}`);
+ assert.ok(total<=gateRegistryMs(gated.length),`the geometry gates take ${total.toFixed(1)} ms of CPU over the registry's ${gated.length} P3 ids; the cap is ${gateRegistryMs(gated.length).toFixed(1)}`);
+ const f2=(r:{name:string;warm:number})=>`${r.name} ${r.warm.toFixed(2)}`,lateOf=(x:{name:string;warm:number}[])=>{const l=over(x);return l.length?`; over the cap in this run: ${l.join(', ')}`:'';};
+ console.log(`  geometry-gate time (G9 + G10 + G12 + G13 + G10 (e), main-thread CPU, warm median of 3; cap ${GATE_WARM_MS} ms a spec, ${GATE_PER_SPEC_MS.toFixed(1)} ms a spec over the registry up to 1.5 s; from steps 1-3's ${Object.entries(STEP_MS).map(([k,v])=>`${k} ${v}`).join(', ')}):`);
+ console.log(`    the registry: ${gated.length} P3 ids gated (${total.toFixed(1)} ms of ${gateRegistryMs(gated.length).toFixed(1)})${gated.length?`: ${gated.map(f2).join(', ')}`:''}; reported: ${rows.filter(r=>!r.gated).map(f2).join(', ')} ms${lateOf(rows.filter(r=>!r.gated))}`);
+ assert.ok(exampleMs.length>=10&&propMs.length===48,'the kit-2 examples and the 48 prop drawings were timed');
+ console.log(`    kit 2's examples (reported): ${exampleMs.map(f2).join(', ')} ms${lateOf(exampleMs)}`);
+ console.log(`    P10's props (reported): ${propMs.map(f2).join(', ')} ms${lateOf(propMs)}`);
+ const all=[...rows,...exampleMs,...propMs].map(r=>r.warm).sort((a,b)=>a-b);
+ const mean=all.reduce((a,x)=>a+x,0)/all.length;
+ console.log(`    ${all.length} specs in all: median ${all[all.length>>1].toFixed(2)}, mean ${mean.toFixed(2)}, slowest ${all[all.length-1].toFixed(2)} ms; 385 specs at that mean would take ${(385*mean/1000).toFixed(2)} s (D31's registry bound 1.5 s); load average ${(os.loadavg()[0]).toFixed(2)} on ${os.cpus().length} CPUs`);
+ /* the kit-2 compile, uncached once the compiler has run (WS-C's ceiling; reported) */
  {
   const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
-  const disc={p:'plate',id:'disc',at:[0,0,-26],plane:'uv',profile:{shape:'stadium',w:30,h:30},t:2};
-  const figure={kit:2,label:'Medic',family:'violet',accents:{hot:'medical'},parts:[disc,{p:'figure',id:'medic',pose:'stand',on:'disc',prop:'medic_cross'}]} as unknown as ShapeSpec;
   const bottle={kit:2,label:'Bottle',family:'teal',parts:[{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:36,h:36},t:3},{p:'lathe',id:'bottle',at:[0,0,-23],profile:[[10,0],[11,4],[11,20],[5,28],[4,32],[4.5,36]],corners:[2,3,4]}]} as unknown as ShapeSpec;
-  const gates=(q:CompileReport)=>{depthOrder(figure,q);seatReport(figure,q);lineEnds(q.art,q);wobbleIssues(figure);crowding(q.art,q);};
-  const r=compileReport(figure),t0=performance.now();gates(r);const first=performance.now()-t0;
-  /* a fresh copy of the report each time (the caches keyed by its solids and art stay warm, as in a gate run) */
-  gates({...r});geometryMs.push({name:'stand figure',first,warm:med([0,1,2].map(()=>{const a=performance.now();gates({...r});return performance.now()-a;}))});
   const warm=(s:ShapeSpec)=>{compileShape(s);return med([0,1,2,3,4].map(()=>{const a=performance.now();compileShape(s);return performance.now()-a;}));};
   console.log(`  kit-2 compile, uncached once the compiler has run (median of 5, reported): a lathe with three knots ${warm(bottle).toFixed(2)} ms, the stand figure with its prop ${warm(figure).toFixed(2)} ms (today's ceiling ${WARM_EACH_MS})`);
  }
- /* kit 2's own examples (P12, P13 and details), reported beside the registry rows: batch 1's specs look like these,
-    so the day-8 caps need them too */
- assert.ok(exampleMs.length>=10,'the kit-2 examples were timed');
- const lateEx=exampleMs.filter(r=>r.warm>WARM_MS).map(r=>`${r.name} ${r.warm.toFixed(2)} ms`);
- console.log(`  geometry-gate time on kit 2's examples (warm medians of 3, reported): ${exampleMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS})${lateEx.length?`; over the bound in this run: ${lateEx.join(', ')}`:''}`);
- assert.ok(geometryMs.length>0,'the geometry gates were timed');
- const total=geometryMs.reduce((x,r)=>x+r.warm,0);
- const late=over(geometryMs);
- console.log(`  geometry-gate time, G9 + G10 + G12 + G13 + G10 (e) per spec (reported until day 8): warm medians ${geometryMs.map(r=>`${r.name} ${r.warm.toFixed(2)}`).join(', ')} ms (bound ${WARM_MS}); the registry ${total.toFixed(1)} ms (bound ${REGISTRY_MS})${late.length?`; over the bound in this run: ${late.join(', ')}`:''}`);
+ /* the readings beside the built gates. G10 (e) at feature level: a feature is exempt only where it touches the other
+    outline on the screen, so parts in contact elsewhere count (as built, they never crowd each other) */
+ const feature=crowdReadings.map(x=>({...x,gain:x.feature-x.part})),gains=feature.filter(x=>x.gain>0);
+ assert.ok(feature.length>=60&&feature.every(x=>x.feature>=x.part),'G10 (e) at feature level flags every spot the part level does');
+ console.log(`  G10 (e) at feature level (reported for day 8; light state): ${gains.length} of ${feature.length} specs gain spots, ${gains.reduce((a,x)=>a+x.gain,0)} in all${gains.length?`: ${gains.map(x=>`${x.name} +${x.gain}`).join(', ')}`:''}`);
+ /* the travel extreme at 0.99 beside D31's 0.8: the raindrop, and two drops over a ledge 18 below, by 20 (clear at 0.8,
+    into the ledge at 0.99) and by 15 (clear at both) */
+ const ledge=(by:number)=>({kit:2,label:'Travel probe',family:'blue',motion:{part:'drop',verb:'travel',amount:by},parts:[{p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:44,h:44},t:3},
+  {p:'box',id:'shelf',on:'ground',at:[-14,-6,-23],size:[12,12,24]},{p:'box',id:'ledge',on:'ground',at:[2,-6,-23],size:[12,12,6]},{p:'box',id:'drop',on:'shelf',at:[-14,-6,1],size:[24,12,6]}]}) as unknown as ShapeSpec;
+ const travels:[string,ShapeSpec,Float[]|undefined][]=[...ids.filter(id=>KIT_SHAPES[id].motion?.verb==='travel').map(id=>[nameOf(id),KIT_SHAPES[id],FLOATS[id]] as [string,ShapeSpec,Float[]|undefined]),
+  ['a drop by 20 over a ledge 18 below',ledge(20),undefined],['a drop by 15 over it',ledge(15),undefined]];
+ const reads=travels.map(([name,s,f])=>{const r=compileReport(s),at=(k:number)=>seatReport(s,r,f,{travel:k}).issues.length;return {name,at8:at(0.8),at99:at(0.99)};});
+ assert.ok(reads.some(x=>x.name.startsWith('a drop by 20')&&x.at8===0&&x.at99>0)&&reads.some(x=>x.name.startsWith('a drop by 15')&&x.at8===0&&x.at99===0),`the travel probes read as planned (${JSON.stringify(reads)})`);
+ console.log(`  the travel extreme at 0.99 beside 0.8 (reported for day 8; G10 issues): ${reads.map(x=>`${x.name} ${x.at8} at 0.8, ${x.at99} at 0.99`).join('; ')}`);
  ok();
 }
 
 // ---- Guards.
 {
  const read=(f:string)=>readFileSync(f,'utf8');
+ /* the determinism scan (D31: it covers the geometry gates and face.ts too), with a planted line for each word it
+    refuses; comments are not read */
+ const unsteady=(src:string)=>/\bDate\b|Math\.random|\beval\(|new Function|node:vm|node:crypto/.test(src.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,''));
+ for(const bad of ['const t=Date.now();','const k=Math.random();','eval("1")','const f=new Function("return 1");',"import vm from 'node:vm';","import {randomUUID} from 'node:crypto';"])
+  assert.ok(unsteady(bad),`the determinism scan sees ${bad}`);
+ assert.ok(!unsteady('/* Date.now() */ // Math.random()\nconst x=1;'),'the determinism scan reads no comment');
  for(const f of ['lib/shapes/compile.ts','lib/shapes/spec.ts','lib/shapes/kit/primitives.ts','lib/shapes/kit/isogen.ts','lib/shapes/kit/mono.ts','lib/shapes/registry.ts','lib/shapes/id.ts','lib/shapes/depth.ts','lib/shapes/seat.ts','lib/shapes/face.ts','lib/shapes/meta.ts','scripts/lib/screen-gates.ts'])
-  assert.ok(!/\bDate\b|Math\.random|\beval\(|new Function|node:vm|node:crypto/.test(read(f).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/.*$/gm,'')),`${f} is deterministic and eval-free`);
+  assert.ok(!unsteady(read(f)),`${f} is deterministic and eval-free`);
+ /* the strings check-startup (j) looks for in the built chunks, one from each geometry gate (D31; WS-E's file holds
+    the scan): each is in its module once and in no other module under lib, app or components, so a chunk holding it
+    holds that gate. face.ts is a compiler module (primitives.ts imports it), so the compiler's own markers stand for
+    it. */
+ const STARTUP_MARKERS:Record<string,string>={'lib/shapes/depth.ts':'interlock: each is in front of the other somewhere (a cycle)','lib/shapes/seat.ts':'sits on nothing: a sitting figure needs a solid under its seat'};
+ for(const [f,m] of Object.entries(STARTUP_MARKERS))assert.equal(read(f).split(m).length-1,1,`check-startup (j)'s marker for ${f} is in it once: ${m}`);
  /* the gates (validate.ts, and the geometry gates depth.ts and seat.ts, D31), anything under scripts/ and the hash are
     build- and test-time only: no static import, import() or require() of any of them from app, lib or components */
  const files:string[]=[];
@@ -877,6 +1026,7 @@ const exampleMs:{name:string;warm:number}[]=[];
  assert.deepEqual(offenders([['components/studio/lint.tsx',`const d=await import('@/lib/shapes/depth');`]]),['components/studio/lint.tsx imports a gate'],'planted: a lazy import outside lib/explainer fails');
  const srcs=files.map(f=>[f,read(f)] as [string,string]);
  assert.deepEqual(offenders(srcs),[],'no request path imports the gates');
+ for(const [f,m] of Object.entries(STARTUP_MARKERS))assert.deepEqual(srcs.filter(([g,src])=>g!==f&&src.includes(m)).map(([g])=>g),[],`check-startup (j)'s marker for ${f} is in no other module`);
  for(const [f,src] of srcs){
   assert.ok(!hash.test(src),`${f} imports the shape hash, which no request path may`);
   assert.ok(!scripts.test(src),`${f} imports from scripts/, which no request path may`);
