@@ -6,7 +6,7 @@ import {MAX_SHAPES} from '../lib/shapes/limits.ts';
 import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 import {parseProject,type Project} from '../lib/studio/project.ts';
 import {loadTemplate,parseTemplateCards,templateCards,templateFor,templateHref,templateLink,TEMPLATE_ROUTE,type TemplateCard,type TemplateEntry} from '../lib/studio/templates.ts';
-import {OUT,PLANNED,SHAPES_FILE,SOURCE,buildTemplate,buildTemplates,builtFiles,factProblems,numbersIn,readDrawn,readEntries,readFacts,scheduleOf,staleFiles,strayFiles,textItems,thingKey,type Built,type FactsFile} from './build-templates.ts';
+import {OUT,PLANNED,SHAPES_FILE,SOURCE,buildTemplate,buildTemplates,builtFiles,factProblems,factsSha256,numbersIn,readDrawn,readEntries,readFacts,scheduleOf,staleFiles,strayFiles,textItems,textSha256,thingKey,type Built,type FactsFile} from './build-templates.ts';
 import {MIN_LABEL_PX,esc,sheetHtml,stillProblems,type Still} from './template-sheet.ts';
 
 /** The tier-0 template gates (P3 plan WS-F step 1, 3.14, D19, section 7's template row; the icon-variety lint of
@@ -26,8 +26,9 @@ import {MIN_LABEL_PX,esc,sheetHtml,stillProblems,type Still} from './template-sh
  *   - have a facts file (templates/<id>.facts.json) whose facts cover every concept, relation, authored story and the
  *     summary, each fact with a source; every number in a text is stated by a fact that covers it; every source backs
  *     a fact and has an https URL;
- *   - keep facts.textSha256, once set, equal to the text's sha256 (the text the owner reviews);
- *   - under --exit only: facts.status reviewed, with facts.textSha256 set.
+ *   - keep facts.textSha256, once set, equal to the text's sha256 (the text the owner reviews: authored text only, not
+ *     the engine's tours), and facts.factsSha256, once set, equal to the facts file's (its claims and sources);
+ *   - under --exit only: facts.status reviewed, with facts.textSha256 and facts.factsSha256 set.
  *  The owner's review sheet (template-sheet.ts) is rendered in memory and must list every fact with its checkbox, every
  *  source link and every narrated step, and show each template's 9:16 still with its readability box. The stills'
  *  gate (stillProblems, which export-templates --stills and the sheet both run) refuses a missing still, a still of
@@ -204,12 +205,20 @@ assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKe
  assert.notEqual(buildTemplate({...water,title:'Water on the move'},waterIr).textSha256,b.textSha256,'a new gallery title changes textSha256');
  assert.equal(buildTemplate({...water,topics:['rain']},waterIr).textSha256,b.textSha256,'topics, which no reader sees, leave textSha256 alone');
  assert.equal(buildTemplate(water,swap(waterIr,'icon=tide','icon=lake')).textSha256,b.textSha256,'a picture swap leaves textSha256 alone');
+ // Only authored text is pinned: an engine tour's words (tour_2, "Connected path: ...") are not, a story's are.
+ const tour=b.project.architecture.flows.find(f=>!b.stories.includes(f.id));assert(tour,'the water cycle has an engine tour');
+ const retoured=structuredClone(b.project.architecture);retoured.flows.find(f=>f.id===tour.id)!.label='A planner change';
+ assert.equal(textSha256(b.entry.title,retoured,b.stories),b.textSha256,'a change to an engine tour\'s words leaves textSha256 alone');
+ const relabelled=waterIr.replace(/^(story \S+ )"[^"]*"/m,'$1"Planted story label"');assert.notEqual(relabelled,waterIr,'planted edit applies: the story label');
+ assert.notEqual(buildTemplate(water,relabelled).textSha256,b.textSha256,'planted: a change to an authored story\'s label changes textSha256');
  ok();}
 
 {// Facts: each fault in a copy of the water cycle's facts file is caught, and the file as committed passes.
- const b=buildTemplate(water,waterIr),facts=readFacts('water-cycle'),edit=(f:(x:FactsFile)=>void)=>{const x=structuredClone(facts);f(x);return factProblems(b,x);};
+ // The edits below change the file on purpose, so they are judged without the manifest's facts pin (checked last).
+ const unpin=(x:Built):Built=>({...x,entry:{...x.entry,facts:{...x.entry.facts,factsSha256:undefined}}});
+ const b=unpin(buildTemplate(water,waterIr)),facts=readFacts('water-cycle'),edit2=(from:FactsFile,f:(x:FactsFile)=>void)=>{const x=structuredClone(from);f(x);return x;},edit=(f:(x:FactsFile)=>void)=>factProblems(b,edit2(facts,f));
  const has=(problems:string[],re:RegExp,what:string)=>{assert(problems.some(x=>re.test(x)),`planted: ${what} is caught (got: ${problems.join(' | ')||'nothing'})`);ok();};
- assert.deepEqual(factProblems(b,facts),[],'control: the water cycle\'s facts pass');
+ assert.deepEqual(factProblems(buildTemplate(water,waterIr),facts),[],'control: the water cycle\'s facts pass, with the manifest\'s facts pin');
  const ground=[...textItems(b).keys()].find(k=>k==='concept:ground')!;assert(ground,'the water cycle has a concept:ground text');
  has(edit(x=>{for(const f of x.facts)f.on=f.on.filter(k=>k!==ground);}),/no fact covers concept:ground/,'a text no fact covers');
  has(edit(x=>{x.facts[0].sources=[];}),/has no source/,'a fact with no source');
@@ -219,14 +228,22 @@ assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKe
  has(edit(x=>{x.facts[0].on.push('concept:nowhere');}),/covers concept:nowhere, which this template does not have/,'a fact covering text the template lacks');
  has(edit(x=>{x.template='vaccine';}),/names template vaccine/,'a facts file for another template');
  has(edit(x=>{x.facts.push({...x.facts[0]});}),/fact ids are unique/,'a repeated fact id');
- const pinned=buildTemplate(water,swap(waterIr,'Holds most of Earth\'s water.','Holds 97% of Earth\'s water.'));
+ has(edit(x=>{x.facts[0].note=' ';}),/note, if any, has at most 400/,'an empty note');
+ {// facts.factsSha256 pins the claims and the sources: a changed claim or link is caught, a note or formatting is not.
+  const pinned={...b,entry:{...b.entry,facts:{...b.entry.facts,factsSha256:factsSha256(facts)}}};
+  assert.deepEqual(factProblems(pinned,facts),[],'control: a facts file pinned to its sha passes');
+  assert.deepEqual(factProblems(pinned,JSON.parse(JSON.stringify(facts,null,4)) as FactsFile),[],'control: reformatting the file leaves its sha alone');
+  assert.deepEqual(factProblems(pinned,edit2(facts,x=>{x.facts[0].note='Look closely.';})),[],'control: a note is guidance, not a fact, and leaves the sha alone');
+  has(factProblems(pinned,edit2(facts,x=>{x.facts[0].claim+=' Planted.';})),/factsSha256 is not the facts file's sha256/,'a claim changed after the pin');
+  has(factProblems(pinned,edit2(facts,x=>{x.sources[0].url+='?planted';})),/factsSha256 is not the facts file's sha256/,'a source link changed after the pin');}
+ const pinned=unpin(buildTemplate(water,swap(waterIr,'Holds most of Earth\'s water.','Holds 97% of Earth\'s water.')));
  has(factProblems(pinned,facts),/concept:ocean says "97%", but no fact that covers it states that number/,'a number no covering fact states');
  const stated=structuredClone(facts);stated.facts.find(f=>f.on.includes('concept:ocean'))!.claim+=' Some round it to 97%.';
  assert.deepEqual(factProblems(pinned,stated),[],'control: the number, once a covering fact states it, passes');
  assert.deepEqual(numbersIn('Two-thirds of 535 members, 10 days, 96.5%, one task, G3P'),['two','thirds','535','10','96.5%','3'],'numbersIn reads digits and number words, not "one"');ok();
  assert.deepEqual(['sixty votes','millions of viewers','fifteen minutes','ninety-five','twenty-one','zero','a single step','thousands','Second chamber'].map(numbersIn),
   [['sixty'],['millions'],['fifteen'],['ninety-five'],['twenty-one'],['zero'],['single'],['thousands'],[]],'planted: teens, tens, compounds, plurals, zero and single are numbers; an ordinal is not');
- has(factProblems(buildTemplate(water,swap(waterIr,'Holds most of Earth\'s water.','Holds millions of cubic kilometres of water.')),facts),/concept:ocean says "millions"/,'a plural number word no covering fact states');
+ has(factProblems(unpin(buildTemplate(water,swap(waterIr,'Holds most of Earth\'s water.','Holds millions of cubic kilometres of water.'))),facts),/concept:ocean says "millions"/,'a plural number word no covering fact states');
  // The owner's sheet holds every fact's checkbox, every source link and every narrated step, escaped.
  const sheet=sheetHtml([{built:b,facts}]);
  assert.equal((sheet.match(/<input type="checkbox" data-fact="/g)??[]).length,facts.facts.length,'the sheet has one checkbox per fact');
@@ -294,10 +311,12 @@ ok();
 
 // ---- The real templates.
 const all=buildTemplates(),files=builtFiles(all),waiting:string[]=[],report:string[]=[];
-let factCount=0;
+let factCount=0,factsPinned=0;
 for(const b of all.built){
  const {problems,waiting:w}=templateProblems(b),facts=readFacts(b.entry.id);
- assert.deepEqual([...problems,...factProblems(b,facts)],[],`${b.entry.id} passes every gate`);
+ const unpinned=exit&&b.entry.facts.factsSha256===undefined?[`${b.entry.id}: facts.factsSha256 is not set; pin it to the reviewed facts file's sha256 (${factsSha256(facts)})`]:[];
+ assert.deepEqual([...problems,...factProblems(b,facts),...unpinned],[],`${b.entry.id} passes every gate`);
+ if(b.entry.facts.factsSha256===factsSha256(facts))factsPinned++;
  factCount+=facts.facts.length;
  waiting.push(...w);
  const parsed=parseProject(b.file);assert.deepEqual(parsed,b.project,`${b.entry.id} opens through parseProject unchanged`);
@@ -325,8 +344,8 @@ assert.deepEqual(indexProblems(all.index),[],`the gallery index is at most ${MAX
 assert.deepEqual(parseTemplateCards(all.index),all.built.map(b=>b.card) as TemplateCard[],'the gallery index reads back card for card');
 ok();
 assert(all.built.length>=2&&checks>30,'the check measured something');
-console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, planned shapes on their icon, drawn names registered, shape count, stale drawn names${exit?', registered shapes left on their icon':''}, flowId, warnings, kind, pop-ups, the follow lens, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash, stale pins${exit?', review status':''}, fact coverage, numbers, sources, the review sheet, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
+console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, planned shapes on their icon, drawn names registered, shape count, stale drawn names${exit?', registered shapes left on their icon':''}, flowId, warnings, kind, pop-ups, the follow lens, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash, engine tours unpinned, stale pins, facts pins${exit?', review status':''}, fact coverage, numbers, sources, the review sheet, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
 if(waiting.length)console.log(`stand-in repeats, listed until --exit (a named deviation from icon-variety section 6; V6's marks never reach a template): ${waiting.join('; ')}.`);
 const onIcon=all.built.flatMap(b=>b.pictures.filter(p=>p.shape&&!p.drawn).map(p=>`${b.entry.id}/${p.concept}=${p.shape}`));
 console.log(`shapes: ${all.built.flatMap(b=>b.pictures.filter(p=>p.drawn)).length} drawn; ${onIcon.length} planned, on their library icon until they pass${onIcon.length?` (${onIcon.join(', ')})`:''}.`);
-console.log(`facts: ${factCount} facts in ${all.built.length} templates, each with a source; ${all.built.filter(b=>b.entry.facts.status==='reviewed').length} of ${all.built.length} templates reviewed (gated under --exit); ${all.built.filter(b=>b.entry.facts.textSha256===b.textSha256).length} pinned to their text.`);
+console.log(`facts: ${factCount} facts in ${all.built.length} templates, each with a source; ${all.built.filter(b=>b.entry.facts.status==='reviewed').length} of ${all.built.length} templates reviewed (gated under --exit); ${all.built.filter(b=>b.entry.facts.textSha256===b.textSha256).length} pinned to their text, ${factsPinned} to their facts.`);

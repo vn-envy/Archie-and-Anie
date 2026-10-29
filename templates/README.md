@@ -71,11 +71,15 @@ can open, play and export for free. WS-F owns this folder.
   plurals; fractions such as "two-thirds"; and "single", "twice", "double" and "triple"; "one" alone and ordinals such
   as "second" are not counted); every fact has a source; and every source backs a fact.
 - `facts.textSha256` pins the text the owner reviews: the gallery title in `index.json`, and every title, label,
-  description, `say` and slot caption (`at=`, `slot=`) in the diagram. `topics` are not shown to readers, so they
-  are not covered. Once set, check-templates fails if the text moves from it, so a changed text goes back to the
-  owner. The build prints each template's full sha256.
+  description, `say` and slot caption (`at=`, `slot=`) in the diagram, with the authored stories. The tours the engine
+  adds (`tour_2` and on) are built from those labels and are not pinned, so a change to the tour planner does not send
+  every template back. `topics` are not shown to readers, so they are not covered.
+- `facts.factsSha256` pins the facts file the owner reviews: every claim, the text it covers, and every source. A
+  fact's optional `note` (what to look at closely, shown on the sheet) is not pinned, and neither is formatting.
+- Once a pin is set, check-templates fails if the text or the facts move from it, so a changed template goes back to
+  the owner. The build prints both sha256s for each template.
 - The owner reviews all 10 (fast track 1.5; no paid reviewer). Their sign-off sets `facts.status` to `reviewed`, with
-  `reviewedBy` and `at`, keeping `textSha256`. `check-templates --exit` requires both on every template.
+  `reviewedBy` and `at`, keeping both pins. `check-templates --exit` requires all three on every template.
 - A shape swap changes ids, not text, so it needs no new review.
 
 ## The lesson chip (split plan S4)

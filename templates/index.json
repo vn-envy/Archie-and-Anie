@@ -8,7 +8,7 @@
   "flowId": "cycle",
   "presentation": {"popups": true, "lens": "follow"},
   "topics": ["water cycle", "hydrologic cycle", "hydrological cycle"],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "23b69f393bfe2a911b2711675766ab555270010d6a3729c956f0cfe738b68ae2"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "42722d2b99df4ba9f8dd499a68281d3be7dc8879fde44ea59ca3a737de10860c", "factsSha256": "6ef71f1d9a9eddc20c2847944f33a833e7116cd14a63aa3da75dd966ff6ea7e1"}
  },
  {
   "id": "photosynthesis",
@@ -20,7 +20,7 @@
   "presentation": {"popups": true, "lens": "follow"},
   "topics": ["photosynthesis", "calvin cycle"],
   "shares": [{"ids": ["oxygen", "co2", "sugar"], "why": "Oxygen, carbon dioxide and glucose are each a molecule, and the picture is a ball-and-stick molecule. Their own shapes (o2_molecule, co2_molecule, glucose_ring) replace it as each passes; this share then shrinks or goes."}],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "adecad5c9b256548695c1845ce53e01fedfe910a770de4e8d923fe5ce19f0597"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "64cb11ceb80c0c68d125cf725583d752bb2e70463ee400ec737c7e9b6bb62468", "factsSha256": "c0e9bad9b297dc7eb0be191039380a7c98653ca7bc2466a72ce87e3deb1c34fe"}
  },
  {
   "id": "bill-to-law",
@@ -30,7 +30,7 @@
   "ir": "bill-to-law.ir",
   "flowId": "path",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "c70d318c909e2881e90087516f153318cd6300a4c3de051a20ab428c50ed1319"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "0733943fb45f821900d9b9ea0eee7e22f0e5a02e767e433ffdb60bcc85e6174f", "factsSha256": "1b2e345c2f39616b47bfb1b8768f75ad9cfaecd9ca9a5dd876521cf9d866d5d7"}
  },
  {
   "id": "restaurant",
@@ -40,7 +40,7 @@
   "ir": "restaurant.ir",
   "flowId": "order",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "ef496451f6cb78f2705a962ec8174c44d5b6e5a5fc38c66a493db5c49c7edfe6"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "ef496451f6cb78f2705a962ec8174c44d5b6e5a5fc38c66a493db5c49c7edfe6", "factsSha256": "9dd3dbf88ec20bea7c9af12f3f299cc4e4bfc4fb633c7ed271d78c4f70c98feb"}
  },
  {
   "id": "hospital",
@@ -50,7 +50,7 @@
   "ir": "hospital.ir",
   "flowId": "visit",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "6aa1363bdd975431b38855694faaa4167801de771752b5fc11c5eb7132478d12"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "f7524cb0fa515d39167f90320050a6a30d2b93bdb4eeb335eec755f0d0f706c8", "factsSha256": "9b65c1383820ee6cb8bb357b225cf5e2e8b6f7e292f5bf3cfe8a2cd4a317b983"}
  },
  {
   "id": "fundraising",
@@ -60,7 +60,7 @@
   "ir": "fundraising.ir",
   "flowId": "raise",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/fundraising.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "7849fd09a5e7bfe8695284856dcd674caa0bedaf8d4ae7516dc64f498fd34dd1"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/fundraising.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "7849fd09a5e7bfe8695284856dcd674caa0bedaf8d4ae7516dc64f498fd34dd1", "factsSha256": "90fcebaa42f60b0519863ba961f02b5389ba03dab3fa4b1bb1cda4024be5a54d"}
  },
  {
   "id": "farm-to-shelf",
@@ -70,7 +70,7 @@
   "ir": "farm-to-shelf.ir",
   "flowId": "chain",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "71bcbec4abd1ecf1a7ed4dab9192ac6f4fddea5498134cc4e1c0d68699c8d021"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "71bcbec4abd1ecf1a7ed4dab9192ac6f4fddea5498134cc4e1c0d68699c8d021", "factsSha256": "9098d1f25f05cb181f40286d4d4d79db8d32ca24e2b076d957137bc6fde1cc13"}
  },
  {
   "id": "vaccine",
@@ -81,7 +81,7 @@
   "flowId": "trained",
   "presentation": {"popups": true, "lens": "follow"},
   "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "350a0d6a52883f146f869075489e0f837dcefac275b18a6df6584ae9ccd6f95e"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "2c67c46b04eacbcac255d0ec64e7aa16a0417eb03ac048c3c7908891bed14b4b", "factsSha256": "89d0d13848ee5f1c708de917fff999a3d250455aa36b1be505f4a6eeb00a7639"}
  },
  {
   "id": "youtube",
@@ -91,7 +91,7 @@
   "ir": "youtube.ir",
   "flowId": "loop",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object, the spec list and YouTube's own published help pages. Facts and sources: templates/youtube.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "b2b4ba67828d16352e921be421a51cb72503ef21f9f109a0231617a27c107b66"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object, the spec list and YouTube's own published help pages. Facts and sources: templates/youtube.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "6fcec129f71829670fe18cc40af54bafc8e74fa237cf181fc5540079ead41e98", "factsSha256": "8d631f3e93ab80765a60fb4a9adce03007cb015cca4a3aad1a44f1debe24be29"}
  },
  {
   "id": "manufacturing",
@@ -101,6 +101,6 @@
   "ir": "manufacturing.ir",
   "flowId": "line",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "1abd9f97d45701ac12c20f7dac1937a6b1c7b5e1f5a7054c3e58fa3597234ee3"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "e7bb0b77c8dab02207af5f6f08ed2d812222766374e8fc06ce382ede9c04b8a4", "factsSha256": "34ca6355adf6456a2a840f36f45e8518de9da51f77fc59cc79035f921a37d6cb"}
  }
 ]

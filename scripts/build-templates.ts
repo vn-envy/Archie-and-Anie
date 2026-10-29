@@ -72,18 +72,21 @@ const singular=(w:string)=>w.length<=3?w:w.replace(/ies$/,'y').replace(/(ch|sh|s
 export const thingKey=(label:string)=>label.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim().split(' ')
  .filter(w=>w&&!['a','an','the'].includes(w)).map(singular).join(' ');
 
-/** Every label, description, say and slot caption a reader sees, in document order: what `facts.textSha256` pins
- *  (3.14). The gallery card's title comes first, since readers see it before the diagram's own title. The slot
- *  captions (at= and slot=, such as a timeline's ticks) come last, in concept order; an engine's default caption
- *  ("STAGE 1") is not the template's text. A shape swap changes ids, not this text, so it needs no new fact review.
- *  `topics` are matching phrases that no reader sees, so they are not pinned. */
-export function templateText(galleryTitle:string,a:Architecture):string[]{
+/** Every label, description, say and slot caption the template's author wrote, in document order: what
+ *  `facts.textSha256` pins (3.14). The gallery card's title comes first, since readers see it before the diagram's own
+ *  title. The slot captions (at= and slot=, such as a timeline's ticks) come last, in concept order; an engine's
+ *  default caption ("STAGE 1") is not the template's text. Of the flows, only the authored stories (`stories`, the
+ *  source's story ids) are pinned: the tours the engine adds (tour_2 and on, "Connected path: ...") are built from the
+ *  pinned labels, so a change to the tour planner does not send every template back to the owner. A shape swap changes
+ *  ids, not this text, so it needs no new fact review. `topics` are matching phrases that no reader sees, so they are
+ *  not pinned. */
+export function templateText(galleryTitle:string,a:Architecture,stories:readonly string[]):string[]{
  const slots=a.view?.slots??{};
  return [galleryTitle,a.title,a.summary,...a.nodes.flatMap(n=>[n.label,n.description]),...a.edges.flatMap(e=>[e.label,e.say??'']),
-  ...a.boundaries.map(b=>b.label),...a.flows.flatMap(f=>[f.label,f.description,f.say??'']),...a.notes,
+  ...a.boundaries.map(b=>b.label),...a.flows.filter(f=>stories.includes(f.id)).flatMap(f=>[f.label,f.description,f.say??'']),...a.notes,
   ...a.nodes.filter(n=>Object.hasOwn(slots,n.id)).map(n=>`${n.id}: ${slots[n.id]}`)];
 }
-export const textSha256=(galleryTitle:string,a:Architecture)=>createHash('sha256').update(JSON.stringify(templateText(galleryTitle,a))).digest('hex');
+export const textSha256=(galleryTitle:string,a:Architecture,stories:readonly string[])=>createHash('sha256').update(JSON.stringify(templateText(galleryTitle,a,stories))).digest('hex');
 
 /** The story's steps with D17's narration rule: a step's text is its say= (the flow's for the first step, the arriving
  *  edge's after it), and its dwell is stepDwell if set, else max(node dwell, the say read at 2.5 words a second rounded
@@ -130,16 +133,23 @@ export function buildTemplate(entry:TemplateEntry,source:string,drawn:ReadonlySe
  const s=scheduleOf(p);
  const card:TemplateCard={id:entry.id,title:entry.title,subject:entry.subject,kind:entry.kind,seconds916:Math.round(s.seconds916*10)/10,steps:s.schedule.steps.length,...(entry.topics?{topics:entry.topics}:{})};
  const pictures=ir.concepts.map(c=>{const plan=named.planned.get(c.id);return {concept:c.id,icon:c.icon!,...(plan?{shape:plan.name}:{}),drawn:!!plan?.drawn};});
- return {...s,entry,project:p,file:`${JSON.stringify(p,null,1)}\n`,card,warnings,textSha256:textSha256(entry.title,p.architecture),pictures,stories:ir.stories.map(x=>x.id)};
+ const stories=ir.stories.map(x=>x.id);
+ return {...s,entry,project:p,file:`${JSON.stringify(p,null,1)}\n`,card,warnings,textSha256:textSha256(entry.title,p.architecture,stories),pictures,stories};
 }
 
 // ---- Facts: every claim a reader sees, with its sources (fast track 1.5; plan WS-F step 4).
 /** One source: what it is, who publishes it, and where to read it. `where` names the part that holds the fact. */
 export type FactSource={id:string;title:string;by:string;url:string;where?:string};
-/** One fact to confirm: the claim in plain words, the text it covers (`on`), and its sources. */
-export type Fact={id:string;claim:string;on:string[];sources:string[]};
+/** One fact to confirm: the claim in plain words, the text it covers (`on`), and its sources. `note`, if any, tells
+ *  the reviewer what to look at closely (a source that may not say it all, a plain-English choice); the sheet shows it
+ *  under the fact. */
+export type Fact={id:string;claim:string;on:string[];sources:string[];note?:string};
 /** templates/<id>.facts.json. */
 export type FactsFile={template:string;sources:FactSource[];facts:Fact[]};
+/** What `facts.factsSha256` pins: the facts file as the owner reviewed it, every claim, the text each covers and every
+ *  source (title, publisher, URL and where), so a claim or a link cannot change after sign-off without sending the
+ *  template back. Notes are guidance to the reviewer, not facts, and are left out. Formatting does not count. */
+export const factsSha256=(f:FactsFile)=>createHash('sha256').update(JSON.stringify({template:f.template,sources:f.sources,facts:f.facts.map(x=>({id:x.id,claim:x.claim,on:x.on,sources:x.sources}))})).digest('hex');
 export const factsPath=(id:string,root='.')=>`${root}/${SOURCE}/${id}.facts.json`;
 export const readFacts=(id:string,root='.')=>JSON.parse(readFileSync(factsPath(id,root),'utf8')) as FactsFile;
 /** The text a fact can cover, by key, each with what it holds: `summary`; `concept:<id>` (its label, description and
@@ -177,12 +187,15 @@ export function factProblems(b:Pick<Built,'project'|'stories'|'entry'>,f:FactsFi
   if(!/^[a-z0-9][a-z0-9-]{0,20}$/.test(x.id??'')||factIds.has(x.id))out.push(`${id}: fact ids are unique, lowercase and short (${x.id})`);
   factIds.add(x.id);
   if(!x.claim?.trim()||x.claim.length>400)out.push(`${id}: fact ${x.id} needs a claim of at most 400 characters`);
+  if(x.note!==undefined&&(!x.note.trim()||x.note.length>400))out.push(`${id}: fact ${x.id}'s note, if any, has at most 400 characters`);
   if(!x.on?.length)out.push(`${id}: fact ${x.id} covers no text`);
   for(const k of x.on??[])if(!items.has(k))out.push(`${id}: fact ${x.id} covers ${k}, which this template does not have`);
   if(!x.sources?.length)out.push(`${id}: fact ${x.id} has no source`);
   for(const s of x.sources??[]){if(!sources.has(s))out.push(`${id}: fact ${x.id} cites ${s}, which the file does not list`);used.add(s);}
  }
  for(const s of sources.keys())if(!used.has(s))out.push(`${id}: source ${s} backs no fact; remove it`);
+ const pin=b.entry.facts.factsSha256;
+ if(pin!==undefined&&pin!==factsSha256(f))out.push(`${id}: facts.factsSha256 is not the facts file's sha256 (${factsSha256(f)}); a claim or a source changed after the sheet, so the owner reviews it again`);
  for(const [key,texts] of items){
   const covering=(f.facts??[]).filter(x=>x.on?.includes(key));
   if(!covering.length){out.push(`${id}: no fact covers ${key} ("${texts.join(' / ')}")`);continue;}
@@ -227,7 +240,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]??'').href){
  const stray=strayFiles(files,OUT),stale=staleFiles(files,OUT);
  for(const x of b.built){
   const waiting=x.pictures.filter(p=>p.shape&&!p.drawn),ready=waiting.filter(p=>Object.hasOwn(KIT_SHAPE_NAMES,p.shape!));
-  console.log(`${x.entry.id}: ${x.card.kind}, ${x.card.steps} steps, ${x.seconds916.toFixed(2)} s at 9:16, ${Buffer.byteLength(x.file)} B, ${x.warnings.length} warnings, text sha256 ${x.textSha256}`);
+  console.log(`${x.entry.id}: ${x.card.kind}, ${x.card.steps} steps, ${x.seconds916.toFixed(2)} s at 9:16, ${Buffer.byteLength(x.file)} B, ${x.warnings.length} warnings, text sha256 ${x.textSha256}, facts sha256 ${factsSha256(readFacts(x.entry.id))}`);
   console.log(`  shapes drawn: ${x.pictures.filter(p=>p.drawn).map(p=>`${p.concept}=${p.shape}`).join(', ')||'none'}; on their icon until they pass: ${waiting.map(p=>`${p.concept}=${p.shape}`).join(', ')||'none'}${ready.length?`; registered now, so list them in ${SHAPES_FILE} to draw them: ${ready.map(p=>p.shape).join(', ')}`:''}`);
  }
  if(check){

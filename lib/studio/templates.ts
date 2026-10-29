@@ -17,10 +17,11 @@ const everyKind:Exclude<ViewKind,TemplateKind> extends never?true:never=true;voi
  *  lists. `ids` are concept ids; `why` says what makes the picture true of each. */
 export type TemplateShare={ids:string[];why:string};
 /** One source template (templates/index.json). `topics` are the phrases that offer it beside a lesson topic (S4);
- *  `facts.textSha256` pins the reviewed text (3.14). */
+ *  `facts.textSha256` pins the reviewed text (3.14), and `facts.factsSha256` the reviewed facts file (its claims and
+ *  sources), so neither can change after the owner's sign-off without sending the template back. */
 export type TemplateEntry={id:string;title:string;subject:TemplateSubject;kind:TemplateKind;ir:string;flowId?:string;
  presentation?:Partial<Pick<Presentation,'lens'|'popups'|'focus'>>;topics?:string[];shares?:TemplateShare[];
- facts:{status:'draft'|'reviewed';reviewedBy?:string;at?:string;notes?:string;textSha256?:string}};
+ facts:{status:'draft'|'reviewed';reviewedBy?:string;at?:string;notes?:string;textSha256?:string;factsSha256?:string}};
 /** One gallery card (public/templates/index.json): what the gallery and the chip show before a template is opened.
  *  `seconds916` is the 9:16 video's length at speed 1; `steps` the story's steps. */
 export type TemplateCard={id:string;title:string;subject:TemplateSubject;kind:TemplateKind;seconds916:number;steps:number;topics?:string[]};
