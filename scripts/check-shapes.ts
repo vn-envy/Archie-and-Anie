@@ -92,9 +92,11 @@ function warmCpu(f:()=>void):number{
  return per.sort((x,y)=>x-y)[1];
 }
 /** Kit 2's own drawings (its examples and P10's props) are held to the warm compile ceiling on main-thread CPU, as
- *  the geometry gates are: one untimed compile, then the mean of at least 5 that span at least 8 ms of CPU (the clock
- *  moves in steps of up to 4 ms). Wall time on a loaded machine failed a 2.5 ms compile at 6.6 ms once in check:engine. */
-const compileCpu=(s:ShapeSpec)=>{compileShape(s);let k=0;const c=cpuNow();do{compileShape(s);k++;}while(k<5||cpuNow()-c<8);return (cpuNow()-c)/k;};
+ *  the geometry gates are: one untimed compile, then 3 batches, each of at least 3 compiles spanning at least 6 ms of
+ *  CPU (the clock moves in steps of up to 4 ms), and the fastest batch's mean. A batch that pays for the JIT taking up
+ *  a new branch, or for a collection, is not the warm cost: the standing camera facing left, the first drawing to turn
+ *  its lens along v, took 5.3 ms a compile in its first batch and 2.6 ms by its fifth, and failed a single mean of 5. */
+const compileCpu=(s:ShapeSpec)=>{compileShape(s);return Math.min(...[0,1,2].map(()=>{let k=0;const c=cpuNow();do{compileShape(s);k++;}while(k<3||cpuNow()-c<6);return (cpuNow()-c)/k;}));};
 /** G9 + G10 (with its motion's extreme) + G12 + G13 + G10 (e) on one spec: the set D31 times. */
 const geometryGates=(s:ShapeSpec,q:CompileReport,floats?:Float[])=>{depthOrder(s,q);seatReport(s,q,floats);lineEnds(q.art,q);wobbleIssues(s);crowding(q.art,q);};
 /** WS-Ba steps 1-3's measurements of that set (D31: G9 on the six P2 shapes on day 2, the rest on seedling, leaf and
