@@ -1,0 +1,22 @@
+{
+ "template": "farm-to-shelf",
+ "sources": [
+  {"id": "ers-dollar", "title": "Food Dollar Series", "by": "U.S. Department of Agriculture, Economic Research Service (ERS)", "url": "https://www.ers.usda.gov/data-products/food-dollar-series/", "where": "the supply chain stages: farm production, processing, packaging, transportation, wholesale and retail trade"},
+  {"id": "ucd-post", "title": "Postharvest Technology Center", "by": "University of California, Davis", "url": "https://postharvest.ucdavis.edu/", "where": "harvest maturity, packing, cooling and storage of fresh produce"},
+  {"id": "fda-transport", "title": "FSMA Final Rule on Sanitary Transportation of Human and Animal Food", "by": "U.S. Food and Drug Administration (FDA)", "url": "https://www.fda.gov/food/food-safety-modernization-act-fsma/fsma-final-rule-sanitary-transportation-human-and-animal-food", "where": "temperature control during transport"},
+  {"id": "inv-bol", "title": "Bill of Lading", "by": "Investopedia", "url": "https://www.investopedia.com/terms/b/billoflading.asp"},
+  {"id": "inv-dc", "title": "Distribution Center", "by": "Investopedia", "url": "https://www.investopedia.com/terms/d/distribution-center.asp"},
+  {"id": "gs1-barcodes", "title": "Barcodes", "by": "GS1 (the standards body for retail barcodes)", "url": "https://www.gs1.org/standards/barcodes", "where": "barcodes scanned at the point of sale"}
+ ],
+ "facts": [
+  {"id": "s1", "claim": "Food passes through a chain of stages between the farm and the shopper: farm production, packing and processing, transport, wholesale (such as distribution centres) and retail stores.", "on": ["summary", "story:chain"], "sources": ["ers-dollar"]},
+  {"id": "s2", "claim": "Farms grow crops and harvest them when they are mature (ripe) enough to sell.", "on": ["concept:farm", "rel:e_farm_pack", "story:chain"], "sources": ["ucd-post"]},
+  {"id": "s3", "claim": "At a packing house (packing shed), fresh produce is washed, sorted, graded and packed into boxes or crates.", "on": ["concept:pack", "rel:e_farm_pack", "rel:e_pack_cool"], "sources": ["ucd-post"]},
+  {"id": "s4", "claim": "Fresh produce is cooled soon after harvest and kept cold, because low temperature slows spoiling.", "on": ["concept:cool", "rel:e_pack_cool", "story:chain"], "sources": ["ucd-post"]},
+  {"id": "s5", "claim": "Foods that need it must be kept at a controlled temperature while they are transported.", "on": ["concept:truck", "rel:e_cool_truck", "story:chain"], "sources": ["fda-transport"]},
+  {"id": "s6", "claim": "A bill of lading is the document that goes with a shipment and lists the goods being carried.", "on": ["concept:truck", "rel:e_cool_truck"], "sources": ["inv-bol"]},
+  {"id": "s7", "claim": "A distribution centre is a warehouse that receives goods from suppliers and sends them on to stores; a retail chain uses it to make up each store's delivery.", "on": ["concept:dc", "rel:e_truck_dc", "rel:e_dc_shelf"], "sources": ["inv-dc"]},
+  {"id": "s8", "claim": "Stores receive deliveries and stock their shelves, where shoppers pick the goods they want.", "on": ["concept:shelf", "concept:shopper", "rel:e_dc_shelf", "rel:e_shelf_shopper"], "sources": ["ers-dollar"]},
+  {"id": "s9", "claim": "At the checkout, each item's barcode is scanned to look up its price, and the shopper pays.", "on": ["concept:till", "rel:e_shopper_till"], "sources": ["gs1-barcodes"]}
+ ]
+}

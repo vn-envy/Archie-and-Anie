@@ -1,0 +1,211 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "Photosynthesis: light to sugar",
+  "summary": "Plants use light energy to turn carbon dioxide and water into sugar, and they give off oxygen. The sugar is built in the Calvin cycle.",
+  "nodes": [
+   {
+    "id": "fix",
+    "label": "Carbon fixation",
+    "kind": "pipeline",
+    "icon": "catalyst",
+    "description": "The enzyme RuBisCO joins carbon dioxide to RuBP, a sugar with five carbon atoms. This makes 3-PGA.",
+    "evidence": ""
+   },
+   {
+    "id": "reduce",
+    "label": "Reduction",
+    "kind": "pipeline",
+    "icon": "reaction",
+    "description": "ATP and NADPH from the light reactions turn 3-PGA into G3P, a sugar with three carbon atoms.",
+    "evidence": ""
+   },
+   {
+    "id": "regen",
+    "label": "Regeneration",
+    "kind": "pipeline",
+    "icon": "concept_card",
+    "description": "Most of the G3P is rebuilt into RuBP, using more ATP, so the cycle can turn again.",
+    "evidence": ""
+   },
+   {
+    "id": "light",
+    "label": "Light reactions",
+    "kind": "pipeline",
+    "icon": "photosynthesis",
+    "description": "In the chloroplasts, light energy splits water and makes ATP and NADPH, which carry energy to the Calvin cycle.",
+    "evidence": ""
+   },
+   {
+    "id": "oxygen",
+    "label": "Oxygen",
+    "kind": "pipeline",
+    "icon": "molecule",
+    "description": "Released when water is split. It leaves the leaf through tiny pores called stomata.",
+    "evidence": ""
+   },
+   {
+    "id": "co2",
+    "label": "Carbon dioxide",
+    "kind": "storage",
+    "icon": "molecule",
+    "description": "Enters the leaf from the air through the stomata.",
+    "evidence": ""
+   },
+   {
+    "id": "sugar",
+    "label": "Glucose and other sugars",
+    "kind": "pipeline",
+    "icon": "molecule",
+    "description": "Some G3P leaves the cycle. The plant builds glucose and other sugars from it, for energy and growth.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_fix_reduce",
+    "source": "fix",
+    "target": "reduce",
+    "label": "makes 3-PGA",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "That makes more 3-PGA, which ATP and NADPH turn into G3P."
+   },
+   {
+    "id": "e_reduce_regen",
+    "source": "reduce",
+    "target": "regen",
+    "label": "most G3P",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Most of the G3P is rebuilt into RuBP, using more ATP."
+   },
+   {
+    "id": "e_regen_fix",
+    "source": "regen",
+    "target": "fix",
+    "label": "RuBP again",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "RuBisCO joins carbon dioxide from the air to RuBP."
+   },
+   {
+    "id": "e_light_oxygen",
+    "source": "light",
+    "target": "oxygen",
+    "label": "released",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false
+   },
+   {
+    "id": "e_co2_fix",
+    "source": "co2",
+    "target": "fix",
+    "label": "taken in",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false
+   },
+   {
+    "id": "e_light_reduce",
+    "source": "light",
+    "target": "reduce",
+    "label": "ATP and NADPH",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "spark",
+    "say": "In the Calvin cycle, ATP and NADPH turn 3-PGA into G3P."
+   },
+   {
+    "id": "e_light_regen",
+    "source": "light",
+    "target": "regen",
+    "label": "ATP",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "spark"
+   },
+   {
+    "id": "e_reduce_sugar",
+    "source": "reduce",
+    "target": "sugar",
+    "label": "some G3P leaves",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "say": "Some G3P leaves the cycle to build glucose and other sugars."
+   }
+  ],
+  "boundaries": [],
+  "flows": [
+   {
+    "id": "calvin",
+    "label": "Light to sugar",
+    "description": "The light reactions make ATP and NADPH; the Calvin cycle spends them to turn carbon dioxide into sugar.",
+    "edgeIds": [
+     "e_light_reduce",
+     "e_reduce_regen",
+     "e_regen_fix",
+     "e_fix_reduce",
+     "e_reduce_sugar"
+    ],
+    "say": "Light splits water, releasing oxygen, and makes ATP and NADPH."
+   },
+   {
+    "id": "tour_2",
+    "label": "Light reactions → Oxygen",
+    "description": "Connected path: released.",
+    "edgeIds": [
+     "e_light_oxygen"
+    ]
+   },
+   {
+    "id": "tour_3",
+    "label": "Light reactions → Regeneration",
+    "description": "Connected path: ATP.",
+    "edgeIds": [
+     "e_light_regen"
+    ]
+   },
+   {
+    "id": "tour_4",
+    "label": "Carbon dioxide → Carbon fixation",
+    "description": "Connected path: taken in.",
+    "edgeIds": [
+     "e_co2_fix"
+    ]
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "cycle",
+   "loop": [
+    "fix",
+    "reduce",
+    "regen"
+   ]
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "calvin",
+ "speed": 1
+}

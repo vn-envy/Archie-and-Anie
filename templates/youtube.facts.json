@@ -1,0 +1,21 @@
+{
+ "template": "youtube",
+ "sources": [
+  {"id": "help-upload", "title": "Upload YouTube videos", "by": "YouTube Help", "url": "https://support.google.com/youtube/answer/57407", "where": "uploading from a computer or the mobile app, and processing after upload"},
+  {"id": "help-encoding", "title": "YouTube recommended upload encoding settings", "by": "YouTube Help", "url": "https://support.google.com/youtube/answer/1722171", "where": "the resolutions YouTube plays a video at"},
+  {"id": "help-contentid", "title": "How Content ID works", "by": "YouTube Help", "url": "https://support.google.com/youtube/answer/2797370"},
+  {"id": "hyw-guidelines", "title": "Community Guidelines", "by": "YouTube, How YouTube Works", "url": "https://www.youtube.com/howyoutubeworks/policies/community-guidelines/"},
+  {"id": "hyw-recs", "title": "Recommendations", "by": "YouTube, How YouTube Works", "url": "https://www.youtube.com/howyoutubeworks/product-features/recommendations/", "where": "the signals: watch and search history, likes, dislikes, 'Not interested', surveys"},
+  {"id": "help-ypp", "title": "YouTube Partner Program overview and eligibility", "by": "YouTube Help", "url": "https://support.google.com/youtube/answer/72851"}
+ ],
+ "facts": [
+  {"id": "y1", "claim": "Creators upload video files to YouTube from a computer or with the mobile app.", "on": ["concept:creator", "concept:upload", "rel:e_creator_upload", "story:loop"], "sources": ["help-upload"]},
+  {"id": "y2", "claim": "After upload, YouTube processes the video. It is made available in several resolutions, so it plays well on different screens and connection speeds; higher resolutions can take longer to process.", "on": ["concept:processing", "rel:e_upload_processing"], "sources": ["help-upload", "help-encoding"]},
+  {"id": "y3", "claim": "Content ID scans uploaded videos against a database of files that copyright owners have submitted. Videos must also follow YouTube's Community Guidelines.", "on": ["concept:checks", "rel:e_processing_checks"], "sources": ["help-contentid", "hyw-guidelines"]},
+  {"id": "y4", "claim": "A published video has its own watch page, and can be found in search, shared and recommended. A Content ID claim can block a video, or let it stay up with ads or tracking.", "on": ["concept:video", "rel:e_checks_video", "rel:e_video_recs"], "sources": ["help-contentid", "hyw-recs"]},
+  {"id": "y5", "claim": "YouTube's recommendations choose videos for each viewer's home page and the Up next list, using signals such as watch history and search history.", "on": ["concept:recs", "rel:e_video_recs", "rel:e_recs_viewer", "concept:viewer", "summary"], "sources": ["hyw-recs"]},
+  {"id": "y6", "claim": "Signals also include how viewers respond: watch time, likes and dislikes, 'Not interested', and answers to surveys. They shape what is recommended next.", "on": ["concept:signals", "rel:e_viewer_signals", "rel:e_signals_recs", "story:loop", "summary"], "sources": ["hyw-recs"]},
+  {"id": "y7", "claim": "Advertisers pay for ads shown with videos, and creators in the YouTube Partner Program who meet its requirements earn a share of the ad revenue from their videos.", "on": ["concept:ads", "concept:revenue", "concept:partner", "rel:e_viewer_ads", "rel:e_ads_revenue", "rel:e_revenue_partner", "summary"], "sources": ["help-ypp"]},
+  {"id": "y8", "claim": "YouTube processes, checks and then publishes uploaded videos, recommends them to viewers, and learns from how viewers respond.", "on": ["summary", "story:loop"], "sources": ["help-upload", "hyw-recs"]}
+ ]
+}

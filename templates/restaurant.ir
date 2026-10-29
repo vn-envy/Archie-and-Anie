@@ -1,0 +1,32 @@
+# The restaurant template (P3 plan Appendix C, D19): a full-service restaurant's order, from the table to the kitchen
+# and back. The concept ids, relations, labels, lanes and their order are WS-C's exit-3 fixture
+# (scripts/fixtures/layouts/restaurant.ir, wip/p3-C-structure), so this template gives the same view and lanes
+# (check-layouts, from wave 1). Added: descriptions, say= and carries= (the ticket is the document).
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 1-4) are named with
+# shape=@<name>; each is drawn with its icon until it passes. Kitchen display keeps kanban (order cards that move
+# across columns); no planned shape draws a screen of orders.
+# Facts and their sources: restaurant.facts.json.
+version 2
+title A restaurant order, table to kitchen
+summary In a full-service restaurant, a guest's order travels from the table to the kitchen as a ticket, and the dish travels back.
+subject general
+kind journey
+concept guest "Guest" role=actor icon=customer domain=food desc="Orders at the table from the menu."
+concept waiter "Waiter takes order" role=action icon=team domain=food desc="A server writes the order down, or keys it into the restaurant's system, and sends it to the kitchen."
+concept ticket "Order ticket" role=object icon=paper shape=@order_ticket domain=food desc="The order as the kitchen sees it: each dish, any changes, and the table it is for."
+concept kds "Kitchen display" role=object icon=kanban domain=food desc="In many kitchens a screen shows each ticket as it arrives, in place of a printed one."
+concept cook "Line cook" role=actor icon=operator shape=@person_chef domain=food desc="Cooks each dish at one station of the line, such as the grill or the fryer."
+concept expo "Expo pass" role=action icon=quality shape=@heat_pass domain=food desc="At the pass, the expediter checks each plate against the ticket and sends the finished order out."
+concept served "Dish served" role=outcome icon=complete shape=@plated_dish domain=food desc="A server or a food runner carries the plates to the table."
+concept paid "Bill paid" role=action icon=invoice domain=food desc="After the meal, the guest asks for the bill and pays."
+rel guest -> waiter sequence "orders" say="The server writes the order down or keys it in."
+rel waiter -> ticket sequence "writes the order" carries=document say="The ticket lists each dish, any changes, and the table."
+rel ticket -> kds transfer "sent to the kitchen" carries=document say="The ticket goes to the kitchen, often onto a screen."
+rel kds -> cook sequence "shows the order" say="Line cooks cook each dish at their own station."
+rel cook -> expo sequence "plates the dish" say="At the pass, the expediter checks each plate against the ticket."
+rel expo -> served transfer "runs the food" say="A server or runner carries the food to the table."
+rel served -> paid sequence "asks for the bill" say="After the meal, the guest asks for the bill and pays."
+group l_guest "Guest" : guest paid
+group l_floor "Floor" : waiter ticket served
+group l_kitchen "Kitchen" : kds cook expo
+story order "From table to kitchen and back" desc="The order goes to the kitchen as a ticket; the dish comes back through the pass." say="A guest chooses from the menu and orders at the table." : e_guest_waiter e_waiter_ticket e_ticket_kds e_kds_cook e_cook_expo e_expo_served e_served_paid

@@ -1,0 +1,19 @@
+{
+ "template": "photosynthesis",
+ "sources": [
+  {"id": "bio-8-1", "title": "Biology 2e: Overview of Photosynthesis", "by": "OpenStax, Rice University", "url": "https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis", "where": "section 8.1"},
+  {"id": "bio-8-2", "title": "Biology 2e: The Light-Dependent Reaction of Photosynthesis", "by": "OpenStax, Rice University", "url": "https://openstax.org/books/biology-2e/pages/8-2-the-light-dependent-reaction-of-photosynthesis", "where": "section 8.2"},
+  {"id": "bio-8-3", "title": "Biology 2e: Using Light Energy to Make Organic Molecules", "by": "OpenStax, Rice University", "url": "https://openstax.org/books/biology-2e/pages/8-3-using-light-energy-to-make-organic-molecules", "where": "section 8.3, the Calvin cycle"},
+  {"id": "khan-calvin", "title": "The Calvin cycle", "by": "Khan Academy", "url": "https://www.khanacademy.org/science/biology/photosynthesis-in-plants/the-calvin-cycle-reactions/a/calvin-cycle"}
+ ],
+ "facts": [
+  {"id": "p1", "claim": "Photosynthesis uses light energy to make sugar from carbon dioxide and water, and gives off oxygen. The sugar is built in the Calvin cycle.", "on": ["summary", "story:calvin"], "sources": ["bio-8-1", "bio-8-3"]},
+  {"id": "p2", "claim": "In the light-dependent reactions, in the chloroplasts' thylakoid membranes, light energy is used to split water, which releases oxygen, and to make ATP and NADPH. ATP and NADPH carry that energy to the Calvin cycle.", "on": ["concept:light", "concept:oxygen", "rel:e_light_oxygen", "story:calvin"], "sources": ["bio-8-2"]},
+  {"id": "p3", "claim": "Carbon dioxide enters the leaf, and oxygen leaves it, through stomata: tiny pores in the leaf.", "on": ["concept:co2", "concept:oxygen", "rel:e_light_oxygen", "rel:e_co2_fix"], "sources": ["bio-8-1"]},
+  {"id": "p4", "claim": "The Calvin cycle has three stages: fixation, reduction and regeneration.", "on": ["story:calvin", "concept:fix", "concept:reduce", "concept:regen"], "sources": ["bio-8-3", "khan-calvin"]},
+  {"id": "p5", "claim": "In fixation, the enzyme RuBisCO joins carbon dioxide to RuBP, a molecule with five carbon atoms. This makes 3-PGA, which has three.", "on": ["concept:fix", "rel:e_co2_fix", "rel:e_fix_reduce", "rel:e_regen_fix"], "sources": ["bio-8-3"]},
+  {"id": "p6", "claim": "In reduction, ATP and NADPH from the light reactions turn 3-PGA into G3P, a sugar with three carbon atoms.", "on": ["concept:reduce", "rel:e_light_reduce", "rel:e_fix_reduce"], "sources": ["bio-8-3"]},
+  {"id": "p7", "claim": "Only some of the G3P leaves the cycle: one of every six made. The plant builds glucose and other sugars from it, and uses them for energy and growth.", "on": ["concept:sugar", "rel:e_reduce_sugar"], "sources": ["bio-8-3", "khan-calvin"]},
+  {"id": "p8", "claim": "The rest of the G3P, using more ATP, is rebuilt into RuBP, so the cycle can fix more carbon dioxide.", "on": ["concept:regen", "rel:e_reduce_regen", "rel:e_regen_fix", "rel:e_light_regen"], "sources": ["bio-8-3"]}
+ ]
+}

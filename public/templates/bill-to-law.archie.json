@@ -1,0 +1,193 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "How a bill becomes law",
+  "summary": "In the United States, a bill becomes a federal law when both chambers of Congress pass the same text and the President signs it, or when Congress overrides a veto.",
+  "nodes": [
+   {
+    "id": "draft",
+    "label": "Legislator drafts bill",
+    "kind": "external",
+    "icon": "paper",
+    "description": "Anyone can suggest a bill, but only a member of Congress can introduce one, in the House or the Senate.",
+    "evidence": ""
+   },
+   {
+    "id": "committee",
+    "label": "Committee review",
+    "kind": "pipeline",
+    "icon": "meeting",
+    "description": "A committee studies the bill. It can hold hearings and amend it, then votes on whether to send it to the full chamber.",
+    "evidence": ""
+   },
+   {
+    "id": "floor",
+    "label": "Floor vote",
+    "kind": "pipeline",
+    "icon": "approval",
+    "description": "The full chamber debates the bill and votes. A simple majority passes it.",
+    "evidence": ""
+   },
+   {
+    "id": "second",
+    "label": "Second chamber",
+    "kind": "pipeline",
+    "icon": "peer_review",
+    "description": "The other chamber must pass exactly the same text. Any differences are settled and voted on again.",
+    "evidence": ""
+   },
+   {
+    "id": "sign",
+    "label": "President signs",
+    "kind": "pipeline",
+    "icon": "deal",
+    "description": "The President has ten days, not counting Sundays, to sign the bill or veto it.",
+    "evidence": ""
+   },
+   {
+    "id": "veto",
+    "label": "Veto",
+    "kind": "pipeline",
+    "icon": "cancel",
+    "description": "The President returns the bill unsigned, with objections, to the chamber where it started.",
+    "evidence": ""
+   },
+   {
+    "id": "law",
+    "label": "Law enacted",
+    "kind": "pipeline",
+    "icon": "regulation",
+    "description": "Signed, or passed again over a veto, the bill becomes a law of the United States.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_draft_committee",
+    "source": "draft",
+    "target": "committee",
+    "label": "introduces",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "A committee studies it, may amend it, then votes on it."
+   },
+   {
+    "id": "e_committee_floor",
+    "source": "committee",
+    "target": "floor",
+    "label": "reports out",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The full chamber debates it, and a majority vote passes it."
+   },
+   {
+    "id": "e_floor_second",
+    "source": "floor",
+    "target": "second",
+    "label": "passes",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The other chamber must pass the same text, by majority vote."
+   },
+   {
+    "id": "e_second_sign",
+    "source": "second",
+    "target": "sign",
+    "label": "passes",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The President has ten days, Sundays excepted, to sign or veto it."
+   },
+   {
+    "id": "e_sign_law",
+    "source": "sign",
+    "target": "law",
+    "label": "signs",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Signed, or passed again by two-thirds over a veto, it becomes law."
+   },
+   {
+    "id": "e_sign_veto",
+    "source": "sign",
+    "target": "veto",
+    "label": "refuses",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The President can veto it, sending it back with objections."
+   },
+   {
+    "id": "e_veto_floor",
+    "source": "veto",
+    "target": "floor",
+    "label": "override vote",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Two-thirds of each chamber can vote to override the veto."
+   }
+  ],
+  "boundaries": [],
+  "flows": [
+   {
+    "id": "path",
+    "label": "From bill to law",
+    "description": "A bill passes both chambers, then goes to the President, who signs it or vetoes it; Congress can override a veto.",
+    "edgeIds": [
+     "e_draft_committee",
+     "e_committee_floor",
+     "e_floor_second",
+     "e_second_sign",
+     "e_sign_law"
+    ],
+    "say": "A member of Congress introduces a bill in their chamber."
+   },
+   {
+    "id": "tour_2",
+    "label": "President signs → Floor vote",
+    "description": "Connected path: refuses → override vote.",
+    "edgeIds": [
+     "e_sign_veto",
+     "e_veto_floor"
+    ]
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "process",
+   "feedback": [
+    "e_veto_floor"
+   ],
+   "slots": {
+    "draft": "FIRST CHAMBER",
+    "committee": "FIRST CHAMBER",
+    "floor": "FIRST CHAMBER",
+    "second": "SECOND CHAMBER",
+    "sign": "PRESIDENT",
+    "veto": "PRESIDENT"
+   }
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "path",
+ "speed": 1
+}

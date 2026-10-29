@@ -1,0 +1,29 @@
+# The fundraising template (P3 plan Appendix C, D19): how a startup raises money, from the founder's first pitch to a
+# venture capital round closing. The concept ids, relations, labels and their order are WS-C's exit-3 fixture
+# (scripts/fixtures/layouts/fundraising.ir, wip/p3-C-structure), so the rail keeps the fixture's order (check-layouts,
+# from wave 1). Added, as Appendix C asks: at= ticks for the stages (Pre-seed, Seed, Series A, and the three steps
+# that close the Series A round), wrap=4, descriptions, say= and carries= (the term sheet is a document, the money a
+# coin). The ticks and the wrap move the drawing from the fixture's; the order along the rail stays the same.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 2 and 7) are named with
+# shape=@<name>; each is drawn with its icon until it passes. Due diligence keeps compliance: Appendix A drops its
+# spec as unnameable.
+# Facts and their sources: fundraising.facts.json.
+version 2
+title How a startup raises money
+summary A founder pitches investors for money in rounds: angels at the seed stage, then a venture capital firm, whose Series A closes after a term sheet and due diligence.
+subject general
+kind timeline wrap=4
+concept founder "Founder" role=actor icon=team shape=@person_business at="Idea" domain=finance desc="Starts the company, often with their own savings or money from friends and family."
+concept deck "Pitch deck" role=object icon=talk shape=@pitch_easel at="Pre-seed" domain=finance desc="A short set of slides: the problem, the product, the market, the team, and how much money is being raised."
+concept angel "Angel investor" role=actor icon=mentor shape=@person_investor at="Seed" domain=finance desc="A wealthy individual who invests their own money in a young company, usually for a share of it."
+concept vc "Venture capital firm" role=actor icon=investment at="Series A" domain=finance desc="Invests money pooled from other investors in young companies that could grow fast, and often leads a Series A round."
+concept terms "Term sheet" role=object icon=deal shape=@term_sheet at="Offer" domain=finance desc="A short document that sets out the deal: how much is invested, at what valuation, and the investor's rights. Most of it is not legally binding."
+concept dd "Due diligence" role=action icon=compliance at="Checks" domain=finance desc="Before the money moves, the investor checks the company's finances, contracts and claims."
+concept wired "Funds wired" role=outcome icon=transfer shape=@wire_transfer at="Close" domain=finance desc="At closing, the legal papers are signed and the investors send the money, usually by wire transfer."
+rel founder -> deck sequence "writes" say="To raise money, the founder writes a pitch deck of slides."
+rel deck -> angel offer "pitches" say="They pitch angel investors, wealthy people who invest their own money."
+rel angel -> vc sequence "introduces" say="An angel may introduce the company to a venture capital firm."
+rel vc -> terms offer "issues" carries=document say="The firm offers a term sheet: the amount, the price and rights."
+rel terms -> dd sequence "signed, then checked" say="After it is signed, the investor checks the company's books and claims."
+rel dd -> wired transfer "closes" carries=coin say="At closing, the papers are signed and the money is wired."
+story raise "From pitch to funds" desc="A founder pitches angels, then a venture capital firm, whose round closes after a term sheet and due diligence." say="A founder starts a company, often with their own savings." : e_founder_deck e_deck_angel e_angel_vc e_vc_terms e_terms_dd e_dd_wired

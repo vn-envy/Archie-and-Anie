@@ -1,0 +1,25 @@
+{
+ "template": "fundraising",
+ "sources": [
+  {"id": "inv-seed", "title": "Seed Capital", "by": "Investopedia", "url": "https://www.investopedia.com/terms/s/seedcapital.asp"},
+  {"id": "inv-series", "title": "Series A, B, C Funding: How It Works", "by": "Investopedia", "url": "https://www.investopedia.com/articles/personal-finance/102015/series-b-c-funding-what-it-all-means-and-how-it-works.asp"},
+  {"id": "inv-deck", "title": "Pitch Deck", "by": "Investopedia", "url": "https://www.investopedia.com/terms/p/pitch-deck.asp"},
+  {"id": "inv-angel", "title": "Angel Investor", "by": "Investopedia", "url": "https://www.investopedia.com/terms/a/angelinvestor.asp"},
+  {"id": "inv-vc", "title": "Venture Capital", "by": "Investopedia", "url": "https://www.investopedia.com/terms/v/venturecapital.asp"},
+  {"id": "inv-terms", "title": "Term Sheet", "by": "Investopedia", "url": "https://www.investopedia.com/terms/t/termsheet.asp"},
+  {"id": "inv-dd", "title": "Due Diligence", "by": "Investopedia", "url": "https://www.investopedia.com/terms/d/duediligence.asp"},
+  {"id": "yc-seed", "title": "A Guide to Seed Fundraising", "by": "Y Combinator", "url": "https://www.ycombinator.com/library/4A-a-guide-to-seed-fundraising"},
+  {"id": "nvca", "title": "Model Legal Documents (term sheet, stock purchase agreement)", "by": "National Venture Capital Association (NVCA)", "url": "https://nvca.org/model-legal-documents/"}
+ ],
+ "facts": [
+  {"id": "f1", "claim": "Startups raise money in rounds: pre-seed and seed money, often from founders, friends, family and angel investors, then a Series A round, often led by a venture capital firm.", "on": ["summary", "story:raise", "concept:deck", "concept:angel", "concept:vc"], "sources": ["inv-series", "inv-seed"]},
+  {"id": "f2", "claim": "Founders often start with their own savings, or money from friends and family.", "on": ["concept:founder", "story:raise"], "sources": ["inv-seed"]},
+  {"id": "f3", "claim": "A pitch deck is a short slide presentation for investors. It covers the business, its product, its market and its team, and how much money it is raising.", "on": ["concept:deck", "rel:e_founder_deck"], "sources": ["inv-deck"]},
+  {"id": "f4", "claim": "An angel investor is a wealthy individual who invests their own money in a young company, usually in return for a share of ownership.", "on": ["concept:angel", "rel:e_deck_angel"], "sources": ["inv-angel"]},
+  {"id": "f5", "claim": "Founders often meet investors through introductions, for example from an earlier investor.", "on": ["rel:e_angel_vc"], "sources": ["yc-seed"]},
+  {"id": "f6", "claim": "A venture capital firm invests money pooled from other investors in young companies it thinks could grow fast, and often leads a Series A round.", "on": ["concept:vc", "rel:e_angel_vc"], "sources": ["inv-vc", "inv-series"]},
+  {"id": "f7", "claim": "A term sheet sets out the main terms of an investment: the amount, the valuation (the price) and the investor's rights. It is mostly not legally binding.", "on": ["concept:terms", "rel:e_vc_terms"], "sources": ["inv-terms", "nvca"]},
+  {"id": "f8", "claim": "After the term sheet is signed, the investor carries out due diligence: a check of the company's finances, legal papers and claims before the deal closes.", "on": ["concept:dd", "rel:e_terms_dd"], "sources": ["inv-dd", "inv-terms"]},
+  {"id": "f9", "claim": "At closing, the final legal agreements are signed and the investors pay for their shares, usually by wire transfer.", "on": ["concept:wired", "rel:e_dd_wired"], "sources": ["nvca"]}
+ ]
+}

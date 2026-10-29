@@ -1,0 +1,176 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "How a startup raises money",
+  "summary": "A founder pitches investors for money in rounds: angels at the seed stage, then a venture capital firm, whose Series A closes after a term sheet and due diligence.",
+  "nodes": [
+   {
+    "id": "founder",
+    "label": "Founder",
+    "kind": "external",
+    "icon": "team",
+    "description": "Starts the company, often with their own savings or money from friends and family.",
+    "evidence": ""
+   },
+   {
+    "id": "deck",
+    "label": "Pitch deck",
+    "kind": "external",
+    "icon": "talk",
+    "description": "A short set of slides: the problem, the product, the market, the team, and how much money is being raised.",
+    "evidence": ""
+   },
+   {
+    "id": "angel",
+    "label": "Angel investor",
+    "kind": "external",
+    "icon": "mentor",
+    "description": "A wealthy individual who invests their own money in a young company, usually for a share of it.",
+    "evidence": ""
+   },
+   {
+    "id": "vc",
+    "label": "Venture capital firm",
+    "kind": "external",
+    "icon": "investment",
+    "description": "Invests money pooled from other investors in young companies that could grow fast, and often leads a Series A round.",
+    "evidence": ""
+   },
+   {
+    "id": "terms",
+    "label": "Term sheet",
+    "kind": "external",
+    "icon": "deal",
+    "description": "A short document that sets out the deal: how much is invested, at what valuation, and the investor's rights. Most of it is not legally binding.",
+    "evidence": ""
+   },
+   {
+    "id": "dd",
+    "label": "Due diligence",
+    "kind": "pipeline",
+    "icon": "compliance",
+    "description": "Before the money moves, the investor checks the company's finances, contracts and claims.",
+    "evidence": ""
+   },
+   {
+    "id": "wired",
+    "label": "Funds wired",
+    "kind": "pipeline",
+    "icon": "transfer",
+    "description": "At closing, the legal papers are signed and the investors send the money, usually by wire transfer.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_founder_deck",
+    "source": "founder",
+    "target": "deck",
+    "label": "writes",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "To raise money, the founder writes a pitch deck of slides."
+   },
+   {
+    "id": "e_deck_angel",
+    "source": "deck",
+    "target": "angel",
+    "label": "pitches",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "They pitch angel investors, wealthy people who invest their own money."
+   },
+   {
+    "id": "e_angel_vc",
+    "source": "angel",
+    "target": "vc",
+    "label": "introduces",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "An angel may introduce the company to a venture capital firm."
+   },
+   {
+    "id": "e_vc_terms",
+    "source": "vc",
+    "target": "terms",
+    "label": "issues",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "carries": "document",
+    "say": "The firm offers a term sheet: the amount, the price and rights."
+   },
+   {
+    "id": "e_terms_dd",
+    "source": "terms",
+    "target": "dd",
+    "label": "signed, then checked",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "After it is signed, the investor checks the company's books and claims."
+   },
+   {
+    "id": "e_dd_wired",
+    "source": "dd",
+    "target": "wired",
+    "label": "closes",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "coin",
+    "say": "At closing, the papers are signed and the money is wired."
+   }
+  ],
+  "boundaries": [],
+  "flows": [
+   {
+    "id": "raise",
+    "label": "From pitch to funds",
+    "description": "A founder pitches angels, then a venture capital firm, whose round closes after a term sheet and due diligence.",
+    "edgeIds": [
+     "e_founder_deck",
+     "e_deck_angel",
+     "e_angel_vc",
+     "e_vc_terms",
+     "e_terms_dd",
+     "e_dd_wired"
+    ],
+    "say": "A founder starts a company, often with their own savings."
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "timeline",
+   "slots": {
+    "founder": "Idea",
+    "deck": "Pre-seed",
+    "angel": "Seed",
+    "vc": "Series A",
+    "terms": "Offer",
+    "dd": "Checks",
+    "wired": "Close"
+   },
+   "wrap": 4
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "raise",
+ "speed": 1
+}

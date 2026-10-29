@@ -1,0 +1,32 @@
+# The photosynthesis template (P3 plan Appendix C, D19): the Calvin cycle as the ring; light and carbon dioxide in,
+# glucose and oxygen out; the light reactions' energy carriers (ATP and NADPH) carry spark.
+# Written from the object and the spec list only. Facts and their sources: photosynthesis.facts.json.
+# The ring is the Calvin cycle's three stages, clockwise from 12 o'clock: fixation, reduction, regeneration. The light
+# reactions are one concept off the ring (the light input), so sunlight and water are named in its text, not drawn.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list) are named with shape=@<name>; each is
+# drawn with its icon until it passes. Fixation is drawn as catalyst (RuBisCO is an enzyme) and reduction as reaction
+# (a chemical change). Regeneration has no honest picture, so it is the one stand-in card.
+# Oxygen, Carbon dioxide and Glucose share the molecule picture, which is true of each; the share is listed in
+# index.json and dissolves as their own shapes (o2_molecule, co2_molecule, glucose_ring) pass.
+version 2
+title Photosynthesis: light to sugar
+summary Plants use light energy to turn carbon dioxide and water into sugar, and they give off oxygen. The sugar is built in the Calvin cycle.
+subject general
+kind cycle
+loop fix reduce regen
+concept fix "Carbon fixation" role=action icon=catalyst domain=science desc="The enzyme RuBisCO joins carbon dioxide to RuBP, a sugar with five carbon atoms. This makes 3-PGA."
+concept reduce "Reduction" role=action icon=reaction domain=science desc="ATP and NADPH from the light reactions turn 3-PGA into G3P, a sugar with three carbon atoms."
+concept regen "Regeneration" role=action icon=concept_card domain=science desc="Most of the G3P is rebuilt into RuBP, using more ATP, so the cycle can turn again."
+concept light "Light reactions" role=action icon=photosynthesis shape=@chloroplast domain=science desc="In the chloroplasts, light energy splits water and makes ATP and NADPH, which carry energy to the Calvin cycle."
+concept oxygen "Oxygen" role=outcome icon=molecule shape=@o2_molecule domain=science desc="Released when water is split. It leaves the leaf through tiny pores called stomata."
+concept co2 "Carbon dioxide" role=resource icon=molecule shape=@co2_molecule domain=science desc="Enters the leaf from the air through the stomata."
+concept sugar "Glucose and other sugars" role=outcome icon=molecule shape=@glucose_ring domain=science desc="Some G3P leaves the cycle. The plant builds glucose and other sugars from it, for energy and growth."
+rel fix -> reduce sequence "makes 3-PGA" say="That makes more 3-PGA, which ATP and NADPH turn into G3P."
+rel reduce -> regen sequence "most G3P" say="Most of the G3P is rebuilt into RuBP, using more ATP."
+rel regen -> fix sequence "RuBP again" say="RuBisCO joins carbon dioxide from the air to RuBP."
+rel light -> oxygen transfer "released"
+rel co2 -> fix transfer "taken in"
+rel light -> reduce transfer "ATP and NADPH" carries=spark say="In the Calvin cycle, ATP and NADPH turn 3-PGA into G3P."
+rel light -> regen transfer "ATP" carries=spark
+rel reduce -> sugar transfer "some G3P leaves" say="Some G3P leaves the cycle to build glucose and other sugars."
+story calvin "Light to sugar" desc="The light reactions make ATP and NADPH; the Calvin cycle spends them to turn carbon dioxide into sugar." say="Light splits water, releasing oxygen, and makes ATP and NADPH." : e_light_reduce e_reduce_regen e_regen_fix e_fix_reduce e_reduce_sugar

@@ -13,6 +13,58 @@
   ]
  },
  {
+  "id": "photosynthesis",
+  "title": "How photosynthesis makes sugar",
+  "subject": "science",
+  "kind": "cycle",
+  "seconds916": 42.8,
+  "steps": 6,
+  "topics": [
+   "photosynthesis",
+   "calvin cycle"
+  ]
+ },
+ {
+  "id": "bill-to-law",
+  "title": "How a US bill becomes law",
+  "subject": "civics",
+  "kind": "process",
+  "seconds916": 44.3,
+  "steps": 6
+ },
+ {
+  "id": "restaurant",
+  "title": "A restaurant order, table to kitchen",
+  "subject": "food",
+  "kind": "journey",
+  "seconds916": 54,
+  "steps": 8
+ },
+ {
+  "id": "hospital",
+  "title": "A hospital visit, door to discharge",
+  "subject": "health",
+  "kind": "journey",
+  "seconds916": 49.2,
+  "steps": 7
+ },
+ {
+  "id": "fundraising",
+  "title": "How a startup raises money",
+  "subject": "business",
+  "kind": "timeline",
+  "seconds916": 50.7,
+  "steps": 7
+ },
+ {
+  "id": "farm-to-shelf",
+  "title": "Food from farm to shelf",
+  "subject": "food",
+  "kind": "process",
+  "seconds916": 54,
+  "steps": 8
+ },
+ {
   "id": "vaccine",
   "title": "How a vaccine works",
   "subject": "health",
@@ -27,5 +79,21 @@
    "vaccinate",
    "vaccinated"
   ]
+ },
+ {
+  "id": "youtube",
+  "title": "How a YouTube video finds viewers",
+  "subject": "media",
+  "kind": "process",
+  "seconds916": 55,
+  "steps": 8
+ },
+ {
+  "id": "manufacturing",
+  "title": "A factory line, parts to dispatch",
+  "subject": "industry",
+  "kind": "journey",
+  "seconds916": 52,
+  "steps": 8
  }
 ]

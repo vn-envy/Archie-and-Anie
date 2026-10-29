@@ -11,6 +11,68 @@
   "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
  },
  {
+  "id": "photosynthesis",
+  "title": "How photosynthesis makes sugar",
+  "subject": "science",
+  "kind": "cycle",
+  "ir": "photosynthesis.ir",
+  "flowId": "calvin",
+  "presentation": {"popups": true},
+  "topics": ["photosynthesis", "calvin cycle"],
+  "shares": [{"ids": ["oxygen", "co2", "sugar"], "why": "Oxygen, carbon dioxide and glucose are each a molecule, and the picture is a ball-and-stick molecule. Their own shapes (o2_molecule, co2_molecule, glucose_ring) replace it as each passes; this share then shrinks or goes."}],
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "bill-to-law",
+  "title": "How a US bill becomes law",
+  "subject": "civics",
+  "kind": "process",
+  "ir": "bill-to-law.ir",
+  "flowId": "path",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "restaurant",
+  "title": "A restaurant order, table to kitchen",
+  "subject": "food",
+  "kind": "journey",
+  "ir": "restaurant.ir",
+  "flowId": "order",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "hospital",
+  "title": "A hospital visit, door to discharge",
+  "subject": "health",
+  "kind": "journey",
+  "ir": "hospital.ir",
+  "flowId": "visit",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "fundraising",
+  "title": "How a startup raises money",
+  "subject": "business",
+  "kind": "timeline",
+  "ir": "fundraising.ir",
+  "flowId": "raise",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/fundraising.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "farm-to-shelf",
+  "title": "Food from farm to shelf",
+  "subject": "food",
+  "kind": "process",
+  "ir": "farm-to-shelf.ir",
+  "flowId": "chain",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
   "id": "vaccine",
   "title": "How a vaccine works",
   "subject": "health",
@@ -20,5 +82,25 @@
   "presentation": {"popups": true},
   "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
   "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "youtube",
+  "title": "How a YouTube video finds viewers",
+  "subject": "media",
+  "kind": "process",
+  "ir": "youtube.ir",
+  "flowId": "loop",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object, the spec list and YouTube's own published help pages. Facts and sources: templates/youtube.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+ },
+ {
+  "id": "manufacturing",
+  "title": "A factory line, parts to dispatch",
+  "subject": "industry",
+  "kind": "journey",
+  "ir": "manufacturing.ir",
+  "flowId": "line",
+  "presentation": {"popups": true},
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
  }
 ]

@@ -1,4 +1,4 @@
 {
  "$comment": "The kit shapes the templates draw, by name. A concept that plans another shape (shape=@<name> in its source) is drawn with its library icon until its name is listed here. List a name only once its shape has passed and is registered (KIT_SHAPE_NAMES); build-templates stops on any other. The final build after the shape cutoff (Thu 5 Nov, fast track section 2) lists every planned name that passed, and check-templates --exit fails a registered name left off. hospital_bed is one of P2's six approved shapes.",
- "drawn": []
+ "drawn": ["hospital_bed"]
 }

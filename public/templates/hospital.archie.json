@@ -1,0 +1,318 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "A hospital visit, door to discharge",
+  "summary": "A patient comes into the emergency department, is sorted by urgency, examined and tested, admitted to a ward if needed, and sent home with a plan.",
+  "nodes": [
+   {
+    "id": "patient",
+    "label": "Patient arrives",
+    "kind": "external",
+    "icon": "customer",
+    "description": "Comes to the emergency department, on foot or by ambulance, and checks in.",
+    "evidence": ""
+   },
+   {
+    "id": "triage",
+    "label": "Triage nurse",
+    "kind": "external",
+    "icon": "decision",
+    "description": "Sees each patient first and sorts them by how urgent their needs are, not by when they arrived.",
+    "evidence": ""
+   },
+   {
+    "id": "doctor",
+    "label": "Doctor exam",
+    "kind": "pipeline",
+    "icon": "observation",
+    "description": "A doctor examines the patient and orders the tests needed to find the cause.",
+    "evidence": ""
+   },
+   {
+    "id": "lab",
+    "label": "Lab tests",
+    "kind": "pipeline",
+    "icon": "test_tubes",
+    "description": "Samples such as blood or urine are tested in the hospital's laboratory.",
+    "evidence": ""
+   },
+   {
+    "id": "xray",
+    "label": "X-ray imaging",
+    "kind": "pipeline",
+    "icon": "sensor",
+    "description": "X-rays make pictures of the inside of the body, such as the bones.",
+    "evidence": ""
+   },
+   {
+    "id": "bed",
+    "label": "Hospital bed",
+    "kind": "storage",
+    "icon": "wait",
+    "description": "A patient who needs more care is admitted to a bed on a ward.",
+    "evidence": "",
+    "shape": "cs_6fe5e93cf48b"
+   },
+   {
+    "id": "pharmacy",
+    "label": "Pharmacy",
+    "kind": "external",
+    "icon": "beaker",
+    "description": "Pharmacists check and supply the medicines in the treatment plan.",
+    "evidence": ""
+   },
+   {
+    "id": "discharge",
+    "label": "Discharge",
+    "kind": "pipeline",
+    "icon": "complete",
+    "description": "The patient goes home with instructions, any medicines, and a plan for follow-up care.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_patient_triage",
+    "source": "patient",
+    "target": "triage",
+    "label": "checks in",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "A triage nurse judges how urgent each patient's needs are."
+   },
+   {
+    "id": "e_triage_doctor",
+    "source": "triage",
+    "target": "doctor",
+    "label": "assigns priority",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The most urgent are seen first. A doctor examines the patient."
+   },
+   {
+    "id": "e_doctor_lab",
+    "source": "doctor",
+    "target": "lab",
+    "label": "orders tests",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The doctor may order lab tests on blood or urine, or X-rays."
+   },
+   {
+    "id": "e_doctor_xray",
+    "source": "doctor",
+    "target": "xray",
+    "label": "orders imaging",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "An X-ray can show bones and other parts inside the body."
+   },
+   {
+    "id": "e_lab_bed",
+    "source": "lab",
+    "target": "bed",
+    "label": "results back",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "With the results read, a patient who needs care is admitted."
+   },
+   {
+    "id": "e_xray_bed",
+    "source": "xray",
+    "target": "bed",
+    "label": "images read",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false
+   },
+   {
+    "id": "e_bed_pharmacy",
+    "source": "bed",
+    "target": "pharmacy",
+    "label": "treatment plan",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Pharmacists check and supply the medicines in the treatment plan."
+   },
+   {
+    "id": "e_pharmacy_discharge",
+    "source": "pharmacy",
+    "target": "discharge",
+    "label": "medicines dispensed",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Once well enough, the patient goes home with a care plan."
+   }
+  ],
+  "boundaries": [
+   {
+    "id": "l_front",
+    "label": "Emergency",
+    "parent": "",
+    "nodeIds": [
+     "patient",
+     "triage",
+     "doctor"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_dx",
+    "label": "Diagnostics",
+    "parent": "",
+    "nodeIds": [
+     "lab",
+     "xray"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_ward",
+    "label": "Ward",
+    "parent": "",
+    "nodeIds": [
+     "bed",
+     "pharmacy",
+     "discharge"
+    ],
+    "evidence": ""
+   }
+  ],
+  "flows": [
+   {
+    "id": "visit",
+    "label": "Door to discharge",
+    "description": "From arrival and triage, through tests, to a ward bed and home.",
+    "edgeIds": [
+     "e_patient_triage",
+     "e_triage_doctor",
+     "e_doctor_lab",
+     "e_lab_bed",
+     "e_bed_pharmacy",
+     "e_pharmacy_discharge"
+    ],
+    "say": "A patient arrives at the emergency department and checks in."
+   },
+   {
+    "id": "tour_2",
+    "label": "Doctor exam → Hospital bed",
+    "description": "Connected path: orders imaging → images read.",
+    "edgeIds": [
+     "e_doctor_xray",
+     "e_xray_bed"
+    ]
+   }
+  ],
+  "notes": [],
+  "shapes": {
+   "cs_6fe5e93cf48b": {
+    "kit": 1,
+    "label": "Hospital bed",
+    "family": "teal",
+    "accents": {
+     "hot": "medical"
+    },
+    "parts": [
+     {
+      "p": "plate",
+      "id": "head",
+      "at": [
+       -25,
+       0,
+       -14
+      ],
+      "plane": "vw",
+      "profile": {
+       "shape": "arch",
+       "w": 26,
+       "h": 32
+      },
+      "t": 3,
+      "tone": "white"
+     },
+     {
+      "p": "glyph",
+      "on": "head",
+      "face": "right",
+      "glyph": "cross",
+      "size": 11,
+      "tone": "hot"
+     },
+     {
+      "p": "plate",
+      "id": "frame",
+      "at": [
+       0,
+       0,
+       -14
+      ],
+      "plane": "uv",
+      "profile": {
+       "shape": "rect",
+       "w": 44,
+       "h": 24
+      },
+      "t": 4
+     },
+     {
+      "p": "box",
+      "id": "mattress",
+      "at": [
+       -21,
+       -11,
+       -10
+      ],
+      "size": [
+       42,
+       22,
+       6
+      ],
+      "tone": "card"
+     },
+     {
+      "p": "plate",
+      "id": "foot",
+      "at": [
+       22,
+       0,
+       -14
+      ],
+      "plane": "vw",
+      "profile": {
+       "shape": "arch",
+       "w": 26,
+       "h": 18
+      },
+      "t": 3
+     }
+    ]
+   }
+  },
+  "view": {
+   "kind": "journey"
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "visit",
+ "speed": 1
+}

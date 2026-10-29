@@ -1,0 +1,33 @@
+# The hospital template (P3 plan Appendix C, D19): one visit to an emergency department, through tests, to a ward bed
+# and home. The concept ids, relations, labels, lanes and their order are WS-C's exit-3 fixture
+# (scripts/fixtures/layouts/hospital.ir, wip/p3-C-structure), so this template gives the same view and lanes, with lab
+# tests and X-ray imaging in one layer (check-layouts, from wave 1). Added: descriptions and say=.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 1-4) are named with
+# shape=@<name>; each is drawn with its icon until it passes. Hospital bed draws P2's approved hospital_bed now
+# (templates/shapes.json); its icon underneath is the fixture's wait, the picture a retired shape would fall back to.
+# Facts and their sources: hospital.facts.json.
+version 2
+title A hospital visit, door to discharge
+summary A patient comes into the emergency department, is sorted by urgency, examined and tested, admitted to a ward if needed, and sent home with a plan.
+subject general
+kind journey
+concept patient "Patient arrives" role=actor icon=customer shape=@person_patient domain=health desc="Comes to the emergency department, on foot or by ambulance, and checks in."
+concept triage "Triage nurse" role=actor icon=decision shape=@triage_tag domain=health desc="Sees each patient first and sorts them by how urgent their needs are, not by when they arrived."
+concept doctor "Doctor exam" role=action icon=observation shape=@person_medic domain=health desc="A doctor examines the patient and orders the tests needed to find the cause."
+concept lab "Lab tests" role=action icon=test_tubes shape=@blood_sample domain=health desc="Samples such as blood or urine are tested in the hospital's laboratory."
+concept xray "X-ray imaging" role=action icon=sensor shape=@x_ray_film domain=health desc="X-rays make pictures of the inside of the body, such as the bones."
+concept bed "Hospital bed" role=resource icon=wait shape=@hospital_bed domain=health desc="A patient who needs more care is admitted to a bed on a ward."
+concept pharmacy "Pharmacy" role=object icon=beaker shape=@pill_bottle domain=health desc="Pharmacists check and supply the medicines in the treatment plan."
+concept discharge "Discharge" role=outcome icon=complete domain=health desc="The patient goes home with instructions, any medicines, and a plan for follow-up care."
+rel patient -> triage sequence "checks in" say="A triage nurse judges how urgent each patient's needs are."
+rel triage -> doctor sequence "assigns priority" say="The most urgent are seen first. A doctor examines the patient."
+rel doctor -> lab sequence "orders tests" say="The doctor may order lab tests on blood or urine, or X-rays."
+rel doctor -> xray sequence "orders imaging" say="An X-ray can show bones and other parts inside the body."
+rel lab -> bed sequence "results back" say="With the results read, a patient who needs care is admitted."
+rel xray -> bed sequence "images read"
+rel bed -> pharmacy sequence "treatment plan" say="Pharmacists check and supply the medicines in the treatment plan."
+rel pharmacy -> discharge sequence "medicines dispensed" say="Once well enough, the patient goes home with a care plan."
+group l_front "Emergency" : patient triage doctor
+group l_dx "Diagnostics" : lab xray
+group l_ward "Ward" : bed pharmacy discharge
+story visit "Door to discharge" desc="From arrival and triage, through tests, to a ward bed and home." say="A patient arrives at the emergency department and checks in." : e_patient_triage e_triage_doctor e_doctor_lab e_lab_bed e_bed_pharmacy e_pharmacy_discharge

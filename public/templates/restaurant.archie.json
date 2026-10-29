@@ -1,0 +1,218 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "A restaurant order, table to kitchen",
+  "summary": "In a full-service restaurant, a guest's order travels from the table to the kitchen as a ticket, and the dish travels back.",
+  "nodes": [
+   {
+    "id": "guest",
+    "label": "Guest",
+    "kind": "external",
+    "icon": "customer",
+    "description": "Orders at the table from the menu.",
+    "evidence": ""
+   },
+   {
+    "id": "waiter",
+    "label": "Waiter takes order",
+    "kind": "pipeline",
+    "icon": "team",
+    "description": "A server writes the order down, or keys it into the restaurant's system, and sends it to the kitchen.",
+    "evidence": ""
+   },
+   {
+    "id": "ticket",
+    "label": "Order ticket",
+    "kind": "external",
+    "icon": "paper",
+    "description": "The order as the kitchen sees it: each dish, any changes, and the table it is for.",
+    "evidence": ""
+   },
+   {
+    "id": "kds",
+    "label": "Kitchen display",
+    "kind": "external",
+    "icon": "kanban",
+    "description": "In many kitchens a screen shows each ticket as it arrives, in place of a printed one.",
+    "evidence": ""
+   },
+   {
+    "id": "cook",
+    "label": "Line cook",
+    "kind": "external",
+    "icon": "operator",
+    "description": "Cooks each dish at one station of the line, such as the grill or the fryer.",
+    "evidence": ""
+   },
+   {
+    "id": "expo",
+    "label": "Expo pass",
+    "kind": "pipeline",
+    "icon": "quality",
+    "description": "At the pass, the expediter checks each plate against the ticket and sends the finished order out.",
+    "evidence": ""
+   },
+   {
+    "id": "served",
+    "label": "Dish served",
+    "kind": "pipeline",
+    "icon": "complete",
+    "description": "A server or a food runner carries the plates to the table.",
+    "evidence": ""
+   },
+   {
+    "id": "paid",
+    "label": "Bill paid",
+    "kind": "pipeline",
+    "icon": "invoice",
+    "description": "After the meal, the guest asks for the bill and pays.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_guest_waiter",
+    "source": "guest",
+    "target": "waiter",
+    "label": "orders",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "The server writes the order down or keys it in."
+   },
+   {
+    "id": "e_waiter_ticket",
+    "source": "waiter",
+    "target": "ticket",
+    "label": "writes the order",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "carries": "document",
+    "say": "The ticket lists each dish, any changes, and the table."
+   },
+   {
+    "id": "e_ticket_kds",
+    "source": "ticket",
+    "target": "kds",
+    "label": "sent to the kitchen",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "document",
+    "say": "The ticket goes to the kitchen, often onto a screen."
+   },
+   {
+    "id": "e_kds_cook",
+    "source": "kds",
+    "target": "cook",
+    "label": "shows the order",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Line cooks cook each dish at their own station."
+   },
+   {
+    "id": "e_cook_expo",
+    "source": "cook",
+    "target": "expo",
+    "label": "plates the dish",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "At the pass, the expediter checks each plate against the ticket."
+   },
+   {
+    "id": "e_expo_served",
+    "source": "expo",
+    "target": "served",
+    "label": "runs the food",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "say": "A server or runner carries the food to the table."
+   },
+   {
+    "id": "e_served_paid",
+    "source": "served",
+    "target": "paid",
+    "label": "asks for the bill",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "After the meal, the guest asks for the bill and pays."
+   }
+  ],
+  "boundaries": [
+   {
+    "id": "l_guest",
+    "label": "Guest",
+    "parent": "",
+    "nodeIds": [
+     "guest",
+     "paid"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_floor",
+    "label": "Floor",
+    "parent": "",
+    "nodeIds": [
+     "waiter",
+     "ticket",
+     "served"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_kitchen",
+    "label": "Kitchen",
+    "parent": "",
+    "nodeIds": [
+     "kds",
+     "cook",
+     "expo"
+    ],
+    "evidence": ""
+   }
+  ],
+  "flows": [
+   {
+    "id": "order",
+    "label": "From table to kitchen and back",
+    "description": "The order goes to the kitchen as a ticket; the dish comes back through the pass.",
+    "edgeIds": [
+     "e_guest_waiter",
+     "e_waiter_ticket",
+     "e_ticket_kds",
+     "e_kds_cook",
+     "e_cook_expo",
+     "e_expo_served",
+     "e_served_paid"
+    ],
+    "say": "A guest chooses from the menu and orders at the table."
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "journey"
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "order",
+ "speed": 1
+}

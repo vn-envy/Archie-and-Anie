@@ -1,0 +1,35 @@
+# The YouTube template (P3 plan Appendix C, D19): how an uploaded video reaches viewers, the recommendation loop, and
+# how ad money reaches the creator. 11 concepts; the story tells 8 steps of them. Viewers' signals feed back into the
+# recommendations as a feedback relation, kept out of ranking.
+# Written from the object and the spec list only, in YouTube's own published terms. Facts and their sources:
+# youtube.facts.json.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 2 and 5) are named with
+# shape=@<name>; each is drawn with its icon until it passes.
+version 2
+title How a YouTube video finds viewers
+summary A creator uploads a video; YouTube processes and checks it, recommends it to viewers, learns from how they respond, and shares ad revenue with creators in its Partner Program.
+subject general
+kind process
+concept creator "Creator" role=actor icon=camera_input shape=@person_creator domain=business desc="Films and edits a video."
+concept upload "Upload" role=action icon=upload domain=business desc="The creator sends the video file to YouTube, from a computer or a phone."
+concept processing "Processing" role=action icon=transform domain=business desc="YouTube prepares the video in several resolutions, so it can play on different screens and connections."
+concept checks "Copyright and policy checks" role=decision icon=compliance domain=business desc="Content ID compares the video with files that copyright owners have supplied. Videos must also follow the Community Guidelines."
+concept video "Published video" role=object icon=media shape=@video_screen domain=business desc="Once published, the video has its own page and can be found, shared and recommended."
+concept recs "Recommendations" role=action icon=filter shape=@content_feed domain=business desc="Choose videos for each viewer's home page and Up next, from signals such as what they have watched and searched for."
+concept viewer "Viewer" role=actor icon=customer domain=business desc="Sees the video recommended, and chooses whether to watch it."
+concept signals "Watch time and feedback" role=state icon=rating shape=@watch_signal domain=business desc="What viewers watch, like or dislike, mark as not interested, or say in surveys."
+concept ads "Ads" role=object icon=ad_spend domain=business desc="Advertisers pay for ads shown with videos."
+concept revenue "Ad revenue" role=resource icon=revenue domain=business desc="The money advertisers pay for ads on a video."
+concept partner "Partner Program" role=outcome icon=payroll domain=business desc="Creators who meet its requirements can join the YouTube Partner Program and earn a share of the ad revenue from their videos."
+rel creator -> upload sequence "uploads"
+rel upload -> processing sequence "file received" say="YouTube processes it into several resolutions for different screens and speeds."
+rel processing -> checks sequence "scanned" say="Content ID compares it with files that copyright owners supplied."
+rel checks -> video sequence "published" say="If nothing blocks it, the video is published for viewers."
+rel video -> recs sequence "can be suggested" say="Recommendations choose videos for each viewer based on viewing history."
+rel recs -> viewer sequence "suggests" say="A viewer sees it on their home page or Up next."
+rel viewer -> signals sequence "watches" say="Their watching, likes and surveys become signals of what they enjoy."
+rel signals -> recs feedback "shapes the next picks" say="Those signals shape the next recommendations, so the loop keeps learning."
+rel viewer -> ads sequence "sees ads"
+rel ads -> revenue transfer "advertisers pay" carries=coin
+rel revenue -> partner transfer "creator's share" carries=coin
+story loop "Upload to recommendation" desc="From the upload to the viewer, and back into the recommendations." say="A creator uploads a video file from a computer or phone." : e_upload_processing e_processing_checks e_checks_video e_video_recs e_recs_viewer e_viewer_signals e_signals_recs

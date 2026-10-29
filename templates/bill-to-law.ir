@@ -1,0 +1,30 @@
+# The bill-to-law template (P3 plan Appendix C, D19): the United States federal process.
+# The concept ids, relations, labels and their order are WS-C's exit-3 fixture
+# (scripts/fixtures/layouts/bill-to-law.ir, wip/p3-C-structure), so this template gives the same view and ranks
+# (check-layouts, from wave 1). Added: descriptions, say=, and slot captions for the chamber stages (Appendix C).
+# The veto loops back to the floor vote as feedback ("override vote"), kept out of ranking. In fact both chambers
+# vote on an override; the text says so, and the drawing keeps the fixture's one loop.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 3-4) are named with
+# shape=@<name>; each is drawn with its icon until it passes. Floor vote and Second chamber both plan chamber: each is
+# a vote in a full chamber, a share that is true of both, listed in index.json once that shape is drawn.
+# Facts and their sources: bill-to-law.facts.json.
+version 2
+title How a bill becomes law
+summary In the United States, a bill becomes a federal law when both chambers of Congress pass the same text and the President signs it, or when Congress overrides a veto.
+subject general
+kind process
+concept draft "Legislator drafts bill" role=actor icon=paper shape=@bill_scroll slot="FIRST CHAMBER" domain=civics desc="Anyone can suggest a bill, but only a member of Congress can introduce one, in the House or the Senate."
+concept committee "Committee review" role=action icon=meeting shape=@committee_table slot="FIRST CHAMBER" domain=civics desc="A committee studies the bill. It can hold hearings and amend it, then votes on whether to send it to the full chamber."
+concept floor "Floor vote" role=decision icon=approval shape=@chamber slot="FIRST CHAMBER" domain=civics desc="The full chamber debates the bill and votes. A simple majority passes it."
+concept second "Second chamber" role=action icon=peer_review shape=@chamber slot="SECOND CHAMBER" domain=civics desc="The other chamber must pass exactly the same text. Any differences are settled and voted on again."
+concept sign "President signs" role=action icon=deal shape=@signing_pen slot="PRESIDENT" domain=civics desc="The President has ten days, not counting Sundays, to sign the bill or veto it."
+concept veto "Veto" role=decision icon=cancel shape=@veto_stamp slot="PRESIDENT" domain=civics desc="The President returns the bill unsigned, with objections, to the chamber where it started."
+concept law "Law enacted" role=outcome icon=regulation shape=@law_book domain=civics desc="Signed, or passed again over a veto, the bill becomes a law of the United States."
+rel draft -> committee sequence "introduces" say="A committee studies it, may amend it, then votes on it."
+rel committee -> floor sequence "reports out" say="The full chamber debates it, and a majority vote passes it."
+rel floor -> second sequence "passes" if="majority" say="The other chamber must pass the same text, by majority vote."
+rel second -> sign sequence "passes" say="The President has ten days, Sundays excepted, to sign or veto it."
+rel sign -> law sequence "signs" say="Signed, or passed again by two-thirds over a veto, it becomes law."
+rel sign -> veto sequence "refuses" say="The President can veto it, sending it back with objections."
+rel veto -> floor feedback "override vote" if="two-thirds" say="Two-thirds of each chamber can vote to override the veto."
+story path "From bill to law" desc="A bill passes both chambers, then goes to the President, who signs it or vetoes it; Congress can override a veto." say="A member of Congress introduces a bill in their chamber." : e_draft_committee e_committee_floor e_floor_second e_second_sign e_sign_law

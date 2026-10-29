@@ -1,0 +1,245 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "A factory line, parts to dispatch",
+  "summary": "On an assembly line, parts come in, are built into products at a series of stations, are inspected, and are packed and shipped.",
+  "nodes": [
+   {
+    "id": "receive",
+    "label": "Parts delivered",
+    "kind": "pipeline",
+    "icon": "warehouse",
+    "description": "Suppliers deliver parts and materials, which are counted and checked against the order.",
+    "evidence": ""
+   },
+   {
+    "id": "store",
+    "label": "Parts store",
+    "kind": "storage",
+    "icon": "inventory",
+    "description": "Parts are kept in stock until the line needs them.",
+    "evidence": ""
+   },
+   {
+    "id": "station",
+    "label": "Workstations",
+    "kind": "external",
+    "icon": "operator",
+    "description": "Along the line, each station does one task, such as fitting a part. Workers, robots or both do the work.",
+    "evidence": ""
+   },
+   {
+    "id": "belt",
+    "label": "Conveyor",
+    "kind": "storage",
+    "icon": "conveyor",
+    "description": "Moves each product on to the next station at a steady pace, so the work comes to the worker.",
+    "evidence": ""
+   },
+   {
+    "id": "inspect",
+    "label": "Quality inspection",
+    "kind": "pipeline",
+    "icon": "quality",
+    "description": "Finished products are checked against their specification. Good ones pass; faulty ones are held back.",
+    "evidence": ""
+   },
+   {
+    "id": "rework",
+    "label": "Rework",
+    "kind": "pipeline",
+    "icon": "retry",
+    "description": "A faulty unit is repaired and inspected again, or scrapped if it cannot be fixed.",
+    "evidence": ""
+   },
+   {
+    "id": "pack",
+    "label": "Packing",
+    "kind": "pipeline",
+    "icon": "packaging",
+    "description": "Products that pass are packed and labelled for shipping.",
+    "evidence": ""
+   },
+   {
+    "id": "ship",
+    "label": "Shipping",
+    "kind": "pipeline",
+    "icon": "line_haul",
+    "description": "Finished goods are loaded and shipped to customers or warehouses.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_receive_store",
+    "source": "receive",
+    "target": "store",
+    "label": "stocked",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Parts are kept in stock until the line needs them."
+   },
+   {
+    "id": "e_store_station",
+    "source": "store",
+    "target": "station",
+    "label": "parts to the line",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "At each station, a worker or robot does one task."
+   },
+   {
+    "id": "e_station_belt",
+    "source": "station",
+    "target": "belt",
+    "label": "task done",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "A conveyor moves each product on to the next station."
+   },
+   {
+    "id": "e_belt_inspect",
+    "source": "belt",
+    "target": "inspect",
+    "label": "finished units",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Finished products are inspected against their specification."
+   },
+   {
+    "id": "e_inspect_rework",
+    "source": "inspect",
+    "target": "rework",
+    "label": "fails",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "A faulty one goes to rework to be fixed."
+   },
+   {
+    "id": "e_rework_inspect",
+    "source": "rework",
+    "target": "inspect",
+    "label": "checked again",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Once fixed, it is inspected again before it can pass."
+   },
+   {
+    "id": "e_inspect_pack",
+    "source": "inspect",
+    "target": "pack",
+    "label": "passes",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Products that pass are packed and labelled for shipping."
+   },
+   {
+    "id": "e_pack_ship",
+    "source": "pack",
+    "target": "ship",
+    "label": "loaded",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Finished goods are loaded and shipped to customers."
+   }
+  ],
+  "boundaries": [
+   {
+    "id": "l_intake",
+    "label": "Intake",
+    "parent": "",
+    "nodeIds": [
+     "receive",
+     "store"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_line",
+    "label": "Line",
+    "parent": "",
+    "nodeIds": [
+     "station",
+     "belt"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_qa",
+    "label": "QA",
+    "parent": "",
+    "nodeIds": [
+     "inspect",
+     "rework"
+    ],
+    "evidence": ""
+   },
+   {
+    "id": "l_dispatch",
+    "label": "Dispatch",
+    "parent": "",
+    "nodeIds": [
+     "pack",
+     "ship"
+    ],
+    "evidence": ""
+   }
+  ],
+  "flows": [
+   {
+    "id": "line",
+    "label": "Parts to dispatch",
+    "description": "Parts come in, are built along the line, inspected, and shipped; a faulty unit is reworked first.",
+    "edgeIds": [
+     "e_store_station",
+     "e_station_belt",
+     "e_belt_inspect",
+     "e_inspect_rework",
+     "e_rework_inspect",
+     "e_inspect_pack",
+     "e_pack_ship"
+    ],
+    "say": "Delivered parts are checked, then kept in stock for the line."
+   },
+   {
+    "id": "tour_2",
+    "label": "Parts delivered → Parts store",
+    "description": "Connected path: stocked.",
+    "edgeIds": [
+     "e_receive_store"
+    ]
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "journey",
+   "feedback": [
+    "e_rework_inspect"
+   ]
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "line",
+ "speed": 1
+}

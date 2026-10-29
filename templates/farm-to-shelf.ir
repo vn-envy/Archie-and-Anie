@@ -1,0 +1,27 @@
+# The farm-to-shelf template (P3 plan Appendix C, D19): fresh produce from the field to a supermarket shelf and the
+# checkout. P3 has no flow kind, so it is drawn as a process; the shipping papers carry document and the payment
+# carries coin.
+# Written from the object and the spec list only. Facts and their sources: farm-to-shelf.facts.json.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 6-7) are named with
+# shape=@<name>; each is drawn with its icon until it passes.
+version 2
+title Food from farm to shelf
+summary Fresh produce is grown, packed, kept cold, trucked to a distribution centre, and sent on to stores, where shoppers buy it.
+subject general
+kind process
+concept farm "Farm" role=actor icon=crop_field domain=business desc="Grows the crop and harvests it when it is ripe."
+concept pack "Packing house" role=action icon=packaging shape=@crate domain=business desc="Washes, sorts and grades the produce, then packs it in boxes or crates."
+concept cool "Cold storage" role=resource icon=thermometer shape=@cold_box domain=business desc="Fresh produce is cooled soon after harvest and kept cold, because cold slows spoiling."
+concept truck "Refrigerated truck" role=resource icon=line_haul domain=business desc="Carries the load by road at a controlled temperature, with a bill of lading that lists what is on board."
+concept dc "Distribution centre" role=resource icon=warehouse domain=business desc="A store chain's warehouse. It takes in loads from many suppliers and sends mixed loads to each store."
+concept shelf "Store shelf" role=resource icon=inventory shape=@shelf_rack domain=business desc="The store receives its delivery and stocks the shelves."
+concept shopper "Shopper" role=actor icon=customer domain=business desc="Picks the food off the shelf."
+concept till "Checkout" role=action icon=checkout shape=@barcode_scanner domain=business desc="Each item's barcode is scanned, and the shopper pays."
+rel farm -> pack transfer "harvested crop" say="At a packing house it is washed, sorted, graded and packed."
+rel pack -> cool transfer "packed boxes" say="Fresh produce is cooled quickly, because cold slows spoiling."
+rel cool -> truck transfer "loaded" carries=document say="A refrigerated truck takes it on, with papers listing the load."
+rel truck -> dc transfer "delivered" say="A distribution centre mixes loads from many suppliers for each store."
+rel dc -> shelf transfer "store delivery" say="The store receives its delivery and stocks the shelves."
+rel shelf -> shopper sequence "picked" say="A shopper picks the food off the shelf."
+rel shopper -> till transfer "pays" carries=coin say="At the checkout, the barcode is scanned and the shopper pays."
+story chain "From field to checkout" desc="Each step moves the food closer to the shopper; cold storage and refrigerated trucks keep it fresh on the way." say="A farm grows the crop and harvests it when ripe." : e_farm_pack e_pack_cool e_cool_truck e_truck_dc e_dc_shelf e_shelf_shopper e_shopper_till

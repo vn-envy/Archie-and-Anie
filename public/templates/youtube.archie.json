@@ -1,0 +1,264 @@
+{
+ "version": 2,
+ "componentPalette": "light",
+ "nodePalettes": {},
+ "presentation": {
+  "mode": "story",
+  "afterStory": true,
+  "focus": true,
+  "popups": true,
+  "loop": true,
+  "dwell": {}
+ },
+ "architecture": {
+  "title": "How a YouTube video finds viewers",
+  "summary": "A creator uploads a video; YouTube processes and checks it, recommends it to viewers, learns from how they respond, and shares ad revenue with creators in its Partner Program.",
+  "nodes": [
+   {
+    "id": "creator",
+    "label": "Creator",
+    "kind": "external",
+    "icon": "camera_input",
+    "description": "Films and edits a video.",
+    "evidence": ""
+   },
+   {
+    "id": "upload",
+    "label": "Upload",
+    "kind": "pipeline",
+    "icon": "upload",
+    "description": "The creator sends the video file to YouTube, from a computer or a phone.",
+    "evidence": ""
+   },
+   {
+    "id": "processing",
+    "label": "Processing",
+    "kind": "pipeline",
+    "icon": "transform",
+    "description": "YouTube prepares the video in several resolutions, so it can play on different screens and connections.",
+    "evidence": ""
+   },
+   {
+    "id": "checks",
+    "label": "Copyright and policy checks",
+    "kind": "pipeline",
+    "icon": "compliance",
+    "description": "Content ID compares the video with files that copyright owners have supplied. Videos must also follow the Community Guidelines.",
+    "evidence": ""
+   },
+   {
+    "id": "video",
+    "label": "Published video",
+    "kind": "external",
+    "icon": "media",
+    "description": "Once published, the video has its own page and can be found, shared and recommended.",
+    "evidence": ""
+   },
+   {
+    "id": "recs",
+    "label": "Recommendations",
+    "kind": "pipeline",
+    "icon": "filter",
+    "description": "Choose videos for each viewer's home page and Up next, from signals such as what they have watched and searched for.",
+    "evidence": ""
+   },
+   {
+    "id": "viewer",
+    "label": "Viewer",
+    "kind": "external",
+    "icon": "customer",
+    "description": "Sees the video recommended, and chooses whether to watch it.",
+    "evidence": ""
+   },
+   {
+    "id": "signals",
+    "label": "Watch time and feedback",
+    "kind": "service",
+    "icon": "rating",
+    "description": "What viewers watch, like or dislike, mark as not interested, or say in surveys.",
+    "evidence": ""
+   },
+   {
+    "id": "ads",
+    "label": "Ads",
+    "kind": "external",
+    "icon": "ad_spend",
+    "description": "Advertisers pay for ads shown with videos.",
+    "evidence": ""
+   },
+   {
+    "id": "revenue",
+    "label": "Ad revenue",
+    "kind": "storage",
+    "icon": "revenue",
+    "description": "The money advertisers pay for ads on a video.",
+    "evidence": ""
+   },
+   {
+    "id": "partner",
+    "label": "Partner Program",
+    "kind": "pipeline",
+    "icon": "payroll",
+    "description": "Creators who meet its requirements can join the YouTube Partner Program and earn a share of the ad revenue from their videos.",
+    "evidence": ""
+   }
+  ],
+  "edges": [
+   {
+    "id": "e_creator_upload",
+    "source": "creator",
+    "target": "upload",
+    "label": "uploads",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false
+   },
+   {
+    "id": "e_upload_processing",
+    "source": "upload",
+    "target": "processing",
+    "label": "file received",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "YouTube processes it into several resolutions for different screens and speeds."
+   },
+   {
+    "id": "e_processing_checks",
+    "source": "processing",
+    "target": "checks",
+    "label": "scanned",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Content ID compares it with files that copyright owners supplied."
+   },
+   {
+    "id": "e_checks_video",
+    "source": "checks",
+    "target": "video",
+    "label": "published",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "If nothing blocks it, the video is published for viewers."
+   },
+   {
+    "id": "e_video_recs",
+    "source": "video",
+    "target": "recs",
+    "label": "can be suggested",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Recommendations choose videos for each viewer based on viewing history."
+   },
+   {
+    "id": "e_recs_viewer",
+    "source": "recs",
+    "target": "viewer",
+    "label": "suggests",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "A viewer sees it on their home page or Up next."
+   },
+   {
+    "id": "e_viewer_signals",
+    "source": "viewer",
+    "target": "signals",
+    "label": "watches",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Their watching, likes and surveys become signals of what they enjoy."
+   },
+   {
+    "id": "e_signals_recs",
+    "source": "signals",
+    "target": "recs",
+    "label": "shapes the next picks",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false,
+    "say": "Those signals shape the next recommendations, so the loop keeps learning."
+   },
+   {
+    "id": "e_viewer_ads",
+    "source": "viewer",
+    "target": "ads",
+    "label": "sees ads",
+    "kind": "event",
+    "evidence": "",
+    "inferred": false
+   },
+   {
+    "id": "e_ads_revenue",
+    "source": "ads",
+    "target": "revenue",
+    "label": "advertisers pay",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "coin"
+   },
+   {
+    "id": "e_revenue_partner",
+    "source": "revenue",
+    "target": "partner",
+    "label": "creator's share",
+    "kind": "transfer",
+    "evidence": "",
+    "inferred": false,
+    "carries": "coin"
+   }
+  ],
+  "boundaries": [],
+  "flows": [
+   {
+    "id": "loop",
+    "label": "Upload to recommendation",
+    "description": "From the upload to the viewer, and back into the recommendations.",
+    "edgeIds": [
+     "e_upload_processing",
+     "e_processing_checks",
+     "e_checks_video",
+     "e_video_recs",
+     "e_recs_viewer",
+     "e_viewer_signals",
+     "e_signals_recs"
+    ],
+    "say": "A creator uploads a video file from a computer or phone."
+   },
+   {
+    "id": "tour_2",
+    "label": "Creator → Partner Program",
+    "description": "Connected path: uploads → file received → scanned → published → can be suggested → suggests → sees ads → advertisers pay → creator's share.",
+    "edgeIds": [
+     "e_creator_upload",
+     "e_upload_processing",
+     "e_processing_checks",
+     "e_checks_video",
+     "e_video_recs",
+     "e_recs_viewer",
+     "e_viewer_ads",
+     "e_ads_revenue",
+     "e_revenue_partner"
+    ]
+   }
+  ],
+  "notes": [],
+  "view": {
+   "kind": "process",
+   "feedback": [
+    "e_signals_recs"
+   ]
+  },
+  "subject": "general"
+ },
+ "positions": {},
+ "dark": false,
+ "mono": false,
+ "flowId": "loop",
+ "speed": 1
+}

@@ -1,0 +1,32 @@
+# The manufacturing template (P3 plan Appendix C, D19): a factory's assembly line, from parts arriving to finished
+# goods shipped, in four lanes: Intake, Line, QA and Dispatch. A failed unit goes to rework and back to inspection: a
+# feedback relation, kept out of ranking, so the journey stays acyclic.
+# Written from the object and the spec list only. Facts and their sources: manufacturing.facts.json.
+# Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 2, 6 and 7) are named with
+# shape=@<name>; each is drawn with its icon until it passes.
+version 2
+title A factory line, parts to dispatch
+summary On an assembly line, parts come in, are built into products at a series of stations, are inspected, and are packed and shipped.
+subject general
+kind journey
+concept receive "Parts delivered" role=action icon=warehouse domain=physical desc="Suppliers deliver parts and materials, which are counted and checked against the order."
+concept store "Parts store" role=resource icon=inventory shape=@shelf_rack domain=physical desc="Parts are kept in stock until the line needs them."
+concept station "Workstations" role=actor icon=operator shape=@person_worker domain=physical desc="Along the line, each station does one task, such as fitting a part. Workers, robots or both do the work."
+concept belt "Conveyor" role=resource icon=conveyor shape=@conveyor_belt domain=physical desc="Moves each product on to the next station at a steady pace, so the work comes to the worker."
+concept inspect "Quality inspection" role=decision icon=quality shape=@quality_gauge domain=physical desc="Finished products are checked against their specification. Good ones pass; faulty ones are held back."
+concept rework "Rework" role=action icon=retry domain=physical desc="A faulty unit is repaired and inspected again, or scrapped if it cannot be fixed."
+concept pack "Packing" role=action icon=packaging domain=physical desc="Products that pass are packed and labelled for shipping."
+concept ship "Shipping" role=outcome icon=line_haul domain=physical desc="Finished goods are loaded and shipped to customers or warehouses."
+rel receive -> store sequence "stocked" say="Parts are kept in stock until the line needs them."
+rel store -> station sequence "parts to the line" say="At each station, a worker or robot does one task."
+rel station -> belt sequence "task done" say="A conveyor moves each product on to the next station."
+rel belt -> inspect sequence "finished units" say="Finished products are inspected against their specification."
+rel inspect -> rework sequence "fails" say="A faulty one goes to rework to be fixed."
+rel rework -> inspect feedback "checked again" say="Once fixed, it is inspected again before it can pass."
+rel inspect -> pack sequence "passes" say="Products that pass are packed and labelled for shipping."
+rel pack -> ship sequence "loaded" say="Finished goods are loaded and shipped to customers."
+group l_intake "Intake" : receive store
+group l_line "Line" : station belt
+group l_qa "QA" : inspect rework
+group l_dispatch "Dispatch" : pack ship
+story line "Parts to dispatch" desc="Parts come in, are built along the line, inspected, and shipped; a faulty unit is reworked first." say="Delivered parts are checked, then kept in stock for the line." : e_store_station e_station_belt e_belt_inspect e_inspect_rework e_rework_inspect e_inspect_pack e_pack_ship
