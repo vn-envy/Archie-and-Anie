@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
 import {parseProject} from '../lib/studio/project.ts';
-import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
+import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,decodeOffsets,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
+import {Muxer,ArrayBufferTarget} from 'mp4-muxer';
 let checks=0;const ok=(v:unknown,msg:string)=>{assert.ok(v,msg);checks++;};const eq=(a:unknown,b:unknown,msg:string)=>{assert.deepEqual(a,b,msg);checks++;};
 
 // Sizes: platform-native 1080-class frames, always even (H.264 4:2:0).
@@ -78,6 +79,47 @@ eq(cut.length,2,'caps lines');ok(cut[1].endsWith('…')&&mono(cut[1])<=100,'last
 eq(wrapText('   ',100,mono,2),[],'blank text has no lines');
 ok(mono(wrapText('supercalifragilistic',80,mono,1)[0])<=80,'overlong single word is ellipsised');
 eq(videoName('Deno: CLI → V8!','9:16','mp4'),'deno-cli-v8-9x16.mp4','safe file name');eq(videoName('','1:1','gif'),'architecture-1x1.gif','fallback file name');
+
+// Decode order. Firefox's H.264 encoder (libx264 on Linux) uses B-frames, so its chunks arrive in decode order with
+// presentation times out of order: I0 P4 B2 b1 b3 P8 ... The muxer refused them, which failed every MP4 export in
+// Firefox ("DTS went from 133333 to 66667" at 30 fps). exportVideo now gives each chunk decodeOffsets' composition
+// offset and, when frames were reordered, one time base for both tracks; in-order chunks (Chromium) mux as before.
+{
+ const fps=30,step=1e6/fps,grid=(n:number)=>Array.from({length:n},(_,i)=>Math.round(i*step));
+ // libx264's default (3 B-frames, pyramid) over 30 frames: each mini-GOP is P, then the middle B, then the outer two.
+ const reordered:number[]=[0];for(let p=4;p<30;p+=4)reordered.push(p,p-2,p-3,p-1);reordered.push(29);
+ const pts=reordered.map(i=>Math.round(i*step));
+ eq(decodeOffsets(grid(30)),{shift:0,offsets:Array(30).fill(0)},'in-order chunks: no shift, every offset 0');
+ const o=decodeOffsets(pts),dts=pts.map((p,k)=>p-o.offsets[k]);
+ ok(o.offsets.every(x=>x>=0),'B-frame order: no composition offset is negative (MP4 ctts version 0)');
+ ok(dts.every((d,k)=>!k||d>dts[k-1]),'B-frame order: decode times rise');
+ eq(o.shift,Math.round(2*step),'B-frame order: the shift is the deepest reordering, 2 frames');
+ eq([...dts].map(d=>d+o.shift),grid(30),'B-frame order: chunk k decodes at the k-th frame time');
+ /** Muxes `pts` (decode order) as exportVideo does, with 20 AAC packets; returns the file, or the muxer's error. */
+ const mux=(times:number[],offsets?:number[],behaviour:'offset'|'cross-track-offset'='offset')=>{const now=Date.now;Date.now=()=>0;try{
+  const m=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:64,height:64,frameRate:fps},audio:{codec:'aac',numberOfChannels:2,sampleRate:48000},fastStart:'in-memory',firstTimestampBehavior:behaviour});
+  const avc={decoderConfig:{codec:'avc1.640028',codedWidth:64,codedHeight:64,description:new Uint8Array([1,100,0,40,255,225,0,0,1,0,0])}},aac={decoderConfig:{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,description:new Uint8Array([0x11,0x90])}};
+  times.forEach((t,k)=>m.addVideoChunkRaw(new Uint8Array([k]),k?'delta':'key',t,Math.round(step),k?undefined:avc,offsets?.[k]));
+  for(let i=0;i<20;i++)m.addAudioChunkRaw(new Uint8Array([i]),'key',Math.round(i*1024/48*1e3),Math.round(1024/48*1e3),i?undefined:aac);
+  m.finalize();return Buffer.from(m.target.buffer);}catch(e){return (e as Error).message;}finally{Date.now=now;}};
+ /** Each track's sample times in its own timescale: decode times from stts, plus ctts offsets when present. */
+ const tracks=(b:Buffer)=>{const out:{scale:number;dts:number[];cts:number[]}[]=[];let at=-1;
+  while((at=b.indexOf('mdhd',at+1,'latin1'))>=0){const end=b.indexOf('mdhd',at+1,'latin1'),stts=b.indexOf('stts',at,'latin1'),ctts=b.indexOf('ctts',at,'latin1'),own=(i:number)=>i>=0&&(end<0||i<end);
+   const scale=b.readUInt32BE(at+16),dts:number[]=[];let t=0;for(let e=0,n=b.readUInt32BE(stts+8);e<n;e++){const count=b.readUInt32BE(stts+12+e*8),delta=b.readUInt32BE(stts+16+e*8);for(let i=0;i<count;i++){dts.push(t);t+=delta;}}
+   const off:number[]=[];if(own(ctts))for(let e=0,n=b.readUInt32BE(ctts+8);e<n;e++){const count=b.readUInt32BE(ctts+12+e*8),v=b.readUInt32BE(ctts+16+e*8);for(let i=0;i<count;i++)off.push(v);}
+   out.push({scale,dts,cts:dts.map((d,i)=>d+(off[i]??0))});}
+  return out;};
+ eq(mux(pts),'Timestamps must be monotonically increasing (DTS went from 133333 to 66667).','the B-frame order without offsets fails as it did in Firefox');
+ const fixed=mux(pts,o.offsets,'cross-track-offset');ok(Buffer.isBuffer(fixed),`the B-frame order muxes with decodeOffsets: ${Buffer.isBuffer(fixed)?'ok':fixed}`);
+ if(Buffer.isBuffer(fixed)){const [video,audio]=tracks(fixed);
+  eq(video.scale,fps,'video timescale is the frame rate');eq(video.dts,grid(30).map((_,i)=>i),'video decode times are one frame apart');
+  eq(video.cts,reordered.map(i=>i+2),'every frame shows at its own time, after a 2-frame shift');
+  eq(audio.dts.slice(1,4),[1,2,3].map(i=>i*1024+3200),'the sound moves with the picture: from packet 1 on it starts 2 frames (3200 samples) late');}
+ const plain=mux(grid(30)),zero=mux(grid(30),Array(30).fill(0));ok(Buffer.isBuffer(plain)&&Buffer.isBuffer(zero)&&plain.equals(zero),'in-order chunks with offsets of 0 make the same file as without them');
+ // The exporter muxes this way (the rows above model its call).
+ const exporter=readFileSync(path.join(import.meta.dirname,'../lib/studio/video-export.ts'),'utf8');
+ ok(exporter.includes("firstTimestampBehavior:order.shift?'cross-track-offset':'offset'")&&exporter.includes('muxer.addVideoChunk(c.chunk,c.meta,undefined,order.offsets[k])')&&exporter.includes('decodeOffsets(videoChunks.map(c=>c.chunk.timestamp))'),'exportVideo gives the muxer decodeOffsets\' offsets and, after reordering, one time base');
+}
 
 // Bundle boundary: the encoder module (muxer, GIF encoder) is only ever loaded with import(), never statically,
 // so it cannot reach the Worker bundle (3 MB limit).

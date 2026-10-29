@@ -45,6 +45,17 @@ export function cardAlpha(f:{kind:SegmentKind;local:number;length:number},fade=.
 export function frameAlpha(f:{kind:SegmentKind;local:number},fade=.45){return f.kind==='end'?1-ease(f.local/fade):1;}
 /** GIF delays are centiseconds; rounding each frame's end (not its length) keeps the total from drifting. */
 export function gifDelay(i:number,fps:number,span=1){return (Math.round((i+span)*100/fps)-Math.round(i*100/fps))*10;}
+/** Decode times for encoded video chunks, given their presentation times in the order the encoder gave them (decode
+ *  order). An encoder with B-frames (Firefox's H.264) shows some frames before frames it decodes later, so presentation
+ *  times arrive out of order, and an MP4 needs rising decode times. Chunk k decodes at the k-th smallest presentation
+ *  time, moved back by `shift`, the deepest reordering, so no chunk decodes after it shows. `offsets` (presentation
+ *  minus decode time, never negative) are the MP4's composition offsets. In-order chunks (Chromium) get shift 0 and
+ *  offsets of 0, the same file as without them. */
+export function decodeOffsets(pts:readonly number[]){
+ const sorted=[...pts].sort((a,b)=>a-b);let shift=0;
+ for(let k=0;k<pts.length;k++)shift=Math.max(shift,sorted[k]-pts[k]);
+ return {shift,offsets:pts.map((p,k)=>p-sorted[k]+shift)};
+}
 /** `textScale` sizes the captions the player draws inside the diagram (1 = the studio's 13 px body). */
 export type VideoLayout={width:number;height:number;scale:number;header:Rect;diagram:Rect;footer:Rect|null;progress:Rect;type:{title:number;sub:number;body:number;brand:number;hero:number};titleLines:number;textScale:number};
 /** Everything scales from the short side; vertical presets get bigger type because they are watched on phones at ~⅓ size. */

@@ -6,7 +6,7 @@ import {diagramPalette} from '../architecture/palette';
 import {mountStory,playerConfig} from './story-player';
 import {soundtrack,REVEAL_OPEN,type CueEvent} from './story-sound';
 import {normalizeSoundtrack} from './loudness';
-import {videoLayout,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
+import {videoLayout,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,decodeOffsets,wrapText,videoName,videoDefaults,gifPlan,type VideoFormat,type VideoPreset,type VideoLayout} from './video-layout';
 export type {VideoFormat,VideoPreset} from './video-layout';
 export type VideoExportOptions={
  format:VideoFormat;preset:VideoPreset;
@@ -253,8 +253,12 @@ export async function exportVideo(project:Project,o:VideoExportOptions):Promise<
   // fired, rendered offline on the video clock. A browser that cannot encode audio still gets its video.
   const title=r.line.segments[0]?.kind==='title'?r.line.segments[0]:null;
   const audio=o.sound===false?null:await soundtrack([...(title?[{cue:'reveal' as const,at:title.end-REVEAL_OPEN,n:0}]:[]),...r.cues],r.frames/fps).then(b=>b&&typeof AudioEncoder!=='undefined'?encodeAudio(normalizeSoundtrack(b),codec.mux!=='avc'):null).catch(()=>null);
-  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},...(audio?{audio:{codec:audio.codec,numberOfChannels:2,sampleRate:audio.sampleRate}}:{}),fastStart:'in-memory',firstTimestampBehavior:'offset'});
-  videoChunks.forEach(c=>muxer.addVideoChunk(c.chunk,c.meta));audio?.chunks.forEach(c=>muxer.addAudioChunk(c.chunk,c.meta));
+  // Chunks come in decode order. With B-frames (Firefox's H.264) their presentation times are out of order, which the
+  // muxer refuses ("Timestamps must be monotonically increasing"), so each chunk gets a decode time and an offset. The
+  // first frame then shows `shift` after the first decode, so the sound starts there too (one base for both tracks).
+  const order=decodeOffsets(videoChunks.map(c=>c.chunk.timestamp));
+  const muxer=new Muxer({target:new ArrayBufferTarget(),video:{codec:codec.mux,width:L.width,height:L.height,frameRate:fps},...(audio?{audio:{codec:audio.codec,numberOfChannels:2,sampleRate:audio.sampleRate}}:{}),fastStart:'in-memory',firstTimestampBehavior:order.shift?'cross-track-offset':'offset'});
+  videoChunks.forEach((c,k)=>muxer.addVideoChunk(c.chunk,c.meta,undefined,order.offsets[k]));audio?.chunks.forEach(c=>muxer.addAudioChunk(c.chunk,c.meta));
   muxer.finalize();progress(1);
   return {...done(new Blob([muxer.target.buffer],{type:'video/mp4'}),'video/mp4',codec.codec,false,'mp4'),audio:audio?.codec,stats:{snapshots:r.stats.snapshots,setupMs,renderMs:Math.round(renderMs),encodeWaitMs:Math.round(waitMs)}};
  }finally{r.dispose();}
