@@ -1,0 +1,20 @@
+{
+ "template": "vaccine",
+ "sources": [
+  {"id": "who", "title": "How do vaccines work?", "by": "World Health Organization (WHO)", "url": "https://www.who.int/news-room/feature-stories/detail/how-do-vaccines-work"},
+  {"id": "bio-42-2", "title": "Biology 2e: Adaptive Immune Response", "by": "OpenStax, Rice University", "url": "https://openstax.org/books/biology-2e/pages/42-2-adaptive-immune-response", "where": "section 42.2"},
+  {"id": "bio-42-3", "title": "Biology 2e: Antibodies", "by": "OpenStax, Rice University", "url": "https://openstax.org/books/biology-2e/pages/42-3-antibodies", "where": "section 42.3"},
+  {"id": "ap-21-1", "title": "Anatomy and Physiology 2e: Anatomy of the Lymphatic and Immune Systems", "by": "OpenStax, Rice University", "url": "https://openstax.org/books/anatomy-and-physiology-2e/pages/21-1-anatomy-of-the-lymphatic-and-immune-systems", "where": "section 21.1, lymph nodes"}
+ ],
+ "facts": [
+  {"id": "v1", "claim": "A vaccine holds a weakened or inactivated germ, or a harmless part of one (an antigen), or instructions such as mRNA that let the body's cells make that part. It trains the immune system to respond without causing the disease.", "on": ["summary", "concept:vaccine", "story:trained"], "sources": ["who"]},
+  {"id": "v2", "claim": "Antigen-presenting cells, such as dendritic cells, take up antigen in the tissues and carry it to nearby lymph nodes.", "on": ["concept:dendritic", "rel:e_vaccine_dendritic", "rel:e_dendritic_lymph"], "sources": ["bio-42-2"]},
+  {"id": "v3", "claim": "Lymph nodes are small organs where immune cells gather. There, antigen-presenting cells show the antigen to T cells, including helper T cells.", "on": ["concept:lymph", "rel:e_lymph_helper"], "sources": ["ap-21-1", "bio-42-2"]},
+  {"id": "v4", "claim": "Helper T cells that recognise the antigen help activate the B cells that match it.", "on": ["concept:helper", "rel:e_helper_bcells"], "sources": ["bio-42-2"]},
+  {"id": "v5", "claim": "Activated B cells multiply. Many become plasma cells, which make antibodies against that antigen.", "on": ["concept:bcells", "rel:e_bcells_antibodies"], "sources": ["bio-42-2", "bio-42-3"]},
+  {"id": "v6", "claim": "Antibodies are proteins that bind to an antigen. They can stop a germ from entering cells and mark it for destruction by other immune cells.", "on": ["concept:antibodies", "rel:e_antibodies_immunity"], "sources": ["bio-42-3"]},
+  {"id": "v7", "claim": "Some activated B and T cells become memory cells. They stay in the body, often for years, and respond quickly to the same antigen.", "on": ["concept:memory", "rel:e_bcells_memory"], "sources": ["bio-42-2", "who"]},
+  {"id": "v8", "claim": "When the real germ, with the same antigen, arrives later, memory cells recognise it, and memory B cells quickly give rise to many antibodies: a faster, stronger response than the first.", "on": ["concept:germ", "rel:e_memory_germ", "rel:e_memory_antibodies", "story:trained"], "sources": ["bio-42-2", "who"]},
+  {"id": "v9", "claim": "This prepared response usually stops the germ before it causes serious illness.", "on": ["concept:immunity", "rel:e_antibodies_immunity"], "sources": ["who"]}
+ ]
+}

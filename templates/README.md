@@ -7,6 +7,9 @@ can open, play and export for free. WS-F owns this folder.
 
 - `index.json` lists the templates (`TemplateEntry` in `lib/studio/templates.ts`).
 - `<id>.ir` is a template's source, in IR version 2.
+- `<id>.facts.json` lists the facts to confirm in that template, each with its sources.
+- `shapes.json` lists the kit shapes the templates draw, by name.
+- `npm run sheet:templates` writes the owner's review sheet, `outputs/p3-review/templates.html` (not committed).
 - `npm run build:templates` builds `public/templates/<id>.archie.json` and the gallery index
   `public/templates/index.json`. Commit the built files with the source.
 - `scripts/check-templates.ts` runs in check:engine. It rebuilds every template in memory and fails if a committed file
@@ -18,11 +21,17 @@ can open, play and export for free. WS-F owns this folder.
 ## Writing a template
 
 - Write from the object, the spec list and the dev cases only. Never open a held-out row (plan section 0).
-- Give every concept `icon=<library id>`. Add `shape=@<name>` on top once that shape's batch is approved. Because
-  every concept has an icon, no resolver runs on a template, and a retired shape goes back to its icon.
-- The build looks a shape name up in the registry and stops on a name it does not know. It also stops on a concept
-  with `shape=` and no `icon=`, and on a raw shape id (`shape=cs_…`). Comment lines (`#`) are not read, so planned
-  shapes can be noted there.
+- Give every concept `icon=<library id>`. Because every concept has an icon, no resolver runs on a template, and a
+  retired shape goes back to its icon.
+- Name the kit shape a concept should draw with `shape=@<name>` on top of its icon, using a name from the spec list
+  (`scripts/fixtures/resolver/spec-list.json`) or a registered name. The concept is drawn with its icon until the
+  name is listed in `shapes.json`. List a name there only once its shape has passed and is registered; the build
+  stops on any other. So another stream's registry change never changes a built template by itself.
+- The build also stops on a name that is not planned, on a concept with `shape=` and no `icon=`, and on a raw shape id
+  (`shape=cs_…`). Comment lines (`#`) are not read.
+- The final build after the shape cutoff (Thu 5 Nov) lists every planned name that passed, adds a `shares` entry where
+  two concepts now draw one shape that is true of both, and rebuilds. `check-templates --exit` fails a registered
+  name that is still on its icon. The build prints, for each template, which shapes it draws and which wait.
 - Pick the honest picture. Never pick a picture that is wrong for the thing to avoid a repeat.
 - Two different things never share a picture, unless the picture is true of both. Then list the share in `index.json`
   under `shares`, with the concept ids and why it is true of each (the owner's rule, Q-V4). "Different" uses the
@@ -31,14 +40,29 @@ can open, play and export for free. WS-F owns this folder.
   more, the two rules above cannot both hold: the cards are different things on one picture. V6's marks do not help,
   because a concept with `icon=` is never resolved, so it is never a marked card (V8). check-templates lists such a
   repeat until `--exit` (a named deviation for the integrator) and fails it there. So each card needs an honest
-  picture or kit shape before the exit. Today this holds back the vaccine: even with every planned shape, Lymph node
-  and Immunity stay on the card.
+  picture or kit shape before the exit. Today only the vaccine repeats the card, and with every planned shape drawn
+  only Lymph node is left on it.
 - Narrate every story step with `say=`: the story's own `say=` for its first step, the arriving relation's after that.
   At 8 steps a `say` has at most 11 words; at 7 or fewer, at most 12. The 9:16 video must run 60 s or less.
-- Keep `facts.status` as `draft` until the fact review (Q21). The reviewer's sign-off sets `reviewed`, `reviewedBy`,
-  `at` and `textSha256`. The sha covers the gallery title in `index.json` and every title, label, description and
-  `say` in the diagram; `topics` are not shown to readers, so they are not covered. The build prints each template's
-  full sha256.
+- Narrate with a connected walk: each story step after the first leaves from the step before (the studio refuses a
+  disconnected story, and the build would drop it).
+
+## Facts, sources and the review
+
+- Every fact a reader sees has a source. `<id>.facts.json` holds `sources` (id, title, publisher as `by`, an https
+  `url`, and `where` in it) and `facts` (id, the `claim` in plain words, the text it covers in `on`, and its
+  `sources`). `on` names `summary`, `concept:<id>` (its label, description and slot caption), `rel:<edge id>` (its
+  label and say) or `story:<id>`.
+- check-templates fails a template unless every concept, relation, authored story and the summary is covered by a
+  fact; every number in a text (digits, or words such as "ten" and "two-thirds") is stated in the claim of a fact
+  that covers it; every fact has a source; and every source backs a fact.
+- `facts.textSha256` pins the text the owner reviews: the gallery title in `index.json`, and every title, label,
+  description, `say` and slot caption (`at=`, `slot=`) in the diagram. `topics` are not shown to readers, so they
+  are not covered. Once set, check-templates fails if the text moves from it, so a changed text goes back to the
+  owner. The build prints each template's full sha256.
+- The owner reviews all 10 (fast track 1.5; no paid reviewer). Their sign-off sets `facts.status` to `reviewed`, with
+  `reviewedBy` and `at`, keeping `textSha256`. `check-templates --exit` requires both on every template.
+- A shape swap changes ids, not text, so it needs no new review.
 
 ## The lesson chip (split plan S4)
 

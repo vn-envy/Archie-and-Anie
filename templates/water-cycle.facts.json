@@ -1,0 +1,23 @@
+{
+ "template": "water-cycle",
+ "sources": [
+  {"id": "usgs-cycle", "title": "The Water Cycle", "by": "U.S. Geological Survey (USGS), Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/water-cycle"},
+  {"id": "usgs-how-much", "title": "How Much Water is There on Earth?", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/how-much-water-there-earth"},
+  {"id": "usgs-evap", "title": "Evaporation and the Water Cycle", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/evaporation-and-water-cycle"},
+  {"id": "usgs-cond", "title": "Condensation and the Water Cycle", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/condensation-and-water-cycle"},
+  {"id": "usgs-precip", "title": "Precipitation and the Water Cycle", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/precipitation-and-water-cycle"},
+  {"id": "usgs-runoff", "title": "Surface Runoff and the Water Cycle", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/surface-runoff-and-water-cycle"},
+  {"id": "usgs-infil", "title": "Infiltration and the Water Cycle", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/infiltration-and-water-cycle"},
+  {"id": "usgs-gw", "title": "Groundwater Flow and the Water Cycle", "by": "USGS, Water Science School", "url": "https://www.usgs.gov/special-topics/water-science-school/science/groundwater-flow-and-water-cycle"}
+ ],
+ "facts": [
+  {"id": "w1", "claim": "The oceans hold most of Earth's water: about 96.5% of it.", "on": ["concept:ocean", "story:cycle"], "sources": ["usgs-how-much"]},
+  {"id": "w2", "claim": "The water cycle is driven by energy from the sun and by gravity. Water moves between the oceans, the air and the land, and back.", "on": ["summary", "story:cycle"], "sources": ["usgs-cycle"]},
+  {"id": "w3", "claim": "Sunlight warms surface water. It evaporates into water vapour, an invisible gas, which rises into the air.", "on": ["concept:ocean", "concept:evap", "rel:e_ocean_evap", "story:cycle"], "sources": ["usgs-evap"]},
+  {"id": "w4", "claim": "Rising vapour cools and condenses on tiny particles in the air, such as dust, salt or smoke. The droplets that form make up clouds.", "on": ["concept:cloud", "rel:e_evap_cloud"], "sources": ["usgs-cond"]},
+  {"id": "w5", "claim": "Cloud droplets or ice crystals grow, for example by merging, until they are too heavy to stay up. They fall as rain, snow or hail.", "on": ["concept:rain", "rel:e_cloud_rain"], "sources": ["usgs-precip"]},
+  {"id": "w6", "claim": "Rain that does not soak into the ground runs off over the land into streams and rivers, which flow downhill to the sea.", "on": ["concept:river", "rel:e_rain_river", "rel:e_river_ocean"], "sources": ["usgs-runoff"]},
+  {"id": "w7", "claim": "Some precipitation soaks into the soil (infiltration). Part of it becomes groundwater, which moves slowly through soil and rock.", "on": ["concept:ground", "rel:e_rain_ground"], "sources": ["usgs-infil", "usgs-gw"]},
+  {"id": "w8", "claim": "Groundwater moves slowly underground and seeps out into streams, lakes and the oceans.", "on": ["rel:e_ground_ocean"], "sources": ["usgs-gw"]}
+ ]
+}

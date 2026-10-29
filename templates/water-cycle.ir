@@ -1,26 +1,26 @@
 # The water cycle template (P3 plan Appendix C, D19).
 # The concept ids, relations, labels and their order are WS-C's exit-3 fixture
-# (scripts/fixtures/layouts/water-cycle.ir, wip/p3-C-structure 0ab5bb5), so this template gives the same view and
-# layout (check-layouts, from wave 1). Only text is added: descriptions, say= and carries=.
+# (scripts/fixtures/layouts/water-cycle.ir, wip/p3-C-structure), so this template gives the same view and layout
+# (check-layouts, from wave 1). Only text is added: descriptions, say= and carries=.
 # Every concept has icon=, so no resolver runs. Ocean is drawn as tide (sea and shore), not the fixture's lake (still
 # fresh water); a picture never moves a node, so the layout is the same.
 # The weakest picture is Evaporation's water_cycle: it draws the whole cycle (sea, vapour, a mountain and a cloud), so
 # one stage carries the whole topic's picture, and 3 of the 6 concepts show a cloud. The catalogue lists it for
-# evaporation, and it stays until @vapour_rise lands (batch 6).
-# Planned kit shapes (spec list, batch 6), switched in by name once approved:
-#   evap shape=@vapour_rise, ocean shape=@ocean_wave, ground shape=@soil_layers
+# evaporation, and it stays until vapour_rise passes.
+# Planned kit shapes (spec list, batch 6) are named with shape=@<name>; each is drawn with its icon until it passes.
+# Facts and their sources: water-cycle.facts.json.
 version 2
 title The water cycle
 summary Water moves from the ocean to the air and back over the land, driven by the sun's heat and by gravity.
 subject general
 kind cycle
 loop ocean evap cloud rain river
-concept ocean "Ocean" role=resource icon=tide domain=earth desc="Holds most of Earth's water. Sunlight warms its surface."
-concept evap "Evaporation" role=action icon=water_cycle domain=earth desc="Warmed surface water turns into water vapour, an invisible gas, and rises."
-concept cloud "Clouds" role=object icon=cloud domain=earth desc="Rising vapour cools and condenses on specks of dust into tiny droplets."
+concept ocean "Ocean" role=resource icon=tide shape=@ocean_wave domain=earth desc="Holds most of Earth's water. Sunlight warms its surface."
+concept evap "Evaporation" role=action icon=water_cycle shape=@vapour_rise domain=earth desc="Warmed surface water turns into water vapour, an invisible gas, and rises."
+concept cloud "Clouds" role=object icon=cloud domain=earth desc="Rising vapour cools and condenses on tiny specks of dust, salt or smoke, forming droplets."
 concept rain "Precipitation" role=action icon=rain domain=earth desc="Droplets or ice crystals grow until they are too heavy to stay up, and fall as rain, snow or hail."
 concept river "Rivers and runoff" role=action icon=river domain=earth desc="Water runs over the land into streams and rivers, and downhill to the sea."
-concept ground "Groundwater" role=resource icon=aquifer domain=earth desc="Some water soaks into soil and rock and moves slowly underground."
+concept ground "Groundwater" role=resource icon=aquifer shape=@soil_layers domain=earth desc="Some water soaks into soil and rock and moves slowly underground."
 rel ocean -> evap transfer "heat lifts vapour" carries=water say="Warm surface water evaporates and rises as invisible water vapour."
 rel evap -> cloud transfer "vapour condenses" carries=water say="Higher up, the vapour cools and condenses into cloud droplets."
 rel cloud -> rain transfer "droplets fall" carries=water say="Droplets merge until they are heavy enough to fall as rain."

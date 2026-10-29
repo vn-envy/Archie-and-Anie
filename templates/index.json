@@ -8,7 +8,7 @@
   "flowId": "cycle",
   "presentation": {"popups": true},
   "topics": ["water cycle", "hydrologic cycle", "hydrological cycle"],
-  "facts": {"status": "draft", "notes": "Draft of 22 Oct 2026, written from the object and WS-C's exit-3 fixture. Reviewer (Q21): the paid science reviewer, by day 24."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
  },
  {
   "id": "vaccine",
@@ -19,6 +19,6 @@
   "flowId": "trained",
   "presentation": {"popups": true},
   "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
-  "facts": {"status": "draft", "notes": "Draft of 22 Oct 2026, from scripts/fixtures/lesson/vaccine.ir with the descriptions rewritten in plain words, not yet checked. Reviewer (Q21): the paid science reviewer, by day 24. Picture questions for the reviewer are in the source's header."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
  }
 ]

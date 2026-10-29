@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,posix} from 'node:path';
+import {MAX_SHAPES} from '../lib/shapes/limits.ts';
+import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 import {parseProject,type Project} from '../lib/studio/project.ts';
 import {loadTemplate,parseTemplateCards,templateCards,templateFor,templateHref,templateLink,TEMPLATE_ROUTE,type TemplateCard,type TemplateEntry} from '../lib/studio/templates.ts';
-import {OUT,SOURCE,buildTemplate,buildTemplates,builtFiles,readEntries,scheduleOf,staleFiles,strayFiles,thingKey,type Built} from './build-templates.ts';
+import {OUT,PLANNED,SHAPES_FILE,SOURCE,buildTemplate,buildTemplates,builtFiles,factProblems,numbersIn,readDrawn,readEntries,readFacts,scheduleOf,staleFiles,strayFiles,textItems,thingKey,type Built,type FactsFile} from './build-templates.ts';
+import {esc,sheetHtml} from './template-sheet.ts';
 
 /** The tier-0 template gates (P3 plan WS-F step 1, 3.14, D19, section 7's template row; the icon-variety lint of
  *  p3-icon-variety.md section 6). Planted controls first, in this run: each fault below must be caught, or the check
@@ -18,7 +21,15 @@ import {OUT,SOURCE,buildTemplate,buildTemplates,builtFiles,readEntries,scheduleO
  *     and timeline());
  *   - draw no picture for two different things (V2's narrow same-thing key), unless the manifest lists the share as
  *     true of all of them;
- *   - under --exit only: facts.status reviewed, and facts.textSha256 equal to the text's sha256.
+ *   - plan at most MAX_SHAPES kit shapes, each by an approved or planned name; draw only the names templates/shapes.json
+ *     lists (each registered and used), and under --exit draw every planned name that is registered (the final build);
+ *   - have a facts file (templates/<id>.facts.json) whose facts cover every concept, relation, authored story and the
+ *     summary, each fact with a source; every number in a text is stated by a fact that covers it; every source backs
+ *     a fact and has an https URL;
+ *   - keep facts.textSha256, once set, equal to the text's sha256 (the text the owner reviews);
+ *   - under --exit only: facts.status reviewed, with facts.textSha256 set.
+ *  The owner's review sheet (template-sheet.ts) is rendered in memory and must list every fact with its checkbox, every
+ *  source link and every narrated step.
  *  No file under app/, lib/ or components/ imports a template file, so none lands in a JS chunk (section 7). The lesson
  *  chip's matcher (split plan S4) and loadTemplate's id check are checked too.
  *
@@ -94,10 +105,17 @@ function templateProblems(b:Built):{problems:string[];waiting:string[]}{
  if(p.speed!==1)out.push(`${id}: a template plays at speed 1`);
  if(b.entry.topics?.length&&!PHYSICAL.has(id))out.push(`${id}: only the physical templates (${[...PHYSICAL].join(', ')}) are offered beside a lesson (S4)`);
  if(exit&&b.entry.facts.status!=='reviewed')out.push(`${id}: facts are not reviewed`);
- if(exit&&b.entry.facts.textSha256!==b.textSha256)out.push(`${id}: facts.textSha256 is not the text's sha256 (${b.textSha256})`);
+ const pin=b.entry.facts.textSha256;
+ if(pin!==undefined&&pin!==b.textSha256)out.push(`${id}: facts.textSha256 is not the text's sha256 (${b.textSha256}); the text changed after the sheet, so the owner reviews it again`);
+ else if(exit&&pin===undefined)out.push(`${id}: facts.textSha256 is not set; pin it to the reviewed text's sha256 (${b.textSha256})`);
+ const planned=new Set(b.pictures.flatMap(p=>p.shape?[p.shape]:[]));
+ if(planned.size>MAX_SHAPES)out.push(`${id}: plans ${planned.size} kit shapes; a diagram holds at most ${MAX_SHAPES}`);
+ if(exit)for(const p of b.pictures)if(p.shape&&!p.drawn&&Object.hasOwn(KIT_SHAPE_NAMES,p.shape))out.push(`${id}: ${p.concept} plans ${p.shape}, which has passed and is registered; list it in ${SHAPES_FILE} and rebuild (the final build)`);
  const v=variety(b);
  return {problems:[...out,...v.problems],waiting:v.waiting};
 }
+/** Drawn names that no template plans: a stale line in templates/shapes.json. */
+const unusedDrawn=(drawn:ReadonlySet<string>,built:Built[])=>[...drawn].filter(n=>!built.some(b=>b.pictures.some(p=>p.drawn&&p.shape===n))).sort();
 
 // ---- Planted controls: a source, manifest or file with one fault must be caught.
 const real=readEntries(),entryOf=(id:string)=>structuredClone(real.find(e=>e.id===id)!);
@@ -118,8 +136,25 @@ assert.throws(()=>buildTemplate(water,swap(waterIr,' icon=tide','')),/names its 
 assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=rain','shape=@raindrop')),/names its art with icon=.*rain do not/,'planted: a kit shape with no icon= under it stops the build (it would be resolved)');ok();
 assert.doesNotThrow(()=>buildTemplate(water,swap(waterIr,'icon=rain','icon=rain shape=@raindrop')),'control: a kit shape on top of icon= builds');ok();
 assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=rain','icon=rain shape=cs_0123456789ab')),/write a kit shape by name/,'planted: a raw shape id in a source stops the build');ok();
-assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=tide','icon=tide shape=@no_such_shape')),/no approved kit shape is named no_such_shape/,'planted: an unknown shape name stops the build');ok();
+assert.throws(()=>buildTemplate(water,swap(waterIr,'icon=tide','icon=tide shape=@no_such_shape')),/no approved or planned kit shape is named no_such_shape/,'planted: an unknown shape name stops the build');ok();
 assert.doesNotThrow(()=>buildTemplate(water,`# shape=@no_such_shape\n${waterIr}`),'control: a shape name in a comment is left alone');ok();
+{// A planned shape falls back to its icon until templates/shapes.json draws it; a drawn name must be registered.
+ const rain=swap(waterIr,'icon=rain','icon=rain shape=@raindrop'),none=new Set<string>(),node=(b:Built,id:string)=>b.project.architecture.nodes.find(n=>n.id===id)!;
+ const waiting=buildTemplate(water,rain,none);
+ assert.equal(node(waiting,'rain').shape,undefined,'planted: a planned shape that is not drawn falls back to its icon');
+ assert.equal(node(waiting,'rain').icon,'rain');assert.deepEqual(waiting.pictures.find(p=>p.concept==='rain'),{concept:'rain',icon:'rain',shape:'raindrop',drawn:false});
+ const drawn=buildTemplate(water,rain,new Set(['raindrop']));
+ assert.equal(node(drawn,'rain').shape,KIT_SHAPE_NAMES.raindrop,'control: a drawn, registered shape is drawn');assert(drawn.project.architecture.shapes?.[KIT_SHAPE_NAMES.raindrop],'and its spec travels in the file');
+ assert.equal(waiting.textSha256,drawn.textSha256,'a shape swap leaves textSha256 alone');
+ const later=[...PLANNED].find(n=>!Object.hasOwn(KIT_SHAPE_NAMES,n));assert(later,'a planned name that is not registered yet, for the next two controls');
+ const tide=swap(waterIr,'icon=tide',`icon=tide shape=@${later}`);
+ assert.throws(()=>buildTemplate(water,tide,new Set([later])),new RegExp(`draws ${later}, but no approved kit shape is named ${later}`),'planted: drawing a name that is not registered stops the build');
+ assert.equal(buildTemplate(water,tide,none).project.architecture.nodes.find(n=>n.id==='ocean')?.shape,undefined,'control: a planned name that is not registered falls back to its icon');
+ assert(exit?templateProblems(waiting).problems.some(x=>/plans raindrop, which has passed/.test(x)):!templateProblems(waiting).problems.some(x=>/plans raindrop/.test(x)),'planted: a registered shape left on its icon fails --exit only');
+ const many={...waiting,pictures:Array.from({length:MAX_SHAPES+1},(_,i)=>({concept:`c${i}`,icon:'step',shape:`s${i}`,drawn:false}))};
+ assert(templateProblems(many).problems.some(x=>/plans 13 kit shapes/.test(x)),'planted: more planned shapes than a diagram holds');
+ assert.deepEqual(unusedDrawn(new Set(['raindrop','gavel']),[drawn]),['gavel'],'planted: a drawn name no template draws is stale');
+ ok();}
 assert.throws(()=>buildTemplate({...water,flowId:'nope'},waterIr),/flowId nope/,'planted: a flowId the template lacks stops the build');ok();
 caught(buildTemplate(water,`${waterIr}rel ocean -> nowhere transfer "lost"\n`),/compileIr warned/,'a compile warning');
 caught(buildTemplate({...water,kind:'journey'},waterIr),/manifest says journey/,'a kind that is not the manifest\'s');
@@ -148,16 +183,44 @@ caught(buildTemplate({...water,shares:[{ids:['cloud','rain'],why:'stale'}]},twic
 caught(buildTemplate({...vaccine,id:'restaurant'},vaccineIr),/only the physical templates/,'topics on a template that is not physical');
 assert.equal(thingKey('The Memory cells'),'memory cell');assert.equal(thingKey('Antibodies'),'antibody');assert.equal(thingKey('Boxes, the'),'box');assert.equal(thingKey('Glasses'),'glass');
 assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKey('Blood to the lungs'),thingKey('Blood from the lungs'));assert.notEqual(thingKey('Glass'),thingKey('Gla'));assert.equal(thingKey('Gas'),'gas');ok();
-{// The facts gates hold only under --exit; their logic is checked either way, against a reviewed copy.
+{// The review status is gated only under --exit; a pinned textSha256 always. Checked against copies.
  const b=buildTemplate(water,waterIr),reviewed=(sha:string)=>({...b,entry:{...b.entry,facts:{status:'reviewed' as const,textSha256:sha}}});
+ const draft=(sha?:string)=>({...b,entry:{...b.entry,facts:{status:'draft' as const,...(sha?{textSha256:sha}:{})}}});
  assert.equal(templateProblems(reviewed(b.textSha256)).problems.length,0,'control: reviewed facts with the right sha pass');
- if(exit){caught(b,/facts are not reviewed/,'draft facts at the exit');caught(reviewed('0'.repeat(64)),/textSha256 is not/,'a stale textSha256 at the exit');}
- else assert.equal(templateProblems(reviewed('0'.repeat(64))).problems.length,0,'facts are not gated before --exit');
+ caught(reviewed('0'.repeat(64)),/textSha256 is not/,'a stale textSha256');caught(draft('0'.repeat(64)),/textSha256 is not/,'a stale textSha256 on a draft');
+ if(exit){caught(draft(b.textSha256),/facts are not reviewed/,'draft facts at the exit');caught(draft(),/textSha256 is not set/,'no textSha256 at the exit');}
+ else{assert.equal(templateProblems(draft()).problems.length,0,'a draft with no pin passes before --exit');assert.equal(templateProblems(draft(b.textSha256)).problems.length,0,'a draft pinned to its text passes before --exit');}
  assert.notEqual(buildTemplate(water,swap(waterIr,'Holds most of','Holds nearly all of')).textSha256,b.textSha256,'a text edit changes textSha256');
  assert.notEqual(buildTemplate({...water,title:'Water on the move'},waterIr).textSha256,b.textSha256,'a new gallery title changes textSha256');
  assert.equal(buildTemplate({...water,topics:['rain']},waterIr).textSha256,b.textSha256,'topics, which no reader sees, leave textSha256 alone');
  assert.equal(buildTemplate(water,swap(waterIr,'icon=tide','icon=lake')).textSha256,b.textSha256,'a picture swap leaves textSha256 alone');
  ok();}
+
+{// Facts: each fault in a copy of the water cycle's facts file is caught, and the file as committed passes.
+ const b=buildTemplate(water,waterIr),facts=readFacts('water-cycle'),edit=(f:(x:FactsFile)=>void)=>{const x=structuredClone(facts);f(x);return factProblems(b,x);};
+ const has=(problems:string[],re:RegExp,what:string)=>{assert(problems.some(x=>re.test(x)),`planted: ${what} is caught (got: ${problems.join(' | ')||'nothing'})`);ok();};
+ assert.deepEqual(factProblems(b,facts),[],'control: the water cycle\'s facts pass');
+ const ground=[...textItems(b).keys()].find(k=>k==='concept:ground')!;assert(ground,'the water cycle has a concept:ground text');
+ has(edit(x=>{for(const f of x.facts)f.on=f.on.filter(k=>k!==ground);}),/no fact covers concept:ground/,'a text no fact covers');
+ has(edit(x=>{x.facts[0].sources=[];}),/has no source/,'a fact with no source');
+ has(edit(x=>{x.facts[0].sources=['nowhere'];}),/cites nowhere, which the file does not list/,'a fact citing an unlisted source');
+ has(edit(x=>{x.sources.push({id:'spare',title:'Spare',by:'Nobody',url:'https://example.org/'});}),/source spare backs no fact/,'a source that backs no fact');
+ has(edit(x=>{x.sources[0].url=x.sources[0].url.replace('https:','http:');}),/needs an https URL/,'a source without an https URL');
+ has(edit(x=>{x.facts[0].on.push('concept:nowhere');}),/covers concept:nowhere, which this template does not have/,'a fact covering text the template lacks');
+ has(edit(x=>{x.template='vaccine';}),/names template vaccine/,'a facts file for another template');
+ has(edit(x=>{x.facts.push({...x.facts[0]});}),/fact ids are unique/,'a repeated fact id');
+ const pinned=buildTemplate(water,swap(waterIr,'Holds most of Earth\'s water.','Holds 97% of Earth\'s water.'));
+ has(factProblems(pinned,facts),/concept:ocean says "97%", but no fact that covers it states that number/,'a number no covering fact states');
+ const stated=structuredClone(facts);stated.facts.find(f=>f.on.includes('concept:ocean'))!.claim+=' Some round it to 97%.';
+ assert.deepEqual(factProblems(pinned,stated),[],'control: the number, once a covering fact states it, passes');
+ assert.deepEqual(numbersIn('Two-thirds of 535 members, 10 days, 96.5%, one task, G3P'),['two','thirds','535','10','96.5%','3'],'numbersIn reads digits and number words, not "one"');ok();
+ // The owner's sheet holds every fact's checkbox, every source link and every narrated step, escaped.
+ const sheet=sheetHtml([{built:b,facts}]);
+ assert.equal((sheet.match(/<input type="checkbox" data-fact="/g)??[]).length,facts.facts.length,'the sheet has one checkbox per fact');
+ for(const s of facts.sources)assert(sheet.includes(`href="${esc(s.url)}"`),`the sheet links ${s.url}`);
+ for(const s of b.steps)assert(sheet.includes(esc(s.text!)),`the sheet shows the step "${s.text}"`);
+ const hostile=structuredClone(facts);hostile.facts[0].claim='<script>alert(1)</script>';
+ assert(!sheetHtml([{built:b,facts:hostile}]).includes('<script>alert'),'planted: a claim is escaped in the sheet');ok();}
 
 // ---- The chip's matcher (S4) and the client loader.
 const cards=parseTemplateCards(readFileSync(`${OUT}/index.json`,'utf8'));
@@ -177,7 +240,7 @@ ok();
 {const asked:string[]=[],files=new Map([['/templates/index.json',readFileSync(`${OUT}/index.json`,'utf8')],...cards.map(c=>[`/templates/${c.id}.archie.json`,readFileSync(`${OUT}/${c.id}.archie.json`,'utf8')] as [string,string])]);
  const get=(async(url:string)=>{asked.push(url);const body=files.get(url);return new Response(body??'missing',{status:body===undefined?404:200});}) as typeof fetch;
  const open={parse:parseProject,prepare:async(p:Project)=>p};
- await assert.rejects(loadTemplate('photosynthesis',get,open),/not in the gallery/,'planted: an id the index does not list is refused');
+ await assert.rejects(loadTemplate('plate-tectonics',get,open),/not in the gallery/,'planted: an id the index does not list is refused');
  await assert.rejects(loadTemplate('../examples/tauri',get,open),/not in the gallery/,'planted: a path is refused');
  assert(!asked.some(u=>u!=='/templates/index.json'),'a refused id is never fetched');
  const p=await loadTemplate('water-cycle',get,open);assert.equal(p.architecture.view?.kind,'cycle');assert.equal(p.version,2);ok();}
@@ -205,9 +268,11 @@ ok();
 
 // ---- The real templates.
 const all=buildTemplates(),files=builtFiles(all),waiting:string[]=[],report:string[]=[];
+let factCount=0;
 for(const b of all.built){
- const {problems,waiting:w}=templateProblems(b);
- assert.deepEqual(problems,[],`${b.entry.id} passes every gate`);
+ const {problems,waiting:w}=templateProblems(b),facts=readFacts(b.entry.id);
+ assert.deepEqual([...problems,...factProblems(b,facts)],[],`${b.entry.id} passes every gate`);
+ factCount+=facts.facts.length;
  waiting.push(...w);
  const parsed=parseProject(b.file);assert.deepEqual(parsed,b.project,`${b.entry.id} opens through parseProject unchanged`);
  report.push(`${b.entry.id} ${b.card.kind} ${b.schedule.steps.length} steps ${b.seconds916.toFixed(1)} s ${Buffer.byteLength(b.file)} B (${b.planner})`);
@@ -228,10 +293,14 @@ for(const b of all.built){
  assert.equal(indexProblems(`[${' '.repeat(MAX_INDEX)}]`).length,1,'planted: an index over 4 KB is caught');ok();}
 assert.deepEqual(staleFiles(files,OUT),[],'every built file is byte-equal to a rebuild (run: npm run build:templates)');
 assert.deepEqual(strayFiles(files,OUT),[],`${OUT} holds only built files`);
+assert.deepEqual(unusedDrawn(readDrawn(),all.built),[],`${SHAPES_FILE} draws only names a template plans`);
+{const extra=readdirSync(SOURCE).filter(n=>n.endsWith('.facts.json')&&!all.built.some(b=>`${b.entry.id}.facts.json`===n));assert.deepEqual(extra,[],`${SOURCE} holds a facts file for each template and no other`);}
 assert.deepEqual(indexProblems(all.index),[],`the gallery index is at most ${MAX_INDEX} B`);
 assert.deepEqual(parseTemplateCards(all.index),all.built.map(b=>b.card) as TemplateCard[],'the gallery index reads back card for card');
 ok();
 assert(all.built.length>=2&&checks>30,'the check measured something');
-console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, flowId, warnings, kind, pop-ups, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash${exit?', facts':''}, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
+console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, planned shapes on their icon, drawn names registered, shape count, stale drawn names${exit?', registered shapes left on their icon':''}, flowId, warnings, kind, pop-ups, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash, stale pins${exit?', review status':''}, fact coverage, numbers, sources, the review sheet, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
 if(waiting.length)console.log(`stand-in repeats, listed until --exit (a named deviation from icon-variety section 6; V6's marks never reach a template): ${waiting.join('; ')}.`);
-console.log(`facts: ${all.built.filter(b=>b.entry.facts.status==='reviewed').length} of ${all.built.length} reviewed (gated under --exit).`);
+const onIcon=all.built.flatMap(b=>b.pictures.filter(p=>p.shape&&!p.drawn).map(p=>`${b.entry.id}/${p.concept}=${p.shape}`));
+console.log(`shapes: ${all.built.flatMap(b=>b.pictures.filter(p=>p.drawn)).length} drawn; ${onIcon.length} planned, on their library icon until they pass${onIcon.length?` (${onIcon.join(', ')})`:''}.`);
+console.log(`facts: ${factCount} facts in ${all.built.length} templates, each with a source; ${all.built.filter(b=>b.entry.facts.status==='reviewed').length} of ${all.built.length} templates reviewed (gated under --exit); ${all.built.filter(b=>b.entry.facts.textSha256===b.textSha256).length} pinned to their text.`);

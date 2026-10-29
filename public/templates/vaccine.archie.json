@@ -43,7 +43,7 @@
     "label": "Helper T cells",
     "kind": "external",
     "icon": "concept_card",
-    "description": "Recognise the antigen and switch on the B cells that match it.",
+    "description": "Recognise the antigen and help switch on the B cells that match it.",
     "evidence": ""
    },
    {
@@ -51,7 +51,7 @@
     "label": "B cells",
     "kind": "external",
     "icon": "cell_division",
-    "description": "The B cells that match the antigen multiply and start to make antibodies.",
+    "description": "The B cells that match the antigen multiply. Many become plasma cells, which make antibodies.",
     "evidence": ""
    },
    {
@@ -82,7 +82,7 @@
     "id": "immunity",
     "label": "Immunity",
     "kind": "pipeline",
-    "icon": "concept_card",
+    "icon": "complete",
     "description": "A fast, prepared response that usually stops the germ before it causes serious illness.",
     "evidence": ""
    }
@@ -126,7 +126,7 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "Helper T cells switch on B cells that match the antigen."
+    "say": "Helper T cells help activate B cells that match the antigen."
    },
    {
     "id": "e_bcells_antibodies",
