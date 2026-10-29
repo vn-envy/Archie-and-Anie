@@ -77,9 +77,16 @@ batch 2's drafts, in `drafts/2/`.
    8. Motion: the poses row; the moving group stays seated and inside the frame.
    9. Bytes: the per-state sizes in `r<N>.json` (mean 2,500 B and max 4,000 B clean; 4,800 B animated).
    Then `r<N>-vs-r<N-1>.png`: what improved and what regressed since the round before.
-6. **Record the reading.** Write a JSON file `{findings, improved, regressed, tokens, minutes}`, where each finding is
-   `{row, where, note}` and `row` is an AUTHORING.md row id (`C01`...), or `new` for a case the table does not hold;
-   then `node --import tsx scripts/shape-draft.ts <batch>/<name> --critique <file>`. Give `tokens` and `minutes`
+6. **Record the reading.** Write a JSON file `{findings, improved, regressed, tokens, minutes, reading}`, where each
+   finding is `{row, where, note}` and `row` is an AUTHORING.md row id (`C01`...), or `new` for a case the table does
+   not hold. `reading` says what you saw in each view you were told to open, and only those you opened:
+   `{exemplars: [{name, note}], junctions: [{k, kind, parts, note}], tones: {light, dark, light-active, dark-active,
+   mono-light, mono-dark}}`, one note for each of the record's 2 exemplars, each crop of `r<N>-crops.png` (by the
+   number, kind and parts the round's report gives it) and each state of `r<N>-256.png`. From 29 Oct 2026 the tool and
+   check-shapes refuse a critique without it, or one that skips a view, and `--round` will not draw the next round
+   until the last one is read. Never write "read" for a view you did not open. To replace a critique already recorded,
+   add `correction` (why); the record keeps the old one. Then
+   `node --import tsx scripts/shape-draft.ts <batch>/<name> --critique <file>`. Give `tokens` and `minutes`
    only when measured, else `null`: minutes from the file times of this round alone (its `r<N>.png` to your critique
    file), tokens only when the session reports them. A guess is not a measurement. Rounds of several shapes run in one
    call share their time, so leave them `null` and give the wall-clock window in `batch-plan.md`.
@@ -133,12 +140,15 @@ integrator runs on each batch round:
 
 Make the batch's pack for the integrator:
 
-`node --import tsx scripts/shape-draft.ts --model-check-pack <out> <batch>-r<round> <batch>/<name> ...`
+`node --import tsx scripts/shape-draft.ts --model-check-pack <out> <batch>-c<check> <batch>/<name> ...`
 
-It renders each draft's last round alone, light, still, on the house background, at 64 and 32 px. The files are named
-01.png, 02.png and so on, in an order shuffled apart for each size. `mapping.json` (each number to its shape and round)
-and `synonyms.json` (the items' draft lists) sit beside the two folders, never in them. The tool refuses a draft that
-changed after its last round, a last round with a blocking gate, and an item with no draft list. Never name the
+`<check>` is which of the batch's model checks this is: `c1` for the first, `c2` for the check of the one redraw that
+an item under the floor at `c1` gets. An item under the floor at `c2` is retired, so there is no `c3`. It renders each
+draft's last round alone, light, still, on the house background, at 64 and 32 px. The files are named 01.png, 02.png
+and so on, in an order shuffled apart for each size. `mapping.json` (which check it is, and each number to its shape
+and drawing round) and `synonyms.json` (the items' draft lists) sit beside the two folders, never in them. The tool
+refuses a pack folder that is already there, a draft of another batch, a draft that changed after its last round, a
+last round with a blocking gate, a round from 29 Oct that is not read, and an item with no draft list. Never name the
 renders yourself, and start no helper.
 
 ## Redraws

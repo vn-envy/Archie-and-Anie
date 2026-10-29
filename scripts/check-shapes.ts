@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {existsSync,readFileSync,readdirSync,statSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {basename,join} from 'node:path';
 import {GOLDEN_FILE,REGISTRY_FILE,artDigest,buildRegistry,type Golden} from './build-shapes.ts';
 import {nodeSha256} from './lib/shape-hash.ts';
@@ -23,7 +24,7 @@ import * as studioProject from '../lib/studio/project.ts';
 import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,LOG_FILE,READING_FROM,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,logDatesOf,nameItHit,nameItRender,
  needsReading,readApprovals,readJson,readLists,readLogDates,recordFiles,recordProblems,reviewSchema,type Adjudication,type Approvals,type DraftLists,type JunctionRef,type RecordContext,
  type ShapeReview} from './lib/authoring.ts';
-import {lastRoundJunctions} from './shape-draft.ts';
+import {lastRoundJunctions,modelCheckPack,packRefusal} from './shape-draft.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
@@ -1158,6 +1159,31 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   const was={findings:rnd(1,1).findings,improved:[],regressed:[]};
   assert.equal(read({reading,corrections:[{at:READING_FROM,why:'the views were not opened',was}]}),'','a corrected critique keeps the one it replaced, with the day and why');
   assert.match(read({reading,corrections:[{at:READING_FROM,why:'',was}]}),/corrections\.0\.why/,'planted: a correction that says no why fails');
+  /* the model-check pack's refusals (the process review of 29 Oct: they were tried by hand only) */
+  const th=thresholds(),plists:DraftLists={sharedClass:['cell'],items:{planted:{synonyms:['stock pot']}}};
+  const drawn={specSha256:sha('a'),artSha256:sha('b')},refuse=(r:ShapeReview,o:Partial<Parameters<typeof packRefusal>[4]>={},d=drawn)=>packRefusal('planted','4',r,d,{th,lists:plists,...o});
+  assert.equal(refuse(rec([first],[rnd(1,1)])),undefined,'a drawn, gated, listed round of 21 Oct goes in a pack');
+  assert.match(refuse(rec([first],[]))??'',/planted has no round/,'planted: a draft with no round is refused');
+  assert.match(refuse(rec([first],[rnd(1,1)]),{},{...drawn,specSha256:sha('e')})??'',/is not round 1\.1's drawing/,'planted: a draft whose spec changed after its last round (a stale draft) is refused');
+  assert.match(refuse(rec([first],[rnd(1,1)]),{},{...drawn,artSha256:sha('e')})??'',/is not round 1\.1's drawing/,'planted: a draft whose art changed after its last round is refused');
+  assert.match(refuse(rec([first],[{...rnd(1,1),gates:{G10:{pass:false,issues:1}}}]))??'',/round 1\.1 fails G10/,'planted: a round with a blocking gate is refused');
+  assert.equal(refuse(rec([first],[{...rnd(1,1),gates:{G6:{pass:false,issues:1}}}])),undefined,'a G6 failure in a batch where G6 reports does not block the pack');
+  assert.match(refuse(rec([first],[late({findings:[],improved:[],regressed:[]})]))??'',/round 1\.1 has no critique yet/,'planted: a round of 29 Oct with no critique is refused');
+  assert.match(refuse(rec([first],[late()]),{junctions:js})??'',/round 1\.1 is not read yet/,'planted: a round of 29 Oct not read is refused (batch 4\'s round 1.2 as it was)');
+  assert.match(refuse(rec([first],[late({reading:{...reading,junctions:reading.junctions.slice(1)}})]),{junctions:js})??'',/no note on crop #1 contact lid on pot/,'planted: a round read short of a crop is refused');
+  assert.equal(refuse(rec([first],[late({reading})]),{junctions:js}),undefined,'a round of 29 Oct read view by view goes in a pack');
+  assert.match(refuse(rec([first],[rnd(1,1)]),{lists:{sharedClass:[],items:{}}})??'',/no draft synonym list for planted/,'planted: an item with no draft list is refused');
+  const tmp=mkdtempSync(join(tmpdir(),'mc-pack-'));
+  try{
+   const packs=(label:string,targets:string[])=>{try{modelCheckPack(tmp,label,targets);return 'made';}catch(e){return (e as Error).message;}};
+   assert.match(packs('4-r2',['4/podium']),/named <batch>-c<check>/,'planted: a pack named by drawing round (4-r2) is refused');
+   assert.match(packs('4-c3',['4/podium']),/named <batch>-c<check>/,'planted: a third check (c3) is refused: an item under the floor twice is retired');
+   assert.match(packs('3-c1',['4/podium']),/4\/podium is in batch 4, not the pack's batch 3/,'planted: a draft of another batch is refused');
+   assert.match(packs('4-c1',['4/podium','4/podium']),/a name is given twice/,'planted: a name given twice is refused');
+   mkdirSync(join(tmp,'4-c1'));
+   assert.match(packs('4-c1',['4/podium']),/is already there; move it away first/,'planted: a pack folder that is already there is refused');
+   assert.deepEqual(readdirSync(join(tmp,'4-c1')),[],'a refused pack writes nothing');
+  }finally{rmSync(tmp,{recursive:true,force:true});}
  }
  assert.match(problems(rec([first],[{...rnd(1,1),findings:[{row:'C99',where:'lid',note:'a row that does not exist'}]}])),/cites C99/,'planted: a finding that cites no craft row fails');
  assert.match(problems(rec([first],four,named(1,4)),{registered:true,approvals:approved(sha('e'))}),/last round's spec .* is not the approved one/,'planted: a last round whose spec is not the approved one fails');

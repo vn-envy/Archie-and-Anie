@@ -3,8 +3,9 @@ import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,READING_FROM,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,critiqued,draftProblems,fold,hits,jsonSha256,
  nameItHit,nameItRender,needsReading,readApprovals,readJson,readLists,readLogDates,readingProblems,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
- type JunctionRef,type ReviewRound,type Technique} from './lib/authoring.ts';
-import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
+ type DraftLists,type JunctionRef,type ReviewRound,type Technique} from './lib/authoring.ts';
+import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText,
+ type Thresholds} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
 import {crowding,lineEnds} from './lib/screen-gates.ts';
@@ -67,11 +68,12 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *    ...), in an order shuffled from P, and outputs/p3-nameit/prescreen-<P>.map.json beside that folder, never in it,
  *    mapping each neutral file to its shape, its round and the render its record names (the `render` --name-it and
  *    --adjudicate take). A helper is given a copy of one PNG and nothing else.
- *  node --import tsx scripts/shape-draft.ts --model-check-pack <out> <batch>-r<round> <batch>/<name> [...]
+ *  node --import tsx scripts/shape-draft.ts --model-check-pack <out> <batch>-c<check> <batch>/<name> [...]
  *    the renders for the model check that stands in for blind naming (docs/strategy/p3-fast-track.md, 1.2), for the
- *    integrator, who runs it: <out>/<batch>-r<round>/64/ and 32/ hold each draft's last round alone at that size,
+ *    integrator, who runs it: <out>/<batch>-c<check>/64/ and 32/ hold each draft's last round alone at that size,
  *    light, named 01.png, 02.png, ... in a shuffled order; mapping.json and synonyms.json sit beside the two folders
- *    (modelCheckPack). The builder never names the renders and starts no helper. */
+ *    (modelCheckPack). c1 is the batch's first model check, c2 the check of its one redraw. The builder never names
+ *    the renders and starts no helper. */
 const arg=(k:string)=>{const i=process.argv.indexOf(k);return i<0?undefined:process.argv[i+1];};
 const today=()=>new Date().toISOString().slice(0,10);
 const write=(f:string,data:string|Uint8Array)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,data);};
@@ -483,42 +485,62 @@ export const MODEL_CHECK_SIZES=[64,32] as const;
 export type ModelCheckEntry={name:string;batch:string;cycle:number;n:number;round:string;specSha256:string;artSha256:string;outcome:'staged'|'stuck'|null};
 const modelCheckPrompt=(px:number)=>`Each image in this folder shows one small icon, ${px} pixels square. For each image, give up to 3 guesses of the `+
  'object it shows, each under 40 characters, or "don\'t know". Answer only with JSON, keyed by the file\'s number: {"01": [...], "02": [...], ...}';
-/** The renders of model-check pack `label` (`<batch>-r<round>`: the batch, and the batch's drawing round they come
- *  from), under `out`/`label`/: `64/` and `32/` hold each draft's last round alone at that size (modelCheckPng), named
- *  only by a number, in an order shuffled from the label and the size, so the two sizes are numbered apart.
- *  `mapping.json` (each number to its shape and round) and `synonyms.json` (the items' draft lists from items.json)
- *  sit beside the two folders, never in them. Refuses a draft with no round, a draft that is not its last round's
- *  drawing, a last round with a blocking gate, an item with no draft list, a name given twice, and a pack folder that
- *  is already there. */
+/** Why a draft's last round cannot go in a model-check pack, undefined when it can: it has no round; the draft on disk
+ *  is not that round's drawing (`drawn`: the sha256 of the spec and art on disk); the round fails a blocking gate; a
+ *  round from READING_FROM has no critique, or no sound reading of its views (held to `junctions`, the crops of the
+ *  draft on disk); or the item has no draft synonym list. modelCheckPack refuses on it, and check-shapes plants each. */
+export function packRefusal(name:string,batch:string,r:ShapeReview,drawn:{specSha256:string;artSha256:string},
+ o:{th:Pick<Thresholds,'status'|'g6ReportOnly'>;lists:DraftLists;junctions?:readonly JunctionRef[]}):string|undefined{
+ const last=r.rounds[r.rounds.length-1],raster=(g:string)=>(RASTER_GATES as readonly string[]).includes(g);
+ if(!last)return `${name} has no round`;
+ const tag=`${name}'s round ${last.cycle}.${last.n}`;
+ if(drawn.specSha256!==last.specSha256||drawn.artSha256!==last.artSha256)
+  return `${batch}/${name} is not round ${last.cycle}.${last.n}'s drawing (it changed after its last round); draw a round first`;
+ const hard=Object.entries(last.gates).filter(([g,v])=>!v.pass&&(!raster(g)||gating(o.th,g as RasterGate,batchOf(batch)))).map(([g])=>g);
+ if(hard.length)return `${tag} fails ${hard.join(', ')}`;
+ /* a round from READING_FROM goes to the check only once its views are read, crop by crop (D33 item 4) */
+ if(last.at>=READING_FROM){
+  if(!critiqued(last))return `${tag} has no critique yet`;
+  const bad=readingProblems(last,{exemplars:r.exemplars,junctions:o.junctions});
+  if(bad.length)return `${tag} is not read yet:\n  ${bad.join('\n  ')}`;
+ }
+ const synonyms=Object.hasOwn(o.lists.items,name)?o.lists.items[name].synonyms:undefined;
+ if(!synonyms?.length)return `${ITEMS_FILE} holds no draft synonym list for ${name}`;
+ return undefined;
+}
+/** The renders of model-check pack `label` (`<batch>-c<check>`: the batch, and which of its model checks this is: c1
+ *  the first, c2 the check of the one redraw that an item under the floor at c1 gets; fast track 1.2 retires an item
+ *  under the floor at c2, so there is no c3). Under `out`/`label`/, `64/` and `32/` hold each draft's last round alone
+ *  at that size (modelCheckPng), named only by a number, in an order shuffled from the label and the size, so the two
+ *  sizes are numbered apart. `mapping.json` (which check this is, and each number to its shape and drawing round) and
+ *  `synonyms.json` (the items' draft lists from items.json) sit beside the two folders, never in them. Refuses a pack
+ *  folder that is already there, a draft of another batch than the pack's, a name given twice, and any draft
+ *  packRefusal refuses. */
 export function modelCheckPack(out:string,label:string,targets:readonly string[]){
- if(!/^([1-7]|R)-r[1-9]\d?$/.test(label))throw new Error(`shape-draft: a model-check pack is named <batch>-r<round> (1-r2, 3-r1), not ${label}`);
+ const lm=/^([1-7]|R)-c([12])$/.exec(label);
+ if(!lm)throw new Error(`shape-draft: a model-check pack is named <batch>-c<check>: c1 for the batch's first model check, c2 for the check of its one redraw (fast track 1.2); not ${label}`);
+ const [,packBatch,check]=lm,dir=join(out,label);
+ if(existsSync(dir))throw new Error(`shape-draft: ${dir} is already there; move it away first, so no stale render stays in the pack`);
+ const parsed=targets.map(t=>{
+  const m=/^(\d+|R)\/([a-z][a-z0-9_]*)$/.exec(t);if(!m)throw new Error(`shape-draft: ${t} is not <batch>/<name>`);
+  if(m[1]!==packBatch)throw new Error(`shape-draft: ${t} is in batch ${m[1]}, not the pack's batch ${packBatch}`);
+  return {batch:m[1],name:m[2]};
+ });
+ if(!parsed.length)throw new Error('shape-draft: a model-check pack needs at least one <batch>/<name>');
+ if(new Set(parsed.map(p=>p.name)).size!==parsed.length)throw new Error('shape-draft: a name is given twice');
  const lists=readLists();
  if(!lists)throw new Error(`shape-draft: ${ITEMS_FILE} is missing; the pack carries the items' draft lists`);
- const th=thresholds(),raster=(g:string)=>(RASTER_GATES as readonly string[]).includes(g);
- const items=targets.map(t=>{
-  const m=/^(\d+|R)\/([a-z][a-z0-9_]*)$/.exec(t);if(!m)throw new Error(`shape-draft: ${t} is not <batch>/<name>`);
-  const [,batch,name]=m,{r}=loadRecord(name),last=r.rounds[r.rounds.length-1];
+ const th=thresholds();
+ const items=parsed.map(({batch,name})=>{
+  const {r}=loadRecord(name),last=r.rounds[r.rounds.length-1];
   if(!last)throw new Error(`shape-draft: ${name} has no round`);
   const spec=parseShapeSpec(readJson(pathsOf(batch,name).spec)),art=compileShape(spec);
-  if(specSha256(spec)!==last.specSha256||artSha256(art)!==last.artSha256)
-   throw new Error(`shape-draft: ${batch}/${name} is not round ${last.cycle}.${last.n}'s drawing (it changed after its last round); draw a round first`);
-  const hard=Object.entries(last.gates).filter(([g,v])=>!v.pass&&(!raster(g)||gating(th,g as RasterGate,batchOf(batch)))).map(([g])=>g);
-  if(hard.length)throw new Error(`shape-draft: ${name}'s round ${last.cycle}.${last.n} fails ${hard.join(', ')}`);
-  /* a round from READING_FROM goes to the check only once its views are read, crop by crop (D33 item 4) */
-  if(last.at>=READING_FROM){
-   if(!critiqued(last))throw new Error(`shape-draft: ${name}'s round ${last.cycle}.${last.n} has no critique yet`);
-   const bad=readingProblems(last,{exemplars:r.exemplars,junctions:lastRoundJunctions(batch,name,last)});
-   if(bad.length)throw new Error(`shape-draft: ${name}'s round ${last.cycle}.${last.n} is not read yet:\n  ${bad.join('\n  ')}`);
-  }
-  const synonyms=Object.hasOwn(lists.items,name)?lists.items[name].synonyms:undefined;
-  if(!synonyms?.length)throw new Error(`shape-draft: ${ITEMS_FILE} holds no draft synonym list for ${name}`);
+  const no=packRefusal(name,batch,r,{specSha256:specSha256(spec),artSha256:artSha256(art)},{th,lists,junctions:lastRoundJunctions(batch,name,last)});
+  if(no)throw new Error(`shape-draft: ${no}`);
+  const synonyms=lists.items[name].synonyms!;
   const entry:ModelCheckEntry={name,batch,cycle:last.cycle,n:last.n,round:roundTag(last.cycle,last.n),specSha256:last.specSha256,artSha256:last.artSha256,outcome:r.outcome??null};
   return {entry,art,synonyms};
  });
- if(!items.length)throw new Error('shape-draft: a model-check pack needs at least one <batch>/<name>');
- if(new Set(items.map(i=>i.entry.name)).size!==items.length)throw new Error('shape-draft: a name is given twice');
- const dir=join(out,label);
- if(existsSync(dir))throw new Error(`shape-draft: ${dir} is already there; move it away first, so no stale render stays in the pack`);
  const sizes:Record<string,Record<string,ModelCheckEntry>>={};
  for(const px of MODEL_CHECK_SIZES){
   const key=(n:string)=>nodeSha256(`${label}\u0000${px}\u0000${n}`);
@@ -526,10 +548,13 @@ export function modelCheckPack(out:string,label:string,targets:readonly string[]
   sizes[px]={};
   order.forEach((it,k)=>{const f=`${String(k+1).padStart(2,'0')}.png`;write(join(dir,String(px),f),modelCheckPng(it.art,px));sizes[px][f]=it.entry;});
  }
- const map={pack:label,at:today(),folder:dir,
+ const map={pack:label,batch:packBatch,check:Number(check),at:today(),folder:dir,
+  checkMeans:check==='1'?`Batch ${packBatch}'s first model check (fast track 1.2). An item under the floor here (fewer than 2 of 5 helpers name it at 64 px) gets its one redraw, which is checked in ${packBatch}-c2.`:
+   `Batch ${packBatch}'s second model check: the items redrawn after ${packBatch}-c1. An item under the floor here is retired and keeps its library icon.`,
   note:'The model check of docs/strategy/p3-fast-track.md, 1.2: give 5 fresh-context helpers the 64/ folder and 5 others the 32/ folder, '+
    'nothing else (no label, spec, sheet or this file). The integrator scores each guess against synonyms.json and adjudicates. '+
-   'The order of each size is shuffled from the pack name and the size: sha256 of "<pack>\\0<px>\\0<name>", ascending.',
+   'The order of each size is shuffled from the pack name and the size: sha256 of "<pack>\\0<px>\\0<name>", ascending. '+
+   'Each entry\'s round is the drawing round its render comes from.',
   prompt:Object.fromEntries(MODEL_CHECK_SIZES.map(px=>[px,modelCheckPrompt(px)])),
   sizes};
  write(join(dir,'mapping.json'),pretty(map));
