@@ -5,7 +5,7 @@
 # Every concept has icon=, so no resolver runs. Planned kit shapes (spec list, batches 2, 6 and 7) are named with
 # shape=@<name>; each is drawn with its icon until it passes.
 version 2
-title A factory line, parts to dispatch
+title How a factory line works
 summary On an assembly line, parts come in, are built into products at a series of stations, are inspected, and are packed and shipped.
 subject general
 kind journey

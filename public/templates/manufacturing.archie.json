@@ -12,7 +12,7 @@
   "lens": "follow"
  },
  "architecture": {
-  "title": "A factory line, parts to dispatch",
+  "title": "How a factory line works",
   "summary": "On an assembly line, parts come in, are built into products at a series of stations, are inspected, and are packed and shipped.",
   "nodes": [
    {

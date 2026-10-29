@@ -7,7 +7,7 @@
 # across columns); no planned shape draws a screen of orders.
 # Facts and their sources: restaurant.facts.json.
 version 2
-title A restaurant order, table to kitchen
+title How a restaurant order works
 summary In a full-service restaurant, a guest's order travels from the table to the kitchen as a ticket, and the dish travels back.
 subject general
 kind journey

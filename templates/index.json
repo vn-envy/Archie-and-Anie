@@ -8,7 +8,7 @@
   "flowId": "cycle",
   "presentation": {"popups": true, "lens": "follow"},
   "topics": ["water cycle", "hydrologic cycle", "hydrological cycle"],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "42722d2b99df4ba9f8dd499a68281d3be7dc8879fde44ea59ca3a737de10860c", "factsSha256": "6ef71f1d9a9eddc20c2847944f33a833e7116cd14a63aa3da75dd966ff6ea7e1"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "d62bcf8933d1f71664bf7964a2d14a1f4e30e76519386af64fbdcc013a87d0ab", "factsSha256": "6ef71f1d9a9eddc20c2847944f33a833e7116cd14a63aa3da75dd966ff6ea7e1"}
  },
  {
   "id": "photosynthesis",
@@ -20,7 +20,7 @@
   "presentation": {"popups": true, "lens": "follow"},
   "topics": ["photosynthesis", "calvin cycle"],
   "shares": [{"ids": ["oxygen", "co2", "sugar"], "why": "Oxygen, carbon dioxide and glucose are each a molecule, and the picture is a ball-and-stick molecule. Their own shapes (o2_molecule, co2_molecule, glucose_ring) replace it as each passes; this share then shrinks or goes."}],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "64cb11ceb80c0c68d125cf725583d752bb2e70463ee400ec737c7e9b6bb62468", "factsSha256": "c0e9bad9b297dc7eb0be191039380a7c98653ca7bc2466a72ce87e3deb1c34fe"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "7f3d03be148e38072bc2324b7db8967748c16835d3dcb670b14d62d5be173d07", "factsSha256": "a3bfde5ca1a1ccc2a7002519b1fd05faf85a051e2c6550b5b93f8c10ef14840a"}
  },
  {
   "id": "bill-to-law",
@@ -30,27 +30,27 @@
   "ir": "bill-to-law.ir",
   "flowId": "path",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "0733943fb45f821900d9b9ea0eee7e22f0e5a02e767e433ffdb60bcc85e6174f", "factsSha256": "1b2e345c2f39616b47bfb1b8768f75ad9cfaecd9ca9a5dd876521cf9d866d5d7"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "ac11d968bee34b915b9cb193a37c9ccfb74a4729900cf411c1315dec8ed56102", "factsSha256": "f2c59f07f2a34c89c1a3694cd48cbbcad8dc504fb161f680cbf6176e386d33c8"}
  },
  {
   "id": "restaurant",
-  "title": "A restaurant order, table to kitchen",
+  "title": "How a restaurant order works",
   "subject": "food",
   "kind": "journey",
   "ir": "restaurant.ir",
   "flowId": "order",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "ef496451f6cb78f2705a962ec8174c44d5b6e5a5fc38c66a493db5c49c7edfe6", "factsSha256": "9dd3dbf88ec20bea7c9af12f3f299cc4e4bfc4fb633c7ed271d78c4f70c98feb"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "5303ce1ab0070eedb7c3fd6a7f6d9f70fd1e7e741fbe2737579c5c6e43d49e6b", "factsSha256": "9dd3dbf88ec20bea7c9af12f3f299cc4e4bfc4fb633c7ed271d78c4f70c98feb"}
  },
  {
   "id": "hospital",
-  "title": "A hospital visit, door to discharge",
+  "title": "A hospital visit",
   "subject": "health",
   "kind": "journey",
   "ir": "hospital.ir",
   "flowId": "visit",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "f7524cb0fa515d39167f90320050a6a30d2b93bdb4eeb335eec755f0d0f706c8", "factsSha256": "9b65c1383820ee6cb8bb357b225cf5e2e8b6f7e292f5bf3cfe8a2cd4a317b983"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "da046f35745df0f3fa704b4d0dcfb448b544981fc69319854435b5d70990b40a", "factsSha256": "9b65c1383820ee6cb8bb357b225cf5e2e8b6f7e292f5bf3cfe8a2cd4a317b983"}
  },
  {
   "id": "fundraising",
@@ -70,7 +70,7 @@
   "ir": "farm-to-shelf.ir",
   "flowId": "chain",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "71bcbec4abd1ecf1a7ed4dab9192ac6f4fddea5498134cc4e1c0d68699c8d021", "factsSha256": "9098d1f25f05cb181f40286d4d4d79db8d32ca24e2b076d957137bc6fde1cc13"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "95ba585032f5a30380f178290dca080e0dcce5057569196e74e09a9d2568ca92", "factsSha256": "1567bbdbd064d03bd57717540d451a27c45e96db0161cd2fb9a89bc36ba9ff52"}
  },
  {
   "id": "vaccine",
@@ -81,7 +81,7 @@
   "flowId": "trained",
   "presentation": {"popups": true, "lens": "follow"},
   "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "2c67c46b04eacbcac255d0ec64e7aa16a0417eb03ac048c3c7908891bed14b4b", "factsSha256": "89d0d13848ee5f1c708de917fff999a3d250455aa36b1be505f4a6eeb00a7639"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "514c4dfd9f153f4c98883984060e199a5e0063639e302e0cb36eac1c95681c23", "factsSha256": "2b0d440a7f07e93738fbb1e1845f6f39969194f81925ddbfab8c86cd315d7dba"}
  },
  {
   "id": "youtube",
@@ -95,12 +95,12 @@
  },
  {
   "id": "manufacturing",
-  "title": "A factory line, parts to dispatch",
+  "title": "How a factory line works",
   "subject": "industry",
   "kind": "journey",
   "ir": "manufacturing.ir",
   "flowId": "line",
   "presentation": {"popups": true, "lens": "follow"},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "e7bb0b77c8dab02207af5f6f08ed2d812222766374e8fc06ce382ede9c04b8a4", "factsSha256": "34ca6355adf6456a2a840f36f45e8518de9da51f77fc59cc79035f921a37d6cb"}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "c067948335ec19de4253484851e0da93b852ae89ba6cec566a36390394d9b138", "factsSha256": "26151ffa0f4272e1af0119a0f825c0a42d483fca8b605e11cc473be5503ecc94"}
  }
 ]

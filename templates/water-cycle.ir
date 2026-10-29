@@ -28,4 +28,4 @@ rel rain -> river transfer "runs off" carries=water say="Rain that does not soak
 rel rain -> ground transfer "soaks in" carries=water say="Some rain soaks into the ground and becomes groundwater."
 rel river -> ocean transfer "flows back" carries=water say="Rivers carry the water back to the ocean, and the cycle repeats."
 rel ground -> ocean transfer "seeps back" carries=water say="Groundwater seeps slowly through rock and back to the sea."
-story cycle "Round the water cycle" desc="Ocean, air, cloud, rain and river, and back to the ocean." say="The sun warms the ocean, where most of Earth's water is." : e_ocean_evap e_evap_cloud e_cloud_rain e_rain_river e_river_ocean
+story cycle "From sea to sky and back" desc="Ocean, air, cloud, rain and river, and back to the ocean." say="The sun warms the ocean, where most of Earth's water is." : e_ocean_evap e_evap_cloud e_cloud_rain e_rain_river e_river_ocean

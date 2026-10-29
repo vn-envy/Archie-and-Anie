@@ -9,7 +9,7 @@
 # Oxygen, Carbon dioxide and Glucose share the molecule picture, which is true of each; the share is listed in
 # index.json and dissolves as their own shapes (o2_molecule, co2_molecule, glucose_ring) pass.
 version 2
-title Photosynthesis: light to sugar
+title How photosynthesis makes sugar
 summary Plants use light energy to turn carbon dioxide and water into sugar, and they give off oxygen. The sugar is built in the Calvin cycle.
 subject general
 kind cycle
@@ -21,12 +21,12 @@ concept light "Light reactions" role=action icon=photosynthesis shape=@chloropla
 concept oxygen "Oxygen" role=outcome icon=molecule shape=@o2_molecule domain=science desc="Released when water is split. It leaves the leaf through tiny pores called stomata."
 concept co2 "Carbon dioxide" role=resource icon=molecule shape=@co2_molecule domain=science desc="Enters the leaf from the air through the stomata."
 concept sugar "Glucose and other sugars" role=outcome icon=molecule shape=@glucose_ring domain=science desc="Some G3P leaves the cycle. The plant builds glucose and other sugars from it, for energy and growth."
-rel fix -> reduce sequence "makes 3-PGA" say="That makes more 3-PGA, which ATP and NADPH turn into G3P."
-rel reduce -> regen sequence "most G3P" say="Most of the G3P is rebuilt into RuBP, using more ATP."
-rel regen -> fix sequence "RuBP again" say="RuBisCO joins carbon dioxide from the air to RuBP."
+rel fix -> reduce sequence "makes 3-PGA" say="This makes a three-carbon acid; the carriers' energy turns it into sugar."
+rel reduce -> regen sequence "most G3P" say="Most of that sugar is rebuilt into RuBP, which catches carbon dioxide."
+rel regen -> fix sequence "RuBP again" say="An enzyme joins carbon dioxide from the air to RuBP."
 rel light -> oxygen transfer "released"
 rel co2 -> fix transfer "taken in"
-rel light -> reduce transfer "ATP and NADPH" carries=spark say="In the Calvin cycle, ATP and NADPH turn 3-PGA into G3P."
+rel light -> reduce transfer "ATP and NADPH" carries=spark say="The carriers power the Calvin cycle, which makes a three-carbon sugar."
 rel light -> regen transfer "ATP" carries=spark
-rel reduce -> sugar transfer "some G3P leaves" say="Some G3P leaves the cycle to build glucose and other sugars."
-story calvin "Light to sugar" desc="The light reactions make ATP and NADPH; the Calvin cycle spends them to turn carbon dioxide into sugar." say="Light splits water, releasing oxygen, and makes ATP and NADPH." : e_light_reduce e_reduce_regen e_regen_fix e_fix_reduce e_reduce_sugar
+rel reduce -> sugar transfer "some G3P leaves" say="Some sugar leaves the cycle, and the plant makes glucose from it."
+story calvin "Inside a leaf's chloroplasts" desc="The light reactions make ATP and NADPH; the Calvin cycle spends them to turn carbon dioxide into sugar." say="Light splits water, giving off oxygen, and charges two energy carriers." : e_light_reduce e_reduce_regen e_regen_fix e_fix_reduce e_reduce_sugar

@@ -12,7 +12,7 @@
   "lens": "follow"
  },
  "architecture": {
-  "title": "A restaurant order, table to kitchen",
+  "title": "How a restaurant order works",
   "summary": "In a full-service restaurant, a guest's order travels from the table to the kitchen as a ticket, and the dish travels back.",
   "nodes": [
    {

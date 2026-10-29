@@ -12,7 +12,7 @@
   "lens": "follow"
  },
  "architecture": {
-  "title": "A hospital visit, door to discharge",
+  "title": "A hospital visit",
   "summary": "A patient comes into the emergency department, is sorted by urgency, examined and tested, admitted to a ward if needed, and sent home with a plan.",
   "nodes": [
    {

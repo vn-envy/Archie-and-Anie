@@ -20,7 +20,7 @@
     "label": "Farm",
     "kind": "external",
     "icon": "crop_field",
-    "description": "Grows the crop and harvests it when it is ripe.",
+    "description": "Grows the crop and harvests it when it is ready to pick.",
     "evidence": ""
    },
    {
@@ -76,7 +76,7 @@
     "label": "Checkout",
     "kind": "pipeline",
     "icon": "checkout",
-    "description": "Each item's barcode is scanned, and the shopper pays.",
+    "description": "Each item is scanned or weighed, and the shopper pays.",
     "evidence": ""
    }
   ],
@@ -151,7 +151,7 @@
     "evidence": "",
     "inferred": false,
     "carries": "coin",
-    "say": "At the checkout, the barcode is scanned and the shopper pays."
+    "say": "At the checkout, items are scanned or weighed, and paid for."
    }
   ],
   "boundaries": [],
@@ -169,7 +169,7 @@
      "e_shelf_shopper",
      "e_shopper_till"
     ],
-    "say": "A farm grows the crop and harvests it when ripe."
+    "say": "A farm grows the crop and harvests it when ready."
    }
   ],
   "notes": [],

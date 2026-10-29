@@ -16,7 +16,7 @@
 # Picture questions for the owner, not taken: molecule for Antibodies (an antibody is a large protein, but the picture
 # is a small ball-and-stick model) and petri_dish for Real germ (a microbe culture, but a lab setting).
 version 2
-title How a vaccine trains the immune system
+title How a vaccine works
 summary A vaccine teaches the immune system a germ's antigen without the illness, so the body can respond fast to the real germ.
 subject general
 kind process
@@ -35,7 +35,7 @@ rel lymph -> helper sequence "antigen shown" say="There they show the antigen to
 rel helper -> bcells sequence "activate" say="Helper T cells help activate B cells that match the antigen."
 rel bcells -> antibodies sequence "make" say="The matching B cells multiply and make antibodies against the antigen."
 rel bcells -> memory sequence "become" say="Some activated B cells become memory cells that last for years."
-rel memory -> germ evaluate "recognise its antigen" say="Memory cells recognise the real germ's antigen straight away."
-rel memory -> antibodies sequence "make many antibodies" say="On a later infection, memory B cells quickly make many antibodies."
+rel memory -> germ evaluate "recognise its antigen" say="Memory cells recognise the real germ's antigen quickly."
+rel memory -> antibodies sequence "make many antibodies" say="When infection comes, memory B cells quickly become antibody-making cells."
 rel antibodies -> immunity supports "help stop the germ" say="Antibodies help stop the germ before it makes you seriously ill."
 story trained "From vaccine to immunity" desc="The vaccine's antigen is passed along until memory cells are ready for the real germ." say="A vaccine shows the body the germ's antigen, a harmless marker." : e_vaccine_dendritic e_dendritic_lymph e_lymph_helper e_helper_bcells e_bcells_memory e_memory_antibodies e_antibodies_immunity

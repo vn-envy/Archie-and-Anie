@@ -12,7 +12,7 @@
   "lens": "follow"
  },
  "architecture": {
-  "title": "How a vaccine trains the immune system",
+  "title": "How a vaccine works",
   "summary": "A vaccine teaches the immune system a germ's antigen without the illness, so the body can respond fast to the real germ.",
   "nodes": [
    {
@@ -157,7 +157,7 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "Memory cells recognise the real germ's antigen straight away."
+    "say": "Memory cells recognise the real germ's antigen quickly."
    },
    {
     "id": "e_memory_antibodies",
@@ -167,7 +167,7 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "On a later infection, memory B cells quickly make many antibodies."
+    "say": "When infection comes, memory B cells quickly become antibody-making cells."
    },
    {
     "id": "e_antibodies_immunity",

@@ -12,8 +12,8 @@
   "lens": "follow"
  },
  "architecture": {
-  "title": "How a bill becomes law",
-  "summary": "In the United States, a bill becomes a federal law when both chambers of Congress pass the same text and the President signs it, or when Congress overrides a veto.",
+  "title": "How a US bill becomes law",
+  "summary": "In the United States, a bill becomes a federal law when both chambers of Congress pass the same text and the President signs it, or lets ten days pass without a veto while Congress sits. Congress can also override a veto.",
   "nodes": [
    {
     "id": "draft",
@@ -52,7 +52,7 @@
     "label": "President signs",
     "kind": "pipeline",
     "icon": "deal",
-    "description": "The President has ten days, not counting Sundays, to sign the bill or veto it.",
+    "description": "The President has ten days, not counting Sundays, to sign the bill or veto it. If they do neither while Congress sits, it becomes law; if Congress has adjourned, it dies (a pocket veto).",
     "evidence": ""
    },
    {
@@ -68,7 +68,7 @@
     "label": "Law enacted",
     "kind": "pipeline",
     "icon": "regulation",
-    "description": "Signed, or passed again over a veto, the bill becomes a law of the United States.",
+    "description": "Signed, left ten days without a veto while Congress sits, or passed again over a veto, the bill becomes a law of the United States.",
     "evidence": ""
    }
   ],
@@ -148,7 +148,7 @@
   "flows": [
    {
     "id": "path",
-    "label": "From bill to law",
+    "label": "Through Congress and the President",
     "description": "A bill passes both chambers, then goes to the President, who signs it or vetoes it; Congress can override a veto.",
     "edgeIds": [
      "e_draft_committee",

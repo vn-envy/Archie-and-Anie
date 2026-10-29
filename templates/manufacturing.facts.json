@@ -3,17 +3,19 @@
  "sources": [
   {"id": "brit-line", "title": "Assembly line", "by": "Encyclopaedia Britannica", "url": "https://www.britannica.com/technology/assembly-line"},
   {"id": "ford-line", "title": "The Moving Assembly Line", "by": "Ford Motor Company, history", "url": "https://corporate.ford.com/articles/history/moving-assembly-line.html", "where": "bringing the work to the worker, 1913"},
-  {"id": "iso-9001", "title": "ISO 9001:2015, Quality management systems: Requirements", "by": "International Organization for Standardization (ISO)", "url": "https://www.iso.org/standard/62085.html", "where": "clauses 8.4 (purchased parts), 8.6 (release of products) and 8.7 (nonconforming outputs)"},
-  {"id": "inv-inventory", "title": "Inventory", "by": "Investopedia", "url": "https://www.investopedia.com/terms/i/inventory.asp", "where": "raw materials, work in progress and finished goods"}
+  {"id": "iso-9001", "title": "ISO 9001:2015, Quality management systems: Requirements", "by": "International Organization for Standardization (ISO)", "url": "https://www.iso.org/standard/62085.html", "where": "clauses 8.4 (purchased parts), 8.6 (release of products) and 8.7 (nonconforming outputs); the standard is sold, and the page shows only its abstract"},
+  {"id": "inv-inventory", "title": "Inventory", "by": "Investopedia", "url": "https://www.investopedia.com/terms/i/inventory.asp", "where": "raw materials, work in progress and finished goods"},
+  {"id": "brit-qc", "title": "Quality control", "by": "Encyclopaedia Britannica", "url": "https://www.britannica.com/topic/quality-control", "where": "inspection of incoming materials and of finished products; defective items rejected or reworked"},
+  {"id": "inv-finished", "title": "Finished Goods", "by": "Investopedia", "url": "https://www.investopedia.com/terms/f/finishedgoods.asp"}
  ],
  "facts": [
   {"id": "m1", "claim": "On an assembly line, a product moves past a series of stations, and each worker or machine does one step of building it.", "on": ["summary", "story:line", "concept:station", "rel:e_store_station", "rel:e_station_belt"], "sources": ["brit-line"]},
-  {"id": "m2", "claim": "Factories check the parts and materials they buy: deliveries are counted and checked against the order before they are used.", "on": ["concept:receive", "rel:e_receive_store", "story:line"], "sources": ["iso-9001"]},
+  {"id": "m2", "claim": "Factories check the parts and materials they buy: deliveries are counted and checked against the order before they are used.", "on": ["concept:receive", "rel:e_receive_store", "story:line"], "sources": ["brit-qc", "iso-9001"], "note": "ISO 9001 is sold, so its page shows only an abstract: tick on the Britannica page. A revision of ISO 9001 is due in 2026; if 62085 has been replaced, say so."},
   {"id": "m3", "claim": "Parts and raw materials are held in stock (inventory) until production needs them.", "on": ["concept:store", "rel:e_receive_store", "rel:e_store_station", "story:line"], "sources": ["inv-inventory"]},
   {"id": "m4", "claim": "On many assembly lines today, robots do some of the tasks, alongside human workers.", "on": ["concept:station", "rel:e_store_station"], "sources": ["brit-line"]},
   {"id": "m5", "claim": "In a moving assembly line, a conveyor carries the product from station to station at a set pace: the work is brought to the worker. Ford's moving line of 1913 made this famous.", "on": ["concept:belt", "rel:e_station_belt", "rel:e_belt_inspect"], "sources": ["ford-line", "brit-line"]},
-  {"id": "m6", "claim": "Finished products are checked against their requirements (specification) before they are released; products that fail are held back.", "on": ["concept:inspect", "rel:e_belt_inspect", "rel:e_inspect_pack", "story:line"], "sources": ["iso-9001"]},
-  {"id": "m7", "claim": "A faulty (nonconforming) product is corrected, for example by rework, and checked again before release, or it is scrapped.", "on": ["concept:rework", "rel:e_inspect_rework", "rel:e_rework_inspect", "story:line"], "sources": ["iso-9001"]},
-  {"id": "m8", "claim": "Products that pass are packed, labelled and shipped as finished goods to customers or warehouses.", "on": ["concept:pack", "concept:ship", "rel:e_inspect_pack", "rel:e_pack_ship", "summary"], "sources": ["inv-inventory", "iso-9001"]}
+  {"id": "m6", "claim": "Finished products are checked against their requirements (specification) before they are released; products that fail are held back.", "on": ["concept:inspect", "rel:e_belt_inspect", "rel:e_inspect_pack", "story:line"], "sources": ["brit-qc", "iso-9001"]},
+  {"id": "m7", "claim": "A faulty (nonconforming) product is corrected, for example by rework, and checked again before release, or it is scrapped.", "on": ["concept:rework", "rel:e_inspect_rework", "rel:e_rework_inspect", "story:line"], "sources": ["brit-qc", "iso-9001"]},
+  {"id": "m8", "claim": "Products that pass are packed, labelled and shipped as finished goods to customers or warehouses.", "on": ["concept:pack", "concept:ship", "rel:e_inspect_pack", "rel:e_pack_ship", "summary"], "sources": ["inv-finished", "inv-inventory"]}
  ]
 }

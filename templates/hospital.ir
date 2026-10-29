@@ -7,7 +7,7 @@
 # (templates/shapes.json); its icon underneath is the fixture's wait, the picture a retired shape would fall back to.
 # Facts and their sources: hospital.facts.json.
 version 2
-title A hospital visit, door to discharge
+title A hospital visit
 summary A patient comes into the emergency department, is sorted by urgency, examined and tested, admitted to a ward if needed, and sent home with a plan.
 subject general
 kind journey

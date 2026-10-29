@@ -17,7 +17,7 @@
   "title": "How photosynthesis makes sugar",
   "subject": "science",
   "kind": "cycle",
-  "seconds916": 42.8,
+  "seconds916": 44.8,
   "steps": 6,
   "topics": [
    "photosynthesis",
@@ -34,7 +34,7 @@
  },
  {
   "id": "restaurant",
-  "title": "A restaurant order, table to kitchen",
+  "title": "How a restaurant order works",
   "subject": "food",
   "kind": "journey",
   "seconds916": 54,
@@ -42,7 +42,7 @@
  },
  {
   "id": "hospital",
-  "title": "A hospital visit, door to discharge",
+  "title": "A hospital visit",
   "subject": "health",
   "kind": "journey",
   "seconds916": 49.2,
@@ -69,7 +69,7 @@
   "title": "How a vaccine works",
   "subject": "health",
   "kind": "process",
-  "seconds916": 55,
+  "seconds916": 54.5,
   "steps": 8,
   "topics": [
    "vaccine",
@@ -90,7 +90,7 @@
  },
  {
   "id": "manufacturing",
-  "title": "A factory line, parts to dispatch",
+  "title": "How a factory line works",
   "subject": "industry",
   "kind": "journey",
   "seconds916": 52,

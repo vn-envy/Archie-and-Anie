@@ -12,7 +12,7 @@
   "lens": "follow"
  },
  "architecture": {
-  "title": "Photosynthesis: light to sugar",
+  "title": "How photosynthesis makes sugar",
   "summary": "Plants use light energy to turn carbon dioxide and water into sugar, and they give off oxygen. The sugar is built in the Calvin cycle.",
   "nodes": [
    {
@@ -81,7 +81,7 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "That makes more 3-PGA, which ATP and NADPH turn into G3P."
+    "say": "This makes a three-carbon acid; the carriers' energy turns it into sugar."
    },
    {
     "id": "e_reduce_regen",
@@ -91,7 +91,7 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "Most of the G3P is rebuilt into RuBP, using more ATP."
+    "say": "Most of that sugar is rebuilt into RuBP, which catches carbon dioxide."
    },
    {
     "id": "e_regen_fix",
@@ -101,7 +101,7 @@
     "kind": "event",
     "evidence": "",
     "inferred": false,
-    "say": "RuBisCO joins carbon dioxide from the air to RuBP."
+    "say": "An enzyme joins carbon dioxide from the air to RuBP."
    },
    {
     "id": "e_light_oxygen",
@@ -130,7 +130,7 @@
     "evidence": "",
     "inferred": false,
     "carries": "spark",
-    "say": "In the Calvin cycle, ATP and NADPH turn 3-PGA into G3P."
+    "say": "The carriers power the Calvin cycle, which makes a three-carbon sugar."
    },
    {
     "id": "e_light_regen",
@@ -150,14 +150,14 @@
     "kind": "transfer",
     "evidence": "",
     "inferred": false,
-    "say": "Some G3P leaves the cycle to build glucose and other sugars."
+    "say": "Some sugar leaves the cycle, and the plant makes glucose from it."
    }
   ],
   "boundaries": [],
   "flows": [
    {
     "id": "calvin",
-    "label": "Light to sugar",
+    "label": "Inside a leaf's chloroplasts",
     "description": "The light reactions make ATP and NADPH; the Calvin cycle spends them to turn carbon dioxide into sugar.",
     "edgeIds": [
      "e_light_reduce",
@@ -166,7 +166,7 @@
      "e_fix_reduce",
      "e_reduce_sugar"
     ],
-    "say": "Light splits water, releasing oxygen, and makes ATP and NADPH."
+    "say": "Light splits water, giving off oxygen, and charges two energy carriers."
    },
    {
     "id": "tour_2",

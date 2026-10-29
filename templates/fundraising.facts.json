@@ -16,10 +16,10 @@
   {"id": "f2", "claim": "Founders often start with their own savings, or money from friends and family.", "on": ["concept:founder", "story:raise"], "sources": ["inv-seed"]},
   {"id": "f3", "claim": "A pitch deck is a short slide presentation for investors. It covers the business, its product, its market and its team, and how much money it is raising.", "on": ["concept:deck", "rel:e_founder_deck"], "sources": ["inv-deck"]},
   {"id": "f4", "claim": "An angel investor is a wealthy individual who invests their own money in a young company, usually in return for a share of ownership.", "on": ["concept:angel", "rel:e_deck_angel"], "sources": ["inv-angel"]},
-  {"id": "f5", "claim": "Founders often meet investors through introductions, for example from an earlier investor.", "on": ["rel:e_angel_vc"], "sources": ["yc-seed"]},
+  {"id": "f5", "claim": "Founders often meet investors through introductions, for example from an earlier investor.", "on": ["rel:e_angel_vc"], "sources": ["yc-seed"], "note": "Look for the guide's advice on how founders get meetings with investors. That an earlier investor often makes the introduction is a general reading."},
   {"id": "f6", "claim": "A venture capital firm invests money pooled from other investors in young companies it thinks could grow fast, and often leads a Series A round.", "on": ["concept:vc", "rel:e_angel_vc"], "sources": ["inv-vc", "inv-series"]},
   {"id": "f7", "claim": "A term sheet sets out the main terms of an investment: the amount, the valuation (the price) and the investor's rights. It is mostly not legally binding.", "on": ["concept:terms", "rel:e_vc_terms"], "sources": ["inv-terms", "nvca"]},
   {"id": "f8", "claim": "After the term sheet is signed, the investor carries out due diligence: a check of the company's finances, legal papers and claims before the deal closes.", "on": ["concept:dd", "rel:e_terms_dd"], "sources": ["inv-dd", "inv-terms"]},
-  {"id": "f9", "claim": "At closing, the final legal agreements are signed and the investors pay for their shares, usually by wire transfer.", "on": ["concept:wired", "rel:e_dd_wired"], "sources": ["nvca"]}
+  {"id": "f9", "claim": "At closing, the final legal agreements are signed and the investors pay for their shares, usually by wire transfer.", "on": ["concept:wired", "rel:e_dd_wired"], "sources": ["nvca"], "note": "The NVCA page lists Word files. Open the Stock Purchase Agreement and read its section on the closing, which says how the shares are paid for. \"Usually by wire transfer\" is general practice."}
  ]
 }
