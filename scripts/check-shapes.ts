@@ -64,6 +64,8 @@ import * as studioProject from '../lib/studio/project.ts';
  *    scale of the figure without them, with a part at least 12 units across for G6 (d), and pass again at size 112, the
  *    largest scale the frame allows each (planted: the seated briefcase's old case fails G9 there); a hand prop on the
  *    head frame fails G10 (a). G0 refuses a tube path that doubles straight back.
+ *  - Kit 2 frozen (D32): the art of P10's 48 prop drawings and of kit 2's 15 examples is pinned as drawn at p3-B0, so
+ *    a later kit-2 change that moves one fails (planted: one moved drawing).
  *  - Guards: the compiler and the geometry gates are deterministic and eval-free (planted lines for each word), no
  *    request path imports the gates, the geometry gates, anything under scripts/ or the hash (a planted import for
  *    each, and the named exemptions), and check-startup (j)'s marker from each geometry gate is in that gate alone.
@@ -379,6 +381,12 @@ ok();
 /** The geometry gates on kit 2's own examples (bands, tubes, details) and on P10's twelve props, each in both poses
  *  facing either way: run once each where they are built, and timed in the time block, reported beside the registry. */
 const exampleRuns:{name:string;run:()=>void}[]=[],propRuns:{name:string;run:()=>void}[]=[];
+/** Kit 2 frozen (D32): the art of P10's 48 prop drawings and of kit 2's examples (P12, P13 and details), in the order
+ *  they are drawn here, each as the sha256 of its 6 states. FROZEN_SHA256 is the sha256 of the list as drawn at p3-B0;
+ *  after p3-B0 a kit-2 change is additive only, so it must not move (a non-additive fix is the integrator's call, and
+ *  re-pins it). shapes-golden.json proves the same for every registered id. */
+const frozen:{name:string;sha:string}[]=[];
+const FROZEN_SHA256='db3eb76671e47ea264afc20b6b7ee106b17c0c910c3399a36eb2eca57616329c';
 /** G10 (e) read at feature level beside the part level it is built and gated at (light state; spots counted), for the
  *  day-8 call: on the registry, kit 2's examples and the prop drawings. */
 const crowdReadings:{name:string;part:number;feature:number}[]=[];
@@ -559,6 +567,7 @@ const G6_MARK=12;
    const bare=compileReport(person(undefined,pose,'right'));
    for(const prop of PROPS)for(const face of ['right','left'] as const){
     const spec=person(prop,pose,face),r=compileReport(spec),what=`P10: ${prop} ${pose}ing, facing ${face}`,fig=r.plans[1];
+    frozen.push({name:what,sha:nodeSha256(canonicalJson(r.art))});
     assert.deepEqual(validateShape(spec),[],`${what}: passes G0-G13`);
     assert.deepEqual([...lineEnds(r.art,r),...crowding(r.art,r)],[],`${what}: passes G10 (e) and G12`);
     assert.equal(fig.prop?.on,FRAME_PIECE(pose,prop),`${what}: rests on its frame's piece (${PROP_FRAME[prop]})`);
@@ -885,6 +894,7 @@ const G6_MARK=12;
  const bytes:string[]=[];
  for(const [what,spec] of examples){
   const r=clean(spec,what),plan=(name:string)=>r.plans.find(p=>p.name===name)!;
+  if(!what.startsWith('P14'))frozen.push({name:what,sha:nodeSha256(canonicalJson(r.art))});
   const c=Math.max(...ART_STATES.map(st=>r.art[st].clean.length)),a=Math.max(...ART_STATES.map(st=>r.art[st].animated.length));
   assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
   const t=compileCpu(spec);
@@ -937,6 +947,18 @@ const G6_MARK=12;
   rows.push(`  G10 ${nameOf(id).padEnd(13)} ${seat.issues.length?seat.issues.map(i=>i.message).join('; '):'passes'}; G12 ${light(ends).length?light(ends).map(i=>`${i.part} ${/at \([^)]*\)/.exec(i.message)![0]}`).join(', ')+' land on nothing':'passes'}; (e) ${light(crowds).length?[...new Set(light(crowds).map(i=>`${i.part}/${/from (\S+?)'s/.exec(i.message)![1]}`))].join(', '):'passes'} (${seat.pairs} pairs, ${seat.samples} samples)`);
  }
  console.log(`  G10 and G12 (reported for the P2 shapes, light state; tolerances ${JSON.stringify(G10)}, G12 ${JSON.stringify(G12)}, (e) ${JSON.stringify(CROWD)}):\n${rows.join('\n')}`);
+ ok();
+}
+
+// ---- Kit 2 frozen at p3-B0 (D32): P10's prop drawings and kit 2's examples draw the bytes they drew then.
+{
+ const digest=(list:typeof frozen)=>nodeSha256(list.map(x=>`${x.name}\t${x.sha}`).join('\n')),sha=digest(frozen);
+ /* planted: one drawing's art moved by a byte */
+ const moved=frozen.map((x,k)=>k===7?{...x,sha:nodeSha256(`${x.sha} `)}:x);
+ assert.notEqual(digest(moved),FROZEN_SHA256,'kit 2 frozen planted: a prop drawing whose art moved fails the pin');
+ assert.equal(frozen.length,48+15,`kit 2 frozen: 48 prop drawings and 15 examples are pinned (${frozen.length})`);
+ assert.equal(sha,FROZEN_SHA256,`kit 2 frozen: P10's prop drawings and kit 2's examples draw the bytes of p3-B0 (sha256 ${sha}); a kit-2 change after p3-B0 is additive only`);
+ console.log(`  kit 2 frozen: ${frozen.length} drawings pinned, sha256 ${sha.slice(0,16)}`);
  ok();
 }
 
