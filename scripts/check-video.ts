@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync,statSync} from 'node:fs';
 import path from 'node:path';
-import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,gifDelay,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
+import {parseProject} from '../lib/studio/project.ts';
+import {VIDEO_PRESETS,videoSize,timeline,frameCount,frameAt,cardAlpha,frameAlpha,gifDelay,decodeOffsets,videoLayout,wrapText,videoName,videoDefaults,gifPlan,GIF_LIMIT} from '../lib/studio/video-layout.ts';
+import {Muxer,ArrayBufferTarget} from 'mp4-muxer';
 let checks=0;const ok=(v:unknown,msg:string)=>{assert.ok(v,msg);checks++;};const eq=(a:unknown,b:unknown,msg:string)=>{assert.deepEqual(a,b,msg);checks++;};
 
 // Sizes: platform-native 1080-class frames, always even (H.264 4:2:0).
@@ -40,6 +42,17 @@ eq(cardAlpha({kind:'title',local:0,length:2.5}),1,'title opaque at start');eq(ca
 eq(cardAlpha({kind:'end',local:0,length:3}),0,'end card starts clear');eq(cardAlpha({kind:'end',local:3,length:3}),1,'end card opaque');
 eq(cardAlpha({kind:'story',local:1,length:9}),0,'no card during the story');eq(cardAlpha({kind:'hold',local:1,length:1.5}),0,'no card during the hold');
 let prev=2;for(let t=0;t<=2.5;t+=.05){const a=cardAlpha({kind:'title',local:t,length:2.5});ok(a<=prev+1e-12,'title fade is monotone');prev=a;}
+// The end card is a dip (S18 2): draw() paints the frame at frameAlpha over the card's ground colour, then the card at
+// cardAlpha over both, so the frame shows at frameAlpha × (1 - card) and the card at card. Never both above 5%, at any
+// frame rate or story length; the segments keep their lengths. (The title card still dissolves into the story.)
+const overlaps:string[]=[];
+for(const rate of [30,60,24,12,8])for(const story of [0,4.2,25.45,61]){const tl=timeline(story);for(let i=0;i<frameCount(tl.total,rate);i++){const f=frameAt(i,rate,tl);if(f.kind!=='hold'&&f.kind!=='end')continue;
+ const card=cardAlpha(f),frame=frameAlpha(f)*(1-card);if(frame>.05&&card>.05)overlaps.push(`${rate} fps, ${story} s story, ${f.kind} +${f.local.toFixed(3)} s: frame ${frame.toFixed(2)}, card ${card.toFixed(2)}`);}}
+eq(overlaps.slice(0,3),[],'the frame and the end card are never both above 5% opacity');
+eq(timeline(25.45).segments.map(s=>+(s.end-s.start).toFixed(6)),[2.5,25.45,1.5,3],'the dip keeps every segment\'s length');
+ok(frameAlpha({kind:'hold',local:1.5})===1&&frameAlpha({kind:'end',local:0})===1&&frameAlpha({kind:'end',local:.45})===0,'the frame is whole through the hold and gone before the card');
+ok(cardAlpha({kind:'end',local:.45,length:3})===0&&cardAlpha({kind:'end',local:.9,length:3})===1,'the end card then fades in, opaque by 0.9 s');
+prev=2;for(let t=0;t<=3;t+=.05){const a=frameAlpha({kind:'end',local:t});ok(a<=prev+1e-12,'the frame fade is monotone');prev=a;}
 
 // GIF delays: centiseconds that never drift from the true timeline.
 for(const f of [10,12,15,24]){let sum=0;for(let i=0;i<f*7;i++)sum+=gifDelay(i,f);eq(sum,7000,`${f} fps GIF delays sum to 7 s`);}
@@ -67,6 +80,47 @@ eq(wrapText('   ',100,mono,2),[],'blank text has no lines');
 ok(mono(wrapText('supercalifragilistic',80,mono,1)[0])<=80,'overlong single word is ellipsised');
 eq(videoName('Deno: CLI → V8!','9:16','mp4'),'deno-cli-v8-9x16.mp4','safe file name');eq(videoName('','1:1','gif'),'architecture-1x1.gif','fallback file name');
 
+// Decode order. Firefox's H.264 encoder (libx264 on Linux) uses B-frames, so its chunks arrive in decode order with
+// presentation times out of order: I0 P4 B2 b1 b3 P8 ... The muxer refused them, which failed every MP4 export in
+// Firefox ("DTS went from 133333 to 66667" at 30 fps). exportVideo now gives each chunk decodeOffsets' composition
+// offset and, when frames were reordered, one time base for both tracks; in-order chunks (Chromium) mux as before.
+{
+ const fps=30,step=1e6/fps,grid=(n:number)=>Array.from({length:n},(_,i)=>Math.round(i*step));
+ // libx264's default (3 B-frames, pyramid) over 30 frames: each mini-GOP is P, then the middle B, then the outer two.
+ const reordered:number[]=[0];for(let p=4;p<30;p+=4)reordered.push(p,p-2,p-3,p-1);reordered.push(29);
+ const pts=reordered.map(i=>Math.round(i*step));
+ eq(decodeOffsets(grid(30)),{shift:0,offsets:Array(30).fill(0)},'in-order chunks: no shift, every offset 0');
+ const o=decodeOffsets(pts),dts=pts.map((p,k)=>p-o.offsets[k]);
+ ok(o.offsets.every(x=>x>=0),'B-frame order: no composition offset is negative (MP4 ctts version 0)');
+ ok(dts.every((d,k)=>!k||d>dts[k-1]),'B-frame order: decode times rise');
+ eq(o.shift,Math.round(2*step),'B-frame order: the shift is the deepest reordering, 2 frames');
+ eq([...dts].map(d=>d+o.shift),grid(30),'B-frame order: chunk k decodes at the k-th frame time');
+ /** Muxes `pts` (decode order) as exportVideo does, with 20 AAC packets; returns the file, or the muxer's error. */
+ const mux=(times:number[],offsets?:number[],behaviour:'offset'|'cross-track-offset'='offset')=>{const now=Date.now;Date.now=()=>0;try{
+  const m=new Muxer({target:new ArrayBufferTarget(),video:{codec:'avc',width:64,height:64,frameRate:fps},audio:{codec:'aac',numberOfChannels:2,sampleRate:48000},fastStart:'in-memory',firstTimestampBehavior:behaviour});
+  const avc={decoderConfig:{codec:'avc1.640028',codedWidth:64,codedHeight:64,description:new Uint8Array([1,100,0,40,255,225,0,0,1,0,0])}},aac={decoderConfig:{codec:'mp4a.40.2',sampleRate:48000,numberOfChannels:2,description:new Uint8Array([0x11,0x90])}};
+  times.forEach((t,k)=>m.addVideoChunkRaw(new Uint8Array([k]),k?'delta':'key',t,Math.round(step),k?undefined:avc,offsets?.[k]));
+  for(let i=0;i<20;i++)m.addAudioChunkRaw(new Uint8Array([i]),'key',Math.round(i*1024/48*1e3),Math.round(1024/48*1e3),i?undefined:aac);
+  m.finalize();return Buffer.from(m.target.buffer);}catch(e){return (e as Error).message;}finally{Date.now=now;}};
+ /** Each track's sample times in its own timescale: decode times from stts, plus ctts offsets when present. */
+ const tracks=(b:Buffer)=>{const out:{scale:number;dts:number[];cts:number[]}[]=[];let at=-1;
+  while((at=b.indexOf('mdhd',at+1,'latin1'))>=0){const end=b.indexOf('mdhd',at+1,'latin1'),stts=b.indexOf('stts',at,'latin1'),ctts=b.indexOf('ctts',at,'latin1'),own=(i:number)=>i>=0&&(end<0||i<end);
+   const scale=b.readUInt32BE(at+16),dts:number[]=[];let t=0;for(let e=0,n=b.readUInt32BE(stts+8);e<n;e++){const count=b.readUInt32BE(stts+12+e*8),delta=b.readUInt32BE(stts+16+e*8);for(let i=0;i<count;i++){dts.push(t);t+=delta;}}
+   const off:number[]=[];if(own(ctts))for(let e=0,n=b.readUInt32BE(ctts+8);e<n;e++){const count=b.readUInt32BE(ctts+12+e*8),v=b.readUInt32BE(ctts+16+e*8);for(let i=0;i<count;i++)off.push(v);}
+   out.push({scale,dts,cts:dts.map((d,i)=>d+(off[i]??0))});}
+  return out;};
+ eq(mux(pts),'Timestamps must be monotonically increasing (DTS went from 133333 to 66667).','the B-frame order without offsets fails as it did in Firefox');
+ const fixed=mux(pts,o.offsets,'cross-track-offset');ok(Buffer.isBuffer(fixed),`the B-frame order muxes with decodeOffsets: ${Buffer.isBuffer(fixed)?'ok':fixed}`);
+ if(Buffer.isBuffer(fixed)){const [video,audio]=tracks(fixed);
+  eq(video.scale,fps,'video timescale is the frame rate');eq(video.dts,grid(30).map((_,i)=>i),'video decode times are one frame apart');
+  eq(video.cts,reordered.map(i=>i+2),'every frame shows at its own time, after a 2-frame shift');
+  eq(audio.dts.slice(1,4),[1,2,3].map(i=>i*1024+3200),'the sound moves with the picture: from packet 1 on it starts 2 frames (3200 samples) late');}
+ const plain=mux(grid(30)),zero=mux(grid(30),Array(30).fill(0));ok(Buffer.isBuffer(plain)&&Buffer.isBuffer(zero)&&plain.equals(zero),'in-order chunks with offsets of 0 make the same file as without them');
+ // The exporter muxes this way (the rows above model its call).
+ const exporter=readFileSync(path.join(import.meta.dirname,'../lib/studio/video-export.ts'),'utf8');
+ ok(exporter.includes("firstTimestampBehavior:order.shift?'cross-track-offset':'offset'")&&exporter.includes('muxer.addVideoChunk(c.chunk,c.meta,undefined,order.offsets[k])')&&exporter.includes('decodeOffsets(videoChunks.map(c=>c.chunk.timestamp))'),'exportVideo gives the muxer decodeOffsets\' offsets and, after reordering, one time base');
+}
+
 // Bundle boundary: the encoder module (muxer, GIF encoder) is only ever loaded with import(), never statically,
 // so it cannot reach the Worker bundle (3 MB limit).
 const root=path.resolve(import.meta.dirname,'..'),offenders:string[]=[];
@@ -74,4 +128,8 @@ const walk=(d:string)=>{for(const n of readdirSync(d)){if(['node_modules','.git'
 walk(root);eq(offenders,[],'no static imports of the video encoder module');
 ok(/import\('@\/lib\/studio\/video-export'\)/.test(readFileSync(path.join(root,'components/studio/video-dialog.tsx'),'utf8')),'the dialog loads the exporter on demand');
 ok(/import\.meta\.env\.SSR/.test(readFileSync(path.join(root,'components/studio/video-dialog.tsx'),'utf8')),'SSR build folds the import away');
+// The wide-chain fixture (the stored 20 Oct volcano lesson through this code's Paste path, saved as the studio saves
+// it): loudness acceptance and the 9:16 lens probe export it, so it must keep opening here.
+const wide=parseProject(readFileSync(path.join(root,'scripts/fixtures/video/wide-chain.archie.json'),'utf8'));
+eq([wide.architecture.nodes.length,wide.architecture.flows.find(f=>f.id===wide.flowId)?.edgeIds.length],[13,11],'the wide-chain fixture opens: 13 components, a tour over 11 connections');
 console.log(`video contract: ${checks} checks passed`);
