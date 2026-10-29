@@ -116,7 +116,9 @@ batch 2's drafts, in `drafts/2/`.
    over the exact score. A new pre-screen keeps the one before it, ruling and all, in `earlierNameIt`.
 9. **Stage.** `--stage` needs a 64 px hit on the last round and a last round with no blocking gate. The hit is the
    exact score, or a sound ruling of a hit at 64 px; a ruling of a hit at 24 or 32 px does not stage. A new round or a
-   new cycle needs a new pre-screen. A miss means another round, or stuck at the cap.
+   new cycle needs a new pre-screen. A miss means another round, or stuck at the cap. The tool and check-shapes score
+   the 64 px guesses again against the draft list, so a `hit64` edited by hand never stages; if the list changes after a
+   pre-screen, run `--name-it` again with the same answers.
 
 ## Redraws
 

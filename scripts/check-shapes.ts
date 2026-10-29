@@ -1105,6 +1105,9 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(staged(ruled(['syringe with blood'],ruling({source:'my notes',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),/cites no integrator-log entry/,'planted: a ruling that cites no integrator-log entry does not stage');
   assert.match(staged(ruled(['syringe with blood'],ruling({source:'assets/shapes/approvals.json, batch 1',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),/cites no integrator-log entry/,'planted: the integrator\'s ruling cites the log, not approvals.json');
   assert.equal(staged(ruled(['syringe with blood'],ruling({by:'the owner',source:'assets/shapes/approvals.json, batch 1',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),'','the owner\'s ruling may cite a batch of approvals.json');
+  /* the exact score is recomputed, never taken as typed (the process review of 25 Oct: hit64 set by hand staged) */
+  assert.match(staged(ruled(['mashed potatoes with herb garnish'],undefined,true)),/hit64 is true, but its 64 px guesses score false/,'planted: a hit64 set by hand over guesses that miss fails');
+  assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe']}),false)),/hit64 is false, but its 64 px guesses score true/,'planted: a hit64 cleared by hand over an exact guess fails');
   /* earlier pre-screens keep their rounds and their order */
   const early=(cycle:number,n:number)=>({...named(cycle,n).nameIt!,adjudication:ruling({verdict:'miss',guesses:['film roll']})});
   assert.equal(staged({...hit,earlierNameIt:[early(1,2),early(1,3)]}),'','earlier pre-screens of earlier rounds, each with a ruling, pass');

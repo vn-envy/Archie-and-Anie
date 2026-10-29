@@ -222,6 +222,13 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   if(on>=0&&before>on)say(`the pre-screen of round ${x.cycle}.${x.n} is recorded after the one of a later round, ${runs[k-1].cycle}.${runs[k-1].n}`);
   for(const m of adjudicationProblems(n,x,ctx.lists))say(`the ruling on round ${x.cycle}.${x.n}'s pre-screen: ${m}`);
  });
+ /* the exact score is the tool's, never typed by hand: the latest pre-screen's hit64 is what its 64 px guesses score
+    against the item's draft list now (an earlier pre-screen was scored against the list of its day) */
+ if(ni&&ctx.lists){
+  const syn=Object.hasOwn(ctx.lists.items,n)?ctx.lists.items[n].synonyms:undefined;
+  if(!syn){if(ni.hit64)say(`the latest pre-screen's hit64 is true, but there is no draft synonym list for ${n} to score it`);}
+  else if(hits(ni.px64,syn)!==ni.hit64)say(`the latest pre-screen's hit64 is ${ni.hit64}, but its 64 px guesses score ${!ni.hit64} against ${n}'s draft synonym list`);
+ }
  if(r.outcome==='staged'){
   const h=ni?nameItHit(n,ni,ctx.lists):undefined;
   if(!ni||!h!.hit)say(`staged with no 64 px name-it hit (D33 item 7)${h?`: ${h.why}`:''}`);
