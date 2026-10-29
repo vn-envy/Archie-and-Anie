@@ -486,6 +486,19 @@ type Env='rsc'|'ssr';
  *      254 B on E alone, +1,205 B) and 662 B on its ssr copy. The one kit runtime growth in view is the ASSETS path for
  *      the specs past the 59th, after the day-17 sync; it fits in what the rsc copy keeps, or it asks first.
  *    The caps still sum to 43,006 B of T = 43,008 B (+314 - 314 + 154 - 154).
+ *  - 29 Oct, the budgets review's note: ROUTE_PATH's cap sat inside leave-one-out noise. The same presentation.ts blob
+ *    (WS-C's, af8c926) reads +120 B on E + C and +80 B on the wave-1 tree: 40 B apart, with no change to its code.
+ *    SINCE_NOISE (96 B) is how far the ledger already lets an unchanged module read from its base. At 154 B the cap
+ *    left 34 B over the larger reading, so a later merge that moves nothing in presentation.ts could fail it. So an
+ *    item may record `readings`, its landed code's growth per copy as measured on named trees, and gate 'e P3 ledger
+ *    caps' holds its cap to at least the largest reading plus SINCE_NOISE. ROUTE_PATH's is 120 + 96 = 216 B. The
+ *    62 B come from the item with the most measured slack, by the reading above: the kit runtime, 2,918 - 1,171 - 797
+ *    = 950 B on the wave-1 tree (857 B on E alone), with no planned growth but the ASSETS path past the 59th spec.
+ *    Next come the studio code (about 671 B, after icon variety's 300 B) and the shape index (about 410 B beyond its
+ *    70 planned entries, no copy yet). The kit runtime goes from 1,459 to 1,428 B per copy (2 x 31 B) and keeps 223 B
+ *    on its rsc copy (+1,205 B on E alone; 257 B at +1,171 B on the wave-1 tree) and 572 B on its ssr copy (+856 B),
+ *    each more than SINCE_NOISE. Real growth in presentation.ts still fails ROUTE_PATH once it passes the noise.
+ *    The caps still sum to 43,006 B of T = 43,008 B (+62 - 62).
  *  `since` is the base of an item a3cff9d's baseline does not itemise: its bytes per copy there, which move out of the
  *  base's code outside every item, measured where its modules are the blobs `blobs` names (`of` says whose: a3cff9d's
  *  own, or for the carries= item WS-0a's seams). Gate 'e P3 since bases' re-checks each base on the build where every
@@ -494,14 +507,15 @@ type Env='rsc'|'ssr';
  *  the copy's growth and the bookings not landed must fit the cap together. `manifest` marks an item that holds no
  *  module: its bytes are WS-G's entries in the client-asset manifest (sideManifest), which would otherwise count whole
  *  outside every item. `envs` limits an item to the copies it names: in another environment its modules are code
- *  outside every item (presentation.ts's ssr copy). */
-type Item={item:string;modules:RegExp;hosts?:RegExp;envs?:Env[];planned?:Env[];perCopy:number;since?:{measured:string;of:string;blobs:Record<string,string>;gzip:Partial<Record<Env,number>>;raw:Partial<Record<Env,number>>};rawCap?:number;booked?:{module:string;what:string;bytes:number}[];manifest?:true};
+ *  outside every item (presentation.ts's ssr copy). `readings` are the landed code's growth per copy, B gzip-6, on
+ *  the trees they name: the cap must hold the largest plus SINCE_NOISE, so noise alone cannot fail the item. */
+type Item={item:string;modules:RegExp;hosts?:RegExp;envs?:Env[];planned?:Env[];perCopy:number;since?:{measured:string;of:string;blobs:Record<string,string>;gzip:Partial<Record<Env,number>>;raw:Partial<Record<Env,number>>};rawCap?:number;booked?:{module:string;what:string;bytes:number}[];manifest?:true;readings?:Record<string,number>};
 const ITEMS:Item[]=[
  {item:'layout engines, geometry, path, scaffold, router occupancy',modules:/^lib\/architecture\/(?:render|geometry|path|routing|scaffold)\.ts$|^lib\/architecture\/layouts\/(?!validate\.ts$)/,perCopy:5},
  {item:'viewProblem and the version-2 schema checks',modules:/^lib\/studio\/project\.ts$|^lib\/architecture\/layouts\/validate\.ts$/,perCopy:1.25},
  {item:'IR grammar, planView, inferLoop, profile-2 rules and aliases',modules:/^lib\/ir\/[^/]+\.ts$/,perCopy:4410/KIB,booked:[{module:'lib/ir/icon-variety.ts',what:'standInMarks and the same-thing key (icon variety section 9, WS-A 4.13)',bytes:429}]},
  {item:'registry-ids.json',modules:/^lib\/shapes\/registry-ids\.json$/,hosts:/^lib\/shapes\/registry\.ts$/,perCopy:2.5},
- {item:'kit runtime: sha256, the kit-art and spec chains, the art route',modules:/^lib\/shapes\/(?:registry|registry-none|sha256)\.ts$|^lib\/architecture\/kit-art\.ts$|^lib\/art\/(?:source|worker|kit-none)\.ts$/,perCopy:1459/KIB},
+ {item:'kit runtime: sha256, the kit-art and spec chains, the art route',modules:/^lib\/shapes\/(?:registry|registry-none|sha256)\.ts$|^lib\/architecture\/kit-art\.ts$|^lib\/art\/(?:source|worker|kit-none)\.ts$/,perCopy:1428/KIB},
  {item:'full specs (registry-all), lazy',modules:/^lib\/shapes\/registry-all\.json$/,planned:['rsc'],perCopy:7.3},
  {item:'shape index, lazy',modules:/^lib\/shapes\/shape-index\.json$|^lib\/ir\/indexed-shapes\.json$/,planned:['rsc'],perCopy:2},
  {item:'narration and the player batch (D35)',modules:/^lib\/studio\/(?:story-player|story-player-narrated|story-schedule|captions)\.ts$/,perCopy:1891/KIB},
@@ -510,7 +524,7 @@ const ITEMS:Item[]=[
  {item:'SCENE_EVENTS (WS-G, S5)',modules:/^lib\/studio\/referrals\.ts$/,perCopy:0.3,rawCap:300,since:{measured:'1d7677a',of:"a3cff9d's",blobs:{'lib/studio/referrals.ts':'35da0dae67db0ebeb59cb5b2bf4dae8f50dba23e'},gzip:{rsc:277},raw:{rsc:456}}},
  {item:'WS-G\'s lazy chunks in the client-asset manifest',modules:/(?!)/,manifest:true,planned:['rsc','ssr'],perCopy:0.1},
  {item:'carries= tokens and packetLegend (D18, WS-D)',modules:/^lib\/architecture\/shapes\.ts$/,perCopy:0.5,since:{measured:'27a71b5',of:"WS-0a's seams (eb042a3), as call 2 measures D's carries over them",blobs:{'lib/architecture/shapes.ts':'ac0fa19f123547df071339d925f0fab4387702af'},gzip:{rsc:366,ssr:373},raw:{rsc:1080,ssr:1080}}},
- {item:'ROUTE_PATH and routesFor (WS-C, presentation.ts, rsc only)',modules:/^lib\/studio\/presentation\.ts$/,envs:['rsc'],perCopy:0.15,since:{measured:'588c4ef',of:"WS-0b's (2025c3a), as WS-C's entry measures ROUTE_PATH and routesFor against E",blobs:{'lib/studio/presentation.ts':'2025c3af217f69199d4b26d4160cef5dad23863a'},gzip:{rsc:3821},raw:{rsc:11504}}},
+ {item:'ROUTE_PATH and routesFor (WS-C, presentation.ts, rsc only)',modules:/^lib\/studio\/presentation\.ts$/,envs:['rsc'],perCopy:216/KIB,readings:{'E + C af8c926, 23 and 29 Oct':120,'E + C af8c926 + G cd73741 + D 0259752, 23 and 29 Oct':80},since:{measured:'588c4ef',of:"WS-0b's (2025c3a), as WS-C's entry measures ROUTE_PATH and routesFor against E",blobs:{'lib/studio/presentation.ts':'2025c3af217f69199d4b26d4160cef5dad23863a'},gzip:{rsc:3821},raw:{rsc:11504}}},
 ];
 /** T (Q13, approved 20 Oct); code outside every item (hash and import-line noise); the client home line; static files. */
 const T_KIB=42,OUTSIDE_SLACK=1024,CLIENT_HOME_KIB=30,STATIC_SLACK=150;
@@ -1432,7 +1446,10 @@ gate('e P3 items per copy',!over.length&&!rawOver.length&&!grown.item.wrong.leng
 // The caps times the copies sum to T: a line added later, or a cap raised, is taken from another item's cap.
 const capSum=(items:Item[])=>items.reduce((n,it)=>n+capBytes(it)*capEnvs(it,baseL.ledger).length,0),caps=capSum(ITEMS);
 const capsPlanted=capSum([...ITEMS,{item:'planted',modules:/^$/,planned:['rsc'],perCopy:(T_KIB*KIB-caps+1)/KIB}])>T_KIB*KIB&&capSum(ITEMS.map((it,i)=>i?it:{...it,perCopy:it.perCopy+0.1}))>caps;
-gate('e P3 ledger caps',caps<=T_KIB*KIB&&capsPlanted,`${ITEMS.map(it=>`${it.item.split(/[,:(]/)[0].trim()} ${capOf(it)} x ${capEnvs(it,baseL.ledger).length}`).join(', ')}: ${caps} B of T = ${T_KIB*KIB} B${capsPlanted?'; a line 1 B over what is left, and a cap raised by 0.1 KiB, are counted (planted)':'; PLANTED CONTROL FAILED'}`);
+// An item that records readings of its landed code has room for the leave-one-out noise over the largest of them.
+const noiseRoom=(it:Item)=>!it.readings||capBytes(it)>=Math.max(...Object.values(it.readings))+SINCE_NOISE,noisy=ITEMS.filter(it=>!noiseRoom(it)),read=ITEMS.filter(it=>it.readings);
+const noisePlanted=read.length>0&&read.every(it=>!noiseRoom({...it,perCopy:(Math.max(...Object.values(it.readings!))+SINCE_NOISE-1)/KIB}));
+gate('e P3 ledger caps',caps<=T_KIB*KIB&&capsPlanted&&!noisy.length&&noisePlanted,`${ITEMS.map(it=>`${it.item.split(/[,:(]/)[0].trim()} ${capOf(it)} x ${capEnvs(it,baseL.ledger).length}`).join(', ')}: ${caps} B of T = ${T_KIB*KIB} B${capsPlanted?'; a line 1 B over what is left, and a cap raised by 0.1 KiB, are counted (planted)':'; PLANTED CONTROL FAILED'}; ${noisy.length?`${noisy.map(it=>`${it.item}: its ${capBytes(it)} B cap per copy leaves less than SINCE_NOISE (${SINCE_NOISE} B) over its largest reading, ${Math.max(...Object.values(it.readings!))} B`).join('; ')}`:`${read.map(it=>`${it.item.split(/[,:(]/)[0].trim()}'s ${capBytes(it)} B holds its largest reading (${Object.entries(it.readings!).map(([k,v])=>`+${v} B on ${k}`).join(', ')}) plus SINCE_NOISE, ${SINCE_NOISE} B`).join('; ')}`}${noisePlanted?', and a cap 1 B short of that fails (planted)':'; NOISE CONTROL FAILED'}`);
 // The since bases: re-checked where their modules are unchanged. Planted, on every since item with its blobs taken as
 // unchanged: each copy SINCE_NOISE + 1 B over or under its base fails, and SINCE_NOISE - 1 B over passes.
 const sc=sinceCheck(L.rows),sinceRows=L.rows.filter(r=>r.since),at=(d:number)=>sinceRows.map(r=>({...r,per:r.per.map(p=>({...p,growth:d}))}));
