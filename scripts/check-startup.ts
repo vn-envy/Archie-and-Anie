@@ -524,8 +524,11 @@ function sideManifest(text:string,side:Set<string>):{gzip:number;raw:number;entr
 }
 const envOf=(file:string):Env=>file.startsWith('ssr/')?'ssr':'rsc';
 const kibs=(n:number)=>`${(n/KIB).toFixed(2)} KiB`;
+/** An item's cap per copy in whole bytes, as 'ledger caps' counts it in T and 'items per copy' holds each copy to it:
+ *  0.15 KiB is 154 B in both. Before 25 Oct a copy was held to 153.6 B, so to 153 B, while T counted 154 B. */
+const capBytes=(it:{perCopy:number})=>Math.round(it.perCopy*KIB);
 /** An item's cap per copy as the calls give it: in KiB, or in bytes where a call set it in bytes (the IR item's 4,410 B). */
-const capOf=(it:{perCopy:number})=>Math.abs(it.perCopy*100-Math.round(it.perCopy*100))<1e-9?`${it.perCopy} KiB`:`${Math.round(it.perCopy*KIB).toLocaleString('en-US')} B`;
+const capOf=(it:{perCopy:number})=>Math.abs(it.perCopy*100-Math.round(it.perCopy*100))<1e-9?`${it.perCopy} KiB`:`${capBytes(it).toLocaleString('en-US')} B`;
 /** The library art's module: left out of every chunk before an item is measured, as (e) leaves art out. */
 const ART_MODULE=/^lib\/architecture\/isometry-data\.json$/;
 const LEDGER_DIR='dist/.module-ledger';
@@ -640,7 +643,7 @@ function ledger(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code:number}
    return {env,base:b,now:n,growth:n-b,reserved,pending:pending.map(k=>`${k.bytes} B booked for ${k.what}`),landed:(it.booked??[]).flatMap(k=>nx?.booked?.[k.what]===undefined?[]:[`${k.what}: ${nx.booked[k.what]} B of the ${k.bytes} B booked`])};
   });
   const rawOf=(l:Ledger)=>envs.reduce((n,env)=>n+(l.items[it.item]?.[env]?.raw??0),0),rawGrowth=rawOf(now.ledger)-rawOf(base.ledger);
-  return {...it,was,is,added:is.filter(e=>!allowed.has(e)),blind:(now.ledger.blind??[]).filter(b=>b.item===it.item),per,over:per.filter(p=>p.growth+p.reserved>it.perCopy*KIB),rawGrowth,rawOver:it.rawCap!==undefined&&rawGrowth>it.rawCap};
+  return {...it,was,is,added:is.filter(e=>!allowed.has(e)),blind:(now.ledger.blind??[]).filter(b=>b.item===it.item),per,over:per.filter(p=>p.growth+p.reserved>capBytes(it)),rawGrowth,rawOver:it.rawCap!==undefined&&rawGrowth>it.rawCap};
  });
  const outside=now.ledger.outside-base.ledger.outside,total=now.code-base.code;
  const problems=[...rows.flatMap(r=>[...r.added.map(e=>`${r.item}: a new copy in ${e} (its modules reached another environment)`),...r.blind.map(b=>`${r.item}: ${b.file} (${b.env}) renders its modules and the ledger cannot place it, so they cannot be measured there`),...r.over.map(p=>`${r.item}: its ${p.env} copy grew ${p.growth} B (${p.base} to ${p.now} B)${p.reserved?`, with ${p.pending.join(' and ')}`:''}, over its ${capOf(r)} per copy`),...r.rawOver?[`${r.item}: its copies grew ${r.rawGrowth} B raw in all, over its ${r.rawCap} B raw`]:[]]),
@@ -766,14 +769,14 @@ function ledgerControls(now:{ledger:Ledger;code:number},chunks:Placed[],nonArt:(
   const l=measureLedger(real?chunks.map(c=>c===real?blindChunk:c):[...chunks,blindChunk],nonArt);
   if(!flagged(l,now.code,/^viewProblem.*cannot place it/))wrong.push(`${blindDone}, which the ledger cannot place, passed`);}
  if(!flagged(copy(now.ledger),now.code+(T_KIB+1)*KIB,/over T/))wrong.push('T + 1 KiB passed');
- for(const it of ITEMS)for(const env of now.ledger.copies[it.item]??[]){const l=copy(now.ledger),x=((l.items[it.item]??={})[env]??={bytes:0,chunks:{}});x.bytes+=it.perCopy*KIB-64-pendingIn(it,now.ledger,env).reserved;if(ledger(now,{ledger:l,code:now.code}).problems.length)wrong.push(`${it.item}: 64 B under its cap (less its bookings) in ${env} failed`);}
+ for(const it of ITEMS)for(const env of now.ledger.copies[it.item]??[]){const l=copy(now.ledger),x=((l.items[it.item]??={})[env]??={bytes:0,chunks:{}});x.bytes+=capBytes(it)-64-pendingIn(it,now.ledger,env).reserved;if(ledger(now,{ledger:l,code:now.code}).problems.length)wrong.push(`${it.item}: 64 B under its cap (less its bookings) in ${env} failed`);}
  // A booking holds its bytes: growth that fits the cap only without it fails while the booked module has not landed,
  // and the same growth passes once it has.
  const flaggedBy=(l:Ledger,test:(p:string)=>boolean)=>ledger(now,{ledger:l,code:now.code}).problems.some(test);
  let bookings=0;
  for(const it of ITEMS.filter(x=>x.booked?.length))for(const env of now.ledger.copies[it.item]??[]){
   const {pending,reserved}=pendingIn(it,now.ledger,env);if(!reserved)continue;bookings++;
-  const l=copy(now.ledger),x=((l.items[it.item]??={})[env]??={bytes:0,chunks:{}});x.bytes+=it.perCopy*KIB-reserved+64;
+  const l=copy(now.ledger),x=((l.items[it.item]??={})[env]??={bytes:0,chunks:{}});x.bytes+=capBytes(it)-reserved+64;
   if(!flaggedBy(l,p=>p.startsWith(`${it.item}: its ${env} copy grew`)&&p.includes('booked for')))wrong.push(`${it.item}: growth into the ${reserved} B booked in its ${env} copy passed`);
   const landed=copy(l),y=landed.items[it.item]![env]!;y.booked??={};for(const k of pending)y.booked[k.what]=k.bytes;
   if(flaggedBy(landed,p=>p.startsWith(it.item)))wrong.push(`${it.item}: the same growth, with the booked module landed, failed`);
@@ -1263,7 +1266,7 @@ gate('e P3 item copies',!newCopies.length&&!blindRows.length,newCopies.length||b
 const rawOver=L.rows.filter(r=>r.rawOver),booked=L.rows.flatMap(r=>r.per.filter(p=>p.reserved).map(p=>`${r.item.split(',')[0]} (${p.env}) ${p.reserved} B`));
 gate('e P3 items per copy',!over.length&&!rawOver.length,over.length||rawOver.length?L.problems.filter(x=>x.includes('copy grew')||x.includes('copies grew')).join('; '):`${L.rows.filter(r=>r.per.length).length} items measured, each copy within its cap per copy with what is booked in it (${booked.join(', ')||'nothing booked'}), and each raw cap held (${L.rows.filter(r=>r.rawCap!==undefined).map(r=>`${r.item.split(' (')[0]} ${sign(r.rawGrowth)}${r.rawGrowth} B of ${r.rawCap} B`).join(', ')})`);
 // The caps times the copies sum to T: a line added later, or a cap raised, is taken from another item's cap.
-const capSum=(items:Item[])=>items.reduce((n,it)=>n+Math.round(it.perCopy*KIB)*capEnvs(it,baseL.ledger).length,0),caps=capSum(ITEMS);
+const capSum=(items:Item[])=>items.reduce((n,it)=>n+capBytes(it)*capEnvs(it,baseL.ledger).length,0),caps=capSum(ITEMS);
 const capsPlanted=capSum([...ITEMS,{item:'planted',modules:/^$/,planned:['rsc'],perCopy:(T_KIB*KIB-caps+1)/KIB}])>T_KIB*KIB&&capSum(ITEMS.map((it,i)=>i?it:{...it,perCopy:it.perCopy+0.1}))>caps;
 gate('e P3 ledger caps',caps<=T_KIB*KIB&&capsPlanted,`${ITEMS.map(it=>`${it.item.split(/[,:(]/)[0].trim()} ${capOf(it)} x ${capEnvs(it,baseL.ledger).length}`).join(', ')}: ${caps} B of T = ${T_KIB*KIB} B${capsPlanted?'; a line 1 B over what is left, and a cap raised by 0.1 KiB, are counted (planted)':'; PLANTED CONTROL FAILED'}`);
 // The since bases: re-checked where their modules are unchanged. Planted, on every since item with its blobs taken as
@@ -1327,7 +1330,7 @@ function manifestControls():string[]{
  const grew=(l:Ledger)=>(l.items[mItem.item]?.rsc?.bytes??0)-(nowL.ledger.items[mItem.item]?.rsc?.bytes??0);
  const fails=(l:Ledger)=>ledger(nowL,{ledger:l,code:nowL.code}).problems.some(p=>p.startsWith(`${mItem.item}: its rsc copy grew`));
  const ours=new Set([...SIDE_LAZY,file]);let deps=0;
- while(deps<400&&(one(entry(deps),ours).items[mItem.item]?.rsc?.bytes??0)-(was.items[mItem.item]?.rsc?.bytes??0)<=mItem.perCopy*KIB+32)deps+=4;
+ while(deps<400&&(one(entry(deps),ours).items[mItem.item]?.rsc?.bytes??0)-(was.items[mItem.item]?.rsc?.bytes??0)<=capBytes(mItem)+32)deps+=4;
  const big=measured(entry(deps),ours),small=measured(entry(0),ours),blind=measured(entry(deps),SIDE_LAZY);
  if(!fails(big))wrong.push(`${grew(big)} B of planted G entries passed the item's ${mItem.perCopy} KiB`);
  if(fails(small)||grew(small)<=0)wrong.push(`one planted G entry (${grew(small)} B) failed the item, or was not counted in it`);
