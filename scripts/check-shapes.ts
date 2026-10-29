@@ -13,7 +13,7 @@ import {onFace} from '../lib/shapes/face.ts';
 import {canonicalJson,csIdOf} from '../lib/shapes/id.ts';
 import {parseShapeMeta} from '../lib/shapes/meta.ts';
 import {createKit,type PathSeg,type Pt} from '../lib/shapes/kit/isogen.ts';
-import {POSES_P10,TORSO_P10,pchipRuns,polyP,primitives,slopeTurns,tone,type V2} from '../lib/shapes/kit/primitives.ts';
+import {POSES_P10,TORSO_P10,archP,pchipRuns,polyP,primitives,recessWalls,rectP,sampleLoop,segEnd,segStart,shiftLoop,slopeTurns,stadiumP,tone,type Loop,type V2} from '../lib/shapes/kit/primitives.ts';
 import {pruneShapes} from '../lib/shapes/prune.ts';
 import {KIT_SHAPES,KIT_SHAPE_NAMES,MAX_SHAPES,assertShapes,shapeById} from '../lib/shapes/registry.ts';
 import {PROPS,PROP_FRAME,parseShapeSpec,type Prop} from '../lib/shapes/spec.ts';
@@ -64,6 +64,11 @@ import * as studioProject from '../lib/studio/project.ts';
  *    scale of the figure without them, with a part at least 12 units across for G6 (d), and pass again at size 112, the
  *    largest scale the frame allows each (planted: the seated briefcase's old case fails G9 there); a hand prop on the
  *    head frame fails G10 (a). G0 refuses a tube path that doubles straight back.
+ *  - P14, the recess (D32, after p3-B0, so additive): its G0 rules and its rim, each with a planted case; every gate on
+ *    a recess in a block's top and sides, a cylinder's end, a board and a lid that lifts, within the byte and compile
+ *    ceilings, with no clip path and only lines and arcs; each wall closed, made of the opening's lines and arcs,
+ *    inside the opening, and filling it with the floor seen (planted: an unclipped strip leaves it); G7 on its walls
+ *    (planted: a host of one strong tone).
  *  - Kit 2 frozen (D32): the art of P10's 48 prop drawings and of kit 2's 15 examples is pinned as drawn at p3-B0, so
  *    a later kit-2 change that moves one fails (planted: one moved drawing).
  *  - Guards: the compiler and the geometry gates are deterministic and eval-free (planted lines for each word), no
@@ -487,7 +492,6 @@ const G6_MARK=12;
   ['a band off a cylinder',k2([base,{p:'ring',on:'base',at:[0,0,-4],axis:'w',r:8,band:'flush'}])],
   ['a collar\'s width on a flush band',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6,band:'flush',w:2}])],
   ['a tube behind a later part',k2([{p:'tube',path:[[0,0,0],[0,0,10]],gauge:4,behind:'base'},base])],
-  ['a recess (reserved for P14)',k2([base,{p:'recess',on:'base',face:'top',shape:'rect',at:[0,0],size:[10,10],depth:2}])],
   ['a band whose radius is not its host\'s',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,0],axis:'w',r:6.5,band:'flush'}])],
   ['a band off its host\'s axis',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[1,0,0],axis:'w',r:6,band:'flush'}])],
   ['a band past its host\'s end',k2([{p:'cyl',id:'post',from:[0,0,-14],to:[0,0,10],r:6},{p:'ring',on:'post',at:[0,0,12],axis:'w',r:6,band:'flush'}])],
@@ -949,6 +953,124 @@ const G6_MARK=12;
   rows.push(`  G10 ${nameOf(id).padEnd(13)} ${seat.issues.length?seat.issues.map(i=>i.message).join('; '):'passes'}; G12 ${light(ends).length?light(ends).map(i=>`${i.part} ${/at \([^)]*\)/.exec(i.message)![0]}`).join(', ')+' land on nothing':'passes'}; (e) ${light(crowds).length?[...new Set(light(crowds).map(i=>`${i.part}/${/from (\S+?)'s/.exec(i.message)![1]}`))].join(', '):'passes'} (${seat.pairs} pairs, ${seat.samples} samples)`);
  }
  console.log(`  G10 and G12 (reported for the P2 shapes, light state; tolerances ${JSON.stringify(G10)}, G12 ${JSON.stringify(G12)}, (e) ${JSON.stringify(CROWD)}):\n${rows.join('\n')}`);
+ ok();
+}
+
+// ---- P14, the recess (WS-Ba step 8; D32): a new part kind, so additive (the freeze pin below proves no kit-2 drawing
+// moved). G0 with the rim compile.ts holds, every gate on a recess in each kind of face a host turns to the eye, each
+// wall clipped to its opening exactly (no clip path, nothing flattened), G7 on its walls, and the planted controls.
+{
+ const k2=(parts:object[],extra:object={})=>({kit:2,label:'P14 control',family:'teal',parts,...extra}) as unknown as ShapeSpec;
+ const box={p:'box',id:'body',at:[-16,-16,-14],size:[32,32,20]};
+ const cut=(o:object)=>({p:'recess',on:'body',face:'top',shape:'rect',at:[0,0],size:[16,16],depth:6,...o});
+ const only=(issues:ShapeIssue[],gate:ShapeIssue['gate'],what:string)=>{
+  assert.ok(issues.length>0,`${what}: refused`);
+  assert.deepEqual([...new Set(issues.map(i=>i.gate))],[gate],`${what}: refused by ${gate} alone, not ${issues.map(i=>`${i.gate} ${i.message}`).join('; ')}`);
+ };
+ assert.deepEqual(validateShape(k2([box,cut({})])),[],'P14: a recess in a block\'s top passes G0-G13');
+ for(const [what,bad] of [
+  ['a recess in a kit-1 spec',{kit:1,label:'X',family:'teal',parts:[box,cut({})]}],
+  ['a recess on a face its host has not (a flat plate turns only its top to the eye)',k2([{p:'plate',id:'body',at:[0,0,-14],plane:'uv',profile:{shape:'rect',w:30,h:30},t:4},cut({face:'left',size:[10,3],depth:1})])],
+  ['a recess that leaves less than 0.5 of floor',k2([box,cut({depth:20})])],
+  ['a recess painted after another part (which it could paint over)',k2([box,{p:'box',id:'other',at:[20,-4,-14],size:[8,8,8]},cut({})])],
+  ['a recess that moves without its host',k2([box,cut({id:'hole'})],{motion:{part:'hole',verb:'blink'}})],
+  ['two recesses within 1 of each other on one face',k2([box,cut({size:[10,10],at:[-6,0]}),cut({size:[10,10],at:[4.5,0]})])],
+  ['a glyph on a recess\'s face',k2([box,cut({}),{p:'glyph',on:'body',face:'top',glyph:'dot'}])],
+  ['a stadium recess higher than it is wide',k2([box,cut({shape:'stadium',size:[6,10]})])],
+ ] as const)only(validateShape(bad as unknown as ShapeSpec),'G0',what);
+ assert.deepEqual(validateShape(k2([box,cut({size:[10,10],at:[-6,0]}),cut({size:[10,10],at:[5,0]})])),[],'P14: two recesses 1 apart on one face pass');
+ /* the rim, which needs the face's shape: compile.ts refuses the drawing (validateShape reports that it does not
+    compile), on a box's face, a cylinder's end, and a plate whose rounded edge an opening inside its box crosses */
+ const plate=(o:object)=>k2([{p:'plate',id:'body',at:[0,0,-14],plane:'uv',profile:{shape:'stadium',w:36,h:20},t:4},cut({size:[6,6],depth:2,...o})]);
+ for(const [what,bad] of [
+  ['an opening past its box face\'s rim',k2([box,cut({at:[7.5,0]})])],
+  ['an opening past its cylinder end\'s rim',k2([{p:'cyl',id:'body',from:[0,0,-14],to:[0,0,6],r:10},cut({shape:'stadium',size:[19,19]})])],
+  ['an opening inside its plate\'s box but past its rounded edge',plate({at:[13,-5]})],
+ ] as const){
+  const out=validateShape(bad as unknown as ShapeSpec);
+  assert.ok(out.some(i=>/does not keep a rim of 1 inside body's top face/.test(i.message)),`P14 planted: ${what} is refused (${out.map(i=>`${i.gate} ${i.message}`).join('; ')||'passed'})`);
+ }
+ assert.deepEqual(validateShape(plate({at:[5,-3]})),[],'P14: an opening within its plate\'s rounded edge passes');
+ /* G7: a recess reads by its walls against its face; on a host in a strong tone (one colour all over) they do not */
+ assert.ok(validateShape(k2([{...box,tone:'mark'},cut({})])).some(i=>i.gate==='G7'&&/takes its face's own tone/.test(i.message)),'P14 G7 planted: a recess in a block of one strong tone');
+ /* every gate on a recess in each kind of face, with the byte and compile ceilings; no clip path, and the recess's
+    own paths only lines and arcs (each wall is clipped exactly, nothing is flattened) */
+ const ground={p:'plate',id:'ground',at:[0,0,-26],plane:'uv',profile:{shape:'rect',w:44,h:44},t:3};
+ const block={p:'box',id:'body',on:'ground',at:[-16,-16,-23],size:[32,32,20]};
+ const examples:[string,ShapeSpec][]=[
+  ['P14 a square well in a block\'s top',k2([ground,block,cut({})])],
+  ['P14 an arch and a stadium in a block\'s two sides',k2([ground,block,cut({face:'left',shape:'arch',at:[0,-8],size:[14,14],depth:8}),cut({face:'right',shape:'stadium',size:[16,8]})])],
+  ['P14 a slot so deep its floor is hidden',k2([ground,block,cut({size:[18,3],depth:14})])],
+  ['P14 a pot (a round recess in a cylinder\'s end)',k2([ground,{p:'cyl',id:'body',on:'ground',from:[0,0,-23],to:[0,0,-3],r:14},cut({shape:'stadium',size:[22,22],depth:12})])],
+  ['P14 a letter slot in a board standing alone',k2([{p:'plate',id:'body',at:[0,0,-15],plane:'uw',profile:{shape:'arch',w:30,h:30},t:4},cut({face:'left',at:[0,8],size:[16,4],depth:2})])],
+  ['P14 a tray on a lid that lifts',k2([ground,block,{p:'box',id:'lid',on:'body',at:[-12,-12,-3],size:[24,24,6]},{p:'recess',on:'lid',face:'top',shape:'rect',at:[0,0],size:[18,18],depth:3}],
+   {motion:{part:'lid',verb:'lift'}})],
+ ];
+ const bytes:string[]=[];
+ for(const [what,spec] of examples){
+  const r=compileReport(spec),all=[...validateShape(spec),...lineEnds(r.art,r),...crowding(r.art,r)];
+  assert.deepEqual(all,[],`${what}: passes G0-G13 with G10 (e) and G12 (${all.map(i=>`${i.gate} ${i.message}`).join('; ')})`);
+  const c=Math.max(...ART_STATES.map(st=>r.art[st].clean.length)),a=Math.max(...ART_STATES.map(st=>r.art[st].animated.length));
+  assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
+  const t=compileCpu(spec);
+  assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms of main-thread CPU to compile (ceiling ${WARM_EACH_MS})`);
+  const cuts=r.plans.filter(p=>p.kind==='recess');
+  assert.ok(cuts.length>0&&cuts.every(p=>p.recess&&p.recess.walls.length>0&&!p.solid),`${what}: each recess draws its walls, and has no solid (a mark, as a glyph is)`);
+  for(const st of ART_STATES)assert.ok(!/clip-?path|<mask|\btransform=/i.test(r.art[st].clean+r.art[st].animated),`${what}: no clip path, mask or transform attribute (${st})`);
+  const els=[...r.art.light.clean.matchAll(/<(path|ellipse|circle|rect|line|polyline|polygon)\b([^>]*)>/g)];
+  assert.equal(els.length,r.owners.length,`${what}: the report names every element`);
+  els.forEach((m,k)=>{if(r.plans[r.owners[k]].kind!=='recess')return;const d=/\bd="([^"]*)"/.exec(m[2])?.[1]??'';
+   assert.ok(m[1]==='path'&&/^M[^A-Za-z]*(?:[LAZ][^A-Za-z]*)+$/.test(d),`${what}: the recess draws lines and arcs only (${d.slice(0,60)})`);});
+  exampleRuns.push({name:what.replace(/ \(.*$/,''),run:()=>geometryGates(spec,{...r})});readCrowds(what.replace(/ \(.*$/,''),r);
+  bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
+ }
+ console.log(`  P14 through G0-G13, G10 (e) and G12 (bytes clean/animated, the larger state; warm compile): ${bytes.join('; ')}`);
+ /* the walls, in the face's own (x, y), over four openings, eight ways along the face and four depths: each wall is
+    closed, made of the opening's lines and arcs (or copies of them) and lines, and lies in the opening; and the walls
+    and the floor the eye sees through the opening (the opening less its copy moved by t, counted on a grid) fill it */
+ {
+  const dense=(l:Loop,n=256)=>sampleLoop(l,n);
+  const inPoly=(P:V2[],q:V2)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>q[1])!==(P[j][1]>q[1])&&q[0]<(P[j][0]-P[i][0])*(q[1]-P[i][1])/(P[j][1]-P[i][1])+P[i][0])k=!k;return k;};
+  const edgeDist=(P:V2[],q:V2)=>{let d=Infinity;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ex=b[0]-a[0],ey=b[1]-a[1],L=ex*ex+ey*ey,u=L?Math.max(0,Math.min(1,((q[0]-a[0])*ex+(q[1]-a[1])*ey)/L)):0;d=Math.min(d,Math.hypot(q[0]-a[0]-ex*u,q[1]-a[1]-ey*u));}return d;};
+  const area=(P:V2[])=>{let a=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];a+=P[i][0]*q[1]-q[0]*P[i][1];}return Math.abs(a/2);};
+  /* within the opening, or on its edge within 1e-3 (the dense polygon's chords sag up to 2e-4 inside a curved edge) */
+  const within=(O:V2[],l:Loop)=>dense(l,64).every(q=>inPoly(O,q)||edgeDist(O,q)<=1e-3);
+  /* Sutherland-Hodgman: a polygon clipped by a convex one, both counter-clockwise */
+  const clipConvex=(subject:V2[],clip:V2[])=>{let out=subject;
+   for(let i=0;i<clip.length&&out.length;i++){const a=clip[i],b=clip[(i+1)%clip.length],side=(q:V2)=>(b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]),inp=out;out=[];
+    for(let k=0;k<inp.length;k++){const p=inp[k],q=inp[(k+1)%inp.length],sp=side(p),sq=side(q);
+     if(sp>=0)out.push(p);if((sp>=0)!==(sq>=0)){const u=sp/(sp-sq);out.push([p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]);}}}
+   return out;};
+  const openings:[string,Loop][]=[['a rect',rectP(16,10)],['a stadium',stadiumP(20,8)],['a circle',stadiumP(12,12)],['an arch',shiftLoop(archP(14,14),[0,-7])]];
+  let cases=0,walls=0;
+  for(const [name,O] of openings){
+   const P=dense(O),whole=area(P);
+   const radii=new Set(O.filter(s=>s.k==='A').map(s=>(s as {r:number}).r));
+   for(let k=0;k<8;k++)for(const d of [0.5,3,8,30]){
+    const a=(k*45+(k%2?0:10))*Math.PI/180,t:V2=[d*Math.cos(a),d*Math.sin(a)],W=recessWalls(O,t),what=`P14 walls: ${name}, t (${t[0].toFixed(2)}, ${t[1].toFixed(2)})`;
+    cases++;walls+=W.length;
+    assert.ok(W.length>0,`${what}: the eye sees a wall`);
+    let sum=0;
+    for(const w of W){
+     assert.ok(w.loop.every(s=>s.k==='L'||(s.k==='A'&&radii.has(s.r))),`${what}: a wall is lines and the opening's arcs, nothing flattened`);
+     assert.ok(w.loop.every((s,i)=>{const e=segEnd(s),n=segStart(w.loop[(i+1)%w.loop.length]);return Math.hypot(e[0]-n[0],e[1]-n[1])<1e-7;}),`${what}: a wall is a closed loop`);
+     assert.ok(within(P,w.loop),`${what}: a wall lies in the opening`);
+     sum+=area(dense(w.loop,64));
+    }
+    /* the floor the eye sees: the opening and its copy moved by t, both convex, clipped one by the other */
+    const floor=area(clipConvex(P,P.map(q=>[q[0]+t[0],q[1]+t[1]] as V2)));
+    assert.ok(Math.abs(sum+floor-whole)<=0.002*whole,`${what}: the walls (${sum.toFixed(2)}) and the floor seen (${floor.toFixed(2)}) fill the opening (${whole.toFixed(2)})`);
+   }
+  }
+  /* planted: the strip a deep recess's wall sweeps, unclipped, leaves the opening; and the walls less one do not fill it */
+  {
+   const O=rectP(16,10),t:V2=[12,-12],W=recessWalls(O,t),e=W[0].loop[0] as Extract<Loop[number],{k:'L'}>;
+   const raw:Loop=[e,{k:'L',a:e.b,b:[e.b[0]+t[0],e.b[1]+t[1]]},{k:'L',a:[e.b[0]+t[0],e.b[1]+t[1]],b:[e.a[0]+t[0],e.a[1]+t[1]]},{k:'L',a:[e.a[0]+t[0],e.a[1]+t[1]],b:e.a}];
+   assert.ok(W.every(w=>within(dense(O),w.loop))&&!within(dense(O),raw),'P14 planted: a wall\'s strip unclipped leaves the opening, and the clipped walls do not');
+   assert.ok(W.length===2&&Math.abs(area(dense(W[1].loop,64))-area(dense(O)))>1,'P14 planted: one wall alone does not fill a deep opening');
+  }
+  console.log(`  P14 walls: ${cases} openings and offsets, ${walls} walls, each closed, of the opening's lines and arcs, inside it, and filling it with the floor seen`);
+ }
  ok();
 }
 

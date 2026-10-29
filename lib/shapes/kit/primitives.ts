@@ -31,6 +31,8 @@ import type {Kit,PathSeg,Pt,Shape} from './isogen.ts';
  *  - P13 tube2Line(path, rho), tube2Segs,  a tube whose bends are 3D fillets, outlined by fitted offsets, its ends flat
  *        tube2Sides                        (the end disc's ellipse: iso on a u, v or w leg), round or cut (a cut is
  *                                          never stroked)
+ *  - P14 recess(open, frame, n, depth)   a cut into a face: the floor through the opening, and the walls the eye
+ *                                          sees, each clipped to the opening exactly (recessWalls), with no clip path
  *  - helpers onPlane, lineOn, leafP, stadiumP, archP and crossP (plus rectP and polyP).
  *  Everything here is deterministic: no Date, no Math.random, and a fixed order of operations. */
 
@@ -651,8 +653,27 @@ export function primitives(kit:Kit){
  /** A flat end's whole disc, drawn on top where it faces the eye: four Béziers (see tube2Segs). */
  function tube2Cap(c:V3,axis:'u'|'v'|'w'|V3,r:number):PathSeg[]{const E=endEllipse(c,axis,r);return [['M',[E.c[0]+E.major[0],E.c[1]+E.major[1]]],...pieceSegs({k:'E',c:E.c,M:E.major,N:E.minor,t0:0,t1:2*Math.PI},0,1),['Z']];}
 
+ /* ---------- P14 ---------- */
+ /** P14. A recess cut `depth` into a face: `open` is the opening in the face's own (x, y) on frame f (the face's
+  *  centre and its unit axes), n the face's outward normal. The eye sees the floor through the opening shifted by the
+  *  depth carried along the view onto the face (t). The floor is the opening filled in the face's tone and outlined:
+  *  where no wall covers it, that outline is the rim. The walls the eye sees (recessWalls) are painted over it, each
+  *  toned by the way it faces into the hole (P1) and outlined at 1.7. There is no clip path: each wall is clipped to
+  *  the opening exactly here, so its pieces are the opening's lines and iso arcs, their copies shifted by t, and lines
+  *  along t. */
+ function recess(open:Loop,f:Frame,n:V3,depth:number,tones:{floor:string;side:(m:V3)=>string}):{shapes:Shape[];walls:string[]}{
+  const k=dot3(n,VIEW);if(!(k>0))throw new Error('P14: a recess is cut into a face the eye sees');
+  const off=add(mul(n,-depth),mul(VIEW,depth/k)),t:V2=[dot3(off,f.e1),dot3(off,f.e2)],m=mapOf(f);
+  const shapes:Shape[]=[kit.path(loopOn(open,m),tones.floor,'stroke',1.7)],walls:string[]=[];
+  for(const w of recessWalls(open,t)){
+   const into=unit(mul(add(mul(f.e1,w.normal[0]),mul(f.e2,w.normal[1])),-1)),tn=tones.side(into);
+   walls.push(tn);shapes.push(kit.path(loopOn(w.loop,m),tn,'stroke',1.7));
+  }
+  return {shapes,walls};
+ }
+
  return {P,dir,mapOf,at,ellipseOf,segsOn,loopOn,onPlane,lineOn,extrude,plate3,cylAxis,ringAxis,discAxis,visibleArc,axisEllipse,
-  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Fillets,tube2Segs,tube2Sides,tube2Cap};
+  ellipsoidOutline,convex,union,unionDense,lathe,latheDense,latheSegs,latheProfile,tube,tubeSegs,fullEllipse,lathe2,figure,bandArc,tube2Line,tube2Fillets,tube2Segs,tube2Sides,tube2Cap,recess};
 }
 export type Primitives=ReturnType<typeof primitives>;
 /** How P13 closes a run's end: `flat`, the end disc square to its leg, of radius r (world units), the leg along
@@ -1086,4 +1107,156 @@ function newton(b:Bez,p:V2,t:number):number{
  const num=qx*d1x+qy*d1y,den=d1x*d1x+d1y*d1y+qx*d2x+qy*d2y;
  if(den===0)return t;
  const r=t-num/den;return r<0?0:r>1?1:r;
+}
+
+/* ---------- P14's geometry (kit 2, additive) ---------- */
+/** A loop moved by v in its own plane: as exact as the loop. */
+export function shiftLoop(l:Loop,v:V2):Loop{return l.map(s=>shiftSeg(s,v));}
+function shiftSeg(s:Seg,v:V2):Seg{
+ if(s.k==='L')return {k:'L',a:add2(s.a,v),b:add2(s.b,v)};
+ if(s.k==='A')return {...s,c:add2(s.c,v)};
+ return {k:'C',p:[add2(s.p[0],v),add2(s.p[1],v),add2(s.p[2],v),add2(s.p[3],v)]};
+}
+/** The piece of a line or arc between parameters u0 and u1 (an opening is lines and arcs). */
+function subSeg(s:Seg,u0:number,u1:number):Seg{
+ if(s.k==='L')return {k:'L',a:segPoint(s,u0),b:segPoint(s,u1)};
+ if(s.k==='A')return {k:'A',c:s.c,r:s.r,a0:s.a0+(s.a1-s.a0)*u0,a1:s.a0+(s.a1-s.a0)*u1};
+ throw new Error('P14: an opening is lines and arcs');
+}
+const segLength=(s:Seg)=>s.k==='L'?len2(sub2(s.b,s.a)):s.k==='A'?Math.abs(s.a1-s.a0)*s.r:len2(sub2(s.p[3],s.p[0]));
+/** Where angle th falls on an arc, as its parameter (0 at a0, 1 at a1), or null when it is off the arc. */
+function arcParam(s:Extract<Seg,{k:'A'}>,th:number,eps=1e-9):number|null{
+ const lo=Math.min(s.a0,s.a1),hi=Math.max(s.a0,s.a1),k=Math.ceil((lo-eps-th)/(2*Math.PI)),a=th+2*Math.PI*k;
+ if(a>hi+eps)return null;
+ const u=(a-s.a0)/(s.a1-s.a0);return Math.min(1,Math.max(0,u));
+}
+/** Where a line from p along d (p + λd) meets a line or arc: each λ and the parameter on the other. */
+function lineHits(p:V2,d:V2,s:Seg):{lam:number;u:number}[]{
+ const out:{lam:number;u:number}[]=[];
+ if(s.k==='L'){
+  const e=sub2(s.b,s.a),den=cross2(d,e);if(Math.abs(den)<1e-12)return out;
+  const w=sub2(s.a,p),lam=cross2(w,e)/den,u=cross2(w,d)/den;
+  if(u>=-1e-9&&u<=1+1e-9)out.push({lam,u:Math.min(1,Math.max(0,u))});
+  return out;
+ }
+ if(s.k!=='A')throw new Error('P14: an opening is lines and arcs');
+ const f=sub2(p,s.c),A=dot2(d,d),B=2*dot2(f,d),C=dot2(f,f)-s.r*s.r,disc=B*B-4*A*C;
+ if(disc<0||A<1e-24)return out;
+ const q=Math.sqrt(disc);
+ for(const lam of disc===0?[-B/(2*A)]:[(-B-q)/(2*A),(-B+q)/(2*A)]){const x=add2(f,mul2(d,lam)),u=arcParam(s,Math.atan2(x[1],x[0]));if(u!==null)out.push({lam,u});}
+ return out;
+}
+/** The parameters along a where a and b (lines or arcs) cross. */
+function crossingsOn(a:Seg,b:Seg):number[]{
+ if(a.k==='L'){const d=sub2(a.b,a.a);return lineHits(a.a,d,b).filter(h=>h.lam>=-1e-9&&h.lam<=1+1e-9).map(h=>Math.min(1,Math.max(0,h.lam)));}
+ if(a.k!=='A')throw new Error('P14: an opening is lines and arcs');
+ if(b.k==='L')return lineHits(b.a,sub2(b.b,b.a),a).filter(h=>h.lam>=-1e-9&&h.lam<=1+1e-9).map(h=>h.u);
+ if(b.k!=='A')throw new Error('P14: an opening is lines and arcs');
+ /* two circles: the points on the line between their centres' radical axis */
+ const D=sub2(b.c,a.c),dd=len2(D);
+ if(dd<1e-12||dd>a.r+b.r+1e-12||dd<Math.abs(a.r-b.r)-1e-12)return [];
+ const x=(dd*dd+a.r*a.r-b.r*b.r)/(2*dd),h=Math.sqrt(Math.max(0,a.r*a.r-x*x)),m=add2(a.c,mul2(D,x/dd)),n:V2=[-D[1]/dd,D[0]/dd],out:number[]=[];
+ for(const pt of h<1e-12?[m]:[add2(m,mul2(n,h)),add2(m,mul2(n,-h))]){
+  const ua=arcParam(a,Math.atan2(pt[1]-a.c[1],pt[0]-a.c[0])),ub=arcParam(b,Math.atan2(pt[1]-b.c[1],pt[0]-b.c[0]));
+  if(ua!==null&&ub!==null)out.push(ua);
+ }
+ return out;
+}
+/** Inside a closed loop of lines and arcs (even-odd, exact: a ray along +x against each line and circle). */
+function insideLoop(l:Loop,p:V2):boolean{
+ let inside=false;
+ for(const s of l){
+  if(s.k==='L'){const a=s.a,b=s.b;if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;continue;}
+  if(s.k!=='A')throw new Error('P14: an opening is lines and arcs');
+  const dy=p[1]-s.c[1];if(Math.abs(dy)>=s.r)continue;
+  const dx=Math.sqrt(s.r*s.r-dy*dy);
+  for(const x of [s.c[0]-dx,s.c[0]+dx]){
+   if(x<=p[0])continue;
+   const u=arcParam(s,Math.atan2(dy,x-s.c[0]),0);
+   /* the half-open rule at an arc's ends, as for a line's (an end on the ray is below it): an end counts when the arc
+      rises from it */
+   if(u===null)continue;
+   if(u<=1e-12||u>=1-1e-12){const end=segPoint(s,u<0.5?0:1),other=segPoint(s,u<0.5?1e-6:1-1e-6);if(!(other[1]>end[1]))continue;}
+   inside=!inside;
+  }
+ }
+ return inside;
+}
+/** P14's walls, in the face's own (x, y). `open` is the opening (convex, counter-clockwise, lines and arcs) and `t` the
+ *  floor's offset as the eye sees it (the depth carried along the view onto the face). The floor shows through the
+ *  opening shifted by t; the walls the eye sees stand on the opening's trailing side (where its outward normal points
+ *  against t), split where the edge turns by 40 degrees or more. Each wall is the strip its edge sweeps along t,
+ *  clipped to the opening exactly: its far side is the edge's copy shifted by t where that copy lies in the opening,
+ *  and the opening's own edge where it does not (found by casting along t). So every piece is one of the opening's
+ *  lines or arcs, a copy of one shifted by t, or a line along t, and nothing is flattened. `normal` is each wall's mean
+ *  outward normal of the opening (the wall faces the other way, into the hole). */
+export function recessWalls(open:Loop,t:V2):{loop:Loop;normal:V2}[]{
+ const loop=loopArea(open)<0?reverseLoop(open):open,T=len2(t);
+ if(T<1e-9)return [];
+ const phi=Math.atan2(t[1],t[0]);
+ /* the outward normal at u: the tangent turned a quarter clockwise (the loop runs counter-clockwise) */
+ const normal=(s:Seg,u:number):V2=>unit2((([x,y])=>[y,-x] as V2)(segTangent(s,u)));
+ type Piece={s:Seg;vis:boolean;n0:V2;n1:V2};
+ const pieces:Piece[]=[];
+ for(const s of loop){
+  const cuts:number[]=[];
+  if(s.k==='A')for(const th of [phi+Math.PI/2,phi-Math.PI/2]){const u=arcParam(s,th,0);if(u!==null&&u>1e-9&&u<1-1e-9)cuts.push(u);}
+  cuts.sort((a,b)=>a-b);
+  let from=0;
+  for(const u of [...cuts,1]){const g=subSeg(s,from,u);if(segLength(g)>1e-9)pieces.push({s:g,vis:dot2(normal(g,0.5),t)<-1e-9,n0:normal(g,0),n1:normal(g,1)});from=u;}
+ }
+ const n=pieces.length,COS40=Math.cos(40*Math.PI/180),sharp=(k:number)=>dot2(pieces[(k-1+n)%n].n1,pieces[k].n0)<COS40;
+ let start=0;for(let k=0;k<n;k++)if(!pieces[k].vis||sharp(k)){start=k;break;}
+ const bands:Seg[][]=[];let cur:Seg[]=[];
+ for(let i=0;i<n;i++){const k=(start+i)%n,p=pieces[k];if(!p.vis){if(cur.length)bands.push(cur);cur=[];continue;}if(cur.length&&sharp(k)){bands.push(cur);cur=[];}cur.push(p.s);}
+ if(cur.length)bands.push(cur);
+ /* the farthest point along t that a ray from q still meets the opening's edge (0 when it leaves at once) */
+ const exit=(q:V2)=>{let best=0;for(const s of loop)for(const h of lineHits(q,t,s))if(h.lam>1e-9&&h.lam>best)best=h.lam;return best;};
+ const far=(q:V2)=>add2(q,mul2(t,Math.min(1,exit(q))));
+ /* where a point lies on the opening's edge: the segment and its parameter (an end of a segment counts as the start
+    of the next when `start`, as the end of the one before otherwise) */
+ const locate=(x:V2,startSide:boolean):[number,number]=>{
+  let best:[number,number]=[0,0],bd=Infinity;
+  loop.forEach((s,i)=>{
+   let u:number;
+   if(s.k==='L'){const e=sub2(s.b,s.a);u=Math.min(1,Math.max(0,dot2(sub2(x,s.a),e)/dot2(e,e)));}
+   else if(s.k==='A'){const a=arcParam(s,Math.atan2(x[1]-s.c[1],x[0]-s.c[0]),1e-6);if(a===null)return;u=a;}
+   else return;
+   const d=len2(sub2(segPoint(s,u),x));
+   if(d<bd-1e-9||(Math.abs(d-bd)<=1e-9&&(startSide?u<0.5:u>0.5))){bd=d;best=[i,u];}
+  });
+  if(startSide&&best[1]>1-1e-9)return [(best[0]+1)%loop.length,0];
+  if(!startSide&&best[1]<1e-9)return [(best[0]-1+loop.length)%loop.length,1];
+  return best;
+ };
+ /* the opening's edge from a to b, counter-clockwise */
+ const along=(a:V2,b:V2):Seg[]=>{
+  if(len2(sub2(a,b))<1e-9)return [];
+  const [i,ua]=locate(a,true),[j,ub]=locate(b,false),out:Seg[]=[];
+  if(i===j&&ua<=ub)return [subSeg(loop[i],ua,ub)];
+  out.push(subSeg(loop[i],ua,1));
+  for(let k=(i+1)%loop.length;k!==j;k=(k+1)%loop.length)out.push(loop[k]);
+  out.push(subSeg(loop[j],0,ub));
+  return out;
+ };
+ const rev=(segs:Seg[])=>segs.slice().reverse().map(segReverse);
+ const line=(a:V2,b:V2):Seg[]=>len2(sub2(b,a))>1e-9?[{k:'L',a,b}]:[];
+ return bands.map(band=>{
+  const farSide:Seg[]=[];
+  for(const e of band){
+   const moved=shiftSeg(e,t),us=[0,1];
+   for(const s of loop)for(const u of crossingsOn(moved,s))if(u>1e-9&&u<1-1e-9)us.push(u);
+   us.sort((a,b)=>a-b);
+   for(let k=1;k<us.length;k++){
+    const u0=us[k-1],u1=us[k];if(u1-u0<1e-9)continue;
+    if(insideLoop(loop,segPoint(moved,(u0+u1)/2)))farSide.push(subSeg(moved,u0,u1));
+    else farSide.push(...rev(along(far(segPoint(e,u1)),far(segPoint(e,u0)))));
+   }
+  }
+  const qa=segStart(band[0]),qb=segEnd(band[band.length-1]);
+  const wall=[...band,...line(qb,far(qb)),...rev(farSide),...line(far(qa),qa)].filter(s=>segLength(s)>1e-9);
+  let nm:V2=[0,0];
+  for(const s of band){if(s.k==='L'){nm=add2(nm,mul2(normal(s,0.5),9*segLength(s)));continue;}for(let i=0;i<=8;i++)nm=add2(nm,normal(s,i/8));}
+  return {loop:wall,normal:unit2(nm)};
+ });
 }

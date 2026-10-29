@@ -39,7 +39,10 @@ import {KIT_MAJORS,ShapeError,type KitMajor,type ShapeIssue,type ShapeSpec} from
  *                                        never doubles straight back (G0)
  *  - figure  {pose, at?, face?, prop?}   a person standing or sitting at (u, v), facing left or right, with at most one
  *                                        prop from PROPS (P10); it takes `id` and `on`, and no tone or role
- *  - recess  {on, face, shape, at, size, depth}  a cut into a face of its host (P14; reserved until P14 is drawn)
+ *  - recess  {on, face, shape, at, size, depth}  a cut `depth` into a face of its host (P14): a box's top, left or
+ *                                        right, or the face a plate, extrusion or cylinder turns to the eye; its
+ *                                        opening a rect, stadium or arch profile `size` across, at `at` in the face's
+ *                                        own axes (a glyph's) from its centre; a mark, painted straight after its host
  *  and `role: 'detail'` on a solid (G1 bounds it).
  *
  *  This module is G0 (grammar): the schema plus the cross-field rules below. The other gates, which need geometry or
@@ -169,6 +172,20 @@ const RANGES:Record<Exclude<Verb,'blink'>,[number,number,string]>={drop_in:[1,60
 
 /** P12's collar width when a spec leaves it out (compile.ts draws it). */
 export const COLLAR_W=3;
+/** P14: the least rim a recess's opening keeps inside its face (world units; compile.ts holds it to the face's shape),
+ *  the least floor it leaves inside its host, and the least gap between two recesses on one face. */
+export const RECESS_RIM=1,RECESS_FLOOR=0.5;
+/** How thick a host is behind one of its faces: what a recess on that face may cut into. */
+function thicknessOf(p:SpecPart,face:Face):number|undefined{
+ if(p.p==='box')return p.size[{top:2,left:1,right:0}[face]];
+ if(p.p==='cyl'){const a=cylAxis(p.from,p.to);if(!a)return undefined;const k=AXES.indexOf(a);return Math.abs(p.to[k]-p.from[k]);}
+ if(p.p==='plate')return p.t;
+ if(p.p==='extrude')return p.depth;
+ return undefined;
+}
+/** A recess's opening box in its face's own axes: [x0, y0, x1, y1] (an arch stands on its base at `at`). */
+const openingBox=(p:Extract<SpecPart,{p:'recess'}>):[number,number,number,number]=>{const [x,y]=p.at,[w,h]=p.size;
+ return p.shape==='arch'?[x-w/2,y,x+w/2,y+h]:[x-w/2,y-h/2,x+w/2,y+h/2];};
 /** The cross-field rules of G0. */
 function grammar(s:KitShapeSpec):ShapeIssue[]{
  const out:ShapeIssue[]=[],issue=(message:string,part?:string)=>out.push({gate:'G0',...(part?{part}:{}),message});
@@ -235,11 +252,10 @@ function kit2(s:KitShapeSpec,p:SpecPart,index:Map<string,number>,name:string,iss
   const cross=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   if(cross.every(x=>x===0)&&a[0]*b[0]+a[1]*b[1]+a[2]*b[2]<0)issue(`the tube's path doubles straight back at point ${k} (${p.path[k].join(', ')}): a tube turns less than a half turn at each point`,name);
  }
- if(p.p==='recess')issue('recess is reserved for P14, which is not drawn yet',name);
 }
 /** G0's kit-2 rules over the whole spec: collars on one host do not overlap, a collar moves only with its host (the
- *  host draws it), and a tube drawn behind a part moves with it or stays with it (its back chunk is painted in that
- *  part's place). */
+ *  host draws it), a tube drawn behind a part moves with it or stays with it (its back chunk is painted in that
+ *  part's place), and a recess's rules (recessRules). */
 function kit2Whole(s:KitShapeSpec,issue:(message:string,part?:string)=>void){
  const moving=movingParts(s),ids=new Map<string,number>();s.parts.forEach((p,i)=>{if(p.id!==undefined&&!ids.has(p.id))ids.set(p.id,i);});
  const spans=new Map<string,[number,number,string][]>();
@@ -251,6 +267,29 @@ function kit2Whole(s:KitShapeSpec,issue:(message:string,part?:string)=>void){
   if(p.p==='ring'&&p.band==='collar'&&p.on!==undefined){const k=AXES.indexOf(p.axis),w=(p.w??COLLAR_W)/2,list=spans.get(p.on)??[];
    for(const [a,b,other] of list)if(p.at[k]-w<b&&p.at[k]+w>a)issue(`collars ${other} and ${name} overlap on ${p.on}`,name);
    list.push([p.at[k]-w,p.at[k]+w,name]);spans.set(p.on,list);}
+  if(p.p==='recess')recessRules(s,p,i,ids,moving,issue);
+ });
+}
+/** G0 for a recess (P14). It is cut into a face its host has, no deeper than leaves a floor of RECESS_FLOOR; it is
+ *  painted straight after its host, or after its host's other glyphs and recesses, so no part between them can be
+ *  painted over by it; it moves only with its host; two recesses on one face keep RECESS_RIM apart; and it does not
+ *  share a face with a glyph (one would be drawn over the other's hole). A stadium is at least as wide as it is high,
+ *  as a stadium profile is. */
+function recessRules(s:KitShapeSpec,p:Extract<SpecPart,{p:'recess'}>,i:number,ids:Map<string,number>,moving:Set<number>,issue:(message:string,part?:string)=>void){
+ const name=p.id??`#${i}`,h=ids.get(p.on),host=h===undefined||h>=i?undefined:s.parts[h];
+ if(p.shape==='stadium'&&p.size[0]<p.size[1])issue('a stadium is at least as wide as it is high',name);
+ if(!host||h===undefined)return;
+ if(!facesOf(host).includes(p.face)){issue(`${p.on} has no ${p.face} face for a recess`,name);return;}
+ const thick=thicknessOf(host,p.face);
+ if(thick!==undefined&&p.depth>thick-RECESS_FLOOR+1e-9)issue(`a recess is at most ${thick-RECESS_FLOOR} deep on ${p.on}'s ${p.face} face, which is ${thick} thick, so ${RECESS_FLOOR} of floor stays`,name);
+ for(let k=h+1;k<i;k++){const q=s.parts[k];if(!((q.p==='glyph'||q.p==='recess')&&q.on===p.on)){issue(`a recess is painted straight after its host (${p.on}), or after its host's other glyphs and recesses, not after ${q.id??`#${k}`}`,name);break;}}
+ if(moving.has(h)!==moving.has(i))issue(`a recess moves only with its host (${p.on})`,name);
+ const mine=openingBox(p);
+ s.parts.forEach((q,k)=>{
+  if(k===i||q.on!==p.on)return;
+  if(q.p==='glyph'&&q.face===p.face)issue(`a glyph and a recess do not share ${p.on}'s ${p.face} face`,name);
+  if(q.p==='recess'&&k<i&&q.face===p.face){const o=openingBox(q),gap=Math.max(o[0]-mine[2],mine[0]-o[2],o[1]-mine[3],mine[1]-o[3]);
+   if(gap<RECESS_RIM-1e-9)issue(`recesses ${q.id??`#${k}`} and ${name} on ${p.on}'s ${p.face} face keep ${RECESS_RIM} apart`,name);}
  });
 }
 const polyArea=(pts:readonly (readonly number[])[])=>{let a=0;for(let i=0;i<pts.length;i++){const q=pts[(i+1)%pts.length];a+=pts[i][0]*q[1]-q[0]*pts[i][1];}return a/2;};

@@ -1,8 +1,8 @@
 import {createKit,type Anim,type Kit,type KitPalette,type Layout,type PaletteToken,type PathSeg,type Pt,type Shape} from './kit/isogen.ts';
-import {AXIS_FRAME,AXIS_VEC,ISO_RX,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,stadiumP,tone,turnLoop,unit,
+import {AXIS_FRAME,AXIS_VEC,ISO_RX,STRONG,VIEW,add,archP,crossP,fitPath,leafP,loopBox,mul,polyP,primitives,rectP,sampleLoop,shiftLoop,stadiumP,tone,turnLoop,unit,
  type Capsule,type Frame,type Loop,type Primitives,type Solid,type ToneName,type TubeEnd,type UnionMemberGeom,type V2,type V3} from './kit/primitives.ts';
 import {onFace,onOrIn} from './face.ts';
-import {AXIS_FACE,COLLAR_W,PLANE_FACE,PROP_FRAME,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
+import {AXIS_FACE,COLLAR_W,PLANE_FACE,PROP_FRAME,RECESS_RIM,cylAxis,movingParts,parseShapeSpec,roleOf,type Axis,type Face,type KitShapeSpec,type Plane,type Profile,
  type PropFrame,type Role,type SpecPart} from './spec.ts';
 import {KIT_SHAPES,shapeById} from './registry.ts';
 import {ART_STATES,ShapeError,type ArtEntry,type CsId,type IconArt,type KitMajor,type ShapeSpec} from './types.ts';
@@ -85,7 +85,9 @@ export type PartPlan={index:number;name:string;kind:SpecPart['p'];role:Role;box:
    *  units), which G10 (g) holds it to */
   bends?:{at:V3;r:number;want:number}[]};
  /** a tube's back chunks (P13's `behind`): each solid, and the part it is painted just before */
- chunks?:{solid:Solid;before:number}[]};
+ chunks?:{solid:Solid;before:number}[];
+ /** a recess (P14): the face it is cut into, that face's token (its floor's), and each wall's token (G7 reads them) */
+ recess?:{face:Face;floor:PaletteToken;walls:PaletteToken[]}};
 /** A fitted or union outline before layout: its part, its dense outline (a union's is made when read) and the curve
  *  drawn for it. */
 export type FittedOutline={part:number;dense:Pt[];path:PathSeg[]};
@@ -130,9 +132,9 @@ function profiled(c:Ctx,i:number,prof:Profile){
  return hit;
 }
 const hostOf=(c:Ctx,p:SpecPart)=>p.on===undefined?undefined:c.ids.get(p.on);
-/** The face a glyph is drawn on: its centre, axes, size and the world axis it faces. */
+/** The face a glyph is drawn on, or a recess cut into: its centre, axes, size and the world axis it faces. */
 function faceOf(c:Ctx,g:SpecPart):Face3|undefined{
- if(g.p!=='glyph')return undefined;
+ if(g.p!=='glyph'&&g.p!=='recess')return undefined;
  const h=hostOf(c,g);if(h===undefined)return undefined;
  const host=c.s.parts[h],[e1,e2]=FACE_FRAME[g.face],axis=FACE_AXIS[g.face];
  if(host.p==='box'){
@@ -172,8 +174,11 @@ function worldBox(c:Ctx,p:SpecPart,i:number):[V3,V3]{
   case 'tube':for(const q of p.path)take(q);break;
   case 'ring':{const [e1,e2]={w:PLANE_AXES.uv,v:PLANE_AXES.uw,u:PLANE_AXES.vw}[p.axis];for(const s of [-1,1])for(const t of [-1,1])take(add(add(p.at as V3,mul(e1,s*p.r)),mul(e2,t*p.r)));break;}
   case 'glyph':{const f=faceOf(c,p);if(f){const s=glyphSize(p,f);for(const a of [-1,1])for(const b of [-1,1])take(add(add(f.centre,mul(f.e1,a*s/2)),mul(f.e2,b*s/2)));}break;}
-  /* a figure's box comes from its pose table, when it is drawn; a recess is not drawn yet */
-  case 'figure':case 'recess':take([0,0,0]);break;
+  /* a figure's box comes from its pose table, when it is drawn */
+  case 'figure':take([0,0,0]);break;
+  /* a recess: its opening on its face, and its floor, depth inside */
+  case 'recess':{const f=faceOf(c,p);if(!f){take([0,0,0]);break;}const b=loopBox(recessOpening(p)),n=AXIS_VEC[f.axis];
+   for(const x of [b[0],b[2]])for(const y of [b[1],b[3]])for(const z of [0,-p.depth])take(add(add(add(f.centre,mul(f.e1,x)),mul(f.e2,y)),mul(n,z)));break;}
  }
  return [lo,hi];
 }
@@ -410,8 +415,44 @@ function drawGlyph(c:Ctx,p:Extract<SpecPart,{p:'glyph'}>,plan:PartPlan,T:Tones):
  const subs=pts[p.glyph].map(line=>pr.lineOn(line,fr));
  return [subs.length===1?kit.line(subs[0],t,GLYPH_W[p.glyph]):kit.path(subs.flatMap(l=>l.map((q,k)=>[k?'L':'M',q] as ['M'|'L',Pt])),'none',t,GLYPH_W[p.glyph])];
 }
-/** What kit 2 does not draw yet throws, so no draft is authored on art that a later drawer would move. */
-const notYet=(what:string,step:string,part:string)=>{throw new ShapeError(`Kit 2 does not draw ${what} yet (${step}).`,[{gate:'G0',part,message:`${what} is not drawn yet (${step})`}]);};
+/** A recess's opening in its face's own axes, from the face's centre. */
+const recessOpening=(p:Extract<SpecPart,{p:'recess'}>)=>shiftLoop(profileLoop({shape:p.shape,w:p.size[0],h:p.size[1]} as Profile),p.at as V2);
+/** P14, a recess (D32): a cut `depth` into a face of its host (a box's three; a plate's, an extrusion's or a cylinder's
+ *  face toward the eye), its opening `shape` (rect, stadium or arch, `size` across) at `at` in the face's own axes (as
+ *  a glyph's) from the face's centre. Its floor takes the face's token, and each wall the host's P1 tone for the way it
+ *  faces into the hole. It is a mark (G1) drawn on its face, as a glyph is, so it has no solid for G9 and G10; G0 keeps
+ *  it straight after its host and no deeper than the host, and here, with the face's shape in hand, keeps a rim of
+ *  RECESS_RIM round its opening inside the face. */
+function drawRecess(c:Ctx,p:Extract<SpecPart,{p:'recess'}>,plan:PartPlan):Shape[]{
+ const f=faceOf(c,p),h=hostOf(c,p),off=(why:string):never=>{throw new ShapeError(`The recess ${plan.name} ${why}.`,[{gate:'G0',part:plan.name,message:`the recess ${why}`}]);};
+ if(!f||h===undefined)return off('is not on a face of its host');
+ const host=c.s.parts[h],H=tonesOf(host),n=AXIS_VEC[f.axis],open=recessOpening(p),b=loopBox(open);
+ /* the rim: the opening stays RECESS_RIM inside the face (exactly on a box's face and a cylinder's end; on a plate's
+    or an extrusion's profile, against its edge at 48 points a curve) */
+ const rim=`does not keep a rim of ${RECESS_RIM} inside ${host.id??`#${h}`}'s ${p.face} face`;
+ if(host.p==='box'){if(b[0]<-f.dims[0]/2+RECESS_RIM-1e-9||b[2]>f.dims[0]/2-RECESS_RIM+1e-9||b[1]<-f.dims[1]/2+RECESS_RIM-1e-9||b[3]>f.dims[1]/2-RECESS_RIM+1e-9)off(rim);}
+ else if(host.p==='cyl'){
+  /* the farthest point of each line (an end) and arc (an end, or where it points away from the centre) */
+  let far=0;for(const s of open){
+   const ends=[s.k==='L'?s.a:s.k==='A'?[s.c[0]+s.r*Math.cos(s.a0),s.c[1]+s.r*Math.sin(s.a0)] as V2:s.p[0],s.k==='L'?s.b:s.k==='A'?[s.c[0]+s.r*Math.cos(s.a1),s.c[1]+s.r*Math.sin(s.a1)] as V2:s.p[3]];
+   for(const q of ends)far=Math.max(far,Math.hypot(q[0],q[1]));
+   if(s.k==='A'){const th=Math.atan2(s.c[1],s.c[0]),lo=Math.min(s.a0,s.a1),hi=Math.max(s.a0,s.a1);for(let k=-2;k<=2;k++){const a=th+2*Math.PI*k;if(a>=lo&&a<=hi)far=Math.max(far,Math.hypot(s.c[0],s.c[1])+s.r);}}
+  }
+  if(far>host.r-RECESS_RIM+1e-9)off(rim);
+ }
+ else if(host.p==='plate'||host.p==='extrude'){
+  const [a1,a2]=PLANE_AXES[host.plane],poly=sampleLoop(profiled(c,h,host.profile).loop,48),inPlane=(q:V2):V2=>{const w=add(add(f.centre,mul(f.e1,q[0])),mul(f.e2,q[1]));const d:V3=[w[0]-host.at[0],w[1]-host.at[1],w[2]-host.at[2]];return [d[0]*a1[0]+d[1]*a1[1]+d[2]*a1[2],d[0]*a2[0]+d[1]*a2[1]+d[2]*a2[2]];};
+  const inside=(q:V2)=>{let k=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++)if((poly[i][1]>q[1])!==(poly[j][1]>q[1])&&q[0]<(poly[j][0]-poly[i][0])*(q[1]-poly[i][1])/(poly[j][1]-poly[i][1])+poly[i][0])k=!k;return k;};
+  const edge=(q:V2)=>{let d=Infinity;for(let i=0;i<poly.length;i++){const a=poly[i],e=poly[(i+1)%poly.length],ex=e[0]-a[0],ey=e[1]-a[1],L=ex*ex+ey*ey,t=L?Math.max(0,Math.min(1,((q[0]-a[0])*ex+(q[1]-a[1])*ey)/L)):0;d=Math.min(d,Math.hypot(q[0]-a[0]-ex*t,q[1]-a[1]-ey*t));}return d;};
+  if(sampleLoop(open,48).map(inPlane).some(q=>!inside(q)||edge(q)<RECESS_RIM-1e-6))off(rim);
+ }
+ else off('is not on a face of its host');
+ const floor=c.plans[h].faces[p.face]??H.own(n);
+ const r=c.pr.recess(open,{o:f.centre,e1:f.e1,e2:f.e2},n,p.depth,{floor,side:m=>H.side(m)});
+ plan.faces={[p.face]:floor,...(r.walls.length?{side:r.walls[0] as PaletteToken}:{})};plan.top=floor;
+ plan.recess={face:p.face,floor,walls:r.walls as PaletteToken[]};
+ return r.shapes;
+}
 function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
  switch(p.p){
   case 'box':return drawBox(c,p,plan,T);
@@ -424,7 +465,7 @@ function drawPart(c:Ctx,p:SpecPart,plan:PartPlan,T:Tones):Shape[]{
   case 'ring':return drawRing(c,p,plan,T);
   case 'glyph':return drawGlyph(c,p,plan,T);
   case 'figure':return drawFigure(c,p,plan,T);
-  case 'recess':return notYet('a recess','P14, WS-Ba step 8',plan.name);
+  case 'recess':return drawRecess(c,p,plan);
  }
 }
 

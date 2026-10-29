@@ -30,7 +30,8 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeIssue,type ShapeSpec} fr
  *    measured without it too; the motion's extent holds the prop.
  *  - G7 contrast: every mark differs from its `on` host's top-face tone (the token of the host's up-facing surface,
  *    PartPlan.top) by at least 0.12 in WCAG 2.x relative luminance (sRGB linearised) of the resolved hex, in all 6
- *    states; a figure's prop, in every tone it is drawn in, from the piece it rests on.
+ *    states; a figure's prop, in every tone it is drawn in, from the piece it rests on; a recess's walls from the face
+ *    it is cut into (another token, and 0.12 in the three light states).
  *  - G9 depth order (kit 2; reported for kit 1 by check-shapes): lib/shapes/depth.ts.
  *  - G10 seated, (a)-(d) and (f)-(i) (kit 2; reported for kit 1 by check-shapes): lib/shapes/seat.ts. (e) and G12 read
  *    the compiled SVG, so scripts/lib/screen-gates.ts has them; build-shapes, shape-draft and check-shapes run them.
@@ -184,6 +185,20 @@ function contrast(s:KitShapeSpec,plans:PartPlan[],issue:Issue){
   if(p.prop)for(const st of ART_STATES)for(const t of p.prop.tones){
    const pal=kit.pal(s.family,st),d=Math.abs(luminance(pal[t])-luminance(pal[p.prop.host]));
    if(d<CONTRAST)issue('G7',`the prop (${t}) against the ${p.prop.host} it rests on differs by ${d.toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
+  }
+  /* a recess (P14) reads by its walls against the face it is cut into, its floor's tone: each wall's tone is another
+     token in every state, and differs by at least 0.12 in luminance in the light ones (in the dark ones a block's own
+     faces are nearer than that, and they and a recess's walls read by their outlines) */
+  if(p.recess){
+   const r=p.recess;
+   for(const w of r.walls){
+    if(w===r.floor){issue('G7',`a wall of the recess takes its face's own tone (${w}), so the hole does not read`,p.name);continue;}
+    for(const st of ['light','light-active','mono-light'] as const){
+     const pal=kit.pal(s.family,st),d=Math.abs(luminance(pal[w])-luminance(pal[r.floor]));
+     if(d<CONTRAST)issue('G7',`a wall of the recess (${w}) against its face (${r.floor}) differs by ${d.toFixed(3)} in luminance; at least ${CONTRAST}`,p.name,st);
+    }
+   }
+   continue;
   }
   if(p.role!=='mark')continue;
   if(!p.host){issue('G7','a mark has no host top face to read against',p.name);continue;}
