@@ -70,7 +70,7 @@ function common(id:string,a:Architecture,kind:ViewKind|undefined){
  assert.deepEqual(g.routeStats.relaxed,[],`${id}: 0 compromised routes`);
  assert.deepEqual({corners:m.corners,clearance:m.clearance,offPort:m.offPort,foreign:m.foreign},{corners:0,clearance:0,offPort:0,foreign:0},`${id}: D34's counts`);
  assert(m.segments>0,`${id}: a non-zero segment count`);
- assert.deepEqual({chronology:k.chronology,lanes:k.lanes,overlaps:k.overlaps,fallback:k.fallback},{chronology:[],lanes:[],overlaps:[],fallback:undefined},`${id}: kindLint`);
+ assert.deepEqual({chronology:k.chronology,lanes:k.lanes,overlaps:k.overlaps,docks:k.docks,fallback:k.fallback},{chronology:[],lanes:[],overlaps:[],docks:[],fallback:undefined},`${id}: kindLint`);
  assert.deepEqual(softwareCaptions(svg,a),[],`${id}: no software caption, and every slot caption is the view's`);
  return {g,svg,k,m};
 }
@@ -297,16 +297,29 @@ const rows:[string,()=>void][]=[
   // top member with more routed connections on that side than its face holds at that gap (four two-way links, or five
   // outgoing ones, all to components straight above it) keeps them at least an arrowhead (8) apart. Every port stays on
   // its component: D34's off-port and foreign counts at 0 (4e320a6 stepped these ports off it, into empty space).
-  const crowded=(back:boolean)=>ir('kind cycle','loop t r b l',...['t','r','b','l'].map(id=>concept(id)),'rel t -> r sequence "a"','rel r -> b sequence "b"','rel b -> l sequence "c"','rel l -> t sequence "d"',
+  // The 25 Oct verify's C1j: a top member with two chords to the bottom member and three two-way links above it, eight
+  // ends on the side its outgoing arc docks on, peers above and below. Stepping towards the peers below cannot clear
+  // the dock, so af8c926 ended a route 0.7 from the arc's end; the ports now step the other way. Its ports also close up
+  // to the floor, 8 apart, so the routed ends on any crowded side are held at least 8 apart too (a floor of 2 gives 3.4).
+  const ring='loop t r b l',sides=['rel t -> r sequence "a"','rel r -> b sequence "b"','rel b -> l sequence "c"','rel l -> t sequence "d"'];
+  const crowded=(back:boolean)=>ir('kind cycle',ring,...['t','r','b','l'].map(id=>concept(id)),...sides,
    ...[1,2,3,4,5].slice(0,back?4:5).flatMap(i=>[concept(`u${i}`),`rel t -> u${i} sequence "to ${i}"`,...back?[`rel u${i} -> t supports "from ${i}"`]:[]])).architecture;
-  for(const [name,a,gap] of [['water-cycle',water,30],['a ring of four',four,30],['four two-way links on a top member',crowded(true),8],['five outgoing links on a top member',crowded(false),8]] as const){
+  const c1j=ir('kind cycle',ring,...['t','r','b','l','g1','g2','g3'].map(id=>concept(id)),...sides,'rel t -> b sequence "down"','rel b -> t supports "up"',
+   ...[1,2,3].flatMap(i=>[`rel g${i} -> t supports "in ${i}"`,`rel t -> g${i} sequence "out ${i}"`])).architecture;
+  for(const [name,a,gap] of [['water-cycle',water,30],['a ring of four',four,30],['four two-way links on a top member',crowded(true),8],['five outgoing links on a top member',crowded(false),8],['C1j: eight ends, peers above and below',c1j,8]] as const){
    const g=geometry(a),m=measure(a,g);
    assert(!m.offPort&&!m.foreign,`${name}: ${m.offPort} ends off their port, ${m.foreign} through a foreign component`);
+   assert.deepEqual(kindLint(a,g).docks,[],`${name}: kindLint finds no route ending on an arc's dock`);
    for(const n of a.nodes){
     const p=g.points.get(n.id)!,ends=a.edges.flatMap(e=>{const s=parsePath(g.paths.get(e.id)!),arc=s[0].kind==='arc';
      return [...e.source===n.id?[{arc,at:s[0].from}]:[],...e.target===n.id?[{arc,at:s[s.length-1].to}]:[]];});
     for(const r of ends.filter(x=>!x.arc))for(const f of ends.filter(x=>x.arc))if(Math.sign(r.at.x-p.x)===Math.sign(f.at.x-p.x))
      assert(Math.abs(r.at.y-f.at.y)>=gap,`${name}: a route and an arc end ${Math.abs(r.at.y-f.at.y).toFixed(1)} apart at ${n.id}`);
+    // On a side an arc docks on, two routed ends are an arrowhead apart at least.
+    for(const side of [1,-1])if(ends.some(x=>x.arc&&Math.sign(x.at.x-p.x)===side)){
+     const ys=ends.filter(x=>!x.arc&&Math.sign(x.at.x-p.x)===side).map(x=>x.at.y).sort((x,y)=>x-y);
+     ys.slice(1).forEach((y,i)=>assert(y-ys[i]>=8-1e-9,`${name}: two routed ends ${(y-ys[i]).toFixed(1)} apart at ${n.id}`));
+    }
    }
   }
  }],
@@ -464,7 +477,7 @@ for(const {id,ir:text} of stored)for(const kind of ['process','cycle','journey',
  let a:Architecture;try{a=compileIr(parseIr(`version 2\nkind ${kind}\n${text}`)).architecture;}catch{if(kind==='process')unparsed++;continue;}
  if(a.view?.kind!==kind)continue;
  const name=`${id} as a ${kind}`,g=geometry(a),m=measure(a,g),k=kindLint(a,g);lessons++;
- if(g.fallback||m.corners||m.clearance||m.offPort||m.foreign||m.fallbacks||m.relaxed||!m.segments||k.lanes.length||k.overlaps.length)bad.push(`${name}: ${JSON.stringify({fallback:g.fallback,...m,...k})}`);
+ if(g.fallback||m.corners||m.clearance||m.offPort||m.foreign||m.fallbacks||m.relaxed||!m.segments||k.lanes.length||k.overlaps.length||k.docks.length)bad.push(`${name}: ${JSON.stringify({fallback:g.fallback,...m,...k})}`);
  const engine=engineMs(a,5);assert(engine<=5,`${name}: the engine takes at most 5 ms (median ${engine.toFixed(2)} ms)`);
  const {publish,read}=shareMs(a,name);
  worst.engine=Math.max(worst.engine,engine);worst.publish=Math.max(worst.publish,publish);worst.read=Math.max(worst.read,read);

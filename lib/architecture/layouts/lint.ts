@@ -1,6 +1,7 @@
 import type {Architecture} from '../model.ts';
 import type {Geometry} from '../geometry.ts';
 import {nodeRect} from '../routing.ts';
+import {parsePath} from '../path.ts';
 import {RING_X,RING_Y,SIDE,RAIL_WIDTH,TURN} from '../scaffold.ts';
 import type {Scaffold} from './types.ts';
 import type {Extent} from './shared.ts';
@@ -45,13 +46,16 @@ export function partMeets(p:BandPart,b:Extent):boolean{
  *  - lanes (journey): every component whose point is not inside its own lane's region, or is inside another's.
  *  - overlaps: two components' rectangles that meet, and an off-ring component on a scaffold band (ring members sit on
  *    the track by design).
+ *  - docks: a routed connection that ends within 8 (an arrowhead's height) of a ring arc's end, on the same side of one
+ *    component. D34's measure skips two edges that share a component, so a route ending on its own member's arc dock
+ *    is this lint's (the 25 Oct verify's C1j: 0.7 apart at af8c926).
  *  - fallback: the engine's, if it gave the system layout instead.
  *  - warnings (the integrator's 23 Oct call 3): groups a kinded view does not draw as their own region, so none is
  *    dropped silently. A process or a journey draws a nested group as part of its top-level group ("crew in
  *    pre_hospital"); a cycle or a timeline draws no group ("crew not drawn"). They are reported, not failed. */
-export type KindLint={clockwise?:boolean;chronology:string[];lanes:string[];overlaps:string[];warnings:string[];fallback?:string};
+export type KindLint={clockwise?:boolean;chronology:string[];lanes:string[];overlaps:string[];docks:string[];warnings:string[];fallback?:string};
 export function kindLint(a:Architecture,g:Geometry):KindLint{
- const view=a.view,out:KindLint={chronology:[],lanes:[],overlaps:[],warnings:[],...(g.fallback?{fallback:g.fallback}:{})};
+ const view=a.view,out:KindLint={chronology:[],lanes:[],overlaps:[],docks:[],warnings:[],...(g.fallback?{fallback:g.fallback}:{})};
  if(!view)return out;
  const flat=view.kind==='process'||view.kind==='journey';
  // A fallback draws the system layout, which draws every group.
@@ -84,6 +88,13 @@ export function kindLint(a:Architecture,g:Geometry):KindLint{
  const rect=new Map(a.nodes.flatMap(n=>{const p=g.points.get(n.id);return p?[[n.id,nodeRect(p)] as const]:[];}));
  const ids=[...rect.keys()];
  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const r=rect.get(ids[i])!,q=rect.get(ids[j])!;if(r.x0<q.x1&&r.x1>q.x0&&r.y0<q.y1&&r.y1>q.y0)out.overlaps.push(`${ids[i]}/${ids[j]}`);}
+ for(const n of a.nodes){
+  const p=g.points.get(n.id);if(!p)continue;
+  // A geometry without routes (an engine's layout alone) has no ends to measure.
+  const ends=a.edges.flatMap(e=>{const d=g.paths.get(e.id),s=d?parsePath(d):[],arc=!!g.fixed?.has(e.id);if(!s.length)return [];
+   return [...e.source===n.id?[{id:e.id,arc,at:s[0].from}]:[],...e.target===n.id?[{id:e.id,arc,at:s[s.length-1].to}]:[]];});
+  for(const r of ends)for(const f of ends)if(!r.arc&&f.arc&&Math.sign(r.at.x-p.x)===Math.sign(f.at.x-p.x)&&Math.abs(r.at.y-f.at.y)<8)out.docks.push(`${r.id} by ${f.id} at ${n.id}`);
+ }
  const members=new Set(view.kind==='cycle'?view.loop:[]);
  for(const s of g.scaffold??[]){const parts=bandParts(s);
   for(const [id,r] of rect)if(!members.has(id)&&parts.some(b=>partMeets(b,r)))out.overlaps.push(`${id} on the ${s.kind}`);}

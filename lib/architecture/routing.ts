@@ -103,13 +103,15 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
   // Kinded: the farther peer's port farthest from the peers (reach is negated when the peers are not above).
   const reach=(i:typeof list[number])=>Math.abs(i.g.t.x-i.g.s.x)*(i.peer<i.at?1:-1),fs=docks.get(k)??[],dir=list.some(i=>i.peer>i.at)?1:-1;
   list.sort((a,b)=>a.peer-b.peer||(kinded?reach(a)-reach(b):0));const n=list.length,at=list[0].at;let p=n<2?0:Math.min(36,108/(n-1)),move:number,ys:number[];
-  // On a side a fixed path docks on, the ports step together towards their peers until each is SEP from every dock,
-  // inside the side's face, FACE either side of 2 above the centre (-70 to 66): no port leaves its component (nodeRect)
-  // or meets its caption. Where they cannot, they close up 6 at a time while they stay at least 8 apart (an
-  // arrowhead's height) and step again; at the closest, they keep the last step inside the face, nearer a dock than
-  // SEP. On every other side, this is today's spread.
-  const near=()=>ys.some(y=>fs.some(f=>Math.abs(y+move-f)<SEP));
-  do{ys=list.map((_,i)=>at+(i-(n-1)/2)*p);move=0;while(near()&&ys.every(y=>Math.abs(y+move+dir*6-at+2)<=FACE))move+=dir*6;}while(near()&&(p-=6)>=8);
+  // On a side a fixed path docks on, the ports step together, 6 at a time, until each is SEP from every dock, inside
+  // the side's face, FACE either side of 2 above the centre (-70 to 66): no port leaves its component (nodeRect) or
+  // meets its caption. They step towards their peers first and, where that cannot clear the docks, away from them (a
+  // top member whose peers sit above and below it, the 25 Oct verify's C1j). Where neither way clears, they close up
+  // 6 at a time, and last to 8 apart (an arrowhead's height), and step again; at 8 apart they take whichever way
+  // leaves them farther from the docks. On every other side, this is today's spread (gap is SEP with no dock).
+  const gap=(m:number)=>Math.min(SEP,...ys.flatMap(y=>fs.map(f=>Math.abs(y+m-f))));
+  const step=(d:number)=>{let m=0;while(gap(m)<SEP&&ys.every(y=>Math.abs(y+m+d*6-at+2)<=FACE))m+=d*6;return m;};
+  for(;;){ys=list.map((_,i)=>at+(i-(n-1)/2)*p);const to=step(dir),from=step(-dir);move=gap(to)>=gap(from)?to:from;if(gap(move)>=SEP||p<=8)break;p=Math.max(8,p-6);}
   // A staggered attempt (searchRoutes) moves the ports of a side no fixed path docks on by STAGGER: down one column
   // on, up the next, cycling every three columns of 330, so neighbours on a row never share a port level. They stay
   // within 66 of the centre, inside the face.
