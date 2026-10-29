@@ -933,3 +933,25 @@ How the misses read:
    independent than 5 people. The exit report says so.
 6. **WS-Bb's draft-list fixes stand (133bf4d):** "table" moves to the shared class words, and "dais" leaves podium's
    list. The labels "Pass" and "Stove" wait for their redraw.
+
+## 29 Oct 2026, about 14:35 UTC: paused by the owner
+
+The owner paused P3 to save bandwidth for another project. Every run was stopped and no check-in is scheduled. Every
+commit is pushed. Uncommitted edits are on backup branches, unreviewed and never merged.
+
+| Stream | Pushed head | Where it stopped |
+|---|---|---|
+| WS-C | 1be4cc9 | Both blocking items fixed by the builder; reviews and fix pass part-way. Uncommitted routing.ts edit: `wip/p3-backup/C-structure-0429` |
+| WS-E | 301e6ad | The non-.js ledger fix built; reviews and fix pass part-way. Uncommitted check-startup.ts edit: `wip/p3-backup/E-platform-0429` |
+| WS-Ba | 7207e9d | p3-B0 candidate (edca5e9) and P14 (7207e9d) built, not yet reviewed or tagged. Uncommitted seat.ts edit: `wip/p3-backup/Ba-kit-0429` |
+| WS-Bb | a455c7e | The c2 redraws for batches 1, 3 and 4 in progress (the first model check is in c1.json) |
+| WS-Bb (second builder) | f0e7147 on `wip/p3-Bb-new` | Batches 5-7 being drafted |
+| WS-F | 358b106 | All 10 templates and the owner's fact sheet built; fix pass part-way |
+| Cross-browser | 60ed04d on `wip/p3-backup/xb-crossbrowser` | Not reviewed. `fix/export-launch` itself is unchanged at e19ccba, the commit the owner merges |
+| WS-A, D, G, pilot | a90e945, 0259752, cd73741, e73ec1a | Unchanged (the pilot is paused until P3 is live) |
+
+**To resume.**
+1. Rebuild the tools from `docs/strategy/p3-integrator-tools/` (see its README).
+2. Relaunch each stream with `p3-stream-v5.js` and its args in `args/`, starting from the heads above. Each builder
+   first reads its backup branch, keeping what is sound.
+3. The plan to go-live is `p3-fast-track.md`. Its dates move by however long the pause lasts.
