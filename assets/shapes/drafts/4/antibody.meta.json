@@ -1,0 +1,13 @@
+{
+ "name": "antibody",
+ "object": "an antibody: a Y-shaped protein",
+ "useWhen": "an antibody made by the immune system, in a lesson about vaccines, infection or immunity",
+ "distinguish": "a Y with a shorter light chain along each arm; immune_cell and dendritic_cell are round cells, molecule is balls and bonds",
+ "domains": [
+  "health",
+  "science"
+ ],
+ "fallbackIcon": "molecule",
+ "kind": "external",
+ "mark": "r"
+}

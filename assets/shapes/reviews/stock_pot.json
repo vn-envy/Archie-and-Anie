@@ -1,0 +1,212 @@
+{
+ "name": "stock_pot",
+ "briefSha256": "5dd564f8a763de1db434baaccc43a360e32210a5b70ed9acf87061722caf3b0b",
+ "exemplars": [
+  "raindrop",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-29",
+   "specSha256": "befe6d5dc98c3fa8a38b5baf61150f9fa6e8b4c954d18f015e8d8aac07a56296",
+   "artSha256": "ac911a776a07b16cb76ff3201753a8233746ac16df798df483b8f07ff973a5e7",
+   "briefSha256": "cf6955555e49017bc4bafdd020d87564a393269785383f9f770038f33efac59f",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/stock_pot/r1.png",
+   "crops": "outputs/p3-drafts/stock_pot/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/04c3516e86c3.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "24 px, 32 px",
+     "note": "named at 24 and 32 px: a cooking pot with a lid and two handles"
+    },
+    {
+     "row": "new",
+     "where": "handle_l, handle_r",
+     "note": "the handles sit just under the lid: lower down, the far handle hid behind the pot, and two handles are what set a pot apart from a tin"
+    },
+    {
+     "row": "C03",
+     "where": "handle_l, handle_r",
+     "note": "each handle's end lands on the pot's side, and its top meets the lid's rim"
+    },
+    {
+     "row": "new",
+     "where": "steam",
+     "note": "a white leaf of steam on the knob read as a feather or a flame, so it was taken out"
+    }
+   ],
+   "improved": [
+    "5 dry sketches: the handles raised under the lid and made details (G1), the lid made shade, and the steam taken out"
+   ],
+   "regressed": [
+    "nothing shows it is hot or cooking; it could be any lidded pot"
+   ],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-29",
+   "specSha256": "e7069de7e645d0cecf2eaa5e8257ef1b86a1a4d018205a80e8fae2242c90f613",
+   "artSha256": "ac911a776a07b16cb76ff3201753a8233746ac16df798df483b8f07ff973a5e7",
+   "briefSha256": "5dd564f8a763de1db434baaccc43a360e32210a5b70ed9acf87061722caf3b0b",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/stock_pot/r2.png",
+   "crops": "outputs/p3-drafts/stock_pot/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/01cef2916a3e.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "every part",
+     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+    },
+    {
+     "row": "new",
+     "where": "r2-vs-r1",
+     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+    }
+   ],
+   "improved": [
+    "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+   ],
+   "regressed": [
+    "the part ids no longer say what each part is; the brief's jobs do"
+   ],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

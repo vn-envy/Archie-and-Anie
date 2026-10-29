@@ -1,0 +1,1 @@
+{"kit":2,"label":"Seated person","family":"violet","motion":{"part":"p","verb":"lift"},"parts":[{"p":"box","id":"s","at":[-11,-7,-26],"size":[17,14,11.5],"tone":"white"},{"p":"plate","id":"b","on":"s","at":[-11,0,-3],"plane":"vw","profile":{"shape":"rect","w":14,"h":23},"t":2.5,"tone":"white"},{"p":"figure","id":"p","pose":"sit","on":"s"}]}

@@ -1,0 +1,31 @@
+{
+ "name": "stock_pot",
+ "object": "a big cooking pot with a lid and two handles",
+ "distinguish": "A tall round pot with a domed lid and knob and a handle on each side, just under the lid; beaker and flask are lab glass, mixer is a machine, ladle a spoon.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "the lid rattles: the pot is boiling"
+ },
+ "parts": [
+  {
+   "id": "p",
+   "job": "the round pot"
+  },
+  {
+   "id": "h",
+   "job": "the far handle"
+  },
+  {
+   "id": "r",
+   "job": "the near handle"
+  },
+  {
+   "id": "l",
+   "job": "the domed lid with its knob; the mark"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "lathe"
+ ]
+}

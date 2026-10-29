@@ -1,0 +1,13 @@
+{
+ "name": "stock_pot",
+ "object": "a big cooking pot with a lid and two handles",
+ "useWhen": "a cooking pot in a kitchen: soup, stock or a sauce cooking on the line",
+ "distinguish": "a tall round pot with a lid, a knob and two side handles; beaker and flask are lab glass, mixer is a machine",
+ "domains": [
+  "business",
+  "people"
+ ],
+ "fallbackIcon": "mixer",
+ "kind": "external",
+ "mark": "l"
+}

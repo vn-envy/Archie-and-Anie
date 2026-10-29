@@ -1,0 +1,13 @@
+{
+ "name": "stove_range",
+ "object": "a kitchen stove: an oven with burners on top and a flame",
+ "useWhen": "a kitchen's stove or range: the cooks' line where food is cooked",
+ "distinguish": "a square cooker with three burner rings and a flame on top and an oven door; burner is a lab burner, furnace an industrial kiln",
+ "domains": [
+  "business",
+  "people"
+ ],
+ "fallbackIcon": "burner",
+ "kind": "external",
+ "mark": "f"
+}

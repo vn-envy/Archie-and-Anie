@@ -1,0 +1,13 @@
+{
+ "name": "signing_pen",
+ "object": "a pen signing a sheet of paper",
+ "useWhen": "a signature: a bill, a law or a contract signed with a pen",
+ "distinguish": "a pen across a sheet at the end of a scrawled signature; editor and form are pages of lines, approval is a tick",
+ "domains": [
+  "people",
+  "business"
+ ],
+ "fallbackIcon": "approval",
+ "kind": "external",
+ "mark": "s"
+}

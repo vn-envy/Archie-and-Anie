@@ -1,0 +1,36 @@
+{
+ "name": "podium",
+ "object": "a podium: a speaker's stand with a microphone",
+ "distinguish": "A narrow column under a wide reading top, a round seal on its front and a microphone on a tall bent stalk; lecture is a teacher at a board, poster is a sign on a stand.",
+ "motion": {
+  "verb": "blink",
+  "meaning": "the microphone is live: the speaker has the floor"
+ },
+ "parts": [
+  {
+   "id": "c",
+   "job": "the narrow column of the stand"
+  },
+  {
+   "id": "t",
+   "job": "the flat reading top"
+  },
+  {
+   "id": "s",
+   "job": "the round seal on the front; the mark"
+  },
+  {
+   "id": "m",
+   "job": "the microphone head, leaning back to the speaker"
+  },
+  {
+   "id": "k",
+   "job": "the microphone's bent stalk"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate",
+  "tube"
+ ]
+}

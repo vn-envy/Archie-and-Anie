@@ -1,0 +1,207 @@
+{
+ "name": "heart_monitor",
+ "briefSha256": "07475380e75f2e62568a914c711cff48f43054787706b4c6a983eae1ff9fe4a5",
+ "exemplars": [
+  "hospital_bed",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-29",
+   "specSha256": "fe7ce6a82e3be2f0ed1a490d9785ac04f08bc207290c500a00e049ce9bee4666",
+   "artSha256": "9ed123a9040a3c7eee245e5f7be93beeaef9efb35bb313586a25a4b983bebe42",
+   "briefSha256": "66da50ddd1194b01c44e5368ab773cbffdaf9c0bfc10c79a17d65eb703d1c9ed",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/heart_monitor/r1.png",
+   "crops": "outputs/p3-drafts/heart_monitor/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/3f920611019d.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "24 px, 32 px",
+     "note": "named at 24 and 32 px: a heart monitor, a screen with a heartbeat line; the trace stays readable at 24 px"
+    },
+    {
+     "row": "new",
+     "where": "trace",
+     "note": "the trace is one mitred band (flat, a spike up, a spike down, flat), 3.5 wide, white on the ink screen; the mark, 49 units"
+    },
+    {
+     "row": "new",
+     "where": "alarm",
+     "note": "a small red light on top (hot, for an alarm) is a detail, and it blinks as the motion"
+    }
+   ],
+   "improved": [
+    "2 dry sketches: the trace went from 1 to 2 thick (G2)"
+   ],
+   "regressed": [
+    "the case is a plain box; without the trace it would be any screen (the screen-family risk)"
+   ],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-29",
+   "specSha256": "45acd58302d74068fb0a5f08f9252127e66f40345aa6dc6833954204f25a6bf8",
+   "artSha256": "9ed123a9040a3c7eee245e5f7be93beeaef9efb35bb313586a25a4b983bebe42",
+   "briefSha256": "07475380e75f2e62568a914c711cff48f43054787706b4c6a983eae1ff9fe4a5",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/heart_monitor/r2.png",
+   "crops": "outputs/p3-drafts/heart_monitor/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/dc01da77d8c8.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "every part",
+     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+    },
+    {
+     "row": "new",
+     "where": "r2-vs-r1",
+     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+    }
+   ],
+   "improved": [
+    "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+   ],
+   "regressed": [
+    "the part ids no longer say what each part is; the brief's jobs do"
+   ],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

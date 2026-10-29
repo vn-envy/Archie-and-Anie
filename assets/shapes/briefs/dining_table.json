@@ -1,0 +1,35 @@
+{
+ "name": "dining_table",
+ "object": "a dining table laid with two plates",
+ "distinguish": "A dark wooden table on two trestle ends with two round white plates laid on top; committee_table has a front panel and name cards, plated_dish is one plate of food, meeting is people round a table.",
+ "motion": {
+  "verb": "drop_in",
+  "meaning": "a plate is set down: the meal is served"
+ },
+ "parts": [
+  {
+   "id": "b",
+   "job": "the far trestle end"
+  },
+  {
+   "id": "f",
+   "job": "the near trestle end"
+  },
+  {
+   "id": "t",
+   "job": "the table top"
+  },
+  {
+   "id": "a",
+   "job": "a round white plate; the mark"
+  },
+  {
+   "id": "p",
+   "job": "the second plate, set down"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate"
+ ]
+}

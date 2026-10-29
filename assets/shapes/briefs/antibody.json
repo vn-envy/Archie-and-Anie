@@ -1,0 +1,27 @@
+{
+ "name": "antibody",
+ "object": "an antibody: a Y-shaped protein",
+ "distinguish": "A Y on its stem, each arm with a shorter light chain along its outside, as an antibody is drawn in a textbook; dendritic_cell and immune_cell are round cells, molecule is balls and bonds.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "the antibody moves up to catch a germ"
+ },
+ "parts": [
+  {
+   "id": "y",
+   "job": "the Y: the stem and the two arms (the heavy chains)"
+  },
+  {
+   "id": "l",
+   "job": "the light chain along the left arm's outside"
+  },
+  {
+   "id": "r",
+   "job": "the light chain along the right arm's outside; the mark"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "extrude"
+ ]
+}

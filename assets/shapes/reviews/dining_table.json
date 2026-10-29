@@ -1,0 +1,212 @@
+{
+ "name": "dining_table",
+ "briefSha256": "bfc6d4e59a96cf6f27190590904748a3a360bc18c7cd1766393935892d0e672d",
+ "exemplars": [
+  "leaf",
+  "ballot_box"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-29",
+   "specSha256": "67a527b9b6b75074ede0ec04adcba6a404776914d631f28b050a0811f5827c75",
+   "artSha256": "9a6d30e6f7f4838c212dcffcfe65aa2761844cf886857bd8b6bd8c893f1e36d1",
+   "briefSha256": "eb9ef75e13ca7a57ba818bfcf2315f3944820f04ef239338125171a5e2a9436e",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/dining_table/r1.png",
+   "crops": "outputs/p3-drafts/dining_table/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/6c8b46202210.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "24 px, 32 px",
+     "note": "named at 24 and 32 px: a table laid with two plates"
+    },
+    {
+     "row": "new",
+     "where": "leg_back, leg_front",
+     "note": "two trestle ends: four legs as a union counted as five solids (G1), and legs taller than a fifth of the span cannot be details"
+    },
+    {
+     "row": "C05",
+     "where": "plate_a, plate_b",
+     "note": "the plates are flat plates, not cylinders, so they never count toward a coin stack"
+    },
+    {
+     "row": "new",
+     "where": "top",
+     "note": "a shade top under white plates: a face top failed G7 against them"
+    }
+   ],
+   "improved": [
+    "2 dry sketches: the four legs became two trestle ends, and the top 6 thick (G2) and shade"
+   ],
+   "regressed": [
+    "the plates are bare; food on them would draw plated_dish twice"
+   ],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-29",
+   "specSha256": "99db6de63e00b5c8d4225120eef6735ff7e2fc0d32d0a736fef562e7d7a9ba6b",
+   "artSha256": "9a6d30e6f7f4838c212dcffcfe65aa2761844cf886857bd8b6bd8c893f1e36d1",
+   "briefSha256": "bfc6d4e59a96cf6f27190590904748a3a360bc18c7cd1766393935892d0e672d",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/dining_table/r2.png",
+   "crops": "outputs/p3-drafts/dining_table/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/021378de2c6c.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "every part",
+     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+    },
+    {
+     "row": "new",
+     "where": "r2-vs-r1",
+     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+    }
+   ],
+   "improved": [
+    "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+   ],
+   "regressed": [
+    "the part ids no longer say what each part is; the brief's jobs do"
+   ],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

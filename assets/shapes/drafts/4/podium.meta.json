@@ -1,0 +1,12 @@
+{
+ "name": "podium",
+ "object": "a podium: a speaker's stand with a microphone",
+ "useWhen": "a speech or an address to a chamber or the public: a speaker at a podium",
+ "distinguish": "a column under a wide reading top, with a round seal and a microphone; lecture is a teacher at a board, poster a sign on a stand",
+ "domains": [
+  "people"
+ ],
+ "fallbackIcon": "talk",
+ "kind": "external",
+ "mark": "s"
+}

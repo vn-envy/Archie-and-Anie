@@ -1,0 +1,212 @@
+{
+ "name": "stove_range",
+ "briefSha256": "d10aded6aed9b1b1522a3e98c9eec1d6f8363ff305285ddc0c62cf76100d4734",
+ "exemplars": [
+  "ballot_box",
+  "raindrop"
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "opened": "first"
+  }
+ ],
+ "rounds": [
+  {
+   "cycle": 1,
+   "n": 1,
+   "at": "2026-10-29",
+   "specSha256": "a6408ba5d4583129fa349a08cd793dd1a73722c8c10a3df24ef281eb39a6c9bb",
+   "artSha256": "7f088a0718da2499cad8b13afa900eeaef732a796a7559d8311bc4db1357b1c0",
+   "briefSha256": "924957e67ef32a2fc75eea935efe91af46f9e49b8f814dcd52f90ae85584010e",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/stove_range/r1.png",
+   "crops": "outputs/p3-drafts/stove_range/r1-crops.png",
+   "nameItRender": "outputs/p3-nameit/4aa1bcd2cc73.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "24 px, 32 px",
+     "note": "named at 24 and 32 px: a kitchen stove with an oven door and a lit burner"
+    },
+    {
+     "row": "new",
+     "where": "flame",
+     "note": "the flame stands where the fourth burner is, with no ring under it: a leaf's base is a point, so a ring under it was near-tangent (G10 (e)); 15 units"
+    },
+    {
+     "row": "new",
+     "where": "ring_a, ring_b, ring_c",
+     "note": "three burner rings of radius 4, each 2.7 clear of the flame on screen"
+    },
+    {
+     "row": "new",
+     "where": "body",
+     "note": "a white body: on a face body the red flame failed G7 in the dark-active state"
+    }
+   ],
+   "improved": [
+    "4 dry sketches: the body went white, the rings to radius 4, the ring under the flame went, and the flame was cut to clear the back ring"
+   ],
+   "regressed": [
+    "the flame is a small red leaf; at 24 px it is a red dot"
+   ],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 2,
+   "at": "2026-10-29",
+   "specSha256": "2df5b62adf79cdd098db693e6832133ae77fa7e2fafd00b069335218dd639f6a",
+   "artSha256": "7f088a0718da2499cad8b13afa900eeaef732a796a7559d8311bc4db1357b1c0",
+   "briefSha256": "d10aded6aed9b1b1522a3e98c9eec1d6f8363ff305285ddc0c62cf76100d4734",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/stove_range/r2.png",
+   "crops": "outputs/p3-drafts/stove_range/r2-crops.png",
+   "nameItRender": "outputs/p3-nameit/5bcca62ef0ce.png",
+   "findings": [
+    {
+     "row": "new",
+     "where": "every part",
+     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+    },
+    {
+     "row": "new",
+     "where": "r2-vs-r1",
+     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+    }
+   ],
+   "improved": [
+    "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+   ],
+   "regressed": [
+    "the part ids no longer say what each part is; the brief's jobs do"
+   ],
+   "tokens": null,
+   "minutes": null
+  }
+ ]
+}

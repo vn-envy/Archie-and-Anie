@@ -1,0 +1,12 @@
+{
+ "name": "heart_monitor",
+ "object": "a heart monitor: a screen showing a heartbeat line",
+ "useWhen": "a patient's heartbeat watched on a monitor, in a hospital, ward or emergency lesson",
+ "distinguish": "a dark screen with one heartbeat trace and a red light on top; dashboard shows charts, heart is the organ, control_panel has knobs",
+ "domains": [
+  "health"
+ ],
+ "fallbackIcon": "sensor",
+ "kind": "external",
+ "mark": "t"
+}

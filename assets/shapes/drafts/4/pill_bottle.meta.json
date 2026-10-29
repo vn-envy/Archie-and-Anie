@@ -1,0 +1,12 @@
+{
+ "name": "pill_bottle",
+ "object": "a pill bottle with a white cap, and a capsule pill beside it",
+ "useWhen": "medicine, a prescription or a pharmacy: pills given to a patient",
+ "distinguish": "a round bottle with a white cap and label and a red and white capsule beside it; test_tubes is open glass, blood_sample a capped tube of blood",
+ "domains": [
+  "health"
+ ],
+ "fallbackIcon": "concept_card",
+ "kind": "external",
+ "mark": "p"
+}

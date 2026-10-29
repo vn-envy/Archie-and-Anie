@@ -1,0 +1,13 @@
+{
+ "name": "heat_pass",
+ "object": "a kitchen pass: a counter under red heat lamps, with a plate waiting",
+ "useWhen": "the pass in a restaurant kitchen, where cooked plates wait under heat lamps for the server",
+ "distinguish": "a counter with a shelf and red heat lamps above a waiting plate; ticket_rail is tickets on a rail, stove_range a cooker",
+ "domains": [
+  "business",
+  "people"
+ ],
+ "fallbackIcon": "handoff",
+ "kind": "external",
+ "mark": "a"
+}

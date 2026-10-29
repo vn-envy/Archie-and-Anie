@@ -1,0 +1,42 @@
+{
+ "name": "pill_bottle",
+ "object": "a pill bottle with a white cap, and a capsule pill beside it",
+ "distinguish": "A short round medicine bottle with a white cap and a white label band, and a red and white capsule lying beside it; test_tubes and sample are open glass, blood_sample is a capped tube of blood.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "the cap lifts: the medicine is opened and given"
+ },
+ "parts": [
+  {
+   "id": "b",
+   "job": "the round medicine bottle"
+  },
+  {
+   "id": "l",
+   "job": "the white label band round the bottle"
+  },
+  {
+   "id": "c",
+   "job": "the white child-proof cap"
+  },
+  {
+   "id": "p",
+   "job": "the red half of the capsule pill; the mark"
+  },
+  {
+   "id": "e",
+   "job": "the white half of the capsule pill"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the red half of a capsule: medicine"
+  }
+ ],
+ "techniques": [
+  "lathe",
+  "union",
+  "band"
+ ]
+}

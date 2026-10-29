@@ -1,0 +1,28 @@
+{
+ "name": "person_seated",
+ "object": "a person sitting on a chair",
+ "distinguish": "A person seated on a plain chair with a straight back, side on; person_patient sits on a long bed in a gown, customer, team and mentor stand on a disc.",
+ "motion": {
+  "verb": "lift",
+  "meaning": "a small hop: this person is the one acting now, as the library's customer does"
+ },
+ "parts": [
+  {
+   "id": "s",
+   "job": "the chair's seat, a plain block under the pelvis"
+  },
+  {
+   "id": "b",
+   "job": "the chair's straight back, behind the person"
+  },
+  {
+   "id": "p",
+   "job": "the seated person, side on, no prop; the mark"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "figure",
+  "plate"
+ ]
+}

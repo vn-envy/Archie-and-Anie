@@ -1,0 +1,48 @@
+{
+ "name": "stove_range",
+ "object": "a kitchen stove: an oven with burners on top and a flame",
+ "distinguish": "A cooker: a square box with three burner rings and a lit flame on top, a dark oven door on its front and a raised back panel; burner is a lab burner, furnace is an industrial kiln.",
+ "motion": {
+  "verb": "grow",
+  "meaning": "the flame flickers: the stove is on"
+ },
+ "parts": [
+  {
+   "id": "b",
+   "job": "the cooker's box"
+  },
+  {
+   "id": "k",
+   "job": "the raised back panel"
+  },
+  {
+   "id": "d",
+   "job": "the dark oven door"
+  },
+  {
+   "id": "r",
+   "job": "a burner ring"
+  },
+  {
+   "id": "s",
+   "job": "a burner ring"
+  },
+  {
+   "id": "t",
+   "job": "a burner ring"
+  },
+  {
+   "id": "f",
+   "job": "the red flame of the lit front burner; the mark"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the flame of a lit burner"
+  }
+ ],
+ "techniques": [
+  "plate"
+ ]
+}

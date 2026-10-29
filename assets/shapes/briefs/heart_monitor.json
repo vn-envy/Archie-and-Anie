@@ -1,0 +1,36 @@
+{
+ "name": "heart_monitor",
+ "object": "a heart monitor: a screen showing a heartbeat line",
+ "distinguish": "A bedside monitor whose dark screen shows one bright heartbeat trace (flat, a sharp spike, flat) and a red alarm light on top; dashboard and control_panel show charts and knobs, heart is the organ.",
+ "motion": {
+  "verb": "blink",
+  "meaning": "the alarm light blinks with each beat"
+ },
+ "parts": [
+  {
+   "id": "b",
+   "job": "the monitor's case"
+  },
+  {
+   "id": "s",
+   "job": "the dark screen"
+  },
+  {
+   "id": "t",
+   "job": "the bright heartbeat trace; the mark"
+  },
+  {
+   "id": "a",
+   "job": "the red alarm light on top"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the red alarm light of a patient monitor"
+  }
+ ],
+ "techniques": [
+  "plate"
+ ]
+}

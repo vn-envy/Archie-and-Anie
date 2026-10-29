@@ -1,0 +1,37 @@
+{
+ "name": "signing_pen",
+ "object": "a pen signing a sheet of paper",
+ "distinguish": "A pen lying across a white sheet, its point at the end of a dark scrawled signature; editor and form are pages of lines, approval is a tick.",
+ "motion": {
+  "verb": "press",
+  "meaning": "the pen presses down: the paper is signed"
+ },
+ "parts": [
+  {
+   "id": "p",
+   "job": "the white sheet, lying flat"
+  },
+  {
+   "id": "s",
+   "job": "the dark scrawled signature; the mark"
+  },
+  {
+   "id": "n",
+   "job": "the pen's point, at the end of the signature"
+  },
+  {
+   "id": "b",
+   "job": "the pen's round barrel"
+  },
+  {
+   "id": "c",
+   "job": "the dark cap band at the pen's end"
+  }
+ ],
+ "accents": [],
+ "techniques": [
+  "plate",
+  "extrude",
+  "band"
+ ]
+}

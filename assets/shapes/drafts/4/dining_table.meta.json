@@ -1,0 +1,13 @@
+{
+ "name": "dining_table",
+ "object": "a dining table laid with two plates",
+ "useWhen": "a customer's table in a restaurant, or a meal eaten at home",
+ "distinguish": "a table on two trestle ends with two round plates on top; committee_table has a front panel and name cards, plated_dish is one plate of food",
+ "domains": [
+  "business",
+  "people"
+ ],
+ "fallbackIcon": "meeting",
+ "kind": "external",
+ "mark": "a"
+}

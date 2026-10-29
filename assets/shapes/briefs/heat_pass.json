@@ -1,0 +1,44 @@
+{
+ "name": "heat_pass",
+ "object": "a kitchen pass: a counter under red heat lamps, with a plate waiting",
+ "distinguish": "A long steel counter with a shelf above it, red heat lamps glowing on the shelf's front edge and a white plate waiting on the counter; ticket_rail is tickets on a rail, stove_range is a cooker with burners.",
+ "motion": {
+  "verb": "blink",
+  "meaning": "the heat lamps glow: the plate is kept hot until it goes out"
+ },
+ "parts": [
+  {
+   "id": "c",
+   "job": "the steel counter"
+  },
+  {
+   "id": "p",
+   "job": "the back panel that holds the shelf"
+  },
+  {
+   "id": "s",
+   "job": "the shelf over the counter"
+  },
+  {
+   "id": "a",
+   "job": "a red heat lamp on the shelf's front, shining down; the mark"
+  },
+  {
+   "id": "b",
+   "job": "a red heat lamp on the shelf's front, shining down"
+  },
+  {
+   "id": "d",
+   "job": "a white plate waiting on the counter"
+  }
+ ],
+ "accents": [
+  {
+   "accent": "hot",
+   "reason": "the red glow of a heat lamp: the heat that keeps food hot"
+  }
+ ],
+ "techniques": [
+  "plate"
+ ]
+}

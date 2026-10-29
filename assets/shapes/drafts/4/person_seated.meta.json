@@ -1,0 +1,16 @@
+{
+ "name": "person_seated",
+ "object": "a person sitting on a chair",
+ "useWhen": "a person sitting: someone waiting, listening, studying or watching, in a template or the picker (never indexed)",
+ "distinguish": "a person on a plain chair with a straight back; person_patient sits on a bed in a gown, customer stands on a disc",
+ "domains": [
+  "people"
+ ],
+ "person": {
+  "role": "person",
+  "pose": "sit"
+ },
+ "fallbackIcon": "customer",
+ "kind": "external",
+ "mark": "p"
+}
