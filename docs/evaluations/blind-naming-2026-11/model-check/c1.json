@@ -1,0 +1,3580 @@
+{
+ "check": "c1",
+ "at": "2026-10-29",
+ "rule": "Fast track 1.2. Hits adjudicated by the integrator under the 23 Oct head-noun rule: a guess hits when its head noun names the item's object; a class word alone never hits; a hedged guess ('A / B', 'A (B)') counts by its first answer only. Synonym lists as frozen in the packs' synonyms.json; no list was changed after the guesses were seen.",
+ "rows": [
+  {
+   "pack": "1-c1",
+   "name": "co2_molecule",
+   "64": {
+    "guesses": [
+     "molecule",
+     "molecule",
+     "molecule",
+     "molecule (three atoms)",
+     "molecule"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "fidget spinner",
+     "dumbbell",
+     "fidget spinner",
+     "fidget spinner",
+     "fidget spinner"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "dendritic_cell",
+   "64": {
+    "guesses": [
+     "virus",
+     "virus",
+     "virus",
+     "cell with spikes (virus)",
+     "cell"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "eye",
+     "fish",
+     "fish",
+     "fish",
+     "fish"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "glucose_ring",
+   "64": {
+    "guesses": [
+     "molecule chain",
+     "molecule",
+     "molecule",
+     "molecular chain",
+     "molecule"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "network nodes",
+     "network nodes",
+     "network nodes",
+     "network nodes",
+     "network connection nodes"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "immune_cell",
+   "64": {
+    "guesses": [
+     "cell",
+     "button",
+     "button",
+     "dark circle (pupil/button)",
+     "button"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "button",
+     "button",
+     "button",
+     "button",
+     "button"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "o2_molecule",
+   "64": {
+    "guesses": [
+     "double bond between two atoms",
+     "dumbbell",
+     "double bond molecule",
+     "double-bonded molecule",
+     "dumbbell"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "dumbbell",
+     "dumbbell",
+     "dumbbell",
+     "dumbbell",
+     "dumbbell"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "order_ticket",
+   "64": {
+    "guesses": [
+     "medicine bottle",
+     "medicine bottle",
+     "medicine bottle",
+     "medicine bottle",
+     "medicine bottle"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "document",
+     "document",
+     "document",
+     "document",
+     "document"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "plated_dish",
+   "64": {
+    "guesses": [
+     "food on a plate",
+     "food on a plate",
+     "dumplings on a plate",
+     "dumpling on a plate",
+     "food on a plate"
+    ],
+    "hits": [
+     true,
+     true,
+     false,
+     false,
+     true
+    ],
+    "n": 3
+   },
+   "32": {
+    "guesses": [
+     "plate of food",
+     "plate of food",
+     "plate of food",
+     "plate of food",
+     "plate of food"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "floor64": true
+  },
+  {
+   "pack": "1-c1",
+   "name": "syringe",
+   "64": {
+    "guesses": [
+     "syringe",
+     "syringe",
+     "syringe",
+     "syringe",
+     "syringe"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "syringe",
+     "potted plant",
+     "potted plant",
+     "potted plant",
+     "potted plant"
+    ],
+    "hits": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 1
+   },
+   "floor64": true
+  },
+  {
+   "pack": "1-c1",
+   "name": "ticket_rail",
+   "64": {
+    "guesses": [
+     "wooden shelf with hooks",
+     "coat rack with hooks",
+     "coat hooks rack",
+     "rack of hanging lights",
+     "wooden rack with hanging holders"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "shelf",
+     "shelf",
+     "shelf",
+     "shelf",
+     "shelf with hanging tags"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "1-c1",
+   "name": "x_ray_film",
+   "64": {
+    "guesses": [
+     "x-ray of a bone",
+     "x-ray of a bone",
+     "x-ray of a bone",
+     "x-ray of a bone",
+     "x-ray of a bone"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "phone",
+     "book",
+     "phone",
+     "phone",
+     "framed picture"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": true
+  },
+  {
+   "pack": "3-c1",
+   "name": "ambulance",
+   "64": {
+    "guesses": [
+     "ambulance",
+     "ambulance",
+     "ambulance",
+     "ambulance",
+     "ambulance"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "ambulance",
+     "ambulance",
+     "ambulance",
+     "ambulance",
+     "ambulance"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "floor64": true
+  },
+  {
+   "pack": "3-c1",
+   "name": "bill_scroll",
+   "64": {
+    "guesses": [
+     "scroll / document",
+     "paper scroll",
+     "scroll",
+     "paper scroll / document",
+     "scroll document"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "clipboard document",
+     "clipboard checklist",
+     "receipt",
+     "scroll document",
+     "receipt"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     true,
+     false
+    ],
+    "n": 1
+   },
+   "floor64": true
+  },
+  {
+   "pack": "3-c1",
+   "name": "blood_sample",
+   "64": {
+    "guesses": [
+     "test tube / blood sample vial",
+     "test tube with blood sample",
+     "test tube",
+     "test tube / sample vial",
+     "test tube with blood sample"
+    ],
+    "hits": [
+     false,
+     true,
+     false,
+     false,
+     true
+    ],
+    "n": 2
+   },
+   "32": {
+    "guesses": [
+     "battery",
+     "medicine bottle",
+     "medicine bottle",
+     "pill bottle",
+     "pill bottle"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": true
+  },
+  {
+   "pack": "3-c1",
+   "name": "capitol_dome",
+   "64": {
+    "guesses": [
+     "capitol building dome",
+     "domed building (capitol)",
+     "domed building",
+     "domed building / mosque",
+     "domed building / capitol"
+    ],
+    "hits": [
+     true,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 1
+   },
+   "32": {
+    "guesses": [
+     "service bell on box",
+     "service bell",
+     "service bell",
+     "service bell",
+     "service bell"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "3-c1",
+   "name": "chamber",
+   "64": {
+    "guesses": [
+     "bridge / tunnel arch",
+     "bridge or tunnel arch",
+     "tunnel",
+     "tunnel / arch bridge",
+     "arch bridge"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "rainbow",
+     "rainbow",
+     "rainbow",
+     "rainbow",
+     "rainbow"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "3-c1",
+   "name": "committee_table",
+   "64": {
+    "guesses": [
+     "planter box / wall shelf",
+     "holder rack with slots",
+     "shelf with cards",
+     "wall shelf / mailbox slots",
+     "rack holder with slots"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "pill blister pack",
+     "shelf with jars",
+     "shelf with jars",
+     "shelf with jars",
+     "egg carton"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "3-c1",
+   "name": "law_book",
+   "64": {
+    "guesses": [
+     "box with hammer / toolbox",
+     "hammer in a box",
+     "hammer in box",
+     "box with tool / hammer in tray",
+     "box with hammer"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "open box tray",
+     "box with lid",
+     "box",
+     "tray",
+     "box with lid"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "3-c1",
+   "name": "process_step",
+   "64": {
+    "guesses": [
+     "folded paper / ramp",
+     "open box or folder",
+     "door",
+     "open box / folder",
+     "folded card / ramp"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "open folder",
+     "folder",
+     "folder",
+     "folder",
+     "open folder"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "3-c1",
+   "name": "triage_tag",
+   "64": {
+    "guesses": [
+     "medical tag / hospital ID tag",
+     "medical tag with red cross",
+     "medical tag",
+     "medical tag / hospital ID badge",
+     "medical tag / label"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "medicine bottle",
+     "pill bottle",
+     "first aid medicine label",
+     "medical tag",
+     "medical ID tag"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     true,
+     true
+    ],
+    "n": 2
+   },
+   "floor64": true
+  },
+  {
+   "pack": "3-c1",
+   "name": "veto_stamp",
+   "64": {
+    "guesses": [
+     "stamp on a medical document",
+     "stamp on medical document",
+     "stamp on document",
+     "stamp on medical document",
+     "stamp on medical document"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "wifi router box",
+     "wifi router",
+     "computer chip",
+     "computer chip on a board",
+     "chip on a circuit board"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": true
+  },
+  {
+   "pack": "4-c1",
+   "name": "antibody",
+   "64": {
+    "guesses": [
+     "pipe Y-fitting",
+     "Y-shaped pipe fitting",
+     "letter Y",
+     "letter Y",
+     "letter Y"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "pipe junction",
+     "tuning fork",
+     "pipe fitting",
+     "Y-shaped pipe junction",
+     "pipe junction"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "4-c1",
+   "name": "dining_table",
+   "64": {
+    "guesses": [
+     "wooden stool with holes",
+     "double pet bowl stand",
+     "bench with two holes",
+     "pet bowl stand",
+     "pet feeding bowls stand"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "wooden bench",
+     "wooden bench",
+     "wooden bench",
+     "wooden bench",
+     "small table or bench"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "4-c1",
+   "name": "heart_monitor",
+   "64": {
+    "guesses": [
+     "heart monitor",
+     "heart monitor",
+     "heart monitor",
+     "heart rate monitor",
+     "heart monitor"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "heart rate monitor",
+     "heart rate monitor",
+     "heart rate monitor",
+     "heart monitor",
+     "heart rate monitor"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "floor64": true
+  },
+  {
+   "pack": "4-c1",
+   "name": "heat_pass",
+   "64": {
+    "guesses": [
+     "wooden block with holes",
+     "wooden block with holes",
+     "wooden block with holes",
+     "wooden block with holes",
+     "wooden block with holes"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "cardboard box",
+     "open box",
+     "cardboard box",
+     "box",
+     "open box"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "4-c1",
+   "name": "person_seated",
+   "64": {
+    "guesses": [
+     "car seat",
+     "car seat",
+     "car seat",
+     "child car seat",
+     "child car seat"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "32": {
+    "guesses": [
+     "chair",
+     "throne chair",
+     "armchair",
+     "chair",
+     "chair"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": false
+  },
+  {
+   "pack": "4-c1",
+   "name": "pill_bottle",
+   "64": {
+    "guesses": [
+     "pill bottle and capsule",
+     "pill bottle and capsule",
+     "pill bottle and capsule",
+     "pill bottle and capsule",
+     "pill bottle and capsule"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "database with pill",
+     "database with pill",
+     "database with pills",
+     "database",
+     "database with pill"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": true
+  },
+  {
+   "pack": "4-c1",
+   "name": "podium",
+   "64": {
+    "guesses": [
+     "podium with microphone",
+     "podium with microphone",
+     "podium with microphone",
+     "podium with microphone",
+     "podium with microphone"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "podium with microphone",
+     "podium with microphone",
+     "podium with microphone",
+     "podium with microphone",
+     "podium with microphone"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "floor64": true
+  },
+  {
+   "pack": "4-c1",
+   "name": "signing_pen",
+   "64": {
+    "guesses": [
+     "pen and paper",
+     "pen and paper",
+     "notepad and pen",
+     "pen signing a document",
+     "notepad and pen"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "chart document",
+     "ruler",
+     "document with chart",
+     "document",
+     "tablet"
+    ],
+    "hits": [
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "n": 0
+   },
+   "floor64": true
+  },
+  {
+   "pack": "4-c1",
+   "name": "stock_pot",
+   "64": {
+    "guesses": [
+     "cooking pot",
+     "cooking pot",
+     "cooking pot",
+     "cooking pot",
+     "cooking pot"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "cooking pot",
+     "cooking pot",
+     "cooking pot",
+     "cooking pot",
+     "cooking pot"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "floor64": true
+  },
+  {
+   "pack": "4-c1",
+   "name": "stove_range",
+   "64": {
+    "guesses": [
+     "stove",
+     "stove oven",
+     "stove oven",
+     "stove oven",
+     "stove oven"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "n": 5
+   },
+   "32": {
+    "guesses": [
+     "oven",
+     "oven",
+     "oven",
+     "microwave oven",
+     "oven"
+    ],
+    "hits": [
+     true,
+     true,
+     true,
+     false,
+     true
+    ],
+    "n": 4
+   },
+   "floor64": true
+  }
+ ],
+ "pooled": {
+  "64": [
+   66,
+   150
+  ],
+  "32": [
+   33,
+   150
+  ]
+ },
+ "packs": {
+  "1-c1": {
+   "32": {
+    "01.png": {
+     "name": "immune_cell",
+     "batch": "1",
+     "cycle": 1,
+     "n": 3,
+     "round": "r3",
+     "specSha256": "207a6ad825a8997fde8fdc8a1c740e67e0af54b292292155075f7fff02cf3539",
+     "artSha256": "385554cc8121848f878f72656fe30e36accd5bde1071575eea881bcbad80ad5c",
+     "outcome": null
+    },
+    "02.png": {
+     "name": "glucose_ring",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "8f801192d76998e56396c030dc47ae7530e5c369d54c5c5efa991adf4be5675a",
+     "artSha256": "67b86fdae846df675b685880954604db45a94f1a093644552a197447ca531afe",
+     "outcome": "stuck"
+    },
+    "03.png": {
+     "name": "ticket_rail",
+     "batch": "1",
+     "cycle": 1,
+     "n": 3,
+     "round": "r3",
+     "specSha256": "9c46b4c30d6feacd56cd2e873f75af5564db5a305c26b635cc7d556f396c3857",
+     "artSha256": "910f1f17a83a0dc5995b979c194d4eecc3fb38604659a37448046c63362ad2c5",
+     "outcome": null
+    },
+    "04.png": {
+     "name": "plated_dish",
+     "batch": "1",
+     "cycle": 1,
+     "n": 3,
+     "round": "r3",
+     "specSha256": "42a8ae965f7f351be88f7cbfbc40cb6f333a300b0e61772d2a84782104628345",
+     "artSha256": "cad915fae1f56679c5d2a290ce5bbc754e822b50e13ca9152fdcebdbc869a1f0",
+     "outcome": null
+    },
+    "05.png": {
+     "name": "syringe",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "8582036749d7f32413101cf6085d4c6132805f67138193640d9eb31dc67b2e04",
+     "artSha256": "815eddb7fff243109893ed97c4f7cfa02d649f54f1ec0a4188243b6f8e677645",
+     "outcome": "staged"
+    },
+    "06.png": {
+     "name": "order_ticket",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "df1a332f6076399e2b6d8c34fb36863f17c9df9a153abe46bba1ceca10f55d8d",
+     "artSha256": "51343945b893457e8d236a931c15a102dc1d6a4d60d9a6de3b931bb00c5a6a75",
+     "outcome": null
+    },
+    "07.png": {
+     "name": "dendritic_cell",
+     "batch": "1",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "51bd5669d73fc09bddb3923b8b360b4e3c9f7ac6881838cced536829fa85c60c",
+     "artSha256": "a45499a96b80ab2f3e5cab821b6313893c383b936fb71ee99fa476111ac7a984",
+     "outcome": null
+    },
+    "08.png": {
+     "name": "o2_molecule",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "34a1271163c89bea7a8092c6510b87c657cc64ea3acd80a0baea8eca1b9fe070",
+     "artSha256": "abbe6b92954eda2dcce8b529274161063e39b98f424bcf25f6c9d46b2b4b5b36",
+     "outcome": null
+    },
+    "09.png": {
+     "name": "co2_molecule",
+     "batch": "1",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "2d6be543cd0d721670cc61cb8a8b9519899c2cc5e6a294f297d97d9bc770f847",
+     "artSha256": "67aeffea43513a5e7211f742a7a581b6c104ffa1837370cccb15a3ab4b45d2cf",
+     "outcome": null
+    },
+    "10.png": {
+     "name": "x_ray_film",
+     "batch": "1",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "11dd05b3ee521596c2112d62a6e27f11467e62f1546ce6f1312ba9aa1c9f4cd5",
+     "artSha256": "dc96db4038e00b3ee07b6feceef1ddd55754090c9be2b34dbac450d31e203310",
+     "outcome": "staged"
+    }
+   },
+   "64": {
+    "01.png": {
+     "name": "order_ticket",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "df1a332f6076399e2b6d8c34fb36863f17c9df9a153abe46bba1ceca10f55d8d",
+     "artSha256": "51343945b893457e8d236a931c15a102dc1d6a4d60d9a6de3b931bb00c5a6a75",
+     "outcome": null
+    },
+    "02.png": {
+     "name": "x_ray_film",
+     "batch": "1",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "11dd05b3ee521596c2112d62a6e27f11467e62f1546ce6f1312ba9aa1c9f4cd5",
+     "artSha256": "dc96db4038e00b3ee07b6feceef1ddd55754090c9be2b34dbac450d31e203310",
+     "outcome": "staged"
+    },
+    "03.png": {
+     "name": "co2_molecule",
+     "batch": "1",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "2d6be543cd0d721670cc61cb8a8b9519899c2cc5e6a294f297d97d9bc770f847",
+     "artSha256": "67aeffea43513a5e7211f742a7a581b6c104ffa1837370cccb15a3ab4b45d2cf",
+     "outcome": null
+    },
+    "04.png": {
+     "name": "ticket_rail",
+     "batch": "1",
+     "cycle": 1,
+     "n": 3,
+     "round": "r3",
+     "specSha256": "9c46b4c30d6feacd56cd2e873f75af5564db5a305c26b635cc7d556f396c3857",
+     "artSha256": "910f1f17a83a0dc5995b979c194d4eecc3fb38604659a37448046c63362ad2c5",
+     "outcome": null
+    },
+    "05.png": {
+     "name": "syringe",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "8582036749d7f32413101cf6085d4c6132805f67138193640d9eb31dc67b2e04",
+     "artSha256": "815eddb7fff243109893ed97c4f7cfa02d649f54f1ec0a4188243b6f8e677645",
+     "outcome": "staged"
+    },
+    "06.png": {
+     "name": "o2_molecule",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "34a1271163c89bea7a8092c6510b87c657cc64ea3acd80a0baea8eca1b9fe070",
+     "artSha256": "abbe6b92954eda2dcce8b529274161063e39b98f424bcf25f6c9d46b2b4b5b36",
+     "outcome": null
+    },
+    "07.png": {
+     "name": "immune_cell",
+     "batch": "1",
+     "cycle": 1,
+     "n": 3,
+     "round": "r3",
+     "specSha256": "207a6ad825a8997fde8fdc8a1c740e67e0af54b292292155075f7fff02cf3539",
+     "artSha256": "385554cc8121848f878f72656fe30e36accd5bde1071575eea881bcbad80ad5c",
+     "outcome": null
+    },
+    "08.png": {
+     "name": "plated_dish",
+     "batch": "1",
+     "cycle": 1,
+     "n": 3,
+     "round": "r3",
+     "specSha256": "42a8ae965f7f351be88f7cbfbc40cb6f333a300b0e61772d2a84782104628345",
+     "artSha256": "cad915fae1f56679c5d2a290ce5bbc754e822b50e13ca9152fdcebdbc869a1f0",
+     "outcome": null
+    },
+    "09.png": {
+     "name": "dendritic_cell",
+     "batch": "1",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "51bd5669d73fc09bddb3923b8b360b4e3c9f7ac6881838cced536829fa85c60c",
+     "artSha256": "a45499a96b80ab2f3e5cab821b6313893c383b936fb71ee99fa476111ac7a984",
+     "outcome": null
+    },
+    "10.png": {
+     "name": "glucose_ring",
+     "batch": "1",
+     "cycle": 1,
+     "n": 4,
+     "round": "r4",
+     "specSha256": "8f801192d76998e56396c030dc47ae7530e5c369d54c5c5efa991adf4be5675a",
+     "artSha256": "67b86fdae846df675b685880954604db45a94f1a093644552a197447ca531afe",
+     "outcome": "stuck"
+    }
+   }
+  },
+  "3-c1": {
+   "32": {
+    "01.png": {
+     "name": "veto_stamp",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "c544f382d850f8037f8eee6b4b1180e3b69f0f8724db63fc86d5035a2f9afd55",
+     "artSha256": "0d3c7e2ec4423bf471ad266ab983f7c9da6bbea607afe542707c29130cfc015d",
+     "outcome": null
+    },
+    "02.png": {
+     "name": "blood_sample",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "b8ec266706cd9ffc8321e1c6c6e9c74aeec78c1317a486e43957ad39ad9eada8",
+     "artSha256": "361b0de41aeae0de5b798937a7e3cea11c38ffd1ddfebd70f0df471a7380dc04",
+     "outcome": null
+    },
+    "03.png": {
+     "name": "capitol_dome",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "b77f3396b4cfe36e97a84a32e96c38b64fa77653c4693de8d32fa3bee27068ba",
+     "artSha256": "078505354fc13c3cb57f57e51a1c797f46cb8d3ded534ceebecd2b373315ef10",
+     "outcome": null
+    },
+    "04.png": {
+     "name": "process_step",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "e5c7b31e4b9b40c6eb8cc4b103550be0aab031bdf934aa7f762c318b1bba8beb",
+     "artSha256": "8b4acd04e3ad829fc7d6812d7a35be806548314084743c3c13bb12c2e18bf8d1",
+     "outcome": null
+    },
+    "05.png": {
+     "name": "committee_table",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "2d3af7a88e6ddd2b0db76deefe7a284fb853b823d0255fdba617ce561dfb14fb",
+     "artSha256": "3ae44fe7c7048a424f4724a431b24e33625b4480bf11999bd284b7068e0ba37b",
+     "outcome": null
+    },
+    "06.png": {
+     "name": "ambulance",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "df80a93f817336cacadeb257cfd9dbbbd8662fb6b8f2836ac06ae4e16e075504",
+     "artSha256": "a841d5ebf4d99f2f5f442975d7adb0411e759906f298f0d27580601970455a13",
+     "outcome": null
+    },
+    "07.png": {
+     "name": "law_book",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "4aa8585976132548240d251bcf25151d19262342f1f0ed71be41fe472922f2ec",
+     "artSha256": "4b8bf5af197302f537cf47f908d606987b1ff881f14884fcffc2bb851f1cd9fb",
+     "outcome": null
+    },
+    "08.png": {
+     "name": "chamber",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "590bb83fdfd92c4e288bcc92dbc82060d292ff5de1389e1dfdec5712b4392e23",
+     "artSha256": "7cc0012354b421ca017934fa733470e3686b09c503641a2a165cb6dc926f9b96",
+     "outcome": null
+    },
+    "09.png": {
+     "name": "bill_scroll",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "e0c84d3afe442e05f7b2e9f046f54d118eae99715cba0ccb1ee6f67a7cbf7b04",
+     "artSha256": "da398686c1d153e34ee0c338fcb4a72f4683f96dccbaf0563b3b9b4d28c34fee",
+     "outcome": null
+    },
+    "10.png": {
+     "name": "triage_tag",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "fc1a3289f93a73d308e9520bbd164c691d5ccf73d427786f34f85c00d498875f",
+     "artSha256": "910a1b8cfb12929bc9c908abcec0879cc8a22a81d5819050f4b50f0286d5cfc8",
+     "outcome": null
+    }
+   },
+   "64": {
+    "01.png": {
+     "name": "blood_sample",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "b8ec266706cd9ffc8321e1c6c6e9c74aeec78c1317a486e43957ad39ad9eada8",
+     "artSha256": "361b0de41aeae0de5b798937a7e3cea11c38ffd1ddfebd70f0df471a7380dc04",
+     "outcome": null
+    },
+    "02.png": {
+     "name": "chamber",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "590bb83fdfd92c4e288bcc92dbc82060d292ff5de1389e1dfdec5712b4392e23",
+     "artSha256": "7cc0012354b421ca017934fa733470e3686b09c503641a2a165cb6dc926f9b96",
+     "outcome": null
+    },
+    "03.png": {
+     "name": "committee_table",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "2d3af7a88e6ddd2b0db76deefe7a284fb853b823d0255fdba617ce561dfb14fb",
+     "artSha256": "3ae44fe7c7048a424f4724a431b24e33625b4480bf11999bd284b7068e0ba37b",
+     "outcome": null
+    },
+    "04.png": {
+     "name": "capitol_dome",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "b77f3396b4cfe36e97a84a32e96c38b64fa77653c4693de8d32fa3bee27068ba",
+     "artSha256": "078505354fc13c3cb57f57e51a1c797f46cb8d3ded534ceebecd2b373315ef10",
+     "outcome": null
+    },
+    "05.png": {
+     "name": "process_step",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "e5c7b31e4b9b40c6eb8cc4b103550be0aab031bdf934aa7f762c318b1bba8beb",
+     "artSha256": "8b4acd04e3ad829fc7d6812d7a35be806548314084743c3c13bb12c2e18bf8d1",
+     "outcome": null
+    },
+    "06.png": {
+     "name": "triage_tag",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "fc1a3289f93a73d308e9520bbd164c691d5ccf73d427786f34f85c00d498875f",
+     "artSha256": "910a1b8cfb12929bc9c908abcec0879cc8a22a81d5819050f4b50f0286d5cfc8",
+     "outcome": null
+    },
+    "07.png": {
+     "name": "veto_stamp",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "c544f382d850f8037f8eee6b4b1180e3b69f0f8724db63fc86d5035a2f9afd55",
+     "artSha256": "0d3c7e2ec4423bf471ad266ab983f7c9da6bbea607afe542707c29130cfc015d",
+     "outcome": null
+    },
+    "08.png": {
+     "name": "bill_scroll",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "e0c84d3afe442e05f7b2e9f046f54d118eae99715cba0ccb1ee6f67a7cbf7b04",
+     "artSha256": "da398686c1d153e34ee0c338fcb4a72f4683f96dccbaf0563b3b9b4d28c34fee",
+     "outcome": null
+    },
+    "09.png": {
+     "name": "law_book",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "4aa8585976132548240d251bcf25151d19262342f1f0ed71be41fe472922f2ec",
+     "artSha256": "4b8bf5af197302f537cf47f908d606987b1ff881f14884fcffc2bb851f1cd9fb",
+     "outcome": null
+    },
+    "10.png": {
+     "name": "ambulance",
+     "batch": "3",
+     "cycle": 1,
+     "n": 1,
+     "round": "r1",
+     "specSha256": "df80a93f817336cacadeb257cfd9dbbbd8662fb6b8f2836ac06ae4e16e075504",
+     "artSha256": "a841d5ebf4d99f2f5f442975d7adb0411e759906f298f0d27580601970455a13",
+     "outcome": null
+    }
+   }
+  },
+  "4-c1": {
+   "32": {
+    "01.png": {
+     "name": "stock_pot",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "e7069de7e645d0cecf2eaa5e8257ef1b86a1a4d018205a80e8fae2242c90f613",
+     "artSha256": "ac911a776a07b16cb76ff3201753a8233746ac16df798df483b8f07ff973a5e7",
+     "outcome": null
+    },
+    "02.png": {
+     "name": "podium",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "d75ce6eadafaa60fe13e891b412476057ef5b79a68deb0010632c4a40dcb8ad6",
+     "artSha256": "a90358e09a9a8565d9ca948719e037efb230dc81aa4335bb77c3005c8a7ee5b0",
+     "outcome": null
+    },
+    "03.png": {
+     "name": "dining_table",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "99db6de63e00b5c8d4225120eef6735ff7e2fc0d32d0a736fef562e7d7a9ba6b",
+     "artSha256": "9a6d30e6f7f4838c212dcffcfe65aa2761844cf886857bd8b6bd8c893f1e36d1",
+     "outcome": null
+    },
+    "04.png": {
+     "name": "stove_range",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "2df5b62adf79cdd098db693e6832133ae77fa7e2fafd00b069335218dd639f6a",
+     "artSha256": "7f088a0718da2499cad8b13afa900eeaef732a796a7559d8311bc4db1357b1c0",
+     "outcome": null
+    },
+    "05.png": {
+     "name": "heart_monitor",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "45acd58302d74068fb0a5f08f9252127e66f40345aa6dc6833954204f25a6bf8",
+     "artSha256": "9ed123a9040a3c7eee245e5f7be93beeaef9efb35bb313586a25a4b983bebe42",
+     "outcome": null
+    },
+    "06.png": {
+     "name": "heat_pass",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "49929314d3b0e8291d19ba85f72aea4ee60569bc49bc8f6d0a18344e9fec0116",
+     "artSha256": "9b6269209b26a9561dd12bfd24ba528e42c201226047e197513683a80e8ec8d4",
+     "outcome": null
+    },
+    "07.png": {
+     "name": "antibody",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "2cb6992b8128006cef90484a74365022b3f970d6c245e2d98408cb14e99514a8",
+     "artSha256": "fae9f3a0f1f7ae0893a3822e7d2d676f72d740eb826482bf5a183d59eb8c4bed",
+     "outcome": null
+    },
+    "08.png": {
+     "name": "pill_bottle",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "85cbd86ddb23b3d7e6af4b9c7e54f7d43d87c543b8af8a4aa7804a17d6b5503f",
+     "artSha256": "4290c63aece4437f83b9f330fd75a86605f98e2b155b56c7e424cf065903645b",
+     "outcome": null
+    },
+    "09.png": {
+     "name": "signing_pen",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "ab6499364d98602d9bd91be18edfffc991e3b01feb5ea3ab07567572198a51bf",
+     "artSha256": "5093a6bdb0bf2c0f77f46aa40d8895842dcea8e4e1fa36850f7f329b053bb98a",
+     "outcome": null
+    },
+    "10.png": {
+     "name": "person_seated",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "915bc925ab3859770a7731ddfa14ac2df42c882bff25f8b241a11e7dd21e6e66",
+     "artSha256": "27a05bf8f7707ef6f8051977aedcad959db5c10e84c700d6fea6dc3fa2a8147e",
+     "outcome": null
+    }
+   },
+   "64": {
+    "01.png": {
+     "name": "person_seated",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "915bc925ab3859770a7731ddfa14ac2df42c882bff25f8b241a11e7dd21e6e66",
+     "artSha256": "27a05bf8f7707ef6f8051977aedcad959db5c10e84c700d6fea6dc3fa2a8147e",
+     "outcome": null
+    },
+    "02.png": {
+     "name": "heat_pass",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "49929314d3b0e8291d19ba85f72aea4ee60569bc49bc8f6d0a18344e9fec0116",
+     "artSha256": "9b6269209b26a9561dd12bfd24ba528e42c201226047e197513683a80e8ec8d4",
+     "outcome": null
+    },
+    "03.png": {
+     "name": "heart_monitor",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "45acd58302d74068fb0a5f08f9252127e66f40345aa6dc6833954204f25a6bf8",
+     "artSha256": "9ed123a9040a3c7eee245e5f7be93beeaef9efb35bb313586a25a4b983bebe42",
+     "outcome": null
+    },
+    "04.png": {
+     "name": "antibody",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "2cb6992b8128006cef90484a74365022b3f970d6c245e2d98408cb14e99514a8",
+     "artSha256": "fae9f3a0f1f7ae0893a3822e7d2d676f72d740eb826482bf5a183d59eb8c4bed",
+     "outcome": null
+    },
+    "05.png": {
+     "name": "signing_pen",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "ab6499364d98602d9bd91be18edfffc991e3b01feb5ea3ab07567572198a51bf",
+     "artSha256": "5093a6bdb0bf2c0f77f46aa40d8895842dcea8e4e1fa36850f7f329b053bb98a",
+     "outcome": null
+    },
+    "06.png": {
+     "name": "dining_table",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "99db6de63e00b5c8d4225120eef6735ff7e2fc0d32d0a736fef562e7d7a9ba6b",
+     "artSha256": "9a6d30e6f7f4838c212dcffcfe65aa2761844cf886857bd8b6bd8c893f1e36d1",
+     "outcome": null
+    },
+    "07.png": {
+     "name": "stock_pot",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "e7069de7e645d0cecf2eaa5e8257ef1b86a1a4d018205a80e8fae2242c90f613",
+     "artSha256": "ac911a776a07b16cb76ff3201753a8233746ac16df798df483b8f07ff973a5e7",
+     "outcome": null
+    },
+    "08.png": {
+     "name": "pill_bottle",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "85cbd86ddb23b3d7e6af4b9c7e54f7d43d87c543b8af8a4aa7804a17d6b5503f",
+     "artSha256": "4290c63aece4437f83b9f330fd75a86605f98e2b155b56c7e424cf065903645b",
+     "outcome": null
+    },
+    "09.png": {
+     "name": "stove_range",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "2df5b62adf79cdd098db693e6832133ae77fa7e2fafd00b069335218dd639f6a",
+     "artSha256": "7f088a0718da2499cad8b13afa900eeaef732a796a7559d8311bc4db1357b1c0",
+     "outcome": null
+    },
+    "10.png": {
+     "name": "podium",
+     "batch": "4",
+     "cycle": 1,
+     "n": 2,
+     "round": "r2",
+     "specSha256": "d75ce6eadafaa60fe13e891b412476057ef5b79a68deb0010632c4a40dcb8ad6",
+     "artSha256": "a90358e09a9a8565d9ca948719e037efb230dc81aa4335bb77c3005c8a7ee5b0",
+     "outcome": null
+    }
+   }
+  }
+ },
+ "helperAnswers": [
+  {
+   "round": "1-c1",
+   "size": "32",
+   "helper": 1,
+   "order": [
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "button"
+    },
+    {
+     "n": 2,
+     "guess": "network nodes"
+    },
+    {
+     "n": 3,
+     "guess": "shelf"
+    },
+    {
+     "n": 4,
+     "guess": "plate of food"
+    },
+    {
+     "n": 5,
+     "guess": "syringe"
+    },
+    {
+     "n": 6,
+     "guess": "document"
+    },
+    {
+     "n": 7,
+     "guess": "eye"
+    },
+    {
+     "n": 8,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 9,
+     "guess": "fidget spinner"
+    },
+    {
+     "n": 10,
+     "guess": "phone"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "32",
+   "helper": 2,
+   "order": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2,
+    3,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "button"
+    },
+    {
+     "n": 2,
+     "guess": "network nodes"
+    },
+    {
+     "n": 3,
+     "guess": "shelf"
+    },
+    {
+     "n": 4,
+     "guess": "plate of food"
+    },
+    {
+     "n": 5,
+     "guess": "potted plant"
+    },
+    {
+     "n": 6,
+     "guess": "document"
+    },
+    {
+     "n": 7,
+     "guess": "fish"
+    },
+    {
+     "n": 8,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 9,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 10,
+     "guess": "book"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "32",
+   "helper": 3,
+   "order": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    10,
+    9,
+    8
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "button"
+    },
+    {
+     "n": 2,
+     "guess": "network nodes"
+    },
+    {
+     "n": 3,
+     "guess": "shelf"
+    },
+    {
+     "n": 4,
+     "guess": "plate of food"
+    },
+    {
+     "n": 5,
+     "guess": "potted plant"
+    },
+    {
+     "n": 6,
+     "guess": "document"
+    },
+    {
+     "n": 7,
+     "guess": "fish"
+    },
+    {
+     "n": 8,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 9,
+     "guess": "fidget spinner"
+    },
+    {
+     "n": 10,
+     "guess": "phone"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "32",
+   "helper": 4,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "button"
+    },
+    {
+     "n": 2,
+     "guess": "network nodes"
+    },
+    {
+     "n": 3,
+     "guess": "shelf"
+    },
+    {
+     "n": 4,
+     "guess": "plate of food"
+    },
+    {
+     "n": 5,
+     "guess": "potted plant"
+    },
+    {
+     "n": 6,
+     "guess": "document"
+    },
+    {
+     "n": 7,
+     "guess": "fish"
+    },
+    {
+     "n": 8,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 9,
+     "guess": "fidget spinner"
+    },
+    {
+     "n": 10,
+     "guess": "phone"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "32",
+   "helper": 5,
+   "order": [
+    3,
+    2,
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "button"
+    },
+    {
+     "n": 2,
+     "guess": "network connection nodes"
+    },
+    {
+     "n": 3,
+     "guess": "shelf with hanging tags"
+    },
+    {
+     "n": 4,
+     "guess": "plate of food"
+    },
+    {
+     "n": 5,
+     "guess": "potted plant"
+    },
+    {
+     "n": 6,
+     "guess": "document"
+    },
+    {
+     "n": 7,
+     "guess": "fish"
+    },
+    {
+     "n": 8,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 9,
+     "guess": "fidget spinner"
+    },
+    {
+     "n": 10,
+     "guess": "framed picture"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "64",
+   "helper": 1,
+   "order": [
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 2,
+     "guess": "x-ray of a bone"
+    },
+    {
+     "n": 3,
+     "guess": "molecule"
+    },
+    {
+     "n": 4,
+     "guess": "wooden shelf with hooks"
+    },
+    {
+     "n": 5,
+     "guess": "syringe"
+    },
+    {
+     "n": 6,
+     "guess": "double bond between two atoms"
+    },
+    {
+     "n": 7,
+     "guess": "cell"
+    },
+    {
+     "n": 8,
+     "guess": "food on a plate"
+    },
+    {
+     "n": 9,
+     "guess": "virus"
+    },
+    {
+     "n": 10,
+     "guess": "molecule chain"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "64",
+   "helper": 2,
+   "order": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2,
+    3,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 2,
+     "guess": "x-ray of a bone"
+    },
+    {
+     "n": 3,
+     "guess": "molecule"
+    },
+    {
+     "n": 4,
+     "guess": "coat rack with hooks"
+    },
+    {
+     "n": 5,
+     "guess": "syringe"
+    },
+    {
+     "n": 6,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 7,
+     "guess": "button"
+    },
+    {
+     "n": 8,
+     "guess": "food on a plate"
+    },
+    {
+     "n": 9,
+     "guess": "virus"
+    },
+    {
+     "n": 10,
+     "guess": "molecule"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "64",
+   "helper": 3,
+   "order": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    10,
+    9,
+    8
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 2,
+     "guess": "x-ray of a bone"
+    },
+    {
+     "n": 3,
+     "guess": "molecule"
+    },
+    {
+     "n": 4,
+     "guess": "coat hooks rack"
+    },
+    {
+     "n": 5,
+     "guess": "syringe"
+    },
+    {
+     "n": 6,
+     "guess": "double bond molecule"
+    },
+    {
+     "n": 7,
+     "guess": "button"
+    },
+    {
+     "n": 8,
+     "guess": "dumplings on a plate"
+    },
+    {
+     "n": 9,
+     "guess": "virus"
+    },
+    {
+     "n": 10,
+     "guess": "molecule"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "64",
+   "helper": 4,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 2,
+     "guess": "x-ray of a bone"
+    },
+    {
+     "n": 3,
+     "guess": "molecule (three atoms)"
+    },
+    {
+     "n": 4,
+     "guess": "rack of hanging lights"
+    },
+    {
+     "n": 5,
+     "guess": "syringe"
+    },
+    {
+     "n": 6,
+     "guess": "double-bonded molecule"
+    },
+    {
+     "n": 7,
+     "guess": "dark circle (pupil/button)"
+    },
+    {
+     "n": 8,
+     "guess": "dumpling on a plate"
+    },
+    {
+     "n": 9,
+     "guess": "cell with spikes (virus)"
+    },
+    {
+     "n": 10,
+     "guess": "molecular chain"
+    }
+   ]
+  },
+  {
+   "round": "1-c1",
+   "size": "64",
+   "helper": 5,
+   "order": [
+    3,
+    2,
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 2,
+     "guess": "x-ray of a bone"
+    },
+    {
+     "n": 3,
+     "guess": "molecule"
+    },
+    {
+     "n": 4,
+     "guess": "wooden rack with hanging holders"
+    },
+    {
+     "n": 5,
+     "guess": "syringe"
+    },
+    {
+     "n": 6,
+     "guess": "dumbbell"
+    },
+    {
+     "n": 7,
+     "guess": "button"
+    },
+    {
+     "n": 8,
+     "guess": "food on a plate"
+    },
+    {
+     "n": 9,
+     "guess": "cell"
+    },
+    {
+     "n": 10,
+     "guess": "molecule"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "32",
+   "helper": 1,
+   "order": [
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "wifi router box"
+    },
+    {
+     "n": 2,
+     "guess": "battery"
+    },
+    {
+     "n": 3,
+     "guess": "service bell on box"
+    },
+    {
+     "n": 4,
+     "guess": "open folder"
+    },
+    {
+     "n": 5,
+     "guess": "pill blister pack"
+    },
+    {
+     "n": 6,
+     "guess": "ambulance"
+    },
+    {
+     "n": 7,
+     "guess": "open box tray"
+    },
+    {
+     "n": 8,
+     "guess": "rainbow"
+    },
+    {
+     "n": 9,
+     "guess": "clipboard document"
+    },
+    {
+     "n": 10,
+     "guess": "medicine bottle"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "32",
+   "helper": 2,
+   "order": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2,
+    3,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "wifi router"
+    },
+    {
+     "n": 2,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 3,
+     "guess": "service bell"
+    },
+    {
+     "n": 4,
+     "guess": "folder"
+    },
+    {
+     "n": 5,
+     "guess": "shelf with jars"
+    },
+    {
+     "n": 6,
+     "guess": "ambulance"
+    },
+    {
+     "n": 7,
+     "guess": "box with lid"
+    },
+    {
+     "n": 8,
+     "guess": "rainbow"
+    },
+    {
+     "n": 9,
+     "guess": "clipboard checklist"
+    },
+    {
+     "n": 10,
+     "guess": "pill bottle"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "32",
+   "helper": 3,
+   "order": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    10,
+    9,
+    8
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "computer chip"
+    },
+    {
+     "n": 2,
+     "guess": "medicine bottle"
+    },
+    {
+     "n": 3,
+     "guess": "service bell"
+    },
+    {
+     "n": 4,
+     "guess": "folder"
+    },
+    {
+     "n": 5,
+     "guess": "shelf with jars"
+    },
+    {
+     "n": 6,
+     "guess": "ambulance"
+    },
+    {
+     "n": 7,
+     "guess": "box"
+    },
+    {
+     "n": 8,
+     "guess": "rainbow"
+    },
+    {
+     "n": 9,
+     "guess": "receipt"
+    },
+    {
+     "n": 10,
+     "guess": "first aid medicine label"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "32",
+   "helper": 4,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "computer chip on a board"
+    },
+    {
+     "n": 2,
+     "guess": "pill bottle"
+    },
+    {
+     "n": 3,
+     "guess": "service bell"
+    },
+    {
+     "n": 4,
+     "guess": "folder"
+    },
+    {
+     "n": 5,
+     "guess": "shelf with jars"
+    },
+    {
+     "n": 6,
+     "guess": "ambulance"
+    },
+    {
+     "n": 7,
+     "guess": "tray"
+    },
+    {
+     "n": 8,
+     "guess": "rainbow"
+    },
+    {
+     "n": 9,
+     "guess": "scroll document"
+    },
+    {
+     "n": 10,
+     "guess": "medical tag"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "32",
+   "helper": 5,
+   "order": [
+    3,
+    2,
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "chip on a circuit board"
+    },
+    {
+     "n": 2,
+     "guess": "pill bottle"
+    },
+    {
+     "n": 3,
+     "guess": "service bell"
+    },
+    {
+     "n": 4,
+     "guess": "open folder"
+    },
+    {
+     "n": 5,
+     "guess": "egg carton"
+    },
+    {
+     "n": 6,
+     "guess": "ambulance"
+    },
+    {
+     "n": 7,
+     "guess": "box with lid"
+    },
+    {
+     "n": 8,
+     "guess": "rainbow"
+    },
+    {
+     "n": 9,
+     "guess": "receipt"
+    },
+    {
+     "n": 10,
+     "guess": "medical ID tag"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "64",
+   "helper": 1,
+   "order": [
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "test tube / blood sample vial"
+    },
+    {
+     "n": 2,
+     "guess": "bridge / tunnel arch"
+    },
+    {
+     "n": 3,
+     "guess": "planter box / wall shelf"
+    },
+    {
+     "n": 4,
+     "guess": "capitol building dome"
+    },
+    {
+     "n": 5,
+     "guess": "folded paper / ramp"
+    },
+    {
+     "n": 6,
+     "guess": "medical tag / hospital ID tag"
+    },
+    {
+     "n": 7,
+     "guess": "stamp on a medical document"
+    },
+    {
+     "n": 8,
+     "guess": "scroll / document"
+    },
+    {
+     "n": 9,
+     "guess": "box with hammer / toolbox"
+    },
+    {
+     "n": 10,
+     "guess": "ambulance"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "64",
+   "helper": 2,
+   "order": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2,
+    3,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "test tube with blood sample"
+    },
+    {
+     "n": 2,
+     "guess": "bridge or tunnel arch"
+    },
+    {
+     "n": 3,
+     "guess": "holder rack with slots"
+    },
+    {
+     "n": 4,
+     "guess": "domed building (capitol)"
+    },
+    {
+     "n": 5,
+     "guess": "open box or folder"
+    },
+    {
+     "n": 6,
+     "guess": "medical tag with red cross"
+    },
+    {
+     "n": 7,
+     "guess": "stamp on medical document"
+    },
+    {
+     "n": 8,
+     "guess": "paper scroll"
+    },
+    {
+     "n": 9,
+     "guess": "hammer in a box"
+    },
+    {
+     "n": 10,
+     "guess": "ambulance"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "64",
+   "helper": 3,
+   "order": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    10,
+    9,
+    8
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "test tube"
+    },
+    {
+     "n": 2,
+     "guess": "tunnel"
+    },
+    {
+     "n": 3,
+     "guess": "shelf with cards"
+    },
+    {
+     "n": 4,
+     "guess": "domed building"
+    },
+    {
+     "n": 5,
+     "guess": "door"
+    },
+    {
+     "n": 6,
+     "guess": "medical tag"
+    },
+    {
+     "n": 7,
+     "guess": "stamp on document"
+    },
+    {
+     "n": 8,
+     "guess": "scroll"
+    },
+    {
+     "n": 9,
+     "guess": "hammer in box"
+    },
+    {
+     "n": 10,
+     "guess": "ambulance"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "64",
+   "helper": 4,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "test tube / sample vial"
+    },
+    {
+     "n": 2,
+     "guess": "tunnel / arch bridge"
+    },
+    {
+     "n": 3,
+     "guess": "wall shelf / mailbox slots"
+    },
+    {
+     "n": 4,
+     "guess": "domed building / mosque"
+    },
+    {
+     "n": 5,
+     "guess": "open box / folder"
+    },
+    {
+     "n": 6,
+     "guess": "medical tag / hospital ID badge"
+    },
+    {
+     "n": 7,
+     "guess": "stamp on medical document"
+    },
+    {
+     "n": 8,
+     "guess": "paper scroll / document"
+    },
+    {
+     "n": 9,
+     "guess": "box with tool / hammer in tray"
+    },
+    {
+     "n": 10,
+     "guess": "ambulance"
+    }
+   ]
+  },
+  {
+   "round": "3-c1",
+   "size": "64",
+   "helper": 5,
+   "order": [
+    3,
+    2,
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "test tube with blood sample"
+    },
+    {
+     "n": 2,
+     "guess": "arch bridge"
+    },
+    {
+     "n": 3,
+     "guess": "rack holder with slots"
+    },
+    {
+     "n": 4,
+     "guess": "domed building / capitol"
+    },
+    {
+     "n": 5,
+     "guess": "folded card / ramp"
+    },
+    {
+     "n": 6,
+     "guess": "medical tag / label"
+    },
+    {
+     "n": 7,
+     "guess": "stamp on medical document"
+    },
+    {
+     "n": 8,
+     "guess": "scroll document"
+    },
+    {
+     "n": 9,
+     "guess": "box with hammer"
+    },
+    {
+     "n": 10,
+     "guess": "ambulance"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "32",
+   "helper": 1,
+   "order": [
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 2,
+     "guess": "podium with microphone"
+    },
+    {
+     "n": 3,
+     "guess": "wooden bench"
+    },
+    {
+     "n": 4,
+     "guess": "oven"
+    },
+    {
+     "n": 5,
+     "guess": "heart rate monitor"
+    },
+    {
+     "n": 6,
+     "guess": "cardboard box"
+    },
+    {
+     "n": 7,
+     "guess": "pipe junction"
+    },
+    {
+     "n": 8,
+     "guess": "database with pill"
+    },
+    {
+     "n": 9,
+     "guess": "chart document"
+    },
+    {
+     "n": 10,
+     "guess": "chair"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "32",
+   "helper": 2,
+   "order": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2,
+    3,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 2,
+     "guess": "podium with microphone"
+    },
+    {
+     "n": 3,
+     "guess": "wooden bench"
+    },
+    {
+     "n": 4,
+     "guess": "oven"
+    },
+    {
+     "n": 5,
+     "guess": "heart rate monitor"
+    },
+    {
+     "n": 6,
+     "guess": "open box"
+    },
+    {
+     "n": 7,
+     "guess": "tuning fork"
+    },
+    {
+     "n": 8,
+     "guess": "database with pill"
+    },
+    {
+     "n": 9,
+     "guess": "ruler"
+    },
+    {
+     "n": 10,
+     "guess": "throne chair"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "32",
+   "helper": 3,
+   "order": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    10,
+    9,
+    8
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 2,
+     "guess": "podium with microphone"
+    },
+    {
+     "n": 3,
+     "guess": "wooden bench"
+    },
+    {
+     "n": 4,
+     "guess": "oven"
+    },
+    {
+     "n": 5,
+     "guess": "heart rate monitor"
+    },
+    {
+     "n": 6,
+     "guess": "cardboard box"
+    },
+    {
+     "n": 7,
+     "guess": "pipe fitting"
+    },
+    {
+     "n": 8,
+     "guess": "database with pills"
+    },
+    {
+     "n": 9,
+     "guess": "document with chart"
+    },
+    {
+     "n": 10,
+     "guess": "armchair"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "32",
+   "helper": 4,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 2,
+     "guess": "podium with microphone"
+    },
+    {
+     "n": 3,
+     "guess": "wooden bench"
+    },
+    {
+     "n": 4,
+     "guess": "microwave oven"
+    },
+    {
+     "n": 5,
+     "guess": "heart monitor"
+    },
+    {
+     "n": 6,
+     "guess": "box"
+    },
+    {
+     "n": 7,
+     "guess": "Y-shaped pipe junction"
+    },
+    {
+     "n": 8,
+     "guess": "database"
+    },
+    {
+     "n": 9,
+     "guess": "document"
+    },
+    {
+     "n": 10,
+     "guess": "chair"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "32",
+   "helper": 5,
+   "order": [
+    3,
+    2,
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 2,
+     "guess": "podium with microphone"
+    },
+    {
+     "n": 3,
+     "guess": "small table or bench"
+    },
+    {
+     "n": 4,
+     "guess": "oven"
+    },
+    {
+     "n": 5,
+     "guess": "heart rate monitor"
+    },
+    {
+     "n": 6,
+     "guess": "open box"
+    },
+    {
+     "n": 7,
+     "guess": "pipe junction"
+    },
+    {
+     "n": 8,
+     "guess": "database with pill"
+    },
+    {
+     "n": 9,
+     "guess": "tablet"
+    },
+    {
+     "n": 10,
+     "guess": "chair"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "64",
+   "helper": 1,
+   "order": [
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "car seat"
+    },
+    {
+     "n": 2,
+     "guess": "wooden block with holes"
+    },
+    {
+     "n": 3,
+     "guess": "heart monitor"
+    },
+    {
+     "n": 4,
+     "guess": "pipe Y-fitting"
+    },
+    {
+     "n": 5,
+     "guess": "pen and paper"
+    },
+    {
+     "n": 6,
+     "guess": "wooden stool with holes"
+    },
+    {
+     "n": 7,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 8,
+     "guess": "pill bottle and capsule"
+    },
+    {
+     "n": 9,
+     "guess": "stove"
+    },
+    {
+     "n": 10,
+     "guess": "podium with microphone"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "64",
+   "helper": 2,
+   "order": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2,
+    3,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "car seat"
+    },
+    {
+     "n": 2,
+     "guess": "wooden block with holes"
+    },
+    {
+     "n": 3,
+     "guess": "heart monitor"
+    },
+    {
+     "n": 4,
+     "guess": "Y-shaped pipe fitting"
+    },
+    {
+     "n": 5,
+     "guess": "pen and paper"
+    },
+    {
+     "n": 6,
+     "guess": "double pet bowl stand"
+    },
+    {
+     "n": 7,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 8,
+     "guess": "pill bottle and capsule"
+    },
+    {
+     "n": 9,
+     "guess": "stove oven"
+    },
+    {
+     "n": 10,
+     "guess": "podium with microphone"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "64",
+   "helper": 3,
+   "order": [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2,
+    1,
+    10,
+    9,
+    8
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "car seat"
+    },
+    {
+     "n": 2,
+     "guess": "wooden block with holes"
+    },
+    {
+     "n": 3,
+     "guess": "heart monitor"
+    },
+    {
+     "n": 4,
+     "guess": "letter Y"
+    },
+    {
+     "n": 5,
+     "guess": "notepad and pen"
+    },
+    {
+     "n": 6,
+     "guess": "bench with two holes"
+    },
+    {
+     "n": 7,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 8,
+     "guess": "pill bottle and capsule"
+    },
+    {
+     "n": 9,
+     "guess": "stove oven"
+    },
+    {
+     "n": 10,
+     "guess": "podium with microphone"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "64",
+   "helper": 4,
+   "order": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "child car seat"
+    },
+    {
+     "n": 2,
+     "guess": "wooden block with holes"
+    },
+    {
+     "n": 3,
+     "guess": "heart rate monitor"
+    },
+    {
+     "n": 4,
+     "guess": "letter Y"
+    },
+    {
+     "n": 5,
+     "guess": "pen signing a document"
+    },
+    {
+     "n": 6,
+     "guess": "pet bowl stand"
+    },
+    {
+     "n": 7,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 8,
+     "guess": "pill bottle and capsule"
+    },
+    {
+     "n": 9,
+     "guess": "stove oven"
+    },
+    {
+     "n": 10,
+     "guess": "podium with microphone"
+    }
+   ]
+  },
+  {
+   "round": "4-c1",
+   "size": "64",
+   "helper": 5,
+   "order": [
+    3,
+    2,
+    1,
+    10,
+    9,
+    8,
+    7,
+    6,
+    5,
+    4
+   ],
+   "answers": [
+    {
+     "n": 1,
+     "guess": "child car seat"
+    },
+    {
+     "n": 2,
+     "guess": "wooden block with holes"
+    },
+    {
+     "n": 3,
+     "guess": "heart monitor"
+    },
+    {
+     "n": 4,
+     "guess": "letter Y"
+    },
+    {
+     "n": 5,
+     "guess": "notepad and pen"
+    },
+    {
+     "n": 6,
+     "guess": "pet feeding bowls stand"
+    },
+    {
+     "n": 7,
+     "guess": "cooking pot"
+    },
+    {
+     "n": 8,
+     "guess": "pill bottle and capsule"
+    },
+    {
+     "n": 9,
+     "guess": "stove oven"
+    },
+    {
+     "n": 10,
+     "guess": "podium with microphone"
+    }
+   ]
+  }
+ ],
+ "source": "Bb packs at wip/p3-Bb-specs 809593e; helpers ran in workflow wf_a385666b-971 (30 fresh-context helpers, effort low), each shown only neutral-named copies of one size of one pack"
+}
