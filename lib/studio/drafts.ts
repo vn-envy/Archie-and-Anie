@@ -13,7 +13,7 @@ export type Draft={id:string;shown:boolean;title:string;mode:string;text:string;
 /** `v` is the shape of a kept tab: a row of any other shape is never half-read, and is left for the page that wrote
  *  it until it ages out. `owner` stands in for the account signed in when it was written ('' signed out). */
 type Row=Draft&{key:string;session:string;at:number;v:number;owner:string};
-const DB='aa-drafts',STORE='tabs',WEEK=604800000,V=1,SESSION='aa-draft-session',DRAW='aa-draw-after-sign-in',OWNER='aa-draft-owner';
+const DB='aa-drafts',STORE='tabs',WEEK=604800000,V=1,SESSION='aa-draft-session',DRAW='aa-draw-after-sign-in',OWNER='aa-draft-owner',UNLOAD='aa-draft-unload';
 let sid='',db:Promise<IDBDatabase>|null=null,channel:BroadcastChannel|null=null,hooked=false,unsaved=false,owner:string|null=null,epoch=0;
 const queued=new Map<string,{build:()=>Draft|null;timer?:ReturnType<typeof setTimeout>;writing?:number}>(),dirty=new Set<string>(),listeners=new Set<()=>void>();
 
@@ -28,7 +28,18 @@ function session(){if(!sid){try{sid=sessionStorage.getItem(SESSION)||'';}catch{}
  if(!channel&&typeof BroadcastChannel!=='undefined'){channel=new BroadcastChannel(DB);channel.onmessage=e=>{if(e.data?.ask)channel?.postMessage({live:sid,to:e.data.ask});if(e.data?.cleared)forget();};}return sid;}
 function others(){const c=channel;if(!c)return Promise.resolve(new Set<string>());const ask=crypto.randomUUID(),live=new Set<string>();const hear=(e:MessageEvent)=>{if(e.data?.to===ask)live.add(e.data.live);};c.addEventListener('message',hear);c.postMessage({ask});return new Promise<Set<string>>(resolve=>setTimeout(()=>{c.removeEventListener('message',hear);resolve(live);},150));}
 function mark(id:string,on:boolean){if(on)dirty.add(id);else dirty.delete(id);if(unsaved!==dirty.size>0){unsaved=!unsaved;listeners.forEach(f=>f());}}
-function hooks(){if(hooked)return;hooked=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushDrafts();});addEventListener('pagehide',()=>void flushDrafts());}
+function hooks(){if(hooked)return;hooked=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushDrafts();});
+ addEventListener('pagehide',()=>{keepNow();void flushDrafts();});addEventListener('pageshow',e=>{if(e.persisted)unloaded('');});}
+// Firefox drops an IndexedDB write that starts as the page goes, so a reload there lost the changes of the last 600 ms.
+// At pagehide the waiting tabs also go to session storage, which is written at once and survives a reload; the next
+// read in this browser tab takes them back where they are newer than the kept row. A page that comes back from the
+// back-forward cache is alive again and keeps its own tabs, so it drops them.
+function keepNow(){const ids=[...queued.keys()].filter(id=>queued.get(id)!.timer||dirty.has(id));if(!ids.length)return;
+ try{const rows=ids.flatMap(id=>{const d=queued.get(id)!.build();return d?[{...d,key:`${session()}:${id}`,session:sid,at:Date.now(),v:V,owner:whose()} satisfies Row]:[];});
+  if(rows.length)sessionStorage.setItem(UNLOAD,JSON.stringify(rows));}catch{/* Too big for session storage, or none: the write is all there is. */}}
+/** The rows keepNow left for this browser tab's set `own` (none for ''), once: they are removed as they are read. */
+function unloaded(own:string):Row[]{try{const v=sessionStorage.getItem(UNLOAD);sessionStorage.removeItem(UNLOAD);const rows:unknown=v?JSON.parse(v):[];
+ return Array.isArray(rows)?rows.filter((r:Row)=>r&&r.v===V&&r.session===own&&typeof r.key==='string'&&typeof r.at==='number'):[];}catch{return [];}}
 // A tab is clean once its last write lands. One that fails (private mode, storage full) stays unsaved, so leaving
 // the page still warns; an empty tab has nothing to lose. One that lands after signing out (`epoch`) is dropped.
 async function write(id:string){const q=queued.get(id);if(!q)return;clearTimeout(q.timer);q.timer=undefined;q.writing=(q.writing??0)+1;let clean=false;const key=`${session()}:${id}`,at=epoch;
@@ -43,7 +54,7 @@ export function dropDraft(id:string){clearTimeout(queued.get(id)?.timer);queued.
 /** Signing out: every tab kept in this browser goes, in every window. What is on screen stays until the page closes;
  *  a change made after that is kept afresh, as the signed-out visitor's. */
 export async function clearDrafts(){forget();channel?.postMessage({cleared:true});drawAfterSignIn(null);try{await tx('readwrite',s=>s.clear());}catch{/* No storage: nothing was kept. */}}
-function forget(){epoch++;draftOwner(null);for(const q of queued.values())clearTimeout(q.timer);queued.clear();for(const id of [...dirty])mark(id,false);}
+function forget(){epoch++;draftOwner(null);unloaded('');for(const q of queued.values())clearTimeout(q.timer);queued.clear();for(const id of [...dirty])mark(id,false);}
 /** Who is signed in, as the page learns it. Each kept tab is marked with them, and a new window takes over only the
  *  tabs kept for whoever was last signed in here, so tabs kept for one account never open for the next person. */
 export function draftOwner(account:{name:string;email:string|null}|null|undefined){owner=account?fingerprint(`${account.email}\n${account.name}`):'';try{localStorage.setItem(OWNER,owner);}catch{/* Private mode: this page's own tabs still come back. */}}
@@ -59,6 +70,8 @@ export async function restoreDrafts():Promise<Draft[]>{let done=false;
 async function read():Promise<Draft[]>{
  try{
   const own=session(),rows=((await tx<Row[]>('readonly',s=>s.getAll()))||[]),now=Date.now(),old=rows.filter(r=>!(now-r.at<WEEK));
+  const back=unloaded(own).filter(b=>{const i=rows.findIndex(r=>r.key===b.key);if(i>=0&&rows[i].at>=b.at)return false;if(i>=0)rows[i]=b;else rows.push(b);return true;});
+  if(back.length)void tx('readwrite',s=>{back.forEach(b=>s.put(b));}).catch(()=>{});
   if(old.length)void tx('readwrite',s=>{old.forEach(r=>s.delete(r.key));}).catch(()=>{});
   const fresh=rows.filter(r=>r.v===V&&now-r.at<WEEK);let mine=fresh.filter(r=>r.session===own);
   if(mine.length){
