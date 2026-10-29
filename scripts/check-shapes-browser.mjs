@@ -19,6 +19,7 @@ import {parseIr} from '../lib/ir/text.ts';
 import {compileIr,loadDomainResolver} from '../lib/ir/compile.ts';
 import {catalog} from '../lib/architecture/icon-catalog.ts';
 import {ARCHITECTURE,ROLE_LABELS,SOFTWARE_LABELS,softwareCaptions,softwareIcons} from './lib/software-captions.ts';
+import {beyond,encoderCanary,crashedEncoder} from './lib/browser-engines.mjs';
 
 /** Exit 4 in a browser (docs/strategy/p2-explain-foundation-plan.md, D11 and section 4 WS-D), the browser half of exit
  *  5, and the studio's explain-only parts (status chips, the shortlist and kit shapes), on the BUILT Worker on the local
@@ -95,6 +96,9 @@ const na=(name,why)=>{results.push({name,result:'not applicable',evidence:why});
 const claude=await anthropicMock();
 const browser=await pw[ENGINE].launch(ENGINE==='chromium'?{executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']}:{});
 const VERSION=browser.version();console.log(`engine ${ENGINE} ${VERSION}`);
+// Whether this engine's own VideoEncoder works on this machine (scripts/lib/browser-engines.mjs). Where its bare canary
+// page crashes, the video rows export GIFs only and the MP4 frame hashes are not applicable, as for an engine without it.
+const ENCODER=await encoderCanary(browser),ENCODES=ENCODER!=='crashed',NO_ENCODER=crashedEncoder(ENGINE,VERSION);console.log(`encoder canary ${ENGINE}: ${ENCODER}`);
 
 // The video harness: lib/studio/video-export.ts as the studio runs it, bundled for this engine and served from the
 // Worker's origin (so the brand art it draws comes from the Worker's static assets).
@@ -112,7 +116,7 @@ async function context(w,{theme='light',width=1440,height=900}={}){
   const clip=[];window.__clipboard=clip;
   try{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{clip.push(String(t));},write:async()=>{}}});}catch{}
  },theme);
- await ctx.route(url=>!url.href.startsWith(w.origin),r=>r.abort());
+ await ctx.route(beyond(w.origin),r=>r.abort());
  await ctx.route(url=>url.pathname==='/__check-shapes/harness.js',r=>r.fulfill({contentType:'text/javascript',body:harness}));
  await ctx.route(url=>url.pathname==='/__check-shapes/harness',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset="utf-8"><title>harness</title><body><script type="module" src="/__check-shapes/harness.js"></script>'}));
  return ctx;
@@ -183,7 +187,7 @@ try{
   assert.equal(await chip.innerText(),'Needs review');assert.equal(await q.locator('.editor-shortlist-item').count(),3,'the council\'s shortlist');
   const light=await shoot(q,'chips-needs-review-light');
   // The court is drawn with the gavel and keeps its report on the library icon it had: the chip says what it shows.
-  await select(q,'court');assert.equal(await chip.innerText(),'Kit shape');assert.equal(await q.getByRole('combobox',{name:'Component shape'}).innerText(),'Gavel','the picker names the kit shape');
+  await select(q,'court');assert.equal(await chip.innerText(),'Kit shape');assert.equal((await q.getByRole('combobox',{name:'Component shape'}).innerText()).trim(),'Gavel','the picker names the kit shape');
   assert.match(await q.locator('.editor-icon-report-head small').innerText(),/^Drawn with the Gavel kit shape\./);assert.equal(await q.locator('.editor-shortlist-item').count(),2,'the court\'s shortlist of library icons');
   await shoot(q,'chips-kit-shape-light');
   await select(q,'citizens');assert.equal(await chip.innerText(),'Exact match');
@@ -363,24 +367,24 @@ async function water(world,who,explain){
 async function waterVideo(world,text,a){
  const ctx=await context(world),p=await ctx.newPage();last=p;const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(`${world.origin}/__check-shapes/harness`);await p.waitForFunction(()=>!!globalThis.__harness,null,{timeout:60000});
- const got=await p.evaluate(async text=>{
+ const got=await p.evaluate(async({text,encodes})=>{
   const {exportVideo,parseProject,softwareCaptions,softwareIcons}=globalThis.__harness,q=parseProject(text),pending=[],words=[];
   const make=URL.createObjectURL,fill=CanvasRenderingContext2D.prototype.fillText;
   URL.createObjectURL=function(b){if(b instanceof Blob&&b.type==='image/svg+xml')pending.push(b.text());return make.call(URL,b);};
   CanvasRenderingContext2D.prototype.fillText=function(t,...rest){words.push(String(t));return fill.call(this,t,...rest);};
-  const format=typeof VideoEncoder!=='undefined'?'mp4':'gif';let r;
+  const format=typeof VideoEncoder!=='undefined'&&encodes?'mp4':'gif';let r;
   try{r=await exportVideo(q,{format,preset:'16:9',height:480,fps:12,sound:false});}finally{URL.createObjectURL=make;CanvasRenderingContext2D.prototype.fillText=fill;}
   const snaps=await Promise.all(pending),found=new Set(),icons=new Set();let drawn=0;
   for(const s of snaps){for(const f of softwareCaptions(s,q.architecture))found.add(f);for(const i of softwareIcons(s))found.add(`icon ${i}`);const ids=[...s.matchAll(/data-icon="([^"]+)"/g)].map(m=>m[1]);if(ids.length)drawn++;ids.forEach(i=>icons.add(i));}
   return {format,frames:r.frames,realtime:!!r.realtime,snapshots:snaps.length,drawn,found:[...found],icons:[...icons].sort(),words:[...new Set(words)]};
- },text);
+ },{text,encodes:ENCODES});
  assert.deepEqual(errors,[]);await ctx.close();
  assert(got.snapshots>10&&got.drawn===got.snapshots,`${got.snapshots} snapshots, ${got.drawn} of them drawing the components`);
  assert.deepEqual(got.found,[],'MP4 frame snapshots: no software-family icon or software caption');
  assert.deepEqual(got.icons,[...new Set(a.nodes.map(n=>n.icon))].sort(),'the snapshots draw the resolver\'s icons');
  const general=surfaceCopy('general');assert(got.words.includes(general.videoKicker)&&got.words.includes(general.videoEndLine),`the cards say ${general.videoKicker} / ${general.videoEndLine}`);
  for(const t of got.words)assert(!ARCHITECTURE.test(t)&&!ROLE_LABELS.includes(t.toUpperCase())&&!SOFTWARE_LABELS.has(t.toUpperCase()),`the video paints ${JSON.stringify(t)}`);
- return `${got.format.toUpperCase()} ${got.frames} frames: ${got.snapshots} snapshots, none with a software icon or caption; cards "${general.videoKicker}" / "${general.videoEndLine}"`;
+ return `${got.format.toUpperCase()} ${got.frames} frames: ${got.snapshots} snapshots, none with a software icon or caption; cards "${general.videoKicker}" / "${general.videoEndLine}"${ENCODES?'':`; a GIF, not an MP4: ${NO_ENCODER}`}`;
 }
 
 /** The SVG and PNG of two saved projects, as sha256, from an admin on Latte. */
@@ -419,7 +423,7 @@ async function video(world){
  for(let k=0;k<=COLD+1;k++){
   const ctx=await context(world),p=await ctx.newPage();last=p;p.on('pageerror',e=>errors.push(e.message));
   await p.goto(`${world.origin}/__check-shapes/harness`);await p.waitForFunction(()=>!!globalThis.__harness,null,{timeout:60000});
-  pages.push(await p.evaluate(async({k,v1page,civic,plain,lesson,water})=>{
+  pages.push(await p.evaluate(async({k,v1page,civic,plain,lesson,water,encodes,noEncoder})=>{
    const {exportVideo,parseProject}=globalThis.__harness,hex=async b=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');
    const C=parseProject(civic),SAMPLE=12;
    const mp4=async(q,keep)=>{const hashes=[],frames=new Map();const r=await exportVideo(q,{format:'mp4',preset:'16:9',height:480,fps:12,sound:false,frameProbe:(i,h)=>{hashes[i]=h;},onFrame:keep?((i,ctx)=>{if(i%SAMPLE===0)frames.set(i,ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data.slice());}):undefined});
@@ -429,11 +433,11 @@ async function video(world){
    const words=async q=>{const seen=[],fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...rest){seen.push(String(t));return fill.call(this,t,...rest);};
     try{await exportVideo(q,{format:'gif',preset:'16:9',height:270,fps:4});}finally{CanvasRenderingContext2D.prototype.fillText=fill;}return seen;};
    const run=(what,m)=>({what,realtime:m.realtime,codec:m.codec,count:m.count,size:`${m.width}x${m.height}`,hashes:m.hashes,complete:m.hashes.filter(h=>h!==undefined).length});
-   const webcodecs=typeof VideoEncoder!=='undefined';
+   const webcodecs=typeof VideoEncoder!=='undefined'&&encodes;
    if(k===1){const gifs=[await gif(C),await gif(C)];return {gifs,mp4:webcodecs?[run('an MP4 after two GIFs in fresh page 2',await mp4(C,false))]:[]};}
    if(k===v1page){if(!webcodecs)return {mp4:[],v1:[]};const V=parseProject(water),cold=await mp4(V,false),warm=await mp4(V,false);
     return {mp4:[],v1:[run(`the first MP4 of v3-03-researcher-water (version 1) in fresh page ${k+1}`,cold),run('a second one in that page',warm)]};}
-   if(!webcodecs)return {mp4:[],why:'no VideoEncoder (WebCodecs) in this browser',...(k===0?{words:{general:await words(C),today:await words(parseProject(lesson))}}:{})};
+   if(!webcodecs)return {mp4:[],why:typeof VideoEncoder==='undefined'?'no VideoEncoder (WebCodecs) in this browser':noEncoder,...(k===0?{words:{general:await words(C),today:await words(parseProject(lesson))}}:{})};
    const first=await mp4(C,k===0);
    if(k>0)return {mp4:[run(`the first MP4 in fresh page ${k+1}`,first)]};
    const again=await mp4(C,false),P=await mp4(parseProject(plain),true);
@@ -448,7 +452,7 @@ async function video(world){
    }
    return {mp4:[run('the first MP4 in fresh page 1',first),run('a second MP4 in that page',again)],differs:first.hashes.filter((h,i)=>h!==P.hashes[i]).length,probe,
     words:{general:await words(C),today:await words(parseProject(lesson))}};
-  },{k,v1page:COLD+1,civic:CIVIC_TEXT,plain:PLAIN,lesson:LESSON_TEXT,water:WATER}));
+  },{k,v1page:COLD+1,civic:CIVIC_TEXT,plain:PLAIN,lesson:LESSON_TEXT,water:WATER,encodes:ENCODES,noEncoder:NO_ENCODER}));
   await ctx.close();
  }
  assert.deepEqual(errors,[]);
