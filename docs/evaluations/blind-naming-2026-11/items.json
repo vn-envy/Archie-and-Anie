@@ -25,6 +25,7 @@
   "thing",
   "machine",
   "tool",
+  "table",
   "screen",
   "building"
  ],
@@ -405,8 +406,7 @@
     "rostrum",
     "speaker's podium",
     "speaking podium",
-    "pulpit",
-    "dais"
+    "pulpit"
    ]
   },
   "signing_pen": {
@@ -426,7 +426,6 @@
   "dining_table": {
    "synonyms": [
     "dining table",
-    "table",
     "kitchen table",
     "dinner table",
     "restaurant table",
