@@ -870,3 +870,25 @@ recorded as entry 8 of `p3-exposures.md`.
 
 **On resume:** the four runs continue from their cached reviews: the C fix, E's fix 2, Ba's two reviews, and Bb's
 fix 3. Then the round-2 name-it pre-screen, the `p3-B0` tag, D's and F's next passes, and the wave-1 merge on Mon 2 Nov.
+
+## 29 Oct 2026: the container reset, and the owner's fast track
+
+**The reset.** Between 25 and 29 Oct the container was reclaimed, and the scratch area went with it:
+- the integrator's tools;
+- the stream worktrees;
+- the held-out kit film and its sealed answer.
+
+Every pushed commit survived, and so did the fixers' backup branches. The integrator rebuilt the worktrees and the
+tools (`heavy.sh`, `check-engine-dev.sh` and the credential-stripping wrappers) on 29 Oct. No plan day was lost to
+building before 26 Oct, but 26-28 Oct ran nothing.
+
+**The owner, 29 Oct:** "make the quickest path to go live" and "I approve everything that is due my review for this
+session, so you move fast". The decisions and the new sequence are in `docs/strategy/p3-fast-track.md`, which now
+overrides plan 8.1's calendar. In short:
+- **The model check replaces the human blind rounds.** 5 helpers at 64 px and 5 at 32 px, with D7's bar, one
+  redraw, then retirement.
+- **The scene pilot pauses until P3 is live.** The 22 Oct held-out commitment is void, because its salt is lost.
+- **The owner merges `fix/export-launch` into develop.**
+- **The owner reviews all 10 templates' facts.**
+- **Merges on this branch no longer wait for a date.** The picture cutoff is Thu 5 Nov.
+- **Go-live target: about Thu 12 Nov.** The plan had Fri 18 Dec.
