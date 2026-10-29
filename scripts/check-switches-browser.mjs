@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {anthropicMock} from './anthropic-mock.ts';
 import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker.ts';
+import {beyond,encoderCanary,unusable,crashedEncoder} from './lib/browser-engines.mjs';
 
 /** The switch matrix's browser pass (scripts/check-switches.ts runs it after the API checks): Chromium against the
  *  BUILT Worker on the local runtime, with the same mocks, so the studio really signs in, draws and quotes an upgrade here and
@@ -11,16 +12,25 @@ import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker
  *  GitHub's and Google's consent pages answer with a code straight back to the callback, and Dodo is the in-memory
  *  mock. Every other outside request from the page is refused and listed. Screenshots go to --shots.
  *    npm run -s build && PW_ROOT=<dir holding node_modules/playwright-core> CHROME=<chromium binary> npm run -s check:switches:browser
- *  Only Chromium is driven here; WebKit and Firefox are not claimed. */
+ *  ENGINE=chromium (the default), webkit or firefox picks the playwright-core launcher. Chromium runs the binary at CHROME
+ *  (default /opt/pw-browsers) with no proxy and a resolver that knows only this machine; WebKit and Firefox run
+ *  playwright-core's own build of each (BROWSER=<binary> overrides), which this machine does not have: they run on the
+ *  browser-matrix workflow. Every engine refuses each outside request the page makes. The engine that ran, with its
+ *  version, is printed first, tags every line, and heads --out/browser.json ({engine, version, results}), so the switch
+ *  matrix and the browser-matrix workflow can tell which engine a pass was. */
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const PORT=Number(arg('--port','8834')),OUT=arg('--out','.wrangler/check-switches'),SHOTS=arg('--shots',`${OUT}/browser`);mkdirSync(SHOTS,{recursive:true});mkdirSync(OUT,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
-const {chromium}=require('playwright-core');
+const ENGINE=(process.env.ENGINE||'chromium').trim().toLowerCase(),ENGINES={chromium:'Chromium',webkit:'WebKit',firefox:'Firefox'};
+if(!(ENGINE in ENGINES))throw new Error(`ENGINE=${ENGINE} is not chromium, webkit or firefox.`);
+const launcher=require('playwright-core')[ENGINE];
 const results=[];
 const ONLY=new RegExp(arg('--only','.'),'i');let last=null;
-/** One browser check; a failure keeps a screenshot of the page it was on. */
-const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run();results.push({name,result:'pass',evidence});console.log(`pass  browser | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`);}
- catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);if(last)await last.screenshot({path:`${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});results.push({name,result:'fail',evidence});console.log(`FAIL  browser | ${name}\n      ${evidence}`);}};
+/** One browser check; a failure keeps a screenshot of the page it was on. A check that returns {notApplicable} did not
+ *  apply in this engine: it reports that as "not applicable", with what it checked instead, and does not fail the pass. */
+const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run(),na=typeof evidence==='object'&&evidence!==null&&'notApplicable' in evidence;
+ results.push({name,result:na?'not applicable':'pass',evidence:na?evidence.notApplicable:evidence});console.log(`${na?'n/a ':'pass'}  ${ENGINE} | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)${na?`\n      ${evidence.notApplicable}`:''}`);}
+ catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);if(last)await last.screenshot({path:`${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});results.push({name,result:'fail',evidence});console.log(`FAIL  ${ENGINE} | ${name}\n      ${evidence}`);}};
 const fixture=f=>readFileSync(`scripts/fixtures/${f}`,'utf8');
 // The document the model mocks answer for (their lines cite it), so a drawing grounds.
 const DOC=doc;
@@ -31,19 +41,30 @@ const on={MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_
 
 const claude=await anthropicMock();
 // No proxy and a resolver that knows only this machine: a redirect the page follows (routes do not see redirects) cannot leave it.
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']});
+const browser=await launcher.launch(ENGINE==='chromium'?{executablePath:process.env.CHROME||'/opt/pw-browsers/chromium-1194/chrome-linux/chrome',args:['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1']}
+ :{executablePath:process.env.BROWSER||undefined,...ENGINE==='firefox'?{firefoxUserPrefs:{'network.proxy.type':0}}:{}});
+const VERSION=browser.version();console.log(`engine ${ENGINE} ${VERSION}`);
 const outside=[],refused=[];
+/** A Set-Cookie header as a cookie for ctx.addCookies, on `origin`'s host. */
+function cookieOf(header,origin){const [pair,...attrs]=header.split(';').map(x=>x.trim()),eq=pair.indexOf('='),a=Object.fromEntries(attrs.map(x=>{const i=x.indexOf('=');return i<0?[x.toLowerCase(),true]:[x.slice(0,i).toLowerCase(),x.slice(i+1)];}));
+ const same={lax:'Lax',strict:'Strict',none:'None'}[String(a.samesite||'lax').toLowerCase()];
+ return {name:pair.slice(0,eq),value:pair.slice(eq+1),domain:new URL(origin).hostname,path:a.path||'/',httpOnly:!!a.httponly,secure:!!a.secure,sameSite:same,...a['max-age']!==undefined?{expires:Math.floor(Date.now()/1000)+Number(a['max-age'])}:{}};}
 /** A browser context on `w`: Turnstile solves itself, the OAuth consent pages send `code` back, everything else outside is refused. */
 async function context(w,{code='',width=1440,height=900}={}){
  const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
  await ctx.addInitScript(()=>{try{localStorage.setItem('aa-tour-v1','done');}catch{}});
- await ctx.route(url=>!url.href.startsWith(w.origin),async r=>{const u=new URL(r.request().url());
+ await ctx.route(beyond(w.origin),async r=>{const u=new URL(r.request().url());
   if(u.href.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js'))return r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(el,o){setTimeout(()=>o.callback&&o.callback('pass:'+(o.action||'generate')),40);return 'w'+Math.random();},remove(){},reset(){}};"});
   refused.push(`${r.request().method()} ${u.host}${u.pathname}`);return r.abort();});
  // The consent page: the Worker's sign-in start sends the browser to GitHub or Google, who send `code` straight back.
  await ctx.route(url=>/^\/api\/auth\/(github|google)$/.test(url.pathname),async r=>{const res=await r.fetch({maxRedirects:0}),to=new URL(res.headers().location||'',w.origin),provider=new URL(r.request().url()).pathname.split('/')[3];
-  if(!['github.com','accounts.google.com'].includes(to.hostname))return r.fulfill({response:res});
-  return r.fulfill({response:res,headers:{...res.headers(),location:`${w.origin}/api/auth/${provider}/callback?code=${code}&state=${to.searchParams.get('state')}`}});});
+  const location=['github.com','accounts.google.com'].includes(to.hostname)?`${w.origin}/api/auth/${provider}/callback?code=${code}&state=${to.searchParams.get('state')}`:null;
+  // WebKit cannot fulfil a request with a redirect (playwright-core: "Cannot fulfill with redirect status: 302"). There
+  // the answer is a page that sets the same cookies (the sign-in state) and goes on to the same address.
+  if(ENGINE==='webkit'&&res.status()>=300&&res.status()<400){await ctx.addCookies(res.headersArray().filter(h=>h.name.toLowerCase()==='set-cookie').map(h=>cookieOf(h.value,w.origin)));
+   return r.fulfill({status:200,contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><script>location.replace(${JSON.stringify(location??to.href)})</script>`});}
+  if(!location)return r.fulfill({response:res});
+  return r.fulfill({response:res,headers:{...res.headers(),location}});});
  return ctx;
 }
 // No step waits a fixed time: each waits, up to a bound, for the text, element or state it expects, so a slow machine
@@ -145,11 +166,17 @@ try{
  await step('account dialog shows credits and expiry',async()=>{const who=await person(A,{account:true,source:'bonus',credits:10,grantExpires:Date.now()+90*DAY});const ctx=await context(A);await cookie(ctx,who.token);const p=await ctx.newPage();await p.goto(`${A.origin}/`);
   const me=(await api(A,'/api/me',{cookie:who.cookie})).body,day=new Date(me.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),d=await wallet(p,`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),text=squash(await d.innerText());
   assert.ok(text.includes(`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),`${text.slice(0,240)} (balance ${me.balance}, ${me.expiring} on ${day})`);const file=await shot(p,'account-credits-expiry-1440');await ctx.close();return `"${me.balance} AI diagrams · ${me.expiring} expire on ${day}"; ${file}`;});
- await step('synth: an MP4 export carries the synthesized track',async()=>{const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
+ await step('synth: an MP4 export carries the synthesized track',async()=>{const canary=await encoderCanary(browser);if(unusable(canary))return {notApplicable:crashedEncoder(ENGINES[ENGINE],VERSION,canary)};const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
   await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.getByText('Video · MP4 or GIF').click();
+  // The dialog asks the exporter what this browser can encode. Where it can make H.264 but no AAC (Firefox has no AAC
+  // encoder, and Opus inside H.264 would not play on iPhone), it says the MP4 will be silent before anything is made.
+  const silent=p.locator('.video-warning',{hasText:'This browser cannot encode AAC sound, so this MP4 will be silent.'});await p.getByRole('button',{name:/^Create MP4/}).waitFor();await until(()=>silent.count(),n=>n>0,3000);const warned=await silent.count()>0;
   const download=p.waitForEvent('download',{timeout:240000});await p.getByRole('button',{name:/^Create MP4/}).click();const d=await download;const file=`${SHOTS}/export-synth.mp4`;await d.saveAs(file);
-  const mp4=readFileSync(file),hdlr=[...mp4.toString('latin1').matchAll(/hdlr[\s\S]{8}(vide|soun)/g)].map(m=>m[1]);assert.ok(hdlr.includes('soun'),`tracks: ${hdlr.join(',')||'none found'}`);assert.ok(sprite.every(s=>s===404),`sprite answers ${sprite.join(',')}`);
+  const mp4=readFileSync(file),hdlr=[...mp4.toString('latin1').matchAll(/hdlr[\s\S]{8}(vide|soun)/g)].map(m=>m[1]);assert.ok(sprite.every(s=>s===404),`sprite answers ${sprite.join(',')}`);
+  if(warned){assert.deepEqual(hdlr,['vide'],`the dialog said silent: tracks ${hdlr.join(',')||'none found'}`);const note=p.locator('.video-note');await note.waitFor({timeout:15000});const status=await note.innerText();assert.match(status,/no sound \(this browser cannot encode AAC sound for MP4\)/,'the status line says why there is no sound');
+   assert.deepEqual(errors,[]);await ctx.close();return {notApplicable:`this browser makes H.264 without an AAC encoder, so no MP4 here carries sound; checked instead: the dialog said so before the export, the ${(mp4.length/1024).toFixed(0)} KiB MP4 holds only a video track, and the status line says why; ${file}`};}
+  assert.ok(hdlr.includes('soun'),`tracks: ${hdlr.join(',')||'none found'}`);
   assert.deepEqual(errors,[]);await ctx.close();return `${(mp4.length/1024).toFixed(0)} KiB MP4 with tracks ${hdlr.join(' + ')}; /sfx/story.mp3 answered ${sprite.join(',')||'not requested'}; ${file}`;});
  await dispose();
  // --- Worker B: GENERATIONS_PAUSED=true, GitHub sign-in only. --------------------------------------------------------
@@ -192,10 +219,10 @@ try{
   assert.deepEqual([free.status,free.body.code],[503,'free_paused']);const models=D.count('api.anthropic.com')+D.count('api.openai.com');assert.equal(models,0,'the Worker called a model');assert.deepEqual(errors,[]);await ctx.close();
   return `${n} components drawn; /api/generate requests from the import 0; an Espresso AI draw answers ${free.status} ${free.body.code}; model calls ${models}; ${file}`;});
  await dispose();
-}catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  browser | stopped part-way\n      ${e instanceof Error?e.message:e}`);
+}catch(e){results.push({name:'browser pass',result:'fail',evidence:`stopped part-way: ${(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,500)}`});console.log(`FAIL  ${ENGINE} | browser pass stopped part-way\n      ${e instanceof Error?e.message:e}`);
 }finally{await dispose();await browser.close();claude.close();
  // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.
  results.push({name:'no request left this machine',result:outside.length?'fail':'pass',evidence:outside.length?`the Worker called unmocked hosts: ${[...new Set(outside)].join('; ')}`.slice(0,600):`the Worker reached only its mocks; the page's outside requests were stubbed (Turnstile script, OAuth consent) or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`.slice(0,400):' (none)'}`});
- writeFileSync(`${OUT}/browser.json`,JSON.stringify(results,null,1));}
-const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in Chromium on the built Worker. Screenshots: ${SHOTS}`);
+ writeFileSync(`${OUT}/browser.json`,JSON.stringify({engine:ENGINE,version:VERSION,results},null,1));}
+const failed=results.filter(r=>r.result!=='pass'&&r.result!=='not applicable'),na=results.filter(r=>r.result==='not applicable');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length-na.length}/${results.length} browser checks pass, ${na.length} not applicable, in ${ENGINES[ENGINE]} ${VERSION} on the built Worker. Screenshots: ${SHOTS}`);
 process.exit(failed.length?1:0);
