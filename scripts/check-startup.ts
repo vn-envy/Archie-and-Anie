@@ -1,6 +1,6 @@
 import {spawnSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
-import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -679,9 +679,13 @@ function withSince(base:{ledger:Ledger;code:number}):{ledger:Ledger;code:number}
  }
  return {ledger:{...base.ledger,items,copies,outside:base.ledger.outside-moved},code:base.code};
 }
-/** Leave one out moves an unchanged module's bytes by up to about 100 B with the chunk around it (the schema item read
- *  +1,146 and +1,050 B on two trees with no change to its modules), so a re-checked base may be this far off. */
-const SINCE_NOISE=96;
+/** How far leave one out moves an unchanged copy with the chunks around it, from clean trees. 96 B until 29 Oct, from
+ *  the schema item's +1,146 and +1,050 B on two trees. The 29 Oct budgets review measured more on three cold builds
+ *  where the item's modules were byte-identical (E alone, E + C af8c926, wave 1): viewProblem's ssr copy +1,212,
+ *  +1,096 and +1,104 B (116 B apart), its rsc copy 94 B apart, the kit runtime's ssr copy 59 B apart. So the bound is
+ *  the largest spread measured, 116 B, rounded up to 128 B. A re-checked base may be this far off, and an item's cap
+ *  holds its largest reading plus this much (`readings`). */
+const SINCE_NOISE=128;
 /** A file's git blob id, as git hash-object gives it, so the check needs no git. */
 const blobOf=(file:string)=>{const b=readFileSync(file);return createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');};
 /** Each `since` base re-checked on this build: where every module of the item is still the blob its base was measured
@@ -884,10 +888,12 @@ let splitDone='',blindDone='',windowDone='';const limitDone:string[]=[];
  *  counts it (the twin controls' bound). A plant inside a chunk can cost more than its own gzip, because it also
  *  pushes the code after it out of gzip's 32 KiB window (843 B in index.js read +1,176 B on E alone), so only the
  *  unplaced .mjs, a file of its own whose cost is exactly its gzip, has a control that must pass: one of the room less
- *  PLANT_MARGIN, where that is still PLANT_MIN or more. A plant that would be outside PLANT_MIN to PLANT_MAX cannot be
- *  made, and fails the control. A last control writes one module of each kind wrangler uploads, and files of kinds it
- *  does not upload, into the copy: each file the dry-run lists counts whole outside every item, and the others count
- *  nowhere. */
+ *  PLANT_MARGIN, where that is still PLANT_MIN or more. Each plant is at least PLANT_MIN. It is at most PLANT_MAX
+ *  (the 25 Oct review's largest) while the room allows: on a tree with more room than PLANT_MAX - PLANT_MARGIN a plant
+ *  of PLANT_MAX would not pass the room, so the control could only fail a clean tree. There the plant is the room plus
+ *  PLANT_MARGIN, and its line says it is over PLANT_MAX (29 Oct controls review). A last control writes one module of
+ *  each kind wrangler uploads, and files of kinds it does not upload, into the copy: each file the dry-run lists
+ *  counts whole outside every item, and the others count nowhere. */
 const PLANT_MARGIN=128,PLANT_MIN=100,PLANT_MAX=2000;
 /** Incompressible text whose gzip-6, wrapped by `wrap`, is at least `target` B (within 4 characters of it). */
 const plantText=(target:number,seed:number,wrap=(s:string)=>s)=>{let n=Math.max(4,Math.floor((target-48)/0.8));while(gz(wrap(incompressible(n,seed)))<target)n+=4;return wrap(incompressible(n,seed));};
@@ -897,7 +903,7 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
  const outside:Controls={wrong:[],done:[]},item:Controls={wrong:[],done:[]},kinds:Controls={wrong:[],done:[]};
  const problems=(l:Ledger,code:number)=>ledger(base,{ledger:l,code}).problems,outsideRule=(p:string)=>p.startsWith('code outside every item grew');
  const short=(f:string)=>f.replace(/-[\w-]{8}\.js$/,'-*.js'),ofItem=(c:Placed,m:string)=>ITEMS.some(it=>inEnv(it,c.env)&&it.modules.test(m));
- const sized=(room:number):number|string=>{const n=Math.max(PLANT_MIN,room+PLANT_MARGIN);return n>PLANT_MAX?`the room left, ${room} B, needs a plant of ${n} B, over ${PLANT_MAX} B`:n;};
+ const sized=(room:number)=>Math.max(PLANT_MIN,room+PLANT_MARGIN),over=(n:number)=>n>PLANT_MAX?` (over ${PLANT_MAX} B, as the room left needs)`:'';
  /** The module of no item (and not art) with the most characters in `c`. */
  const ownerless=(c:Placed)=>Object.entries(c.modules??{}).filter(([m])=>!ART_MODULE.test(m)&&!ofItem(c,m)).sort((a,b)=>span(b[1])-span(a[1]))[0]?.[0];
  /** `c` with `bytes` planted at the end of `module`, measured again with the rest of the build. */
@@ -907,11 +913,10 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
   const items=(x:Placed)=>ITEMS.filter(it=>inEnv(it,x.env)&&Object.keys(x.modules!).some(m=>it.modules.test(m))).length;
   const c=chunks.filter(x=>x.modules&&pick(x)&&ownerless(x)).sort((a,b)=>items(b)-items(a)||b.text.length-a.text.length)[0],n=sized(room);
   if(!c){outside.wrong.push(`no placed chunk is ${where}, with a module of no item to plant into`);continue;}
-  if(typeof n==='string'){outside.wrong.push(`outside every item in ${where}: ${n}`);continue;}
   const m=ownerless(c)!,hit=inChunk(c,m,n,seed),grew=hit.l.outside-now.ledger.outside;
   if(grew<hit.alone-64)outside.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}) added ${grew} B outside every item`);
   if(!hit.problems.some(outsideRule))outside.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}, ${where}), outside every item, passed`);
-  outside.done.push(`${hit.alone} B in ${m} (${short(c.file)}, ${where}) reads +${grew} B there and fails it`);
+  outside.done.push(`${hit.alone} B in ${m} (${short(c.file)}, ${where})${over(hit.alone)} reads +${grew} B there and fails it`);
  }
  {
   const copies=L.rows.filter(r=>!r.manifest).flatMap(r=>r.per.filter(p=>Object.keys(now.ledger.items[r.item]?.[p.env]?.chunks??{}).length).map(p=>({r,p,room:capBytes(r)-p.growth-p.reserved}))).sort((a,b)=>a.room-b.room),t=copies[0];
@@ -920,12 +925,11 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
    const name=t.r.item.split(/[,:(]/)[0].trim(),c=chunks.find(x=>x.file===Object.entries(now.ledger.items[t.r.item]![t.p.env]!.chunks).sort((a,b)=>b[1]-a[1])[0][0])!;
    const m=Object.entries(c.modules??{}).filter(([x])=>t.r.modules.test(x)).sort((a,b)=>span(b[1])-span(a[1]))[0]?.[0],n=sized(t.room);
    if(!m)item.wrong.push(`${short(c.file)} holds none of ${name}'s modules to plant into`);
-   else if(typeof n==='string')item.wrong.push(`${name} (${t.p.env}): ${n}`);
    else{
     const hit=inChunk(c,m,n,23),grew=(hit.l.items[t.r.item]?.[t.p.env]?.bytes??0)-t.p.now;
     if(grew<hit.alone-64)item.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}) added ${grew} B to ${name}'s ${t.p.env} copy`);
     if(!hit.problems.some(p=>p.startsWith(`${t.r.item}: its ${t.p.env} copy grew`)))item.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}), in ${name}'s ${t.p.env} copy with ${t.room} B left, passed`);
-    item.done.push(`${hit.alone} B in ${m} (${short(c.file)}) reads +${grew} B in ${name}'s ${t.p.env} copy, the one with the least room left (${t.room} B), and fails it by name`);
+    item.done.push(`${hit.alone} B in ${m} (${short(c.file)})${over(hit.alone)} reads +${grew} B in ${name}'s ${t.p.env} copy, the one with the least room left (${t.room} B), and fails it by name`);
    }
   }
  }
@@ -945,8 +949,7 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
   cpSync(SERVER,server,{recursive:true});symlinkSync(path.resolve(CLIENT),path.join(dir,'client'),'dir');
   const mjs=free('_next/static/planted-unplaced.mjs'),mjsText=(target:number)=>plantText(target,24,s=>`export const PLANTED="${s}";\n`);
   const n=sized(room);let under='';
-  if(typeof n==='string')outside.wrong.push(`an unplaced .mjs chunk: ${n}`);
-  else{
+  {
    for(const [target,fails] of [...room-PLANT_MARGIN>=PLANT_MIN?[[room-PLANT_MARGIN,false] as const]:[],[n,true] as const]){
     write(mjs,mjsText(target));
     const x=measured(),gzip=x.scan.get(mjs);
@@ -954,20 +957,24 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
     if(gzip===undefined){outside.wrong.push(`the deploy dry-run did not list a planted ${mjs}`);continue;}
     if(x.grew!==gzip)outside.wrong.push(`an unplaced .mjs chunk of ${gzip} B gzip added ${x.grew} B outside every item`);
     if(x.problems.some(outsideRule)!==fails)outside.wrong.push(`an unplaced .mjs chunk of ${gzip} B gzip ${fails?'passed':`failed, within the room left`}`);
-    if(fails)outside.done.push(`a new unplaced ${mjs} of ${gzip} B (listed by the deploy dry-run over a copy of dist/server) fails it${under}`);else under=` (one of ${gzip} B passes)`;
+    if(fails)outside.done.push(`a new unplaced ${mjs} of ${gzip} B${over(gzip)} (listed by the deploy dry-run over a copy of dist/server) fails it${under}`);else under=` (one of ${gzip} B passes)`;
    }
    rmSync(path.join(server,mjs));
   }
   mjsDone=true;
   // Each kind wrangler uploads, and kinds it does not: what the dry-run lists counts whole, the rest nowhere.
   const wasm=Buffer.from([0,0x61,0x73,0x6d,1,0,0,0]),body=(f:string)=>f.endsWith('.wasm')?wasm:`export const P=${JSON.stringify(f)};\n`;
-  const up=['planted/kind.mjs','ssr/planted/kind.mjs','.planted/kind.js','planted/kind.wasm','planted/kind.txt','planted/kind.html','planted/kind.sql','planted/kind.bin'].map(free),notUp=[...['planted/kind.cjs','planted/kind.json','planted/kind.css','planted/kind.js.map'].map(free),EDGE_WRAPPER];
+  // A nested edge.js is a module like any other: only the wrapper at the root is left out (EDGE_WRAPPER).
+  const nestedEdge=`planted/${EDGE_WRAPPER}`;
+  const up=['planted/kind.mjs','ssr/planted/kind.mjs','.planted/kind.js','planted/kind.wasm','planted/kind.txt','planted/kind.html','planted/kind.sql','planted/kind.bin'].map(free).concat(nestedEdge),notUp=[...['planted/kind.cjs','planted/kind.json','planted/kind.css','planted/kind.js.map'].map(free),EDGE_WRAPPER];
+  if(known.has(nestedEdge)||existsSync(path.join(SERVER,nestedEdge)))kinds.wrong.push(`the build has a ${nestedEdge}, so a nested ${EDGE_WRAPPER} cannot be planted`);
   for(const f of [...up,...notUp])write(f,body(f));
-  // Whatever the dry-run lists counts whole outside every item, whichever kinds wrangler takes; a control that found
-  // no .mjs or .wasm among them tested no kind but .js, and fails.
-  const x=measured(),kind=(f:string)=>f.replace(/^.*?(\.[\w.]+)$/,'$1')+(f.startsWith('ssr/')?' (ssr)':f.startsWith('.')?' (dot folder)':'');
-  const listed=[...up,...notUp].filter(f=>x.added.includes(f)),not=[...up,...notUp].filter(f=>!x.added.includes(f)&&f!==EDGE_WRAPPER);
-  if(!listed.includes(up[0])||!listed.includes(up[3]))kinds.wrong.push(`the deploy dry-run listed ${listed.join(', ')||'none'} of the planted files, not the .mjs and the .wasm, so no kind but .js was tested`);
+  // Whatever the dry-run lists counts whole outside every item, whichever kinds wrangler takes. Every kind planted in
+  // `up` must be listed, each by its own name: one left out of the module list (an ssr .mjs, a nested edge.js) is
+  // uploaded but never measured, so the control fails.
+  const x=measured(),kind=(f:string)=>(path.posix.basename(f)===EDGE_WRAPPER?`nested ${EDGE_WRAPPER}`:f.replace(/^.*?(\.[\w.]+)$/,'$1'))+(f.startsWith('ssr/')?' (ssr)':f.startsWith('.')?' (dot folder)':'');
+  const listed=[...up,...notUp].filter(f=>x.added.includes(f)),not=[...up,...notUp].filter(f=>!x.added.includes(f)&&f!==EDGE_WRAPPER),missed=up.filter(f=>!x.added.includes(f));
+  if(missed.length)kinds.wrong.push(`the planted ${missed.map(kind).join(', ')} (${missed.join(', ')}) ${missed.length>1?'are':'is'} not in the Worker's module list, so ${missed.length>1?'they are':'it is'} not measured`);
   if(x.added.some(f=>!listed.includes(f)))kinds.wrong.push(`the deploy dry-run of the planted copy listed ${x.added.filter(f=>!listed.includes(f)).join(', ')}, which were not planted`);
   if(!x.d.left.includes(EDGE_WRAPPER))kinds.wrong.push(`a root ${EDGE_WRAPPER} was not left out`);
   if(x.grew!==x.bytes||x.bytes<=0)kinds.wrong.push(`the ${x.added.length} planted modules the dry-run listed (${x.bytes} B gzip) added ${x.grew} B outside every item`);
@@ -1300,6 +1307,12 @@ function p3Scans(serverFiles:string[],clientFiles:string[],placed:Placed[]){
 /** dist/server's chunks as the module ledger places them, and every chunk with its modules, kept from the measurement
  *  for the controls. */
 let lastPlaced:Placed[]=[],lastScoped:Scoped[]=[],lastHome:string[]=[],lastStatic=new Set<string>();
+/** Where this tree was built. The build writes it into the Worker: index.js holds proxy.ts's absolute path, and both
+ *  client-asset manifests hold node_modules paths relative to the tree. So a tree built elsewhere reads some tens of
+ *  bytes apart outside every item (82 B gzip for a GitHub runner's path in index.js; the 29 Oct budgets review), and
+ *  its chunk hash names change with them. Item readings do not move. Recorded with every measurement, so a base
+ *  re-recorded later says where it was built; startup-baseline-p3.json (a3cff9d) predates this and does not. */
+const builtAt=()=>({tree:path.resolve('.'),nodeModules:existsSync('node_modules')?path.relative('.',realpathSync('node_modules')):null});
 async function measure(){
  if(!existsSync(`${SERVER}/wrangler.json`)||!existsSync(`${SERVER}/.vite/manifest.json`))throw new Error('No built Worker in dist/: run `npm run build` first.');
  mkdirSync(WORK,{recursive:true});
@@ -1324,7 +1337,7 @@ async function measure(){
  const startupRuns=[0,1,2].map(startupOnce);
  const sRoute=manifest['app/s/[id]/route.ts']?.file;
  const out={
-  base:arg('--base')??'',measured:new Date().toISOString().slice(0,10),
+  base:arg('--base')??'',measured:new Date().toISOString().slice(0,10),builtAt:builtAt(),
   startupMs:{median:median(startupRuns),runs:startupRuns},
   server:{...sum(server),rsc:sum(rsc),ssr:sum(ssr)},
   client:{all:sum(client),home:{...home,entries:homeEntries.length}},
@@ -1444,8 +1457,12 @@ for(const r of L.rows){
  const envs=capEnvs(r,baseL.ledger),notes=[...r.per.flatMap(p=>[...p.pending.map(x=>`${p.env}: ${x}, not landed`),...p.landed.map(x=>`${p.env}: ${x}`)]),...r.rawCap!==undefined?[`raw ${sign(r.rawGrowth)}${r.rawGrowth} B of ${r.rawCap} B in all`]:[],...r.since?[`base measured at ${r.since.measured}, its modules ${r.since.of}`]:[],...r.blind.map(b=>`its modules are in ${b.file}, which the ledger cannot place`)];
  console.log(`  ${r.item.padEnd(66)} ${r.per.map(p=>`${p.env} ${p.now} B (${sign(p.growth)}${p.growth} B)`).join(', ')||'no copy yet'}; cap ${capOf(r)} per copy x ${envs.length} (${envs.join('+')||'none'}${r.was.length?'':', planned'})${r.is.join()!==r.was.join()?`; now in ${r.is.join('+')||'none'}`:''}${notes.length?`; ${notes.join('; ')}`:''}`);
 }
+// Copies whose room left is inside the leave-one-out noise: noise alone could fail them on another tree. Reported for
+// the integrator, whose the caps are; only an item with `readings` is held to the noise ('e P3 ledger caps').
+const tight=L.rows.flatMap(r=>r.per.filter(p=>p.now>0).map(p=>({r,p,room:capBytes(r)-p.growth-p.reserved}))).filter(x=>x.room<SINCE_NOISE).sort((a,b)=>a.room-b.room);
+console.log(`  copies with less room left than SINCE_NOISE (${SINCE_NOISE} B), reported, not gated: ${tight.map(x=>`${x.r.item.split(/[,:(]/)[0].trim()} ${x.p.env} ${x.room} B left (${sign(x.p.growth)}${x.p.growth} B of ${capBytes(x.r)} B${x.p.reserved?`, ${x.p.reserved} B booked`:''})`).join('; ')||'none'}.`);
 const unplacedNew=pm.ledger.unplaced.filter(u=>!pb.ledger.unplaced.some(x=>x.file.replace(/-[\w-]{8}\.js$/,'')===u.file.replace(/-[\w-]{8}\.js$/,'')));
-console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B, the base less S's ${S_OUTSIDE} B outside the items; ${pm.ledger.unplaced.length} module(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}; new since ${p3b.base}: ${unplacedNew.map(u=>u.file).join(', ')||'none'}).`);
+console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B, the base less S's ${S_OUTSIDE} B outside the items; ${pm.ledger.unplaced.length} module(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}; new since ${p3b.base}: ${unplacedNew.map(u=>u.file).join(', ')||'none'}). Built at ${m.builtAt.tree} (${m.builtAt.tree.length} characters; node_modules at ${m.builtAt.nodeModules}), which the Worker holds; the base's location ${(p3b as {builtAt?:{tree:string}}).builtAt?`was ${(p3b as {builtAt?:{tree:string}}).builtAt!.tree}`:'was not recorded'}, so this line may read tens of bytes apart from a build elsewhere.`);
 console.log(`  Worker non-art ${kib(pm.code)}: P3 ${sign(L.total)}${kibs(L.total)} over ${baseName} (T = ${T_KIB} KiB, Q13); cumulative ${sign(cum)}${kibs(cum)} over ${b.base}, where M - S + T is ${sign(baseL.code+T_KIB*KIB-code(b.server))}${kibs(baseL.code+T_KIB*KIB-code(b.server))} (P2's +60 KiB line, retired at the re-base).`);
 const newCopies=L.rows.filter(r=>r.added.length),over=L.rows.filter(r=>r.over.length);
 const blindRows=L.rows.filter(r=>r.blind.length);
