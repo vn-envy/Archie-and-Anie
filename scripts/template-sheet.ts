@@ -61,7 +61,7 @@ ${rels}
 const STYLE=`:root{--bg:#fbfaf7;--fg:#1d1d1b;--muted:#5e5b55;--line:#dedad2;--card:#ffffff;--accent:#2b5fab;--ok:#2d7a46;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--fg:#ecebe6;--muted:#a9a69d;--line:#3a3935;--card:#1e1e1c;--accent:#86b2f0;--ok:#79c48f;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#141413;--fg:#ecebe6;--muted:#a9a69d;--line:#3a3935;--card:#1e1e1c;--accent:#86b2f0;--ok:#79c48f;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:760px;margin:0 auto;padding:16px}h1{font-size:1.5rem;margin:.5rem 0}h2{font-size:1.25rem;margin:0 0 .25rem}h3{font-size:1.05rem;margin:1rem 0 .5rem}h4{margin:.75rem 0 .25rem}
 section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}a{color:var(--accent);overflow-wrap:anywhere}
 .meta,.by,.where{color:var(--muted);font-size:.875rem}.where{margin:.25rem 0 0 2rem}code{font-size:.85em;overflow-wrap:anywhere}
@@ -72,7 +72,7 @@ ul.sources{margin:.25rem 0 0 2rem;padding-left:1rem}ul.plain{padding-left:1.1rem
 details{margin-top:.75rem}summary{cursor:pointer;font-weight:600}nav ul{padding-left:1.1rem}nav li{margin:.2rem 0}
 .bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
 button{font:inherit;padding:.55rem 1rem;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
-#answers{width:100%;max-width:760px}`;
+#answers{margin-top:.5rem}`;
 
 const SCRIPT=`(function(){
 var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -111,8 +111,9 @@ export function sheetHtml(items:{built:Built;facts:FactsFile}[],commit=''):strin
 ${nav}
 </ul></nav>
 ${items.map(x=>templateSection(x.built,x.facts)).join('\n')}
+<section><h2>Your answers</h2><p class="meta">Press <b>Copy my answers</b>. The text below is copied too, so you can paste it into the chat.</p><textarea id="answers" rows="8" hidden aria-label="Your answers" readonly></textarea></section>
 </main>
-<div class="bar"><button id="copy" class="primary" type="button">Copy my answers</button><textarea id="answers" rows="6" hidden aria-label="Your answers"></textarea></div>
+<div class="bar"><button id="copy" class="primary" type="button">Copy my answers</button></div>
 <script>${SCRIPT}</script>
 </body></html>
 `;

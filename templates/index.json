@@ -8,7 +8,7 @@
   "flowId": "cycle",
   "presentation": {"popups": true},
   "topics": ["water cycle", "hydrologic cycle", "hydrological cycle"],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/water-cycle.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "23b69f393bfe2a911b2711675766ab555270010d6a3729c956f0cfe738b68ae2"}
  },
  {
   "id": "photosynthesis",
@@ -20,7 +20,7 @@
   "presentation": {"popups": true},
   "topics": ["photosynthesis", "calvin cycle"],
   "shares": [{"ids": ["oxygen", "co2", "sugar"], "why": "Oxygen, carbon dioxide and glucose are each a molecule, and the picture is a ball-and-stick molecule. Their own shapes (o2_molecule, co2_molecule, glucose_ring) replace it as each passes; this share then shrinks or goes."}],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/photosynthesis.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "adecad5c9b256548695c1845ce53e01fedfe910a770de4e8d923fe5ce19f0597"}
  },
  {
   "id": "bill-to-law",
@@ -30,7 +30,7 @@
   "ir": "bill-to-law.ir",
   "flowId": "path",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/bill-to-law.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "c70d318c909e2881e90087516f153318cd6300a4c3de051a20ab428c50ed1319"}
  },
  {
   "id": "restaurant",
@@ -40,7 +40,7 @@
   "ir": "restaurant.ir",
   "flowId": "order",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/restaurant.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "ef496451f6cb78f2705a962ec8174c44d5b6e5a5fc38c66a493db5c49c7edfe6"}
  },
  {
   "id": "hospital",
@@ -50,7 +50,7 @@
   "ir": "hospital.ir",
   "flowId": "visit",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/hospital.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "6aa1363bdd975431b38855694faaa4167801de771752b5fc11c5eb7132478d12"}
  },
  {
   "id": "fundraising",
@@ -60,7 +60,7 @@
   "ir": "fundraising.ir",
   "flowId": "raise",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/fundraising.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and WS-C's exit-3 fixture. Facts and sources: templates/fundraising.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "7849fd09a5e7bfe8695284856dcd674caa0bedaf8d4ae7516dc64f498fd34dd1"}
  },
  {
   "id": "farm-to-shelf",
@@ -70,7 +70,7 @@
   "ir": "farm-to-shelf.ir",
   "flowId": "chain",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/farm-to-shelf.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "71bcbec4abd1ecf1a7ed4dab9192ac6f4fddea5498134cc4e1c0d68699c8d021"}
  },
  {
   "id": "vaccine",
@@ -81,7 +81,7 @@
   "flowId": "trained",
   "presentation": {"popups": true},
   "topics": ["vaccine", "vaccines", "vaccination", "vaccinations", "vaccinate", "vaccinated"],
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, from scripts/fixtures/lesson/vaccine.ir, with the descriptions rewritten in plain words. Facts and sources: templates/vaccine.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "350a0d6a52883f146f869075489e0f837dcefac275b18a6df6584ae9ccd6f95e"}
  },
  {
   "id": "youtube",
@@ -91,7 +91,7 @@
   "ir": "youtube.ir",
   "flowId": "loop",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object, the spec list and YouTube's own published help pages. Facts and sources: templates/youtube.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object, the spec list and YouTube's own published help pages. Facts and sources: templates/youtube.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "b2b4ba67828d16352e921be421a51cb72503ef21f9f109a0231617a27c107b66"}
  },
  {
   "id": "manufacturing",
@@ -101,6 +101,6 @@
   "ir": "manufacturing.ir",
   "flowId": "line",
   "presentation": {"popups": true},
-  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21)."}
+  "facts": {"status": "draft", "notes": "Draft of 29 Oct 2026, written from the object and the spec list. Facts and sources: templates/manufacturing.facts.json. Reviewer: the owner (fast track 1.5; no paid reviewer, Q21).", "textSha256": "1abd9f97d45701ac12c20f7dac1937a6b1c7b5e1f5a7054c3e58fa3597234ee3"}
  }
 ]
