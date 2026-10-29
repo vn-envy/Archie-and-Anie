@@ -140,3 +140,16 @@ None yet.
    with its label and pick. The tuner wrote it while the verbose listing of entry 4 was live. It reaches the
    integration branch's history at WS-A's merge. Pushed history is not rewritten. The case is one of the 40 fresh dev
    cases; no held-out case is named.
+
+## Recorded on 25 Oct 2026, by the integrator
+
+8. **Two recursive searches by WS-Bb, 25 Oct, before 12:00 UTC (disclosed in `batch-plan.md` at 400d407).**
+   - **What happened.**
+     - `grep -rn -l '123 B' docs assets scripts` read every file under those folders, held-out files included.
+     - A second grep for `nameIt` or `hit64` read the `.ts`, `.mjs` and `.md` files under scripts, lib, .claude and
+       docs/evaluations. That included the `.md` files of the founder-set folder, but no `.json` file.
+   - **What reached the builder.** One file name (the integrator log), and six matching lines from dev files
+     (`scripts/shape-sheet.ts`, the shape-author skill, `batch-plan.md` and plan section 3.17). No line of any held-out
+     file was printed. The only thing learned is that no held-out file contains those strings.
+   - **Effect.** None on any gate. Nothing in the pass's briefs, sidecars, lists or drawings comes from either search.
+     WS-Bb's rule stands: search only named dev paths, or exclude the held-out files by name.

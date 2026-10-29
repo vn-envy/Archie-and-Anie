@@ -849,3 +849,46 @@ restarted at 16:40 from their worktrees.
 5. **Records' tokens and minutes may be null** when not measured, an accepted deviation from 3.17's `number`.
 6. **The owner approves the draft synonym lists** (items.json, about 15 minutes) before the round-1 freeze (days
    20-22). The batch sheets go to the owner once a batch is staged.
+
+## 25 Oct 2026: the runs restarted, then paused on purpose before a session limit
+
+The 23 Oct evening runs (E, Ba, the C verify) were cut off by a usage limit at about 19:30 UTC. No work ran on
+Sat 24 Oct. The plan counts weekdays only, so no plan day was lost. On 25 Oct the container restarted, 4.4 GB of
+22 Oct review scratch was deleted for disk space, and four runs restarted at about 11:50 UTC. At 13:30 UTC the
+integrator stopped all four, ahead of a session limit. Every commit is pushed. The fixers' half-done edits stay in
+their worktrees and are also pushed on backup branches (not reviewed, never merged).
+
+| Stream | Pushed head | Where it stands |
+|---|---|---|
+| WS-C | af8c926 | Verify found 2 blocking items. (1) `cleanest()` runs the route search inside `layout()`. On stored lessons the engine runs 50-600x over its section 7 budget (up to 330 ms against 5 ms), and a kinded share's publish takes up to 676 ms against 40 ms; no check reaches that path. (2) On a crowded docked side, a routed end lands 0.7 units from the ring arc's dock. The fix pass starts next. Engine 1 does not freeze until both are fixed. |
+| WS-E | 365deb9 | Steps 2-6 are done; the budgets review found nothing blocking. The controls review found 1 blocking item: the ledger misses Worker modules that are not .js (a planted `.mjs` chunk passes). The fix is in progress; backup `wip/p3-backup/E-platform-fixer2`. |
+| WS-Ba | 2aeefd8 | p3-B0's steps 5-6 are built: the 12 props, one people scale, the G0 doubled-back tube, the CPU-time caps, the guards and the floats switch. Not yet reviewed, so not yet tagged. |
+| WS-Bb | 400d407 | Rulings recorded; syringe and x_ray_film staged. plated_dish was not staged: its 64 px answers do not name a dish, and the review confirmed that refusal. 6 redraws were made; glucose_ring is stuck. Batch 3 is drafted. The renders for the round-2 name-it pre-screen are made (22742ac). One blocking item is being fixed: immune_cell's redraw drew a neutrophil, but the item means lymphocytes. Backup `wip/p3-backup/Bb-specs-fixer3`. |
+
+WS-Bb disclosed two recursive searches that read held-out files without printing any of their lines. They are
+recorded as entry 8 of `p3-exposures.md`.
+
+**On resume:** the four runs continue from their cached reviews: the C fix, E's fix 2, Ba's two reviews, and Bb's
+fix 3. Then the round-2 name-it pre-screen, the `p3-B0` tag, D's and F's next passes, and the wave-1 merge on Mon 2 Nov.
+
+## 29 Oct 2026: the container reset, and the owner's fast track
+
+**The reset.** Between 25 and 29 Oct the container was reclaimed, and the scratch area went with it:
+- the integrator's tools;
+- the stream worktrees;
+- the held-out kit film and its sealed answer.
+
+Every pushed commit survived, and so did the fixers' backup branches. The integrator rebuilt the worktrees and the
+tools (`heavy.sh`, `check-engine-dev.sh` and the credential-stripping wrappers) on 29 Oct. No plan day was lost to
+building before 26 Oct, but 26-28 Oct ran nothing.
+
+**The owner, 29 Oct:** "make the quickest path to go live" and "I approve everything that is due my review for this
+session, so you move fast". The decisions and the new sequence are in `docs/strategy/p3-fast-track.md`, which now
+overrides plan 8.1's calendar. In short:
+- **The model check replaces the human blind rounds.** 5 helpers at 64 px and 5 at 32 px, with D7's bar, one
+  redraw, then retirement.
+- **The scene pilot pauses until P3 is live.** The 22 Oct held-out commitment is void, because its salt is lost.
+- **The owner merges `fix/export-launch` into develop.**
+- **The owner reviews all 10 templates' facts.**
+- **Merges on this branch no longer wait for a date.** The picture cutoff is Thu 5 Nov.
+- **Go-live target: about Thu 12 Nov.** The plan had Fri 18 Dec.
