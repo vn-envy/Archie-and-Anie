@@ -102,21 +102,33 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
  for(const [k,list] of pools){
   // Kinded: the farther peer's port farthest from the peers (reach is negated when the peers are not above).
   const reach=(i:typeof list[number])=>Math.abs(i.g.t.x-i.g.s.x)*(i.peer<i.at?1:-1),fs=docks.get(k)??[],dir=list.some(i=>i.peer>i.at)?1:-1;
-  list.sort((a,b)=>a.peer-b.peer||(kinded?reach(a)-reach(b):0));const n=list.length,at=list[0].at;let p=n<2?0:Math.min(36,108/(n-1)),move:number,ys:number[];
+  list.sort((a,b)=>a.peer-b.peer||(kinded?reach(a)-reach(b):0));const n=list.length,at=list[0].at,L=at-70,U=at+66;let p=n<2?0:Math.max(fs.length?8:0,Math.min(36,108/(n-1))),move:number,ys:number[];
   // On a side a fixed path docks on, the ports step together, 6 at a time, until each is SEP from every dock, inside
-  // the side's face, FACE either side of 2 above the centre (-70 to 66): no port leaves its component (nodeRect) or
-  // meets its caption. They step towards their peers first and, where that cannot clear the docks, away from them (a
-  // top member whose peers sit above and below it, the 25 Oct verify's C1j). Where neither way clears, they close up
-  // 6 at a time, and last to 8 apart (an arrowhead's height), and step again; at 8 apart they take whichever way
-  // leaves them farther from the docks. On every other side, this is today's spread (gap is SEP with no dock).
-  const gap=(m:number)=>Math.min(SEP,...ys.flatMap(y=>fs.map(f=>Math.abs(y+m-f))));
-  const step=(d:number)=>{let m=0;while(gap(m)<SEP&&ys.every(y=>Math.abs(y+m+d*6-at+2)<=FACE))m+=d*6;return m;};
-  for(;;){ys=list.map((_,i)=>at+(i-(n-1)/2)*p);const to=step(dir),from=step(-dir);move=gap(to)>=gap(from)?to:from;if(gap(move)>=SEP||p<=8)break;p=Math.max(8,p-6);}
+  // the side's face, FACE either side of 2 above the centre (L to U, -70 to 66): no port leaves its component
+  // (nodeRect) or meets its caption. They step towards their peers first and, where that cannot clear the docks, away
+  // from them (a top member whose peers sit above and below it, the 25 Oct verify's C1j). Where neither way clears,
+  // they close up 6 at a time, to 8 apart at the closest (an arrowhead's height), and step again. On every other side,
+  // this is today's spread (gap is SEP with no dock).
+  const gap=(c:number[])=>Math.min(SEP,...c.flatMap(y=>fs.map(f=>Math.abs(y-f)))),by=(m:number)=>ys.map(y=>y+m);
+  const step=(d:number)=>{let m=0;while(gap(by(m))<SEP&&ys.every(y=>Math.abs(y+m+d*6-at+2)<=FACE))m+=d*6;return m;};
+  for(;;){ys=list.map((_,i)=>at+(i-(n-1)/2)*p);const to=step(dir),from=step(-dir);move=gap(by(to))>=gap(by(from))?to:from;if(gap(by(move))>=SEP||p<=8)break;p=Math.max(8,p-6);}
+  ys=by(move);
+  // Where 8 apart still leaves a port nearer a dock than SEP, the block goes where it is farthest from the docks, at an
+  // exact place: flush with either end of the face, or SEP or 8 beyond a dock (the 29 Oct review: nine or more ends
+  // on a docked side). Where no such block keeps 8 from every dock, the ports split round a dock by their peers: those
+  // whose peers sit above it go above it, the rest below. Only where neither keeps 8 do they close up below 8 apart,
+  // 1 at a time.
+  for(let q=8;q&&gap(ys)<(q<8?8:SEP);q--){
+   const h=(n-1)*q,pick=(c:number[])=>{if(c.every(y=>y>=L&&y<=U)&&gap(c)>gap(ys))ys=c;};
+   for(const T of [L,U-h,...fs.flatMap(f=>[f+SEP,f+8,f-SEP-h,f-8-h])])pick(list.map((_,i)=>T+i*q));
+   for(const f of gap(ys)<8?fs:[]){const s=list.filter(i=>i.peer<f).length,u=Math.min(SEP,f-L-(s-1)*q),l=Math.min(SEP,U-f-(n-s-1)*q);
+    if(s%n&&Math.min(u,l)>=q/2)pick(list.map((_,i)=>i<s?f-u-(s-1-i)*q:f+l+(i-s)*q));}
+  }
   // A staggered attempt (searchRoutes) moves the ports of a side no fixed path docks on by STAGGER: down one column
   // on, up the next, cycling every three columns of 330, so neighbours on a row never share a port level. They stay
   // within 66 of the centre, inside the face.
   const own=list[0].source?list[0].g.s:list[0].g.t,st=stagger&&!fs.length?STAGGER*[0,1,-1][(Math.round(own.x/330)%3+3)%3]:0;
-  list.forEach((item,i)=>{if(item.source)item.g.sy=ys[i]+move+st;else item.g.ty=ys[i]+move+st;});
+  list.forEach((item,i)=>{if(item.source)item.g.sy=ys[i]+st;else item.g.ty=ys[i]+st;});
  }
  const portYs=geom.flatMap(g=>[g.sy,g.ty]);
  // Node-derived tracks alone leave no room between columns, so parallel edges are forced to share one.
