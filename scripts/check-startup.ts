@@ -924,6 +924,8 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
  }
  // A copy of dist/server, with real files planted in it, read by the deploy dry-run.
  const dir=path.join(WORK,'planted-server'),server=path.join(dir,'server'),known=new Set(lastModules.map(x=>x.file));
+ /** `f`, or `f` numbered, so that no file of the build has its name: a plant never replaces a module of the build. */
+ const free=(f:string)=>{let x=f;for(let i=1;known.has(x)||existsSync(path.join(SERVER,x));i++)x=f.replace(/(\.[\w.]+)$/,`-${i}$1`);return x;};
  const write=(f:string,body:string|Buffer)=>{mkdirSync(path.dirname(path.join(server,f)),{recursive:true});writeFileSync(path.join(server,f),body);};
  const measured=()=>{
   const d=deployModules(server,path.join(dir,'dry-run')),files=d.modules.map(x=>x.file),added=files.filter(f=>!known.has(f)),lost=[...known].filter(f=>!files.includes(f));
@@ -934,7 +936,7 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
  let mjsDone=false;rmSync(dir,{recursive:true,force:true});
  try{
   cpSync(SERVER,server,{recursive:true});symlinkSync(path.resolve(CLIENT),path.join(dir,'client'),'dir');
-  const mjs='_next/static/planted-unplaced.mjs',mjsText=(target:number)=>plantText(target,24,s=>`export const PLANTED="${s}";\n`);
+  const mjs=free('_next/static/planted-unplaced.mjs'),mjsText=(target:number)=>plantText(target,24,s=>`export const PLANTED="${s}";\n`);
   const n=sized(room);let under='';
   if(typeof n==='string')outside.wrong.push(`an unplaced .mjs chunk: ${n}`);
   else{
@@ -952,13 +954,13 @@ function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code
   mjsDone=true;
   // Each kind wrangler uploads, and kinds it does not: what the dry-run lists counts whole, the rest nowhere.
   const wasm=Buffer.from([0,0x61,0x73,0x6d,1,0,0,0]),body=(f:string)=>f.endsWith('.wasm')?wasm:`export const P=${JSON.stringify(f)};\n`;
-  const up=['planted/kind.mjs','ssr/planted/kind.mjs','.planted/kind.js','planted/kind.wasm','planted/kind.txt','planted/kind.html','planted/kind.sql','planted/kind.bin'],notUp=['planted/kind.cjs','planted/kind.json','planted/kind.css','planted/kind.js.map',EDGE_WRAPPER];
+  const up=['planted/kind.mjs','ssr/planted/kind.mjs','.planted/kind.js','planted/kind.wasm','planted/kind.txt','planted/kind.html','planted/kind.sql','planted/kind.bin'].map(free),notUp=[...['planted/kind.cjs','planted/kind.json','planted/kind.css','planted/kind.js.map'].map(free),EDGE_WRAPPER];
   for(const f of [...up,...notUp])write(f,body(f));
   // Whatever the dry-run lists counts whole outside every item, whichever kinds wrangler takes; a control that found
   // no .mjs or .wasm among them tested no kind but .js, and fails.
   const x=measured(),kind=(f:string)=>f.replace(/^.*?(\.[\w.]+)$/,'$1')+(f.startsWith('ssr/')?' (ssr)':f.startsWith('.')?' (dot folder)':'');
   const listed=[...up,...notUp].filter(f=>x.added.includes(f)),not=[...up,...notUp].filter(f=>!x.added.includes(f)&&f!==EDGE_WRAPPER);
-  if(!listed.includes('planted/kind.mjs')||!listed.includes('planted/kind.wasm'))kinds.wrong.push(`the deploy dry-run listed ${listed.join(', ')||'none'} of the planted files, not the .mjs and the .wasm, so no kind but .js was tested`);
+  if(!listed.includes(up[0])||!listed.includes(up[3]))kinds.wrong.push(`the deploy dry-run listed ${listed.join(', ')||'none'} of the planted files, not the .mjs and the .wasm, so no kind but .js was tested`);
   if(x.added.some(f=>!listed.includes(f)))kinds.wrong.push(`the deploy dry-run of the planted copy listed ${x.added.filter(f=>!listed.includes(f)).join(', ')}, which were not planted`);
   if(!x.d.left.includes(EDGE_WRAPPER))kinds.wrong.push(`a root ${EDGE_WRAPPER} was not left out`);
   if(x.grew!==x.bytes||x.bytes<=0)kinds.wrong.push(`the ${x.added.length} planted modules the dry-run listed (${x.bytes} B gzip) added ${x.grew} B outside every item`);
