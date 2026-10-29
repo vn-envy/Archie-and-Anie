@@ -66,8 +66,10 @@ can open, play and export for free. WS-F owns this folder.
   `sources`). `on` names `summary`, `concept:<id>` (its label, description and slot caption), `rel:<edge id>` (its
   label and say) or `story:<id>`.
 - check-templates fails a template unless every concept, relation, authored story and the summary is covered by a
-  fact; every number in a text (digits, or words such as "ten" and "two-thirds") is stated in the claim of a fact
-  that covers it; every fact has a source; and every source backs a fact.
+  fact; every number in a text is stated in the claim of a fact that covers it (digits; the words zero to
+  nineteen; the tens, alone or with a unit, such as "sixty" and "ninety-five"; "hundred" to "trillion" and their
+  plurals; fractions such as "two-thirds"; and "single", "twice", "double" and "triple"; "one" alone and ordinals such
+  as "second" are not counted); every fact has a source; and every source backs a fact.
 - `facts.textSha256` pins the text the owner reviews: the gallery title in `index.json`, and every title, label,
   description, `say` and slot caption (`at=`, `slot=`) in the diagram. `topics` are not shown to readers, so they
   are not covered. Once set, check-templates fails if the text moves from it, so a changed text goes back to the

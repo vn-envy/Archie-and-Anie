@@ -155,9 +155,12 @@ export function textItems(b:Pick<Built,'project'|'stories'>):Map<string,string[]
  for(const f of a.flows)if(b.stories.includes(f.id))add(`story:${f.id}`,[f.label,f.description,f.say]);
  return items;
 }
-/** The numbers in a text: digit runs (with a decimal part or %) and number words. Each must appear in the claim of a
- *  fact that covers that text ("every number has a source"). "one" is left out: it is mostly a pronoun. */
-const NUMBER=/\d+(?:[.,]\d+)?%?|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|hundred|thousand|million|billion|half|halves|thirds?|quarters?|dozen|twice|double|triple)\b/gi;
+/** The numbers in a text: digit runs (with a decimal part or %) and number words: zero to nineteen, the tens with or
+ *  without a unit ("sixty", "ninety-five"), the large words and their plurals ("millions"), fractions, and "single",
+ *  "twice", "double" and "triple". Each must appear in the claim of a fact that covers that text ("every number has a
+ *  source"). "one" alone is left out: it is mostly a pronoun. Ordinals ("second") are not counted. */
+const UNIT='one|two|three|four|five|six|seven|eight|nine';
+const NUMBER=new RegExp(`\\d+(?:[.,]\\d+)?%?|\\b(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-(?:${UNIT}))?|zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|hundreds?|thousands?|millions?|billions?|trillions?|dozens?|half|halves|thirds?|quarters?|single|twice|double|triple)\\b`,'gi');
 export const numbersIn=(text:string)=>[...new Set([...text.matchAll(NUMBER)].map(m=>m[0].toLowerCase()))];
 /** Everything wrong with a template's facts file, as sentences. */
 export function factProblems(b:Pick<Built,'project'|'stories'|'entry'>,f:FactsFile):string[]{

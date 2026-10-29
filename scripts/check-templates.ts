@@ -224,6 +224,9 @@ assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKe
  const stated=structuredClone(facts);stated.facts.find(f=>f.on.includes('concept:ocean'))!.claim+=' Some round it to 97%.';
  assert.deepEqual(factProblems(pinned,stated),[],'control: the number, once a covering fact states it, passes');
  assert.deepEqual(numbersIn('Two-thirds of 535 members, 10 days, 96.5%, one task, G3P'),['two','thirds','535','10','96.5%','3'],'numbersIn reads digits and number words, not "one"');ok();
+ assert.deepEqual(['sixty votes','millions of viewers','fifteen minutes','ninety-five','twenty-one','zero','a single step','thousands','Second chamber'].map(numbersIn),
+  [['sixty'],['millions'],['fifteen'],['ninety-five'],['twenty-one'],['zero'],['single'],['thousands'],[]],'planted: teens, tens, compounds, plurals, zero and single are numbers; an ordinal is not');
+ has(factProblems(buildTemplate(water,swap(waterIr,'Holds most of Earth\'s water.','Holds millions of cubic kilometres of water.')),facts),/concept:ocean says "millions"/,'a plural number word no covering fact states');
  // The owner's sheet holds every fact's checkbox, every source link and every narrated step, escaped.
  const sheet=sheetHtml([{built:b,facts}]);
  assert.equal((sheet.match(/<input type="checkbox" data-fact="/g)??[]).length,facts.facts.length,'the sheet has one checkbox per fact');
