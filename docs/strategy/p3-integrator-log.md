@@ -892,3 +892,44 @@ overrides plan 8.1's calendar. In short:
 - **The owner reviews all 10 templates' facts.**
 - **Merges on this branch no longer wait for a date.** The picture cutoff is Thu 5 Nov.
 - **Go-live target: about Thu 12 Nov.** The plan had Fri 18 Dec.
+
+## 29 Oct 2026, afternoon: the first model check (batches 1, 3 and 4)
+
+The integrator ran the fast track's model check (1.2) on WS-Bb's packs 1-c1, 3-c1 and 4-c1 (809593e):
+- **The panel.** 10 fresh-context helpers per pack (5 at 64 px, 5 at 32 px), 30 helpers in all.
+- **What each saw.** Only that pack's renders for one size, copied under random names into a folder with no mapping.
+- **The record.** Every answer, the mapping and the adjudication are in
+  `docs/evaluations/blind-naming-2026-11/model-check/c1.json`.
+
+**Adjudication.** The 23 Oct head-noun rule applies. A class word alone never hits. A hedged guess ("A / B",
+"A (B)") counts by its first answer only. No synonym list was changed after the guesses were seen.
+
+**Result: 14 of 30 pass the 2-of-5 floor at 64 px.** Pooled recognition is 44% at 64 px and 22% at 32 px, against the
+bars of 80% and 60%.
+
+| Pack | Pass the floor (64 px hits, 32 px hits) | Under the floor |
+|---|---|---|
+| 1-c1 | plated_dish (3, 5), syringe (5, 1), x_ray_film (5, 0) | co2_molecule, dendritic_cell, glucose_ring, immune_cell, o2_molecule, order_ticket, ticket_rail |
+| 3-c1 | ambulance (5, 5), bill_scroll (5, 1), blood_sample (2, 0), triage_tag (5, 2), veto_stamp (5, 0) | capitol_dome (1), chamber, committee_table, law_book, process_step |
+| 4-c1 | heart_monitor (5, 5), pill_bottle (5, 0), podium (5, 5), signing_pen (5, 0), stock_pot (5, 5), stove_range (5, 4) | antibody, dining_table, heat_pass, person_seated |
+
+How the misses read:
+- **Batch 1:** the molecules read as "molecule" or "dumbbell". immune_cell reads as "button", ticket_rail as "coat
+  rack", order_ticket as "medicine bottle".
+- **Batch 3:** chamber reads as "arch bridge", law_book as "hammer in a box", process_step as "folder".
+- **Batch 4:** antibody reads as "letter Y" or "pipe fitting", dining_table as "pet bowl stand", heat_pass as "wooden
+  block", person_seated as "car seat".
+
+**Calls:**
+1. **glucose_ring is retired.** It was stuck at its cycle cap, it failed the floor, and it keeps its library icon.
+2. **The other 15 under the floor get their one redraw,** checked in each batch's c2. An item under the floor again is
+   retired. o2_molecule and order_ticket open a new cycle for this redraw.
+3. **Seven items pass the floor but are weak at 32 px** (1 of 5 or fewer): syringe, x_ray_film, bill_scroll,
+   blood_sample, veto_stamp, pill_bottle and signing_pen. They are redrawn for 32 px in the same round. If the c2
+   drawing does worse at 64 px than c1, the c1 drawing stands.
+4. **After c2, the pooled bars are taken over the survivors,** and the weakest are retired until 80% at 64 px and 60% at
+   32 px hold. Every retired item keeps its library icon.
+5. **A limit of the method.** The helpers' answers converge, and often all 5 give the same guess, so 5 helpers are less
+   independent than 5 people. The exit report says so.
+6. **WS-Bb's draft-list fixes stand (133bf4d):** "table" moves to the shared class words, and "dais" leaves podium's
+   list. The labels "Pass" and "Stove" wait for their redraw.
