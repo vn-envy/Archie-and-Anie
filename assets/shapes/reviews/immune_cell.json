@@ -1,8 +1,8 @@
 {
  "name": "immune_cell",
- "briefSha256": "049ba1c563924feb976ba6044c5f150724c576f8767f607768e38ec579a4cd6b",
+ "briefSha256": "ecff8dfb4e9d20180db8a56bb6ba78f9506175ad927192f8e90681820840fc20",
  "exemplars": [
-  "raindrop",
+  "leaf",
   "ballot_box"
  ],
  "cycles": [
@@ -191,6 +191,121 @@
    ],
    "regressed": [
     "the nearest library icon is now moon at 0.49 (a round disc), under T 0.64"
+   ],
+   "tokens": null,
+   "minutes": null
+  },
+  {
+   "cycle": 1,
+   "n": 3,
+   "at": "2026-10-25",
+   "specSha256": "207a6ad825a8997fde8fdc8a1c740e67e0af54b292292155075f7fff02cf3539",
+   "artSha256": "385554cc8121848f878f72656fe30e36accd5bde1071575eea881bcbad80ad5c",
+   "briefSha256": "ecff8dfb4e9d20180db8a56bb6ba78f9506175ad927192f8e90681820840fc20",
+   "gates": {
+    "G0": {
+     "pass": true,
+     "issues": 0
+    },
+    "G1": {
+     "pass": true,
+     "issues": 0
+    },
+    "G2": {
+     "pass": true,
+     "issues": 0
+    },
+    "G3": {
+     "pass": true,
+     "issues": 0
+    },
+    "G4": {
+     "pass": true,
+     "issues": 0
+    },
+    "G5": {
+     "pass": true,
+     "issues": 0
+    },
+    "G6": {
+     "pass": true,
+     "issues": 0
+    },
+    "G7": {
+     "pass": true,
+     "issues": 0
+    },
+    "G8": {
+     "pass": true,
+     "issues": 0
+    },
+    "G9": {
+     "pass": true,
+     "issues": 0
+    },
+    "G10": {
+     "pass": true,
+     "issues": 0
+    },
+    "G12": {
+     "pass": true,
+     "issues": 0
+    },
+    "G13": {
+     "pass": true,
+     "issues": 0
+    },
+    "M": {
+     "pass": true,
+     "issues": 0
+    },
+    "Mr": {
+     "pass": true,
+     "issues": 0
+    }
+   },
+   "sheet": "outputs/p3-drafts/immune_cell/r3.png",
+   "crops": "outputs/p3-drafts/immune_cell/r3-crops.png",
+   "nameItRender": "outputs/p3-nameit/6d814c5a325c.png",
+   "findings": [
+    {
+     "row": "C18",
+     "where": "nucleus",
+     "note": "round 1.2's three-lobed nucleus is a neutrophil's, but the item stands for T, B and memory cells (its useWhen and list), which are lymphocytes: one large, round, dark nucleus that fills most of the cell"
+    },
+    {
+     "row": "C18",
+     "where": "round 1.2's critique",
+     "note": "round 1.2's 'as a white blood cell looks under a microscope' held only for a neutrophil; the brief and the sidecar now say lymphocyte"
+    },
+    {
+     "row": "C15",
+     "where": "body, nucleus",
+     "note": "still holds: the nucleus is in front of the body on the line of sight, inside its outline, never on top"
+    },
+    {
+     "row": "new",
+     "where": "nucleus",
+     "note": "the nucleus sits 3.5 units off the middle, to the lower right, as a lymphocyte's often does, so the pale cytoplasm shows as a crescent; a centred nucleus of radius 15 (the first of two dry runs) read as a ring"
+    },
+    {
+     "row": "new",
+     "where": "24 px, 32 px",
+     "note": "a dark disc in a pale ring: at 24 px it can read as an eye, a button or a ring; the off-centre nucleus is the only cell cue left without the lobes"
+    },
+    {
+     "row": "new",
+     "where": "dark, mono-dark",
+     "note": "the ink nucleus is darker than the dark body and shows by its outline, as co2_molecule's carbon does"
+    }
+   ],
+   "improved": [
+    "the nucleus is a lymphocyte's, one large and round, so the picture is right for its own item (T cell, B cell, memory cell)",
+    "the mark is the distinguishing part itself: the whole nucleus, 71.75 units (G6 (d))"
+   ],
+   "regressed": [
+    "without the lobes it can read as an eye or a button at 24 px",
+    "the nearest library icon is still moon (0.447), under T 0.64"
    ],
    "tokens": null,
    "minutes": null

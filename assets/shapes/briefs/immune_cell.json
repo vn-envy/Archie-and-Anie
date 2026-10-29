@@ -1,7 +1,7 @@
 {
  "name": "immune_cell",
  "object": "an immune cell: a round white blood cell with a large nucleus",
- "distinguish": "A round cell seen whole, with a big dark nucleus of three lobes in its middle, as a white blood cell looks under a microscope; dendritic_cell has long arms, cell_division is a flat disc.",
+ "distinguish": "A round cell seen whole, with one large, round, dark nucleus that fills most of it, as a lymphocyte (a T cell or a B cell) looks under a microscope; dendritic_cell has long arms, cell_division is a flat disc.",
  "motion": {
   "verb": "pulse",
   "meaning": "the cell is active: it has found a germ and responds"
@@ -13,11 +13,9 @@
   },
   {
    "id": "nucleus",
-   "job": "the large dark nucleus of three lobes, seen in the middle of the body, the mark"
+   "job": "the one large, round, dark nucleus of a lymphocyte, seen inside the body and filling most of it, the mark"
   }
  ],
  "accents": [],
- "techniques": [
-  "union"
- ]
+ "techniques": []
 }
