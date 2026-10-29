@@ -10,6 +10,7 @@ import {RAIL_WIDTH} from '../lib/architecture/scaffold.ts';
 import {viewProblem} from '../lib/architecture/layouts/validate.ts';
 import {inferLoop} from '../lib/architecture/layouts/loop.ts';
 import {kindLint} from '../lib/architecture/layouts/lint.ts';
+import {forward,layers} from '../lib/architecture/layouts/shared.ts';
 import {project,parseProject} from '../lib/studio/project.ts';
 import {publicProject,routesFor} from '../lib/studio/presentation.ts';
 import {softwareCaptions,slotOf} from './lib/software-captions.ts';
@@ -31,7 +32,8 @@ import {lint,measure,plantedControls,kinded,templates,KINDED} from './benchmark/
  *  - Adversarial views: viewProblem names each, parseProject refuses each, and the dispatcher draws the system layout,
  *    marked precondition. A dense 20-component graph stops inferLoop on its step bound within 50 ms.
  *  - Grouped processes keep strict chronology, with one region per top-level group.
- *  - Timing: each engine ≤5 ms on a 15-component diagram; inferLoop ≤30 ms at 20 concepts.
+ *  - Timing: each engine ≤5 ms on a 15-component diagram and on the two stored lessons whose placement a route search
+ *    once chose; inferLoop ≤30 ms at 20 concepts.
  *  - Round trip: project(), parseProject, publicProject, edgeRoutes and routesFor; D21's arc rule on the water cycle.
  *  - The wave-1 layout list (integrator log, 23 Oct 2026, call 3): one row per item, each failing on p3-C1's engines,
  *    and the STAGE 1 guard. Until engine 1 freezes, golden-pending.json names the digests that list moves.
@@ -199,19 +201,22 @@ const offRing:Architecture={...chain(10,{kind:'cycle',loop:['n0','n1','n2']}),ed
 {const f=kinded('fundraising').architecture,against={...f,view:{...f.view!,order:Object.fromEntries(f.nodes.map((n,i)=>[n.id,f.nodes.length-i]))}};
  assert.equal(viewProblem(against),'');assert.deepEqual(kindLint(against,geometry(against)).chronology,[],'a timeline with order= keys against its edges keeps chronology');}
 
-// 5. Timing: each engine on a 15-component diagram, and inferLoop at 20 concepts.
+// 5. Timing: each engine on a 15-component diagram, and inferLoop at 20 concepts. Also the stored library lesson as a
+// process and the stored kidneys lesson as a timeline: at af8c926 their engines routed two or three candidate
+// placements to choose one, 295 and 249 ms (the 25 Oct verify); no engine routes now.
 const fifteen:Record<ViewKind,Architecture>={
  process:chain(15,{kind:'process'}),timeline:chain(15,{kind:'timeline',wrap:5}),
  cycle:(()=>{const c=chain(15,{kind:'cycle',loop:Array.from({length:12},(_,i)=>`n${i}`)});c.edges.push({...c.edges[0],id:'close',source:'n11',target:'n0'});return c;})(),
  journey:(()=>{const c=chain(15,{kind:'journey'});c.boundaries=[0,1,2].map(l=>({id:`l${l}`,label:`Lane ${l}`,parent:'',nodeIds:c.nodes.filter((_,i)=>i%3===l).map(n=>n.id),evidence:''}));return c;})(),
 };
 const timing:string[]=[];
-for(const [kind,a] of Object.entries(fifteen) as [ViewKind,Architecture][]){
- const l=layout(a);assert.equal(l.fallback,undefined,`the 15-component ${kind} is laid out by its engine`);
- assert.deepEqual(kindLint(a,{...l,paths:new Map(),routeStats:{fallbacks:[],relaxed:[]}}).overlaps,[],`the 15-component ${kind} has no overlap`);
- // A fresh copy each time: layoutView keeps each diagram's layout.
- const ms=median(()=>layout({...a}));timing.push(`${kind} ${ms.toFixed(2)} ms`);
- assert(ms<=5,`the ${kind} engine takes at most 5 ms on 15 components (median ${ms.toFixed(2)} ms)`);
+/** The median wall time of layout() over n fresh copies of a diagram, so no cache anywhere is what is measured. */
+const engineMs=(a:Architecture,n=9)=>{const copies=Array.from({length:n},()=>structuredClone(a));let i=0;return median(()=>layout(copies[i++]),n);};
+for(const [name,a] of [...Object.entries(fifteen).map(([kind,a])=>[`the 15-component ${kind}`,a]),['library-process',kinded('library-process').architecture],['kidneys-timeline',kinded('kidneys-timeline').architecture]] as [string,Architecture][]){
+ const l=layout(a);assert.equal(l.fallback,undefined,`${name} is laid out by its engine`);
+ assert.deepEqual(kindLint(a,{...l,paths:new Map(),routeStats:{fallbacks:[],relaxed:[]}}).overlaps,[],`${name} has no overlap`);
+ const ms=engineMs(a);timing.push(`${name.replace('the 15-component ','')} ${ms.toFixed(2)} ms`);
+ assert(ms<=5,`${name}: the ${a.view!.kind} engine takes at most 5 ms (median ${ms.toFixed(2)} ms, ${a.nodes.length} components)`);
 }
 // 20 concepts: a ring of 16 with two detours through the other four and 11 chords, 33 edges in all.
 const twenty:Architecture={...chain(20,{kind:'cycle'}),edges:[...Array.from({length:16},(_,i)=>[i,(i+1)%16]),[3,16],[16,17],[17,7],[10,18],[18,19],[19,12],
@@ -335,19 +340,24 @@ const rows:[string,()=>void][]=[
    assert.equal(r.get('s'),r.get('d')!-1,`${at}: s ranks just before d (s ${r.get('s')}, c ${r.get('c')}, d ${r.get('d')})`);
    assert(kind==='timeline'?r.get('s')!>r.get('c')!:r.get('s')!>=r.get('c')!,`${at}: s does not sort before c`);
   }
-  // A move that routes worse is not made: the stored library lesson's librarian, moved a column on, made two routes meet
-  // at a corner (4e320a6); it stays, with D34's counts at 0.
-  clean('library-process');
+  // The stored library lesson's librarian moves a column on, just before scan, and its routes are clean. At 4e320a6 two
+  // of them met at a corner; at af8c926 the engine routed both placements and kept the old one. Now the router's
+  // staggered attempt routes the moved one clean (routing.ts), and the engine never routes.
+  const lib=clean('library-process'),libA=kinded('library-process').architecture;assert.equal(lib.ranks!.get('librarian'),lib.ranks!.get('scan')!-1,'library-process: the librarian sits just before scan');
+  // The tours walk in the ranks shared.ts layers gives (lib/ir/tours.ts rankOf), and those are the drawn columns: at
+  // af8c926 the tours ranked the librarian as moved while the drawing kept it where it was.
+  assert.deepEqual(Object.fromEntries(layers(libA,forward(libA))),Object.fromEntries(lib.ranks!),'library-process: the tours\' ranks are the drawn columns');
  }],
  ['timelines wider than 3:1 wrap into rows by default',()=>{
   const line=(n:number,wrap?:number)=>{const a=chain(n,wrap?{kind:'timeline',wrap}:{kind:'timeline'}),l=layout(a),rail=l.scaffold?.find(s=>s.kind==='rail');return {l,rows:rail&&rail.kind==='rail'?rail.points.length/2:0};};
   for(const n of [8,12,20,30]){const {l,rows}=line(n);assert(l.width<=3*l.height,`${n} events: ${l.width}x${l.height} is wider than 3:1`);assert(rows>1,`${n} events: more than one row`);}
   assert.equal(line(7).rows,1,'seven events (2.86:1) stay on one row');
   assert.equal(line(8,8).rows,1,'an explicit wrap is kept, even past 3:1');
-  // A wrap that routes worse gives way: the stored kidneys lesson in two rows made two routes meet at a corner
-  // (4e320a6); it takes three, with D34's counts at 0.
+  // The stored kidneys lesson wraps at 3:1 into two rows, and its routes are clean. At 4e320a6 two of them met at a
+  // corner; at af8c926 the engine routed three wraps and kept three rows. Now the router's staggered attempt routes two
+  // rows clean (routing.ts), and the engine never routes.
   const k=clean('kidneys-timeline'),rail=k.scaffold?.find(s=>s.kind==='rail');
-  assert(rail&&rail.kind==='rail'&&rail.points.length/2===3,'kidneys-timeline: wrapped into three rows');
+  assert(rail&&rail.kind==='rail'&&rail.points.length/2===2,'kidneys-timeline: wrapped into two rows');
  }],
  ['the at= text is drawn once, on the tick',()=>{
   const a=ir('kind timeline',...['seed','sprout','bloom'].map((id,i)=>concept(id,` at="Day ${i+1}"`)),'rel seed -> sprout sequence "grows"','rel sprout -> bloom sequence "opens"').architecture;
@@ -396,6 +406,7 @@ const rows:[string,()=>void][]=[
 const missed=rows.flatMap(([name,row])=>{try{row();return [];}catch(e){return [`${name}: ${(e as Error).message.split('\n')[0]}`];}});
 for(const m of missed)console.error(`FAIL (wave-1 layout list): ${m}`);
 assert.deepEqual(missed,[],`the wave-1 layout list: ${missed.length} of ${rows.length} rows fail`);
+
 
 console.log(`PASS: check-layouts: ${expected.length} kinded fixtures in their expected kinds, each with 0 router fallbacks, 0 compromised routes and D34's counts at 0 over a non-zero number of segments, a clockwise ring, monotonic chronology, exact lanes, no overlaps and no engine fallback, matching expected.json and the per-kind goldens (${Object.keys(digests).join(', ')}).`);
 for(const line of report)console.log(`  ${line}`);

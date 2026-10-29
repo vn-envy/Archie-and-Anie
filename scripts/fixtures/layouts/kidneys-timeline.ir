@@ -1,7 +1,8 @@
 # A stored lesson as a timeline (WS-C fix pass, 23 Oct 2026): the 20 Oct dev lesson outline-kidneys
 # (docs/evaluations/lesson-2026-10-20/results.json, its IR as the model wrote it), drawn as a timeline. Wrapped at
-# the default 3:1 into two rows, two of its routes met at a corner (a compromised route, D34 clearance 2), so the
-# engine keeps the next row count; check-layouts holds its D34 counts at 0. Not an exit-3 fixture.
+# the default 3:1 into two rows, two of its routes met at a corner (a compromised route, D34 clearance 2). The engine
+# keeps the two rows, and the router's staggered attempt routes them clean (25 Oct verify fix); check-layouts holds
+# its D34 counts at 0 and times its engine. Not an exit-3 fixture.
 version 2
 kind timeline
 title Kidney filtration and urine pathway

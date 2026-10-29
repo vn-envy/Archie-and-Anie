@@ -32,8 +32,9 @@ export const nodeRect=(p:Point)=>({x0:p.x-96,x1:p.x+96,y0:p.y-76,y1:p.y+148});
  *  margin for the chords between samples. */
 const NEAR=6;
 /** How far a port keeps from a fixed path's dock on the same side of its component, how far beyond a timeline rail
- *  row's band (RAIL_WIDTH) no horizontal grid line runs, and half the height of a side's face that ports move in. */
-const SEP=36,RAIL_CLEAR=40,FACE=68;
+ *  row's band (RAIL_WIDTH) no horizontal grid line runs, half the height of a side's face that ports move in, and how
+ *  far a staggered attempt moves a column's ports (searchRoutes). */
+const SEP=36,RAIL_CLEAR=40,FACE=68,STAGGER=12;
 type Occupied={id:string;ends:[string,string];samples:Point[]};
 /** What a kinded view adds to the search (P3 plan 3.5; the integrator's 23 Oct call 3). Empty for every diagram
  *  without a view, so its search and result are today's:
@@ -52,23 +53,14 @@ export function routeEdges(a:Architecture,points:Map<string,Point>,stats?:RouteS
   rows:opts.scaffold?.find((s):s is Extract<Scaffold,{kind:'rail'}>=>s.kind==='rail')?.points.map(p=>p.y)??[]});
  return new Map(a.edges.map(e=>[e.id,fixed.get(e.id)?.d??routes.get(e.id)!]));
 }
-/** The first of `ls`, layouts of one diagram, whose routes are all clean (no fallback, none compromised), else the
- *  one with the fewest that are not; a lone layout comes back unrouted. Each is routed as geometryFor routes it. An
- *  engine passes its new placement first and the one it replaces after, so the new one is kept unless it routes worse
- *  (the integrator's 23 Oct call 3, as reviewed). */
-export function cleanest<L extends RouteOptions&{points:Map<string,Point>}>(a:Architecture,ls:L[]):L{
- let best=ls[0],low=1/0;
- for(const l of ls[1]?ls:[]){const s={fallbacks:[] as string[],relaxed:[] as string[]};routeEdges(a,l.points,s,undefined,l);const n=s.fallbacks.length+s.relaxed.length;if(n<low){low=n;best=l;}if(!n)break;}
- return best;
-}
 function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|undefined,plan:[number,'source'|'span'][],k:Kinded):Map<string,string>{
  // Try the original grid first so diagrams that already route cleanly keep identical paths. Only
  // when a connection cannot keep clear of unrelated routes, open more spare channels between
  // columns and rows and keep whichever attempt leaves the fewest compromised connections.
  let best:{routes:Map<string,string>;stats:Required<RouteStats>}|null=null;
  const score=(x:Required<RouteStats>)=>x.fallbacks.length+x.relaxed.length;
- const attempt=(spare:number,order:'source'|'span',first:string[]=[])=>{
-  const tried={fallbacks:[] as string[],relaxed:[] as string[]},routes=routeOnGrid(a,points,tried,spare,order,first,k);
+ const attempt=(spare:number,order:'source'|'span',first:string[]=[],stagger=false)=>{
+  const tried={fallbacks:[] as string[],relaxed:[] as string[]},routes=routeOnGrid(a,points,tried,spare,order,first,k,stagger);
   if(!best||score(tried)<score(best.stats))best={routes,stats:tried};
   return tried;
  };
@@ -84,10 +76,16 @@ function searchRoutes(a:Architecture,points:Map<string,Point>,stats:RouteStats|u
   if(seen.has(first.join()))break;seen.add(first.join());
   if(!score(last=attempt(plan[plan.length-1][0],'span',first)))break;
  }
+ // A kinded view whose routes are still compromised runs the plan once more with its ports staggered (routeOnGrid).
+ // Components side by side on one row share their port levels, so a long run along one level passes the ports of the
+ // components it runs by, and a later route that leaves from one of them has no clean first step: the stored kidneys
+ // lesson in two rows, and the library lesson with its side input moved (the 25 Oct verify). A diagram whose routes
+ // are clean never gets here, so its routes are today's; one without a view never does either.
+ for(const [spare,order] of k.kinded?plan:[]){if(!score(best!.stats))break;attempt(spare,order,[],true);}
  stats?.fallbacks.push(...best!.stats.fallbacks);stats?.relaxed?.push(...best!.stats.relaxed);
  return best!.routes;
 }
-function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number,order:'source'|'span',first:string[],{occupied,rows,kinded}:Kinded){
+function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<RouteStats>,spare:number,order:'source'|'span',first:string[],{occupied,rows,kinded}:Kinded,stagger:boolean){
  const ps=[...points.values()];
  // Sides are decided before the grid exists so each port can claim its own track.
  const geom=a.edges.map(e=>{const s=points.get(e.source)!,t=points.get(e.target)!;const direction=t.x>=s.x?1:-1;const same=s.x===t.x;
@@ -112,7 +110,11 @@ function routeOnGrid(a:Architecture,points:Map<string,Point>,stats:Required<Rout
   // SEP. On every other side, this is today's spread.
   const near=()=>ys.some(y=>fs.some(f=>Math.abs(y+move-f)<SEP));
   do{ys=list.map((_,i)=>at+(i-(n-1)/2)*p);move=0;while(near()&&ys.every(y=>Math.abs(y+move+dir*6-at+2)<=FACE))move+=dir*6;}while(near()&&(p-=6)>=8);
-  list.forEach((item,i)=>{if(item.source)item.g.sy=ys[i]+move;else item.g.ty=ys[i]+move;});
+  // A staggered attempt (searchRoutes) moves the ports of a side no fixed path docks on by STAGGER: down one column
+  // on, up the next, cycling every three columns of 330, so neighbours on a row never share a port level. They stay
+  // within 66 of the centre, inside the face.
+  const own=list[0].source?list[0].g.s:list[0].g.t,st=stagger&&!fs.length?STAGGER*[0,1,-1][(Math.round(own.x/330)%3+3)%3]:0;
+  list.forEach((item,i)=>{if(item.source)item.g.sy=ys[i]+move+st;else item.g.ty=ys[i]+move+st;});
  }
  const portYs=geom.flatMap(g=>[g.sy,g.ty]);
  // Node-derived tracks alone leave no room between columns, so parallel edges are forced to share one.

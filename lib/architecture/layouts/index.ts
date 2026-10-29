@@ -12,13 +12,10 @@ import {timelineEngine} from './timeline.ts';
  *  passes the system layout in. */
 export const ENGINES:Readonly<Record<`${ViewKind}@1`,Engine>>={'process@1':processEngine,'cycle@1':cycleEngine,'journey@1':journeyEngine,'timeline@1':timelineEngine};
 /** The layout of a diagram with a view. A view that fails its preconditions (validate.ts), or names an engine this
- *  build does not have, gets the system layout, so a render of unvalidated data can neither hang nor throw. Kept per
- *  immutable diagram, as geometryFor keeps its routes: an engine that routes its candidates (routing.ts cleanest) runs
- *  once for the renderer, the player and the project checks alike. */
-const done=new WeakMap<Architecture,Layout&EngineExtras>();
+ *  build does not have, gets the system layout, so a render of unvalidated data can neither hang nor throw. No engine
+ *  routes (the 25 Oct verify), so a layout costs about what the system layout does, and nothing is kept: parseProject,
+ *  the renderer and the player each lay a diagram out from its data alone, and agree. */
 export function layoutView(a:Architecture,c:EngineContext):Layout&EngineExtras{
- let l=done.get(a);if(l)return l;
  const key=`${a.view!.kind}@${a.view!.engine??1}`;
- done.set(a,l=viewProblem(a)?{...c.system(a),fallback:'precondition'}:Object.hasOwn(ENGINES,key)?ENGINES[key as keyof typeof ENGINES](a,c):{...c.system(a),fallback:'not-built'});
- return l;
+ return viewProblem(a)?{...c.system(a),fallback:'precondition'}:Object.hasOwn(ENGINES,key)?ENGINES[key as keyof typeof ENGINES](a,c):{...c.system(a),fallback:'not-built'};
 }
