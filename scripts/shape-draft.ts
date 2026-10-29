@@ -50,7 +50,9 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *  ... --adjudicate <file.json> [--replace]
  *                              {render, by, at, source, px, verdict, guesses, head?, rule, note?}: the integrator's (or
  *                              the owner's) ruling on the pre-screen of the round whose name-it render is `render`
- *                              (authoring.ts, adjudicationProblems); --replace overwrites a ruling already recorded
+ *                              (authoring.ts, adjudicationProblems); `by` is "the integrator" or "the owner", and
+ *                              `source` cites an integrator-log entry by date, or the owner's batch in approvals.json;
+ *                              --replace overwrites a ruling already recorded
  *  ... --stage | --stuck       the outcome: staged needs a 64 px name-it hit on the last round, the exact score or a
  *                              sound ruling of a hit at 64 px (nameItHit); stuck needs the cycle at its cap
  *  node --import tsx scripts/shape-draft.ts --name-it-pack <P> <batch>/<name> [...]
