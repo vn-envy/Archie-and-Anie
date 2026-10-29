@@ -89,6 +89,10 @@ function warmCpu(f:()=>void):number{
  const per=[0,1,2].map(()=>{let k=0;const t=cpuNow();do{f();k++;}while(cpuNow()-t<30);return (cpuNow()-t)/k;});
  return per.sort((x,y)=>x-y)[1];
 }
+/** Kit 2's own drawings (its examples and P10's props) are held to the warm compile ceiling on main-thread CPU, as
+ *  the geometry gates are: one untimed compile, then the mean of at least 5 that span at least 8 ms of CPU (the clock
+ *  moves in steps of up to 4 ms). Wall time on a loaded machine failed a 2.5 ms compile at 6.6 ms once in check:engine. */
+const compileCpu=(s:ShapeSpec)=>{compileShape(s);let k=0;const c=cpuNow();do{compileShape(s);k++;}while(k<5||cpuNow()-c<8);return (cpuNow()-c)/k;};
 /** G9 + G10 (with its motion's extreme) + G12 + G13 + G10 (e) on one spec: the set D31 times. */
 const geometryGates=(s:ShapeSpec,q:CompileReport,floats?:Float[])=>{depthOrder(s,q);seatReport(s,q,floats);lineEnds(q.art,q);wobbleIssues(s);crowding(q.art,q);};
 /** WS-Ba steps 1-3's measurements of that set (D31: G9 on the six P2 shapes on day 2, the rest on seedling, leaf and
@@ -550,7 +554,6 @@ const G6_MARK=12;
      shrunk to the frame, so it is laid out at its own largest scale, and only G5 (which the size causes) may fail */
   const LARGE=112,shrinkOnly=(i:ShapeIssue)=>i.gate==='G5'&&/needed a shrink pass/.test(i.message);
   const FRAME_PIECE=(pose:'stand'|'sit',prop:Prop)=>POSES_P10[pose].frames[PROP_FRAME[prop]].on;
-  const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
   const shorter:string[]=[];
   for(const pose of ['stand','sit'] as const){
    const bare=compileReport(person(undefined,pose,'right'));
@@ -565,8 +568,8 @@ const G6_MARK=12;
     if(face==='right')shorter.push(`${prop} ${pose} ${side.toFixed(1)}`);
     const c=Math.max(...ART_STATES.map(st=>r.art[st].clean.length)),a=Math.max(...ART_STATES.map(st=>r.art[st].animated.length));
     assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
-    compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
-    assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
+    const t=compileCpu(spec);
+    assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms of main-thread CPU to compile (ceiling ${WARM_EACH_MS})`);
     /* the geometry gates, timed in the time block below once every spec has run them, on a fresh copy of the report
        each time (the caches keyed by its solids and art stay warm, as in a gate run) */
     propRuns.push({name:`${prop} ${pose} ${face}`,run:()=>geometryGates(spec,{...r})});readCrowds(`${prop} ${pose} ${face}`,r);
@@ -879,14 +882,13 @@ const G6_MARK=12;
   ['a chest on four detail ball feet',k2([ground,...[[-9,-9],[9,-9],[-9,9],[9,9]].map(([x,y],k)=>({p:'convex',id:`foot${k}`,role:'detail',on:'ground',at:[x,y,-20.5],radii:[2.5,2.5,2.5]})),
    {p:'box',id:'chest',at:[-12,-12,-18],size:[24,24,14]}])],
  ];
- const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
  const bytes:string[]=[];
  for(const [what,spec] of examples){
   const r=clean(spec,what),plan=(name:string)=>r.plans.find(p=>p.name===name)!;
   const c=Math.max(...ART_STATES.map(st=>r.art[st].clean.length)),a=Math.max(...ART_STATES.map(st=>r.art[st].animated.length));
   assert.ok(c<=4000&&a<=4800,`${what}: ${c} B clean and ${a} B animated per state, over 4,000 or 4,800`);
-  compileShape(spec);const t=med([0,1,2,3,4].map(()=>{const x=performance.now();compileShape(spec);return performance.now()-x;}));
-  assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms to compile (ceiling ${WARM_EACH_MS})`);
+  const t=compileCpu(spec);
+  assert.ok(t<=WARM_EACH_MS,`${what}: ${t.toFixed(2)} ms of main-thread CPU to compile (ceiling ${WARM_EACH_MS})`);
   /* the geometry gates, timed in the time block below (as the props are) */
   exampleRuns.push({name:what.replace(/ \(.*$/,''),run:()=>geometryGates(spec,{...r})});readCrowds(what.replace(/ \(.*$/,''),r);
   bytes.push(`${what} ${c}/${a} B, ${t.toFixed(2)} ms`);
