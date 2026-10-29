@@ -235,9 +235,10 @@ function surface(s:Solid,h:number,out:Pts=[]):Pts{
    disc(out,s.from,AX[i],AX[j],s.r,h);disc(out,s.to,AX[i],AX[j],s.r,h);return out;
   }
   case 'ell':{
+   /* each ring's cosines and sines from unit(m), the very numbers Math.cos(2πb/m) and Math.sin(2πb/m) give */
    const R=Math.max(...s.radii),nf=Math.max(2,Math.ceil(Math.PI*R/h));
-   for(let a=0;a<=nf;a++){const f=-Math.PI/2+Math.PI*a/nf,cf=Math.cos(f),m=Math.max(1,Math.ceil(2*Math.PI*R*cf/h));
-    for(let b=0;b<m;b++){const t=2*Math.PI*b/m;out.push(s.at[0]+s.radii[0]*cf*Math.cos(t),s.at[1]+s.radii[1]*cf*Math.sin(t),s.at[2]+s.radii[2]*Math.sin(f));}}
+   for(let a=0;a<=nf;a++){const f=-Math.PI/2+Math.PI*a/nf,cf=Math.cos(f),m=Math.max(1,Math.ceil(2*Math.PI*R*cf/h)),u=unit(m),z=s.at[2]+s.radii[2]*Math.sin(f);
+    for(let b=0;b<m;b++)out.push(s.at[0]+s.radii[0]*cf*u[2*b],s.at[1]+s.radii[1]*cf*u[2*b+1],z);}
    return out;
   }
   case 'prism':{
@@ -312,15 +313,52 @@ function deeper(s:Solid,x:number,y:number,z:number,depth:number):boolean{
 }
 
 /* ---------- bodies and the measures between them ---------- */
-type Body={i:number;name:string;solid:Solid;box:Box3;pts:Pts};
+/** A body's surface samples, in chunks: one per leaf of its solid (a group's members and a run's capsules, all the way
+ *  down, in surface()'s order), each with its leaf's world box. A chunk's samples are made the first time a measure
+ *  reads them, and a measure that reads only the samples within some box skips a chunk whose box does not meet it. So
+ *  each measure reads the same samples, in the same order, as it would over the whole surface, and gives the same
+ *  number: only samples it would never read are not made (a dendritic cell's three spikes are 30,000 samples, and no
+ *  measure near its nucleus reads one). Each sample is checked to lie in its chunk's box as it is made (fail closed). */
+type Chunk={box:Box3;pts:()=>Pts};
+type Body={i:number;name:string;solid:Solid;box:Box3;chunks:Chunk[]};
+/** How far a chunk's box is padded past its leaf's world box (world units), for rounding in the samples. */
+const PAD=1e-6;
+/** Surface samples h apart, made once per leaf: `chunks(solid)` lists a solid's chunks, and `made()` counts the
+ *  samples made so far. */
+function sampler(h:number){
+ const leaves=new Map<object,Chunk>(),lists=new Map<Solid,Chunk[]>();let made=0;
+ const chunk=(key:object,box:Box3,make:(out:Pts)=>void,kind:string):Chunk=>{
+  let c=leaves.get(key);if(c)return c;
+  const b=grow(box,PAD);let pts:Pts|null=null;
+  c={box:b,pts:()=>{
+   if(pts)return pts;
+   const out:Pts=[];make(out);
+   for(let k=0;k<out.length;k+=3)if(!inBox(b,out[k],out[k+1],out[k+2]))throw new Error(`G10: a surface sample of a ${kind} lies outside its world box`);
+   made+=out.length/3;return pts=out;
+  }};
+  leaves.set(key,c);return c;
+ };
+ const walk=(s:Solid,out:Chunk[])=>{
+  if(s.k==='group')for(const m of s.of)walk(m,out);
+  else if(s.k==='caps')for(const c of s.caps)out.push(chunk(c,capBox(c),o=>tubeSurface(o,c.a,c.b,c.r,[true,true],h),'capsule'));
+  else out.push(chunk(s,solidBox(s),o=>surface(s,h,o),s.k));
+ };
+ return {chunks:(s:Solid):Chunk[]=>{let l=lists.get(s);if(!l){l=[];walk(s,l);lists.set(s,l);}return l;},made:()=>made};
+}
+/** The chunks of a body moved by `shift` along w (a motion's extreme): the same samples, each moved, made when read. */
+const shifted=(chunks:Chunk[],shift:number):Chunk[]=>chunks.map(c=>{let pts:Pts|null=null;
+ return {box:[[c.box[0][0],c.box[0][1],c.box[0][2]+shift],[c.box[1][0],c.box[1][1],c.box[1][2]+shift]],pts:()=>pts??=c.pts().map((v,k)=>k%3===2?v+shift:v)};});
 const grow=(b:Box3,m:number):Box3=>[[b[0][0]-m,b[0][1]-m,b[0][2]-m],[b[1][0]+m,b[1][1]+m,b[1][2]+m]];
 const meetsBox=(a:Box3,b:Box3)=>[0,1,2].every(k=>a[0][k]<=b[1][k]&&b[0][k]<=a[1][k]);
 const inBox=(b:Box3,x:number,y:number,z:number)=>x>=b[0][0]&&x<=b[1][0]&&y>=b[0][1]&&y<=b[1][1]&&z>=b[0][2]&&z<=b[1][2];
 /** The least signed distance to `to` over the samples of `from` that lie within m of `to`'s box (Infinity if none):
  *  below 0, how deep `from` goes into `to`; above, how far it stays off. */
 function least(from:Body,to:Body,m:number,all=false):number{
- const b=grow(to.box,m),P=from.pts;let best=Infinity;
- const S=to.solid;for(let k=0;k<P.length;k+=3)if(all||inBox(b,P[k],P[k+1],P[k+2])){const d=sd(S,P[k],P[k+1],P[k+2]);if(d<best)best=d;}
+ const b=grow(to.box,m),S=to.solid;let best=Infinity;
+ for(const c of from.chunks){
+  if(!all&&!meetsBox(c.box,b))continue;
+  const P=c.pts();for(let k=0;k<P.length;k+=3)if(all||inBox(b,P[k],P[k+1],P[k+2])){const d=sd(S,P[k],P[k+1],P[k+2]);if(d<best)best=d;}
+ }
  return best;
 }
 /** The separation of two bodies: below 0 they interpenetrate by that much, above they stay that far apart (Infinity
@@ -329,8 +367,11 @@ const sep=(a:Body,b:Body,m:number)=>meetsBox(grow(a.box,m),b.box)?Math.min(least
 /** Whether some sample of `from` within m of `to`'s box lies within `limit` of `to` (limit ≤ m): least(from, to, m) ≤
  *  limit, stopping at the first such sample. */
 function reaches(from:Body,to:Body,m:number,limit:number):boolean{
- const b=grow(to.box,m),P=from.pts,S=to.solid;
- for(let k=0;k<P.length;k+=3)if(inBox(b,P[k],P[k+1],P[k+2])&&sd(S,P[k],P[k+1],P[k+2])<=limit)return true;
+ const b=grow(to.box,m),S=to.solid;
+ for(const c of from.chunks){
+  if(!meetsBox(c.box,b))continue;
+  const P=c.pts();for(let k=0;k<P.length;k+=3)if(inBox(b,P[k],P[k+1],P[k+2])&&sd(S,P[k],P[k+1],P[k+2])<=limit)return true;
+ }
  return false;
 }
 
@@ -340,14 +381,13 @@ function reaches(from:Body,to:Body,m:number,limit:number):boolean{
 export function contactPairs(r:CompileReport):ReadonlySet<string>{
  const hit=contacts.get(r);if(hit)return hit;
  const seatT=G10.seat/r.scale,out=new Set<string>(),key=(i:number,j:number)=>i<j?`${i},${j}`:`${j},${i}`;
- /* surfaces are sampled only for the parts whose boxes come within the tolerance of another's */
- const parts=r.plans.filter(p=>p.solid).map(p=>({i:p.index,name:p.name,solid:p.solid!,box:solidBox(p.solid!),pts:null as Pts|null}));
- const body=(x:(typeof parts)[number]):Body=>{x.pts??=surface(x.solid,G10.step);return x as Body;};
+ /* samples are made only for the leaves whose boxes come within the tolerance of another part's */
+ const S=sampler(G10.step),parts:Body[]=r.plans.filter(p=>p.solid).map(p=>({i:p.index,name:p.name,solid:p.solid!,box:solidBox(p.solid!),chunks:S.chunks(p.solid!)}));
  for(const p of r.plans)if(p.host)out.add(key(p.index,p.host.index));
  for(let a=0;a<parts.length;a++)for(let b=a+1;b<parts.length;b++){
   if(out.has(key(parts[a].i,parts[b].i))||!meetsBox(grow(parts[a].box,seatT),parts[b].box))continue;
   /* sep(a, b, seatT) <= seatT, read as "some sample either way comes within seatT", stopping at the first */
-  const A=body(parts[a]),B=body(parts[b]);
+  const A=parts[a],B=parts[b];
   if(reaches(A,B,seatT,seatT)||reaches(B,A,seatT,seatT))out.add(key(parts[a].i,parts[b].i));
  }
  contacts.set(r,out);return out;
@@ -355,7 +395,8 @@ export function contactPairs(r:CompileReport):ReadonlySet<string>{
 const contacts=new WeakMap<CompileReport,ReadonlySet<string>>();
 
 /** `floats`: the floats that exempt something, each one whose removal alone brings an issue back (a float on a part
- *  that is seated anyway, or on the lowest solid, exempts nothing, and check-shapes calls it stale). */
+ *  that is seated anyway, or on the lowest solid, exempts nothing, and check-shapes calls it stale). `samples`: the
+ *  surface samples made (a leaf no measure reaches makes none). */
 export type SeatReport={issues:ShapeIssue[];floats:Float[];bodies:number;pairs:number;samples:number};
 /** G10 (a)-(d) and (f)-(i) over a compiled spec, with the intended floats of this shape (floats.json's entries for its
  *  id). */
@@ -368,30 +409,24 @@ export function seatReport(spec:ShapeSpec,r:CompileReport,floats:readonly Float[
 function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[],travel=TRAVEL_EXTREME):SeatReport{
  const s=spec as unknown as KitShapeSpec,sc=r.scale,tol=(x:number)=>x/sc,h=G10.step;
  const seatT=tol(G10.seat),sinkT=tol(G10.sink),pierceT=tol(G10.pierce),clearT=tol(G10.clear),near=4*seatT;
- const issues:ShapeIssue[]=[],used:Float[]=[];let pairs=0,samples=0;
+ const issues:ShapeIssue[]=[],used:Float[]=[];let pairs=0;
  const issue=(part:string|undefined,message:string)=>issues.push({gate:'G10',...(part?{part}:{}),message});
  const ids=new Map<string,number>();s.parts.forEach((p,i)=>{if(p.id!==undefined)ids.set(p.id,i);});
  const field=(i:number,k:string)=>(s.parts[i] as Record<string,unknown>)[k];
  const plans=r.plans,hostOf=(i:number)=>{const on=s.parts[i].on;return on===undefined?undefined:ids.get(on);};
  const floating=(i:number,pose:'rest'|'extreme')=>{const f=floats.find(x=>x.part===plans[i].name&&x.pose===pose);if(f&&!used.includes(f))used.push(f);return !!f;};
  const isBody=(p:PartPlan)=>p.role!=='mark'&&!!p.solid&&p.kind!=='glyph';
- /* each solid's surface samples, made once in this run: a group's are its members' in order (as surface() makes
-    them), so a figure, its prop and its pieces share theirs */
- const sampled=new Map<Solid,Pts>();
- const pointsOf=(solid:Solid):Pts=>{
-  let pts=sampled.get(solid);if(pts)return pts;
-  if(solid.k==='group'){pts=[];for(const m of solid.of){const q=pointsOf(m);for(let k=0;k<q.length;k++)pts.push(q[k]);}}else pts=surface(solid,h);
-  sampled.set(solid,pts);return pts;
- };
+ /* each solid's surface samples, made once in this run when a measure first reads them: a group's are its members'
+    in order (as surface() makes them), so a figure, its prop and its pieces share theirs */
+ const sampled=sampler(h);
  const bodies=new Map<number,Body>();
  const bodyOf=(i:number,solid=plans[i].solid!):Body=>{
   const hit=solid===plans[i].solid?bodies.get(i):undefined;if(hit)return hit;
-  const pts=pointsOf(solid);samples+=pts.length/3;
-  const b={i,name:plans[i].name,solid,box:solidBox(solid),pts};if(solid===plans[i].solid)bodies.set(i,b);return b;
+  const b={i,name:plans[i].name,solid,box:solidBox(solid),chunks:sampled.chunks(solid)};if(solid===plans[i].solid)bodies.set(i,b);return b;
  };
  /* a figure's prop and its pieces, which are not parts */
  const extra=new Map<string,Body>();
- const bodyAt=(key:string,solid:Solid):Body=>{let b=extra.get(key);if(!b){const pts=pointsOf(solid);samples+=pts.length/3;b={i:-1,name:key,solid,box:solidBox(solid),pts};extra.set(key,b);}return b;};
+ const bodyAt=(key:string,solid:Solid):Body=>{let b=extra.get(key);if(!b){b={i:-1,name:key,solid,box:solidBox(solid),chunks:sampled.chunks(solid)};extra.set(key,b);}return b;};
  /* (a) for one body on its host: it comes within the seat tolerance (no float), no rim sinks past the sink tolerance,
     and no point of its contact rim stands off (each followed toward the host, unless the body itself fills the way) */
  const seatOn=(X:Body,H:Body,part:string,name:string,host:string)=>{
@@ -405,7 +440,7 @@ function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[],travel=
    sink=-Infinity;for(const c of edges)for(let q=0;q<c.length;q+=3)if(inBox(H.box,c[q],c[q+1],c[q+2]))sink=Math.max(sink,-solidSd(H.solid,[c[q],c[q+1],c[q+2]]));
    /* the contact rim: each point near the host is followed toward it, unless the part itself fills the way */
    let at:V3=[0,0,0],best=Infinity;const nb=grow(H.box,near);
-   for(let q=0;q<X.pts.length;q+=3)if(inBox(nb,X.pts[q],X.pts[q+1],X.pts[q+2])){const d=sd(H.solid,X.pts[q],X.pts[q+1],X.pts[q+2]);if(d<best){best=d;at=[X.pts[q],X.pts[q+1],X.pts[q+2]];}}
+   for(const c of X.chunks){if(!meetsBox(c.box,nb))continue;const P=c.pts();for(let q=0;q<P.length;q+=3)if(inBox(nb,P[q],P[q+1],P[q+2])){const d=sd(H.solid,P[q],P[q+1],P[q+2]);if(d<best){best=d;at=[P[q],P[q+1],P[q+2]];}}}
    const g=gradOf(H.solid,at),n:V3=[-g[0],-g[1],-g[2]],exact=exactSd(H.solid);let lift=0,where=null as V3|null;
    for(const c of edges){
     /* a rim with a point farther than `near` from the host is not on it: off the host's box grown by near, a point
@@ -563,14 +598,14 @@ function seatCore(spec:ShapeSpec,r:CompileReport,floats:readonly Float[],travel=
   const group=movingParts(s),by:V3=[0,0,shift],root=ids.get(m.part)!,host=hostOf(root);
   const lead=`at the ${m.verb}'s extreme (${shift>0?'+':''}${shift} along w), `;
   const movedBody=new Map<number,Body>();
-  const at=(i:number):Body=>{if(!group.has(i))return bodyOf(i);let b=movedBody.get(i);if(!b){const o=bodyOf(i);b={...o,box:[[o.box[0][0],o.box[0][1],o.box[0][2]+shift],[o.box[1][0],o.box[1][1],o.box[1][2]+shift]],pts:o.pts.map((v,k)=>k%3===2?v+shift:v),solid:moveSolid(o.solid,by)};movedBody.set(i,b);}return b;};
+  const at=(i:number):Body=>{if(!group.has(i))return bodyOf(i);let b=movedBody.get(i);if(!b){const o=bodyOf(i);b={...o,box:[[o.box[0][0],o.box[0][1],o.box[0][2]+shift],[o.box[1][0],o.box[1][1],o.box[1][2]+shift]],chunks:shifted(o.chunks,shift),solid:moveSolid(o.solid,by)};movedBody.set(i,b);}return b;};
   pierce(solids,lead,(i,j)=>{pairs++;return sep(at(i),at(j),pierceT);},(i,j)=>group.has(i)===group.has(j)||i===host||j===host);
   /* the parts left behind, without the moved group to hold them */
   support(live.filter(i=>!group.has(i)),'extreme',lead);
   const order=depthOrder(spec,r,{moved:{parts:group,by,host}});
   for(const x of order.issues)issue(x.part,`${lead}${x.message}`);
  }
- return {issues,floats:used,bodies:bodies.size,pairs,samples};
+ return {issues,floats:used,bodies:bodies.size,pairs,samples:sampled.made()};
 }
 /** How far a run must turn (degrees, on the screen) before it can come back on itself: a U-bend turns 180, a sharp V
  *  less (its legs part at once, and (g)'s fold rule and (h) are its gates). */
