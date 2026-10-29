@@ -831,10 +831,12 @@ const PROPS_P10:Record<string,(x:PropIn)=>PropOut>={
   return {shapes:[...body.shapes,...lens.shapes],tones:['mark','white'],items:[one('body',body),one('lens',lens)]};
  },
  /* a briefcase hung from the fist, its long side along the forearm: the case low enough that the forearm hides none of
-    it, and its handle a loop from the case's top up to the fist's front, square to the forearm, where the eye sees the
-    contact (nearer the fist's underside the fist hides the handle round it) */
+    it at any size (its top 4 under the fist's centre: at 3.5 the forearm's underside hid about a unit² of the case's
+    top, so a seated figure larger than the default failed G9), and its handle a loop from the case's top up to the
+    fist's front, square to the forearm, where the eye sees the contact (nearer the fist's underside the fist hides the
+    handle round it) */
  briefcase:x=>{
-  const c=fistOf(x),top=-3.5,cs=x.draw.block(plus(c,[-2,-1.3,top-6]),plus(c,[6,1.3,top]),'mark'),rr=0.45,k=FIST_R+rr;
+  const c=fistOf(x),top=-4,cs=x.draw.block(plus(c,[-2,-1.3,top-6]),plus(c,[6,1.3,top]),'mark'),rr=0.45,k=FIST_R+rr;
   const grip=x.draw.rod([plus(c,[1,0,top]),plus(c,[1.9,0,-1.9]),plus(c,[k,0,0]),plus(c,[3.7,0,-1.4]),plus(c,[4.1,0,top])],rr,'mark');
   return {shapes:[...cs.shapes,...grip.shapes],tones:['mark'],items:[one('case',cs),one('handle',grip)]};
  },

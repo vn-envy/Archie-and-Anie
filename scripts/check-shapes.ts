@@ -61,8 +61,9 @@ import * as studioProject from '../lib/studio/project.ts';
  *    never overshoot, one band per run, fitted within CURVE_TOL; G13 fails a lurching run (planted) and kit 1's lathes
  *    are reported. P10's figure: both pose tables pass G9 facing either way, a piece out of order fails, three
  *    figures fail G1; its twelve props (D5), each at its frame in both poses facing either way, pass every gate at the
- *    scale of the figure without them, with a part at least 12 units across for G6 (d); a hand prop on the head frame
- *    fails G10 (a). G0 refuses a tube path that doubles straight back.
+ *    scale of the figure without them, with a part at least 12 units across for G6 (d), and pass again at size 112, the
+ *    largest scale the frame allows each (planted: the seated briefcase's old case fails G9 there); a hand prop on the
+ *    head frame fails G10 (a). G0 refuses a tube path that doubles straight back.
  *  - Guards: the compiler and the geometry gates are deterministic and eval-free (planted lines for each word), no
  *    request path imports the gates, the geometry gates, anything under scripts/ or the hash (a planted import for
  *    each, and the named exemptions), and check-startup (j)'s marker from each geometry gate is in that gate alone.
@@ -538,11 +539,16 @@ const G6_MARK=12;
     the pieces, G10 (a) on its frame's piece, G10 (c) against every other piece, G7 each of its tones against that
     piece); at least 12 units across its shorter side at the default size (G6 (d): its laid-out box, strokes left out,
     which G6 (d)'s mask holds); within the byte and compile ceilings. People share one scale (the integrator's call 4 of
-    23 Oct): every one is fitted as the same figure without its prop is, with no shrink pass. */
+    23 Oct): every one is fitted as the same figure without its prop is, with no shrink pass. The gates measure on the
+    screen (G9's core is 1 unit² of layout), so each drawing passes again at LARGE, the largest scale the frame allows
+    it: a figure that is only just clean at the default size fails there (the seated briefcase did, by its case). */
  {
   const accentsOf=(prop?:string)=>prop==='medic_cross'?{accents:{hot:'medical'}}:prop==='coin'?{accents:{gold:'money'}}:{};
-  const person=(prop:string|undefined,pose:'stand'|'sit',face:'right'|'left')=>k2([pose==='stand'?disc:seat,{p:'figure',id:'person',pose,face,on:pose==='stand'?'disc':'seat',...(prop?{prop}:{})}],
-   {...accentsOf(prop),motion:{part:'person',verb:'lift'}});
+  const person=(prop:string|undefined,pose:'stand'|'sit',face:'right'|'left',size?:number)=>k2([pose==='stand'?disc:seat,{p:'figure',id:'person',pose,face,on:pose==='stand'?'disc':'seat',...(prop?{prop}:{})}],
+   {...accentsOf(prop),motion:{part:'person',verb:'lift'},...(size?{size}:{})});
+  /* 112: every figure without a prop fits it with no shrink pass, standing or sitting; a hat that does not fit is
+     shrunk to the frame, so it is laid out at its own largest scale, and only G5 (which the size causes) may fail */
+  const LARGE=112,shrinkOnly=(i:ShapeIssue)=>i.gate==='G5'&&/needed a shrink pass/.test(i.message);
   const FRAME_PIECE=(pose:'stand'|'sit',prop:Prop)=>POSES_P10[pose].frames[PROP_FRAME[prop]].on;
   const med=(a:number[])=>[...a].sort((x,y)=>x-y)[a.length>>1];
   const shorter:string[]=[];
@@ -564,7 +570,27 @@ const G6_MARK=12;
     /* the geometry gates, timed in the time block below once every spec has run them, on a fresh copy of the report
        each time (the caches keyed by its solids and art stay warm, as in a gate run) */
     propRuns.push({name:`${prop} ${pose} ${face}`,run:()=>geometryGates(spec,{...r})});readCrowds(`${prop} ${pose} ${face}`,r);
+    const big=person(prop,pose,face,LARGE),rb=compileReport(big);
+    const atLarge=[...validateShape(big,rb.art),...lineEnds(rb.art,rb),...crowding(rb.art,rb)].filter(i=>!shrinkOnly(i));
+    assert.deepEqual(atLarge,[],`${what}: passes G0-G13, G10 (e) and G12 at size ${LARGE} too`);
    }
+  }
+  for(const pose of ['stand','sit'] as const){
+   const bare=compileReport(person(undefined,pose,'right',LARGE));
+   assert.equal(bare.passes,0,`P10: a ${pose}ing figure without a prop fits size ${LARGE} with no shrink pass`);
+  }
+  /* planted: the seated briefcase's case as it was (its top 3.5 under the fist's centre, not 4) is clean against the
+     figure at the default size and fails G9 at LARGE, where the forearm's underside hides part of the case's top (the
+     handle, left where it is, then starts inside the case: that pair's cycle is not this control's) */
+  {
+   const raised=(size?:number)=>{
+    const spec=person('briefcase','sit','right',size),r=compileReport(spec),q=r.plans[1].prop!;
+    q.items=q.items.map(x=>x.name==='case'?{...x,solid:moveSolid(x.solid,[0,0,0.5])}:x);q.solid={k:'group',of:q.items.map(x=>x.solid)};
+    return depthOrder(spec,r).issues.filter(i=>/near_arm/.test(i.message));
+   };
+   assert.deepEqual(raised(),[],'G9: the seated briefcase with its case raised 0.5 is clean against the figure at the default size');
+   const out=raised(LARGE);
+   assert.ok(out.some(i=>i.gate==='G9'&&/person\.near_arm is in front of person\.prop/.test(i.message)),`G9 planted: the seated briefcase with its case raised 0.5 fails at size ${LARGE} (${JSON.stringify(out)})`);
   }
   console.log(`  P10's props at the default size, shorter side as laid out (G6 (d) wants ${G6_MARK}): ${shorter.join(', ')}`);
   /* without the fit on the bare figure, the toque's figure would be drawn smaller: its still grows by the hat */
