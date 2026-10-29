@@ -611,3 +611,106 @@ in it: the plan and the log, the kit's `lib/shapes/*.ts`, `primitives.ts`, the s
 (`shape-draft.ts`, `check-shapes.ts`, `scripts/lib/{authoring,gates-raster,motifs,raster}.ts`) and this folder's
 files. The library's icon ids were listed from `lib/architecture/icon-catalog.ts`. Briefs, sidecars and lists come
 from the object, Appendix A and spec-list.json only.
+
+### Corrections of 29 Oct, after the two reviews of this pass
+
+**Batch 4's round 1.2 was not read as its records said.** Each round 1.2 record said "read in the skill's order", and
+the pass's report said every round's sheet, crops and comparison view were read. Neither was true. The builder opened
+each spec's dry-run sheet, round 1.1's crops for four specs (pill_bottle, stock_pot, signing_pen and podium) and one
+comparison view (heat_pass). It did not open the crops of the other six, any 256 px column, or any exemplar's spec or
+sheet. That broke D33 items 2 and 4.
+
+The fix pass read them on 29 Oct, view by view, for all ten:
+- both exemplars' spec JSON and sheet PNG (ballot_box, raindrop, gavel, hospital_bed, seedling and leaf, in
+  `outputs/p3-drafts/_exemplars/` and `assets/shapes/`);
+- every crop of `r2-crops.png`;
+- every state of `r2-256.png`, and `r2.png`.
+
+Round 1.2's art is round 1.1's (the same sha256), so these are the views of the drawing in the pack. Each round 1.2
+record now holds its reading (`reading`: a note on each exemplar, on each crop by its number, and on each of the 6
+states). It keeps the critique it replaces, with the day and the reason (`corrections`).
+
+What the crops show:
+- All 41 junctions are contacts. No round has an open line end (G12), so there is no line-end crop.
+- Every contact is seated: no gap, no part sunk, no band or rim past its host. So no round 1.3 is drawn, and the
+  batch-4 pack keeps its art.
+- Two hairlines, both merged at 64 px and under: pill_bottle's cap shows a thin crescent of the bottle's top round
+  its foot (#2), and stock_pot's lid shows its lip as two strokes (#3).
+
+What the 256 px column shows, where it matters for the model check (mark against its surround, median L*, 0-1):
+
+| Spec | Tones |
+|---|---|
+| pill_bottle | In mono the cap and the label band stack into white discs: the look of the library's database icon, which G8 does not flag. In dark the salmon half is close to the band (0.68 on 0.76). |
+| stove_range | The flame lies flat on the hob. In mono-dark it is pale grey on white (0.84 on 0.96) and nearly vanishes. |
+| heat_pass | In mono the lamps are grey discs (0.70 on 0.86) and read as knobs. Nothing says heat once the red is gone. |
+| antibody | The light chains are close in tone to the arms in light (0.81 on 0.97) and merge in mono-light: a block letter Y. |
+| heart_monitor | In mono-dark the trace's flat arms join into one white bar. |
+| person_seated | In mono-dark the chair is one white shape, with no edge between seat and back. |
+| signing_pen | In mono-dark the signature is faint on the white sheet (0.76 on 0.96). |
+| stock_pot | The lid is close in tone to the pot in light, dark and mono-dark, and reads by its rim. |
+| podium, dining_table | Nothing new. |
+
+The active states of person_seated and pill_bottle draw exactly as their rest states, since the moving part's tones
+do not change (seedling, a P2 shape, does the same). dining_table's nearly do.
+
+**The check.** From 29 Oct a critiqued round holds its reading (`READING_FROM` in `scripts/lib/authoring.ts`):
+- check-shapes fails a record whose critiqued last round has no reading, or whose reading skips an exemplar, a crop
+  or a state, notes a crop twice, or notes a crop under another number or other parts. While the draft on disk is the
+  round's drawing, it holds the reading to that round's own crops. Before this pass's readings it failed on batch 4's
+  records; with them it passes.
+- `--critique` refuses a reading that does not hold, and a critique that replaces another without a `correction`.
+- `--round` refuses a new round while the round before it has no sound reading.
+- `--model-check-pack` refuses a round from 29 Oct that has not been read.
+
+**The dry-sketch counts stand.** The review counted 2-4 dry runs a spec from a list of the builder's commands that
+was cut at 1,500 characters a command. The full commands show the counts the records give, all before round 1.1:
+podium 7, heat_pass 7, stock_pot 5, pill_bottle 4, antibody 4, stove_range 4, person_seated 3, signing_pen 3,
+heart_monitor 2 and dining_table 2. After round 1.1 one more dry run of all ten checked that the short ids leave the
+art alone. So "2 to 7 dry sketches a spec" holds. The dry views were deleted after the pass, so the sketches
+themselves cannot be checked from files.
+
+**Other corrections.**
+- The report also said every command ran through `env-Bb-specs.sh`. 11 of its 102 Bash calls did not: writing
+  scratch scripts, editing scratch files, and reading pack PNGs and logs. None used a network or a credential. This
+  fix pass also ran a few read-only commands outside it at first (listing and reading scratch files, reading the
+  builder's session log, `uptime`). None used a network or a credential either.
+- **immune_cell 1.3.** "Fills most of the cell" overstates it. The nucleus is about half the cell's drawn area (49%)
+  and 70% of its width. It sits 3 units off the middle (2.8 across the screen), not 3.5. The record's critique is
+  corrected. At 24-64 px it can read as an eye or a button, and in dark the nucleus is darker than the background. If
+  the model check sends it to its one redraw: a nucleus of 85-90% of the width, and a few short receptor nubs on the
+  cell's surface.
+- **Views lost in the reset.** immune_cell's round 1.3 and 21 other records cite round views
+  (`outputs/p3-drafts/<name>/r*.png`) that the reset of 25-29 Oct deleted. `outputs/` is not kept in the repository.
+  A last round's views can be drawn again with `--dry` (`dry-*`, the same art); earlier rounds' specs are in git
+  history.
+- **Brief before geometry.** Batch 4's briefs, sidecars and specs were each written by one script run, so D33 item 1
+  held only in the order of the script's text, not in time.
+- **Round 1.2 spent a round on ids.** The note of 25 Oct set short ids from batch 4 on, so round 1.1 could have used
+  them. Each spec still has 2 rounds of cycle 1, enough for the one redraw.
+
+**Spec bytes, restated.** "Batches 1-4 average about 110 B a spec" leans on batch 2's eight figures (about 44 B each),
+which wait for their props. Batches 1, 3 and 4 alone average about 132 B a spec (3,957 B for 30 specs). In the
+registry-data shape (names and specs) the four batches add +1,548, +544, +1,436 and +1,292 B, about 143 B a spec for
+batches 1, 3 and 4.
+
+**The packs are named by model check.** A pack is now `<batch>-c<check>`. c1 is the batch's first model check. An
+item under the floor at c1 gets its one redraw, and the redraw is checked in c2. An item under the floor at c2 is
+retired. The tool refuses c3, and `mapping.json` says which check it is. The old names gave the drawing round, so
+`1-r2` and `4-r2` read like second checks. The packs are now `1-c1`, `3-c1` and `4-c1`.
+
+**The draft lists.** "table" is dropped from dining_table's list: it names committee_table too, so it is a shared
+class word, and it joins `sharedClass`. "dais" is dropped from podium's: a dais is the platform, not the stand. Left
+for the integrator to watch when adjudicating: a bare "pass" (heat_pass), "casserole", "dutch oven" and "cauldron"
+(stock_pot), and person_seated, whose every synonym has the class word "person" as its head noun.
+
+**For the integrator, from the pictures review.** Not changed in this pass; the model check decides:
+- o2_molecule 1.4 is two equal balls on a level bar. At 32 px its double bond merges into one, which is C12's
+  "dumbbell". It has no round left in cycle 1.
+- heat_pass may be named a counter or a shelf, and its lamps knobs; pill_bottle a database; antibody a letter Y.
+- heart_monitor and x_ray_film (batch 1) are near twins at 24 px (similarity 0.34): a teal frame, a dark panel and a
+  white stroke.
+- In `3-c1`, law_book reads as a tray with a scroll on it, and capitol_dome as a service bell or a cloche.
+- immune_cell and dendritic_cell share the same nucleus; at 24 px only dendritic_cell's thin arms tell them apart.
+- The batch-4 sheet heads heat_pass "Pass" and stove_range "Stove". Those are the specs' labels, and a new label is a
+  new spec, so it waits for a round.
