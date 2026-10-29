@@ -5,6 +5,7 @@ import path from 'node:path';
 import {anthropicMock,isLessonDraft,lessonScenes} from './anthropic-mock.ts';
 import {boot,person,api,hook,dodoMock,dodoVars,credits,doc,ir,DAY} from './switch-worker.ts';
 import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
+import {beyond,encoderCanary,unusable,crashedEncoder} from './lib/browser-engines.mjs';
 
 /** The switch matrix's browser pass (scripts/check-switches.ts runs it after the API checks): Chromium against the
  *  BUILT Worker on the local runtime, with the same mocks, so the studio really signs in, draws and quotes an upgrade here and
@@ -53,7 +54,7 @@ function cookieOf(header,origin){const [pair,...attrs]=header.split(';').map(x=>
 async function context(w,{code='',width=1440,height=900}={}){
  const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
  await ctx.addInitScript(()=>{try{localStorage.setItem('aa-tour-v1','done');}catch{}});
- await ctx.route(url=>!url.href.startsWith(w.origin),async r=>{const u=new URL(r.request().url());
+ await ctx.route(beyond(w.origin),async r=>{const u=new URL(r.request().url());
   if(u.href.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js'))return r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(el,o){setTimeout(()=>o.callback&&o.callback('pass:'+(o.action||'generate')),40);return 'w'+Math.random();},remove(){},reset(){}};"});
   refused.push(`${r.request().method()} ${u.host}${u.pathname}`);return r.abort();});
  // The consent page: the Worker's sign-in start sends the browser to GitHub or Google, who send `code` straight back.
@@ -166,7 +167,7 @@ try{
  await step('account dialog shows credits and expiry',async()=>{const who=await person(A,{account:true,source:'bonus',credits:10,grantExpires:Date.now()+90*DAY});const ctx=await context(A);await cookie(ctx,who.token);const p=await ctx.newPage();await p.goto(`${A.origin}/`);
   const me=(await api(A,'/api/me',{cookie:who.cookie})).body,day=new Date(me.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),d=await wallet(p,`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),text=squash(await d.innerText());
   assert.ok(text.includes(`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),`${text.slice(0,240)} (balance ${me.balance}, ${me.expiring} on ${day})`);const file=await shot(p,'account-credits-expiry-1440');await ctx.close();return `"${me.balance} AI diagrams · ${me.expiring} expire on ${day}"; ${file}`;});
- await step('synth: an MP4 export carries the synthesized track',async()=>{const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
+ await step('synth: an MP4 export carries the synthesized track',async()=>{const canary=await encoderCanary(browser);if(unusable(canary))return {notApplicable:crashedEncoder(ENGINES[ENGINE],VERSION,canary)};const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
   await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.getByText('Video · MP4 or GIF').click();
   // The dialog asks the exporter what this browser can encode. Where it can make H.264 but no AAC (Firefox has no AAC
