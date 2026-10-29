@@ -271,7 +271,7 @@
     {
      "row": "C18",
      "where": "nucleus",
-     "note": "round 1.2's three-lobed nucleus is a neutrophil's, but the item stands for T, B and memory cells (its useWhen and list), which are lymphocytes: one large, round, dark nucleus that fills most of the cell"
+     "note": "round 1.2's three-lobed nucleus is a neutrophil's, but the item stands for T, B and memory cells (its useWhen and list), which are lymphocytes: one large, round, dark nucleus; this one is half the cell's area and 70% of its width"
     },
     {
      "row": "C18",
@@ -286,7 +286,7 @@
     {
      "row": "new",
      "where": "nucleus",
-     "note": "the nucleus sits 3.5 units off the middle, to the lower right, as a lymphocyte's often does, so the pale cytoplasm shows as a crescent; a centred nucleus of radius 15 (the first of two dry runs) read as a ring"
+     "note": "the nucleus sits 3 units off the middle (2.8 across the screen), to the lower right, as a lymphocyte's often does, so the pale cytoplasm shows as a crescent; a centred nucleus of radius 15 (the first of two dry runs) read as a ring"
     },
     {
      "row": "new",
@@ -308,7 +308,55 @@
     "the nearest library icon is still moon (0.447), under T 0.64"
    ],
    "tokens": null,
-   "minutes": null
+   "minutes": null,
+   "corrections": [
+    {
+     "at": "2026-10-29",
+     "why": "Two measures were wrong (the pictures review of 29 Oct). The nucleus is about half the cell's drawn area (49%: radius 14 in a cell of radius 20; the review counted 17,818 of 35,736 px at 256 px) and 70% of its width, not \"most of the cell\". It sits 3 units off the middle (2.8 across the screen), not 3.5. The round's views (r3.png, r3-crops.png) went with the container reset, so the measures come from the spec.",
+     "was": {
+      "findings": [
+       {
+        "row": "C18",
+        "where": "nucleus",
+        "note": "round 1.2's three-lobed nucleus is a neutrophil's, but the item stands for T, B and memory cells (its useWhen and list), which are lymphocytes: one large, round, dark nucleus that fills most of the cell"
+       },
+       {
+        "row": "C18",
+        "where": "round 1.2's critique",
+        "note": "round 1.2's 'as a white blood cell looks under a microscope' held only for a neutrophil; the brief and the sidecar now say lymphocyte"
+       },
+       {
+        "row": "C15",
+        "where": "body, nucleus",
+        "note": "still holds: the nucleus is in front of the body on the line of sight, inside its outline, never on top"
+       },
+       {
+        "row": "new",
+        "where": "nucleus",
+        "note": "the nucleus sits 3.5 units off the middle, to the lower right, as a lymphocyte's often does, so the pale cytoplasm shows as a crescent; a centred nucleus of radius 15 (the first of two dry runs) read as a ring"
+       },
+       {
+        "row": "new",
+        "where": "24 px, 32 px",
+        "note": "a dark disc in a pale ring: at 24 px it can read as an eye, a button or a ring; the off-centre nucleus is the only cell cue left without the lobes"
+       },
+       {
+        "row": "new",
+        "where": "dark, mono-dark",
+        "note": "the ink nucleus is darker than the dark body and shows by its outline, as co2_molecule's carbon does"
+       }
+      ],
+      "improved": [
+       "the nucleus is a lymphocyte's, one large and round, so the picture is right for its own item (T cell, B cell, memory cell)",
+       "the mark is the distinguishing part itself: the whole nucleus, 71.75 units (G6 (d))"
+      ],
+      "regressed": [
+       "without the lobes it can read as an eye or a button at 24 px",
+       "the nearest library icon is still moon (0.447), under T 0.64"
+      ]
+     }
+    }
+   ]
   }
  ],
  "nameIt": {
