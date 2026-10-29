@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import {anthropicMock} from './anthropic-mock.ts';
 import {boot,person,api,hook,dodoMock,dodoVars,doc,ir,DAY} from './switch-worker.ts';
+import {beyond,encoderCanary,crashedEncoder} from './lib/browser-engines.mjs';
 
 /** The switch matrix's browser pass (scripts/check-switches.ts runs it after the API checks): Chromium against the
  *  BUILT Worker on the local runtime, with the same mocks, so the studio really signs in, draws and quotes an upgrade here and
@@ -52,7 +53,7 @@ function cookieOf(header,origin){const [pair,...attrs]=header.split(';').map(x=>
 async function context(w,{code='',width=1440,height=900}={}){
  const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
  await ctx.addInitScript(()=>{try{localStorage.setItem('aa-tour-v1','done');}catch{}});
- await ctx.route(url=>!url.href.startsWith(w.origin),async r=>{const u=new URL(r.request().url());
+ await ctx.route(beyond(w.origin),async r=>{const u=new URL(r.request().url());
   if(u.href.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js'))return r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(el,o){setTimeout(()=>o.callback&&o.callback('pass:'+(o.action||'generate')),40);return 'w'+Math.random();},remove(){},reset(){}};"});
   refused.push(`${r.request().method()} ${u.host}${u.pathname}`);return r.abort();});
  // The consent page: the Worker's sign-in start sends the browser to GitHub or Google, who send `code` straight back.
@@ -72,7 +73,7 @@ async function context(w,{code='',width=1440,height=900}={}){
 const until=async(read,ok,timeout=15000)=>{const end=Date.now()+timeout;for(;;){const v=await read().catch(()=>undefined);if(ok(v)||Date.now()>end)return v;await new Promise(r=>setTimeout(r,100));}};
 const squash=t=>String(t??'').replace(/\s+/g,' ');
 /** The studio, once its tabs are restored and the page knows who is signed in (its /api/me answer applied). */
-const studio=async(w,ctx)=>{const p=await ctx.newPage();last=p;const errors=[],generate=[];p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>void d.accept());p.on('request',r=>{if(new URL(r.url()).pathname==='/api/generate')generate.push(r.method());});
+const studio=async(w,ctx)=>{const p=await ctx.newPage();last=p;const errors=[],generate=[];p.__console=[];p.on('console',m=>p.__console.push(`${Date.now()} ${m.text()}`.slice(0,400)));p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>void d.accept());p.on('request',r=>{if(new URL(r.url()).pathname==='/api/generate')generate.push(r.method());});
  const who=p.waitForResponse(r=>new URL(r.url()).pathname==='/api/me',{timeout:60000});await p.goto(`${w.origin}/#studio`);await p.waitForSelector('.studio-tabs',{timeout:60000});await (await who).finished();await frame(p);return {p,errors,generate};};
 const frame=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
 async function sourcePanel(p){if(await p.locator('.document-editor').isVisible().catch(()=>false))return;const bring=p.getByRole('button',{name:/Bring your architecture/});if(await bring.first().isVisible().catch(()=>false))await bring.first().click();else await p.locator('#editor-tool-source').click();await p.locator('.document-editor').waitFor();}
@@ -124,7 +125,7 @@ try{
  await step('reload restores tabs',async()=>{const who=await person(A,{tier:'latte',account:true,credits:0});const ctx=await context(A);await cookie(ctx,who.token);const {p,errors}=await studio(A,ctx);
   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);
   await p.getByRole('button',{name:'New diagram tab'}).click();await sourcePanel(p);await p.locator('.document-editor').fill(DOC);await kept(p,[{text:MERMAID,nodes:5},{text:DOC}]);
-  const titles=()=>p.locator('.studio-tab-title').allInnerTexts(),before=await titles();await p.reload();await p.waitForSelector('.studio-tabs');await p.locator('.toast',{hasText:'Restored your diagrams.'}).waitFor({timeout:15000});
+  const titles=()=>p.locator('.studio-tab-title').allInnerTexts(),before=await titles();p.__console.push(`${Date.now()} --- reload`);p.on('dialog',d=>p.__console.push(`${Date.now()} dialog ${d.type()}`));await p.reload();await p.waitForSelector('.studio-tabs');await p.locator('.toast',{hasText:'Restored your diagrams.'}).waitFor({timeout:15000}).catch(e=>{console.log(`xb-diag reload console:\n${p.__console.filter(l=>/xb|---|dialog/.test(l)).join('\n')}`);throw e;});console.log(`xb-diag reload console (pass):\n${p.__console.filter(l=>/xb|---|dialog/.test(l)).join('\n')}`);
   const after=await titles();assert.deepEqual(after,before);await p.locator('.document-editor').waitFor({state:'visible',timeout:5000});assert.equal(await p.locator('.document-editor').inputValue(),DOC);const file=await shot(p,'reload-restores-tabs-1440');
   await p.locator('.studio-tab button[role=tab]').first().click();await drawn(p,5);assert.deepEqual(errors,[]);await ctx.close();return `tabs ${JSON.stringify(before)} came back in order with the pasted text and the drawn canvas; ${file}`;});
  await step('editing: the studio gates Espresso and lets Latte edit',async()=>{const seen=[];
@@ -161,7 +162,7 @@ try{
  await step('account dialog shows credits and expiry',async()=>{const who=await person(A,{account:true,source:'bonus',credits:10,grantExpires:Date.now()+90*DAY});const ctx=await context(A);await cookie(ctx,who.token);const p=await ctx.newPage();await p.goto(`${A.origin}/`);
   const me=(await api(A,'/api/me',{cookie:who.cookie})).body,day=new Date(me.expires).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),d=await wallet(p,`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),text=squash(await d.innerText());
   assert.ok(text.includes(`${me.balance} AI diagrams · ${me.expiring} expire on ${day}`),`${text.slice(0,240)} (balance ${me.balance}, ${me.expiring} on ${day})`);const file=await shot(p,'account-credits-expiry-1440');await ctx.close();return `"${me.balance} AI diagrams · ${me.expiring} expire on ${day}"; ${file}`;});
- await step('synth: an MP4 export carries the synthesized track',async()=>{const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
+ await step('synth: an MP4 export carries the synthesized track',async()=>{const canary=await encoderCanary(browser);if(canary==='crashed')return {notApplicable:crashedEncoder(ENGINES[ENGINE],VERSION)};const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
   await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.getByText('Video · MP4 or GIF').click();
   // The dialog asks the exporter what this browser can encode. Where it can make H.264 but no AAC (Firefox has no AAC

@@ -4,7 +4,8 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {anthropicMock} from './anthropic-mock.ts';
-import {boot,person,doc} from './switch-worker.ts';
+import {boot,person,doc,dodoMock,dodoVars} from './switch-worker.ts';
+import {beyond,encoderCanary} from './lib/browser-engines.mjs';
 const arg=(name,fallback)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:fallback;
 const OUT=arg('--out','.wrangler/xb-probe');mkdirSync(OUT,{recursive:true});
 const require=createRequire(path.join(process.env.PW_ROOT||process.cwd(),'package.json'));
@@ -18,10 +19,11 @@ const out={engine:ENGINE,version:browser.version(),sections:{}};
 const log=(k,v)=>{out.sections[k]=v;console.log(`xb-probe ${ENGINE} | ${k}: ${JSON.stringify(v).slice(0,4000)}`);writeFileSync(`${OUT}/xb-probe.json`,JSON.stringify(out,null,1));};
 const MERMAID='flowchart LR\n  web[Web app] --> api[Orders API]\n  api --> db[(Orders DB)]\n  api --> queue[Event queue]\n  queue --> worker[Fulfilment worker]';
 const claude=await anthropicMock();
-const w=await boot({port:8899,claude,vars:{MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-matrix-key'}});
+const mock=dodoMock();
+const w=await boot({port:8899,claude,vars:{MODEL_PROVIDER:'claude',CLAUDE_MODEL:'claude-haiku-5-5',ANTHROPIC_API_KEY:'sk-ant-matrix-key',...dodoVars(mock),CHECKOUT_ENABLED:'true'},mocks:{dodo:mock}});
 async function context(){const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
  await ctx.addInitScript(()=>{try{localStorage.setItem('aa-tour-v1','done');}catch{}});
- await ctx.route(url=>!url.href.startsWith(w.origin),async r=>{const u=new URL(r.request().url());
+ await ctx.route(beyond(w.origin),async r=>{const u=new URL(r.request().url());
   if(u.href.startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js'))return r.fulfill({contentType:'text/javascript',body:"window.turnstile={render(el,o){setTimeout(()=>o.callback&&o.callback('pass:'+(o.action||'generate')),40);return 'w'+Math.random();},remove(){},reset(){}};"});
   return r.abort();});return ctx;}
 const timed=(ms,p)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(new Error(`probe timed out after ${ms} ms`)),ms))]);
@@ -59,13 +61,6 @@ try{
   await p.locator('.editor-floating-actions [aria-label="Download"]').click();const dl2=p.waitForEvent('download',{timeout:20000}).then(d=>`downloaded ${d.suggestedFilename()}`).catch(e=>`no download: ${String(e.message).slice(0,80)}`);await p.getByRole('menuitem',{name:/Image · PNG/}).click();const png=await dl2;
   const banner=await p.locator('[role=alert], .editor-error, .toast').allInnerTexts().catch(()=>[]);
   await ctx.close();return {svgBytes:svg.length,svgHead:svg.slice(0,300),ways,png,banner,console:lines.slice(-10)};});
- // 4. The Component shape picker's DOM, read as the shapes check reads it.
- await section('picker',90000,async()=>{const ctx=await context();const p=await studio(ctx);await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await p.keyboard.press('Escape');await frame(p);
-  await p.getByRole('button',{name:/^Edit/}).first().click().catch(()=>{});await frame(p);
-  await p.locator('.editor-canvas svg [data-node]').first().click();await p.locator('#editor-properties').waitFor({state:'visible',timeout:10000}).catch(()=>{});await frame(p);
-  const box=p.getByRole('combobox',{name:'Component shape'});const n=await box.count();if(!n){await ctx.close();return {found:0};}
-  const v={innerText:JSON.stringify(await box.innerText()),textContent:JSON.stringify(await box.textContent()),...await box.evaluate(b=>({html:b.outerHTML.slice(0,700),display:getComputedStyle(b).display,children:[...b.children].map(c=>`${c.tagName} ${getComputedStyle(c).display} ${JSON.stringify(c.innerText??c.textContent)}`)}))};
-  await ctx.close();return v;});
  // 5. Reload restores tabs, as check-switches-browser does it, with the page's own console and the kept rows each side.
  await section('reload',120000,async()=>{const who=await person(w,{tier:'latte',account:true,credits:0});const ctx=await context();await ctx.addCookies([{name:'aa-wallet-local',value:who.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
   const lines=[];const p=await studio(ctx,lines);await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);
@@ -78,28 +73,14 @@ try{
   const toast=await p.locator('.toast',{hasText:'Restored your diagrams.'}).waitFor({timeout:15000}).then(()=>`toast after ${Date.now()-t} ms`).catch(()=>'no toast in 15 s');
   const after=await rows(),sAfter=await session(),titlesAfter=await p.locator('.studio-tab-title').allInnerTexts();await ctx.close();
   return {before,sBefore,titles,toast,after,sAfter,titlesAfter,console:lines.filter(l=>/xb|---|error|Error/.test(l)).slice(-40)};});
- // 6. Crash-prone, each in its own context, last: MediaRecorder on a canvas, and VideoEncoder after an AudioContext has run.
- await section('media-recorder',60000,async()=>{const ctx=await context();const p=await ctx.newPage();let crashed=false;p.on('crash',()=>{crashed=true;});await p.goto(`${w.origin}/`);
-  try{return await p.evaluate(async()=>{if(typeof MediaRecorder==='undefined')return {recorder:'none'};const c=document.createElement('canvas');c.width=640;c.height=360;const g=c.getContext('2d');const s=c.captureStream(30);
-   const type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));const rec=new MediaRecorder(s,type?{mimeType:type}:{});const parts=[];rec.ondataavailable=e=>parts.push(e.data.size);
-   rec.start(200);for(let i=0;i<30;i++){g.fillStyle=`hsl(${i*12},60%,50%)`;g.fillRect(0,0,640,360);await new Promise(r=>setTimeout(r,33));}rec.stop();await new Promise(r=>rec.onstop=r);return {type,mime:rec.mimeType,parts};});}
-  finally{await ctx.close().catch(()=>{});if(crashed)log('media-recorder-crash',{crashed,stderr:stderr.slice(-8)});}});
- await section('encoder-after-audio',60000,async()=>{const ctx=await context();const p=await ctx.newPage();let crashed=false;p.on('crash',()=>{crashed=true;});await p.goto(`${w.origin}/`);
-  try{return await p.evaluate(async()=>{const a=new OfflineAudioContext(2,4800,48000);const o=a.createOscillator();o.connect(a.destination);o.start();await a.startRendering();
-   if(typeof VideoEncoder==='undefined')return {encoder:'none'};const s=await VideoEncoder.isConfigSupported({codec:'vp09.00.41.08',width:640,height:360,bitrate:1e6,framerate:30});return {vp9:s.supported};});}
-  finally{await ctx.close().catch(()=>{});if(crashed)log('encoder-after-audio-crash',{crashed,stderr:stderr.slice(-8)});}});
- // 2. The exporter's own codec list and configs; the first supported one encodes 45 frames, and the chunk order is kept.
- await section('video-encode',90000,async()=>{const ctx=await context();const p=await ctx.newPage();let crashed=false;p.on('crash',()=>{crashed=true;});await p.goto(`${w.origin}/`);
-  try{return await p.evaluate(async()=>{if(typeof VideoEncoder==='undefined')return {encoder:'none'};
-   const width=1920,height=1080,fps=30,bitrate=6e6,level='28',soft=120,list=[[`avc1.6400${level}`,'avc'],[`avc1.4d00${level}`,'avc'],[`avc1.4200${level}`,'avc'],['vp09.00.41.08','vp9'],['av01.0.09M.08','av1']];
-   const support=[];let pick=null;
-   for(const [codec,mux] of list){const config=mux==='avc'?{codec,width,height,bitrate,framerate:fps,latencyMode:'quality',avc:{format:'avc'}}:{codec,width,height,bitrate:Math.round(bitrate*soft/fps),framerate:soft,latencyMode:'quality'};
-    try{const s=(await VideoEncoder.isConfigSupported(config)).supported;support.push(`${codec} ${s}`);if(s&&!pick)pick=config;}catch(e){support.push(`${codec} threw ${e}`);}}
-   if(!pick)return {support};
-   const chunks=[];let error=null;const enc=new VideoEncoder({output:(c,m)=>chunks.push(`${c.type[0]}${Math.round(c.timestamp/33333.3)}${m?.decoderConfig?'*':''}`),error:e=>{error=String(e);}});enc.configure(pick);
-   const c=document.createElement('canvas');c.width=width;c.height=height;const g=c.getContext('2d');
-   for(let i=0;i<45;i++){g.fillStyle=`hsl(${i*8},60%,50%)`;g.fillRect(0,0,width,height);g.fillStyle='#fff';g.fillRect(i*30,200,300,300);const f=new VideoFrame(c,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:i%60===0});f.close();}
-   await enc.flush();enc.close();return {support,picked:pick.codec,error,order:chunks.join(' ')};});}
-  finally{await ctx.close().catch(()=>{});if(crashed)log('video-encode-crash',{crashed,stderr:stderr.slice(-12)});}});
+ // 6. Reload while a change is still waiting to be kept (typed 100 ms before): the pagehide flush writes as the page goes.
+ await section('reload-dirty',120000,async()=>{const who=await person(w,{tier:'latte',account:true,credits:0});const ctx=await context();await ctx.addCookies([{name:'aa-wallet-local',value:who.token,domain:'127.0.0.1',path:'/',httpOnly:true,sameSite:'Strict'}]);
+  const lines=[];const p=await studio(ctx,lines);p.on('dialog',d=>lines.push(`${Date.now()} dialog ${d.type()}`));await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);
+  await p.getByRole('button',{name:'New diagram tab'}).click();await sourcePanel(p);await p.locator('.document-editor').fill(doc);await new Promise(r=>setTimeout(r,1500));await p.locator('.document-editor').fill(doc+'\nOne more line.');await new Promise(r=>setTimeout(r,100));
+  lines.push(`${Date.now()} --- reload`);const t=Date.now();await p.reload();await p.waitForSelector('.studio-tabs');
+  const toast=await p.locator('.toast',{hasText:'Restored your diagrams.'}).waitFor({timeout:15000}).then(()=>`toast after ${Date.now()-t} ms`).catch(()=>'no toast in 15 s');
+  const titlesAfter=await p.locator('.studio-tab-title').allInnerTexts();await ctx.close();return {toast,titlesAfter,console:lines.filter(l=>/xb|---|dialog|rror/.test(l)).slice(-40)};});
+ // 7. The encoder canary the checks now run first, timed.
+ await section('canary',60000,async()=>{const t=Date.now();const r=await encoderCanary(browser);return {canary:r,after:Date.now()-t};});
 }finally{log('stderr',stderr.slice(-30));await browser.close().catch(()=>{});await w.dispose();claude.close();}
 console.log(`xb-probe ${ENGINE}: done`);
