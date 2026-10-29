@@ -244,9 +244,16 @@ async function graph(root:string){
 
 // --- startup CPU ----------------------------------------------------------------------------------------------------
 type Profile={nodes:{id:number;callFrame:{functionName:string}}[];samples:number[];timeDeltas:number[]};
+/** `wrangler check startup` builds the Worker with an inner `wrangler deploy --dry-run`, and passes that deploy only
+ *  what --args holds: not its own --config. Without --args the deploy looks for a config itself, through the build's
+ *  .wrangler/deploy/config.json redirect. In a tree with no redirect (a copied dist/, say) it found none, and
+ *  wrangler's auto-configuration then ran `npm install --save-dev wrangler@latest` in that tree (the 29 Oct controls
+ *  review). So the built config is passed to the inner deploy too, as one argument, since wrangler splits --args on
+ *  spaces. */
+const startupArgs=(config:string)=>{if(/\s/.test(config))throw new Error(`wrangler check startup: the config path ${config} has a space, and --args cannot carry it`);return ['check','startup','--config',config,`--args=--config=${config}`];};
 function startupOnce(n:number){
  const out=path.join(WORK,`startup-${n}.cpuprofile`);rmSync(out,{force:true});
- const r=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','check','startup','--config',`${SERVER}/wrangler.json`,'--outfile',out],{encoding:'utf8',env:{...childEnv(),WRANGLER_SEND_METRICS:'false'}});
+ const r=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js',...startupArgs(`${SERVER}/wrangler.json`),'--outfile',out],{encoding:'utf8',env:{...childEnv(),WRANGLER_SEND_METRICS:'false'}});
  if(r.status!==0||!existsSync(out))throw new Error(`wrangler check startup failed:\n${(r.stdout||'')+(r.stderr||'')}`.slice(0,4000));
  const p=JSON.parse(readFileSync(out,'utf8')) as Profile,name=new Map(p.nodes.map(x=>[x.id,x.callFrame.functionName]));
  return +(p.samples.reduce((t,s,i)=>t+(name.get(s)==='(idle)'?0:p.timeDeltas[i]||0),0)/1000).toFixed(1);
