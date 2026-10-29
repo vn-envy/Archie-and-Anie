@@ -74,6 +74,8 @@ can open, play and export for free. WS-F owns this folder.
   description, `say` and slot caption (`at=`, `slot=`) in the diagram, with the authored stories. The tours the engine
   adds (`tour_2` and on) are built from those labels and are not pinned, so a change to the tour planner does not send
   every template back. `topics` are not shown to readers, so they are not covered.
+- A fact may carry a `note`: what the owner should look at closely (a source that may not say it all, or a
+  plain-English choice). The sheet shows it under the fact, with the reader's own words the fact covers.
 - `facts.factsSha256` pins the facts file the owner reviews: every claim, the text it covers, and every source. A
   fact's optional `note` (what to look at closely, shown on the sheet) is not pinned, and neither is formatting.
 - Once a pin is set, check-templates fails if the text or the facts move from it, so a changed template goes back to

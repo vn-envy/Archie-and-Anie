@@ -29,8 +29,9 @@ import {MIN_LABEL_PX,esc,sheetHtml,stillProblems,type Still} from './template-sh
  *   - keep facts.textSha256, once set, equal to the text's sha256 (the text the owner reviews: authored text only, not
  *     the engine's tours), and facts.factsSha256, once set, equal to the facts file's (its claims and sources);
  *   - under --exit only: facts.status reviewed, with facts.textSha256 and facts.factsSha256 set.
- *  The owner's review sheet (template-sheet.ts) is rendered in memory and must list every fact with its checkbox, every
- *  source link and every narrated step, and show each template's 9:16 still with its readability box. The stills'
+ *  The owner's review sheet (template-sheet.ts) is rendered in memory for all of them and must list every fact with its
+ *  checkbox, its note and the reader's words it covers, every source link and every narrated step; and it shows each
+ *  template's 9:16 still with its readability box. The stills'
  *  gate (stillProblems, which export-templates --stills and the sheet both run) refuses a missing still, a still of
  *  other text or another lens, a frame that is not 1080 x 1920, and a current label under MIN_LABEL_PX.
  *  No file under app/, lib/ or components/ imports a template file, so none lands in a JS chunk (section 7). The lesson
@@ -323,6 +324,21 @@ for(const b of all.built){
  report.push(`${b.entry.id} ${b.card.kind} ${b.schedule.steps.length} steps ${b.seconds916.toFixed(1)} s ${Buffer.byteLength(b.file)} B (${b.planner})`);
  ok();
 }
+{// The owner's sheet for all of them: every fact's checkbox, note and covered words, every source link and step.
+ const items=all.built.map(b=>({built:b,facts:readFacts(b.entry.id)})),sheet=sheetHtml(items);
+ for(const {built:b,facts:f} of items){
+  const id=b.entry.id,section=sheet.slice(sheet.indexOf(`<section id="t-${id}"`),sheet.indexOf('</section>',sheet.indexOf(`<section id="t-${id}"`)));
+  assert(section.length>0&&section.includes(`data-facts="${factsSha256(f)}"`),`${id}: the sheet has its section, keyed by its facts' sha256`);
+  assert.equal((section.match(/<input type="checkbox" data-fact="/g)??[]).length,f.facts.length,`${id}: one checkbox per fact`);
+  for(const x of f.facts)if(x.note)assert(section.includes(`<b>Look closely:</b> ${esc(x.note)}`),`${id}: the sheet shows fact ${x.id}'s note`);
+  assert.equal((section.match(/<b>Look closely:<\/b>/g)??[]).length,f.facts.filter(x=>x.note).length,`${id}: a note only where a fact has one`);
+  for(const s of f.sources)assert(section.includes(`href="${esc(s.url)}"`),`${id}: the sheet links ${s.url}`);
+  for(const s of b.steps)assert(section.includes(esc(s.text!)),`${id}: the sheet shows the step "${s.text}"`);
+  const words=section.slice(section.indexOf('<ol class="facts">'),section.indexOf('</ol>',section.indexOf('<ol class="facts">')));
+  for(const [key,texts] of textItems(b))for(const t of texts.filter(t=>!b.project.architecture.nodes.some(n=>`concept:${n.id}`===key&&n.label===t)&&!b.project.architecture.flows.some(x=>`story:${x.id}`===key&&x.label===t)))
+   assert(words.includes(`<q>${esc(t)}</q>`),`${id}: under its facts, the sheet quotes the reader's words "${t}" (${key})`);
+ }
+ ok();}
 {// Planted, on a folder seeded from this build: one changed byte, one missing file and one extra file are each caught,
  // and the folder as built passes. Then the same functions run on public/templates.
  const dir=mkdtempSync(join(tmpdir(),'check-templates-'));
