@@ -1,6 +1,6 @@
 import {spawnSync} from 'node:child_process';
 import {createHash,randomBytes} from 'node:crypto';
-import {existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
+import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -847,6 +847,113 @@ function ledgerControls(now:{ledger:Ledger;code:number},chunks:Placed[],nonArt:(
  *  for the gate's line. */
 let splitDone='',blindDone='',windowDone='';const limitDone:string[]=[];
 
+// --- P3 (e): growth planted where the gates must catch it, judged against the real base -----------------------------
+/** On 25 Oct the controls review planted growth of 100-2,000 B gzip and ran the gates, and an unplaced .mjs chunk
+ *  passed all of them. These controls plant the same kinds of growth into this build, and judge each by the gate it
+ *  belongs to, against the real base (M - S, with the since bases), through the same module list, ledger and non-art
+ *  figures as the build itself:
+ *  - outside every item: at the end of a module in a chunk index.js imports statically (no item lives in one);
+ *  - inside an item: in the copy with the least room left (its cap less its growth and its pending bookings);
+ *  - in a lazy chunk (one only import() reaches): the one that holds the most items, beside them, at the end of a
+ *    module of no item;
+ *  - a new unplaced module with a non-.js extension: a real .mjs file written into a copy of dist/server, found by the
+ *    deploy dry-run over that copy, and counted whole outside every item.
+ *  Each plant is incompressible text: the room its gate has left on this tree, plus PLANT_MARGIN, so the gate fails at
+ *  the first bytes past what it allows. The ledger must count each at least at its own gzip less 64 B, where its gate
+ *  counts it (the twin controls' bound). A plant inside a chunk can cost more than its own gzip, because it also
+ *  pushes the code after it out of gzip's 32 KiB window (843 B in index.js read +1,176 B on E alone), so only the
+ *  unplaced .mjs, a file of its own whose cost is exactly its gzip, has a control that must pass: one of the room less
+ *  PLANT_MARGIN, where that is still PLANT_MIN or more. A plant that would be outside PLANT_MIN to PLANT_MAX cannot be
+ *  made, and fails the control. A last control writes one module of each kind wrangler uploads, and files of kinds it
+ *  does not upload, into the copy: each file the dry-run lists counts whole outside every item, and the others count
+ *  nowhere. */
+const PLANT_MARGIN=128,PLANT_MIN=100,PLANT_MAX=2000;
+/** Incompressible text whose gzip-6, wrapped by `wrap`, is at least `target` B (within 4 characters of it). */
+const plantText=(target:number,seed:number,wrap=(s:string)=>s)=>{let n=Math.max(4,Math.floor((target-48)/0.8));while(gz(wrap(incompressible(n,seed)))<target)n+=4;return wrap(incompressible(n,seed));};
+const span=(r:number[])=>r.reduce((s,v,i)=>i%2?s+v-r[i-1]:s,0);
+type Controls={wrong:string[];done:string[]};
+function growthControls(base:{ledger:Ledger;code:number},now:{ledger:Ledger;code:number},chunks:Placed[],nonArt:(file:string)=>number,L:ReturnType<typeof ledger>){
+ const outside:Controls={wrong:[],done:[]},item:Controls={wrong:[],done:[]},kinds:Controls={wrong:[],done:[]};
+ const problems=(l:Ledger,code:number)=>ledger(base,{ledger:l,code}).problems,outsideRule=(p:string)=>p.startsWith('code outside every item grew');
+ const short=(f:string)=>f.replace(/-[\w-]{8}\.js$/,'-*.js'),ofItem=(c:Placed,m:string)=>ITEMS.some(it=>inEnv(it,c.env)&&it.modules.test(m));
+ const sized=(room:number):number|string=>{const n=Math.max(PLANT_MIN,room+PLANT_MARGIN);return n>PLANT_MAX?`the room left, ${room} B, needs a plant of ${n} B, over ${PLANT_MAX} B`:n;};
+ /** The module of no item (and not art) with the most characters in `c`. */
+ const ownerless=(c:Placed)=>Object.entries(c.modules??{}).filter(([m])=>!ART_MODULE.test(m)&&!ofItem(c,m)).sort((a,b)=>span(b[1])-span(a[1]))[0]?.[0];
+ /** `c` with `bytes` planted at the end of `module`, measured again with the rest of the build. */
+ const inChunk=(c:Placed,module:string,bytes:number,seed:number)=>{const extra=plantText(bytes,seed),p=plant(c,module,extra),l=measureLedger(chunks.map(x=>x===c?p:x),nonArt);return {alone:gz(extra),l,problems:problems(l,now.code+gz(p.text)-gz(c.text))};};
+ const room=OUTSIDE_SLACK-L.outside;
+ for(const [where,pick,seed] of [['a chunk index.js imports statically',(c:Placed)=>lastStatic.has(c.file)&&!Object.keys(c.modules!).some(m=>ofItem(c,m)),21],['the lazy chunk with the most items, beside them',(c:Placed)=>!lastStatic.has(c.file)&&Object.keys(c.modules!).some(m=>ofItem(c,m)),22]] as const){
+  const items=(x:Placed)=>ITEMS.filter(it=>inEnv(it,x.env)&&Object.keys(x.modules!).some(m=>it.modules.test(m))).length;
+  const c=chunks.filter(x=>x.modules&&pick(x)&&ownerless(x)).sort((a,b)=>items(b)-items(a)||b.text.length-a.text.length)[0],n=sized(room);
+  if(!c){outside.wrong.push(`no placed chunk is ${where}, with a module of no item to plant into`);continue;}
+  if(typeof n==='string'){outside.wrong.push(`outside every item in ${where}: ${n}`);continue;}
+  const m=ownerless(c)!,hit=inChunk(c,m,n,seed),grew=hit.l.outside-now.ledger.outside;
+  if(grew<hit.alone-64)outside.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}) added ${grew} B outside every item`);
+  if(!hit.problems.some(outsideRule))outside.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}, ${where}), outside every item, passed`);
+  outside.done.push(`${hit.alone} B in ${m} (${short(c.file)}, ${where}) reads +${grew} B there and fails it`);
+ }
+ {
+  const copies=L.rows.filter(r=>!r.manifest).flatMap(r=>r.per.filter(p=>Object.keys(now.ledger.items[r.item]?.[p.env]?.chunks??{}).length).map(p=>({r,p,room:capBytes(r)-p.growth-p.reserved}))).sort((a,b)=>a.room-b.room),t=copies[0];
+  if(!t)item.wrong.push('no item copy to plant into');
+  else{
+   const name=t.r.item.split(/[,:(]/)[0].trim(),c=chunks.find(x=>x.file===Object.entries(now.ledger.items[t.r.item]![t.p.env]!.chunks).sort((a,b)=>b[1]-a[1])[0][0])!;
+   const m=Object.entries(c.modules??{}).filter(([x])=>t.r.modules.test(x)).sort((a,b)=>span(b[1])-span(a[1]))[0]?.[0],n=sized(t.room);
+   if(!m)item.wrong.push(`${short(c.file)} holds none of ${name}'s modules to plant into`);
+   else if(typeof n==='string')item.wrong.push(`${name} (${t.p.env}): ${n}`);
+   else{
+    const hit=inChunk(c,m,n,23),grew=(hit.l.items[t.r.item]?.[t.p.env]?.bytes??0)-t.p.now;
+    if(grew<hit.alone-64)item.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}) added ${grew} B to ${name}'s ${t.p.env} copy`);
+    if(!hit.problems.some(p=>p.startsWith(`${t.r.item}: its ${t.p.env} copy grew`)))item.wrong.push(`${hit.alone} B planted in ${m} (${short(c.file)}), in ${name}'s ${t.p.env} copy with ${t.room} B left, passed`);
+    item.done.push(`${hit.alone} B in ${m} (${short(c.file)}) reads +${grew} B in ${name}'s ${t.p.env} copy, the one with the least room left (${t.room} B), and fails it by name`);
+   }
+  }
+ }
+ // A copy of dist/server, with real files planted in it, read by the deploy dry-run.
+ const dir=path.join(WORK,'planted-server'),server=path.join(dir,'server'),known=new Set(lastModules.map(x=>x.file));
+ const write=(f:string,body:string|Buffer)=>{mkdirSync(path.dirname(path.join(server,f)),{recursive:true});writeFileSync(path.join(server,f),body);};
+ const measured=()=>{
+  const d=deployModules(server,path.join(dir,'dry-run')),files=d.modules.map(x=>x.file),added=files.filter(f=>!known.has(f)),lost=[...known].filter(f=>!files.includes(f));
+  const scan=new Map(added.map(f=>{const c=scanChunk(server,f);return [f,c.gzip-c.artGzip] as const;})),bytes=[...scan.values()].reduce((s,b)=>s+b,0);
+  const l=measureLedger(placedChunks(files,server),f=>scan.get(f)??nonArt(f));
+  return {d,added,lost,scan,bytes,grew:l.outside-now.ledger.outside,problems:problems(l,now.code+bytes)};
+ };
+ let mjsDone=false;rmSync(dir,{recursive:true,force:true});
+ try{
+  cpSync(SERVER,server,{recursive:true});symlinkSync(path.resolve(CLIENT),path.join(dir,'client'),'dir');
+  const mjs='_next/static/planted-unplaced.mjs',mjsText=(target:number)=>plantText(target,24,s=>`export const PLANTED="${s}";\n`);
+  const n=sized(room);let under='';
+  if(typeof n==='string')outside.wrong.push(`an unplaced .mjs chunk: ${n}`);
+  else{
+   for(const [target,fails] of [...room-PLANT_MARGIN>=PLANT_MIN?[[room-PLANT_MARGIN,false] as const]:[],[n,true] as const]){
+    write(mjs,mjsText(target));
+    const x=measured(),gzip=x.scan.get(mjs);
+    if(x.lost.length)outside.wrong.push(`the dry-run of the planted copy lost ${x.lost.slice(0,3).join(', ')}`);
+    if(gzip===undefined){outside.wrong.push(`the deploy dry-run did not list a planted ${mjs}`);continue;}
+    if(x.grew!==gzip)outside.wrong.push(`an unplaced .mjs chunk of ${gzip} B gzip added ${x.grew} B outside every item`);
+    if(x.problems.some(outsideRule)!==fails)outside.wrong.push(`an unplaced .mjs chunk of ${gzip} B gzip ${fails?'passed':`failed, within the room left`}`);
+    if(fails)outside.done.push(`a new unplaced ${mjs} of ${gzip} B (listed by the deploy dry-run over a copy of dist/server) fails it${under}`);else under=` (one of ${gzip} B passes)`;
+   }
+   rmSync(path.join(server,mjs));
+  }
+  mjsDone=true;
+  // Each kind wrangler uploads, and kinds it does not: what the dry-run lists counts whole, the rest nowhere.
+  const wasm=Buffer.from([0,0x61,0x73,0x6d,1,0,0,0]),body=(f:string)=>f.endsWith('.wasm')?wasm:`export const P=${JSON.stringify(f)};\n`;
+  const up=['planted/kind.mjs','ssr/planted/kind.mjs','.planted/kind.js','planted/kind.wasm','planted/kind.txt','planted/kind.html','planted/kind.sql','planted/kind.bin'],notUp=['planted/kind.cjs','planted/kind.json','planted/kind.css','planted/kind.js.map',EDGE_WRAPPER];
+  for(const f of [...up,...notUp])write(f,body(f));
+  // Whatever the dry-run lists counts whole outside every item, whichever kinds wrangler takes; a control that found
+  // no .mjs or .wasm among them tested no kind but .js, and fails.
+  const x=measured(),kind=(f:string)=>f.replace(/^.*?(\.[\w.]+)$/,'$1')+(f.startsWith('ssr/')?' (ssr)':f.startsWith('.')?' (dot folder)':'');
+  const listed=[...up,...notUp].filter(f=>x.added.includes(f)),not=[...up,...notUp].filter(f=>!x.added.includes(f)&&f!==EDGE_WRAPPER);
+  if(!listed.includes('planted/kind.mjs')||!listed.includes('planted/kind.wasm'))kinds.wrong.push(`the deploy dry-run listed ${listed.join(', ')||'none'} of the planted files, not the .mjs and the .wasm, so no kind but .js was tested`);
+  if(x.added.some(f=>!listed.includes(f)))kinds.wrong.push(`the deploy dry-run of the planted copy listed ${x.added.filter(f=>!listed.includes(f)).join(', ')}, which were not planted`);
+  if(!x.d.left.includes(EDGE_WRAPPER))kinds.wrong.push(`a root ${EDGE_WRAPPER} was not left out`);
+  if(x.grew!==x.bytes||x.bytes<=0)kinds.wrong.push(`the ${x.added.length} planted modules the dry-run listed (${x.bytes} B gzip) added ${x.grew} B outside every item`);
+  kinds.done.push(`the deploy dry-run of a copy of dist/server lists the planted ${listed.map(kind).join(', ')} (${x.bytes} B gzip in all, each counted whole outside every item), not the planted ${not.map(kind).join(', ')} (not uploaded, not counted), and a root ${EDGE_WRAPPER} is left out`);
+ }catch(e){const why=`the planted copy of dist/server: ${e instanceof Error?e.message.split('\n')[0]:String(e)}`;kinds.wrong.push(why);if(!mjsDone)outside.wrong.push(why);}
+ finally{rmSync(dir,{recursive:true,force:true});}
+ return {outside,item,kinds};
+}
+
 // --- P3 (e): the client home line's items ---------------------------------------------------------------------------
 /** WS-C's engines in the client home line (integrator log, 23 Oct, call 1). render.ts is in the client home graph, not
  *  in a lazy studio chunk as section 7 assumed, so the engines load with the home page. They are an item of the line:
@@ -1169,7 +1276,7 @@ function p3Scans(serverFiles:string[],clientFiles:string[],placed:Placed[]){
 // --- measure ---------------------------------------------------------------------------------------------------------
 /** dist/server's chunks as the module ledger places them, and every chunk with its modules, kept from the measurement
  *  for the controls. */
-let lastPlaced:Placed[]=[],lastScoped:Scoped[]=[],lastHome:string[]=[];
+let lastPlaced:Placed[]=[],lastScoped:Scoped[]=[],lastHome:string[]=[],lastStatic=new Set<string>();
 async function measure(){
  if(!existsSync(`${SERVER}/wrangler.json`)||!existsSync(`${SERVER}/.vite/manifest.json`))throw new Error('No built Worker in dist/: run `npm run build` first.');
  mkdirSync(WORK,{recursive:true});
@@ -1180,6 +1287,7 @@ async function measure(){
  const reach=(files:string[])=>({chunks:files.length,art:files.some(f=>art.get(`server:${f}`)),artChunks:files.filter(f=>art.get(`server:${f}`)).map(f=>f.replace(/-[\w-]{8}\.js$/,'-*.js'))});
  const routes:Record<string,ReturnType<typeof reach>>={};
  for(const [src,m] of Object.entries(manifest).sort())if(/^app\/.*\/(route|page)\.tsx?$|^app\/page\.tsx$/.test(src))routes[src]=reach(serverGraph([m.file]));
+ lastStatic=new Set(serverGraph(['index.js']));
  // The client home page: the bootstrap modules and the page's own preloads, with everything they import statically.
  const assets=(await import(pathToFileURL(path.resolve(SERVER,'vinext-client-assets.js')).href)).default as {appBootstrapPreinitModules:string[];dynamicPreloads:Record<string,string[]>};
  const homeEntries=[...assets.appBootstrapPreinitModules.map(f=>f.replace(/^\//,'')),...(assets.dynamicPreloads['app/page.tsx']||[])].filter(f=>f.endsWith('.js'));
@@ -1304,6 +1412,7 @@ const S_GUARD=pb.ssrGuardS,rebased=lessS(pb),S_OUTSIDE=rebased.sOutside,baseL=wi
 const nonArtOf=new Map(m.chunks.server.map(c=>[c.file,c.gzip-c.artGzip])),nowL={ledger:pm.ledger,code:pm.code};
 const baseName=`${p3b.base} less S (${kibs(S_GUARD)})`;
 const L=ledger(baseL,nowL),planted=ledgerControls(nowL,lastPlaced,f=>nonArtOf.get(f)??0),cum=code(m.server)-code(b.server),sign=(n:number)=>n>=0?'+':'';
+const grown=growthControls(baseL,nowL,lastPlaced,f=>nonArtOf.get(f)??0,L);planted.push(...grown.kinds.wrong);
 // Planted on the re-based base: the ssr copy each guard-removed item lost comes back, and fails that item by name.
 for(const {item,env} of GUARD_REMOVES){const l:Ledger=JSON.parse(JSON.stringify(nowL.ledger));l.copies[item]=[...new Set([...l.copies[item]??[],env])].sort() as Env[];if(!ledger(baseL,{ledger:l,code:nowL.code}).problems.some(p=>p.startsWith(`${item}: a new copy in ${env}`)))planted.push(`${item}: its ${env} copy, which the SSR guard removed, came back and passed`);}
 console.log(`Worker modules: the ${m.deploy.modules} the deploy dry-run uploads (${Object.entries(m.deploy.types).map(([ty,n])=>`${n} ${ty}`).join(', ')}; wrangler's Total Upload ${m.deploy.upload})${m.deploy.left.length?`; left out, not part of the build: ${m.deploy.left.join(', ')}`:''}. Each is measured below.`);
@@ -1319,7 +1428,7 @@ const newCopies=L.rows.filter(r=>r.added.length),over=L.rows.filter(r=>r.over.le
 const blindRows=L.rows.filter(r=>r.blind.length);
 gate('e P3 item copies',!newCopies.length&&!blindRows.length,newCopies.length||blindRows.length?L.problems.filter(x=>x.includes('a new copy')||x.includes('cannot place it')).join('; '):`${L.rows.filter(r=>r.is.length).length} items with copies, none in an environment new since ${p3b.base} (or unplanned), and no item module in a chunk the ledger cannot place (${pm.ledger.unplaced.length} such chunks)`);
 const rawOver=L.rows.filter(r=>r.rawOver),booked=L.rows.flatMap(r=>r.per.filter(p=>p.reserved).map(p=>`${r.item.split(',')[0]} (${p.env}) ${p.reserved} B`));
-gate('e P3 items per copy',!over.length&&!rawOver.length,over.length||rawOver.length?L.problems.filter(x=>x.includes('copy grew')||x.includes('copies grew')).join('; '):`${L.rows.filter(r=>r.per.length).length} items measured, each copy within its cap per copy with what is booked in it (${booked.join(', ')||'nothing booked'}), and each raw cap held (${L.rows.filter(r=>r.rawCap!==undefined).map(r=>`${r.item.split(' (')[0]} ${sign(r.rawGrowth)}${r.rawGrowth} B of ${r.rawCap} B`).join(', ')})`);
+gate('e P3 items per copy',!over.length&&!rawOver.length&&!grown.item.wrong.length,over.length||rawOver.length||grown.item.wrong.length?[...L.problems.filter(x=>x.includes('copy grew')||x.includes('copies grew')),...grown.item.wrong.map(x=>`planted: ${x}`)].join('; '):`${grown.item.done.join('; ')} (planted, against ${baseName}); ${L.rows.filter(r=>r.per.length).length} items measured, each copy within its cap per copy with what is booked in it (${booked.join(', ')||'nothing booked'}), and each raw cap held (${L.rows.filter(r=>r.rawCap!==undefined).map(r=>`${r.item.split(' (')[0]} ${sign(r.rawGrowth)}${r.rawGrowth} B of ${r.rawCap} B`).join(', ')})`);
 // The caps times the copies sum to T: a line added later, or a cap raised, is taken from another item's cap.
 const capSum=(items:Item[])=>items.reduce((n,it)=>n+capBytes(it)*capEnvs(it,baseL.ledger).length,0),caps=capSum(ITEMS);
 const capsPlanted=capSum([...ITEMS,{item:'planted',modules:/^$/,planned:['rsc'],perCopy:(T_KIB*KIB-caps+1)/KIB}])>T_KIB*KIB&&capSum(ITEMS.map((it,i)=>i?it:{...it,perCopy:it.perCopy+0.1}))>caps;
@@ -1330,9 +1439,9 @@ const sc=sinceCheck(L.rows),sinceRows=L.rows.filter(r=>r.since),at=(d:number)=>s
 const same=(f:string)=>sinceRows.flatMap(r=>Object.entries(r.since!.blobs)).find(([x])=>x===f)?.[1]??'',copiesN=sinceRows.reduce((n,r)=>n+r.per.length,0);
 const sincePlanted=[...[SINCE_NOISE+1,-SINCE_NOISE-1].flatMap(d=>sinceCheck(at(d),same).problems.length===copiesN&&copiesN?[]:[`a base ${d} B off passed`]),...sinceCheck(at(SINCE_NOISE-1),same).problems.length?[`a base ${SINCE_NOISE-1} B off failed`]:[]];
 gate('e P3 since bases',!sc.problems.length&&!sincePlanted.length,[...sc.problems,...sincePlanted.map(x=>`planted: ${x}`)].join('; ')||`re-checked where the modules are the blobs measured: ${sc.checked.join(', ')||'none'}; not re-checkable here: ${sc.changed.join(', ')||'none'}; within ${SINCE_NOISE} B; every copy ${SINCE_NOISE+1} B over or under its base fails and ${SINCE_NOISE-1} B over passes (planted)`);
-gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B, over every module the deploy dry-run uploads`);
+gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK&&!grown.outside.wrong.length,[...L.outside>OUTSIDE_SLACK?[`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, over its slack of ${OUTSIDE_SLACK} B`]:[],...grown.outside.wrong.map(x=>`planted: ${x}`)].join('; ')||`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B, so ${OUTSIDE_SLACK-L.outside} B left, over every module the deploy dry-run uploads; planted, against the same base: ${grown.outside.done.join('; ')}`);
 gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${baseName} (M - S, the Q13 re-base), T = ${T_KIB} KiB; cumulative ${sign(cum)}${kibs(cum)} over ${b.base}`);
-gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again beside a twin, the same text at the same place counted outside every item, each plant failing its item by name and each twin the code outside every item; against its twin each item counts at least its text's own gzip less 64 B and every other item reads the same to ${NEIGHBOUR_TOLERANCE} B (gzip's window moved them, in both alike, by up to ${windowDone}); a neighbour also counting the text, the twin taken as the plant and a range plant() left unmoved are caught: 2 KiB in project.ts (rsc) on viewProblem's ${capOf(itemOf('viewProblem'))} copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's ${capOf(itemOf('narration'))} copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item's modules outside the copies it is limited to counted in it (${limitDone.join(', ')||'none'}), an item module in a chunk the ledger cannot place (${blindDone}), the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
+gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again beside a twin, the same text at the same place counted outside every item, each plant failing its item by name and each twin the code outside every item; against its twin each item counts at least its text's own gzip less 64 B and every other item reads the same to ${NEIGHBOUR_TOLERANCE} B (gzip's window moved them, in both alike, by up to ${windowDone}); a neighbour also counting the text, the twin taken as the plant and a range plant() left unmoved are caught: 2 KiB in project.ts (rsc) on viewProblem's ${capOf(itemOf('viewProblem'))} copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's ${capOf(itemOf('narration'))} copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item's modules outside the copies it is limited to counted in it (${limitDone.join(', ')||'none'}), an item module in a chunk the ledger cannot place (${blindDone}); ${grown.kinds.done.join('; ')}; the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
 const withinHome=(n:number)=>n<=pb.clientHome+CLIENT_HOME_KIB*KIB;
 gate('e P3 client home',withinHome(pm.clientHome)&&!withinHome(pb.clientHome+CLIENT_HOME_KIB*KIB+1),`${kib(pm.clientHome)} gzip, ${sign(pm.clientHome-pb.clientHome)}${kibs(pm.clientHome-pb.clientHome)} over ${p3b.base}, budget +${CLIENT_HOME_KIB} KiB (1 B over it fails, planted); cumulative ${sign(code(m.client.home)-code(b.client.home))}${kibs(code(m.client.home)-code(b.client.home))} over ${b.base} (P2's line, +40 KiB)`);
 // The client home line's items (23 Oct, call 1): WS-C's engines, at most 5.0 KiB, and the rest of the line, 25 KiB.
