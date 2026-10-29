@@ -19,6 +19,7 @@
     "check:generate-worker": "node --import tsx scripts/check-generate-worker.ts",
     "check:switches": "node --import tsx scripts/check-switches.ts",
     "check:switches:browser": "node --import tsx scripts/check-switches-browser.mjs",
+    "check:player:browser": "node --import tsx scripts/xb-probe.mjs",
     "deploy:staging": "node scripts/deploy.mjs staging",
     "deploy:prod": "node scripts/deploy.mjs production"
   },

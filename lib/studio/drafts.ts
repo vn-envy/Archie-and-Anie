@@ -31,13 +31,13 @@ function mark(id:string,on:boolean){if(on)dirty.add(id);else dirty.delete(id);if
 function hooks(){if(hooked)return;hooked=true;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')void flushDrafts();});addEventListener('pagehide',()=>void flushDrafts());}
 // A tab is clean once its last write lands. One that fails (private mode, storage full) stays unsaved, so leaving
 // the page still warns; an empty tab has nothing to lose. One that lands after signing out (`epoch`) is dropped.
-async function write(id:string){const q=queued.get(id);if(!q)return;clearTimeout(q.timer);q.timer=undefined;q.writing=(q.writing??0)+1;let clean=false;const key=`${session()}:${id}`,at=epoch;
+async function write(id:string){const q=queued.get(id);if(!q)return;console.info(`[xb] write ${id} sid=${sid} vis=${document.visibilityState}`);clearTimeout(q.timer);q.timer=undefined;q.writing=(q.writing??0)+1;let clean=false;const key=`${session()}:${id}`,at=epoch;
  try{const d=q.build();clean=!d;if(d)await tx('readwrite',s=>{if(at===epoch)s.put({...d,key,session:sid,at:Date.now(),v:V,owner:whose()} satisfies Row);});else await tx('readwrite',s=>s.delete(key));clean=true;}
  catch{/* Kept unsaved, retried with the next change or flush. */}finally{q.writing--;if(clean&&!q.writing&&!q.timer&&queued.get(id)===q)mark(id,false);}}
 
 /** Keep tab `id` after `wait` ms of quiet; `build` reads the tab as it is then (null: nothing worth keeping). */
 export function queueDraft(id:string,build:()=>Draft|null,wait=600){hooks();const q=queued.get(id)??{build};q.build=build;clearTimeout(q.timer);q.timer=setTimeout(()=>void write(id),wait);queued.set(id,q);mark(id,true);}
-export function flushDrafts(){return Promise.all([...queued.keys()].filter(id=>queued.get(id)!.timer||dirty.has(id)).map(write));}
+export function flushDrafts(){console.info(`[xb] flush ${[...queued.keys()].filter(id=>queued.get(id)!.timer||dirty.has(id)).join(',')}`);return Promise.all([...queued.keys()].filter(id=>queued.get(id)!.timer||dirty.has(id)).map(write));}
 /** A closed tab: its draft goes too. */
 export function dropDraft(id:string){clearTimeout(queued.get(id)?.timer);queued.delete(id);mark(id,false);void tx('readwrite',s=>s.delete(`${session()}:${id}`)).catch(()=>{});}
 /** Signing out: every tab kept in this browser goes, in every window. What is on screen stays until the page closes;
@@ -53,14 +53,14 @@ export const draftsUnsaved={subscribe(f:()=>void){listeners.add(f);return()=>{li
  *  was kept for whoever is signed in.
  *  Storage that never answers (some Safari builds hang opening IndexedDB) gives a fresh studio after 3 s, under a
  *  new set, so nothing written later can touch the one that could not be read. */
-export async function restoreDrafts():Promise<Draft[]>{let done=false;
- return Promise.race([read().finally(()=>{done=true;}),new Promise<Draft[]>(resolve=>setTimeout(()=>{if(!done){renew();resolve([]);}},3000))]);
+export async function restoreDrafts():Promise<Draft[]>{let done=false;const t0=performance.now();console.info(`[xb] restore start sid=${(()=>{try{return sessionStorage.getItem(SESSION);}catch{return 'x';}})()}`);
+ return Promise.race([read().then(r=>{console.info(`[xb] read done ${Math.round(performance.now()-t0)}ms -> ${r.length} ${r.map(x=>x.id).join(',')}`);return r;},e=>{console.info(`[xb] read threw ${e}`);throw e;}).finally(()=>{done=true;}),new Promise<Draft[]>(resolve=>setTimeout(()=>{if(!done){console.info('[xb] restore TIMED OUT at 3 s');renew();resolve([]);}},3000))]);
 }
 async function read():Promise<Draft[]>{
  try{
-  const own=session(),rows=((await tx<Row[]>('readonly',s=>s.getAll()))||[]),now=Date.now(),old=rows.filter(r=>!(now-r.at<WEEK));
+  const own=session(),t1=performance.now(),rows=((await tx<Row[]>('readonly',s=>s.getAll()))||[]),now=Date.now(),old=rows.filter(r=>!(now-r.at<WEEK));
   if(old.length)void tx('readwrite',s=>{old.forEach(r=>s.delete(r.key));}).catch(()=>{});
-  const fresh=rows.filter(r=>r.v===V&&now-r.at<WEEK);let mine=fresh.filter(r=>r.session===own);
+  const fresh=rows.filter(r=>r.v===V&&now-r.at<WEEK);let mine=fresh.filter(r=>r.session===own);console.info(`[xb] read own=${own} owner=${whose()} getAll ${Math.round(performance.now()-t1)}ms rows=${JSON.stringify(rows.map(r=>[r.key,r.v,r.owner,now-r.at]))} mine=${mine.length}`);
   if(mine.length){
    // A duplicated browser tab copies session storage: if the set is open elsewhere, carry on under a new one.
    void others().then(live=>{if(!live.has(own))return;renew();for(const id of queued.keys())queueDraft(id,queued.get(id)!.build,0);});
@@ -72,7 +72,7 @@ async function read():Promise<Draft[]>{
    if(mine.length)await tx('readwrite',s=>{for(const r of mine){s.delete(r.key);s.put({...r,key:`${own}:${r.id}`,session:own});}});
   }
   return mine.sort((a,b)=>a.id==='first'?-1:b.id==='first'?1:a.id<b.id?-1:1);
- }catch{renew();return [];}
+ }catch(e){console.info(`[xb] read caught ${e}`);renew();return [];}
 }
 
 /** "Draw it · sign in": the tab to draw in once the visitor is back from GitHub or Google. */
