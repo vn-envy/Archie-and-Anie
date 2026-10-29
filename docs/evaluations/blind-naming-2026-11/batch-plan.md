@@ -488,3 +488,126 @@ on 25 Oct, before 12:00 UTC, from the worktree's root:
    - **The signal:** no .md file there holds "nameIt" or "hit64".
 
 Nothing in this pass's briefs, sidecars, lists or drawings comes from either search.
+
+## The fast track: the fix pass finished, the model-check packs and batch 4 (29 Oct 2026)
+
+Merged with the integration branch at b22f071: the fast track (`docs/strategy/p3-fast-track.md`) and the integrator
+log's entries of 25 and 29 Oct. The merge had no conflicts. Drawn on `p3-Ba2`'s kit as merged at 58693f2; `p3-B0` is
+not tagged yet.
+
+### The fix pass of 25 Oct, finished
+
+The paused fixer's edits (`wip/p3-backup/Bb-specs-fixer3`, 29c6f29) were read and kept. They are committed in five
+named commits:
+
+- **The blocking item.** immune_cell's round 1.2 drew a neutrophil (a dark nucleus of three lobes). The item means
+  helper T, B and memory cells, which are lymphocytes. Round 1.3 draws one large, round, dark nucleus that fills most
+  of the cell, a little off the middle so the pale rim shows as a crescent. Every gate passes. The mark is the
+  nucleus, 71.75 units; the nearest library icon is moon, 0.447; the largest clean state is 182 B. The brief, the
+  sidecar and AUTHORING.md (C18) say lymphocyte. The table of 25 Oct above still describes round 1.2.
+- Only the integrator or the owner rules on a pre-screen, and a ruling cites where it is written: a log entry by
+  date, or, for the owner, a batch of `approvals.json`.
+- A pre-screen's `hit64` is scored again by the tool and by check-shapes, never taken as typed.
+- dendritic_cell's list drops "dendrite", a nerve cell's branch.
+- The batch sheet's title counts stuck specs apart from staged ones.
+
+One change from the backup: round 1.3's minutes (1.4) came from file times that the container reset deleted. They
+cannot be checked, so they are null.
+
+**What this pass could not see.** The 25 Oct review texts were in the scratch area the reset deleted. This pass
+worked from the backup's diff and the log's 25 Oct entry. A non-blocking review item that the fixer had not started
+is not known here, and is not done. The pictures review found plated_dish's refusal to stage correct, so plated_dish
+is unchanged.
+
+### The model check
+
+The fast track makes blind naming a model check, run by the integrator (section 1, item 2). For each batch round, 5
+fresh helpers name the batch at 64 px and 5 others at 32 px. D7's bar holds: 80% pooled at 64 px, 60% at 32 px, and
+at least 2 of 5 at 64 px for each item. A picture under the floor is redrawn once, then retired.
+
+`shape-draft --model-check-pack` makes a batch round's pack: each draft's last round alone, light, on the house
+background, at exactly 64 and 32 px, named 01.png, 02.png and so on in a shuffled order. The two sizes are numbered
+apart. `mapping.json` and `synonyms.json` sit beside the two folders. WS-Bb did not name the renders and started no
+helper.
+
+The packs are in the stream's scratch folder, `streams/Bb-specs/modelcheck/` (not in the repository):
+
+| Pack | Items | Rounds |
+|---|---|---|
+| `1-r2` | all ten of batch 1 | co2_molecule, dendritic_cell and x_ray_film 1.2; immune_cell, plated_dish and ticket_rail 1.3; glucose_ring, o2_molecule, order_ticket and syringe 1.4 |
+| `3-r1` | all ten of batch 3 | 1.1 each |
+| `4-r2` | all ten of batch 4 | 1.2 each (round 1.1's drawing, below) |
+
+**Why batch 1's pack holds all ten.** The fast track's order is draft, model check, one redraw, staged. So the model
+check is now the naming test every picture passes before it ships, and D7 counts every registered item.
+- syringe and x_ray_film were staged on one helper's pre-screen. One helper does not stand for 5 + 5.
+- glucose_ring is stuck at its cycle-1 cap. The check tells its stuck verdict which way to go: approve it as it is if
+  it clears the floor, else one directed redraw, then retirement.
+- plated_dish waits for a ruling at 64 px. The check's 64 px answers give one.
+
+`mapping.json` marks each item's outcome (staged, stuck or none). The integrator may score any subset. immune_cell
+is in the pack at round 1.3, which replaces 1.2; no pre-screen saw 1.2.
+
+**No pack for batch 2.** Eight of its ten figures wait for `p3-B0`'s props, and the medic's and the chef's next
+round waits for its people scale.
+
+**Recording the results** is not built yet. `--name-it` takes one helper's answers; the check gives ten per item. A
+results file and check-shapes' validation of it (plan WS-Bb step 9) come once the integrator's first results exist.
+The name-it renders of 23-25 Oct (`outputs/p3-nameit/`) went with the reset; the packs replace them.
+
+### Batch 4 drafted
+
+All ten of spec-list.json's batch 4 are drawn: person_seated, pill_bottle, antibody, heart_monitor, podium,
+signing_pen, dining_table, stove_range, heat_pass and stock_pot. None needs a `p3-B0` prop: person_seated sits with
+no prop. Each has a brief, a sidecar, a review record and a draft synonym list. The sheet is
+`outputs/p3-review/batch-4.html`.
+
+| Spec | Mark (G6 (d)) | G8 nearest | Clean bytes, the largest state |
+|---|---|---|---|
+| person_seated | the figure, 47.75 | voice 0.38 | 2,829 |
+| pill_bottle | the capsule's red half, 29.25 | registry 0.38 | 2,316 |
+| antibody | the right light chain, 31.75 | control_panel 0.27 | 1,356 |
+| heart_monitor | the heartbeat trace, 49 | literature_review 0.40 | 2,299 |
+| podium | the seal, 22 | start 0.39 | 1,767 |
+| signing_pen | the signature, 30.25 | forecast 0.43 | 2,889 |
+| dining_table | a plate, 20.5 | runtime 0.42 | 2,024 |
+| stove_range | the flame, 15 | hopper 0.47 | 2,072 |
+| heat_pass | a heat lamp, 12.5 | load_balancer 0.39 | 2,138 |
+| stock_pot | the lid, 51.5 | mixer 0.51 | 2,112 |
+
+Every gate passes on both rounds, G6 and Mr included, and the motif check raises no flag. Notes:
+- **Round 1.1 came after dry sketches**, 2 to 7 a spec, and each critique says what they changed. The podium was a
+  lidded bin, then had a microphone like a tap; it is now a lectern. The pass's red lamps read as buttons on its back
+  wall; they now sit on the shelf's front. The pot's far handle hid behind it; both handles now sit under the lid.
+- **Round 1.2 is round 1.1's drawing with one-letter part ids**, as the note of 25 Oct set for batch 4. The art's
+  sha256 is unchanged. It saves 115 B gzip over the batch (about 11.5 B a spec, not the 18-22 B measured on batches
+  1 and 3). Each spec has two rounds of cycle 1 left for the check's redraw.
+- **The two likeliest misses** are heat_pass (a pass is a kitchen word few people know; it may be named a shelf or a
+  counter) and antibody (a thick Y may be named the letter Y).
+- **person_seated** is never indexed. Its only possible hit names the pose ("seated person"), whose head noun is the
+  class word "person". The integrator rules whether that names the object. Its fit also waits for `p3-B0`'s one people
+  scale, which may give it a new round.
+- **Time.** The sketch loop's fix files run from 08:15:40 UTC, after the first dry run, to round 1.2's last critique
+  at 08:29:06. Rounds ran ten at a time, so each round's tokens and minutes are null.
+
+### Spec bytes (the full-specs item; compact JSON of the specs, zlib 6, each batch added to the ones before it)
+
+| | Specs | Raw | Gzip added | A spec |
+|---|---|---|---|---|
+| The P2 six | 6 | — | 1,030 in all | — |
+| Batch 1 (immune_cell at 1.3) | 10 | 6,481 | +1,437 | about 144 |
+| Batch 2 (two drawn, eight waiting) | 10 | 2,961 | +442 | about 44 |
+| Batch 3 | 10 | 6,568 | +1,329 | about 133 |
+| Batch 4 (one-letter ids) | 10 | 6,297 | +1,191 | about 119 |
+
+The 46 specs come to 5,429 B gzip. Batches 1-4 average about 110 B a spec against the 109 B the item assumes, and
+batch 2's eight waiting figures will grow when their props land. Batch 1 is down 23 B from 25 Oct: round 1.3's
+nucleus is one ball, not a union of three. With long ids, batch 4 would add 1,306 B.
+
+### Discipline
+
+No held-out file was opened or searched in this pass. Every search named its files or a folder with no held-out file
+in it: the plan and the log, the kit's `lib/shapes/*.ts`, `primitives.ts`, the stream's own scripts
+(`shape-draft.ts`, `check-shapes.ts`, `scripts/lib/{authoring,gates-raster,motifs,raster}.ts`) and this folder's
+files. The library's icon ids were listed from `lib/architecture/icon-catalog.ts`. Briefs, sidecars and lists come
+from the object, Appendix A and spec-list.json only.
