@@ -26,8 +26,10 @@ if(!(ENGINE in ENGINES))throw new Error(`ENGINE=${ENGINE} is not chromium, webki
 const launcher=require('playwright-core')[ENGINE];
 const results=[];
 const ONLY=new RegExp(arg('--only','.'),'i');let last=null;
-/** One browser check; a failure keeps a screenshot of the page it was on. */
-const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run();results.push({name,result:'pass',evidence});console.log(`pass  ${ENGINE} | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)`);}
+/** One browser check; a failure keeps a screenshot of the page it was on. A check that returns {notApplicable} did not
+ *  apply in this engine: it reports that as "not applicable", with what it checked instead, and does not fail the pass. */
+const step=async(name,run)=>{if(!ONLY.test(name))return;const t=Date.now();last=null;try{const evidence=await run(),na=typeof evidence==='object'&&evidence!==null&&'notApplicable' in evidence;
+ results.push({name,result:na?'not applicable':'pass',evidence:na?evidence.notApplicable:evidence});console.log(`${na?'n/a ':'pass'}  ${ENGINE} | ${name} (${((Date.now()-t)/1000).toFixed(1)} s)${na?`\n      ${evidence.notApplicable}`:''}`);}
  catch(e){const evidence=(e instanceof Error?e.message:String(e)).replace(/\s+/g,' ').slice(0,600);if(last)await last.screenshot({path:`${SHOTS}/failed-${name.replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`}).catch(()=>{});results.push({name,result:'fail',evidence});console.log(`FAIL  ${ENGINE} | ${name}\n      ${evidence}`);}};
 const fixture=f=>readFileSync(`scripts/fixtures/${f}`,'utf8');
 // The document the model mocks answer for (their lines cite it), so a drawing grounds.
@@ -43,6 +45,10 @@ const browser=await launcher.launch(ENGINE==='chromium'?{executablePath:process.
  :{executablePath:process.env.BROWSER||undefined,...ENGINE==='firefox'?{firefoxUserPrefs:{'network.proxy.type':0}}:{}});
 const VERSION=browser.version();console.log(`engine ${ENGINE} ${VERSION}`);
 const outside=[],refused=[];
+/** A Set-Cookie header as a cookie for ctx.addCookies, on `origin`'s host. */
+function cookieOf(header,origin){const [pair,...attrs]=header.split(';').map(x=>x.trim()),eq=pair.indexOf('='),a=Object.fromEntries(attrs.map(x=>{const i=x.indexOf('=');return i<0?[x.toLowerCase(),true]:[x.slice(0,i).toLowerCase(),x.slice(i+1)];}));
+ const same={lax:'Lax',strict:'Strict',none:'None'}[String(a.samesite||'lax').toLowerCase()];
+ return {name:pair.slice(0,eq),value:pair.slice(eq+1),domain:new URL(origin).hostname,path:a.path||'/',httpOnly:!!a.httponly,secure:!!a.secure,sameSite:same,...a['max-age']!==undefined?{expires:Math.floor(Date.now()/1000)+Number(a['max-age'])}:{}};}
 /** A browser context on `w`: Turnstile solves itself, the OAuth consent pages send `code` back, everything else outside is refused. */
 async function context(w,{code='',width=1440,height=900}={}){
  const ctx=await browser.newContext({viewport:{width,height},locale:'en-GB',timezoneId:'UTC',acceptDownloads:true});
@@ -52,8 +58,13 @@ async function context(w,{code='',width=1440,height=900}={}){
   refused.push(`${r.request().method()} ${u.host}${u.pathname}`);return r.abort();});
  // The consent page: the Worker's sign-in start sends the browser to GitHub or Google, who send `code` straight back.
  await ctx.route(url=>/^\/api\/auth\/(github|google)$/.test(url.pathname),async r=>{const res=await r.fetch({maxRedirects:0}),to=new URL(res.headers().location||'',w.origin),provider=new URL(r.request().url()).pathname.split('/')[3];
-  if(!['github.com','accounts.google.com'].includes(to.hostname))return r.fulfill({response:res});
-  return r.fulfill({response:res,headers:{...res.headers(),location:`${w.origin}/api/auth/${provider}/callback?code=${code}&state=${to.searchParams.get('state')}`}});});
+  const location=['github.com','accounts.google.com'].includes(to.hostname)?`${w.origin}/api/auth/${provider}/callback?code=${code}&state=${to.searchParams.get('state')}`:null;
+  // WebKit cannot fulfil a request with a redirect (playwright-core: "Cannot fulfill with redirect status: 302"). There
+  // the answer is a page that sets the same cookies (the sign-in state) and goes on to the same address.
+  if(ENGINE==='webkit'&&res.status()>=300&&res.status()<400){await ctx.addCookies(res.headersArray().filter(h=>h.name.toLowerCase()==='set-cookie').map(h=>cookieOf(h.value,w.origin)));
+   return r.fulfill({status:200,contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><script>location.replace(${JSON.stringify(location??to.href)})</script>`});}
+  if(!location)return r.fulfill({response:res});
+  return r.fulfill({response:res,headers:{...res.headers(),location}});});
  return ctx;
 }
 // No step waits a fixed time: each waits, up to a bound, for the text, element or state it expects, so a slow machine
@@ -154,8 +165,14 @@ try{
  await step('synth: an MP4 export carries the synthesized track',async()=>{const ctx=await context(A);const {p,errors}=await studio(A,ctx);const sprite=[];p.on('response',r=>{if(new URL(r.url()).pathname==='/sfx/story.mp3')sprite.push(r.status());});
   await sourcePanel(p);await p.locator('.document-editor').fill(MERMAID);await p.getByRole('button',{name:/Draw it · instant, free/}).click();await drawn(p,5);await steady(p);
   await p.locator('.editor-floating-actions [aria-label="Download"]').click();await p.getByText('Video · MP4 or GIF').click();
+  // The dialog asks the exporter what this browser can encode. Where it can make H.264 but no AAC (Firefox has no AAC
+  // encoder, and Opus inside H.264 would not play on iPhone), it says the MP4 will be silent before anything is made.
+  const silent=p.locator('.video-warning',{hasText:'This browser cannot encode AAC sound, so this MP4 will be silent.'});await p.getByRole('button',{name:/^Create MP4/}).waitFor();await until(()=>silent.count(),n=>n>0,3000);const warned=await silent.count()>0;
   const download=p.waitForEvent('download',{timeout:240000});await p.getByRole('button',{name:/^Create MP4/}).click();const d=await download;const file=`${SHOTS}/export-synth.mp4`;await d.saveAs(file);
-  const mp4=readFileSync(file),hdlr=[...mp4.toString('latin1').matchAll(/hdlr[\s\S]{8}(vide|soun)/g)].map(m=>m[1]);assert.ok(hdlr.includes('soun'),`tracks: ${hdlr.join(',')||'none found'}`);assert.ok(sprite.every(s=>s===404),`sprite answers ${sprite.join(',')}`);
+  const mp4=readFileSync(file),hdlr=[...mp4.toString('latin1').matchAll(/hdlr[\s\S]{8}(vide|soun)/g)].map(m=>m[1]);assert.ok(sprite.every(s=>s===404),`sprite answers ${sprite.join(',')}`);
+  if(warned){assert.deepEqual(hdlr,['vide'],`the dialog said silent: tracks ${hdlr.join(',')||'none found'}`);const note=p.locator('.video-note');await note.waitFor({timeout:15000});const status=await note.innerText();assert.match(status,/no sound \(this browser cannot encode AAC sound for MP4\)/,'the status line says why there is no sound');
+   assert.deepEqual(errors,[]);await ctx.close();return {notApplicable:`this browser makes H.264 without an AAC encoder, so no MP4 here carries sound; checked instead: the dialog said so before the export, the ${(mp4.length/1024).toFixed(0)} KiB MP4 holds only a video track, and the status line says why; ${file}`};}
+  assert.ok(hdlr.includes('soun'),`tracks: ${hdlr.join(',')||'none found'}`);
   assert.deepEqual(errors,[]);await ctx.close();return `${(mp4.length/1024).toFixed(0)} KiB MP4 with tracks ${hdlr.join(' + ')}; /sfx/story.mp3 answered ${sprite.join(',')||'not requested'}; ${file}`;});
  await dispose();
  // --- Worker B: GENERATIONS_PAUSED=true, GitHub sign-in only. --------------------------------------------------------
@@ -288,5 +305,5 @@ try{
  // The page's own outside requests are stubbed or refused here; the Worker's go to its mocks, and one to any other host fails.
  results.push({name:'no request left this machine',result:outside.length?'fail':'pass',evidence:outside.length?`the Worker called unmocked hosts: ${[...new Set(outside)].join('; ')}`.slice(0,600):`the Worker reached only its mocks; the page's outside requests were stubbed (Turnstile script, OAuth consent) or refused${refused.length?`: ${[...new Set(refused)].join('; ')}`.slice(0,400):' (none)'}`});
  writeFileSync(`${OUT}/browser.json`,JSON.stringify({engine:ENGINE,version:VERSION,results},null,1));}
-const failed=results.filter(r=>r.result!=='pass');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length}/${results.length} browser checks in ${ENGINES[ENGINE]} ${VERSION} on the built Worker. Screenshots: ${SHOTS}`);
+const failed=results.filter(r=>r.result!=='pass'&&r.result!=='not applicable'),na=results.filter(r=>r.result==='not applicable');console.log(`${failed.length?'FAIL':'PASS'}: ${results.length-failed.length-na.length}/${results.length} browser checks pass, ${na.length} not applicable, in ${ENGINES[ENGINE]} ${VERSION} on the built Worker. Screenshots: ${SHOTS}`);
 process.exit(failed.length?1:0);
