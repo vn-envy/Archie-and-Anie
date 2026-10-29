@@ -48,7 +48,9 @@ import type {CsId,IconArt} from '../lib/shapes/types';
  *        counted as code in (e). Gated: no chunk holds it twice, and no runtime chunk holds the shape compiler.
  *  P3 (docs/strategy/p3-explain-anything-plan.md, section 7 and WS-E step 7), against
  *  scripts/fixtures/startup-baseline-p3.json, recorded at a3cff9d (8a68dbc's file above is left alone):
- *    (e) The byte ledger. build/module-ledger-plugin.ts writes, for every chunk of the build, which source module each
+ *    (e) The byte ledger. The Worker is every module the deploy uploads, whatever its kind, as wrangler's own dry-run
+ *        lists them (deployModules); one the module ledger cannot place counts whole outside every item.
+ *        build/module-ledger-plugin.ts writes, for every chunk of the build, which source module each
  *        character came from (dist/.module-ledger). Each Worker item of section 7 is a set of modules; its bytes per
  *        copy are, in each chunk holding them, the chunk's non-art gzip-6 less the chunk's without them (leave one
  *        out), summed over the chunks of an environment (rsc, ssr), so a copy spread over two chunks counts once. Each
@@ -177,14 +179,61 @@ function scanChunk(root:string,file:string):Chunk{
  const art=outside?text:spans.map(s=>text.slice(s.start,s.end)).join('');
  return {file,raw:buf.length,gzip:gz(buf),artRaw:Buffer.byteLength(art),artGzip:art?gz(art):0,artIcons:outside?found.size:spans.reduce((n,s)=>n+s.icons,0),artMaps:outside?-1:spans.length};
 }
+/** dist/client's script and wasm files under `dir`, as gate (e) has always walked them. The Worker's modules are the
+ *  deploy dry-run's (deployModules), not a walk. */
 const walk=(root:string,dir='',out:string[]=[])=>{for(const n of readdirSync(path.join(root,dir),{withFileTypes:true})){const f=path.posix.join(dir,n.name);if(n.isDirectory()){if(n.name!=='.vite')walk(root,f,out);}else if(/\.(m?js|wasm)$/.test(n.name)&&n.name!=='edge.js')out.push(f);}return out;};
 const sum=(cs:Chunk[])=>({files:cs.length,raw:cs.reduce((n,c)=>n+c.raw,0),gzip:cs.reduce((n,c)=>n+c.gzip,0),artRaw:cs.reduce((n,c)=>n+c.artRaw,0),artGzip:cs.reduce((n,c)=>n+c.artGzip,0),artChunks:cs.filter(c=>c.artRaw>0).map(c=>({file:c.file.replace(/-[\w-]{8}\.js$/,'-*.js'),raw:c.raw,artRaw:c.artRaw,artGzip:c.artGzip,icons:c.artIcons}))});
+
+// --- the Worker's modules, as the deploy uploads them ---------------------------------------------------------------
+/** wrangler's module types, as its dry-run table names them, and as Miniflare takes them. */
+const MODULE_TYPES={esm:'ESModule',commonjs:'CommonJS','compiled-wasm':'CompiledWasm',text:'Text',buffer:'Data'} as const;
+type WorkerModule={file:string;type:(typeof MODULE_TYPES)[keyof typeof MODULE_TYPES]};
+/** The wrapper deploy.mjs writes into dist/server at deploy time for a Worker with custom domains
+ *  (scripts/edge-wrapper.mjs). It is not part of the build, so a copy an earlier deploy left there is left out, as
+ *  gate (e) has always left it out. */
+const EDGE_WRAPPER='edge.js';
+/** Every file under `root`, dot folders included, as posix paths relative to it. */
+const filesUnder=(root:string,dir=''):string[]=>readdirSync(path.join(root,dir),{withFileTypes:true}).flatMap(n=>{const f=path.posix.join(dir,n.name);return n.isDirectory()?filesUnder(root,f):[f];});
+/** Every module the Worker uploads, from wrangler's own account of the deploy: `wrangler deploy --dry-run --outdir`
+ *  over the built wrangler.json under `server`. It uploads the main module and every file a module rule takes,
+ *  imported or not, in any folder, dot folders too: the build's ESModule rule (**\/*.js, **\/*.mjs), then wrangler's
+ *  defaults (.wasm, .txt, .html, .sql, .bin). Its table of attached modules (name and type), its module total and the
+ *  files it writes to the outdir must agree, and each file it writes must be byte-equal to the one under `server`, so
+ *  measuring `server` measures the upload. A file no rule takes (.json, .css, .map, .cjs) is not uploaded and not
+ *  measured. Before 29 Oct gate (e) walked dist/server for .js, .mjs and .wasm, and the byte ledger kept the .js files
+ *  only: an unplaced .mjs chunk counted in the Worker total but not outside every item, and a .txt, .html, .sql or
+ *  .bin module counted nowhere (the 25 Oct controls review). Returns the modules, wrangler's Total Upload line, and
+ *  what was left out. */
+function deployModules(server=SERVER,out=path.join(WORK,'dry-run')):{modules:WorkerModule[];upload:string;left:string[]}{
+ rmSync(out,{recursive:true,force:true});
+ const config=path.join(server,'wrangler.json'),main=(JSON.parse(readFileSync(config,'utf8')) as {main:string}).main;
+ const r=spawnSync(process.execPath,['node_modules/wrangler/bin/wrangler.js','deploy','--dry-run','--config',config,'--outdir',out],{encoding:'utf8',env:{...childEnv(),WRANGLER_SEND_METRICS:'false'}});
+ const text=`${r.stdout||''}${r.stderr||''}`.replace(/\x1b\[[0-9;]*m/g,''),fail=(why:string)=>new Error(`the deploy dry-run of ${config}: ${why}\n${text.slice(0,3000)}`);
+ try{
+  if(r.status!==0)throw fail(`wrangler exited ${r.status}`);
+  const rows=[...text.matchAll(/^│ (\S.*?) +│ (\S+) +│ +[\d.]+ [KMG]?i?B +│$/gm)].map(m=>({file:m[1],type:m[2]}));
+  const total=Number(/^│ Total \((\d+) modules?\)/m.exec(text)?.[1]??0),upload=/Total Upload: ([^\n]+)/.exec(text)?.[1]?.trim();
+  if(rows.length!==total)throw fail(`its table names ${rows.length} modules, and its total says ${total}`);
+  if(!upload)throw fail('it printed no Total Upload line');
+  const unknown=rows.filter(x=>!Object.hasOwn(MODULE_TYPES,x.type));
+  if(unknown.length)throw fail(`it uploads ${unknown.map(x=>`${x.file} as ${x.type}`).join(', ')}, a type this check does not know`);
+  const named=[main,...rows.map(x=>x.file)],written=filesUnder(out).filter(f=>f!=='README.md'||named.includes(f));
+  if([...written].sort().join('\n')!==[...named].sort().join('\n'))throw fail(`the ${written.length} files it wrote are not its main module and the ${rows.length} it attached`);
+  const other=named.filter(f=>!existsSync(path.join(server,f))||!readFileSync(path.join(out,f)).equals(readFileSync(path.join(server,f))));
+  if(other.length)throw fail(`it uploads ${other.slice(0,3).join(', ')} with bytes other than ${server}'s`);
+  const left=main!==EDGE_WRAPPER&&rows.some(x=>x.file===EDGE_WRAPPER)?[EDGE_WRAPPER]:[],types=new Map(rows.map(x=>[x.file,MODULE_TYPES[x.type as keyof typeof MODULE_TYPES]]));
+  return {modules:named.filter(f=>!left.includes(f)).map(f=>({file:f,type:f===main?'ESModule':types.get(f)!})),upload,left};
+ }finally{rmSync(out,{recursive:true,force:true});}
+}
+/** The Worker's modules as measure() found them: the share and cold paths load these into Miniflare. */
+let lastModules:WorkerModule[]=[];
 
 // --- the static import graph ----------------------------------------------------------------------------------------
 async function graph(root:string){
  await init;const cache=new Map<string,string[]>();
  const imports=(file:string)=>{
   if(cache.has(file))return cache.get(file)!;
+  if(!/\.m?js$/.test(file)){cache.set(file,[]);return [];}
   const [found]=parse(readFileSync(path.join(root,file),'utf8'),file);
   const out=found.filter(i=>i.d===-1&&i.n&&(i.n.startsWith('.')||i.n.startsWith('/'))).map(i=>i.n!.startsWith('/')?i.n!.slice(1):path.posix.normalize(path.posix.join(path.posix.dirname(file),i.n!)));
   cache.set(file,out);return out;
@@ -225,7 +274,8 @@ const ASSETS_COUNTER=`export default {async fetch(request,env){const path=new UR
 async function worker(o:{state?:string;migrate?:boolean;logs?:string[]}={}){
  const {Miniflare}=createRequire(path.resolve('package.json'))('miniflare') as typeof import('miniflare');
  const built=JSON.parse(readFileSync(`${SERVER}/wrangler.json`,'utf8'));
- const modules=walk(SERVER).filter(f=>/\.m?js$/.test(f)).map(f=>({type:'ESModule' as const,path:path.join(SERVER,f)})).sort((a,b)=>Number(b.path===`${SERVER}/index.js`)-Number(a.path===`${SERVER}/index.js`));
+ if(!lastModules.length)throw new Error('worker(): the Worker\'s modules are not read yet (measure() reads them from the deploy dry-run)');
+ const modules=lastModules.map(m=>({type:m.type,path:path.join(SERVER,m.file)})).sort((a,b)=>Number(b.path===`${SERVER}/index.js`)-Number(a.path===`${SERVER}/index.js`));
  const migrations=JSON.parse(readFileSync('drizzle/meta/_journal.json','utf8')).entries.flatMap((e:{tag:string})=>readFileSync(`drizzle/${e.tag}.sql`,'utf8').split('--> statement-breakpoint').filter(s=>s.trim()));
  const logs=o.logs;let closed:Promise<unknown>=Promise.resolve();
  const main={name:'worker',modulesRoot:SERVER,modules,compatibilityDate:built.compatibility_date,compatibilityFlags:built.compatibility_flags,d1Databases:{DB:'cold-db'},r2Buckets:{BUCKET:'cold-bucket'},
@@ -319,7 +369,7 @@ async function sharePaths(bundlesArt:boolean){
    await bucket.put(key,await old!.text(),{httpMetadata:old!.httpMetadata,customMetadata:{...old!.customMetadata,origin:'https://old.example'}});
    same(`${route.slice(0,2)} (redrawn, new isolate)`,await get(mf,route,'drawn'),drawn[kind]);
   });
-  const rsc=walk(SERVER).filter(f=>!f.startsWith('ssr/')&&f.endsWith('.js')).map(f=>readFileSync(path.join(SERVER,f),'utf8'));
+  const rsc=lastModules.filter(x=>!x.file.startsWith('ssr/')&&x.type==='ESModule').map(x=>readFileSync(path.join(SERVER,x.file),'utf8'));
   if(!players.size||[...players].some(src=>!rsc.some(t=>t.includes(src))))throw new Error(`the inlined player is not the built mountStory (${players.size} distinct sources)`);
   if(arg('--player-out')){if(players.size!==1)throw new Error(`--player-out: the shares inline ${players.size} distinct player sources, wanted one`);writeFileSync(arg('--player-out')!,[...players][0]);}
   // The Worker's own account of its art: no retries, no failed fetches, and only the files this diagram draws.
@@ -533,9 +583,10 @@ const capOf=(it:{perCopy:number})=>Math.abs(it.perCopy*100-Math.round(it.perCopy
 const ART_MODULE=/^lib\/architecture\/isometry-data\.json$/;
 const LEDGER_DIR='dist/.module-ledger';
 type Placed={file:string;env:Env;text:string;modules:Record<string,number[]>|null;why?:string;members?:string[]};
-/** dist/server's chunks with the module of each character, from build/module-ledger-plugin.ts. Each chunk it names
- *  must be the built file (sha256); a file it does not name (written by a plugin, not bundled) is unplaced. */
-function placedChunks(files:string[]):Placed[]{
+/** The Worker's modules `files` with the source module of each character, from build/module-ledger-plugin.ts. Each
+ *  chunk it names must be the built file (sha256). Any other of `files`, whatever its kind (written by a plugin, not
+ *  bundled), is unplaced, and is read from `root` (the planted controls measure a copy of dist/server). */
+function placedChunks(files:string[],root=SERVER):Placed[]{
  const out=new Map<string,Placed>();
  for(const env of ['rsc','ssr'] as const){
   const f=path.join(LEDGER_DIR,`${env}.json`);
@@ -547,7 +598,7 @@ function placedChunks(files:string[]):Placed[]{
    out.set(file,{file,env,text:readFileSync(p,'utf8'),modules:c.modules,why:c.why,members:c.members});
   }
  }
- return files.filter(f=>f.endsWith('.js')).map(file=>out.get(file)??{file,env:envOf(file),text:readFileSync(path.join(SERVER,file),'utf8'),modules:null,why:'not a bundle chunk (a plugin writes it)'});
+ return files.map(file=>out.get(file)??{file,env:envOf(file),text:readFileSync(path.join(root,file),'utf8'),modules:null,why:'not a bundle chunk (a plugin writes it)'});
 }
 /** The [start, end) ranges of the modules `test` matches, sorted. */
 const rangesOf=(c:Pick<Placed,'modules'>,test:(m:string)=>boolean)=>Object.entries(c.modules??{}).filter(([m])=>test(m)).flatMap(([,r])=>r.flatMap((x,i)=>i%2?[]:[[x,r[i+1]]])).sort((a,b)=>a[0]-b[0]);
@@ -1122,7 +1173,8 @@ let lastPlaced:Placed[]=[],lastScoped:Scoped[]=[],lastHome:string[]=[];
 async function measure(){
  if(!existsSync(`${SERVER}/wrangler.json`)||!existsSync(`${SERVER}/.vite/manifest.json`))throw new Error('No built Worker in dist/: run `npm run build` first.');
  mkdirSync(WORK,{recursive:true});
- const server=walk(SERVER).map(f=>scanChunk(SERVER,f)),clientFiles=walk(CLIENT,'_next'),client=clientFiles.map(f=>scanChunk(CLIENT,f));
+ const deploy=deployModules(),workerFiles=deploy.modules.map(x=>x.file);lastModules=deploy.modules;
+ const server=workerFiles.map(f=>scanChunk(SERVER,f)),clientFiles=walk(CLIENT,'_next'),client=clientFiles.map(f=>scanChunk(CLIENT,f));
  const art=new Map([...server.map(c=>[`server:${c.file}`,c.artRaw>0] as const),...client.map(c=>[`client:${c.file}`,c.artRaw>0] as const)]);
  const serverGraph=await graph(SERVER),manifest=JSON.parse(readFileSync(`${SERVER}/.vite/manifest.json`,'utf8')) as Record<string,{file:string}>;
  const reach=(files:string[])=>({chunks:files.length,art:files.some(f=>art.get(`server:${f}`)),artChunks:files.filter(f=>art.get(`server:${f}`)).map(f=>f.replace(/-[\w-]{8}\.js$/,'-*.js'))});
@@ -1134,7 +1186,7 @@ async function measure(){
  const homeFiles=(await graph(CLIENT))(homeEntries),home=sum(client.filter(c=>homeFiles.includes(c.file)));
  lastHome=homeFiles;
  const rsc=server.filter(c=>!c.file.startsWith('ssr/')),ssr=server.filter(c=>c.file.startsWith('ssr/'));
- const all=sum(server),placed=placedChunks(walk(SERVER)),nonArt=new Map(server.map(c=>[c.file,c.gzip-c.artGzip]));
+ const all=sum(server),placed=placedChunks(workerFiles),nonArt=new Map(server.map(c=>[c.file,c.gzip-c.artGzip]));
  lastPlaced=placed;
  // WS-G's lazy client chunks, whose entries in the client-asset manifest are an item of the Worker's ledger.
  SIDE_LAZY=sideLazyChunks(clientMembers(),await dynamicTargets(CLIENT,clientFiles));
@@ -1150,7 +1202,8 @@ async function measure(){
   heapSRouteMb:SKIP_COLD||!sRoute?null:heap(sRoute),
   perIdArt:perIdArt(),
   shares:await sharePaths(rsc.some(c=>c.artRaw>0)),
-  kit:{ids:kitIds.length,raw:Buffer.byteLength(kitText),gzip:gz(kitText),chunks:[...kitScan(SERVER,walk(SERVER)),...kitScan(CLIENT,clientFiles)]},
+  kit:{ids:kitIds.length,raw:Buffer.byteLength(kitText),gzip:gz(kitText),chunks:[...kitScan(SERVER,workerFiles),...kitScan(CLIENT,clientFiles)]},
+  deploy:{modules:deploy.modules.length,types:Object.fromEntries([...new Set(deploy.modules.map(x=>x.type))].map(ty=>[ty,deploy.modules.filter(x=>x.type===ty).length])),upload:deploy.upload,left:deploy.left},
   chunks:{server:server.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip})),client:client.map(c=>({file:c.file,raw:c.raw,gzip:c.gzip,artRaw:c.artRaw,artGzip:c.artGzip}))},
   // P3: each host's chunks by marker, the byte ledger (non-art gzip-6 per item and copy), the totals it compares, and
   // the (j)/(k) scans.
@@ -1161,7 +1214,7 @@ async function measure(){
    staticAssets:{distClient:countFiles(CLIENT)},
    kitArtSha256:createHash('sha256').update(kitText).digest('hex'),
    kitFiles:countFiles(path.join(CLIENT,'kit')),
-   ...p3Scans(walk(SERVER),clientFiles,placed),
+   ...p3Scans(workerFiles,clientFiles,placed),
   },
  };
  return out;
@@ -1253,12 +1306,14 @@ const baseName=`${p3b.base} less S (${kibs(S_GUARD)})`;
 const L=ledger(baseL,nowL),planted=ledgerControls(nowL,lastPlaced,f=>nonArtOf.get(f)??0),cum=code(m.server)-code(b.server),sign=(n:number)=>n>=0?'+':'';
 // Planted on the re-based base: the ssr copy each guard-removed item lost comes back, and fails that item by name.
 for(const {item,env} of GUARD_REMOVES){const l:Ledger=JSON.parse(JSON.stringify(nowL.ledger));l.copies[item]=[...new Set([...l.copies[item]??[],env])].sort() as Env[];if(!ledger(baseL,{ledger:l,code:nowL.code}).problems.some(p=>p.startsWith(`${item}: a new copy in ${env}`)))planted.push(`${item}: its ${env} copy, which the SSR guard removed, came back and passed`);}
+console.log(`Worker modules: the ${m.deploy.modules} the deploy dry-run uploads (${Object.entries(m.deploy.types).map(([ty,n])=>`${n} ${ty}`).join(', ')}; wrangler's Total Upload ${m.deploy.upload})${m.deploy.left.length?`; left out, not part of the build: ${m.deploy.left.join(', ')}`:''}. Each is measured below.`);
 console.log(`P3 byte ledger, against ${baseName}: non-art gzip-6 per copy, each item measured by leaving its modules out of the chunks that hold them (dist/.module-ledger), its copies summed per environment; cap per copy x the copies at ${baseName}:`);
 for(const r of L.rows){
  const envs=capEnvs(r,baseL.ledger),notes=[...r.per.flatMap(p=>[...p.pending.map(x=>`${p.env}: ${x}, not landed`),...p.landed.map(x=>`${p.env}: ${x}`)]),...r.rawCap!==undefined?[`raw ${sign(r.rawGrowth)}${r.rawGrowth} B of ${r.rawCap} B in all`]:[],...r.since?[`base measured at ${r.since.measured}, its modules ${r.since.of}`]:[],...r.blind.map(b=>`its modules are in ${b.file}, which the ledger cannot place`)];
  console.log(`  ${r.item.padEnd(66)} ${r.per.map(p=>`${p.env} ${p.now} B (${sign(p.growth)}${p.growth} B)`).join(', ')||'no copy yet'}; cap ${capOf(r)} per copy x ${envs.length} (${envs.join('+')||'none'}${r.was.length?'':', planned'})${r.is.join()!==r.was.join()?`; now in ${r.is.join('+')||'none'}`:''}${notes.length?`; ${notes.join('; ')}`:''}`);
 }
-console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B, the base less S's ${S_OUTSIDE} B outside the items; ${pm.ledger.unplaced.length} chunk(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}).`);
+const unplacedNew=pm.ledger.unplaced.filter(u=>!pb.ledger.unplaced.some(x=>x.file.replace(/-[\w-]{8}\.js$/,'')===u.file.replace(/-[\w-]{8}\.js$/,'')));
+console.log(`  outside every item ${sign(L.outside)}${L.outside} B (slack ${OUTSIDE_SLACK} B, the base less S's ${S_OUTSIDE} B outside the items; ${pm.ledger.unplaced.length} module(s) the ledger cannot place count there whole: ${pm.ledger.unplaced.map(u=>`${u.file.replace(/-[\w-]{8}\.js$/,'-*.js')} ${u.bytes} B, ${u.why}`).join('; ')||'none'}; new since ${p3b.base}: ${unplacedNew.map(u=>u.file).join(', ')||'none'}).`);
 console.log(`  Worker non-art ${kib(pm.code)}: P3 ${sign(L.total)}${kibs(L.total)} over ${baseName} (T = ${T_KIB} KiB, Q13); cumulative ${sign(cum)}${kibs(cum)} over ${b.base}, where M - S + T is ${sign(baseL.code+T_KIB*KIB-code(b.server))}${kibs(baseL.code+T_KIB*KIB-code(b.server))} (P2's +60 KiB line, retired at the re-base).`);
 const newCopies=L.rows.filter(r=>r.added.length),over=L.rows.filter(r=>r.over.length);
 const blindRows=L.rows.filter(r=>r.blind.length);
@@ -1275,7 +1330,7 @@ const sc=sinceCheck(L.rows),sinceRows=L.rows.filter(r=>r.since),at=(d:number)=>s
 const same=(f:string)=>sinceRows.flatMap(r=>Object.entries(r.since!.blobs)).find(([x])=>x===f)?.[1]??'',copiesN=sinceRows.reduce((n,r)=>n+r.per.length,0);
 const sincePlanted=[...[SINCE_NOISE+1,-SINCE_NOISE-1].flatMap(d=>sinceCheck(at(d),same).problems.length===copiesN&&copiesN?[]:[`a base ${d} B off passed`]),...sinceCheck(at(SINCE_NOISE-1),same).problems.length?[`a base ${SINCE_NOISE-1} B off failed`]:[]];
 gate('e P3 since bases',!sc.problems.length&&!sincePlanted.length,[...sc.problems,...sincePlanted.map(x=>`planted: ${x}`)].join('; ')||`re-checked where the modules are the blobs measured: ${sc.checked.join(', ')||'none'}; not re-checkable here: ${sc.changed.join(', ')||'none'}; within ${SINCE_NOISE} B; every copy ${SINCE_NOISE+1} B over or under its base fails and ${SINCE_NOISE-1} B over passes (planted)`);
-gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B`);
+gate('e P3 outside the items',L.outside<=OUTSIDE_SLACK,`${sign(L.outside)}${L.outside} B outside every item against ${baseName}, slack ${OUTSIDE_SLACK} B, over every module the deploy dry-run uploads`);
 gate('e P3 Worker total',L.total<=T_KIB*KIB,`${sign(L.total)}${kibs(L.total)} over ${baseName} (M - S, the Q13 re-base), T = ${T_KIB} KiB; cumulative ${sign(cum)}${kibs(cum)} over ${b.base}`);
 gate('e P3 ledger controls',!planted.length,planted.length?planted.join('; '):`planted in real chunks and measured again beside a twin, the same text at the same place counted outside every item, each plant failing its item by name and each twin the code outside every item; against its twin each item counts at least its text's own gzip less 64 B and every other item reads the same to ${NEIGHBOUR_TOLERANCE} B (gzip's window moved them, in both alike, by up to ${windowDone}); a neighbour also counting the text, the twin taken as the plant and a range plant() left unmoved are caught: 2 KiB in project.ts (rsc) on viewProblem's ${capOf(itemOf('viewProblem'))} copy, 2.1 KiB in story-player.ts (ssr) on narration and the player batch's ${capOf(itemOf('narration'))} copy; half the cap and 0.1 KiB in each of two chunks of one copy fails it (${splitDone}); a new copy, an item's modules outside the copies it is limited to counted in it (${limitDone.join(', ')||'none'}), an item module in a chunk the ledger cannot place (${blindDone}), the IR item's ssr copy back after the SSR guard took it, growth into a booking not landed, a raw cap + 1 B, 2 KiB outside every item and T + 1 KiB fail; every item 64 B under its cap less its bookings, the same growth once the booked module lands, and a raw cap - 1 B pass`);
 const withinHome=(n:number)=>n<=pb.clientHome+CLIENT_HOME_KIB*KIB;
