@@ -16,7 +16,7 @@ const words=(s:string)=>s.trim().split(/\s+/).filter(Boolean).length;
 
 /** Where a fact's text sits, in the reader's words: "Ocean", "Ocean → Evaporation", "the summary", "the story". */
 function placeName(b:Built,key:string):string{
- const a=b.project.architecture,[kind,id]=key.split(/:(.*)/s);
+ const a=b.project.architecture,[kind,id]=key.split(/:(.*)/);
  if(kind==='summary')return 'the summary';
  if(kind==='concept')return a.nodes.find(n=>n.id===id)?.label??id;
  if(kind==='rel'){const e=a.edges.find(x=>x.id===id),l=(n:string)=>a.nodes.find(x=>x.id===n)?.label??n;return e?`${l(e.source)} → ${l(e.target)}`:id;}
