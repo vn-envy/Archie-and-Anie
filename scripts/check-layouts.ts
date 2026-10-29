@@ -12,7 +12,7 @@ import {inferLoop} from '../lib/architecture/layouts/loop.ts';
 import {kindLint} from '../lib/architecture/layouts/lint.ts';
 import {forward,layers} from '../lib/architecture/layouts/shared.ts';
 import {project,parseProject} from '../lib/studio/project.ts';
-import {publicProject,routesFor} from '../lib/studio/presentation.ts';
+import {publicProject,routesFor,presentationSvg,renderPresentation} from '../lib/studio/presentation.ts';
 import {softwareCaptions,slotOf} from './lib/software-captions.ts';
 import {parseIr} from '../lib/ir/text.ts';
 import {compileIr} from '../lib/ir/compile.ts';
@@ -37,6 +37,9 @@ import {lint,measure,plantedControls,kinded,templates,KINDED} from './benchmark/
  *  - Round trip: project(), parseProject, publicProject, edgeRoutes and routesFor; D21's arc rule on the water cycle.
  *  - The wave-1 layout list (integrator log, 23 Oct 2026, call 3): one row per item, each failing on p3-C1's engines,
  *    and the STAGE 1 guard. Until engine 1 freezes, golden-pending.json names the digests that list moves.
+ *  - The publish and read budgets (plan section 7; the 25 Oct verify): the Worker's publish and read paths in CPU time,
+ *    under 40 ms for a kinded share of 30 components of each kind, and over every stored lesson in each kind it fits,
+ *    each of which also draws with D34's counts at 0 and is laid out within 5 ms.
  *  Run: node --import tsx scripts/check-layouts.ts [--record] */
 type Pair=[string,string];
 type Expected={id:string;kind:ViewKind;loop?:string[];ringEdges?:Pair[];offRing?:string[];orthogonal?:Pair[];
@@ -407,6 +410,67 @@ const missed=rows.flatMap(([name,row])=>{try{row();return [];}catch(e){return [`
 for(const m of missed)console.error(`FAIL (wave-1 layout list): ${m}`);
 assert.deepEqual(missed,[],`the wave-1 layout list: ${missed.length} of ${rows.length} rows fail`);
 
+// 8. The publish and read budgets (plan section 7: a kinded share of 30 components publishes in under 40 ms). At
+// af8c926 the process and timeline engines routed their candidate placements inside layout(), so parseProject and
+// presentationSvg each ran that search on the Worker, before the Turnstile check and the rate limits: 676 ms to
+// publish the stored library lesson (the 25 Oct verify). The Worker never routes now, and these rows measure it.
+// - publish: lib/studio/shares.ts on the posted body, with the routes the studio stored: parseProject, publicProject,
+//   routesFor, presentationSvg, and the page and the embed drawn from that one render (renderPresentation);
+// - read: shareSource and shareArtifact on source.json: parseProject, routesFor and the page.
+// Each is the main thread's CPU time (process.threadCpuUsage, user and system), as a Worker's CPU limit counts it, so a
+// busy machine reads the same and V8's compiler and marking threads are not counted: after one run to warm up, the
+// mean of 5 runs taken together (the clock here ticks in 4 ms steps, too coarse for one run).
+// Kit shapes and the ASSETS fetches are check-share-render's (WS-E); every diagram here draws library icons only.
+const cpuMs=(f:()=>unknown,n=5)=>{f();const s=process.threadCpuUsage();for(let i=0;i<n;i++)f();const d=process.threadCpuUsage(s);return (d.user+d.system)/1000/n;};
+/** The publish and read paths' CPU time for a diagram, with the routes its own render draws (geometry). */
+function shareMs(a:Architecture,name:string){
+ const body=JSON.stringify(project(a)),routes=Object.fromEntries(geometry(a).paths),pub=publicProject(parseProject(body));
+ assert.ok(routesFor(pub,routes),`${name}: the Worker accepts the studio's routes`);
+ const source=JSON.stringify({project:pub,routes});
+ const publish=cpuMs(()=>{const p=publicProject(parseProject(body)),r=routesFor(p,routes)!,svg=presentationSvg(p,r);renderPresentation(p,{routes:r,svg});renderPresentation(p,{routes:r,svg,embed:true});});
+ const read=cpuMs(()=>{const s=JSON.parse(source) as {project:unknown;routes:unknown},p=parseProject(JSON.stringify(s.project)),r=routesFor(p,s.routes);assert.ok(r);renderPresentation(p,{routes:r});});
+ assert(publish<40,`${name}: publishes in under 40 ms of CPU (${publish.toFixed(1)} ms)`);
+ assert(read<40,`${name}: reads in under 40 ms of CPU (${read.toFixed(1)} ms)`);
+ return {publish,read};
+}
+// A share of 30 components (SHARE_LIMITS) in each kind: a process of 20 steps, two groups and 10 side inputs (each
+// moved); a timeline of 30 events with jumps (wrapped by default); a cycle of 16 with 14 off-ring components, 6 of them
+// two-way; a journey of 30 steps across three lanes.
+const ids=(p:string,n:number)=>Array.from({length:n},(_,i)=>`${p}${i}`);
+const thirty:Record<ViewKind,Architecture>={
+ process:ir('kind process',...[...ids('p',20),...ids('s',10)].map(id=>concept(id)),...ids('p',19).map((id,i)=>`rel ${id} -> p${i+1} sequence "then"`),...ids('s',10).map((id,i)=>`rel ${id} -> p${2*i+1} supports "feeds"`),
+  `group g1 "First half" : ${ids('p',10).join(' ')}`,`group g2 "Second half" : ${ids('p',20).slice(10).join(' ')}`).architecture,
+ timeline:ir('kind timeline',...ids('e',30).map(id=>concept(id)),...ids('e',29).map((id,i)=>`rel ${id} -> e${i+1} sequence "then"`),...[0,5,10,15,20,25].map(i=>`rel e${i} -> e${i+3} sequence "leads to"`)).architecture,
+ cycle:ir('kind cycle',`loop ${ids('r',16).join(' ')}`,...[...ids('r',16),...ids('o',14)].map(id=>concept(id)),...ids('r',16).map((id,i)=>`rel ${id} -> r${(i+1)%16} sequence "then"`),
+  ...ids('o',14).map((id,i)=>`rel ${id} -> r${i} supports "feeds"`),...ids('o',6).map((id,i)=>`rel r${i} -> ${id} supports "returns"`)).architecture,
+ journey:ir('kind journey',...ids('j',30).map(id=>concept(id)),...ids('j',29).map((id,i)=>`rel ${id} -> j${i+1} sequence "then"`),
+  ...[0,1,2].map(l=>`group l${l} "Lane ${l}" : ${ids('j',30).filter((_,i)=>i%3===l).join(' ')}`)).architecture,
+};
+const shares:string[]=[];
+for(const [kind,a] of Object.entries(thirty) as [ViewKind,Architecture][]){
+ assert.equal(a.view?.kind,kind,`the 30-component ${kind} keeps its kind`);assert.equal(a.nodes.length,30);
+ assert.equal(geometry(a).fallback,undefined,`the 30-component ${kind} is laid out by its engine`);
+ const {publish,read}=shareMs(a,`the 30-component ${kind}`);shares.push(`${kind} ${publish.toFixed(1)}/${read.toFixed(1)} ms`);
+}
+for(const id of ['library-process','kidneys-timeline']){const {publish,read}=shareMs(kinded(id).architecture,id);shares.push(`${id} ${publish.toFixed(1)}/${read.toFixed(1)} ms`);}
+// Every stored lesson (the 19 Oct capture's and the 20 Oct run's IRs, as the model wrote them), in each kind it fits:
+// D34's counts at 0, kindLint's lanes and overlaps clean, the engine within 5 ms, and the publish and read paths within
+// budget. Chronology is not asked of them: a process accepts a graph with loops, and a lesson declares no feedback.
+const LESSONS=['docs/evaluations/lesson-2026-10-19-capture/results.json','docs/evaluations/lesson-2026-10-20/results.json'];
+const stored=LESSONS.flatMap(f=>(JSON.parse(readFileSync(f,'utf8')) as {rows:{id:string;irText?:string}[]}).rows.flatMap(r=>r.irText?[{id:`${r.id}${f.includes('10-19')?' (19 Oct)':''}`,ir:r.irText}]:[]));
+assert.equal(stored.length,62,'62 stored lesson IRs');
+let unparsed=0,lessons=0;const worst={engine:0,publish:0,read:0},bad:string[]=[];
+for(const {id,ir:text} of stored)for(const kind of ['process','cycle','journey','timeline'] as ViewKind[]){
+ let a:Architecture;try{a=compileIr(parseIr(`version 2\nkind ${kind}\n${text}`)).architecture;}catch{if(kind==='process')unparsed++;continue;}
+ if(a.view?.kind!==kind)continue;
+ const name=`${id} as a ${kind}`,g=geometry(a),m=measure(a,g),k=kindLint(a,g);lessons++;
+ if(g.fallback||m.corners||m.clearance||m.offPort||m.foreign||m.fallbacks||m.relaxed||!m.segments||k.lanes.length||k.overlaps.length)bad.push(`${name}: ${JSON.stringify({fallback:g.fallback,...m,...k})}`);
+ const engine=engineMs(a,5);assert(engine<=5,`${name}: the engine takes at most 5 ms (median ${engine.toFixed(2)} ms)`);
+ const {publish,read}=shareMs(a,name);
+ worst.engine=Math.max(worst.engine,engine);worst.publish=Math.max(worst.publish,publish);worst.read=Math.max(worst.read,read);
+}
+assert.deepEqual(bad,[],'every stored lesson draws with D34\'s counts at 0, in its lanes and with no overlap');
+assert(lessons>=100,`the stored lessons give at least 100 kinded renders (${lessons})`);
 
 console.log(`PASS: check-layouts: ${expected.length} kinded fixtures in their expected kinds, each with 0 router fallbacks, 0 compromised routes and D34's counts at 0 over a non-zero number of segments, a clockwise ring, monotonic chronology, exact lanes, no overlaps and no engine fallback, matching expected.json and the per-kind goldens (${Object.keys(digests).join(', ')}).`);
 for(const line of report)console.log(`  ${line}`);
@@ -418,4 +482,6 @@ console.log(`  20 saved projects: the dispatcher is the system layout, diagram-l
 console.log(`  ${adversarial.length} adversarial views named, refused and drawn as the system layout; inferLoop stops on its step bound on a dense 20-component graph in ${denseMs.toFixed(1)} ms`);
 console.log(`  timing (median): ${timing.join(', ')}; inferLoop at 20 concepts ${loopMs.toFixed(2)} ms`);
 console.log(`  round trip: project, parseProject, publicProject, edgeRoutes and routesFor for each fixture; D21 refuses 8 planted routes`);
+console.log(`  publish and read (main-thread CPU, mean of 5, under 40 ms): ${shares.join(', ')}`);
+console.log(`  ${stored.length} stored lessons (${unparsed} do not parse): ${lessons} kinded renders, each with D34's counts at 0, in its lanes and with no overlap; slowest engine ${worst.engine.toFixed(2)} ms, publish ${worst.publish.toFixed(1)} ms, read ${worst.read.toFixed(1)} ms of CPU`);
 console.log(`  the wave-1 layout list: ${rows.length} rows hold (${rows.map(([name])=>name.replace(/ \(.*\)$/,'')).join('; ')})`);
