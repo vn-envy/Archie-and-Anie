@@ -35,7 +35,7 @@ ${S.rules}
   "uptime" load beside the number. Keep scratch small; delete frame dumps and large renders after use.
 - Small, named commits, each message ending with exactly these two lines:
 ${TRAILER}
-- Do not push and do not create tags. The integrator reviews, pushes and tags.
+${S.pushRule || '- Do not push and do not create tags. The integrator reviews, pushes and tags.'}
 - Use they/them for people. Write docs in plain English: short sentences.
 `
 

@@ -4,10 +4,12 @@ export const meta = {
   phases: [{ title: 'Name', detail: 'each helper names every picture of one size, from the render alone' }],
 }
 
-// args: { round: 'b1-r2', sizes: { '64': ['/abs/x1.png', ...], '32': [...] }, helpers: 5 }
+// args: { rounds: [{ round: '1-c1', sizes: { '64': ['/abs/x1.png', ...], '32': [...] } }, ...], helpers: 5 }
+// (or a single { round, sizes } for one round)
 // The integrator scores the answers against the mapping and the synonym lists afterwards; helpers never see either.
 const A = args
 const N = A.helpers || 5
+const ROUNDS = A.rounds || [{ round: A.round, sizes: A.sizes }]
 const SCHEMA = {
   type: 'object',
   properties: {
@@ -32,10 +34,12 @@ function order(list, k) {
 
 phase('Name')
 const jobs = []
-for (const size of Object.keys(A.sizes)) {
-  for (let k = 0; k < N; k++) {
-    const items = order(A.sizes[size], k * 3 + 1)
-    jobs.push({ size, k, items })
+for (const R of ROUNDS) {
+  for (const size of Object.keys(R.sizes)) {
+    for (let k = 0; k < N; k++) {
+      const items = order(R.sizes[size], k * 3 + 1)
+      jobs.push({ round: R.round, size, k, items })
+    }
   }
 }
 const results = await parallel(jobs.map(j => () => agent(
@@ -48,6 +52,6 @@ Pictures:
 ${j.items.map(x => `${x.i}. ${x.p}`).join('\n')}
 
 Return one answer per picture number.`,
-  { label: `name:${A.round}:${j.size}px:${j.k + 1}`, phase: 'Name', schema: SCHEMA, effort: 'low' })
-  .then(r => r && { size: j.size, helper: j.k + 1, answers: r.answers }))))
-return { round: A.round, results: results.filter(Boolean) }
+  { label: `name:${j.round}:${j.size}px:${j.k + 1}`, phase: 'Name', schema: SCHEMA, effort: 'low' })
+  .then(r => r && { round: j.round, size: j.size, helper: j.k + 1, order: j.items.map(x => x.i), answers: r.answers })))
+return { results: results.filter(Boolean) }
