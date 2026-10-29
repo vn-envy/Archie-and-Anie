@@ -77,7 +77,7 @@ function stillFigure(b:Built,s:SheetStill|undefined):string{
  if(!s)return `<p class="meta">No still of the 9:16 video in this build.</p>`;
  const x=s.still,node=b.project.architecture.nodes.find(n=>n.id===x.node)?.label??x.node;
  return `<figure class="still"><img src="data:image/jpeg;base64,${s.jpeg}" width="360" height="640" alt="${esc(`The 9:16 video at step ${x.step} of ${x.of}: ${node}`)}">
-<figcaption>The 9:16 video at step ${x.step} of ${x.of} (${esc(node)}): one frame of the export, drawn by ${esc(x.tree??"an unnamed tree")}. Look at it on your phone.
+<figcaption>The 9:16 video at step ${x.step} of ${x.of} (${esc(node)}): one frame of the export, drawn by ${esc(x.tree??"an unnamed tree")}. In the 1080 x 1920 frame, this component's label is ${x.labelPx} px tall (the gate is ${MIN_LABEL_PX} px; the captions' is 26 px), and the smallest text of the diagram in view is ${x.smallestPx} px. Look at it on your phone.
 <label class="readable"><input type="checkbox" data-readable="${esc(id)}"><span>On my phone, the caption, the label and the picture are easy to read.</span></label></figcaption></figure>`;
 }
 

@@ -30,6 +30,8 @@ import {MIN_LABEL_PX,STILLS_DIR,STILLS_FILE,stillProblems} from './template-shee
  *  Chromium needs WebCodecs (VideoEncoder): the real-time fallback has no onFrame hook, and the run says so. No network:
  *  every request outside the page's own origin is refused. */
 const STILLS=process.argv.includes('--stills'),H264=process.argv.includes('--h264');
+/** --probe <id>: measure one template's still (and the planted control) and write nothing. */
+const PROBE=process.argv.includes('--probe')?process.argv[process.argv.indexOf('--probe')+1]:'';
 const TREE=process.argv.includes('--tree')?process.argv[process.argv.indexOf('--tree')+1]:(()=>{try{const head=execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8'}).trim();return execFileSync('git',['status','--porcelain','--untracked-files=no'],{encoding:'utf8'}).trim()?`${head} with uncommitted changes`:head;}catch{return 'an unknown tree';}})();
 if(H264){console.error('export-templates --h264: the exit run (WS-F step 5) is not built yet.');process.exit(2);}
 if(!STILLS){console.error('Usage: npm run -s export:templates -- --stills');process.exit(2);}
@@ -65,13 +67,23 @@ async function still({id,k,lens}){
  const tour=flow.edgeIds.map(e=>edges.get(e)),sequence=[tour[0].source,...tour.map(e=>e.target)];
  const spare=document.createElement('canvas'),abort=new AbortController();let entered=0,current=null,kept=null,codec='';
  const measure=svg=>{
-  const px=t=>{const m=t.getScreenCTM(),r=svg.getBoundingClientRect(),k=Number(svg.getAttribute('width'))/Math.max(1,r.width)||1;return parseFloat(getComputedStyle(t).fontSize)*(m?Math.hypot(m.a,m.b):1)*k;};
+  // A text's font size in the frame's pixels: its font size in its own units, times how tall its box is drawn on the
+  // page against its own units (every transform, the camera and the text scale included), times the page-to-frame
+  // ratio (1: the exporter lays the svg out at the diagram rect's size and draws it 1:1 into the frame).
+  const page=svg.getBoundingClientRect(),ratio=Number(svg.getAttribute('width'))/Math.max(1,page.width)||1;
+  const px=t=>{const own=t.getBBox(),drawn=t.getBoundingClientRect();return own.height>0?parseFloat(getComputedStyle(t).fontSize)*(drawn.height/own.height)*ratio:0;};
   const shown=el=>{for(let e=el;e&&e!==svg;e=e.parentElement)if(getComputedStyle(e).opacity==='0'||getComputedStyle(e).display==='none')return false;return true;};
-  const node=svg.querySelector(`[data-node="${CSS.escape(sequence[k])}"]`),own=node?[...node.querySelectorAll('text')].filter(t=>t.textContent.trim()):[];
+  // The current component's label: the texts in its group whose words are the label's (a label may wrap over several
+  // texts, matched as written, so a slot caption in capitals is not taken); a slot caption, a step chip or an eyebrow in
+  // the same group is not the label.
+  const words=t=>t.textContent.replace(/\s+/g,' ').trim(),name=words({textContent:p.architecture.nodes.find(n=>n.id===sequence[k])?.label??''});
+  const group=svg.querySelector(`[data-node="${CSS.escape(sequence[k])}"]`),inGroup=group?[...group.querySelectorAll('text')].filter(t=>words(t)):[];
+  const own=inGroup.filter(t=>name.includes(words(t)));
   // Every text of the diagram (labels, lanes, slot captions, connection names) that is drawn and inside the frame.
-  const box=svg.getBoundingClientRect(),inside=t=>{const r=t.getBoundingClientRect();return r.width>0&&r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom;};
+  const box=page,inside=t=>{const r=t.getBoundingClientRect();return r.width>0&&r.right>box.left&&r.left<box.right&&r.bottom>box.top&&r.top<box.bottom;};
   const visible=[...svg.querySelectorAll('text')].filter(t=>t.textContent.trim()&&shown(t)&&inside(t));
-  return {label:own.length?Math.min(...own.map(px)):0,smallest:visible.length?Math.min(...visible.map(px)):0,labels:visible.length};
+  return {label:own.length?Math.min(...own.map(px)):0,smallest:visible.length?Math.min(...visible.map(px)):0,labels:visible.length,
+   texts:inGroup.map(t=>`${words(t)} ${px(t).toFixed(1)} px`)};
  };
  try{
   await exportVideo(p,{format:'mp4',preset:'9:16',height:1080,sound:false,badge:true,link:'https://archieanie.app',signal:abort.signal,onFrame:(i,ctx,frames)=>{
@@ -101,6 +113,7 @@ try{
  if(planted.error)throw new Error(`planted control: ${planted.error}`);
  if(!(planted.label>0&&planted.label<MIN_LABEL_PX))throw new Error(`planted control: farm-to-shelf with the shallow lens measured a ${planted.label.toFixed(1)} px label, not under ${MIN_LABEL_PX} px, so the gate cannot tell`);
  console.log(`planted  farm-to-shelf with the shallow lens: label ${planted.label.toFixed(1)} px, under ${MIN_LABEL_PX} px: caught`);
+ if(PROBE){const b=built.get(PROBE),r=b?await page.evaluate(still,{id:PROBE,k:middle(b)}):{error:`no template ${PROBE}`};console.log(`probe  ${PROBE}: ${r.error??`step ${r.step} (${r.node}): current label ${r.label.toFixed(1)} px; smallest diagram text in view ${r.smallest.toFixed(1)} px, of ${r.labels}; the component's texts: ${r.texts.join(', ')}`}`);process.exit(r.error?1:0);}
  rmSync(STILLS_DIR,{recursive:true,force:true});mkdirSync(STILLS_DIR,{recursive:true});
  const stills=[],failed=[];
  for(const b of all.built){
