@@ -273,8 +273,9 @@ type Run={from:{x:number;y:number};to:{x:number;y:number}};
 const runs=(d:string):Run[]=>parsePath(d).filter(s=>s.kind==='line');
 const svgLabels=(svg:string)=>[...svg.matchAll(/<g data-edge-label="([^"]+)"[^>]*><rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m=>({id:m[1],x:+m[2],y:+m[3],w:+m[4],h:+m[5]}));
 // A layout fixture that draws in its own kind with no engine fallback, no compromised route and D34's counts at 0.
-const clean=(id:string)=>{const a=kinded(id).architecture,g=geometry(a),m=measure(a,g);assert.equal(g.fallback,undefined,`${id}: no engine fallback`);
+const clean2=(a:Architecture,id=a.title)=>{const g=geometry(a),m=measure(a,g);assert.equal(g.fallback,undefined,`${id}: no engine fallback`);
  assert.deepEqual({corners:m.corners,clearance:m.clearance,offPort:m.offPort,foreign:m.foreign,fallbacks:m.fallbacks,relaxed:m.relaxed},{corners:0,clearance:0,offPort:0,foreign:0,fallbacks:0,relaxed:0},`${id}: D34's counts`);return g;};
+const clean=(id:string)=>clean2(kinded(id).architecture,id);
 const lineCount=(svg:string,id:string)=>{const at=svg.indexOf(`<g data-node="${id}"`),text=svg.slice(at,svg.indexOf('</text>',at));return (text.match(/<tspan/g)??[]).length;};
 const rows:[string,()=>void][]=[
  ['arcs dock clear of the 3 and 9 o\'clock caption bands',()=>{
@@ -363,6 +364,12 @@ const rows:[string,()=>void][]=[
   // The tours walk in the ranks shared.ts layers gives (lib/ir/tours.ts rankOf), and those are the drawn columns: at
   // af8c926 the tours ranked the librarian as moved while the drawing kept it where it was.
   assert.deepEqual(Object.fromEntries(layers(libA,forward(libA))),Object.fromEntries(lib.ranks!),'library-process: the tours\' ranks are the drawn columns');
+  // A column the moves leave empty closes up (the 25 Oct verify's C2b): four components at rank 0 fill two columns, and
+  // the start, d (the longest chain), sits in the second; a, b and c move on to x's column, before e.
+  const c2b=ir('kind process',...['a','b','c','d','x','e'].map(id=>concept(id)),'rel d -> x sequence "1"','rel x -> e sequence "2"',...['a','b','c'].map((id,i)=>`rel ${id} -> e supports "${i+3}"`)).architecture,cg=clean2(c2b);
+  const columns=[...new Set([...cg.points.values()].map(p=>p.x/330))].sort((x,y)=>x-y);
+  assert.deepEqual(columns,columns.map((_,i)=>i+columns[0]),`C2b: no empty column (${columns.join(', ')})`);
+  assert.deepEqual(['a','b','c','x'].map(id=>cg.ranks!.get(id)),[1,1,1,1],'C2b: a, b and c sit in x\'s column, before e');
  }],
  ['timelines wider than 3:1 wrap into rows by default',()=>{
   const line=(n:number,wrap?:number)=>{const a=chain(n,wrap?{kind:'timeline',wrap}:{kind:'timeline'}),l=layout(a),rail=l.scaffold?.find(s=>s.kind==='rail');return {l,rows:rail&&rail.kind==='rail'?rail.points.length/2:0};};
