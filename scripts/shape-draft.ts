@@ -2,7 +2,7 @@ import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
- nameItHit,nameItRender,readApprovals,readJson,readLists,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
+ nameItHit,nameItRender,readApprovals,readJson,readLists,readLogDates,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
  type Technique} from './lib/authoring.ts';
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
@@ -300,7 +300,7 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
   if(!record.rounds.length)throw new Error('shape-draft: --open starts a later cycle; cycle 1 has no rounds yet');
   record.cycles.push({cycle:record.cycles.length+1,opened:o.open.opened,batch:o.open.batch,...(o.open.note?{note:o.open.note}:{})});delete record.outcome;
   /* the opening is checked before anything is drawn */
-  const problems=recordProblems(name,record,{approvals:readApprovals(),rows:craftRows(),lists:readLists()});
+  const problems=recordProblems(name,record,{approvals:readApprovals(),rows:craftRows(),lists:readLists(),logDates:readLogDates()});
   if(problems.length)throw new Error(`shape-draft: the new cycle would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  }
  const cycle=record.cycles[record.cycles.length-1].cycle,done=record.rounds.filter(x=>x.cycle===cycle).length;
@@ -345,7 +345,7 @@ function exemplarSheet(n:string):string{
  return f;
 }
 function saveRecord(name:string,file:string,r:ShapeReview){
- const problems=recordProblems(name,r,{approvals:readApprovals(),rows:craftRows(),lists:readLists()});
+ const problems=recordProblems(name,r,{approvals:readApprovals(),rows:craftRows(),lists:readLists(),logDates:readLogDates()});
  if(problems.length)throw new Error(`shape-draft: the record would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  write(file,pretty(r));
 }
@@ -390,10 +390,10 @@ export function adjudicate(name:string,f:string,replace=false){
  run.adjudication=a;
  /* the ruling's own schema first, then whether it holds */
  reviewSchema.parse(r);
- const bad=adjudicationProblems(name,run,readLists());
+ const bad=adjudicationProblems(name,run,readLists(),readLogDates());
  if(bad.length)throw new Error(`shape-draft: the ruling does not hold:\n  ${bad.join('\n  ')}`);
  saveRecord(name,file,reviewSchema.parse(r));
- return {run,verdict:nameItHit(name,run,readLists())};
+ return {run,verdict:nameItHit(name,run,readLists(),readLogDates())};
 }
 export function outcome(name:string,to:'staged'|'stuck',batch:string){
  const {file,r}=loadRecord(name),cur=r.cycles[r.cycles.length-1].cycle,used=r.rounds.filter(x=>x.cycle===cur).length;
@@ -404,7 +404,7 @@ export function outcome(name:string,to:'staged'|'stuck',batch:string){
   /* the exact score is the tool's: hit64 must be what the 64 px guesses score against the draft list now */
   const syn=synonymsOf(name);
   if(!syn&&ni.hit64||syn&&hits(ni.px64,syn)!==ni.hit64)throw new Error(`shape-draft: the pre-screen's hit64 (${ni.hit64}) is not what its 64 px guesses score against ${name}'s draft synonym list; run --name-it again`);
-  const h=nameItHit(name,ni,readLists());
+  const h=nameItHit(name,ni,readLists(),readLogDates());
   if(!h.hit)throw new Error(`shape-draft: staging needs a 64 px name-it hit (D33 item 7): ${h.why}`);
   if(ni.cycle!==last.cycle||ni.n!==last.n)throw new Error(`shape-draft: the name-it hit is of round ${ni.cycle}.${ni.n}; pre-screen the last round, ${last.cycle}.${last.n}`);
   /* G6, G8 and the motif check block only where the integrator's thresholds say gate (D6) */

@@ -20,7 +20,7 @@ import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,nameItHit,nameItRender,readApprovals,readJson,readLists,
+import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,LOG_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,logDatesOf,nameItHit,nameItRender,readApprovals,readJson,readLists,readLogDates,
  recordFiles,recordProblems,type Adjudication,type Approvals,type DraftLists,type RecordContext,type ShapeReview} from './lib/authoring.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
@@ -1105,6 +1105,15 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(staged(ruled(['syringe with blood'],ruling({source:'my notes',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),/cites no integrator-log entry/,'planted: a ruling that cites no integrator-log entry does not stage');
   assert.match(staged(ruled(['syringe with blood'],ruling({source:'assets/shapes/approvals.json, batch 1',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),/cites no integrator-log entry/,'planted: the integrator\'s ruling cites the log, not approvals.json');
   assert.equal(staged(ruled(['syringe with blood'],ruling({by:'the owner',source:'assets/shapes/approvals.json, batch 1',verdict:'hit',guesses:['syringe with blood'],head:'syringe'}))),'','the owner\'s ruling may cite a batch of approvals.json');
+  /* the cited date is a day of the calendar and heads an entry of the log (the process review of 29 Oct: "30 Feb 2099:
+     no such entry" passed) */
+  const dated=(source:string)=>ruled(['syringe with blood'],ruling({source,verdict:'hit',guesses:['syringe with blood'],head:'syringe'}));
+  const log=logDatesOf('# P3 integrator log\n### Calls made on 21 Oct 2026\nbody text of 22 Oct 2026, not a heading\n## 23 Oct 2026, evening: batches 1-2\n');
+  assert.deepEqual([...log].sort(),['21 Oct 2026','23 Oct 2026'],'logDatesOf reads the dates of headings only');
+  assert.match(staged(dated('docs/strategy/p3-integrator-log.md, 30 Feb 2099: no such entry')),/cites 30 Feb 2099, which is no day of the calendar/,'planted: a ruling that cites 30 Feb fails');
+  assert.match(problems(rec([first],four,dated('docs/strategy/p3-integrator-log.md, 22 Oct 2026: a body line')),{...ok,logDates:log}),/no heading of docs\/strategy\/p3-integrator-log\.md is dated 22 Oct 2026/,'planted: a ruling that cites a date no heading of the log carries fails');
+  assert.equal(nameItHit('planted',dated('docs/strategy/p3-integrator-log.md, 22 Oct 2026: a body line').nameIt!,lists,log).hit,false,'planted: --stage refuses a ruling dated by no heading of the log');
+  assert.equal(problems(rec([first],four,dated('docs/strategy/p3-integrator-log.md, 23 Oct 2026, evening, call 3')),{...ok,logDates:log}),'','a ruling that cites a heading\'s date passes');
   /* the exact score is recomputed, never taken as typed (the process review of 25 Oct: hit64 set by hand staged) */
   assert.match(staged(ruled(['mashed potatoes with herb garnish'],undefined,true)),/hit64 is true, but its 64 px guesses score false/,'planted: a hit64 set by hand over guesses that miss fails');
   assert.match(staged(ruled(['syringe'],ruling({verdict:'miss',guesses:['syringe']}),false)),/hit64 is false, but its 64 px guesses score true/,'planted: a hit64 cleared by hand over an exact guess fails');
@@ -1134,8 +1143,9 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  for(const [a,b] of [['bus','buses'],['glass','glasses'],['box','boxes'],['watch','watches'],['brush','brushes'],['horse','horses'],['nurse','nurses'],
   ['virus','viruses'],['battery','batteries'],['pie','pies'],['The Pill','pills'],['a fire truck','Fire trucks']])assert.equal(fold(a),fold(b),`${a} and ${b} fold alike`);
  assert.notEqual(fold('glass'),fold('gas'),'planted: glass and gas fold apart');
- const records=recordFiles(),lists=readLists();
- for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows,lists}),[],`${REVIEWS_DIR}/${f} is well formed`);
+ const records=recordFiles(),lists=readLists(),logDates=readLogDates();
+ assert.ok(logDates?.has('23 Oct 2026'),`${LOG_FILE} is there, and its headings carry the dates rulings cite`);
+ for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows,lists,logDates}),[],`${REVIEWS_DIR}/${f} is well formed`);
  const briefs=existsSync(BRIEFS_DIR)?readdirSync(BRIEFS_DIR).filter(f=>f.endsWith('.json')):[];
  for(const f of briefs){const b=briefSchema.parse(readJson(join(BRIEFS_DIR,f)));assert.equal(`${b.name}.json`,f,`${BRIEFS_DIR}/${f} is the brief of ${b.name}`);}
  /* drafts (D33 step 1): draftProblems, which shape-draft also runs. Planted drafts first, so the check is shown to

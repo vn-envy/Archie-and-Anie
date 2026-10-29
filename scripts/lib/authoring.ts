@@ -161,7 +161,9 @@ export type RecordContext={approvals:Approvals;
  /** AUTHORING.md's row ids, which findings cite */
  rows?:ReadonlySet<string>;
  /** the draft synonym lists (items.json), which an adjudicated hit is held to */
- lists?:DraftLists};
+ lists?:DraftLists;
+ /** the dates of the integrator log's headings (readLogDates), which a ruling's source is held to */
+ logDates?:ReadonlySet<string>};
 export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
  if(raw===undefined)return [`${n}: no review record (${REVIEWS_DIR}/${n}.json)`];
  const parsed=reviewSchema.safeParse(raw);
@@ -220,7 +222,7 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   else if(r.rounds[on].artSha256!==x.artSha256)say(`the name-it pre-screen saw art ${x.artSha256.slice(0,12)}, not round ${x.cycle}.${x.n}'s (${r.rounds[on].artSha256.slice(0,12)})`);
   const before=k?r.rounds.findIndex(y=>y.cycle===runs[k-1].cycle&&y.n===runs[k-1].n):-1;
   if(on>=0&&before>on)say(`the pre-screen of round ${x.cycle}.${x.n} is recorded after the one of a later round, ${runs[k-1].cycle}.${runs[k-1].n}`);
-  for(const m of adjudicationProblems(n,x,ctx.lists))say(`the ruling on round ${x.cycle}.${x.n}'s pre-screen: ${m}`);
+  for(const m of adjudicationProblems(n,x,ctx.lists,ctx.logDates))say(`the ruling on round ${x.cycle}.${x.n}'s pre-screen: ${m}`);
  });
  /* the exact score is the tool's, never typed by hand: the latest pre-screen's hit64 is what its 64 px guesses score
     against the item's draft list now (an earlier pre-screen was scored against the list of its day) */
@@ -230,7 +232,7 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   else if(hits(ni.px64,syn)!==ni.hit64)say(`the latest pre-screen's hit64 is ${ni.hit64}, but its 64 px guesses score ${!ni.hit64} against ${n}'s draft synonym list`);
  }
  if(r.outcome==='staged'){
-  const h=ni?nameItHit(n,ni,ctx.lists):undefined;
+  const h=ni?nameItHit(n,ni,ctx.lists,ctx.logDates):undefined;
   if(!ni||!h!.hit)say(`staged with no 64 px name-it hit (D33 item 7)${h?`: ${h.why}`:''}`);
   else if(last&&(ni.cycle!==last.cycle||ni.n!==last.n))say(`staged on the name-it hit of round ${ni.cycle}.${ni.n}, not of its last round ${last.cycle}.${last.n}`);
  }
@@ -285,19 +287,44 @@ const words=(s:string)=>` ${fold(s)} `;
 export const RULERS=['the integrator','the owner'] as const;
 /** Where a ruling is written down: an entry of the integrator log, by its date (the log also carries the owner's
  *  notes), or, for the owner, a batch of the owner's verdicts in approvals.json. */
-const LOG_ENTRY=/^docs\/strategy\/p3-integrator-log\.md, \d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d\b/;
+export const LOG_FILE='docs/strategy/p3-integrator-log.md';
+const MONTHS='Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
+const LOG_ENTRY=new RegExp(`^docs/strategy/p3-integrator-log\\.md, (\\d{1,2}) (${MONTHS}) (20\\d\\d)\\b`);
 const OWNER_BATCH=/^assets\/shapes\/approvals\.json, batch (\d+|R)\b/;
+/** "d Mon yyyy" with no leading zero, or undefined when it is no day of the calendar (30 Feb). */
+function logDay(d:string,mon:string,y:string):string|undefined{
+ const m=MONTHS.split('|').indexOf(mon),t=new Date(Date.UTC(Number(y),m,Number(d)));
+ return t.getUTCDate()===Number(d)&&t.getUTCMonth()===m?`${Number(d)} ${mon} ${y}`:undefined;
+}
+/** The dates in the integrator log's headings ("## 23 Oct 2026, evening: …", "### Calls made on 21 Oct 2026"): a
+ *  ruling's source must cite one of them. undefined when the log is not there. */
+export function readLogDates(root='.'):Set<string>|undefined{
+ const f=join(root,LOG_FILE);if(!existsSync(f))return undefined;
+ return logDatesOf(readFileSync(f,'utf8'));
+}
+export function logDatesOf(log:string):Set<string>{
+ const out=new Set<string>();
+ for(const line of log.split('\n'))if(line.startsWith('#'))
+  for(const m of line.matchAll(new RegExp(`\\b(\\d{1,2}) (${MONTHS}) (20\\d\\d)\\b`,'g'))){const d=logDay(m[1],m[2],m[3]);if(d)out.add(d);}
+ return out;
+}
 /** What is wrong with the ruling on a pre-screen of `name`, [] when there is none or nothing is wrong. It is the
  *  integrator's or the owner's (RULERS), and its source cites an integrator-log entry by date, or the owner's batch in
- *  approvals.json. Each guess it cites is one the pre-screen gave at that size, word for word. A hit rules on one guess
- *  and names its head noun: a run of whole words in the guess (after folding), which is a synonym on the item's draft
- *  list and not a shared class word. A miss names no head noun. */
-export function adjudicationProblems(name:string,run:NameItRun,lists?:DraftLists):string[]{
+ *  approvals.json; a cited date is a day of the calendar and, when `logDates` is given, the date of a heading of the
+ *  log. Each guess it cites is one the pre-screen gave at that size, word for word. A hit rules on one guess and names
+ *  its head noun: a run of whole words in the guess (after folding), which is a synonym on the item's draft list and
+ *  not a shared class word. A miss names no head noun. */
+export function adjudicationProblems(name:string,run:NameItRun,lists?:DraftLists,logDates?:ReadonlySet<string>):string[]{
  const a=run.adjudication;if(!a)return [];
- const out:string[]=[],given=run[`px${a.px}` as const];
+ const out:string[]=[],given=run[`px${a.px}` as const],entry=LOG_ENTRY.exec(a.source);
  if(!(RULERS as readonly string[]).includes(a.by))out.push(`it is ruled by ${JSON.stringify(a.by)}; only ${RULERS.join(' or ')} rules on a pre-screen`);
- else if(!LOG_ENTRY.test(a.source)&&!(a.by==='the owner'&&OWNER_BATCH.test(a.source)))
-  out.push(`its source ${JSON.stringify(a.source)} cites no integrator-log entry ("docs/strategy/p3-integrator-log.md, <d Mon yyyy>…")${a.by==='the owner'?' and no batch of approvals.json ("assets/shapes/approvals.json, batch <B>")':''}`);
+ else if(!entry&&!(a.by==='the owner'&&OWNER_BATCH.test(a.source)))
+  out.push(`its source ${JSON.stringify(a.source)} cites no integrator-log entry ("${LOG_FILE}, <d Mon yyyy>…")${a.by==='the owner'?' and no batch of approvals.json ("assets/shapes/approvals.json, batch <B>")':''}`);
+ else if(entry){
+  const d=logDay(entry[1],entry[2],entry[3]);
+  if(!d)out.push(`its source cites ${entry[1]} ${entry[2]} ${entry[3]}, which is no day of the calendar`);
+  else if(logDates&&!logDates.has(d))out.push(`its source cites the log's entry of ${d}, but no heading of ${LOG_FILE} is dated ${d}`);
+ }
  for(const g of a.guesses)if(!given.includes(g))out.push(`it cites ${JSON.stringify(g)}, which is not a ${a.px} px guess word for word (${JSON.stringify(given)})`);
  if(a.verdict==='miss'){if(a.head!==undefined)out.push('a miss names no head noun');return out;}
  if(a.guesses.length!==1)out.push(`a hit rules on one guess, not ${a.guesses.length}`);
@@ -314,10 +341,10 @@ export function adjudicationProblems(name:string,run:NameItRun,lists?:DraftLists
 }
 /** Whether a pre-screen stages its round: the ruling decides when there is one, and only a sound hit at 64 px counts;
  *  without one, the exact score (hit64) does. `why` says what decided it. */
-export function nameItHit(name:string,run:NameItRun,lists?:DraftLists):{hit:boolean;why:string}{
+export function nameItHit(name:string,run:NameItRun,lists?:DraftLists,logDates?:ReadonlySet<string>):{hit:boolean;why:string}{
  const a=run.adjudication;
  if(!a)return {hit:run.hit64,why:run.hit64?'a 64 px guess equals a synonym':'no 64 px guess equals a synonym, and no ruling makes one a hit'};
- const bad=adjudicationProblems(name,run,lists);
+ const bad=adjudicationProblems(name,run,lists,logDates);
  if(bad.length)return {hit:false,why:`the ruling does not hold: ${bad.join('; ')}`};
  if(a.verdict==='miss')return {hit:false,why:`${a.by} ruled it a miss`};
  if(a.px!==64)return {hit:false,why:`${a.by} ruled a ${a.px} px guess a hit; staging needs a hit at 64 px`};
