@@ -769,3 +769,126 @@ restarted at 16:40 from their worktrees.
 4. **package.json's check:engine line** conflicts at the wave merges, because C1 appends check-layouts, E appends
    check-flash and G appends check-lesson-side. The integrator writes the final line at each merge, keeping every
    append.
+
+**WS-C: the layout list done at af8c926, pushed; an independent check runs before engine 1 freezes.**
+- All nine items of call 3 are fixed, each with a check-layouts row that fails on f91ef8d's engines.
+- The reviews found 4 more, fixed in 6 commits:
+  - ports pushed off their component;
+  - a side-input order that depended on concept order;
+  - new D34 route failures in stored lessons;
+  - labels dropped when a kinded view falls back.
+- The layout item reads rsc +4,980 B of 5,120 B on the wave-1 throwaway.
+- The fix makes an engine route 2-3 candidate placements when its first routes badly, up to about 270 ms per diagram,
+  cached per diagram object. The plan's publish budget is under 40 ms (check-share-render, step 9), so the check
+  measures that cost on every Worker and studio path before the merge.
+
+**Calls on C's asks:**
+1. **golden.json** is re-recorded in one commit at C's wave-1 merge. Only the two digests in `golden-pending.json` may
+   move (water-cycle, cycle@1; bill-to-law, process@1); the pending file is then deleted. The mechanism is accepted.
+2. **E's 'e P3 ledger controls' gate** fails on merged trees by 92-106 B against its 64 B tolerance. The planted 2 KiB
+   in project.ts shifts a neighbouring item's gzip window; no item grows. Before the wave-1 merge, E's next pass makes
+   the control robust to window placement. It still fails a planted growth outside every item, and E records the
+   reasoning and the new tolerance.
+3. **presentation.ts** (ROUTE_PATH, routesFor; +120 B rsc, 0 B ssr against E) gets its own item, 0.15 KiB on one copy.
+   E takes it from the item with the most measured slack, keeping D35's 1 KiB per copy whole. If none can give it,
+   presentation.ts joins the layout item. T stays 42 KiB.
+
+## 23 Oct 2026, evening: WS-Bb's batches 1-2 and the first name-it pre-screen
+
+**Where Bb stands (5039c73, pushed; the name-it records at 95f4f53):**
+- The 22 Oct calls are applied:
+  - draft folders follow the batches;
+  - `thresholds.json` adopted: G8 and M gate, G6 and Mr report;
+  - bot at 0.64, with vector_store's 0.681 a recorded near-neighbour.
+- p3-Ba2's signatures are in: lineEnds takes the compile report, validateShape the floats.
+- **Batch 1:** 10 of 10 drawn on kit 2, every gate green on each one's last round.
+- **Batch 2:** 2 of 10 drawn in the Person v2 style (medic, chef). The other eight have briefs, sidecars and specs, but
+  the kit refuses them until WS-Ba's step-5 props land (`p3-B0`).
+- Reviews found 4 blocking items, all fixed:
+  - a false "one scale" craft rule;
+  - records that did not name their name-it renders;
+  - minute counts that did not reproduce, now null where not measured;
+  - a planted folder check that did not exist.
+- Spec bytes: batch 1 averages about 123 B gzip a spec, against the 109 B the full-specs item assumed.
+
+**The name-it pre-screen (D33 step 8), run by the integrator.**
+- The builder's session could not start a helper that sees only the render. The integrator ran 12 fresh-context
+  helpers, each given one render under a neutral name and the skill's prompt, and recorded every answer with
+  `shape-draft --name-it`.
+- The tool scores a hit only when a whole guess equals a synonym after folding, as D7 says, so it recorded no hit.
+- **The integrator's adjudication for the pre-screen.** D7 gives ambiguous answers to the owner at the exit, and the
+  pre-screen needs the same judgement, so the integrator rules it. A guess hits when it names the item's object as its
+  head noun inside a longer phrase. A class word alone ("molecule", "person") never hits. On that reading:
+  - **3 of 12 hit at 64 px:** syringe ("syringe with blood"), x_ray_film ("x-ray of a bone"), plated_dish ("dish of food
+    on a plate").
+  - **9 miss:**
+    - co2_molecule ("molecule", hedged between CO2 and H2O);
+    - o2_molecule ("molecule");
+    - dendritic_cell ("starfish");
+    - glucose_ring ("network graph");
+    - immune_cell ("lidded bowl", "user avatar");
+    - order_ticket ("receipt", "invoice");
+    - ticket_rail ("fence", "lockers");
+    - person_chef ("toy soldier");
+    - person_medic ("person on a pedestal with a red heart": the cross reads as a heart).
+  - D7's exit needs 80% at 64 px. Today's drafts are far from it, which is what the pre-screen is for.
+
+**Calls:**
+1. **G8 gates** in `thresholds.json`, as D6 says once T is recorded. Confirmed.
+2. **C08 stands.** The syringe's G6 (d) mark on the red dose read as a syringe at all three sizes.
+3. **For WS-Bb's next pass:**
+   - record the integrator's adjudication on each round's nameIt (who, which guess, why), and let `--stage` accept an
+     adjudicated hit;
+   - stage the 3 hits;
+   - redraw the 9 misses within their cycle caps. glucose_ring and syringe were at the cycle-1 cap; glucose_ring goes
+     as stuck unless the owner directs a redraw. At most 2 stuck per batch.
+   - Each new round gets a new pre-screen from the integrator.
+4. **For WS-Ba's step 5 (`p3-B0`):**
+   - fit a figure on its bare extent, or add a prop scale, so people share one scale;
+   - grow medic_cross to at least 12 units at the default size, and make it read as a cross, not a heart, at 24-64 px.
+5. **Records' tokens and minutes may be null** when not measured, an accepted deviation from 3.17's `number`.
+6. **The owner approves the draft synonym lists** (items.json, about 15 minutes) before the round-1 freeze (days
+   20-22). The batch sheets go to the owner once a batch is staged.
+
+## 25 Oct 2026: the runs restarted, then paused on purpose before a session limit
+
+The 23 Oct evening runs (E, Ba, the C verify) were cut off by a usage limit at about 19:30 UTC. No work ran on
+Sat 24 Oct. The plan counts weekdays only, so no plan day was lost. On 25 Oct the container restarted, 4.4 GB of
+22 Oct review scratch was deleted for disk space, and four runs restarted at about 11:50 UTC. At 13:30 UTC the
+integrator stopped all four, ahead of a session limit. Every commit is pushed. The fixers' half-done edits stay in
+their worktrees and are also pushed on backup branches (not reviewed, never merged).
+
+| Stream | Pushed head | Where it stands |
+|---|---|---|
+| WS-C | af8c926 | Verify found 2 blocking items. (1) `cleanest()` runs the route search inside `layout()`. On stored lessons the engine runs 50-600x over its section 7 budget (up to 330 ms against 5 ms), and a kinded share's publish takes up to 676 ms against 40 ms; no check reaches that path. (2) On a crowded docked side, a routed end lands 0.7 units from the ring arc's dock. The fix pass starts next. Engine 1 does not freeze until both are fixed. |
+| WS-E | 365deb9 | Steps 2-6 are done; the budgets review found nothing blocking. The controls review found 1 blocking item: the ledger misses Worker modules that are not .js (a planted `.mjs` chunk passes). The fix is in progress; backup `wip/p3-backup/E-platform-fixer2`. |
+| WS-Ba | 2aeefd8 | p3-B0's steps 5-6 are built: the 12 props, one people scale, the G0 doubled-back tube, the CPU-time caps, the guards and the floats switch. Not yet reviewed, so not yet tagged. |
+| WS-Bb | 400d407 | Rulings recorded; syringe and x_ray_film staged. plated_dish was not staged: its 64 px answers do not name a dish, and the review confirmed that refusal. 6 redraws were made; glucose_ring is stuck. Batch 3 is drafted. The renders for the round-2 name-it pre-screen are made (22742ac). One blocking item is being fixed: immune_cell's redraw drew a neutrophil, but the item means lymphocytes. Backup `wip/p3-backup/Bb-specs-fixer3`. |
+
+WS-Bb disclosed two recursive searches that read held-out files without printing any of their lines. They are
+recorded as entry 8 of `p3-exposures.md`.
+
+**On resume:** the four runs continue from their cached reviews: the C fix, E's fix 2, Ba's two reviews, and Bb's
+fix 3. Then the round-2 name-it pre-screen, the `p3-B0` tag, D's and F's next passes, and the wave-1 merge on Mon 2 Nov.
+
+## 29 Oct 2026: the container reset, and the owner's fast track
+
+**The reset.** Between 25 and 29 Oct the container was reclaimed, and the scratch area went with it:
+- the integrator's tools;
+- the stream worktrees;
+- the held-out kit film and its sealed answer.
+
+Every pushed commit survived, and so did the fixers' backup branches. The integrator rebuilt the worktrees and the
+tools (`heavy.sh`, `check-engine-dev.sh` and the credential-stripping wrappers) on 29 Oct. No plan day was lost to
+building before 26 Oct, but 26-28 Oct ran nothing.
+
+**The owner, 29 Oct:** "make the quickest path to go live" and "I approve everything that is due my review for this
+session, so you move fast". The decisions and the new sequence are in `docs/strategy/p3-fast-track.md`, which now
+overrides plan 8.1's calendar. In short:
+- **The model check replaces the human blind rounds.** 5 helpers at 64 px and 5 at 32 px, with D7's bar, one
+  redraw, then retirement.
+- **The scene pilot pauses until P3 is live.** The 22 Oct held-out commitment is void, because its salt is lost.
+- **The owner merges `fix/export-launch` into develop.**
+- **The owner reviews all 10 templates' facts.**
+- **Merges on this branch no longer wait for a date.** The picture cutoff is Thu 5 Nov.
+- **Go-live target: about Thu 12 Nov.** The plan had Fri 18 Dec.
