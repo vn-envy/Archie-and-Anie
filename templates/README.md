@@ -9,7 +9,15 @@ can open, play and export for free. WS-F owns this folder.
 - `<id>.ir` is a template's source, in IR version 2.
 - `<id>.facts.json` lists the facts to confirm in that template, each with its sources.
 - `shapes.json` lists the kit shapes the templates draw, by name.
-- `npm run sheet:templates` writes the owner's review sheet, `outputs/p3-review/templates.html` (not committed).
+- `npm run -s export:templates -- --stills` exports each template's captioned 9:16 video in Chromium (the studio's own
+  exporter) and keeps one frame of it: the end of the middle story step, written to `outputs/p3-review/stills/`. It
+  fails if the label of the component on screen is under 24 px tall in the 1080 x 1920 frame; a planted control (the
+  widest template with the shallow lens) must fall under that bar first. Run it on a throwaway merge of the wave's
+  streams, with `--tree <name>`, so the stills show the narrated captions; then copy the folder back. Set `PW_ROOT` to
+  a folder holding `node_modules/playwright-core`.
+- `npm run sheet:templates` writes the owner's review sheet, `outputs/p3-review/templates.html` (not committed). It
+  puts each template's still on the sheet, and refuses to write the sheet if a still is missing, shows other text, or
+  was played with another lens.
 - `npm run build:templates` builds `public/templates/<id>.archie.json` and the gallery index
   `public/templates/index.json`. Commit the built files with the source.
 - `scripts/check-templates.ts` runs in check:engine. It rebuilds every template in memory and fails if a committed file

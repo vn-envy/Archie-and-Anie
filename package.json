@@ -19,6 +19,7 @@
     "build:kit-art": "node --import tsx scripts/build-kit-art.ts",
     "build:templates": "node --import tsx scripts/build-templates.ts",
     "sheet:templates": "node --import tsx scripts/template-sheet.ts",
+    "export:templates": "node --import tsx scripts/export-templates.mjs",
     "postbuild:shapes": "node --import tsx scripts/build-kit-art.ts",
     "check:claude-worker": "node --import tsx scripts/check-claude-worker.ts",
     "check:generate-worker": "node --import tsx scripts/check-generate-worker.ts",

@@ -7,7 +7,7 @@ import {KIT_SHAPE_NAMES} from '../lib/shapes/registry.ts';
 import {parseProject,type Project} from '../lib/studio/project.ts';
 import {loadTemplate,parseTemplateCards,templateCards,templateFor,templateHref,templateLink,TEMPLATE_ROUTE,type TemplateCard,type TemplateEntry} from '../lib/studio/templates.ts';
 import {OUT,PLANNED,SHAPES_FILE,SOURCE,buildTemplate,buildTemplates,builtFiles,factProblems,numbersIn,readDrawn,readEntries,readFacts,scheduleOf,staleFiles,strayFiles,textItems,thingKey,type Built,type FactsFile} from './build-templates.ts';
-import {esc,sheetHtml} from './template-sheet.ts';
+import {MIN_LABEL_PX,esc,sheetHtml,stillProblems,type Still} from './template-sheet.ts';
 
 /** The tier-0 template gates (P3 plan WS-F step 1, 3.14, D19, section 7's template row; the icon-variety lint of
  *  p3-icon-variety.md section 6). Planted controls first, in this run: each fault below must be caught, or the check
@@ -29,7 +29,9 @@ import {esc,sheetHtml} from './template-sheet.ts';
  *   - keep facts.textSha256, once set, equal to the text's sha256 (the text the owner reviews);
  *   - under --exit only: facts.status reviewed, with facts.textSha256 set.
  *  The owner's review sheet (template-sheet.ts) is rendered in memory and must list every fact with its checkbox, every
- *  source link and every narrated step.
+ *  source link and every narrated step, and show each template's 9:16 still with its readability box. The stills'
+ *  gate (stillProblems, which export-templates --stills and the sheet both run) refuses a missing still, a still of
+ *  other text or another lens, a frame that is not 1080 x 1920, and a current label under MIN_LABEL_PX.
  *  No file under app/, lib/ or components/ imports a template file, so none lands in a JS chunk (section 7). The lesson
  *  chip's matcher (split plan S4) and loadTemplate's id check are checked too.
  *
@@ -228,7 +230,20 @@ assert.notEqual(thingKey('Group A'),thingKey('Group B'));assert.notEqual(thingKe
  for(const s of facts.sources)assert(sheet.includes(`href="${esc(s.url)}"`),`the sheet links ${s.url}`);
  for(const s of b.steps)assert(sheet.includes(esc(s.text!)),`the sheet shows the step "${s.text}"`);
  const hostile=structuredClone(facts);hostile.facts[0].claim='<script>alert(1)</script>';
- assert(!sheetHtml([{built:b,facts:hostile}]).includes('<script>alert'),'planted: a claim is escaped in the sheet');ok();}
+ assert(!sheetHtml([{built:b,facts:hostile}]).includes('<script>alert'),'planted: a claim is escaped in the sheet');ok();
+ // The 9:16 still (WS-F step 4, plan risk 18): each fault in a copy of a good record is caught, and the record passes.
+ const still:Still={id:'water-cycle',file:'water-cycle.jpg',textSha256:b.textSha256,fileSha256:'0'.repeat(64),tree:'planted',lens:b.project.presentation.lens??null,step:4,of:6,node:'rain',frame:677,frames:1134,size:'1080x1920',labelPx:30,smallestPx:12,labels:9};
+ const stillsCaught=(edit:Partial<Still>|null,re:RegExp,what:string)=>{const problems=stillProblems([b],{stills:edit===null?[]:[{...still,...edit}]});assert(problems.some(x=>re.test(x)),`planted: ${what} is caught (got: ${problems.join(' | ')||'nothing'})`);ok();};
+ assert.deepEqual(stillProblems([b],{stills:[still]}),[],'control: a still of this text, drawn from other bytes (a wave merge\'s positions), passes');
+ stillsCaught(null,/no 9:16 still/,'a template with no still');
+ stillsCaught({textSha256:'f'.repeat(64)},/shows other text/,'a still of other text');
+ stillsCaught({lens:'shallow'},/played with the shallow lens/,'a still played with the shallow lens');
+ stillsCaught({size:'1080x1080'},/not the 9:16 video's 1080x1920/,'a still that is not 9:16');
+ stillsCaught({labelPx:MIN_LABEL_PX-.1},new RegExp(`under ${MIN_LABEL_PX} px`),'a current label under the bar');
+ assert(stillProblems([b],{stills:[still,still]}).some(x=>/two stills/.test(x))&&stillProblems([],{stills:[still]}).some(x=>/not built/.test(x)),'planted: two stills for one template, and a still for no template, are caught');ok();
+ const jpeg=Buffer.from('planted still').toString('base64'),withStill=sheetHtml([{built:b,facts}],'',new Map([['water-cycle',{still,jpeg}]]));
+ assert(withStill.includes(`<img src="data:image/jpeg;base64,${jpeg}"`)&&withStill.includes('data-readable="water-cycle"'),'the sheet shows the still inline, with its readability box');
+ assert(!sheet.includes('data:image/jpeg')&&sheet.includes('No still of the 9:16 video'),'control: a sheet without a still says so');ok();}
 
 // ---- The chip's matcher (S4) and the client loader.
 const cards=parseTemplateCards(readFileSync(`${OUT}/index.json`,'utf8'));
