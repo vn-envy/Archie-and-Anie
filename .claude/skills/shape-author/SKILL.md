@@ -120,6 +120,27 @@ batch 2's drafts, in `drafts/2/`.
    the 64 px guesses again against the draft list, so a `hit64` edited by hand never stages; if the list changes after a
    pre-screen, run `--name-it` again with the same answers.
 
+## The model check (the fast track of 29 Oct)
+
+`docs/strategy/p3-fast-track.md` (section 1, item 2) replaces the human blind rounds with a model check, which the
+integrator runs on each batch round:
+
+- 5 fresh-context helpers name the batch at 64 px, and 5 others at 32 px. Each sees only that batch's renders, under
+  neutral numbers in a shuffled order, and never a label, a spec or a sheet.
+- A hit is the item's object as the head noun of a guess. A class word alone never hits. The integrator adjudicates.
+- The bar is D7's: 80% pooled at 64 px and 60% at 32 px, and at least 2 of 5 at 64 px for each item.
+- A picture under the floor is redrawn once. If it fails again, it is retired and keeps its library icon.
+
+Make the batch's pack for the integrator:
+
+`node --import tsx scripts/shape-draft.ts --model-check-pack <out> <batch>-r<round> <batch>/<name> ...`
+
+It renders each draft's last round alone, light, still, on the house background, at 64 and 32 px. The files are named
+01.png, 02.png and so on, in an order shuffled apart for each size. `mapping.json` (each number to its shape and round)
+and `synonyms.json` (the items' draft lists) sit beside the two folders, never in them. The tool refuses a draft that
+changed after its last round, a last round with a blocking gate, and an item with no draft list. Never name the
+renders yourself, and start no helper.
+
 ## Redraws
 
 A redraw keeps the shape's name and record (templates use `@<name>`). Open the new cycle on its first round:
