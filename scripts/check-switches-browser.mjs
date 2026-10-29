@@ -61,11 +61,15 @@ const drawn=(p,n=1,timeout=60000)=>p.waitForFunction(k=>document.querySelectorAl
 /** The canvas has stopped adding components: the same count on two reads a quarter of a second apart. */
 const steady=p=>p.waitForFunction(key=>{const n=document.querySelectorAll('.editor-canvas svg [data-node]').length,was=window[key];window[key]=n;return n>0&&was===n;},`aaSteady${Math.random()}`,{polling:250,timeout:15000});
 /** Until the studio has kept each tab in `want` ({text, nodes}) in this browser's drafts (IndexedDB aa-drafts, written
- *  600 ms after the last change). A database not made yet is left for the page to make. */
-const kept=(p,want,timeout=15000)=>p.waitForFunction(async want=>{if(!(await indexedDB.databases()).some(d=>d.name==='aa-drafts'))return false;
- const rows=await new Promise(resolve=>{const r=indexedDB.open('aa-drafts');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>resolve([]);
-  r.onsuccess=()=>{try{const q=r.result.transaction('tabs','readonly').objectStore('tabs').getAll();q.onsuccess=()=>{r.result.close();resolve(q.result);};q.onerror=()=>{r.result.close();resolve([]);};}catch{r.result.close();resolve([]);}};});
- return want.every(w=>rows.some(row=>row.text===w.text&&(row.architecture?.nodes?.length??0)>=(w.nodes??0)));},want,{timeout,polling:200});
+ *  600 ms after the last change). A database not made yet is left for the page to make. The rows are read in the page
+ *  and polled from here: waitForFunction takes a predicate's promise as its answer and does not wait on it (true or
+ *  false), so in waitForFunction this read returned at once. */
+const kept=async(p,want,timeout=15000)=>{
+ const read=()=>p.evaluate(async()=>{if(!(await indexedDB.databases()).some(d=>d.name==='aa-drafts'))return [];
+  return await new Promise(resolve=>{const r=indexedDB.open('aa-drafts');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>resolve([]);
+   r.onsuccess=()=>{try{const q=r.result.transaction('tabs','readonly').objectStore('tabs').getAll();q.onsuccess=()=>{r.result.close();resolve(q.result.map(x=>({text:x.text,nodes:x.architecture?.nodes?.length??0})));};q.onerror=()=>{r.result.close();resolve([]);};}catch{r.result.close();resolve([]);}};});});
+ const has=rows=>Array.isArray(rows)&&want.every(w=>rows.some(row=>row.text===w.text&&row.nodes>=(w.nodes??0)));
+ const rows=await until(read,has,timeout);if(!has(rows))throw new Error(`the studio did not keep ${want.length} tab(s) in ${timeout} ms: kept ${JSON.stringify((rows||[]).map(r=>({text:(r.text||"").slice(0,24),nodes:r.nodes})))}`);};
 /** After a click on a gated control: up to 10 s for the upgrade prompt or the control's own effect (`edit` mode on, the
  *  `settings` panel open, a `blank` canvas), and whether the prompt came. */
 const gate=async(p,effect)=>(await (await p.waitForFunction(e=>{const seen=s=>!!document.querySelector(s)?.checkVisibility();if(seen('.upg'))return 'prompt';
