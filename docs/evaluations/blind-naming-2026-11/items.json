@@ -347,6 +347,136 @@
     "state house",
     "domed building"
    ]
+  },
+  "person_seated": {
+   "synonyms": [
+    "seated person",
+    "sitting person",
+    "person sitting",
+    "person on a chair",
+    "person in a chair",
+    "person in an armchair",
+    "someone sitting"
+   ]
+  },
+  "pill_bottle": {
+   "synonyms": [
+    "pill bottle",
+    "pill",
+    "capsule",
+    "medicine",
+    "medicine bottle",
+    "medication",
+    "prescription",
+    "prescription bottle",
+    "tablets",
+    "drugs",
+    "pill container"
+   ]
+  },
+  "antibody": {
+   "synonyms": [
+    "antibody",
+    "immunoglobulin",
+    "y-shaped antibody",
+    "antibody protein"
+   ]
+  },
+  "heart_monitor": {
+   "synonyms": [
+    "heart monitor",
+    "heart rate monitor",
+    "ecg",
+    "ecg monitor",
+    "ekg",
+    "ekg monitor",
+    "cardiac monitor",
+    "patient monitor",
+    "heartbeat monitor",
+    "vital signs monitor",
+    "electrocardiogram",
+    "pulse monitor"
+   ]
+  },
+  "podium": {
+   "synonyms": [
+    "podium",
+    "lectern",
+    "rostrum",
+    "speaker's podium",
+    "speaking podium",
+    "pulpit",
+    "dais"
+   ]
+  },
+  "signing_pen": {
+   "synonyms": [
+    "pen",
+    "signing pen",
+    "fountain pen",
+    "ink pen",
+    "ballpoint pen",
+    "signature",
+    "signing",
+    "signed document",
+    "pen and paper",
+    "contract signing"
+   ]
+  },
+  "dining_table": {
+   "synonyms": [
+    "dining table",
+    "table",
+    "kitchen table",
+    "dinner table",
+    "restaurant table",
+    "table for two",
+    "table setting",
+    "place setting",
+    "set table"
+   ]
+  },
+  "stove_range": {
+   "synonyms": [
+    "stove",
+    "cooker",
+    "range",
+    "oven",
+    "kitchen stove",
+    "gas stove",
+    "gas cooker",
+    "cooktop",
+    "stovetop",
+    "hob",
+    "kitchen range"
+   ]
+  },
+  "heat_pass": {
+   "synonyms": [
+    "pass",
+    "kitchen pass",
+    "hot pass",
+    "heat pass",
+    "heat lamp",
+    "warming lamp",
+    "food warmer",
+    "warming station",
+    "heated shelf",
+    "serving counter"
+   ]
+  },
+  "stock_pot": {
+   "synonyms": [
+    "pot",
+    "stock pot",
+    "stockpot",
+    "cooking pot",
+    "soup pot",
+    "saucepan",
+    "casserole",
+    "dutch oven",
+    "cauldron"
+   ]
   }
  }
 }
