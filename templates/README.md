@@ -42,6 +42,10 @@ can open, play and export for free. WS-F owns this folder.
   repeat until `--exit` (a named deviation for the integrator) and fails it there. So each card needs an honest
   picture or kit shape before the exit. Today only the vaccine repeats the card, and with every planned shape drawn
   only Lymph node is left on it.
+- Set `"presentation": {"popups": true, "lens": "follow"}` in `index.json`. Pop-ups burn the captions in. The
+  follow lens moves the camera to one component at a time, so a wide diagram stays readable in a 9:16 video (plan
+  risk 18, OQ4). Without it the player falls back to the shallow lens, which frames the whole diagram: on a phone,
+  a wide template's labels are then a few pixels tall. check-templates fails any other lens.
 - Narrate every story step with `say=`: the story's own `say=` for its first step, the arriving relation's after that.
   At 8 steps a `say` has at most 11 words; at 7 or fewer, at most 12. The 9:16 video must run 60 s or less.
 - Narrate with a connected walk: each story step after the first leaves from the step before (the studio refuses a

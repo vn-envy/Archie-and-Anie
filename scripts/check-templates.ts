@@ -15,7 +15,7 @@ import {esc,sheetHtml} from './template-sheet.ts';
  *   - compile with 0 warnings, with icon= on every concept (a kit shape on top), in the manifest's view kind;
  *   - be byte-equal to its committed file, at most 40 KB, and open through parseProject; the gallery index is at most
  *     4 KB, and public/templates holds no other file;
- *   - have component pop-ups on, so its captions are burned in;
+ *   - have component pop-ups on, so its captions are burned in, and play its story with the follow lens (risk 18);
  *   - tell a story of at most 8 steps, each narrated by say=, of at most 11 words at 8 steps (12 at 7 or fewer), each
  *     readable in its step's dwell at 2.5 words a second, in a 9:16 video of at most 60.0 s at speed 1 (storySchedule
  *     and timeline());
@@ -41,6 +41,10 @@ import {esc,sheetHtml} from './template-sheet.ts';
  *    node --import tsx scripts/check-templates.ts [--exit] */
 const exit=process.argv.includes('--exit');
 const MAX_FILE=40_000,MAX_INDEX=4_000,MAX_SECONDS=60,MAX_STEPS=8,STAND_IN='concept_card';
+/** Plan section 11, risk 18, and OQ4's default: a wide diagram framed whole in 9:16 draws its labels at a few px, so a
+ *  template plays its story with the follow lens (the camera on one component at a time). The shallow default would
+ *  keep the whole diagram framed. */
+const LENS='follow';
 /** The templates S4's chip may offer beside a lesson: the three physical ones. Another needs the owner's word. */
 const PHYSICAL=new Set(['water-cycle','photosynthesis','vaccine']);
 let checks=0;const ok=()=>checks++;
@@ -93,6 +97,7 @@ function templateProblems(b:Built):{problems:string[];waiting:string[]}{
  if((a.view?.kind??'system')!==b.entry.kind)out.push(`${id}: drawn as ${a.view?.kind??'system'}, but the manifest says ${b.entry.kind}`);
  const bytes=Buffer.byteLength(b.file);if(bytes>MAX_FILE)out.push(`${id}: ${bytes} B, over ${MAX_FILE}`);
  if(!p.presentation.popups)out.push(`${id}: component pop-ups are off, so no caption is burned in`);
+ if(p.presentation.lens!==LENS)out.push(`${id}: plays its story with the ${p.presentation.lens??'default'} lens; a template uses the ${LENS} lens, so its 9:16 video shows each component at a readable size (plan risk 18, OQ4)`);
  const steps=b.schedule.steps,max=steps.length>=MAX_STEPS?11:12;
  if(!steps.length||steps.length>MAX_STEPS)out.push(`${id}: the story has ${steps.length} steps; a template tells 1 to ${MAX_STEPS}`);
  steps.forEach((s,i)=>{
@@ -129,7 +134,7 @@ const swap=(text:string,from:string,to:string)=>{assert(text.includes(from),`pla
 const chain=(n:number,say:number)=>['version 2','title Planted chain','kind process',...Array.from({length:n},(_,i)=>`concept c${i} "Thing ${String.fromCharCode(65+i)}" icon=${['step','start','decision','complete','approval','wait','retry','batch','merge','parallel'][i]}`),
  ...Array.from({length:n-1},(_,i)=>`rel c${i} -> c${i+1} sequence "next" say="${Array.from({length:say},(_,w)=>`w${w}`).join(' ')}"`),
  `story main "Main" say="${Array.from({length:say},(_,w)=>`w${w}`).join(' ')}" : ${Array.from({length:n-1},(_,i)=>`e_c${i}_c${i+1}`).join(' ')}`].join('\n');
-const chainEntry=(n:number):TemplateEntry=>({id:`chain-${n}`,title:'Planted chain',subject:'business',kind:'process',ir:`chain-${n}.ir`,flowId:'main',facts:{status:'draft'}});
+const chainEntry=(n:number):TemplateEntry=>({id:`chain-${n}`,title:'Planted chain',subject:'business',kind:'process',ir:`chain-${n}.ir`,flowId:'main',presentation:{lens:LENS},facts:{status:'draft'}});
 const rescheduled=(b:Built,edit:(p:Project)=>void):Built=>{const p=structuredClone(b.project);edit(p);return {...b,project:p,...scheduleOf(p)};};
 
 assert.throws(()=>buildTemplate(water,swap(waterIr,' icon=tide','')),/names its art with icon=/,'planted: a concept with no icon= stops the build');ok();
@@ -158,7 +163,10 @@ assert.doesNotThrow(()=>buildTemplate(water,`# shape=@no_such_shape\n${waterIr}`
 assert.throws(()=>buildTemplate({...water,flowId:'nope'},waterIr),/flowId nope/,'planted: a flowId the template lacks stops the build');ok();
 caught(buildTemplate(water,`${waterIr}rel ocean -> nowhere transfer "lost"\n`),/compileIr warned/,'a compile warning');
 caught(buildTemplate({...water,kind:'journey'},waterIr),/manifest says journey/,'a kind that is not the manifest\'s');
-caught(buildTemplate({...water,presentation:{popups:false}},waterIr),/pop-ups are off/,'pop-ups off');
+caught(buildTemplate({...water,presentation:{...water.presentation,popups:false}},waterIr),/pop-ups are off/,'pop-ups off');
+caught(buildTemplate({...water,presentation:{popups:true}},waterIr),/with the default lens; a template uses the follow lens/,'no lens (the player would fall back to shallow: the whole diagram framed)');
+caught(buildTemplate({...water,presentation:{popups:true,lens:'shallow'}},waterIr),/with the shallow lens/,'the shallow lens');
+caught(buildTemplate({...water,presentation:{popups:true,lens:'deep'}},waterIr),/with the deep lens/,'the deep lens');
 caught({...buildTemplate(water,waterIr),file:`${'x'.repeat(MAX_FILE)}\n`},/over 40000/,'a file over 40 KB');
 caught(buildTemplate(chainEntry(9),chain(9,6)),/9 steps/,'a ninth step');
 caught(buildTemplate(chainEntry(8),chain(8,12)),/says 12 words; at 8 steps the most is 11/,'12 words at 8 steps');
@@ -299,7 +307,7 @@ assert.deepEqual(indexProblems(all.index),[],`the gallery index is at most ${MAX
 assert.deepEqual(parseTemplateCards(all.index),all.built.map(b=>b.card) as TemplateCard[],'the gallery index reads back card for card');
 ok();
 assert(all.built.length>=2&&checks>30,'the check measured something');
-console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, planned shapes on their icon, drawn names registered, shape count, stale drawn names${exit?', registered shapes left on their icon':''}, flowId, warnings, kind, pop-ups, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash, stale pins${exit?', review status':''}, fact coverage, numbers, sources, the review sheet, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
+console.log(`PASS: templates${exit?' --exit':''}: ${checks} checks; ${all.built.length} templates (${report.join('; ')}); planted controls caught: icon= on every concept, raw shape ids, shape names, planned shapes on their icon, drawn names registered, shape count, stale drawn names${exit?', registered shapes left on their icon':''}, flowId, warnings, kind, pop-ups, the follow lens, file size, steps, words, dwell, 60 s, speed, picture shares, stand-in repeats, same-thing key, topics, text hash, stale pins${exit?', review status':''}, fact coverage, numbers, sources, the review sheet, matcher, index parse, index fetch cache, index size, stale files, stray files, id check, light module, template files in app code; gallery index ${Buffer.byteLength(all.index)} B.`);
 if(waiting.length)console.log(`stand-in repeats, listed until --exit (a named deviation from icon-variety section 6; V6's marks never reach a template): ${waiting.join('; ')}.`);
 const onIcon=all.built.flatMap(b=>b.pictures.filter(p=>p.shape&&!p.drawn).map(p=>`${b.entry.id}/${p.concept}=${p.shape}`));
 console.log(`shapes: ${all.built.flatMap(b=>b.pictures.filter(p=>p.drawn)).length} drawn; ${onIcon.length} planned, on their library icon until they pass${onIcon.length?` (${onIcon.join(', ')})`:''}.`);
