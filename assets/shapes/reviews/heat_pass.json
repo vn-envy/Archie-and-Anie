@@ -191,12 +191,17 @@
     {
      "row": "new",
      "where": "every part",
-     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+     "note": "round 1.1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
     },
     {
      "row": "new",
-     "where": "r2-vs-r1",
-     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+     "where": "r2-crops, r2-256, exemplars",
+     "note": "read on 29 Oct in the fix pass: both exemplars' spec and sheet, each crop of r2-crops.png and each state of r2-256.png (round 1.1's art); every crop is a contact and seated; no open line end"
+    },
+    {
+     "row": "new",
+     "where": "a, b (mono-light)",
+     "note": "in mono the lamps are grey discs and read as knobs; with the red gone, nothing says heat"
     }
    ],
    "improved": [
@@ -206,7 +211,100 @@
     "the part ids no longer say what each part is; the brief's jobs do"
    ],
    "tokens": null,
-   "minutes": null
+   "minutes": null,
+   "reading": {
+    "exemplars": [
+     {
+      "name": "ballot_box",
+      "note": "spec and sheet: a box, a label plate with a check on its face, a slot plate, a card ballot in it; each plate reads on its face in all 6 states. Here: the counter is a box; the lamps are disc plates on the shelf's front, as the label is"
+     },
+     {
+      "name": "seedling",
+      "note": "spec and sheet: a soil box, a seed ball, a tube stem, two leaf plates; the stem's foot lands in the seed; the leaves dark in mono. Here: the back panel stands on the counter and holds the shelf, so every part reaches the counter"
+     }
+    ],
+    "junctions": [
+     {
+      "k": 1,
+      "kind": "contact",
+      "parts": [
+       "p",
+       "c"
+      ],
+      "note": "4x and 8x, light and dark: the back panel's foot meets the counter's top at the back in one stroke; flush"
+     },
+     {
+      "k": 2,
+      "kind": "contact",
+      "parts": [
+       "s",
+       "p"
+      ],
+      "note": "the shelf's back meets the panel's front face, the lamps below it; flush"
+     },
+     {
+      "k": 3,
+      "kind": "contact",
+      "parts": [
+       "a",
+       "s"
+      ],
+      "note": "lamp a is a red disc on the shelf's front face; its rim shows its thickness on the lower side; flush"
+     },
+     {
+      "k": 4,
+      "kind": "contact",
+      "parts": [
+       "b",
+       "s"
+      ],
+      "note": "lamp b sits on the shelf's front as lamp a does; flush"
+     },
+     {
+      "k": 5,
+      "kind": "contact",
+      "parts": [
+       "d",
+       "c"
+      ],
+      "note": "the white plate lies on the counter: its rim is two strokes and its foot is on the counter's top; flush"
+     }
+    ],
+    "tones": {
+     "light": "pale amber faces apart; the red lamps (L* 0.47) read on the shelf (0.83)",
+     "dark": "dark brown faces; the lamps salmon (0.68 on 0.45)",
+     "light-active": "the shelf's top tints amber; the lamps unchanged",
+     "dark-active": "the shelf's top lightens; the lamps unchanged",
+     "mono-light": "the lamps are grey discs (0.70 on 0.86): they read as knobs or buttons, not heat",
+     "mono-dark": "pale grey lamps on a dark shelf (0.81 on 0.25); the plate a white disc"
+    }
+   },
+   "corrections": [
+    {
+     "at": "2026-10-29",
+     "why": "The critique of 29 Oct said \"read in the skill's order\", but its crops (r2-crops.png), its 256 px column (r2-256.png) and both exemplars' spec and sheet were not opened (the process review of 29 Oct). This critique reads them view by view; the reading holds each note. No crop shows a seating fault, and the round has no open line end, so no new round is drawn.",
+     "was": {
+      "findings": [
+       {
+        "row": "new",
+        "where": "every part",
+        "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+       },
+       {
+        "row": "new",
+        "where": "r2-vs-r1",
+        "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+       }
+      ],
+      "improved": [
+       "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+      ],
+      "regressed": [
+       "the part ids no longer say what each part is; the brief's jobs do"
+      ]
+     }
+    }
+   ]
   }
  ]
 }

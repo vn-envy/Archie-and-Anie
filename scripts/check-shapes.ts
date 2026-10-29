@@ -20,8 +20,10 @@ import {validateShape,wobbleIssues} from '../lib/shapes/validate.ts';
 import {ART_STATES,KIT_MAJORS,ShapeError,type CsId,type IconArt,type ShapeIssue,type ShapeSpec} from '../lib/shapes/types.ts';
 import type {Architecture,Node} from '../lib/architecture/model.ts';
 import * as studioProject from '../lib/studio/project.ts';
-import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,LOG_FILE,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,logDatesOf,nameItHit,nameItRender,readApprovals,readJson,readLists,readLogDates,
- recordFiles,recordProblems,type Adjudication,type Approvals,type DraftLists,type RecordContext,type ShapeReview} from './lib/authoring.ts';
+import {BRIEFS_DIR,DRAFTS_DIR,ITEMS_FILE,LOG_FILE,READING_FROM,REVIEWS_DIR,briefSchema,craftRows,decisionsOf,draftFolderProblem,draftProblems,fold,itemsProblems,logDatesOf,nameItHit,nameItRender,
+ needsReading,readApprovals,readJson,readLists,readLogDates,recordFiles,recordProblems,reviewSchema,type Adjudication,type Approvals,type DraftLists,type JunctionRef,type RecordContext,
+ type ShapeReview} from './lib/authoring.ts';
+import {lastRoundJunctions} from './shape-draft.ts';
 import {DUPLICATE,RASTER_DIR,REPORT_ONLY,g6,g6Issues,g6Stats,g8,gating,libraryLabels,libraryRasters,markPart,parseThresholds,partLayers,propLayer,statusLine,thresholds,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate,nearNeighbourProblems} from './lib/motifs.ts';
 import {rasterArt} from './lib/raster.ts';
@@ -1131,6 +1133,32 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   assert.match(problems(rec([first],[rnd(1,1),{...rnd(1,2),nameItRender:nameItRender('planted','r1',sha('a'))}])),/round 1\.2 records the name-it render .*, not its own/,'planted: a round that names another round\'s name-it render fails');
   assert.match(problems(rec([first],[{...rnd(1,1),nameItRender:nameItRender('other','r1',sha('a'))}])),/round 1\.1 records the name-it render/,'planted: a round that names another shape\'s name-it render fails');
  }
+ {/* the critic's reading of its views (D33 items 2 and 4; the process review of 29 Oct: batch 4's round 1.2 records
+     said "read in the skill's order" of crops, 256 px columns and exemplars that were never opened). From
+     READING_FROM, a critiqued last round notes each exemplar, each crop by the round's own number, and each state */
+  const js:JunctionRef[]=[{k:1,kind:'contact',parts:['lid','pot']},{k:2,kind:'end',parts:['steam']}];
+  const reading={exemplars:[{name:'gavel',note:'a cylinder head on a cylinder handle, each seated flush'}],
+   junctions:[{k:1,kind:'contact' as const,parts:['lid','pot'],note:'the lid sits on the rim, no gap'},{k:2,kind:'end' as const,parts:['steam'],note:'the end lands on the lid'}],
+   tones:{light:'faces apart',dark:'faces apart','light-active':'the lid tints','dark-active':'the lid tints','mono-light':'faces apart','mono-dark':'the lid reads on the pot'}};
+  const late=(x:Partial<ShapeReview['rounds'][number]>={})=>({...rnd(1,1),at:READING_FROM,...x});
+  const read=(x:Partial<ShapeReview['rounds'][number]>,ctx:Partial<RecordContext>={junctions:js})=>problems(rec([first],[late(x)]),ctx);
+  assert.equal(problems(rec([first],[{...rnd(1,1),at:'2026-10-25'}])),'','a critiqued round before READING_FROM needs no reading');
+  assert.equal(read({findings:[],improved:[],regressed:[]}),'','a round of READING_FROM not critiqued yet passes');
+  assert.match(read({}),/round 1\.1 is critiqued but holds no reading of its views/,'planted: a critiqued round of 29 Oct with no reading fails (batch 4\'s round 1.2 as it was)');
+  assert.equal(read({reading}),'','a reading with a note on each exemplar, each crop and each state passes');
+  assert.match(read({reading:{...reading,junctions:reading.junctions.slice(0,1)}}),/no note on crop #2 end steam/,'planted: a reading that skips a crop fails');
+  assert.match(read({reading:{...reading,junctions:[...reading.junctions,{k:3,kind:'contact',parts:['h','p'],note:'seated'}]}}),/notes crop #3, which the round does not have/,'planted: a reading of a crop the round does not have fails');
+  assert.match(read({reading:{...reading,junctions:[reading.junctions[0],{...reading.junctions[1],parts:['lid']}]}}),/calls crop #2 end lid, but the round's crop is #2 end steam/,'planted: a crop note under another crop\'s parts fails');
+  assert.match(read({reading:{...reading,junctions:[...reading.junctions,reading.junctions[0]]}}),/notes crop #1 twice/,'planted: a crop noted twice fails');
+  assert.match(read({reading:{...reading,exemplars:[]}}),/no note on the exemplar gavel/,'planted: a reading that skips an exemplar fails');
+  assert.match(read({reading:{...reading,exemplars:[...reading.exemplars,{name:'leaf',note:'a plate on a ground'}]}}),/notes leaf, which is not one of the record's exemplars/,'planted: a note on an exemplar the record does not name fails');
+  const five=Object.fromEntries(Object.entries(reading.tones).filter(([k])=>k!=='mono-dark'));
+  assert.match(read({reading:{...reading,tones:five as typeof reading.tones}}),/reading\.tones\.mono-dark/,'planted: a reading that skips a state of the 256 px column fails');
+  assert.match(problems(rec([first],[late({reading}),late({n:2})]),{junctions:js}),/round 1\.2 is critiqued but holds no reading/,'planted: a reading on an earlier round does not cover the last one');
+  const was={findings:rnd(1,1).findings,improved:[],regressed:[]};
+  assert.equal(read({reading,corrections:[{at:READING_FROM,why:'the views were not opened',was}]}),'','a corrected critique keeps the one it replaced, with the day and why');
+  assert.match(read({reading,corrections:[{at:READING_FROM,why:'',was}]}),/corrections\.0\.why/,'planted: a correction that says no why fails');
+ }
  assert.match(problems(rec([first],[{...rnd(1,1),findings:[{row:'C99',where:'lid',note:'a row that does not exist'}]}])),/cites C99/,'planted: a finding that cites no craft row fails');
  assert.match(problems(rec([first],four,named(1,4)),{registered:true,approvals:approved(sha('e'))}),/last round's spec .* is not the approved one/,'planted: a last round whose spec is not the approved one fails');
  {const art={...voted,batches:[...voted.batches,batch(2,{planted:{verdict:'approve',specSha256:sha('a'),artSha256:sha('e'),floats:[]}})]};
@@ -1145,7 +1173,17 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
  assert.notEqual(fold('glass'),fold('gas'),'planted: glass and gas fold apart');
  const records=recordFiles(),lists=readLists(),logDates=readLogDates();
  assert.ok(logDates?.has('23 Oct 2026'),`${LOG_FILE} is there, and its headings carry the dates rulings cite`);
- for(const f of records)assert.deepEqual(recordProblems(f.slice(0,-5),readJson(join(REVIEWS_DIR,f)),{approvals,rows,lists,logDates}),[],`${REVIEWS_DIR}/${f} is well formed`);
+ /* each record's reading is held to its last round's own crops, while the draft on disk is that round's drawing */
+ const folderOf=new Map<string,string>();
+ if(existsSync(DRAFTS_DIR))for(const b of readdirSync(DRAFTS_DIR))for(const f of readdirSync(join(DRAFTS_DIR,b)))if(f.endsWith('.json')&&!f.endsWith('.meta.json'))folderOf.set(f.slice(0,-5),b);
+ let readings=0,heldToCrops=0;
+ for(const f of records){
+  const n=f.slice(0,-5),raw=readJson(join(REVIEWS_DIR,f)),r=reviewSchema.safeParse(raw),last=r.success?r.data.rounds[r.data.rounds.length-1]:undefined;
+  const reads=last!==undefined&&needsReading(last),junctions=reads&&folderOf.has(n)?lastRoundJunctions(folderOf.get(n)!,n,last):undefined;
+  if(reads)readings++;
+  if(junctions)heldToCrops++;
+  assert.deepEqual(recordProblems(n,raw,{approvals,rows,lists,logDates,...(junctions?{junctions}:{})}),[],`${REVIEWS_DIR}/${f} is well formed`);
+ }
  const briefs=existsSync(BRIEFS_DIR)?readdirSync(BRIEFS_DIR).filter(f=>f.endsWith('.json')):[];
  for(const f of briefs){const b=briefSchema.parse(readJson(join(BRIEFS_DIR,f)));assert.equal(`${b.name}.json`,f,`${BRIEFS_DIR}/${f} is the brief of ${b.name}`);}
  /* drafts (D33 step 1): draftProblems, which shape-draft also runs. Planted drafts first, so the check is shown to
@@ -1199,7 +1237,7 @@ const P3_NAMES=Object.keys(KIT_SHAPE_NAMES).filter(n=>!(SPIKE as readonly string
   if(existsSync(ITEMS_FILE))assert.deepEqual(itemsProblems(readJson(ITEMS_FILE),names),[],`${ITEMS_FILE}'s draft lists are unique and name no shared class`);
  }
  for(const n of P3_NAMES){const f=join(REVIEWS_DIR,`${n}.json`);assert.deepEqual(recordProblems(n,existsSync(f)?readJson(f):undefined,{approvals,rows,lists,registered:true}),[],`${n} has a complete review record`);}
- console.log(`  review records: ${records.length} records, ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief, in its spec-list.json batch folder), ${P3_NAMES.length} P3 registry ids; the planted records, drafts, draft folders and synonym lists failed as they should`);
+ console.log(`  review records: ${records.length} records (${readings} last rounds from ${READING_FROM} with a reading of their views, ${heldToCrops} of them held to their round's own crops), ${briefs.length} briefs and ${drafts.length} drafts on disk (each draft with its sidecar and brief, in its spec-list.json batch folder), ${P3_NAMES.length} P3 registry ids; the planted records, drafts, draft folders and synonym lists failed as they should`);
  ok();
 }
 

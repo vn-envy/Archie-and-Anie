@@ -15,8 +15,9 @@ import type {IconArt,ShapeSpec} from '../../lib/shapes/types.ts';
  *  - assets/shapes/approvals.json: the owner's verdicts, append-only (3.10).
  *  recordProblems is the check: a P3 id with no record, a current cycle over its cap, a cycle with nothing of its own to
  *  open it, a pre-screen of a round it does not hold or a ruling on one that does not hold (adjudicationProblems), a
- *  staged outcome without a 64 px name-it hit on its last round (nameItHit), a last round whose spec or art is not the
- *  approved one, or a stuck spec approved without being marked stuck. */
+ *  staged outcome without a 64 px name-it hit on its last round (nameItHit), a critiqued last round from READING_FROM
+ *  without a sound reading of its views (readingProblems), a last round whose spec or art is not the approved one, or a
+ *  stuck spec approved without being marked stuck. */
 export const BRIEFS_DIR='assets/shapes/briefs',REVIEWS_DIR='assets/shapes/reviews',DRAFTS_DIR='assets/shapes/drafts';
 export const APPROVALS_FILE='assets/shapes/approvals.json',AUTHORING_FILE='assets/shapes/AUTHORING.md';
 export const DRAFTS_OUT='outputs/p3-drafts',NAMEIT_OUT='outputs/p3-nameit',ITEMS_FILE='docs/evaluations/blind-naming-2026-11/items.json';
@@ -85,6 +86,22 @@ export function draftProblems(name:string,files:{spec?:unknown;meta?:unknown;bri
  return out;
 }
 
+/** row: a "You see | Fix" row of AUTHORING.md, or `new` for a case the table does not hold yet */
+const finding=z.object({row:z.string().regex(/^(C\d{2,}|new)$/),where:text(80),note:text(240)}).strict();
+const note=text(240);
+/** The critic's reading of a round's views (D33 items 2 and 4), written view by view:
+ *  - exemplars: each of the record's 2 exemplars, read in its spec JSON and its sheet PNG
+ *    (outputs/p3-drafts/_exemplars/<name>.png);
+ *  - junctions: each crop of r<N>-crops.png (every G10 contact pair and G12 open line end, at 4x and 8x, light and
+ *    dark), numbered, kinded and named as the round's report numbers them: what it shows of seating or the line end;
+ *  - tones: each of the 6 states in r<N>-256.png: faces apart, the mark on its host.
+ *  readingProblems holds it to the record's exemplars and to the round's own junctions. */
+const reading=z.object({
+ exemplars:z.array(z.object({name,note}).strict()),
+ junctions:z.array(z.object({k:z.number().int().min(1),kind:z.enum(['contact','end']),parts:z.array(z.string().min(1)).min(1).max(2),note}).strict()),
+ tones:z.object({light:note,dark:note,'light-active':note,'dark-active':note,'mono-light':note,'mono-dark':note}).strict(),
+}).strict();
+export type RoundReading=z.infer<typeof reading>;
 const round=z.object({cycle:z.number().int().min(1),n:z.number().int().min(1),at:day,specSha256:sha,artSha256:sha,
  /** the brief this round was drawn against (the record's briefSha256 is the latest round's); absent on rounds drawn
      before 23 Oct's fix pass, whose brief was not kept */
@@ -93,14 +110,52 @@ const round=z.object({cycle:z.number().int().min(1),n:z.number().int().min(1),at
  sheet:text(200),crops:text(200),
  /** the round's name-it render, outputs/p3-nameit/<hex>.png (nameItRender) */
  nameItRender:text(200).optional(),
- /** row: a "You see | Fix" row of AUTHORING.md, or `new` for a case the table does not hold yet */
- findings:z.array(z.object({row:z.string().regex(/^(C\d{2,}|new)$/),where:text(80),note:text(240)}).strict()),
+ findings:z.array(finding),
  improved:z.array(text(160)),regressed:z.array(text(160)),
  /** the tokens and minutes the round took, when measured; null when not (a guess is not a measurement). A round run
      beside other shapes' rounds shares its time with them, so its minutes are null too, and batch-plan.md gives the
      wall-clock window */
- tokens:count.nullable(),minutes:z.number().min(0).nullable()}).strict();
+ tokens:count.nullable(),minutes:z.number().min(0).nullable(),
+ /** the critic's reading of the round's views; a critiqued round from READING_FROM holds one (readingProblems) */
+ reading:reading.optional(),
+ /** each critique of this round that a later one replaced, kept with the day and why (shape-draft --critique with
+     `correction`) */
+ corrections:z.array(z.object({at:day,why:text(800),
+  was:z.object({findings:z.array(finding),improved:z.array(text(160)),regressed:z.array(text(160)),reading:reading.optional()}).strict()}).strict()).optional()}).strict();
 export type ReviewRound=z.infer<typeof round>;
+/** From this day on, a critiqued round holds its reading (the process review of 29 Oct: batch 4's round 1.2 records
+ *  said "read in the skill's order" of crops, 256 px columns and exemplars the critic had not opened). */
+export const READING_FROM='2026-10-29';
+export const critiqued=(x:Pick<ReviewRound,'findings'|'improved'|'regressed'>)=>x.findings.length+x.improved.length+x.regressed.length>0;
+export const needsReading=(x:ReviewRound)=>x.at>=READING_FROM&&critiqued(x);
+/** A junction as the round's report numbers it (shape-draft's `junctions`): what a reading's crop note is held to. */
+export type JunctionRef={k:number;kind:'contact'|'end';parts:readonly string[]};
+/** What is wrong with round `x`'s reading, [] when nothing is: it is there; it notes each of the record's exemplars
+ *  once and no other; it notes no crop twice; and, when the round's junctions are known (the draft on disk is the
+ *  round's drawing), it notes each crop once, under the round's own number, kind and parts, and no crop the round does
+ *  not have. The 6 states' notes are the schema's. */
+export function readingProblems(x:ReviewRound,o:{exemplars:readonly string[];junctions?:readonly JunctionRef[]}):string[]{
+ const tag=`round ${x.cycle}.${x.n}`,r=x.reading,out:string[]=[];
+ if(!r)return [`${tag} is critiqued but holds no reading of its views (D33 items 2 and 4): a note on each exemplar's spec and sheet, on each crop of ${x.crops} and on each of the 6 states at 256 px`];
+ const seen=new Set<string>();
+ for(const e of r.exemplars){
+  if(seen.has(e.name))out.push(`${tag}'s reading notes the exemplar ${e.name} twice`);
+  else if(!o.exemplars.includes(e.name))out.push(`${tag}'s reading notes ${e.name}, which is not one of the record's exemplars (${o.exemplars.join(', ')||'none'})`);
+  seen.add(e.name);
+ }
+ for(const e of o.exemplars)if(!seen.has(e))out.push(`${tag}'s reading has no note on the exemplar ${e} (its spec JSON and sheet PNG, D33 item 2)`);
+ const ks=new Set<number>(),what=(j:{k:number;kind:string;parts:readonly string[]})=>`#${j.k} ${j.kind} ${j.parts.join(' on ')}`;
+ for(const j of r.junctions){if(ks.has(j.k))out.push(`${tag}'s reading notes crop #${j.k} twice`);ks.add(j.k);}
+ if(o.junctions){
+  for(const j of o.junctions){
+   const got=r.junctions.find(y=>y.k===j.k);
+   if(!got)out.push(`${tag}'s reading has no note on crop ${what(j)} (D33 item 4)`);
+   else if(got.kind!==j.kind||got.parts.join('\u0000')!==j.parts.join('\u0000'))out.push(`${tag}'s reading calls crop #${j.k} ${got.kind} ${got.parts.join(' on ')}, but the round's crop is ${what(j)}`);
+  }
+  for(const y of r.junctions)if(!o.junctions.some(j=>j.k===y.k))out.push(`${tag}'s reading notes crop #${y.k}, which the round does not have (it has ${o.junctions.length})`);
+ }
+ return out;
+}
 const cycle=z.object({cycle:z.number().int().min(1),opened:z.enum(['first','redraw','floor','stuck']),batch:batch.optional(),note:text(240).optional()}).strict();
 export type ReviewCycle=z.infer<typeof cycle>;
 const guesses=z.array(text(40)).max(3);
@@ -163,7 +218,10 @@ export type RecordContext={approvals:Approvals;
  /** the draft synonym lists (items.json), which an adjudicated hit is held to */
  lists?:DraftLists;
  /** the dates of the integrator log's headings (readLogDates), which a ruling's source is held to */
- logDates?:ReadonlySet<string>};
+ logDates?:ReadonlySet<string>;
+ /** the junctions of the last round's drawing, when the draft on disk is that drawing (shape-draft's
+     lastRoundJunctions), which its reading is held to */
+ junctions?:readonly JunctionRef[]};
 export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
  if(raw===undefined)return [`${n}: no review record (${REVIEWS_DIR}/${n}.json)`];
  const parsed=reviewSchema.safeParse(raw);
@@ -231,6 +289,8 @@ export function recordProblems(n:string,raw:unknown,ctx:RecordContext):string[]{
   if(!syn){if(ni.hit64)say(`the latest pre-screen's hit64 is true, but there is no draft synonym list for ${n} to score it`);}
   else if(hits(ni.px64,syn)!==ni.hit64)say(`the latest pre-screen's hit64 is ${ni.hit64}, but its 64 px guesses score ${!ni.hit64} against ${n}'s draft synonym list`);
  }
+ /* the critic's reading of the last round's views (D33 items 2 and 4), once it is critiqued */
+ if(last&&needsReading(last))for(const m of readingProblems(last,{exemplars:r.exemplars,junctions:ctx.junctions}))say(m);
  if(r.outcome==='staged'){
   const h=ni?nameItHit(n,ni,ctx.lists,ctx.logDates):undefined;
   if(!ni||!h!.hit)say(`staged with no 64 px name-it hit (D33 item 7)${h?`: ${h.why}`:''}`);

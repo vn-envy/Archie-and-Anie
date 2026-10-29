@@ -191,12 +191,17 @@
     {
      "row": "new",
      "where": "every part",
-     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+     "note": "round 1.1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
     },
     {
      "row": "new",
-     "where": "r2-vs-r1",
-     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+     "where": "r2-crops, r2-256, exemplars",
+     "note": "read on 29 Oct in the fix pass: both exemplars' spec and sheet, each crop of r2-crops.png and each state of r2-256.png (round 1.1's art); every crop is a contact and seated; no open line end"
+    },
+    {
+     "row": "new",
+     "where": "f (mono-dark, 24 px)",
+     "note": "the flame lies flat and is 15 units: a red dot at 24 px, and in mono-dark pale grey on white; the cooker reads by its door and rings"
     }
    ],
    "improved": [
@@ -206,7 +211,109 @@
     "the part ids no longer say what each part is; the brief's jobs do"
    ],
    "tokens": null,
-   "minutes": null
+   "minutes": null,
+   "reading": {
+    "exemplars": [
+     {
+      "name": "ballot_box",
+      "note": "spec and sheet: a box, a label plate with a check on its face, a slot plate, a card ballot in it; each plate reads on its face in all 6 states. Here: the oven door is a dark plate on the box's front face, as the label is"
+     },
+     {
+      "name": "raindrop",
+      "note": "spec and sheet: a ground plate, a ring lying on it, a lathe drop (it floats by design), a 3-ball cloud; the ring reads in every state. Here: the burner rings lie flat on the top, as the drop's ring lies on its ground"
+     }
+    ],
+    "junctions": [
+     {
+      "k": 1,
+      "kind": "contact",
+      "parts": [
+       "k",
+       "b"
+      ],
+      "note": "4x and 8x, light and dark: the raised back panel stands on the top's back edge; its foot is one stroke on the top; flush"
+     },
+     {
+      "k": 2,
+      "kind": "contact",
+      "parts": [
+       "d",
+       "b"
+      ],
+      "note": "the dark door plate lies on the front face; its edge shows its thickness as a second line; flush"
+     },
+     {
+      "k": 3,
+      "kind": "contact",
+      "parts": [
+       "r",
+       "b"
+      ],
+      "note": "burner ring r lies flat on the top: an amber ellipse ring, no gap"
+     },
+     {
+      "k": 4,
+      "kind": "contact",
+      "parts": [
+       "s",
+       "b"
+      ],
+      "note": "burner ring s lies flat on the top, as r does"
+     },
+     {
+      "k": 5,
+      "kind": "contact",
+      "parts": [
+       "t",
+       "b"
+      ],
+      "note": "burner ring t lies flat on the top, as r does"
+     },
+     {
+      "k": 6,
+      "kind": "contact",
+      "parts": [
+       "f",
+       "b"
+      ],
+      "note": "the red flame is a leaf plate lying on the top in the front burner: seated flush, but it reads as a red bean on the hob more than a flame"
+     }
+    ],
+    "tones": {
+     "light": "a white cooker with amber edges, a dark door and a red flame (L* 0.48 on 1.00): apart",
+     "dark": "a pale body and a black door; the flame salmon (0.69 on 0.94)",
+     "light-active": "the back panel's top tints amber; the rest as light",
+     "dark-active": "the back panel lightens; the rest as dark",
+     "mono-light": "a grey flame with a dark outline on the white top",
+     "mono-dark": "the body is one white shape; the flame, pale grey on white (0.84 on 0.96), nearly vanishes"
+    }
+   },
+   "corrections": [
+    {
+     "at": "2026-10-29",
+     "why": "The critique of 29 Oct said \"read in the skill's order\", but its crops (r2-crops.png), its 256 px column (r2-256.png) and both exemplars' spec and sheet were not opened (the process review of 29 Oct). This critique reads them view by view; the reading holds each note. No crop shows a seating fault, and the round has no open line end, so no new round is drawn.",
+     "was": {
+      "findings": [
+       {
+        "row": "new",
+        "where": "every part",
+        "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+       },
+       {
+        "row": "new",
+        "where": "r2-vs-r1",
+        "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+       }
+      ],
+      "improved": [
+       "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+      ],
+      "regressed": [
+       "the part ids no longer say what each part is; the brief's jobs do"
+      ]
+     }
+    }
+   ]
   }
  ]
 }

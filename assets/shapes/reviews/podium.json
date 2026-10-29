@@ -191,12 +191,12 @@
     {
      "row": "new",
      "where": "every part",
-     "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+     "note": "round 1.1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
     },
     {
      "row": "new",
-     "where": "r2-vs-r1",
-     "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+     "where": "r2-crops, r2-256, exemplars",
+     "note": "read on 29 Oct in the fix pass: both exemplars' spec and sheet, each crop of r2-crops.png and each state of r2-256.png (round 1.1's art); every crop is a contact and seated; no open line end"
     }
    ],
    "improved": [
@@ -206,7 +206,91 @@
     "the part ids no longer say what each part is; the brief's jobs do"
    ],
    "tokens": null,
-   "minutes": null
+   "minutes": null,
+   "reading": {
+    "exemplars": [
+     {
+      "name": "seedling",
+      "note": "spec and sheet: a soil box, a seed ball, a tube stem, two leaf plates; the stem's foot lands in the seed; the leaves dark in mono. Here: the microphone's stalk is a tube whose foot lands on the reading top, as the stem's lands in the seed"
+     },
+     {
+      "name": "leaf",
+      "note": "spec and sheet: a ground plate, an upright leaf plate, a tube stem whose foot lands on the ground; the leaf reads at 24 px. Here: the seal is a plate on the column's face, and the tube's end lands on a part, not in the air"
+     }
+    ],
+    "junctions": [
+     {
+      "k": 1,
+      "kind": "contact",
+      "parts": [
+       "t",
+       "c"
+      ],
+      "note": "4x and 8x, light and dark: the column's edges run up into the top's underside; the top overhangs the column all round; flush"
+     },
+     {
+      "k": 2,
+      "kind": "contact",
+      "parts": [
+       "s",
+       "c"
+      ],
+      "note": "the round seal is a disc plate on the column's front face; its back edge lies on the face and its rim shows its thickness; flush"
+     },
+     {
+      "k": 3,
+      "kind": "contact",
+      "parts": [
+       "k",
+       "t"
+      ],
+      "note": "the stalk's foot is a round tube end on the top; its outline closes on the face; no gap"
+     },
+     {
+      "k": 4,
+      "kind": "contact",
+      "parts": [
+       "k",
+       "m"
+      ],
+      "note": "the stalk enters the microphone head; its rim meets the head's outline in one stroke"
+     }
+    ],
+    "tones": {
+     "light": "a pale blue column, a white top and seal, a dark microphone: the seal (L* 1.00) on the column (0.91) reads by its rim",
+     "dark": "a dark column; the white seal (0.94 on 0.35) reads strongly",
+     "light-active": "the top tints blue; the dark microphone still reads on it",
+     "dark-active": "the top lightens; the microphone reads dark on it",
+     "mono-light": "a white top, a grey column, a white seal, a black microphone: reads",
+     "mono-dark": "a white seal on a dark column; the microphone head dark with a white outline"
+    }
+   },
+   "corrections": [
+    {
+     "at": "2026-10-29",
+     "why": "The critique of 29 Oct said \"read in the skill's order\", but its crops (r2-crops.png), its 256 px column (r2-256.png) and both exemplars' spec and sheet were not opened (the process review of 29 Oct). This critique reads them view by view; the reading holds each note. No crop shows a seating fault, and the round has no open line end, so no new round is drawn.",
+     "was": {
+      "findings": [
+       {
+        "row": "new",
+        "where": "every part",
+        "note": "round 1's drawing with one-letter part ids, as the 25 Oct batch-plan note set for batch 4: the art's sha256 is round 1's, only the spec's text is shorter"
+       },
+       {
+        "row": "new",
+        "where": "r2-vs-r1",
+        "note": "read in the skill's order: the views are round 1's, so its findings hold as written"
+       }
+      ],
+      "improved": [
+       "one-letter part ids: batch 4's specs add 1,191 B gzip instead of 1,306 (zlib 6, after batches 1-3)"
+      ],
+      "regressed": [
+       "the part ids no longer say what each part is; the brief's jobs do"
+      ]
+     }
+    }
+   ]
   }
  ]
 }

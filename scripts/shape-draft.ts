@@ -1,9 +1,9 @@
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,draftProblems,fold,hits,jsonSha256,
- nameItHit,nameItRender,readApprovals,readJson,readLists,readLogDates,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
- type Technique} from './lib/authoring.ts';
+import {APPROVALS_FILE,BRIEFS_DIR,DRAFTS_DIR,DRAFTS_OUT,ITEMS_FILE,NAMEIT_OUT,READING_FROM,REVIEWS_DIR,adjudicationProblems,artSha256,briefSchema,capOf,craftRows,critiqued,draftProblems,fold,hits,jsonSha256,
+ nameItHit,nameItRender,needsReading,readApprovals,readJson,readLists,readLogDates,readingProblems,recordProblems,reviewSchema,roundTag,specSha256,synonymsOf,type Adjudication,type ShapeBrief,type ShapeReview,
+ type JunctionRef,type ReviewRound,type Technique} from './lib/authoring.ts';
 import {RASTER_GATES,g6,g8,gating,libraryLabels,libraryRasters,partLayers,similarity,statusLine,thresholds,type Neighbour,type RasterGate,type RasterIssue,type SidecarText} from './lib/gates-raster.ts';
 import {loadMotifs,motifFlags,motifGate} from './lib/motifs.ts';
 import {FRAME,FULL,label,labelWidth,mask,morph,pngOf,rasterArt,type Box} from './lib/raster.ts';
@@ -42,8 +42,14 @@ import {ART_STATES,type ArtState,type IconArt,type ShapeSpec} from '../lib/shape
  *    - outputs/p3-nameit/<hex>.png: the 24, 32 and 64 px light renders alone, for the name-it pre-screen;
  *    and appends round N to assets/shapes/reviews/<name>.json, with the brief's sha256 and the name-it render's path
  *    (tokens and minutes null until a critique gives measured ones). --open starts a new review cycle first; --dry
- *    writes the same views as dry-* (overwriting the last dry run's) and leaves the record alone.
- *  ... --critique <file.json>  {findings, improved, regressed, tokens, minutes} for the last round
+ *    writes the same views as dry-* (overwriting the last dry run's) and leaves the record alone. From READING_FROM
+ *    (29 Oct 2026) it refuses a new round while the round before it has no critique with a sound reading.
+ *  ... --critique <file.json>  {findings, improved, regressed, tokens, minutes, reading?, correction?} for the last
+ *                              round. `reading` is the critic's note on each view (authoring.ts, readingProblems): each
+ *                              exemplar, each crop of r<N>-crops.png by its number, and each state of r<N>-256.png; a
+ *                              critique from READING_FROM needs one, held to the round's own junctions (the draft on disk
+ *                              must still be the round's drawing). A critique that replaces one already recorded needs
+ *                              `correction` (why), and the record keeps the one it replaces in the round's corrections
  *  ... --name-it <file.json>   {render, px24, px32, px64}: the pre-screen's guesses of the last round's name-it render
  *                              (its path), scored against the draft synonym list; the pre-screen before it moves to
  *                              earlierNameIt, with its ruling
@@ -304,11 +310,18 @@ export async function draftRound(batch:string,name:string,o:{round:number;dry?:b
   if(problems.length)throw new Error(`shape-draft: the new cycle would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  }
  const cycle=record.cycles[record.cycles.length-1].cycle,done=record.rounds.filter(x=>x.cycle===cycle).length;
+ const prev=record.rounds[record.rounds.length-1];
  if(!o.dry){
   if(o.round!==done+1)throw new Error(`shape-draft: cycle ${cycle} has ${done} round${done===1?'':'s'}, so this is round ${done+1}, not ${o.round}`);
   if(o.round>capOf(cycle))throw new Error(`shape-draft: cycle ${cycle} is at its cap of ${capOf(cycle)} rounds; mark it stuck (--stuck) for the owner`);
+  /* the round before is read, view by view, before the next is drawn (D33 item 4) */
+  if(prev&&prev.at>=READING_FROM){
+   if(!critiqued(prev))throw new Error(`shape-draft: round ${prev.cycle}.${prev.n} has no critique yet; read its views and record them with --critique before round ${cycle}.${o.round}`);
+   const bad=readingProblems(prev,{exemplars:record.exemplars});
+   if(bad.length)throw new Error(`shape-draft: round ${prev.cycle}.${prev.n}'s reading does not hold, so round ${cycle}.${o.round} waits:\n  ${bad.join('\n  ')}`);
+  }
  }
- const tag=o.dry?'dry':roundTag(cycle,o.round),base=join(p.dir,tag),prev=record.rounds[record.rounds.length-1];
+ const tag=o.dry?'dry':roundTag(cycle,o.round),base=join(p.dir,tag);
  const neighbours=eight.nearest.map(n=>({id:n.id,art:n.id.startsWith('shape:')?compileShape(KIT_SHAPES[KIT_SHAPE_NAMES[n.id.slice(6)]]):artFor(n.id as IconId)}));
  const failing=Object.entries(issuesByGate(issues,ran)).filter(([,v])=>!v.pass).map(([g])=>g);
  const title=`${name} ${tag} ${failing.length?`fails ${failing.join(' ')}`:'gates pass'}`;
@@ -344,8 +357,8 @@ function exemplarSheet(n:string):string{
  if(!existsSync(f))write(f,sheetPng(`${n} (approved)`,compileShape(KIT_SHAPES[KIT_SHAPE_NAMES[n]]),[]));
  return f;
 }
-function saveRecord(name:string,file:string,r:ShapeReview){
- const problems=recordProblems(name,r,{approvals:readApprovals(),rows:craftRows(),lists:readLists(),logDates:readLogDates()});
+function saveRecord(name:string,file:string,r:ShapeReview,junctions?:readonly JunctionRef[]){
+ const problems=recordProblems(name,r,{approvals:readApprovals(),rows:craftRows(),lists:readLists(),logDates:readLogDates(),...(junctions?{junctions}:{})});
  if(problems.length)throw new Error(`shape-draft: the record would not pass check-shapes:\n  ${problems.join('\n  ')}`);
  write(file,pretty(r));
 }
@@ -354,12 +367,37 @@ function loadRecord(name:string):{file:string;r:ShapeReview}{
  if(!existsSync(file))throw new Error(`shape-draft: ${file} does not exist; run a round first`);
  return {file,r:reviewSchema.parse(readJson(file))};
 }
-export function critique(name:string,f:string){
- const {file,r}=loadRecord(name),c=readJson(f) as Partial<ShapeReview['rounds'][number]>,last=r.rounds[r.rounds.length-1];
+/** The junctions of round `last`'s drawing, numbered as its crops are (junctions), when the draft on disk
+ *  (assets/shapes/drafts/<batch>/<name>.json) is still that drawing; undefined when it is not there or has changed
+ *  since. [] when the parts cannot be told apart, as the round's crops then show none. check-shapes, --critique and
+ *  --model-check-pack hold a reading's crop notes to them. */
+export function lastRoundJunctions(batch:string,name:string,last:Pick<ReviewRound,'specSha256'>):JunctionRef[]|undefined{
+ const f=pathsOf(batch,name).spec;if(!existsSync(f))return undefined;
+ const spec=parseShapeSpec(readJson(f));
+ if(specSha256(spec)!==last.specSha256)return undefined;
+ try{return junctions(spec,compileReport(spec)).map(({k,kind,parts})=>({k,kind,parts}));}catch{return [];}
+}
+export function critique(name:string,f:string,batch?:string){
+ const {file,r}=loadRecord(name),last=r.rounds[r.rounds.length-1];
+ const c=readJson(f) as Partial<Pick<ReviewRound,'findings'|'improved'|'regressed'|'tokens'|'minutes'|'reading'>>&{correction?:string};
  if(!last)throw new Error('shape-draft: no round to critique');
- for(const k of ['findings','improved','regressed','tokens','minutes'] as const)if(c[k]!==undefined)(last as Record<string,unknown>)[k]=c[k];
- saveRecord(name,file,reviewSchema.parse(r));
- return last;
+ const text=['findings','improved','regressed'] as const;
+ /* a critique that replaces one already recorded says why, and the record keeps the one it replaces */
+ if((critiqued(last)&&text.some(k=>c[k]!==undefined))||(last.reading&&c.reading!==undefined)){
+  if(!c.correction)throw new Error(`shape-draft: round ${last.cycle}.${last.n} already has a critique; give "correction" (why it is replaced), and the record keeps the old one in the round's corrections`);
+  last.corrections=[...(last.corrections??[]),{at:today(),why:c.correction,was:{findings:last.findings,improved:last.improved,regressed:last.regressed,...(last.reading?{reading:last.reading}:{})}}];
+ }else if(c.correction)throw new Error(`shape-draft: "correction" replaces a critique, and round ${last.cycle}.${last.n} has none to replace`);
+ for(const k of [...text,'tokens','minutes','reading'] as const)if(c[k]!==undefined)(last as Record<string,unknown>)[k]=c[k];
+ const parsed=reviewSchema.parse(r),at=parsed.rounds[parsed.rounds.length-1];
+ /* from READING_FROM, a critique carries its reading, held to the round's own crops: the draft must still be its drawing */
+ let js:JunctionRef[]|undefined;
+ if(needsReading(at)){
+  if(!batch)throw new Error(`shape-draft: a critique from ${READING_FROM} needs the draft's <batch>/<name>, to hold its reading to the round's crops`);
+  js=lastRoundJunctions(batch,name,at);
+  if(!js)throw new Error(`shape-draft: ${pathsOf(batch,name).spec} is not round ${at.cycle}.${at.n}'s drawing (it changed, or is gone), so its reading cannot be held to the round's crops`);
+ }
+ saveRecord(name,file,parsed,js);
+ return at;
 }
 export function nameIt(name:string,f:string){
  const {file,r}=loadRecord(name),g=readJson(f) as {render?:string;px24:string[];px32:string[];px64:string[]},last=r.rounds[r.rounds.length-1];
@@ -466,6 +504,12 @@ export function modelCheckPack(out:string,label:string,targets:readonly string[]
    throw new Error(`shape-draft: ${batch}/${name} is not round ${last.cycle}.${last.n}'s drawing (it changed after its last round); draw a round first`);
   const hard=Object.entries(last.gates).filter(([g,v])=>!v.pass&&(!raster(g)||gating(th,g as RasterGate,batchOf(batch)))).map(([g])=>g);
   if(hard.length)throw new Error(`shape-draft: ${name}'s round ${last.cycle}.${last.n} fails ${hard.join(', ')}`);
+  /* a round from READING_FROM goes to the check only once its views are read, crop by crop (D33 item 4) */
+  if(last.at>=READING_FROM){
+   if(!critiqued(last))throw new Error(`shape-draft: ${name}'s round ${last.cycle}.${last.n} has no critique yet`);
+   const bad=readingProblems(last,{exemplars:r.exemplars,junctions:lastRoundJunctions(batch,name,last)});
+   if(bad.length)throw new Error(`shape-draft: ${name}'s round ${last.cycle}.${last.n} is not read yet:\n  ${bad.join('\n  ')}`);
+  }
   const synonyms=Object.hasOwn(lists.items,name)?lists.items[name].synonyms:undefined;
   if(!synonyms?.length)throw new Error(`shape-draft: ${ITEMS_FILE} holds no draft synonym list for ${name}`);
   const entry:ModelCheckEntry={name,batch,cycle:last.cycle,n:last.n,round:roundTag(last.cycle,last.n),specSha256:last.specSha256,artSha256:last.artSha256,outcome:r.outcome??null};
@@ -507,7 +551,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]??'').href&&process.argv[2]===
   '       ... --critique <file.json> | --name-it <file.json> | --adjudicate <file.json> [--replace] | --stage | --stuck');process.exit(2);}
  const [,batch,name]=m;
  try{
-  if(arg('--critique')){const r=critique(name,arg('--critique')!);console.log(`shape-draft: round ${r.cycle}.${r.n} of ${name}: ${r.findings.length} findings, ${r.improved.length} improved, ${r.regressed.length} regressed`);}
+  if(arg('--critique')){const r=critique(name,arg('--critique')!,batch);console.log(`shape-draft: round ${r.cycle}.${r.n} of ${name}: ${r.findings.length} findings, ${r.improved.length} improved, ${r.regressed.length} regressed`);}
   else if(arg('--name-it')){const r=nameIt(name,arg('--name-it')!);console.log(`shape-draft: name-it for ${name}: ${r.hit64?'a hit':'no hit'} at 64 px${r.collisions.length?`; collision candidates ${r.collisions.join(', ')}`:''}`);}
   else if(arg('--adjudicate')){const {run,verdict}=adjudicate(name,arg('--adjudicate')!,process.argv.includes('--replace'));console.log(`shape-draft: the ruling on round ${run.cycle}.${run.n}'s pre-screen of ${name} is recorded: ${verdict.hit?'it stages':'it does not stage'} (${verdict.why})`);}
   else if(process.argv.includes('--stage')||process.argv.includes('--stuck')){const r=outcome(name,process.argv.includes('--stage')?'staged':'stuck',batch);console.log(`shape-draft: ${name} is ${r.outcome}`);}
