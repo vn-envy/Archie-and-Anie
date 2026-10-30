@@ -1,0 +1,107 @@
+{
+ "slug": "robot-umpire",
+ "topic": "How a robot umpire calls a strike",
+ "kind": "daily",
+ "trend": {
+  "what": "The 2026 World Series (23-28 October; won 4-1 on 28 October) was the first played with Major League Baseball's automated ball-strike (ABS) challenge system, the 'robot umpire' that settles challenged ball and strike calls with tracking cameras. Coverage from 23 to 29 October followed it game by game: the first ABS challenge in World Series history (Game 1, 23 October, overturned), a catcher's run of successful challenges, a hitter's successful challenge in Game 4's 8th inning, and AP's 28-29 October story on the series MVP whose ABS overturns were part of the story. The video explains the generic mechanism (tracking cameras, triangulation, the tracked pitch, the batter-sized zone at the middle of the plate, the challenge). It names no team, player, broadcaster or camera maker on screen and claims no specific challenge.",
+  "where": [
+   "news: MLB.com video (23 Oct 2026): the first ABS challenge in World Series history, a called ball overturned to a strike",
+   "news: Heavy (27 Oct 2026): a catcher's four successful ball-strike challenges in Game 3",
+   "news: CNN live coverage of Game 4 (28 Oct 2026, UTC): a hitter's successful ABS challenge in the 8th inning",
+   "news: AP via WSLS (28-29 Oct 2026): the World Series MVP's 10 ABS overturns in the first Series with the system",
+   "social: no platform trend list or view counts were verified; the trend rests on the coverage above and the series itself"
+  ],
+  "seen": "23-29 October 2026, searched 30 October 2026; the coverage cited is within the 7 days before the post date, 30 October 2026"
+ },
+ "sources": [
+  {
+   "title": "Major League Baseball, press release: MLB announces ABS Challenge System coming to the Major Leagues beginning in the 2026 season",
+   "url": "https://www.mlb.com/press-release/press-release-mlb-announces-abs-challenge-system-coming-to-the-major-leagues-beginning-in-the-2026-season"
+  },
+  {
+   "title": "Baseball Savant (MLB), ABS Dashboard",
+   "url": "https://baseballsavant.mlb.com/abs"
+  },
+  {
+   "title": "Major League Baseball, 5 things fans need to know about ABS Challenge System (2026)",
+   "url": "https://www.mlb.com/news/abs-challenge-system-2026-mlb-season-overview"
+  },
+  {
+   "title": "Sports Illustrated, How the ABS challenge system works (2026)",
+   "url": "https://www.si.com/mlb/how-abs-challenge-system-works"
+  },
+  {
+   "title": "The Physics Teacher, Vol. 47 (2009), The Anatomy of a Pitch: Doing Physics with PITCHf/x Data (Kagan), California State University, Chico",
+   "url": "https://physics.csuchico.edu/baseball/Pubs/PitchFX.pdf"
+  },
+  {
+   "title": "University of Illinois Grainger College of Engineering (2012), The Knuckleball Mystique (Nathan)",
+   "url": "https://grainger.illinois.edu/news/stories/2012-06-19-knuckleball-mystique-using-pitchfx-distinguish-perception-reality"
+  },
+  {
+   "title": "The Hardball Times (2020), There's Lots of Physics To Do Now That Hawk-Eye Is Up and Running (Kagan)",
+   "url": "https://tht.fangraphs.com/theres-lots-of-physics-to-do-now-that-hawk-eye-is-up-and-running"
+  },
+  {
+   "title": "Exploratorium, Biological Baseball (Carlson)",
+   "url": "https://annex.exploratorium.edu/baseball/articles/biological-baseball.html"
+  },
+  {
+   "title": "Major League Baseball, Brewers get measured for ABS challenge system (2026)",
+   "url": "https://www.mlb.com/news/brewers-get-measured-for-abs-challenge-system"
+  },
+  {
+   "title": "Mondaq (2026), How The Hawk-Eye System And Intellectual Property Are Reshaping Baseball Officiating",
+   "url": "https://webiis08.mondaq.com/uk/patent/1779756/how-the-hawkeye-system-and-intellectual-property-are-reshaping-baseball-officiating"
+  },
+  {
+   "title": "AP via WSLS, World Series MVP's .381 average and 10 ABS overturns (28 Oct 2026)",
+   "url": "https://www.wsls.com/sports/2026/10/29/milwaukees-william-contreras-wins-world-series-mvp-with-381-average-10-abs-overturns/"
+  },
+  {
+   "title": "CNN, Game 4 live coverage of the World Series (28 Oct 2026)",
+   "url": "https://www.cnn.com/2026/10/28/sport/live-news/game-4-world-series"
+  },
+  {
+   "title": "Heavy, a catcher's perfect night of ABS challenges in Game 3 (27 Oct 2026)",
+   "url": "https://heavy.com/sports/mlb/milwaukee-brewers/william-contreras-abs-challenges-world-series/"
+  },
+  {
+   "title": "Major League Baseball, video: the first World Series ABS challenge (23 Oct 2026)",
+   "url": "https://www.mlb.com/video/jacob-misiorowski-called-strike-to-victor-mesa-jr-capture-review"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How baseball's robot umpire calls a strike",
+  "shortsTitle": "How a robot umpire calls a strike",
+  "hook": "The first World Series with a robot umpire just ended. Here's how twelve cameras settle a challenged ball or strike.",
+  "lines": [
+   "Each camera sees the ball as a flat dot, but two cameras' sight lines cross at just one point, and frame after frame those points trace the pitch to a fraction of an inch.",
+   "The zone is set for each batter, from 27 to 53.5 percent of their height and 17 inches wide, and judged as the ball passes the middle of the plate: touch it and it's a strike."
+  ],
+  "hashtags": [
+   "#baseball",
+   "#howitworks",
+   "#science",
+   "#technology",
+   "#physics"
+  ],
+  "hashtagsX": [
+   "#baseball",
+   "#science"
+  ],
+  "tags": [
+   "how the robot umpire works",
+   "automated ball strike system",
+   "strike zone",
+   "pitch tracking",
+   "triangulation",
+   "baseball physics",
+   "challenge system",
+   "how it works",
+   "sports technology",
+   "isometric animation"
+  ],
+  "sourcesLine": "Major League Baseball; Baseball Savant; Sports Illustrated; The Physics Teacher; University of Illinois; The Hardball Times; Exploratorium; Mondaq; The Associated Press; CNN; Heavy."
+ }
+}
