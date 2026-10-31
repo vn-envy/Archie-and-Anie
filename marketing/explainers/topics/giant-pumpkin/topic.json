@@ -1,0 +1,86 @@
+{
+ "slug": "giant-pumpkin",
+ "topic": "How a giant pumpkin gets so heavy",
+ "kind": "daily",
+ "trend": {
+  "what": "On 10 October 2026 a giant pumpkin weighed in at 3,156 lb (1,431.5 kg) at a Rhode Island weigh-off, verified by Guinness World Records as the heaviest pumpkin ever and the first fruit over 3,000 lb. This week (26-27 October) it was turned into a Guinness-record heaviest jack-o'-lantern and unveiled at Salem Common, Massachusetts, covered on 28 October by MassLive (via Yahoo News) and Boston Globe Media, in the run-up to Halloween (31 October). The video explains the generic mechanism (water up the xylem, sugar from the leaves along the phloem by pressure flow, and what breeding changed in giants). It names no grower, company or brand on screen, and shows no carving.",
+  "where": [
+   "news: Guinness World Records, Heaviest pumpkin (record of 10 Oct 2026, 1,431.5 kg / 3,156 lb)",
+   "news: MassLive via Yahoo News (28 Oct 2026): the 3,156-pound pumpkin carved in Salem into the world's heaviest jack-o'-lantern",
+   "news: Boston Globe Media (28 Oct 2026): the record jack-o'-lantern unveiled at Salem Common; the pumpkin grew over 123 days",
+   "social: Halloween (31 Oct) is the week's seasonal trend; no platform trend list or view counts were verified, so the trend rests on the coverage above"
+  ],
+  "seen": "26-28 October 2026, searched 31 October 2026; the coverage cited is within the 7 days before the post date, 31 October 2026"
+ },
+ "sources": [
+  {
+   "title": "Science News Explores (2020), Here's how giant pumpkins get so big (Brookshire)",
+   "url": "https://www.snexplores.org/article/heres-how-giant-pumpkins-get-so-big"
+  },
+  {
+   "title": "Smithsonian Magazine (2015), The Secret to Growing the World's Largest Pumpkin (Wei-Haas)",
+   "url": "https://www.smithsonianmag.com/science-nature/surprising-science-giant-pumpkins-180957099/"
+  },
+  {
+   "title": "OpenStax, Biology 2e (Rice University), 30.5 Transport of Water and Solutes in Plants",
+   "url": "https://openstax.org/books/biology-2e/pages/30-5-transport-of-water-and-solutes-in-plants"
+  },
+  {
+   "title": "OpenStax, Biology 2e (Rice University), 8.1 Overview of Photosynthesis",
+   "url": "https://openstax.org/books/biology-2e/pages/8-1-overview-of-photosynthesis"
+  },
+  {
+   "title": "Guinness World Records, Heaviest pumpkin",
+   "url": "https://www.guinnessworldrecords.com/world-records/heaviest-pumpkin"
+  },
+  {
+   "title": "Plant, Cell & Environment (2015), The making of giant pumpkins: how selective breeding changed the phloem of Cucurbita maxima from source to sink (Savage, Haines and Holbrook), abstract at the US National Library of Medicine",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/25546629/"
+  },
+  {
+   "title": "University of Georgia Cooperative Extension, Water at UGA (2025), Bonus Water Fun Fact: Halloween Edition (Hawkins)",
+   "url": "https://site.extension.uga.edu/water/?p=1493"
+  },
+  {
+   "title": "MassLive via Yahoo News, A 3,156-pound jack-o'-lantern unveiled in Salem just set a new world record (28 Oct 2026)",
+   "url": "https://www.yahoo.com/news/articles/3-156-pound-jack-o-172059279.html"
+  },
+  {
+   "title": "Boston Globe Media, a world-record jack-o'-lantern debuts in Salem (28 Oct 2026)",
+   "url": "https://www.boston.com/news/local-news/2026/10/28/chicken-finger-king-debuts-world-record-jack-o-lantern-in-salem/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a giant pumpkin grows to 3,156 pounds",
+  "shortsTitle": "How a giant pumpkin gets so heavy",
+  "hook": "In October 2026 the heaviest pumpkin ever weighed in at 3,156 pounds. Here's how one plant pipes that much water and sugar into a single fruit.",
+  "lines": [
+   "Roots take in water and the xylem carries it along the vine; the leaves use sunlight to make sugar, which the phloem carries to the fruit, pushed by pressure.",
+   "Breeding gave giants more phloem in their stalks, and growers let just one pumpkin grow on each plant, so no other fruit competes for that sugar."
+  ],
+  "hashtags": [
+   "#pumpkin",
+   "#halloween",
+   "#howitworks",
+   "#science",
+   "#biology"
+  ],
+  "hashtagsX": [
+   "#pumpkin",
+   "#science"
+  ],
+  "tags": [
+   "how giant pumpkins grow",
+   "giant pumpkin",
+   "heaviest pumpkin",
+   "phloem",
+   "xylem",
+   "photosynthesis",
+   "pressure flow",
+   "plant biology",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "Science News Explores; Smithsonian Magazine; OpenStax Biology; Guinness World Records; Plant, Cell & Environment; University of Georgia Extension; MassLive; Boston Globe Media."
+ }
+}
