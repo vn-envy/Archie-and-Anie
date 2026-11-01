@@ -1,0 +1,77 @@
+{
+ "slug": "earth-tilt",
+ "topic": "How Earth's tilt shortens the days",
+ "kind": "daily",
+ "trend": {
+  "what": "Daylight saving time ends in most of the US at 2 a.m. on Sunday 1 November 2026 (clocks 'fall back' an hour; Europe's clocks went back on 25 October), covered all week by local news (ABC7 on 30 October 2026, among many). The clock change is the week's seasonal talking point; the video explains the astronomy underneath it: the days have been shrinking since the June solstice because of Earth's axial tilt, and moving the clock only shifts the daylight. It takes no side on whether the clock change should continue (a bill in Congress is mentioned nowhere).",
+  "where": [
+   "news: ABC7 Los Angeles (30 Oct 2026): daylight saving time ends on 1 November 2026 at 2 a.m.; clocks fall back an hour",
+   "news: local US outlets through the week (the clock change, sunrise and sunset an hour earlier by the clock)",
+   "social: the twice-yearly clock change is a recurring trend; no platform trend list or view counts were verified, so the trend rests on the coverage above and the date itself"
+  ],
+  "seen": "25 October to 1 November 2026, searched 1 November 2026; the coverage cited is within the 7 days before the post date, 1 November 2026"
+ },
+ "sources": [
+  {
+   "title": "NASA Space Place, What Causes the Seasons?",
+   "url": "https://spaceplace.nasa.gov/seasons/en/"
+  },
+  {
+   "title": "National Weather Service (Cleveland office), The Seasons, the Equinox, and the Solstices",
+   "url": "https://www.weather.gov/cle/seasons"
+  },
+  {
+   "title": "NOAA Global Monitoring Laboratory, General Solar Position Calculations (sunrise and sunset)",
+   "url": "https://gml.noaa.gov/grad/solcalc/solareqns.PDF"
+  },
+  {
+   "title": "NIST (National Institute of Standards and Technology), Daylight Saving Time Rules",
+   "url": "https://www.nist.gov/pml/div688/dst.cfm"
+  },
+  {
+   "title": "NASA Goddard, From Stargazers to Starships: The Angle of the Sun's Rays (Stern)",
+   "url": "https://pwg.gsfc.nasa.gov/stargaze/Sunangle.htm"
+  },
+  {
+   "title": "My NASA Data (NASA Langley), Awenasa Goes to Camp! Lesson Plan: sunlight's angle and the seasons",
+   "url": "https://mynasadata.larc.nasa.gov/sites/default/files/2025-11/Awenasa%20Goes%20to%20Camp%20Lesson%20Plan.pdf"
+  },
+  {
+   "title": "ABC7 Los Angeles, Daylight saving time 2026 ending: when to fall back (30 Oct 2026)",
+   "url": "https://abc7.com/story/daylight-saving-time-2026-ending-when-fall-back/19913454/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How Earth's tilt shortens the days",
+  "shortsTitle": "Why the days get shorter",
+  "hook": "Most US clocks fall back an hour on 1 November, but northern days have been shrinking since June. Here's how Earth's tilt does it.",
+  "lines": [
+   "Earth's axis is tilted about 23.5 degrees and keeps pointing the same way in space, so for half of each orbit the north leans away from the Sun.",
+   "At 40 degrees north, daylight shrinks from about 15 hours in June to about 9 hours 20 minutes in December."
+  ],
+  "hashtags": [
+   "#daylightsavingtime",
+   "#science",
+   "#space",
+   "#astronomy",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#daylightsavingtime",
+   "#science"
+  ],
+  "tags": [
+   "why days get shorter",
+   "earth's tilt",
+   "axial tilt",
+   "seasons explained",
+   "daylight saving time",
+   "day length",
+   "winter solstice",
+   "astronomy",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "NASA Space Place; National Weather Service; NOAA Global Monitoring Laboratory; NIST; NASA Goddard; My NASA Data; ABC7."
+ }
+}
