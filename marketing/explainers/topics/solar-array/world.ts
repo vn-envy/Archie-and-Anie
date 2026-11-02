@@ -132,11 +132,11 @@ function bubbleIn(C0: number[], R: number, t: number, mode: string) {
 }
 const BUB = () => A({ c: [1330, 410], r: 215 }, { c: [520, 955], r: 190 });
 const BP = (kx: number, ky: number) => { const B = BUB(); return [B.c[0] + kx * B.r, B.c[1] + ky * B.r]; };
-const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .7, B.c[1] - B.r - 26], [K.FR.safe.x0 + 4, B.c[1] - B.r - 40]); return K.tagItem(b, id, t, p[0], p[1], 'start'); };
+const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''; const B = BUB(); const p = A([B.c[0] + B.r * .7, B.c[1] - B.r - 26], [K.FR.safe.x0 + 4, B.c[1] - B.r - 22]); return K.tagItem(b, id, t, p[0], p[1], 'start'); };
 /** SUNLIGHT: above the ring's top-left in 16:9 (clear of the cone, which comes in from the lower left); beside it on a phone */
 const sunTag = (b: Clock, t: number) => {
   if (!has(b, 'sl')) return '';
-  const B = BUB(), p = A([B.c[0] - B.r * .7, B.c[1] - B.r - 50], [K.FR.safe.x0 + 4, B.c[1] + B.r * .25]);
+  const B = BUB(), p = A([B.c[0] - B.r * .85, B.c[1] - B.r - 26], [K.FR.safe.x0 + 4, B.c[1] + B.r * .25]);
   return K.tagItem(b, 'sl', t, p[0], p[1], A('middle', 'start') as any);
 };
 /** inside the magnifier in 16:9 (or just outside its ring, `out`); beside it on a phone */
@@ -212,8 +212,8 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       let over = ntsTag(b, t);
-      over += lab(b, 'na', t, c, at(LMAX * .55, HW), [120, -110], [-150, 60], 'start', 'end');
-      over += lab(b, 'ow', t, c, [-OW.u1, OW.v1 - 1.5, 0], [-40, 120], [10, 110], 'end');
+      over += lab(b, 'na', t, c, at(LMAX * .5, 0), [-60, -150], [-40, -140], 'end', 'end');
+      over += lab(b, 'ow', t, c, [0, OW.v1 + .3, 0], [-20, 110], [0, 90]);
       return { level: 'L1', cam: c, ws: { L: LMAX, rays: rays(b, t), current: cur(b, t) }, over, cap: trussCap(c) };
     },
   },
@@ -240,7 +240,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'ol', text: 'ORIGINAL WING', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'ol', t, c, [-OW.u1, OW.v1 - 1.5, 0], [-40, 120], [10, 110], 'end');
+      const over = ntsTag(b, t) + lab(b, 'ol', t, c, [0, OW.v1 + .3, 0], [-20, 110], [0, 90]);
       return { level: 'L1', cam: c, ws: { L: LMAX, rays: rays(b, t), current: cur(b, t), lit: 'old', litK: litK(b, t), old: lerp(oldFrom(b), .65, b.live(t)) }, over, cap: trussCap(c) };
     },
   },
@@ -253,7 +253,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'nw', text: 'NEW ARRAY', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'nw', t, c, at(LMAX * .55, HW), [120, -110], [-150, 60], 'start', 'end');
+      const over = ntsTag(b, t) + lab(b, 'nw', t, c, at(LMAX * .5, 0), [-60, -150], [-40, -140], 'end', 'end');
       return { level: 'L1', cam: c, ws: { L: LMAX, rays: rays(b, t), current: cur(b, t), old: lerp(oldFrom(b), 1, into(b, t)), lit: 'blanket', litK: litK(b, t) }, over, cap: trussCap(c) };
     },
   },
@@ -338,7 +338,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'bl', text: 'BLANKET', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'bl', t, c, at(LMAX * .45, 0), [150, 70], [90, 120]);
+      const over = ntsTag(b, t) + lab(b, 'bl', t, c, at(LMAX * .45, 0), [185, 95], [95, 125]);
       return { level: 'L1', cam: c, ws: { L: LMAX, rays: rays(b, t), lit: 'blanket', litK: litK(b, t) }, over, cap: trussCap(c, -1.5) };
     },
   },
@@ -359,7 +359,7 @@ const beats: Record<string, BeatDef> = {
   'r-roll': {
     acc: 'signal', text: 'Rolled flat on a drum, the slit-tube booms store energy like a spring.',
     shot: C.side, reveal: .7, push: 0, items: [NTS, { id: 'mr', text: 'A BOOM, CUT ACROSS', phase: 'reveal', at: .5, until: 'read' }],
-    view: (b, t) => { const c = b.cam(t); MODE_S = .5 + .5 * Math.cos((t - b.a) * 1.2); return { level: 'L1', cam: c, ws: { L: LMAX, rays: rays(b, t), current: cur(b, t) }, over: ntsTag(b, t) + magnifier(b, t, c, at(0, HW), 'boom', 'mr') + magTag(b, 'mr', t), cap: capBub() }; },
+    view: (b, t) => { const c = b.cam(t); MODE_S = 1 - (.5 - .5 * Math.cos((t - b.a) * 1.2)) * (1 - inOut(clamp((t - b.readEnd + 1.3) / 1.2))); return { level: 'L1', cam: c, ws: { L: LMAX, rays: rays(b, t), current: cur(b, t) }, over: ntsTag(b, t) + magnifier(b, t, c, at(0, HW), 'boom', 'mr') + magTag(b, 'mr', t), cap: capBub() }; },
   },
   'r-unroll': {
     acc: 'signal', text: 'Released, they spring back into tubes, unroll the blanket and hold it out, with no motor.',
