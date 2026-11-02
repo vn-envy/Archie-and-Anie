@@ -1,0 +1,70 @@
+{
+ "slug": "solar-array",
+ "topic": "How a space station solar array unrolls",
+ "kind": "daily",
+ "trend": {
+  "what": "On 29 October 2026 two astronauts made the 100th US spacewalk from the International Space Station and installed and deployed the seventh of eight new roll-out solar arrays (IROSA), which unroll themselves using energy stored in their carbon-fibre booms; the eighth and last goes up on a spacewalk planned for 5 November. Covered by NASA (29 Oct), Spaceflight Now (28-29 Oct) and other space news. The video explains the generic mechanism (why the old wings are being supplemented, the rolled-up drum, the slit-tube booms storing strain energy, the self-unrolling deployment with no motor, the tensioned blanket, solar cells). It names no astronaut, company or product on screen.",
+  "where": [
+   "news: NASA Space Station blog (29 Oct 2026): the seventh IROSA installed and deployed on U.S. spacewalk 100; station power from 160 kW to about 215 kW; the eighth and final array on a 5 Nov spacewalk",
+   "news: Spaceflight Now (28 Oct 2026): the arrays unroll on their own in about 10 minutes using energy stored in carbon-fibre composite booms; the original wings designed to last 15 years",
+   "news: Spaceflight Now (29 Oct 2026): after the astronauts released the final restraints the array began to unfurl, with no motors required, over about 10 minutes",
+   "social: no platform trend list or view counts were verified; the trend rests on the coverage above and the spacewalk series"
+  ],
+  "seen": "28-30 October 2026, searched 2 November 2026; the coverage cited is within the 7 days before the post date, 2 November 2026"
+ },
+ "sources": [
+  {
+   "title": "NASA, Space Station blog: Spacewalkers Install Roll-Out Solar Array for Power Generation (29 Oct 2026)",
+   "url": "https://www.nasa.gov/blogs/spacestation/2026/10/29/spacewalkers-install-roll-out-solar-arrays-for-power-generation/"
+  },
+  {
+   "title": "Spaceflight Now, NASA nears end of space station solar array upgrade with Oct. 29 and Nov. 5 spacewalks (28 Oct 2026)",
+   "url": "https://spaceflightnow.com/2026/10/28/nasa-nears-end-of-space-station-solar-array-upgrade-with-oct-29-and-nov-5-spacewalks/"
+  },
+  {
+   "title": "Spaceflight Now, Spacewalking astronauts unfurl upgraded solar array to boost space station power (29 Oct 2026)",
+   "url": "https://spaceflightnow.com/2026/10/29/spacewalking-astronauts-unfurl-upgraded-solar-array-to-boost-space-station-power/"
+  },
+  {
+   "title": "NASA Technical Reports Server, Structural Analysis Methods for the Roll-Out Solar Array Flight Experiment (Chamberlain, Kiefer and Banik; NASA Langley, Deployable Space Systems and the Air Force Research Laboratory)",
+   "url": "https://ntrs.nasa.gov/api/citations/20200002441/downloads/20200002441.pdf"
+  },
+  {
+   "title": "US Department of Energy, Solar Photovoltaic Cell Basics",
+   "url": "https://www.energy.gov/cmei/systems/solar-photovoltaic-cell-basics"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How the space station's new solar arrays unroll themselves",
+  "shortsTitle": "How a space solar array unrolls itself",
+  "hook": "Two astronauts just added the seventh of eight new solar arrays to the space station, and it unrolled itself, with no motor. Here's how.",
+  "lines": [
+   "Each array is launched rolled up on a drum, its thin solar blanket wound up with two slit carbon-fibre booms that were made round and then flattened.",
+   "Released, the booms spring back into tubes, pushing the drum out and unrolling the blanket in about 10 minutes."
+  ],
+  "hashtags": [
+   "#space",
+   "#iss",
+   "#solarpower",
+   "#engineering",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#space",
+   "#engineering"
+  ],
+  "tags": [
+   "space station solar array",
+   "roll-out solar array",
+   "how solar arrays unroll",
+   "slit tube boom",
+   "stored strain energy",
+   "spacewalk",
+   "solar power in space",
+   "how it works",
+   "engineering explained",
+   "isometric animation"
+  ],
+  "sourcesLine": "NASA; Spaceflight Now; NASA Technical Reports Server; US Department of Energy."
+ }
+}
