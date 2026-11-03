@@ -1,0 +1,73 @@
+{
+ "slug": "typhoon",
+ "topic": "How a typhoon spins up",
+ "kind": "daily",
+ "trend": {
+  "what": "Super Typhoon In-fa, the fifth super typhoon of the year to threaten or pass near the Mariana Islands, first reached about 150 mph (about 240 km/h) and super typhoon strength on 28 October 2026, dipped and regained it on 29-30 October and passed near the remote northern islands (Agrihan, Pagan, Alamagan) on 30-31 October; it tracked well north of the populated islands and no casualties were reported in the coverage cited. By 2 November it was weakening over open water, outside the Philippine area of responsibility. The video explains the generic mechanism (the warm sea, evaporation, condensation and heat, the warm core and falling pressure, the inflow, Earth's rotation, the eyewall, the eye, the outflow, weakening over cooler water or land). No damage is shown and no place is singled out on screen; the storm is named in the hook only.",
+  "where": [
+   "news: RNZ Pacific (30 Oct 2026): Super Typhoon In-fa regained strength, maximum sustained winds of 150 mph, a category 4 storm with a large, clearly defined eye; the fifth super typhoon to threaten or pass near the region this year; tracking well north of the main population centres",
+   "news: Marianas Variety (29 Oct 2026): typhoon warning for Agrihan, Pagan and Alamagan; Saipan, Tinian, Rota and Guam outside the warning area",
+   "news: AccuWeather and Weathernews (26-31 Oct 2026) tracked In-fa as the fifth typhoon to affect the Marianas this year; PAGASA (2 Nov 2026): In-fa outside the Philippine area of responsibility",
+   "social: no platform trend list or view counts were verified; the trend rests on the coverage above"
+  ],
+  "seen": "29 October-2 November 2026, searched 3 November 2026; the coverage cited is within the 7 days before the post date, 3 November 2026"
+ },
+ "sources": [
+  {
+   "title": "RNZ Pacific, Super Typhoon In-fa: Marianas braces for fifth major storm (30 Oct 2026)",
+   "url": "https://www.rnz.co.nz/news/pacific/2235442/super-typhoon-in-fa-marianas-braces-for-fifth-major-storm"
+  },
+  {
+   "title": "NOAA National Ocean Service, How do hurricanes form?",
+   "url": "https://oceanservice.noaa.gov/facts/how-hurricanes-form.html"
+  },
+  {
+   "title": "NASA Space Place, How Do Hurricanes Form?",
+   "url": "https://spaceplace.nasa.gov/hurricanes/en/"
+  },
+  {
+   "title": "University of British Columbia, Practical Meteorology (R. Stull), Chapter 16: Tropical Cyclones",
+   "url": "https://www.eoas.ubc.ca/books/Practical_Meteorology/prmet102/Ch16-TropCycl-v102.pdf"
+  },
+  {
+   "title": "NOAA National Weather Service JetStream, Tropical Cyclone Structure",
+   "url": "https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure"
+  },
+  {
+   "title": "Marianas Variety, Typhoon Warning issued for 3 Northern Islands; damaging winds could start Friday (29 Oct 2026)",
+   "url": "https://www.mvariety.com/news/local/typhoon-warning-issued-for-3-northern-islands-damaging-winds-could-start-friday/article_4e31b1dc-a047-4379-ab57-c83c994b94ee.html"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How a typhoon spins up: the warm sea that powers it",
+  "shortsTitle": "How a typhoon spins up",
+  "hook": "Last week Super Typhoon In-fa spun up over the western Pacific, with winds of about 240 km/h. Here's what powers a storm like that.",
+  "lines": [
+   "Warm sea water evaporates, and as the moist air rises its vapour condenses and gives off heat, so the pressure below falls.",
+   "Air rushes in to fill the low, and Earth's rotation turns it into a spiral round a calm eye."
+  ],
+  "hashtags": [
+   "#typhoon",
+   "#weather",
+   "#science",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#typhoon",
+   "#science"
+  ],
+  "tags": [
+   "how a typhoon forms",
+   "how hurricanes form",
+   "tropical cyclone explained",
+   "typhoon eye",
+   "eyewall",
+   "warm ocean water",
+   "latent heat",
+   "coriolis effect",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "RNZ; NOAA; NASA; University of British Columbia; Marianas Variety."
+ }
+}
