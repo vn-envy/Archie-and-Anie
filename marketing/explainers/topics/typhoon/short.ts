@@ -8,7 +8,7 @@ const short: CutSpec = {
     { title: 'The fuel', beats: [{ id: 'warm', items: ['nts', 'tc'] }, 'evap'] },
     { title: 'The engine', beats: ['rise', 'core'] },
     { title: 'The spin', beats: ['inflow', 'spin'] },
-    { title: 'The eye', beats: ['eyewall', 'eye'] },
+    { title: 'The eye', beats: [{ id: 'eyewall', items: ['nts', 'tp'] }, 'eye'] },
   ],
   xDrop: [],
 };

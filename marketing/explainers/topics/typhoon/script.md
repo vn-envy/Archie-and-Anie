@@ -13,7 +13,7 @@ singles out no place (the storm is named in the hook only).
 | Chapter | Beat | Caption | On screen | Sources |
 |---|---|---|---|---|
 | 1 · A super typhoon | `hook` | Last week Super Typhoon In-fa spun up over the western Pacific, with winds of about 240 km/h. What powers a storm like that? | The sea and the storm cut through its centre; spin arrows: THE STORM, CUT THROUGH; EYE; WARM SEA | [S1] |
-| 2 · The fuel | `warm` | It needs a warm sea: water of at least about 26.5 °C, warm through its top 50 metres or so. | The warm top layer lit on the section faces: AT LEAST 26.5 °C; WARM TO ≈ 50 METRES DOWN | [S2] [S4] |
+| 2 · The fuel | `warm` | It needs a warm sea: water of at least about 26.5 °C, warm through its top 50 metres or so. | The warm top layer lit on the section faces: AT LEAST 26.5 °C | [S2] [S4] |
 | | `evap` | Warm water evaporates into the air above it. That warm, moist air is the storm’s fuel. | Comets rising off the sea; MAGNIFIED (THE SEA SURFACE): molecules leaving the water: VAPOUR, WARM WATER | [S3] [S4] |
 | 3 · The engine | `rise` | The moist air rises and cools. Its vapour condenses into cloud droplets, giving off the heat it carried up. | Comets rising in the eyewall; MAGNIFIED (IN THE RISING AIR): vapour gathering into a droplet, heat leaving it: DROPLET, HEAT | [S2] [S3] [S4] |
 | | `core` | That heat warms the storm’s core, so the air keeps rising, and the pressure at the sea surface falls. | The eyewall and the eye lit: WARM CORE; LOW PRESSURE under the eye | [S2] [S3] [S4] |

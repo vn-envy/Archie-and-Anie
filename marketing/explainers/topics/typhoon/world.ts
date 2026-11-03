@@ -203,7 +203,7 @@ function spinIn(C0: number[], R: number, t: number) {
     const e = pts[pts.length - 1], p = pts[pts.length - 3];
     s += K.headAt(e, Math.atan2(e[1] - p[1], e[0] - p[0]), 16, lc);
     // a comet riding each turned path
-    for (const off of [0, .5]) { const kk = frac(t * .35 + i * .25 + off), q = pts[Math.min(20, Math.floor(kk * 20))]; s += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(R * .05)}" fill="${lc}"${K.opAttr(Math.sin(Math.PI * kk))}/>`; }
+    for (const off of [0, .5]) { const kk = frac(t * .35 + i * .25 + off), fi = Math.min(19.999, kk * 20), j0 = Math.floor(fi), fr = fi - j0, q = [lerp(pts[j0][0], pts[j0 + 1][0], fr), lerp(pts[j0][1], pts[j0 + 1][1], fr)]; s += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(R * .05)}" fill="${lc}"${K.opAttr(Math.sin(Math.PI * kk))}/>`; }
   }
   K.mark('turned', lc, 1, page().surface);
   return s;
@@ -317,12 +317,11 @@ const beats: Record<string, BeatDef> = {
     text: 'It needs a warm sea: water of at least about 26.5 °C, warm through its top 50 metres or so.',
     short: 'It needs a warm sea: at least about 26.5 °C, warm through its top 50 metres or so.',
     shot: C.wide,
-    items: [NTS, { id: 'tc', text: 'AT LEAST 26.5 °C', at: 1.2 }, { id: 'wl', text: 'WARM TO ≈ 50 METRES DOWN', at: 2.4 }],
+    items: [NTS, { id: 'tc', text: 'AT LEAST 26.5 °C', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
       let over = ntsTag(b, t);
-      over += lab(b, 'tc', t, c, A([SEA.u1, 2, -.4], [-4, SEA.v1, -.4]) as V3, [60, 80], [-20, 110], 'start', 'start');
-      over += lab(b, 'wl', t, c, [-4, SEA.v1, -.4], [-60, 120], [-20, 110], 'end');
+      over += lab(b, 'tc', t, c, A([SEA.u1, 2, -.4], [-4, SEA.v1, -.4]) as V3, [60, 80], [-20, 100], 'start', 'start');
       return { level: 'L1', cam: c, ws: ws0(b, t, { lit: 'warm', litK: litK(b, t) }), over, cap: seaCap(c) };
     },
   },
@@ -403,8 +402,8 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t);
       let over = ntsTag(b, t);
-      over += lab(b, 'ew', t, c, [3.6, SL, 1.4], [60, 150], [40, 160]);
-      over += lab(b, 'tp', t, c, [2.9, SL, 8.5], [110, -70], [-40, -90], 'start', 'end');
+      over += lab(b, 'ew', t, c, [3.75, SL, 4.5], [60, 40], [40, 160]);
+      over += lab(b, 'tp', t, c, [2.9, SL, 8.5], [110, -70], [-40, -175], 'start', 'end');
       return { level: 'L1', cam: c, ws: ws0(b, t, { lit: 'eyewall', litK: litK(b, t) }), over, cap: closeCap(c, [3.1, SL, 2.2]) };
     },
   },
@@ -420,7 +419,7 @@ const beats: Record<string, BeatDef> = {
       let over = ntsTag(b, t);
       over += lab(b, 'ee', t, c, [0, SL, 7.2], [-40, -120], [-40, -110], 'end', 'end');
       over += lab(b, 'ed', t, c, [-EYE0, SL, .7], [-60, 110], [-60, 120], 'end', 'end');
-      return { level: 'L1', cam: c, ws: ws0(b, t, { lit: 'eye', litK: litK(b, t) }), over, cap: closeCap(c, [0, SL, 2.4]) };
+      return { level: 'L1', cam: c, ws: ws0(b, t, { lit: 'eye', litK: litK(b, t) }), over, cap: closeCap(c, A([0, SL, 2.4], [.75, SL, 2.2]) as V3) };
     },
   },
   /* 10 the outflow: the exhaust at the top */
