@@ -172,10 +172,10 @@ function condIn(C0: number[], R: number, t: number) {
   const vc = live('air'), hot = K.markOn('power', page().surface, 3.6);
   let s = '';
   // vapour drifting in toward the centre
-  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + .3, r = lerp(.75, .12, Math.min(1, k * 2.8 + (i % 3) * .05)); s += dot(X(r * Math.cos(a)), Y(r * Math.sin(a)), R * .045, vc, k < .36 ? 1 : 0); }
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + .3, r = lerp(.75, .12, Math.min(1, k * 2.8 + (i % 3) * .05)); s += dot(X(r * Math.cos(a)), Y(r * Math.sin(a)), R * .045, vc, clamp(k / .06) * (1 - clamp((k - .3) / .06))); }
   // the droplet grows once they have gathered
   const g = clamp((k - .3) / .1) * (1 - clamp((k - .94) / .06));
-  if (g > .01) s += dot(X(0), Y(0), R * .13 * g, col('water', 'face'), 1, ` stroke="${col('water', 'stroke')}" stroke-width="2"`);
+  if (g > .01) s += dot(X(0), Y(0), R * .15 * g, K.markOn('water', page().surface, 3.2), 1, ` stroke="${col('water', 'stroke')}" stroke-width="2"`);
   // heat leaving the droplet: short wavy strokes moving outward
   const h = clamp((k - .38) / .08) * (1 - clamp((k - .92) / .08));
   if (h > .01) for (let i = 0; i < 6; i++) {
