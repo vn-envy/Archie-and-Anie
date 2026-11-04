@@ -103,17 +103,8 @@ function draw(v: View, t: number) {
   K.setLOD(Math.min(c.k, 400));
   const cut = ws.cut ?? 0, off = ws.off ?? 0, body = clamp((400 - c.k) / 150);
   let s = '';
-  // the science boom and its instrument platform (greyed when instruments are switched off)
+  // the spacecraft's body (bus, dish, science boom) fades as one group as the camera closes in
   const grp = (g: string) => body < .997 ? `<g opacity="${body.toFixed(3)}">${g}</g>` : g;
-  if (body > .003) {
-    let g = cyl(c, [.9, 0, -.05], [2.6, 0, -.25], .035, 'structure', 'normal');
-    g += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'signal', 'normal');
-    if (off > .003) {
-      const bg = page().bg, dim = K.mixHex(page().muted, bg, .62), fl = K.mixHex(col('structure', 'face'), bg, .5);
-      g += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'structure', 'normal', { op: off, tok: { face: fl, mid: fl, shade: fl, stroke: dim, detail: dim, mark: dim } });
-    }
-    s += grp(g);
-  }
   // the boom to the generators
   s += cyl(c, [-.85, 0, 0], [RTG[2].u1 - .05, 0, 0], .035, 'structure');
   // the generators: the far two whole, the nearest whole or cut through
@@ -128,10 +119,17 @@ function draw(v: View, t: number) {
   }
   // the bus (ten-sided, drawn round) and the big dish on top, with its feed
   if (body > .003) {
-    let g = cyl(c, [0, 0, -.3], [0, 0, .25], .85, 'structure', 'normal');
+    // the science boom and its instrument box (greyed when instruments are switched off), under the bus
+    let g = cyl(c, [.9, 0, -.05], [2.6, 0, -.25], .035, 'structure', 'normal');
+    g += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'signal', 'normal');
+    if (off > .003) {
+      const bg = page().bg, dim = K.mixHex(page().muted, bg, .62), fl = K.mixHex(col('structure', 'face'), bg, .5);
+      g += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'structure', 'normal', { op: off, tok: { face: fl, mid: fl, shade: fl, stroke: dim, detail: dim, mark: dim } });
+    }
+    g += cyl(c, [0, 0, -.3], [0, 0, .25], .85, 'structure', 'normal');
     const dk = ws.lit === 'dish' ? (ws.litK ?? 1) : 0;
     g += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'normal');
-    if (dk > .003) g += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'lit', dk);
+    if (dk > .003) g += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'lit', .6 * dk);
     g += pathEl(Array.from({ length: 49 }, (_, i) => scr(c, [1.05 * Math.cos(i / 48 * Math.PI * 2), 1.05 * Math.sin(i / 48 * Math.PI * 2), .455])), col('structure', 'stroke'), 1.2, { op: .6 });
     g += cyl(c, [0, 0, .45], [0, 0, 1.25], .05, 'structure', 'normal');
     s += grp(g);
@@ -182,7 +180,7 @@ function coupleIn(C0: number[], R: number, t: number) {
   const hotF = K.mixHex(col('power', 'face'), col('power', 'face', 'lit'), .8), coldF = col('signal', 'face');
   const box = (x0: number, y0: number, x1: number, y1: number, f: string) => pathEl([[X(x0), Y(y0)], [X(x1), Y(y0)], [X(x1), Y(y1)], [X(x0), Y(y1)]], st, 2, { close: true, fill: f });
   let s = box(-.55, -.62, .55, -.47, hotF);                                      // the hot plate (on the fuel side)
-  s += box(-.45, -.47, -.12, .25, col('signal', 'face')) + box(.12, -.47, .45, .25, col('power', 'mid'));   // the two legs
+  s += box(-.45, -.47, -.12, .25, col('structure', 'shade')) + box(.12, -.47, .45, .25, K.mixHex(col('structure', 'mid'), col('power', 'face', 'lit'), .45));   // the two legs
   s += box(-.55, .25, -.08, .38, coldF) + box(.08, .25, .55, .38, coldF);        // the cold plates (on the case side)
   // the circuit below: down from each cold plate, across through the load
   const loop = [[X(-.32), Y(.38)], [X(-.32), Y(.62)], [X(.32), Y(.62)], [X(.32), Y(.38)]];
@@ -365,7 +363,7 @@ const beats: Record<string, BeatDef> = {
       const c = b.cam(t);
       let over = ntsTag(b, t);
       over += lab(b, 'tc', t, c, [G1.u1 + .15, 0, .68 * RR], [-120, -110], [-80, -120], 'end', 'end');
-      over += lab(b, 'cs', t, c, A<V3>([G1.u0 - .12, 0, .93 * RR], [G1.u1 + .3, 0, -.93 * RR]), [190, -150], [40, 90], 'start', 'start');
+      over += lab(b, 'cs', t, c, A<V3>([G1.u0 - .12, 0, .93 * RR], [G1.u1 + .3, 0, -.93 * RR]), [190, -150], [40, 55], 'start', 'start');
       return { level: 'L1', cam: c, ws: st(b, t, { lit: 'tc', litK: litK(b, t) }), over, cap: rtgCap(c) };
     },
   },
@@ -431,7 +429,7 @@ const beats: Record<string, BeatDef> = {
     shot: C.wide,
     items: [NTS, { id: 'so', text: 'SWITCHED OFF', at: 1.2 }],
     view: (b, t) => {
-      const c = b.cam(t), k = has(b, 'so') ? inOut(clamp((t - b.at('so') - 1.25) / 1.5)) : 0;
+      const c = b.cam(t), k = has(b, 'so') ? inOut(clamp((t - b.at('so') - 1) / 1.2)) : 0;
       if (k > 0 && k < 1) K.action('switch-off', c, [[2.45, -.25, -.55], [2.95, .25, -.15]]);
       const over = ntsTag(b, t) + lab(b, 'so', t, c, [2.7, .25, -.55], [-40, 120], [-60, 130], 'end');
       return { level: 'L1', cam: c, ws: { ...st(b, t), off: k }, over, cap: busCap(c) };
@@ -455,7 +453,7 @@ const beats: Record<string, BeatDef> = {
   },
   hold: {
     acc: 'power', text: '', shot: C.wide, items: [NTS],
-    view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: st(b, t), over: ntsTag(b, t) }),
+    view: (b, t) => ({ level: 'L1', cam: b.cam(t), ws: { ...st(b, t), off: (b.prev && ST[b.prev.id]?.off) ?? 0 }, over: ntsTag(b, t) }),
   },
 };
 /** the cut-through tag, top left */
