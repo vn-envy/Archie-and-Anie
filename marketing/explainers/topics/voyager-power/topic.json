@@ -3,10 +3,10 @@
  "topic": "How Voyager makes power from heat",
  "kind": "daily",
  "trend": {
-  "what": "NASA's Voyager 1 reaches one light-day from Earth (about 25.9 billion km, 16.1 billion miles) on 18 November 2026, nearly 50 years after its 1977 launch, the first spacecraft ever to do so; NASA JPL's announcement (via ScienceDaily, 3 Nov 2026) and NASA's November Night Sky Notes ('Light-Day Away') put it in the news this week, alongside its dwindling power (about 4 watts lost a year), instruments switched off to save power and a two-day loss of contact on 18-19 October. The video explains the generic mechanism of its power supply, the radioisotope thermoelectric generator (decay heat of plutonium-238, thermocouples, fins), and the decline. It names no person, company or product.",
+  "what": "NASA's Voyager 1 reaches one light-day from Earth (about 25.9 billion km, 16.1 billion miles) on 18 November 2026, nearly 50 years after its 1977 launch, the first spacecraft ever to do so; NASA JPL's announcement (via ScienceDaily, 3 Nov 2026) and NASA's November Night Sky Notes ('Light-Day Away', 30 Oct 2026) put it in the news this week, alongside its dwindling power (about 4 watts lost a year), instruments switched off to save power and a two-day loss of contact on 18-19 October. The video explains the generic mechanism of its power supply, the radioisotope thermoelectric generator (decay heat of plutonium-238, thermocouples, fins), and the decline. It names no person, company or product.",
   "where": [
    "news: ScienceDaily, from NASA's Jet Propulsion Laboratory (3 Nov 2026): Voyager 1 reaches one light-day from Earth on 18 November; 16.09 billion miles (25.89 billion km); a command takes a full day to reach it; RTGs lose about 4 watts a year; instruments shut down to save power",
-   "news: NASA Science, Night Sky Network: November's Night Sky Notes, Light-Day Away (November 2026); EarthSky: Voyager 1 to reach 1 light-day from Earth on November 18",
+   "news: NASA Science, Night Sky Network: November's Night Sky Notes, Light-Day Away (30 Oct 2026); NASA Science: Voyager 1, What is a light-day? (launch 5 Sept 1977; one light-day on 18 Nov 2026)",
    "social: no platform trend list or view counts were verified; the trend rests on the coverage above"
   ],
   "seen": "3-4 November 2026, searched 4 November 2026; the coverage cited is within the 7 days before the post date, 4 November 2026"
@@ -33,12 +33,28 @@
    "url": "https://science.nasa.gov/about-plutonium-238/"
   },
   {
-   "title": "NASA Science, Voyager's Radioisotope Thermoelectric Generator (RTG)",
+   "title": "NASA Science, Voyager's Multi-Hundred Watt Radioisotope Thermoelectric Generator (MHW-RTG)",
    "url": "https://science.nasa.gov/resource/voyagers-radioisotope-thermoelectric-generator-rtg-2/"
   },
   {
    "title": "NASA Jet Propulsion Laboratory, Education: Calculating Solar Power in Space",
    "url": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/calculating-solar-power-in-space/"
+  },
+  {
+   "title": "NASA Science, Voyager: The Spacecraft",
+   "url": "https://science.nasa.gov/mission/voyager/spacecraft"
+  },
+  {
+   "title": "NASA Science, Plutonium-238 fact sheet (Radioisotope Power Systems)",
+   "url": "https://science.nasa.gov/wp-content/uploads/2024/02/app-rps-pu-238-fs-12-10-12-2.pdf"
+  },
+  {
+   "title": "NASA Science, Voyager 1: What Is a Light-Day?",
+   "url": "https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/"
+  },
+  {
+   "title": "NASA Planetary Data System, Voyager 1 host catalog (spacecraft power)",
+   "url": "https://pds.nasa.gov/data/pds3/releases/latest/2020/202010-ppi/zzold/hostVG1.CAT"
   }
  ],
  "post": {
@@ -46,13 +62,13 @@
   "shortsTitle": "How Voyager makes power from heat",
   "hook": "Voyager 1 is about to be one light-day from Earth, 49 years after launch, and it still runs on heat. Here's how.",
   "lines": [
-   "Its generators hold plutonium-238, which stays hot as it decays, and thermocouples turn the difference between the hot core and the cold fins into current.",
-   "As the plutonium decays it gives off less heat, so each Voyager loses about 4 watts a year."
+   "Its generators hold plutonium-238, which stays hot as it decays, and thermocouples turn the temperature difference between the hot core and the cooler fins into current.",
+   "As the plutonium decays it gives off less heat, and its thermocouples wear, so each Voyager loses about 4 watts a year."
   ],
   "hashtags": [
    "#space",
    "#voyager",
-   "#nasa",
+   "#science",
    "#engineering",
    "#howitworks"
   ],
@@ -67,7 +83,7 @@
    "how an rtg works",
    "plutonium-238",
    "thermocouple",
-   "seebeck effect",
+   "thermoelectric effect",
    "nuclear battery",
    "how it works",
    "isometric animation"

@@ -124,7 +124,9 @@ function draw(v: View, t: number) {
   // the bus (ten-sided, drawn round) and the big dish on top, with its feed
   if (body > .003) {
     s += cyl(c, [0, 0, -.3], [0, 0, .25], .85, 'structure', 'normal', body);
-    s += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', ws.lit === 'dish' ? 'lit' : 'normal', body);
+    const dk = ws.lit === 'dish' ? (ws.litK ?? 1) : 0;
+    s += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'normal', body);
+    if (dk > .003) s += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'lit', body * dk);
     s += pathEl(Array.from({ length: 49 }, (_, i) => scr(c, [1.05 * Math.cos(i / 48 * Math.PI * 2), 1.05 * Math.sin(i / 48 * Math.PI * 2), .455])), col('structure', 'stroke'), 1.2, { op: .6 * body });
     s += cyl(c, [0, 0, .45], [0, 0, 1.25], .05, 'structure', 'normal', body);
   }
@@ -159,7 +161,7 @@ function decayIn(C0: number[], R: number, t: number) {
   // heat: short wavy strokes off the shaken atoms
   const hot = K.markOn('power', page().surface, 3.6);
   if (hit > .02) for (let i = 0; i < 5; i++) {
-    const a = -1.2 + i * .35, pts: number[][] = [];
+    const a = 2.3 + i * .32, pts: number[][] = [];
     for (let j = 0; j <= 8; j++) { const r = .58 + j * .035, w = .02 * Math.sin(j * 1.7); pts.push([X(r * Math.cos(a) - w * Math.sin(a)), Y(r * Math.sin(a) + w * Math.cos(a))]); }
     s += pathEl(pts, hot, 3, { op: hit });
   }
@@ -296,14 +298,14 @@ const beats: Record<string, BeatDef> = {
   /* 02 a day each way */
   delay: {
     acc: 'signal',
-    text: 'A radio command now takes a full day to reach it, and its reply takes another day to come back.',
-    short: 'A command now takes a full day to reach it, and its reply another day to come back.',
+    text: 'A radio command now takes about a full day to reach it, and its reply takes another day to come back.',
+    short: 'A command now takes about a full day to reach it, and its reply another day to come back.',
     shot: C.wide,
     items: [NTS, { id: 'dl', text: '≈ 1 DAY EACH WAY', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
       const over = ntsTag(b, t) + lab(b, 'dl', t, c, [.3, .2, 3.2], [140, -20], [120, -40]);
-      return { level: 'L1', cam: c, ws: st(b, t, { lit: 'dish' }), over, cap: busCap(c) };
+      return { level: 'L1', cam: c, ws: st(b, t, { lit: 'dish', litK: litK(b, t) }), over, cap: busCap(c) };
     },
   },
   /* 03 too far for sunlight */
@@ -335,8 +337,8 @@ const beats: Record<string, BeatDef> = {
   /* 05 decay heat */
   decay: {
     acc: 'power',
-    text: 'Its atoms decay, firing out alpha particles. Stopped by the fuel around them, their energy turns into heat.',
-    short: 'Its atoms decay, firing out alpha particles. Stopped by the fuel around them, their energy becomes heat.',
+    text: 'Its atoms decay, firing alpha particles. Stopped by the material around them, their energy becomes heat.',
+    short: 'Its atoms decay, firing alpha particles. Stopped by the material around, their energy becomes heat.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'ma', text: 'A PLUTONIUM-238 ATOM', phase: 'reveal', at: .5, until: 'read' }, { id: 'ap', text: 'ALPHA PARTICLE', at: 1.2 }, { id: 'hh', text: 'HEAT', at: 2.4 }],
     view: (b, t) => {
@@ -348,10 +350,10 @@ const beats: Record<string, BeatDef> = {
   /* 06 the thermocouples */
   junction: {
     acc: 'signal',
-    text: 'Around the hot core sit thermocouples: pairs of two different materials, joined at a hot end and a cold end.',
-    short: 'Around the hot core sit thermocouples: pairs of two different materials, with a hot end and a cold end.',
+    text: 'Around the hot core sit thermocouples: pairs of different materials, each with a hot end and a cold end.',
+    short: 'Around the hot core sit thermocouples: pairs of different materials, each with a hot end and a cold end.',
     shot: C.rtg,
-    items: [NTS, { id: 'tc', text: 'THERMOCOUPLES', at: 1.2 }, { id: 'cs', text: 'COLD CASE', at: 2.4 }],
+    items: [NTS, { id: 'tc', text: 'THERMOCOUPLES', at: 1.2 }, { id: 'cs', text: 'COOLER CASE', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t);
       let over = ntsTag(b, t);
@@ -363,8 +365,8 @@ const beats: Record<string, BeatDef> = {
   /* 07 the Seebeck effect */
   seebeck: {
     acc: 'signal',
-    text: 'Keep one end hot and the other cold, and a voltage appears, so a current flows. Nothing moves.',
-    short: 'Keep one end hot and the other cold, and a voltage appears, so a current flows. Nothing moves.',
+    text: 'Keep one end hot and the other cold, and a voltage appears, so a current flows, with no moving parts.',
+    short: 'Keep one end hot and the other cold, and a voltage appears, so a current flows, with no moving parts.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'mc', text: 'ONE THERMOCOUPLE', phase: 'reveal', at: .5, until: 'read' }, { id: 'he', text: 'HOT END', at: 1.2 }, { id: 'ce', text: 'COLD ENDS', at: 2.4 }],
     view: (b, t) => {
@@ -376,8 +378,8 @@ const beats: Record<string, BeatDef> = {
   /* 08 the fins */
   fins: {
     acc: 'power',
-    text: 'Fins on the outer case shed the leftover heat into space, which keeps the cold ends cold.',
-    short: 'Fins on the outer case shed the leftover heat into space, which keeps the cold ends cold.',
+    text: 'Fins on the outer case shed the leftover heat into space, which keeps the cold ends cool.',
+    short: 'Fins on the outer case shed the leftover heat into space, which keeps the cold ends cool.',
     shot: C.rtg,
     items: [NTS, { id: 'fn', text: 'FIN', at: 1.2 }],
     view: (b, t) => {
@@ -402,8 +404,8 @@ const beats: Record<string, BeatDef> = {
   /* 10 running down */
   decline: {
     acc: 'power',
-    text: 'As the plutonium decays it gives off less heat, so each Voyager loses about 4 watts of power a year.',
-    short: 'As the plutonium decays it gives off less heat, so each Voyager loses about 4 watts a year.',
+    text: 'As the plutonium decays it gives off less heat, and its thermocouples wear, so each Voyager loses about 4 watts a year.',
+    short: 'As the plutonium decays it gives off less heat, and its thermocouples wear, so each Voyager loses about 4 watts a year.',
     shot: C.rtg,
     items: [NTS, { id: 'wy', text: '≈ 4 W LESS EACH YEAR', at: 1.2 }],
     view: (b, t) => {
@@ -435,7 +437,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: st(b, t, { lit: 'fuel', litK: litK(b, t) }), over: ntsTag(b, t), cap: rtgCap(c) }; },
   },
   'r-couple': {
-    acc: 'signal', text: 'Thermocouples turn the difference between the hot core and the cold fins into current.',
+    acc: 'signal', text: 'Thermocouples turn the temperature difference between the hot core and the cooler fins into current.',
     shot: C.rtg, items: [NTS],
     view: (b, t) => { const c = b.cam(t); return { level: 'L1', cam: c, ws: st(b, t, { lit: 'tc', litK: litK(b, t) }), over: ntsTag(b, t), cap: rtgCap(c) }; },
   },
