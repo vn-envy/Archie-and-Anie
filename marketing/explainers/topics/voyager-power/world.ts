@@ -53,7 +53,7 @@ function rtgCut(c: Cam, ws: WS, t: number) {
   // the case
   s += rect(.85 * RR, RR, col('structure', 'face')) + rect(-RR, -.85 * RR, col('structure', 'face'));
   // the thermocouples: legs of two different materials side by side, a hot end on the core and a cold end on the case
-  const litT = ws.lit === 'tc' ? (ws.litK ?? 1) : 0, legA = K.mixHex(col('signal', 'face'), col('signal', 'face', 'lit'), litT), legB = K.mixHex(col('power', 'mid'), col('power', 'face', 'lit'), litT);
+  const litT = ws.lit === 'tc' ? (ws.litK ?? 1) : 0, legA = K.mixHex(col('structure', 'shade'), K.mixHex(col('structure', 'shade'), col('structure', 'card'), .55), litT), legB = K.mixHex(K.mixHex(col('structure', 'mid'), col('power', 'face', 'lit'), .45), col('power', 'face', 'lit'), litT);
   s += rect(.5 * RR, .85 * RR, col('structure', 'mid')) + rect(-.85 * RR, -.5 * RR, col('structure', 'mid'));
   const n = 14;
   for (let i = 0; i < n; i++) {
@@ -62,7 +62,7 @@ function rtgCut(c: Cam, ws: WS, t: number) {
   }
   // the fuel core: a stack of pellets glowing with their own heat
   const gl = ws.glow ?? 1, litF = ws.lit === 'fuel' ? (ws.litK ?? 1) : 0;
-  const core = K.mixHex(col('power', 'mid'), col('power', 'face', 'lit'), clamp(.35 + .65 * gl * Math.max(litF, .5)));
+  const core = K.mixHex(col('power', 'mid'), col('power', 'face', 'lit'), clamp(gl * (.35 + .65 * Math.max(litF, .5))));
   s += rect(-.5 * RR, .5 * RR, core, 1.4);
   // the stack of fuel pellets: thin seams across the core
   for (let i = 1; i < 6; i++) { const u = lerp(g.u1, g.u0, i / 6); s += pathEl([S(u, 0, -.5 * RR), S(u, 0, .5 * RR)], st, 1, { op: .6 }); }
@@ -78,7 +78,7 @@ function heatFlow(c: Cam, t: number, o: number) {
   let s = '';
   for (let i = 0; i < 5; i++) for (const sg of [1, -1]) {
     const u = lerp(G1.u1 + .08, G1.u0 - .08, i / 4), k = frac(t * .45 + i * .21 + (sg > 0 ? 0 : .5));
-    const z0 = sg * lerp(.1 * RR, RR + FIN * .8, k), z1 = sg * lerp(.1 * RR, RR + FIN * .8, Math.max(0, k - .28));
+    const z0 = sg * lerp(.5 * RR, RR + FIN * .8, k), z1 = sg * lerp(.5 * RR, RR + FIN * .8, Math.max(0, k - .28));
     const a = scr(c, [u, .002, z1]), b = scr(c, [u, .002, z0]), f = Math.sin(Math.PI * k);
     s += `<path d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" stroke="${colr}" stroke-width="${f1(3.8 * K.SW)}" stroke-linecap="round"${K.opAttr(Math.min(1, o * (lv ? 1 : 1.5)) * f)}/>`;
     if (lv) s += K.headAt(b, Math.atan2(b[1] - a[1], b[0] - a[0]), 13, colr, Math.min(1, o) * f);
@@ -107,7 +107,10 @@ function draw(v: View, t: number) {
   if (body > .003) {
     s += cyl(c, [.9, 0, -.05], [2.6, 0, -.25], .035, 'structure', 'normal', body);
     s += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'signal', 'normal', { op: body });
-    if (off > .003) s += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'structure', 'normal', { op: off * body });
+    if (off > .003) {
+      const bg = page().bg, dim = K.mixHex(page().muted, bg, .62), fl = K.mixHex(col('structure', 'face'), bg, .5);
+      s += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'structure', 'normal', { op: off * body, tok: { face: fl, mid: fl, shade: fl, stroke: dim, detail: dim, mark: dim } });
+    }
   }
   // the boom to the generators
   s += cyl(c, [-.85, 0, 0], [RTG[2].u1 - .05, 0, 0], .035, 'structure');
@@ -259,11 +262,11 @@ const ST: Record<string, St> = {
   seebeck: { cut: 1, heat: Z, waste: Z, cur: 1, sig: 0, glow: 1, off: 0 },
   fins: { cut: 1, heat: Z, waste: 1, cur: Z, sig: 0, glow: 1, off: 0 },
   many: { cut: 1, heat: Z, waste: Z, cur: 1, sig: 0, glow: 1, off: 0 },
-  decline: { cut: 1, heat: Z, waste: Z, cur: Z, sig: 0, glow: .45, off: 0 },
-  shutdown: { cut: 0, heat: 0, waste: 0, cur: Z, sig: Z, glow: .45, off: 1 },
+  decline: { cut: 1, heat: Z, waste: Z, cur: Z, sig: 0, glow: .2, off: 0 },
+  shutdown: { cut: 0, heat: 0, waste: 0, cur: Z, sig: Z, glow: .2, off: 1 },
   'r-heat': { cut: 1, heat: 1, waste: Z, cur: Z, sig: 0, glow: 1, off: 0 },
   'r-couple': { cut: 1, heat: Z, waste: 1, cur: 1, sig: 0, glow: 1, off: 0 },
-  'r-decline': { cut: 0, heat: 0, waste: 0, cur: 1, sig: 1, glow: .45, off: 1 },
+  'r-decline': { cut: 0, heat: 0, waste: 0, cur: 1, sig: 1, glow: .2, off: 1 },
   hold: { cut: 0, heat: 0, waste: 0, cur: .45, sig: 1, glow: 1, off: 0 },
 };
 const into = (b: Clock, t: number, d = 1.2) => inOut(clamp((t - b.a) / Math.max(.6, Math.min(d, b.b - b.a))));
@@ -358,7 +361,7 @@ const beats: Record<string, BeatDef> = {
       const c = b.cam(t);
       let over = ntsTag(b, t);
       over += lab(b, 'tc', t, c, [G1.u1 + .15, 0, .68 * RR], [-120, -110], [-80, -120], 'end', 'end');
-      over += lab(b, 'cs', t, c, [G1.u1 + .3, 0, -.93 * RR], [-40, 120], [40, 90], 'end', 'start');
+      over += lab(b, 'cs', t, c, A<V3>([G1.u0 - .12, 0, .93 * RR], [G1.u1 + .3, 0, -.93 * RR]), [190, -150], [40, 90], 'start', 'start');
       return { level: 'L1', cam: c, ws: st(b, t, { lit: 'tc', litK: litK(b, t) }), over, cap: rtgCap(c) };
     },
   },
@@ -413,7 +416,7 @@ const beats: Record<string, BeatDef> = {
       if (k > 0 && k < 1) K.action('fading', c, [[G1.u1, 0, -RR], [G1.u0, 0, -RR], [G1.u1, 0, RR], [G1.u0, 0, RR]]);
       const over = ntsTag(b, t) + lab(b, 'wy', t, c, [G1.u1 + .12, 0, 0], [-60, 130], [-40, 140], 'end');
       const s0 = st(b, t);
-      return { level: 'L1', cam: c, ws: { ...s0, glow: lerp(1, .45, k) }, over, cap: rtgCap(c) };
+      return { level: 'L1', cam: c, ws: { ...s0, glow: lerp(1, .2, k) }, over, cap: rtgCap(c) };
     },
   },
   /* 11 saving power */
