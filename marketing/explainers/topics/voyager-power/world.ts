@@ -154,7 +154,8 @@ const dot = (x: number, y: number, r: number, f: string, op = 1, st = '') => `<c
  *  its energy shakes them: heat */
 function decayIn(C0: number[], R: number, t: number) {
   const X = (k: number) => C0[0] + k * R, Y = (k: number) => C0[1] + k * R, P = 3.2, k = frac(t / P);
-  const pc = col('power', 'face', 'lit'), nc = col('structure', 'mid'), st = ` stroke="${col('structure', 'stroke')}" stroke-width="1.6"`;
+  // the alpha's protons: the lit power tone, or a darker one where that would read below 3:1 on the magnifier
+  const pc0 = col('power', 'face', 'lit'), pc = K.contrast(pc0, page().surface) >= 3 ? pc0 : K.markOn('power', page().surface, 3.4), nc = col('structure', 'mid'), st = ` stroke="${col('structure', 'stroke')}" stroke-width="1.6"`;
   let s = '';
   // neighbouring atoms of the fuel, shaking harder once the alpha reaches them
   const hit = clamp((k - .45) / .15) * (1 - clamp((k - .85) / .15));
