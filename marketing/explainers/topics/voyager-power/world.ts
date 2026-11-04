@@ -104,13 +104,15 @@ function draw(v: View, t: number) {
   const cut = ws.cut ?? 0, off = ws.off ?? 0, body = clamp((400 - c.k) / 150);
   let s = '';
   // the science boom and its instrument platform (greyed when instruments are switched off)
+  const grp = (g: string) => body < .997 ? `<g opacity="${body.toFixed(3)}">${g}</g>` : g;
   if (body > .003) {
-    s += cyl(c, [.9, 0, -.05], [2.6, 0, -.25], .035, 'structure', 'normal', body);
-    s += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'signal', 'normal', { op: body });
+    let g = cyl(c, [.9, 0, -.05], [2.6, 0, -.25], .035, 'structure', 'normal');
+    g += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'signal', 'normal');
     if (off > .003) {
       const bg = page().bg, dim = K.mixHex(page().muted, bg, .62), fl = K.mixHex(col('structure', 'face'), bg, .5);
-      s += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'structure', 'normal', { op: off * body, tok: { face: fl, mid: fl, shade: fl, stroke: dim, detail: dim, mark: dim } });
+      g += K.em(K.box(2.45, -.25, -.55, .5, .5, .4, { top: 'face' }), c, 'structure', 'normal', { op: off, tok: { face: fl, mid: fl, shade: fl, stroke: dim, detail: dim, mark: dim } });
     }
+    s += grp(g);
   }
   // the boom to the generators
   s += cyl(c, [-.85, 0, 0], [RTG[2].u1 - .05, 0, 0], .035, 'structure');
@@ -126,12 +128,13 @@ function draw(v: View, t: number) {
   }
   // the bus (ten-sided, drawn round) and the big dish on top, with its feed
   if (body > .003) {
-    s += cyl(c, [0, 0, -.3], [0, 0, .25], .85, 'structure', 'normal', body);
+    let g = cyl(c, [0, 0, -.3], [0, 0, .25], .85, 'structure', 'normal');
     const dk = ws.lit === 'dish' ? (ws.litK ?? 1) : 0;
-    s += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'normal', body);
-    if (dk > .003) s += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'lit', body * dk);
-    s += pathEl(Array.from({ length: 49 }, (_, i) => scr(c, [1.05 * Math.cos(i / 48 * Math.PI * 2), 1.05 * Math.sin(i / 48 * Math.PI * 2), .455])), col('structure', 'stroke'), 1.2, { op: .6 * body });
-    s += cyl(c, [0, 0, .45], [0, 0, 1.25], .05, 'structure', 'normal', body);
+    g += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'normal');
+    if (dk > .003) g += cyl(c, [0, 0, .3], [0, 0, .45], 1.85, 'structure', 'lit', dk);
+    g += pathEl(Array.from({ length: 49 }, (_, i) => scr(c, [1.05 * Math.cos(i / 48 * Math.PI * 2), 1.05 * Math.sin(i / 48 * Math.PI * 2), .455])), col('structure', 'stroke'), 1.2, { op: .6 });
+    g += cyl(c, [0, 0, .45], [0, 0, 1.25], .05, 'structure', 'normal');
+    s += grp(g);
   }
   // the radio signal leaving the dish, toward Earth (up and away)
   if ((ws.sig ?? 0) * body > .01) {
@@ -205,7 +208,7 @@ const magTag = (b: Clock, id: string, t: number) => { if (!has(b, id)) return ''
 const sideTag = (b: Clock, id: string, t: number, kx: number, ky: number) => {
   if (!has(b, id)) return '';
   const B = BUB(), w = [kx < 0 ? B.c[0] - B.r - 16 : B.c[0] + B.r + 16, B.c[1] + ky * B.r];
-  const p = A(w, kx < 0 ? [K.FR.safe.x0 + 4, B.c[1] + B.r * .25] : [B.c[0] + B.r + 14, B.c[1] - B.r * .35]);
+  const p = A(w, kx < 0 ? [K.FR.safe.x0 + 4, B.c[1] + B.r * .25] : [B.c[0] + B.r * .66, B.c[1] - B.r - 22]);
   return K.tagItem(b, id, t, p[0], p[1], A(kx < 0 ? 'end' : 'start', 'start') as any);
 };
 function magnifier(b: Clock, t: number, c: Cam, src: V3, mode: string, id: string) {
@@ -242,7 +245,7 @@ const NTS = { id: 'nts', text: 'SCHEMATIC · NOT TO SCALE', phase: 'reveal' as c
 const ntsTag = (b: Clock, t: number) => { if (!has(b, 'nts')) return ''; const p = A([K.FR.safe.x0 + 4, 930], [K.FR.safe.x0 + 4, 1468]); return K.tagItem(b, 'nts', t, p[0], p[1], 'start'); };
 /** the Sun, far off: a small disc high on the left with faint rays (schematic) */
 function sunMark(b: Clock, t: number) {
-  const o = into(b, t, 1.2), p = A([300, 240], [860, 820]), colr = K.markOn('power', page().bg, 3.6);
+  const o = into(b, t, 1.2) * (1 - clamp((t - b.readEnd) / .5)), p = A([300, 240], [860, 820]), colr = K.markOn('power', page().bg, 3.6);
   K.mark('sun', colr, o, page().bg);
   let s = `<circle cx="${p[0]}" cy="${p[1]}" r="14" fill="${colr}"${K.opAttr(o)}/>`;
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + t * .2; s += pathEl([[p[0] + 22 * Math.cos(a), p[1] + 22 * Math.sin(a)], [p[0] + 34 * Math.cos(a), p[1] + 34 * Math.sin(a)]], colr, 2.4, { op: o * .9 }); }
@@ -333,7 +336,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'ct', text: 'ONE GENERATOR, CUT THROUGH', phase: 'reveal', at: .6, until: 'beat' }, { id: 'pu', text: 'PLUTONIUM-238', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + ctTag(b, t) + lab(b, 'pu', t, c, [G1.u1 + .12, 0, 0], [-60, 130], [-40, 140], 'end');
+      const over = ntsTag(b, t) + ctTag(b, t) + lab(b, 'pu', t, c, [G1.u1 + .12, 0, 0], [-60, 130], [-317, -290], 'end', 'start');
       return { level: 'L1', cam: c, ws: st(b, t, { lit: 'fuel', litK: litK(b, t) }), over, cap: rtgCap(c) };
     },
   },
@@ -414,7 +417,7 @@ const beats: Record<string, BeatDef> = {
     view: (b, t) => {
       const c = b.cam(t), k = decK(b, t);
       if (k > 0 && k < 1) K.action('fading', c, [[G1.u1, 0, -RR], [G1.u0, 0, -RR], [G1.u1, 0, RR], [G1.u0, 0, RR]]);
-      const over = ntsTag(b, t) + lab(b, 'wy', t, c, [G1.u1 + .12, 0, 0], [-60, 130], [-40, 140], 'end');
+      const over = ntsTag(b, t) + lab(b, 'wy', t, c, [G1.u1 + .12, 0, 0], [-60, 130], [-317, -290], 'end', 'start');
       const s0 = st(b, t);
       return { level: 'L1', cam: c, ws: { ...s0, glow: lerp(1, .2, k) }, over, cap: rtgCap(c) };
     },
