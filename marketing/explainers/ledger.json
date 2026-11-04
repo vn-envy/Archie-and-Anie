@@ -624,6 +624,44 @@
     "NOAA National Weather Service JetStream, Tropical Cyclone Structure <https://www.noaa.gov/jetstream/tropical/tropical-cyclone-introduction/tropical-cyclone-structure>",
     "Marianas Variety, Typhoon Warning issued for 3 Northern Islands; damaging winds could start Friday (29 Oct 2026) <https://www.mvariety.com/news/local/typhoon-warning-issued-for-3-northern-islands-damaging-winds-could-start-friday/article_4e31b1dc-a047-4379-ab57-c83c994b94ee.html>"
    ]
+  },
+  {
+   "date": "2026-11-04",
+   "slug": "voyager-power",
+   "topic": "How Voyager makes power from heat",
+   "palettes": {
+    "16x9": "archie-dark",
+    "9x16": "anie-dark"
+   },
+   "durations": {
+    "long": 287.27,
+    "short": 123.73
+   },
+   "files": {
+    "long": "voyager-power-youtube-16x9.mp4",
+    "short": "voyager-power-vertical-9x16.mp4",
+    "long-srt": "voyager-power-youtube-16x9.srt",
+    "long-vtt": "voyager-power-youtube-16x9.vtt",
+    "short-srt": "voyager-power-vertical-9x16.srt",
+    "short-vtt": "voyager-power-vertical-9x16.vtt",
+    "long-sheet": "voyager-power-youtube-16x9-sheet.jpg",
+    "short-sheet": "voyager-power-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "ScienceDaily, from NASA's Jet Propulsion Laboratory: NASA's Voyager 1 is about to reach a historic one-light-day milestone (3 Nov 2026) <https://www.sciencedaily.com/releases/2026/11/261103003152.htm>",
+    "NASA Science, Voyager blog: NASA Engineers Help Prolong Voyager 2's Science Mission (4 Aug 2026) <https://science.nasa.gov/blogs/voyager/2026/08/04/nasa-engineers-help-prolong-voyager-2s-science-mission/>",
+    "NASA Science, Cassini's Radioisotope Thermoelectric Generators (RTGs) <https://science.nasa.gov/mission/cassini/radioisotope-thermoelectric-generator>",
+    "NASA, Multi-Mission Radioisotope Thermoelectric Generator (MMRTG) fact sheet <https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf>",
+    "NASA Science, About Plutonium-238 <https://science.nasa.gov/about-plutonium-238/>",
+    "NASA Science, Voyager's Multi-Hundred Watt Radioisotope Thermoelectric Generator (MHW-RTG) <https://science.nasa.gov/resource/voyagers-radioisotope-thermoelectric-generator-rtg-2/>",
+    "NASA Jet Propulsion Laboratory, Education: Calculating Solar Power in Space <https://www.jpl.nasa.gov/edu/resources/lesson-plan/calculating-solar-power-in-space/>",
+    "NASA Science, Voyager: The Spacecraft <https://science.nasa.gov/mission/voyager/spacecraft>",
+    "NASA Science, Plutonium-238 fact sheet (Radioisotope Power Systems) <https://science.nasa.gov/wp-content/uploads/2024/02/app-rps-pu-238-fs-12-10-12-2.pdf>",
+    "NASA Science, Voyager 1: What Is a Light-Day? <https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/>",
+    "NASA Planetary Data System, Voyager 1 host catalog (spacecraft power) <https://pds.nasa.gov/data/pds3/releases/latest/2020/202010-ppi/zzold/hostVG1.CAT>"
+   ]
   }
  ]
 }
