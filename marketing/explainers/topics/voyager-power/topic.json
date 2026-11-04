@@ -1,0 +1,77 @@
+{
+ "slug": "voyager-power",
+ "topic": "How Voyager makes power from heat",
+ "kind": "daily",
+ "trend": {
+  "what": "NASA's Voyager 1 reaches one light-day from Earth (about 25.9 billion km, 16.1 billion miles) on 18 November 2026, nearly 50 years after its 1977 launch, the first spacecraft ever to do so; NASA JPL's announcement (via ScienceDaily, 3 Nov 2026) and NASA's November Night Sky Notes ('Light-Day Away') put it in the news this week, alongside its dwindling power (about 4 watts lost a year), instruments switched off to save power and a two-day loss of contact on 18-19 October. The video explains the generic mechanism of its power supply, the radioisotope thermoelectric generator (decay heat of plutonium-238, thermocouples, fins), and the decline. It names no person, company or product.",
+  "where": [
+   "news: ScienceDaily, from NASA's Jet Propulsion Laboratory (3 Nov 2026): Voyager 1 reaches one light-day from Earth on 18 November; 16.09 billion miles (25.89 billion km); a command takes a full day to reach it; RTGs lose about 4 watts a year; instruments shut down to save power",
+   "news: NASA Science, Night Sky Network: November's Night Sky Notes, Light-Day Away (November 2026); EarthSky: Voyager 1 to reach 1 light-day from Earth on November 18",
+   "social: no platform trend list or view counts were verified; the trend rests on the coverage above"
+  ],
+  "seen": "3-4 November 2026, searched 4 November 2026; the coverage cited is within the 7 days before the post date, 4 November 2026"
+ },
+ "sources": [
+  {
+   "title": "ScienceDaily, from NASA's Jet Propulsion Laboratory: NASA's Voyager 1 is about to reach a historic one-light-day milestone (3 Nov 2026)",
+   "url": "https://www.sciencedaily.com/releases/2026/11/261103003152.htm"
+  },
+  {
+   "title": "NASA Science, Voyager blog: NASA Engineers Help Prolong Voyager 2's Science Mission (4 Aug 2026)",
+   "url": "https://science.nasa.gov/blogs/voyager/2026/08/04/nasa-engineers-help-prolong-voyager-2s-science-mission/"
+  },
+  {
+   "title": "NASA Science, Cassini's Radioisotope Thermoelectric Generators (RTGs)",
+   "url": "https://science.nasa.gov/mission/cassini/radioisotope-thermoelectric-generator"
+  },
+  {
+   "title": "NASA, Multi-Mission Radioisotope Thermoelectric Generator (MMRTG) fact sheet",
+   "url": "https://science.nasa.gov/wp-content/uploads/2024/02/mmrtg-factsheet-updated-5-18-20-1.pdf"
+  },
+  {
+   "title": "NASA Science, About Plutonium-238",
+   "url": "https://science.nasa.gov/about-plutonium-238/"
+  },
+  {
+   "title": "NASA Science, Voyager's Radioisotope Thermoelectric Generator (RTG)",
+   "url": "https://science.nasa.gov/resource/voyagers-radioisotope-thermoelectric-generator-rtg-2/"
+  },
+  {
+   "title": "NASA Jet Propulsion Laboratory, Education: Calculating Solar Power in Space",
+   "url": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/calculating-solar-power-in-space/"
+  }
+ ],
+ "post": {
+  "youtubeTitle": "How Voyager makes power from heat, nearly a light-day away",
+  "shortsTitle": "How Voyager makes power from heat",
+  "hook": "Voyager 1 is about to be one light-day from Earth, 49 years after launch, and it still runs on heat. Here's how.",
+  "lines": [
+   "Its generators hold plutonium-238, which stays hot as it decays, and thermocouples turn the difference between the hot core and the cold fins into current.",
+   "As the plutonium decays it gives off less heat, so each Voyager loses about 4 watts a year."
+  ],
+  "hashtags": [
+   "#space",
+   "#voyager",
+   "#nasa",
+   "#engineering",
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#space",
+   "#engineering"
+  ],
+  "tags": [
+   "voyager 1",
+   "one light-day",
+   "radioisotope thermoelectric generator",
+   "how an rtg works",
+   "plutonium-238",
+   "thermocouple",
+   "seebeck effect",
+   "nuclear battery",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "NASA JPL; NASA; ScienceDaily."
+ }
+}
