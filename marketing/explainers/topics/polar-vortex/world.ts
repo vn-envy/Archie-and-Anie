@@ -31,7 +31,7 @@ type P2 = [number, number];
 /** the vortex's outline(s) at height z, as closed loops of (r, th): one ring (split 0), pinched (about .7), two lobes (1).
  *  A Cassini oval round two foci on the split axis: |p - f1| |p - f2| = a^2 */
 function vortexLoops(split: number, wav: number, t: number, scale = 1): P2[][] {
-  const k = clamp(split), c = 3.8 * k, a = lerp(R0, 3.2, k), N = 96;
+  const k = clamp(split), c = 3.8 * Math.sqrt(k), a = lerp(R0, 3.2, k), N = 96;
   const wob = (ph: number) => 1 + .09 * wav * Math.cos(2 * ph + t * .5) + .05 * wav * Math.cos(3 * ph - t * .4);
   if (a > c + 1e-3) {
     const loop: P2[] = [];
@@ -73,7 +73,7 @@ function ground(c: Cam, ws: WS) {
     for (let j = -2; j <= 2; j++) {
       const th = R.th + j * .19, r = R.r + (j % 2 ? .22 : -.08), h = .5 + .22 * Math.cos(j * 1.3 + ri), b = .36;
       const [u, v] = PT(r, th, 0), top: V3 = [u, v, h];
-      const fA = lm > .5 ? col('ground', 'face', 'lit') : col('ground', 'face'), fB = lm > .5 ? col('ground', 'mid', 'lit') : col('ground', 'shade');
+      const fA = K.mixHex(col('ground', 'face'), col('ground', 'face', 'lit'), lm), fB = K.mixHex(col('ground', 'shade'), col('ground', 'mid', 'lit'), lm);
       s += pathEl([S([u + b, v - b, 0]), S(top), S([u + b, v + b, 0])], st, 1.1, { close: true, fill: fA });
       s += pathEl([S([u + b, v + b, 0]), S(top), S([u - b, v + b, 0])], st, 1.1, { close: true, fill: fB });
     }
@@ -93,11 +93,11 @@ function spillLobes(c: Cam, o: number, jw: number) {
 /** the column of air: the tropopause and the stratosphere's top as dashed rings, and the silhouette edges */
 function column(c: Cam, ws: WS, front: boolean) {
   const ring = (z: number, a0: number, a1: number) => Array.from({ length: 49 }, (_, i) => scr(c, PT(RG, lerp(a0, a1, i / 48), z)));
-  const mut = page().muted, ls = ws.lit === 'strat' ? (ws.litK ?? 1) : 0, sc = ls > .5 ? live('air') : mut;
+  const mut = page().muted, ls = ws.lit === 'strat' ? (ws.litK ?? 1) : 0, sc = K.mixHex(mut, live('air'), ls);
   // the back half lies at th in (pi/4 .. 5pi/4) (u + v < 0); the front half the rest
   const [a0, a1] = front ? [-Math.PI * 3 / 4, Math.PI / 4] : [Math.PI / 4, Math.PI * 5 / 4];
   let s = pathEl(ring(TP, a0, a1), mut, 1.3, { dash: '7 7', op: .8 });
-  s += pathEl(ring(ZT, a0, a1), sc, ls > .5 ? 2.4 : 1.3, { dash: '7 7', op: .8 });
+  s += pathEl(ring(ZT, a0, a1), sc, lerp(1.3, 2.4, ls), { dash: '7 7', op: .8 });
   if (front) for (const th of [Math.PI / 4, Math.PI * 5 / 4]) s += pathEl([scr(c, PT(RG, th, 0)), scr(c, PT(RG, th, ZT))], mut, 1.2, { dash: '3 8', op: .55 });
   return s;
 }
@@ -110,7 +110,10 @@ function coldPool(c: Cam, ws: WS, t: number) {
   // warmed: the power colour in a colour palette; a pale neutral elsewhere (mono and accent palettes give every lit part
   // the same tone, so the change reads by lightness, with the heat rising in it)
   const warm = K.paletteKind() === 'colour' ? col('power', 'face', 'lit') : K.mixHex(col('structure', 'face'), page().bg, .55);
-  const fill = K.mixHex(cold, warm, tmp), loops = vortexLoops(ws.split ?? 0, ws.wav ?? 0, t, .82);
+  const fill = K.mixHex(cold, warm, tmp), loops = vortexLoops(ws.split ?? 0, ws.wav ?? 0, t).map(lp => {
+    const uv = lp.map(([r, th]) => [r * Math.cos(th), r * Math.sin(th)]), cu = uv.reduce((a, q) => a + q[0], 0) / uv.length, cv = uv.reduce((a, q) => a + q[1], 0) / uv.length;
+    return uv.map(([x, y]) => { const X = cu + (x - cu) * .82, Y = cv + (y - cv) * .82; return [Math.hypot(X, Y), Math.atan2(Y, X)] as P2; });
+  });
   let s = '';
   const zs = [TP + .15, TP + .95, TP + 1.75, Z - .3, Z + .55];
   zs.forEach((z, i) => loops.forEach(lp => {
@@ -133,7 +136,7 @@ function coldPool(c: Cam, ws: WS, t: number) {
 /** comets riding a closed loop of world points (live: the role colour that keeps 3:1 on `on`) */
 function comets(c: Cam, pts: V3[], phase: number, o: number, on: string, n: number, len: number, role = 'air', w = 2.8) {
   if (o <= .003 || pts.length < 2) return '';
-  const lv = o > .85, colr = lv ? K.markOn(role, on, 3.4) : page().muted;
+  const lvK = clamp((o - .55) / .35), lv = lvK >= .999, live0 = K.markOn(role, on, 3.4), colr = K.mixHex(page().muted, live0, lvK);
   if (lv) K.mark('flow', colr, o, on);
   let L = 0; const acc = [0]; for (let i = 1; i < pts.length; i++) { L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); acc.push(L); }
   const at = (d: number) => { d = ((d % L) + L) % L; for (let i = 1; i < acc.length; i++) if (d <= acc[i]) { const f = (d - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1); return scr(c, [lerp(pts[i - 1][0], pts[i][0], f), lerp(pts[i - 1][1], pts[i][1], f), lerp(pts[i - 1][2], pts[i][2], f)]); } return scr(c, pts[pts.length - 1]); };
@@ -141,9 +144,9 @@ function comets(c: Cam, pts: V3[], phase: number, o: number, on: string, n: numb
   for (let k = 0; k < n; k++) {
     const d = phase + k * L / n, seg: number[][] = [];
     for (let j = 0; j <= 6; j++) seg.push(at(d - len * (1 - j / 6)));
-    out += pathEl(seg, colr, w * K.SW, { op: Math.min(1, o * (lv ? 1 : 1.4)) });
+    out += pathEl(seg, colr, w * K.SW, { op: Math.min(1, o * lerp(1.4, 1, lvK)) });
     const e = seg[6], p = seg[4];
-    if (lv) out += K.headAt(e, Math.atan2(e[1] - p[1], e[0] - p[0]) + (len < 0 ? Math.PI : 0), 13, colr, Math.min(1, o));
+    if (lvK > .01) out += K.headAt(e, Math.atan2(e[1] - p[1], e[0] - p[0]), 13, colr, Math.min(1, o) * lvK);
   }
   return out;
 }
@@ -158,9 +161,19 @@ function vortex(c: Cam, ws: WS, t: number, half: 'back' | 'front') {
     const pts = loop3(lp, Z), scrPts = pts.map(q => scr(c, q));
     // the band: drawn per segment, back (u + v < 0) or front
     const segs: number[][][] = []; let cur: number[][] = [];
-    pts.forEach((q, i) => { const isBack = q[0] + q[1] < 0; if ((half === 'back') === isBack) cur.push(scrPts[i]); else if (cur.length) { segs.push(cur); cur = []; } });
+    const want = (q: V3) => (half === 'back') === (q[0] + q[1] < 0);
+    pts.forEach((q, i) => {
+      if (i > 0) {
+        const pq = pts[i - 1], d0 = pq[0] + pq[1], d1 = q[0] + q[1];
+        if ((d0 < 0) !== (d1 < 0)) {           // the crossing: both halves end on the same interpolated point
+          const f = d0 / (d0 - d1), x = scr(c, [lerp(pq[0], q[0], f), lerp(pq[1], q[1], f), Z]);
+          if (cur.length) { cur.push(x); segs.push(cur); cur = []; } else cur = [x];
+        }
+      }
+      if (want(q)) cur.push(scrPts[i]);
+    });
     if (cur.length) segs.push(cur);
-    const bandC = lk > .3 ? col('air', 'face', 'lit') : col('air', 'mid');
+    const bandC = K.mixHex(col('air', 'mid'), col('air', 'face', 'lit'), lk);
     segs.forEach(sg => { if (sg.length > 1) s += pathEl(sg, bandC, 22 * c.k / 52, { op: .55 * o, cap: 'butt' }); });
   });
   if (half === 'front') {
@@ -217,7 +230,7 @@ function jet(c: Cam, ws: WS, t: number) {
   const jw = ws.jw ?? 0, pts: V3[] = [];
   for (let i = 0; i <= 96; i++) { const th = i / 96 * Math.PI * 2, r = JR - (.25 + 1.35 * jw) * (1 - Math.cos(3 * (th - .4))) / 2; pts.push(PT(r, th, JZ)); }
   const lk = ws.lit === 'jet' ? (ws.litK ?? 1) : 0;
-  let s = pathEl(pts.map(q => scr(c, q)), lk > .3 ? col('air', 'face', 'lit') : col('air', 'mid'), 9 * c.k / 52, { op: .5 * o });
+  let s = pathEl(pts.map(q => scr(c, q)), K.mixHex(col('air', 'mid'), col('air', 'face', 'lit'), lk), 9 * c.k / 52, { op: .5 * o });
   s += comets(c, pts, PH0(t) * 2.4, o, col('ground', 'face'), 8, 1.1, 'air', 2.4);
   return s;
 }
@@ -237,25 +250,25 @@ let PH: (t: number) => number = t => t, PH0: (t: number) => number = t => t;
 const dot = (x: number, y: number, r: number, f: string, op = 1, st = '') => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${f}"${st}${K.opAttr(op)}/>`;
 /** a parcel of air sinking: squeezed by the denser air below, it shrinks and warms (its molecules crowd and speed up) */
 function parcelIn(C0: number[], R: number, t: number) {
-  const X = (k: number) => C0[0] + k * R, Y = (k: number) => C0[1] + k * R, P = 5.5, k = frac(t / P), m = inOut(clamp(k / .8));
+  const X = (k: number) => C0[0] + k * R, Y = (k: number) => C0[1] + k * R, P = 5.5, k = frac(t / P), m = inOut(clamp(k / .8)), mt = m * (1 - inOut(clamp((k - .84) / .16)));
   const st = col('structure', 'stroke'), hot = K.markOn('power', page().surface, 3.6), cold = K.markOn('water', page().surface, 3.2);
   // the path down
   let s = pathEl([[X(-.2), Y(-.78)], [X(-.2), Y(.72)]], page().muted, 2, { dash: '6 7', op: .7 });
   s += K.headAt([X(-.2), Y(.78)], Math.PI / 2, 14, page().muted, .8);
   // the parcel: a box that shrinks as it sinks
   const cy = lerp(-.5, .42, m), hs = lerp(.3, .19, m), fill = K.mixHex(col('water', 'face'), col('power', 'face', 'lit'), m);
-  const op = clamp(k / .05) * (1 - clamp((k - .93) / .07));
+  const op = clamp(k / .05) * (1 - clamp((k - .82) / .08));
   s += pathEl([[X(-.2 - hs), Y(cy - hs)], [X(-.2 + hs), Y(cy - hs)], [X(-.2 + hs), Y(cy + hs)], [X(-.2 - hs), Y(cy + hs)]], st, 2.2, { close: true, fill, op });
   // its molecules, crowding and jiggling faster as it warms
   for (let i = 0; i < 9; i++) { const gx = (i % 3 - 1) * .55 * hs, gy = (Math.floor(i / 3) - 1) * .55 * hs, j = (.02 + .045 * m) * R; s += dot(X(-.2 + gx) + j * Math.sin(t * (9 + 14 * m) + i * 2.1), Y(cy + gy) + j * Math.cos(t * (8 + 13 * m) + i), R * .03, st, op); }
   // squeeze arrows on the sides, stronger lower down
   for (const sg of [-1, 1]) { const x0 = -.2 + sg * (hs + .2), x1 = -.2 + sg * (hs + .06); s += pathEl([[X(x0), Y(cy)], [X(x1), Y(cy)]], hot, 3, { op: op * m }); s += K.headAt([X(x1), Y(cy)], sg > 0 ? Math.PI : 0, 12, hot, op * m); }
   // a thermometer on the right whose level rises
-  const tx = X(.55), ty0 = Y(.55), ty1 = Y(-.6), lv = lerp(ty0, lerp(ty0, ty1, .25), 1) + (lerp(ty0, ty1, .25) - lerp(ty0, ty1, .9)) * -m;
+  const tx = X(.55), ty0 = Y(.55), ty1 = Y(-.6), lv = lerp(lerp(ty0, ty1, .25), lerp(ty0, ty1, .9), mt);
   s += pathEl([[tx - 9, ty1], [tx + 9, ty1], [tx + 9, ty0], [tx - 9, ty0]], st, 2, { close: true, fill: page().surface });
-  s += pathEl([[tx - 5, lv], [tx + 5, lv], [tx + 5, ty0 - 3], [tx - 5, ty0 - 3]], 'none', 0, { close: true, fill: K.mixHex(cold, hot, m) });
-  s += dot(tx, ty0 + 10, 15, K.mixHex(cold, hot, m), 1, ` stroke="${st}" stroke-width="2"`);
-  K.mark('squeeze', hot, 1, page().surface); K.mark('thermo', K.mixHex(cold, hot, m), 1, page().surface);
+  s += pathEl([[tx - 5, lv], [tx + 5, lv], [tx + 5, ty0 - 3], [tx - 5, ty0 - 3]], 'none', 0, { close: true, fill: K.mixHex(cold, hot, mt) });
+  s += dot(tx, ty0 + 10, 15, K.mixHex(cold, hot, mt), 1, ` stroke="${st}" stroke-width="2"`);
+  K.mark('squeeze', hot, 1, page().surface); K.mark('thermo', K.mixHex(cold, hot, mt), 1, page().surface);
   return s;
 }
 function bubbleIn(C0: number[], R: number, t: number, mode: string) {
@@ -332,7 +345,7 @@ const ST: Record<string, St> = {
   warm: { ring: L, sp: .25, wav: 1, split: 0, cold: L, tmp: 1, waves: Rr, brk: 0, sink: L, jet: Rr, jw: 0, spill: 0 },
   reverse: { ring: L, sp: -.5, wav: 1, split: 0, cold: L, tmp: 1, waves: Rr, brk: 0, sink: Rr, jet: Rr, jw: 0, spill: 0 },
   split: { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
-  spill: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
+  spill: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 0, spill: .3 },
   notalways: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
   'r-ring': { ring: L, sp: 1, wav: 0, split: 0, cold: L, tmp: 0, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
   'r-warm': { ring: L, sp: .3, wav: 1, split: 0, cold: L, tmp: 1, waves: L, brk: L, sink: L, jet: Rr, jw: 0, spill: 0 },
@@ -350,22 +363,24 @@ function st(b: Clock, t: number): St {
 /** an ACTION after its label: 0 -> 1 over d seconds, starting `after` s after the item (or after the settle) */
 const act = (b: Clock, t: number, id: string, d = 4, after = 1.25) => { const t0 = has(b, id) ? b.at(id) + after : b.settleEnd + 1; return inOut(clamp((t - t0) / d)); };
 /** the beat's own change, run as an action after its label, on top of the carried-in state */
-type Ch = { id: string; key: keyof St; from?: number; to: number; d?: number; kind: string };
+type Ch = { id: string; key: keyof St; from?: number | 'prev'; to: number; d?: number; kind: string };
 const CHANGE: Record<string, Ch[]> = {
   break: [{ id: 'sl', key: 'sp', from: 1, to: .35, kind: 'slowing' }, { id: 'sl', key: 'wav', from: .3, to: 1, kind: 'slowing' }],
   warm: [{ id: 'dt', key: 'tmp', from: .45, to: 1, d: 5, kind: 'warming' }],
   reverse: [{ id: 'rv', key: 'sp', from: .25, to: -.5, d: 4, kind: 'reversing' }],
-  split: [{ id: 'sp2', key: 'split', from: 0, to: 1, d: 5, kind: 'splitting' }, { id: 'sp2', key: 'sp', to: .5, d: 5, kind: 'splitting' }, { id: 'sp2', key: 'tmp', from: 1, to: .3, d: 5, kind: 'splitting' }],
-  spill: [{ id: 'cs', key: 'jw', from: 0, to: 1, d: 5, kind: 'spilling' }, { id: 'cs', key: 'spill', from: 0, to: 1, d: 5, kind: 'spilling' }],
+  split: [{ id: 'sp2', key: 'split', from: 0, to: 1, d: 6, kind: 'splitting' }, { id: 'sp2', key: 'sp', from: 'prev', to: .5, d: 6, kind: 'splitting' }, { id: 'sp2', key: 'tmp', from: 1, to: .3, d: 6, kind: 'splitting' }],
+  spill: [{ id: 'cs', key: 'jw', from: 0, to: 1, d: 5, kind: 'spilling' }, { id: 'cs', key: 'spill', to: 1, d: 5, kind: 'spilling' }],
   // the recap replays the changes slowly (a second after the settle), never as a quick blend
-  'r-warm': [{ id: '-', key: 'tmp', to: 1, d: 3, kind: 'warming' }, { id: '-', key: 'sp', to: .3, d: 3, kind: 'warming' }, { id: '-', key: 'wav', to: 1, d: 3, kind: 'warming' }],
-  'r-split': [{ id: '-', key: 'split', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'tmp', to: .3, d: 3.5, kind: 'splitting' }, { id: '-', key: 'jw', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'spill', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'sp', to: .5, d: 3.5, kind: 'splitting' }, { id: '-', key: 'wav', to: .6, d: 3.5, kind: 'splitting' }],
+  'r-warm': [{ id: '-', key: 'tmp', from: 'prev', to: 1, d: 3, kind: 'warming' }, { id: '-', key: 'sp', from: 'prev', to: .3, d: 3, kind: 'warming' }, { id: '-', key: 'wav', from: 'prev', to: 1, d: 3, kind: 'warming' }],
+  'r-split': [{ id: '-', key: 'split', from: 'prev', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'tmp', from: 'prev', to: .3, d: 3.5, kind: 'splitting' }, { id: '-', key: 'jw', from: 'prev', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'spill', from: 'prev', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'sp', from: 'prev', to: .5, d: 3.5, kind: 'splitting' }, { id: '-', key: 'wav', from: 'prev', to: .6, d: 3.5, kind: 'splitting' }],
 };
 function state(b: Clock, t: number): St {
   const o = st(b, t);
-  (CHANGE[b.id] || []).forEach(ch => { const f0 = ch.from ?? ((b.prev && ST[b.prev.id]) || ST[b.id])[ch.key]; o[ch.key] = lerp(f0, ch.to, act(b, t, ch.id, ch.d ?? 4)); });
+  (CHANGE[b.id] || []).forEach(ch => { const f0 = ch.from === 'prev' ? ((b.prev && ST[b.prev.id]) || ST[b.id])[ch.key] : ch.from ?? o[ch.key]; o[ch.key] = lerp(f0, ch.to, act(b, t, ch.id, ch.d ?? 4)); });
   return o;
 }
+/** a point on the (unsplit) ring at angle th, wobble included, so a label's leader stays on the band */
+const onRing = (th: number, wav: number, t: number): V3 => { const ph = th - AX; return PT(R0 * (1 + .09 * wav * Math.cos(2 * ph + t * .5) + .05 * wav * Math.cos(3 * ph - t * .4)), th, Z); };
 const ringPts = (c: Cam): V3[] => Array.from({ length: 12 }, (_, i) => PT(R0, i / 12 * Math.PI * 2, Z));
 function actions(b: Clock, t: number, c: Cam) {
   (CHANGE[b.id] || []).slice(0, 1).forEach(ch => { const k = act(b, t, ch.id, ch.d ?? 4); if (k > 0 && k < 1) K.action(ch.kind, c, ringPts(c)); });
@@ -417,7 +432,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'we', text: 'WEST-TO-EAST WINDS', at: 1.2 }, { id: 'km', text: '≈ 10–50 km UP', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), q0 = PT(RG, Math.PI * 5 / 4, TP), q1 = PT(RG, Math.PI * 5 / 4, ZT);
-      const over = ntsTag(b, t) + lab(b, 'we', t, c, PT(R0, -Math.PI * .45, Z), [-80, 170], [-60, 190], 'end', 'start') + K.dimItem(b, 'km', t, q0, q1, [-.7, .7, 0], c, { lx: 16, anchor: 'start' });
+      const over = ntsTag(b, t) + lab(b, 'we', t, c, PT(R0, -Math.PI * .45, Z), [-80, 170], [-60, 190], 'end', 'start') + K.dimItem(b, 'km', t, q0, q1, [-.7, .7, 0], c, { lx: A(26, 0), ly: -(ZT - TP) * c.k / 2 - 24, anchor: 'middle' });
       return view(b, t, c, over, colCap(c), 'ring');
     },
   },
@@ -442,8 +457,8 @@ const beats: Record<string, BeatDef> = {
     shot: C.low,
     items: [NTS, { id: 'mt', text: 'MOUNTAINS', at: 1.2 }, { id: 'gw', text: 'GIANT WAVES', at: 2.4 }],
     view: (b, t) => {
-      const c = b.cam(t), m = RANGES[1];
-      const over = ntsTag(b, t) + lab(b, 'mt', t, c, PT(m.r + .2, m.th - .3, .3), [-120, 110], [-80, 130], 'end') + lab(b, 'gw', t, c, PT(m.r - .2, m.th - .18, 2.6), [-150, -70], [-110, -90], 'end');
+      const c = b.cam(t), m = RANGES[1], m0 = RANGES[0];
+      const over = ntsTag(b, t) + lab(b, 'mt', t, c, PT(m0.r + .2, m0.th + .3, .3), [40, 160], [30, 150]) + lab(b, 'gw', t, c, PT(m.r - .2, m.th - .18, Z - .8), [-60, -150], [-40, -150], 'end');
       return view(b, t, c, over, colCap(c), 'mount');
     },
   },
@@ -456,7 +471,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'sl', text: 'WINDS SLOW', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'sl', t, c, PT(R0, -Math.PI * .45, Z), [-80, 170], [-60, 190], 'end', 'start');
+      const over = ntsTag(b, t) + lab(b, 'sl', t, c, onRing(-Math.PI * .45, state(b, t).wav, t), [-80, 170], [-60, 190], 'end', 'start');
       return view(b, t, c, over, colCap(c), 'ring');
     },
   },
@@ -482,7 +497,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'dt', text: '50 °C OR MORE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), s = state(b, t), p = scr(c, PT(0, 0, ZT + .2)), x = p[0] + A(-250, -230), y = p[1] + 40;
-      const over = ntsTag(b, t) + thermo(c, s.tmp, into(b, t)) + (has(b, 'dt') ? K.qtyItem(b, 'dt', t, x - 30, y + 230, 'end') : '');
+      const over = ntsTag(b, t) + thermo(c, s.tmp, into(b, t) * (1 - clamp((t - b.readEnd) / .5))) + (has(b, 'dt') ? K.qtyItem(b, 'dt', t, x - 30, y + 230, 'end') : '');
       return view(b, t, c, over, colCap(c), 'cold');
     },
   },
@@ -495,7 +510,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'rv', text: 'WINDS REVERSE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'rv', t, c, PT(R0, -Math.PI * .45, Z), [-80, 150], [-60, 170], 'end', 'start');
+      const over = ntsTag(b, t) + lab(b, 'rv', t, c, onRing(-Math.PI * .45, state(b, t).wav, t), [-80, 150], [-60, 170], 'end', 'start');
       return view(b, t, c, over, colCap(c), 'ring');
     },
   },
@@ -508,7 +523,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'sp2', text: 'SPLIT IN TWO', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'sp2', t, c, PT(5.2, AX + Math.PI, Z + .3), [-40, -150], [-20, -160], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'sp2', t, c, PT(3.4, AX + Math.PI, Z), [-40, -190], [-20, -200], 'end', 'end');
       return view(b, t, c, over, colCap(c), 'ring');
     },
   },
@@ -521,7 +536,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'js', text: 'JET STREAM', at: 1.2 }, { id: 'cs', text: 'COLD AIR SPILLS', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'js', t, c, PT(JR, Math.PI * .9, JZ), [-60, 160], [-40, 150], 'end') + lab(b, 'cs', t, c, A<V3>(PT(3.9, .4, .05), PT(3.9, .4 + Math.PI * 4 / 3, .05)), [140, 110], [170, 20]);
+      const over = ntsTag(b, t) + lab(b, 'js', t, c, PT(JR, Math.PI * .9, JZ), [-60, 160], [-40, 150], 'end') + lab(b, 'cs', t, c, A<V3>(PT(3, .4, .05), PT(3, .4 + Math.PI * 4 / 3, .05)), [200, 140], [210, 40]);
       return view(b, t, c, over, colCap(c), 'jet');
     },
   },
@@ -533,7 +548,7 @@ const beats: Record<string, BeatDef> = {
     items: [NTS, { id: 'tt', text: '≈ 2 IN 3', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'tt', t, c, PT(3.4, AX, Z + .3), [140, -110], [110, -130]);
+      const over = ntsTag(b, t) + (has(b, 'tt') ? K.tagItem(b, 'tt', t, K.FR.safe.x0 + 4, A(180, 760), 'start') : '');
       return view(b, t, c, over, colCap(c), 'jet');
     },
   },
@@ -543,7 +558,7 @@ const beats: Record<string, BeatDef> = {
     text: 'Each winter, a ring of west-to-east winds high over the dark Arctic encloses a pool of very cold air.',
     shot: C.wide, push: 0,
     items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), colCap(c), 'ring'); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), colCap(c), 'cold'); },
   },
   'r-warm': {
     acc: 'power',
