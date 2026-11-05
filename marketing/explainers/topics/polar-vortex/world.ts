@@ -330,6 +330,7 @@ const ST: Record<string, St> = {
   reverse: { ring: L, sp: -.5, wav: 1, split: 0, cold: L, tmp: 1, waves: Rr, brk: 0, sink: Rr, jet: Rr, jw: 0, spill: 0 },
   split: { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
   spill: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
+  notalways: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
   'r-ring': { ring: L, sp: 1, wav: 0, split: 0, cold: L, tmp: 0, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
   'r-warm': { ring: L, sp: .3, wav: 1, split: 0, cold: L, tmp: 1, waves: L, brk: L, sink: L, jet: Rr, jw: 0, spill: 0 },
   'r-split': { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
@@ -378,8 +379,8 @@ const beats: Record<string, BeatDef> = {
   /* 01 the hook */
   hook: {
     acc: 'air',
-    text: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, may break down this week. Here’s how that happens.',
-    short: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, may break down this week. Here’s how.',
+    text: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed. Here’s how it can break down.',
+    short: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed. Here’s how it breaks down.',
     shot: C.wide,
     items: [NTS, { id: 'pv', text: 'THE POLAR VORTEX', at: 1.2 }],
     view: (b, t) => {
@@ -391,47 +392,47 @@ const beats: Record<string, BeatDef> = {
   /* 02 why it forms: the dark, cold Arctic winter */
   night: {
     acc: 'air',
-    text: 'Each winter the Arctic stays dark, and the air high above it grows very cold. A ring of strong west-to-east winds forms around it.',
-    short: 'In winter the Arctic stays dark, and the air above it grows very cold. Strong west-to-east winds form a ring around it.',
+    text: 'As the Arctic slips into winter darkness, the air high above it turns very cold, far colder than the air farther south.',
+    short: 'In winter darkness, the air high over the Arctic turns very cold, far colder than the air farther south.',
     shot: C.wide,
-    items: [NTS, { id: 'we', text: 'WEST-TO-EAST WINDS', at: 1.2 }],
+    items: [NTS, { id: 'ca', text: 'VERY COLD AIR', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'we', t, c, PT(R0, -Math.PI * .45, Z), [-80, 170], [-60, 190], 'end', 'start');
-      return view(b, t, c, over, colCap(c), 'ring');
+      const over = ntsTag(b, t) + lab(b, 'ca', t, c, PT(1.4, Math.PI * .75, Z - .5), [-230, -150], [-150, -170], 'end', 'end');
+      return view(b, t, c, over, colCap(c), 'cold');
     },
   },
   /* 03 where it is: the stratosphere */
   high: {
     acc: 'air',
-    text: 'It spins in the stratosphere, roughly 10 to 50 km up, high above the weather we live in.',
-    short: 'It spins in the stratosphere, roughly 10 to 50 km up, far above our weather.',
+    text: 'That contrast drives a ring of strong west-to-east winds round the pole, in the stratosphere, roughly 10 to 50 km up.',
+    short: 'That contrast drives a ring of strong west-to-east winds, roughly 10 to 50 km up, enclosing the cold air.',
     shot: C.wide,
-    items: [NTS, { id: 'km', text: '≈ 10-50 KM UP', at: 1.2 }],
+    items: [NTS, { id: 'we', text: 'WEST-TO-EAST WINDS', at: 1.2 }, { id: 'km', text: '≈ 10-50 KM UP', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), q0 = PT(RG, Math.PI * 5 / 4, TP), q1 = PT(RG, Math.PI * 5 / 4, ZT);
-      const over = ntsTag(b, t) + K.dimItem(b, 'km', t, q0, q1, [-.7, .7, 0], c, { lx: 16, anchor: 'start' });
-      return view(b, t, c, over, colCap(c), 'strat');
+      const over = ntsTag(b, t) + lab(b, 'we', t, c, PT(R0, -Math.PI * .45, Z), [-80, 170], [-60, 190], 'end', 'start') + K.dimItem(b, 'km', t, q0, q1, [-.7, .7, 0], c, { lx: 16, anchor: 'start' });
+      return view(b, t, c, over, colCap(c), 'ring');
     },
   },
   /* 04 the cold pool it holds */
   cold: {
     acc: 'water',
-    text: 'Like a fence, the spinning ring keeps a huge pool of very cold air locked in over the pole.',
-    short: 'Like a fence, the ring keeps a huge pool of very cold air locked in over the pole.',
+    text: 'The ring of winds encloses a huge pool of extremely cold air, keeping it locked in over the pole.',
+    short: 'The ring of winds encloses a huge pool of extremely cold air, keeping it locked in over the pole.',
     shot: C.high,
-    items: [NTS, { id: 'ca', text: 'VERY COLD AIR', at: 1.2 }],
+    items: [NTS, { id: 'lk', text: 'LOCKED IN', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'ca', t, c, PT(1.6, Math.PI * .75, Z - .4), [-200, -150], [-120, -160], 'end', 'end');
+      const over = ntsTag(b, t) + lab(b, 'lk', t, c, PT(1.6, Math.PI * .75, Z - .4), [-200, -150], [-120, -160], 'end', 'end');
       return view(b, t, c, over, colCap(c), 'cold');
     },
   },
   /* 05 waves from below */
   waves: {
     acc: 'signal',
-    text: 'Down below, winds flowing over mountain ranges, and between cold land and warmer seas, stir up giant waves in the air.',
-    short: 'Winds over mountains, and between cold land and warmer seas, stir up giant waves in the air.',
+    text: 'Down below, in our weather, big mountain ranges and the contrast between land and sea stir up giant waves in the air.',
+    short: 'Down below, big mountain ranges and the contrast between land and sea stir up giant waves in the air.',
     shot: C.low,
     items: [NTS, { id: 'mt', text: 'MOUNTAINS', at: 1.2 }, { id: 'gw', text: 'GIANT WAVES', at: 2.4 }],
     view: (b, t) => {
@@ -443,8 +444,8 @@ const beats: Record<string, BeatDef> = {
   /* 06 they rise and break against the ring, slowing it */
   break: {
     acc: 'signal',
-    text: 'Some of these waves climb into the stratosphere. There they break against the ring, like ocean waves on a beach, and slow its winds.',
-    short: 'Some climb into the stratosphere and break against the ring, like ocean waves, slowing its winds.',
+    text: 'Some of them climb into the stratosphere and break over the ring, like waves on a beach, slowing its winds.',
+    short: 'Some climb into the stratosphere and break over the ring, like waves on a beach, slowing its winds.',
     shot: C.wide,
     items: [NTS, { id: 'sl', text: 'WINDS SLOW', at: 1.2 }],
     view: (b, t) => {
@@ -456,8 +457,8 @@ const beats: Record<string, BeatDef> = {
   /* 07 the air over the pole sinks, squeezed and warmed */
   sink: {
     acc: 'power',
-    text: 'As the ring weakens, the air over the pole sinks. Sinking air is squeezed by the air around it, and it warms up.',
-    short: 'As the ring weakens, air over the pole sinks. Squeezed as it sinks, it warms up.',
+    text: 'As the ring weakens, the air over the pole sinks fast. As it sinks, it is squeezed, and squeezed air warms up.',
+    short: 'As the ring weakens, the air over the pole sinks. Squeezed as it sinks, it warms up.',
     shot: C.side, reveal: .7, push: 0,
     items: [NTS, { id: 'pa', text: 'SINKING AIR', phase: 'reveal', at: .5, until: 'read' }, { id: 'sq', text: 'SQUEEZED', at: 1.2 }, { id: 'wm', text: 'WARMER', at: 2.4 }],
     view: (b, t) => {
@@ -469,7 +470,7 @@ const beats: Record<string, BeatDef> = {
   /* 08 a sudden stratospheric warming */
   warm: {
     acc: 'power',
-    text: 'Within a few days, the air high over the pole can warm by as much as 50 °C. This is a sudden stratospheric warming.',
+    text: 'In a few days, the air high over the pole can warm by up to 50 °C. This is a sudden stratospheric warming.',
     short: 'In a few days, the air high over the pole can warm by up to 50 °C: a sudden stratospheric warming.',
     shot: C.wide,
     items: [NTS, { id: 'dt', text: 'UP TO 50 °C WARMER', at: 1.2 }],
@@ -495,8 +496,8 @@ const beats: Record<string, BeatDef> = {
   /* 10 the vortex splits */
   split: {
     acc: 'air',
-    text: 'The weakened vortex can be shoved off the pole, or pinched and split into two smaller swirls.',
-    short: 'The weakened vortex can be shoved off the pole, or split into two smaller swirls.',
+    text: 'The weakened vortex can be pushed off the pole, or pinched and split into two smaller swirls.',
+    short: 'The weakened vortex can be pushed off the pole, or split into two smaller swirls.',
     shot: C.wide,
     items: [NTS, { id: 'sp2', text: 'SPLIT IN TWO', at: 1.2 }],
     view: (b, t) => {
@@ -508,8 +509,8 @@ const beats: Record<string, BeatDef> = {
   /* 11 the aftermath below */
   spill: {
     acc: 'air',
-    text: 'Over the following weeks, the jet stream below can turn wavier, letting cold air spill south.',
-    short: 'Weeks later, the jet stream below can turn wavier, letting cold air spill south.',
+    text: 'Weeks later, the effects can reach our weather: the jet stream can turn wavy and let cold air spill south.',
+    short: 'Weeks later, the jet stream below can turn wavy and let cold air spill south.',
     shot: C.wide,
     items: [NTS, { id: 'js', text: 'JET STREAM', at: 1.2 }, { id: 'cs', text: 'COLD AIR SPILLS', at: 2.4 }],
     view: (b, t) => {
@@ -518,17 +519,29 @@ const beats: Record<string, BeatDef> = {
       return view(b, t, c, over, colCap(c), 'jet');
     },
   },
+  /* 12 not always */
+  notalways: {
+    acc: 'air',
+    text: 'It doesn’t always happen: only about two in three of these warmings have a clear effect on the weather at the surface.',
+    shot: C.wide,
+    items: [NTS, { id: 'tt', text: '≈ 2 IN 3', at: 1.2 }],
+    view: (b, t) => {
+      const c = b.cam(t);
+      const over = ntsTag(b, t) + lab(b, 'tt', t, c, A<V3>(PT(4.4, .4, .05), PT(4.4, .4 + Math.PI * 4 / 3, .05)), [100, 90], [150, 0]);
+      return view(b, t, c, over, colCap(c), 'jet');
+    },
+  },
   /* the recap */
   'r-ring': {
     acc: 'air',
-    text: 'Each winter, a ring of west-to-east winds high over the dark Arctic holds a pool of very cold air.',
+    text: 'Each winter, a ring of west-to-east winds high over the dark Arctic encloses a pool of very cold air.',
     shot: C.wide, push: 0,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), colCap(c), 'ring'); },
   },
   'r-warm': {
     acc: 'power',
-    text: 'Giant waves from below break against it and slow it, and the air over the pole sinks and warms.',
+    text: 'Giant waves from below break over it and slow it, and the air over the pole sinks, squeezed and warmed.',
     shot: C.wide, push: 0,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), colCap(c), 'cold'); },

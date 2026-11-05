@@ -3,38 +3,102 @@
  "topic": "How the polar vortex breaks down",
  "kind": "daily",
  "trend": {
-  "what": "",
-  "where": [],
-  "seen": ""
+  "what": "Forecasters report that the Arctic stratospheric polar vortex is being disturbed in early November 2026, with signs that a sudden stratospheric warming is developing and that its winds could briefly reverse within days (unusually early: a November warming is very rare). Every report is a forecast; none confirms the event yet, and the 'earliest on record' claims in some coverage are not checked against a primary record, so the video makes no record claim and no forecast for any place. It explains the generic mechanism (the ring of winds, the cold air it encloses, waves from below breaking over it, the air sinking and warming, the winds reversing, the split, and the possible effects below, which do not always happen). It names no person, company or product.",
+  "where": [
+   "news: Met Office blog, Deep dive: Could changes high above the Arctic influence the UK's weather? (4 Nov 2026): 'The stratospheric polar vortex high above the North Pole is currently being disturbed, with signs that a sudden stratospheric warming (SSW) is developing'; winds 'could briefly reverse during the coming week'; 'there remains uncertainty over whether a major SSW will occur'",
+   "news: NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026): 'the potential for a stratospheric polar vortex disruption and a possible transition into a sudden stratospheric warming (SSW) next week. A November SSW is very rare'",
+   "news: ABC7 New York (2 Nov 2026), Newsweek (4 Nov 2026) and Severe Weather Europe (4 Nov 2026) covered a possible early disruption of the polar vortex and its uncertain effects on winter weather",
+   "social: no platform trend list or view counts were verified; the trend rests on the coverage above"
+  ],
+  "seen": "31 October-4 November 2026, searched 5 November 2026; the coverage cited is within the 7 days before the post date, 5 November 2026"
  },
  "sources": [
   {
-   "title": "Primary or authoritative source 1",
-   "url": "https://..."
+   "title": "Met Office blog, Deep dive: Could changes high above the Arctic influence the UK's weather? (4 Nov 2026)",
+   "url": "https://www.metoffice.gov.uk/blog/2026/deep-dive-could-changes-high-above-the-arctic-influence-the-uks-weather"
   },
   {
-   "title": "Source 2",
-   "url": "https://..."
+   "title": "NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026)",
+   "url": "https://www.cpc.ncep.noaa.gov/products/predictions/long_range/fxus07.html"
   },
   {
-   "title": "Source 3 (the long cut needs three)",
-   "url": "https://..."
+   "title": "NOAA NWS Bismarck, Sudden Stratospheric Warming Events",
+   "url": "https://www.weather.gov/bis/sudden_stratospheric_warming_events"
+  },
+  {
+   "title": "NOAA Climate, Understanding the Arctic polar vortex",
+   "url": "https://www.climate.gov/news-features/understanding-climate/understanding-arctic-polar-vortex"
+  },
+  {
+   "title": "NOAA Climate ENSO Blog, On the sudden stratospheric warming and polar vortex of early 2021",
+   "url": "https://www.climate.gov/news-features/blogs/enso/sudden-stratospheric-warming-and-polar-vortex-early-2021"
+  },
+  {
+   "title": "NOAA Climate Polar Vortex Blog, Welcome to the Polar Vortex Blog!",
+   "url": "https://www.climate.gov/news-features/blogs/polar-vortex/welcome-polar-vortex-blog"
+  },
+  {
+   "title": "NOAA Climate Polar Vortex Blog, The stratosphere is talking down to the troposphere, but will it listen?",
+   "url": "https://www.climate.gov/news-features/blogs/polar-vortex/stratosphere-talking-down-troposphere-will-it-listen"
+  },
+  {
+   "title": "NOAA Climate Polar Vortex Blog, Predicting the chances of a polar vortex disruption this winter",
+   "url": "https://www.climate.gov/news-features/blogs/polar-vortex/predicting-chances-polar-vortex-disruption-winter"
+  },
+  {
+   "title": "Met Office, Sudden Stratospheric Warming (Learn about weather)",
+   "url": "https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/wind/sudden-stratospheric-warming"
+  },
+  {
+   "title": "Met Office blog, What is a Sudden Stratospheric Warming? (17 Nov 2025)",
+   "url": "https://www.metoffice.gov.uk/blog/2025/what-is-sudden-stratospheric-warming"
+  },
+  {
+   "title": "Met Office blog, New year begins with a sudden stratospheric warming (5 Jan 2021)",
+   "url": "https://www.metoffice.gov.uk/blog/2021/new-year-begins-with-a-sudden-stratospheric-warming"
+  },
+  {
+   "title": "NASA Goddard Space Flight Center, Ozone Watch: What is a Polar Stratospheric Warming?",
+   "url": "https://ozonewatch.gsfc.nasa.gov/facts/warming_NH.html"
+  },
+  {
+   "title": "NASA Goddard Space Flight Center, Ozone Watch: What is the Polar Vortex?",
+   "url": "https://ozonewatch.gsfc.nasa.gov/facts/vortex_NH.html"
+  },
+  {
+   "title": "Hong Kong Observatory, A Brief Discussion on the Polar Vortex and Sudden Stratospheric Warmings",
+   "url": "https://www.hko.gov.hk/en/education/climate/general-climatology/00776-a-brief-discussion-on-the-polar-vortex-and-sudden-stratospheric-warmings.html"
   }
  ],
  "post": {
-  "youtubeTitle": "How the polar vortex breaks down",
-  "hook": "One line that makes a scroller stop.",
+  "youtubeTitle": "How the polar vortex breaks down: a sudden stratospheric warming",
+  "shortsTitle": "How the polar vortex breaks down",
+  "hook": "Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed right now. Here's how it can break down.",
   "lines": [
-   "One short line.",
-   "Another short line."
+   "Giant waves rising from below break over the ring and slow it, and the air over the pole sinks, is squeezed and can warm by up to 50 °C in a few days.",
+   "The weakened vortex can be pushed off the pole or split in two, and weeks later the jet stream can turn wavy and let cold air spill south, though not always."
   ],
   "hashtags": [
-   "#howitworks",
+   "#polarvortex",
+   "#weather",
    "#science",
-   "#engineering"
+   "#howitworks"
+  ],
+  "hashtagsX": [
+   "#polarvortex",
+   "#weather"
   ],
   "tags": [
-   "how it works"
-  ]
+   "polar vortex",
+   "sudden stratospheric warming",
+   "polar vortex explained",
+   "stratosphere",
+   "rossby waves",
+   "jet stream",
+   "weather explained",
+   "how it works",
+   "isometric animation"
+  ],
+  "sourcesLine": "Met Office; NOAA; NASA; Hong Kong Observatory."
  }
 }

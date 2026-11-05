@@ -4,7 +4,7 @@ import type { CutSpec } from '../../kit/src';
 const short: CutSpec = {
   name: 'short', aspect: '9x16', shortText: true,
   chapters: [
-    { title: 'A ring of wind', beats: ['hook', 'night', 'cold'] },
+    { title: 'A ring of wind', beats: ['hook', 'night', 'high'] },
     { title: 'Waves from below', beats: ['waves', 'break'] },
     { title: 'A sudden warming', beats: ['sink', 'warm'] },
     { title: 'The split', beats: ['split', 'spill'] },

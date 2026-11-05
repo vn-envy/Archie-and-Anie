@@ -9,7 +9,7 @@ const long: CutSpec = {
     { title: 'A ring of wind', beats: ['hook', 'night', 'high', 'cold'] },
     { title: 'Waves from below', beats: ['waves', 'break'] },
     { title: 'A sudden warming', beats: ['sink', 'warm', 'reverse'] },
-    { title: 'The split', beats: ['split', 'spill'] },
+    { title: 'The split', beats: ['split', 'spill', 'notalways'] },
     { title: 'Recap', beats: ['r-ring', 'r-warm', 'r-split'] },
   ],
 };
