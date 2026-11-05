@@ -106,7 +106,10 @@ function coldPool(c: Cam, ws: WS, t: number) {
   const o = ws.cold ?? 0;
   if (o <= .01) return '';
   const tmp = clamp(ws.tmp ?? 0), lk = ws.lit === 'cold' ? (ws.litK ?? 1) : 0;
-  const cold = K.mixHex(col('water', 'face'), col('water', 'face', 'lit'), lk), warm = col('power', 'face', 'lit');
+  const cold = K.mixHex(col('water', 'face'), col('water', 'face', 'lit'), lk);
+  // warmed: the power colour in a colour palette; a pale neutral elsewhere (mono and accent palettes give every lit part
+  // the same tone, so the change reads by lightness, with the heat rising in it)
+  const warm = K.paletteKind() === 'colour' ? col('power', 'face', 'lit') : K.mixHex(col('structure', 'face'), page().bg, .55);
   const fill = K.mixHex(cold, warm, tmp), loops = vortexLoops(ws.split ?? 0, ws.wav ?? 0, t, .82);
   let s = '';
   const zs = [TP + .15, TP + .95, TP + 1.75, Z - .3, Z + .55];
