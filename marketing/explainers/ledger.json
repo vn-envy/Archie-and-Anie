@@ -662,6 +662,47 @@
     "NASA Science, Voyager 1: What Is a Light-Day? <https://science.nasa.gov/mission/voyager/voyager-1/voyager-1-what-is-a-light-day/>",
     "NASA Planetary Data System, Voyager 1 host catalog (spacecraft power) <https://pds.nasa.gov/data/pds3/releases/latest/2020/202010-ppi/zzold/hostVG1.CAT>"
    ]
+  },
+  {
+   "date": "2026-11-05",
+   "slug": "polar-vortex",
+   "topic": "How the polar vortex breaks down",
+   "palettes": {
+    "16x9": "mono-light",
+    "9x16": "archie-light"
+   },
+   "durations": {
+    "long": 301.67,
+    "short": 133.48
+   },
+   "files": {
+    "long": "polar-vortex-youtube-16x9.mp4",
+    "short": "polar-vortex-vertical-9x16.mp4",
+    "long-srt": "polar-vortex-youtube-16x9.srt",
+    "long-vtt": "polar-vortex-youtube-16x9.vtt",
+    "short-srt": "polar-vortex-vertical-9x16.srt",
+    "short-vtt": "polar-vortex-vertical-9x16.vtt",
+    "long-sheet": "polar-vortex-youtube-16x9-sheet.jpg",
+    "short-sheet": "polar-vortex-vertical-9x16-sheet.jpg"
+   },
+   "qa": "green",
+   "qaVersion": 2,
+   "sources": [
+    "Met Office blog, Deep dive: Could changes high above the Arctic influence the UK's weather? (4 Nov 2026) <https://www.metoffice.gov.uk/blog/2026/deep-dive-could-changes-high-above-the-arctic-influence-the-uks-weather>",
+    "NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026; the page is replaced each month) <https://www.cpc.ncep.noaa.gov/products/predictions/long_range/fxus07.html>",
+    "NOAA NWS Bismarck, Sudden Stratospheric Warming Events <https://www.weather.gov/bis/sudden_stratospheric_warming_events>",
+    "NOAA Climate, Understanding the Arctic polar vortex <https://www.climate.gov/news-features/understanding-climate/understanding-arctic-polar-vortex>",
+    "NOAA Climate ENSO Blog, On the sudden stratospheric warming and polar vortex of early 2021 <https://www.climate.gov/news-features/blogs/enso/sudden-stratospheric-warming-and-polar-vortex-early-2021>",
+    "NOAA Climate Polar Vortex Blog, Welcome to the Polar Vortex Blog! <https://www.climate.gov/news-features/blogs/polar-vortex/welcome-polar-vortex-blog>",
+    "NOAA Climate Polar Vortex Blog, The stratosphere is talking down to the troposphere, but will it listen? <https://www.climate.gov/news-features/blogs/polar-vortex/stratosphere-talking-down-troposphere-will-it-listen>",
+    "NOAA Climate Polar Vortex Blog, Predicting the chances of a polar vortex disruption this winter <https://www.climate.gov/news-features/blogs/polar-vortex/predicting-chances-polar-vortex-disruption-winter>",
+    "Met Office, Sudden Stratospheric Warming (Learn about weather) <https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/wind/sudden-stratospheric-warming>",
+    "Met Office blog, What is a Sudden Stratospheric Warming? (17 Nov 2025) <https://www.metoffice.gov.uk/blog/2025/what-is-sudden-stratospheric-warming>",
+    "Met Office blog, New year begins with a sudden stratospheric warming (5 Jan 2021) <https://www.metoffice.gov.uk/blog/2021/new-year-begins-with-a-sudden-stratospheric-warming>",
+    "NASA Goddard Space Flight Center, Ozone Watch: What is a Polar Stratospheric Warming? <https://ozonewatch.gsfc.nasa.gov/facts/warming_NH.html>",
+    "NASA Goddard Space Flight Center, Ozone Watch: What is the Polar Vortex? <https://ozonewatch.gsfc.nasa.gov/facts/vortex_NH.html>",
+    "Hong Kong Observatory, A Brief Discussion on the Polar Vortex and Sudden Stratospheric Warmings <https://www.hko.gov.hk/en/education/climate/general-climatology/00776-a-brief-discussion-on-the-polar-vortex-and-sudden-stratospheric-warmings.html>"
+   ]
   }
  ]
 }
