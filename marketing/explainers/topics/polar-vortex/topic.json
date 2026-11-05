@@ -3,7 +3,7 @@
  "topic": "How the polar vortex breaks down",
  "kind": "daily",
  "trend": {
-  "what": "Forecasters report that the Arctic stratospheric polar vortex is being disturbed in early November 2026, with signs that a sudden stratospheric warming is developing and that its winds could briefly reverse within days (unusually early: a November warming is very rare). Every report is a forecast; none confirms the event yet, and the 'earliest on record' claims in some coverage are not checked against a primary record, so the video makes no record claim and no forecast for any place. It explains the generic mechanism (the ring of winds, the cold air it encloses, waves from below breaking over it, the air sinking and warming, the winds reversing, the split, and the possible effects below, which do not always happen). It names no person, company or product.",
+  "what": "Forecasters report that the Arctic stratospheric polar vortex is being disturbed in early November 2026, with signs that a sudden stratospheric warming is developing and that its winds could briefly reverse within days (unusually early: a November warming is very rare). Every report is a forecast; none confirms a major sudden stratospheric warming yet, and the 'earliest on record' claims in some coverage are not checked against a primary record, so the video makes no record claim and no forecast for any place. It explains the generic mechanism (the ring of winds, the cold air it encloses, waves from below breaking over it, the air sinking and warming, the winds reversing, the split, and the possible effects below, which do not always happen). It names no person, company or product.",
   "where": [
    "news: Met Office blog, Deep dive: Could changes high above the Arctic influence the UK's weather? (4 Nov 2026): 'The stratospheric polar vortex high above the North Pole is currently being disturbed, with signs that a sudden stratospheric warming (SSW) is developing'; winds 'could briefly reverse during the coming week'; 'there remains uncertainty over whether a major SSW will occur'",
    "news: NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026): 'the potential for a stratospheric polar vortex disruption and a possible transition into a sudden stratospheric warming (SSW) next week. A November SSW is very rare'",
@@ -18,7 +18,7 @@
    "url": "https://www.metoffice.gov.uk/blog/2026/deep-dive-could-changes-high-above-the-arctic-influence-the-uks-weather"
   },
   {
-   "title": "NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026)",
+   "title": "NOAA NWS Climate Prediction Center, Prognostic Discussion for Monthly Outlook (31 Oct 2026; the page is replaced each month)",
    "url": "https://www.cpc.ncep.noaa.gov/products/predictions/long_range/fxus07.html"
   },
   {
@@ -75,7 +75,7 @@
   "shortsTitle": "How the polar vortex breaks down",
   "hook": "Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed right now. Here's how it can break down.",
   "lines": [
-   "Giant waves rising from below break over the ring and slow it, and the air over the pole sinks, is squeezed and can warm by up to 50 °C in a few days.",
+   "Giant waves rising from below break over the ring and slow it, and the air high over the pole sinks, is squeezed and can warm by 50 °C or more in a few days.",
    "The weakened vortex can be pushed off the pole or split in two, and weeks later the jet stream can turn wavy and let cold air spill south, though not always."
   ],
   "hashtags": [

@@ -80,12 +80,12 @@ function ground(c: Cam, ws: WS) {
   });
   return s;
 }
-/** cold air spilling south: tongues over the land under the jet stream's troughs */
+/** cold air spilling south: tongues over the land under the jet stream's troughs (poleward of the jet) */
 function spillLobes(c: Cam, o: number, jw: number) {
   let s = '';
   for (let k = 0; k < 3; k++) {
     const th0 = k * Math.PI * 2 / 3 + .4, pts: number[][] = [];
-    for (let i = 0; i <= 24; i++) { const f = i / 24, th = th0 + (f - .5) * .9, r = lerp(2.7, 2.7 + 2.5 * o * (.6 + .4 * jw), Math.sin(Math.PI * f) ** 1.6); pts.push(scr(c, PT(r, th, .01))); }
+    for (let i = 0; i <= 24; i++) { const f = i / 24, th = th0 + (f - .5) * .9, r = lerp(2.7, 2.7 + 1.6 * o * (.6 + .4 * jw), Math.sin(Math.PI * f) ** 1.6); pts.push(scr(c, PT(r, th, .01))); }
     s += pathEl(pts, col('water', 'stroke'), 1.4, { close: true, fill: col('water', 'face', 'lit'), op: .75 * o, dash: '6 5' });
   }
   return s;
@@ -212,7 +212,7 @@ function jet(c: Cam, ws: WS, t: number) {
   const o = ws.jet ?? 0;
   if (o <= .01) return '';
   const jw = ws.jw ?? 0, pts: V3[] = [];
-  for (let i = 0; i <= 96; i++) { const th = i / 96 * Math.PI * 2, r = JR - (.25 + 1.35 * jw) * (1 + Math.cos(3 * (th - .4))) / 2; pts.push(PT(r, th, JZ)); }
+  for (let i = 0; i <= 96; i++) { const th = i / 96 * Math.PI * 2, r = JR - (.25 + 1.35 * jw) * (1 - Math.cos(3 * (th - .4))) / 2; pts.push(PT(r, th, JZ)); }
   const lk = ws.lit === 'jet' ? (ws.litK ?? 1) : 0;
   let s = pathEl(pts.map(q => scr(c, q)), lk > .3 ? col('air', 'face', 'lit') : col('air', 'mid'), 9 * c.k / 52, { op: .5 * o });
   s += comets(c, pts, PH0(t) * 2.4, o, col('ground', 'face'), 8, 1.1, 'air', 2.4);
@@ -328,13 +328,13 @@ const ST: Record<string, St> = {
   sink: { ring: L, sp: .3, wav: 1, split: 0, cold: L, tmp: .45, waves: Rr, brk: 0, sink: L, jet: Rr, jw: 0, spill: 0 },
   warm: { ring: L, sp: .25, wav: 1, split: 0, cold: L, tmp: 1, waves: Rr, brk: 0, sink: L, jet: Rr, jw: 0, spill: 0 },
   reverse: { ring: L, sp: -.5, wav: 1, split: 0, cold: L, tmp: 1, waves: Rr, brk: 0, sink: Rr, jet: Rr, jw: 0, spill: 0 },
-  split: { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
-  spill: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
-  notalways: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
+  split: { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
+  spill: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
+  notalways: { ring: Rr, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
   'r-ring': { ring: L, sp: 1, wav: 0, split: 0, cold: L, tmp: 0, waves: 0, brk: 0, sink: 0, jet: Rr, jw: 0, spill: 0 },
   'r-warm': { ring: L, sp: .3, wav: 1, split: 0, cold: L, tmp: 1, waves: L, brk: L, sink: L, jet: Rr, jw: 0, spill: 0 },
-  'r-split': { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
-  hold: { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: 1, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
+  'r-split': { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
+  hold: { ring: L, sp: .5, wav: .6, split: 1, cold: L, tmp: .3, waves: 0, brk: 0, sink: 0, jet: L, jw: 1, spill: 1 },
 };
 const into = (b: Clock, t: number, d = 1.2) => inOut(clamp((t - b.a) / Math.max(.6, Math.min(d, b.b - b.a))));
 const litK = (b: Clock, t: number) => clamp((t - b.textAt + .35) / .35) * (1 - clamp((t - b.readEnd) / .35));
@@ -347,17 +347,20 @@ function st(b: Clock, t: number): St {
 /** an ACTION after its label: 0 -> 1 over d seconds, starting `after` s after the item (or after the settle) */
 const act = (b: Clock, t: number, id: string, d = 4, after = 1.25) => { const t0 = has(b, id) ? b.at(id) + after : b.settleEnd + 1; return inOut(clamp((t - t0) / d)); };
 /** the beat's own change, run as an action after its label, on top of the carried-in state */
-type Ch = { id: string; key: keyof St; from: number; to: number; d?: number; kind: string };
+type Ch = { id: string; key: keyof St; from?: number; to: number; d?: number; kind: string };
 const CHANGE: Record<string, Ch[]> = {
   break: [{ id: 'sl', key: 'sp', from: 1, to: .35, kind: 'slowing' }, { id: 'sl', key: 'wav', from: .3, to: 1, kind: 'slowing' }],
   warm: [{ id: 'dt', key: 'tmp', from: .45, to: 1, d: 5, kind: 'warming' }],
   reverse: [{ id: 'rv', key: 'sp', from: .25, to: -.5, d: 4, kind: 'reversing' }],
-  split: [{ id: 'sp2', key: 'split', from: 0, to: 1, d: 5, kind: 'splitting' }, { id: 'sp2', key: 'sp', from: -.5, to: .5, d: 5, kind: 'splitting' }],
+  split: [{ id: 'sp2', key: 'split', from: 0, to: 1, d: 5, kind: 'splitting' }, { id: 'sp2', key: 'sp', to: .5, d: 5, kind: 'splitting' }, { id: 'sp2', key: 'tmp', from: 1, to: .3, d: 5, kind: 'splitting' }],
   spill: [{ id: 'cs', key: 'jw', from: 0, to: 1, d: 5, kind: 'spilling' }, { id: 'cs', key: 'spill', from: 0, to: 1, d: 5, kind: 'spilling' }],
+  // the recap replays the changes slowly (a second after the settle), never as a quick blend
+  'r-warm': [{ id: '-', key: 'tmp', to: 1, d: 3, kind: 'warming' }, { id: '-', key: 'sp', to: .3, d: 3, kind: 'warming' }, { id: '-', key: 'wav', to: 1, d: 3, kind: 'warming' }],
+  'r-split': [{ id: '-', key: 'split', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'tmp', to: .3, d: 3.5, kind: 'splitting' }, { id: '-', key: 'jw', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'spill', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'sp', to: .5, d: 3.5, kind: 'splitting' }, { id: '-', key: 'wav', to: .6, d: 3.5, kind: 'splitting' }],
 };
 function state(b: Clock, t: number): St {
   const o = st(b, t);
-  (CHANGE[b.id] || []).forEach(ch => { o[ch.key] = lerp(ch.from, ch.to, act(b, t, ch.id, ch.d ?? 4)); });
+  (CHANGE[b.id] || []).forEach(ch => { const f0 = ch.from ?? ((b.prev && ST[b.prev.id]) || ST[b.id])[ch.key]; o[ch.key] = lerp(f0, ch.to, act(b, t, ch.id, ch.d ?? 4)); });
   return o;
 }
 const ringPts = (c: Cam): V3[] => Array.from({ length: 12 }, (_, i) => PT(R0, i / 12 * Math.PI * 2, Z));
@@ -380,7 +383,7 @@ const beats: Record<string, BeatDef> = {
   hook: {
     acc: 'air',
     text: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed. Here’s how it can break down.',
-    short: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed. Here’s how it breaks down.',
+    short: 'Forecasters say the polar vortex, a ring of wind high above the Arctic, is being disturbed. Here’s how it can break down.',
     shot: C.wide,
     items: [NTS, { id: 'pv', text: 'THE POLAR VORTEX', at: 1.2 }],
     view: (b, t) => {
@@ -408,7 +411,7 @@ const beats: Record<string, BeatDef> = {
     text: 'That contrast drives a ring of strong west-to-east winds round the pole, in the stratosphere, roughly 10 to 50 km up.',
     short: 'That contrast drives a ring of strong west-to-east winds, roughly 10 to 50 km up, enclosing the cold air.',
     shot: C.wide,
-    items: [NTS, { id: 'we', text: 'WEST-TO-EAST WINDS', at: 1.2 }, { id: 'km', text: '≈ 10-50 KM UP', at: 2.4 }],
+    items: [NTS, { id: 'we', text: 'WEST-TO-EAST WINDS', at: 1.2 }, { id: 'km', text: '≈ 10–50 km UP', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t), q0 = PT(RG, Math.PI * 5 / 4, TP), q1 = PT(RG, Math.PI * 5 / 4, ZT);
       const over = ntsTag(b, t) + lab(b, 'we', t, c, PT(R0, -Math.PI * .45, Z), [-80, 170], [-60, 190], 'end', 'start') + K.dimItem(b, 'km', t, q0, q1, [-.7, .7, 0], c, { lx: 16, anchor: 'start' });
@@ -470,10 +473,10 @@ const beats: Record<string, BeatDef> = {
   /* 08 a sudden stratospheric warming */
   warm: {
     acc: 'power',
-    text: 'In a few days, the air high over the pole can warm by up to 50 °C. This is a sudden stratospheric warming.',
-    short: 'In a few days, the air high over the pole can warm by up to 50 °C: a sudden stratospheric warming.',
+    text: 'Within days, the air high over the pole can warm by 50 °C or more. This is a sudden stratospheric warming.',
+    short: 'Within days, the air high over the pole can warm by 50 °C or more: a sudden stratospheric warming.',
     shot: C.wide,
-    items: [NTS, { id: 'dt', text: 'UP TO 50 °C WARMER', at: 1.2 }],
+    items: [NTS, { id: 'dt', text: '50 °C OR MORE', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t), s = state(b, t), p = scr(c, PT(0, 0, ZT + .2)), x = p[0] + A(-250, -230), y = p[1] + 40;
       const over = ntsTag(b, t) + thermo(c, s.tmp, into(b, t)) + (has(b, 'dt') ? K.qtyItem(b, 'dt', t, x - 30, y + 230, 'end') : '');
@@ -483,8 +486,8 @@ const beats: Record<string, BeatDef> = {
   /* 09 the winds stall and reverse */
   reverse: {
     acc: 'air',
-    text: 'The ring’s winds stall, and can even turn around to blow from east to west.',
-    short: 'The ring’s winds stall, and can even turn around, east to west.',
+    text: 'The ring’s winds can stall, and even turn around to blow from east to west.',
+    short: 'The ring’s winds can stall, and even turn around, east to west.',
     shot: C.high,
     items: [NTS, { id: 'rv', text: 'WINDS REVERSE', at: 1.2 }],
     view: (b, t) => {
@@ -510,24 +513,24 @@ const beats: Record<string, BeatDef> = {
   spill: {
     acc: 'air',
     text: 'Weeks later, the effects can reach our weather: the jet stream can turn wavy and let cold air spill south.',
-    short: 'Weeks later, the jet stream below can turn wavy and let cold air spill south.',
+    short: 'Weeks later, the jet stream below can turn wavy and let cold air spill south, but not always.',
     shot: C.wide,
     items: [NTS, { id: 'js', text: 'JET STREAM', at: 1.2 }, { id: 'cs', text: 'COLD AIR SPILLS', at: 2.4 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'js', t, c, PT(JR, Math.PI * .9, JZ), [-60, 160], [-40, 150], 'end') + lab(b, 'cs', t, c, A<V3>(PT(4.4, .4, .05), PT(4.4, .4 + Math.PI * 4 / 3, .05)), [100, 90], [150, 0]);
+      const over = ntsTag(b, t) + lab(b, 'js', t, c, PT(JR, Math.PI * .9, JZ), [-60, 160], [-40, 150], 'end') + lab(b, 'cs', t, c, A<V3>(PT(3.9, .4, .05), PT(3.9, .4 + Math.PI * 4 / 3, .05)), [140, 110], [170, 20]);
       return view(b, t, c, over, colCap(c), 'jet');
     },
   },
   /* 12 not always */
   notalways: {
     acc: 'air',
-    text: 'It doesn’t always happen: only about two in three of these warmings have a clear effect on the weather at the surface.',
+    text: 'It doesn’t always happen: only about two in three major warmings clearly affect the weather at the surface, and not everywhere.',
     shot: C.wide,
     items: [NTS, { id: 'tt', text: '≈ 2 IN 3', at: 1.2 }],
     view: (b, t) => {
       const c = b.cam(t);
-      const over = ntsTag(b, t) + lab(b, 'tt', t, c, A<V3>(PT(4.4, .4, .05), PT(4.4, .4 + Math.PI * 4 / 3, .05)), [100, 90], [150, 0]);
+      const over = ntsTag(b, t) + lab(b, 'tt', t, c, PT(3.4, AX, Z + .3), [140, -110], [110, -130]);
       return view(b, t, c, over, colCap(c), 'jet');
     },
   },
@@ -548,7 +551,7 @@ const beats: Record<string, BeatDef> = {
   },
   'r-split': {
     acc: 'air',
-    text: 'The weakened vortex can split, and weeks later the jet stream can turn wavy and let cold air spill south.',
+    text: 'The weakened vortex can shift or split, and weeks later the jet stream can turn wavy and let cold air spill south.',
     shot: C.wide, push: 0,
     items: [NTS],
     view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), colCap(c), 'jet'); },
