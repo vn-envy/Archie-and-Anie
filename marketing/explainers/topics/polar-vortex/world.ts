@@ -356,7 +356,7 @@ const into = (b: Clock, t: number, d = 1.2) => inOut(clamp((t - b.a) / Math.max(
 const litK = (b: Clock, t: number) => clamp((t - b.textAt + .35) / .35) * (1 - clamp((t - b.readEnd) / .35));
 /** this beat's states at t, blended in from the beat before (over its camera move) */
 function st(b: Clock, t: number): St {
-  const to = ST[b.id] || ST.hold, from = (b.prev && ST[b.prev.id]) || to, k = inOut(clamp((t - b.a) / Math.max(.6, (b.settleEnd - b.a) || 1.2))), o: any = {};
+  const to = ST[b.id] || ST.hold, from = (b.prev && ST[b.prev.id]) ? endState(b.prev.id) : to, k = inOut(clamp((t - b.a) / Math.max(.6, (b.settleEnd - b.a) || 1.2))), o: any = {};
   (Object.keys(to) as (keyof St)[]).forEach(key => { o[key] = lerp(from[key], to[key], k); });
   return o;
 }
@@ -374,9 +374,15 @@ const CHANGE: Record<string, Ch[]> = {
   'r-warm': [{ id: '-', key: 'tmp', from: 'prev', to: 1, d: 3, kind: 'warming' }, { id: '-', key: 'sp', from: 'prev', to: .3, d: 3, kind: 'warming' }, { id: '-', key: 'wav', from: 'prev', to: 1, d: 3, kind: 'warming' }],
   'r-split': [{ id: '-', key: 'split', from: 'prev', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'tmp', from: 'prev', to: .3, d: 3.5, kind: 'splitting' }, { id: '-', key: 'jw', from: 'prev', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'spill', from: 'prev', to: 1, d: 3.5, kind: 'splitting' }, { id: '-', key: 'sp', from: 'prev', to: .5, d: 3.5, kind: 'splitting' }, { id: '-', key: 'wav', from: 'prev', to: .6, d: 3.5, kind: 'splitting' }],
 };
+/** where a beat leaves things: its resting state with its own change run to the end (the next beat starts here) */
+function endState(id: string): St {
+  const o: St = { ...(ST[id] || ST.hold) };
+  (CHANGE[id] || []).forEach(ch => { o[ch.key] = ch.to; });
+  return o;
+}
 function state(b: Clock, t: number): St {
   const o = st(b, t);
-  (CHANGE[b.id] || []).forEach(ch => { const f0 = ch.from === 'prev' ? ((b.prev && ST[b.prev.id]) || ST[b.id])[ch.key] : ch.from ?? o[ch.key]; o[ch.key] = lerp(f0, ch.to, act(b, t, ch.id, ch.d ?? 4)); });
+  (CHANGE[b.id] || []).forEach(ch => { const f0 = ch.from === 'prev' ? (b.prev && ST[b.prev.id] ? endState(b.prev.id) : ST[b.id])[ch.key] : ch.from ?? o[ch.key]; o[ch.key] = lerp(f0, ch.to, act(b, t, ch.id, ch.d ?? 4)); });
   return o;
 }
 /** a point on the (unsplit) ring at angle th, wobble included, so a label's leader stays on the band */
