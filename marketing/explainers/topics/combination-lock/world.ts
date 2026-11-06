@@ -382,13 +382,17 @@ const beats: Record<string, BeatDef> = {
     acc: 'power',
     text: 'A letter padlock is a stack of rings, each with a notch inside, and a key-like bar with a tooth in each.',
     shot: C.wide, push: 0, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'rings'); },
+    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'rings', { th: idle(b, t) }); },
   },
   'r-open': {
     acc: 'structure',
     text: 'Only the right letters line up every notch, letting the teeth pass and the bar slide out.',
     shot: C.wide, push: 0, items: [NTS],
-    view: (b, t) => { const c = b.cam(t); return view(b, t, c, ntsTag(b, t), blockCap(c), 'shackle'); },
+    view: (b, t) => {
+      // the bar slides out, then keeps easing part way in and out (the rings stay on the code), so the recap never freezes
+      const c = b.cam(t), tt = t - (b.settleEnd + 1), sl = tt < 3 ? 1.25 * inOut(clamp(tt / 3)) : 1.25 - .9 * (.5 - .5 * Math.cos(2 * Math.PI * (tt - 3) / 7));
+      return view(b, t, c, ntsTag(b, t), blockCap(c), 'shackle', { slide: sl });
+    },
   },
   'r-scan': {
     acc: 'signal',
